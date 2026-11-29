@@ -80,9 +80,10 @@ verifier_archive() {
 
 # $1 : archive. Export compressé de l'archive vers la sortie standard, déchiffré si besoin.
 lire_archive() {
-  case "$1" in
-    *"$EXTENSION_CHIFFREE") dechiffrer "$CLE_PRIVEE" < "$1" ;;
-    *) cat "$1" ;;
+  ARCHIVE_LUE="$1"
+  case "$ARCHIVE_LUE" in
+    *"$EXTENSION_CHIFFREE") dechiffrer "$CLE_PRIVEE" < "$ARCHIVE_LUE" ;;
+    *) cat "$ARCHIVE_LUE" ;;
   esac
 }
 

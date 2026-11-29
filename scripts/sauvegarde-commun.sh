@@ -46,7 +46,8 @@ age_disponible() {
 
 # $1 : destinataire age (clé publique). Chiffre l'entrée standard vers la sortie standard, dans le conteneur age.
 chiffrer() {
-  $COMPOSE run --rm -T age --encrypt --recipient "$1"
+  DESTINATAIRE_AGE="$1"
+  $COMPOSE run --rm -T age --encrypt --recipient "$DESTINATAIRE_AGE"
 }
 
 # $1 : fichier de la clé privée age, sur le poste qui restaure. Déchiffre l'entrée standard vers la sortie standard ;
@@ -82,8 +83,9 @@ archive_valide() {
 # et contient un export intègre allé à son terme.
 archive_chiffree_valide() {
   ARCHIVE_CONTROLEE="$1"
+  CLE_CONTROLE="$2"
   CODE_DECHIFFREMENT_FICHIER=$(mktemp)
-  { dechiffrer "$2" < "$ARCHIVE_CONTROLEE" 2>/dev/null; echo "$?" > "$CODE_DECHIFFREMENT_FICHIER"; } | flux_valide
+  { dechiffrer "$CLE_CONTROLE" < "$ARCHIVE_CONTROLEE" 2>/dev/null; echo "$?" > "$CODE_DECHIFFREMENT_FICHIER"; } | flux_valide
   CODE_FLUX=$?
   CODE_DECHIFFREMENT=$(cat "$CODE_DECHIFFREMENT_FICHIER")
   rm -f "$CODE_DECHIFFREMENT_FICHIER"

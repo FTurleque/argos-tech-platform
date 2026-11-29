@@ -127,19 +127,31 @@ sauvegarder() { : > "$DOSSIER/sortie.txt"; sh scripts/sauvegarder-base.sh > "$DO
 # $1 : horodatage ; $2 : clé privée (facultative).
 restaurer() {
   HORODATAGE_RESTAURE="$1"
-  sh scripts/restaurer-base.sh "$HORODATAGE_RESTAURE" ${2:+"$2"} > "$DOSSIER/sortie.txt" 2>&1
+  CLE_DONNEE="${2:-}"
+  sh scripts/restaurer-base.sh "$HORODATAGE_RESTAURE" ${CLE_DONNEE:+"$CLE_DONNEE"} > "$DOSSIER/sortie.txt" 2>&1
 }
-restaurer_avec_cle() { restaurer "$1" "$CLE_PRIVEE"; }
+restaurer_avec_cle() {
+  HORODATAGE_AVEC_CLE="$1"
+  restaurer "$HORODATAGE_AVEC_CLE" "$CLE_PRIVEE"
+}
 # Entrée standard chiffrée vers la sortie standard avec la clé publique d'essai.
 chiffrer_essai() { $COMPOSE run --rm -T age --encrypt --recipient "$CLE_PUBLIQUE"; }
 # $1 : archive chiffrée ; $2 : clé privée. Export compressé en clair vers la sortie standard.
 dechiffrer_essai() {
+  ARCHIVE_DECHIFFREE="$1"
   CLE_LUE="$2"
   if command -v cygpath >/dev/null 2>&1; then CLE_LUE=$(cygpath -w "$CLE_LUE"); fi
-  MSYS_NO_PATHCONV=1 $COMPOSE run --rm -T -v "$CLE_LUE:/run/cle-age:ro" age --decrypt --identity /run/cle-age < "$1"
+  MSYS_NO_PATHCONV=1 $COMPOSE run --rm -T -v "$CLE_LUE:/run/cle-age:ro" age --decrypt --identity /run/cle-age \
+    < "$ARCHIVE_DECHIFFREE"
 }
-lisible_sans_cle() { gzip -t "$1" 2>/dev/null || grep -qa "CREATE TABLE" "$1"; }
-somme_valide() { (cd "$SAUVEGARDES" && sha256sum -c "$(basename "$1").sha256" >/dev/null 2>&1); }
+lisible_sans_cle() {
+  ARCHIVE_EXAMINEE="$1"
+  gzip -t "$ARCHIVE_EXAMINEE" 2>/dev/null || grep -qa "CREATE TABLE" "$ARCHIVE_EXAMINEE"
+}
+somme_valide() {
+  ARCHIVE_SOMMEE="$1"
+  (cd "$SAUVEGARDES" && sha256sum -c "$(basename "$ARCHIVE_SOMMEE").sha256" >/dev/null 2>&1)
+}
 sortie_contient() {
   TEXTE_ATTENDU="$1"
   grep -qF -- "$TEXTE_ATTENDU" "$DOSSIER/sortie.txt"
