@@ -88,6 +88,9 @@ Aucune — gouvernance, documentation et test de structure, sans comportement co
 - **ADR-0039** : « Conséquences neutres / compromis » écrit que le débit vers NVD est borné « sans limiteur par jeton » ; le changement `debloquer-file-enrichissement` décide un limiteur NVD (COL-16 : 5 requêtes par 30 s sans clé, 50 avec clé) [DÉCISION — porteur du projet, 2026-11-29, Q-4 de ce changement ; Q-5 de `debloquer-file-enrichissement`].
 - **Fiche `exploitation-plateforme`** : EXP-01 à EXP-06, EXP-13 à EXP-15 et EXP-17 restent [PROPOSITION] alors que leurs changements sont archivés (`2026-11-24-fiabiliser-sauvegarde-et-roles-base`, `2026-11-25-instrumenter-observabilite`, `2026-11-27-retenir-importer-et-paginer`) ; hors constat, non traité ici.
 - Aucun écart entre la table `ALLOWED` et arc42 §5.6.
+- **Suivi OpenSpec (AUD-DEP-33, audit du 2026-11-30)** : `fiabiliser-outillage-poste-et-ci`, fusionné et sans tâche ouverte, est archivé (tâche 3.5) ; `actualiser-arc42-et-points-entree` porte la tâche 3.1 cochée, la ligne ADR-0042 étant en §9.1 (tâche 3.6).
+- **Statuts d'ADR dans les specs principales** : les lignes « Source » de `openspec/specs/exploitation-plateforme/spec.md` et `openspec/specs/performance-api-mcp/spec.md` qualifient ADR-0041 et ADR-0040 de « Proposé » ; elles reprennent le texte des changements qui les ont écrites et ne sont pas des emplacements de statut (RD-2 porte sur `docs/`).
+- **ADR-0016** : `docs/specifications/inventaire-sbom.md` le qualifie de « Proposé » alors qu'il est accepté ; hors périmètre de ce changement.
 
 ## Impact
 
