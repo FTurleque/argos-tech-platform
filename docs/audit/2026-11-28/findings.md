@@ -1,6 +1,6 @@
 # Constats de l'audit — mise à jour du 2026-11-28
 
-Base vérifiée : `origin/main` à 01fea6d (PR #79), complété à ae4a2da (PR #82) pour AUD-ARC-11, AUD-QUA-09 et AUD-QUA-18. **44 constats restent à traiter sur 192.** Tri : sévérité puis axe, les constats Documentation en dernier. Chaque constat porte son statut au 20/11, ce qui a changé depuis le 17/11, le verdict de vérification, son sprint et ses dépendances. Ordre d'exécution : [sprints.md](sprints.md).
+Base vérifiée : `origin/main` à 01fea6d (PR #79), complété à f441c47 (PR #80 à #87, fusionnées le 28/11 pendant et après l'audit). **43 constats restent à traiter sur 192.** Tri : sévérité puis axe, les constats Documentation en dernier. Chaque constat porte son statut au 20/11, ce qui a changé depuis le 17/11, le verdict de vérification, son sprint et ses dépendances. Ordre d'exécution : [sprints.md](sprints.md).
 
 ## Élevée (11)
 
@@ -4629,15 +4629,23 @@ docs/architecture/arc42/08-concepts-transverses.md:242 (« état au 2026-11-24 �
 
 **Action** — Ajouter les lignes V25 et V26 (contenu, changement, retour arrière), dater l'état, corriger le décompte ; contrôler par script que chaque fichier de db/migration a sa ligne dans §8.7 et chaque identité @Scheduled la sienne.
 
-### AUD-DOC-26 — Versions citées par les README de sous-projets dépassées par Renovate : Electron 45.3.2 et Playwright 1.61.1 (e2e), exec-maven-plugin 3.6.4 (serveur) contre 45.4.1, 1.65.1 et 3.7.0
+### AUD-DOC-26 — Versions citées par la documentation dépassées par Renovate : Electron 45.3.2, Playwright 1.61.1, exec-maven-plugin 3.6.4 et l'image maven:3.9 contre 45.5.0, 1.65.1, 3.7.0 et maven:3.10
 
 - **Statut** : Ouvert · **Sévérité** : Faible · **Axes** : Documentation · **Effort** : S · **Sprint** : 6
 - **Nouveau** le 28/11
 
-**Preuve**
+**Vérification du 28/11 (01fea6d)** — Toujours ouvert à f441c47 ; l'écart s'élargit : la PR #70 (Renovate) a changé l'image Maven du Dockerfile sans le tableau des images du guide de déploiement.
+
+*Changement depuis le 21/11* : Nouveau constat de la mise à jour du 2026-11-28.
 
 ```text
-e2e/README.md:7 (« binaire Electron 45.3.2 ») contre argos-desktop/package-lock.json:1450-1451 (45.4.1, adeed23) ; e2e/README.md:11 (« Playwright 1.61.1 (Chromium révision 1228) ») contre e2e/package-lock.json:20-21 (1.65.1, 578d3a4) ; argos-server/README.md:28 (« exec-maven-plugin 3.6.4 ») contre argos-server/pom.xml:33 (3.7.0) ; renovate.json ne touche pas les README et verifier-docs ne compare aucune version.
+git diff ae4a2da f441c47 -- Dockerfile docs/deploiement/synology-et-pc.md
+```
+
+**Preuve d'origine**
+
+```text
+e2e/README.md:7 (« binaire Electron 45.3.2 ») contre argos-desktop/package-lock.json:1450-1451 (45.5.0 à f441c47) ; e2e/README.md:11 (« Playwright 1.61.1 ») contre e2e/package-lock.json (1.65.1) ; argos-server/README.md:28 (« exec-maven-plugin 3.6.4 ») contre argos-server/pom.xml:33 (3.7.0) ; docs/deploiement/synology-et-pc.md:532 (« maven:3.9-eclipse-temurin-17 ») contre Dockerfile:23 (maven:3.10-eclipse-temurin-17, PR #70) ; renovate.json ne touche pas la documentation et verifier-docs ne compare aucune version.
 ```
 
 **Impact** — Le prérequis du lancement E2E désigne un binaire Electron qui n'est plus installé ; la documentation de la chaîne de licences cite une version de plugin qui n'est pas celle exécutée. Chaque mise à jour Renovate rouvrira l'écart (régression d'AUD-DOC-16).
@@ -4676,10 +4684,18 @@ docs/specifications/comptes-acces.md:198 (`argos-server/src/test/java/io/argos/c
 
 ### AUD-DOC-29 — Vingt lignes « Source » de dix spécifications principales (et neuf passages des changements actifs) citent le rapport d'audit docs/audit/2026-11-21/, absent du dépôt et exempté du contrôle documentaire
 
-- **Statut** : Ouvert · **Sévérité** : Faible · **Axes** : Documentation · **Effort** : S · **Sprint** : 6
+- **Statut** : Fermé · **Sévérité** : Faible · **Axes** : Documentation · **Effort** : S · **Hors sprint**
 - **Nouveau** le 28/11
 
-**Preuve**
+**Vérification du 28/11 (01fea6d)** — Fermé : chaque chemin docs/audit/… cité par openspec/ et docs/ existe à f441c47, et le contrôle documentaire le vérifie.
+
+*Changement depuis le 21/11* : PR #87 (c9c1bb7) : les quatre audits datés (17, 20, 21 et 28/11) sont versionnés sous docs/audit/ ; verifier-docs ne parcourt plus ces rapports mais contrôle de nouveau les chemins qui les citent (CHEMINS_HORS_DEPOT supprimé).
+
+```text
+f441c47 : docs/audit/2026-11-21/findings.md et sprints.md présents (identiques aux rapports livrés) ; scripts/verifier-docs.mjs:35-41 (docs/audit exclu du parcours, plus d'exemption des citations) ; `node scripts/verifier-docs.mjs` : aucune erreur.
+```
+
+**Preuve d'origine**
 
 ```text
 `grep -rn 'docs/audit/' openspec/specs | wc -l` = 20 dans 10 specs (ex. openspec/specs/exploitation-plateforme/spec.md:10, :33 « Source : AUD-QUA-02 (`/docs/audit/2026-11-21/findings.md`) ») ; 9 occurrences dans openspec/changes/completer-configuration-conteneurs et durcir-conteneurs-de-service ; `ls docs/audit` : absent, `git log --all -- docs/audit` : vide ; scripts/verifier-docs.mjs:30-31 (« conservé hors du dépôt par le porteur du projet ») et :36 (CHEMINS_HORS_DEPOT).

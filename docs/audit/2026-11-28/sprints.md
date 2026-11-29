@@ -11,9 +11,9 @@ Le plan d'action ([plan-action.md](plan-action.md)) classe par urgence ; ce docu
 | 3 | Frontières d'erreur et file d'enrichissement | 9 | 2 | 0 | 4 | 5 | 6 à 19 |
 | 4 | Données, isolation et contrats | 9 | 4 | 0 | 0 | 9 | 6 à 19 |
 | 5 | Décisions et cohérence des modules | 3 | 1 | 0 | 0 | 3 | 0,75 à 3 |
-| 6 | Documentation alignée | 10 | 4 | 0 | 1 | 9 | 2,5 à 10 |
+| 6 | Documentation alignée | 9 | 4 | 0 | 1 | 8 | 2,25 à 9 |
 
-Charge totale : **22,25 à 74 jours** — enveloppe (S 0,25 à 1 j, M 1 à 3 j, L 3 à 8 j) hors revue, allers-retours de CI et arbitrages écrits. Un constat partiel garde l'effort estimé au 17/11 : le reste à faire est souvent plus court.
+Charge totale : **22 à 73 jours** — enveloppe (S 0,25 à 1 j, M 1 à 3 j, L 3 à 8 j) hors revue, allers-retours de CI et arbitrages écrits. Un constat partiel garde l'effort estimé au 17/11 : le reste à faire est souvent plus court.
 
 ## Chemin critique
 
@@ -135,19 +135,18 @@ Dépendances internes : AUD-PER-37 après AUD-PER-10.
 
 ## Sprint 6 — Documentation alignée
 
-**Pourquoi ici.** La documentation a été réalignée au sprint 12, mais des écarts subsistent : sources citant un dossier d'audit non versionné, preuve de test supprimée, arc42 §8 et §9 en retard, versions des README dépassées, diagrammes d'archives qui ne se rendent pas.
+**Pourquoi ici.** La documentation a été réalignée au sprint 12, mais des écarts subsistent : preuve de test supprimée, arc42 §8 et §9 en retard, versions des README dépassées, diagrammes d'archives qui ne se rendent pas.
 
-**Critère de sortie.** Le dossier docs/audit est versionné et les lignes « Source » des spécifications pointent vers un fichier existant ; verifier-docs contrôle les ancres de méthode de test et échoue sur une méthode inexistante ; arc42 §8.7 et §9.1 listent toutes les migrations et tous les ADR ; les README des sous-projets ne citent pas de version que Renovate a dépassée (ou renvoient au pom et aux lockfiles) ; tous les blocs Mermaid du dépôt, archives comprises, se rendent ; le registre des spécifications concorde avec les tasks.md. Le guide et un README d'argos-desktop décrivent la configuration réelle du client (adresse du serveur et émetteur) ; la section Licence du README renvoie à ADR-0025 ; les ADR acceptés n'ont plus de clause conditionnelle caduque.
+**Critère de sortie.** verifier-docs contrôle les ancres de méthode de test et échoue sur une méthode inexistante ; arc42 §8.7 et §9.1 listent toutes les migrations et tous les ADR ; les README des sous-projets ne citent pas de version que Renovate a dépassée (ou renvoient au pom et aux lockfiles) ; tous les blocs Mermaid du dépôt, archives comprises, se rendent ; le registre des spécifications concorde avec les tasks.md. Le guide et un README d'argos-desktop décrivent la configuration réelle du client (adresse du serveur et émetteur) ; la section Licence du README renvoie à ADR-0025 ; les ADR acceptés n'ont plus de clause conditionnelle caduque.
 
-**Charge.** 2,5 à 10 jours. Déjà engagés (partiels) : AUD-DOC-04, AUD-DOC-01, AUD-DOC-08, AUD-DOC-07.
+**Charge.** 2,25 à 9 jours. Déjà engagés (partiels) : AUD-DOC-04, AUD-DOC-01, AUD-DOC-08, AUD-DOC-07.
 
-**Ordre interne.** AUD-DOC-29 → AUD-DOC-27 → AUD-DOC-04 → AUD-DOC-01 → AUD-DOC-08 → AUD-DOC-07 → AUD-DOC-24 → AUD-DOC-25 → AUD-DOC-26 → AUD-DOC-28.
+**Ordre interne.** AUD-DOC-27 → AUD-DOC-04 → AUD-DOC-01 → AUD-DOC-08 → AUD-DOC-07 → AUD-DOC-24 → AUD-DOC-25 → AUD-DOC-26 → AUD-DOC-28.
 
 **Prérequis des sprints antérieurs.** AUD-DEP-29 (sprint 2), AUD-QUA-25 (sprint 3)
 
 | ID | Statut | Sévérité | Axes | Effort | Titre |
 |---|---|---|---|---|---|
-| AUD-DOC-29 | Ouvert | Faible | Documentation | S | Vingt lignes « Source » de dix spécifications principales (et neuf passages des changements actifs) citent le rapport d'audit docs/audit/2026-11-21/, absent du dépôt et exempté du contrôle documentaire |
 | AUD-DOC-27 | Ouvert | Faible | Documentation | S | La fiche comptes-acces cite comme preuve de QS-02 une méthode de test supprimée par la PR #79 (ParcoursIaTest#iag02S1DonneeConfidentielleRefuseeEtJournalisee) ; verifier-docs ne contrôle pas les ancres des chemins cités |
 | AUD-DOC-04 | Partiel | Moyenne | Documentation | S | Client desktop : le guide documente désormais l'URL du serveur fixée à l'emballage (argos.apiUrl), mais ni l'émetteur OIDC (VITE_ARGOS_OIDC_ISSUER au build, argos.oidcUrl ou ARGOS_OIDC_URL à l'exécution) ni leur obligation de cohérence ; la section « viser le NAS » est inchangée |
 | AUD-DOC-01 | Partiel | Faible | Documentation | S | Les points d'entrée (README racine, docs/architecture/README.md, openspec/config.yaml) décrivent encore le cadrage de septembre : socle « sans fonctionnalité métier », Claude derrière un AI Gateway, questions ouvertes déjà tranchées par des ADR acceptés |
@@ -155,7 +154,7 @@ Dépendances internes : AUD-PER-37 après AUD-PER-10.
 | AUD-DOC-07 | Partiel | Faible | Documentation | S | Le registre des spécifications (paragraphe du lot 18) et la fiche profils-veille contredisent encore la livraison : « Tâche 3.1 décochée … P-13 à valider » contre une tâche cochée, « pas de capacité regintel » contre une veille réglementaire livrée qui sert le profil expert-metier |
 | AUD-DOC-24 | Ouvert | Faible | Documentation | S | ADR-0042 (Accepté, distribution du client desktop) manque à arc42 §9.1 : 41 lignes pour 42 ADR |
 | AUD-DOC-25 | Ouvert | Faible | Documentation | S | arc42 §8 a pris du retard sur le code : tableau des migrations sans V25 ni V26 (« état au 2026-11-24 »), « 15 tâches » planifiées annoncées pour 16 |
-| AUD-DOC-26 | Ouvert | Faible | Documentation | S | Versions citées par les README de sous-projets dépassées par Renovate : Electron 45.3.2 et Playwright 1.61.1 (e2e), exec-maven-plugin 3.6.4 (serveur) contre 45.4.1, 1.65.1 et 3.7.0 |
+| AUD-DOC-26 | Ouvert | Faible | Documentation | S | Versions citées par la documentation dépassées par Renovate : Electron 45.3.2, Playwright 1.61.1, exec-maven-plugin 3.6.4 et l'image maven:3.9 contre 45.5.0, 1.65.1, 3.7.0 et maven:3.10 |
 | AUD-DOC-28 | Ouvert | Faible | Documentation | S | Quatre diagrammes de conception de changements archivés les 25-27 novembre ne se rendent pas, par le même « ; » que D-19 : le correctif n'a pas été généralisé et l'archive échappe au contrôle |
 
 ## Hors sprint
@@ -304,6 +303,7 @@ Constats Info (ce qui tient), décisions documentées et constats fermés. Ceux 
 - AUD-DOC-11 — Fermé avec réserve — Reliquat d'outillage Archgate : un second dossier d'ADR avec l'exemple non rempli GEN-001 et une documentation de règles de lint renvoyant à un fichier absent
 - AUD-DOC-20 — Fermé avec réserve — arc42 §10 (Q-05) et le scénario QS-06 donnent encore GET /api/v1/me/veille hors cible (p95 = 533,8 ms, 15 opérations sur 16) alors que le rapport de campagne du 2026-11-20 mesure 85 ms et 16 opérations sur 16 dans la cible
 - AUD-DOC-23 — Fermé — La PR #28 n'est pas reportée dans l'architecture : D-11 dit Keycloak hors de compose.yaml, D-11 et le guide (« Deux conteneurs démarrent ») ignorent keycloak, le README ne cite ni deploiement/ ni le profil idp-local
+- AUD-DOC-29 — Fermé — Vingt lignes « Source » de dix spécifications principales (et neuf passages des changements actifs) citent le rapport d'audit docs/audit/2026-11-21/, absent du dépôt et exempté du contrôle documentaire
 - AUD-DOC-13 — Info — Liens et ancres sains dans tout le dépôt (213 fichiers, 512 liens) ; le contrôle documentaire passe à b142695 sans l'option --rendu (avec : 1 erreur, AUD-DOC-06)
 - AUD-DOC-14 — Info — Statuts des 33 ADR identiques dans les en-têtes, l'index adr/README.md et arc42 §9.1 ; §9.3 reporte les questions tranchées par ADR-0031 et ADR-0032
 - AUD-DOC-15 — Info — Schéma et tâches planifiées documentés à jour : migrations V1 à V21 listées par arc42 §8.7 et D-13, treize tâches @Scheduled décrites

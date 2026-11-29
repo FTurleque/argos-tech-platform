@@ -1,5 +1,7 @@
 # Audit technique d'ARGOS — mise à jour du 2026-11-21
 
+> **Tableau de bord** : [`tableau-de-bord.html`](tableau-de-bord.html), page autonome à ouvrir dans un navigateur (données de ce rapport intégrées, aucun serveur requis).
+
 **99 constats restent à traiter sur 154** (8 Élevée, 29 Moyenne, 62 Faible).
 
 > **Identifiants de l'axe Performance** : `AUD-PER-NN` (`AUD-PRF-NN` jusqu'au 20/11, mêmes numéros) — `PRF-NN` désigne aussi les exigences « profils de veille » du projet et faisait échouer `scripts/verifier-docs.mjs`.

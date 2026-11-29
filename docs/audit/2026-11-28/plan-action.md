@@ -1,6 +1,6 @@
 # Plan d'action — mise à jour du 2026-11-28
 
-Classement par **urgence** des 44 constats qui restent à traiter. Ordre d'exécution, qui prime : [sprints.md](sprints.md).
+Classement par **urgence** des 43 constats qui restent à traiter. Ordre d'exécution, qui prime : [sprints.md](sprints.md).
 
 ## Immédiat
 
@@ -26,7 +26,6 @@ Classement par **urgence** des 44 constats qui restent à traiter. Ordre d'exéc
 | AUD-PER-37 | Ouvert | Faible | S | 4 | AUD-PER-10 | Paginer réellement la réponse (ADR-0040) ou annoncer la troncature dans la réponse et l'IHM ; corriger le total ; ajouter un test au-delà de 200 impacts. |
 | AUD-SEC-36 | Ouvert | Faible | S | 1 | — | Ne garder public que /q/health/live et /q/health/ready sans données (quarkus.smallrye-health : désactiver les détails hors session, ou interface de gestion sur un port non publié) ; réserver le détail à la politique admin-plateforme comme /q/metrics. |
 | AUD-DEP-32 | Ouvert | Faible | S | 1 | — | Remplacer par `npm ci --ignore-scripts --no-audit --no-fund` (rejoué ici sans effet sur le build) et l'aligner sur le commentaire de la CI. |
-| AUD-DOC-29 | Ouvert | Faible | S | 6 | — | Versionner un extrait des constats cités (identifiant, titre, preuve) sous docs/ ou remplacer le chemin par l'identifiant seul avec une phrase de contexte dans la spec ; garder l'exemption explicite dans le registre des spécifications. |
 | AUD-DOC-04 | Partiel | Moyenne | S | 6 | AUD-DEP-29 | Documenter dans le guide les quatre réglages du desktop (VITE_ARGOS_API_URL, VITE_ARGOS_OIDC_ISSUER au build ; ARGOS_API_URL, ARGOS_OIDC_URL à l'exécution) et leur obligation de cohérence, ou faire dériver les valeurs d'exécution de celles du build ; ajouter un README court à argos-desktop/. |
 
 ## Fond (chantiers structurels)
@@ -40,4 +39,3 @@ Classement par **urgence** des 44 constats qui restent à traiter. Ordre d'exéc
 | AUD-PER-35 | Ouvert | Faible | M | 4 | — | Conserver les N dernières versions d'un avis, ou celles de moins de X mois en plus de la version courante ; purger les alertes envoyées ou annulées au-delà d'une durée qui dépasse la fenêtre de recorrélation ; archiver ou purger les impacts RESOLU par le système depuis plus de X mois. Faire accepter ADR-0041 par le porteur, avec ces exclusions motivées. |
 | AUD-DEP-15 | Partiel | Faible | M | 2 | — | Signer (Authenticode, Apple Developer ID + notarisation) dans la CI, publier via electron-builder `publish` et intégrer electron-updater (vérification de signature) ; à défaut, restreindre officiellement le client desktop à l'usage personnel. |
 | AUD-ARC-14 | Partiel | Faible | S | 5 | — | Passer en « Accepté » les ADR implémentés (0001, 0013, 0014, 0016, 0027, 0028, 0029…), marquer 0004 et 0006 « Remplacé », et mettre à jour adr/README.md. Rédiger l'ADR du noyau commun (prérequis d'AUD-ARC-05). |
-| AUD-QUA-18 | Fermé avec réserve | Faible | M | None | — | Découper en étapes nommées SbomDocument.reconnaitre (une méthode par format), CollecteReglementaire.executer (index, boucle par jour, bilan), CorrelationEngine.deterministic et SignalRecorder.record ; fixer un seuil indicatif (ex. 60 lignes, CC 15) vérifié en CI (Checkstyle/PMD ou ArchUnit) pour éviter la dérive. |

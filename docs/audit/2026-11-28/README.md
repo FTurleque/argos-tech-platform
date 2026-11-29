@@ -1,23 +1,25 @@
 # Audit technique d'ARGOS — mise à jour du 2026-11-28
 
-**44 constats restent à traiter sur 192** (3 Élevée, 8 Moyenne, 33 Faible).
+> **Tableau de bord** : [`tableau-de-bord.html`](tableau-de-bord.html), page autonome à ouvrir dans un navigateur (données de ce rapport intégrées, aucun serveur requis).
+
+**43 constats restent à traiter sur 192** (3 Élevée, 8 Moyenne, 32 Faible).
 
 ## Contexte
 
-Troisième mise à jour de l'audit (17/11 : 9d96406 ; 20/11 : 54add78 ; 21/11 : b142695). Entre le 21 et le 28/11, 232 commits ont été intégrés (PR #31 à #79, 800 fichiers, +55 600 / −7 400 lignes) : le mainteneur a mis en œuvre les douze sprints de l'audit précédent et tenu leur suivi dans 35 changements OpenSpec qui citent les identifiants AUD-*. Ce suivi a été confronté au code, constat par constat, sur les sept axes, puis le delta a été audité. Mesures exécutées : `mvn -B clean verify` sur un worktree de 01fea6d sur le poste du mainteneur (1 251 tests, 1 échec propre au poste Windows, AUD-TST-32 ; le profil `integration-continue`, qui exige le JDK 17, a été refusé par l'enforcer sous JDK 24 comme prévu), `npm test` de l'IHM (276/276) et du desktop (92/92), vérifications de types, campagne d'accessibilité (29/29), scripts de contrôle du dépôt (configuration, royaume, nommage, licences, documentation avec et sans rendu), `npm audit`, `vite build`. Relecture contradictoire par un agent indépendant. Pendant l'audit, les PR #80 et #82 (18 commits) ont été fusionnées : elles traitent AUD-ARC-11, AUD-QUA-09 et AUD-QUA-18, vérifiés dans le code à ae4a2da ; le reste de ces 18 commits (refactorisations PMD, scripts) n'a pas été audité. Aucun code applicatif modifié.
+Troisième mise à jour de l'audit (17/11 : 9d96406 ; 20/11 : 54add78 ; 21/11 : b142695). Entre le 21 et le 28/11, 232 commits ont été intégrés (PR #31 à #79, 800 fichiers, +55 600 / −7 400 lignes) : le mainteneur a mis en œuvre les douze sprints de l'audit précédent et tenu leur suivi dans 35 changements OpenSpec qui citent les identifiants AUD-*. Ce suivi a été confronté au code, constat par constat, sur les sept axes, puis le delta a été audité. Mesures exécutées : `mvn -B clean verify` sur un worktree de 01fea6d sur le poste du mainteneur (1 251 tests, 1 échec propre au poste Windows, AUD-TST-32 ; le profil `integration-continue`, qui exige le JDK 17, a été refusé par l'enforcer sous JDK 24 comme prévu), `npm test` de l'IHM (276/276) et du desktop (92/92), vérifications de types, campagne d'accessibilité (29/29), scripts de contrôle du dépôt (configuration, royaume, nommage, licences, documentation avec et sans rendu), `npm audit`, `vite build`. Relecture contradictoire par un agent indépendant. Le 28/11, les PR #80 à #87 (42 commits) ont été fusionnées pendant et après l'audit : elles règlent AUD-ARC-11, AUD-QUA-09 et AUD-QUA-18 (vérifiés à ae4a2da) et AUD-DOC-29 (les audits datés sont versionnés, vérifié à f441c47) ; le reste est de la maintenance (mises à jour Renovate, journal du desktop, Quarkus maintenu sur la 3.40 LTS), relu sans nouveau constat, sauf l'image maven:3.10 non reportée dans le guide de déploiement (ajoutée à AUD-DOC-26). Aucun code applicatif modifié.
 
 ## Bilan des constats
 
 | Statut | Nombre |
 |---|---|
-| Fermé | 21 |
+| Fermé | 22 |
 | Fermé avec réserve | 66 |
 | Partiel | 13 |
-| Ouvert | 31 |
+| Ouvert | 30 |
 | Décision documentée | 1 |
 | Info | 60 |
 
-Le suivi du mainteneur est largement confirmé par le code : sur les 99 constats qui restaient à traiter le 21/11, 86 sont fermés (20 sans réserve, 66 avec réserve), 12 partiels, 1 seul encore ouvert — en comptant les trois constats réglés par la PR #80 pendant l'audit. Les fermetures s'appuient presque toutes sur des tests nommés qui existent et vérifient ce qui est annoncé ; les réserves tiennent surtout à des recettes non jouées sur le NAS, à des tests d'intégration Keycloak marqués « non exécuté » et à des ADR restés « Proposé ». Le delta ajoute 38 constats (31 à traiter), dont trois Élevés : lecture de dépôts privés avec les jetons du serveur, installeur desktop publié figé sur localhost:8080, archives OSV écrites dans un /tmp en mémoire.
+Le suivi du mainteneur est largement confirmé par le code : sur les 99 constats qui restaient à traiter le 21/11, 86 sont fermés (20 sans réserve, 66 avec réserve), 12 partiels, 1 seul encore ouvert — en comptant les trois constats réglés par la PR #80 pendant l'audit ; AUD-DOC-29, nouveau du 28/11, est fermé par la PR #87. Les fermetures s'appuient presque toutes sur des tests nommés qui existent et vérifient ce qui est annoncé ; les réserves tiennent surtout à des recettes non jouées sur le NAS, à des tests d'intégration Keycloak marqués « non exécuté » et à des ADR restés « Proposé ». Le delta ajoute 38 constats (31 à traiter, 30 depuis la PR #87), dont trois Élevés : lecture de dépôts privés avec les jetons du serveur, installeur desktop publié figé sur localhost:8080, archives OSV écrites dans un /tmp en mémoire.
 
 Détail constat par constat : [etat.md](etat.md).
 
@@ -33,7 +35,7 @@ Les notes remontent fortement (Tests 70 → 99, Architecture 76 → 95) parce qu
 | Tests | 74 | 72 | 70 | **99** | 0 | 0 | 1 | 100 − 1×1 = 99 |
 | Performance | 57 | 61 | 53 | **79** | 1 | 1 | 7 | 100 − 10×1 − 4×1 − 1×7 = 79 |
 | Dépendances | 73 | 65 | 50 | **81** | 1 | 1 | 5 | 100 − 10×1 − 4×1 − 1×5 = 81 |
-| Documentation | — | 78 | 72 | **87** | 0 | 1 | 9 | 100 − 4×1 − 1×9 = 87 |
+| Documentation | — | 78 | 72 | **88** | 0 | 1 | 8 | 100 − 4×1 − 1×8 = 88 |
 
 Barème : 100 − 25 par Critique, 10 par Élevée, 4 par Moyenne, 1 par Faible, plancher 0, sur les constats non fermés (une décision documentée reste comptée) ; un constat fusionné compte une fois, dans son axe principal.
 
@@ -62,7 +64,7 @@ Barème : 100 − 25 par Critique, 10 par Élevée, 4 par Moyenne, 1 par Faible,
 | 3 | Frontières d'erreur et file d'enrichissement | 9 | 6 à 19 |
 | 4 | Données, isolation et contrats | 9 | 6 à 19 |
 | 5 | Décisions et cohérence des modules | 3 | 0,75 à 3 |
-| 6 | Documentation alignée | 10 | 2,5 à 10 |
+| 6 | Documentation alignée | 9 | 2,25 à 9 |
 
 Détail : [sprints.md](sprints.md).
 
@@ -93,8 +95,7 @@ L'audit d'accessibilité des mises en page (docs/architecture/quality/audit-acce
 - Pas de graphe d'appels complet : graphe inter-modules issu d'une analyse statique des imports ; code atteint par réflexion ou injection CDI par nom mal couvert.
 - Aucune étiquette desktop-v* dans le dépôt : la chaîne de publication du desktop n'a peut-être jamais tourné.
 - La branche locale main du mainteneur avait 38 commits de retard sur origin/main ; l'audit porte sur origin/main.
-- Les rapports d'audit (docs/audit/) ne sont toujours pas versionnés, alors que 20 lignes « Source » des spécifications les citent (AUD-DOC-29).
-- Les 18 commits des PR #80 et #82, fusionnés pendant l'audit, n'ont été vérifiés que pour AUD-ARC-11, AUD-QUA-09 et AUD-QUA-18.
+- Les 42 commits des PR #80 à #87 n'ont été confrontés qu'aux constats qu'ils citent ou touchent ; les mises à jour Renovate (Electron 45.5.0, Vitest 5.1.2, Ollama 0.40.18, Maven 3.10) n'ont pas été rejouées, l'API et les registres d'images étant inaccessibles d'ici.
 
 ## Fichiers
 

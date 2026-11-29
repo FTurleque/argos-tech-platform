@@ -1,6 +1,6 @@
 # État des constats au 2026-11-28
 
-Vérification de chaque constat des audits précédents ([17/11](../2026-11-17/README.md), [20/11](../2026-11-20/README.md), [21/11](../2026-11-21/README.md)) dans le code à `origin/main` à 01fea6d (PR #79), complété à ae4a2da (PR #82) pour AUD-ARC-11, AUD-QUA-09 et AUD-QUA-18. Le suivi tenu par le mainteneur dans OpenSpec (tâches citant les identifiants AUD-*) a été confronté au code : un constat n'est fermé que si la preuve d'origine a disparu, que la correction est complète et, autant que possible, protégée par un test.
+Vérification de chaque constat des audits précédents ([17/11](../2026-11-17/README.md), [20/11](../2026-11-20/README.md), [21/11](../2026-11-21/README.md)) dans le code à `origin/main` à 01fea6d (PR #79), complété à f441c47 (PR #80 à #87, fusionnées le 28/11 pendant et après l'audit). Le suivi tenu par le mainteneur dans OpenSpec (tâches citant les identifiants AUD-*) a été confronté au code : un constat n'est fermé que si la preuve d'origine a disparu, que la correction est complète et, autant que possible, protégée par un test.
 
 | Statut | au 21/11 | au 28/11 |
 |---|---|---|

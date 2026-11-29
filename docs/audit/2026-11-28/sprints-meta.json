@@ -115,10 +115,9 @@
  {
   "numero": 6,
   "titre": "Documentation alignée",
-  "pourquoi": "La documentation a été réalignée au sprint 12, mais des écarts subsistent : sources citant un dossier d'audit non versionné, preuve de test supprimée, arc42 §8 et §9 en retard, versions des README dépassées, diagrammes d'archives qui ne se rendent pas.",
-  "sortie": "Le dossier docs/audit est versionné et les lignes « Source » des spécifications pointent vers un fichier existant ; verifier-docs contrôle les ancres de méthode de test et échoue sur une méthode inexistante ; arc42 §8.7 et §9.1 listent toutes les migrations et tous les ADR ; les README des sous-projets ne citent pas de version que Renovate a dépassée (ou renvoient au pom et aux lockfiles) ; tous les blocs Mermaid du dépôt, archives comprises, se rendent ; le registre des spécifications concorde avec les tasks.md. Le guide et un README d'argos-desktop décrivent la configuration réelle du client (adresse du serveur et émetteur) ; la section Licence du README renvoie à ADR-0025 ; les ADR acceptés n'ont plus de clause conditionnelle caduque.",
+  "pourquoi": "La documentation a été réalignée au sprint 12, mais des écarts subsistent : preuve de test supprimée, arc42 §8 et §9 en retard, versions des README dépassées, diagrammes d'archives qui ne se rendent pas.",
+  "sortie": "verifier-docs contrôle les ancres de méthode de test et échoue sur une méthode inexistante ; arc42 §8.7 et §9.1 listent toutes les migrations et tous les ADR ; les README des sous-projets ne citent pas de version que Renovate a dépassée (ou renvoient au pom et aux lockfiles) ; tous les blocs Mermaid du dépôt, archives comprises, se rendent ; le registre des spécifications concorde avec les tasks.md. Le guide et un README d'argos-desktop décrivent la configuration réelle du client (adresse du serveur et émetteur) ; la section Licence du README renvoie à ADR-0025 ; les ADR acceptés n'ont plus de clause conditionnelle caduque.",
   "constats": [
-   "AUD-DOC-29",
    "AUD-DOC-27",
    "AUD-DOC-04",
    "AUD-DOC-01",
@@ -130,8 +129,8 @@
    "AUD-DOC-28"
   ],
   "charge": [
-   2.5,
-   10
+   2.25,
+   9
   ],
   "partiels": [
    "AUD-DOC-04",
