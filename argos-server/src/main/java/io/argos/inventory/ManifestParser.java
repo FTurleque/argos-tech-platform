@@ -3,8 +3,11 @@ package io.argos.inventory;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.function.BiConsumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -34,11 +37,6 @@ public final class ManifestParser {
         return "package.json".equals(name) || "requirements.txt".equals(name);
     }
 
-    /** Dépendances du manifeste lues sous les plafonds par défaut ({@link PlafondsLecture#PAR_DEFAUT}). */
-    public static List<ParsedInventory.Item> parse(String path, byte[] content) {
-        return parse(path, content, PlafondsLecture.PAR_DEFAUT);
-    }
-
     /**
      * Dépendances du manifeste lues sous les plafonds donnés.
      *
@@ -51,6 +49,36 @@ public final class ManifestParser {
             case "requirements.txt" -> requirements(content, plafonds);
             default -> throw new InvalidDocumentException("manifeste non pris en charge : " + path);
         };
+    }
+
+    /**
+     * Inventaire de repli des manifestes d'un import (chemin → contenu) : dépendances dédoublonnées par paquet et
+     * version, comptées avant dédoublonnage sur l'ensemble des manifestes ; vide si aucun manifeste n'est lisible.
+     *
+     * @param surRefus reçoit le chemin et le motif de chaque manifeste illisible, ignoré
+     * @throws PlafondDepasse au-delà du plafond de composants ou d'imbrication : l'import entier est refusé
+     */
+    static Optional<ParsedInventory> lireTous(Map<String, byte[]> manifestes, PlafondsLecture plafonds,
+            BiConsumer<String, String> surRefus) {
+        Map<String, ParsedInventory.Item> items = new LinkedHashMap<>();
+        int lisibles = 0;
+        int dependancesLues = 0;
+        for (Map.Entry<String, byte[]> manifeste : manifestes.entrySet()) {
+            try {
+                List<ParsedInventory.Item> lues = parse(manifeste.getKey(), manifeste.getValue(), plafonds);
+                dependancesLues += lues.size();
+                plafonds.verifierComposants(dependancesLues);
+                for (ParsedInventory.Item item : lues) {
+                    items.putIfAbsent(item.packageKey() + "@" + (item.version() == null ? "" : item.version()), item);
+                }
+                lisibles++;
+            } catch (PlafondDepasse plafond) {
+                throw plafond;
+            } catch (InvalidDocumentException erreur) {
+                surRefus.accept(manifeste.getKey(), erreur.getMessage());
+            }
+        }
+        return lisibles == 0 ? Optional.empty() : Optional.of(new ParsedInventory(null, null, List.copyOf(items.values())));
     }
 
     private static List<ParsedInventory.Item> packageJson(byte[] content, PlafondsLecture plafonds) {

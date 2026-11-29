@@ -93,11 +93,16 @@ final class SaisieProjet {
         if (!saisi.identifiantValide()) {
             throw invalide("L'identifiant d'un dépôt GitHub a la forme propriétaire/dépôt.", "depot");
         }
-        controleProprietaires.proprietaireRefuse(saisi).ifPresent(proprietaire -> {
-            throw invalide("Le propriétaire « " + proprietaire + " » n'est pas admis par l'exploitant pour " + forge
-                    + ("GITLAB".equals(forge) ? " (saisir le chemin groupe/projet)." : "."), "depot");
-        });
+        exigerProprietaireAdmis(saisi, controleProprietaires);
         return saisi;
+    }
+
+    /** Refuse un dépôt dont le propriétaire n'est pas admis par l'exploitant (INV-15), en nommant ce propriétaire. */
+    private static void exigerProprietaireAdmis(DepotProjet saisi, ControleProprietaires controleProprietaires) {
+        controleProprietaires.proprietaireRefuse(saisi).ifPresent(proprietaire -> {
+            throw invalide("Le propriétaire « " + proprietaire + " » n'est pas admis par l'exploitant pour " + saisi.forge()
+                    + ("GITLAB".equals(saisi.forge()) ? " (saisir le chemin groupe/projet)." : "."), "depot");
+        });
     }
 
     /** Manifestes déclarés ; liste vide pour les manifestes par défaut du module {@code inventory}. */

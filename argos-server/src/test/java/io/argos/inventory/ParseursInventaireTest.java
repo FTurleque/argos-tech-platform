@@ -32,7 +32,7 @@ class ParseursInventaireTest {
     void documentAuDelaDeLaTailleMaximaleRefuse() {
         byte[] document = bom("1.6", "").getBytes(StandardCharsets.UTF_8);
         InvalidDocumentException refus = assertThrows(InvalidDocumentException.class,
-                () -> CycloneDxParser.parse(document, document.length - 1));
+                () -> CycloneDxParser.parse(document, document.length - 1, PlafondsLecture.PAR_DEFAUT));
         assertTrue(refus.getMessage().contains("taille maximale"), refus.getMessage());
     }
 
@@ -171,7 +171,7 @@ class ParseursInventaireTest {
         assertTrue(ManifestParser.supports("services/api/requirements.txt"));
         assertFalse(ManifestParser.supports("pom.xml"));
         assertFalse(ManifestParser.supports("docs/package.json.bak"));
-        assertThrows(InvalidDocumentException.class, () -> ManifestParser.parse("build.gradle", new byte[0]));
+        assertThrows(InvalidDocumentException.class, () -> ManifestParser.parse("build.gradle", new byte[0], PlafondsLecture.PAR_DEFAUT));
     }
 
     @Test
@@ -179,7 +179,7 @@ class ParseursInventaireTest {
         List<ParsedInventory.Item> items = ManifestParser.parse("front/package.json", """
                 {"dependencies": {"vue": "3.5.13", "@scope/outil": "v1.2.0", "plage": "^4.0.0", "etoile": "*"},
                  "devDependencies": {"ignore": "1.0.0"}}
-                """.getBytes(StandardCharsets.UTF_8));
+                """.getBytes(StandardCharsets.UTF_8), PlafondsLecture.PAR_DEFAUT);
 
         assertEquals(4, items.size());
         ParsedInventory.Item vue = items.get(0);
@@ -196,8 +196,10 @@ class ParseursInventaireTest {
 
     @Test
     void packageJsonIllisibleOuSansDependanceRefuseOuVide() {
-        assertThrows(InvalidDocumentException.class, () -> ManifestParser.parse("package.json", "{".getBytes(StandardCharsets.UTF_8)));
-        assertEquals(List.of(), ManifestParser.parse("package.json", "{\"name\": \"vide\"}".getBytes(StandardCharsets.UTF_8)));
+        assertThrows(InvalidDocumentException.class, () -> ManifestParser.parse("package.json", "{".getBytes(StandardCharsets.UTF_8),
+                PlafondsLecture.PAR_DEFAUT));
+        assertEquals(List.of(), ManifestParser.parse("package.json", "{\"name\": \"vide\"}".getBytes(StandardCharsets.UTF_8),
+                PlafondsLecture.PAR_DEFAUT));
     }
 
     @Test
@@ -212,7 +214,7 @@ class ParseursInventaireTest {
                 flask>=3.0
                 numpy
                 !!! ligne illisible
-                """.getBytes(StandardCharsets.UTF_8));
+                """.getBytes(StandardCharsets.UTF_8), PlafondsLecture.PAR_DEFAUT);
 
         Map<String, String> versions = items.stream().collect(Collectors.toMap(ParsedInventory.Item::packageKey,
                 item -> String.valueOf(item.version())));
@@ -231,7 +233,7 @@ class ParseursInventaireTest {
     }
 
     private static ParsedInventory lire(String document) {
-        return CycloneDxParser.parse(document.getBytes(StandardCharsets.UTF_8), TAILLE_MAX);
+        return CycloneDxParser.parse(document.getBytes(StandardCharsets.UTF_8), TAILLE_MAX, PlafondsLecture.PAR_DEFAUT);
     }
 
     private static String bom(String specVersion, String composants) {

@@ -77,15 +77,26 @@ public final class ProprietairesAdmis {
     }
 
     /**
+     * Propriétaire refusé d'un dépôt : celui extrait de l'identifiant, ou l'identifiant entier s'il ne s'en déduit pas
+     * (identifiant GitLab numérique) ; vide si le dépôt est admis.
+     */
+    public Optional<String> proprietaireRefuse(String forge, String identifiant) {
+        if (admis(forge, identifiant)) {
+            return Optional.empty();
+        }
+        String saisi = identifiant == null ? "" : identifiant.strip();
+        return Optional.of(proprietaire(forgeNormalisee(forge), identifiant).orElse(saisi));
+    }
+
+    /**
      * Refuse un dépôt dont le propriétaire n'est pas admis, avant toute requête vers la forge.
      *
      * @throws ProprietaireNonAdmis si la liste s'applique et que le propriétaire n'y figure pas ou ne se déduit pas
      */
     public void verifier(String forge, String identifiant) {
-        if (!admis(forge, identifiant)) {
-            String forgeNormalisee = forgeNormalisee(forge);
-            String saisi = identifiant == null ? "" : identifiant.strip();
-            throw new ProprietaireNonAdmis(forgeNormalisee, proprietaire(forgeNormalisee, identifiant).orElse(saisi));
+        Optional<String> refuse = proprietaireRefuse(forge, identifiant);
+        if (refuse.isPresent()) {
+            throw new ProprietaireNonAdmis(forgeNormalisee(forge), refuse.get());
         }
     }
 

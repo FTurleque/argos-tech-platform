@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.inventory.CycloneDxParser;
 import io.argos.inventory.InvalidDocumentException;
 import io.argos.inventory.ParsedInventory;
+import io.argos.inventory.PlafondsLecture;
 
 /**
  * Caractérisation de {@link CycloneDxParser#parse} (INV-01, INV-02) : motifs de refus dans l'ordre des
@@ -21,12 +22,12 @@ import io.argos.inventory.ParsedInventory;
 class CycloneDxCaracterisationTest {
 
     private static ParsedInventory lire(String json) {
-        return CycloneDxParser.parse(json.getBytes(StandardCharsets.UTF_8), 1_000_000);
+        return CycloneDxParser.parse(json.getBytes(StandardCharsets.UTF_8), 1_000_000, PlafondsLecture.PAR_DEFAUT);
     }
 
     private static String refus(String json, long maxBytes) {
         return assertThrows(InvalidDocumentException.class,
-                () -> CycloneDxParser.parse(json.getBytes(StandardCharsets.UTF_8), maxBytes)).getMessage();
+                () -> CycloneDxParser.parse(json.getBytes(StandardCharsets.UTF_8), maxBytes, PlafondsLecture.PAR_DEFAUT)).getMessage();
     }
 
     private static String refus(String json) {

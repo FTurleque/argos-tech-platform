@@ -200,7 +200,8 @@ class RepositoryFilesTest {
     @Test
     void forgeInjoignableSignaleeSansJeton() {
         RepositoryFiles injoignable = new RepositoryFiles(new ParametresForges(DELAI, "http://localhost:1/gl", "http://localhost:1/gh",
-                Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB), GROUPES_GITLAB_ADMIS, PROPRIETAIRES_GITHUB_ADMIS), TAILLE_MAX, HORLOGE);
+                Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB), GROUPES_GITLAB_ADMIS, PROPRIETAIRES_GITHUB_ADMIS),
+                TAILLE_MAX, HORLOGE);
 
         ScmException erreur = assertThrows(ScmException.class, () -> injoignable.lecture(DEPOT_GITHUB).file("package.json"));
 

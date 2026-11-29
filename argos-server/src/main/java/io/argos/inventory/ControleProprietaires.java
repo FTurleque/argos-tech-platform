@@ -5,7 +5,6 @@ import java.util.Optional;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import io.argos.scm.ProprietaireNonAdmis;
 import io.argos.scm.ProprietairesAdmis;
 
 /**
@@ -27,11 +26,6 @@ public class ControleProprietaires {
      * pas (identifiant GitLab numérique) ; vide si le dépôt est admis.
      */
     public Optional<String> proprietaireRefuse(DepotProjet depot) {
-        try {
-            proprietairesAdmis.verifier(depot.forge(), depot.depot());
-            return Optional.empty();
-        } catch (ProprietaireNonAdmis refus) {
-            return Optional.of(refus.proprietaire());
-        }
+        return proprietairesAdmis.proprietaireRefuse(depot.forge(), depot.depot());
     }
 }

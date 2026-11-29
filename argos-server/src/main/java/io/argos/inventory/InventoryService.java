@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -192,12 +193,12 @@ public class InventoryService {
     }
 
     /** Lit un dépôt : SBOM, sinon inventaire SBOM conservé, sinon manifestes. */
-    private InventaireLu lire(UUID projectId, ProjectDirectory.Depot depot, java.util.function.Consumer<QuotaEpuise> surQuota) {
-        RepositoryRef repo = depot.ref();
-        String sourceRef = repo.provider() + ":" + repo.repository() + "@" + repo.branch();
+    private InventaireLu lire(UUID projectId, ProjectDirectory.Depot depot, Consumer<QuotaEpuise> surQuota) {
+        RepositoryRef reference = depot.ref();
+        String sourceRef = reference.provider() + ":" + reference.repository() + "@" + reference.branch();
         try {
             // Une seule lecture par dépôt : le dépôt GitHub n'est vérifié qu'une fois.
-            RepositoryFiles.Lecture lecture = repositoryFiles.lecture(repo);
+            RepositoryFiles.Lecture lecture = repositoryFiles.lecture(reference);
             Optional<SbomDocument> sbom = lecture.latestSbom();
             if (sbom.isPresent()) {
                 return lireSbom(projectId, depot.id(), sourceRef, sbom.get());
@@ -205,22 +206,7 @@ public class InventoryService {
             if (queries.originDepot(depot.id()).filter("SBOM"::equals).isPresent()) {
                 return InventaireLu.sans(new ImportResult(StatutImport.KEPT, "SBOM", 0, 0, "aucune nouvelle SBOM disponible"));
             }
-            Map<String, byte[]> manifests = new LinkedHashMap<>();
-            for (String path : depot.manifestPaths()) {
-                if (ManifestParser.supports(path)) {
-                    lecture.file(path).ifPresent(content -> manifests.put(path, content));
-                }
-            }
-            if (manifests.isEmpty()) {
-                return InventaireLu.sans(new ImportResult(StatutImport.NONE, null, 0, 0, "ni SBOM ni manifeste lisible"));
-            }
-            Optional<ParsedInventory> parsed = parseManifests(projectId, depot.id(), manifests);
-            if (parsed.isEmpty()) {
-                return InventaireLu.sans(new ImportResult(StatutImport.NONE, null, 0, 0, "aucun manifeste lisible"));
-            }
-            return new InventaireLu(new ImportResult(StatutImport.IMPORTED, "MANIFEST", parsed.get().components().size(), 0, null),
-                    Optional.of(new InventoryStore.Remplacement(depot.id(), "MANIFEST", parsed.get(),
-                            String.join(",", manifests.keySet()), EmpreinteDocument.manifestes(manifests), true)));
+            return lireManifestes(projectId, depot, lecture);
         } catch (PlafondDepasse plafond) {
             // Manifestes au-delà du plafond : dépôt refusé, inventaire en place conservé (INV-17-S4).
             store.recordFailure(projectId, depot.id(), plafond.getMessage(), sourceRef);
@@ -241,6 +227,30 @@ public class InventoryService {
             LOG.warnf(erreur, "import de l'inventaire du dépôt %s impossible : %s", sourceRef, erreur.getMessage());
             return InventaireLu.sans(new ImportResult(StatutImport.ERROR, null, 0, 0, erreur.getMessage()));
         }
+    }
+
+    /**
+     * Inventaire de repli d'un dépôt sans SBOM, lu dans ses manifestes déclarés.
+     *
+     * @throws PlafondDepasse au-delà du plafond de composants ou d'imbrication
+     */
+    private InventaireLu lireManifestes(UUID projectId, ProjectDirectory.Depot depot, RepositoryFiles.Lecture lecture) {
+        Map<String, byte[]> manifests = new LinkedHashMap<>();
+        for (String path : depot.manifestPaths()) {
+            if (ManifestParser.supports(path)) {
+                lecture.file(path).ifPresent(content -> manifests.put(path, content));
+            }
+        }
+        if (manifests.isEmpty()) {
+            return InventaireLu.sans(new ImportResult(StatutImport.NONE, null, 0, 0, "ni SBOM ni manifeste lisible"));
+        }
+        Optional<ParsedInventory> parsed = parseManifests(projectId, depot.id(), manifests);
+        if (parsed.isEmpty()) {
+            return InventaireLu.sans(new ImportResult(StatutImport.NONE, null, 0, 0, "aucun manifeste lisible"));
+        }
+        return new InventaireLu(new ImportResult(StatutImport.IMPORTED, "MANIFEST", parsed.get().components().size(), 0, null),
+                Optional.of(new InventoryStore.Remplacement(depot.id(), "MANIFEST", parsed.get(),
+                        String.join(",", manifests.keySet()), EmpreinteDocument.manifestes(manifests), true)));
     }
 
     /** SBOM lue dans un dépôt : refusée si elle n'est pas en CycloneDX JSON (INV-01, INV-05), sinon analysée. */
@@ -266,31 +276,13 @@ public class InventoryService {
     }
 
     /**
-     * Inventaire de repli des manifestes lisibles ; vide si aucun ne l'est (chaque refus est enregistré). Les dépendances
-     * lues sont comptées sur l'ensemble des manifestes, avant dédoublonnage.
+     * Inventaire de repli des manifestes lisibles ; vide si aucun ne l'est (chaque refus est enregistré).
      *
      * @throws PlafondDepasse au-delà du plafond de composants ou d'imbrication : l'import entier est refusé
      */
     private Optional<ParsedInventory> parseManifests(UUID projectId, UUID repositoryId, Map<String, byte[]> manifests) {
-        Map<String, ParsedInventory.Item> items = new LinkedHashMap<>();
-        int read = 0;
-        int dependancesLues = 0;
-        for (Map.Entry<String, byte[]> manifeste : manifests.entrySet()) {
-            try {
-                List<ParsedInventory.Item> lues = ManifestParser.parse(manifeste.getKey(), manifeste.getValue(), plafonds);
-                dependancesLues += lues.size();
-                plafonds.verifierComposants(dependancesLues);
-                for (ParsedInventory.Item item : lues) {
-                    items.putIfAbsent(item.packageKey() + "@" + (item.version() == null ? "" : item.version()), item);
-                }
-                read++;
-            } catch (PlafondDepasse plafond) {
-                throw plafond;
-            } catch (InvalidDocumentException erreur) {
-                store.recordFailure(projectId, repositoryId, manifeste.getKey() + " : " + erreur.getMessage(), manifeste.getKey());
-            }
-        }
-        return read == 0 ? Optional.empty() : Optional.of(new ParsedInventory(null, null, List.copyOf(items.values())));
+        return ManifestParser.lireTous(manifests, plafonds,
+                (chemin, motif) -> store.recordFailure(projectId, repositoryId, chemin + " : " + motif, chemin));
     }
 
     /** Dépôt principal du projet, cible de l'import manuel ; {@code null} si le projet n'en a pas. */

@@ -13,8 +13,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * nombre de composants lus, écartés compris, et profondeur d'imbrication du JSON. Le lecteur JSON s'arrête au premier
  * niveau d'imbrication en trop, sans construire l'arbre du document entier ; le compte des composants est fait pendant
  * le parcours. Un dépassement lève {@link PlafondDepasse}, dont le motif cite le plafond.
- *
- * @see #PAR_DEFAUT
  */
 public final class PlafondsLecture {
 
@@ -46,16 +44,6 @@ public final class PlafondsLecture {
                 .build());
     }
 
-    /** Composants lus au plus. */
-    public int composantsMax() {
-        return composantsMax;
-    }
-
-    /** Profondeur d'imbrication JSON au plus. */
-    public int profondeurMax() {
-        return profondeurMax;
-    }
-
     /**
      * Arbre JSON du document, lu sous le plafond d'imbrication.
      *
@@ -77,7 +65,7 @@ public final class PlafondsLecture {
     /**
      * Refuse un import dont le nombre de composants lus dépasse le plafond.
      *
-     * @throws PlafondDepasse si {@code lus} dépasse {@link #composantsMax()}
+     * @throws PlafondDepasse si {@code lus} dépasse le plafond de composants
      */
     void verifierComposants(int lus) {
         if (lus > composantsMax) {

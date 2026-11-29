@@ -35,11 +35,6 @@ public final class CycloneDxParser {
     private CycloneDxParser() {
     }
 
-    /** SBOM lue sous les plafonds par défaut ({@link PlafondsLecture#PAR_DEFAUT}). */
-    public static ParsedInventory parse(byte[] document, long maxBytes) {
-        return parse(document, maxBytes, PlafondsLecture.PAR_DEFAUT);
-    }
-
     /**
      * SBOM lue sous les plafonds donnés.
      *

@@ -9,7 +9,6 @@ public class ProprietaireNonAdmis extends ScmException {
 
     private static final long serialVersionUID = 1L;
 
-    private final String forge;
     private final String proprietaire;
 
     /**
@@ -18,13 +17,7 @@ public class ProprietaireNonAdmis extends ScmException {
      */
     public ProprietaireNonAdmis(String forge, String proprietaire) {
         super("propriétaire non admis pour " + forge + " : " + proprietaire, null);
-        this.forge = forge;
         this.proprietaire = proprietaire;
-    }
-
-    /** Forge du dépôt refusé. */
-    public String forge() {
-        return forge;
     }
 
     /** Propriétaire saisi, ou identifiant entier si aucun propriétaire ne s'en déduit. */

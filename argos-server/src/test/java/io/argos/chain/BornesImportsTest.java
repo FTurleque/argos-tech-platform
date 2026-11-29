@@ -78,9 +78,9 @@ class BornesImportsTest {
     }
 
     private static String sbom(int composants) {
-        List<String[]> liste = IntStream.rangeClosed(1, composants)
+        List<String[]> composantsSbom = IntStream.rangeClosed(1, composants)
                 .mapToObj(rang -> new String[] {"paquet-" + rang, "pkg:npm/paquet-" + rang + "@1.0.0"}).toList();
-        return Fixtures.cyclonedx("1.6", "2026-11-28T00:00:00Z", liste, List.of("paquet-1"));
+        return Fixtures.cyclonedx("1.6", "2026-11-28T00:00:00Z", composantsSbom, List.of("paquet-1"));
     }
 
     private ValidatableResponse importerSbom(String utilisateur, String document) {

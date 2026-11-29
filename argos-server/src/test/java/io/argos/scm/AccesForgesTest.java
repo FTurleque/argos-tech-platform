@@ -62,6 +62,7 @@ class AccesForgesTest {
     }
 
     private static AccesForges acces(String gitlab, String github, Optional<String> jetonGitlab, Optional<String> jetonGithub) {
-        return AccesForges.configure(new ParametresForges(DELAI, gitlab, github, jetonGitlab, jetonGithub, List.of(), List.of()), Clock.systemUTC());
+        return AccesForges.configure(new ParametresForges(DELAI, gitlab, github, jetonGitlab, jetonGithub, List.of(), List.of()),
+                Clock.systemUTC());
     }
 }

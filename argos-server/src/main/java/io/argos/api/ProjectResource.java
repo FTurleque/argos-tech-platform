@@ -105,7 +105,8 @@ public class ProjectResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Créer un projet dans un espace, avec son premier dépôt facultatif (INV-12)")
     @APIResponse(responseCode = "201", description = "Projet créé ; le dépôt donné devient son dépôt principal")
-    @APIResponse(responseCode = "400", description = "Saisie invalide, ou propriétaire du dépôt non admis par l'exploitant (DONNEE_INVALIDE, attribut en cause)")
+    @APIResponse(responseCode = "400", description = "Saisie invalide, ou propriétaire du dépôt non admis par l'exploitant"
+            + " (DONNEE_INVALIDE, attribut en cause)")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Appelant non administrateur de l'espace (refus journalisé)")
     @APIResponse(responseCode = "404", description = "Espace dont l'appelant n'est pas membre (refus journalisé)")
@@ -124,7 +125,8 @@ public class ProjectResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Rattacher un dépôt GitHub ou GitLab au projet (INV-12)")
     @APIResponse(responseCode = "201", description = "Dépôt rattaché ; principal si le projet n'en avait pas")
-    @APIResponse(responseCode = "400", description = "Saisie invalide, ou propriétaire du dépôt non admis par l'exploitant (DONNEE_INVALIDE, attribut en cause)")
+    @APIResponse(responseCode = "400", description = "Saisie invalide, ou propriétaire du dépôt non admis par l'exploitant"
+            + " (DONNEE_INVALIDE, attribut en cause)")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Appelant non administrateur de l'espace du projet (refus journalisé)")
     @APIResponse(responseCode = "404", description = "Projet inconnu ou d'un espace dont l'appelant n'est pas membre")

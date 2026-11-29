@@ -435,7 +435,8 @@ class RepositoryActivityTest {
 
     private static RepositoryActivity forgesSimulees() {
         ParametresForges forges = new ParametresForges(DELAI, serveur.base() + "/forge-gl",
-                serveur.base() + "/forge-gh", Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB), GROUPES_GITLAB_ADMIS, PROPRIETAIRES_GITHUB_ADMIS);
+                serveur.base() + "/forge-gh", Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB), GROUPES_GITLAB_ADMIS,
+                PROPRIETAIRES_GITHUB_ADMIS);
         return new RepositoryActivity(forges, PAGES_BORNEES, JALONS_BORNES, TAILLE_MAX, HORLOGE);
     }
 
