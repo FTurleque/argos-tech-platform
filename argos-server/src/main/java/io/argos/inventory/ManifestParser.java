@@ -1,6 +1,5 @@
 package io.argos.inventory;
 
-import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -10,7 +9,6 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.catalog.PackageKey;
 
@@ -19,11 +17,11 @@ import io.argos.catalog.PackageKey;
  * {@code package.json} (section {@code dependencies}) et {@code requirements.txt}.
  *
  * <p>Seules les versions exactes sont retenues ; une contrainte de plage ({@code ^1.2}, {@code >=2})
- * donne une version inconnue. Les dépendances transitives ne sont pas connues d'un manifeste.
+ * donne une version inconnue. Les dépendances transitives ne sont pas connues d'un manifeste. La lecture est bornée par
+ * les {@link PlafondsLecture} (INV-17) : imbrication d'un {@code package.json} et nombre de dépendances lues.
  */
 public final class ManifestParser {
 
-    private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final Pattern EXACT = Pattern.compile("v?(\\d+(?:\\.[0-9A-Za-z-]+)*)");
     private static final Pattern REQUIREMENT = Pattern.compile("^([A-Za-z0-9][A-Za-z0-9._-]*)\\s*(?:\\[[^]]*])?\\s*(==\\s*([^;\\s#]+))?.*$");
 
@@ -36,25 +34,32 @@ public final class ManifestParser {
         return "package.json".equals(name) || "requirements.txt".equals(name);
     }
 
+    /** Dépendances du manifeste lues sous les plafonds par défaut ({@link PlafondsLecture#PAR_DEFAUT}). */
     public static List<ParsedInventory.Item> parse(String path, byte[] content) {
+        return parse(path, content, PlafondsLecture.PAR_DEFAUT);
+    }
+
+    /**
+     * Dépendances du manifeste lues sous les plafonds donnés.
+     *
+     * @throws PlafondDepasse au-delà du plafond de composants ou d'imbrication
+     * @throws InvalidDocumentException si le manifeste n'est pas pris en charge ou illisible
+     */
+    public static List<ParsedInventory.Item> parse(String path, byte[] content, PlafondsLecture plafonds) {
         return switch (fileName(path)) {
-            case "package.json" -> packageJson(content);
-            case "requirements.txt" -> requirements(content);
+            case "package.json" -> packageJson(content, plafonds);
+            case "requirements.txt" -> requirements(content, plafonds);
             default -> throw new InvalidDocumentException("manifeste non pris en charge : " + path);
         };
     }
 
-    private static List<ParsedInventory.Item> packageJson(byte[] content) {
-        JsonNode root;
-        try {
-            root = MAPPER.readTree(content);
-        } catch (IOException erreur) {
-            throw new InvalidDocumentException("package.json illisible", erreur);
-        }
+    private static List<ParsedInventory.Item> packageJson(byte[] content, PlafondsLecture plafonds) {
+        JsonNode root = plafonds.lireJson(content, "package.json");
         List<ParsedInventory.Item> items = new ArrayList<>();
         Iterator<Map.Entry<String, JsonNode>> deps = root.path("dependencies").fields();
         while (deps.hasNext()) {
             Map.Entry<String, JsonNode> dependency = deps.next();
+            plafonds.verifierComposants(items.size() + 1);
             String name = dependency.getKey();
             String version = exact(dependency.getValue().asText());
             int slash = name.lastIndexOf('/');
@@ -65,7 +70,7 @@ public final class ManifestParser {
         return items;
     }
 
-    private static List<ParsedInventory.Item> requirements(byte[] content) {
+    private static List<ParsedInventory.Item> requirements(byte[] content, PlafondsLecture plafonds) {
         List<ParsedInventory.Item> items = new ArrayList<>();
         for (String raw : new String(content, StandardCharsets.UTF_8).split("\\R")) {
             String line = raw.strip();
@@ -76,6 +81,7 @@ public final class ManifestParser {
             if (!matcher.matches()) {
                 continue;
             }
+            plafonds.verifierComposants(items.size() + 1);
             String version = matcher.group(3) == null ? null : exact(matcher.group(3));
             String key = PackageKey.key("pypi", null, matcher.group(1));
             items.add(new ParsedInventory.Item(key, purl(key, version), version, null));
