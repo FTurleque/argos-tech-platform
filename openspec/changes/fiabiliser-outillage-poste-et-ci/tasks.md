@@ -28,14 +28,14 @@ Aucun comportement applicatif modifié ; aucune migration Flyway.
 ## 4. Vérifications d'intégration
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate fiabiliser-outillage-poste-et-ci --strict` réussit et `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 4.2 Contrôler la part de ce changement dans le critère de sortie du sprint 2 (`tsc` en mode strict complet, Renovate sur l'e2e, suite serveur verte sous `core.autocrlf=true`) — vérification : liste cochée avec liens vers l'exécution de la CI
+- [x] 4.2 Contrôler la part de ce changement dans le critère de sortie du sprint 2 (`tsc` en mode strict complet, Renovate sur l'e2e, suite serveur verte sous `core.autocrlf=true`) — vérification : liste cochée avec liens vers l'exécution de la CI
 
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | — (AUD-QUA-27, sans exigence) | — | design.md D1 | 1.1 à 1.5 | `npm --prefix argos-desktop run check` ; job « desktop » de `integration-continue.yml` | vert en local le 2026-11-29 ; CI à constater sur la pull request |
-| — (AUD-DEP-31, sans exigence) | — | design.md D2 | 2.1, 2.2 | motifs de la règle rejoués sur les fichiers ; Dependency Dashboard | motifs vérifiés le 2026-11-29 ; `renovate-config-validator` non exécuté ; preuve manquante (Renovate après fusion) |
+| — (AUD-DEP-31, sans exigence) | — | design.md D2 | 2.1, 2.2 | motifs de la règle rejoués sur les fichiers ; Dependency Dashboard | motifs vérifiés le 2026-11-29 ; Dependency Dashboard (#37) liste `e2e/compose.image.yaml` pour `quay.io/keycloak/keycloak` le 2026-11-29 |
 | — (AUD-TST-32, sans exigence) | — | design.md D3 | 3.1 à 3.3 | `git ls-files --eol` ; `ContratClientIhmTest` sous Windows | `w/lf` et suite serveur verte sous Windows le 2026-11-29 |
 
 ## Preuves
@@ -48,6 +48,7 @@ Relevées le 2026-11-29 sur la branche `claude/sprint2-publication-desktop-79f57
 - 2.1 : motif `/(^|/)compose\.image\.yaml$/` ajouté à la règle « Version de Keycloak ». Les motifs de la règle, rejoués par Node sur les fichiers du dépôt, trouvent `26.7.4` dans `compose.yaml`, `.env.example` et `e2e/compose.image.yaml`, et aucune autre règle ne vise `e2e/compose.image.yaml`. `renovate-config-validator` n'a pas été exécuté sur le poste (téléchargement du paquet `renovate` refusé) : à rejouer, ou constater sur le Dependency Dashboard après fusion.
 - 3.1 : `*.json text eol=lf` dans `.gitattributes` ; `git add --renormalize .` sans effet sur l'index (JSON déjà en LF) ; fixtures `*.http` inchangées (`-text`) ; après nouvelle extraction, `git ls-files --eol argos-ui/src/api/openapi.json` → `i/lf w/lf attr/text eol=lf`.
 - 3.2 : `mvn -B -f argos-server/pom.xml clean verify` sur le poste Windows du mainteneur (`core.autocrlf=true`), après nouvelle extraction des JSON : BUILD SUCCESS ; tests unitaires et d'intégration 1255, 0 échec, 0 erreur, 1 ignoré ; artefact empaqueté (`*IT`) 4, 0 échec ; `ContratClientIhmTest` vert.
+- 4.2 : critère de sortie tenu. `tsc` strict : job « Client desktop argos-desktop » vert sur la PR #92 ; Renovate : le Dependency Dashboard (#37), mis à jour après la fusion, liste `e2e/compose.image.yaml` avec `compose.yaml` et `.env.example` pour `quay.io/keycloak/keycloak 26.7.4 → 26.8.2`, dans une seule mise à jour ; suite serveur verte sous `core.autocrlf=true` (3.2) et job « Serveur » vert sur la PR #92.
 - 1.5, 2.2, 3.3 : arc42 §8 (« Typage », tableau de l'intégration continue, veille des dépendances) et README racine (« Vérifications locales ») à jour ; `node scripts/verifier-docs.mjs` sans erreur.
 
 ## Workflow follow-up
