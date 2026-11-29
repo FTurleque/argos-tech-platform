@@ -35,5 +35,6 @@ test('client.ts lit l’adresse du pont et réserve le serveur local au build de
   const source = readFileSync(new URL('../src/api/client.ts', import.meta.url), 'utf8')
   assert.match(source, /pont: window\.argosDesktop\?\.serveur\?\.apiUrl/)
   assert.match(source, /import\.meta\.env\.DEV \? 'http:\/\/localhost:8080' : undefined/)
-  assert.equal(source.match(/localhost/g)?.length, 2, 'une seule adresse localhost, sous la condition de développement (et son commentaire)')
+  const mentions = source.match(/localhost/g)?.length
+  assert.equal(mentions, 2, 'une seule adresse localhost, sous la condition de développement, et son commentaire')
 })

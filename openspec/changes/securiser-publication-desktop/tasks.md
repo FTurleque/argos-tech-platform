@@ -73,7 +73,7 @@ Relevées le 2026-11-29 sur la branche `claude/sprint2-publication-desktop-79f57
 - 4.1, 4.2 : `.github/workflows/publication-desktop.yml` : `contents: write`, `id-token: write` et `attestations: write` déclarés dans le seul job `publication`, rattaché à l'environnement `publication-desktop` ; actions épinglées par empreinte (`actions/download-artifact` v8.0.2 ajoutée). Emballage Windows local par `electron-builder --win --publish never` : `release/latest.yml` produit, IHM embarquée (`resources/ui`) sans adresse locale figée, `package.json` emballé sans champ `argos` ni bloc `build`.
 - 2.5, 3.4, 3.5, 4.5, 5.1 à 5.4 : `node scripts/verifier-docs.mjs` sans erreur. ADR au statut Proposé : ADR-0047 (adresses, tâche 5.3) et ADR-0048 (annonce des versions, tâche 5.2), deux ADR distincts ; numéros 0043 à 0046 déjà pris par des branches non fusionnées.
 
-Écart à faire valider : un build de production de l'IHM sans `VITE_ARGOS_API_URL`, hors du desktop, vise désormais l'origine de la page au lieu de `http://localhost:8080`, pour qu'aucune adresse locale ne reste dans le bundle (NOT-07-S4). L'image Docker (variable vide) et le serveur de développement Vite ne changent pas.
+Écart à faire valider : un build de production de l'IHM sans `VITE_ARGOS_API_URL`, hors du desktop, vise l'origine de la page : l'adresse `http://localhost:8080` n'existe que dans un build de développement, pour qu'aucune adresse locale ne reste dans le bundle (NOT-07-S4). L'image Docker (variable vide) et le serveur de développement Vite ne changent pas.
 
 Reste au porteur : 4.4 (règle de dépôt des étiquettes `desktop-v*`, environnement `publication-desktop` à approbation obligatoire), puis 4.3 et 6.2, qui demandent une exécution réelle du workflow.
 

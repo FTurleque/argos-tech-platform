@@ -67,6 +67,22 @@ function sansDemarrageIndisponible(demande, demarrageDisponible) {
 }
 
 /**
+ * Modification des réglages du poste ; renvoie les réglages appliqués, ou undefined si refusée.
+ * Le canal IPC des réglages (canaux.js) répond alors null à l'IHM.
+ * @param {DependancesPoste} dependances
+ * @param {unknown} demande
+ * @returns {ReglagesPoste | undefined}
+ */
+function appliquerReglages(dependances, demande) {
+  const filtree = sansDemarrageIndisponible(demande, dependances.demarrageDisponible);
+  const nouveaux = fusionner(dependances.reglages(), filtree);
+  if (!nouveaux) return undefined;
+  if (dependances.demarrageDisponible === false) nouveaux.demarrageSession = false;
+  dependances.enregistrerReglages(nouveaux);
+  return nouveaux;
+}
+
+/**
  * Comportement du poste. Dépendances : `notificationsSupportees` (le système sait afficher une notification),
  * `creerNotification`, `reglages` (réglages courants), `enregistrerReglages` (persiste et applique),
  * `afficherCompteur` (zone de notification), `ouvrirAlerte` (fenêtre au premier plan sur l'alerte),
@@ -104,25 +120,11 @@ function creerPoste(dependances) {
     return true;
   }
 
-  /**
-   * Modification des réglages du poste ; renvoie les réglages appliqués, ou undefined si refusée.
-   * Le canal IPC des réglages (canaux.js) répond alors null à l'IHM.
-   * @param {unknown} demande
-   * @returns {ReglagesPoste | undefined}
-   */
-  function changerReglages(demande) {
-    const filtree = sansDemarrageIndisponible(demande, dependances.demarrageDisponible);
-    const nouveaux = fusionner(dependances.reglages(), filtree);
-    if (!nouveaux) return undefined;
-    if (dependances.demarrageDisponible === false) nouveaux.demarrageSession = false;
-    dependances.enregistrerReglages(nouveaux);
-    return nouveaux;
-  }
-
   return {
     alerte,
     definirCompteur,
-    changerReglages,
+    /** @param {unknown} demande */
+    changerReglages: (demande) => appliquerReglages(dependances, demande),
     compteur: () => compteur,
     infobulle: () => infobulle(compteur),
     notificationsEnCours: () => enCours.size,

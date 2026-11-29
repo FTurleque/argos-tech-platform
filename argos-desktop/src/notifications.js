@@ -37,12 +37,13 @@ function validerAlerte(payload) {
   if (!payload || typeof payload !== 'object') return undefined;
   const { id, gravite, projets } = /** @type {{id?: unknown, gravite?: unknown, projets?: unknown}} */ (payload);
   if (typeof id !== 'string' || !UUID.test(id)) return undefined;
-  if (typeof projets !== 'number' || !Number.isInteger(projets) || projets < 0 || projets > COMPTEUR_MAX) return undefined;
+  const nombreProjets = compteurValide(projets);
+  if (nombreProjets === undefined) return undefined;
   const code = typeof gravite === 'string' ? gravite.trim().toUpperCase() : '';
   return {
     id: id.toLowerCase(),
     gravite: Object.hasOwn(GRAVITES, code) ? /** @type {CodeGravite} */ (code) : null,
-    projets,
+    projets: nombreProjets,
   };
 }
 

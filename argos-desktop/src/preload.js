@@ -11,6 +11,11 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 /**
+ * @typedef {{id?: unknown, gravite?: unknown, projets?: unknown} | null | undefined} AlerteTransmise
+ * @typedef {{notificationsPoste?: unknown, demarrageSession?: unknown} | null | undefined} ReglagesTransmis
+ */
+
+/**
  * Valeur d'un argument `--prefixe=valeur` ajouté au processus de la page par le processus principal,
  * ou chaîne vide s'il est absent.
  * @param {string} prefixe
@@ -50,7 +55,7 @@ contextBridge.exposeInMainWorld('argosDesktop', {
    * Notifie une alerte : seuls son identifiant, sa gravité et son nombre de projets sont transmis ;
    * le processus principal construit le texte affiché, sous un titre générique (NOT-05).
    */
-  notifyAlert: (/** @type {{id?: unknown, gravite?: unknown, projets?: unknown} | null | undefined} */ alerte) => ipcRenderer.invoke('argos:alert', {
+  notifyAlert: (/** @type {AlerteTransmise} */ alerte) => ipcRenderer.invoke('argos:alert', {
     id: String(alerte?.id ?? ''),
     gravite: alerte?.gravite == null ? null : String(alerte.gravite),
     projets: Number(alerte?.projets),
@@ -64,7 +69,7 @@ contextBridge.exposeInMainWorld('argosDesktop', {
   ),
   /** Réglages du poste : notifications du poste (NOT-04) et démarrage avec la session (Q-2). */
   getSettings: () => ipcRenderer.invoke('argos:settings-get'),
-  setSettings: (/** @type {{notificationsPoste?: unknown, demarrageSession?: unknown} | null | undefined} */ reglages) => ipcRenderer.invoke('argos:settings-set', {
+  setSettings: (/** @type {ReglagesTransmis} */ reglages) => ipcRenderer.invoke('argos:settings-set', {
     notificationsPoste: reglages?.notificationsPoste,
     demarrageSession: reglages?.demarrageSession,
   }),

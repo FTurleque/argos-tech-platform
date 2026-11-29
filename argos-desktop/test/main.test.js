@@ -175,7 +175,7 @@ test('NOT-07-S3 : les adresses emballées survivent à une version publiée sans
   const conserves = JSON.parse(systemeFichiers.readFileSync(path.join(dossierUtilisateur, 'reglages-poste.json'), 'utf8'));
   assert.equal(conserves.apiUrl, EMBALLES.apiUrl);
   assert.equal(conserves.oidcUrl, EMBALLES.oidcUrl);
-  // Version publiée installée : le package.json livré n'a plus de champ argos.
+  // Version publiée installée : le package.json livré ne contient aucun champ argos.
   const { journal, csp } = await cspServie(contexte, { dossierUtilisateur });
   assert.equal(csp, contentSecurityPolicy(EMBALLES.apiUrl, EMBALLES.oidcUrl));
   assert.deepEqual(journal.fenetres[0].options.webPreferences.additionalArguments, argumentsAdresses(EMBALLES));
@@ -191,7 +191,7 @@ test('NOT-07 : sans emballage, aucune adresse n’est écrite dans les réglages
   );
 });
 
-test('NOT-08-S1 : application empaquetée sous Windows ou Linux, version recherchée sans téléchargement ni installation', async (contexte) => {
+test('NOT-08-S1 : application empaquetée (Windows, Linux), version recherchée sans téléchargement ni installation', async (contexte) => {
   for (const plateforme of ['win32', 'linux']) {
     const dossierRessources = creerRessources(contexte);
     const journal = await chargerMain({ empaquetee: true, dossierRessources, plateforme });
