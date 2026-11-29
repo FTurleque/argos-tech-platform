@@ -286,6 +286,7 @@ CONTENU_MODIFIE=$(contenu_argos)
 echo "EXP-20-S4 : restauration sans la clé privée, puis avec une autre clé."
 verifier "sans clé : code de sortie non nul" code_non_nul restaurer "$HORODATAGE"
 verifier "message demandant la clé privée" sortie_contient "clé privée age attendue"
+verifier "aucun service annoncé arrêté" sortie_contient "Rien n'a été arrêté ni modifié"
 verifier "aucun succès annoncé" code_non_nul sortie_contient "Restauration terminée"
 verifier "base argos laissée en l'état" test "$(contenu_argos)" = "$CONTENU_MODIFIE"
 verifier "autre clé : code de sortie non nul" code_non_nul restaurer "$HORODATAGE" "$AUTRE_CLE"

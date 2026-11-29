@@ -27,8 +27,16 @@ charger_configuration
 ROLE_PROPRIETAIRE=$(reglage ARGOS_DB_OWNER argos)
 ROLE_KEYCLOAK=$(reglage ARGOS_KEYCLOAK_DB_USER keycloak)
 
+# Vrai dès l'arrêt d'Argos et de Keycloak : un échec antérieur les laisse dans leur état.
+SERVICES_ARRETES=""
+
 echouer() {
-  echo "Restauration en échec : $1. Argos et Keycloak restent arrêtés." >&2
+  MOTIF_ECHEC="$1"
+  if [ -n "$SERVICES_ARRETES" ]; then
+    echo "Restauration en échec : $MOTIF_ECHEC. Argos et Keycloak restent arrêtés." >&2
+  else
+    echo "Restauration en échec : $MOTIF_ECHEC. Rien n'a été arrêté ni modifié." >&2
+  fi
   exit 1
 }
 
@@ -103,6 +111,7 @@ else
   echo "Aucune archive $BASE_KEYCLOAK pour $HORODATAGE : la base $BASE_KEYCLOAK reste en l'état."
 fi
 
+SERVICES_ARRETES=oui
 $COMPOSE --profile idp-local stop argos keycloak || echouer "arrêt d'Argos et de Keycloak"
 $COMPOSE up -d --wait postgres || echouer "démarrage de PostgreSQL"
 
