@@ -46,7 +46,27 @@ const PARAMETRES_AUTORISATION = [
   'response_type', 'client_id', 'redirect_uri', 'scope', 'state', 'code_challenge', 'code_challenge_method',
 ];
 
-/** Point d'autorisation construit à partir de l'émetteur configuré seul. */
+/**
+ * @typedef {import('node:http').IncomingMessage} RequeteHttp
+ * @typedef {import('node:http').ServerResponse} ReponseHttp
+ * @typedef {ReturnType<typeof setTimeout>} Minuterie
+ * @typedef {{
+ *   courante: Ecoute,
+ *   estActive: () => boolean,
+ *   afficherFenetre: (() => void) | undefined,
+ *   fermer: (resultat: string | null) => void,
+ * }} ContexteRequete
+ * @typedef {{
+ *   planifier: (rappel: () => void, delai: number) => Minuterie,
+ *   delaiMaxMs: number,
+ *   ouvrirNavigateur: (url: string) => unknown,
+ * }} OptionsAttente
+ */
+
+/**
+ * Point d'autorisation construit à partir de l'émetteur configuré seul.
+ * @param {string} emetteur
+ */
 function pointAutorisation(emetteur) {
   const racine = new URL(emetteur);
   racine.pathname = racine.pathname.replace(/\/+$/, '') + CHEMIN_AUTORISATION;
@@ -55,7 +75,10 @@ function pointAutorisation(emetteur) {
   return racine;
 }
 
-/** Vrai si les paramètres demandent un code d'autorisation avec PKCE S256 et un state. */
+/**
+ * Vrai si les paramètres demandent un code d'autorisation avec PKCE S256 et un state.
+ * @param {URLSearchParams} parametres
+ */
 function codeAvecPkce(parametres) {
   const pkce = parametres.get('code_challenge_method') === 'S256' && Boolean(parametres.get('code_challenge'));
   return parametres.get('response_type') === 'code' && pkce && Boolean(parametres.get('state'));
@@ -68,6 +91,9 @@ function codeAvecPkce(parametres) {
  * locale en cours. L'URL renvoyée est reconstruite : son origine et son chemin viennent de la
  * configuration, et seuls les paramètres de PARAMETRES_AUTORISATION sont recopiés. L'identifiant
  * du client n'est pas contrôlé ici : le royaume n'accepte cette redirection que pour argos-ui.
+ * @param {unknown} url
+ * @param {{emetteur: string, redirectUri: string | null}} contexte
+ * @returns {string | undefined}
  */
 function urlAutorisationSure(url, { emetteur, redirectUri }) {
   if (typeof url !== 'string' || url.length > URL_MAX) return undefined;
@@ -80,7 +106,11 @@ function urlAutorisationSure(url, { emetteur, redirectUri }) {
   return urls.point.toString();
 }
 
-/** URL reçue et point d'autorisation configuré, ou undefined si l'une des deux est illisible. */
+/**
+ * URL reçue et point d'autorisation configuré, ou undefined si l'une des deux est illisible.
+ * @param {string} url
+ * @param {string} emetteur
+ */
 function lireUrls(url, emetteur) {
   try {
     return { demande: new URL(url), point: pointAutorisation(emetteur) };
@@ -89,7 +119,12 @@ function lireUrls(url, emetteur) {
   }
 }
 
-/** Vrai si la demande vise le point d'autorisation, sans identifiants, avec PKCE et la bonne redirection. */
+/**
+ * Vrai si la demande vise le point d'autorisation, sans identifiants, avec PKCE et la bonne redirection.
+ * @param {URL} demande
+ * @param {URL} point
+ * @param {string | null} redirectUri
+ */
 function demandeConforme(demande, point, redirectUri) {
   if (demande.origin !== point.origin || demande.pathname !== point.pathname) return false;
   if (demande.username || demande.password) return false;
@@ -97,12 +132,23 @@ function demandeConforme(demande, point, redirectUri) {
   return codeAvecPkce(parametres) && parametres.get('redirect_uri') === redirectUri;
 }
 
-/** Vrai si `url` est une demande d'autorisation acceptable (voir urlAutorisationSure). */
+/**
+ * Vrai si `url` est une demande d'autorisation acceptable (voir urlAutorisationSure).
+ * @param {unknown} url
+ * @param {{emetteur: string, redirectUri: string | null}} contexte
+ */
 function demandeAcceptable(url, contexte) {
   return urlAutorisationSure(url, contexte) !== undefined;
 }
 
-/** Vrai si la requête reçue vise le chemin de retour de l'écoute `courante`, encore active. */
+/**
+ * Vrai si la requête reçue vise le chemin de retour de l'écoute `courante`, encore active.
+ * @param {RequeteHttp} requete
+ * @param {URL | undefined} url
+ * @param {Ecoute} courante
+ * @param {boolean} active
+ * @returns {url is URL}
+ */
 function retourRecu(requete, url, courante, active) {
   if (requete.method !== 'GET' || !url) return false;
   return url.pathname === CHEMIN_RETOUR && active && Boolean(courante.resoudre);
@@ -111,6 +157,8 @@ function retourRecu(requete, url, courante, active) {
 /**
  * Vrai si `recu` est exactement le state de l'URL d'autorisation validée. Comparaison en temps constant, longueurs
  * différentes écartées d'abord (timingSafeEqual exige des tampons de même longueur).
+ * @param {unknown} recu
+ * @param {unknown} attendu
  */
 function stateAttendu(recu, attendu) {
   if (typeof recu !== 'string' || typeof attendu !== 'string' || attendu === '') return false;
@@ -119,10 +167,13 @@ function stateAttendu(recu, attendu) {
   return octetsRecus.length === octetsAttendus.length && timingSafeEqual(octetsRecus, octetsAttendus);
 }
 
-/** URL de la requête reçue par l'écoute locale, ou undefined si elle est illisible. */
+/**
+ * URL de la requête reçue par l'écoute locale, ou undefined si elle est illisible.
+ * @param {RequeteHttp} requete
+ */
 function lireUrlRequete(requete) {
   try {
-    return new URL(requete.url, `http://${HOTE}`);
+    return new URL(requete.url ?? '', `http://${HOTE}`);
   } catch {
     return undefined;
   }
@@ -132,6 +183,9 @@ function lireUrlRequete(requete) {
  * Répond à une requête reçue par l'écoute locale : 404 hors du chemin de retour ; 400 pour un retour dont le state
  * est absent ou différent de celui de la demande, sans rien reprendre de la requête et sans fermer l'écoute ; pour le
  * retour attendu, page de retour, fenêtre au premier plan et fermeture de l'écoute avec la chaîne de requête reçue.
+ * @param {RequeteHttp} requete
+ * @param {ReponseHttp} reponse
+ * @param {ContexteRequete} contexte
  */
 function traiterRequete(requete, reponse, contexte) {
   const url = lireUrlRequete(requete);
@@ -151,7 +205,12 @@ function traiterRequete(requete, reponse, contexte) {
   contexte.fermer(url.search.slice(0, RECHERCHE_MAX));
 }
 
-/** Ouvre l'URL dans le navigateur ; tout échec, synchrone ou non, appelle `echec`. */
+/**
+ * Ouvre l'URL dans le navigateur ; tout échec, synchrone ou non, appelle `echec`.
+ * @param {(url: string) => unknown} ouvrirNavigateur
+ * @param {string} url
+ * @param {() => void} echec
+ */
 function ouvrirSansErreur(ouvrirNavigateur, url, echec) {
   try {
     Promise.resolve(ouvrirNavigateur(url)).catch(echec);
@@ -167,12 +226,12 @@ function ouvrirSansErreur(ouvrirNavigateur, url, echec) {
  * @property {string|null} redirectUri adresse de redirection annoncée au royaume
  * @property {string|undefined} state state de l'URL d'autorisation validée, seul accepté au retour
  * @property {((resultat: string|null) => void)|null} resoudre résout l'attente du retour
- * @property {unknown} minuterie minuterie du délai maximal, rendue par `planifier`
+ * @property {Minuterie | null} minuterie minuterie du délai maximal, rendue par `planifier`
  */
 
 /**
  * Écoute en cours et clearTimeout injectable.
- * @typedef {{ecoute: Ecoute|null, annuler: Function}} EtatEcoute
+ * @typedef {{ecoute: Ecoute|null, annuler: (minuterie: Minuterie) => void}} EtatEcoute
  */
 
 /**
@@ -185,15 +244,21 @@ function fermerEcoute(etat, resultat) {
   etat.ecoute = null;
   if (!courante) return;
   if (courante.minuterie) etat.annuler(courante.minuterie);
-  courante.serveur.close();
+  courante.serveur?.close();
   if (courante.resoudre) courante.resoudre(resultat);
 }
 
-/** Ouvre une écoute locale et renvoie l'adresse de redirection, ou null si l'écoute échoue. */
+/**
+ * Ouvre une écoute locale et renvoie l'adresse de redirection, ou null si l'écoute échoue.
+ * @param {EtatEcoute} etat
+ * @param {DependancesConnexion} dependances
+ * @returns {Promise<string | null>}
+ */
 function ouvrirEcoute(etat, dependances) {
   return new Promise((resolve) => {
     /** @type {Ecoute} */
     const courante = { serveur: null, redirectUri: null, state: undefined, resoudre: null, minuterie: null };
+    /** @type {ContexteRequete} */
     const contexte = {
       courante,
       estActive: () => etat.ecoute === courante,
@@ -207,7 +272,8 @@ function ouvrirEcoute(etat, dependances) {
       resolve(null);
     });
     serveur.listen(0, HOTE, () => {
-      courante.redirectUri = `http://${HOTE}:${serveur.address().port}${CHEMIN_RETOUR}`;
+      const adresse = /** @type {import('node:net').AddressInfo} */ (serveur.address());
+      courante.redirectUri = `http://${HOTE}:${adresse.port}${CHEMIN_RETOUR}`;
       etat.ecoute = courante;
       resolve(courante.redirectUri);
     });
@@ -217,12 +283,17 @@ function ouvrirEcoute(etat, dependances) {
 /**
  * Ouvre l'URL sûre dans le navigateur et attend le retour de l'écoute `courante`, au plus `delaiMaxMs`.
  * Résout la chaîne de requête du retour, ou null (abandon, délai dépassé, navigateur en échec).
+ * @param {EtatEcoute} etat
+ * @param {Ecoute} courante
+ * @param {string} urlSure
+ * @param {OptionsAttente} options
+ * @returns {Promise<string | null>}
  */
 function attendreRetour(etat, courante, urlSure, options) {
   const fermerSiCourante = () => {
     if (etat.ecoute === courante) fermerEcoute(etat, null);
   };
-  return new Promise((resolve) => {
+  return new Promise((/** @type {(resultat: string | null) => void} */ resolve) => {
     courante.state = new URL(urlSure).searchParams.get('state') ?? undefined;
     courante.resoudre = resolve;
     courante.minuterie = options.planifier(fermerSiCourante, options.delaiMaxMs);
@@ -231,18 +302,27 @@ function attendreRetour(etat, courante, urlSure, options) {
 }
 
 /**
- * @param {object} dependances dépendances
- * @param {{createServer: Function}} dependances.http module node:http
- * @param {(url: string) => unknown} dependances.ouvrirNavigateur ouvre l'URL dans le navigateur du système
- * @param {string} dependances.emetteur URL du royaume (ARGOS_OIDC_URL)
- * @param {() => void} [dependances.afficherFenetre] remet la fenêtre principale au premier plan
- * @param {number} [dependances.delaiMaxMs] durée d'attente maximale du retour
- * @param {Function} [dependances.planifier] setTimeout injectable
- * @param {Function} [dependances.annuler] clearTimeout injectable
+ * Dépendances de la connexion : `http` (module node:http), `ouvrirNavigateur` (navigateur du système), `emetteur`
+ * (URL du royaume, ARGOS_OIDC_URL), `afficherFenetre` (fenêtre principale au premier plan), `delaiMaxMs` (attente
+ * maximale du retour), `planifier` et `annuler` (setTimeout et clearTimeout injectables).
+ * @typedef {{
+ *   http: {createServer: (gestionnaire: (requete: RequeteHttp, reponse: ReponseHttp) => void) => import('node:http').Server},
+ *   ouvrirNavigateur: (url: string) => unknown,
+ *   emetteur: string,
+ *   afficherFenetre?: () => void,
+ *   delaiMaxMs?: number,
+ *   planifier?: (rappel: () => void, delai: number) => Minuterie,
+ *   annuler?: (minuterie: Minuterie) => void,
+ * }} DependancesConnexion
+ */
+
+/**
+ * @param {DependancesConnexion} dependances
  */
 function creerConnexion(dependances) {
   /** @type {EtatEcoute} */
   const etat = { ecoute: null, annuler: dependances.annuler ?? clearTimeout };
+  /** @type {OptionsAttente} */
   const options = {
     planifier: dependances.planifier ?? setTimeout,
     delaiMaxMs: dependances.delaiMaxMs ?? DELAI_MAX_MS,
@@ -258,6 +338,8 @@ function creerConnexion(dependances) {
   /**
    * Ouvre l'URL d'autorisation dans le navigateur du système et attend le retour.
    * Renvoie la chaîne de requête du retour, ou null (URL refusée, abandon, délai dépassé).
+   * @param {string} url
+   * @returns {Promise<string | null>}
    */
   function autoriser(url) {
     const courante = etat.ecoute;

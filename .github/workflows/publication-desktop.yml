@@ -1,13 +1,18 @@
-# Publication du client desktop ARGOS (AUD-DEP-15 ; décisions du porteur du projet, 2026-11-27) : sur une étiquette
-# desktop-v<version>, une release brouillon de même étiquette est créée, les installeurs Windows (NSIS) et Linux
-# (AppImage) y sont déposés (electron-builder, préfixe d'étiquette « desktop-v » de argos-desktop/package.json), puis la
-# release est publiée comme dernière version : le canal de mise à jour lu par electron-updater
-# (argos-desktop/src/mise-a-jour.js) ne voit une version qu'une fois tous ses fichiers présents. Intégrité : les
-# fichiers latest*.yml portent l'empreinte SHA-512 de chaque installeur, vérifiée par la mise à jour ; une attestation
-# de provenance (Sigstore) et les empreintes SHA-256 sont publiées. Sans certificat de signature de code, les
-# installeurs ne sont pas signés (Windows SmartScreen avertit au premier lancement) ; fournir les secrets
-# ARGOS_CSC_LINK et ARGOS_CSC_KEY_PASSWORD suffit à les signer. macOS : aucune publication (mise à jour manuelle).
-# Actions épinglées par empreinte de commit, suivies par Renovate.
+# Publication du client desktop ARGOS (ADR-0042 ; changement securiser-publication-desktop : NOT-07 à NOT-09,
+# AUD-DEP-29, AUD-DEP-30, AUD-SEC-33). Sur une étiquette desktop-v<version>, trois jobs se suivent :
+# - « verifications » (lecture seule) : étiquette égale à la version de argos-desktop/package.json, commit étiqueté
+#   présent sur main, vérifications du desktop (syntaxe, typage, tests), tests et typage de l'IHM, npm audit de l'IHM et
+#   du desktop au seuil de l'intégration continue (NPM_AUDIT_NIVEAU de integration-continue.yml) ;
+# - « construction » (lecture seule, sans jeton OIDC) : IHM construite sans adresse de serveur (le desktop la fournit à
+#   l'exécution), contrôle qu'aucune adresse locale n'y est figée, installeurs Windows (NSIS) et Linux (AppImage)
+#   construits par electron-builder sans publication, empreintes SHA-256, artefacts téléversés ;
+# - « publication », seul job doté de droits d'écriture et d'un jeton OIDC, rattaché à l'environnement GitHub
+#   « publication-desktop » à approbation obligatoire du mainteneur : il n'exécute aucune dépendance npm, produit
+#   l'attestation de provenance (Sigstore), crée la release brouillon, y dépose installeurs, latest*.yml et empreintes,
+#   puis la publie comme dernière version.
+# Les installeurs ne sont pas signés (décision du porteur du projet, 2026-11-29) : le client ne télécharge ni n'installe
+# aucune version, il annonce la nouvelle version et renvoie à sa release, où l'attestation se vérifie par
+# « gh attestation verify ». macOS : aucune publication. Actions épinglées par empreinte de commit, suivies par Renovate.
 name: Publication du client desktop
 
 on:
@@ -27,18 +32,19 @@ concurrency:
 
 env:
   NODE_VERSION: '22'
+  # Seuil de npm audit : même valeur que NPM_AUDIT_NIVEAU de integration-continue.yml.
+  NPM_AUDIT_NIVEAU: high
 
 jobs:
-  brouillon:
-    name: Release brouillon et version
+  verifications:
+    name: Vérifications avant publication
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
       - name: Étiquette conforme à la version du client desktop
         run: |
           attendue="desktop-v$(node -p "require('./argos-desktop/package.json').version")"
@@ -46,19 +52,37 @@ jobs:
             echo "::error::Étiquette $GITHUB_REF_NAME différente de $attendue (version de argos-desktop/package.json)."
             exit 1
           fi
-      - name: Release brouillon
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NOTES: >-
-            Installeurs du client desktop ARGOS (ADR-0042). Empreintes : SHA256SUMS-*.txt ;
-            provenance : gh attestation verify <fichier> --repo FTurleque/argos-tech-platform.
+      - name: Commit étiqueté présent sur main
         run: |
-          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
-            --title "ARGOS desktop ${GITHUB_REF_NAME#desktop-v}" --notes "$NOTES"
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::Le commit $GITHUB_SHA de l'étiquette $GITHUB_REF_NAME n'appartient pas à main : publication refusée."
+            exit 1
+          fi
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            argos-ui/package-lock.json
+            argos-desktop/package-lock.json
+      - name: Dépendances de l'IHM et du desktop
+        run: |
+          npm --prefix argos-ui ci --ignore-scripts
+          npm --prefix argos-desktop ci --ignore-scripts
+      - name: Desktop (syntaxe, typage, tests)
+        run: npm --prefix argos-desktop run check
+      - name: IHM (tests et typage)
+        run: |
+          npm --prefix argos-ui test
+          npm --prefix argos-ui run typecheck
+      - name: npm audit de l'IHM et du desktop
+        run: |
+          (cd argos-ui && npm audit --audit-level="$NPM_AUDIT_NIVEAU")
+          (cd argos-desktop && npm audit --audit-level="$NPM_AUDIT_NIVEAU")
 
-  installeurs:
+  construction:
     name: Installeur ${{ matrix.libelle }}
-    needs: brouillon
+    needs: verifications
     strategy:
       fail-fast: true
       matrix:
@@ -71,11 +95,6 @@ jobs:
             cible: --linux
     runs-on: ${{ matrix.systeme }}
     timeout-minutes: 40
-    permissions:
-      # Création de la release et dépôt des installeurs, attestation de provenance.
-      contents: write
-      id-token: write
-      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -92,51 +111,73 @@ jobs:
           npm --prefix argos-ui ci --ignore-scripts
           npm --prefix argos-desktop ci --ignore-scripts
       # AUD-DEP-19 : l'avis des dépendances npm livrées (IHM et desktop) rejoint les ressources de l'installeur.
+      # VITE_ARGOS_API_URL reste absente : l'IHM du desktop lit l'adresse de son serveur dans le pont (NOT-07).
       - name: IHM et avis des licences npm
         run: |
           npm --prefix argos-ui run build
           node scripts/verifier-licences-npm.mjs --paquet argos-ui --paquet argos-desktop \
             --sortie argos-desktop/licences-tierces/THIRD-PARTY-npm.txt
-      - name: Installeur déposé dans la release brouillon
+      - name: Aucune adresse locale figée dans l'IHM embarquée
+        run: node scripts/verifier-adresses-figees.mjs argos-ui/dist
+      - name: Installeur, sans publication ni signature
         working-directory: argos-desktop
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          ARGOS_CSC_LINK: ${{ secrets.ARGOS_CSC_LINK }}
-          ARGOS_CSC_KEY_PASSWORD: ${{ secrets.ARGOS_CSC_KEY_PASSWORD }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
           CIBLE: ${{ matrix.cible }}
         run: |
-          if [ -n "$ARGOS_CSC_LINK" ]; then
-            export CSC_LINK="$ARGOS_CSC_LINK" CSC_KEY_PASSWORD="$ARGOS_CSC_KEY_PASSWORD"
-          else
-            export CSC_IDENTITY_AUTO_DISCOVERY=false
-            echo "::notice::Aucun certificat fourni : installeur non signé."
-          fi
           # electron-builder installé par npm ci (version du package-lock), lancé par Node sans npx ni script de paquet.
-          node node_modules/electron-builder/cli.js "$CIBLE" --publish always
+          node node_modules/electron-builder/cli.js "$CIBLE" --publish never
+          ls release/latest*.yml
       - name: Empreintes SHA-256
         working-directory: argos-desktop/release
         env:
           SYSTEME: ${{ runner.os }}
         run: sha256sum ARGOS-* > "SHA256SUMS-$SYSTEME.txt"
+      - name: Fichiers de la release
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: installeur-${{ runner.os }}
+          path: |
+            argos-desktop/release/ARGOS-*
+            argos-desktop/release/latest*.yml
+            argos-desktop/release/SHA256SUMS-*.txt
+          if-no-files-found: error
+          retention-days: 7
+
+  publication:
+    name: Release publiée
+    needs: construction
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    # Approbation obligatoire du mainteneur avant que ce job reçoive ses droits (environnement créé par le porteur).
+    environment: publication-desktop
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Fichiers construits
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: installeur-*
+          path: release
+          merge-multiple: true
       - name: Attestation de provenance des installeurs
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
-          subject-path: argos-desktop/release/ARGOS-*
-      - name: Empreintes jointes à la release
-        working-directory: argos-desktop/release
+          subject-path: release/ARGOS-*
+      - name: Release brouillon et dépôt des fichiers
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          SYSTEME: ${{ runner.os }}
-        run: gh release upload "$GITHUB_REF_NAME" "SHA256SUMS-$SYSTEME.txt" --repo "$GITHUB_REPOSITORY" --clobber
-
-  publication:
-    name: Publication de la release
-    needs: installeurs
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    permissions:
-      contents: write
-    steps:
+          NOTES: >-
+            Installeurs du client desktop ARGOS, non signés : Windows SmartScreen avertit à l'installation.
+            Avant d'installer, vérifier la provenance du fichier téléchargé :
+            gh attestation verify <fichier> --repo FTurleque/argos-tech-platform ;
+            empreintes : SHA256SUMS-*.txt. Le client annonce les nouvelles versions sans les télécharger ni les installer.
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
+            --title "ARGOS desktop ${GITHUB_REF_NAME#desktop-v}" --notes "$NOTES"
+          gh release upload "$GITHUB_REF_NAME" release/* --repo "$GITHUB_REPOSITORY"
       - name: Release publiée comme dernière version
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

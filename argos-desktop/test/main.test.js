@@ -8,6 +8,7 @@ const systemeExploitation = require('node:os');
 const systemeFichiers = require('node:fs');
 const { contentSecurityPolicy, SCHEME, ORIGIN } = require('../src/ui-protocol');
 const { API_URL_PAR_DEFAUT, OIDC_URL_PAR_DEFAUT } = require('../src/reglages-emballes');
+const { argumentsAdresses } = require('../src/fenetre');
 const { chargerMain } = require('./electron-principal-factice');
 
 const EMBALLES = { apiUrl: 'https://argos.exemple.fr', oidcUrl: 'https://auth.exemple.fr/realms/argos' };
@@ -29,6 +30,25 @@ function naviguer(fenetre, url) {
   let empechee = false;
   fenetre.webContents.ecouteurs['will-navigate']({ preventDefault: () => { empechee = true; } }, url);
   return empechee;
+}
+
+/** Dossier de données de l'application, supprimé à la fin du test. */
+function creerDossierUtilisateur(contexte) {
+  const dossier = systemeFichiers.mkdtempSync(path.join(systemeExploitation.tmpdir(), 'argos-desktop-donnees-'));
+  contexte.after(() => systemeFichiers.rmSync(dossier, { recursive: true, force: true }));
+  return dossier;
+}
+
+/** CSP servie pour l'index par une application empaquetée chargée avec `options`. */
+async function cspServie(contexte, options) {
+  const journal = await chargerMain({
+    ...options,
+    empaquetee: true,
+    dossierRessources: creerRessources(contexte),
+    lireFichier: () => ({ body: CONTENU_INDEX }),
+  });
+  const reponse = await journal.protocoles.get(SCHEME)({ url: `${ORIGIN}/index.html` });
+  return { journal, csp: reponse.headers.get('Content-Security-Policy') };
 }
 
 /** Dossier de ressources d'une application empaquetée contenant `ui/index.html`. */
@@ -136,13 +156,51 @@ test('en mode développement, l’IHM vient du serveur de développement et le p
   assert.equal(naviguer(fenetre, `${ORIGIN}/index.html`), true);
 });
 
-test('AUD-DEP-15 : application empaquetée sous Windows ou Linux, la mise à jour est recherchée au démarrage', async (contexte) => {
+test('NOT-07-S1 : l’IHM reçoit par le pont les adresses mêmes de la CSP', async (contexte) => {
+  const { journal, csp } = await cspServie(contexte, { emballes: EMBALLES });
+  assert.equal(csp, contentSecurityPolicy(EMBALLES.apiUrl, EMBALLES.oidcUrl));
+  assert.deepEqual(journal.fenetres[0].options.webPreferences.additionalArguments, argumentsAdresses(EMBALLES));
+});
+
+test('NOT-07-S2 : la variable du poste l’emporte, pour le pont comme pour la CSP', async (contexte) => {
+  const { journal, csp } = await cspServie(contexte, { emballes: EMBALLES, environnement: ENVIRONNEMENT });
+  const attendues = { apiUrl: ENVIRONNEMENT.ARGOS_API_URL, oidcUrl: ENVIRONNEMENT.ARGOS_OIDC_URL };
+  assert.equal(csp, contentSecurityPolicy(attendues.apiUrl, attendues.oidcUrl));
+  assert.deepEqual(journal.fenetres[0].options.webPreferences.additionalArguments, argumentsAdresses(attendues));
+});
+
+test('NOT-07-S3 : les adresses emballées survivent à une version publiée sans adresse', async (contexte) => {
+  const dossierUtilisateur = creerDossierUtilisateur(contexte);
+  await cspServie(contexte, { emballes: EMBALLES, dossierUtilisateur });
+  const conserves = JSON.parse(systemeFichiers.readFileSync(path.join(dossierUtilisateur, 'reglages-poste.json'), 'utf8'));
+  assert.equal(conserves.apiUrl, EMBALLES.apiUrl);
+  assert.equal(conserves.oidcUrl, EMBALLES.oidcUrl);
+  // Version publiée installée : le package.json livré ne contient aucun champ argos.
+  const { journal, csp } = await cspServie(contexte, { dossierUtilisateur });
+  assert.equal(csp, contentSecurityPolicy(EMBALLES.apiUrl, EMBALLES.oidcUrl));
+  assert.deepEqual(journal.fenetres[0].options.webPreferences.additionalArguments, argumentsAdresses(EMBALLES));
+});
+
+test('NOT-07 : sans emballage, aucune adresse n’est écrite dans les réglages du poste', async (contexte) => {
+  const dossierUtilisateur = creerDossierUtilisateur(contexte);
+  const { journal } = await cspServie(contexte, { dossierUtilisateur });
+  assert.equal(systemeFichiers.existsSync(path.join(dossierUtilisateur, 'reglages-poste.json')), false);
+  assert.deepEqual(
+    journal.fenetres[0].options.webPreferences.additionalArguments,
+    argumentsAdresses({ apiUrl: API_URL_PAR_DEFAUT, oidcUrl: OIDC_URL_PAR_DEFAUT }),
+  );
+});
+
+test('NOT-08-S1 : application empaquetée (Windows, Linux), version recherchée sans téléchargement ni installation', async (contexte) => {
   for (const plateforme of ['win32', 'linux']) {
     const dossierRessources = creerRessources(contexte);
     const journal = await chargerMain({ empaquetee: true, dossierRessources, plateforme });
     assert.equal(journal.miseAJour.recherches, 1, plateforme);
-    assert.equal(journal.miseAJour.autoDownload, true);
-    assert.equal(journal.miseAJour.autoInstallOnAppQuit, true);
+    assert.equal(journal.miseAJour.autoDownload, false);
+    assert.equal(journal.miseAJour.autoInstallOnAppQuit, false);
+    journal.miseAJour.ecouteurs['update-available']({ version: '0.2.0' });
+    assert.equal(journal.miseAJour.telechargements, undefined);
+    assert.equal(journal.miseAJour.installations, undefined);
   }
 });
 

@@ -1,1 +1,4 @@
 *.sh text eol=lf
+# JSON en LF sur tous les postes (AUD-TST-32) : l'instantané du contrat argos-ui/src/api/openapi.json est comparé
+# octet pour octet au contrat servi par ContratClientIhmTest, y compris sous core.autocrlf=true.
+*.json text eol=lf

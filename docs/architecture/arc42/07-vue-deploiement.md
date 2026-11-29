@@ -76,7 +76,7 @@ flowchart TB
 - OIDC avec Keycloak auto-hébergé, fourni par le profil `idp-local` sur une machine sans Keycloak (ADR-0027) ;
 - image x86-64 unique (NAS DS1522+ et PC), même `compose.yaml` partout ; guide : [`/docs/deploiement/synology-et-pc.md`](/docs/deploiement/synology-et-pc.md) ;
 - avis de licence de l'image et de l'installeur desktop : dépendances du serveur et dépendances npm de l'IHM, avec leurs textes, licences contrôlées à chaque construction (ADR-0021, ADR-0042) ;
-- client desktop publié par GitHub Releases sur une étiquette `desktop-v*` (Windows, Linux), mis à jour au démarrage par electron-updater après vérification de l'empreinte SHA-512 ; installeurs non signés, provenance attestée (ADR-0042).
+- client desktop publié par GitHub Releases sur une étiquette `desktop-v*` posée sur `main` (Windows, Linux), après les vérifications de la CI et l'approbation du mainteneur (§8.11) ; installeurs non signés, provenance attestée (ADR-0042). Le client annonce une nouvelle version sans la télécharger ni l'installer ; l'utilisateur vérifie l'attestation de l'installeur (`gh attestation verify`) avant de l'installer ([ADR-0048](../adr/0048-annonce-des-versions-du-client-desktop.md), Proposé). L'installeur publié ne porte aucune adresse de serveur : le client la lit sur le poste ([ADR-0047](../adr/0047-adresses-du-client-desktop-resolues-a-l-execution.md), Proposé).
 
 ### Adresses de l'instance
 
@@ -92,7 +92,7 @@ flowchart LR
     env -->|ARGOS_BIND, ARGOS_PORT| pub["Publication du port d'Argos"]
 ```
 
-Le royaume Keycloak livré n'est importé qu'une fois ; il est durci avant toute ouverture hors de `127.0.0.1` (force brute, politique de mot de passe, TLS exigé hors réseau privé, adresses de retour exactes). Le client desktop reçoit à l'emballage l'adresse publique d'Argos et l'émetteur public. Guide : [`/docs/deploiement/synology-et-pc.md`](/docs/deploiement/synology-et-pc.md#adresses-de-linstance).
+Le royaume Keycloak livré n'est importé qu'une fois ; il est durci avant toute ouverture hors de `127.0.0.1` (force brute, politique de mot de passe, TLS exigé hors réseau privé, adresses de retour exactes). Le client desktop reçoit l'adresse publique d'Argos et l'émetteur public par une variable du poste ou à l'emballage, et les conserve sur le poste. Guide : [`/docs/deploiement/synology-et-pc.md`](/docs/deploiement/synology-et-pc.md#adresses-de-linstance).
 
 Le détail de cette cible au niveau des conteneurs réellement décrits (Ollama facultatif, Keycloak, relais SMTP, sauvegarde, clients desktop et MCP) est D-11 : [`../diagrams/d-11-deploiement-cible.md`](../diagrams/d-11-deploiement-cible.md).
 

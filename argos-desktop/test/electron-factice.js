@@ -66,9 +66,10 @@ function creerFenetre(webContents, { visible = false, reduite = false } = {}) {
 
 /**
  * Exécute le preload livré avec un Electron factice et renvoie l'objet exposé à l'IHM sous
- * `window.argosDesktop`.
+ * `window.argosDesktop`. `argumentsPage` s'ajoute à process.argv, comme les arguments supplémentaires
+ * de la fenêtre (additionalArguments).
  */
-function chargerPreload(ipcRenderer, platform = 'win32') {
+function chargerPreload(ipcRenderer, platform = 'win32', argumentsPage = []) {
   const exposes = {};
   const electron = {
     contextBridge: {
@@ -78,6 +79,7 @@ function chargerPreload(ipcRenderer, platform = 'win32') {
   };
   const chargementOrigine = Module._load;
   const plateformeOrigine = Object.getOwnPropertyDescriptor(process, 'platform');
+  const argumentsOrigine = process.argv;
   Module._load = function chargerDepuisPreload(request, parent, ...reste) {
     if (parent && parent.filename === PRELOAD) {
       if (request === 'electron') return electron;
@@ -86,12 +88,14 @@ function chargerPreload(ipcRenderer, platform = 'win32') {
     return chargementOrigine.call(this, request, parent, ...reste);
   };
   Object.defineProperty(process, 'platform', { value: platform, configurable: true });
+  process.argv = [...argumentsOrigine, ...argumentsPage];
   try {
     delete require.cache[PRELOAD];
     require(PRELOAD);
   } finally {
     Module._load = chargementOrigine;
     Object.defineProperty(process, 'platform', plateformeOrigine);
+    process.argv = argumentsOrigine;
     delete require.cache[PRELOAD];
   }
   return exposes;

@@ -4,11 +4,12 @@
 // factice qui enregistre chaque appel : c'est le fichier livré qui est testé, pas une copie.
 const Module = require('node:module');
 const path = require('node:path');
+const systemeExploitation = require('node:os');
+const systemeFichiers = require('node:fs');
 
 const MAIN = path.join(__dirname, '..', 'src', 'main.js');
 const PACKAGE_LIVRE = require('../package.json');
 const VARIABLES_REGLAGES = ['ARGOS_API_URL', 'ARGOS_OIDC_URL', 'ARGOS_UI_DEV_URL'];
-const DOSSIER_UTILISATEUR_ABSENT = path.join(__dirname, 'dossier-utilisateur-absent');
 
 /** Contenu Web factice d'une fenêtre : écouteurs et gestionnaire d'ouverture retenus. */
 function creerContenuWeb() {
@@ -59,8 +60,8 @@ class NotificationFactice {
   show() { /* doublure d'Electron : sans effet dans les tests */ }
 }
 
-/** Objet `app` factice : instance unique accordée, prêt immédiatement. */
-function creerApplication(journal, empaquetee) {
+/** Objet `app` factice : instance unique accordée, prêt immédiatement, données dans `dossierUtilisateur`. */
+function creerApplication(journal, empaquetee, dossierUtilisateur) {
   return {
     isPackaged: empaquetee,
     requestSingleInstanceLock: () => true,
@@ -68,7 +69,7 @@ function creerApplication(journal, empaquetee) {
     on(evenement, ecouteur) { journal.evenementsApplication[evenement] = ecouteur; },
     whenReady: () => journal.pret,
     setAppUserModelId(identifiant) { journal.identifiantApplication = identifiant; },
-    getPath: (nom) => path.join(DOSSIER_UTILISATEUR_ABSENT, nom),
+    getPath: (nom) => (nom === 'userData' ? dossierUtilisateur : path.join(dossierUtilisateur, nom)),
     setLoginItemSettings(reglages) { journal.demarrage.push(reglages); },
     getLoginItemSettings: () => ({ wasOpenedAtLogin: false }),
     setBadgeCount() {},
@@ -77,9 +78,9 @@ function creerApplication(journal, empaquetee) {
 
 /**
  * Electron factice et journal des appels reçus.
- * @param {{empaquetee: boolean, lireFichier: (url: string) => unknown}} options
+ * @param {{empaquetee: boolean, lireFichier: (url: string) => unknown, dossierUtilisateur: string}} options
  */
-function creerElectronPrincipal({ empaquetee, lireFichier }) {
+function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur }) {
   const journal = {
     pret: Promise.resolve(),
     fenetres: [],
@@ -95,7 +96,7 @@ function creerElectronPrincipal({ empaquetee, lireFichier }) {
     identifiantApplication: null,
   };
   const electron = {
-    app: creerApplication(journal, empaquetee),
+    app: creerApplication(journal, empaquetee, dossierUtilisateur),
     BrowserWindow: fabriqueFenetres(journal),
     Menu: { buildFromTemplate: (modele) => modele },
     Notification: NotificationFactice,
@@ -160,6 +161,8 @@ function creerMiseAJourFactice(journal) {
   return {
     set autoDownload(valeur) { miseAJour.autoDownload = valeur; },
     set autoInstallOnAppQuit(valeur) { miseAJour.autoInstallOnAppQuit = valeur; },
+    downloadUpdate() { miseAJour.telechargements = (miseAJour.telechargements ?? 0) + 1; },
+    quitAndInstall() { miseAJour.installations = (miseAJour.installations ?? 0) + 1; },
     on(evenement, ecouteur) { miseAJour.ecouteurs[evenement] = ecouteur; },
     checkForUpdates() {
       miseAJour.recherches += 1;
@@ -198,16 +201,21 @@ function executerMain(electron, packageLivre, journal) {
 
 /**
  * Charge le main.js livré avec un Electron factice, attend la fin de `app.whenReady()` et renvoie
- * le journal des appels.
+ * le journal des appels. Les réglages du poste vivent dans `dossierUtilisateur` s'il est donné (le test
+ * le crée et le supprime), sinon dans un dossier temporaire supprimé avant le retour.
  * @param {{
  *   environnement?: Record<string, string>, emballes?: {apiUrl?: string, oidcUrl?: string}, dev?: boolean,
  *   empaquetee?: boolean, dossierRessources?: string, lireFichier?: (url: string) => unknown, plateforme?: string,
+ *   dossierUtilisateur?: string,
  * }} [options]
  */
 async function chargerMain(options = {}) {
+  const dossierUtilisateur = options.dossierUtilisateur
+    ?? systemeFichiers.mkdtempSync(path.join(systemeExploitation.tmpdir(), 'argos-desktop-utilisateur-'));
   const { electron, journal } = creerElectronPrincipal({
     empaquetee: options.empaquetee ?? false,
     lireFichier: options.lireFichier ?? (() => ({ body: null })),
+    dossierUtilisateur,
   });
   const restaurer = preparerProcessus({
     environnement: options.environnement ?? {},
@@ -223,6 +231,7 @@ async function chargerMain(options = {}) {
   } finally {
     retablirChargement();
     restaurer();
+    if (options.dossierUtilisateur === undefined) systemeFichiers.rmSync(dossierUtilisateur, { recursive: true, force: true });
   }
   return journal;
 }

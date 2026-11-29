@@ -13,6 +13,11 @@ const TITRE_NOTIFICATION = 'Nouvelle alerte ARGOS';
 const COMPTEUR_MAX = 9999;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/**
+ * @typedef {'CRITICAL' | 'HIGH' | 'MEDIUM' | 'MODERATE' | 'LOW'} CodeGravite
+ * @typedef {{ id: string, gravite: CodeGravite | null, projets: number }} AlerteValidee
+ */
+
 /** Gravités des alertes (`alertes-digests`) et leur libellé affiché. */
 const GRAVITES = Object.freeze({
   CRITICAL: 'critique',
@@ -25,22 +30,27 @@ const GRAVITES = Object.freeze({
 /**
  * Alerte reçue de l'IHM, réduite aux champs autorisés, ou undefined si elle est invalide. Tout autre
  * champ (titre, noms, liens) est ignoré.
- * @returns {{ id: string, gravite: string|null, projets: number } | undefined}
+ * @param {unknown} payload
+ * @returns {AlerteValidee | undefined}
  */
 function validerAlerte(payload) {
   if (!payload || typeof payload !== 'object') return undefined;
-  const { id, gravite, projets } = payload;
+  const { id, gravite, projets } = /** @type {{id?: unknown, gravite?: unknown, projets?: unknown}} */ (payload);
   if (typeof id !== 'string' || !UUID.test(id)) return undefined;
-  if (!Number.isInteger(projets) || projets < 0 || projets > COMPTEUR_MAX) return undefined;
+  const nombreProjets = compteurValide(projets);
+  if (nombreProjets === undefined) return undefined;
   const code = typeof gravite === 'string' ? gravite.trim().toUpperCase() : '';
   return {
     id: id.toLowerCase(),
-    gravite: Object.hasOwn(GRAVITES, code) ? code : null,
-    projets,
+    gravite: Object.hasOwn(GRAVITES, code) ? /** @type {CodeGravite} */ (code) : null,
+    projets: nombreProjets,
   };
 }
 
-/** « 1 projet », « 3 projets ». */
+/**
+ * « 1 projet », « 3 projets ».
+ * @param {number} nombre
+ */
 function libelleProjets(nombre) {
   return nombre === 1 ? '1 projet' : `${nombre} projets`;
 }
@@ -48,6 +58,7 @@ function libelleProjets(nombre) {
 /**
  * Titre et corps d'une notification : un titre générique, la gravité et le nombre de projets
  * concernés, rien d'autre (NOT-05).
+ * @param {AlerteValidee} alerte
  */
 function texteNotification(alerte) {
   const gravite = alerte.gravite ? GRAVITES[alerte.gravite] : 'non précisée';
@@ -57,18 +68,30 @@ function texteNotification(alerte) {
   };
 }
 
-/** Nombre d'alertes ouvertes accepté pour le compteur, ou undefined. */
+/**
+ * Nombre d'alertes ouvertes accepté pour le compteur, ou undefined.
+ * @param {unknown} nombre
+ * @returns {number | undefined}
+ */
 function compteurValide(nombre) {
-  return Number.isInteger(nombre) && nombre >= 0 && nombre <= COMPTEUR_MAX ? nombre : undefined;
+  return typeof nombre === 'number' && Number.isInteger(nombre) && nombre >= 0 && nombre <= COMPTEUR_MAX
+    ? nombre
+    : undefined;
 }
 
-/** Libellé du compteur (infobulle et menu de la zone de notification, NOT-03). */
+/**
+ * Libellé du compteur (infobulle et menu de la zone de notification, NOT-03).
+ * @param {number} nombre
+ */
 function libelleCompteur(nombre) {
   if (nombre === 0) return 'aucune alerte ouverte';
   return nombre === 1 ? '1 alerte ouverte' : `${nombre} alertes ouvertes`;
 }
 
-/** Infobulle de l'icône de la zone de notification. */
+/**
+ * Infobulle de l'icône de la zone de notification.
+ * @param {number} nombre
+ */
 function infobulle(nombre) {
   return `ARGOS — ${libelleCompteur(nombre)}`;
 }

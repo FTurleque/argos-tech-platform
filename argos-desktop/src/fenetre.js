@@ -13,13 +13,28 @@ const TITRE_FENETRE = 'ARGOS';
 const PERMISSIONS_ACCEPTEES = new Set(['notifications']);
 const SCHEMAS_WEB = new Set(['https:', 'http:']);
 const ACTION_REFUS = 'deny';
+// Arguments ajoutés au processus de la page, lus par le preload sandboxé (process.argv) pour exposer à l'IHM, de façon
+// synchrone, les adresses résolues par le processus principal (NOT-07, design.md D1). Le preload ne pouvant charger
+// aucun module, il écrit ces préfixes lui-même : test/preload.test.js vérifie qu'ils restent identiques.
+const ARGUMENT_API_URL = '--argos-api-url=';
+const ARGUMENT_OIDC_URL = '--argos-oidc-url=';
+
+/**
+ * Arguments de la page portant les adresses du serveur et de l'émetteur.
+ * @param {{apiUrl: string, oidcUrl: string}} adresses
+ * @returns {string[]}
+ */
+function argumentsAdresses({ apiUrl, oidcUrl }) {
+  return [`${ARGUMENT_API_URL}${apiUrl}`, `${ARGUMENT_OIDC_URL}${oidcUrl}`];
+}
 
 /**
  * Options de la fenêtre principale : page isolée du processus principal (pas de Node, bac à sable,
- * contexte isolé), seul le preload fait le pont.
- * @param {{preload: string, icone: string}} chemins chemin du preload et de l'icône
+ * contexte isolé), seul le preload fait le pont, qui reçoit les adresses du serveur et de l'émetteur.
+ * @param {{preload: string, icone: string, adresses: {apiUrl: string, oidcUrl: string}}} reglages chemin du preload,
+ *   de l'icône et adresses résolues par le processus principal
  */
-function optionsFenetre({ preload, icone }) {
+function optionsFenetre({ preload, icone, adresses }) {
   return {
     width: FENETRE_LARGEUR,
     height: FENETRE_HAUTEUR,
@@ -31,6 +46,7 @@ function optionsFenetre({ preload, icone }) {
     autoHideMenuBar: true,
     webPreferences: {
       preload,
+      additionalArguments: argumentsAdresses(adresses),
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
@@ -41,12 +57,18 @@ function optionsFenetre({ preload, icone }) {
   };
 }
 
-/** Vrai si la permission demandée par la page est accordée. */
+/**
+ * Vrai si la permission demandée par la page est accordée.
+ * @param {string} permission
+ */
 function permissionAccordee(permission) {
   return PERMISSIONS_ACCEPTEES.has(permission);
 }
 
-/** Vrai pour une URL http(s) bien formée, à ouvrir dans le navigateur du système. */
+/**
+ * Vrai pour une URL http(s) bien formée, à ouvrir dans le navigateur du système.
+ * @param {string} url
+ */
 function isExternalWebUrl(url) {
   try {
     return SCHEMAS_WEB.has(new URL(url).protocol);
@@ -69,6 +91,7 @@ function navigationAutorisee(url, { dev, devUrl, origine }) {
  * Gestionnaire de `will-navigate` : bloque toute navigation hors de l'IHM et ouvre les liens web
  * externes dans le navigateur du système.
  * @param {{dev: boolean, devUrl: string, origine: string, ouvrirExterne: (url: string) => unknown}} contexte
+ * @returns {(event: {preventDefault: () => void}, url: string) => void}
  */
 function gestionnaireNavigation(contexte) {
   return (event, url) => {
@@ -91,7 +114,12 @@ function gestionnaireOuverture(ouvrirExterne) {
   };
 }
 
-/** Gestionnaire de `setPermissionRequestHandler` : seules les permissions acceptées sont accordées. */
+/**
+ * Gestionnaire de `setPermissionRequestHandler` : seules les permissions acceptées sont accordées.
+ * @param {unknown} _webContents
+ * @param {string} permission
+ * @param {(accordee: boolean) => void} callback
+ */
 function gestionnairePermissions(_webContents, permission, callback) {
   callback(permissionAccordee(permission));
 }
@@ -102,6 +130,9 @@ module.exports = {
   FENETRE_LARGEUR_MIN,
   FENETRE_HAUTEUR_MIN,
   TITRE_FENETRE,
+  ARGUMENT_API_URL,
+  ARGUMENT_OIDC_URL,
+  argumentsAdresses,
   optionsFenetre,
   permissionAccordee,
   isExternalWebUrl,

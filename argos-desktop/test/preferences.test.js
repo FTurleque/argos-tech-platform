@@ -50,3 +50,33 @@ test('une demande sans clé valide est refusée ; les clés inconnues sont ignor
     { notificationsPoste: true, demarrageSession: true },
   );
 });
+
+const EMBALLES = { apiUrl: 'https://argos.exemple.fr', oidcUrl: 'https://auth.exemple.fr/realms/argos' };
+
+test('NOT-07-S3 : les adresses emballées sont recopiées dans les réglages, puis relues', () => {
+  const systemeFichiers = fsMemoire();
+  const avecAdresses = preferences.conserverAdresses(preferences.DEFAUTS, EMBALLES);
+  assert.deepEqual(avecAdresses, { ...preferences.DEFAUTS, ...EMBALLES });
+  preferences.ecrire(systemeFichiers, FICHIER, avecAdresses);
+  assert.deepEqual(preferences.lire(systemeFichiers, FICHIER), { ...preferences.DEFAUTS, ...EMBALLES });
+});
+
+test('NOT-07-S3 : sans emballage, ou adresses déjà conservées, rien n’est à réécrire', () => {
+  assert.equal(preferences.conserverAdresses(preferences.DEFAUTS, undefined), undefined);
+  assert.equal(preferences.conserverAdresses({ ...preferences.DEFAUTS, ...EMBALLES }, EMBALLES), undefined);
+  assert.equal(preferences.conserverAdresses(preferences.DEFAUTS, { apiUrl: 'pas une url' }), undefined);
+});
+
+test('une adresse conservée invalide est retirée à la lecture', () => {
+  const systemeFichiers = fsMemoire({ [FICHIER]: JSON.stringify({ apiUrl: 'file:///etc/passwd', oidcUrl: EMBALLES.oidcUrl }) });
+  assert.deepEqual(preferences.lire(systemeFichiers, FICHIER), { ...preferences.DEFAUTS, oidcUrl: EMBALLES.oidcUrl });
+});
+
+test('l’IHM ne peut pas modifier les adresses : fusionner les garde et ignore celles demandées', () => {
+  const actuels = { ...preferences.DEFAUTS, ...EMBALLES };
+  assert.deepEqual(
+    preferences.fusionner(actuels, { notificationsPoste: false, apiUrl: 'https://piege.exemple' }),
+    { ...actuels, notificationsPoste: false },
+  );
+  assert.equal(preferences.fusionner(actuels, { apiUrl: 'https://piege.exemple' }), undefined);
+});

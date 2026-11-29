@@ -5,12 +5,13 @@ const assert = require('node:assert/strict');
 const {
   optionsFenetre, permissionAccordee, isExternalWebUrl, navigationAutorisee,
   gestionnaireNavigation, gestionnaireOuverture, gestionnairePermissions,
-  FENETRE_LARGEUR, FENETRE_HAUTEUR, FENETRE_LARGEUR_MIN, FENETRE_HAUTEUR_MIN,
+  FENETRE_LARGEUR, FENETRE_HAUTEUR, FENETRE_LARGEUR_MIN, FENETRE_HAUTEUR_MIN, ARGUMENT_API_URL, ARGUMENT_OIDC_URL,
 } = require('../src/fenetre');
 
 const ORIGINE = 'app://argos';
 const DEV_URL = 'http://localhost:5173';
-const CHEMINS = { preload: '/opt/argos/src/preload.js', icone: '/opt/argos/assets/icon.png' };
+const ADRESSES = { apiUrl: 'https://argos.exemple.fr', oidcUrl: 'https://auth.exemple.fr/realms/argos' };
+const CHEMINS = { preload: '/opt/argos/src/preload.js', icone: '/opt/argos/assets/icon.png', adresses: ADRESSES };
 const CONTEXTE_EMBALLE = { dev: false, devUrl: DEV_URL, origine: ORIGINE };
 const CONTEXTE_DEV = { dev: true, devUrl: DEV_URL, origine: ORIGINE };
 
@@ -25,10 +26,14 @@ function ouvertures() {
   return { urls, ouvrir: (url) => { urls.push(url); } };
 }
 
-test('la fenêtre isole la page : contexte isolé, sans Node, en bac à sable, avec le preload', () => {
+test('la fenêtre isole la page : contexte isolé, sans Node, en bac à sable, avec le preload et les adresses', () => {
   const { webPreferences } = optionsFenetre(CHEMINS);
   assert.deepEqual(webPreferences, {
     preload: CHEMINS.preload,
+    additionalArguments: [
+      `${ARGUMENT_API_URL}${ADRESSES.apiUrl}`,
+      `${ARGUMENT_OIDC_URL}${ADRESSES.oidcUrl}`,
+    ],
     contextIsolation: true,
     nodeIntegration: false,
     sandbox: true,
