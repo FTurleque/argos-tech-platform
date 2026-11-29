@@ -26,7 +26,8 @@ import io.argos.catalog.PackageKey;
 public final class ManifestParser {
 
     private static final Pattern EXACT = Pattern.compile("v?(\\d+(?:\\.[0-9A-Za-z-]+)*)");
-    private static final Pattern REQUIREMENT = Pattern.compile("^([A-Za-z0-9][A-Za-z0-9._-]*)\\s*(?:\\[[^]]*])?\\s*(==\\s*([^;\\s#]+))?.*$");
+    private static final Pattern REQUIREMENT = Pattern.compile(
+            "^([A-Za-z0-9][A-Za-z0-9._-]*)\\s*(?:\\[[^]]*])?\\s*(==\\s*([^;\\s#]+))?.*$");
 
     private ManifestParser() {
     }
