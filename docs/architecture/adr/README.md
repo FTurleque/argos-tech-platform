@@ -18,6 +18,7 @@ Les ADR enregistrent les décisions architecturales importantes d’ARGOS.
 4. Les preuves dans le code, les tests et les mesures du POC doivent être ajoutées lorsqu’elles existent.
 5. Le fichier `../arc42/09-decisions.md` doit rester synchronisé avec cet index.
 6. Une décision du dossier de proposition qui n’a pas encore d’ADR reste une **décision proposée**, jamais un fait implémenté.
+7. Un ADR appliqué passe en Accepté, ou son écart est consigné, à la fusion du changement qui l'applique ([DÉCISION] du porteur du projet, 2026-11-29).
 
 ## Index
 
@@ -78,7 +79,7 @@ Les ADR enregistrent les décisions architecturales importantes d’ARGOS.
 
 - [ADR-0027 — Keycloak auto-hébergé comme fournisseur d'identité](0027-keycloak-idp-auto-heberge.md) — **Accepté** ; complète ADR-0008
 - [ADR-0033 — Session OIDC de l'IHM en mémoire, desktop connecté par l'interface de bouclage](0033-session-oidc-ihm-memoire-bouclage.md) — **Accepté** ; complète ADR-0027, précise ADR-0022 point 6
-- [ADR-0038 — Configuration de l'IHM lue à l'exécution dans la réponse publique du serveur](0038-configuration-ihm-a-l-execution.md) — Proposé ; complète ADR-0033
+- [ADR-0038 — Configuration de l'IHM lue à l'exécution dans la réponse publique du serveur](0038-configuration-ihm-a-l-execution.md) — **Accepté** ; complète ADR-0033
 
 ### Collecte
 
@@ -96,19 +97,19 @@ Les ADR enregistrent les décisions architecturales importantes d’ARGOS.
 
 - [ADR-0031 — Planifier les traitements périodiques avec quarkus-scheduler dans le serveur](0031-planification-quarkus-scheduler.md) — **Accepté**
 - [ADR-0032 — Versionner le schéma PostgreSQL par des migrations SQL Flyway appliquées au démarrage](0032-migrations-flyway.md) — **Accepté**
-- [ADR-0035 — Comptes et isolation des bases de la plateforme](0035-comptes-et-isolation-des-bases.md) — **Proposé** ; précise ADR-0016, ADR-0026 et ADR-0027
+- [ADR-0035 — Comptes et isolation des bases de la plateforme](0035-comptes-et-isolation-des-bases.md) — **Accepté** ; précise ADR-0016, ADR-0026 et ADR-0027
 - [ADR-0036 — Pile d'observabilité du serveur](0036-pile-observabilite-serveur.md) — **Accepté**
 
 ### Noyau du serveur
 
 - [ADR-0037 — Porter les mécanismes techniques partagés par un noyau commun du serveur](0037-noyau-commun-du-serveur.md) — **Accepté** ; précise ADR-0001 et ADR-0016
 - [ADR-0039 — Exécuter hors requête les traitements longs, propager les événements selon trois styles et encadrer les appels sortants](0039-traitements-de-fond-evenements-et-appels-sortants.md) — Proposé ; précise ADR-0031 et ADR-0037
-- [ADR-0040 — Paginer les listes de l'API au format unique `page`, `size`, `{items, page, size, total}`](0040-pagination-des-listes-de-l-api.md) — Proposé ; précise arc42 §8.10
-- [ADR-0041 — Conserver les données journalisées pour une durée bornée par des règles déclarées par module](0041-conservation-des-donnees-journalisees.md) — Proposé ; précise ADR-0031 et ADR-0037
+- [ADR-0040 — Paginer les listes de l'API au format unique `page`, `size`, `{items, page, size, total}`](0040-pagination-des-listes-de-l-api.md) — **Accepté** ; précise arc42 §8.10
+- [ADR-0041 — Conserver les données journalisées pour une durée bornée par des règles déclarées par module](0041-conservation-des-donnees-journalisees.md) — **Accepté** ; précise ADR-0031 et ADR-0037
 
 ### Outillage de développement
 
-- [ADR-0034 — Vérifier chaque changement par GitHub Actions et suivre les dépendances avec Renovate](0034-integration-continue-github-actions-renovate.md) — Proposé
+- [ADR-0034 — Vérifier chaque changement par GitHub Actions et suivre les dépendances avec Renovate](0034-integration-continue-github-actions-renovate.md) — **Accepté**
 
 ADR-0007 et ADR-0012 restent **Proposés** : aucune dépendance à n8n ni à Dependency-Track dans le code livré.
 

@@ -7,9 +7,9 @@ rules: false
 
 # ADR-0034 — Vérifier chaque changement par GitHub Actions et suivre les dépendances avec Renovate
 
-- **Statut** : Proposé
-- **Date** : 2026-11-24
-- **Décideurs** : porteur du projet (choix de la plateforme, du robot de mises à jour et du seuil de couverture, 2026-11-24)
+- **Statut** : Accepté
+- **Date** : 2026-11-29 (acceptation ; proposition du 2026-11-24)
+- **Décideurs** : porteur du projet (choix de la plateforme, du robot de mises à jour et du seuil de couverture, 2026-11-24 ; acceptation du 2026-11-29)
 - **Remplace** : —
 - **Remplacé par** : —
 

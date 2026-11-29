@@ -7,9 +7,9 @@ rules: false
 
 # ADR-0040 — Paginer les listes de l'API au format unique `page`, `size`, `{items, page, size, total}`
 
-- **Statut** : Proposé
-- **Date** : 2026-11-26
-- **Décideurs** : porteur du projet (à valider)
+- **Statut** : Accepté
+- **Date** : 2026-11-29 (acceptation ; proposition du 2026-11-26)
+- **Décideurs** : porteur du projet (acceptation du 2026-11-29)
 - **Remplace** : —
 - **Remplacé par** : —
 - **Précise** : arc42 [§8.10](../arc42/08-concepts-transverses.md#810-performance) (pagination des collections)
