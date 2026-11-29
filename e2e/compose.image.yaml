@@ -79,6 +79,8 @@ services:
       ARGOS_SCM_GITHUB_URL:
       ARGOS_GITLAB_TOKEN:
       ARGOS_GITHUB_TOKEN:
+      ARGOS_GITLAB_PROPRIETAIRES_ADMIS:
+      ARGOS_GITHUB_PROPRIETAIRES_ADMIS:
     healthcheck:
       test:
         - CMD-SHELL

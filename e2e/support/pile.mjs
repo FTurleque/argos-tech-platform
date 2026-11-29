@@ -47,6 +47,9 @@ const CHAINE_SIMULEE = {
   ARGOS_SCM_GITHUB_URL: `${SOURCES}/github`,
   ARGOS_GITLAB_TOKEN: 'jeton-fictif-e2e',
   ARGOS_GITHUB_TOKEN: 'jeton-fictif-e2e',
+  // Forges dotées d'un jeton : seuls les dépôts des propriétaires admis sont lus (INV-15).
+  ARGOS_GITLAB_PROPRIETAIRES_ADMIS: 'e2e',
+  ARGOS_GITHUB_PROPRIETAIRES_ADMIS: 'e2e',
 }
 
 /**
