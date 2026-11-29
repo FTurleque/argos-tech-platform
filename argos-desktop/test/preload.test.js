@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
 const systemeFichiers = require('node:fs');
 const { CANAUX } = require('../src/canaux');
 const { chargerPreload, PRELOAD } = require('./electron-factice');
+const { argumentsAdresses, ARGUMENT_API_URL, ARGUMENT_OIDC_URL } = require('../src/fenetre');
 
 const ID_ALERTE = '3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e';
 
@@ -24,14 +25,32 @@ function rendu(reponse = true) {
   };
 }
 
-test('le pont expose seulement les notifications, le compteur, les réglages du poste et la connexion', () => {
+test('le pont expose seulement les adresses, les notifications, le compteur, les réglages du poste et la connexion', () => {
   const { argosDesktop, ...autres } = chargerPreload(rendu(), 'linux');
   assert.deepEqual(Object.keys(autres), [], 'un seul objet exposé');
   assert.deepEqual(Object.keys(argosDesktop).sort(), [
     'autoriserConnexion', 'getSettings', 'notify', 'notifyAlert', 'onOpenAlert', 'onSettingsChanged',
-    'platform', 'preparerConnexion', 'setAlertCount', 'setSettings',
+    'platform', 'preparerConnexion', 'serveur', 'setAlertCount', 'setSettings',
   ]);
   assert.equal(argosDesktop.platform, 'linux');
+});
+
+test('NOT-07-S1 : le pont expose en lecture seule les adresses transmises par le processus principal', () => {
+  const adresses = { apiUrl: 'https://argos.exemple.fr', oidcUrl: 'https://auth.exemple.fr/realms/argos' };
+  const { argosDesktop } = chargerPreload(rendu(), 'win32', argumentsAdresses(adresses));
+  assert.deepEqual({ ...argosDesktop.serveur }, adresses);
+  assert.ok(Object.isFrozen(argosDesktop.serveur));
+});
+
+test('sans argument d’adresse, le pont expose des adresses vides', () => {
+  const { argosDesktop } = chargerPreload(rendu());
+  assert.deepEqual({ ...argosDesktop.serveur }, { apiUrl: '', oidcUrl: '' });
+});
+
+test('les préfixes d’arguments du preload sont ceux de fenetre.js', () => {
+  const source = systemeFichiers.readFileSync(PRELOAD, 'utf8');
+  const utilises = [...source.matchAll(/'(--argos-[a-z-]+=)'/g)].map((correspondance) => correspondance[1]);
+  assert.deepEqual(utilises.sort(), [ARGUMENT_API_URL, ARGUMENT_OIDC_URL].sort());
 });
 
 test('le preload ne charge que le module electron (preload sandboxé)', () => {

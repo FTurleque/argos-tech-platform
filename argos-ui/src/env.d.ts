@@ -7,6 +7,11 @@ interface ImportMetaEnv {
 /** Pont exposé par le client desktop Electron (argos-desktop/src/preload.js). */
 interface ArgosDesktopBridge {
   readonly platform: string
+  /**
+   * Adresses du serveur et de l'émetteur résolues par le client desktop pour ce poste, celles de sa politique de
+   * sécurité du contenu (NOT-07). Lecture seule.
+   */
+  readonly serveur?: { readonly apiUrl: string; readonly oidcUrl: string }
   notify(title: string, body: string): Promise<boolean>
   /** Notifie une alerte : identifiant, gravité et nombre de projets seulement (NOT-05). */
   notifyAlert(alerte: { id: string; gravite: string | null; projets: number }): Promise<boolean>

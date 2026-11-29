@@ -16,7 +16,7 @@ Risques d'exposition critique au registre : R-06 (architecture trop complexe tro
 - table de jobs/retry avant plateforme distribuée ;
 - observabilité sans collecteur : journaux JSON, métriques Prometheus lues à la demande et contrôles de santé (ADR-0036), sans traçage distribué ni historique des métriques ;
 - secrets dans un fichier `.env` hors dépôt, sans coffre-fort ;
-- client desktop non signé.
+- client desktop non signé, en usage restreint ([ADR-0048](../adr/0048-annonce-des-versions-du-client-desktop.md), Proposé) : aucune version n'est installée automatiquement, Windows SmartScreen avertit à chaque installation et l'utilisateur vérifie l'attestation de provenance de l'installeur avant de passer outre ; des postes peuvent rester en retard sur la dernière version annoncée.
 
 ### Non acceptable
 

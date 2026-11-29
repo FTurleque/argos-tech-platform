@@ -1,23 +1,20 @@
 // Client minimal de l'API REST ARGOS (/api/v1). Aucune règle métier ici (arc42 §5.1).
 
+import { resoudreAdresseServeur } from './adresse-serveur'
 import { classerRefus, entetesAvecJeton, type Refus } from './autorisation'
 import { STATUT_SANS_CONTENU } from './statuts-http'
 
-const DEFAULT_API_URL = 'http://localhost:8080'
+// Serveur local de développement : écrit sous la condition `import.meta.env.DEV`, que Vite remplace par `false` au build
+// de production, pour qu'aucune adresse localhost ne reste dans le bundle embarqué par le client desktop (NOT-07-S4).
+const ADRESSE_DEVELOPPEMENT: string | undefined = import.meta.env.DEV ? 'http://localhost:8080' : undefined
 
-/**
- * URL du serveur ARGOS.
- * - variable absente : serveur local de développement (Vite sur 5173, Quarkus sur 8080) ;
- * - variable vide : IHM servie par le serveur lui-même (image Docker), même adresse ;
- * - variable renseignée : serveur indiqué (client desktop, autre hébergement).
- */
-function resolveApiBaseUrl(configured: string | undefined): string {
-  if (configured === undefined) return DEFAULT_API_URL
-  if (configured === '') return window.location.origin
-  return configured.replace(/\/$/, '')
-}
-
-export const apiBaseUrl: string = resolveApiBaseUrl(import.meta.env.VITE_ARGOS_API_URL)
+/** URL du serveur ARGOS (règles dans `adresse-serveur.ts`). */
+export const apiBaseUrl: string = resoudreAdresseServeur({
+  pont: window.argosDesktop?.serveur?.apiUrl,
+  configuree: import.meta.env.VITE_ARGOS_API_URL,
+  developpement: ADRESSE_DEVELOPPEMENT,
+  origine: window.location.origin,
+})
 
 export interface SystemInfo {
   application: string

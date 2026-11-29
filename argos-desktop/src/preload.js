@@ -4,10 +4,21 @@
 // au compteur de la zone de notification, aux réglages du poste et à l'ouverture de la connexion
 // OIDC dans le navigateur du système (connecter-ihm-oidc). Seules des valeurs simples
 // traversent le pont ; aucun objet de l'IHM n'est transmis tel quel.
-// Preload sandboxé : seul le module electron peut être chargé ; les noms de canaux sont donc
-// écrits ici et doivent rester ceux de canaux.js (vérifié par test/preload.test.js).
+// Preload sandboxé : seul le module electron peut être chargé ; les noms de canaux et les préfixes
+// des arguments d'adresse sont donc écrits ici et doivent rester ceux de canaux.js et de fenetre.js
+// (vérifié par test/preload.test.js).
 
 const { contextBridge, ipcRenderer } = require('electron');
+
+/**
+ * Valeur d'un argument `--prefixe=valeur` ajouté au processus de la page par le processus principal,
+ * ou chaîne vide s'il est absent.
+ * @param {string} prefixe
+ */
+function argumentDeLancement(prefixe) {
+  const trouve = process.argv.find((argument) => argument.startsWith(prefixe));
+  return trouve === undefined ? '' : trouve.slice(prefixe.length);
+}
 
 /** Abonne `callback` au canal et renvoie de quoi se désabonner. */
 function ecouter(canal, callback) {
@@ -19,6 +30,14 @@ function ecouter(canal, callback) {
 
 contextBridge.exposeInMainWorld('argosDesktop', {
   platform: process.platform,
+  /**
+   * Adresses du serveur ARGOS et de l'émetteur OIDC résolues par le processus principal pour ce poste,
+   * les mêmes que celles de la politique de sécurité du contenu (NOT-07). Lecture seule.
+   */
+  serveur: Object.freeze({
+    apiUrl: argumentDeLancement('--argos-api-url='),
+    oidcUrl: argumentDeLancement('--argos-oidc-url='),
+  }),
   /** Affiche une notification système. Renvoie true si elle a pu être affichée. */
   notify: (title, body) => ipcRenderer.invoke('argos:notify', { title, body }),
   /**

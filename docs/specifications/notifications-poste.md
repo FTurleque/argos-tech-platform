@@ -5,12 +5,15 @@
 | Préfixe d'exigences | `NOT` |
 | Spec de référence | [`/openspec/specs/notifications-poste/spec.md`](/openspec/specs/notifications-poste/spec.md) |
 | Changements archivés | [`2026-11-20-notifier-sur-le-poste`](/openspec/changes/archive/2026-11-20-notifier-sur-le-poste/proposal.md) (NOT-01 à NOT-06) |
+| Changement en cours | [`securiser-publication-desktop`](/openspec/changes/securiser-publication-desktop/proposal.md) (NOT-07 à NOT-09, [PROPOSITION]) |
 | Statut de la capacité | livrée, implémentée dans `argos-desktop` et `argos-ui` ; tests unitaires et d'intégration simulée (chaîne pont → canaux → poste avec doublures Electron, boucle de lecture sur horloge simulée) ; parcours E2E de l'application Electron réelle connectée à la pile locale (`e2e/desktop/notifications.spec.ts`), clic sur la notification, refus du système et coupure du serveur simulés ; bulle et refus réels par Windows à vérifier à la main (tâche 1.2 non cochée) |
 | Composants (arc42 §5) | `argos-desktop`, IHM `argos-ui` (couche contenu), `alerting` |
 
 ## Objectif
 
 [PROPOSITION — `notifier-sur-le-poste`] Faire apparaître sur le poste les alertes immédiates de l'utilisateur, même fenêtre masquée, et y accéder en un clic.
+
+[PROPOSITION — `securiser-publication-desktop`] Faire du client de poste un client fiable de son serveur : il appelle le serveur et l'émetteur réglés pour le poste, quelle que soit la version installée ; il annonce les nouvelles versions sans jamais les installer à l'insu de l'utilisateur ; une version ne lui est proposée que si elle est issue de `main`, vérifiée et approuvée par le mainteneur.
 
 ## Acteurs
 
@@ -24,6 +27,7 @@
 Inclus :
 
 - client desktop Electron : notifications système, compteur et menu de la zone de notification, réglages du poste ;
+- client desktop Electron : adresse du serveur et émetteur du poste, annonce des nouvelles versions, publication des versions (NOT-07 à NOT-09) ;
 - couche contenu de `argos-ui` : lecture des alertes `DESKTOP` en attente, confirmation de remise, reprise après coupure, vue des alertes.
 
 Exclus :
@@ -58,6 +62,9 @@ Client desktop lancé (fenêtre visible ou masquée) ; utilisateur authentifié 
 | « Notifications du poste » coupées : aucune notification système, compteur et vue inchangés ; aucun autre canal modifié | NOT-04 | ABO-02 (canal) | [EXISTANT] |
 | Une notification n'affiche qu'un titre générique, la gravité et le nombre de projets ; aucun nom de projet ni de composant | NOT-05 | interprétation de ce change (écran verrouillé) ; ACC-04 | [EXISTANT] |
 | Perte de connexion signalée (« Hors ligne ») ; au retour, les alertes immédiates émises pendant la coupure sont notifiées et leur nombre affiché, sans perte ; aucun doublon, y compris après un rechargement de la fenêtre (seul un arrêt de l'application entre la notification et l'enregistrement de son identifiant peut en produire un) | NOT-06 | ADR-0022 (Proposé) ; arc42 §8.5 | [EXISTANT] |
+| Adresse du serveur et émetteur : variable du poste, puis emballage, puis réglage conservé, puis défaut de développement ; une valeur non `http(s)` est ignorée et journalisée ; la même adresse sert à l'IHM (pont) et à la politique de sécurité du contenu ; les adresses d'un emballage sont conservées sur le poste et survivent à une version publiée sans adresse | NOT-07 | [ADR-0047](/docs/architecture/adr/0047-adresses-du-client-desktop-resolues-a-l-execution.md) (Proposé) ; AUD-DEP-29 | [PROPOSITION] — implémenté (`argos-desktop/src/reglages-emballes.js`, `preferences.js`, `preload.js`, `argos-ui/src/api/adresse-serveur.ts`) |
+| Nouvelle version : recherchée au démarrage (Windows, Linux), jamais téléchargée ni installée ; annoncée par une notification qui ouvre la page de sa release, adresse construite par le client ; `ARGOS_MISE_A_JOUR=off` coupe la recherche | NOT-08 | [ADR-0048](/docs/architecture/adr/0048-annonce-des-versions-du-client-desktop.md) (Proposé) ; AUD-SEC-33 | [PROPOSITION] — implémenté (`argos-desktop/src/mise-a-jour.js`) |
+| Publication : étiquette égale à la version, commit sur `main`, tests du desktop et de l'IHM et `npm audit` réussis, approbation du mainteneur ; sinon aucune release | NOT-09 | arc42 §8.11 ; AUD-DEP-30 | [PROPOSITION] — implémenté (`.github/workflows/publication-desktop.yml`) ; réglages du dépôt à créer par le porteur |
 | Démarrage avec la session : option désactivée par défaut, activable dans les réglages du poste ou le menu de la zone de notification ; lancée ainsi, l'application démarre masquée ; sous Linux, l'option est indisponible et toute demande de l'activer est ignorée | — | [DÉCISION] du 2026-11-16 (Q-2) | [EXISTANT] |
 
 ## Droits d'accès et restrictions
@@ -101,9 +108,27 @@ flowchart TD
 
 Le compteur est toujours à jour ; la notification dépend du réglage du poste et des réglages du système. Une alerte dont la confirmation a échoué revient à la lecture suivante sans nouvelle notification.
 
+### DF-NOT-2 — Nouvelle version disponible
+
+- **Question** : que fait le client quand une version plus récente est publiée ?
+- **Type** : organigramme
+- **Portée** : comportement implémenté [PROPOSITION — `securiser-publication-desktop`]
+- **Exigences** : NOT-08
+
+```mermaid
+flowchart TD
+    A["Démarrage, recherche active<br/>(Windows, Linux)"] --> B["Recherche de version"]
+    B -- "aucune" --> Z["Rien"]
+    B -- "échec" --> Y["Échec journalisé,<br/>application poursuivie"]
+    B -- "version plus récente" --> C["Aucun téléchargement,<br/>aucune installation"]
+    C --> D["Notification et journal"]
+    D -- "clic" --> E["Page de la release<br/>ouverte dans le navigateur"]
+    E --> F["Attestation vérifiée,<br/>installeur installé par l'utilisateur"]
+```
+
 ## Critères d'acceptation
 
-Scénarios NOT-01-S1 à NOT-06-S1 du changement ; aucun scénario qualité transverse supplémentaire.
+Scénarios NOT-01-S1 à NOT-06-S1 du changement `notifier-sur-le-poste` ; NOT-07-S1 à NOT-09-S4 du changement `securiser-publication-desktop` ; aucun scénario qualité transverse supplémentaire.
 
 ## Interprétations introduites par un changement
 
@@ -142,5 +167,8 @@ Interprétations du changement `notifier-sur-le-poste`, à faire valider [PROPOS
 | NOT-04 | NOT-04-S1 | DC-1 | 1.4 | `argos-desktop/test/poste.test.js` (`NOT-04-S1…`), `argos-desktop/test/preferences.test.js` (`NOT-04…`) ; e-mail : `AlertesTest` (`alertes-digests`), canal indépendant ; E2E Electron `e2e/desktop/notifications.spec.ts` (`NOT-04-S1 (partie poste)…`) |
 | NOT-05 | NOT-05-S1 | DC-1 | 1.3 | `argos-desktop/test/notifications.test.js` (`NOT-05-S1…`), `argos-ui/tests/alertes-poste.test.mjs` (`NOT-05-S1…`) ; E2E Electron `e2e/desktop/notifications.spec.ts` |
 | NOT-06 | NOT-06-S1 | DC-1 | 1.1 | `argos-ui/tests/alertes-poste.test.mjs` (`NOT-06-S1…`, `NOT-06…`), `argos-ui/tests/reprise-poste.test.mjs` (`NOT-06-S1…`, `NOT-06…`) ; E2E Electron `e2e/desktop/notifications.spec.ts` (`NOT-06-S1…`) |
+| NOT-07 | NOT-07-S1 à S4 | DC-1 (`securiser-publication-desktop`) | 2.1 à 2.4 | `argos-desktop/test/reglages-emballes.test.js`, `preferences.test.js`, `preload.test.js` (`NOT-07-S1…`), `fenetre.test.js`, `main.test.js` (`NOT-07-S1…` à `NOT-07-S3…`) ; `argos-ui/tests/adresse-serveur.test.mjs`, `argos-ui/tests/bundle.test.mjs` (`NOT-07-S4…`), `scripts/verifier-adresses-figees.test.mjs` |
+| NOT-08 | NOT-08-S1 à S3 | DC-2 (`securiser-publication-desktop`) | 3.1 à 3.3 | `argos-desktop/test/mise-a-jour.test.js` (`NOT-08-S1…` à `NOT-08-S3…`), `main.test.js` (`NOT-08-S1…`) |
+| NOT-09 | NOT-09-S1 à S4 | D4, D5 (`securiser-publication-desktop`) | 4.1 à 4.4 | `.github/workflows/publication-desktop.yml` ; exécutions du workflow à réaliser |
 
 Matrice détaillée : [`tasks.md`](/openspec/changes/archive/2026-11-20-notifier-sur-le-poste/tasks.md#matrice-de-traçabilité).

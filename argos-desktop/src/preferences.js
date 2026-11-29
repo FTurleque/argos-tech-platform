@@ -4,18 +4,46 @@
 //
 // Les réglages concernent ce poste seulement et restent sur lui (dossier des données de
 // l'application) ; ils ne modifient aucun autre canal d'alerte côté serveur (NOT-04).
+// Ils conservent aussi les adresses du serveur et de l'émetteur recopiées depuis l'emballage (NOT-07-S3) :
+// l'IHM ne peut pas les modifier, seules les clés booléennes passent par `fusionner`.
 
 const path = require('node:path');
+const { adresseWebValide, adressesEmballees, CLES_ADRESSES } = require('./reglages-emballes');
+
+/**
+ * @typedef {{
+ *   notificationsPoste: boolean, demarrageSession: boolean, apiUrl?: string, oidcUrl?: string,
+ * }} ReglagesPoste réglages du poste ; adresses présentes seulement quand un emballage les a fournies
+ * @typedef {'notificationsPoste' | 'demarrageSession'} CleBooleenne
+ * @typedef {Pick<ReglagesPoste, 'notificationsPoste' | 'demarrageSession'>} ReglagesBooleens
+ * @typedef {{readFileSync: (fichier: string, encodage: 'utf8') => string,
+ *   writeFileSync: (fichier: string, contenu: string, encodage: 'utf8') => void,
+ *   renameSync: (source: string, destination: string) => void,
+ *   mkdirSync: (dossier: string, options: {recursive: true}) => unknown}} SystemeFichiers
+ */
 
 /** Valeurs par défaut : notifications du poste actives ; démarrage avec la session désactivé (Q-2). */
-const DEFAUTS = Object.freeze({ notificationsPoste: true, demarrageSession: false });
+const DEFAUTS = /** @type {Readonly<ReglagesBooleens>} */ (Object.freeze({ notificationsPoste: true, demarrageSession: false }));
+/** Clés booléennes, seules modifiables par l'IHM ou le menu. */
+const CLES_BOOLEENNES = /** @type {CleBooleenne[]} */ (Object.keys(DEFAUTS));
 
-/** Réglages complets à partir d'un objet quelconque : seules les clés connues de type booléen comptent. */
+/**
+ * Réglages complets à partir d'un objet quelconque : seules comptent les clés booléennes connues et les adresses
+ * http(s) valides ; une adresse invalide est retirée.
+ * @param {unknown} valeur
+ * @returns {ReglagesPoste}
+ */
 function normaliser(valeur) {
-  const source = valeur && typeof valeur === 'object' ? valeur : {};
+  const source = /** @type {Record<string, unknown>} */ (valeur && typeof valeur === 'object' ? valeur : {});
+  /** @type {ReglagesPoste} */
   const resultat = { ...DEFAUTS };
-  for (const cle of Object.keys(DEFAUTS)) {
-    if (typeof source[cle] === 'boolean') resultat[cle] = source[cle];
+  for (const cle of CLES_BOOLEENNES) {
+    const lue = source[cle];
+    if (typeof lue === 'boolean') resultat[cle] = lue;
+  }
+  for (const cle of CLES_ADRESSES) {
+    const lue = source[cle];
+    if (adresseWebValide(lue)) resultat[/** @type {'apiUrl' | 'oidcUrl'} */ (cle)] = lue;
   }
   return resultat;
 }
@@ -23,18 +51,44 @@ function normaliser(valeur) {
 /**
  * Applique une modification demandée par l'IHM ou par le menu : seules les clés connues de type
  * booléen sont prises en compte. Renvoie undefined si la demande ne contient aucune clé valide.
+ * @param {ReglagesPoste} actuels
+ * @param {unknown} demande
+ * @returns {ReglagesPoste | undefined}
  */
 function fusionner(actuels, demande) {
   if (!demande || typeof demande !== 'object') return undefined;
+  const source = /** @type {Record<string, unknown>} */ (demande);
+  /** @type {Partial<ReglagesBooleens>} */
   const changements = {};
-  for (const cle of Object.keys(DEFAUTS)) {
-    if (typeof demande[cle] === 'boolean') changements[cle] = demande[cle];
+  for (const cle of CLES_BOOLEENNES) {
+    const demandee = source[cle];
+    if (typeof demandee === 'boolean') changements[cle] = demandee;
   }
   if (Object.keys(changements).length === 0) return undefined;
   return normaliser({ ...actuels, ...changements });
 }
 
-/** Lit les réglages ; fichier absent ou illisible : valeurs par défaut. */
+/**
+ * Recopie dans les réglages les adresses valides du champ `argos` emballé (NOT-07-S3). Renvoie undefined quand
+ * rien ne change : aucune adresse emballée, ou adresses déjà conservées.
+ * @param {ReglagesPoste} actuels
+ * @param {import('./reglages-emballes').SourceAdresses | undefined} emballes
+ * @returns {ReglagesPoste | undefined}
+ */
+function conserverAdresses(actuels, emballes) {
+  const retenues = adressesEmballees(emballes);
+  const changees = Object.entries(retenues)
+    .filter(([cle, valeur]) => actuels[/** @type {'apiUrl' | 'oidcUrl'} */ (cle)] !== valeur);
+  if (changees.length === 0) return undefined;
+  return normaliser({ ...actuels, ...retenues });
+}
+
+/**
+ * Lit les réglages ; fichier absent ou illisible : valeurs par défaut.
+ * @param {Pick<SystemeFichiers, 'readFileSync'>} systemeFichiers
+ * @param {string} fichier
+ * @returns {ReglagesPoste}
+ */
 function lire(systemeFichiers, fichier) {
   try {
     return normaliser(JSON.parse(systemeFichiers.readFileSync(fichier, 'utf8')));
@@ -43,7 +97,12 @@ function lire(systemeFichiers, fichier) {
   }
 }
 
-/** Écrit les réglages par un fichier temporaire renommé, pour ne jamais laisser un fichier tronqué. */
+/**
+ * Écrit les réglages par un fichier temporaire renommé, pour ne jamais laisser un fichier tronqué.
+ * @param {SystemeFichiers} systemeFichiers
+ * @param {string} fichier
+ * @param {ReglagesPoste} reglages
+ */
 function ecrire(systemeFichiers, fichier, reglages) {
   systemeFichiers.mkdirSync(path.dirname(fichier), { recursive: true });
   const temporaire = `${fichier}.tmp`;
@@ -51,4 +110,4 @@ function ecrire(systemeFichiers, fichier, reglages) {
   systemeFichiers.renameSync(temporaire, fichier);
 }
 
-module.exports = { DEFAUTS, normaliser, fusionner, lire, ecrire };
+module.exports = { DEFAUTS, normaliser, fusionner, conserverAdresses, lire, ecrire };

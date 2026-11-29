@@ -317,40 +317,39 @@ Retour arrière : `docker compose --profile idp-local down`, `docker volume rm a
 
 ## Client desktop
 
-Le client desktop (ADR-0022) emballe l'IHM et se connecte à un serveur Argos. Il a besoin de deux adresses, fixées à l'emballage et remplaçables à l'exécution :
+Le client desktop (ADR-0022) emballe l'IHM et se connecte à un serveur Argos. Il a besoin de deux adresses, lues à l'exécution par le client puis transmises à l'IHM qu'il embarque : l'IHM du desktop n'utilise aucune adresse fixée à son build ([ADR-0047](../architecture/adr/0047-adresses-du-client-desktop-resolues-a-l-execution.md), au statut Proposé). Pour chaque adresse, le client retient la première source renseignée :
 
-| Réglage | Build de l'IHM | Emballage (`package.json` emballé) | Exécution (variable du poste, prioritaire) | Valeur attendue |
+| Réglage | 1. Variable du poste | 2. Emballage (`package.json` emballé) | 3. Réglage conservé sur le poste | Valeur attendue |
 |---|---|---|---|---|
-| Adresse du serveur | `VITE_ARGOS_API_URL` | `argos.apiUrl` | `ARGOS_API_URL` | `ARGOS_PUBLIC_URL` du serveur |
-| Émetteur OIDC | — | `argos.oidcUrl` | `ARGOS_OIDC_URL` | `ARGOS_OIDC_ISSUER_PUBLIC` du serveur (son émetteur public) |
+| Adresse du serveur | `ARGOS_API_URL` | `argos.apiUrl` | `apiUrl` de `reglages-poste.json` | `ARGOS_PUBLIC_URL` du serveur |
+| Émetteur OIDC | `ARGOS_OIDC_URL` | `argos.oidcUrl` | `oidcUrl` de `reglages-poste.json` | `ARGOS_OIDC_ISSUER_PUBLIC` du serveur (son émetteur public) |
 
-Sans réglage, le client vise `http://localhost:8080` et `http://localhost:8180/realms/argos`, les valeurs par défaut de Keycloak fourni sur le même poste. Sur le poste, `ARGOS_OIDC_URL` désigne l'émetteur public, que le client joint depuis le poste : ce n'est pas l'adresse interne que le serveur reçoit sous le même nom.
+Sans aucune de ces sources, le client vise `http://localhost:8080` et `http://localhost:8180/realms/argos`, les valeurs par défaut de Keycloak fourni sur le même poste ; c'est le cas d'un installeur publié installé tel quel. Une valeur qui n'est pas une URL `http` ou `https` est ignorée et signalée dans le journal du client, qui consigne au démarrage l'adresse retenue et sa source. Sur le poste, `ARGOS_OIDC_URL` désigne l'émetteur public, que le client joint depuis le poste : ce n'est pas l'adresse interne que le serveur reçoit sous le même nom.
 
-Les adresses doivent coïncider :
+Les adresses d'un emballage sont recopiées dans `reglages-poste.json` (dossier des données de l'application) au premier démarrage : un poste emballé pour un serveur garde ce serveur après l'installation d'une version publiée, emballée sans adresse. La même adresse sert aux appels de l'IHM et à la politique de sécurité du contenu du client, qui n'autorise que ce serveur et cet émetteur. L'émetteur doit être exactement celui du serveur : l'IHM lit l'émetteur dans la réponse publique du serveur, et le client n'ouvre dans le navigateur du système que l'adresse d'autorisation de son émetteur. Un écart bloque la connexion.
 
-- `argos.apiUrl` (ou `ARGOS_API_URL`) est la même adresse que `VITE_ARGOS_API_URL` donnée au build de l'IHM : l'IHM appelle cette dernière, et la politique de sécurité du contenu du client n'autorise que la première ;
-- `argos.oidcUrl` (ou `ARGOS_OIDC_URL`) est exactement l'émetteur public du serveur : l'IHM lit l'émetteur dans la réponse publique du serveur, et le client n'ouvre dans le navigateur du système que l'adresse d'autorisation de cet émetteur. Un écart bloque la connexion.
+Pour un serveur sur une autre adresse que `http://localhost:8080`, par exemple le NAS en `192.168.1.20` (même valeurs que dans [Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste)), deux façons de faire :
 
-Pour un serveur sur une autre adresse que `http://localhost:8080`, par exemple le NAS en `192.168.1.20` (même valeurs que dans [Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste)), sur le poste de construction :
+- sur un poste où le client est déjà installé, définir les variables du poste `ARGOS_API_URL=http://192.168.1.20:8080` et `ARGOS_OIDC_URL=http://192.168.1.20:8180/realms/argos` ;
+- pour un parc, emballer le client avec ces adresses, sur le poste de construction :
 
 ```powershell
 npm --prefix argos-ui ci
 npm --prefix argos-desktop ci
-$env:VITE_ARGOS_API_URL = 'http://192.168.1.20:8080'
 npm --prefix argos-desktop run dist -- '-c.extraMetadata.argos.apiUrl=http://192.168.1.20:8080' '-c.extraMetadata.argos.oidcUrl=http://192.168.1.20:8180/realms/argos'
 ```
 
 Le client desktop se connecte par l'interface de bouclage ([ADR-0033](../architecture/adr/0033-session-oidc-ihm-memoire-bouclage.md)) : le client `argos-ui` du royaume accepte `http://127.0.0.1/argos/retour` et l'origine `app://argos`, déjà déclarées par le royaume livré ([Royaume déjà importé](#royaume-déjà-importé) pour un royaume existant). Changer d'émetteur côté serveur demande de modifier `.env` et de redémarrer `argos`, sans reconstruire l'image ; le client desktop, lui, reçoit la nouvelle adresse par `ARGOS_OIDC_URL` ou par un nouvel emballage.
 
-L'installateur est écrit dans `argos-desktop/release/` ; `"ARGOS-Setup-0.1.0.exe" /S` l'installe sans interface dans le profil de l'utilisateur. Un installeur emballé sur le poste pour une autre adresse de serveur reçoit les mises à jour publiées, emballées pour les adresses par défaut : `ARGOS_API_URL` et `ARGOS_OIDC_URL` à l'exécution gardent alors l'adresse du serveur, ou `ARGOS_MISE_A_JOUR=off` coupe la mise à jour.
+L'installateur est écrit dans `argos-desktop/release/` ; `"ARGOS-Setup-0.1.0.exe" /S` l'installe sans interface dans le profil de l'utilisateur. Le [README du client](../../argos-desktop/README.md) résume ses commandes et ses réglages.
 
 ### Distribution et mise à jour
 
-Décisions du porteur du projet du 2026-11-27 ([ADR-0042](../architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md)) :
+Décisions du porteur du projet du 2026-11-27 ([ADR-0042](../architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md)), dont la partie mise à jour est remplacée par celles du 2026-11-29 ([ADR-0048](../architecture/adr/0048-annonce-des-versions-du-client-desktop.md), au statut Proposé) :
 
-- une étiquette `desktop-v<version>`, égale à la version de `argos-desktop/package.json`, déclenche le workflow « Publication du client desktop », qui dépose dans une release brouillon de même étiquette, publiée comme dernière version une fois complète, l'installeur Windows (`ARGOS-Setup-<version>.exe`) et l'AppImage Linux (`ARGOS-<version>.AppImage`), leurs fichiers `latest.yml` et `latest-linux.yml`, leurs empreintes SHA-256 (`SHA256SUMS-*.txt`) et une attestation de provenance ;
-- le client installé cherche une version plus récente au démarrage, la télécharge en arrière-plan, vérifie son empreinte SHA-512 et l'installe à la fermeture d'ARGOS, après une notification ; `ARGOS_MISE_A_JOUR=off` désactive la recherche ; sous macOS, la mise à jour reste manuelle ;
-- les installeurs ne sont pas signés tant qu'aucun certificat n'est fourni : Windows SmartScreen demande une confirmation au premier lancement. L'origine d'un installeur se vérifie par `gh attestation verify <fichier> --repo FTurleque/argos-tech-platform`, son contenu par l'empreinte SHA-256 publiée. Les secrets `ARGOS_CSC_LINK` (certificat PKCS#12 en base64) et `ARGOS_CSC_KEY_PASSWORD` du dépôt suffisent à signer les publications suivantes ;
+- une étiquette `desktop-v<version>`, égale à la version de `argos-desktop/package.json` et posée sur un commit de `main`, déclenche le workflow « Publication du client desktop ». Il rejoue les vérifications du desktop et de l'IHM et `npm audit` au seuil de l'intégration continue, construit sans droit d'écriture l'installeur Windows (`ARGOS-Setup-<version>.exe`) et l'AppImage Linux (`ARGOS-<version>.AppImage`), puis, après approbation du mainteneur dans l'environnement GitHub `publication-desktop`, dépose dans une release de même étiquette les installeurs, leurs fichiers `latest.yml` et `latest-linux.yml`, leurs empreintes SHA-256 (`SHA256SUMS-*.txt`) et une attestation de provenance, et la publie comme dernière version. Une étiquette hors de `main`, une vérification en échec ou une approbation refusée n'en publie aucune ;
+- le client installé cherche une version plus récente au démarrage, sous Windows et Linux. Il ne la télécharge ni ne l'installe : il l'annonce par une notification qui ouvre la page de la release dans le navigateur. `ARGOS_MISE_A_JOUR=off` désactive la recherche ; sous macOS, aucune version n'est recherchée ;
+- restriction d'usage : les installeurs ne sont pas signés, aucun certificat de signature de code n'est acquis. Windows SmartScreen avertit à l'installation (« Windows a protégé votre ordinateur ») ; avant de passer outre, vérifier l'origine du fichier téléchargé par `gh attestation verify <fichier> --repo FTurleque/argos-tech-platform`, puis son contenu par l'empreinte SHA-256 publiée. Les notes de chaque release rappellent la commande ;
 - l'installeur livre, dans ses ressources (`resources/licences/THIRD-PARTY-npm.txt`), l'avis des dépendances npm de l'IHM et du client avec leurs textes de licence ; Electron y ajoute ses propres avis (`LICENSE.electron.txt`, `LICENSES.chromium.html`).
 
 Les recettes à dérouler avec cette installation sont dans [`recette-poste.md`](recette-poste.md).

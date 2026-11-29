@@ -1,7 +1,8 @@
 'use strict';
 // Client desktop ARGOS (ADR-0022) : emballe l'IHM argos-ui sans y ajouter de logique métier.
 // Apports propres au desktop : icône et compteur dans la zone de notification, notifications
-// système des alertes, réglages du poste (changement notifier-sur-le-poste), mise à jour automatique (mise-a-jour.js).
+// système des alertes, réglages du poste (changement notifier-sur-le-poste), annonce des nouvelles versions
+// (mise-a-jour.js), adresses du serveur et de l'émetteur résolues pour le poste (reglages-emballes.js, NOT-07).
 // Fermer la fenêtre la masque seulement, pour que les alertes continuent d'arriver ; quitter
 // l'application arrête tout : aucun service ne tourne en arrière-plan (Q-1).
 
@@ -25,17 +26,9 @@ const http = require('node:http');
 const APP_ID = 'io.argos.desktop';
 const DEV = process.argv.includes('--dev');
 const DEV_URL = process.env.ARGOS_UI_DEV_URL || 'http://localhost:5173';
-// Adresses du serveur ARGOS et de l'émetteur OIDC (royaume Keycloak) : variable d'environnement, puis champ
-// `argos` du package.json livré (`apiUrl`, `oidcUrl`, renseigné par `electron-builder -c.extraMetadata.argos.apiUrl=…`),
-// puis valeur par défaut (src/reglages-emballes.js, testé). L'URL du serveur sert à la politique de sécurité du
-// contenu ; l'émetteur s'y ajoute et reste la seule destination acceptée pour l'autorisation ouverte dans le
-// navigateur du système (changement connecter-ihm-oidc, ACC-10). L'IHM lit le serveur au build
-// (VITE_ARGOS_API_URL) puis son émetteur dans la réponse publique du serveur (ACC-11) : les deux adresses
-// doivent coïncider avec celles-ci.
-const { apiUrl: API_URL, oidcUrl: OIDC_URL } = resoudreReglages(
-  process.env,
-  /** @type {{argos?: {apiUrl?: string, oidcUrl?: string}}} */ (require('../package.json')).argos,
-);
+// Champ `argos` du package.json livré (`apiUrl`, `oidcUrl`), renseigné à l'emballage par
+// `electron-builder -c.extraMetadata.argos.apiUrl=…` ; absent d'un installeur publié.
+const EMBALLES = /** @type {{argos?: {apiUrl?: string, oidcUrl?: string}}} */ (require('../package.json')).argos;
 const UI_DIR = app.isPackaged
   ? path.join(process.resourcesPath, 'ui')
   : path.join(__dirname, '..', '..', 'argos-ui', 'dist');
@@ -48,8 +41,35 @@ const DEMARRAGE_DISPONIBLE = process.platform === 'win32' || process.platform ==
 let mainWindow = null;
 let tray = null;
 let quitting = false;
-let fichierReglages = null;
-let reglages = { ...preferences.DEFAUTS };
+const fichierReglages = path.join(app.getPath('userData'), 'reglages-poste.json');
+let reglages = lireReglagesPoste();
+
+// Adresses du serveur ARGOS et de l'émetteur OIDC (royaume Keycloak) : variable du poste, puis emballage, puis réglage
+// conservé, puis défaut (src/reglages-emballes.js, testé). Une seule résolution sert la politique de sécurité du
+// contenu, l'IHM (pont preload, window.argosDesktop.serveur) et la connexion : l'émetteur reste la seule destination
+// acceptée pour l'autorisation ouverte dans le navigateur du système (ACC-10). L'IHM lit ensuite l'émetteur dans la
+// réponse publique du serveur (ACC-11), qui doit coïncider avec celui-ci.
+const ADRESSES = resoudreReglages(process.env, EMBALLES, reglages);
+const API_URL = ADRESSES.apiUrl;
+const OIDC_URL = ADRESSES.oidcUrl;
+console.info(`Serveur ARGOS : ${API_URL} (${ADRESSES.origines.apiUrl}) ; émetteur : ${OIDC_URL} (${ADRESSES.origines.oidcUrl}).`);
+if (ADRESSES.invalides.length > 0) console.error('Adresses ignorées, URL http(s) attendue :', ADRESSES.invalides.join(', '));
+
+/**
+ * Réglages du poste, avec les adresses de l'emballage recopiées pour survivre à une version publiée sans adresse
+ * (NOT-07-S3).
+ */
+function lireReglagesPoste() {
+  const lus = preferences.lire(systemeFichiers, fichierReglages);
+  const avecAdresses = preferences.conserverAdresses(lus, EMBALLES);
+  if (avecAdresses === undefined) return lus;
+  try {
+    preferences.ecrire(systemeFichiers, fichierReglages, avecAdresses);
+  } catch (error) {
+    console.error('Adresses de l’emballage non conservées :', error.message);
+  }
+  return avecAdresses;
+}
 
 protocol.registerSchemesAsPrivileged([
   { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
@@ -88,6 +108,7 @@ function createWindow() {
   mainWindow = new BrowserWindow(optionsFenetre({
     preload: path.join(__dirname, 'preload.js'),
     icone: path.join(ASSETS, 'icon.png'),
+    adresses: { apiUrl: API_URL, oidcUrl: OIDC_URL },
   }));
 
   mainWindow.once('ready-to-show', () => {
@@ -132,8 +153,13 @@ function enregistrerReglages(nouveaux) {
   if (mainWindow) mainWindow.webContents.send(canaux.CANAUX.REGLAGES_CHANGES, vueReglages());
 }
 
+/** Réglages présentés à l'IHM : les deux réglages modifiables, sans les adresses conservées. */
 function vueReglages() {
-  return { ...reglages, demarrageSessionDisponible: DEMARRAGE_DISPONIBLE };
+  return {
+    notificationsPoste: reglages.notificationsPoste,
+    demarrageSession: reglages.demarrageSession,
+    demarrageSessionDisponible: DEMARRAGE_DISPONIBLE,
+  };
 }
 
 function ouvrirAlerte(id) {
@@ -208,16 +234,20 @@ canaux.enregistrerCanaux(ipcMain, {
   vueReglages,
 });
 
-// Mise à jour par GitHub Releases (electron-updater, chargé seulement dans une application empaquetée).
+// Nouvelle version cherchée sur GitHub Releases (electron-updater, chargé seulement dans une application empaquetée)
+// et annoncée, jamais téléchargée ni installée (NOT-08).
 const miseAJour = creerMiseAJour({
   estEmpaquete: app.isPackaged,
   plateforme: process.platform,
   env: process.env,
   chargerMiseAJour: () => require('electron-updater').autoUpdater,
-  notifier: ({ title, body }) => {
+  notifier: ({ title, body }, surClic) => {
     if (!Notification.isSupported()) return;
-    new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') }).show();
+    const notification = new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') });
+    notification.on('click', surClic);
+    notification.show();
   },
+  ouvrirExterne,
   journal: {
     consignerErreur: (...valeurs) => console.error(...valeurs),
     consignerInformation: (...valeurs) => console.info(...valeurs),
@@ -231,8 +261,6 @@ app.on('window-all-closed', () => {});
 
 app.whenReady().then(() => {
   app.setAppUserModelId(APP_ID); // nécessaire aux notifications sous Windows
-  fichierReglages = path.join(app.getPath('userData'), 'reglages-poste.json');
-  reglages = preferences.lire(systemeFichiers, fichierReglages);
   if (!DEMARRAGE_DISPONIBLE) reglages = { ...reglages, demarrageSession: false };
   appliquerDemarrage(); // désactivé par défaut (Q-2)
   // Seules les notifications sont accordées à la page (fenetre.js).

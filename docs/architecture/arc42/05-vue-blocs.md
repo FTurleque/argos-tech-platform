@@ -41,6 +41,8 @@ flowchart LR
 ### Client desktop Electron (ADR-0022)
 
 - même build Vue.js 3 que la SPA, servi par un protocole interne (`app://argos`) ;
+- adresse du serveur et émetteur OIDC résolus par le processus principal (variable du poste, emballage, réglage conservé, défaut) et fournis à l'IHM par le pont (`window.argosDesktop.serveur`, lecture seule) : la même valeur sert aux appels de l'IHM et à la CSP ; aucune adresse n'est fixée au build de l'IHM du desktop (NOT-07, [ADR-0047](../adr/0047-adresses-du-client-desktop-resolues-a-l-execution.md), Proposé) ;
+- nouvelle version cherchée au démarrage (Windows, Linux) et annoncée par une notification qui ouvre la page de sa release, sans téléchargement ni installation (NOT-08, [ADR-0048](../adr/0048-annonce-des-versions-du-client-desktop.md), Proposé) ;
 - notifications natives et icône de zone de notification ;
 - ni base de données ni serveur embarqué : client de l’API REST uniquement ;
 - alertes du poste (capacité [`notifications-poste`](../../specifications/notifications-poste.md)) : la couche contenu de l’IHM lit les alertes `DESKTOP` en attente et confirme leur remise ; le processus principal affiche la notification (titre, gravité, nombre de projets), tient le compteur d’alertes ouvertes de la zone de notification et les réglages du poste (notifications du poste, démarrage avec la session désactivé par défaut) ; il n’appelle pas l’API ;

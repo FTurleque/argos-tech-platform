@@ -49,6 +49,8 @@ Cette section indexe les ADR. Elle ne recopie pas leur contenu.
 | ADR-0039 | Exécuter hors requête les traitements longs, propager les événements selon trois styles et encadrer les appels sortants | Proposé | 2026-11-26 | — (précise ADR-0031, ADR-0037) |
 | ADR-0040 | Paginer les listes de l'API au format unique `page`, `size`, `{items, page, size, total}` | Proposé | 2026-11-26 | — (précise arc42 §8.10) |
 | ADR-0041 | Conserver les données journalisées pour une durée bornée par des règles déclarées par module | Proposé | 2026-11-26 | — (précise ADR-0031, ADR-0037) |
+| ADR-0047 | Résoudre à l'exécution l'adresse du serveur et l'émetteur du client desktop | Proposé | 2026-11-29 | ADR-0022 décision 3 pour l'IHM du desktop, à l'acceptation |
+| ADR-0048 | Annoncer les nouvelles versions du client desktop sans les télécharger ni les installer | Proposé | 2026-11-29 | ADR-0042 décisions 2 et 3, à l'acceptation |
 
 ## 9.2 Règles de gouvernance
 
