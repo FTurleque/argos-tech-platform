@@ -1,6 +1,6 @@
 # Architecture observée — mise à jour du 2026-11-28
 
-Base : `origin/main` à 01fea6d, complété à ae4a2da (PR #80 et #82, fusionnées pendant l'audit : la recherche plein texte de la veille passe dans `io.argos.signal.recherche`, AUD-ARC-11 ; aucune arête de module ajoutée, le nouveau paquet ne dépend que de `commun` et de `signal`). Découpage tiré du code (imports et noms qualifiés de `src/main`), comparé aux bases précédentes (17/11 : 9d96406 ; 21/11 : b142695).
+Base : `origin/main` à 01fea6d, complété à f441c47 (PR #80 à #87, fusionnées le 28/11 ; aucune n'ajoute de module ni d'arête. PR #80 : la recherche plein texte de la veille passe dans `io.argos.signal.recherche`, AUD-ARC-11 ; aucune arête de module ajoutée, le nouveau paquet ne dépend que de `commun` et de `signal`). Découpage tiré du code (imports et noms qualifiés de `src/main`), comparé aux bases précédentes (17/11 : 9d96406 ; 21/11 : b142695).
 
 ## Découpage réel
 

@@ -1,5 +1,7 @@
 # Audit technique d'ARGOS — 2026-11-17
 
+> **Tableau de bord** : [`tableau-de-bord.html`](tableau-de-bord.html), page autonome à ouvrir dans un navigateur (données de ce rapport intégrées, aucun serveur requis).
+
 > **Identifiants de l'axe Performance** : `AUD-PER-NN` (jusqu'au 20/11, `AUD-PRF-NN`, mêmes numéros). Le préfixe a été changé parce que `PRF-NN` désigne aussi les exigences « profils de veille » du projet et faisait échouer `scripts/verifier-docs.mjs`.
 
 ## Contexte
