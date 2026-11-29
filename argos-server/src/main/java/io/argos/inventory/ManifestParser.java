@@ -26,7 +26,14 @@ import io.argos.catalog.PackageKey;
 public final class ManifestParser {
 
     private static final Pattern EXACT = Pattern.compile("v?(\\d+(?:\\.[0-9A-Za-z-]+)*)");
-    private static final Pattern REQUIREMENT = Pattern.compile("^([A-Za-z0-9][A-Za-z0-9._-]*)\\s*(?:\\[[^]]*])?\\s*(==\\s*([^;\\s#]+))?.*$");
+    /**
+     * Ligne de dépendance PEP 508 : nom, extras facultatifs, puis fin de ligne, version épinglée ({@code ==}),
+     * autre spécificateur, référence directe ({@code @}), marqueur ({@code ;}) ou commentaire. Une URL ou une
+     * référence VCS ({@code git+https://…}) n'a pas de séparateur admis après son premier mot et ne correspond pas.
+     */
+    private static final Pattern REQUIREMENT = Pattern.compile(
+            "^([A-Za-z0-9][A-Za-z0-9._-]*)\\s*(?:\\[[^]]*])?\\s*"
+                    + "(?:==\\s*([^;\\s#]+).*|[<>!~=@;#].*)?$");
 
     private ManifestParser() {
     }
@@ -110,7 +117,7 @@ public final class ManifestParser {
                 continue;
             }
             plafonds.verifierComposants(items.size() + 1);
-            String version = matcher.group(3) == null ? null : exact(matcher.group(3));
+            String version = matcher.group(2) == null ? null : exact(matcher.group(2));
             String key = PackageKey.key("pypi", null, matcher.group(1));
             items.add(new ParsedInventory.Item(key, purl(key, version), version, null));
         }
