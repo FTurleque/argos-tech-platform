@@ -21,7 +21,7 @@ Aucune.
 
 ### Modified Capabilities — Capacités modifiées
 
-Aucune — documentation d'un écart voulu sur des exigences existantes et inchangées (ART-05, ART-07) : `skip_specs: true` dans `.openspec.yaml`. ART-09 et ART-10 ne sont pas utilisés [DÉCISION — porteur du projet, 2026-11-29, Q-1].
+Aucune — documentation d'un écart voulu sur des exigences existantes et inchangées (ART-05, ART-07) : `skip_specs: true` dans `.openspec.yaml`. Aucune exigence d'IHM n'est ajoutée [DÉCISION — porteur du projet, 2026-11-29, Q-1].
 
 ## Périmètre
 
@@ -33,7 +33,7 @@ Aucune — documentation d'un écart voulu sur des exigences existantes et incha
 
 ### Exclu
 
-- Toute IHM d'administration des sources du profil artiste (ART-09, ART-10) : écartée [DÉCISION — porteur du projet, 2026-11-29, Q-1].
+- Toute IHM d'administration des sources du profil artiste : écartée [DÉCISION — porteur du projet, 2026-11-29, Q-1].
 - Le réglage des jours de rappel dans l'IHM : exclusion distincte de la fiche, non visée par AUD-ARC-15.
 - La visibilité des sources vérifiées pour les utilisateurs non administrateurs (écart déjà consigné dans la fiche pour ART-07) : changement de droits côté serveur, hors de ce changement.
 - Les autres opérations d'exploitation sans IHM (`/api/v1/ops/sources`) : traitées par `typer-contrat-ihm-openapi` (Q-2, API seule).
@@ -58,7 +58,7 @@ Aucune — documentation d'un écart voulu sur des exigences existantes et incha
 | Client IHM sans ces trois appels | [EXISTANT] | `argos-ui/src/api/artiste.ts:103-136` (listes, suivis GET/PUT, opportunités, résumé, sources GET, rubriques) |
 | Administration des sources exclue de l'IHM | [EXISTANT] | `/docs/specifications/profil-artiste.md:38`, ajoutée par `eb1a5a09` (2026-11-26, changement `alimenter-inventaire-et-completer-ihm`) |
 | Action de l'audit : livrer les vues ou consigner l'écart | [PROPOSITION] | AUD-ARC-15 |
-| API seule, écart voulu ; IHM (ART-09, ART-10) écartée | [DÉCISION] | porteur du projet, 2026-11-29, Q-1 |
+| API seule, écart voulu ; IHM écartée | [DÉCISION] | porteur du projet, 2026-11-29, Q-1 |
 
 ## Écarts constatés
 
@@ -89,4 +89,4 @@ Aucune : Q-1 est tranchée par le porteur du projet le 2026-11-29.
 
 | ID | Question | Réponse consignée | Destinataire |
 |---|---|---|---|
-| Q-1 | Les trois points d'entrée d'administration du profil artiste (déclaration de source, conditions d'usage, collecte à la demande) reçoivent-ils une IHM (ART-09, ART-10), ou restent-ils réservés à l'exploitation par l'API, consignés comme écart voulu dans la fiche ? | tranchée [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D1] : API seule, écart voulu ; les trois points d'entrée restent réservés à l'exploitant par l'API ; « livrer l'IHM (ART-09, ART-10) » écarté ; delta de spec retiré, `skip_specs: true` | porteur du projet |
+| Q-1 | Les trois points d'entrée d'administration du profil artiste (déclaration de source, conditions d'usage, collecte à la demande) reçoivent-ils une IHM, ou restent-ils réservés à l'exploitation par l'API, consignés comme écart voulu dans la fiche ? | tranchée [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D1] : API seule, écart voulu ; les trois points d'entrée restent réservés à l'exploitant par l'API ; « livrer l'IHM » écarté ; delta de spec retiré, `skip_specs: true` | porteur du projet |

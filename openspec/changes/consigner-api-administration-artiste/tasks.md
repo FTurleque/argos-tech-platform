@@ -8,7 +8,7 @@ Aucune migration, aucun code de production modifié.
 
 ## 1. Décision préalable
 
-- [x] 1.1 Faire trancher Q-1 par le porteur du projet (livrer l'IHM d'administration des sources, ou API seule consignée comme écart voulu) — tranchée le 2026-11-29 : API seule, écart voulu ; « livrer l'IHM (ART-09, ART-10) » écarté ; delta de spec retiré et `skip_specs: true` dans `.openspec.yaml` (design.md, D1) — couvre AUD-ARC-15 — vérification : réponse datée dans proposal.md
+- [x] 1.1 Faire trancher Q-1 par le porteur du projet (livrer l'IHM d'administration des sources, ou API seule consignée comme écart voulu) — tranchée le 2026-11-29 : API seule, écart voulu ; « livrer l'IHM » écarté ; delta de spec retiré et `skip_specs: true` dans `.openspec.yaml` (design.md, D1) — couvre AUD-ARC-15 — vérification : réponse datée dans proposal.md
 
 ## 2. Consignation de l'écart et documentation d'appel
 

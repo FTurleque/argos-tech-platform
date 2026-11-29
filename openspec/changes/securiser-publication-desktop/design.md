@@ -214,7 +214,7 @@ Non applicable — aucune cible de performance ; le temps du workflow augmente d
 ## Documentation durable impactée
 
 - `/docs/specifications/notifications-poste.md` (objectif élargi, NOT-07 à NOT-09, diagramme de DC-2).
-- `/docs/deploiement/synology-et-pc.md` (« Client desktop », « Distribution et mise à jour ») ; `argos-desktop/README.md` (nouveau).
+- `/docs/deploiement/synology-et-pc.md` (« Client desktop », « Distribution et mise à jour ») ; un `README.md` dans `argos-desktop/` (nouveau).
 - arc42 §5 (client desktop), §7 (distribution), §8.11 (chaîne de publication), §11 (client non signé, restriction d'usage) ; inventaire `/docs/architecture/diagrams/README.md` si un diagramme est ajouté.
 - ADR Proposé remplaçant la partie mise à jour d'ADR-0042 ; ADR Proposé « adresse du serveur et émetteur résolus à l'exécution » (ou un seul ADR, D3) ; mention de remplacement partiel sur ADR-0042 et ADR-0022 ; index arc42 §9.
 

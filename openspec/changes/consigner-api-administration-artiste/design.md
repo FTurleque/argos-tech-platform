@@ -46,7 +46,7 @@ Inchangés. Opérations documentées pour l'exploitant : `POST /api/v1/profils/a
 - **Statut** : [DÉCISION — porteur du projet, 2026-11-29, Q-1]
 - **Choix** : les trois points d'entrée restent réservés à l'exploitant par l'API ; la fiche consigne l'écart voulu ; l'appel est documenté pour l'exploitant.
 - **Justification** : opérations d'exploitation rares, réservées à l'administrateur plateforme ; le serveur porte déjà droits, validations et limite de débit.
-- **Alternatives écartées** : livrer l'IHM d'administration des sources (ART-09, ART-10) — écartée [DÉCISION — porteur du projet, 2026-11-29, Q-1].
+- **Alternatives écartées** : livrer l'IHM d'administration des sources — écartée [DÉCISION — porteur du projet, 2026-11-29, Q-1].
 - **Compromis** : l'exploitant appelle l'API directement (jeton, outil HTTP).
 - **ADR** : non : décision locale de périmètre.
 

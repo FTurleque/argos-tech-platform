@@ -12,7 +12,7 @@ La matrice des droits `MatriceRolesTest` garantit qu'aucune opération de l'API 
 - Les opérations aujourd'hui appelées sur un identifiant inexistant restent couvertes par la matrice actuelle (contrôle de rôle) ; l'isolation par objet est prouvée par une matrice dédiée dans le fichier distinct `securite/matrice-isolation.tsv`, versionné comme le premier [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D1].
 - Une matrice des huit outils MCP : chaque outil qui reçoit un projet, un espace ou un signal est appelé par un compte membre et par un compte d'un autre espace ; aucune information de l'objet étranger ne figure dans la réponse.
 - Aucun code de production modifié ; un écart découvert (IDOR réel) est consigné et traité dans un changement correctif séparé.
-- Aucune exigence nouvelle : ACC-04 suffit, le test apporte la preuve du refus sans effet ; pas d'exigence ACC-16 [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D3].
+- Aucune exigence nouvelle : ACC-04 suffit, le test apporte la preuve du refus sans effet ; pas d'exigence dédiée [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D3].
 - **BREAKING** : aucun.
 
 ## Capabilities — Capacités
@@ -66,7 +66,7 @@ Aucune — changement de tests sur des exigences existantes et inchangées (ACC-
 | Non-membre d'un espace : 404 | [EXISTANT] | `matrice-roles.tsv`, par exemple `GET /api/v1/espaces/{espaceId}` → 404 pour `EXPLOITANT` et `AUTRE_ESPACE` |
 | Action de l'audit : objets réels de l'espace E, 404 pour les autres, matrice MCP | [PROPOSITION] | AUD-SEC-37, champ « action » |
 | Matrice d'isolation dans un fichier distinct `matrice-isolation.tsv` | [DÉCISION] | porteur du projet, 2026-11-29, Q-1 |
-| Pas d'exigence ACC-16 : ACC-04 suffit, le test en apporte la preuve | [DÉCISION] | porteur du projet, 2026-11-29, Q-2 |
+| Pas d'exigence dédiée : ACC-04 suffit, le test en apporte la preuve | [DÉCISION] | porteur du projet, 2026-11-29, Q-2 |
 
 ## Écarts constatés
 
@@ -95,5 +95,5 @@ Aucune : Q-1 et Q-2 sont tranchées par le porteur du projet le 2026-11-29.
 
 | ID | Question | Réponse consignée | Destinataire |
 |---|---|---|---|
-| Q-1 | La matrice d'isolation par objet est-elle un fichier distinct (`matrice-isolation.tsv`, opération × rôle non autorisé, objets réels) ou une colonne de plus dans `matrice-roles.tsv` ? | tranchée [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D1] : fichier distinct `argos-server/src/test/resources/securite/matrice-isolation.tsv` ; colonne de `matrice-roles.tsv` écartée | porteur du projet |
-| Q-2 | Faut-il écrire en exigence le refus sans effet d'une opération à effet sur un objet d'un autre espace (identifiant réservé ACC-16, dans un changement dédié) ? | tranchée [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D3] : non ; ACC-04 suffit, le test en apporte la preuve ; pas d'exigence ACC-16, le changement reste `skip_specs: true` | porteur du projet |
+| Q-1 | La matrice d'isolation par objet est-elle un fichier distinct (`matrice-isolation.tsv`, opération × rôle non autorisé, objets réels) ou une colonne de plus dans `matrice-roles.tsv` ? | tranchée [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D1] : fichier distinct `matrice-isolation.tsv` (à créer dans `argos-server/src/test/resources/securite/`) ; colonne de `matrice-roles.tsv` écartée | porteur du projet |
+| Q-2 | Faut-il écrire en exigence le refus sans effet d'une opération à effet sur un objet d'un autre espace (dans un changement dédié) ? | tranchée [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D3] : non ; ACC-04 suffit, le test en apporte la preuve ; pas d'exigence dédiée, le changement reste `skip_specs: true` | porteur du projet |

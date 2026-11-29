@@ -29,7 +29,7 @@ Aucune — refactoring sans changement de comportement spécifié : `skip_specs:
 ### Inclus
 
 - `argos-server/src/test/java/io/argos/architecture/ProprieteTablesTest.java` : écritures réservées au propriétaire, `DELETE FROM` classé comme écriture, lectures étrangères admises par vue publiée seulement.
-- `argos-server/src/main/java/io/argos/{impact,alerting,catalog,inventory,regintel,vulnintel}` (lecteurs) et `{signal,inventory,workspace,catalog,impact}` (propriétaires qui publient) ; `argos-server/src/main/resources/db/migration/V33__vues_publiees_lectures_etrangeres.sql` (nom indicatif), utilisée par ce changement [DÉCISION — porteur du projet, 2026-11-29, Q-2].
+- `argos-server/src/main/java/io/argos/{impact,alerting,catalog,inventory,regintel,vulnintel}` (lecteurs) et `{signal,inventory,workspace,catalog,impact}` (propriétaires qui publient) ; `V33__vues_publiees_lectures_etrangeres.sql` (à créer dans `argos-server/src/main/resources/db/migration/`) (nom indicatif), utilisée par ce changement [DÉCISION — porteur du projet, 2026-11-29, Q-2].
 - arc42 §5.3.1 (alignement sur ADR-0037) et §8.7 (vues publiées).
 
 ### Exclu

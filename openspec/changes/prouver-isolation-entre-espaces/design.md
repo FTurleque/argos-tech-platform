@@ -6,7 +6,7 @@
 
 ## Contexte technique
 
-- [DÉCISION — porteur du projet, 2026-11-29, Q-1 et Q-2] Matrice d'isolation dans le fichier distinct `matrice-isolation.tsv` (D1) ; pas d'exigence ACC-16, ACC-04 suffit et le test en apporte la preuve (D3).
+- [DÉCISION — porteur du projet, 2026-11-29, Q-1 et Q-2] Matrice d'isolation dans le fichier distinct `matrice-isolation.tsv` (D1) ; pas d'exigence dédiée, ACC-04 suffit et le test en apporte la preuve (D3).
 - `MatriceRolesTest` lit les opérations de `/q/openapi`, appelle chacune avec six rôles (`ANONYME`, `LECTEUR`, `ADMIN_ESPACE`, `EXPLOITANT`, `AUTRE_ESPACE`, `EXPERT`) et compare les codes à `securite/matrice-roles.tsv` ; les identifiants d'objet sont remplacés par `00000000-0000-0000-0000-00000000dead`, sauf les fiches réglementaires et les sources d'exploitation (`resoudre`, `MatriceRolesTest.java:285-301`) [EXISTANT].
 - Les opérations à effet sont appelées sur des objets inexistants pour ne pas modifier le jeu de la matrice (`MatriceRolesTest.java:59-62`) : c'est ce qui laisse 19 opérations à 404 pour tous [EXISTANT — proposal.md].
 - Les huit outils MCP sont des méthodes `@Tool` de `io.argos.mcp` servies sur `POST /mcp`, hors OpenAPI ; `CloisonnementMcpTest` vérifie MCP-04 pour un projet d'un autre espace, sous la RLS du rôle `argos_app` [EXISTANT].
@@ -92,9 +92,9 @@ Le refus attendu est 404, convention de la matrice pour un non-membre (aucune ex
 ### D3 — Aucune exigence nouvelle : ACC-04 suffit
 
 - **Statut** : [DÉCISION — porteur du projet, 2026-11-29, Q-2]
-- **Choix** : le refus sans effet d'une opération à effet sur un objet d'un autre espace est prouvé par la matrice d'isolation (empreinte inchangée, DC-1) au titre d'ACC-04 ; aucune exigence ACC-16 ; `skip_specs: true` maintenu.
+- **Choix** : le refus sans effet d'une opération à effet sur un objet d'un autre espace est prouvé par la matrice d'isolation (empreinte inchangée, DC-1) au titre d'ACC-04 ; aucune exigence dédiée ; `skip_specs: true` maintenu.
 - **Justification** : ACC-04 interdit tout accès aux données d'un autre espace ; la RLS (ADR-0016) refuse lecture et écriture de la même façon.
-- **Alternatives écartées** : exigence ACC-16 dans un changement dédié — écartée [DÉCISION — porteur du projet, 2026-11-29, Q-2].
+- **Alternatives écartées** : exigence dédiée dans un changement dédié — écartée [DÉCISION — porteur du projet, 2026-11-29, Q-2].
 - **Compromis** : l'absence d'effet est une preuve de test rattachée à ACC-04, non un scénario écrit.
 - **ADR** : non.
 
