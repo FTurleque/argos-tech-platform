@@ -1,0 +1,14 @@
+{
+  "_doc": [
+    "Réglages du superviseur de code (plugin code-supervisor@ai-toolkit-registry) pour ARGOS.",
+    "Toute clé absente reprend la configuration utilisateur, puis celle du plugin.",
+    "quiet_paths : réponses enregistrées des sources de collecte, utilisées comme données de test",
+    "(provenance dans fixtures/NOTICE), et contrat OpenAPI figé par ContratClientIhmTest :",
+    "leur forme n'est pas écrite à la main."
+  ],
+  "quiet_paths": [
+    "argos-server/src/test/resources/fixtures/*",
+    "argos-ui/src/api/openapi.json"
+  ],
+  "log_subdir": "docs/rapport-supervisor"
+}

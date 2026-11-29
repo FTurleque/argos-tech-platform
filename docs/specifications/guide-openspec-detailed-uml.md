@@ -43,7 +43,7 @@ openspec status --change <change-id>
 openspec instructions proposal --change <change-id>
 ```
 
-Puis, artefact par artefact, `openspec instructions specs|design|tasks --change <change-id>`. Les commandes des assistants (`/opsx:propose`, `/opsx:continue`, `/opsx:ff`) appellent ces mêmes instructions et utilisent automatiquement le schéma du changement.
+Puis, artefact par artefact, `openspec instructions specs|design|tasks --change <change-id>`. Les skills OpenSpec de l'assistant (`openspec-propose`, `openspec-continue-change`, `openspec-ff-change`), fournis par le plugin `openspec@ai-toolkit-registry` que déclare `.claude/settings.json`, appellent ces mêmes instructions et utilisent automatiquement le schéma du changement.
 
 Contrôles avant revue :
 
