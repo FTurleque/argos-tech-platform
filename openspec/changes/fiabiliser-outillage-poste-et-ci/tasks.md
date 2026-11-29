@@ -22,7 +22,7 @@ Aucun comportement applicatif modifié ; aucune migration Flyway.
 ## 3. Fins de ligne des JSON
 
 - [x] 3.1 Ajouter `*.json text eol=lf` à `.gitattributes` racine, puis `git add --renormalize .` dans un commit dédié ; contrôler que les fixtures `*.http` (`-text`) sont inchangées (design.md D3) — couvre AUD-TST-32 — vérification : `git ls-files --eol` avant/après : aucun `.http` modifié, `argos-ui/src/api/openapi.json` en `attr/text eol=lf`
-- [ ] 3.2 Rejouer la suite serveur sur un poste Windows avec `core.autocrlf=true` après rafraîchissement de la copie de travail — couvre AUD-TST-32 — vérification : `mvn -B -f argos-server/pom.xml clean verify` : `ContratClientIhmTest` vert, nombre de tests et d'échecs consignés
+- [x] 3.2 Rejouer la suite serveur sur un poste Windows avec `core.autocrlf=true` après rafraîchissement de la copie de travail — couvre AUD-TST-32 — vérification : `mvn -B -f argos-server/pom.xml clean verify` : `ContratClientIhmTest` vert, nombre de tests et d'échecs consignés
 - [x] 3.3 Documentation du groupe : README racine (« Vérifications locales » : règle de fins de ligne, commande de rafraîchissement d'une copie existante) — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
 ## 4. Vérifications d'intégration
@@ -36,7 +36,7 @@ Aucun comportement applicatif modifié ; aucune migration Flyway.
 |---|---|---|---|---|---|
 | — (AUD-QUA-27, sans exigence) | — | design.md D1 | 1.1 à 1.5 | `npm --prefix argos-desktop run check` ; job « desktop » de `integration-continue.yml` | vert en local le 2026-11-29 ; CI à constater sur la pull request |
 | — (AUD-DEP-31, sans exigence) | — | design.md D2 | 2.1, 2.2 | motifs de la règle rejoués sur les fichiers ; Dependency Dashboard | motifs vérifiés le 2026-11-29 ; `renovate-config-validator` non exécuté ; preuve manquante (Renovate après fusion) |
-| — (AUD-TST-32, sans exigence) | — | design.md D3 | 3.1 à 3.3 | `git ls-files --eol` ; `ContratClientIhmTest` sous Windows | `w/lf` constaté le 2026-11-29 ; test : voir « Preuves » |
+| — (AUD-TST-32, sans exigence) | — | design.md D3 | 3.1 à 3.3 | `git ls-files --eol` ; `ContratClientIhmTest` sous Windows | `w/lf` et suite serveur verte sous Windows le 2026-11-29 |
 
 ## Preuves
 
@@ -47,6 +47,7 @@ Relevées le 2026-11-29 sur la branche `claude/sprint2-publication-desktop-79f57
 - 1.4 : `strict: true` dans `argos-desktop/tsconfig.json`, aucune option stricte désactivée ; `npm --prefix argos-desktop run check` vert ; l'annotation `@param {string} file` retirée de `ui-protocol.js` rend `npm run typecheck` rouge (TS7006).
 - 2.1 : motif `/(^|/)compose\.image\.yaml$/` ajouté à la règle « Version de Keycloak ». Les motifs de la règle, rejoués par Node sur les fichiers du dépôt, trouvent `26.7.4` dans `compose.yaml`, `.env.example` et `e2e/compose.image.yaml`, et aucune autre règle ne vise `e2e/compose.image.yaml`. `renovate-config-validator` n'a pas été exécuté sur le poste (téléchargement du paquet `renovate` refusé) : à rejouer, ou constater sur le Dependency Dashboard après fusion.
 - 3.1 : `*.json text eol=lf` dans `.gitattributes` ; `git add --renormalize .` sans effet sur l'index (JSON déjà en LF) ; fixtures `*.http` inchangées (`-text`) ; après nouvelle extraction, `git ls-files --eol argos-ui/src/api/openapi.json` → `i/lf w/lf attr/text eol=lf`.
+- 3.2 : `mvn -B -f argos-server/pom.xml clean verify` sur le poste Windows du mainteneur (`core.autocrlf=true`), après nouvelle extraction des JSON : BUILD SUCCESS ; tests unitaires et d'intégration 1255, 0 échec, 0 erreur, 1 ignoré ; artefact empaqueté (`*IT`) 4, 0 échec ; `ContratClientIhmTest` vert.
 - 1.5, 2.2, 3.3 : arc42 §8 (« Typage », tableau de l'intégration continue, veille des dépendances) et README racine (« Vérifications locales ») à jour ; `node scripts/verifier-docs.mjs` sans erreur.
 
 ## Workflow follow-up
