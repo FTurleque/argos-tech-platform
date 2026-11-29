@@ -404,6 +404,29 @@ Les recettes à dérouler avec cette installation sont dans [`recette-poste.md`]
 | `ARGOS_SMTP_STARTTLS` / `ARGOS_SMTP_TIMEOUT` | `REQUIRED` / `PT10S` | STARTTLS exigé et délai d'envoi |
 | `ARGOS_MAIL_FROM` | `argos@localhost` | expéditeur des e-mails |
 | `ARGOS_GITLAB_TOKEN` / `ARGOS_GITHUB_TOKEN` | vides | jetons de forge en lecture seule, facultatifs (GitLab `read_api`, GitHub à granularité fine) |
+| `ARGOS_GITHUB_PROPRIETAIRES_ADMIS` / `ARGOS_GITLAB_PROPRIETAIRES_ADMIS` | vides | propriétaires dont le serveur lit les dépôts avec son jeton, séparés par des virgules : comptes ou organisations GitHub, groupes GitLab (un groupe admet ses sous-groupes) ; voir « Portée des jetons de forge » |
+
+#### Portée des jetons de forge
+
+Tout administrateur d'espace peut rattacher un dépôt à un projet ; le serveur le lit ensuite avec son propre jeton. Pour
+qu'un compte ne puisse pas faire lire un dépôt privé hors du périmètre de l'exploitant, une forge dotée d'un jeton ne
+lit que les dépôts des propriétaires inscrits dans `ARGOS_GITHUB_PROPRIETAIRES_ADMIS` ou
+`ARGOS_GITLAB_PROPRIETAIRES_ADMIS` (inventaire, activité des projets et demandes d'évolution de la veille
+réglementaire).
+
+- **Jeton sans liste** : avec un jeton et une liste vide, aucun dépôt ni aucune demande d'évolution de cette forge
+  n'est lu ; le journal de démarrage le signale. Renseigner la liste avant de mettre à jour une instance dotée d'un
+  jeton.
+- **Forge sans jeton** : elle n'est pas restreinte ; elle ne lit de toute façon que des dépôts publics.
+- **Comparaison** : insensible à la casse ; un groupe GitLab admet ses sous-groupes (`editeur` admet
+  `editeur/produit/portail`, pas `editeur-bis/portail`). Un dépôt GitLab désigné par un identifiant numérique est
+  refusé quand la liste s'applique : le saisir par son chemin `groupe/projet`.
+- **Dépôts déjà rattachés hors liste** : ils restent rattachés mais ne sont plus lus ; leur import affiche le motif
+  « propriétaire non admis » et la collecte de leur activité l'issue « non admis ». Ajouter le propriétaire à la liste
+  rétablit la lecture sans nouvelle saisie.
+- La liste est lue au démarrage : redémarrer le conteneur `argos` après l'avoir modifiée.
+- Préférer un jeton à portée fine (GitHub à granularité fine, GitLab `read_api` limité aux groupes utiles) : la liste
+  borne ce que le serveur demande, le jeton borne ce que la forge accepte.
 
 ### Planifications
 

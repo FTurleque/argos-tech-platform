@@ -26,7 +26,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * lève {@link DepotIntrouvable} ; un jeton refusé (401) ou un accès interdit (403 hors quota)
  * {@link AccesRefuse} ; un quota épuisé (429, ou 403 portant {@code x-ratelimit-remaining: 0},
  * {@code Retry-After} ou un message de limite de débit GitHub, voir {@link ForgeHttp#quota})
- * {@link QuotaEpuise} ; tout autre statut que 200, une redirection (jamais suivie) ou une réponse
+ * {@link QuotaEpuise} ; un propriétaire hors de la liste admise ({@link ProprietairesAdmis}) lève
+ * {@link ProprietaireNonAdmis} avant toute requête ; tout autre statut que 200, une redirection (jamais suivie) ou une réponse
  * au-delà de {@code argos.inventory.max-document-bytes} lève {@link ScmException}. Le délai
  * {@code argos.sources.http-timeout} borne l'établissement de la connexion et l'attente des en-têtes
  * de réponse ; la lecture du corps est bornée en taille, pas en durée. Les jetons, lus dans la
@@ -59,6 +60,7 @@ public class RepositoryFiles {
     private static final ObjectMapper JSON = new ObjectMapper();
 
     private final AccesForges forges;
+    private final ProprietairesAdmis proprietairesAdmis;
     private final long maxBytes;
 
     @Inject
@@ -66,11 +68,17 @@ public class RepositoryFiles {
             @ConfigProperty(name = "argos.inventory.max-document-bytes") long maxBytes,
             Clock horloge) {
         this.forges = AccesForges.configure(parametres, horloge);
+        this.proprietairesAdmis = ProprietairesAdmis.depuis(parametres);
         this.maxBytes = maxBytes;
     }
 
-    /** Lecture d'un dépôt pour un rafraîchissement : la vérification du dépôt y est mémorisée. */
+    /**
+     * Lecture d'un dépôt pour un rafraîchissement : la vérification du dépôt y est mémorisée.
+     *
+     * @throws ProprietaireNonAdmis si le propriétaire du dépôt n'est pas admis ; aucune requête n'est alors émise
+     */
     public Lecture lecture(RepositoryRef ref) {
+        proprietairesAdmis.verifier(ref);
         return new Lecture(ref);
     }
 

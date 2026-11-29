@@ -27,6 +27,7 @@ import io.argos.inventory.ProjectDirectory;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.argos.scm.ActiviteDepot;
+import io.argos.scm.ProprietaireNonAdmis;
 import io.argos.scm.QuotaEpuise;
 import io.argos.scm.RepositoryActivity;
 import io.argos.scm.RepositoryRef;
@@ -48,8 +49,11 @@ public class CollecteActivite {
 
     private static final Logger LOG = Logger.getLogger(CollecteActivite.class);
 
-    /** Issue de la collecte d'un projet. */
-    public enum Issue { A_JOUR, REPORTEE_QUOTA, ECHEC, SANS_DEPOT }
+    /**
+     * Issue de la collecte d'un projet ; {@code NON_ADMIS} : propriétaire du dépôt hors de la liste admise par
+     * l'exploitant (PIN-07), aucune requête émise et indicateurs conservés.
+     */
+    public enum Issue { A_JOUR, REPORTEE_QUOTA, ECHEC, SANS_DEPOT, NON_ADMIS }
 
     /** Bilan d'un passage, avec les erreurs imprévues retenues, que {@link #relancerErreurImprevue()} relance. */
     public record Bilan(int aJour, int reportees, int echecs, List<RuntimeException> erreursImprevues) {
@@ -214,6 +218,10 @@ public class CollecteActivite {
             store.enregistrer(projectId, debut, fin, Agregation.compter(activite, debut, fin, zone), activite.jalons(),
                     activite.complet(), maintenant, maintenant.plus(frequence));
             return Issue.A_JOUR;
+        } catch (ProprietaireNonAdmis refus) {
+            // Ni échec de forge ni report : l'état de collecte et les indicateurs du projet restent inchangés.
+            LOG.warnf("collecte de l'activité du projet %s refusée : %s", projectId, refus.getMessage());
+            return Issue.NON_ADMIS;
         } catch (QuotaEpuise epuisement) {
             surQuota.accept(epuisement);
             store.reporter(projectId, "REPORTEE_QUOTA", epuisement.reprise(), epuisement.getMessage(), maintenant);

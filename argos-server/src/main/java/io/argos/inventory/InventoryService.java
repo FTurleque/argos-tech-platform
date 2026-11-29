@@ -16,6 +16,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.scm.ProprietaireNonAdmis;
 import io.argos.scm.QuotaEpuise;
 import io.argos.scm.RepositoryFiles;
 import io.argos.scm.RepositoryRef;
@@ -195,6 +196,11 @@ public class InventoryService {
             return new InventaireLu(new ImportResult(StatutImport.IMPORTED, "MANIFEST", parsed.get().components().size(), 0, null),
                     Optional.of(new InventoryStore.Remplacement(depot.id(), "MANIFEST", parsed.get(),
                             String.join(",", manifests.keySet()), EmpreinteDocument.manifestes(manifests), true)));
+        } catch (ProprietaireNonAdmis refus) {
+            // Dépôt conservé mais non lu : refus permanent, sans requête vers la forge (INV-15-S5).
+            store.recordFailure(projectId, depot.id(), refus.getMessage(), sourceRef);
+            LOG.warnf("import de l'inventaire du dépôt %s du projet %s refusé : %s", sourceRef, projectId, refus.getMessage());
+            return InventaireLu.sans(new ImportResult(StatutImport.REJECTED, null, 0, 0, refus.getMessage()));
         } catch (QuotaEpuise epuisement) {
             surQuota.accept(epuisement);
             store.recordFailure(projectId, depot.id(), epuisement.getMessage(), sourceRef);

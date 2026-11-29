@@ -32,6 +32,9 @@ import io.argos.testsupport.ServeurHttpSimule;
  */
 class RepositoryFilesContratEnregistreTest {
 
+    private static final List<String> GROUPES_GITLAB_ADMIS = List.of("groupe", "gitlab-org", "argos-poc-inexistant-7f3a");
+    private static final List<String> PROPRIETAIRES_GITHUB_ADMIS = List.of("org", "cyclonedx", "argos-poc-inexistant-7f3a");
+
     private static final String ENREGISTREMENTS_GITHUB = "scm/enregistrees/github/";
     private static final String ENREGISTREMENTS_GITLAB = "scm/enregistrees/gitlab/";
     private static final String JETON_GITLAB = "jeton-fictif-gitlab-argos";
@@ -196,7 +199,7 @@ class RepositoryFilesContratEnregistreTest {
     /** Lecteur dont les jetons sont des valeurs fictives. */
     private static RepositoryFiles forges() {
         ParametresForges forges = new ParametresForges(DELAI, serveur.base() + "/gitlab", serveur.base() + "/github",
-                Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB));
+                Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB), GROUPES_GITLAB_ADMIS, PROPRIETAIRES_GITHUB_ADMIS);
         return new RepositoryFiles(forges, TAILLE_DOCUMENT_MAX, HORLOGE);
     }
 

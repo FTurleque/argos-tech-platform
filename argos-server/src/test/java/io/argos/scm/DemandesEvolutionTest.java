@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,7 @@ class DemandesEvolutionTest {
 
     private final DemandesEvolution demandes = new DemandesEvolution(
             new ParametresForges(Duration.ofSeconds(1), "https://gitlab.exemple.fr/forge", "https://api.github.com",
-                    Optional.empty(), Optional.empty()),
+                    Optional.empty(), Optional.empty(), List.of(), List.of()),
             "https://github.com", Clock.systemUTC());
 
     @Test

@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.time.Clock;
 import java.time.Duration;
+import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
@@ -61,6 +62,6 @@ class AccesForgesTest {
     }
 
     private static AccesForges acces(String gitlab, String github, Optional<String> jetonGitlab, Optional<String> jetonGithub) {
-        return AccesForges.configure(new ParametresForges(DELAI, gitlab, github, jetonGitlab, jetonGithub), Clock.systemUTC());
+        return AccesForges.configure(new ParametresForges(DELAI, gitlab, github, jetonGitlab, jetonGithub, List.of(), List.of()), Clock.systemUTC());
     }
 }

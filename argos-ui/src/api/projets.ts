@@ -81,7 +81,7 @@ export interface ResultatRelance {
 }
 
 /** Issue d'une collecte immédiate de l'activité (énumération `CollecteActivite.Issue` du serveur). */
-export type IssueCollecte = 'A_JOUR' | 'REPORTEE_QUOTA' | 'ECHEC' | 'NON_ECHUE' | 'SANS_DEPOT'
+export type IssueCollecte = 'A_JOUR' | 'REPORTEE_QUOTA' | 'ECHEC' | 'NON_ECHUE' | 'SANS_DEPOT' | 'NON_ADMIS'
 
 /** Réponse de la collecte immédiate. */
 export interface ResultatCollecte {

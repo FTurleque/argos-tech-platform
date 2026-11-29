@@ -62,12 +62,14 @@ class ImportPlanifieTest {
     /** Imports manuels de l'inventaire (INV-13), seules opérations d'écriture sous /inventory. */
     private static final List<String> IMPORTS_MANUELS = List.of("/sbom", "/manifests", "/refresh");
 
-    /** Jetons fictifs des forges, pour vérifier qu'ils n'apparaissent dans aucun motif d'échec. */
+    /** Jetons fictifs des forges, pour vérifier qu'ils n'apparaissent dans aucun motif d'échec, et propriétaires admis. */
     public static class JetonsFictifs implements QuarkusTestProfile {
         @Override
         public Map<String, String> getConfigOverrides() {
             return Map.of("argos.scm.gitlab.token", "jeton-fictif-gitlab-argos",
-                    "argos.scm.github.token", "jeton-fictif-github-argos");
+                    "argos.scm.github.token", "jeton-fictif-github-argos",
+                    "argos.scm.gitlab.proprietaires-admis", "gitlab-org",
+                    "argos.scm.github.proprietaires-admis", "CycloneDX");
         }
     }
 

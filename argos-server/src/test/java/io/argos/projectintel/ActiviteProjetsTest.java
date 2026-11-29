@@ -145,7 +145,7 @@ class ActiviteProjetsTest {
         RepositoryActivity reel = Substitution.reel(forges);
         IllegalArgumentException imprevue = new IllegalArgumentException("erreur imprévue simulée");
         ParametresForges forgesFactices = new ParametresForges(Duration.ofSeconds(1), "http://localhost", "http://localhost",
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), List.of(), List.of());
         RepositoryActivity doublure = new RepositoryActivity(forgesFactices, 1, 0, 1, Clock.systemUTC()) {
             @Override
             public ActiviteDepot lire(RepositoryRef ref, Instant depuis) {
@@ -177,7 +177,7 @@ class ActiviteProjetsTest {
         projets.create(espace, "app gitlab", new RepositoryRef("GITLAB", "groupe/gitlab", "main", null, null), List.of());
         Map<String, String> filsParForge = new ConcurrentHashMap<>();
         ParametresForges forgesFactices = new ParametresForges(Duration.ofSeconds(1), "http://localhost", "http://localhost",
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), List.of(), List.of());
         RepositoryActivity doublure = new RepositoryActivity(forgesFactices, 1, 0, 1, Clock.systemUTC()) {
             @Override
             public ActiviteDepot lire(RepositoryRef ref, Instant depuis) {

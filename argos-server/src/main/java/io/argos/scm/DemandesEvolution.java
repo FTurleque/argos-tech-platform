@@ -55,6 +55,7 @@ public class DemandesEvolution {
     private final URI gitlab;
     private final Optional<String> githubToken;
     private final Optional<String> gitlabToken;
+    private final ProprietairesAdmis proprietairesAdmis;
     private final ObjectMapper json = new ObjectMapper();
 
     @Inject
@@ -67,6 +68,7 @@ public class DemandesEvolution {
         this.gitlab = URI.create(sansBarre(parametres.gitlabUrl()));
         this.githubToken = parametres.githubToken().filter(jeton -> !jeton.isBlank());
         this.gitlabToken = parametres.gitlabToken().filter(jeton -> !jeton.isBlank());
+        this.proprietairesAdmis = ProprietairesAdmis.depuis(parametres);
     }
 
     /** Demande désignée par l'adresse, si elle désigne un ticket ou une demande de fusion d'une forge configurée. */
@@ -132,9 +134,12 @@ public class DemandesEvolution {
      * État de la demande lu par l'API de la forge : {@code open}/{@code closed} (GitHub),
      * {@code opened}/{@code closed}/{@code merged} (GitLab). Vide si la demande n'existe pas.
      *
+     * @throws ProprietaireNonAdmis si le propriétaire du dépôt de la demande n'est pas admis ; aucune requête n'est
+     *         alors émise
      * @throws ScmException si la forge est injoignable ou répond en erreur
      */
     public Optional<String> etat(Demande demande) {
+        proprietairesAdmis.verifier(demande.forge().name(), demande.depot());
         URI uri = adresseApi(demande);
         boolean github = demande.forge() == Forge.GITHUB;
         ForgeHttp.Reponse reponse = http.get(uri, github ? githubToken : gitlabToken, github,

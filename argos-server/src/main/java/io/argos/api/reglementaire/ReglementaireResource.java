@@ -311,7 +311,8 @@ public class ReglementaireResource {
     @Path("/fiches/{id}/demande-evolution")
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Associe un ticket ou une demande de fusion GitHub ou GitLab à un texte « impact produit »")
-    @APIResponse(responseCode = "400", description = "Adresse non reconnue ou demande inexistante",
+    @APIResponse(responseCode = "400", description = "Adresse non reconnue (DEMANDE_INVALIDE), demande inexistante"
+            + " (DEMANDE_INTROUVABLE) ou propriétaire du dépôt non admis par l'exploitant (DEMANDE_NON_ADMISE)",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte",
             content = @Content(schema = @Schema(implementation = Erreur.class)))

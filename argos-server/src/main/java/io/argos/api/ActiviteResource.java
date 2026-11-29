@@ -114,7 +114,8 @@ public class ActiviteResource {
     @POST
     @Path("/collecte")
     @Operation(summary = "Collecter immédiatement l'activité du projet, en lecture seule sur sa forge (PIN-06)")
-    @APIResponse(responseCode = "200", description = "Issue : A_JOUR, REPORTEE_QUOTA, ECHEC ou SANS_DEPOT ;"
+    @APIResponse(responseCode = "200", description = "Issue : A_JOUR, REPORTEE_QUOTA, ECHEC, SANS_DEPOT ou NON_ADMIS"
+            + " (propriétaire du dépôt non admis par l'exploitant, aucune requête vers la forge) ;"
             + " les indicateurs existants sont conservés sauf A_JOUR")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Lecteur de l'espace du projet (refus journalisé)")

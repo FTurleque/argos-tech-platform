@@ -213,6 +213,9 @@ services:
       # Forges : jetons en lecture seule, facultatifs.
       ARGOS_GITLAB_TOKEN: ${ARGOS_GITLAB_TOKEN:-}
       ARGOS_GITHUB_TOKEN: ${ARGOS_GITHUB_TOKEN:-}
+      # Propriétaires dont les dépôts sont lus avec le jeton de la forge ; vide avec un jeton : aucun dépôt lu.
+      ARGOS_GITHUB_PROPRIETAIRES_ADMIS: ${ARGOS_GITHUB_PROPRIETAIRES_ADMIS:-}
+      ARGOS_GITLAB_PROPRIETAIRES_ADMIS: ${ARGOS_GITLAB_PROPRIETAIRES_ADMIS:-}
       # Planifications (expressions cron au fuseau ARGOS_ALERTES_FUSEAU ; « off » désactive la tâche).
       ARGOS_ALERTES_FUSEAU: ${ARGOS_ALERTES_FUSEAU:-Europe/Paris}
       ARGOS_INGESTION_PLANIFICATION_CADENCE: ${ARGOS_INGESTION_PLANIFICATION_CADENCE:-1h}
