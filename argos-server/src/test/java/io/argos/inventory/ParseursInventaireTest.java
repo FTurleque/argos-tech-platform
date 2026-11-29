@@ -226,6 +226,20 @@ class ParseursInventaireTest {
     }
 
     @Test
+    void requirementsTxtUrlsEtReferencesVcsSansFauxComposant() {
+        List<ParsedInventory.Item> items = ManifestParser.parse("requirements.txt", """
+                git+https://github.com/exemple/outil.git#egg=outil
+                https://exemple.invalid/paquets/roue-1.0-py3-none-any.whl
+                file:///opt/paquets/local.tar.gz
+                pydantic @ https://exemple.invalid/pydantic-2.10.0.tar.gz
+                attrs # commentaire
+                """.getBytes(StandardCharsets.UTF_8), PlafondsLecture.PAR_DEFAUT);
+
+        List<String> cles = items.stream().map(ParsedInventory.Item::packageKey).toList();
+        assertEquals(List.of(PackageKey.key("pypi", null, "pydantic"), PackageKey.key("pypi", null, "attrs")), cles);
+    }
+
+    @Test
     void inventaireDeManifesteSansComposantIgnore() {
         ParsedInventory inventaire = new ParsedInventory(null, null, List.of());
         assertEquals(0, inventaire.ignoredCount());
