@@ -1,6 +1,7 @@
 package io.argos.ingestion.osv;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -21,6 +22,7 @@ import java.util.zip.ZipOutputStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 import io.argos.ingestion.AdvisoryFeed;
 import io.argos.ingestion.FeedEntry;
@@ -32,7 +34,8 @@ import io.argos.testsupport.ServeurHttpSimule.Stub;
 /**
  * Lecture OSV par archive d'écosystème (AUD-PER-01, design D8 du changement {@code rendre-ingestion-asynchrone}), servie
  * par un serveur simulé. Le connecteur est construit avec un seuil d'une seule entrée pour que l'archive serve dès deux
- * avis ; l'archive téléchargée est un fichier temporaire du système, supprimé à la fermeture de la lecture.
+ * avis ; l'archive téléchargée est écrite dans le répertoire des archives configuré, jamais dans le répertoire temporaire
+ * du système, et supprimée à la fermeture de la lecture (COL-13).
  */
 class OsvAdvisoryFeedTest {
 
@@ -47,12 +50,17 @@ class OsvAdvisoryFeedTest {
     private static final String FICHIERS_TEMPORAIRES = "argos-osv-*.zip";
     private static final int ERREUR_SERVEUR = 500;
 
+    @TempDir
+    Path racine;
+
     private ServeurHttpSimule serveur;
     private HttpSourceClient http;
+    private Path repertoireArchives;
 
     @BeforeEach
     void demarrer() {
         serveur = ServeurHttpSimule.demarrer();
+        repertoireArchives = racine.resolve("archives-osv");
         http = new HttpSourceClient(DELAI, TAILLE_MAX);
         serveur.programmer(INDEX, Stub.succes("""
                 2026-11-20T00:00:00Z,GHSA-A1
@@ -79,6 +87,39 @@ class OsvAdvisoryFeedTest {
         assertEquals(avant, archivesTemporaires(), "archive fermée et supprimée à la fermeture de la lecture");
     }
 
+    /** COL-13-S1 : l'archive est écrite dans le répertoire configuré, créé au besoin, jamais dans le répertoire temporaire. */
+    @Test
+    void col13S1ArchiveEcriteDansLeRepertoireConfigure() throws IOException {
+        serveur.programmer(ARCHIVE, Stub.octets(zip(Map.of("GHSA-A1.json", "{\"id\":\"GHSA-A1\"}"))));
+        Path temporaire = Path.of(System.getProperty("java.io.tmpdir"));
+        Set<Path> dansLeTemporaire = archivesDans(temporaire);
+
+        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null)) {
+            assertEquals(1, archivesTemporaires().size(), "archive écrite dans le répertoire configuré");
+            assertEquals(dansLeTemporaire, archivesDans(temporaire), "aucune archive dans le répertoire temporaire");
+            assertEquals("{\"id\":\"GHSA-A1\"}", lecture.avis(lecture.entrees().get(0)).content());
+        }
+
+        assertEquals(Set.of(), archivesTemporaires(), "plus aucune archive à la fin de la lecture");
+    }
+
+    /** COL-13-S3 : une archive laissée par une lecture interrompue est supprimée au début de la suivante, rien d'autre. */
+    @Test
+    void col13S3ArchiveLaisseeParUnArretBrutalSupprimee() throws IOException {
+        Files.createDirectories(repertoireArchives);
+        Path reste = Files.write(repertoireArchives.resolve("argos-osv-reste.zip"), new byte[] {1, 2, 3});
+        Path autre = Files.write(repertoireArchives.resolve("autre-fichier.txt"), new byte[] {1});
+        serveur.programmer(ARCHIVE, Stub.octets(zip(Map.of("GHSA-A1.json", "{\"id\":\"GHSA-A1\"}"))));
+
+        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null)) {
+            assertFalse(Files.exists(reste), "archive de la lecture précédente supprimée");
+            assertEquals(1, archivesTemporaires().size(), "seule l'archive de la lecture en cours reste");
+        }
+
+        assertTrue(Files.exists(autre), "un fichier qui n'est pas une archive OSV est laissé en place");
+    }
+
+    /** COL-13-S2 : l'échec d'un index suivant supprime l'archive déjà téléchargée. */
     @Test
     void unIndexIllisibleApresLArchiveFermeEtSupprimeLArchive() throws IOException {
         serveur.programmer(ARCHIVE, Stub.octets(zip(Map.of("GHSA-A1.json", "{\"id\":\"GHSA-A1\"}"))));
@@ -145,15 +186,19 @@ class OsvAdvisoryFeedTest {
 
     private OsvAdvisoryFeed feed(List<String> ecosystemes, int seuil) {
         return new OsvAdvisoryFeed(http, new ParametresOsv(serveur.base() + "/osv-export", serveur.base() + "/osv-api",
-                ecosystemes, seuil, ARCHIVE_MAX));
+                ecosystemes, seuil, ARCHIVE_MAX, repertoireArchives));
     }
 
-    /** Archives OSV temporaires présentes dans le dossier temporaire du système. */
-    private static Set<Path> archivesTemporaires() throws IOException {
+    /** Archives OSV présentes dans le répertoire des archives configuré ; aucune s'il n'existe pas encore. */
+    private Set<Path> archivesTemporaires() throws IOException {
+        return Files.isDirectory(repertoireArchives) ? archivesDans(repertoireArchives) : Set.of();
+    }
+
+    /** Archives OSV présentes dans un dossier. */
+    private static Set<Path> archivesDans(Path dossier) throws IOException {
         Set<Path> fichiers = new HashSet<>();
-        try (DirectoryStream<Path> dossier = Files.newDirectoryStream(Path.of(System.getProperty("java.io.tmpdir")),
-                FICHIERS_TEMPORAIRES)) {
-            dossier.forEach(fichiers::add);
+        try (DirectoryStream<Path> contenu = Files.newDirectoryStream(dossier, FICHIERS_TEMPORAIRES)) {
+            contenu.forEach(fichiers::add);
         }
         return fichiers;
     }

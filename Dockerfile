@@ -50,7 +50,9 @@ RUN mvn -B package -DskipTests
 #    (THIRD-PARTY-npm.txt), dossier en 0755 et avis en 0444.
 FROM eclipse-temurin:17-jre
 WORKDIR /opt/argos
-RUN useradd --system --uid 1001 --no-create-home argos && mkdir -m 0755 licenses
+# Répertoire des archives OSV de l'amorçage (COL-13, EXP-18), propriété de l'utilisateur d'exécution : le volume nommé
+# argos-sync de compose.yaml y est monté et en reprend le propriétaire à sa création.
+RUN useradd --system --uid 1001 --no-create-home argos && mkdir -m 0755 licenses     && mkdir -p -m 0700 /var/lib/argos/osv && chown -R 1001:1001 /var/lib/argos
 COPY --from=server /src/argos-server/target/quarkus-app/ ./
 COPY --chmod=0444 argos-server/NOTICE ./licenses/
 COPY --from=server --chmod=0444 /src/argos-server/target/THIRD-PARTY.txt /src/argos-server/target/licenses/ ./licenses/

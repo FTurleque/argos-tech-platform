@@ -488,12 +488,12 @@ Tous les conteneurs sont durcis (EXP-12, EXP-16) : système de fichiers racine e
 
 | Conteneur | Utilisateur | Emplacements inscriptibles |
 |---|---|---|
-| `argos` | `argos` (1001) ; code de l'application à root | `/tmp` (en mémoire) |
+| `argos` | `argos` (1001) ; code de l'application à root | `/tmp` (en mémoire, 128 Mio au plus) ; volume `argos-sync` sur `/var/lib/argos/osv` (archives OSV de l'amorçage) |
 | `postgres` | `postgres` (999) | volume `argos-pgdata`, `/tmp` et `/var/run/postgresql` (en mémoire) |
 | `keycloak` | `keycloak` (1000), image optimisée | `/tmp` et `/opt/keycloak/data` (en mémoire) ; données dans la base `keycloak` |
 | `ollama` | `root`, sans capacité | volume `argos-ollama`, `/tmp` (en mémoire) |
 
-Les emplacements en mémoire sont vidés à chaque redémarrage. Un volume `argos-pgdata` créé par l'image `postgres` lui appartient déjà. Si ses fichiers appartiennent à un autre utilisateur (copie manuelle), `postgres` s'arrête sur `Permission denied` ; rendez-les à l'utilisateur 999 avant de redémarrer :
+Les emplacements en mémoire sont vidés à chaque redémarrage. Le `/tmp` d'`argos` est compté dans son plafond mémoire : il est borné à 128 Mio, et une écriture au-delà échoue (`No space left on device`) sans arrêter le conteneur. Les archives OSV de l'amorçage (`<écosystème>/all.zip`, 1 Gio au plus chacune, jusqu'à trois ensemble au plus fort) sont écrites sur disque dans le volume `argos-sync`, puis supprimées à la fin de la lecture ; prévoir environ 3 Gio libres sur le volume Docker pendant un amorçage. Une archive laissée par un arrêt brutal est supprimée au début de la synchronisation OSV suivante. Un volume `argos-pgdata` créé par l'image `postgres` lui appartient déjà. Si ses fichiers appartiennent à un autre utilisateur (copie manuelle), `postgres` s'arrête sur `Permission denied` ; rendez-les à l'utilisateur 999 avant de redémarrer :
 
 ```bash
 sudo docker compose stop postgres

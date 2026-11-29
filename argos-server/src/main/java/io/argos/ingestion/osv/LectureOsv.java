@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -26,10 +27,14 @@ import io.argos.ingestion.SourceException;
 
 /**
  * Lecture OSV d'une synchronisation (design D8 du changement {@code rendre-ingestion-asynchrone}) : avis annoncés
- * par les index et, pour un écosystème lu par archive, le fichier {@code all.zip} téléchargé dans un fichier temporaire
- * borné. Un avis absent de l'archive, ou une archive indisponible, est lu par l'API. Les noms d'entrée de l'archive ne
- * servent jamais de chemin : un avis est cherché par son nom {@code <identifiant>.json}. La fermeture supprime les
- * fichiers temporaires.
+ * par les index et, pour un écosystème lu par archive, le fichier {@code all.zip} téléchargé, borné en taille, dans le
+ * répertoire des archives ({@code argos.sources.osv.repertoire-archives}, sur disque, hors du {@code /tmp} en mémoire du
+ * conteneur). Un avis absent de l'archive, ou une archive indisponible, est lu par l'API. Les noms d'entrée de l'archive
+ * ne servent jamais de chemin : un avis est cherché par son nom {@code <identifiant>.json}.
+ *
+ * <p>Les archives restent sur disque jusqu'à la fermeture de la lecture, qui les supprime. La première archive d'une
+ * lecture crée le répertoire au besoin et supprime les archives qu'une lecture précédente interrompue y aurait laissées :
+ * la lecture se fait sous le traitement {@code RUNNING} de la source, donc sans autre lecture OSV en cours.
  */
 final class LectureOsv implements AdvisoryFeed.Lecture {
 
@@ -57,15 +62,21 @@ final class LectureOsv implements AdvisoryFeed.Lecture {
         }
     }
 
+    /** Motif des archives écrites dans le répertoire, seul contenu que la lecture y supprime. */
+    static final String MOTIF_ARCHIVES = "argos-osv-*.zip";
+
     private final OsvAdvisoryFeed feed;
     private final long archiveTailleMax;
+    private final Path repertoireArchives;
+    private boolean repertoirePrepare;
     private final List<FeedEntry> entrees = new ArrayList<>();
     private final List<Archive> archives = new ArrayList<>();
     private final Map<String, Archive> archiveParAvis = new HashMap<>();
 
-    LectureOsv(OsvAdvisoryFeed feed, long archiveTailleMax) {
+    LectureOsv(OsvAdvisoryFeed feed, long archiveTailleMax, Path repertoireArchives) {
         this.feed = feed;
         this.archiveTailleMax = archiveTailleMax;
+        this.repertoireArchives = repertoireArchives;
     }
 
     /** Télécharge l'archive de l'écosystème pour ces avis ; archive indisponible : les avis seront lus par l'API. */
@@ -114,19 +125,33 @@ final class LectureOsv implements AdvisoryFeed.Lecture {
         Path fichier = null;
         Optional<Archive> archive = Optional.empty();
         try {
-            fichier = Files.createTempFile("argos-osv-", ".zip");
+            preparerRepertoire();
+            fichier = Files.createTempFile(repertoireArchives, "argos-osv-", ".zip");
             feed.http().telechargerVers(uri, fichier, archiveTailleMax);
             archive = Optional.of(Archive.ouvrir(fichier));
         } catch (SourceException indisponible) {
             LOG.warnf(indisponible, "archive OSV %s indisponible : avis lus par l'API (%s)", ecosystem, indisponible.getMessage());
         } catch (IOException illisible) {
-            LOG.warnf(illisible, "archive OSV %s illisible : avis lus par l'API", ecosystem);
+            LOG.warnf(illisible, "archive OSV %s non écrite dans %s ou illisible : avis lus par l'API", ecosystem,
+                    repertoireArchives);
         } finally {
             if (archive.isEmpty()) {
                 supprimer(fichier);
             }
         }
         return archive;
+    }
+
+    /** Crée le répertoire des archives et supprime les restes d'une lecture précédente, une fois par lecture. */
+    private void preparerRepertoire() throws IOException {
+        if (repertoirePrepare) {
+            return;
+        }
+        Files.createDirectories(repertoireArchives);
+        try (DirectoryStream<Path> restes = Files.newDirectoryStream(repertoireArchives, MOTIF_ARCHIVES)) {
+            restes.forEach(LectureOsv::supprimer);
+        }
+        repertoirePrepare = true;
     }
 
     private static Optional<String> lireDansArchive(Archive archive, String identifiant) {
@@ -149,7 +174,7 @@ final class LectureOsv implements AdvisoryFeed.Lecture {
         try {
             Files.deleteIfExists(fichier);
         } catch (IOException erreur) {
-            LOG.warnf(erreur, "fichier temporaire %s non supprimé", fichier);
+            LOG.warnf(erreur, "archive OSV %s non supprimée", fichier);
         }
     }
 }

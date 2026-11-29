@@ -6,11 +6,11 @@
 
 ## 2. Archives hors de la mémoire du conteneur (AUD-PER-30)
 
-- [ ] 2.1 Réglage `argos.sources.osv.repertoire-archives` lu par `LectureOsv`, création du répertoire, suppression des archives restantes au début d'une lecture (D1, INV-1, INV-2) — couvre AUD-PER-30, COL-13-S1, S2, S3 — vérification : `ingestion/osv/OsvAdvisoryFeedTest` (cas ajoutés) passe ; aucune archive dans `java.io.tmpdir`
+- [x] 2.1 Réglage `argos.sources.osv.repertoire-archives` lu par `LectureOsv`, création du répertoire, suppression des archives restantes au début d'une lecture (D1, INV-1, INV-2) — couvre AUD-PER-30, COL-13-S1, S2, S3 — vérification : `ingestion/osv/OsvAdvisoryFeedTest` (cas ajoutés) passe ; aucune archive dans `java.io.tmpdir`
 - [ ] 2.2 `Dockerfile` : répertoire des archives créé et propriété de 1001 ; `compose.yaml` : volume nommé monté sur ce répertoire, `tmpfs: - /tmp:size=128m`, `mem_limit: ${ARGOS_MEM_LIMIT:-1g}` inchangé (D2) — couvre AUD-PER-30, EXP-18-S1, S3 — vérification : `docker inspect` (montage, `Tmpfs` `/tmp` à `size=128m`) ; écriture de plus de 128 Mio dans `/tmp` refusée (`No space left on device`) ; `node scripts/verifier-configuration.mjs` sans erreur
-- [ ] 2.3 Commentaire de `application.properties:79-84` mis à jour (emplacement disque, trois archives gardées jusqu'à la fin de la lecture, nettoyage, rafraîchissement toutes les 5 minutes sous l'expiration de 30 minutes) — couvre AUD-PER-30 — vérification : relecture
+- [x] 2.3 Commentaire de `application.properties:79-84` mis à jour (emplacement disque, trois archives gardées jusqu'à la fin de la lecture, nettoyage, rafraîchissement toutes les 5 minutes sous l'expiration de 30 minutes) — couvre AUD-PER-30 — vérification : relecture — emplacement, archives et nettoyage écrits le 2026-11-29 (sprint 1) ; la phrase sur le rafraîchissement s'écrit avec la tâche 3.1 (AUD-PER-32, sprint 3), le commentaire décrivant d'ici là le comportement en place
 - [ ] 2.4 Mesure de l'exploitant (Q-2) : amorçage complet sur le NAS (ou poste aux mêmes plafonds : 1 Gio, tmpfs 128 Mio) avec relevé `docker stats`, occupation de `/tmp` et espace occupé par le volume au plus fort (environ 3 Gio attendus) ; résultats et espace disque à prévoir dans `/docs/deploiement/synology-et-pc.md` (tableau des emplacements inscriptibles compris) ; occupation de `/tmp` proche de 128 Mio signalée au porteur — couvre AUD-PER-30, EXP-18-S2, Q-2 — vérification : relevé daté consigné, aucun arrêt par le noyau, Q-2 close dans proposal.md avec la valeur mesurée
-- [ ] 2.5 Fiche `/docs/specifications/exploitation-plateforme.md` (EXP-18) et `/docs/specifications/collecte-avis-securite.md` (COL-13), statuts [PROPOSITION] avec lien vers ce changement — couvre EXP-18, COL-13 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 2.5 Fiche `/docs/specifications/exploitation-plateforme.md` (EXP-18) et `/docs/specifications/collecte-avis-securite.md` (COL-13), statuts [PROPOSITION] avec lien vers ce changement — couvre EXP-18, COL-13 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
 ## 3. Traitement tenu et propriétaire (AUD-PER-32)
 
@@ -20,7 +20,7 @@
 
 ## 4. Documentation d'architecture
 
-- [ ] 4.1 arc42 §7 (volume du conteneur `argos`, tmpfs borné) et §5 (ligne source-ingestion : emplacement des archives) — couvre AUD-PER-30, EXP-18 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 4.1 arc42 §7 (volume du conteneur `argos`, tmpfs borné) et §5 (ligne source-ingestion : emplacement des archives) — couvre AUD-PER-30, EXP-18 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
 ## 5. Vérifications d'intégration
 
@@ -31,9 +31,9 @@
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| COL-13 | COL-13-S1 | D1, D3 / DC-1 | 2.1 | `ingestion/osv/OsvAdvisoryFeedTest` | à écrire |
-| COL-13 | COL-13-S2 | D1 | 2.1 | `ingestion/osv/OsvAdvisoryFeedTest` | à écrire |
-| COL-13 | COL-13-S3 | INV-2 | 2.1 | `ingestion/osv/OsvAdvisoryFeedTest` | à écrire |
+| COL-13 | COL-13-S1 | D1, D3 / DC-1 | 2.1 | `ingestion/osv/OsvAdvisoryFeedTest.col13S1ArchiveEcriteDansLeRepertoireConfigure` | passe (2026-11-29) |
+| COL-13 | COL-13-S2 | D1 | 2.1 | `ingestion/osv/OsvAdvisoryFeedTest.unIndexIllisibleApresLArchiveFermeEtSupprimeLArchive` | passe (2026-11-29) |
+| COL-13 | COL-13-S3 | INV-2 | 2.1 | `ingestion/osv/OsvAdvisoryFeedTest.col13S3ArchiveLaisseeParUnArretBrutalSupprimee` | passe (2026-11-29) |
 | COL-14 | COL-14-S1 | D4 / DC-2 | 3.1 | test de synchronisation à téléchargement lent | à écrire |
 | COL-14 | COL-14-S2 | D5 / DC-2 | 3.2 | test de `SyncStore` et `SourceSynchronizer` | à écrire |
 | EXP-18 | EXP-18-S1 | D2 / DC-1 | 2.2 | `docker inspect` | à exécuter |
