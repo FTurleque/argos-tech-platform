@@ -12,6 +12,8 @@ const ORIGIN = `${SCHEME}://${HOST}`;
  * Politique de sécurité du contenu appliquée à l'IHM chargée par le desktop.
  * connect-src autorise uniquement l'origine du serveur ARGOS et, si elle est fournie, celle du
  * fournisseur d'identité configuré (échange et renouvellement des jetons, ACC-10).
+ * @param {string} apiUrl adresse du serveur ARGOS
+ * @param {string} [oidcUrl] émetteur OIDC
  */
 function contentSecurityPolicy(apiUrl, oidcUrl) {
   const origines = [new URL(apiUrl).origin];
@@ -35,6 +37,9 @@ function contentSecurityPolicy(apiUrl, oidcUrl) {
 /**
  * Transforme une URL app://argos/... en chemin de fichier à l'intérieur de uiDir.
  * Renvoie undefined si l'URL vise un autre hôte ou sort du dossier (« ../ »).
+ * @param {string} requestUrl
+ * @param {string} uiDir
+ * @returns {string | undefined}
  */
 function resolveUiFile(requestUrl, uiDir) {
   let url;
@@ -57,6 +62,7 @@ function resolveUiFile(requestUrl, uiDir) {
   return target;
 }
 
+/** @type {Record<string, string>} */
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -69,6 +75,7 @@ const MIME_TYPES = {
   '.woff': 'font/woff',
 };
 
+/** @param {string} file */
 function mimeType(file) {
   return MIME_TYPES[path.extname(file).toLowerCase()] || 'application/octet-stream';
 }

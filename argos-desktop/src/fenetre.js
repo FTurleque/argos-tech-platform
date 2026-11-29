@@ -57,12 +57,18 @@ function optionsFenetre({ preload, icone, adresses }) {
   };
 }
 
-/** Vrai si la permission demandée par la page est accordée. */
+/**
+ * Vrai si la permission demandée par la page est accordée.
+ * @param {string} permission
+ */
 function permissionAccordee(permission) {
   return PERMISSIONS_ACCEPTEES.has(permission);
 }
 
-/** Vrai pour une URL http(s) bien formée, à ouvrir dans le navigateur du système. */
+/**
+ * Vrai pour une URL http(s) bien formée, à ouvrir dans le navigateur du système.
+ * @param {string} url
+ */
 function isExternalWebUrl(url) {
   try {
     return SCHEMAS_WEB.has(new URL(url).protocol);
@@ -85,6 +91,7 @@ function navigationAutorisee(url, { dev, devUrl, origine }) {
  * Gestionnaire de `will-navigate` : bloque toute navigation hors de l'IHM et ouvre les liens web
  * externes dans le navigateur du système.
  * @param {{dev: boolean, devUrl: string, origine: string, ouvrirExterne: (url: string) => unknown}} contexte
+ * @returns {(event: {preventDefault: () => void}, url: string) => void}
  */
 function gestionnaireNavigation(contexte) {
   return (event, url) => {
@@ -107,7 +114,12 @@ function gestionnaireOuverture(ouvrirExterne) {
   };
 }
 
-/** Gestionnaire de `setPermissionRequestHandler` : seules les permissions acceptées sont accordées. */
+/**
+ * Gestionnaire de `setPermissionRequestHandler` : seules les permissions acceptées sont accordées.
+ * @param {unknown} _webContents
+ * @param {string} permission
+ * @param {(accordee: boolean) => void} callback
+ */
 function gestionnairePermissions(_webContents, permission, callback) {
   callback(permissionAccordee(permission));
 }

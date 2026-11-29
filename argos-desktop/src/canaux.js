@@ -17,25 +17,45 @@ const CANAUX = Object.freeze({
   CONNEXION_AUTORISER: 'argos:login-authorize',
 });
 
+/**
+ * @typedef {{send: (canal: string, valeur?: unknown) => void}} ContenuFenetre
+ * @typedef {{
+ *   webContents: ContenuFenetre,
+ *   isMinimized: () => boolean, restore: () => void, show: () => void, focus: () => void,
+ * }} FenetrePrincipale partie de BrowserWindow utilisée par les canaux
+ * @typedef {{sender: unknown}} EvenementIpc
+ * @typedef {(event: EvenementIpc, valeur: unknown) => unknown} GestionnaireIpc
+ */
+
 const TITRE_MAX = 120;
 const CORPS_MAX = 400;
 
 /**
  * Notification libre (`notify`) bornée : titre obligatoire de 120 caractères au plus, corps de
  * 400 au plus. Renvoie null si la demande est invalide.
+ * @param {unknown} payload
+ * @returns {{title: string, body: string} | null}
  */
 function bornerNotification(payload) {
-  const title = typeof payload?.title === 'string' ? payload.title.slice(0, TITRE_MAX) : '';
-  const body = typeof payload?.body === 'string' ? payload.body.slice(0, CORPS_MAX) : '';
+  const demande = /** @type {{title?: unknown, body?: unknown} | null | undefined} */ (payload);
+  const title = typeof demande?.title === 'string' ? demande.title.slice(0, TITRE_MAX) : '';
+  const body = typeof demande?.body === 'string' ? demande.body.slice(0, CORPS_MAX) : '';
   return title ? { title, body } : null;
 }
 
-/** Vrai si le message vient de la fenêtre principale ; tout autre émetteur est refusé. */
+/**
+ * Vrai si le message vient de la fenêtre principale ; tout autre émetteur est refusé.
+ * @param {FenetrePrincipale | null | undefined} fenetre
+ * @param {EvenementIpc | null | undefined} event
+ */
 function depuisFenetre(fenetre, event) {
-  return Boolean(fenetre) && Boolean(event) && event.sender === fenetre.webContents;
+  return Boolean(fenetre) && Boolean(event) && event?.sender === fenetre?.webContents;
 }
 
-/** Remet la fenêtre au premier plan, même masquée ou réduite. */
+/**
+ * Remet la fenêtre au premier plan, même masquée ou réduite.
+ * @param {FenetrePrincipale | null | undefined} fenetre
+ */
 function afficherFenetre(fenetre) {
   if (!fenetre) return;
   if (fenetre.isMinimized()) fenetre.restore();
@@ -43,7 +63,11 @@ function afficherFenetre(fenetre) {
   fenetre.focus();
 }
 
-/** Clic sur la notification d'une alerte : fenêtre au premier plan sur cette alerte (NOT-02). */
+/**
+ * Clic sur la notification d'une alerte : fenêtre au premier plan sur cette alerte (NOT-02).
+ * @param {FenetrePrincipale | null | undefined} fenetre
+ * @param {string} id
+ */
 function ouvrirAlerte(fenetre, id) {
   afficherFenetre(fenetre);
   if (fenetre) fenetre.webContents.send(CANAUX.OUVRIR_ALERTE, id);
@@ -51,15 +75,21 @@ function ouvrirAlerte(fenetre, id) {
 
 /**
  * Déclare les canaux du processus principal.
- * @param {{handle: Function}} ipcMain
+ * @param {{handle: (canal: string, gestionnaire: GestionnaireIpc) => void}} ipcMain
  * @param {object} dependances dépendances
- * @param {() => object|null} dependances.fenetre fenêtre principale courante
+ * @param {() => FenetrePrincipale | null} dependances.fenetre fenêtre principale courante
  * @param {ReturnType<typeof import('./poste').creerPoste>} dependances.poste comportement du poste
- * @param {(n: {title: string, body: string}) => boolean} dependances.notifier notification libre déjà bornée
+ * @param {(notification: {title: string, body: string}) => boolean} dependances.notifier notification libre déjà bornée
  * @param {() => object} dependances.vueReglages réglages présentés à l'IHM
  * @param {ReturnType<typeof import('./connexion').creerConnexion>} dependances.connexion connexion OIDC (ACC-10)
  */
 function enregistrerCanaux(ipcMain, dependances) {
+  /**
+   * Gestionnaire qui n'exécute `traitement` que pour un message de la fenêtre principale.
+   * @param {unknown} refus réponse à tout autre émetteur
+   * @param {(valeur: unknown) => unknown} traitement
+   * @returns {GestionnaireIpc}
+   */
   const garde = (refus, traitement) => (event, valeur) => (
     depuisFenetre(dependances.fenetre(), event) ? traitement(valeur) : refus
   );

@@ -38,7 +38,9 @@ const ARG_DEMARRAGE = '--demarrage-session';
 // Le démarrage avec la session n'est proposé que là où Electron sait le configurer.
 const DEMARRAGE_DISPONIBLE = process.platform === 'win32' || process.platform === 'darwin';
 
+/** @type {import('electron').BrowserWindow | null} */
 let mainWindow = null;
+/** @type {import('electron').Tray | null} */
 let tray = null;
 let quitting = false;
 const fichierReglages = path.join(app.getPath('userData'), 'reglages-poste.json');
@@ -66,7 +68,7 @@ function lireReglagesPoste() {
   try {
     preferences.ecrire(systemeFichiers, fichierReglages, avecAdresses);
   } catch (error) {
-    console.error('Adresses de l’emballage non conservées :', error.message);
+    console.error('Adresses de l’emballage non conservées :', messageErreur(error));
   }
   return avecAdresses;
 }
@@ -99,36 +101,48 @@ function registerUiProtocol() {
   });
 }
 
-/** Ouvre une URL web dans le navigateur du système. */
+/**
+ * Message d'une erreur, quelle que soit sa forme.
+ * @param {unknown} erreur
+ */
+function messageErreur(erreur) {
+  return erreur instanceof Error ? erreur.message : String(erreur);
+}
+
+/**
+ * Ouvre une URL web dans le navigateur du système.
+ * @param {string} url
+ */
 function ouvrirExterne(url) {
   return shell.openExternal(url);
 }
 
 function createWindow() {
-  mainWindow = new BrowserWindow(optionsFenetre({
+  const fenetre = new BrowserWindow(optionsFenetre({
     preload: path.join(__dirname, 'preload.js'),
     icone: path.join(ASSETS, 'icon.png'),
     adresses: { apiUrl: API_URL, oidcUrl: OIDC_URL },
   }));
+  mainWindow = fenetre;
 
-  mainWindow.once('ready-to-show', () => {
-    if (!lanceAvecLaSession()) mainWindow.show();
+  fenetre.once('ready-to-show', () => {
+    if (!lanceAvecLaSession()) fenetre.show();
   });
 
   // Les liens externes s'ouvrent dans le navigateur du système, jamais dans l'application.
-  mainWindow.webContents.setWindowOpenHandler(gestionnaireOuverture(ouvrirExterne));
-  mainWindow.webContents.on('will-navigate', gestionnaireNavigation({
+  fenetre.webContents.setWindowOpenHandler(gestionnaireOuverture(ouvrirExterne));
+  fenetre.webContents.on('will-navigate', gestionnaireNavigation({
     dev: DEV, devUrl: DEV_URL, origine: ORIGIN, ouvrirExterne,
   }));
 
-  mainWindow.on('close', (event) => {
+  fenetre.on('close', (event) => {
     if (!quitting) {
       event.preventDefault();
-      mainWindow.hide();
+      fenetre.hide();
     }
   });
 
-  mainWindow.loadURL(DEV ? DEV_URL : `${ORIGIN}/index.html`);
+  fenetre.loadURL(DEV ? DEV_URL : `${ORIGIN}/index.html`);
 }
 
 function lanceAvecLaSession() {
@@ -141,12 +155,13 @@ function appliquerDemarrage() {
   app.setLoginItemSettings({ openAtLogin: reglages.demarrageSession, args: [ARG_DEMARRAGE] });
 }
 
+/** @param {import('./preferences').ReglagesPoste} nouveaux */
 function enregistrerReglages(nouveaux) {
   reglages = nouveaux;
   try {
     preferences.ecrire(systemeFichiers, fichierReglages, reglages);
   } catch (error) {
-    console.error('Réglages du poste non enregistrés :', error.message);
+    console.error('Réglages du poste non enregistrés :', messageErreur(error));
   }
   appliquerDemarrage();
   construireMenu();
@@ -162,6 +177,7 @@ function vueReglages() {
   };
 }
 
+/** @param {string} id */
 function ouvrirAlerte(id) {
   canaux.ouvrirAlerte(mainWindow, id);
 }

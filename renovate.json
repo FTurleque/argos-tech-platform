@@ -18,8 +18,8 @@
     },
     {
       "customType": "regex",
-      "description": "Version de Keycloak de l'image construite localement (EXP-16), dans compose.yaml et .env.example.",
-      "managerFilePatterns": ["/(^|/)compose\\.yaml$/", "/^\\.env\\.example$/"],
+      "description": "Version de Keycloak de l'image construite localement (EXP-16), dans compose.yaml et .env.example, et de l'image de la campagne e2e (e2e/compose.image.yaml), suivies ensemble.",
+      "managerFilePatterns": ["/(^|/)compose\\.yaml$/", "/^\\.env\\.example$/", "/(^|/)compose\\.image\\.yaml$/"],
       "matchStrings": [
         "\\$\\{ARGOS_KEYCLOAK_VERSION:-(?<currentValue>[^}\\s]+)\\}",
         "#\\s*ARGOS_KEYCLOAK_VERSION=(?<currentValue>\\S+)"

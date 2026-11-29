@@ -29,7 +29,7 @@ const VERSION_SEMVER = /^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/;
  * @typedef {{
  *   autoDownload: boolean,
  *   autoInstallOnAppQuit: boolean,
- *   on: (evenement: string, ecouteur: (valeur: any) => void) => unknown,
+ *   on(evenement: string, ecouteur: (valeur: any) => void): unknown,
  *   checkForUpdates: () => unknown,
  * }} RechercheVersion partie d'electron-updater utilisée ici
  * @typedef {{

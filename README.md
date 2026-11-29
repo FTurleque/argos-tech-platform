@@ -90,7 +90,7 @@ L'intégration continue ([workflow](.github/workflows/integration-continue.yml),
 mvn -B -f argos-server/pom.xml clean verify                 # tests du serveur, seuil de couverture (Docker requis)
 node scripts/verifier-couverture-modules.mjs                # seuils de couverture par module (après mvn verify)
 npm --prefix argos-ui test && npm --prefix argos-ui run typecheck && npm --prefix argos-ui run build
-npm --prefix argos-desktop run check                        # syntaxe, types (tsc --checkJs) et tests
+npm --prefix argos-desktop run check                        # syntaxe, types (tsc --checkJs, mode strict) et tests
 node scripts/verifier-licences-npm.mjs --paquet argos-ui --paquet argos-desktop   # licences npm livrées (après npm ci)
 npm --prefix e2e ci && npm --prefix e2e run typecheck       # types des parcours E2E (tsc --strict)
 node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"
@@ -101,6 +101,8 @@ npm --prefix argos-ui audit --audit-level=high              # de même pour argo
 ```
 
 `node scripts/verifier-docs.mjs --rendu` contrôle aussi les README des sous-projets et rend chaque diagramme avec Mermaid CLI (`npm install -g @mermaid-js/mermaid-cli@12.2.0`, version de l'intégration continue) ; sans mmdc, il échoue.
+
+Fins de ligne : `.gitattributes` impose LF aux scripts `*.sh` et aux fichiers `*.json` sur tous les postes, y compris sous `core.autocrlf=true` (Windows) ; l'instantané du contrat `argos-ui/src/api/openapi.json` est ainsi comparé tel quel au contrat servi par `ContratClientIhmTest`. Une copie de travail extraite avant cette règle se rafraîchit par `git rm --cached -r -q . && git reset --hard` (après avoir validé ou mis de côté ses modifications).
 
 Le build du serveur se lance toujours avec `clean` : un build incrémental peut réutiliser des classes compilées par un autre JDK ou ne lancer aucun test. L'IDE doit compiler hors de `target/` (dossier de sortie propre à l'IDE), pour que ses classes ne se mêlent pas à celles de Maven. L'intégration continue impose un JDK 17 (profil `integration-continue`, `mvn -P integration-continue clean verify` pour reproduire la contrainte) ; en local, Java 17 ou plus est accepté. Le rapport de couverture JaCoCo est écrit dans `argos-server/target/site/jacoco/index.html`.
 

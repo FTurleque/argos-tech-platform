@@ -20,9 +20,15 @@ function argumentDeLancement(prefixe) {
   return trouve === undefined ? '' : trouve.slice(prefixe.length);
 }
 
-/** Abonne `callback` au canal et renvoie de quoi se désabonner. */
+/**
+ * Abonne `callback` au canal et renvoie de quoi se désabonner.
+ * @param {string} canal
+ * @param {((valeur: any) => void) | null | undefined} callback
+ * @returns {() => void}
+ */
 function ecouter(canal, callback) {
   if (typeof callback !== 'function') return () => {};
+  /** @type {(event: unknown, valeur: unknown) => void} */
   const listener = (_event, valeur) => callback(valeur);
   ipcRenderer.on(canal, listener);
   return () => ipcRenderer.removeListener(canal, listener);
@@ -39,36 +45,39 @@ contextBridge.exposeInMainWorld('argosDesktop', {
     oidcUrl: argumentDeLancement('--argos-oidc-url='),
   }),
   /** Affiche une notification système. Renvoie true si elle a pu être affichée. */
-  notify: (title, body) => ipcRenderer.invoke('argos:notify', { title, body }),
+  notify: (/** @type {unknown} */ title, /** @type {unknown} */ body) => ipcRenderer.invoke('argos:notify', { title, body }),
   /**
    * Notifie une alerte : seuls son identifiant, sa gravité et son nombre de projets sont transmis ;
    * le processus principal construit le texte affiché, sous un titre générique (NOT-05).
    */
-  notifyAlert: (alerte) => ipcRenderer.invoke('argos:alert', {
+  notifyAlert: (/** @type {{id?: unknown, gravite?: unknown, projets?: unknown} | null | undefined} */ alerte) => ipcRenderer.invoke('argos:alert', {
     id: String(alerte?.id ?? ''),
     gravite: alerte?.gravite == null ? null : String(alerte.gravite),
     projets: Number(alerte?.projets),
   }),
   /** Nombre d'alertes ouvertes affiché dans la zone de notification (NOT-03). */
-  setAlertCount: (nombre) => ipcRenderer.invoke('argos:alert-count', Number(nombre)),
+  setAlertCount: (/** @type {unknown} */ nombre) => ipcRenderer.invoke('argos:alert-count', Number(nombre)),
   /** Appelé avec l'identifiant de l'alerte quand l'utilisateur clique sur sa notification (NOT-02). */
-  onOpenAlert: (callback) => ecouter(
+  onOpenAlert: (/** @type {unknown} */ callback) => ecouter(
     'argos:open-alert',
-    typeof callback === 'function' ? (id) => callback(String(id)) : null,
+    typeof callback === 'function' ? (/** @type {unknown} */ id) => callback(String(id)) : null,
   ),
   /** Réglages du poste : notifications du poste (NOT-04) et démarrage avec la session (Q-2). */
   getSettings: () => ipcRenderer.invoke('argos:settings-get'),
-  setSettings: (reglages) => ipcRenderer.invoke('argos:settings-set', {
+  setSettings: (/** @type {{notificationsPoste?: unknown, demarrageSession?: unknown} | null | undefined} */ reglages) => ipcRenderer.invoke('argos:settings-set', {
     notificationsPoste: reglages?.notificationsPoste,
     demarrageSession: reglages?.demarrageSession,
   }),
   /** Appelé quand les réglages changent depuis le menu de la zone de notification. */
-  onSettingsChanged: (callback) => ecouter('argos:settings', callback),
+  onSettingsChanged: (/** @type {unknown} */ callback) => ecouter(
+    'argos:settings',
+    typeof callback === 'function' ? /** @type {(valeur: unknown) => void} */ (callback) : null,
+  ),
   /**
    * Connexion OIDC (connecter-ihm-oidc, ACC-10) : ouvre l'écoute locale 127.0.0.1 et renvoie
    * l'adresse de redirection, puis ouvre l'URL d'autorisation dans le navigateur du système et
    * renvoie la chaîne de requête du retour. Aucun jeton ne traverse le pont.
    */
   preparerConnexion: () => ipcRenderer.invoke('argos:login-prepare'),
-  autoriserConnexion: (url) => ipcRenderer.invoke('argos:login-authorize', String(url ?? '')),
+  autoriserConnexion: (/** @type {unknown} */ url) => ipcRenderer.invoke('argos:login-authorize', String(url ?? '')),
 });
