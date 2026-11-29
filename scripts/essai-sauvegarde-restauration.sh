@@ -11,6 +11,12 @@
 # elles, les contrôles de permissions sont signalés comme non vérifiés. Code de sortie non nul si un contrôle échoue.
 set -eu
 
+# Seul le .env jetable fait foi : les réglages ARGOS_* exportés par le poste, lus avant le .env par les scripts et par
+# Compose, viseraient sinon le vrai dossier des sauvegardes ou la vraie base.
+for NOM_HERITE in $(env | sed -n 's/^\(ARGOS_[A-Za-z0-9_]*\)=.*/\1/p'); do
+  unset "$NOM_HERITE"
+done
+
 RACINE=$(cd "$(dirname "$0")/.." && pwd)
 # Projet Compose de l'essai, exporté : il prime sur le « name: argos » de compose.yaml dans le script appelé aussi.
 # Compose v2 est exigé : docker-compose v1 ne garantit pas cette priorité et viserait la pile réelle.

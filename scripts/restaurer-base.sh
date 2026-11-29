@@ -18,6 +18,8 @@
 set -eu
 umask 077
 
+# Dossier de l'appelant, pour résoudre un chemin de clé privée relatif avant de passer à la racine du déploiement.
+REPERTOIRE_APPEL=$(pwd)
 cd "$(dirname "$0")/.."
 . ./scripts/sauvegarde-commun.sh
 charger_configuration
@@ -46,6 +48,10 @@ for ROLE in "$ROLE_PROPRIETAIRE" "$ROLE_KEYCLOAK"; do
   esac
 done
 if [ -n "$CLE_PRIVEE" ]; then
+  case "$CLE_PRIVEE" in
+    /* | [A-Za-z]:*) ;;
+    *) CLE_PRIVEE="$REPERTOIRE_APPEL/$CLE_PRIVEE" ;;
+  esac
   [ -f "$CLE_PRIVEE" ] || echouer "clé privée introuvable : $CLE_PRIVEE"
   CLE_PRIVEE="$(cd "$(dirname "$CLE_PRIVEE")" && pwd)/$(basename "$CLE_PRIVEE")"
 fi
