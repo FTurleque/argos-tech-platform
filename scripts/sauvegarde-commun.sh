@@ -9,6 +9,12 @@ LIGNES_FIN_EXPORT=8
 BASE_KEYCLOAK=keycloak
 # Code de sortie d'un script interrompu (Ctrl+C ou arrêt demandé), selon la convention des shells.
 CODE_INTERRUPTION=130
+# Archives chiffrées par age (EXP-20) : <base>-<horodatage>.sql.gz.age ; les archives .sql.gz en clair écrites avant
+# le chiffrement restent lisibles par la restauration jusqu'à leur retrait par la rotation.
+EXTENSION_CLAIRE=.sql.gz
+EXTENSION_CHIFFREE=.sql.gz.age
+# Emplacement de la clé privée dans le conteneur age pendant une restauration (montage en lecture seule).
+CLE_PRIVEE_CONTENEUR=/run/cle-age
 
 # $1 : nom ; $2 : valeur par défaut. Valeur de l'environnement, sinon dernière ligne « NOM=valeur » du .env, sinon
 # défaut. Le .env est lu comme du texte, jamais exécuté : un mot de passe qui contient « $ », « ; » ou une espace ne
@@ -33,11 +39,55 @@ charger_configuration() {
   fi
 }
 
-# $1 : archive. Vrai si l'archive est un gzip intègre qui contient un export allé à son terme.
+# Vrai si l'outil age du service « age » de compose.yaml répond (image argos-age construite ou constructible).
+age_disponible() {
+  $COMPOSE run --rm -T age --version >/dev/null 2>&1
+}
+
+# $1 : destinataire age (clé publique). Chiffre l'entrée standard vers la sortie standard, dans le conteneur age.
+chiffrer() {
+  $COMPOSE run --rm -T age --encrypt --recipient "$1"
+}
+
+# $1 : fichier de la clé privée age, sur le poste qui restaure. Déchiffre l'entrée standard vers la sortie standard ;
+# la clé est montée en lecture seule dans le conteneur et lue sous l'utilisateur courant, son propriétaire.
+# MSYS_NO_PATHCONV : sous Git Bash (PC Windows), le chemin du conteneur ne doit pas être converti.
+dechiffrer() {
+  CLE_HOTE="$1"
+  if command -v cygpath >/dev/null 2>&1; then
+    CLE_HOTE=$(cygpath -w "$CLE_HOTE")
+  fi
+  MSYS_NO_PATHCONV=1 $COMPOSE run --rm -T --user "$(id -u):$(id -g)" -v "$CLE_HOTE:$CLE_PRIVEE_CONTENEUR:ro" age \
+    --decrypt --identity "$CLE_PRIVEE_CONTENEUR"
+}
+
+# Entrée standard : export compressé par gzip. Vrai si le flux est un gzip intègre qui contient un export allé à son
+# terme. Seules les dernières lignes de l'export transitent par tail et grep, rien n'est écrit sur disque.
+flux_valide() {
+  CODE_GZIP_FICHIER=$(mktemp)
+  { gzip -dc; echo "$?" > "$CODE_GZIP_FICHIER"; } | tail -n "$LIGNES_FIN_EXPORT" | grep -qF -- "$FIN_EXPORT"
+  CODE_FIN=$?
+  CODE_GZIP=$(cat "$CODE_GZIP_FICHIER")
+  rm -f "$CODE_GZIP_FICHIER"
+  [ "$CODE_FIN" = 0 ] && [ "$CODE_GZIP" = 0 ]
+}
+
+# $1 : archive en clair (.sql.gz). Vrai si l'archive est un gzip intègre qui contient un export allé à son terme.
 archive_valide() {
   ARCHIVE_CONTROLEE="$1"
-  gzip -t "$ARCHIVE_CONTROLEE" 2>/dev/null || return 1
-  gzip -dc "$ARCHIVE_CONTROLEE" | tail -n "$LIGNES_FIN_EXPORT" | grep -qF -- "$FIN_EXPORT"
+  flux_valide < "$ARCHIVE_CONTROLEE"
+}
+
+# $1 : archive chiffrée (.sql.gz.age) ; $2 : fichier de la clé privée. Vrai si l'archive se déchiffre avec cette clé
+# et contient un export intègre allé à son terme.
+archive_chiffree_valide() {
+  ARCHIVE_CONTROLEE="$1"
+  CODE_DECHIFFREMENT_FICHIER=$(mktemp)
+  { dechiffrer "$2" < "$ARCHIVE_CONTROLEE" 2>/dev/null; echo "$?" > "$CODE_DECHIFFREMENT_FICHIER"; } | flux_valide
+  CODE_FLUX=$?
+  CODE_DECHIFFREMENT=$(cat "$CODE_DECHIFFREMENT_FICHIER")
+  rm -f "$CODE_DECHIFFREMENT_FICHIER"
+  [ "$CODE_FLUX" = 0 ] && [ "$CODE_DECHIFFREMENT" = 0 ]
 }
 
 # $1 : base. Code 0 si la base existe dans l'instance, 1 si elle est absente, 2 si l'instance ne répond pas.

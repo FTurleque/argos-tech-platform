@@ -289,6 +289,18 @@ services:
       retries: 5
       start_period: 20s
 
+  # Chiffrement des sauvegardes par age (EXP-20, image construite depuis deploiement/age, licence BSD-3-Clause) :
+  # outil lancé par scripts/sauvegarder-base.sh et scripts/restaurer-base.sh (« docker compose run --rm -T age »),
+  # jamais démarré par « docker compose up » (profil « outils »). Aucun réseau : il ne lit que son entrée standard et,
+  # pour restaurer, la clé privée montée en lecture seule.
+  age:
+    build: deploiement/age
+    image: argos-age:local
+    profiles: ["outils"]
+    network_mode: none
+    logging: *journaux
+    <<: *durcissement
+
 volumes:
   argos-pgdata:
   argos-ollama:

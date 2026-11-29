@@ -136,7 +136,7 @@ Non applicable : durée de chiffrement négligeable devant `pg_dump` ; non mesur
 - **Justification** : même modèle que `/q/metrics` ; consommateurs anonymes inchangés (code HTTP seul) ; EXP-15 conservée pour l'administrateur.
 - **Alternatives écartées** : interface de gestion sur un port séparé, non publié — écartée par le porteur (Q-2) ; elle y déplacerait aussi `/q/metrics`, contraire à la décision Q-1 d'`instrumenter-observabilite`. Écartés aussi : filtrer le corps des réponses anonymes — code propre à maintenir pour un gain nul ; tout réserver — casse le `HEALTHCHECK` et l'e2e.
 - **Compromis** : le nom du contrôle de la base reste visible anonymement.
-- **ADR** : non : décision locale, consignée dans arc42 §8.6.
+- **ADR** : amendement en place d'ADR-0036 (Accepté), Décision point 3 et conséquences, qui décrivait des contrôles `@Readiness` publics [DÉCISION — porteur du projet, 2026-11-29] ; arc42 §8.6.
 
 ### D2 — Chiffrement par age à clé publique dans le script
 

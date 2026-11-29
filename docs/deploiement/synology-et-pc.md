@@ -235,12 +235,32 @@ Connectez-vous ensuite selon [Première connexion](#première-connexion), puis a
 
 ### 4. Sauvegarder
 
-Le script [`scripts/sauvegarder-base.sh`](../../scripts/sauvegarder-base.sh) exporte, dans `sauvegardes/` (`ARGOS_BACKUP_DIR`), la base `argos` et, si elle existe, la base `keycloak` : une archive compressée par base, de même horodatage (`argos-AAAAMMJJ-HHMMSS.sql.gz`, `keycloak-AAAAMMJJ-HHMMSS.sql.gz`).
+Le script [`scripts/sauvegarder-base.sh`](../../scripts/sauvegarder-base.sh) exporte, dans `sauvegardes/` (`ARGOS_BACKUP_DIR`), la base `argos` et, si elle existe, la base `keycloak` : une archive compressée et chiffrée par base, de même horodatage (`argos-AAAAMMJJ-HHMMSS.sql.gz.age`, `keycloak-AAAAMMJJ-HHMMSS.sql.gz.age`), accompagnée de sa somme SHA-256 (`….sql.gz.age.sha256`).
 
-- Chaque archive est vérifiée (intégrité, export allé à son terme) avant d'être conservée ; en cas d'échec, le script sort avec un code non nul en nommant la base, sans laisser d'archive invalide.
-- Les 14 dernières archives de chaque base sont gardées (`ARGOS_BACKUP_KEEP`) ; les plus anciennes ne sont supprimées qu'après une sauvegarde complète réussie : une suite d'échecs ne fait disparaître aucune bonne sauvegarde.
-- Archives en 0600 et dossier en 0700 : lisibles par le seul compte qui exécute le script. Elles contiennent toutes les données, comptes Keycloak compris ; leur chiffrement reste à décider (question Q-2 du changement `fiabiliser-sauvegarde-et-roles-base`).
+- Chaque export est chiffré par [age](https://age-encryption.org) vers la clé publique `ARGOS_BACKUP_CLE_PUBLIQUE`, dans le tube, avant d'être écrit : le NAS ne détient aucune archive en clair ni la clé qui les ouvre. Sans clé publique, le script s'arrête avant tout export.
+- Le flux en clair est vérifié au passage (intégrité, export allé à son terme) avant que l'archive chiffrée soit conservée ; en cas d'échec, le script sort avec un code non nul en nommant la base, sans laisser d'archive invalide. La somme SHA-256 permet de vérifier une copie sans la clé : `sha256sum -c argos-AAAAMMJJ-HHMMSS.sql.gz.age.sha256`.
+- Les 14 dernières archives de chaque base sont gardées (`ARGOS_BACKUP_KEEP`), archives chiffrées et anciennes archives en clair comptées ensemble ; les plus anciennes ne sont supprimées qu'après une sauvegarde complète réussie : une suite d'échecs ne fait disparaître aucune bonne sauvegarde.
+- Les archives en clair écrites avant la mise en place du chiffrement (`….sql.gz`) ne sont pas réécrites : elles disparaissent par la rotation, au plus tard 14 sauvegardes après la mise à jour, et restent restaurables sans clé jusque-là.
+- Archives en 0600 et dossier en 0700 : lisibles par le seul compte qui exécute le script.
 - Les deux bases sont exportées l'une après l'autre : un compte créé pendant la sauvegarde peut manquer dans l'une des deux archives.
+
+#### Clé de chiffrement
+
+age (licence BSD-3-Clause, gratuit) tourne dans le conteneur du service `age` de `compose.yaml` : image `argos-age` construite depuis [`deploiement/age/Dockerfile`](../../deploiement/age/Dockerfile), paquet `age` du dépôt Alpine (version 1.3.2 avec Alpine 3.24), sans réseau et jamais démarré par `docker compose up` (profil `outils`). Le script la construit au premier usage ; pour la construire à l'avance, ou la reconstruire après une mise à jour :
+
+```bash
+sudo docker compose --profile outils build age
+```
+
+Générez la paire de clés une fois, **hors du NAS** (sur le poste de l'exploitant) :
+
+```bash
+docker compose run --rm -T --entrypoint age-keygen age > argos-sauvegardes.age-key
+grep '^# public key:' argos-sauvegardes.age-key    # clé publique « age1… »
+```
+
+- Copiez la clé publique dans `ARGOS_BACKUP_CLE_PUBLIQUE` du `.env` du NAS.
+- Gardez `argos-sauvegardes.age-key` (la clé privée) hors du NAS, en au moins deux exemplaires (gestionnaire de mots de passe, clé USB rangée à part) : **sans elle, aucune sauvegarde ne se restaure**. Ne la copiez ni dans le `.env`, ni dans `sauvegardes/`, ni dans la destination d'Hyper Backup.
 
 Planification sur le NAS :
 
@@ -255,12 +275,14 @@ Le script [`scripts/restaurer-base.sh`](../../scripts/restaurer-base.sh) restaur
 
 ```bash
 ls sauvegardes/                                   # choisir l'horodatage, par exemple 20261124-031500
-sh scripts/restaurer-base.sh 20261124-031500
+sh scripts/restaurer-base.sh 20261124-031500 /chemin/vers/argos-sauvegardes.age-key
 docker compose --profile idp-local up -d --wait keycloak   # avec Keycloak fourni
 docker compose up -d argos
 ```
 
-Le script vérifie les archives, arrête Argos et Keycloak, démarre PostgreSQL, puis, pour chaque base : la recrée vide avec son propriétaire et ses droits, la recharge dans une seule transaction sous ce propriétaire et s'arrête à la première erreur (code non nul, base nommée, transaction annulée). Sans archive `keycloak` pour cet horodatage, la base `keycloak` reste en l'état. Argos et Keycloak restent arrêtés : démarrez Keycloak, puis Argos, une fois la restauration terminée. Argos applique au démarrage les migrations postérieures à la sauvegarde.
+La clé privée est donnée en second argument, le temps de la restauration (clé USB branchée, fichier copié puis effacé) : le script la monte en lecture seule dans le conteneur `age` et ne la lit jamais dans le `.env`. Une ancienne archive en clair (`….sql.gz`) se restaure sans clé. Sans clé, ou avec une autre clé, le script s'arrête avant d'arrêter quoi que ce soit.
+
+Le script vérifie les archives (déchiffrement complet compris), arrête Argos et Keycloak, démarre PostgreSQL, puis, pour chaque base : la recrée vide avec son propriétaire et ses droits, la recharge dans une seule transaction sous ce propriétaire et s'arrête à la première erreur (code non nul, base nommée, transaction annulée). Sans archive `keycloak` pour cet horodatage, la base `keycloak` reste en l'état. Argos et Keycloak restent arrêtés : démarrez Keycloak, puis Argos, une fois la restauration terminée. Argos applique au démarrage les migrations postérieures à la sauvegarde.
 
 La procédure se rejoue sur une instance vierge (volume supprimé puis recréé par `docker compose up -d postgres`) comme sur une base en service ; elle est exercée par [`scripts/essai-sauvegarde-restauration.sh`](../../scripts/essai-sauvegarde-restauration.sh) et par l'exercice R-6 de [`recette-poste.md`](recette-poste.md).
 
@@ -468,10 +490,13 @@ Facultative et désactivée par défaut : sans elle, Argos fonctionne en mode d�
 | `ARGOS_DB_MAX_CONNECTIONS` / `ARGOS_DB_POOL_MAX_SIZE` / `ARGOS_KEYCLOAK_DB_POOL_MAX_SIZE` | `40` / `10` / `10` | connexions de PostgreSQL et pools d'Argos et de Keycloak ([Dimensionnement du NAS](#dimensionnement-du-nas)) |
 | `ARGOS_DB_SHARED_BUFFERS` / `ARGOS_DB_WORK_MEM` | `128MB` / `4MB` | mémoire partagée et mémoire de travail de PostgreSQL |
 | `ARGOS_BACKUP_DIR` / `ARGOS_BACKUP_KEEP` | `./sauvegardes` / `14` | dossier des sauvegardes et nombre d'archives conservées par base |
+| `ARGOS_BACKUP_CLE_PUBLIQUE` | vide (obligatoire) | clé publique age « age1… » vers laquelle chaque archive est chiffrée ; la clé privée reste hors du NAS (« Clé de chiffrement ») |
 | `COMPOSE_PROFILES` | vide | profils activés pour toutes les commandes `docker compose` (`idp-local`, `ia`) |
 | `TZ` | `Europe/Paris` | fuseau horaire du conteneur `argos` |
 
 ## Santé et journaux des conteneurs
+
+Sans jeton, `/q/health/ready` et `/q/health/live` ne disent que `UP` ou `DOWN` (disponibilité : connexions à la base). Le détail d'exploitation — état et dernière synchronisation des sources d'avis, file d'envoi des alertes, fournisseur IA, retard des tâches planifiées — est servi par `/q/health/group/exploitation`, réservé, comme `/q/metrics`, au compte administrateur plateforme (jeton OIDC) ; un anonyme reçoit 401, un autre compte 403.
 
 Chaque conteneur a un contrôle de santé, dont Container Manager affiche l'état (`healthy`, `unhealthy`) :
 

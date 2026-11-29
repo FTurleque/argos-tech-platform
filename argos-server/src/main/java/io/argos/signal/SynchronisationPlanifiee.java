@@ -9,14 +9,15 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 
-import org.eclipse.microprofile.health.Readiness;
 import org.jboss.logging.Logger;
 
 import io.argos.ingestion.SanteSources;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.observabilite.ErreursImprevues;
+import io.argos.observabilite.SanteDetaillee;
 import io.argos.observabilite.TacheObservee;
 import io.quarkus.scheduler.Scheduled;
+import io.smallrye.health.api.HealthGroup;
 
 /**
  * Synchronisation planifiée des sources d'avis (COL-09, décision J1 du porteur du projet, 2026-11-19 ;
@@ -63,7 +64,7 @@ public class SynchronisationPlanifiee {
     Event<EcheanceSynchronisation> echeances;
 
     @Inject
-    @Readiness
+    @HealthGroup(SanteDetaillee.GROUPE)
     SanteSources santeSources;
 
     @TacheObservee

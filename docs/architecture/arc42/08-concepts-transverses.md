@@ -4,7 +4,7 @@
 
 Capacité [`comptes-acces`](../../specifications/comptes-acces.md) (exigences ACC-01 à ACC-06, changement `gerer-comptes-et-acces` ; exigences ACC-07 à ACC-10, changement `connecter-ihm-oidc`, tous deux archivés).
 
-**Authentification** (ADR-0008, Proposé ; ADR-0027, Accepté) : OIDC auprès d’un Keycloak auto-hébergé. L’IHM et le client desktop obtiennent un jeton par Authorization Code + PKCE ; `API & Security` (`quarkus-oidc`, mode `service`) vérifie à chaque requête la signature, l’émetteur, l’audience `argos-server` et l’expiration. Toutes les routes exigent un jeton, sauf `/api/v1/system/info`, `/q/health` et les ressources statiques de l'IHM servie (`/`, `/index.html`, `/assets/*`, `/licences-polices.txt`, ACC-12) ; un test refuse toute autre route d'API ou technique parmi les chemins publics (`CheminsPublicsTest`).
+**Authentification** (ADR-0008, Proposé ; ADR-0027, Accepté) : OIDC auprès d’un Keycloak auto-hébergé. L’IHM et le client desktop obtiennent un jeton par Authorization Code + PKCE ; `API & Security` (`quarkus-oidc`, mode `service`) vérifie à chaque requête la signature, l’émetteur, l’audience `argos-server` et l’expiration. Toutes les routes exigent un jeton, sauf `/api/v1/system/info`, `/q/health/live`, `/q/health/ready` et les ressources statiques de l'IHM servie (`/`, `/index.html`, `/assets/*`, `/licences-polices.txt`, ACC-12) ; un test refuse toute autre route d'API ou technique parmi les chemins publics (`CheminsPublicsTest`).
 
 **Session de l’IHM** (exigences ACC-07 à ACC-10, livrées ; ADR-0033, Accepté) : jetons en mémoire seulement, renouvelés avant expiration ; state vérifié et adresse nettoyée au retour ; un 401 de l’API ramène à l’écran de connexion (« session expirée »), un 403 `INSCRIPTION_SUR_INVITATION` ouvre l’écran « aucun compte ARGOS ». Le client desktop se connecte dans le navigateur du système, avec une redirection vers l’interface de bouclage `127.0.0.1` (RFC 8252). L'IHM lit l'émetteur public et le client OIDC dans la réponse publique de `GET /api/v1/system/info` avant toute connexion, sans valeur par défaut dans le bundle (ACC-11, ADR-0038, Proposé) : une image unique sert toutes les instances.
 
@@ -95,7 +95,7 @@ Principes : deny-by-default, validation des entrées externes, secrets hors dép
 
 Classification minimale : `PUBLIC`, `INTERNAL`, `CONFIDENTIAL`, `RESTRICTED`. Les deux dernières classes ne sortent pas vers un LLM externe par défaut.
 
-Comptes de base (ADR-0035, Proposé) : Argos et Keycloak se connectent chacun avec un compte non superutilisateur, propriétaire de sa seule base dans l'instance PostgreSQL partagée (`CONNECT` retiré à `PUBLIC`) ; le rôle de connexion d'Argos n'est ni propriétaire ni BYPASSRLS ; le superutilisateur sert seulement à l'initialisation, à la sauvegarde et à la restauration. Aucun mot de passe de base par défaut : Compose refuse de démarrer sans eux (EXP-06). Les sauvegardes, qui contiennent toutes les données, sont en 0600 (EXP-03).
+Comptes de base (ADR-0035, Proposé) : Argos et Keycloak se connectent chacun avec un compte non superutilisateur, propriétaire de sa seule base dans l'instance PostgreSQL partagée (`CONNECT` retiré à `PUBLIC`) ; le rôle de connexion d'Argos n'est ni propriétaire ni BYPASSRLS ; le superutilisateur sert seulement à l'initialisation, à la sauvegarde et à la restauration. Aucun mot de passe de base par défaut : Compose refuse de démarrer sans eux (EXP-06). Les sauvegardes, qui contiennent toutes les données, sont en 0600 (EXP-03) et chiffrées par age vers une clé publique, la clé privée restant hors du NAS (EXP-20, [PROPOSITION — `durcir-sante-et-sauvegardes`]).
 
 Conteneurs : système de fichiers racine en lecture seule, aucune capacité système et élévation de privilèges interdite pour chaque service de `compose.yaml` ; seuls leurs volumes et des emplacements en mémoire sont inscriptibles (EXP-12, EXP-16 ; §8.12).
 
@@ -145,7 +145,7 @@ Risque résiduel : le contrôle repose sur le code d'Argos seul ; aucun filtrage
 - curseurs de synchronisation persistés ;
 - table d’échec / DLQ logique au MVP ;
 - replay contrôlé ;
-- health/readiness distincts : `/q/health/ready` compose le contrôle des connexions à la base, seul à pouvoir rendre le serveur indisponible, et des contrôles non bloquants par tâche planifiée et par dépendance facultative (§8.6, EXP-15).
+- health/readiness distincts : `/q/health/ready`, public, ne compose que le contrôle des connexions à la base, seul à pouvoir rendre le serveur indisponible ; les contrôles non bloquants par tâche planifiée et par dépendance facultative forment le groupe détaillé, réservé à l'administrateur plateforme (§8.6, EXP-15, EXP-19).
 
 ### Tâches planifiées
 
@@ -231,7 +231,7 @@ Pile retenue par [ADR-0036](../adr/0036-pile-observabilite-serveur.md) (Accepté
 
 Métriques reportées : couverture SBOM, impacts détectés, coût IA en jetons (le journal `ia_appel` les trace déjà).
 
-**Santé.** `/q/health/ready` (public, sans donnée d'espace) : contrôle des connexions à la base ; `tache-<identité>` par tâche active (état `a-l-heure`, `jamais-executee`, `en-echec` ou `en-retard`, dernière exécution, retard toléré de deux intervalles du déclencheur, `argos.observabilite.taches.facteur-retard`) ; `sources-avis` ; `envoi-alertes` ; `passerelle-ia`. Ces contrôles restent `UP` et publient leur état dégradé dans leurs données ; seule la base rend le serveur indisponible ([DF-EXP-3](../../specifications/exploitation-plateforme.md#df-exp-3--composition-du-contrôle-de-disponibilité)).
+**Santé.** `/q/health/ready` et `/q/health/live` (publics) : état global et contrôle des connexions à la base, sans donnée d'exploitation. Le détail est le groupe `exploitation` (`/q/health/group/exploitation`, `observabilite.SanteDetaillee`), réservé à l'administrateur plateforme par la politique `admin-plateforme`, comme `/q/metrics` (EXP-19, [PROPOSITION — `durcir-sante-et-sauvegardes`]) : `tache-<identité>` par tâche active (état `a-l-heure`, `jamais-executee`, `en-echec` ou `en-retard`, dernière exécution, retard toléré de deux intervalles du déclencheur, `argos.observabilite.taches.facteur-retard`) ; `sources-avis` ; `envoi-alertes` ; `passerelle-ia`. Ces contrôles restent `UP` et publient leur état dégradé dans leurs données ; seule la base rend le serveur indisponible ([DF-EXP-3](../../specifications/exploitation-plateforme.md#df-exp-3--composition-du-contrôle-de-disponibilité)).
 
 ## 8.7 Persistance
 
@@ -340,7 +340,7 @@ Le workflow GitHub Actions [`.github/workflows/integration-continue.yml`](../../
 | Migrations | garde de la règle d'ADR-0032 (§8.7) : seuls des ajouts sous `db/migration` |
 | Licences | `mvn -B -f argos-server/pom.xml -P licences validate`, seulement quand `argos-server/pom.xml` ou `scripts/verifier-licences-serveur.mjs` change |
 
-- **Installations npm** : `npm ci --ignore-scripts` ; aucun script d'installation des paquets ne s'exécute dans l'intégration continue (le binaire d'Electron n'y est pas téléchargé, les tests du desktop remplaçant le module `electron` par un double).
+- **Installations npm** : `npm ci --ignore-scripts` ; aucun script d'installation des paquets ne s'exécute dans l'intégration continue ni dans la construction de l'image (étage `ui` du `Dockerfile`) (le binaire d'Electron n'y est pas téléchargé, les tests du desktop remplaçant le module `electron` par un double).
 - **JDK** : le profil `integration-continue` impose par maven-enforcer un JDK de la plage `[17,18)`, celle du JRE 17 de l'image ; hors de ce profil, le build accepte Java 17 ou plus. La tâche lance toujours `clean verify`, sans résultat d'un build incrémental.
 - **Couverture** : JaCoCo (`jacoco-maven-plugin`, et l'extension de test `quarkus-jacoco` pour les classes chargées par `@QuarkusTest`) produit le rapport `argos-server/target/site/jacoco/`, publié comme artefact `couverture-jacoco` de chaque exécution. Le but `check` fait échouer `mvn verify` sous un seuil global de 85 % des lignes ou de 70 % des branches ([DÉCISION] du porteur du projet, 2026-11-24 ; propriétés `argos.couverture.lignes` et `argos.couverture.branches` du `pom.xml`). Le seuil ne baisse pas sans nouvelle décision du porteur. Les mêmes seuils s'appliquent à chaque module, contrôlés après `mvn verify` par `scripts/verifier-couverture-modules.mjs` (design D10 du changement `alimenter-inventaire-et-completer-ihm`).
 - **`npm audit`** : une vulnérabilité de niveau `high` ou `critical` dans `argos-ui`, `argos-desktop` ou `e2e` fait échouer le build ([DÉCISION] du porteur du projet, 2026-11-24) ; les niveaux inférieurs restent visibles dans le journal.
