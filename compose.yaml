@@ -36,7 +36,7 @@ x-durcissement: &durcissement
 services:
   postgres:
     <<: *durcissement
-    image: postgres:18
+    image: postgres:19
     restart: unless-stopped
     # Exécuté directement sous l'utilisateur postgres de l'image (999), propriétaire des fichiers du volume : le
     # point d'entrée n'a alors besoin d'aucune capacité (EXP-16). Inscriptibles : le volume, /tmp et le socket.
