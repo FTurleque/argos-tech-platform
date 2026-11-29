@@ -64,7 +64,7 @@ sequenceDiagram
         alt trouvé
             Garde-->>Compose: code 1, message (version trouvée, version de l'image, procédure) (S2)
         else aucun
-            Garde->>Entree: exec ; initialisation et initialiser-bases.sh (S3)
+            Garde->>Entree: exec, puis initialisation et initialiser-bases.sh (S3)
         end
     end
 ```
@@ -78,7 +78,7 @@ flowchart TD
     C --> D["Suppression du volume, image de la nouvelle majeure"]
     D --> E["docker compose up -d --wait postgres : volume neuf initialisé"]
     E --> F["restaurer-base.sh horodatage"]
-    F --> G["Démarrage de Keycloak puis d'Argos ; contrôle : compte et espaces retrouvés"]
+    F --> G["Démarrage de Keycloak puis d'Argos, contrôle : compte et espaces retrouvés"]
     G -- "échec" --> H["Retour arrière : ancienne image, volume copié"]
 ```
 
