@@ -6,6 +6,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -44,8 +45,10 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 
 /**
- * Métriques réservées (EXP-14) et santé par tâche planifiée et par dépendance facultative (EXP-15), dans le profil
- * {@link ProfilObservabilite} : planificateur actif avec la seule tâche d'essai, retard toléré nul, IA désactivée.
+ * Métriques réservées (EXP-14), santé par tâche planifiée et par dépendance facultative (EXP-15) et santé détaillée
+ * réservée à l'administrateur plateforme (EXP-19), dans le profil {@link ProfilObservabilite} : planificateur actif avec
+ * la seule tâche d'essai, retard toléré nul, IA désactivée. Le détail est lu par alice, administratrice plateforme, sur
+ * le groupe {@value SanteDetaillee#GROUPE} ; la disponibilité publique est lue sans jeton.
  */
 @QuarkusTest
 @TestProfile(ProfilObservabilite.class)
@@ -58,6 +61,8 @@ class MetriquesEtSanteTest {
     private static final Pattern UUID_TEXTE = Pattern.compile(
             "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}");
     private static final Duration ATTENTE_MAX = Duration.ofSeconds(20);
+    /** Santé détaillée, réservée à l'administrateur plateforme (EXP-19). */
+    private static final String DETAIL = "/q/health/group/" + SanteDetaillee.GROUPE;
 
     @Inject
     TestDb baseDeTest;
@@ -142,6 +147,33 @@ class MetriquesEtSanteTest {
         }
     }
 
+    /** EXP-19-S1 : la disponibilité lue sans jeton ne dit que l'état global, sans donnée d'exploitation. */
+    @Test
+    void exp19S1DisponibiliteSansDonneeDExploitation() {
+        baseDeTest.exec("UPDATE source SET state = 'DEGRADED', consecutive_failures = 5, "
+                + "last_success_at = '2026-11-20T10:00:00Z' WHERE id = 'OSV'");
+
+        String corps = given().when().get("/q/health/ready").then().statusCode(200).body("status", equalTo("UP"))
+                .extract().asString();
+
+        for (String donnee : List.of(SanteSources.NOM, "OSV", "DEGRADED", "2026-11-20", SanteEnvoiAlertes.NOM,
+                SantePasserelleIa.NOM, SanteTaches.PREFIXE)) {
+            assertFalse(corps.contains(donnee), "donnée d'exploitation « " + donnee + " » publique : " + corps);
+        }
+        given().when().get("/q/health/live").then().statusCode(200).body("status", equalTo("UP"));
+    }
+
+    /** EXP-19-S3 : le détail et les autres chemins de santé sont refusés sans jeton (401) et hors administrateur (403). */
+    @Test
+    void exp19S3DetailRefuse() {
+        for (String chemin : List.of(DETAIL, "/q/health", "/q/health/started", "/q/health/well")) {
+            given().when().get(chemin).then().statusCode(401).body(not(containsString(SanteSources.NOM)));
+        }
+        Api.assurerCompte("paul");
+        Api.enTantQue("paul").when().get(DETAIL).then().statusCode(403);
+    }
+
+    /** EXP-15-S1, EXP-19-S4 : l'administrateur plateforme lit la source dégradée dans le détail ; le serveur reste disponible. */
     @Test
     void exp15S1SourceDegradeeServeurDisponible() {
         baseDeTest.exec("UPDATE source SET state = 'DEGRADED', consecutive_failures = 5, "
@@ -152,6 +184,7 @@ class MetriquesEtSanteTest {
         assertEquals("DEGRADED", donnees.get("OSV.etat"));
         assertEquals("2026-11-20T10:00:00Z", donnees.get("OSV.derniere-synchronisation-reussie"));
         assertEquals("UP", sante.getString("status"));
+        given().when().get("/q/health/ready").then().statusCode(200).body("status", equalTo("UP"));
         String metriques = lireMetriques();
         assertTrue(metriques.contains("argos_sources{etat=\"DEGRADED\"} 1.0"), argos(metriques));
     }
@@ -172,12 +205,13 @@ class MetriquesEtSanteTest {
         assertTrue(noms.stream().noneMatch((String nom) -> nom.equals(SanteTaches.PREFIXE + "argos-envoi-alertes")),
                 "tâche désactivée sans contrôle : " + noms);
         assertEquals("desactivee", donnees(sante, SantePasserelleIa.NOM).get("etat"));
-        given().when().get("/q/health/ready").then().body("checks.status", not(hasItem("DOWN")))
+        Api.enTantQue("alice").when().get(DETAIL).then().body("checks.status", not(hasItem("DOWN")))
                 .body("checks.find { it.name == '" + SanteEnvoiAlertes.NOM + "' }.status", equalTo("UP"));
     }
 
+    /** Santé détaillée lue par l'administratrice plateforme. */
     private static JsonPath disponibilite(int statut) {
-        return given().when().get("/q/health/ready").then().statusCode(statut).extract().jsonPath();
+        return Api.enTantQue("alice").when().get(DETAIL).then().statusCode(statut).extract().jsonPath();
     }
 
     private static Map<String, Object> donnees(JsonPath sante, String controle) {

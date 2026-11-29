@@ -213,6 +213,9 @@ services:
       # Forges : jetons en lecture seule, facultatifs.
       ARGOS_GITLAB_TOKEN: ${ARGOS_GITLAB_TOKEN:-}
       ARGOS_GITHUB_TOKEN: ${ARGOS_GITHUB_TOKEN:-}
+      # Propriétaires dont les dépôts sont lus avec le jeton de la forge ; vide avec un jeton : aucun dépôt lu.
+      ARGOS_GITHUB_PROPRIETAIRES_ADMIS: ${ARGOS_GITHUB_PROPRIETAIRES_ADMIS:-}
+      ARGOS_GITLAB_PROPRIETAIRES_ADMIS: ${ARGOS_GITLAB_PROPRIETAIRES_ADMIS:-}
       # Planifications (expressions cron au fuseau ARGOS_ALERTES_FUSEAU ; « off » désactive la tâche).
       ARGOS_ALERTES_FUSEAU: ${ARGOS_ALERTES_FUSEAU:-Europe/Paris}
       ARGOS_INGESTION_PLANIFICATION_CADENCE: ${ARGOS_INGESTION_PLANIFICATION_CADENCE:-1h}
@@ -246,11 +249,15 @@ services:
     mem_limit: ${ARGOS_MEM_LIMIT:-1g}
     logging: *journaux
     # Contrôle de santé : HEALTHCHECK de l'image (Dockerfile), sur /q/health/ready.
-    # Durcissement (EXP-12, fragment x-durcissement) : seul /tmp est inscriptible (fichiers temporaires de la JVM
-    # et de Vert.x).
+    # Durcissement (EXP-12, fragment x-durcissement) : seuls /tmp (fichiers temporaires de la JVM et de Vert.x) et le
+    # volume des archives OSV sont inscriptibles. Le tmpfs /tmp est compté dans mem_limit : sa taille est bornée à
+    # 128 Mio pour que le tas (60 % du plafond) et lui tiennent ensemble dans le plafond (EXP-18) ; les archives OSV
+    # de l'amorçage (jusqu'à trois de 1 Gio au plus) vont sur disque, dans le volume argos-sync (COL-13).
     <<: *durcissement
     tmpfs:
-      - /tmp
+      - /tmp:size=128m
+    volumes:
+      - argos-sync:/var/lib/argos/osv
 
   # Modèle d'IA local (image officielle ollama/ollama, licence MIT), désactivé par défaut : il ne
   # démarre qu'avec le profil « ia ». Aucun port publié : seul Argos l'appelle, par le réseau du
@@ -282,6 +289,19 @@ services:
       retries: 5
       start_period: 20s
 
+  # Chiffrement des sauvegardes par age (EXP-20, image construite depuis deploiement/age, licence BSD-3-Clause) :
+  # outil lancé par scripts/sauvegarder-base.sh et scripts/restaurer-base.sh (« docker compose run --rm -T age »),
+  # jamais démarré par « docker compose up » (profil « outils »). Aucun réseau : il ne lit que son entrée standard et,
+  # pour restaurer, la clé privée montée en lecture seule.
+  age:
+    build: deploiement/age
+    image: argos-age:local
+    profiles: ["outils"]
+    network_mode: none
+    logging: *journaux
+    <<: *durcissement
+
 volumes:
   argos-pgdata:
   argos-ollama:
+  argos-sync:

@@ -9,7 +9,7 @@ rules: false
 
 - **Statut** : Accepté
 - **Date** : 2026-11-25 (acceptation ; proposition du 2026-11-24)
-- **Décideurs** : porteur du projet (décisions Q-1, Q-2 et Q-4 du changement `instrumenter-observabilite`, 2026-11-24 ; acceptation du 2026-11-25)
+- **Décideurs** : porteur du projet (décisions Q-1, Q-2 et Q-4 du changement `instrumenter-observabilite`, 2026-11-24 ; acceptation du 2026-11-25 ; décision Q-2 du changement `durcir-sante-et-sauvegardes`, 2026-11-29, pour la portée publique de la santé)
 - **Remplace** : —
 - **Remplacé par** : —
 
@@ -57,8 +57,8 @@ rules: false
 Option A :
 
 1. **Journaux** : `quarkus-logging-json` ; une ligne JSON par événement en production (`%prod`), texte en développement et en test. Le MDC porte l'identifiant de corrélation (`correlation`) de chaque requête HTTP (API, MCP, points d'exploitation) et de chaque exécution planifiée, et le nom de la tâche (`tache`). Le serveur crée toujours l'identifiant et le restitue dans l'en-tête de réponse `X-Request-Id` ; aucune valeur reçue n'est reprise (décision Q-4). Une erreur est journalisée avec l'exception en premier argument (type, message, pile, causes). Tout jeton JWT cité dans un message, dans le message d'une exception journalisée ou dans ses causes, est masqué par le filtre de journal `masquage-jetons`.
-2. **Métriques** : `quarkus-micrometer-registry-prometheus`, exposition sur `/q/metrics`, réservée à l'administrateur plateforme par la politique HTTP `admin-plateforme` sur le port publié (décision Q-1) ; `/q/health` reste public. Métriques métier préfixées `argos_`, étiquettes bornées (`tache`, `resultat`, `etat`, `issue`), jamais un compte, un espace, un projet, un avis ni une adresse.
-3. **Santé** : contrôles `@Readiness` nommés, un par tâche planifiée active (`tache-<identité>`), et un par dépendance facultative (`sources-avis`, `envoi-alertes`, `passerelle-ia`) ; ils restent `UP` et publient leur état dégradé dans leurs données. Seul le contrôle des connexions à la base rend le serveur indisponible. Une tâche est en retard au-delà de deux intervalles de son déclencheur sans exécution terminée (`argos.observabilite.taches.facteur-retard`, décision Q-2).
+2. **Métriques** : `quarkus-micrometer-registry-prometheus`, exposition sur `/q/metrics`, réservée à l'administrateur plateforme par la politique HTTP `admin-plateforme` sur le port publié (décision Q-1). Métriques métier préfixées `argos_`, étiquettes bornées (`tache`, `resultat`, `etat`, `issue`), jamais un compte, un espace, un projet, un avis ni une adresse.
+3. **Santé** : contrôles nommés, un par tâche planifiée active (`tache-<identité>`), et un par dépendance facultative (`sources-avis`, `envoi-alertes`, `passerelle-ia`) ; ils restent `UP` et publient leur état dégradé dans leurs données. Ils forment le groupe de santé `exploitation` (`@HealthGroup`, `/q/health/group/exploitation`), réservé, comme `/q/metrics`, à l'administrateur plateforme par la politique `admin-plateforme` sur le port publié. Seuls `/q/health/live` et `/q/health/ready` sont publics : ils ne disent que l'état global et le contrôle des connexions à la base, seul à rendre le serveur indisponible (décision Q-2 de `durcir-sante-et-sauvegardes`, EXP-19). Une tâche est en retard au-delà de deux intervalles de son déclencheur sans exécution terminée (`argos.observabilite.taches.facteur-retard`, décision Q-2).
 4. **Traçage distribué** (OpenTelemetry) : différé jusqu'à l'existence d'un collecteur.
 
 ## Conséquences positives
@@ -71,7 +71,7 @@ Option A :
 
 - Les journaux de production passent du texte au JSON : l'exploitant qui lit `docker compose logs` doit s'y adapter (guide de déploiement).
 - La lecture des métriques demande un jeton OIDC d'administrateur plateforme ; un collecteur futur devra en obtenir un.
-- `/q/health/ready` reste public : chaque appel lit l'état des sources et la file d'envoi en base, et publie les identifiants des sources d'avis (communes à l'instance), les noms des tâches et leurs dernières exécutions, sans donnée d'espace ni donnée personnelle.
+- Le détail de santé (état des sources, file d'envoi, tâches) demande, comme les métriques, un jeton OIDC d'administrateur plateforme ; un outil de supervision anonyme n'a que l'état global et celui de la base. Le nom du contrôle de la base reste visible sans jeton.
 
 ## Conséquences neutres / compromis
 
@@ -87,11 +87,11 @@ Option A :
 
 ## Traçabilité
 
-- **Exigences** : EXP-13, EXP-14, EXP-15 (fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md)).
+- **Exigences** : EXP-13, EXP-14, EXP-15, EXP-19 (fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md)).
 - **Scénarios qualité** : PERF-01 (absence de régression).
 - **Diagrammes** : DF-EXP-3 ; DC-1 et DC-2 du changement `instrumenter-observabilite`.
-- **Tickets/PR** : constat AUD-DEP-07 ; changement `instrumenter-observabilite`.
-- **Fichiers source** : `argos-server/src/main/java/io/argos/observabilite/`, `argos-server/src/main/java/io/argos/api/security/PolitiqueAdminPlateforme.java`, contrôles `Sante*` des modules `ingestion`, `alerting` et `aigateway`, section « Observabilité » d'`application.properties`.
+- **Tickets/PR** : constats AUD-DEP-07 et AUD-SEC-36 ; changements `instrumenter-observabilite` et `durcir-sante-et-sauvegardes`.
+- **Fichiers source** : `argos-server/src/main/java/io/argos/observabilite/`, `argos-server/src/main/java/io/argos/api/security/PolitiqueAdminPlateforme.java`, groupe `observabilite.SanteDetaillee`, contrôles `Sante*` des modules `ingestion`, `alerting` et `aigateway`, section « Observabilité » d'`application.properties`.
 
 ## Notes
 

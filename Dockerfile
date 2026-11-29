@@ -8,7 +8,9 @@
 FROM node:22-slim AS ui
 WORKDIR /src/argos-ui
 COPY argos-ui/package.json argos-ui/package-lock.json ./
-RUN npm ci --no-audit --no-fund
+# --ignore-scripts, comme toutes les installations npm de l'intégration continue (integration-continue.yml) : aucun
+# script d'installation des paquets ne s'exécute pendant la construction de l'image.
+RUN npm ci --ignore-scripts --no-audit --no-fund
 COPY argos-ui/ ./
 ENV VITE_ARGOS_API_URL=
 RUN npm run build
@@ -50,7 +52,10 @@ RUN mvn -B package -DskipTests
 #    (THIRD-PARTY-npm.txt), dossier en 0755 et avis en 0444.
 FROM eclipse-temurin:17-jre
 WORKDIR /opt/argos
-RUN useradd --system --uid 1001 --no-create-home argos && mkdir -m 0755 licenses
+# Répertoire des archives OSV de l'amorçage (COL-13, EXP-18), propriété de l'utilisateur d'exécution : le volume nommé
+# argos-sync de compose.yaml y est monté et en reprend le propriétaire à sa création.
+RUN useradd --system --uid 1001 --no-create-home argos && mkdir -m 0755 licenses \
+    && mkdir -p -m 0700 /var/lib/argos/osv && chown -R argos:argos /var/lib/argos
 COPY --from=server /src/argos-server/target/quarkus-app/ ./
 COPY --chmod=0444 argos-server/NOTICE ./licenses/
 COPY --from=server --chmod=0444 /src/argos-server/target/THIRD-PARTY.txt /src/argos-server/target/licenses/ ./licenses/

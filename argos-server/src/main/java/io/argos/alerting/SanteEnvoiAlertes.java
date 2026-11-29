@@ -11,26 +11,28 @@ import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.health.HealthCheck;
 import org.eclipse.microprofile.health.HealthCheckResponse;
-import org.eclipse.microprofile.health.Readiness;
 import org.jboss.logging.Logger;
 
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.smallrye.health.api.HealthGroup;
 
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
+import io.argos.observabilite.SanteDetaillee;
 
 /**
  * File d'envoi des alertes et résumés pour l'exploitation (EXP-14, EXP-15, design.md DC-2) :
  * <ul>
- * <li>contrôle de disponibilité {@value #NOM} : messages en attente et messages abandonnés ({@code EN_ECHEC}) sur la
+ * <li>contrôle d'exploitation {@value #NOM} du groupe détaillé ({@link SanteDetaillee}, EXP-19) :
+ * messages en attente et messages abandonnés ({@code EN_ECHEC}) sur la
  * dernière {@link #FENETRE_ECHECS}, {@code etat=degrade} s'il y en a ; le contrôle reste {@code UP} (design.md D5) ;</li>
  * <li>jauge {@code argos_alertes_file{etat}} ({@code en_attente}, {@code en_echec}), relevée à chaque contrôle et après
  * chaque passage d'envoi ({@link #actualiser(Instant)}).</li>
  * </ul>
  * Aucune adresse ni aucun compte n'apparaît dans les données du contrôle ni dans les étiquettes (EXP-14-S3).
  */
-@Readiness
+@HealthGroup(SanteDetaillee.GROUPE)
 @ApplicationScoped
 public class SanteEnvoiAlertes implements HealthCheck {
 

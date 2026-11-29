@@ -60,6 +60,7 @@ public class RepositoryActivity {
             .configure(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES, false);
 
     private final AccesForges forges;
+    private final ProprietairesAdmis proprietairesAdmis;
     private final int pagesMax;
     private final int jalonsMax;
     private final long tailleMax;
@@ -71,13 +72,19 @@ public class RepositoryActivity {
             @ConfigProperty(name = "argos.scm.activite.taille-max-octets", defaultValue = "5242880") long tailleMax,
             Clock horloge) {
         this.forges = AccesForges.configure(parametres, horloge);
+        this.proprietairesAdmis = ProprietairesAdmis.depuis(parametres);
         this.pagesMax = Math.max(1, pagesMax);
         this.jalonsMax = Math.max(0, jalonsMax);
         this.tailleMax = tailleMax;
     }
 
-    /** Activité du dépôt depuis {@code depuis}. */
+    /**
+     * Activité du dépôt depuis {@code depuis}.
+     *
+     * @throws ProprietaireNonAdmis si le propriétaire du dépôt n'est pas admis ; aucune requête n'est alors émise
+     */
     public ActiviteDepot lire(RepositoryRef ref, Instant depuis) {
+        proprietairesAdmis.verifier(ref);
         return switch (provider(ref)) {
             case "GITHUB" -> github(ref, depuis);
             case "GITLAB" -> gitlab(ref, depuis);

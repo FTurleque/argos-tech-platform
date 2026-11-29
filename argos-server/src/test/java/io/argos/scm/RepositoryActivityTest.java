@@ -33,6 +33,9 @@ import io.argos.testsupport.ServeurHttpSimule.Stub;
  */
 class RepositoryActivityTest {
 
+    private static final List<String> GROUPES_GITLAB_ADMIS = List.of("groupe", "gitlab-org", "argos-poc-inexistant-7f3a");
+    private static final List<String> PROPRIETAIRES_GITHUB_ADMIS = List.of("org", "cyclonedx", "argos-poc-inexistant-7f3a");
+
     private static final Instant MAINTENANT = Instant.parse("2026-11-20T10:00:00Z");
     private static final Clock HORLOGE = Clock.fixed(MAINTENANT, ZoneOffset.UTC);
     /** Délai de connexion et d'attente des en-têtes, large : aucun test n'attend son expiration. */
@@ -50,9 +53,9 @@ class RepositoryActivityTest {
     private static final String JETON_GITHUB = "jeton-gh-simule";
     private static final String JETON_GITLAB = "jeton-gl-simule";
     private static final String DEPOT_GH = "/forge-gh/repos/org/depot";
-    private static final String PROJET_GL = "/forge-gl/api/v4/projects/42";
+    private static final String PROJET_GL = "/forge-gl/api/v4/projects/groupe%2Fapp";
     private static final RepositoryRef DEPOT_GITHUB = new RepositoryRef("GITHUB", "org/depot", "main", null, "sbom/bom.json");
-    private static final RepositoryRef DEPOT_GITLAB = new RepositoryRef("GITLAB", "42", "main", "sbom", "bom.json");
+    private static final RepositoryRef DEPOT_GITLAB = new RepositoryRef("GITLAB", "groupe/app", "main", "sbom", "bom.json");
 
     // Caractérisation et contrat, sous les préfixes de la configuration de test, sans jeton.
     private static final Instant DEPUIS = Instant.parse("2026-01-01T00:00:00Z");
@@ -432,13 +435,14 @@ class RepositoryActivityTest {
 
     private static RepositoryActivity forgesSimulees() {
         ParametresForges forges = new ParametresForges(DELAI, serveur.base() + "/forge-gl",
-                serveur.base() + "/forge-gh", Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB));
+                serveur.base() + "/forge-gh", Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB), GROUPES_GITLAB_ADMIS,
+                PROPRIETAIRES_GITHUB_ADMIS);
         return new RepositoryActivity(forges, PAGES_BORNEES, JALONS_BORNES, TAILLE_MAX, HORLOGE);
     }
 
     private static RepositoryActivity activite(int pagesMax, int jalonsMax) {
         ParametresForges forges = new ParametresForges(DELAI, serveur.base() + "/gitlab",
-                serveur.base() + "/github", Optional.empty(), Optional.empty());
+                serveur.base() + "/github", Optional.empty(), Optional.empty(), List.of(), List.of());
         return new RepositoryActivity(forges, pagesMax, jalonsMax, TAILLE_MAX, HORLOGE);
     }
 

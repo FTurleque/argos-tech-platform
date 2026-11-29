@@ -11,23 +11,25 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.health.HealthCheck;
 import org.eclipse.microprofile.health.HealthCheckResponse;
 import org.eclipse.microprofile.health.HealthCheckResponseBuilder;
-import org.eclipse.microprofile.health.Readiness;
 import org.jboss.logging.Logger;
 
+import io.argos.observabilite.SanteDetaillee;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
+import io.smallrye.health.api.HealthGroup;
 
 /**
  * État des sources d'avis pour l'exploitation (EXP-15-S1, EXP-14, DF-COL-3) :
  * <ul>
- * <li>contrôle de disponibilité {@value #NOM} : état et dernière synchronisation réussie de chaque source d'avis
+ * <li>contrôle d'exploitation {@value #NOM} du groupe détaillé ({@link SanteDetaillee}, EXP-19) :
+ * état et dernière synchronisation réussie de chaque source d'avis
  * (sources communes à l'instance, aucune donnée d'espace), {@code etat=degrade} dès qu'une source est
  * {@code DEGRADED} ; le contrôle reste {@code UP} (design.md D5) ;</li>
  * <li>jauge {@code argos_sources{etat}} : nombre de sources par état, relevé à chaque contrôle et après chaque
  * passage planifié ({@link #actualiser()}).</li>
  * </ul>
  */
-@Readiness
+@HealthGroup(SanteDetaillee.GROUPE)
 @ApplicationScoped
 public class SanteSources implements HealthCheck {
 

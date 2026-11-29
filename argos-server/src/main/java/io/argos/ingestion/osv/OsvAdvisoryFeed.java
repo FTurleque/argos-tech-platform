@@ -58,7 +58,7 @@ public class OsvAdvisoryFeed implements AdvisoryFeed {
 
     @Override
     public Lecture lire(String position) {
-        LectureOsv lecture = new LectureOsv(this, parametres.archiveTailleMax());
+        LectureOsv lecture = new LectureOsv(this, parametres.archiveTailleMax(), parametres.repertoireArchives());
         boolean prete = false;
         try {
             for (String ecosystem : parametres.ecosystemes()) {

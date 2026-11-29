@@ -13,15 +13,16 @@ import jakarta.interceptor.Interceptor;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.health.HealthCheckResponse;
 import org.eclipse.microprofile.health.HealthCheckResponseBuilder;
-import org.eclipse.microprofile.health.Readiness;
 
 import io.quarkus.runtime.StartupEvent;
 import io.quarkus.scheduler.Scheduler;
 import io.quarkus.scheduler.Trigger;
 import io.smallrye.health.api.HealthRegistry;
+import io.smallrye.health.registry.HealthRegistries;
 
 /**
- * Un contrôle de disponibilité par tâche planifiée active (EXP-15-S2, EXP-15-S3, design.md DC-2), nommé
+ * Un contrôle d'exploitation du groupe détaillé ({@link SanteDetaillee}, EXP-19) par tâche planifiée active
+ * (EXP-15-S2, EXP-15-S3, design.md DC-2), nommé
  * {@code tache-<identité>}. Une tâche désactivée par configuration ({@code off}) n'a pas de déclencheur et donc pas
  * de contrôle ; planificateur arrêté (profil de test), aucune tâche n'en a. Chaque contrôle reste {@code UP} : son
  * état ({@link EvaluationTache.Etat}), sa dernière exécution et le retard toléré sont publiés dans ses données ; seule
@@ -45,9 +46,8 @@ public class SanteTaches {
     @Inject
     EtatTaches etat;
 
-    @Inject
-    @Readiness
-    HealthRegistry registre;
+    /** Registre du groupe détaillé, où un contrôle par tâche planifiée active est enregistré au démarrage. */
+    private final HealthRegistry registre = HealthRegistries.getHealthGroupRegistry(SanteDetaillee.GROUPE);
 
     @ConfigProperty(name = "argos.observabilite.taches.facteur-retard")
     long facteurRetard;

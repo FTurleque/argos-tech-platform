@@ -30,6 +30,7 @@ import io.argos.api.security.Access;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
 import io.argos.impact.ImpactQueries;
+import io.argos.inventory.ControleProprietaires;
 import io.argos.inventory.DepotProjet;
 import io.argos.inventory.InventoryQueries;
 import io.argos.inventory.InventoryService;
@@ -61,6 +62,9 @@ public class ProjectResource {
 
     @Inject
     InventoryService inventaire;
+
+    @Inject
+    ControleProprietaires controleProprietaires;
 
     @GET
     @Operation(summary = "Projets des espaces de l'appelant, triés par nom de projet, nom d'espace puis identifiant (liste paginée)")
@@ -101,7 +105,8 @@ public class ProjectResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Créer un projet dans un espace, avec son premier dépôt facultatif (INV-12)")
     @APIResponse(responseCode = "201", description = "Projet créé ; le dépôt donné devient son dépôt principal")
-    @APIResponse(responseCode = "400", description = "Saisie invalide (DONNEE_INVALIDE, attribut en cause)")
+    @APIResponse(responseCode = "400", description = "Saisie invalide, ou propriétaire du dépôt non admis par l'exploitant"
+            + " (DONNEE_INVALIDE, attribut en cause)")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Appelant non administrateur de l'espace (refus journalisé)")
     @APIResponse(responseCode = "404", description = "Espace dont l'appelant n'est pas membre (refus journalisé)")
@@ -109,7 +114,7 @@ public class ProjectResource {
         UUID espace = SaisieProjet.espace(demande);
         access.administrator(espace);
         String nom = SaisieProjet.nom(demande);
-        Optional<DepotProjet> depot = Optional.ofNullable(demande.depot()).map(SaisieProjet::depot);
+        Optional<DepotProjet> depot = Optional.ofNullable(demande.depot()).map(saisi -> SaisieProjet.depot(saisi, controleProprietaires));
         UUID id = projets.creer(espace, nom, depot);
         return RestResponse.ResponseBuilder.<SaisieProjet.ProjetCree>created(URI.create("/api/v1/projects/" + id))
                 .entity(new SaisieProjet.ProjetCree(id, espace, nom)).build();
@@ -120,14 +125,15 @@ public class ProjectResource {
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Rattacher un dépôt GitHub ou GitLab au projet (INV-12)")
     @APIResponse(responseCode = "201", description = "Dépôt rattaché ; principal si le projet n'en avait pas")
-    @APIResponse(responseCode = "400", description = "Saisie invalide (DONNEE_INVALIDE, attribut en cause)")
+    @APIResponse(responseCode = "400", description = "Saisie invalide, ou propriétaire du dépôt non admis par l'exploitant"
+            + " (DONNEE_INVALIDE, attribut en cause)")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Appelant non administrateur de l'espace du projet (refus journalisé)")
     @APIResponse(responseCode = "404", description = "Projet inconnu ou d'un espace dont l'appelant n'est pas membre")
     @APIResponse(responseCode = "409", description = "Dépôt déjà rattaché au projet (DEPOT_DEJA_RATTACHE)")
     public RestResponse<SaisieProjet.DepotRattache> rattacher(@PathParam("projectId") UUID projectId, SaisieProjet.Depot depot) {
         access.administrator(espaceDuProjet(projectId));
-        ProjectDirectory.Rattachement rattachement = projets.rattacher(projectId, SaisieProjet.depot(depot));
+        ProjectDirectory.Rattachement rattachement = projets.rattacher(projectId, SaisieProjet.depot(depot, controleProprietaires));
         return RestResponse.ResponseBuilder.<SaisieProjet.DepotRattache>created(
                 URI.create("/api/v1/projects/" + projectId + "/repositories/" + rattachement.id()))
                 .entity(new SaisieProjet.DepotRattache(rattachement.id(), rattachement.principal())).build();

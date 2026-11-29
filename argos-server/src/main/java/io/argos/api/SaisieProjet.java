@@ -9,6 +9,7 @@ import java.util.UUID;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
 import io.argos.commun.DonneeInvalide;
+import io.argos.inventory.ControleProprietaires;
 import io.argos.inventory.DepotProjet;
 
 /**
@@ -73,8 +74,11 @@ final class SaisieProjet {
         return texteObligatoire(demande.nom(), "Le nom du projet est obligatoire.", "nom");
     }
 
-    /** Dépôt saisi, forge en majuscules et branche {@code main} par défaut. */
-    static DepotProjet depot(Depot depot) {
+    /**
+     * Dépôt saisi, forge en majuscules et branche {@code main} par défaut ; son propriétaire doit être admis par
+     * l'exploitant (INV-15), contrôle fait sans requête vers la forge.
+     */
+    static DepotProjet depot(Depot depot, ControleProprietaires controleProprietaires) {
         if (depot == null) {
             throw invalide("Le dépôt est obligatoire.", "depot");
         }
@@ -89,7 +93,16 @@ final class SaisieProjet {
         if (!saisi.identifiantValide()) {
             throw invalide("L'identifiant d'un dépôt GitHub a la forme propriétaire/dépôt.", "depot");
         }
+        exigerProprietaireAdmis(saisi, controleProprietaires);
         return saisi;
+    }
+
+    /** Refuse un dépôt dont le propriétaire n'est pas admis par l'exploitant (INV-15), en nommant ce propriétaire. */
+    private static void exigerProprietaireAdmis(DepotProjet saisi, ControleProprietaires controleProprietaires) {
+        controleProprietaires.proprietaireRefuse(saisi).ifPresent(proprietaire -> {
+            throw invalide("Le propriétaire « " + proprietaire + " » n'est pas admis par l'exploitant pour " + saisi.forge()
+                    + ("GITLAB".equals(saisi.forge()) ? " (saisir le chemin groupe/projet)." : "."), "depot");
+        });
     }
 
     /** Manifestes déclarés ; liste vide pour les manifestes par défaut du module {@code inventory}. */
