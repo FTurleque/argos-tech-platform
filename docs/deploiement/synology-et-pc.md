@@ -339,7 +339,7 @@ Retour arrière : `docker compose --profile idp-local down`, `docker volume rm a
 
 ## Client desktop
 
-Le client desktop (ADR-0022) emballe l'IHM et se connecte à un serveur Argos. Il a besoin de deux adresses, lues à l'exécution par le client puis transmises à l'IHM qu'il embarque : l'IHM du desktop n'utilise aucune adresse fixée à son build ([ADR-0047](../architecture/adr/0047-adresses-du-client-desktop-resolues-a-l-execution.md), au statut Proposé). Pour chaque adresse, le client retient la première source renseignée :
+Le client desktop (ADR-0022) emballe l'IHM et se connecte à un serveur Argos. Il a besoin de deux adresses, lues à l'exécution par le client puis transmises à l'IHM qu'il embarque : l'IHM du desktop n'utilise aucune adresse fixée à son build ([ADR-0047](../architecture/adr/0047-adresses-du-client-desktop-resolues-a-l-execution.md)). Pour chaque adresse, le client retient la première source renseignée :
 
 | Réglage | 1. Variable du poste | 2. Emballage (`package.json` emballé) | 3. Réglage conservé sur le poste | Valeur attendue |
 |---|---|---|---|---|
@@ -367,7 +367,7 @@ L'installateur est écrit dans `argos-desktop/release/` ; `"ARGOS-Setup-0.1.0.ex
 
 ### Distribution et mise à jour
 
-Décisions du porteur du projet du 2026-11-27 ([ADR-0042](../architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md)), dont la partie mise à jour est remplacée par celles du 2026-11-29 ([ADR-0048](../architecture/adr/0048-annonce-des-versions-du-client-desktop.md), au statut Proposé) :
+Décisions du porteur du projet du 2026-11-27 ([ADR-0042](../architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md)), dont la partie mise à jour est remplacée par celles du 2026-11-29 ([ADR-0048](../architecture/adr/0048-annonce-des-versions-du-client-desktop.md)) :
 
 - une étiquette `desktop-v<version>`, égale à la version de `argos-desktop/package.json` et posée sur un commit de `main`, déclenche le workflow « Publication du client desktop ». Il rejoue les vérifications du desktop et de l'IHM et `npm audit` au seuil de l'intégration continue, construit sans droit d'écriture l'installeur Windows (`ARGOS-Setup-<version>.exe`) et l'AppImage Linux (`ARGOS-<version>.AppImage`), puis, après approbation du mainteneur dans l'environnement GitHub `publication-desktop`, dépose dans une release de même étiquette les installeurs, leurs fichiers `latest.yml` et `latest-linux.yml`, leurs empreintes SHA-256 (`SHA256SUMS-*.txt`) et une attestation de provenance, et la publie comme dernière version. Une étiquette hors de `main`, une vérification en échec ou une approbation refusée n'en publie aucune ;
 - le client installé cherche une version plus récente au démarrage, sous Windows et Linux. Il ne la télécharge ni ne l'installe : il l'annonce par une notification qui ouvre la page de la release dans le navigateur. `ARGOS_MISE_A_JOUR=off` désactive la recherche ; sous macOS, aucune version n'est recherchée ;

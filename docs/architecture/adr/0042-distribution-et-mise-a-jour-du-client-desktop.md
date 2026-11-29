@@ -7,11 +7,11 @@ rules: false
 
 # ADR-0042 — Distribuer le client desktop par GitHub Releases, mis à jour par electron-updater, sans certificat payant
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; décisions 2 et 3 remplacées par [ADR-0048](0048-annonce-des-versions-du-client-desktop.md)
 - **Date** : 2026-11-27
 - **Décideurs** : porteur du projet
 - **Remplace** : —
-- **Remplacé par** : —
+- **Remplacé par** : [ADR-0048](0048-annonce-des-versions-du-client-desktop.md) pour les décisions 2 (signature) et 3 (mise à jour) (acceptation du porteur du projet, 2026-11-29)
 
 ## Contexte
 

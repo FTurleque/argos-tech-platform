@@ -7,11 +7,11 @@ rules: false
 
 # ADR-0022 — Ajouter un client desktop Electron qui réutilise l'IHM Vue.js 3
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; décision 3 remplacée par [ADR-0047](0047-adresses-du-client-desktop-resolues-a-l-execution.md) pour l'IHM du client desktop
 - **Date** : 2026-11-24 (acceptation ; proposition du 2026-11-15)
 - **Décideurs** : porteur du projet (acceptation du 2026-11-24)
 - **Remplace** : —
-- **Remplacé par** : —
+- **Remplacé par** : [ADR-0047](0047-adresses-du-client-desktop-resolues-a-l-execution.md) pour la décision 3, dans le client desktop (acceptation du porteur du projet, 2026-11-29)
 
 ## Contexte
 
