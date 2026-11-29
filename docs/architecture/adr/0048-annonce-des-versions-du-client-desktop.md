@@ -7,9 +7,9 @@ rules: false
 
 # ADR-0048 — Annoncer les nouvelles versions du client desktop sans les télécharger ni les installer
 
-- **Statut** : Proposé
-- **Date** : 2026-11-29
-- **Décideurs** : porteur du projet (option tranchée le 2026-11-29, Q-1 de `securiser-publication-desktop`) ; acceptation non prononcée
+- **Statut** : Accepté
+- **Date** : 2026-11-29 (proposition et acceptation)
+- **Décideurs** : porteur du projet (option tranchée le 2026-11-29, Q-1 de `securiser-publication-desktop` ; acceptation du 2026-11-29)
 - **Remplace** : ADR-0042, en partie (décisions 2 et 3 : signature par secrets et mise à jour téléchargée puis installée)
 - **Remplacé par** : —
 
@@ -89,8 +89,7 @@ Option B.
 
 ## Conséquences neutres / compromis
 
-- ADR-0042 n'est marqué partiellement remplacé qu'à l'acceptation de cet ADR par le porteur ; son texte n'est pas
-  réécrit (arc42 §9.2) ;
+- ADR-0042 est marqué partiellement remplacé ; son texte n'est pas réécrit (arc42 §9.2) ;
 - l'adoption ultérieure d'un certificat (option A) demanderait un nouvel ADR.
 
 ## Méthode de validation

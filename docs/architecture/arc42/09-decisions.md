@@ -29,7 +29,7 @@ Cette section indexe les ADR. Elle ne recopie pas leur contenu.
 | ADR-0019 | Java 17+ / Quarkus / Vue.js 3 / PostgreSQL | Accepté | 2026-09-27 | — |
 | ADR-0020 | Spécifier les exigences avec OpenSpec et le schéma `detailed-uml` | Accepté | 2026-11-15 | — |
 | ADR-0021 | Préserver la possibilité d'une double licence | Accepté | 2026-11-15 | — |
-| ADR-0022 | Client desktop Electron réutilisant l'IHM Vue.js 3 | Accepté | 2026-11-15 | — |
+| ADR-0022 | Client desktop Electron réutilisant l'IHM Vue.js 3 | Accepté ; décision 3 remplacée par ADR-0047 pour le client desktop | 2026-11-15 | — |
 | ADR-0023 | Mises en page sélectionnables par utilisateur | Accepté | 2026-11-18 | — |
 | ADR-0024 | Profils de veille extensibles et cumulables | Accepté | 2026-11-18 | — |
 | ADR-0025 | Produit ouvert à tous les publics, porté à titre personnel | Accepté | 2026-11-16 | — |
@@ -49,8 +49,9 @@ Cette section indexe les ADR. Elle ne recopie pas leur contenu.
 | ADR-0039 | Exécuter hors requête les traitements longs, propager les événements selon trois styles et encadrer les appels sortants | Proposé | 2026-11-26 | — (précise ADR-0031, ADR-0037) |
 | ADR-0040 | Paginer les listes de l'API au format unique `page`, `size`, `{items, page, size, total}` | Proposé | 2026-11-26 | — (précise arc42 §8.10) |
 | ADR-0041 | Conserver les données journalisées pour une durée bornée par des règles déclarées par module | Proposé | 2026-11-26 | — (précise ADR-0031, ADR-0037) |
-| ADR-0047 | Résoudre à l'exécution l'adresse du serveur et l'émetteur du client desktop | Proposé | 2026-11-29 | ADR-0022 décision 3 pour l'IHM du desktop, à l'acceptation |
-| ADR-0048 | Annoncer les nouvelles versions du client desktop sans les télécharger ni les installer | Proposé | 2026-11-29 | ADR-0042 décisions 2 et 3, à l'acceptation |
+| ADR-0042 | Distribuer le client desktop par GitHub Releases, mis à jour par electron-updater, sans certificat payant | Accepté ; décisions 2 et 3 remplacées par ADR-0048 | 2026-11-27 | — (précise ADR-0022) |
+| ADR-0047 | Résoudre à l'exécution l'adresse du serveur et l'émetteur du client desktop | Accepté | 2026-11-29 | ADR-0022 décision 3 pour l'IHM du desktop |
+| ADR-0048 | Annoncer les nouvelles versions du client desktop sans les télécharger ni les installer | Accepté | 2026-11-29 | ADR-0042 décisions 2 et 3 |
 
 ## 9.2 Règles de gouvernance
 

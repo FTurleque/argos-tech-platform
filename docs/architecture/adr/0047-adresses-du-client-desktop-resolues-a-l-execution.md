@@ -7,9 +7,9 @@ rules: false
 
 # ADR-0047 — Résoudre à l'exécution l'adresse du serveur et l'émetteur du client desktop
 
-- **Statut** : Proposé
-- **Date** : 2026-11-29
-- **Décideurs** : porteur du projet (forme de la décision tranchée le 2026-11-29, Q-2 de `securiser-publication-desktop`) ; acceptation non prononcée
+- **Statut** : Accepté
+- **Date** : 2026-11-29 (proposition et acceptation)
+- **Décideurs** : porteur du projet (forme de la décision tranchée le 2026-11-29, Q-2 de `securiser-publication-desktop` ; acceptation du 2026-11-29)
 - **Remplace** : ADR-0022, décision 3, en partie (adresse du serveur fixée au build de l'IHM, pour l'IHM embarquée par le client desktop)
 - **Remplacé par** : —
 
@@ -89,8 +89,7 @@ Option A.
 
 ## Conséquences neutres / compromis
 
-- ADR-0022 n'est marqué partiellement remplacé qu'à l'acceptation de cet ADR par le porteur ; son texte n'est pas
-  réécrit (arc42 §9.2).
+- ADR-0022 est marqué partiellement remplacé ; son texte n'est pas réécrit (arc42 §9.2).
 
 ## Méthode de validation
 
