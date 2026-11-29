@@ -11,7 +11,8 @@
 const { contextBridge, ipcRenderer } = require('electron');
 
 /**
- * @typedef {{id?: unknown, gravite?: unknown, projets?: unknown} | null | undefined} AlerteTransmise
+ * Formes attendues de l'IHM (argos-ui/src/env.d.ts) ; toute valeur est quand même convertie en type simple.
+ * @typedef {{id?: string, gravite?: string | null, projets?: number} | null | undefined} AlerteTransmise
  * @typedef {{notificationsPoste?: unknown, demarrageSession?: unknown} | null | undefined} ReglagesTransmis
  */
 
@@ -84,5 +85,5 @@ contextBridge.exposeInMainWorld('argosDesktop', {
    * renvoie la chaîne de requête du retour. Aucun jeton ne traverse le pont.
    */
   preparerConnexion: () => ipcRenderer.invoke('argos:login-prepare'),
-  autoriserConnexion: (/** @type {unknown} */ url) => ipcRenderer.invoke('argos:login-authorize', String(url ?? '')),
+  autoriserConnexion: (/** @type {string | null | undefined} */ url) => ipcRenderer.invoke('argos:login-authorize', String(url ?? '')),
 });

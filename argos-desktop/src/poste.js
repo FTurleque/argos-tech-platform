@@ -62,7 +62,8 @@ function afficherNotification(dependances, enCours, valide) {
 function sansDemarrageIndisponible(demande, demarrageDisponible) {
   if (demarrageDisponible !== false || !demande || typeof demande !== 'object') return demande;
   // Option indisponible sur ce système : la clé est ignorée et le réglage reste désactivé.
-  const { demarrageSession: _ignore, ...reste } = /** @type {Record<string, unknown>} */ (demande);
+  const reste = { .../** @type {Record<string, unknown>} */ (demande) };
+  delete reste.demarrageSession;
   return reste;
 }
 
