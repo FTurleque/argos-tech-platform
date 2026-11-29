@@ -66,6 +66,7 @@ Domaines, règles et experts configurés dans l'espace (aucun dictionnaire type 
 | Calendrier des fiches validées ; rappels J-90, J-30, J-7, réglables par espace ; un rappel manqué le jour exact part dans les trois jours suivants, une seule fois ; le lien du rappel ouvre le texte officiel | REG-07 | Q-2 | [EXISTANT] — `EcheancesReglementaires`, `RappelsReglementaires` |
 | Lien vers une demande d'évolution GitHub ou GitLab | REG-08 | Q-3 | [EXISTANT] — `DemandesEvolution` |
 | La visibilité de la fiche, l'expertise de l'appelant et l'état « impact produit » sont contrôlés avant tout appel à la forge, dans une transaction terminée avant l'appel, puis de nouveau dans la transaction d'écriture ; un appelant non autorisé reçoit la réponse d'une fiche inexistante (non-membre) ou un refus pour rôle insuffisant, sans requête vers la forge ni consommation du quota du jeton du serveur | REG-09 | AUD-SEC-22 ; REG-08 ; ACC-03, ACC-04 | [PROPOSITION] — `durcir-autorisations-et-debits` |
+| L'état d'une demande d'évolution est lu avec le jeton du serveur, comme l'inventaire : quand la forge en est dotée, le propriétaire du dépôt de la demande doit être admis par l'exploitant, sinon 400 `DEMANDE_NON_ADMISE` (attribut `adresse`, propriétaire nommé), fiche inchangée, aucune requête. Ce contrôle suit ceux de REG-09, si bien qu'un appelant non autorisé ne peut pas sonder la liste admise ; une forge sans jeton n'est pas restreinte | REG-10 | AUD-SEC-34 ; INV-15 ; décision Q-4 du porteur du projet, 2026-11-29 | [PROPOSITION — [`restreindre-rattachement-depots`](/openspec/changes/restreindre-rattachement-depots/proposal.md)] |
 
 ## Droits d'accès et restrictions
 
@@ -73,7 +74,7 @@ Domaines, règles et experts configurés dans l'espace (aucun dictionnaire type 
 - Lecture, correction, validation, rejet, transitions et demande d'évolution d'une fiche en attente : experts d'un des domaines de la fiche, membres CONTRIBUTEUR ou ADMINISTRATEUR (fonction `argos_expert_fiche`). Seul un expert de la fiche lui rattache un domaine (politique `fiche_domaine_ajout`).
 - Une fiche validée ou rejetée ne change plus de contenu ni de décision sous `argos_app`, seul son suivi évolue ; une décision est attribuée au compte courant (déclencheur `fiche_reglementaire_garde`, migration V16).
 - Fiches validées et calendrier : tout membre de l'espace ; serveur MCP : fiches validées seulement (MCP-07).
-- Fiche hors périmètre : réponse 404 et refus journalisé, identique à celle d'une fiche inexistante ; action d'un non-expert sur une fiche visible : 403 journalisé. Pour la demande d'évolution, ces refus et le refus d'une fiche hors « impact produit » (409) précèdent tout appel à une forge (REG-09).
+- Fiche hors périmètre : réponse 404 et refus journalisé, identique à celle d'une fiche inexistante ; action d'un non-expert sur une fiche visible : 403 journalisé. Pour la demande d'évolution, ces refus et le refus d'une fiche hors « impact produit » (409) précèdent tout appel à une forge (REG-09) ; viennent ensuite le contrôle du propriétaire du dépôt de la demande (400 `DEMANDE_NON_ADMISE`, REG-10), puis la seule requête vers la forge, avec le jeton du serveur s'il est configuré.
 - Les profils n'accordent aucun droit (PRF-05) ; le profil `expert-metier` actif désigne seulement les destinataires des rappels.
 
 ## Effets de bord observables
@@ -186,5 +187,6 @@ Scénarios REG-01-S1 à REG-08-S1 du changement, tous couverts par un test qui p
 | REG-07 | REG-07-S1 | DC-1 | 3.4 | `VeilleReglementaireTest.reg07S1RappelAvantEcheanceEtCalendrier` |
 | REG-08 | REG-08-S1 | DC-2 | 3.4 | `VeilleReglementaireTest.reg06Reg08S1…`, `DemandesEvolutionTest` |
 | REG-09 | REG-09-S1 à REG-09-S4 | `durcir-autorisations-et-debits` D1, D5 ; DF-REG-2 | 1.1, 1.2, 5.1 | `DemandeEvolutionControleeTest` (serveur de forge simulé qui compte les requêtes) ; `MatriceRolesTest` ; `VeilleReglementaireTest.reg06Reg08S1…` |
+| REG-10 | REG-10-S1 à REG-10-S4 | `restreindre-rattachement-depots` D5, DC-2 | 2.1, 2.5 | `chain/ProprietairesAdmisTest` (`reg10S1…`, `reg10S2…`, `reg10S4…`, serveur de forge simulé qui compte les requêtes) ; S3 (forge sans jeton) : `DemandeEvolutionControleeTest.reg09S4ExpertAutorise`, sous la configuration de test sans jeton ; `scm/ProprietairesAdmisTest` |
 
 Parcours de bout en bout (tâche 5.2) : `ParcoursReglementaireTest`. Code : `argos-server/src/main/java/io/argos/regintel/`, `ingestion/legi/`, `catalog/dictionnaire/`, `api/reglementaire/` ; migration `V16__veille_reglementaire.sql`.

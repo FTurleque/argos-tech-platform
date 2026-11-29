@@ -97,12 +97,15 @@ public class InventoryResource {
     @ConfigProperty(name = "argos.forges.debit.requetes-par-minute", defaultValue = "6")
     int lecturesForgeParMinute;
 
-    /** Limite des relances d'import, qui consomment le quota des forges, par compte. */
-    private LimiteurDebit limiteurRelance;
+    /**
+     * Limite par compte des imports manuels (SBOM, manifestes) et des relances d'import, un seul compteur pour les trois
+     * (INV-16) : la relance consomme le quota des forges, l'import manuel la mémoire et la base du serveur.
+     */
+    private LimiteurDebit limiteurImports;
 
     @PostConstruct
     void initialiser() {
-        limiteurRelance = new LimiteurDebit(lecturesForgeParMinute);
+        limiteurImports = new LimiteurDebit(lecturesForgeParMinute);
     }
 
     @Inject
@@ -173,12 +176,14 @@ public class InventoryResource {
     @Path("/sbom")
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Importer une SBOM CycloneDX JSON qui remplace l'inventaire du dépôt principal (INV-13)")
-    @APIResponse(responseCode = "200", description = "Issue de l'import : IMPORTED, ou REJECTED avec son motif (inventaire conservé)")
+    @APIResponse(responseCode = "200", description = "Issue de l'import : IMPORTED, ou REJECTED avec son motif (inventaire conservé),"
+            + " y compris pour une SBOM au-delà du plafond de composants ou d'imbrication")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Lecteur de l'espace du projet (refus journalisé)")
     @APIResponse(responseCode = "404", description = "Projet inconnu ou d'un espace dont l'appelant n'est pas membre (refus journalisé)")
+    @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, imports manuels et relances confondus")
     public InventoryService.ImportResult importerSbom(@PathParam("projectId") UUID projectId, byte[] document) {
-        autoriserImport(projectId);
+        admettreImport(autoriserImport(projectId));
         return imports.importSbom(projectId, document == null ? new byte[0] : document, SOURCE_MANUELLE);
     }
 
@@ -186,14 +191,16 @@ public class InventoryResource {
     @Path("/manifests")
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Importer un inventaire de repli à partir de manifestes de dépendances (INV-13, INV-04)")
-    @APIResponse(responseCode = "200", description = "Issue de l'import : IMPORTED (origine MANIFEST) ou NONE sans manifeste lisible")
+    @APIResponse(responseCode = "200", description = "Issue de l'import : IMPORTED (origine MANIFEST), NONE sans manifeste lisible,"
+            + " ou REJECTED au-delà du plafond de composants (inventaire conservé)")
     @APIResponse(responseCode = "400", description = "Aucun manifeste, plus de " + MANIFESTES_PAR_IMPORT_MAX
             + ", chemin vide, trop long ou contenant une virgule (DONNEE_INVALIDE)")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Lecteur de l'espace du projet (refus journalisé)")
     @APIResponse(responseCode = "404", description = "Projet inconnu ou d'un espace dont l'appelant n'est pas membre (refus journalisé)")
+    @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, imports manuels et relances confondus")
     public InventoryService.ImportResult importerManifestes(@PathParam("projectId") UUID projectId, Manifestes demande) {
-        autoriserImport(projectId);
+        admettreImport(autoriserImport(projectId));
         return imports.importManifests(projectId, contenus(demande));
     }
 
@@ -205,12 +212,9 @@ public class InventoryResource {
     @APIResponse(responseCode = "403", description = "Lecteur de l'espace du projet (refus journalisé)")
     @APIResponse(responseCode = "404", description = "Projet inconnu ou d'un espace dont l'appelant n'est pas membre (refus journalisé)")
     @APIResponse(responseCode = "409", description = "Projet sans dépôt (PROJET_SANS_DEPOT)")
-    @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte")
+    @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, imports manuels et relances confondus")
     public InventoryService.ImportProjet relancer(@PathParam("projectId") UUID projectId) {
-        Caller caller = autoriserImport(projectId);
-        if (!limiteurRelance.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
+        admettreImport(autoriserImport(projectId));
         InventoryService.ImportProjet resultat = imports.importerProjet(projectId);
         if (resultat.depots().isEmpty()) {
             throw new RegleViolee("PROJET_SANS_DEPOT", "Le projet n'a aucun dépôt à importer.");
@@ -226,6 +230,18 @@ public class InventoryResource {
     private Caller autoriserImport(UUID projectId) {
         access.authenticated();
         return access.contributor(inventories.espaceDe(projectId).orElseThrow(NotFoundException::new));
+    }
+
+    /**
+     * Compte un import manuel ou une relance dans le débit de l'appelant, après le contrôle de rôle : un lecteur refusé
+     * ne consomme pas le débit (INV-16).
+     *
+     * @throws LimiteDebitAtteinte au-delà de {@code argos.forges.debit.requetes-par-minute} opérations par minute
+     */
+    private void admettreImport(Caller caller) {
+        if (!limiteurImports.admettre(caller.accountId())) {
+            throw new LimiteDebitAtteinte();
+        }
     }
 
     /** Manifestes de la demande, par chemin, contenus encodés en UTF-8. */

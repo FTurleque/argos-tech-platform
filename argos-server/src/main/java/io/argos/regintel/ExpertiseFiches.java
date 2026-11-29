@@ -22,6 +22,8 @@ import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
 import io.argos.scm.DemandesEvolution;
+import io.argos.scm.ProprietaireNonAdmis;
+import io.argos.scm.ProprietairesAdmis;
 import io.argos.scm.ScmException;
 import io.argos.commun.AccesRefuse;
 import io.argos.commun.ContexteBase;
@@ -67,6 +69,9 @@ public class ExpertiseFiches {
 
     @Inject
     DemandesEvolution demandes;
+
+    @Inject
+    ProprietairesAdmis proprietairesAdmis;
 
     /** Corrige une fiche en attente de validation ; chaque champ modifié est historisé avec sa valeur précédente. */
     public FicheAnalyse corriger(UUID compte, UUID id, Correction correction, Instant maintenant) {
@@ -173,7 +178,9 @@ public class ExpertiseFiches {
      * terminée avant l'appel : un appelant non autorisé n'obtient aucune réponse qui dépende de l'existence de la
      * demande, et ne consomme pas le quota du jeton du serveur. L'état de la demande est lu par l'API de la forge
      * (demande inexistante : refus ; forge injoignable : lien enregistré, état non vérifié) ; les contrôles sont
-     * refaits dans la transaction d'écriture, car l'expertise ou l'état peuvent changer entre-temps.
+     * refaits dans la transaction d'écriture, car l'expertise ou l'état peuvent changer entre-temps. Le propriétaire
+     * du dépôt de la demande doit ensuite être admis par l'exploitant (REG-10) : ce contrôle suit ceux de REG-09,
+     * pour qu'un appelant non autorisé ne puisse pas sonder la liste admise, et précède la seule requête vers la forge.
      */
     public FicheAnalyse associerDemande(UUID compte, UUID id, String adresse, Instant maintenant) {
         DemandesEvolution.Demande demande = demandes.reconnaitre(adresse).orElseThrow(() -> new DonneeInvalide("DEMANDE_INVALIDE",
@@ -181,8 +188,11 @@ public class ExpertiseFiches {
         controlerAvantForge(compte, id);
         String etat;
         try {
+            proprietairesAdmis.verifier(demande.forge().name(), demande.depot());
             etat = demandes.etat(demande).orElseThrow(() -> new DonneeInvalide("DEMANDE_INTROUVABLE",
                     "Cette demande d'évolution n'existe pas ou n'est pas accessible.", "adresse"));
+        } catch (ProprietaireNonAdmis refus) {
+            throw demandeNonAdmise(refus.proprietaire());
         } catch (ScmException erreur) {
             LOG.infof(erreur, "état de la demande %s non vérifié : %s", demande.adresse(), erreur.getMessage());
             etat = null;
@@ -201,6 +211,12 @@ public class ExpertiseFiches {
             detail.put("forge", demande.forge().name());
             preparation.historiser(connexion, id, fiche.espaceId(), "DEMANDE_EVOLUTION", detail, compte, maintenant);
         });
+    }
+
+    /** Refus d'une demande dont le dépôt a un propriétaire non admis : la fiche reste inchangée (REG-10). */
+    private static DonneeInvalide demandeNonAdmise(String proprietaire) {
+        return new DonneeInvalide("DEMANDE_NON_ADMISE", "Le propriétaire « " + proprietaire
+                + " » du dépôt de cette demande n'est pas admis par l'exploitant de la plateforme.", "adresse");
     }
 
     // ------------------------------------------------------------------ outils

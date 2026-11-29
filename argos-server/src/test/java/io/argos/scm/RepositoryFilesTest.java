@@ -33,6 +33,9 @@ import io.argos.testsupport.ServeurHttpSimule.Stub;
  */
 class RepositoryFilesTest {
 
+    private static final List<String> GROUPES_GITLAB_ADMIS = List.of("groupe", "gitlab-org", "argos-poc-inexistant-7f3a");
+    private static final List<String> PROPRIETAIRES_GITHUB_ADMIS = List.of("org", "cyclonedx", "argos-poc-inexistant-7f3a");
+
     /** Délai de connexion et d'attente des en-têtes, large : aucun test n'attend son expiration. */
     private static final Duration DELAI = Duration.ofSeconds(5);
     private static final Instant MAINTENANT = Instant.parse("2026-11-20T10:00:00Z");
@@ -50,9 +53,9 @@ class RepositoryFilesTest {
     private static final String JETON_GITHUB = "jeton-gh-simule";
     private static final String JETON_GITLAB = "jeton-gl-simule";
     private static final String DEPOT_GH = "/forge-gh/repos/org/depot";
-    private static final String PROJET_GL = "/forge-gl/api/v4/projects/42";
+    private static final String PROJET_GL = "/forge-gl/api/v4/projects/groupe%2Fapp";
     private static final RepositoryRef DEPOT_GITHUB = new RepositoryRef("GITHUB", "org/depot", "main", null, "sbom/bom.json");
-    private static final RepositoryRef DEPOT_GITLAB = new RepositoryRef("GITLAB", "42", "main", "sbom", "bom.json");
+    private static final RepositoryRef DEPOT_GITLAB = new RepositoryRef("GITLAB", "groupe/app", "main", "sbom", "bom.json");
 
     // Contrat GitLab / GitHub, sous les préfixes de la configuration de test.
     private static final String JETON_GITLAB_CONTRAT = "jeton-fictif-gitlab-argos";
@@ -145,7 +148,7 @@ class RepositoryFilesTest {
     @Test
     void sbomSansCheminOuSansJobGitlabAbsenteSansAppel() {
         assertEquals(Optional.empty(), fichiers.lecture(new RepositoryRef("GITHUB", "org/depot", "main", null, " ")).latestSbom());
-        assertEquals(Optional.empty(), fichiers.lecture(new RepositoryRef("GITLAB", "42", "main", null, "bom.json")).latestSbom());
+        assertEquals(Optional.empty(), fichiers.lecture(new RepositoryRef("GITLAB", "groupe/app", "main", null, "bom.json")).latestSbom());
         assertEquals(List.of(), serveur.received("/forge-"));
     }
 
@@ -197,7 +200,8 @@ class RepositoryFilesTest {
     @Test
     void forgeInjoignableSignaleeSansJeton() {
         RepositoryFiles injoignable = new RepositoryFiles(new ParametresForges(DELAI, "http://localhost:1/gl", "http://localhost:1/gh",
-                Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB)), TAILLE_MAX, HORLOGE);
+                Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB), GROUPES_GITLAB_ADMIS, PROPRIETAIRES_GITHUB_ADMIS),
+                TAILLE_MAX, HORLOGE);
 
         ScmException erreur = assertThrows(ScmException.class, () -> injoignable.lecture(DEPOT_GITHUB).file("package.json"));
 
@@ -323,20 +327,20 @@ class RepositoryFilesTest {
 
     private static ParametresForges parametres() {
         return new ParametresForges(DELAI, serveur.base() + "/forge-gl", serveur.base() + "/forge-gh",
-                Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB));
+                Optional.of(JETON_GITLAB), Optional.of(JETON_GITHUB), GROUPES_GITLAB_ADMIS, PROPRIETAIRES_GITHUB_ADMIS);
     }
 
     /** Lecteur des préfixes de la configuration de test, avec des jetons fictifs, pour vérifier leur transmission. */
     private static RepositoryFiles avecJetons(long tailleMax) {
         ParametresForges forges = new ParametresForges(DELAI, serveur.base() + "/gitlab", serveur.base() + "/github",
-                Optional.of(JETON_GITLAB_CONTRAT), Optional.of(JETON_GITHUB_CONTRAT));
+                Optional.of(JETON_GITLAB_CONTRAT), Optional.of(JETON_GITHUB_CONTRAT), GROUPES_GITLAB_ADMIS, PROPRIETAIRES_GITHUB_ADMIS);
         return new RepositoryFiles(forges, tailleMax, HORLOGE);
     }
 
     /** Lecteur des préfixes de la configuration de test, sans jeton configuré. */
     private static RepositoryFiles sansJeton() {
         ParametresForges forges = new ParametresForges(DELAI, serveur.base() + "/gitlab", serveur.base() + "/github",
-                Optional.empty(), Optional.empty());
+                Optional.empty(), Optional.empty(), List.of(), List.of());
         return new RepositoryFiles(forges, TAILLE_DOCUMENT_MAX, HORLOGE);
     }
 

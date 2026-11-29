@@ -28,9 +28,12 @@ class CheminsPublicsTest {
 
     private static final String CLE_CHEMINS_PUBLICS = "quarkus.http.auth.permission.public.paths";
 
-    /** Routes de l'API et routes techniques publiques : l'identité du serveur et la santé, rien d'autre. */
+    /**
+     * Routes de l'API et routes techniques publiques : l'identité du serveur, sa vivacité et sa disponibilité, rien
+     * d'autre ; la santé détaillée est réservée à l'administrateur plateforme (EXP-19).
+     */
     private static final Set<String> ROUTES_NON_STATIQUES_PUBLIQUES =
-            Set.of("/api/v1/system/info", "/q/health", "/q/health/*");
+            Set.of("/api/v1/system/info", "/q/health/live", "/q/health/ready");
 
     /** ACC-12-S1 : la page, une ressource de build et l'avis de licence des polices, sans session. */
     @ParameterizedTest
@@ -54,6 +57,7 @@ class CheminsPublicsTest {
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/moi", "/api/v1/espaces", "/api/v1/recherche", "/api/v1/me/veille",
             "/api/v1/ops/sources", "/api/v1/system", "/api/v1/system/info/autre", "/q/openapi", "/q/metrics",
+            "/q/health", "/q/health/group/exploitation", "/q/health/started",
             "/assets/../api/v1/moi", "/api/v1/../v1/espaces"})
     void routesProtegeesRefuseesSansSession(String chemin) {
         given().when().get(chemin)

@@ -23,18 +23,19 @@ import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import org.eclipse.microprofile.health.Readiness;
 import org.jboss.logging.Logger;
 
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
 import io.argos.observabilite.ErreursImprevues;
+import io.argos.observabilite.SanteDetaillee;
 import io.argos.observabilite.TacheObservee;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.narayana.jta.QuarkusTransactionException;
 import io.quarkus.scheduler.Scheduled;
+import io.smallrye.health.api.HealthGroup;
 
 /**
  * Diffusion des alertes et résumés {@code EN_ATTENTE} sur les canaux qui ont une implémentation de
@@ -68,7 +69,7 @@ public class EnvoiAlertes {
     Instance<CanalDiffusion> canaux;
 
     @Inject
-    @Readiness
+    @HealthGroup(SanteDetaillee.GROUPE)
     SanteEnvoiAlertes sante;
 
     @Inject

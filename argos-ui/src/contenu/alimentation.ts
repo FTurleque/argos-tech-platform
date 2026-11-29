@@ -97,6 +97,7 @@ const LIBELLES_COLLECTE: Readonly<Record<IssueCollecte, string>> = {
   ECHEC: 'Échec de la collecte de l’activité.',
   NON_ECHUE: 'Collecte non nécessaire : la dernière collecte est encore récente.',
   SANS_DEPOT: 'Aucun dépôt rattaché : rien à collecter.',
+  NON_ADMIS: 'Collecte refusée : le propriétaire du dépôt n’est pas admis par l’exploitant de la plateforme.',
 }
 
 /** Phrase qui décrit l'issue d'une collecte immédiate. */

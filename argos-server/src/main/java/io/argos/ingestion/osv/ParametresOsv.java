@@ -1,5 +1,6 @@
 package io.argos.ingestion.osv;
 
+import java.nio.file.Path;
 import java.util.List;
 
 import jakarta.enterprise.context.Dependent;
@@ -16,8 +17,11 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * @param ecosystemes écosystèmes suivis
  * @param seuilArchive nombre d'avis à lire pour un écosystème au-delà duquel ils sont lus dans l'archive de l'export
  * @param archiveTailleMax taille maximale d'une archive téléchargée, en octets
+ * @param repertoireArchives répertoire sur disque des archives téléchargées, hors du {@code /tmp} en mémoire du conteneur
+ *        ({@code argos.sources.osv.repertoire-archives})
  */
-public record ParametresOsv(String exportUrl, String apiUrl, List<String> ecosystemes, int seuilArchive, long archiveTailleMax) {
+public record ParametresOsv(String exportUrl, String apiUrl, List<String> ecosystemes, int seuilArchive, long archiveTailleMax,
+        Path repertoireArchives) {
 
     public ParametresOsv {
         exportUrl = sansBarreFinale(exportUrl);
@@ -53,10 +57,14 @@ public record ParametresOsv(String exportUrl, String apiUrl, List<String> ecosys
         @ConfigProperty(name = "argos.sources.osv.archive-taille-max-octets")
         long archiveTailleMax;
 
+        @Inject
+        @ConfigProperty(name = "argos.sources.osv.repertoire-archives")
+        Path repertoireArchives;
+
         @Produces
         @Dependent
         ParametresOsv parametres() {
-            return new ParametresOsv(exportUrl, apiUrl, ecosystemes, seuilArchive, archiveTailleMax);
+            return new ParametresOsv(exportUrl, apiUrl, ecosystemes, seuilArchive, archiveTailleMax, repertoireArchives);
         }
     }
 }

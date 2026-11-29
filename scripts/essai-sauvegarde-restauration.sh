@@ -1,14 +1,21 @@
 #!/bin/sh
-# Essai de la sauvegarde et de la restauration (EXP-01 à EXP-04) contre une pile PostgreSQL jetable.
+# Essai de la sauvegarde chiffrée et de la restauration (EXP-01 à EXP-04, EXP-20) contre une pile PostgreSQL jetable.
 #
 #   sh scripts/essai-sauvegarde-restauration.sh
 #
-# Copie compose.yaml, le script d'initialisation et les scripts de sauvegarde dans un dossier temporaire, avec son
-# propre .env (projet Compose « argos-essai-sauvegarde », port 55433) : la pile réelle n'est pas touchée. Le dossier
-# et la pile sont supprimés à la fin. ESSAI_SAUVEGARDES (dossier existant, chemin absolu) accueille le sous-dossier
+# Copie compose.yaml, le script d'initialisation, l'image age et les scripts de sauvegarde dans un dossier temporaire,
+# avec son propre .env (projet Compose « argos-essai-sauvegarde », port 55433) et une paire de clés age d'essai,
+# générée pour l'occasion : la pile réelle n'est pas touchée. Le dossier, ses clés et la pile sont supprimés à la
+# fin. ESSAI_SAUVEGARDES (dossier existant, chemin absolu) accueille le sous-dossier
 # jetable des sauvegardes ailleurs, par exemple sur un système de fichiers qui gère les permissions POSIX ; sans
 # elles, les contrôles de permissions sont signalés comme non vérifiés. Code de sortie non nul si un contrôle échoue.
 set -eu
+
+# Seul le .env jetable fait foi : les réglages ARGOS_* exportés par le poste, lus avant le .env par les scripts et par
+# Compose, viseraient sinon le vrai dossier des sauvegardes ou la vraie base.
+for NOM_HERITE in $(env | sed -n 's/^\(ARGOS_[A-Za-z0-9_]*\)=.*/\1/p'); do
+  unset "$NOM_HERITE"
+done
 
 RACINE=$(cd "$(dirname "$0")/.." && pwd)
 # Projet Compose de l'essai, exporté : il prime sur le « name: argos » de compose.yaml dans le script appelé aussi.
@@ -58,9 +65,10 @@ verifier() {
   if "$@"; then reussi "$LIBELLE"; else rate "$LIBELLE"; fi
 }
 
-mkdir -p "$DOSSIER/scripts" "$DOSSIER/deploiement/postgres"
+mkdir -p "$DOSSIER/scripts" "$DOSSIER/deploiement/postgres" "$DOSSIER/deploiement/age"
 cp "$RACINE/compose.yaml" "$DOSSIER/"
 cp "$RACINE/deploiement/postgres/initialiser-bases.sh" "$DOSSIER/deploiement/postgres/"
+cp "$RACINE/deploiement/age/Dockerfile" "$DOSSIER/deploiement/age/"
 cp "$RACINE/scripts/sauvegarde-commun.sh" "$RACINE/scripts/sauvegarder-base.sh" "$RACINE/scripts/restaurer-base.sh" \
   "$DOSSIER/scripts/"
 # Mots de passe tirés au hasard pour cette pile jetable ; celui de connexion contient « ; » pour vérifier que les
@@ -78,6 +86,16 @@ ARGOS_BACKUP_KEEP=$CONSERVEES
 ENV
 cd "$DOSSIER"
 
+# Paires de clés age d'essai, hors du dossier des sauvegardes : la clé publique de la première est le destinataire
+# configuré ; la seconde est une autre clé, qui ne doit pas déchiffrer les archives.
+$COMPOSE --profile outils build age >/dev/null 2>&1
+CLE_PRIVEE="$DOSSIER/cle-essai.txt"
+AUTRE_CLE="$DOSSIER/autre-cle.txt"
+$COMPOSE run --rm -T --entrypoint age-keygen age > "$CLE_PRIVEE" 2>/dev/null
+$COMPOSE run --rm -T --entrypoint age-keygen age > "$AUTRE_CLE" 2>/dev/null
+CLE_PUBLIQUE=$(sed -n 's/^# public key: //p' "$CLE_PRIVEE")
+echo "ARGOS_BACKUP_CLE_PUBLIQUE=$CLE_PUBLIQUE" >> .env
+
 # $1 : base ; $2 : rôle ; entrée standard : SQL. Exécuté dans le conteneur par le superutilisateur d'administration.
 sql() {
   BASE_REQUETEE="$1"
@@ -88,6 +106,10 @@ sql() {
 contenu_argos() { echo "SELECT string_agg(id || ':' || libelle, ',' ORDER BY id) FROM essai;" | sql argos argos; }
 contenu_keycloak() { echo "SELECT string_agg(sujet, ',' ORDER BY sujet) FROM utilisateur;" | sql keycloak keycloak; }
 archives() {
+  BASE_LISTEE="$1"
+  ls -1 "$SAUVEGARDES"/"$BASE_LISTEE"-*.sql.gz.age 2>/dev/null | sort
+}
+archives_claires() {
   BASE_LISTEE="$1"
   ls -1 "$SAUVEGARDES"/"$BASE_LISTEE"-*.sql.gz 2>/dev/null | sort
 }
@@ -108,9 +130,33 @@ modes_posix() {
   [ "$MODE" = 600 ]
 }
 sauvegarder() { : > "$DOSSIER/sortie.txt"; sh scripts/sauvegarder-base.sh > "$DOSSIER/sortie.txt" 2>&1; }
+# $1 : horodatage ; $2 : clé privée (facultative).
 restaurer() {
   HORODATAGE_RESTAURE="$1"
-  sh scripts/restaurer-base.sh "$HORODATAGE_RESTAURE" > "$DOSSIER/sortie.txt" 2>&1
+  CLE_DONNEE="${2:-}"
+  sh scripts/restaurer-base.sh "$HORODATAGE_RESTAURE" ${CLE_DONNEE:+"$CLE_DONNEE"} > "$DOSSIER/sortie.txt" 2>&1
+}
+restaurer_avec_cle() {
+  HORODATAGE_AVEC_CLE="$1"
+  restaurer "$HORODATAGE_AVEC_CLE" "$CLE_PRIVEE"
+}
+# Entrée standard chiffrée vers la sortie standard avec la clé publique d'essai.
+chiffrer_essai() { $COMPOSE run --rm -T age --encrypt --recipient "$CLE_PUBLIQUE"; }
+# $1 : archive chiffrée ; $2 : clé privée. Export compressé en clair vers la sortie standard.
+dechiffrer_essai() {
+  ARCHIVE_DECHIFFREE="$1"
+  CLE_LUE="$2"
+  if command -v cygpath >/dev/null 2>&1; then CLE_LUE=$(cygpath -w "$CLE_LUE"); fi
+  MSYS_NO_PATHCONV=1 $COMPOSE run --rm -T -v "$CLE_LUE:/run/cle-age:ro" age --decrypt --identity /run/cle-age \
+    < "$ARCHIVE_DECHIFFREE"
+}
+lisible_sans_cle() {
+  ARCHIVE_EXAMINEE="$1"
+  gzip -t "$ARCHIVE_EXAMINEE" 2>/dev/null || grep -qa "CREATE TABLE" "$ARCHIVE_EXAMINEE"
+}
+somme_valide() {
+  ARCHIVE_SOMMEE="$1"
+  (cd "$SAUVEGARDES" && sha256sum -c "$(basename "$ARCHIVE_SOMMEE").sha256" >/dev/null 2>&1)
 }
 sortie_contient() {
   TEXTE_ATTENDU="$1"
@@ -132,17 +178,34 @@ SQL
 CONTENU_ARGOS=$(contenu_argos)
 CONTENU_KEYCLOAK=$(contenu_keycloak)
 
-echo "EXP-01-S1, EXP-02-S1, EXP-03-S1 : sauvegarde des deux bases sous umask 000."
+echo "EXP-20-S2 : aucune clé publique configurée."
 mkdir -p "$SAUVEGARDES"
+cp .env .env.complet
+grep -v '^ARGOS_BACKUP_CLE_PUBLIQUE=' .env.complet > .env
+verifier "code de sortie non nul" code_non_nul sauvegarder
+verifier "message nommant la clé absente" sortie_contient "ARGOS_BACKUP_CLE_PUBLIQUE absente"
+verifier "aucune archive écrite" test -z "$(archives argos)$(archives_claires argos)"
+cp .env.complet .env
+
+echo "EXP-01-S1, EXP-02-S1, EXP-03-S1, EXP-20-S1 : sauvegarde chiffrée des deux bases sous umask 000."
 chmod 777 "$SAUVEGARDES"
 verifier "code de sortie nul" sh -c "umask 000; sh scripts/sauvegarder-base.sh > '$DOSSIER/sortie.txt' 2>&1"
 ARCHIVE_ARGOS=$(archives argos | tail -n 1)
-HORODATAGE=$(basename "$ARCHIVE_ARGOS" .sql.gz | sed 's/^argos-//')
-verifier "archive argos écrite" test -f "$ARCHIVE_ARGOS"
-verifier "archive keycloak de même horodatage" test -f "$SAUVEGARDES/keycloak-$HORODATAGE.sql.gz"
+HORODATAGE=$(basename "$ARCHIVE_ARGOS" .sql.gz.age | sed 's/^argos-//')
+verifier "archive argos chiffrée écrite" test -f "$ARCHIVE_ARGOS"
+verifier "archive keycloak chiffrée de même horodatage" test -f "$SAUVEGARDES/keycloak-$HORODATAGE.sql.gz.age"
+verifier "aucune archive en clair écrite" test -z "$(archives_claires argos)$(archives_claires keycloak)"
+verifier "EXP-20-S1 : archive illisible sans la clé privée" code_non_nul lisible_sans_cle "$ARCHIVE_ARGOS"
+verifier "EXP-20-S1 : archive au format age" sh -c "head -c 21 '$ARCHIVE_ARGOS' | grep -q 'age-encryption.org/v1'"
+verifier "EXP-20-S1 : somme SHA-256 vérifiable sans la clé" somme_valide "$ARCHIVE_ARGOS"
+DECHIFFRE="$DOSSIER/dechiffre.sql.gz"
+dechiffrer_essai "$ARCHIVE_ARGOS" "$CLE_PRIVEE" > "$DECHIFFRE" 2>/dev/null || true
+verifier "EXP-20-S1 : export déchiffré intègre et allé à son terme" \
+  sh -c "gzip -dc '$DECHIFFRE' | tail -n 8 | grep -qF -- '-- PostgreSQL database dump complete'"
+rm -f "$DECHIFFRE"
 if modes_posix; then
   verifier "archive argos en 0600" test "$(mode_de "$ARCHIVE_ARGOS")" = 600
-  verifier "archive keycloak en 0600" test "$(mode_de "$SAUVEGARDES/keycloak-$HORODATAGE.sql.gz")" = 600
+  verifier "archive keycloak en 0600" test "$(mode_de "$SAUVEGARDES/keycloak-$HORODATAGE.sql.gz.age")" = 600
   verifier "dossier en 0700" test "$(mode_de "$SAUVEGARDES")" = 700
   if [ "$(id -u)" = 0 ] && command -v su >/dev/null 2>&1; then
     verifier "EXP-03-S2 : lecture refusée au compte nobody" \
@@ -158,17 +221,25 @@ fi
 
 verifier ".env lu comme du texte : mot de passe avec « ; » non exécuté" test ! -e "$DOSSIER/injecte.txt"
 
-echo "EXP-01-S1 : rotation après une sauvegarde réussie."
-REFERENCE="$DOSSIER/reference.sql.gz"
+echo "EXP-01-S1, EXP-20-S5 : rotation commune aux archives chiffrées et en clair après une sauvegarde réussie."
+REFERENCE="$DOSSIER/reference.sql.gz.age"
+REFERENCE_CLAIRE="$DOSSIER/reference.sql.gz"
 cp "$ARCHIVE_ARGOS" "$REFERENCE"
-rm -f "$SAUVEGARDES"/*.sql.gz
+dechiffrer_essai "$REFERENCE" "$CLE_PRIVEE" > "$REFERENCE_CLAIRE" 2>/dev/null
+rm -f "$SAUVEGARDES"/*.sql.gz.age "$SAUVEGARDES"/*.sha256
+for ANCIENNE in 19990101-000001 19990101-000002; do
+  cp "$REFERENCE_CLAIRE" "$SAUVEGARDES/argos-$ANCIENNE.sql.gz"
+done
 for ANCIENNE in 20000101-000001 20000101-000002 20000101-000003; do
-  cp "$REFERENCE" "$SAUVEGARDES/argos-$ANCIENNE.sql.gz"
+  cp "$REFERENCE" "$SAUVEGARDES/argos-$ANCIENNE.sql.gz.age"
+  (cd "$SAUVEGARDES" && sha256sum "argos-$ANCIENNE.sql.gz.age" > "argos-$ANCIENNE.sql.gz.age.sha256")
 done
 verifier "code de sortie nul" sauvegarder
 verifier "$CONSERVEES archives argos conservées" test "$(nombre_archives argos)" = "$CONSERVEES"
-verifier "seule la plus ancienne est supprimée" test ! -f "$SAUVEGARDES/argos-20000101-000001.sql.gz"
-verifier "la suivante est conservée" test -f "$SAUVEGARDES/argos-20000101-000002.sql.gz"
+verifier "EXP-20-S5 : plus aucune archive en clair après la rotation" test -z "$(archives_claires argos)"
+verifier "seule la plus ancienne chiffrée est supprimée" test ! -f "$SAUVEGARDES/argos-20000101-000001.sql.gz.age"
+verifier "sa somme SHA-256 est supprimée avec elle" test ! -f "$SAUVEGARDES/argos-20000101-000001.sql.gz.age.sha256"
+verifier "la suivante est conservée" test -f "$SAUVEGARDES/argos-20000101-000002.sql.gz.age"
 VALIDES=$(archives argos)
 
 echo "EXP-01-S2, EXP-01-S3 : PostgreSQL arrêté, $CONSERVEES échecs consécutifs."
@@ -202,31 +273,50 @@ verifier "message nommant l'archive incomplète" sortie_contient "archive de la 
 verifier "aucun fichier temporaire laissé" aucun_partiel
 verifier "sauvegardes valides intactes" test "$(archives argos)" = "$VALIDES"
 
-echo "EXP-04-S3 : restauration sur des bases modifiées depuis la sauvegarde."
+echo "EXP-04-S3, EXP-20-S3 : restauration avec la clé privée sur des bases modifiées depuis la sauvegarde."
 DERNIERE=$(archives argos | tail -n 1)
-HORODATAGE=$(basename "$DERNIERE" .sql.gz | sed 's/^argos-//')
+HORODATAGE=$(basename "$DERNIERE" .sql.gz.age | sed 's/^argos-//')
 sql argos argos <<'SQL'
 DELETE FROM essai WHERE id = 1;
 INSERT INTO essai VALUES (4, 'quatre');
 SQL
 echo "INSERT INTO utilisateur VALUES ('sujet-intrus');" | sql keycloak keycloak
-verifier "code de sortie nul" restaurer "$HORODATAGE"
+CONTENU_MODIFIE=$(contenu_argos)
+
+echo "EXP-20-S4 : restauration sans la clé privée, puis avec une autre clé."
+verifier "sans clé : code de sortie non nul" code_non_nul restaurer "$HORODATAGE"
+verifier "message demandant la clé privée" sortie_contient "clé privée age attendue"
+verifier "aucun service annoncé arrêté" sortie_contient "Rien n'a été arrêté ni modifié"
+verifier "aucun succès annoncé" code_non_nul sortie_contient "Restauration terminée"
+verifier "base argos laissée en l'état" test "$(contenu_argos)" = "$CONTENU_MODIFIE"
+verifier "autre clé : code de sortie non nul" code_non_nul restaurer "$HORODATAGE" "$AUTRE_CLE"
+verifier "message nommant l'archive indéchiffrable" sortie_contient "indéchiffrable avec cette clé"
+verifier "base argos laissée en l'état" test "$(contenu_argos)" = "$CONTENU_MODIFIE"
+
+verifier "avec la clé : code de sortie nul" restaurer_avec_cle "$HORODATAGE"
 verifier "contenu argos égal à la sauvegarde" test "$(contenu_argos)" = "$CONTENU_ARGOS"
 verifier "contenu keycloak égal à la sauvegarde" test "$(contenu_keycloak)" = "$CONTENU_KEYCLOAK"
 PROPRIETAIRES=$(echo "SELECT tableowner FROM pg_tables WHERE tablename = 'essai';" | sql argos argos)
 verifier "objets restaurés sous le propriétaire de la base" test "$PROPRIETAIRES" = argos
-verifier "rejouée une seconde fois sans erreur" restaurer "$HORODATAGE"
+verifier "rejouée une seconde fois sans erreur" restaurer_avec_cle "$HORODATAGE"
 verifier "toujours aucune ligne en double" test "$(contenu_argos)" = "$CONTENU_ARGOS"
 
-echo "EXP-04-S2 : archive tronquée, puis archive intègre dont une instruction échoue."
-head -c "$OCTETS_ARCHIVE_TRONQUEE" "$DERNIERE" > "$SAUVEGARDES/argos-20990101-000000.sql.gz"
-verifier "archive tronquée : code de sortie non nul" code_non_nul restaurer 20990101-000000
+echo "EXP-20-S5 : restauration d'une archive en clair écrite avant le chiffrement, sans clé."
+cp "$REFERENCE_CLAIRE" "$SAUVEGARDES/argos-20990101-000002.sql.gz"
+echo "DELETE FROM essai WHERE id = 2;" | sql argos argos
+verifier "code de sortie nul" restaurer 20990101-000002
+verifier "contenu argos égal à la sauvegarde" test "$(contenu_argos)" = "$CONTENU_ARGOS"
+rm -f "$SAUVEGARDES/argos-20990101-000002.sql.gz"
+
+echo "EXP-04-S2 : archive chiffrée tronquée, puis archive intègre dont une instruction échoue."
+head -c "$OCTETS_ARCHIVE_TRONQUEE" "$DERNIERE" > "$SAUVEGARDES/argos-20990101-000000.sql.gz.age"
+verifier "archive tronquée : code de sortie non nul" code_non_nul restaurer_avec_cle 20990101-000000
 verifier "message nommant la base argos" sortie_contient "base argos"
 verifier "aucun succès annoncé" code_non_nul sortie_contient "Restauration terminée"
 verifier "base argos laissée intacte" test "$(contenu_argos)" = "$CONTENU_ARGOS"
 printf 'CREATE TABLE essai_partiel (id integer);\nSELECT 1 / 0;\n%s\n' "-- PostgreSQL database dump complete" \
-  | gzip > "$SAUVEGARDES/argos-20990101-000001.sql.gz"
-verifier "erreur de rechargement : code de sortie non nul" code_non_nul restaurer 20990101-000001
+  | gzip | chiffrer_essai 2>/dev/null > "$SAUVEGARDES/argos-20990101-000001.sql.gz.age"
+verifier "erreur de rechargement : code de sortie non nul" code_non_nul restaurer_avec_cle 20990101-000001
 verifier "message nommant la base argos" sortie_contient "rechargement de la base argos"
 verifier "aucun succès annoncé" code_non_nul sortie_contient "Restauration terminée"
 PARTIELLES=$(echo "SELECT count(*) FROM pg_tables WHERE tablename = 'essai_partiel';" | sql argos argos)

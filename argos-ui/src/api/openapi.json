@@ -1476,7 +1476,7 @@
         "type" : "object"
       },
       "Issue" : {
-        "enum" : [ "A_JOUR", "REPORTEE_QUOTA", "ECHEC", "SANS_DEPOT" ],
+        "enum" : [ "A_JOUR", "REPORTEE_QUOTA", "ECHEC", "SANS_DEPOT", "NON_ADMIS" ],
         "type" : "string"
       },
       "Jalon" : {
@@ -4701,7 +4701,7 @@
             "description" : "Projet créé ; le dépôt donné devient son dépôt principal"
           },
           "400" : {
-            "description" : "Saisie invalide (DONNEE_INVALIDE, attribut en cause)"
+            "description" : "Saisie invalide, ou propriétaire du dépôt non admis par l'exploitant (DONNEE_INVALIDE, attribut en cause)"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -4779,7 +4779,7 @@
                 }
               }
             },
-            "description" : "Issue : A_JOUR, REPORTEE_QUOTA, ECHEC ou SANS_DEPOT ; les indicateurs existants sont conservés sauf A_JOUR"
+            "description" : "Issue : A_JOUR, REPORTEE_QUOTA, ECHEC, SANS_DEPOT ou NON_ADMIS (propriétaire du dépôt non admis par l'exploitant, aucune requête vers la forge) ; les indicateurs existants sont conservés sauf A_JOUR"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -5075,7 +5075,7 @@
                 }
               }
             },
-            "description" : "Issue de l'import : IMPORTED (origine MANIFEST) ou NONE sans manifeste lisible"
+            "description" : "Issue de l'import : IMPORTED (origine MANIFEST), NONE sans manifeste lisible, ou REJECTED au-delà du plafond de composants (inventaire conservé)"
           },
           "400" : {
             "description" : "Aucun manifeste, plus de 20, chemin vide, trop long ou contenant une virgule (DONNEE_INVALIDE)"
@@ -5088,6 +5088,9 @@
           },
           "404" : {
             "description" : "Projet inconnu ou d'un espace dont l'appelant n'est pas membre (refus journalisé)"
+          },
+          "429" : {
+            "description" : "Limite de débit du compte atteinte, imports manuels et relances confondus"
           }
         },
         "summary" : "Importer un inventaire de repli à partir de manifestes de dépendances (INV-13, INV-04)",
@@ -5128,7 +5131,7 @@
             "description" : "Projet sans dépôt (PROJET_SANS_DEPOT)"
           },
           "429" : {
-            "description" : "Limite de débit du compte atteinte"
+            "description" : "Limite de débit du compte atteinte, imports manuels et relances confondus"
           }
         },
         "summary" : "Relancer l'import du projet depuis ses dépôts, en lecture seule sur les forges (INV-13, INV-07)",
@@ -5165,7 +5168,7 @@
                 }
               }
             },
-            "description" : "Issue de l'import : IMPORTED, ou REJECTED avec son motif (inventaire conservé)"
+            "description" : "Issue de l'import : IMPORTED, ou REJECTED avec son motif (inventaire conservé), y compris pour une SBOM au-delà du plafond de composants ou d'imbrication"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -5175,6 +5178,9 @@
           },
           "404" : {
             "description" : "Projet inconnu ou d'un espace dont l'appelant n'est pas membre (refus journalisé)"
+          },
+          "429" : {
+            "description" : "Limite de débit du compte atteinte, imports manuels et relances confondus"
           }
         },
         "summary" : "Importer une SBOM CycloneDX JSON qui remplace l'inventaire du dépôt principal (INV-13)",
@@ -5238,7 +5244,7 @@
             "description" : "Dépôt rattaché ; principal si le projet n'en avait pas"
           },
           "400" : {
-            "description" : "Saisie invalide (DONNEE_INVALIDE, attribut en cause)"
+            "description" : "Saisie invalide, ou propriétaire du dépôt non admis par l'exploitant (DONNEE_INVALIDE, attribut en cause)"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -6377,7 +6383,7 @@
                 }
               }
             },
-            "description" : "Adresse non reconnue ou demande inexistante"
+            "description" : "Adresse non reconnue (DEMANDE_INVALIDE), demande inexistante (DEMANDE_INTROUVABLE) ou propriétaire du dépôt non admis par l'exploitant (DEMANDE_NON_ADMISE)"
           },
           "401" : {
             "description" : "Not Authorized"

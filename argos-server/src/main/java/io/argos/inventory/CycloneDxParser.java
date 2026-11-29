@@ -1,6 +1,5 @@
 package io.argos.inventory;
 
-import java.io.IOException;
 import java.time.Instant;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayDeque;
@@ -14,7 +13,6 @@ import java.util.Optional;
 import java.util.Set;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.catalog.PackageKey;
 
@@ -24,40 +22,42 @@ import io.argos.catalog.PackageKey;
  * ({@code metadata.component}) dans le graphe {@code dependencies} ; les autres composants
  * sont transitifs (INV-02). Sans graphe, le caractère transitif est inconnu. Un composant sans PURL
  * exploitable est écarté de l'inventaire (INV-01) et signalé : nom, groupe, version et motif, pour
- * les {@value ParsedInventory#MAX_SIGNALED} premiers (décision D6 du 2026-11-18).
+ * les {@value ParsedInventory#MAX_SIGNALED} premiers (décision D6 du 2026-11-18). La lecture est bornée par les
+ * {@link PlafondsLecture} (INV-17) : profondeur d'imbrication du JSON et nombre de composants lus, imbriqués et écartés
+ * compris.
  */
 public final class CycloneDxParser {
 
     static final Set<String> ACCEPTED_SPEC_VERSIONS = Set.of("1.5", "1.6");
-    private static final ObjectMapper MAPPER = new ObjectMapper();
     /** Longueur maximale conservée du nom, du groupe et de la version d'un composant ignoré. */
     static final int MAX_FIELD = 200;
 
     private CycloneDxParser() {
     }
 
-    public static ParsedInventory parse(byte[] document, long maxBytes) {
-        JsonNode root = racine(document, maxBytes);
+    /**
+     * SBOM lue sous les plafonds donnés.
+     *
+     * @throws PlafondDepasse au-delà du plafond de composants ou d'imbrication
+     * @throws InvalidDocumentException si le document n'est pas une SBOM CycloneDX JSON acceptée
+     */
+    public static ParsedInventory parse(byte[] document, long maxBytes, PlafondsLecture plafonds) {
+        JsonNode root = racine(document, maxBytes, plafonds);
         String specVersion = specVersion(root);
         JsonNode components = composants(root);
         Optional<Instant> sourceDate = dateSource(root);
-        Lecture lecture = new Lecture(directRefs(root).orElse(null));
+        Lecture lecture = new Lecture(directRefs(root).orElse(null), plafonds);
         lecture.lire(components);
         return new ParsedInventory(specVersion, sourceDate.orElse(null), List.copyOf(lecture.items.values()), lecture.ignored,
                 List.copyOf(lecture.signaled));
     }
 
-    /** Racine du document : taille bornée, JSON lisible et objet. */
-    private static JsonNode racine(byte[] document, long maxBytes) {
+    /** Racine du document : taille bornée, JSON lisible sous le plafond d'imbrication et objet. */
+    private static JsonNode racine(byte[] document, long maxBytes, PlafondsLecture plafonds) {
         if (document.length > maxBytes) {
             throw new InvalidDocumentException("document de " + document.length + " octets au-delà de la taille maximale");
         }
-        JsonNode root;
-        try {
-            root = MAPPER.readTree(document);
-        } catch (IOException erreur) {
-            throw new InvalidDocumentException("JSON illisible", erreur);
-        }
+        JsonNode root = plafonds.lireJson(document, "JSON");
         if (root == null || !root.isObject()) {
             throw new InvalidDocumentException("le document n'est pas un objet JSON");
         }
@@ -109,10 +109,13 @@ public final class CycloneDxParser {
         private final Set<String> direct;
         private final Map<String, ParsedInventory.Item> items = new LinkedHashMap<>();
         private final List<ParsedInventory.IgnoredComponent> signaled = new ArrayList<>();
+        private final PlafondsLecture plafonds;
         private int ignored;
+        private int lus;
 
-        private Lecture(Set<String> direct) {
+        private Lecture(Set<String> direct, PlafondsLecture plafonds) {
             this.direct = direct;
+            this.plafonds = plafonds;
         }
 
         void lire(JsonNode components) {
@@ -120,6 +123,8 @@ public final class CycloneDxParser {
             components.forEach(pending::add);
             while (!pending.isEmpty()) {
                 JsonNode composant = pending.poll();
+                lus++;
+                plafonds.verifierComposants(lus);
                 composant.path("components").forEach(pending::add);
                 String declaredPurl = composant.path("purl").asText(null);
                 PackageKey.parse(declaredPurl).ifPresentOrElse(purl -> retenir(composant, purl), () -> ecarter(composant, declaredPurl));

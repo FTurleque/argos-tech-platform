@@ -48,12 +48,14 @@ io/argos/api/veille/VeilleProfilsTest.java
 io/argos/architecture/ConservationCompleteTest.java
 io/argos/artefact/ArtefactEmpaqueteIT.java
 io/argos/audit/JournauxAuditTest.java
+io/argos/chain/BornesImportsTest.java
 io/argos/chain/CollecteTest.java
 io/argos/chain/ConsultationInventaireTest.java
 io/argos/chain/CorrelationTest.java
 io/argos/chain/DemandeEvolutionControleeTest.java
 io/argos/chain/EnrichmentTest.java
 io/argos/chain/EtatTraitementImpactTest.java
+io/argos/chain/ForgesSansListeTest.java
 io/argos/chain/FrontieresCollecteTest.java
 io/argos/chain/ImportPlanifieTest.java
 io/argos/chain/IndexRequetesChaudesTest.java
@@ -71,6 +73,7 @@ io/argos/chain/ParcoursVeilleWebTest.java
 io/argos/chain/ProfilArtisteTest.java
 io/argos/chain/ProfilsDeVeilleTest.java
 io/argos/chain/ProjetMultiDepotsTest.java
+io/argos/chain/ProprietairesAdmisTest.java
 io/argos/chain/RadarStandardsTest.java
 io/argos/chain/RecorrelationImportTest.java
 io/argos/chain/RequetesConstantesTest.java
