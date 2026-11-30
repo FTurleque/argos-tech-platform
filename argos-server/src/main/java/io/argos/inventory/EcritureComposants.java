@@ -1,10 +1,8 @@
 package io.argos.inventory;
 
-import java.sql.Array;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -58,13 +56,12 @@ final class EcritureComposants {
      * Écrit les composants de l'emplacement et leurs occurrences ; les occurrences précédentes de l'emplacement sont
      * déjà supprimées par l'appelant.
      */
-    static void ecrire(Connection connexion, UUID projectId, UUID repositoryId, List<ParsedInventory.Item> lus, UUID importId)
-            throws SQLException {
+    static void ecrire(Connection connexion, UUID projectId, UUID repositoryId, List<ParsedInventory.Item> lus, UUID importId) {
         List<ParsedInventory.Item> composants = dedoublonner(lus);
         if (composants.isEmpty()) {
             return;
         }
-        Tableaux tableaux = Tableaux.depuis(connexion, composants);
+        Tableaux tableaux = Tableaux.depuis(composants);
         executer(connexion, INSERTION_COMPOSANTS, projectId, importId, tableaux.identifiants(), tableaux.cles(), tableaux.purls(),
                 tableaux.versions(), tableaux.transitifs());
         executer(connexion, MISE_A_JOUR_PURL, importId, tableaux.cles(), tableaux.purls(), tableaux.versions(), projectId);
@@ -73,11 +70,8 @@ final class EcritureComposants {
     }
 
     /** Exécute une écriture avec les valeurs données, dans l'ordre des paramètres. */
-    private static void executer(Connection connexion, String sql, Object... valeurs) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-            Jdbc.parametres(valeurs).lier(requete);
-            requete.executeUpdate();
-        }
+    private static void executer(Connection connexion, String sql, Object... valeurs) {
+        Jdbc.modifier(connexion, sql, Jdbc.parametres(valeurs));
     }
 
     /** Un composant par paquet et version (version absente et vide confondues), dans l'ordre de première lecture. */
@@ -106,9 +100,10 @@ final class EcritureComposants {
     }
 
     /** Colonnes des composants à écrire, en tableaux SQL de même longueur. */
-    private record Tableaux(Array identifiants, Array cles, Array purls, Array versions, Array transitifs) {
+    private record Tableaux(Jdbc.Tableau identifiants, Jdbc.Tableau cles, Jdbc.Tableau purls, Jdbc.Tableau versions,
+            Jdbc.Tableau transitifs) {
 
-        static Tableaux depuis(Connection connexion, List<ParsedInventory.Item> composants) throws SQLException {
+        static Tableaux depuis(List<ParsedInventory.Item> composants) {
             int nombre = composants.size();
             UUID[] identifiants = new UUID[nombre];
             String[] cles = new String[nombre];
@@ -123,9 +118,9 @@ final class EcritureComposants {
                 versions[rang] = composant.version();
                 transitifs[rang] = composant.transitive();
             }
-            return new Tableaux(connexion.createArrayOf("uuid", identifiants), connexion.createArrayOf("text", cles),
-                    connexion.createArrayOf("text", purls), connexion.createArrayOf("text", versions),
-                    connexion.createArrayOf("bool", transitifs));
+            return new Tableaux(new Jdbc.Tableau("uuid", Arrays.asList(identifiants)), new Jdbc.Tableau("text", Arrays.asList(cles)),
+                    new Jdbc.Tableau("text", Arrays.asList(purls)), new Jdbc.Tableau("text", Arrays.asList(versions)),
+                    new Jdbc.Tableau("bool", Arrays.asList(transitifs)));
         }
     }
 }

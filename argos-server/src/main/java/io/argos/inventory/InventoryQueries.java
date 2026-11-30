@@ -1,13 +1,11 @@
 package io.argos.inventory;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.HashMap;
@@ -33,6 +31,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.ContexteBase;
+import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
@@ -142,6 +141,9 @@ public class InventoryQueries {
     @Inject
     DataSource dataSource;
 
+    @Inject
+    Jdbc jdbc;
+
     @ConfigProperty(name = "argos.inventory.sbom-max-age", defaultValue = "P30D")
     Duration sbomMaxAge;
 
@@ -156,14 +158,17 @@ public class InventoryQueries {
      */
     @Transactional
     public Set<String> clesDePaquets(UUID projectId, UUID accountId) {
-        try (Connection connexion = dataSource.getConnection()) {
+        return sousLeCompte(accountId, "lecture des clés de paquet impossible", connexion -> new LinkedHashSet<>(Jdbc.lister(
+                connexion, "SELECT DISTINCT package_key FROM component WHERE project_id = ? ORDER BY package_key",
+                Jdbc.parametres(projectId), lignes -> lignes.getString(1))));
+    }
+
+    /** Travail exécuté sous le rôle applicatif avec le compte donné, dans la transaction en cours. */
+    private <T> T sousLeCompte(UUID accountId, String operation, ContexteBase.Travail<T> travail) {
+        return Jdbc.surConnexion(dataSource, operation, connexion -> {
             ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            return new LinkedHashSet<>(Jdbc.lister(connexion,
-                    "SELECT DISTINCT package_key FROM component WHERE project_id = ? ORDER BY package_key",
-                    Jdbc.parametres(projectId), lignes -> lignes.getString(1)));
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des clés de paquet impossible", erreur);
-        }
+            return travail.executer(connexion);
+        });
     }
 
     /**
@@ -176,20 +181,10 @@ public class InventoryQueries {
     }
 
     private Optional<InventoryView> inventaire(UUID projectId, UUID accountId, int taille, long decalage) {
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            Optional<LigneInventaire> ligne = ligne(connexion, projectId);
-            if (ligne.isEmpty()) {
-                return Optional.empty();
-            }
-            LigneInventaire entete = ligne.get();
-            return Optional.of(new InventoryView(projectId, entete.origin(), entete.sourceDate(), entete.ageDays(),
-                    entete.obsolete(), entete.specVersion(), entete.importedAt(), components(connexion, projectId, taille, decalage),
-                    entete.ignoredCount(),
-                    entete.ignoredComponents()));
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture de l'inventaire impossible", erreur);
-        }
+        return sousLeCompte(accountId, "lecture de l'inventaire impossible", connexion -> ligne(connexion, projectId)
+                .map(entete -> new InventoryView(projectId, entete.origin(), entete.sourceDate(), entete.ageDays(),
+                        entete.obsolete(), entete.specVersion(), entete.importedAt(),
+                        components(connexion, projectId, taille, decalage), entete.ignoredCount(), entete.ignoredComponents())));
     }
 
     /**
@@ -200,28 +195,18 @@ public class InventoryQueries {
      */
     @Transactional
     public Optional<InventorySummary> summary(UUID projectId, UUID accountId) {
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            return summary(connexion, projectId);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture de l'inventaire impossible", erreur);
-        }
+        return sousLeCompte(accountId, "lecture de l'inventaire impossible", connexion -> summary(connexion, projectId));
     }
 
-    private Optional<InventorySummary> summary(Connection connexion, UUID projectId) throws SQLException {
-        Optional<LigneInventaire> ligne = ligne(connexion, projectId);
-        if (ligne.isEmpty()) {
-            return Optional.empty();
-        }
-        LigneInventaire entete = ligne.get();
-        long componentCount = count(connexion, "SELECT count(*) FROM component WHERE project_id = ?", projectId);
-        return Optional.of(new InventorySummary(projectId, entete.origin(), entete.sourceDate(), entete.ageDays(),
-                entete.obsolete(), entete.specVersion(), entete.importedAt(), componentCount, entete.ignoredCount(),
+    private Optional<InventorySummary> summary(Connection connexion, UUID projectId) {
+        return ligne(connexion, projectId).map(entete -> new InventorySummary(projectId, entete.origin(), entete.sourceDate(),
+                entete.ageDays(), entete.obsolete(), entete.specVersion(), entete.importedAt(),
+                compter(connexion, "SELECT count(*) FROM component WHERE project_id = ?", projectId), entete.ignoredCount(),
                 entete.ignoredComponents(), repositories(connexion, projectId)));
     }
 
     /** Dépôts du projet et leur dernier import, lus sous le contexte de la connexion (RLS de V19). */
-    private static List<RepositorySummary> repositories(Connection connexion, UUID projectId) throws SQLException {
+    private static List<RepositorySummary> repositories(Connection connexion, UUID projectId) {
         String sql = """
                 SELECT r.id, r.provider, r.repository, r.branch, r.principal, ri.origin, ri.source_date, ri.imported_at,
                        f.reason, f.received_at
@@ -232,19 +217,15 @@ public class InventoryQueries {
                                    ORDER BY x.received_at DESC LIMIT 1) f ON true
                 WHERE r.project_id = ? ORDER BY r.principal DESC, r.created_at, r.id
                 """;
-        List<RepositorySummary> depots = new ArrayList<>();
-        try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-            requete.setObject(1, projectId);
-            try (ResultSet lignes = requete.executeQuery()) {
-                while (lignes.next()) {
-                    String motif = lignes.getString(9);
-                    depots.add(new RepositorySummary(lignes.getObject(1, UUID.class), lignes.getString(2), lignes.getString(3),
-                            lignes.getString(4), lignes.getBoolean(5), lignes.getString(6), instant(lignes, 7),
-                            instant(lignes, 8), motif == null ? null : new RepositoryFailure(motif, instant(lignes, 10))));
-                }
-            }
-        }
-        return depots;
+        return Jdbc.lister(connexion, sql, Jdbc.parametres(projectId), InventoryQueries::depot);
+    }
+
+    private static RepositorySummary depot(ResultSet lignes) throws SQLException {
+        String motif = lignes.getString(9);
+        return new RepositorySummary(lignes.getObject(1, UUID.class), lignes.getString(2), lignes.getString(3),
+                lignes.getString(4), lignes.getBoolean(5), lignes.getString(6), Conversions.instant(lignes, 7),
+                Conversions.instant(lignes, 8),
+                motif == null ? null : new RepositoryFailure(motif, Conversions.instant(lignes, 10)));
     }
 
     /** Ligne {@code inventory} d'un projet, commune à l'inventaire complet et à sa synthèse, sans compter les composants. */
@@ -252,22 +233,18 @@ public class InventoryQueries {
             Instant importedAt, int ignoredCount, List<ParsedInventory.IgnoredComponent> ignoredComponents) {
     }
 
-    private Optional<LigneInventaire> ligne(Connection connexion, UUID projectId) throws SQLException {
+    private Optional<LigneInventaire> ligne(Connection connexion, UUID projectId) {
         String sql = "SELECT origin, source_date, spec_version, imported_at, ignored_count, ignored_components::text"
                 + " FROM inventory WHERE project_id = ?";
-        try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-            requete.setObject(1, projectId);
-            try (ResultSet lignes = requete.executeQuery()) {
-                if (!lignes.next()) {
-                    return Optional.empty();
-                }
-                String origin = lignes.getString(1);
-                Instant sourceDate = instant(lignes, 2);
-                Long age = sourceDate == null ? null : Duration.between(sourceDate, horloge.instant()).toDays();
-                return Optional.of(new LigneInventaire(origin, sourceDate, age, sbomObsolete(origin, sourceDate),
-                        lignes.getString(3), instant(lignes, 4), lignes.getInt(5), ignored(lignes.getString(6))));
-            }
-        }
+        return Jdbc.unique(connexion, sql, Jdbc.parametres(projectId), this::ligneLue);
+    }
+
+    private LigneInventaire ligneLue(ResultSet lignes) throws SQLException {
+        String origin = lignes.getString(1);
+        Instant sourceDate = Conversions.instant(lignes, 2);
+        Long age = sourceDate == null ? null : Duration.between(sourceDate, horloge.instant()).toDays();
+        return new LigneInventaire(origin, sourceDate, age, sbomObsolete(origin, sourceDate), lignes.getString(3),
+                Conversions.instant(lignes, 4), lignes.getInt(5), ignored(lignes.getString(6)));
     }
 
     /**
@@ -283,24 +260,15 @@ public class InventoryQueries {
         int appliedSize = boundedSize(size);
         String sql = "SELECT p.id, p.workspace_id, e.nom, p.name FROM project p LEFT JOIN espace e ON e.id = p.workspace_id"
                 + " ORDER BY p.name, e.nom, p.id LIMIT ? OFFSET ?";
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            long total = count(connexion, "SELECT count(*) FROM project", null);
-            List<ProjectItem> items = new ArrayList<>();
-            try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-                requete.setInt(1, appliedSize);
-                requete.setLong(2, (long) appliedPage * appliedSize);
-                try (ResultSet lignes = requete.executeQuery()) {
-                    while (lignes.next()) {
-                        items.add(new ProjectItem(lignes.getObject(1, UUID.class), lignes.getObject(2, UUID.class), lignes.getString(3),
-                                lignes.getString(4)));
-                    }
-                }
-            }
+        return sousLeCompte(accountId, "lecture des projets impossible", connexion -> {
+            long total = Jdbc.unique(connexion, "SELECT count(*) FROM project", Jdbc.sansParametre(),
+                    lignes -> lignes.getLong(1)).orElse(0L);
+            List<ProjectItem> items = Jdbc.lister(connexion, sql,
+                    Jdbc.parametres(appliedSize, (long) appliedPage * appliedSize),
+                    lignes -> new ProjectItem(lignes.getObject(1, UUID.class), lignes.getObject(2, UUID.class),
+                            lignes.getString(3), lignes.getString(4)));
             return new ProjectPage(items, appliedPage, appliedSize, total);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des projets impossible", erreur);
-        }
+        });
     }
 
     /**
@@ -314,30 +282,19 @@ public class InventoryQueries {
         int appliedSize = boundedSize(size);
         String sql = "SELECT id, " + COMPONENT_NAME + " AS name, version, purl, package_key, transitive FROM component"
                 + " WHERE project_id = ? ORDER BY name, version NULLS FIRST, id LIMIT ? OFFSET ?";
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            long total = count(connexion, "SELECT count(*) FROM component WHERE project_id = ?", projectId);
-            List<ComponentItem> lus = new ArrayList<>();
-            try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-                requete.setObject(1, projectId);
-                requete.setInt(2, appliedSize);
-                requete.setLong(3, (long) appliedPage * appliedSize);
-                try (ResultSet lignes = requete.executeQuery()) {
-                    while (lignes.next()) {
-                        lus.add(new ComponentItem(lignes.getObject(1, UUID.class), lignes.getString(2), lignes.getString(3),
-                                lignes.getString(4), lignes.getString(5), (Boolean) lignes.getObject(6), List.of()));
-                    }
-                }
-            }
+        return sousLeCompte(accountId, "lecture des composants impossible", connexion -> {
+            long total = compter(connexion, "SELECT count(*) FROM component WHERE project_id = ?", projectId);
+            List<ComponentItem> lus = Jdbc.lister(connexion, sql,
+                    Jdbc.parametres(projectId, appliedSize, (long) appliedPage * appliedSize),
+                    lignes -> new ComponentItem(lignes.getObject(1, UUID.class), lignes.getString(2), lignes.getString(3),
+                            lignes.getString(4), lignes.getString(5), (Boolean) lignes.getObject(6), List.of()));
             Map<UUID, List<ComponentRepository>> depots = depotsDesComposants(connexion,
                     lus.stream().map(ComponentItem::id).toList());
             List<ComponentItem> items = lus.stream().map(composant -> new ComponentItem(composant.id(), composant.name(),
                     composant.version(), composant.purl(), composant.packageKey(), composant.transitive(),
                     depots.getOrDefault(composant.id(), List.of()))).toList();
             return new ComponentPage(projectId, items, appliedPage, appliedSize, total);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des composants impossible", erreur);
-        }
+        });
     }
 
     /**
@@ -346,18 +303,15 @@ public class InventoryQueries {
      */
     @Transactional
     public Page<ImportFailure> failures(UUID projectId, UUID accountId, Pagination pagination) {
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            long total = count(connexion, "SELECT count(*) FROM inventory_import_failure WHERE project_id = ?", projectId);
+        return sousLeCompte(accountId, "lecture des imports refusés impossible", connexion -> {
+            long total = compter(connexion, "SELECT count(*) FROM inventory_import_failure WHERE project_id = ?", projectId);
             List<ImportFailure> failures = Jdbc.lister(connexion, "SELECT id, reason, source_ref, received_at"
                     + " FROM inventory_import_failure WHERE project_id = ? ORDER BY received_at DESC, id DESC LIMIT ? OFFSET ?",
                     Jdbc.parametres(projectId, pagination.taille(), pagination.decalage()),
                     lignes -> new ImportFailure(lignes.getObject(1, UUID.class), lignes.getString(2), lignes.getString(3),
-                            instant(lignes, 4)));
+                            Conversions.instant(lignes, 4)));
             return Page.depuis(failures, pagination, total);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des imports refusés impossible", erreur);
-        }
+        });
     }
 
     /**
@@ -393,27 +347,21 @@ public class InventoryQueries {
                   AND (?::uuid IS NULL OR p.workspace_id = ?::uuid)
                 ORDER BY c.project_id, c.package_key, c.version, c.id
                 """;
+        UUID projet = projectId.orElse(null);
+        UUID espace = espaceId.orElse(null);
+        List<ComponentMatch> candidats = jdbc.lister(sql,
+                Jdbc.parametres(new Jdbc.Tableau("varchar", packageKeys), projet, projet, espace, espace), this::candidat);
         Map<UUID, ComponentMatch> meilleures = new LinkedHashMap<>();
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement(sql)) {
-            requete.setArray(1, connexion.createArrayOf("varchar", packageKeys.toArray()));
-            requete.setObject(2, projectId.orElse(null));
-            requete.setObject(3, projectId.orElse(null));
-            requete.setObject(4, espaceId.orElse(null));
-            requete.setObject(5, espaceId.orElse(null));
-            try (ResultSet lignes = requete.executeQuery()) {
-                while (lignes.next()) {
-                    String origin = lignes.getString(8);
-                    Instant date = instant(lignes, 9);
-                    ComponentMatch candidat = new ComponentMatch(lignes.getObject(1, UUID.class), lignes.getObject(2, UUID.class),
-                            lignes.getObject(3, UUID.class), lignes.getString(4), lignes.getString(5), lignes.getString(6),
-                            (Boolean) lignes.getObject(7), origin, date, !"SBOM".equals(origin) || sbomObsolete(origin, date));
-                    meilleures.merge(candidat.componentId(), candidat, InventoryQueries::meilleure);
-                }
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("recherche des composants impossible", erreur);
-        }
+        candidats.forEach(candidat -> meilleures.merge(candidat.componentId(), candidat, InventoryQueries::meilleure));
         return new ArrayList<>(meilleures.values());
+    }
+
+    private ComponentMatch candidat(ResultSet lignes) throws SQLException {
+        String origin = lignes.getString(8);
+        Instant date = Conversions.instant(lignes, 9);
+        return new ComponentMatch(lignes.getObject(1, UUID.class), lignes.getObject(2, UUID.class),
+                lignes.getObject(3, UUID.class), lignes.getString(4), lignes.getString(5), lignes.getString(6),
+                (Boolean) lignes.getObject(7), origin, date, !"SBOM".equals(origin) || sbomObsolete(origin, date));
     }
 
     /** Meilleure de deux occurrences d'un même composant (P-7). */
@@ -440,31 +388,15 @@ public class InventoryQueries {
     /** Origine du dernier import réussi d'un dépôt (traitement technique), s'il existe. */
     @Transactional
     public Optional<String> originDepot(UUID repositoryId) {
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete =
-                connexion.prepareStatement("SELECT origin FROM repository_inventory WHERE repository_id = ?")) {
-            requete.setObject(1, repositoryId);
-            try (ResultSet lignes = requete.executeQuery()) {
-                return lignes.next() ? Optional.of(lignes.getString(1)) : Optional.empty();
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture de l'inventaire du dépôt impossible", erreur);
-        }
+        return jdbc.unique("SELECT origin FROM repository_inventory WHERE repository_id = ?", Jdbc.parametres(repositoryId),
+                lignes -> lignes.getString(1));
     }
 
     /** Projets dont la recorrélation est restée en attente (marqueur posé, INV-09-S4), traitement technique. */
     @Transactional
     public List<UUID> projetsARecorreler() {
-        List<UUID> projets = new ArrayList<>();
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement(
-                "SELECT project_id FROM inventory WHERE recorrelation_pending ORDER BY imported_at, project_id");
-                ResultSet lignes = requete.executeQuery()) {
-            while (lignes.next()) {
-                projets.add(lignes.getObject(1, UUID.class));
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des recorrélations en attente impossible", erreur);
-        }
-        return projets;
+        return jdbc.lister("SELECT project_id FROM inventory WHERE recorrelation_pending ORDER BY imported_at, project_id",
+                Jdbc.sansParametre(), lignes -> lignes.getObject(1, UUID.class));
     }
 
     /**
@@ -473,13 +405,11 @@ public class InventoryQueries {
      */
     @Transactional
     public Optional<UUID> importCourant(UUID projectId) {
-        return identifiantDuProjet("SELECT import_id FROM inventory WHERE project_id = ?", projectId,
-                "lecture de l'inventaire impossible");
+        return identifiantDuProjet("SELECT import_id FROM inventory WHERE project_id = ?", projectId);
     }
 
     /** Dépôts de chacun des composants donnés, le principal d'abord, lus sous le contexte de la connexion. */
-    private static Map<UUID, List<ComponentRepository>> depotsDesComposants(Connection connexion, List<UUID> composants)
-            throws SQLException {
+    private static Map<UUID, List<ComponentRepository>> depotsDesComposants(Connection connexion, List<UUID> composants) {
         Map<UUID, List<ComponentRepository>> depots = new HashMap<>();
         if (composants.isEmpty()) {
             return depots;
@@ -489,49 +419,29 @@ public class InventoryQueries {
                 JOIN project_repository r ON r.id = o.repository_id
                 WHERE o.component_id = ANY (?) ORDER BY r.principal DESC, r.created_at, r.id
                 """;
-        try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-            requete.setArray(1, connexion.createArrayOf("uuid", composants.toArray()));
-            try (ResultSet lignes = requete.executeQuery()) {
-                while (lignes.next()) {
-                    depots.computeIfAbsent(lignes.getObject(1, UUID.class), cle -> new ArrayList<>())
-                            .add(new ComponentRepository(lignes.getObject(2, UUID.class), lignes.getString(3), lignes.getString(4)));
-                }
-            }
-        }
+        Jdbc.lister(connexion, sql, Jdbc.parametres(new Jdbc.Tableau("uuid", composants)),
+                lignes -> Map.entry(lignes.getObject(1, UUID.class),
+                        new ComponentRepository(lignes.getObject(2, UUID.class), lignes.getString(3), lignes.getString(4))))
+                .forEach(ligne -> depots.computeIfAbsent(ligne.getKey(), cle -> new ArrayList<>()).add(ligne.getValue()));
         return depots;
     }
 
     /** Clés de paquet de l'inventaire d'un projet. */
     @Transactional
     public List<String> packageKeys(UUID projectId) {
-        List<String> keys = new ArrayList<>();
-        try (Connection connexion = dataSource.getConnection();
-                PreparedStatement requete = connexion.prepareStatement("SELECT DISTINCT package_key FROM component WHERE project_id = ?")) {
-            requete.setObject(1, projectId);
-            try (ResultSet lignes = requete.executeQuery()) {
-                while (lignes.next()) {
-                    keys.add(lignes.getString(1));
-                }
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des paquets du projet impossible", erreur);
-        }
-        return keys;
+        return jdbc.lister("SELECT DISTINCT package_key FROM component WHERE project_id = ?", Jdbc.parametres(projectId),
+                lignes -> lignes.getString(1));
     }
 
     /** Espace du projet, s'il existe. */
     @Transactional
     public Optional<UUID> espaceDe(UUID projectId) {
-        return identifiantDuProjet("SELECT workspace_id FROM project WHERE id = ?", projectId, "lecture du projet impossible");
+        return identifiantDuProjet("SELECT workspace_id FROM project WHERE id = ?", projectId);
     }
 
     /** Identifiant lu par une requête dont le seul paramètre est le projet, vide si aucune ligne ne correspond. */
-    private Optional<UUID> identifiantDuProjet(String sql, UUID projectId, String echec) {
-        try (Connection connexion = dataSource.getConnection()) {
-            return Jdbc.unique(connexion, sql, Jdbc.parametres(projectId), lignes -> lignes.getObject(1, UUID.class));
-        } catch (SQLException erreur) {
-            throw new IllegalStateException(echec, erreur);
-        }
+    private Optional<UUID> identifiantDuProjet(String sql, UUID projectId) {
+        return jdbc.unique(sql, Jdbc.parametres(projectId), lignes -> lignes.getObject(1, UUID.class));
     }
 
     /**
@@ -544,9 +454,8 @@ public class InventoryQueries {
     }
 
     /** Page des composants d'un projet, triés par clé de paquet, version puis identifiant (tri stable). */
-    private static Page<ComponentView> components(Connection connexion, UUID projectId, int taille, long decalage)
-            throws SQLException {
-        long total = count(connexion, "SELECT count(*) FROM component WHERE project_id = ?", projectId);
+    private static Page<ComponentView> components(Connection connexion, UUID projectId, int taille, long decalage) {
+        long total = compter(connexion, "SELECT count(*) FROM component WHERE project_id = ?", projectId);
         List<ComponentView> components = Jdbc.lister(connexion, "SELECT id, purl, package_key, version, transitive FROM component"
                 + " WHERE project_id = ? ORDER BY package_key, version NULLS LAST, id LIMIT ? OFFSET ?",
                 Jdbc.parametres(projectId, taille, decalage),
@@ -559,16 +468,9 @@ public class InventoryQueries {
         return Math.min(Math.max(size, 1), MAX_PAGE_SIZE);
     }
 
-    private static long count(Connection connexion, String sql, UUID projectId) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-            if (projectId != null) {
-                requete.setObject(1, projectId);
-            }
-            try (ResultSet lignes = requete.executeQuery()) {
-                lignes.next();
-                return lignes.getLong(1);
-            }
-        }
+    /** Nombre rendu par un comptage dont le seul paramètre est le projet. */
+    private static long compter(Connection connexion, String sql, UUID projectId) {
+        return Jdbc.unique(connexion, sql, Jdbc.parametres(projectId), lignes -> lignes.getLong(1)).orElse(0L);
     }
 
     private static List<ParsedInventory.IgnoredComponent> ignored(String json) {
@@ -580,10 +482,5 @@ public class InventoryQueries {
         } catch (JsonProcessingException erreur) {
             throw new IllegalStateException("lecture des composants ignorés impossible", erreur);
         }
-    }
-
-    private static Instant instant(ResultSet lignes, int column) throws SQLException {
-        OffsetDateTime value = lignes.getObject(column, OffsetDateTime.class);
-        return value == null ? null : value.toInstant();
     }
 }
