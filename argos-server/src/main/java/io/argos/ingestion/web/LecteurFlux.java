@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -19,6 +20,7 @@ import com.rometools.rome.io.FeedException;
 import com.rometools.rome.io.SyndFeedInput;
 import com.rometools.rome.io.XmlReader;
 
+import io.argos.commun.Conversions;
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
 
 /**
@@ -53,16 +55,16 @@ public class LecteurFlux {
             String titre = texte(entree.getTitle());
             String corps = corps(entree);
             if (titre.isEmpty()) {
-                titre = couper(corps, 120);
+                titre = texteBorne(corps, 120);
             }
             if (titre.isEmpty()) {
                 continue;
             }
             Date date = entree.getPublishedDate() != null ? entree.getPublishedDate() : entree.getUpdatedDate();
-            elements.add(new ElementFlux(vide(entree.getUri()), couper(titre, TITRE_MAX), lienSur(entree.getLink()),
-                    couper(corps, TEXTE_MAX), date == null ? null : date.toInstant()));
+            elements.add(new ElementFlux(vide(entree.getUri()), texteBorne(titre, TITRE_MAX), lienSur(entree.getLink()),
+                    texteBorne(corps, TEXTE_MAX), date == null ? null : date.toInstant()));
         }
-        return new Flux(couper(texte(flux.getTitle()), 200), List.copyOf(elements));
+        return new Flux(texteBorne(texte(flux.getTitle()), 200), List.copyOf(elements));
     }
 
     private static String corps(SyndEntry entree) {
@@ -101,11 +103,9 @@ public class LecteurFlux {
         return lienNettoye;
     }
 
-    static String couper(String valeur, int max) {
-        if (valeur == null) {
-            return "";
-        }
-        return valeur.length() <= max ? valeur : valeur.substring(0, max);
+    /** Texte d'un élément borné à {@code max} caractères ; un texte absent devient vide. */
+    static String texteBorne(String valeur, int max) {
+        return Conversions.couper(Objects.toString(valeur, ""), max);
     }
 
     private static String vide(String valeur) {

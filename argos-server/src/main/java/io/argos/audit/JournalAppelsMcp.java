@@ -1,8 +1,5 @@
 package io.argos.audit;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
 import java.util.UUID;
 
 import javax.sql.DataSource;
@@ -11,6 +8,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
+
+import io.argos.commun.ErreurBase;
+import io.argos.commun.Jdbc;
 
 /**
  * Journal des appels d'outils MCP (MCP-06, ADR-0014).
@@ -39,19 +39,13 @@ public class JournalAppelsMcp {
     public void enregistrer(UUID compteId, String sujetOidc, String outil, String parametresJson, long dureeMs,
             Issue issue) {
         String outilBorne = outil.length() > LONGUEUR_MAX_OUTIL ? outil.substring(0, LONGUEUR_MAX_OUTIL) : outil;
-        try (Connection connexion = dataSource.getConnection();
-                PreparedStatement requete = connexion.prepareStatement("""
-                        INSERT INTO mcp_appel (compte_id, sujet_oidc, outil, parametres, duree_ms, issue)
-                        VALUES (?, ?, ?, ?::jsonb, ?, ?)
-                        """)) {
-            requete.setObject(1, compteId);
-            requete.setString(2, compteId == null ? sujetOidc : null);
-            requete.setString(3, outilBorne);
-            requete.setString(4, parametresJson);
-            requete.setInt(5, (int) Math.min(Math.max(dureeMs, 0), Integer.MAX_VALUE));
-            requete.setString(6, issue.name());
-            requete.executeUpdate();
-        } catch (SQLException erreur) {
+        try {
+            Jdbc.surConnexion(dataSource, "écriture du journal MCP impossible", connexion -> Jdbc.modifier(connexion, """
+                    INSERT INTO mcp_appel (compte_id, sujet_oidc, outil, parametres, duree_ms, issue)
+                    VALUES (?, ?, ?, ?::jsonb, ?, ?)
+                    """, Jdbc.parametres(compteId, compteId == null ? sujetOidc : null, outilBorne, parametresJson,
+                    (int) Math.min(Math.max(dureeMs, 0), Integer.MAX_VALUE), issue.name())));
+        } catch (ErreurBase erreur) {
             // L'appel a déjà été traité ; l'échec de sa trace reste visible dans les journaux.
             LOG.errorf(erreur, "Appel MCP non journalisé : %s %s", outilBorne, issue);
         }

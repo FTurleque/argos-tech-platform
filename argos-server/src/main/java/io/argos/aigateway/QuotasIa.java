@@ -1,10 +1,6 @@
 package io.argos.aigateway;
 
 import java.sql.Connection;
-import java.sql.Date;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
@@ -20,7 +16,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
-import io.argos.commun.ErreurBase;
+import io.argos.commun.Jdbc;
 import io.argos.horloge.LectureHeure;
 
 /**
@@ -68,14 +64,12 @@ public class QuotasIa {
     /** Vrai si un appel imputé à cet espace ({@code null} : instance seule) serait accepté maintenant. */
     public boolean disponible(UUID espaceId) {
         LocalDate jour = aujourdhui();
-        try (Connection connexion = dataSource.getConnection()) {
+        return Jdbc.surConnexion(dataSource, "lecture des quotas IA impossible", connexion -> {
             if (appels(connexion, jour, INSTANCE) >= plafondInstance) {
                 return false;
             }
             return espaceId == null || appels(connexion, jour, espaceId.toString()) < quotaEspace;
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des quotas IA impossible", erreur);
-        }
+        });
     }
 
     /** Portée du compteur d'un compte : « C » suivi des 32 chiffres hexadécimaux de l'identifiant. */
@@ -90,25 +84,25 @@ public class QuotasIa {
     Reservation reserver(UUID espaceId, UUID compteId) {
         LocalDate jour = aujourdhui();
         try {
-            return QuarkusTransaction.requiringNew().call(() -> {
-                try (Connection connexion = dataSource.getConnection()) {
-                    if (!incrementer(connexion, jour, INSTANCE, plafondInstance)) {
-                        throw new Refus(Reservation.PLAFOND_INSTANCE);
-                    }
-                    if (espaceId != null && !incrementer(connexion, jour, espaceId.toString(), quotaEspace)) {
-                        throw new Refus(Reservation.QUOTA_ESPACE);
-                    }
-                    if (compteId != null && !incrementer(connexion, jour, porteeCompte(compteId), quotaCompte)) {
-                        throw new Refus(Reservation.QUOTA_COMPTE);
-                    }
-                    return Reservation.ACCORDEE;
-                } catch (SQLException erreur) {
-                    throw new ErreurBase("réservation d'un appel IA impossible", erreur);
-                }
-            });
+            return QuarkusTransaction.requiringNew().call(() -> Jdbc.surConnexion(dataSource, "réservation d'un appel IA impossible",
+                    connexion -> reserver(connexion, jour, espaceId, compteId)));
         } catch (Refus refus) {
             return refus.reservation;
         }
+    }
+
+    /** Incrémente les compteurs imputés ; un compteur à sa limite annule la transaction par {@link Refus}. */
+    private Reservation reserver(Connection connexion, LocalDate jour, UUID espaceId, UUID compteId) {
+        if (!incrementer(connexion, jour, INSTANCE, plafondInstance)) {
+            throw new Refus(Reservation.PLAFOND_INSTANCE);
+        }
+        if (espaceId != null && !incrementer(connexion, jour, espaceId.toString(), quotaEspace)) {
+            throw new Refus(Reservation.QUOTA_ESPACE);
+        }
+        if (compteId != null && !incrementer(connexion, jour, porteeCompte(compteId), quotaCompte)) {
+            throw new Refus(Reservation.QUOTA_COMPTE);
+        }
+        return Reservation.ACCORDEE;
     }
 
     /** Refus d'une réservation : lancé pour annuler les compteurs déjà incrémentés dans la transaction. */
@@ -127,18 +121,9 @@ public class QuotasIa {
     /** Rend une réservation accordée dont l'appel n'a pas été transmis au fournisseur. */
     void liberer(UUID espaceId, UUID compteId) {
         LocalDate jour = aujourdhui();
-        try (Connection connexion = dataSource.getConnection();
-                PreparedStatement requete = connexion.prepareStatement(
-                        "UPDATE ia_quota_jour SET appels = appels - 1 WHERE jour = ? AND portee = ? AND appels > 0")) {
-            for (String portee : portees(espaceId, compteId)) {
-                requete.setDate(1, Date.valueOf(jour));
-                requete.setString(2, portee);
-                requete.addBatch();
-            }
-            requete.executeBatch();
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("restitution d'un appel IA impossible", erreur);
-        }
+        Jdbc.surConnexion(dataSource, "restitution d'un appel IA impossible", connexion -> Jdbc.modifierParLot(connexion,
+                "UPDATE ia_quota_jour SET appels = appels - 1 WHERE jour = ? AND portee = ? AND appels > 0",
+                portees(espaceId, compteId), portee -> Jdbc.parametres(jour, portee)));
     }
 
     private static List<String> portees(UUID espaceId, UUID compteId) {
@@ -153,32 +138,20 @@ public class QuotasIa {
         return portees;
     }
 
-    private static boolean incrementer(Connection connexion, LocalDate jour, String portee, int limite) throws SQLException {
+    private static boolean incrementer(Connection connexion, LocalDate jour, String portee, int limite) {
         if (limite <= 0) {
             return false;
         }
-        try (PreparedStatement requete = connexion.prepareStatement("""
+        return Jdbc.unique(connexion, """
                 INSERT INTO ia_quota_jour (jour, portee, appels) VALUES (?, ?, 1)
                 ON CONFLICT (jour, portee) DO UPDATE SET appels = ia_quota_jour.appels + 1
                 WHERE ia_quota_jour.appels < ?
                 RETURNING appels
-                """)) {
-            requete.setDate(1, Date.valueOf(jour));
-            requete.setString(2, portee);
-            requete.setInt(3, limite);
-            try (ResultSet resultat = requete.executeQuery()) {
-                return resultat.next();
-            }
-        }
+                """, Jdbc.parametres(jour, portee, limite), resultat -> resultat.getInt(1)).isPresent();
     }
 
-    private static int appels(Connection connexion, LocalDate jour, String portee) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement("SELECT appels FROM ia_quota_jour WHERE jour = ? AND portee = ?")) {
-            requete.setDate(1, Date.valueOf(jour));
-            requete.setString(2, portee);
-            try (ResultSet resultat = requete.executeQuery()) {
-                return resultat.next() ? resultat.getInt(1) : 0;
-            }
-        }
+    private static int appels(Connection connexion, LocalDate jour, String portee) {
+        return Jdbc.unique(connexion, "SELECT appels FROM ia_quota_jour WHERE jour = ? AND portee = ?",
+                Jdbc.parametres(jour, portee), resultat -> resultat.getInt(1)).orElse(0);
     }
 }

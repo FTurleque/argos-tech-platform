@@ -12,6 +12,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.jsoup.Jsoup;
 
+import io.argos.commun.Conversions;
+
 /**
  * Lecture d'une réponse de l'API d'un portail Opendatasoft, celui de data.culture.gouv.fr (Licence
  * Ouverte Etalab, Q-1) : point d'accès {@code /api/explore/v2.1/catalog/datasets/<jeu>/records}, corps
@@ -76,8 +78,8 @@ public final class LecteurDataCulture {
             if (!noeud.isObject()) {
                 continue;
             }
-            String titre = couper(texte(noeud.get(champs.titre())), TITRE_MAX);
-            String identifiant = couper(texte(noeud.get(champs.identifiant())), VALEUR_MAX);
+            String titre = Conversions.couper(texte(noeud.get(champs.titre())), TITRE_MAX);
+            String identifiant = Conversions.couper(texte(noeud.get(champs.identifiant())), VALEUR_MAX);
             if (titre.isEmpty()) {
                 continue;
             }
@@ -85,9 +87,9 @@ public final class LecteurDataCulture {
                 identifiant = titre;
             }
             lus.add(new Enregistrement(identifiant, titre,
-                    vide(couper(texte(noeud.get(champs.organisme())), ORGANISME_MAX)),
-                    couper(texte(noeud.get(champs.criteres())), CRITERES_MAX),
-                    vide(couper(texte(noeud.get(champs.lien())), 2000)),
+                    vide(Conversions.couper(texte(noeud.get(champs.organisme())), ORGANISME_MAX)),
+                    Conversions.couper(texte(noeud.get(champs.criteres())), CRITERES_MAX),
+                    vide(Conversions.couper(texte(noeud.get(champs.lien())), 2000)),
                     valeurs(noeud.get(champs.discipline())), valeurs(noeud.get(champs.territoire())),
                     date(texte(noeud.get(champs.dateLimite())))));
         }
@@ -109,7 +111,7 @@ public final class LecteurDataCulture {
         }
         if (valeur.isArray()) {
             for (JsonNode element : valeur) {
-                String valeurCoupee = couper(texte(element), VALEUR_MAX);
+                String valeurCoupee = Conversions.couper(texte(element), VALEUR_MAX);
                 if (!valeurCoupee.isEmpty() && resultat.size() < 50) {
                     resultat.add(valeurCoupee);
                 }
@@ -118,7 +120,7 @@ public final class LecteurDataCulture {
         }
         // Valeurs multiples séparées par « ; » ou « , » dans une même chaîne.
         for (String partie : texte(valeur).split("[;,]")) {
-            String valeurCoupee = couper(partie.strip(), VALEUR_MAX);
+            String valeurCoupee = Conversions.couper(partie.strip(), VALEUR_MAX);
             if (!valeurCoupee.isEmpty() && resultat.size() < 50) {
                 resultat.add(valeurCoupee);
             }
@@ -140,10 +142,6 @@ public final class LecteurDataCulture {
                 return null;
             }
         }
-    }
-
-    private static String couper(String valeur, int max) {
-        return valeur.length() <= max ? valeur : valeur.substring(0, max);
     }
 
     private static String vide(String valeur) {
