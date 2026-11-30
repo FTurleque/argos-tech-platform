@@ -1,11 +1,11 @@
 // Tests du contrôle de la configuration (scripts/verifier-configuration.mjs) : parité (EXP-07) et durcissement
-// (EXP-12, EXP-16).
+// (EXP-12, EXP-16), version majeure de la base (EXP-27).
 // Exécution : node --test scripts/*.test.mjs (aucune dépendance, aucun accès réseau).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  clesServices, ecartsDepot, ecartsDurcissement, ecartsGuide, ecartsOptionsKeycloak, ecartsParite,
-  optionsConstructionKeycloak, variablesGuide,
+  clesServices, ecartsDepot, ecartsDurcissement, ecartsGuide, ecartsOptionsKeycloak, ecartsParite, ecartsVersionBase,
+  optionsConstructionKeycloak, variablesGuide, versionMajeureBase,
   variablesInterpolees, variablesProduction, variablesService,
 } from './verifier-configuration.mjs';
 
@@ -194,4 +194,34 @@ test('une variable de production absente du guide est nommée avec le guide', ()
 test('un guide qui cite toutes les variables de production ne produit aucun écart', () => {
   const complet = `${GUIDE}\n| \`ARGOS_MEM_LIMIT\` | mémoire |`;
   assert.deepEqual(ecartsGuide({ proprietes: PROPRIETES, compose: COMPOSE, guide: complet }), []);
+});
+
+const COMPOSE_BASE = ['services:', '  postgres:', '    image: postgres:18', '  argos:', '    image: argos:latest']
+  .join('\n');
+const COMPOSE_E2E_BASE = ['name: argos-e2e', '', 'services:', '  postgres:', '    image: "postgres:18"'].join('\n');
+const PROPRIETES_BASE = '%test.quarkus.datasource.devservices.image-name=postgres:18.1\r\n%test.argos.autre=1';
+
+test('EXP-27 : version majeure lue dans une référence d\'image postgres', () => {
+  assert.equal(versionMajeureBase('postgres:18'), '18');
+  assert.equal(versionMajeureBase('postgres:18.1-alpine'), '18');
+  assert.equal(versionMajeureBase('"postgres:19"'), '19');
+  assert.equal(versionMajeureBase('postgres'), undefined);
+  assert.equal(versionMajeureBase(undefined), undefined);
+});
+
+test('EXP-27-S5 : même version majeure pour le déploiement, l\'e2e et les tests', () => {
+  const declarations = { compose: COMPOSE_BASE, composeE2e: COMPOSE_E2E_BASE, proprietes: PROPRIETES_BASE };
+  assert.deepEqual(ecartsVersionBase(declarations), []);
+});
+
+test('EXP-27-S5 : une version divergente ou absente est nommée', () => {
+  const ecarts = ecartsVersionBase({
+    compose: COMPOSE_BASE,
+    composeE2e: COMPOSE_E2E_BASE.replace('postgres:18', 'postgres:19'),
+    proprietes: '%test.argos.autre=1',
+  });
+  assert.deepEqual(ecarts, [
+    'argos-server/src/main/resources/application.properties (Dev Services) : aucune image postgres:<version> déclarée',
+    'e2e/compose.yaml (service postgres) : PostgreSQL 19, alors que compose.yaml déploie 18',
+  ]);
 });

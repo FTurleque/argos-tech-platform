@@ -14,6 +14,9 @@
 //     security_opt qui le contrediraient ;
 //   - chaque option de construction KC_* du Dockerfile de l'image Keycloak a la même valeur dans le bloc environment
 //     du service keycloak (« start --optimized » refuse ou signale une option d'exécution qui la contredit).
+// Version majeure de la base (EXP-27, changement encadrer-montee-majeure-postgres) :
+//   - l'image postgres du service postgres de compose.yaml, celle de e2e/compose.yaml et celle des Dev Services de test
+//     (quarkus.datasource.devservices.image-name) déclarent la même version majeure.
 // Usage : node scripts/verifier-configuration.mjs
 // Code de sortie : 0 sans écart, sans sortie ; 1 sinon, une ligne par écart sur la sortie d'erreur, nommant la variable
 // et le fichier où elle manque (guide compris), le service et la clé de durcissement en cause, ou l'option de Keycloak divergente.
@@ -50,6 +53,10 @@ export const FICHIER_IMAGE_KEYCLOAK = 'deploiement/keycloak/Dockerfile';
 export const SERVICE_KEYCLOAK = 'keycloak';
 // Options de construction de Keycloak figées par « kc.sh build » : ENV KC_*=valeur, sur une ou plusieurs lignes.
 const OPTION_CONSTRUCTION_KEYCLOAK = /\b(KC_[A-Z0-9_]+)=(\S+)/g;
+export const FICHIER_COMPOSE_E2E = 'e2e/compose.yaml';
+export const SERVICE_BASE = 'postgres';
+const IMAGE_BASE = /^postgres:(\S+)$/;
+const IMAGE_BASE_DEV_SERVICES = /^%test\.quarkus\.datasource\.devservices\.image-name=(\S+)\r?$/m;
 const CLES_INTERDITES_DANS_SERVICE = new Set(['cap_add', 'read_only', 'cap_drop', 'security_opt']);
 
 function lignesUtiles(texte) {
@@ -283,7 +290,42 @@ export function ecartsGuide({ proprietes, compose, guide }) {
   return [...new Set(ecarts)].sort((premier, second) => premier.localeCompare(second, 'fr'));
 }
 
-/** Écarts de parité, de couverture du guide, de durcissement puis d'options de Keycloak des fichiers du dépôt. */
+/** Version majeure d'une référence d'image postgres (« postgres:18 », « postgres:18.1-alpine ») ; undefined sinon. */
+export function versionMajeureBase(image) {
+  const correspondance = IMAGE_BASE.exec(sansGuillemets(image ?? ''));
+  return correspondance ? correspondance[1].split(/[.-]/)[0] : undefined;
+}
+
+/** Image déclarée par la clé « image » d'un service d'un fichier Compose ; undefined si absente. */
+export function imageService(compose, service) {
+  const ligneImage = clesServices(compose).get(service)?.find((contenu) => contenu.startsWith('image:'));
+  return ligneImage?.slice('image:'.length).trim();
+}
+
+/**
+ * Écarts de version majeure de la base entre compose.yaml, e2e/compose.yaml et les Dev Services de test : une
+ * déclaration absente ou une version différente de celle de compose.yaml.
+ */
+export function ecartsVersionBase({ compose, composeE2e, proprietes }) {
+  const declarations = [
+    { origine: `${FICHIER_COMPOSE} (service ${SERVICE_BASE})`, image: imageService(compose, SERVICE_BASE) },
+    { origine: `${FICHIER_COMPOSE_E2E} (service ${SERVICE_BASE})`, image: imageService(composeE2e, SERVICE_BASE) },
+    { origine: `${FICHIER_PROPRIETES} (Dev Services)`, image: IMAGE_BASE_DEV_SERVICES.exec(proprietes)?.[1] },
+  ];
+  const ecarts = declarations.filter((declaration) => versionMajeureBase(declaration.image) === undefined)
+    .map((declaration) => `${declaration.origine} : aucune image postgres:<version> déclarée`);
+  const reference = versionMajeureBase(declarations[0].image);
+  if (reference === undefined) return ecarts;
+  for (const declaration of declarations.slice(1)) {
+    const version = versionMajeureBase(declaration.image);
+    if (version !== undefined && version !== reference) {
+      ecarts.push(`${declaration.origine} : PostgreSQL ${version}, alors que ${FICHIER_COMPOSE} déploie ${reference}`);
+    }
+  }
+  return ecarts;
+}
+
+/** Écarts de parité, de couverture du guide, de durcissement, d'options de Keycloak et de version de la base du dépôt. */
 export function ecartsDepot(racine = RACINE) {
   const lire = (fichier) => readFileSync(join(racine, fichier), 'utf8');
   const compose = lire(FICHIER_COMPOSE);
@@ -293,6 +335,7 @@ export function ecartsDepot(racine = RACINE) {
     ...ecartsGuide({ proprietes, compose, guide: lire(FICHIER_GUIDE) }),
     ...ecartsDurcissement(compose),
     ...ecartsOptionsKeycloak(lire(FICHIER_IMAGE_KEYCLOAK), compose),
+    ...ecartsVersionBase({ compose, composeE2e: lire(FICHIER_COMPOSE_E2E), proprietes }),
   ];
 }
 

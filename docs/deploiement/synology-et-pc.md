@@ -296,6 +296,8 @@ sudo docker compose up -d --build
 
 Les migrations de base s'appliquent au démarrage d'Argos. Faites une sauvegarde avant chaque mise à jour.
 
+La version majeure de PostgreSQL est épinglée dans `compose.yaml` (`postgres:18`) : une mise à jour ne la change pas. Si le service `postgres` reste arrêté avec le message « Démarrage refusé : le volume contient des données PostgreSQL… », l'image ne correspond plus aux données du volume : suivez [Monter de version majeure de PostgreSQL](#monter-de-version-majeure-de-postgresql), ou revenez à l'image nommée par le message.
+
 ## Lire les journaux et les métriques
 
 Choix d'observabilité : [ADR-0036](../architecture/adr/0036-pile-observabilite-serveur.md) ; exigences EXP-13 à EXP-15 de la fiche [`exploitation-plateforme`](../specifications/exploitation-plateforme.md).
@@ -336,6 +338,33 @@ Un volume PostgreSQL créé avant [ADR-0035](../architecture/adr/0035-comptes-et
 7. Connectez-vous : votre mot de passe Keycloak et vos espaces sont ceux d'avant la migration. Supprimez la copie de l'ancien volume une fois l'installation vérifiée (`docker volume rm argos_argos-pgdata-avant-comptes`).
 
 Retour arrière : `docker compose --profile idp-local down`, `docker volume rm argos_argos-pgdata`, recréez `argos_argos-pgdata` et recopiez-y la copie (même commande `docker run`, source et destination inversées), remettez l'ancien `.env` et la version précédente du dépôt (`git checkout <révision>`), puis `docker compose --profile idp-local up -d --build`.
+
+## Monter de version majeure de PostgreSQL
+
+À partir de PostgreSQL 18, l'image range ses données dans un dossier propre à sa version majeure (`/var/lib/postgresql/<majeure>/docker` dans le volume `argos-pgdata`) : une autre version majeure ne voit pas les données de la précédente. Le service `postgres` démarre donc par une garde ([`verifier-version-donnees.sh`](../../deploiement/postgres/verifier-version-donnees.sh)) qui refuse de démarrer, sans rien créer ni modifier, quand le volume ne porte que les données d'une autre version majeure ; Argos et Keycloak, qui attendent PostgreSQL, restent alors arrêtés (EXP-27).
+
+La version épinglée est la même dans `compose.yaml`, dans `e2e/compose.yaml` et pour les tests du serveur (`quarkus.datasource.devservices.image-name` dans `application.properties`) ; `node scripts/verifier-configuration.mjs` refuse un écart. Renovate ne propose pas de nouvelle version majeure : la montée se décide et suit la procédure ci-dessous, par sauvegarde, volume neuf et restauration, le format des sauvegardes étant lisible d'une version majeure à l'autre. PostgreSQL 18 est maintenu jusqu'en novembre 2030 ([politique de versions](https://www.postgresql.org/support/versioning/)).
+
+Commandes en SSH sur le NAS (préfixe `sudo`) ou sur le PC, dans le dossier du déploiement ; `argos` est le nom du projet Compose, `<ancienne>` et `<nouvelle>` les versions majeures.
+
+1. Sauvegardez sous l'ancienne version, pile en service : `sh scripts/sauvegarder-base.sh`. Notez l'horodatage affiché ; avec le profil `idp-local`, vérifiez que l'archive `keycloak` existe. Gardez la clé privée de [Clé de chiffrement](#clé-de-chiffrement) à portée.
+2. Arrêtez la pile et copiez l'ancien volume pour le retour arrière :
+
+   ```bash
+   docker compose --profile idp-local down
+   docker volume create argos_argos-pgdata-avant-montee
+   docker run --rm -v argos_argos-pgdata:/source:ro -v argos_argos-pgdata-avant-montee:/copie postgres:<ancienne>      sh -c 'cp -a /source/. /copie/'
+   docker volume rm argos_argos-pgdata
+   ```
+
+3. Passez à la nouvelle image : `image: postgres:<nouvelle>` dans `compose.yaml` (version du dépôt qui l'apporte, ou modification locale), puis `docker compose pull postgres`.
+4. Créez l'instance neuve, puis restaurez : `docker compose up -d --wait postgres`, puis `sh scripts/restaurer-base.sh <horodatage> /chemin/vers/argos-sauvegardes.age-key`.
+5. Démarrez Keycloak, puis Argos : `docker compose --profile idp-local up -d --wait keycloak`, puis `docker compose --profile idp-local up -d`.
+6. Vérifiez : connexion avec votre mot de passe Keycloak, espaces et projets retrouvés, `docker compose ps` sans service en échec. Faites une première sauvegarde sous la nouvelle version, puis supprimez la copie (`docker volume rm argos_argos-pgdata-avant-montee`) une fois l'installation vérifiée.
+
+Retour arrière : `docker compose --profile idp-local down`, `docker volume rm argos_argos-pgdata`, recréez `argos_argos-pgdata` et recopiez-y la copie (même commande `docker run`, source et destination inversées), remettez `image: postgres:<ancienne>`, puis `docker compose --profile idp-local up -d`.
+
+L'exercice R-6c de [`recette-poste.md`](recette-poste.md) rejoue cette procédure sur une pile isolée.
 
 ## Client desktop
 
