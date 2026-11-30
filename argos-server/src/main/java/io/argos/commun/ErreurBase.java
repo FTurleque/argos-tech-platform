@@ -3,10 +3,11 @@ package io.argos.commun;
 import java.sql.SQLException;
 
 /**
- * Échec d'accès à la base de données, cause SQL conservée. Les refus attendus de la base (unicité, clé étrangère,
- * droit) se reconnaissent ici, à partir de l'état SQL de la cause.
+ * Échec d'accès à la base de données, cause SQL conservée : la panne que les frontières d'erreur reconnaissent à ce
+ * type (arc42 §8.5). Les refus attendus de la base (unicité, clé étrangère, droit) se reconnaissent ici, à partir de
+ * l'état SQL de la cause.
  */
-public class ErreurBase extends IllegalStateException {
+public class ErreurBase extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 

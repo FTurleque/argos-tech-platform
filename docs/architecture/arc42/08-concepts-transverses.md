@@ -187,6 +187,27 @@ Une **frontière d'erreur** est le point où un traitement itère sur des unité
 5. `InterruptedException` rétablit l'indicateur d'interruption ; `Error` n'est pas capturée.
 6. Chaque frontière a un test qui simule une erreur imprévue autre que la panne d'accès aux données.
 
+**Type de la panne d'accès aux données** ([DÉCISION] du porteur du projet, 2026-11-29 ; changement `traduire-erreurs-jdbc-domaine`, AUD-QUA-26). La panne est une `commun.ErreurBase`, qui dérive de `RuntimeException`, ou une `QuarkusTransactionException` là où la frontière ouvre ou valide elle-même une transaction. Une frontière la capture sous ces types. Une `IllegalStateException` est une erreur imprévue (incohérence de données, sérialisation, erreur de programmation) : elle suit la règle 2 ou 3. `CapturesEtatIllegalTest` refuse toute capture d'`IllegalStateException` dans `io.argos`, hors d'une liste fermée où chaque entrée porte sa raison (API tierce qui la lève pour un cas prévu).
+
+D-23 — Question : quelle erreur une frontière traite-t-elle comme prévue ?
+
+```mermaid
+classDiagram
+    class RuntimeException
+    class IllegalStateException
+    class ErreurBase {
+        +violationUnicite()
+        +violationCleEtrangere()
+        +droitRefuse()
+    }
+    class QuarkusTransactionException
+    RuntimeException <|-- IllegalStateException
+    RuntimeException <|-- ErreurBase
+    RuntimeException <|-- QuarkusTransactionException
+    note for ErreurBase "panne d'accès aux données : prévue, journalisée, comptée"
+    note for IllegalStateException "hors base : imprévue, journalisée, retenue puis relancée"
+```
+
 Inventaire des frontières :
 
 | Frontière | Module | Unité isolée | Test |
@@ -241,7 +262,7 @@ Le schéma est versionné par des migrations SQL Flyway appliquées au démarrag
 
 Comptes de base (ADR-0035, Proposé ; EXP-05) : Flyway applique les migrations sous le propriétaire de la base (`quarkus.flyway.username`, `ARGOS_DB_OWNER`) ; l'application se connecte avec un rôle distinct (`ARGOS_DB_USER`), ni superutilisateur, ni propriétaire, ni BYPASSRLS. Ce rôle bascule sur `argos_app` dans les transactions d'un utilisateur et hérite d'`argos_technique` pour les traitements de plateforme : DML sur toutes les tables sauf `flyway_schema_history`, aucun droit sur le schéma, et sur chaque table sous RLS une politique `<table>_technique` ouverte seulement hors contexte utilisateur (`argos_hors_contexte_utilisateur()`). Les privilèges par défaut donnent ces droits aux objets des migrations suivantes ; une nouvelle table sous RLS reçoit la politique technique dans sa migration (contrôle : `RolesBaseTest`). Les tests Maven et la pile e2e emploient les mêmes rôles, créés par `deploiement/postgres/initialiser-bases.sh`.
 
-**Accès aux données et transactions (ADR-0037)** : le SQL reste explicite, sans ORM. L'utilitaire commun `io.argos.commun.Jdbc` (`lister`, `unique`, `modifier`, sur une connexion donnée ou prise à la source de données) et les convertisseurs `Conversions` (instant, UTC, troncature) portent le squelette JDBC et une seule traduction de `SQLException` en `ErreurBase`. Les modules `signal`, `impact` et `alerting` l'emploient ; les autres modules gardent leur JDBC brut jusqu'à leurs changements propres. Il n'existe qu'un modèle transactionnel : JTA (`@Transactional`, `QuarkusTransaction`, ou `ContexteBase.executer` qui ouvre une transaction neuve et applique le contexte RLS) ; aucune classe n'appelle `Connection.setAutoCommit`, `commit` ni `rollback` (`TransactionsJtaTest`). Pour annuler une transaction `QuarkusTransaction` sans erreur applicative, le code lance une exception interne sans trace et la rattrape hors de la transaction. Chaque table a un module propriétaire (§5.3.1) ; une lecture étrangère passe par un service du propriétaire ou par une vue SQL qu'il publie (`compte_nom_public`, V23, `security_invoker`), et `ProprieteTablesTest` vérifie le SQL des modules.
+**Accès aux données et transactions (ADR-0037)** : le SQL reste explicite, sans ORM. L'utilitaire commun `io.argos.commun.Jdbc` (`lister`, `unique`, `modifier`, sur une connexion donnée ou prise à la source de données ; `modifierParLot` pour une écriture par lot ; `surConnexion`, `ouvrir` et `fermer` pour un travail qui garde la connexion) et les convertisseurs `Conversions` (instant, UTC, troncature) portent le squelette JDBC et une seule traduction de `SQLException` en `ErreurBase`, adoptés par tous les modules. Un refus attendu de la base se reconnaît sur l'`ErreurBase` (`violationUnicite`, `violationCleEtrangere`, `droitRefuse`), que le module traduit en erreur du domaine. Aucune classe hors d'`io.argos.commun` ne prépare d'instruction ni d'appel SQL (`AccesJdbcCommunTest`). Il n'existe qu'un modèle transactionnel : JTA (`@Transactional`, `QuarkusTransaction`, ou `ContexteBase.executer` qui ouvre une transaction neuve et applique le contexte RLS) ; aucune classe n'appelle `Connection.setAutoCommit`, `commit` ni `rollback` (`TransactionsJtaTest`). Pour annuler une transaction `QuarkusTransaction` sans erreur applicative, le code lance une exception interne sans trace et la rattrape hors de la transaction. Chaque table a un module propriétaire (§5.3.1) ; une lecture étrangère passe par un service du propriétaire ou par une vue SQL qu'il publie (`compte_nom_public`, V23, `security_invoker`), et `ProprieteTablesTest` vérifie le SQL des modules.
 
 Liste à jour des migrations, dans `argos-server/src/main/resources/db/migration/` (état au 2026-11-24). ADR-0032 porte la décision et décrit V1 à V16, état de sa date d'acceptation ; il n'est pas modifié et cette liste tient l'inventaire à jour des migrations ([DÉCISION] du porteur du projet, 2026-11-19). V18 à V20 appartiennent au changement `automatiser-chaine-veille` (V18 volet A, V19 volet B, V20 volet C), intégrés ensemble et appliqués dans cet ordre ; V21 appartient au changement `optimiser-ma-veille`, V22 au changement `fiabiliser-sauvegarde-et-roles-base`. V26 est attribuée au changement `retenir-importer-et-paginer` ; la prochaine migration porte le numéro V29. Une migration fusionnée ne se modifie pas : l'intégration continue (§8.11) fait échouer toute pull request qui modifie, renomme ou supprime un fichier existant de ce dossier (statut autre que « ajout » dans `git diff --name-status` contre la base de la branche ; contre l'état précédent de `main` pour un push, ou contre le commit parent si cet état est absent de l'historique), et la correction passe par une nouvelle migration (ADR-0032). Flyway refuse une migration de numéro inférieur à la dernière appliquée (`out-of-order` désactivé) : une base persistante ne reçoit que des branches intégrées.
 
