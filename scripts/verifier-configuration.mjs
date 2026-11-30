@@ -5,6 +5,7 @@
 //     et figure dans .env.example ;
 //   - toute variable interpolée par compose.yaml (${NOM}, ${NOM:-défaut}, ${NOM:?message}) figure dans .env.example.
 // Une variable figure dans .env.example si une ligne « NOM=… » ou « # NOM=… » la déclare (réglage facultatif commenté).
+// Secrets déclarés sans valeur : .env.example ne renseigne aucune valeur pour les variables de SECRETS_SANS_VALEUR.
 // Couverture du guide de déploiement (critère de sortie du sprint 12, AUD-DOC-03) :
 //   - toute variable ARGOS_* lue par le serveur en production ou interpolée par compose.yaml est citée entre accents
 //     graves (`ARGOS_…`) dans docs/deploiement/synology-et-pc.md.
@@ -29,6 +30,9 @@ export const FICHIER_COMPOSE = 'compose.yaml';
 export const FICHIER_MODELE = '.env.example';
 export const SERVICE_APPLICATIF = 'argos';
 export const FICHIER_GUIDE = 'docs/deploiement/synology-et-pc.md';
+
+/** Secrets de déploiement que le modèle versionné déclare sans aucune valeur. */
+export const SECRETS_SANS_VALEUR = ['ARGOS_NVD_API_KEY'];
 
 const VARIABLE_ARGOS = /\$\{(ARGOS_[A-Z0-9_]+)/g;
 // « $${NOM} » est un dollar échappé (variable lue par le conteneur, pas par Compose) : il est ignoré.
@@ -130,6 +134,18 @@ export function variablesModele(modele) {
     if (declaration) variables.add(declaration[1]);
   }
   return variables;
+}
+
+/** Écarts des secrets : une phrase par variable de {@link SECRETS_SANS_VALEUR} renseignée, même en commentaire. */
+export function ecartsSecrets(modele) {
+  const renseignees = new Set();
+  for (const ligne of modele.split(/\r?\n/)) {
+    const [declaration, nom] = DECLARATION_MODELE.exec(ligne.trim()) ?? [];
+    if (nom && SECRETS_SANS_VALEUR.includes(nom) && ligne.trim().slice(declaration.length).trim() !== '') {
+      renseignees.add(`${nom} : secret renseigné dans ${FICHIER_MODELE}, qui le déclare sans valeur`);
+    }
+  }
+  return [...renseignees];
 }
 
 /** Lignes utiles d'un bloc de premier niveau de compose.yaml (« nom: » en colonne 0), sans sa ligne de titre. */
@@ -283,13 +299,15 @@ export function ecartsGuide({ proprietes, compose, guide }) {
   return [...new Set(ecarts)].sort((premier, second) => premier.localeCompare(second, 'fr'));
 }
 
-/** Écarts de parité, de couverture du guide, de durcissement puis d'options de Keycloak des fichiers du dépôt. */
+/** Écarts de parité, de secrets, de couverture du guide, de durcissement puis d'options de Keycloak des fichiers du dépôt. */
 export function ecartsDepot(racine = RACINE) {
   const lire = (fichier) => readFileSync(join(racine, fichier), 'utf8');
   const compose = lire(FICHIER_COMPOSE);
   const proprietes = lire(FICHIER_PROPRIETES);
+  const modele = lire(FICHIER_MODELE);
   return [
-    ...ecartsParite({ proprietes, compose, modele: lire(FICHIER_MODELE) }),
+    ...ecartsParite({ proprietes, compose, modele }),
+    ...ecartsSecrets(modele),
     ...ecartsGuide({ proprietes, compose, guide: lire(FICHIER_GUIDE) }),
     ...ecartsDurcissement(compose),
     ...ecartsOptionsKeycloak(lire(FICHIER_IMAGE_KEYCLOAK), compose),

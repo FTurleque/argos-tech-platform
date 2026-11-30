@@ -2,10 +2,14 @@ package io.argos.vulnintel;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Pattern;
 
 import javax.sql.DataSource;
@@ -30,11 +34,15 @@ import io.argos.signal.SignalQueries;
 /**
  * Enrichit les signaux par les sources secondaires à partir de leurs identifiants CVE (COL-04, ADR-0039).
  *
- * <p>L'enregistrement d'un signal le place dans la file d'enrichissement ({@link FileEnrichissement}) : la
+ * <p>L'enregistrement d'un signal à CVE le place dans la file d'enrichissement ({@link FileEnrichissement}) : la
  * synchronisation n'attend aucune source secondaire (COL-04-S4). La tâche {@link TraitementEnrichissements} appelle
- * {@link #enrich(UUID)} hors de toute transaction ; un signal dont une source n'a pas répondu reste en file et est
- * repris (COL-04-S3), et {@link #retryMissing(int)} replace en file les signaux à CVE restés sans enrichissement.
+ * {@link #enrich(UUID, Instant)} hors de toute transaction ; un signal dont une source n'a pas répondu reste en file et
+ * est repris (COL-04-S3), et {@link #retryMissing(int)} replace en file les signaux à CVE restés sans enrichissement.
  * Les données sont rattachées au signal existant ; aucune source secondaire ne crée de signal (COL-04-S2).
+ *
+ * <p>Une source à débit borné ({@link SourceADebitBorne}) peut différer une requête (COL-16). Les CVE qui ont obtenu
+ * sa réponse pour la demande en cours sont tenues en mémoire jusqu'à {@link #oublier(UUID)} : un signal qui en porte
+ * plus qu'une fenêtre n'en admet progresse d'un passage à l'autre. Après un redémarrage, elles sont réinterrogées.
  */
 @ApplicationScoped
 public class Enricher {
@@ -45,6 +53,20 @@ public class Enricher {
     /** Donnée d'enrichissement rattachée à un signal. */
     public record EnrichmentView(String source, String reference, String data, Instant fetchedAt) {
     }
+
+    /** Sources indisponibles et, si une source à débit borné a différé une requête, l'instant à partir duquel réessayer. */
+    public record Resultat(List<String> indisponibles, Optional<Instant> differeJusqua) {
+    }
+
+    /** Requête à une source à débit borné. */
+    private record Requete(String source, String cve) {
+    }
+
+    /** Requêtes qui ont obtenu une réponse depuis la demande {@code demandeLe}. */
+    private record Servies(Instant demandeLe, Set<Requete> requetes) {
+    }
+
+    private final Map<UUID, Servies> servies = new ConcurrentHashMap<>();
 
     @Inject
     Clock horloge;
@@ -75,27 +97,57 @@ public class Enricher {
     }
 
     /**
-     * Interroge chaque source pour chaque CVE du signal et enregistre leurs données, chacune dans sa transaction ;
-     * renvoie les sources indisponibles, sans doublon. Aucune transaction n'est ouverte pendant un appel à une source.
+     * Interroge chaque source pour chaque CVE du signal et enregistre leurs données, chacune dans sa transaction.
+     * Aucune transaction n'est ouverte pendant un appel à une source.
      */
-    public List<String> enrich(UUID signalId) {
-        Set<String> unavailable = new LinkedHashSet<>();
+    public Resultat enrich(UUID signalId, Instant demandeLe) {
+        Set<Requete> dejaServies = servies.compute(signalId, (signal, connues) ->
+                connues != null && connues.demandeLe().equals(demandeLe) ? connues : new Servies(demandeLe, new HashSet<>()))
+                .requetes();
+        Set<String> indisponibles = new LinkedHashSet<>();
+        Optional<Instant> differeJusqua = Optional.empty();
         for (String cve : signals.cveAliases(signalId)) {
             if (!CVE.matcher(cve).matches()) {
                 continue;
             }
             for (EnrichmentSource source : sources) {
-                try {
-                    for (EnrichmentSource.Finding finding : source.lookup(cve)) {
-                        stock.enregistrer(signalId, source.id(), finding);
-                    }
-                } catch (EnrichmentUnavailableException error) {
-                    unavailable.add(source.id());
-                    LOG.infof(error, "source %s indisponible pour %s : %s", source.id(), cve, error.getMessage());
+                Requete requete = new Requete(source.id(), cve);
+                if (dejaServies.contains(requete)) {
+                    continue;
+                }
+                Optional<Instant> refus = reserver(source);
+                if (refus.isPresent()) {
+                    differeJusqua = refus;
+                } else if (interroger(signalId, source, cve, indisponibles) && source instanceof SourceADebitBorne) {
+                    dejaServies.add(requete);
                 }
             }
         }
-        return List.copyOf(unavailable);
+        return new Resultat(List.copyOf(indisponibles), differeJusqua);
+    }
+
+    /** Le signal quitte la file : les réponses tenues pour sa demande sont abandonnées. */
+    public void oublier(UUID signalId) {
+        servies.remove(signalId);
+    }
+
+    /** Réserve la requête d'une source à débit borné ; vide si elle est accordée ou si le débit n'est pas borné. */
+    private static Optional<Instant> reserver(EnrichmentSource source) {
+        return source instanceof SourceADebitBorne bornee ? bornee.reserver() : Optional.empty();
+    }
+
+    /** Vrai si la source a répondu et que ses données sont enregistrées ; sinon elle rejoint {@code indisponibles}. */
+    private boolean interroger(UUID signalId, EnrichmentSource source, String cve, Set<String> indisponibles) {
+        try {
+            for (EnrichmentSource.Finding finding : source.lookup(cve)) {
+                stock.enregistrer(signalId, source.id(), finding);
+            }
+            return true;
+        } catch (EnrichmentUnavailableException error) {
+            indisponibles.add(source.id());
+            LOG.infof(error, "source %s indisponible pour %s : %s", source.id(), cve, error.getMessage());
+            return false;
+        }
     }
 
     /** Replace en file au plus {@code limit} signaux à CVE sans aucun enrichissement ; renvoie leur nombre. */

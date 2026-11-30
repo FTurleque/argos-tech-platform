@@ -216,6 +216,8 @@ services:
       # Propriétaires dont les dépôts sont lus avec le jeton de la forge ; vide avec un jeton : aucun dépôt lu.
       ARGOS_GITHUB_PROPRIETAIRES_ADMIS: ${ARGOS_GITHUB_PROPRIETAIRES_ADMIS:-}
       ARGOS_GITLAB_PROPRIETAIRES_ADMIS: ${ARGOS_GITLAB_PROPRIETAIRES_ADMIS:-}
+      # Clé d'API NVD facultative (secret) : 50 requêtes par 30 s vers NVD au lieu de 5.
+      ARGOS_NVD_API_KEY: ${ARGOS_NVD_API_KEY:-}
       # Planifications (expressions cron au fuseau ARGOS_ALERTES_FUSEAU ; « off » désactive la tâche).
       ARGOS_ALERTES_FUSEAU: ${ARGOS_ALERTES_FUSEAU:-Europe/Paris}
       ARGOS_INGESTION_PLANIFICATION_CADENCE: ${ARGOS_INGESTION_PLANIFICATION_CADENCE:-1h}

@@ -12,8 +12,10 @@ import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
 
 /**
- * File persistante des signaux à enrichir (table {@code enrichissement_attente}, COL-04, ADR-0039) : chaque
- * opération est une transaction courte, jamais ouverte pendant un appel à une source secondaire.
+ * File persistante des signaux à enrichir (table {@code enrichissement_attente}, COL-04, COL-15, COL-17, ADR-0039) :
+ * chaque opération est une transaction courte, jamais ouverte pendant un appel à une source secondaire. Seuls les
+ * signaux porteurs d'un identifiant CVE y entrent. Un signal abandonné y garde sa ligne, hors des passages et du
+ * rattrapage, jusqu'à une nouvelle demande.
  */
 @ApplicationScoped
 public class FileEnrichissement {
@@ -25,36 +27,48 @@ public class FileEnrichissement {
     public record Attente(UUID signalId, int tentatives, Instant demandeLe) {
     }
 
+    /** Nombre de signaux par état : échus, reportés à plus tard, abandonnés. */
+    public record Profondeur(long echus, long reportes, long abandonnes) {
+    }
+
     @Inject
     Jdbc jdbc;
 
     /**
-     * Place le signal en file, échu à {@code maintenant} ; un signal déjà en file devient échu sans perdre ses tentatives
-     * et porte la date de cette nouvelle demande.
+     * Place en file, échu à {@code maintenant}, un signal porteur d'un identifiant CVE ; sans effet sur un autre signal.
+     * Un signal déjà en file devient échu sans perdre ses tentatives et porte la date de cette nouvelle demande ; un
+     * signal abandonné est réactivé avec un compteur de tentatives à zéro.
      */
     @Transactional
     public void demander(UUID signalId, Instant maintenant) {
         jdbc.modifier("""
                 INSERT INTO enrichissement_attente (signal_id, demande_le, tentatives, prochain_essai_le)
-                VALUES (?, ?, 0, ?)
+                SELECT ?::uuid, ?::timestamptz, 0, ?::timestamptz
+                WHERE EXISTS (SELECT 1 FROM signal_alias a WHERE a.signal_id = ?::uuid AND a.alias LIKE 'CVE-%')
                 ON CONFLICT (signal_id) DO UPDATE SET demande_le = excluded.demande_le,
-                    prochain_essai_le = least(enrichissement_attente.prochain_essai_le, excluded.prochain_essai_le)
-                """, Jdbc.parametres(signalId, Conversions.utc(maintenant), Conversions.utc(maintenant)));
+                    tentatives = CASE WHEN enrichissement_attente.abandonne_le IS NULL
+                        THEN enrichissement_attente.tentatives ELSE 0 END,
+                    prochain_essai_le = CASE WHEN enrichissement_attente.abandonne_le IS NULL
+                        THEN least(enrichissement_attente.prochain_essai_le, excluded.prochain_essai_le)
+                        ELSE excluded.prochain_essai_le END,
+                    abandonne_le = NULL
+                """, Jdbc.parametres(signalId, Conversions.utc(maintenant), Conversions.utc(maintenant), signalId));
     }
 
-    /** Signaux échus à {@code maintenant}, les plus anciennement échus d'abord, au plus {@code lot}. */
+    /** Signaux échus à {@code maintenant} et non abandonnés, dernière demande d'abord, au plus {@code lot}. */
     @Transactional
     public List<Attente> echus(Instant maintenant, int lot) {
         return jdbc.lister("""
-                SELECT signal_id, tentatives, demande_le FROM enrichissement_attente WHERE prochain_essai_le <= ?
-                ORDER BY prochain_essai_le, signal_id LIMIT ?
+                SELECT signal_id, tentatives, demande_le FROM enrichissement_attente
+                WHERE abandonne_le IS NULL AND prochain_essai_le <= ?
+                ORDER BY demande_le DESC, signal_id LIMIT ?
                 """, Jdbc.parametres(Conversions.utc(maintenant), lot),
                 resultat -> new Attente(resultat.getObject(1, UUID.class), resultat.getInt(2), Conversions.instant(resultat, 3)));
     }
 
     /**
-     * Retire le signal de la file (toutes les sources ont répondu, ou ses tentatives sont épuisées), sauf s'il a été
-     * demandé de nouveau depuis sa lecture : il reste alors échu pour le passage suivant.
+     * Retire de la file le signal dont toutes les sources ont répondu, sauf s'il a été demandé de nouveau depuis sa
+     * lecture : il reste alors échu pour le passage suivant.
      */
     @Transactional
     public void terminer(FileEnrichissement.Attente attente) {
@@ -71,9 +85,41 @@ public class FileEnrichissement {
                 """, Jdbc.parametres(tentatives, Conversions.utc(prochainEssai), Conversions.couper(motif, MOTIF_MAX), signalId));
     }
 
+    /** Reporte à {@code prochainEssai}, sans compter de tentative, un signal dont une requête est différée. */
+    @Transactional
+    public void differer(UUID signalId, Instant prochainEssai) {
+        jdbc.modifier("UPDATE enrichissement_attente SET prochain_essai_le = ? WHERE signal_id = ?",
+                Jdbc.parametres(Conversions.utc(prochainEssai), signalId));
+    }
+
     /**
-     * Replace en file, au plus {@code limite}, les signaux à identifiant CVE qui n'ont aucun enrichissement et ne sont
-     * pas déjà en file ; renvoie leur nombre.
+     * Marque le signal abandonné à {@code maintenant}, avec son dernier motif, sauf s'il a été demandé de nouveau depuis
+     * sa lecture.
+     */
+    @Transactional
+    public void abandonner(FileEnrichissement.Attente attente, int tentatives, Instant maintenant, String motif) {
+        jdbc.modifier("""
+                UPDATE enrichissement_attente SET tentatives = ?, abandonne_le = ?, derniere_erreur = ?
+                WHERE signal_id = ? AND demande_le = ?
+                """, Jdbc.parametres(tentatives, Conversions.utc(maintenant), Conversions.couper(motif, MOTIF_MAX),
+                attente.signalId(), Conversions.utc(attente.demandeLe())));
+    }
+
+    /** Profondeur de la file à {@code maintenant}, par état. */
+    @Transactional
+    public Profondeur profondeur(Instant maintenant) {
+        return jdbc.unique("""
+                SELECT count(*) FILTER (WHERE abandonne_le IS NULL AND prochain_essai_le <= ?),
+                       count(*) FILTER (WHERE abandonne_le IS NULL AND prochain_essai_le > ?),
+                       count(*) FILTER (WHERE abandonne_le IS NOT NULL)
+                FROM enrichissement_attente
+                """, Jdbc.parametres(Conversions.utc(maintenant), Conversions.utc(maintenant)),
+                resultat -> new Profondeur(resultat.getLong(1), resultat.getLong(2), resultat.getLong(3))).orElseThrow();
+    }
+
+    /**
+     * Replace en file, au plus {@code limite}, les signaux à identifiant CVE qui n'ont aucun enrichissement et n'ont
+     * aucune ligne dans la file (un signal abandonné en a une) ; renvoie leur nombre.
      */
     @Transactional
     public int rattraper(Instant maintenant, int limite) {

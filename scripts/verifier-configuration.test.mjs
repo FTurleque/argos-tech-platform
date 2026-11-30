@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   clesServices, ecartsDepot, ecartsDurcissement, ecartsGuide, ecartsOptionsKeycloak, ecartsParite,
-  optionsConstructionKeycloak, variablesGuide,
+  ecartsSecrets, optionsConstructionKeycloak, variablesGuide,
   variablesInterpolees, variablesProduction, variablesService,
 } from './verifier-configuration.mjs';
 
@@ -71,6 +71,22 @@ test('une variable interpolée par Compose mais absente du modèle est nommée',
   const compose = `${COMPOSE}\n  ollama:\n    mem_limit: \${ARGOS_OLLAMA_MEM_LIMIT:-3g}`;
   assert.deepEqual(ecartsParite({ proprietes: PROPRIETES, compose, modele: MODELE }),
     ['ARGOS_OLLAMA_MEM_LIMIT : interpolée par compose.yaml, absente de .env.example']);
+});
+
+test('COL-16-S3 : la clé NVD lue mais non transmise est nommée, comme toute variable de production', () => {
+  const proprietes = `${PROPRIETES}\nargos.sources.nvd.api-key=\${ARGOS_NVD_API_KEY:}`;
+  assert.deepEqual(ecartsParite({ proprietes, compose: COMPOSE, modele: `${MODELE}\nARGOS_NVD_API_KEY=` }), [
+    'ARGOS_NVD_API_KEY : lue par argos-server/src/main/resources/application.properties, absente du bloc '
+      + 'environment du service argos de compose.yaml',
+  ]);
+});
+
+test('COL-16-S3 : une valeur renseignée pour la clé NVD dans le modèle est signalée, même commentée', () => {
+  assert.deepEqual(ecartsSecrets(`${MODELE}\nARGOS_NVD_API_KEY=\n# ARGOS_NVD_API_KEY=`), []);
+  for (const ligne of ['ARGOS_NVD_API_KEY=0000-factice', '# ARGOS_NVD_API_KEY=0000-factice']) {
+    assert.deepEqual(ecartsSecrets(`${MODELE}\n${ligne}`),
+      ['ARGOS_NVD_API_KEY : secret renseigné dans .env.example, qui le déclare sans valeur']);
+  }
 });
 
 const FRAGMENT = [
