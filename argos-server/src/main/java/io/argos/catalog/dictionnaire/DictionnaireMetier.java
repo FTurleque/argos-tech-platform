@@ -6,6 +6,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -23,6 +24,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import io.argos.workspace.LectureMembres;
+import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
 import io.argos.commun.ErreurBase;
 import io.argos.commun.ContexteBase;
@@ -163,27 +165,14 @@ public class DictionnaireMetier {
         Set<Regle> valides = valider(regles);
         return base.executer(new Contexte(compte, null, espace), connexion -> {
             exiger(connexion, espace, codeNormalise);
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "DELETE FROM regle_dictionnaire WHERE espace_id = ? AND domaine = ?")) {
-                requete.setObject(1, espace);
-                requete.setString(2, codeNormalise);
-                requete.executeUpdate();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement("""
+            Jdbc.modifier(connexion, "DELETE FROM regle_dictionnaire WHERE espace_id = ? AND domaine = ?",
+                    Jdbc.parametres(espace, codeNormalise));
+            OffsetDateTime maintenant = Conversions.utc(horloge.instant());
+            Jdbc.modifierParLot(connexion, """
                     INSERT INTO regle_dictionnaire (espace_id, domaine, type, valeur, modifie_par, modifie_le)
                     VALUES (?, ?, ?, ?, argos_compte_courant(), ?)
-                    """)) {
-                Timestamp maintenant = Timestamp.from(horloge.instant());
-                for (Regle regle : valides) {
-                    requete.setObject(1, espace);
-                    requete.setString(2, codeNormalise);
-                    requete.setString(3, regle.type().name());
-                    requete.setString(4, regle.valeur());
-                    requete.setTimestamp(5, maintenant);
-                    requete.addBatch();
-                }
-                requete.executeBatch();
-            }
+                    """, valides,
+                    regle -> Jdbc.parametres(espace, codeNormalise, regle.type().name(), regle.valeur(), maintenant));
             return exiger(connexion, espace, codeNormalise);
         });
     }
@@ -206,25 +195,13 @@ public class DictionnaireMetier {
                             "Un expert doit être membre contributeur ou administrateur de l'espace.", "comptes");
                 }
             }
-            try (PreparedStatement requete = connexion.prepareStatement("DELETE FROM expert_domaine WHERE espace_id = ? AND domaine = ?")) {
-                requete.setObject(1, espace);
-                requete.setString(2, codeNormalise);
-                requete.executeUpdate();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement("""
+            Jdbc.modifier(connexion, "DELETE FROM expert_domaine WHERE espace_id = ? AND domaine = ?",
+                    Jdbc.parametres(espace, codeNormalise));
+            OffsetDateTime maintenant = Conversions.utc(horloge.instant());
+            Jdbc.modifierParLot(connexion, """
                     INSERT INTO expert_domaine (espace_id, domaine, compte_id, modifie_par, modifie_le)
                     VALUES (?, ?, ?, argos_compte_courant(), ?)
-                    """)) {
-                Timestamp maintenant = Timestamp.from(horloge.instant());
-                for (UUID expert : distincts) {
-                    requete.setObject(1, espace);
-                    requete.setString(2, codeNormalise);
-                    requete.setObject(3, expert);
-                    requete.setTimestamp(4, maintenant);
-                    requete.addBatch();
-                }
-                requete.executeBatch();
-            }
+                    """, distincts, expert -> Jdbc.parametres(espace, codeNormalise, expert, maintenant));
             return exiger(connexion, espace, codeNormalise);
         });
     }

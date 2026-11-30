@@ -99,8 +99,16 @@ class ConservationAlertesTest {
         return baseDeTest.uuid("SELECT id FROM signal WHERE external_id = ?", id);
     }
 
-    private void vieillirLesAlertes(String filtre, int jours) {
-        baseDeTest.exec("UPDATE alerte SET cree_le = now() - make_interval(days => " + jours + ") WHERE " + filtre);
+    private void vieillirLesAlertes(int jours) {
+        baseDeTest.exec("UPDATE alerte SET cree_le = now() - make_interval(days => ?)", jours);
+    }
+
+    private void vieillirLesResumes(int jours) {
+        baseDeTest.exec("UPDATE alerte SET cree_le = now() - make_interval(days => ?) WHERE nature = 'DAILY'", jours);
+    }
+
+    private void vieillir(UUID alerte, int jours) {
+        baseDeTest.exec("UPDATE alerte SET cree_le = now() - make_interval(days => ?) WHERE id = ?", jours, alerte);
     }
 
     private long purger() {
@@ -123,7 +131,7 @@ class ConservationAlertesTest {
         abonnement("SEVERITY", "HIGH", "immediate");
         UUID signal = publier(AVIS, "CRITICAL", "1.3.0");
         assertEquals(1, immediates(signal));
-        vieillirLesAlertes("true", 400);
+        vieillirLesAlertes(400);
 
         assertEquals(0, purger());
         publier(AVIS, "CRITICAL", "1.4.0");
@@ -141,8 +149,9 @@ class ConservationAlertesTest {
         assertEquals(1, resume.size());
         UUID annuleeEchue = alerteAnnulee("GHSA-ANNULEE-ECHUE");
         UUID annuleeRecente = alerteAnnulee("GHSA-ANNULEE-RECENTE");
-        vieillirLesAlertes("id = '" + resume.get(0) + "' OR id = '" + annuleeEchue + "'", ANCIENNE_JOURS);
-        vieillirLesAlertes("id = '" + annuleeRecente + "'", RECENTE_JOURS);
+        vieillir(resume.get(0), ANCIENNE_JOURS);
+        vieillir(annuleeEchue, ANCIENNE_JOURS);
+        vieillir(annuleeRecente, RECENTE_JOURS);
 
         assertEquals(3, purger(), "un élément de résumé, le résumé et l'alerte annulée échue");
 
@@ -173,7 +182,7 @@ class ConservationAlertesTest {
         abonnement("TECHNOLOGY", "java", "daily");
         UUID signal = publier(AVIS, "LOW", "1.3.0");
         assertEquals(1, composerDemain().size());
-        vieillirLesAlertes("nature = 'DAILY'", ANCIENNE_JOURS);
+        vieillirLesResumes(ANCIENNE_JOURS);
         purger();
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM alerte WHERE nature = 'DAILY'"));
 
@@ -183,7 +192,7 @@ class ConservationAlertesTest {
 
         publier(AVIS, "CRITICAL", "1.5.0");
         assertEquals(1, immediates(signal));
-        vieillirLesAlertes("true", ANCIENNE_JOURS);
+        vieillirLesAlertes(ANCIENNE_JOURS);
         purger();
         publier(AVIS, "CRITICAL", "1.6.0");
 

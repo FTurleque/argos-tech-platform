@@ -25,7 +25,17 @@ public class AvisImpactants {
     public record Avis(UUID signalId, Instant date) {
     }
 
-    private static final String ACTIFS_DES_ESPACES = " i.workspace_id = ANY (?) AND i.state IN ('OUVERT', 'CONFIRME')";
+    private static final String PREMIERS = """
+            SELECT s.id, coalesce(s.published_at, s.modified_at) AS date_avis FROM signal_public s
+            WHERE EXISTS (SELECT 1 FROM project_impact i WHERE i.signal_id = s.id AND i.workspace_id = ANY (?)
+                            AND i.state IN ('OUVERT', 'CONFIRME'))
+            ORDER BY date_avis DESC, s.id LIMIT ?
+            """;
+
+    private static final String NOMBRE_HORS_EXCLUS = """
+            SELECT count(DISTINCT i.signal_id) FROM project_impact i
+            WHERE i.workspace_id = ANY (?) AND i.state IN ('OUVERT', 'CONFIRME') AND i.signal_id <> ALL (?)
+            """;
 
     @Inject
     ContexteBase contexteBase;
@@ -35,10 +45,7 @@ public class AvisImpactants {
      * base est celui de leur forme textuelle).
      */
     public List<Avis> premiers(UUID accountId, Set<UUID> espaces, long nombre) {
-        return contexteBase.executer(ContexteBase.Contexte.duCompte(accountId), connexion -> Jdbc.lister(connexion,
-                "SELECT s.id, coalesce(s.published_at, s.modified_at) AS date_avis FROM signal_public s"
-                        + " WHERE EXISTS (SELECT 1 FROM project_impact i WHERE i.signal_id = s.id AND" + ACTIFS_DES_ESPACES
-                        + ") ORDER BY date_avis DESC, s.id LIMIT ?",
+        return contexteBase.executer(ContexteBase.Contexte.duCompte(accountId), connexion -> Jdbc.lister(connexion, PREMIERS,
                 Jdbc.parametres(new Jdbc.Tableau("uuid", espaces), nombre),
                 resultat -> new Avis(resultat.getObject(1, UUID.class), Conversions.instant(resultat, 2))));
     }
@@ -46,9 +53,7 @@ public class AvisImpactants {
     /** Nombre d'avis impactants distincts, ceux de {@code exclus} non comptés. */
     public long compterHors(UUID accountId, Set<UUID> espaces, Collection<UUID> exclus) {
         return contexteBase.executer(ContexteBase.Contexte.duCompte(accountId), connexion -> Jdbc.unique(connexion,
-                "SELECT count(DISTINCT i.signal_id) FROM project_impact i WHERE" + ACTIFS_DES_ESPACES
-                        + " AND i.signal_id <> ALL (?)",
-                Jdbc.parametres(new Jdbc.Tableau("uuid", espaces), new Jdbc.Tableau("uuid", exclus)),
+                NOMBRE_HORS_EXCLUS, Jdbc.parametres(new Jdbc.Tableau("uuid", espaces), new Jdbc.Tableau("uuid", exclus)),
                 resultat -> resultat.getLong(1)).orElse(0L));
     }
 }

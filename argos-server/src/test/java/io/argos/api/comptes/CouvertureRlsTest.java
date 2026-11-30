@@ -66,6 +66,17 @@ class CouvertureRlsTest {
     @Inject
     ContexteBase base;
 
+    /** Vue accordée à argos_app qui lit une table cloisonnée → comptage de ses lignes. */
+    private static final Map<String, String> VUES_CLOISONNEES = Map.of(
+            "actualite_public", "SELECT count(*) FROM actualite_public",
+            "compte_nom_public", "SELECT count(*) FROM compte_nom_public",
+            "composant_public", "SELECT count(*) FROM composant_public",
+            "espace_nom_public", "SELECT count(*) FROM espace_nom_public",
+            "projet_public", "SELECT count(*) FROM projet_public");
+
+    /** Vue accordée à argos_app qui lit une donnée de référence globale. */
+    private static final String VUE_GLOBALE = "signal_public";
+
     /** État RLS d'une table accessible à argos_app. */
     record Table(String nom, boolean rls, boolean politique, boolean perimetre, boolean lecture) {
     }
@@ -160,14 +171,13 @@ class CouvertureRlsTest {
                 WHERE n.nspname = 'public' AND c.relkind = 'v' AND has_table_privilege('argos_app', c.oid, 'SELECT')
                 ORDER BY c.relname
                 """);
-        assertEquals(List.of("compte_nom_public", "composant_public", "espace_nom_public", "projet_public",
-                "actualite_public", "signal_public").stream().sorted().toList(), accordees,
+        Set<String> attendues = new TreeSet<>(VUES_CLOISONNEES.keySet());
+        attendues.add(VUE_GLOBALE);
+        assertEquals(List.copyOf(attendues), accordees,
                 "vues accordées à argos_app : celles lues sous le contexte d'un utilisateur");
-        for (String vue : accordees) {
-            if (!"signal_public".equals(vue)) {
-                assertEquals(0L, (long) base.executer(SANS_CONTEXTE,
-                        connexion -> compter(connexion, "SELECT count(*) FROM " + identifiant(vue))), vue);
-            }
+        for (Map.Entry<String, String> vue : VUES_CLOISONNEES.entrySet()) {
+            assertEquals(0L, (long) base.executer(SANS_CONTEXTE, connexion -> compter(connexion, vue.getValue())),
+                    vue.getKey());
         }
     }
 

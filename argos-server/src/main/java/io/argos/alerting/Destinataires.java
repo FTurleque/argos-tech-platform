@@ -40,7 +40,7 @@ public class Destinataires {
         return lire("""
                 SELECT DISTINCT c.id, c.email FROM appartenance_public a JOIN compte_courriel_public c ON c.id = a.compte_id
                 WHERE a.espace_id = ANY (?) ORDER BY c.id
-                """, requete -> requete.setArray(1, requete.getConnection().createArrayOf("uuid", espaces.toArray())));
+                """, Jdbc.parametres(new Jdbc.Tableau("uuid", espaces)));
     }
 
     /** Membre d'au moins un espace concerné, avec tous les espaces dont il est membre au moment de la lecture. */
@@ -64,7 +64,7 @@ public class Destinataires {
                 FROM compte_courriel_public c JOIN appartenance_public a ON a.compte_id = c.id
                 WHERE c.id IN (SELECT m.compte_id FROM appartenance_public m WHERE m.espace_id = ANY (?))
                 GROUP BY c.id, c.email ORDER BY c.id
-                """, requete -> requete.setArray(1, requete.getConnection().createArrayOf("uuid", espaces.toArray())),
+                """, Jdbc.parametres(new Jdbc.Tableau("uuid", espaces)),
                 resultat -> new Membre(new Destinataire(resultat.getObject(1, UUID.class), resultat.getString(2)),
                         Set.copyOf(Arrays.asList((UUID[]) resultat.getArray(3).getArray()))));
     }

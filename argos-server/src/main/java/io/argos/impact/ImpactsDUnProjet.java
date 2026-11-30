@@ -20,8 +20,23 @@ import io.argos.commun.Jdbc;
 @ApplicationScoped
 public class ImpactsDUnProjet {
 
-    private static final String ACTIFS_DU_PROJET =
-            " WHERE i.project_id = ? AND i.workspace_id = ANY (?) AND i.state IN ('OUVERT', 'CONFIRME')";
+    private static final String DECOMPTE_PAR_NIVEAU = """
+            SELECT i.level, count(*) FROM project_impact i
+            WHERE i.project_id = ? AND i.workspace_id = ANY (?) AND i.state IN ('OUVERT', 'CONFIRME')
+            GROUP BY i.level
+            """;
+
+    private static final String RECENTS = ImpactQueries.SELECT + """
+            WHERE i.project_id = ? AND i.workspace_id = ANY (?) AND i.state IN ('OUVERT', 'CONFIRME')
+            ORDER BY i.updated_at DESC, i.id LIMIT ?
+            """;
+
+    private static final String SIGNAUX_IMPACTANT = """
+            SELECT s.id FROM signal_public s
+            WHERE EXISTS (SELECT 1 FROM project_impact i WHERE i.signal_id = s.id AND i.project_id = ?
+                            AND i.workspace_id = ANY (?) AND i.state IN ('OUVERT', 'CONFIRME'))
+            ORDER BY s.modified_at DESC, s.id LIMIT ?
+            """;
 
     @Inject
     ContexteBase contexteBase;
@@ -30,7 +45,7 @@ public class ImpactsDUnProjet {
     public Map<String, Long> decompteParNiveau(UUID projectId, UUID accountId, Set<UUID> espaces) {
         Map<String, Long> decompte = new TreeMap<>();
         contexteBase.executer(ContexteBase.Contexte.duCompte(accountId), connexion -> Jdbc.lister(connexion,
-                "SELECT i.level, count(*) FROM project_impact i" + ACTIFS_DU_PROJET + " GROUP BY i.level",
+                DECOMPTE_PAR_NIVEAU,
                 Jdbc.parametres(projectId, uuids(espaces)),
                 resultat -> Map.entry(ImpactQueries.niveau(resultat.getString(1)).name(), resultat.getLong(2))))
                 .forEach(ligne -> decompte.put(ligne.getKey(), ligne.getValue()));
@@ -43,7 +58,7 @@ public class ImpactsDUnProjet {
      */
     public List<ImpactQueries.ImpactView> recents(UUID projectId, UUID accountId, Set<UUID> espaces, int nombreMax) {
         return contexteBase.executer(ContexteBase.Contexte.duCompte(accountId), connexion -> Jdbc.lister(connexion,
-                ImpactQueries.SELECT + ACTIFS_DU_PROJET + " ORDER BY i.updated_at DESC, i.id LIMIT ?",
+                RECENTS,
                 Jdbc.parametres(projectId, uuids(espaces), nombreMax), ImpactQueries::view));
     }
 
@@ -53,8 +68,7 @@ public class ImpactsDUnProjet {
      */
     public List<UUID> signauxImpactant(UUID projectId, UUID accountId, Set<UUID> espaces, int nombreMax) {
         return contexteBase.executer(ContexteBase.Contexte.duCompte(accountId), connexion -> Jdbc.lister(connexion,
-                "SELECT s.id FROM signal_public s WHERE EXISTS (SELECT 1 FROM project_impact i" + ACTIFS_DU_PROJET
-                        + " AND i.signal_id = s.id) ORDER BY s.modified_at DESC, s.id LIMIT ?",
+                SIGNAUX_IMPACTANT,
                 Jdbc.parametres(projectId, uuids(espaces), nombreMax),
                 resultat -> resultat.getObject(1, UUID.class)));
     }

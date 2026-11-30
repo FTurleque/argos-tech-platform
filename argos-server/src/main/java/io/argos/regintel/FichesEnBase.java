@@ -1,12 +1,9 @@
 package io.argos.regintel;
 
 import java.sql.Connection;
-import java.sql.Date;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
-import java.sql.Types;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -27,7 +24,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.argos.catalog.dictionnaire.LectureDomaines;
 import io.argos.aigateway.ReponseIa;
 import io.argos.commun.ContexteBase;
+import io.argos.commun.Conversions;
 import io.argos.commun.ContexteBase.Contexte;
+import io.argos.commun.Jdbc;
 
 /**
  * Lecture des fiches d'analyse sous la RLS (REG-05, REG-07) et implémentation du point d'extension
@@ -51,6 +50,9 @@ public class FichesEnBase implements FichesReglementaires {
             t.id, t.identifiant, t.nature, t.numero, t.nor, t.ministere, t.titre, t.date_publication, t.date_signature,
             t.date_effet, t.motif_date_effet, t.codes_ids, t.codes_libelles, t.articles_modifies, t.extrait,
             t.archive, t.collecte_le""";
+
+    private static final String FICHE_PAR_ID = "SELECT " + COLONNES_FICHE
+            + " FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id WHERE f.id = ?";
 
     /** Critères d'une liste de fiches ; chaque critère est facultatif. */
     public record Criteres(UUID espace, String domaine, String etatValidation, LocalDate effetDepuis,
@@ -133,7 +135,7 @@ public class FichesEnBase implements FichesReglementaires {
 
     // ------------------------------------------------------------------ lecture commune
 
-    List<FicheAnalyse> lister(Connection connexion, Criteres criteres, boolean chronologique) throws SQLException {
+    List<FicheAnalyse> lister(Connection connexion, Criteres criteres, boolean chronologique) {
         String sql = "SELECT " + COLONNES_FICHE + """
                  FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id
                 WHERE (CAST(? AS uuid) IS NULL OR f.espace_id = ?)
@@ -144,92 +146,70 @@ public class FichesEnBase implements FichesReglementaires {
                   AND (CAST(? AS date) IS NULL OR f.date_effet <= ?)
                 """ + (chronologique ? " AND f.date_effet IS NOT NULL ORDER BY f.date_effet, t.identifiant"
                         : " ORDER BY t.date_publication DESC, t.identifiant") + " LIMIT ?";
-        List<FicheAnalyse> fiches = new ArrayList<>();
-        try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-            requete.setObject(1, criteres.espace());
-            requete.setObject(2, criteres.espace());
-            requete.setString(3, criteres.etatValidation());
-            requete.setString(4, criteres.etatValidation());
-            requete.setString(5, criteres.domaine());
-            requete.setString(6, criteres.domaine());
-            date(requete, 7, criteres.effetDepuis());
-            date(requete, 8, criteres.effetDepuis());
-            date(requete, 9, criteres.effetJusqua());
-            date(requete, 10, criteres.effetJusqua());
-            requete.setInt(11, Math.max(1, Math.min(LIMITE_MAX, criteres.limite())));
-            try (ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    fiches.add(fiche(resultat, List.of(), List.of()));
-                }
-            }
-        }
-        return completer(connexion, fiches, false);
+        Jdbc.Liaison liaison = Jdbc.parametres(criteres.espace(), criteres.espace(), criteres.etatValidation(),
+                criteres.etatValidation(), criteres.domaine(), criteres.domaine(), criteres.effetDepuis(), criteres.effetDepuis(),
+                criteres.effetJusqua(), criteres.effetJusqua(), Math.max(1, Math.min(LIMITE_MAX, criteres.limite())));
+        return completer(connexion, Jdbc.lister(connexion, sql, liaison, resultat -> fiche(resultat, List.of(), List.of())), false);
     }
 
-    Optional<FicheAnalyse> lire(Connection connexion, UUID id, boolean avecHistorique) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement("SELECT " + COLONNES_FICHE
-                + " FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id WHERE f.id = ?")) {
-            requete.setObject(1, id);
-            try (ResultSet resultat = requete.executeQuery()) {
-                if (!resultat.next()) {
-                    return Optional.empty();
-                }
-                return Optional.of(completer(connexion, List.of(fiche(resultat, List.of(), List.of())), avecHistorique).get(0));
-            }
-        }
+    Optional<FicheAnalyse> lire(Connection connexion, UUID id, boolean avecHistorique) {
+        return Jdbc.unique(connexion, FICHE_PAR_ID, Jdbc.parametres(id), resultat -> fiche(resultat, List.of(), List.of()))
+                .map(lue -> completer(connexion, List.of(lue), avecHistorique).get(0));
     }
 
-    private List<FicheAnalyse> completer(Connection connexion, List<FicheAnalyse> fiches, boolean avecHistorique) throws SQLException {
+    private List<FicheAnalyse> completer(Connection connexion, List<FicheAnalyse> fiches, boolean avecHistorique) {
         if (fiches.isEmpty()) {
             return fiches;
         }
-        Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines = new LinkedHashMap<>();
-        Map<UUID, List<FicheAnalyse.EvenementHistorique>> historiques = new LinkedHashMap<>();
-        java.sql.Array ids = connexion.createArrayOf("uuid", fiches.stream().map(FicheAnalyse::id).toArray());
+        Jdbc.Liaison parFiches = Jdbc.parametres(new Jdbc.Tableau("uuid", fiches.stream().map(FicheAnalyse::id).toList()));
+        Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines = domaines(connexion, fiches, parFiches);
+        Map<UUID, List<FicheAnalyse.EvenementHistorique>> historiques =
+                avecHistorique ? historiques(connexion, parFiches) : Map.of();
+        return fiches.stream()
+                .map(analyse -> avecRattachements(analyse, domaines.getOrDefault(analyse.id(), List.of()),
+                        historiques.getOrDefault(analyse.id(), List.of())))
+                .toList();
+    }
+
+    /** Domaines rattachés à chaque fiche, avec les libellés publiés par {@code catalog} (ADR-0037). */
+    private Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines(Connection connexion, List<FicheAnalyse> fiches,
+            Jdbc.Liaison parFiches) {
         Map<LectureDomaines.CodeDomaine, String> libelles = domainesMetier.libelles(connexion,
                 fiches.stream().map(FicheAnalyse::espaceId).distinct().toList());
-        try (PreparedStatement requete = connexion.prepareStatement("""
+        Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines = new LinkedHashMap<>();
+        Jdbc.lister(connexion, """
                 SELECT fd.fiche_id, fd.domaine, fd.espace_id, fd.origine, fd.confiance, fd.motif FROM fiche_domaine fd
                 WHERE fd.fiche_id = ANY (?) ORDER BY fd.fiche_id, fd.domaine
-                """)) {
-            requete.setArray(1, ids);
-            try (ResultSet lignes = requete.executeQuery()) {
-                while (lignes.next()) {
+                """, parFiches, lignes -> {
                     Integer confiance = lignes.getObject(5) == null ? null : lignes.getInt(5);
                     String libelle = libelles.get(
                             new LectureDomaines.CodeDomaine(lignes.getObject(3, UUID.class), lignes.getString(2)));
-                    domaines.computeIfAbsent(lignes.getObject(1, UUID.class), ficheId -> new ArrayList<>())
-                            .add(new FicheAnalyse.DomaineRattache(lignes.getString(2), libelle, lignes.getString(4), confiance,
-                                    lignes.getString(6)));
-                }
-            }
-        }
-        if (avecHistorique) {
-            try (PreparedStatement requete = connexion.prepareStatement("""
-                    SELECT fiche_id, action, detail::text, auteur, le FROM fiche_historique
-                    WHERE fiche_id = ANY (?) ORDER BY le, id
-                    """)) {
-                requete.setArray(1, ids);
-                try (ResultSet lignes = requete.executeQuery()) {
-                    while (lignes.next()) {
-                        historiques.computeIfAbsent(lignes.getObject(1, UUID.class), ficheId -> new ArrayList<>())
-                                .add(new FicheAnalyse.EvenementHistorique(lignes.getString(2), lignes.getString(3),
-                                        lignes.getObject(4, UUID.class), lignes.getTimestamp(5).toInstant()));
-                    }
-                }
-            }
-        }
-        List<FicheAnalyse> resultat = new ArrayList<>();
-        for (FicheAnalyse analyse : fiches) {
-            resultat.add(new FicheAnalyse(analyse.id(), analyse.espaceId(), analyse.texte(), analyse.etatValidation(),
-                    analyse.etatSuivi(), analyse.libelleSuivi(), analyse.resume(), analyse.resumeOrigine(), analyse.mentionIa(),
-                    analyse.dateEffet(), analyse.dateEffetOrigine(), analyse.dateEffetLibelle(), analyse.motifDateEffet(),
-                    analyse.dateEffetIa(), analyse.articlesModifies(), domaines.getOrDefault(analyse.id(), List.of()),
-                    analyse.demande(), analyse.decideLe(), analyse.peutExpertiser(), analyse.mentionValidation(),
-                    analyse.mentionAvisJuridique(), analyse.mentionSource(),
-                    avecHistorique ? historiques.getOrDefault(analyse.id(), List.of()) : List.of()));
-        }
-        return resultat;
+                    return Map.entry(lignes.getObject(1, UUID.class), new FicheAnalyse.DomaineRattache(lignes.getString(2),
+                            libelle, lignes.getString(4), confiance, lignes.getString(6)));
+                }).forEach(ligne -> domaines.computeIfAbsent(ligne.getKey(), ficheId -> new ArrayList<>()).add(ligne.getValue()));
+        return domaines;
+    }
+
+    private static Map<UUID, List<FicheAnalyse.EvenementHistorique>> historiques(Connection connexion, Jdbc.Liaison parFiches) {
+        Map<UUID, List<FicheAnalyse.EvenementHistorique>> historiques = new LinkedHashMap<>();
+        Jdbc.lister(connexion, """
+                SELECT fiche_id, action, detail::text, auteur, le FROM fiche_historique
+                WHERE fiche_id = ANY (?) ORDER BY le, id
+                """, parFiches, lignes -> Map.entry(lignes.getObject(1, UUID.class), new FicheAnalyse.EvenementHistorique(
+                        lignes.getString(2), lignes.getString(3), lignes.getObject(4, UUID.class),
+                        Conversions.instant(lignes, 5))))
+                .forEach(ligne -> historiques.computeIfAbsent(ligne.getKey(), ficheId -> new ArrayList<>()).add(ligne.getValue()));
+        return historiques;
+    }
+
+    private static FicheAnalyse avecRattachements(FicheAnalyse analyse, List<FicheAnalyse.DomaineRattache> domaines,
+            List<FicheAnalyse.EvenementHistorique> historique) {
+        return new FicheAnalyse(analyse.id(), analyse.espaceId(), analyse.texte(), analyse.etatValidation(),
+                analyse.etatSuivi(), analyse.libelleSuivi(), analyse.resume(), analyse.resumeOrigine(), analyse.mentionIa(),
+                analyse.dateEffet(), analyse.dateEffetOrigine(), analyse.dateEffetLibelle(), analyse.motifDateEffet(),
+                analyse.dateEffetIa(), analyse.articlesModifies(), domaines, analyse.demande(), analyse.decideLe(),
+                analyse.peutExpertiser(), analyse.mentionValidation(), analyse.mentionAvisJuridique(), analyse.mentionSource(),
+                historique);
     }
 
     private FicheAnalyse fiche(ResultSet resultat, List<FicheAnalyse.DomaineRattache> domaines,
@@ -247,10 +227,10 @@ public class FichesEnBase implements FichesReglementaires {
         String demandeUrl = resultat.getString(11);
         String demandeForge = resultat.getString(12);
         String demandeEtat = resultat.getString(13);
-        Timestamp decide = resultat.getTimestamp(14);
+        Instant decide = Conversions.instant(resultat, 14);
         boolean expert = resultat.getBoolean(15);
         TexteOfficiel texteOfficiel = TextesOfficiels.texte(resultat, 16);
-        LocalDate miseAJour = FicheAnalyse.dateMiseAJour(resultat.getString(31), instant(resultat.getTimestamp(32)));
+        LocalDate miseAJour = FicheAnalyse.dateMiseAJour(resultat.getString(31), Conversions.instant(resultat, 32));
         String base = legifrance.replaceAll("/+$", "");
         FicheAnalyse.Texte texte = new FicheAnalyse.Texte(texteOfficiel.identifiant(), texteOfficiel.nature(),
                 texteOfficiel.numero(), texteOfficiel.nor(), texteOfficiel.ministere(), texteOfficiel.titre(),
@@ -267,19 +247,7 @@ public class FichesEnBase implements FichesReglementaires {
                 "IA".equals(resumeOrigine) ? ReponseIa.MENTION : null, effet, effetOrigine,
                 effet == null ? DatesTexte.DATE_A_CONFIRMER : effet.toString(), motif, effetIa, articles, domaines,
                 demandeUrl == null ? null : new FicheAnalyse.Demande(demandeUrl, demandeForge, demandeEtat),
-                decide == null ? null : decide.toInstant(), expert, mentionValidation, FicheAnalyse.AVIS_JURIDIQUE,
+                decide, expert, mentionValidation, FicheAnalyse.AVIS_JURIDIQUE,
                 FicheAnalyse.mentionSource(miseAJour), historique);
-    }
-
-    private static void date(PreparedStatement requete, int position, LocalDate valeur) throws SQLException {
-        if (valeur == null) {
-            requete.setNull(position, Types.DATE);
-        } else {
-            requete.setDate(position, Date.valueOf(valeur));
-        }
-    }
-
-    static Instant instant(Timestamp horodatage) {
-        return horodatage == null ? null : horodatage.toInstant();
     }
 }

@@ -316,7 +316,7 @@ public class RadarProjets {
             return noms;
         }
         jdbc.lister("SELECT id, name FROM projet_public WHERE id = ANY (?)",
-                requete -> requete.setArray(1, requete.getConnection().createArrayOf("uuid", ids.toArray())),
+                Jdbc.parametres(new Jdbc.Tableau("uuid", ids)),
                 resultat -> Map.entry(resultat.getObject(1, UUID.class), resultat.getString(2)))
                 .forEach(ligne -> noms.put(ligne.getKey(), ligne.getValue()));
         return noms;

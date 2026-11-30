@@ -1,13 +1,8 @@
 package io.argos.alerting;
 
-import java.time.Instant;
-
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 
-import io.argos.commun.Conversions;
-import io.argos.conservation.RegleConservation;
-import io.argos.conservation.SuppressionParLots;
+import io.argos.conservation.RegleParEtapes;
 
 /**
  * Règle de conservation des alertes ({@code argos.conservation.alertes}, ADR-0041, EXP-26) : sont supprimés, au-delà de
@@ -19,7 +14,7 @@ import io.argos.conservation.SuppressionParLots;
  * ({@code ON DELETE SET NULL}) et ils seraient renvoyés. Un résumé qui a encore des éléments n'est pas supprimé.
  */
 @ApplicationScoped
-public class ConservationAlertes implements RegleConservation {
+public class ConservationAlertes extends RegleParEtapes {
 
     private static final String RESUMES_SUPPRIMABLES =
             "a.nature IN ('DAILY', 'WEEKLY') AND a.etat IN ('ENVOYEE', 'ANNULEE') AND a.cree_le < ?";
@@ -40,20 +35,7 @@ public class ConservationAlertes implements RegleConservation {
     private static final String SUPPRESSION_IMMEDIATES_ANNULEES = "DELETE FROM alerte WHERE id IN (SELECT a.id FROM alerte a"
             + " WHERE a.nature = 'IMMEDIATE' AND a.etat = 'ANNULEE' AND a.cree_le < ? LIMIT ?)";
 
-    @Inject
-    SuppressionParLots suppression;
-
-    @Override
-    public String nom() {
-        return "alertes";
-    }
-
-    @Override
-    public long purger(Instant limite) {
-        Object horodatage = Conversions.utc(limite);
-        long elements = suppression.supprimer(SUPPRESSION_ELEMENTS, horodatage);
-        long resumes = suppression.supprimer(SUPPRESSION_RESUMES, horodatage);
-        long immediates = suppression.supprimer(SUPPRESSION_IMMEDIATES_ANNULEES, horodatage);
-        return elements + resumes + immediates;
+    public ConservationAlertes() {
+        super("alertes", SUPPRESSION_ELEMENTS, SUPPRESSION_RESUMES, SUPPRESSION_IMMEDIATES_ANNULEES);
     }
 }

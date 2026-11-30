@@ -132,7 +132,15 @@ class LecturesBorneesParProjetTest {
         Api.enTantQue("oscar").when().get("/api/v1/me/watch").then().statusCode(200).body("total", equalTo(0));
     }
 
-    private static void abonner(String utilisateur, UUID projet) {
+    /** Un filtre PROJECT sans identifiant de projet lisible ne retient rien, sans faire échouer la veille. */
+    @Test
+    void filtreProjetIllisibleSansSignal() {
+        abonner("nina", "pas-un-identifiant");
+
+        Api.enTantQue("nina").when().get("/api/v1/me/watch").then().statusCode(200).body("total", equalTo(0));
+    }
+
+    private static void abonner(String utilisateur, Object projet) {
         Api.enTantQue(utilisateur).contentType(ContentType.JSON)
                 .body(Map.of("scope", "PERSONAL", "filters", List.of(Map.of("type", "PROJECT", "value", projet.toString())),
                         "channel", "in_app", "frequency", "daily", "mandatory", false))

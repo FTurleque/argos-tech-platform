@@ -213,7 +213,7 @@ class CompositionVeille {
             ElementVue element = new ElementVue(VeilleProfilsResource.FICHE_REGLEMENTAIRE, fiche.id(), fiche.source(),
                     fiche.referenceOfficielle(), fiche.titreOfficiel(), fiche.resume(), null,
                     fiche.publication() == null ? null : fiche.publication().atStartOfDay(ZoneOffset.UTC).toInstant(),
-                    fiche.effet(), lienHttp(fiche.lienOfficiel()), List.of(), List.of(), List.of(),
+                    fiche.effet(), lienHttp(fiche.lienOfficiel()).orElse(null), List.of(), List.of(), List.of(),
                     FicheAnalyse.MENTION_VALIDEE, List.of(), List.of(),
                     fiche.resume() == null ? null : fiche.mentionIa(), fiche.mentionSource());
             candidats.add(new UnionProfils.Candidat<>(VeilleProfilsResource.FICHE_REGLEMENTAIRE + ":" + fiche.id(),
@@ -223,12 +223,9 @@ class CompositionVeille {
     }
 
     /** Lien restituable : seules les adresses absolues http et https le sont (XSS). */
-    static String lienHttp(String lien) {
-        if (lien == null) {
-            return null;
-        }
-        String nettoye = lien.strip();
-        return commencePar(nettoye, "https://") || commencePar(nettoye, "http://") ? nettoye : null;
+    static Optional<String> lienHttp(String lien) {
+        return Optional.ofNullable(lien).map(String::strip)
+                .filter(adresse -> commencePar(adresse, "https://") || commencePar(adresse, "http://"));
     }
 
     private static boolean commencePar(String texte, String prefixe) {

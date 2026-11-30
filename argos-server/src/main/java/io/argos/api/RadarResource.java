@@ -90,8 +90,6 @@ public class RadarResource {
     @Inject
     RappelsRadar rappels;
 
-    /** Fuseau de la tâche quotidienne : le radar et les rappels comptent les jours de la même façon. */
-
     @GET
     @Path("/standards")
     @Operation(summary = "Référentiel des standards de l'espace (membres)")

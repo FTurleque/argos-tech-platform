@@ -1,5 +1,6 @@
 package io.argos.commun;
 
+import java.sql.Array;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -8,6 +9,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import javax.sql.DataSource;
@@ -67,7 +69,13 @@ public class Jdbc {
 
     private static void lier(PreparedStatement requete, int position, Object valeur) throws SQLException {
         if (valeur instanceof Tableau tableau) {
-            requete.setArray(position, requete.getConnection().createArrayOf(tableau.typeElement(), tableau.valeurs().toArray()));
+            Array tableauSql = requete.getConnection().createArrayOf(tableau.typeElement(), tableau.valeurs().toArray());
+            try {
+                requete.setArray(position, tableauSql);
+            } finally {
+                // Le pilote PostgreSQL lit la valeur à la liaison : le tableau est libéré aussitôt.
+                tableauSql.free();
+            }
         } else {
             requete.setObject(position, valeur);
         }
@@ -129,6 +137,22 @@ public class Jdbc {
         try (PreparedStatement requete = connexion.prepareStatement(sql)) {
             liaison.lier(requete);
             return requete.executeUpdate();
+        } catch (SQLException erreur) {
+            throw traduire(sql, erreur);
+        }
+    }
+
+    /**
+     * Exécute une écriture pour chaque ligne, par lot : une seule instruction préparée, la liaison de chaque ligne
+     * donnée par {@code liaison}, une seule traduction.
+     */
+    public static <T> int[] modifierParLot(Connection connexion, String sql, Collection<T> lignes, Function<T, Liaison> liaison) {
+        try (PreparedStatement requete = connexion.prepareStatement(sql)) {
+            for (T ligne : lignes) {
+                liaison.apply(ligne).lier(requete);
+                requete.addBatch();
+            }
+            return requete.executeBatch();
         } catch (SQLException erreur) {
             throw traduire(sql, erreur);
         }

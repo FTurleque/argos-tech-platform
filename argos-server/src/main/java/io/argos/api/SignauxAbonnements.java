@@ -11,6 +11,8 @@ import java.util.UUID;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import org.jboss.logging.Logger;
+
 import io.argos.commun.securite.Caller;
 import io.argos.impact.ImpactsDUnProjet;
 import io.argos.signal.SignalQueries;
@@ -31,6 +33,8 @@ import io.argos.workspace.subscription.SubscriptionService;
  */
 @ApplicationScoped
 public class SignauxAbonnements {
+
+    private static final Logger LOG = Logger.getLogger(SignauxAbonnements.class);
 
     /** Nombre maximal de signaux lus par abonnement. */
     static final int PAR_ABONNEMENT = 100;
@@ -58,7 +62,7 @@ public class SignauxAbonnements {
             CriteresRecherche criteres = new CriteresRecherche(new HashSet<>(), new HashSet<>(), new HashSet<>());
             for (SubscriptionRequest.Filter filtre : abonnement.filters()) {
                 if ("PROJECT".equals(filtre.type())) {
-                    signals.findAll(signauxDuProjet(filtre.value(), caller)).values()
+                    signals.findAll(signauxDuProjet(filtre.value(), abonnement.id(), caller)).values()
                             .forEach(signal -> retenir(signal, abonnement.id(), trouves, retenusPar));
                 } else {
                     criteres.ajouter(filtre);
@@ -109,11 +113,13 @@ public class SignauxAbonnements {
      * Signaux qui impactent un projet désigné par un filtre, seulement s'il est dans le périmètre : au plus
      * {@value #PAR_ABONNEMENT}, les plus récemment modifiés d'abord (PERF-05).
      */
-    private List<UUID> signauxDuProjet(String projet, Caller caller) {
+    private List<UUID> signauxDuProjet(String projet, UUID abonnementId, Caller caller) {
         UUID id;
         try {
             id = UUID.fromString(projet);
         } catch (IllegalArgumentException illisible) {
+            LOG.warnf(illisible, "abonnement %s : filtre PROJECT sans identifiant de projet lisible, aucun signal retenu",
+                    abonnementId);
             return List.of();
         }
         return impactsDuProjet.signauxImpactant(id, caller.accountId(), caller.espacesMembre(), PAR_ABONNEMENT);

@@ -13,6 +13,7 @@ import org.jboss.logging.Logger;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.narayana.jta.QuarkusTransactionException;
 
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.impact.ImpactsTraites;
 
@@ -62,7 +63,7 @@ public class AlertesSansObjet {
     private void annulerOuJournaliser(UUID signalId) {
         try {
             annuler(signalId);
-        } catch (QuarkusTransactionException erreur) {
+        } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "annulation des alertes sans objet du signal %s en échec", signalId);
         }
     }
