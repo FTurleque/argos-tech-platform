@@ -473,7 +473,9 @@ onMounted(chargerVues)
 .case { display: inline-flex; align-items: center; gap: 0.35rem; margin-right: 1rem; }
 .ajout-projet { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-top: 0.5rem; }
 .profils, .vues { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.35rem; }
-input[type='search'], input[type='text'], select { font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px; }
+input[type='search'], input[type='text'], select {
+  font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px;
+}
 input:focus-visible, select:focus-visible, a:focus-visible, h2:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
 .resultats { padding-left: 1.25rem; display: grid; gap: 0.75rem; }
 .resultat h3 { margin: 0; font-size: 1rem; }

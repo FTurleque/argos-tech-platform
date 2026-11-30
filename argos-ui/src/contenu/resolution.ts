@@ -32,7 +32,8 @@ export function resoudreMiseEnPage(
   if (!disponibles.includes(preferences.miseEnPage)) {
     return {
       identifiant: MISE_EN_PAGE_PAR_DEFAUT,
-      message: `La mise en page « ${preferences.miseEnPage} » n'est pas disponible dans cette version : la mise en page « ${MISE_EN_PAGE_PAR_DEFAUT} » s'applique.`,
+      message: `La mise en page « ${preferences.miseEnPage} » n'est pas disponible dans cette version : `
+        + `la mise en page « ${MISE_EN_PAGE_PAR_DEFAUT} » s'applique.`,
     }
   }
   return { identifiant: preferences.miseEnPage, message: preferences.message }
