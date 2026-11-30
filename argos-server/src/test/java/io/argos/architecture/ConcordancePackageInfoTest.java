@@ -11,6 +11,8 @@ import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Le contrôle de concordance relève chaque écart entre un {@code package-info.java} et la table des frontières. */
 class ConcordancePackageInfoTest {
@@ -23,20 +25,34 @@ class ConcordancePackageInfoTest {
     @Test
     void accepteLesDependancesDeLaTableLesPrecisionsEtLesModulesTransverses() {
         String texte = packageInfo("{@code socle} ({@link io.argos.socle.Service} pour\n * les lectures), {@code\n * voisin}"
-                + " et les modules techniques transverses ({@code commun} : contexte RLS).");
+                + " ({@link io.argos.metier.Lecteur}) et les modules techniques transverses ({@code commun} : contexte RLS).");
 
         assertEquals(List.of(), CONCORDANCE.ecarts("metier", texte));
         assertEquals(List.of(), CONCORDANCE.ecarts("metier", texte.replace("\n", "\r\n")));
+        assertEquals(List.of(), CONCORDANCE.ecarts("metier", texte.replace("autorisées :", "autorisées :")));
     }
 
     @Test
-    void releveUnModuleCiteEnTropEtUnModuleNonCite() {
-        String ecart = ecartUnique("metier", packageInfo("{@code socle}, {@code technique} (propriété {@code voisinage}) ;\n"
-                + " * {@code metier} pour une classe."));
+    void releveUnModuleNonCite() {
+        String ecart = ecartUnique("metier", packageInfo("{@code socle}, {@code technique} (propriété {@code voisinage})."));
 
-        assertTrue(ecart.startsWith("module metier (io/argos/metier/package-info.java)"), ecart);
-        assertTrue(ecart.contains("modules cités en trop : [metier], modules non cités : [voisin]"), ecart);
+        assertTrue(ecart.startsWith("module metier (argos-server/src/main/java/io/argos/metier/package-info.java)"), ecart);
+        assertTrue(ecart.contains("modules cités en trop : [], modules non cités : [voisin]"), ecart);
         assertTrue(ecart.contains("Phrase attendue : « Dépendances autorisées : {@code socle}, {@code voisin}."), ecart);
+    }
+
+    /** Le nom d'un module, un de ses sous-paquets ou une de ses classes annoncent une dépendance envers lui. */
+    @ParameterizedTest
+    @ValueSource(strings = {"{@code socle}", "{@code socle }", "{@code socle.paquet}", "{@code io.argos.socle}",
+            "{@link io.argos.socle.Classe}", "{@linkplain io.argos.socle.Classe#methode la classe}"})
+    void releveUnModuleCiteEnTrop(String citation) {
+        ConcordancePackageInfo concordance = new ConcordancePackageInfo(
+                Map.of("metier", Set.of("voisin"), "voisin", Set.of(), "socle", Set.of()), Set.of());
+
+        List<String> ecarts = concordance.ecarts("metier", packageInfo("{@code voisin} et " + citation + "."));
+
+        assertEquals(1, ecarts.size(), citation);
+        assertTrue(ecarts.get(0).contains("modules cités en trop : [socle], modules non cités : []"), ecarts.get(0));
     }
 
     @Test
@@ -51,24 +67,24 @@ class ConcordancePackageInfoTest {
     @Test
     void exigeAucunePourUnModuleSansDependance() {
         assertEquals(List.of(), CONCORDANCE.ecarts("voisin", packageInfo("aucune.")));
-        assertTrue(ecartUnique("voisin", packageInfo("{@code socle}.")).contains("mention « aucune » absente"));
-        assertTrue(ecartUnique("voisin", packageInfo("aucune, hors {@code socle}.")).contains("en trop : [socle]"));
+        assertTrue(ecartUnique("voisin", packageInfo("{@code socle}.")).contains("mention « aucune. » attendue"));
+        assertTrue(ecartUnique("voisin", packageInfo("aucune restriction : socle.")).contains("mention « aucune. » attendue"));
     }
 
     @Test
     void exigeLaMentionDesModulesTransverses() {
         assertEquals(List.of(), CONCORDANCE.ecarts("technique", packageInfo("modules techniques transverses seulement.")));
         assertTrue(ecartUnique("technique", packageInfo("aucune.")).contains("modules techniques transverses seulement"));
-        assertTrue(ecartUnique("technique", packageInfo("modules techniques transverses seulement et {@code socle}."))
-                .contains("en trop : [socle]"));
+        assertTrue(ecartUnique("technique", packageInfo("modules techniques transverses seulement et socle."))
+                .contains("attendue (phrase lue"));
     }
 
     @Test
     void exigeQueLeNoyauNeCiteAucunModule() {
         assertEquals(List.of(), CONCORDANCE.ecarts("commun", packageInfo("aucun module.")));
         assertTrue(ecartUnique("commun", packageInfo("modules techniques transverses seulement."))
-                .contains("mention « aucun module » absente"));
-        assertTrue(ecartUnique("commun", packageInfo("aucun module hors {@code technique}.")).contains("en trop : [technique]"));
+                .contains("mention « aucun module. » attendue"));
+        assertTrue(ecartUnique("commun", packageInfo("aucun module sauf socle.")).contains("mention « aucun module. » attendue"));
     }
 
     @Test

@@ -16,11 +16,13 @@ import java.util.stream.Collectors;
  * Concordance entre la phrase « Dépendances autorisées » du {@code package-info.java} d'un module et la table des
  * frontières de {@link ModuleBoundariesTest}.
  *
- * <p>La phrase s'écrit entre « Dépendances autorisées : » et « Vérifiées par {@code ModuleBoundariesTest} ». Chaque
- * {@code {@code x}} qui nomme un module de la table y compte comme une dépendance annoncée, précisions entre
- * parenthèses comprises. Les modules techniques transverses, accessibles à tous, se citent librement par les modules
- * métier. Un module technique transverse écrit « modules techniques transverses seulement », le noyau {@code commun}
- * « aucun module », un module métier sans dépendance « aucune ».
+ * <p>La phrase s'écrit entre « Dépendances autorisées : » et « Vérifiées par {@code ModuleBoundariesTest} ». Pour un
+ * module métier qui a des dépendances, chaque module de la table nommé par {@code {@code x}}, {@code {@code x.paquet}}
+ * ou {@code {@link io.argos.x.Classe}} compte comme une dépendance annoncée, précisions entre parenthèses comprises ;
+ * le module lui-même et les modules techniques transverses, accessibles à tous, se citent librement ; un nom écrit en
+ * texte libre ou absent de la table n'est pas contrôlé. Les autres modules écrivent une mention exacte : « modules
+ * techniques transverses seulement » pour un module technique transverse, « aucun module » pour le noyau
+ * {@code commun}, « aucune » pour un module métier sans dépendance.
  *
  * @param table module → modules dont il peut dépendre
  * @param transverses modules techniques transverses
@@ -33,9 +35,10 @@ record ConcordancePackageInfo(Map<String, Set<String>> table, Set<String> transv
     private static final String AUCUNE = "aucune";
     private static final String AUCUN_MODULE = "aucun module";
     private static final String TRANSVERSES_SEULEMENT = "modules techniques transverses seulement";
-    private static final Pattern CITATION = Pattern.compile("\\{@code\\s+([a-z]+)}");
+    private static final Pattern CITATION =
+            Pattern.compile("\\{@(?:code|link|linkplain)\\s+(?:io\\.argos\\.)?([a-z]+)(?=[\\s.#}])");
     private static final Pattern MARGE_JAVADOC = Pattern.compile("(?m)^[ \\t]*\\*(?!/)");
-    private static final Pattern BLANCS = Pattern.compile("\\s+");
+    private static final Pattern BLANCS = Pattern.compile("\\s+", Pattern.UNICODE_CHARACTER_CLASS);
 
     /** Écarts du {@code package-info.java} du module sous le dossier de {@code io.argos} ; liste vide s'il concorde. */
     List<String> ecarts(String module, Path dossierArgos) throws IOException {
@@ -56,33 +59,34 @@ record ConcordancePackageInfo(Map<String, Set<String>> table, Set<String> transv
     }
 
     private Optional<String> constat(String module, String phrase) {
-        Set<String> cites = CITATION.matcher(phrase).results()
-                .map(citation -> citation.group(1))
-                .filter(table::containsKey)
-                .collect(Collectors.toCollection(TreeSet::new));
+        Optional<String> mention = mentionAttendue(module);
+        return mention.isPresent() ? constatDeMention(phrase, mention.get()) : constatDeListe(module, phrase);
+    }
+
+    /** Mention d'un module dont la phrase ne liste aucun module ; vide pour un module qui en liste. */
+    private Optional<String> mentionAttendue(String module) {
         if (NOYAU.equals(module)) {
-            return constatDeMention(phrase, AUCUN_MODULE, cites);
+            return Optional.of(AUCUN_MODULE);
         }
         if (transverses.contains(module)) {
-            return constatDeMention(phrase, TRANSVERSES_SEULEMENT, horsTransverses(cites));
+            return Optional.of(TRANSVERSES_SEULEMENT);
         }
-        if (table.get(module).isEmpty()) {
-            return constatDeMention(phrase, AUCUNE, horsTransverses(cites));
-        }
-        return constatDeListe(horsTransverses(cites), horsTransverses(table.get(module)));
+        return table.get(module).isEmpty() ? Optional.of(AUCUNE) : Optional.empty();
     }
 
-    private static Optional<String> constatDeMention(String phrase, String mention, Set<String> citesEnTrop) {
-        if (!phrase.startsWith(mention)) {
-            return Optional.of("mention « " + mention + " » absente (phrase lue : « " + phrase + " »)");
+    private static Optional<String> constatDeMention(String phrase, String mention) {
+        if (phrase.equals(mention + ".")) {
+            return Optional.empty();
         }
-        if (!citesEnTrop.isEmpty()) {
-            return Optional.of("modules cités en trop : " + citesEnTrop);
-        }
-        return Optional.empty();
+        return Optional.of("mention « " + mention + ". » attendue (phrase lue : « " + phrase + " »)");
     }
 
-    private static Optional<String> constatDeListe(Set<String> cites, Set<String> autorises) {
+    private Optional<String> constatDeListe(String module, String phrase) {
+        Set<String> cites = horsTransverses(CITATION.matcher(phrase).results()
+                .map(citation -> citation.group(1))
+                .filter(cite -> table.containsKey(cite) && !cite.equals(module))
+                .collect(Collectors.toSet()));
+        Set<String> autorises = horsTransverses(table.get(module));
         if (cites.equals(autorises)) {
             return Optional.empty();
         }
@@ -111,23 +115,14 @@ record ConcordancePackageInfo(Map<String, Set<String>> table, Set<String> transv
     }
 
     private String ecart(String module, String constat) {
-        return "module " + module + " (io/argos/" + module + "/package-info.java) : " + constat
+        return "module " + module + " (argos-server/src/main/java/io/argos/" + module + "/package-info.java) : " + constat
                 + ". Phrase attendue : « " + DEBUT + " " + dependancesAttendues(module) + ". " + FIN + ". » La table ALLOWED"
                 + " de ModuleBoundariesTest fait foi : une dépendance voulue s'y ajoute d'abord, puis à arc42 §5.6.";
     }
 
     private String dependancesAttendues(String module) {
-        if (NOYAU.equals(module)) {
-            return AUCUN_MODULE;
-        }
-        if (transverses.contains(module)) {
-            return TRANSVERSES_SEULEMENT;
-        }
-        if (table.get(module).isEmpty()) {
-            return AUCUNE;
-        }
-        return new TreeSet<>(table.get(module)).stream()
+        return mentionAttendue(module).orElseGet(() -> new TreeSet<>(table.get(module)).stream()
                 .map(autorise -> "{@code " + autorise + "}")
-                .collect(Collectors.joining(", "));
+                .collect(Collectors.joining(", ")));
     }
 }

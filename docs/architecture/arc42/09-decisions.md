@@ -46,7 +46,7 @@ Cette section indexe les ADR. Elle ne recopie pas leur contenu.
 | ADR-0036 | Pile d'observabilité du serveur | Accepté | 2026-11-25 | — |
 | ADR-0037 | Porter les mécanismes techniques partagés par un noyau commun du serveur | Accepté | 2026-11-25 | — (précise ADR-0001, ADR-0016) |
 | ADR-0038 | Configuration de l'IHM lue à l'exécution dans la réponse publique du serveur | Accepté | 2026-11-25 | — (complète ADR-0033) |
-| ADR-0039 | Exécuter hors requête les traitements longs, propager les événements selon trois styles et encadrer les appels sortants | Proposé ; écart consigné : « sans limiteur par jeton » contredit le limiteur NVD de [`debloquer-file-enrichissement`](/openspec/changes/debloquer-file-enrichissement/proposal.md) | 2026-11-26 | — (précise ADR-0031, ADR-0037) |
+| ADR-0039 | Exécuter hors requête les traitements longs, propager les événements selon trois styles et encadrer les appels sortants | Proposé ; écart consigné : « sans limiteur par jeton » contredit le limiteur NVD de [`debloquer-file-enrichissement`](../../../openspec/changes/debloquer-file-enrichissement/proposal.md) | 2026-11-26 | — (précise ADR-0031, ADR-0037) |
 | ADR-0040 | Paginer les listes de l'API au format unique `page`, `size`, `{items, page, size, total}` | Accepté | 2026-11-26 | — (précise arc42 §8.10) |
 | ADR-0041 | Conserver les données journalisées pour une durée bornée par des règles déclarées par module | Accepté | 2026-11-26 | — (précise ADR-0031, ADR-0037) |
 | ADR-0042 | Distribuer le client desktop par GitHub Releases, mis à jour par electron-updater, sans certificat payant | Accepté ; décisions 2 et 3 remplacées par ADR-0048 | 2026-11-27 | — (précise ADR-0022) |

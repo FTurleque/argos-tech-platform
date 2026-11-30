@@ -29,7 +29,7 @@ Constats : /docs/audit/2026-11-28/findings.md.
 
 ## 4. Description des modules
 
-- [x] 4.1 Écrire dans le test des frontières le contrôle de concordance de design.md D3 (RD-3, RD-4) et constater qu'il échoue sur les sept `package-info` en écart (`catalog`, `mcp`, `projectintel`, `regintel`, `releaseradar`, `vulnintel`, `workspace`) et les quatre absents — couvre AUD-ARC-25 — vérification : `mvn -f argos-server/pom.xml test -Dtest=ModuleBoundariesTest` rouge, messages nommant chaque module en écart — preuve : `ConcordancePackageInfo`, appelé par `ModuleBoundariesTest.chaquePackageInfoConcordeAvecLaTable` et prouvé par `ConcordancePackageInfoTest` (7 tests) ; avant alignement, `mvn clean test` : 11 échecs, un par module nommé (les sept en écart et les quatre sans `package-info`), avec la phrase attendue
+- [x] 4.1 Écrire dans le test des frontières le contrôle de concordance de design.md D3 (RD-3, RD-4) et constater qu'il échoue sur les sept `package-info` en écart (`catalog`, `mcp`, `projectintel`, `regintel`, `releaseradar`, `vulnintel`, `workspace`) et les quatre absents — couvre AUD-ARC-25 — vérification : `mvn -f argos-server/pom.xml test -Dtest=ModuleBoundariesTest` rouge, messages nommant chaque module en écart — preuve : `ConcordancePackageInfo`, appelé par `ModuleBoundariesTest.chaquePackageInfoConcordeAvecLaTable` et prouvé par `ConcordancePackageInfoTest` (13 tests) ; avant alignement, `mvn clean test` : 11 échecs, un par module nommé (les sept en écart et les quatre sans `package-info`), avec la phrase attendue
 - [x] 4.2 Aligner les sept `package-info` sur la table selon design.md D4, en retirant la mention de la règle supprimée `catalogNEmprunteQueRlsEtErreurs` — couvre AUD-ARC-25 — vérification : le test de la tâche 4.1 ne signale plus que les modules sans `package-info` — preuve : sept `package-info` alignés selon D4 ; la mention de la règle `catalogNEmprunteQueRlsEtErreurs` est retirée ; contrôle vert pour ces modules
 - [x] 4.3 Créer `package-info.java` pour `commun` (rôle selon ADR-0037, « aucun module »), `execution`, `horloge` et `observabilite` (rôle repris des commentaires de la table, « modules techniques transverses seulement ») — couvre AUD-ARC-25 — vérification : `mvn -f argos-server/pom.xml test -Dtest=ModuleBoundariesTest` vert ; aucun écart avec arc42 §5.6 (`/docs/architecture/arc42/05-vue-blocs.md:272-288`, inchangé) — preuve : quatre `package-info` créés ; `ModuleBoundariesTest` : 47 tests, 0 échec ; table d'arc42 §5.6 inchangée
 - [x] 4.4 Citer le nouveau contrôle dans arc42 §5.6 (paragraphe sur la table `TRANSVERSES`) et, si la règle n'y figure pas, dans `/docs/architecture/arc42/08-concepts-transverses.md` §8.11 (tests d'architecture) — couvre AUD-ARC-25 — vérification : `node scripts/verifier-docs.mjs` sans erreur — preuve : paragraphe d'arc42 §5.6 et ligne des tests d'architecture de §8.11 ; `node scripts/verifier-docs.mjs` : aucune erreur
@@ -43,12 +43,12 @@ Constats : /docs/audit/2026-11-28/findings.md.
 
 | Constat | Exigence / scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| AUD-ARC-14 (statut des six ADR) | aucune (`skip_specs`) | design.md D1, RD-1 | 1.1, 1.2, 2.1 | décisions du porteur du 2026-11-29 (réalisées) ; écart d'ADR-0039 ; `grep -m1 Statut` | partielle (décisions prises, application à faire) |
-| AUD-ARC-14 (synchronisation) | aucune | design.md RD-2 | 2.2, 2.3, 5.2 | `node scripts/verifier-docs.mjs` ; relevé des mentions | non réalisée |
-| AUD-ARC-14 (règle d'acceptation) | aucune | design.md D5, proposal.md Q-9 | 2.4 | décision du porteur du 2026-11-29 ; règle dans `adr/README.md` | partielle (décision prise, règle à écrire) |
-| AUD-DEP-33 (fiche) | aucune | design.md D2 | 3.1, 3.4 | fiche relue ; `verifier-docs` | non réalisée |
-| AUD-DEP-33 (archivage) | aucune | design.md DC-1, D2 | 1.1, 3.2, 3.3 | décision du porteur du 2026-11-29 ; `openspec/specs/exploitation-plateforme/spec.md` ; dossiers d'archive | partielle (décision prise, archivage à faire) |
-| AUD-ARC-25 | aucune | design.md D3, D4, RD-3, RD-4 | 4.1 à 4.4, 5.2 | `ModuleBoundariesTest` (contrôle de concordance) | à écrire |
+| AUD-ARC-14 (statut des six ADR) | aucune (`skip_specs`) | design.md D1, RD-1 | 1.1, 1.2, 2.1 | décisions du porteur du 2026-11-29 ; écart d'ADR-0039 ; `grep -m1 Statut` | réalisée |
+| AUD-ARC-14 (synchronisation) | aucune | design.md RD-2 | 2.2, 2.3, 5.2 | `node scripts/verifier-docs.mjs` ; relevé des mentions | réalisée |
+| AUD-ARC-14 (règle d'acceptation) | aucune | design.md D5, proposal.md Q-9 | 2.4 | décision du porteur du 2026-11-29 ; règle dans `adr/README.md` | réalisée |
+| AUD-DEP-33 (fiche) | aucune | design.md D2 | 3.1, 3.4 | fiche relue ; `verifier-docs` | réalisée ; recette sur le NAS à faire (R-8) |
+| AUD-DEP-33 (archivage) | aucune | design.md DC-1, D2 | 1.1, 3.2, 3.3, 3.5, 3.6 | décision du porteur du 2026-11-29 ; `openspec/specs/exploitation-plateforme/spec.md` ; dossiers d'archive | réalisée |
+| AUD-ARC-25 | aucune | design.md D3, D4, RD-3, RD-4 | 4.1 à 4.4, 5.2 | `ModuleBoundariesTest` (contrôle de concordance), `ConcordancePackageInfoTest` | réalisée |
 
 ## Décisions du porteur
 
