@@ -14,6 +14,7 @@ import org.jboss.logging.Logger;
 import io.quarkus.narayana.jta.QuarkusTransactionException;
 import io.quarkus.scheduler.Scheduled;
 
+import io.argos.commun.ErreurBase;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 
@@ -119,7 +120,7 @@ public class TraitementEnrichissements {
                 return Issue.ENRICHI;
             }
             return reporter(attente, maintenant, "sources indisponibles : " + String.join(", ", indisponibles));
-        } catch (IllegalStateException | QuarkusTransactionException panne) {
+        } catch (ErreurBase | QuarkusTransactionException panne) {
             LOG.errorf(panne, "enrichissement du signal %s en échec", attente.signalId());
             return Issue.EN_ERREUR;
         } catch (RuntimeException imprevue) {

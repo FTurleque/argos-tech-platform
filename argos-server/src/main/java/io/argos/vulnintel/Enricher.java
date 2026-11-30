@@ -1,13 +1,7 @@
 package io.argos.vulnintel;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -27,6 +21,9 @@ import org.jboss.logging.Logger;
 
 import io.quarkus.narayana.jta.QuarkusTransactionException;
 
+import io.argos.commun.Conversions;
+import io.argos.commun.ErreurBase;
+import io.argos.commun.Jdbc;
 import io.argos.signal.SignalChanged;
 import io.argos.signal.SignalQueries;
 
@@ -71,7 +68,7 @@ public class Enricher {
     void onSignalChanged(@Observes(during = TransactionPhase.AFTER_SUCCESS) SignalChanged event) {
         try {
             file.demander(event.signalId(), horloge.instant());
-        } catch (IllegalStateException | QuarkusTransactionException erreur) {
+        } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "mise en file de l'enrichissement du signal %s en échec ; le rattrapage la reprendra",
                     event.signalId());
         }
@@ -108,20 +105,10 @@ public class Enricher {
 
     @Transactional
     public List<EnrichmentView> forSignal(UUID signalId) {
-        List<EnrichmentView> views = new ArrayList<>();
         String sql = "SELECT source, reference, data::text, fetched_at FROM enrichment WHERE signal_id = ? ORDER BY source, reference";
-        try (Connection connection = dataSource.getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setObject(1, signalId);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                while (resultSet.next()) {
-                    views.add(new EnrichmentView(resultSet.getString(1), resultSet.getString(2), resultSet.getString(3),
-                            resultSet.getObject(4, OffsetDateTime.class).toInstant()));
-                }
-            }
-        } catch (SQLException error) {
-            throw new IllegalStateException("lecture des enrichissements impossible", error);
-        }
-        return views;
+        return Jdbc.surConnexion(dataSource, "lecture des enrichissements impossible", connexion -> Jdbc.lister(connexion, sql,
+                Jdbc.parametres(signalId), resultat -> new EnrichmentView(resultat.getString(1), resultat.getString(2),
+                        resultat.getString(3), Conversions.instant(resultat, 4))));
     }
 
     /** Vrai si le catalogue CISA KEV signale l'exploitation avérée (COL-04-S1). */

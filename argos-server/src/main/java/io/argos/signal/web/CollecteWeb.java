@@ -16,6 +16,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
 import io.argos.ingestion.web.LecteurFlux;
 import io.argos.ingestion.web.LecteurPage;
 import io.argos.ingestion.web.RecuperateurWeb;
@@ -156,7 +157,7 @@ public class CollecteWeb {
         } catch (RecuperationRefusee refus) {
             LOG.warnf(refus, "%s de la source web %s refusée : %s (%s)", collecte, sourceId, refus.motif(), refus.getMessage());
             return echec(sourceId, refus);
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "%s de la source web %s interrompue par une panne d'accès aux données", collecte, sourceId);
             return echecInterne(sourceId);
         }

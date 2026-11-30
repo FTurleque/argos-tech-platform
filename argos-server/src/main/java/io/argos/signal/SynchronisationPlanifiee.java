@@ -11,6 +11,7 @@ import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
 import io.argos.ingestion.SanteSources;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.observabilite.ErreursImprevues;
@@ -89,7 +90,7 @@ public class SynchronisationPlanifiee {
                 } else {
                     rapports.add(rapport);
                 }
-            } catch (IllegalStateException erreur) {
+            } catch (ErreurBase erreur) {
                 enErreur.add(source);
                 LOG.errorf(erreur, "synchronisation planifiée de la source %s interrompue", source);
             } catch (RuntimeException imprevue) {

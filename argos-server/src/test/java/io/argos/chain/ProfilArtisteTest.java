@@ -31,6 +31,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.commun.ErreurBase;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.ArtisteFixtures;
 import io.argos.testsupport.StubServer;
@@ -183,7 +184,7 @@ class ProfilArtisteTest {
             }
         });
         assertEquals(2L, vusParHugo);
-        assertThrows(IllegalStateException.class, () -> base.executer(new Contexte(jules, null, null), connexion -> {
+        assertThrows(ErreurBase.class, () -> base.executer(new Contexte(jules, null, null), connexion -> {
             try (PreparedStatement requete = connexion.prepareStatement("""
                     INSERT INTO suivi_profil (compte_id, profil, type_objet, valeurs) VALUES (?, 'artiste', 'x', '{a}')
                     """)) {

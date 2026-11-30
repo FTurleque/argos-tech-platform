@@ -21,6 +21,7 @@ import org.jboss.logging.Logger;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.narayana.jta.QuarkusTransactionException;
 
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.execution.PublicationAsynchrone;
 import io.argos.inventory.InventoryQueries;
@@ -82,7 +83,7 @@ public class CorrelationEngine {
     void onSignalChanged(@Observes(during = TransactionPhase.AFTER_SUCCESS) SignalChanged event) {
         try {
             correlate(event.signalId(), Optional.empty());
-        } catch (IllegalStateException | QuarkusTransactionException erreur) {
+        } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "corrélation du signal %s en échec", event.signalId());
         }
     }
@@ -90,7 +91,7 @@ public class CorrelationEngine {
     void onInventoryReplaced(@Observes(during = TransactionPhase.AFTER_SUCCESS) InventoryReplaced event) {
         try {
             correlateProject(event.projectId());
-        } catch (IllegalStateException | QuarkusTransactionException erreur) {
+        } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "corrélation du projet %s en échec", event.projectId());
         }
     }
@@ -176,7 +177,7 @@ public class CorrelationEngine {
                     // Les suggestions sont informatives : elles ne créent aucun impact (COR-04).
                     suggestions = List.copyOf(complementary.analyze(resultat.signalId(), resultat.impactIds()));
                     status = StatutAnalyse.DONE;
-                } catch (IllegalStateException erreur) {
+                } catch (ErreurBase | AnalyseIndisponible erreur) {
                     status = StatutAnalyse.UNAVAILABLE;
                     LOG.infof(erreur, "analyse complémentaire indisponible pour le signal %s : %s", resultat.signalId(),
                             erreur.getMessage());

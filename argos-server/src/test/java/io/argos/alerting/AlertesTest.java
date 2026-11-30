@@ -44,6 +44,7 @@ import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.Pannes;
 import io.argos.testsupport.SimulatedResumeIa;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.Substitution;
@@ -191,7 +192,7 @@ class AlertesTest {
         regle("alice", "email", "immediate", HAUTE);
 
         try (Substitution substitution = Substitution.remplacer(moteur, "destinataires",
-                destinatairesEnErreur(new IllegalStateException("panne simulée d'accès aux données")))) {
+                destinatairesEnErreur(Pannes.baseInjoignable()))) {
             publier("GHSA-FR-EVAL", LIB, "CRITICAL");
         }
 

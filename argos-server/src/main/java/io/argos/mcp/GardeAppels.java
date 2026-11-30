@@ -17,6 +17,7 @@ import org.jboss.logging.Logger;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.commun.ErreurBase;
 import io.argos.commun.securite.Caller;
 import io.argos.commun.securite.CallerResolver;
 import io.argos.commun.securite.LimiteurDebit;
@@ -131,7 +132,7 @@ public class GardeAppels {
             // Ressource inexistante : même réponse qu'un refus, sans entrée au journal des refus.
             journalAppels.enregistrer(compte, null, outil, parametresJson, millisecondes(debut), Issue.INTROUVABLE);
             throw new ToolCallException("INTROUVABLE : ressource introuvable dans votre périmètre.");
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "Échec de l'outil MCP %s", outil);
             journalAppels.enregistrer(compte, null, outil, parametresJson, millisecondes(debut), Issue.ERREUR);
             throw new ToolCallException(

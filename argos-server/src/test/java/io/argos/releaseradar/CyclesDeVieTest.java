@@ -7,6 +7,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
+import io.argos.commun.ErreurBase;
 import io.argos.testsupport.DataSourceEnPanne;
 
 /** Fraîcheur des cycles de vie (RAD) : aucune lecture sans produit demandé, échec signalé sur base injoignable. */
@@ -25,6 +26,6 @@ class CyclesDeVieTest {
         CyclesDeVie horsConteneur = new CyclesDeVie();
         horsConteneur.dataSource = DataSourceEnPanne.creer();
 
-        assertThrows(IllegalStateException.class, () -> horsConteneur.etats(List.of("biblio")));
+        assertThrows(ErreurBase.class, () -> horsConteneur.etats(List.of("biblio")));
     }
 }

@@ -9,6 +9,7 @@ import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
 import io.argos.catalog.profil.CatalogueProfils;
+import io.argos.commun.ErreurBase;
 import io.argos.workspace.CompteCree;
 import io.argos.workspace.preference.PreferencesService;
 
@@ -40,7 +41,7 @@ public class ActivationProfilParDefaut {
         }
         try {
             preferences.activerSiAucun(evenement.compte().id(), Set.of(profil));
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             journaliserEchecActivation(evenement, profil, erreur);
         }
     }
@@ -49,7 +50,7 @@ public class ActivationProfilParDefaut {
      * Panne d'accès aux données lors de l'enregistrement des préférences : journalisée, cause comprise, sans faire
      * échouer la création du compte.
      */
-    private static void journaliserEchecActivation(CompteCree evenement, String profil, IllegalStateException erreur) {
+    private static void journaliserEchecActivation(CompteCree evenement, String profil, ErreurBase erreur) {
         // La création du compte n'échoue pas : les profils par défaut de la plateforme s'appliquent à la lecture.
         LOG.errorf(erreur, "Activation du profil « %s » impossible pour le compte %s", profil, evenement.compte().id());
     }

@@ -17,6 +17,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
 import io.argos.horloge.LectureHeure;
 import io.argos.impact.RapprochementOpportunites;
 import io.argos.impact.ResumeOpportunite;
@@ -104,7 +105,7 @@ public class RappelsOpportunites {
     private Optional<List<SuivisProfil.Suiveur>> lireSuiveursOuJournaliser() {
         try {
             return Optional.of(suivis.suiveurs(RapprochementOpportunites.PROFIL));
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "lecture des suiveurs du profil artiste impossible");
             return Optional.empty();
         }
@@ -117,7 +118,7 @@ public class RappelsOpportunites {
     private void rappelerOuJournaliser(SuivisProfil.Suiveur suiveur, LocalDate aujourdhui, Instant maintenant, List<UUID> crees) {
         try {
             crees.addAll(rappeler(suiveur, aujourdhui, maintenant));
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "rappels de date limite du compte %s en échec", suiveur.compteId());
         }
     }

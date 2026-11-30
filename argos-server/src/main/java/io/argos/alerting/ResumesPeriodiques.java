@@ -24,6 +24,7 @@ import io.quarkus.narayana.jta.QuarkusTransactionException;
 import io.quarkus.scheduler.Scheduled;
 
 import io.argos.commun.Conversions;
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.impact.ImpactQueries;
 import io.argos.observabilite.TacheObservee;
@@ -108,7 +109,7 @@ public class ResumesPeriodiques {
     private void composerOuJournaliser(Boite boite, String frequence, Instant echeance, List<UUID> crees) {
         try {
             composerPour(boite.compte(), boite.canal(), frequence, echeance).ifPresent(crees::add);
-        } catch (IllegalStateException | QuarkusTransactionException erreur) {
+        } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "résumé %s du compte %s sur %s en échec", frequence, boite.compte(), boite.canal());
         }
     }

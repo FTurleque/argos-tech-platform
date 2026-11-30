@@ -14,6 +14,8 @@ import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
+
 /**
  * Synchronise une source d'avis (DF-COL-1, DC-3) : lecture des avis postérieurs au curseur,
  * normalisation, enregistrement avis par avis, nouvelles tentatives bornées et état de la source. Un traitement est
@@ -109,7 +111,7 @@ public class SourceSynchronizer {
                 if (issue.isPresent()) {
                     return issue.get();
                 }
-            } catch (IllegalStateException panne) {
+            } catch (ErreurBase panne) {
                 // Une panne d'accès aux données (curseur, enregistrement d'un avis) termine le traitement en échec :
                 // il ne reste pas RUNNING et la source change d'état (COL-07).
                 return echecPermanent(synchronisation, attempts, counters, panne, "panne d'accès aux données");
@@ -180,7 +182,7 @@ public class SourceSynchronizer {
     private void enregistrerTentativeOuJournaliser(String sourceId, UUID runId, int attempts, SourceException error) {
         try {
             store.recordAttempt(runId, attempts, error);
-        } catch (IllegalStateException panne) {
+        } catch (ErreurBase panne) {
             LOG.warnf(panne, "tentative %d de la synchronisation %s non enregistrée", attempts, sourceId);
         }
     }

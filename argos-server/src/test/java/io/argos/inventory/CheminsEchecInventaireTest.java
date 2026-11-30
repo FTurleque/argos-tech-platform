@@ -16,8 +16,10 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import io.argos.commun.ErreurBase;
 import io.argos.scm.QuotaEpuise;
 import io.argos.testsupport.DataSourceEnPanne;
+import io.argos.testsupport.Pannes;
 
 /**
  * Chemins d'échec de l'écriture et de l'import planifié des inventaires (INV-07, INV-09-S4, INV-11) : base
@@ -39,13 +41,13 @@ class CheminsEchecInventaireTest {
                 new ParsedInventory("1.6", null, List.of()), "ref");
 
         assertEquals("enregistrement de l'inventaire impossible",
-                assertThrows(IllegalStateException.class, () -> store.replace(PROJET, remplacement)).getMessage());
+                assertThrows(ErreurBase.class, () -> store.replace(PROJET, remplacement)).getMessage());
         assertEquals("retrait du dépôt impossible",
-                assertThrows(IllegalStateException.class, () -> store.detacherDepot(PROJET, DEPOT)).getMessage());
+                assertThrows(ErreurBase.class, () -> store.detacherDepot(PROJET, DEPOT)).getMessage());
         assertEquals("effacement du marqueur de recorrélation impossible",
-                assertThrows(IllegalStateException.class, () -> store.recorrelationTerminee(PROJET, UUID.randomUUID())).getMessage());
+                assertThrows(ErreurBase.class, () -> store.recorrelationTerminee(PROJET, UUID.randomUUID())).getMessage());
         assertEquals("enregistrement de l'échec d'import impossible",
-                assertThrows(IllegalStateException.class, () -> store.recordFailure(PROJET, null, "motif", "ref")).getMessage());
+                assertThrows(ErreurBase.class, () -> store.recordFailure(PROJET, null, "motif", "ref")).getMessage());
     }
 
     @Test
@@ -61,7 +63,7 @@ class CheminsEchecInventaireTest {
         UUID sain = UUID.randomUUID();
         ImportPlanifie planifie = planifie(List.of(), List.of(enPanne, sain), projet -> {
             if (projet.equals(enPanne)) {
-                throw new IllegalStateException("base injoignable");
+                throw Pannes.baseInjoignable();
             }
             return List.of(resultat(StatutImport.IMPORTED), resultat(StatutImport.KEPT), resultat(StatutImport.NONE),
                     resultat(StatutImport.REJECTED), resultat(StatutImport.ERROR), resultat(StatutImport.DEFERRED));
@@ -106,7 +108,7 @@ class CheminsEchecInventaireTest {
             @Override
             public void relancerRecorrelation(UUID projectId) {
                 if (projectId.equals(enPanne)) {
-                    throw new IllegalStateException("base injoignable");
+                    throw Pannes.baseInjoignable();
                 }
                 if (projectId.equals(imprevu)) {
                     throw erreurImprevue;
@@ -119,6 +121,25 @@ class CheminsEchecInventaireTest {
         assertEquals(1, bilan.recorrelationsRelancees());
         assertEquals(0, bilan.projets());
         assertEquals(List.of(erreurImprevue), bilan.erreursImprevues());
+    }
+
+    /** Une IllegalStateException étrangère à la base est une erreur imprévue : retenue puis relancée (arc42 §8.5, règle 2). */
+    @Test
+    void erreurDEtatHorsBaseRetenueEtRelancee() {
+        UUID premier = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        IllegalStateException incoherence = new IllegalStateException("incohérence hors base");
+        ImportPlanifie planifie = planifie(List.of(), List.of(premier, second), projet -> {
+            if (projet.equals(premier)) {
+                throw incoherence;
+            }
+            return List.of(resultat(StatutImport.IMPORTED));
+        });
+
+        ImportPlanifie.Bilan bilan = planifie.importer(MAINTENANT);
+
+        assertEquals(1, bilan.importes(), "le second projet est importé");
+        assertSame(incoherence, assertThrows(IllegalStateException.class, bilan::relancerErreurImprevue));
     }
 
     @Test

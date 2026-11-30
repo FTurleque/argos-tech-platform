@@ -16,6 +16,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
 import io.argos.horloge.LectureHeure;
 import io.argos.observabilite.TacheObservee;
 import io.argos.regintel.EcheancesReglementaires;
@@ -91,7 +92,7 @@ public class RappelsReglementaires {
     private Optional<List<EcheancesReglementaires.Echeance>> lireEcheancesOuJournaliser(LocalDate aujourdhui) {
         try {
             return Optional.of(echeances.echeancesDuJour(aujourdhui));
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "lecture des échéances réglementaires impossible");
             return Optional.empty();
         }
@@ -104,7 +105,7 @@ public class RappelsReglementaires {
     private void rappelerOuJournaliser(EcheancesReglementaires.Echeance echeance, Instant maintenant, List<UUID> crees) {
         try {
             crees.addAll(rappeler(echeance, maintenant));
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "rappel de la fiche réglementaire %s en échec", echeance.ficheId());
         }
     }

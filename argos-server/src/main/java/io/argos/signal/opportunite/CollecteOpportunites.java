@@ -17,6 +17,7 @@ import org.jboss.logging.Logger;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.commun.Conversions;
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.ingestion.culture.LecteurDataCulture;
 import io.argos.ingestion.web.LecteurFlux;
@@ -138,7 +139,7 @@ public class CollecteOpportunites {
             LOG.infof(erreur, "collecte de la source %s en échec : %s", source.id(), erreur.getMessage());
             etat(source.id(), SourceProfil.EN_ERREUR, motif, maintenant);
             return new Rapport(source.id(), SourceProfil.EN_ERREUR, 0, 0, motif);
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             String motif = "ERREUR_INTERNE : la collecte a été interrompue.";
             LOG.errorf(erreur, "collecte de la source %s interrompue", source.id());
             etat(source.id(), SourceProfil.EN_ERREUR, motif, maintenant);
