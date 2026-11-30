@@ -70,7 +70,7 @@ Aucune — gouvernance, documentation et test de structure, sans comportement co
 | ADR-0040 appliqué | [EXISTANT] | 14 fichiers, dont `argos-server/src/main/java/io/argos/commun/Pagination.java`, `api/DemandePage.java` |
 | ADR-0041 appliqué | [EXISTANT] | 17 fichiers, module `io.argos.conservation`, `argos-server/src/test/java/io/argos/architecture/ConservationCompleteTest.java` |
 | Définition des statuts, synchronisation de l'index et d'arc42 §9 | [EXIGENCE] | `/docs/architecture/adr/README.md`, « Statuts » et « Règles » 5 ; `/docs/architecture/arc42/09-decisions.md`, §9.2 |
-| Deux changements actifs fusionnés, seule la recette NAS manque | [EXISTANT] | `openspec/changes/completer-configuration-conteneurs/tasks.md:32` (5.1 non cochée) ; `openspec/changes/durcir-conteneurs-de-service/tasks.md:33` (5.2 non cochée) ; AUD-DEP-33 |
+| Deux changements actifs fusionnés, seule la recette NAS manque | [EXISTANT] | `openspec/changes/archive/2026-11-30-completer-configuration-conteneurs/tasks.md:32` (5.1 non cochée) ; `openspec/changes/archive/2026-11-30-durcir-conteneurs-de-service/tasks.md:33` (5.2 non cochée) ; AUD-DEP-33 |
 | Prérequis d'archivage « après `fiabiliser-sauvegarde-et-roles-base` » levé | [EXISTANT] | `openspec/changes/archive/2026-11-24-fiabiliser-sauvegarde-et-roles-base/` ; `completer-configuration-conteneurs/tasks.md:69`, `durcir-conteneurs-de-service/tasks.md:62` |
 | EXP-07 à EXP-12 et EXP-16 en [PROPOSITION] dans la fiche | [EXISTANT] | `/docs/specifications/exploitation-plateforme.md:70-75` et `:79` (règles métier) ; mentions du changement aux lignes 9, 17, 27, 34, 36, 56-58, 86-101, 183-209, 224, 233 |
 | Archivage sur demande explicite seulement ; vérifications après archivage (lien Purpose, statuts de la fiche, liens repointés, `node scripts/verifier-docs.mjs`) | [EXIGENCE] | `openspec/config.yaml`, `operations.archive.guidance` |
@@ -88,6 +88,9 @@ Aucune — gouvernance, documentation et test de structure, sans comportement co
 - **ADR-0039** : « Conséquences neutres / compromis » écrit que le débit vers NVD est borné « sans limiteur par jeton » ; le changement `debloquer-file-enrichissement` décide un limiteur NVD (COL-16 : 5 requêtes par 30 s sans clé, 50 avec clé) [DÉCISION — porteur du projet, 2026-11-29, Q-4 de ce changement ; Q-5 de `debloquer-file-enrichissement`].
 - **Fiche `exploitation-plateforme`** : EXP-01 à EXP-06, EXP-13 à EXP-15 et EXP-17 restent [PROPOSITION] alors que leurs changements sont archivés (`2026-11-24-fiabiliser-sauvegarde-et-roles-base`, `2026-11-25-instrumenter-observabilite`, `2026-11-27-retenir-importer-et-paginer`) ; hors constat, non traité ici.
 - Aucun écart entre la table `ALLOWED` et arc42 §5.6.
+- **Suivi OpenSpec (AUD-DEP-33, audit du 2026-11-30)** : `fiabiliser-outillage-poste-et-ci`, fusionné et sans tâche ouverte, est archivé (tâche 3.5) ; `actualiser-arc42-et-points-entree` porte la tâche 3.1 cochée, la ligne ADR-0042 étant en §9.1 (tâche 3.6).
+- **Statuts d'ADR dans les specs principales** : les lignes « Source » de `openspec/specs/exploitation-plateforme/spec.md` et `openspec/specs/performance-api-mcp/spec.md` qualifient ADR-0041 et ADR-0040 de « Proposé » ; elles reprennent le texte des changements qui les ont écrites et ne sont pas des emplacements de statut (RD-2 porte sur `docs/`).
+- **ADR-0016** : `docs/specifications/inventaire-sbom.md` le qualifie de « Proposé » alors qu'il est accepté ; hors périmètre de ce changement.
 
 ## Impact
 

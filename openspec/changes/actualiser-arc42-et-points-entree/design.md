@@ -137,7 +137,7 @@ Voir proposal.md, « Écarts constatés » (points d'entrée déjà corrigés ho
 |---|---|---|---|
 | AUD-DOC-01 | revue | section Licence relue ; `node scripts/verifier-docs.mjs` (liens vers ADR-0025, ADR-0009, ADR-0021) | à faire |
 | AUD-DOC-08 | revue | `grep -n "tant que le présent ADR" docs/architecture/adr/*.md` vide | à faire |
-| AUD-DOC-24 | unitaire (script) | tests RI-1 (ADR sans ligne, statut divergent) ; `verifier-docs` vert après ajout d'ADR-0042 | à écrire |
+| AUD-DOC-24 | unitaire (script) | tests RI-1 (ADR sans ligne, statut divergent) ; `verifier-docs` vert sur le dépôt, ligne ADR-0042 comprise | à écrire |
 | AUD-DOC-25 | unitaire (script) | tests RI-2 et RI-3 (fichier sans ligne, ligne sans fichier, décompte faux) ; `verifier-docs` vert après ajout de V25, V26 et correction du décompte | à écrire |
 | AUD-DOC-26 | revue | `grep` des numéros retirés vide ; renvois au fichier source relus | à faire |
 

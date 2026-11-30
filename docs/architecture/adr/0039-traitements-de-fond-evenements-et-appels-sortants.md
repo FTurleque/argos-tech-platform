@@ -88,3 +88,7 @@ rules: false
 - **Scénarios qualité** : arc42 §10
 - **Diagrammes** : arc42 §5.3, §6.1, §8 ; `openspec/changes/archive/2026-11-26-rendre-ingestion-asynchrone/design.md` (DC-1 à DC-5)
 - **Fichiers source** : `argos-server/src/main/java/io/argos/execution/`, `argos-server/src/main/java/io/argos/commun/http/`, `argos-server/src/main/java/io/argos/vulnintel/TraitementEnrichissements.java`, `argos-server/src/main/java/io/argos/ingestion/LancementSynchronisation.java`
+
+## Notes
+
+- **Écart consigné** ([DÉCISION] du porteur du projet, 2026-11-29) : « Conséquences neutres / compromis » écrit que le débit vers NVD est borné « sans limiteur par jeton » ; le limiteur NVD décidé le 2026-11-29 dans [`debloquer-file-enrichissement`](../../../openspec/changes/debloquer-file-enrichissement/proposal.md) (COL-16 : 5 requêtes par 30 s sans clé, 50 avec clé) le contredit. Le statut reste Proposé ; une acceptation suppose d'abord de réviser ce point.
