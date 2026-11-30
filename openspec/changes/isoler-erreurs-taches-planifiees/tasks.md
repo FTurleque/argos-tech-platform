@@ -30,21 +30,21 @@ Aucune migration. Chaque tâche laisse mvn -B -f argos-server/pom.xml verify ver
 ## 4. Vérifications d'intégration
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate isoler-erreurs-taches-planifiees --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur — vérifié le 2026-11-30 : `openspec validate --strict` réussi ; `verifier-docs.mjs` sans erreur
-- [ ] 4.2 Suite complète — vérification : `mvn -B -f argos-server/pom.xml verify` vert ; `grep -rn "Frontières à aligner" docs/architecture` vide
+- [x] 4.2 Suite complète — vérification : `mvn -B -f argos-server/pom.xml verify` vert ; `grep -rn "Frontières à aligner" docs/architecture` vide — vérifié le 2026-11-30 : `mvn -B clean verify` vert (1351 tests, 0 échec, 1 ignoré) ; `grep -rn "Frontières à aligner" docs/architecture` vide
 
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| EXP-24 | EXP-24-S1 | D1, DC-1 | 2.1 | test de `CollecteWeb` | à écrire |
-| EXP-24 | EXP-24-S2 | D1, DC-1 | 2.2, 2.3, 2.4 | tests de `ResumesPeriodiques`, `RappelsReglementaires`, `RappelsOpportunites` | à écrire |
-| EXP-24 | EXP-24-S3 | D1, INV-3 | 2.1 | passage suivant dans le test de 2.1 | à écrire |
-| EXP-24 | EXP-24-S5 | D1, INV-4 | 2.5 | test de `CollecteOpportunites` | à écrire |
-| EXP-24 | EXP-24-S4 | Gestion des erreurs et reprise | 2.1 à 2.6 | tests de panne existants des six boucles | existants, à réexécuter |
-| EXP-24 | (reg-intel) | D1 | 2.6 | test de `CollecteReglementaire` | à écrire |
-| EXP-25 | EXP-25-S1 | D2, DC-1, V-1 | 3.1, 3.2 | test d'`IntercepteurTaches` ; test des traces du planificateur | à écrire |
-| EXP-25 | EXP-25-S2 | D2 | 3.2 | test d'`IntercepteurTaches` | à écrire |
-| EXP-13 (existante) | EXP-13-S3 | Gestion des erreurs et reprise | 3.3 | tests de `RepositoryActivity`, `ClientEndoflife` | à écrire |
+| EXP-24 | EXP-24-S1 | D1, DC-1 | 2.1 | test de `CollecteWeb` | passe (2026-11-30) |
+| EXP-24 | EXP-24-S2 | D1, DC-1 | 2.2, 2.3, 2.4 | tests de `ResumesPeriodiques`, `RappelsReglementaires`, `RappelsOpportunites` | passe (2026-11-30) |
+| EXP-24 | EXP-24-S3 | D1, INV-3 | 2.1 | passage suivant dans le test de 2.1 | passe (2026-11-30) |
+| EXP-24 | EXP-24-S5 | D1, INV-4 | 2.5 | test de `CollecteOpportunites` | passe (2026-11-30) |
+| EXP-24 | EXP-24-S4 | Gestion des erreurs et reprise | 2.1 à 2.6 | tests de panne existants des six boucles | passe (2026-11-30) |
+| EXP-24 | (reg-intel) | D1 | 2.6 | test de `CollecteReglementaire` | passe (2026-11-30) |
+| EXP-25 | EXP-25-S1 | D2, DC-1, V-1 | 3.1, 3.2 | test d'`IntercepteurTaches` ; test des traces du planificateur | passe (2026-11-30) |
+| EXP-25 | EXP-25-S2 | D2 | 3.2 | test d'`IntercepteurTaches` | passe (2026-11-30) |
+| EXP-13 (existante) | EXP-13-S3 | Gestion des erreurs et reprise | 3.3 | tests de `RepositoryActivity`, `ClientEndoflife` | passe (2026-11-30) |
 
 ## Décisions du porteur
 
