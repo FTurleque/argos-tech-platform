@@ -12,8 +12,10 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 /**
- * Plafonds de lecture des documents d'inventaire (INV-17) : nombre de composants lus, imbriqués et écartés compris,
- * et profondeur d'imbrication du JSON, pour une SBOM CycloneDX et pour les manifestes.
+ * Plafonds de lecture des documents d'inventaire (INV-17, INV-18) : nombre de composants lus, imbriqués et écartés
+ * compris, et profondeur d'imbrication du JSON, pour une SBOM CycloneDX et pour les manifestes. Un document dont la fin
+ * n'est pas du JSON valide prouve que le refus intervient pendant la pré-lecture en flux, avant toute construction de
+ * l'arbre : un arbre complet aurait échoué sur cette fin, avec le motif « JSON illisible ».
  */
 class PlafondsLectureTest {
 
@@ -28,6 +30,21 @@ class PlafondsLectureTest {
 
     private static String composant(String nom, String enfants) {
         return "{\"name\": \"" + nom + "\", \"purl\": \"pkg:npm/" + nom + "@1.0.0\"" + enfants + "}";
+    }
+
+    /** Fin de document qui n'est pas du JSON : jamais atteinte quand la lecture s'arrête au plafond. */
+    private static final String FIN_ILLISIBLE = ", @@@ fin illisible";
+
+    private static final String MOTIF_PLAFOND_COMPOSANTS = "plus de 3 composants (plafond argos.inventory.composants-max)";
+
+    private static String composants(int nombre) {
+        return IntStream.rangeClosed(1, nombre).mapToObj(rang -> composant("paquet-" + rang, ""))
+                .collect(Collectors.joining(","));
+    }
+
+    /** SBOM dont le tableau de composants s'ouvre puis se poursuit par une fin illisible. */
+    private static String bomTronquee(String composantsLus) {
+        return "{\"bomFormat\": \"CycloneDX\", \"specVersion\": \"1.6\", \"components\": [" + composantsLus + FIN_ILLISIBLE;
     }
 
     private static String bom(int nombre) {
@@ -93,6 +110,62 @@ class PlafondsLectureTest {
         assertThrows(PlafondDepasse.class, () -> ManifestParser.parse("requirements.txt", octets(exigences), PLAFONDS));
         String profond = "{\"a\":".repeat(PROFONDEUR_MAX + 1) + "1" + "}".repeat(PROFONDEUR_MAX + 1);
         assertThrows(PlafondDepasse.class, () -> ManifestParser.parse("package.json", octets(profond), PLAFONDS));
+    }
+
+    /** INV-18-S1 : au plafond de production, une SBOM de 10 001 composants est refusée avant la fin du document. */
+    @Test
+    void inv18S1SbomAuDelaDuPlafondRefuseeSansLectureComplete() {
+        String document = bomTronquee(composants(PlafondsLecture.COMPOSANTS_MAX_PAR_DEFAUT + 1));
+
+        PlafondDepasse refus = assertThrows(PlafondDepasse.class,
+                () -> CycloneDxParser.parse(octets(document), TAILLE_MAX, PlafondsLecture.PAR_DEFAUT));
+        assertEquals("plus de 10000 composants (plafond argos.inventory.composants-max)", refus.getMessage());
+    }
+
+    /** INV-18-S1 : sous le plafond, la même fin illisible reste refusée pour illisibilité. */
+    @Test
+    void inv18S1FinIllisibleSousLePlafond() {
+        InvalidDocumentException refus = assertThrows(InvalidDocumentException.class,
+                () -> CycloneDxParser.parse(octets(bomTronquee(composants(COMPOSANTS_MAX))), TAILLE_MAX, PLAFONDS));
+        assertEquals("JSON illisible", refus.getMessage());
+    }
+
+    /** INV-18-S2 : les composants imbriqués sont comptés pendant la pré-lecture. */
+    @Test
+    void inv18S2ComposantsImbriquesComptesPendantLaLecture() {
+        String imbriques = composant("parent", ", \"components\": [" + composant("enfant-1", "") + "," + composant("enfant-2", "")
+                + "," + composant("enfant-3", "") + "]");
+
+        PlafondDepasse refus = assertThrows(PlafondDepasse.class,
+                () -> CycloneDxParser.parse(octets(bomTronquee(imbriques)), TAILLE_MAX, PLAFONDS));
+        assertEquals(MOTIF_PLAFOND_COMPOSANTS, refus.getMessage());
+    }
+
+    /**
+     * INV-18-S2, INV-18-S5 : la pré-lecture compte le même ensemble que la lecture de l'arbre ; un document imbriqué au
+     * plafond est lu, le composant de la métadonnée n'est pas compté.
+     */
+    @Test
+    void inv18S5ImbriquesAuPlafondLus() {
+        String metadonnee = "\"metadata\": {\"component\": " + composant("application", ", \"components\": ["
+                + composant("module", "") + "]") + "}, ";
+        String document = "{\"bomFormat\": \"CycloneDX\", \"specVersion\": \"1.6\", " + metadonnee + "\"components\": ["
+                + composant("parent", ", \"components\": [" + composant("enfant", "") + ", {\"name\": \"sans-purl\"}]") + "]}";
+
+        ParsedInventory inventaire = CycloneDxParser.parse(octets(document), TAILLE_MAX, PLAFONDS);
+        assertEquals(2, inventaire.components().size());
+        assertEquals(1, inventaire.ignoredCount());
+    }
+
+    /** INV-18-S3 : un package.json au-delà du plafond est refusé avant la fin du document. */
+    @Test
+    void inv18S3ManifesteAuDelaDuPlafondRefuseSansLectureComplete() {
+        String dependances = IntStream.rangeClosed(1, COMPOSANTS_MAX + 1).mapToObj(rang -> "\"paquet-" + rang + "\": \"1.0.0\"")
+                .collect(Collectors.joining(","));
+
+        PlafondDepasse refus = assertThrows(PlafondDepasse.class, () -> ManifestParser.parse("package.json",
+                octets("{\"dependencies\": {" + dependances + FIN_ILLISIBLE), PLAFONDS));
+        assertEquals(MOTIF_PLAFOND_COMPOSANTS, refus.getMessage());
     }
 
     @Test

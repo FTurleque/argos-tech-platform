@@ -11,7 +11,8 @@ name: argos-e2e
 
 services:
   postgres:
-    image: postgres:19
+    # Même version majeure que compose.yaml (EXP-27, contrôlé par scripts/verifier-configuration.mjs).
+    image: postgres:18
     environment:
       POSTGRES_DB: argos
       POSTGRES_USER: argos_admin
