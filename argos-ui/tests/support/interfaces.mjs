@@ -47,7 +47,7 @@ function marqueDe(declaration) {
   const commentaires = (typescript.getLeadingCommentRanges(source, declaration.pos) ?? [])
     .map(({ pos, end }) => source.slice(pos, end))
     .join('\n')
-    .replace(/\n\s*\*/g, ' ')
+    .replace(/\n[ \t]*\*/g, ' ')
   const trouvee = MARQUE.exec(commentaires)
   return trouvee ? { schema: trouvee[1], reduite: trouvee[2].includes('réduit') } : undefined
 }

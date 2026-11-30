@@ -21,7 +21,7 @@ export function gabarit(chemin) {
 
 /** Expression régulière d'un chemin OpenAPI, chaque `{nom}` acceptant un segment. */
 function motifOpenApi(chemin) {
-  const echappe = chemin.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{[^}]+\\?\}/g, '[^/]+')
+  const echappe = chemin.replace(/[.*+?^$()|[\]\\]/g, String.raw`\$&`).replace(/\{[^{}]+\}/g, '[^/]+')
   return new RegExp(`^${echappe}$`)
 }
 
@@ -33,16 +33,22 @@ export const CHEMINS_CONTRAT = Object.entries(CONTRAT.paths).map(([chemin, opera
 
 /** Entrées du contrat dont le chemin correspond au gabarit (un préfixe terminé par « / » vaut pour ses suites). */
 export function correspondances(chemin) {
-  const concret = chemin.replace(/\{p\}/g, 'parametre')
+  const concret = chemin.replaceAll('{p}', 'parametre')
   if (concret === PREFIXE_API || concret.endsWith('/')) {
     return CHEMINS_CONTRAT.filter((entree) => entree.chemin.startsWith(chemin.replace(/\{p\}.*$/, '')))
   }
   return CHEMINS_CONTRAT.filter((entree) => entree.motif.test(concret))
 }
 
+/** Commentaire en bloc, en déroulant la boucle pour ne jamais revenir en arrière. */
+const COMMENTAIRE_BLOC = /\/\*[^*]*\*+(?:[^*/][^*]*\*+)*\//g
+/** Commentaire occupant sa ligne, et commentaire en fin de ligne. */
+const COMMENTAIRE_LIGNE = /^[ \t]*\/\/.*$/gm
+const COMMENTAIRE_FIN_DE_LIGNE = /[ \t]\/\/ .*$/gm
+
 /** Source sans commentaires : un chemin cité dans un commentaire n'est pas un appel. */
 function sansCommentaires(texte) {
-  return texte.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '')
+  return texte.replace(COMMENTAIRE_BLOC, '').replace(COMMENTAIRE_LIGNE, '').replace(COMMENTAIRE_FIN_DE_LIGNE, '')
 }
 
 export function sourcesApi() {
