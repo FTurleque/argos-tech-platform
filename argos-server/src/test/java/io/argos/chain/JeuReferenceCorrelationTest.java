@@ -45,6 +45,7 @@ import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -87,6 +88,9 @@ class JeuReferenceCorrelationTest {
 
     @Inject
     SourceSynchronizer synchronizer;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     @Inject
     CorrelationEngine engine;
@@ -207,10 +211,11 @@ class JeuReferenceCorrelationTest {
         // 1. Inventaires : SBOM datées par rapport à l'instant présent, ou manifestes de repli.
         Map<String, UUID> projetsParNom = importerInventaires(jeu, espace);
 
-        // 2. Avis réels servis par la source OSV simulée ; la collecte déclenche la corrélation.
+        // 2. Avis réels servis par la source OSV simulée ; la collecte met les signaux en file, la corrélation différée les traite.
         AvisDuJeu avis = chargerAvis(jeu);
         Fixtures.stubOsv(avis.json(), avis.modifie());
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         assertEquals(avis.json().size(), baseDeTest.count("SELECT count(*) FROM signal"), "tous les avis du jeu sont collectés");
 
         // 3. Second déclencheur, la corrélation par projet : même résultat, aucun impact créé, résolu ni rouvert.

@@ -29,15 +29,18 @@ import org.junit.jupiter.api.Test;
 import io.argos.aigateway.SantePasserelleIa;
 import io.argos.alerting.EnvoiAlertes;
 import io.argos.alerting.SanteEnvoiAlertes;
+import io.argos.impact.TraitementCorrelations;
 import io.argos.ingestion.SanteSources;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.Asynchrone;
 import io.argos.testsupport.TestDb;
+import io.argos.vulnintel.TraitementEnrichissements;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
@@ -81,6 +84,15 @@ class MetriquesEtSanteTest {
 
     @Inject
     SourceSynchronizer synchroniseur;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
+
+    @Inject
+    TraitementEnrichissements enrichissements;
+
+    @Inject
+    TraitementCorrelations correlations;
 
     @Inject
     EnvoiAlertes envoi;
@@ -132,6 +144,7 @@ class MetriquesEtSanteTest {
                 .replace("\"severity\":\"HIGH\"", "\"severity\":\"CRITICAL\"");
         Fixtures.stubOsv("GHSA-OBSERVE", "2026-11-10T00:00:00Z", avis);
         synchroniseur.synchronize("OSV");
+        passageCorrelation.executer();
         asynchrone.attendre();
         envoi.traiterEnAttente(Instant.now());
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte WHERE etat = 'ENVOYEE'"), "alerte envoyée");
@@ -144,6 +157,21 @@ class MetriquesEtSanteTest {
             assertTrue(!valeurEtiquette.contains("@") && !UUID_TEXTE.matcher(valeurEtiquette).find()
                     && !valeurEtiquette.contains(NOM_PROJET) && !valeurEtiquette.contains("Espace observé"),
                     "étiquette " + etiquettes.group(1) + "=" + valeurEtiquette);
+        }
+    }
+
+    /** COL-15 à COL-17, COR-14 : la profondeur de chaque file est publiée par état, sans autre étiquette. */
+    @Test
+    void profondeurDesFilesPublieeParEtat() {
+        enrichissements.enrichirSignauxEchus(Instant.now());
+        correlations.correlerSignauxEchus(Instant.now());
+
+        String metriques = lireMetriques();
+
+        for (String serie : List.of("argos_enrichissement_file{etat=\"echus\"}", "argos_enrichissement_file{etat=\"reportes\"}",
+                "argos_enrichissement_file{etat=\"abandonnes\"}", "argos_correlation_file{etat=\"echus\"}",
+                "argos_correlation_file{etat=\"reportes\"}")) {
+            assertTrue(metriques.contains(serie), serie + " : " + argos(metriques));
         }
     }
 

@@ -51,8 +51,10 @@ io/argos/audit/JournauxAuditTest.java
 io/argos/chain/BornesImportsTest.java
 io/argos/chain/CollecteTest.java
 io/argos/chain/ConsultationInventaireTest.java
+io/argos/chain/CorrelationDiffereeTest.java
 io/argos/chain/CorrelationTest.java
 io/argos/chain/DemandeEvolutionControleeTest.java
+io/argos/chain/EnrichissementCleNvdTest.java
 io/argos/chain/EnrichmentTest.java
 io/argos/chain/EtatTraitementImpactTest.java
 io/argos/chain/ForgesSansListeTest.java
@@ -65,6 +67,7 @@ io/argos/chain/LancementSynchronisationTest.java
 io/argos/chain/LimiteDebitVeilleWebTest.java
 io/argos/chain/MigrationDepotsTest.java
 io/argos/chain/MigrationV18Test.java
+io/argos/chain/MigrationV30Test.java
 io/argos/chain/ParcoursArtisteTest.java
 io/argos/chain/ParcoursIaTest.java
 io/argos/chain/ParcoursRadarTest.java

@@ -27,6 +27,7 @@ import io.argos.regintel.FicheAnalyse;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.Mcp;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.ReglementaireFixtures;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
@@ -67,6 +68,9 @@ class VeilleProfilsTest {
     @Inject
     SourceSynchronizer synchronizer;
 
+    @Inject
+    PassageCorrelation passageCorrelation;
+
     private UUID projet;
     private UUID ficheEnAttente;
     private UUID ficheValidee;
@@ -88,6 +92,7 @@ class VeilleProfilsTest {
         Fixtures.stubOsv(AVIS, "2026-11-10T00:00:00Z",
                 Fixtures.osv(AVIS, "2026-11-10T00:00:00Z", "Maven", "org.exemple:veille", LIB, "0", "1.3.0"));
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
 
         UUID oscar = Api.compte("oscar");
         reg.domaine(espace, "paie", "Paie", Api.compte("ines"));

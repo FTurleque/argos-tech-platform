@@ -24,6 +24,7 @@ import io.argos.inventory.ProjectDirectory;
 import io.argos.scm.RepositoryRef;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -55,6 +56,9 @@ class MigrationDepotsTest {
 
     @Inject
     SourceSynchronizer synchronizer;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     private UUID espace;
 
@@ -96,6 +100,7 @@ class MigrationDepotsTest {
         String json = Fixtures.osv("GHSA-MIG19", "2026-11-10T00:00:00Z", "Maven", "org.exemple:lib", LIB, "0", "1.3.0");
         Fixtures.stubOsv("GHSA-MIG19", "2026-11-10T00:00:00Z", json);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         assertEquals(2, baseDeTest.count("SELECT count(*) FROM project_impact"));
         // État antérieur à V19 : ni dépôt, ni dernier import de dépôt, ni occurrence.
         baseDeTest.exec("DELETE FROM component_occurrence");
