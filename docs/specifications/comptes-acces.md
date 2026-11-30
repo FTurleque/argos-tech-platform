@@ -223,7 +223,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | ACC-01 | ACC-01-S1, ACC-01-S2 | DC-1 | 1.1, 2.1 | `AuthentificationTest` |
 | ACC-02 | ACC-02-S1, ACC-02-S2 | DC-1 | 1.1, 1.2, 2.2 | `PremiereConnexionTest` |
 | ACC-03 | ACC-03-S1, ACC-03-S2 | DC-1 | 3.1, 3.2 | `EspacesEtRolesTest`, `ContratOpenApiTest` |
-| ACC-04 | ACC-04-S1, ACC-04-S2 | DC-1, DC-2 | 3.3 | `CloisonnementTest`, `CouvertureRlsTest` |
+| ACC-04 | ACC-04-S1, ACC-04-S2 | DC-1, DC-2 ; `prouver-isolation-entre-espaces` D1, D3 | 3.3 | `CloisonnementTest`, `CouvertureRlsTest` ; `IsolationObjetsTest` et `securite/matrice-isolation.tsv` : chaque opération sur objet refusée aux rôles étrangers, sans donnée, et sans effet pour une opération à effet (ACC-04, sans exigence propre : [DÉCISION] du porteur du projet, 2026-11-29, Q-2) ; RCH-04-S2 et ABO-08-S2 pour les objets personnels |
 | ACC-05 | ACC-05-S1, ACC-05-S2 | DC-1 | 3.1, 3.2 | `InvitationsTest`, `ContratOpenApiTest` |
 | ACC-06 | ACC-06-S1 | DC-2 | 3.4 | `JournalRefusTest` |
 | ACC-07 | ACC-07-S1 à ACC-07-S5 | `connecter-ihm-oidc` DC-1, DC-2, DC-4 ; DF-ACC-2 | 2.1 à 2.4 | `argos-ui/tests/oidc.test.mjs`, `session.test.mjs`, `autorisation.test.mjs`, `garde.test.mjs` ; `ClientIhmOidcTest` ; E2E `e2e/tests/connexion.spec.ts` |
