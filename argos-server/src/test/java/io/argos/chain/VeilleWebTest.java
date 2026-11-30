@@ -292,9 +292,9 @@ class VeilleWebTest {
         StubServer.programmer("/plan.xml", contenu(ATOM, atom("Plan", entree("Premier", "https://exemple.test/1", "1"),
                 entree("Second", "https://exemple.test/2", "2"))));
 
-        assertEquals(0, collecte.collecterSourcesEchues().size(), "prochaine collecte dans une heure");
+        assertEquals(0, collecte.collecterSourcesEchues().resultats().size(), "prochaine collecte dans une heure");
         baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '1 minute' WHERE id = '" + id + "'");
-        List<CollecteWeb.Rapport> rapports = collecte.collecterSourcesEchues();
+        List<CollecteWeb.Rapport> rapports = collecte.collecterSourcesEchues().resultats();
         assertEquals(1, rapports.size());
         assertEquals(1, rapports.get(0).nouvelles());
         actualites("alice").body("", hasSize(2));

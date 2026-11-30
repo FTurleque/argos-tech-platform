@@ -212,7 +212,7 @@ class AlertesImpactsTraitesTest {
         importer(projet, recent(), "pkg:maven/org.autre/outil@1.0.0");
         assertEquals("RESOLU", baseDeTest.string("SELECT state FROM project_impact WHERE id = ?", impact));
 
-        List<UUID> crees = resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS));
+        List<UUID> crees = resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS)).resultats();
 
         assertTrue(crees.isEmpty(), "aucun résumé sans élément restant (ALR-04)");
         assertEquals(0, alertes("DAILY", null, null));

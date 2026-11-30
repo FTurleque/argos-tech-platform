@@ -127,7 +127,7 @@ public class RadarProjets {
             LOG.errorf(erreur, "synchronisation du calendrier en échec");
             produits = Map.of();
         } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "synchronisation du calendrier interrompue par une erreur imprévue");
+            ErreursImprevues.journaliser(LOG, imprevue, "synchronisation du calendrier interrompue par une erreur imprévue");
             produits = Map.of();
             imprevues.retenir(imprevue);
         }

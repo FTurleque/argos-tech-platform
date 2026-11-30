@@ -141,7 +141,7 @@ public class RappelsRadar {
             LOG.errorf(erreur, "actualisation du radar en échec");
             return new RadarProjets.Bilan(Map.of(), 0);
         } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "actualisation du radar interrompue par une erreur imprévue");
+            ErreursImprevues.journaliser(LOG, imprevue, "actualisation du radar interrompue par une erreur imprévue");
             imprevues.retenir(imprevue);
             return new RadarProjets.Bilan(Map.of(), 0);
         }

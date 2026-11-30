@@ -15,6 +15,7 @@ import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
 import io.argos.commun.ErreurBase;
+import io.argos.observabilite.ErreursImprevues;
 
 /**
  * Synchronise une source d'avis (DF-COL-1, DC-3) : lecture des avis postérieurs au curseur,
@@ -119,6 +120,7 @@ public class SourceSynchronizer {
                 // Frontière d'erreur (arc42 §8.5) : une erreur imprévue termine le traitement en échec permanent, compté
                 // pour l'état DEGRADED (COL-11), puis est relancée à l'appelant ; elle n'est pas rejouée.
                 echecPermanent(synchronisation, attempts, counters, imprevue, "erreur imprévue");
+                ErreursImprevues.signalerJournalisee(imprevue);
                 throw imprevue;
             }
         }

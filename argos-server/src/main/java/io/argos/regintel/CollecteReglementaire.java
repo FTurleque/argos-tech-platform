@@ -26,6 +26,7 @@ import io.argos.horloge.LectureHeure;
 import io.argos.ingestion.SourceException;
 import io.argos.ingestion.legi.ArchivesJorf;
 import io.argos.ingestion.legi.TexteJorf;
+import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.quarkus.scheduler.Scheduled;
 
@@ -48,6 +49,9 @@ import io.quarkus.scheduler.Scheduled;
  * archives échouent {@code argos.reglementaire.tentatives-max} fois de suite, ou resté en échec au-delà de
  * la fenêtre de reprise, est abandonné ({@code ABANDONNE}) : la collecte passe aux jours suivants, et
  * l'administrateur plateforme peut le rejouer ({@link #rejouer}).
+ *
+ * <p>Frontière d'erreur (arc42 §8.5) : une erreur imprévue sur un jour ou dans la préparation des fiches est journalisée
+ * avec sa cause, retenue puis relancée en fin d'exécution ; le jour fautif suit la règle de reprise d'un jour en échec.
  */
 @ApplicationScoped
 public class CollecteReglementaire {
@@ -76,6 +80,9 @@ public class CollecteReglementaire {
     }
 
     static final String SOURCE = "JORF";
+
+    /** Motif enregistré pour un jour interrompu par une erreur imprévue : aucun message interne n'est montré. */
+    private static final String MOTIF_ERREUR_INTERNE = "ERREUR_INTERNE : la collecte a été interrompue.";
 
     /** Longueur maximale d'une erreur ou d'une remarque enregistrée. */
     private static final int ERREUR_MAX = 1000;
@@ -154,16 +161,18 @@ public class CollecteReglementaire {
             if (!rejeu && "ABANDONNE".equals(suivi.etat())) {
                 continue;
             }
-            if (!collecterJour(jour, suivi, execution, passage)) {
+            if (!collecterJourIsole(jour, suivi, execution, passage)) {
                 break;
             }
         }
         if (passage.enEchec == null && passage.abandonnes.isEmpty() && !passage.collectes.isEmpty()) {
             marquerSucces(maintenant);
         }
-        int fiches = preparerFiches(passage.aPreparer, maintenant);
-        return new Rapport(passage.collectes, passage.enEchec, passage.erreur, passage.nouveaux, passage.connus,
+        int fiches = preparerFiches(passage.aPreparer, maintenant, passage.imprevues);
+        Rapport rapport = new Rapport(passage.collectes, passage.enEchec, passage.erreur, passage.nouveaux, passage.connus,
                 passage.refuses, fiches, etat().etat(), passage.abandonnes, passage.ecartees);
+        passage.imprevues.relancer();
+        return rapport;
     }
 
     /** Paramètres communs aux jours d'une exécution : index des archives, rejeu et instant de l'exécution. */
@@ -176,6 +185,7 @@ public class CollecteReglementaire {
         private final List<LocalDate> abandonnes = new ArrayList<>();
         private final List<String> ecartees = new ArrayList<>();
         private final Set<UUID> aPreparer = new LinkedHashSet<>();
+        private final ErreursImprevues imprevues = new ErreursImprevues();
         private int nouveaux;
         private int connus;
         private int refuses;
@@ -192,34 +202,64 @@ public class CollecteReglementaire {
         return new Rapport(List.of(), jour, injoignable.getMessage(), 0, 0, 0, 0, etat().etat(), List.of(), List.of());
     }
 
+    /**
+     * Frontière d'erreur d'un jour : une erreur imprévue est journalisée avec sa cause et retenue, le jour est consigné
+     * comme un échec de ses archives ; faux si cet échec arrête l'exécution.
+     */
+    private boolean collecterJourIsole(LocalDate jour, Jour suivi, Execution execution, Passage passage) {
+        try {
+            return collecterJour(jour, suivi, execution, passage);
+        } catch (RuntimeException imprevue) {
+            LOG.errorf(imprevue, "collecte réglementaire du %s interrompue par une erreur imprévue", jour);
+            passage.imprevues.retenir(imprevue);
+            return consignerEchecImprevu(jour, suivi, execution, passage);
+        }
+    }
+
+    /** Consigne le jour interrompu ; si cette écriture échoue sur une panne, l'exécution s'arrête à ce jour. */
+    private boolean consignerEchecImprevu(LocalDate jour, Jour suivi, Execution execution, Passage passage) {
+        try {
+            return echecDuJour(jour, aAbandonner(suivi, execution), MOTIF_ERREUR_INTERNE, execution, passage);
+        } catch (ErreurBase panne) {
+            LOG.errorf(panne, "échec du jour %s non enregistré", jour);
+            passage.enEchec = jour;
+            passage.erreur = MOTIF_ERREUR_INTERNE;
+            return false;
+        }
+    }
+
+    /** Vrai si cet échec est le dernier admis pour le jour, qui n'est pas déjà collecté ni rejoué. */
+    private boolean aAbandonner(Jour suivi, Execution execution) {
+        return !execution.rejeu() && !"COLLECTE".equals(suivi.etat()) && suivi.echecs() + 1 >= tentativesMax;
+    }
+
     /** Collecte un jour ; faux si son échec arrête l'exécution (jour manqué, repris à l'exécution suivante). */
     private boolean collecterJour(LocalDate jour, Jour suivi, Execution execution, Passage passage) {
         ArchivesJorf.Lecture lecture;
         try {
             lecture = archives.lire(jour, execution.index(), execution.rejeu() ? Set.of() : suivi.archivesLues());
         } catch (SourceException echec) {
-            boolean abandon = !execution.rejeu() && !"COLLECTE".equals(suivi.etat()) && suivi.echecs() + 1 >= tentativesMax;
+            boolean abandon = aAbandonner(suivi, execution);
             LOG.warnf(echec, "collecte réglementaire du %s en échec%s", jour, abandon ? ", jour abandonné" : "");
-            return echecDuJour(jour, abandon, echec, execution, passage);
+            return echecDuJour(jour, abandon, echec.getMessage(), execution, passage);
         }
         integrerLecture(jour, lecture, execution, passage);
         return true;
     }
 
     /**
-     * Échec des archives du jour, déjà journalisé : le jour est abandonné après {@code tentativesMax} échecs consécutifs
+     * Échec du jour, déjà journalisé : le jour est abandonné après {@code tentativesMax} échecs consécutifs
      * ({@code abandon}) et la collecte continue ; sinon il reste en échec et la collecte s'arrête (faux).
      */
-    private boolean echecDuJour(LocalDate jour, boolean abandon, SourceException echec, Execution execution, Passage passage) {
-        marquerEchec(jour, echec.getMessage(), true, execution.maintenant());
+    private boolean echecDuJour(LocalDate jour, boolean abandon, String motif, Execution execution, Passage passage) {
+        marquerEchec(jour, motif, true, execution.maintenant());
         if (abandon) {
-            abandonner(jour, "abandonné après " + tentativesMax + " échecs consécutifs : " + echec.getMessage(),
-                    execution.maintenant());
+            abandonner(jour, "abandonné après " + tentativesMax + " échecs consécutifs : " + motif, execution.maintenant());
             passage.abandonnes.add(jour);
             return true;
         }
         passage.enEchec = jour;
-        passage.erreur = echec.getMessage();
+        passage.erreur = motif;
         return false;
     }
 
@@ -253,12 +293,19 @@ public class CollecteReglementaire {
         return nouveauxDuJour;
     }
 
-    /** Prépare les fiches des textes nouveaux ; une panne d'accès aux données est journalisée et ne compte aucune fiche. */
-    private int preparerFiches(Set<UUID> aPreparer, Instant maintenant) {
+    /**
+     * Frontière d'erreur de la préparation des fiches des textes nouveaux : une panne d'accès aux données ou une erreur
+     * imprévue est journalisée et ne compte aucune fiche ; l'erreur imprévue est retenue.
+     */
+    private int preparerFiches(Set<UUID> aPreparer, Instant maintenant, ErreursImprevues imprevues) {
         try {
             return preparation.preparer(aPreparer, maintenant);
         } catch (ErreurBase echecPreparation) {
             LOG.errorf(echecPreparation, "préparation des fiches réglementaires en échec");
+            return 0;
+        } catch (RuntimeException imprevue) {
+            ErreursImprevues.journaliser(LOG, imprevue, "préparation des fiches réglementaires interrompue par une erreur imprévue");
+            imprevues.retenir(imprevue);
             return 0;
         }
     }

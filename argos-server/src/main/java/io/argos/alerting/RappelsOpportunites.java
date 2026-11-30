@@ -7,7 +7,6 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -21,6 +20,8 @@ import io.argos.commun.ErreurBase;
 import io.argos.horloge.LectureHeure;
 import io.argos.impact.RapprochementOpportunites;
 import io.argos.impact.ResumeOpportunite;
+import io.argos.observabilite.BilanPassage;
+import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.argos.regintel.EcheancesReglementaires;
 import io.argos.workspace.suivi.SuivisProfil;
@@ -73,7 +74,7 @@ public class RappelsOpportunites {
     @Scheduled(identity = "rappels-profil-artiste", cron = "{argos.profil-artiste.rappels.cron}",
             timeZone = "{argos.alerting.fuseau}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void quotidien() {
-        executer(LectureHeure.jour(horloge), horloge.instant());
+        executer(LectureHeure.jour(horloge), horloge.instant()).relancerErreurImprevue();
     }
 
     /** Jours de rappel par défaut (Q-4). */
@@ -81,45 +82,53 @@ public class RappelsOpportunites {
         return List.copyOf(rappelsParDefaut);
     }
 
-    /** Envoie les rappels du jour ; renvoie les messages créés. Un compte en échec n'interrompt pas les autres. */
-    public List<UUID> executer(LocalDate aujourdhui, Instant maintenant) {
+    /**
+     * Envoie les rappels du jour. Le bilan porte les messages créés et les erreurs imprévues retenues, un compte en échec
+     * n'interrompant pas les autres.
+     */
+    public BilanPassage<UUID> executer(LocalDate aujourdhui, Instant maintenant) {
         List<UUID> crees = new ArrayList<>();
+        ErreursImprevues imprevues = new ErreursImprevues();
         if (!rapprochement.actif()) {
-            return crees;
+            return new BilanPassage<>(crees, imprevues.retenues());
         }
-        Optional<List<SuivisProfil.Suiveur>> suiveurs = lireSuiveursOuJournaliser();
-        if (suiveurs.isEmpty()) {
-            return crees;
-        }
-        for (SuivisProfil.Suiveur suiveur : suiveurs.get()) {
-            rappelerOuJournaliser(suiveur, aujourdhui, maintenant, crees);
+        for (SuivisProfil.Suiveur suiveur : lireSuiveursOuJournaliser(imprevues)) {
+            rappelerOuJournaliser(suiveur, aujourdhui, maintenant, crees, imprevues);
         }
         envoi.envoyer(crees, maintenant);
-        return List.copyOf(crees);
+        return new BilanPassage<>(crees, imprevues.retenues());
     }
 
     /**
-     * Point d'isolation de la tâche planifiée : suiveurs illisibles, la panne est journalisée avec sa cause et
-     * l'exécution s'achève sans rappel ; la suivante reprend les rappels de son jour.
+     * Frontière d'erreur de la lecture des suiveurs (arc42 §8.5) : illisibles, l'exécution s'achève sans rappel et la
+     * suivante reprend les rappels de son jour ; l'erreur imprévue est retenue.
      */
-    private Optional<List<SuivisProfil.Suiveur>> lireSuiveursOuJournaliser() {
+    private List<SuivisProfil.Suiveur> lireSuiveursOuJournaliser(ErreursImprevues imprevues) {
         try {
-            return Optional.of(suivis.suiveurs(RapprochementOpportunites.PROFIL));
+            return suivis.suiveurs(RapprochementOpportunites.PROFIL);
         } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "lecture des suiveurs du profil artiste impossible");
-            return Optional.empty();
+            return List.of();
+        } catch (RuntimeException imprevue) {
+            LOG.errorf(imprevue, "lecture des suiveurs du profil artiste interrompue par une erreur imprévue");
+            imprevues.retenir(imprevue);
+            return List.of();
         }
     }
 
     /**
-     * Point d'isolation de la tâche planifiée : une panne d'accès aux données pour un compte est journalisée avec sa
-     * cause et n'interrompt pas les rappels des autres.
+     * Frontière d'erreur d'un compte (arc42 §8.5) : la panne d'accès aux données ou l'erreur imprévue est journalisée avec
+     * sa cause et n'interrompt pas les rappels des autres comptes ; l'erreur imprévue est retenue.
      */
-    private void rappelerOuJournaliser(SuivisProfil.Suiveur suiveur, LocalDate aujourdhui, Instant maintenant, List<UUID> crees) {
+    private void rappelerOuJournaliser(SuivisProfil.Suiveur suiveur, LocalDate aujourdhui, Instant maintenant, List<UUID> crees,
+            ErreursImprevues imprevues) {
         try {
             crees.addAll(rappeler(suiveur, aujourdhui, maintenant));
         } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "rappels de date limite du compte %s en échec", suiveur.compteId());
+        } catch (RuntimeException imprevue) {
+            LOG.errorf(imprevue, "rappels de date limite du compte %s interrompus par une erreur imprévue", suiveur.compteId());
+            imprevues.retenir(imprevue);
         }
     }
 

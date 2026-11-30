@@ -46,6 +46,7 @@ import io.argos.catalog.profil.ValeurListe;
 import io.argos.horloge.LectureHeure;
 import io.argos.impact.RapprochementOpportunites;
 import io.argos.impact.ResumeOpportunite;
+import io.argos.observabilite.BilanPassage;
 import io.argos.signal.opportunite.CollecteOpportunites;
 import io.argos.signal.opportunite.SourceProfil;
 import io.argos.signal.opportunite.SourcesProfil;
@@ -311,7 +312,9 @@ public class ProfilArtisteResource {
         if (!limiteur.admettre(caller.accountId())) {
             throw new LimiteDebitAtteinte();
         }
-        return collecte.collecter(PROFIL, horloge.instant());
+        BilanPassage<CollecteOpportunites.Rapport> bilan = collecte.collecter(PROFIL, horloge.instant());
+        bilan.relancerErreurImprevue();
+        return bilan.resultats();
     }
 
     // ------------------------------------------------------------------ outils

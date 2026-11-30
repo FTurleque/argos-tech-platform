@@ -96,7 +96,8 @@ public class SynchronisationPlanifiee {
             } catch (RuntimeException imprevue) {
                 enErreur.add(source);
                 imprevues.retenir(imprevue);
-                LOG.errorf(imprevue, "synchronisation planifiée de la source %s interrompue par une erreur imprévue", source);
+                ErreursImprevues.journaliser(LOG, imprevue,
+                        "synchronisation planifiée de la source %s interrompue par une erreur imprévue", source);
             }
         }
         santeSources.actualiser();

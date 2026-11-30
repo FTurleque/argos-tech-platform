@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -27,6 +28,8 @@ import io.argos.commun.Conversions;
 import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.impact.ImpactQueries;
+import io.argos.observabilite.BilanPassage;
+import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 
 /**
@@ -77,49 +80,59 @@ public class ResumesPeriodiques {
     @Scheduled(identity = "argos-resume-quotidien", cron = "{argos.alerting.resume-quotidien.cron}",
             timeZone = "{argos.alerting.fuseau}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void quotidien() {
-        composer(RegleAlerte.DAILY, horloge.instant());
+        composer(RegleAlerte.DAILY, horloge.instant()).relancerErreurImprevue();
     }
 
     @TacheObservee
     @Scheduled(identity = "argos-resume-hebdomadaire", cron = "{argos.alerting.resume-hebdomadaire.cron}",
             timeZone = "{argos.alerting.fuseau}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void hebdomadaire() {
-        composer(RegleAlerte.WEEKLY, horloge.instant());
+        composer(RegleAlerte.WEEKLY, horloge.instant()).relancerErreurImprevue();
     }
 
-    /** Compose et diffuse les résumés d'une fréquence à l'échéance donnée ; renvoie les résumés créés. */
-    public List<UUID> composer(String frequence, Instant echeance) {
+    /**
+     * Compose et diffuse les résumés d'une fréquence à l'échéance donnée. Le bilan porte les résumés créés et les erreurs
+     * imprévues retenues, un résumé en échec n'empêchant pas les suivants.
+     */
+    public BilanPassage<UUID> composer(String frequence, Instant echeance) {
         List<Boite> boites = QuarkusTransaction.requiringNew().call(() -> jdbc.lister("""
                 SELECT DISTINCT compte_id, canal FROM resume_element
                 WHERE frequence = ? AND alerte_id IS NULL AND enregistre_le <= ? ORDER BY compte_id, canal
                 """, Jdbc.parametres(frequence, Conversions.utc(echeance)),
                 resultat -> new Boite(resultat.getObject(1, UUID.class), resultat.getString(2))));
         List<UUID> crees = new ArrayList<>();
+        ErreursImprevues imprevues = new ErreursImprevues();
         for (Boite boite : boites) {
-            composerOuJournaliser(boite, frequence, echeance, crees);
+            composerOuJournaliser(boite, frequence, echeance, imprevues).ifPresent(crees::add);
         }
         envoi.envoyer(crees, echeance);
-        return crees;
+        return new BilanPassage<>(crees, imprevues.retenues());
     }
 
     /**
-     * Point d'isolation de la tâche planifiée : une panne d'accès aux données pour le résumé d'un destinataire est
-     * journalisée avec sa cause et n'empêche pas la composition des résumés des autres destinataires.
+     * Frontière d'erreur du résumé d'un destinataire sur un canal (arc42 §8.5) : la panne d'accès aux données ou l'erreur
+     * imprévue est journalisée avec sa cause et n'empêche pas les résumés suivants ; l'erreur imprévue est retenue.
      */
-    private void composerOuJournaliser(Boite boite, String frequence, Instant echeance, List<UUID> crees) {
+    private Optional<UUID> composerOuJournaliser(Boite boite, String frequence, Instant echeance, ErreursImprevues imprevues) {
         try {
-            composerPour(boite.compte(), boite.canal(), frequence, echeance).ifPresent(crees::add);
+            return composerPour(boite.compte(), boite.canal(), frequence, echeance);
         } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "résumé %s du compte %s sur %s en échec", frequence, boite.compte(), boite.canal());
+            return Optional.empty();
+        } catch (RuntimeException imprevue) {
+            LOG.errorf(imprevue, "résumé %s du compte %s sur %s interrompu par une erreur imprévue", frequence, boite.compte(),
+                    boite.canal());
+            imprevues.retenir(imprevue);
+            return Optional.empty();
         }
     }
 
-    private java.util.Optional<UUID> composerPour(UUID compte, String canal, String frequence, Instant echeance) {
+    private Optional<UUID> composerPour(UUID compte, String canal, String frequence, Instant echeance) {
         Boite boite = new Boite(compte, canal);
         List<Element> elements = QuarkusTransaction.requiringNew()
                 .call(() -> lireElementsEnAttente(boite, frequence, echeance));
         if (elements.isEmpty()) {
-            return java.util.Optional.empty();
+            return Optional.empty();
         }
         TriElements tri = trierSelonVisibilite(compte, elements);
         return QuarkusTransaction.requiringNew().call(() -> enregistrerResume(boite, frequence, echeance, tri));
@@ -180,14 +193,14 @@ public class ResumesPeriodiques {
     }
 
     /** Retire les éléments sans objet, crée l'alerte de résumé et y rattache les éléments retenus. */
-    private java.util.Optional<UUID> enregistrerResume(Boite boite, String frequence, Instant echeance,
+    private Optional<UUID> enregistrerResume(Boite boite, String frequence, Instant echeance,
             TriElements tri) throws java.sql.SQLException {
         try (Connection connexion = dataSource.getConnection()) {
             supprimer(connexion, boite.compte(), boite.canal(), frequence, tri.retires());
             if (tri.contenus().isEmpty()) {
-                return java.util.Optional.<UUID>empty();
+                return Optional.<UUID>empty();
             }
-            java.util.Optional<UUID> alerte = creerAlerteResume(connexion, boite, frequence, echeance, tri.contenus());
+            Optional<UUID> alerte = creerAlerteResume(connexion, boite, frequence, echeance, tri.contenus());
             if (alerte.isPresent()) {
                 rattacher(connexion, alerte.get(), boite, frequence, tri.retenus());
             }
@@ -196,7 +209,7 @@ public class ResumesPeriodiques {
     }
 
     /** Crée l'alerte de résumé de la période et renvoie son identifiant ; vide si elle existe déjà (ALR-03). */
-    private static java.util.Optional<UUID> creerAlerteResume(Connection connexion, Boite boite, String frequence,
+    private static Optional<UUID> creerAlerteResume(Connection connexion, Boite boite, String frequence,
             Instant echeance, List<ContenuAlerte.Element> contenus) {
         UUID id = UUID.randomUUID();
         String titre = contenus.size() + (contenus.size() == 1 ? " élément" : " éléments")

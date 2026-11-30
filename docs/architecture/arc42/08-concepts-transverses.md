@@ -225,14 +225,18 @@ Inventaire des frontières :
 | file d'enrichissement (`TraitementEnrichissements.enrichirSignauxEchus`) | `vulnintel` | signal | `EnrichmentTest` |
 | garde des outils (`GardeAppels`) | `mcp` | appel d'outil (règle 3) | `ErreursOutilsMcpTest` |
 | appel du fournisseur de modèle (`PasserelleIa`) | `aigateway` | pannes prévues = modèle indisponible ; erreur imprévue propagée | `PasserelleIaTest` |
-
-Frontières à aligner (capture de la seule panne d'accès aux données ; une erreur imprévue y interrompt le passage, en échec visible) : `RappelsReglementaires`, `RappelsOpportunites`, `ResumesPeriodiques`, `CollecteOpportunites`, `CollecteWeb`, `CollecteReglementaire`.
+| résumés périodiques (`ResumesPeriodiques.composer`) | `alerting` | destinataire et canal | `AlertesTest` |
+| rappels réglementaires (`RappelsReglementaires.executer`) | `alerting` | échéance | `RappelsEnErreurTest` |
+| rappels du profil artiste (`RappelsOpportunites.executer`) | `alerting` | compte | `RappelsEnErreurTest` |
+| collecte du profil artiste (`CollecteOpportunites.collecter`) | `signal.opportunite` | source, passée `EN_ERREUR` | `ProfilArtisteTest` |
+| collecte de la veille web (`CollecteWeb.collecterSourcesEchues`) | `signal.web` | source, passée `EN_ERREUR` et reportée | `CollecteWebTest` |
+| collecte réglementaire (`CollecteReglementaire.collecter`) | `regintel` | jour collecté, étape de préparation des fiches | `VeilleReglementaireTest` |
 
 ## 8.6 Observabilité
 
 Pile retenue par [ADR-0036](../adr/0036-pile-observabilite-serveur.md) (Accepté) : journaux JSON de Quarkus, Micrometer avec registre Prometheus ; traçage distribué (OpenTelemetry) différé jusqu'à l'existence d'un collecteur. Exigences EXP-13 à EXP-15, fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md).
 
-**Journaux.** En production, une ligne JSON par événement (`quarkus.log.console.json.enabled`), texte en développement et en test. Une erreur se journalise avec l'exception en premier argument (`LOG.errorf(erreur, "…")`) : le journal porte son type, son message, sa pile et ses causes. Aucun jeton, mot de passe ni adresse e-mail n'est journalisé ; le filtre `masquage-jetons` (`observabilite.FiltreJetons`) remplace tout jeton JWT cité dans un message, y compris par une extension, et dans le message d'une exception journalisée et de ses causes (pile conservée).
+**Journaux.** En production, une ligne JSON par événement (`quarkus.log.console.json.enabled`), texte en développement et en test. Une erreur se journalise avec l'exception en premier argument (`LOG.errorf(erreur, "…")`) : le journal porte son type, son message, sa pile et ses causes. La pile d'une erreur d'exécution planifiée est écrite une seule fois (EXP-25) : par la frontière qui isole l'unité fautive (`ErreursImprevues` signale l'erreur relancée), sinon par l'intercepteur des tâches ; l'échec de l'exécution est journalisé avec l'identité de la tâche et le type de l'erreur, et le journal du planificateur Quarkus pour la même erreur est écarté (`observabilite.JournalPlanificateur`). Aucun jeton, mot de passe ni adresse e-mail n'est journalisé ; le filtre `masquage-jetons` (`observabilite.FiltreJetons`) remplace tout jeton JWT cité dans un message, y compris par une extension, et dans le message d'une exception journalisée et de ses causes (pile conservée).
 
 **Corrélation.** Clés du MDC : `correlation` et, pour une exécution planifiée, `tache`. Le filtre HTTP `FiltreCorrelation` crée l'identifiant de chaque requête (API REST, MCP, points d'exploitation), toujours côté serveur, et le restitue dans l'en-tête `X-Request-Id` ; l'intercepteur des méthodes `@TacheObservee` en crée un par exécution. Un traitement soumis à un exécuteur reçoit les valeurs du fil appelant par `Correlation.propager`.
 
