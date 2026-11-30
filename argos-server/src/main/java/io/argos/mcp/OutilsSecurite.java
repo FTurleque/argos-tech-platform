@@ -23,6 +23,7 @@ import io.argos.commun.securite.Caller;
 import io.argos.catalog.PackageKey;
 import io.argos.catalog.standard.ReferentielStandards;
 import io.argos.impact.ImpactQueries;
+import io.argos.impact.ImpactsDUnProjet;
 import io.argos.impact.MatchRules;
 import io.argos.impact.ProjetsConcernes;
 import io.argos.signal.recherche.RechercheVeille;
@@ -147,6 +148,9 @@ public class OutilsSecurite {
 
     @Inject
     ImpactQueries impacts;
+
+    @Inject
+    ImpactsDUnProjet impactsDuProjet;
 
     @Inject
     InventoryQueries inventaires;
@@ -384,8 +388,7 @@ public class OutilsSecurite {
             List<ImpactQueries.ImpactView> vues;
             if (id.isPresent()) {
                 exigerProjetVisible(appelant, id.get(), inventaires);
-                vues = impacts.forProject(id.get(), appelant.accountId(), appelant.espacesMembre()).stream()
-                        .limit(nombreMax).toList();
+                vues = impactsDuProjet.recents(id.get(), appelant.accountId(), appelant.espacesMembre(), nombreMax);
             } else {
                 vues = impacts.pourEspaces(appelant.accountId(), appelant.espacesMembre(), nombreMax);
             }

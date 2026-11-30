@@ -218,7 +218,7 @@ class VeilleAbonnementsPersonnelsTest {
         abonnement("ines", "TEAM", espaceA, "TECHNOLOGY", "rust");
         assertEquals(List.of(VALIDEE), identifiants(veille("jules")));
         assertTrue(Api.enTantQue("jules").when().get("/api/v1/me/watch").then().statusCode(200).extract().jsonPath()
-                .getList("externalId").contains(AVIS_B), "le socle TEAM figure dans /me/watch");
+                .getList("items.externalId").contains(AVIS_B), "le socle TEAM figure dans /me/watch");
 
         String rust = personnel("jules", "TECHNOLOGY", "rust");
         assertTrue(identifiants(veille("jules")).contains(AVIS_B));

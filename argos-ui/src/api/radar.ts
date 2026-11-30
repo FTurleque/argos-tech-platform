@@ -58,6 +58,17 @@ export interface DetteVersion {
   creeLe: string
 }
 
+/** Page des dettes de version d'un espace, au format commun des listes paginées (ADR-0040). */
+export interface PageDettes {
+  items: DetteVersion[]
+  /** Numéro de page, à partir de 0. */
+  page: number
+  /** Taille de page appliquée par le serveur. */
+  size: number
+  /** Nombre total de dettes de l'espace. */
+  total: number
+}
+
 /** Entrée du référentiel de l'espace (schéma `EntreeReferentiel`). */
 export interface EntreeReferentiel {
   id: string
@@ -97,10 +108,10 @@ export function fetchEcheances(espaceId: string, horizon: Horizon, signal?: Abor
   )
 }
 
-/** Dettes de version des projets de l'espace. */
-export function fetchDettes(espaceId: string, signal?: AbortSignal): Promise<DetteVersion[]> {
+/** Page des dettes de version des projets de l'espace ; `page` à partir de 0. */
+export function fetchDettes(espaceId: string, page: number, signal?: AbortSignal): Promise<PageDettes> {
   return avecIdentifiants(ESPACE, [espaceId], ([espace]) =>
-    appelerApi<DetteVersion[]>(`/api/v1/radar/espaces/${espace}/dettes`, { signal }),
+    appelerApi<PageDettes>(`/api/v1/radar/espaces/${espace}/dettes?page=${encodeURIComponent(page)}`, { signal }),
   )
 }
 

@@ -110,7 +110,8 @@ public class ImpactQueries {
             LEFT JOIN component c ON c.id = i.component_id
             """;
 
-    private static final String SELECT = COLONNES + "FROM project_impact i\n" + JOINTURES;
+    /** Colonnes et jointures d'une vue d'impact ({@link #view}), sans clause {@code WHERE}. */
+    static final String SELECT = COLONNES + "FROM project_impact i\n" + JOINTURES;
 
     /**
      * Impacts actifs les plus récents, lus espace par espace : chaque branche suit l'index partiel
@@ -263,32 +264,6 @@ public class ImpactQueries {
         }
     }
 
-    /** Impacts actifs d'un projet, vides si le projet n'appartient à aucun des espaces donnés. */
-    @Transactional
-    public List<ImpactView> forProject(UUID projectId, UUID accountId, Set<UUID> espaces) {
-        return forProject(projectId, accountId, espaces, EtatImpact.ACTIFS);
-    }
-
-    /** Impacts d'un projet aux états donnés (COR-12-S2), vides si le projet n'appartient à aucun des espaces donnés. */
-    @Transactional
-    public List<ImpactView> forProject(UUID projectId, UUID accountId, Set<UUID> espaces, Set<EtatImpact> etats) {
-        if (espaces.isEmpty()) {
-            return new ArrayList<>();
-        }
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            return Jdbc.lister(connexion, SELECT
-                    + " WHERE i.project_id = ? AND i.workspace_id = ANY (?) AND i.state = ANY (?)"
-                    + " ORDER BY i.created_at, i.id", requete -> {
-                        requete.setObject(1, projectId);
-                        requete.setArray(2, uuids(connexion, espaces));
-                        requete.setArray(3, etats(connexion, etats));
-                    }, ImpactQueries::view);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des impacts impossible", erreur);
-        }
-    }
-
     /** Impacts actifs les plus récents des espaces donnés (« Ma veille », serveur MCP {@code get_security_alerts}). */
     @Transactional
     public List<ImpactView> pourEspaces(UUID accountId, Set<UUID> espaces, int limit) {
@@ -376,7 +351,7 @@ public class ImpactQueries {
         }
     }
 
-    private static ImpactView view(ResultSet resultat) throws SQLException {
+    static ImpactView view(ResultSet resultat) throws SQLException {
         return new ImpactView(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class), resultat.getString(3),
                 resultat.getString(4), resultat.getString(5), resultat.getObject(6, UUID.class), resultat.getObject(7, UUID.class),
                 resultat.getString(8), resultat.getObject(9, UUID.class), resultat.getObject(10, UUID.class), resultat.getString(11),

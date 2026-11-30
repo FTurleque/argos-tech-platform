@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -33,6 +34,8 @@ import io.argos.impact.RadarProjets;
 import io.argos.releaseradar.CalendrierSorties;
 import io.argos.releaseradar.CyclesDeVie;
 import io.argos.commun.DonneeInvalide;
+import io.argos.commun.Page;
+import io.argos.commun.Pagination;
 
 /**
  * Référentiel des standards et radar des sorties d'un espace (RAD-01 à RAD-06). Les membres de l'espace
@@ -197,12 +200,15 @@ public class RadarResource {
     @GET
     @Path("/dettes")
     @Operation(summary = "Impacts « dette de version » des projets de l'espace (membres)")
-    @APIResponse(responseCode = "200", description = "Composants en fin de support, avec la version standard de l'espace")
+    @APIResponse(responseCode = "200", description = "Page des composants en fin de support, avec la version standard de"
+            + " l'espace, triée par fin de support, projet, technologie puis identifiant")
+    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier (DONNEE_INVALIDE)")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "404", description = "Espace inconnu ou dont l'appelant n'est pas membre")
-    public List<RadarProjets.DetteVersion> dettes(@PathParam("espaceId") UUID espaceId) {
+    public Page<RadarProjets.DetteVersion> dettes(@PathParam("espaceId") UUID espaceId, @BeanParam DemandePage demande) {
+        Pagination pagination = demande.pagination();
         Caller caller = access.member(espaceId);
-        return radar.dettes(caller.accountId(), espaceId);
+        return radar.dettes(caller.accountId(), espaceId, pagination);
     }
 
     @GET

@@ -63,11 +63,16 @@ const DETTE = {
   creeLe: '2026-11-01T00:00:00Z',
 }
 
+/** Page de dettes au format commun des listes (ADR-0040). */
+function pageDettes(items: (typeof DETTE)[], page = 0, total = items.length) {
+  return { items, page, size: 50, total }
+}
+
 function lectures(role: string): TableApi {
   return {
     [`GET /api/v1/espaces/${ESPACE_ID}`]: { corps: { id: ESPACE_ID, nom: 'Plateforme', role, creeLe: '2026-01-01T00:00:00Z' } },
     [`GET ${BASE}/echeances`]: { corps: RADAR },
-    [`GET ${BASE}/dettes`]: { corps: [DETTE] },
+    [`GET ${BASE}/dettes`]: { corps: pageDettes([DETTE]) },
     [`GET ${BASE}/standards`]: { corps: [STANDARD] },
     [`GET ${BASE}/suggestions`]: { corps: [SUGGESTION] },
   }
@@ -127,6 +132,40 @@ describe('RadarView : consultation et décision', () => {
     await cliquer(wrapper, '[data-decision="ACCEPTER"]')
     expect(appelsVers(appels, 'POST', `${BASE}/suggestions/${SUGGESTION_ID}/decision`)[0].corps).toEqual({ decision: 'ACCEPTER' })
     verifierDecisionAppliquee(wrapper)
+  })
+})
+
+describe('RadarView : dettes de version par pages (PERF-04)', () => {
+  const dettePage1 = { ...DETTE, id: 'd2', projet: 'Intranet' }
+
+  /** Deux pages de dettes : le total de l'espace dépasse la taille d'une page. */
+  function deuxPages(): TableApi {
+    return {
+      ...lectures('LECTEUR'),
+      [`GET ${BASE}/dettes?page=0`]: { corps: pageDettes([DETTE], 0, 70) },
+      [`GET ${BASE}/dettes?page=1`]: { corps: pageDettes([dettePage1], 1, 70) },
+    }
+  }
+
+  test('affiche le total et passe d’une page à l’autre', async () => {
+    const appels = simulerApi(deuxPages())
+    const { wrapper } = await monter(ADRESSE_RADAR)
+    expect(texte(wrapper, '[data-champ="total-dettes"]')).toBe('70 dettes de version.')
+    expect(texte(wrapper, '[data-champ="position-dettes"]')).toBe('Page 1 sur 2')
+    await cliquer(wrapper, '[data-page="suivante"]')
+    expect(texte(wrapper, '[data-liste="dettes"]')).toContain('Intranet')
+    expect(texte(wrapper, '[data-champ="position-dettes"]')).toBe('Page 2 sur 2')
+    await cliquer(wrapper, '[data-page="suivante"]')
+    await cliquer(wrapper, '[data-page="precedente"]')
+    expect(texte(wrapper, '[data-liste="dettes"]')).toContain('Portail')
+    expect(appelsVers(appels, 'GET', `${BASE}/dettes`).map((appel) => appel.chemin.split('=')[1])).toEqual(['0', '1', '0'])
+  })
+
+  test('annonce l’absence de dette sans pagination', async () => {
+    simulerApi({ ...lectures('LECTEUR'), [`GET ${BASE}/dettes`]: { corps: pageDettes([]) } })
+    const { wrapper } = await monter(ADRESSE_RADAR)
+    expect(wrapper.text()).toContain('Aucune dette de version.')
+    expect(wrapper.find('[data-page]').exists()).toBe(false)
   })
 })
 

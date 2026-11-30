@@ -11,6 +11,7 @@ io/argos/alerting/RappelsOpportunitesTest.java
 io/argos/alerting/RelaisMuetTest.java
 io/argos/api/CompressionReponsesTest.java
 io/argos/api/ContratClientIhmTest.java
+io/argos/api/DettesEtVeillePagineesTest.java
 io/argos/api/ListesPagineesTest.java
 io/argos/api/OpenApiContractTest.java
 io/argos/api/ParametresPaginationTest.java
@@ -45,6 +46,7 @@ io/argos/api/veille/VeilleAbonnementsPersonnelsTest.java
 io/argos/api/veille/VeilleLectureGroupeeTest.java
 io/argos/api/veille/VeillePagineeTest.java
 io/argos/api/veille/VeilleProfilsTest.java
+io/argos/api/veille/VeilleTotalExactTest.java
 io/argos/architecture/ConservationCompleteTest.java
 io/argos/artefact/ArtefactEmpaqueteIT.java
 io/argos/audit/JournauxAuditTest.java
@@ -94,6 +96,7 @@ io/argos/mcp/ContenuExterneMcpTest.java
 io/argos/mcp/ContratOutilsMcpTest.java
 io/argos/mcp/ErreursOutilsMcpTest.java
 io/argos/mcp/HorlogeMcpTest.java
+io/argos/mcp/LecturesBorneesParProjetTest.java
 io/argos/mcp/LimiteDebitMcpTest.java
 io/argos/mcp/OutilsConsultationMcpTest.java
 io/argos/mcp/RechercheMcpTest.java

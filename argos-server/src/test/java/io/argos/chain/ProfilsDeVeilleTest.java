@@ -126,7 +126,7 @@ class ProfilsDeVeilleTest {
             Api.enTantQue("ines").when().get("/api/v1/impacts/" + impactB).then().statusCode(404);
             Api.enTantQue("ines").when().get("/api/v1/projects/" + projetB + "/inventory").then().statusCode(404);
             Api.enTantQue("ines").when().get("/api/v1/me/watch").then().statusCode(200)
-                    .body("find { it.externalId == 'GHSA-PRF05' }.impacts.projectId", not(hasItem(projetB.toString())));
+                    .body("items.find { it.externalId == 'GHSA-PRF05' }.impacts.projectId", not(hasItem(projetB.toString())));
             assertEquals(espacesAvant, Api.enTantQue("ines").when().get("/api/v1/espaces").then().statusCode(200)
                     .extract().jsonPath().getList("id"), "rôles et appartenances inchangés");
         }

@@ -6,14 +6,12 @@ import static io.argos.mcp.OutilsSecurite.texte;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.TreeMap;
 import java.util.UUID;
-import java.util.stream.Collectors;
 
 import jakarta.inject.Inject;
 
 import io.argos.commun.securite.Caller;
-import io.argos.impact.ImpactQueries;
+import io.argos.impact.ImpactsDUnProjet;
 import io.argos.inventory.InventoryQueries;
 import io.quarkiverse.mcp.server.Tool;
 import io.quarkiverse.mcp.server.ToolArg;
@@ -48,7 +46,7 @@ public class OutilsProjets {
     InventoryQueries inventaires;
 
     @Inject
-    ImpactQueries impacts;
+    ImpactsDUnProjet impactsDuProjet;
 
     @Tool(name = "get_project_context", structuredContent = true,
             annotations = @Tool.Annotations(title = "Contexte des projets", readOnlyHint = true, destructiveHint = false,
@@ -99,7 +97,6 @@ public class OutilsProjets {
     }
 
     private Map<String, Long> alertesParNiveau(Caller appelant, InventoryQueries.ProjectItem projet) {
-        return impacts.forProject(projet.id(), appelant.accountId(), appelant.espacesMembre()).stream()
-                .collect(Collectors.groupingBy(impact -> impact.level().name(), TreeMap::new, Collectors.counting()));
+        return impactsDuProjet.decompteParNiveau(projet.id(), appelant.accountId(), appelant.espacesMembre());
     }
 }

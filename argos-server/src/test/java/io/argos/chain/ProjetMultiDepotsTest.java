@@ -32,6 +32,8 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 
 import io.argos.commun.ContexteBase;
+import io.argos.commun.Pagination;
+import io.argos.impact.EtatImpact;
 import io.argos.impact.ImpactQueries;
 import io.argos.impact.MatchRules;
 import io.argos.ingestion.SourceSynchronizer;
@@ -209,7 +211,7 @@ class ProjetMultiDepotsTest {
         assertTrue(ouverts(projet, "alice").isEmpty(), "l'impact du composant retiré n'est plus parmi les impacts ouverts");
         // Intégration avec le volet C (COR-11-S1) : l'impact reste enregistré, résolu par le système.
         assertEquals(1, impacts.forProject(projet, Api.compte("alice"), Set.of(queries.espaceDe(projet).orElseThrow()),
-                Set.of(io.argos.impact.EtatImpact.RESOLU)).size());
+                Set.of(EtatImpact.RESOLU), Pagination.PREMIERE).items().size());
         Api.enTantQue("alice").when().get("/api/v1/projects/" + projet + "/inventory/summary")
                 .then().statusCode(200)
                 .body("summary.repositories.repository", contains("org/back"))
@@ -286,6 +288,6 @@ class ProjetMultiDepotsTest {
     private List<ImpactQueries.ImpactView> ouverts(UUID projet, String utilisateur) {
         UUID compte = Api.compte(utilisateur);
         UUID espace = queries.espaceDe(projet).orElseThrow();
-        return impacts.forProject(projet, compte, Set.of(espace));
+        return impacts.forProject(projet, compte, Set.of(espace), EtatImpact.ACTIFS, Pagination.PREMIERE).items();
     }
 }

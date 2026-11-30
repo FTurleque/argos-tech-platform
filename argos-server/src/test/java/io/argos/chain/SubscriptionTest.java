@@ -140,9 +140,9 @@ class SubscriptionTest {
         as("karim").body(team(espaceRh, JAVA, true)).when().post("/api/v1/subscriptions").then().statusCode(201);
 
         Api.compte("lina");
-        as("lina").when().get("/api/v1/me/watch").then().statusCode(200).body("$", empty());
+        as("lina").when().get("/api/v1/me/watch").then().statusCode(200).body("items", empty()).body("total", equalTo(0));
         membre("lina", espaceRh);
-        as("lina").when().get("/api/v1/me/watch").then().statusCode(200).body("externalId", hasItem("GHSA-JAVA"));
+        as("lina").when().get("/api/v1/me/watch").then().statusCode(200).body("items.externalId", hasItem("GHSA-JAVA"));
     }
 
     @Test
@@ -152,7 +152,7 @@ class SubscriptionTest {
         as("marc").body(personal("[{\"type\":\"TECHNOLOGY\",\"value\":\"Rust\"}]"))
                 .when().post("/api/v1/subscriptions").then().statusCode(201);
 
-        as("marc").when().get("/api/v1/me/watch").then().statusCode(200).body("externalId", hasItem("GHSA-RUST"));
+        as("marc").when().get("/api/v1/me/watch").then().statusCode(200).body("items.externalId", hasItem("GHSA-RUST"));
     }
 
     @Test
@@ -170,8 +170,8 @@ class SubscriptionTest {
                 + projetPaie + "\"}]")).when().post("/api/v1/subscriptions").then().statusCode(201);
 
         as("nina").when().get("/api/v1/me/watch").then().statusCode(200)
-                .body("externalId", hasItem("GHSA-RUST2"))
-                .body("find { it.externalId == 'GHSA-RUST2' }.impacts", hasSize(0));
+                .body("items.externalId", hasItem("GHSA-RUST2"))
+                .body("items.find { it.externalId == 'GHSA-RUST2' }.impacts", hasSize(0));
         // Les droits de nina sont inchangés : l'impact du projet de l'espace Paie reste inaccessible.
         UUID impact = baseDeTest.uuid("SELECT id FROM project_impact");
         as("nina").when().get("/api/v1/impacts/" + impact).then().statusCode(404);
@@ -179,7 +179,7 @@ class SubscriptionTest {
         // Un membre de l'espace Paie voit l'impact.
         as("oscar").body(personal(RUST)).when().post("/api/v1/subscriptions").then().statusCode(201);
         as("oscar").when().get("/api/v1/me/watch").then().statusCode(200)
-                .body("find { it.externalId == 'GHSA-RUST2' }.impacts", hasSize(1));
+                .body("items.find { it.externalId == 'GHSA-RUST2' }.impacts", hasSize(1));
     }
 
     @Test

@@ -6,6 +6,7 @@
 | Spec de référence | [`/openspec/specs/radar-standards/spec.md`](/openspec/specs/radar-standards/spec.md) |
 | Changements archivés | [`2026-11-16-construire-radar-et-standards`](/openspec/changes/archive/2026-11-16-construire-radar-et-standards/proposal.md) ; [`2026-11-25-isoler-erreurs-aux-frontieres`](/openspec/changes/archive/2026-11-25-isoler-erreurs-aux-frontieres/proposal.md) (RAD-07) ; [`2026-11-26-rendre-ingestion-asynchrone`](/openspec/changes/archive/2026-11-26-rendre-ingestion-asynchrone/proposal.md) (RAD-07 modifiée) ; [`2026-11-26-alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) (RAD-08, RAD-09) |
 | Changement du sprint 10 | [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (RAD-10) — archivé |
+| Changement en cours | [`paginer-listes-restantes`](/openspec/changes/paginer-listes-restantes/proposal.md) (contrat des dettes : exigence PERF-04 de [`performance-api-mcp`](performance-api-mcp.md)) |
 | Statut de la capacité | livrée ; implémentation et tests dans `argos-server` et `argos-ui` |
 | Composants (arc42 §5) | `catalog`, `release-radar`, `impact-engine`, `alerting`, `ai-gateway`, IHM `argos-ui` |
 
@@ -54,6 +55,7 @@ Exclus :
 | Échéance | clé, version ou branche, nature (`SORTIE`, `CORRECTIF`, `FIN_DE_SUPPORT`), date, source `endoflife.date` | source citée ; horizon `30j`, `6m` ou `1a` | [PROPOSITION] — RAD-03 |
 | Jours de rappel | liste de jours avant l'échéance | 1 à 10 valeurs distinctes entre 0 et 365 ; `[30, 7, 0]` par défaut | [DÉCISION] — Q-1 |
 | Dette de version | projet, composant, version, branche, date de fin de support, version standard de l'espace | une par projet et composant | [PROPOSITION] — RAD-05 |
+| Page de dettes (`GET …/dettes?page=&size=`) | `{items, page, size, total}` : dettes de l'espace triées par fin de support, projet, technologie puis identifiant | 50 par défaut, de 1 à 200 ; valeur non entière : 400 `DONNEE_INVALIDE` ; la vue radar affiche le total et passe d'une page à l'autre | [PROPOSITION] — PERF-04, `paginer-listes-restantes` |
 
 API REST : `/api/v1/radar/espaces/{espaceId}/` — `standards` (GET, PUT), `standards/historique`, `suggestions`, `suggestions/{id}/decision`, `echeances`, `dettes`, `parametres` (GET, PUT). Outils MCP : `get_technology_standard`, `upcoming_releases`, `check_dependency` (fin de support). Vue radar de l'IHM : adresse `/#/espaces/{espaceId}/radar` (`RadarView`, module `argos-ui/src/api/radar.ts`), cible des liens des rappels du radar (ALR-09).
 

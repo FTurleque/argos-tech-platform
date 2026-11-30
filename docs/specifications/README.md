@@ -77,6 +77,7 @@ Un préfixe n'est jamais réattribué ; un identifiant d'exigence retiré n'est 
 | DF-AFF-1 | organigramme | quelle mise en page s'affiche à l'ouverture ? | [affichage-personnalise](affichage-personnalise.md#df-aff-1--mise-en-page-appliquée-à-louverture) |
 | DF-PRF-1 | UML classes | de quoi un profil de veille est-il composé ? | [profils-veille](profils-veille.md#df-prf-1--ce-que-décrit-un-profil) |
 | DF-PRF-2 | organigramme | comment se compose la veille d'un utilisateur à plusieurs profils ? | [profils-veille](profils-veille.md#df-prf-2--veille-dun-utilisateur-à-plusieurs-profils) |
+| DF-PRF-3 | UML séquence | comment produire une page et un total exacts de « Ma veille » sans lire tous les impacts ? | [profils-veille](profils-veille.md#df-prf-3--composition-dune-page-de--ma-veille-) |
 | DF-ACC-1 | organigramme | que se passe-t-il lors de la première connexion d'une personne ? | [comptes-acces](comptes-acces.md#df-acc-1--première-visite-dun-utilisateur) |
 | DF-ACC-2 | organigramme | que voit une personne qui ouvre une vue de l'IHM, selon sa session et la réponse de l'API ? | [comptes-acces](comptes-acces.md#df-acc-2--ouverture-dune-vue-de-lihm) |
 | DF-ACC-3 | diagramme d'états | quand l'écoute de bouclage du client desktop se ferme-t-elle ? | [comptes-acces](comptes-acces.md#df-acc-3--écoute-de-bouclage-du-client-desktop) |

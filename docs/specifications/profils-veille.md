@@ -7,6 +7,7 @@
 | Changements archivés | [`2026-11-19-personnaliser-profils-et-affichage`](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/proposal.md) |
 | Changements archivés, suite | [`2026-11-20-optimiser-ma-veille`](/openspec/changes/archive/2026-11-20-optimiser-ma-veille/proposal.md) — PRF-07 (latence de « Ma veille ») ; [`2026-11-25-durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) — PRF-08 (limite de débit) |
 | Changement du sprint 10 | [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (PRF-07 modifiée, PRF-09 ajoutée) — archivé |
+| Changement en cours | [`paginer-listes-restantes`](/openspec/changes/paginer-listes-restantes/proposal.md) (PRF-10) |
 | Statut de la capacité | livrée ; rapprochement propre au profil `expert-metier` absent (pas de capacité `regintel`) |
 | Composants (arc42 §5) | `catalog`, `workspace`, `impact-engine`, `signal`, `API & Security`, `mcp-server` |
 
@@ -92,7 +93,8 @@ Utilisateur authentifié ; profil publié au catalogue.
 | Aucun droit accordé | PRF-05 | ADR-0024 ; ADR-0016 ; ABO-05 | [EXISTANT] — tests inter-espaces avec RLS (`ProfilsDeVeilleTest`) et règle ArchUnit `PreferencesIsolationTest` |
 | Garde-fous appliqués avant diffusion, partout | PRF-06 | ADR-0024 ; ADR-0030 (remplace ADR-0018) | [EXISTANT] — par le serveur : veille (`/api/v1/me/veille`) et serveur MCP (`get_regulatory_changes`) ; une fiche réglementaire non validée n'est jamais candidate, et le garde-fou `VALIDATION_HUMAINE` d'un profil actif écarte tout élément non validé qu'il range |
 | Limite de débit par compte de 60 requêtes par minute sur `GET /api/v1/me/veille` (`argos.veille.debit.requetes-par-minute`), compteur distinct de celui de la recherche ; au-delà, 429 avec `Retry-After`, refus journalisé `LIMITE_DEBIT`, aucune donnée de veille lue | PRF-08 | AUD-SEC-09 ; décision du porteur, 2026-11-24 | [PROPOSITION] — `durcir-autorisations-et-debits` |
-| « Ma veille » est restituée par pages au format commun des listes (ADR-0040) : l'union est composée entière, triée par date décroissante (sans date en dernier), puis type et identifiant, et la page demandée en est extraite ; `total` compte les éléments de l'union ; l'IHM affiche le total, la position et les boutons de page | PRF-09 | AUD-PER-06 ; ADR-0040 ; décisions du porteur, 2026-11-27 | [PROPOSITION] — `2026-11-27-accelerer-requetes-chaudes` (`VeillePagineeTest`, `tests/vues/veille.spec.ts`) |
+| « Ma veille » est restituée par pages au format commun des listes (ADR-0040), triée par date décroissante (sans date en dernier), puis type et identifiant ; l'IHM affiche le total, la position et les boutons de page | PRF-09 | AUD-PER-06 ; ADR-0040 ; décisions du porteur, 2026-11-27 | [PROPOSITION] — `2026-11-27-accelerer-requetes-chaudes` (`VeillePagineeTest`, `tests/vues/veille.spec.ts`) |
+| `total` est le nombre exact d'éléments de l'union et chaque élément est atteignable par pagination, sans nombre maximal d'impacts lus ni profondeur de page maximale : les avis impactant un projet sont lus jusqu'à la fin de la page demandée et comptés par la base, leur titre et leurs projets ne sont lus que pour la page (DF-PRF-3) | PRF-10 | AUD-PER-37 ; absence de profondeur maximale : décision du porteur, 2026-11-29 | [PROPOSITION] — `paginer-listes-restantes` (`VeilleTotalExactTest`) |
 | Les impacts de « Ma veille » sont lus espace par espace sur l'index partiel des impacts actifs (V27) : un petit espace ne parcourt ni les impacts des autres espaces ni les impacts résolus ; les signaux des abonnements sont cherchés par une sous-requête indexée par critère | PRF-07 | AUD-PER-06, AUD-PER-26 | [PROPOSITION] — `2026-11-27-accelerer-requetes-chaudes` |
 
 ## Droits d'accès et restrictions
@@ -163,6 +165,36 @@ flowchart LR
 
 Les signaux sont collectés une seule fois pour tous. Les droits passent en premier ; chaque profil actif ajoute les éléments qui le concernent ; les garde-fous retirent ce qui n'est pas encore diffusable ; l'union élimine les doublons.
 
+### DF-PRF-3 — Composition d'une page de « Ma veille »
+
+- **Question** : comment produire une page et un total exacts sans lire tous les impacts ?
+- **Type** : UML séquence
+- **Portée** : implémentation de `paginer-listes-restantes`
+- **Exigences** : PRF-09, PRF-10
+
+```mermaid
+sequenceDiagram
+    participant R as VeilleProfilsResource
+    participant C as CompositionVeille
+    participant Q as AvisImpactants
+    participant A as SignauxAbonnements
+    participant F as FichesReglementaires
+    R->>C: page demandée, profils actifs
+    C->>Q: premiers avis impactants, jusqu'à la fin de la page
+    Q-->>C: identifiants et dates
+    C->>F: fiches validées des espaces
+    F-->>C: fiches
+    C->>A: signaux des abonnements PERSONAL, bornés par abonnement
+    A-->>C: avis des abonnements
+    C->>C: union, garde-fous, tri, tranche de la page
+    C->>Q: nombre d'avis impactants hors abonnements
+    Q-->>C: décompte
+    C->>C: lecture des signaux et des projets des seuls avis de la page
+    C-->>R: page et total exact
+```
+
+Chaque source est lue triée selon l'ordre de la veille : la page demandée est contenue dans la fusion de leurs préfixes. Le total additionne le décompte des avis impactants hors abonnements, quand les profils actifs les retiennent, les avis des abonnements retenus et les fiches retenues : un avis présent dans deux sources est compté une fois.
+
 ## Critères d'acceptation
 
 Scénarios PRF-01-S1 à PRF-06-S2 de la [spec de référence](/openspec/specs/profils-veille/spec.md) ; PRF-07-S1 et PRF-07-S2 du [delta du changement `optimiser-ma-veille`](/openspec/changes/archive/2026-11-20-optimiser-ma-veille/specs/profils-veille/spec.md) ; PRF-09-S1 à S4 du [delta du changement `2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/specs/profils-veille/spec.md).
@@ -189,7 +221,7 @@ Scénarios PRF-01-S1 à PRF-06-S2 de la [spec de référence](/openspec/specs/pr
 - `GET /api/v1/me/veille` restitue, pour une fiche réglementaire, la mention « produit par l'IA » (`mentionIa`) quand le résumé vient du modèle et la mention de paternité de la source (`mentionSource` : DILA, Licence Ouverte, date de mise à jour des données). L'outil MCP `get_regulatory_changes` ne restitue pas ces deux mentions.
 - Aucun élément réel ne relève à la fois de `developpeur` et d'`expert-metier` : `GET /api/v1/me/veille` donne à chaque élément une seule catégorie de sources selon son type (`avis-securite` ou `textes-officiels`), et les manifestes publiés ne partagent aucune catégorie. [DÉCISION] (porteur du projet, 2026-11-19) : la preuve actuelle est acceptée, sans élément réel commun ni changement de la règle de rattachement ; cette décision révise D8 du 2026-11-18 et répond à Q-6 du changement `personnaliser-profils-et-affichage` (distincte de la Q-6 de `formaliser-chaine-securite-poc`). PRF-02-S1 est prouvé avec ces deux manifestes sur un élément de deux catégories (`UnionProfilsTest`), et de bout en bout avec `developpeur` et le profil de test `demonstration`, qui rangent tous deux les avis de sécurité (`ProfilDemonstrationTest`), et dans l'IHM par l'union sans doublon de deux profils et d'un abonnement (E2E `e2e/tests/veille.spec.ts` « 3.4, 3.9 ») ; tests d'intégration relancés le 2026-11-19 (25 tests, 0 échec).
 - La publication d'un profil passe par la configuration (`argos.catalogue.profils.manifestes`), donc par un redémarrage : PRF-04-S1 compare la veille restituée, catalogue enrichi, à celle que définissent les seuls profils actifs.
-- Restitution de « Ma veille » (changement `optimiser-ma-veille`, 2026-11-20) : les signaux des avis sont lus en une requête (`SignalQueries.findAll`), et les 200 impacts récents par l'index `project_impact_recents` (migration V21) ; contenu identique à celui de `lot19/base` pour le jeu de référence (réponse comparée octet pour octet), `VeilleLectureGroupeeTest` et `LectureGroupeeSignauxTest`.
+- Restitution de « Ma veille » : les signaux des avis de la page sont lus en une requête (`SignalQueries.findAll`), jamais un par un (`VeilleLectureGroupeeTest`, `LectureGroupeeSignauxTest`). Les fiches réglementaires validées sont lues sans borne : leur nombre suit des validations humaines par espace, hors du périmètre de PRF-10 [EXISTANT — `CompositionVeille.fichesValidees`].
 - `PreferencesIsolationTest` prouve l'isolement des préférences vis-à-vis du reste de `workspace` ; `api` peut les lire. PRF-05 est prouvé par les tests inter-espaces, pas par cette seule règle.
 
 ## Questions ouvertes
@@ -216,3 +248,4 @@ Scénarios PRF-01-S1 à PRF-06-S2 de la [spec de référence](/openspec/specs/pr
 | PRF-08 | PRF-08-S1 à PRF-08-S3 | `durcir-autorisations-et-debits` D3 | 3.2, 3.3, 3.4 | `LimiteDebitRechercheVeilleTest` ; campagne de performance (limite relevée par configuration, `e2e/playwright.config.ts`) |
 | PRF-07 (modifiée) | PRF-07-S1 à S3 | `2026-11-27-accelerer-requetes-chaudes` D6, D7, D10 | 4.1, 4.2, 7.1 | `VeilleLectureGroupeeTest` (S2) ; campagne `npm --prefix e2e run test:performance` du 2026-11-27 (révision `496add9`, veille paginée, 520 150 impacts dont 500 000 résolus ou écartés) : p95 = 185,5 ms pour le membre du grand espace avec deux abonnements (S1), 67,8 ms pour le membre du petit espace (S3) ([rapport](../architecture/quality/mesure-performance-api-mcp.md)) |
 | PRF-09 | PRF-09-S1 à S4 | `2026-11-27-accelerer-requetes-chaudes` D11 | 4.5, 4.6 | `api/veille/VeillePagineeTest` (S1 à S3) ; `argos-ui/tests/vues/veille.spec.ts` et `tests/veille-affichee.test.mjs` (S4) |
+| PRF-10 | PRF-10-S1 à S4 | `paginer-listes-restantes` D5, DF-PRF-3 | 4.1, 4.2 | `api/veille/VeilleTotalExactTest` ; la latence (PRF-07) n'est pas mesurée sur cette composition |

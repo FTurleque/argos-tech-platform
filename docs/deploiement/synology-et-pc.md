@@ -296,6 +296,10 @@ sudo docker compose up -d --build
 
 Les migrations de base s'appliquent au démarrage d'Argos. Faites une sauvegarde avant chaque mise à jour.
 
+Notes de version à lire avant la mise à jour :
+
+- **Contrat de l'API** : `GET /api/v1/radar/espaces/{espaceId}/dettes` et `GET /api/v1/me/watch` rendent une page `{items, page, size, total}` et non un tableau. Un client tiers de ces deux opérations lit `items` et parcourt les pages par `page` et `size` ; l'IHM et le client desktop d'une autre version que le serveur n'affichent pas les dettes.
+
 ## Lire les journaux et les métriques
 
 Choix d'observabilité : [ADR-0036](../architecture/adr/0036-pile-observabilite-serveur.md) ; exigences EXP-13 à EXP-15 de la fiche [`exploitation-plateforme`](../specifications/exploitation-plateforme.md).

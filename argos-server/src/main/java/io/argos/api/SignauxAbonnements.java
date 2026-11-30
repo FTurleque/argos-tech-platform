@@ -12,7 +12,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import io.argos.commun.securite.Caller;
-import io.argos.impact.ImpactQueries;
+import io.argos.impact.ImpactsDUnProjet;
 import io.argos.signal.SignalQueries;
 import io.argos.workspace.subscription.SubscriptionRequest;
 import io.argos.workspace.subscription.SubscriptionService;
@@ -48,7 +48,7 @@ public class SignauxAbonnements {
     SignalQueries signals;
 
     @Inject
-    ImpactQueries impacts;
+    ImpactsDUnProjet impactsDuProjet;
 
     /** Signaux retenus par les abonnements donnés, pour l'appelant. */
     public Correspondances pour(List<SubscriptionService.Subscription> abonnements, Caller caller) {
@@ -58,7 +58,7 @@ public class SignauxAbonnements {
             CriteresRecherche criteres = new CriteresRecherche(new HashSet<>(), new HashSet<>(), new HashSet<>());
             for (SubscriptionRequest.Filter filtre : abonnement.filters()) {
                 if ("PROJECT".equals(filtre.type())) {
-                    signals.findAll(projectSignals(filtre.value(), caller)).values()
+                    signals.findAll(signauxDuProjet(filtre.value(), caller)).values()
                             .forEach(signal -> retenir(signal, abonnement.id(), trouves, retenusPar));
                 } else {
                     criteres.ajouter(filtre);
@@ -105,15 +105,17 @@ public class SignauxAbonnements {
         retenusPar.computeIfAbsent(signal.id(), cle -> new LinkedHashSet<>()).add(abonnementId);
     }
 
-    /** Signaux qui impactent un projet désigné par un filtre, seulement s'il est dans le périmètre. */
-    private List<UUID> projectSignals(String projectId, Caller caller) {
+    /**
+     * Signaux qui impactent un projet désigné par un filtre, seulement s'il est dans le périmètre : au plus
+     * {@value #PAR_ABONNEMENT}, les plus récemment modifiés d'abord (PERF-05).
+     */
+    private List<UUID> signauxDuProjet(String projet, Caller caller) {
         UUID id;
         try {
-            id = UUID.fromString(projectId);
+            id = UUID.fromString(projet);
         } catch (IllegalArgumentException illisible) {
             return List.of();
         }
-        return impacts.forProject(id, caller.accountId(), caller.espacesMembre()).stream()
-                .map(ImpactQueries.ImpactView::signalId).distinct().toList();
+        return impactsDuProjet.signauxImpactant(id, caller.accountId(), caller.espacesMembre(), PAR_ABONNEMENT);
     }
 }

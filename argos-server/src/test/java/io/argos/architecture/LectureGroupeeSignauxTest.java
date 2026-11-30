@@ -39,7 +39,9 @@ class LectureGroupeeSignauxTest {
 
     @Test
     void laVeilleNeLitPasLesSignauxUnParUn() {
-        for (Class<?> lecteur : List.of(VeilleProfilsResource.class, SignauxAbonnements.class)) {
+        List<Class<?>> lecteurs = List.of(VeilleProfilsResource.class, SignauxAbonnements.class,
+                classes.get("io.argos.api.veille.CompositionVeille").reflect());
+        for (Class<?> lecteur : lecteurs) {
             List<JavaCodeUnitAccess<?>> unitaires = classesDe(classes, lecteur)
                     .flatMap(LectureGroupeeSignauxTest::accesDepuis)
                     .filter(LectureGroupeeSignauxTest::estLectureUnitaire)

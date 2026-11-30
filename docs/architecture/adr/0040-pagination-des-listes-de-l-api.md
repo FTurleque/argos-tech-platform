@@ -81,7 +81,7 @@ Proposition : **option A**.
 
 ## Traçabilité
 
-- **Exigences** : PERF-03
+- **Exigences** : PERF-03, PERF-04, PERF-05, PRF-09, PRF-10
 - **Scénarios qualité** : arc42 §10
 - **Diagrammes** : —
 - **Changement** : `openspec/changes/archive/2026-11-27-retenir-importer-et-paginer/design.md` (D6)

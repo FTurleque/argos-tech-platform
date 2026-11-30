@@ -38,6 +38,8 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 | Entrée : demande d'abonnement | portée, propriétaire, filtres, canal, fréquence, obligatoire/facultatif | tous obligatoires (ABO-01, ABO-02) | [PROPOSITION] |
 | Sortie : abonnement | attributs, date de création, état | état `actif` ou `suspendu` [DÉCISION — porteur du projet, 2026-11-19 ; J7, Q-ABO-1] (ABO-07) ; dans le code `ACTIVE` / `SUSPENDED` [EXISTANT — `V18__automatisation_collecte_et_abonnements.sql`, les anciens `INACTIVE` y deviennent `SUSPENDED`] | [PROPOSITION] |
 | Sortie : veille de l'utilisateur | éléments filtrés par ses abonnements et par ses droits | ABO-05 | [PROPOSITION] |
+| Page de la veille par abonnements (`GET /api/v1/me/watch?page=&size=`) | `{items, page, size, total}` : avis retenus triés par date de modification décroissante puis identifiant, avec les abonnements qui les ont retenus et les impacts visibles | 50 par défaut, de 1 à 200 ; valeur non entière : 400 `DONNEE_INVALIDE` (PERF-04) | [PROPOSITION] — `paginer-listes-restantes` |
+| Signaux retenus par abonnement | les critères `TECHNOLOGY`, `PACKAGE` et `SOURCE` d'un abonnement retiennent ensemble au plus 100 signaux ; chaque filtre `PROJECT` en retient au plus 100, les plus récemment modifiés parmi ceux qui impactent activement le projet | un projet hors des espaces de l'appelant ne retient rien (PERF-05) | [PROPOSITION] — `paginer-listes-restantes` |
 
 ## Règles métier
 

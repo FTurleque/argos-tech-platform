@@ -6,6 +6,7 @@
 | Spec de référence | [`/openspec/specs/performance-api-mcp/spec.md`](/openspec/specs/performance-api-mcp/spec.md) |
 | Changements archivés | [`2026-11-20-automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/performance-api-mcp/spec.md) (PERF-01, PERF-02) ; campagne implémentée (volet C) et exécutée sur la branche intégrée le 2026-11-19 ; [`2026-11-27-retenir-importer-et-paginer`](/openspec/changes/archive/2026-11-27-retenir-importer-et-paginer/proposal.md) (PERF-03) |
 | Changement du sprint 10 | [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (PERF-02 modifiée) — archivé |
+| Changement en cours | [`paginer-listes-restantes`](/openspec/changes/paginer-listes-restantes/proposal.md) (PERF-04, PERF-05) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `API & Security`, serveur MCP (`mcp`), `e2e/` (campagne de mesure) |
 
@@ -53,6 +54,8 @@ Vérifier, par une mesure automatisée et gratuite, que les consultations de l'A
 | Outil retenu : script Node sans dépendance (`fetch`, `node:perf_hooks`) ; autocannon (MIT) ou Gatling (Apache-2.0) restent des alternatives permises | PERF-02 | proposition P-9 du changement | [PROPOSITION] |
 | Le jeu de données de la campagne compte plusieurs espaces de tailles différentes, des abonnements `PERSONAL` par paquet et par technologie et au moins 500 000 impacts majoritairement résolus ; « Ma veille » est mesurée aussi pour le membre d'un petit espace | PERF-02 | critère de sortie du sprint 10 | [PROPOSITION] — `2026-11-27-accelerer-requetes-chaudes` |
 | Toute liste de l'API REST qui croît avec les données collectées, importées ou journalisées est paginée : paramètres `page` (à partir de 0) et `size` (50 par défaut, de 1 à 200), réponse `{items, page, size, total}`, tri stable terminé par l'identifiant ; une valeur non entière donne 400 `DONNEE_INVALIDE`. Listes concernées par ce changement : avis mis à l'écart et événements d'une source, échecs d'import, impacts et inventaire d'un projet, opportunités du profil artiste | PERF-03 | AUD-PER-10 ; ADR-0040 (Proposé) | [PROPOSITION — `2026-11-27-retenir-importer-et-paginer`] |
+| Les dettes de version d'un espace (`GET /api/v1/radar/espaces/{espaceId}/dettes`, tri fin de support, projet, technologie, identifiant) et la veille par abonnements (`GET /api/v1/me/watch`, tri modification décroissante puis identifiant, impacts lus pour les seuls avis de la page) sont des pages au format de PERF-03 ; un espace dont l'appelant n'est pas membre donne 404 | PERF-04 | AUD-PER-33 ; ADR-0040 (Proposé) ; rupture de contrat : décision du porteur du projet, 2026-11-29 | [PROPOSITION — `paginer-listes-restantes`] |
+| Le décompte par niveau de `get_project_context` est agrégé par la base ; `get_security_alerts` filtré par projet lit au plus le nombre demandé d'impacts actifs, les plus récemment mis à jour (décision du porteur du projet, 2026-11-29) ; un filtre `PROJECT` d'abonnement retient au plus 100 signaux, les plus récemment modifiés | PERF-05 | AUD-PER-33 | [PROPOSITION — `paginer-listes-restantes`] |
 
 ## Droits d'accès et restrictions
 
@@ -111,7 +114,8 @@ Propositions du changement `automatiser-chaine-veille`, à valider [PROPOSITION]
 - Correction de `GET /api/v1/me/veille` par le changement [`optimiser-ma-veille`](/openspec/changes/archive/2026-11-20-optimiser-ma-veille/proposal.md) (exigence PRF-07 de `profils-veille`, 2026-11-20) : lecture groupée des signaux des avis et index `project_impact_recents` (migration V21). Mesure sur une pile de diagnostic équivalente (PostgreSQL 18 jetable sur le port 55433, jeu K3, 200 appels, 4 clients, même protocole que la campagne) : p95 = 531,6 et 536,4 ms sur `lot19/base`, 60,1 à 82,7 ms avec la correction, réponse identique octet pour octet ([conception](/openspec/changes/archive/2026-11-20-optimiser-ma-veille/design.md)). Campagne de référence du 2026-11-20 (révision `7e5e36d`) : `GET /api/v1/me/veille` p50 = 63,3 ms, p95 = 85 ms ; les seize opérations mesurées sont dans la cible, p95 de 18,1 à 176,5 ms ; code de sortie 0 ; PERF-01-S1 est constaté ([rapport](../architecture/quality/mesure-performance-api-mcp.md)).
 - Jeu de référence [DÉCISION K3, 2026-11-19] : 20 projets × 100 composants, 1 000 avis, 20 000 impacts dans un espace ; 200 appels par opération après 20 d'échauffement ; 4 clients simultanés ; surchargeables par `ARGOS_PERF_PROJETS`, `ARGOS_PERF_COMPOSANTS`, `ARGOS_PERF_SIGNAUX`, `ARGOS_PERF_APPELS`, `ARGOS_PERF_ECHAUFFEMENT`, `ARGOS_PERF_CONCURRENCE`.
 - `explain_change` (synthèse par l'IA) est exclu : sept outils MCP sur huit sont mesurés. La limite de débit MCP (60 requêtes par minute en développement) est relevée pour la campagne par `ARGOS_MCP_DEBIT_REQUETES_PAR_MINUTE`, comme dans le profil de test.
-- `GET /api/v1/me/veille` n'a pas encore le format commun de PERF-03. La recherche garde son format (`page`, `taille`, `elements`) et les listes bornées par `limite` (alertes, fiches réglementaires, actualités web) gardent ce paramètre [DÉCISION — porteur du projet, 2026-11-26].
+- La recherche garde son format (`page`, `taille`, `elements`) et les listes bornées par `limite` (alertes, fiches réglementaires, actualités web) gardent ce paramètre [DÉCISION — porteur du projet, 2026-11-26]. `GET /api/v1/me/veille` suit le format de page commun (PRF-09, PRF-10).
+- Listes servies sans page, qui suivent des écritures dans l'espace et non la seule configuration : historique d'une technologie (`GET /api/v1/radar/espaces/{espaceId}/standards/historique`) et suggestions du référentiel (`…/suggestions`) [EXISTANT — `RadarResource`] ; leur pagination n'est demandée par aucune exigence [QUESTION].
 
 ## Questions ouvertes
 
@@ -125,5 +129,7 @@ Aucune.
 | PERF-02 | PERF-02-S1, PERF-02-S2, PERF-02-S3 | design.md D8, DC-8 ; DF-PERF-1 | 3.6, 3.7 | `e2e/performance/mesure.test.mjs` (S1 à S3) ; rapports JSON (`e2e/resultats/performance/rapport-2026-11-19.json`) et Markdown du 2026-11-19 |
 | PERF-02 (modifiée) | PERF-02-S4 | `2026-11-27-accelerer-requetes-chaudes` D10 | 7.1 | `e2e/performance/mesure.test.mjs` ; campagne du 2026-11-27 (révision `496add9`) : dix-sept opérations dans la cible, code de sortie 0 ; [rapport](../architecture/quality/mesure-performance-api-mcp.md) |
 | PERF-03 | S1 à S5 | `2026-11-27-retenir-importer-et-paginer` design.md D6 | 1.1, 4.3, 6.1 à 6.4 | `api/ListesPagineesTest`, `commun/PaginationTest`, `chain/ProfilArtisteTest` |
+| PERF-04 | S1 à S5 | `paginer-listes-restantes` design.md D1, D2 | 2.1 à 2.4 | `api/DettesEtVeillePagineesTest` ; `argos-ui/tests/vues/radar.spec.ts` |
+| PERF-05 | S1 à S4 | `paginer-listes-restantes` design.md D3, D4 | 3.1 à 3.4 | `mcp/LecturesBorneesParProjetTest`, `mcp/CloisonnementMcpTest` |
 
 Matrice détaillée : [`tasks.md` du changement](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité).

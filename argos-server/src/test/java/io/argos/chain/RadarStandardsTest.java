@@ -384,13 +384,14 @@ class RadarStandardsTest {
         assertEquals(0, radar.actualiser(LocalDate.of(2026, 11, 13), Instant.now()).dettesCreees(), "aucun doublon");
 
         Api.enTantQue("paul").get(chemin("/dettes")).then().statusCode(200)
-                .body("$", hasSize(1))
-                .body("[0].projetId", equalTo(portail.toString()))
-                .body("[0].projet", equalTo("Portail agent"))
-                .body("[0].version", equalTo("14.10"))
-                .body("[0].cycle", equalTo("14"))
-                .body("[0].finSupport", equalTo("2026-11-12"))
-                .body("[0].versionStandard", equalTo("17"));
+                .body("items", hasSize(1))
+                .body("total", equalTo(1))
+                .body("items[0].projetId", equalTo(portail.toString()))
+                .body("items[0].projet", equalTo("Portail agent"))
+                .body("items[0].version", equalTo("14.10"))
+                .body("items[0].cycle", equalTo("14"))
+                .body("items[0].finSupport", equalTo("2026-11-12"))
+                .body("items[0].versionStandard", equalTo("17"));
         Api.enTantQue("marc").get(chemin("/dettes")).then().statusCode(404);
 
         assertEquals(0L, (long) base.executer(new Contexte(compteExterieur, null, null),
