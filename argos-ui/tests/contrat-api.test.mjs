@@ -31,6 +31,11 @@ const API_SEULE = {
   operations: [
     // Contrôle d'intégrité des impacts, réservé à l'administrateur plateforme.
     'GET /api/v1/ops/impacts/integrity',
+    // Administration des sources du profil artiste, réservée à l'exploitant (consigner-api-administration-artiste, Q-1) :
+    // fiche docs/specifications/profil-artiste.md, « Appel par l'exploitant ».
+    'POST /api/v1/profils/artiste/collectes',
+    'POST /api/v1/profils/artiste/sources',
+    'PUT /api/v1/profils/artiste/sources/{id}/conditions-usage',
   ],
 }
 
@@ -111,6 +116,19 @@ test('un chemin inconnu du contrat est détecté', () => {
 
 test('chaque famille de chemins est appelée par l’IHM ou listée « API seule »', () => {
   assert.deepEqual(ecartsApiSeule(sourcesApi(), API_SEULE), [])
+})
+
+test('un appel d’une opération « API seule » est détecté, les autres méthodes du même chemin restent admises', () => {
+  const appels = [
+    "appelerApi<SourceProfil>('/api/v1/profils/artiste/sources', { methode: 'POST', corps: declaration })",
+    "appelerApi<SourceProfil>(`/api/v1/profils/artiste/sources/${id}/conditions-usage`, { methode: 'PUT' })",
+    "postJson<Rapport[]>('/api/v1/profils/artiste/collectes')",
+  ]
+  for (const [rang, texte] of appels.entries()) {
+    const ecarts = ecartsApiSeule([...sourcesApi(), { fichier: 'fictif.ts', texte }], API_SEULE)
+    assert.equal(ecarts.length, 1, `appel ${rang} : ${ecarts.join('\n')}`)
+    assert.match(ecarts[0], /\/api\/v1\/profils\/artiste\/.* : listée « API seule » et appelée$/)
+  }
 })
 
 test('un appel d’un préfixe « API seule » et un préfixe retiré de la liste sont détectés', () => {
