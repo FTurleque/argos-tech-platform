@@ -52,10 +52,15 @@ class ConservationCompleteTest {
             Map.entry("fiche_historique", EXCLUE + "historique métier supprimé avec sa fiche"),
             Map.entry("reg_collecte_jour", EXCLUE + "état de collecte d'un jour, rejouable par l'administrateur"));
 
-    /** Données de référence, de configuration ou de travail : leur taille ne croît pas avec l'historique seul. */
+    /**
+     * Données de référence, de configuration ou de travail : leur taille ne croît pas avec l'historique seul. Les files
+     * {@code enrichissement_attente} et {@code correlation_attente} tiennent au plus une ligne par signal, supprimée avec
+     * lui.
+     */
     static final Set<String> DONNEES_DE_REFERENCE = Set.of("flyway_schema_history", "compte", "espace", "appartenance",
             "invitation", "source", "sync_cursor", "signal", "signal_alias", "signal_package", "enrichment",
-            "enrichissement_attente", "project", "inventory", "component", "component_occurrence", "project_repository",
+            "enrichissement_attente", "correlation_attente", "project", "inventory", "component", "component_occurrence",
+            "project_repository",
             "repository_inventory", "project_impact", "subscription", "subscription_opt_out",
             "workspace_preference_utilisateur", "workspace_vue", "source_web", "standard_technologie",
             "standard_suggestion", "radar_parametres", "cycle_vie_produit", "cycle_vie", "dette_version", "ia_prompt",
