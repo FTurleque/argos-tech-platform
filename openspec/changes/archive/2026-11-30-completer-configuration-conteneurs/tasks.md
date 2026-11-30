@@ -29,7 +29,7 @@ Prérequis : fiabiliser-sauvegarde-et-roles-base (capacité exploitation-platefo
 
 ## 5. Vérifications d'intégration
 
-- [ ] 5.1 Démarrer la pile complète (`ia` et `idp-local`) sur le PC puis sur le NAS : tous les services `healthy`, Argos joignable, connexion OIDC réussie — couvre EXP-09, EXP-11, EXP-12 — vérification : relevé `docker compose ps` et `docker stats` consigné sous « Preuves »
+- [ ] 5.1 Démarrer la pile complète (`ia` et `idp-local`) sur le PC puis sur le NAS : tous les services `healthy`, Argos joignable, connexion OIDC réussie — couvre EXP-09, EXP-11, EXP-12 — vérification : relevé `docker compose ps` et `docker stats` consigné sous « Preuves » — reportée à la recette R-8 de la fiche `exploitation-plateforme` (`/docs/deploiement/recette-poste.md`) [DÉCISION — porteur du projet, 2026-11-29]
 - [x] 5.2 Valider le changement — vérification : `openspec validate completer-configuration-conteneurs --strict` et `node scripts/verifier-docs.mjs` réussissent
 
 ## Matrice de traçabilité

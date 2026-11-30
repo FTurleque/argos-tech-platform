@@ -46,9 +46,9 @@
       "groupName": "actions GitHub"
     },
     {
-      "description": "Majeures des images Java 17 et Node.js 22 (ADR-0019) : alignées sur le workflow, décidées par le porteur.",
+      "description": "Majeures de Java 17, Node.js 22 (ADR-0019) et PostgreSQL (EXP-27, procédure du guide) : décidées par le porteur.",
       "matchDatasources": ["docker"],
-      "matchPackageNames": ["node", "maven", "eclipse-temurin"],
+      "matchPackageNames": ["node", "maven", "eclipse-temurin", "postgres"],
       "matchUpdateTypes": ["major"],
       "enabled": false
     },

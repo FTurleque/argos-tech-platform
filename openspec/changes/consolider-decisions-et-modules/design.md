@@ -139,7 +139,7 @@ Retour arrière : un statut appliqué par erreur se corrige par un nouveau commi
 ### D3 — Contrôle de concordance `package-info` / table
 
 - **Statut** : [DÉCISION — recommandation appliquée sans objection du porteur, 2026-11-29, Q-10] pour l'emplacement ; forme du contrôle : [PROPOSITION]
-- **Choix** : un test de plus dans le test des frontières, qui, pour chaque module de `ALLOWED`, lit `argos-server/src/main/java/io/argos/<module>/package-info.java`, extrait les noms `{@code x}` de la phrase « Dépendances autorisées » et compare l'ensemble obtenu, restreint aux modules de la table, à `ALLOWED.get(module)` ; un module de `TRANSVERSES` doit porter la mention « modules techniques transverses seulement » (`commun` : « aucun module »), un module sans dépendance « aucune ». Fichier absent = échec (RD-4).
+- **Choix** : un test de plus dans le test des frontières, qui, pour chaque module de `ALLOWED`, lit `argos-server/src/main/java/io/argos/<module>/package-info.java`, extrait de la phrase « Dépendances autorisées » les modules nommés (`{@code x}`, `{@code x.paquet}`, `{@link io.argos.x.Classe}`) et compare l'ensemble obtenu, restreint aux modules de la table, à `ALLOWED.get(module)` (le module lui-même et les modules de `TRANSVERSES`, accessibles à tous, peuvent s'y citer en plus) ; un module de `TRANSVERSES` écrit exactement « modules techniques transverses seulement. » (`commun` : « aucun module. »), un module sans dépendance « aucune. ». Fichier absent = échec (RD-4).
 - **Justification** : la table vit dans ce test ; le contrôle échoue dans la même construction Maven que la règle qu'il décrit, sans dupliquer la table dans un script Node.
 - **Alternatives écartées** : contrôle dans `scripts/verifier-docs.mjs` — écarté (Q-10) : devrait relire la table Java par expression régulière ; supprimer la ligne des `package-info` et renvoyer à arc42 §5.6 — perd l'information au plus près du code.
 - **Compromis** : le format de la phrase devient contraint ; les précisions entre parenthèses (classe empruntée) restent permises tant qu'elles ne citent pas un module hors table.
@@ -187,9 +187,9 @@ Voir proposal.md, « Écarts constatés » (sept `package-info` en écart au lie
 
 | Constat | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| AUD-ARC-14 | revue | `grep -m1 Statut docs/architecture/adr/0*.md` comparé aux décisions (cinq « Accepté », ADR-0039 « Proposé ») ; écart d'ADR-0039 présent dans l'ADR et §9.1 ; RD-2 | à faire |
-| AUD-DEP-33 | revue, contrôle documentaire | fiche relue ; `openspec list` sans les deux changements ; vérifications post-archivage (`operations.archive.guidance`) ; `node scripts/verifier-docs.mjs` | à faire |
-| AUD-ARC-25 | architecture | test de concordance du test des frontières (D3), rouge sur un `package-info` faux, vert après alignement | à écrire |
+| AUD-ARC-14 | revue | `grep -m1 Statut docs/architecture/adr/0*.md` comparé aux décisions (cinq « Accepté », ADR-0039 « Proposé ») ; écart d'ADR-0039 présent dans l'ADR et §9.1 ; RD-2 | réalisée |
+| AUD-DEP-33 | revue, contrôle documentaire | fiche relue ; `openspec list` sans les deux changements ; vérifications post-archivage (`operations.archive.guidance`) ; `node scripts/verifier-docs.mjs` | réalisée |
+| AUD-ARC-25 | architecture | test de concordance du test des frontières (D3), rouge sur un `package-info` faux, vert après alignement | réalisée |
 
 ## Documentation durable impactée
 

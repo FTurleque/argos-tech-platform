@@ -10,8 +10,7 @@
  * des champs {@link io.argos.mcp.TexteExterne} balisés et tronqués. Ne modifie jamais le domaine.
  *
  * <p>Dépendances autorisées : {@code workspace}, {@code catalog}, {@code inventory}, {@code signal},
- * {@code vulnintel}, {@code releaseradar}, {@code regintel}, {@code impact}, {@code alerting},
- * {@code projectintel} et {@code audit}.
+ * {@code vulnintel}, {@code releaseradar}, {@code regintel}, {@code impact}, {@code alerting} et {@code audit}.
  * Vérifiées par {@code ModuleBoundariesTest}.
  */
 package io.argos.mcp;

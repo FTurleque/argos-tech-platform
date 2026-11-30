@@ -7,9 +7,9 @@ rules: false
 
 # ADR-0041 — Conserver les données journalisées pour une durée bornée par des règles déclarées par module
 
-- **Statut** : Proposé
-- **Date** : 2026-11-26
-- **Décideurs** : porteur du projet (à valider)
+- **Statut** : Accepté
+- **Date** : 2026-11-29 (acceptation ; proposition du 2026-11-26)
+- **Décideurs** : porteur du projet (acceptation du 2026-11-29)
 - **Remplace** : —
 - **Remplacé par** : —
 - **Précise** : [ADR-0031](0031-planification-quarkus-scheduler.md) (traitements planifiés), [ADR-0037](0037-noyau-commun-du-serveur.md) (contenu du noyau commun)

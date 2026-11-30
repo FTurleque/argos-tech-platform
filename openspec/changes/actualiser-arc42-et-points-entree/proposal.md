@@ -8,7 +8,7 @@ La documentation a été réalignée au sprint 12, mais des inventaires et des p
 
 - la section Licence du README racine ne renvoie pas à ADR-0025, qui juge la licence actuelle inadaptée à un produit ouvert [EXISTANT — `/docs/audit/2026-11-28/findings.md`, AUD-DOC-01, vérification du 28/11 : seul ce paragraphe reste] ;
 - ADR-0029 et ADR-0030, acceptés, gardent une note qui subordonne le remplacement de leur prédécesseur à leur propre acceptation [EXISTANT — AUD-DOC-08, vérification du 28/11] ;
-- ADR-0042, accepté, manque au tableau d'arc42 §9.1 (41 lignes pour 42 ADR) [EXISTANT — AUD-DOC-24] ;
+- aucun contrôle ne compare le statut d'un ADR entre son fichier, l'index et arc42 §9.1, ni ne signale une ligne absente [EXISTANT — AUD-DOC-24] ;
 - arc42 §8 omet les migrations V25 et V26 et annonce 15 tâches planifiées pour 16 [EXISTANT — AUD-DOC-25] ;
 - quatre versions citées par la documentation ont été dépassées par Renovate (Electron, Playwright, exec-maven-plugin, image `maven`) [EXISTANT — AUD-DOC-26].
 
@@ -18,7 +18,7 @@ Le critère de sortie du sprint demande que §8.7 et §9.1 listent toutes les mi
 
 - **README racine, Licence** : ajouter le renvoi à ADR-0025 (point « Licence ») et à ADR-0009 / ADR-0021, sans changer la licence ni le fichier `LICENSE` [PROPOSITION — action d'AUD-DOC-01] ; le README renvoie à ADR-0025 en l'état, la révision de la licence restant hors périmètre, à ouvrir plus tard par le porteur [DÉCISION — porteur du projet, 2026-11-29, Q-3].
 - **ADR-0029 et ADR-0030** : remplacer la note caduque (« ADR-0004 / ADR-0018 reste la référence tant que le présent ADR n'est pas accepté ; l'acceptation le marquera Remplacé ») par une note datée du type « Remplacement d'ADR-0004 effectif à l'acceptation du présent ADR (2026-11-18) ; ADR-0004 porte le statut Remplacé. » (ADR-0018 pour ADR-0030). **Seule la rédaction change** : la décision, ses options et ses conséquences ne sont pas touchées. Le porteur admet cette correction comme exception à la règle « un ADR Accepté n'est jamais réécrit rétroactivement » d'arc42 §9.2, consignée comme telle ; l'option « laisser les notes » est écartée [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3] ; action d'AUD-DOC-08.
-- **arc42 §9.1** : ajouter la ligne ADR-0042 ; faire contrôler par `scripts/verifier-docs.mjs` que le statut de chaque ADR est le même dans son fichier, dans `/docs/architecture/adr/README.md` et dans §9.1, et que chaque ADR a sa ligne [PROPOSITION — action d'AUD-DOC-24].
+- **arc42 §9.1** : faire contrôler par `scripts/verifier-docs.mjs` que le statut de chaque ADR est le même dans son fichier, dans `/docs/architecture/adr/README.md` et dans §9.1, et que chaque ADR a sa ligne [PROPOSITION — action d'AUD-DOC-24].
 - **arc42 §8** : ajouter à §8.7 les lignes V25 et V26 (contenu, changement, retour arrière), dater l'état de la liste, corriger le décompte des tâches planifiées de §8.5 ; faire contrôler par script que chaque fichier de `db/migration` a sa ligne en §8.7 et chaque identité `@Scheduled` la sienne en §8.5 [PROPOSITION — action d'AUD-DOC-25].
 - **Versions citées** : retirer les numéros de version des README et du guide de déploiement (Electron, Playwright et révision de Chromium, exec-maven-plugin, image `maven`, et toute autre version citée relevée par la tâche 5.1) et renvoyer au fichier qui les fixe (lockfile, `pom.xml`, `Dockerfile`, `renovate.json` selon le cas) ; l'option « garder les numéros et faire contrôler leur égalité par `verifier-docs` » est écartée [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D4] ; action d'AUD-DOC-26.
 - Aucun comportement du système ne change (**BREAKING** : aucun). Aucune migration Flyway.
@@ -39,7 +39,7 @@ Aucune — documentation et outillage de contrôle documentaire, sans comporteme
 
 - `README.md` (section Licence).
 - `docs/architecture/adr/0029-passerelle-ia-ollama-local.md:88`, `docs/architecture/adr/0030-veille-reglementaire-expert-metier.md:95`.
-- `/docs/architecture/arc42/09-decisions.md` (§9.1, ligne ADR-0042) ; `/docs/architecture/arc42/08-concepts-transverses.md` (§8.5 « Tâches planifiées », §8.7 « Persistance »).
+- `/docs/architecture/arc42/09-decisions.md` (§9.1, ligne ADR-0042 présente) ; `/docs/architecture/arc42/08-concepts-transverses.md` (§8.5 « Tâches planifiées », §8.7 « Persistance »).
 - `e2e/README.md:7`, `:11` ; `argos-server/README.md:28` ; `/docs/deploiement/synology-et-pc.md:532`.
 - `scripts/verifier-docs.mjs` (ou un module qu'il importe, design.md D1) et ses tests : statuts d'ADR, inventaires de migrations et de tâches planifiées ; aucun contrôle des versions citées [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D4].
 
@@ -69,7 +69,7 @@ Aucune — documentation et outillage de contrôle documentaire, sans comporteme
 | Notes conditionnelles caduques | [EXISTANT] | `docs/architecture/adr/0029-passerelle-ia-ollama-local.md:88`, `0030-veille-reglementaire-expert-metier.md:95` ; acceptation du 2026-11-18 (`:11` de chacun) ; ADR-0004 et ADR-0018 « Remplacé » (`/docs/architecture/arc42/09-decisions.md:14`, `:28`) |
 | Un ADR accepté n'est jamais réécrit rétroactivement | [EXIGENCE] | `/docs/architecture/arc42/09-decisions.md`, §9.2 |
 | Correction des notes d'ADR-0029 et d'ADR-0030 admise comme exception à §9.2 | [DÉCISION] | porteur du projet, 2026-11-29, Q-1 |
-| ADR-0042 absent de §9.1 | [EXISTANT] | `grep -c "^| ADR-" docs/architecture/arc42/09-decisions.md` = 41 ; `docs/architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md:10-11` (Accepté, 2026-11-27) ; `/docs/architecture/adr/README.md:63` |
+| ADR-0042 présent en §9.1 (commit `7e2aa1b`) | [EXISTANT] | `grep -c "^| ADR-" docs/architecture/arc42/09-decisions.md` = 44, égal au nombre de fichiers d'ADR (2026-11-30) ; `docs/architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md:10-11` (Accepté, 2026-11-27) ; `/docs/architecture/adr/README.md:63` |
 | Synchronisation de l'index et de §9 | [EXIGENCE] | `/docs/architecture/adr/README.md`, règle 5 |
 | §8.7 sans V25 ni V26, « état au 2026-11-24 » | [EXISTANT] | `/docs/architecture/arc42/08-concepts-transverses.md:242`, `:271-273` ; `argos-server/src/main/resources/db/migration/V25__file_enrichissement.sql` (changement `rendre-ingestion-asynchrone`), `V26__empreinte_dernier_import_depot.sql` (changement `retenir-importer-et-paginer`) |
 | §8.7 tient l'inventaire à la place d'ADR-0032 | [DÉCISION] | porteur du projet, 2026-11-19 (`/docs/architecture/arc42/08-concepts-transverses.md:242`) |
@@ -79,6 +79,7 @@ Aucune — documentation et outillage de contrôle documentaire, sans comporteme
 
 ## Écarts constatés
 
+- **ADR-0042 (AUD-DOC-24)** : sa ligne figure en §9.1 (tâche 3.1 cochée) ; reste le contrôle automatique des statuts (tâche 3.2).
 - **Points d'entrée (AUD-DOC-01)** : à la révision courante, `README.md`, `docs/architecture/README.md` et `openspec/config.yaml` ne contiennent plus « Claude », « FreshRSS », « sans fonctionnalité métier », ni « baseline … active » (`grep -n -i` relu le 2026-11-29) ; seule la section Licence reste, conformément à la vérification du 28/11.
 - **ADR acceptés (AUD-DOC-08)** : le titre du constat (« neuf ADR … rédigés comme propositions ») ne tient plus ; seules restent les deux notes d'ADR-0029:88 et ADR-0030:95.
 - **§8.7** : la phrase « la prochaine migration porte le numéro V29 » (`:242`) deviendra fausse dès qu'un des changements préparés en parallèle aura fusionné sa migration réservée ; la tâche 4.1 recalcule le numéro au moment de l'application.

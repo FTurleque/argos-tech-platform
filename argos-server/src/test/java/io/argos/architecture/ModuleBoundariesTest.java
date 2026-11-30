@@ -3,7 +3,10 @@ package io.argos.architecture;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Stream;
@@ -29,7 +32,8 @@ import io.argos.architecture.exemples.noyau.NoyauDependantDUnModule;
  * <p>La table {@link #ALLOWED} est la liste fermée des modules : toute classe de {@code io.argos} réside dans
  * un paquet de premier niveau qui y figure, et chaque module ne peut dépendre que des modules listés pour lui.
  * Elle n'autorise que des dépendances que le code utilise. Toute nouvelle dépendance entre modules, ou tout
- * nouveau module, doit d'abord être ajouté à cette table, puis à arc42 §5 : le test échoue sinon.
+ * nouveau module, doit d'abord être ajouté à cette table, puis à arc42 §5 : le test échoue sinon. Chaque module a un
+ * {@code package-info.java} dont la phrase « Dépendances autorisées » reprend la table ({@link ConcordancePackageInfo}).
  *
  * <p>Les modules techniques transverses ({@link #TRANSVERSES}) ne dépendent d'aucun module métier et sont accessibles
  * à tous ; le noyau commun ({@code commun}, ADR-0037) ne dépend en outre d'aucun autre module.
@@ -37,6 +41,7 @@ import io.argos.architecture.exemples.noyau.NoyauDependantDUnModule;
 class ModuleBoundariesTest {
 
     private static final String ROOT = "io.argos";
+    private static final Path SOURCES = Path.of("src/main/java/io/argos");
 
     /** Module → modules dont il peut dépendre (paquets sous {@code io.argos}). */
     static final Map<String, Set<String>> ALLOWED = Map.ofEntries(
@@ -148,6 +153,16 @@ class ModuleBoundariesTest {
                     .because("arc42 §5 : " + module + " ne peut dépendre que de " + ALLOWED.get(module))
                     .allowEmptyShould(true)
                     .check(classes);
+        }));
+    }
+
+    /** La phrase « Dépendances autorisées » du {@code package-info.java} de chaque module reprend la table. */
+    @TestFactory
+    Stream<DynamicTest> chaquePackageInfoConcordeAvecLaTable() {
+        ConcordancePackageInfo concordance = new ConcordancePackageInfo(ALLOWED, TRANSVERSES);
+        return ALLOWED.keySet().stream().sorted().map(module -> DynamicTest.dynamicTest("package-info " + module, () -> {
+            List<String> ecarts = concordance.ecarts(module, SOURCES);
+            assertTrue(ecarts.isEmpty(), () -> String.join(System.lineSeparator(), ecarts));
         }));
     }
 

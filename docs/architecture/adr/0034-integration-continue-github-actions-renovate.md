@@ -7,9 +7,9 @@ rules: false
 
 # ADR-0034 — Vérifier chaque changement par GitHub Actions et suivre les dépendances avec Renovate
 
-- **Statut** : Proposé
-- **Date** : 2026-11-24
-- **Décideurs** : porteur du projet (choix de la plateforme, du robot de mises à jour et du seuil de couverture, 2026-11-24)
+- **Statut** : Accepté
+- **Date** : 2026-11-29 (acceptation ; proposition du 2026-11-24)
+- **Décideurs** : porteur du projet (choix de la plateforme, du robot de mises à jour et du seuil de couverture, 2026-11-24 ; acceptation du 2026-11-29)
 - **Remplace** : —
 - **Remplacé par** : —
 
@@ -65,7 +65,7 @@ Option A :
 2. le serveur se construit sur Temurin 17, JDK de l'image d'exécution, par `mvn clean verify` avec le profil `integration-continue` (plage de JDK `[17,18)` imposée par maven-enforcer) ;
 3. JaCoCo mesure la couverture des tests du serveur et fait échouer le build sous 85 % des lignes ou 70 % des branches (seuil global du porteur du projet, 2026-11-24) ; le rapport est publié à chaque exécution ;
 4. `npm audit` des trois projets npm fait échouer le build à partir du niveau `high` (porteur du projet, 2026-11-24) ;
-5. Renovate ouvre les pull requests de mise à jour des dépendances, des images et des actions ([`renovate.json`](/renovate.json)), trois jours au moins après la publication d'une version ; les versions majeures des images Java et Node.js suivent le workflow et ne sont pas proposées, de même que celles de `@types/node` (qui suivent la version de Node.js exécutée) ; Quarkus reste sur la 3.40 LTS, maintenue jusqu'au 30/09/2027, car Quarkus 4 exige Java 21 et la stack retient Java 17 (ADR-0019) ; TypeScript reste sous la version 7, avec laquelle le compilateur de Vue ne compile pas les composants ; chaque pull request passe par le même workflow et une relecture avant fusion, sans fusion automatique.
+5. Renovate ouvre les pull requests de mise à jour des dépendances, des images et des actions ([`renovate.json`](/renovate.json)), trois jours au moins après la publication d'une version ; les versions majeures des images Java et Node.js suivent le workflow et ne sont pas proposées, de même que celles de `@types/node` (qui suivent la version de Node.js exécutée) et de l'image `postgres`, dont la montée suit la procédure du [guide de déploiement](/docs/deploiement/synology-et-pc.md#monter-de-version-majeure-de-postgresql) (EXP-27) ; Quarkus reste sur la 3.40 LTS, maintenue jusqu'au 30/09/2027, car Quarkus 4 exige Java 21 et la stack retient Java 17 (ADR-0019) ; TypeScript reste sous la version 7, avec laquelle le compilateur de Vue ne compile pas les composants ; chaque pull request passe par le même workflow et une relecture avant fusion, sans fusion automatique.
 
 La protection de `main` par le statut du workflow est un réglage du dépôt GitHub, effectué par le porteur du projet.
 

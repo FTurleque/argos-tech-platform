@@ -18,7 +18,7 @@ Constats : /docs/audit/2026-11-28/findings.md.
 
 ## 3. Index des décisions
 
-- [ ] 3.1 Ajouter à arc42 §9.1 la ligne ADR-0042 (« Distribuer le client desktop par GitHub Releases, mis à jour par electron-updater, sans certificat payant », Accepté, 2026-11-27, « — (précise ADR-0022) »), sur la même révision de `09-decisions.md` que la synchronisation des statuts de `consolider-decisions-et-modules` — couvre AUD-DOC-24 — vérification : `grep -c "^| ADR-" docs/architecture/arc42/09-decisions.md` égal au nombre de fichiers `docs/architecture/adr/0*.md`
+- [x] 3.1 Ajouter à arc42 §9.1 la ligne ADR-0042 (« Distribuer le client desktop par GitHub Releases, mis à jour par electron-updater, sans certificat payant », Accepté, 2026-11-27, « — (précise ADR-0022) »), sur la même révision de `09-decisions.md` que la synchronisation des statuts de `consolider-decisions-et-modules` — couvre AUD-DOC-24 — vérification : `grep -c "^| ADR-" docs/architecture/arc42/09-decisions.md` égal au nombre de fichiers `docs/architecture/adr/0*.md` — preuve : ligne présente depuis `7e2aa1b` ; au 2026-11-30, 44 lignes pour 44 fichiers, statuts identiques à ceux des fichiers et de l'index
 - [ ] 3.2 Écrire dans le module de contrôles d'inventaire (design.md D1) le contrôle RI-1 (ADR sans entrée d'index ou sans ligne §9.1, statut divergent entre fichier, index et §9.1), l'appeler depuis `scripts/verifier-docs.mjs` et le tester (ADR manquant relevé, statut divergent relevé, trois statuts égaux acceptés) — couvre AUD-DOC-24 — vérification : tests verts ; `node scripts/verifier-docs.mjs` sans erreur après la tâche 3.1, et en erreur si la ligne ADR-0042 est retirée
 
 ## 4. Concepts transverses (arc42 §8)
@@ -45,7 +45,7 @@ Constats : /docs/audit/2026-11-28/findings.md.
 |---|---|---|---|---|---|
 | AUD-DOC-01 (Licence) | aucune (`skip_specs`) | proposal.md « What Changes » | 1.2 | README relu ; `verifier-docs` | non réalisée |
 | AUD-DOC-08 (notes caduques) | aucune | design.md D3 | 1.1, 2.1 | décision du porteur du 2026-11-29 (Q-1) ; `grep "tant que le présent ADR"` | partielle (décision prise, notes à corriger) |
-| AUD-DOC-24 (ADR-0042) | aucune | design.md D2 | 3.1 | décompte des lignes de §9.1 | non réalisée |
+| AUD-DOC-24 (ADR-0042) | aucune | design.md D2 | 3.1 | décompte des lignes de §9.1 | réalisée (44 lignes, 44 fichiers) |
 | AUD-DOC-24 (contrôle des statuts) | aucune | design.md D1, D2, RI-1 | 3.2 | tests du module de contrôles d'inventaire | à écrire |
 | AUD-DOC-25 (V25, V26, décompte) | aucune | design.md D2 | 4.1, 4.2 | relecture contre `db/migration` et `@Scheduled` | non réalisée |
 | AUD-DOC-25 (contrôle des inventaires) | aucune | design.md D1, RI-2, RI-3 | 4.3 | tests du module | à écrire |
