@@ -3,7 +3,7 @@
  *
  * <p>Vulnérabilités, paquets malveillants, gravité, exploitation (KEV, EPSS).
  *
- * <p>Dépendances autorisées : {@code signal}, {@code catalog}.
+ * <p>Dépendances autorisées : {@code signal}.
  * Vérifiées par {@code ModuleBoundariesTest}.
  */
 package io.argos.vulnintel;

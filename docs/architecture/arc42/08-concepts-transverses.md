@@ -311,7 +311,7 @@ Recherche de veille (changement `rechercher-et-filtrer`, ADR-0015) : recherche p
 ## 8.11 Tests
 
 - unitaires domaine ;
-- tests d’architecture Quarkus/ArchUnit : frontières des modules et liste fermée des modules (`ModuleBoundariesTest`, §5), règles fines par module, lecture groupée des signaux ; chaque règle qui détecte une construction particulière est prouvée contre une classe d'exemple (`architecture/exemples/`) ;
+- tests d’architecture Quarkus/ArchUnit : frontières des modules, liste fermée des modules et concordance du `package-info.java` de chaque module avec la table (`ModuleBoundariesTest`, §5.6), règles fines par module, lecture groupée des signaux ; chaque règle qui détecte une construction particulière est prouvée contre une classe d'exemple (`architecture/exemples/`) ;
 - intégration PostgreSQL ;
 - matrice des rôles : chaque opération d'OpenAPI appelée par chaque rôle, codes attendus versionnés (`MatriceRolesTest`, §8.1) ;
 - contract tests adapters et MCP ;
