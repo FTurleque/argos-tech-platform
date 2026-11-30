@@ -298,6 +298,7 @@ Les migrations de base s'appliquent au démarrage d'Argos. Faites une sauvegarde
 
 Notes de version à lire avant la mise à jour :
 
+- **Première purge** : au premier passage de la purge de conservation (`ARGOS_CONSERVATION_CRON`, 04:45), les versions d'avis anciennes et les impacts résolus par le système depuis plus d'un an, ainsi que les résumés et les alertes annulées de plus de six mois, sont supprimés par lots. Seule une sauvegarde les restitue.
 - **Contrat de l'API** : `GET /api/v1/radar/espaces/{espaceId}/dettes` et `GET /api/v1/me/watch` rendent une page `{items, page, size, total}` et non un tableau. Un client tiers de ces deux opérations lit `items` et parcourt les pages par `page` et `size` ; l'IHM et le client desktop d'une autre version que le serveur n'affichent pas les dettes.
 
 ## Lire les journaux et les métriques

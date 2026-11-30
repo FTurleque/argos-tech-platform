@@ -50,7 +50,8 @@ class ProprieteTablesTest {
             Map.entry("releaseradar", Set.of("cycle_vie", "cycle_vie_produit")),
             Map.entry("regintel", Set.of("fiche_domaine", "fiche_historique", "fiche_reglementaire", "reg_collecte_jour",
                     "reg_parametres", "reg_source", "texte_officiel")),
-            Map.entry("impact", Set.of("actualite_impact", "dette_version", "project_impact", "project_impact_transition")),
+            Map.entry("impact", Set.of("actualite_impact", "dette_version", "project_impact", "project_impact_transition",
+                    "impact_version_citee_public")),
             Map.entry("alerting", Set.of("alerte", "radar_parametres", "resume_element")),
             Map.entry("projectintel", Set.of("activite_collecte", "activite_compteur", "activite_jalon")),
             Map.entry("aigateway", Set.of("ia_prompt", "ia_quota_jour")),
@@ -59,7 +60,7 @@ class ProprieteTablesTest {
                     "sync_run")));
 
     /** Vues publiées par leur propriétaire, que tout module peut lire. */
-    static final Set<String> VUES_PUBLIEES = Set.of("compte_nom_public");
+    static final Set<String> VUES_PUBLIEES = Set.of("compte_nom_public", "impact_version_citee_public");
 
     /** Tables que seul leur propriétaire cite : les autres modules passent par son service de lecture. */
     static final Set<String> LECTURE_PAR_SERVICE = Set.of("workspace_preference_utilisateur");

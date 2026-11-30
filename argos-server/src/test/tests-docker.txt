@@ -6,6 +6,7 @@ io/argos/aigateway/PasserelleIaTest.java
 io/argos/alerting/AdresseVerifieeTest.java
 io/argos/alerting/AlertesImpactsTraitesTest.java
 io/argos/alerting/AlertesTest.java
+io/argos/alerting/ConservationAlertesTest.java
 io/argos/alerting/EchecSmtpTest.java
 io/argos/alerting/RappelsOpportunitesTest.java
 io/argos/alerting/RelaisMuetTest.java
@@ -89,6 +90,8 @@ io/argos/chain/VeilleWebTest.java
 io/argos/commun/ContexteBaseTransactionTest.java
 io/argos/commun/JdbcTest.java
 io/argos/conservation/ConservationTest.java
+io/argos/conservation/PlansDesPurgesTest.java
+io/argos/impact/ConservationImpactsResolusTest.java
 io/argos/impact/SuggestionsRadarTest.java
 io/argos/mcp/AuthentificationMcpTest.java
 io/argos/mcp/CloisonnementMcpTest.java
@@ -109,6 +112,7 @@ io/argos/projectintel/CollecteImmediateTest.java
 io/argos/projectintel/ParcoursActiviteTest.java
 io/argos/regintel/CollecteReglementaireTest.java
 io/argos/releaseradar/CalendrierCyclesDeVieTest.java
+io/argos/signal/ConservationVersionsAvisTest.java
 io/argos/signal/web/CollecteWebTest.java
 io/argos/testsupport/NettoyageBaseTest.java
 io/argos/workspace/EspacesServiceTest.java
