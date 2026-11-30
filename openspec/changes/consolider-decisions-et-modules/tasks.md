@@ -36,8 +36,8 @@ Constats : /docs/audit/2026-11-28/findings.md.
 
 ## 5. Vérifications d'intégration
 
-- [ ] 5.1 Valider le changement et la documentation — vérification : `openspec validate consolider-decisions-et-modules --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 5.2 Recompter les statuts et la concordance — vérification : `grep -m1 Statut docs/architecture/adr/0*.md` : seuls ADR-0007, ADR-0012 et ADR-0039 restent « Proposé » ; `mvn -f argos-server/pom.xml test -Dtest=ModuleBoundariesTest` vert
+- [x] 5.1 Valider le changement et la documentation — vérification : `openspec validate consolider-decisions-et-modules --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur — preuve : `openspec validate consolider-decisions-et-modules --strict` : valide ; `node scripts/verifier-docs.mjs` : aucune erreur (2026-11-30)
+- [x] 5.2 Recompter les statuts et la concordance — vérification : `grep -m1 Statut docs/architecture/adr/0*.md` : seuls ADR-0007, ADR-0012 et ADR-0039 restent « Proposé » ; `mvn -f argos-server/pom.xml test -Dtest=ModuleBoundariesTest` vert — preuve : statuts comparés sur les 44 ADR : ADR-0007, 0012 et 0039 seuls « Proposé » ; `mvn -B -f argos-server/pom.xml clean verify` (2026-11-30) : 1335 tests, 0 échec, 0 erreur, 1 ignoré, `ModuleBoundariesTest` 47 sur 47 ; artefact empaqueté 4 sur 4 ; couverture par module au-dessus des seuils
 
 ## Matrice de traçabilité
 
