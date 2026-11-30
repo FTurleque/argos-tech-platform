@@ -77,12 +77,14 @@ lancer() {
     --entrypoint sh "$IMAGE" "$GARDE_CONTENEUR" postgres
 }
 
-# $1 : nom du conteneur ; code nul quand le serveur accepte les connexions.
+# $1 : nom du conteneur ; code nul quand le serveur définitif accepte les connexions.
 attendre_disponible() {
   CONTENEUR_ATTENDU="$1"
   TENTATIVE=0
   while [ "$TENTATIVE" -lt "$TENTATIVES_DISPONIBILITE" ]; do
-    if docker exec "$CONTENEUR_ATTENDU" pg_isready -U postgres -q >/dev/null 2>&1; then
+    # Par TCP : le serveur temporaire de l'initialisation n'écoute que sur le socket Unix, le serveur définitif aussi
+    # sur le réseau.
+    if docker exec "$CONTENEUR_ATTENDU" pg_isready -h 127.0.0.1 -U postgres -q >/dev/null 2>&1; then
       return 0
     fi
     TENTATIVE=$((TENTATIVE + 1))
