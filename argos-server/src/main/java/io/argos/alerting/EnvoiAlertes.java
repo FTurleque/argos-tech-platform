@@ -265,7 +265,7 @@ public class EnvoiAlertes {
             }
             Optional<Reservation> lue = Jdbc.unique(connexion, """
                     SELECT a.canal, a.tentatives, a.nature, a.compte_id, c.email, a.titre, a.gravite, a.contenu::text
-                    FROM alerte a JOIN compte c ON c.id = a.compte_id
+                    FROM alerte a JOIN compte_courriel_public c ON c.id = a.compte_id
                     WHERE a.id = ? AND a.etat = 'EN_ATTENTE' AND (a.prochain_essai IS NULL OR a.prochain_essai <= ?)
                     FOR UPDATE OF a SKIP LOCKED
                     """, Jdbc.parametres(id, Conversions.utc(maintenant)), this::lireReservation)

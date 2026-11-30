@@ -36,7 +36,7 @@ public class AvisImpactants {
      */
     public List<Avis> premiers(UUID accountId, Set<UUID> espaces, long nombre) {
         return contexteBase.executer(ContexteBase.Contexte.duCompte(accountId), connexion -> Jdbc.lister(connexion,
-                "SELECT s.id, coalesce(s.published_at, s.modified_at) AS date_avis FROM signal s"
+                "SELECT s.id, coalesce(s.published_at, s.modified_at) AS date_avis FROM signal_public s"
                         + " WHERE EXISTS (SELECT 1 FROM project_impact i WHERE i.signal_id = s.id AND" + ACTIFS_DES_ESPACES
                         + ") ORDER BY date_avis DESC, s.id LIMIT ?",
                 Jdbc.parametres(new Jdbc.Tableau("uuid", espaces), nombre),

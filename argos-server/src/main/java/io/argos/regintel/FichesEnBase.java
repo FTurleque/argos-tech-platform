@@ -24,6 +24,7 @@ import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import io.argos.catalog.dictionnaire.LectureDomaines;
 import io.argos.aigateway.ReponseIa;
 import io.argos.commun.ContexteBase;
 import io.argos.commun.ContexteBase.Contexte;
@@ -55,6 +56,9 @@ public class FichesEnBase implements FichesReglementaires {
     public record Criteres(UUID espace, String domaine, String etatValidation, LocalDate effetDepuis,
             LocalDate effetJusqua, int limite) {
     }
+
+    @Inject
+    LectureDomaines domainesMetier;
 
     @Inject
     ContexteBase base;
@@ -182,17 +186,20 @@ public class FichesEnBase implements FichesReglementaires {
         Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines = new LinkedHashMap<>();
         Map<UUID, List<FicheAnalyse.EvenementHistorique>> historiques = new LinkedHashMap<>();
         java.sql.Array ids = connexion.createArrayOf("uuid", fiches.stream().map(FicheAnalyse::id).toArray());
+        Map<LectureDomaines.CodeDomaine, String> libelles = domainesMetier.libelles(connexion,
+                fiches.stream().map(FicheAnalyse::espaceId).distinct().toList());
         try (PreparedStatement requete = connexion.prepareStatement("""
-                SELECT fd.fiche_id, fd.domaine, dm.libelle, fd.origine, fd.confiance, fd.motif FROM fiche_domaine fd
-                LEFT JOIN domaine_metier dm ON dm.espace_id = fd.espace_id AND dm.code = fd.domaine
+                SELECT fd.fiche_id, fd.domaine, fd.espace_id, fd.origine, fd.confiance, fd.motif FROM fiche_domaine fd
                 WHERE fd.fiche_id = ANY (?) ORDER BY fd.fiche_id, fd.domaine
                 """)) {
             requete.setArray(1, ids);
             try (ResultSet lignes = requete.executeQuery()) {
                 while (lignes.next()) {
                     Integer confiance = lignes.getObject(5) == null ? null : lignes.getInt(5);
+                    String libelle = libelles.get(
+                            new LectureDomaines.CodeDomaine(lignes.getObject(3, UUID.class), lignes.getString(2)));
                     domaines.computeIfAbsent(lignes.getObject(1, UUID.class), ficheId -> new ArrayList<>())
-                            .add(new FicheAnalyse.DomaineRattache(lignes.getString(2), lignes.getString(3), lignes.getString(4), confiance,
+                            .add(new FicheAnalyse.DomaineRattache(lignes.getString(2), libelle, lignes.getString(4), confiance,
                                     lignes.getString(6)));
                 }
             }

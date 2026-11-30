@@ -326,7 +326,7 @@ public class DictionnaireMetier {
         }
     }
 
-    private static Domaine exiger(Connection connexion, UUID espace, String code) throws SQLException {
+    private Domaine exiger(Connection connexion, UUID espace, String code) throws SQLException {
         Domaine domaine = trouver(connexion, espace, code);
         if (domaine == null) {
             throw new Introuvable("Domaine introuvable.");
@@ -334,19 +334,45 @@ public class DictionnaireMetier {
         return domaine;
     }
 
-    private static Domaine trouver(Connection connexion, UUID espace, String code) throws SQLException {
+    private Domaine trouver(Connection connexion, UUID espace, String code) throws SQLException {
         return lire(connexion, List.of(espace)).getOrDefault(espace, List.of()).stream()
                 .filter(domaine -> domaine.code().equals(code)).findFirst().orElse(null);
     }
 
+    /** Désignation d'un expert : domaine (« espace|code ») et compte. */
+    private record Designation(String domaine, UUID compteId) {
+    }
+
+    /**
+     * Experts de chaque domaine (« espace|code ») des espaces, triés par courriel ; ceux sans courriel ou dont le compte
+     * n'est pas visible en dernier. Les courriels sont demandés à {@code workspace} (ADR-0037).
+     */
+    private Map<String, List<Expert>> expertsParDomaine(Connection connexion, List<UUID> espaces) {
+        Map<UUID, List<String>> domainesParCompte = new LinkedHashMap<>();
+        Jdbc.lister(connexion, "SELECT espace_id, domaine, compte_id FROM expert_domaine WHERE espace_id = ANY (?)",
+                Jdbc.parametres(new Jdbc.Tableau("uuid", espaces)),
+                resultat -> new Designation(resultat.getObject(1, UUID.class) + "|" + resultat.getString(2),
+                        resultat.getObject(3, UUID.class)))
+                .forEach(designation -> domainesParCompte.computeIfAbsent(designation.compteId(), cle -> new ArrayList<>())
+                        .add(designation.domaine()));
+        Map<UUID, String> courriels = new LinkedHashMap<>();
+        membres.courriels(connexion, domainesParCompte.keySet())
+                .forEach(compte -> courriels.put(compte.compteId(), compte.email()));
+        domainesParCompte.keySet().forEach(compteId -> courriels.putIfAbsent(compteId, null));
+        Map<String, List<Expert>> experts = new LinkedHashMap<>();
+        courriels.forEach((compteId, email) -> domainesParCompte.get(compteId)
+                .forEach(domaine -> experts.computeIfAbsent(domaine, cle -> new ArrayList<>()).add(new Expert(compteId, email))));
+        return experts;
+    }
+
     /** Domaines des espaces, avec leurs règles et leurs experts (lus selon le contexte de la connexion). */
-    private static Map<UUID, List<Domaine>> lire(Connection connexion, List<UUID> espaces) throws SQLException {
+    private Map<UUID, List<Domaine>> lire(Connection connexion, List<UUID> espaces) throws SQLException {
         Map<UUID, Map<String, String>> libelles = new LinkedHashMap<>();
         Map<String, List<Regle>> regles = new LinkedHashMap<>();
-        Map<String, List<Expert>> experts = new LinkedHashMap<>();
         if (espaces.isEmpty()) {
             return Map.of();
         }
+        Map<String, List<Expert>> experts = expertsParDomaine(connexion, espaces);
         java.sql.Array tableau = connexion.createArrayOf("uuid", espaces.toArray());
         try (PreparedStatement requete = connexion.prepareStatement(
                 "SELECT espace_id, code, libelle FROM domaine_metier WHERE espace_id = ANY (?) ORDER BY espace_id, code")) {
@@ -367,19 +393,6 @@ public class DictionnaireMetier {
                 while (lignes.next()) {
                     regles.computeIfAbsent(lignes.getObject(1, UUID.class) + "|" + lignes.getString(2), cle -> new ArrayList<>())
                             .add(new Regle(TypeRegle.valueOf(lignes.getString(3)), lignes.getString(4)));
-                }
-            }
-        }
-        try (PreparedStatement requete = connexion.prepareStatement("""
-                SELECT x.espace_id, x.domaine, x.compte_id, co.email FROM expert_domaine x
-                LEFT JOIN compte co ON co.id = x.compte_id
-                WHERE x.espace_id = ANY (?) ORDER BY x.espace_id, x.domaine, co.email
-                """)) {
-            requete.setArray(1, tableau);
-            try (ResultSet lignes = requete.executeQuery()) {
-                while (lignes.next()) {
-                    experts.computeIfAbsent(lignes.getObject(1, UUID.class) + "|" + lignes.getString(2), cle -> new ArrayList<>())
-                            .add(new Expert(lignes.getObject(3, UUID.class), lignes.getString(4)));
                 }
             }
         }

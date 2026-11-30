@@ -38,7 +38,7 @@ public class Destinataires {
             return new ArrayList<>();
         }
         return lire("""
-                SELECT DISTINCT c.id, c.email FROM appartenance a JOIN compte c ON c.id = a.compte_id
+                SELECT DISTINCT c.id, c.email FROM appartenance_public a JOIN compte_courriel_public c ON c.id = a.compte_id
                 WHERE a.espace_id = ANY (?) ORDER BY c.id
                 """, requete -> requete.setArray(1, requete.getConnection().createArrayOf("uuid", espaces.toArray())));
     }
@@ -61,8 +61,8 @@ public class Destinataires {
         }
         return jdbc.lister("""
                 SELECT c.id, c.email, array_agg(a.espace_id ORDER BY a.espace_id)
-                FROM compte c JOIN appartenance a ON a.compte_id = c.id
-                WHERE c.id IN (SELECT m.compte_id FROM appartenance m WHERE m.espace_id = ANY (?))
+                FROM compte_courriel_public c JOIN appartenance_public a ON a.compte_id = c.id
+                WHERE c.id IN (SELECT m.compte_id FROM appartenance_public m WHERE m.espace_id = ANY (?))
                 GROUP BY c.id, c.email ORDER BY c.id
                 """, requete -> requete.setArray(1, requete.getConnection().createArrayOf("uuid", espaces.toArray())),
                 resultat -> new Membre(new Destinataire(resultat.getObject(1, UUID.class), resultat.getString(2)),
@@ -76,7 +76,7 @@ public class Destinataires {
      */
     public List<Destinataire> membresAvecProfil(UUID espace, String profil) {
         List<Destinataire> membres = lire("""
-                SELECT c.id, c.email FROM appartenance a JOIN compte c ON c.id = a.compte_id
+                SELECT c.id, c.email FROM appartenance_public a JOIN compte_courriel_public c ON c.id = a.compte_id
                 WHERE a.espace_id = ? ORDER BY c.id
                 """, Jdbc.parametres(espace));
         Set<UUID> suiveurs = preferences.comptesAvecProfil(
@@ -93,7 +93,7 @@ public class Destinataires {
 
     /** Espaces dont le compte est membre, relus à chaque évaluation : une révocation s'applique aussitôt. */
     public Set<UUID> espacesDe(UUID compteId) {
-        return new HashSet<>(jdbc.lister("SELECT espace_id FROM appartenance WHERE compte_id = ?",
+        return new HashSet<>(jdbc.lister("SELECT espace_id FROM appartenance_public WHERE compte_id = ?",
                 Jdbc.parametres(compteId), resultat -> resultat.getObject(1, UUID.class)));
     }
 }

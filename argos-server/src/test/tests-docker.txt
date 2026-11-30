@@ -115,5 +115,6 @@ io/argos/releaseradar/CalendrierCyclesDeVieTest.java
 io/argos/signal/ConservationVersionsAvisTest.java
 io/argos/signal/web/CollecteWebTest.java
 io/argos/testsupport/NettoyageBaseTest.java
+io/argos/vulnintel/RattrapageEnrichissementTest.java
 io/argos/workspace/EspacesServiceTest.java
 io/argos/workspace/PreferencesServiceTest.java

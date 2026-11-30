@@ -162,6 +162,18 @@ public class SignalQueries {
                 """, Jdbc.parametres(signalId, signalId), resultat -> resultat.getString(1));
     }
 
+    /**
+     * Signaux qui portent un alias CVE, par identifiant croissant après {@code apres}, au plus {@code nombre}
+     * (parcours par pages du rattrapage d'enrichissement).
+     */
+    @Transactional
+    public List<UUID> signauxAvecAliasCve(UUID apres, int nombre) {
+        return jdbc.lister("""
+                SELECT DISTINCT signal_id FROM signal_alias WHERE alias LIKE 'CVE-%' AND signal_id > ?
+                ORDER BY signal_id LIMIT ?
+                """, Jdbc.parametres(apres, nombre), resultat -> resultat.getObject(1, UUID.class));
+    }
+
     /** Signaux correspondant à au moins un critère de veille, du plus récent au plus ancien. */
     @Transactional
     public List<SignalView> search(Criteria criteria, int limit) {

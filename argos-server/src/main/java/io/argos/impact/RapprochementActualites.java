@@ -77,14 +77,14 @@ public class RapprochementActualites {
 
     /** Rapproche une actualité des projets d'un espace ; renvoie le nombre de rapprochements créés. */
     public int rapprocher(UUID actualiteId, UUID espaceId) {
-        Optional<String> contenu = jdbc.unique("SELECT titre || ' ' || texte FROM actualite WHERE id = ? AND espace_id = ?",
+        Optional<String> contenu = jdbc.unique("SELECT titre || ' ' || texte FROM actualite_public WHERE id = ? AND espace_id = ?",
                 Jdbc.parametres(actualiteId, espaceId), resultat -> resultat.getString(1));
         if (contenu.isEmpty()) {
             return 0;
         }
         Map<UUID, Set<String>> termesParProjet = new LinkedHashMap<>();
         jdbc.lister("""
-                SELECT DISTINCT p.id, c.package_key FROM component c JOIN project p ON p.id = c.project_id
+                SELECT DISTINCT p.id, c.package_key FROM composant_public c JOIN projet_public p ON p.id = c.project_id
                 WHERE p.workspace_id = ? ORDER BY p.id, c.package_key
                 """, Jdbc.parametres(espaceId),
                 resultat -> new PaquetDeProjet(resultat.getObject(1, UUID.class), resultat.getString(2)))
@@ -117,9 +117,9 @@ public class RapprochementActualites {
         return contexteBase.executer(ContexteBase.Contexte.duCompte(compteId), connexion -> Jdbc.lister(connexion, """
                 SELECT i.id, i.actualite_id, i.project_id, p.name, i.workspace_id, i.technologie, i.niveau, i.methode,
                        i.cree_le
-                FROM actualite_impact i JOIN project p ON p.id = i.project_id
+                FROM actualite_impact i JOIN projet_public p ON p.id = i.project_id
                 WHERE i.actualite_id IN (
-                    SELECT b.id FROM actualite a JOIN actualite b ON b.empreinte = a.empreinte WHERE a.id = ?)
+                    SELECT b.id FROM actualite_public a JOIN actualite_public b ON b.empreinte = a.empreinte WHERE a.id = ?)
                 ORDER BY p.name, i.technologie
                 """, Jdbc.parametres(actualiteId), lignes -> new Rapprochement(lignes.getObject(1, UUID.class),
                 lignes.getObject(2, UUID.class), lignes.getObject(3, UUID.class), lignes.getString(4),

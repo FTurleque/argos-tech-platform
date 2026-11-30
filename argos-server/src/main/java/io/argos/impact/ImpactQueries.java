@@ -105,9 +105,9 @@ public class ImpactQueries {
             """;
 
     private static final String JOINTURES = """
-            JOIN signal s ON s.id = i.signal_id
-            JOIN project p ON p.id = i.project_id
-            LEFT JOIN component c ON c.id = i.component_id
+            JOIN signal_public s ON s.id = i.signal_id
+            JOIN projet_public p ON p.id = i.project_id
+            LEFT JOIN composant_public c ON c.id = i.component_id
             """;
 
     /** Colonnes et jointures d'une vue d'impact ({@link #view}), sans clause {@code WHERE}. */
@@ -302,13 +302,13 @@ public class ImpactQueries {
     public IntegrityReport integrity() {
         String sql = """
                 SELECT count(*),
-                       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM signal s WHERE s.id = i.signal_id)),
-                       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM project p WHERE p.id = i.project_id)),
+                       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM signal_public s WHERE s.id = i.signal_id)),
+                       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM projet_public p WHERE p.id = i.project_id)),
                        count(*) FILTER (WHERE i.state NOT IN ('RESOLU', 'ECARTE')
-                                         AND NOT EXISTS (SELECT 1 FROM component c WHERE c.id = i.component_id)),
+                                         AND NOT EXISTS (SELECT 1 FROM composant_public c WHERE c.id = i.component_id)),
                        count(*) FILTER (WHERE i.method IS NULL OR i.method = ''),
                        count(*) FILTER (WHERE i.provenance IS NULL OR i.provenance = '{}'::jsonb
-                                         OR NOT EXISTS (SELECT 1 FROM signal_version v WHERE v.id = i.signal_version_id))
+                                         OR NOT EXISTS (SELECT 1 FROM signal_version_public v WHERE v.id = i.signal_version_id))
                 FROM project_impact i
                 """;
         return jdbc.unique(sql, Jdbc.sansParametre(), resultat -> new IntegrityReport(resultat.getLong(1),

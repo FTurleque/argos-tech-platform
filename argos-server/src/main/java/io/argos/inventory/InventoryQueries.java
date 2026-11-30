@@ -281,7 +281,7 @@ public class InventoryQueries {
     public ProjectPage projects(UUID accountId, int page, int size) {
         int appliedPage = Math.max(page, 0);
         int appliedSize = boundedSize(size);
-        String sql = "SELECT p.id, p.workspace_id, e.nom, p.name FROM project p LEFT JOIN espace e ON e.id = p.workspace_id"
+        String sql = "SELECT p.id, p.workspace_id, e.nom, p.name FROM project p LEFT JOIN espace_nom_public e ON e.id = p.workspace_id"
                 + " ORDER BY p.name, e.nom, p.id LIMIT ? OFFSET ?";
         try (Connection connexion = dataSource.getConnection()) {
             ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));

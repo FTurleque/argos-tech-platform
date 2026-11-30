@@ -261,7 +261,7 @@ public class RadarProjets {
             List<DetteVersion> dettes = Jdbc.lister(connexion, """
                     SELECT d.id, d.project_id, p.name, d.cle, d.version, d.cycle, d.fin_support_le, d.version_standard,
                            d.source, d.cree_le
-                    FROM dette_version d JOIN project p ON p.id = d.project_id
+                    FROM dette_version d JOIN projet_public p ON p.id = d.project_id
                     WHERE d.workspace_id = ? ORDER BY d.fin_support_le, p.name, d.cle, d.id LIMIT ? OFFSET ?
                     """, Jdbc.parametres(espaceId, pagination.taille(), pagination.decalage()), RadarProjets::detteVersion);
             return Page.depuis(dettes, pagination, total);
@@ -315,7 +315,7 @@ public class RadarProjets {
         if (ids.isEmpty()) {
             return noms;
         }
-        jdbc.lister("SELECT id, name FROM project WHERE id = ANY (?)",
+        jdbc.lister("SELECT id, name FROM projet_public WHERE id = ANY (?)",
                 requete -> requete.setArray(1, requete.getConnection().createArrayOf("uuid", ids.toArray())),
                 resultat -> Map.entry(resultat.getObject(1, UUID.class), resultat.getString(2)))
                 .forEach(ligne -> noms.put(ligne.getKey(), ligne.getValue()));

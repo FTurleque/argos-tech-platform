@@ -53,7 +53,7 @@ public class ImpactsDUnProjet {
      */
     public List<UUID> signauxImpactant(UUID projectId, UUID accountId, Set<UUID> espaces, int nombreMax) {
         return contexteBase.executer(ContexteBase.Contexte.duCompte(accountId), connexion -> Jdbc.lister(connexion,
-                "SELECT s.id FROM signal s WHERE EXISTS (SELECT 1 FROM project_impact i" + ACTIFS_DU_PROJET
+                "SELECT s.id FROM signal_public s WHERE EXISTS (SELECT 1 FROM project_impact i" + ACTIFS_DU_PROJET
                         + " AND i.signal_id = s.id) ORDER BY s.modified_at DESC, s.id LIMIT ?",
                 Jdbc.parametres(projectId, uuids(espaces), nombreMax),
                 resultat -> resultat.getObject(1, UUID.class)));

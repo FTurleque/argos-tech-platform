@@ -17,7 +17,7 @@ import io.argos.commun.Jdbc;
 @ApplicationScoped
 public class LectureMembres {
 
-    /** Compte contributeur ou administrateur d'un espace, et son e-mail éventuel. */
+    /** Compte et son e-mail éventuel. */
     public record Contributeur(UUID compteId, String email) {
     }
 
@@ -30,6 +30,16 @@ public class LectureMembres {
                 SELECT 1 FROM appartenance
                 WHERE espace_id = ? AND compte_id = ? AND role IN ('CONTRIBUTEUR', 'ADMINISTRATEUR')
                 """, Jdbc.parametres(espaceId, compteId), resultat -> resultat.getInt(1)).isPresent();
+    }
+
+    /**
+     * Comptes visibles parmi ceux donnés, avec leur courriel, triés par courriel (ordre de la base, sans courriel en
+     * dernier), lus sur la connexion de l'appelant, sous son contexte RLS.
+     */
+    public List<Contributeur> courriels(Connection connexion, Collection<UUID> comptes) {
+        return Jdbc.lister(connexion, "SELECT id, email FROM compte WHERE id = ANY (?) ORDER BY email, id",
+                Jdbc.parametres(new Jdbc.Tableau("uuid", comptes)),
+                resultat -> new Contributeur(resultat.getObject(1, UUID.class), resultat.getString(2)));
     }
 
     /** Parmi les comptes donnés, ceux qui sont encore contributeurs ou administrateurs de l'espace, par compte. */
