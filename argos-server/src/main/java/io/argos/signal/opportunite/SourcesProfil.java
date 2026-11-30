@@ -55,7 +55,6 @@ public class SourcesProfil {
     public record Conditions(String licence, String conditionsUsage, String conditionsUrl) {
     }
 
-    private static final String SQLSTATE_UNICITE = "23505";
 
     static final String COLONNES = """
             id, profil, type, adresse, libelle, rubrique, disciplines, territoires, licence, conditions_usage,
@@ -94,7 +93,7 @@ public class SourcesProfil {
                         requete.setObject(9, compteId);
                     });
         } catch (ErreurBase erreur) {
-            if (erreur.getCause() instanceof SQLException sql && SQLSTATE_UNICITE.equals(sql.getSQLState())) {
+            if (erreur.violationUnicite()) {
                 throw new RegleViolee("SOURCE_EXISTANTE", "Cette adresse est déjà déclarée pour ce profil.");
             }
             throw erreur;

@@ -195,34 +195,36 @@ public class RechercheVeille {
         if (criteres.types() != null && criteres.types().isEmpty()) {
             return new Resultats(List.of(), pageBornee, tailleBornee, 0, false, AUCUN_RESULTAT);
         }
-        try (Connection connexion = dataSource.getConnection()) {
+        return Jdbc.surConnexion(dataSource, "recherche de veille impossible", connexion -> {
             ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(compteId));
-            List<LigneCandidat> lignes = Jdbc.lister(connexion, PAGE, requete -> {
+            return resultats(connexion, criteres, pageBornee, tailleBornee);
+        });
+    }
+
+    private static Resultats resultats(Connection connexion, Criteres criteres, int pageBornee, int tailleBornee) {
+        List<LigneCandidat> lignes = Jdbc.lister(connexion, PAGE, requete -> {
+            int suivant = parametres(connexion, requete, criteres);
+            requete.setInt(suivant, PLAFOND + 1);
+            requete.setInt(suivant + 1, PLAFOND + 1);
+            requete.setInt(suivant + 2, PLAFOND);
+            requete.setString(suivant + 3, texte(criteres));
+            requete.setInt(suivant + 4, tailleBornee);
+            requete.setLong(suivant + 5, (long) pageBornee * tailleBornee);
+        }, resultat -> new LigneCandidat(
+                new Candidat(resultat.getString(1), resultat.getObject(2, UUID.class), resultat.getDouble(3)),
+                resultat.getLong(4)));
+        List<Candidat> candidats = lignes.stream().map(LigneCandidat::candidat).toList();
+        long selectionnes = lignes.isEmpty() ? 0 : lignes.get(lignes.size() - 1).selectionnes();
+        if (candidats.isEmpty() && pageBornee > 0) {
+            selectionnes = Jdbc.unique(connexion, NOMBRE, requete -> {
                 int suivant = parametres(connexion, requete, criteres);
                 requete.setInt(suivant, PLAFOND + 1);
-                requete.setInt(suivant + 1, PLAFOND + 1);
-                requete.setInt(suivant + 2, PLAFOND);
-                requete.setString(suivant + 3, texte(criteres));
-                requete.setInt(suivant + 4, tailleBornee);
-                requete.setLong(suivant + 5, (long) pageBornee * tailleBornee);
-            }, resultat -> new LigneCandidat(
-                    new Candidat(resultat.getString(1), resultat.getObject(2, UUID.class), resultat.getDouble(3)),
-                    resultat.getLong(4)));
-            List<Candidat> candidats = lignes.stream().map(LigneCandidat::candidat).toList();
-            long selectionnes = lignes.isEmpty() ? 0 : lignes.get(lignes.size() - 1).selectionnes();
-            if (candidats.isEmpty() && pageBornee > 0) {
-                selectionnes = Jdbc.unique(connexion, NOMBRE, requete -> {
-                    int suivant = parametres(connexion, requete, criteres);
-                    requete.setInt(suivant, PLAFOND + 1);
-                }, resultat -> resultat.getLong(1)).orElse(0L);
-            }
-            long total = Math.min(selectionnes, PLAFOND);
-            List<Element> elements = restituer(connexion, candidats);
-            return new Resultats(elements, pageBornee, tailleBornee, total, selectionnes > PLAFOND,
-                    total == 0 ? AUCUN_RESULTAT : null);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("recherche de veille impossible", erreur);
+            }, resultat -> resultat.getLong(1)).orElse(0L);
         }
+        long total = Math.min(selectionnes, PLAFOND);
+        List<Element> elements = restituer(connexion, candidats);
+        return new Resultats(elements, pageBornee, tailleBornee, total, selectionnes > PLAFOND,
+                total == 0 ? AUCUN_RESULTAT : null);
     }
 
     /** Mots recherchés nettoyés, nuls s'ils sont absents. */

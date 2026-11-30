@@ -96,6 +96,7 @@ public class ImpactQueries {
 
     private static final int TAILLE_PAGE_MAX = 200;
     private static final int TAILLE_PAGE_MIN = 1;
+    private static final String TYPE_UUID = "uuid";
 
     private static final String COLONNES = """
             SELECT i.id, i.signal_id, s.source, s.external_id, s.title, i.signal_version_id, i.project_id, p.name,
@@ -134,6 +135,14 @@ public class ImpactQueries {
     @Inject
     Jdbc jdbc;
 
+    /** Travail exécuté sous le rôle applicatif avec le compte donné, dans la transaction en cours. */
+    private <T> T sousLeCompte(UUID accountId, String operation, ContexteBase.Travail<T> travail) {
+        return Jdbc.surConnexion(dataSource, operation, connexion -> {
+            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
+            return travail.executer(connexion);
+        });
+    }
+
     /** Impacts actifs (ouverts et confirmés) d'un signal dans les espaces donnés (liste paginée). */
     @Transactional
     public Page forSignal(UUID signalId, UUID accountId, Set<UUID> espaces, int page, int size) {
@@ -146,47 +155,26 @@ public class ImpactQueries {
             int size) {
         int boundedPage = Math.max(page, 0);
         int boundedSize = Math.min(Math.max(size, TAILLE_PAGE_MIN), TAILLE_PAGE_MAX);
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
+        Jdbc.Liaison filtre = Jdbc.parametres(signalId, uuids(espaces), etats(etats));
+        return sousLeCompte(accountId, "lecture des impacts impossible", connexion -> {
             long total = Jdbc.unique(connexion,
                     "SELECT count(*) FROM project_impact WHERE signal_id = ? AND workspace_id = ANY (?) AND state = ANY (?)",
-                    requete -> {
-                        requete.setObject(1, signalId);
-                        requete.setArray(2, uuids(connexion, espaces));
-                        requete.setArray(3, etats(connexion, etats));
-                    }, resultat -> resultat.getLong(1)).orElse(0L);
+                    filtre, resultat -> resultat.getLong(1)).orElse(0L);
             List<ImpactView> items = Jdbc.lister(connexion, SELECT
                     + " WHERE i.signal_id = ? AND i.workspace_id = ANY (?) AND i.state = ANY (?)"
-                    + " ORDER BY i.created_at, i.id LIMIT ? OFFSET ?", requete -> {
-                        requete.setObject(1, signalId);
-                        requete.setArray(2, uuids(connexion, espaces));
-                        requete.setArray(3, etats(connexion, etats));
-                        requete.setInt(4, boundedSize);
-                        requete.setLong(5, (long) boundedPage * boundedSize);
-                    }, ImpactQueries::view);
+                    + " ORDER BY i.created_at, i.id LIMIT ? OFFSET ?",
+                    Jdbc.parametres(signalId, uuids(espaces), etats(etats), boundedSize, (long) boundedPage * boundedSize),
+                    ImpactQueries::view);
             return new Page(items, boundedPage, boundedSize, total);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des impacts impossible", erreur);
-        }
+        });
     }
 
     /** Impact, quel que soit son état, avec son historique, s'il appartient à l'un des espaces donnés. */
     @Transactional
     public Optional<ImpactView> find(UUID impactId, UUID accountId, Set<UUID> espaces) {
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            Optional<ImpactView> vue = Jdbc.unique(connexion, SELECT + " WHERE i.id = ? AND i.workspace_id = ANY (?)",
-                    requete -> {
-                        requete.setObject(1, impactId);
-                        requete.setArray(2, uuids(connexion, espaces));
-                    }, ImpactQueries::view);
-            if (vue.isEmpty()) {
-                return Optional.empty();
-            }
-            return Optional.of(vue.get().avecHistorique(historique(connexion, impactId)));
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture de l'impact impossible", erreur);
-        }
+        return sousLeCompte(accountId, "lecture de l'impact impossible", connexion -> Jdbc.unique(connexion,
+                SELECT + " WHERE i.id = ? AND i.workspace_id = ANY (?)", Jdbc.parametres(impactId, uuids(espaces)),
+                ImpactQueries::view).map(vue -> vue.avecHistorique(historique(connexion, impactId))));
     }
 
     /**
@@ -198,18 +186,11 @@ public class ImpactQueries {
         if (signalIds.isEmpty() || espaces.isEmpty()) {
             return new ArrayList<>();
         }
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            return Jdbc.lister(connexion, SELECT
-                    + " WHERE i.signal_id = ANY (?) AND i.workspace_id = ANY (?) AND i.state = ANY (?)"
-                    + " ORDER BY i.created_at, i.id", requete -> {
-                        requete.setArray(1, connexion.createArrayOf("uuid", signalIds.toArray()));
-                        requete.setArray(2, uuids(connexion, espaces));
-                        requete.setArray(3, etats(connexion, EtatImpact.ACTIFS));
-                    }, ImpactQueries::view);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des impacts impossible", erreur);
-        }
+        return sousLeCompte(accountId, "lecture des impacts impossible", connexion -> Jdbc.lister(connexion, SELECT
+                + " WHERE i.signal_id = ANY (?) AND i.workspace_id = ANY (?) AND i.state = ANY (?)"
+                + " ORDER BY i.created_at, i.id",
+                Jdbc.parametres(new Jdbc.Tableau(TYPE_UUID, signalIds), uuids(espaces), etats(EtatImpact.ACTIFS)),
+                ImpactQueries::view));
     }
 
     /**
@@ -224,10 +205,7 @@ public class ImpactQueries {
             return new ArrayList<>();
         }
         return jdbc.lister(SELECT + " WHERE i.signal_id = ? AND i.workspace_id = ANY (?) AND i.state IN ('OUVERT', 'CONFIRME')"
-                + " ORDER BY i.created_at, i.id", requete -> {
-                    requete.setObject(1, signalId);
-                    requete.setArray(2, requete.getConnection().createArrayOf("uuid", espaces.toArray()));
-                }, ImpactQueries::view);
+                + " ORDER BY i.created_at, i.id", Jdbc.parametres(signalId, uuids(espaces)), ImpactQueries::view);
     }
 
     /**
@@ -240,27 +218,18 @@ public class ImpactQueries {
         if (espaces.isEmpty()) {
             return new Page(List.of(), pagination.page(), pagination.taille(), 0);
         }
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            Jdbc.Liaison filtre = requete -> {
-                requete.setObject(1, projectId);
-                requete.setArray(2, uuids(connexion, espaces));
-                requete.setArray(3, etats(connexion, etats));
-            };
+        Jdbc.Liaison filtre = Jdbc.parametres(projectId, uuids(espaces), etats(etats));
+        return sousLeCompte(accountId, "lecture des impacts impossible", connexion -> {
             long total = Jdbc.unique(connexion, "SELECT count(*) FROM project_impact"
                     + " WHERE project_id = ? AND workspace_id = ANY (?) AND state = ANY (?)", filtre,
                     resultat -> resultat.getLong(1)).orElse(0L);
             List<ImpactView> items = Jdbc.lister(connexion, SELECT
                     + " WHERE i.project_id = ? AND i.workspace_id = ANY (?) AND i.state = ANY (?)"
-                    + " ORDER BY i.created_at, i.id LIMIT ? OFFSET ?", requete -> {
-                        filtre.lier(requete);
-                        requete.setInt(4, pagination.taille());
-                        requete.setLong(5, pagination.decalage());
-                    }, ImpactQueries::view);
+                    + " ORDER BY i.created_at, i.id LIMIT ? OFFSET ?",
+                    Jdbc.parametres(projectId, uuids(espaces), etats(etats), pagination.taille(), pagination.decalage()),
+                    ImpactQueries::view);
             return new Page(items, pagination.page(), pagination.taille(), total);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des impacts impossible", erreur);
-        }
+        });
     }
 
     /** Impacts actifs d'un projet, vides si le projet n'appartient à aucun des espaces donnés. */
@@ -275,18 +244,9 @@ public class ImpactQueries {
         if (espaces.isEmpty()) {
             return new ArrayList<>();
         }
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            return Jdbc.lister(connexion, SELECT
-                    + " WHERE i.project_id = ? AND i.workspace_id = ANY (?) AND i.state = ANY (?)"
-                    + " ORDER BY i.created_at, i.id", requete -> {
-                        requete.setObject(1, projectId);
-                        requete.setArray(2, uuids(connexion, espaces));
-                        requete.setArray(3, etats(connexion, etats));
-                    }, ImpactQueries::view);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des impacts impossible", erreur);
-        }
+        return sousLeCompte(accountId, "lecture des impacts impossible", connexion -> Jdbc.lister(connexion, SELECT
+                + " WHERE i.project_id = ? AND i.workspace_id = ANY (?) AND i.state = ANY (?)"
+                + " ORDER BY i.created_at, i.id", Jdbc.parametres(projectId, uuids(espaces), etats(etats)), ImpactQueries::view));
     }
 
     /** Impacts actifs les plus récents des espaces donnés (« Ma veille », serveur MCP {@code get_security_alerts}). */
@@ -295,17 +255,9 @@ public class ImpactQueries {
         if (espaces.isEmpty()) {
             return new ArrayList<>();
         }
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
-            int limite = Math.min(Math.max(limit, TAILLE_PAGE_MIN), TAILLE_PAGE_MAX);
-            return Jdbc.lister(connexion, RECENTS, requete -> {
-                requete.setArray(1, uuids(connexion, espaces));
-                requete.setInt(2, limite);
-                requete.setInt(3, limite);
-            }, ImpactQueries::view);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des impacts impossible", erreur);
-        }
+        int limite = Math.min(Math.max(limit, TAILLE_PAGE_MIN), TAILLE_PAGE_MAX);
+        return sousLeCompte(accountId, "lecture des impacts impossible",
+                connexion -> Jdbc.lister(connexion, RECENTS, Jdbc.parametres(uuids(espaces), limite, limite), ImpactQueries::view));
     }
 
     /**
@@ -341,12 +293,12 @@ public class ImpactQueries {
                 .orElseThrow();
     }
 
-    private static java.sql.Array uuids(Connection connexion, Set<UUID> ids) throws SQLException {
-        return connexion.createArrayOf("uuid", ids.toArray());
+    private static Jdbc.Tableau uuids(Set<UUID> ids) {
+        return new Jdbc.Tableau(TYPE_UUID, ids);
     }
 
-    private static java.sql.Array etats(Connection connexion, Set<EtatImpact> etats) throws SQLException {
-        return connexion.createArrayOf("varchar", etats.stream().map(EtatImpact::name).toArray());
+    private static Jdbc.Tableau etats(Set<EtatImpact> etats) {
+        return new Jdbc.Tableau("varchar", etats.stream().map(EtatImpact::name).toList());
     }
 
     /** Historique d'un impact, dans l'ordre des transitions, lu sous le contexte déjà appliqué à la connexion. */
