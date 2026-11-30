@@ -89,7 +89,7 @@ public final class ManifestParser {
     }
 
     private static List<ParsedInventory.Item> packageJson(byte[] content, PlafondsLecture plafonds) {
-        JsonNode root = plafonds.lireJson(content, "package.json");
+        JsonNode root = plafonds.lireJson(content, "package.json", PreLectureComposants.Comptage.PACKAGE_JSON);
         List<ParsedInventory.Item> items = new ArrayList<>();
         Iterator<Map.Entry<String, JsonNode>> deps = root.path("dependencies").fields();
         while (deps.hasNext()) {
