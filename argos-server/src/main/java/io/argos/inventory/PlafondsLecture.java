@@ -9,10 +9,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 /**
- * Plafonds de lecture d'une SBOM ou de manifestes (INV-17), communs à l'import manuel et à l'import depuis une forge :
- * nombre de composants lus, écartés compris, et profondeur d'imbrication du JSON. Le lecteur JSON s'arrête au premier
- * niveau d'imbrication en trop, sans construire l'arbre du document entier ; le compte des composants est fait pendant
- * le parcours. Un dépassement lève {@link PlafondDepasse}, dont le motif cite le plafond.
+ * Plafonds de lecture d'une SBOM ou de manifestes (INV-17, INV-18), communs à l'import manuel et à l'import depuis une
+ * forge : nombre de composants lus, écartés compris, et profondeur d'imbrication du JSON. Un document JSON est d'abord
+ * parcouru en flux ({@link PreLectureComposants}) : la lecture s'arrête au premier composant ou au premier niveau
+ * d'imbrication en trop, sans construire l'arbre du document. L'arbre n'est construit que sous les plafonds ; la
+ * mémoire d'un refus reste ainsi bornée par la taille du document ({@code argos.inventory.max-document-bytes}), et le
+ * plafond de composants borne aussi l'analyse et l'écriture de l'inventaire. Un dépassement lève
+ * {@link PlafondDepasse}, dont le motif cite le plafond.
  */
 public final class PlafondsLecture {
 
@@ -27,6 +30,7 @@ public final class PlafondsLecture {
 
     private final int composantsMax;
     private final int profondeurMax;
+    private final JsonFactory fabrique;
     private final ObjectMapper lecteur;
 
     /**
@@ -39,20 +43,23 @@ public final class PlafondsLecture {
         }
         this.composantsMax = composantsMax;
         this.profondeurMax = profondeurMax;
-        this.lecteur = new ObjectMapper(JsonFactory.builder()
+        this.fabrique = JsonFactory.builder()
                 .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(profondeurMax).build())
-                .build());
+                .build();
+        this.lecteur = new ObjectMapper(fabrique);
     }
 
     /**
-     * Arbre JSON du document, lu sous le plafond d'imbrication.
+     * Arbre JSON du document, construit après une pré-lecture en flux qui vérifie les deux plafonds.
      *
      * @param nature nature du document dans le motif d'un refus ({@code JSON}, {@code package.json})
-     * @throws PlafondDepasse si l'imbrication dépasse le plafond
+     * @param comptage ensemble des composants comptés par la pré-lecture
+     * @throws PlafondDepasse si le nombre de composants ou l'imbrication dépasse son plafond, avant tout arbre
      * @throws InvalidDocumentException si le document n'est pas du JSON lisible
      */
-    JsonNode lireJson(byte[] document, String nature) {
+    JsonNode lireJson(byte[] document, String nature, PreLectureComposants.Comptage comptage) {
         try {
+            PreLectureComposants.parcourir(fabrique, document, comptage, this::verifierComposants);
             return lecteur.readTree(document);
         } catch (StreamConstraintsException imbrication) {
             throw new PlafondDepasse(nature + " imbriqué sur plus de " + profondeurMax

@@ -57,7 +57,7 @@ public final class CycloneDxParser {
         if (document.length > maxBytes) {
             throw new InvalidDocumentException("document de " + document.length + " octets au-delà de la taille maximale");
         }
-        JsonNode root = plafonds.lireJson(document, "JSON");
+        JsonNode root = plafonds.lireJson(document, "JSON", PreLectureComposants.Comptage.SBOM);
         if (root == null || !root.isObject()) {
             throw new InvalidDocumentException("le document n'est pas un objet JSON");
         }
