@@ -56,14 +56,27 @@ public class SyncStore {
         return queryString("SELECT position FROM sync_cursor WHERE source_id = ?", sourceId);
     }
 
-    /** Avance le curseur ; appelé dans la transaction qui enregistre l'avis correspondant (INV-D5). */
+    /**
+     * Avance le curseur ; appelé dans la transaction qui enregistre l'avis correspondant (INV-D5).
+     *
+     * @throws TraitementPerdu si le traitement n'est plus {@code RUNNING} : la transaction est annulée (COL-14)
+     */
     @Transactional(Transactional.TxType.MANDATORY)
     public void advanceCursor(String sourceId, String position, UUID runId) {
+        if (update("UPDATE sync_run SET heartbeat_at = now() WHERE id = ? AND state = 'RUNNING'", runId) == 0) {
+            throw new TraitementPerdu(runId);
+        }
         update("""
                 INSERT INTO sync_cursor(source_id, position, updated_at) VALUES (?, ?, now())
                 ON CONFLICT (source_id) DO UPDATE SET position = excluded.position, updated_at = excluded.updated_at
                 """, sourceId, position);
-        update("UPDATE sync_run SET heartbeat_at = now() WHERE id = ?", runId);
+    }
+
+    /** Marque de vie d'un traitement pendant la lecture de sa source ; faux s'il n'est plus {@code RUNNING} (COL-14). */
+    @Transactional
+    public boolean rafraichir(UUID runId) {
+        return update("UPDATE sync_run SET heartbeat_at = ? WHERE id = ? AND state = 'RUNNING'",
+                Conversions.utc(horloge.instant()), runId) == 1;
     }
 
     @Transactional(Transactional.TxType.MANDATORY)
@@ -76,13 +89,16 @@ public class SyncStore {
 
     /**
      * Démarre un traitement ou reprend le traitement {@code RETRYABLE} de la source (DC-3).
-     * Renvoie vide si un traitement {@code RUNNING} non expiré existe déjà.
+     * Renvoie vide si un traitement {@code RUNNING} non expiré existe déjà. Un traitement {@code RUNNING} expiré, dont le
+     * fil peut encore vivre, est clos {@code FAILED} et remplacé : les écritures gardées de ce fil n'aboutissent plus
+     * (COL-14), et le traitement suivant reprend depuis le curseur persisté (COL-05).
      */
     @Transactional
     public Optional<UUID> startOrResume(String sourceId) {
         queryString("SELECT id FROM source WHERE id = ? FOR UPDATE", sourceId);
         update("""
-                UPDATE sync_run SET state = 'RETRYABLE', last_error = 'traitement interrompu, repris au prochain lancement'
+                UPDATE sync_run SET state = 'FAILED', finished_at = now(),
+                       last_error = 'traitement expiré, remplacé par un nouveau lancement'
                 WHERE source_id = ? AND state = 'RUNNING' AND heartbeat_at <= ?
                 """, sourceId, Conversions.utc(horloge.instant().minus(runningExpiry)));
         if (queryString("SELECT id::text FROM sync_run WHERE source_id = ? AND state = 'RUNNING'", sourceId).isPresent()) {
@@ -152,20 +168,22 @@ public class SyncStore {
                 """, attempts, tronquer(motif), runId);
     }
 
+    /** Marque le traitement réussi ; faux, sans rien écrire, s'il n'est plus {@code RUNNING} (COL-14). */
     @Transactional
-    public void succeed(UUID runId, int attempts) {
-        update("""
+    public boolean succeed(UUID runId, int attempts) {
+        return update("""
                 UPDATE sync_run SET state = 'SUCCEEDED', attempts = ?, finished_at = now(), heartbeat_at = now()
-                WHERE id = ?
-                """, attempts, runId);
+                WHERE id = ? AND state = 'RUNNING'
+                """, attempts, runId) == 1;
     }
 
+    /** Marque le traitement en échec ; faux, sans rien écrire, s'il n'est plus {@code RUNNING} (COL-14). */
     @Transactional
-    public void fail(UUID runId, int attempts, String errorKind, String error) {
-        update("""
+    public boolean fail(UUID runId, int attempts, String errorKind, String error) {
+        return update("""
                 UPDATE sync_run SET state = 'FAILED', attempts = ?, error_kind = ?, last_error = ?, finished_at = now(),
-                       heartbeat_at = now() WHERE id = ?
-                """, attempts, errorKind, tronquer(error), runId);
+                       heartbeat_at = now() WHERE id = ? AND state = 'RUNNING'
+                """, attempts, errorKind, tronquer(error), runId) == 1;
     }
 
     /** Synchronisation réussie : la source redevient nominale (COL-07-S2). */

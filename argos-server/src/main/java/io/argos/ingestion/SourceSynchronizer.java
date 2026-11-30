@@ -12,6 +12,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import io.argos.commun.ErreurBase;
@@ -27,6 +28,10 @@ import io.argos.observabilite.ErreursImprevues;
  * <p>Chaque tentative reprend depuis le curseur persisté : une panne en cours de lot ne perd ni
  * ne duplique aucun avis (COL-05-S1). Une panne d'accès aux données ou une erreur imprévue termine le traitement
  * {@code FAILED} avec le motif {@code PERMANENT} ; l'erreur imprévue est ensuite relancée (COL-11).
+ *
+ * <p>Pendant la lecture des index et des archives, le traitement reçoit une marque de vie au plus une fois par
+ * {@code argos.ingestion.heartbeat-interval}, intervalle plus court que l'expiration. Un fil dont le traitement a été
+ * remplacé s'arrête à sa première écriture refusée, sans rien modifier (COL-14).
  */
 @ApplicationScoped
 public class SourceSynchronizer {
@@ -60,6 +65,9 @@ public class SourceSynchronizer {
 
     @Inject
     Sleeper sleeper;
+
+    @ConfigProperty(name = "argos.ingestion.heartbeat-interval", defaultValue = "PT5M")
+    Duration intervalleRafraichissement;
 
     /**
      * Sources enregistrées dans la table {@code source} et servies par un connecteur, dans l'ordre de leur
@@ -103,10 +111,14 @@ public class SourceSynchronizer {
             attempts++;
             try {
                 runOnce(feed, runId, counters);
-                store.succeed(runId, attempts);
+                if (!store.succeed(runId, attempts)) {
+                    return perte(synchronisation, attempts, counters);
+                }
                 store.sourceSucceeded(sourceId);
                 LOG.infof("synchronisation %s réussie (run %s) : %s", sourceId, runId, counters);
                 return counters.report(sourceId, "SUCCEEDED", attempts, null);
+            } catch (TraitementPerdu remplace) {
+                return perte(synchronisation, attempts, counters);
             } catch (SourceException error) {
                 Optional<SyncReport> issue = apresErreurDeSource(synchronisation, attempts, error, counters);
                 if (issue.isPresent()) {
@@ -192,15 +204,43 @@ public class SourceSynchronizer {
     private SyncReport failed(SynchronisationSource synchronisation, int attempts, String kind, SourceException error, Counters counters) {
         String sourceId = synchronisation.sourceId();
         UUID runId = synchronisation.runId();
-        store.fail(runId, attempts, kind, error.getMessage());
+        if (!store.fail(runId, attempts, kind, error.getMessage())) {
+            return perte(synchronisation, attempts, counters);
+        }
         store.sourceFailed(sourceId, error.getMessage(), policy.degradedThreshold(),
                 error.kind() == SourceException.Kind.PERMANENT);
         return counters.report(sourceId, "FAILED", attempts, error.getMessage());
     }
 
+    /** Issue d'un fil dont le traitement a été remplacé : rien n'est écrit, le nouveau traitement est en cours. */
+    private SyncReport perte(SynchronisationSource synchronisation, int attempts, Counters counters) {
+        LOG.warnf("synchronisation %s (run %s) : traitement perdu, remplacé par un autre lancement", synchronisation.sourceId(),
+                synchronisation.runId());
+        return counters.report(synchronisation.sourceId(), "RUNNING", attempts, DEJA_EN_COURS);
+    }
+
+    /** Rappel de progression d'une lecture : marque de vie du traitement, au plus une fois par intervalle. */
+    private Runnable marqueDeVie(UUID runId) {
+        return new Runnable() {
+            private long derniere = System.nanoTime();
+
+            @Override
+            public void run() {
+                long maintenant = System.nanoTime();
+                if (maintenant - derniere < intervalleRafraichissement.toNanos()) {
+                    return;
+                }
+                derniere = maintenant;
+                if (!store.rafraichir(runId)) {
+                    throw new TraitementPerdu(runId);
+                }
+            }
+        };
+    }
+
     private void runOnce(AdvisoryFeed feed, UUID runId, Counters counters) {
         String position = store.cursor(feed.sourceId()).orElse(null);
-        try (AdvisoryFeed.Lecture lecture = feed.lire(position)) {
+        try (AdvisoryFeed.Lecture lecture = feed.lire(position, marqueDeVie(runId))) {
             for (FeedEntry entry : lecture.entrees()) {
                 enregistrer(feed, runId, entry, lecture.avis(entry), counters);
             }

@@ -183,6 +183,13 @@ sequenceDiagram
         Ingestion-->>Plan: source sautée (COL-09-S2)
     end
     Ingestion->>Ext: demander delta depuis dernier curseur
+    loop pendant la réception des index et des archives
+        Ext-->>Ingestion: octets reçus
+        Ingestion->>Persist: marque de vie du traitement encore RUNNING, au plus toutes les 5 minutes
+    end
+    opt traitement expiré et remplacé par un autre lancement
+        Ingestion->>Ingestion: écriture refusée, le fil journalise la perte et s'arrête
+    end
     Ext--xIngestion: timeout / 429 / 5xx
     Ingestion->>Persist: enregistrer tentative et erreur
 
@@ -210,7 +217,8 @@ sequenceDiagram
 - respecter `Retry-After` et les rate limits ;
 - ne pas boucler indéfiniment ;
 - rendre visible la source dégradée dans l’observabilité ;
-- à chaque échéance planifiée, rafraîchir les index d’enrichissement (CERT-FR, KEV) sans bloquer la synchronisation, retenter une source `DEGRADED` et ne jamais lancer une seconde synchronisation d’une source déjà en cours (COL-09).
+- à chaque échéance planifiée, rafraîchir les index d’enrichissement (CERT-FR, KEV) sans bloquer la synchronisation, retenter une source `DEGRADED` et ne jamais lancer une seconde synchronisation d’une source déjà en cours (COL-09) ;
+- garder le traitement vivant pendant les lectures longues (marque de vie toutes les `argos.ingestion.heartbeat-interval`, plus courte que `argos.ingestion.running-expiry`) et n’accepter l’avance du curseur et la clôture que du traitement encore `RUNNING`, un traitement expiré étant clos et remplacé ([PROPOSITION] COL-14).
 
 ## 6.4 Scénario d’exploitation — redémarrage/reprise
 

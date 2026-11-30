@@ -85,6 +85,7 @@ io/argos/chain/ScmContractTest.java
 io/argos/chain/ScmContratEnregistreTest.java
 io/argos/chain/SubscriptionTest.java
 io/argos/chain/SynchronisationPlanifieeTest.java
+io/argos/chain/TraitementTenuTest.java
 io/argos/chain/VeilleReglementaireTest.java
 io/argos/chain/VeilleWebTest.java
 io/argos/commun/ContexteBaseTransactionTest.java
