@@ -23,7 +23,9 @@ sequenceDiagram
     Ingestion->>Persist: enregistrer IntelligenceItem normalisé
     Ingestion->>Tech: soumettre l’item à classification
     Tech->>Persist: charger technologies référencées
-    Tech-->>Corr: publier signal enrichi
+    Ingestion--)Corr: signal enregistré, après validation
+    Corr->>Persist: placer le signal dans la file de corrélation
+    Note over Corr: tâche impact-correlation, toutes les 30 secondes, par lots
     Corr->>Core: rechercher projets utilisant les technologies
     Core->>Persist: charger projets et contexte
     Persist-->>Core: retourner projets concernés
@@ -53,6 +55,7 @@ sequenceDiagram
 - la politique de confidentialité doit être évaluée avant l’appel à `ai-gateway` ;
 - l’opération doit être idempotente sur la source + l’identifiant externe.
 - l’enrichissement par les sources secondaires et l’évaluation des alertes ne s’exécutent ni dans une transaction ouverte ni dans le fil d’une requête (file d’enrichissement, observateur asynchrone : ADR-0039, arc42 §8).
+- la synchronisation d’une source n’attend ni l’enrichissement ni la corrélation d’un signal : chacun passe par une file persistante, relue après un échec ou un redémarrage ([PROPOSITION] COR-14).
 
 ### 6.1.1 Alerte immédiate et résumé périodique
 
