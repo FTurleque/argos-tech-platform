@@ -5,7 +5,7 @@
 #
 # Démarre l'image postgres de compose.yaml, durcie comme le service (lecture seule, sans capacité, utilisateur
 # postgres), avec deploiement/postgres/verifier-version-donnees.sh pour point d'entrée, sur des volumes jetables propres
-# à l'essai :
+# à l'essai, en authentification « trust » comme toute base jetable (aucun mot de passe) :
 #   - volume vide : la base est initialisée (S3) ;
 #   - même volume, nouveau conteneur : la base démarre sur ses données, rien n'est recréé (S1) ;
 #   - volume qui ne porte que les données d'une autre version majeure (disposition 18 et suivantes, puis disposition
@@ -67,7 +67,7 @@ lancer() {
   VOLUME="$2"
   shift 2
   docker run "$@" --name "$NOM_CONTENEUR" --user postgres --read-only --tmpfs /tmp --tmpfs /var/run/postgresql \
-    --cap-drop ALL --security-opt no-new-privileges:true -e POSTGRES_PASSWORD=essai \
+    --cap-drop ALL --security-opt no-new-privileges:true -e POSTGRES_HOST_AUTH_METHOD=trust \
     --mount "type=volume,source=$VOLUME,target=/var/lib/postgresql" \
     --mount "type=bind,source=$RACINE_HOTE/deploiement/postgres/verifier-version-donnees.sh,target=$GARDE_CONTENEUR,readonly" \
     --entrypoint sh "$IMAGE" "$GARDE_CONTENEUR" postgres
@@ -99,9 +99,29 @@ preparer_donnees() {
   sur_volume "$1" "mkdir -p /var/lib/postgresql/$2 && echo $3 > /var/lib/postgresql/$2/PG_VERSION"
 }
 
+# $1 : nom du conteneur ; code nul quand il s'est arrêté avant le délai, avec un code de sortie non nul ; sa sortie
+# est recopiée dans $SORTIE.
+arrete_en_echec() {
+  TENTATIVE=0
+  while [ "$(docker inspect -f '{{.State.Running}}' "$1")" = true ]; do
+    TENTATIVE=$((TENTATIVE + 1))
+    if [ "$TENTATIVE" -ge "$TENTATIVES_DISPONIBILITE" ]; then
+      docker logs "$1" > "$SORTIE" 2>&1 || true
+      return 1
+    fi
+    sleep 1
+  done
+  docker logs "$1" > "$SORTIE" 2>&1 || true
+  [ "$(docker inspect -f '{{.State.ExitCode}}' "$1")" != 0 ]
+}
+
 # $1 : libellé ; $2 : volume ; $3 : conteneur ; $4 : version des données préparées.
 verifier_refus() {
-  if lancer "$3" "$2" > "$SORTIE" 2>&1; then
+  if ! lancer "$3" "$2" -d > "$SORTIE" 2>&1; then
+    rate "$1 : conteneur non lancé"
+    return
+  fi
+  if ! arrete_en_echec "$3"; then
     rate "$1 : démarrage accepté"
     return
   fi
@@ -119,17 +139,15 @@ verifier_refus() {
 echo "Garde de version des données ($IMAGE)"
 
 docker volume create "$PREFIXE-vide" >/dev/null
-lancer "$PREFIXE-vide" "$PREFIXE-vide" -d > "$SORTIE" 2>&1
-if attendre_disponible "$PREFIXE-vide" \
+if lancer "$PREFIXE-vide" "$PREFIXE-vide" -d > "$SORTIE" 2>&1 && attendre_disponible "$PREFIXE-vide" \
   && docker exec "$PREFIXE-vide" psql -U postgres -q -c 'CREATE DATABASE marque_essai' > "$SORTIE" 2>&1; then
   reussi "EXP-27-S3 : volume vide initialisé"
 else
   rate "EXP-27-S3 : volume vide non initialisé"
 fi
-docker rm -f "$PREFIXE-vide" >/dev/null
+docker rm -f "$PREFIXE-vide" >/dev/null 2>&1 || true
 
-lancer "$PREFIXE-reprise" "$PREFIXE-vide" -d > "$SORTIE" 2>&1
-if attendre_disponible "$PREFIXE-reprise" \
+if lancer "$PREFIXE-reprise" "$PREFIXE-vide" -d > "$SORTIE" 2>&1 && attendre_disponible "$PREFIXE-reprise" \
   && docker exec "$PREFIXE-reprise" psql -U postgres -tA -c "SELECT 1 FROM pg_database WHERE datname = 'marque_essai'" \
     > "$SORTIE" 2>&1 && grep -qx 1 "$SORTIE"; then
   reussi "EXP-27-S1 : même version majeure, base reprise avec ses données"
