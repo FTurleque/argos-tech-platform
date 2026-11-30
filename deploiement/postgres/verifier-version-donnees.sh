@@ -20,32 +20,38 @@ DONNEES_IMAGE="${PGDATA:?PGDATA absent : image postgres officielle attendue}"
 
 # $1 : fichier PG_VERSION lisible ; écrit la version qu'il déclare.
 version_declaree() {
-  tr -d '[:space:]' < "$1"
+  FICHIER_LU="$1"
+  tr -d '[:space:]' < "$FICHIER_LU"
 }
 
 # $1 : dossier de données trouvé ; $2 : version qu'il déclare.
 refuser() {
-  echo "Démarrage refusé : le volume contient des données PostgreSQL $2 ($1), et l'image est en version $VERSION_IMAGE." >&2
+  DOSSIER_TROUVE="$1"
+  VERSION_DOSSIER="$2"
+  echo "Démarrage refusé : le volume contient des données PostgreSQL $VERSION_DOSSIER ($DOSSIER_TROUVE)," \
+    "et l'image est en version $VERSION_IMAGE." >&2
   echo "Aucune base n'a été créée ni modifiée. Pour monter de version majeure, suivez $GUIDE ;" >&2
-  echo "sinon, revenez à l'image postgres:$2." >&2
+  echo "sinon, revenez à l'image postgres:$VERSION_DOSSIER." >&2
   exit 1
 }
 
 # $1 : fichier PG_VERSION présent mais illisible.
 refuser_illisible() {
-  echo "Démarrage refusé : $1 est illisible ; la version des données ne peut pas être vérifiée." >&2
+  FICHIER_ILLISIBLE="$1"
+  echo "Démarrage refusé : $FICHIER_ILLISIBLE est illisible ; la version des données ne peut pas être vérifiée." >&2
   echo "Aucune base n'a été créée ni modifiée." >&2
   exit 1
 }
 
 # $1 : fichier PG_VERSION d'un dossier de données ; refuse s'il est illisible ou déclare une autre version.
 verifier_version() {
-  if [ ! -r "$1" ]; then
-    refuser_illisible "$1"
+  FICHIER_VERSION_LU="$1"
+  if [ ! -r "$FICHIER_VERSION_LU" ]; then
+    refuser_illisible "$FICHIER_VERSION_LU"
   fi
-  VERSION_TROUVEE=$(version_declaree "$1")
+  VERSION_TROUVEE=$(version_declaree "$FICHIER_VERSION_LU")
   if [ "$VERSION_TROUVEE" != "$VERSION_IMAGE" ]; then
-    refuser "$(dirname "$1")" "$VERSION_TROUVEE"
+    refuser "$(dirname "$FICHIER_VERSION_LU")" "$VERSION_TROUVEE"
   fi
 }
 

@@ -54,9 +54,13 @@ nettoyer() {
 trap nettoyer EXIT
 trap 'exit 130' INT TERM
 
-reussi() { echo "  ok    $1"; }
+reussi() {
+  LIBELLE_REUSSI="$1"
+  echo "  ok    $LIBELLE_REUSSI"
+}
 rate() {
-  echo "  ÉCHEC $1" >&2
+  LIBELLE_RATE="$1"
+  echo "  ÉCHEC $LIBELLE_RATE" >&2
   sed 's/^/          | /' "$SORTIE" | tail -n 5 >&2
   ECHECS=$((ECHECS + 1))
 }
@@ -75,65 +79,77 @@ lancer() {
 
 # $1 : nom du conteneur ; code nul quand le serveur accepte les connexions.
 attendre_disponible() {
+  CONTENEUR_ATTENDU="$1"
   TENTATIVE=0
   while [ "$TENTATIVE" -lt "$TENTATIVES_DISPONIBILITE" ]; do
-    if docker exec "$1" pg_isready -U postgres -q >/dev/null 2>&1; then
+    if docker exec "$CONTENEUR_ATTENDU" pg_isready -U postgres -q >/dev/null 2>&1; then
       return 0
     fi
     TENTATIVE=$((TENTATIVE + 1))
     sleep 1
   done
-  docker logs "$1" > "$SORTIE" 2>&1 || true
+  docker logs "$CONTENEUR_ATTENDU" > "$SORTIE" 2>&1 || true
   return 1
 }
 
 # $1 : volume ; $2 : commande shell exécutée sur le volume, sous l'utilisateur postgres.
 sur_volume() {
-  docker run --rm --user postgres --mount "type=volume,source=$1,target=/var/lib/postgresql" --entrypoint sh \
-    "$IMAGE" -c "$2"
+  VOLUME_LU="$1"
+  COMMANDE_VOLUME="$2"
+  docker run --rm --user postgres --mount "type=volume,source=$VOLUME_LU,target=/var/lib/postgresql" --entrypoint sh \
+    "$IMAGE" -c "$COMMANDE_VOLUME"
 }
 
 # $1 : volume ; $2 : dossier de données, relatif au volume ; $3 : version écrite dans son PG_VERSION.
 preparer_donnees() {
-  docker volume create "$1" >/dev/null
-  sur_volume "$1" "mkdir -p /var/lib/postgresql/$2 && echo $3 > /var/lib/postgresql/$2/PG_VERSION"
+  VOLUME_PREPARE="$1"
+  DOSSIER_RELATIF="$2"
+  DOSSIER_DONNEES="/var/lib/postgresql/$DOSSIER_RELATIF"
+  VERSION_ECRITE="$3"
+  docker volume create "$VOLUME_PREPARE" >/dev/null
+  sur_volume "$VOLUME_PREPARE" "mkdir -p $DOSSIER_DONNEES && echo $VERSION_ECRITE > $DOSSIER_DONNEES/PG_VERSION"
 }
 
 # $1 : nom du conteneur ; code nul quand il s'est arrêté avant le délai, avec un code de sortie non nul ; sa sortie
 # est recopiée dans $SORTIE.
 arrete_en_echec() {
+  CONTENEUR_SURVEILLE="$1"
   TENTATIVE=0
-  while [ "$(docker inspect -f '{{.State.Running}}' "$1")" = true ]; do
+  while [ "$(docker inspect -f '{{.State.Running}}' "$CONTENEUR_SURVEILLE")" = true ]; do
     TENTATIVE=$((TENTATIVE + 1))
     if [ "$TENTATIVE" -ge "$TENTATIVES_DISPONIBILITE" ]; then
-      docker logs "$1" > "$SORTIE" 2>&1 || true
+      docker logs "$CONTENEUR_SURVEILLE" > "$SORTIE" 2>&1 || true
       return 1
     fi
     sleep 1
   done
-  docker logs "$1" > "$SORTIE" 2>&1 || true
-  [ "$(docker inspect -f '{{.State.ExitCode}}' "$1")" != 0 ]
+  docker logs "$CONTENEUR_SURVEILLE" > "$SORTIE" 2>&1 || true
+  [ "$(docker inspect -f '{{.State.ExitCode}}' "$CONTENEUR_SURVEILLE")" != 0 ]
 }
 
 # $1 : libellé ; $2 : volume ; $3 : conteneur ; $4 : version des données préparées.
 verifier_refus() {
-  if ! lancer "$3" "$2" -d > "$SORTIE" 2>&1; then
-    rate "$1 : conteneur non lancé"
+  LIBELLE_REFUS="$1"
+  VOLUME_REFUS="$2"
+  CONTENEUR_REFUS="$3"
+  VERSION_REFUSEE="$4"
+  if ! lancer "$CONTENEUR_REFUS" "$VOLUME_REFUS" -d > "$SORTIE" 2>&1; then
+    rate "$LIBELLE_REFUS : conteneur non lancé"
     return
   fi
-  if ! arrete_en_echec "$3"; then
-    rate "$1 : démarrage accepté"
+  if ! arrete_en_echec "$CONTENEUR_REFUS"; then
+    rate "$LIBELLE_REFUS : démarrage accepté"
     return
   fi
-  if ! grep -q "données PostgreSQL $4" "$SORTIE" || ! grep -q "version $VERSION_IMAGE" "$SORTIE"; then
-    rate "$1 : refus sans les deux versions dans le message"
+  if ! grep -q "données PostgreSQL $VERSION_REFUSEE" "$SORTIE" || ! grep -q "version $VERSION_IMAGE" "$SORTIE"; then
+    rate "$LIBELLE_REFUS : refus sans les deux versions dans le message"
     return
   fi
-  if sur_volume "$2" "test -e /var/lib/postgresql/$VERSION_IMAGE" >/dev/null 2>&1; then
-    rate "$1 : dossier de données $VERSION_IMAGE créé malgré le refus"
+  if sur_volume "$VOLUME_REFUS" "test -e /var/lib/postgresql/$VERSION_IMAGE" >/dev/null 2>&1; then
+    rate "$LIBELLE_REFUS : dossier de données $VERSION_IMAGE créé malgré le refus"
     return
   fi
-  reussi "$1 : démarrage refusé, versions $4 et $VERSION_IMAGE nommées, aucun dossier créé"
+  reussi "$LIBELLE_REFUS : démarrage refusé, versions $VERSION_REFUSEE et $VERSION_IMAGE nommées, aucun dossier créé"
 }
 
 echo "Garde de version des données ($IMAGE)"
