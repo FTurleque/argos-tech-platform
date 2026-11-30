@@ -25,6 +25,7 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 
 - **Inclus** : portées `TEAM` / `PERSONAL`, attributs obligatoires, héritage du socle, veille personnelle libre, absence d'effet sur les droits.
 - **Exclu** : diffusion des alertes et digests (canal et fréquence sont enregistrés, leur exécution relève du lot 2), gestion des rôles (ADR-0016).
+- **API seule** : [DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/typer-contrat-ihm-openapi/design.md)] `/api/v1/me/watch` est une API seule, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
 
 ## Préconditions et déclencheurs
 

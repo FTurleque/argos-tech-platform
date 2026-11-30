@@ -37,6 +37,8 @@ Exclus :
 - La facturation et les offres payantes : aucune décision (ADR-0021).
 - La suppression de compte et l'export des données (RGPD) : changement dédié à créer.
 
+[DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/typer-contrat-ihm-openapi/design.md)] `/api/v1/invitations` (invitations reçues et leur acceptation) est une API seule, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
+
 ## Préconditions et déclencheurs
 
 Royaume Keycloak `argos` configuré, inscription libre désactivée ; `ARGOS_OIDC_URL` renseignée (ADR-0026, ADR-0027). Premier administrateur plateforme désigné par `ARGOS_ADMIN_EMAIL`.

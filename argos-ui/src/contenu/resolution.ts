@@ -1,14 +1,13 @@
 // Choix de la mise en page à afficher (DF-AFF-1, exigence AFF-04).
-// Module pur, sans import : testé directement par `node --test`.
+// Module pur, sans import exécuté (le type du client est effacé à l'exécution) : testé directement par
+// `node --test`.
+import type { PreferencesEffectives } from '../api/veille.ts'
 
 /** Mise en page appliquée sans choix, après un retrait ou en cas d'erreur (AFF-04). */
 export const MISE_EN_PAGE_PAR_DEFAUT = 'classique'
 
 /** Ce que renvoie le serveur dans `GET /api/v1/preferences`, réduit à ce qui sert ici. */
-export interface PreferencesServeur {
-  readonly miseEnPage: string
-  readonly message: string | null
-}
+export type PreferencesServeur = Readonly<Pick<PreferencesEffectives, 'miseEnPage' | 'message'>>
 
 export interface MiseEnPageResolue {
   readonly identifiant: string

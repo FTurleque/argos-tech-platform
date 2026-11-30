@@ -2,98 +2,126 @@
 // dans src/api existe dans l'instantané OpenAPI src/api/openapi.json, et chaque appel direct à `appelerApi`,
 // `getJson` ou `postJson` utilise une méthode que le serveur déclare pour ce chemin. L'instantané est comparé au
 // document servi par /q/openapi par le test serveur ContratClientIhmTest : une évolution de l'API qui casserait un
-// appel de l'IHM fait échouer l'une des deux suites.
+// appel de l'IHM fait échouer l'une des deux suites. Les formes des corps sont confrontées par contrat-types.test.mjs.
+//
+// API seule (décision du porteur du projet, 2026-11-29) : les préfixes et opérations listés ci-dessous sont servis
+// sans client de l'IHM. Toute autre famille de chemins de l'instantané est appelée par l'IHM.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readdirSync, readFileSync } from 'node:fs'
 
-const DOSSIER_API = new URL('../src/api/', import.meta.url)
-const CONTRAT = JSON.parse(readFileSync(new URL('openapi.json', DOSSIER_API), 'utf8'))
-const METHODES_HTTP = ['get', 'post', 'put', 'delete', 'patch']
-/** Préfixe commun des chemins de l'API, cité seul pour désigner toute l'API. */
-const PREFIXE_API = '/api/v1'
+import {
+  CHEMINS_CONTRAT,
+  CONTRAT,
+  appelsDirects,
+  cheminsLitteraux,
+  correspondances,
+  gabarit,
+  sourcesApi,
+} from './support/contrat.mjs'
 
-/** Littéraux (chaîne ou gabarit) qui commencent par /api/v1, avec leur position dans le source. */
-const LITTERAL_API = /(['`])(\/api\/v1[^'`]*)\1/g
-/** Appel direct : fonction, chemin littéral, puis options éventuelles jusqu'à la parenthèse fermante. */
-const APPEL_DIRECT = /\b(appelerApi|getJson|postJson)\s*(?:<[^>(]*>)?\(\s*(['`])(\/api\/v1[^'`]*)\2([^)]*)\)/g
-
-/** Chemin du source ramené à un gabarit : requête retirée, expressions `${…}` remplacées par un paramètre. */
-function gabarit(chemin) {
-  return chemin.replace(/\$\{[^}]*\}/g, '{p}').split('?')[0]
+/** Familles de chemins réservées à l'API, chacune consignée dans la fiche de sa capacité. */
+const API_SEULE = {
+  prefixes: [
+    '/api/v1/invitations',
+    '/api/v1/me/watch',
+    '/api/v1/ops/sources',
+    '/api/v1/reglementaire',
+    '/api/v1/veille-web',
+  ],
+  operations: [
+    // Contrôle d'intégrité des impacts, réservé à l'administrateur plateforme.
+    'GET /api/v1/ops/impacts/integrity',
+  ],
 }
 
-/** Expression régulière d'un chemin OpenAPI, chaque `{nom}` acceptant un segment. */
-function motifOpenApi(chemin) {
-  const echappe = chemin.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{[^}]+\\?\}/g, '[^/]+')
-  return new RegExp(`^${echappe}$`)
+const RACINE_API = '/api/v1/'
+/** Premiers segments qui regroupent des ressources distinctes : la famille compte alors deux segments. */
+const ESPACES_DE_NOMS = new Set(['me', 'ops'])
+/** Ressources des tests d'observabilité du serveur, absentes de l'application livrée. */
+const RESSOURCES_DE_TEST = '/api/v1/essai-observabilite/'
+
+const sousPrefixe = (chemin, prefixe) => chemin === prefixe || chemin.startsWith(`${prefixe}/`)
+
+/** Famille d'un chemin : sa première ressource sous /api/v1. */
+function famille(chemin) {
+  const segments = chemin.slice(RACINE_API.length).split('/')
+  return `${RACINE_API}${segments.slice(0, ESPACES_DE_NOMS.has(segments[0]) ? 2 : 1).join('/')}`
 }
 
-const CHEMINS_CONTRAT = Object.entries(CONTRAT.paths).map(([chemin, operations]) => ({
-  chemin,
-  motif: motifOpenApi(chemin),
-  methodes: METHODES_HTTP.filter((methode) => methode in operations),
-}))
+/** Opérations « MÉTHODE /chemin » de l'instantané, hors ressources de test. */
+const OPERATIONS_CONTRAT = CHEMINS_CONTRAT.filter(({ chemin }) => !chemin.startsWith(RESSOURCES_DE_TEST)).flatMap(
+  ({ chemin, methodes }) => methodes.map((methode) => ({ chemin, operation: `${methode.toUpperCase()} ${chemin}` })),
+)
 
-/** Entrées du contrat dont le chemin correspond au gabarit (un préfixe terminé par « / » vaut pour ses suites). */
-function correspondances(chemin) {
-  const concret = chemin.replace(/\{p\}/g, 'parametre')
-  if (concret === PREFIXE_API || concret.endsWith('/')) {
-    return CHEMINS_CONTRAT.filter((entree) => entree.chemin.startsWith(chemin.replace(/\{p\}.*$/, '')))
-  }
-  return CHEMINS_CONTRAT.filter((entree) => entree.motif.test(concret))
+/** Opérations du contrat atteintes par les appels directs des sources. */
+function operationsAppelees(sources) {
+  return new Set(
+    appelsDirects(sources).flatMap(({ chemin, methode }) =>
+      correspondances(gabarit(chemin)).map((entree) => `${methode.toUpperCase()} ${entree.chemin}`),
+    ),
+  )
 }
 
-/** Source sans commentaires : un chemin cité dans un commentaire n'est pas un appel. */
-function sansCommentaires(texte) {
-  return texte.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/\s\/\/ .*$/gm, '')
-}
-
-function sourcesApi() {
-  return readdirSync(DOSSIER_API)
-    .filter((fichier) => fichier.endsWith('.ts'))
-    .map((fichier) => ({ fichier, texte: sansCommentaires(readFileSync(new URL(fichier, DOSSIER_API), 'utf8')) }))
-}
-
-function methodeDe(fonction, options) {
-  if (fonction === 'getJson') return 'get'
-  if (fonction === 'postJson') return 'post'
-  const declaree = /methode:\s*'(\w+)'/.exec(options)
-  return declaree ? declaree[1].toLowerCase() : 'get'
+/** Écarts entre les appels des sources et la liste « API seule ». */
+function ecartsApiSeule(sources, { prefixes, operations }) {
+  const cites = cheminsLitteraux(sources).map(({ chemin }) => gabarit(chemin))
+  const appelees = operationsAppelees(sources)
+  const listee = ({ chemin, operation }) =>
+    prefixes.some((prefixe) => sousPrefixe(chemin, prefixe)) || operations.includes(operation)
+  const famillesAppelees = new Set(cites.filter((chemin) => chemin.startsWith(RACINE_API)).map(famille))
+  const oubliees = OPERATIONS_CONTRAT.filter((entree) => !famillesAppelees.has(famille(entree.chemin)) && !listee(entree))
+  const perimes = [
+    ...prefixes.filter((prefixe) => !OPERATIONS_CONTRAT.some(({ chemin }) => sousPrefixe(chemin, prefixe))),
+    ...operations.filter((operation) => !OPERATIONS_CONTRAT.some((entree) => entree.operation === operation)),
+  ]
+  return [
+    ...oubliees.map(({ operation }) => `${operation} : ni appelée par l'IHM ni listée « API seule »`),
+    ...prefixes
+      .filter((prefixe) => cites.some((chemin) => sousPrefixe(chemin, prefixe)))
+      .map((prefixe) => `${prefixe} : listé « API seule » et appelé par l'IHM`),
+    ...operations.filter((operation) => appelees.has(operation)).map((operation) => `${operation} : listée « API seule » et appelée`),
+    ...perimes.map((entree) => `${entree} : listé « API seule » sans opération au contrat`),
+  ]
 }
 
 test("l'instantané du contrat déclare des chemins", () => {
-  assert.ok(CHEMINS_CONTRAT.length > 20, 'instantané OpenAPI vide ou illisible')
+  assert.ok(Object.keys(CONTRAT.paths).length > 20, 'instantané OpenAPI vide ou illisible')
 })
 
 test('chaque chemin d’API du client existe dans le contrat', () => {
-  const absents = []
-  let nombre = 0
-  for (const { fichier, texte } of sourcesApi()) {
-    for (const [, , chemin] of texte.matchAll(LITTERAL_API)) {
-      nombre++
-      if (correspondances(gabarit(chemin)).length === 0) absents.push(`${fichier} : ${chemin}`)
-    }
-  }
-  assert.ok(nombre > 20, 'aucun chemin d’API trouvé dans src/api')
+  const litteraux = cheminsLitteraux(sourcesApi())
+  const absents = litteraux
+    .filter(({ chemin }) => correspondances(gabarit(chemin)).length === 0)
+    .map(({ fichier, chemin }) => `${fichier} : ${chemin}`)
+  assert.ok(litteraux.length > 20, 'aucun chemin d’API trouvé dans src/api')
   assert.deepEqual(absents, [], 'chemins absents du contrat OpenAPI')
 })
 
 test('chaque appel direct utilise une méthode déclarée pour son chemin', () => {
-  const ecarts = []
-  for (const { fichier, texte } of sourcesApi()) {
-    for (const [, fonction, , chemin, options] of texte.matchAll(APPEL_DIRECT)) {
-      const methode = methodeDe(fonction, options)
-      const entrees = correspondances(gabarit(chemin))
-      if (!entrees.some((entree) => entree.methodes.includes(methode))) {
-        ecarts.push(`${fichier} : ${methode.toUpperCase()} ${chemin}`)
-      }
-    }
-  }
+  const ecarts = appelsDirects(sourcesApi())
+    .filter(({ chemin, methode }) => !correspondances(gabarit(chemin)).some((entree) => entree.methodes.includes(methode)))
+    .map(({ fichier, chemin, methode }) => `${fichier} : ${methode.toUpperCase()} ${chemin}`)
   assert.deepEqual(ecarts, [], 'méthodes non déclarées par le contrat')
 })
 
 test('un chemin inconnu du contrat est détecté', () => {
   assert.equal(correspondances(gabarit('/api/v1/inexistant/${id}')).length, 0)
   assert.ok(correspondances(gabarit('/api/v1/projects/${projet}/inventory/sbom')).length > 0)
+})
+
+test('chaque famille de chemins est appelée par l’IHM ou listée « API seule »', () => {
+  assert.deepEqual(ecartsApiSeule(sourcesApi(), API_SEULE), [])
+})
+
+test('un appel d’un préfixe « API seule » et un préfixe retiré de la liste sont détectés', () => {
+  const fictif = { fichier: 'fictif.ts', texte: "getJson<Invitation[]>('/api/v1/invitations')" }
+  assert.deepEqual(ecartsApiSeule([...sourcesApi(), fictif], API_SEULE), [
+    "/api/v1/invitations : listé « API seule » et appelé par l'IHM",
+  ])
+  const sansInvitations = { ...API_SEULE, prefixes: API_SEULE.prefixes.filter((prefixe) => prefixe !== '/api/v1/invitations') }
+  const ecarts = ecartsApiSeule(sourcesApi(), sansInvitations)
+  assert.ok(ecarts.includes("GET /api/v1/invitations : ni appelée par l'IHM ni listée « API seule »"), ecarts.join('\n'))
+  assert.deepEqual(ecartsApiSeule(sourcesApi(), { ...API_SEULE, prefixes: [...API_SEULE.prefixes, '/api/v1/disparu'] }), [
+    '/api/v1/disparu : listé « API seule » sans opération au contrat',
+  ])
 })

@@ -90,6 +90,11 @@ export interface SuggestionReferentiel {
 /** Décision d'un administrateur sur une suggestion en attente. */
 export type DecisionSuggestion = 'ACCEPTER' | 'REJETER'
 
+/** Corps d'une décision sur une suggestion (schéma `CorpsDecision`, réduit) : seule la décision est envoyée. */
+export interface DemandeDecision {
+  decision: DecisionSuggestion
+}
+
 /** Échéances de l'espace sur un horizon, et fraîcheur du calendrier. */
 export function fetchEcheances(espaceId: string, horizon: Horizon, signal?: AbortSignal): Promise<Radar> {
   return avecIdentifiants(ESPACE, [espaceId], ([espace]) =>
@@ -124,10 +129,11 @@ export function deciderSuggestion(
   suggestionId: string,
   decision: DecisionSuggestion,
 ): Promise<SuggestionReferentiel[]> {
+  const demande: DemandeDecision = { decision }
   return avecIdentifiants("Identifiant d'espace ou de suggestion", [espaceId, suggestionId], ([espace, suggestion]) =>
     appelerApi<SuggestionReferentiel[]>(`/api/v1/radar/espaces/${espace}/suggestions/${suggestion}/decision`, {
       methode: 'POST',
-      corps: { decision },
+      corps: demande,
     }),
   )
 }

@@ -33,7 +33,7 @@ import {
   projetsConnus,
   type CriteresRecherche,
   type FormulaireRecherche,
-  type ProjetConnu,
+  type ProjetVise,
 } from '../api/recherche-criteres'
 import { urlSure } from '../contenu/liens'
 
@@ -46,7 +46,7 @@ const idVue = computed(() => (typeof route.params.id === 'string' ? route.params
 const formulaire = ref<FormulaireRecherche>(formulaireVide())
 const projetSaisi = ref('')
 const erreurProjet = ref('')
-const projets = ref<ProjetConnu[]>([])
+const projets = ref<ProjetVise[]>([])
 
 const resultats = ref<ResultatsRecherche | null>(null)
 const source = ref<Source | null>(null)

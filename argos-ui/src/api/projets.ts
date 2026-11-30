@@ -16,7 +16,7 @@ const DEPOT = 'Identifiant de dépôt'
 /** Forges acceptées pour un dépôt. */
 export type Forge = 'GITHUB' | 'GITLAB'
 
-/** Dépôt à rattacher à un projet (schéma `Depot`) ; la branche vaut `main` côté serveur quand elle est absente. */
+/** Dépôt à rattacher à un projet (schéma `DepotProjet`) ; la branche vaut `main` côté serveur quand elle est absente. */
 export interface Depot {
   forge: Forge
   depot: string
@@ -26,21 +26,21 @@ export interface Depot {
   manifestes?: string[]
 }
 
-/** Demande de création d'un projet dans un espace dont l'appelant est administrateur. */
+/** Demande de création (schéma `NouveauProjet`) dans un espace dont l'appelant est administrateur. */
 export interface NouveauProjet {
   espaceId: string
   nom: string
   depot?: Depot
 }
 
-/** Projet créé. */
+/** Projet créé (schéma `ProjetCree`). */
 export interface ProjetCree {
   id: string
   espaceId: string
   nom: string
 }
 
-/** Dépôt rattaché ; `principal` : premier dépôt du projet. */
+/** Dépôt rattaché (schéma `DepotRattache`) ; `principal` : premier dépôt du projet. */
 export interface DepotRattache {
   id: string
   principal: boolean
@@ -60,13 +60,13 @@ export interface ResultatImport {
   ignoredComponents: ComposantIgnoreApi[] | null
 }
 
-/** Manifeste de dépendances transmis tel quel (chemin dans le dépôt et contenu texte). */
+/** Manifeste transmis tel quel (schéma `ManifesteImporte`) : chemin dans le dépôt et contenu texte. */
 export interface Manifeste {
   chemin: string
   contenu: string
 }
 
-/** Résultat de la relance pour un dépôt du projet. */
+/** Résultat de la relance pour un dépôt du projet (schéma `ResultatDepot`). */
 export interface ResultatDepot {
   repositoryId: string
   provider: string | null
@@ -74,16 +74,21 @@ export interface ResultatDepot {
   result: ResultatImport
 }
 
-/** Résultat de la relance de l'import depuis les dépôts du projet. */
+/** Résultat de la relance de l'import depuis les dépôts du projet (schéma `ImportProjet`). */
 export interface ResultatRelance {
   projectId: string
   depots: ResultatDepot[]
 }
 
+/** Corps de l'import de manifestes (schéma `ManifestesImportes`). */
+export interface DemandeManifestes {
+  manifestes: readonly Manifeste[]
+}
+
 /** Issue d'une collecte immédiate de l'activité (énumération `CollecteActivite.Issue` du serveur). */
 export type IssueCollecte = 'A_JOUR' | 'REPORTEE_QUOTA' | 'ECHEC' | 'NON_ECHUE' | 'SANS_DEPOT' | 'NON_ADMIS'
 
-/** Réponse de la collecte immédiate. */
+/** Réponse de la collecte immédiate (schéma `Collecte`). */
 export interface ResultatCollecte {
   issue: IssueCollecte
 }
@@ -120,10 +125,11 @@ export function importerSbom(projetId: string, document: unknown): Promise<Resul
 
 /** Importe des manifestes de dépendances (contenu texte de chaque fichier). */
 export function importerManifestes(projetId: string, manifestes: readonly Manifeste[]): Promise<ResultatImport> {
+  const demande: DemandeManifestes = { manifestes }
   return avecIdentifiants(PROJET, [projetId], ([projet]) =>
     appelerApi<ResultatImport>(`/api/v1/projects/${projet}/inventory/manifests`, {
       methode: 'POST',
-      corps: { manifestes },
+      corps: demande,
       delaiMs: DELAI_TRAITEMENT_MS,
     }),
   )

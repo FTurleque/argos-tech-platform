@@ -8,18 +8,13 @@ import {
   parametresPage,
   parametresRecherche,
   type CriteresRecherche,
+  type ProjetVise,
 } from './recherche-criteres'
 
-export type { CriteresRecherche } from './recherche-criteres'
-
-/** Projet visible de l'appelant concerné par un élément (schéma `ProjetVise`). */
-export interface ProjetVise {
-  projetId: string
-  projet: string | null
-}
+export type { CriteresRecherche, ProjetVise } from './recherche-criteres'
 
 /**
- * Élément trouvé (schéma `Element`). Titre, extrait et lien viennent de la source : données externes,
+ * Élément trouvé (schéma `Element1`). Titre, extrait et lien viennent de la source : données externes,
  * rendues comme texte ; le lien n'est cliquable qu'après `urlSure`.
  */
 export interface ElementRecherche {
