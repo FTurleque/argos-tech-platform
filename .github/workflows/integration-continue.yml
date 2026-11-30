@@ -149,6 +149,10 @@ jobs:
       # variables ARGOS_* de production citées par le guide de déploiement.
       - name: Parité de la configuration de déploiement
         run: node scripts/verifier-configuration.mjs
+      # EXP-27 : le service postgres refuse de démarrer sur les données d'une autre version majeure (image de
+      # compose.yaml, volumes jetables propres à l'essai).
+      - name: Garde de version de la base
+        run: sh scripts/essai-garde-version-base.sh
       # ACC-13-S4 : force brute, politique de mot de passe, TLS et adresses sans joker du royaume livré.
       - name: Royaume Keycloak livré
         run: node scripts/verifier-royaume.mjs

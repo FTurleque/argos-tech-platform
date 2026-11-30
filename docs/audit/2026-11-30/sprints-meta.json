@@ -1,0 +1,114 @@
+[
+ {
+  "numero": 1,
+  "titre": "Montée de la base et imports",
+  "constats": [
+   "AUD-DEP-35",
+   "AUD-PER-38"
+  ],
+  "pourquoi": "Le passage de l'image postgres de 18 à 19 (9fb9032) ferait démarrer ARGOS et Keycloak sur une base vide au prochain redéploiement, sans erreur, puis la rotation des sauvegardes effacerait les dernières archives valides. C'est le seul risque du delta qui touche les données ; il passe avant tout le reste. Le plafond mémoire des imports, resté ouvert après la correction du sprint 1, est de même nature (exploitation) et touche un seul fichier.",
+  "sortie": "L'image de la base est épinglée sur une version majeure explicite ; une montée de version majeure suit une procédure écrite (sauvegarde, pg_upgrade ou dump et restauration) et un démarrage sur un dossier de données d'une autre version majeure échoue au lieu de créer une base vide ; Renovate ne propose plus de montée majeure de postgres sans revue ; la lecture d'un import d'inventaire est bornée en mémoire avant la construction de l'arbre JSON, vérifiée par un test sur un corps de plus de 10 000 composants.",
+  "charge": [
+   1.25,
+   4
+  ],
+  "partiels": []
+ },
+ {
+  "numero": 2,
+  "titre": "Frontières d'erreur et file d'enrichissement",
+  "pourquoi": "Le resserrement des captures a été corrigé pour les PURL, mais la règle s'appuie sur IllegalStateException et six boucles planifiées y échappent ; la file d'enrichissement peut être bloquée par cinq signaux en erreur et son débit fixe retarde de plusieurs jours l'enrichissement après un amorçage.",
+  "sortie": "Le JDBC hors noyau est migré vers l'utilitaire commun et ses traductions de SQLException lèvent une erreur de la hiérarchie du domaine (ErreurBase) ; les frontières capturent cette hiérarchie et non IllegalStateException ; chaque boucle planifiée a un test d'erreur imprévue (règle 6 d'arc42 §8.5) ; un signal en erreur persistante est reporté puis abandonné, testé ; la file d'enrichissement ignore les signaux sans CVE, traite les avis récents avant l'arriéré (test d'ordre) et ne dépasse pas 5 requêtes NVD par 30 s sans clé (test du limiteur) ; la corrélation ne s'exécute plus dans le fil d'ingestion ; le traitement de synchronisation est rafraîchi pendant les téléchargements et ses transitions exigent l'état RUNNING ; une erreur n'est journalisée qu'une fois avec sa pile et aucune traduction ne perd sa cause.",
+  "constats": [
+   "AUD-QUA-06",
+   "AUD-QUA-26",
+   "AUD-QUA-25",
+   "AUD-QUA-24",
+   "AUD-PER-31",
+   "AUD-PER-02",
+   "AUD-PER-32",
+   "AUD-QUA-28",
+   "AUD-QUA-29"
+  ],
+  "charge": [
+   6.0,
+   19
+  ],
+  "partiels": [
+   "AUD-QUA-06",
+   "AUD-PER-02"
+  ]
+ },
+ {
+  "numero": 3,
+  "titre": "Données, isolation et contrats",
+  "pourquoi": "Il reste des listes non bornées, des purges sur colonnes non indexées, des tables exclues de la conservation, une matrice d'autorisations qui ne prouve pas l'isolation entre espaces, et des types IHM non confrontés à l'OpenAPI.",
+  "sortie": "Toutes les listes de l'API, les abonnements PROJECT et les lectures d'impacts par projet sont paginés ou bornés, et « Ma veille » annonce un total exact ; chaque colonne filtrée par une purge est indexée ; signal_version, alerte et les impacts résolus ont une rétention écrite et appliquée ; la matrice des rôles prouve l'isolation entre deux espaces pour chaque opération sur objet (y compris MCP) ; les types de requête et de réponse de l'IHM sont générés depuis /q/openapi ou vérifiés contre lui, et chaque point d'entrée du profil artiste a un client ; les lectures SQL étrangères passent par un service de lecture ou une vue (ADR-0037).",
+  "constats": [
+   "AUD-PER-10",
+   "AUD-PER-33",
+   "AUD-PER-37",
+   "AUD-PER-34",
+   "AUD-PER-35",
+   "AUD-SEC-37",
+   "AUD-ARC-12",
+   "AUD-ARC-15",
+   "AUD-ARC-06"
+  ],
+  "charge": [
+   6.0,
+   19
+  ],
+  "partiels": [
+   "AUD-PER-10",
+   "AUD-ARC-12",
+   "AUD-ARC-15",
+   "AUD-ARC-06"
+  ]
+ },
+ {
+  "numero": 4,
+  "titre": "Décisions et cohérence des modules",
+  "pourquoi": "Plusieurs ADR appliqués restent « Proposé », les package-info ne décrivent plus la table des dépendances, et deux changements OpenSpec actifs sont déjà fusionnés. La structure du code (recherche dans signal, langue par concept, seuils PMD) a été réglée par la PR #80.",
+  "sortie": "Les ADR 0034, 0035 et 0038 à 0041 ont le statut Accepté ; les changements OpenSpec fusionnés sont archivés ; chaque module de premier niveau a un package-info qui concorde avec la table ModuleBoundariesTest, vérifié par un test.",
+  "constats": [
+   "AUD-ARC-14",
+   "AUD-DEP-33",
+   "AUD-ARC-25"
+  ],
+  "charge": [
+   0.75,
+   3
+  ],
+  "partiels": [
+   "AUD-ARC-14"
+  ]
+ },
+ {
+  "numero": 5,
+  "titre": "Documentation alignée",
+  "constats": [
+   "AUD-DOC-27",
+   "AUD-DOC-30",
+   "AUD-DOC-01",
+   "AUD-DOC-08",
+   "AUD-DOC-07",
+   "AUD-DOC-31",
+   "AUD-DOC-25",
+   "AUD-DOC-26",
+   "AUD-DOC-28",
+   "AUD-DOC-32"
+  ],
+  "pourquoi": "La documentation décrit encore PostgreSQL 18 et une procédure de mise à jour dangereuse depuis le passage en 19, le registre des spécifications est figé au 27/11, l'outillage d'assistant versionné n'est expliqué nulle part, et les écarts du 28/11 (arc42 §8, versions, preuve de test supprimée, diagrammes archivés) subsistent. Corrigée en dernier, elle décrit le code tel qu'il sera à la fin des sprints 1 à 4.",
+  "sortie": "La documentation utilisateur, développeur, projet et architecture décrit le code au HEAD de fin de sprint et ne se contredit pas : version de PostgreSQL et procédure de montée identiques au compose ; registre des spécifications conforme aux changements actifs ; outillage .claude/ expliqué et son dossier de rapports ignoré ou documenté ; arc42 §8 à jour des migrations ; verifier-docs contrôle les ancres de méthode de test et rend aussi les diagrammes des changements archivés.",
+  "charge": [
+   3.25,
+   12
+  ],
+  "partiels": [
+   "AUD-DOC-01",
+   "AUD-DOC-08",
+   "AUD-DOC-07"
+  ]
+ }
+]

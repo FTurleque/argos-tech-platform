@@ -36,8 +36,13 @@ x-durcissement: &durcissement
 services:
   postgres:
     <<: *durcissement
-    image: postgres:19
+    # Version majeure épinglée, la même que e2e/compose.yaml et les Dev Services des tests (EXP-27) : une montée de
+    # version majeure suit la procédure du guide de déploiement, jamais une simple mise à jour de l'image.
+    image: postgres:18
     restart: unless-stopped
+    # Garde de version (EXP-27) : refuse de démarrer sur un volume qui ne porte que les données d'une autre version
+    # majeure, puis passe la main au point d'entrée de l'image avec la commande ci-dessous.
+    entrypoint: ["sh", "/usr/local/lib/argos/verifier-version-donnees.sh"]
     # Exécuté directement sous l'utilisateur postgres de l'image (999), propriétaire des fichiers du volume : le
     # point d'entrée n'a alors besoin d'aucune capacité (EXP-16). Inscriptibles : le volume, /tmp et le socket.
     user: postgres
@@ -70,8 +75,10 @@ services:
       # Joignable seulement depuis la machine elle-même (outils de développement).
       - "127.0.0.1:${ARGOS_DB_PORT:-5432}:5432"
     volumes:
-      # À partir de PostgreSQL 18, l'image attend le volume sur /var/lib/postgresql.
+      # À partir de PostgreSQL 18, l'image attend le volume sur /var/lib/postgresql et range les données dans un
+      # sous-dossier propre à sa version majeure (/var/lib/postgresql/<majeure>/docker).
       - argos-pgdata:/var/lib/postgresql
+      - ./deploiement/postgres/verifier-version-donnees.sh:/usr/local/lib/argos/verifier-version-donnees.sh:ro
       # Rôles et bases d'Argos et de Keycloak (profil « idp-local »), créés au premier démarrage du volume.
       - ./deploiement/postgres/initialiser-bases.sh:/docker-entrypoint-initdb.d/initialiser-bases.sh:ro
     mem_limit: ${ARGOS_DB_MEM_LIMIT:-512m}
