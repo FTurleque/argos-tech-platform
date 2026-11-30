@@ -36,7 +36,7 @@
 ## 7. Vérifications d'intégration
 
 - [x] 7.1 Valider le changement — vérification : `openspec validate completer-conservation-donnees --strict` réussit — preuve (2026-11-30) : `openspec validate completer-conservation-donnees --strict` : valide
-- [ ] 7.2 CI locale serveur (`mvn verify`) et `archgate check` ; première purge mesurée sur le jeu volumineux (durée, lignes supprimées par règle) et consignée dans `e2e/resultats/performance/` — vérification : tout est vert, mesure versionnée
+- [ ] 7.2 CI locale serveur (`mvn verify`) et `archgate check` ; première purge mesurée sur le jeu volumineux (durée, lignes supprimées par règle) et consignée dans `e2e/resultats/performance/` — vérification : tout est vert, mesure versionnée — état (2026-11-30) : `mvn clean verify` local réussi et `archgate check` sans violation ; la première purge sur le jeu volumineux reste à mesurer et à consigner
 
 ## Matrice de traçabilité
 

@@ -34,7 +34,7 @@
 ## 6. Vérifications d'intégration
 
 - [x] 6.1 Valider le changement — vérification : `openspec validate paginer-listes-restantes --strict` réussit — preuve (2026-11-30) : `openspec validate paginer-listes-restantes --strict` : valide
-- [ ] 6.2 CI locale serveur (`mvn verify`, `MatriceRolesTest` inchangé), IHM (`npm test`, `npm run typecheck`) et `archgate check` — vérification : tout est vert
+- [x] 6.2 CI locale serveur (`mvn verify`, `MatriceRolesTest` inchangé), IHM (`npm test`, `npm run typecheck`) et `archgate check` — vérification : tout est vert — preuve (2026-11-30) : `mvn clean verify` (1 327 tests, 0 échec, 1 ignoré ; PMD et JaCoCo tenus ; `MatriceRolesTest` sans modification de la matrice), `argos-ui` (`npm test`, `npm run typecheck`, `npm run build`), `archgate check` sans violation
 
 ## Matrice de traçabilité
 
