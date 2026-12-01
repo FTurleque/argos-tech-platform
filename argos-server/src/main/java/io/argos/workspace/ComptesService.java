@@ -1,9 +1,6 @@
 package io.argos.workspace;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.OffsetDateTime;
 import java.util.Locale;
@@ -20,6 +17,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.argos.commun.ContexteBase.Contexte;
 import io.argos.commun.ContexteBase;
 import io.argos.commun.DonneeInvalide;
+import io.argos.commun.Jdbc;
 import io.argos.horloge.LectureHeure;
 
 /**
@@ -83,7 +81,7 @@ public class ComptesService {
      * Crée le compte du sujet si l'inscription est admise (administrateur initial, inscription ouverte ou invitation en
      * attente) ; une création concurrente du même sujet n'en produit pas de second.
      */
-    private Creation creer(Connection connexion, IdentiteOidc identite, boolean adminInitial) throws SQLException {
+    private Creation creer(Connection connexion, IdentiteOidc identite, boolean adminInitial) {
         String adresseVerifiee = identite.emailVerifieNormalise();
         boolean admise = adminInitial || "ouverte".equalsIgnoreCase(modeInscription)
                 || invitationEnAttente(connexion, LectureHeure.dateHeure(horloge));
@@ -91,17 +89,10 @@ public class ComptesService {
             throw new InscriptionRefusee();
         }
         UUID id = UUID.randomUUID();
-        int insere;
-        try (PreparedStatement requete = connexion.prepareStatement(
+        int insere = Jdbc.modifier(connexion,
                 "INSERT INTO compte (id, sujet_oidc, nom_affiche, email, admin_plateforme) VALUES (?, ?, ?, ?, ?)"
-                        + " ON CONFLICT (sujet_oidc) DO NOTHING")) {
-            requete.setObject(1, id);
-            requete.setString(2, identite.sujet());
-            requete.setString(3, nomAffiche(identite));
-            requete.setString(4, adresseVerifiee);
-            requete.setBoolean(5, adminInitial);
-            insere = requete.executeUpdate();
-        }
+                        + " ON CONFLICT (sujet_oidc) DO NOTHING",
+                Jdbc.parametres(id, identite.sujet(), nomAffiche(identite), adresseVerifiee, adminInitial));
         return new Creation(parSujet(connexion, identite.sujet()).orElseThrow(), insere == 1);
     }
 
@@ -117,14 +108,9 @@ public class ComptesService {
      * Aligne l'adresse enregistrée sur celle que le fournisseur déclare vérifiée dans le dernier jeton (ALR-08) :
      * l'adresse vérifiée normalisée, ou aucune. Écriture conditionnelle : aucune écriture tant que l'adresse ne change pas.
      */
-    private static Compte actualiserAdresse(Connection connexion, String sujet, String adresseVerifiee) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "UPDATE compte SET email = ? WHERE sujet_oidc = ? AND email IS DISTINCT FROM ?")) {
-            requete.setString(1, adresseVerifiee);
-            requete.setString(2, sujet);
-            requete.setString(3, adresseVerifiee);
-            requete.executeUpdate();
-        }
+    private static Compte actualiserAdresse(Connection connexion, String sujet, String adresseVerifiee) {
+        Jdbc.modifier(connexion, "UPDATE compte SET email = ? WHERE sujet_oidc = ? AND email IS DISTINCT FROM ?",
+                Jdbc.parametres(adresseVerifiee, sujet, adresseVerifiee));
         return parSujet(connexion, sujet).orElseThrow(
                 () -> new IllegalStateException("compte du sujet " + sujet + " disparu pendant la mise à jour de son adresse"));
     }
@@ -138,30 +124,18 @@ public class ComptesService {
     }
 
     /** Vrai si une invitation en attente, non expirée à {@code maintenant}, est adressée à l'e-mail du contexte. */
-    private static boolean invitationEnAttente(Connection connexion, OffsetDateTime maintenant) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "SELECT EXISTS (SELECT 1 FROM invitation WHERE etat = 'EN_ATTENTE' AND expire_le > ?"
-                        + " AND lower(email) = argos_email_courant())")) {
-            requete.setObject(1, maintenant);
-            try (ResultSet resultat = requete.executeQuery()) {
-                resultat.next();
-                return resultat.getBoolean(1);
-            }
-        }
+    private static boolean invitationEnAttente(Connection connexion, OffsetDateTime maintenant) {
+        return Jdbc.unique(connexion, "SELECT EXISTS (SELECT 1 FROM invitation WHERE etat = 'EN_ATTENTE' AND expire_le > ?"
+                + " AND lower(email) = argos_email_courant())", Jdbc.parametres(maintenant), resultat -> resultat.getBoolean(1))
+                .orElse(false);
     }
 
-    static Optional<Compte> parSujet(Connection connexion, String sujet) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "SELECT id, sujet_oidc, nom_affiche, email, admin_plateforme, cree_le FROM compte WHERE sujet_oidc = ?")) {
-            requete.setString(1, sujet);
-            try (ResultSet resultat = requete.executeQuery()) {
-                if (!resultat.next()) {
-                    return Optional.empty();
-                }
-                return Optional.of(new Compte(resultat.getObject(1, UUID.class), resultat.getString(2), resultat.getString(3),
-                        resultat.getString(4), resultat.getBoolean(5), resultat.getObject(6, OffsetDateTime.class)));
-            }
-        }
+    static Optional<Compte> parSujet(Connection connexion, String sujet) {
+        return Jdbc.unique(connexion,
+                "SELECT id, sujet_oidc, nom_affiche, email, admin_plateforme, cree_le FROM compte WHERE sujet_oidc = ?",
+                Jdbc.parametres(sujet), resultat -> new Compte(resultat.getObject(1, UUID.class), resultat.getString(2),
+                        resultat.getString(3), resultat.getString(4), resultat.getBoolean(5),
+                        resultat.getObject(6, OffsetDateTime.class)));
     }
 
     private static String nomAffiche(IdentiteOidc identite) {

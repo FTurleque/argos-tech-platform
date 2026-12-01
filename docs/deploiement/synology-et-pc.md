@@ -298,6 +298,11 @@ Les migrations de base s'appliquent au démarrage d'Argos. Faites une sauvegarde
 
 La version majeure de PostgreSQL est épinglée dans `compose.yaml` (`postgres:18`) : une mise à jour ne la change pas. Si le service `postgres` reste arrêté avec le message « Démarrage refusé : le volume contient des données PostgreSQL… », l'image ne correspond plus aux données du volume : suivez [Monter de version majeure de PostgreSQL](#monter-de-version-majeure-de-postgresql), ou revenez à l'image nommée par le message.
 
+- **Corrélation différée** (migration V30) : la version à corrélation différée garde les signaux à corréler dans une
+  file persistante. La version précédente corrèle pendant la synchronisation, sans file : un signal dont la corrélation
+  est en cours à l'arrêt de cette version n'est corrélé qu'à sa prochaine modification. Mettre à jour en dehors d'une
+  synchronisation réduit ce risque.
+
 ## Lire les journaux et les métriques
 
 Choix d'observabilité : [ADR-0036](../architecture/adr/0036-pile-observabilite-serveur.md) ; exigences EXP-13 à EXP-15 de la fiche [`exploitation-plateforme`](../specifications/exploitation-plateforme.md).
@@ -454,6 +459,7 @@ Les recettes à dérouler avec cette installation sont dans [`recette-poste.md`]
 | `ARGOS_SMTP_STARTTLS` / `ARGOS_SMTP_TIMEOUT` | `REQUIRED` / `PT10S` | STARTTLS exigé et délai d'envoi |
 | `ARGOS_MAIL_FROM` | `argos@localhost` | expéditeur des e-mails |
 | `ARGOS_GITLAB_TOKEN` / `ARGOS_GITHUB_TOKEN` | vides | jetons de forge en lecture seule, facultatifs (GitLab `read_api`, GitHub à granularité fine) |
+| `ARGOS_NVD_API_KEY` | vide | clé d'API NVD facultative, secret ([demande de clé](https://nvd.nist.gov/developers/request-an-api-key)) : envoyée à NVD seul, jamais journalisée ; elle porte le débit de l'enrichissement de 5 à 50 requêtes par fenêtre de 30 secondes |
 | `ARGOS_GITHUB_PROPRIETAIRES_ADMIS` / `ARGOS_GITLAB_PROPRIETAIRES_ADMIS` | vides | propriétaires dont le serveur lit les dépôts avec son jeton, séparés par des virgules : comptes ou organisations GitHub, groupes GitLab (un groupe admet ses sous-groupes) ; voir « Portée des jetons de forge » |
 
 #### Portée des jetons de forge

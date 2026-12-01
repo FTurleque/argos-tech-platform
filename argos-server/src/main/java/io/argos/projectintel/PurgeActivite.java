@@ -10,6 +10,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
 import io.argos.horloge.LectureHeure;
 import io.argos.observabilite.TacheObservee;
 import io.quarkus.scheduler.Scheduled;
@@ -41,7 +42,7 @@ public class PurgeActivite {
     void planifiee() {
         try {
             purger(LectureHeure.jour(horloge));
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "purge de l'historique d'activité en échec");
         }
     }

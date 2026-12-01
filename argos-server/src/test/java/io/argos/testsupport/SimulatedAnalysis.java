@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
+import io.argos.impact.AnalyseIndisponible;
 import io.argos.impact.ComplementaryAnalysis;
 
 /**
@@ -44,7 +45,7 @@ public class SimulatedAnalysis implements ComplementaryAnalysis {
     public List<Suggestion> analyze(UUID signalId, List<UUID> deterministicImpactIds) {
         calls.add(signalId);
         if (mode == Mode.UNAVAILABLE) {
-            throw new IllegalStateException("fournisseur d'IA simulé indisponible");
+            throw new AnalyseIndisponible("fournisseur d'IA simulé indisponible");
         }
         return suggestions;
     }

@@ -16,6 +16,7 @@ import io.argos.ingestion.SourceSynchronizer;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.Mcp;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -37,6 +38,9 @@ class ContenuExterneMcpTest {
     @Inject
     SourceSynchronizer synchronisation;
 
+    @Inject
+    PassageCorrelation passageCorrelation;
+
     @BeforeEach
     void preparer() {
         baseDeTest.reset();
@@ -56,6 +60,7 @@ class ContenuExterneMcpTest {
                 """.formatted(CONSIGNE, details);
         Fixtures.stubOsv("GHSA-PIEGE", "2026-11-10T00:00:00Z", json);
         synchronisation.synchronize("OSV");
+        passageCorrelation.executer();
 
         ExtractableResponse<Response> reponse = Mcp.appeler("oscar", "search_signals",
                 Map.of("packages", List.of("pkg:maven/org.exemple/piege")));

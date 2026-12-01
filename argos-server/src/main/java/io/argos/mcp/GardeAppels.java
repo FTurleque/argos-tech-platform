@@ -17,6 +17,7 @@ import org.jboss.logging.Logger;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.commun.ErreurBase;
 import io.argos.commun.securite.Caller;
 import io.argos.commun.securite.CallerResolver;
 import io.argos.commun.securite.LimiteurDebit;
@@ -86,63 +87,78 @@ public class GardeAppels {
      */
     public <T> T appeler(String outil, Map<String, ?> parametres, Function<Caller, T> travail) {
         long debut = System.nanoTime();
-        String parametresJson = json(parametres);
-        Caller appelant = appelantAdmis(outil, parametresJson, debut);
-        return executer(outil, parametresJson, debut, appelant, travail);
+        AppelEnCours appel = new AppelEnCours(outil, json(parametres), debut);
+        Caller appelant = appelantAdmis(appel);
+        return executer(appel, appelant, travail);
+    }
+
+    /** Appel d'outil en cours : outil, paramètres journalisés et début ({@link System#nanoTime()}). */
+    private record AppelEnCours(String outil, String parametresJson, long debut) {
     }
 
     /**
      * Appelant courant, authentifié, associé à un compte Argos et sous sa limite de débit ; un refus est journalisé
      * puis signalé au client MCP.
      */
-    private Caller appelantAdmis(String outil, String parametresJson, long debut) {
+    private Caller appelantAdmis(AppelEnCours appel) {
         Caller appelant;
         try {
             appelant = appelants.current().orElseThrow(() -> new ToolCallException("NON_AUTHENTIFIE : jeton absent ou invalide."));
         } catch (InscriptionRefusee refusee) {
-            journalRefus.enregistrer(null, sujet(), ressource(outil), "INSCRIPTION_SUR_INVITATION");
-            journalAppels.enregistrer(null, sujet(), outil, parametresJson, millisecondes(debut), Issue.REFUS_ACCES);
+            journalRefus.enregistrer(null, sujet(), ressource(appel.outil()), "INSCRIPTION_SUR_INVITATION");
+            journaliser(appel, null, sujet(), Issue.REFUS_ACCES);
             throw new ToolCallException("NON_AUTORISE : aucun compte Argos n'est associé à ce jeton.");
         }
         UUID compte = appelant.accountId();
         if (!limiteur.admettre(compte)) {
-            journalRefus.enregistrer(compte, null, ressource(outil), "LIMITE_DEBIT");
-            journalAppels.enregistrer(compte, null, outil, parametresJson, millisecondes(debut), Issue.REFUS_LIMITE);
+            journalRefus.enregistrer(compte, null, ressource(appel.outil()), "LIMITE_DEBIT");
+            journaliser(appel, compte, Issue.REFUS_LIMITE);
             throw new ToolCallException("LIMITE_DEBIT : nombre maximal d'appels par minute atteint, réessayez plus tard.");
         }
         return appelant;
     }
 
     /** Exécute la lecture métier pour l'appelant admis ; son issue est journalisée et ses erreurs traduites. */
-    private <T> T executer(String outil, String parametresJson, long debut, Caller appelant, Function<Caller, T> travail) {
+    private <T> T executer(AppelEnCours appel, Caller appelant, Function<Caller, T> travail) {
         UUID compte = appelant.accountId();
         try {
             T resultat = travail.apply(appelant);
-            journalAppels.enregistrer(compte, null, outil, parametresJson, millisecondes(debut), Issue.SUCCES);
+            journaliser(appel, compte, Issue.SUCCES);
             return resultat;
         } catch (ParametreInvalide invalide) {
-            journalAppels.enregistrer(compte, null, outil, parametresJson, millisecondes(debut), Issue.PARAMETRES_INVALIDES);
+            journaliser(appel, compte, Issue.PARAMETRES_INVALIDES);
             throw new ToolCallException("PARAMETRES_INVALIDES : " + invalide.getMessage());
         } catch (AccesRefuse refus) {
-            journalRefus.enregistrer(compte, null, ressource(outil), refus.motif().name());
-            journalAppels.enregistrer(compte, null, outil, parametresJson, millisecondes(debut), Issue.REFUS_ACCES);
+            journalRefus.enregistrer(compte, null, ressource(appel.outil()), refus.motif().name());
+            journaliser(appel, compte, Issue.REFUS_ACCES);
             throw new ToolCallException("INTROUVABLE : ressource introuvable dans votre périmètre.");
         } catch (Introuvable introuvable) {
             // Ressource inexistante : même réponse qu'un refus, sans entrée au journal des refus.
-            journalAppels.enregistrer(compte, null, outil, parametresJson, millisecondes(debut), Issue.INTROUVABLE);
+            journaliser(appel, compte, Issue.INTROUVABLE);
             throw new ToolCallException("INTROUVABLE : ressource introuvable dans votre périmètre.");
-        } catch (IllegalStateException erreur) {
-            LOG.errorf(erreur, "Échec de l'outil MCP %s", outil);
-            journalAppels.enregistrer(compte, null, outil, parametresJson, millisecondes(debut), Issue.ERREUR);
+        } catch (ErreurBase erreur) {
+            LOG.errorf(erreur, "Échec de l'outil MCP %s", appel.outil());
+            journaliser(appel, compte, Issue.ERREUR);
             throw new ToolCallException(
                     "INDISPONIBLE : Argos ne peut pas répondre pour le moment ; aucune donnée partielle n'est renvoyée.");
         } catch (RuntimeException imprevue) {
             // Frontière d'erreur (arc42 §8.5) : l'appel est journalisé en erreur avec sa cause, puis l'erreur imprévue est
             // relancée à l'extension MCP, qui répond par une erreur de protocole sans donnée partielle (MCP-08-S2).
-            LOG.errorf(imprevue, "Erreur imprévue de l'outil MCP %s", outil);
-            journalAppels.enregistrer(compte, null, outil, parametresJson, millisecondes(debut), Issue.ERREUR);
+            LOG.errorf(imprevue, "Erreur imprévue de l'outil MCP %s", appel.outil());
+            journaliser(appel, compte, Issue.ERREUR);
             throw imprevue;
         }
+    }
+
+    /** Inscrit au journal des appels l'issue de l'appel d'un compte. */
+    private void journaliser(AppelEnCours appel, UUID compte, Issue issue) {
+        journaliser(appel, compte, null, issue);
+    }
+
+    /** Inscrit au journal des appels l'issue de l'appel, avec le sujet OIDC d'un appelant sans compte. */
+    private void journaliser(AppelEnCours appel, UUID compte, String sujetOidc, Issue issue) {
+        journalAppels.enregistrer(new JournalAppelsMcp.Appel(compte, sujetOidc, appel.outil(), appel.parametresJson(),
+                millisecondes(appel.debut()), issue));
     }
 
     /** Ressource inscrite au journal des refus : protocole et outil, sans paramètre (ACC-06). */

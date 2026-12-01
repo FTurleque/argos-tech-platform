@@ -19,6 +19,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.Config;
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
 import io.argos.observabilite.TacheObservee;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -108,7 +109,7 @@ public class PurgesConservation {
             compteur(METRIQUE_LIGNES, "Lignes supprimées par la purge de conservation", regle.nom()).increment(supprimees);
             LOG.infof("conservation %s : %d ligne(s) antérieure(s) au %s supprimée(s)", regle.nom(), supprimees, limite);
             return new Bilan(regle.nom(), limite, supprimees, true);
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             compteur(METRIQUE_ECHECS, "Règles de conservation en échec", regle.nom()).increment();
             LOG.errorf(erreur, "conservation %s : purge en échec", regle.nom());
             return new Bilan(regle.nom(), limite, 0, false);

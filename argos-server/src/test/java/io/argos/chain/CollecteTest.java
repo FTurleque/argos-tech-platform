@@ -31,6 +31,7 @@ import io.argos.signal.SignalQueries;
 import io.argos.signal.SignalRecorder;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -50,6 +51,9 @@ class CollecteTest {
 
     @Inject
     SourceSynchronizer synchronizer;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     @Inject
     SignalQueries signals;
@@ -95,6 +99,7 @@ class CollecteTest {
         Fixtures.stubOsv("GHSA-jfh8-c2jp-5v3q", "2025-10-22T19:37:02.616807Z", raw);
 
         SourceSynchronizer.SyncReport report = synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
 
         assertEquals("SUCCEEDED", report.state());
         assertEquals(1, report.created());
@@ -125,9 +130,11 @@ class CollecteTest {
                 "pkg:maven/org.exemple/lib", "0", "1.3.0");
         Fixtures.stubOsv("GHSA-0001", "2026-11-01T00:00:00Z", json);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         String updatedAt = baseDeTest.string("SELECT updated_at::text FROM signal");
 
         SourceSynchronizer.SyncReport second = synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
 
         assertEquals("SUCCEEDED", second.state());
         assertEquals(0, second.created() + second.updated() + second.unchanged());
@@ -150,6 +157,7 @@ class CollecteTest {
                 "pkg:maven/org.exemple/lib", "0", "1.4.0");
         Fixtures.stubOsv("GHSA-0002", "2026-11-05T00:00:00Z", avisV2);
         SourceSynchronizer.SyncReport report = synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
 
         assertEquals(1, report.updated());
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM signal"));
@@ -207,6 +215,7 @@ class CollecteTest {
                 "GHSA-000C", "2026-11-03T00:00:00Z", avisC);
 
         SourceSynchronizer.SyncReport report = synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
 
         assertEquals("SUCCEEDED", report.state());
         assertEquals(2, report.created());
@@ -242,12 +251,14 @@ class CollecteTest {
                 "pkg:maven/org.exemple/lib", "0", "1.3.0");
         Fixtures.stubOsv("GHSA-0102", "2026-11-01T00:00:00Z", avisV1);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM project_impact"), "1.3.5 hors de la plage < 1.3.0");
 
         String avisV2 = Fixtures.osv("GHSA-0102", "2026-11-05T00:00:00Z", "Maven", "org.exemple:lib",
                 "pkg:maven/org.exemple/lib", "0", "1.4.0");
         Fixtures.stubOsv("GHSA-0102", "2026-11-05T00:00:00Z", avisV2);
         SourceSynchronizer.SyncReport report = synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
 
         assertEquals(1, report.updated());
         assertEquals(2, baseDeTest.count("SELECT count(*) FROM signal_version"));
@@ -275,11 +286,13 @@ class CollecteTest {
                 "pkg:maven/org.exemple/lib", "0", "1.3.0");
         Fixtures.stubOsv("GHSA-0106", "2026-11-01T00:00:00Z", avisV1);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         String premiere = baseDeTest.string("SELECT current_version_id::text FROM signal");
         String avisV2 = Fixtures.osv("GHSA-0106", "2026-11-05T00:00:00Z", "Maven", "org.exemple:lib",
                 "pkg:maven/org.exemple/lib", "0", "1.4.0");
         Fixtures.stubOsv("GHSA-0106", "2026-11-05T00:00:00Z", avisV2);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_impact WHERE state = 'OUVERT'"), "1.3.5 dans la plage < 1.4.0");
 
         // La source corrige l'avis et revient à la plage < 1.3.0 (même contenu normalisé que v1, autre date).
@@ -287,6 +300,7 @@ class CollecteTest {
                 "pkg:maven/org.exemple/lib", "0", "1.3.0");
         Fixtures.stubOsv("GHSA-0106", "2026-11-07T00:00:00Z", avisV3);
         SourceSynchronizer.SyncReport report = synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
 
         assertEquals(1, report.updated());
         assertEquals(2, baseDeTest.count("SELECT count(*) FROM signal_version"), "aucune version dupliquée (INV-A1)");

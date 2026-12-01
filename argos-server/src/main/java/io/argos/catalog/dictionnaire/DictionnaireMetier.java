@@ -1,11 +1,8 @@
 package io.argos.catalog.dictionnaire;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -14,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -23,8 +21,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import io.argos.workspace.LectureMembres;
+import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
-import io.argos.commun.ErreurBase;
 import io.argos.commun.ContexteBase;
 import io.argos.commun.ContexteBase.Contexte;
 import io.argos.commun.DonneeInvalide;
@@ -50,8 +48,11 @@ public class DictionnaireMetier {
     public static final int REGLES_MAX = 200;
     /** Longueur maximale de la valeur d'une règle. */
     private static final int VALEUR_MAX = 200;
+    /** Longueur maximale du libellé d'un domaine. */
+    private static final int LIBELLE_MAX = 200;
     public static final int DOMAINES_MAX = 100;
     public static final int EXPERTS_MAX = 50;
+    private static final String DOMAINE_INTROUVABLE = "Domaine introuvable.";
 
     /** Type de règle de rattachement déterministe (REG-02). */
     public enum TypeRegle {
@@ -119,25 +120,19 @@ public class DictionnaireMetier {
     public Domaine enregistrerDomaine(UUID compte, UUID espace, String code, String libelle) {
         String codeNormalise = code(code);
         String libelleNormalise = libelle == null ? "" : libelle.strip();
-        if (libelleNormalise.isEmpty() || libelleNormalise.length() > 200) {
-            throw new DonneeInvalide("DONNEE_INVALIDE", "Indiquez un libellé de 1 à 200 caractères.", "libelle");
+        if (libelleNormalise.isEmpty() || libelleNormalise.length() > LIBELLE_MAX) {
+            throw new DonneeInvalide("DONNEE_INVALIDE", "Indiquez un libellé de 1 à " + LIBELLE_MAX + " caractères.", "libelle");
         }
         return base.executer(new Contexte(compte, null, espace), connexion -> {
-            if (compter(connexion, espace) >= DOMAINES_MAX && trouver(connexion, espace, codeNormalise) == null) {
+            if (compter(connexion, espace) >= DOMAINES_MAX && trouver(connexion, espace, codeNormalise).isEmpty()) {
                 throw new DonneeInvalide("DONNEE_INVALIDE", DOMAINES_MAX + " domaines au plus par espace.", "code");
             }
-            try (PreparedStatement requete = connexion.prepareStatement("""
+            Jdbc.modifier(connexion, """
                     INSERT INTO domaine_metier (espace_id, code, libelle, modifie_par, modifie_le)
                     VALUES (?, ?, ?, argos_compte_courant(), ?)
                     ON CONFLICT (espace_id, code) DO UPDATE
                     SET libelle = excluded.libelle, modifie_par = excluded.modifie_par, modifie_le = excluded.modifie_le
-                    """)) {
-                requete.setObject(1, espace);
-                requete.setString(2, codeNormalise);
-                requete.setString(3, libelleNormalise);
-                requete.setTimestamp(4, Timestamp.from(horloge.instant()));
-                requete.executeUpdate();
-            }
+                    """, Jdbc.parametres(espace, codeNormalise, libelleNormalise, Conversions.utc(horloge.instant())));
             return exiger(connexion, espace, codeNormalise);
         });
     }
@@ -146,14 +141,12 @@ public class DictionnaireMetier {
     public void supprimerDomaine(UUID compte, UUID espace, String code) {
         String codeNormalise = code(code);
         base.executer(new Contexte(compte, null, espace), connexion -> {
-            try (PreparedStatement requete = connexion.prepareStatement("DELETE FROM domaine_metier WHERE espace_id = ? AND code = ?")) {
-                requete.setObject(1, espace);
-                requete.setString(2, codeNormalise);
-                if (requete.executeUpdate() == 0) {
-                    throw new Introuvable("Domaine introuvable.");
-                }
+            int supprimes = Jdbc.modifier(connexion, "DELETE FROM domaine_metier WHERE espace_id = ? AND code = ?",
+                    Jdbc.parametres(espace, codeNormalise));
+            if (supprimes == 0) {
+                throw new Introuvable(DOMAINE_INTROUVABLE);
             }
-            return null;
+            return supprimes;
         });
     }
 
@@ -163,27 +156,14 @@ public class DictionnaireMetier {
         Set<Regle> valides = valider(regles);
         return base.executer(new Contexte(compte, null, espace), connexion -> {
             exiger(connexion, espace, codeNormalise);
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "DELETE FROM regle_dictionnaire WHERE espace_id = ? AND domaine = ?")) {
-                requete.setObject(1, espace);
-                requete.setString(2, codeNormalise);
-                requete.executeUpdate();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement("""
+            Jdbc.modifier(connexion, "DELETE FROM regle_dictionnaire WHERE espace_id = ? AND domaine = ?",
+                    Jdbc.parametres(espace, codeNormalise));
+            OffsetDateTime maintenant = Conversions.utc(horloge.instant());
+            Jdbc.modifierParLot(connexion, """
                     INSERT INTO regle_dictionnaire (espace_id, domaine, type, valeur, modifie_par, modifie_le)
                     VALUES (?, ?, ?, ?, argos_compte_courant(), ?)
-                    """)) {
-                Timestamp maintenant = Timestamp.from(horloge.instant());
-                for (Regle regle : valides) {
-                    requete.setObject(1, espace);
-                    requete.setString(2, codeNormalise);
-                    requete.setString(3, regle.type().name());
-                    requete.setString(4, regle.valeur());
-                    requete.setTimestamp(5, maintenant);
-                    requete.addBatch();
-                }
-                requete.executeBatch();
-            }
+                    """, valides,
+                    regle -> Jdbc.parametres(espace, codeNormalise, regle.type().name(), regle.valeur(), maintenant));
             return exiger(connexion, espace, codeNormalise);
         });
     }
@@ -206,25 +186,13 @@ public class DictionnaireMetier {
                             "Un expert doit être membre contributeur ou administrateur de l'espace.", "comptes");
                 }
             }
-            try (PreparedStatement requete = connexion.prepareStatement("DELETE FROM expert_domaine WHERE espace_id = ? AND domaine = ?")) {
-                requete.setObject(1, espace);
-                requete.setString(2, codeNormalise);
-                requete.executeUpdate();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement("""
+            Jdbc.modifier(connexion, "DELETE FROM expert_domaine WHERE espace_id = ? AND domaine = ?",
+                    Jdbc.parametres(espace, codeNormalise));
+            OffsetDateTime maintenant = Conversions.utc(horloge.instant());
+            Jdbc.modifierParLot(connexion, """
                     INSERT INTO expert_domaine (espace_id, domaine, compte_id, modifie_par, modifie_le)
                     VALUES (?, ?, ?, argos_compte_courant(), ?)
-                    """)) {
-                Timestamp maintenant = Timestamp.from(horloge.instant());
-                for (UUID expert : distincts) {
-                    requete.setObject(1, espace);
-                    requete.setString(2, codeNormalise);
-                    requete.setObject(3, expert);
-                    requete.setTimestamp(4, maintenant);
-                    requete.addBatch();
-                }
-                requete.executeBatch();
-            }
+                    """, distincts, expert -> Jdbc.parametres(espace, codeNormalise, expert, maintenant));
             return exiger(connexion, espace, codeNormalise);
         });
     }
@@ -233,19 +201,12 @@ public class DictionnaireMetier {
 
     /** Dictionnaires de tous les espaces qui ont au moins un domaine (qualification des textes). */
     public List<DictionnaireEspace> dictionnaires() {
-        try (Connection connexion = dataSource.getConnection()) {
-            List<UUID> espaces = new ArrayList<>();
-            try (PreparedStatement requete = connexion.prepareStatement("SELECT DISTINCT espace_id FROM domaine_metier ORDER BY espace_id");
-                    ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    espaces.add(resultat.getObject(1, UUID.class));
-                }
-            }
+        return Jdbc.surConnexion(dataSource, "lecture des dictionnaires métier impossible", connexion -> {
+            List<UUID> espaces = Jdbc.lister(connexion, "SELECT DISTINCT espace_id FROM domaine_metier ORDER BY espace_id",
+                    Jdbc.sansParametre(), resultat -> resultat.getObject(1, UUID.class));
             Map<UUID, List<Domaine>> parEspace = lire(connexion, espaces);
             return espaces.stream().map(espace -> new DictionnaireEspace(espace, parEspace.getOrDefault(espace, List.of()))).toList();
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des dictionnaires métier impossible", erreur);
-        }
+        });
     }
 
     /**
@@ -260,10 +221,8 @@ public class DictionnaireMetier {
         List<UUID> designes = jdbc.lister("""
                 SELECT DISTINCT compte_id FROM expert_domaine WHERE espace_id = ? AND domaine = ANY (?)
                 ORDER BY compte_id
-                """, requete -> {
-                    requete.setObject(1, espace);
-                    requete.setArray(2, requete.getConnection().createArrayOf("varchar", domaines.toArray()));
-                }, resultat -> resultat.getObject(1, UUID.class));
+                """, Jdbc.parametres(espace, new Jdbc.Tableau("varchar", domaines)),
+                resultat -> resultat.getObject(1, UUID.class));
         for (LectureMembres.Contributeur contributeur : membres.contributeurs(espace, designes)) {
             expertsEffectifs.add(new Expert(contributeur.compteId(), contributeur.email()));
         }
@@ -316,78 +275,71 @@ public class DictionnaireMetier {
         return new Regle(regle.type(), valeur);
     }
 
-    private static int compter(Connection connexion, UUID espace) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement("SELECT count(*) FROM domaine_metier WHERE espace_id = ?")) {
-            requete.setObject(1, espace);
-            try (ResultSet resultat = requete.executeQuery()) {
-                resultat.next();
-                return resultat.getInt(1);
-            }
-        }
+    private static int compter(Connection connexion, UUID espace) {
+        return Jdbc.unique(connexion, "SELECT count(*) FROM domaine_metier WHERE espace_id = ?", Jdbc.parametres(espace),
+                resultat -> resultat.getInt(1)).orElse(0);
     }
 
-    private static Domaine exiger(Connection connexion, UUID espace, String code) throws SQLException {
-        Domaine domaine = trouver(connexion, espace, code);
-        if (domaine == null) {
-            throw new Introuvable("Domaine introuvable.");
-        }
-        return domaine;
+    private static Domaine exiger(Connection connexion, UUID espace, String code) {
+        return trouver(connexion, espace, code).orElseThrow(() -> new Introuvable(DOMAINE_INTROUVABLE));
     }
 
-    private static Domaine trouver(Connection connexion, UUID espace, String code) throws SQLException {
+    private static Optional<Domaine> trouver(Connection connexion, UUID espace, String code) {
         return lire(connexion, List.of(espace)).getOrDefault(espace, List.of()).stream()
-                .filter(domaine -> domaine.code().equals(code)).findFirst().orElse(null);
+                .filter(domaine -> domaine.code().equals(code)).findFirst();
     }
 
     /** Domaines des espaces, avec leurs règles et leurs experts (lus selon le contexte de la connexion). */
-    private static Map<UUID, List<Domaine>> lire(Connection connexion, List<UUID> espaces) throws SQLException {
-        Map<UUID, Map<String, String>> libelles = new LinkedHashMap<>();
-        Map<String, List<Regle>> regles = new LinkedHashMap<>();
-        Map<String, List<Expert>> experts = new LinkedHashMap<>();
+    private static Map<UUID, List<Domaine>> lire(Connection connexion, List<UUID> espaces) {
         if (espaces.isEmpty()) {
             return Map.of();
         }
-        java.sql.Array tableau = connexion.createArrayOf("uuid", espaces.toArray());
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "SELECT espace_id, code, libelle FROM domaine_metier WHERE espace_id = ANY (?) ORDER BY espace_id, code")) {
-            requete.setArray(1, tableau);
-            try (ResultSet lignes = requete.executeQuery()) {
-                while (lignes.next()) {
-                    libelles.computeIfAbsent(lignes.getObject(1, UUID.class), cle -> new LinkedHashMap<>())
-                            .put(lignes.getString(2), lignes.getString(3));
-                }
-            }
-        }
-        try (PreparedStatement requete = connexion.prepareStatement("""
+        Jdbc.Liaison parEspaces = Jdbc.parametres(new Jdbc.Tableau("uuid", espaces));
+        Map<UUID, Map<String, String>> libelles = libelles(connexion, parEspaces);
+        Map<CleDomaine, List<Regle>> regles = regles(connexion, parEspaces);
+        Map<CleDomaine, List<Expert>> experts = experts(connexion, parEspaces);
+        Map<UUID, List<Domaine>> parEspace = new LinkedHashMap<>();
+        libelles.forEach((espace, domaines) -> domaines.forEach((code, libelle) -> parEspace
+                .computeIfAbsent(espace, cle -> new ArrayList<>())
+                .add(new Domaine(code, libelle, regles.getOrDefault(new CleDomaine(espace, code), List.of()),
+                        experts.getOrDefault(new CleDomaine(espace, code), List.of())))));
+        return parEspace;
+    }
+
+    /** Domaine d'un espace, clé de ses règles et de ses experts. */
+    private record CleDomaine(UUID espace, String code) {
+    }
+
+    private static Map<UUID, Map<String, String>> libelles(Connection connexion, Jdbc.Liaison parEspaces) {
+        Map<UUID, Map<String, String>> libelles = new LinkedHashMap<>();
+        Jdbc.lister(connexion, "SELECT espace_id, code, libelle FROM domaine_metier WHERE espace_id = ANY (?) ORDER BY espace_id, code",
+                parEspaces, lignes -> Map.entry(new CleDomaine(lignes.getObject(1, UUID.class), lignes.getString(2)),
+                        lignes.getString(3)))
+                .forEach(ligne -> libelles.computeIfAbsent(ligne.getKey().espace(), cle -> new LinkedHashMap<>())
+                        .put(ligne.getKey().code(), ligne.getValue()));
+        return libelles;
+    }
+
+    private static Map<CleDomaine, List<Regle>> regles(Connection connexion, Jdbc.Liaison parEspaces) {
+        Map<CleDomaine, List<Regle>> regles = new LinkedHashMap<>();
+        Jdbc.lister(connexion, """
                 SELECT espace_id, domaine, type, valeur FROM regle_dictionnaire WHERE espace_id = ANY (?)
                 ORDER BY espace_id, domaine, type, valeur
-                """)) {
-            requete.setArray(1, tableau);
-            try (ResultSet lignes = requete.executeQuery()) {
-                while (lignes.next()) {
-                    regles.computeIfAbsent(lignes.getObject(1, UUID.class) + "|" + lignes.getString(2), cle -> new ArrayList<>())
-                            .add(new Regle(TypeRegle.valueOf(lignes.getString(3)), lignes.getString(4)));
-                }
-            }
-        }
-        try (PreparedStatement requete = connexion.prepareStatement("""
+                """, parEspaces, lignes -> Map.entry(new CleDomaine(lignes.getObject(1, UUID.class), lignes.getString(2)),
+                        new Regle(TypeRegle.valueOf(lignes.getString(3)), lignes.getString(4))))
+                .forEach(ligne -> regles.computeIfAbsent(ligne.getKey(), cle -> new ArrayList<>()).add(ligne.getValue()));
+        return regles;
+    }
+
+    private static Map<CleDomaine, List<Expert>> experts(Connection connexion, Jdbc.Liaison parEspaces) {
+        Map<CleDomaine, List<Expert>> experts = new LinkedHashMap<>();
+        Jdbc.lister(connexion, """
                 SELECT x.espace_id, x.domaine, x.compte_id, co.email FROM expert_domaine x
                 LEFT JOIN compte co ON co.id = x.compte_id
                 WHERE x.espace_id = ANY (?) ORDER BY x.espace_id, x.domaine, co.email
-                """)) {
-            requete.setArray(1, tableau);
-            try (ResultSet lignes = requete.executeQuery()) {
-                while (lignes.next()) {
-                    experts.computeIfAbsent(lignes.getObject(1, UUID.class) + "|" + lignes.getString(2), cle -> new ArrayList<>())
-                            .add(new Expert(lignes.getObject(3, UUID.class), lignes.getString(4)));
-                }
-            }
-        }
-        Map<UUID, List<Domaine>> resultat = new LinkedHashMap<>();
-        libelles.forEach((espace, domaines) -> domaines.forEach((code, libelle) -> resultat
-                .computeIfAbsent(espace, cle -> new ArrayList<>())
-                .add(new Domaine(code, libelle, regles.getOrDefault(espace + "|" + code, List.of()),
-                        experts.getOrDefault(espace + "|" + code, List.of())))));
-        return resultat;
+                """, parEspaces, lignes -> Map.entry(new CleDomaine(lignes.getObject(1, UUID.class), lignes.getString(2)),
+                        new Expert(lignes.getObject(3, UUID.class), lignes.getString(4))))
+                .forEach(ligne -> experts.computeIfAbsent(ligne.getKey(), cle -> new ArrayList<>()).add(ligne.getValue()));
+        return experts;
     }
 }

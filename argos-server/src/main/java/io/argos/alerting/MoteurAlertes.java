@@ -35,6 +35,7 @@ import io.quarkus.runtime.LaunchMode;
 import io.quarkus.runtime.StartupEvent;
 
 import io.argos.commun.Conversions;
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.impact.ImpactQueries;
 import io.argos.execution.ExecuteurBorne;
@@ -150,7 +151,7 @@ public class MoteurAlertes {
     private void evaluerOuJournaliser(ImpactsRecorded evenement) {
         try {
             evaluer(evenement, horloge.instant());
-        } catch (IllegalStateException | QuarkusTransactionException erreur) {
+        } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "évaluation des alertes du signal %s en échec", evenement.signalId());
         }
     }

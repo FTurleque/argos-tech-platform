@@ -28,6 +28,7 @@ import org.jboss.logging.Logger;
 
 import io.argos.commun.ContexteBase;
 import io.argos.commun.Conversions;
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.execution.PublicationAsynchrone;
 import io.argos.observabilite.ErreursImprevues;
@@ -121,12 +122,12 @@ public class RadarProjets {
         ErreursImprevues imprevues = new ErreursImprevues();
         try {
             produits = cycles.synchroniser(referentiel.produitsSuivis(), maintenant);
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             // La dette se calcule alors sur le calendrier déjà connu.
             LOG.errorf(erreur, "synchronisation du calendrier en échec");
             produits = Map.of();
         } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "synchronisation du calendrier interrompue par une erreur imprévue");
+            ErreursImprevues.journaliser(LOG, imprevue, "synchronisation du calendrier interrompue par une erreur imprévue");
             produits = Map.of();
             imprevues.retenir(imprevue);
         }
@@ -145,7 +146,7 @@ public class RadarProjets {
         List<UUID> espaces;
         try {
             espaces = referentiel.espacesSuivis();
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "lecture des espaces suivis par le radar impossible");
             return 0;
         }
@@ -153,7 +154,7 @@ public class RadarProjets {
         for (UUID espace : espaces) {
             try {
                 creees += enregistrerDettes(espace, aujourdhui, maintenant);
-            } catch (IllegalStateException erreur) {
+            } catch (ErreurBase erreur) {
                 LOG.errorf(erreur, "dettes de version de l'espace %s en échec", espace);
             } catch (RuntimeException imprevue) {
                 LOG.errorf(imprevue, "dettes de version de l'espace %s interrompues par une erreur imprévue", espace);
@@ -242,7 +243,7 @@ public class RadarProjets {
                         changement.ancienStatut().name(), changement.ancienneVersion(), changement.statut().name(),
                         changement.versionRecommandee(), changement.justification(), projets, changement.historiqueId()));
             }
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "annonce du changement de standard %s en échec", changement.cle());
         }
     }

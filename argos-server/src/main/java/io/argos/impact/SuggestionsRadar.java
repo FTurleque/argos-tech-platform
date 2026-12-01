@@ -20,6 +20,7 @@ import io.argos.catalog.standard.ReferentielEspace;
 import io.argos.catalog.standard.ReferentielStandards;
 import io.argos.catalog.standard.ReferentielStandardsEnBase;
 import io.argos.catalog.standard.ReferentielStandardsEnBase.TechnologieSuivie;
+import io.argos.commun.ErreurBase;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.releaseradar.CalendrierSorties;
 
@@ -83,7 +84,7 @@ public class SuggestionsRadar {
                 }
             }
             return enregistrees;
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "suggestions du référentiel de l'espace %s en échec", espace);
             return 0;
         } catch (RuntimeException imprevue) {

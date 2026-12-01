@@ -22,6 +22,7 @@ import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.Asynchrone;
 import io.argos.testsupport.TestDb;
@@ -82,6 +83,9 @@ class EchecSmtpTest {
     SourceSynchronizer synchronizer;
 
     @Inject
+    PassageCorrelation passageCorrelation;
+
+    @Inject
     EnvoiAlertes envoi;
 
     private UUID spaceA;
@@ -108,6 +112,7 @@ class EchecSmtpTest {
         Fixtures.stubOsv("GHSA-SMTP", "2026-11-10T00:00:00Z", json);
         Instant instantDepart = Instant.now();
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         asynchrone.attendre();
 
         // Première tentative au passage de la tâche d'envoi qui suit l'émission (ALR-10-S2) : échec, nouvelle

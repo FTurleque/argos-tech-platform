@@ -13,6 +13,7 @@ import org.eclipse.microprofile.health.HealthCheckResponse;
 import org.eclipse.microprofile.health.HealthCheckResponseBuilder;
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
 import io.argos.observabilite.SanteDetaillee;
 import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -63,7 +64,7 @@ public class SanteSources implements HealthCheck {
         List<SyncStore.SourceState> sources;
         try {
             sources = lireEtReleverJauges();
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.warnf(erreur, "contrôle %s : état des sources illisible", NOM);
             return reponse.withData("etat", "illisible").build();
         }

@@ -18,6 +18,7 @@ public class ProfilObservabilite implements QuarkusTestProfile {
 
     /** Propriétés de planification des tâches de production, toutes désactivées dans ce profil. */
     static final List<String> PLANIFICATIONS = List.of("argos.ingestion.planification.cadence",
+            "argos.correlation.cadence",
             "argos.inventory.import.cron", "argos.alerting.resume-quotidien.cron",
             "argos.alerting.resume-hebdomadaire.cron", "argos.alerting.envoi.intervalle", "argos.veille-web.cadence",
             "argos.radar.tache.cron", "argos.activite.cadence", "argos.activite.purge.cron",

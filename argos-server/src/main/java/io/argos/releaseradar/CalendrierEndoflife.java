@@ -1,9 +1,5 @@
 package io.argos.releaseradar;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -23,6 +19,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import io.argos.catalog.standard.ReferentielStandardsEnBase;
+import io.argos.commun.Jdbc;
 
 /**
  * Calendrier des sorties issu de la copie locale d'endoflife.date ({@link CyclesDeVie}). Une
@@ -146,21 +143,13 @@ public class CalendrierEndoflife implements CalendrierSorties {
         if (produits.isEmpty()) {
             return resultat;
         }
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement("""
+        Jdbc.surConnexion(dataSource, "lecture du calendrier impossible", connexion -> Jdbc.lister(connexion, """
                 SELECT produit, cycle, sortie_le, fin_support_le, derniere_version, derniere_version_le FROM cycle_vie
                 WHERE produit = ANY (?) ORDER BY produit, cycle
-                """)) {
-            requete.setArray(1, connexion.createArrayOf("varchar", new LinkedHashSet<>(produits).toArray()));
-            try (ResultSet lignes = requete.executeQuery()) {
-                while (lignes.next()) {
-                    LigneCycle ligne = new LigneCycle(lignes.getString(1), lignes.getString(2), lignes.getObject(3, LocalDate.class),
-                            lignes.getObject(4, LocalDate.class), lignes.getString(5), lignes.getObject(6, LocalDate.class));
-                    resultat.computeIfAbsent(ligne.produit(), produit -> new ArrayList<>()).add(ligne);
-                }
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture du calendrier impossible", erreur);
-        }
+                """, Jdbc.parametres(new Jdbc.Tableau("varchar", new LinkedHashSet<>(produits))),
+                lignes -> new LigneCycle(lignes.getString(1), lignes.getString(2), lignes.getObject(3, LocalDate.class),
+                        lignes.getObject(4, LocalDate.class), lignes.getString(5), lignes.getObject(6, LocalDate.class))))
+                .forEach(ligne -> resultat.computeIfAbsent(ligne.produit(), produit -> new ArrayList<>()).add(ligne));
         return resultat;
     }
 }

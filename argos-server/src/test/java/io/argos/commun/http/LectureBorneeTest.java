@@ -48,9 +48,9 @@ class LectureBorneeTest {
     @Test
     void laCopieVersUnFichierEstBornee() throws IOException {
         Path cible = dossier.resolve("archive.zip");
-        assertEquals(10, LectureBornee.copier(new ByteArrayInputStream(DIX_OCTETS), cible, 10));
+        assertEquals(10, LectureBornee.copier(new ByteArrayInputStream(DIX_OCTETS), cible, 10, () -> { }));
         assertArrayEquals(DIX_OCTETS, Files.readAllBytes(cible));
         assertThrows(ReponseTropVolumineuse.class,
-                () -> LectureBornee.copier(new ByteArrayInputStream(DIX_OCTETS), dossier.resolve("autre.zip"), 5));
+                () -> LectureBornee.copier(new ByteArrayInputStream(DIX_OCTETS), dossier.resolve("autre.zip"), 5, () -> { }));
     }
 }

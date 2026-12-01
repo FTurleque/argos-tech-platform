@@ -50,10 +50,20 @@ public final class LectureBornee {
         return nombre;
     }
 
-    /** Copie le corps dans {@code cible} (remplacé), au plus {@code tailleMax} octets ; renvoie la taille copiée. */
-    public static long copier(InputStream flux, Path cible, long tailleMax) throws IOException {
+    /**
+     * Copie le corps dans {@code cible} (remplacé), au plus {@code tailleMax} octets, en appelant {@code progression}
+     * après chaque tampon écrit ; renvoie la taille copiée.
+     */
+    public static long copier(InputStream flux, Path cible, long tailleMax, Runnable progression) throws IOException {
         try (InputStream borne = new FluxBorne(flux, tailleMax); OutputStream sortie = Files.newOutputStream(cible)) {
-            return borne.transferTo(sortie);
+            byte[] tampon = new byte[TAMPON];
+            long copies = 0;
+            for (int lus = borne.read(tampon); lus >= 0; lus = borne.read(tampon)) {
+                sortie.write(tampon, 0, lus);
+                copies += lus;
+                progression.run();
+            }
+            return copies;
         }
     }
 

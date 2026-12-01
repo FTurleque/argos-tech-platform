@@ -26,6 +26,7 @@ import io.argos.inventory.ProjectDirectory;
 import io.argos.scm.RepositoryRef;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.TestDb;
@@ -68,6 +69,9 @@ class RecorrelationImportTest {
     SourceSynchronizer synchronizer;
 
     @Inject
+    PassageCorrelation passageCorrelation;
+
+    @Inject
     ImpactQueries impacts;
 
     private UUID espace;
@@ -91,6 +95,7 @@ class RecorrelationImportTest {
         String json = Fixtures.osv(id, "2026-11-10T00:00:00Z", "Maven", "org.exemple:lib", LIB, "0", "2.0.0");
         Fixtures.stubOsv(id, "2026-11-10T00:00:00Z", json);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         return baseDeTest.uuid("SELECT id FROM signal WHERE external_id = '" + id + "'");
     }
 

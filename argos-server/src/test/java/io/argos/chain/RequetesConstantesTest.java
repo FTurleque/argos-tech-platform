@@ -31,6 +31,7 @@ import io.argos.testsupport.Api;
 import io.argos.testsupport.Asynchrone;
 import io.argos.testsupport.CompteurInstructions;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.RadarFixtures;
 import io.argos.testsupport.RadarFixtures.Cycle;
 import io.argos.testsupport.StubServer;
@@ -71,6 +72,9 @@ class RequetesConstantesTest {
 
     @Inject
     SourceSynchronizer synchroniseur;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     @Inject
     CorrelationEngine correlation;
@@ -117,6 +121,7 @@ class RequetesConstantesTest {
         }
         Fixtures.stubOsv(avis, modifies);
         synchroniseur.synchronize("OSV");
+        passageCorrelation.executer();
         asynchrone.attendre();
     }
 
@@ -182,6 +187,7 @@ class RequetesConstantesTest {
                 .replace("\"severity\":\"HIGH\"", "\"severity\":\"CRITICAL\"");
         Fixtures.stubOsv("GHSA-VOL-ALERTES", "2026-11-10T00:00:00Z", json);
         synchroniseur.synchronize("OSV");
+        passageCorrelation.executer();
         asynchrone.attendre();
         UUID signal = baseDeTest.uuid("SELECT id FROM signal WHERE external_id = 'GHSA-VOL-ALERTES'");
         assertEquals(PETIT + 1 + MEMBRES_DU_GRAND_ESPACE.size(), baseDeTest.count(

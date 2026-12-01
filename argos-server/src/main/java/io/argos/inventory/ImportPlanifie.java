@@ -13,6 +13,7 @@ import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.argos.scm.QuotaEpuise;
@@ -86,7 +87,7 @@ public class ImportPlanifie {
                 for (InventoryService.ResultatDepot depot : inventories.importerProjet(projet, quotas).depots()) {
                     comptes.merge(categorie(depot.result().status()), 1, Integer::sum);
                 }
-            } catch (IllegalStateException erreur) {
+            } catch (ErreurBase erreur) {
                 enEchec++;
                 LOG.errorf(erreur, "import planifié de l'inventaire du projet %s en échec", projet);
             } catch (RuntimeException imprevue) {
@@ -113,7 +114,7 @@ public class ImportPlanifie {
             try {
                 store.relancerRecorrelation(projet);
                 relancees++;
-            } catch (IllegalStateException erreur) {
+            } catch (ErreurBase erreur) {
                 LOG.errorf(erreur, "relance de la recorrélation du projet %s en échec", projet);
             } catch (RuntimeException imprevue) {
                 imprevues.retenir(imprevue);

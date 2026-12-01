@@ -1,11 +1,7 @@
 package io.argos.regintel;
 
-import java.sql.Connection;
-import java.sql.Date;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -17,18 +13,20 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.sql.DataSource;
-
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.commun.Conversions;
+import io.argos.commun.ErreurBase;
+import io.argos.commun.Jdbc;
 import io.argos.horloge.LectureHeure;
 import io.argos.ingestion.SourceException;
 import io.argos.ingestion.legi.ArchivesJorf;
 import io.argos.ingestion.legi.TexteJorf;
+import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.quarkus.scheduler.Scheduled;
 
@@ -51,6 +49,9 @@ import io.quarkus.scheduler.Scheduled;
  * archives échouent {@code argos.reglementaire.tentatives-max} fois de suite, ou resté en échec au-delà de
  * la fenêtre de reprise, est abandonné ({@code ABANDONNE}) : la collecte passe aux jours suivants, et
  * l'administrateur plateforme peut le rejouer ({@link #rejouer}).
+ *
+ * <p>Frontière d'erreur (arc42 §8.5) : une erreur imprévue sur un jour ou dans la préparation des fiches est journalisée
+ * avec sa cause, retenue puis relancée en fin d'exécution ; le jour fautif suit la règle de reprise d'un jour en échec.
  */
 @ApplicationScoped
 public class CollecteReglementaire {
@@ -80,6 +81,12 @@ public class CollecteReglementaire {
 
     static final String SOURCE = "JORF";
 
+    /** Motif enregistré pour un jour interrompu par une erreur imprévue : aucun message interne n'est montré. */
+    private static final String MOTIF_ERREUR_INTERNE = "ERREUR_INTERNE : la collecte a été interrompue.";
+
+    /** Longueur maximale d'une erreur ou d'une remarque enregistrée. */
+    private static final int ERREUR_MAX = 1000;
+
     /** Suivi d'un jour : état, échecs consécutifs de ses archives et archives déjà lues. */
     record Jour(String etat, int echecs, Set<String> archivesLues) {
     }
@@ -99,7 +106,7 @@ public class CollecteReglementaire {
     PreparationFiches preparation;
 
     @Inject
-    DataSource dataSource;
+    Jdbc jdbc;
 
     @ConfigProperty(name = "argos.reglementaire.reprise-jours-max")
     int repriseJoursMax;
@@ -154,16 +161,18 @@ public class CollecteReglementaire {
             if (!rejeu && "ABANDONNE".equals(suivi.etat())) {
                 continue;
             }
-            if (!collecterJour(jour, suivi, execution, passage)) {
+            if (!collecterJourIsole(jour, suivi, execution, passage)) {
                 break;
             }
         }
         if (passage.enEchec == null && passage.abandonnes.isEmpty() && !passage.collectes.isEmpty()) {
             marquerSucces(maintenant);
         }
-        int fiches = preparerFiches(passage.aPreparer, maintenant);
-        return new Rapport(passage.collectes, passage.enEchec, passage.erreur, passage.nouveaux, passage.connus,
+        int fiches = preparerFiches(passage.aPreparer, maintenant, passage.imprevues);
+        Rapport rapport = new Rapport(passage.collectes, passage.enEchec, passage.erreur, passage.nouveaux, passage.connus,
                 passage.refuses, fiches, etat().etat(), passage.abandonnes, passage.ecartees);
+        passage.imprevues.relancer();
+        return rapport;
     }
 
     /** Paramètres communs aux jours d'une exécution : index des archives, rejeu et instant de l'exécution. */
@@ -176,6 +185,7 @@ public class CollecteReglementaire {
         private final List<LocalDate> abandonnes = new ArrayList<>();
         private final List<String> ecartees = new ArrayList<>();
         private final Set<UUID> aPreparer = new LinkedHashSet<>();
+        private final ErreursImprevues imprevues = new ErreursImprevues();
         private int nouveaux;
         private int connus;
         private int refuses;
@@ -192,34 +202,64 @@ public class CollecteReglementaire {
         return new Rapport(List.of(), jour, injoignable.getMessage(), 0, 0, 0, 0, etat().etat(), List.of(), List.of());
     }
 
+    /**
+     * Frontière d'erreur d'un jour : une erreur imprévue est journalisée avec sa cause et retenue, le jour est consigné
+     * comme un échec de ses archives ; faux si cet échec arrête l'exécution.
+     */
+    private boolean collecterJourIsole(LocalDate jour, Jour suivi, Execution execution, Passage passage) {
+        try {
+            return collecterJour(jour, suivi, execution, passage);
+        } catch (RuntimeException imprevue) {
+            LOG.errorf(imprevue, "collecte réglementaire du %s interrompue par une erreur imprévue", jour);
+            passage.imprevues.retenir(imprevue);
+            return consignerEchecImprevu(jour, suivi, execution, passage);
+        }
+    }
+
+    /** Consigne le jour interrompu ; si cette écriture échoue sur une panne, l'exécution s'arrête à ce jour. */
+    private boolean consignerEchecImprevu(LocalDate jour, Jour suivi, Execution execution, Passage passage) {
+        try {
+            return echecDuJour(jour, aAbandonner(suivi, execution), MOTIF_ERREUR_INTERNE, execution, passage);
+        } catch (ErreurBase panne) {
+            LOG.errorf(panne, "échec du jour %s non enregistré", jour);
+            passage.enEchec = jour;
+            passage.erreur = MOTIF_ERREUR_INTERNE;
+            return false;
+        }
+    }
+
+    /** Vrai si cet échec est le dernier admis pour le jour, qui n'est pas déjà collecté ni rejoué. */
+    private boolean aAbandonner(Jour suivi, Execution execution) {
+        return !execution.rejeu() && !"COLLECTE".equals(suivi.etat()) && suivi.echecs() + 1 >= tentativesMax;
+    }
+
     /** Collecte un jour ; faux si son échec arrête l'exécution (jour manqué, repris à l'exécution suivante). */
     private boolean collecterJour(LocalDate jour, Jour suivi, Execution execution, Passage passage) {
         ArchivesJorf.Lecture lecture;
         try {
             lecture = archives.lire(jour, execution.index(), execution.rejeu() ? Set.of() : suivi.archivesLues());
         } catch (SourceException echec) {
-            boolean abandon = !execution.rejeu() && !"COLLECTE".equals(suivi.etat()) && suivi.echecs() + 1 >= tentativesMax;
+            boolean abandon = aAbandonner(suivi, execution);
             LOG.warnf(echec, "collecte réglementaire du %s en échec%s", jour, abandon ? ", jour abandonné" : "");
-            return echecDuJour(jour, abandon, echec, execution, passage);
+            return echecDuJour(jour, abandon, echec.getMessage(), execution, passage);
         }
         integrerLecture(jour, lecture, execution, passage);
         return true;
     }
 
     /**
-     * Échec des archives du jour, déjà journalisé : le jour est abandonné après {@code tentativesMax} échecs consécutifs
+     * Échec du jour, déjà journalisé : le jour est abandonné après {@code tentativesMax} échecs consécutifs
      * ({@code abandon}) et la collecte continue ; sinon il reste en échec et la collecte s'arrête (faux).
      */
-    private boolean echecDuJour(LocalDate jour, boolean abandon, SourceException echec, Execution execution, Passage passage) {
-        marquerEchec(jour, echec.getMessage(), true, execution.maintenant());
+    private boolean echecDuJour(LocalDate jour, boolean abandon, String motif, Execution execution, Passage passage) {
+        marquerEchec(jour, motif, true, execution.maintenant());
         if (abandon) {
-            abandonner(jour, "abandonné après " + tentativesMax + " échecs consécutifs : " + echec.getMessage(),
-                    execution.maintenant());
+            abandonner(jour, "abandonné après " + tentativesMax + " échecs consécutifs : " + motif, execution.maintenant());
             passage.abandonnes.add(jour);
             return true;
         }
         passage.enEchec = jour;
-        passage.erreur = echec.getMessage();
+        passage.erreur = motif;
         return false;
     }
 
@@ -253,14 +293,25 @@ public class CollecteReglementaire {
         return nouveauxDuJour;
     }
 
-    /** Prépare les fiches des textes nouveaux ; une panne d'accès aux données est journalisée et ne compte aucune fiche. */
-    private int preparerFiches(Set<UUID> aPreparer, Instant maintenant) {
+    /**
+     * Frontière d'erreur de la préparation des fiches des textes nouveaux : une panne d'accès aux données ou une erreur
+     * imprévue est journalisée et ne compte aucune fiche ; l'erreur imprévue est retenue.
+     */
+    private int preparerFiches(Set<UUID> aPreparer, Instant maintenant, ErreursImprevues imprevues) {
         try {
             return preparation.preparer(aPreparer, maintenant);
-        } catch (IllegalStateException echecPreparation) {
+        } catch (ErreurBase echecPreparation) {
             LOG.errorf(echecPreparation, "préparation des fiches réglementaires en échec");
             return 0;
+        } catch (RuntimeException imprevue) {
+            ErreursImprevues.journaliser(LOG, imprevue, "préparation des fiches réglementaires interrompue par une erreur imprévue");
+            imprevues.retenir(imprevue);
+            return 0;
         }
+    }
+
+    /** Premier jour resté en échec et dernier jour collecté, absents tant qu'aucun jour n'est dans l'état. */
+    private record Bornes(LocalDate premierEchec, LocalDate dernierCollecte) {
     }
 
     /**
@@ -269,21 +320,16 @@ public class CollecteReglementaire {
      */
     List<LocalDate> joursACollecter(LocalDate aujourdhui) {
         LocalDate debut = aujourdhui.minusDays(Math.max(0, relectureJours - 1L));
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement("""
+        Bornes bornes = jdbc.unique("""
                 SELECT (SELECT min(jour) FROM reg_collecte_jour WHERE etat = 'EN_ECHEC'),
                        (SELECT max(jour) FROM reg_collecte_jour WHERE etat = 'COLLECTE')
-                """); ResultSet resultat = requete.executeQuery()) {
-            resultat.next();
-            LocalDate echec = resultat.getObject(1, LocalDate.class);
-            LocalDate collecte = resultat.getObject(2, LocalDate.class);
-            if (collecte != null && collecte.plusDays(1).isBefore(debut)) {
-                debut = collecte.plusDays(1);
-            }
-            if (echec != null && echec.isBefore(debut)) {
-                debut = echec;
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des jours collectés impossible", erreur);
+                """, Jdbc.sansParametre(), resultat -> new Bornes(resultat.getObject(1, LocalDate.class),
+                        resultat.getObject(2, LocalDate.class))).orElseThrow();
+        if (bornes.dernierCollecte() != null && bornes.dernierCollecte().plusDays(1).isBefore(debut)) {
+            debut = bornes.dernierCollecte().plusDays(1);
+        }
+        if (bornes.premierEchec() != null && bornes.premierEchec().isBefore(debut)) {
+            debut = bornes.premierEchec();
         }
         LocalDate borne = borneReprise(aujourdhui);
         if (debut.isBefore(borne)) {
@@ -302,74 +348,48 @@ public class CollecteReglementaire {
 
     /** Abandonne les jours en échec sortis de la fenêtre de reprise : ils ne sont plus repris automatiquement. */
     private void abandonnerHorsFenetre(LocalDate aujourdhui, Instant maintenant) {
-        executer("""
+        jdbc.modifier("""
                 UPDATE reg_collecte_jour SET etat = 'ABANDONNE', modifie_le = ?,
                     derniere_erreur = left('hors de la fenêtre de reprise : ' || coalesce(derniere_erreur, ''), 1000)
                 WHERE etat = 'EN_ECHEC' AND jour < ?
-                """, (connexion, requete) -> {
-            requete.setTimestamp(1, Timestamp.from(maintenant));
-            requete.setDate(2, Date.valueOf(borneReprise(aujourdhui)));
-        });
+                """, Jdbc.parametres(Conversions.utc(maintenant), borneReprise(aujourdhui)));
     }
 
     private Map<LocalDate, Jour> suivis(LocalDate depuis, LocalDate jusqua) {
         Map<LocalDate, Jour> suivis = new HashMap<>();
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement(
-                "SELECT jour, etat, echecs, archives_lues FROM reg_collecte_jour WHERE jour BETWEEN ? AND ?")) {
-            requete.setDate(1, Date.valueOf(depuis));
-            requete.setDate(2, Date.valueOf(jusqua));
-            try (ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    suivis.put(resultat.getObject(1, LocalDate.class), new Jour(resultat.getString(2), resultat.getInt(3),
-                            Set.copyOf(TextesOfficiels.tableau(resultat.getArray(4)))));
-                }
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des jours collectés impossible", erreur);
-        }
+        jdbc.lister("SELECT jour, etat, echecs, archives_lues FROM reg_collecte_jour WHERE jour BETWEEN ? AND ?",
+                Jdbc.parametres(depuis, jusqua), resultat -> Map.entry(resultat.getObject(1, LocalDate.class),
+                        new Jour(resultat.getString(2), resultat.getInt(3),
+                                Set.copyOf(TextesOfficiels.tableau(resultat.getArray(4))))))
+                .forEach(suivi -> suivis.put(suivi.getKey(), suivi.getValue()));
         return suivis;
     }
 
     /** État de la source (administrateur plateforme). */
     public EtatSource etat() {
-        try (Connection connexion = dataSource.getConnection()) {
-            List<LocalDate> echecs = new ArrayList<>();
-            List<LocalDate> abandonnes = new ArrayList<>();
-            LocalDate dernier = null;
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "SELECT jour, etat FROM reg_collecte_jour WHERE etat IN ('EN_ECHEC', 'ABANDONNE') ORDER BY jour");
-                    ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    ("EN_ECHEC".equals(resultat.getString(2)) ? echecs : abandonnes).add(resultat.getObject(1, LocalDate.class));
-                }
-            }
-            try (PreparedStatement requete = connexion.prepareStatement("SELECT max(jour) FROM reg_collecte_jour WHERE etat = 'COLLECTE'");
-                    ResultSet resultat = requete.executeQuery()) {
-                if (resultat.next()) {
-                    dernier = resultat.getObject(1, LocalDate.class);
-                }
-            }
-            try (PreparedStatement requete = connexion.prepareStatement("""
-                    SELECT libelle, etat, echecs_consecutifs, dernier_succes_le, dernier_echec_le, derniere_erreur
-                    FROM reg_source WHERE id = ?
-                    """)) {
-                requete.setString(1, SOURCE);
-                try (ResultSet resultat = requete.executeQuery()) {
-                    if (!resultat.next()) {
-                        throw new IllegalStateException("source " + SOURCE + " absente");
-                    }
-                    return new EtatSource(SOURCE, resultat.getString(1), resultat.getString(2), resultat.getInt(3),
-                            instant(resultat.getTimestamp(4)), instant(resultat.getTimestamp(5)), resultat.getString(6), dernier,
-                            echecs, abandonnes, FicheAnalyse.SOURCE);
-                }
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture de l'état de la source impossible", erreur);
-        }
+        List<LocalDate> echecs = new ArrayList<>();
+        List<LocalDate> abandonnes = new ArrayList<>();
+        jdbc.lister("SELECT jour, etat FROM reg_collecte_jour WHERE etat IN ('EN_ECHEC', 'ABANDONNE') ORDER BY jour",
+                Jdbc.sansParametre(), resultat -> Map.entry(resultat.getObject(1, LocalDate.class), resultat.getString(2)))
+                .forEach(jour -> ("EN_ECHEC".equals(jour.getValue()) ? echecs : abandonnes).add(jour.getKey()));
+        LocalDate dernier = jdbc.unique("SELECT max(jour) FROM reg_collecte_jour WHERE etat = 'COLLECTE'", Jdbc.sansParametre(),
+                resultat -> resultat.getObject(1, LocalDate.class)).orElse(null);
+        return jdbc.unique("""
+                SELECT libelle, etat, echecs_consecutifs, dernier_succes_le, dernier_echec_le, derniere_erreur
+                FROM reg_source WHERE id = ?
+                """, Jdbc.parametres(SOURCE), resultat -> etatSource(resultat, dernier, echecs, abandonnes))
+                .orElseThrow(() -> new IllegalStateException("source " + SOURCE + " absente"));
+    }
+
+    private static EtatSource etatSource(ResultSet resultat, LocalDate dernier, List<LocalDate> echecs,
+            List<LocalDate> abandonnes) throws SQLException {
+        return new EtatSource(SOURCE, resultat.getString(1), resultat.getString(2), resultat.getInt(3),
+                Conversions.instant(resultat, 4), Conversions.instant(resultat, 5), resultat.getString(6), dernier, echecs,
+                abandonnes, FicheAnalyse.SOURCE);
     }
 
     private void marquerCollecte(LocalDate jour, List<String> lues, int nbTextes, String remarque, Instant maintenant) {
-        executer("""
+        jdbc.modifier("""
                 INSERT INTO reg_collecte_jour (jour, etat, tentatives, echecs, archives_lues, textes, derniere_erreur, modifie_le)
                 VALUES (?, 'COLLECTE', 1, 0, ?, ?, ?, ?)
                 ON CONFLICT (jour) DO UPDATE SET etat = 'COLLECTE', tentatives = reg_collecte_jour.tentatives + 1, echecs = 0,
@@ -377,13 +397,8 @@ public class CollecteReglementaire {
                                           ORDER BY a),
                     textes = reg_collecte_jour.textes + excluded.textes,
                     derniere_erreur = excluded.derniere_erreur, modifie_le = excluded.modifie_le
-                """, (connexion, requete) -> {
-            requete.setDate(1, Date.valueOf(jour));
-            requete.setArray(2, connexion.createArrayOf("varchar", lues.toArray()));
-            requete.setInt(3, nbTextes);
-            requete.setString(4, borne(remarque));
-            requete.setTimestamp(5, Timestamp.from(maintenant));
-        });
+                """, Jdbc.parametres(jour, new Jdbc.Tableau("varchar", lues), nbTextes, Conversions.couper(remarque, ERREUR_MAX),
+                Conversions.utc(maintenant)));
     }
 
     /**
@@ -392,73 +407,32 @@ public class CollecteReglementaire {
      * ({@code compter}) incrémente ses échecs consécutifs ; une source injoignable ne les incrémente pas.
      */
     private void marquerEchec(LocalDate jour, String erreur, boolean compter, Instant maintenant) {
-        String erreurBornee = borne(erreur);
+        String erreurBornee = Conversions.couper(erreur, ERREUR_MAX);
         if (jour != null) {
-            executer("""
+            jdbc.modifier("""
                     INSERT INTO reg_collecte_jour (jour, etat, tentatives, echecs, derniere_erreur, modifie_le)
                     VALUES (?, 'EN_ECHEC', 1, ?, ?, ?)
                     ON CONFLICT (jour) DO UPDATE SET
                         etat = CASE WHEN reg_collecte_jour.etat = 'COLLECTE' THEN 'COLLECTE' ELSE 'EN_ECHEC' END,
                         tentatives = reg_collecte_jour.tentatives + 1, echecs = reg_collecte_jour.echecs + excluded.echecs,
                         derniere_erreur = excluded.derniere_erreur, modifie_le = excluded.modifie_le
-                    """, (connexion, requete) -> {
-                requete.setDate(1, Date.valueOf(jour));
-                requete.setInt(2, compter ? 1 : 0);
-                requete.setString(3, erreurBornee);
-                requete.setTimestamp(4, Timestamp.from(maintenant));
-            });
+                    """, Jdbc.parametres(jour, compter ? 1 : 0, erreurBornee, Conversions.utc(maintenant)));
         }
-        executer("""
+        jdbc.modifier("""
                 UPDATE reg_source SET etat = 'DEGRADE', echecs_consecutifs = echecs_consecutifs + 1,
                     dernier_echec_le = ?, derniere_erreur = ? WHERE id = ?
-                """, (connexion, requete) -> {
-            requete.setTimestamp(1, Timestamp.from(maintenant));
-            requete.setString(2, erreurBornee);
-            requete.setString(3, SOURCE);
-        });
+                """, Jdbc.parametres(Conversions.utc(maintenant), erreurBornee, SOURCE));
     }
 
     private void abandonner(LocalDate jour, String motif, Instant maintenant) {
-        executer("UPDATE reg_collecte_jour SET etat = 'ABANDONNE', derniere_erreur = ?, modifie_le = ? WHERE jour = ?",
-                (connexion, requete) -> {
-                    requete.setString(1, borne(motif));
-                    requete.setTimestamp(2, Timestamp.from(maintenant));
-                    requete.setDate(3, Date.valueOf(jour));
-                });
+        jdbc.modifier("UPDATE reg_collecte_jour SET etat = 'ABANDONNE', derniere_erreur = ?, modifie_le = ? WHERE jour = ?",
+                Jdbc.parametres(Conversions.couper(motif, ERREUR_MAX), Conversions.utc(maintenant), jour));
     }
 
     private void marquerSucces(Instant maintenant) {
-        executer("""
+        jdbc.modifier("""
                 UPDATE reg_source SET etat = 'NOMINAL', echecs_consecutifs = 0, dernier_succes_le = ?, derniere_erreur = NULL
                 WHERE id = ?
-                """, (connexion, requete) -> {
-            requete.setTimestamp(1, Timestamp.from(maintenant));
-            requete.setString(2, SOURCE);
-        });
-    }
-
-    @FunctionalInterface
-    private interface Parametrage {
-        void appliquer(Connection connexion, PreparedStatement requete) throws SQLException;
-    }
-
-    private void executer(String sql, Parametrage parametrage) {
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement(sql)) {
-            parametrage.appliquer(connexion, requete);
-            requete.executeUpdate();
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("mise à jour de la collecte réglementaire impossible", erreur);
-        }
-    }
-
-    private static String borne(String texte) {
-        if (texte == null) {
-            return null;
-        }
-        return texte.length() <= 1000 ? texte : texte.substring(0, 1000);
-    }
-
-    private static Instant instant(Timestamp horodatage) {
-        return horodatage == null ? null : horodatage.toInstant();
+                """, Jdbc.parametres(Conversions.utc(maintenant), SOURCE));
     }
 }

@@ -26,6 +26,7 @@ import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.Mcp;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -56,6 +57,9 @@ class CloisonnementMcpTest {
     SourceSynchronizer synchronisation;
 
     @Inject
+    PassageCorrelation passageCorrelation;
+
+    @Inject
     ImpactQueries impacts;
 
     private UUID espaceA;
@@ -74,6 +78,7 @@ class CloisonnementMcpTest {
         String json = Fixtures.osv("GHSA-MCP4", "2026-11-10T00:00:00Z", "Maven", "org.exemple:cloison", LIB, "0", "1.3.0");
         Fixtures.stubOsv("GHSA-MCP4", "2026-11-10T00:00:00Z", json);
         synchronisation.synchronize("OSV");
+        passageCorrelation.executer();
         signal = baseDeTest.uuid("SELECT id FROM signal WHERE external_id = 'GHSA-MCP4'");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_impact WHERE project_id = '" + projetP + "'"));
     }

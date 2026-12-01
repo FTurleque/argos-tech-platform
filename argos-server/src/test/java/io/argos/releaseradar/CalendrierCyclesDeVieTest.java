@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.releaseradar.CalendrierSorties.Echeance;
 import io.argos.releaseradar.CalendrierSorties.Nature;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.Pannes;
 import io.argos.testsupport.RadarFixtures;
 import io.argos.testsupport.RadarFixtures.Cycle;
 import io.argos.testsupport.StubServer;
@@ -84,7 +85,7 @@ class CalendrierCyclesDeVieTest {
     @Test
     void panneDAccesAuxDonneesPasseLeProduitEnErreurSansInterrompreLesAutres() {
         RadarFixtures.publier("outil", RadarFixtures.reponse("outil", cycle("7")));
-        ClientEndoflife enPanne = clientQuiLeve(new IllegalStateException("base injoignable"), "biblio");
+        ClientEndoflife enPanne = clientQuiLeve(Pannes.baseInjoignable(), "biblio");
         try (Substitution substitution = Substitution.remplacer(cyclesDeVie, "client", enPanne)) {
             Map<String, String> etats = cyclesDeVie.synchroniser(List.of("biblio", "outil"), MAINTENANT);
             assertEquals(Map.of("biblio", "EN_ERREUR", "outil", "A_JOUR"), etats);

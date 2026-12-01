@@ -1,5 +1,7 @@
 package io.argos.observabilite;
 
+import java.util.concurrent.atomic.AtomicReference;
+
 import jakarta.enterprise.context.ApplicationScoped;
 
 import org.jboss.logging.Logger;
@@ -23,11 +25,17 @@ public class TacheEssai {
 
     private volatile boolean echouer;
 
+    private final AtomicReference<Runnable> prochaine = new AtomicReference<>();
+
     @TacheObservee
     @Scheduled(identity = IDENTITE, every = "${argos.essai.tache-observee.cadence:off}",
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void executer() {
         LOG.info(MESSAGE);
+        Runnable action = prochaine.getAndSet(null);
+        if (action != null) {
+            action.run();
+        }
         if (echouer) {
             throw new IllegalStateException("échec simulé de la tâche d'essai");
         }
@@ -35,5 +43,10 @@ public class TacheEssai {
 
     void echouer(boolean valeur) {
         echouer = valeur;
+    }
+
+    /** Action exécutée par la seule prochaine exécution de la tâche. */
+    void prochaineExecution(Runnable action) {
+        prochaine.set(action);
     }
 }

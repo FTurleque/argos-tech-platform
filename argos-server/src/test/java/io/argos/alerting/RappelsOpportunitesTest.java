@@ -70,7 +70,7 @@ class RappelsOpportunitesTest {
         activer("hugo", "developpeur", "artiste");
         suivre("hugo", List.of("arts-visuels"), List.of("occitanie"));
 
-        List<java.util.UUID> crees = rappels.executer(JOUR, Instant.now());
+        List<java.util.UUID> crees = rappels.executer(JOUR, Instant.now()).resultats();
 
         assertEquals(2, crees.size(), "J-7 pour la résidence, J-30 pour l'aide nationale");
         String compte = Api.compte("hugo").toString();
@@ -86,10 +86,10 @@ class RappelsOpportunitesTest {
                 () -> mails.stream().map(Mail::getText).toList().toString());
         Api.enTantQue("hugo").queryParam("canal", "EMAIL").when().get("/api/v1/alertes").then().statusCode(200);
 
-        assertTrue(rappels.executer(JOUR, Instant.now()).isEmpty(), "aucun second message pour le même rappel");
-        assertTrue(rappels.executer(JOUR.plusDays(1), Instant.now()).isEmpty(), "J-6 : pas un jour de rappel");
-        assertEquals(1, rappels.executer(JOUR.plusDays(6), Instant.now()).size(), "J-1");
-        assertEquals(1, rappels.executer(JOUR.plusDays(23), Instant.now()).size(), "J-7 de l'aide nationale");
+        assertTrue(rappels.executer(JOUR, Instant.now()).resultats().isEmpty(), "aucun second message pour le même rappel");
+        assertTrue(rappels.executer(JOUR.plusDays(1), Instant.now()).resultats().isEmpty(), "J-6 : pas un jour de rappel");
+        assertEquals(1, rappels.executer(JOUR.plusDays(6), Instant.now()).resultats().size(), "J-1");
+        assertEquals(1, rappels.executer(JOUR.plusDays(23), Instant.now()).resultats().size(), "J-7 de l'aide nationale");
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM alerte WHERE titre LIKE '%sans date%' OR titre LIKE '%Bretagne%'"),
                 "ni date à confirmer, ni territoire non suivi");
     }
@@ -106,8 +106,8 @@ class RappelsOpportunitesTest {
                 .body("rappelsJours", org.hamcrest.Matchers.contains(10, 3))
                 .body("rappelsParDefaut", org.hamcrest.Matchers.equalTo(false));
 
-        assertTrue(rappels.executer(JOUR, Instant.now()).isEmpty(), "J-7 et J-30 ne sont plus des jours de rappel");
-        assertEquals(1, rappels.executer(JOUR.plusDays(4), Instant.now()).size(), "J-3");
+        assertTrue(rappels.executer(JOUR, Instant.now()).resultats().isEmpty(), "J-7 et J-30 ne sont plus des jours de rappel");
+        assertEquals(1, rappels.executer(JOUR.plusDays(4), Instant.now()).resultats().size(), "J-3");
     }
 
     /** Un utilisateur qui désactive le profil artiste ne reçoit plus de rappel (PRF-04). */
@@ -117,6 +117,6 @@ class RappelsOpportunitesTest {
         suivre("hugo", List.of("arts-visuels"), List.of("occitanie"));
         activer("hugo", "developpeur");
 
-        assertTrue(rappels.executer(JOUR, Instant.now()).isEmpty());
+        assertTrue(rappels.executer(JOUR, Instant.now()).resultats().isEmpty());
     }
 }

@@ -18,6 +18,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.smallrye.health.api.HealthGroup;
 
 import io.argos.commun.Conversions;
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.observabilite.SanteDetaillee;
 
@@ -74,7 +75,7 @@ public class SanteEnvoiAlertes implements HealthCheck {
         EtatFile file;
         try {
             file = actualiser(horloge.instant());
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.warnf(erreur, "contrôle %s : file d'envoi illisible", NOM);
             return HealthCheckResponse.named(NOM).up().withData("etat", "illisible").build();
         }

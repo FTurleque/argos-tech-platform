@@ -22,6 +22,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
 import io.argos.execution.ExecuteurBorne;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.observabilite.ErreursImprevues;
@@ -189,7 +190,7 @@ public class CollecteActivite {
                 return Issue.REPORTEE_QUOTA;
             }
             return collecterDepot(projet.id(), depot, maintenant, epuisement -> quotas.put(forge, epuisement));
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "collecte de l'activité du projet %s en échec", projet.id());
             return Issue.ECHEC;
         } catch (RuntimeException imprevue) {

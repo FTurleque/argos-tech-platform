@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
 
@@ -46,8 +47,10 @@ class LecteurDataCultureTest {
 
     @Test
     void lesDatesHorodateesSontRameneesAuJour() {
-        assertEquals(LocalDate.of(2026, 12, 6), LecteurDataCulture.date("2026-12-06T23:59:00+01:00"));
-        assertNull(LecteurDataCulture.date(""));
+        assertEquals(LocalDate.of(2026, 12, 6), LecteurDataCulture.date("2026-12-06T23:59:00+01:00").orElseThrow());
+        assertEquals(LocalDate.of(2026, 12, 6), LecteurDataCulture.date("2026-12-06 à midi").orElseThrow());
+        assertEquals(Optional.empty(), LecteurDataCulture.date("bientôt"));
+        assertEquals(Optional.empty(), LecteurDataCulture.date(""));
     }
 
     @Test

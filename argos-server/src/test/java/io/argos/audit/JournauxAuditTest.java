@@ -37,9 +37,10 @@ class JournauxAuditTest {
     @Test
     void appelMcpAvecCompteOublieLeSujetEtBorneOutilEtDuree() {
         UUID compte = UUID.randomUUID();
-        journalMcp.enregistrer(compte, "sujet-ignore", "o".repeat(LONGUEUR_MAX_OUTIL + 1), "{}", -5,
-                JournalAppelsMcp.Issue.PARAMETRES_INVALIDES);
-        journalMcp.enregistrer(null, "sujet-garde", "search_signals", "{\"q\": 1}", Long.MAX_VALUE, JournalAppelsMcp.Issue.SUCCES);
+        journalMcp.enregistrer(new JournalAppelsMcp.Appel(compte, "sujet-ignore", "o".repeat(LONGUEUR_MAX_OUTIL + 1), "{}", -5,
+                JournalAppelsMcp.Issue.PARAMETRES_INVALIDES));
+        journalMcp.enregistrer(new JournalAppelsMcp.Appel(null, "sujet-garde", "search_signals", "{\"q\": 1}", Long.MAX_VALUE,
+                JournalAppelsMcp.Issue.SUCCES));
 
         assertNull(baseDeTest.string("SELECT sujet_oidc FROM mcp_appel WHERE compte_id IS NOT NULL"));
         assertEquals(String.valueOf(LONGUEUR_MAX_OUTIL),

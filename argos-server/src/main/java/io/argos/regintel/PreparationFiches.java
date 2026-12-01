@@ -1,11 +1,6 @@
 package io.argos.regintel;
 
 import java.sql.Connection;
-import java.sql.Date;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -14,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -31,7 +27,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.argos.commun.Conversions;
 import io.argos.commun.ErreurBase;
+import io.argos.commun.Jdbc;
 import io.argos.catalog.dictionnaire.DictionnaireMetier;
 import io.argos.catalog.dictionnaire.DictionnaireMetier.DictionnaireEspace;
 import io.argos.observabilite.ErreursImprevues;
@@ -55,6 +53,9 @@ public class PreparationFiches {
 
     /** Longueur maximale, en caractères, de la justification de l'IA reprise dans le motif d'un domaine proposé. */
     private static final int JUSTIFICATION_IA_MAX = 450;
+
+    /** Longueur maximale, en caractères, du motif d'un domaine de fiche. */
+    private static final int MOTIF_DOMAINE_MAX = 500;
 
     @Inject
     TextesOfficiels textes;
@@ -115,7 +116,7 @@ public class PreparationFiches {
                 if (!domaines.isEmpty() && preparer(texte, dictionnaireEspace.espaceId(), domaines, maintenant)) {
                     creees++;
                 }
-            } catch (IllegalStateException erreur) {
+            } catch (ErreurBase erreur) {
                 LOG.errorf(erreur, "préparation de la fiche du texte %s pour l'espace %s en échec", texte.identifiant(),
                         dictionnaireEspace.espaceId());
             } catch (RuntimeException imprevue) {
@@ -162,106 +163,87 @@ public class PreparationFiches {
             return false;
         }
         Optional<AnalyseIa.Fiche> produite = analyseIa.preparer(espace, texte);
-        String resume = produite.map(AnalyseIa.Fiche::resume).orElse(null);
-        UUID id = UUID.randomUUID();
-        return QuarkusTransaction.requiringNew().call(() -> {
-            try (Connection connexion = dataSource.getConnection()) {
-                try (PreparedStatement requete = connexion.prepareStatement("""
-                        INSERT INTO fiche_reglementaire (id, texte_id, espace_id, resume, resume_origine, date_effet,
-                            date_effet_origine, date_effet_ia, articles_modifies, cree_le, modifie_le)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        ON CONFLICT (texte_id, espace_id) DO NOTHING
-                        """)) {
-                    requete.setObject(1, id);
-                    requete.setObject(2, texte.id());
-                    requete.setObject(3, espace);
-                    requete.setString(4, resume);
-                    requete.setString(5, resume == null ? "AUCUN" : "IA");
-                    requete.setDate(6, texte.dateEffet() == null ? null : Date.valueOf(texte.dateEffet()));
-                    requete.setString(7, texte.dateEffet() == null ? null : "TEXTE");
-                    requete.setDate(8, produite.map(ficheIa -> Date.valueOf(ficheIa.dateEffet())).orElse(null));
-                    requete.setArray(9, connexion.createArrayOf("varchar", texte.articlesModifies().toArray()));
-                    requete.setTimestamp(10, Timestamp.from(maintenant));
-                    requete.setTimestamp(11, Timestamp.from(maintenant));
-                    if (requete.executeUpdate() == 0) {
-                        return false;
-                    }
-                }
-                try (PreparedStatement requete = connexion.prepareStatement("""
-                        INSERT INTO fiche_domaine (fiche_id, espace_id, domaine, origine, confiance, motif)
-                        VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
-                        """)) {
-                    for (Domaine domaine : domaines) {
-                        requete.setObject(1, id);
-                        requete.setObject(2, espace);
-                        requete.setString(3, domaine.code());
-                        requete.setString(4, domaine.origine());
-                        if (domaine.confiance() == null) {
-                            requete.setNull(5, java.sql.Types.INTEGER);
-                        } else {
-                            requete.setInt(5, domaine.confiance());
-                        }
-                        requete.setString(6, borne(domaine.motif(), 500));
-                        requete.addBatch();
-                    }
-                    requete.executeBatch();
-                }
-                Map<String, Object> detail = new LinkedHashMap<>();
-                detail.put("resume", resume == null ? "à rédiger par l'expert" : "produit par l'IA");
-                detail.put("dateEffet", texte.dateEffet() == null ? DatesTexte.DATE_A_CONFIRMER : texte.dateEffet().toString());
-                detail.put("domaines", domaines.stream().map(domaine -> {
-                    Map<String, Object> description = new HashMap<>();
-                    description.put("code", domaine.code());
-                    description.put("origine", domaine.origine());
-                    if (domaine.confiance() != null) {
-                        description.put("confiance", domaine.confiance());
-                    }
-                    return description;
-                }).toList());
-                historiser(connexion, id, espace, "PREPARATION", detail, null, maintenant);
-                return true;
-            } catch (SQLException erreur) {
-                throw new ErreurBase("préparation de la fiche impossible", erreur);
-            }
-        });
+        Preparation fiche = new Preparation(UUID.randomUUID(), texte, espace, produite, domaines, maintenant);
+        return QuarkusTransaction.requiringNew().call(() -> Jdbc.surConnexion(dataSource, "préparation de la fiche impossible",
+                connexion -> enregistrer(connexion, fiche)));
     }
 
-    private boolean existe(UUID texte, UUID espace) {
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement(
-                "SELECT 1 FROM fiche_reglementaire WHERE texte_id = ? AND espace_id = ?")) {
-            requete.setObject(1, texte);
-            requete.setObject(2, espace);
-            try (ResultSet resultat = requete.executeQuery()) {
-                return resultat.next();
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des fiches impossible", erreur);
+    /** Fiche à enregistrer : texte, espace, apport de l'IA, domaines rattachés et instant de la préparation. */
+    private record Preparation(UUID id, TexteOfficiel texte, UUID espace, Optional<AnalyseIa.Fiche> produite,
+            List<Domaine> domaines, Instant maintenant) {
+
+        String resume() {
+            return produite.map(AnalyseIa.Fiche::resume).orElse(null);
         }
     }
 
+    /** Écrit la fiche, ses domaines et son historique ; faux si la fiche du texte existe déjà pour l'espace. */
+    private boolean enregistrer(Connection connexion, Preparation fiche) {
+        TexteOfficiel texte = fiche.texte();
+        String resume = fiche.resume();
+        int inserees = Jdbc.modifier(connexion, """
+                INSERT INTO fiche_reglementaire (id, texte_id, espace_id, resume, resume_origine, date_effet,
+                    date_effet_origine, date_effet_ia, articles_modifies, cree_le, modifie_le)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                ON CONFLICT (texte_id, espace_id) DO NOTHING
+                """, Jdbc.parametres(fiche.id(), texte.id(), fiche.espace(), resume, resume == null ? "AUCUN" : "IA",
+                texte.dateEffet(), texte.dateEffet() == null ? null : "TEXTE",
+                fiche.produite().map(AnalyseIa.Fiche::dateEffet).orElse(null),
+                new Jdbc.Tableau("varchar", texte.articlesModifies()), Conversions.utc(fiche.maintenant()),
+                Conversions.utc(fiche.maintenant())));
+        if (inserees == 0) {
+            return false;
+        }
+        Jdbc.modifierParLot(connexion, """
+                INSERT INTO fiche_domaine (fiche_id, espace_id, domaine, origine, confiance, motif)
+                VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
+                """, fiche.domaines(), domaine -> Jdbc.parametres(fiche.id(), fiche.espace(), domaine.code(), domaine.origine(),
+                domaine.confiance(), borne(domaine.motif(), MOTIF_DOMAINE_MAX)));
+        historiser(connexion, fiche.id(), fiche.espace(), "PREPARATION", detail(fiche), null, fiche.maintenant());
+        return true;
+    }
+
+    /** Détail historisé d'une préparation : origine du résumé, date d'effet et domaines rattachés. */
+    private static Map<String, Object> detail(Preparation fiche) {
+        Map<String, Object> detail = new LinkedHashMap<>();
+        detail.put("resume", fiche.resume() == null ? "à rédiger par l'expert" : "produit par l'IA");
+        detail.put("dateEffet", fiche.texte().dateEffet() == null ? DatesTexte.DATE_A_CONFIRMER
+                : fiche.texte().dateEffet().toString());
+        detail.put("domaines", fiche.domaines().stream().map(domaine -> {
+            Map<String, Object> description = new HashMap<>();
+            description.put("code", domaine.code());
+            description.put("origine", domaine.origine());
+            if (domaine.confiance() != null) {
+                description.put("confiance", domaine.confiance());
+            }
+            return description;
+        }).toList());
+        return detail;
+    }
+
+    private boolean existe(UUID texte, UUID espace) {
+        return Jdbc.surConnexion(dataSource, "lecture des fiches impossible", connexion -> Jdbc.unique(connexion,
+                "SELECT 1 FROM fiche_reglementaire WHERE texte_id = ? AND espace_id = ?", Jdbc.parametres(texte, espace),
+                resultat -> resultat.getInt(1)).isPresent());
+    }
+
     void historiser(Connection connexion, UUID fiche, UUID espace, String action, Map<String, Object> detail, UUID auteur,
-            Instant moment) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement("""
+            Instant moment) {
+        Jdbc.modifier(connexion, """
                 INSERT INTO fiche_historique (id, fiche_id, espace_id, action, detail, auteur, le)
                 VALUES (?, ?, ?, ?, ?::jsonb, ?, ?)
-                """)) {
-            requete.setObject(1, UUID.randomUUID());
-            requete.setObject(2, fiche);
-            requete.setObject(3, espace);
-            requete.setString(4, action);
-            requete.setString(5, json.writeValueAsString(detail));
-            requete.setObject(6, auteur);
-            requete.setTimestamp(7, Timestamp.from(moment));
-            requete.executeUpdate();
+                """, Jdbc.parametres(UUID.randomUUID(), fiche, espace, action, json(detail), auteur, Conversions.utc(moment)));
+    }
+
+    private String json(Map<String, Object> detail) {
+        try {
+            return json.writeValueAsString(detail);
         } catch (JsonProcessingException serialisation) {
-            throw new IllegalStateException(serialisation);
+            throw new IllegalStateException("sérialisation de l'historique impossible", serialisation);
         }
     }
 
     private static String borne(String texte, int max) {
-        if (texte == null) {
-            return "";
-        }
-        return texte.length() <= max ? texte : texte.substring(0, max);
+        return Conversions.couper(Objects.toString(texte, ""), max);
     }
 }
