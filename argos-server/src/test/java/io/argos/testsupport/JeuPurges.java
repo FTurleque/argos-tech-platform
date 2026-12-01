@@ -41,6 +41,7 @@ public class JeuPurges {
         impactsEtVersions(espace);
         alertes(comptes);
         baseDeTest.exec("DROP SCHEMA jeu_purges CASCADE");
+        baseDeTest.exec("VACUUM");
         baseDeTest.exec("ANALYZE");
     }
 

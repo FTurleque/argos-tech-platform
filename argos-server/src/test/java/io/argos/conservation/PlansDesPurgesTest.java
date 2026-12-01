@@ -76,6 +76,20 @@ class PlansDesPurgesTest {
             Map.entry("alertes", Set.of("alerte_purgeable")),
             Map.entry("impacts-resolus", Set.of("project_impact_resolus")));
 
+    /**
+     * Index composites des tables d'échec et d'événement : PostgreSQL 18 les lit par saut, et par index seul puisqu'ils
+     * portent l'identifiant. Le planificateur choisit alors entre eux et l'index de la colonne comparée selon la carte
+     * de visibilité : ils sont retirés le temps d'expliquer les plans, qui jugent ainsi l'index de la limite.
+     */
+    private static final List<String> INDEX_MASQUANTS = List.of(
+            "ingestion_failure_source", "ops_event_source",
+            "inventory_import_failure_projet", "inventory_import_failure_depot");
+
+    /** Règles dont les plans ont été relevés, parcours séquentiels et index de la limite inemployés. */
+    private record Releve(Set<String> reglesVues, Map<String, Set<String>> parcours,
+            Map<String, Set<String>> indexAbsents) {
+    }
+
     /** Instruction par lots remise par une règle, avec les paramètres qui précèdent la taille du lot. */
     private record Lot(String sql, Object[] parametres) {
     }
@@ -113,32 +127,42 @@ class PlansDesPurgesTest {
         Enregistreur enregistreur = new Enregistreur();
         QuarkusMock.installMockForType(enregistreur, SuppressionParLots.class);
 
-        Set<String> reglesVues = new TreeSet<>();
-        Map<String, Set<String>> parcours = new TreeMap<>();
-        Map<String, Set<String>> indexAbsents = new TreeMap<>();
-        for (RegleConservation regle : regles) {
-            enregistreur.lots.clear();
-            regle.purger(LIMITE);
-            assertFalse(enregistreur.lots.isEmpty(), "aucun lot pour la règle " + regle.nom());
-            reglesVues.add(regle.nom());
-            Set<String> inutilises = new TreeSet<>(INDEX_DE_LA_LIMITE.getOrDefault(regle.nom(), Set.of()));
-            for (Lot lot : enregistreur.lots) {
-                Plan plan = plan(lot);
-                inutilises.removeAll(plan.index());
-                Set<String> sequentiels = new TreeSet<>(plan.parcoursSequentiels());
-                sequentiels.retainAll(TABLES.getOrDefault(regle.nom(), Set.of()));
-                if (!sequentiels.isEmpty()) {
-                    parcours.computeIfAbsent(regle.nom(), nom -> new TreeSet<>()).addAll(sequentiels);
-                }
-            }
-            if (!inutilises.isEmpty()) {
-                indexAbsents.put(regle.nom(), inutilises);
+        Releve releve = releverSansIndexMasquants(enregistreur);
+
+        assertEquals(new TreeSet<>(TABLES.keySet()), releve.reglesVues(), "chaque règle déclarée a ses tables vérifiées");
+        assertEquals(Map.of(), releve.parcours(), "EXP-17-S6 : parcours séquentiel d'une table purgée ou gardée");
+        assertEquals(Map.of(), releve.indexAbsents(), "EXP-17-S6 : index de la colonne comparée à la limite non employé");
+    }
+
+    private Releve releverSansIndexMasquants(Enregistreur enregistreur) {
+        List<String> definitions = baseDeTest.retirerIndex(INDEX_MASQUANTS);
+        try {
+            Releve releve = new Releve(new TreeSet<>(), new TreeMap<>(), new TreeMap<>());
+            regles.forEach(regle -> relever(regle, enregistreur, releve));
+            return releve;
+        } finally {
+            definitions.forEach(baseDeTest::exec);
+        }
+    }
+
+    private void relever(RegleConservation regle, Enregistreur enregistreur, Releve releve) {
+        enregistreur.lots.clear();
+        regle.purger(LIMITE);
+        assertFalse(enregistreur.lots.isEmpty(), "aucun lot pour la règle " + regle.nom());
+        releve.reglesVues().add(regle.nom());
+        Set<String> inutilises = new TreeSet<>(INDEX_DE_LA_LIMITE.getOrDefault(regle.nom(), Set.of()));
+        for (Lot lot : enregistreur.lots) {
+            Plan plan = plan(lot);
+            inutilises.removeAll(plan.index());
+            Set<String> sequentiels = new TreeSet<>(plan.parcoursSequentiels());
+            sequentiels.retainAll(TABLES.getOrDefault(regle.nom(), Set.of()));
+            if (!sequentiels.isEmpty()) {
+                releve.parcours().computeIfAbsent(regle.nom(), nom -> new TreeSet<>()).addAll(sequentiels);
             }
         }
-
-        assertEquals(new TreeSet<>(TABLES.keySet()), reglesVues, "chaque règle déclarée a ses tables vérifiées");
-        assertEquals(Map.of(), parcours, "EXP-17-S6 : parcours séquentiel d'une table purgée ou gardée");
-        assertEquals(Map.of(), indexAbsents, "EXP-17-S6 : index de la colonne comparée à la limite non employé");
+        if (!inutilises.isEmpty()) {
+            releve.indexAbsents().put(regle.nom(), inutilises);
+        }
     }
 
     /** Tables parcourues séquentiellement et index employés par un plan. */
