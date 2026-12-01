@@ -50,12 +50,12 @@ public class Opportunites {
     public List<Opportunite> candidates(String profil, List<String> disciplines, LocalDate aPartirDu) {
         Instant collecteeDepuis = aPartirDu.atStartOfDay(fuseau).toInstant().minus(ageMax);
         return lire(SELECT + " AND o.disciplines && ? AND (o.date_limite >= ? OR (o.date_limite IS NULL AND o.recu_le >= ?))"
-                + " ORDER BY o.date_limite NULLS LAST, o.titre, o.id", profil, disciplines.toArray(new String[0]), aPartirDu,
-                Conversions.utc(collecteeDepuis));
+                + " ORDER BY o.date_limite NULLS LAST, o.titre, o.id", Jdbc.parametres(profil,
+                new Jdbc.Tableau("varchar", disciplines), aPartirDu, Conversions.utc(collecteeDepuis)));
     }
 
     public Optional<Opportunite> trouver(String profil, UUID id) {
-        return lire(SELECT + " AND o.id = ?", profil, null, id).stream().findFirst();
+        return lire(SELECT + " AND o.id = ?", Jdbc.parametres(profil, id)).stream().findFirst();
     }
 
     /** Âge maximal de restitution d'une opportunité sans date limite (ART-08). */
@@ -63,17 +63,8 @@ public class Opportunites {
         return ageMax;
     }
 
-    private List<Opportunite> lire(String sql, String profil, String[] disciplines, Object... suivants) {
-        return jdbc.lister(sql, requete -> {
-            int position = 1;
-            requete.setString(position++, profil);
-            if (disciplines != null) {
-                requete.setArray(position++, requete.getConnection().createArrayOf("varchar", disciplines));
-            }
-            for (Object valeur : suivants) {
-                requete.setObject(position++, valeur);
-            }
-        }, lignes -> new Opportunite(lignes.getObject(1, UUID.class), lignes.getObject(2, UUID.class),
+    private List<Opportunite> lire(String sql, Jdbc.Liaison liaison) {
+        return jdbc.lister(sql, liaison, lignes -> new Opportunite(lignes.getObject(1, UUID.class), lignes.getObject(2, UUID.class),
                 lignes.getString(3), lignes.getString(4), lignes.getString(5), lignes.getString(6), lignes.getString(7),
                 lignes.getString(8), SourcesProfil.tableau(lignes.getArray(9)), SourcesProfil.tableau(lignes.getArray(10)),
                 lignes.getObject(11, LocalDate.class), Conversions.instant(lignes, 12)));

@@ -113,8 +113,8 @@ public class SignalQueries {
             return new LinkedHashMap<>();
         }
         jdbc.lister(VUE + " WHERE id = ANY (?)",
-                requete -> requete.setArray(1, requete.getConnection().createArrayOf("uuid", new LinkedHashSet<>(ids).toArray())),
-                SignalQueries::view).forEach(signal -> lus.put(signal.id(), signal));
+                Jdbc.parametres(new Jdbc.Tableau("uuid", new LinkedHashSet<>(ids))), SignalQueries::view)
+                .forEach(signal -> lus.put(signal.id(), signal));
         Map<UUID, SignalView> ordonnes = new LinkedHashMap<>();
         for (UUID id : ids) {
             SignalView signal = lus.get(id);
@@ -149,8 +149,7 @@ public class SignalQueries {
             return List.of();
         }
         return jdbc.lister("SELECT DISTINCT signal_id FROM signal_package WHERE package_key = ANY (?)",
-                requete -> requete.setArray(1, requete.getConnection().createArrayOf("varchar", packageKeys.toArray())),
-                resultat -> resultat.getObject(1, UUID.class));
+                Jdbc.parametres(new Jdbc.Tableau("varchar", packageKeys)), resultat -> resultat.getObject(1, UUID.class));
     }
 
     /** Identifiants CVE référencés par les alias d'un signal (enrichissement, COL-04). */
@@ -211,14 +210,9 @@ public class SignalQueries {
                       UNION SELECT t.id FROM signal t WHERE t.source = ANY (?)) retenus ON retenus.signal_id = s.id
                 ORDER BY s.modified_at DESC, s.id LIMIT ?
                 """;
-        List<UUID> ids = jdbc.lister(sql, requete -> {
-            requete.setArray(1, requete.getConnection().createArrayOf("varchar", ecosystems.toArray()));
-            requete.setArray(2, requete.getConnection().createArrayOf("varchar", types.toArray()));
-            requete.setArray(3, requete.getConnection().createArrayOf("varchar", names.toArray()));
-            requete.setArray(4, requete.getConnection().createArrayOf("varchar", keys.toArray()));
-            requete.setArray(5, requete.getConnection().createArrayOf("varchar", sources.toArray()));
-            requete.setInt(6, limit);
-        }, resultat -> resultat.getObject(1, UUID.class));
+        List<UUID> ids = jdbc.lister(sql, Jdbc.parametres(new Jdbc.Tableau("varchar", ecosystems),
+                new Jdbc.Tableau("varchar", types), new Jdbc.Tableau("varchar", names), new Jdbc.Tableau("varchar", keys),
+                new Jdbc.Tableau("varchar", sources), limit), resultat -> resultat.getObject(1, UUID.class));
         return List.copyOf(findAll(ids).values());
     }
 
