@@ -36,10 +36,9 @@ export interface ChoixSuivis {
 
 /**
  * Résumé d'une opportunité (schéma `Resume`) : critères tels qu'énoncés par l'organisme et mention « aucun avis
- * d'éligibilité ». `mentionIa` porte « produit par l'IA » quand le serveur indique un résumé produit par le modèle ;
- * absent sinon.
+ * d'éligibilité ».
  */
-export interface ResumeOpportunite {
+export interface ResumeOpportuniteApi {
   titre: string | null
   organisme: string | null
   criteres: string | null
@@ -47,8 +46,13 @@ export interface ResumeOpportunite {
   dateLimite: string | null
   texteOfficiel: string | null
   mention: string | null
-  mentionIa?: string | null
 }
+
+/**
+ * Résumé tel que la vue l'affiche. `mentionIa` porte « produit par l'IA » pour un résumé produit par le modèle
+ * (ART-07-S3). Le contrat ne publie pas ce champ : le serveur compose le résumé sans IA.
+ */
+export type ResumeOpportunite = ResumeOpportuniteApi & { mentionIa?: string | null }
 
 /** Opportunité rapprochée des suivis (schéma `OpportuniteArtiste`). */
 export interface OpportuniteArtiste {
@@ -62,7 +66,7 @@ export interface OpportuniteArtiste {
   disciplines: string[]
   territoires: string[]
   explication: string | null
-  resume: ResumeOpportunite | null
+  resume: ResumeOpportuniteApi | null
 }
 
 /**
@@ -121,7 +125,7 @@ export function fetchOpportunitesArtiste(signal?: AbortSignal): Promise<Opportun
 /** Résumé d'une opportunité ; 404 pour une opportunité inconnue. */
 export function fetchResumeOpportunite(opportuniteId: string, signal?: AbortSignal): Promise<ResumeOpportunite> {
   return avecIdentifiants("Identifiant d'opportunité", [opportuniteId], ([opportunite]) =>
-    appelerApi<ResumeOpportunite>(`/api/v1/profils/artiste/opportunites/${opportunite}/resume`, { signal }),
+    appelerApi<ResumeOpportuniteApi>(`/api/v1/profils/artiste/opportunites/${opportunite}/resume`, { signal }),
   )
 }
 

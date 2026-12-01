@@ -13,14 +13,14 @@ const DELAI_SYNTHESE_MS = 30_000
 
 const PROJET = 'Identifiant de projet'
 
-/** Période des compteurs, bornes comprises. */
+/** Période des compteurs, bornes comprises (schéma `Periode`). */
 export interface PeriodeActivite {
   debut: string
   fin: string
   jours: number
 }
 
-/** Compteurs agrégés par type d'événement. */
+/** Compteurs agrégés par type d'événement (schéma `Compteurs`). */
 export interface CompteursActivite {
   ticketsOuverts: number
   ticketsFermes: number
@@ -32,7 +32,7 @@ export interface CompteursActivite {
   versionsPubliees: number
 }
 
-/** Avancement d'un jalon, avec son dénominateur (PIN-02). */
+/** Avancement d'un jalon, avec son dénominateur (schéma `Avancement`) (PIN-02). */
 export interface AvancementJalon {
   fermes: number
   total: number
@@ -40,7 +40,7 @@ export interface AvancementJalon {
   libelle: string
 }
 
-/** Jalon au dernier relevé ; le titre vient de la forge (texte externe). */
+/** Jalon au dernier relevé (schéma `Jalon`) ; le titre vient de la forge (texte externe). */
 export interface JalonActivite {
   titre: string | null
   etat: string | null
@@ -50,7 +50,7 @@ export interface JalonActivite {
   avancement: AvancementJalon | null
 }
 
-/** Fraîcheur des données : `JAMAIS_COLLECTE`, `A_JOUR`, `REPORTEE_QUOTA` ou `ECHEC`. */
+/** Fraîcheur des données (schéma `Fraicheur`) : `JAMAIS_COLLECTE`, `A_JOUR`, `REPORTEE_QUOTA` ou `ECHEC`. */
 export interface FraicheurActivite {
   etat: string
   derniereMiseAJour: string | null
@@ -69,7 +69,7 @@ export interface VueActivite {
   fraicheur: FraicheurActivite
 }
 
-/** Synthèse de l'activité produite par l'IA ; `mention` vaut toujours « produite par l'IA ». */
+/** Synthèse de l'activité produite par l'IA (schéma `Synthese`) ; `mention` vaut toujours « produite par l'IA ». */
 export interface SyntheseActivite {
   etat: string
   texte: string | null

@@ -1,0 +1,109 @@
+# Matrice d'isolation par objet (ACC-04, RCH-04, ABO-08), lue par IsolationObjetsTest.
+# Une ligne appelle une opération sur un objet réel du jeu (testsupport.JeuIsolation) par chaque rôle refusé : code
+# attendu, aucune donnée de l'objet, base inchangée pour un appel à effet. Le rôle témoin rejoue ensuite l'appel avec
+# succès ; "-" pour un chemin croisé, qui désigne un objet de E sous l'espace ou le projet F.
+# Une opération sur objet sans propriétaire est déclarée : operation, EXCLUE, motif.
+# Rôles : LECTEUR (lecteur de E, propriétaire des objets personnels) ; ADMIN_ESPACE (administrateur de E) ; EXPERT
+# (contributrice de E, experte) ; EXPLOITANT (administrateur plateforme, membre d'aucun des deux espaces) ;
+# AUTRE_ESPACE (administrateur de l'espace F) ; INVITE (destinataire de l'invitation).
+operation	objet	chemin	corps	temoin	code_temoin	refuses	code
+# Alertes : personnelles (compte LECTEUR)
+GET /api/v1/alertes/{id}	alerte	/api/v1/alertes/${alerte}	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+POST /api/v1/alertes/{id}/remise	alerte	/api/v1/alertes/${alerte}/remise	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+# Espaces, membres et invitations de E
+GET /api/v1/espaces/{espaceId}	espace	/api/v1/espaces/${espaceE}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/espaces/{espaceId}/invitations	invitation	/api/v1/espaces/${espaceE}/invitations	-	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/espaces/{espaceId}/invitations	invitation	/api/v1/espaces/${espaceE}/invitations	{"email":"invite-isolation@argos.test","role":"LECTEUR"}	ADMIN_ESPACE	201	EXPLOITANT,AUTRE_ESPACE	404
+DELETE /api/v1/espaces/{espaceId}/invitations/{invitationId}	invitation	/api/v1/espaces/${espaceE}/invitations/${invitation}	-	ADMIN_ESPACE	204	EXPLOITANT,AUTRE_ESPACE	404
+DELETE /api/v1/espaces/{espaceId}/invitations/{invitationId}	invitation par l'espace F	/api/v1/espaces/${espaceF}/invitations/${invitation}	-	-	-	AUTRE_ESPACE	409
+GET /api/v1/espaces/{espaceId}/membres	membre	/api/v1/espaces/${espaceE}/membres	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+DELETE /api/v1/espaces/{espaceId}/membres/{compteId}	membre	/api/v1/espaces/${espaceE}/membres/${compteMembre}	-	ADMIN_ESPACE	204	EXPLOITANT,AUTRE_ESPACE	404
+DELETE /api/v1/espaces/{espaceId}/membres/{compteId}	membre par l'espace F	/api/v1/espaces/${espaceF}/membres/${compteMembre}	-	-	-	AUTRE_ESPACE	409
+PUT /api/v1/espaces/{espaceId}/membres/{compteId}/role	membre	/api/v1/espaces/${espaceE}/membres/${compteMembre}/role	{"role":"CONTRIBUTEUR"}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+PUT /api/v1/espaces/{espaceId}/membres/{compteId}/role	membre par l'espace F	/api/v1/espaces/${espaceF}/membres/${compteMembre}/role	{"role":"CONTRIBUTEUR"}	-	-	AUTRE_ESPACE	409
+POST /api/v1/invitations/{invitationId}/acceptation	invitation reçue	/api/v1/invitations/${invitation}/acceptation	-	INVITE	200	LECTEUR,ADMIN_ESPACE,EXPERT,EXPLOITANT,AUTRE_ESPACE	404
+# Impacts des projets de E
+GET /api/v1/impacts/{id}	impact	/api/v1/impacts/${impact}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/impacts/{id}/transitions	impact	/api/v1/impacts/${impact}/transitions	{"vers":"CONFIRME"}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+# Projets de E : activité, inventaire et dépôts
+POST /api/v1/projects	espace (corps)	/api/v1/projects	{"espaceId":"${espaceE}","nom":"Projet intrus"}	ADMIN_ESPACE	201	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/projects/{projectId}/activite	projet	/api/v1/projects/${projet}/activite	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/projects/{projectId}/activite/collecte	projet	/api/v1/projects/${projet}/activite/collecte	-	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/projects/{projectId}/activite/synthese	projet	/api/v1/projects/${projet}/activite/synthese	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/projects/{projectId}/impacts	projet	/api/v1/projects/${projet}/impacts	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/projects/{projectId}/inventory	inventaire	/api/v1/projects/${projet}/inventory	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/projects/{projectId}/inventory/components	inventaire	/api/v1/projects/${projet}/inventory/components	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/projects/{projectId}/inventory/failures	inventaire	/api/v1/projects/${projet}/inventory/failures	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/projects/{projectId}/inventory/summary	inventaire	/api/v1/projects/${projet}/inventory/summary	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/projects/{projectId}/inventory/manifests	inventaire	/api/v1/projects/${projet}/inventory/manifests	{"manifestes":[{"chemin":"package.json","contenu":"{}"}]}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/projects/{projectId}/inventory/refresh	inventaire	/api/v1/projects/${projet}/inventory/refresh	-	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/projects/{projectId}/inventory/sbom	inventaire	/api/v1/projects/${projet}/inventory/sbom	{"bomFormat":"CycloneDX","specVersion":"1.6","version":1,"components":[]}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/projects/{projectId}/repositories	dépôt	/api/v1/projects/${projet}/repositories	{"forge":"GITHUB","depot":"argos/autre-depot"}	ADMIN_ESPACE	201	EXPLOITANT,AUTRE_ESPACE	404
+DELETE /api/v1/projects/{projectId}/repositories/{repositoryId}	dépôt	/api/v1/projects/${projet}/repositories/${depot}	-	ADMIN_ESPACE	204	EXPLOITANT,AUTRE_ESPACE	404
+DELETE /api/v1/projects/{projectId}/repositories/{repositoryId}	dépôt par un projet de F	/api/v1/projects/${projetF}/repositories/${depot}	-	-	-	AUTRE_ESPACE	404
+# Radar et référentiel des standards de E
+GET /api/v1/radar/espaces/{espaceId}/dettes	radar	/api/v1/radar/espaces/${espaceE}/dettes	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/radar/espaces/{espaceId}/echeances	radar	/api/v1/radar/espaces/${espaceE}/echeances	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/radar/espaces/{espaceId}/parametres	radar	/api/v1/radar/espaces/${espaceE}/parametres	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+PUT /api/v1/radar/espaces/{espaceId}/parametres	radar	/api/v1/radar/espaces/${espaceE}/parametres	{"rappelsJours":[10]}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/radar/espaces/{espaceId}/standards	standard	/api/v1/radar/espaces/${espaceE}/standards	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+PUT /api/v1/radar/espaces/{espaceId}/standards	standard	/api/v1/radar/espaces/${espaceE}/standards	{"cle":"${paquet}","statut":"HOLD","responsable":"Intrus","justification":"Remplacement","dateRevue":"${dateRevue}"}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/radar/espaces/{espaceId}/standards/historique	standard	/api/v1/radar/espaces/${espaceE}/standards/historique?cle=${paquet}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/radar/espaces/{espaceId}/suggestions	suggestion	/api/v1/radar/espaces/${espaceE}/suggestions	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/radar/espaces/{espaceId}/suggestions/{suggestionId}/decision	suggestion	/api/v1/radar/espaces/${espaceE}/suggestions/${suggestion}/decision	{"decision":"ACCEPTER","responsable":"Équipe","dateRevue":"${dateRevue}"}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/radar/espaces/{espaceId}/suggestions/{suggestionId}/decision	suggestion par l'espace F	/api/v1/radar/espaces/${espaceF}/suggestions/${suggestion}/decision	{"decision":"ACCEPTER","responsable":"Équipe","dateRevue":"${dateRevue}"}	-	-	AUTRE_ESPACE	404
+# Veille réglementaire de E
+GET /api/v1/reglementaire/espaces/{espaceId}/domaines	domaine	/api/v1/reglementaire/espaces/${espaceE}/domaines	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+DELETE /api/v1/reglementaire/espaces/{espaceId}/domaines/{code}	domaine	/api/v1/reglementaire/espaces/${espaceE}/domaines/${domaine}	-	ADMIN_ESPACE	204	EXPLOITANT,AUTRE_ESPACE	404
+DELETE /api/v1/reglementaire/espaces/{espaceId}/domaines/{code}	domaine par l'espace F	/api/v1/reglementaire/espaces/${espaceF}/domaines/${domaine}	-	-	-	AUTRE_ESPACE	404
+PUT /api/v1/reglementaire/espaces/{espaceId}/domaines/{code}	domaine	/api/v1/reglementaire/espaces/${espaceE}/domaines/${domaine}	{"libelle":"Domaine intrus"}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+PUT /api/v1/reglementaire/espaces/{espaceId}/domaines/{code}/experts	domaine	/api/v1/reglementaire/espaces/${espaceE}/domaines/${domaine}/experts	{"comptes":["${compteContributeur}"]}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+PUT /api/v1/reglementaire/espaces/{espaceId}/domaines/{code}/regles	domaine	/api/v1/reglementaire/espaces/${espaceE}/domaines/${domaine}/regles	{"regles":[]}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/reglementaire/espaces/{espaceId}/rappels	rappels	/api/v1/reglementaire/espaces/${espaceE}/rappels	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+PUT /api/v1/reglementaire/espaces/{espaceId}/rappels	rappels	/api/v1/reglementaire/espaces/${espaceE}/rappels	{"rappelsJours":[30]}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/reglementaire/fiches	espace (requête)	/api/v1/reglementaire/fiches?espace=${espaceE}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/reglementaire/calendrier	espace (requête)	/api/v1/reglementaire/calendrier?espace=${espaceE}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/reglementaire/fiches/{id}	fiche validée	/api/v1/reglementaire/fiches/${ficheValidee}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/reglementaire/fiches/{id}	fiche en attente	/api/v1/reglementaire/fiches/${ficheEnAttente}	-	EXPERT	200	EXPLOITANT,AUTRE_ESPACE	404
+PUT /api/v1/reglementaire/fiches/{id}	fiche en attente	/api/v1/reglementaire/fiches/${ficheEnAttente}	{"resume":"Résumé remplacé"}	EXPERT	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/reglementaire/fiches/{id}/validation	fiche en attente	/api/v1/reglementaire/fiches/${ficheEnAttente}/validation	-	EXPERT	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/reglementaire/fiches/{id}/rejet	fiche en attente	/api/v1/reglementaire/fiches/${ficheEnAttente}/rejet	{"motif":"Hors sujet"}	EXPERT	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/reglementaire/fiches/{id}/transitions	fiche validée	/api/v1/reglementaire/fiches/${ficheValidee}/transitions	{"etat":"SANS_IMPACT"}	EXPERT	200	EXPLOITANT,AUTRE_ESPACE	404
+PUT /api/v1/reglementaire/fiches/{id}/demande-evolution	fiche à impact	/api/v1/reglementaire/fiches/${ficheImpact}/demande-evolution	{"adresse":"https://github.com/argos/app/issues/42"}	EXPERT	200	EXPLOITANT,AUTRE_ESPACE	404
+# Signaux : donnée publique, impacts limités aux espaces de l'appelant
+GET /api/v1/signals/{id}/impacts	impacts du signal	/api/v1/signals/${signal}/impacts	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	200
+GET /api/v1/signals/{id}	EXCLUE	public : avis de sécurité sans espace ni propriétaire
+GET /api/v1/signals/{id}/versions/{versionId}/raw	EXCLUE	public : contenu publié par la source de l'avis
+# Abonnements : personnels (compte LECTEUR) et d'équipe (espace E)
+POST /api/v1/subscriptions	espace (corps)	/api/v1/subscriptions	{"scope":"TEAM","teamWorkspaceId":"${espaceE}","filters":[{"type":"PACKAGE","value":"${paquet}"}],"channel":"EMAIL","frequency":"DAILY","mandatory":false}	ADMIN_ESPACE	201	EXPLOITANT,AUTRE_ESPACE	403
+DELETE /api/v1/subscriptions/{id}	abonnement personnel	/api/v1/subscriptions/${abonnementPerso}	-	LECTEUR	204	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+DELETE /api/v1/subscriptions/{id}	abonnement d'équipe	/api/v1/subscriptions/${abonnementEquipe}	-	ADMIN_ESPACE	204	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/subscriptions/{id}/leave	abonnement personnel	/api/v1/subscriptions/${abonnementPerso}/leave	-	LECTEUR	204	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+POST /api/v1/subscriptions/{id}/leave	abonnement d'équipe	/api/v1/subscriptions/${abonnementEquipe}/leave	-	LECTEUR	204	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/subscriptions/{id}/reactivation	abonnement personnel	/api/v1/subscriptions/${abonnementPerso}/reactivation	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+POST /api/v1/subscriptions/{id}/reactivation	abonnement d'équipe	/api/v1/subscriptions/${abonnementEquipe}/reactivation	-	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/subscriptions/{id}/suspension	abonnement personnel	/api/v1/subscriptions/${abonnementPerso}/suspension	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+POST /api/v1/subscriptions/{id}/suspension	abonnement d'équipe	/api/v1/subscriptions/${abonnementEquipe}/suspension	-	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+# Vues enregistrées et recherche : personnelles, et projet d'un autre espace en critère
+GET /api/v1/vues/{id}	vue	/api/v1/vues/${vue}	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+GET /api/v1/vues/{id}/resultats	vue	/api/v1/vues/${vue}/resultats	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+DELETE /api/v1/vues/{id}	vue	/api/v1/vues/${vue}	-	LECTEUR	204	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+POST /api/v1/vues	projet (corps)	/api/v1/vues	{"nom":"Vue intruse","criteres":{"projets":["${projet}"]}}	LECTEUR	201	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/recherche	projet (requête)	/api/v1/recherche?projet=${projet}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+# Veille web : sources et actualités d'espace et personnelles
+GET /api/v1/veille-web/actualites	espace (requête)	/api/v1/veille-web/actualites?espaceId=${espaceE}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/veille-web/sources	espace (corps)	/api/v1/veille-web/sources	{"portee":"ESPACE","espaceId":"${espaceE}","type":"FLUX","adresse":"${adresseFluxNouveau}"}	ADMIN_ESPACE	201	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/veille-web/actualites/{id}	actualité d'espace	/api/v1/veille-web/actualites/${actualiteEspace}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/veille-web/actualites/{id}/resume-ia	actualité d'espace	/api/v1/veille-web/actualites/${actualiteEspace}/resume-ia	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/veille-web/sources/{id}/collectes	source d'espace	/api/v1/veille-web/sources/${sourceEspace}/collectes	-	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+DELETE /api/v1/veille-web/sources/{id}	source d'espace	/api/v1/veille-web/sources/${sourceEspace}	-	ADMIN_ESPACE	204	EXPLOITANT,AUTRE_ESPACE	404
+GET /api/v1/veille-web/actualites/{id}	actualité personnelle	/api/v1/veille-web/actualites/${actualitePerso}	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+POST /api/v1/veille-web/actualites/{id}/resume-ia	actualité personnelle	/api/v1/veille-web/actualites/${actualitePerso}/resume-ia	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+POST /api/v1/veille-web/sources/{id}/collectes	source personnelle	/api/v1/veille-web/sources/${sourcePerso}/collectes	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+DELETE /api/v1/veille-web/sources/{id}	source personnelle	/api/v1/veille-web/sources/${sourcePerso}	-	LECTEUR	204	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+# Objets sans espace ni propriétaire : droits couverts par la matrice des rôles
+GET /api/v1/ops/sources/{id}/events	EXCLUE	exploitation : source globale réservée à l'administrateur plateforme
+GET /api/v1/ops/sources/{id}/rejected	EXCLUE	exploitation : source globale réservée à l'administrateur plateforme
+POST /api/v1/ops/sources/{id}/synchronizations	EXCLUE	exploitation : source globale réservée à l'administrateur plateforme
+PUT /api/v1/profils/artiste/sources/{id}/conditions-usage	EXCLUE	exploitation : registre global réservé à l'administrateur plateforme
+GET /api/v1/profils/artiste/opportunites/{id}/resume	EXCLUE	public : opportunité sans espace ni propriétaire
