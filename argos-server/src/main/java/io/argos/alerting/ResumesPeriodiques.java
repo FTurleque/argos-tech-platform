@@ -216,10 +216,7 @@ public class ResumesPeriodiques {
         Jdbc.modifier(connexion, """
                 UPDATE resume_element SET alerte_id = ?
                 WHERE compte_id = ? AND canal = ? AND frequence = ? AND signal_id = ANY (?) AND alerte_id IS NULL
-                """, requete -> {
-                    Jdbc.parametres(alerteId, boite.compte(), boite.canal(), frequence).lier(requete);
-                    requete.setArray(5, connexion.createArrayOf("uuid", retenus.toArray()));
-                });
+                """, Jdbc.parametres(alerteId, boite.compte(), boite.canal(), frequence, new Jdbc.Tableau("uuid", retenus)));
     }
 
     private static void supprimer(Connection connexion, UUID compte, String canal, String frequence, List<UUID> signaux) {
@@ -229,9 +226,6 @@ public class ResumesPeriodiques {
         Jdbc.modifier(connexion, """
                 DELETE FROM resume_element
                 WHERE compte_id = ? AND canal = ? AND frequence = ? AND signal_id = ANY (?) AND alerte_id IS NULL
-                """, requete -> {
-                    Jdbc.parametres(compte, canal, frequence).lier(requete);
-                    requete.setArray(4, connexion.createArrayOf("uuid", signaux.toArray()));
-                });
+                """, Jdbc.parametres(compte, canal, frequence, new Jdbc.Tableau("uuid", signaux)));
     }
 }

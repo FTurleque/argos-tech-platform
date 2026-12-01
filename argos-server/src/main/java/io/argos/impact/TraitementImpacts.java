@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 import javax.sql.DataSource;
 
@@ -182,8 +183,7 @@ public class TraitementImpacts {
                     SELECT DISTINCT ON (impact_id) impact_id, actor_system FROM project_impact_transition
                     WHERE impact_id = ANY (?) AND to_state = 'RESOLU' ORDER BY impact_id, occurred_at DESC, id DESC) derniere
                 WHERE derniere.actor_system
-                """, requete -> requete.setArray(1, connexion.createArrayOf("uuid", impactIds.toArray())),
-                resultat -> resultat.getObject(1, UUID.class)));
+                """, Jdbc.parametres(new Jdbc.Tableau("uuid", impactIds)), resultat -> resultat.getObject(1, UUID.class)));
     }
 
     /** Transition système demandée pour un impact : état de départ attendu, état visé et motif. */
@@ -218,18 +218,16 @@ public class TraitementImpacts {
                                                          ?::timestamptz))
                 FROM changes c
                 RETURNING impact_id
-                """, requete -> {
-                    requete.setArray(1, connexion.createArrayOf("uuid",
-                            transitions.stream().map(TransitionSysteme::impactId).toArray()));
-                    requete.setArray(2, connexion.createArrayOf("varchar",
-                            transitions.stream().map(transition -> transition.depart().name()).toArray()));
-                    requete.setArray(3, connexion.createArrayOf("varchar",
-                            transitions.stream().map(transition -> transition.vers().name()).toArray()));
-                    requete.setArray(4, connexion.createArrayOf("varchar",
-                            transitions.stream().map(transition -> transition.motif().name()).toArray()));
-                    requete.setObject(5, horodatage);
-                    requete.setObject(6, horodatage);
-                }, resultat -> resultat.getObject(1, UUID.class)));
+                """, Jdbc.parametres(
+                        new Jdbc.Tableau("uuid", transitions.stream().map(TransitionSysteme::impactId).toList()),
+                        textes(transitions, transition -> transition.depart().name()),
+                        textes(transitions, transition -> transition.vers().name()),
+                        textes(transitions, transition -> transition.motif().name()),
+                        horodatage, horodatage), resultat -> resultat.getObject(1, UUID.class)));
+    }
+
+    private static Jdbc.Tableau textes(List<TransitionSysteme> transitions, Function<TransitionSysteme, String> valeur) {
+        return new Jdbc.Tableau("varchar", transitions.stream().map(valeur).toList());
     }
 
     private record ImpactLu(EtatImpact etat, UUID espace, UUID signal, boolean composantPresent) {

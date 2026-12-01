@@ -1,8 +1,6 @@
 package io.argos.signal.web;
 
-import java.sql.Array;
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.sql.Types;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -123,19 +121,18 @@ public class ActualitesWeb {
     }
 
     /** Ajoute les citations visibles de toutes les actualités visibles de même empreinte. */
-    private static List<Actualite> completer(Connection connexion, List<Lue> lues) throws SQLException {
+    private static List<Actualite> completer(Connection connexion, List<Lue> lues) {
         if (lues.isEmpty()) {
             return List.of();
         }
         Map<String, List<Citation>> parEmpreinte = new LinkedHashMap<>();
         lues.forEach(lue -> parEmpreinte.put(lue.empreinte(), new ArrayList<>()));
-        Array empreintes = connexion.createArrayOf("bpchar", parEmpreinte.keySet().toArray());
         Jdbc.lister(connexion, """
                 SELECT a.empreinte, w.id, w.libelle, w.portee, x.lien FROM actualite_source x
                 JOIN actualite a ON a.id = x.actualite_id
                 JOIN source_web w ON w.id = x.source_id
                 WHERE a.empreinte = ANY (?) ORDER BY x.recu_le, w.id
-                """, requete -> requete.setArray(1, empreintes), resultat -> new CitationLue(resultat.getString(1),
+                """, Jdbc.parametres(new Jdbc.Tableau("bpchar", parEmpreinte.keySet())), resultat -> new CitationLue(resultat.getString(1),
                 new Citation(resultat.getObject(2, UUID.class), resultat.getString(3), resultat.getString(4),
                         resultat.getString(5))))
                 .forEach(citee -> parEmpreinte.get(citee.empreinte()).add(citee.citation()));

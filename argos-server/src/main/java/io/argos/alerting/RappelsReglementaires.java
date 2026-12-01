@@ -12,7 +12,6 @@ import java.util.UUID;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import io.argos.horloge.LectureHeure;
@@ -60,9 +59,6 @@ public class RappelsReglementaires {
 
     @Inject
     EnvoiAlertes envoi;
-
-    @ConfigProperty(name = "argos.alerting.fuseau")
-    String fuseau;
 
     @TacheObservee
     @Scheduled(identity = "rappels-reglementaires", cron = "{argos.reglementaire.rappels.cron}",

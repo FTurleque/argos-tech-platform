@@ -1,4 +1,5 @@
-- [Cycle des lots](feedback_cycle_lots.md) — pousser + ouvrir la PR sans redemander après revérification, puis lancer le lot suivant ; fusion sur accord
+- [Cycle des lots](feedback_cycle_lots.md) — pousser + ouvrir la PR sans redemander après revérification, puis lancer le lot suivant ; fusion automatique CI verte
+- [PR par pr-autopilot](feedback_pr_autopilot.md) — toute PR passe par le skill dès l'ouverture : Auto-fix, fusion auto (merge), ménage
 - [Décisions au porteur](feedback_decisions.md) — soumettre les décisions en attente par questions à choix, puis les appliquer et les consigner
 - [Ordre d'archivage](project_ordre_archivage.md) — automatiser-chaine-veille s'archive après formaliser-chaine-securite-poc
 - [Nommage](feedback_nommage.md) — aucun nom d'une ou deux lettres (c, ps, rs, e…) ; noms explicites, complexité du code touché traitée

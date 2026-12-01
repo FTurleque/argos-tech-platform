@@ -1,8 +1,6 @@
 package io.argos.impact;
 
-import java.sql.Array;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -61,8 +59,7 @@ final class ImpactsEnLot {
                 SELECT count(*) FROM (
                     SELECT pg_advisory_xact_lock(hashtext('project_impact:' || ordonnes.id::text))
                     FROM (SELECT v.id FROM unnest(?::uuid[]) WITH ORDINALITY AS v(id, rang) ORDER BY v.rang) ordonnes) verrous
-                """, requete -> requete.setArray(1, uuids(connexion, ordonnes, Function.identity())),
-                resultat -> resultat.getLong(1));
+                """, Jdbc.parametres(new Jdbc.Tableau("uuid", ordonnes)), resultat -> resultat.getLong(1));
     }
 
     /**
@@ -91,13 +88,10 @@ final class ImpactsEnLot {
                     ORDER BY orphelin.id, d.component_id)
                 UPDATE project_impact i SET component_id = c.component_id, updated_at = now()
                 FROM cibles c WHERE i.id = c.id
-                """, requete -> {
-                    requete.setArray(1, uuids(connexion, lignes, ligne -> ligne.triplet().signalId()));
-                    requete.setArray(2, uuids(connexion, lignes, ligne -> ligne.triplet().projectId()));
-                    requete.setArray(3, uuids(connexion, lignes, ligne -> ligne.triplet().componentId()));
-                    requete.setArray(4, textes(connexion, lignes, Ligne::packageKey));
-                    requete.setArray(5, textes(connexion, lignes, Ligne::version));
-                });
+                """, Jdbc.parametres(uuids(lignes, ligne -> ligne.triplet().signalId()),
+                        uuids(lignes, ligne -> ligne.triplet().projectId()),
+                        uuids(lignes, ligne -> ligne.triplet().componentId()), textes(lignes, Ligne::packageKey),
+                        textes(lignes, Ligne::version)));
     }
 
     /** Impacts existants des triplets du lot, lus après le rattachement. */
@@ -113,7 +107,9 @@ final class ImpactsEnLot {
                 FROM unnest(?::uuid[], ?::uuid[], ?::uuid[]) AS d(signal_id, project_id, component_id)
                 JOIN project_impact i ON i.signal_id = d.signal_id AND i.project_id = d.project_id
                                      AND i.component_id = d.component_id
-                """, requete -> lierTriplets(connexion, requete, lignes),
+                """, Jdbc.parametres(uuids(lignes, ligne -> ligne.triplet().signalId()),
+                        uuids(lignes, ligne -> ligne.triplet().projectId()),
+                        uuids(lignes, ligne -> ligne.triplet().componentId())),
                 resultat -> Map.entry(triplet(resultat), new Existant(resultat.getObject(4, UUID.class),
                         ImpactQueries.niveau(resultat.getString(5)), resultat.getObject(6, UUID.class),
                         EtatImpact.valueOf(resultat.getString(7)), resultat.getBoolean(8))))
@@ -154,22 +150,16 @@ final class ImpactsEnLot {
                    OR EXISTS (SELECT 1 FROM project_impact_transition t WHERE t.impact_id = project_impact.id
                               AND t.to_state IN ('OUVERT', 'CONFIRME') AND t.occurred_at > project_impact.updated_at)
                 RETURNING signal_id, project_id, component_id, id, (xmax = 0), state
-                """, requete -> {
-                    requete.setString(1, MatchRules.METHOD);
-                    requete.setArray(2, uuids(connexion, lignes, ligne -> ligne.triplet().signalId()));
-                    requete.setArray(3, uuids(connexion, lignes, ligne -> ligne.triplet().projectId()));
-                    requete.setArray(4, uuids(connexion, lignes, ligne -> ligne.triplet().componentId()));
-                    requete.setArray(5, uuids(connexion, lignes, Ligne::signalVersionId));
-                    requete.setArray(6, uuids(connexion, lignes, Ligne::espaceId));
-                    requete.setArray(7, textes(connexion, lignes, ligne -> ligne.level().name()));
-                    requete.setArray(8, textes(connexion, lignes,
-                            ligne -> ligne.transitive() == null ? null : ligne.transitive().toString()));
-                    requete.setArray(9, textes(connexion, lignes, Ligne::inventoryOrigin));
-                    requete.setArray(10, textes(connexion, lignes, ligne -> ligne.inventoryDate() == null ? null
-                            : ligne.inventoryDate().atOffset(ZoneOffset.UTC).toString()));
-                    requete.setArray(11, connexion.createArrayOf("text",
-                            lignes.stream().map(Ligne::provenance).toArray()));
-                }, resultat -> Map.entry(triplet(resultat), new Ecrit(resultat.getObject(4, UUID.class),
+                """, Jdbc.parametres(MatchRules.METHOD, uuids(lignes, ligne -> ligne.triplet().signalId()),
+                        uuids(lignes, ligne -> ligne.triplet().projectId()),
+                        uuids(lignes, ligne -> ligne.triplet().componentId()), uuids(lignes, Ligne::signalVersionId),
+                        uuids(lignes, Ligne::espaceId), textes(lignes, ligne -> ligne.level().name()),
+                        textes(lignes, ligne -> ligne.transitive() == null ? null : ligne.transitive().toString()),
+                        textes(lignes, Ligne::inventoryOrigin),
+                        textes(lignes, ligne -> ligne.inventoryDate() == null ? null
+                                : ligne.inventoryDate().atOffset(ZoneOffset.UTC).toString()),
+                        new Jdbc.Tableau("text", lignes.stream().map(Ligne::provenance).toList())),
+                resultat -> Map.entry(triplet(resultat), new Ecrit(resultat.getObject(4, UUID.class),
                         resultat.getBoolean(5), EtatImpact.valueOf(resultat.getString(6)))))
                 .forEach(entree -> ecrits.put(entree.getKey(), entree.getValue()));
         return ecrits;
@@ -182,12 +172,9 @@ final class ImpactsEnLot {
                 WHERE signal_id = ANY (?) AND (?::uuid IS NULL OR project_id = ?::uuid)
                   AND state IN ('OUVERT', 'CONFIRME') AND NOT (id = ANY (?))
                 ORDER BY id
-                """, requete -> {
-                    requete.setArray(1, connexion.createArrayOf("uuid", signalIds.toArray()));
-                    requete.setObject(2, projectId);
-                    requete.setObject(3, projectId);
-                    requete.setArray(4, connexion.createArrayOf("uuid", retenus.toArray()));
-                }, resultat -> new Perime(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class),
+                """, Jdbc.parametres(new Jdbc.Tableau("uuid", signalIds), projectId, projectId,
+                        new Jdbc.Tableau("uuid", retenus)),
+                resultat -> new Perime(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class),
                         resultat.getObject(3, UUID.class), EtatImpact.valueOf(resultat.getString(4)),
                         resultat.getObject(5, UUID.class), resultat.getString(6)));
     }
@@ -201,10 +188,8 @@ final class ImpactsEnLot {
                 SELECT DISTINCT c.project_id, c.package_key FROM composant_public c
                 JOIN unnest(?::uuid[], ?::varchar[]) AS d(project_id, package_key)
                   ON c.project_id = d.project_id AND c.package_key = d.package_key
-                """, requete -> {
-                    requete.setArray(1, uuids(connexion, perimes, Perime::projectId));
-                    requete.setArray(2, textes(connexion, perimes, Perime::packageKey));
-                }, resultat -> clePaquet(resultat.getObject(1, UUID.class), resultat.getString(2))));
+                """, Jdbc.parametres(uuids(perimes, Perime::projectId), textes(perimes, Perime::packageKey)),
+                resultat -> clePaquet(resultat.getObject(1, UUID.class), resultat.getString(2))));
     }
 
     /** Clé d'un paquet d'un projet. */
@@ -225,18 +210,11 @@ final class ImpactsEnLot {
                 resultat.getObject(3, UUID.class));
     }
 
-    private static void lierTriplets(Connection connexion, PreparedStatement requete, List<Ligne> lignes)
-            throws SQLException {
-        requete.setArray(1, uuids(connexion, lignes, ligne -> ligne.triplet().signalId()));
-        requete.setArray(2, uuids(connexion, lignes, ligne -> ligne.triplet().projectId()));
-        requete.setArray(3, uuids(connexion, lignes, ligne -> ligne.triplet().componentId()));
+    private static <T> Jdbc.Tableau uuids(List<T> elements, Function<T, UUID> valeur) {
+        return new Jdbc.Tableau("uuid", elements.stream().map(valeur).toList());
     }
 
-    private static <T> Array uuids(Connection connexion, List<T> elements, Function<T, UUID> valeur) throws SQLException {
-        return connexion.createArrayOf("uuid", elements.stream().map(valeur).toArray());
-    }
-
-    private static <T> Array textes(Connection connexion, List<T> elements, Function<T, String> valeur) throws SQLException {
-        return connexion.createArrayOf("varchar", elements.stream().map(valeur).toArray());
+    private static <T> Jdbc.Tableau textes(List<T> elements, Function<T, String> valeur) {
+        return new Jdbc.Tableau("varchar", elements.stream().map(valeur).toList());
     }
 }

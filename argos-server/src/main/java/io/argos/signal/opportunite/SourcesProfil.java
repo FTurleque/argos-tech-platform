@@ -81,17 +81,9 @@ public class SourcesProfil {
             jdbc.modifier("""
                     INSERT INTO source_profil (id, profil, type, adresse, libelle, rubrique, disciplines, territoires, cree_par)
                     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-                    """, requete -> {
-                        requete.setObject(1, id);
-                        requete.setString(2, source.profil().identifiant());
-                        requete.setString(3, source.type());
-                        requete.setString(4, source.adresse().toString());
-                        requete.setString(5, source.libelle());
-                        requete.setString(6, source.rubrique());
-                        requete.setArray(7, requete.getConnection().createArrayOf("varchar", source.disciplines().toArray()));
-                        requete.setArray(8, requete.getConnection().createArrayOf("varchar", source.territoires().toArray()));
-                        requete.setObject(9, compteId);
-                    });
+                    """, Jdbc.parametres(id, source.profil().identifiant(), source.type(), source.adresse().toString(),
+                    source.libelle(), source.rubrique(), new Jdbc.Tableau("varchar", source.disciplines()),
+                    new Jdbc.Tableau("varchar", source.territoires()), compteId));
         } catch (ErreurBase erreur) {
             if (erreur.violationUnicite()) {
                 throw new RegleViolee("SOURCE_EXISTANTE", "Cette adresse est déjà déclarée pour ce profil.");

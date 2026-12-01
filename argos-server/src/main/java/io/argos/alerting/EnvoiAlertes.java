@@ -116,10 +116,8 @@ public class EnvoiAlertes {
         List<UUID> ids = QuarkusTransaction.requiringNew().call(() -> jdbc.lister("""
                 SELECT id FROM alerte WHERE etat = 'EN_ATTENTE' AND canal = ANY (?)
                   AND (prochain_essai IS NULL OR prochain_essai <= ?) ORDER BY cree_le, id LIMIT 500
-                """, requete -> {
-                    requete.setArray(1, requete.getConnection().createArrayOf("varchar", parCode.keySet().toArray()));
-                    requete.setObject(2, Conversions.utc(maintenant));
-                }, resultat -> resultat.getObject(1, UUID.class)));
+                """, Jdbc.parametres(new Jdbc.Tableau("varchar", parCode.keySet()), Conversions.utc(maintenant)),
+                resultat -> resultat.getObject(1, UUID.class)));
         return envoyer(ids, maintenant);
     }
 
