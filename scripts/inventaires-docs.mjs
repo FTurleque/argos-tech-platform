@@ -1,8 +1,12 @@
 // Contrôles d'inventaire de la documentation d'architecture, appelés par scripts/verifier-docs.mjs.
-// Trois inventaires tenus à la main ne peuvent plus prendre de retard sur le dépôt :
+// Des inventaires tenus à la main ne peuvent plus prendre de retard sur le dépôt :
 //   RI-1  statut de chaque ADR : fichier, index adr/README.md et arc42 §9.1 concordent, aucun ADR sans entrée ;
 //   RI-2  migrations Flyway : chaque fichier db/migration a sa ligne en arc42 §8.7 et aucune ligne ne désigne un fichier absent ;
-//   RI-3  tâches planifiées : chaque identité @Scheduled a sa ligne en arc42 §8.5, le décompte annoncé égale le nombre de lignes.
+//   RI-3  tâches planifiées : chaque identité @Scheduled a sa ligne en arc42 §8.5, le décompte annoncé égale le nombre de lignes ;
+//   RI-4  tag d'image PostgreSQL cité par la documentation durable : même version majeure que compose.yaml ;
+//   RI-5  registre des spécifications : la ligne de chaque capacité cite les changements actifs qui portent un delta de sa spec ;
+//   RI-6  registre des spécifications : le tableau d'inventaire OpenSpec donne le nombre et les noms des specs de référence,
+//         des changements actifs et des changements archivés du dépôt.
 // Les fonctions sont pures (texte en entrée, liste de messages en sortie) ; la lecture des fichiers est dans
 // scripts/verifier-docs.mjs. Source de vérité : le fichier de l'ADR, les fichiers de migration, les identités du code.
 // Un statut illisible, un numéro ou une identité listés deux fois sont des écarts, jamais un accord silencieux.
@@ -122,4 +126,67 @@ export function ecartsTachesPlanifiees(sectionResilience, identites) {
 /** Identités littérales des annotations `@Scheduled(identity = "…")` d'un source Java. */
 export function identitesPlanifiees(sourceJava) {
   return [...sourceJava.matchAll(/@Scheduled\s*\([^)]*?identity\s*=\s*"([^"]+)"/g)].map((ligne) => ligne[1]);
+}
+
+/** Version majeure de l'image PostgreSQL de compose.yaml (`image: postgres:18`), ou null. */
+export function versionPostgresDeCompose(texteCompose) {
+  const ligne = /^\s*image:\s*postgres:(\d+)\b/m.exec(texteCompose);
+  return ligne ? ligne[1] : null;
+}
+
+/** RI-4 : tags `postgres:<n>` d'un texte dont `<n>` diffère de la version de compose.yaml (lignes à partir de 1). */
+export function ecartsTagsPostgres(texte, versionCompose) {
+  const ecarts = [];
+  texte.split('\n').forEach((ligne, rang) => {
+    for (const tag of ligne.matchAll(/\bpostgres:(\d{1,2})(?!\d)/g)) {
+      if (tag[1] !== versionCompose) {
+        ecarts.push({ ligne: rang + 1, message: `tag postgres:${tag[1]} cité, compose.yaml porte postgres:${versionCompose}` });
+      }
+    }
+  });
+  return ecarts;
+}
+
+const LIGNE_CAPACITE = /^\| `([a-z0-9-]+)` \| `[A-Z]+` \|/;
+const LIGNE_INVENTAIRE = /^\| (Specs de référence|Changements actifs|Changements archivés) \| (\d+) \| (.*)$/;
+
+/** Écarts d'un nombre et d'une liste de noms d'une ligne d'inventaire contre les noms du dépôt. */
+function ecartsInventaire(libelle, nombre, detail, noms) {
+  const ecarts = [];
+  if (Number(nombre) !== noms.length) ecarts.push(`« ${libelle} » annonce ${nombre} pour ${noms.length} dans le dépôt`);
+  for (const nom of noms) {
+    if (!detail.includes(`\`${nom}\``)) ecarts.push(`« ${libelle} » ne cite pas \`${nom}\``);
+  }
+  return ecarts;
+}
+
+/**
+ * RI-5 et RI-6 : écarts du registre des spécifications contre le dépôt. `depot` donne les changements actifs avec les
+ * capacités dont ils portent un delta de spec (`actifs: [{ nom, capacites }]`), les noms des changements archivés
+ * (`archives`) et des specs de référence (`specs`).
+ */
+export function ecartsRegistre(texte, depot) {
+  const lignes = texte.split('\n').map((ligne) => ligne.trimEnd());
+  const capacites = new Map(lignes.map((ligne) => [LIGNE_CAPACITE.exec(ligne)?.[1], ligne]).filter(([nom]) => nom));
+  const ecarts = [];
+  for (const { nom, capacites: touchees } of depot.actifs) {
+    for (const capacite of touchees) {
+      if (!capacites.has(capacite)) ecarts.push(`capacité ${capacite} sans ligne dans le registre (changement actif ${nom})`);
+      else if (!capacites.get(capacite).includes(`\`${nom}\``)) {
+        ecarts.push(`changement actif ${nom} absent de la ligne de la capacité ${capacite}`);
+      }
+    }
+  }
+  const inventaire = new Map(lignes.map((ligne) => LIGNE_INVENTAIRE.exec(ligne)).filter(Boolean).map((ligne) => [ligne[1], ligne]));
+  const attendus = [
+    ['Specs de référence', depot.specs],
+    ['Changements actifs', depot.actifs.map((actif) => actif.nom)],
+    ['Changements archivés', depot.archives],
+  ];
+  for (const [libelle, noms] of attendus) {
+    const ligne = inventaire.get(libelle);
+    if (!ligne) ecarts.push(`ligne « ${libelle} » absente du tableau d'inventaire OpenSpec`);
+    else ecarts.push(...ecartsInventaire(libelle, ligne[2], ligne[3], noms));
+  }
+  return ecarts;
 }

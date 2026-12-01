@@ -3,10 +3,11 @@
 // identifiants d'exigences OpenSpec cités dans la documentation, ancres de méthode Java des chemins cités
 // (`Classe.java#methode`), statut des tâches que le registre des spécifications cite cochées ou décochées, « ; » des
 // messages et notes de sequenceDiagram, inventaires d'arc42 (statut des ADR, migrations §8.7, tâches planifiées §8.5 ;
-// scripts/inventaires-docs.mjs).
+// scripts/inventaires-docs.mjs), tag d'image PostgreSQL cité par le README racine et docs/ (même version que
+// compose.yaml), registre des spécifications (changements actifs, archivés et specs de référence du dépôt).
 // Fichiers contrôlés : README.md de la racine et de chaque sous-projet (dossier de premier niveau qui en a un),
-// Markdown de docs/ et openspec/ (hors modèles du schéma, audits datés et changements archivés). Les changements
-// archivés ne sont lus que pour la règle du « ; » de séquence.
+// Markdown de docs/ et openspec/ (hors modèles du schéma, audits datés, rapports du superviseur et changements
+// archivés). Les changements archivés ne sont lus que pour la règle du « ; » de séquence.
 // Usage : node scripts/verifier-docs.mjs [--rendu]
 //   --rendu : rend chaque bloc Mermaid avec Mermaid CLI (mmdc) ; mmdc absent est une erreur. La configuration de
 //   Puppeteer (scripts/mermaid-puppeteer.json) lance le navigateur sans bac à sable, ce qu'exigent les exécuteurs Linux
@@ -19,8 +20,8 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import {
-  ecartsMigrations, ecartsStatutsAdr, ecartsTachesPlanifiees, identitesPlanifiees, sectionDe, statutDeFichierAdr,
-  statutsDeIndex, statutsDeSection91,
+  ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres, identitesPlanifiees,
+  sectionDe, statutDeFichierAdr, statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
 } from './inventaires-docs.mjs';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -41,12 +42,14 @@ const DOSSIERS_CITES = new Set(['docs', 'openspec', 'argos-server', 'argos-ui', 
 const CHEMIN_GENERE = /(^|\/)(target|node_modules|release|resultats|dist|test-results|playwright-report)(\/|$)/;
 const CHEMIN_MOTIF = /[<>*{}$|\s]|\.\.\./;
 // Les audits datés et les changements archivés décrivent le dépôt à leur date : leurs liens et chemins cités ne
-// suivent pas les renommages ultérieurs, ils ne sont donc pas parcourus.
+// suivent pas les renommages ultérieurs, ils ne sont donc pas parcourus. Les rapports du superviseur de code (plugin
+// code-supervisor, non versionnés) sont des sorties d'outil, pas de la documentation.
 const ARCHIVES = join('openspec', 'changes', 'archive');
 const EXCLUS = [
   join('openspec', 'schemas'),
   ARCHIVES,
   join('docs', 'audit'),
+  join('docs', 'rapport-supervisor'),
 ];
 const TYPES_MERMAID = [
   'flowchart', 'graph', 'sequenceDiagram', 'classDiagram', 'stateDiagram-v2',
@@ -495,6 +498,43 @@ function verifierInventairesServeur() {
   signalerEcarts(concepts, ecartsTachesPlanifiees(sectionDe(texte, '## 8.5 Résilience', 2), [...new Set(identites)]));
 }
 
+// RI-4 : le tag d'image PostgreSQL cité par le README racine et par `docs/` (audits datés exclus) est celui de compose.yaml.
+function verifierTagsPostgres(fichiers) {
+  const compose = join(RACINE, 'compose.yaml');
+  if (!sourcesPresentes([compose])) return;
+  const version = versionPostgresDeCompose(readFileSync(compose, 'utf8'));
+  if (version === null) {
+    erreurs.push(`${rel(compose)} image postgres:<version> introuvable`);
+    return;
+  }
+  const durables = fichiers.filter((fichier) => fichier === join(RACINE, 'README.md')
+    || relative(RACINE, fichier).startsWith(`docs${sep}`));
+  for (const fichier of durables) {
+    for (const { ligne, message } of ecartsTagsPostgres(readFileSync(fichier, 'utf8'), version)) {
+      erreurs.push(`${rel(fichier)}:${ligne} ${message}`);
+    }
+  }
+}
+
+const sousDossiers = (dossier) => (existsSync(dossier)
+  ? readdirSync(dossier, { withFileTypes: true }).filter((entree) => entree.isDirectory()).map((entree) => entree.name)
+  : []);
+
+// RI-5 et RI-6 : le registre des spécifications suit les changements actifs, archivés et les specs de référence.
+function verifierRegistre() {
+  const registre = join(RACINE, 'docs', 'specifications', 'README.md');
+  const changements = join(RACINE, 'openspec', 'changes');
+  if (!sourcesPresentes([registre, changements, join(RACINE, 'openspec', 'specs')])) return;
+  const actifs = sousDossiers(changements).filter((nom) => nom !== 'archive')
+    .map((nom) => ({ nom, capacites: sousDossiers(join(changements, nom, 'specs')) }));
+  const depot = {
+    actifs,
+    archives: sousDossiers(join(changements, 'archive')),
+    specs: sousDossiers(join(RACINE, 'openspec', 'specs')),
+  };
+  signalerEcarts(registre, ecartsRegistre(readFileSync(registre, 'utf8'), depot));
+}
+
 function verifierIdentifiants(fichiers) {
   const prefixes = prefixesDeclares();
   if (prefixes.length === 0) return;
@@ -580,6 +620,8 @@ function controler() {
   verifierTachesCitees();
   verifierStatutsAdr();
   verifierInventairesServeur();
+  verifierTagsPostgres(fichiers);
+  verifierRegistre();
   if (AVEC_RENDU) rendreMermaid();
   afficherRapport(fichiers.length);
   process.exit(erreurs.length === 0 ? 0 : 1);

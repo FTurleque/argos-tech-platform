@@ -21,5 +21,8 @@ sauvegardes/
 # Worktrees des sessions Claude Code
 /.claude/worktrees/
 
+# Rapports du superviseur de code (plugin code-supervisor, supervisor.config.json)
+/docs/rapport-supervisor/
+
 # Fichiers de projet IntelliJ IDEA
 /.idea/
