@@ -51,9 +51,7 @@ public class LectureMembres {
                 SELECT co.id, co.email FROM appartenance a JOIN compte co ON co.id = a.compte_id
                 WHERE a.espace_id = ? AND a.compte_id = ANY (?) AND a.role IN ('CONTRIBUTEUR', 'ADMINISTRATEUR')
                 ORDER BY co.id
-                """, requete -> {
-                    requete.setObject(1, espaceId);
-                    requete.setArray(2, requete.getConnection().createArrayOf("uuid", comptes.toArray()));
-                }, resultat -> new Contributeur(resultat.getObject(1, UUID.class), resultat.getString(2)));
+                """, Jdbc.parametres(espaceId, new Jdbc.Tableau("uuid", comptes)),
+                resultat -> new Contributeur(resultat.getObject(1, UUID.class), resultat.getString(2)));
     }
 }

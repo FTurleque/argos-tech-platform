@@ -229,21 +229,12 @@ public class CollecteOpportunites {
                 RETURNING (xmax = 0)
                 """;
         for (OpportuniteLue element : lus) {
-            boolean insertion = jdbc.unique(sql, requete -> {
-                requete.setObject(1, UUID.randomUUID());
-                requete.setObject(2, source.id());
-                requete.setString(3, LecteurPage.empreinte("opportunite:" + element.identifiant()));
-                requete.setString(4, source.rubrique());
-                requete.setString(5, element.titre());
-                requete.setString(6, element.organisme());
-                requete.setString(7, element.criteres());
-                requete.setString(8, element.lien());
-                requete.setArray(9, requete.getConnection().createArrayOf("varchar", element.disciplines().toArray()));
-                requete.setArray(10, requete.getConnection().createArrayOf("varchar", element.territoires().toArray()));
-                requete.setObject(11, element.dateLimite());
-                requete.setObject(12, Conversions.utc(maintenant));
-                requete.setObject(13, Conversions.utc(maintenant));
-            }, resultat -> resultat.getBoolean(1)).orElse(false);
+            boolean insertion = jdbc.unique(sql, Jdbc.parametres(UUID.randomUUID(), source.id(),
+                    LecteurPage.empreinte("opportunite:" + element.identifiant()), source.rubrique(), element.titre(),
+                    element.organisme(), element.criteres(), element.lien(),
+                    new Jdbc.Tableau("varchar", element.disciplines()), new Jdbc.Tableau("varchar", element.territoires()),
+                    element.dateLimite(), Conversions.utc(maintenant), Conversions.utc(maintenant)),
+                    resultat -> resultat.getBoolean(1)).orElse(false);
             if (insertion) {
                 nouvelles++;
             } else {

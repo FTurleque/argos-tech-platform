@@ -1,14 +1,12 @@
 package io.argos.signal.recherche;
 
-import java.sql.Array;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
-import java.sql.Types;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -202,24 +200,16 @@ public class RechercheVeille {
     }
 
     private static Resultats resultats(Connection connexion, Criteres criteres, int pageBornee, int tailleBornee) {
-        List<LigneCandidat> lignes = Jdbc.lister(connexion, PAGE, requete -> {
-            int suivant = parametres(connexion, requete, criteres);
-            requete.setInt(suivant, PLAFOND + 1);
-            requete.setInt(suivant + 1, PLAFOND + 1);
-            requete.setInt(suivant + 2, PLAFOND);
-            requete.setString(suivant + 3, texte(criteres));
-            requete.setInt(suivant + 4, tailleBornee);
-            requete.setLong(suivant + 5, (long) pageBornee * tailleBornee);
-        }, resultat -> new LigneCandidat(
+        Jdbc.Liaison liaisonPage = liaison(criteres, PLAFOND + 1, PLAFOND + 1, PLAFOND, texte(criteres), tailleBornee,
+                (long) pageBornee * tailleBornee);
+        List<LigneCandidat> lignes = Jdbc.lister(connexion, PAGE, liaisonPage, resultat -> new LigneCandidat(
                 new Candidat(resultat.getString(1), resultat.getObject(2, UUID.class), resultat.getDouble(3)),
                 resultat.getLong(4)));
         List<Candidat> candidats = lignes.stream().map(LigneCandidat::candidat).toList();
         long selectionnes = lignes.isEmpty() ? 0 : lignes.get(lignes.size() - 1).selectionnes();
         if (candidats.isEmpty() && pageBornee > 0) {
-            selectionnes = Jdbc.unique(connexion, NOMBRE, requete -> {
-                int suivant = parametres(connexion, requete, criteres);
-                requete.setInt(suivant, PLAFOND + 1);
-            }, resultat -> resultat.getLong(1)).orElse(0L);
+            selectionnes = Jdbc.unique(connexion, NOMBRE, liaison(criteres, PLAFOND + 1), resultat -> resultat.getLong(1))
+                    .orElse(0L);
         }
         long total = Math.min(selectionnes, PLAFOND);
         List<Element> elements = restituer(connexion, candidats);
@@ -232,37 +222,39 @@ public class RechercheVeille {
         return vide(criteres.texte()) ? null : criteres.texte().strip();
     }
 
-    /** Lie les critères aux dix paramètres de la sélection ; renvoie l'indice du paramètre suivant. */
-    private static int parametres(Connection connexion, PreparedStatement requete, Criteres criteres) throws SQLException {
-        requete.setString(1, texte(criteres));
-        if (criteres.depuis() == null) {
-            requete.setNull(2, Types.TIMESTAMP_WITH_TIMEZONE);
-        } else {
-            requete.setTimestamp(2, Timestamp.from(criteres.depuis()));
-        }
-        lierTableau(connexion, requete, 3, "varchar", criteres.types());
-        lierTableau(connexion, requete, 4, "uuid", criteres.projets());
+    /** Liaison des dix paramètres de la sélection, suivis des valeurs données. */
+    private static Jdbc.Liaison liaison(Criteres criteres, Object... suivants) {
+        List<Object> valeurs = new ArrayList<>(valeursCriteres(criteres));
+        valeurs.addAll(Arrays.asList(suivants));
+        return Jdbc.parametres(valeurs.toArray());
+    }
+
+    /** Valeurs des dix paramètres de la sélection ; un critère absent ou vide est lié à {@code NULL}. */
+    private static List<Object> valeursCriteres(Criteres criteres) {
+        Object depuis = criteres.depuis() == null ? null : Timestamp.from(criteres.depuis());
         Set<String> technologies = minuscules(criteres.technologies());
-        if (technologies.isEmpty()) {
-            requete.setString(5, null);
-            lierTableau(connexion, requete, 6, "varchar", null);
-            lierTableau(connexion, requete, 7, "varchar", null);
-        } else {
-            requete.setString(5, String.join(" or ", technologies.stream()
-                    .map(tech -> "\"" + tech.replace("\"", " ") + "\"").toList()));
-            Set<String> termes = new LinkedHashSet<>();
-            Set<String> ecosystemes = new LinkedHashSet<>();
+        String requeteTechnologies = null;
+        Set<String> termes = new LinkedHashSet<>();
+        Set<String> ecosystemes = new LinkedHashSet<>();
+        if (!technologies.isEmpty()) {
+            requeteTechnologies = String.join(" or ", technologies.stream()
+                    .map(tech -> "\"" + tech.replace("\"", " ") + "\"").toList());
             for (String tech : technologies) {
                 termes.addAll(SignalQueries.technologyTerms(tech));
                 SignalQueries.ecosystemsOf(tech).forEach(ecosysteme -> ecosystemes.add(ecosysteme.toLowerCase(Locale.ROOT)));
             }
-            lierTableau(connexion, requete, 6, "varchar", termes);
-            lierTableau(connexion, requete, 7, "varchar", ecosystemes);
         }
-        lierTableau(connexion, requete, 8, "varchar", criteres.gravites());
-        lierTableau(connexion, requete, 9, "varchar", criteres.paquets());
-        lierTableau(connexion, requete, 10, "varchar", criteres.sources());
-        return 11;
+        // Un NULL sans type convient : les dates et tableaux sont castés dans le SQL, et argos_requete_recherche(text)
+        // n'a pas de surcharge.
+        return Arrays.asList(texte(criteres), depuis, tableauOuNull("varchar", criteres.types()), tableauOuNull("uuid", criteres.projets()),
+                requeteTechnologies, tableauOuNull("varchar", termes), tableauOuNull("varchar", ecosystemes),
+                tableauOuNull("varchar", criteres.gravites()), tableauOuNull("varchar", criteres.paquets()),
+                tableauOuNull("varchar", criteres.sources()));
+    }
+
+    /** Tableau SQL des valeurs données, ou {@code null} (SQL {@code NULL}) si elles sont absentes ou vides. */
+    private static Jdbc.Tableau tableauOuNull(String type, Collection<?> valeurs) {
+        return valeurs == null || valeurs.isEmpty() ? null : new Jdbc.Tableau(type, valeurs);
     }
 
     /** Relit sous la RLS les éléments de la page, dans l'ordre de pertinence. */
@@ -310,17 +302,6 @@ public class RechercheVeille {
     /** Lien restituable : seules les adresses absolues http et https le sont (XSS, R-11). */
     static String lienSur(String lien) {
         return lien != null && LIEN_HTTP.matcher(lien.strip()).matches() ? lien.strip() : null;
-    }
-
-    private static void lierTableau(Connection connexion, PreparedStatement requete, int indice, String type,
-            Collection<?> valeurs)
-            throws SQLException {
-        if (valeurs == null || valeurs.isEmpty()) {
-            requete.setNull(indice, Types.ARRAY);
-        } else {
-            Array tableau = connexion.createArrayOf(type, valeurs.toArray());
-            requete.setArray(indice, tableau);
-        }
     }
 
     private static Set<String> minuscules(Set<String> valeurs) {
