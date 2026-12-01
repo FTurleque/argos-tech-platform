@@ -180,6 +180,8 @@ export function cheminsCites(ligne) {
   return chemins;
 }
 
+const FORME_ANCRE_METHODE = /^([A-Za-z_]\w*)(?:\([^)]*\))?(?::\d+(?:-\d+)?)?$/;
+
 /**
  * Ancres de méthode des chemins Java cités entre accents graves dans une ligne (`dossier/Classe.java#methode`) :
  * couples chemin (même filtre que `cheminsCites`) et nom de méthode.
@@ -191,9 +193,9 @@ export function ancresDeMethodes(ligne) {
     const diese = brut.indexOf('#');
     if (diese < 0) continue;
     // « #methode », « #methode() », « #methode(String) » et « #methode:12 » désignent la même méthode.
-    const methode = brut.slice(diese + 1).replace(/:\d+(?:-\d+)?$/, '').replace(/\([^)]*\)$/, '');
+    const forme = FORME_ANCRE_METHODE.exec(brut.slice(diese + 1));
     const chemin = cheminsCites(`\`${brut.slice(0, diese)}\``)[0];
-    if (chemin?.endsWith('.java') && /^[A-Za-z_]\w*$/.test(methode)) ancres.push({ chemin, methode });
+    if (chemin?.endsWith('.java') && forme) ancres.push({ chemin, methode: forme[1] });
   }
   return ancres;
 }
@@ -205,7 +207,7 @@ const LIGNE_COMMENTAIRE_JAVA = /^\s*(?:\/\/|\/\*|\*)/;
  * facultatifs, un type de retour, puis `nom(`. Un appel (`nom();`, `return nom();`) ou une citation de Javadoc ne compte pas.
  */
 export function methodeDeclaree(source, nom) {
-  const motif = new RegExp(`^\\s*(?:@\\w+(?:\\([^)]*\\))?\\s+)*(?!(?:return|new|throw|else)\\b)[\\w<>\\[\\],.?][\\w<>\\[\\],.? ]*\\s+${nom}\\s*\\(`);
+  const motif = new RegExp(String.raw`^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?!(?:return|new|throw|else)\b)[\w<>\[\],.?][\w<>\[\],.? ]*\s+${nom}\s*\(`);
   return source.split('\n').some((ligne) => !LIGNE_COMMENTAIRE_JAVA.test(ligne) && motif.test(ligne));
 }
 
@@ -242,7 +244,7 @@ export function readmeSousProjets(racine) {
 /** Type d'un bloc Mermaid : premier mot de la première ligne utile, hors commentaires `%%` et en-tête YAML `---`. */
 export function typeMermaid(corps) {
   const lignes = corps.map((ligne) => ligne.trim());
-  const apresEntete = lignes[lignes.findIndex((ligne) => ligne)] === '---'
+  const apresEntete = lignes[lignes.findIndex(Boolean)] === '---'
     ? lignes.slice(lignes.indexOf('---', lignes.indexOf('---') + 1) + 1)
     : lignes;
   return apresEntete.find((ligne) => ligne && !ligne.startsWith('%%'))?.split(/\s+/)[0];
@@ -286,7 +288,16 @@ function verifierBlocs(fichier, texte) {
 }
 
 // Message (`A->>B: texte`) ou note (`Note over A: texte`) d'un diagramme de séquence : le texte suit le premier « : ».
-const MESSAGE_SEQUENCE = /^\s*(?:Note\s+(?:over|left of|right of)\s+[^:]*|[^:]*?(?:-->>|->>|-->|->|--x|-x|--\)|-\))[+-]?[^:]*):(.*)$/;
+const DEBUT_NOTE_SEQUENCE = /^\s*Note\s+(?:over|left of|right of)\s/;
+const FLECHE_SEQUENCE = /-->>|->>|-->|->|--x|-x|--\)|-\)/;
+
+/** Texte d'un message ou d'une note de séquence (ce qui suit le premier « : »), ou null pour toute autre ligne. */
+function texteDeSequence(ligne) {
+  const deuxPoints = ligne.indexOf(':');
+  if (deuxPoints < 0) return null;
+  const avant = ligne.slice(0, deuxPoints);
+  return DEBUT_NOTE_SEQUENCE.test(avant) || FLECHE_SEQUENCE.test(avant) ? ligne.slice(deuxPoints + 1) : null;
+}
 
 /**
  * Rangs (à partir de 0) des lignes d'un bloc Mermaid `sequenceDiagram` dont le texte de message ou de note contient
@@ -297,7 +308,7 @@ export function pointsVirgulesDeSequence(corps) {
   const rangs = [];
   corps.forEach((ligne, rang) => {
     if (ligne.trim().startsWith('%%')) return;
-    if (MESSAGE_SEQUENCE.exec(ligne.trimEnd())?.[1].includes(';')) rangs.push(rang);
+    if (texteDeSequence(ligne.trimEnd())?.includes(';')) rangs.push(rang);
   });
   return rangs;
 }
@@ -402,8 +413,8 @@ function unitesDeLecture(texte) {
   return unites;
 }
 
-const LIEN_CHANGEMENT = '(?<![\\w.-])\\/?openspec\\/changes\\/((?:archive\\/)?[A-Za-z0-9._-]+)\\/';
-const TACHE_CITEE = '[Tt]âche\\s+(\\d+\\.\\d+)\\s+(cochée|décochée)';
+const LIEN_CHANGEMENT = String.raw`(?<![\w.-])\/?openspec\/changes\/((?:archive\/)?[A-Za-z0-9._-]+)\/`;
+const TACHE_CITEE = String.raw`[Tt]âche\s+(\d+\.\d+)\s+(cochée|décochée)`;
 
 /**
  * Écarts entre les tâches que le registre cite « cochée » ou « décochée » et le `tasks.md` du changement nommé :
@@ -428,7 +439,8 @@ function ecartTache(changement, numero, etatCite, lireTaches) {
   if (!changement) return { niveau: 'avertissement', message: `« ${citation} » sans changement identifiable avant elle` };
   const taches = lireTaches(changement);
   if (taches === null) return { niveau: 'erreur', message: `« ${citation} » : tasks.md introuvable pour ${changement}` };
-  const caseTache = new RegExp(`^- \\[([ xX])\\] ${numero.replace('.', '\\.')}\\b`, 'm').exec(taches);
+  const numeroEchappe = numero.replace('.', String.raw`\.`);
+  const caseTache = new RegExp(String.raw`^- \[([ xX])\] ${numeroEchappe}\b`, 'm').exec(taches);
   if (!caseTache) return { niveau: 'erreur', message: `« ${citation} » : tâche absente du tasks.md de ${changement}` };
   const etatReel = caseTache[1] === ' ' ? 'décochée' : 'cochée';
   if (etatReel === etatCite) return null;
