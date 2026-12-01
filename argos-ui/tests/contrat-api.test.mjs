@@ -29,8 +29,6 @@ const API_SEULE = {
     '/api/v1/veille-web',
   ],
   operations: [
-    // Contrôle d'intégrité des impacts, réservé à l'administrateur plateforme.
-    'GET /api/v1/ops/impacts/integrity',
     // Administration des sources du profil artiste, réservée à l'exploitant (consigner-api-administration-artiste, Q-1) :
     // fiche docs/specifications/profil-artiste.md, « Appel par l'exploitant ».
     'POST /api/v1/profils/artiste/collectes',
