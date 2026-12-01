@@ -301,7 +301,8 @@ La version majeure de PostgreSQL est épinglée dans `compose.yaml` (`postgres:1
 Notes de version à lire avant la mise à jour :
 
 - **Première purge** : au premier passage de la purge de conservation (`ARGOS_CONSERVATION_CRON`, 04:45), les versions d'avis anciennes et les impacts résolus par le système depuis plus d'un an, ainsi que les résumés et les alertes annulées de plus de six mois, sont supprimés par lots. Seule une sauvegarde les restitue.
-- **Contrat de l'API** : `GET /api/v1/radar/espaces/{espaceId}/dettes` et `GET /api/v1/me/watch` rendent une page `{items, page, size, total}` et non un tableau. Un client tiers de ces deux opérations lit `items` et parcourt les pages par `page` et `size` ; l'IHM et le client desktop d'une autre version que le serveur n'affichent pas les dettes.
+- **Contrat de l'API** : `GET /api/v1/radar/espaces/{espaceId}/dettes`, `…/standards/historique`, `…/suggestions` (et la réponse d'une décision sur une suggestion) ainsi que `GET /api/v1/me/watch` rendent une page `{items, page, size, total}` et non un tableau. Un client tiers de ces opérations lit `items` et parcourt les pages par `page` et `size`. La création d'un abonnement d'équipe répond 404 à un non-membre de l'espace.
+- **Client desktop** : la version 0.2.0 est la première qui lit ces pages. Avec un client 0.1.0, la vue radar ne s'affiche pas ; installer la version 0.2.0 en même temps que le serveur.
 - **Corrélation différée** (migration V30) : la version à corrélation différée garde les signaux à corréler dans une
   file persistante. La version précédente corrèle pendant la synchronisation, sans file : un signal dont la corrélation
   est en cours à l'arrêt de cette version n'est corrélé qu'à sa prochaine modification. Mettre à jour en dehors d'une
@@ -401,7 +402,7 @@ npm --prefix argos-desktop run dist -- '-c.extraMetadata.argos.apiUrl=http://192
 
 Le client desktop se connecte par l'interface de bouclage ([ADR-0033](../architecture/adr/0033-session-oidc-ihm-memoire-bouclage.md)) : le client `argos-ui` du royaume accepte `http://127.0.0.1/argos/retour` et l'origine `app://argos`, déjà déclarées par le royaume livré ([Royaume déjà importé](#royaume-déjà-importé) pour un royaume existant). Changer d'émetteur côté serveur demande de modifier `.env` et de redémarrer `argos`, sans reconstruire l'image ; le client desktop, lui, reçoit la nouvelle adresse par `ARGOS_OIDC_URL` ou par un nouvel emballage.
 
-L'installateur est écrit dans `argos-desktop/release/` ; `"ARGOS-Setup-0.1.0.exe" /S` l'installe sans interface dans le profil de l'utilisateur. Le [README du client](../../argos-desktop/README.md) résume ses commandes et ses réglages.
+L'installateur est écrit dans `argos-desktop/release/` ; `"ARGOS-Setup-<version>.exe" /S` l'installe sans interface dans le profil de l'utilisateur. Le [README du client](../../argos-desktop/README.md) résume ses commandes et ses réglages.
 
 ### Distribution et mise à jour
 
