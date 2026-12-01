@@ -7,7 +7,7 @@ Le système DOIT (MUST) compter une tentative et reporter, avec les réglages de
 Source : AUD-QUA-24 ; COL-04 ; arc42 §8.5 ; porteur, 2026-11-29, Q-1, Q-2. Statut : [PROPOSITION] ; réglages, abandon persistant : [DÉCISION].
 
 #### Scenario: COL-15-S1 Erreur imprévue sur un signal
-- **GIVEN** six signaux à CVE en attente d'enrichissement, dont le plus ancien échoue sur une erreur imprévue
+- **GIVEN** six signaux à CVE en attente d'enrichissement, dont le plus récemment demandé échoue sur une erreur imprévue
 - **WHEN** un passage de l'enrichissement s'exécute
 - **THEN** les autres signaux traités par ce passage sont enrichis
 - **AND** le signal fautif, à sa première tentative, a une tentative comptée et une prochaine échéance 5 minutes après le passage (`argos.enrichissement.delai-initial=PT5M`)

@@ -15,6 +15,7 @@ io/argos/api/CompressionReponsesTest.java
 io/argos/api/ContratClientIhmTest.java
 io/argos/api/DettesEtVeillePagineesTest.java
 io/argos/api/ListesPagineesTest.java
+io/argos/api/ListesRadarPagineesTest.java
 io/argos/api/OpenApiContractTest.java
 io/argos/api/ParametresPaginationTest.java
 io/argos/api/SystemInfoResourceTest.java

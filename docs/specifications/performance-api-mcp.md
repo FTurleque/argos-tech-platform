@@ -56,6 +56,7 @@ Vérifier, par une mesure automatisée et gratuite, que les consultations de l'A
 | Toute liste de l'API REST qui croît avec les données collectées, importées ou journalisées est paginée : paramètres `page` (à partir de 0) et `size` (50 par défaut, de 1 à 200), réponse `{items, page, size, total}`, tri stable terminé par l'identifiant ; une valeur non entière donne 400 `DONNEE_INVALIDE`. Listes concernées par ce changement : avis mis à l'écart et événements d'une source, échecs d'import, impacts et inventaire d'un projet, opportunités du profil artiste | PERF-03 | AUD-PER-10 ; ADR-0040 (Accepté) | [PROPOSITION — `2026-11-27-retenir-importer-et-paginer`] |
 | Les dettes de version d'un espace (`GET /api/v1/radar/espaces/{espaceId}/dettes`, tri fin de support, projet, technologie, identifiant) et la veille par abonnements (`GET /api/v1/me/watch`, tri modification décroissante puis identifiant, impacts lus pour les seuls avis de la page) sont des pages au format de PERF-03 ; un espace dont l'appelant n'est pas membre donne 404 | PERF-04 | AUD-PER-33 ; ADR-0040 (Accepté) ; rupture de contrat : décision du porteur du projet, 2026-11-29 | [PROPOSITION — `paginer-listes-restantes`] |
 | Le décompte par niveau de `get_project_context` est agrégé par la base ; `get_security_alerts` filtré par projet lit au plus le nombre demandé d'impacts actifs, les plus récemment mis à jour (décision du porteur du projet, 2026-11-29) ; un filtre `PROJECT` d'abonnement retient au plus 100 signaux, les plus récemment modifiés | PERF-05 | AUD-PER-33 | [PROPOSITION — `paginer-listes-restantes`] |
+| L'historique d'une technologie du référentiel (`GET …/standards/historique`, tri modification décroissante puis identifiant) et les suggestions de l'IA d'un espace (`GET …/suggestions`, en attente d'abord, puis les plus récentes, puis identifiant) sont des pages au format de PERF-03 ; la page des suggestions porte en plus `enAttente`, et la réponse d'une décision a le même format | PERF-06 | ADR-0040 ; [DÉCISION — porteur du projet, 2026-12-01] ; rupture de contrat | [PROPOSITION — [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/appliquer-arbitrages-sprints-2-3/proposal.md)] |
 
 ## Droits d'accès et restrictions
 
@@ -115,7 +116,7 @@ Propositions du changement `automatiser-chaine-veille`, à valider [PROPOSITION]
 - Jeu de référence [DÉCISION K3, 2026-11-19] : 20 projets × 100 composants, 1 000 avis, 20 000 impacts dans un espace ; 200 appels par opération après 20 d'échauffement ; 4 clients simultanés ; surchargeables par `ARGOS_PERF_PROJETS`, `ARGOS_PERF_COMPOSANTS`, `ARGOS_PERF_SIGNAUX`, `ARGOS_PERF_APPELS`, `ARGOS_PERF_ECHAUFFEMENT`, `ARGOS_PERF_CONCURRENCE`.
 - `explain_change` (synthèse par l'IA) est exclu : sept outils MCP sur huit sont mesurés. La limite de débit MCP (60 requêtes par minute en développement) est relevée pour la campagne par `ARGOS_MCP_DEBIT_REQUETES_PAR_MINUTE`, comme dans le profil de test.
 - La recherche garde son format (`page`, `taille`, `elements`) et les listes bornées par `limite` (alertes, fiches réglementaires, actualités web) gardent ce paramètre [DÉCISION — porteur du projet, 2026-11-26]. `GET /api/v1/me/veille` suit le format de page commun (PRF-09, PRF-10).
-- Listes servies sans page, qui suivent des écritures dans l'espace et non la seule configuration : historique d'une technologie (`GET /api/v1/radar/espaces/{espaceId}/standards/historique`) et suggestions du référentiel (`…/suggestions`) [EXISTANT — `RadarResource`] ; leur pagination n'est demandée par aucune exigence [QUESTION].
+- [DÉCISION — porteur du projet, 2026-12-01] La politique de cloisonnement reste évaluée ligne par ligne sur les grandes listes. Une lecture est retravaillée (requête, index) quand une mesure dépasse sa cible ; changer la politique relève d'ADR-0016.
 
 ## Questions ouvertes
 
@@ -131,5 +132,6 @@ Aucune.
 | PERF-03 | S1 à S5 | `2026-11-27-retenir-importer-et-paginer` design.md D6 | 1.1, 4.3, 6.1 à 6.4 | `api/ListesPagineesTest`, `commun/PaginationTest`, `chain/ProfilArtisteTest` |
 | PERF-04 | S1 à S5 | `paginer-listes-restantes` design.md D1, D2 | 2.1 à 2.4 | `api/DettesEtVeillePagineesTest` ; `argos-ui/tests/vues/radar.spec.ts` |
 | PERF-05 | S1 à S4 | `paginer-listes-restantes` design.md D3, D4 | 3.1 à 3.4 | `mcp/LecturesBorneesParProjetTest`, `mcp/CloisonnementMcpTest` |
+| PERF-06 | S1 à S4 | `appliquer-arbitrages-sprints-2-3` design.md D1 à D3 | 1.1, 1.2 | `api/ListesRadarPagineesTest`, `chain/RadarStandardsTest` ; `argos-ui/tests/vues/radar.spec.ts` |
 
 Matrice détaillée : [`tasks.md` du changement](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité).

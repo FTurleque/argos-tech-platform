@@ -150,7 +150,7 @@ class RadarStandardsTest {
         Api.enTantQue("paul").get(chemin("/standards")).then().statusCode(200)
                 .body("$", hasSize(1)).body("[0].libelle", equalTo("Spring Boot"));
         Api.enTantQue("paul").queryParam("cle", SPRING).get(chemin("/standards/historique")).then().statusCode(200)
-                .body("$", hasSize(1)).body("[0].origine", equalTo("SAISIE"));
+                .body("items", hasSize(1)).body("items[0].origine", equalTo("SAISIE"));
     }
 
     // ------------------------------------------------------------------ RAD-02
@@ -203,19 +203,19 @@ class RadarStandardsTest {
                 .orElseThrow();
 
         Api.enTantQue("paul").get(chemin("/suggestions")).then().statusCode(200)
-                .body("$", hasSize(1)).body("[0].etat", equalTo("EN_ATTENTE")).body("[0].origine", equalTo("IA"))
-                .body("[0].statut", equalTo("HOLD"));
+                .body("items", hasSize(1)).body("items[0].etat", equalTo("EN_ATTENTE"))
+                .body("items[0].origine", equalTo("IA")).body("items[0].statut", equalTo("HOLD"));
         Api.enTantQue("paul").get(chemin("/standards")).then().body("[0].statut", equalTo("ADOPT"));
 
         Api.enTantQue("paul").contentType(ContentType.JSON).body(Map.of("decision", "ACCEPTER"))
                 .post(chemin("/suggestions/" + suggestion + "/decision")).then().statusCode(403);
         Api.enTantQue("nina").contentType(ContentType.JSON).body(Map.of("decision", "ACCEPTER"))
                 .post(chemin("/suggestions/" + suggestion + "/decision")).then().statusCode(200)
-                .body("[0].etat", equalTo("ACCEPTEE"));
+                .body("items[0].etat", equalTo("ACCEPTEE")).body("enAttente", equalTo(0));
         Api.enTantQue("paul").get(chemin("/standards")).then().body("[0].statut", equalTo("HOLD"))
                 .body("[0].responsable", equalTo("DBA"));
         Api.enTantQue("paul").queryParam("cle", POSTGRES).get(chemin("/standards/historique")).then()
-                .body("$", hasSize(2)).body("[0].origine", equalTo("SUGGESTION"));
+                .body("items", hasSize(2)).body("items[0].origine", equalTo("SUGGESTION"));
         Api.enTantQue("nina").contentType(ContentType.JSON).body(Map.of("decision", "REJETER"))
                 .post(chemin("/suggestions/" + suggestion + "/decision")).then().statusCode(409);
     }

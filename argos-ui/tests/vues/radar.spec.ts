@@ -68,13 +68,18 @@ function pageDettes(items: (typeof DETTE)[], page = 0, total = items.length) {
   return { items, page, size: 50, total }
 }
 
+/** Page de suggestions au format des listes, avec le nombre de suggestions en attente. */
+function pageSuggestions(items: (typeof SUGGESTION)[], page = 0, enAttente = items.length) {
+  return { items, page, size: 50, total: Math.max(items.length, enAttente), enAttente }
+}
+
 function lectures(role: string): TableApi {
   return {
     [`GET /api/v1/espaces/${ESPACE_ID}`]: { corps: { id: ESPACE_ID, nom: 'Plateforme', role, creeLe: '2026-01-01T00:00:00Z' } },
     [`GET ${BASE}/echeances`]: { corps: RADAR },
     [`GET ${BASE}/dettes`]: { corps: pageDettes([DETTE]) },
     [`GET ${BASE}/standards`]: { corps: [STANDARD] },
-    [`GET ${BASE}/suggestions`]: { corps: [SUGGESTION] },
+    [`GET ${BASE}/suggestions`]: { corps: pageSuggestions([SUGGESTION]) },
   }
 }
 
@@ -88,7 +93,7 @@ function decisionAcceptee(): TableApi {
     [`GET ${BASE}/standards`]: () => ({ corps: [standardApplique ? { ...STANDARD, statut: 'HOLD' } : STANDARD] }),
     [`POST ${BASE}/suggestions/${SUGGESTION_ID}/decision`]: () => {
       standardApplique = true
-      return { corps: [{ ...SUGGESTION, etat: 'ACCEPTEE', decideLe: '2026-11-26T09:00:00Z' }] }
+      return { corps: pageSuggestions([{ ...SUGGESTION, etat: 'ACCEPTEE', decideLe: '2026-11-26T09:00:00Z' }], 0, 0) }
     },
   }
 }
@@ -135,15 +140,95 @@ describe('RadarView : consultation et décision', () => {
   })
 })
 
+const SECONDE_ID = '4f1a2b3c-4d5e-4f60-8a9b-0c1d2e3f4a5b'
+const SUGGESTION_SUIVANTE = '[aria-label="Pagination des suggestions en attente"] [data-page="suivante"]'
+
+/** Réponse d'une page de suggestions : une par page tant que `reste` en place une sur la page demandée. */
+function pageDemandee(chemin: string, reste: number) {
+  const page = chemin.includes('page=1') ? 1 : 0
+  const suggestion = page === 1 ? { ...SUGGESTION, id: SECONDE_ID } : SUGGESTION
+  return { corps: pageSuggestions(page * 50 < reste ? [suggestion] : [], page, reste) }
+}
+
+/** Deux pages de suggestions en attente ; une décision, ou `etat.reste = 50`, vide la seconde. */
+function deuxPagesDeSuggestions() {
+  const etat = { reste: 51 }
+  const table: TableApi = {
+    ...lectures('ADMINISTRATEUR'),
+    [`GET ${BASE}/suggestions`]: (appel) => pageDemandee(appel.chemin, etat.reste),
+    [`POST ${BASE}/suggestions/${SECONDE_ID}/decision`]: () => {
+      etat.reste = 50
+      return { corps: pageSuggestions([], 1, etat.reste) }
+    },
+  }
+  return { etat, table }
+}
+
+/** La suggestion d'identifiant `id` est affichée. */
+function affiche(wrapper: VueWrapper, id: string): boolean {
+  return wrapper.find(`[data-suggestion="${id}"]`).exists()
+}
+
+describe('RadarView : suggestions en attente par pages (PERF-06)', () => {
+  test('la page suivante des suggestions en attente est demandée au serveur', async () => {
+    const appels = simulerApi(deuxPagesDeSuggestions().table)
+    const { wrapper } = await monter(ADRESSE_RADAR)
+    expect(texte(wrapper, '[data-champ="position-suggestions"]')).toBe('Page 1 sur 2')
+
+    await cliquer(wrapper, SUGGESTION_SUIVANTE)
+
+    expect(appelsVers(appels, 'GET', `${BASE}/suggestions`).at(-1)?.chemin).toContain('page=1')
+    expect(affiche(wrapper, SECONDE_ID)).toBe(true)
+    expect(texte(wrapper, '[data-champ="position-suggestions"]')).toBe('Page 2 sur 2')
+  })
+
+  test('la décision qui vide la dernière page envoie sa page et ramène à la précédente', async () => {
+    const appels = simulerApi(deuxPagesDeSuggestions().table)
+    const { wrapper } = await monter(ADRESSE_RADAR)
+    await cliquer(wrapper, SUGGESTION_SUIVANTE)
+
+    await cliquer(wrapper, '[data-decision="ACCEPTER"]')
+
+    expect(appelsVers(appels, 'POST', `${BASE}/suggestions/${SECONDE_ID}/decision`)[0].chemin).toContain('page=1')
+    expect(affiche(wrapper, SUGGESTION_ID)).toBe(true)
+  })
+
+  test('une page suivante vidée entre-temps ramène à la dernière page qui porte des suggestions', async () => {
+    const { etat, table } = deuxPagesDeSuggestions()
+    simulerApi(table)
+    const { wrapper } = await monter(ADRESSE_RADAR)
+    etat.reste = 50
+
+    await cliquer(wrapper, SUGGESTION_SUIVANTE)
+
+    expect(affiche(wrapper, SUGGESTION_ID)).toBe(true)
+  })
+
+  test('l’échec de lecture d’une autre page laisse la page affichée et sa pagination', async () => {
+    simulerApi({
+      ...lectures('LECTEUR'),
+      [`GET ${BASE}/suggestions`]: (appel) =>
+        appel.chemin.includes('page=1') ? erreurApi(503, 'Base indisponible.') : pageDemandee(appel.chemin, 51),
+    })
+    const { wrapper } = await monter(ADRESSE_RADAR)
+
+    await cliquer(wrapper, SUGGESTION_SUIVANTE)
+
+    expect(wrapper.text()).toContain('Base indisponible.')
+    expect(affiche(wrapper, SUGGESTION_ID)).toBe(true)
+    expect(wrapper.find(SUGGESTION_SUIVANTE).exists()).toBe(true)
+  })
+})
+
 describe('RadarView : dettes de version par pages (PERF-04)', () => {
-  const dettePage1 = { ...DETTE, id: 'd2', projet: 'Intranet' }
+  const detteDeLaSecondePage = { ...DETTE, id: 'd2', projet: 'Intranet' }
 
   /** Deux pages de dettes : le total de l'espace dépasse la taille d'une page. */
   function deuxPages(): TableApi {
     return {
       ...lectures('LECTEUR'),
       [`GET ${BASE}/dettes?page=0`]: { corps: pageDettes([DETTE], 0, 70) },
-      [`GET ${BASE}/dettes?page=1`]: { corps: pageDettes([dettePage1], 1, 70) },
+      [`GET ${BASE}/dettes?page=1`]: { corps: pageDettes([detteDeLaSecondePage], 1, 70) },
     }
   }
 

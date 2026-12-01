@@ -47,6 +47,7 @@ function deconnecter(): void {
           Alertes<template v-if="etatPoste.ouvertes > 0"> ({{ etatPoste.ouvertes }})</template>
         </RouterLink>
         <RouterLink v-if="isDesktop" to="/poste">Poste</RouterLink>
+        <RouterLink v-if="etatSession.compte?.adminPlateforme" to="/exploitation/integrite">Intégrité</RouterLink>
       </nav>
       <div class="session">
         <template v-if="etatSession.etat === 'CONNECTE'">
