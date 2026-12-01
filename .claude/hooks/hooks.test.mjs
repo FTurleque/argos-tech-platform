@@ -1,0 +1,179 @@
+// Tests des hooks et des scripts de .claude : node --test ".claude/hooks/*.test.mjs"
+// Le motif reste limité à hooks/ : .claude/worktrees/ porte des copies entières du dépôt.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { join } from 'node:path';
+import { RACINE, branchePrincipale } from '../lib/depot.mjs';
+import { juger as jugerCommande, mavenSansClean, sousCommandes } from './garde-commande.mjs';
+import { juger as jugerEcriture } from './garde-ecriture.mjs';
+import { ecarts } from './controle-apres-ecriture.mjs';
+import { resume } from './contexte-session.mjs';
+import { collisions, numerosPortes, premierLibre, suivant } from '../scripts/numeros-libres.mjs';
+import { controlesPour, ecartsMigrations } from '../scripts/verifier-changements.mjs';
+
+const sansFusion = { actuel: '', estFusionne: () => false };
+const decisionCommande = (commande) => jugerCommande(commande)?.decision;
+const decisionEcriture = (relatif, saisie = {}, contexte = {}) =>
+  jugerEcriture(saisie, { ...sansFusion, ...contexte, relatif })?.decision;
+
+function lancerHook(nom, entree) {
+  return spawnSync(process.execPath, [join(RACINE, '.claude', 'hooks', nom)], {
+    cwd: RACINE, input: JSON.stringify(entree), encoding: 'utf8',
+  });
+}
+
+test('commandes qui détruisent des données du poste : refusées', () => {
+  for (const commande of [
+    'docker compose down -v',
+    'docker compose --profile idp-local down --volumes',
+    'rtk docker volume rm argos_postgres',
+    'docker system prune -a --volumes',
+    'cd argos-server && git commit -m x --no-verify',
+    'git push --force origin main',
+    'cat .env',
+    'Get-Content .\\.env',
+  ]) assert.equal(decisionCommande(commande), 'deny', commande);
+});
+
+test('commandes qui publient ou perdent du travail : confirmation demandée', () => {
+  for (const commande of [
+    'git push --force-with-lease origin claude/essai',
+    'git push origin main',
+    'gh pr merge 12 --squash',
+    'gh release create desktop-v1.0.0',
+    'git tag desktop-v1.0.0',
+    'git reset --hard origin/main',
+    'git clean -fdx',
+    'sh scripts/restaurer-base.sh argos',
+  ]) assert.equal(decisionCommande(commande), 'ask', commande);
+});
+
+test('commandes courantes : aucune objection', () => {
+  for (const commande of [
+    'docker compose up -d --build',
+    'docker compose down',
+    'git status',
+    'git push -u origin claude/essai',
+    'cat .env.example',
+    'git commit -m "docs: ne jamais lancer docker compose down -v"',
+    'git commit -F - <<\'FIN\'\ndocker compose down -v\nFIN',
+    'mvn -B -f argos-server/pom.xml clean verify',
+    'mvn quarkus:dev',
+    'mvn -B -f argos-server/pom.xml -P licences validate',
+  ]) assert.equal(jugerCommande(commande), undefined, commande);
+});
+
+test('formes détournées par mégarde : commentaire, ligne continuée, options globales de Git, référence forcée', () => {
+  for (const commande of [
+    "# l'ancienne pile\ndocker compose down -v\n# l'autre",
+    'docker compose \\\n  down -v',
+    'docker compose `\n  down -v',
+    'git -C . push --force origin main',
+    'git -C "N:/dossier avec espaces" push origin +main',
+    'git push origin +claude/essai:main',
+    'git commit -n -m x',
+    'cat .env.local',
+    'grep PASSWORD .env',
+    'echo "voir #12" && docker compose down -v',
+  ]) assert.equal(decisionCommande(commande), 'deny', commande);
+  assert.ok(sousCommandes('mvn -B \\\n  verify').some(mavenSansClean));
+  for (const commande of ['git -C ../autre reset --hard', 'git push origin claude/essai:main', 'git clean --force -d']) {
+    assert.equal(decisionCommande(commande), 'ask', commande);
+  }
+  for (const commande of ['git commit -am "note"', 'git commit --amend --no-edit', 'git -C . status', 'grep -rn ".env" docs']) {
+    assert.equal(jugerCommande(commande), undefined, commande);
+  }
+});
+
+test('build Maven sans clean : refusé', () => {
+  assert.ok(mavenSansClean('mvn -B -f argos-server/pom.xml verify'));
+  assert.ok(mavenSansClean('mvn test -Dtest=ContratClientIhmTest'));
+  assert.ok(!mavenSansClean('mvn -P sans-docker clean test'));
+  assert.equal(decisionCommande('cd argos-server && mvn test'), 'deny');
+});
+
+test('écritures interdites : secrets, migration fusionnée, contrat généré', () => {
+  assert.equal(decisionEcriture('.env'), 'deny');
+  assert.equal(decisionEcriture('argos-ui/src/api/openapi.json'), 'deny');
+  const migration = 'argos-server/src/main/resources/db/migration/V1__socle.sql';
+  assert.equal(decisionEcriture(migration, {}, { estFusionne: () => true }), 'deny');
+  assert.equal(decisionEcriture(migration), undefined);
+  assert.equal(decisionEcriture('.env.example'), undefined);
+});
+
+test('écritures soumises à confirmation : ADR accepté, seuils, test affaibli', () => {
+  const adr = 'docs/architecture/adr/0001-monolithe-modulaire.md';
+  assert.equal(decisionEcriture(adr, {}, { actuel: '- **Statut** : Accepté' }), 'ask');
+  assert.equal(decisionEcriture(adr, {}, { actuel: '- **Statut** : Proposé' }), undefined);
+  assert.equal(decisionEcriture('LICENSE'), 'ask');
+  const seuil = { old_string: '<argos.couverture.lignes>0.85<', new_string: '<argos.couverture.lignes>0.50<' };
+  assert.equal(decisionEcriture('argos-server/pom.xml', seuil), 'ask');
+  assert.equal(decisionEcriture('argos-server/pom.xml', { old_string: '<version>1<', new_string: '<version>2<' }), undefined);
+  assert.equal(decisionEcriture('argos-server/src/test/java/A.java', { old_string: '@Test', new_string: '@Disabled @Test' }), 'ask');
+  assert.equal(decisionEcriture('argos-ui/tests/vues/a.spec.ts', { content: "it.only('x', () => {})" }), 'ask');
+});
+
+test('invariants signalés après écriture, commentaires ignorés', () => {
+  const service = 'argos-server/src/main/java/io/argos/impact/Service.java';
+  assert.equal(ecarts(service, 'Instant debut = Instant.now();').length, 1);
+  assert.equal(ecarts(service, '// pas de Instant.now() ici').length, 0);
+  assert.equal(ecarts('argos-server/src/main/java/io/argos/horloge/Lecture.java', 'Instant.now();').length, 0);
+  assert.equal(ecarts(service, 'catch (Exception erreur) {').length, 1);
+  assert.equal(ecarts(service, 'catch (IOException erreur) {').length, 0);
+  assert.equal(ecarts('argos-server/src/test/java/io/argos/ATest.java', 'Thread.sleep(10);').length, 1);
+  assert.equal(ecarts('argos-ui/src/views/A.vue', '<p v-html="texte" />').length, 1);
+  assert.equal(ecarts('argos-desktop/src/fenetre.js', 'sandbox: false,').length, 1);
+  assert.equal(ecarts('docs/README.md', 'Thread.sleep(10);').length, 0);
+  assert.equal(ecarts('argos-server/src/test/java/io/argos/architecture/exemples/Sommeil.java', 'Thread.sleep(10);').length, 0);
+  assert.equal(ecarts('argos-ui/src/contenu/suivi-poste.ts', 'window.localStorage.getItem(cle)').length, 0);
+  assert.equal(ecarts('argos-ui/src/views/A.vue', 'localStorage.setItem(cle, jeton)').length, 1);
+});
+
+test('numéros d’ADR et de migration', () => {
+  const adr = numerosPortes(['docs/architecture/adr/0001-a.md', 'docs/architecture/adr/0003-c.md', 'docs/architecture/adr/template.md'],
+    /(?:^|\/)(\d{4})-[^/]+\.md$/);
+  assert.equal(premierLibre(adr), 2);
+  assert.equal(suivant(adr), 4);
+  const doubles = new Map([[3, new Set(['0003-c.md', '0003-d.md'])], [4, new Set(['0004-e.md', '0004-f.md'])]]);
+  assert.deepEqual(collisions(doubles, new Map([[3, new Set()]])), ['4 : 0004-e.md, 0004-f.md']);
+});
+
+test('contrôles retenus selon les fichiers modifiés', () => {
+  const noms = (fichiers, options) => controlesPour(fichiers, options).map((controle) => controle.nom);
+  assert.deepEqual(noms(['docs/README.md']), ['documentation']);
+  assert.deepEqual(noms(['argos-ui/src/router.ts']), ['nommage', 'ihm']);
+  assert.ok(noms(['argos-server/pom.xml']).includes('licences-serveur'));
+  assert.deepEqual(noms([]), []);
+  const rapide = controlesPour(['argos-server/src/main/java/A.java'], { rapide: true }).find((controle) => controle.nom === 'serveur');
+  assert.match(rapide.commandes[0], /sans-docker clean test/);
+  assert.deepEqual(ecartsMigrations(['A\tV29__a.sql', 'M\tV1__socle.sql']), ['M\tV1__socle.sql']);
+});
+
+test('hooks lancés comme par Claude Code : décision JSON, code 2 après écriture, silence sinon', () => {
+  const refus = lancerHook('garde-commande.mjs', { tool_name: 'Bash', tool_input: { command: 'docker compose down -v' } });
+  assert.equal(refus.status, 0);
+  assert.equal(JSON.parse(refus.stdout).hookSpecificOutput.permissionDecision, 'deny');
+  const libre = lancerHook('garde-commande.mjs', { tool_name: 'Bash', tool_input: { command: 'git status' } });
+  assert.equal(libre.stdout, '');
+  const secret = lancerHook('garde-ecriture.mjs', { cwd: RACINE, tool_name: 'Write', tool_input: { file_path: join(RACINE, '.env') } });
+  assert.equal(JSON.parse(secret.stdout).hookSpecificOutput.permissionDecision, 'deny');
+  const apres = lancerHook('controle-apres-ecriture.mjs', {
+    cwd: RACINE, tool_name: 'Edit',
+    tool_input: { file_path: join(RACINE, 'argos-server/src/test/java/Absent.java'), new_string: 'Thread.sleep(1);' },
+  });
+  assert.equal(apres.status, 2);
+  assert.match(apres.stderr, /TestsSansSommeilTest/);
+});
+
+test('migration présente sur la branche principale : refusée par le hook réel', { skip: !branchePrincipale() }, () => {
+  const resultat = lancerHook('garde-ecriture.mjs', {
+    cwd: RACINE, tool_name: 'Edit',
+    tool_input: { file_path: join(RACINE, 'argos-server/src/main/resources/db/migration/V1__socle.sql'), new_string: '-- x' },
+  });
+  assert.equal(JSON.parse(resultat.stdout).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+test('résumé de session', () => {
+  assert.match(resume(), /numéros libres toutes branches : ADR-\d{4}, migration V\d+/);
+});

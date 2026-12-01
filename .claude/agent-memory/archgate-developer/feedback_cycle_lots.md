@@ -5,8 +5,8 @@ metadata:
   type: feedback
 ---
 
-Une fois un lot revérifié (suites complètes, e2e, licences), pousser la branche d'intégration et ouvrir la PR sans redemander ; dès la PR ouverte, lancer le lot suivant en parallèle. La fusion reste soumise à l'accord explicite de l'utilisateur.
+Une fois un lot revérifié (suites complètes, e2e, licences), pousser la branche d'intégration et ouvrir la PR sans redemander ; dès la PR ouverte, lancer le lot suivant en parallèle. La fusion est automatique, par le skill `pr-autopilot` ([[feedback-pr-autopilot]]), une fois toute la CI verte, E2E compris (décision du porteur, 2026-11-30). Les pull requests Renovate font exception (arc42 §8.11).
 
 **Why:** l'utilisateur veut un flux continu de lots sans attendre une validation intermédiaire pour le push et la PR.
 
-**How to apply:** ne pas poser la question « pousser ? » après la revérification ; suivre le gate SonarCloud par Auto-fix pendant que le lot suivant tourne ; demander seulement pour la fusion. Contraintes inchangées : gratuit, licences permissives (voir [[cycle-lots-argos]]).
+**How to apply:** ne pas poser la question « pousser ? » après la revérification ; suivre le gate SonarCloud par Auto-fix pendant que le lot suivant tourne ; la règle de branche n'exige pas le job E2E, attendre qu'il soit vert avant d'activer la fusion automatique. Contraintes inchangées : gratuit, licences permissives (voir [[cycle-lots-argos]]).
