@@ -95,7 +95,7 @@ sequenceDiagram
     MA->>DB: impacts actifs du signal dans ces espaces (lecture technique, filtrée ensuite par appartenance)
     MA->>DB: abonnements actifs de ces membres (une requête)
     MA->>DB: alertes immédiates existantes du signal pour ces membres
-    Note over MA: plans calculés en mémoire ; résumé IA si une alerte nouvelle
+    Note over MA: plans calculés en mémoire, résumé IA si une alerte nouvelle
     MA->>DB: alertes immédiates (INSERT … SELECT unnest … ON CONFLICT … RETURNING)
     MA->>DB: éléments de résumé (INSERT … SELECT unnest … ON CONFLICT DO NOTHING)
     EA->>DB: alertes en attente (passage suivant)

@@ -143,7 +143,7 @@ sequenceDiagram
     Service->>Tx: dansNouvelleTransaction(contexte, travail)
     Tx->>Base: début de transaction JTA (QuarkusTransaction)
     Tx->>Ctx: appliquer(connexion, contexte)
-    Ctx->>Base: SET LOCAL ROLE argos_app ; set_config × 4 (locaux à la transaction)
+    Ctx->>Base: SET LOCAL ROLE argos_app, set_config × 4 (locaux à la transaction)
     Tx->>Base: requêtes du travail (utilitaire JDBC)
     alt succès
         Tx->>Base: validation
