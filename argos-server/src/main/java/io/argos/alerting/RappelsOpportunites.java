@@ -66,9 +66,6 @@ public class RappelsOpportunites {
     @ConfigProperty(name = "argos.alerting.lien-base")
     String lienBase;
 
-    @ConfigProperty(name = "argos.alerting.fuseau")
-    String fuseau;
-
     @TacheObservee
     @Scheduled(identity = "rappels-profil-artiste", cron = "{argos.profil-artiste.rappels.cron}",
             timeZone = "{argos.alerting.fuseau}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
