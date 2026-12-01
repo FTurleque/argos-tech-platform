@@ -1,7 +1,5 @@
 package io.argos.impact;
 
-import java.sql.Array;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -341,22 +339,20 @@ public class RadarProjets {
                             ?::varchar[], ?::varchar[])
                      AS d(project_id, workspace_id, component_id, cle, version, cycle, fin_support_le, version_standard, source)
                 ON CONFLICT (project_id, component_id) DO NOTHING
-                """, requete -> {
-                    requete.setObject(1, Conversions.utc(maintenant));
-                    requete.setArray(2, tableauDesDettes(requete, "uuid", dettes, dette -> dette.composant().projectId()));
-                    requete.setArray(3, tableauDesDettes(requete, "uuid", dettes, dette -> dette.composant().espaceId()));
-                    requete.setArray(4, tableauDesDettes(requete, "uuid", dettes, dette -> dette.composant().componentId()));
-                    requete.setArray(5, tableauDesDettes(requete, "varchar", dettes, dette -> dette.composant().packageKey()));
-                    requete.setArray(6, tableauDesDettes(requete, "varchar", dettes, dette -> dette.composant().version()));
-                    requete.setArray(7, tableauDesDettes(requete, "varchar", dettes, dette -> dette.fin().version()));
-                    requete.setArray(8, tableauDesDettes(requete, "varchar", dettes, dette -> dette.fin().date().toString()));
-                    requete.setArray(9, tableauDesDettes(requete, "varchar", dettes, Dette::versionStandard));
-                    requete.setArray(10, tableauDesDettes(requete, "varchar", dettes, dette -> dette.fin().source()));
-                });
+                """, Jdbc.parametres(Conversions.utc(maintenant),
+                        tableauDesDettes("uuid", dettes, dette -> dette.composant().projectId()),
+                        tableauDesDettes("uuid", dettes, dette -> dette.composant().espaceId()),
+                        tableauDesDettes("uuid", dettes, dette -> dette.composant().componentId()),
+                        tableauDesDettes("varchar", dettes, dette -> dette.composant().packageKey()),
+                        tableauDesDettes("varchar", dettes, dette -> dette.composant().version()),
+                        tableauDesDettes("varchar", dettes, dette -> dette.fin().version()),
+                        tableauDesDettes("varchar", dettes, dette -> dette.fin().date().toString()),
+                        tableauDesDettes("varchar", dettes, Dette::versionStandard),
+                        tableauDesDettes("varchar", dettes, dette -> dette.fin().source())));
     }
 
-    private static Array tableauDesDettes(PreparedStatement requete, String type, List<Dette> dettes,
-            Function<Dette, Object> valeur) throws SQLException {
-        return requete.getConnection().createArrayOf(type, dettes.stream().map(valeur).toArray());
+    /** Colonne des dettes à lier comme tableau SQL, dans l'ordre des dettes, {@code null} admis. */
+    private static Jdbc.Tableau tableauDesDettes(String type, List<Dette> dettes, Function<Dette, Object> valeur) {
+        return new Jdbc.Tableau(type, dettes.stream().map(valeur).toList());
     }
 }

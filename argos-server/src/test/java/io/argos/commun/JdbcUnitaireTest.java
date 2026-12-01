@@ -78,7 +78,7 @@ class JdbcUnitaireTest {
      * lèvent l'erreur donnée, {@code null} pour réussir.
      */
     private static PreparedStatement requete(List<String> appels, SQLException surLiaison, SQLException surLiberation) {
-        Array tableau = simuler(Array.class, (proxy, methode, arguments) -> {
+        Array tableauSql = simuler(Array.class, (proxy, methode, arguments) -> {
             appels.add(methode.getName());
             if (surLiberation != null) {
                 throw surLiberation;
@@ -87,7 +87,7 @@ class JdbcUnitaireTest {
         });
         Connection connexion = simuler(Connection.class, (proxy, methode, arguments) -> {
             appels.add(methode.getName());
-            return tableau;
+            return tableauSql;
         });
         return simuler(PreparedStatement.class, (proxy, methode, arguments) -> {
             if ("getConnection".equals(methode.getName())) {
