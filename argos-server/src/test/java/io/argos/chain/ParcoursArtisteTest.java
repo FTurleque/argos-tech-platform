@@ -81,7 +81,7 @@ class ParcoursArtisteTest {
                 .body("items[0].lienOfficiel", equalTo("https://www.culture.gouv.fr/AAP-OCC-7"));
 
         // 5. Tâche quotidienne des rappels : J-7 aujourd'hui.
-        List<UUID> crees = rappels.executer(aujourdhui, Instant.now());
+        List<UUID> crees = rappels.executer(aujourdhui, Instant.now()).resultats();
         assertEquals(1, crees.size());
         Api.enTantQue("hugo").get("/api/v1/alertes").then().statusCode(200)
                 .body("findAll { it.nature == 'RAPPEL' }.titre", contains("Date limite dans 7 jours ("

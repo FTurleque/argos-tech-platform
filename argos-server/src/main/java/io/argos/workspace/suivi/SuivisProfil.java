@@ -2,10 +2,6 @@ package io.argos.workspace.suivi;
 
 import java.sql.Array;
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -21,6 +17,7 @@ import jakarta.inject.Inject;
 
 import io.argos.commun.ContexteBase;
 import io.argos.commun.ContexteBase.Contexte;
+import io.argos.commun.Jdbc;
 
 /**
  * Objets suivis et jours de rappel d'un compte pour un profil de veille (tables {@code suivi_profil}
@@ -79,26 +76,14 @@ public class SuivisProfil {
         Objects.requireNonNull(compte);
         return base.executer(new Contexte(compte, null, null), connexion -> {
             verrouiller(connexion, compte, profil);
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "DELETE FROM suivi_profil WHERE compte_id = argos_compte_courant() AND profil = ?")) {
-                requete.setString(1, profil);
-                requete.executeUpdate();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement("""
+            Jdbc.modifier(connexion, "DELETE FROM suivi_profil WHERE compte_id = argos_compte_courant() AND profil = ?",
+                    Jdbc.parametres(profil));
+            List<Map.Entry<String, List<String>>> remplis = objets.entrySet().stream()
+                    .filter(entree -> !entree.getValue().isEmpty()).toList();
+            Jdbc.modifierParLot(connexion, """
                     INSERT INTO suivi_profil (compte_id, profil, type_objet, valeurs, modifie_le)
                     VALUES (argos_compte_courant(), ?, ?, ?, now())
-                    """)) {
-                for (Map.Entry<String, List<String>> entree : objets.entrySet()) {
-                    if (entree.getValue().isEmpty()) {
-                        continue;
-                    }
-                    requete.setString(1, profil);
-                    requete.setString(2, entree.getKey());
-                    requete.setArray(3, connexion.createArrayOf("varchar", entree.getValue().toArray()));
-                    requete.addBatch();
-                }
-                requete.executeBatch();
-            }
+                    """, remplis, entree -> Jdbc.parametres(profil, entree.getKey(), new Jdbc.Tableau("varchar", entree.getValue())));
             return lire(connexion, compte, profil);
         });
     }
@@ -107,15 +92,11 @@ public class SuivisProfil {
     public Suivis remplacerRappels(UUID compte, String profil, List<Integer> jours) {
         Objects.requireNonNull(compte);
         return base.executer(new Contexte(compte, null, null), connexion -> {
-            try (PreparedStatement requete = connexion.prepareStatement("""
+            Jdbc.modifier(connexion, """
                     INSERT INTO suivi_rappels (compte_id, profil, jours, modifie_le)
                     VALUES (argos_compte_courant(), ?, ?, now())
                     ON CONFLICT (compte_id, profil) DO UPDATE SET jours = excluded.jours, modifie_le = now()
-                    """)) {
-                requete.setString(1, profil);
-                requete.setArray(2, connexion.createArrayOf("integer", jours.toArray()));
-                requete.executeUpdate();
-            }
+                    """, Jdbc.parametres(profil, new Jdbc.Tableau("integer", jours)));
             return lire(connexion, compte, profil);
         });
     }
@@ -125,8 +106,6 @@ public class SuivisProfil {
      * ce profil, avec leur e-mail. Lecture technique pour les traitements planifiés.
      */
     public List<Suiveur> suiveurs(String profil) {
-        List<UUID> comptes = new ArrayList<>();
-        List<String> emails = new ArrayList<>();
         String sql = """
                 SELECT c.id, c.email FROM compte c
                 JOIN workspace_preference_utilisateur p ON p.compte_id = c.id
@@ -134,59 +113,34 @@ public class SuivisProfil {
                   AND EXISTS (SELECT 1 FROM suivi_profil s WHERE s.compte_id = c.id AND s.profil = ?)
                 ORDER BY c.id
                 """;
-        List<Suiveur> resultat = new ArrayList<>();
-        try (Connection connexion = dataSource.getConnection()) {
-            try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-                requete.setString(1, profil);
-                requete.setString(2, profil);
-                try (ResultSet lignes = requete.executeQuery()) {
-                    while (lignes.next()) {
-                        comptes.add(lignes.getObject(1, UUID.class));
-                        emails.add(lignes.getString(2));
-                    }
-                }
-            }
-            for (int position = 0; position < comptes.size(); position++) {
-                resultat.add(new Suiveur(comptes.get(position), emails.get(position), lire(connexion, comptes.get(position), profil)));
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des suiveurs du profil " + profil + " impossible", erreur);
-        }
-        return resultat;
+        return Jdbc.surConnexion(dataSource, "lecture des suiveurs du profil " + profil + " impossible", connexion -> {
+            List<CompteSuiveur> comptes = Jdbc.lister(connexion, sql, Jdbc.parametres(profil, profil),
+                    lignes -> new CompteSuiveur(lignes.getObject(1, UUID.class), lignes.getString(2)));
+            return comptes.stream()
+                    .map(suiveur -> new Suiveur(suiveur.compteId(), suiveur.email(), lire(connexion, suiveur.compteId(), profil)))
+                    .toList();
+        });
+    }
+
+    /** Compte à évaluer et son e-mail, avant la lecture de ses suivis. */
+    private record CompteSuiveur(UUID compteId, String email) {
     }
 
     /** Verrou transactionnel sur le couple compte et profil, libéré à la fin de la transaction. */
-    private static void verrouiller(Connection connexion, UUID compte, String profil) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement("SELECT pg_advisory_xact_lock(hashtextextended(?, 0))")) {
-            requete.setString(1, "suivi_profil:" + compte + ":" + profil);
-            requete.executeQuery().close();
-        }
+    private static void verrouiller(Connection connexion, UUID compte, String profil) {
+        Jdbc.unique(connexion, "SELECT pg_advisory_xact_lock(hashtextextended(?, 0))",
+                Jdbc.parametres("suivi_profil:" + compte + ":" + profil), resultat -> null);
     }
 
-    private static Suivis lire(Connection connexion, UUID compte, String profil) throws SQLException {
+    private static Suivis lire(Connection connexion, UUID compte, String profil) {
         Map<String, List<String>> objets = new LinkedHashMap<>();
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "SELECT type_objet, valeurs FROM suivi_profil WHERE compte_id = ? AND profil = ? ORDER BY type_objet")) {
-            requete.setObject(1, compte);
-            requete.setString(2, profil);
-            try (ResultSet lignes = requete.executeQuery()) {
-                while (lignes.next()) {
+        Jdbc.lister(connexion, "SELECT type_objet, valeurs FROM suivi_profil WHERE compte_id = ? AND profil = ? ORDER BY type_objet",
+                Jdbc.parametres(compte, profil), lignes -> {
                     Array valeurs = lignes.getArray(2);
-                    objets.put(lignes.getString(1), Arrays.asList((String[]) valeurs.getArray()));
-                }
-            }
-        }
-        Optional<List<Integer>> rappels = Optional.empty();
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "SELECT jours FROM suivi_rappels WHERE compte_id = ? AND profil = ?")) {
-            requete.setObject(1, compte);
-            requete.setString(2, profil);
-            try (ResultSet lignes = requete.executeQuery()) {
-                if (lignes.next()) {
-                    rappels = Optional.of(Arrays.asList((Integer[]) lignes.getArray(1).getArray()));
-                }
-            }
-        }
+                    return Map.entry(lignes.getString(1), Arrays.asList((String[]) valeurs.getArray()));
+                }).forEach(entree -> objets.put(entree.getKey(), entree.getValue()));
+        Optional<List<Integer>> rappels = Jdbc.unique(connexion, "SELECT jours FROM suivi_rappels WHERE compte_id = ? AND profil = ?",
+                Jdbc.parametres(compte, profil), lignes -> Arrays.asList((Integer[]) lignes.getArray(1).getArray()));
         return new Suivis(objets, rappels);
     }
 }

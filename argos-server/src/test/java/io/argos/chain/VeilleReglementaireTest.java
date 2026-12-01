@@ -13,6 +13,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Collection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.time.Instant;
@@ -47,6 +48,8 @@ import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.argos.ingestion.legi.TexteJorf;
+import io.argos.regintel.TextesOfficiels;
 
 /**
  * Veille réglementaire (changement {@code suivre-veille-reglementaire}, tâches 2.2 à 3.4) : dictionnaire et
@@ -254,6 +257,54 @@ class VeilleReglementaireTest {
                 + " WHERE t.identifiant = '" + PAIE + "'"));
     }
 
+    /**
+     * Frontière d'erreur de l'étape de préparation (arc42 §8.5) : une erreur imprévue laisse les textes du passage
+     * enregistrés et le jour collecté ; elle est relancée en fin de passage.
+     */
+    @Test
+    void etapeDePreparationEnErreurImprevueRelanceeApresLaCollecte() {
+        IllegalArgumentException imprevue = new IllegalArgumentException("erreur imprévue simulée");
+        PreparationFiches doublure = new PreparationFiches() {
+            @Override
+            public int preparer(Collection<UUID> idsTextes, Instant maintenant) {
+                throw imprevue;
+            }
+        };
+
+        try (Substitution substitution = Substitution.remplacer(collecte, "preparation", doublure)) {
+            assertSame(imprevue, assertThrows(IllegalArgumentException.class, () -> collecte.collecter(LE_20, Instant.now())));
+        }
+
+        assertTrue(baseDeTest.count("SELECT count(*) FROM texte_officiel") > 0, "textes du passage enregistrés");
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM reg_collecte_jour WHERE jour = '" + LE_20 + "' AND etat = 'COLLECTE'"));
+    }
+
+    /**
+     * Frontière d'erreur d'un jour (arc42 §8.5) : une erreur imprévue à l'enregistrement d'un texte laisse le jour en
+     * échec avec un motif générique, repris à l'exécution suivante ; elle est relancée en fin de passage.
+     */
+    @Test
+    void jourEnErreurImprevueConsigneEnEchecPuisRepris() {
+        IllegalArgumentException imprevue = new IllegalArgumentException("détail interne simulé");
+        TextesOfficiels doublure = new TextesOfficiels() {
+            @Override
+            public Optional<UUID> enregistrer(TexteJorf texte, Instant maintenant) {
+                throw imprevue;
+            }
+        };
+
+        try (Substitution substitution = Substitution.remplacer(collecte, "textes", doublure)) {
+            assertSame(imprevue, assertThrows(IllegalArgumentException.class, () -> collecte.collecter(LE_20, Instant.now())));
+        }
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM reg_collecte_jour WHERE etat = 'EN_ECHEC' AND echecs = 1"
+                + " AND derniere_erreur = 'ERREUR_INTERNE : la collecte a été interrompue.'"));
+
+        collecte.collecter(LE_20, Instant.now());
+
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM reg_collecte_jour WHERE etat = 'EN_ECHEC'"), "jour repris");
+        assertTrue(baseDeTest.count("SELECT count(*) FROM texte_officiel") > 0);
+    }
+
     // ------------------------------------------------------------------ REG-05 (sans IA : mode dégradé)
 
     @Test
@@ -411,7 +462,7 @@ class VeilleReglementaireTest {
         reg.fiche(sansDate, espace, "carriere", "VALIDEE", "Résumé", ines);
         LocalDate j30 = LocalDate.of(2026, 12, 2);
 
-        List<UUID> crees = rappels.executer(j30, Instant.now());
+        List<UUID> crees = rappels.executer(j30, Instant.now()).resultats();
 
         assertEquals(2, crees.size(), "l'experte et le membre au profil expert-metier ; ni lina, ni la fiche en attente");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte WHERE nature = 'RAPPEL' AND compte_id = '" + jules
@@ -423,26 +474,26 @@ class VeilleReglementaireTest {
         List<Mail> mails = mailbox.getMailsSentTo("jules@argos.test");
         assertTrue(mails.stream().anyMatch(mail -> mail.getText().contains("2027-01-01")),
                 () -> mails.stream().map(Mail::getText).toList().toString());
-        assertTrue(rappels.executer(j30, Instant.now()).isEmpty(), "aucun second message pour le même rappel");
-        assertTrue(rappels.executer(j30.plusDays(1), Instant.now()).isEmpty(), "J-29 : pas un jour de rappel");
-        assertEquals(2, rappels.executer(LocalDate.of(2026, 12, 25), Instant.now()).size(), "J-7");
+        assertTrue(rappels.executer(j30, Instant.now()).resultats().isEmpty(), "aucun second message pour le même rappel");
+        assertTrue(rappels.executer(j30.plusDays(1), Instant.now()).resultats().isEmpty(), "J-29 : pas un jour de rappel");
+        assertEquals(2, rappels.executer(LocalDate.of(2026, 12, 25), Instant.now()).resultats().size(), "J-7");
 
         // Rappel manqué le jour exact (tâche arrêtée) : rattrapé dans les 3 jours, une seule fois.
         UUID tardif = reg.texte("JORFTEXT000099300004", "Décret au rappel manqué", LocalDate.of(2026, 11, 2),
                 LocalDate.of(2027, 1, 10));
         reg.fiche(tardif, espace, "carriere", "VALIDEE", "Résumé", ines);
-        assertEquals(2, rappels.executer(LocalDate.of(2026, 12, 12), Instant.now()).size(), "J-30 rattrapé à J-29");
+        assertEquals(2, rappels.executer(LocalDate.of(2026, 12, 12), Instant.now()).resultats().size(), "J-30 rattrapé à J-29");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte WHERE compte_id = '" + jules
                 + "' AND titre = 'Entrée en vigueur dans 29 jours (2027-01-10) : Décret au rappel manqué'"));
-        assertTrue(rappels.executer(LocalDate.of(2026, 12, 13), Instant.now()).isEmpty(), "aucun second rappel J-30");
-        assertTrue(rappels.executer(LocalDate.of(2026, 12, 14), Instant.now()).isEmpty(), "hors du rattrapage");
+        assertTrue(rappels.executer(LocalDate.of(2026, 12, 13), Instant.now()).resultats().isEmpty(), "aucun second rappel J-30");
+        assertTrue(rappels.executer(LocalDate.of(2026, 12, 14), Instant.now()).resultats().isEmpty(), "hors du rattrapage");
 
         // Jours de rappel réglés par l'administrateur de l'espace.
         Api.enTantQue("hugo").contentType(ContentType.JSON).body(Map.of("rappelsJours", List.of(45, 400)))
                 .when().put(chemin("/rappels")).then().statusCode(400);
         Api.enTantQue("hugo").contentType(ContentType.JSON).body(Map.of("rappelsJours", List.of(45)))
                 .when().put(chemin("/rappels")).then().statusCode(200).body("rappelsJours", contains(45));
-        assertEquals(2, rappels.executer(LocalDate.of(2026, 11, 17), Instant.now()).size(), "J-45");
+        assertEquals(2, rappels.executer(LocalDate.of(2026, 11, 17), Instant.now()).resultats().size(), "J-45");
 
         // Calendrier : fiches validées datées seulement, dans l'ordre chronologique.
         Api.enTantQue("lina").queryParam("depuis", "2026-11-01").queryParam("jusqua", "2027-12-31")

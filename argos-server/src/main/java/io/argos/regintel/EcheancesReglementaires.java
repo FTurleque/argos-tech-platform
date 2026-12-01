@@ -1,11 +1,8 @@
 package io.argos.regintel;
 
-import java.sql.Connection;
-import java.sql.Date;
-import java.sql.PreparedStatement;
+import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
@@ -18,8 +15,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.sql.DataSource;
-
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -28,7 +23,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.argos.catalog.dictionnaire.DictionnaireMetier;
 import io.argos.commun.ContexteBase;
 import io.argos.commun.ContexteBase.Contexte;
+import io.argos.commun.Conversions;
 import io.argos.commun.DonneeInvalide;
+import io.argos.commun.Jdbc;
 
 /**
  * Échéances des entrées en vigueur (REG-07) : jours de rappel de chaque espace (Q-2 : J-90, J-30 et J-7
@@ -71,7 +68,7 @@ public class EcheancesReglementaires {
     ContexteBase base;
 
     @Inject
-    DataSource dataSource;
+    Jdbc jdbc;
 
     @Inject
     DictionnaireMetier dictionnaire;
@@ -92,33 +89,40 @@ public class EcheancesReglementaires {
 
     /** Jours de rappel de l'espace, ou jours par défaut s'il n'en a pas réglé. */
     public List<Integer> parametres(UUID compte, UUID espace) {
-        return base.executer(new Contexte(compte, null, espace), connexion -> {
-            try (PreparedStatement requete = connexion.prepareStatement("SELECT rappels_jours FROM reg_parametres WHERE espace_id = ?")) {
-                requete.setObject(1, espace);
-                try (ResultSet resultat = requete.executeQuery()) {
-                    return resultat.next() ? Arrays.asList((Integer[]) resultat.getArray(1).getArray()) : rappelsParDefaut();
-                }
-            }
-        });
+        return base.executer(new Contexte(compte, null, espace), connexion -> Jdbc.unique(connexion,
+                "SELECT rappels_jours FROM reg_parametres WHERE espace_id = ?", Jdbc.parametres(espace),
+                resultat -> entiers(resultat.getArray(1))).orElseGet(this::rappelsParDefaut));
+    }
+
+    private static List<Integer> entiers(Array tableau) throws SQLException {
+        return Arrays.asList((Integer[]) tableau.getArray());
     }
 
     /** Règle les jours de rappel de l'espace (administrateur de l'espace). */
     public List<Integer> modifierParametres(UUID compte, UUID espace, List<Integer> jours) {
         List<Integer> valides = valider(jours);
         return base.executer(new Contexte(compte, null, espace), connexion -> {
-            try (PreparedStatement requete = connexion.prepareStatement("""
+            Jdbc.modifier(connexion, """
                     INSERT INTO reg_parametres (espace_id, rappels_jours, modifie_par, modifie_le)
                     VALUES (?, ?, argos_compte_courant(), ?)
                     ON CONFLICT (espace_id) DO UPDATE SET rappels_jours = excluded.rappels_jours,
                         modifie_par = excluded.modifie_par, modifie_le = excluded.modifie_le
-                    """)) {
-                requete.setObject(1, espace);
-                requete.setArray(2, connexion.createArrayOf("integer", valides.toArray()));
-                requete.setTimestamp(3, Timestamp.from(horloge.instant()));
-                requete.executeUpdate();
-            }
+                    """, Jdbc.parametres(espace, new Jdbc.Tableau("integer", valides), Conversions.utc(horloge.instant())));
             return valides;
         });
+    }
+
+    /** Fiche validée à date d'effet connue, avec les jours de rappel de son espace. */
+    private record Ligne(UUID fiche, UUID espace, String identifiant, String titre, LocalDate effet, List<Integer> jours,
+            List<String> domaines) {
+    }
+
+    private Ligne ligne(ResultSet resultat) throws SQLException {
+        Array reglage = resultat.getArray(6);
+        return new Ligne(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class), resultat.getString(3),
+                resultat.getString(4), resultat.getObject(5, LocalDate.class),
+                reglage == null ? rappelsParDefaut() : entiers(reglage),
+                Arrays.asList((String[]) resultat.getArray(7).getArray()));
     }
 
     /**
@@ -139,25 +143,8 @@ public class EcheancesReglementaires {
                 WHERE f.etat_validation = 'VALIDEE' AND f.date_effet BETWEEN ? AND ?
                 ORDER BY f.date_effet, f.id
                 """;
-        record Ligne(UUID fiche, UUID espace, String identifiant, String titre, LocalDate effet, List<Integer> jours,
-                List<String> domaines) {
-        }
-        List<Ligne> lignes = new ArrayList<>();
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement(sql)) {
-            requete.setDate(1, Date.valueOf(aujourdhui));
-            requete.setDate(2, Date.valueOf(aujourdhui.plusDays(365)));
-            try (ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    List<Integer> jours = resultat.getArray(6) == null ? rappelsParDefaut()
-                            : Arrays.asList((Integer[]) resultat.getArray(6).getArray());
-                    lignes.add(new Ligne(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class), resultat.getString(3),
-                            resultat.getString(4), resultat.getObject(5, LocalDate.class), jours,
-                            Arrays.asList((String[]) resultat.getArray(7).getArray())));
-                }
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des échéances réglementaires impossible", erreur);
-        }
+        List<Ligne> lignes = jdbc.lister(sql, Jdbc.parametres(aujourdhui, aujourdhui.plusDays(ECART_RAPPEL_MAX_JOURS)),
+                this::ligne);
         String racine = legifrance.replaceAll("/+$", "");
         Map<String, List<Expert>> experts = new LinkedHashMap<>();
         for (Ligne ligne : lignes) {

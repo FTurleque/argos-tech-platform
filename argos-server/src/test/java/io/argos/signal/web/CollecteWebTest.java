@@ -2,6 +2,7 @@ package io.argos.signal.web;
 
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,6 +37,9 @@ import io.quarkus.arc.ClientProxy;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.argos.ingestion.web.LecteurPage;
+import io.argos.observabilite.BilanPassage;
+import io.argos.testsupport.Substitution;
 
 /**
  * Collecte web : sérialisation de la collecte d'une même source, bornes d'un passage du
@@ -58,6 +62,9 @@ class CollecteWebTest {
 
     @Inject
     StockActualites stock;
+
+    @Inject
+    LecteurPage lecteurPage;
 
     @BeforeEach
     void reset() {
@@ -101,7 +108,7 @@ class CollecteWebTest {
         assertEquals("COLLECTE_EN_COURS", refus.code());
         Api.enTantQue("alice").when().post("/api/v1/veille-web/sources/" + id + "/collectes").then()
                 .statusCode(409).body("code", equalTo("COLLECTE_EN_COURS"));
-        assertEquals(List.of(), collecte.collecterSourcesEchues(), "source en cours ignorée par le planificateur");
+        assertEquals(List.of(), collecte.collecterSourcesEchues().resultats(), "source en cours ignorée par le planificateur");
 
         StubServer.liberer();
         CollecteWeb.Rapport rapport = premiere.get(10, TimeUnit.SECONDS);
@@ -117,10 +124,10 @@ class CollecteWebTest {
     void planificateurNeCollecteQueLesSourcesEchues() {
         StubServer.programmer("/echeance", new Stub(200, page("A"), Map.of("Content-Type", HTML)));
         UUID id = ajouterPage("alice", "/echeance");
-        assertEquals(List.of(), collecte.collecterSourcesEchues());
+        assertEquals(List.of(), collecte.collecterSourcesEchues().resultats());
         rendreEchue(id);
-        assertEquals(1, collecte.collecterSourcesEchues().size());
-        assertEquals(List.of(), collecte.collecterSourcesEchues(), "prochaine collecte repoussée d'une heure");
+        assertEquals(1, collecte.collecterSourcesEchues().resultats().size());
+        assertEquals(List.of(), collecte.collecterSourcesEchues().resultats(), "prochaine collecte repoussée d'une heure");
     }
 
     /** Horloge qui avance d'un pas à chaque lecture : le passage voit le temps s'écouler sans attente réelle. */
@@ -165,14 +172,14 @@ class CollecteWebTest {
         Clock horloge = instance.horloge;
         try {
             instance.sourcesParPassage = 2;
-            assertEquals(2, collecte.collecterSourcesEchues().size(), "au plus sources-par-passage sources");
+            assertEquals(2, collecte.collecterSourcesEchues().resultats().size(), "au plus sources-par-passage sources");
 
             instance.sourcesParPassage = 200;
             instance.dureeMaxPassage = Duration.ofMinutes(4);
             // Chaque lecture de l'horloge avance de 3 minutes : la deuxième source dépasserait la durée.
             instance.horloge = new HorlogeQuiAvance(Instant.parse("2026-11-24T08:00:00Z"), Duration.ofMinutes(3));
             baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '1 minute'");
-            assertEquals(1, collecte.collecterSourcesEchues().size(), "aucune source commencée après la durée maximale");
+            assertEquals(1, collecte.collecterSourcesEchues().resultats().size(), "aucune source commencée après la durée maximale");
             assertEquals(2, baseDeTest.count("SELECT count(*) FROM source_web WHERE prochaine_collecte_le <= now()"),
                     "sources restantes toujours échues, reprises au passage suivant");
         } finally {
@@ -207,6 +214,52 @@ class CollecteWebTest {
                 + " : " + RecuperationRefusee.Motif.FLUX_INVALIDE.message().replace("'", "''") + "'"
                 + " AND prochaine_collecte_le > now() + interval '50 minutes'"));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM actualite"));
+    }
+
+    // ------------------------------------------------------------------ frontière d'erreur d'une source (arc42 §8.5)
+
+    /**
+     * EXP-24-S1, EXP-24-S3 : une erreur imprévue à l'intégration d'une source la passe EN_ERREUR avec un motif
+     * générique et la reporte ; la source suivante est collectée, l'erreur relancée, et la source fautive n'est pas
+     * reprise avant la fin de son report.
+     */
+    @Test
+    void exp24S1SourceEnErreurImprevueReporteeSansBloquerLesAutres() {
+        StubServer.programmer("/fautive", new Stub(200, page("Version 1.0"), Map.of("Content-Type", HTML)));
+        StubServer.programmer("/saine", new Stub(200, page("Version 1.0"), Map.of("Content-Type", HTML)));
+        UUID fautive = ajouterPage("alice", "/fautive");
+        UUID saine = ajouterPage("alice", "/saine");
+        StubServer.programmer("/fautive", new Stub(200, page("Version 1.1"), Map.of("Content-Type", HTML)));
+        StubServer.programmer("/saine", new Stub(200, page("Version 1.1"), Map.of("Content-Type", HTML)));
+        baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '2 minutes' WHERE id = '" + fautive + "'");
+        rendreEchue(saine);
+        IllegalArgumentException imprevue = new IllegalArgumentException("détail interne simulé");
+        LecteurPage reel = Substitution.reel(lecteurPage);
+        LecteurPage doublure = new LecteurPage() {
+            @Override
+            public Instantane lire(byte[] contenu, String typeContenu, String adresse) {
+                if (adresse.endsWith("/fautive")) {
+                    throw imprevue;
+                }
+                return reel.lire(contenu, typeContenu, adresse);
+            }
+        };
+
+        try (Substitution substitution = Substitution.remplacer(collecte, "lecteurPage", doublure)) {
+            BilanPassage<CollecteWeb.Rapport> bilan = collecte.collecterSourcesEchues();
+
+            assertEquals(List.of("EN_ERREUR", "ACTIVE"), bilan.resultats().stream().map(CollecteWeb.Rapport::etat).toList());
+            assertSame(imprevue, assertThrows(IllegalArgumentException.class, bilan::relancerErreurImprevue));
+            int requetes = StubServer.received("/fautive").size();
+            rendreEchue(saine);
+            assertEquals(List.of(saine), collecte.collecterSourcesEchues().resultats().stream()
+                    .map(CollecteWeb.Rapport::sourceId).toList(), "source fautive non reprise avant la fin de son report");
+            assertEquals(requetes, StubServer.received("/fautive").size());
+        }
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM actualite WHERE type = 'CHANGEMENT_PAGE'"), "seconde source");
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = '" + fautive + "' AND etat = 'EN_ERREUR'"
+                + " AND derniere_erreur = 'ERREUR_INTERNE : la collecte a été interrompue.' AND echecs_consecutifs = 1"
+                + " AND prochaine_collecte_le > now() + interval '50 minutes'"));
     }
 
     // ------------------------------------------------------------------ forme canonique des adresses

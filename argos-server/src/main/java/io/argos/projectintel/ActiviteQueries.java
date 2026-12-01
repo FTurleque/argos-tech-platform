@@ -1,15 +1,10 @@
 package io.argos.projectintel;
 
 import java.sql.Connection;
-import java.sql.Date;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.Clock;
-import java.time.Instant;
 import java.time.LocalDate;
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -25,7 +20,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import io.argos.horloge.LectureHeure;
 import io.argos.commun.ContexteBase;
+import io.argos.commun.Conversions;
 import io.argos.commun.DonneeInvalide;
+import io.argos.commun.Jdbc;
 
 /**
  * Consultation de l'activité d'un projet (PIN-01, PIN-02, PIN-05). La lecture s'exécute sous le rôle
@@ -60,31 +57,26 @@ public class ActiviteQueries {
             throw new DonneeInvalide("PERIODE_INVALIDE", "la période doit compter de 1 à " + JOURS_MAX + " jours", "jours");
         }
         LocalDate debut = fin.minusDays(jours - 1L);
-        try (Connection connexion = dataSource.getConnection()) {
+        return Jdbc.surConnexion(dataSource, "lecture de l'activité impossible", connexion -> {
             ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
             return new VueActivite(projectId, new VueActivite.Periode(debut, fin, jours), compteurs(connexion, projectId, debut, fin),
                     jalons(connexion, projectId), fraicheur(connexion, projectId));
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture de l'activité impossible", erreur);
-        }
+        });
     }
 
-    private static VueActivite.Compteurs compteurs(Connection connexion, UUID projectId, LocalDate debut, LocalDate fin)
-            throws SQLException {
+    /** Somme d'un type de compteur sur la période. */
+    private record Total(Agregation.Type type, int valeur) {
+    }
+
+    private static VueActivite.Compteurs compteurs(Connection connexion, UUID projectId, LocalDate debut, LocalDate fin) {
         Map<Agregation.Type, Integer> totaux = new EnumMap<>(Agregation.Type.class);
-        try (PreparedStatement requete = connexion.prepareStatement("""
+        Jdbc.lister(connexion, """
                 SELECT type, sum(valeur) FROM activite_compteur
                 WHERE project_id = ? AND jour BETWEEN ? AND ? GROUP BY type
-                """)) {
-            requete.setObject(1, projectId);
-            requete.setDate(2, Date.valueOf(debut));
-            requete.setDate(3, Date.valueOf(fin));
-            try (ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    totaux.put(Agregation.Type.valueOf(resultat.getString(1)), (int) Math.min(Integer.MAX_VALUE, resultat.getLong(2)));
-                }
-            }
-        }
+                """, Jdbc.parametres(projectId, debut, fin),
+                resultat -> new Total(Agregation.Type.valueOf(resultat.getString(1)),
+                        (int) Math.min(Integer.MAX_VALUE, resultat.getLong(2))))
+                .forEach(total -> totaux.put(total.type(), total.valeur()));
         return new VueActivite.Compteurs(nombre(totaux, Agregation.Type.TICKET_OUVERT), nombre(totaux, Agregation.Type.TICKET_FERME),
                 nombre(totaux, Agregation.Type.FUSION_OUVERTE), nombre(totaux, Agregation.Type.FUSION_FUSIONNEE),
                 nombre(totaux, Agregation.Type.PIPELINE_REUSSI), nombre(totaux, Agregation.Type.PIPELINE_ECHOUE),
@@ -95,46 +87,27 @@ public class ActiviteQueries {
         return totaux.getOrDefault(type, 0);
     }
 
-    private static List<VueActivite.Jalon> jalons(Connection connexion, UUID projectId) throws SQLException {
-        List<VueActivite.Jalon> jalons = new ArrayList<>();
-        try (PreparedStatement requete = connexion.prepareStatement("""
+    private static List<VueActivite.Jalon> jalons(Connection connexion, UUID projectId) {
+        return Jdbc.lister(connexion, """
                 SELECT titre, etat, echeance, tickets_fermes, tickets_total FROM activite_jalon WHERE project_id = ?
                 ORDER BY etat DESC, echeance NULLS LAST, titre, reference
-                """)) {
-            requete.setObject(1, projectId);
-            try (ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    Date echeance = resultat.getDate(3);
-                    int fermes = resultat.getInt(4);
-                    int total = resultat.getInt(5);
-                    jalons.add(new VueActivite.Jalon(resultat.getString(1), resultat.getString(2),
-                            echeance == null ? null : echeance.toLocalDate(), fermes, total,
-                            Avancement.calculer(fermes, total).orElse(null)));
-                }
-            }
-        }
-        return jalons;
+                """, Jdbc.parametres(projectId), ActiviteQueries::jalon);
     }
 
-    private static VueActivite.Fraicheur fraicheur(Connection connexion, UUID projectId) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement("""
+    private static VueActivite.Jalon jalon(ResultSet resultat) throws SQLException {
+        int fermes = resultat.getInt(4);
+        int total = resultat.getInt(5);
+        return new VueActivite.Jalon(resultat.getString(1), resultat.getString(2), resultat.getObject(3, LocalDate.class), fermes,
+                total, Avancement.calculer(fermes, total).orElse(null));
+    }
+
+    private static VueActivite.Fraicheur fraicheur(Connection connexion, UUID projectId) {
+        return Jdbc.unique(connexion, """
                 SELECT etat, derniere_mise_a_jour, prochaine_collecte, complet, donnees_depuis, motif
                 FROM activite_collecte WHERE project_id = ?
-                """)) {
-            requete.setObject(1, projectId);
-            try (ResultSet resultat = requete.executeQuery()) {
-                if (!resultat.next()) {
-                    return new VueActivite.Fraicheur("JAMAIS_COLLECTE", null, null, false, null, null);
-                }
-                Date depuis = resultat.getDate(5);
-                return new VueActivite.Fraicheur(resultat.getString(1), instant(resultat.getTimestamp(2)),
-                        instant(resultat.getTimestamp(3)), resultat.getBoolean(4), depuis == null ? null : depuis.toLocalDate(),
-                        resultat.getString(6));
-            }
-        }
-    }
-
-    private static Instant instant(Timestamp horodatage) {
-        return horodatage == null ? null : horodatage.toInstant();
+                """, Jdbc.parametres(projectId), resultat -> new VueActivite.Fraicheur(resultat.getString(1),
+                        Conversions.instant(resultat, 2), Conversions.instant(resultat, 3), resultat.getBoolean(4),
+                        resultat.getObject(5, LocalDate.class), resultat.getString(6)))
+                .orElseGet(() -> new VueActivite.Fraicheur("JAMAIS_COLLECTE", null, null, false, null, null));
     }
 }

@@ -1,6 +1,6 @@
 package io.argos.impact;
 
-import java.sql.SQLException;
+import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -21,6 +21,7 @@ import org.jboss.logging.Logger;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.narayana.jta.QuarkusTransactionException;
 
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.execution.PublicationAsynchrone;
 import io.argos.inventory.InventoryQueries;
@@ -31,6 +32,9 @@ import io.argos.signal.SignalQueries;
 
 /**
  * Corrélation déterministe signal ↔ projets (DF-COR-2, ADR-0013).
+ *
+ * <p>L'enregistrement d'un signal le place dans la file de corrélation ({@link FileCorrelation}) : la synchronisation
+ * n'attend pas sa corrélation (COR-14), faite par {@link TraitementCorrelations}.
  *
  * <p>Les impacts sont calculés et enregistrés dans une transaction propre, avant toute analyse complémentaire
  * (décision D3) : l'indisponibilité ou le plafond de l'IA ne peut pas les bloquer (COR-05). Le calcul et ses règles
@@ -75,22 +79,30 @@ public class CorrelationEngine {
     @Inject
     PublicationAsynchrone publication;
 
+    @Inject
+    Clock horloge;
+
+    @Inject
+    FileCorrelation file;
+
     /** Nombre maximal de signaux corrélés dans une même transaction (COR-13). */
     @ConfigProperty(name = "argos.correlation.taille-lot")
     int tailleLot;
 
+    /** Place le signal créé ou modifié dans la file de corrélation, après la validation de son enregistrement. */
     void onSignalChanged(@Observes(during = TransactionPhase.AFTER_SUCCESS) SignalChanged event) {
         try {
-            correlate(event.signalId(), Optional.empty());
-        } catch (IllegalStateException | QuarkusTransactionException erreur) {
-            LOG.errorf(erreur, "corrélation du signal %s en échec", event.signalId());
+            file.demander(event.signalId(), horloge.instant());
+        } catch (ErreurBase | QuarkusTransactionException erreur) {
+            LOG.errorf(erreur, "mise en file de la corrélation du signal %s en échec : elle attend sa prochaine modification",
+                    event.signalId());
         }
     }
 
     void onInventoryReplaced(@Observes(during = TransactionPhase.AFTER_SUCCESS) InventoryReplaced event) {
         try {
             correlateProject(event.projectId());
-        } catch (IllegalStateException | QuarkusTransactionException erreur) {
+        } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "corrélation du projet %s en échec", event.projectId());
         }
     }
@@ -122,7 +134,7 @@ public class CorrelationEngine {
      * sans doublon. Un impact résolu dont le composant revient est retrouvé par le premier ensemble ; un impact écarté
      * n'est jamais modifié par le système (COR-11-S3).
      */
-    private List<UUID> signalsToRecorrelate(UUID projectId) throws SQLException {
+    private List<UUID> signalsToRecorrelate(UUID projectId) {
         Set<UUID> ids = new LinkedHashSet<>(signals.signalsAffecting(inventories.packageKeys(projectId)));
         ids.addAll(signalsWithActiveImpacts(projectId));
         return List.copyOf(ids);
@@ -136,6 +148,11 @@ public class CorrelationEngine {
     public CorrelationReport correlate(UUID signalId, Optional<UUID> projectId) {
         return correlerLot(List.of(signalId), projectId, true).stream().findFirst()
                 .orElseThrow(() -> new IllegalArgumentException("signal inconnu : " + signalId));
+    }
+
+    /** Corrèle des signaux avec tous les projets, en une transaction, l'analyse complémentaire demandée pour chacun. */
+    List<CorrelationReport> correlerSignaux(List<UUID> signalIds) {
+        return correlerLot(signalIds, Optional.empty(), true);
     }
 
     /**
@@ -176,7 +193,7 @@ public class CorrelationEngine {
                     // Les suggestions sont informatives : elles ne créent aucun impact (COR-04).
                     suggestions = List.copyOf(complementary.analyze(resultat.signalId(), resultat.impactIds()));
                     status = StatutAnalyse.DONE;
-                } catch (IllegalStateException erreur) {
+                } catch (ErreurBase | AnalyseIndisponible erreur) {
                     status = StatutAnalyse.UNAVAILABLE;
                     LOG.infof(erreur, "analyse complémentaire indisponible pour le signal %s : %s", resultat.signalId(),
                             erreur.getMessage());

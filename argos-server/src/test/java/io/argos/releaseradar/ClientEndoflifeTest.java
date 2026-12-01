@@ -1,10 +1,12 @@
 package io.argos.releaseradar;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.LocalDate;
@@ -76,13 +78,16 @@ class ClientEndoflifeTest {
     @Test
     void sourceInjoignableSignalee() {
         ClientEndoflife client = client("http://localhost:1/", TAILLE_MAX);
-        assertTrue(assertThrows(ClientEndoflife.SourceIndisponible.class, () -> client.cycles("quarkus")).getMessage()
-                .startsWith("source injoignable"));
+        ClientEndoflife.SourceIndisponible erreur =
+                assertThrows(ClientEndoflife.SourceIndisponible.class, () -> client.cycles("quarkus"));
+        assertTrue(erreur.getMessage().startsWith("source injoignable"));
+        assertInstanceOf(IOException.class, erreur.getCause(), "cause conservée");
     }
 
     @Test
     void reponseIllisibleOuSansListeDeCyclesRefusee() {
-        assertThrows(ClientEndoflife.SourceIndisponible.class, () -> lire("{illisible"));
+        assertInstanceOf(IOException.class,
+                assertThrows(ClientEndoflife.SourceIndisponible.class, () -> lire("{illisible")).getCause(), "cause conservée");
         assertThrows(ClientEndoflife.SourceIndisponible.class, () -> lire(""));
         assertThrows(ClientEndoflife.SourceIndisponible.class, () -> lire("{\"result\": {\"releases\": {}}}"));
         assertThrows(ClientEndoflife.SourceIndisponible.class, () -> lire("{\"result\": {}}"));

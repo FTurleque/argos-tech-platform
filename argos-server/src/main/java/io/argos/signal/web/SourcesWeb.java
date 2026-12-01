@@ -1,7 +1,6 @@
 package io.argos.signal.web;
 
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -55,7 +54,6 @@ public class SourcesWeb {
     private static final Logger LOG = Logger.getLogger(SourcesWeb.class);
 
     private static final int LIBELLE_MAX = 200;
-    private static final String SQLSTATE_UNICITE = "23505";
 
     private static final String COLONNES = """
             id, portee, espace_id, proprietaire_id, type, adresse, libelle, etat, echecs_consecutifs, derniere_erreur,
@@ -130,7 +128,7 @@ public class SourcesWeb {
                         """, Jdbc.parametres(id, demande.portee(), espace, personnelle ? compteId : null, demande.type(),
                         adresse, Conversions.couper(libelle, LIBELLE_MAX)));
             } catch (ErreurBase erreur) {
-                if (erreur.getCause() instanceof SQLException sql && SQLSTATE_UNICITE.equals(sql.getSQLState())) {
+                if (erreur.violationUnicite()) {
                     throw new RegleViolee("SOURCE_EXISTANTE", "Cette adresse est déjà suivie.");
                 }
                 throw erreur;

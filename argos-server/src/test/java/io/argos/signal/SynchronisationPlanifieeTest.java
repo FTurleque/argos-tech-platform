@@ -24,6 +24,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.ingestion.SanteSources;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.ingestion.SourceSynchronizer.SyncReport;
+import io.argos.testsupport.Pannes;
 import io.argos.testsupport.ProprietesApplication;
 import io.quarkus.scheduler.Scheduled;
 
@@ -169,7 +170,7 @@ class SynchronisationPlanifieeTest {
     void panneDAccesAuxDonneesCompteeEnErreurSansRelance() {
         SynchroniseurSimule synchroniseur = new SynchroniseurSimule(Map.of(
                 SOURCE_DE_TEST, source -> {
-                    throw new IllegalStateException("base injoignable");
+                    throw Pannes.baseInjoignable();
                 },
                 OSV, source -> rapport(source, "SUCCEEDED")));
 

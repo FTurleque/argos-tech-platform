@@ -1,9 +1,6 @@
 package io.argos.audit;
 
 import java.nio.charset.StandardCharsets;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
 import java.util.UUID;
 
 import javax.sql.DataSource;
@@ -15,6 +12,8 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
+import io.argos.commun.Jdbc;
 import io.argos.commun.securite.LimiteurDebit;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -69,15 +68,11 @@ public class JournalRefus {
         }
         String ressourceBornee = ressource.length() > LONGUEUR_MAX_RESSOURCE
                 ? ressource.substring(0, LONGUEUR_MAX_RESSOURCE) : ressource;
-        try (Connection connexion = dataSource.getConnection();
-                PreparedStatement requete = connexion.prepareStatement(
-                        "INSERT INTO refus_acces (compte_id, sujet_oidc, ressource, motif) VALUES (?, ?, ?, ?)")) {
-            requete.setObject(1, compteId);
-            requete.setString(2, sujetOidc);
-            requete.setString(3, ressourceBornee);
-            requete.setString(4, motif);
-            requete.executeUpdate();
-        } catch (SQLException erreur) {
+        try {
+            Jdbc.surConnexion(dataSource, "écriture du journal des refus impossible", connexion -> Jdbc.modifier(connexion,
+                    "INSERT INTO refus_acces (compte_id, sujet_oidc, ressource, motif) VALUES (?, ?, ?, ?)",
+                    Jdbc.parametres(compteId, sujetOidc, ressourceBornee, motif)));
+        } catch (ErreurBase erreur) {
             // Le refus est appliqué même si sa trace échoue ; l'échec reste visible dans les journaux.
             LOG.errorf(erreur, "Refus d'accès non journalisé : %s %s", motif, ressourceBornee);
         }

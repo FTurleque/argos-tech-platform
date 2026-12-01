@@ -23,6 +23,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.commun.ErreurBase;
 import io.argos.impact.RapprochementActualites;
 import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
@@ -291,9 +292,9 @@ class VeilleWebTest {
         StubServer.programmer("/plan.xml", contenu(ATOM, atom("Plan", entree("Premier", "https://exemple.test/1", "1"),
                 entree("Second", "https://exemple.test/2", "2"))));
 
-        assertEquals(0, collecte.collecterSourcesEchues().size(), "prochaine collecte dans une heure");
+        assertEquals(0, collecte.collecterSourcesEchues().resultats().size(), "prochaine collecte dans une heure");
         baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '1 minute' WHERE id = '" + id + "'");
-        List<CollecteWeb.Rapport> rapports = collecte.collecterSourcesEchues();
+        List<CollecteWeb.Rapport> rapports = collecte.collecterSourcesEchues().resultats();
         assertEquals(1, rapports.size());
         assertEquals(1, rapports.get(0).nouvelles());
         actualites("alice").body("", hasSize(2));
@@ -321,7 +322,7 @@ class VeilleWebTest {
         Api.enTantQue("bob").when().get("/api/v1/veille-web/sources").then().statusCode(200).body("", hasSize(0));
 
         // bob ne peut pas créer une source au nom d'alice, ni supprimer la sienne.
-        IllegalStateException refus = assertThrows(IllegalStateException.class, () -> base.executer(
+        ErreurBase refus = assertThrows(ErreurBase.class, () -> base.executer(
                 new Contexte(bob, null, null), connexion -> {
                     try (PreparedStatement requete = connexion.prepareStatement("""
                             INSERT INTO source_web (id, portee, proprietaire_id, type, adresse, libelle, cree_par)

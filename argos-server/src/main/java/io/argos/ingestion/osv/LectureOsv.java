@@ -68,15 +68,17 @@ final class LectureOsv implements AdvisoryFeed.Lecture {
     private final OsvAdvisoryFeed feed;
     private final long archiveTailleMax;
     private final Path repertoireArchives;
+    private final Runnable progression;
     private boolean repertoirePrepare;
     private final List<FeedEntry> entrees = new ArrayList<>();
     private final List<Archive> archives = new ArrayList<>();
     private final Map<String, Archive> archiveParAvis = new HashMap<>();
 
-    LectureOsv(OsvAdvisoryFeed feed, long archiveTailleMax, Path repertoireArchives) {
+    LectureOsv(OsvAdvisoryFeed feed, long archiveTailleMax, Path repertoireArchives, Runnable progression) {
         this.feed = feed;
         this.archiveTailleMax = archiveTailleMax;
         this.repertoireArchives = repertoireArchives;
+        this.progression = progression;
     }
 
     /** Télécharge l'archive de l'écosystème pour ces avis ; archive indisponible : les avis seront lus par l'API. */
@@ -127,7 +129,7 @@ final class LectureOsv implements AdvisoryFeed.Lecture {
         try {
             preparerRepertoire();
             fichier = Files.createTempFile(repertoireArchives, "argos-osv-", ".zip");
-            feed.http().telechargerVers(uri, fichier, archiveTailleMax);
+            feed.http().telechargerVers(uri, fichier, archiveTailleMax, progression);
             archive = Optional.of(Archive.ouvrir(fichier));
         } catch (SourceException indisponible) {
             LOG.warnf(indisponible, "archive OSV %s indisponible : avis lus par l'API (%s)", ecosystem, indisponible.getMessage());

@@ -1,7 +1,6 @@
 package io.argos.impact;
 
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -44,6 +43,9 @@ public class AnalyseComplementaireIa implements ComplementaryAnalysis {
 
     static final int CANDIDATS_MAX = 20;
 
+    /** Nom de l'entrée des candidats et du champ de sortie qui en cite les numéros. */
+    private static final String CHAMP_PROJETS = "projets";
+
     @Inject
     PasserelleIa passerelle;
 
@@ -60,43 +62,55 @@ public class AnalyseComplementaireIa implements ComplementaryAnalysis {
         if (deterministicImpactIds.isEmpty()) {
             return List.of();
         }
-        Contexte ctx = lire(signalId, deterministicImpactIds);
+        Contexte contexte = lire(signalId, deterministicImpactIds);
         List<Suggestion> suggestions = new ArrayList<>();
         int appels = 0;
         int indisponibles = 0;
-        for (Map.Entry<UUID, List<Candidat>> espace : ctx.candidats().entrySet()) {
+        for (Map.Entry<UUID, List<Candidat>> espace : contexte.candidats().entrySet()) {
             List<Candidat> candidats = espace.getValue();
             if (candidats.isEmpty()) {
                 continue;
             }
-            StringBuilder liste = new StringBuilder();
-            for (int position = 0; position < candidats.size(); position++) {
-                liste.append(position + 1).append(". ").append(candidats.get(position).nom()).append('\n');
-            }
             appels++;
-            ReponseIa reponse = passerelle.demander(new DemandeIa(RegistrePrompts.ANALYSE_CORRELATION, espace.getKey(),
-                    List.of(EntreeIa.publique("titre", ctx.titre()),
-                            EntreeIa.publique("paquets", String.join(", ", ctx.paquets())),
-                            EntreeIa.interne("projets", liste.toString())),
-                    List.of()));
+            ReponseIa reponse = demander(contexte, espace.getKey(), candidats);
             if (reponse.issue() == ReponseIa.Issue.INDISPONIBLE) {
                 indisponibles++;
-                continue;
-            }
-            if (!reponse.produit() || reponse.champ("projets").isEmpty()) {
-                continue;
-            }
-            for (String nom : reponse.champ("projets").split(",")) {
-                int index = Integer.parseInt(nom) - 1;
-                if (index < candidats.size()) {
-                    suggestions.add(new Suggestion(candidats.get(index).id(), reponse.champ("justification")));
-                }
+            } else {
+                suggestions.addAll(suggestionsDe(reponse, candidats));
             }
         }
         if (appels > 0 && indisponibles == appels) {
-            throw new IllegalStateException("passerelle IA indisponible");
+            throw new AnalyseIndisponible("passerelle IA indisponible");
         }
         return List.copyOf(suggestions);
+    }
+
+    /** Demande à la passerelle, imputée à l'espace, avec ses candidats numérotés à partir de 1. */
+    private ReponseIa demander(Contexte contexte, UUID espaceId, List<Candidat> candidats) {
+        StringBuilder projetsNumerotes = new StringBuilder();
+        for (int position = 0; position < candidats.size(); position++) {
+            projetsNumerotes.append(position + 1).append(". ").append(candidats.get(position).nom()).append('\n');
+        }
+        return passerelle.demander(new DemandeIa(RegistrePrompts.ANALYSE_CORRELATION, espaceId,
+                List.of(EntreeIa.publique("titre", contexte.titre()),
+                        EntreeIa.publique("paquets", String.join(", ", contexte.paquets())),
+                        EntreeIa.interne(CHAMP_PROJETS, projetsNumerotes.toString())),
+                List.of()));
+    }
+
+    /** Suggestions d'une réponse produite : les candidats dont elle cite le numéro. */
+    private static List<Suggestion> suggestionsDe(ReponseIa reponse, List<Candidat> candidats) {
+        List<Suggestion> suggestions = new ArrayList<>();
+        if (!reponse.produit() || reponse.champ(CHAMP_PROJETS).isEmpty()) {
+            return suggestions;
+        }
+        for (String numero : reponse.champ(CHAMP_PROJETS).split(",")) {
+            int index = Integer.parseInt(numero) - 1;
+            if (index < candidats.size()) {
+                suggestions.add(new Suggestion(candidats.get(index).id(), reponse.champ("justification")));
+            }
+        }
+        return suggestions;
     }
 
     private record Candidat(UUID id, String nom) {
@@ -110,35 +124,33 @@ public class AnalyseComplementaireIa implements ComplementaryAnalysis {
 
     /** Signal, paquets et candidats par espace, lus sous l'utilisateur de connexion (traitement système). */
     private Contexte lire(UUID signalId, List<UUID> impactIds) {
-        try (Connection connexion = dataSource.getConnection()) {
-            List<String> titres = Jdbc.lister(connexion, "SELECT coalesce(title, external_id) FROM signal WHERE id = ?",
-                    Jdbc.parametres(signalId), resultat -> resultat.getString(1));
-            String titre = titres.isEmpty() ? "" : titres.get(0);
-            List<String> paquets = Jdbc.lister(connexion,
-                    "SELECT package_key FROM signal_package WHERE signal_id = ? ORDER BY package_key LIMIT 20",
-                    Jdbc.parametres(signalId), resultat -> resultat.getString(1));
-            Set<UUID> espaces = new LinkedHashSet<>();
-            Set<UUID> touches = new LinkedHashSet<>();
-            Jdbc.lister(connexion, "SELECT workspace_id, project_id FROM project_impact WHERE id = ANY (?) ORDER BY workspace_id",
-                    requete -> requete.setArray(1, connexion.createArrayOf("uuid", impactIds.toArray())),
-                    resultat -> new EspaceProjet(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class)))
-                    .forEach(ligne -> {
-                        espaces.add(ligne.espace());
-                        touches.add(ligne.projet());
-                    });
-            Map<UUID, List<Candidat>> candidats = new LinkedHashMap<>();
-            for (UUID espace : espaces) {
-                candidats.put(espace, Jdbc.lister(connexion,
-                        "SELECT id, name FROM project WHERE workspace_id = ? AND NOT (id = ANY (?)) ORDER BY name, id LIMIT ?",
-                        requete -> {
-                            requete.setObject(1, espace);
-                            requete.setArray(2, connexion.createArrayOf("uuid", touches.toArray()));
-                            requete.setInt(3, CANDIDATS_MAX);
-                        }, resultat -> new Candidat(resultat.getObject(1, UUID.class), resultat.getString(2))));
-            }
-            return new Contexte(titre, paquets, candidats);
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture du contexte d'analyse impossible", erreur);
+        return Jdbc.surConnexion(dataSource, "lecture du contexte d'analyse impossible",
+                connexion -> contexte(connexion, signalId, impactIds));
+    }
+
+    private static Contexte contexte(Connection connexion, UUID signalId, List<UUID> impactIds) {
+        List<String> titres = Jdbc.lister(connexion, "SELECT coalesce(title, external_id) FROM signal WHERE id = ?",
+                Jdbc.parametres(signalId), resultat -> resultat.getString(1));
+        String titre = titres.isEmpty() ? "" : titres.get(0);
+        List<String> paquets = Jdbc.lister(connexion,
+                "SELECT package_key FROM signal_package WHERE signal_id = ? ORDER BY package_key LIMIT 20",
+                Jdbc.parametres(signalId), resultat -> resultat.getString(1));
+        Set<UUID> espaces = new LinkedHashSet<>();
+        Set<UUID> touches = new LinkedHashSet<>();
+        Jdbc.lister(connexion, "SELECT workspace_id, project_id FROM project_impact WHERE id = ANY (?) ORDER BY workspace_id",
+                Jdbc.parametres(new Jdbc.Tableau("uuid", impactIds)),
+                resultat -> new EspaceProjet(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class)))
+                .forEach(ligne -> {
+                    espaces.add(ligne.espace());
+                    touches.add(ligne.projet());
+                });
+        Map<UUID, List<Candidat>> candidats = new LinkedHashMap<>();
+        for (UUID espace : espaces) {
+            candidats.put(espace, Jdbc.lister(connexion,
+                    "SELECT id, name FROM project WHERE workspace_id = ? AND NOT (id = ANY (?)) ORDER BY name, id LIMIT ?",
+                    Jdbc.parametres(espace, new Jdbc.Tableau("uuid", touches), CANDIDATS_MAX),
+                    resultat -> new Candidat(resultat.getObject(1, UUID.class), resultat.getString(2))));
         }
+        return new Contexte(titre, paquets, candidats);
     }
 }

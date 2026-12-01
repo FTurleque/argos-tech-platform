@@ -8,6 +8,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import javax.sql.DataSource;
@@ -131,6 +132,55 @@ public class Jdbc {
             return requete.executeUpdate();
         } catch (SQLException erreur) {
             throw traduire(sql, erreur);
+        }
+    }
+
+    /**
+     * Exécute une écriture pour chaque ligne, par lot : une seule instruction préparée, la liaison de chaque ligne
+     * donnée par {@code liaison}, une seule traduction.
+     */
+    public static <T> int[] modifierParLot(Connection connexion, String sql, Collection<T> lignes, Function<T, Liaison> liaison) {
+        try (PreparedStatement requete = connexion.prepareStatement(sql)) {
+            for (T ligne : lignes) {
+                liaison.apply(ligne).lier(requete);
+                requete.addBatch();
+            }
+            return requete.executeBatch();
+        } catch (SQLException erreur) {
+            throw traduire(sql, erreur);
+        }
+    }
+
+    /**
+     * Exécute le travail sur une connexion prise à la source donnée (celle de la transaction JTA en cours s'il y en a
+     * une), fermée ensuite ; tout échec SQL devient une {@link ErreurBase} qui porte le message {@code operation}.
+     */
+    public static <T> T surConnexion(DataSource source, String operation, ContexteBase.Travail<T> travail) {
+        try (Connection connexion = source.getConnection()) {
+            return travail.executer(connexion);
+        } catch (SQLException erreur) {
+            throw new ErreurBase(operation, erreur);
+        }
+    }
+
+    /**
+     * Connexion prise à la source donnée, que l'appelant garde au-delà d'un bloc (verrou de session) et rend par
+     * {@link #fermer}.
+     */
+    public static Connection ouvrir(DataSource source, String operation) {
+        try {
+            return source.getConnection();
+        } catch (SQLException erreur) {
+            throw new ErreurBase(operation, erreur);
+        }
+    }
+
+    /** Rend une connexion obtenue par {@link #ouvrir}. */
+    public static void fermer(Connection connexion, String operation) {
+        try {
+            connexion.close();
+        } catch (SQLException erreur) {
+            throw new ErreurBase(operation, erreur);
         }
     }
 

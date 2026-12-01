@@ -90,8 +90,9 @@ public class SignalResource {
         Caller caller = access.authenticated();
         Set<EtatImpact> etats = etats(etat);
         signals.find(id).orElseThrow(NotFoundException::new);
-        return impacts.forSignal(id, caller.accountId(), caller.espacesMembre(), etats,
-                ParametresPagination.entier(page, "page", 0), ParametresPagination.entier(size, "size", Pagination.TAILLE_DEFAUT));
+        Pagination pagination = new Pagination(ParametresPagination.entier(page, "page", 0),
+                ParametresPagination.entier(size, "size", Pagination.TAILLE_DEFAUT));
+        return impacts.forSignal(id, caller.accountId(), caller.espacesMembre(), etats, pagination);
     }
 
     /** États demandés ; aucun : ouverts et confirmés ; une valeur inconnue est refusée (400). */

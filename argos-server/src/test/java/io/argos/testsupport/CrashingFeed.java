@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import jakarta.enterprise.context.ApplicationScoped;
 
@@ -36,6 +37,8 @@ public class CrashingFeed implements AdvisoryFeed {
     private final AtomicInteger crashAfter = new AtomicInteger(-1);
     private final java.util.concurrent.atomic.AtomicReference<RuntimeException> failure =
             new java.util.concurrent.atomic.AtomicReference<>();
+    private final java.util.concurrent.atomic.AtomicReference<Consumer<Runnable>> pendantLaLecture =
+            new java.util.concurrent.atomic.AtomicReference<>();
 
     public void configure(List<FeedEntry> feedEntries, List<String> rawContents, int crashAfterFetches) {
         entries.clear();
@@ -45,6 +48,21 @@ public class CrashingFeed implements AdvisoryFeed {
         contents.addAll(rawContents);
         crashAfter.set(crashAfterFetches);
         failure.set(null);
+        pendantLaLecture.set(null);
+    }
+
+    /** La prochaine lecture exécute ce comportement avec son rappel de progression, une seule fois. */
+    public void pendantLaProchaineLecture(Consumer<Runnable> comportement) {
+        pendantLaLecture.set(comportement);
+    }
+
+    @Override
+    public Lecture lire(String position, Runnable progression) {
+        Consumer<Runnable> comportement = pendantLaLecture.getAndSet(null);
+        if (comportement != null) {
+            comportement.accept(progression);
+        }
+        return AdvisoryFeed.super.lire(position, progression);
     }
 
     /** La prochaine lecture d'avis lève cette panne simulée, une seule fois. */

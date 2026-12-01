@@ -1,17 +1,12 @@
 package io.argos.projectintel;
 
 import java.sql.Connection;
-import java.sql.Date;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import javax.sql.DataSource;
 
@@ -19,6 +14,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import io.argos.commun.Conversions;
+import io.argos.commun.Jdbc;
 import io.argos.scm.ActiviteDepot;
 
 /**
@@ -34,20 +31,15 @@ class ActiviteStore {
     @Inject
     DataSource dataSource;
 
+    @Inject
+    Jdbc jdbc;
+
     /** Date de prochaine collecte de chaque projet déjà collecté, en une requête (AUD-PER-13). */
     @Transactional
     Map<UUID, Instant> prochainesCollectes() {
-        Map<UUID, Instant> echeances = new HashMap<>();
-        try (Connection connexion = dataSource.getConnection();
-                PreparedStatement requete = connexion.prepareStatement("SELECT project_id, prochaine_collecte FROM activite_collecte");
-                ResultSet resultat = requete.executeQuery()) {
-            while (resultat.next()) {
-                echeances.put(resultat.getObject(1, UUID.class), resultat.getTimestamp(2).toInstant());
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture de l'état de collecte impossible", erreur);
-        }
-        return echeances;
+        return jdbc.lister("SELECT project_id, prochaine_collecte FROM activite_collecte", Jdbc.sansParametre(),
+                resultat -> Map.entry(resultat.getObject(1, UUID.class), Conversions.instant(resultat, 2)))
+                .stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     /**
@@ -57,49 +49,10 @@ class ActiviteStore {
     @Transactional
     void enregistrer(UUID projectId, LocalDate debut, LocalDate fin, Map<LocalDate, Map<Agregation.Type, Integer>> compteurs,
             List<ActiviteDepot.Jalon> jalons, boolean complet, Instant maintenant, Instant prochaine) {
-        try (Connection connexion = dataSource.getConnection()) {
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "DELETE FROM activite_compteur WHERE project_id = ? AND jour BETWEEN ? AND ?")) {
-                requete.setObject(1, projectId);
-                requete.setDate(2, Date.valueOf(debut));
-                requete.setDate(3, Date.valueOf(fin));
-                requete.executeUpdate();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "INSERT INTO activite_compteur(project_id, jour, type, valeur) VALUES (?, ?, ?, ?)")) {
-                for (Map.Entry<LocalDate, Map<Agregation.Type, Integer>> jour : compteurs.entrySet()) {
-                    for (Map.Entry<Agregation.Type, Integer> type : jour.getValue().entrySet()) {
-                        requete.setObject(1, projectId);
-                        requete.setDate(2, Date.valueOf(jour.getKey()));
-                        requete.setString(3, type.getKey().name());
-                        requete.setInt(4, type.getValue());
-                        requete.addBatch();
-                    }
-                }
-                requete.executeBatch();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement("DELETE FROM activite_jalon WHERE project_id = ?")) {
-                requete.setObject(1, projectId);
-                requete.executeUpdate();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement("""
-                    INSERT INTO activite_jalon(project_id, reference, titre, etat, echeance, tickets_fermes, tickets_total, releve_le)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (project_id, reference) DO NOTHING
-                    """)) {
-                for (ActiviteDepot.Jalon jalon : jalons) {
-                    requete.setObject(1, projectId);
-                    requete.setString(2, jalon.reference());
-                    requete.setString(3, jalon.titre());
-                    requete.setString(4, jalon.ouvert() ? "OUVERT" : "FERME");
-                    requete.setDate(5, jalon.echeance() == null ? null : Date.valueOf(jalon.echeance()));
-                    requete.setInt(6, jalon.ticketsFermes());
-                    requete.setInt(7, jalon.ticketsTotal());
-                    requete.setTimestamp(8, Timestamp.from(maintenant));
-                    requete.addBatch();
-                }
-                requete.executeBatch();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement("""
+        Jdbc.surConnexion(dataSource, "enregistrement de l'activité impossible", connexion -> {
+            remplacerCompteurs(connexion, projectId, debut, fin, compteurs);
+            remplacerJalons(connexion, projectId, jalons, maintenant);
+            return Jdbc.modifier(connexion, """
                     INSERT INTO activite_collecte(project_id, etat, derniere_mise_a_jour, prochaine_collecte, complet,
                                                   donnees_depuis, motif, tentee_le)
                     VALUES (?, 'A_JOUR', ?, ?, ?, ?, NULL, ?)
@@ -108,18 +61,35 @@ class ActiviteStore {
                         prochaine_collecte = excluded.prochaine_collecte, complet = excluded.complet,
                         donnees_depuis = LEAST(activite_collecte.donnees_depuis, excluded.donnees_depuis),
                         motif = NULL, tentee_le = excluded.tentee_le
-                    """)) {
-                requete.setObject(1, projectId);
-                requete.setTimestamp(2, Timestamp.from(maintenant));
-                requete.setTimestamp(3, Timestamp.from(prochaine));
-                requete.setBoolean(4, complet);
-                requete.setDate(5, Date.valueOf(debut));
-                requete.setTimestamp(6, Timestamp.from(maintenant));
-                requete.executeUpdate();
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("enregistrement de l'activité impossible", erreur);
-        }
+                    """, Jdbc.parametres(projectId, Conversions.utc(maintenant), Conversions.utc(prochaine), complet, debut,
+                    Conversions.utc(maintenant)));
+        });
+    }
+
+    /** Valeur d'un compteur d'activité pour un jour. */
+    private record Compteur(LocalDate jour, Agregation.Type type, int valeur) {
+    }
+
+    private static void remplacerCompteurs(Connection connexion, UUID projectId, LocalDate debut, LocalDate fin,
+            Map<LocalDate, Map<Agregation.Type, Integer>> compteurs) {
+        Jdbc.modifier(connexion, "DELETE FROM activite_compteur WHERE project_id = ? AND jour BETWEEN ? AND ?",
+                Jdbc.parametres(projectId, debut, fin));
+        List<Compteur> lignes = compteurs.entrySet().stream()
+                .flatMap(jour -> jour.getValue().entrySet().stream()
+                        .map(type -> new Compteur(jour.getKey(), type.getKey(), type.getValue())))
+                .toList();
+        Jdbc.modifierParLot(connexion, "INSERT INTO activite_compteur(project_id, jour, type, valeur) VALUES (?, ?, ?, ?)",
+                lignes, ligne -> Jdbc.parametres(projectId, ligne.jour(), ligne.type().name(), ligne.valeur()));
+    }
+
+    private static void remplacerJalons(Connection connexion, UUID projectId, List<ActiviteDepot.Jalon> jalons, Instant maintenant) {
+        Jdbc.modifier(connexion, "DELETE FROM activite_jalon WHERE project_id = ?", Jdbc.parametres(projectId));
+        Jdbc.modifierParLot(connexion, """
+                INSERT INTO activite_jalon(project_id, reference, titre, etat, echeance, tickets_fermes, tickets_total, releve_le)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (project_id, reference) DO NOTHING
+                """, jalons, jalon -> Jdbc.parametres(projectId, jalon.reference(), jalon.titre(),
+                jalon.ouvert() ? "OUVERT" : "FERME", jalon.echeance(), jalon.ticketsFermes(), jalon.ticketsTotal(),
+                Conversions.utc(maintenant)));
     }
 
     /**
@@ -128,22 +98,14 @@ class ActiviteStore {
      */
     @Transactional
     void reporter(UUID projectId, String etat, Instant prochaine, String motif, Instant maintenant) {
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement("""
+        jdbc.modifier("""
                 INSERT INTO activite_collecte(project_id, etat, derniere_mise_a_jour, prochaine_collecte, complet,
                                               donnees_depuis, motif, tentee_le)
                 VALUES (?, ?, NULL, ?, true, NULL, ?, ?)
                 ON CONFLICT (project_id) DO UPDATE SET etat = excluded.etat,
                     prochaine_collecte = excluded.prochaine_collecte, motif = excluded.motif, tentee_le = excluded.tentee_le
-                """)) {
-            requete.setObject(1, projectId);
-            requete.setString(2, etat);
-            requete.setTimestamp(3, Timestamp.from(prochaine));
-            requete.setString(4, motif == null ? null : motif.length() > MOTIF_MAX ? motif.substring(0, MOTIF_MAX) : motif);
-            requete.setTimestamp(5, Timestamp.from(maintenant));
-            requete.executeUpdate();
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("report de la collecte impossible", erreur);
-        }
+                """, Jdbc.parametres(projectId, etat, Conversions.utc(prochaine), Conversions.couper(motif, MOTIF_MAX),
+                Conversions.utc(maintenant)));
     }
 
     /**
@@ -154,25 +116,13 @@ class ActiviteStore {
      */
     @Transactional
     int purger(LocalDate limite, Instant limiteInstant) {
-        int supprimees = 0;
-        try (Connection connexion = dataSource.getConnection()) {
-            try (PreparedStatement requete = connexion.prepareStatement("DELETE FROM activite_compteur WHERE jour < ?")) {
-                requete.setDate(1, Date.valueOf(limite));
-                supprimees += requete.executeUpdate();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement("DELETE FROM activite_jalon WHERE releve_le < ?")) {
-                requete.setTimestamp(1, Timestamp.from(limiteInstant));
-                supprimees += requete.executeUpdate();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "UPDATE activite_collecte SET donnees_depuis = ? WHERE donnees_depuis < ?")) {
-                requete.setDate(1, Date.valueOf(limite));
-                requete.setDate(2, Date.valueOf(limite));
-                requete.executeUpdate();
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("purge de l'activité impossible", erreur);
-        }
-        return supprimees;
+        return Jdbc.surConnexion(dataSource, "purge de l'activité impossible", connexion -> {
+            int supprimees = Jdbc.modifier(connexion, "DELETE FROM activite_compteur WHERE jour < ?", Jdbc.parametres(limite));
+            supprimees += Jdbc.modifier(connexion, "DELETE FROM activite_jalon WHERE releve_le < ?",
+                    Jdbc.parametres(Conversions.utc(limiteInstant)));
+            Jdbc.modifier(connexion, "UPDATE activite_collecte SET donnees_depuis = ? WHERE donnees_depuis < ?",
+                    Jdbc.parametres(limite, limite));
+            return supprimees;
+        });
     }
 }

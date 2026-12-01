@@ -1,12 +1,8 @@
 package io.argos.releaseradar;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -21,7 +17,9 @@ import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
+import io.argos.commun.Conversions;
 import io.argos.commun.ErreurBase;
+import io.argos.commun.Jdbc;
 import io.argos.observabilite.ErreursImprevues;
 
 /**
@@ -33,6 +31,9 @@ import io.argos.observabilite.ErreursImprevues;
 public class CyclesDeVie {
 
     private static final Logger LOG = Logger.getLogger(CyclesDeVie.class);
+
+    /** Longueur maximale du motif d'un échec de synchronisation. */
+    private static final int MOTIF_MAX = 1000;
 
     /** Fraîcheur d'un produit suivi. */
     public record EtatProduit(String produit, String etat, Instant derniereSynchro, Instant dernierSucces,
@@ -62,7 +63,7 @@ public class CyclesDeVie {
                 LOG.warnf(erreur, "synchronisation endoflife.date du produit %s en échec : %s", produit, erreur.getMessage());
                 echecOuJournaliser(produit, erreur.getMessage(), maintenant);
                 etats.put(produit, "EN_ERREUR");
-            } catch (IllegalStateException erreur) {
+            } catch (ErreurBase erreur) {
                 // Panne d'accès aux données : le produit passe en erreur, les autres continuent.
                 LOG.errorf(erreur, "synchronisation du produit %s interrompue", produit);
                 echecOuJournaliser(produit, "erreur interne de synchronisation", maintenant);
@@ -82,93 +83,53 @@ public class CyclesDeVie {
     private void echecOuJournaliser(String produit, String motif, Instant maintenant) {
         try {
             marquerEchec(produit, motif == null ? "motif inconnu" : motif, maintenant);
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "échec de synchronisation du produit %s non enregistré", produit);
         }
     }
 
     /** Fraîcheur des produits demandés, connus d'Argos. */
     public List<EtatProduit> etats(Collection<String> produits) {
-        List<EtatProduit> liste = new ArrayList<>();
         if (produits.isEmpty()) {
-            return liste;
+            return new ArrayList<>();
         }
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement("""
+        return Jdbc.surConnexion(dataSource, "lecture de la fraîcheur du calendrier impossible", connexion -> Jdbc.lister(connexion,
+                """
                 SELECT produit, etat, derniere_synchro_le, dernier_succes_le, derniere_erreur FROM cycle_vie_produit
                 WHERE produit = ANY (?) ORDER BY produit
-                """)) {
-            requete.setArray(1, connexion.createArrayOf("varchar", produits.toArray()));
-            try (ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    liste.add(new EtatProduit(resultat.getString(1), resultat.getString(2), instant(resultat, 3), instant(resultat, 4),
-                            resultat.getString(5)));
-                }
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture de la fraîcheur du calendrier impossible", erreur);
-        }
-        return liste;
+                """, Jdbc.parametres(new Jdbc.Tableau("varchar", produits)),
+                resultat -> new EtatProduit(resultat.getString(1), resultat.getString(2), Conversions.instant(resultat, 3),
+                        Conversions.instant(resultat, 4), resultat.getString(5))));
     }
 
     private void remplacer(String produit, List<ClientEndoflife.Cycle> cycles, Instant maintenant) {
-        QuarkusTransaction.requiringNew().run(() -> {
-            try (Connection connexion = dataSource.getConnection()) {
-                try (PreparedStatement requete = connexion.prepareStatement("""
-                        INSERT INTO cycle_vie_produit (produit, etat, derniere_synchro_le, dernier_succes_le)
-                        VALUES (?, 'A_JOUR', ?, ?)
-                        ON CONFLICT (produit) DO UPDATE SET etat = 'A_JOUR', derniere_synchro_le = excluded.derniere_synchro_le,
-                            dernier_succes_le = excluded.dernier_succes_le, derniere_erreur = NULL
-                        """)) {
-                    OffsetDateTime horodatage = maintenant.atOffset(ZoneOffset.UTC);
-                    requete.setString(1, produit);
-                    requete.setObject(2, horodatage);
-                    requete.setObject(3, horodatage);
-                    requete.executeUpdate();
-                }
-                try (PreparedStatement requete = connexion.prepareStatement("DELETE FROM cycle_vie WHERE produit = ?")) {
-                    requete.setString(1, produit);
-                    requete.executeUpdate();
-                }
-                try (PreparedStatement requete = connexion.prepareStatement("""
-                        INSERT INTO cycle_vie (produit, cycle, sortie_le, fin_support_le, en_fin_support, derniere_version,
-                            derniere_version_le) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
-                        """)) {
-                    for (ClientEndoflife.Cycle cycle : cycles) {
-                        requete.setString(1, produit);
-                        requete.setString(2, cycle.cycle());
-                        requete.setObject(3, cycle.sortie());
-                        requete.setObject(4, cycle.finSupport());
-                        requete.setBoolean(5, cycle.enFinSupport());
-                        requete.setString(6, cycle.derniereVersion());
-                        requete.setObject(7, cycle.derniereVersionLe());
-                        requete.addBatch();
-                    }
-                    requete.executeBatch();
-                }
-            } catch (SQLException erreur) {
-                throw new ErreurBase("enregistrement du calendrier impossible", erreur);
-            }
-        });
+        QuarkusTransaction.requiringNew().run(() -> Jdbc.surConnexion(dataSource, "enregistrement du calendrier impossible",
+                connexion -> remplacer(connexion, produit, cycles, maintenant)));
+    }
+
+    private static int[] remplacer(Connection connexion, String produit, List<ClientEndoflife.Cycle> cycles, Instant maintenant) {
+        OffsetDateTime horodatage = Conversions.utc(maintenant);
+        Jdbc.modifier(connexion, """
+                INSERT INTO cycle_vie_produit (produit, etat, derniere_synchro_le, dernier_succes_le)
+                VALUES (?, 'A_JOUR', ?, ?)
+                ON CONFLICT (produit) DO UPDATE SET etat = 'A_JOUR', derniere_synchro_le = excluded.derniere_synchro_le,
+                    dernier_succes_le = excluded.dernier_succes_le, derniere_erreur = NULL
+                """, Jdbc.parametres(produit, horodatage, horodatage));
+        Jdbc.modifier(connexion, "DELETE FROM cycle_vie WHERE produit = ?", Jdbc.parametres(produit));
+        return Jdbc.modifierParLot(connexion, """
+                INSERT INTO cycle_vie (produit, cycle, sortie_le, fin_support_le, en_fin_support, derniere_version,
+                    derniere_version_le) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT DO NOTHING
+                """, cycles, cycle -> Jdbc.parametres(produit, cycle.cycle(), cycle.sortie(), cycle.finSupport(),
+                cycle.enFinSupport(), cycle.derniereVersion(), cycle.derniereVersionLe()));
     }
 
     private void marquerEchec(String produit, String motif, Instant maintenant) {
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement("""
+        Jdbc.surConnexion(dataSource, "enregistrement de l'échec de synchronisation impossible", connexion -> Jdbc.modifier(
+                connexion, """
                 INSERT INTO cycle_vie_produit (produit, etat, derniere_synchro_le, derniere_erreur)
                 VALUES (?, 'EN_ERREUR', ?, ?)
                 ON CONFLICT (produit) DO UPDATE SET etat = 'EN_ERREUR', derniere_synchro_le = excluded.derniere_synchro_le,
                     derniere_erreur = excluded.derniere_erreur
-                """)) {
-            requete.setString(1, produit);
-            requete.setObject(2, maintenant.atOffset(ZoneOffset.UTC));
-            requete.setString(3, motif.length() > 1000 ? motif.substring(0, 1000) : motif);
-            requete.executeUpdate();
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("enregistrement de l'échec de synchronisation impossible", erreur);
-        }
-    }
-
-    private static Instant instant(ResultSet resultat, int colonne) throws SQLException {
-        OffsetDateTime horodatage = resultat.getObject(colonne, OffsetDateTime.class);
-        return horodatage == null ? null : horodatage.toInstant();
+                """, Jdbc.parametres(produit, Conversions.utc(maintenant), Conversions.couper(motif, MOTIF_MAX))));
     }
 }

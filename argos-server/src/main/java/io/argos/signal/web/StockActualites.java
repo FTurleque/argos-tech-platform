@@ -1,7 +1,6 @@
 package io.argos.signal.web;
 
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -68,10 +67,14 @@ public class StockActualites {
 
         @Override
         public void close() {
-            try (Connection connexionVerrou = connexion) {
-                Jdbc.unique(connexionVerrou, DEVERROUILLER, Jdbc.parametres(sourceId.toString()),
-                        resultat -> resultat.getBoolean(1));
-            } catch (SQLException | ErreurBase erreur) {
+            try {
+                try {
+                    Jdbc.unique(connexion, DEVERROUILLER, Jdbc.parametres(sourceId.toString()),
+                            resultat -> resultat.getBoolean(1));
+                } finally {
+                    Jdbc.fermer(connexion, "fermeture de la connexion de verrouillage impossible");
+                }
+            } catch (ErreurBase erreur) {
                 LOG.errorf(erreur, "libération du verrou de collecte de la source %s impossible", sourceId);
             }
         }
@@ -126,28 +129,29 @@ public class StockActualites {
      */
     @Transactional(TxType.NOT_SUPPORTED)
     public Optional<Verrou> verrouiller(UUID sourceId) {
-        Connection connexion = null;
+        Connection connexion = Jdbc.ouvrir(dataSource, "verrouillage de la source " + sourceId + " impossible");
+        boolean transmise = false;
         try {
-            connexion = dataSource.getConnection();
             boolean obtenu = Jdbc.unique(connexion, VERROUILLER, Jdbc.parametres(sourceId.toString()),
                     resultat -> resultat.getBoolean(1)).orElse(false);
             if (!obtenu) {
                 return Optional.empty();
             }
-            Verrou verrou = new Verrou(connexion, sourceId);
-            connexion = null;
-            return Optional.of(verrou);
-        } catch (SQLException erreur) {
-            throw new ErreurBase("verrouillage de la source " + sourceId + " impossible", erreur);
+            transmise = true;
+            return Optional.of(new Verrou(connexion, sourceId));
         } finally {
-            if (connexion != null) {
-                try {
-                    connexion.close();
-                } catch (SQLException erreur) {
-                    // Échec de fermeture d'une connexion sans verrou : rien à libérer, seule la trace compte.
-                    LOG.debugf(erreur, "fermeture de la connexion de verrouillage de la source %s impossible", sourceId);
-                }
+            if (!transmise) {
+                rendreSansVerrou(connexion, sourceId);
             }
+        }
+    }
+
+    private static void rendreSansVerrou(Connection connexion, UUID sourceId) {
+        try {
+            Jdbc.fermer(connexion, "fermeture de la connexion de verrouillage impossible");
+        } catch (ErreurBase erreur) {
+            // Échec de fermeture d'une connexion sans verrou : rien à libérer, seule la trace compte.
+            LOG.debugf(erreur, "fermeture de la connexion de verrouillage de la source %s impossible", sourceId);
         }
     }
 

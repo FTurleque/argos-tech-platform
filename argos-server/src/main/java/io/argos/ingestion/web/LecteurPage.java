@@ -63,8 +63,8 @@ public class LecteurPage {
                 blocs.add(texteBloc);
             }
         }
-        String texte = LecteurFlux.couper(String.join("\n", blocs), TEXTE_MAX);
-        return new Instantane(LecteurFlux.couper(document.title().strip(), 200), texte, empreinte(texte));
+        String texte = LecteurFlux.texteBorne(String.join("\n", blocs), TEXTE_MAX);
+        return new Instantane(LecteurFlux.texteBorne(document.title().strip(), 200), texte, empreinte(texte));
     }
 
     /** Aperçu d'un changement : blocs ajoutés, sinon blocs retirés, borné à {@value #APERCU_MAX} caractères. */
@@ -78,7 +78,7 @@ public class LecteurPage {
             }
         }
         if (!ajoutes.isEmpty()) {
-            return LecteurFlux.couper("Ajouté : " + String.join(" / ", ajoutes), APERCU_MAX);
+            return LecteurFlux.texteBorne("Ajouté : " + String.join(" / ", ajoutes), APERCU_MAX);
         }
         List<String> retires = new ArrayList<>();
         for (String bloc : anciens) {
@@ -87,7 +87,7 @@ public class LecteurPage {
             }
         }
         if (!retires.isEmpty()) {
-            return LecteurFlux.couper("Retiré : " + String.join(" / ", retires), APERCU_MAX);
+            return LecteurFlux.texteBorne("Retiré : " + String.join(" / ", retires), APERCU_MAX);
         }
         return "Contenu réordonné.";
     }

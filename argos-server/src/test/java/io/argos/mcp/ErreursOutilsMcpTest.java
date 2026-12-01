@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.catalog.standard.ReferentielStandards;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Mcp;
+import io.argos.testsupport.Pannes;
 import io.argos.testsupport.Substitution;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.junit.QuarkusTest;
@@ -51,7 +52,7 @@ class ErreursOutilsMcpTest {
     void mcp08S1PanneDAccesAuxDonnees() {
         ExtractableResponse<Response> reponse;
         try (Substitution substitution = Substitution.remplacer(outils, "referentiel", referentielEnErreur(
-                new IllegalStateException("panne simulée d'accès aux données")))) {
+                Pannes.baseInjoignable()))) {
             reponse = Mcp.appeler("karim", "check_dependency", DEPENDANCE);
         }
 

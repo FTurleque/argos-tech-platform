@@ -46,7 +46,7 @@ Cette section indexe les ADR. Elle ne recopie pas leur contenu.
 | ADR-0036 | Pile d'observabilité du serveur | Accepté | 2026-11-25 | — |
 | ADR-0037 | Porter les mécanismes techniques partagés par un noyau commun du serveur | Accepté | 2026-11-25 | — (précise ADR-0001, ADR-0016) |
 | ADR-0038 | Configuration de l'IHM lue à l'exécution dans la réponse publique du serveur | Accepté | 2026-11-25 | — (complète ADR-0033) |
-| ADR-0039 | Exécuter hors requête les traitements longs, propager les événements selon trois styles et encadrer les appels sortants | Proposé ; écart consigné : « sans limiteur par jeton » contredit le limiteur NVD de [`debloquer-file-enrichissement`](../../../openspec/changes/debloquer-file-enrichissement/proposal.md) | 2026-11-26 | — (précise ADR-0031, ADR-0037) |
+| ADR-0039 | Exécuter hors requête les traitements longs, propager les événements selon trois styles et encadrer les appels sortants | Proposé | 2026-11-26 | — (précise ADR-0031, ADR-0037) |
 | ADR-0040 | Paginer les listes de l'API au format unique `page`, `size`, `{items, page, size, total}` | Accepté | 2026-11-26 | — (précise arc42 §8.10) |
 | ADR-0041 | Conserver les données journalisées pour une durée bornée par des règles déclarées par module | Accepté | 2026-11-26 | — (précise ADR-0031, ADR-0037) |
 | ADR-0042 | Distribuer le client desktop par GitHub Releases, mis à jour par electron-updater, sans certificat payant | Accepté ; décisions 2 et 3 remplacées par ADR-0048 | 2026-11-27 | — (précise ADR-0022) |
@@ -83,7 +83,7 @@ Le frontend n’est plus une question ouverte : **Vue.js 3 est retenu**. Le back
 - ADR-0002 et ADR-0019 matérialisent les choix de stack désormais acceptés ;
 - [DÉCISION] ADR-0023 à ADR-0033 sont acceptés par le porteur du projet le 2026-11-18 ; ADR-0029 remplace ADR-0004 ;
 - [DÉCISION] ADR-0006 est remplacé par ADR-0028 pour la veille RSS/Atom et web, le reste de sa portée étant inchangé, et ADR-0018 est remplacé par ADR-0030 — porteur du projet, 2026-11-19 ;
-- [DÉCISION] ADR-0034, 0035, 0038, 0040 et 0041 sont acceptés par le porteur du projet le 2026-11-29 ; ADR-0039 reste proposé : son compromis sur le débit vers NVD est à réviser ;
+- [DÉCISION] ADR-0034, 0035, 0038, 0040 et 0041 sont acceptés par le porteur du projet le 2026-11-29 ; ADR-0039 reste proposé ;
 - ADR-0017 documente la stratégie POC local puis VM ;
 - [DÉCISION] ADR-0001, 0003, 0008, 0010, 0011, 0013, 0014, 0015, 0016, 0020, 0021 et 0022 sont acceptés par le porteur du projet le 2026-11-24, après relecture de leur preuve dans le code ; ADR-0007 et ADR-0012 restent à confirmer par une preuve du POC.
 

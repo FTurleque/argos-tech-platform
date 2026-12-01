@@ -21,6 +21,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
@@ -36,6 +37,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.argos.testsupport.Api;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
+import org.jboss.logging.Logger;
 import io.restassured.response.Response;
 
 /**
@@ -52,6 +54,7 @@ class JournauxJsonTest {
     private static final int REQUETES_CONCURRENTES = 6;
     private static final Duration ATTENTE_MAX = Duration.ofSeconds(20);
     private static final String RESSOURCE = "/api/v1/essai-observabilite";
+    private static final String ECHEC_DE_LA_TACHE = "exécution de la tâche planifiée " + TacheEssai.IDENTITE + " en échec";
 
     @Inject
     TacheEssai tache;
@@ -99,6 +102,50 @@ class JournauxJsonTest {
         executions.forEach(evenement -> assertEquals(TacheEssai.IDENTITE,
                 evenement.path("mdc").path(Correlation.CLE_TACHE).asText(), "nom de la tâche"));
         assertFalse(identifiants.contains(""), "identifiant présent");
+    }
+
+    /** EXP-25-S2 : une erreur sortie d'une tâche sans frontière est journalisée une seule fois avec sa pile (V-1). */
+    @Test
+    void exp25S2ErreurSansFrontiereJournaliseeUneSeuleFois() {
+        String marqueur = "marqueur-" + UUID.randomUUID();
+        executerParLePlanificateur(() -> {
+            throw new IllegalStateException(marqueur);
+        });
+
+        List<JsonNode> piles = evenements(ligne -> ligne.path("exception").toString().contains(marqueur));
+        assertEquals(1, piles.size(), "une seule pile : " + piles);
+        assertEquals(TacheEssai.IDENTITE, piles.get(0).path("mdc").path(Correlation.CLE_TACHE).asText(), "identité de la tâche");
+    }
+
+    /** EXP-25-S1 : une erreur retenue par une frontière garde sa seule pile ; l'échec de la tâche n'en a pas. */
+    @Test
+    void exp25S1ErreurRetenueParUneFrontiereJournaliseeUneSeuleFois() {
+        String marqueur = "marqueur-" + UUID.randomUUID();
+        executerParLePlanificateur(() -> {
+            ErreursImprevues imprevues = new ErreursImprevues();
+            IllegalStateException erreur = new IllegalStateException(marqueur);
+            Logger.getLogger(JournauxJsonTest.class).errorf(erreur, "unité en échec %s", marqueur);
+            imprevues.retenir(erreur);
+            imprevues.relancer();
+        });
+
+        List<JsonNode> piles = evenements(ligne -> ligne.path("exception").toString().contains(marqueur));
+        assertEquals(1, piles.size(), "une seule pile : " + piles);
+        List<JsonNode> echecs = evenements(ligne -> ligne.path("message").asText().startsWith(ECHEC_DE_LA_TACHE)
+                && ligne.path("message").asText().contains(IllegalStateException.class.getName()));
+        assertFalse(echecs.isEmpty(), "échec de l'exécution journalisé avec le type de l'erreur");
+        echecs.forEach(evenement -> assertFalse(evenement.has("exception"), "sans pile : " + evenement));
+    }
+
+    /** Fait exécuter l'action par la prochaine échéance de la tâche d'essai, puis attend l'échéance qui la suit. */
+    private void executerParLePlanificateur(Runnable action) {
+        AtomicInteger avant = new AtomicInteger(-1);
+        tache.prochaineExecution(() -> {
+            avant.set(evenements(ligne -> TacheEssai.MESSAGE.equals(ligne.path("message").asText())).size());
+            action.run();
+        });
+        Awaitility.await().atMost(ATTENTE_MAX).until(() -> avant.get() >= 0
+                && evenements(ligne -> TacheEssai.MESSAGE.equals(ligne.path("message").asText())).size() > avant.get());
     }
 
     @Test
@@ -157,9 +204,12 @@ class JournauxJsonTest {
 
     /** Événements du journal satisfaisant le critère, attendus jusqu'à en compter {@code minimum}. */
     private static List<JsonNode> attendreEvenements(Predicate<JsonNode> critere, int minimum) {
-        return Awaitility.await().atMost(ATTENTE_MAX).until(() -> lireJournal().lines()
-                .filter(ligne -> !ligne.isBlank()).map(JournauxJsonTest::analyser).filter(critere).toList(),
-                evenements -> evenements.size() >= minimum);
+        return Awaitility.await().atMost(ATTENTE_MAX).until(() -> evenements(critere),
+                trouves -> trouves.size() >= minimum);
+    }
+
+    private static List<JsonNode> evenements(Predicate<JsonNode> critere) {
+        return lireJournal().lines().filter(ligne -> !ligne.isBlank()).map(JournauxJsonTest::analyser).filter(critere).toList();
     }
 
     private static String lireJournal() {

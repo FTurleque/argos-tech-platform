@@ -26,8 +26,11 @@ public interface AdvisoryFeed {
     /**
      * Lecture des avis postérieurs à la position, fermée à la fin de la synchronisation : une source peut y tenir des
      * ressources (archive téléchargée). Par défaut : {@link #changesSince(String)} puis {@link #fetch(FeedEntry)}.
+     *
+     * @param progression appelée à mesure que les index et les archives sont reçus ; elle peut lever une exception pour
+     *     interrompre la lecture, dont les ressources sont alors libérées (COL-14)
      */
-    default Lecture lire(String position) {
+    default Lecture lire(String position, Runnable progression) {
         List<FeedEntry> entrees = changesSince(position);
         return new Lecture() {
             @Override

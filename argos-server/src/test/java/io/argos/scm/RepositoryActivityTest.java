@@ -2,9 +2,11 @@ package io.argos.scm;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -126,8 +128,9 @@ class RepositoryActivityTest {
                 .startsWith("HTTP 500"));
 
         serveur.programmer(DEPOT_GH + "/issues", Stub.succes("{illisible"));
-        assertTrue(assertThrows(ScmException.class, () -> lecteur.lire(DEPOT_GITHUB, DEPUIS_FORGES)).getMessage()
-                .startsWith("réponse illisible"));
+        ScmException illisible = assertThrows(ScmException.class, () -> lecteur.lire(DEPOT_GITHUB, DEPUIS_FORGES));
+        assertTrue(illisible.getMessage().startsWith("réponse illisible"));
+        assertInstanceOf(IOException.class, illisible.getCause(), "cause conservée");
 
         serveur.programmer(DEPOT_GH + "/issues", new Stub(429, "", Map.of("retry-after", "60")));
         assertThrows(QuotaEpuise.class, () -> lecteur.lire(DEPOT_GITHUB, DEPUIS_FORGES));

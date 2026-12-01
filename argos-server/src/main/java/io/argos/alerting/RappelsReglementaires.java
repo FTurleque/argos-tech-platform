@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -16,7 +15,10 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
 import io.argos.horloge.LectureHeure;
+import io.argos.observabilite.BilanPassage;
+import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.argos.regintel.EcheancesReglementaires;
 import io.argos.regintel.FicheAnalyse;
@@ -67,45 +69,39 @@ public class RappelsReglementaires {
     @Scheduled(identity = "rappels-reglementaires", cron = "{argos.reglementaire.rappels.cron}",
             timeZone = "{argos.alerting.fuseau}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void quotidien() {
-        executer(LectureHeure.jour(horloge), horloge.instant());
+        executer(LectureHeure.jour(horloge), horloge.instant()).relancerErreurImprevue();
     }
 
-    /** Envoie les rappels du jour ; renvoie les messages créés. Une échéance en échec n'interrompt pas les autres. */
-    public List<UUID> executer(LocalDate aujourdhui, Instant maintenant) {
+    /**
+     * Envoie les rappels du jour. Le bilan porte les messages créés et les erreurs imprévues retenues, une échéance en
+     * échec n'interrompant pas les autres.
+     */
+    public BilanPassage<UUID> executer(LocalDate aujourdhui, Instant maintenant) {
         List<UUID> crees = new ArrayList<>();
-        Optional<List<EcheancesReglementaires.Echeance>> echeancesDuJour = lireEcheancesOuJournaliser(aujourdhui);
-        if (echeancesDuJour.isEmpty()) {
-            return crees;
-        }
-        for (EcheancesReglementaires.Echeance echeance : echeancesDuJour.get()) {
-            rappelerOuJournaliser(echeance, maintenant, crees);
+        ErreursImprevues imprevues = new ErreursImprevues();
+        // Échéances illisibles : aucun rappel ; les jours de rattrapage couvrent l'exécution suivante.
+        List<EcheancesReglementaires.Echeance> duJour = LectureARappeler.ouJournaliser(LOG,
+                "lecture des échéances réglementaires", () -> echeances.echeancesDuJour(aujourdhui), imprevues);
+        for (EcheancesReglementaires.Echeance echeance : duJour) {
+            rappelerOuJournaliser(echeance, maintenant, crees, imprevues);
         }
         envoi.envoyer(crees, maintenant);
-        return List.copyOf(crees);
+        return new BilanPassage<>(crees, imprevues.retenues());
     }
 
     /**
-     * Point d'isolation de la tâche planifiée : échéances illisibles, la panne est journalisée avec sa cause et
-     * l'exécution s'achève sans rappel ; les jours de rattrapage couvrent l'exécution suivante.
+     * Frontière d'erreur d'une échéance (arc42 §8.5) : la panne d'accès aux données ou l'erreur imprévue est journalisée
+     * avec sa cause et n'interrompt pas les rappels des autres échéances ; l'erreur imprévue est retenue.
      */
-    private Optional<List<EcheancesReglementaires.Echeance>> lireEcheancesOuJournaliser(LocalDate aujourdhui) {
-        try {
-            return Optional.of(echeances.echeancesDuJour(aujourdhui));
-        } catch (IllegalStateException erreur) {
-            LOG.errorf(erreur, "lecture des échéances réglementaires impossible");
-            return Optional.empty();
-        }
-    }
-
-    /**
-     * Point d'isolation de la tâche planifiée : une panne d'accès aux données pour une échéance est journalisée avec sa
-     * cause et n'interrompt pas les rappels des autres.
-     */
-    private void rappelerOuJournaliser(EcheancesReglementaires.Echeance echeance, Instant maintenant, List<UUID> crees) {
+    private void rappelerOuJournaliser(EcheancesReglementaires.Echeance echeance, Instant maintenant, List<UUID> crees,
+            ErreursImprevues imprevues) {
         try {
             crees.addAll(rappeler(echeance, maintenant));
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "rappel de la fiche réglementaire %s en échec", echeance.ficheId());
+        } catch (RuntimeException imprevue) {
+            LOG.errorf(imprevue, "rappel de la fiche réglementaire %s interrompu par une erreur imprévue", echeance.ficheId());
+            imprevues.retenir(imprevue);
         }
     }
 
