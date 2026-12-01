@@ -87,6 +87,7 @@ public class QuotasIa {
             return QuarkusTransaction.requiringNew().call(() -> Jdbc.surConnexion(dataSource, "réservation d'un appel IA impossible",
                     connexion -> reserver(connexion, jour, espaceId, compteId)));
         } catch (Refus refus) {
+            // Issue prévue : Refus traverse la transaction pour l'annuler, et son motif est le résultat rendu à l'appelant.
             return refus.reservation;
         }
     }

@@ -15,7 +15,6 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
-import io.argos.commun.ErreurBase;
 import io.argos.horloge.LectureHeure;
 import io.argos.observabilite.BilanPassage;
 import io.argos.observabilite.ErreursImprevues;
@@ -80,29 +79,15 @@ public class RappelsReglementaires {
         List<UUID> crees = new ArrayList<>();
         ErreursImprevues imprevues = new ErreursImprevues();
         // Échéances illisibles : aucun rappel ; les jours de rattrapage couvrent l'exécution suivante.
-        List<EcheancesReglementaires.Echeance> duJour = LectureARappeler.ouJournaliser(LOG,
-                "lecture des échéances réglementaires", () -> echeances.echeancesDuJour(aujourdhui), imprevues);
+        List<EcheancesReglementaires.Echeance> duJour = imprevues.isolerHorsTransaction(LOG,
+                "lecture des échéances réglementaires", () -> echeances.echeancesDuJour(aujourdhui), List.of());
+        // Frontière d'erreur d'une échéance (arc42 §8.5).
         for (EcheancesReglementaires.Echeance echeance : duJour) {
-            rappelerOuJournaliser(echeance, maintenant, crees, imprevues);
+            crees.addAll(imprevues.isolerHorsTransaction(LOG, "rappel de la fiche réglementaire " + echeance.ficheId(),
+                    () -> rappeler(echeance, maintenant), List.of()));
         }
         envoi.envoyer(crees, maintenant);
         return new BilanPassage<>(crees, imprevues.retenues());
-    }
-
-    /**
-     * Frontière d'erreur d'une échéance (arc42 §8.5) : la panne d'accès aux données ou l'erreur imprévue est journalisée
-     * avec sa cause et n'interrompt pas les rappels des autres échéances ; l'erreur imprévue est retenue.
-     */
-    private void rappelerOuJournaliser(EcheancesReglementaires.Echeance echeance, Instant maintenant, List<UUID> crees,
-            ErreursImprevues imprevues) {
-        try {
-            crees.addAll(rappeler(echeance, maintenant));
-        } catch (ErreurBase erreur) {
-            LOG.errorf(erreur, "rappel de la fiche réglementaire %s en échec", echeance.ficheId());
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "rappel de la fiche réglementaire %s interrompu par une erreur imprévue", echeance.ficheId());
-            imprevues.retenir(imprevue);
-        }
     }
 
     private List<UUID> rappeler(EcheancesReglementaires.Echeance echeance, Instant maintenant) {

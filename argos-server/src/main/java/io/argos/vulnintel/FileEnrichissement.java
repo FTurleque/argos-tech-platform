@@ -10,6 +10,7 @@ import jakarta.transaction.Transactional;
 
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
+import io.argos.execution.SignalEnAttente;
 import io.argos.signal.SignalQueries;
 
 /**
@@ -29,10 +30,6 @@ public class FileEnrichissement {
 
     /** Borne inférieure du parcours des identifiants de signaux. */
     private static final UUID AVANT_TOUT_SIGNAL = new UUID(0L, 0L);
-
-    /** Signal en attente d'enrichissement, avec la date de sa dernière demande. */
-    public record Attente(UUID signalId, int tentatives, Instant demandeLe) {
-    }
 
     /** Nombre de signaux par état : échus, reportés à plus tard, abandonnés. */
     public record Profondeur(long echus, long reportes, long abandonnes) {
@@ -69,13 +66,13 @@ public class FileEnrichissement {
 
     /** Signaux échus à {@code maintenant} et non abandonnés, dernière demande d'abord, au plus {@code lot}. */
     @Transactional
-    public List<Attente> echus(Instant maintenant, int lot) {
+    public List<SignalEnAttente> echus(Instant maintenant, int lot) {
         return jdbc.lister("""
                 SELECT signal_id, tentatives, demande_le FROM enrichissement_attente
                 WHERE abandonne_le IS NULL AND prochain_essai_le <= ?
                 ORDER BY demande_le DESC, signal_id LIMIT ?
                 """, Jdbc.parametres(Conversions.utc(maintenant), lot),
-                resultat -> new Attente(resultat.getObject(1, UUID.class), resultat.getInt(2), Conversions.instant(resultat, 3)));
+                SignalEnAttente::lire);
     }
 
     /**
@@ -83,7 +80,7 @@ public class FileEnrichissement {
      * lecture : il reste alors échu pour le passage suivant.
      */
     @Transactional
-    public void terminer(FileEnrichissement.Attente attente) {
+    public void terminer(SignalEnAttente attente) {
         jdbc.modifier("DELETE FROM enrichissement_attente WHERE signal_id = ? AND demande_le = ?",
                 Jdbc.parametres(attente.signalId(), Conversions.utc(attente.demandeLe())));
     }
@@ -109,7 +106,7 @@ public class FileEnrichissement {
      * sa lecture.
      */
     @Transactional
-    public void abandonner(FileEnrichissement.Attente attente, int tentatives, Instant maintenant, String motif) {
+    public void abandonner(SignalEnAttente attente, int tentatives, Instant maintenant, String motif) {
         jdbc.modifier("""
                 UPDATE enrichissement_attente SET tentatives = ?, abandonne_le = ?, derniere_erreur = ?
                 WHERE signal_id = ? AND demande_le = ?

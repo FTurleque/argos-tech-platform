@@ -21,11 +21,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
-import io.quarkus.narayana.jta.QuarkusTransactionException;
 import io.quarkus.scheduler.Scheduled;
 
 import io.argos.commun.Conversions;
-import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.impact.ImpactQueries;
 import io.argos.observabilite.BilanPassage;
@@ -102,29 +100,15 @@ public class ResumesPeriodiques {
                 resultat -> new Boite(resultat.getObject(1, UUID.class), resultat.getString(2))));
         List<UUID> crees = new ArrayList<>();
         ErreursImprevues imprevues = new ErreursImprevues();
+        // Frontière d'erreur du résumé d'un destinataire sur un canal (arc42 §8.5).
         for (Boite boite : boites) {
-            composerOuJournaliser(boite, frequence, echeance, imprevues).ifPresent(crees::add);
+            String designation = "résumé " + frequence + " du compte " + boite.compte() + " sur " + boite.canal();
+            imprevues.isolerAvecRepli(LOG, designation,
+                    () -> composerPour(boite.compte(), boite.canal(), frequence, echeance),
+                    erreur -> Optional.<UUID>empty()).ifPresent(crees::add);
         }
         envoi.envoyer(crees, echeance);
         return new BilanPassage<>(crees, imprevues.retenues());
-    }
-
-    /**
-     * Frontière d'erreur du résumé d'un destinataire sur un canal (arc42 §8.5) : la panne d'accès aux données ou l'erreur
-     * imprévue est journalisée avec sa cause et n'empêche pas les résumés suivants ; l'erreur imprévue est retenue.
-     */
-    private Optional<UUID> composerOuJournaliser(Boite boite, String frequence, Instant echeance, ErreursImprevues imprevues) {
-        try {
-            return composerPour(boite.compte(), boite.canal(), frequence, echeance);
-        } catch (ErreurBase | QuarkusTransactionException erreur) {
-            LOG.errorf(erreur, "résumé %s du compte %s sur %s en échec", frequence, boite.compte(), boite.canal());
-            return Optional.empty();
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "résumé %s du compte %s sur %s interrompu par une erreur imprévue", frequence, boite.compte(),
-                    boite.canal());
-            imprevues.retenir(imprevue);
-            return Optional.empty();
-        }
     }
 
     private Optional<UUID> composerPour(UUID compte, String canal, String frequence, Instant echeance) {

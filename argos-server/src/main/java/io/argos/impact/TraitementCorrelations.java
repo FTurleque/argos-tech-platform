@@ -21,6 +21,7 @@ import io.quarkus.scheduler.Scheduled;
 
 import io.argos.commun.ErreurBase;
 import io.argos.execution.DelaiCroissant;
+import io.argos.execution.SignalEnAttente;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.JaugesParEtat;
 import io.argos.observabilite.TacheObservee;
@@ -105,7 +106,7 @@ public class TraitementCorrelations {
 
     /** Corrèle les signaux échus à {@code maintenant} (méthode testable). */
     public Bilan correlerSignauxEchus(Instant maintenant) {
-        List<FileCorrelation.Attente> lot = file.echus(maintenant, Math.max(tailleLot, 1));
+        List<SignalEnAttente> lot = file.echus(maintenant, Math.max(tailleLot, 1));
         ErreursImprevues imprevues = new ErreursImprevues();
         Bilan bilan = lot.isEmpty() ? new Bilan(0, 0, 0, 0, List.of()) : correler(lot, maintenant, imprevues);
         releverJauges(maintenant);
@@ -113,26 +114,21 @@ public class TraitementCorrelations {
     }
 
     /** Corrèle le lot en une transaction ; s'il échoue, reprend chaque signal isolément. */
-    private Bilan correler(List<FileCorrelation.Attente> lot, Instant maintenant, ErreursImprevues imprevues) {
-        try {
-            moteur.correlerSignaux(lot.stream().map(FileCorrelation.Attente::signalId).toList());
+    private Bilan correler(List<SignalEnAttente> lot, Instant maintenant, ErreursImprevues imprevues) {
+        String designation = "corrélation d'un lot de " + lot.size() + " signaux (à reprendre un par un)";
+        return imprevues.isolerAvantReprise(LOG, designation, () -> {
+            moteur.correlerSignaux(lot.stream().map(SignalEnAttente::signalId).toList());
             file.terminer(lot);
             return new Bilan(lot.size(), 0, 0, 0, List.of());
-        } catch (ErreurBase | QuarkusTransactionException panne) {
-            LOG.warnf(panne, "corrélation d'un lot de %d signaux en échec : reprise signal par signal", lot.size());
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "corrélation d'un lot de %d signaux interrompue : reprise signal par signal", lot.size());
-            imprevues.retenir(imprevue);
-        }
-        return isoler(lot, maintenant, imprevues);
+        }, () -> isoler(lot, maintenant, imprevues));
     }
 
-    private Bilan isoler(List<FileCorrelation.Attente> lot, Instant maintenant, ErreursImprevues imprevues) {
+    private Bilan isoler(List<SignalEnAttente> lot, Instant maintenant, ErreursImprevues imprevues) {
         int correles = 0;
         int reportesDuPassage = 0;
         int abandonnes = 0;
         int enErreur = 0;
-        for (FileCorrelation.Attente attente : lot) {
+        for (SignalEnAttente attente : lot) {
             switch (correlerSeul(attente, maintenant, imprevues)) {
                 case CORRELE -> correles++;
                 case REPORTE -> reportesDuPassage++;
@@ -143,7 +139,7 @@ public class TraitementCorrelations {
         return new Bilan(correles, reportesDuPassage, abandonnes, enErreur, imprevues.retenues());
     }
 
-    private Issue correlerSeul(FileCorrelation.Attente attente, Instant maintenant, ErreursImprevues imprevues) {
+    private Issue correlerSeul(SignalEnAttente attente, Instant maintenant, ErreursImprevues imprevues) {
         return imprevues.isolerAvecRepli(LOG, "corrélation du signal " + attente.signalId(), () -> {
             moteur.correlate(attente.signalId(), Optional.empty());
             file.terminer(List.of(attente));
@@ -152,7 +148,7 @@ public class TraitementCorrelations {
     }
 
     /** Compte la tentative d'un signal en erreur ; s'il ne peut pas l'être, le signal reste échu. */
-    private Issue reporterErreur(FileCorrelation.Attente attente, Instant maintenant, RuntimeException erreur) {
+    private Issue reporterErreur(SignalEnAttente attente, Instant maintenant, RuntimeException erreur) {
         int tentatives = attente.tentatives() + 1;
         // PostgreSQL refuse le caractère nul dans un texte : il ne doit pas empêcher d'enregistrer le motif.
         String motif = (erreur.getClass().getSimpleName() + " : " + erreur.getMessage()).replace("\0", "");
