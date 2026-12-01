@@ -1,8 +1,11 @@
 package io.argos.ingestion.web;
 
+import static org.awaitility.Awaitility.await;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,6 +25,7 @@ import java.nio.file.Path;
 import java.security.GeneralSecurityException;
 import java.security.KeyStore;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -33,6 +37,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SNIHostName;
@@ -88,7 +93,10 @@ class TransportEpingleTest {
     private static final int STATUT_OK = 200;
     private static final int STATUT_REDIRECTION = 302;
     private static final Duration DELAI_COURT = Duration.ofMillis(300);
-    private static final long SONDAGE_MS = 50;
+    /** Délai que les tests n'atteignent pas : l'appelant abandonne bien avant. */
+    private static final Duration DELAI_LARGE = Duration.ofSeconds(20);
+    /** Délai partagé entre deux adresses : la moitié laisse à la seconde le temps d'une négociation TLS. */
+    private static final Duration DELAI_DEUX_ADRESSES = Duration.ofSeconds(4);
     private static final Duration ATTENTE_APRES_NEGOCIATION = Duration.ofSeconds(1);
 
     private static Vertx vertx;
@@ -147,17 +155,30 @@ class TransportEpingleTest {
     }
 
     private static ServeurLocal http(String adresse, int port, Map<String, HttpHandler> chemins) throws IOException {
-        return new ServeurLocal(HttpServer.create(new InetSocketAddress(InetAddress.getByName(adresse), port), 0), chemins);
+        return new ServeurLocal(HttpServer.create(ecoute(adresse, port), 0), chemins);
     }
 
-    /** Deux serveurs sur le même port, l'un sur la bonne adresse, l'autre sur la mauvaise. */
+    /** Deux serveurs HTTP sur le même port, l'un sur la bonne adresse, l'autre sur la mauvaise. */
     private static ServeurLocal[] paire(Map<String, HttpHandler> chemins) throws IOException {
+        return TransportEpingleTest.<IOException>surLeMemePort(port -> http(BONNE_ADRESSE, port, chemins),
+                port -> http(MAUVAISE_ADRESSE, port, chemins));
+    }
+
+    /** Ouvre un serveur local sur un port donné, zéro pour un port libre. */
+    @FunctionalInterface
+    private interface Ouverture<E extends Exception> {
+        ServeurLocal ouvrir(int port) throws IOException, E;
+    }
+
+    /** Ouvre le premier serveur sur un port libre, puis le second sur ce même port ; réessaie si le port est pris. */
+    private static <E extends Exception> ServeurLocal[] surLeMemePort(Ouverture<E> premier, Ouverture<E> second)
+            throws IOException, E {
         for (int essai = 0; essai < ESSAIS_PORT; essai++) {
-            ServeurLocal bon = http(BONNE_ADRESSE, 0, chemins);
+            ServeurLocal ouvert = premier.ouvrir(0);
             try {
-                return new ServeurLocal[] { bon, http(MAUVAISE_ADRESSE, bon.port(), chemins) };
+                return new ServeurLocal[] { ouvert, second.ouvrir(ouvert.port()) };
             } catch (BindException portPris) {
-                bon.close();
+                ouvert.close();
             }
         }
         throw new IllegalStateException("aucun port libre à la fois sur " + BONNE_ADRESSE + " et " + MAUVAISE_ADRESSE);
@@ -329,6 +350,15 @@ class TransportEpingleTest {
         }
     }
 
+    /** Destination HTTPS du nom certifié, résolue vers les adresses données, dans cet ordre. */
+    private static DestinationControlee destinationHttps(int port, String... adresses) throws IOException {
+        List<InetAddress> resolues = new ArrayList<>();
+        for (String adresse : adresses) {
+            resolues.add(InetAddress.getByName(adresse));
+        }
+        return new DestinationControlee(URI.create("https://" + NOM_CERTIFIE + ":" + port + "/flux"), resolues);
+    }
+
     /** Confiance accordée aux certificats autosignés des magasins de test (alias égal au nom certifié). */
     private static Optional<TrustOptions> confiance(KeyStore... magasins) throws IOException, GeneralSecurityException {
         KeyStore confiance = KeyStore.getInstance("PKCS12");
@@ -343,8 +373,55 @@ class TransportEpingleTest {
     }
 
     /**
-     * Requête dont la connexion s'établit après l'échéance (négociation TLS plus longue que le délai) : le transport
-     * lève le dépassement de délai, puis la requête ouverte trop tard est coupée avant tout envoi.
+     * Décision D3 : la connexion à la première adresse ne s'établit pas dans la part de délai qui lui est accordée
+     * (négociation TLS retenue), la suivante de la même résolution est essayée.
+     */
+    @Test
+    void adresseTropLenteAConnecterSuivanteEssayee(@TempDir Path dossier) throws IOException, GeneralSecurityException,
+            InterruptedException {
+        KeyStore magasinFlux = magasin(dossier, NOM_CERTIFIE);
+        List<String> nomsSniLent = new CopyOnWriteArrayList<>();
+        CountDownLatch retenue = new CountDownLatch(1);
+        ServeurLocal[] serveurs = TransportEpingleTest.<GeneralSecurityException>surLeMemePort(
+                port -> https(ecoute(BONNE_ADRESSE, port), magasinFlux, nomsSniLent, Optional.of(retenue)),
+                port -> https(ecoute(MAUVAISE_ADRESSE, port), magasinFlux, new CopyOnWriteArrayList<>(),
+                        Optional.empty()));
+        try (ServeurLocal lent = serveurs[0];
+                ServeurLocal rapide = serveurs[1];
+                TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, confiance(magasinFlux))) {
+            DestinationControlee destination = destinationHttps(lent.port(), BONNE_ADRESSE, MAUVAISE_ADRESSE);
+            assertEquals(STATUT_OK, transport.envoyer(destination, DELAI_DEUX_ADRESSES).statut());
+            assertEquals(List.of(NOM_CERTIFIE), nomsSniLent, "la première adresse a été tentée");
+            retenue.countDown();
+            aucuneRequeteRecue(lent);
+            assertEquals(1, rapide.hotesRecus.size());
+        }
+    }
+
+    /** Aucune adresse n'est connectée dans le délai de la récupération : dépassement de délai, pas erreur réseau. */
+    @Test
+    void connexionsTropLentesClasseesEnDelaiDepasse(@TempDir Path dossier) throws IOException,
+            GeneralSecurityException, InterruptedException {
+        KeyStore magasinFlux = magasin(dossier, NOM_CERTIFIE);
+        List<String> nomsSniPremier = new CopyOnWriteArrayList<>();
+        List<String> nomsSniSecond = new CopyOnWriteArrayList<>();
+        CountDownLatch retenue = new CountDownLatch(1);
+        ServeurLocal[] serveurs = TransportEpingleTest.<GeneralSecurityException>surLeMemePort(
+                port -> https(ecoute(BONNE_ADRESSE, port), magasinFlux, nomsSniPremier, Optional.of(retenue)),
+                port -> https(ecoute(MAUVAISE_ADRESSE, port), magasinFlux, nomsSniSecond, Optional.of(retenue)));
+        try (ServeurLocal premier = serveurs[0];
+                ServeurLocal second = serveurs[1];
+                TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, confiance(magasinFlux))) {
+            DestinationControlee destination = destinationHttps(premier.port(), BONNE_ADRESSE, MAUVAISE_ADRESSE);
+            assertThrows(HttpTimeoutException.class, () -> transport.envoyer(destination, DELAI));
+            await("les deux adresses tentées").until(() -> !nomsSniPremier.isEmpty() && !nomsSniSecond.isEmpty());
+            retenue.countDown();
+        }
+    }
+
+    /**
+     * Connexion qui s'établit après l'échéance (négociation TLS plus longue que le délai) : le transport lève le
+     * dépassement de délai et aucune requête n'est envoyée sur cette connexion.
      */
     @Test
     void requeteOuverteApresLEcheanceJamaisEnvoyee(@TempDir Path dossier) throws IOException, GeneralSecurityException,
@@ -354,32 +431,73 @@ class TransportEpingleTest {
         CountDownLatch retenue = new CountDownLatch(1);
         try (ServeurLocal lent = https(magasinFlux, nomsSni, Optional.of(retenue));
                 TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, confiance(magasinFlux))) {
-            DestinationControlee destination = new DestinationControlee(
-                    URI.create("https://" + NOM_CERTIFIE + ":" + lent.port() + "/flux"),
-                    List.of(InetAddress.getByName(BONNE_ADRESSE)));
+            DestinationControlee destination = destinationHttps(lent.port(), BONNE_ADRESSE);
             assertThrows(HttpTimeoutException.class, () -> transport.envoyer(destination, DELAI_COURT));
             retenue.countDown();
-            assertTrue(aucuneRequetePendant(lent, ATTENTE_APRES_NEGOCIATION), "aucune requête HTTP envoyée après l'abandon");
+            aucuneRequeteRecue(lent);
             assertEquals(List.of(NOM_CERTIFIE), nomsSni, "la négociation TLS a bien eu lieu");
         }
     }
 
-    /** Vrai si le serveur ne reçoit aucune requête avant {@code duree} ; faux dès qu'une requête arrive. */
-    private static boolean aucuneRequetePendant(ServeurLocal serveur, Duration duree) throws InterruptedException {
-        long fin = System.nanoTime() + duree.toNanos();
-        while (System.nanoTime() < fin) {
-            if (!serveur.hotesRecus.isEmpty()) {
-                return false;
-            }
-            TimeUnit.MILLISECONDS.sleep(SONDAGE_MS);
+    /**
+     * Appelant interrompu pendant la négociation TLS, bien avant la fin du délai : la requête que Vert.x ouvre ensuite
+     * est coupée avant tout envoi.
+     */
+    @Test
+    void requeteOuverteApresLAbandonDeLAppelantJamaisEnvoyee(@TempDir Path dossier) throws IOException,
+            GeneralSecurityException, InterruptedException {
+        KeyStore magasinFlux = magasin(dossier, NOM_CERTIFIE);
+        List<String> nomsSni = new CopyOnWriteArrayList<>();
+        CountDownLatch retenue = new CountDownLatch(1);
+        try (ServeurLocal lent = https(magasinFlux, nomsSni, Optional.of(retenue));
+                TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, confiance(magasinFlux))) {
+            DestinationControlee destination = destinationHttps(lent.port(), BONNE_ADRESSE);
+            AtomicReference<Exception> issue = new AtomicReference<>();
+            Thread appelant = new Thread(() -> {
+                try {
+                    transport.envoyer(destination, DELAI_LARGE);
+                } catch (IOException | InterruptedException erreur) {
+                    issue.set(erreur);
+                }
+            });
+            appelant.start();
+            await("négociation TLS commencée").until(() -> !nomsSni.isEmpty());
+            appelant.interrupt();
+            await("appelant revenu").until(() -> !appelant.isAlive());
+            assertInstanceOf(InterruptedException.class, issue.get());
+            retenue.countDown();
+            aucuneRequeteRecue(lent);
         }
-        return serveur.hotesRecus.isEmpty();
+    }
+
+    /** Constate qu'aucune requête n'arrive au serveur dans l'attente qui suit la libération de sa négociation TLS. */
+    private static void aucuneRequeteRecue(ServeurLocal serveur) {
+        await("aucune requête HTTP reçue").during(ATTENTE_APRES_NEGOCIATION)
+                .atMost(ATTENTE_APRES_NEGOCIATION.multipliedBy(5)).until(serveur.hotesRecus::isEmpty);
+    }
+
+    /**
+     * Le minuteur de connexion de Vert.x peut expirer juste avant l'échéance, alors qu'il reste moins d'un délai de
+     * planification : la dernière connexion ayant épuisé son délai, c'est un dépassement de délai. Un refus TCP avec du
+     * temps restant garde son erreur.
+     */
+    @Test
+    void dernierDelaiDeConnexionEpuiseClasseEnDelaiDepasse() {
+        ConnectException refus = new ConnectException("refusée");
+        TimeoutException expiration = new TimeoutException("délai accordé à la connexion épuisé");
+        IOException epuise = TransportEpingle.aucuneConnexion(NOM_CERTIFIE, List.of(refus, expiration), 1);
+        assertInstanceOf(HttpTimeoutException.class, epuise);
+        assertArrayEquals(new Throwable[] { refus, expiration }, epuise.getSuppressed());
+        assertSame(refus, TransportEpingle.aucuneConnexion(NOM_CERTIFIE, List.of(refus), 1));
+        assertInstanceOf(HttpTimeoutException.class, TransportEpingle.aucuneConnexion(NOM_CERTIFIE, List.of(refus), 0));
+        assertInstanceOf(HttpTimeoutException.class, TransportEpingle.aucuneConnexion(NOM_CERTIFIE, List.of(), 1));
     }
 
     @Test
     void echecsDeConnexionDistinguesDesErreursTls() {
         assertTrue(TransportEpingle.echecDeConnexion(new ConnectException("refusée")));
         assertTrue(TransportEpingle.echecDeConnexion(new NoRouteToHostException("sans route")));
+        assertTrue(TransportEpingle.echecDeConnexion(new TimeoutException("délai accordé à la connexion épuisé")));
         assertFalse(TransportEpingle.echecDeConnexion(new SSLHandshakeException("certificat d'un autre nom")));
         assertFalse(TransportEpingle.echecDeConnexion(new IOException("corps interrompu")));
     }
@@ -422,11 +540,20 @@ class TransportEpingleTest {
     /** Serveur HTTPS local dont la négociation TLS attend, s'il y a une retenue, que le test la libère. */
     private static ServeurLocal https(KeyStore magasin, List<String> nomsSni, Optional<CountDownLatch> retenue)
             throws IOException, GeneralSecurityException {
+        return https(ecoute(BONNE_ADRESSE, 0), magasin, nomsSni, retenue);
+    }
+
+    private static InetSocketAddress ecoute(String adresse, int port) throws IOException {
+        return new InetSocketAddress(InetAddress.getByName(adresse), port);
+    }
+
+    private static ServeurLocal https(InetSocketAddress ecoute, KeyStore magasin, List<String> nomsSni,
+            Optional<CountDownLatch> retenue) throws IOException, GeneralSecurityException {
         KeyManagerFactory cles = KeyManagerFactory.getInstance(KeyManagerFactory.getDefaultAlgorithm());
         cles.init(magasin, MOT_DE_PASSE_MAGASIN.toCharArray());
         SSLContext contexte = SSLContext.getInstance("TLS");
         contexte.init(cles.getKeyManagers(), null, null);
-        HttpsServer serveur = HttpsServer.create(new InetSocketAddress(InetAddress.getByName(BONNE_ADRESSE), 0), 0);
+        HttpsServer serveur = HttpsServer.create(ecoute, 0);
         serveur.setHttpsConfigurator(new HttpsConfigurator(contexte) {
             @Override
             public void configure(HttpsParameters parametres) {
