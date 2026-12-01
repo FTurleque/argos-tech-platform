@@ -303,7 +303,7 @@ public class RadarProjets {
             if (cycle != null && (composant.version() == null || !CalendrierEndoflife.appartient(composant.version(), cycle))) {
                 continue;
             }
-            parProjet.putIfAbsent(composant.projectId(), new ProjetConcerne(composant.projectId(), 
+            parProjet.putIfAbsent(composant.projectId(), new ProjetConcerne(composant.projectId(),
                     noms.getOrDefault(composant.projectId(), "?"), composant.version()));
         }
         return parProjet.values().stream().sorted(Comparator.comparing(ProjetConcerne::nom)).toList();
