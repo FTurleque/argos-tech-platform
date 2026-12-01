@@ -97,9 +97,6 @@ public class RappelsRadar {
     @ConfigProperty(name = "argos.alerting.lien-base")
     String lienBase;
 
-    @ConfigProperty(name = "argos.alerting.fuseau")
-    String fuseau;
-
     @Inject
     SuggestionsRadar suggestions;
 
@@ -199,17 +196,14 @@ public class RappelsRadar {
      * entre 0 (jour de l'échéance) et 365.
      */
     public List<Integer> modifierParametres(UUID compteId, UUID espaceId, List<Integer> jours) {
-        Integer[] valeurs = EcheancesReglementaires.valider(jours).toArray(Integer[]::new);
+        List<Integer> valides = EcheancesReglementaires.valider(jours);
         return base.executer(new Contexte(compteId, null, espaceId), connexion -> {
             Jdbc.modifier(connexion, """
                     INSERT INTO radar_parametres (espace_id, rappels_jours, modifie_par, modifie_le)
                     VALUES (?, ?, argos_compte_courant(), now())
                     ON CONFLICT (espace_id) DO UPDATE SET rappels_jours = excluded.rappels_jours,
                         modifie_par = excluded.modifie_par, modifie_le = excluded.modifie_le
-                    """, requete -> {
-                        requete.setObject(1, espaceId);
-                        requete.setArray(2, connexion.createArrayOf("integer", valeurs));
-                    });
+                    """, Jdbc.parametres(espaceId, new Jdbc.Tableau("integer", valides)));
             return lireParametres(connexion, espaceId);
         });
     }
@@ -232,19 +226,18 @@ public class RappelsRadar {
     // ------------------------------------------------------------------ messages
 
     private List<UUID> rappeler(RadarProjets.EcheanceProjets echeanceProjets, int jours, Instant maintenant) {
-        RadarProjets.EcheanceProjets echeance = echeanceProjets;
-        String quoi = switch (echeance.nature()) {
+        String quoi = switch (echeanceProjets.nature()) {
             case "FIN_DE_SUPPORT" -> "Fin de support de ";
             case "SORTIE" -> "Sortie de ";
             default -> "Échéance de ";
         };
-        String quand = jours == 0 ? "aujourd'hui (" + echeance.date() + ")" : "dans " + jours + " jours (" + echeance.date() + ")";
-        String titre = quoi + echeanceProjets.libelle() + " " + echeance.version() + " " + quand;
-        String cle = "RAPPEL|" + echeanceProjets.espaceId() + "|" + echeance.cle() + "|" + echeance.nature() + "|"
-                + echeance.version() + "|" + echeance.date()
-                + "|J-" + jours;
-        ContenuAlerte contenu = contenu(titre, echeanceProjets.projets(), echeance.source(),
-                echeance.cle() + " " + echeance.version(), echeanceProjets.espaceId());
+        String quand = jours == 0 ? "aujourd'hui (" + echeanceProjets.date() + ")"
+                : "dans " + jours + " jours (" + echeanceProjets.date() + ")";
+        String titre = quoi + echeanceProjets.libelle() + " " + echeanceProjets.version() + " " + quand;
+        String cle = "RAPPEL|" + echeanceProjets.espaceId() + "|" + echeanceProjets.cle() + "|" + echeanceProjets.nature() + "|"
+                + echeanceProjets.version() + "|" + echeanceProjets.date() + "|J-" + jours;
+        ContenuAlerte contenu = contenu(titre, echeanceProjets.projets(), echeanceProjets.source(),
+                echeanceProjets.cle() + " " + echeanceProjets.version(), echeanceProjets.espaceId());
         return creerPourMembres(new Message("RAPPEL", cle, titre, contenu), echeanceProjets.espaceId(), maintenant);
     }
 
