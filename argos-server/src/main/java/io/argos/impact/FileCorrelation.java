@@ -10,6 +10,7 @@ import jakarta.transaction.Transactional;
 
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
+import io.argos.execution.SignalEnAttente;
 
 /**
  * File persistante des signaux à corréler (table {@code correlation_attente}, COR-14, ADR-0039) : chaque opération est
@@ -20,10 +21,6 @@ public class FileCorrelation {
 
     /** Longueur maximale du motif d'échec enregistré. */
     private static final int MOTIF_MAX = 1000;
-
-    /** Signal en attente de corrélation, avec la date de sa dernière demande. */
-    public record Attente(UUID signalId, int tentatives, Instant demandeLe) {
-    }
 
     /** Nombre de signaux par état : échus, reportés à plus tard. */
     public record Profondeur(long echus, long reportes) {
@@ -48,12 +45,12 @@ public class FileCorrelation {
 
     /** Signaux échus à {@code maintenant}, les plus anciennement échus d'abord, au plus {@code lot}. */
     @Transactional
-    public List<Attente> echus(Instant maintenant, int lot) {
+    public List<SignalEnAttente> echus(Instant maintenant, int lot) {
         return jdbc.lister("""
                 SELECT signal_id, tentatives, demande_le FROM correlation_attente WHERE prochain_essai_le <= ?
                 ORDER BY prochain_essai_le, signal_id LIMIT ?
                 """, Jdbc.parametres(Conversions.utc(maintenant), lot),
-                resultat -> new Attente(resultat.getObject(1, UUID.class), resultat.getInt(2), Conversions.instant(resultat, 3)));
+                SignalEnAttente::lire);
     }
 
     /**
@@ -61,11 +58,11 @@ public class FileCorrelation {
      * lecture, qui restent échus pour le passage suivant.
      */
     @Transactional
-    public void terminer(List<FileCorrelation.Attente> attentes) {
+    public void terminer(List<SignalEnAttente> attentes) {
         jdbc.modifier("""
                 DELETE FROM correlation_attente attente USING unnest(?::uuid[], ?::timestamptz[]) AS lue(signal_id, demande_le)
                 WHERE attente.signal_id = lue.signal_id AND attente.demande_le = lue.demande_le
-                """, Jdbc.parametres(new Jdbc.Tableau("uuid", attentes.stream().map(Attente::signalId).toList()),
+                """, Jdbc.parametres(new Jdbc.Tableau("uuid", attentes.stream().map(SignalEnAttente::signalId).toList()),
                 new Jdbc.Tableau("timestamptz", attentes.stream().map(attente -> Conversions.utc(attente.demandeLe())).toList())));
     }
 
