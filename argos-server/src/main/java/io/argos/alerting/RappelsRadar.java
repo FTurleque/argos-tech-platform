@@ -118,33 +118,18 @@ public class RappelsRadar {
      */
     public Bilan executer(LocalDate aujourdhui, Instant maintenant) {
         ErreursImprevues imprevues = new ErreursImprevues();
-        RadarProjets.Bilan bilan = actualiserOuJournaliser(aujourdhui, maintenant, imprevues);
+        // Actualisation en échec : les rappels partent sur le calendrier et les dettes déjà connus.
+        RadarProjets.Bilan bilan = imprevues.isolerHorsTransaction(LOG, "actualisation du radar",
+                () -> radar.actualiser(aujourdhui, maintenant), new RadarProjets.Bilan(Map.of(), 0));
         suggestions.produire(aujourdhui).erreursImprevues().forEach(imprevues::retenir);
         List<UUID> crees = new ArrayList<>();
+        // Frontière d'erreur d'un espace (arc42 §8.5).
         for (UUID espace : espacesSuivisOuJournaliser()) {
-            rappelerEspaceOuJournaliser(espace, aujourdhui, maintenant, crees, imprevues);
+            imprevues.isolerHorsTransaction(LOG, "rappels du radar de l'espace " + espace,
+                    () -> rappelerEspace(espace, aujourdhui, maintenant, crees));
         }
         envoi.envoyer(crees, maintenant);
         return new Bilan(bilan, List.copyOf(crees), imprevues.retenues());
-    }
-
-    /**
-     * Point d'isolation de la tâche planifiée : une panne d'accès aux données pendant l'actualisation est journalisée
-     * avec sa cause et les
-     * rappels partent quand même, sur le calendrier et les dettes déjà connus.
-     */
-    private RadarProjets.Bilan actualiserOuJournaliser(LocalDate aujourdhui, Instant maintenant,
-            ErreursImprevues imprevues) {
-        try {
-            return radar.actualiser(aujourdhui, maintenant);
-        } catch (ErreurBase erreur) {
-            LOG.errorf(erreur, "actualisation du radar en échec");
-            return new RadarProjets.Bilan(Map.of(), 0);
-        } catch (RuntimeException imprevue) {
-            ErreursImprevues.journaliser(LOG, imprevue, "actualisation du radar interrompue par une erreur imprévue");
-            imprevues.retenir(imprevue);
-            return new RadarProjets.Bilan(Map.of(), 0);
-        }
     }
 
     /** Point d'isolation de la tâche planifiée : sans espaces lisibles, l'exécution s'achève sans rappel. */
@@ -157,30 +142,19 @@ public class RappelsRadar {
         }
     }
 
-    /**
-     * Point d'isolation de la tâche planifiée : une panne d'accès aux données pour un espace est journalisée avec sa
-     * cause et n'interrompt pas les rappels des autres.
-     */
-    private void rappelerEspaceOuJournaliser(UUID espace, LocalDate aujourdhui, Instant maintenant, List<UUID> crees,
-            ErreursImprevues imprevues) {
-        try {
-            // Échéances de tous les jours de rappel en une passe (RAD-10-S2).
-            Map<LocalDate, Integer> joursParDate = new LinkedHashMap<>();
-            for (int jours : parametresTechniques(espace)) {
-                joursParDate.putIfAbsent(aujourdhui.plusDays(jours), jours);
-            }
-            Map<LocalDate, List<RadarProjets.EcheanceProjets>> parDate = radar.echeancesTouchant(espace, joursParDate.keySet());
-            joursParDate.forEach((date, jours) -> {
-                for (RadarProjets.EcheanceProjets echeance : parDate.getOrDefault(date, List.of())) {
-                    crees.addAll(rappeler(echeance, jours, maintenant));
-                }
-            });
-        } catch (ErreurBase erreur) {
-            LOG.errorf(erreur, "rappels du radar de l'espace %s en échec", espace);
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "rappels du radar de l'espace %s interrompus par une erreur imprévue", espace);
-            imprevues.retenir(imprevue);
+    /** Rappels d'un espace ; les messages d'une échéance rejoignent {@code crees} une fois créés pour tous ses membres. */
+    private void rappelerEspace(UUID espace, LocalDate aujourdhui, Instant maintenant, List<UUID> crees) {
+        // Échéances de tous les jours de rappel en une passe (RAD-10-S2).
+        Map<LocalDate, Integer> joursParDate = new LinkedHashMap<>();
+        for (int jours : parametresTechniques(espace)) {
+            joursParDate.putIfAbsent(aujourdhui.plusDays(jours), jours);
         }
+        Map<LocalDate, List<RadarProjets.EcheanceProjets>> parDate = radar.echeancesTouchant(espace, joursParDate.keySet());
+        joursParDate.forEach((date, jours) -> {
+            for (RadarProjets.EcheanceProjets echeance : parDate.getOrDefault(date, List.of())) {
+                crees.addAll(rappeler(echeance, jours, maintenant));
+            }
+        });
     }
 
     /** Annonce un changement de standard aux membres de l'espace dont un projet utilise la technologie. */

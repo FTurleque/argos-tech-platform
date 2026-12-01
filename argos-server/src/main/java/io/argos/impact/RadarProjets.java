@@ -1,7 +1,5 @@
 package io.argos.impact;
 
-import java.sql.Array;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -121,19 +119,10 @@ public class RadarProjets {
      * de la synchronisation n'empêche pas l'enregistrement des dettes ; elle est relancée ensuite (arc42 §8.5).
      */
     public Bilan actualiser(LocalDate aujourdhui, Instant maintenant) {
-        Map<String, String> produits;
         ErreursImprevues imprevues = new ErreursImprevues();
-        try {
-            produits = cycles.synchroniser(referentiel.produitsSuivis(), maintenant);
-        } catch (ErreurBase erreur) {
-            // La dette se calcule alors sur le calendrier déjà connu.
-            LOG.errorf(erreur, "synchronisation du calendrier en échec");
-            produits = Map.of();
-        } catch (RuntimeException imprevue) {
-            ErreursImprevues.journaliser(LOG, imprevue, "synchronisation du calendrier interrompue par une erreur imprévue");
-            produits = Map.of();
-            imprevues.retenir(imprevue);
-        }
+        // Synchronisation en échec : la dette se calcule sur le calendrier déjà connu.
+        Map<String, String> produits = imprevues.isolerHorsTransaction(LOG, "synchronisation du calendrier",
+                () -> cycles.synchroniser(referentiel.produitsSuivis(), maintenant), Map.of());
         Bilan bilan = new Bilan(produits, enregistrerDettes(aujourdhui, maintenant));
         imprevues.relancer();
         return bilan;
@@ -155,14 +144,8 @@ public class RadarProjets {
         }
         ErreursImprevues imprevues = new ErreursImprevues();
         for (UUID espace : espaces) {
-            try {
-                creees += enregistrerDettes(espace, aujourdhui, maintenant);
-            } catch (ErreurBase erreur) {
-                LOG.errorf(erreur, "dettes de version de l'espace %s en échec", espace);
-            } catch (RuntimeException imprevue) {
-                LOG.errorf(imprevue, "dettes de version de l'espace %s interrompues par une erreur imprévue", espace);
-                imprevues.retenir(imprevue);
-            }
+            creees += imprevues.isolerHorsTransaction(LOG, "dettes de version de l'espace " + espace,
+                    () -> enregistrerDettes(espace, aujourdhui, maintenant), 0);
         }
         imprevues.relancer();
         return creees;
@@ -303,7 +286,7 @@ public class RadarProjets {
             if (cycle != null && (composant.version() == null || !CalendrierEndoflife.appartient(composant.version(), cycle))) {
                 continue;
             }
-            parProjet.putIfAbsent(composant.projectId(), new ProjetConcerne(composant.projectId(), 
+            parProjet.putIfAbsent(composant.projectId(), new ProjetConcerne(composant.projectId(),
                     noms.getOrDefault(composant.projectId(), "?"), composant.version()));
         }
         return parProjet.values().stream().sorted(Comparator.comparing(ProjetConcerne::nom)).toList();
@@ -341,22 +324,20 @@ public class RadarProjets {
                             ?::varchar[], ?::varchar[])
                      AS d(project_id, workspace_id, component_id, cle, version, cycle, fin_support_le, version_standard, source)
                 ON CONFLICT (project_id, component_id) DO NOTHING
-                """, requete -> {
-                    requete.setObject(1, Conversions.utc(maintenant));
-                    requete.setArray(2, tableauDesDettes(requete, "uuid", dettes, dette -> dette.composant().projectId()));
-                    requete.setArray(3, tableauDesDettes(requete, "uuid", dettes, dette -> dette.composant().espaceId()));
-                    requete.setArray(4, tableauDesDettes(requete, "uuid", dettes, dette -> dette.composant().componentId()));
-                    requete.setArray(5, tableauDesDettes(requete, "varchar", dettes, dette -> dette.composant().packageKey()));
-                    requete.setArray(6, tableauDesDettes(requete, "varchar", dettes, dette -> dette.composant().version()));
-                    requete.setArray(7, tableauDesDettes(requete, "varchar", dettes, dette -> dette.fin().version()));
-                    requete.setArray(8, tableauDesDettes(requete, "varchar", dettes, dette -> dette.fin().date().toString()));
-                    requete.setArray(9, tableauDesDettes(requete, "varchar", dettes, Dette::versionStandard));
-                    requete.setArray(10, tableauDesDettes(requete, "varchar", dettes, dette -> dette.fin().source()));
-                });
+                """, Jdbc.parametres(Conversions.utc(maintenant),
+                        tableauDesDettes("uuid", dettes, dette -> dette.composant().projectId()),
+                        tableauDesDettes("uuid", dettes, dette -> dette.composant().espaceId()),
+                        tableauDesDettes("uuid", dettes, dette -> dette.composant().componentId()),
+                        tableauDesDettes("varchar", dettes, dette -> dette.composant().packageKey()),
+                        tableauDesDettes("varchar", dettes, dette -> dette.composant().version()),
+                        tableauDesDettes("varchar", dettes, dette -> dette.fin().version()),
+                        tableauDesDettes("varchar", dettes, dette -> dette.fin().date().toString()),
+                        tableauDesDettes("varchar", dettes, Dette::versionStandard),
+                        tableauDesDettes("varchar", dettes, dette -> dette.fin().source())));
     }
 
-    private static Array tableauDesDettes(PreparedStatement requete, String type, List<Dette> dettes,
-            Function<Dette, Object> valeur) throws SQLException {
-        return requete.getConnection().createArrayOf(type, dettes.stream().map(valeur).toArray());
+    /** Colonne des dettes à lier comme tableau SQL, dans l'ordre des dettes, {@code null} admis. */
+    private static Jdbc.Tableau tableauDesDettes(String type, List<Dette> dettes, Function<Dette, Object> valeur) {
+        return new Jdbc.Tableau(type, dettes.stream().map(valeur).toList());
     }
 }

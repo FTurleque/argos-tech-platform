@@ -17,16 +17,18 @@ import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
 
+import io.argos.impact.RadarProjets;
 import io.argos.impact.RapprochementOpportunites;
+import io.argos.impact.SuggestionsRadar;
 import io.argos.observabilite.BilanPassage;
 import io.argos.regintel.EcheancesReglementaires;
 import io.argos.testsupport.Pannes;
 import io.argos.workspace.suivi.SuivisProfil;
 
 /**
- * Frontières d'erreur des rappels réglementaires et des rappels du profil artiste (EXP-24-S2, EXP-24-S4) : une unité en
- * erreur imprévue ou en panne n'empêche pas les suivantes ; l'erreur imprévue est retenue puis relancée. Les
- * collaborateurs sont des doubles : aucun conteneur ni aucune base.
+ * Frontières d'erreur des rappels réglementaires, des rappels du profil artiste et de l'actualisation quotidienne du
+ * radar (EXP-24-S2, EXP-24-S4) : une unité en erreur imprévue ou en panne n'empêche pas les suivantes ; l'erreur
+ * imprévue est retenue puis relancée. Les collaborateurs sont des doubles : aucun conteneur ni aucune base.
  */
 class RappelsEnErreurTest {
 
@@ -146,6 +148,40 @@ class RappelsEnErreurTest {
         return new EcheancesReglementaires.Echeance(UUID.randomUUID(), espace, List.of("paie"), "JORFTEXT1", "Décret",
                 JOUR.plusDays(JOURS_RESTANTS), JOURS_RESTANTS, JOURS_RESTANTS, "https://exemple.test/jorf",
                 List.of(new EcheancesReglementaires.Expert(expert, "expert@exemple.test")));
+    }
+
+    // ------------------------------------------------------------------ tâche quotidienne du radar
+
+    @Test
+    void actualisationDuRadarEnErreurImprevueRetenueSansEmpecherLaSuite() {
+        IllegalArgumentException imprevue = new IllegalArgumentException("erreur imprévue simulée");
+        List<LocalDate> suggestionsProduites = new ArrayList<>();
+        RappelsRadar rappels = new RappelsRadar();
+        rappels.envoi = envoiMuet();
+        rappels.radar = new RadarProjets() {
+            @Override
+            public Bilan actualiser(LocalDate aujourdhui, Instant maintenant) {
+                throw imprevue;
+            }
+
+            @Override
+            public List<UUID> espacesSuivis() {
+                return List.of();
+            }
+        };
+        rappels.suggestions = new SuggestionsRadar() {
+            @Override
+            public Bilan produire(LocalDate aujourdhui) {
+                suggestionsProduites.add(aujourdhui);
+                return new Bilan(0, List.of());
+            }
+        };
+
+        RappelsRadar.Bilan bilan = rappels.executer(JOUR, MAINTENANT);
+
+        assertEquals(List.of(JOUR), suggestionsProduites, "les étapes suivantes sont menées");
+        assertEquals(new RadarProjets.Bilan(Map.of(), 0), bilan.radar());
+        assertSame(imprevue, assertThrows(IllegalArgumentException.class, bilan::relancerErreurImprevue));
     }
 
     // ------------------------------------------------------------------ rappels du profil artiste

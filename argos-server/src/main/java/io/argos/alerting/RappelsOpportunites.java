@@ -16,7 +16,6 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
-import io.argos.commun.ErreurBase;
 import io.argos.horloge.LectureHeure;
 import io.argos.impact.RapprochementOpportunites;
 import io.argos.impact.ResumeOpportunite;
@@ -93,29 +92,15 @@ public class RappelsOpportunites {
             return new BilanPassage<>(crees, imprevues.retenues());
         }
         // Suiveurs illisibles : aucun rappel ; l'exécution suivante reprend les rappels de son jour.
-        List<SuivisProfil.Suiveur> suiveurs = LectureARappeler.ouJournaliser(LOG, "lecture des suiveurs du profil artiste",
-                () -> suivis.suiveurs(RapprochementOpportunites.PROFIL), imprevues);
+        List<SuivisProfil.Suiveur> suiveurs = imprevues.isolerHorsTransaction(LOG, "lecture des suiveurs du profil artiste",
+                () -> suivis.suiveurs(RapprochementOpportunites.PROFIL), List.of());
+        // Frontière d'erreur d'un compte (arc42 §8.5).
         for (SuivisProfil.Suiveur suiveur : suiveurs) {
-            rappelerOuJournaliser(suiveur, aujourdhui, maintenant, crees, imprevues);
+            crees.addAll(imprevues.isolerHorsTransaction(LOG, "rappels de date limite du compte " + suiveur.compteId(),
+                    () -> rappeler(suiveur, aujourdhui, maintenant), List.of()));
         }
         envoi.envoyer(crees, maintenant);
         return new BilanPassage<>(crees, imprevues.retenues());
-    }
-
-    /**
-     * Frontière d'erreur d'un compte (arc42 §8.5) : la panne d'accès aux données ou l'erreur imprévue est journalisée avec
-     * sa cause et n'interrompt pas les rappels des autres comptes ; l'erreur imprévue est retenue.
-     */
-    private void rappelerOuJournaliser(SuivisProfil.Suiveur suiveur, LocalDate aujourdhui, Instant maintenant, List<UUID> crees,
-            ErreursImprevues imprevues) {
-        try {
-            crees.addAll(rappeler(suiveur, aujourdhui, maintenant));
-        } catch (ErreurBase erreur) {
-            LOG.errorf(erreur, "rappels de date limite du compte %s en échec", suiveur.compteId());
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "rappels de date limite du compte %s interrompus par une erreur imprévue", suiveur.compteId());
-            imprevues.retenir(imprevue);
-        }
     }
 
     private List<UUID> rappeler(SuivisProfil.Suiveur suiveur, LocalDate aujourdhui, Instant maintenant) {

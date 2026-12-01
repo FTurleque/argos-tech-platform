@@ -20,6 +20,7 @@ import io.quarkus.scheduler.Scheduled;
 
 import io.argos.commun.ErreurBase;
 import io.argos.execution.DelaiCroissant;
+import io.argos.execution.SignalEnAttente;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.JaugesParEtat;
 import io.argos.observabilite.TacheObservee;
@@ -129,7 +130,7 @@ public class TraitementEnrichissements {
         int abandonnesDuPassage = 0;
         int enErreur = 0;
         ErreursImprevues imprevues = new ErreursImprevues();
-        for (FileEnrichissement.Attente attente : file.echus(maintenant, lot)) {
+        for (SignalEnAttente attente : file.echus(maintenant, lot)) {
             Issue issue = imprevues.isolerAvecRepli(LOG, "enrichissement du signal " + attente.signalId(),
                     () -> enrichir(attente, maintenant), erreur -> reporterErreur(attente, maintenant, erreur));
             switch (issue) {
@@ -145,7 +146,7 @@ public class TraitementEnrichissements {
     }
 
     /** Enrichit le signal puis le retire de la file, le diffère ou le reporte. */
-    private Issue enrichir(FileEnrichissement.Attente attente, Instant maintenant) {
+    private Issue enrichir(SignalEnAttente attente, Instant maintenant) {
         Enricher.Resultat resultat = enricher.enrich(attente.signalId(), attente.demandeLe());
         if (!resultat.indisponibles().isEmpty()) {
             return reporter(attente, maintenant, "sources indisponibles : " + String.join(", ", resultat.indisponibles()));
@@ -160,7 +161,7 @@ public class TraitementEnrichissements {
     }
 
     /** Compte la tentative d'un signal en erreur ; s'il ne peut pas l'être, le signal reste échu. */
-    private Issue reporterErreur(FileEnrichissement.Attente attente, Instant maintenant, RuntimeException erreur) {
+    private Issue reporterErreur(SignalEnAttente attente, Instant maintenant, RuntimeException erreur) {
         try {
             // PostgreSQL refuse le caractère nul dans un texte : il ne doit pas empêcher d'enregistrer le motif.
             String motif = (erreur.getClass().getSimpleName() + " : " + erreur.getMessage()).replace("\0", "");
@@ -171,7 +172,7 @@ public class TraitementEnrichissements {
         }
     }
 
-    private Issue reporter(FileEnrichissement.Attente attente, Instant maintenant, String motif) {
+    private Issue reporter(SignalEnAttente attente, Instant maintenant, String motif) {
         int tentatives = attente.tentatives() + 1;
         if (tentatives >= tentativesMax) {
             file.abandonner(attente, tentatives, maintenant, motif);
