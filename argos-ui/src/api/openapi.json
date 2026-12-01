@@ -1890,6 +1890,56 @@
         },
         "type" : "object"
       },
+      "PageSuggestions" : {
+        "properties" : {
+          "enAttente" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Suggestion"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageVersion" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Version"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageWatchItem" : {
         "properties" : {
           "items" : {
@@ -5638,20 +5688,36 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "Numéro de page, à partir de 0 ; une valeur négative vaut 0 ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "type" : "integer"
+          }
         } ],
         "responses" : {
           "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/Version"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/PageVersion"
                 }
               }
             },
-            "description" : "Valeurs successives, de la plus récente à la plus ancienne"
+            "description" : "Page des valeurs successives, de la plus récente à la plus ancienne"
+          },
+          "400" : {
+            "description" : "Paramètre cle manquant, ou page ou size non entier"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -5673,20 +5739,36 @@
           "schema" : {
             "$ref" : "#/components/schemas/UUID"
           }
+        }, {
+          "description" : "Numéro de page, à partir de 0 ; une valeur négative vaut 0 ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "type" : "integer"
+          }
         } ],
         "responses" : {
           "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/Suggestion"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/PageSuggestions"
                 }
               }
             },
-            "description" : "Suggestions et leur état"
+            "description" : "Page des suggestions et de leur état, avec le nombre en attente"
+          },
+          "400" : {
+            "description" : "Paramètre page ou size non entier (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -5715,6 +5797,22 @@
           "schema" : {
             "$ref" : "#/components/schemas/UUID"
           }
+        }, {
+          "description" : "Numéro de page, à partir de 0 ; une valeur négative vaut 0 ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "type" : "integer"
+          }
         } ],
         "requestBody" : {
           "content" : {
@@ -5731,17 +5829,14 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/Suggestion"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/PageSuggestions"
                 }
               }
             },
-            "description" : "Décision enregistrée ; acceptée, la suggestion est appliquée au référentiel"
+            "description" : "Décision enregistrée (acceptée, la suggestion est appliquée au référentiel) et page demandée des suggestions"
           },
           "400" : {
-            "description" : "Décision inconnue ou entrée résultante invalide"
+            "description" : "Décision inconnue, entrée invalide, ou page ou size non entier"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -6785,16 +6880,27 @@
           "required" : true
         },
         "responses" : {
-          "200" : {
+          "201" : {
             "content" : {
               "application/json" : {
-                "schema" : { }
+                "schema" : {
+                  "$ref" : "#/components/schemas/Subscription"
+                }
               }
             },
-            "description" : "OK"
+            "description" : "Abonnement créé"
           },
           "400" : {
-            "description" : "Bad Request"
+            "description" : "Attribut manquant ou invalide, nommé dans l'erreur"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Abonnement TEAM : membre non administrateur (refus journalisé)"
+          },
+          "404" : {
+            "description" : "Abonnement TEAM : espace inconnu ou dont l'appelant n'est pas membre"
           }
         },
         "summary" : "Crée un abonnement TEAM (administrateur de l'espace) ou PERSONAL (appelant)",

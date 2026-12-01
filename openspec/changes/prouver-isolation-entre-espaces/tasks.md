@@ -33,7 +33,7 @@ Aucune fuite constatée : aucun rôle ni compte étranger ne lit ni ne modifie u
 
 Réponses sans fuite, hors de la convention 404 :
 
-- `POST /api/v1/subscriptions` (abonnement `TEAM`) répond 403 à un non-membre, pour tout identifiant d'espace, connu ou non.
+- `POST /api/v1/subscriptions` (abonnement `TEAM`) répond 404 à un non-membre, pour tout identifiant d'espace, connu ou non, comme la convention (ABO-09).
 - Un administrateur de l'espace F qui désigne sous F une invitation ou un membre de E reçoit 409, comme pour un identifiant inconnu.
 
 Limite de la preuve : un identifiant passé en texte libre (critère `PROJECT` d'un abonnement) n'est pas détecté par la règle de complétude et n'a pas de ligne.

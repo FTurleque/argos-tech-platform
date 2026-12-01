@@ -75,7 +75,7 @@ GET /api/v1/signals/{id}/impacts	impacts du signal	/api/v1/signals/${signal}/imp
 GET /api/v1/signals/{id}	EXCLUE	public : avis de sécurité sans espace ni propriétaire
 GET /api/v1/signals/{id}/versions/{versionId}/raw	EXCLUE	public : contenu publié par la source de l'avis
 # Abonnements : personnels (compte LECTEUR) et d'équipe (espace E)
-POST /api/v1/subscriptions	espace (corps)	/api/v1/subscriptions	{"scope":"TEAM","teamWorkspaceId":"${espaceE}","filters":[{"type":"PACKAGE","value":"${paquet}"}],"channel":"EMAIL","frequency":"DAILY","mandatory":false}	ADMIN_ESPACE	201	EXPLOITANT,AUTRE_ESPACE	403
+POST /api/v1/subscriptions	espace (corps)	/api/v1/subscriptions	{"scope":"TEAM","teamWorkspaceId":"${espaceE}","filters":[{"type":"PACKAGE","value":"${paquet}"}],"channel":"EMAIL","frequency":"DAILY","mandatory":false}	ADMIN_ESPACE	201	EXPLOITANT,AUTRE_ESPACE	404
 DELETE /api/v1/subscriptions/{id}	abonnement personnel	/api/v1/subscriptions/${abonnementPerso}	-	LECTEUR	204	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 DELETE /api/v1/subscriptions/{id}	abonnement d'équipe	/api/v1/subscriptions/${abonnementEquipe}	-	ADMIN_ESPACE	204	EXPLOITANT,AUTRE_ESPACE	404
 POST /api/v1/subscriptions/{id}/leave	abonnement personnel	/api/v1/subscriptions/${abonnementPerso}/leave	-	LECTEUR	204	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
