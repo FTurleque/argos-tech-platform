@@ -64,31 +64,33 @@ export function ecartsStatutsAdr({ fichiers, index, section }) {
   const ecarts = [];
   const tableFichiers = tableDesStatuts('les fichiers d\'ADR', fichiers, ecarts);
   const emplacements = [
-    [EMPLACEMENT_INDEX, tableDesStatuts(EMPLACEMENT_INDEX, index, ecarts)],
-    [EMPLACEMENT_SECTION, tableDesStatuts(EMPLACEMENT_SECTION, section, ecarts)],
+    { libelle: EMPLACEMENT_INDEX, table: tableDesStatuts(EMPLACEMENT_INDEX, index, ecarts) },
+    { libelle: EMPLACEMENT_SECTION, table: tableDesStatuts(EMPLACEMENT_SECTION, section, ecarts) },
   ];
   for (const [numero, statut] of tableFichiers) {
-    for (const [nom, emplacement] of emplacements) {
-      if (!emplacement.has(numero)) ecarts.push(`ADR-${numero} absent de ${nom}`);
-      else if (emplacement.get(numero) !== statut) {
-        ecarts.push(`ADR-${numero} : statut « ${emplacement.get(numero)} » dans ${nom}, « ${statut} » dans son fichier`);
+    for (const { libelle, table } of emplacements) {
+      if (!table.has(numero)) ecarts.push(`ADR-${numero} absent de ${libelle}`);
+      else if (table.get(numero) !== statut) {
+        ecarts.push(`ADR-${numero} : statut « ${table.get(numero)} » dans ${libelle}, « ${statut} » dans son fichier`);
       }
     }
   }
-  for (const [nom, emplacement] of emplacements) {
-    for (const numero of emplacement.keys()) {
-      if (!tableFichiers.has(numero)) ecarts.push(`ADR-${numero} listé dans ${nom} sans fichier d'ADR`);
+  for (const { libelle, table } of emplacements) {
+    for (const numero of table.keys()) {
+      if (!tableFichiers.has(numero)) ecarts.push(`ADR-${numero} listé dans ${libelle} sans fichier d'ADR`);
     }
   }
   return ecarts;
 }
+
+const parOrdreAlphabetique = (gauche, droite) => gauche.localeCompare(droite);
 
 /** Texte d'une section Markdown : de son titre (début de ligne) au titre suivant de même niveau ou supérieur. */
 export function sectionDe(texte, titre, niveau) {
   const debut = `\n${texte}`.indexOf(`\n${titre}`);
   if (debut < 0) return '';
   const reste = texte.slice(debut + titre.length);
-  const fin = new RegExp(`\\n#{1,${niveau}} `).exec(reste);
+  const fin = new RegExp(String.raw`\n#{1,${niveau}} `).exec(reste);
   return fin ? reste.slice(0, fin.index) : reste;
 }
 
@@ -105,7 +107,7 @@ export function ecartsMigrations(sectionPersistance, nomsDeFichiers) {
     ...fichiers.filter((version) => !lignes.includes(version)).map((version) => `migration V${version} sans ligne en §8.7`),
     ...lignes.filter((version) => !fichiers.includes(version)).map((version) => `ligne V${version} de §8.7 sans fichier de migration`),
     ...doublons(lignes).map((version) => `ligne V${version} répétée en §8.7`),
-  ].sort();
+  ].sort(parOrdreAlphabetique);
 }
 
 /** RI-3 : identités `@Scheduled` sans ligne dans la section §8.5, lignes sans identité ou répétées, décompte annoncé faux. */
@@ -116,7 +118,7 @@ export function ecartsTachesPlanifiees(sectionResilience, identites) {
     ...identites.filter((identite) => !lignes.includes(identite)).map((identite) => `tâche ${identite} sans ligne en §8.5`),
     ...lignes.filter((identite) => !identites.includes(identite)).map((identite) => `ligne ${identite} de §8.5 sans @Scheduled`),
     ...doublons(lignes).map((identite) => `ligne ${identite} répétée en §8.5`),
-  ].sort();
+  ].sort(parOrdreAlphabetique);
   const annonce = /\((\d+) tâches\)/.exec(tableau);
   if (!annonce) ecarts.push('décompte « (N tâches) » absent de l\'introduction de §8.5');
   else if (Number(annonce[1]) !== lignes.length) ecarts.push(`§8.5 annonce ${annonce[1]} tâches pour ${lignes.length} lignes`);
