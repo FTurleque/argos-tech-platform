@@ -168,3 +168,39 @@ test('RI-6 : un nombre faux, un nom absent et une ligne manquante du tableau d\'
   assert.deepEqual(ecartsRegistre(REGISTRE.replace('| Changements actifs |', '| Autre |'), DEPOT),
     ["ligne « Changements actifs » absente du tableau d'inventaire OpenSpec"]);
 });
+
+test("RI-5 : un changement « en cours » qui n'est plus actif est relevé, un archivé n'est pas concerné", () => {
+  const registre = REGISTRE.replace('`ancien` (archivé, INV-01)', '`ancien` (en cours, INV-01)');
+  assert.deepEqual(ecartsRegistre(registre, DEPOT), [
+    '`ancien` cité « en cours » à la capacité inventaire-sbom sans être un changement actif',
+  ]);
+});
+
+test('RI-5 et RI-6 : une ligne de capacité ou d\'inventaire répétée est relevée', () => {
+  const lignes = REGISTRE.split('\r\n');
+  const capaciteDoublee = [...lignes, lignes[2]].join('\r\n');
+  assert.deepEqual(ecartsRegistre(capaciteDoublee, DEPOT), ['capacité « exploitation-plateforme » listé deux fois dans le registre']);
+  const inventaireDouble = [...lignes, lignes[6]].join('\r\n');
+  assert.deepEqual(ecartsRegistre(inventaireDouble, DEPOT), ['ligne « Changements archivés » listé deux fois dans le registre']);
+});
+
+test("RI-6 : un nom périmé resté dans une liste est relevé même quand le nombre est juste", () => {
+  const registre = REGISTRE.replace('`sans-spec` (sans delta de spec)', '`archive-depuis` (sans delta de spec)');
+  assert.deepEqual(ecartsRegistre(registre, DEPOT), [
+    '« Changements actifs » ne cite pas `sans-spec`',
+    '« Changements actifs » cite `archive-depuis`, absent du dépôt',
+  ]);
+});
+
+test('RI-4 : seuls les tags numériques d\'image sont lus, un nom composé ou un port ne l\'est pas', () => {
+  const texte = 'argos-postgres:17 et library/postgres:19 et postgres:18.2\r\nhôte postgres:5432 postgres:latest postgres:16 postgres:18';
+  assert.deepEqual(ecartsTagsPostgres(texte, '18'), [
+    { ligne: 1, message: 'tag postgres:19 cité, compose.yaml porte postgres:18' },
+    { ligne: 2, message: 'tag postgres:16 cité, compose.yaml porte postgres:18' },
+  ]);
+});
+
+test("la version de compose.yaml se lit avec une indentation quelconque et ignore un commentaire", () => {
+  assert.equal(versionPostgresDeCompose('  postgres:\n      image: postgres:18\n'), '18');
+  assert.equal(versionPostgresDeCompose('# image: postgres:17\nservices: {}\n'), null);
+});

@@ -123,7 +123,7 @@ Valeurs, première connexion, ajout d'utilisateurs, accès depuis un autre poste
 
 ### Outillage d'assistant (facultatif)
 
-Le dépôt versionne une configuration pour Claude Code dans [`.claude/`](.claude/README.md) : commandes, skills, agents, règles par dossier, hooks, plugins et permissions. Elle est facultative : ni la construction, ni les tests, ni l'intégration continue ne l'appellent, et les commandes de cette section suffisent. À l'ouverture du dépôt, Claude Code propose d'activer trois plugins de deux catalogues (`archgate`, `code-supervisor`, `openspec`) ; [`.claude/README.md`](.claude/README.md#plugins-catalogues-et-permissions-settingsjson) explique leur rôle, les permissions accordées et l'emplacement des rapports du superviseur.
+Le dépôt versionne une configuration pour Claude Code dans [`.claude/`](.claude/README.md) : commandes, skills, agents, règles par dossier, hooks, plugins et permissions. Elle est facultative : ni la construction, ni les tests, ni l'intégration continue ne l'appellent, et les commandes de cette section suffisent. `.claude/settings.json` déclare deux catalogues de plugins (`archgate`, `ai-toolkit-registry`) et active trois plugins (`archgate`, `code-supervisor`, `openspec`) ; [`.claude/README.md`](.claude/README.md#plugins-catalogues-et-permissions-settingsjson) explique leur rôle, les permissions accordées et l'emplacement des rapports du superviseur.
 
 ## Mission
 

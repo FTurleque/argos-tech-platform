@@ -41,7 +41,7 @@ Constats : /docs/audit/2026-11-30/findings.md.
 
 ## Preuves
 
-Contrôles locaux du 2026-12-02 : `node --test scripts/*.test.mjs` ; `node scripts/verifier-docs.mjs` sans erreur ni avertissement ; `node scripts/verifier-nommage.mjs` 0 violation ; `openspec validate aligner-documentation-postgres-registre-outillage --strict` valide. `node scripts/verifier-docs.mjs --rendu` n'est pas exécuté sur le poste (`mmdc` absent) : la CI l'exécute ; aucun diagramme n'est modifié.
+Contrôles locaux du 2026-12-02 : `node --test scripts/*.test.mjs` 128 tests ; `node scripts/verifier-docs.mjs` sans erreur ni avertissement ; `node scripts/verifier-nommage.mjs` 0 violation ; `openspec validate aligner-documentation-postgres-registre-outillage --strict` valide. `node scripts/verifier-docs.mjs --rendu` n'est pas exécuté sur le poste (`mmdc` absent) : la CI l'exécute ; aucun diagramme n'est modifié.
 
 Essais d'injection (écart ajouté, contrôle lancé, fichier restauré) : une ligne citant `postgres:19` ajoutée au guide de déploiement → `ERREUR … tag postgres:19 cité, compose.yaml porte postgres:18` ; `borner-imports-inventaire` retiré de la ligne `inventaire-sbom` du registre → `ERREUR … changement actif borner-imports-inventaire absent de la ligne de la capacité inventaire-sbom` ; « Changements actifs | 21 » changé en 20 → `ERREUR … annonce 20 pour 21 dans le dépôt`.
 

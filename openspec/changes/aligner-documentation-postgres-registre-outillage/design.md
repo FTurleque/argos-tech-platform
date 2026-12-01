@@ -132,9 +132,11 @@ Voir proposal.md, « Écarts constatés ».
 
 | Constat | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| AUD-DOC-30 | unitaire (script) | tests RI-4 (tag égal accepté, tag différent relevé, tag hors Markdown sans objet) ; `verifier-docs` vert sur le dépôt ; essai d'injection d'un `postgres:19` dans un guide | à écrire |
-| AUD-DOC-31 | unitaire (script) | tests RI-5 et RI-6 (changement absent, nombre faux, nom archivé absent) ; `verifier-docs` vert après la mise à jour du registre ; essai d'injection | à écrire |
-| AUD-DOC-32 | revue | sections relues contre `.claude/settings.json` ; `git check-ignore docs/rapport-supervisor/x.md` | à faire |
+| AUD-DOC-30 | unitaire (script) | tests RI-4 (tag égal accepté, tag différent relevé, nom composé et port ignorés, CRLF) ; `verifier-docs` vert sur le dépôt ; essai d'injection d'un `postgres:19` dans un guide, consigné sous « Preuves » de tasks.md | réalisée |
+| AUD-DOC-31 | unitaire (script) | tests RI-5 et RI-6 (changement absent, nombre faux, nom absent ou périmé, ligne répétée) ; `verifier-docs` vert après la mise à jour du registre ; essais d'injection consignés sous « Preuves » | réalisée |
+| AUD-DOC-32 | revue | sections relues contre `.claude/settings.json` et `.claude/supervisor.config.json` ; `git check-ignore -v docs/rapport-supervisor/rapport-x.md` | réalisée |
+
+Le branchement de `verifier-docs` (lecture des fichiers, filtre README racine et `docs/`) n'a pas de test automatique : le script ne s'importe pas sans lancer le contrôle ; les essais d'injection tiennent lieu de preuve.
 
 ## Documentation durable impactée
 

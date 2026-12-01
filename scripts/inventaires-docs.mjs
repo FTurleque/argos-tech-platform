@@ -140,7 +140,7 @@ export function versionPostgresDeCompose(texteCompose) {
 export function ecartsTagsPostgres(texte, versionCompose) {
   const ecarts = [];
   texte.split('\n').forEach((ligne, rang) => {
-    for (const tag of ligne.matchAll(/\bpostgres:(\d{1,2})(?!\d)/g)) {
+    for (const tag of ligne.matchAll(/(?<![\w-])postgres:(\d{1,2})(?!\d)/g)) {
       if (tag[1] !== versionCompose) {
         ecarts.push({ ligne: rang + 1, message: `tag postgres:${tag[1]} cité, compose.yaml porte postgres:${versionCompose}` });
       }
@@ -152,12 +152,63 @@ export function ecartsTagsPostgres(texte, versionCompose) {
 const LIGNE_CAPACITE = /^\| `([a-z0-9-]+)` \| `[A-Z]+` \|/;
 const LIGNE_INVENTAIRE = /^\| (Specs de référence|Changements actifs|Changements archivés) \| (\d+) \| (.*)$/;
 
-/** Écarts d'un nombre et d'une liste de noms d'une ligne d'inventaire contre les noms du dépôt. */
-function ecartsInventaire(libelle, nombre, detail, noms) {
+/** Lignes rangées par clé (`cle(ligne)` rend undefined pour une ligne sans objet) ; une clé vue deux fois est un écart. */
+function lignesParCle(lignes, cle, nature, ecarts) {
+  const table = new Map();
+  for (const ligne of lignes) {
+    const valeur = cle(ligne);
+    if (valeur === undefined) continue;
+    if (table.has(valeur)) ecarts.push(`${nature} « ${valeur} » listé deux fois dans le registre`);
+    table.set(valeur, ligne);
+  }
+  return table;
+}
+
+/** Noms entre accents graves d'une cellule, hors parenthèses (qui portent des capacités ou des exigences). */
+function nomsListes(cellule) {
+  return [...cellule.replace(/\([^)]*\)/g, '').matchAll(/`([^`]+)`/g)].map((nom) => nom[1]);
+}
+
+/** RI-5 : les changements actifs figurent à la ligne de leur capacité, et seuls des changements actifs y sont « en cours ». */
+function ecartsLignesCapacites(lignes, depot) {
   const ecarts = [];
-  if (Number(nombre) !== noms.length) ecarts.push(`« ${libelle} » annonce ${nombre} pour ${noms.length} dans le dépôt`);
-  for (const nom of noms) {
-    if (!detail.includes(`\`${nom}\``)) ecarts.push(`« ${libelle} » ne cite pas \`${nom}\``);
+  const capacites = lignesParCle(lignes, (ligne) => LIGNE_CAPACITE.exec(ligne)?.[1], 'capacité', ecarts);
+  for (const { nom, capacites: touchees } of depot.actifs) {
+    for (const capacite of touchees) {
+      if (!capacites.has(capacite)) ecarts.push(`capacité ${capacite} sans ligne dans le registre (changement actif ${nom})`);
+      else if (!capacites.get(capacite).includes(`\`${nom}\``)) {
+        ecarts.push(`changement actif ${nom} absent de la ligne de la capacité ${capacite}`);
+      }
+    }
+  }
+  const actifs = depot.actifs.map((actif) => actif.nom);
+  for (const [capacite, ligne] of capacites) {
+    for (const perime of ligne.matchAll(/`([^`]+)` \(en cours/g)) {
+      if (!actifs.includes(perime[1])) ecarts.push(`\`${perime[1]}\` cité « en cours » à la capacité ${capacite} sans être un changement actif`);
+    }
+  }
+  return ecarts;
+}
+
+/** RI-6 : nombre et noms du tableau d'inventaire OpenSpec contre ceux du dépôt, noms absents ou périmés compris. */
+function ecartsTableauInventaire(lignes, depot) {
+  const ecarts = [];
+  const inventaire = lignesParCle(lignes, (ligne) => LIGNE_INVENTAIRE.exec(ligne)?.[1], 'ligne', ecarts);
+  const attendus = [
+    ['Specs de référence', depot.specs],
+    ['Changements actifs', depot.actifs.map((actif) => actif.nom)],
+    ['Changements archivés', depot.archives],
+  ];
+  for (const [libelle, noms] of attendus) {
+    if (!inventaire.has(libelle)) {
+      ecarts.push(`ligne « ${libelle} » absente du tableau d'inventaire OpenSpec`);
+      continue;
+    }
+    const [, , nombre, detail] = LIGNE_INVENTAIRE.exec(inventaire.get(libelle));
+    const cites = nomsListes(detail);
+    if (Number(nombre) !== noms.length) ecarts.push(`« ${libelle} » annonce ${nombre} pour ${noms.length} dans le dépôt`);
+    for (const nom of noms.filter((attendu) => !cites.includes(attendu))) ecarts.push(`« ${libelle} » ne cite pas \`${nom}\``);
+    for (const nom of cites.filter((cite) => !noms.includes(cite))) ecarts.push(`« ${libelle} » cite \`${nom}\`, absent du dépôt`);
   }
   return ecarts;
 }
@@ -169,26 +220,5 @@ function ecartsInventaire(libelle, nombre, detail, noms) {
  */
 export function ecartsRegistre(texte, depot) {
   const lignes = texte.split('\n').map((ligne) => ligne.trimEnd());
-  const capacites = new Map(lignes.map((ligne) => [LIGNE_CAPACITE.exec(ligne)?.[1], ligne]).filter(([nom]) => nom));
-  const ecarts = [];
-  for (const { nom, capacites: touchees } of depot.actifs) {
-    for (const capacite of touchees) {
-      if (!capacites.has(capacite)) ecarts.push(`capacité ${capacite} sans ligne dans le registre (changement actif ${nom})`);
-      else if (!capacites.get(capacite).includes(`\`${nom}\``)) {
-        ecarts.push(`changement actif ${nom} absent de la ligne de la capacité ${capacite}`);
-      }
-    }
-  }
-  const inventaire = new Map(lignes.map((ligne) => LIGNE_INVENTAIRE.exec(ligne)).filter(Boolean).map((ligne) => [ligne[1], ligne]));
-  const attendus = [
-    ['Specs de référence', depot.specs],
-    ['Changements actifs', depot.actifs.map((actif) => actif.nom)],
-    ['Changements archivés', depot.archives],
-  ];
-  for (const [libelle, noms] of attendus) {
-    const ligne = inventaire.get(libelle);
-    if (!ligne) ecarts.push(`ligne « ${libelle} » absente du tableau d'inventaire OpenSpec`);
-    else ecarts.push(...ecartsInventaire(libelle, ligne[2], ligne[3], noms));
-  }
-  return ecarts;
+  return [...ecartsLignesCapacites(lignes, depot), ...ecartsTableauInventaire(lignes, depot)];
 }

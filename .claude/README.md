@@ -39,10 +39,12 @@ Tout cet outillage est facultatif : aucun fichier de `.github/workflows/` n'appe
 | `archgate` | dépôt git `https://plugins.archgate.dev/archgate.git` |
 | `ai-toolkit-registry` | dépôt GitHub `FTurleque/ai-toolkit-registry` |
 
-| Plugin activé (`enabledPlugins`) | Rôle |
+Rôle de chaque plugin activé (`enabledPlugins`), selon la documentation et les descriptions des plugins, qui ne sont pas versionnées dans ce dépôt :
+
+| Plugin | Rôle |
 |---|---|
-| `archgate@archgate` | gouvernance par les ADR : commande `archgate` (`check`, `review-context`, `adr list`, `adr show`), skills de relecture et de retour d'expérience |
-| `code-supervisor@ai-toolkit-registry` | relecture automatique de fin de tour (sécurité, bugs introduits, duplication, complexité, nommage, conventions) ; ne modifie pas le code ; réglages dans [`supervisor.config.json`](supervisor.config.json) |
+| `archgate@archgate` | gouvernance par les ADR : commande `archgate` (les sous-commandes `check`, `review-context`, `adr list` et `adr show` sont celles que `permissions.allow` autorise) et skills de relecture et de retour d'expérience |
+| `code-supervisor@ai-toolkit-registry` | relecture automatique de fin de tour (sécurité, bugs introduits, duplication, complexité, nommage, conventions) sans modifier le code ; réglages dans [`supervisor.config.json`](supervisor.config.json) |
 | `openspec@ai-toolkit-registry` | skills du flux OpenSpec (proposer, continuer, appliquer, vérifier, archiver) ; guide : [`guide-openspec-detailed-uml.md`](../docs/specifications/guide-openspec-detailed-uml.md) |
 
 Permissions accordées sans confirmation (`permissions.allow`) : `openspec`, `archgate check`, `archgate review-context`, `archgate adr list`, `archgate adr show`, `git status`, `git diff`, `git log`. Lecture refusée (`permissions.deny`) : `.env`, `.env.*` et `sauvegardes/`.
