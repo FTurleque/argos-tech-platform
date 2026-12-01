@@ -115,7 +115,7 @@ sequenceDiagram
         Store->>Base: en-tête (empreinte comprise)
         Store->>Base: INSERT component … SELECT FROM unnest(…) ON CONFLICT DO NOTHING
         Store->>Base: UPDATE component … FROM unnest(…) WHERE purl IS DISTINCT FROM …
-        Store->>Base: DELETE occurrences du dépôt ; INSERT occurrences … SELECT … JOIN component
+        Store->>Base: DELETE occurrences du dépôt, INSERT occurrences … SELECT … JOIN component
     end
     opt au moins un dépôt écrit
         Store->>Base: reconstituer (union, marqueur de recorrélation)

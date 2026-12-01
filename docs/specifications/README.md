@@ -204,7 +204,7 @@ Les exigences ACC-07 à ACC-10 sont au statut [EXIGENCE] dans la spec de référ
 | | `performance-api-mcp` (PERF-01, PERF-02) | 2 | 6 | 1 (DF-PERF-1) | 2 | 5 |
 | **Total** | | **15** | **53** | **4** | **2** | **52** |
 
-Exigences au statut [PROPOSITION], issues des décisions J1 à J8 du porteur du projet (2026-11-19) ; changement archivé le 2026-11-20. Volets A (collecte et abonnements), B (inventaire) et C (impacts et performance) implémentés puis intégrés le 2026-11-19 (branche `lot18/integration`, migrations V18 à V20) ; vérifications d'intégration faites : `mvn verify` (649 tests), tests de l'IHM, parcours E2E `e2e/tests/chaine-automatisee.spec.ts` (sources et forges simulées) et deux exécutions complètes de `npm --prefix e2e test`. « Tests écrits » compte les scénarios couverts par au moins un test qui passe ; PERF-01-S1 n'est pas atteint : `GET /api/v1/me/veille` reste hors cible (p95 = 533,8 ms sur la branche intégrée, [rapport](../architecture/quality/mesure-performance-api-mcp.md), [PROPOSITION] P-18). Tâche 3.1 décochée : la contrainte INV-C3 n'est pas créée ([PROPOSITION] P-13, à valider). « Questions ouvertes » : Q-PERF-1 et Q-PERF-2 (volume et concurrence de la campagne). Matrice détaillée : [`tasks.md` du changement](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité).
+Exigences au statut [PROPOSITION], issues des décisions J1 à J8 du porteur du projet (2026-11-19) ; changement archivé le 2026-11-20. Volets A (collecte et abonnements), B (inventaire) et C (impacts et performance) implémentés puis intégrés le 2026-11-19 (branche `lot18/integration`, migrations V18 à V20) ; vérifications d'intégration faites : `mvn verify` (649 tests), tests de l'IHM, parcours E2E `e2e/tests/chaine-automatisee.spec.ts` (sources et forges simulées) et deux exécutions complètes de `npm --prefix e2e test`. « Tests écrits » compte les scénarios couverts par au moins un test qui passe ; À l'intégration, PERF-01-S1 n'est pas atteint : `GET /api/v1/me/veille` est hors cible (p95 = 533,8 ms sur la branche intégrée, dépassement consigné sans correction : [DÉCISION] K2, P-18, `/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/proposal.md`) ; la mesure courante est dans le [rapport](../architecture/quality/mesure-performance-api-mcp.md). « Questions ouvertes » : Q-PERF-1 et Q-PERF-2 (volume et concurrence de la campagne). Matrice détaillée : [`tasks.md` du changement](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité). Tâche 3.1 cochée : la contrainte INV-C3 n'est pas créée, l'invariant est vérifié au repos et gardé par le refus 409 des transitions ([DÉCISION] K1, P-13).
 
 ### Couverture du lot 19
 
@@ -302,7 +302,7 @@ Exigences au statut [PROPOSITION], implémentées les 2026-11-26 et 2026-11-27, 
 node scripts/verifier-docs.mjs
 ```
 
-Le script contrôle les liens internes, les blocs Mermaid et les identifiants d'exigences cités ; voir le guide pour le détail et les limites.
+Le script contrôle les liens internes, les chemins cités et leurs ancres de méthode Java, les blocs Mermaid (« ; » des séquences compris, archives de changements incluses), les identifiants d'exigences cités et le statut des tâches citées « cochée » ou « décochée » ; voir le [guide](guide-openspec-detailed-uml.md#ce-que-contrôle-scriptsverifier-docsmjs) pour le détail et les limites.
 
 ### Couverture : déploiement du portail et durcissement des autorisations
 
