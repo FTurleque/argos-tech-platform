@@ -129,11 +129,11 @@ public class AnalyseComplementaireIa implements ComplementaryAnalysis {
     }
 
     private static Contexte contexte(Connection connexion, UUID signalId, List<UUID> impactIds) {
-        List<String> titres = Jdbc.lister(connexion, "SELECT coalesce(title, external_id) FROM signal WHERE id = ?",
+        List<String> titres = Jdbc.lister(connexion, "SELECT coalesce(title, external_id) FROM signal_public WHERE id = ?",
                 Jdbc.parametres(signalId), resultat -> resultat.getString(1));
         String titre = titres.isEmpty() ? "" : titres.get(0);
         List<String> paquets = Jdbc.lister(connexion,
-                "SELECT package_key FROM signal_package WHERE signal_id = ? ORDER BY package_key LIMIT 20",
+                "SELECT package_key FROM signal_paquet_public WHERE signal_id = ? ORDER BY package_key LIMIT 20",
                 Jdbc.parametres(signalId), resultat -> resultat.getString(1));
         Set<UUID> espaces = new LinkedHashSet<>();
         Set<UUID> touches = new LinkedHashSet<>();
@@ -147,7 +147,7 @@ public class AnalyseComplementaireIa implements ComplementaryAnalysis {
         Map<UUID, List<Candidat>> candidats = new LinkedHashMap<>();
         for (UUID espace : espaces) {
             candidats.put(espace, Jdbc.lister(connexion,
-                    "SELECT id, name FROM project WHERE workspace_id = ? AND NOT (id = ANY (?)) ORDER BY name, id LIMIT ?",
+                    "SELECT id, name FROM projet_public WHERE workspace_id = ? AND NOT (id = ANY (?)) ORDER BY name, id LIMIT ?",
                     Jdbc.parametres(espace, new Jdbc.Tableau("uuid", touches), CANDIDATS_MAX),
                     resultat -> new Candidat(resultat.getObject(1, UUID.class), resultat.getString(2))));
         }

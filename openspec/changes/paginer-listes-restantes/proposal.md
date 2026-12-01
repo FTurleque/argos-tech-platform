@@ -34,7 +34,7 @@ Non applicable — chaque comportement complète une capacité existante.
 
 ### Exclu
 
-- Toute migration : les index utiles existent (`project_impact_projet_etat` V20, `project_impact_actifs_recents` V27, `dette_version_composant` V27) ; un index sur `dette_version (workspace_id, fin_support_le)` n'est créé que si la mesure (tâche 4.3) le montre, et son numéro de migration (V34) n'est réservé qu'à ce moment ; aucun numéro n'est réservé par ce changement [DÉCISION — porteur du projet, 2026-11-29, Q-4 ; design.md, D6].
+- Toute migration autre que l'index des avis impactants (`V34`, `project_impact_actifs_avis`, requis par la mesure de « Ma veille ») : un index sur `dette_version (workspace_id, fin_support_le)` n'est créé que si la mesure (tâche 4.3) le montre, et son numéro de migration n'est réservé qu'à ce moment [DÉCISION — porteur du projet, 2026-11-29, Q-4 ; design.md, D6].
 - Listes bornées par la configuration (abonnements, vues, membres, sources) : hors périmètre d'ADR-0040 [EXISTANT — ADR-0040 (Proposé), « Périmètre »].
 - Recherche (`page`/`taille`/`elements`) et listes bornées par `limite` (alertes, fiches, actualités) : formats conservés [DÉCISION — porteur du projet, 2026-11-26, rappelée par ADR-0040].
 - Fiches réglementaires validées lues par « Ma veille » sans borne (`VeilleProfilsResource.fichesValidees`) : leur nombre suit des validations humaines par espace ; signalé en écart, non traité ici [PROPOSITION].
@@ -80,7 +80,7 @@ Non applicable — chaque comportement complète une capacité existante.
 
 - **Composants** (noms de arc42 §5) : API & Security (`RadarResource`, `WatchResource`, `api.veille`, `SignauxAbonnements`), impact-engine (`ImpactQueries`, `RadarProjets`), mcp-server (`OutilsProjets`, `OutilsSecurite`), Vue.js 3 SPA (client du radar).
 - **Contrats d'interface** : deux ruptures OpenAPI (`/dettes`, `/me/watch`) ; instantané OpenAPI de l'IHM régénéré ; outils MCP : schéma inchangé, ordre de `get_security_alerts` filtré par projet modifié (plus récents d'abord, Q-2) ; `GET /api/v1/me/veille` : schéma inchangé, `total` corrigé.
-- **Données et persistance** : aucune migration ; requêtes nouvelles sous la RLS existante ; un index des dettes (V34, numéro non réservé) seulement si la mesure le montre [DÉCISION — porteur du projet, 2026-11-29, Q-4].
+- **Données et persistance** : `V34` crée un index partiel de `project_impact` (avis impactants), sans donnée ni politique modifiée ; requêtes nouvelles sous la RLS existante ; un index des dettes (numéro non réservé) seulement si la mesure le montre [DÉCISION — porteur du projet, 2026-11-29, Q-4].
 - **Sécurité, confidentialité, droits** : aucun droit nouveau ; lectures toujours sous `ContexteBase.duCompte` et limitées aux espaces de l'appelant (COR-08, PRF-05).
 - **Exploitation et observabilité** : mesure de `get_project_context` et de « Ma veille » par la campagne de performance (PERF-02).
 - **Documentation durable à mettre à jour** : fiches `/docs/specifications/performance-api-mcp.md`, `/docs/specifications/profils-veille.md`, `/docs/specifications/radar-standards.md`, `/docs/specifications/abonnements-veille.md`, `/docs/specifications/serveur-mcp.md` ; arc42 §8.10 ; inventaire des diagrammes si un diagramme change.

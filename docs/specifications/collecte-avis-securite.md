@@ -57,6 +57,7 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 |---|---|---|---|
 | OSV est la source principale ; les autres enrichissent | COL-01, COL-04 | ADR-0010 | [PROPOSITION] |
 | Un avis = un signal logique ; les modifications sont historisées | COL-03 | arc42 §6.1 ; baseline v2.3 §4 | [PROPOSITION] |
+| L'historique des versions est borné : au-delà de 365 jours (`argos.conservation.versions-avis`), restent la version courante, les versions précédentes (COL-03-S2) et les versions citées par un impact | EXP-26 (fiche [`exploitation-plateforme`](exploitation-plateforme.md)) | AUD-PER-35 ; durée : décision du porteur du projet, 2026-11-29 | [PROPOSITION] — [`completer-conservation-donnees`](/openspec/changes/completer-conservation-donnees/proposal.md) |
 | Un signal conserve sa provenance complète | COL-02 | arc42 §4.2 P3 | [PROPOSITION] |
 | Le curseur n'avance qu'après persistance durable | COL-05 | arc42 §6.3 | [PROPOSITION] |
 | Retry borné, `Retry-After` respecté, erreurs permanentes distinguées | COL-06 | arc42 §6.3, §8.5 | [PROPOSITION] |

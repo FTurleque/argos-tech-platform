@@ -67,25 +67,42 @@ function operationsAppelees(sources) {
   )
 }
 
-/** Écarts entre les appels des sources et la liste « API seule ». */
-function ecartsApiSeule(sources, { prefixes, operations }) {
-  const cites = cheminsLitteraux(sources).map(({ chemin }) => gabarit(chemin))
-  const appelees = operationsAppelees(sources)
+/** Opérations du contrat dont la famille n'est ni appelée par l'IHM ni listée « API seule ». */
+function operationsOubliees(cites, { prefixes, operations }) {
   const listee = ({ chemin, operation }) =>
     prefixes.some((prefixe) => sousPrefixe(chemin, prefixe)) || operations.includes(operation)
   const famillesAppelees = new Set(cites.filter((chemin) => chemin.startsWith(RACINE_API)).map(famille))
-  const oubliees = OPERATIONS_CONTRAT.filter((entree) => !famillesAppelees.has(famille(entree.chemin)) && !listee(entree))
-  const perimes = [
-    ...prefixes.filter((prefixe) => !OPERATIONS_CONTRAT.some(({ chemin }) => sousPrefixe(chemin, prefixe))),
-    ...operations.filter((operation) => !OPERATIONS_CONTRAT.some((entree) => entree.operation === operation)),
-  ]
+  return OPERATIONS_CONTRAT.filter((entree) => !famillesAppelees.has(famille(entree.chemin)) && !listee(entree)).map(
+    ({ operation }) => `${operation} : ni appelée par l'IHM ni listée « API seule »`,
+  )
+}
+
+/** Préfixes et opérations listés « API seule » que l'IHM appelle pourtant. */
+function listesMaisAppeles(sources, cites, { prefixes, operations }) {
+  const appelees = operationsAppelees(sources)
   return [
-    ...oubliees.map(({ operation }) => `${operation} : ni appelée par l'IHM ni listée « API seule »`),
     ...prefixes
       .filter((prefixe) => cites.some((chemin) => sousPrefixe(chemin, prefixe)))
       .map((prefixe) => `${prefixe} : listé « API seule » et appelé par l'IHM`),
     ...operations.filter((operation) => appelees.has(operation)).map((operation) => `${operation} : listée « API seule » et appelée`),
-    ...perimes.map((entree) => `${entree} : listé « API seule » sans opération au contrat`),
+  ]
+}
+
+/** Préfixes et opérations listés « API seule » sans opération correspondante au contrat. */
+function listesPerimes({ prefixes, operations }) {
+  return [
+    ...prefixes.filter((prefixe) => !OPERATIONS_CONTRAT.some(({ chemin }) => sousPrefixe(chemin, prefixe))),
+    ...operations.filter((operation) => !OPERATIONS_CONTRAT.some((entree) => entree.operation === operation)),
+  ].map((entree) => `${entree} : listé « API seule » sans opération au contrat`)
+}
+
+/** Écarts entre les appels des sources et la liste « API seule ». */
+function ecartsApiSeule(sources, apiSeule) {
+  const cites = cheminsLitteraux(sources).map(({ chemin }) => gabarit(chemin))
+  return [
+    ...operationsOubliees(cites, apiSeule),
+    ...listesMaisAppeles(sources, cites, apiSeule),
+    ...listesPerimes(apiSeule),
   ]
 }
 

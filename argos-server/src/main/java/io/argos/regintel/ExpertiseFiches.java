@@ -18,6 +18,7 @@ import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
 
+import io.argos.catalog.dictionnaire.LectureDomaines;
 import io.argos.scm.DemandesEvolution;
 import io.argos.scm.ProprietaireNonAdmis;
 import io.argos.scm.ProprietairesAdmis;
@@ -56,6 +57,9 @@ public class ExpertiseFiches {
      */
     public record Correction(String resume, LocalDate dateEffet, Boolean dateEffetAConfirmer, List<String> domaines) {
     }
+
+    @Inject
+    LectureDomaines domainesMetier;
 
     @Inject
     ContexteBase base;
@@ -280,7 +284,7 @@ public class ExpertiseFiches {
     }
 
     /** Remplace les domaines ; l'expert doit rester expert d'au moins un domaine retenu. */
-    private static void remplacerDomaines(Connection connexion, FicheAnalyse fiche, Set<String> avant, Set<String> apres) {
+    private void remplacerDomaines(Connection connexion, FicheAnalyse fiche, Set<String> avant, Set<String> apres) {
         exigerDomainesDeLExpert(connexion, fiche, apres);
         // Ajouts avant retraits : l'expert reste expert de la fiche pendant tout le remplacement (politique
         // fiche_domaine_retrait réévaluée à chaque instruction) ; chaque ligne touchée est contrôlée.
@@ -300,23 +304,16 @@ public class ExpertiseFiches {
         }
     }
 
-    /** Existence d'un domaine dans l'espace, et expertise de l'appelant sur ce domaine. */
-    private record DomaineRetenu(boolean existe, boolean expert) {
-    }
-
     /** Chaque domaine retenu existe dans l'espace, et l'appelant est expert d'au moins l'un d'eux. */
-    private static void exigerDomainesDeLExpert(Connection connexion, FicheAnalyse fiche, Set<String> apres) {
+    private void exigerDomainesDeLExpert(Connection connexion, FicheAnalyse fiche, Set<String> apres) {
         boolean expertRetenu = false;
         for (String domaine : apres) {
-            DomaineRetenu retenu = Jdbc.unique(connexion,
-                    "SELECT EXISTS (SELECT 1 FROM domaine_metier WHERE espace_id = ? AND code = ?), argos_expert_domaine(?, ?)",
-                    Jdbc.parametres(fiche.espaceId(), domaine, fiche.espaceId(), domaine),
-                    resultat -> new DomaineRetenu(resultat.getBoolean(1), resultat.getBoolean(2))).orElseThrow();
-            if (!retenu.existe()) {
+            if (!domainesMetier.existe(connexion, fiche.espaceId(), domaine)) {
                 throw new DonneeInvalide("DOMAINE_INCONNU", "Le domaine « " + domaine + " » n'existe pas dans l'espace.",
                         "domaines");
             }
-            expertRetenu |= retenu.expert();
+            expertRetenu |= Jdbc.unique(connexion, "SELECT argos_expert_domaine(?, ?)",
+                    Jdbc.parametres(fiche.espaceId(), domaine), resultat -> resultat.getBoolean(1)).orElse(false);
         }
         if (!expertRetenu) {
             throw new RegleViolee("EXPERT_DU_DOMAINE_REQUIS",

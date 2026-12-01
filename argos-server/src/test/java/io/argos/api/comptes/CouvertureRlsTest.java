@@ -66,6 +66,17 @@ class CouvertureRlsTest {
     @Inject
     ContexteBase base;
 
+    /** Vue accordée à argos_app qui lit une table cloisonnée → comptage de ses lignes. */
+    private static final Map<String, String> VUES_CLOISONNEES = Map.of(
+            "actualite_public", "SELECT count(*) FROM actualite_public",
+            "compte_nom_public", "SELECT count(*) FROM compte_nom_public",
+            "composant_public", "SELECT count(*) FROM composant_public",
+            "espace_nom_public", "SELECT count(*) FROM espace_nom_public",
+            "projet_public", "SELECT count(*) FROM projet_public");
+
+    /** Vue accordée à argos_app qui lit une donnée de référence globale. */
+    private static final String VUE_GLOBALE = "signal_public";
+
     /** État RLS d'une table accessible à argos_app. */
     record Table(String nom, boolean rls, boolean politique, boolean perimetre, boolean lecture) {
     }
@@ -137,6 +148,48 @@ class CouvertureRlsTest {
         }
         assertEquals(Map.of(), visiblesSansContexte, "lignes visibles sous argos_app sans contexte");
         assertTrue(peuplees >= 3, "au moins espace, appartenance et invitation contiennent des lignes");
+    }
+
+    /**
+     * Les vues publiées s'exécutent avec les droits de l'appelant (security_invoker) : sous argos_app, la RLS de leurs
+     * tables s'applique comme à une lecture directe, et une vue lisible sans contexte ne rend aucune ligne cloisonnée.
+     */
+    @Test
+    void lesVuesAppliquentLaRlsDeLAppelant() throws SQLException {
+        String espace = Api.creerEspace("alice", "Espace couverture des vues");
+        assertTrue(compterEnProprietaire("SELECT count(*) FROM espace_nom_public") > 0, "au moins " + espace);
+        List<String> sansDroitsDeLAppelant = lireNoms("""
+                SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relkind = 'v'
+                  AND NOT coalesce('security_invoker=true' = ANY (c.reloptions), false)
+                ORDER BY c.relname
+                """);
+        assertEquals(List.of(), sansDroitsDeLAppelant, "vue sans security_invoker");
+
+        List<String> accordees = lireNoms("""
+                SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relkind = 'v' AND has_table_privilege('argos_app', c.oid, 'SELECT')
+                ORDER BY c.relname
+                """);
+        Set<String> attendues = new TreeSet<>(VUES_CLOISONNEES.keySet());
+        attendues.add(VUE_GLOBALE);
+        assertEquals(List.copyOf(attendues), accordees,
+                "vues accordées à argos_app : celles lues sous le contexte d'un utilisateur");
+        for (Map.Entry<String, String> vue : VUES_CLOISONNEES.entrySet()) {
+            assertEquals(0L, (long) base.executer(SANS_CONTEXTE, connexion -> compter(connexion, vue.getValue())),
+                    vue.getKey());
+        }
+    }
+
+    private List<String> lireNoms(String sql) throws SQLException {
+        List<String> noms = new ArrayList<>();
+        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement(sql);
+                ResultSet resultat = requete.executeQuery()) {
+            while (resultat.next()) {
+                noms.add(resultat.getString(1));
+            }
+        }
+        return noms;
     }
 
     /** Le rôle et l'espace courant transmis à la base ne survivent pas à la transaction. */

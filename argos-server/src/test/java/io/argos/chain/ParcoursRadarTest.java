@@ -95,8 +95,8 @@ class ParcoursRadarTest {
                 .body("echeances[0].version", equalTo("14"))
                 .body("echeances[0].date", equalTo(aujourdhui.toString()));
         Api.enTantQue("karim").get(base + "/dettes").then().statusCode(200)
-                .body("$", hasSize(1)).body("[0].projet", equalTo("Portail agent"))
-                .body("[0].versionStandard", equalTo("17"));
+                .body("items", hasSize(1)).body("items[0].projet", equalTo("Portail agent"))
+                .body("items[0].versionStandard", equalTo("17"));
         Api.enTantQue("karim").get("/api/v1/alertes").then().statusCode(200)
                 .body("findAll { it.nature == 'RAPPEL' }", hasSize(1))
                 .body("find { it.nature == 'RAPPEL' }.titre",

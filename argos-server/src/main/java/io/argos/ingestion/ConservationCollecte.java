@@ -1,14 +1,9 @@
 package io.argos.ingestion;
 
-import java.time.Instant;
-
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 
-import io.argos.commun.Conversions;
-import io.argos.conservation.RegleConservation;
+import io.argos.conservation.RegleParEtapes;
 import io.argos.conservation.RegleParHorodatage;
-import io.argos.conservation.SuppressionParLots;
 
 /**
  * Règles de conservation des traces de la collecte des avis (ADR-0041, EXP-17) : synchronisations terminées et leurs
@@ -40,25 +35,15 @@ public final class ConservationCollecte {
     private ConservationCollecte() {
     }
 
-    /** Synchronisations terminées et leurs tentatives ({@code argos.conservation.synchronisations}). */
+    /**
+     * Synchronisations terminées et leurs tentatives ({@code argos.conservation.synchronisations}) : les tentatives
+     * d'abord (clé étrangère sans cascade), puis les synchronisations sans tentative.
+     */
     @ApplicationScoped
-    public static class Synchronisations implements RegleConservation {
+    public static class Synchronisations extends RegleParEtapes {
 
-        @Inject
-        SuppressionParLots suppression;
-
-        @Override
-        public String nom() {
-            return "synchronisations";
-        }
-
-        /** Les tentatives d'abord (clé étrangère sans cascade), puis les synchronisations sans tentative. */
-        @Override
-        public long purger(Instant limite) {
-            Object horodatage = Conversions.utc(limite);
-            long tentatives = suppression.supprimer(SUPPRESSION_TENTATIVES, horodatage);
-            long synchronisations = suppression.supprimer(SUPPRESSION_SYNCHRONISATIONS, horodatage);
-            return tentatives + synchronisations;
+        public Synchronisations() {
+            super("synchronisations", SUPPRESSION_TENTATIVES, SUPPRESSION_SYNCHRONISATIONS);
         }
     }
 

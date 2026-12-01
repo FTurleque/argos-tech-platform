@@ -99,9 +99,8 @@ public class PurgesConservation {
     }
 
     /**
-     * Point d'isolation de la tâche planifiée : un échec d'accès à la base pour une règle ({@code ErreurBase} ou
-     * {@link IllegalStateException} d'un store) est journalisé avec sa cause et compté, sans empêcher les règles
-     * suivantes.
+     * Point d'isolation de la tâche planifiée : un échec d'accès à la base pour une règle ({@code ErreurBase}) est
+     * journalisé avec sa cause et compté, sans empêcher les règles suivantes.
      */
     private Bilan appliquer(RegleConservation regle, Instant limite) {
         try {

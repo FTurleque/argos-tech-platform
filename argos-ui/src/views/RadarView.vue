@@ -15,13 +15,14 @@ import {
   fetchSuggestions,
   HORIZONS,
   type DecisionSuggestion,
-  type DetteVersion,
   type EntreeReferentiel,
   type Horizon,
+  type PageDettes,
   type Radar,
   type SuggestionReferentiel,
 } from '../api/radar'
 import { messageEchec } from '../contenu/alimentation'
+import DettesVersion from '../contenu/DettesVersion.vue'
 import { MENTION_IA } from '../contenu/resume-ia'
 
 const LIBELLES_HORIZON: Readonly<Record<Horizon, string>> = { '30j': '30 jours', '6m': '6 mois', '1a': '1 an' }
@@ -40,8 +41,9 @@ const erreurEspace = ref('')
 const horizon = ref<Horizon>('30j')
 const radar = ref<Radar | undefined>(undefined)
 const erreurRadar = ref('')
-const dettes = ref<DetteVersion[]>([])
+const dettes = ref<PageDettes | undefined>(undefined)
 const erreurDettes = ref('')
+const chargementDettes = ref(false)
 const standards = ref<EntreeReferentiel[]>([])
 const erreurStandards = ref('')
 const suggestions = ref<SuggestionReferentiel[]>([])
@@ -78,17 +80,25 @@ function chargerStandards(): Promise<void> {
   return section(() => fetchStandards(espaceId.value, annulation.signal), (valeur) => (standards.value = valeur), erreurStandards)
 }
 
+/** Lit une page des dettes ; la page déjà affichée le reste pendant la lecture. */
+async function chargerDettes(page: number): Promise<void> {
+  chargementDettes.value = true
+  await section(() => fetchDettes(espaceId.value, page, annulation.signal), (valeur) => (dettes.value = valeur), erreurDettes)
+  chargementDettes.value = false
+}
+
 async function charger(): Promise<void> {
   annulation.abort()
   annulation = new AbortController()
   espace.value = undefined
   radar.value = undefined
+  dettes.value = undefined
   issueDecision.value = ''
   erreurDecision.value = ''
   await Promise.all([
     section(() => fetchEspace(espaceId.value, annulation.signal), (valeur) => (espace.value = valeur), erreurEspace),
     chargerEcheances(),
-    section(() => fetchDettes(espaceId.value, annulation.signal), (valeur) => (dettes.value = valeur), erreurDettes),
+    chargerDettes(0),
     chargerStandards(),
     section(() => fetchSuggestions(espaceId.value, annulation.signal), (valeur) => (suggestions.value = valeur), erreurSuggestions),
   ])
@@ -152,17 +162,7 @@ onBeforeUnmount(() => annulation.abort())
   <section class="card" aria-labelledby="titre-dettes">
     <h2 id="titre-dettes">Dettes de version</h2>
     <p v-if="erreurDettes" class="status status-down" role="alert">{{ erreurDettes }}</p>
-    <p v-else-if="dettes.length === 0" class="muted">Aucune dette de version.</p>
-    <ul v-else data-liste="dettes">
-      <li v-for="dette in dettes" :key="dette.id">
-        <RouterLink :to="`/inventaire/${dette.projetId}`">{{ dette.projet ?? dette.projetId }}</RouterLink> :
-        {{ dette.cle }} {{ dette.version }}
-        <span class="muted">
-          <template v-if="dette.finSupport"> · fin de support le {{ dette.finSupport }}</template>
-          <template v-if="dette.versionStandard"> · standard de l’espace : {{ dette.versionStandard }}</template>
-        </span>
-      </li>
-    </ul>
+    <DettesVersion v-else-if="dettes" :page="dettes" :chargement="chargementDettes" @page="chargerDettes" />
   </section>
 
   <section class="card" aria-labelledby="titre-referentiel">

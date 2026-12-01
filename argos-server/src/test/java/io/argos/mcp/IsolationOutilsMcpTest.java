@@ -74,9 +74,9 @@ class IsolationOutilsMcpTest {
     void chaqueOutilEtChaqueArgumentDIdentifiantFigurentDansLaMatrice() throws IOException {
         Map<String, List<String>> appels = lire().stream()
                 .collect(Collectors.groupingBy(Appel::outil, Collectors.mapping(Appel::arguments, Collectors.toList())));
-        ExtractableResponse<Response> liste = Mcp.lister(MEMBRE);
-        List<Map<String, Object>> outils = liste.path("result.tools");
-        assertFalse(outils.isEmpty(), liste.asString());
+        ExtractableResponse<Response> reponseDesOutils = Mcp.lister(MEMBRE);
+        List<Map<String, Object>> outils = reponseDesOutils.path("result.tools");
+        assertFalse(outils.isEmpty(), reponseDesOutils.asString());
         Map<String, Set<String>> annonces = outils.stream().collect(Collectors.toMap(
                 outil -> (String) outil.get("name"), IsolationOutilsMcpTest::arguments));
 

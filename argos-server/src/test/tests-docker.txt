@@ -6,11 +6,14 @@ io/argos/aigateway/PasserelleIaTest.java
 io/argos/alerting/AdresseVerifieeTest.java
 io/argos/alerting/AlertesImpactsTraitesTest.java
 io/argos/alerting/AlertesTest.java
+io/argos/alerting/ConservationAlertesTest.java
 io/argos/alerting/EchecSmtpTest.java
+io/argos/alerting/EnvoiAlertesEtapesTest.java
 io/argos/alerting/RappelsOpportunitesTest.java
 io/argos/alerting/RelaisMuetTest.java
 io/argos/api/CompressionReponsesTest.java
 io/argos/api/ContratClientIhmTest.java
+io/argos/api/DettesEtVeillePagineesTest.java
 io/argos/api/ListesPagineesTest.java
 io/argos/api/OpenApiContractTest.java
 io/argos/api/ParametresPaginationTest.java
@@ -46,6 +49,7 @@ io/argos/api/veille/VeilleAbonnementsPersonnelsTest.java
 io/argos/api/veille/VeilleLectureGroupeeTest.java
 io/argos/api/veille/VeillePagineeTest.java
 io/argos/api/veille/VeilleProfilsTest.java
+io/argos/api/veille/VeilleTotalExactTest.java
 io/argos/architecture/ConservationCompleteTest.java
 io/argos/artefact/ArtefactEmpaqueteIT.java
 io/argos/audit/JournauxAuditTest.java
@@ -92,6 +96,9 @@ io/argos/chain/VeilleWebTest.java
 io/argos/commun/ContexteBaseTransactionTest.java
 io/argos/commun/JdbcTest.java
 io/argos/conservation/ConservationTest.java
+io/argos/conservation/PlansDesPurgesTest.java
+io/argos/impact/AvisImpactantsTest.java
+io/argos/impact/ConservationImpactsResolusTest.java
 io/argos/impact/SuggestionsRadarTest.java
 io/argos/mcp/AuthentificationMcpTest.java
 io/argos/mcp/CloisonnementMcpTest.java
@@ -100,6 +107,7 @@ io/argos/mcp/ContratOutilsMcpTest.java
 io/argos/mcp/ErreursOutilsMcpTest.java
 io/argos/mcp/HorlogeMcpTest.java
 io/argos/mcp/IsolationOutilsMcpTest.java
+io/argos/mcp/LecturesBorneesParProjetTest.java
 io/argos/mcp/LimiteDebitMcpTest.java
 io/argos/mcp/OutilsConsultationMcpTest.java
 io/argos/mcp/RechercheMcpTest.java
@@ -112,7 +120,9 @@ io/argos/projectintel/CollecteImmediateTest.java
 io/argos/projectintel/ParcoursActiviteTest.java
 io/argos/regintel/CollecteReglementaireTest.java
 io/argos/releaseradar/CalendrierCyclesDeVieTest.java
+io/argos/signal/ConservationVersionsAvisTest.java
 io/argos/signal/web/CollecteWebTest.java
 io/argos/testsupport/NettoyageBaseTest.java
+io/argos/vulnintel/RattrapageEnrichissementTest.java
 io/argos/workspace/EspacesServiceTest.java
 io/argos/workspace/PreferencesServiceTest.java

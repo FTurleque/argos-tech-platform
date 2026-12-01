@@ -2,6 +2,7 @@ package io.argos.impact;
 
 import java.sql.Array;
 import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -30,6 +31,8 @@ import io.argos.commun.ContexteBase;
 import io.argos.commun.Conversions;
 import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
+import io.argos.commun.Page;
+import io.argos.commun.Pagination;
 import io.argos.execution.PublicationAsynchrone;
 import io.argos.observabilite.ErreursImprevues;
 
@@ -248,20 +251,32 @@ public class RadarProjets {
         }
     }
 
-    /** Dettes de version de l'espace visibles du compte (RLS, ADR-0016). */
-    public List<DetteVersion> dettes(UUID compteId, UUID espaceId) {
-        return contexteBase.executer(ContexteBase.Contexte.duCompte(compteId), connexion -> Jdbc.lister(connexion, """
-                SELECT d.id, d.project_id, p.name, d.cle, d.version, d.cycle, d.fin_support_le, d.version_standard,
-                       d.source, d.cree_le
-                FROM dette_version d JOIN project p ON p.id = d.project_id
-                WHERE d.workspace_id = ? ORDER BY d.fin_support_le, p.name, d.cle
-                """, Jdbc.parametres(espaceId), resultat -> new DetteVersion(resultat.getObject(1, UUID.class),
-                resultat.getObject(2, UUID.class), resultat.getString(3), resultat.getString(4), resultat.getString(5),
-                resultat.getString(6), resultat.getObject(7, LocalDate.class), resultat.getString(8),
-                resultat.getString(9), Conversions.instant(resultat, 10))));
+    /**
+     * Page des dettes de version de l'espace visibles du compte (RLS, ADR-0016, ADR-0040), triées par fin de support,
+     * projet, technologie puis identifiant.
+     */
+    public Page<DetteVersion> dettes(UUID compteId, UUID espaceId, Pagination pagination) {
+        return contexteBase.executer(ContexteBase.Contexte.duCompte(compteId), connexion -> {
+            long total = Jdbc.unique(connexion, "SELECT count(*) FROM dette_version WHERE workspace_id = ?",
+                    Jdbc.parametres(espaceId), resultat -> resultat.getLong(1)).orElse(0L);
+            List<DetteVersion> dettes = Jdbc.lister(connexion, """
+                    SELECT d.id, d.project_id, p.name, d.cle, d.version, d.cycle, d.fin_support_le, d.version_standard,
+                           d.source, d.cree_le
+                    FROM dette_version d JOIN projet_public p ON p.id = d.project_id
+                    WHERE d.workspace_id = ? ORDER BY d.fin_support_le, p.name, d.cle, d.id LIMIT ? OFFSET ?
+                    """, Jdbc.parametres(espaceId, pagination.taille(), pagination.decalage()), RadarProjets::detteVersion);
+            return Page.depuis(dettes, pagination, total);
+        });
     }
 
     // ------------------------------------------------------------------ interne
+
+    private static DetteVersion detteVersion(ResultSet resultat) throws SQLException {
+        return new DetteVersion(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class),
+                resultat.getString(3), resultat.getString(4), resultat.getString(5), resultat.getString(6),
+                resultat.getObject(7, LocalDate.class), resultat.getString(8), resultat.getString(9),
+                Conversions.instant(resultat, 10));
+    }
 
     private Map<String, TechnologieSuivie> technologies(UUID espace) {
         Map<String, TechnologieSuivie> parCle = new LinkedHashMap<>();
@@ -301,8 +316,8 @@ public class RadarProjets {
         if (ids.isEmpty()) {
             return noms;
         }
-        jdbc.lister("SELECT id, name FROM project WHERE id = ANY (?)",
-                requete -> requete.setArray(1, requete.getConnection().createArrayOf("uuid", ids.toArray())),
+        jdbc.lister("SELECT id, name FROM projet_public WHERE id = ANY (?)",
+                Jdbc.parametres(new Jdbc.Tableau("uuid", ids)),
                 resultat -> Map.entry(resultat.getObject(1, UUID.class), resultat.getString(2)))
                 .forEach(ligne -> noms.put(ligne.getKey(), ligne.getValue()));
         return noms;

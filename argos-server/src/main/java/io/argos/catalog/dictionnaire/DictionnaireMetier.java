@@ -280,24 +280,24 @@ public class DictionnaireMetier {
                 resultat -> resultat.getInt(1)).orElse(0);
     }
 
-    private static Domaine exiger(Connection connexion, UUID espace, String code) {
+    private Domaine exiger(Connection connexion, UUID espace, String code) {
         return trouver(connexion, espace, code).orElseThrow(() -> new Introuvable(DOMAINE_INTROUVABLE));
     }
 
-    private static Optional<Domaine> trouver(Connection connexion, UUID espace, String code) {
+    private Optional<Domaine> trouver(Connection connexion, UUID espace, String code) {
         return lire(connexion, List.of(espace)).getOrDefault(espace, List.of()).stream()
                 .filter(domaine -> domaine.code().equals(code)).findFirst();
     }
 
     /** Domaines des espaces, avec leurs règles et leurs experts (lus selon le contexte de la connexion). */
-    private static Map<UUID, List<Domaine>> lire(Connection connexion, List<UUID> espaces) {
+    private Map<UUID, List<Domaine>> lire(Connection connexion, List<UUID> espaces) {
         if (espaces.isEmpty()) {
             return Map.of();
         }
         Jdbc.Liaison parEspaces = Jdbc.parametres(new Jdbc.Tableau("uuid", espaces));
         Map<UUID, Map<String, String>> libelles = libelles(connexion, parEspaces);
         Map<CleDomaine, List<Regle>> regles = regles(connexion, parEspaces);
-        Map<CleDomaine, List<Expert>> experts = experts(connexion, parEspaces);
+        Map<CleDomaine, List<Expert>> experts = expertsParDomaine(connexion, parEspaces);
         Map<UUID, List<Domaine>> parEspace = new LinkedHashMap<>();
         libelles.forEach((espace, domaines) -> domaines.forEach((code, libelle) -> parEspace
                 .computeIfAbsent(espace, cle -> new ArrayList<>())
@@ -331,15 +331,28 @@ public class DictionnaireMetier {
         return regles;
     }
 
-    private static Map<CleDomaine, List<Expert>> experts(Connection connexion, Jdbc.Liaison parEspaces) {
+    /** Désignation d'un expert : domaine et compte. */
+    private record Designation(CleDomaine domaine, UUID compteId) {
+    }
+
+    /**
+     * Experts de chaque domaine des espaces, triés par courriel ; ceux sans courriel ou dont le compte n'est pas visible
+     * en dernier. Les courriels sont demandés à {@code workspace} (ADR-0037).
+     */
+    private Map<CleDomaine, List<Expert>> expertsParDomaine(Connection connexion, Jdbc.Liaison parEspaces) {
+        Map<UUID, List<CleDomaine>> domainesParCompte = new LinkedHashMap<>();
+        Jdbc.lister(connexion, "SELECT espace_id, domaine, compte_id FROM expert_domaine WHERE espace_id = ANY (?)", parEspaces,
+                lignes -> new Designation(new CleDomaine(lignes.getObject(1, UUID.class), lignes.getString(2)),
+                        lignes.getObject(3, UUID.class)))
+                .forEach(designation -> domainesParCompte.computeIfAbsent(designation.compteId(), cle -> new ArrayList<>())
+                        .add(designation.domaine()));
+        Map<UUID, String> courriels = new LinkedHashMap<>();
+        membres.courriels(connexion, domainesParCompte.keySet())
+                .forEach(compte -> courriels.put(compte.compteId(), compte.email()));
+        domainesParCompte.keySet().forEach(compteId -> courriels.putIfAbsent(compteId, null));
         Map<CleDomaine, List<Expert>> experts = new LinkedHashMap<>();
-        Jdbc.lister(connexion, """
-                SELECT x.espace_id, x.domaine, x.compte_id, co.email FROM expert_domaine x
-                LEFT JOIN compte co ON co.id = x.compte_id
-                WHERE x.espace_id = ANY (?) ORDER BY x.espace_id, x.domaine, co.email
-                """, parEspaces, lignes -> Map.entry(new CleDomaine(lignes.getObject(1, UUID.class), lignes.getString(2)),
-                        new Expert(lignes.getObject(3, UUID.class), lignes.getString(4))))
-                .forEach(ligne -> experts.computeIfAbsent(ligne.getKey(), cle -> new ArrayList<>()).add(ligne.getValue()));
+        courriels.forEach((compteId, email) -> domainesParCompte.get(compteId)
+                .forEach(domaine -> experts.computeIfAbsent(domaine, cle -> new ArrayList<>()).add(new Expert(compteId, email))));
         return experts;
     }
 }

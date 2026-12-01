@@ -198,7 +198,7 @@ final class ImpactsEnLot {
             return Set.of();
         }
         return new HashSet<>(Jdbc.lister(connexion, """
-                SELECT DISTINCT c.project_id, c.package_key FROM component c
+                SELECT DISTINCT c.project_id, c.package_key FROM composant_public c
                 JOIN unnest(?::uuid[], ?::varchar[]) AS d(project_id, package_key)
                   ON c.project_id = d.project_id AND c.package_key = d.package_key
                 """, requete -> {

@@ -18,6 +18,7 @@ import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import io.argos.catalog.dictionnaire.LectureDomaines;
 import io.argos.aigateway.ReponseIa;
 import io.argos.commun.ContexteBase;
 import io.argos.commun.ContexteBase.Contexte;
@@ -47,10 +48,16 @@ public class FichesEnBase implements FichesReglementaires {
             t.date_effet, t.motif_date_effet, t.codes_ids, t.codes_libelles, t.articles_modifies, t.extrait,
             t.archive, t.collecte_le""";
 
+    private static final String FICHE_PAR_ID = "SELECT " + COLONNES_FICHE
+            + " FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id WHERE f.id = ?";
+
     /** Critères d'une liste de fiches ; chaque critère est facultatif. */
     public record Criteres(UUID espace, String domaine, String etatValidation, LocalDate effetDepuis,
             LocalDate effetJusqua, int limite) {
     }
+
+    @Inject
+    LectureDomaines domainesMetier;
 
     @Inject
     ContexteBase base;
@@ -136,9 +143,7 @@ public class FichesEnBase implements FichesReglementaires {
     }
 
     Optional<FicheAnalyse> lire(Connection connexion, UUID id, boolean avecHistorique) {
-        return Jdbc.unique(connexion, "SELECT " + COLONNES_FICHE
-                + " FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id WHERE f.id = ?", Jdbc.parametres(id),
-                resultat -> fiche(resultat, List.of(), List.of()))
+        return Jdbc.unique(connexion, FICHE_PAR_ID, Jdbc.parametres(id), resultat -> fiche(resultat, List.of(), List.of()))
                 .map(lue -> completer(connexion, List.of(lue), avecHistorique).get(0));
     }
 
@@ -147,7 +152,7 @@ public class FichesEnBase implements FichesReglementaires {
             return fiches;
         }
         Jdbc.Liaison parFiches = Jdbc.parametres(new Jdbc.Tableau("uuid", fiches.stream().map(FicheAnalyse::id).toList()));
-        Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines = domaines(connexion, parFiches);
+        Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines = domaines(connexion, fiches, parFiches);
         Map<UUID, List<FicheAnalyse.EvenementHistorique>> historiques =
                 avecHistorique ? historiques(connexion, parFiches) : Map.of();
         List<FicheAnalyse> resultat = new ArrayList<>();
@@ -163,16 +168,21 @@ public class FichesEnBase implements FichesReglementaires {
         return resultat;
     }
 
-    private static Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines(Connection connexion, Jdbc.Liaison parFiches) {
+    /** Domaines rattachés à chaque fiche, avec les libellés publiés par {@code catalog} (ADR-0037). */
+    private Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines(Connection connexion, List<FicheAnalyse> fiches,
+            Jdbc.Liaison parFiches) {
+        Map<LectureDomaines.CodeDomaine, String> libelles = domainesMetier.libelles(connexion,
+                fiches.stream().map(FicheAnalyse::espaceId).distinct().toList());
         Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines = new LinkedHashMap<>();
         Jdbc.lister(connexion, """
-                SELECT fd.fiche_id, fd.domaine, dm.libelle, fd.origine, fd.confiance, fd.motif FROM fiche_domaine fd
-                LEFT JOIN domaine_metier dm ON dm.espace_id = fd.espace_id AND dm.code = fd.domaine
+                SELECT fd.fiche_id, fd.domaine, fd.espace_id, fd.origine, fd.confiance, fd.motif FROM fiche_domaine fd
                 WHERE fd.fiche_id = ANY (?) ORDER BY fd.fiche_id, fd.domaine
                 """, parFiches, lignes -> {
                     Integer confiance = lignes.getObject(5) == null ? null : lignes.getInt(5);
+                    String libelle = libelles.get(
+                            new LectureDomaines.CodeDomaine(lignes.getObject(3, UUID.class), lignes.getString(2)));
                     return Map.entry(lignes.getObject(1, UUID.class), new FicheAnalyse.DomaineRattache(lignes.getString(2),
-                            lignes.getString(3), lignes.getString(4), confiance, lignes.getString(6)));
+                            libelle, lignes.getString(4), confiance, lignes.getString(6)));
                 }).forEach(ligne -> domaines.computeIfAbsent(ligne.getKey(), ficheId -> new ArrayList<>()).add(ligne.getValue()));
         return domaines;
     }
