@@ -37,12 +37,12 @@ import io.vertx.core.net.TrustOptions;
  * {@link DestinationControlee} et ne fait aucune résolution DNS. Le nom d'hôte d'origine porte l'en-tête
  * {@code Host}, l'indication SNI et la vérification du certificat (identification HTTPS du point de terminaison).
  *
- * <p>Les adresses IP sont essayées dans l'ordre de la résolution contrôlée, la suivante seulement après un échec
- * d'établissement de la connexion TCP (connexion refusée, hôte sans route, délai de connexion), dans le délai global
- * de la récupération (décision D3), mesuré sur l'horloge monotone de la JVM. Le corps est lu en entier dans ce délai,
- * au plus jusqu'à {@code tailleMax + 1} octets, puis la connexion est coupée : la récupération constate le
- * dépassement. À l'échéance, la requête est abandonnée, y compris si elle s'ouvre après, et le transport
- * lève {@link HttpTimeoutException}.
+ * <p>Les adresses IP sont essayées dans l'ordre de la résolution contrôlée, la suivante seulement quand la connexion
+ * à la précédente n'est pas établie (connexion refusée, hôte sans route, ou part du délai accordée à l'adresse
+ * épuisée), dans le délai global de la récupération (décision D3), mesuré sur l'horloge monotone de la JVM. Le corps
+ * est lu en entier dans ce délai, au plus jusqu'à {@code tailleMax + 1} octets, puis la connexion est coupée : la
+ * récupération constate le dépassement. À l'échéance, que la connexion soit établie ou non, la requête est abandonnée,
+ * y compris si elle s'ouvre après, et le transport lève {@link HttpTimeoutException}.
  */
 final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable {
 
@@ -78,7 +78,7 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
             throws IOException, InterruptedException {
         long echeance = System.nanoTime() + delai.toNanos();
         List<InetAddress> adresses = destination.adresses();
-        List<SocketException> echecs = new ArrayList<>();
+        List<Exception> echecs = new ArrayList<>();
         for (int rang = 0; rang < adresses.size(); rang++) {
             long resteMs = resteMillis(echeance);
             if (resteMs <= 0) {
@@ -93,14 +93,24 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
                 echecs.add(echec.echec());
             }
         }
-        if (echecs.isEmpty() || System.nanoTime() - echeance >= 0) {
-            HttpTimeoutException expiration = new HttpTimeoutException("délai dépassé pour " + destination.hote());
-            echecs.forEach(expiration::addSuppressed);
-            throw expiration;
+        throw aucuneConnexion(destination.hote(), echecs, resteMillis(echeance));
+    }
+
+    /**
+     * Erreur à lever quand aucune adresse n'est connectée. C'est un dépassement de délai, auquel tous les échecs sont
+     * joints, s'il ne reste pas de temps ou si la dernière connexion tentée a épuisé le délai accordé (tout le reste
+     * de la récupération, dont le minuteur de Vert.x peut expirer juste avant l'échéance) ; sinon, l'échec TCP de la
+     * dernière adresse, auquel les précédents sont joints.
+     */
+    static IOException aucuneConnexion(String hote, List<Exception> echecs, long resteMs) {
+        if (resteMs > 0 && !echecs.isEmpty()
+                && echecs.get(echecs.size() - 1) instanceof SocketException derniere) {
+            echecs.subList(0, echecs.size() - 1).forEach(derniere::addSuppressed);
+            return derniere;
         }
-        SocketException derniere = echecs.get(echecs.size() - 1);
-        echecs.subList(0, echecs.size() - 1).forEach(derniere::addSuppressed);
-        throw derniere;
+        HttpTimeoutException expiration = new HttpTimeoutException("délai dépassé pour " + hote);
+        echecs.forEach(expiration::addSuppressed);
+        return expiration;
     }
 
     /** Millisecondes restant avant l'échéance, lue sur l'horloge monotone de la JVM ({@code System.nanoTime()}). */
@@ -109,24 +119,26 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
     }
 
     /**
-     * Vrai pour un échec d'établissement de la connexion TCP (connexion refusée, hôte sans route, délai de connexion,
-     * tous des {@link SocketException}) : l'adresse suivante peut alors être essayée. Un échec de la négociation TLS,
-     * dont un certificat non conforme au nom d'hôte, n'en est pas un.
+     * Vrai pour une connexion non établie : l'adresse suivante peut alors être essayée. C'est un échec TCP (connexion
+     * refusée, hôte sans route, délai de connexion du système, tous des {@link SocketException}) ou l'épuisement du
+     * délai accordé à la connexion ({@code RequestOptions.setConnectTimeout}), que Vert.x signale par une
+     * {@link TimeoutException} et mesure jusqu'à la fin de la négociation TLS. Une erreur de cette négociation, dont un
+     * certificat non conforme au nom d'hôte, n'en est pas une.
      */
     static boolean echecDeConnexion(Throwable cause) {
-        return cause instanceof SocketException;
+        return cause instanceof SocketException || cause instanceof TimeoutException;
     }
 
     /** Échec de connexion à une adresse, distingué des autres erreurs pour l'essai de l'adresse suivante. */
     private static final class EchecConnexion extends IOException {
         private static final long serialVersionUID = 1L;
 
-        EchecConnexion(SocketException cause) {
+        EchecConnexion(Exception cause) {
             super(cause.getMessage(), cause);
         }
 
-        SocketException echec() {
-            return (SocketException) getCause();
+        Exception echec() {
+            return (Exception) getCause();
         }
     }
 
@@ -159,7 +171,7 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
             CompletableFuture<RecuperateurWeb.Reponse> resultat) {
         if (ouverture.failed()) {
             Throwable cause = ouverture.cause();
-            resultat.completeExceptionally(echecDeConnexion(cause) ? new EchecConnexion((SocketException) cause) : cause);
+            resultat.completeExceptionally(echecDeConnexion(cause) ? new EchecConnexion((Exception) cause) : cause);
             return;
         }
         HttpClientRequest ouverte = ouverture.result();
