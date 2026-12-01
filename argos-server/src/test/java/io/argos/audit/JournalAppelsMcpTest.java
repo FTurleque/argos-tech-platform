@@ -14,6 +14,7 @@ class JournalAppelsMcpTest {
         JournalAppelsMcp enPanne = new JournalAppelsMcp();
         enPanne.dataSource = DataSourceEnPanne.creer();
 
-        assertDoesNotThrow(() -> enPanne.enregistrer(null, "sujet", "outil", "{}", 1, JournalAppelsMcp.Issue.ERREUR));
+        assertDoesNotThrow(() -> enPanne.enregistrer(
+                new JournalAppelsMcp.Appel(null, "sujet", "outil", "{}", 1, JournalAppelsMcp.Issue.ERREUR)));
     }
 }

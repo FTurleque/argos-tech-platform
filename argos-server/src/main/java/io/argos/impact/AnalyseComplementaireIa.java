@@ -43,6 +43,9 @@ public class AnalyseComplementaireIa implements ComplementaryAnalysis {
 
     static final int CANDIDATS_MAX = 20;
 
+    /** Nom de l'entrée des candidats et du champ de sortie qui en cite les numéros. */
+    private static final String CHAMP_PROJETS = "projets";
+
     @Inject
     PasserelleIa passerelle;
 
@@ -59,43 +62,55 @@ public class AnalyseComplementaireIa implements ComplementaryAnalysis {
         if (deterministicImpactIds.isEmpty()) {
             return List.of();
         }
-        Contexte ctx = lire(signalId, deterministicImpactIds);
+        Contexte contexte = lire(signalId, deterministicImpactIds);
         List<Suggestion> suggestions = new ArrayList<>();
         int appels = 0;
         int indisponibles = 0;
-        for (Map.Entry<UUID, List<Candidat>> espace : ctx.candidats().entrySet()) {
+        for (Map.Entry<UUID, List<Candidat>> espace : contexte.candidats().entrySet()) {
             List<Candidat> candidats = espace.getValue();
             if (candidats.isEmpty()) {
                 continue;
             }
-            StringBuilder liste = new StringBuilder();
-            for (int position = 0; position < candidats.size(); position++) {
-                liste.append(position + 1).append(". ").append(candidats.get(position).nom()).append('\n');
-            }
             appels++;
-            ReponseIa reponse = passerelle.demander(new DemandeIa(RegistrePrompts.ANALYSE_CORRELATION, espace.getKey(),
-                    List.of(EntreeIa.publique("titre", ctx.titre()),
-                            EntreeIa.publique("paquets", String.join(", ", ctx.paquets())),
-                            EntreeIa.interne("projets", liste.toString())),
-                    List.of()));
+            ReponseIa reponse = demander(contexte, espace.getKey(), candidats);
             if (reponse.issue() == ReponseIa.Issue.INDISPONIBLE) {
                 indisponibles++;
-                continue;
-            }
-            if (!reponse.produit() || reponse.champ("projets").isEmpty()) {
-                continue;
-            }
-            for (String nom : reponse.champ("projets").split(",")) {
-                int index = Integer.parseInt(nom) - 1;
-                if (index < candidats.size()) {
-                    suggestions.add(new Suggestion(candidats.get(index).id(), reponse.champ("justification")));
-                }
+            } else {
+                suggestions.addAll(suggestionsDe(reponse, candidats));
             }
         }
         if (appels > 0 && indisponibles == appels) {
             throw new AnalyseIndisponible("passerelle IA indisponible");
         }
         return List.copyOf(suggestions);
+    }
+
+    /** Demande à la passerelle, imputée à l'espace, avec ses candidats numérotés à partir de 1. */
+    private ReponseIa demander(Contexte contexte, UUID espaceId, List<Candidat> candidats) {
+        StringBuilder projetsNumerotes = new StringBuilder();
+        for (int position = 0; position < candidats.size(); position++) {
+            projetsNumerotes.append(position + 1).append(". ").append(candidats.get(position).nom()).append('\n');
+        }
+        return passerelle.demander(new DemandeIa(RegistrePrompts.ANALYSE_CORRELATION, espaceId,
+                List.of(EntreeIa.publique("titre", contexte.titre()),
+                        EntreeIa.publique("paquets", String.join(", ", contexte.paquets())),
+                        EntreeIa.interne(CHAMP_PROJETS, projetsNumerotes.toString())),
+                List.of()));
+    }
+
+    /** Suggestions d'une réponse produite : les candidats dont elle cite le numéro. */
+    private static List<Suggestion> suggestionsDe(ReponseIa reponse, List<Candidat> candidats) {
+        List<Suggestion> suggestions = new ArrayList<>();
+        if (!reponse.produit() || reponse.champ(CHAMP_PROJETS).isEmpty()) {
+            return suggestions;
+        }
+        for (String numero : reponse.champ(CHAMP_PROJETS).split(",")) {
+            int index = Integer.parseInt(numero) - 1;
+            if (index < candidats.size()) {
+                suggestions.add(new Suggestion(candidats.get(index).id(), reponse.champ("justification")));
+            }
+        }
+        return suggestions;
     }
 
     private record Candidat(UUID id, String nom) {

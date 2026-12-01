@@ -33,18 +33,25 @@ public class JournalAppelsMcp {
     DataSource dataSource;
 
     /**
-     * Enregistre un appel. {@code parametresJson} doit être un document JSON valide, déjà borné par
-     * l'appelant.
+     * Appel à journaliser. Le sujet OIDC n'est conservé qu'à défaut de compte ; {@code parametresJson} doit être un
+     * document JSON valide, déjà borné par l'appelant.
      */
-    public void enregistrer(UUID compteId, String sujetOidc, String outil, String parametresJson, long dureeMs,
-            Issue issue) {
+    public record Appel(UUID compteId, String sujetOidc, String outil, String parametresJson, long dureeMs, Issue issue) {
+    }
+
+    /** Enregistre un appel ; un échec d'écriture est journalisé sans interrompre l'appelant. */
+    public void enregistrer(Appel appel) {
+        String outil = appel.outil();
         String outilBorne = outil.length() > LONGUEUR_MAX_OUTIL ? outil.substring(0, LONGUEUR_MAX_OUTIL) : outil;
+        String sujetConserve = appel.compteId() == null ? appel.sujetOidc() : null;
+        int dureeBornee = (int) Math.min(Math.max(appel.dureeMs(), 0), Integer.MAX_VALUE);
+        Issue issue = appel.issue();
         try {
             Jdbc.surConnexion(dataSource, "écriture du journal MCP impossible", connexion -> Jdbc.modifier(connexion, """
                     INSERT INTO mcp_appel (compte_id, sujet_oidc, outil, parametres, duree_ms, issue)
                     VALUES (?, ?, ?, ?::jsonb, ?, ?)
-                    """, Jdbc.parametres(compteId, compteId == null ? sujetOidc : null, outilBorne, parametresJson,
-                    (int) Math.min(Math.max(dureeMs, 0), Integer.MAX_VALUE), issue.name())));
+                    """, Jdbc.parametres(appel.compteId(), sujetConserve, outilBorne, appel.parametresJson(), dureeBornee,
+                    issue.name())));
         } catch (ErreurBase erreur) {
             // L'appel a déjà été traité ; l'échec de sa trace reste visible dans les journaux.
             LOG.errorf(erreur, "Appel MCP non journalisé : %s %s", outilBorne, issue);

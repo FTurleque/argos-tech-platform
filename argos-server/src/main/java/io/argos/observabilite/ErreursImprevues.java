@@ -5,8 +5,13 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
+import java.util.function.Function;
+import java.util.function.Supplier;
 
 import org.jboss.logging.Logger;
+
+import io.argos.commun.ErreurBase;
+import io.quarkus.narayana.jta.QuarkusTransactionException;
 
 /**
  * Erreurs imprévues retenues pendant un passage sur des unités indépendantes (sources, projets, espaces, produits,
@@ -30,6 +35,29 @@ public final class ErreursImprevues {
     /** Retient une erreur imprévue d'une unité ; elle doit déjà être journalisée avec sa cause. */
     public void retenir(RuntimeException erreur) {
         retenues.add(erreur);
+    }
+
+    /**
+     * Isole une unité dont l'échec se compte : rend le résultat de son action, ou celui du repli quand elle échoue. La
+     * panne d'accès aux données ou de transaction, comme l'erreur imprévue, est journalisée avec sa cause puis remise au
+     * repli ; l'erreur imprévue est en outre retenue, pour être relancée en fin de passage.
+     *
+     * @param designationUnite désignation de l'unité dans le journal, par exemple « enrichissement du signal 42 »
+     * @param actionSurLUnite action menée sur l'unité, qui en rend le résultat
+     * @param repliSurEchec résultat de l'unité en échec, calculé à partir de son erreur
+     */
+    public <T> T isolerAvecRepli(Logger journal, String designationUnite, Supplier<T> actionSurLUnite,
+            Function<RuntimeException, T> repliSurEchec) {
+        try {
+            return actionSurLUnite.get();
+        } catch (ErreurBase | QuarkusTransactionException panne) {
+            journal.errorf(panne, "%s en échec", designationUnite);
+            return repliSurEchec.apply(panne);
+        } catch (RuntimeException imprevue) {
+            journal.errorf(imprevue, "%s : erreur imprévue", designationUnite);
+            retenir(imprevue);
+            return repliSurEchec.apply(imprevue);
+        }
     }
 
     /** Erreurs retenues, dans l'ordre du passage. */

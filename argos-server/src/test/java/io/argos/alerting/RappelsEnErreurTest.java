@@ -99,6 +99,23 @@ class RappelsEnErreurTest {
         assertSame(imprevue, assertThrows(IllegalArgumentException.class, bilan::relancerErreurImprevue));
     }
 
+    @Test
+    void lectureDesEcheancesEnPanneSansRappelNiRelance() {
+        RappelsReglementaires rappels = new RappelsReglementaires();
+        rappels.envoi = envoiMuet();
+        rappels.echeances = new EcheancesReglementaires() {
+            @Override
+            public List<Echeance> echeancesDuJour(LocalDate aujourdhui) {
+                throw Pannes.baseInjoignable();
+            }
+        };
+
+        BilanPassage<UUID> bilan = rappels.executer(JOUR, MAINTENANT);
+
+        assertEquals(List.of(), bilan.resultats());
+        assertDoesNotThrow(bilan::relancerErreurImprevue);
+    }
+
     /** Deux échéances : la lecture des destinataires de la première lève {@code erreur}. */
     private static RappelsReglementaires reglementaires(RappelsRadar doubleMessages, RuntimeException erreur, UUID expertSuivant) {
         UUID espaceFautif = UUID.randomUUID();

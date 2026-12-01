@@ -6,10 +6,12 @@ import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import com.fasterxml.jackson.core.JsonParser;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.jboss.logging.Logger;
 import org.jsoup.Jsoup;
 
 import io.argos.commun.Conversions;
@@ -51,6 +53,14 @@ public final class LecteurDataCulture {
     static final int ORGANISME_MAX = 300;
     static final int CRITERES_MAX = 20_000;
     static final int VALEUR_MAX = 200;
+    /** Longueur maximale, en caractères, du lien d'un enregistrement. */
+    private static final int LIEN_MAX = 2000;
+    /** Nombre maximal de disciplines ou de territoires retenus par enregistrement. */
+    private static final int VALEURS_MAX = 50;
+    /** Longueur, en caractères, d'une date {@code AAAA-MM-JJ}. */
+    private static final int LONGUEUR_DATE = 10;
+
+    private static final Logger LOG = Logger.getLogger(LecteurDataCulture.class);
 
     private static final ObjectMapper MAPPER = new ObjectMapper()
             .enable(JsonParser.Feature.STRICT_DUPLICATE_DETECTION);
@@ -89,9 +99,9 @@ public final class LecteurDataCulture {
             lus.add(new Enregistrement(identifiant, titre,
                     vide(Conversions.couper(texte(noeud.get(champs.organisme())), ORGANISME_MAX)),
                     Conversions.couper(texte(noeud.get(champs.criteres())), CRITERES_MAX),
-                    vide(Conversions.couper(texte(noeud.get(champs.lien())), 2000)),
+                    vide(Conversions.couper(texte(noeud.get(champs.lien())), LIEN_MAX)),
                     valeurs(noeud.get(champs.discipline())), valeurs(noeud.get(champs.territoire())),
-                    date(texte(noeud.get(champs.dateLimite())))));
+                    date(texte(noeud.get(champs.dateLimite()))).orElse(null)));
         }
         return lus;
     }
@@ -111,36 +121,48 @@ public final class LecteurDataCulture {
         }
         if (valeur.isArray()) {
             for (JsonNode element : valeur) {
-                String valeurCoupee = Conversions.couper(texte(element), VALEUR_MAX);
-                if (!valeurCoupee.isEmpty() && resultat.size() < 50) {
-                    resultat.add(valeurCoupee);
-                }
+                ajouter(resultat, texte(element));
             }
             return resultat;
         }
         // Valeurs multiples séparées par « ; » ou « , » dans une même chaîne.
         for (String partie : texte(valeur).split("[;,]")) {
-            String valeurCoupee = Conversions.couper(partie.strip(), VALEUR_MAX);
-            if (!valeurCoupee.isEmpty() && resultat.size() < 50) {
-                resultat.add(valeurCoupee);
-            }
+            ajouter(resultat, partie.strip());
         }
         return resultat;
     }
 
+    /** Ajoute la valeur tronquée, si elle n'est pas vide et que la liste n'est pas pleine. */
+    private static void ajouter(List<String> valeurs, String texte) {
+        String valeurCoupee = Conversions.couper(texte, VALEUR_MAX);
+        if (!valeurCoupee.isEmpty() && valeurs.size() < VALEURS_MAX) {
+            valeurs.add(valeurCoupee);
+        }
+    }
+
     /** Date limite : {@code AAAA-MM-JJ} ou horodatage ISO-8601 ; absente si illisible (« date à confirmer »). */
-    static LocalDate date(String valeur) {
+    static Optional<LocalDate> date(String valeur) {
         if (valeur == null || valeur.isBlank()) {
-            return null;
+            return Optional.empty();
         }
         try {
-            return valeur.length() <= 10 ? LocalDate.parse(valeur) : OffsetDateTime.parse(valeur).toLocalDate();
+            return Optional.of(valeur.length() <= LONGUEUR_DATE ? LocalDate.parse(valeur)
+                    : OffsetDateTime.parse(valeur).toLocalDate());
         } catch (DateTimeParseException horsFormatIso) {
-            try {
-                return LocalDate.parse(valeur.substring(0, 10));
-            } catch (DateTimeParseException | StringIndexOutOfBoundsException illisible) {
-                return null;
-            }
+            // Contenu externe : la valeur lue n'est pas recopiée au journal, seule la position de l'erreur l'est.
+            LOG.debugf("date limite hors format ISO-8601 (position %d) : lecture de la date en tête",
+                    horsFormatIso.getErrorIndex());
+            return dateEnTete(valeur);
+        }
+    }
+
+    /** Date {@code AAAA-MM-JJ} en tête d'une valeur qui n'est pas une date ISO-8601 complète. */
+    private static Optional<LocalDate> dateEnTete(String valeur) {
+        try {
+            return Optional.of(LocalDate.parse(valeur.substring(0, Math.min(valeur.length(), LONGUEUR_DATE))));
+        } catch (DateTimeParseException illisible) {
+            LOG.debugf("date limite illisible (position %d) : date à confirmer", illisible.getErrorIndex());
+            return Optional.empty();
         }
     }
 

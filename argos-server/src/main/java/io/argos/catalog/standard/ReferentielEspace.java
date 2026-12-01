@@ -70,6 +70,12 @@ public class ReferentielEspace {
                    produit_cycle_vie, modifie_le FROM standard_technologie
             """;
 
+    private static final String ENTREES_DE_L_ESPACE = COLONNES + " WHERE espace_id = ? ORDER BY lower(libelle), cle";
+
+    private static final String ENTREE_PAR_CLE = COLONNES + " WHERE espace_id = ? AND cle = ?";
+
+    private static final String ENTREE_PAR_CLE_VERROUILLEE = ENTREE_PAR_CLE + " FOR UPDATE";
+
     @Inject
     Clock horloge;
 
@@ -87,8 +93,8 @@ public class ReferentielEspace {
 
     /** Référentiel de l'espace, par libellé. */
     public List<EntreeReferentiel> lister(UUID compteId, UUID espaceId) {
-        return base.executer(new Contexte(compteId, null, espaceId), connexion -> Jdbc.lister(connexion,
-                COLONNES + " WHERE espace_id = ? ORDER BY lower(libelle), cle", Jdbc.parametres(espaceId), ReferentielEspace::entree));
+        return base.executer(new Contexte(compteId, null, espaceId),
+                connexion -> Jdbc.lister(connexion, ENTREES_DE_L_ESPACE, Jdbc.parametres(espaceId), ReferentielEspace::entree));
     }
 
     /**
@@ -270,8 +276,8 @@ public class ReferentielEspace {
     }
 
     private static Optional<EntreeReferentiel> lire(Connection connexion, UUID espaceId, String cle, boolean verrouiller) {
-        return Jdbc.unique(connexion, COLONNES + " WHERE espace_id = ? AND cle = ?" + (verrouiller ? " FOR UPDATE" : ""),
-                Jdbc.parametres(espaceId, cle), ReferentielEspace::entree);
+        String requete = verrouiller ? ENTREE_PAR_CLE_VERROUILLEE : ENTREE_PAR_CLE;
+        return Jdbc.unique(connexion, requete, Jdbc.parametres(espaceId, cle), ReferentielEspace::entree);
     }
 
     private static Suggestion lireSuggestion(Connection connexion, UUID espaceId, UUID suggestionId) {

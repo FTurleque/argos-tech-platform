@@ -79,28 +79,14 @@ public class RappelsReglementaires {
     public BilanPassage<UUID> executer(LocalDate aujourdhui, Instant maintenant) {
         List<UUID> crees = new ArrayList<>();
         ErreursImprevues imprevues = new ErreursImprevues();
-        for (EcheancesReglementaires.Echeance echeance : lireEcheancesOuJournaliser(aujourdhui, imprevues)) {
+        // Échéances illisibles : aucun rappel ; les jours de rattrapage couvrent l'exécution suivante.
+        List<EcheancesReglementaires.Echeance> duJour = LectureARappeler.ouJournaliser(LOG,
+                "lecture des échéances réglementaires", () -> echeances.echeancesDuJour(aujourdhui), imprevues);
+        for (EcheancesReglementaires.Echeance echeance : duJour) {
             rappelerOuJournaliser(echeance, maintenant, crees, imprevues);
         }
         envoi.envoyer(crees, maintenant);
         return new BilanPassage<>(crees, imprevues.retenues());
-    }
-
-    /**
-     * Frontière d'erreur de la lecture des échéances (arc42 §8.5) : illisibles, l'exécution s'achève sans rappel et les
-     * jours de rattrapage couvrent la suivante ; l'erreur imprévue est retenue.
-     */
-    private List<EcheancesReglementaires.Echeance> lireEcheancesOuJournaliser(LocalDate aujourdhui, ErreursImprevues imprevues) {
-        try {
-            return echeances.echeancesDuJour(aujourdhui);
-        } catch (ErreurBase erreur) {
-            LOG.errorf(erreur, "lecture des échéances réglementaires impossible");
-            return List.of();
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "lecture des échéances réglementaires interrompue par une erreur imprévue");
-            imprevues.retenir(imprevue);
-            return List.of();
-        }
     }
 
     /**

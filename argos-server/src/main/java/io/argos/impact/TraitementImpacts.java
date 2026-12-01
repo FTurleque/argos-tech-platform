@@ -87,8 +87,17 @@ public class TraitementImpacts {
     @Inject
     Event<ImpactsTraites> traites;
 
+    /** Transition demandée par un compte : impact, état visé, textes saisis et instant de la demande. */
+    public record Demande(UUID impactId, UUID compteId, EtatImpact vers, String motif, String commentaire, Instant maintenant) {
+
+        /** Même demande, textes sans espaces de bord ; un texte vide est absent. */
+        private Demande textesNettoyes() {
+            return new Demande(impactId, compteId, vers, nettoyer(motif), nettoyer(commentaire), maintenant);
+        }
+    }
+
     /**
-     * Applique la transition demandée par le compte donné.
+     * Applique la transition demandée.
      *
      * @return vide si l'impact n'est pas visible du compte sous la RLS ; sinon l'état atteint
      * @throws TransitionInterdite si la transition n'est pas permise depuis l'état courant
@@ -97,15 +106,12 @@ public class TraitementImpacts {
      *         {@link #LONGUEUR_MAX} caractères
      */
     @Transactional
-    public Optional<EtatImpact> transitionner(UUID impactId, UUID compteId, EtatImpact vers, String motif,
-            String commentaire, Instant maintenant) {
-        String motifNettoye = nettoyer(motif);
-        String commentaireNettoye = nettoyer(commentaire);
-        validerTextes(vers, motifNettoye, commentaireNettoye);
-        Demande demande = new Demande(impactId, compteId, vers, motifNettoye, commentaireNettoye, maintenant);
+    public Optional<EtatImpact> transitionner(Demande saisie) {
+        Demande demande = saisie.textesNettoyes();
+        validerTextes(demande.vers(), demande.motif(), demande.commentaire());
         try {
             return Jdbc.surConnexion(dataSource, "transition de l'impact impossible", connexion -> {
-                ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(compteId));
+                ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(demande.compteId()));
                 return appliquer(connexion, demande);
             });
         } catch (ErreurBase erreur) {
@@ -115,10 +121,6 @@ public class TraitementImpacts {
             }
             throw erreur;
         }
-    }
-
-    /** Transition demandée par un compte : impact, état visé, textes saisis et instant de la demande. */
-    private record Demande(UUID impactId, UUID compteId, EtatImpact vers, String motif, String commentaire, Instant maintenant) {
     }
 
     /** Applique la demande sous le contexte de la connexion ; vide si l'impact n'y est pas visible. */

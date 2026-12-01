@@ -123,8 +123,15 @@ public class InventoryQueries {
     /** Taille de page maximale des listes paginées de l'inventaire ; une taille supérieure est ramenée à cette borne. */
     public static final int MAX_PAGE_SIZE = 200;
 
-    /** Nom affiché d'un composant : clé du paquet sans le préfixe {@code pkg:<type>/}. */
-    private static final String COMPONENT_NAME = "coalesce(substring(package_key from '^pkg:[^/]+/(.+)$'), package_key)";
+    /**
+     * Page des composants d'un projet, triés par nom affiché, version puis identifiant ; le nom affiché est la clé du
+     * paquet sans le préfixe {@code pkg:<type>/}.
+     */
+    private static final String COMPOSANTS_PAR_NOM = """
+            SELECT id, coalesce(substring(package_key from '^pkg:[^/]+/(.+)$'), package_key) AS name, version, purl,
+                   package_key, transitive
+            FROM component WHERE project_id = ? ORDER BY name, version NULLS FIRST, id LIMIT ? OFFSET ?
+            """;
 
     /** Import refusé (INV-05). */
     public record ImportFailure(UUID id, String reason, String sourceRef, Instant receivedAt) {
@@ -280,11 +287,9 @@ public class InventoryQueries {
     public ComponentPage components(UUID projectId, UUID accountId, int page, int size) {
         int appliedPage = Math.max(page, 0);
         int appliedSize = boundedSize(size);
-        String sql = "SELECT id, " + COMPONENT_NAME + " AS name, version, purl, package_key, transitive FROM component"
-                + " WHERE project_id = ? ORDER BY name, version NULLS FIRST, id LIMIT ? OFFSET ?";
         return sousLeCompte(accountId, "lecture des composants impossible", connexion -> {
             long total = compter(connexion, "SELECT count(*) FROM component WHERE project_id = ?", projectId);
-            List<ComponentItem> lus = Jdbc.lister(connexion, sql,
+            List<ComponentItem> lus = Jdbc.lister(connexion, COMPOSANTS_PAR_NOM,
                     Jdbc.parametres(projectId, appliedSize, (long) appliedPage * appliedSize),
                     lignes -> new ComponentItem(lignes.getObject(1, UUID.class), lignes.getString(2), lignes.getString(3),
                             lignes.getString(4), lignes.getString(5), (Boolean) lignes.getObject(6), List.of()));

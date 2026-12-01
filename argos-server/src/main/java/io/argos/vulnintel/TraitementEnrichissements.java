@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
 
 import jakarta.annotation.PostConstruct;
@@ -13,13 +14,14 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
-import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.narayana.jta.QuarkusTransactionException;
 import io.quarkus.scheduler.Scheduled;
 
 import io.argos.commun.ErreurBase;
+import io.argos.execution.DelaiCroissant;
 import io.argos.observabilite.ErreursImprevues;
+import io.argos.observabilite.JaugesParEtat;
 import io.argos.observabilite.TacheObservee;
 
 /**
@@ -46,9 +48,6 @@ import io.argos.observabilite.TacheObservee;
 public class TraitementEnrichissements {
 
     private static final Logger LOG = Logger.getLogger(TraitementEnrichissements.class);
-
-    /** Exposant au-delà duquel le délai ne double plus (évite le débordement ; le délai maximal borne déjà). */
-    private static final int EXPOSANT_MAX = 20;
 
     private static final String JAUGE_FILE = "argos.enrichissement.file";
 
@@ -101,14 +100,8 @@ public class TraitementEnrichissements {
 
     @PostConstruct
     void enregistrerJauges() {
-        jauge(echus, "echus");
-        jauge(reportes, "reportes");
-        jauge(abandonnes, "abandonnes");
-    }
-
-    private void jauge(AtomicLong valeur, String etat) {
-        Gauge.builder(JAUGE_FILE, valeur, AtomicLong::get).description("Signaux de la file d'enrichissement par état")
-                .tag("etat", etat).register(registre);
+        JaugesParEtat.enregistrer(registre, JAUGE_FILE, "Signaux de la file d'enrichissement par état",
+                Map.of("echus", echus, "reportes", reportes, "abandonnes", abandonnes));
     }
 
     @TacheObservee
@@ -137,7 +130,9 @@ public class TraitementEnrichissements {
         int enErreur = 0;
         ErreursImprevues imprevues = new ErreursImprevues();
         for (FileEnrichissement.Attente attente : file.echus(maintenant, lot)) {
-            switch (enrichir(attente, maintenant, imprevues)) {
+            Issue issue = imprevues.isolerAvecRepli(LOG, "enrichissement du signal " + attente.signalId(),
+                    () -> enrichir(attente, maintenant), erreur -> reporterErreur(attente, maintenant, erreur));
+            switch (issue) {
                 case ENRICHI -> enrichis++;
                 case REPORTE -> reportesDuPassage++;
                 case DIFFERE -> differes++;
@@ -149,27 +144,19 @@ public class TraitementEnrichissements {
         return new Bilan(enrichis, reportesDuPassage, differes, abandonnesDuPassage, enErreur, imprevues.retenues());
     }
 
-    private Issue enrichir(FileEnrichissement.Attente attente, Instant maintenant, ErreursImprevues imprevues) {
-        try {
-            Enricher.Resultat resultat = enricher.enrich(attente.signalId(), attente.demandeLe());
-            if (!resultat.indisponibles().isEmpty()) {
-                return reporter(attente, maintenant, "sources indisponibles : " + String.join(", ", resultat.indisponibles()));
-            }
-            if (resultat.differeJusqua().isPresent()) {
-                file.differer(attente.signalId(), resultat.differeJusqua().get());
-                return Issue.DIFFERE;
-            }
-            file.terminer(attente);
-            enricher.oublier(attente.signalId());
-            return Issue.ENRICHI;
-        } catch (ErreurBase | QuarkusTransactionException panne) {
-            LOG.errorf(panne, "enrichissement du signal %s en échec", attente.signalId());
-            return reporterErreur(attente, maintenant, panne);
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "enrichissement du signal %s interrompu par une erreur imprévue", attente.signalId());
-            imprevues.retenir(imprevue);
-            return reporterErreur(attente, maintenant, imprevue);
+    /** Enrichit le signal puis le retire de la file, le diffère ou le reporte. */
+    private Issue enrichir(FileEnrichissement.Attente attente, Instant maintenant) {
+        Enricher.Resultat resultat = enricher.enrich(attente.signalId(), attente.demandeLe());
+        if (!resultat.indisponibles().isEmpty()) {
+            return reporter(attente, maintenant, "sources indisponibles : " + String.join(", ", resultat.indisponibles()));
         }
+        if (resultat.differeJusqua().isPresent()) {
+            file.differer(attente.signalId(), resultat.differeJusqua().get());
+            return Issue.DIFFERE;
+        }
+        file.terminer(attente);
+        enricher.oublier(attente.signalId());
+        return Issue.ENRICHI;
     }
 
     /** Compte la tentative d'un signal en erreur ; s'il ne peut pas l'être, le signal reste échu. */
@@ -192,15 +179,9 @@ public class TraitementEnrichissements {
             LOG.warnf("enrichissement du signal %s abandonné après %d tentatives (%s)", attente.signalId(), tentatives, motif);
             return Issue.ABANDONNE;
         }
-        file.reporter(attente.signalId(), tentatives, maintenant.plus(delai(tentatives)), motif);
+        Duration delai = new DelaiCroissant(delaiInitial, delaiMax).apres(tentatives);
+        file.reporter(attente.signalId(), tentatives, maintenant.plus(delai), motif);
         return Issue.REPORTE;
-    }
-
-    /** Délai avant la tentative suivante : initial × 2^(tentatives-1), borné par le délai maximal. */
-    Duration delai(int tentatives) {
-        long facteur = 1L << Math.min(tentatives - 1, EXPOSANT_MAX);
-        Duration calcule = delaiInitial.multipliedBy(facteur);
-        return calcule.compareTo(delaiMax) > 0 ? delaiMax : calcule;
     }
 
     private void releverJauges(Instant maintenant) {

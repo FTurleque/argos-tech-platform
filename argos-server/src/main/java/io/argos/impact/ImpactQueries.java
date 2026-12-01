@@ -146,15 +146,13 @@ public class ImpactQueries {
     /** Impacts actifs (ouverts et confirmés) d'un signal dans les espaces donnés (liste paginée). */
     @Transactional
     public Page forSignal(UUID signalId, UUID accountId, Set<UUID> espaces, int page, int size) {
-        return forSignal(signalId, accountId, espaces, EtatImpact.ACTIFS, page, size);
+        return forSignal(signalId, accountId, espaces, EtatImpact.ACTIFS, new Pagination(page, size));
     }
 
     /** Impacts d'un signal aux états donnés, dans les espaces donnés (liste paginée, COR-12-S2). */
     @Transactional
-    public Page forSignal(UUID signalId, UUID accountId, Set<UUID> espaces, Set<EtatImpact> etats, int page,
-            int size) {
-        int boundedPage = Math.max(page, 0);
-        int boundedSize = Math.min(Math.max(size, TAILLE_PAGE_MIN), TAILLE_PAGE_MAX);
+    public Page forSignal(UUID signalId, UUID accountId, Set<UUID> espaces, Set<EtatImpact> etats,
+            Pagination pagination) {
         Jdbc.Liaison filtre = Jdbc.parametres(signalId, uuids(espaces), etats(etats));
         return sousLeCompte(accountId, "lecture des impacts impossible", connexion -> {
             long total = Jdbc.unique(connexion,
@@ -163,9 +161,9 @@ public class ImpactQueries {
             List<ImpactView> items = Jdbc.lister(connexion, SELECT
                     + " WHERE i.signal_id = ? AND i.workspace_id = ANY (?) AND i.state = ANY (?)"
                     + " ORDER BY i.created_at, i.id LIMIT ? OFFSET ?",
-                    Jdbc.parametres(signalId, uuids(espaces), etats(etats), boundedSize, (long) boundedPage * boundedSize),
+                    Jdbc.parametres(signalId, uuids(espaces), etats(etats), pagination.taille(), pagination.decalage()),
                     ImpactQueries::view);
-            return new Page(items, boundedPage, boundedSize, total);
+            return new Page(items, pagination.page(), pagination.taille(), total);
         });
     }
 

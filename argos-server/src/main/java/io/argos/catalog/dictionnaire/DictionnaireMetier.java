@@ -11,6 +11,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -47,8 +48,11 @@ public class DictionnaireMetier {
     public static final int REGLES_MAX = 200;
     /** Longueur maximale de la valeur d'une règle. */
     private static final int VALEUR_MAX = 200;
+    /** Longueur maximale du libellé d'un domaine. */
+    private static final int LIBELLE_MAX = 200;
     public static final int DOMAINES_MAX = 100;
     public static final int EXPERTS_MAX = 50;
+    private static final String DOMAINE_INTROUVABLE = "Domaine introuvable.";
 
     /** Type de règle de rattachement déterministe (REG-02). */
     public enum TypeRegle {
@@ -116,11 +120,11 @@ public class DictionnaireMetier {
     public Domaine enregistrerDomaine(UUID compte, UUID espace, String code, String libelle) {
         String codeNormalise = code(code);
         String libelleNormalise = libelle == null ? "" : libelle.strip();
-        if (libelleNormalise.isEmpty() || libelleNormalise.length() > 200) {
-            throw new DonneeInvalide("DONNEE_INVALIDE", "Indiquez un libellé de 1 à 200 caractères.", "libelle");
+        if (libelleNormalise.isEmpty() || libelleNormalise.length() > LIBELLE_MAX) {
+            throw new DonneeInvalide("DONNEE_INVALIDE", "Indiquez un libellé de 1 à " + LIBELLE_MAX + " caractères.", "libelle");
         }
         return base.executer(new Contexte(compte, null, espace), connexion -> {
-            if (compter(connexion, espace) >= DOMAINES_MAX && trouver(connexion, espace, codeNormalise) == null) {
+            if (compter(connexion, espace) >= DOMAINES_MAX && trouver(connexion, espace, codeNormalise).isEmpty()) {
                 throw new DonneeInvalide("DONNEE_INVALIDE", DOMAINES_MAX + " domaines au plus par espace.", "code");
             }
             Jdbc.modifier(connexion, """
@@ -137,11 +141,12 @@ public class DictionnaireMetier {
     public void supprimerDomaine(UUID compte, UUID espace, String code) {
         String codeNormalise = code(code);
         base.executer(new Contexte(compte, null, espace), connexion -> {
-            if (Jdbc.modifier(connexion, "DELETE FROM domaine_metier WHERE espace_id = ? AND code = ?",
-                    Jdbc.parametres(espace, codeNormalise)) == 0) {
-                throw new Introuvable("Domaine introuvable.");
+            int supprimes = Jdbc.modifier(connexion, "DELETE FROM domaine_metier WHERE espace_id = ? AND code = ?",
+                    Jdbc.parametres(espace, codeNormalise));
+            if (supprimes == 0) {
+                throw new Introuvable(DOMAINE_INTROUVABLE);
             }
-            return null;
+            return supprimes;
         });
     }
 
@@ -276,16 +281,12 @@ public class DictionnaireMetier {
     }
 
     private static Domaine exiger(Connection connexion, UUID espace, String code) {
-        Domaine domaine = trouver(connexion, espace, code);
-        if (domaine == null) {
-            throw new Introuvable("Domaine introuvable.");
-        }
-        return domaine;
+        return trouver(connexion, espace, code).orElseThrow(() -> new Introuvable(DOMAINE_INTROUVABLE));
     }
 
-    private static Domaine trouver(Connection connexion, UUID espace, String code) {
+    private static Optional<Domaine> trouver(Connection connexion, UUID espace, String code) {
         return lire(connexion, List.of(espace)).getOrDefault(espace, List.of()).stream()
-                .filter(domaine -> domaine.code().equals(code)).findFirst().orElse(null);
+                .filter(domaine -> domaine.code().equals(code)).findFirst();
     }
 
     /** Domaines des espaces, avec leurs règles et leurs experts (lus selon le contexte de la connexion). */

@@ -92,28 +92,14 @@ public class RappelsOpportunites {
         if (!rapprochement.actif()) {
             return new BilanPassage<>(crees, imprevues.retenues());
         }
-        for (SuivisProfil.Suiveur suiveur : lireSuiveursOuJournaliser(imprevues)) {
+        // Suiveurs illisibles : aucun rappel ; l'exécution suivante reprend les rappels de son jour.
+        List<SuivisProfil.Suiveur> suiveurs = LectureARappeler.ouJournaliser(LOG, "lecture des suiveurs du profil artiste",
+                () -> suivis.suiveurs(RapprochementOpportunites.PROFIL), imprevues);
+        for (SuivisProfil.Suiveur suiveur : suiveurs) {
             rappelerOuJournaliser(suiveur, aujourdhui, maintenant, crees, imprevues);
         }
         envoi.envoyer(crees, maintenant);
         return new BilanPassage<>(crees, imprevues.retenues());
-    }
-
-    /**
-     * Frontière d'erreur de la lecture des suiveurs (arc42 §8.5) : illisibles, l'exécution s'achève sans rappel et la
-     * suivante reprend les rappels de son jour ; l'erreur imprévue est retenue.
-     */
-    private List<SuivisProfil.Suiveur> lireSuiveursOuJournaliser(ErreursImprevues imprevues) {
-        try {
-            return suivis.suiveurs(RapprochementOpportunites.PROFIL);
-        } catch (ErreurBase erreur) {
-            LOG.errorf(erreur, "lecture des suiveurs du profil artiste impossible");
-            return List.of();
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "lecture des suiveurs du profil artiste interrompue par une erreur imprévue");
-            imprevues.retenir(imprevue);
-            return List.of();
-        }
     }
 
     /**

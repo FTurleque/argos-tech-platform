@@ -4,6 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -14,13 +15,14 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
-import io.micrometer.core.instrument.Gauge;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.narayana.jta.QuarkusTransactionException;
 import io.quarkus.scheduler.Scheduled;
 
 import io.argos.commun.ErreurBase;
+import io.argos.execution.DelaiCroissant;
 import io.argos.observabilite.ErreursImprevues;
+import io.argos.observabilite.JaugesParEtat;
 import io.argos.observabilite.TacheObservee;
 
 /**
@@ -43,9 +45,6 @@ import io.argos.observabilite.TacheObservee;
 public class TraitementCorrelations {
 
     private static final Logger LOG = Logger.getLogger(TraitementCorrelations.class);
-
-    /** Exposant au-delà duquel le délai ne double plus (évite le débordement ; le délai maximal borne déjà). */
-    private static final int EXPOSANT_MAX = 20;
 
     private static final String JAUGE_FILE = "argos.correlation.file";
 
@@ -93,13 +92,8 @@ public class TraitementCorrelations {
 
     @PostConstruct
     void enregistrerJauges() {
-        jauge(echus, "echus");
-        jauge(reportes, "reportes");
-    }
-
-    private void jauge(AtomicLong valeur, String etat) {
-        Gauge.builder(JAUGE_FILE, valeur, AtomicLong::get).description("Signaux de la file de corrélation par état")
-                .tag("etat", etat).register(registre);
+        JaugesParEtat.enregistrer(registre, JAUGE_FILE, "Signaux de la file de corrélation par état",
+                Map.of("echus", echus, "reportes", reportes));
     }
 
     @TacheObservee
@@ -150,18 +144,11 @@ public class TraitementCorrelations {
     }
 
     private Issue correlerSeul(FileCorrelation.Attente attente, Instant maintenant, ErreursImprevues imprevues) {
-        try {
+        return imprevues.isolerAvecRepli(LOG, "corrélation du signal " + attente.signalId(), () -> {
             moteur.correlate(attente.signalId(), Optional.empty());
             file.terminer(List.of(attente));
             return Issue.CORRELE;
-        } catch (ErreurBase | QuarkusTransactionException panne) {
-            LOG.errorf(panne, "corrélation du signal %s en échec", attente.signalId());
-            return reporterErreur(attente, maintenant, panne);
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "corrélation du signal %s interrompue par une erreur imprévue", attente.signalId());
-            imprevues.retenir(imprevue);
-            return reporterErreur(attente, maintenant, imprevue);
-        }
+        }, erreur -> reporterErreur(attente, maintenant, erreur));
     }
 
     /** Compte la tentative d'un signal en erreur ; s'il ne peut pas l'être, le signal reste échu. */
@@ -175,19 +162,13 @@ public class TraitementCorrelations {
                 LOG.warnf("corrélation du signal %s abandonnée après %d tentatives (%s)", attente.signalId(), tentatives, motif);
                 return Issue.ABANDONNE;
             }
-            file.reporter(attente.signalId(), tentatives, maintenant.plus(delai(tentatives)), motif);
+            Duration delai = new DelaiCroissant(delaiInitial, delaiMax).apres(tentatives);
+            file.reporter(attente.signalId(), tentatives, maintenant.plus(delai), motif);
             return Issue.REPORTE;
         } catch (ErreurBase | QuarkusTransactionException panne) {
             LOG.errorf(panne, "report du signal %s impossible : il reste à corréler", attente.signalId());
             return Issue.EN_ERREUR;
         }
-    }
-
-    /** Délai avant la tentative suivante : initial × 2^(tentatives-1), borné par le délai maximal. */
-    private Duration delai(int tentatives) {
-        long facteur = 1L << Math.min(tentatives - 1, EXPOSANT_MAX);
-        Duration calcule = delaiInitial.multipliedBy(facteur);
-        return calcule.compareTo(delaiMax) > 0 ? delaiMax : calcule;
     }
 
     private void releverJauges(Instant maintenant) {
