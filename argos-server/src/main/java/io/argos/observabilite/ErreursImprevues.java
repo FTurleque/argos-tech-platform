@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.WeakHashMap;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import org.jboss.logging.Logger;
@@ -38,9 +39,10 @@ public final class ErreursImprevues {
     }
 
     /**
-     * Isole une unité dont l'échec se compte : rend le résultat de son action, ou celui du repli quand elle échoue. La
-     * panne d'accès aux données ou de transaction, comme l'erreur imprévue, est journalisée avec sa cause puis remise au
-     * repli ; l'erreur imprévue est en outre retenue, pour être relancée en fin de passage.
+     * Isole l'unité d'une frontière qui tient une transaction et rend le résultat de son action, ou celui du repli quand
+     * elle échoue. La panne d'accès aux données ou de transaction, comme l'erreur imprévue, est journalisée au niveau
+     * erreur avec sa cause puis remise au repli ; l'erreur imprévue est en outre retenue, pour être relancée en fin de
+     * passage.
      *
      * @param designationUnite désignation de l'unité dans le journal, par exemple « enrichissement du signal 42 »
      * @param actionSurLUnite action menée sur l'unité, qui en rend le résultat
@@ -48,16 +50,73 @@ public final class ErreursImprevues {
      */
     public <T> T isolerAvecRepli(Logger journal, String designationUnite, Supplier<T> actionSurLUnite,
             Function<RuntimeException, T> repliSurEchec) {
+        Signalement signalement = new Signalement(journal, designationUnite, Logger.Level.ERROR,
+                ErreursImprevues::panneDeBaseOuDeTransaction);
+        return isoler(signalement, actionSurLUnite, repliSurEchec);
+    }
+
+    /**
+     * Isole l'unité d'une frontière sans transaction propre : seule la panne d'accès aux données est prévue, une panne
+     * de transaction est une erreur imprévue. Les deux sont journalisées au niveau erreur avec leur cause.
+     *
+     * @param resultatEnEchec résultat de l'unité en échec
+     */
+    public <T> T isolerHorsTransaction(Logger journal, String designationUnite, Supplier<T> actionSurLUnite,
+            T resultatEnEchec) {
+        Signalement signalement = new Signalement(journal, designationUnite, Logger.Level.ERROR,
+                ErreurBase.class::isInstance);
+        return isoler(signalement, actionSurLUnite, erreur -> resultatEnEchec);
+    }
+
+    /**
+     * {@link #isolerHorsTransaction(Logger, String, Supplier, Object)} pour une action sans résultat.
+     *
+     * @return vrai si l'action a abouti
+     */
+    public boolean isolerHorsTransaction(Logger journal, String designationUnite, Runnable actionSurLUnite) {
+        return isolerHorsTransaction(journal, designationUnite, () -> {
+            actionSurLUnite.run();
+            return true;
+        }, false);
+    }
+
+    /**
+     * Isole un traitement repris d'une autre façon quand il échoue : le résultat est alors celui de la reprise. La panne
+     * d'accès aux données ou de transaction est journalisée en avertissement, l'erreur imprévue au niveau erreur et
+     * retenue.
+     *
+     * @param reprise traitement de remplacement, dont les erreurs ne sont pas capturées ici
+     */
+    public <T> T isolerAvantReprise(Logger journal, String designationUnite, Supplier<T> actionSurLUnite,
+            Supplier<T> reprise) {
+        Signalement signalement = new Signalement(journal, designationUnite, Logger.Level.WARN,
+                ErreursImprevues::panneDeBaseOuDeTransaction);
+        return isoler(signalement, actionSurLUnite, erreur -> reprise.get());
+    }
+
+    /** Façon dont une frontière signale l'échec de son unité : la panne qu'elle prévoit et le niveau de son journal. */
+    private record Signalement(Logger journal, String designationUnite, Logger.Level niveauDeLaPanne,
+            Predicate<RuntimeException> pannePrevue) {
+    }
+
+    /** Seule capture large des frontières d'unité (arc42 §8.5) : journalise, retient l'imprévu, remet au repli. */
+    private <T> T isoler(Signalement signalement, Supplier<T> actionSurLUnite, Function<RuntimeException, T> repliSurEchec) {
         try {
             return actionSurLUnite.get();
-        } catch (ErreurBase | QuarkusTransactionException panne) {
-            journal.errorf(panne, "%s en échec", designationUnite);
-            return repliSurEchec.apply(panne);
-        } catch (RuntimeException imprevue) {
-            journal.errorf(imprevue, "%s : erreur imprévue", designationUnite);
-            retenir(imprevue);
-            return repliSurEchec.apply(imprevue);
+        } catch (RuntimeException erreur) {
+            if (signalement.pannePrevue().test(erreur)) {
+                signalement.journal().logf(signalement.niveauDeLaPanne(), erreur, "%s en échec",
+                        signalement.designationUnite());
+            } else {
+                journaliser(signalement.journal(), erreur, "%s : erreur imprévue", signalement.designationUnite());
+                retenir(erreur);
+            }
+            return repliSurEchec.apply(erreur);
         }
+    }
+
+    private static boolean panneDeBaseOuDeTransaction(RuntimeException erreur) {
+        return erreur instanceof ErreurBase || erreur instanceof QuarkusTransactionException;
     }
 
     /** Erreurs retenues, dans l'ordre du passage. */

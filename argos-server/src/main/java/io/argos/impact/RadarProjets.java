@@ -119,19 +119,10 @@ public class RadarProjets {
      * de la synchronisation n'empêche pas l'enregistrement des dettes ; elle est relancée ensuite (arc42 §8.5).
      */
     public Bilan actualiser(LocalDate aujourdhui, Instant maintenant) {
-        Map<String, String> produits;
         ErreursImprevues imprevues = new ErreursImprevues();
-        try {
-            produits = cycles.synchroniser(referentiel.produitsSuivis(), maintenant);
-        } catch (ErreurBase erreur) {
-            // La dette se calcule alors sur le calendrier déjà connu.
-            LOG.errorf(erreur, "synchronisation du calendrier en échec");
-            produits = Map.of();
-        } catch (RuntimeException imprevue) {
-            ErreursImprevues.journaliser(LOG, imprevue, "synchronisation du calendrier interrompue par une erreur imprévue");
-            produits = Map.of();
-            imprevues.retenir(imprevue);
-        }
+        // Synchronisation en échec : la dette se calcule sur le calendrier déjà connu.
+        Map<String, String> produits = imprevues.isolerHorsTransaction(LOG, "synchronisation du calendrier",
+                () -> cycles.synchroniser(referentiel.produitsSuivis(), maintenant), Map.of());
         Bilan bilan = new Bilan(produits, enregistrerDettes(aujourdhui, maintenant));
         imprevues.relancer();
         return bilan;
@@ -153,14 +144,8 @@ public class RadarProjets {
         }
         ErreursImprevues imprevues = new ErreursImprevues();
         for (UUID espace : espaces) {
-            try {
-                creees += enregistrerDettes(espace, aujourdhui, maintenant);
-            } catch (ErreurBase erreur) {
-                LOG.errorf(erreur, "dettes de version de l'espace %s en échec", espace);
-            } catch (RuntimeException imprevue) {
-                LOG.errorf(imprevue, "dettes de version de l'espace %s interrompues par une erreur imprévue", espace);
-                imprevues.retenir(imprevue);
-            }
+            creees += imprevues.isolerHorsTransaction(LOG, "dettes de version de l'espace " + espace,
+                    () -> enregistrerDettes(espace, aujourdhui, maintenant), 0);
         }
         imprevues.relancer();
         return creees;

@@ -193,6 +193,8 @@ Une **frontière d'erreur** est le point où un traitement itère sur des unité
 
 **Type de la panne d'accès aux données** ([DÉCISION] du porteur du projet, 2026-11-29 ; changement `traduire-erreurs-jdbc-domaine`, AUD-QUA-26). La panne est une `commun.ErreurBase`, qui dérive de `RuntimeException`, ou une `QuarkusTransactionException` là où la frontière ouvre ou valide elle-même une transaction. Une frontière la capture sous ces types. Une `IllegalStateException` est une erreur imprévue (incohérence de données, sérialisation, erreur de programmation) : elle suit la règle 2 ou 3. `CapturesEtatIllegalTest` refuse toute capture d'`IllegalStateException` dans `io.argos`, hors d'une liste fermée où chaque entrée porte sa raison (API tierce qui la lève pour un cas prévu).
 
+**Méthodes de frontière.** Les méthodes `isoler…` d'`observabilite.ErreursImprevues` appliquent la règle 2 à une unité : la panne prévue est journalisée, l'erreur imprévue est journalisée et retenue. La méthode choisie fixe la panne prévue : `isolerHorsTransaction` ne prévoit que la panne d'accès aux données ; `isolerAvecRepli` prévoit aussi la panne de transaction ; `isolerAvantReprise` fait de même, en avertissement, pour un traitement repris autrement quand il échoue (lot de la file de corrélation).
+
 D-23 — Question : quelle erreur une frontière traite-t-elle comme prévue ?
 
 ```mermaid

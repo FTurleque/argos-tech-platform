@@ -115,17 +115,12 @@ public class TraitementCorrelations {
 
     /** Corrèle le lot en une transaction ; s'il échoue, reprend chaque signal isolément. */
     private Bilan correler(List<SignalEnAttente> lot, Instant maintenant, ErreursImprevues imprevues) {
-        try {
+        String designation = "corrélation d'un lot de " + lot.size() + " signaux (à reprendre un par un)";
+        return imprevues.isolerAvantReprise(LOG, designation, () -> {
             moteur.correlerSignaux(lot.stream().map(SignalEnAttente::signalId).toList());
             file.terminer(lot);
             return new Bilan(lot.size(), 0, 0, 0, List.of());
-        } catch (ErreurBase | QuarkusTransactionException panne) {
-            LOG.warnf(panne, "corrélation d'un lot de %d signaux en échec : reprise signal par signal", lot.size());
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "corrélation d'un lot de %d signaux interrompue : reprise signal par signal", lot.size());
-            imprevues.retenir(imprevue);
-        }
-        return isoler(lot, maintenant, imprevues);
+        }, () -> isoler(lot, maintenant, imprevues));
     }
 
     private Bilan isoler(List<SignalEnAttente> lot, Instant maintenant, ErreursImprevues imprevues) {
