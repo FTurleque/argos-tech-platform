@@ -16,6 +16,7 @@ export const apiBaseUrl: string = resoudreAdresseServeur({
   origine: window.location.origin,
 })
 
+/** Identité du serveur (schéma `SystemInfo`), réduite : la session lit elle-même les paramètres OIDC. */
 export interface SystemInfo {
   application: string
   version: string
@@ -167,21 +168,21 @@ export function fetchMisesEnPage(): Promise<MiseEnPageCatalogue[]> {
 
 // --- Alertes du poste (ALR-06, NOT-01 à NOT-06) -----------------------------
 
-/** Projet cité par une alerte (schéma `ContenuAlerte.Projet`). */
+/** Projet cité par une alerte (schéma `Projet`). */
 export interface ProjetAlerte {
   id: string
   nom: string | null
   niveau: string
 }
 
-/** Source d'un élément d'alerte (schéma `ContenuAlerte.Source`). */
+/** Source d'un élément d'alerte (schéma `Source`). */
 export interface SourceAlerte {
   nom: string | null
   identifiant: string | null
   url: string | null
 }
 
-/** Élément d'une alerte (schéma `ContenuAlerte.Element`). */
+/** Élément d'une alerte (schéma `Element`). */
 export interface ElementAlerteApi {
   signalId: string
   titre: string

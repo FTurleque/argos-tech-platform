@@ -37,6 +37,8 @@ Exclus :
 - La facturation et les offres payantes : aucune décision (ADR-0021).
 - La suppression de compte et l'export des données (RGPD) : changement dédié à créer.
 
+[DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/typer-contrat-ihm-openapi/design.md)] `/api/v1/invitations` (invitations reçues et leur acceptation) est une API seule, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
+
 ## Préconditions et déclencheurs
 
 Royaume Keycloak `argos` configuré, inscription libre désactivée ; `ARGOS_OIDC_URL` renseignée (ADR-0026, ADR-0027). Premier administrateur plateforme désigné par `ARGOS_ADMIN_EMAIL`.
@@ -75,7 +77,7 @@ API : `/api/v1/moi`, `/api/v1/espaces`, `/api/v1/espaces/{espaceId}/membres`, `/
 | Jetons en mémoire seulement, renouvelés avant expiration, oubliés à la déconnexion ; « session expirée » si le renouvellement échoue | ACC-08 | ADR-0033 (Accepté) ; demande du lot 7 | [PROPOSITION] — implémentée |
 | 401 → reconnexion ; 403 `INSCRIPTION_SUR_INVITATION` → écran « aucun compte ARGOS » sans invitation proposée ; autre 403 → message de refus | ACC-09 | ACC-01, ACC-02 ; Q-2 | [PROPOSITION] — implémentée |
 | Desktop : autorisation dans le navigateur du système, retour sur `127.0.0.1` à port éphémère, CSP limitée au serveur et au fournisseur | ACC-10 | ADR-0022 point 6 (Proposé), ADR-0033 (Accepté) ; RFC 8252 | [PROPOSITION] — implémentée |
-| Le portail servi mène la connexion auprès de l'émetteur et du client configurés pour l'instance, avec l'adresse de retour égale à l'adresse publique ; aucun émetteur ni port figé à la construction de l'image | ACC-11 | AUD-DEP-21, AUD-DEP-25 ; ADR-0038 (Proposé) | [PROPOSITION] — `rendre-portail-deployable` |
+| Le portail servi mène la connexion auprès de l'émetteur et du client configurés pour l'instance, avec l'adresse de retour égale à l'adresse publique ; aucun émetteur ni port figé à la construction de l'image | ACC-11 | AUD-DEP-21, AUD-DEP-25 ; ADR-0038 (Accepté) | [PROPOSITION] — `rendre-portail-deployable` |
 | Seules les ressources statiques de l'IHM sont servies sans session ; API et routes techniques hors identité et santé refusées ; CSP nommant l'émetteur, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy` | ACC-12 | AUD-SEC-05, AUD-TST-25 ; ADR-0033 (Accepté) | [PROPOSITION] — `rendre-portail-deployable` |
 | Royaume livré : force brute (5 échecs, 60 s, 15 min), mot de passe de 12 caractères sans identifiant ni e-mail et avec historique de 3, TLS exigé hors réseau privé, adresses sans joker | ACC-13 | AUD-SEC-29, AUD-DEP-25 ; ADR-0027 (Accepté) ; décision du porteur, 2026-11-24 | [PROPOSITION] — `rendre-portail-deployable` |
 | L'écoute de bouclage du desktop ne se ferme que sur le retour dont le state est celui de l'URL d'autorisation validée (comparaison en temps constant) ; tout autre retour reçoit 400, sans rien reprendre de la requête, et laisse l'écoute ouverte | ACC-14 | AUD-SEC-23 ; ACC-10 ; ADR-0033 point 4 (Accepté) | [PROPOSITION] — `durcir-autorisations-et-debits` |
@@ -221,7 +223,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | ACC-01 | ACC-01-S1, ACC-01-S2 | DC-1 | 1.1, 2.1 | `AuthentificationTest` |
 | ACC-02 | ACC-02-S1, ACC-02-S2 | DC-1 | 1.1, 1.2, 2.2 | `PremiereConnexionTest` |
 | ACC-03 | ACC-03-S1, ACC-03-S2 | DC-1 | 3.1, 3.2 | `EspacesEtRolesTest`, `ContratOpenApiTest` |
-| ACC-04 | ACC-04-S1, ACC-04-S2 | DC-1, DC-2 | 3.3 | `CloisonnementTest`, `CouvertureRlsTest` |
+| ACC-04 | ACC-04-S1, ACC-04-S2 | DC-1, DC-2 ; `prouver-isolation-entre-espaces` D1, D3 | 3.3 | `CloisonnementTest`, `CouvertureRlsTest` ; `IsolationObjetsTest` et `securite/matrice-isolation.tsv` : chaque opération sur objet refusée aux rôles étrangers, sans donnée, et sans effet pour une opération à effet (ACC-04, sans exigence propre : [DÉCISION] du porteur du projet, 2026-11-29, Q-2) ; RCH-04-S2 et ABO-08-S2 pour les objets personnels |
 | ACC-05 | ACC-05-S1, ACC-05-S2 | DC-1 | 3.1, 3.2 | `InvitationsTest`, `ContratOpenApiTest` |
 | ACC-06 | ACC-06-S1 | DC-2 | 3.4 | `JournalRefusTest` |
 | ACC-07 | ACC-07-S1 à ACC-07-S5 | `connecter-ihm-oidc` DC-1, DC-2, DC-4 ; DF-ACC-2 | 2.1 à 2.4 | `argos-ui/tests/oidc.test.mjs`, `session.test.mjs`, `autorisation.test.mjs`, `garde.test.mjs` ; `ClientIhmOidcTest` ; E2E `e2e/tests/connexion.spec.ts` |

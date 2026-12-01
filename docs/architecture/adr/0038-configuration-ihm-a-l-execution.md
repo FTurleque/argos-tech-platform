@@ -7,9 +7,9 @@ rules: false
 
 # ADR-0038 — Configuration de l'IHM lue à l'exécution dans la réponse publique du serveur
 
-- **Statut** : Proposé
-- **Date** : 2026-11-25
-- **Décideurs** : Non déterminé (décision de principe du porteur du projet du 2026-11-24, à confirmer par l'acceptation)
+- **Statut** : Accepté
+- **Date** : 2026-11-29 (acceptation ; proposition du 2026-11-25)
+- **Décideurs** : porteur du projet (décision de principe du 2026-11-24 ; acceptation du 2026-11-29)
 - **Remplace** : —
 - **Remplacé par** : —
 

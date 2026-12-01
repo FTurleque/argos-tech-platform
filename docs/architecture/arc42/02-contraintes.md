@@ -31,8 +31,8 @@ Cette section distingue les **contraintes imposées** des **décisions d’archi
 | Traitements périodiques par `quarkus-scheduler` | Accepté | ADR-0031 |
 | Observabilité sans collecteur (journaux JSON, métriques Prometheus, santé) | Accepté | ADR-0036 |
 | Docker Compose sur le PC et sur le Synology du porteur | Accepté | ADR-0026, `compose.yaml` |
-| Comptes et isolation des bases | Proposé | ADR-0035 |
-| Intégration continue GitHub Actions, Renovate | Proposé | ADR-0034, `.github/workflows/integration-continue.yml` |
+| Comptes et isolation des bases | Accepté | ADR-0035 |
+| Intégration continue GitHub Actions, Renovate | Accepté | ADR-0034, `.github/workflows/integration-continue.yml` |
 | n8n périphérique | Proposé, non utilisé | ADR-0007 |
 | Hébergement en ligne | Non déterminé | ADR à venir |
 
@@ -44,7 +44,7 @@ L’activité GitHub/GitLab peut contenir des données liées à des personnes :
 
 **Hypothèse à valider :** le traitement des comptes et des journaux doit être qualifié au regard du RGPD pour une instance ouverte à d’autres utilisateurs que le porteur.
 
-**Preuves nécessaires :** registre de traitement, finalités, catégories de données, durées de conservation (ADR-0041, Proposé), politique de confidentialité.
+**Preuves nécessaires :** registre de traitement, finalités, catégories de données, durées de conservation (ADR-0041, Accepté), politique de confidentialité.
 
 ### IA
 

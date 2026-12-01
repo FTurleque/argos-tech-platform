@@ -35,7 +35,7 @@ Exclus :
 
 - les profils `comedien` et `politique` : changements dédiés ;
 - la candidature en ligne aux appels ;
-- l'administration des sources du pack dans l'IHM (déclaration, conditions d'usage, collecte) : routes REST réservées à l'administrateur plateforme ;
+- l'administration des sources du pack dans l'IHM (déclaration, conditions d'usage, collecte) : API seule, écart voulu (voir « Écarts constatés ») ;
 - le réglage des jours de rappel dans l'IHM : il passe par `PUT /api/v1/profils/artiste/suivis` ;
 - toute source hors data.culture.gouv.fr et flux RSS/Atom publics tant que ses conditions d'usage ne sont pas vérifiées (Q-1) ;
 - un périmètre géographique hors de France (Q-2).
@@ -57,6 +57,18 @@ Exclus :
 | Opportunité restituée | champs ci-dessus, explication de la décision, résumé | ordre : date limite la plus proche, « date à confirmer » en dernier | [EXISTANT] — ART-03, ART-06 |
 
 API REST `/api/v1/profils/artiste/` : `listes` (GET), `suivis` (GET, PUT), `opportunites` (GET), `opportunites/{id}/resume` (GET) ; pour l'administrateur plateforme : `sources` (GET, POST), `sources/{id}/conditions-usage` (PUT), `collectes` (POST, limité à 10 par minute et par compte). Rubriques de la veille : `GET /api/v1/preferences/rubriques` (union des rubriques des profils actifs). IHM : vue `ProfilArtisteView` aux adresses `/#/profils/artiste` et `/#/profils/artiste/opportunites/{id}` (opportunité mise en avant avec son résumé, cible des liens des rappels, ALR-09), module `argos-ui/src/api/artiste.ts`.
+
+### Appel par l'exploitant
+
+[DÉCISION — porteur du projet, 2026-11-29] La déclaration d'une source, l'enregistrement de ses conditions d'usage et la collecte à la demande s'appellent par l'API, avec le jeton d'accès OIDC d'un compte administrateur plateforme (arc42 §8.1), en en-tête `Authorization: Bearer`. Les champs des corps et des réponses sont ceux du contrat servi sur `/q/openapi`.
+
+| Appel (sous `/api/v1/profils/artiste`) | Corps (schéma) | Réponse | Refus |
+|---|---|---|---|
+| `POST /sources` | `DeclarationSourceArtiste` | `201`, la source `SourceProfil` à l'état `CONDITIONS_A_VERIFIER` | `400` saisie, adresse ou valeur invalide ; `401` ; `403` compte non administrateur plateforme ; `409` adresse déjà déclarée |
+| `PUT /sources/{id}/conditions-usage` | `ConditionsUsageSource` | `200`, la source `SourceProfil` | `400` licence ou conditions absentes ou trop longues ; `401` ; `403` ; `404` source inconnue du profil |
+| `POST /collectes` | aucun | `200`, un rapport par source ; une source non vérifiée n'est pas collectée | `401` ; `403` ; `429` avec `Retry-After: 60` au-delà de 10 collectes par minute et par compte |
+
+[EXISTANT] — `ProfilArtisteResource` (`argos-server/src/main/java/io/argos/api/artiste/ProfilArtisteResource.java`).
 
 ## Règles métier
 
@@ -134,6 +146,7 @@ Scénarios ART-01-S1 à ART-06-S1 du changement ; ART-07-S1 à ART-07-S3 du chan
 
 ## Écarts constatés
 
+- [DÉCISION — porteur du projet, 2026-11-29, Q-1 de [`consigner-api-administration-artiste`](/openspec/changes/consigner-api-administration-artiste/design.md)] La déclaration d'une source, l'enregistrement de ses conditions d'usage et la collecte à la demande n'ont aucun écran : ces trois opérations sont réservées à l'exploitant par l'API (« Appel par l'exploitant »). C'est un écart voulu. Elles figurent dans la liste « API seule » de [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM les appelle.
 - Aucun jeu de données data.culture.gouv.fr n'est encore déclaré en exploitation : la correspondance des champs est à confirmer pour chaque jeu retenu par l'administrateur plateforme.
 - La tâche 5.2 du changement archivé est vérifiée par un parcours de bout en bout au niveau de l'API (`ParcoursArtisteTest`) ; la vue `ProfilArtisteView` l'est par des tests de composants (Vitest), sans parcours E2E.
 - ART-07 (sources vérifiées) : la section « Sources vérifiées » n'apparaît qu'à l'administrateur plateforme, car `GET /api/v1/profils/artiste/sources` lui est réservé (`403` sinon) ; les autres utilisateurs ne voient pas les sources vérifiées.
@@ -165,3 +178,4 @@ Scénarios ART-01-S1 à ART-06-S1 du changement ; ART-07-S1 à ART-07-S3 du chan
 | ART-06 | ART-06-S1 | Composants | 3.2 | `StrategieDisciplineTerritoireTest.art06LeGabaritDeResumeNeSePrononcePasSurLEligibilite` |
 | ART-07 | ART-07-S1 à ART-07-S3 | `alimenter-inventaire-et-completer-ihm` design.md D6 | 3.1 | `argos-ui/tests/vues/profil-artiste.spec.ts` (suivis, « suivis requis », opportunité de l'adresse, résumé sans mention de l'IA, sources réservées à l'administrateur plateforme) |
 | ART-08 | S1, S2 | `2026-11-27-retenir-importer-et-paginer` design.md D5 | 4.1, 4.3 | `chain/ProfilArtisteTest` (`art08*`, `art03*`) |
+| ART-05, constat AUD-ARC-15 (administration par l'API seule) | aucun | `consigner-api-administration-artiste` design.md D1, D2 | 2.1 à 2.3 | « Appel par l'exploitant » ; liste « API seule » de `argos-ui/tests/contrat-api.test.mjs` |

@@ -30,7 +30,7 @@
 ## 5. Vérifications d'intégration
 
 - [x] 5.1 Valider le changement — vérification : `openspec validate durcir-conteneurs-de-service --strict` réussit
-- [ ] 5.2 Démarrer la pile complète (`ia` et `idp-local`) sur le PC puis sur le NAS, recréer les conteneurs, relever la durée de démarrage de Keycloak sur le NAS — couvre EXP-16-S1, EXP-16-S3, EXP-16-S6 — vérification : relevé `docker compose ps` et `docker inspect` consigné sous « Preuves »
+- [ ] 5.2 Démarrer la pile complète (`ia` et `idp-local`) sur le PC puis sur le NAS, recréer les conteneurs, relever la durée de démarrage de Keycloak sur le NAS — couvre EXP-16-S1, EXP-16-S3, EXP-16-S6 — vérification : relevé `docker compose ps` et `docker inspect` consigné sous « Preuves » — reportée à la recette R-8 de la fiche `exploitation-plateforme` (`/docs/deploiement/recette-poste.md`) [DÉCISION — porteur du projet, 2026-11-29]
 
 ## Matrice de traçabilité
 

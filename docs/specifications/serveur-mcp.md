@@ -177,7 +177,7 @@ Le jeton d'accès du royaume de test expire vite : en redemander un si `/mcp` si
 | MCP-01 | MCP-01-S1, MCP-01-S2 | D1 | 2.1, 3.2, 3.4 | `ContratOutilsMcpTest` |
 | MCP-02 | MCP-02-S1, MCP-02-S2 | DC-1 | 3.1, 5.2 | `OutilsConsultationMcpTest`, `LienSourceTest` ; parcours protocolaire `e2e/mcp/parcours-mcp.spec.ts` (MCP-02-S1) |
 | MCP-03 | MCP-03-S1 | DC-1 | 1.1, 2.2, 5.2 | `AuthentificationMcpTest` (dont `jetonDuFluxAppareilAccepteSurMcp`) ; `e2e/mcp/parcours-mcp.spec.ts` |
-| MCP-04 | MCP-04-S1 | DC-1 | 2.2, 3.2, 5.2 | `CloisonnementMcpTest` ; `e2e/mcp/parcours-mcp.spec.ts` |
+| MCP-04 | MCP-04-S1 | DC-1 ; `prouver-isolation-entre-espaces` D2 | 2.2, 3.2, 5.2 | `CloisonnementMcpTest` ; `IsolationOutilsMcpTest` et `securite/matrice-outils-mcp.tsv` : chaque outil annoncé par `tools/list` et chaque argument d'identifiant, sans donnée d'un autre espace ; `e2e/mcp/parcours-mcp.spec.ts` |
 | MCP-05 | MCP-05-S1 | DC-1 | 2.3, 5.2 | `ContenuExterneMcpTest` ; `e2e/mcp/parcours-mcp.spec.ts` (`check_dependency`) |
 | MCP-06 | MCP-06-S1 | DC-1 | 2.4 | `LimiteDebitMcpTest` |
 | MCP-07 | MCP-07-S1 | DC-1 | 3.3 | `ReglementaireMcpTest` |

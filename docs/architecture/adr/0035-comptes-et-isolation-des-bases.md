@@ -7,9 +7,9 @@ rules: false
 
 # ADR-0035 — Comptes et isolation des bases de la plateforme
 
-- **Statut** : Proposé
-- **Date** : 2026-11-24
-- **Décideurs** : porteur du projet (décision Q-1 du changement `fiabiliser-sauvegarde-et-roles-base`, 2026-11-24) ; acceptation de l'ADR à venir
+- **Statut** : Accepté
+- **Date** : 2026-11-29 (acceptation ; proposition du 2026-11-24)
+- **Décideurs** : porteur du projet (décision Q-1 du changement `fiabiliser-sauvegarde-et-roles-base`, 2026-11-24 ; acceptation du 2026-11-29)
 - **Remplace** : —
 - **Remplacé par** : —
 

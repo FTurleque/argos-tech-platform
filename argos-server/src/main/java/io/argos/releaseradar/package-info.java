@@ -6,7 +6,7 @@
  * ({@link io.argos.releaseradar.CyclesDeVie}), calendrier par technologie du référentiel
  * ({@link io.argos.releaseradar.CalendrierEndoflife}) — capacité {@code radar-standards}.
  *
- * <p>Dépendances autorisées : {@code signal}, {@code catalog}.
+ * <p>Dépendances autorisées : {@code catalog}.
  * Vérifiées par {@code ModuleBoundariesTest}.
  */
 package io.argos.releaseradar;

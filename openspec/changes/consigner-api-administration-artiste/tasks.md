@@ -12,22 +12,22 @@ Aucune migration, aucun code de production modifié.
 
 ## 2. Consignation de l'écart et documentation d'appel
 
-- [ ] 2.1 Consigner dans « Écarts constatés » de `/docs/specifications/profil-artiste.md` que la déclaration de source, l'enregistrement des conditions d'usage et la collecte à la demande sont réservés à l'exploitant par l'API, écart voulu, en [DÉCISION] du porteur du projet du 2026-11-29 ; faire renvoyer l'exclusion de « Périmètre et exclusions » (l. 38) à cette décision ; compléter « Traçabilité » (AUD-ARC-15) — couvre AUD-ARC-15 (D1) — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 2.2 Documenter pour l'exploitant l'appel des trois points d'entrée dans la fiche (« Entrées, sorties et validations », paragraphe « Appel par l'exploitant ») : `POST /api/v1/profils/artiste/sources`, `PUT /api/v1/profils/artiste/sources/{id}/conditions-usage`, `POST /api/v1/profils/artiste/collectes`, jeton d'un compte administrateur plateforme, codes `201`, `400`, `403`, `404`, `409`, `429` (10 collectes par minute et par compte), renvoi à `/q/openapi` pour les corps — couvre AUD-ARC-15, ART-05 (D1) — vérification : `node scripts/verifier-docs.mjs` sans erreur ; chemins et codes conformes à `ProfilArtisteResource.java:269-315`
-- [ ] 2.3 Si le test de contrat de l'IHM tient une liste « API seule » (`typer-contrat-ihm-openapi`, D3), y inscrire les trois opérations par chemin et méthode, avec renvoi à la décision Q-1 ; si la liste n'accepte que des préfixes, l'étendre aux opérations ; tâche sans objet si la liste n'existe pas à la fusion, à reprendre alors par `typer-contrat-ihm-openapi` (D2) — couvre AUD-ARC-15 — vérification : `npm --prefix argos-ui test` vert ; un appel fictif de l'une des trois opérations ajouté au client en local fait échouer le test
+- [x] 2.1 Consigner dans « Écarts constatés » de `/docs/specifications/profil-artiste.md` que la déclaration de source, l'enregistrement des conditions d'usage et la collecte à la demande sont réservés à l'exploitant par l'API, écart voulu, en [DÉCISION] du porteur du projet du 2026-11-29 ; faire renvoyer l'exclusion de « Périmètre et exclusions » (l. 38) à cette décision ; compléter « Traçabilité » (AUD-ARC-15) — couvre AUD-ARC-15 (D1) — vérification : `node scripts/verifier-docs.mjs` sans erreur — preuve : « Écarts constatés », « Périmètre et exclusions » et « Traçabilité » de la fiche ; `node scripts/verifier-docs.mjs` : aucune erreur
+- [x] 2.2 Documenter pour l'exploitant l'appel des trois points d'entrée dans la fiche (« Entrées, sorties et validations », paragraphe « Appel par l'exploitant ») : `POST /api/v1/profils/artiste/sources`, `PUT /api/v1/profils/artiste/sources/{id}/conditions-usage`, `POST /api/v1/profils/artiste/collectes`, jeton d'un compte administrateur plateforme, codes `201`, `400`, `403`, `404`, `409`, `429` (10 collectes par minute et par compte), renvoi à `/q/openapi` pour les corps — couvre AUD-ARC-15, ART-05 (D1) — vérification : `node scripts/verifier-docs.mjs` sans erreur ; chemins et codes conformes à `ProfilArtisteResource.java:269-315` — preuve : paragraphe « Appel par l’exploitant », relu contre `ProfilArtisteResource` (schémas publiés `DeclarationSourceArtiste`, `ConditionsUsageSource`, `SourceProfil`) ; `node scripts/verifier-docs.mjs` : aucune erreur
+- [x] 2.3 Si le test de contrat de l'IHM tient une liste « API seule » (`typer-contrat-ihm-openapi`, D3), y inscrire les trois opérations par chemin et méthode, avec renvoi à la décision Q-1 ; si la liste n'accepte que des préfixes, l'étendre aux opérations ; tâche sans objet si la liste n'existe pas à la fusion, à reprendre alors par `typer-contrat-ihm-openapi` (D2) — couvre AUD-ARC-15 — vérification : `npm --prefix argos-ui test` vert ; un appel fictif de l'une des trois opérations ajouté au client en local fait échouer le test — preuve : les trois opérations figurent dans `API_SEULE.operations` de `argos-ui/tests/contrat-api.test.mjs` ; l’appel fictif de chacune est détecté par un test permanent ; `npm --prefix argos-ui test` : 235 tests `node --test` et 58 tests Vitest, 0 échec
 
 ## 3. Vérifications d'intégration
 
-- [ ] 3.1 Valider le changement — vérification : `openspec validate consigner-api-administration-artiste --strict` réussit et `node scripts/verifier-docs.mjs` sans erreur
+- [x] 3.1 Valider le changement — vérification : `openspec validate consigner-api-administration-artiste --strict` réussit et `node scripts/verifier-docs.mjs` sans erreur — preuve : `openspec validate consigner-api-administration-artiste --strict` réussit ; `node scripts/verifier-docs.mjs` : aucune erreur
 - [ ] 3.2 Non-régression IHM si la tâche 2.3 a modifié le test : `npm --prefix argos-ui test` et job `ihm` de l'intégration continue verts — vérification : exécution du workflow liée dans ce fichier
 
 ## Matrice de traçabilité
 
 | Constat / exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| AUD-ARC-15 (écart voulu) | aucun (`skip_specs`) | design.md D1 | 2.1 | fiche `profil-artiste.md`, « Écarts constatés » | non réalisée |
-| AUD-ARC-15 / ART-05 (appel par l'exploitant) | aucun | design.md D1, « Contrats d'interface » | 2.2 | fiche, « Appel par l'exploitant » | non réalisée |
-| AUD-ARC-15 (test de contrat) | aucun | design.md D2 | 2.3 | liste « API seule » du test de contrat de l'IHM | non réalisée |
+| AUD-ARC-15 (écart voulu) | aucun (`skip_specs`) | design.md D1 | 2.1 | fiche `profil-artiste.md`, « Écarts constatés » | vérifiée |
+| AUD-ARC-15 / ART-05 (appel par l'exploitant) | aucun | design.md D1, « Contrats d'interface » | 2.2 | fiche, « Appel par l'exploitant » | vérifiée |
+| AUD-ARC-15 (test de contrat) | aucun | design.md D2 | 2.3 | liste « API seule » du test de contrat de l'IHM | vérifiée |
 
 ## Workflow follow-up
 

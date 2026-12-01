@@ -1,0 +1,19 @@
+# Matrice d'isolation des outils MCP (ACC-04, MCP-04), lue par IsolationOutilsMcpTest.
+# Chaque ligne : un lecteur de l'espace E reçoit la donnée témoin ; l'administrateur d'un autre espace reçoit
+# l'erreur INTROUVABLE, ou une réponse sans aucune donnée de E (SANS_DONNEE). Les arguments reprennent les repères
+# du jeu testsupport.JeuIsolation. Les outils sans argument d'identifiant restituent des données d'espace
+# (référentiel, fiches, projets suivis) : ils sont prouvés de la même façon.
+outil	arguments	temoin	refus
+get_project_context	{"project_id":"${projet}"}	Pluton confidentiel	INTROUVABLE
+get_project_context	{}	Pluton confidentiel	SANS_DONNEE
+get_security_alerts	{"project_id":"${projet}"}	Pluton confidentiel	INTROUVABLE
+get_security_alerts	{}	Pluton confidentiel	SANS_DONNEE
+search_signals	{"project_ids":["${projet}"]}	Pluton confidentiel	INTROUVABLE
+search_signals	{"packages":["${paquet}"]}	Pluton confidentiel	SANS_DONNEE
+explain_change	{"signal_id":"${signal}"}	Pluton confidentiel	SANS_DONNEE
+get_technology_standard	{"name":"${paquet}"}	Justification confidentiel	SANS_DONNEE
+check_dependency	{"ecosystem":"Maven","name":"org.exemple:isolation","version":"1.2.0"}	Justification confidentiel	SANS_DONNEE
+upcoming_releases	{"name":"${paquet}"}	${finSupport}	SANS_DONNEE
+upcoming_releases	{}	${finSupport}	SANS_DONNEE
+get_regulatory_changes	{}	${ficheValidee}	SANS_DONNEE
+get_regulatory_changes	{"domain":"${domaine}"}	${ficheValidee}	SANS_DONNEE

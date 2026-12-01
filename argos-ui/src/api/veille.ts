@@ -113,6 +113,16 @@ export interface Abonnement {
   createdAt: string
 }
 
+/** Choix de la mise en page (schéma `ChoixMiseEnPage`). */
+export interface ChoixMiseEnPage {
+  miseEnPage: string
+}
+
+/** Ensemble des profils actifs choisis (schéma `ChoixProfils`). */
+export interface ChoixProfils {
+  profilsActifs: string[]
+}
+
 /** Page de la veille de l'appelant : union de ses profils actifs et de ses abonnements PERSONAL, sous ses droits. */
 export function lireVeille(page = 0, signal?: AbortSignal): Promise<VeilleProfils> {
   const parametres = new URLSearchParams({ page: String(page), size: String(TAILLE_PAGE_VEILLE) })
@@ -134,9 +144,10 @@ export function lirePreferences(signal?: AbortSignal): Promise<PreferencesEffect
 
 /** Enregistre la mise en page choisie et renvoie les préférences effectives (AFF-01, AFF-03). */
 export function choisirMiseEnPage(miseEnPage: string): Promise<PreferencesEffectives> {
+  const choix: ChoixMiseEnPage = { miseEnPage }
   return appelerApi<PreferencesEffectives>('/api/v1/preferences/mise-en-page', {
     methode: 'PUT',
-    corps: { miseEnPage },
+    corps: choix,
   })
 }
 
@@ -145,9 +156,10 @@ export function choisirMiseEnPage(miseEnPage: string): Promise<PreferencesEffect
  * (400 `PROFIL_INCONNU`) et un ensemble vide (400 `AU_MOINS_UN_PROFIL`).
  */
 export function choisirProfils(profilsActifs: readonly string[]): Promise<PreferencesEffectives> {
+  const choix: ChoixProfils = { profilsActifs: [...profilsActifs] }
   return appelerApi<PreferencesEffectives>('/api/v1/preferences/profils', {
     methode: 'PUT',
-    corps: { profilsActifs: [...profilsActifs] },
+    corps: choix,
   })
 }
 

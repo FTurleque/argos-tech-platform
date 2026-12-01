@@ -5,8 +5,8 @@
  * {@code activite-projets}) : collecte planifiée et agrégée sans identité de personne, avancement des
  * jalons avec dénominateur explicite, synthèse IA marquée, purge de l'historique après 13 mois.
  *
- * <p>Dépendances autorisées : {@code inventory}, {@code scm} et, dans {@code workspace}, le seul
- * contexte RLS {@code ContexteBase} et l'erreur commune {@code DonneeInvalide}.
+ * <p>Dépendances autorisées : {@code inventory}, {@code scm} et les modules techniques transverses
+ * ({@code commun} : contexte RLS, erreurs communes).
  * Vérifiées par {@code ModuleBoundariesTest}.
  */
 package io.argos.projectintel;
