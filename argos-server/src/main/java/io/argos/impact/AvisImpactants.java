@@ -15,8 +15,9 @@ import io.argos.commun.Jdbc;
 
 /**
  * Avis qui impactent activement (impacts ouverts ou confirmés) un projet des espaces donnés, lus par préfixe trié et
- * comptés par la base pour « Ma veille » (PRF-10) : la mémoire suit la page demandée, jamais le nombre d'impacts. Les
- * lectures sont faites sous la RLS avec le compte de l'appelant (COR-08, ADR-0016).
+ * comptés par la base pour « Ma veille » (PRF-10) : la mémoire suit la page demandée et le coût le nombre d'avis
+ * impactants, jamais le nombre d'impacts. Les lectures sont faites sous la RLS avec le compte de l'appelant (COR-08,
+ * ADR-0016).
  */
 @ApplicationScoped
 public class AvisImpactants {
@@ -25,16 +26,35 @@ public class AvisImpactants {
     public record Avis(UUID signalId, Instant date) {
     }
 
-    private static final String PREMIERS = """
-            SELECT s.id, coalesce(s.published_at, s.modified_at) AS date_avis FROM signal_public s
-            WHERE EXISTS (SELECT 1 FROM project_impact i WHERE i.signal_id = s.id AND i.workspace_id = ANY (?)
-                            AND i.state IN ('OUVERT', 'CONFIRME'))
-            ORDER BY date_avis DESC, s.id LIMIT ?
+    /**
+     * Couples (espace, avis) portés par au moins un impact actif lisible, lus par sauts dans l'ordre de l'index partiel
+     * {@code project_impact_actifs_avis} (migration V34) : chaque pas lit le premier impact de l'avis suivant. La politique
+     * {@code project_impact_lecture} est ainsi évaluée une fois par couple et non pour chaque impact, dont le nombre croît
+     * avec celui des projets. Le prédicat d'état reprend celui de l'index, littéral, pour que le planificateur l'emploie.
+     */
+    private static final String IMPACTANTS = """
+            WITH RECURSIVE impactant(espace_id, signal_id) AS (
+                SELECT espace.id, premier.signal_id FROM unnest(?::uuid[]) espace(id)
+                CROSS JOIN LATERAL (SELECT impact.signal_id FROM project_impact impact
+                                    WHERE impact.workspace_id = espace.id AND impact.state IN ('OUVERT', 'CONFIRME')
+                                    ORDER BY impact.signal_id LIMIT 1) premier
+                UNION ALL
+                SELECT precedent.espace_id, suivant.signal_id FROM impactant precedent
+                CROSS JOIN LATERAL (SELECT impact.signal_id FROM project_impact impact
+                                    WHERE impact.workspace_id = precedent.espace_id AND impact.state IN ('OUVERT', 'CONFIRME')
+                                      AND impact.signal_id > precedent.signal_id
+                                    ORDER BY impact.signal_id LIMIT 1) suivant
+            )
             """;
 
-    private static final String NOMBRE_HORS_EXCLUS = """
-            SELECT count(DISTINCT i.signal_id) FROM project_impact i
-            WHERE i.workspace_id = ANY (?) AND i.state IN ('OUVERT', 'CONFIRME') AND i.signal_id <> ALL (?)
+    static final String PREMIERS = IMPACTANTS + """
+            SELECT avis.id, coalesce(avis.published_at, avis.modified_at) AS date_avis FROM signal_public avis
+            WHERE avis.id IN (SELECT signal_id FROM impactant)
+            ORDER BY date_avis DESC, avis.id LIMIT ?
+            """;
+
+    static final String NOMBRE_HORS_EXCLUS = IMPACTANTS + """
+            SELECT count(DISTINCT signal_id) FROM impactant WHERE signal_id <> ALL (?)
             """;
 
     @Inject

@@ -95,7 +95,7 @@ Utilisateur authentifié ; profil publié au catalogue.
 | Limite de débit par compte de 60 requêtes par minute sur `GET /api/v1/me/veille` (`argos.veille.debit.requetes-par-minute`), compteur distinct de celui de la recherche ; au-delà, 429 avec `Retry-After`, refus journalisé `LIMITE_DEBIT`, aucune donnée de veille lue | PRF-08 | AUD-SEC-09 ; décision du porteur, 2026-11-24 | [PROPOSITION] — `durcir-autorisations-et-debits` |
 | « Ma veille » est restituée par pages au format commun des listes (ADR-0040), triée par date décroissante (sans date en dernier), puis type et identifiant ; l'IHM affiche le total, la position et les boutons de page | PRF-09 | AUD-PER-06 ; ADR-0040 ; décisions du porteur, 2026-11-27 | [PROPOSITION] — `2026-11-27-accelerer-requetes-chaudes` (`VeillePagineeTest`, `tests/vues/veille.spec.ts`) |
 | `total` est le nombre exact d'éléments de l'union et chaque élément est atteignable par pagination, sans nombre maximal d'impacts lus ni profondeur de page maximale : les avis impactant un projet sont lus jusqu'à la fin de la page demandée et comptés par la base, leur titre et leurs projets ne sont lus que pour la page (DF-PRF-3) | PRF-10 | AUD-PER-37 ; absence de profondeur maximale : décision du porteur, 2026-11-29 | [PROPOSITION] — `paginer-listes-restantes` (`VeilleTotalExactTest`) |
-| Les impacts de « Ma veille » sont lus espace par espace sur l'index partiel des impacts actifs (V27) : un petit espace ne parcourt ni les impacts des autres espaces ni les impacts résolus ; les signaux des abonnements sont cherchés par une sous-requête indexée par critère | PRF-07 | AUD-PER-06, AUD-PER-26 | [PROPOSITION] — `2026-11-27-accelerer-requetes-chaudes` |
+| Les avis impactants de « Ma veille » sont lus espace par espace sur l'index partiel des impacts actifs (V34), un impact par avis : un petit espace ne parcourt ni les impacts des autres espaces ni les impacts résolus, et le coût suit le nombre d'avis impactants, non celui des impacts ; les signaux des abonnements sont cherchés par une sous-requête indexée par critère | PRF-07 | AUD-PER-06, AUD-PER-26 | [PROPOSITION] — `2026-11-27-accelerer-requetes-chaudes`, `paginer-listes-restantes` (`AvisImpactantsTest`) |
 
 ## Droits d'accès et restrictions
 
@@ -192,6 +192,8 @@ sequenceDiagram
     C->>C: lecture des signaux et des projets des seuls avis de la page
     C-->>R: page et total exact
 ```
+
+Les deux lectures d'`AvisImpactants` parcourent par sauts l'index `project_impact_actifs_avis` (V34) : un impact lu par couple (espace, avis), la politique RLS de `project_impact` n'étant évaluée que sur ces lignes.
 
 Chaque source est lue triée selon l'ordre de la veille : la page demandée est contenue dans la fusion de leurs préfixes. Le total additionne le décompte des avis impactants hors abonnements, quand les profils actifs les retiennent, les avis des abonnements retenus et les fiches retenues : un avis présent dans deux sources est compté une fois.
 

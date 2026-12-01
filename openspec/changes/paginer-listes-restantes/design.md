@@ -106,7 +106,7 @@ Contrat exécutable : `/q/openapi` et l'instantané de l'IHM. Changements :
 
 ## Persistance et intégrité
 
-Aucune migration. Index utilisés : `project_impact_projet_etat` (V20) pour les lectures par projet, `project_impact_actifs_recents` (V27) pour les clés de « Ma veille », `dette_version` filtrée par `workspace_id` (lecture sous RLS). Un index `dette_version (workspace_id, fin_support_le)` n'est ajouté que si la mesure (tâche 4.3) montre un besoin ; le numéro de migration (V34) est réservé à ce moment, pas avant [DÉCISION — porteur du projet, 2026-11-29, Q-4 ; D6].
+Une migration d'index, `V34__index_avis_impactants.sql` : `project_impact_actifs_avis (workspace_id, signal_id)`, partiel sur les impacts `OUVERT` et `CONFIRME` (D5) ; aucune donnée, aucun droit ni aucune politique modifiés. Autres index utilisés : `project_impact_projet_etat` (V20) pour les lectures par projet, `dette_version_workspace` (V12) pour les dettes d'un espace. Un index `dette_version (workspace_id, fin_support_le)` n'est ajouté que si la mesure (tâche 4.3) montre un besoin ; son numéro de migration est réservé à ce moment, pas avant [DÉCISION — porteur du projet, 2026-11-29, Q-4 ; D6].
 
 ## Transactions, concurrence et idempotence
 
@@ -132,7 +132,7 @@ Aucune métrique nouvelle. La campagne de performance (PERF-02) mesure `get_proj
 
 ## Compatibilité, migration et retour arrière
 
-Déploiement unique serveur + IHM (même image, `compose.yaml`). Rupture assumée pour les clients tiers de `/dettes` et `/me/watch` (tableau → page), signalée dans la note de version [DÉCISION — porteur du projet, 2026-11-29, Q-1]. Retour arrière : revenir au commit précédent ; aucune donnée ni schéma modifié (aucune migration, sauf index V34 ajouté après mesure).
+Déploiement unique serveur + IHM (même image, `compose.yaml`). Rupture assumée pour les clients tiers de `/dettes` et `/me/watch` (tableau → page), signalée dans la note de version [DÉCISION — porteur du projet, 2026-11-29, Q-1]. Retour arrière : revenir au commit précédent ; aucune donnée modifiée. V34 n'ajoute qu'un index : `DROP INDEX project_impact_actifs_avis` et retrait de sa ligne de `flyway_schema_history`.
 
 ## Décisions, alternatives et compromis
 
@@ -175,19 +175,20 @@ Déploiement unique serveur + IHM (même image, `compose.yaml`). Rupture assumé
 ### D5 — « Ma veille » par fusion de sources triées et total compté par la base
 
 - **Statut** : [PROPOSITION]
-- **Choix** : DC-1 ; clés d'avis triées par `coalesce(published_at, modified_at) DESC NULLS LAST, 'AVIS_SECURITE', id::text`, limitées à `(page+1)·size` ; total par `count(DISTINCT signal_id)` hors abonnements.
+- **Choix** : DC-1 ; clés d'avis triées par `coalesce(published_at, modified_at) DESC NULLS LAST, 'AVIS_SECURITE', id::text`, limitées à `(page+1)·size` ; total par `count(DISTINCT signal_id)` hors abonnements. Les deux lectures partent des couples (espace, avis) lus par sauts dans l'index `project_impact_actifs_avis` (V34), un impact par couple : la politique `project_impact_lecture` (`argos_espace_lisible`, non intégrable) est évaluée sur ces seules lignes.
 - **Justification** : total exact (sprint 4), mémoire bornée par la profondeur de page et non par le nombre d'impacts (ADR-0040, critère 4) ; le filtre des profils est uniforme sur les avis (contexte), donc compatible avec un décompte SQL.
 - **Alternatives écartées** : (a) lire toutes les clés d'avis en mémoire — exact mais mémoire proportionnelle au nombre d'avis impactés ; (b) annoncer la troncature (`tronque`) — laissée par l'audit mais contraire au critère de sortie du sprint 4 ; (c) relever `LIMITE_IMPACTS` — recule le problème.
-- **Compromis** : coût d'une page profonde proportionnel à `(page+1)·size`, sans profondeur maximale [DÉCISION — porteur du projet, 2026-11-29, Q-3] tant que la mesure (tâche 4.3) n'en montre pas le besoin ; trois lectures au lieu d'une.
+- **Alternatives écartées (lecture des avis)** : lire tous les impacts actifs (`EXISTS` et `count(DISTINCT signal_id)` directs) — la politique est évaluée sur chaque impact : sur 20 150 impacts actifs, 222 ms pour le décompte contre 11 ms sans la politique ; réécrire la politique pour l'évaluer une fois par requête — non retenu : touche au cloisonnement (ADR-0016) alors que les requêtes suffisent à tenir la cible.
+- **Compromis** : coût proportionnel au nombre d'avis impactants (une descente d'index par couple) ; coût d'une page profonde proportionnel à `(page+1)·size`, sans profondeur maximale [DÉCISION — porteur du projet, 2026-11-29, Q-3] tant que la mesure (tâche 4.3) n'en montre pas le besoin ; trois lectures au lieu d'une.
 - **Alternatives écartées (profondeur)** : profondeur maximale (page refusée ou vide au-delà d'un seuil) — écartée [DÉCISION — porteur du projet, 2026-11-29, Q-3] faute de besoin mesuré.
 - **ADR** : non : application d'ADR-0040 et de PRF-09.
 
 ### D6 — Index des dettes conditionné à la mesure
 
 - **Statut** : [DÉCISION — porteur du projet, 2026-11-29, Q-4]
-- **Choix** : aucun index ni migration dans ce changement ; si la mesure (tâche 4.3) montre que la lecture paginée des dettes d'un espace dégrade la latence, ajouter `dette_version (workspace_id, fin_support_le)` par une migration dont le numéro (V34) est réservé à ce moment.
+- **Choix** : aucun index ni migration dans ce changement ; si la mesure (tâche 4.3) montre que la lecture paginée des dettes d'un espace dégrade la latence, ajouter `dette_version (workspace_id, fin_support_le)` par une migration dont le numéro (premier libre, V34 portant l'index des avis impactants) est réservé à ce moment.
 - **Justification** : la RLS filtre `workspace_id` et `dette_version_composant` (V27) existe ; aucun besoin mesuré aujourd'hui.
-- **Alternatives écartées** : créer l'index d'emblée ou réserver V34 dès maintenant — écarté [DÉCISION — porteur du projet, 2026-11-29, Q-4].
+- **Alternatives écartées** : créer l'index d'emblée ou réserver son numéro dès maintenant — écarté [DÉCISION — porteur du projet, 2026-11-29, Q-4].
 - **Compromis** : un index ajouté après coup demande une tâche et une migration supplémentaires.
 - **ADR** : non : décision locale.
 
