@@ -57,6 +57,18 @@ node scripts/verifier-docs.mjs
 
 L'archivage (`openspec archive <change-id>`) n'est lancé que sur décision explicite, après réalisation des tâches et bascule des statuts dans les fiches.
 
+### Ce que contrôle `scripts/verifier-docs.mjs`
+
+| Règle | Portée | Limite |
+|---|---|---|
+| Liens internes, ancres de titre, chemins du dépôt cités en code en ligne | README du dépôt et des sous-projets, `docs/` et `openspec/` hors audits datés et changements archivés | un chemin généré, un motif ou un nom sans extension n'est pas contrôlé |
+| Ancre de méthode Java : un chemin cité `<fichier>.java#<méthode>` désigne un fichier qui déclare `<méthode>(` hors commentaire de ligne | mêmes fichiers | recherche textuelle : une méthode homonyme d'une autre classe du même fichier passe ; seules les ancres Java sont lues |
+| Statut d'une tâche citée : « Tâche N.M cochée » ou « Tâche N.M décochée » dans le registre `docs/specifications/README.md` a l'état de `- [x]` ou `- [ ]` dans le `tasks.md` du dernier changement cité avant elle dans la même ligne de tableau ou le même paragraphe | registre des spécifications | seule cette forme est lue ; une citation sans changement identifiable est un avertissement |
+| « ; » dans un message ou une note d'un `sequenceDiagram` (Mermaid y lit une fin d'instruction) | blocs Mermaid des fichiers contrôlés et de `openspec/changes/archive/` | règle statique : une autre erreur de syntaxe n'est vue que par le rendu |
+| Rendu Mermaid avec `--rendu` | blocs Mermaid des fichiers contrôlés, hors archives | exige `mmdc` ; erreur s'il est absent |
+
+Les archives de changements n'ont ni liens ni chemins contrôlés : seule la syntaxe des diagrammes de séquence l'est. Les audits datés ne sont pas contrôlés.
+
 ## Contraintes de format vérifiées sur OpenSpec 1.14.3
 
 Comportements constatés dans une copie isolée du dépôt (validation stricte puis archivage) :

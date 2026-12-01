@@ -1,8 +1,11 @@
 #!/usr/bin/env node
 // Contrôle documentaire ARGOS : liens internes et ancres, chemins du dépôt cités en code en ligne, blocs Mermaid,
-// identifiants d'exigences OpenSpec cités dans la documentation.
+// identifiants d'exigences OpenSpec cités dans la documentation, ancres de méthode Java des chemins cités
+// (`Classe.java#methode`), statut des tâches que le registre des spécifications cite cochées ou décochées, « ; » des
+// messages et notes de sequenceDiagram.
 // Fichiers contrôlés : README.md de la racine et de chaque sous-projet (dossier de premier niveau qui en a un),
-// Markdown de docs/ et openspec/ (hors modèles du schéma et changements archivés).
+// Markdown de docs/ et openspec/ (hors modèles du schéma, audits datés et changements archivés). Les changements
+// archivés ne sont lus que pour la règle du « ; » de séquence.
 // Usage : node scripts/verifier-docs.mjs [--rendu]
 //   --rendu : rend chaque bloc Mermaid avec Mermaid CLI (mmdc) ; mmdc absent est une erreur. La configuration de
 //   Puppeteer (scripts/mermaid-puppeteer.json) lance le navigateur sans bac à sable, ce qu'exigent les exécuteurs Linux
@@ -34,9 +37,10 @@ const CHEMIN_GENERE = /(^|\/)(target|node_modules|release|resultats|dist|test-re
 const CHEMIN_MOTIF = /[<>*{}$|\s]|\.\.\./;
 // Les audits datés et les changements archivés décrivent le dépôt à leur date : leurs liens et chemins cités ne
 // suivent pas les renommages ultérieurs, ils ne sont donc pas parcourus.
+const ARCHIVES = join('openspec', 'changes', 'archive');
 const EXCLUS = [
   join('openspec', 'schemas'),
-  join('openspec', 'changes', 'archive'),
+  ARCHIVES,
   join('docs', 'audit'),
 ];
 const TYPES_MERMAID = [
@@ -52,13 +56,13 @@ const erreurs = [];
 const avertissements = [];
 const rel = (fichier) => relative(RACINE, fichier).split(sep).join('/');
 
-function listerMarkdown(dossier) {
+function listerMarkdown(dossier, exclus = EXCLUS) {
   const resultat = [];
   if (!existsSync(dossier)) return resultat;
   for (const nom of readdirSync(dossier)) {
     const chemin = join(dossier, nom);
-    if (EXCLUS.some((exclu) => relative(RACINE, chemin).startsWith(exclu))) continue;
-    if (statSync(chemin).isDirectory()) resultat.push(...listerMarkdown(chemin));
+    if (exclus.some((exclu) => relative(RACINE, chemin).startsWith(exclu))) continue;
+    if (statSync(chemin).isDirectory()) resultat.push(...listerMarkdown(chemin, exclus));
     else if (nom.endsWith('.md')) resultat.push(chemin);
   }
   return resultat;
@@ -171,13 +175,47 @@ export function cheminsCites(ligne) {
   return chemins;
 }
 
+/**
+ * Ancres de méthode des chemins Java cités entre accents graves dans une ligne (`dossier/Classe.java#methode`) :
+ * couples chemin (même filtre que `cheminsCites`) et nom de méthode.
+ */
+export function ancresDeMethodes(ligne) {
+  const ancres = [];
+  for (const code of ligne.matchAll(/`([^`]+)`/g)) {
+    const brut = code[1].trim();
+    const diese = brut.indexOf('#');
+    if (diese < 0) continue;
+    const methode = brut.slice(diese + 1);
+    const chemin = cheminsCites(`\`${brut.slice(0, diese)}\``)[0];
+    if (chemin?.endsWith('.java') && /^[A-Za-z_]\w*$/.test(methode)) ancres.push({ chemin, methode });
+  }
+  return ancres;
+}
+
+/** Vrai quand une ligne hors commentaire de ligne du source Java déclare ou appelle `nom(`. */
+export function methodeDeclaree(source, nom) {
+  const motif = new RegExp(`\\b${nom}\\s*\\(`);
+  return source.split('\n').some((ligne) => !ligne.trim().startsWith('//') && motif.test(ligne));
+}
+
+function verifierAncresDeMethodes(fichier, ligne, emplacement) {
+  for (const { chemin, methode } of ancresDeMethodes(ligne)) {
+    const fichierJava = existsSync(join(RACINE, chemin)) ? join(RACINE, chemin) : join(dirname(fichier), chemin);
+    if (existsSync(fichierJava) && !methodeDeclaree(readFileSync(fichierJava, 'utf8'), methode)) {
+      erreurs.push(`${emplacement} méthode introuvable : ${chemin}#${methode}`);
+    }
+  }
+}
+
 function verifierCheminsCites(fichier, texte) {
   lignesHorsCode(texte, false).forEach((ligne, index) => {
+    const emplacement = `${rel(fichier)}:${index + 1}`;
     for (const chemin of cheminsCites(ligne)) {
       // Un README de sous-projet cite aussi ses fichiers depuis son propre dossier (`scripts/lancer.mjs` dans e2e/).
       const trouve = existsSync(join(RACINE, chemin)) || existsSync(join(dirname(fichier), chemin));
-      if (!trouve) erreurs.push(`${rel(fichier)}:${index + 1} chemin cité introuvable : ${chemin}`);
+      if (!trouve) erreurs.push(`${emplacement} chemin cité introuvable : ${chemin}`);
     }
+    verifierAncresDeMethodes(fichier, ligne, emplacement);
   });
 }
 
@@ -205,19 +243,52 @@ function controlerBloc(fichier, langage, ligneDebut, corps) {
   else blocsMermaid.push({ emplacement, type, source: corps.join('\n') });
 }
 
-function verifierBlocs(fichier, texte) {
+/** Blocs de code d'un texte (langage, ligne d'ouverture à partir de 0, lignes du corps) et ligne d'un bloc non fermé. */
+export function blocsDeCode(texte) {
   const lignes = texte.split('\n');
+  const blocs = [];
   let debut = -1;
   let langage = null;
   lignes.forEach((ligne, index) => {
     const cloture = CLOTURE.exec(ligne);
     if (!cloture) return;
     if (debut < 0) { debut = index; langage = cloture[2]; return; }
-    controlerBloc(fichier, langage, debut, lignes.slice(debut + 1, index));
+    blocs.push({ langage, ligneDebut: debut, corps: lignes.slice(debut + 1, index) });
     debut = -1;
     langage = null;
   });
-  if (debut >= 0) erreurs.push(`${rel(fichier)}:${debut + 1} bloc de code non fermé`);
+  return { blocs, ligneNonFermee: debut };
+}
+
+function verifierBlocs(fichier, texte) {
+  const { blocs, ligneNonFermee } = blocsDeCode(texte);
+  for (const bloc of blocs) controlerBloc(fichier, bloc.langage, bloc.ligneDebut, bloc.corps);
+  if (ligneNonFermee >= 0) erreurs.push(`${rel(fichier)}:${ligneNonFermee + 1} bloc de code non fermé`);
+}
+
+// Message (`A->>B: texte`) ou note (`Note over A: texte`) d'un diagramme de séquence : le texte suit le premier « : ».
+const MESSAGE_SEQUENCE = /^\s*(?:Note\s+(?:over|left of|right of)\s+[^:]*|[^:]*?(?:-->>|->>|-->|->|--x|-x|--\)|-\))[+-]?[^:]*):(.*)$/;
+
+/**
+ * Rangs (à partir de 0) des lignes d'un bloc Mermaid `sequenceDiagram` dont le texte de message ou de note contient
+ * « ; » : Mermaid y lit une fin d'instruction et le rendu échoue.
+ */
+export function pointsVirgulesDeSequence(corps) {
+  const premiere = corps.map((ligne) => ligne.trim()).find((ligne) => ligne && !ligne.startsWith('%%'));
+  if (premiere?.split(/\s+/)[0] !== 'sequenceDiagram') return [];
+  const rangs = [];
+  corps.forEach((ligne, rang) => {
+    if (MESSAGE_SEQUENCE.exec(ligne.trimEnd())?.[1].includes(';')) rangs.push(rang);
+  });
+  return rangs;
+}
+
+function verifierSequences(fichier, texte) {
+  for (const bloc of blocsDeCode(texte).blocs.filter((candidat) => candidat.langage === 'mermaid')) {
+    for (const rang of pointsVirgulesDeSequence(bloc.corps)) {
+      erreurs.push(`${rel(fichier)}:${bloc.ligneDebut + rang + 2} « ; » dans un message ou une note de sequenceDiagram`);
+    }
+  }
 }
 
 // Préfixes déclarés dans le registre des capacités de docs/specifications/README.md.
@@ -292,6 +363,64 @@ function verifierMatrice(nomChangement, taches, ids) {
     if (!new RegExp(`^\\|\\s*${id}\\s*\\|`, 'm').test(contenu)) {
       erreurs.push(`${rel(taches)} exigence ${id} absente de la matrice de traçabilité`);
     }
+  }
+}
+
+// Unités de lecture du registre : une ligne de tableau, ou un paragraphe (lignes consécutives non vides).
+function unitesDeLecture(texte) {
+  const unites = [];
+  let courante = null;
+  texte.split('\n').forEach((ligne, index) => {
+    if (!ligne.trim()) { courante = null; return; }
+    if (courante && !ligne.startsWith('|')) { courante.texte += `\n${ligne}`; return; }
+    courante = { ligne: index + 1, texte: ligne };
+    unites.push(courante);
+  });
+  return unites;
+}
+
+const LIEN_CHANGEMENT = '\\/openspec\\/changes\\/((?:archive\\/)?[A-Za-z0-9._-]+)\\/';
+const TACHE_CITEE = '[Tt]âche\\s+(\\d+\\.\\d+)\\s+(cochée|décochée)';
+
+/**
+ * Écarts entre les tâches que le registre cite « cochée » ou « décochée » et le `tasks.md` du changement nommé :
+ * le changement d'une citation est le dernier lien `/openspec/changes/…` qui la précède dans sa ligne de tableau ou
+ * son paragraphe. `lireTaches(changement)` rend le contenu du `tasks.md`, ou null s'il n'existe pas.
+ */
+export function ecartsTachesCitees(texte, lireTaches) {
+  const ecarts = [];
+  for (const unite of unitesDeLecture(texte)) {
+    let changement = null;
+    for (const trouve of unite.texte.matchAll(new RegExp(`${LIEN_CHANGEMENT}|${TACHE_CITEE}`, 'g'))) {
+      if (trouve[1] !== undefined) { changement = trouve[1]; continue; }
+      const ecart = ecartTache(changement, trouve[2], trouve[3], lireTaches);
+      if (ecart) ecarts.push({ ligne: unite.ligne, ...ecart });
+    }
+  }
+  return ecarts;
+}
+
+function ecartTache(changement, numero, etatCite, lireTaches) {
+  const citation = `Tâche ${numero} ${etatCite}`;
+  if (!changement) return { niveau: 'avertissement', message: `« ${citation} » sans changement identifiable avant elle` };
+  const taches = lireTaches(changement);
+  if (taches === null) return { niveau: 'erreur', message: `« ${citation} » : tasks.md introuvable pour ${changement}` };
+  const caseTache = new RegExp(`^- \\[([ xX])\\] ${numero.replace('.', '\\.')}\\b`, 'm').exec(taches);
+  if (!caseTache) return { niveau: 'erreur', message: `« ${citation} » : tâche absente du tasks.md de ${changement}` };
+  const etatReel = caseTache[1] === ' ' ? 'décochée' : 'cochée';
+  if (etatReel === etatCite) return null;
+  return { niveau: 'erreur', message: `« ${citation} » : la tâche est ${etatReel} dans le tasks.md de ${changement}` };
+}
+
+function verifierTachesCitees() {
+  const registre = join(RACINE, 'docs', 'specifications', 'README.md');
+  if (!existsSync(registre)) return;
+  const lireTaches = (changement) => {
+    const chemin = join(RACINE, 'openspec', 'changes', changement, 'tasks.md');
+    return existsSync(chemin) ? readFileSync(chemin, 'utf8') : null;
+  };
+  for (const { niveau, ligne, message } of ecartsTachesCitees(readFileSync(registre, 'utf8'), lireTaches)) {
+    (niveau === 'erreur' ? erreurs : avertissements).push(`${rel(registre)}:${ligne} ${message}`);
   }
 }
 
@@ -372,8 +501,12 @@ function controler() {
     verifierLiens(fichier, texte);
     verifierCheminsCites(fichier, texte);
     verifierBlocs(fichier, texte);
+    verifierSequences(fichier, texte);
   }
+  // Les archives de changements n'ont ni liens ni chemins contrôlés : seule la syntaxe de séquence l'est.
+  for (const fichier of listerMarkdown(join(RACINE, ARCHIVES), [])) verifierSequences(fichier, readFileSync(fichier, 'utf8'));
   verifierIdentifiants(fichiers);
+  verifierTachesCitees();
   if (AVEC_RENDU) rendreMermaid();
   afficherRapport(fichiers.length);
   process.exit(erreurs.length === 0 ? 0 : 1);
