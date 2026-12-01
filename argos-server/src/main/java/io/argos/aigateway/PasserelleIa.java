@@ -23,6 +23,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.argos.aigateway.PromptIa.ChampSortie;
 import io.argos.aigateway.ReponseIa.Issue;
 import io.argos.audit.JournalAppelsIa;
+import io.argos.commun.ErreurBase;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
@@ -102,7 +103,7 @@ public class PasserelleIa {
     public boolean disponible(UUID espaceId) {
         try {
             return active && quotas.disponible(espaceId);
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.infof(erreur, "quotas IA illisibles : %s", erreur.getMessage());
             return false;
         }
@@ -134,7 +135,7 @@ public class PasserelleIa {
         QuotasIa.Reservation reservation;
         try {
             reservation = quotas.reserver(demande.espaceId(), demande.compteId());
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.warnf(erreur, "quotas IA indisponibles : %s", erreur.getMessage());
             return ReponseIa.refus(Issue.INDISPONIBLE, modele, prompt.version());
         }
@@ -220,7 +221,7 @@ public class PasserelleIa {
         if (nonTransmis(erreur)) {
             try {
                 quotas.liberer(demande.espaceId(), demande.compteId());
-            } catch (IllegalStateException erreurRestitution) {
+            } catch (ErreurBase erreurRestitution) {
                 LOG.warnf(erreurRestitution, "restitution du quota IA impossible : %s", erreurRestitution.getMessage());
             }
         }

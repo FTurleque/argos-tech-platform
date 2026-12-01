@@ -1,7 +1,6 @@
 package io.argos.regintel;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
@@ -14,8 +13,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
-import javax.sql.DataSource;
-
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
@@ -24,8 +21,8 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import io.argos.catalog.dictionnaire.LectureDomaines;
 import io.argos.aigateway.ReponseIa;
 import io.argos.commun.ContexteBase;
-import io.argos.commun.Conversions;
 import io.argos.commun.ContexteBase.Contexte;
+import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
 
 /**
@@ -66,7 +63,7 @@ public class FichesEnBase implements FichesReglementaires {
     ContexteBase base;
 
     @Inject
-    DataSource dataSource;
+    Jdbc jdbc;
 
     @ConfigProperty(name = "argos.reglementaire.legifrance.url")
     String legifrance;
@@ -94,15 +91,8 @@ public class FichesEnBase implements FichesReglementaires {
 
     /** Espace d'une fiche existante, lu hors RLS : distingue une fiche inconnue d'une fiche hors périmètre. */
     public Optional<UUID> espaceDe(UUID fiche) {
-        try (Connection connexion = dataSource.getConnection();
-                PreparedStatement requete = connexion.prepareStatement("SELECT espace_id FROM fiche_reglementaire WHERE id = ?")) {
-            requete.setObject(1, fiche);
-            try (ResultSet resultat = requete.executeQuery()) {
-                return resultat.next() ? Optional.of(resultat.getObject(1, UUID.class)) : Optional.empty();
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture de la fiche impossible", erreur);
-        }
+        return jdbc.unique("SELECT espace_id FROM fiche_reglementaire WHERE id = ?", Jdbc.parametres(fiche),
+                resultat -> resultat.getObject(1, UUID.class));
     }
 
     // ------------------------------------------------------------------ point d'extension MCP
@@ -165,10 +155,17 @@ public class FichesEnBase implements FichesReglementaires {
         Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines = domaines(connexion, fiches, parFiches);
         Map<UUID, List<FicheAnalyse.EvenementHistorique>> historiques =
                 avecHistorique ? historiques(connexion, parFiches) : Map.of();
-        return fiches.stream()
-                .map(analyse -> avecRattachements(analyse, domaines.getOrDefault(analyse.id(), List.of()),
-                        historiques.getOrDefault(analyse.id(), List.of())))
-                .toList();
+        List<FicheAnalyse> resultat = new ArrayList<>();
+        for (FicheAnalyse analyse : fiches) {
+            resultat.add(new FicheAnalyse(analyse.id(), analyse.espaceId(), analyse.texte(), analyse.etatValidation(),
+                    analyse.etatSuivi(), analyse.libelleSuivi(), analyse.resume(), analyse.resumeOrigine(), analyse.mentionIa(),
+                    analyse.dateEffet(), analyse.dateEffetOrigine(), analyse.dateEffetLibelle(), analyse.motifDateEffet(),
+                    analyse.dateEffetIa(), analyse.articlesModifies(), domaines.getOrDefault(analyse.id(), List.of()),
+                    analyse.demande(), analyse.decideLe(), analyse.peutExpertiser(), analyse.mentionValidation(),
+                    analyse.mentionAvisJuridique(), analyse.mentionSource(),
+                    historiques.getOrDefault(analyse.id(), List.of())));
+        }
+        return resultat;
     }
 
     /** Domaines rattachés à chaque fiche, avec les libellés publiés par {@code catalog} (ADR-0037). */
@@ -200,16 +197,6 @@ public class FichesEnBase implements FichesReglementaires {
                         Conversions.instant(lignes, 5))))
                 .forEach(ligne -> historiques.computeIfAbsent(ligne.getKey(), ficheId -> new ArrayList<>()).add(ligne.getValue()));
         return historiques;
-    }
-
-    private static FicheAnalyse avecRattachements(FicheAnalyse analyse, List<FicheAnalyse.DomaineRattache> domaines,
-            List<FicheAnalyse.EvenementHistorique> historique) {
-        return new FicheAnalyse(analyse.id(), analyse.espaceId(), analyse.texte(), analyse.etatValidation(),
-                analyse.etatSuivi(), analyse.libelleSuivi(), analyse.resume(), analyse.resumeOrigine(), analyse.mentionIa(),
-                analyse.dateEffet(), analyse.dateEffetOrigine(), analyse.dateEffetLibelle(), analyse.motifDateEffet(),
-                analyse.dateEffetIa(), analyse.articlesModifies(), domaines, analyse.demande(), analyse.decideLe(),
-                analyse.peutExpertiser(), analyse.mentionValidation(), analyse.mentionAvisJuridique(), analyse.mentionSource(),
-                historique);
     }
 
     private FicheAnalyse fiche(ResultSet resultat, List<FicheAnalyse.DomaineRattache> domaines,

@@ -1,12 +1,11 @@
 package io.argos.workspace.subscription;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -28,6 +27,8 @@ import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.ContexteBase;
+import io.argos.commun.ErreurBase;
+import io.argos.commun.Jdbc;
 
 /**
  * Abonnements de veille {@code TEAM} et {@code PERSONAL} (ABO-01 à ABO-04, ABO-06) ; état actif ou
@@ -71,6 +72,9 @@ public class SubscriptionService {
     @Inject
     DataSource dataSource;
 
+    @Inject
+    Jdbc jdbc;
+
     /** Valide puis enregistre la demande ; lève {@link SubscriptionRejectedException} si un attribut manque. */
     @Transactional
     public Subscription create(SubscriptionRequest request, UUID accountId) {
@@ -81,28 +85,36 @@ public class SubscriptionService {
                                          mandatory, state, created_at)
                 VALUES (?, ?, ?, ?, ?::jsonb, ?, ?, ?, 'ACTIVE', now())
                 """;
-        try (Connection connection = dataSource.getConnection()) {
-            ContexteBase.appliquer(connection, ContexteBase.Contexte.duCompte(accountId));
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                statement.setObject(1, id);
-                statement.setString(2, validated.scope());
-                statement.setObject(3, "TEAM".equals(validated.scope()) ? request.espaceProprietaireId() : null);
-                statement.setObject(4, "PERSONAL".equals(validated.scope()) ? request.ownerUserId() : null);
-                statement.setString(5, MAPPER.writeValueAsString(validated.filters()));
-                statement.setString(6, validated.channel());
-                statement.setString(7, validated.frequency());
-                statement.setBoolean(8, request.mandatory());
-                statement.executeUpdate();
-            }
-        } catch (SQLException error) {
-            if ("23503".equals(error.getSQLState())) {
+        Jdbc.Liaison liaison = Jdbc.parametres(id, validated.scope(),
+                PORTEE_EQUIPE.equals(validated.scope()) ? request.espaceProprietaireId() : null,
+                PORTEE_PERSONNELLE.equals(validated.scope()) ? request.ownerUserId() : null,
+                filtresSerialises(validated.filters()), validated.channel(), validated.frequency(), request.mandatory());
+        try {
+            sousLeCompte(accountId, "enregistrement de l'abonnement impossible",
+                    connexion -> Jdbc.modifier(connexion, sql, liaison));
+        } catch (ErreurBase erreur) {
+            if (erreur.violationCleEtrangere()) {
                 throw new SubscriptionRejectedException("ownerWorkspaceId", "espace propriétaire inconnu");
             }
-            throw new IllegalStateException("enregistrement de l'abonnement impossible", error);
+            throw erreur;
+        }
+        return find(id, accountId).orElseThrow();
+    }
+
+    private static String filtresSerialises(List<SubscriptionRequest.Filter> filtres) {
+        try {
+            return MAPPER.writeValueAsString(filtres);
         } catch (JsonProcessingException error) {
             throw new IllegalStateException("sérialisation des filtres impossible", error);
         }
-        return find(id, accountId).orElseThrow();
+    }
+
+    /** Travail exécuté sous le rôle applicatif avec le compte donné, dans la transaction en cours. */
+    private <T> T sousLeCompte(UUID accountId, String operation, ContexteBase.Travail<T> travail) {
+        return Jdbc.surConnexion(dataSource, operation, connexion -> {
+            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(accountId));
+            return travail.executer(connexion);
+        });
     }
 
     @Transactional
@@ -162,22 +174,10 @@ public class SubscriptionService {
                                                         WHERE o.subscription_id = s.id AND o.user_id = d.compte_id))))
                 ORDER BY d.compte_id, s.created_at, s.id
                 """;
-        try (Connection connection = dataSource.getConnection();
-                PreparedStatement statement = connection.prepareStatement(sql)) {
-            statement.setArray(1, connection.createArrayOf("uuid", comptes.toArray()));
-            statement.setArray(2, connection.createArrayOf("uuid", espaces.toArray()));
-            statement.setArray(3, connection.createArrayOf("uuid", espacesParCompte.keySet().toArray()));
-            try (ResultSet rows = statement.executeQuery()) {
-                while (rows.next()) {
-                    parCompte.computeIfAbsent(rows.getObject(1, UUID.class), compte -> new ArrayList<>())
-                            .add(subscription(rows, 2));
-                }
-            }
-        } catch (SQLException error) {
-            throw new IllegalStateException("lecture des abonnements impossible", error);
-        } catch (JsonProcessingException error) {
-            throw new IllegalStateException("filtres d'abonnement illisibles", error);
-        }
+        jdbc.lister(sql, Jdbc.parametres(new Jdbc.Tableau(TYPE_UUID, comptes), new Jdbc.Tableau(TYPE_UUID, espaces),
+                new Jdbc.Tableau(TYPE_UUID, espacesParCompte.keySet())),
+                rows -> Map.entry(rows.getObject(1, UUID.class), subscription(rows, 2)))
+                .forEach(ligne -> parCompte.computeIfAbsent(ligne.getKey(), compte -> new ArrayList<>()).add(ligne.getValue()));
         return parCompte;
     }
 
@@ -222,29 +222,13 @@ public class SubscriptionService {
      */
     @Transactional
     public boolean delete(UUID subscriptionId, UUID accountId) {
-        try (Connection connection = dataSource.getConnection()) {
-            ContexteBase.appliquer(connection, ContexteBase.Contexte.duCompte(accountId));
-            try (PreparedStatement statement = connection.prepareStatement("DELETE FROM subscription WHERE id = ?")) {
-                statement.setObject(1, subscriptionId);
-                return statement.executeUpdate() == 1;
-            }
-        } catch (SQLException error) {
-            throw new IllegalStateException("suppression de l'abonnement impossible", error);
-        }
+        return sousLeCompte(accountId, "suppression de l'abonnement impossible", connexion -> Jdbc.modifier(connexion,
+                "DELETE FROM subscription WHERE id = ?", Jdbc.parametres(subscriptionId)) == 1);
     }
 
     private Optional<Subscription> changeState(UUID subscriptionId, UUID accountId, String state) {
-        int updated;
-        try (Connection connection = dataSource.getConnection()) {
-            ContexteBase.appliquer(connection, ContexteBase.Contexte.duCompte(accountId));
-            try (PreparedStatement statement = connection.prepareStatement("UPDATE subscription SET state = ? WHERE id = ?")) {
-                statement.setString(1, state);
-                statement.setObject(2, subscriptionId);
-                updated = statement.executeUpdate();
-            }
-        } catch (SQLException error) {
-            throw new IllegalStateException("changement d'état de l'abonnement impossible", error);
-        }
+        int updated = sousLeCompte(accountId, "changement d'état de l'abonnement impossible", connexion -> Jdbc.modifier(connexion,
+                "UPDATE subscription SET state = ? WHERE id = ?", Jdbc.parametres(state, subscriptionId)));
         return updated == 1 ? find(subscriptionId, accountId) : Optional.empty();
     }
 
@@ -257,42 +241,36 @@ public class SubscriptionService {
     @Transactional
     public LeaveOutcome leave(UUID subscriptionId, UUID userId, Set<UUID> espacesMembre) {
         Optional<Subscription> found = find(subscriptionId, userId)
-                .filter(candidate -> "PERSONAL".equals(candidate.scope()) || "ACTIVE".equals(candidate.state()));
+                .filter(candidate -> PORTEE_PERSONNELLE.equals(candidate.scope()) || "ACTIVE".equals(candidate.state()));
         if (found.isEmpty()) {
             return LeaveOutcome.NOT_FOUND;
         }
         Subscription subscription = found.get();
-        if ("PERSONAL".equals(subscription.scope())) {
+        if (PORTEE_PERSONNELLE.equals(subscription.scope())) {
             if (!subscription.ownerUserId().equals(userId)) {
                 return LeaveOutcome.NOT_FOUND;
             }
             return suspend(subscriptionId, userId).isPresent() ? LeaveOutcome.LEFT : LeaveOutcome.NOT_FOUND;
         }
-        try (Connection connection = dataSource.getConnection()) {
-            ContexteBase.appliquer(connection, ContexteBase.Contexte.duCompte(userId));
+        return sousLeCompte(userId, "retrait de l'abonnement impossible", connexion -> {
             if (!espacesMembre.contains(subscription.espaceProprietaireId())) {
                 return LeaveOutcome.NOT_FOUND;
             }
             if (subscription.mandatory()) {
                 return LeaveOutcome.MANDATORY;
             }
-            try (PreparedStatement statement = connection.prepareStatement("""
+            Jdbc.modifier(connexion, """
                     INSERT INTO subscription_opt_out(subscription_id, user_id, opted_out_at) VALUES (?, ?, now())
                     ON CONFLICT DO NOTHING
-                    """)) {
-                statement.setObject(1, subscriptionId);
-                statement.setObject(2, userId);
-                statement.executeUpdate();
-            }
+                    """, Jdbc.parametres(subscriptionId, userId));
             return LeaveOutcome.LEFT;
-        } catch (SQLException error) {
-            throw new IllegalStateException("retrait de l'abonnement impossible", error);
-        }
+        });
     }
 
     private static final String PORTEE_EQUIPE = "TEAM";
     private static final String PORTEE_PERSONNELLE = "PERSONAL";
     private static final String FILTRE_GRAVITE = "SEVERITY";
+    private static final String TYPE_UUID = "uuid";
 
     private record Validated(String scope, List<SubscriptionRequest.Filter> filters, String channel, String frequency) {
     }
@@ -379,38 +357,29 @@ public class SubscriptionService {
             s.state, s.created_at""".replace("s.", "");
 
     /** Abonnement lu à partir de la colonne {@code premiere} (colonnes {@link #COLUMNS}). */
-    private static Subscription subscription(ResultSet rows, int premiere) throws SQLException, JsonProcessingException {
+    private static Subscription subscription(ResultSet rows, int premiere) throws SQLException {
         return new Subscription(rows.getObject(premiere, UUID.class), rows.getString(premiere + 1),
                 rows.getObject(premiere + 2, UUID.class), rows.getObject(premiere + 3, UUID.class),
-                MAPPER.readValue(rows.getString(premiere + 4), FILTERS), rows.getString(premiere + 5),
+                filtresLus(rows.getString(premiere + 4)), rows.getString(premiere + 5),
                 rows.getString(premiere + 6), rows.getBoolean(premiere + 7), rows.getString(premiere + 8),
                 rows.getObject(premiere + 9, OffsetDateTime.class).toInstant());
     }
 
-    private List<Subscription> query(UUID accountId, String sql, Object... params) {
-        List<Subscription> result = new ArrayList<>();
-        try (Connection connection = dataSource.getConnection()) {
-            ContexteBase.appliquer(connection, ContexteBase.Contexte.duCompte(accountId));
-            try (PreparedStatement statement = connection.prepareStatement(sql)) {
-                for (int index = 0; index < params.length; index++) {
-                    if (params[index] instanceof Set<?> set) {
-                        statement.setArray(index + 1, connection.createArrayOf("uuid", set.toArray()));
-                    } else {
-                        statement.setObject(index + 1, params[index]);
-                    }
-            }
-            try (ResultSet rows = statement.executeQuery()) {
-                while (rows.next()) {
-                    result.add(subscription(rows, 1));
-                }
-            }
-            }
-        } catch (SQLException error) {
-            throw new IllegalStateException("lecture des abonnements impossible", error);
+    private static List<SubscriptionRequest.Filter> filtresLus(String document) {
+        try {
+            return MAPPER.readValue(document, FILTERS);
         } catch (JsonProcessingException error) {
             throw new IllegalStateException("filtres d'abonnement illisibles", error);
         }
-        return result;
+    }
+
+    /** Lecture sous le compte ; un ensemble d'identifiants est lié comme tableau SQL. */
+    private List<Subscription> query(UUID accountId, String sql, Object... params) {
+        Object[] valeurs = Arrays.stream(params)
+                .map(param -> param instanceof Set<?> ensemble ? new Jdbc.Tableau(TYPE_UUID, ensemble) : param)
+                .toArray();
+        return sousLeCompte(accountId, "lecture des abonnements impossible",
+                connexion -> Jdbc.lister(connexion, sql, Jdbc.parametres(valeurs), rows -> subscription(rows, 1)));
     }
 
     private static boolean blank(String value) {

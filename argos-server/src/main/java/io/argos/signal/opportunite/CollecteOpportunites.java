@@ -17,12 +17,15 @@ import org.jboss.logging.Logger;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.commun.Conversions;
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.ingestion.culture.LecteurDataCulture;
 import io.argos.ingestion.web.LecteurFlux;
 import io.argos.ingestion.web.LecteurPage;
 import io.argos.ingestion.web.RecuperateurWeb;
 import io.argos.ingestion.web.RecuperationRefusee;
+import io.argos.observabilite.BilanPassage;
+import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.quarkus.scheduler.Scheduled;
 
@@ -51,6 +54,9 @@ public class CollecteOpportunites {
     private static final Logger LOG = Logger.getLogger(CollecteOpportunites.class);
 
     private static final int ERREUR_MAX = 1000;
+
+    /** Motif enregistré pour une collecte interrompue : aucun message interne n'est montré à l'utilisateur. */
+    private static final String MOTIF_ERREUR_INTERNE = "ERREUR_INTERNE : la collecte a été interrompue.";
 
     /** Résultat de la collecte d'une source. */
     public record Rapport(UUID sourceId, String etat, int nouvelles, int misesAJour, String erreur) {
@@ -98,16 +104,44 @@ public class CollecteOpportunites {
     @Scheduled(identity = "collecte-profil-artiste", cron = "{argos.profil-artiste.collecte.cron}",
             timeZone = "{argos.alerting.fuseau}", concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void quotidien() {
-        collecter("artiste", horloge.instant());
+        collecter("artiste", horloge.instant()).relancerErreurImprevue();
     }
 
-    /** Collecte chaque source du profil ; une source en échec n'interrompt pas les autres. */
-    public List<Rapport> collecter(String profil, Instant maintenant) {
+    /**
+     * Collecte chaque source du profil ; une source en échec n'interrompt pas les autres. Le bilan porte les erreurs
+     * imprévues retenues.
+     */
+    public BilanPassage<Rapport> collecter(String profil, Instant maintenant) {
         List<Rapport> rapports = new ArrayList<>();
+        ErreursImprevues imprevues = new ErreursImprevues();
         for (SourceProfil source : sources.lister(profil)) {
-            rapports.add(collecter(source, maintenant));
+            rapports.add(collecterOuMarquer(source, maintenant, imprevues));
         }
-        return rapports;
+        return new BilanPassage<>(rapports, imprevues.retenues());
+    }
+
+    /**
+     * Frontière d'erreur d'une source (arc42 §8.5) : une erreur imprévue est journalisée avec sa cause, la source passe
+     * {@code EN_ERREUR} comme après une panne d'accès aux données, puis l'erreur est retenue.
+     */
+    private Rapport collecterOuMarquer(SourceProfil source, Instant maintenant, ErreursImprevues imprevues) {
+        try {
+            return collecter(source, maintenant);
+        } catch (RuntimeException imprevue) {
+            LOG.errorf(imprevue, "collecte de la source %s interrompue par une erreur imprévue", source.id());
+            imprevues.retenir(imprevue);
+            marquerInterrompue(source.id(), maintenant);
+            return new Rapport(source.id(), SourceProfil.EN_ERREUR, 0, 0, MOTIF_ERREUR_INTERNE);
+        }
+    }
+
+    /** Passe la source {@code EN_ERREUR} ; une panne d'accès aux données de cette écriture est journalisée à son tour. */
+    private void marquerInterrompue(UUID source, Instant maintenant) {
+        try {
+            etat(source, SourceProfil.EN_ERREUR, MOTIF_ERREUR_INTERNE, maintenant);
+        } catch (ErreurBase panne) {
+            LOG.errorf(panne, "état de la source %s non enregistré", source);
+        }
     }
 
     /** Collecte une source ; une source non vérifiée n'est pas collectée (ART-05-S1). */
@@ -138,11 +172,10 @@ public class CollecteOpportunites {
             LOG.infof(erreur, "collecte de la source %s en échec : %s", source.id(), erreur.getMessage());
             etat(source.id(), SourceProfil.EN_ERREUR, motif, maintenant);
             return new Rapport(source.id(), SourceProfil.EN_ERREUR, 0, 0, motif);
-        } catch (IllegalStateException erreur) {
-            String motif = "ERREUR_INTERNE : la collecte a été interrompue.";
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "collecte de la source %s interrompue", source.id());
-            etat(source.id(), SourceProfil.EN_ERREUR, motif, maintenant);
-            return new Rapport(source.id(), SourceProfil.EN_ERREUR, 0, 0, motif);
+            etat(source.id(), SourceProfil.EN_ERREUR, MOTIF_ERREUR_INTERNE, maintenant);
+            return new Rapport(source.id(), SourceProfil.EN_ERREUR, 0, 0, MOTIF_ERREUR_INTERNE);
         }
     }
 

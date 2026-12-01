@@ -302,6 +302,10 @@ Notes de version à lire avant la mise à jour :
 
 - **Première purge** : au premier passage de la purge de conservation (`ARGOS_CONSERVATION_CRON`, 04:45), les versions d'avis anciennes et les impacts résolus par le système depuis plus d'un an, ainsi que les résumés et les alertes annulées de plus de six mois, sont supprimés par lots. Seule une sauvegarde les restitue.
 - **Contrat de l'API** : `GET /api/v1/radar/espaces/{espaceId}/dettes` et `GET /api/v1/me/watch` rendent une page `{items, page, size, total}` et non un tableau. Un client tiers de ces deux opérations lit `items` et parcourt les pages par `page` et `size` ; l'IHM et le client desktop d'une autre version que le serveur n'affichent pas les dettes.
+- **Corrélation différée** (migration V30) : la version à corrélation différée garde les signaux à corréler dans une
+  file persistante. La version précédente corrèle pendant la synchronisation, sans file : un signal dont la corrélation
+  est en cours à l'arrêt de cette version n'est corrélé qu'à sa prochaine modification. Mettre à jour en dehors d'une
+  synchronisation réduit ce risque.
 
 ## Lire les journaux et les métriques
 
@@ -459,6 +463,7 @@ Les recettes à dérouler avec cette installation sont dans [`recette-poste.md`]
 | `ARGOS_SMTP_STARTTLS` / `ARGOS_SMTP_TIMEOUT` | `REQUIRED` / `PT10S` | STARTTLS exigé et délai d'envoi |
 | `ARGOS_MAIL_FROM` | `argos@localhost` | expéditeur des e-mails |
 | `ARGOS_GITLAB_TOKEN` / `ARGOS_GITHUB_TOKEN` | vides | jetons de forge en lecture seule, facultatifs (GitLab `read_api`, GitHub à granularité fine) |
+| `ARGOS_NVD_API_KEY` | vide | clé d'API NVD facultative, secret ([demande de clé](https://nvd.nist.gov/developers/request-an-api-key)) : envoyée à NVD seul, jamais journalisée ; elle porte le débit de l'enrichissement de 5 à 50 requêtes par fenêtre de 30 secondes |
 | `ARGOS_GITHUB_PROPRIETAIRES_ADMIS` / `ARGOS_GITLAB_PROPRIETAIRES_ADMIS` | vides | propriétaires dont le serveur lit les dépôts avec son jeton, séparés par des virgules : comptes ou organisations GitHub, groupes GitLab (un groupe admet ses sous-groupes) ; voir « Portée des jetons de forge » |
 
 #### Portée des jetons de forge

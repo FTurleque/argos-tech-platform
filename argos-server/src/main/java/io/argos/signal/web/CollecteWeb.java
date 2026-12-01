@@ -16,10 +16,13 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.commun.ErreurBase;
 import io.argos.ingestion.web.LecteurFlux;
 import io.argos.ingestion.web.LecteurPage;
 import io.argos.ingestion.web.RecuperateurWeb;
 import io.argos.ingestion.web.RecuperationRefusee;
+import io.argos.observabilite.BilanPassage;
+import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.argos.commun.RegleViolee;
 import io.quarkus.scheduler.Scheduled;
@@ -47,6 +50,11 @@ import io.quarkus.scheduler.Scheduled;
 public class CollecteWeb {
 
     private static final Logger LOG = Logger.getLogger(CollecteWeb.class);
+
+    private static final String ETAT_EN_ERREUR = "EN_ERREUR";
+
+    /** Motif enregistré pour une collecte interrompue : aucun message interne n'est montré à l'utilisateur. */
+    private static final String MOTIF_ERREUR_INTERNE = "ERREUR_INTERNE : la collecte a été interrompue.";
 
     /** Résultat de la collecte d'une source. */
     public record Rapport(UUID sourceId, String etat, int nouvelles, String erreur) {
@@ -88,35 +96,63 @@ public class CollecteWeb {
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void planifier() {
         if (planificationActive) {
-            collecterSourcesEchues();
+            collecterSourcesEchues().relancerErreurImprevue();
         }
     }
 
     /**
      * Collecte les sources dont l'échéance est passée, dans la limite du nombre de sources et de la
      * durée d'un passage. Une source en cours de collecte ailleurs, ou qui n'est plus échue une fois
-     * son verrou pris, est laissée de côté.
+     * son verrou pris, est laissée de côté. Le bilan porte les erreurs imprévues retenues, une source
+     * fautive n'empêchant pas la collecte des suivantes.
      */
-    public List<Rapport> collecterSourcesEchues() {
+    public BilanPassage<Rapport> collecterSourcesEchues() {
         Instant fin = horloge.instant().plus(dureeMaxPassage);
         List<Rapport> rapports = new ArrayList<>();
+        ErreursImprevues imprevues = new ErreursImprevues();
         for (UUID id : stock.echues(sourcesParPassage)) {
             if (!horloge.instant().isBefore(fin)) {
                 LOG.infof("passage de collecte web arrêté après %s : sources restantes reprises au passage suivant",
                         dureeMaxPassage);
                 break;
             }
-            Optional<StockActualites.Verrou> verrou = stock.verrouiller(id);
-            if (verrou.isEmpty()) {
-                continue;
-            }
-            try (StockActualites.Verrou verrouPose = verrou.get()) {
-                if (stock.echue(id)) {
-                    stock.source(id).map(this::collecterSousVerrou).ifPresent(rapports::add);
-                }
-            }
+            collecterOuReporter(id, imprevues).ifPresent(rapports::add);
         }
-        return rapports;
+        return new BilanPassage<>(rapports, imprevues.retenues());
+    }
+
+    /**
+     * Frontière d'erreur d'une source (arc42 §8.5) : une erreur imprévue est journalisée avec sa cause, la source passe
+     * {@code EN_ERREUR} et sa collecte est reportée comme après un échec, puis l'erreur est retenue.
+     */
+    private Optional<Rapport> collecterOuReporter(UUID id, ErreursImprevues imprevues) {
+        try {
+            return collecterSiEchue(id);
+        } catch (RuntimeException imprevue) {
+            LOG.errorf(imprevue, "collecte de la source web %s interrompue par une erreur imprévue", id);
+            imprevues.retenir(imprevue);
+            return Optional.of(reporterApresErreurImprevue(id));
+        }
+    }
+
+    private Optional<Rapport> collecterSiEchue(UUID id) {
+        Optional<StockActualites.Verrou> verrou = stock.verrouiller(id);
+        if (verrou.isEmpty()) {
+            return Optional.empty();
+        }
+        try (StockActualites.Verrou verrouPose = verrou.get()) {
+            return stock.echue(id) ? stock.source(id).map(this::collecterSousVerrou) : Optional.empty();
+        }
+    }
+
+    /** Reporte la source fautive ; si le report échoue sur une panne, celle-ci est journalisée à son tour. */
+    private Rapport reporterApresErreurImprevue(UUID sourceId) {
+        try {
+            return echecInterne(sourceId);
+        } catch (ErreurBase panne) {
+            LOG.errorf(panne, "report de la source web %s impossible", sourceId);
+            return new Rapport(sourceId, ETAT_EN_ERREUR, 0, MOTIF_ERREUR_INTERNE);
+        }
     }
 
     /**
@@ -156,7 +192,7 @@ public class CollecteWeb {
         } catch (RecuperationRefusee refus) {
             LOG.warnf(refus, "%s de la source web %s refusée : %s (%s)", collecte, sourceId, refus.motif(), refus.getMessage());
             return echec(sourceId, refus);
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "%s de la source web %s interrompue par une panne d'accès aux données", collecte, sourceId);
             return echecInterne(sourceId);
         }
@@ -187,13 +223,12 @@ public class CollecteWeb {
     private Rapport echec(UUID sourceId, RecuperationRefusee refus) {
         String motif = refus.motifPublic();
         stock.echec(sourceId, motif, frequence);
-        return new Rapport(sourceId, "EN_ERREUR", 0, motif);
+        return new Rapport(sourceId, ETAT_EN_ERREUR, 0, motif);
     }
 
-    /** Panne d'accès aux données pendant la collecte, déjà journalisée : la source passe {@code EN_ERREUR}. */
+    /** Collecte interrompue, déjà journalisée : la source passe {@code EN_ERREUR} avec le motif générique. */
     private Rapport echecInterne(UUID sourceId) {
-        String motif = "ERREUR_INTERNE : la collecte a été interrompue.";
-        stock.echec(sourceId, motif, frequence);
-        return new Rapport(sourceId, "EN_ERREUR", 0, motif);
+        stock.echec(sourceId, MOTIF_ERREUR_INTERNE, frequence);
+        return new Rapport(sourceId, ETAT_EN_ERREUR, 0, MOTIF_ERREUR_INTERNE);
     }
 }

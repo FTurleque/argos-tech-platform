@@ -29,11 +29,12 @@ const SANS_COLLECTE_EXTERNE = {
 
 /**
  * Chaîne automatisée (automatiser-chaine-veille, tâche 4.3 ; [PROPOSITION] PI-1) : la synchronisation des sources
- * d'avis (J1) et l'import des inventaires (J3) restent actifs, rapprochés à 5 secondes, et n'interrogent que les
+ * d'avis (J1), la corrélation différée (COR-14) et l'import des inventaires (J3) restent actifs, rapprochés à 5 secondes, et n'interrogent que les
  * sources et forges simulées ; jetons de forge fictifs.
  */
 const CHAINE_SIMULEE = {
   ARGOS_INGESTION_PLANIFICATION_CADENCE: '5s',
+  ARGOS_CORRELATION_CADENCE: '5s',
   ARGOS_INVENTORY_IMPORT_CRON: '*/5 * * * * ?',
   ARGOS_SOURCES_OSV_EXPORT_URL: `${SOURCES}/osv-export`,
   ARGOS_SOURCES_OSV_API_URL: `${SOURCES}/osv-api`,

@@ -15,11 +15,14 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.nio.charset.StandardCharsets;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -31,6 +34,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.commun.ErreurBase;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.ArtisteFixtures;
 import io.argos.testsupport.StubServer;
@@ -42,6 +46,11 @@ import io.argos.workspace.suivi.SuivisProfil;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.argos.ingestion.web.LecteurFlux;
+import io.argos.ingestion.web.LecteurFlux.Flux;
+import io.argos.observabilite.BilanPassage;
+import io.argos.signal.opportunite.CollecteOpportunites;
+import io.argos.testsupport.Substitution;
 
 /**
  * Profil de veille {@code artiste} de bout en bout côté serveur (ajouter-profil-artiste, tâches 2.1,
@@ -62,6 +71,12 @@ class ProfilArtisteTest {
 
     @Inject
     SuivisProfil suivis;
+
+    @Inject
+    CollecteOpportunites opportunites;
+
+    @Inject
+    LecteurFlux lecteurFlux;
 
     private LocalDate aujourdhui;
 
@@ -183,7 +198,7 @@ class ProfilArtisteTest {
             }
         });
         assertEquals(2L, vusParHugo);
-        assertThrows(IllegalStateException.class, () -> base.executer(new Contexte(jules, null, null), connexion -> {
+        assertThrows(ErreurBase.class, () -> base.executer(new Contexte(jules, null, null), connexion -> {
             try (PreparedStatement requete = connexion.prepareStatement("""
                     INSERT INTO suivi_profil (compte_id, profil, type_objet, valeurs) VALUES (?, 'artiste', 'x', '{a}')
                     """)) {
@@ -373,4 +388,52 @@ class ProfilArtisteTest {
                 .body("find { it.sourceId == '" + locale + "' }.erreur", containsString("ADRESSE_INTERDITE"));
     }
 
+    // ------------------------------------------------------------------ frontière d'erreur d'une source (arc42 §8.5)
+
+    /** Déclare et vérifie un flux simulé du nom donné, de libellé {@code libelle} qui fixe son rang de collecte. */
+    private String fluxVerifie(String nom, String libelle) {
+        StubServer.programmer("/organisme/" + nom, new Stub(200, VeilleWebTest.atom("Appels " + nom,
+                VeilleWebTest.entree("Résidence " + nom, "https://organisme.test/" + nom, "Critères")), Map.of("Content-Type", ATOM)));
+        String source = declarer("FLUX", StubServer.base() + "/organisme/" + nom, "appels-residences",
+                List.of("arts-visuels"), List.of("occitanie"));
+        verifier(source);
+        baseDeTest.exec("UPDATE source_profil SET libelle = '" + libelle + "' WHERE id = '" + source + "'");
+        return source;
+    }
+
+    /**
+     * EXP-24-S5 : une erreur imprévue à la lecture d'une source la passe EN_ERREUR avec un motif générique ; la source
+     * suivante est collectée, l'erreur relancée, et la source fautive est reprise à la collecte suivante.
+     */
+    @Test
+    void exp24S5SourceEnErreurImprevueMarqueeSansBloquerLaSuivante() {
+        String fautive = fluxVerifie("fautive", "A");
+        String saine = fluxVerifie("saine", "B");
+        IllegalArgumentException imprevue = new IllegalArgumentException("détail interne simulé");
+        LecteurFlux reel = Substitution.reel(lecteurFlux);
+        LecteurFlux doublure = new LecteurFlux() {
+            @Override
+            public Flux lire(byte[] contenu) {
+                if (new String(contenu, StandardCharsets.UTF_8).contains("Appels fautive")) {
+                    throw imprevue;
+                }
+                return reel.lire(contenu);
+            }
+        };
+
+        try (Substitution substitution = Substitution.remplacer(opportunites, "lecteurFlux", doublure)) {
+            BilanPassage<CollecteOpportunites.Rapport> bilan = opportunites.collecter("artiste", Instant.now());
+
+            assertEquals(List.of("EN_ERREUR", "ACTIVE"),
+                    bilan.resultats().stream().map(CollecteOpportunites.Rapport::etat).toList());
+            assertSame(imprevue, assertThrows(IllegalArgumentException.class, bilan::relancerErreurImprevue));
+        }
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_profil WHERE id = '" + fautive + "'"
+                + " AND etat = 'EN_ERREUR' AND derniere_erreur = 'ERREUR_INTERNE : la collecte a été interrompue.'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM opportunite WHERE source_id = '" + saine + "'"));
+
+        BilanPassage<CollecteOpportunites.Rapport> suivant = opportunites.collecter("artiste", Instant.now());
+
+        assertEquals(List.of("ACTIVE", "ACTIVE"), suivant.resultats().stream().map(CollecteOpportunites.Rapport::etat).toList());
+    }
 }

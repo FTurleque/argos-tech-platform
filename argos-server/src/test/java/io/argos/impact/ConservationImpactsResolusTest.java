@@ -23,6 +23,7 @@ import io.argos.testsupport.Asynchrone;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.JeuImpacts;
 import io.argos.testsupport.JeuImpacts.Rangs;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -61,6 +62,9 @@ class ConservationImpactsResolusTest {
 
     @Inject
     PurgesConservation purges;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     private UUID espace;
 
@@ -120,6 +124,7 @@ class ConservationImpactsResolusTest {
     private UUID publier(String modifie, String corrige) {
         Fixtures.stubOsv(AVIS, modifie, Fixtures.osv(AVIS, modifie, "Maven", "org.exemple:resolue", LIB, "0", corrige));
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         asynchrone.attendre();
         return baseDeTest.uuid("SELECT id FROM signal WHERE external_id = ?", AVIS);
     }

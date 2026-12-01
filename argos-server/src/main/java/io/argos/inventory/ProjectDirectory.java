@@ -1,7 +1,5 @@
 package io.argos.inventory;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Arrays;
@@ -9,12 +7,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import javax.sql.DataSource;
-
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.scm.RepositoryRef;
 
@@ -50,9 +47,6 @@ public class ProjectDirectory {
     }
 
     @Inject
-    DataSource dataSource;
-
-    @Inject
     Jdbc jdbc;
 
     /**
@@ -69,15 +63,15 @@ public class ProjectDirectory {
                 """;
         Optional<RepositoryRef> depot = Optional.ofNullable(repository);
         try {
-            ecrire(sql, id, espaceId, name, depot.map(RepositoryRef::provider).orElse(null),
+            jdbc.modifier(sql, Jdbc.parametres(id, espaceId, name, depot.map(RepositoryRef::provider).orElse(null),
                     depot.map(RepositoryRef::repository).orElse(null), depot.map(RepositoryRef::branch).orElse(null),
                     depot.map(RepositoryRef::sbomJob).orElse(null), depot.map(RepositoryRef::sbomPath).orElse(null),
-                    manifestes(manifestPaths));
-        } catch (SQLException erreur) {
-            if ("23503".equals(erreur.getSQLState())) {
+                    manifestes(manifestPaths)));
+        } catch (ErreurBase erreur) {
+            if (erreur.violationCleEtrangere()) {
                 throw new IllegalArgumentException("espace inconnu : " + espaceId, erreur);
             }
-            throw new IllegalStateException("création du projet impossible", erreur);
+            throw erreur;
         }
         if (repository != null) {
             insererDepot(id, repository, manifestPaths, true);
@@ -161,26 +155,18 @@ public class ProjectDirectory {
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """;
         try {
-            ecrire(sql, id, projectId, repository.provider(), repository.repository(), repository.branch(), repository.sbomJob(),
-                    repository.sbomPath(), manifestes(manifestPaths), principal);
-        } catch (SQLException erreur) {
-            if ("23503".equals(erreur.getSQLState())) {
+            jdbc.modifier(sql, Jdbc.parametres(id, projectId, repository.provider(), repository.repository(), repository.branch(),
+                    repository.sbomJob(), repository.sbomPath(), manifestes(manifestPaths), principal));
+        } catch (ErreurBase erreur) {
+            if (erreur.violationCleEtrangere()) {
                 throw new IllegalArgumentException("projet inconnu : " + projectId, erreur);
             }
-            if ("23505".equals(erreur.getSQLState())) {
+            if (erreur.violationUnicite()) {
                 throw new DepotDejaRattache(repository, erreur);
             }
-            throw new IllegalStateException("rattachement du dépôt impossible", erreur);
+            throw erreur;
         }
         return id;
-    }
-
-    /** Exécute une écriture avec les valeurs données ; l'échec SQL est laissé à l'appelant, qui lit son code. */
-    private void ecrire(String sql, Object... valeurs) throws SQLException {
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement(sql)) {
-            Jdbc.parametres(valeurs).lier(requete);
-            requete.executeUpdate();
-        }
     }
 
     /** Manifestes enregistrés, séparés par des virgules ; à défaut, {@link #DEFAULT_MANIFESTS}. */

@@ -31,6 +31,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.alerting.EnvoiAlertes;
 import io.argos.alerting.RappelsRadar;
 import io.argos.catalog.standard.ReferentielEspace;
+import io.argos.commun.ErreurBase;
 import io.argos.horloge.LectureHeure;
 import io.argos.impact.RadarProjets;
 import io.argos.inventory.InventoryService;
@@ -42,6 +43,7 @@ import io.micrometer.core.instrument.MeterRegistry;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Asynchrone;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.Pannes;
 import io.argos.testsupport.RadarFixtures;
 import io.argos.testsupport.RadarFixtures.Cycle;
 import io.argos.testsupport.StubServer;
@@ -174,7 +176,7 @@ class RadarStandardsTest {
         enregistrer("nina", saisie(SPRING, "Spring Boot", "ADOPT", "3.5", "Socle", "Validé", "2027-06-30", null)).statusCode(200);
 
 
-        assertThrows(IllegalStateException.class, () -> base.executer(new Contexte(compteLecteur, null, espace), connexion -> {
+        assertThrows(ErreurBase.class, () -> base.executer(new Contexte(compteLecteur, null, espace), connexion -> {
             try (PreparedStatement requete = connexion.prepareStatement(
                     "UPDATE standard_technologie SET statut = 'HOLD', modifie_par = argos_compte_courant() WHERE espace_id = ?")) {
                 requete.setObject(1, espace);
@@ -408,7 +410,7 @@ class RadarStandardsTest {
                 .statusCode(200);
 
         try (Substitution substitution = Substitution.remplacer(rappels, "envoi", envoiEnErreur(
-                new IllegalStateException("panne simulée d'accès aux données")))) {
+                Pannes.baseInjoignable()))) {
             enregistrer("nina", saisie(BIBLIO, "Biblio UI", "HOLD", null, "Front", "Plus maintenue", "2027-06-30", null))
                     .statusCode(200).body("statut", equalTo("HOLD"));
         }

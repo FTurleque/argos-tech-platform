@@ -1,8 +1,6 @@
 package io.argos.impact;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
@@ -21,6 +19,7 @@ import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import io.argos.commun.ContexteBase;
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 
 /**
@@ -42,9 +41,6 @@ public class TraitementImpacts {
 
     /** Longueur maximale d'un motif ou d'un commentaire (design, « Sécurité et isolation »). */
     public static final int LONGUEUR_MAX = 1000;
-
-    /** Code SQLSTATE d'un droit insuffisant (politique RLS ou privilège refusé). */
-    private static final String REFUS_DE_DROIT = "42501";
 
     /** Transition non prévue depuis l'état courant (COR-10-S3), ou état modifié entre-temps. */
     public static final class TransitionInterdite extends RuntimeException {
@@ -91,8 +87,17 @@ public class TraitementImpacts {
     @Inject
     Event<ImpactsTraites> traites;
 
+    /** Transition demandée par un compte : impact, état visé, textes saisis et instant de la demande. */
+    public record Demande(UUID impactId, UUID compteId, EtatImpact vers, String motif, String commentaire, Instant maintenant) {
+
+        /** Même demande, textes sans espaces de bord ; un texte vide est absent. */
+        private Demande textesNettoyes() {
+            return new Demande(impactId, compteId, vers, nettoyer(motif), nettoyer(commentaire), maintenant);
+        }
+    }
+
     /**
-     * Applique la transition demandée par le compte donné.
+     * Applique la transition demandée.
      *
      * @return vide si l'impact n'est pas visible du compte sous la RLS ; sinon l'état atteint
      * @throws TransitionInterdite si la transition n'est pas permise depuis l'état courant
@@ -101,39 +106,43 @@ public class TraitementImpacts {
      *         {@link #LONGUEUR_MAX} caractères
      */
     @Transactional
-    public Optional<EtatImpact> transitionner(UUID impactId, UUID compteId, EtatImpact vers, String motif,
-            String commentaire, Instant maintenant) {
-        String motifNettoye = nettoyer(motif);
-        String commentaireNettoye = nettoyer(commentaire);
-        validerTextes(vers, motifNettoye, commentaireNettoye);
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(compteId));
-            Optional<ImpactLu> lecture = lire(connexion, impactId);
-            if (lecture.isEmpty()) {
-                return Optional.empty();
-            }
-            EtatImpact depart = lecture.get().etat();
-            // Un impact dont le composant a quitté l'inventaire ne redevient pas actif (INV-C3) : 409.
-            Set<EtatImpact> possibles = depart.suivants(lecture.get().composantPresent());
-            if (!possibles.contains(vers)) {
-                throw new TransitionInterdite(depart, possibles);
-            }
-            if (!changer(connexion, impactId, depart, vers)) {
-                throw refusDuChangement(connexion, impactId, depart);
-            }
-            historiser(connexion, impactId, lecture.get().espace(), depart, vers, compteId, motifNettoye, commentaireNettoye,
-                    maintenant);
-            if (!EtatImpact.ACTIFS.contains(vers)) {
-                traites.fire(new ImpactsTraites(lecture.get().signal()));
-            }
-            return Optional.of(vers);
-        } catch (SQLException erreur) {
-            if (REFUS_DE_DROIT.equals(erreur.getSQLState())) {
+    public Optional<EtatImpact> transitionner(Demande saisie) {
+        Demande demande = saisie.textesNettoyes();
+        validerTextes(demande.vers(), demande.motif(), demande.commentaire());
+        try {
+            return Jdbc.surConnexion(dataSource, "transition de l'impact impossible", connexion -> {
+                ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(demande.compteId()));
+                return appliquer(connexion, demande);
+            });
+        } catch (ErreurBase erreur) {
+            if (erreur.droitRefuse()) {
                 // Politique d'insertion de l'historique refusée (rôle insuffisant).
                 throw new ModificationRefusee();
             }
-            throw new IllegalStateException("transition de l'impact impossible", erreur);
+            throw erreur;
         }
+    }
+
+    /** Applique la demande sous le contexte de la connexion ; vide si l'impact n'y est pas visible. */
+    private Optional<EtatImpact> appliquer(Connection connexion, Demande demande) {
+        Optional<ImpactLu> lecture = lire(connexion, demande.impactId());
+        if (lecture.isEmpty()) {
+            return Optional.empty();
+        }
+        EtatImpact depart = lecture.get().etat();
+        // Un impact dont le composant a quitté l'inventaire ne redevient pas actif (INV-C3) : 409.
+        Set<EtatImpact> possibles = depart.suivants(lecture.get().composantPresent());
+        if (!possibles.contains(demande.vers())) {
+            throw new TransitionInterdite(depart, possibles);
+        }
+        if (!changer(connexion, demande.impactId(), depart, demande.vers())) {
+            throw refusDuChangement(connexion, demande.impactId(), depart);
+        }
+        historiser(connexion, lecture.get().espace(), depart, demande);
+        if (!EtatImpact.ACTIFS.contains(demande.vers())) {
+            traites.fire(new ImpactsTraites(lecture.get().signal()));
+        }
+        return Optional.of(demande.vers());
     }
 
     /** Motif exigé pour écarter un impact ; motif et commentaire d'au plus {@link #LONGUEUR_MAX} caractères. */
@@ -233,40 +242,24 @@ public class TraitementImpacts {
                         resultat.getObject(2, UUID.class), resultat.getObject(3, UUID.class), resultat.getBoolean(4)));
     }
 
-    private static boolean changer(Connection connexion, UUID impactId, EtatImpact depart, EtatImpact vers) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement("UPDATE project_impact SET state = ? WHERE id = ? AND state = ?")) {
-            requete.setString(1, vers.name());
-            requete.setObject(2, impactId);
-            requete.setString(3, depart.name());
-            return requete.executeUpdate() == 1;
-        }
+    private static boolean changer(Connection connexion, UUID impactId, EtatImpact depart, EtatImpact vers) {
+        return Jdbc.modifier(connexion, "UPDATE project_impact SET state = ? WHERE id = ? AND state = ?",
+                Jdbc.parametres(vers.name(), impactId, depart.name())) == 1;
     }
 
-    private static void historiser(Connection connexion, UUID impactId, UUID espace, EtatImpact depart, EtatImpact vers, UUID compte,
-            String motif, String commentaire, Instant maintenant) throws SQLException {
+    private static void historiser(Connection connexion, UUID espace, EtatImpact depart, Demande demande) {
         // Horodatage strictement croissant par impact : l'ordre de l'historique est celui des transitions (COR-12-S1),
         // même pour deux transitions de la même milliseconde.
-        try (PreparedStatement requete = connexion.prepareStatement("""
+        OffsetDateTime horodatage = demande.maintenant().atOffset(ZoneOffset.UTC);
+        Jdbc.modifier(connexion, """
                 INSERT INTO project_impact_transition(id, impact_id, workspace_id, from_state, to_state, actor_account_id,
                        actor_system, reason, comment, occurred_at)
                 SELECT ?, ?, ?, ?, ?, ?, ?, ?, ?, greatest(?::timestamptz, coalesce(
                        (SELECT max(t.occurred_at) + interval '1 microsecond' FROM project_impact_transition t
                         WHERE t.impact_id = ?), ?::timestamptz))
-                """)) {
-            requete.setObject(1, UUID.randomUUID());
-            requete.setObject(2, impactId);
-            requete.setObject(3, espace);
-            requete.setString(4, depart.name());
-            requete.setString(5, vers.name());
-            requete.setObject(6, compte);
-            requete.setBoolean(7, compte == null);
-            requete.setString(8, motif);
-            requete.setString(9, commentaire);
-            requete.setObject(10, maintenant.atOffset(ZoneOffset.UTC));
-            requete.setObject(11, impactId);
-            requete.setObject(12, maintenant.atOffset(ZoneOffset.UTC));
-            requete.executeUpdate();
-        }
+                """, Jdbc.parametres(UUID.randomUUID(), demande.impactId(), espace, depart.name(), demande.vers().name(),
+                demande.compteId(), demande.compteId() == null, demande.motif(), demande.commentaire(), horodatage,
+                demande.impactId(), horodatage));
     }
 
     private static String nettoyer(String texte) {

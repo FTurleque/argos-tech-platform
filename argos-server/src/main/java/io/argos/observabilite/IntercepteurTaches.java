@@ -17,8 +17,9 @@ import io.quarkus.scheduler.Scheduled;
 /**
  * Observe chaque exécution d'une tâche planifiée (design.md DC-1) : identifiant de corrélation propre à
  * l'exécution et nom de la tâche dans le MDC, chronométrage, résultat transmis à {@link EtatTaches}. L'intercepteur
- * ne retient aucune erreur : une erreur d'exécution est journalisée avec sa pile et sous la corrélation de
- * l'exécution, puis relancée au planificateur.
+ * ne retient aucune erreur : l'échec d'une exécution est journalisé sous sa corrélation, avec l'identité de la tâche,
+ * puis l'erreur est relancée au planificateur. La pile est écrite une seule fois (EXP-25) : par la frontière qui a
+ * isolé l'unité fautive ({@link ErreursImprevues}), sinon par l'intercepteur.
  */
 @TacheObservee
 @Interceptor
@@ -44,13 +45,18 @@ public class IntercepteurTaches {
             reussie = true;
             return retour;
         } catch (RuntimeException erreur) {
-            LOG.errorf(erreur, "exécution de la tâche planifiée %s en échec", tache);
+            journaliserEchec(tache, erreur);
             throw erreur;
         } finally {
             etat.enregistrer(tache, reussie, Duration.ofNanos(System.nanoTime() - debut));
             retablir(Correlation.CLE_CORRELATION, correlationPrecedente);
             retablir(Correlation.CLE_TACHE, tachePrecedente);
         }
+    }
+
+    private static void journaliserEchec(String tache, RuntimeException erreur) {
+        ErreursImprevues.journaliser(LOG, erreur, "exécution de la tâche planifiée %s en échec", tache);
+        ErreursImprevues.signalerJournalisee(erreur);
     }
 
     /** Nom de la tâche : identité de {@code @Scheduled}, sinon classe et méthode. */

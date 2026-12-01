@@ -6,10 +6,12 @@ import static org.hamcrest.Matchers.hasItems;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Collection;
 import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.nio.charset.StandardCharsets;
@@ -44,6 +46,8 @@ import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.Pannes;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.SimulatedResumeIa;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.Substitution;
@@ -54,6 +58,9 @@ import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.argos.impact.ImpactQueries;
+import io.argos.impact.ImpactQueries.ImpactView;
+import io.argos.observabilite.BilanPassage;
 
 /**
  * Alertes immédiates, regroupement, résumés périodiques, résumé IA non bloquant, e-mail et contrat
@@ -94,10 +101,16 @@ class AlertesTest {
     SourceSynchronizer synchronizer;
 
     @Inject
+    PassageCorrelation passageCorrelation;
+
+    @Inject
     CorrelationEngine engine;
 
     @Inject
     ResumesPeriodiques resumes;
+
+    @Inject
+    ImpactQueries impacts;
 
     @Inject
     EnvoiAlertes envoi;
@@ -138,6 +151,7 @@ class AlertesTest {
                 .replace("\"severity\":\"HIGH\"", "\"severity\":\"" + gravite + "\"");
         Fixtures.stubOsv(id, modifie, json);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         asynchrone.attendre();
         // Passage de la tâche planifiée d'envoi, qui diffuse les alertes en attente (ALR-10-S2).
         envoi.traiterEnAttente(Instant.now());
@@ -191,7 +205,7 @@ class AlertesTest {
         regle("alice", "email", "immediate", HAUTE);
 
         try (Substitution substitution = Substitution.remplacer(moteur, "destinataires",
-                destinatairesEnErreur(new IllegalStateException("panne simulée d'accès aux données")))) {
+                destinatairesEnErreur(Pannes.baseInjoignable()))) {
             publier("GHSA-FR-EVAL", LIB, "CRITICAL");
         }
 
@@ -218,6 +232,38 @@ class AlertesTest {
         assertEquals("SUCCEEDED", baseDeTest.string("SELECT state FROM sync_run WHERE source_id = 'OSV'"));
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_impact"));
         assertEquals(0, alertes(null, null, null));
+    }
+
+    /**
+     * EXP-24-S2 : une erreur imprévue sur le résumé d'un destinataire n'empêche pas le résumé du suivant ; elle est
+     * retenue dans le bilan puis relancée.
+     */
+    @Test
+    void exp24S2ResumeEnErreurImprevueNEmpechePasLeSuivant() {
+        Api.ajouterMembre("alice", spaceA.toString(), "paul", "LECTEUR");
+        projet(spaceA, "app", LIB + "@1.2.0");
+        regle("alice", "email", "immediate", HAUTE);
+        regle("paul", "email", "immediate", HAUTE);
+        publier("GHSA-FR-RESUME", LIB, "LOW");
+        UUID fautif = baseDeTest.uuid("SELECT compte_id FROM resume_element WHERE frequence = 'DAILY' ORDER BY compte_id LIMIT 1");
+        IllegalArgumentException imprevue = new IllegalArgumentException("erreur imprévue simulée");
+        ImpactQueries reel = Substitution.reel(impacts);
+        ImpactQueries doublure = new ImpactQueries() {
+            @Override
+            public List<ImpactView> forSignals(Collection<UUID> signalIds, UUID accountId, Set<UUID> espaces) {
+                if (accountId.equals(fautif)) {
+                    throw imprevue;
+                }
+                return reel.forSignals(signalIds, accountId, espaces);
+            }
+        };
+
+        try (Substitution substitution = Substitution.remplacer(resumes, "impacts", doublure)) {
+            BilanPassage<UUID> bilan = resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS));
+
+            assertEquals(1, bilan.resultats().size(), "résumé du second destinataire créé");
+            assertSame(imprevue, assertThrows(IllegalArgumentException.class, bilan::relancerErreurImprevue));
+        }
     }
 
     /** Diffusion : une erreur imprévue sur un message n'empêche pas l'envoi des suivants ; elle est relancée ensuite. */
@@ -298,7 +344,7 @@ class AlertesTest {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM resume_element WHERE frequence = 'DAILY' AND canal = 'EMAIL'"
                 + " AND signal_id = ?", signal));
 
-        List<UUID> crees = resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS));
+        List<UUID> crees = resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS)).resultats();
         assertEquals(1, crees.size());
         Mail resume = mailbox.getMailsSentTo("alice@argos.test").get(0);
         assertTrue(resume.getSubject().startsWith("[Argos] Résumé quotidien"), resume.getSubject());
@@ -424,7 +470,7 @@ class AlertesTest {
         assertEquals(0, alertes("IMMEDIATE", null, null), "une règle hebdomadaire n'alerte pas immédiatement");
 
         Instant lundi = lundiProchain8h();
-        List<UUID> crees = resumes.composer("WEEKLY", lundi);
+        List<UUID> crees = resumes.composer("WEEKLY", lundi).resultats();
 
         assertEquals(1, crees.size());
         Mail mail = mailbox.getMailsSentTo("alice@argos.test").get(0);
@@ -438,7 +484,7 @@ class AlertesTest {
                 .body("contenu.elements[0].sources[0].nom", equalTo("OSV"));
 
         // La semaine suivante, rien de nouveau : aucun résumé (ALR-04-S2) et aucun doublon.
-        assertTrue(resumes.composer("WEEKLY", lundi.plus(7, ChronoUnit.DAYS)).isEmpty());
+        assertTrue(resumes.composer("WEEKLY", lundi.plus(7, ChronoUnit.DAYS)).resultats().isEmpty());
         assertEquals(1, mailbox.getMailsSentTo("alice@argos.test").size());
     }
 
@@ -447,8 +493,8 @@ class AlertesTest {
         projet(spaceA, "app", LIB + "@1.2.0");
         regle("alice", "email", "daily", HAUTE);
 
-        assertTrue(resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS)).isEmpty());
-        assertTrue(resumes.composer("WEEKLY", lundiProchain8h()).isEmpty());
+        assertTrue(resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS)).resultats().isEmpty());
+        assertTrue(resumes.composer("WEEKLY", lundiProchain8h()).resultats().isEmpty());
         assertEquals(0, alertes(null, null, null));
         assertTrue(mailbox.getMailsSentTo("alice@argos.test").isEmpty());
     }
@@ -563,7 +609,7 @@ class AlertesTest {
         System.out.printf("[parcours ALR] collecte → alerte e-mail et desktop : %d ms%n", delai.toMillis());
 
         UUID faible = publier("GHSA-E2E-LOW", LIB, "LOW");
-        List<UUID> lendemain = resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS));
+        List<UUID> lendemain = resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS)).resultats();
 
         // Un résumé par canal des règles concernées : e-mail et desktop.
         assertEquals(2, lendemain.size());
@@ -577,7 +623,7 @@ class AlertesTest {
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM resume_element WHERE signal_id = ?", critique));
         assertEquals(2, baseDeTest.count("SELECT count(*) FROM resume_element WHERE signal_id = ? AND alerte_id IS NOT NULL",
                 faible));
-        assertTrue(resumes.composer("DAILY", Instant.now().plus(2, ChronoUnit.DAYS)).isEmpty(), "rien de nouveau");
+        assertTrue(resumes.composer("DAILY", Instant.now().plus(2, ChronoUnit.DAYS)).resultats().isEmpty(), "rien de nouveau");
         // Diffusion répétée : aucun second envoi.
         envoi.traiterEnAttente(Instant.now().plus(2, ChronoUnit.DAYS));
         assertEquals(2, mailbox.getMailsSentTo("alice@argos.test").size());

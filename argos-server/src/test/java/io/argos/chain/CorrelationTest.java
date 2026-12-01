@@ -38,6 +38,7 @@ import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.SimulatedAnalysis;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
@@ -68,6 +69,9 @@ class CorrelationTest {
 
     @Inject
     SourceSynchronizer synchronizer;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     @Inject
     CorrelationEngine engine;
@@ -107,6 +111,7 @@ class CorrelationTest {
         String json = Fixtures.osv(id, "2026-11-10T00:00:00Z", "Maven", "org.exemple:lib", purl, introduced, fixed);
         Fixtures.stubOsv(id, "2026-11-10T00:00:00Z", json);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         return baseDeTest.uuid("SELECT id FROM signal WHERE external_id = '" + id + "'");
     }
 
@@ -173,6 +178,7 @@ class CorrelationTest {
                 .replaceFirst("\\{", "{\"withdrawn\":\"2026-11-12T00:00:00Z\",");
         Fixtures.stubOsv("GHSA-WITHDRAWN", "2026-11-12T00:00:00Z", retire);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
 
         assertEquals(0, activeImpactsOf(project), "un avis retiré ne produit pas d'impact actif");
         assertEquals(1, impactsOf(project), "l'impact n'est pas supprimé");
@@ -218,6 +224,7 @@ class CorrelationTest {
         String corrige = Fixtures.osv("GHSA-COR11-3", "2026-11-12T00:00:00Z", "Maven", "org.exemple:lib", LIB, "0", "1.1.0");
         Fixtures.stubOsv("GHSA-COR11-3", "2026-11-12T00:00:00Z", corrige);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
 
         assertEquals("RESOLU", stateOf(impact));
         assertEquals("AVIS_MODIFIE", lastReason(impact));
@@ -226,6 +233,7 @@ class CorrelationTest {
         String elargi = Fixtures.osv("GHSA-COR11-3", "2026-11-13T00:00:00Z", "Maven", "org.exemple:lib", LIB, "0", "1.4.0");
         Fixtures.stubOsv("GHSA-COR11-3", "2026-11-13T00:00:00Z", elargi);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
 
         assertEquals("OUVERT", stateOf(impact));
         assertEquals("DE_NOUVEAU_VERIFIE", lastReason(impact));
@@ -315,6 +323,7 @@ class CorrelationTest {
         String json = Fixtures.osv("GHSA-VERSION", "2026-11-12T00:00:00Z", "Maven", "org.exemple:lib", LIB, "0", "1.4.0");
         Fixtures.stubOsv("GHSA-VERSION", "2026-11-12T00:00:00Z", json);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
 
         UUID versionCourante = baseDeTest.uuid("SELECT current_version_id FROM signal WHERE id = '" + signal + "'");
         assertNotEquals(versionInitiale, versionCourante, "le jeu de test publie une nouvelle version de l'avis");

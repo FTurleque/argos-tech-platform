@@ -22,6 +22,7 @@ import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.ReglementaireFixtures;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
@@ -79,6 +80,9 @@ class ProfilDemonstrationTest {
 
     @Inject
     SourceSynchronizer synchronizer;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     @Test
     @TestSecurity(user = "catalogue-lecteur")
@@ -159,6 +163,7 @@ class ProfilDemonstrationTest {
         Fixtures.stubOsv(AVIS, "2026-11-11T00:00:00Z",
                 Fixtures.osv(AVIS, "2026-11-11T00:00:00Z", "Maven", "org.exemple:demolib", LIB, "0", "1.3.0"));
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         UUID ines = Api.compte("ines");
         reg.domaine(espace, "paie", "Paie", ines);
         reg.fiche(reg.texte(FICHE, "Décret de test des profils", LocalDate.of(2026, 11, 4), null),

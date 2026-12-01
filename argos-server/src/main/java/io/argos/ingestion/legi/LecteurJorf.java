@@ -19,6 +19,8 @@ import javax.xml.stream.XMLStreamConstants;
 import javax.xml.stream.XMLStreamException;
 import javax.xml.stream.XMLStreamReader;
 
+import io.argos.commun.Conversions;
+
 /**
  * Lecture des fichiers XML des jeux de données JORF de la DILA : versions de texte ({@code TEXTE_VERSION})
  * et articles ({@code ARTICLE}), assemblés en {@link TexteJorf}.
@@ -143,7 +145,7 @@ public final class LecteurJorf {
             return null;
         }
         String propre = valeur.replaceAll("[\\p{Cntrl}&&[^\n]]", " ").replaceAll("[ \\t]+", " ").strip();
-        return propre.length() <= max ? propre : propre.substring(0, max);
+        return Conversions.couper(propre, max);
     }
 
     private static LocalDate date(String valeur) {

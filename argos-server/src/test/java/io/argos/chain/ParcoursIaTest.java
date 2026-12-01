@@ -34,6 +34,7 @@ import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.SimulatedResumeIa;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
@@ -73,6 +74,9 @@ class ParcoursIaTest {
 
     @Inject
     SourceSynchronizer synchronizer;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     @Inject
     SimulatedResumeIa resumeIa;
@@ -126,6 +130,7 @@ class ParcoursIaTest {
                 .replace("\"severity\":\"HIGH\"", "\"severity\":\"CRITICAL\"");
         Fixtures.stubOsv(id, modifie, json);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         asynchrone.attendre();
         // Passage de la tâche planifiée d'envoi, qui diffuse les alertes en attente (ALR-10-S2).
         envoi.traiterEnAttente(Instant.now());

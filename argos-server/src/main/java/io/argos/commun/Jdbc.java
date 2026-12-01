@@ -158,6 +158,39 @@ public class Jdbc {
         }
     }
 
+    /**
+     * Exécute le travail sur une connexion prise à la source donnée (celle de la transaction JTA en cours s'il y en a
+     * une), fermée ensuite ; tout échec SQL devient une {@link ErreurBase} qui porte le message {@code operation}.
+     */
+    public static <T> T surConnexion(DataSource source, String operation, ContexteBase.Travail<T> travail) {
+        try (Connection connexion = source.getConnection()) {
+            return travail.executer(connexion);
+        } catch (SQLException erreur) {
+            throw new ErreurBase(operation, erreur);
+        }
+    }
+
+    /**
+     * Connexion prise à la source donnée, que l'appelant garde au-delà d'un bloc (verrou de session) et rend par
+     * {@link #fermer}.
+     */
+    public static Connection ouvrir(DataSource source, String operation) {
+        try {
+            return source.getConnection();
+        } catch (SQLException erreur) {
+            throw new ErreurBase(operation, erreur);
+        }
+    }
+
+    /** Rend une connexion obtenue par {@link #ouvrir}. */
+    public static void fermer(Connection connexion, String operation) {
+        try {
+            connexion.close();
+        } catch (SQLException erreur) {
+            throw new ErreurBase(operation, erreur);
+        }
+    }
+
     /** Traduction unique d'un échec SQL : le début de la requête nomme l'opération, la cause est conservée. */
     static ErreurBase traduire(String sql, SQLException cause) {
         String debut = sql.lines().map(String::strip).filter(ligne -> !ligne.isEmpty()).collect(Collectors.joining(" "));

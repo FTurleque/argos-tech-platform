@@ -73,9 +73,12 @@ public class HttpSourceClient {
         return recevoir(uri, corps -> LectureBornee.lignes(corps, tailleMax, consommateur));
     }
 
-    /** Copie le corps d'une réponse 200 dans {@code cible}, au plus {@code tailleMaxFichier} octets ; renvoie la taille copiée. */
-    public long telechargerVers(URI uri, Path cible, long tailleMaxFichier) {
-        return recevoir(uri, corps -> LectureBornee.copier(corps, cible, tailleMaxFichier));
+    /**
+     * Copie le corps d'une réponse 200 dans {@code cible}, au plus {@code tailleMaxFichier} octets, en appelant
+     * {@code progression} à chaque tampon reçu ; renvoie la taille copiée.
+     */
+    public long telechargerVers(URI uri, Path cible, long tailleMaxFichier, Runnable progression) {
+        return recevoir(uri, corps -> LectureBornee.copier(corps, cible, tailleMaxFichier, progression));
     }
 
     private <T> T recevoir(URI uri, LectureCorps<T> lecture) {

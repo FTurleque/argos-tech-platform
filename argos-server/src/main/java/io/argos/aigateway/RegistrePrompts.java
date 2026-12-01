@@ -1,9 +1,6 @@
 package io.argos.aigateway;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +14,7 @@ import jakarta.inject.Inject;
 
 import io.argos.aigateway.PromptIa.ChampSortie;
 import io.argos.aigateway.PromptIa.TypeChamp;
+import io.argos.commun.Jdbc;
 import io.quarkus.runtime.StartupEvent;
 
 /**
@@ -140,39 +138,29 @@ public class RegistrePrompts {
 
     /** Inscrit les prompts nouveaux et refuse le démarrage si un prompt publié a changé sans nouvelle version. */
     void verifier(@Observes StartupEvent demarrage) {
-        try (Connection connexion = dataSource.getConnection()) {
+        Jdbc.surConnexion(dataSource, "registre des prompts inaccessible", connexion -> {
             for (PromptIa prompt : prompts.values()) {
                 inscrire(connexion, prompt);
                 exigerEmpreinteInchangee(connexion, prompt);
             }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("registre des prompts inaccessible", erreur);
-        }
+            return prompts.size();
+        });
     }
 
     /** Inscrit l'empreinte du prompt pour sa version, sauf si cette version est déjà inscrite. */
-    private static void inscrire(Connection connexion, PromptIa prompt) throws SQLException {
-        try (PreparedStatement insertion = connexion.prepareStatement(
-                "INSERT INTO ia_prompt (tache, version, empreinte) VALUES (?, ?, ?) ON CONFLICT DO NOTHING")) {
-            insertion.setString(1, prompt.tache());
-            insertion.setInt(2, prompt.version());
-            insertion.setString(3, prompt.empreinte());
-            insertion.executeUpdate();
-        }
+    private static void inscrire(Connection connexion, PromptIa prompt) {
+        Jdbc.modifier(connexion, "INSERT INTO ia_prompt (tache, version, empreinte) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+                Jdbc.parametres(prompt.tache(), prompt.version(), prompt.empreinte()));
     }
 
     /** Refuse le démarrage si l'empreinte inscrite pour cette version diffère de celle du prompt courant. */
-    private static void exigerEmpreinteInchangee(Connection connexion, PromptIa prompt) throws SQLException {
-        try (PreparedStatement selection = connexion.prepareStatement(
-                "SELECT empreinte FROM ia_prompt WHERE tache = ? AND version = ?")) {
-            selection.setString(1, prompt.tache());
-            selection.setInt(2, prompt.version());
-            try (ResultSet resultat = selection.executeQuery()) {
-                if (resultat.next() && !prompt.empreinte().equals(resultat.getString(1))) {
-                    throw new IllegalStateException("prompt " + prompt.tache() + " v" + prompt.version()
-                            + " modifié sans nouvelle version : publier une version " + (prompt.version() + 1));
-                }
-            }
+    private static void exigerEmpreinteInchangee(Connection connexion, PromptIa prompt) {
+        boolean modifie = Jdbc.unique(connexion, "SELECT empreinte FROM ia_prompt WHERE tache = ? AND version = ?",
+                Jdbc.parametres(prompt.tache(), prompt.version()), resultat -> !prompt.empreinte().equals(resultat.getString(1)))
+                .orElse(false);
+        if (modifie) {
+            throw new IllegalStateException("prompt " + prompt.tache() + " v" + prompt.version()
+                    + " modifié sans nouvelle version : publier une version " + (prompt.version() + 1));
         }
     }
 }

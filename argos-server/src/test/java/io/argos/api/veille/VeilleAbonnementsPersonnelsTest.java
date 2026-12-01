@@ -23,6 +23,7 @@ import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.ReglementaireFixtures;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
@@ -62,6 +63,9 @@ class VeilleAbonnementsPersonnelsTest {
     @Inject
     SourceSynchronizer synchronizer;
 
+    @Inject
+    PassageCorrelation passageCorrelation;
+
     private UUID espaceA;
     private UUID projetA;
     private UUID projetB;
@@ -86,6 +90,7 @@ class VeilleAbonnementsPersonnelsTest {
                 AVIS_B, "2026-11-09T00:00:00Z",
                 Fixtures.osv(AVIS_B, "2026-11-09T00:00:00Z", "crates.io", "hyper", "pkg:cargo/hyper", "0", "9.9.9"));
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_impact WHERE project_id = '" + projetA + "'"));
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM project_impact WHERE project_id = '" + projetB + "'"));
 

@@ -4,7 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.time.Clock;
 import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -90,6 +93,32 @@ class NvdSourceTest {
 
         assertEquals(1, resultats.size());
         assertEquals(SCORE_LOG4SHELL, resultats.get(0).data().path("baseScore").asDouble());
+    }
+
+    /** COL-16 : la clé configurée part dans l'en-tête apiKey ; une valeur qu'un en-tête n'admet pas est ignorée. */
+    @Test
+    void cleDApiEnvoyeeSeulementSiElleEstAdmise() {
+        assertEquals(List.of(), enTeteCle(" cle-de-test "), "avant préparation");
+        nvd.horloge = Clock.systemUTC();
+        Map.of(" cle-de-test ", List.of("cle-de-test"), "", List.<String>of(), "cle\ninjectée", List.<String>of())
+                .forEach((configuree, attendue) -> {
+                    nvd.cleConfiguree = Optional.of(configuree);
+                    nvd.preparer();
+                    assertEquals(attendue, enTeteCle(configuree), "clé configurée : " + configuree.length() + " caractères");
+                });
+    }
+
+    private ServeurHttpSimule.Received derniereRequete() {
+        List<ServeurHttpSimule.Received> recues = serveur.received("/nvd");
+        return recues.get(recues.size() - 1);
+    }
+
+    /** Valeurs de l'en-tête apiKey de la dernière requête reçue pour la CVE de test. */
+    private List<String> enTeteCle(String configuree) {
+        nvd.lookup(CVE);
+        return derniereRequete().headers().entrySet().stream()
+                .filter(entete -> entete.getKey().equalsIgnoreCase("apiKey"))
+                .flatMap(entete -> entete.getValue().stream()).toList();
     }
 
     @Test

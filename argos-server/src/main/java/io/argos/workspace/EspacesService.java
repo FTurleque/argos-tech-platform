@@ -1,12 +1,10 @@
 package io.argos.workspace;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -23,6 +21,7 @@ import io.argos.commun.ContexteBase.Contexte;
 import io.argos.commun.ContexteBase;
 import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Introuvable;
+import io.argos.commun.Jdbc;
 import io.argos.commun.MotifRefus;
 import io.argos.commun.RegleViolee;
 import io.argos.horloge.LectureHeure;
@@ -70,15 +69,9 @@ public class EspacesService {
      *                     n'existe pas, {@link MotifRefus#ROLE_INSUFFISANT} si le rôle ne suffit pas
      */
     public Role exiger(Compte compte, UUID espaceId, Role minimum) {
-        Optional<Role> role = base.executer(new Contexte(compte.id(), null, null), connexion -> {
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "SELECT role FROM appartenance WHERE espace_id = ? AND compte_id = argos_compte_courant()")) {
-                requete.setObject(1, espaceId);
-                try (ResultSet resultat = requete.executeQuery()) {
-                    return resultat.next() ? Optional.of(Role.valueOf(resultat.getString(1))) : Optional.<Role>empty();
-                }
-            }
-        });
+        Optional<Role> role = base.executer(new Contexte(compte.id(), null, null), connexion -> Jdbc.unique(connexion,
+                "SELECT role FROM appartenance WHERE espace_id = ? AND compte_id = argos_compte_courant()",
+                Jdbc.parametres(espaceId), resultat -> Role.valueOf(resultat.getString(1))));
         if (role.isEmpty()) {
             throw new AccesRefuse(MotifRefus.NON_MEMBRE);
         }
@@ -98,35 +91,21 @@ public class EspacesService {
         }
         UUID id = UUID.randomUUID();
         return base.executer(new Contexte(compte.id(), null, id), connexion -> {
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "INSERT INTO espace (id, nom, cree_par) VALUES (?, ?, argos_compte_courant())")) {
-                requete.setObject(1, id);
-                requete.setString(2, nomPropre);
-                requete.executeUpdate();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "INSERT INTO appartenance (espace_id, compte_id, role) VALUES (?, argos_compte_courant(), 'ADMINISTRATEUR')")) {
-                requete.setObject(1, id);
-                requete.executeUpdate();
-            }
+            Jdbc.modifier(connexion, "INSERT INTO espace (id, nom, cree_par) VALUES (?, ?, argos_compte_courant())",
+                    Jdbc.parametres(id, nomPropre));
+            Jdbc.modifier(connexion,
+                    "INSERT INTO appartenance (espace_id, compte_id, role) VALUES (?, argos_compte_courant(), 'ADMINISTRATEUR')",
+                    Jdbc.parametres(id));
             return lireEspace(connexion, id).orElseThrow();
         });
     }
 
     /** Espaces dont le compte est membre ; vide pour un nouveau compte (ACC-02-S1). */
     public List<EspaceDeCompte> mesEspaces(Compte compte) {
-        return base.executer(new Contexte(compte.id(), null, null), connexion -> {
-            List<EspaceDeCompte> espaces = new ArrayList<>();
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "SELECT e.id, e.nom, a.role, e.cree_le FROM appartenance a JOIN espace e ON e.id = a.espace_id"
-                            + " WHERE a.compte_id = argos_compte_courant() ORDER BY e.nom, e.id");
-                    ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    espaces.add(espace(resultat));
-                }
-            }
-            return espaces;
-        });
+        return base.executer(new Contexte(compte.id(), null, null), connexion -> Jdbc.lister(connexion,
+                "SELECT e.id, e.nom, a.role, e.cree_le FROM appartenance a JOIN espace e ON e.id = a.espace_id"
+                        + " WHERE a.compte_id = argos_compte_courant() ORDER BY e.nom, e.id",
+                Jdbc.sansParametre(), EspacesService::espace));
     }
 
     public EspaceDeCompte obtenir(Compte compte, UUID espaceId) {
@@ -154,13 +133,8 @@ public class EspacesService {
             if (actuel == Role.ADMINISTRATEUR && nouveauRole != Role.ADMINISTRATEUR) {
                 verifierAutreAdministrateur(connexion, espaceId);
             }
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "UPDATE appartenance SET role = ? WHERE espace_id = ? AND compte_id = ?")) {
-                requete.setString(1, nouveauRole.name());
-                requete.setObject(2, espaceId);
-                requete.setObject(3, cibleId);
-                requete.executeUpdate();
-            }
+            Jdbc.modifier(connexion, "UPDATE appartenance SET role = ? WHERE espace_id = ? AND compte_id = ?",
+                    Jdbc.parametres(nouveauRole.name(), espaceId, cibleId));
             return lireMembres(connexion, espaceId).stream().filter(membre -> membre.compteId().equals(cibleId)).findFirst().orElseThrow();
         });
     }
@@ -173,12 +147,8 @@ public class EspacesService {
             if (roleDe(connexion, espaceId, cibleId) == Role.ADMINISTRATEUR) {
                 verifierAutreAdministrateur(connexion, espaceId);
             }
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "DELETE FROM appartenance WHERE espace_id = ? AND compte_id = ?")) {
-                requete.setObject(1, espaceId);
-                requete.setObject(2, cibleId);
-                requete.executeUpdate();
-            }
+            Jdbc.modifier(connexion, "DELETE FROM appartenance WHERE espace_id = ? AND compte_id = ?",
+                    Jdbc.parametres(espaceId, cibleId));
             return null;
         });
     }
@@ -197,16 +167,9 @@ public class EspacesService {
         exiger(compte, espaceId, Role.ADMINISTRATEUR);
         UUID id = UUID.randomUUID();
         return base.executer(new Contexte(compte.id(), null, espaceId), connexion -> {
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "INSERT INTO invitation (id, espace_id, email, role, invite_par, expire_le)"
-                            + " VALUES (?, ?, ?, ?, argos_compte_courant(), now() + make_interval(days => ?))")) {
-                requete.setObject(1, id);
-                requete.setObject(2, espaceId);
-                requete.setString(3, adresse);
-                requete.setString(4, role.name());
-                requete.setInt(5, validiteJours);
-                requete.executeUpdate();
-            }
+            Jdbc.modifier(connexion, "INSERT INTO invitation (id, espace_id, email, role, invite_par, expire_le)"
+                    + " VALUES (?, ?, ?, ?, argos_compte_courant(), now() + make_interval(days => ?))",
+                    Jdbc.parametres(id, espaceId, adresse, role.name(), validiteJours));
             return lireInvitations(connexion, LectureInvitations.PAR_IDENTIFIANT, id).get(0);
         });
     }
@@ -219,14 +182,9 @@ public class EspacesService {
 
     public void revoquerInvitation(Compte compte, UUID espaceId, UUID invitationId) {
         exiger(compte, espaceId, Role.ADMINISTRATEUR);
-        int modifiees = base.executer(new Contexte(compte.id(), null, espaceId), connexion -> {
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "UPDATE invitation SET etat = 'REVOQUEE' WHERE id = ? AND espace_id = ? AND etat = 'EN_ATTENTE'")) {
-                requete.setObject(1, invitationId);
-                requete.setObject(2, espaceId);
-                return requete.executeUpdate();
-            }
-        });
+        int modifiees = base.executer(new Contexte(compte.id(), null, espaceId), connexion -> Jdbc.modifier(connexion,
+                "UPDATE invitation SET etat = 'REVOQUEE' WHERE id = ? AND espace_id = ? AND etat = 'EN_ATTENTE'",
+                Jdbc.parametres(invitationId, espaceId)));
         if (modifiees == 0) {
             throw new RegleViolee("INVITATION_INACTIVE", "Aucune invitation en attente avec cet identifiant.");
         }
@@ -268,28 +226,18 @@ public class EspacesService {
         }
         UUID espaceId = invitation.espaceId();
         return base.executer(contexte.dansEspace(espaceId), connexion -> {
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "SELECT 1 FROM appartenance WHERE espace_id = ? AND compte_id = argos_compte_courant()")) {
-                requete.setObject(1, espaceId);
-                try (ResultSet resultat = requete.executeQuery()) {
-                    if (resultat.next()) {
-                        throw new RegleViolee("DEJA_MEMBRE", "Vous êtes déjà membre de cet espace.");
-                    }
-                }
+            boolean dejaMembre = Jdbc.unique(connexion,
+                    "SELECT 1 FROM appartenance WHERE espace_id = ? AND compte_id = argos_compte_courant()",
+                    Jdbc.parametres(espaceId), resultat -> resultat.getInt(1)).isPresent();
+            if (dejaMembre) {
+                throw new RegleViolee("DEJA_MEMBRE", "Vous êtes déjà membre de cet espace.");
             }
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "INSERT INTO appartenance (espace_id, compte_id, role) VALUES (?, argos_compte_courant(), ?)")) {
-                requete.setObject(1, espaceId);
-                requete.setString(2, invitation.role().name());
-                requete.executeUpdate();
-            }
-            try (PreparedStatement requete = connexion.prepareStatement(
-                    "UPDATE invitation SET etat = 'ACCEPTEE', destinataire_id = argos_compte_courant()"
-                            + " WHERE id = ? AND etat = 'EN_ATTENTE'")) {
-                requete.setObject(1, invitationId);
-                if (requete.executeUpdate() != 1) {
-                    throw new RegleViolee("INVITATION_INACTIVE", "L'invitation n'est plus en attente.");
-                }
+            Jdbc.modifier(connexion, "INSERT INTO appartenance (espace_id, compte_id, role) VALUES (?, argos_compte_courant(), ?)",
+                    Jdbc.parametres(espaceId, invitation.role().name()));
+            int acceptees = Jdbc.modifier(connexion, "UPDATE invitation SET etat = 'ACCEPTEE', destinataire_id = argos_compte_courant()"
+                    + " WHERE id = ? AND etat = 'EN_ATTENTE'", Jdbc.parametres(invitationId));
+            if (acceptees != 1) {
+                throw new RegleViolee("INVITATION_INACTIVE", "L'invitation n'est plus en attente.");
             }
             return lireEspace(connexion, espaceId).orElseThrow();
         });
@@ -297,16 +245,10 @@ public class EspacesService {
 
     // ------------------------------------------------------------------ lecture
 
-    private static Optional<EspaceDeCompte> lireEspace(Connection connexion, UUID espaceId) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "SELECT e.id, e.nom, a.role, e.cree_le FROM espace e"
-                        + " JOIN appartenance a ON a.espace_id = e.id AND a.compte_id = argos_compte_courant()"
-                        + " WHERE e.id = ?")) {
-            requete.setObject(1, espaceId);
-            try (ResultSet resultat = requete.executeQuery()) {
-                return resultat.next() ? Optional.of(espace(resultat)) : Optional.empty();
-            }
-        }
+    private static Optional<EspaceDeCompte> lireEspace(Connection connexion, UUID espaceId) {
+        return Jdbc.unique(connexion, "SELECT e.id, e.nom, a.role, e.cree_le FROM espace e"
+                + " JOIN appartenance a ON a.espace_id = e.id AND a.compte_id = argos_compte_courant()"
+                + " WHERE e.id = ?", Jdbc.parametres(espaceId), EspacesService::espace);
     }
 
     private static EspaceDeCompte espace(ResultSet resultat) throws SQLException {
@@ -314,20 +256,11 @@ public class EspacesService {
                 resultat.getObject(4, OffsetDateTime.class));
     }
 
-    private static List<Membre> lireMembres(Connection connexion, UUID espaceId) throws SQLException {
-        List<Membre> membres = new ArrayList<>();
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "SELECT a.compte_id, co.nom_affiche, a.role, a.depuis FROM appartenance a"
-                        + " JOIN compte co ON co.id = a.compte_id WHERE a.espace_id = ? ORDER BY co.nom_affiche, a.compte_id")) {
-            requete.setObject(1, espaceId);
-            try (ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    membres.add(new Membre(resultat.getObject(1, UUID.class), resultat.getString(2), Role.valueOf(resultat.getString(3)),
-                            resultat.getObject(4, OffsetDateTime.class)));
-                }
-            }
-        }
-        return membres;
+    private static List<Membre> lireMembres(Connection connexion, UUID espaceId) {
+        return Jdbc.lister(connexion, "SELECT a.compte_id, co.nom_affiche, a.role, a.depuis FROM appartenance a"
+                + " JOIN compte co ON co.id = a.compte_id WHERE a.espace_id = ? ORDER BY co.nom_affiche, a.compte_id",
+                Jdbc.parametres(espaceId), resultat -> new Membre(resultat.getObject(1, UUID.class), resultat.getString(2),
+                        Role.valueOf(resultat.getString(3)), resultat.getObject(4, OffsetDateTime.class)));
     }
 
     /** Lectures d'invitations admises : ensemble fermé de requêtes, valeurs toujours liées en paramètres. */
@@ -348,36 +281,20 @@ public class EspacesService {
         }
     }
 
-    private static List<Invitation> lireInvitations(Connection connexion, LectureInvitations lecture, Object... valeurs)
-            throws SQLException {
-        List<Invitation> invitations = new ArrayList<>();
-        try (PreparedStatement requete = connexion.prepareStatement(lecture.sql)) {
-            for (int position = 0; position < valeurs.length; position++) {
-                requete.setObject(position + 1, valeurs[position]);
-            }
-            try (ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    invitations.add(new Invitation(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class),
-                            resultat.getString(3), Role.valueOf(resultat.getString(4)), resultat.getString(5), resultat.getString(6),
-                            resultat.getObject(7, OffsetDateTime.class), resultat.getObject(8, OffsetDateTime.class)));
-                }
-            }
-        }
-        return invitations;
+    private static List<Invitation> lireInvitations(Connection connexion, LectureInvitations lecture, Object... valeurs) {
+        return Jdbc.lister(connexion, lecture.sql, Jdbc.parametres(valeurs), EspacesService::invitation);
     }
 
-    private static Role roleDe(Connection connexion, UUID espaceId, UUID compteId) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "SELECT role FROM appartenance WHERE espace_id = ? AND compte_id = ?")) {
-            requete.setObject(1, espaceId);
-            requete.setObject(2, compteId);
-            try (ResultSet resultat = requete.executeQuery()) {
-                if (!resultat.next()) {
-                    throw new RegleViolee("MEMBRE_INCONNU", "Ce compte n'est pas membre de l'espace.");
-                }
-                return Role.valueOf(resultat.getString(1));
-            }
-        }
+    private static Invitation invitation(ResultSet resultat) throws SQLException {
+        return new Invitation(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class), resultat.getString(3),
+                Role.valueOf(resultat.getString(4)), resultat.getString(5), resultat.getString(6),
+                resultat.getObject(7, OffsetDateTime.class), resultat.getObject(8, OffsetDateTime.class));
+    }
+
+    private static Role roleDe(Connection connexion, UUID espaceId, UUID compteId) {
+        return Jdbc.unique(connexion, "SELECT role FROM appartenance WHERE espace_id = ? AND compte_id = ?",
+                Jdbc.parametres(espaceId, compteId), resultat -> Role.valueOf(resultat.getString(1)))
+                .orElseThrow(() -> new RegleViolee("MEMBRE_INCONNU", "Ce compte n'est pas membre de l'espace."));
     }
 
     /**
@@ -385,29 +302,19 @@ public class EspacesService {
      * retraits concurrents dans le même espace s'exécutent l'un après l'autre, et le second compte
      * les administrateurs après la validation du premier (INV-1 sûr en concurrence).
      */
-    private static void verrouillerEspace(Connection connexion, UUID espaceId) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement("SELECT 1 FROM espace WHERE id = ? FOR UPDATE")) {
-            requete.setObject(1, espaceId);
-            try (ResultSet resultat = requete.executeQuery()) {
-                if (!resultat.next()) {
-                    throw new AccesRefuse(MotifRefus.NON_MEMBRE);
-                }
-            }
-        }
+    private static void verrouillerEspace(Connection connexion, UUID espaceId) {
+        Jdbc.unique(connexion, "SELECT 1 FROM espace WHERE id = ? FOR UPDATE", Jdbc.parametres(espaceId),
+                resultat -> resultat.getInt(1))
+                .orElseThrow(() -> new AccesRefuse(MotifRefus.NON_MEMBRE));
     }
 
     /** INV-1 : un espace garde toujours au moins un administrateur. */
-    private static void verifierAutreAdministrateur(Connection connexion, UUID espaceId) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "SELECT count(*) FROM appartenance WHERE espace_id = ? AND role = 'ADMINISTRATEUR'")) {
-            requete.setObject(1, espaceId);
-            try (ResultSet resultat = requete.executeQuery()) {
-                resultat.next();
-                if (resultat.getLong(1) <= 1) {
-                    throw new RegleViolee("DERNIER_ADMINISTRATEUR",
-                            "Un espace garde toujours au moins un administrateur.");
-                }
-            }
+    private static void verifierAutreAdministrateur(Connection connexion, UUID espaceId) {
+        long administrateurs = Jdbc.unique(connexion,
+                "SELECT count(*) FROM appartenance WHERE espace_id = ? AND role = 'ADMINISTRATEUR'",
+                Jdbc.parametres(espaceId), resultat -> resultat.getLong(1)).orElse(0L);
+        if (administrateurs <= 1) {
+            throw new RegleViolee("DERNIER_ADMINISTRATEUR", "Un espace garde toujours au moins un administrateur.");
         }
     }
 }

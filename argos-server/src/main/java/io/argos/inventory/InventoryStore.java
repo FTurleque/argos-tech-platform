@@ -1,16 +1,15 @@
 package io.argos.inventory;
 
 import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.Clock;
-import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicReference;
 
 import javax.sql.DataSource;
 
@@ -21,6 +20,9 @@ import jakarta.transaction.Transactional;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import io.argos.commun.Conversions;
+import io.argos.commun.Jdbc;
 
 /**
  * Écriture des inventaires : remplacement en bloc de l'inventaire d'un dépôt (D2, INV-01-S2) en conservant
@@ -38,6 +40,12 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 public class InventoryStore {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    /** Longueur maximale de la référence d'une source. */
+    private static final int REFERENCE_MAX = 500;
+
+    /** Longueur maximale du motif d'un import refusé ou en erreur. */
+    private static final int MOTIF_MAX = 1000;
 
     /**
      * Inventaire lu pour un emplacement du projet : un dépôt, ou l'emplacement sans dépôt ({@code repositoryId}
@@ -87,8 +95,8 @@ public class InventoryStore {
             return Set.of();
         }
         Set<UUID> conserves = new HashSet<>();
-        String origin = null;
-        try (Connection connexion = dataSource.getConnection()) {
+        AtomicReference<String> origine = new AtomicReference<>();
+        Jdbc.surConnexion(dataSource, "enregistrement de l'inventaire impossible", connexion -> {
             verrouiller(connexion, projectId);
             for (Remplacement remplacement : remplacements) {
                 if (inchange(connexion, remplacement)) {
@@ -98,33 +106,26 @@ public class InventoryStore {
                 UUID importId = UUID.randomUUID();
                 ecrireEntete(connexion, projectId, remplacement, importId);
                 ecrireOccurrences(connexion, projectId, remplacement, importId);
-                origin = remplacement.origin();
+                origine.set(remplacement.origin());
             }
             if (conserves.size() < remplacements.size()) {
                 reconstituer(connexion, projectId);
             }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("enregistrement de l'inventaire impossible", erreur);
-        }
+            return conserves;
+        });
         if (conserves.size() < remplacements.size()) {
-            replaced.fire(new InventoryReplaced(projectId, origin));
+            replaced.fire(new InventoryReplaced(projectId, origine.get()));
         }
         return Set.copyOf(conserves);
     }
 
     /** Vrai si le dépôt est lu depuis sa forge et que son document a l'empreinte de son dernier import. */
-    private static boolean inchange(Connection connexion, Remplacement remplacement) throws SQLException {
+    private static boolean inchange(Connection connexion, Remplacement remplacement) {
         if (!remplacement.depuisForge() || remplacement.empreinte() == null || remplacement.repositoryId() == null) {
             return false;
         }
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "SELECT 1 FROM repository_inventory WHERE repository_id = ? AND empreinte = ?")) {
-            requete.setObject(1, remplacement.repositoryId());
-            requete.setString(2, remplacement.empreinte());
-            try (ResultSet resultat = requete.executeQuery()) {
-                return resultat.next();
-            }
-        }
+        return Jdbc.unique(connexion, "SELECT 1 FROM repository_inventory WHERE repository_id = ? AND empreinte = ?",
+                Jdbc.parametres(remplacement.repositoryId(), remplacement.empreinte()), resultat -> resultat.getInt(1)).isPresent();
     }
 
     /**
@@ -135,21 +136,16 @@ public class InventoryStore {
      */
     @Transactional
     public boolean detacherDepot(UUID projectId, UUID repositoryId) {
-        boolean retire;
-        try (Connection connexion = dataSource.getConnection()) {
+        boolean retire = Jdbc.surConnexion(dataSource, "retrait du dépôt impossible", connexion -> {
             verrouiller(connexion, projectId);
             // Les occurrences et le dernier import du dépôt disparaissent avec lui (ON DELETE CASCADE, V19).
-            try (PreparedStatement requete = connexion.prepareStatement("DELETE FROM project_repository WHERE id = ? AND project_id = ?")) {
-                requete.setObject(1, repositoryId);
-                requete.setObject(2, projectId);
-                retire = requete.executeUpdate() == 1;
-            }
-            if (retire && exists(connexion, "SELECT 1 FROM inventory WHERE project_id = ?", projectId)) {
+            boolean detache = Jdbc.modifier(connexion, "DELETE FROM project_repository WHERE id = ? AND project_id = ?",
+                    Jdbc.parametres(repositoryId, projectId)) == 1;
+            if (detache && exists(connexion, "SELECT 1 FROM inventory WHERE project_id = ?", projectId)) {
                 reconstituer(connexion, projectId);
             }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("retrait du dépôt impossible", erreur);
-        }
+            return detache;
+        });
         if (retire) {
             replaced.fire(new InventoryReplaced(projectId, null));
         }
@@ -171,48 +167,33 @@ public class InventoryStore {
      */
     @Transactional
     public void recorrelationTerminee(UUID projectId, UUID importId) {
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement(
-                "UPDATE inventory SET recorrelation_pending = false WHERE project_id = ? AND import_id = ?")) {
-            requete.setObject(1, projectId);
-            requete.setObject(2, importId);
-            requete.executeUpdate();
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("effacement du marqueur de recorrélation impossible", erreur);
-        }
+        Jdbc.surConnexion(dataSource, "effacement du marqueur de recorrélation impossible", connexion -> Jdbc.modifier(connexion,
+                "UPDATE inventory SET recorrelation_pending = false WHERE project_id = ? AND import_id = ?",
+                Jdbc.parametres(projectId, importId)));
     }
 
     /** Enregistre un import refusé ou en erreur, rattaché au dépôt concerné s'il est connu (INV-05, INV-07-S2). */
     @Transactional(Transactional.TxType.REQUIRES_NEW)
     public void recordFailure(UUID projectId, UUID repositoryId, String reason, String sourceRef) {
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement("""
+        Jdbc.surConnexion(dataSource, "enregistrement de l'échec d'import impossible", connexion -> Jdbc.modifier(connexion, """
                 INSERT INTO inventory_import_failure(id, project_id, repository_id, reason, source_ref, received_at)
                 VALUES (?, ?, ?, ?, ?, ?)
-                """)) {
-            requete.setObject(1, UUID.randomUUID());
-            requete.setObject(2, projectId);
-            requete.setObject(3, repositoryId);
-            requete.setString(4, reason.length() > 1000 ? reason.substring(0, 1000) : reason);
-            requete.setString(5, cut(sourceRef));
-            requete.setObject(6, horloge.instant().atOffset(ZoneOffset.UTC));
-            requete.executeUpdate();
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("enregistrement de l'échec d'import impossible", erreur);
-        }
+                """, Jdbc.parametres(UUID.randomUUID(), projectId, repositoryId, Conversions.couper(reason, MOTIF_MAX),
+                Conversions.couper(sourceRef, REFERENCE_MAX), Conversions.utc(horloge.instant()))));
     }
 
-    private static void verrouiller(Connection connexion, UUID projectId) throws SQLException {
-        try (PreparedStatement lock = connexion.prepareStatement("SELECT pg_advisory_xact_lock(hashtext(?))")) {
-            lock.setString(1, "inventory:" + projectId);
-            lock.execute();
-        }
+    private static void verrouiller(Connection connexion, UUID projectId) {
+        Jdbc.unique(connexion, "SELECT pg_advisory_xact_lock(hashtext(?))", Jdbc.parametres("inventory:" + projectId),
+                resultat -> null);
     }
 
     /**
      * Ligne de synthèse {@code inventory} (créée si besoin : les composants la référencent) et dernier import du
      * dépôt ({@code repository_inventory}).
      */
-    private static void ecrireEntete(Connection connexion, UUID projectId, Remplacement remplacement, UUID importId) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement("""
+    private static void ecrireEntete(Connection connexion, UUID projectId, Remplacement remplacement, UUID importId) {
+        List<Object> entete = entete(projectId, remplacement, importId);
+        Jdbc.modifier(connexion, """
                 INSERT INTO inventory(project_id, origin, source_date, spec_version, source_ref, import_id, imported_at,
                     ignored_count, ignored_components)
                 VALUES (?, ?, ?, ?, ?, ?, now(), ?, ?::jsonb)
@@ -220,14 +201,13 @@ public class InventoryStore {
                     spec_version = excluded.spec_version, source_ref = excluded.source_ref,
                     import_id = excluded.import_id, imported_at = excluded.imported_at,
                     ignored_count = excluded.ignored_count, ignored_components = excluded.ignored_components
-                """)) {
-            setEntete(requete, projectId, remplacement, importId);
-            requete.executeUpdate();
-        }
+                """, Jdbc.parametres(entete.toArray()));
         if (remplacement.repositoryId() == null) {
             return;
         }
-        try (PreparedStatement requete = connexion.prepareStatement("""
+        List<Object> dernierImport = new ArrayList<>(entete);
+        dernierImport.addAll(Arrays.asList(remplacement.repositoryId(), remplacement.empreinte()));
+        Jdbc.modifier(connexion, """
                 INSERT INTO repository_inventory(project_id, origin, source_date, spec_version, source_ref, import_id,
                     imported_at, ignored_count, ignored_components, repository_id, empreinte)
                 VALUES (?, ?, ?, ?, ?, ?, now(), ?, ?::jsonb, ?, ?)
@@ -236,24 +216,14 @@ public class InventoryStore {
                     import_id = excluded.import_id, imported_at = excluded.imported_at,
                     ignored_count = excluded.ignored_count, ignored_components = excluded.ignored_components,
                     empreinte = excluded.empreinte
-                """)) {
-            setEntete(requete, projectId, remplacement, importId);
-            requete.setObject(9, remplacement.repositoryId());
-            requete.setString(10, remplacement.empreinte());
-            requete.executeUpdate();
-        }
+                """, Jdbc.parametres(dernierImport.toArray()));
     }
 
-    private static void setEntete(PreparedStatement requete, UUID projectId, Remplacement remplacement, UUID importId) throws SQLException {
+    /** Valeurs communes à la ligne de synthèse et au dernier import d'un dépôt, dans l'ordre des paramètres. */
+    private static List<Object> entete(UUID projectId, Remplacement remplacement, UUID importId) {
         ParsedInventory parsed = remplacement.parsed();
-        requete.setObject(1, projectId);
-        requete.setString(2, remplacement.origin());
-        requete.setObject(3, parsed.sourceDate() == null ? null : parsed.sourceDate().atOffset(ZoneOffset.UTC));
-        requete.setString(4, parsed.specVersion());
-        requete.setString(5, cut(remplacement.sourceRef()));
-        requete.setObject(6, importId);
-        requete.setInt(7, parsed.ignoredCount());
-        requete.setString(8, ignoredJson(parsed));
+        return Arrays.asList(projectId, remplacement.origin(), Conversions.utc(parsed.sourceDate()), parsed.specVersion(),
+                Conversions.couper(remplacement.sourceRef(), REFERENCE_MAX), importId, parsed.ignoredCount(), ignoredJson(parsed));
     }
 
     /**
@@ -261,16 +231,14 @@ public class InventoryStore {
      * version), anciennes occurrences de l'emplacement supprimées. Un import dans un dépôt supprime aussi les
      * occurrences sans dépôt, antérieures au rattachement d'un dépôt ([PROPOSITION] P-B1).
      */
-    private static void ecrireOccurrences(Connection connexion, UUID projectId, Remplacement remplacement, UUID importId)
-            throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(remplacement.repositoryId() == null
-                ? "DELETE FROM component_occurrence WHERE project_id = ? AND repository_id IS NULL"
-                : "DELETE FROM component_occurrence WHERE project_id = ? AND (repository_id = ? OR repository_id IS NULL)")) {
-            requete.setObject(1, projectId);
-            if (remplacement.repositoryId() != null) {
-                requete.setObject(2, remplacement.repositoryId());
-            }
-            requete.executeUpdate();
+    private static void ecrireOccurrences(Connection connexion, UUID projectId, Remplacement remplacement, UUID importId) {
+        if (remplacement.repositoryId() == null) {
+            Jdbc.modifier(connexion, "DELETE FROM component_occurrence WHERE project_id = ? AND repository_id IS NULL",
+                    Jdbc.parametres(projectId));
+        } else {
+            Jdbc.modifier(connexion,
+                    "DELETE FROM component_occurrence WHERE project_id = ? AND (repository_id = ? OR repository_id IS NULL)",
+                    Jdbc.parametres(projectId, remplacement.repositoryId()));
         }
         EcritureComposants.ecrire(connexion, projectId, remplacement.repositoryId(), remplacement.parsed().components(),
                 importId);
@@ -282,73 +250,51 @@ public class InventoryStore {
      * principal importé, du dernier dépôt importé) et la somme des composants ignorés, puis pose le marqueur de
      * recorrélation avec un nouvel identifiant d'import.
      */
-    private static void reconstituer(Connection connexion, UUID projectId) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement("""
+    private static void reconstituer(Connection connexion, UUID projectId) {
+        Jdbc.modifier(connexion, """
                 DELETE FROM component c WHERE c.project_id = ?
                   AND NOT EXISTS (SELECT 1 FROM component_occurrence o WHERE o.component_id = c.id)
-                """)) {
-            requete.setObject(1, projectId);
-            requete.executeUpdate();
-        }
-        try (PreparedStatement requete = connexion.prepareStatement("""
+                """, Jdbc.parametres(projectId));
+        Jdbc.modifier(connexion, """
                 UPDATE component c SET transitive = agg.transitive
                 FROM (SELECT component_id, CASE WHEN bool_or(transitive = false) THEN false
                                                 WHEN bool_or(transitive) THEN true END AS transitive
                       FROM component_occurrence WHERE project_id = ? GROUP BY component_id) agg
                 WHERE c.id = agg.component_id AND c.transitive IS DISTINCT FROM agg.transitive
-                """)) {
-            requete.setObject(1, projectId);
-            requete.executeUpdate();
-        }
-        Optional<UUID> reference = depotDeReference(connexion, projectId);
-        if (reference.isPresent()) {
-            try (PreparedStatement requete = connexion.prepareStatement("""
-                    UPDATE inventory i SET origin = ri.origin, source_date = ri.source_date, spec_version = ri.spec_version,
-                        source_ref = ri.source_ref, imported_at = ri.imported_at,
-                        ignored_count = (SELECT coalesce(sum(t.ignored_count), 0) FROM repository_inventory t
-                                         WHERE t.project_id = i.project_id),
-                        ignored_components = (SELECT coalesce(jsonb_agg(e.valeur ORDER BY e.rang_depot, e.rang), '[]'::jsonb)
-                            FROM (SELECT x.valeur, x.rang, CASE WHEN t.repository_id = ri.repository_id THEN 0 ELSE 1 END
-                                         AS rang_depot
-                                  FROM repository_inventory t
-                                  CROSS JOIN LATERAL jsonb_array_elements(t.ignored_components) WITH ORDINALITY AS x(valeur, rang)
-                                  WHERE t.project_id = i.project_id
-                                  ORDER BY rang_depot, t.imported_at DESC, x.rang LIMIT 100) e)
-                    FROM repository_inventory ri WHERE i.project_id = ? AND ri.repository_id = ?
-                    """)) {
-                requete.setObject(1, projectId);
-                requete.setObject(2, reference.get());
-                requete.executeUpdate();
-            }
-        }
-        try (PreparedStatement requete = connexion.prepareStatement(
-                "UPDATE inventory SET import_id = ?, recorrelation_pending = true WHERE project_id = ?")) {
-            requete.setObject(1, UUID.randomUUID());
-            requete.setObject(2, projectId);
-            requete.executeUpdate();
-        }
+                """, Jdbc.parametres(projectId));
+        depotDeReference(connexion, projectId).ifPresent(reference -> recopierSynthese(connexion, projectId, reference));
+        Jdbc.modifier(connexion, "UPDATE inventory SET import_id = ?, recorrelation_pending = true WHERE project_id = ?",
+                Jdbc.parametres(UUID.randomUUID(), projectId));
+    }
+
+    /** Recopie dans la ligne de synthèse l'origine et les dates du dépôt de référence et la somme des composants ignorés. */
+    private static void recopierSynthese(Connection connexion, UUID projectId, UUID reference) {
+        Jdbc.modifier(connexion, """
+                UPDATE inventory i SET origin = ri.origin, source_date = ri.source_date, spec_version = ri.spec_version,
+                    source_ref = ri.source_ref, imported_at = ri.imported_at,
+                    ignored_count = (SELECT coalesce(sum(t.ignored_count), 0) FROM repository_inventory t
+                                     WHERE t.project_id = i.project_id),
+                    ignored_components = (SELECT coalesce(jsonb_agg(e.valeur ORDER BY e.rang_depot, e.rang), '[]'::jsonb)
+                        FROM (SELECT x.valeur, x.rang, CASE WHEN t.repository_id = ri.repository_id THEN 0 ELSE 1 END
+                                     AS rang_depot
+                              FROM repository_inventory t
+                              CROSS JOIN LATERAL jsonb_array_elements(t.ignored_components) WITH ORDINALITY AS x(valeur, rang)
+                              WHERE t.project_id = i.project_id
+                              ORDER BY rang_depot, t.imported_at DESC, x.rang LIMIT 100) e)
+                FROM repository_inventory ri WHERE i.project_id = ? AND ri.repository_id = ?
+                """, Jdbc.parametres(projectId, reference));
     }
 
     /** Dépôt dont la synthèse reprend l'origine : le principal s'il a un import, sinon le dernier importé. */
-    private static Optional<UUID> depotDeReference(Connection connexion, UUID projectId) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement("""
+    private static Optional<UUID> depotDeReference(Connection connexion, UUID projectId) {
+        return Jdbc.unique(connexion, """
                 SELECT ri.repository_id FROM repository_inventory ri JOIN project_repository r ON r.id = ri.repository_id
                 WHERE ri.project_id = ? ORDER BY r.principal DESC, ri.imported_at DESC, ri.repository_id LIMIT 1
-                """)) {
-            requete.setObject(1, projectId);
-            try (ResultSet resultat = requete.executeQuery()) {
-                return resultat.next() ? Optional.of(resultat.getObject(1, UUID.class)) : Optional.empty();
-            }
-        }
+                """, Jdbc.parametres(projectId), resultat -> resultat.getObject(1, UUID.class));
     }
 
-    private static boolean exists(Connection connexion, String sql, UUID projectId) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-            requete.setObject(1, projectId);
-            try (ResultSet resultat = requete.executeQuery()) {
-                return resultat.next();
-            }
-        }
+    private static boolean exists(Connection connexion, String sql, UUID projectId) {
+        return Jdbc.unique(connexion, sql, Jdbc.parametres(projectId), resultat -> resultat.getInt(1)).isPresent();
     }
 
     /** Composants ignorés de l'import (au plus {@value ParsedInventory#MAX_SIGNALED}), en tableau JSON. */
@@ -359,9 +305,5 @@ public class InventoryStore {
         } catch (JsonProcessingException erreur) {
             throw new IllegalStateException("sérialisation des composants ignorés impossible", erreur);
         }
-    }
-
-    private static String cut(String value) {
-        return value == null || value.length() <= 500 ? value : value.substring(0, 500);
     }
 }

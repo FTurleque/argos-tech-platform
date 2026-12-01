@@ -403,7 +403,7 @@ public class RepositoryActivity {
         try {
             return JSON.readValue(reponse.corps(), type);
         } catch (IOException illisible) {
-            throw new ScmException("réponse illisible de " + uri.getHost(), null);
+            throw new ScmException("réponse illisible de " + uri.getHost(), illisible);
         }
     }
 

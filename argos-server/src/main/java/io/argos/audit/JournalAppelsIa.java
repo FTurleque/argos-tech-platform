@@ -1,9 +1,7 @@
 package io.argos.audit;
 
 import java.math.BigDecimal;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.SQLException;
+import java.util.Objects;
 import java.util.UUID;
 
 import javax.sql.DataSource;
@@ -12,6 +10,10 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
+
+import io.argos.commun.Conversions;
+import io.argos.commun.ErreurBase;
+import io.argos.commun.Jdbc;
 
 /**
  * Journal des appels et des refus de la passerelle IA (IAG-01, changement {@code encadrer-appels-ia}).
@@ -39,32 +41,23 @@ public class JournalAppelsIa {
     DataSource dataSource;
 
     public void enregistrer(Entree entree) {
-        try (Connection connexion = dataSource.getConnection();
-                PreparedStatement requete = connexion.prepareStatement("""
-                        INSERT INTO ia_appel (tache, version_prompt, fournisseur, modele, espace_id, issue, jetons_entree,
-                                              jetons_sortie, cout_eur, empreinte_entrees, donnees_masquees, duree_ms)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-                        """)) {
-            requete.setString(1, borne(entree.tache(), LONGUEUR_MAX));
-            requete.setInt(2, entree.versionPrompt());
-            requete.setString(3, borne(entree.fournisseur(), 32));
-            requete.setString(4, borne(entree.modele(), LONGUEUR_MAX_MODELE));
-            requete.setObject(5, entree.espaceId());
-            requete.setString(6, entree.issue());
-            requete.setInt(7, Math.max(entree.jetonsEntree(), 0));
-            requete.setInt(8, Math.max(entree.jetonsSortie(), 0));
-            requete.setBigDecimal(9, entree.coutEur() == null ? BigDecimal.ZERO : entree.coutEur());
-            requete.setString(10, entree.empreinteEntrees());
-            requete.setInt(11, Math.max(entree.donneesMasquees(), 0));
-            requete.setInt(12, (int) Math.min(Math.max(entree.dureeMs(), 0), Integer.MAX_VALUE));
-            requete.executeUpdate();
-        } catch (SQLException erreur) {
+        try {
+            Jdbc.surConnexion(dataSource, "écriture du journal IA impossible", connexion -> Jdbc.modifier(connexion, """
+                    INSERT INTO ia_appel (tache, version_prompt, fournisseur, modele, espace_id, issue, jetons_entree,
+                                          jetons_sortie, cout_eur, empreinte_entrees, donnees_masquees, duree_ms)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    """, Jdbc.parametres(borne(entree.tache(), LONGUEUR_MAX), entree.versionPrompt(),
+                    borne(entree.fournisseur(), 32), borne(entree.modele(), LONGUEUR_MAX_MODELE), entree.espaceId(), entree.issue(),
+                    Math.max(entree.jetonsEntree(), 0), Math.max(entree.jetonsSortie(), 0),
+                    entree.coutEur() == null ? BigDecimal.ZERO : entree.coutEur(), entree.empreinteEntrees(),
+                    Math.max(entree.donneesMasquees(), 0), (int) Math.min(Math.max(entree.dureeMs(), 0), Integer.MAX_VALUE))));
+        } catch (ErreurBase erreur) {
             // La demande a déjà été traitée ; l'échec de sa trace reste visible dans les journaux.
             LOG.errorf(erreur, "Appel IA non journalisé : %s v%d %s", entree.tache(), entree.versionPrompt(), entree.issue());
         }
     }
 
     private static String borne(String valeur, int max) {
-        return valeur == null ? "" : valeur.length() > max ? valeur.substring(0, max) : valeur;
+        return Conversions.couper(Objects.toString(valeur, ""), max);
     }
 }

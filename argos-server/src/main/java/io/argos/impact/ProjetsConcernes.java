@@ -1,7 +1,6 @@
 package io.argos.impact;
 
 import java.sql.Connection;
-import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -58,7 +57,7 @@ public class ProjetsConcernes {
                 .filter(element -> RechercheVeille.AVIS_SECURITE.equals(element.type())).map(Element::id).toList();
         List<UUID> actualites = resultats.elements().stream()
                 .filter(element -> !RechercheVeille.AVIS_SECURITE.equals(element.type())).map(Element::id).toList();
-        try (Connection connexion = dataSource.getConnection()) {
+        return Jdbc.surConnexion(dataSource, "lecture des projets concernés impossible", connexion -> {
             ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(compteId));
             Map<UUID, List<ProjetVise>> projets = new LinkedHashMap<>();
             if (!signaux.isEmpty()) {
@@ -71,9 +70,7 @@ public class ProjetsConcernes {
                     .map(element -> element.avecProjets(projets.getOrDefault(element.id(), List.of()))).toList();
             return new Resultats(completes, resultats.page(), resultats.taille(), resultats.total(),
                     resultats.totalPlafonne(), resultats.message());
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des projets concernés impossible", erreur);
-        }
+        });
     }
 
     private static Map<UUID, List<ProjetVise>> projets(Connection connexion, String sql, List<UUID> ids, Set<UUID> espaces) {

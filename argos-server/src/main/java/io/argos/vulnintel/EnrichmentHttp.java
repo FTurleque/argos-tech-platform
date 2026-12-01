@@ -4,9 +4,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
 import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Map;
 import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -47,9 +49,14 @@ public class EnrichmentHttp {
 
     /** Corps de la réponse 200, au plus la taille maximale, ou vide pour 404. */
     public Optional<String> get(URI uri) {
+        return get(uri, Map.of());
+    }
+
+    private Optional<String> get(URI uri, Map<String, String> enTetes) {
+        HttpRequest.Builder requete = ClientsHttp.requete(uri, timeout);
+        enTetes.forEach(requete::header);
         try {
-            HttpResponse<InputStream> response = client.send(ClientsHttp.requete(uri, timeout).build(),
-                    HttpResponse.BodyHandlers.ofInputStream());
+            HttpResponse<InputStream> response = client.send(requete.build(), HttpResponse.BodyHandlers.ofInputStream());
             try (InputStream corps = response.body()) {
                 if (response.statusCode() == 404) {
                     return Optional.empty();
@@ -71,7 +78,12 @@ public class EnrichmentHttp {
     }
 
     public Optional<JsonNode> getJson(URI uri) {
-        return get(uri).map(body -> {
+        return getJson(uri, Map.of());
+    }
+
+    /** Comme {@link #getJson(URI)}, avec des en-têtes propres à la source, jamais journalisés. */
+    Optional<JsonNode> getJson(URI uri, Map<String, String> enTetes) {
+        return get(uri, enTetes).map(body -> {
             try {
                 return MAPPER.readTree(body);
             } catch (JsonProcessingException error) {

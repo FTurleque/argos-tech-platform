@@ -1,12 +1,8 @@
 package io.argos.regintel;
 
 import java.sql.Array;
-import java.sql.Connection;
-import java.sql.Date;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -16,11 +12,11 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
-import javax.sql.DataSource;
-
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import io.argos.commun.Conversions;
+import io.argos.commun.Jdbc;
 import io.argos.ingestion.legi.TexteJorf;
 
 /**
@@ -36,83 +32,50 @@ public class TextesOfficiels {
             motif_date_effet, codes_ids, codes_libelles, articles_modifies, extrait""";
 
     @Inject
-    DataSource dataSource;
+    Jdbc jdbc;
 
     /** Enregistre le texte s'il est inconnu ; renvoie son identifiant interne s'il vient d'être créé. */
     public Optional<UUID> enregistrer(TexteJorf texte, Instant maintenant) {
         Optional<DatesTexte.DateEffet> effet = DatesTexte.dateEffet(texte.datePublication(), texte.contenu());
         UUID id = UUID.randomUUID();
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement("""
+        Jdbc.Liaison liaison = Jdbc.parametres(id, texte.identifiant(), Conversions.couper(texte.nature(), 64),
+                Conversions.couper(texte.numero(), 64), Conversions.couper(texte.nor(), 16),
+                Conversions.couper(texte.ministere(), 500), Conversions.couper(texte.titre(), 2000), texte.datePublication(),
+                texte.dateSignature(), effet.map(DatesTexte.DateEffet::date).orElse(null),
+                effet.map(DatesTexte.DateEffet::motif).orElse(null),
+                new Jdbc.Tableau("varchar", texte.codesModifies().stream().map(TexteJorf.CodeModifie::identifiant).toList()),
+                new Jdbc.Tableau("varchar",
+                        texte.codesModifies().stream().map(code -> Conversions.couper(code.libelle(), 300)).toList()),
+                new Jdbc.Tableau("varchar",
+                        texte.articlesModifies().stream().limit(200).map(article -> Conversions.couper(article, 300)).toList()),
+                texte.contenu() == null ? "" : Conversions.couper(texte.contenu(), 20000),
+                Conversions.couper(texte.archive(), 200), Conversions.utc(maintenant));
+        int inseres = jdbc.modifier("""
                 INSERT INTO texte_officiel (id, identifiant, source, nature, numero, nor, ministere, titre, date_publication,
                     date_signature, date_effet, motif_date_effet, codes_ids, codes_libelles, articles_modifies, extrait,
                     archive, collecte_le)
                 VALUES (?, ?, 'JORF', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 ON CONFLICT (identifiant) DO NOTHING
-                """)) {
-            requete.setObject(1, id);
-            requete.setString(2, texte.identifiant());
-            requete.setString(3, borne(texte.nature(), 64));
-            requete.setString(4, borne(texte.numero(), 64));
-            requete.setString(5, borne(texte.nor(), 16));
-            requete.setString(6, borne(texte.ministere(), 500));
-            requete.setString(7, borne(texte.titre(), 2000));
-            requete.setDate(8, Date.valueOf(texte.datePublication()));
-            requete.setDate(9, texte.dateSignature() == null ? null : Date.valueOf(texte.dateSignature()));
-            requete.setDate(10, effet.map(dateEffet -> Date.valueOf(dateEffet.date())).orElse(null));
-            requete.setString(11, effet.map(DatesTexte.DateEffet::motif).orElse(null));
-            requete.setArray(12, connexion.createArrayOf("varchar",
-                    texte.codesModifies().stream().map(TexteJorf.CodeModifie::identifiant).toArray()));
-            requete.setArray(13, connexion.createArrayOf("varchar",
-                    texte.codesModifies().stream().map(code -> borne(code.libelle(), 300)).toArray()));
-            requete.setArray(14, connexion.createArrayOf("varchar",
-                    texte.articlesModifies().stream().limit(200).map(article -> borne(article, 300)).toArray()));
-            requete.setString(15, texte.contenu() == null ? "" : borne(texte.contenu(), 20000));
-            requete.setString(16, borne(texte.archive(), 200));
-            requete.setTimestamp(17, Timestamp.from(maintenant));
-            return requete.executeUpdate() == 1 ? Optional.of(id) : Optional.empty();
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("enregistrement du texte " + texte.identifiant() + " impossible", erreur);
-        }
+                """, liaison);
+        return inseres == 1 ? Optional.of(id) : Optional.empty();
     }
 
     /** Textes désignés, dans l'ordre de publication. */
     public List<TexteOfficiel> lire(Collection<UUID> ids) {
-        List<TexteOfficiel> liste = new ArrayList<>();
         if (ids.isEmpty()) {
-            return liste;
+            return new ArrayList<>();
         }
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement(
-                "SELECT " + COLONNES + " FROM texte_officiel WHERE id = ANY (?) ORDER BY date_publication, identifiant")) {
-            requete.setArray(1, connexion.createArrayOf("uuid", ids.toArray()));
-            try (ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    liste.add(texte(resultat, 1));
-                }
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des textes officiels impossible", erreur);
-        }
-        return liste;
+        return jdbc.lister("SELECT " + COLONNES + " FROM texte_officiel WHERE id = ANY (?) ORDER BY date_publication, identifiant",
+                Jdbc.parametres(new Jdbc.Tableau("uuid", ids)), resultat -> texte(resultat, 1));
     }
 
     /** Identifiants internes des textes enregistrés depuis les archives désignées (rejeu d'un jour). */
     public List<UUID> idsDesArchives(Collection<String> archives) {
-        List<UUID> ids = new ArrayList<>();
         if (archives.isEmpty()) {
-            return ids;
+            return new ArrayList<>();
         }
-        try (Connection connexion = dataSource.getConnection(); PreparedStatement requete = connexion.prepareStatement(
-                "SELECT id FROM texte_officiel WHERE archive = ANY (?) ORDER BY date_publication, identifiant")) {
-            requete.setArray(1, connexion.createArrayOf("varchar", archives.toArray()));
-            try (ResultSet resultat = requete.executeQuery()) {
-                while (resultat.next()) {
-                    ids.add(resultat.getObject(1, UUID.class));
-                }
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("lecture des textes officiels impossible", erreur);
-        }
-        return ids;
+        return jdbc.lister("SELECT id FROM texte_officiel WHERE archive = ANY (?) ORDER BY date_publication, identifiant",
+                Jdbc.parametres(new Jdbc.Tableau("varchar", archives)), resultat -> resultat.getObject(1, UUID.class));
     }
 
     /** Lit un texte à partir de la colonne {@code debut} (ordre de {@link #COLONNES}). */
@@ -143,9 +106,5 @@ public class TextesOfficiels {
 
     static List<String> tableau(Array tableauSql) throws SQLException {
         return tableauSql == null ? List.of() : Arrays.asList((String[]) tableauSql.getArray());
-    }
-
-    private static String borne(String texte, int max) {
-        return texte == null || texte.length() <= max ? texte : texte.substring(0, max);
     }
 }

@@ -127,7 +127,7 @@ class ParcoursReglementaireTest {
         assertFalse(mcp.asString().contains(VeilleReglementaireTest.PAIE));
 
         // 6. Rappel J-30 de l'entrée en vigueur aux utilisateurs du domaine.
-        List<UUID> crees = rappels.executer(LocalDate.of(2027, 1, 2), Instant.now());
+        List<UUID> crees = rappels.executer(LocalDate.of(2027, 1, 2), Instant.now()).resultats();
         assertEquals(2, crees.size(), "l'experte et l'utilisateur au profil expert-metier");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte WHERE nature = 'RAPPEL' AND compte_id = '" + jules
                 + "' AND cle_radar LIKE 'REGLEMENTAIRE|" + id + "|2027-02-01|J-30'"));

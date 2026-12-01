@@ -34,6 +34,7 @@ import io.argos.testsupport.Api;
 import io.argos.testsupport.DataSourceEnPanne;
 import io.argos.testsupport.Substitution;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.Asynchrone;
 import io.argos.testsupport.TestDb;
@@ -74,6 +75,9 @@ class AlertesImpactsTraitesTest {
 
     @Inject
     SourceSynchronizer synchronizer;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     @Inject
     CorrelationEngine engine;
@@ -127,6 +131,7 @@ class AlertesImpactsTraitesTest {
                 .replace("\"severity\":\"HIGH\"", "\"severity\":\"CRITICAL\"");
         Fixtures.stubOsv(id, modifie, json);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         asynchrone.attendre();
         // Passage de la tâche planifiée d'envoi, qui diffuse les alertes en attente (ALR-10-S2).
         envoi.traiterEnAttente(Instant.now());
@@ -226,7 +231,7 @@ class AlertesImpactsTraitesTest {
         importer(projet, recent(), "pkg:maven/org.autre/outil@1.0.0");
         assertEquals("RESOLU", baseDeTest.string("SELECT state FROM project_impact WHERE id = ?", impact));
 
-        List<UUID> crees = resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS));
+        List<UUID> crees = resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS)).resultats();
 
         assertTrue(crees.isEmpty(), "aucun résumé sans élément restant (ALR-04)");
         assertEquals(0, alertes("DAILY", null, null));

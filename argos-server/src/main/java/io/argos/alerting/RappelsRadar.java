@@ -25,6 +25,7 @@ import org.jboss.logging.Logger;
 
 import io.quarkus.scheduler.Scheduled;
 
+import io.argos.commun.ErreurBase;
 import io.argos.horloge.LectureHeure;
 import io.argos.impact.AnnonceStandard;
 import io.argos.impact.RadarProjets;
@@ -136,11 +137,11 @@ public class RappelsRadar {
             ErreursImprevues imprevues) {
         try {
             return radar.actualiser(aujourdhui, maintenant);
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "actualisation du radar en échec");
             return new RadarProjets.Bilan(Map.of(), 0);
         } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "actualisation du radar interrompue par une erreur imprévue");
+            ErreursImprevues.journaliser(LOG, imprevue, "actualisation du radar interrompue par une erreur imprévue");
             imprevues.retenir(imprevue);
             return new RadarProjets.Bilan(Map.of(), 0);
         }
@@ -150,7 +151,7 @@ public class RappelsRadar {
     private List<UUID> espacesSuivisOuJournaliser() {
         try {
             return radar.espacesSuivis();
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "lecture des espaces suivis par le radar impossible");
             return List.of();
         }
@@ -174,7 +175,7 @@ public class RappelsRadar {
                     crees.addAll(rappeler(echeance, jours, maintenant));
                 }
             });
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "rappels du radar de l'espace %s en échec", espace);
         } catch (RuntimeException imprevue) {
             LOG.errorf(imprevue, "rappels du radar de l'espace %s interrompus par une erreur imprévue", espace);
@@ -195,7 +196,7 @@ public class RappelsRadar {
     private void annoncerOuJournaliser(AnnonceStandard annonce) {
         try {
             annoncer(annonce, horloge.instant());
-        } catch (IllegalStateException erreur) {
+        } catch (ErreurBase erreur) {
             LOG.errorf(erreur, "annonce du changement de standard %s en échec", annonce.cle());
         }
     }

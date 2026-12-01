@@ -50,19 +50,19 @@ public class OsvAdvisoryFeed implements AdvisoryFeed {
     public List<FeedEntry> changesSince(String position) {
         List<FeedEntry> entries = new ArrayList<>();
         for (String ecosystem : parametres.ecosystemes()) {
-            entries.addAll(index(ecosystem, position));
+            entries.addAll(index(ecosystem, position, () -> { }));
         }
         entries.sort(FeedEntry.ORDER);
         return entries;
     }
 
     @Override
-    public Lecture lire(String position) {
-        LectureOsv lecture = new LectureOsv(this, parametres.archiveTailleMax(), parametres.repertoireArchives());
+    public Lecture lire(String position, Runnable progression) {
+        LectureOsv lecture = new LectureOsv(this, parametres.archiveTailleMax(), parametres.repertoireArchives(), progression);
         boolean prete = false;
         try {
             for (String ecosystem : parametres.ecosystemes()) {
-                List<FeedEntry> entrees = index(ecosystem, position);
+                List<FeedEntry> entrees = index(ecosystem, position, progression);
                 if (entrees.size() > parametres.seuilArchive()) {
                     lecture.archiver(ecosystem, URI.create(parametres.exportUrl() + "/" + encode(ecosystem) + "/all.zip"), entrees);
                 }
@@ -94,9 +94,10 @@ public class OsvAdvisoryFeed implements AdvisoryFeed {
     }
 
     /** Avis de l'index de l'écosystème postérieurs à la position, lus ligne à ligne. */
-    private List<FeedEntry> index(String ecosystem, String position) {
+    private List<FeedEntry> index(String ecosystem, String position, Runnable progression) {
         List<FeedEntry> entries = new ArrayList<>();
         http.lignes(URI.create(parametres.exportUrl() + "/" + encode(ecosystem) + "/modified_id.csv"), line -> {
+            progression.run();
             if (!line.isBlank()) {
                 FeedEntry entry = entree(ecosystem, line);
                 if (entry.isAfter(position)) {

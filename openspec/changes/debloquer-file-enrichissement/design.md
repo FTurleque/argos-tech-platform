@@ -277,6 +277,8 @@ Déploiement : migration `V30` appliquée au démarrage (ADR-0032). Les signaux 
 - Commentaire de `application.properties` (lot = débit NVD) inexact ; corrigé en tâche 3.1.
 - ADR-0039 (compromis « sans limiteur par jeton ») contredit COL-16 ; mis à jour en tâche 5.2.
 - Abandon non définitif aujourd'hui (rattrapage) ; COL-04 muette, précisée par COL-15-S3 (abandon persistant, Q-2).
+- D5 : les CVE auxquelles NVD a répondu pour la demande en cours sont tenues en mémoire (`Enricher`), non lues dans `enrichment` : une CVE que NVD ne connaît pas n'y produit aucune ligne, et un signal qui en porte plus qu'une fenêtre n'en admet ne progresserait pas ; après un redémarrage, elles sont réinterrogées.
+- COL-15-S1 vise le plus ancien de six signaux ; avec l'ordre de D3 et un lot de 5, il n'est pas servi au premier passage. La preuve place l'erreur sur le signal en tête de file.
 
 ## Stratégie de vérification
 

@@ -103,10 +103,10 @@ public class ClientEndoflife {
         } catch (ReponseTropVolumineuse depassement) {
             throw new SourceIndisponible("réponse trop volumineuse", depassement);
         } catch (IOException injoignable) {
-            throw new SourceIndisponible("source injoignable : " + injoignable.getClass().getSimpleName());
+            throw new SourceIndisponible("source injoignable : " + injoignable.getClass().getSimpleName(), injoignable);
         } catch (InterruptedException interruption) {
             Thread.currentThread().interrupt();
-            throw new SourceIndisponible("synchronisation interrompue");
+            throw new SourceIndisponible("synchronisation interrompue", interruption);
         }
         return lire(corps);
     }
@@ -117,7 +117,7 @@ public class ClientEndoflife {
         try {
             racine = JSON.readTree(corps);
         } catch (IOException illisible) {
-            throw new SourceIndisponible("réponse illisible");
+            throw new SourceIndisponible("réponse illisible", illisible);
         }
         JsonNode releases = racine == null ? null : racine.path("result").path("releases");
         if (releases == null || !releases.isArray()) {

@@ -26,6 +26,7 @@ import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.Mcp;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.RadarFixtures;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
@@ -57,6 +58,9 @@ class OutilsConsultationMcpTest {
     SourceSynchronizer synchronisation;
 
     @Inject
+    PassageCorrelation passageCorrelation;
+
+    @Inject
     ProjectDirectory projets;
 
     @Inject
@@ -76,6 +80,7 @@ class OutilsConsultationMcpTest {
         String json = Fixtures.osv(id, "2026-11-10T00:00:00Z", "Maven", "org.exemple:biblio", BIBLIO, introduit, corrige);
         Fixtures.stubOsv(id, "2026-11-10T00:00:00Z", json);
         synchronisation.synchronize("OSV");
+        passageCorrelation.executer();
     }
 
     private static ExtractableResponse<Response> verifier(String version) {

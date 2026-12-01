@@ -26,6 +26,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import io.argos.commun.Conversions;
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.SanteDetaillee;
@@ -149,7 +150,7 @@ public class EnvoiAlertes {
             ErreursImprevues imprevues) {
         try {
             return Optional.of(tenter(id, parCode, maintenant));
-        } catch (IllegalStateException | QuarkusTransactionException erreur) {
+        } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "diffusion de l'alerte %s en échec", id);
             return Optional.empty();
         } catch (RuntimeException imprevue) {
@@ -203,7 +204,7 @@ public class EnvoiAlertes {
         } catch (ContenuIllisible illisible) {
             LOG.warnf(illisible, "contenu de l'alerte %s illisible", id);
             return Optional.of(new Echec("contenu du message illisible", true));
-        } catch (IllegalStateException | QuarkusTransactionException panne) {
+        } catch (ErreurBase | QuarkusTransactionException panne) {
             LOG.warnf(panne, "enregistrement de l'envoi de l'alerte %s impossible", id);
             return Optional.of(new Echec("diffusion impossible : " + panne.getClass().getSimpleName(), false));
         }

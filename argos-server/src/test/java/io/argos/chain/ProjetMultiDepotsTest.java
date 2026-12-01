@@ -44,6 +44,7 @@ import io.argos.inventory.StatutImport;
 import io.argos.scm.RepositoryRef;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
@@ -82,6 +83,9 @@ class ProjetMultiDepotsTest {
 
     @Inject
     SourceSynchronizer synchronizer;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     @Inject
     ImpactQueries impacts;
@@ -283,6 +287,7 @@ class ProjetMultiDepotsTest {
         String json = Fixtures.osv(id, "2026-11-10T00:00:00Z", "Maven", "org.exemple:lib", LIB, introduced, fixed);
         Fixtures.stubOsv(id, "2026-11-10T00:00:00Z", json);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
     }
 
     private List<ImpactQueries.ImpactView> ouverts(UUID projet, String utilisateur) {

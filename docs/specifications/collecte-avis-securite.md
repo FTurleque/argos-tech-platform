@@ -45,6 +45,11 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 | Sortie : signal de sécurité | contenu normalisé, provenance, historique des versions | un signal logique par source + identifiant externe | [PROPOSITION] |
 | Sortie : zone d'échec | avis rejeté, motif, provenance | aucune suppression silencieuse (arc42 §11.2) | [PROPOSITION] |
 | Sortie : événement d'exploitation | passage en `DEGRADED` | daté, visible de l'exploitant | [PROPOSITION] |
+| Sortie : requête à NVD | `?cveId=<CVE>`, avec la clé d'API facultative dans l'en-tête `apiKey` | au plus 5 requêtes par fenêtre glissante de 30 secondes sans clé, 50 avec clé (COL-16) | [PROPOSITION] |
+
+### Limite publique de NVD
+
+[EXIGENCE] NVD borne le débit de ses API : sans clé d'API, 5 requêtes par fenêtre glissante de 30 secondes ; avec une clé, 50 sur la même fenêtre ; la clé se transmet dans l'en-tête `apiKey` et sa valeur est sensible à la casse ; une requête refusée pour dépassement reçoit le statut 429. Source : NIST National Vulnerability Database, pages [« Start Here »](https://nvd.nist.gov/developers/start-here), [« API Key Request »](https://nvd.nist.gov/developers/request-an-api-key) et [« API User Workflows »](https://nvd.nist.gov/developers/api-workflows), relevées le 2026-11-30 par une recherche sur `nvd.nist.gov` (le contenu des pages n'a pas pu être extrait directement).
 
 ## Règles métier
 
@@ -61,8 +66,12 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 | Synchronisation planifiée de chaque source, une heure par défaut, depuis le curseur persisté ; aucune seconde synchronisation d'une source déjà en cours ; index d'enrichissement rafraîchis à chaque cadence | COL-09 | décision J1 du porteur du projet, 2026-11-19 ; ADR-0031 | [PROPOSITION] — `automatiser-chaine-veille` ; implémentée et vérifiée le 2026-11-19 (`SynchronisationPlanifieeTest`) |
 | Avis connu inchangé si l'empreinte de son contenu normalisé est identique ; sinon nouvelle version | COL-10 | décision J2 du porteur du projet, 2026-11-19 | [PROPOSITION] — `automatiser-chaine-veille` ; implémentée et vérifiée le 2026-11-19 (`EmpreinteNormaliseeTest`, `CollecteTest`) |
 | L'enrichissement suit l'enregistrement du signal sans le retarder : le signal attend dans une file persistante, traitée par lots hors transaction ; une source indisponible est retentée avec un délai croissant, et un signal à CVE resté sans enrichissement est replacé en file | COL-04 | AUD-PER-02 ; ADR-0039 (Proposé) | [PROPOSITION] — `rendre-ingestion-asynchrone` ; vérifiée par `EnrichmentTest` |
+| Un signal dont l'enrichissement échoue sur une erreur compte une tentative et est reporté avec les réglages de report (8 tentatives, 5 minutes doublées jusqu'à 6 heures), puis abandonné ; les autres signaux du passage sont traités ; un signal abandonné le reste jusqu'à la prochaine modification de l'avis | COL-15 | AUD-QUA-24 ; arc42 §8.5 ; réglages et abandon persistant : décisions Q-1 et Q-2 du porteur du projet, 2026-11-29 | [PROPOSITION] — [`debloquer-file-enrichissement`](/openspec/changes/debloquer-file-enrichissement/proposal.md) ; vérifiée par `chain/EnrichmentTest` |
+| Au plus 5 requêtes à NVD par fenêtre glissante de 30 secondes sans clé d'API, 50 avec la clé facultative ; une requête au-delà est différée à la fin de la fenêtre, sans tentative ; la clé n'apparaît dans aucun journal | COL-16 | limite publique de NVD ; AUD-PER-31, AUD-PER-02 ; clé facultative : décision Q-5 du porteur du projet, 2026-11-29 | [PROPOSITION] — [`debloquer-file-enrichissement`](/openspec/changes/debloquer-file-enrichissement/proposal.md) ; vérifiée par `vulnintel/LimiteurNvdTest`, `chain/EnrichmentTest`, `chain/EnrichissementCleNvdTest` |
+| Seuls les signaux porteurs d'un identifiant CVE sont soumis à l'enrichissement, par date de dernière demande décroissante, sans part réservée à l'arriéré | COL-17 | AUD-PER-31 ; décision Q-3 du porteur du projet, 2026-11-29 | [PROPOSITION] — [`debloquer-file-enrichissement`](/openspec/changes/debloquer-file-enrichissement/proposal.md) ; vérifiée par `chain/EnrichmentTest` |
 | Le lancement par l'exploitant répond 202 avec l'identifiant du traitement, poursuivi en tâche de fond ; un traitement en cours, attente de reprise comprise, refuse un second lancement (409 `SYNCHRONISATION_EN_COURS`) | COL-12 | AUD-PER-01, AUD-PER-27 ; décision du porteur du projet, 2026-11-26 | [PROPOSITION] — `rendre-ingestion-asynchrone` ; vérifiée par `LancementSynchronisationTest` |
 | Les archives OSV d'un amorçage (`<écosystème>/all.zip`) sont écrites dans le répertoire disque configuré (`argos.sources.osv.repertoire-archives`), jamais dans le répertoire temporaire du conteneur ; elles y restent ensemble jusqu'à la fin de la lecture, puis sont supprimées, y compris quand la lecture échoue ; une lecture supprime d'abord les archives laissées par un arrêt brutal | COL-13 | AUD-PER-30 ; décision Q-3 du porteur du projet, 2026-11-29 | [PROPOSITION — [`fiabiliser-amorcage-osv`](/openspec/changes/fiabiliser-amorcage-osv/proposal.md)] ; vérifiée par `ingestion/osv/OsvAdvisoryFeedTest` |
+| Pendant la lecture des index et le téléchargement des archives, le traitement reçoit une marque de vie toutes les `argos.ingestion.heartbeat-interval` (5 minutes), intervalle plus court que l'expiration (30 minutes, démarrage refusé sinon) ; seul un traitement `RUNNING` avance le curseur ou se termine ; un traitement expiré est clos `FAILED` et remplacé au lancement suivant, qui reprend depuis le curseur, et le fil remplacé s'arrête en journalisant la perte | COL-14 | AUD-PER-32 ; cadence : décision Q-4 du porteur du projet, 2026-11-29 | [PROPOSITION — [`fiabiliser-amorcage-osv`](/openspec/changes/fiabiliser-amorcage-osv/proposal.md)] ; vérifiée par `chain/TraitementTenuTest`, `ingestion/SyncRecoveryTest`, `ingestion/osv/OsvAdvisoryFeedTest` |
 | Une erreur imprévue, y compris due à un avis mal formé (PURL mal encodé), termine la synchronisation de sa source en `FAILED` (motif `PERMANENT`, compté pour `DEGRADED`), jamais `RUNNING` ; les autres sources du passage sont synchronisées, puis le passage relance l'erreur et se termine en échec visible. Un PURL mal encodé est illisible : l'avis est indexé par écosystème et nom | COL-11 | AUD-QUA-20 ; arc42 §8.5 (frontières d'erreur) ; décision « isoler puis relancer » du porteur du projet, 2026-11-24 | [PROPOSITION] — `isoler-erreurs-aux-frontieres` ; vérifiée par `FrontieresCollecteTest`, `ResilienceTest` |
 
 ## Droits d'accès et restrictions
@@ -75,7 +84,7 @@ Les signaux de sécurité sont globaux, non rattachés à un espace (ADR-0016, c
 - avancement du curseur de la source ;
 - enregistrements dans la zone d'échec ;
 - changement d'état de la source et événement d'exploitation ;
-- déclenchement de la corrélation pour les signaux créés ou modifiés (capacité `correlation-impact`).
+- mise en file de corrélation des signaux créés ou modifiés, corrélés par une tâche planifiée (capacité `correlation-impact`, COR-14).
 
 ## Qualités mesurables
 
@@ -93,7 +102,7 @@ Les signaux de sécurité sont globaux, non rattachés à un espace (ADR-0016, c
 - **Question** : comment un avis OSV devient-il un signal enrichi, et que se passe-t-il quand une source répond en erreur ?
 - **Type** : UML séquence
 - **Portée** : implémenté dans `argos-server` (`io.argos.ingestion.SourceSynchronizer`, `SyncStore`, `RetryPolicy`, `io.argos.ingestion.osv`, `io.argos.vulnintel`) ; une synchronisation se lance par `POST /api/v1/ops/sources/{id}/synchronizations` (202, poursuivie en tâche de fond, COL-12) ou par la tâche planifiée horaire `signal-synchronisation-sources` (`io.argos.signal.SynchronisationPlanifiee`, COL-09, changement `automatiser-chaine-veille`), qui suit la même séquence (DC-3 du changement)
-- **Exigences** : COL-01, COL-03, COL-04, COL-05, COL-06, COL-12
+- **Exigences** : COL-01, COL-03, COL-04, COL-05, COL-06, COL-12, COL-14, COL-15, COL-16, COL-17
 
 ```mermaid
 sequenceDiagram
@@ -113,6 +122,10 @@ sequenceDiagram
     end
     Ing->>DB: lire le dernier curseur persisté
     Ing->>OSV: demander les avis depuis le curseur
+    loop pendant la réception des index et des archives
+        OSV-->>Ing: octets reçus
+        Ing->>DB: marque de vie du traitement encore RUNNING, au plus toutes les 5 minutes
+    end
     alt réponse reçue
         OSV-->>Ing: avis publiés ou modifiés
         loop pour chaque avis
@@ -120,7 +133,7 @@ sequenceDiagram
             Ing->>Sig: créer ou historiser le signal (source + identifiant externe)
             Sig->>DB: enregistrer signal, version et provenance
             Sig--)Vuln: signal enregistré
-            Vuln->>DB: placer le signal dans la file d'enrichissement
+            Vuln->>DB: placer le signal à CVE dans la file d'enrichissement
         end
         Ing->>DB: avancer le curseur après persistance durable
     else 429 avec Retry-After, timeout ou 5xx
@@ -132,17 +145,19 @@ sequenceDiagram
         Ing->>DB: enregistrer erreur permanente, sans nouvelle tentative
     end
     loop file d'enrichissement, tâche planifiée, hors transaction
-        Vuln->>DB: lire les signaux échus (lot borné)
-        Vuln->>Sec: lire les données d'enrichissement des CVE
+        Vuln->>DB: lire les signaux échus non abandonnés, dernière demande d'abord (lot borné)
+        Vuln->>Sec: lire les données d'enrichissement des CVE, débit vers NVD borné par requête
         alt toutes les sources répondent
             Vuln->>DB: rattacher l'enrichissement, retirer le signal de la file
-        else source secondaire indisponible
-            Vuln->>DB: rattacher les données reçues, reporter le signal (délai croissant)
+        else source secondaire indisponible ou erreur
+            Vuln->>DB: compter une tentative, reporter (délai croissant) ou abandonner
+        else requête à NVD différée par la limite de débit
+            Vuln->>DB: reporter le signal à la fin de la fenêtre, sans tentative
         end
     end
 ```
 
-Le curseur n'avance qu'en fin de lot, après l'enregistrement durable des signaux (COL-05) : une panne entre deux avis fait rejouer le lot, et l'idempotence (COL-03) absorbe les avis déjà enregistrés. L'enrichissement est facultatif et différé : la synchronisation n'attend aucune source secondaire (COL-04-S4), et un enrichissement manquant est repris par la file (COL-04-S3). La synchronisation se lance à la demande de l'exploitant par l'API d'exploitation, ou toutes les heures par le planificateur (COL-09, changement `automatiser-chaine-veille`) : la tâche planifiée suit la même séquence, saute une source déjà en cours de synchronisation (index unique `sync_run_one_running`) et retente une source `DEGRADED` [EXISTANT, 2026-11-19].
+Le curseur n'avance qu'en fin de lot, après l'enregistrement durable des signaux (COL-05) : une panne entre deux avis fait rejouer le lot, et l'idempotence (COL-03) absorbe les avis déjà enregistrés. L'enrichissement est facultatif et différé : la synchronisation n'attend aucune source secondaire (COL-04-S4), et un enrichissement manquant est repris par la file (COL-04-S3). Le débit vers NVD est tenu en mémoire, propre à l'instance ; les CVE auxquelles NVD a répondu pour la demande en cours le sont aussi, si bien qu'un signal qui en porte plus qu'une fenêtre n'en admet progresse d'un passage à l'autre, et qu'elles sont réinterrogées après un redémarrage (DF-COL-4). La synchronisation se lance à la demande de l'exploitant par l'API d'exploitation, ou toutes les heures par le planificateur (COL-09, changement `automatiser-chaine-veille`) : la tâche planifiée suit la même séquence, saute une source déjà en cours de synchronisation (index unique `sync_run_one_running`) et retente une source `DEGRADED` [EXISTANT, 2026-11-19].
 
 ### DF-COL-2 — Traitement d'un avis reçu
 
@@ -191,9 +206,34 @@ stateDiagram-v2
 
 Seuils décidés le 2026-11-16 (Q-4) [DÉCISION] : 5 tentatives par synchronisation avec attente exponentielle ; `DEGRADED` après 3 synchronisations consécutives en échec. Ce sont les valeurs par défaut de `argos.ingestion.max-attempts` et `argos.ingestion.degraded-threshold`. Le retour de `DEGRADED` à `Nominale` sur succès est une interprétation de ce changement. Dans le code, `Nominale` vaut `NOMINAL` et `En échec` vaut `FAILING`.
 
+### DF-COL-4 — Cycle de vie d'un signal dans la file d'enrichissement
+
+- **Question** : quand un signal quitte-t-il la file d'enrichissement, et quand y revient-il ?
+- **Type** : UML états (stateDiagram-v2)
+- **Portée** : implémenté dans `argos-server` (`io.argos.vulnintel.FileEnrichissement`, `TraitementEnrichissements`)
+- **Exigences** : COL-15, COL-16, COL-17
+
+```mermaid
+stateDiagram-v2
+    state "Échu" as Echu
+    state "Reporté" as Reporte
+    state "Abandonné" as Abandonne
+
+    [*] --> Echu: signal à CVE enregistré ou modifié
+    Echu --> [*]: toutes les sources ont répondu
+    Echu --> Reporte: source indisponible ou erreur, tentative comptée
+    Echu --> Reporte: requête à NVD différée, sans tentative
+    Reporte --> Echu: échéance atteinte ou avis modifié
+    Echu --> Abandonne: huitième tentative en échec
+    Abandonne --> Echu: avis modifié, tentatives à zéro
+```
+
+Un signal abandonné reste dans la table de la file, daté, hors des passages et du rattrapage. La jauge `argos_enrichissement_file` compte les signaux échus, reportés et abandonnés.
+
 ## Critères d'acceptation
 
 - Scénarios `COL-01-S1` à `COL-08-S1` de la spec.
+- Scénarios `COL-15-S1` à `COL-17-S4` du changement [`debloquer-file-enrichissement`](/openspec/changes/debloquer-file-enrichissement/proposal.md) [PROPOSITION].
 - QS-03 (429/5xx sans perte) et QS-04 (rejeu sans duplication logique) du registre `/docs/architecture/quality/scenarios.md`.
 - Baseline v2.3 §4 : « avis OSV collecté, normalisé, dédupliqué et historisé avec provenance ».
 
@@ -209,11 +249,13 @@ Comportements absents des sources, ajoutés pour rendre les règles testables (c
 
 ## Écarts constatés
 
-- Le code de `argos-server` implémente les règles de cette fiche (tests `argos-server/src/test/java/io/argos/chain/CollecteTest.java`, `EnrichmentTest.java`, `ResilienceTest.java`). Une panne d'accès aux données pendant une synchronisation (et pas seulement une erreur de source) termine le traitement en échec permanent et fait changer l'état de la source ; une erreur imprévue (défaut du programme) interrompt le traitement sans le clore. Un traitement `RUNNING` sans activité depuis `argos.ingestion.running-expiry` (30 minutes) est repris au lancement suivant.
+- Le code de `argos-server` implémente les règles de cette fiche (tests `argos-server/src/test/java/io/argos/chain/CollecteTest.java`, `EnrichmentTest.java`, `ResilienceTest.java`). Une panne d'accès aux données pendant une synchronisation (et pas seulement une erreur de source) termine le traitement en échec permanent et fait changer l'état de la source, comme une erreur imprévue (COL-11). Un traitement `RUNNING` sans marque de vie depuis `argos.ingestion.running-expiry` (30 minutes) est clos et remplacé au lancement suivant (COL-14) ; au démarrage, il est reclassé `RETRYABLE` et repris.
 - Le délai imposé par `Retry-After` est borné par le délai maximal des tentatives (`argos.ingestion.backoff-max`, 5 minutes).
 - Un avis OSV retiré (champ `withdrawn`) reste historisé comme signal, mais ne déclare plus aucun paquet affecté : il ne produit aucun impact.
 - La synchronisation planifiée horaire est installée par le volet A du changement `automatiser-chaine-veille` (COL-09, 2026-11-19). La première synchronisation OSV sans curseur énumère tout l'index `modified_id.csv` des écosystèmes configurés, sans borne de volume ; lancée par le planificateur, elle s'exécute en tâche de fond et ne bloque plus une requête d'exploitation.
 - Un avis dont le contenu revient exactement à celui d'une version antérieure (même empreinte normalisée qu'une version déjà historisée, mais différente de la version courante) est mis à jour, comme l'exige J2 : le signal reprend ce contenu, sa version courante redevient cette version antérieure, sans nouvelle version, et l'événement de modification déclenche la recorrélation. L'invariant INV-A1 (deux versions d'un signal n'ont jamais la même empreinte normalisée) reste ainsi respecté [DÉCISION] du porteur du projet, 2026-11-19 (J2), appliquée par la vérification d'intégration (PA-2 révisée).
+
+- COL-15-S1 décrit un échec sur le plus ancien de six signaux en attente. Avec l'ordre de COL-17 (dernière demande d'abord) et un lot de 5, le plus ancien n'est pas servi au premier passage : le test place l'erreur sur le signal en tête de file, le plus récemment demandé.
 
 ## Questions ouvertes
 
@@ -226,4 +268,4 @@ Comportements absents des sources, ajoutés pour rendre les règles testables (c
 
 ## Traçabilité
 
-Voir la matrice du changement : [`tasks.md`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md#matrice-de-traçabilité). Les scénarios COL-01-S1 à COL-08-S1 sont vérifiés par `argos-server/src/test/java/io/argos/chain/CollecteTest.java`, `ResilienceTest.java`, `EnrichmentTest.java` et `DocumentParsingTest.java` (contrat sur une réponse OSV réelle enregistrée) ; les sources externes y sont simulées. COL-09 et COL-10 : matrice du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité) ; vérifiés le 2026-11-19 par `argos-server/src/test/java/io/argos/chain/SynchronisationPlanifieeTest.java` (COL-09-S1 à S5), `argos-server/src/test/java/io/argos/ingestion/EmpreinteNormaliseeTest.java` et `CollecteTest.java` (COL-10-S1 à S4), et `MigrationV18Test.java` (migration V18). COL-04 (modifiée) et COL-12 : matrice du changement [`rendre-ingestion-asynchrone`](/openspec/changes/archive/2026-11-26-rendre-ingestion-asynchrone/tasks.md#matrice-de-traçabilité) ; vérifiées par `EnrichmentTest.java` (COL-04-S1 à S4) et `LancementSynchronisationTest.java` (COL-12-S1 à S3). COL-11 : matrice du changement [`isoler-erreurs-aux-frontieres`](/openspec/changes/archive/2026-11-25-isoler-erreurs-aux-frontieres/tasks.md#matrice-de-traçabilité) ; vérifiée par `argos-server/src/test/java/io/argos/chain/FrontieresCollecteTest.java` (COL-11-S1 à S3) et `ResilienceTest.java` (erreur imprévue relancée après l'échec du traitement). COL-13 ([PROPOSITION] [`fiabiliser-amorcage-osv`](/openspec/changes/fiabiliser-amorcage-osv/proposal.md), matrice de [`tasks.md`](/openspec/changes/fiabiliser-amorcage-osv/tasks.md#matrice-de-traçabilité)) : `ingestion/osv/OsvAdvisoryFeedTest` (`col13S1ArchiveEcriteDansLeRepertoireConfigure`, `unIndexIllisibleApresLArchiveFermeEtSupprimeLArchive`, `col13S3ArchiveLaisseeParUnArretBrutalSupprimee`).
+Voir la matrice du changement : [`tasks.md`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md#matrice-de-traçabilité). Les scénarios COL-01-S1 à COL-08-S1 sont vérifiés par `argos-server/src/test/java/io/argos/chain/CollecteTest.java`, `ResilienceTest.java`, `EnrichmentTest.java` et `DocumentParsingTest.java` (contrat sur une réponse OSV réelle enregistrée) ; les sources externes y sont simulées. COL-09 et COL-10 : matrice du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité) ; vérifiés le 2026-11-19 par `argos-server/src/test/java/io/argos/chain/SynchronisationPlanifieeTest.java` (COL-09-S1 à S5), `argos-server/src/test/java/io/argos/ingestion/EmpreinteNormaliseeTest.java` et `CollecteTest.java` (COL-10-S1 à S4), et `MigrationV18Test.java` (migration V18). COL-04 (modifiée) et COL-12 : matrice du changement [`rendre-ingestion-asynchrone`](/openspec/changes/archive/2026-11-26-rendre-ingestion-asynchrone/tasks.md#matrice-de-traçabilité) ; vérifiées par `EnrichmentTest.java` (COL-04-S1 à S4) et `LancementSynchronisationTest.java` (COL-12-S1 à S3). COL-11 : matrice du changement [`isoler-erreurs-aux-frontieres`](/openspec/changes/archive/2026-11-25-isoler-erreurs-aux-frontieres/tasks.md#matrice-de-traçabilité) ; vérifiée par `argos-server/src/test/java/io/argos/chain/FrontieresCollecteTest.java` (COL-11-S1 à S3) et `ResilienceTest.java` (erreur imprévue relancée après l'échec du traitement). COL-14 : matrice du changement [`fiabiliser-amorcage-osv`](/openspec/changes/fiabiliser-amorcage-osv/proposal.md) ; vérifiée par `chain/TraitementTenuTest.java` (COL-14-S1, S2), `ingestion/SyncRecoveryTest.java` et `ingestion/osv/OsvAdvisoryFeedTest.java`. COL-15 à COL-17 : matrice du changement [`debloquer-file-enrichissement`](/openspec/changes/debloquer-file-enrichissement/tasks.md#matrice-de-traçabilité) ; vérifiés par `chain/EnrichmentTest.java`, `chain/EnrichissementCleNvdTest.java` et `vulnintel/LimiteurNvdTest.java`. COL-13 ([PROPOSITION] [`fiabiliser-amorcage-osv`](/openspec/changes/fiabiliser-amorcage-osv/proposal.md), matrice de [`tasks.md`](/openspec/changes/fiabiliser-amorcage-osv/tasks.md#matrice-de-traçabilité)) : `ingestion/osv/OsvAdvisoryFeedTest` (`col13S1ArchiveEcriteDansLeRepertoireConfigure`, `unIndexIllisibleApresLArchiveFermeEtSupprimeLArchive`, `col13S3ArchiveLaisseeParUnArretBrutalSupprimee`).

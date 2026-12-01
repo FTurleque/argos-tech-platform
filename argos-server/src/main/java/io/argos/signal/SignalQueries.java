@@ -162,6 +162,13 @@ public class SignalQueries {
                 """, Jdbc.parametres(signalId, signalId), resultat -> resultat.getString(1));
     }
 
+    /** Vrai si un alias du signal est un identifiant CVE (mise en file de l'enrichissement). */
+    @Transactional
+    public boolean porteAliasCve(UUID signalId) {
+        return jdbc.unique("SELECT 1 FROM signal_alias WHERE signal_id = ? AND alias LIKE 'CVE-%' LIMIT 1",
+                Jdbc.parametres(signalId), resultat -> resultat.getInt(1)).isPresent();
+    }
+
     /**
      * Signaux qui portent un alias CVE, par identifiant croissant après {@code apres}, au plus {@code nombre}
      * (parcours par pages du rattrapage d'enrichissement).

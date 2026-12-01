@@ -19,9 +19,11 @@ import io.argos.conservation.PurgesConservation;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
+import io.argos.observabilite.BilanPassage;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Asynchrone;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
@@ -56,6 +58,9 @@ class ConservationAlertesTest {
 
     @Inject
     SourceSynchronizer synchronizer;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     @Inject
     ResumesPeriodiques resumes;
@@ -93,6 +98,7 @@ class ConservationAlertesTest {
                 .replace("\"severity\":\"HIGH\"", "\"severity\":\"" + gravite + "\"");
         Fixtures.stubOsv(id, modifie, json);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         asynchrone.attendre();
         // Passage de la tâche planifiée d'envoi, qui diffuse les alertes en attente.
         envoi.traiterEnAttente(Instant.now());
@@ -122,7 +128,9 @@ class ConservationAlertesTest {
     }
 
     private List<UUID> composerDemain() {
-        return resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS));
+        BilanPassage<UUID> bilan = resumes.composer("DAILY", Instant.now().plus(1, ChronoUnit.DAYS));
+        bilan.relancerErreurImprevue();
+        return bilan.resultats();
     }
 
     /** EXP-26-S3 : l'alerte immédiate envoyée de 400 jours reste, et la recorrélation n'en émet pas de seconde. */

@@ -106,7 +106,7 @@ Le motif enregistré pour l'utilisateur reste générique (« ERREUR_INTERNE : l
 ## Observabilité
 
 - D2 : l'intercepteur journalise au niveau erreur « exécution de la tâche planifiée %s en échec : %s » (identité, type de l'erreur) sans l'exception quand l'erreur est marquée déjà journalisée ; avec l'exception sinon.
-- V-1, point à vérifier par le développeur (proposal.md ; tâche 3.1) : vérifier par un test si le planificateur Quarkus journalise à son tour l'erreur relancée ; si oui, l'éviter (par exemple en ne relançant pas au planificateur une erreur déjà journalisée et enregistrée en échec, l'issue restant visible par le contrôle `tache-<identité>` et la métrique `argos_taches_executions_seconds{resultat="echec"}`) et compléter EXP-25-S1.
+- V-1, vérifié le 2026-11-30 (tâche 3.1) : le planificateur Quarkus 3.40 journalise à son tour, avec sa pile, l'erreur relancée par une méthode planifiée (`StatusEmitterInvoker`, « Error occurred while executing task », erreur enveloppée dans une `CompletionException`). Parade : `observabilite.JournalPlanificateur` pose au démarrage, sur cette catégorie, un filtre qui écarte l'événement dont l'erreur est signalée comme journalisée ; l'erreur reste relancée au planificateur, et une `Error`, non capturée par l'intercepteur, garde ce journal.
 
 ## Performance et stratégie de mesure
 

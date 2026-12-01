@@ -196,7 +196,8 @@ public class TestDb {
         return value == null ? null : UUID.fromString(value);
     }
 
-    private Connection connexionProprietaire() throws SQLException {
+    /** Connexion du propriétaire des tables, pour un test qui tient un verrou ; à fermer par l'appelant. */
+    public Connection connexionProprietaire() throws SQLException {
         return DriverManager.getConnection(urlBase, proprietaire, motDePasseProprietaire.orElse(""));
     }
 }

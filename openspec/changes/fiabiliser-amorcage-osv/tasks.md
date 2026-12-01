@@ -14,9 +14,9 @@
 
 ## 3. Traitement tenu et propriétaire (AUD-PER-32)
 
-- [ ] 3.1 Rappel de progression dans `AdvisoryFeed.lire`, appelé par la lecture des index et `LectureBornee.copier` au plus une fois par intervalle ; réglage de l'intervalle à `PT5M` (`argos.ingestion.running-expiry` inchangé à `PT30M`), démarrage refusé si l'intervalle n'est pas plus court que l'expiration ; `SyncStore.rafraichir(runId)` gardé par `state = 'RUNNING'` (D4) — couvre AUD-PER-32, COL-14-S1 — vérification : test avec téléchargement simulé lent, expiration et intervalle réduits dans le même rapport : le traitement reste `RUNNING`, un lancement de l'exploitant reçoit 409
-- [ ] 3.2 Garde `state = 'RUNNING'` sur `advanceCursor`, `succeed`, `fail` ; `TraitementPerdu` et arrêt du fil, journal `WARN` (D5, INV-3) — couvre AUD-PER-32, COL-14-S2 — vérification : test de `SyncStore` et de `SourceSynchronizer` : après reprise par un autre lancement, état et curseur inchangés par le premier fil ; tests existants d'ingestion (`chain/ResilienceTest`, `signal/SynchronisationPlanifieeTest`) passent
-- [ ] 3.3 Fiche `/docs/specifications/collecte-avis-securite.md` (COL-14) ; arc42 §6 (séquence de synchronisation) et diagramme correspondant, inventaire `/docs/architecture/diagrams/README.md` si un diagramme change — couvre COL-14 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 3.1 Rappel de progression dans `AdvisoryFeed.lire`, appelé par la lecture des index et `LectureBornee.copier` au plus une fois par intervalle ; réglage de l'intervalle à `PT5M` (`argos.ingestion.running-expiry` inchangé à `PT30M`), démarrage refusé si l'intervalle n'est pas plus court que l'expiration ; `SyncStore.rafraichir(runId)` gardé par `state = 'RUNNING'` (D4) — couvre AUD-PER-32, COL-14-S1 — vérification : test avec téléchargement simulé lent, expiration et intervalle réduits dans le même rapport : le traitement reste `RUNNING`, un lancement de l'exploitant reçoit 409 — vérifié le 2026-11-30 : `chain/TraitementTenuTest.col14S1LectureLongueGardeLeTraitement` (lecture de 40 minutes simulée par l'horloge, intervalle ramené à zéro, 409 et lancement planifié ignoré) ; `ingestion/osv/OsvAdvisoryFeedTest.laProgressionSuitLaReceptionDeLIndexEtDeLArchive` ; `ingestion/SyncRecoveryTest` (démarrage refusé)
+- [x] 3.2 Garde `state = 'RUNNING'` sur `advanceCursor`, `succeed`, `fail` ; `TraitementPerdu` et arrêt du fil, journal `WARN` (D5, INV-3) — couvre AUD-PER-32, COL-14-S2 — vérification : test de `SyncStore` et de `SourceSynchronizer` : après reprise par un autre lancement, état et curseur inchangés par le premier fil ; tests existants d'ingestion (`chain/ResilienceTest`, `signal/SynchronisationPlanifieeTest`) passent — vérifié le 2026-11-30 : `chain/TraitementTenuTest.col14S2…` (fil remplacé et marque de vie refusée) ; `chain/ResilienceTest`, `chain/SynchronisationPlanifieeTest`, `signal/SynchronisationPlanifieeTest` verts ; un traitement expiré est clos et remplacé (design.md, « Écarts »)
+- [x] 3.3 Fiche `/docs/specifications/collecte-avis-securite.md` (COL-14) ; arc42 §6 (séquence de synchronisation) et diagramme correspondant, inventaire `/docs/architecture/diagrams/README.md` si un diagramme change — couvre COL-14 — vérification : `node scripts/verifier-docs.mjs` sans erreur — vérifié le 2026-11-30 : fiche `collecte-avis-securite` (COL-14, DF-COL-1), arc42 §6.3 (diagramme validé par l'outil Mermaid, non inventorié) ; `verifier-docs.mjs` sans erreur
 
 ## 4. Documentation d'architecture
 
@@ -24,7 +24,7 @@
 
 ## 5. Vérifications d'intégration
 
-- [ ] 5.1 Valider le changement — vérification : `openspec validate fiabiliser-amorcage-osv --strict` réussit
+- [x] 5.1 Valider le changement — vérification : `openspec validate fiabiliser-amorcage-osv --strict` réussit — vérifié le 2026-11-30 : `openspec validate fiabiliser-amorcage-osv --strict` réussi
 - [ ] 5.2 CI locale serveur et outils, `archgate check`, démarrage de la pile `docker compose up -d` : `argos` `healthy` — vérification : tout est vert
 
 ## Matrice de traçabilité
@@ -34,8 +34,8 @@
 | COL-13 | COL-13-S1 | D1, D3 / DC-1 | 2.1 | `ingestion/osv/OsvAdvisoryFeedTest.col13S1ArchiveEcriteDansLeRepertoireConfigure` | passe (2026-11-29) |
 | COL-13 | COL-13-S2 | D1 | 2.1 | `ingestion/osv/OsvAdvisoryFeedTest.unIndexIllisibleApresLArchiveFermeEtSupprimeLArchive` | passe (2026-11-29) |
 | COL-13 | COL-13-S3 | INV-2 | 2.1 | `ingestion/osv/OsvAdvisoryFeedTest.col13S3ArchiveLaisseeParUnArretBrutalSupprimee` | passe (2026-11-29) |
-| COL-14 | COL-14-S1 | D4 / DC-2 | 3.1 | test de synchronisation à téléchargement lent | à écrire |
-| COL-14 | COL-14-S2 | D5 / DC-2 | 3.2 | test de `SyncStore` et `SourceSynchronizer` | à écrire |
+| COL-14 | COL-14-S1 | D4 / DC-2 | 3.1 | test de synchronisation à téléchargement lent | passe (2026-11-30) |
+| COL-14 | COL-14-S2 | D5 / DC-2 | 3.2 | test de `SyncStore` et `SourceSynchronizer` | passe (2026-11-30) |
 | EXP-18 | EXP-18-S1 | D2 / DC-1 | 2.2 | `docker inspect` | à exécuter |
 | EXP-18 | EXP-18-S2 | D2 / DC-1 | 2.4 | relevé `docker stats` pendant l'amorçage | à exécuter |
 | EXP-18 | EXP-18-S3 | D2 | 2.2 | écriture au-delà de la taille du tmpfs | à exécuter |

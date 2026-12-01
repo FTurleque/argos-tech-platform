@@ -1,20 +1,11 @@
 package io.argos.ingestion;
 
-import java.sql.Connection;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
-import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-
-import javax.sql.DataSource;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -34,6 +25,9 @@ import io.argos.commun.Pagination;
 @ApplicationScoped
 public class SyncStore {
 
+    /** Longueur maximale d'un motif ou d'une erreur enregistrés. */
+    private static final int TEXTE_MAX = 1000;
+
     /** État d'une source exposé à l'exploitant (DF-COL-3). */
     public record SourceState(String sourceId, String label, String state, int consecutiveFailures,
             Instant lastSuccessAt, Instant lastFailureAt, String lastError, String cursor) {
@@ -51,9 +45,6 @@ public class SyncStore {
     Clock horloge;
 
     @Inject
-    DataSource dataSource;
-
-    @Inject
     Jdbc jdbc;
 
     /** Durée sans activité après laquelle un traitement {@code RUNNING} est considéré comme interrompu. */
@@ -65,14 +56,27 @@ public class SyncStore {
         return queryString("SELECT position FROM sync_cursor WHERE source_id = ?", sourceId);
     }
 
-    /** Avance le curseur ; appelé dans la transaction qui enregistre l'avis correspondant (INV-D5). */
+    /**
+     * Avance le curseur ; appelé dans la transaction qui enregistre l'avis correspondant (INV-D5).
+     *
+     * @throws TraitementPerdu si le traitement n'est plus {@code RUNNING} : la transaction est annulée (COL-14)
+     */
     @Transactional(Transactional.TxType.MANDATORY)
     public void advanceCursor(String sourceId, String position, UUID runId) {
+        if (update("UPDATE sync_run SET heartbeat_at = now() WHERE id = ? AND state = 'RUNNING'", runId) == 0) {
+            throw new TraitementPerdu(runId);
+        }
         update("""
                 INSERT INTO sync_cursor(source_id, position, updated_at) VALUES (?, ?, now())
                 ON CONFLICT (source_id) DO UPDATE SET position = excluded.position, updated_at = excluded.updated_at
                 """, sourceId, position);
-        update("UPDATE sync_run SET heartbeat_at = now() WHERE id = ?", runId);
+    }
+
+    /** Marque de vie d'un traitement pendant la lecture de sa source ; faux s'il n'est plus {@code RUNNING} (COL-14). */
+    @Transactional
+    public boolean rafraichir(UUID runId) {
+        return update("UPDATE sync_run SET heartbeat_at = ? WHERE id = ? AND state = 'RUNNING'",
+                Conversions.utc(horloge.instant()), runId) == 1;
     }
 
     @Transactional(Transactional.TxType.MANDATORY)
@@ -80,20 +84,23 @@ public class SyncStore {
         update("""
                 INSERT INTO ingestion_failure(id, source_id, external_id, reason, raw_content, received_at, run_id)
                 VALUES (?, ?, ?, ?, ?, now(), ?)
-                """, UUID.randomUUID(), sourceId, externalId, truncate(reason), raw, runId);
+                """, UUID.randomUUID(), sourceId, externalId, tronquer(reason), raw, runId);
     }
 
     /**
      * Démarre un traitement ou reprend le traitement {@code RETRYABLE} de la source (DC-3).
-     * Renvoie vide si un traitement {@code RUNNING} non expiré existe déjà.
+     * Renvoie vide si un traitement {@code RUNNING} non expiré existe déjà. Un traitement {@code RUNNING} expiré, dont le
+     * fil peut encore vivre, est clos {@code FAILED} et remplacé : les écritures gardées de ce fil n'aboutissent plus
+     * (COL-14), et le traitement suivant reprend depuis le curseur persisté (COL-05).
      */
     @Transactional
     public Optional<UUID> startOrResume(String sourceId) {
-        update("SELECT id FROM source WHERE id = ? FOR UPDATE", sourceId);
+        queryString("SELECT id FROM source WHERE id = ? FOR UPDATE", sourceId);
         update("""
-                UPDATE sync_run SET state = 'RETRYABLE', last_error = 'traitement interrompu, repris au prochain lancement'
+                UPDATE sync_run SET state = 'FAILED', finished_at = now(),
+                       last_error = 'traitement expiré, remplacé par un nouveau lancement'
                 WHERE source_id = ? AND state = 'RUNNING' AND heartbeat_at <= ?
-                """, sourceId, utc(horloge.instant().minus(runningExpiry)));
+                """, sourceId, Conversions.utc(horloge.instant().minus(runningExpiry)));
         if (queryString("SELECT id::text FROM sync_run WHERE source_id = ? AND state = 'RUNNING'", sourceId).isPresent()) {
             return Optional.empty();
         }
@@ -137,7 +144,7 @@ public class SyncStore {
                 INSERT INTO sync_attempt(id, run_id, attempt_no, occurred_at, http_status, error_kind, error, retry_after_seconds)
                 VALUES (?, ?, ?, now(), ?, ?, ?, ?)
                 """, UUID.randomUUID(), runId, attempt, error.httpStatus().orElse(null), error.kind().name(),
-                truncate(error.getMessage()), error.retryAfter().map(Duration::getSeconds).orElse(null));
+                tronquer(error.getMessage()), error.retryAfter().map(Duration::getSeconds).orElse(null));
     }
 
     /**
@@ -149,7 +156,7 @@ public class SyncStore {
         update("""
                 UPDATE sync_run SET attempts = ?, next_attempt_at = ?, error_kind = 'TRANSIENT', last_error = ?,
                        heartbeat_at = now() WHERE id = ? AND state = 'RUNNING'
-                """, attempts, utc(nextAttemptAt), truncate(error), runId);
+                """, attempts, Conversions.utc(nextAttemptAt), tronquer(error), runId);
     }
 
     /** Laisse le traitement {@code RETRYABLE} : le prochain lancement le reprend depuis le curseur persisté. */
@@ -158,23 +165,25 @@ public class SyncStore {
         update("""
                 UPDATE sync_run SET state = 'RETRYABLE', attempts = ?, next_attempt_at = NULL, last_error = ?,
                        heartbeat_at = now() WHERE id = ? AND state = 'RUNNING'
-                """, attempts, truncate(motif), runId);
+                """, attempts, tronquer(motif), runId);
     }
 
+    /** Marque le traitement réussi ; faux, sans rien écrire, s'il n'est plus {@code RUNNING} (COL-14). */
     @Transactional
-    public void succeed(UUID runId, int attempts) {
-        update("""
+    public boolean succeed(UUID runId, int attempts) {
+        return update("""
                 UPDATE sync_run SET state = 'SUCCEEDED', attempts = ?, finished_at = now(), heartbeat_at = now()
-                WHERE id = ?
-                """, attempts, runId);
+                WHERE id = ? AND state = 'RUNNING'
+                """, attempts, runId) == 1;
     }
 
+    /** Marque le traitement en échec ; faux, sans rien écrire, s'il n'est plus {@code RUNNING} (COL-14). */
     @Transactional
-    public void fail(UUID runId, int attempts, String errorKind, String error) {
-        update("""
+    public boolean fail(UUID runId, int attempts, String errorKind, String error) {
+        return update("""
                 UPDATE sync_run SET state = 'FAILED', attempts = ?, error_kind = ?, last_error = ?, finished_at = now(),
-                       heartbeat_at = now() WHERE id = ?
-                """, attempts, errorKind, truncate(error), runId);
+                       heartbeat_at = now() WHERE id = ? AND state = 'RUNNING'
+                """, attempts, errorKind, tronquer(error), runId) == 1;
     }
 
     /** Synchronisation réussie : la source redevient nominale (COL-07-S2). */
@@ -201,7 +210,7 @@ public class SyncStore {
                 UPDATE source SET consecutive_failures = consecutive_failures + 1, last_failure_at = now(), last_error = ?,
                        state = CASE WHEN consecutive_failures + 1 >= ? THEN 'DEGRADED' ELSE 'FAILING' END
                 WHERE id = ?
-                """, truncate(error), threshold, sourceId);
+                """, tronquer(error), threshold, sourceId);
         if (permanent) {
             event("SYNC_PERMANENT_ERROR", sourceId, error);
         }
@@ -217,27 +226,19 @@ public class SyncStore {
         return update("""
                 UPDATE sync_run SET state = 'RETRYABLE', last_error = 'traitement interrompu, repris au prochain lancement'
                 WHERE state = 'RUNNING' AND heartbeat_at <= ?
-                """, utc(horloge.instant().minus(expiry)));
+                """, Conversions.utc(horloge.instant().minus(expiry)));
     }
 
     @Transactional
     public List<SourceState> sourceStates() {
-        List<SourceState> states = new ArrayList<>();
         String sql = """
                 SELECT s.id, s.label, s.state, s.consecutive_failures, s.last_success_at, s.last_failure_at, s.last_error,
                        c.position
                 FROM source s LEFT JOIN sync_cursor c ON c.source_id = s.id ORDER BY s.id
                 """;
-        try (Connection connection = dataSource.getConnection(); PreparedStatement statement = connection.prepareStatement(sql);
-                ResultSet resultSet = statement.executeQuery()) {
-            while (resultSet.next()) {
-                states.add(new SourceState(resultSet.getString(1), resultSet.getString(2), resultSet.getString(3), resultSet.getInt(4),
-                        instant(resultSet, 5), instant(resultSet, 6), resultSet.getString(7), resultSet.getString(8)));
-            }
-        } catch (SQLException error) {
-            throw new IllegalStateException("lecture de l'état des sources impossible", error);
-        }
-        return states;
+        return jdbc.lister(sql, Jdbc.sansParametre(), resultat -> new SourceState(resultat.getString(1), resultat.getString(2),
+                resultat.getString(3), resultat.getInt(4), Conversions.instant(resultat, 5), Conversions.instant(resultat, 6),
+                resultat.getString(7), resultat.getString(8)));
     }
 
     /** Page des avis mis à l'écart d'une source, du plus récent au plus ancien (COL-08, ADR-0040). */
@@ -269,48 +270,18 @@ public class SyncStore {
 
     private void event(String kind, String sourceId, String detail) {
         update("INSERT INTO ops_event(id, kind, source_id, detail, occurred_at) VALUES (?, ?, ?, ?, now())",
-                UUID.randomUUID(), kind, sourceId, truncate(detail));
+                UUID.randomUUID(), kind, sourceId, tronquer(detail));
+    }
+
+    private static String tronquer(String valeur) {
+        return Conversions.couper(valeur, TEXTE_MAX);
     }
 
     private Optional<String> queryString(String sql, Object... params) {
-        try (Connection connection = dataSource.getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
-            bind(statement, params);
-            try (ResultSet resultSet = statement.executeQuery()) {
-                return resultSet.next() ? Optional.ofNullable(resultSet.getString(1)) : Optional.empty();
-            }
-        } catch (SQLException error) {
-            throw new IllegalStateException("requête de collecte en échec", error);
-        }
+        return jdbc.unique(sql, Jdbc.parametres(params), resultat -> resultat.getString(1));
     }
 
     private int update(String sql, Object... params) {
-        try (Connection connection = dataSource.getConnection(); PreparedStatement statement = connection.prepareStatement(sql)) {
-            bind(statement, params);
-            return statement.execute() ? 0 : statement.getUpdateCount();
-        } catch (SQLException error) {
-            throw new IllegalStateException("écriture de collecte en échec", error);
-        }
-    }
-
-    private static void bind(PreparedStatement statement, Object... params) throws SQLException {
-        for (int index = 0; index < params.length; index++) {
-            statement.setObject(index + 1, params[index]);
-        }
-    }
-
-    private static Instant instant(ResultSet resultSet, int column) throws SQLException {
-        OffsetDateTime value = resultSet.getObject(column, OffsetDateTime.class);
-        return value == null ? null : value.toInstant();
-    }
-
-    private static OffsetDateTime utc(Instant instant) {
-        return instant.atOffset(ZoneOffset.UTC);
-    }
-
-    private static String truncate(String value) {
-        if (value == null) {
-            return null;
-        }
-        return value.length() <= 1000 ? value : value.substring(0, 1000);
+        return jdbc.modifier(sql, Jdbc.parametres(params));
     }
 }

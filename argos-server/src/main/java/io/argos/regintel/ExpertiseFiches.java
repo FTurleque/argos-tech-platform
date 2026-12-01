@@ -1,13 +1,10 @@
 package io.argos.regintel;
 
 import java.sql.Connection;
-import java.sql.Date;
-import java.sql.PreparedStatement;
-import java.sql.ResultSet;
-import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -22,7 +19,6 @@ import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
 import io.argos.catalog.dictionnaire.LectureDomaines;
-import io.argos.commun.Jdbc;
 import io.argos.scm.DemandesEvolution;
 import io.argos.scm.ProprietaireNonAdmis;
 import io.argos.scm.ProprietairesAdmis;
@@ -30,8 +26,10 @@ import io.argos.scm.ScmException;
 import io.argos.commun.AccesRefuse;
 import io.argos.commun.ContexteBase;
 import io.argos.commun.ContexteBase.Contexte;
+import io.argos.commun.Conversions;
 import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Introuvable;
+import io.argos.commun.Jdbc;
 import io.argos.commun.MotifRefus;
 import io.argos.commun.RegleViolee;
 
@@ -95,20 +93,9 @@ public class ExpertiseFiches {
         return travailler(compte, id, (connexion, fiche) -> {
             exigerEnAttente(fiche);
             Map<String, Object> detail = new LinkedHashMap<>();
-            if (resume != null && !resume.equals(fiche.resume())) {
-                maj(connexion, "resume = ?, resume_origine = 'EXPERT'", id, compte, maintenant, requete -> requete.setString(1, resume));
-                detail.put("resume", Map.of("avant", valeur(fiche.resume()), "apres", resume));
-            }
-            if (correction.dateEffet() != null && !correction.dateEffet().equals(fiche.dateEffet())) {
-                maj(connexion, "date_effet = ?, date_effet_origine = 'EXPERT'", id, compte, maintenant,
-                        requete -> requete.setDate(1, Date.valueOf(correction.dateEffet())));
-                detail.put("dateEffet", Map.of("avant", fiche.dateEffetLibelle(), "apres", correction.dateEffet().toString()));
-            }
-            if (Boolean.TRUE.equals(correction.dateEffetAConfirmer()) && fiche.dateEffet() != null) {
-                maj(connexion, "date_effet = NULL, date_effet_origine = NULL", id, compte, maintenant, requete -> {
-                });
-                detail.put("dateEffet", Map.of("avant", fiche.dateEffet().toString(), "apres", DatesTexte.DATE_A_CONFIRMER));
-            }
+            Ecriture ecriture = new Ecriture(connexion, id, maintenant);
+            corrigerResume(ecriture, fiche, resume, detail);
+            corrigerDateEffet(ecriture, fiche, correction, detail);
             if (domaines != null) {
                 Set<String> avant = new LinkedHashSet<>(fiche.domaines().stream().map(FicheAnalyse.DomaineRattache::code).toList());
                 if (!avant.equals(domaines)) {
@@ -120,11 +107,28 @@ public class ExpertiseFiches {
                 return;
             }
             if (!detail.containsKey("resume") && !detail.containsKey("dateEffet")) {
-                maj(connexion, "resume = resume", id, compte, maintenant, requete -> {
-                });
+                maj(ecriture, "resume = resume");
             }
             preparation.historiser(connexion, id, fiche.espaceId(), "CORRECTION", detail, compte, maintenant);
         });
+    }
+
+    private static void corrigerResume(Ecriture ecriture, FicheAnalyse fiche, String resume, Map<String, Object> detail) {
+        if (resume != null && !resume.equals(fiche.resume())) {
+            maj(ecriture, "resume = ?, resume_origine = 'EXPERT'", resume);
+            detail.put("resume", Map.of("avant", valeur(fiche.resume()), "apres", resume));
+        }
+    }
+
+    private static void corrigerDateEffet(Ecriture ecriture, FicheAnalyse fiche, Correction correction, Map<String, Object> detail) {
+        if (correction.dateEffet() != null && !correction.dateEffet().equals(fiche.dateEffet())) {
+            maj(ecriture, "date_effet = ?, date_effet_origine = 'EXPERT'", correction.dateEffet());
+            detail.put("dateEffet", Map.of("avant", fiche.dateEffetLibelle(), "apres", correction.dateEffet().toString()));
+        }
+        if (Boolean.TRUE.equals(correction.dateEffetAConfirmer()) && fiche.dateEffet() != null) {
+            maj(ecriture, "date_effet = NULL, date_effet_origine = NULL");
+            detail.put("dateEffet", Map.of("avant", fiche.dateEffet().toString(), "apres", DatesTexte.DATE_A_CONFIRMER));
+        }
     }
 
     /** Valide une fiche en attente : elle devient visible des membres de l'espace, le texte passe en analyse. */
@@ -138,11 +142,9 @@ public class ExpertiseFiches {
                 throw new RegleViolee("DOMAINE_REQUIS", "Rattachez la fiche à au moins un domaine avant de la valider.");
             }
             CycleVie.Etat suivi = CycleVie.apresValidation(fiche.etatSuivi());
-            maj(connexion, "etat_validation = 'VALIDEE', etat_suivi = ?, decide_par = argos_compte_courant(), decide_le = ?", id,
-                    compte, maintenant, requete -> {
-                        requete.setString(1, suivi.name());
-                        requete.setTimestamp(2, Timestamp.from(maintenant));
-                    });
+            maj(new Ecriture(connexion, id, maintenant),
+                    "etat_validation = 'VALIDEE', etat_suivi = ?, decide_par = argos_compte_courant(), decide_le = ?",
+                    suivi.name(), Conversions.utc(maintenant));
             preparation.historiser(connexion, id, fiche.espaceId(), "VALIDATION",
                     Map.of("etatSuivi", Map.of("avant", fiche.etatSuivi().name(), "apres", suivi.name())), compte, maintenant);
         });
@@ -156,8 +158,8 @@ public class ExpertiseFiches {
         }
         return travailler(compte, id, (connexion, fiche) -> {
             exigerEnAttente(fiche);
-            maj(connexion, "etat_validation = 'REJETEE', decide_par = argos_compte_courant(), decide_le = ?", id, compte, maintenant,
-                    requete -> requete.setTimestamp(1, Timestamp.from(maintenant)));
+            maj(new Ecriture(connexion, id, maintenant),
+                    "etat_validation = 'REJETEE', decide_par = argos_compte_courant(), decide_le = ?", Conversions.utc(maintenant));
             preparation.historiser(connexion, id, fiche.espaceId(), "REJET", Map.of("motif", motifNettoye), compte, maintenant);
         });
     }
@@ -170,7 +172,7 @@ public class ExpertiseFiches {
                         "Transition refusée : le suivi d'un texte commence à la validation de sa fiche.");
             }
             CycleVie.Etat arrivee = CycleVie.transition(fiche.etatSuivi(), vers, fiche.demande() != null);
-            maj(connexion, "etat_suivi = ?", id, compte, maintenant, requete -> requete.setString(1, arrivee.name()));
+            maj(new Ecriture(connexion, id, maintenant), "etat_suivi = ?", arrivee.name());
             preparation.historiser(connexion, id, fiche.espaceId(), "TRANSITION",
                     Map.of("etatSuivi", Map.of("avant", fiche.etatSuivi().name(), "apres", arrivee.name())), compte, maintenant);
         });
@@ -205,11 +207,8 @@ public class ExpertiseFiches {
         String etatLu = etat;
         return travailler(compte, id, (connexion, fiche) -> {
             exigerImpactProduit(fiche);
-            maj(connexion, "demande_url = ?, demande_forge = ?, demande_etat = ?", id, compte, maintenant, requete -> {
-                requete.setString(1, demande.adresse());
-                requete.setString(2, demande.forge().name());
-                requete.setString(3, etatLu);
-            });
+            maj(new Ecriture(connexion, id, maintenant), "demande_url = ?, demande_forge = ?, demande_etat = ?",
+                    demande.adresse(), demande.forge().name(), etatLu);
             Map<String, Object> detail = new LinkedHashMap<>();
             detail.put("avant", fiche.demande() == null ? "" : fiche.demande().adresse());
             detail.put("apres", demande.adresse());
@@ -228,12 +227,11 @@ public class ExpertiseFiches {
 
     @FunctionalInterface
     private interface Travail {
-        void executer(Connection connexion, FicheAnalyse fiche) throws SQLException;
+        void executer(Connection connexion, FicheAnalyse fiche);
     }
 
-    @FunctionalInterface
-    private interface Parametrage {
-        void appliquer(PreparedStatement requete) throws SQLException;
+    /** Écriture en cours sur une fiche : connexion de la transaction, fiche et instant de la modification. */
+    private record Ecriture(Connection connexion, UUID ficheId, Instant maintenant) {
     }
 
     /** Contexte de l'appelant dans l'espace de la fiche ; fiche inconnue : « introuvable », comme une fiche invisible. */
@@ -256,7 +254,7 @@ public class ExpertiseFiches {
     }
 
     /** Fiche visible de l'appelant et dont il est l'expert ; refus 404 ou 403 journalisé sinon. */
-    private FicheAnalyse lireExpertisable(Connection connexion, UUID id) throws SQLException {
+    private FicheAnalyse lireExpertisable(Connection connexion, UUID id) {
         FicheAnalyse fiche = fiches.lire(connexion, id, false).orElseThrow(() -> new AccesRefuse(MotifRefus.NON_MEMBRE));
         if (!fiche.peutExpertiser()) {
             throw new AccesRefuse(MotifRefus.ROLE_INSUFFISANT);
@@ -273,23 +271,41 @@ public class ExpertiseFiches {
         });
     }
 
-    private static void maj(Connection connexion, String affectations, UUID id, UUID compte, Instant maintenant, Parametrage parametrage)
-            throws SQLException {
-        int nombreParametres = (int) affectations.chars().filter(caractere -> caractere == '?').count();
-        try (PreparedStatement requete = connexion.prepareStatement("UPDATE fiche_reglementaire SET " + affectations
-                + ", modifie_par = argos_compte_courant(), modifie_le = ? WHERE id = ?")) {
-            parametrage.appliquer(requete);
-            requete.setTimestamp(nombreParametres + 1, Timestamp.from(maintenant));
-            requete.setObject(nombreParametres + 2, id);
-            if (requete.executeUpdate() != 1) {
-                throw new AccesRefuse(MotifRefus.ROLE_INSUFFISANT);
-            }
+    /** Applique les affectations à la fiche ; {@code valeurs} suit l'ordre de leurs paramètres. */
+    private static void maj(Ecriture ecriture, String affectations, Object... valeurs) {
+        List<Object> parametres = new ArrayList<>(Arrays.asList(valeurs));
+        parametres.add(Conversions.utc(ecriture.maintenant()));
+        parametres.add(ecriture.ficheId());
+        int lignes = Jdbc.modifier(ecriture.connexion(), "UPDATE fiche_reglementaire SET " + affectations
+                + ", modifie_par = argos_compte_courant(), modifie_le = ? WHERE id = ?", Jdbc.parametres(parametres.toArray()));
+        if (lignes != 1) {
+            throw new AccesRefuse(MotifRefus.ROLE_INSUFFISANT);
         }
     }
 
     /** Remplace les domaines ; l'expert doit rester expert d'au moins un domaine retenu. */
-    private void remplacerDomaines(Connection connexion, FicheAnalyse fiche, Set<String> avant, Set<String> apres)
-            throws SQLException {
+    private void remplacerDomaines(Connection connexion, FicheAnalyse fiche, Set<String> avant, Set<String> apres) {
+        exigerDomainesDeLExpert(connexion, fiche, apres);
+        // Ajouts avant retraits : l'expert reste expert de la fiche pendant tout le remplacement (politique
+        // fiche_domaine_retrait réévaluée à chaque instruction) ; chaque ligne touchée est contrôlée.
+        for (String domaine : apres) {
+            if (!avant.contains(domaine)) {
+                exigerUneLigne(Jdbc.modifier(connexion, """
+                        INSERT INTO fiche_domaine (fiche_id, espace_id, domaine, origine, confiance, motif)
+                        VALUES (?, ?, ?, 'EXPERT', NULL, 'choisi par l''expert métier')
+                        """, Jdbc.parametres(fiche.id(), fiche.espaceId(), domaine)), domaine);
+            }
+        }
+        for (String domaine : avant) {
+            if (!apres.contains(domaine)) {
+                exigerUneLigne(Jdbc.modifier(connexion, "DELETE FROM fiche_domaine WHERE fiche_id = ? AND domaine = ?",
+                        Jdbc.parametres(fiche.id(), domaine)), domaine);
+            }
+        }
+    }
+
+    /** Chaque domaine retenu existe dans l'espace, et l'appelant est expert d'au moins l'un d'eux. */
+    private void exigerDomainesDeLExpert(Connection connexion, FicheAnalyse fiche, Set<String> apres) {
         boolean expertRetenu = false;
         for (String domaine : apres) {
             if (!domainesMetier.existe(connexion, fiche.espaceId(), domaine)) {
@@ -302,31 +318,6 @@ public class ExpertiseFiches {
         if (!expertRetenu) {
             throw new RegleViolee("EXPERT_DU_DOMAINE_REQUIS",
                     "Conservez au moins un domaine dont vous êtes expert : la fiche sortirait sinon de votre périmètre.");
-        }
-        // Ajouts avant retraits : l'expert reste expert de la fiche pendant tout le remplacement (politique
-        // fiche_domaine_retrait réévaluée à chaque instruction) ; chaque ligne touchée est contrôlée.
-        for (String domaine : apres) {
-            if (!avant.contains(domaine)) {
-                try (PreparedStatement requete = connexion.prepareStatement("""
-                        INSERT INTO fiche_domaine (fiche_id, espace_id, domaine, origine, confiance, motif)
-                        VALUES (?, ?, ?, 'EXPERT', NULL, 'choisi par l''expert métier')
-                        """)) {
-                    requete.setObject(1, fiche.id());
-                    requete.setObject(2, fiche.espaceId());
-                    requete.setString(3, domaine);
-                    exigerUneLigne(requete.executeUpdate(), domaine);
-                }
-            }
-        }
-        for (String domaine : avant) {
-            if (!apres.contains(domaine)) {
-                try (PreparedStatement requete = connexion.prepareStatement(
-                        "DELETE FROM fiche_domaine WHERE fiche_id = ? AND domaine = ?")) {
-                    requete.setObject(1, fiche.id());
-                    requete.setString(2, domaine);
-                    exigerUneLigne(requete.executeUpdate(), domaine);
-                }
-            }
         }
     }
 

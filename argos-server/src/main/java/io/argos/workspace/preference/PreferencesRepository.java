@@ -1,8 +1,6 @@
 package io.argos.workspace.preference;
 
 import java.sql.Array;
-import java.sql.Connection;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Arrays;
@@ -46,22 +44,17 @@ public class PreferencesRepository {
     @Transactional
     public PreferencesUtilisateur lire(UUID compte) {
         String sql = "SELECT mise_en_page, profils_actifs FROM workspace_preference_utilisateur WHERE compte_id = ?";
-        try (Connection connexion = dataSource.getConnection()) {
+        return Jdbc.surConnexion(dataSource, "Lecture des préférences impossible", connexion -> {
             ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(compte));
-            try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-                requete.setObject(1, compte);
-                try (ResultSet resultat = requete.executeQuery()) {
-                    if (!resultat.next()) {
-                        return PreferencesUtilisateur.aucune(compte);
-                    }
-                    Array profils = resultat.getArray("profils_actifs");
-                    List<String> actifs = profils == null ? List.of() : Arrays.asList((String[]) profils.getArray());
-                    return new PreferencesUtilisateur(compte, Optional.ofNullable(resultat.getString("mise_en_page")), actifs);
-                }
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("Lecture des préférences impossible", erreur);
-        }
+            return Jdbc.unique(connexion, sql, Jdbc.parametres(compte), resultat -> preferences(compte, resultat))
+                    .orElseGet(() -> PreferencesUtilisateur.aucune(compte));
+        });
+    }
+
+    private static PreferencesUtilisateur preferences(UUID compte, ResultSet resultat) throws SQLException {
+        Array profils = resultat.getArray("profils_actifs");
+        List<String> actifs = profils == null ? List.of() : Arrays.asList((String[]) profils.getArray());
+        return new PreferencesUtilisateur(compte, Optional.ofNullable(resultat.getString("mise_en_page")), actifs);
     }
 
     /** Remplace la mise en page enregistrée. */
@@ -73,16 +66,7 @@ public class PreferencesRepository {
                 ON CONFLICT (compte_id)
                 DO UPDATE SET mise_en_page = EXCLUDED.mise_en_page, modifie_le = now()
                 """;
-        try (Connection connexion = dataSource.getConnection()) {
-            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(compte));
-            try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-                requete.setObject(1, compte);
-                requete.setString(2, miseEnPage);
-                requete.executeUpdate();
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("Enregistrement de la mise en page impossible", erreur);
-        }
+        ecrire(compte, "Enregistrement de la mise en page impossible", sql, Jdbc.parametres(compte, miseEnPage));
     }
 
     /** Remplace l'ensemble des profils actifs ; l'ensemble ne peut pas être vide (contrainte en base). */
@@ -104,16 +88,16 @@ public class PreferencesRepository {
                 ON CONFLICT (compte_id)
                 DO UPDATE SET profils_actifs = EXCLUDED.profils_actifs, modifie_le = now()
                 """ + (remplacer ? "" : " WHERE workspace_preference_utilisateur.profils_actifs IS NULL");
-        try (Connection connexion = dataSource.getConnection()) {
+        ecrire(compte, "Enregistrement des profils actifs impossible", sql,
+                Jdbc.parametres(compte, new Jdbc.Tableau("varchar", profilsActifs.stream().sorted().toList())));
+    }
+
+    /** Écriture des préférences du compte, sous son contexte RLS. */
+    private void ecrire(UUID compte, String operation, String sql, Jdbc.Liaison liaison) {
+        Jdbc.surConnexion(dataSource, operation, connexion -> {
             ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(compte));
-            try (PreparedStatement requete = connexion.prepareStatement(sql)) {
-                requete.setObject(1, compte);
-                requete.setArray(2, connexion.createArrayOf("varchar", profilsActifs.stream().sorted().toArray()));
-                requete.executeUpdate();
-            }
-        } catch (SQLException erreur) {
-            throw new IllegalStateException("Enregistrement des profils actifs impossible", erreur);
-        }
+            return Jdbc.modifier(connexion, sql, liaison);
+        });
     }
 
     /**
@@ -127,9 +111,6 @@ public class PreferencesRepository {
         return new HashSet<>(jdbc.lister("""
                 SELECT compte_id FROM workspace_preference_utilisateur
                 WHERE compte_id = ANY (?) AND ? = ANY (profils_actifs)
-                """, requete -> {
-                    requete.setArray(1, requete.getConnection().createArrayOf("uuid", comptes.toArray()));
-                    requete.setString(2, profil);
-                }, resultat -> resultat.getObject(1, UUID.class)));
+                """, Jdbc.parametres(new Jdbc.Tableau("uuid", comptes), profil), resultat -> resultat.getObject(1, UUID.class)));
     }
 }

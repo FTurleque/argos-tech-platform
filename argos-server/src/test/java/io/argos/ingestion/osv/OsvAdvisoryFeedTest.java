@@ -12,10 +12,12 @@ import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipOutputStream;
 
@@ -79,7 +81,7 @@ class OsvAdvisoryFeedTest {
         serveur.programmer(ARCHIVE, Stub.octets(zip(Map.of("GHSA-A1.json", "{\"id\":\"GHSA-A1\"}"))));
         Set<Path> avant = archivesTemporaires();
 
-        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null)) {
+        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null, () -> { })) {
             assertEquals("{\"id\":\"GHSA-A1\"}", lecture.avis(lecture.entrees().get(0)).content());
             assertEquals(avant.size() + 1, archivesTemporaires().size(), "archive téléchargée pendant la lecture");
         }
@@ -94,7 +96,7 @@ class OsvAdvisoryFeedTest {
         Path temporaire = Path.of(System.getProperty("java.io.tmpdir"));
         Set<Path> dansLeTemporaire = archivesDans(temporaire);
 
-        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null)) {
+        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null, () -> { })) {
             assertEquals(1, archivesTemporaires().size(), "archive écrite dans le répertoire configuré");
             assertEquals(dansLeTemporaire, archivesDans(temporaire), "aucune archive dans le répertoire temporaire");
             assertEquals("{\"id\":\"GHSA-A1\"}", lecture.avis(lecture.entrees().get(0)).content());
@@ -111,7 +113,7 @@ class OsvAdvisoryFeedTest {
         Path autre = Files.write(repertoireArchives.resolve("autre-fichier.txt"), new byte[] {1});
         serveur.programmer(ARCHIVE, Stub.octets(zip(Map.of("GHSA-A1.json", "{\"id\":\"GHSA-A1\"}"))));
 
-        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null)) {
+        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null, () -> { })) {
             assertFalse(Files.exists(reste), "archive de la lecture précédente supprimée");
             assertEquals(1, archivesTemporaires().size(), "seule l'archive de la lecture en cours reste");
         }
@@ -127,7 +129,7 @@ class OsvAdvisoryFeedTest {
         Set<Path> avant = archivesTemporaires();
         OsvAdvisoryFeed deuxEcosystemes = feed(List.of("Maven", "npm"), 1);
 
-        assertThrows(SourceException.class, () -> deuxEcosystemes.lire(null));
+        assertThrows(SourceException.class, () -> deuxEcosystemes.lire(null, () -> { }));
 
         assertEquals(1, serveur.received(ARCHIVE).size(), "archive Maven téléchargée avant l'index npm");
         assertEquals(avant, archivesTemporaires(), "archive fermée et supprimée quand la lecture n'aboutit pas");
@@ -139,7 +141,7 @@ class OsvAdvisoryFeedTest {
         serveur.programmer(API + "GHSA-A1", Stub.succes("{\"id\":\"GHSA-A1\"}"));
         Set<Path> avant = archivesTemporaires();
 
-        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null)) {
+        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null, () -> { })) {
             assertEquals(avant, archivesTemporaires(), "fichier illisible supprimé dès le téléchargement");
             assertEquals("{\"id\":\"GHSA-A1\"}", lecture.avis(lecture.entrees().get(0)).content());
         }
@@ -151,7 +153,7 @@ class OsvAdvisoryFeedTest {
                 "{\"id\":\"GHSA-A2\"}"))));
         serveur.programmer(API + "GHSA-A3", Stub.succes("{\"id\":\"GHSA-A3\"}"));
 
-        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null)) {
+        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null, () -> { })) {
             List<FeedEntry> entrees = lecture.entrees();
             assertEquals(List.of("GHSA-A1", "GHSA-A2", "GHSA-A3"), entrees.stream().map(FeedEntry::externalId).toList());
             assertEquals(List.of("{\"id\":\"GHSA-A1\"}", "{\"id\":\"GHSA-A2\"}", "{\"id\":\"GHSA-A3\"}"),
@@ -168,7 +170,7 @@ class OsvAdvisoryFeedTest {
     void sousLeSeuilLArchiveNEstPasTelechargee() {
         serveur.programmer(API + "GHSA-A3", Stub.succes("{\"id\":\"GHSA-A3\"}"));
 
-        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), SEUIL_ELEVE).lire("2026-11-21T00:00:00Z|GHSA-A2")) {
+        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), SEUIL_ELEVE).lire("2026-11-21T00:00:00Z|GHSA-A2", () -> { })) {
             assertEquals("{\"id\":\"GHSA-A3\"}", lecture.avis(lecture.entrees().get(0)).content());
         }
 
@@ -179,9 +181,29 @@ class OsvAdvisoryFeedTest {
     void uneArchiveIndisponibleLaisseLApiLireLesAvis() {
         serveur.programmer(API + "GHSA-A1", Stub.succes("{\"id\":\"GHSA-A1\"}"));
 
-        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null)) {
+        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null, () -> { })) {
             assertEquals("{\"id\":\"GHSA-A1\"}", lecture.avis(lecture.entrees().get(0)).content());
         }
+    }
+
+    /** COL-14 : la progression est appelée à chaque ligne d'index, puis à mesure que l'archive est reçue. */
+    @Test
+    void laProgressionSuitLaReceptionDeLIndexEtDeLArchive() throws IOException {
+        serveur.programmer(ARCHIVE, Stub.octets(zip(Map.of("GHSA-A1.json", "{\"id\":\"GHSA-A1\"}"))));
+        AtomicInteger appels = new AtomicInteger();
+        List<Integer> avantLArchive = new ArrayList<>();
+
+        try (AdvisoryFeed.Lecture lecture = feed(List.of("Maven"), 1).lire(null, () -> {
+            appels.incrementAndGet();
+            if (serveur.received(ARCHIVE).isEmpty()) {
+                avantLArchive.add(appels.get());
+            }
+        })) {
+            assertEquals(3, lecture.entrees().size());
+        }
+
+        assertEquals(3, avantLArchive.size(), "une progression par ligne d'index");
+        assertTrue(appels.get() > avantLArchive.size(), "progression pendant le téléchargement de l'archive");
     }
 
     private OsvAdvisoryFeed feed(List<String> ecosystemes, int seuil) {

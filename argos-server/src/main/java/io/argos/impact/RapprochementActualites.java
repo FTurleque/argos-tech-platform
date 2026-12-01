@@ -20,6 +20,7 @@ import org.jboss.logging.Logger;
 
 import io.argos.commun.ContexteBase;
 import io.argos.commun.Conversions;
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.signal.web.ActualiteRecue;
 import io.quarkus.narayana.jta.QuarkusTransaction;
@@ -70,7 +71,7 @@ public class RapprochementActualites {
         }
         try {
             QuarkusTransaction.requiringNew().run(() -> rapprocher(evenement.actualiteId(), evenement.espaceId()));
-        } catch (IllegalStateException | QuarkusTransactionException erreur) {
+        } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "rapprochement de l'actualité %s en échec", evenement.actualiteId());
         }
     }

@@ -25,6 +25,7 @@ import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.Asynchrone;
 import io.argos.testsupport.TestDb;
@@ -58,6 +59,9 @@ class SubscriptionTest {
 
     @Inject
     SourceSynchronizer synchronizer;
+
+    @Inject
+    PassageCorrelation passageCorrelation;
 
     @Inject
     javax.sql.DataSource dataSource;
@@ -99,6 +103,7 @@ class SubscriptionTest {
         String json = Fixtures.osv(id, "2026-11-10T00:00:00Z", ecosystem, name, purl, "0", "9.9.9");
         Fixtures.stubOsv(id, "2026-11-10T00:00:00Z", json);
         synchronizer.synchronize("OSV");
+        passageCorrelation.executer();
         asynchrone.attendre();
     }
 
