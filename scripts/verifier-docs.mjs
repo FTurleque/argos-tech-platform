@@ -202,7 +202,9 @@ const LIGNE_COMMENTAIRE_JAVA = /^\s*(?:\/\/|\/\*|\*)/;
  * facultatifs, un type de retour, puis `nom(`. Un appel (`nom();`, `return nom();`) ou une citation de Javadoc ne compte pas.
  */
 export function methodeDeclaree(source, nom) {
-  const motif = new RegExp(String.raw`^\s*(?:@\w+(?:\([^)]*\))?\s+)*(?!(?:return|new|throw|else)\b)[\w<>\[\],.?][\w<>\[\],.? ]*\s+${nom}\s*\(`);
+  const annotations = String.raw`^\s*(?:@\w+(?:\([^)]*\))?\s+)*`;
+  const typeDeRetour = String.raw`(?!(?:return|new|throw|else)\b)[\w<>\[\],.?][\w<>\[\],.? ]*`;
+  const motif = new RegExp(String.raw`${annotations}${typeDeRetour}\s+${nom}\s*\(`);
   return source.split('\n').some((ligne) => !LIGNE_COMMENTAIRE_JAVA.test(ligne) && motif.test(ligne));
 }
 
@@ -413,8 +415,9 @@ const TACHE_CITEE = String.raw`[Tt]âche\s+(\d+\.\d+)\s+(cochée|décochée)`;
 
 /**
  * Écarts entre les tâches que le registre cite « cochée » ou « décochée » et le `tasks.md` du changement nommé :
- * le changement d'une citation est le dernier chemin `openspec/changes/…` qui la précède dans sa ligne de tableau, son item de liste, son titre ou
- * son paragraphe. `lireTaches(changement)` rend le contenu du `tasks.md`, ou null s'il n'existe pas.
+ * le changement d'une citation est le dernier chemin `openspec/changes/…` qui la précède dans sa ligne de tableau,
+ * son item de liste, son titre ou son paragraphe. `lireTaches(changement)` rend le contenu du `tasks.md`, ou null
+ * s'il n'existe pas.
  */
 export function ecartsTachesCitees(texte, lireTaches) {
   const ecarts = [];
