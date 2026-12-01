@@ -187,7 +187,7 @@ Déploiement unique serveur + IHM (même image, `compose.yaml`). Rupture assumé
 ### D6 — Index des dettes conditionné à la mesure
 
 - **Statut** : [DÉCISION — porteur du projet, 2026-11-29, Q-4]
-- **Choix** : aucun index ni migration dans ce changement ; si la mesure (tâche 4.3) montre que la lecture paginée des dettes d'un espace dégrade la latence, ajouter `dette_version (workspace_id, fin_support_le)` par une migration dont le numéro (premier libre, V34 portant l'index des avis impactants) est réservé à ce moment.
+- **Choix** : aucun index des dettes ni migration pour eux dans ce changement ; si la mesure (tâche 4.3) montre que la lecture paginée des dettes d'un espace dégrade la latence, ajouter `dette_version (workspace_id, fin_support_le)` par une migration dont le numéro (premier libre, V34 portant l'index des avis impactants) est réservé à ce moment.
 - **Justification** : la RLS filtre `workspace_id` et `dette_version_composant` (V27) existe ; aucun besoin mesuré aujourd'hui.
 - **Alternatives écartées** : créer l'index d'emblée ou réserver son numéro dès maintenant — écarté [DÉCISION — porteur du projet, 2026-11-29, Q-4].
 - **Compromis** : un index ajouté après coup demande une tâche et une migration supplémentaires.
