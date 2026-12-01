@@ -57,8 +57,9 @@ test("une méthode déclarée est trouvée, une méthode absente ou seulement co
 
 test("un appel, une citation de Javadoc ou un commentaire de bloc ne valent pas déclaration d'une méthode", () => {
   const source = [
-    'class T {', '  /**', '   * Voir {@link #presente()} et void citee() {}', '   */', '  @Test @DisplayName("x")', '  public void annotee() {', '  }',
-    '  void autre() {', '    presente();', '    return appelee();', '    x = affectee();', '  }', '}',
+    'class T {', '  /**', '   * Voir {@link #presente()} et void citee() {}', '   */',
+    '  @Test @DisplayName("x")', '  public void annotee() {', '  }',
+    '  void autre() {', '    presente();', '    return appelee();', '    resultat = affectee();', '  }', '}',
   ].join('\n');
   assert.equal(methodeDeclaree(source, 'annotee'), true);
   assert.equal(methodeDeclaree(source, 'autre'), true);
@@ -121,8 +122,8 @@ test('une tâche citée sans changement identifiable est un avertissement, une t
 });
 
 test("le changement d'un item de liste ou d'un titre ne s'applique pas à l'item ou au titre suivant", () => {
-  const liste = `- voir ${LIEN}\n- Tâche 3.1 décochée`;
-  assert.deepEqual(ecartsTachesCitees(liste, lireTaches).map((ecart) => [ecart.ligne, ecart.niveau]), [[2, 'avertissement']]);
+  const itemsDeListe = `- voir ${LIEN}\n- Tâche 3.1 décochée`;
+  assert.deepEqual(ecartsTachesCitees(itemsDeListe, lireTaches).map((ecart) => [ecart.ligne, ecart.niveau]), [[2, 'avertissement']]);
   const titres = `# ${LIEN}\n## Tâche 3.1 cochée`;
   assert.deepEqual(ecartsTachesCitees(titres, lireTaches).map((ecart) => [ecart.ligne, ecart.niveau]), [[2, 'avertissement']]);
 });
