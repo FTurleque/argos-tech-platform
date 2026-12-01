@@ -92,4 +92,4 @@ Le texte d'ADR-0018 reste inchangé.
 
 ## Notes
 
-ADR-0018 reste la référence tant que le présent ADR n'est pas accepté ; l'acceptation le marquera **Remplacé**.
+Remplacement d'ADR-0018 effectif à l'acceptation du présent ADR (2026-11-18) ; ADR-0018 porte le statut **Remplacé**.

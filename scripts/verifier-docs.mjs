@@ -2,7 +2,8 @@
 // Contrôle documentaire ARGOS : liens internes et ancres, chemins du dépôt cités en code en ligne, blocs Mermaid,
 // identifiants d'exigences OpenSpec cités dans la documentation, ancres de méthode Java des chemins cités
 // (`Classe.java#methode`), statut des tâches que le registre des spécifications cite cochées ou décochées, « ; » des
-// messages et notes de sequenceDiagram.
+// messages et notes de sequenceDiagram, inventaires d'arc42 (statut des ADR, migrations §8.7, tâches planifiées §8.5 ;
+// scripts/inventaires-docs.mjs).
 // Fichiers contrôlés : README.md de la racine et de chaque sous-projet (dossier de premier niveau qui en a un),
 // Markdown de docs/ et openspec/ (hors modèles du schéma, audits datés et changements archivés). Les changements
 // archivés ne sont lus que pour la règle du « ; » de séquence.
@@ -17,6 +18,10 @@ import { join, dirname, resolve, relative, sep } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import {
+  ecartsMigrations, ecartsStatutsAdr, ecartsTachesPlanifiees, identitesPlanifiees, sectionDe, statutDeFichierAdr,
+  statutsDeIndex, statutsDeSection91,
+} from './inventaires-docs.mjs';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const AVEC_RENDU = process.argv.includes('--rendu');
@@ -442,6 +447,54 @@ function verifierTachesCitees() {
   }
 }
 
+const DOSSIER_ADR = join(RACINE, 'docs', 'architecture', 'adr');
+const ARC42 = join(RACINE, 'docs', 'architecture', 'arc42');
+const DOSSIER_MIGRATIONS = join(RACINE, 'argos-server', 'src', 'main', 'resources', 'db', 'migration');
+const SOURCES_SERVEUR = join(RACINE, 'argos-server', 'src', 'main', 'java');
+
+function fichiersJava(dossier) {
+  return readdirSync(dossier, { withFileTypes: true }).flatMap((entree) => {
+    const chemin = join(dossier, entree.name);
+    if (entree.isDirectory()) return fichiersJava(chemin);
+    return entree.name.endsWith('.java') ? [chemin] : [];
+  });
+}
+
+function signalerEcarts(fichier, ecarts) {
+  for (const ecart of ecarts) erreurs.push(`${rel(fichier)} ${ecart}`);
+}
+
+// Une source d'inventaire absente (fichier ou dossier renommé) est une erreur, jamais un inventaire vide.
+function sourcesPresentes(sources) {
+  const absentes = sources.filter((source) => !existsSync(source));
+  for (const source of absentes) erreurs.push(`source d'inventaire introuvable : ${rel(source)}`);
+  return absentes.length === 0;
+}
+
+// RI-1 : statut de chaque ADR dans son fichier, l'index et arc42 §9.1.
+function verifierStatutsAdr() {
+  const index = join(DOSSIER_ADR, 'README.md');
+  const decisions = join(ARC42, '09-decisions.md');
+  if (!sourcesPresentes([DOSSIER_ADR, index, decisions])) return;
+  const fichiers = readdirSync(DOSSIER_ADR).filter((nom) => /^\d{4}-.+\.md$/.test(nom))
+    .map((nom) => [nom.slice(0, 4), statutDeFichierAdr(readFileSync(join(DOSSIER_ADR, nom), 'utf8'))]);
+  signalerEcarts(decisions, ecartsStatutsAdr({
+    fichiers,
+    index: statutsDeIndex(readFileSync(index, 'utf8')),
+    section: statutsDeSection91(sectionDe(readFileSync(decisions, 'utf8'), '## 9.1 Index', 2)),
+  }));
+}
+
+// RI-2 et RI-3 : migrations (arc42 §8.7) et tâches planifiées (arc42 §8.5).
+function verifierInventairesServeur() {
+  const concepts = join(ARC42, '08-concepts-transverses.md');
+  if (!sourcesPresentes([concepts, DOSSIER_MIGRATIONS, SOURCES_SERVEUR])) return;
+  const texte = readFileSync(concepts, 'utf8');
+  signalerEcarts(concepts, ecartsMigrations(sectionDe(texte, '## 8.7 Persistance', 2), readdirSync(DOSSIER_MIGRATIONS)));
+  const identites = fichiersJava(SOURCES_SERVEUR).flatMap((fichier) => identitesPlanifiees(readFileSync(fichier, 'utf8')));
+  signalerEcarts(concepts, ecartsTachesPlanifiees(sectionDe(texte, '## 8.5 Résilience', 2), [...new Set(identites)]));
+}
+
 function verifierIdentifiants(fichiers) {
   const prefixes = prefixesDeclares();
   if (prefixes.length === 0) return;
@@ -525,6 +578,8 @@ function controler() {
   for (const fichier of listerMarkdown(join(RACINE, ARCHIVES), [])) verifierSequences(fichier, readFileSync(fichier, 'utf8'));
   verifierIdentifiants(fichiers);
   verifierTachesCitees();
+  verifierStatutsAdr();
+  verifierInventairesServeur();
   if (AVEC_RENDU) rendreMermaid();
   afficherRapport(fichiers.length);
   process.exit(erreurs.length === 0 ? 0 : 1);
