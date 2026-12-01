@@ -63,7 +63,7 @@ Non applicable : les comportements complètent des capacités existantes.
 | Seul `/tmp` inscriptible dans le conteneur `argos` | [PROPOSITION] | EXP-12 du changement non archivé `completer-configuration-conteneurs` (« hors des emplacements temporaires déclarés ») |
 | Volume ou propriété dédiée, tmpfs dimensionné, rafraîchissement pendant le téléchargement, garde `RUNNING` | [PROPOSITION] | `/docs/audit/2026-11-28/findings.md`, AUD-PER-30 et AUD-PER-32 (actions) |
 | Tmpfs `/tmp` à 128 Mio, `ARGOS_MEM_LIMIT` à 1 Gio ; trois archives sur disque jusqu'à la fin de la lecture ; rafraîchissement toutes les 5 minutes, expiration à 30 minutes | [DÉCISION] | porteur du projet, 2026-11-29, Q-1, Q-3, Q-4 |
-| Espace disque d'amorçage (environ 3 Gio attendus, trois archives de 1 Gio au plus) | [QUESTION] | Q-2, mesure de l'exploitant sur le NAS |
+| Espace disque d'amorçage : 259 Mio mesurés pour trois archives, 3 Gio au pire (trois archives de 1 Gio au plus) | [EXISTANT] | Q-2 close : mesure du 2026-12-01 sur le poste, aux plafonds du déploiement (conteneur `argos` à 1 Go, `/tmp` en mémoire à 128 Mio), avec les archives OSV réelles de Maven (11 Mio), npm (213 Mio) et PyPI (37 Mio) servies par un miroir local : 267 603 avis lus en 35 min 22 s, mémoire du conteneur au plus 571 Mio, `/tmp` au plus 1 Mio, volume `argos-sync` au plus 259 Mio puis vidé, aucun redémarrage ni arrêt par le noyau ; base `argos` de 1,9 Go et volume `argos-pgdata` de 2,9 Gio après l'amorçage ; le NAS n'est pas mesuré |
 
 ## Écarts constatés
 
@@ -78,7 +78,7 @@ Non applicable : les comportements complètent des capacités existantes.
 - **Contrats d'interface** : aucun changement d'API.
 - **Données et persistance** : aucune migration (V32 non utilisée) ; les conditions s'ajoutent aux requêtes existantes de `sync_run`.
 - **Sécurité, confidentialité, droits** : le volume reste inscriptible par le seul utilisateur d'exécution (1001).
-- **Exploitation et observabilité** : nouveau volume, tmpfs `/tmp` à 128 Mio ; journal d'un fil qui a perdu son traitement ; espace disque à prévoir (environ 3 Gio attendus, à mesurer, Q-2).
+- **Exploitation et observabilité** : nouveau volume, tmpfs `/tmp` à 128 Mio ; journal d'un fil qui a perdu son traitement ; espace disque à prévoir (259 Mio mesurés, 3 Gio au pire, Q-2).
 - **Documentation durable à mettre à jour** : fiches `collecte-avis-securite` et `exploitation-plateforme`, arc42 §6 (synchronisation), §7 (volumes), guide de déploiement.
 - **ADR** : aucun nouveau ; ADR-0039 (Proposé) et ADR-0031 (Accepté) restent applicables.
 
@@ -88,11 +88,11 @@ Complète : concurrence entre traitements, déploiement et mémoire du conteneur
 
 ## Questions ouvertes
 
-Q-1, Q-3 et Q-4 sont tranchées par le porteur du projet le 2026-11-29. Q-2 reste une mesure de l'exploitant, faite pendant la tâche 2.4 ; elle ne bloque pas le changement.
+Q-1, Q-3 et Q-4 sont tranchées par le porteur du projet le 2026-11-29. Q-2 est close par la mesure de la tâche 2.4, faite sur le poste aux plafonds du déploiement.
 
 | ID | Question | Réponse consignée ou statut | Destinataire |
 |---|---|---|---|
 | Q-1 | Quelle taille fixer au tmpfs `/tmp` du conteneur `argos`, et faut-il relever `ARGOS_MEM_LIMIT` en conséquence ? | tranchée [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D2] : `size=128m` ; `ARGOS_MEM_LIMIT` reste à `1g` | porteur du projet |
-| Q-2 | Quel espace disque prévoir pour l'amorçage (trois archives au plus) ? | [QUESTION] ouverte, non bloquante : environ 3 Gio attendus, à confirmer par une mesure sur le NAS pendant la tâche 2.4 | exploitant |
+| Q-2 | Quel espace disque prévoir pour l'amorçage (trois archives au plus) ? | répondue le 2026-12-01 par la tâche 2.4 : mesure du 2026-12-01 sur le poste, aux plafonds du déploiement (conteneur `argos` à 1 Go, `/tmp` en mémoire à 128 Mio), avec les archives OSV réelles de Maven (11 Mio), npm (213 Mio) et PyPI (37 Mio) servies par un miroir local : 267 603 avis lus en 35 min 22 s, mémoire du conteneur au plus 571 Mio, `/tmp` au plus 1 Mio, volume `argos-sync` au plus 259 Mio puis vidé, aucun redémarrage ni arrêt par le noyau ; base `argos` de 1,9 Go et volume `argos-pgdata` de 2,9 Gio après l'amorçage ; une mesure sur le NAS reste possible, non bloquante | exploitant |
 | Q-3 | Garder les trois archives sur disque jusqu'à la fin de la lecture, ou lire et supprimer écosystème par écosystème, avec un curseur par écosystème et une migration (V32) ? | tranchée [DÉCISION — porteur du projet, 2026-11-29, Q-3 ; design.md, D3] : les trois archives restent sur disque jusqu'à la fin de la lecture ; lecture écosystème par écosystème écartée ; `V32` non utilisée | porteur du projet |
 | Q-4 | À quelle cadence rafraîchir le traitement pendant un téléchargement ? | tranchée [DÉCISION — porteur du projet, 2026-11-29, Q-4 ; design.md, D4] : toutes les 5 minutes, `argos.ingestion.running-expiry` restant à `PT30M` | porteur du projet |

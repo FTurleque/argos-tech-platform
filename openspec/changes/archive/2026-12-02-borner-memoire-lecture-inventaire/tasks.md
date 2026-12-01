@@ -3,7 +3,7 @@
 ## 1. Pré-lecture en flux (AUD-PER-38)
 
 - [x] 1.1 `inventory/PlafondsLecture` : ajouter une pré-lecture par analyseur de jetons, avec la même contrainte de profondeur, qui compte l'ensemble défini par INV-3 (SBOM : `components` de la racine et `components` imbriqués des composants comptés ; `package.json` : entrées de `dependencies`). Elle appelle `verifierComposants` à chaque élément, et `readTree` n'est appelé que sous le plafond. Brancher `CycloneDxParser.racine` et `ManifestParser.packageJson` sur cette pré-lecture (D1, INV-1, INV-2, INV-3). Couvre AUD-PER-38 et INV-18-S1, S2, S3, S5. Vérification : `inventory/PlafondsLectureTest` passe avec les cas ajoutés (10 001 composants puis octets invalides : motif du plafond ; imbriqués au-delà du plafond ; `package.json` de 10 001 dépendances puis octets invalides ; concordance au plafond). `inventory/ParseursInventaireTest` passe sans modification. — pré-lecture portée par `inventory.PreLectureComposants`, appelée par `PlafondsLecture.lireJson` ; `PlafondsLectureTest` (12 tests) et `ParseursInventaireTest` passent le 2026-11-30
-- [ ] 1.2 Import depuis une forge : vérifier que le refus par la pré-lecture donne la même issue `REJECTED`, avec le même motif, pour le dépôt concerné, et que les autres dépôts du projet sont importés. Couvre INV-18-S4. Vérification : `chain/BornesImportsTest` (cas `inv17S4` adapté) passe.
+- [x] 1.2 Import depuis une forge : vérifier que le refus par la pré-lecture donne la même issue `REJECTED`, avec le même motif, pour le dépôt concerné, et que les autres dépôts du projet sont importés. Couvre INV-18-S4. Vérification : `chain/BornesImportsTest` (cas `inv17S4` adapté) passe. — état (2026-12-01) : `chain/BornesImportsTest.inv18S4SbomTropRicheDUnDepotRefuseeAvantLaFinDuDocument` passe : une SBOM de forge trop riche et à fin illisible est refusée avec le motif du plafond
 - [x] 1.3 Corriger la Javadoc de `PlafondsLecture` et le commentaire `application.properties:103-105` (D2). Couvre AUD-PER-38. Vérification : relecture. `mvn -B -f argos-server/pom.xml verify` passe (PMD et Checkstyle compris). — Javadoc de `PlafondsLecture` et commentaire d'`application.properties` réécrits ; `mvn -B clean verify` du 2026-11-30 sans erreur de compilation, PMD ni Checkstyle sur ces fichiers
 
 ## 2. Documentation durable
@@ -13,7 +13,7 @@
 ## 3. Vérifications d'intégration
 
 - [x] 3.1 Valider le changement. Vérification : `openspec validate borner-memoire-lecture-inventaire --strict` réussit.
-- [ ] 3.2 Lancer la CI locale du serveur et des outils, et `archgate check`. Vérification : tout est vert.
+- [x] 3.2 Lancer la CI locale du serveur et des outils, et `archgate check`. Vérification : tout est vert. — état (2026-12-01) : `mvn -B -f argos-server/pom.xml clean verify` réussit (1 551 tests, 0 échec, 1 ignoré, 4 tests d'intégration, PMD et seuils JaCoCo tenus) ; `node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"` 106/106, `verifier-docs`, `verifier-nommage`, `verifier-configuration` sans erreur, `archgate check` sans violation
 
 ## Matrice de traçabilité
 

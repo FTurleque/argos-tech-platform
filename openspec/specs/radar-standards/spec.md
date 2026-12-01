@@ -69,7 +69,7 @@ Source : dossier v2.4 §8.2 (type STANDARD). Statut : [EXIGENCE].
 
 ### Requirement: RAD-07 Enregistrement d'un standard sans erreur différée
 Le système DOIT (MUST) refuser par une erreur de saisie (400) une clé de technologie mal encodée, sans rien modifier, et DOIT (MUST) confirmer une modification enregistrée du référentiel sans attendre son annonce (RAD-06) ; un échec de l'annonce NE DOIT PAS (MUST NOT) changer la réponse et est journalisé avec sa cause.
-Source : AUD-QUA-20 ; AUD-ARC-09 ; RAD-01-S2 ; RAD-06 ; arc42 §8.5 ; ADR-0039 (Proposé). Statut : [PROPOSITION].
+Source : AUD-QUA-20 ; AUD-ARC-09 ; RAD-01-S2 ; RAD-06 ; arc42 §8.5 ; ADR-0039 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: RAD-07-S1 Clé mal encodée
 - **GIVEN** un administrateur de l'espace

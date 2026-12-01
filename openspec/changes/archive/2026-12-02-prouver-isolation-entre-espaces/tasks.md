@@ -25,7 +25,7 @@ production modifié ; une fuite découverte part dans un changement correctif.
 ## 4. Vérifications d'intégration
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate prouver-isolation-entre-espaces --strict` réussit — preuve : `openspec validate prouver-isolation-entre-espaces --strict` réussit
-- [ ] 4.2 Non-régression : `mvn -B -f argos-server/pom.xml clean verify` en intégration continue (suite Docker), aucune fuite constatée ou chaque fuite consignée avec son changement correctif — vérification : exécution du workflow liée dans ce fichier
+- [x] 4.2 Non-régression : `mvn -B -f argos-server/pom.xml clean verify` en intégration continue (suite Docker), aucune fuite constatée ou chaque fuite consignée avec son changement correctif — vérification : exécution du workflow liée dans ce fichier — état (2026-12-01) : job « Serveur » vert sur le commit de fusion de la #101 ([exécution](https://github.com/FTurleque/argos-tech-platform/actions/runs/46600727743)) ; le job « Client desktop » de cette exécution est en échec pour la faille `cross-spawn` (GHSA-ghv9-86vm-4v8m), corrigée ensuite par la #104 ; les autres jobs sont verts
 
 ## Résultat des matrices
 
