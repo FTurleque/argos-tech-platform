@@ -19,6 +19,8 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
 import org.eclipse.microprofile.openapi.annotations.Operation;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
+import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
@@ -53,13 +55,19 @@ public class SubscriptionResource {
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Crée un abonnement TEAM (administrateur de l'espace) ou PERSONAL (appelant)")
+    @APIResponse(responseCode = "201", description = "Abonnement créé",
+            content = @Content(schema = @Schema(implementation = SubscriptionService.Subscription.class)))
+    @APIResponse(responseCode = "400", description = "Attribut manquant ou invalide, nommé dans l'erreur")
+    @APIResponse(responseCode = "401", description = "Non authentifié")
+    @APIResponse(responseCode = "403", description = "Abonnement TEAM : membre non administrateur (refus journalisé)")
+    @APIResponse(responseCode = "404", description = "Abonnement TEAM : espace inconnu ou dont l'appelant n'est pas membre")
     public Response create(CreateSubscription body) {
         Caller caller = access.authenticated();
         CreateSubscription payload = body == null ? new CreateSubscription(null, null, null, null, null, null) : body;
         boolean team = payload.scope() != null && "TEAM".equals(payload.scope().strip().toUpperCase(Locale.ROOT));
-        if (team && payload.espaceEquipeId() != null && !caller.adminOf(payload.espaceEquipeId())) {
-            // Création d'un abonnement TEAM réservée à l'administrateur de l'espace (ABO-06).
-            throw access.forbidden();
+        if (team && payload.espaceEquipeId() != null) {
+            // Réservé à l'administrateur de l'espace (ABO-06) : 404 au non-membre, 403 au membre d'un autre rôle (ABO-09).
+            access.administrator(payload.espaceEquipeId());
         }
         SubscriptionRequest request = new SubscriptionRequest(payload.scope(), team ? payload.espaceEquipeId() : null,
                 team ? null : caller.accountId(), payload.filters(), payload.channel(), payload.frequency(), payload.mandatory());

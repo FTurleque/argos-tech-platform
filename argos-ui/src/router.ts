@@ -4,6 +4,7 @@ import AffichageView from './views/AffichageView.vue'
 import AlertesView from './views/AlertesView.vue'
 import CompteNonCreeView from './views/CompteNonCreeView.vue'
 import ConnexionView from './views/ConnexionView.vue'
+import IntegriteImpactsView from './views/IntegriteImpactsView.vue'
 import InventaireView from './views/InventaireView.vue'
 import RechercheView from './views/RechercheView.vue'
 import ReglagesPosteView from './views/ReglagesPosteView.vue'
@@ -35,6 +36,7 @@ const VUES_PUBLIQUES: readonly VueAdressee[] = [
 const VUES_PROTEGEES: readonly VueAdressee[] = [
   [AffichageView, { affichage: '/affichage' }],
   [AlertesView, { alertes: '/alertes', alerte: '/alertes/:id' }],
+  [IntegriteImpactsView, { 'integrite-impacts': '/exploitation/integrite' }],
   [InventaireView, { inventaire: '/inventaire', 'inventaire-projet': '/inventaire/:id' }],
   [ReglagesPosteView, { poste: '/poste' }],
   [RechercheView, { recherche: '/recherche', 'vue-recherche': '/recherche/vues/:id' }],

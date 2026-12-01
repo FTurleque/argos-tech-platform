@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // Page des dettes de version d'un espace (RAD-05, PERF-04) : total de l'espace, dettes de la page et pagination.
 // Composant de présentation, sans appel réseau : la vue lit la page et en demande une autre par l'événement `page`.
-// Valeurs issues des inventaires rendues comme texte, par interpolation. Les boutons de pagination restent
-// focalisables à la première et à la dernière page (`aria-disabled`) : le focus clavier n'est jamais perdu.
+// Valeurs issues des inventaires rendues comme texte, par interpolation.
 import { computed } from 'vue'
 import type { PageDettes } from '../api/radar'
+import PaginationListe from './PaginationListe.vue'
 
 const props = defineProps<{
   page: PageDettes
@@ -16,13 +16,6 @@ const emit = defineEmits<{ page: [numero: number] }>()
 
 const pages = computed(() => Math.max(1, Math.ceil(props.page.total / Math.max(1, props.page.size))))
 const synthese = computed(() => (props.page.total === 1 ? '1 dette de version.' : `${props.page.total} dettes de version.`))
-const premiere = computed(() => props.page.page <= 0)
-const derniere = computed(() => props.page.page >= pages.value - 1)
-
-function aller(numero: number, bloque: boolean): void {
-  if (bloque || props.chargement) return
-  emit('page', numero)
-}
 </script>
 
 <template>
@@ -39,31 +32,13 @@ function aller(numero: number, bloque: boolean): void {
         </span>
       </li>
     </ul>
-    <nav v-if="pages > 1" class="pagination" aria-label="Pagination des dettes de version">
-      <button
-        type="button"
-        class="secondary"
-        data-page="precedente"
-        :aria-disabled="premiere || chargement ? 'true' : undefined"
-        @click="aller(page.page - 1, premiere)"
-      >
-        Page précédente
-      </button>
-      <span data-champ="position-dettes">Page {{ page.page + 1 }} sur {{ pages }}</span>
-      <button
-        type="button"
-        class="secondary"
-        data-page="suivante"
-        :aria-disabled="derniere || chargement ? 'true' : undefined"
-        @click="aller(page.page + 1, derniere)"
-      >
-        Page suivante
-      </button>
-    </nav>
+    <PaginationListe
+      :page="page.page"
+      :pages="pages"
+      :chargement="chargement"
+      libelle="Pagination des dettes de version"
+      champ="position-dettes"
+      @page="(numero) => emit('page', numero)"
+    />
   </template>
 </template>
-
-<style scoped>
-.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.5rem; }
-.pagination button[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
-</style>
