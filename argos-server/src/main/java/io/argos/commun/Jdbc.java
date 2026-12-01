@@ -68,16 +68,26 @@ public class Jdbc {
     }
 
     private static void lier(PreparedStatement requete, int position, Object valeur) throws SQLException {
-        if (valeur instanceof Tableau tableau) {
-            Array tableauSql = requete.getConnection().createArrayOf(tableau.typeElement(), tableau.valeurs().toArray());
-            try {
-                requete.setArray(position, tableauSql);
-            } finally {
-                // Le pilote PostgreSQL lit la valeur à la liaison : le tableau est libéré aussitôt.
-                tableauSql.free();
+        if (valeur instanceof Tableau tableauALier) {
+            // Le pilote PostgreSQL lit la valeur à la liaison : le tableau est libéré aussitôt.
+            try (TableauSql tableauSql = TableauSql.creer(requete.getConnection(), tableauALier)) {
+                requete.setArray(position, tableauSql.valeur());
             }
         } else {
             requete.setObject(position, valeur);
+        }
+    }
+
+    /** Tableau SQL d'une liaison, libéré à la fermeture. */
+    private record TableauSql(Array valeur) implements AutoCloseable {
+
+        static TableauSql creer(Connection connexion, Tableau tableauALier) throws SQLException {
+            return new TableauSql(connexion.createArrayOf(tableauALier.typeElement(), tableauALier.valeurs().toArray()));
+        }
+
+        @Override
+        public void close() throws SQLException {
+            valeur.free();
         }
     }
 
