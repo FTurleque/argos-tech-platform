@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DefaultValue;
 import jakarta.ws.rs.GET;
@@ -26,6 +27,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import io.argos.alerting.RappelsRadar;
 import io.argos.api.security.Access;
 import io.argos.commun.securite.Caller;
+import io.argos.catalog.standard.LecturesReferentiel;
 import io.argos.catalog.standard.ReferentielEspace;
 import io.argos.catalog.standard.SaisieStandard;
 import io.argos.horloge.LectureHeure;
@@ -33,6 +35,8 @@ import io.argos.impact.RadarProjets;
 import io.argos.releaseradar.CalendrierSorties;
 import io.argos.releaseradar.CyclesDeVie;
 import io.argos.commun.DonneeInvalide;
+import io.argos.commun.Page;
+import io.argos.commun.Pagination;
 
 /**
  * Référentiel des standards et radar des sorties d'un espace (RAD-01 à RAD-06). Les membres de l'espace
@@ -76,6 +80,9 @@ public class RadarResource {
     ReferentielEspace referentiel;
 
     @Inject
+    LecturesReferentiel lectures;
+
+    @Inject
     CalendrierSorties calendrier;
 
     @Inject
@@ -86,8 +93,6 @@ public class RadarResource {
 
     @Inject
     RappelsRadar rappels;
-
-    /** Fuseau de la tâche quotidienne : le radar et les rappels comptent les jours de la même façon. */
 
     @GET
     @Path("/standards")
@@ -121,40 +126,48 @@ public class RadarResource {
     @GET
     @Path("/standards/historique")
     @Operation(summary = "Historique d'une technologie du référentiel (membres)")
-    @APIResponse(responseCode = "200", description = "Valeurs successives, de la plus récente à la plus ancienne")
+    @APIResponse(responseCode = "200", description = "Page des valeurs successives, de la plus récente à la plus ancienne")
+    @APIResponse(responseCode = "400", description = "Paramètre cle manquant, ou page ou size non entier")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "404", description = "Espace inconnu ou dont l'appelant n'est pas membre")
-    public List<ReferentielEspace.Version> historique(@PathParam("espaceId") UUID espaceId, @QueryParam("cle") String cle) {
+    public Page<ReferentielEspace.Version> historique(@PathParam("espaceId") UUID espaceId, @QueryParam("cle") String cle,
+            @BeanParam DemandePage demande) {
+        Pagination pagination = demande.pagination();
         Caller caller = access.member(espaceId);
         if (cle == null || cle.isBlank()) {
             throw new DonneeInvalide("CHAMP_MANQUANT", "Le paramètre cle est obligatoire.", "cle");
         }
-        return referentiel.historique(caller.accountId(), espaceId, cle.strip());
+        return lectures.historique(caller.accountId(), espaceId, cle.strip(), pagination);
     }
 
     @GET
     @Path("/suggestions")
     @Operation(summary = "Suggestions de l'IA pour le référentiel, en attente d'abord (membres)")
-    @APIResponse(responseCode = "200", description = "Suggestions et leur état")
+    @APIResponse(responseCode = "200", description = "Page des suggestions et de leur état, avec le nombre en attente")
+    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier (DONNEE_INVALIDE)")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "404", description = "Espace inconnu ou dont l'appelant n'est pas membre")
-    public List<ReferentielEspace.Suggestion> suggestions(@PathParam("espaceId") UUID espaceId) {
+    public LecturesReferentiel.PageSuggestions suggestions(@PathParam("espaceId") UUID espaceId,
+            @BeanParam DemandePage demande) {
+        Pagination pagination = demande.pagination();
         Caller caller = access.member(espaceId);
-        return referentiel.suggestions(caller.accountId(), espaceId);
+        return lectures.suggestions(caller.accountId(), espaceId, pagination);
     }
 
     @POST
     @Path("/suggestions/{suggestionId}/decision")
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Accepte ou rejette une suggestion en attente (administrateur de l'espace)")
-    @APIResponse(responseCode = "200", description = "Décision enregistrée ; acceptée, la suggestion est appliquée au référentiel")
-    @APIResponse(responseCode = "400", description = "Décision inconnue ou entrée résultante invalide")
+    @APIResponse(responseCode = "200", description = "Décision enregistrée (acceptée, la suggestion est appliquée au"
+            + " référentiel) et page demandée des suggestions")
+    @APIResponse(responseCode = "400", description = "Décision inconnue, entrée invalide, ou page ou size non entier")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Membre non administrateur de l'espace")
     @APIResponse(responseCode = "404", description = "Espace ou suggestion introuvable")
     @APIResponse(responseCode = "409", description = "Suggestion déjà décidée")
-    public List<ReferentielEspace.Suggestion> decider(@PathParam("espaceId") UUID espaceId,
-            @PathParam("suggestionId") UUID suggestionId, CorpsDecision corps) {
+    public LecturesReferentiel.PageSuggestions decider(@PathParam("espaceId") UUID espaceId,
+            @PathParam("suggestionId") UUID suggestionId, CorpsDecision corps, @BeanParam DemandePage demande) {
+        Pagination pagination = demande.pagination();
         Caller caller = access.administrator(espaceId);
         String decision = corps == null || corps.decision() == null ? "" : corps.decision().strip().toUpperCase(Locale.ROOT);
         if (!Set.of("ACCEPTER", "REJETER").contains(decision)) {
@@ -162,7 +175,7 @@ public class RadarResource {
         }
         referentiel.decider(caller.accountId(), espaceId, suggestionId,
                 new ReferentielEspace.Decision("ACCEPTER".equals(decision), corps.responsable(), corps.dateRevue()));
-        return referentiel.suggestions(caller.accountId(), espaceId);
+        return lectures.suggestions(caller.accountId(), espaceId, pagination);
     }
 
     @GET
@@ -197,12 +210,15 @@ public class RadarResource {
     @GET
     @Path("/dettes")
     @Operation(summary = "Impacts « dette de version » des projets de l'espace (membres)")
-    @APIResponse(responseCode = "200", description = "Composants en fin de support, avec la version standard de l'espace")
+    @APIResponse(responseCode = "200", description = "Page des composants en fin de support, avec la version standard de"
+            + " l'espace, triée par fin de support, projet, technologie puis identifiant")
+    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier (DONNEE_INVALIDE)")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "404", description = "Espace inconnu ou dont l'appelant n'est pas membre")
-    public List<RadarProjets.DetteVersion> dettes(@PathParam("espaceId") UUID espaceId) {
+    public Page<RadarProjets.DetteVersion> dettes(@PathParam("espaceId") UUID espaceId, @BeanParam DemandePage demande) {
+        Pagination pagination = demande.pagination();
         Caller caller = access.member(espaceId);
-        return radar.dettes(caller.accountId(), espaceId);
+        return radar.dettes(caller.accountId(), espaceId, pagination);
     }
 
     @GET

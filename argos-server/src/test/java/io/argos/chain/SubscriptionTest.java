@@ -139,15 +139,29 @@ class SubscriptionTest {
                 .then().statusCode(201).body("ownerWorkspaceId", equalTo(espaceRh.toString()));
     }
 
+    /** ABO-09-S1 : le non-membre reçoit 404, pour un espace existant ou inconnu ; refus journalisés, rien de créé. */
+    @Test
+    void abo09S1NonMembreRecoitIntrouvable() {
+        UUID compte = Api.compte("marc");
+
+        for (UUID vise : List.of(espaceRh, UUID.randomUUID())) {
+            as("marc").body(team(vise, JAVA, true)).when().post("/api/v1/subscriptions").then().statusCode(404);
+        }
+
+        assertEquals(2, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ?"
+                + " AND ressource = 'POST /api/v1/subscriptions' AND motif = 'NON_MEMBRE'", compte));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
     @Test
     void abo03S1NouveauMembreHeriteDuSocleTeam() {
         publish("GHSA-JAVA", "Maven", "org.exemple:lib", "pkg:maven/org.exemple/lib");
         as("karim").body(team(espaceRh, JAVA, true)).when().post("/api/v1/subscriptions").then().statusCode(201);
 
         Api.compte("lina");
-        as("lina").when().get("/api/v1/me/watch").then().statusCode(200).body("$", empty());
+        as("lina").when().get("/api/v1/me/watch").then().statusCode(200).body("items", empty()).body("total", equalTo(0));
         membre("lina", espaceRh);
-        as("lina").when().get("/api/v1/me/watch").then().statusCode(200).body("externalId", hasItem("GHSA-JAVA"));
+        as("lina").when().get("/api/v1/me/watch").then().statusCode(200).body("items.externalId", hasItem("GHSA-JAVA"));
     }
 
     @Test
@@ -157,7 +171,7 @@ class SubscriptionTest {
         as("marc").body(personal("[{\"type\":\"TECHNOLOGY\",\"value\":\"Rust\"}]"))
                 .when().post("/api/v1/subscriptions").then().statusCode(201);
 
-        as("marc").when().get("/api/v1/me/watch").then().statusCode(200).body("externalId", hasItem("GHSA-RUST"));
+        as("marc").when().get("/api/v1/me/watch").then().statusCode(200).body("items.externalId", hasItem("GHSA-RUST"));
     }
 
     @Test
@@ -175,8 +189,8 @@ class SubscriptionTest {
                 + projetPaie + "\"}]")).when().post("/api/v1/subscriptions").then().statusCode(201);
 
         as("nina").when().get("/api/v1/me/watch").then().statusCode(200)
-                .body("externalId", hasItem("GHSA-RUST2"))
-                .body("find { it.externalId == 'GHSA-RUST2' }.impacts", hasSize(0));
+                .body("items.externalId", hasItem("GHSA-RUST2"))
+                .body("items.find { it.externalId == 'GHSA-RUST2' }.impacts", hasSize(0));
         // Les droits de nina sont inchangés : l'impact du projet de l'espace Paie reste inaccessible.
         UUID impact = baseDeTest.uuid("SELECT id FROM project_impact");
         as("nina").when().get("/api/v1/impacts/" + impact).then().statusCode(404);
@@ -184,7 +198,7 @@ class SubscriptionTest {
         // Un membre de l'espace Paie voit l'impact.
         as("oscar").body(personal(RUST)).when().post("/api/v1/subscriptions").then().statusCode(201);
         as("oscar").when().get("/api/v1/me/watch").then().statusCode(200)
-                .body("find { it.externalId == 'GHSA-RUST2' }.impacts", hasSize(1));
+                .body("items.find { it.externalId == 'GHSA-RUST2' }.impacts", hasSize(1));
     }
 
     @Test

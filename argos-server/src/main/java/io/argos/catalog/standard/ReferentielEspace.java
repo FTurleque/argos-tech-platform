@@ -109,22 +109,6 @@ public class ReferentielEspace {
         return bilan.entree();
     }
 
-    /** Historique d'une technologie, du plus récent au plus ancien ; vide si elle est absente. */
-    public List<Version> historique(UUID compteId, UUID espaceId, String cle) {
-        return base.executer(new Contexte(compteId, null, espaceId), connexion -> Jdbc.lister(connexion, """
-                SELECT h.statut, h.version_recommandee, h.responsable, h.justification, h.date_revue, h.origine,
-                       h.modifie_par, h.modifie_le
-                FROM standard_historique h JOIN standard_technologie s ON s.id = h.standard_id
-                WHERE s.espace_id = ? AND s.cle = ? ORDER BY h.modifie_le DESC, h.id
-                """, Jdbc.parametres(espaceId, cle), ReferentielEspace::version));
-    }
-
-    private static Version version(ResultSet resultat) throws SQLException {
-        return new Version(ReferentielStandards.Statut.valueOf(resultat.getString(1)), resultat.getString(2),
-                resultat.getString(3), resultat.getString(4), resultat.getObject(5, LocalDate.class), resultat.getString(6),
-                resultat.getObject(7, UUID.class), Conversions.instant(resultat, 8));
-    }
-
     /**
      * Enregistre une suggestion de l'IA en attente de décision (RAD-02-S2, RAD-08). Traitement technique : le
      * référentiel n'est ni lu ni modifié ; la suggestion n'a d'effet qu'acceptée par un administrateur. Une
@@ -151,22 +135,6 @@ public class ReferentielEspace {
     public boolean suggestionEnAttente(UUID espaceId, String cle) {
         return jdbc.unique("SELECT 1 FROM standard_suggestion WHERE espace_id = ? AND cle = ? AND etat = 'EN_ATTENTE'",
                 Jdbc.parametres(espaceId, cle), resultat -> resultat.getInt(1)).isPresent();
-    }
-
-    /** Suggestions de l'espace, en attente d'abord. */
-    public List<Suggestion> suggestions(UUID compteId, UUID espaceId) {
-        return base.executer(new Contexte(compteId, null, espaceId), connexion -> Jdbc.lister(connexion, """
-                SELECT id, espace_id, cle, statut, version_recommandee, justification, origine, etat, cree_le, decide_le
-                FROM standard_suggestion WHERE espace_id = ?
-                ORDER BY (etat = 'EN_ATTENTE') DESC, cree_le DESC, id
-                """, Jdbc.parametres(espaceId), ReferentielEspace::suggestion));
-    }
-
-    private static Suggestion suggestion(ResultSet resultat) throws SQLException {
-        return new Suggestion(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class), resultat.getString(3),
-                ReferentielStandards.Statut.valueOf(resultat.getString(4)), resultat.getString(5), resultat.getString(6),
-                resultat.getString(7), resultat.getString(8), Conversions.instant(resultat, 9),
-                Conversions.instant(resultat, 10));
     }
 
     /**
@@ -281,10 +249,8 @@ public class ReferentielEspace {
     }
 
     private static Suggestion lireSuggestion(Connection connexion, UUID espaceId, UUID suggestionId) {
-        Suggestion lue = Jdbc.unique(connexion, """
-                SELECT id, espace_id, cle, statut, version_recommandee, justification, origine, etat, cree_le, decide_le
-                FROM standard_suggestion WHERE id = ? AND espace_id = ?
-                """, Jdbc.parametres(suggestionId, espaceId), ReferentielEspace::suggestion)
+        Suggestion lue = Jdbc.unique(connexion, LecturesReferentiel.SUGGESTION_PAR_ID,
+                Jdbc.parametres(suggestionId, espaceId), LecturesReferentiel::suggestion)
                 .orElseThrow(() -> new Introuvable("Aucune suggestion de cet espace ne porte cet identifiant."));
         if (!"EN_ATTENTE".equals(lue.etat())) {
             throw new RegleViolee("SUGGESTION_DECIDEE", "La suggestion n'est plus en attente.");

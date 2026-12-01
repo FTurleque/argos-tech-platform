@@ -4,7 +4,7 @@
 
 ### Requirement: COR-11 Résolution automatique d'un impact devenu sans objet
 Le système DOIT (MUST) passer à `résolu`, avec l'auteur « système » et un motif, un impact `ouvert` ou `confirmé` qu'une nouvelle corrélation ne vérifie plus, et le conserver consultable pendant la durée de conservation des impacts résolus (EXP-26) ; il NE DOIT PAS (MUST NOT) modifier l'état d'un impact `écarté`. Un impact `résolu` de nouveau vérifié DOIT (MUST) repasser `ouvert`.
-Source : décisions J4 et J5 du porteur du projet (2026-11-19) ; arc42 §4.2 (P3) ; AUD-PER-35 (/docs/audit/2026-11-28/findings.md) ; durée de conservation : DÉCISION — porteur du projet, 2026-11-29, Q-3. Statut : [PROPOSITION].
+Source : J4, J5 ; arc42 §4.2 ; AUD-PER-35 ; Q-3 (porteur, 2026-11-29). Statut : [PROPOSITION].
 
 #### Scenario: COR-11-S1 Composant retiré de l'inventaire
 - **GIVEN** un impact `confirmé` sur `pkg:npm/exemple@1.5.0` d'un projet

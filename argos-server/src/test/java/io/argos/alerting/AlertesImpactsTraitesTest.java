@@ -1,27 +1,38 @@
 package io.argos.alerting;
 
 import static org.hamcrest.Matchers.empty;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
+import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.logging.Handler;
+import java.util.logging.LogRecord;
+import java.util.logging.Logger;
 
 import jakarta.inject.Inject;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.commun.ErreurBase;
+import io.argos.commun.Jdbc;
 import io.argos.impact.CorrelationEngine;
+import io.argos.impact.ImpactsTraites;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.DataSourceEnPanne;
+import io.argos.testsupport.Substitution;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
@@ -79,6 +90,9 @@ class AlertesImpactsTraitesTest {
 
     @Inject
     MockMailbox mailbox;
+
+    @Inject
+    AlertesSansObjet alertesSansObjet;
 
     private UUID espace;
     private int versionAvis;
@@ -223,5 +237,49 @@ class AlertesImpactsTraitesTest {
         assertEquals(0, alertes("DAILY", null, null));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM resume_element"), "élément retiré du résumé");
         assertTrue(mailbox.getMailsSentTo("jules@argos.test").isEmpty());
+    }
+
+    /** Retient les traces d'erreur émises par un journal, le temps d'un test. */
+    private static final class Traces extends Handler {
+
+        private final List<LogRecord> erreurs = new ArrayList<>();
+
+        @Override
+        public void publish(LogRecord trace) {
+            if (trace.getThrown() != null) {
+                erreurs.add(trace);
+            }
+        }
+
+        @Override
+        public void flush() {
+            // Rien à vider : les traces sont gardées en mémoire.
+        }
+
+        @Override
+        public void close() {
+            // Rien à libérer.
+        }
+    }
+
+    /**
+     * Frontière d'erreur de l'observateur (arc42 §8.5) : une panne d'accès aux données pendant l'annulation est
+     * journalisée avec sa cause et ne remonte pas au traitement des impacts, déjà validé.
+     */
+    @Test
+    void panneDAccesAuxDonneesJournaliseeSansRemonter() {
+        Jdbc enPanne = new Jdbc();
+        Substitution.remplacer(enPanne, "dataSource", DataSourceEnPanne.creer());
+        Logger journal = Logger.getLogger(AlertesSansObjet.class.getName());
+        Traces traces = new Traces();
+        journal.addHandler(traces);
+        try (Substitution substitution = Substitution.remplacer(alertesSansObjet, "jdbc", enPanne)) {
+            assertDoesNotThrow(() -> alertesSansObjet.surImpactsTraites(new ImpactsTraites(UUID.randomUUID())));
+        } finally {
+            journal.removeHandler(traces);
+        }
+
+        assertEquals(1, traces.erreurs.size());
+        assertInstanceOf(ErreurBase.class, traces.erreurs.get(0).getThrown());
     }
 }

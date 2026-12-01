@@ -194,7 +194,7 @@ Aucune cible chiffrée dans les sources. Mesure : `docker stats` du conteneur `a
 
 Voir proposal.md, « Écarts constatés ».
 
-- D5 : un traitement expiré repris sous le même identifiant garderait l'état `RUNNING`, et la garde ne distinguerait pas le premier fil du nouveau (COL-14-S2). `SyncStore.startOrResume` clôt donc le traitement `RUNNING` expiré (`FAILED`, motif « traitement expiré, remplacé par un nouveau lancement ») et le lancement en ouvre un autre, qui reprend depuis le curseur ; la reprise au démarrage (`RETRYABLE`, aucun fil vivant) garde son identifiant.
+- D5 : un traitement expiré repris sous le même identifiant garderait l'état `RUNNING`, et la garde ne distinguerait pas le premier fil du nouveau (COL-14-S2). `SyncStore.startOrResume` clôt donc le traitement `RUNNING` expiré (`FAILED`, motif « traitement expiré, remplacé par un nouveau lancement ») et le lancement en ouvre un autre, qui reprend depuis le curseur ; la reprise au démarrage (`RETRYABLE`, aucun fil vivant) garde son identifiant. [DÉCISION — porteur du projet, 2026-12-01]
 
 ## Stratégie de vérification
 

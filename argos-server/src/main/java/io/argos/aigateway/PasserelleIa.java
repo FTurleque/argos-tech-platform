@@ -191,8 +191,9 @@ public class PasserelleIa {
     }
 
     /**
-     * Réponse brute du modèle ; vide s'il est indisponible. Le quota réservé est restitué quand la demande n'a
-     * pas été transmise au modèle.
+     * Réponse brute du modèle ; vide s'il est indisponible ou si l'appel est interrompu. Après une panne du
+     * fournisseur, le quota réservé est restitué quand la demande n'a pas atteint le modèle ; après une
+     * interruption, il reste compté, que la demande ait été transmise ou non.
      */
     private Optional<FournisseurModele.Reponse> appelerModele(DemandeIa demande, PromptIa prompt, String modele,
             List<EntreeIa> filtrees) {

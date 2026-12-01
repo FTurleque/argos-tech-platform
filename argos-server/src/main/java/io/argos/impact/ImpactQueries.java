@@ -106,12 +106,13 @@ public class ImpactQueries {
             """;
 
     private static final String JOINTURES = """
-            JOIN signal s ON s.id = i.signal_id
-            JOIN project p ON p.id = i.project_id
-            LEFT JOIN component c ON c.id = i.component_id
+            JOIN signal_public s ON s.id = i.signal_id
+            JOIN projet_public p ON p.id = i.project_id
+            LEFT JOIN composant_public c ON c.id = i.component_id
             """;
 
-    private static final String SELECT = COLONNES + "FROM project_impact i\n" + JOINTURES;
+    /** Colonnes et jointures d'une vue d'impact ({@link #view}), sans clause {@code WHERE}. */
+    static final String SELECT = COLONNES + "FROM project_impact i\n" + JOINTURES;
 
     /**
      * Impacts actifs les plus récents, lus espace par espace : chaque branche suit l'index partiel
@@ -230,23 +231,6 @@ public class ImpactQueries {
         });
     }
 
-    /** Impacts actifs d'un projet, vides si le projet n'appartient à aucun des espaces donnés. */
-    @Transactional
-    public List<ImpactView> forProject(UUID projectId, UUID accountId, Set<UUID> espaces) {
-        return forProject(projectId, accountId, espaces, EtatImpact.ACTIFS);
-    }
-
-    /** Impacts d'un projet aux états donnés (COR-12-S2), vides si le projet n'appartient à aucun des espaces donnés. */
-    @Transactional
-    public List<ImpactView> forProject(UUID projectId, UUID accountId, Set<UUID> espaces, Set<EtatImpact> etats) {
-        if (espaces.isEmpty()) {
-            return new ArrayList<>();
-        }
-        return sousLeCompte(accountId, "lecture des impacts impossible", connexion -> Jdbc.lister(connexion, SELECT
-                + " WHERE i.project_id = ? AND i.workspace_id = ANY (?) AND i.state = ANY (?)"
-                + " ORDER BY i.created_at, i.id", Jdbc.parametres(projectId, uuids(espaces), etats(etats)), ImpactQueries::view));
-    }
-
     /** Impacts actifs les plus récents des espaces donnés (« Ma veille », serveur MCP {@code get_security_alerts}). */
     @Transactional
     public List<ImpactView> pourEspaces(UUID accountId, Set<UUID> espaces, int limit) {
@@ -277,13 +261,13 @@ public class ImpactQueries {
     public IntegrityReport integrity() {
         String sql = """
                 SELECT count(*),
-                       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM signal s WHERE s.id = i.signal_id)),
-                       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM project p WHERE p.id = i.project_id)),
+                       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM signal_public s WHERE s.id = i.signal_id)),
+                       count(*) FILTER (WHERE NOT EXISTS (SELECT 1 FROM projet_public p WHERE p.id = i.project_id)),
                        count(*) FILTER (WHERE i.state NOT IN ('RESOLU', 'ECARTE')
-                                         AND NOT EXISTS (SELECT 1 FROM component c WHERE c.id = i.component_id)),
+                                         AND NOT EXISTS (SELECT 1 FROM composant_public c WHERE c.id = i.component_id)),
                        count(*) FILTER (WHERE i.method IS NULL OR i.method = ''),
                        count(*) FILTER (WHERE i.provenance IS NULL OR i.provenance = '{}'::jsonb
-                                         OR NOT EXISTS (SELECT 1 FROM signal_version v WHERE v.id = i.signal_version_id))
+                                         OR NOT EXISTS (SELECT 1 FROM signal_version_public v WHERE v.id = i.signal_version_id))
                 FROM project_impact i
                 """;
         return jdbc.unique(sql, Jdbc.sansParametre(), resultat -> new IntegrityReport(resultat.getLong(1),
@@ -326,7 +310,7 @@ public class ImpactQueries {
         }
     }
 
-    private static ImpactView view(ResultSet resultat) throws SQLException {
+    static ImpactView view(ResultSet resultat) throws SQLException {
         return new ImpactView(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class), resultat.getString(3),
                 resultat.getString(4), resultat.getString(5), resultat.getObject(6, UUID.class), resultat.getObject(7, UUID.class),
                 resultat.getString(8), resultat.getObject(9, UUID.class), resultat.getObject(10, UUID.class), resultat.getString(11),

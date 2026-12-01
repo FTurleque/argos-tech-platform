@@ -34,13 +34,13 @@ public class ProjetsConcernes {
 
     /** Projets visibles touchés par les avis : identifiants des avis, espaces de l'appelant. */
     private static final String PROJETS_DES_SIGNAUX = """
-            SELECT DISTINCT i.signal_id, p.id, p.name FROM project_impact i JOIN project p ON p.id = i.project_id
+            SELECT DISTINCT i.signal_id, p.id, p.name FROM project_impact i JOIN projet_public p ON p.id = i.project_id
             WHERE i.signal_id = ANY (?) AND i.workspace_id = ANY (?) ORDER BY p.name, p.id
             """;
 
     /** Projets visibles touchés par les actualités : identifiants des actualités, espaces de l'appelant. */
     private static final String PROJETS_DES_ACTUALITES = """
-            SELECT DISTINCT ai.actualite_id, p.id, p.name FROM actualite_impact ai JOIN project p ON p.id = ai.project_id
+            SELECT DISTINCT ai.actualite_id, p.id, p.name FROM actualite_impact ai JOIN projet_public p ON p.id = ai.project_id
             WHERE ai.actualite_id = ANY (?) AND ai.workspace_id = ANY (?) ORDER BY p.name, p.id
             """;
 

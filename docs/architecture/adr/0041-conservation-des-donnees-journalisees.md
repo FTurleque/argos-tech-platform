@@ -70,6 +70,7 @@ Proposition : **option A**.
 ## Conséquences neutres / compromis
 
 - Les historiques métier attachés à une entité vivante (transitions d'un impact, historiques des standards et des fiches) disparaissent avec leur entité. Ils ne sont pas purgés par durée.
+- Restent sans durée, parce qu'elles portent une idempotence ou une décision humaine : les alertes immédiates envoyées, les rappels et annonces du radar, les impacts écartés ou résolus par un utilisateur.
 - `PurgeActivite` reste une tâche distincte : durée en mois, deux tables liées.
 
 ## Méthode de validation
@@ -80,7 +81,7 @@ Proposition : **option A**.
 
 ## Traçabilité
 
-- **Exigences** : EXP-17, ACC-15
+- **Exigences** : EXP-17, EXP-26, ACC-15
 - **Scénarios qualité** : arc42 §10
 - **Diagrammes** : `openspec/changes/archive/2026-11-27-retenir-importer-et-paginer/design.md` (DC-1, DC-2)
 - **Fichiers source** : `argos-server/src/main/java/io/argos/conservation/`

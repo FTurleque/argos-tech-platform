@@ -17,6 +17,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.inventory.StatutImport;
+import io.argos.commun.Pagination;
+import io.argos.impact.EtatImpact;
 import io.argos.impact.ImpactQueries;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.ImportPlanifie;
@@ -100,7 +102,8 @@ class RecorrelationImportTest {
     }
 
     private List<ImpactQueries.ImpactView> ouverts(UUID projet) {
-        return impacts.forProject(projet, Api.compte("alice"), Set.of(espace));
+        return impacts.forProject(projet, Api.compte("alice"), Set.of(espace), EtatImpact.ACTIFS, Pagination.PREMIERE)
+                .items();
     }
 
     private boolean marqueur(UUID projet) {

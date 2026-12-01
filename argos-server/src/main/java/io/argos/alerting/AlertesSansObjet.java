@@ -13,6 +13,7 @@ import org.jboss.logging.Logger;
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.narayana.jta.QuarkusTransactionException;
 
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.impact.ImpactsTraites;
 
@@ -37,9 +38,9 @@ public class AlertesSansObjet {
      */
     static final String SANS_OBJET = """
             a.nature = 'IMMEDIATE' AND a.etat = 'EN_ATTENTE'
-            AND EXISTS (SELECT 1 FROM project_impact i JOIN appartenance ap ON ap.espace_id = i.workspace_id
+            AND EXISTS (SELECT 1 FROM impact_etat_public i JOIN appartenance_public ap ON ap.espace_id = i.workspace_id
                         WHERE i.signal_id = a.signal_id AND ap.compte_id = a.compte_id)
-            AND NOT EXISTS (SELECT 1 FROM project_impact i JOIN appartenance ap ON ap.espace_id = i.workspace_id
+            AND NOT EXISTS (SELECT 1 FROM impact_etat_public i JOIN appartenance_public ap ON ap.espace_id = i.workspace_id
                             WHERE i.signal_id = a.signal_id AND ap.compte_id = a.compte_id
                               AND i.state IN ('OUVERT', 'CONFIRME'))
             """;
@@ -62,7 +63,7 @@ public class AlertesSansObjet {
     private void annulerOuJournaliser(UUID signalId) {
         try {
             annuler(signalId);
-        } catch (QuarkusTransactionException erreur) {
+        } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "annulation des alertes sans objet du signal %s en échec", signalId);
         }
     }

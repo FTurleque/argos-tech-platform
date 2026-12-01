@@ -58,6 +58,17 @@ export interface DetteVersion {
   creeLe: string
 }
 
+/** Page des dettes de version d'un espace (schéma `PageDetteVersion`), au format des listes paginées (ADR-0040). */
+export interface PageDettes {
+  items: DetteVersion[]
+  /** Numéro de page, à partir de 0. */
+  page: number
+  /** Taille de page appliquée par le serveur. */
+  size: number
+  /** Nombre total de dettes de l'espace. */
+  total: number
+}
+
 /** Entrée du référentiel de l'espace (schéma `EntreeReferentiel`). */
 export interface EntreeReferentiel {
   id: string
@@ -73,7 +84,7 @@ export interface EntreeReferentiel {
   modifieLe: string
 }
 
-/** Suggestion de l'IA pour le référentiel (schéma `Suggestion`) ; `etat` : `EN_ATTENTE`, `ACCEPTEE` ou `REFUSEE`. */
+/** Suggestion de l'IA pour le référentiel (schéma `Suggestion`) ; `etat` : `EN_ATTENTE`, `ACCEPTEE` ou `REJETEE`. */
 export interface SuggestionReferentiel {
   id: string
   espaceId: string
@@ -85,6 +96,19 @@ export interface SuggestionReferentiel {
   etat: string
   creeLe: string
   decideLe: string | null
+}
+
+/** Page des suggestions d'un espace (schéma `PageSuggestions`), au format des listes paginées : en attente d'abord. */
+export interface PageSuggestions {
+  items: SuggestionReferentiel[]
+  /** Numéro de page, à partir de 0. */
+  page: number
+  /** Taille de page appliquée par le serveur. */
+  size: number
+  /** Nombre total de suggestions de l'espace. */
+  total: number
+  /** Nombre de suggestions de l'espace qui attendent une décision. */
+  enAttente: number
 }
 
 /** Décision d'un administrateur sur une suggestion en attente. */
@@ -102,10 +126,10 @@ export function fetchEcheances(espaceId: string, horizon: Horizon, signal?: Abor
   )
 }
 
-/** Dettes de version des projets de l'espace. */
-export function fetchDettes(espaceId: string, signal?: AbortSignal): Promise<DetteVersion[]> {
+/** Page des dettes de version des projets de l'espace ; `page` à partir de 0. */
+export function fetchDettes(espaceId: string, page: number, signal?: AbortSignal): Promise<PageDettes> {
   return avecIdentifiants(ESPACE, [espaceId], ([espace]) =>
-    appelerApi<DetteVersion[]>(`/api/v1/radar/espaces/${espace}/dettes`, { signal }),
+    appelerApi<PageDettes>(`/api/v1/radar/espaces/${espace}/dettes?page=${encodeURIComponent(page)}`, { signal }),
   )
 }
 
@@ -116,24 +140,25 @@ export function fetchStandards(espaceId: string, signal?: AbortSignal): Promise<
   )
 }
 
-/** Suggestions de l'IA, en attente d'abord. */
-export function fetchSuggestions(espaceId: string, signal?: AbortSignal): Promise<SuggestionReferentiel[]> {
+/** Page des suggestions de l'IA, en attente d'abord ; `page` à partir de 0. */
+export function fetchSuggestions(espaceId: string, page: number, signal?: AbortSignal): Promise<PageSuggestions> {
   return avecIdentifiants(ESPACE, [espaceId], ([espace]) =>
-    appelerApi<SuggestionReferentiel[]>(`/api/v1/radar/espaces/${espace}/suggestions`, { signal }),
+    appelerApi<PageSuggestions>(`/api/v1/radar/espaces/${espace}/suggestions?page=${encodeURIComponent(page)}`, { signal }),
   )
 }
 
-/** Accepte ou rejette une suggestion en attente ; renvoie les suggestions de l'espace après la décision. */
+/** Accepte ou rejette une suggestion en attente ; renvoie la page `page` des suggestions après la décision. */
 export function deciderSuggestion(
   espaceId: string,
   suggestionId: string,
   decision: DecisionSuggestion,
-): Promise<SuggestionReferentiel[]> {
+  page: number,
+): Promise<PageSuggestions> {
   const demande: DemandeDecision = { decision }
   return avecIdentifiants("Identifiant d'espace ou de suggestion", [espaceId, suggestionId], ([espace, suggestion]) =>
-    appelerApi<SuggestionReferentiel[]>(`/api/v1/radar/espaces/${espace}/suggestions/${suggestion}/decision`, {
-      methode: 'POST',
-      corps: demande,
-    }),
+    appelerApi<PageSuggestions>(
+      `/api/v1/radar/espaces/${espace}/suggestions/${suggestion}/decision?page=${encodeURIComponent(page)}`,
+      { methode: 'POST', corps: demande },
+    ),
   )
 }

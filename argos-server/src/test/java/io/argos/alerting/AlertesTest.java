@@ -364,7 +364,7 @@ class AlertesTest {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM resume_element WHERE signal_id = ?", signal));
         Api.enTantQue("alice").when().get("/api/v1/me/watch")
                 .then().statusCode(200)
-                .body("find { it.signalId == '" + signal + "' }.impacts[0].level", equalTo("A_VERIFIER"));
+                .body("items.find { it.signalId == '" + signal + "' }.impacts[0].level", equalTo("A_VERIFIER"));
     }
 
     @Test

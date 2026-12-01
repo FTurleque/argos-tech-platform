@@ -18,7 +18,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.commun.Pagination;
+import io.argos.impact.AvisImpactants;
+import io.argos.impact.EtatImpact;
 import io.argos.impact.ImpactQueries;
+import io.argos.impact.ImpactsDUnProjet;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.InventoryQueries;
 import io.argos.inventory.InventoryService;
@@ -61,6 +64,12 @@ class CloisonnementMcpTest {
 
     @Inject
     ImpactQueries impacts;
+
+    @Inject
+    ImpactsDUnProjet impactsDuProjet;
+
+    @Inject
+    AvisImpactants avisImpactants;
 
     private UUID espaceA;
     private UUID espaceB;
@@ -146,7 +155,12 @@ class CloisonnementMcpTest {
     void rlsSousLeRoleApplicatif() {
         UUID lina = Api.compte("lina");
         assertTrue(impacts.pourEspaces(lina, Set.of(espaceB), 50).isEmpty());
-        assertTrue(impacts.forProject(projetP, lina, Set.of(espaceB)).isEmpty());
+        assertTrue(impacts.forProject(projetP, lina, Set.of(espaceB), EtatImpact.ACTIFS, Pagination.PREMIERE).items().isEmpty());
+        assertTrue(impactsDuProjet.recents(projetP, lina, Set.of(espaceB), 50).isEmpty());
+        assertTrue(impactsDuProjet.decompteParNiveau(projetP, lina, Set.of(espaceB)).isEmpty());
+        assertTrue(impactsDuProjet.signauxImpactant(projetP, lina, Set.of(espaceB), 50).isEmpty());
+        assertTrue(avisImpactants.premiers(lina, Set.of(espaceB), 50).isEmpty());
+        assertEquals(0, avisImpactants.compterHors(lina, Set.of(espaceB), Set.of()));
         assertFalse(ProjetsVisibles.duCompte(lina, inventaireQueries).anyMatch(projet -> projet.id().equals(projetP)));
         assertTrue(inventaireQueries.inventory(projetP, lina, Pagination.PREMIERE).isEmpty());
         assertTrue(inventaireQueries.clesDePaquets(projetP, lina).isEmpty());
@@ -154,6 +168,11 @@ class CloisonnementMcpTest {
 
         UUID marc = Api.compte("marc");
         assertEquals(1, impacts.pourEspaces(marc, Set.of(espaceB), 50).size());
+        assertEquals(1, impactsDuProjet.recents(projetP, marc, Set.of(espaceB), 50).size());
+        assertEquals(List.of(signal), impactsDuProjet.signauxImpactant(projetP, marc, Set.of(espaceB), 50));
+        assertEquals(List.of(signal), avisImpactants.premiers(marc, Set.of(espaceB), 50).stream()
+                .map(AvisImpactants.Avis::signalId).toList());
+        assertEquals(0, avisImpactants.compterHors(marc, Set.of(espaceB), Set.of(signal)));
         assertTrue(ProjetsVisibles.duCompte(marc, inventaireQueries).anyMatch(projet -> projet.id().equals(projetP)));
         assertEquals(1, inventaireQueries.summary(projetP, marc).orElseThrow().componentCount());
         assertFalse(espaceA.equals(espaceB));

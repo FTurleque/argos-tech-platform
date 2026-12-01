@@ -27,9 +27,11 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.commun.Pagination;
 import io.argos.impact.StatutAnalyse;
 import io.argos.impact.ComplementaryAnalysis;
 import io.argos.impact.CorrelationEngine;
+import io.argos.impact.EtatImpact;
 import io.argos.impact.ImpactQueries;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.InventoryService;
@@ -437,7 +439,7 @@ class CorrelationTest {
         assertEquals(1, page.total());
         assertEquals(projetA, page.items().get(0).projectId());
         assertEquals(1, impacts.forSignals(List.of(signal), alice, perimetreErrone).size());
-        assertTrue(impacts.forProject(projetB, alice, perimetreErrone).isEmpty());
+        assertTrue(impacts.forProject(projetB, alice, perimetreErrone, EtatImpact.ACTIFS, Pagination.PREMIERE).items().isEmpty());
         assertTrue(impacts.find(impactB, Api.compte("jules"), Set.of(spaceB)).isPresent(), "un membre de l'espace B le voit");
         assertEquals("argos_app", rolePendantUneLecture(alice));
     }
@@ -465,7 +467,7 @@ class CorrelationTest {
 
     private String rolePendantUneLecture(UUID compte) {
         return io.quarkus.narayana.jta.QuarkusTransaction.requiringNew().call(() -> {
-            impacts.forProject(UUID.randomUUID(), compte, Set.of(spaceA));
+            impacts.forProject(UUID.randomUUID(), compte, Set.of(spaceA), EtatImpact.ACTIFS, Pagination.PREMIERE);
             try (Connection connexion = dataSource.getConnection(); Statement requete = connexion.createStatement()) {
                 return string(requete, "SELECT current_user");
             }

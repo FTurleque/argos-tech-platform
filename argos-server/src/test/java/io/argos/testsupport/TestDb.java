@@ -147,6 +147,16 @@ public class TestDb {
         return table;
     }
 
+    /** Retire des index et rend leurs définitions : les rejouer par {@link #exec} les remet. */
+    public List<String> retirerIndex(List<String> index) {
+        List<String> definitions = new ArrayList<>();
+        for (String nom : index) {
+            definitions.add(string("SELECT pg_get_indexdef(?::regclass)", nom));
+            exec("DROP INDEX " + identifiant(nom));
+        }
+        return definitions;
+    }
+
     /** Instruction, avec ou sans paramètres liés. */
     public void exec(String sql, Object... parametres) {
         try (Connection connection = connexionProprietaire();

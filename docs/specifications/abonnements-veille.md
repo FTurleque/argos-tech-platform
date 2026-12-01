@@ -39,6 +39,8 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 | Entrée : demande d'abonnement | portée, propriétaire, filtres, canal, fréquence, obligatoire/facultatif | tous obligatoires (ABO-01, ABO-02) | [PROPOSITION] |
 | Sortie : abonnement | attributs, date de création, état | état `actif` ou `suspendu` [DÉCISION — porteur du projet, 2026-11-19 ; J7, Q-ABO-1] (ABO-07) ; dans le code `ACTIVE` / `SUSPENDED` [EXISTANT — `V18__automatisation_collecte_et_abonnements.sql`, les anciens `INACTIVE` y deviennent `SUSPENDED`] | [PROPOSITION] |
 | Sortie : veille de l'utilisateur | éléments filtrés par ses abonnements et par ses droits | ABO-05 | [PROPOSITION] |
+| Page de la veille par abonnements (`GET /api/v1/me/watch?page=&size=`) | `{items, page, size, total}` : avis retenus triés par date de modification décroissante puis identifiant, avec les abonnements qui les ont retenus et les impacts visibles | 50 par défaut, de 1 à 200 ; valeur non entière : 400 `DONNEE_INVALIDE` (PERF-04) | [PROPOSITION] — `paginer-listes-restantes` |
+| Signaux retenus par abonnement | les critères `TECHNOLOGY`, `PACKAGE` et `SOURCE` d'un abonnement retiennent ensemble au plus 100 signaux ; chaque filtre `PROJECT` en retient au plus 100, les plus récemment modifiés parmi ceux qui impactent activement le projet | un projet hors des espaces de l'appelant ne retient rien (PERF-05) | [PROPOSITION] — `paginer-listes-restantes` |
 
 ## Règles métier
 
@@ -52,6 +54,7 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 | Un abonnement n'accorde aucun droit | ABO-05 | baseline v2.4 §4 ; arc42 §5.5 règle 6 | [PROPOSITION] |
 | Un abonnement est actif ou suspendu ; suspendre conserve les critères et arrête les notifications ; réactiver les rétablit sans rejouer la période de suspension ; propriétaire d'un `PERSONAL`, administrateur de l'espace d'un `TEAM` | ABO-07 | décision J7 du porteur du projet, 2026-11-19 ; droits et absence de rejeu : propositions P-4, P-8 du changement | [PROPOSITION] — `automatiser-chaine-veille` ; implémentée et vérifiée le 2026-11-19 (`SubscriptionTest`) |
 | La suppression est distincte de la suspension : définitive, critères et retraits compris | ABO-08 | décision J7 du porteur du projet, 2026-11-19 | [PROPOSITION] — `automatiser-chaine-veille` ; implémentée et vérifiée le 2026-11-19 (`SubscriptionTest`) |
+| La création d'un abonnement `TEAM` répond 404 à un non-membre de l'espace, que l'espace existe ou non, et 403 à un membre non administrateur ; refus journalisé, rien n'est créé | ABO-09 | convention des refus (`comptes-acces`) ; [DÉCISION — porteur du projet, 2026-12-01] | [PROPOSITION] — [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/appliquer-arbitrages-sprints-2-3/proposal.md) |
 
 ## Droits d'accès et restrictions
 
@@ -155,6 +158,7 @@ Un abonnement suspendu garde ses critères, son canal et sa fréquence, et ne pr
 ## Critères d'acceptation
 
 - Scénarios `ABO-01-S1` à `ABO-06-S3` de la spec.
+- Scénarios `ABO-09-S1` et `ABO-09-S2` de [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/appliquer-arbitrages-sprints-2-3/specs/abonnements-veille/spec.md).
 - Test automatisé inter-espaces demandé par ADR-0016 (méthode de validation).
 
 ## Interprétations introduites par un changement
@@ -184,3 +188,5 @@ Interprétations validées par le porteur du projet le 2026-11-16 [DÉCISION].
 ## Traçabilité
 
 Voir la matrice du changement : [`tasks.md`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md#matrice-de-traçabilité). Les scénarios ABO-01-S1 à ABO-06-S3 sont vérifiés par `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` ; l'invariant INV-D7 par `argos-server/src/test/java/io/argos/architecture/SubscriptionIsolationTest.java`. Dans le code, une équipe est un espace (ADR-0016, « espace d'équipe ») et l'état d'un abonnement vaut `ACTIVE` ou `SUSPENDED` depuis la migration V18 (décision J7 du 2026-11-19, Q-ABO-1 levée) ; le premier choix reste soumis à Q-ABO-2. ABO-07 et ABO-08 : matrice du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité) ; vérifiés le 2026-11-19 par `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` (ABO-07-S1 à S4, ABO-08-S1 à S3, RLS sous `argos_app`), `architecture/SubscriptionIsolationTest.java`, `chain/MigrationV18Test.java` et `argos-ui/tests/abonnements.test.mjs`.
+
+ABO-09 : `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` (non-membre et membre non administrateur) et `argos-server/src/test/resources/securite/matrice-isolation.tsv`.

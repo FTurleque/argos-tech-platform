@@ -154,32 +154,43 @@ Tous les modules métier dépendent de `commun` (ADR-0037) ; seules quelques ar�
 
 ### 5.3.1 Propriété des tables
 
-Chaque table et chaque vue des migrations a un module propriétaire : lui seul l'écrit. `ProprieteTablesTest` porte la même
-table (« ajouter d'abord au test, puis à arc42 ») et vérifie que le SQL d'un module ne cite que ses tables, celles d'un module
-dont il peut dépendre (§5.6) ou une vue publiée par leur propriétaire ; les préférences d'un utilisateur ne se lisent que par
-le service de `workspace`.
+Chaque table et chaque vue des migrations a un module propriétaire : lui seul l'écrit. Une lecture étrangère passe par un
+service de lecture du propriétaire ou par une vue qu'il publie
+([ADR-0037](../adr/0037-noyau-commun-du-serveur.md)). `ProprieteTablesTest` porte la même table (« ajouter d'abord au test,
+puis à arc42 ») et vérifie sur le SQL de chaque module qu'il n'écrit (`INSERT INTO`, `UPDATE`, `DELETE FROM`) que ses
+tables et ne lit que ses tables ou une vue publiée ; les préférences d'un utilisateur ne se lisent que par le service de
+`workspace`.
 
 | Module propriétaire | Tables et vues |
 |---|---|
-| workspace | `compte`, `espace`, `appartenance`, `invitation`, `subscription`, `subscription_opt_out`, `suivi_profil`, `suivi_rappels`, `workspace_preference_utilisateur`, `workspace_vue`, vue `compte_nom_public` |
+| workspace | `compte`, `espace`, `appartenance`, `invitation`, `subscription`, `subscription_opt_out`, `suivi_profil`, `suivi_rappels`, `workspace_preference_utilisateur`, `workspace_vue`, vues `compte_nom_public`, `appartenance_public`, `compte_courriel_public`, `espace_nom_public` |
 | catalog | `domaine_metier`, `expert_domaine`, `regle_dictionnaire`, `standard_technologie`, `standard_suggestion`, `standard_historique` |
-| inventory | `project`, `project_repository`, `inventory`, `repository_inventory`, `component`, `component_occurrence`, `inventory_import_failure` |
-| signal | `signal`, `signal_alias`, `signal_package`, `signal_version`, `actualite`, `actualite_source`, `source_web`, `source_profil`, `opportunite` |
+| inventory | `project`, `project_repository`, `inventory`, `repository_inventory`, `component`, `component_occurrence`, `inventory_import_failure`, vues `projet_public`, `composant_public` |
+| signal | `signal`, `signal_alias`, `signal_package`, `signal_version`, `actualite`, `actualite_source`, `source_web`, `source_profil`, `opportunite`, vues `signal_public`, `signal_paquet_public`, `signal_version_public`, `actualite_public` |
 | vulnintel | `enrichment`, `enrichissement_attente` |
 | releaseradar | `cycle_vie`, `cycle_vie_produit` |
 | regintel | `texte_officiel`, `fiche_reglementaire`, `fiche_domaine`, `fiche_historique`, `reg_source`, `reg_parametres`, `reg_collecte_jour` |
-| impact | `project_impact`, `project_impact_transition`, `actualite_impact`, `dette_version`, `correlation_attente` |
+| impact | `project_impact`, `project_impact_transition`, `actualite_impact`, `dette_version`, `correlation_attente`, vues `impact_etat_public`, `impact_version_citee_public` |
 | alerting | `alerte`, `resume_element`, `radar_parametres` |
 | projectintel | `activite_collecte`, `activite_compteur`, `activite_jalon` |
 | aigateway | `ia_prompt`, `ia_quota_jour` |
 | audit | `ia_appel`, `mcp_appel`, `refus_acces` |
 | ingestion | `source`, `sync_run`, `sync_attempt`, `sync_cursor`, `ingestion_failure`, `ops_event` |
 
-Lectures croisées autorisées (le module lecteur dépend du propriétaire, §5.6) : `alerting` lit `appartenance`, `compte` et
-`project_impact` ; `catalog` lit `compte` ; `impact` lit `actualite`, `signal`, `signal_package`, `signal_version`, `project` et
-`component` ; `inventory` lit `espace` ; `regintel` lit `domaine_metier` ; `vulnintel` lit `signal_alias`. `impact` lit le nom
-des comptes par la vue `compte_nom_public`, publiée par `workspace` (migration V23) ; `catalog` lit les appartenances par
-`workspace.LectureMembres` et `alerting` lit les préférences par `workspace.preference.PreferencesService`.
+Lectures étrangères, par module lecteur (migrations V23, V31 et V33 pour les vues) :
+
+| Lecteur | Vues publiées lues | Services de lecture employés |
+|---|---|---|
+| impact | `signal_public`, `signal_paquet_public`, `signal_version_public`, `actualite_public` (`signal`) ; `projet_public`, `composant_public` (`inventory`) ; `compte_nom_public` (`workspace`) | `signal.SignalQueries`, `inventory.InventoryQueries` |
+| signal | `impact_version_citee_public` (`impact`) | — |
+| alerting | `appartenance_public`, `compte_courriel_public` (`workspace`) ; `impact_etat_public` (`impact`) | `workspace.preference.PreferencesService` |
+| inventory | `espace_nom_public` (`workspace`) | `workspace.LectureMembres` |
+| catalog | — | `workspace.LectureMembres` (rôles, courriels) |
+| regintel | — | `catalog.dictionnaire.LectureDomaines` |
+| vulnintel | — | `signal.SignalQueries` (signaux à alias CVE, alias d'un signal) |
+
+Une jointure, une sous-requête `EXISTS` ou une réservation verrouillée passe par une vue, qui garde une seule instruction
+SQL dans la transaction ; une recherche isolée passe par un service.
 
 ## 5.4 Personnalisation
 

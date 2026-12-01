@@ -33,7 +33,7 @@ record MatriceIsolation(List<Ligne> lignes, Map<String, String> exclusions) {
      * Appel d'une opération sur un objet réel.
      *
      * @param operation « MÉTHODE /chemin » du document OpenAPI
-     * @param objet     sorte d'objet visé
+     * @param sorteObjet sorte d'objet visé
      * @param chemin    chemin et paramètres de requête, avec les repères du jeu
      * @param corps     corps JSON avec les repères du jeu, vide sans corps
      * @param temoin    rôle autorisé qui rejoue le même appel, vide pour un chemin croisé entre deux espaces
@@ -41,7 +41,7 @@ record MatriceIsolation(List<Ligne> lignes, Map<String, String> exclusions) {
      * @param refuses   rôles qui ne doivent pas atteindre l'objet
      * @param code      code attendu pour ces rôles
      */
-    record Ligne(String operation, String objet, String chemin, String corps, String temoin, int codeTemoin,
+    record Ligne(String operation, String sorteObjet, String chemin, String corps, String temoin, int codeTemoin,
             List<String> refuses, int code) {
 
         String methode() {
@@ -53,7 +53,7 @@ record MatriceIsolation(List<Ligne> lignes, Map<String, String> exclusions) {
         }
 
         String intitule() {
-            return operation + " [" + objet + "] " + chemin;
+            return operation + " [" + sorteObjet + "] " + chemin;
         }
     }
 
