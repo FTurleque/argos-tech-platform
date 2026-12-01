@@ -139,6 +139,20 @@ class SubscriptionTest {
                 .then().statusCode(201).body("ownerWorkspaceId", equalTo(espaceRh.toString()));
     }
 
+    /** ABO-09-S1 : le non-membre reçoit 404, pour un espace existant ou inconnu ; refus journalisés, rien de créé. */
+    @Test
+    void abo09S1NonMembreRecoitIntrouvable() {
+        UUID compte = Api.compte("marc");
+
+        for (UUID vise : List.of(espaceRh, UUID.randomUUID())) {
+            as("marc").body(team(vise, JAVA, true)).when().post("/api/v1/subscriptions").then().statusCode(404);
+        }
+
+        assertEquals(2, baseDeTest.count("SELECT count(*) FROM refus_acces WHERE compte_id = ?"
+                + " AND ressource = 'POST /api/v1/subscriptions' AND motif = 'NON_MEMBRE'", compte));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
     @Test
     void abo03S1NouveauMembreHeriteDuSocleTeam() {
         publish("GHSA-JAVA", "Maven", "org.exemple:lib", "pkg:maven/org.exemple/lib");
