@@ -9,4 +9,4 @@ Une fois un lot revérifié (suites complètes, e2e, licences), pousser la branc
 
 **Why:** l'utilisateur veut un flux continu de lots sans attendre une validation intermédiaire pour le push et la PR.
 
-**How to apply:** ne pas poser la question « pousser ? » après la revérification ; suivre le gate SonarCloud par Auto-fix pendant que le lot suivant tourne ; la règle de branche n'exige pas le job E2E, attendre qu'il soit vert avant d'activer la fusion automatique. Contraintes inchangées : gratuit, licences permissives (voir [[cycle-lots-argos]]).
+**How to apply:** ne pas poser la question « pousser ? » après la revérification ; suivre le gate SonarCloud par Auto-fix pendant que le lot suivant tourne ; la règle de branche exige les contrôles de la CI, E2E compris, et une branche à jour de `main` : mettre la branche à jour puis activer la fusion automatique. Contraintes inchangées : gratuit, licences permissives (voir [[cycle-lots-argos]]).

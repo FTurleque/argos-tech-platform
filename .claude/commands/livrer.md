@@ -17,4 +17,4 @@ Livrer la branche courante. Titre proposé : $ARGUMENTS
 
 Fusion automatique, méthode « merge » (décision du porteur, 2026-11-30), puis ménage des branches et du worktree.
 
-La règle de la branche `main` n'exige pas le job « E2E et accessibilité sur l'image construite » : n'active la fusion automatique qu'une fois ce job vert. Un contrôle en échec se corrige dans le code, jamais en le contournant.
+La règle « Protect main » exige une branche à jour et les contrôles de la CI, job « E2E et accessibilité sur l'image construite » compris (arc42 §8.11) : la fusion automatique les attend. Un contrôle en échec se corrige dans le code, jamais en le contournant.
