@@ -39,6 +39,8 @@ Exclus :
 - Tout avis juridique.
 - L'écran de l'IHM web : la capacité est exposée par l'API REST et le serveur MCP.
 
+[DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/typer-contrat-ihm-openapi/design.md)] `/api/v1/reglementaire` est une API seule, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
+
 ## Préconditions et déclencheurs
 
 Domaines, règles et experts configurés dans l'espace (aucun dictionnaire type : Q-4). Collecte quotidienne à 06:30 (`argos.reglementaire.collecte.cron`) des trois derniers jours (`argos.reglementaire.relecture-jours`) et des jours manqués, rappels à 07:15 (`argos.reglementaire.rappels.cron`), fuseau `argos.alerting.fuseau`.

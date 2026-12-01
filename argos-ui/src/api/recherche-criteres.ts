@@ -146,7 +146,12 @@ export function parametresPage(page = 0, taille = TAILLE_PAGE): URLSearchParams 
 }
 
 /** Corps de `POST /api/v1/vues` (schéma `NouvelleVue`). */
-export function corpsNouvelleVue(nom: string, criteres: CriteresRecherche): { nom: string; criteres: CriteresRecherche } {
+export interface NouvelleVue {
+  nom: string
+  criteres: CriteresRecherche
+}
+
+export function corpsNouvelleVue(nom: string, criteres: CriteresRecherche): NouvelleVue {
   return { nom: nom.trim(), criteres }
 }
 
@@ -190,8 +195,8 @@ export function annonceResultats(total: number, page: number, taille: number, pl
   return pages > 1 ? `${nombre}, page ${page + 1} sur ${pages}.` : `${nombre}.`
 }
 
-/** Projet cité par un résultat (schéma `ProjetVise`). */
-export interface ProjetConnu {
+/** Projet visible de l'appelant cité par un résultat (schéma `ProjetVise`). */
+export interface ProjetVise {
   projetId: string
   projet: string | null
 }
@@ -200,8 +205,8 @@ export interface ProjetConnu {
  * Projets proposés dans le filtre : ceux déjà connus, complétés par ceux des résultats, sans doublon,
  * triés par nom. L'API n'expose pas la liste des projets de l'utilisateur.
  */
-export function projetsConnus(connus: ReadonlyArray<ProjetConnu>, nouveaux: ReadonlyArray<ProjetConnu>): ProjetConnu[] {
-  const parId = new Map<string, ProjetConnu>()
+export function projetsConnus(connus: ReadonlyArray<ProjetVise>, nouveaux: ReadonlyArray<ProjetVise>): ProjetVise[] {
+  const parId = new Map<string, ProjetVise>()
   for (const projet of [...connus, ...nouveaux]) {
     if (!estUuid(projet.projetId)) continue
     const deja = parId.get(projet.projetId)

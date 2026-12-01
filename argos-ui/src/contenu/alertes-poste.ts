@@ -1,6 +1,6 @@
 // Suivi des alertes du poste dans la couche contenu (changement notifier-sur-le-poste :
-// NOT-01, NOT-03, NOT-06). Module pur, sans autre import que les statuts HTTP partagés : testé
-// directement par `node --test`.
+// NOT-01, NOT-03, NOT-06). Module pur, sans autre import exécuté que les statuts HTTP partagés (les types
+// du client sont effacés à l'exécution) : testé directement par `node --test`.
 //
 // Contrat serveur (`alertes-digests`, `AlertesResource`) : le client lit les alertes du canal
 // DESKTOP à l'état EN_ATTENTE, les présente, puis confirme leur remise (POST .../remise). Une alerte
@@ -14,24 +14,19 @@
 // nomme souvent le composant touché, et une notification ne nomme aucun projet ni composant
 // (NOT-05-S1). Seuls l'identifiant, la gravité et le nombre de projets sont transmis au poste.
 
+import type { AlerteVue, ProjetAlerte } from '../api/client.ts'
 import { nonAutorise } from '../api/statuts-http.ts'
 
-/** Élément d'une alerte tel que le renvoie le serveur (schéma `ContenuAlerte.Element`), réduit. */
+/** Élément d'une alerte, réduit aux projets qu'il cite. */
 export interface ElementAlerte {
-  readonly projets?: ReadonlyArray<{ readonly id?: string; readonly nom?: string | null }>
+  readonly projets?: ReadonlyArray<Readonly<Partial<Pick<ProjetAlerte, 'id' | 'nom'>>>>
 }
 
-/** Alerte telle que la renvoie `GET /api/v1/alertes` (schéma `AlerteVue`), réduite à l'utile. */
-export interface AlerteRecue {
-  readonly id: string
-  readonly nature: string
-  readonly canal: string
-  readonly etat: string
-  readonly titre: string
-  readonly gravite: string | null
-  readonly contenu?: { readonly elements?: ReadonlyArray<ElementAlerte> } | null
-  readonly creeLe?: string
-}
+/** Alerte de `GET /api/v1/alertes`, réduite à l'utile : vue dérivée de `AlerteVue`. */
+export type AlerteRecue = Readonly<Pick<AlerteVue, 'id' | 'nature' | 'canal' | 'etat' | 'titre' | 'gravite'>> &
+  Readonly<Partial<Pick<AlerteVue, 'creeLe'>>> & {
+    readonly contenu?: { readonly elements?: ReadonlyArray<ElementAlerte> } | null
+  }
 
 /** Ce qui est transmis au poste pour une notification : rien d'autre (NOT-05). */
 export interface AlertePoste {
