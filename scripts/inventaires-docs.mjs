@@ -112,14 +112,14 @@ export function ecartsMigrations(sectionPersistance, nomsDeFichiers) {
 
 /** RI-3 : identités `@Scheduled` sans ligne dans la section §8.5, lignes sans identité ou répétées, décompte annoncé faux. */
 export function ecartsTachesPlanifiees(sectionResilience, identites) {
-  const tableau = sectionDe(sectionResilience, '### Tâches planifiées', 3);
-  const lignes = [...tableau.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map((ligne) => ligne[1]);
+  const sectionDesTaches = sectionDe(sectionResilience, '### Tâches planifiées', 3);
+  const lignes = [...sectionDesTaches.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map((ligne) => ligne[1]);
   const ecarts = [
     ...identites.filter((identite) => !lignes.includes(identite)).map((identite) => `tâche ${identite} sans ligne en §8.5`),
     ...lignes.filter((identite) => !identites.includes(identite)).map((identite) => `ligne ${identite} de §8.5 sans @Scheduled`),
     ...doublons(lignes).map((identite) => `ligne ${identite} répétée en §8.5`),
   ].sort(parOrdreAlphabetique);
-  const annonce = /\((\d+) tâches\)/.exec(tableau);
+  const annonce = /\((\d+) tâches\)/.exec(sectionDesTaches);
   if (!annonce) ecarts.push('décompte « (N tâches) » absent de l\'introduction de §8.5');
   else if (Number(annonce[1]) !== lignes.length) ecarts.push(`§8.5 annonce ${annonce[1]} tâches pour ${lignes.length} lignes`);
   return ecarts;
