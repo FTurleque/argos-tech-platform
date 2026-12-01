@@ -132,7 +132,7 @@ export function identitesPlanifiees(sourceJava) {
 
 /** Version majeure de l'image PostgreSQL de compose.yaml (`image: postgres:18`), ou null. */
 export function versionPostgresDeCompose(texteCompose) {
-  const ligne = /^\s*image:\s*postgres:(\d+)\b/m.exec(texteCompose);
+  const ligne = /^[ \t]*image:[ \t]*postgres:(\d+)\b/m.exec(texteCompose);
   return ligne ? ligne[1] : null;
 }
 
@@ -166,7 +166,7 @@ function lignesParCle(lignes, cle, nature, ecarts) {
 
 /** Noms entre accents graves d'une cellule, hors parenthèses (qui portent des capacités ou des exigences). */
 function nomsListes(cellule) {
-  return [...cellule.replace(/\([^)]*\)/g, '').matchAll(/`([^`]+)`/g)].map((nom) => nom[1]);
+  return [...cellule.replace(/\([^()]*\)/g, '').matchAll(/`([^`]+)`/g)].map((nom) => nom[1]);
 }
 
 /** RI-5 : les changements actifs figurent à la ligne de leur capacité, et seuls des changements actifs y sont « en cours ». */
@@ -181,10 +181,12 @@ function ecartsLignesCapacites(lignes, depot) {
       }
     }
   }
-  const actifs = depot.actifs.map((actif) => actif.nom);
+  const actifs = new Set(depot.actifs.map((actif) => actif.nom));
   for (const [capacite, ligne] of capacites) {
     for (const perime of ligne.matchAll(/`([^`]+)` \(en cours/g)) {
-      if (!actifs.includes(perime[1])) ecarts.push(`\`${perime[1]}\` cité « en cours » à la capacité ${capacite} sans être un changement actif`);
+      if (!actifs.has(perime[1])) {
+        ecarts.push(`\`${perime[1]}\` cité « en cours » à la capacité ${capacite} sans être un changement actif`);
+      }
     }
   }
   return ecarts;
