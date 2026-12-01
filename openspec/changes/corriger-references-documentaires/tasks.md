@@ -45,9 +45,11 @@ Constats : /docs/audit/2026-11-28/findings.md.
 
 ## Preuves
 
-Rendu de la tâche 3.3 : `mmdc` est absent du poste ; les quatre blocs corrigés ont été validés et rendus par l'outil de validation Mermaid (règle `.claude/rules/documentation.md`), résultat `valid: true` pour les quatre : `2026-11-25-durcir-autorisations-et-debits` (sequence), `2026-11-26-extraire-noyau-commun`, `2026-11-27-retenir-importer-et-paginer`, `2026-11-27-accelerer-requetes-chaudes`. La CI rend les blocs hors archives avec `--rendu`.
+Rendu de la tâche 3.3 : `mmdc` est absent du poste ; les quatre blocs corrigés ont été validés et rendus par l'outil de validation Mermaid (règle `.claude/rules/documentation.md`), résultat `valid: true` pour les quatre : `2026-11-25-durcir-autorisations-et-debits` (sequence), `2026-11-26-extraire-noyau-commun`, `2026-11-27-retenir-importer-et-paginer`, `2026-11-27-accelerer-requetes-chaudes`. `node scripts/verifier-docs.mjs --rendu` n'a pas été exécuté sur le poste (`mmdc` absent) : la CI l'exécute (tâche 5.1, partie rendu).
 
-Contrôles locaux du 2026-12-01 : `node --test scripts/*.test.mjs` 98/98 ; `node scripts/verifier-docs.mjs` sans erreur ni avertissement ; `node scripts/verifier-nommage.mjs` 0 violation ; `openspec validate corriger-references-documentaires --strict` valide.
+Contrôles locaux du 2026-12-01 : `node --test scripts/*.test.mjs` 104/104 ; `node scripts/verifier-docs.mjs` sans erreur ni avertissement ; `node scripts/verifier-nommage.mjs` 0 violation ; `openspec validate corriger-references-documentaires --strict` valide.
+
+Essais d'injection du 2026-12-02 (écart ajouté, contrôle lancé, fichier restauré) : une ligne citant `ParcoursIaTest.java#iag02S1DonneeConfidentielleRefuseeEtJournalisee` ajoutée à `comptes-acces.md` produit `ERREUR … méthode introuvable` ; l'ancien texte « Tâche 3.1 décochée » réinjecté dans le paragraphe du lot 18 produit `ERREUR … la tâche est cochée dans le tasks.md de archive/2026-11-20-automatiser-chaine-veille`.
 
 ## Workflow follow-up
 

@@ -7,6 +7,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import {
   ancresDeMethodes, blocsDeCode, cheminsCites, ecartsTachesCitees, methodeDeclaree, pointsVirgulesDeSequence, readmeSousProjets,
+  typeMermaid,
 } from './verifier-docs.mjs';
 
 test('un chemin de fichier ou de dossier du dépôt cité en code est relevé, ancre et ligne retirées', () => {
@@ -54,6 +55,30 @@ test("une méthode déclarée est trouvée, une méthode absente ou seulement co
   assert.equal(methodeDeclaree(source, 'pres'), false);
 });
 
+test("un appel, une citation de Javadoc ou un commentaire de bloc ne valent pas déclaration d'une méthode", () => {
+  const source = [
+    'class T {', '  /**', '   * Voir {@link #presente()} et void citee() {}', '   */', '  @Test @DisplayName("x")', '  public void annotee() {', '  }',
+    '  void autre() {', '    presente();', '    return appelee();', '    x = affectee();', '  }', '}',
+  ].join('\n');
+  assert.equal(methodeDeclaree(source, 'annotee'), true);
+  assert.equal(methodeDeclaree(source, 'autre'), true);
+  for (const nom of ['presente', 'citee', 'appelee', 'affectee']) assert.equal(methodeDeclaree(source, nom), false, nom);
+});
+
+test("les formes #methode(), #methode(String) et #methode:12 désignent la même méthode", () => {
+  for (const forme of ['m', 'm()', 'm(String, int)', 'm:12']) {
+    assert.deepEqual(ancresDeMethodes(`\`${CLASSE_TEST}#${forme}\``), [{ chemin: CLASSE_TEST, methode: 'm' }], forme);
+  }
+});
+
+test("l'en-tête YAML et les commentaires %% d'un bloc Mermaid ne masquent pas son type", () => {
+  assert.equal(typeMermaid(['---', 'title: x', '---', '%% note', 'sequenceDiagram']), 'sequenceDiagram');
+  assert.equal(typeMermaid(['', 'flowchart TD']), 'flowchart');
+  assert.equal(typeMermaid(['%% seulement']), undefined);
+  assert.deepEqual(pointsVirgulesDeSequence(['---', 'title: x', '---', 'sequenceDiagram', 'A->>B: a ; b']), [4]);
+  assert.deepEqual(pointsVirgulesDeSequence(['sequenceDiagram', '%% A->>B: a ; b']), []);
+});
+
 test('les blocs de code sont délimités avec leur langage et un bloc non fermé est signalé', () => {
   const texte = ['```mermaid', 'flowchart TD', '```', 'texte', '```java', 'x'].join('\n');
   const { blocs, ligneNonFermee } = blocsDeCode(texte);
@@ -93,6 +118,22 @@ test('une tâche citée sans changement identifiable est un avertissement, une t
   assert.deepEqual(ecartsTachesCitees(`${LIEN} Tâche 9.9 cochée.`, lireTaches).map((ecart) => ecart.niveau), ['erreur']);
   assert.deepEqual(ecartsTachesCitees('[x](/openspec/changes/inconnu/tasks.md) Tâche 3.1 cochée.', lireTaches)
     .map((ecart) => ecart.niveau), ['erreur']);
+});
+
+test("le changement d'un item de liste ou d'un titre ne s'applique pas à l'item ou au titre suivant", () => {
+  const liste = `- voir ${LIEN}\n- Tâche 3.1 décochée`;
+  assert.deepEqual(ecartsTachesCitees(liste, lireTaches).map((ecart) => [ecart.ligne, ecart.niveau]), [[2, 'avertissement']]);
+  const titres = `# ${LIEN}\n## Tâche 3.1 cochée`;
+  assert.deepEqual(ecartsTachesCitees(titres, lireTaches).map((ecart) => [ecart.ligne, ecart.niveau]), [[2, 'avertissement']]);
+});
+
+test("un chemin de changement cité en code, sans « / » initial, désigne le changement de la citation", () => {
+  const texte = '`openspec/changes/archive/2026-11-20-chaine/tasks.md:62` Tâche 3.1 cochée.';
+  assert.deepEqual(ecartsTachesCitees(texte, lireTaches), []);
+});
+
+test('une tâche citée dans un bloc de code est ignorée', () => {
+  assert.deepEqual(ecartsTachesCitees('```\nTâche 3.1 décochée\n```', lireTaches), []);
 });
 
 test("dans un tableau, le changement d'une ligne ne s'applique pas à la ligne suivante", () => {

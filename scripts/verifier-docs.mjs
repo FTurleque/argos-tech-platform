@@ -185,17 +185,23 @@ export function ancresDeMethodes(ligne) {
     const brut = code[1].trim();
     const diese = brut.indexOf('#');
     if (diese < 0) continue;
-    const methode = brut.slice(diese + 1);
+    // « #methode », « #methode() », « #methode(String) » et « #methode:12 » désignent la même méthode.
+    const methode = brut.slice(diese + 1).replace(/:\d+(?:-\d+)?$/, '').replace(/\([^)]*\)$/, '');
     const chemin = cheminsCites(`\`${brut.slice(0, diese)}\``)[0];
     if (chemin?.endsWith('.java') && /^[A-Za-z_]\w*$/.test(methode)) ancres.push({ chemin, methode });
   }
   return ancres;
 }
 
-/** Vrai quand une ligne hors commentaire de ligne du source Java déclare ou appelle `nom(`. */
+const LIGNE_COMMENTAIRE_JAVA = /^\s*(?:\/\/|\/\*|\*)/;
+
+/**
+ * Vrai quand une ligne du source Java hors commentaire déclare la méthode `nom` : annotations et modificateurs
+ * facultatifs, un type de retour, puis `nom(`. Un appel (`nom();`, `return nom();`) ou une citation de Javadoc ne compte pas.
+ */
 export function methodeDeclaree(source, nom) {
-  const motif = new RegExp(`\\b${nom}\\s*\\(`);
-  return source.split('\n').some((ligne) => !ligne.trim().startsWith('//') && motif.test(ligne));
+  const motif = new RegExp(`^\\s*(?:@\\w+(?:\\([^)]*\\))?\\s+)*(?!(?:return|new|throw|else)\\b)[\\w<>\\[\\],.?][\\w<>\\[\\],.? ]*\\s+${nom}\\s*\\(`);
+  return source.split('\n').some((ligne) => !LIGNE_COMMENTAIRE_JAVA.test(ligne) && motif.test(ligne));
 }
 
 function verifierAncresDeMethodes(fichier, ligne, emplacement) {
@@ -228,6 +234,15 @@ export function readmeSousProjets(racine) {
     .sort();
 }
 
+/** Type d'un bloc Mermaid : premier mot de la première ligne utile, hors commentaires `%%` et en-tête YAML `---`. */
+export function typeMermaid(corps) {
+  const lignes = corps.map((ligne) => ligne.trim());
+  const apresEntete = lignes[lignes.findIndex((ligne) => ligne)] === '---'
+    ? lignes.slice(lignes.indexOf('---', lignes.indexOf('---') + 1) + 1)
+    : lignes;
+  return apresEntete.find((ligne) => ligne && !ligne.startsWith('%%'))?.split(/\s+/)[0];
+}
+
 const blocsMermaid = [];
 function controlerBloc(fichier, langage, ligneDebut, corps) {
   const emplacement = `${rel(fichier)}:${ligneDebut + 1}`;
@@ -236,8 +251,7 @@ function controlerBloc(fichier, langage, ligneDebut, corps) {
     return;
   }
   if (langage !== 'mermaid') return;
-  const premiere = corps.map((ligne) => ligne.trim()).find((ligne) => ligne && !ligne.startsWith('%%'));
-  const type = premiere?.split(/\s+/)[0];
+  const type = typeMermaid(corps);
   if (!type) erreurs.push(`${emplacement} bloc Mermaid vide`);
   else if (!TYPES_MERMAID.includes(type)) erreurs.push(`${emplacement} type Mermaid inconnu : ${type}`);
   else blocsMermaid.push({ emplacement, type, source: corps.join('\n') });
@@ -274,10 +288,10 @@ const MESSAGE_SEQUENCE = /^\s*(?:Note\s+(?:over|left of|right of)\s+[^:]*|[^:]*?
  * « ; » : Mermaid y lit une fin d'instruction et le rendu échoue.
  */
 export function pointsVirgulesDeSequence(corps) {
-  const premiere = corps.map((ligne) => ligne.trim()).find((ligne) => ligne && !ligne.startsWith('%%'));
-  if (premiere?.split(/\s+/)[0] !== 'sequenceDiagram') return [];
+  if (typeMermaid(corps) !== 'sequenceDiagram') return [];
   const rangs = [];
   corps.forEach((ligne, rang) => {
+    if (ligne.trim().startsWith('%%')) return;
     if (MESSAGE_SEQUENCE.exec(ligne.trimEnd())?.[1].includes(';')) rangs.push(rang);
   });
   return rangs;
@@ -366,25 +380,29 @@ function verifierMatrice(nomChangement, taches, ids) {
   }
 }
 
-// Unités de lecture du registre : une ligne de tableau, ou un paragraphe (lignes consécutives non vides).
+// Une ligne de tableau, un item de liste ou un titre ouvre sa propre unité de lecture.
+const DEBUT_UNITE = /^(?:\||#{1,6}\s|\s*(?:[-*+]|\d+\.)\s)/;
+
+// Unités de lecture du registre : ligne de tableau, item de liste, titre, ou paragraphe (lignes consécutives non vides) ;
+// les blocs de code sont ignorés.
 function unitesDeLecture(texte) {
   const unites = [];
   let courante = null;
-  texte.split('\n').forEach((ligne, index) => {
+  lignesHorsCode(texte, false).forEach((ligne, index) => {
     if (!ligne.trim()) { courante = null; return; }
-    if (courante && !ligne.startsWith('|')) { courante.texte += `\n${ligne}`; return; }
+    if (courante && !DEBUT_UNITE.test(ligne)) { courante.texte += `\n${ligne}`; return; }
     courante = { ligne: index + 1, texte: ligne };
     unites.push(courante);
   });
   return unites;
 }
 
-const LIEN_CHANGEMENT = '\\/openspec\\/changes\\/((?:archive\\/)?[A-Za-z0-9._-]+)\\/';
+const LIEN_CHANGEMENT = '(?<![\\w.-])\\/?openspec\\/changes\\/((?:archive\\/)?[A-Za-z0-9._-]+)\\/';
 const TACHE_CITEE = '[Tt]âche\\s+(\\d+\\.\\d+)\\s+(cochée|décochée)';
 
 /**
  * Écarts entre les tâches que le registre cite « cochée » ou « décochée » et le `tasks.md` du changement nommé :
- * le changement d'une citation est le dernier lien `/openspec/changes/…` qui la précède dans sa ligne de tableau ou
+ * le changement d'une citation est le dernier chemin `openspec/changes/…` qui la précède dans sa ligne de tableau, son item de liste, son titre ou
  * son paragraphe. `lireTaches(changement)` rend le contenu du `tasks.md`, ou null s'il n'existe pas.
  */
 export function ecartsTachesCitees(texte, lireTaches) {
