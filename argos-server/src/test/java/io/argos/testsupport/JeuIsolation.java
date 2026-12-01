@@ -59,6 +59,9 @@ public class JeuIsolation {
     SourceSynchronizer synchronisation;
 
     @Inject
+    PassageCorrelation passageCorrelation;
+
+    @Inject
     ReglementaireFixtures reglementaire;
 
     @Inject
@@ -161,6 +164,7 @@ public class JeuIsolation {
         Fixtures.stubOsv(AVIS, modifie,
                 Fixtures.osv(AVIS, modifie, "Maven", "org.exemple:isolation", PAQUET, "0", "1.3.0"));
         synchronisation.synchronize("OSV");
+        passageCorrelation.executer();
         asynchrone.attendre();
         UUID signal = baseDeTest.uuid("SELECT id FROM signal WHERE external_id = ?", AVIS);
         objets.put("projet", projet.toString());
