@@ -42,10 +42,10 @@ async function controler(): Promise<void> {
   erreur.value = ''
   try {
     rapport.value = await fetchIntegrite(annulation.signal)
-  } catch (echec) {
+  } catch (error_) {
     if (!annulation.signal.aborted) {
       rapport.value = undefined
-      erreur.value = messageEchec(echec)
+      erreur.value = messageEchec(error_)
     }
   } finally {
     enCours.value = false
