@@ -194,9 +194,14 @@ public class EnvoiAlertes {
 
     /** Diffuse le message réservé puis enregistre son envoi ; vide en cas de succès, sinon l'échec de la tentative. */
     private Optional<Echec> diffuser(UUID id, Reservation reservation, Map<String, CanalDiffusion> parCode, Instant maintenant) {
+        return envoyerParLeCanal(id, reservation, parCode.get(reservation.canal()))
+                .or(() -> enregistrerEnvoi(id, maintenant));
+    }
+
+    /** Remet le message au canal ; vide si le canal l'accepte. */
+    private Optional<Echec> envoyerParLeCanal(UUID id, Reservation reservation, CanalDiffusion canal) {
         try {
-            parCode.get(reservation.canal()).diffuser(reservation.message(id));
-            QuarkusTransaction.requiringNew().run(() -> enregistrerSucces(id, maintenant));
+            canal.diffuser(reservation.message(id));
             return Optional.empty();
         } catch (CanalDiffusion.EchecDiffusion echec) {
             LOG.warnf(echec, "diffusion de l'alerte %s sur le canal %s refusée", id, reservation.canal());
@@ -205,9 +210,25 @@ public class EnvoiAlertes {
             LOG.warnf(illisible, "contenu de l'alerte %s illisible", id);
             return Optional.of(new Echec("contenu du message illisible", true));
         } catch (ErreurBase | QuarkusTransactionException panne) {
-            LOG.warnf(panne, "enregistrement de l'envoi de l'alerte %s impossible", id);
-            return Optional.of(new Echec("diffusion impossible : " + panne.getClass().getSimpleName(), false));
+            LOG.warnf(panne, "diffusion de l'alerte %s sur le canal %s impossible", id, reservation.canal());
+            return Optional.of(echecDePanne(panne));
         }
+    }
+
+    /** Enregistre l'envoi accepté par le canal ; vide si l'enregistrement réussit. */
+    private Optional<Echec> enregistrerEnvoi(UUID id, Instant maintenant) {
+        try {
+            QuarkusTransaction.requiringNew().run(() -> enregistrerSucces(id, maintenant));
+            return Optional.empty();
+        } catch (ErreurBase | QuarkusTransactionException panne) {
+            LOG.warnf(panne, "enregistrement de l'envoi de l'alerte %s impossible", id);
+            return Optional.of(echecDePanne(panne));
+        }
+    }
+
+    /** Une panne technique, dans le canal ou à l'enregistrement, laisse le message à retenter. */
+    private static Echec echecDePanne(RuntimeException panne) {
+        return new Echec("diffusion impossible : " + panne.getClass().getSimpleName(), false);
     }
 
     private void compter(Issue issue) {

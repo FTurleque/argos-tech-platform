@@ -8,6 +8,7 @@ io/argos/alerting/AlertesImpactsTraitesTest.java
 io/argos/alerting/AlertesTest.java
 io/argos/alerting/ConservationAlertesTest.java
 io/argos/alerting/EchecSmtpTest.java
+io/argos/alerting/EnvoiAlertesEtapesTest.java
 io/argos/alerting/RappelsOpportunitesTest.java
 io/argos/alerting/RelaisMuetTest.java
 io/argos/api/CompressionReponsesTest.java
