@@ -35,6 +35,7 @@ Source de référence : [arc42 §5](../../docs/architecture/arc42/05-vue-blocs.m
 ## Erreurs
 
 - Captures précises : les types que le code appelé lève réellement. Une erreur imprévue n'est jamais absorbée.
+- La panne d'accès aux données est `commun.ErreurBase`, ou `QuarkusTransactionException` là où la frontière ouvre ou valide la transaction. `IllegalStateException` est une erreur imprévue : sa capture est refusée hors d'une liste fermée et motivée (`CapturesEtatIllegalTest`).
 - `RuntimeException` n'est capturée qu'à une frontière d'erreur (arc42 §8.5) : boucle d'unités indépendantes (journaliser, retenir, relancer en fin de passe) ou traitement sans appelant (journaliser avec la cause, compter). Chaque frontière a un test d'erreur imprévue.
 - `LOG.errorf(erreur, "…")` : l'exception en premier argument. Ni jeton, ni mot de passe, ni adresse e-mail dans les journaux.
 - `InterruptedException` rétablit l'indicateur d'interruption ; `Error` n'est pas capturée.
