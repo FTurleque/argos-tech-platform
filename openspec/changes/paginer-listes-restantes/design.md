@@ -128,6 +128,7 @@ Aucune métrique nouvelle. La campagne de performance (PERF-02) mesure `get_proj
 
 - [EXISTANT] `get_project_context` : p95 124,6 ms sur 1 000 impacts actifs par projet (`docs/architecture/quality/mesure-performance-api-mcp.md`, cité par AUD-PER-33).
 - [EXIGENCE] PRF-07 : « Ma veille » p95 < 500 ms sur le jeu de référence et sur la grande table ; ce changement ne doit pas la dégrader.
+- [EXISTANT] Mesures du 2026-12-01 (`e2e/resultats/performance/`) : « Ma veille » p95 170 ms (186 ms avant le changement) ; dernière page p95 155 ms et pages de 200 éléments p95 372 ms au plus, sur 1 000 avis impactants ; dettes d'un espace de 2 000 dettes p95 75 ms, dont environ 40 ms dans ses deux lectures, la politique RLS étant évaluée sur chacune de ses 2 000 lignes (`EXPLAIN`). Conclusions : aucune profondeur maximale (Q-3) ; pas d'index des dettes (Q-4), le décompte lit toutes les dettes de l'espace quel que soit l'index.
 - Méthode : rejouer la campagne (`e2e/resultats/performance/`) avant et après ; aucune nouvelle cible chiffrée n'est proposée. La mesure porte deux conditions : une profondeur maximale de « Ma veille » n'est envisagée que si les pages profondes dégradent PRF-07 (Q-3) ; un index des dettes n'est créé que si la lecture paginée des dettes le montre (Q-4).
 
 ## Compatibilité, migration et retour arrière
@@ -214,7 +215,7 @@ Déploiement unique serveur + IHM (même image, `compose.yaml`). Rupture assumé
 | PERF-05-S3 | intégration | abonnement `PROJECT` sur 150 signaux | à écrire |
 | PERF-05-S4 | intégration | tests MCP existants (projet introuvable) | existant, à relancer |
 | PRF-10-S1 à S4 | intégration | test « Ma veille » au-delà de 200 impacts, comparaison avec l'union en mémoire (INV-1), page 100 vide | à écrire |
-| PRF-07 | mesure | campagne de performance avant/après | à exécuter |
+| PRF-07 | mesure | campagne de performance avant/après | exécutée (2026-12-01) : cible tenue |
 
 ## Documentation durable impactée
 
