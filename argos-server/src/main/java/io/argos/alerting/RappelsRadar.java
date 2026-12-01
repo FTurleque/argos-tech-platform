@@ -142,7 +142,7 @@ public class RappelsRadar {
         }
     }
 
-    /** Rappels d'un espace ; chaque message créé rejoint {@code crees} dès son enregistrement. */
+    /** Rappels d'un espace ; les messages d'une échéance rejoignent {@code crees} une fois créés pour tous ses membres. */
     private void rappelerEspace(UUID espace, LocalDate aujourdhui, Instant maintenant, List<UUID> crees) {
         // Échéances de tous les jours de rappel en une passe (RAD-10-S2).
         Map<LocalDate, Integer> joursParDate = new LinkedHashMap<>();

@@ -99,7 +99,7 @@ public final class ErreursImprevues {
             Predicate<RuntimeException> pannePrevue) {
     }
 
-    /** Seule capture large des frontières d'unité (arc42 §8.5) : journalise, retient l'imprévu, remet au repli. */
+    /** Capture large commune aux méthodes {@code isoler…} (arc42 §8.5) : journalise, retient l'imprévu, remet au repli. */
     private <T> T isoler(Signalement signalement, Supplier<T> actionSurLUnite, Function<RuntimeException, T> repliSurEchec) {
         try {
             return actionSurLUnite.get();
