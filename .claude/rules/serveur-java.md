@@ -6,7 +6,7 @@ paths:
 
 # Serveur Java (argos-server)
 
-Source de référence : [arc42 §5](../../docs/architecture/arc42/05-vue-blocs.md) et [§8](../../docs/architecture/arc42/08-concepts-transverses.md). Les tests cités imposent ces invariants ; ne jamais assouplir un test pour faire passer du code. ADR-0039 est `Proposé` : le code le suit, son acceptation reste au porteur.
+Source de référence : [arc42 §5](../../docs/architecture/arc42/05-vue-blocs.md) et [§8](../../docs/architecture/arc42/08-concepts-transverses.md). Les tests cités imposent ces invariants ; ne jamais assouplir un test pour faire passer du code. Les ADR 0034, 0035, 0038, 0039, 0040 et 0041 sont acceptés.
 
 ## Modules et données
 

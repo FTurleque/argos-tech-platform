@@ -19,7 +19,7 @@ Aucune migration, aucun code de production modifié.
 ## 3. Vérifications d'intégration
 
 - [x] 3.1 Valider le changement — vérification : `openspec validate consigner-api-administration-artiste --strict` réussit et `node scripts/verifier-docs.mjs` sans erreur — preuve : `openspec validate consigner-api-administration-artiste --strict` réussit ; `node scripts/verifier-docs.mjs` : aucune erreur
-- [ ] 3.2 Non-régression IHM si la tâche 2.3 a modifié le test : `npm --prefix argos-ui test` et job `ihm` de l'intégration continue verts — vérification : exécution du workflow liée dans ce fichier
+- [x] 3.2 Non-régression IHM si la tâche 2.3 a modifié le test : `npm --prefix argos-ui test` et job `ihm` de l'intégration continue verts — vérification : exécution du workflow liée dans ce fichier — état (2026-12-01) : job « IHM » vert sur le commit de fusion de la #101 ([exécution](https://github.com/FTurleque/argos-tech-platform/actions/runs/46600727743)) ; le job « Client desktop » de cette exécution est en échec pour la faille `cross-spawn` (GHSA-ghv9-86vm-4v8m), corrigée ensuite par la #104 ; les autres jobs sont verts
 
 ## Matrice de traçabilité
 

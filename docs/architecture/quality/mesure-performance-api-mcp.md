@@ -8,8 +8,8 @@ Cible : p95 < 500 ms par opération de consultation, hors appels externes et IA 
 
 | Élément | Valeur |
 |---|---|
-| Date | 2026-12-01T09:54:08.903Z |
-| Révision Git | 0928340 |
+| Date | 2026-12-01T22:37:33.152Z |
+| Révision Git | 0143ea8 |
 | Environnement | pile de test locale (PostgreSQL de e2e/compose.yaml, quarkus:dev http://localhost:8090, Keycloak des Dev Services) |
 | Système | win32 10.0.19045 x64, 16 cœurs, 48 Gio |
 | Node.js | v24.18.0 |
@@ -32,23 +32,23 @@ Cible : p95 < 500 ms par opération de consultation, hors appels externes et IA 
 
 | Opération | Type | Appels | p50 (ms) | p95 (ms) | max (ms) | Erreurs | Verdict |
 |---|---|---|---|---|---|---|---|
-| GET /api/v1/projects | REST | 200 | 30.3 | 43.8 | 63.4 | 0 | dans la cible |
-| GET /api/v1/projects/{id}/inventory/summary | REST | 200 | 18.7 | 33.5 | 56.4 | 0 | dans la cible |
-| GET /api/v1/projects/{id}/inventory/components | REST | 200 | 23.1 | 33.8 | 58 | 0 | dans la cible |
-| GET /api/v1/impacts/{id} | REST | 200 | 14.2 | 19.2 | 22.3 | 0 | dans la cible |
-| GET /api/v1/signals/{id}/impacts | REST | 200 | 16.9 | 32.1 | 58.3 | 0 | dans la cible |
-| GET /api/v1/me/veille | REST | 200 | 132.9 | 170.4 | 210.4 | 0 | dans la cible |
-| GET /api/v1/me/veille (petit espace) | REST | 200 | 41.6 | 52.8 | 72.8 | 0 | dans la cible |
-| GET /api/v1/recherche | REST | 200 | 46.4 | 58.3 | 75.1 | 0 | dans la cible |
-| GET /api/v1/subscriptions | REST | 200 | 14.5 | 20 | 35.5 | 0 | dans la cible |
-| GET /api/v1/alertes | REST | 200 | 12.6 | 17.3 | 40.3 | 0 | dans la cible |
-| MCP get_project_context | MCP | 200 | 45.6 | 61.4 | 73.7 | 0 | dans la cible |
-| MCP get_technology_standard | MCP | 200 | 10.9 | 17.5 | 41.2 | 0 | dans la cible |
-| MCP upcoming_releases | MCP | 200 | 106.6 | 136.8 | 170.9 | 0 | dans la cible |
-| MCP get_regulatory_changes | MCP | 200 | 12.2 | 17.6 | 23.4 | 0 | dans la cible |
-| MCP check_dependency | MCP | 200 | 45.9 | 63.9 | 99 | 0 | dans la cible |
-| MCP search_signals | MCP | 200 | 34.4 | 47.6 | 66.8 | 0 | dans la cible |
-| MCP get_security_alerts | MCP | 200 | 118.6 | 157.1 | 202.5 | 0 | dans la cible |
+| GET /api/v1/projects | REST | 200 | 25.7 | 38.9 | 66.4 | 0 | dans la cible |
+| GET /api/v1/projects/{id}/inventory/summary | REST | 200 | 16 | 24.8 | 38.9 | 0 | dans la cible |
+| GET /api/v1/projects/{id}/inventory/components | REST | 200 | 23.1 | 32.7 | 36.7 | 0 | dans la cible |
+| GET /api/v1/impacts/{id} | REST | 200 | 13.6 | 19.7 | 38.7 | 0 | dans la cible |
+| GET /api/v1/signals/{id}/impacts | REST | 200 | 16.8 | 29.2 | 35.1 | 0 | dans la cible |
+| GET /api/v1/me/veille | REST | 200 | 125.3 | 172.3 | 201.7 | 0 | dans la cible |
+| GET /api/v1/me/veille (petit espace) | REST | 200 | 42.6 | 58.8 | 82.6 | 0 | dans la cible |
+| GET /api/v1/recherche | REST | 200 | 47.1 | 59.1 | 81.8 | 0 | dans la cible |
+| GET /api/v1/subscriptions | REST | 200 | 13.9 | 17.9 | 23.6 | 0 | dans la cible |
+| GET /api/v1/alertes | REST | 200 | 14.3 | 21.2 | 24.2 | 0 | dans la cible |
+| MCP get_project_context | MCP | 200 | 49.1 | 73.4 | 132.4 | 0 | dans la cible |
+| MCP get_technology_standard | MCP | 200 | 9.2 | 15.9 | 17.2 | 0 | dans la cible |
+| MCP upcoming_releases | MCP | 200 | 110.5 | 130.3 | 163 | 0 | dans la cible |
+| MCP get_regulatory_changes | MCP | 200 | 13.1 | 21.4 | 41.6 | 0 | dans la cible |
+| MCP check_dependency | MCP | 200 | 46.5 | 57.2 | 71.9 | 0 | dans la cible |
+| MCP search_signals | MCP | 200 | 32.2 | 55.2 | 72.2 | 0 | dans la cible |
+| MCP get_security_alerts | MCP | 200 | 112.2 | 142 | 203.1 | 0 | dans la cible |
 
 ## Opérations exclues
 

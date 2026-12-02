@@ -48,9 +48,7 @@ class PlafondsLectureTest {
     }
 
     private static String bom(int nombre) {
-        String composants = IntStream.rangeClosed(1, nombre).mapToObj(rang -> composant("paquet-" + rang, ""))
-                .collect(Collectors.joining(","));
-        return "{\"bomFormat\": \"CycloneDX\", \"specVersion\": \"1.6\", \"components\": [" + composants + "]}";
+        return "{\"bomFormat\": \"CycloneDX\", \"specVersion\": \"1.6\", \"components\": [" + composants(nombre) + "]}";
     }
 
     /** INV-17-S1 : une SBOM au-delà du plafond est refusée, le motif cite le plafond. */
@@ -87,6 +85,18 @@ class PlafondsLectureTest {
         PlafondDepasse refus = assertThrows(PlafondDepasse.class,
                 () -> CycloneDxParser.parse(octets(document), TAILLE_MAX, PLAFONDS));
         assertTrue(refus.getMessage().contains("plus de 8 niveaux (plafond argos.inventory.profondeur-max)"), refus.getMessage());
+    }
+
+    /** Une autre borne du lecteur JSON que l'imbrication (un nombre démesuré) n'est pas annoncée comme une imbrication. */
+    @Test
+    void autreBorneDuLecteurRefuseePourIllisibilite() {
+        String document = "{\"bomFormat\": \"CycloneDX\", \"specVersion\": \"1.6\", \"version\": " + "1".repeat(1_001) + "}";
+
+        InvalidDocumentException refus = assertThrows(InvalidDocumentException.class,
+                () -> CycloneDxParser.parse(octets(document), TAILLE_MAX, PLAFONDS));
+
+        assertEquals("JSON illisible", refus.getMessage());
+        assertFalse(refus instanceof PlafondDepasse);
     }
 
     /** Un JSON illisible reste refusé pour illisibilité, pas pour plafond. */

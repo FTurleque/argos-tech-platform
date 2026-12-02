@@ -7,9 +7,9 @@ rules: false
 
 # ADR-0039 — Exécuter hors requête les traitements longs, propager les événements selon trois styles et encadrer les appels sortants
 
-- **Statut** : Proposé
-- **Date** : 2026-11-26
-- **Décideurs** : porteur du projet (périmètre des observateurs asynchrones, alertes comprises ; suppression de `AlerteEmise` ; réponse 409 pour une synchronisation en cours ; 2026-11-26 ; file persistante de corrélation et clé d'API NVD facultative ; 2026-11-29)
+- **Statut** : Accepté
+- **Date** : 2026-12-01 (acceptation ; proposition du 2026-11-26)
+- **Décideurs** : porteur du projet (périmètre des observateurs asynchrones, alertes comprises ; suppression de `AlerteEmise` ; réponse 409 pour une synchronisation en cours ; 2026-11-26 ; file persistante de corrélation et clé d'API NVD facultative ; 2026-11-29 ; acceptation, 2026-12-01)
 - **Remplace** : —
 - **Remplacé par** : —
 - **Précise** : [ADR-0031](0031-planification-quarkus-scheduler.md) (traitements planifiés), [ADR-0037](0037-noyau-commun-du-serveur.md) (contenu du noyau commun)

@@ -7,7 +7,7 @@
 | Changements archivés | [`2026-11-19-personnaliser-profils-et-affichage`](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/proposal.md) |
 | Changements archivés, suite | [`2026-11-20-optimiser-ma-veille`](/openspec/changes/archive/2026-11-20-optimiser-ma-veille/proposal.md) — PRF-07 (latence de « Ma veille ») ; [`2026-11-25-durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) — PRF-08 (limite de débit) |
 | Changement du sprint 10 | [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (PRF-07 modifiée, PRF-09 ajoutée) — archivé |
-| Changement en cours | [`paginer-listes-restantes`](/openspec/changes/paginer-listes-restantes/proposal.md) (PRF-10) |
+| Changement en cours | [`paginer-listes-restantes`](/openspec/changes/archive/2026-12-01-paginer-listes-restantes/proposal.md) (PRF-10) |
 | Statut de la capacité | livrée ; la veille réglementaire ([`veille-reglementaire`](veille-reglementaire.md), livrée) sert le profil `expert-metier` : rappels d'échéance aux membres de l'espace dont le profil est actif (`argos-server/src/main/java/io/argos/alerting/RappelsReglementaires.java`, PRF-06), fiches validées restituées par le serveur MCP |
 | Composants (arc42 §5) | `catalog`, `workspace`, `impact-engine`, `signal`, `API & Security`, `mcp-server` |
 

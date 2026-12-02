@@ -4,7 +4,6 @@ import java.io.IOException;
 
 import com.fasterxml.jackson.core.JsonFactory;
 import com.fasterxml.jackson.core.StreamReadConstraints;
-import com.fasterxml.jackson.core.exc.StreamConstraintsException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
@@ -43,8 +42,9 @@ public final class PlafondsLecture {
         }
         this.composantsMax = composantsMax;
         this.profondeurMax = profondeurMax;
+        // La pré-lecture applique le plafond d'imbrication ; la borne du lecteur, juste au-dessus, protège sa pile.
         this.fabrique = JsonFactory.builder()
-                .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(profondeurMax).build())
+                .streamReadConstraints(StreamReadConstraints.builder().maxNestingDepth(profondeurMax + 1).build())
                 .build();
         this.lecteur = new ObjectMapper(fabrique);
     }
@@ -55,17 +55,22 @@ public final class PlafondsLecture {
      * @param nature nature du document dans le motif d'un refus ({@code JSON}, {@code package.json})
      * @param comptage ensemble des composants comptés par la pré-lecture
      * @throws PlafondDepasse si le nombre de composants ou l'imbrication dépasse son plafond, avant tout arbre
-     * @throws InvalidDocumentException si le document n'est pas du JSON lisible
+     * @throws InvalidDocumentException si le document n'est pas du JSON lisible ou dépasse une autre borne du lecteur
      */
     JsonNode lireJson(byte[] document, String nature, PreLectureComposants.Comptage comptage) {
         try {
-            PreLectureComposants.parcourir(fabrique, document, comptage, this::verifierComposants);
+            PreLectureComposants.parcourir(fabrique, document, comptage, this::verifierComposants,
+                    profondeur -> verifierProfondeur(profondeur, nature));
             return lecteur.readTree(document);
-        } catch (StreamConstraintsException imbrication) {
-            throw new PlafondDepasse(nature + " imbriqué sur plus de " + profondeurMax
-                    + " niveaux (plafond argos.inventory.profondeur-max)", imbrication);
         } catch (IOException erreur) {
             throw new InvalidDocumentException(nature + " illisible", erreur);
+        }
+    }
+
+    private void verifierProfondeur(int profondeur, String nature) {
+        if (profondeur > profondeurMax) {
+            throw new PlafondDepasse(nature + " imbriqué sur plus de " + profondeurMax
+                    + " niveaux (plafond argos.inventory.profondeur-max)");
         }
     }
 
