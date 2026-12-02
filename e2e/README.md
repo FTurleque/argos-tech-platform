@@ -4,11 +4,11 @@ Parcours du portail web `argos-ui` exécutés dans Chromium, du client desktop `
 
 ## Lancer
 
-Prérequis : Docker démarré, JDK 17 ou plus, Maven 3.9, Node.js 22.18 ou plus, dépendances de `argos-ui` installées (`npm --prefix argos-ui ci`), binaire Electron 45.3.2 de `argos-desktop` présent dans `argos-desktop/node_modules/electron/dist/` (script d’installation du paquet `electron`, voir « Client desktop »).
+Prérequis : Docker démarré, JDK 17 ou plus, Maven, Node.js 22.18 ou plus, dépendances de `argos-ui` installées (`npm --prefix argos-ui ci`), binaire Electron de `argos-desktop` (version verrouillée par `argos-desktop/package-lock.json`) présent dans `argos-desktop/node_modules/electron/dist/` (script d’installation du paquet `electron`, voir « Client desktop »).
 
 ```bash
 npm --prefix e2e ci
-npx --prefix e2e playwright install chromium   # une fois : navigateur de Playwright 1.61.1 (Chromium révision 1228)
+npx --prefix e2e playwright install chromium   # une fois : navigateur de la version de Playwright verrouillée par `e2e/package-lock.json`
 npm --prefix e2e test                          # options de Playwright après « -- », par exemple : -- -g recherche
 npm --prefix e2e run typecheck                 # vérification de types seule (tsc --strict, sans émission)
 ```

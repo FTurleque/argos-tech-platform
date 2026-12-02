@@ -85,4 +85,4 @@ Le présent ADR remplace ADR-0004, dont le texte reste inchangé.
 
 ## Notes
 
-ADR-0004 reste la référence tant que le présent ADR n'est pas accepté ; l'acceptation le marquera **Remplacé**.
+Remplacement d'ADR-0004 effectif à l'acceptation du présent ADR (2026-11-18) ; ADR-0004 porte le statut **Remplacé**.

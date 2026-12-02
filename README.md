@@ -47,7 +47,7 @@ Voir [ADR-0019](docs/architecture/adr/0019-stack-java17-quarkus-vue3-postgresql.
 
 ## Démarrage local
 
-Prérequis : JDK 17 ou plus, Maven 3.9, Node.js 22.18 ou plus (`^22.18.0 || >=23.6.0`), Docker démarré. Docker sert à la base de données et au Keycloak de développement que `mvn quarkus:dev` démarre lui-même (Dev Services), ainsi qu'aux tests du serveur.
+Prérequis : JDK 17 ou plus, Maven, Node.js 22.18 ou plus (`^22.18.0 || >=23.6.0`), Docker démarré. Docker sert à la base de données et au Keycloak de développement que `mvn quarkus:dev` démarre lui-même (Dev Services), ainsi qu'aux tests du serveur.
 
 ```bash
 # 1. Base de données : .env copié de .env.example, avec les quatre mots de passe de base
@@ -160,4 +160,4 @@ Les exigences fonctionnelles sont spécifiées avec OpenSpec (`openspec/`, sché
 
 ARGOS est **source-available** sous la **PolyForm Internal Use License 1.0.0**. L’utilisation personnelle et interne à une entreprise est autorisée ; la redistribution ou la revente à des tiers ne l’est pas sous cette licence.
 
-Le texte applicable est celui du fichier [`LICENSE`](LICENSE).
+Le texte applicable est celui du fichier [`LICENSE`](LICENSE). La licence est décidée par [ADR-0009](docs/architecture/adr/0009-licence-polyform-internal-use.md) et [ADR-0021](docs/architecture/adr/0021-double-licence.md) ; [ADR-0025](docs/architecture/adr/0025-produit-ouvert-projet-personnel.md) juge la PolyForm Internal Use License inadaptée telle quelle à un produit ouvert à des tiers, et sa révision reste à ouvrir.
