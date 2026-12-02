@@ -18,6 +18,9 @@
 // Version majeure de la base (EXP-27, changement encadrer-montee-majeure-postgres) :
 //   - l'image postgres du service postgres de compose.yaml, celle de e2e/compose.yaml et celle des Dev Services de test
 //     (quarkus.datasource.devservices.image-name) déclarent la même version majeure.
+// Versions d'image citées (AUD-DOC-26) :
+//   - une version d'ARGOS_…_VERSION citée par le guide de déploiement ou .env.example est la valeur par défaut de
+//     compose.yaml.
 // Usage : node scripts/verifier-configuration.mjs
 // Code de sortie : 0 sans écart, sans sortie ; 1 sinon, une ligne par écart sur la sortie d'erreur, nommant la variable
 // et le fichier où elle manque (guide compris), le service et la clé de durcissement en cause, ou l'option de Keycloak divergente.
@@ -61,6 +64,9 @@ export const FICHIER_COMPOSE_E2E = 'e2e/compose.yaml';
 export const SERVICE_BASE = 'postgres';
 const IMAGE_BASE = /^postgres:(\S+)$/;
 const IMAGE_BASE_DEV_SERVICES = /^%test\.quarkus\.datasource\.devservices\.image-name=(\S+)\r?$/m;
+const DEFAUT_VERSION_COMPOSE = /\$\{(ARGOS_(?:[A-Z0-9]+_)+VERSION):-(\d[^}\s]*)\}/g;
+// « ARGOS_X_VERSION:-1.2.3 » (interpolation) ou « ARGOS_X_VERSION=1.2.3 » (modèle de .env).
+const VERSION_CITEE = /(ARGOS_(?:[A-Z0-9]+_)+VERSION)(?::-|=)(\d[\w.-]*)/g;
 const CLES_INTERDITES_DANS_SERVICE = new Set(['cap_add', 'read_only', 'cap_drop', 'security_opt']);
 
 function lignesUtiles(texte) {
@@ -341,16 +347,52 @@ export function ecartsVersionBase({ compose, composeE2e, proprietes }) {
   return ecarts;
 }
 
-/** Écarts de parité, de secrets, de couverture du guide, de durcissement, d'options de Keycloak et de version de la base. */
+/** Valeur par défaut de chaque variable ARGOS_…_VERSION d'image interpolée par compose.yaml. */
+export function versionsImagesCompose(compose) {
+  return new Map([...compose.matchAll(DEFAUT_VERSION_COMPOSE)].map((defaut) => [defaut[1], defaut[2]]));
+}
+
+/**
+ * Couples { variable, version } d'une ligne de tableau « | A / B | valeur A / valeur B | … » (noms et valeurs entre
+ * accents graves) : la valeur de rang n de la deuxième cellule est celle de la variable de rang n de la première.
+ */
+function versionsDeTableau(ligne) {
+  const cellules = ligne.split('|').map((cellule) => cellule.trim());
+  if (cellules.length < 3 || !cellules[1].startsWith('\x60')) return [];
+  const valeurs = cellules[2].split(' / ');
+  return cellules[1].split(' / ').map((nom, rang) => ({
+    variable: nom.replaceAll('\x60', ''),
+    version: /^\x60(\d[\w.-]*)\x60$/.exec(valeurs[rang] ?? '')?.[1],
+  })).filter((citation) => citation.version !== undefined);
+}
+
+/** Écarts entre les versions d'image citées par un texte et les valeurs par défaut de compose.yaml. */
+export function ecartsVersionsCitees(texte, versions, fichier) {
+  return texte.split(/\r?\n/).flatMap((ligne, rang) => {
+    const citations = [
+      ...[...ligne.matchAll(VERSION_CITEE)].map((citee) => ({ variable: citee[1], version: citee[2] })),
+      ...versionsDeTableau(ligne),
+    ];
+    return citations.filter(({ variable, version }) => versions.has(variable) && versions.get(variable) !== version)
+      .map(({ variable, version }) => `${fichier}:${rang + 1} : ${variable} ${version} citée, `
+        + `${FICHIER_COMPOSE} emploie ${versions.get(variable)}`);
+  });
+}
+
+/** Écarts de parité, de secrets, de couverture du guide, de durcissement, d'options de Keycloak et de versions. */
 export function ecartsDepot(racine = RACINE) {
   const lire = (fichier) => readFileSync(join(racine, fichier), 'utf8');
   const compose = lire(FICHIER_COMPOSE);
   const proprietes = lire(FICHIER_PROPRIETES);
   const modele = lire(FICHIER_MODELE);
+  const guide = lire(FICHIER_GUIDE);
+  const versions = versionsImagesCompose(compose);
   return [
     ...ecartsParite({ proprietes, compose, modele }),
     ...ecartsSecrets(modele),
-    ...ecartsGuide({ proprietes, compose, guide: lire(FICHIER_GUIDE) }),
+    ...ecartsGuide({ proprietes, compose, guide }),
+    ...ecartsVersionsCitees(guide, versions, FICHIER_GUIDE),
+    ...ecartsVersionsCitees(modele, versions, FICHIER_MODELE),
     ...ecartsDurcissement(compose),
     ...ecartsOptionsKeycloak(lire(FICHIER_IMAGE_KEYCLOAK), compose),
     ...ecartsVersionBase({ compose, composeE2e: lire(FICHIER_COMPOSE_E2E), proprietes }),

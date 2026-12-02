@@ -4,7 +4,7 @@ Monolithe modulaire Quarkus d'ARGOS (Java 17 minimum, ADR-0019). Démarrage loca
 
 | Commande | Effet |
 |---|---|
-| `mvn quarkus:dev` | serveur de développement sur `http://localhost:8080` (OpenAPI sur `/q/openapi`, santé sur `/q/health`) |
+| `mvn quarkus:dev` | serveur de développement sur `http://localhost:8080` (OpenAPI sur `/q/openapi`, santé sur `/q/health/ready`) |
 | `mvn -B -f argos-server/pom.xml clean verify` | compilation, tests unitaires, d'intégration et d'architecture (Docker requis : base PostgreSQL jetable des Dev Services), rapport de couverture JaCoCo (`target/site/jacoco/`) et seuil global de 85 % des lignes et 70 % des branches |
 | `mvn -B -f argos-server/pom.xml -P licences validate` | liste des dépendances tierces livrées, de leurs licences et de leurs avis NOTICE (`target/THIRD-PARTY.txt`) ; échec sur une licence absente ou non admise |
 
@@ -12,7 +12,7 @@ Monolithe modulaire Quarkus d'ARGOS (Java 17 minimum, ADR-0019). Démarrage loca
 
 [DÉCISION — porteur du projet, 2026-11-19 (F3, révisée par G1)] Outil des avis de licence du serveur : le [CycloneDX Maven Plugin](https://github.com/CycloneDX/cyclonedx-maven-plugin) (Apache-2.0) et le script `scripts/verifier-licences-serveur.mjs` (liste blanche) produisent la liste des dépendances livrées et de leurs licences ; `org.codehaus.mojo:license-maven-plugin` n'est pas utilisé ; `argos-server/NOTICE` garde les avis que les licences Apache-2.0 imposent de reproduire (au moins `maven-artifact`) et renvoie vers le fichier généré ; la commande est documentée.
 
-Origine de la révision : la décision F3 désignait `license-maven-plugin` comme sous licence Apache-2.0, alors que son POM (2.7.1 dans le dépôt local, 2.9.0 sur Maven Central) déclare la **GNU Lesser General Public License, version 3.0**. CycloneDX est aussi le format SBOM retenu par ARGOS (ADR-0011 proposé).
+Origine de la révision : la décision F3 désignait `license-maven-plugin` comme sous licence Apache-2.0, alors que son POM (2.7.1 dans le dépôt local, 2.9.0 sur Maven Central) déclare la **GNU Lesser General Public License, version 3.0**. CycloneDX est aussi le format SBOM retenu par ARGOS (ADR-0011).
 
 [DÉCISION — porteur du projet, 2026-11-19 (G2)] Le contrôle des licences s'exécute au build de l'image Docker du serveur : le build échoue si une licence est absente ou non admise. L'image embarque `argos-server/NOTICE` et `THIRD-PARTY.txt` (Apache License 2.0, section 4 d). La commande dédiée `mvn -P licences validate` reste disponible ; `mvn verify` n'est pas modifié.
 

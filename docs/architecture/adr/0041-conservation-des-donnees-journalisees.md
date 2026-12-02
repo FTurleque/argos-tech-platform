@@ -49,7 +49,7 @@ rules: false
 
 ## Décision
 
-Proposition : **option A**.
+Décision : **option A**.
 
 - Le module technique `io.argos.conservation` ne dépend d'aucun module métier. Il porte le contrat `RegleConservation` (nom stable, durée réglable, suppression des lignes antérieures à une limite), la tâche planifiée `argos-purge-conservation` (ADR-0031 : `cron` réglable, `concurrentExecution = SKIP`, méthode testable qui reçoit l'instant) et la suppression par lots.
 - Chaque module déclare, par un bean CDI, une règle par table ou groupe de tables liées dont il est propriétaire. Le SQL de chaque règle épargne les lignes encore utiles : traitement en cours, version courante, ligne citée.

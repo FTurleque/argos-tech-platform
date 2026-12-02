@@ -18,7 +18,7 @@ test('des changements archivés, les diagrammes sont à rendre et les « ; » re
   try {
     const archive = join(depot, 'openspec', 'changes', 'archive', '2026-01-01-exemple');
     for (const dossier of [archive, join(depot, 'scripts')]) mkdirSync(dossier, { recursive: true });
-    for (const script of ['verifier-docs.mjs', 'inventaires-docs.mjs']) {
+    for (const script of ['verifier-docs.mjs', 'inventaires-docs.mjs', 'statuts-docs.mjs']) {
       copyFileSync(fileURLToPath(new URL(script, import.meta.url)), join(depot, 'scripts', script));
     }
     writeFileSync(join(archive, 'design.md'), [
@@ -165,4 +165,23 @@ test('une tâche citée dans un bloc de code est ignorée', () => {
 test("dans un tableau, le changement d'une ligne ne s'applique pas à la ligne suivante", () => {
   const texte = `| a | ${LIEN} Tâche 3.1 cochée |\n| b | Tâche 3.1 cochée |`;
   assert.deepEqual(ecartsTachesCitees(texte, lireTaches).map((ecart) => [ecart.ligne, ecart.niveau]), [[2, 'avertissement']]);
+});
+
+test('statuts recopiés : le script relève une citation qui diverge du fichier de l’ADR ou du dossier du changement', () => {
+  const depot = mkdtempSync(join(tmpdir(), 'argos-statuts-'));
+  try {
+    const adr = join(depot, 'docs', 'architecture', 'adr');
+    const archive = join(depot, 'openspec', 'changes', 'archive', '2026-01-01-ancien');
+    for (const dossier of [adr, archive, join(depot, 'openspec', 'specs'), join(depot, 'scripts')]) mkdirSync(dossier, { recursive: true });
+    for (const script of ['verifier-docs.mjs', 'inventaires-docs.mjs', 'statuts-docs.mjs']) {
+      copyFileSync(fileURLToPath(new URL(script, import.meta.url)), join(depot, 'scripts', script));
+    }
+    writeFileSync(join(adr, '0001-exemple.md'), '# ADR-0001\n\n- **Statut** : Accepté\n');
+    writeFileSync(join(depot, 'docs', 'note.md'), '# Note\n\nADR-0001 (Proposé)\n\n`ancien` non archivé\n');
+    const { stdout } = spawnSync(process.execPath, [join(depot, 'scripts', 'verifier-docs.mjs')], { encoding: 'utf8' });
+    assert.match(stdout, /docs\/note\.md:3 ADR-0001 cité « Proposé »/);
+    assert.match(stdout, /docs\/note\.md:5 changement `ancien` archivé, cité comme non archivé/);
+  } finally {
+    rmSync(depot, { recursive: true, force: true });
+  }
 });

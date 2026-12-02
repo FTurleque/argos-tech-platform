@@ -7,7 +7,7 @@ Faire apparaître sur le poste de l'utilisateur les alertes immédiates qui le c
 
 ### Requirement: NOT-01 Notification d'une alerte immédiate
 Le client desktop DOIT (MUST) afficher une notification système pour chaque alerte immédiate destinée à l'utilisateur connecté, que sa fenêtre soit visible ou masquée.
-Source : ADR-0022 (Proposé) ; ALR-06. Statut : [PROPOSITION].
+Source : ADR-0022 ; ALR-06. Statut : [PROPOSITION].
 
 #### Scenario: NOT-01-S1 Fenêtre masquée
 - **GIVEN** le client desktop ouvert, fenêtre masquée dans la zone de notification
@@ -22,7 +22,7 @@ Source : ADR-0022 (Proposé) ; ALR-06. Statut : [PROPOSITION].
 
 ### Requirement: NOT-02 Ouverture de l'élément au clic
 Le client desktop DOIT (MUST) afficher l'élément concerné lorsque l'utilisateur clique sur une notification.
-Source : ADR-0022 (Proposé). Statut : [PROPOSITION].
+Source : ADR-0022. Statut : [PROPOSITION].
 
 #### Scenario: NOT-02-S1 Clic sur la notification
 - **WHEN** l'utilisateur clique sur la notification d'une alerte
@@ -30,7 +30,7 @@ Source : ADR-0022 (Proposé). Statut : [PROPOSITION].
 
 ### Requirement: NOT-03 Compteur dans la zone de notification
 Le client desktop DOIT (MUST) indiquer dans la zone de notification le nombre d'alertes ouvertes de l'utilisateur.
-Source : ADR-0022 (Proposé). Statut : [PROPOSITION].
+Source : ADR-0022. Statut : [PROPOSITION].
 
 #### Scenario: NOT-03-S1 Nouvelle alerte
 - **GIVEN** deux alertes ouvertes
@@ -39,7 +39,7 @@ Source : ADR-0022 (Proposé). Statut : [PROPOSITION].
 
 ### Requirement: NOT-04 Préférence de notification du poste
 Le système DOIT (MUST) permettre à l'utilisateur de couper les notifications de son poste sans modifier ses autres canaux d'alerte.
-Source : ABO-02 (canal) ; ADR-0022 (Proposé). Statut : [PROPOSITION].
+Source : ABO-02 (canal) ; ADR-0022. Statut : [PROPOSITION].
 
 #### Scenario: NOT-04-S1 Notifications coupées
 - **GIVEN** un utilisateur qui a coupé les notifications du poste, alertes par e-mail actives
@@ -58,7 +58,7 @@ Source : interprétation de ce change (écran verrouillé) ; ACC-04. Statut : [P
 
 ### Requirement: NOT-06 Reprise après une coupure
 Le client desktop DOIT (MUST) signaler la perte de connexion au serveur et, à son retour, présenter les alertes émises pendant la coupure.
-Source : ADR-0022 (Proposé) ; arc42 §8.5. Statut : [PROPOSITION].
+Source : ADR-0022 ; arc42 §8.5. Statut : [PROPOSITION].
 
 #### Scenario: NOT-06-S1 Serveur injoignable puis rétabli
 - **GIVEN** le serveur injoignable pendant que deux alertes sont émises

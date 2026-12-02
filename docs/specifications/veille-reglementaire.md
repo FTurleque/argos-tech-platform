@@ -9,6 +9,7 @@
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `reg-intel`, `source-ingestion`, `catalog`, `ai-gateway`, `scm-connector`, `alerting` (arc42 §5.4.3) |
 | Décision | [ADR-0030](../architecture/adr/0030-veille-reglementaire-expert-metier.md) (Accepté), qui remplace ADR-0018 |
+| Changement en cours | [`restreindre-rattachement-depots`](/openspec/changes/restreindre-rattachement-depots/proposal.md) (REG-10, [PROPOSITION]) |
 
 ## Objectif
 
@@ -60,7 +61,7 @@ Domaines, règles et experts configurés dans l'espace (aucun dictionnaire type 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
 | Collecte quotidienne sans doublon ; relecture des trois derniers jours (archives publiées après le passage de la collecte) ; reprise du jour manqué, source `DEGRADE` en cas d'échec ; jour abandonné après cinq échecs consécutifs de ses archives ou hors de la fenêtre de reprise de 31 jours, rejouable par l'administrateur plateforme ; le rejeu prépare les fiches manquantes | REG-01 | ADR-0030 (Accepté) | [EXISTANT] — `CollecteReglementaire` |
-| Qualification par les règles de l'espace ; proposition IA marquée avec sa confiance si aucune règle ne s'applique (natures `LOI`, `ORDONNANCE`, `DECRET`, `ARRETE`, 20 propositions au plus par espace et par collecte) | REG-02 | ADR-0013 (Proposé), ADR-0030 (Accepté) | [EXISTANT] — `Qualification`, `PreparationFiches` |
+| Qualification par les règles de l'espace ; proposition IA marquée avec sa confiance si aucune règle ne s'applique (natures `LOI`, `ORDONNANCE`, `DECRET`, `ARRETE`, 20 propositions au plus par espace et par collecte) | REG-02 | ADR-0013, ADR-0030 (Accepté) | [EXISTANT] — `Qualification`, `PreparationFiches` |
 | Date de publication et date d'effet distinctes ; « date à confirmer » sans date extraite ; date proposée par l'IA affichée comme proposition | REG-03 | ADR-0030 (Accepté) | [EXISTANT] — `DatesTexte` |
 | Fiche préparée et marquée « produit par l'IA » et « en attente de validation » ; sans IA, préparée sans résumé | REG-04 | IAG-04, ADR-0029 (Accepté) | [EXISTANT] — `AnalyseIa` |
 | Fiche visible des seuls experts de ses domaines avant validation ; corrections et décisions historisées | REG-05 | PRF-06 | [EXISTANT] — RLS V16, `ExpertiseFiches` |

@@ -21,7 +21,7 @@ Source : ADR-0018 (Remplacé par ADR-0030) ; arc42 §6.3. Statut : [EXIGENCE].
 
 ### Requirement: REG-02 Qualification par domaine
 Le système DOIT (MUST) rattacher un texte aux domaines de l'espace par règles déterministes (nature, ministère, NOR, codes modifiés, dictionnaire métier) et, à défaut, marquer toute proposition de l'IA comme telle avec son niveau de confiance.
-Source : ADR-0018 (Remplacé par ADR-0030) ; ADR-0013 (Proposé). Statut : [EXIGENCE].
+Source : ADR-0018 (Remplacé par ADR-0030) ; ADR-0013. Statut : [EXIGENCE].
 
 #### Scenario: REG-02-S1 Code suivi modifié
 - **GIVEN** un espace dont le dictionnaire rattache le code général de la fonction publique au domaine « Carrière »

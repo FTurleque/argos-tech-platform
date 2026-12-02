@@ -7,7 +7,7 @@ Prévenir chaque utilisateur, sur le bon canal et au bon rythme, des éléments 
 
 ### Requirement: ALR-01 Alerte selon les règles de l'utilisateur
 Le système DOIT (MUST) émettre une alerte immédiate lorsqu'un élément satisfait une règle d'abonnement de fréquence immédiate de l'utilisateur (type, gravité minimale, projets).
-Source : ABO-02 ; ADR-0010 (Proposé). Statut : [EXIGENCE].
+Source : ABO-02 ; ADR-0010. Statut : [EXIGENCE].
 
 #### Scenario: ALR-01-S1 Faille critique sur un projet suivi
 - **GIVEN** un utilisateur abonné aux failles de gravité élevée de ses projets, en alerte immédiate
@@ -22,7 +22,7 @@ Source : ABO-02 ; ADR-0010 (Proposé). Statut : [EXIGENCE].
 
 ### Requirement: ALR-02 Pas d'alerte immédiate sur un impact à vérifier
 Le système NE DOIT PAS (MUST NOT) émettre d'alerte immédiate pour un impact de niveau « à vérifier » ; l'élément reste visible dans le fil.
-Source : ADR-0013 (Proposé) ; arc42 §11 (bruit). Statut : [EXIGENCE].
+Source : ADR-0013 ; arc42 §11 (bruit). Statut : [EXIGENCE].
 
 #### Scenario: ALR-02-S1 Correspondance par nom seulement
 - **GIVEN** un article mentionnant une technologie utilisée par un projet de l'utilisateur
@@ -65,7 +65,7 @@ Source : baseline v2.3 §6 ; QS-10 ; COR-05. Statut : [EXIGENCE].
 
 ### Requirement: ALR-06 Canaux de diffusion
 Le système DOIT (MUST) diffuser les alertes et résumés par e-mail et vers le client desktop, chaque message contenant un lien vers l'élément et ses sources, sans aucune donnée d'un espace non autorisé.
-Source : ADR-0022 (Proposé) ; ACC-04. Statut : [EXIGENCE].
+Source : ADR-0022 ; ACC-04. Statut : [EXIGENCE].
 
 #### Scenario: ALR-06-S1 Alerte par e-mail
 - **GIVEN** une règle dont le canal est l'e-mail

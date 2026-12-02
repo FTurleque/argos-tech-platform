@@ -7,7 +7,7 @@ Relier de façon déterministe, explicable et traçable un signal de sécurité 
 
 ### Requirement: COR-01 Rapprochement par PURL et plage de versions
 Le système DOIT (MUST) créer un impact projet lorsqu'un composant de l'inventaire d'un projet a le même PURL qu'un paquet affecté par un signal de sécurité et une version comprise dans la plage affectée, et NE DOIT PAS (MUST NOT) en créer pour les autres projets. Toute comparaison de versions Maven suit `ComparableVersion` (`maven-artifact`).
-Source : ADR-0013 ; ADR-0011 (Proposés) ; baseline v2.3 §4 ; décision D5 du 2026-11-18 (Q-COR-3) ; décision E3 du 2026-11-19. Statut : [PROPOSITION].
+Source : ADR-0013 ; ADR-0011 ; baseline v2.3 §4 ; décision D5 du 2026-11-18 (Q-COR-3) ; décision E3 du 2026-11-19. Statut : [PROPOSITION].
 
 #### Scenario: COR-01-S1 Version dans la plage affectée
 - **GIVEN** un projet dont l'inventaire contient `pkg:maven/org.exemple/lib@1.2.0`
@@ -41,7 +41,7 @@ Source : ADR-0013 ; ADR-0011 (Proposés) ; baseline v2.3 §4 ; décision D5 du 2
 
 ### Requirement: COR-02 Niveau de chaque impact
 Le système DOIT (MUST) attribuer à chaque impact exactement un niveau, affiché avec l'impact : `exact` (PURL déclaré et version dans la plage, SBOM non obsolète), `probable` (même correspondance, inventaire de repli ou SBOM obsolète) ou `à vérifier` (correspondance sans PURL, version inconnue ou plage non interprétable).
-Source : ADR-0013 (Proposé) ; décision du porteur du projet du 2026-11-16 (question Q-2). Statut : [PROPOSITION].
+Source : ADR-0013 ; décision du porteur du projet du 2026-11-16 (question Q-2). Statut : [PROPOSITION].
 
 #### Scenario: COR-02-S1 Correspondance PURL et version établie
 - **GIVEN** un impact créé selon COR-01 à partir d'une SBOM CycloneDX non obsolète
@@ -75,7 +75,7 @@ Source : arc42 §10.2 Q-01 ; QS-01 ; arc42 §1.4. Statut : [PROPOSITION].
 
 ### Requirement: COR-04 Aucune alerte critique sur la seule suggestion de l'IA
 Le système NE DOIT PAS (MUST NOT) déclencher une alerte critique à partir d'une suggestion produite par un modèle d'IA en l'absence de rapprochement déterministe.
-Source : ADR-0013 (Proposé) ; arc42 §4.2 (P4). Statut : [PROPOSITION].
+Source : ADR-0013 ; arc42 §4.2 (P4). Statut : [PROPOSITION].
 
 #### Scenario: COR-04-S1 Suggestion IA sans correspondance déterministe
 - **GIVEN** une analyse IA qui suggère qu'un projet est concerné par un signal
@@ -85,7 +85,7 @@ Source : ADR-0013 (Proposé) ; arc42 §4.2 (P4). Statut : [PROPOSITION].
 
 ### Requirement: COR-05 Corrélation sans fournisseur d'IA
 Le système DOIT (MUST) calculer et enregistrer les impacts déterministes lorsque le fournisseur d'IA est indisponible ou que le plafond budgétaire d'IA est atteint.
-Source : baseline v2.3 §6 critère 6 ; QS-10 ; ADR-0013 (Proposé). Statut : [PROPOSITION].
+Source : baseline v2.3 §6 critère 6 ; QS-10 ; ADR-0013. Statut : [PROPOSITION].
 
 #### Scenario: COR-05-S1 Fournisseur d'IA indisponible
 - **GIVEN** un signal qui satisfait COR-01 pour un projet et le fournisseur d'IA indisponible
@@ -100,7 +100,7 @@ Source : baseline v2.3 §6 critère 6 ; QS-10 ; ADR-0013 (Proposé). Statut : [P
 
 ### Requirement: COR-06 Confiance réduite sans SBOM à jour
 Le système DOIT (MUST) attribuer un niveau autre que `exact` à un impact calculé à partir d'un inventaire de repli ou d'une SBOM obsolète. Une SBOM est obsolète 30 jours après sa date de génération.
-Source : ADR-0011 (Proposé, conséquences neutres) ; décision du 2026-11-16 (question Q-3). Statut : [PROPOSITION].
+Source : ADR-0011 (conséquences neutres) ; décision du 2026-11-16 (question Q-3). Statut : [PROPOSITION].
 
 #### Scenario: COR-06-S1 Inventaire issu des manifestes
 - **GIVEN** un projet dont l'inventaire provient du repli sur les manifestes
@@ -131,7 +131,7 @@ Source : arc42 §6.1 (invariants) ; QS-04 ; AUD-PER-25. Statut : [PROPOSITION].
 
 ### Requirement: COR-08 Visibilité des impacts limitée au périmètre autorisé
 Le système DOIT (MUST) ne restituer à un utilisateur que les impacts des projets de son périmètre autorisé, et journaliser toute tentative d'accès à un impact hors de ce périmètre.
-Source : ADR-0016 (Proposé) ; arc42 §6.1 ; arc42 §8.1. Statut : [PROPOSITION].
+Source : ADR-0016 ; arc42 §6.1 ; arc42 §8.1. Statut : [PROPOSITION].
 
 #### Scenario: COR-08-S1 Liste des impacts filtrée
 - **GIVEN** un signal qui impacte un projet de l'espace A et un projet de l'espace B
@@ -147,7 +147,7 @@ Source : ADR-0016 (Proposé) ; arc42 §6.1 ; arc42 §8.1. Statut : [PROPOSITION]
 
 ### Requirement: COR-09 Niveau de confiance et état de traitement distincts
 Le système DOIT (MUST) porter pour chaque impact, d'une part son niveau de confiance (`exact`, `probable`, `à vérifier`, COR-02), d'autre part son état de traitement (`ouvert`, `confirmé`, `écarté`, `résolu`) ; un impact créé DOIT (MUST) être `ouvert`, et un changement de l'un des deux axes NE DOIT PAS (MUST NOT) modifier l'autre.
-Source : décision J5 du porteur du projet (2026-11-19, Q-COR-2) ; ADR-0013 (Proposé). Statut : [PROPOSITION].
+Source : décision J5 du porteur du projet (2026-11-19, Q-COR-2) ; ADR-0013. Statut : [PROPOSITION].
 
 #### Scenario: COR-09-S1 Impact créé
 - **GIVEN** un signal qui satisfait COR-01 pour un composant d'un projet
@@ -167,7 +167,7 @@ Source : décision J5 du porteur du projet (2026-11-19, Q-COR-2) ; ADR-0013 (Pro
 
 ### Requirement: COR-10 Transitions d'état par un utilisateur autorisé
 Le système DOIT (MUST) n'accepter que les transitions `ouvert`→`confirmé`, `ouvert`→`écarté`, `ouvert`→`résolu`, `confirmé`→`résolu`, `confirmé`→`écarté`, `écarté`→`ouvert` et `résolu`→`ouvert`, demandées par un membre `CONTRIBUTEUR` ou `ADMINISTRATEUR` de l'espace du projet ; passer à `écarté` DOIT (MUST) être motivé. Toute autre demande est refusée sans effet.
-Source : décision J5 du porteur du projet (2026-11-19) ; ADR-0016 (Proposé) ; rôles de `comptes-acces`. Statut : [PROPOSITION].
+Source : décision J5 du porteur du projet (2026-11-19) ; ADR-0016 ; rôles de `comptes-acces`. Statut : [PROPOSITION].
 
 #### Scenario: COR-10-S1 Confirmation par un contributeur
 - **GIVEN** un impact `ouvert` d'un projet de l'espace A et un membre `CONTRIBUTEUR` de l'espace A

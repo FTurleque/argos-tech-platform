@@ -63,7 +63,7 @@ Source : arc42 §6.1 (déduplication). Statut : [EXIGENCE].
 
 ### Requirement: WEB-06 Rapprochement par nom sans alerte
 Le système DOIT (MUST) rapprocher un article des projets seulement par nom de technologie, au niveau « à vérifier », sans déclencher d'alerte immédiate.
-Source : ADR-0013 (Proposé) ; ALR-02. Statut : [EXIGENCE].
+Source : ADR-0013 ; ALR-02. Statut : [EXIGENCE].
 
 #### Scenario: WEB-06-S1 Article sur une technologie utilisée
 - **WHEN** un article mentionne Angular, utilisé par un projet de l'espace

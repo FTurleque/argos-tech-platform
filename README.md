@@ -38,7 +38,7 @@ Voir [ADR-0019](docs/architecture/adr/0019-stack-java17-quarkus-vue3-postgresql.
 | [`argos-ui/`](argos-ui/) | IHM Vue.js 3 + Vite + TypeScript, partagée par le portail web et le desktop |
 | [`argos-desktop/`](argos-desktop/) | Client desktop Electron : emballe `argos-ui`, notifications système, icône de zone de notification |
 | [`e2e/`](e2e/README.md) | Tests de bout en bout (Playwright) du portail web, du client desktop et du serveur MCP, et campagne de performance |
-| [`compose.yaml`](compose.yaml) | PostgreSQL 18 et Argos ; Keycloak avec le profil `idp-local`, Ollama avec le profil `ia` ; sur le PC comme sur le Synology |
+| [`compose.yaml`](compose.yaml) | PostgreSQL 18 et Argos ; Keycloak avec le profil `idp-local`, Ollama avec le profil `ia` ; outil `age` de chiffrement des sauvegardes (profil `outils`) ; sur le PC comme sur le Synology |
 | [`Dockerfile`](Dockerfile) | image unique IHM + API (x86-64) |
 | [`deploiement/`](deploiement/) | image Keycloak optimisée et royaume livré (`deploiement/keycloak/`), création des comptes et des bases PostgreSQL (`deploiement/postgres/`) |
 | [`scripts/`](scripts/) | sauvegarde et restauration des bases, contrôles exécutés par l'intégration continue |
@@ -53,7 +53,7 @@ Prérequis : JDK 17 ou plus, Maven, Node.js 22.18 ou plus (`^22.18.0 || >=23.6.0
 # 1. Base de données : .env copié de .env.example, avec les quatre mots de passe de base
 docker compose up -d postgres
 
-# 2. Serveur (http://localhost:8080, OpenAPI sur /q/openapi, santé sur /q/health)
+# 2. Serveur (http://localhost:8080, OpenAPI sur /q/openapi, santé sur /q/health/ready)
 #    Mots de passe du rôle de connexion et du propriétaire (migrations), ceux du .env, lus dans l'environnement :
 #    export ARGOS_DB_PASSWORD=… ARGOS_DB_OWNER_PASSWORD=…   (PowerShell : $env:ARGOS_DB_PASSWORD = '…')
 #    quarkus:dev démarre aussi Keycloak sur http://localhost:8180 avec le royaume de test.
@@ -94,9 +94,9 @@ npm --prefix argos-desktop run check                        # syntaxe, types (ts
 node scripts/verifier-licences-npm.mjs --paquet argos-ui --paquet argos-desktop   # licences npm livrées (après npm ci)
 npm --prefix e2e ci && npm --prefix e2e run typecheck       # types des parcours E2E (tsc --strict)
 node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"
-node scripts/verifier-docs.mjs --rendu                      # liens, chemins cités, rendu Mermaid (mmdc), identifiants
+node scripts/verifier-docs.mjs --rendu                      # liens, chemins cités, rendu Mermaid (mmdc), identifiants, statuts recopiés
 node scripts/verifier-nommage.mjs                           # aucun identifiant d'une ou deux lettres
-node scripts/verifier-configuration.mjs                     # variables : application.properties, compose.yaml, .env.example, guide
+node scripts/verifier-configuration.mjs                     # variables : application.properties, compose.yaml, .env.example, guide ; versions d'image citées
 npm --prefix argos-ui audit --audit-level=high              # de même pour argos-desktop et e2e
 ```
 

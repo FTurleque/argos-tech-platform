@@ -7,7 +7,7 @@ Garantir que seuls des utilisateurs authentifiés accèdent à Argos, chacun dan
 
 ### Requirement: ACC-01 Authentification obligatoire
 Le système DOIT (MUST) exiger une session authentifiée par OIDC pour toute lecture ou modification de veille, d'impacts, d'abonnements ou de préférences ; seuls l'état de santé et l'identité du serveur restent publics.
-Source : ADR-0008 (Proposé) ; ADR-0025 (Accepté). Statut : [EXIGENCE].
+Source : ADR-0008 ; ADR-0025 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: ACC-01-S1 Accès sans session
 - **WHEN** une requête sans session demande la veille d'un utilisateur
@@ -20,7 +20,7 @@ Source : ADR-0008 (Proposé) ; ADR-0025 (Accepté). Statut : [EXIGENCE].
 
 ### Requirement: ACC-02 Création du compte à la première connexion
 Le système DOIT (MUST) créer le compte d'un utilisateur à sa première connexion OIDC réussie, sans lui donner accès à aucun espace existant.
-Source : ADR-0025 (Accepté) ; ADR-0016 (Proposé). Statut : [EXIGENCE].
+Source : ADR-0025 (Accepté) ; ADR-0016. Statut : [EXIGENCE].
 
 #### Scenario: ACC-02-S1 Première connexion
 - **GIVEN** une personne sans compte Argos
@@ -36,7 +36,7 @@ Source : ADR-0025 (Accepté) ; ADR-0016 (Proposé). Statut : [EXIGENCE].
 
 ### Requirement: ACC-03 Espaces et rôles
 Le système DOIT (MUST) permettre à un utilisateur de créer un espace dont il devient administrateur, et n'autoriser la gestion des rôles d'un espace qu'à ses administrateurs.
-Source : ADR-0016 (Proposé) ; ADR-0025 (Accepté). Statut : [EXIGENCE].
+Source : ADR-0016 ; ADR-0025 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: ACC-03-S1 Création d'un espace
 - **GIVEN** un utilisateur connecté
@@ -52,7 +52,7 @@ Source : ADR-0016 (Proposé) ; ADR-0025 (Accepté). Statut : [EXIGENCE].
 
 ### Requirement: ACC-04 Cloisonnement par espace
 Le système NE DOIT PAS (MUST NOT) restituer une donnée d'un espace à un utilisateur qui n'en est pas membre, que la demande passe par l'API, le serveur MCP ou une requête en base sans contexte d'espace.
-Source : ADR-0016 (Proposé) ; exigence COR-08 ; risque R-17. Statut : [EXIGENCE].
+Source : ADR-0016 ; exigence COR-08 ; risque R-17. Statut : [EXIGENCE].
 
 #### Scenario: ACC-04-S1 Lecture d'un autre espace
 - **GIVEN** un utilisateur membre du seul espace A
@@ -67,7 +67,7 @@ Source : ADR-0016 (Proposé) ; exigence COR-08 ; risque R-17. Statut : [EXIGENCE
 
 ### Requirement: ACC-05 Invitations et révocation
 Le système DOIT (MUST) permettre à un administrateur d'espace d'inviter un utilisateur avec un rôle et de révoquer son accès, la révocation s'appliquant dès la requête suivante.
-Source : ADR-0016 (Proposé). Statut : [EXIGENCE].
+Source : ADR-0016. Statut : [EXIGENCE].
 
 #### Scenario: ACC-05-S1 Invitation acceptée
 - **GIVEN** un administrateur de l'espace « Atelier »
@@ -82,7 +82,7 @@ Source : ADR-0016 (Proposé). Statut : [EXIGENCE].
 
 ### Requirement: ACC-06 Journal des refus d'accès
 Le système DOIT (MUST) journaliser chaque refus d'accès avec l'utilisateur, la ressource demandée et l'horodatage, sans recopier le contenu de la ressource.
-Source : ADR-0016 (Proposé) ; arc42 §8.1. Statut : [EXIGENCE].
+Source : ADR-0016 ; arc42 §8.1. Statut : [EXIGENCE].
 
 #### Scenario: ACC-06-S1 Refus journalisé
 - **WHEN** un utilisateur se voit refuser l'accès à une ressource d'un autre espace
@@ -91,7 +91,7 @@ Source : ADR-0016 (Proposé) ; arc42 §8.1. Statut : [EXIGENCE].
 
 ### Requirement: ACC-07 Connexion à l'IHM
 L'IHM, portail web comme client desktop, DOIT (MUST) exiger une session pour toute vue autre que l'état du serveur et obtenir cette session auprès du fournisseur d'identité par le flux code d'autorisation avec PKCE S256, en vérifiant le state du retour ; aucun mot de passe n'est saisi dans Argos.
-Source : ADR-0027 (Proposé) ; ADR-0022 point 6 (Proposé) ; ADR-0033 (Proposé) ; demande du lot 7 (connecter-ihm-oidc). Statut : [EXIGENCE].
+Source : ADR-0027 ; ADR-0022 point 6 ; ADR-0033 ; demande du lot 7 (connecter-ihm-oidc). Statut : [EXIGENCE].
 
 #### Scenario: ACC-07-S1 Vue protégée sans session
 - **GIVEN** une personne sans session dans l'IHM
@@ -124,7 +124,7 @@ Source : ADR-0027 (Proposé) ; ADR-0022 point 6 (Proposé) ; ADR-0033 (Proposé)
 
 ### Requirement: ACC-08 Conservation et cycle de vie des jetons
 L'IHM NE DOIT PAS (MUST NOT) conserver les jetons ailleurs qu'en mémoire ni les placer dans une adresse ou un journal ; elle DOIT (MUST) renouveler le jeton d'accès avant son expiration, passer à l'état « session expirée » si le renouvellement échoue et oublier les jetons à la déconnexion.
-Source : ADR-0027 (Proposé) ; ADR-0033 (Proposé) ; demande du lot 7. Statut : [EXIGENCE].
+Source : ADR-0027 ; ADR-0033 ; demande du lot 7. Statut : [EXIGENCE].
 
 #### Scenario: ACC-08-S1 Jetons hors du stockage du navigateur
 - **GIVEN** une session ouverte dans l'IHM
@@ -151,7 +151,7 @@ Source : ADR-0027 (Proposé) ; ADR-0033 (Proposé) ; demande du lot 7. Statut : 
 
 ### Requirement: ACC-09 Jeton porteur et refus présentés par l'IHM
 L'IHM DOIT (MUST) joindre le jeton d'accès en en-tête `Authorization: Bearer` à chaque appel de /api/v1 hormis l'identité du serveur, relancer la connexion sur une réponse 401 et afficher un refus sur une réponse 403, avec un écran dédié quand le compte n'est pas créé faute d'invitation.
-Source : ACC-01, ACC-02 ; ADR-0027 (Proposé) ; demande du lot 7. Statut : [EXIGENCE].
+Source : ACC-01, ACC-02 ; ADR-0027 ; demande du lot 7. Statut : [EXIGENCE].
 
 #### Scenario: ACC-09-S1 Appel authentifié
 - **GIVEN** une session ouverte
@@ -182,7 +182,7 @@ Source : ACC-01, ACC-02 ; ADR-0027 (Proposé) ; demande du lot 7. Statut : [EXIG
 
 ### Requirement: ACC-10 Connexion du client desktop
 Le client desktop DOIT (MUST) mener l'autorisation dans le navigateur du système avec une redirection vers l'interface de bouclage 127.0.0.1 sur un port éphémère, sans afficher la page du fournisseur dans l'application ; sa politique de sécurité du contenu NE DOIT PAS (MUST NOT) autoriser d'autres connexions que le serveur Argos et le fournisseur d'identité configurés.
-Source : ADR-0022 points 4 et 6 (Proposé) ; RFC 8252 §7.3 et §8.12 ; ADR-0033 (Proposé). Statut : [EXIGENCE].
+Source : ADR-0022 points 4 et 6 ; RFC 8252 §7.3 et §8.12 ; ADR-0033. Statut : [EXIGENCE].
 
 #### Scenario: ACC-10-S1 Autorisation dans le navigateur du système
 - **GIVEN** le client desktop sans session

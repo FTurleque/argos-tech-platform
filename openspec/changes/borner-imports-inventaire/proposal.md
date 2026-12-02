@@ -71,7 +71,7 @@ Non applicable : les comportements complètent la capacité `inventaire-sbom`.
 - **Sécurité, confidentialité, droits** : réduit le risque d'indisponibilité provoquée par un compte.
 - **Exploitation et observabilité** : deux nouveaux réglages (`argos.inventory.composants-max=10000`, `argos.inventory.profondeur-max=64`) ; le débit reprend le réglage existant `argos.forges.debit.requetes-par-minute` ; refus de débit journalisés comme aujourd'hui.
 - **Documentation durable à mettre à jour** : fiche `inventaire-sbom`, arc42 §8.3 et §8.10, `.env.example` si les réglages y sont exposés.
-- **ADR** : aucun ; ADR-0039 (Proposé) non concerné.
+- **ADR** : aucun ; ADR-0039 non concerné.
 
 ## Conception requise
 
