@@ -97,6 +97,9 @@
     "seules les règles impacts-resolus et versions-avis avaient des lignes à supprimer",
     "les onze autres règles n’ont rien supprimé sur ce jeu",
     "durée d’une règle = écart entre son journal et le précédent ; la première part du déclenchement",
-    "les impacts écartés, décision humaine, ne sont jamais supprimés : 50 000 conservés"
+    "les impacts écartés, décision humaine, ne sont jamais supprimés : 50 000 conservés",
+    "55 avis (11 550 puis 11 605) et 60 versions de plus sont apparus entre le chargement et la purge",
+    "c’est pourquoi 16 545 versions moins 3 000 supprimées donnent 13 605 et non 13 545",
+    "cause probable, non vérifiée : lecture d’OSV par une pile non coupée d’Internet"
   ]
 }
