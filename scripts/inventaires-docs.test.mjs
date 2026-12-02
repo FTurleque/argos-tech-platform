@@ -3,8 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ecartsMigrations, ecartsStatutsAdr, ecartsTachesPlanifiees, identitesPlanifiees, sectionDe, statutDeFichierAdr,
-  statutsDeIndex, statutsDeSection91,
+  ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres, identitesPlanifiees,
+  sectionDe, statutDeFichierAdr, statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
 } from './inventaires-docs.mjs';
 
 test("le statut d'un fichier d'ADR est le premier mot de sa ligne Statut", () => {
@@ -112,4 +112,95 @@ test('une section Markdown s\'arrête au titre suivant de même niveau ou supér
   assert.equal(sectionDe(texte, '## A', 2), '\nligne a\n### sous\nligne sous');
   assert.equal(sectionDe(texte, '## C', 2), '');
   assert.equal(sectionDe('## A\nligne\n## B', '## A', 2), '\nligne');
+});
+
+test("la version de PostgreSQL de compose.yaml est celle de la ligne image de son service", () => {
+  assert.equal(versionPostgresDeCompose('services:\n  postgres:\n    image: postgres:18\n    mem_limit: 512m\n'), '18');
+  assert.equal(versionPostgresDeCompose('services:\n  argos:\n    image: argos:latest\n'), null);
+});
+
+test('RI-4 : un tag égal à celui de compose.yaml est accepté, un autre est relevé avec sa ligne', () => {
+  const texte = 'image postgres:18\n```bash\ndocker run postgres:19 psql\n```\nhôte postgres:5432 et postgres:18.2';
+  assert.deepEqual(ecartsTagsPostgres(texte, '18'), [
+    { ligne: 3, message: 'tag postgres:19 cité, compose.yaml porte postgres:18' },
+  ]);
+  assert.deepEqual(ecartsTagsPostgres('sans tag', '18'), []);
+});
+
+const REGISTRE = [
+  '| Capacité | Préfixe | Fiche | Spec | Changement | Statut |',
+  '| `inventaire-sbom` | `INV` | [fiche](x.md) | [spec](y.md) | `ancien` (archivé, INV-01) ; `en-cours` (en cours, INV-02) | livrée |',
+  '| `exploitation-plateforme` | `EXP` | [fiche](x.md) | [spec](y.md) | `ancien` (archivé) | livrée |',
+  '| Élément | Nombre | Détail |',
+  '| Specs de référence | 2 | `inventaire-sbom`, `exploitation-plateforme` |',
+  '| Changements actifs | 2 | `en-cours` (capacité `inventaire-sbom`), `sans-spec` (sans delta de spec) |',
+  '| Changements archivés | 1 | `ancien` |',
+].join('\r\n');
+const DEPOT = {
+  actifs: [{ nom: 'en-cours', capacites: ['inventaire-sbom'] }, { nom: 'sans-spec', capacites: [] }],
+  archives: ['ancien'],
+  specs: ['inventaire-sbom', 'exploitation-plateforme'],
+};
+
+test('RI-5 et RI-6 : un registre conforme au dépôt est accepté, y compris avec des fins de ligne CRLF', () => {
+  assert.deepEqual(ecartsRegistre(REGISTRE, DEPOT), []);
+});
+
+test("RI-5 : un changement actif absent de la ligne de sa capacité, ou une capacité sans ligne, est relevé", () => {
+  const depot = { ...DEPOT, actifs: [
+    ...DEPOT.actifs.slice(0, 1),
+    { nom: 'oublie', capacites: ['exploitation-plateforme', 'inconnue'] },
+  ] };
+  assert.deepEqual(ecartsRegistre(REGISTRE, depot).filter((ecart) => !ecart.includes('Changements actifs')), [
+    'changement actif oublie absent de la ligne de la capacité exploitation-plateforme',
+    'capacité inconnue sans ligne dans le registre (changement actif oublie)',
+  ]);
+});
+
+test('RI-6 : un nombre faux, un nom absent et une ligne manquante du tableau d\'inventaire sont relevés', () => {
+  const depot = { ...DEPOT, archives: ['ancien', 'nouveau'], specs: ['inventaire-sbom', 'exploitation-plateforme', 'neuve'] };
+  assert.deepEqual(ecartsRegistre(REGISTRE, depot), [
+    '« Specs de référence » annonce 2 pour 3 dans le dépôt',
+    '« Specs de référence » ne cite pas `neuve`',
+    '« Changements archivés » annonce 1 pour 2 dans le dépôt',
+    '« Changements archivés » ne cite pas `nouveau`',
+  ]);
+  assert.deepEqual(ecartsRegistre(REGISTRE.replace('| Changements actifs |', '| Autre |'), DEPOT),
+    ["ligne « Changements actifs » absente du tableau d'inventaire OpenSpec"]);
+});
+
+test("RI-5 : un changement « en cours » qui n'est plus actif est relevé, un archivé n'est pas concerné", () => {
+  const registre = REGISTRE.replace('`ancien` (archivé, INV-01)', '`ancien` (en cours, INV-01)');
+  assert.deepEqual(ecartsRegistre(registre, DEPOT), [
+    '`ancien` cité « en cours » à la capacité inventaire-sbom sans être un changement actif',
+  ]);
+});
+
+test('RI-5 et RI-6 : une ligne de capacité ou d\'inventaire répétée est relevée', () => {
+  const lignes = REGISTRE.split('\r\n');
+  const capaciteDoublee = [...lignes, lignes[2]].join('\r\n');
+  assert.deepEqual(ecartsRegistre(capaciteDoublee, DEPOT), ['capacité « exploitation-plateforme » listé deux fois dans le registre']);
+  const inventaireDouble = [...lignes, lignes[6]].join('\r\n');
+  assert.deepEqual(ecartsRegistre(inventaireDouble, DEPOT), ['ligne « Changements archivés » listé deux fois dans le registre']);
+});
+
+test("RI-6 : un nom périmé resté dans une liste est relevé même quand le nombre est juste", () => {
+  const registre = REGISTRE.replace('`sans-spec` (sans delta de spec)', '`archive-depuis` (sans delta de spec)');
+  assert.deepEqual(ecartsRegistre(registre, DEPOT), [
+    '« Changements actifs » ne cite pas `sans-spec`',
+    '« Changements actifs » cite `archive-depuis`, absent du dépôt',
+  ]);
+});
+
+test('RI-4 : seuls les tags numériques d\'image sont lus, un nom composé ou un port ne l\'est pas', () => {
+  const texte = 'argos-postgres:17 et library/postgres:19 et postgres:18.2\r\nhôte postgres:5432 postgres:latest postgres:16 postgres:18';
+  assert.deepEqual(ecartsTagsPostgres(texte, '18'), [
+    { ligne: 1, message: 'tag postgres:19 cité, compose.yaml porte postgres:18' },
+    { ligne: 2, message: 'tag postgres:16 cité, compose.yaml porte postgres:18' },
+  ]);
+});
+
+test("la version de compose.yaml se lit avec une indentation quelconque et ignore un commentaire", () => {
+  assert.equal(versionPostgresDeCompose('  postgres:\n      image: postgres:18\n'), '18');
+  assert.equal(versionPostgresDeCompose('# image: postgres:17\nservices: {}\n'), null);
 });

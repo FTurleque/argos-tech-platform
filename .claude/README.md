@@ -30,6 +30,29 @@ Les instructions communes sont dans [`CLAUDE.md`](../CLAUDE.md).
 
 La conformité aux ADR reste portée par `archgate`, la relecture automatique de fin de tour par le plugin `code-supervisor`.
 
+## Plugins, catalogues et permissions ([`settings.json`](settings.json))
+
+Tout cet outillage est facultatif : aucun fichier de `.github/workflows/` n'appelle `archgate`, le superviseur ni `openspec`.
+
+| Catalogue (`extraKnownMarketplaces`) | Source |
+|---|---|
+| `archgate` | dépôt git `https://plugins.archgate.dev/archgate.git` |
+| `ai-toolkit-registry` | dépôt GitHub `FTurleque/ai-toolkit-registry` |
+
+Rôle de chaque plugin activé (`enabledPlugins`), selon la documentation et les descriptions des plugins, qui ne sont pas versionnées dans ce dépôt :
+
+| Plugin | Rôle |
+|---|---|
+| `archgate@archgate` | gouvernance par les ADR : commande `archgate` (les sous-commandes `check`, `review-context`, `adr list` et `adr show` sont celles que `permissions.allow` autorise) et skills de relecture et de retour d'expérience |
+| `code-supervisor@ai-toolkit-registry` | relecture automatique de fin de tour (sécurité, bugs introduits, duplication, complexité, nommage, conventions) sans modifier le code ; réglages dans [`supervisor.config.json`](supervisor.config.json) |
+| `openspec@ai-toolkit-registry` | skills du flux OpenSpec (proposer, continuer, appliquer, vérifier, archiver) ; guide : [`guide-openspec-detailed-uml.md`](../docs/specifications/guide-openspec-detailed-uml.md) |
+
+Permissions accordées sans confirmation (`permissions.allow`) : `openspec`, `archgate check`, `archgate review-context`, `archgate adr list`, `archgate adr show`, `git status`, `git diff`, `git log`. Lecture refusée (`permissions.deny`) : `.env`, `.env.*` et `sauvegardes/`.
+
+Superviseur : `quiet_paths` désigne les fichiers dont la forme n'est pas écrite à la main (réponses enregistrées des sources, contrat OpenAPI figé) ; `log_subdir` fixe le dossier des rapports, `docs/rapport-supervisor`, ignoré par le `.gitignore` racine et exclu de `scripts/verifier-docs.mjs`.
+
+`CLAUDE.md` s'ouvre par une consigne de l'outil `rtk` : la sortie des commandes est condensée, et `rtk proxy <commande>` rend la sortie brute quand le résultat condensé est inutilisable. Elle ne concerne que les postes où `rtk` est installé.
+
 ## Règles par dossier ([`rules/`](rules/))
 
 Chargées quand Claude travaille sur les fichiers de leur motif `paths` : serveur Java, tests du serveur, migrations, IHM, desktop, documentation, déploiement, scripts et E2E.

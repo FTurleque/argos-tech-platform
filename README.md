@@ -121,6 +121,10 @@ docker compose up -d --build   # http://localhost:8080, Keycloak sur http://loca
 
 Valeurs, première connexion, ajout d'utilisateurs, accès depuis un autre poste, client desktop et sauvegardes : [guide de déploiement](docs/deploiement/synology-et-pc.md).
 
+### Outillage d'assistant (facultatif)
+
+Le dépôt versionne une configuration pour Claude Code dans [`.claude/`](.claude/README.md) : commandes, skills, agents, règles par dossier, hooks, plugins et permissions. Elle est facultative : ni la construction, ni les tests, ni l'intégration continue ne l'appellent, et les commandes de cette section suffisent. `.claude/settings.json` déclare deux catalogues de plugins (`archgate`, `ai-toolkit-registry`) et active trois plugins (`archgate`, `code-supervisor`, `openspec`) ; [`.claude/README.md`](.claude/README.md#plugins-catalogues-et-permissions-settingsjson) explique leur rôle, les permissions accordées et l'emplacement des rapports du superviseur.
+
 ## Mission
 
 ARGOS doit permettre de :
