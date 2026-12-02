@@ -37,7 +37,7 @@ Exclus :
 - La facturation et les offres payantes : aucune décision (ADR-0021).
 - La suppression de compte et l'export des données (RGPD) : changement dédié à créer.
 
-[DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/typer-contrat-ihm-openapi/design.md)] `/api/v1/invitations` (invitations reçues et leur acceptation) est une API seule, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
+[DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/archive/2026-12-02-typer-contrat-ihm-openapi/design.md)] `/api/v1/invitations` (invitations reçues et leur acceptation) est une API seule, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
 
 ## Préconditions et déclencheurs
 

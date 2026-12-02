@@ -31,7 +31,7 @@ génération. Aucune migration, aucun appel ni vue modifiés.
 ## 4. Vérifications d'intégration
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate typer-contrat-ihm-openapi --strict` réussit et `node scripts/verifier-docs.mjs` sans erreur — preuve : `openspec validate typer-contrat-ihm-openapi --strict` réussit ; `node scripts/verifier-docs.mjs` : aucune erreur
-- [ ] 4.2 Non-régression : jobs `ihm` et `serveur` de l'intégration continue verts (`ContratClientIhmTest` inchangé) — vérification : exécution du workflow liée dans ce fichier
+- [x] 4.2 Non-régression : jobs `ihm` et `serveur` de l'intégration continue verts (`ContratClientIhmTest` inchangé) — vérification : exécution du workflow liée dans ce fichier — état (2026-12-01) : jobs « IHM » et « Serveur » verts, `ContratClientIhmTest` compris, sur le commit de fusion de la #101 ([exécution](https://github.com/FTurleque/argos-tech-platform/actions/runs/46600727743)) ; le job « Client desktop » de cette exécution est en échec pour la faille `cross-spawn` (GHSA-ghv9-86vm-4v8m), corrigée ensuite par la #104 ; les autres jobs sont verts
 
 ### Divergences relevées
 

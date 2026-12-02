@@ -69,7 +69,7 @@ Ces éléments guident la conception sans être des contraintes imposées :
 2. API REST/OpenAPI ;
 3. connecteurs/adapters aux frontières ;
 4. modèle canonique d’événements ;
-5. traitement de fond hors requête lorsque l’ingestion l’exige (ADR-0039, Proposé) ;
+5. traitement de fond hors requête lorsque l’ingestion l’exige (ADR-0039, Accepté) ;
 6. gratuit/self-hosted d’abord ;
 7. passerelle IA interne devant le modèle, contrat indépendant du fournisseur ;
 8. socle de veille d’espace complété par des abonnements personnels sans élargissement des droits.

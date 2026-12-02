@@ -12,8 +12,8 @@ import com.fasterxml.jackson.core.JsonToken;
 /**
  * Pré-lecture en flux d'un document d'inventaire (INV-18) : compte les composants qu'il déclare sans construire son
  * arbre, et passe chaque nouveau total au contrôle du plafond, qui arrête la lecture au premier dépassement. L'état
- * retenu se limite à un compteur et à la pile des contextes ouverts, dont la taille est bornée par la contrainte
- * d'imbrication du lecteur.
+ * retenu se limite à un compteur et à la pile des contextes ouverts, dont chaque nouvelle taille est passée au contrôle
+ * d'imbrication.
  *
  * <p>L'ensemble compté est celui que les lecteurs comptent ensuite sur l'arbre : pour une SBOM CycloneDX, chaque
  * valeur du tableau {@code components} de la racine puis, récursivement, du champ {@code components} de chaque
@@ -58,14 +58,18 @@ final class PreLectureComposants {
      * Parcourt le document jusqu'au bout, ou jusqu'à ce que le contrôle lève une exception.
      *
      * @param controle reçoit le nombre de composants lus après chaque composant
+     * @param imbrication reçoit le nombre de conteneurs ouverts après chaque ouverture
      * @throws IOException si le document n'est pas du JSON lisible ou dépasse une contrainte du lecteur
      */
-    static void parcourir(JsonFactory fabrique, byte[] document, Comptage comptage, IntConsumer controle)
-            throws IOException {
+    static void parcourir(JsonFactory fabrique, byte[] document, Comptage comptage, IntConsumer controle,
+            IntConsumer imbrication) throws IOException {
         PreLectureComposants lecture = new PreLectureComposants(comptage);
         try (JsonParser lecteurFlux = fabrique.createParser(document)) {
             for (JsonToken jeton = lecteurFlux.nextToken(); jeton != null; jeton = lecteurFlux.nextToken()) {
                 lecture.recevoir(jeton, lecteurFlux, controle);
+                if (jeton.isStructStart()) {
+                    imbrication.accept(lecture.contextes.size());
+                }
             }
         }
     }
