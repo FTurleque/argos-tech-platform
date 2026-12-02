@@ -203,4 +203,22 @@ class BornesImportsTest {
                 + " ON r.id = f.repository_id WHERE r.repository = 'org/gros'");
         assertEquals("plus de 3 composants (plafond argos.inventory.composants-max)", motif);
     }
+
+    /**
+     * INV-18-S4 : une SBOM trop riche publiée par une forge est refusée par la pré-lecture, avec le motif du plafond. La
+     * fin du document n'est pas du JSON : la construction de l'arbre complet l'aurait déclarée illisible.
+     */
+    @Test
+    void inv18S4SbomTropRicheDUnDepotRefuseeAvantLaFinDuDocument() {
+        String tronquee = sbom(COMPOSANTS_MAX + 1);
+        String illisible = tronquee.substring(0, tronquee.lastIndexOf(']')) + ", @@@ fin illisible";
+        StubServer.programmer("/github/repos/org/gros/contents/bom.json?ref=main", Stub.succes(illisible));
+        projets.create(espace, "gros", new RepositoryRef("GITHUB", "org/gros", "main", null, "bom.json"), List.of());
+
+        ImportPlanifie.Bilan bilan = importPlanifie.importer(Instant.parse("2026-11-29T02:00:00Z"));
+
+        assertEquals(1, bilan.refuses());
+        assertEquals("plus de 3 composants (plafond argos.inventory.composants-max)",
+                baseDeTest.string("SELECT reason FROM inventory_import_failure"));
+    }
 }

@@ -129,13 +129,13 @@ Journal `WARN` « traitement perdu » (source, run) quand une garde échoue ; jo
 
 ## Performance et stratégie de mesure
 
-Aucune cible chiffrée dans les sources. Mesure : `docker stats` du conteneur `argos` pendant un amorçage complet sur le NAS, occupation du tmpfs `/tmp` (sous 128 Mio), espace occupé par le volume (`du`) au plus fort, environ 3 Gio attendus ; résultats dans `/docs/deploiement/synology-et-pc.md` (Q-2, mesure de l'exploitant).
+Aucune cible chiffrée dans les sources. Mesure : `docker stats` du conteneur `argos` pendant un amorçage complet, occupation du tmpfs `/tmp` (sous 128 Mio), espace occupé par le volume (`du`) au plus fort. Résultat : mesure du 2026-12-01 sur le poste, aux plafonds du déploiement (conteneur `argos` à 1 Go, `/tmp` en mémoire à 128 Mio), avec les archives OSV réelles de Maven (11 Mio), npm (213 Mio) et PyPI (37 Mio) servies par un miroir local : 267 603 avis lus en 35 min 22 s, mémoire du conteneur au plus 571 Mio, `/tmp` au plus 1 Mio, volume `argos-sync` au plus 259 Mio puis vidé, aucun redémarrage ni arrêt par le noyau ; base `argos` de 1,9 Go et volume `argos-pgdata` de 2,9 Gio après l'amorçage (Q-2) ; consigné dans `/docs/deploiement/synology-et-pc.md`.
 
 ## Compatibilité, migration et retour arrière
 
 - Ajout d'un volume nommé : `docker compose up -d` le crée ; aucune donnée à migrer, aucune migration de base (`V32` non utilisée).
 - Tmpfs `/tmp` fixé à 128 Mio : une écriture temporaire de la JVM ou de Vert.x au-delà échoue (`No space left on device`) ; l'usage réel de `/tmp` est relevé pendant l'amorçage (tâche 2.4) et signalé au porteur s'il approche 128 Mio. `ARGOS_MEM_LIMIT` reste à 1 Gio : le tmpfs compte au plus 128 Mio dans ce plafond.
-- Prévoir sur le NAS l'espace disque de trois archives (environ 3 Gio attendus, Q-2).
+- Prévoir l'espace disque de trois archives : 259 Mio mesurés pour Maven, npm et PyPI (Q-2), 3 Gio au pire (plafond d'une archive : 1 Gio).
 - Retour arrière : retirer le réglage, l'archive revient dans `java.io.tmpdir` ; retirer la taille du tmpfs.
 
 ## Décisions, alternatives et compromis
@@ -155,7 +155,7 @@ Aucune cible chiffrée dans les sources. Mesure : `docker stats` du conteneur `a
 - **Choix** : volume nommé `argos-sync` monté sur le répertoire des archives ; `tmpfs: - /tmp:size=128m` ; `mem_limit: ${ARGOS_MEM_LIMIT:-1g}` inchangé.
 - **Justification** : critère de sortie du sprint 1 ; compatible avec la racine en lecture seule (EXP-12) ; tas (60 % de 1 Gio) et tmpfs (128 Mio au plus) tiennent ensemble dans le plafond.
 - **Alternatives écartées** : tmpfs agrandi et `mem_limit` relevé — consomme la mémoire du NAS pour un usage ponctuel, écarté par le porteur (Q-1).
-- **Compromis** : espace disque à prévoir (Q-2, mesure de l'exploitant) ; un fichier temporaire de plus de 128 Mio échoue.
+- **Compromis** : espace disque à prévoir (Q-2, mesuré le 2026-12-01) ; un fichier temporaire de plus de 128 Mio échoue.
 - **ADR** : non : décision locale de déploiement (ADR-0026, Accepté, reste le cadre).
 
 ### D3 — Trois archives gardées jusqu'à la fin de la lecture
@@ -164,7 +164,7 @@ Aucune cible chiffrée dans les sources. Mesure : `docker stats` du conteneur `a
 - **Choix** : garder le modèle actuel, sur disque : les trois archives restent dans `argos.sources.osv.repertoire-archives` jusqu'à la fin de la lecture.
 - **Justification** : la lecture écosystème par écosystème romprait l'ordre global des avis qui fonde le curseur (COL-05) ; il faudrait un curseur par écosystème, donc un nouveau modèle de curseur.
 - **Alternatives écartées** (porteur, 2026-11-29) : lecture et suppression écosystème par écosystème avec curseur par écosystème — migration (`V32`, non utilisée) et refonte de `SyncStore`.
-- **Compromis** : jusqu'à trois archives sur disque au plus fort (environ 3 Gio attendus, Q-2).
+- **Compromis** : jusqu'à trois archives sur disque au plus fort (259 Mio mesurés, 3 Gio au pire, Q-2).
 - **ADR** : non : décision locale.
 
 ### D4 — Rafraîchissement par rappel de progression
@@ -214,4 +214,4 @@ Voir proposal.md, « Écarts constatés ».
 
 ## Questions ouvertes
 
-Q-1, Q-3 et Q-4 sont tranchées (proposal.md ; D2, D3, D4). Reste Q-2, mesure de l'exploitant (espace disque d'amorçage, environ 3 Gio attendus), faite pendant la tâche 2.4.
+Q-1, Q-3 et Q-4 sont tranchées (proposal.md ; D2, D3, D4). Q-2 (espace disque d'amorçage) est close par la mesure de la tâche 2.4 : 259 Mio, 3 Gio au pire.

@@ -200,14 +200,14 @@ Source : décision J5 du porteur du projet (2026-11-19) ; ADR-0016 (Proposé) ; 
 - **AND** le refus est journalisé avec le motif `NON_MEMBRE`
 
 ### Requirement: COR-11 Résolution automatique d'un impact devenu sans objet
-Le système DOIT (MUST) passer à `résolu`, avec l'auteur « système » et un motif, un impact `ouvert` ou `confirmé` qu'une nouvelle corrélation ne vérifie plus, et le conserver consultable ; il NE DOIT PAS (MUST NOT) modifier l'état d'un impact `écarté`. Un impact `résolu` de nouveau vérifié DOIT (MUST) repasser `ouvert`.
-Source : décisions J4 et J5 du porteur du projet (2026-11-19) ; arc42 §4.2 (P3). Statut : [PROPOSITION].
+Le système DOIT (MUST) passer à `résolu`, avec l'auteur « système » et un motif, un impact `ouvert` ou `confirmé` qu'une nouvelle corrélation ne vérifie plus, et le conserver consultable pendant la durée de conservation des impacts résolus (EXP-26) ; il NE DOIT PAS (MUST NOT) modifier l'état d'un impact `écarté`. Un impact `résolu` de nouveau vérifié DOIT (MUST) repasser `ouvert`.
+Source : J4, J5 ; arc42 §4.2 ; AUD-PER-35 ; Q-3 (porteur, 2026-11-29). Statut : [PROPOSITION].
 
 #### Scenario: COR-11-S1 Composant retiré de l'inventaire
 - **GIVEN** un impact `confirmé` sur `pkg:npm/exemple@1.5.0` d'un projet
 - **WHEN** un import retire ce composant de l'inventaire du projet et que la recorrélation s'exécute
 - **THEN** l'impact est `résolu` avec le motif `COMPOSANT_RETIRE` et l'auteur « système »
-- **AND** l'impact, sa provenance et son historique restent consultables
+- **AND** l'impact, sa provenance et son historique restent consultables pendant 365 jours après cette résolution, durée par défaut de `argos.conservation.impacts-resolus=P365D`
 
 #### Scenario: COR-11-S2 Composant mis à jour hors plage
 - **GIVEN** un impact `ouvert` sur `pkg:npm/exemple@1.5.0` pour un signal qui affecte les versions inférieures à 2.0.0
@@ -260,3 +260,43 @@ Source : AUD-PER-03 ; critère de sortie du sprint 10 (`/docs/audit/2026-11-21/s
 - **GIVEN** un projet dont des impacts sont à créer, à mettre à jour, à rouvrir et à résoudre
 - **WHEN** le projet est recorrélé par lots
 - **THEN** les impacts créés, mis à jour, rouverts et résolus, leurs états, motifs et historiques sont ceux qu'exigent COR-07 et COR-11
+
+### Requirement: COR-15 Contrôle d'intégrité des impacts à l'écran
+L'IHM DOIT (MUST) présenter à l'administrateur plateforme le résultat du contrôle d'intégrité des impacts : nombre d'impacts contrôlés, verdict, et nombre d'impacts par anomalie. Elle NE DOIT PAS (MUST NOT) proposer cet écran aux autres comptes ; le serveur reste seul juge du droit.
+Source : DÉCISION — porteur du projet, 2026-12-01.
+
+#### Scenario: COR-15-S1 Données intactes
+- **GIVEN** un administrateur plateforme et des impacts sans anomalie
+- **WHEN** il ouvre l'écran d'intégrité
+- **THEN** le nombre d'impacts contrôlés et le verdict « aucune anomalie » sont affichés
+
+#### Scenario: COR-15-S2 Anomalie
+- **GIVEN** des impacts dont certains n'ont plus de composant
+- **WHEN** l'administrateur plateforme relance le contrôle
+- **THEN** le verdict signale une anomalie et le nombre d'impacts sans composant est affiché
+
+#### Scenario: COR-15-S3 Autre compte
+- **GIVEN** un compte qui n'est pas administrateur plateforme
+- **WHEN** il ouvre l'adresse de l'écran
+- **THEN** la navigation ne propose pas l'écran et le refus du serveur est affiché, sans aucun chiffre
+
+### Requirement: COR-14 Corrélation hors du fil de synchronisation
+La synchronisation d'une source d'avis NE DOIT PAS (MUST NOT) attendre la corrélation des signaux qu'elle enregistre ou modifie ; chacun DOIT (MUST) être gardé dans une file persistante et corrélé par une tâche planifiée toutes les 30 s, par lots de `argos.correlation.taille-lot`, même après un échec ou un redémarrage (COR-01 à COR-11).
+Source : AUD-PER-02 ; ADR-0039 ; porteur, 2026-11-29, Q-4. Statut : [PROPOSITION] ; mécanisme, cadence, lot : [DÉCISION].
+
+#### Scenario: COR-14-S1 Synchronisation sans attente de la corrélation
+- **GIVEN** une corrélation qui tarde à se terminer
+- **WHEN** la synchronisation de la source OSV enregistre un nouvel avis
+- **THEN** la synchronisation se poursuit avec l'avis suivant sans attendre la corrélation de cet avis
+- **AND** l'avis est ensuite corrélé et ses impacts sont publiés au plus tard au passage suivant de la corrélation différée (30 secondes), hors arriéré de plus d'un lot
+
+#### Scenario: COR-14-S2 Échec de corrélation repris
+- **GIVEN** un signal enregistré dont la corrélation échoue sur une panne d'accès aux données
+- **WHEN** la base redevient accessible et que la corrélation différée s'exécute de nouveau
+- **THEN** le signal est corrélé et ses impacts sont publiés, sans action de l'exploitant
+
+#### Scenario: COR-14-S3 Redémarrage avant la corrélation
+- **GIVEN** des signaux enregistrés mais pas encore corrélés
+- **WHEN** le serveur redémarre
+- **THEN** ces signaux sont corrélés après le redémarrage
+- **AND** une même corrélation exécutée deux fois ne crée aucun impact en double (COR-07)

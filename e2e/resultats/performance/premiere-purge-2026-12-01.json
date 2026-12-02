@@ -1,0 +1,102 @@
+{
+  "date": "2026-12-01",
+  "changement": "completer-conservation-donnees (tâche 7.2)",
+  "environnement": {
+    "poste": "poste de développement",
+    "pile": "pile isolée, conteneur argos à 1 Go comme au déploiement",
+    "image": "construite sur main 0143ea8"
+  },
+  "jeu": {
+    "donnees": "e2e/performance/donnees-performance.sql : 500 projets volumineux × 1 000 avis",
+    "vieillissement": "e2e/performance/vieillissement-purge.sql",
+    "avant": {
+      "impacts": 520150,
+      "impactsResolus": 450000,
+      "impactsEcartes": 50000,
+      "transitions": 450000,
+      "versionsAvis": 16545
+    },
+    "apres": {
+      "impacts": 70150,
+      "impactsResolus": 0,
+      "impactsEcartes": 50000,
+      "transitions": 0,
+      "versionsAvis": 13605
+    },
+    "vieillissementEffet": "impacts résolus par le système et cinq versions d’avis de plus, datés de 400 jours"
+  },
+  "regles": [
+    {
+      "regle": "actualites",
+      "lignesSupprimees": 0,
+      "dureeSecondes": 0
+    },
+    {
+      "regle": "alertes",
+      "lignesSupprimees": 0,
+      "dureeSecondes": 0
+    },
+    {
+      "regle": "appels-ia",
+      "lignesSupprimees": 0,
+      "dureeSecondes": 0
+    },
+    {
+      "regle": "appels-mcp",
+      "lignesSupprimees": 0,
+      "dureeSecondes": 0
+    },
+    {
+      "regle": "avis-mis-a-l-ecart",
+      "lignesSupprimees": 0,
+      "dureeSecondes": 0
+    },
+    {
+      "regle": "echecs-import",
+      "lignesSupprimees": 0,
+      "dureeSecondes": 0
+    },
+    {
+      "regle": "evenements-exploitation",
+      "lignesSupprimees": 0,
+      "dureeSecondes": 0
+    },
+    {
+      "regle": "impacts-resolus",
+      "lignesSupprimees": 450000,
+      "dureeSecondes": 8
+    },
+    {
+      "regle": "opportunites",
+      "lignesSupprimees": 0,
+      "dureeSecondes": 0
+    },
+    {
+      "regle": "quotas-ia",
+      "lignesSupprimees": 0,
+      "dureeSecondes": 0
+    },
+    {
+      "regle": "refus-acces",
+      "lignesSupprimees": 0,
+      "dureeSecondes": 0
+    },
+    {
+      "regle": "synchronisations",
+      "lignesSupprimees": 0,
+      "dureeSecondes": 0
+    },
+    {
+      "regle": "versions-avis",
+      "lignesSupprimees": 3000,
+      "dureeSecondes": 7.8
+    }
+  ],
+  "dureeTotaleSecondes": 15.9,
+  "limites": [
+    "seules les règles impacts-resolus et versions-avis avaient des lignes à supprimer",
+    "les onze autres règles n’ont rien supprimé sur ce jeu",
+    "durée d’une règle = écart entre son journal et le précédent ; la première part du déclenchement",
+    "les impacts écartés, décision humaine, ne sont jamais supprimés : 50 000 conservés"
+  ]
+}

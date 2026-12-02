@@ -194,6 +194,11 @@ Tables techniques hors RLS (comme V25). La clé NVD facultative [DÉCISION — p
 - Délai de corrélation après enregistrement : au plus une cadence de `impact-correlation` (30 s) hors arriéré de plus d'un lot (500 signaux) [DÉCISION — porteur du projet, 2026-11-29, Q-4].
 - Taille du lot d'enrichissement : le limiteur gouverne désormais le débit NVD ; la valeur `argos.enrichissement.lot` reste 5 par défaut, son relèvement est une question d'exploitation non bloquante (débit EPSS non documenté par la source).
 - Mesure : `EnrichmentTest` (ordre, limiteur) ; campagne `npm --prefix e2e run test:performance` ; durée d'une synchronisation OSV d'amorçage sur la pile E2E avant et après (corrélation sortie du fil).
+- Mesure du 2026-12-01 (tâche 5.4), sur le poste de développement, pile isolée aux plafonds du déploiement, archives OSV réelles de Maven et PyPI (34 334 avis) servies par un miroir local, inventaire de 3 composants :
+  - synchronisation d'amorçage en 3 min 06 s avant (commit `c22515b`, corrélation dans le fil d'ingestion) et en 3 min 06 s après (186,0 s contre 186,6 s) : à cette taille d'inventaire la corrélation coûte peu, sa sortie du fil n'accélère pas l'amorçage ;
+  - impacts produits à la fin de la synchronisation : 83 avant, 0 après ; ils sont produits ensuite par la file (durée non chronométrée) ;
+  - avis isolé sur une file vide : impact produit à l'enregistrement du signal avant (0,0 s), 22,1 s après, dans la cadence de 30 s ;
+  - amorçage complet de 267 603 avis (Maven, npm, PyPI, 35 min 22 s) : 81 103 signaux attendaient encore leur corrélation à la fin de la synchronisation ; en amorçage, les impacts n'arrivent qu'après l'arriéré, ce que prévoit Q-4 (« hors arriéré de plus d'un lot »).
 
 ## Compatibilité, migration et retour arrière
 
@@ -267,7 +272,7 @@ Déploiement : migration `V30` appliquée au démarrage (ADR-0032). Les signaux 
 ## Risques
 
 - Arriéré affamé par un flux continu de demandes nouvelles (D3) → jauge `argos_enrichissement_file{etat="echus"}` à surveiller ; part réservée écartée [DÉCISION — porteur du projet, 2026-11-29, Q-3] ; une clé NVD (D7) décuple le débit.
-- Corrélation différée retardant les alertes critiques → cadence de 30 s [DÉCISION — porteur du projet, 2026-11-29, Q-4] ; mesure en tâche 5.4.
+- Corrélation différée retardant les alertes critiques → cadence de 30 s [DÉCISION — porteur du projet, 2026-11-29, Q-4] ; mesuré le 2026-12-01 : 22,1 s pour un avis isolé (voir « Performance »).
 - Clé NVD divulguée → secret de déploiement, jamais journalisé, absent de `.env.example` (valeur vide) ; test en tâche 4.3.
 - Signaux non corrélés pendant la bascule de version → voir « Compatibilité ».
 

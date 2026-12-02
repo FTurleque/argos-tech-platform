@@ -27,7 +27,7 @@ décision Q-2 du porteur du 2026-11-29 ; ADR-0032). Voie B retenue (Q-1). Aucun 
 ## 4. Vérifications d'intégration
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate isoler-lectures-sql-etrangeres --strict` réussit et `node scripts/verifier-docs.mjs` sans erreur — preuve (2026-11-30) : `openspec validate isoler-lectures-sql-etrangeres --strict` : valide ; `verifier-docs.mjs` sans erreur
-- [ ] 4.2 Non-régression : `mvn -B -f argos-server/pom.xml clean verify` en intégration continue (nombre de tests au moins égal à la base, seuils JaCoCo tenus) — vérification : exécution du workflow liée dans ce fichier — état (2026-11-30) : en local, `mvn -B -f argos-server/pom.xml clean verify` réussit (1 327 tests, 0 échec, 1 test de mesure ignoré, 4 tests d'intégration, PMD et JaCoCo tenus) ; l'exécution du workflow reste à lier après la pull request
+- [x] 4.2 Non-régression : `mvn -B -f argos-server/pom.xml clean verify` en intégration continue (nombre de tests au moins égal à la base, seuils JaCoCo tenus) — vérification : exécution du workflow liée dans ce fichier — état (2026-11-30) : en local, `mvn -B -f argos-server/pom.xml clean verify` réussit (1 327 tests, 0 échec, 1 test de mesure ignoré, 4 tests d'intégration, PMD et JaCoCo tenus) ; job « Serveur » vert en intégration continue sur le commit de fusion de la #102 ([exécution](https://github.com/FTurleque/argos-tech-platform/actions/runs/46639686702)), seuils JaCoCo tenus par le build
 
 ## Matrice de traçabilité
 

@@ -13,7 +13,7 @@
 ## 3. Procédure de montée majeure et documentation
 
 - [x] 3.1 Guide `/docs/deploiement/synology-et-pc.md` : ajouter la section « Monter de version majeure de PostgreSQL » (DC-2 : sauvegarde, arrêt, copie du volume, changement d'image aux trois emplacements, volume neuf, restauration, démarrage de Keycloak puis d'Argos, contrôle, retour arrière), expliquer le refus de démarrage de la garde et comment en sortir, et citer la fin de support de la version épinglée (D3). Couvre EXP-27-S2 et S4. Vérification : `node scripts/verifier-docs.mjs` est sans erreur. — section ajoutée, renvoi depuis « 6. Mettre à jour » ; `node scripts/verifier-docs.mjs` sans erreur le 2026-11-30
-- [ ] 3.2 Exercer la procédure de 18 vers 19 sur une pile isolée, sans changer l'image livrée : un utilisateur retrouve son compte et son espace, puis le retour arrière est vérifié sur le volume copié. Consigner l'exercice R-6c dans `/docs/deploiement/recette-poste.md` (D3). Couvre EXP-27-S4. Vérification : la ligne R-6c est datée, avec son résultat.
+- [x] 3.2 Exercer la procédure de 18 vers 19 sur une pile isolée, sans changer l'image livrée : un utilisateur retrouve son compte et son espace, puis le retour arrière est vérifié sur le volume copié. Consigner l'exercice R-6c dans `/docs/deploiement/recette-poste.md` (D3). Couvre EXP-27-S4. Vérification : la ligne R-6c est datée, avec son résultat. — état (2026-12-01) : exercice R-6c réussi le 2026-12-01 sur une pile isolée (18.7 vers 19.0, retour à 18.7), consigné dans `docs/deploiement/recette-poste.md`
 - [x] 3.3 Fiche `/docs/specifications/exploitation-plateforme.md` : EXP-27, statut [PROPOSITION] avec lien vers ce changement, décisions du 2026-11-30, ligne de la matrice. Mettre à jour arc42 §7.3 (image épinglée, garde, procédure). Couvre EXP-27. Vérification : `node scripts/verifier-docs.mjs` est sans erreur. — fiche (EXP-27, matrice), arc42 §7.3 « Principes » ; `node scripts/verifier-docs.mjs` sans erreur le 2026-11-30
 
 ## 4. Renovate (outillage sans exigence)
@@ -23,7 +23,7 @@
 ## 5. Vérifications d'intégration
 
 - [x] 5.1 Valider le changement. Vérification : `openspec validate encadrer-montee-majeure-postgres --strict` réussit.
-- [ ] 5.2 Lancer la CI locale du serveur et des outils, l'e2e et `archgate check`. Vérification : tout est vert.
+- [x] 5.2 Lancer la CI locale du serveur et des outils, l'e2e et `archgate check`. Vérification : tout est vert. — état (2026-12-01) : `mvn -B -f argos-server/pom.xml clean verify` réussit (1 551 tests, 0 échec, 1 ignoré, 4 tests d'intégration, PMD et seuils JaCoCo tenus) ; `node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"` 106/106, `verifier-docs`, `verifier-nommage`, `verifier-configuration` sans erreur, `archgate check` sans violation ; e2e : projets « portail-web » et « mcp » 27 tests réussis en local (binaire d'Electron absent du poste), projet « desktop » joué par le job E2E de la CI de la pull request
 
 ## Matrice de traçabilité
 

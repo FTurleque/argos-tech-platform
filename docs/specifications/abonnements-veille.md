@@ -25,7 +25,7 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 
 - **Inclus** : portées `TEAM` / `PERSONAL`, attributs obligatoires, héritage du socle, veille personnelle libre, absence d'effet sur les droits.
 - **Exclu** : diffusion des alertes et digests (canal et fréquence sont enregistrés, leur exécution relève du lot 2), gestion des rôles (ADR-0016).
-- **API seule** : [DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/typer-contrat-ihm-openapi/design.md)] `/api/v1/me/watch` est une API seule, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
+- **API seule** : [DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/archive/2026-12-02-typer-contrat-ihm-openapi/design.md)] `/api/v1/me/watch` est une API seule, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
 
 ## Préconditions et déclencheurs
 
@@ -54,7 +54,7 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 | Un abonnement n'accorde aucun droit | ABO-05 | baseline v2.4 §4 ; arc42 §5.5 règle 6 | [PROPOSITION] |
 | Un abonnement est actif ou suspendu ; suspendre conserve les critères et arrête les notifications ; réactiver les rétablit sans rejouer la période de suspension ; propriétaire d'un `PERSONAL`, administrateur de l'espace d'un `TEAM` | ABO-07 | décision J7 du porteur du projet, 2026-11-19 ; droits et absence de rejeu : propositions P-4, P-8 du changement | [PROPOSITION] — `automatiser-chaine-veille` ; implémentée et vérifiée le 2026-11-19 (`SubscriptionTest`) |
 | La suppression est distincte de la suspension : définitive, critères et retraits compris | ABO-08 | décision J7 du porteur du projet, 2026-11-19 | [PROPOSITION] — `automatiser-chaine-veille` ; implémentée et vérifiée le 2026-11-19 (`SubscriptionTest`) |
-| La création d'un abonnement `TEAM` répond 404 à un non-membre de l'espace, que l'espace existe ou non, et 403 à un membre non administrateur ; refus journalisé, rien n'est créé | ABO-09 | convention des refus (`comptes-acces`) ; [DÉCISION — porteur du projet, 2026-12-01] | [PROPOSITION] — [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/appliquer-arbitrages-sprints-2-3/proposal.md) |
+| La création d'un abonnement `TEAM` répond 404 à un non-membre de l'espace, que l'espace existe ou non, et 403 à un membre non administrateur ; refus journalisé, rien n'est créé | ABO-09 | convention des refus (`comptes-acces`) ; [DÉCISION — porteur du projet, 2026-12-01] | [PROPOSITION] — [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) |
 
 ## Droits d'accès et restrictions
 
@@ -158,7 +158,7 @@ Un abonnement suspendu garde ses critères, son canal et sa fréquence, et ne pr
 ## Critères d'acceptation
 
 - Scénarios `ABO-01-S1` à `ABO-06-S3` de la spec.
-- Scénarios `ABO-09-S1` et `ABO-09-S2` de [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/appliquer-arbitrages-sprints-2-3/specs/abonnements-veille/spec.md).
+- Scénarios `ABO-09-S1` et `ABO-09-S2` de [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/specs/abonnements-veille/spec.md).
 - Test automatisé inter-espaces demandé par ADR-0016 (méthode de validation).
 
 ## Interprétations introduites par un changement

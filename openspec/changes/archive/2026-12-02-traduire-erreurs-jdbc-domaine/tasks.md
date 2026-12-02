@@ -36,7 +36,7 @@ mvn -B -f argos-server/pom.xml verify vert ; aucune dépendance nouvelle (ADR-00
 
 - [x] 5.1 Valider le changement — vérification : `openspec validate traduire-erreurs-jdbc-domaine --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur — vérifié le 2026-11-30 : `openspec validate --strict` réussi ; `verifier-docs.mjs` sans erreur
 - [x] 5.2 Contrat inchangé (INV-4) — vérification : document `/q/openapi` identique avant et après (diff vide) ; suite `mvn -B -f argos-server/pom.xml verify` complète verte — vérifié le 2026-11-30 : document OpenAPI construit sur `origin/main` et sur la branche identique octet pour octet ; `mvn -B clean verify` vert
-- [ ] 5.3 Performance non dégradée — vérification : `npm --prefix e2e run test:performance` sous le verrou de la pile E2E, toutes les opérations dans la cible d'arc42 §10.2 Q-05
+- [x] 5.3 Performance non dégradée — vérification : `npm --prefix e2e run test:performance` sous le verrou de la pile E2E, toutes les opérations dans la cible d'arc42 §10.2 Q-05 — état (2026-12-01) : campagne `npm --prefix e2e run test:performance` du 2026-12-01 sur le code de `main` (0143ea8) : les 17 opérations sont dans la cible, « Ma veille » à 172,3 ms au p95 (rapport `e2e/resultats/performance/rapport-2026-12-01.json`)
 
 ## Matrice de traçabilité
 
