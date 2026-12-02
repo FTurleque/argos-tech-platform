@@ -68,6 +68,8 @@ Chargées quand Claude travaille sur les fichiers de leur motif `paths` : serveu
 
 Les hooks ne donnent jamais d'autorisation et ne réécrivent aucune commande. Ils préviennent les erreurs ; ils ne remplacent ni les permissions, ni les tests, ni la CI.
 
+Un fichier écrit peut appartenir à un dépôt tiers (clone, archive extraite) : les hooks n'exécutent rien depuis son dossier. Le contrôle de nommage est celui de la copie qui porte le hook, appliqué à toute copie de travail qui contient `scripts/verifier-nommage.mjs`, et Git se lance dans cette même copie.
+
 ## Scripts
 
 - `node .claude/scripts/verifier-changements.mjs --liste` : commandes qu'appellent les fichiers modifiés ;
@@ -78,5 +80,6 @@ Les hooks ne donnent jamais d'autorisation et ne réécrivent aucune commande. I
 - Tests : `node --test ".claude/hooks/*.test.mjs"` (le motif exclut les copies du dépôt sous `worktrees/`).
 - Un invariant nouveau du projet s'ajoute à la règle du dossier et, quand il se repère dans le texte écrit, à `INVARIANTS` de `controle-apres-ecriture.mjs` avec son test.
 - Une commande ajoutée à l'intégration continue s'ajoute à `CONTROLES` de `verifier-changements.mjs`.
+- Un test qui écrit dans un dépôt Git jetable retire d'abord les variables `GIT_*` héritées : `GIT_DIR` l'emporte sur `-C`.
 - Un ADR `Proposé` cité dans une règle, un skill ou un message de hook porte son statut : la règle tient alors par le test qu'elle cite.
 - Réglages personnels : `settings.local.json`.

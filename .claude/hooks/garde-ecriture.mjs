@@ -33,9 +33,10 @@ function contenuRemplace(saisie) {
     .join('\n');
 }
 
-function fusionnee(racine, relatif) {
-  const base = branchePrincipale(racine);
-  return Boolean(base) && git(['cat-file', '-e', `${base}:${relatif}`], racine) !== undefined;
+// Les références sont communes aux worktrees : ce dépôt répond pour toutes ses copies de travail.
+function fusionnee(relatif) {
+  const base = branchePrincipale();
+  return Boolean(base) && git(['cat-file', '-e', `${base}:${relatif}`]) !== undefined;
 }
 
 function lireSiPresent(chemin) {
@@ -91,7 +92,7 @@ function principal() {
   const racine = racineDe(absolu);
   const relatif = cheminRelatif(racine, absolu);
   if (relatif.startsWith('..')) return;
-  const verdict = juger(saisie, { relatif, actuel: lireSiPresent(absolu), estFusionne: () => fusionnee(racine, relatif) });
+  const verdict = juger(saisie, { relatif, actuel: lireSiPresent(absolu), estFusionne: () => fusionnee(relatif) });
   if (verdict) decider(verdict.decision, verdict.raison);
 }
 

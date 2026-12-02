@@ -21,6 +21,8 @@ export function cheminRelatif(racine, chemin) {
 /**
  * Racine de la copie de travail qui contient un chemin : premier dossier parent qui porte « .git » (dossier du dépôt
  * principal ou fichier d'un worktree). Rend la racine par défaut quand aucun parent n'en porte.
+ * La racine rendue peut être celle d'un dépôt tiers : elle sert à calculer des chemins et à lire des fichiers, jamais à
+ * exécuter un script ni à lancer Git.
  */
 export function racineDe(chemin, parDefaut = RACINE) {
   let courant = dirname(resolve(parDefaut, chemin));
@@ -31,24 +33,28 @@ export function racineDe(chemin, parDefaut = RACINE) {
   return parDefaut;
 }
 
-/** Sortie standard d'une commande Git, ou `undefined` quand elle échoue ou que Git est absent. */
-export function git(arguments_, racine = RACINE) {
+/**
+ * Sortie standard d'une commande Git, ou `undefined` quand elle échoue ou que Git est absent.
+ * Git se lance dans le dépôt qui porte ce fichier : la configuration du dépôt où il se lance peut lui faire exécuter
+ * des commandes.
+ */
+export function git(arguments_) {
   const executable = process.env.ARGOS_GIT ?? EMPLACEMENTS_GIT.find((candidat) => existsSync(candidat));
   if (!executable) return undefined;
   const resultat = spawnSync(executable, arguments_, {
-    cwd: racine, encoding: 'utf8', maxBuffer: TAMPON_MAXIMAL, timeout: DELAI_GIT_MS,
+    cwd: RACINE, encoding: 'utf8', maxBuffer: TAMPON_MAXIMAL, timeout: DELAI_GIT_MS,
   });
   return resultat.status === 0 ? resultat.stdout : undefined;
 }
 
 /** Lignes non vides d'une sortie Git ; liste vide quand la commande échoue. */
-export function lignesGit(arguments_, racine = RACINE) {
-  return (git(arguments_, racine) ?? '').split('\n').map((ligne) => ligne.trim()).filter(Boolean);
+export function lignesGit(arguments_) {
+  return (git(arguments_) ?? '').split('\n').map((ligne) => ligne.trim()).filter(Boolean);
 }
 
 /** Référence de la branche principale : celle du dépôt distant, sinon la locale. */
-export function branchePrincipale(racine = RACINE) {
-  return ['origin/main', 'main'].find((reference) => git(['rev-parse', '--verify', '--quiet', reference], racine));
+export function branchePrincipale() {
+  return ['origin/main', 'main'].find((reference) => git(['rev-parse', '--verify', '--quiet', reference]));
 }
 
 /** Entrée JSON d'un hook, lue sur l'entrée standard. */
