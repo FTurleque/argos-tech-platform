@@ -1,0 +1,96 @@
+[
+ {
+  "numero": 1,
+  "titre": "Remettre les preuves et les garde-fous en marche",
+  "constats": [
+   "AUD-SEC-40",
+   "AUD-TST-34",
+   "AUD-DEP-03",
+   "AUD-TST-35",
+   "AUD-DEP-36",
+   "AUD-DEP-37"
+  ],
+  "pourquoi": "Le hook de contrôle exécute le script d’un dépôt étranger, l’essai qui prouve la sauvegarde et la restauration ne démarre plus et les tests des gardes de l’assistant ne tournent dans aucun job. Tant que ces preuves sont hors service, aucune correction de ce qu’elles couvrent n’est vérifiable. La publication du client 0.2.0, que le guide demande avec toute mise à jour du serveur, attend la même fenêtre. AUD-TST-34, AUD-TST-35 et AUD-DEP-36 modifient tous le workflow d’intégration continue : une seule pull request, ou en série.",
+  "sortie": "Un test prouve que le script d’un dépôt étranger n’est pas exécuté par les hooks ; l’essai de sauvegarde et de restauration passe en entier et un job de CI l’exécute ; un job de CI exécute les tests des hooks ; les installeurs se construisent avec le verrou de dépendances courant, vérifié en CI ; la version du client que le guide demande d’installer est publiée et attestée, ou le guide interdit la mise à jour du serveur avant elle.",
+  "charge": [
+   1.5,
+   6
+  ],
+  "partiels": [
+   "AUD-DEP-03"
+  ]
+ },
+ {
+  "numero": 2,
+  "titre": "Veille complète et traitements de fond fiables",
+  "constats": [
+   "AUD-QUA-31",
+   "AUD-PER-37",
+   "AUD-PER-39",
+   "AUD-QUA-32",
+   "AUD-QUA-33",
+   "AUD-QUA-34"
+  ],
+  "pourquoi": "Un avis peut sortir de la file de corrélation avec pour seule trace une ligne de journal, « Ma veille » tronque les fiches au-delà de 200 et la purge des versions parcourt tous les signaux : ce sont les défauts qui touchent ce que l’utilisateur voit. Ils partagent les files, les purges et les frontières d’erreur.",
+  "sortie": "Le sort d’un signal qui épuise ses tentatives de corrélation est écrit dans la spécification correlation-impact et testé ; un test montre qu’une panne de mise en file ne perd pas la corrélation ; « Ma veille » rend un total exact et chaque fiche reste atteignable au-delà de 200 fiches validées ; toute clé étrangère qui référence une table purgée est indexée ; la conduite d’une purge sur erreur imprévue est décidée, écrite et testée ; une panne dans une collecte est classée comme telle ; une erreur n’est journalisée qu’une fois avec sa pile et aucune traduction ne perd sa cause.",
+  "charge": [
+   3,
+   10
+  ],
+  "partiels": [
+   "AUD-PER-37"
+  ]
+ },
+ {
+  "numero": 3,
+  "titre": "Bornes, IHM, structure et changements à solder",
+  "constats": [
+   "AUD-PER-40",
+   "AUD-PER-41",
+   "AUD-QUA-35",
+   "AUD-TST-36",
+   "AUD-ARC-27",
+   "AUD-DEP-33"
+  ],
+  "pourquoi": "Reliquats de moindre portée. AUD-ARC-27 déplace un enregistrement qu’importent les fichiers de la file de corrélation modifiés au sprint 2 : il passe après lui. L’archivage des changements livrés vient ici parce qu’il attend la publication du sprint 1 et que la documentation du sprint 4 décrit l’état qu’il produit.",
+  "sortie": "check_dependency et la liste des invitations sont bornés ou paginés ; la pagination des listes de l’IHM a une seule écriture ; l’écran d’intégrité et les listes paginées du radar ont un parcours E2E avec mesure d’accessibilité ; le module technique execution ne porte aucune notion métier, ou l’exception est écrite ; chaque changement OpenSpec livré est archivé ou son maintien est motivé par écrit.",
+  "charge": [
+   1.5,
+   6
+  ],
+  "partiels": [
+   "AUD-DEP-33"
+  ]
+ },
+ {
+  "numero": 4,
+  "titre": "Documentation alignée",
+  "constats": [
+   "AUD-DOC-33",
+   "AUD-DOC-34",
+   "AUD-DOC-01",
+   "AUD-DOC-35",
+   "AUD-DOC-36",
+   "AUD-DOC-08",
+   "AUD-DOC-19",
+   "AUD-DOC-37",
+   "AUD-DOC-38",
+   "AUD-DOC-26",
+   "AUD-DOC-20",
+   "AUD-DOC-39"
+  ],
+  "pourquoi": "En dernier : elle décrit le code, la publication et les changements OpenSpec tels que les sprints 1 à 3 les laissent. Les procédures d’exploitation passent d’abord ; les statuts recopiés et les questions déjà tranchées se traitent ensemble.",
+  "sortie": "La documentation utilisateur, développeur, projet et architecture décrit le code au HEAD de fin de sprint et ne se contredit pas, vérifié ainsi : état de santé public et détail protégé décrits de la même façon partout ; chaque procédure du guide rejouée telle quelle ou relue contre les scripts qu’elle appelle ; verifier-docs refuse un statut d’ADR ou de changement recopié qui diverge de sa source ; les chiffres et versions cités par les constats ci-dessous égalent ceux des fichiers qu’ils désignent.",
+  "charge": [
+   3.75,
+   14
+  ],
+  "partiels": [
+   "AUD-DOC-01",
+   "AUD-DOC-08",
+   "AUD-DOC-19",
+   "AUD-DOC-26",
+   "AUD-DOC-20"
+  ]
+ }
+]
