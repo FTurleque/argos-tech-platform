@@ -1,0 +1,127 @@
+// Contrôles d'inventaire de la documentation d'architecture, appelés par scripts/verifier-docs.mjs.
+// Trois inventaires tenus à la main ne peuvent plus prendre de retard sur le dépôt :
+//   RI-1  statut de chaque ADR : fichier, index adr/README.md et arc42 §9.1 concordent, aucun ADR sans entrée ;
+//   RI-2  migrations Flyway : chaque fichier db/migration a sa ligne en arc42 §8.7 et aucune ligne ne désigne un fichier absent ;
+//   RI-3  tâches planifiées : chaque identité @Scheduled a sa ligne en arc42 §8.5, le décompte annoncé égale le nombre de lignes.
+// Les fonctions sont pures (texte en entrée, liste de messages en sortie) ; la lecture des fichiers est dans
+// scripts/verifier-docs.mjs. Source de vérité : le fichier de l'ADR, les fichiers de migration, les identités du code.
+// Un statut illisible, un numéro ou une identité listés deux fois sont des écarts, jamais un accord silencieux.
+// Limites : une annotation @Scheduled sans identité littérale (identité calculée ou absente) n'est pas vue, et une
+// annotation en commentaire est comptée.
+
+// Le statut est le premier mot du texte, en gras ou non dans l'index.
+const STATUT = /^\*{0,2}(Proposé|Accepté|Remplacé|Déprécié|Rejeté)/;
+const EMPLACEMENT_INDEX = "l'index des ADR";
+const EMPLACEMENT_SECTION = 'arc42 §9.1';
+
+/** Statut (premier mot) de la ligne `- **Statut** : …` d'un fichier d'ADR, ou null. */
+export function statutDeFichierAdr(texte) {
+  const ligne = /^- \*\*Statut\*\* : (.*)$/m.exec(texte);
+  return ligne ? (STATUT.exec(ligne[1])?.[1] ?? null) : null;
+}
+
+/** Entrées [numéro, statut] de l'index des ADR : lignes `- [ADR-NNNN — titre](fichier) — **Statut…**`. */
+export function statutsDeIndex(texte) {
+  const entrees = [];
+  for (const ligne of texte.split('\n')) {
+    const entree = /^- \[ADR-(\d{4})\b[^\]]*\]\([^)]*\) — (.*)$/.exec(ligne.trim());
+    if (entree) entrees.push([entree[1], STATUT.exec(entree[2])?.[1] ?? null]);
+  }
+  return entrees;
+}
+
+/** Entrées [numéro, statut] du tableau de arc42 §9.1 : lignes `| ADR-NNNN | titre | Statut … |`. */
+export function statutsDeSection91(texte) {
+  const entrees = [];
+  for (const ligne of texte.split('\n')) {
+    const colonnes = ligne.split('|').map((colonne) => colonne.trim());
+    const numero = /^ADR-(\d{4})$/.exec(colonnes[1] ?? '')?.[1];
+    if (numero) entrees.push([numero, STATUT.exec(colonnes[3] ?? '')?.[1] ?? null]);
+  }
+  return entrees;
+}
+
+/** Table numéro vers statut d'un emplacement ; un numéro répété ou un statut illisible est un écart. */
+function tableDesStatuts(nom, entrees, ecarts) {
+  const table = new Map();
+  for (const [numero, statut] of entrees) {
+    if (table.has(numero)) ecarts.push(`ADR-${numero} listé deux fois dans ${nom}`);
+    if (statut === null) ecarts.push(`ADR-${numero} : statut illisible dans ${nom}`);
+    table.set(numero, statut);
+  }
+  return table;
+}
+
+/**
+ * RI-1 : écarts entre les trois emplacements du statut d'un ADR. `fichiers`, `index` et `section` sont des listes
+ * d'entrées [numéro (« 0042 »), statut (premier mot, null si illisible)] ; le fichier de l'ADR fait foi.
+ */
+export function ecartsStatutsAdr({ fichiers, index, section }) {
+  const ecarts = [];
+  const tableFichiers = tableDesStatuts('les fichiers d\'ADR', fichiers, ecarts);
+  const emplacements = [
+    { libelle: EMPLACEMENT_INDEX, table: tableDesStatuts(EMPLACEMENT_INDEX, index, ecarts) },
+    { libelle: EMPLACEMENT_SECTION, table: tableDesStatuts(EMPLACEMENT_SECTION, section, ecarts) },
+  ];
+  for (const [numero, statut] of tableFichiers) {
+    for (const { libelle, table } of emplacements) {
+      if (!table.has(numero)) ecarts.push(`ADR-${numero} absent de ${libelle}`);
+      else if (table.get(numero) !== statut) {
+        ecarts.push(`ADR-${numero} : statut « ${table.get(numero)} » dans ${libelle}, « ${statut} » dans son fichier`);
+      }
+    }
+  }
+  for (const { libelle, table } of emplacements) {
+    for (const numero of table.keys()) {
+      if (!tableFichiers.has(numero)) ecarts.push(`ADR-${numero} listé dans ${libelle} sans fichier d'ADR`);
+    }
+  }
+  return ecarts;
+}
+
+const parOrdreAlphabetique = (gauche, droite) => gauche.localeCompare(droite);
+
+/** Texte d'une section Markdown : de son titre (début de ligne) au titre suivant de même niveau ou supérieur. */
+export function sectionDe(texte, titre, niveau) {
+  const debut = `\n${texte}`.indexOf(`\n${titre}`);
+  if (debut < 0) return '';
+  const reste = texte.slice(debut + titre.length);
+  const fin = new RegExp(String.raw`\n#{1,${niveau}} `).exec(reste);
+  return fin ? reste.slice(0, fin.index) : reste;
+}
+
+/** Valeurs apparaissant plus d'une fois dans une liste, chacune une fois. */
+function doublons(valeurs) {
+  return [...new Set(valeurs.filter((valeur, rang) => valeurs.indexOf(valeur) !== rang))];
+}
+
+/** RI-2 : fichiers `V<n>__*.sql` sans ligne dans la section §8.7, lignes sans fichier ou répétées. */
+export function ecartsMigrations(sectionPersistance, nomsDeFichiers) {
+  const fichiers = nomsDeFichiers.map((nom) => /^V(\d+)__.+\.sql$/.exec(nom)).filter(Boolean).map((nom) => Number(nom[1]));
+  const lignes = [...sectionPersistance.matchAll(/^\| V(\d+) \|/gm)].map((ligne) => Number(ligne[1]));
+  return [
+    ...fichiers.filter((version) => !lignes.includes(version)).map((version) => `migration V${version} sans ligne en §8.7`),
+    ...lignes.filter((version) => !fichiers.includes(version)).map((version) => `ligne V${version} de §8.7 sans fichier de migration`),
+    ...doublons(lignes).map((version) => `ligne V${version} répétée en §8.7`),
+  ].sort(parOrdreAlphabetique);
+}
+
+/** RI-3 : identités `@Scheduled` sans ligne dans la section §8.5, lignes sans identité ou répétées, décompte annoncé faux. */
+export function ecartsTachesPlanifiees(sectionResilience, identites) {
+  const sectionDesTaches = sectionDe(sectionResilience, '### Tâches planifiées', 3);
+  const lignes = [...sectionDesTaches.matchAll(/^\| `([a-z0-9-]+)` \|/gm)].map((ligne) => ligne[1]);
+  const ecarts = [
+    ...identites.filter((identite) => !lignes.includes(identite)).map((identite) => `tâche ${identite} sans ligne en §8.5`),
+    ...lignes.filter((identite) => !identites.includes(identite)).map((identite) => `ligne ${identite} de §8.5 sans @Scheduled`),
+    ...doublons(lignes).map((identite) => `ligne ${identite} répétée en §8.5`),
+  ].sort(parOrdreAlphabetique);
+  const annonce = /\((\d+) tâches\)/.exec(sectionDesTaches);
+  if (!annonce) ecarts.push('décompte « (N tâches) » absent de l\'introduction de §8.5');
+  else if (Number(annonce[1]) !== lignes.length) ecarts.push(`§8.5 annonce ${annonce[1]} tâches pour ${lignes.length} lignes`);
+  return ecarts;
+}
+
+/** Identités littérales des annotations `@Scheduled(identity = "…")` d'un source Java. */
+export function identitesPlanifiees(sourceJava) {
+  return [...sourceJava.matchAll(/@Scheduled\s*\([^)]*?identity\s*=\s*"([^"]+)"/g)].map((ligne) => ligne[1]);
+}

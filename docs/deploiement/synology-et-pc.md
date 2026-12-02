@@ -616,7 +616,7 @@ Commande dédiée, hors de l'image (Maven et Node.js installés) : `mvn -B -f ar
 | Image | Usage | Référence |
 |---|---|---|
 | `node:22-slim` | construction de l'IHM ; binaire Node.js du contrôle des licences | tag |
-| `maven:3.9-eclipse-temurin-17` | construction du serveur | tag |
+| `maven` (tag fixé par l'étage `server` du `Dockerfile`) | construction du serveur | tag |
 | `eclipse-temurin:17-jre` | exécution d'Argos | tag |
 | `postgres:18` | base de données (`compose.yaml`) | tag |
 | `quay.io/keycloak/keycloak:${ARGOS_KEYCLOAK_VERSION:-26.7.4}` | base de l'image Keycloak optimisée du profil `idp-local` (`deploiement/keycloak/Dockerfile`) | tag |

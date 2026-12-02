@@ -302,7 +302,7 @@ Exigences au statut [PROPOSITION], implémentées les 2026-11-26 et 2026-11-27, 
 node scripts/verifier-docs.mjs
 ```
 
-Le script contrôle les liens internes, les chemins cités et leurs ancres de méthode Java, les blocs Mermaid (« ; » des séquences compris, archives de changements incluses), les identifiants d'exigences cités et le statut des tâches citées « cochée » ou « décochée » ; voir le [guide](guide-openspec-detailed-uml.md#ce-que-contrôle-scriptsverifier-docsmjs) pour le détail et les limites.
+Le script contrôle les liens internes, les chemins cités et leurs ancres de méthode Java, les blocs Mermaid (« ; » des séquences compris, archives de changements incluses), les identifiants d'exigences cités, le statut des tâches citées « cochée » ou « décochée » et les inventaires d'arc42 (statut des ADR, migrations, tâches planifiées) ; voir le [guide](guide-openspec-detailed-uml.md#ce-que-contrôle-scriptsverifier-docsmjs) pour le détail et les limites.
 
 ### Couverture : déploiement du portail et durcissement des autorisations
 

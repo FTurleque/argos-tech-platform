@@ -43,7 +43,7 @@ Les ADR enregistrent les décisions architecturales importantes d’ARGOS.
 - [ADR-0014 — MCP lecture seule / Streamable HTTP](0014-mcp-readonly-streamable-http.md) — **Accepté**
 - [ADR-0015 — PostgreSQL FTS / pgvector différé](0015-postgresql-fts-pgvector.md) — **Accepté**
 - [ADR-0016 — Workspaces RBAC + RLS](0016-workspace-rbac-rls.md) — **Accepté**
-- [ADR-0017 — POC local Docker puis VM interne](0017-deploiement-vm-conteneurs.md) — cible VM interne remplacée par ADR-0026
+- [ADR-0017 — POC local Docker puis VM interne](0017-deploiement-vm-conteneurs.md) — **Remplacé** pour la cible VM interne par ADR-0026 ; POC local toujours valable
 - [ADR-0018 — Veille réglementaire et validation MKP](0018-veille-reglementaire-mkp.md) — **Remplacé par ADR-0030**
 
 ### Décisions v2.4
