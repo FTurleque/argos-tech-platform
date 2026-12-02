@@ -1,0 +1,99 @@
+// Contrôle des statuts recopiés dans la documentation, appelé par scripts/verifier-docs.mjs. Le statut d'un ADR se lit
+// dans son fichier, celui d'un changement OpenSpec dans l'emplacement de son dossier ; toute recopie les suit :
+//   RI-7  statut cité à côté d'un identifiant d'ADR (« ADR-0016 (Accepté) », « ADR-0008, Accepté », « ADR-0011 accepté ») ;
+//   RI-8  un ADR accepté n'écrit pas sa décision « Proposition » ;
+//   RI-9  un changement cité « non archivé », « actif », « en cours » ou « archivé » ;
+//   RI-10 l'en-tête d'une fiche de capacité cite chaque changement qui porte un delta de sa spec.
+// Les fonctions sont pures (texte en entrée, écarts en sortie) ; la lecture des fichiers est dans scripts/verifier-docs.mjs.
+// Limites : seuls les statuts écrits juste après l'identifiant (parenthèse, virgule ou espace) sont lus ; le statut d'un point
+// d'ADR (« point 6 [Proposé] », « (point 6, Proposé) ») n'est pas celui de l'ADR et n'est pas contrôlé.
+
+import { sectionDe, statutDeFichierAdr } from './inventaires-docs.mjs';
+
+// Identifiant d'ADR, lien Markdown et points cités compris.
+const IDENTIFIANT_ADR = String.raw`ADR-\d{4}(?:\]\([^)]*\))?(?: points? \d+(?: (?:et|à) \d+)?)?`;
+const LISTE_ADR = `${IDENTIFIANT_ADR}(?:(?:, | et )\\[?${IDENTIFIANT_ADR})*`;
+const MOT_STATUT = String.raw`(?:proposée?|acceptée?|remplacée?|dépréciée?|rejetée?)s?(?![\p{L}])`;
+const STATUT_CITE = new RegExp(String.raw`(${LISTE_ADR})(?:\s*\(|,?\s)\*{0,2}(${MOT_STATUT})`, 'giu');
+const STATUTS_PAR_DEBUT = [
+  ['propos', 'Proposé'], ['accept', 'Accepté'], ['rempla', 'Remplacé'], ['dépréc', 'Déprécié'], ['rejet', 'Rejeté'],
+];
+
+function statutDuMot(mot) {
+  return STATUTS_PAR_DEBUT.find(([debut]) => mot.toLowerCase().startsWith(debut))[1];
+}
+
+/** Applique `ecartsDeLigne` à chaque ligne : couples { ligne (à partir de 1), message }. */
+function ecartsParLigne(texte, ecartsDeLigne) {
+  return texte.split('\n').flatMap((ligne, rang) => ecartsDeLigne(ligne.trimEnd())
+    .map((message) => ({ ligne: rang + 1, message })));
+}
+
+// Un statut au pluriel qualifie toute la liste qui le précède, au singulier le dernier ADR cité.
+function ecartsDUneCitation([, liste, mot], statuts) {
+  const numeros = [...liste.matchAll(/ADR-(\d{4})(?!\d|-)/g)].map((trouve) => trouve[1]);
+  const cites = mot.toLowerCase().endsWith('s') ? numeros : numeros.slice(-1);
+  const statutCite = statutDuMot(mot);
+  return cites.filter((numero) => statuts.has(numero) && statuts.get(numero) !== statutCite)
+    .map((numero) => `ADR-${numero} cité « ${statutCite} », « ${statuts.get(numero)} » dans son fichier`);
+}
+
+/** RI-7 : statuts recopiés qui divergent ; `statuts` associe un numéro (« 0042 ») au statut de son fichier. */
+export function ecartsStatutsAdrCites(texte, statuts) {
+  return ecartsParLigne(texte, (ligne) => [...ligne.matchAll(STATUT_CITE)]
+    .flatMap((citation) => ecartsDUneCitation(citation, statuts)));
+}
+
+/** RI-8 : lignes « Proposition » de la section Décision d'un ADR accepté. */
+export function ecartsDecisionProposee(texteAdr) {
+  if (statutDeFichierAdr(texteAdr) !== 'Accepté') return [];
+  const titre = '## Décision';
+  const avant = texteAdr.indexOf(`\n${titre}`);
+  if (avant < 0) return [];
+  const premiereLigne = texteAdr.slice(0, avant + 1).split('\n').length;
+  return ecartsParLigne(sectionDe(texteAdr, titre, 2), (ligne) => (/^\*{0,2}Proposition\b/.test(ligne)
+    ? ['ADR accepté dont la décision se dit « Proposition »'] : []))
+    .map(({ ligne, message }) => ({ ligne: premiereLigne + ligne - 1, message }));
+}
+
+const DATE_ARCHIVE = /^\d{4}-\d{2}-\d{2}-/;
+
+/** Noms des changements sans la date que porte leur dossier d'archive. */
+export function changementsSansDate(noms) {
+  return noms.map((nom) => nom.replace(DATE_ARCHIVE, ''));
+}
+
+const NOM_CITE = String.raw`\x60([a-z0-9-]+)\x60`;
+const LIEN_FACULTATIF = String.raw`(?:\]\([^)]*\))?`;
+// Un mot d’état ne vaut statut qu’en tête de parenthèse ou après « , » et « ; », et sans complément : « (traitement en cours) »
+// ou « (20 000 impacts actifs) » ne disent rien du changement.
+const enPositionDeStatut = (mots) => String.raw`\s*\([^()]*?(?<=\(|[,;] )(?:${mots})(?=\)|,| ;| sous le | le \d)[^()]*\)`;
+const DIT_NON_ARCHIVE = new RegExp(
+  String.raw`${NOM_CITE}${LIEN_FACULTATIF}(?:\s+non archivé|${enPositionDeStatut('non archivés?|actifs?|en cours')})`, 'gu');
+const DIT_ARCHIVE = new RegExp(
+  String.raw`changement archivé ${NOM_CITE}|${NOM_CITE}${LIEN_FACULTATIF}${enPositionDeStatut('archivés?')}`, 'gu');
+const LIGNE_EN_COURS = /^\| Changements? en cours \|/;
+
+function ecartsChangementsDeLigne(ligne, { actifs, archives }) {
+  const cites = (motif) => [...ligne.matchAll(motif)].map((trouve) => (trouve[1] ?? trouve[2]).replace(DATE_ARCHIVE, ''));
+  const ditsNonArchives = LIGNE_EN_COURS.test(ligne) ? cites(new RegExp(NOM_CITE, 'g')) : cites(DIT_NON_ARCHIVE);
+  return [
+    ...ditsNonArchives.filter((nom) => archives.includes(nom) && !actifs.includes(nom))
+      .map((nom) => `changement \`${nom}\` archivé, cité comme non archivé`),
+    ...cites(DIT_ARCHIVE).filter((nom) => actifs.includes(nom))
+      .map((nom) => `changement \`${nom}\` actif, cité comme archivé`),
+  ];
+}
+
+/** RI-9 : `depot` donne les noms, sans date, des changements actifs (`actifs`) et archivés (`archives`). */
+export function ecartsChangementsCites(texte, depot) {
+  return ecartsParLigne(texte, (ligne) => ecartsChangementsDeLigne(ligne, depot));
+}
+
+/** RI-10 : changements (noms sans date) qui portent un delta de la capacité et que l'en-tête de sa fiche ne cite pas. */
+export function ecartsEnteteFiche(texteFiche, changements) {
+  const entete = texteFiche.split(/\n## /)[0].split('\n').filter((ligne) => ligne.startsWith('|')).join('\n')
+    .replace(/\d{4}-\d{2}-\d{2}-/g, '');
+  return changements.filter((nom) => !new RegExp(`(?<![a-z0-9-])${nom}(?![a-z0-9-])`).test(entete))
+    .map((nom) => `changement \`${nom}\` (delta de cette capacité) absent de l’en-tête`);
+}

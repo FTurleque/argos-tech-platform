@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   clesServices, ecartsDepot, ecartsDurcissement, ecartsGuide, ecartsOptionsKeycloak, ecartsParite, ecartsSecrets,
-  ecartsVersionBase, optionsConstructionKeycloak, variablesGuide, versionMajeureBase,
+  ecartsVersionBase, ecartsVersionsCitees, optionsConstructionKeycloak, variablesGuide, versionMajeureBase,
+  versionsImagesCompose,
   variablesInterpolees, variablesProduction, variablesService,
 } from './verifier-configuration.mjs';
 
@@ -240,4 +241,40 @@ test('EXP-27-S5 : une version divergente ou absente est nommée', () => {
     'argos-server/src/main/resources/application.properties (Dev Services) : aucune image postgres:<version> déclarée',
     'e2e/compose.yaml (service postgres) : PostgreSQL 19, alors que compose.yaml déploie 18',
   ]);
+});
+
+const COMPOSE_VERSIONS = [
+  '    image: argos:${ARGOS_VERSION:-local}',
+  '    image: argos-keycloak:${ARGOS_KEYCLOAK_VERSION:-26.7.4}',
+  '    image: ollama/ollama:${ARGOS_OLLAMA_VERSION:-0.40.19}',
+].join('\n');
+
+test("les versions d'image réglables sont lues dans compose.yaml", () => {
+  assert.deepEqual([...versionsImagesCompose(COMPOSE_VERSIONS)],
+    [['ARGOS_KEYCLOAK_VERSION', '26.7.4'], ['ARGOS_OLLAMA_VERSION', '0.40.19']]);
+});
+
+test("une version d'image citée qui diffère de compose.yaml est nommée avec son fichier et sa ligne", () => {
+  const guide = [
+    '| `ARGOS_OLLAMA_VERSION` / `ARGOS_OLLAMA_KEEP_ALIVE` | `0.40.17` / `10m` | version |',
+    '| `ollama/ollama:${ARGOS_OLLAMA_VERSION:-0.40.17}` | modèle |',
+    '| `ARGOS_KEYCLOAK_VERSION` | `26.0.0` | version |',
+    '# ARGOS_OLLAMA_VERSION=0.12.6',
+  ].join('\n');
+  assert.deepEqual(ecartsVersionsCitees(guide, versionsImagesCompose(COMPOSE_VERSIONS), 'guide.md'), [
+    'guide.md:1 : ARGOS_OLLAMA_VERSION 0.40.17 citée, compose.yaml emploie 0.40.19',
+    'guide.md:2 : ARGOS_OLLAMA_VERSION 0.40.17 citée, compose.yaml emploie 0.40.19',
+    'guide.md:3 : ARGOS_KEYCLOAK_VERSION 26.0.0 citée, compose.yaml emploie 26.7.4',
+    'guide.md:4 : ARGOS_OLLAMA_VERSION 0.12.6 citée, compose.yaml emploie 0.40.19',
+  ]);
+});
+
+test('une version égale, un renvoi à compose.yaml et une autre variable ne produisent aucun écart', () => {
+  const guide = [
+    '| `ARGOS_OLLAMA_VERSION` / `ARGOS_OLLAMA_KEEP_ALIVE` | valeur de `compose.yaml` / `10m` | version |',
+    '| `ollama/ollama:${ARGOS_OLLAMA_VERSION}` | modèle |',
+    '# ARGOS_KEYCLOAK_VERSION=26.7.4',
+    '| `ARGOS_MEM_LIMIT` | `1g` | mémoire |',
+  ].join('\n');
+  assert.deepEqual(ecartsVersionsCitees(guide, versionsImagesCompose(COMPOSE_VERSIONS), 'guide.md'), []);
 });
