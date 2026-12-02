@@ -12,7 +12,7 @@ import { sectionDe, statutDeFichierAdr } from './inventaires-docs.mjs';
 
 // Identifiant d'ADR, lien Markdown et points cités compris.
 const IDENTIFIANT_ADR = String.raw`ADR-\d{4}(?:\]\([^)]*\))?(?: points? \d+(?: (?:et|à) \d+)?)?`;
-const LISTE_ADR = `${IDENTIFIANT_ADR}(?:(?:, | et )\\[?${IDENTIFIANT_ADR})*`;
+const LISTE_ADR = String.raw`${IDENTIFIANT_ADR}(?:(?:, | et )\[?${IDENTIFIANT_ADR})*`;
 const MOT_STATUT = String.raw`(?:proposée?|acceptée?|remplacée?|dépréciée?|rejetée?)s?(?![\p{L}])`;
 const STATUT_CITE = new RegExp(String.raw`(${LISTE_ADR})(?:\s*\(|,?\s)\*{0,2}(${MOT_STATUT})`, 'giu');
 const STATUTS_PAR_DEBUT = [
@@ -71,7 +71,7 @@ const enPositionDeStatut = (mots) => String.raw`\s*\([^()]*?(?<=\(|[,;] )(?:${mo
 const DIT_NON_ARCHIVE = new RegExp(
   String.raw`${NOM_CITE}${LIEN_FACULTATIF}(?:\s+non archivé|${enPositionDeStatut('non archivés?|actifs?|en cours')})`, 'gu');
 const DIT_ARCHIVE = new RegExp(
-  String.raw`changement archivé ${NOM_CITE}|${NOM_CITE}${LIEN_FACULTATIF}${enPositionDeStatut('archivés?')}`, 'gu');
+  `changement archivé ${NOM_CITE}|${NOM_CITE}${LIEN_FACULTATIF}${enPositionDeStatut('archivés?')}`, 'gu');
 const LIGNE_EN_COURS = /^\| Changements? en cours \|/;
 
 function ecartsChangementsDeLigne(ligne, { actifs, archives }) {
