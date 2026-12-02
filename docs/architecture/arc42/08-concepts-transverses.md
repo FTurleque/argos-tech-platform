@@ -4,7 +4,7 @@
 
 Capacité [`comptes-acces`](../../specifications/comptes-acces.md) (exigences ACC-01 à ACC-06, changement `gerer-comptes-et-acces` ; exigences ACC-07 à ACC-10, changement `connecter-ihm-oidc`, tous deux archivés).
 
-**Authentification** (ADR-0008, Proposé ; ADR-0027, Accepté) : OIDC auprès d’un Keycloak auto-hébergé. L’IHM et le client desktop obtiennent un jeton par Authorization Code + PKCE ; `API & Security` (`quarkus-oidc`, mode `service`) vérifie à chaque requête la signature, l’émetteur, l’audience `argos-server` et l’expiration. Toutes les routes exigent un jeton, sauf `/api/v1/system/info`, `/q/health/live`, `/q/health/ready` et les ressources statiques de l'IHM servie (`/`, `/index.html`, `/assets/*`, `/licences-polices.txt`, ACC-12) ; un test refuse toute autre route d'API ou technique parmi les chemins publics (`CheminsPublicsTest`).
+**Authentification** (ADR-0008 ; ADR-0027) : OIDC auprès d’un Keycloak auto-hébergé. L’IHM et le client desktop obtiennent un jeton par Authorization Code + PKCE ; `API & Security` (`quarkus-oidc`, mode `service`) vérifie à chaque requête la signature, l’émetteur, l’audience `argos-server` et l’expiration. Toutes les routes exigent un jeton, sauf `/api/v1/system/info`, `/q/health/live`, `/q/health/ready` et les ressources statiques de l'IHM servie (`/`, `/index.html`, `/assets/*`, `/licences-polices.txt`, ACC-12) ; un test refuse toute autre route d'API ou technique parmi les chemins publics (`CheminsPublicsTest`).
 
 **Session de l’IHM** (exigences ACC-07 à ACC-10, livrées ; ADR-0033, Accepté) : jetons en mémoire seulement, renouvelés avant expiration ; state vérifié et adresse nettoyée au retour ; un 401 de l’API ramène à l’écran de connexion (« session expirée »), un 403 `INSCRIPTION_SUR_INVITATION` ouvre l’écran « aucun compte ARGOS ». Le client desktop se connecte dans le navigateur du système, avec une redirection vers l’interface de bouclage `127.0.0.1` (RFC 8252). L'IHM lit l'émetteur public et le client OIDC dans la réponse publique de `GET /api/v1/system/info` avant toute connexion, sans valeur par défaut dans le bundle (ACC-11, ADR-0038, Accepté) : une image unique sert toutes les instances.
 
@@ -398,7 +398,7 @@ Docker Compose sur un PC ou sur le serveur Synology du porteur (ADR-0026). Voir 
 
 Assemblage Compose (`compose.yaml`, ADR-0026) [PROPOSITION — `completer-configuration-conteneurs`] :
 
-- **configuration** : chaque variable lue par le serveur en production est transmise au conteneur `argos` avec le défaut de `application.properties` et figure dans `.env.example` ; `scripts/verifier-configuration.mjs`, exécuté par l'intégration continue, échoue sur tout écart (EXP-07). Le profil `idp-local` exige ses trois variables avant tout import du royaume, par la commande d'entrée de Keycloak : Compose interpole aussi les services des profils inactifs (EXP-08) ;
+- **configuration** : chaque variable lue par le serveur en production est transmise au conteneur `argos` avec le défaut de `application.properties` et figure dans `.env.example` ; `scripts/verifier-configuration.mjs`, exécuté par l'intégration continue, échoue sur tout écart (EXP-07), comme sur une version d’image réglable citée par le guide de déploiement ou `.env.example` qui n’est pas celle de `compose.yaml`. Le profil `idp-local` exige ses trois variables avant tout import du royaume, par la commande d'entrée de Keycloak : Compose interpole aussi les services des profils inactifs (EXP-08) ;
 - **santé et journaux** : contrôle de santé sur chaque conteneur (`/q/health/ready` pour `argos`, par le `HEALTHCHECK` de l'image, sans outil ajouté) ; journaux `json-file` en trois fichiers de 10 Mio (EXP-09) ;
 - **mémoire** : tas de la JVM à 60 % du plafond du conteneur, arrêt sur `OutOfMemoryError` relancé par `restart: unless-stopped` ; réponses compressées (EXP-10) ; plafonds et pools dimensionnés pour le NAS de 8 Go (EXP-11, guide de déploiement) ;
 - **adresses de l'instance** : adresse publique d'Argos (`ARGOS_PUBLIC_URL`), émetteur public (`ARGOS_OIDC_ISSUER_PUBLIC`) et adresse publique de Keycloak (`ARGOS_KEYCLOAK_PUBLIC_URL`, `ARGOS_KEYCLOAK_BIND`) se règlent dans `.env` ; la première substitue les adresses du client `argos-ui` à l'import du royaume livré, la seconde alimente l'IHM et la politique de sécurité du contenu, la troisième `KC_HOSTNAME` (D-20, §7.3, ACC-11) ;
@@ -408,11 +408,11 @@ Durcissement des conteneurs de service [PROPOSITION — `durcir-conteneurs-de-se
 
 ## 8.13 Questions ouvertes
 
-- coffre-fort imposé ? (IdP : Keycloak auto-hébergé, ADR-0027)
-- stack d’observabilité imposée ?
-- durées de conservation ?
-- mécanisme Teams/e-mail ?
-- Flyway ou Liquibase ?
+- quels SLO, RPO et RTO retenir pour une instance partagée, puis pour un hébergement en ligne (valeurs proposées au [§7.5](07-vue-deploiement.md#75-rporto-proposés)) ? [QUESTION]
+- quelle pile de collecte des métriques et des journaux sur le NAS (Q-3 d’`instrumenter-observabilite`) ? [QUESTION]
+- les durées de conservation par défaut des données journalisées conviennent-elles (Q-9 de la fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md#questions-ouvertes)) ? [QUESTION]
+- à quelle fréquence rejouer l’exercice de restauration (Q-4 de la même fiche) ? [QUESTION]
+- comment gérer et renouveler les secrets : coffre-fort ou fichier `.env` ? [QUESTION]
 
 ## 8.14 Profils de veille et taxonomie extensible des signaux
 
@@ -427,7 +427,7 @@ Un manifeste ne déclare que des briques existantes : connecteurs, stratégies d
 
 ## 8.15 Référentiel des standards et radar des sorties
 
-**Statut : implémenté, changement `construire-radar-et-standards` non archivé.** Fiche : [`radar-standards`](../../specifications/radar-standards.md).
+**Statut : implémenté, changement `construire-radar-et-standards` archivé.** Fiche : [`radar-standards`](../../specifications/radar-standards.md).
 
 - **Statuts du référentiel** (dossier v2.4 §8.3) : `ASSESS` à étudier, `TRIAL` projets pilotes, `ADOPT` standard recommandé (version recommandée obligatoire), `HOLD` ne plus introduire. Chaque entrée porte un responsable, une justification et une date de revue ; chaque création ou modification est historisée.
 - **Gouvernance** : chaque espace tient son référentiel (ADR-0025, aucun référentiel modèle) ; seuls ses administrateurs le modifient (API puis RLS de la migration `V12`) ; une suggestion de l’IA reste en attente jusqu’à la décision d’un administrateur.

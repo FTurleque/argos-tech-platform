@@ -322,7 +322,7 @@ sudo docker compose logs argos | grep '"tache":"signal-synchronisation-sources"'
 
 Aucun jeton, mot de passe ni adresse e-mail n'est journalisé ; un jeton cité par un message est remplacé par `[jeton masqué]`.
 
-**État de santé.** `http://localhost:8080/q/health/ready` (public) répond 200 tant que la base est joignable, 503 sinon. Ses contrôles `tache-<identité>` (une par tâche active : `a-l-heure`, `jamais-executee`, `en-echec` ou `en-retard`, après deux intervalles sans exécution), `sources-avis`, `envoi-alertes` et `passerelle-ia` restent `UP` et décrivent un état dégradé dans leurs données.
+**État de santé.** `http://localhost:8080/q/health/ready` et `/q/health/live` sont publics et ne disent que `UP` ou `DOWN` : `ready` répond 200 tant que la base est joignable, 503 sinon. Le détail d'exploitation est servi par `http://localhost:8080/q/health/group/exploitation`, réservé comme les métriques à l'administrateur plateforme (401 anonyme, 403 autre compte). Ses contrôles `tache-<identité>` (une par tâche active : `a-l-heure`, `jamais-executee`, `en-echec` ou `en-retard`, après deux intervalles sans exécution), `sources-avis`, `envoi-alertes` et `passerelle-ia` restent `UP` et décrivent un état dégradé dans leurs données.
 
 **Métriques.** `http://localhost:8080/q/metrics`, au format Prometheus, est réservé à l'administrateur plateforme (compte `ARGOS_ADMIN_EMAIL`) : il se lit avec son jeton OIDC, par exemple `curl -H "Authorization: Bearer <jeton>" http://localhost:8080/q/metrics`. Un appel anonyme reçoit 401, un autre compte 403. Les métriques d'Argos commencent par `argos_` (exécutions et durée des tâches, sources par état, file d'envoi des alertes, appels IA) ; HTTP, JVM et pool de connexions s'y ajoutent. Aucun collecteur n'est fourni.
 
@@ -331,7 +331,7 @@ Aucun jeton, mot de passe ni adresse e-mail n'est journalisé ; un jeton cité p
 Un volume PostgreSQL créé avant [ADR-0035](../architecture/adr/0035-comptes-et-isolation-des-bases.md) n'a qu'un compte, `argos`, superutilisateur de l'instance, que PostgreSQL ne permet pas de rétrograder ; les scripts d'initialisation ne s'exécutent que sur un volume neuf. La migration passe donc par une sauvegarde, un volume neuf et une restauration ; l'ancien volume est copié pour le retour arrière. Commandes en SSH sur le NAS (préfixe `sudo`) ou sur le PC, dans le dossier du déploiement ; `argos` est le nom du projet Compose.
 
 1. Récupérez la nouvelle version (`git pull`) **sans redémarrer** les conteneurs, et gardez une copie de l'ancien `.env`.
-2. Dans `.env` : supprimez la ligne `ARGOS_DB_USER=argos` (le compte `argos` devient le propriétaire, `ARGOS_DB_OWNER`), puis ajoutez les quatre mots de passe de base ([`.env.example`](../../.env.example)).
+2. Dans `.env` : supprimez la ligne `ARGOS_DB_USER=argos` (le compte `argos` devient le propriétaire, `ARGOS_DB_OWNER`), puis ajoutez les quatre mots de passe de base ([`.env.example`](../../.env.example)) et la clé publique de chiffrement des sauvegardes `ARGOS_BACKUP_CLE_PUBLIQUE` ([Clé de chiffrement](#clé-de-chiffrement)), sans laquelle le script de sauvegarde de l'étape 3 s'arrête avant tout export.
 3. Sauvegardez avec le nouveau script, qui s'exécute dans le conteneur en service : `sh scripts/sauvegarder-base.sh`. Notez l'horodatage affiché ; avec le profil `idp-local`, vérifiez que l'archive `keycloak` existe.
 4. Arrêtez la pile et copiez l'ancien volume :
 
@@ -343,7 +343,7 @@ Un volume PostgreSQL créé avant [ADR-0035](../architecture/adr/0035-comptes-et
    docker volume rm argos_argos-pgdata
    ```
 
-5. Créez l'instance neuve, puis restaurez : `docker compose up -d --wait postgres`, puis `sh scripts/restaurer-base.sh <horodatage>`.
+5. Créez l'instance neuve, puis restaurez : `docker compose up -d --wait postgres`, puis `sh scripts/restaurer-base.sh <horodatage> /chemin/vers/argos-sauvegardes.age-key`.
 6. Démarrez Keycloak, puis Argos : `docker compose --profile idp-local up -d --wait keycloak`, puis `docker compose --profile idp-local up -d --build`. Au démarrage, Argos applique sous le propriétaire la migration des droits du rôle de connexion (V22).
 7. Connectez-vous : votre mot de passe Keycloak et vos espaces sont ceux d'avant la migration. Supprimez la copie de l'ancien volume une fois l'installation vérifiée (`docker volume rm argos_argos-pgdata-avant-comptes`).
 
@@ -453,7 +453,7 @@ Les recettes à dérouler avec cette installation sont dans [`recette-poste.md`]
 | `ARGOS_KEYCLOAK_ADMIN` / `ARGOS_KEYCLOAK_ADMIN_MOT_DE_PASSE` | `admin` / aucun (obligatoire avec `idp-local`) | compte de la console d'administration de Keycloak |
 | `ARGOS_KEYCLOAK_BIND` / `ARGOS_KEYCLOAK_PORT` | `127.0.0.1` / `8180` | adresse d'écoute et port de Keycloak sur la machine |
 | `ARGOS_KEYCLOAK_PUBLIC_URL` | `http://localhost:` + `ARGOS_KEYCLOAK_PORT` | adresse de Keycloak vue par le navigateur (`KC_HOSTNAME`) |
-| `ARGOS_KEYCLOAK_VERSION` | `26.7.4` | version de Keycloak de l'image `argos-keycloak` (reconstruire avec `--build`) |
+| `ARGOS_KEYCLOAK_VERSION` | version nommée par `compose.yaml` | version de Keycloak de l'image `argos-keycloak` (reconstruire avec `--build`) |
 
 ### E-mails et forges
 
@@ -518,7 +518,7 @@ Facultative et désactivée par défaut : sans elle, Argos fonctionne en mode d�
 | `ARGOS_IA_PLAFOND_JOUR` | `1000` | appels par jour pour l'instance |
 | `ARGOS_IA_QUOTA_ESPACE_JOUR` / `ARGOS_IA_QUOTA_COMPTE_JOUR` | `100` / `20` | appels par jour et par espace, par jour et par compte |
 | `ARGOS_IA_ANALYSE_CORRELATION` | `false` | analyse complémentaire de la corrélation (noms de projets transmis au modèle) |
-| `ARGOS_OLLAMA_VERSION` / `ARGOS_OLLAMA_KEEP_ALIVE` | `0.40.17` / `10m` | version de l'image `ollama` et durée de maintien du modèle en mémoire |
+| `ARGOS_OLLAMA_VERSION` / `ARGOS_OLLAMA_KEEP_ALIVE` | version nommée par `compose.yaml` / `10m` | version de l'image `ollama` et durée de maintien du modèle en mémoire |
 
 ### Dimensionnement et sauvegardes
 
@@ -619,8 +619,8 @@ Commande dédiée, hors de l'image (Maven et Node.js installés) : `mvn -B -f ar
 | `maven` (tag fixé par l'étage `server` du `Dockerfile`) | construction du serveur | tag |
 | `eclipse-temurin:17-jre` | exécution d'Argos | tag |
 | `postgres:18` | base de données (`compose.yaml`) | tag |
-| `quay.io/keycloak/keycloak:${ARGOS_KEYCLOAK_VERSION:-26.7.4}` | base de l'image Keycloak optimisée du profil `idp-local` (`deploiement/keycloak/Dockerfile`) | tag |
-| `ollama/ollama:${ARGOS_OLLAMA_VERSION:-0.40.17}` | modèle d'IA local, désactivé par défaut (`compose.yaml`) | tag |
+| `quay.io/keycloak/keycloak:${ARGOS_KEYCLOAK_VERSION}` (version par défaut dans `compose.yaml`) | base de l'image Keycloak optimisée du profil `idp-local` (`deploiement/keycloak/Dockerfile`) | tag |
+| `ollama/ollama:${ARGOS_OLLAMA_VERSION}` (version par défaut dans `compose.yaml`) | modèle d'IA local, désactivé par défaut (`compose.yaml`) | tag |
 
 [DÉCISION — porteur du projet, 2026-11-19 (H2)] Les images de base Docker restent épinglées par tag, sans empreinte (digest). Un tag désigne une ligne de versions (`22`, `3.9`, `17`, `18`) : la reconstruction de l'image (`docker compose up -d --build`, ou `docker compose build --pull` pour forcer le téléchargement) reçoit les correctifs publiés sur cette ligne. En contrepartie, deux constructions à des dates différentes peuvent partir d'images de base différentes ; le contrôle des licences et les tests portent sur le serveur, non sur le contenu des images de base.
 

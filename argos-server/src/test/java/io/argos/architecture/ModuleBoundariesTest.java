@@ -31,9 +31,10 @@ import io.argos.architecture.exemples.noyau.NoyauDependantDUnModule;
  *
  * <p>La table {@link #ALLOWED} est la liste fermée des modules : toute classe de {@code io.argos} réside dans
  * un paquet de premier niveau qui y figure, et chaque module ne peut dépendre que des modules listés pour lui.
- * Elle n'autorise que des dépendances que le code utilise. Toute nouvelle dépendance entre modules, ou tout
- * nouveau module, doit d'abord être ajouté à cette table, puis à arc42 §5 : le test échoue sinon. Chaque module a un
- * {@code package-info.java} dont la phrase « Dépendances autorisées » reprend la table ({@link ConcordancePackageInfo}).
+ * Elle n'autorise que des dépendances que le code utilise, en Java ou par une vue lue en SQL. Toute nouvelle
+ * dépendance entre modules, ou tout nouveau module, doit d'abord être ajouté à cette table, puis à arc42 §5 : le test
+ * échoue sinon. Chaque module a un {@code package-info.java} dont la phrase « Dépendances autorisées » reprend la table
+ * ({@link ConcordancePackageInfo}).
  *
  * <p>Les modules techniques transverses ({@link #TRANSVERSES}) ne dépendent d'aucun module métier et sont accessibles
  * à tous ; le noyau commun ({@code commun}, ADR-0037) ne dépend en outre d'aucun autre module.
@@ -48,6 +49,7 @@ class ModuleBoundariesTest {
             Map.entry("workspace", Set.of()),
             // catalog demande à workspace le rôle d'un compte dans un espace (workspace.LectureMembres).
             Map.entry("catalog", Set.of("workspace")),
+            // inventory -> workspace : lecture de la seule vue espace_nom_public, sans usage Java.
             Map.entry("inventory", Set.of("workspace", "catalog", "scm")),
             // signal.web demande le résumé IA d'une actualité par le contrat de la passerelle (encadrer-appels-ia).
             Map.entry("signal", Set.of("ingestion", "catalog", "aigateway")),

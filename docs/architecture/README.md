@@ -27,7 +27,7 @@ Choix structurants, tous fixés par des ADR acceptés :
 - client desktop Electron réutilisant l’IHM (ADR-0022) ;
 - arc42 + C4 + ADR + Mermaid comme documentation-as-code (ADR-0005).
 
-Décisions proposées, en attente d’acceptation par le porteur : ADR-0007 (n8n), ADR-0012 (Dependency-Track), ADR-0034 (intégration continue), ADR-0035 (comptes des bases), ADR-0038 (configuration de l’IHM à l’exécution), ADR-0039 (traitements de fond), ADR-0040 (pagination), ADR-0041 (conservation des données).
+Le statut de chaque décision, proposées comprises, est tenu par l’[index des décisions](arc42/09-decisions.md#91-index).
 
 ## Personnalisation
 
@@ -69,10 +69,6 @@ Un utilisateur hérite du socle de veille de son espace et peut ajouter des tech
 
 ## Questions encore ouvertes
 
-1. Quels SLO, RPO et RTO retenir pour une instance partagée, puis pour un hébergement en ligne ?
-2. Quelle pile de collecte des métriques et des journaux sur le NAS (Q-3 d’`instrumenter-observabilite`) ?
-3. Quelles durées de conservation par défaut pour les données journalisées (Q-9 de la fiche `exploitation-plateforme`) ?
-4. Quels canaux de notification ajouter à l’e-mail et au client desktop ?
-5. Faut-il chiffrer les archives de sauvegarde (Q-2 de `fiabiliser-sauvegarde-et-roles-base`) ?
+Les questions ouvertes transverses sont tenues au [§8.13](arc42/08-concepts-transverses.md#813-questions-ouvertes) et l’état des décisions à formaliser au [§9.3](arc42/09-decisions.md#93-décisions-encore-à-formaliser-après-la-baseline-v24) ; le [contexte](arc42/03-contexte-perimetre.md#37-questions-ouvertes), la [stratégie](arc42/04-strategie-solution.md#47-questions-ouvertes) et les [risques](arc42/11-risques-dette.md) portent les leurs.
 
 Toute réponse structurante doit être reflétée dans un ADR, une exigence qualité ou une contrainte.

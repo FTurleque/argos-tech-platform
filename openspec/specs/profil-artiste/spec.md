@@ -7,7 +7,7 @@ Offrir aux artistes une veille des appels, aides, droits et événements qui cor
 
 ### Requirement: ART-01 Pack artiste au catalogue
 Le système DOIT (MUST) publier au catalogue un profil `artiste` dont les rubriques sont : appels à projets et résidences, aides à la création, droits et rémunérations, statut social et fiscal, événements.
-Source : ADR-0024 (Proposé) ; PRF-04. Statut : [EXIGENCE].
+Source : ADR-0024 ; PRF-04. Statut : [EXIGENCE].
 
 #### Scenario: ART-01-S1 Activation
 - **GIVEN** un utilisateur dont le seul profil est `developpeur`
@@ -16,7 +16,7 @@ Source : ADR-0024 (Proposé) ; PRF-04. Statut : [EXIGENCE].
 
 ### Requirement: ART-02 Disciplines et territoires suivis
 Le système DOIT (MUST) demander à un utilisateur du profil `artiste` au moins une discipline et un territoire suivis, choisis dans les listes du pack.
-Source : ADR-0024 (Proposé) ; questions Q-2, Q-3. Statut : [EXIGENCE].
+Source : ADR-0024 ; questions Q-2, Q-3. Statut : [EXIGENCE].
 
 #### Scenario: ART-02-S1 Choix enregistrés
 - **WHEN** l'utilisateur choisit « arts visuels » et « Occitanie »
@@ -28,7 +28,7 @@ Source : ADR-0024 (Proposé) ; questions Q-2, Q-3. Statut : [EXIGENCE].
 
 ### Requirement: ART-03 Rapprochement par discipline, territoire et date limite
 Le système DOIT (MUST) restituer un appel à un utilisateur du profil `artiste` lorsque sa discipline et son territoire correspondent à ceux suivis et que sa date limite n'est pas dépassée.
-Source : ADR-0024 (Proposé) ; ADR-0013 (Proposé). Statut : [EXIGENCE].
+Source : ADR-0024 ; ADR-0013. Statut : [EXIGENCE].
 
 #### Scenario: ART-03-S1 Appel correspondant
 - **GIVEN** un utilisateur suivant « arts visuels » en « Occitanie »
@@ -51,7 +51,7 @@ Source : ALR-04 ; question Q-4. Statut : [EXIGENCE].
 
 ### Requirement: ART-05 Sources vérifiées
 Le système NE DOIT PAS (MUST NOT) collecter une source du profil `artiste` dont les conditions d'usage n'ont pas été vérifiées et enregistrées par l'administrateur plateforme.
-Source : ADR-0024 (Proposé) point 8 ; ADR-0025 (Accepté). Statut : [EXIGENCE].
+Source : ADR-0024 point 8 ; ADR-0025 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: ART-05-S1 Source non vérifiée
 - **GIVEN** une source ajoutée au pack sans conditions d'usage enregistrées
@@ -61,7 +61,7 @@ Source : ADR-0024 (Proposé) point 8 ; ADR-0025 (Accepté). Statut : [EXIGENCE].
 
 ### Requirement: ART-06 Aucun avis d'éligibilité
 Le système NE DOIT PAS (MUST NOT) se prononcer sur l'éligibilité d'un utilisateur à un appel ou à une aide ; il renvoie au texte officiel.
-Source : ADR-0024 (Proposé) point 7. Statut : [EXIGENCE].
+Source : ADR-0024 point 7. Statut : [EXIGENCE].
 
 #### Scenario: ART-06-S1 Résumé d'un appel
 - **WHEN** le résumé d'un appel est affiché

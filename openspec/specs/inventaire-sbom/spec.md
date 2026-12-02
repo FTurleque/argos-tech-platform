@@ -7,7 +7,7 @@ Maintenir pour chaque projet suivi un inventaire de ses composants, directs et t
 
 ### Requirement: INV-01 SBOM CycloneDX de la branche principale comme référence
 Le système DOIT (MUST) constituer l'inventaire de référence d'un projet à partir de la dernière SBOM CycloneDX produite par la CI de sa branche principale, chaque composant étant identifié par son PURL et sa version. Les SBOM acceptées sont au format JSON, schéma CycloneDX 1.5 ou 1.6. Un composant sans PURL exploitable est écarté et signalé avec l'import.
-Source : ADR-0011 (Proposé) ; baseline v2.3 §4 ; décisions du 2026-11-16 (Q-7) et D6 du 2026-11-18. Statut : [PROPOSITION].
+Source : ADR-0011 ; baseline v2.3 §4 ; décisions du 2026-11-16 (Q-7) et D6 du 2026-11-18. Statut : [PROPOSITION].
 
 #### Scenario: INV-01-S1 Import d'une SBOM valide
 - **GIVEN** un projet suivi dont la CI de la branche principale a produit une SBOM CycloneDX valide
@@ -29,7 +29,7 @@ Source : ADR-0011 (Proposé) ; baseline v2.3 §4 ; décisions du 2026-11-16 (Q-7
 
 ### Requirement: INV-02 Dépendances transitives
 Le système DOIT (MUST) inclure dans l'inventaire les dépendances transitives déclarées par la SBOM et permettre de distinguer une dépendance directe d'une dépendance transitive.
-Source : ADR-0011 (Proposé, critère 2) ; baseline v2.3 §4 et §6 critère 2. Statut : [PROPOSITION].
+Source : ADR-0011 (critère 2) ; baseline v2.3 §4 et §6 critère 2. Statut : [PROPOSITION].
 
 #### Scenario: INV-02-S1 Dépendance transitive consultable
 - **GIVEN** une SBOM importée dans laquelle le composant B n'est atteint que par le composant direct A
@@ -39,7 +39,7 @@ Source : ADR-0011 (Proposé, critère 2) ; baseline v2.3 §4 et §6 critère 2. 
 
 ### Requirement: INV-03 Âge de l'inventaire visible
 Le système DOIT (MUST) afficher pour chaque projet l'âge de la SBOM à l'origine de son inventaire, signaler une SBOM obsolète, c'est-à-dire générée depuis plus de 30 jours, et signaler un projet suivi qui ne dispose d'aucune SBOM.
-Source : ADR-0011 (Proposé, conséquences neutres) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (question Q-3). Statut : [PROPOSITION].
+Source : ADR-0011 (conséquences neutres) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (question Q-3). Statut : [PROPOSITION].
 
 #### Scenario: INV-03-S1 Projet avec SBOM
 - **GIVEN** un projet dont l'inventaire provient d'une SBOM produite à une date connue
@@ -58,7 +58,7 @@ Source : ADR-0011 (Proposé, conséquences neutres) ; baseline v2.3 §6 critère
 
 ### Requirement: INV-04 Repli sur les manifestes
 Le système DOIT (MUST), lorsqu'aucune SBOM n'est disponible pour un projet, constituer un inventaire de repli à partir de la lecture de ses manifestes de dépendances, et indiquer que l'inventaire provient de ce repli.
-Source : ADR-0011 (Proposé). Statut : [PROPOSITION].
+Source : ADR-0011. Statut : [PROPOSITION].
 
 #### Scenario: INV-04-S1 Projet sans SBOM avec manifeste
 - **GIVEN** un projet suivi sans SBOM dont le dépôt contient un manifeste de dépendances lisible
@@ -111,7 +111,7 @@ Source : décisions F1, F5 et G5 du porteur du projet, 2026-11-19 ; ADR-0016 ; a
 
 ### Requirement: INV-07 Import périodique depuis les dépôts configurés
 Le système DOIT (MUST) importer, à une cadence configurable, quotidienne par défaut, l'inventaire de chaque dépôt GitHub ou GitLab configuré d'un projet, en interrogeant la forge en lecture seule selon INV-01, INV-04 et INV-05 ; il NE DOIT PAS (MUST NOT) exposer de point d'entrée entrant (webhook) pour déclencher un import.
-Source : décision J3 du porteur du projet (2026-11-19, Q-INV-1) ; ADR-0031 (Accepté) ; ADR-0011 (Proposé). Statut : [PROPOSITION].
+Source : décision J3 du porteur du projet (2026-11-19, Q-INV-1) ; ADR-0031 (Accepté) ; ADR-0011. Statut : [PROPOSITION].
 
 #### Scenario: INV-07-S1 Passage quotidien
 - **GIVEN** deux projets dont les dépôts GitLab et GitHub publient chacun une SBOM CycloneDX JSON 1.6 sur leur branche principale

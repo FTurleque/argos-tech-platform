@@ -7,7 +7,7 @@ Collecter les avis de vulnérabilité publiés par les sources externes, les nor
 
 ### Requirement: COL-01 Collecte des avis depuis la source principale
 Le système DOIT (MUST) collecter les avis de vulnérabilité publiés par OSV, source principale, et enregistrer chaque avis collecté sous la forme d'un signal de sécurité normalisé, indépendant du format OSV.
-Source : ADR-0010 (Proposé) ; ADR-0003 (Proposé) ; baseline v2.3 §4. Statut : [PROPOSITION].
+Source : ADR-0010 ; ADR-0003 ; baseline v2.3 §4. Statut : [PROPOSITION].
 
 #### Scenario: COL-01-S1 Nouvel avis collecté
 - **GIVEN** un avis OSV publié et inconnu d'ARGOS
@@ -59,7 +59,7 @@ Source : arc42 §6.1 (invariants) ; baseline v2.3 §4 ; arc42 §10.2 Q-03. Statu
 
 ### Requirement: COL-04 Enrichissement par les sources secondaires
 Le système DOIT (MUST) enrichir un signal avec les données NVD, CISA KEV, FIRST EPSS et CERT-FR lorsque ses identifiants le permettent, sans créer de second signal pour une même vulnérabilité ; l'indisponibilité d'une source secondaire NE DOIT PAS (MUST NOT) empêcher ni retarder l'enregistrement du signal, et l'enrichissement manquant DOIT (MUST) être retenté automatiquement.
-Source : ADR-0010 (Proposé) ; AUD-PER-02 ; ADR-0039 (Accepté). Statut : [PROPOSITION].
+Source : ADR-0010 ; AUD-PER-02 ; ADR-0039 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: COL-04-S1 Enrichissement par un identifiant CVE
 - **GIVEN** un signal issu d'OSV qui référence un identifiant CVE

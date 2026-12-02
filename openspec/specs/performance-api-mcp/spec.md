@@ -55,7 +55,7 @@ Source : décision J8 du porteur du projet (2026-11-19) ; ADR-0021 ; critère de
 
 ### Requirement: PERF-03 Listes paginées au format commun
 Le système DOIT (MUST) renvoyer toute liste de l'API REST dont la taille croît avec les données collectées, importées ou journalisées sous forme de page : paramètres `page` (à partir de 0) et `size` (50 par défaut, de 1 à 200), réponse portant `items`, `page`, `size` et `total`, avec un tri stable.
-Source : /docs/audit/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 §8.10 ; ADR-0040 (Proposé). Statut : [PROPOSITION].
+Source : /docs/audit/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 §8.10 ; ADR-0040. Statut : [PROPOSITION].
 
 #### Scenario: PERF-03-S1 Page par défaut
 - **GIVEN** 120 événements d'exploitation pour une source
@@ -84,7 +84,7 @@ Source : /docs/audit/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 �
 
 ### Requirement: PERF-04 Dettes de version et veille par abonnements paginées
 Le système DOIT (MUST) restituer les dettes de version d'un espace et la veille par abonnements de l'appelant (`GET /api/v1/me/watch`) par pages au format commun (PERF-03), triées de façon stable, sans changer les éléments restitués.
-Source : AUD-PER-33 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ADR-0040 (Proposé) ; pagination et rupture de contrat : DÉCISION — porteur du projet, 2026-11-29, Q-1. Statut : [PROPOSITION].
+Source : AUD-PER-33 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ADR-0040 ; pagination et rupture de contrat : DÉCISION — porteur du projet, 2026-11-29, Q-1. Statut : [PROPOSITION].
 
 #### Scenario: PERF-04-S1 Dettes d'un espace par pages
 - **GIVEN** un espace dont les projets portent 70 dettes de version
