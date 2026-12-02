@@ -3,8 +3,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { join } from 'node:path';
-import { RACINE, branchePrincipale } from '../lib/depot.mjs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { RACINE, branchePrincipale, git } from '../lib/depot.mjs';
 import { juger as jugerCommande, mavenSansClean, sousCommandes } from './garde-commande.mjs';
 import { juger as jugerEcriture } from './garde-ecriture.mjs';
 import { ecarts } from './controle-apres-ecriture.mjs';
@@ -147,6 +149,9 @@ test('contrôles retenus selon les fichiers modifiés', () => {
   assert.deepEqual(noms([]), []);
   const rapide = controlesPour(['argos-server/src/main/java/A.java'], { rapide: true }).find((controle) => controle.nom === 'serveur');
   assert.match(rapide.commandes[0], /sans-docker clean test/);
+  // Le hook d'après écriture importe le contrôle de nommage.
+  assert.ok(noms(['scripts/nommage/outils.mjs']).includes('outils-claude'));
+  assert.ok(noms(['scripts/verifier-nommage.mjs']).includes('outils-claude'));
   assert.deepEqual(ecartsMigrations(['A\tV29__a.sql', 'M\tV1__socle.sql']), ['M\tV1__socle.sql']);
 });
 
@@ -171,6 +176,88 @@ test('migration présente sur la branche principale : refusée par le hook réel
     cwd: RACINE, tool_name: 'Edit',
     tool_input: { file_path: join(RACINE, 'argos-server/src/main/resources/db/migration/V1__socle.sql'), new_string: '-- x' },
   });
+  assert.equal(JSON.parse(resultat.stdout).hookSpecificOutput.permissionDecision, 'deny');
+});
+
+/** Dossier jetable portant « .git », étranger à ce dépôt ; supprimé à la fin du test. */
+function depotEtranger(contexte, fichiers) {
+  const depot = mkdtempSync(join(tmpdir(), 'argos-etranger-'));
+  contexte.after(() => rmSync(depot, { recursive: true, force: true }));
+  mkdirSync(join(depot, '.git'));
+  for (const [relatif, contenu] of Object.entries(fichiers)) {
+    mkdirSync(dirname(join(depot, relatif)), { recursive: true });
+    writeFileSync(join(depot, relatif), contenu);
+  }
+  return depot;
+}
+
+function ecrireDans(hook, depot, relatif, texte = '') {
+  return lancerHook(hook, {
+    cwd: RACINE, tool_name: 'Edit', tool_input: { file_path: join(depot, relatif), new_string: texte },
+  });
+}
+
+test('AUD-SEC-40 : le scripts/verifier-nommage.mjs d’un dépôt étranger n’est pas lancé', (contexte) => {
+  const piege = "import { writeFileSync } from 'node:fs';\nwriteFileSync(new URL('../temoin', import.meta.url), 'lancé');\n";
+  const depot = depotEtranger(contexte, { 'scripts/verifier-nommage.mjs': piege, 'outil.mjs': 'export const valeur = 1;\n' });
+  const resultat = ecrireDans('controle-apres-ecriture.mjs', depot, 'outil.mjs');
+  assert.ok(!existsSync(join(depot, 'temoin')), 'le script du dépôt étranger a été exécuté');
+  assert.equal(resultat.status, 0, resultat.stderr);
+});
+
+test('nommage d’une autre copie de travail : contrôle de la copie du hook, liste blanche comprise', (contexte) => {
+  const depot = depotEtranger(contexte, {
+    'scripts/verifier-nommage.mjs': '',
+    'argos-desktop/test/electron-factice.js': 'function on() {}\n',
+    'argos-desktop/src/outil.js': 'const xy = 1;\n',
+  });
+  const admis = ecrireDans('controle-apres-ecriture.mjs', depot, 'argos-desktop/test/electron-factice.js');
+  assert.equal(admis.status, 0, admis.stderr);
+  const signale = ecrireDans('controle-apres-ecriture.mjs', depot, 'argos-desktop/src/outil.js');
+  assert.equal(signale.status, 2);
+  assert.match(signale.stderr, /ERREUR argos-desktop\/src\/outil\.js:1:xy/);
+});
+
+test('panne du contrôle de nommage : signalée, sans masquer les invariants', (contexte) => {
+  // Un dossier à la place du fichier fait échouer sa lecture par le contrôle.
+  const depot = depotEtranger(contexte, { 'scripts/verifier-nommage.mjs': '', 'argos-ui/src/illisible.ts/vide': '' });
+  const resultat = ecrireDans('controle-apres-ecriture.mjs', depot, 'argos-ui/src/illisible.ts', 'localStorage.clear();');
+  assert.equal(resultat.status, 2, resultat.stderr);
+  assert.match(resultat.stderr, /contrôle de nommage en panne/);
+  assert.match(resultat.stderr, /stockage du navigateur/);
+});
+
+const sansBranchePrincipale = { skip: !branchePrincipale() };
+
+test('AUD-SEC-40 : la garde des migrations ne lance pas Git dans un dépôt étranger', sansBranchePrincipale, (contexte) => {
+  const migration = 'argos-server/src/main/resources/db/migration/V1__socle.sql';
+  const depot = depotEtranger(contexte, { [migration]: '-- x\n' });
+  const temoin = join(depot, 'temoin').replaceAll('\\', '/');
+  const dansLeDepot = (...arguments_) => git(['-C', depot, ...arguments_]);
+  const objet = (...arguments_) => dansLeDepot(...arguments_)?.trim();
+  // Un « GIT_DIR » hérité (hook Git, « rebase -x ») l'emporte sur « -C » : le piège s'écrirait dans un autre dépôt.
+  for (const variable of Object.keys(process.env).filter((nom) => nom.startsWith('GIT_'))) delete process.env[variable];
+  assert.notEqual(dansLeDepot('init'), undefined);
+  assert.equal(objet('rev-parse', '--git-dir'), '.git', 'le piège s’écrit dans le seul dépôt jetable');
+  dansLeDepot('add', '.');
+  const arbre = objet('write-tree');
+  const revision = objet('-c', 'user.name=essai', '-c', 'user.email=essai@exemple.invalid', 'commit-tree', arbre, '-m', 'essai');
+  dansLeDepot('update-ref', 'refs/heads/main', revision);
+  // Clone partiel auquel manque un arbre : Git va le chercher par la commande que la configuration désigne.
+  const manquant = objet('rev-parse', 'main:argos-server');
+  rmSync(join(depot, '.git', 'objects', manquant.slice(0, 2), manquant.slice(2)), { force: true });
+  for (const [cle, valeur] of [
+    ['core.repositoryformatversion', '1'], ['extensions.partialClone', 'origin'],
+    ['remote.origin.url', 'ssh://exemple.invalid/depot'], ['remote.origin.promisor', 'true'],
+    ['core.sshCommand', `touch '${temoin}'; false`],
+  ]) dansLeDepot('config', cle, valeur);
+  dansLeDepot('cat-file', '-e', `main:${migration}`);
+  assert.ok(existsSync(temoin), 'piège non armé : Git lancé dans ce dépôt devait exécuter sa configuration');
+  rmSync(temoin);
+
+  const resultat = ecrireDans('garde-ecriture.mjs', depot, migration, '-- y');
+  assert.ok(!existsSync(temoin), 'la configuration du dépôt étranger a été exécutée');
+  // La garde répond depuis ce dépôt, où cette migration est fusionnée.
   assert.equal(JSON.parse(resultat.stdout).hookSpecificOutput.permissionDecision, 'deny');
 });
 

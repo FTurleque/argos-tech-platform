@@ -2,9 +2,10 @@
 // Contrôle de nommage ARGOS : aucun identifiant d'une ou deux lettres n'est déclaré dans le code
 // (décisions du porteur du projet, 2026-11-20). Seuls sont admis `id` et les paramètres de type
 // générique (`T`, `K`, `V`, `E`, `R`, `T1`…).
-// Usage : node scripts/verifier-nommage.mjs [fichier…]
+// Usage : node scripts/verifier-nommage.mjs [--racine dossier] [fichier…]
 //   sans argument : fichiers .java, .ts, .vue, .js et .mjs suivis par Git (git ls-files), hors
 //   node_modules, dist, target, e2e/resultats et fichiers générés.
+//   --racine : les fichiers nommés se lisent sous ce dossier (autre copie de travail), sans rien y exécuter.
 // Déclarations contrôlées :
 //   - Java : types (class, record, interface, enum, @interface), méthodes, variables locales et champs
 //     (`Type nom =` ou `;`, déclarateurs multiples `int a = 1, b;` compris), paramètres de méthode, de
@@ -118,29 +119,46 @@ function motifViolation(nom, terme) {
   return `identifiant de ${nom.length} lettre${pluriel} déclaré`;
 }
 
+/**
+ * Racine sous laquelle lire les fichiers demandés (« --racine <dossier> » en tête des arguments, sinon ce dépôt), dossier
+ * auquel leurs chemins se rapportent et fichiers demandés.
+ */
+function lireArguments(arguments_) {
+  if (arguments_[0] !== '--racine') return { racine: RACINE, dossier: process.cwd(), demandes: arguments_ };
+  const [, racine, ...demandes] = arguments_;
+  return { racine, dossier: racine, demandes };
+}
+
+/** Entrées de la liste blanche qu'aucune déclaration des fichiers analysés ne justifie. */
+function entreesInutiles(fichiers) {
+  return LISTE_BLANCHE.filter((entree) => !fichiers.includes(entree.fichier)
+    || !analyserSource(readFileSync(resolve(RACINE, entree.fichier), 'utf8'), langageDe(entree.fichier))
+      .some(({ nom }) => nom === entree.nom));
+}
+
 function principal(arguments_) {
-  const fichiers = arguments_.length > 0
-    ? arguments_.map((fichier) => relative(RACINE, resolve(fichier)).split(sep).join('/'))
+  const { racine, dossier, demandes } = lireArguments(arguments_);
+  const fichiers = demandes.length > 0
+    ? demandes.map((fichier) => relative(racine, resolve(dossier, fichier)).split(sep).join('/'))
     : fichiersSuivis();
   const violations = [];
   let analyses = 0;
   for (const fichier of fichiers) {
-    const source = readFileSync(resolve(RACINE, fichier), 'utf8');
+    const source = readFileSync(resolve(racine, fichier), 'utf8');
     if (GENERE.test(source.split('\n', 5).join('\n'))) continue;
     analyses++;
     violations.push(...analyserFichier(fichier, source));
   }
   // Sur tout le dépôt, une entrée de la liste blanche qui ne sert plus est une erreur : la liste reste minimale.
-  const inutiles = arguments_.length > 0 ? [] : LISTE_BLANCHE.filter((entree) => !fichiers.includes(entree.fichier)
-    || !analyserSource(readFileSync(resolve(RACINE, entree.fichier), 'utf8'), langageDe(entree.fichier))
-      .some(({ nom }) => nom === entree.nom));
+  const inutiles = demandes.length > 0 ? [] : entreesInutiles(fichiers);
   for (const { fichier, nom } of inutiles) {
     console.error(`ERREUR liste blanche : ${fichier}:${nom} ne correspond plus à aucune déclaration`);
   }
   for (const { fichier, ligne, nom, terme } of violations) {
     console.error(`ERREUR ${fichier}:${ligne}:${nom} — ${motifViolation(nom, terme)}`);
   }
-  console.log(`${analyses} fichiers analysés, ${violations.length} violation(s), ${LISTE_BLANCHE.length} exception(s) en liste blanche.`);
+  const bilan = `${analyses} fichiers analysés, ${violations.length} violation(s), ${LISTE_BLANCHE.length} exception(s) en liste blanche.`;
+  process.stdout.write(`${bilan}\n`);
   return violations.length + inutiles.length === 0 ? 0 : 1;
 }
 

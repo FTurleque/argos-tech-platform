@@ -6,7 +6,7 @@ import { existsSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { cheminRelatif, lireEntreeHook, racineDe } from '../lib/depot.mjs';
+import { RACINE, cheminRelatif, lireEntreeHook, racineDe } from '../lib/depot.mjs';
 import { contenuEcrit } from './garde-ecriture.mjs';
 
 const CODE_NOMME = /\.(java|ts|vue|js|mjs)$/;
@@ -14,6 +14,7 @@ const JAVA_PRODUCTION = /^argos-server\/src\/main\/java\//;
 const JAVA_TEST = /^argos-server\/src\/test\/java\//;
 const IHM = /^argos-ui\/src\/.*\.(ts|vue)$/;
 const DESKTOP = /^argos-desktop\/src\//;
+const CONTROLE_NOMMAGE = join(RACINE, 'scripts', 'verifier-nommage.mjs');
 const DELAI_NOMMAGE_MS = 15_000;
 
 /** Invariants repérables sur le texte écrit. `sauf` : chemins où la construction est la bonne. */
@@ -57,12 +58,18 @@ export function ecarts(relatif, texte) {
       .map((ligne) => `${invariant.message} : « ${ligne.trim()} »`));
 }
 
+// La racine du fichier écrit peut être celle d'un dépôt tiers : rien n'y est exécuté. La présence du script y désigne une
+// copie soumise à la règle de nommage ; le contrôle lancé est celui de la copie qui porte le hook. Il a son propre
+// processus : sa panne ou son dépassement de délai se signale comme un écart, et les invariants restent contrôlés.
 function ecartsDeNommage(racine, relatif) {
-  const controle = join(racine, 'scripts', 'verifier-nommage.mjs');
-  if (!CODE_NOMME.test(relatif) || !existsSync(controle) || !existsSync(join(racine, relatif))) return [];
-  const resultat = spawnSync(process.execPath, [controle, relatif], { cwd: racine, encoding: 'utf8', timeout: DELAI_NOMMAGE_MS });
+  const marque = join(racine, 'scripts', 'verifier-nommage.mjs');
+  if (!CODE_NOMME.test(relatif) || !existsSync(marque) || !existsSync(join(racine, relatif))) return [];
+  const resultat = spawnSync(process.execPath, [CONTROLE_NOMMAGE, '--racine', racine, relatif],
+    { cwd: RACINE, encoding: 'utf8', timeout: DELAI_NOMMAGE_MS });
   if (resultat.status === 0) return [];
-  return (resultat.stderr ?? '').split('\n').filter((ligne) => ligne.startsWith('ERREUR'));
+  const violations = (resultat.stderr ?? '').split('\n').filter((ligne) => ligne.startsWith('ERREUR'));
+  if (violations.length > 0) return violations;
+  return [`contrôle de nommage en panne : ${resultat.error?.message ?? resultat.stderr.trim()}`];
 }
 
 function principal() {
