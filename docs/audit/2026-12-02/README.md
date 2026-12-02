@@ -8,7 +8,7 @@
 
 Cinquième mise à jour de l’audit (17/11 : 9d96406 ; 20/11 : 54add78 ; 21/11 : b142695 ; 28/11 : f441c47 ; 30/11 : 8c6c5b3). Base : `origin/main` à cb0c1f0 (PR #120). Le delta compte 155 commits (PR #98 à #120, 501 fichiers dont 385 hors OpenSpec et audits) : les cinq sprints du 30/11, livrés par des changements OpenSpec archivés. Chaque constat restant a été confronté au code, puis le delta a été audité sur les sept axes. La consolidation et le découpage ont été contestés par une relecture indépendante.
 
-Preuve d’exécution, par la CI GitHub. Sur 25d526a (exécution 46953144245), tous jobs réussis : serveur `mvn clean verify` (JDK 17, postgres:18) : 1 551 tests, 0 échec, 1 ignoré, puis 4 tests d’intégration, seuils JaCoCo tenus ; desktop 113/113 ; IHM 235 tests `node --test` et 69 tests Vitest (15 fichiers) ; scripts 145/145 ; E2E 37 et accessibilité 29 ; `npm audit` : 6 vulnérabilités modérées (desktop), 5 (IHM), 0 (e2e). La PR #120 ne change ensuite que `scripts/verifier-docs.mjs`, son test et un guide : sur cb0c1f0 (exécution 46964960296), le job de documentation rend 162 diagrammes sans erreur et passe 146 tests de scripts. Aucun `mvn` n’a été relancé sur le poste.
+Preuve d’exécution, par la CI GitHub. Sur 25d526a (exécution 46953144245), tous jobs réussis : serveur `mvn clean verify` (JDK 17, postgres:18) : 1 551 tests, 0 échec, 1 ignoré, puis 4 tests d’intégration, seuils JaCoCo tenus ; desktop 113/113 ; IHM 235 tests `node --test` et 69 tests Vitest (15 fichiers) ; scripts 145/145 ; E2E 37 et accessibilité 29 ; `npm audit` : 6 vulnérabilités modérées (desktop), 5 (IHM), 0 (e2e). La PR #120 ne change ensuite que `scripts/verifier-docs.mjs`, son test et un guide : sur cb0c1f0 (exécution 46964960296), le job de documentation rend 162 diagrammes sans erreur et passe 146 tests de scripts. Aucun `mvn` n’a été relancé sur le poste. Les règles actives de `main`, lues sur GitHub le 2026-12-02, exigent une pull request et huit contrôles, dont SonarCloud et E2E, et interdisent la suppression et le push forcé.
 
 ## Bilan des constats
 
@@ -125,7 +125,6 @@ L’audit d’accessibilité des mises en page (17/11) listait six écarts resta
 - NAS et recettes R-1 à R-5 et R-8 non joués ; R-6c lue, non rejouée.
 - Durée des index et des purges sur une base remplie non mesurée au-delà des campagnes versionnées.
 - Delta échantillonné : les 155 commits ne sont pas relus un à un ; refontes JDBC hors routes non relues ligne à ligne.
-- Protection de main et contrôles requis sur GitHub non vérifiés.
 - Rendu des diagrammes non rejoué en local ; modèle physique (D-13) et séquences d’arc42 §6 non confrontés au code.
 - `.env` et `.env.example` non lus ; propagation des réglages d’enrichissement et de corrélation dans les exemples de configuration non vérifiée.
 - Pas de graphe d’appels complet : graphe des modules reconstruit par les imports ; code atteint par réflexion ou injection mal couvert.
