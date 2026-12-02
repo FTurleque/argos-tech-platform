@@ -184,7 +184,7 @@ Lectures étrangères, par module lecteur (migrations V23, V31 et V33 pour les v
 | impact | `signal_public`, `signal_paquet_public`, `signal_version_public`, `actualite_public` (`signal`) ; `projet_public`, `composant_public` (`inventory`) ; `compte_nom_public` (`workspace`) | `signal.SignalQueries`, `inventory.InventoryQueries` |
 | signal | `impact_version_citee_public` (`impact`) | — |
 | alerting | `appartenance_public`, `compte_courriel_public` (`workspace`) ; `impact_etat_public` (`impact`) | `workspace.preference.PreferencesService` |
-| inventory | `espace_nom_public` (`workspace`) | `workspace.LectureMembres` |
+| inventory | `espace_nom_public` (`workspace`) | — |
 | catalog | — | `workspace.LectureMembres` (rôles, courriels) |
 | regintel | — | `catalog.dictionnaire.LectureDomaines` |
 | vulnintel | — | `signal.SignalQueries` (signaux à alias CVE, alias d'un signal) |
@@ -215,7 +215,7 @@ Un utilisateur choisit sa **mise en page** et un ou plusieurs **profils de veill
 
 Les préférences ne sont lues que par `api`, `mcp` et `alerting` (destinataires d'un profil, par `PreferencesService` ; `PreferencesIsolationTest`) ; une mise en page n’importe ni le client API ni le reste de la couche contenu (`argos-ui/tests/architecture.test.mjs`). Les quatre mises en page reçoivent le même modèle de données (`argos-ui/src/mises-en-page/modele.ts`) ; le composant affiché est choisi par `MiseEnPage.vue` d’après la préférence. Leurs couleurs sont des jetons dont les contrastes sont contrôlés par les tests de l’IHM, leurs polices sont embarquées (ADR-0023 point 5) ; audit d’accessibilité : [rapport](../quality/audit-accessibilite-mises-en-page.md).
 
-**D-15 — Type : C4 Component. Portée : préférences d’affichage et de veille, du serveur à l’IHM. Statut : implémenté pour le catalogue, les préférences et les couches de l’IHM ; restitution de la veille par profils à venir.**
+**D-15 — Type : C4 Component. Portée : préférences d’affichage et de veille, du serveur à l’IHM. Statut : implémenté pour le catalogue, les préférences, les couches de l’IHM et la restitution de la veille par profils (`api.veille`).**
 
 ```mermaid
 flowchart LR
@@ -280,7 +280,7 @@ Dépendances de module ajoutées (règles de `ModuleBoundariesTest`) : `regintel
 
 ## 5.6 C4 Code
 
-Le socle `argos-server/` matérialise chaque composant de §5.2 par un paquet Java `io.argos.<module>` (par exemple `impact` pour `impact-engine`, `ingestion` pour `source-ingestion`). Les dépendances autorisées entre modules sont vérifiées par `argos-server/src/test/java/io/argos/architecture/ModuleBoundariesTest.java`, dont la table `ALLOWED` est la liste fermée des modules : toute classe de `io.argos` réside dans un paquet de premier niveau qui y figure, sinon le test échoue (règle `chaqueClasseResideDansUnModuleDeclare`, prouvée contre une classe factice par `laRegleRefuseUnModuleNonDeclare`), et la table n'autorise que les dépendances que le code utilise. Un nouveau module, ou une nouvelle dépendance entre modules, s'ajoute à la table dans la pull request qui l'introduit. Table au 2026-11-24 (50 dépendances autorisées, toutes utilisées) :
+Le socle `argos-server/` matérialise chaque composant de §5.2 par un paquet Java `io.argos.<module>` (par exemple `impact` pour `impact-engine`, `ingestion` pour `source-ingestion`). Les dépendances autorisées entre modules sont vérifiées par `argos-server/src/test/java/io/argos/architecture/ModuleBoundariesTest.java`, dont la table `ALLOWED` est la liste fermée des modules : toute classe de `io.argos` réside dans un paquet de premier niveau qui y figure, sinon le test échoue (règle `chaqueClasseResideDansUnModuleDeclare`, prouvée contre une classe factice par `laRegleRefuseUnModuleNonDeclare`). Un nouveau module, ou une nouvelle dépendance entre modules, s'ajoute à la table dans la pull request qui l'introduit. Aucun test ne vérifie qu'une dépendance autorisée est utilisée : `inventory` → `workspace` n'a aucun usage Java et ne sert qu'à la lecture de la vue `espace_nom_public`. Table :
 
 | Module | Peut dépendre de |
 |---|---|
@@ -335,9 +335,8 @@ classDiagram
     ProjectImpact "0..*" --> "1" Project : projet affecté
 ```
 
-Le diagramme ne représente que les concepts et relations écrits dans la documentation. Points non établis, à valider :
+Le diagramme ne représente que les concepts et relations écrits dans la documentation. Un projet regroupe les dépôts qui lui sont rattachés ([DÉCISION] J6, [glossaire](12-glossaire.md)). Points non établis, à valider :
 
-- cardinalité `Project` ↔ `Repository` : le glossaire laisse ouverte la question « projet métier, dépôt ou agrégat de plusieurs dépôts » ;
 - spécialisation `SecuritySignal` / `ReleaseSignal` de `IntelligenceItem` : §4.2 les cite comme concepts distincts, la généralisation est une hypothèse de modélisation ;
 - `Source` rattachée à un `Workspace` selon le glossaire, alors qu’ADR-0016 indique que les signaux sont globaux ;
 - `Subscription` n’est reliée à aucune entité d’autorisation (§5.4) ; son propriétaire (équipe ou utilisateur) est détaillé dans la fiche [`abonnements-veille`](../../specifications/abonnements-veille.md).

@@ -58,7 +58,7 @@ Source : ADR-0024 (Accepté) point 2 ; décision Q-3 du 2026-11-16 (abonnements 
 
 ### Requirement: PRF-03 Profils initiaux
 Le système DOIT (MUST) publier au catalogue les profils `developpeur`, qui rapproche les signaux des composants des projets, et `expert-metier`, qui rapproche les textes officiels des domaines et modules produits ; ces profils reprennent les règles de rapprochement proposées par ADR-0013 et ADR-0018.
-Source : ADR-0024 (Accepté) point 3 ; ADR-0013 (Proposé) ; ADR-0018 (Remplacé par ADR-0030). Statut : [EXIGENCE].
+Source : ADR-0024 (Accepté) point 3 ; ADR-0013 ; ADR-0018 (Remplacé par ADR-0030). Statut : [EXIGENCE].
 
 #### Scenario: PRF-03-S1 Catalogue initial
 - **GIVEN** une installation d'Argos sans profil ajouté
@@ -83,7 +83,7 @@ Source : ADR-0024 (Accepté) points 1 et 8. Statut : [EXIGENCE].
 
 ### Requirement: PRF-05 Aucun droit accordé par un profil
 Le système NE DOIT PAS (MUST NOT) donner accès, au titre d'un profil de veille, à un projet ou à une donnée interne situés hors du périmètre autorisé de l'utilisateur ; l'autorisation reste déterminée uniquement par ses rôles.
-Source : ADR-0024 (Accepté) point 6 ; ADR-0016 (Proposé) ; exigence ABO-05. Statut : [EXIGENCE].
+Source : ADR-0024 (Accepté) point 6 ; ADR-0016 ; exigence ABO-05. Statut : [EXIGENCE].
 
 #### Scenario: PRF-05-S1 Activation d'un profil sans droit sur les projets
 - **GIVEN** un utilisateur sans droit sur les projets de l'espace B
@@ -174,7 +174,7 @@ Source : AUD-PER-06 ; ADR-0040 ; PERF-03 ; décisions du porteur du projet (2026
 
 ### Requirement: PRF-10 Total exact de « Ma veille », sans troncature silencieuse
 Le système DOIT (MUST) rendre dans `total` de « Ma veille » le nombre exact d'éléments de l'union (PRF-02, abonnements `PERSONAL`) et rendre chacun atteignable par pagination ; il NE DOIT PAS (MUST NOT) omettre un avis au-delà d'un nombre fixe d'impacts lus.
-Source : AUD-PER-37 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; PRF-09 ; ADR-0040 (Proposé) ; absence de profondeur maximale : DÉCISION — porteur du projet, 2026-11-29, Q-3. Statut : [PROPOSITION].
+Source : AUD-PER-37 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; PRF-09 ; ADR-0040 ; absence de profondeur maximale : DÉCISION — porteur du projet, 2026-11-29, Q-3. Statut : [PROPOSITION].
 
 #### Scenario: PRF-10-S1 Plus de 200 impacts actifs
 - **GIVEN** un utilisateur au profil actif `developpeur`, membre d'un espace dont 260 avis distincts impactent des projets par 450 impacts `ouvert` ou `confirmé`

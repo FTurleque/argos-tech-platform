@@ -4,7 +4,8 @@
 // (`Classe.java#methode`), statut des tâches que le registre des spécifications cite cochées ou décochées, « ; » des
 // messages et notes de sequenceDiagram, inventaires d'arc42 (statut des ADR, migrations §8.7, tâches planifiées §8.5 ;
 // scripts/inventaires-docs.mjs), tag d'image PostgreSQL cité par le README racine et docs/ (même version que
-// compose.yaml), registre des spécifications (changements actifs, archivés et specs de référence du dépôt).
+// compose.yaml), registre des spécifications (changements actifs, archivés et specs de référence du dépôt), statuts
+// d'ADR et de changements recopiés, en-têtes des fiches de capacité (scripts/statuts-docs.mjs).
 // Fichiers contrôlés : README.md de la racine et de chaque sous-projet (dossier de premier niveau qui en a un),
 // Markdown de docs/ et openspec/ (hors modèles du schéma, audits datés, rapports du superviseur et changements
 // archivés). Des changements archivés, seuls les blocs de code (type Mermaid, clôture, rendu) et le « ; » de séquence
@@ -24,6 +25,9 @@ import {
   ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres, identitesPlanifiees,
   sectionDe, statutDeFichierAdr, statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
 } from './inventaires-docs.mjs';
+import {
+  changementsSansDate, ecartsChangementsCites, ecartsDecisionProposee, ecartsEnteteFiche, ecartsStatutsAdrCites,
+} from './statuts-docs.mjs';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const AVEC_RENDU = process.argv.includes('--rendu');
@@ -490,12 +494,67 @@ function sourcesPresentes(sources) {
   return absentes.length === 0;
 }
 
+function signalerLignes(fichier, ecarts) {
+  for (const { ligne, message } of ecarts) erreurs.push(`${rel(fichier)}:${ligne} ${message}`);
+}
+
+const fichiersAdr = () => readdirSync(DOSSIER_ADR).filter((nom) => /^\d{4}-.+\.md$/.test(nom));
+
+// Les baselines sont des documents de cadrage datés ; les documents d'un changement actif disent l'état des autres
+// changements à leur rédaction.
+const estBaseline = (fichier) => rel(fichier).startsWith('docs/architecture/baseline-');
+const estDocumentDeChangement = (fichier) => rel(fichier).startsWith('openspec/changes/');
+
+// RI-7 et RI-8 : statuts d'ADR recopiés et décisions acceptées.
+function verifierStatutsCites(fichiers) {
+  if (!sourcesPresentes([DOSSIER_ADR])) return;
+  const statuts = new Map();
+  for (const nom of fichiersAdr()) {
+    const fichier = join(DOSSIER_ADR, nom);
+    const texte = readFileSync(fichier, 'utf8');
+    statuts.set(nom.slice(0, 4), statutDeFichierAdr(texte));
+    signalerLignes(fichier, ecartsDecisionProposee(texte));
+  }
+  for (const fichier of fichiers.filter((candidat) => !estBaseline(candidat))) {
+    signalerLignes(fichier, ecartsStatutsAdrCites(readFileSync(fichier, 'utf8'), statuts));
+  }
+}
+
+// Changements actifs et archivés, avec les capacités dont chacun porte un delta de spec.
+function changementsDuDepot(dossier) {
+  const decrire = (parent) => sousDossiers(parent).filter((nom) => nom !== 'archive')
+    .map((nom) => ({ nom, capacites: sousDossiers(join(parent, nom, 'specs')) }));
+  return { actifs: decrire(dossier), archives: decrire(join(dossier, 'archive')) };
+}
+
+// RI-9 et RI-10 : statuts de changements recopiés et en-têtes des fiches de capacité.
+function verifierChangementsCites(fichiers) {
+  const dossier = join(RACINE, 'openspec', 'changes');
+  const specs = join(RACINE, 'openspec', 'specs');
+  if (!sourcesPresentes([dossier, specs])) return;
+  const { actifs, archives } = changementsDuDepot(dossier);
+  const depot = {
+    actifs: actifs.map((changement) => changement.nom),
+    archives: changementsSansDate(archives.map((changement) => changement.nom)),
+  };
+  for (const fichier of fichiers.filter((candidat) => !estBaseline(candidat) && !estDocumentDeChangement(candidat))) {
+    signalerLignes(fichier, ecartsChangementsCites(readFileSync(fichier, 'utf8'), depot));
+  }
+  for (const capacite of sousDossiers(specs)) {
+    const fiche = join(RACINE, 'docs', 'specifications', `${capacite}.md`);
+    if (!sourcesPresentes([fiche])) continue;
+    const touchants = [...actifs, ...archives].filter((changement) => changement.capacites.includes(capacite));
+    const noms = [...new Set(changementsSansDate(touchants.map((changement) => changement.nom)))];
+    signalerEcarts(fiche, ecartsEnteteFiche(readFileSync(fiche, 'utf8'), noms));
+  }
+}
+
 // RI-1 : statut de chaque ADR dans son fichier, l'index et arc42 §9.1.
 function verifierStatutsAdr() {
   const index = join(DOSSIER_ADR, 'README.md');
   const decisions = join(ARC42, '09-decisions.md');
   if (!sourcesPresentes([DOSSIER_ADR, index, decisions])) return;
-  const fichiers = readdirSync(DOSSIER_ADR).filter((nom) => /^\d{4}-.+\.md$/.test(nom))
+  const fichiers = fichiersAdr()
     .map((nom) => [nom.slice(0, 4), statutDeFichierAdr(readFileSync(join(DOSSIER_ADR, nom), 'utf8'))]);
   signalerEcarts(decisions, ecartsStatutsAdr({
     fichiers,
@@ -646,6 +705,8 @@ function controler() {
   verifierInventairesServeur();
   verifierTagsPostgres(fichiers);
   verifierRegistre();
+  verifierStatutsCites(fichiers);
+  verifierChangementsCites(fichiers);
   if (AVEC_RENDU) rendreMermaid();
   afficherRapport(fichiers.length);
   process.exit(erreurs.length === 0 ? 0 : 1);

@@ -7,6 +7,7 @@
 | Changements archivés | [`2026-11-20-formaliser-chaine-securite-poc`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/specs/collecte-avis-securite/spec.md) (COL-01 à COL-08) ; [`2026-11-20-automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/collecte-avis-securite/spec.md) (COL-09, COL-10) ; [`2026-11-25-isoler-erreurs-aux-frontieres`](/openspec/changes/archive/2026-11-25-isoler-erreurs-aux-frontieres/proposal.md) (COL-11, archivé) ; [`2026-11-26-rendre-ingestion-asynchrone`](/openspec/changes/archive/2026-11-26-rendre-ingestion-asynchrone/proposal.md) (COL-04 modifiée, COL-12, archivé) |
 | Statut de la capacité | **livrée**, implémentée dans `argos-server` : paquets `io.argos.ingestion`, `io.argos.signal`, `io.argos.vulnintel` |
 | Composants (arc42 §5) | `source-ingestion`, `signal`, `vuln-intel`, `audit`, adaptateur PostgreSQL |
+| Autres changements archivés | [`2026-12-02-debloquer-file-enrichissement`](/openspec/changes/archive/2026-12-02-debloquer-file-enrichissement/proposal.md) (COL-15 à COL-17, archivé) ; [`2026-12-02-fiabiliser-amorcage-osv`](/openspec/changes/archive/2026-12-02-fiabiliser-amorcage-osv/proposal.md) (COL-13, COL-14, archivé) |
 
 Tout le contenu de cette fiche porte le statut [PROPOSITION] (changement `formaliser-chaine-securite-poc`) sauf mention contraire.
 
@@ -76,7 +77,7 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 
 ## Droits d'accès et restrictions
 
-Les signaux de sécurité sont globaux, non rattachés à un espace (ADR-0016, contexte). Leur consultation exige une identité authentifiée (ADR-0008, Proposé). L'état des sources est destiné au rôle `OPS` (arc42 §8.1) [PROPOSITION].
+Les signaux de sécurité sont globaux, non rattachés à un espace (ADR-0016, contexte). Leur consultation exige une identité authentifiée (ADR-0008). L'état des sources est destiné au rôle `OPS` (arc42 §8.1) [PROPOSITION].
 
 ## Effets de bord observables
 

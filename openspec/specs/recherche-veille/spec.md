@@ -7,7 +7,7 @@ Retrouver rapidement les éléments de veille utiles par mots-clés et filtres, 
 
 ### Requirement: RCH-01 Recherche plein texte
 Le système DOIT (MUST) renvoyer les éléments autorisés dont le titre, le résumé ou le contenu correspondent aux mots recherchés, du plus pertinent au moins pertinent.
-Source : ADR-0015 (Proposé). Statut : [EXIGENCE].
+Source : ADR-0015. Statut : [EXIGENCE].
 
 #### Scenario: RCH-01-S1 Mot trouvé
 - **WHEN** l'utilisateur recherche « Oracle correctif »

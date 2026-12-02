@@ -77,7 +77,7 @@ Les valeurs ci-dessous sont des **cibles initiales à valider**. Elles deviendro
 | Mesure | latence API p95 |
 | Seuil | < 500 ms, cible initiale |
 | Vérification | test de charge ; campagne automatisée `npm --prefix e2e run test:performance` (PERF-01, PERF-02, changement `automatiser-chaine-veille`) |
-| Résultat | mesuré le 2026-11-27 sur la pile de test locale (révision `496add9` ; 20 projets × 100 composants, 1 000 avis, 20 000 impacts actifs, 500 000 impacts résolus ou écartés ; 200 appels par opération, 4 clients simultanés) : 17 opérations API et MCP sur 17 dans la cible, p95 de 16,9 à 185,5 ms ; `GET /api/v1/me/veille` : p95 = 185,5 ms ([rapport](../quality/mesure-performance-api-mcp.md)) [EXISTANT] |
+| Résultat | mesuré le 2026-12-01 sur la pile de test locale (révision `0143ea8` ; 20 projets × 100 composants, 1 000 avis, 20 000 impacts actifs, 500 000 impacts résolus ou écartés, 150 impacts actifs dans un petit espace ; 200 appels par opération, 4 clients simultanés) : 17 opérations API et MCP sur 17 dans la cible, p95 de 15,9 à 172,3 ms ; `GET /api/v1/me/veille` : p95 = 172,3 ms (58,8 ms pour le membre du petit espace) ([rapport](../quality/mesure-performance-api-mcp.md)) [EXISTANT] |
 | Propriétaire | Backend/Frontend à confirmer |
 
 ### Q-06 — Maîtrise de la charge IA

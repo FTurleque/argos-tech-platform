@@ -66,14 +66,16 @@ Cette section indexe les ADR. Elle ne recopie pas leur contenu.
 ## 9.3 Décisions encore à formaliser après la baseline v2.4
 
 1. mécanisme précis de scheduling/jobs : tranché par ADR-0031 (Accepté) ;
-2. ajout ou non d’un broker après mesure ;
+2. ajout ou non d’un broker après mesure : aucun broker retenu (ADR-0039, Accepté) ; son besoin au-delà du POC reste ouvert (§4.7) ;
 3. Flyway ou Liquibase : tranché par ADR-0032 (Accepté, Flyway) ;
-4. gestion des secrets et rotation ;
-5. stack d’observabilité réellement imposée par l’entreprise ;
-6. stratégie de sauvegarde/PRA entreprise ;
-7. mécanisme de notifications Teams/e-mail ;
-8. politique de rétention et suppression des données ;
-9. critères d’activation de pgvector/RAG après le MVP.
+4. gestion des secrets et rotation : ouvert (§8.13) ;
+5. stack d’observabilité imposée par une entreprise : sans objet pour un projet personnel (ADR-0025) ; pile du serveur tranchée par ADR-0036 (Accepté) ;
+6. stratégie de sauvegarde et de reprise : sauvegarde sur le Synology (ADR-0026), archives chiffrées (EXP-20) ; RPO et RTO ouverts (§8.13) ;
+7. mécanisme de notifications Teams/e-mail : e-mail par le relais SMTP du Synology, aucun canal de messagerie d’équipe (Q-1 et Q-2 de la fiche [`alertes-digests`](../../specifications/alertes-digests.md#questions-ouvertes)) ;
+8. politique de rétention et suppression des données : tranchée par ADR-0041 (Accepté) ; convenance des durées par défaut ouverte (§8.13) ;
+9. critères d’activation de pgvector et du RAG après le MVP : ouverts (ADR-0015 diffère pgvector).
+
+Les questions ouvertes transverses sont tenues au [§8.13](08-concepts-transverses.md#813-questions-ouvertes).
 
 Le frontend n’est plus une question ouverte : **Vue.js 3 est retenu**. Le backend/API est **Quarkus sur Java 17 minimum**.
 
@@ -89,4 +91,4 @@ Le frontend n’est plus une question ouverte : **Vue.js 3 est retenu**. Le back
 
 ## 9.5 Risque
 
-Le principal risque est de laisser diverger le code, le dossier de proposition et la documentation versionnée. Un contrôle de revue/CI est recommandé pour maintenir l’index, les statuts, les liens arc42 et les sources Mermaid cohérents.
+Le principal risque est de laisser diverger le code, le dossier de proposition et la documentation versionnée. `scripts/verifier-docs.mjs`, exécuté par l’intégration continue, contrôle les liens, les sources Mermaid, les statuts d’ADR et de changements OpenSpec recopiés et les en-têtes des fiches de capacité ; le reste relève de la revue.

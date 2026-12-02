@@ -51,7 +51,7 @@ Source : baseline v2.4 §4 ; arc42 §8.2. Statut : [PROPOSITION].
 
 ### Requirement: ABO-05 Aucun droit accordé par un abonnement
 Le système NE DOIT PAS (MUST NOT) donner accès, au titre d'un abonnement de veille, à un projet ou à une donnée interne situés hors du périmètre autorisé de l'utilisateur ; l'autorisation reste déterminée uniquement par ses rôles.
-Source : baseline v2.4 §4 ; arc42 §5.4, §5.5 (règle 6), §8.2 ; ADR-0016 (Proposé). Statut : [PROPOSITION].
+Source : baseline v2.4 §4 ; arc42 §5.4, §5.5 (règle 6), §8.2 ; ADR-0016. Statut : [PROPOSITION].
 
 #### Scenario: ABO-05-S1 Technologie utilisée par un projet d'une autre équipe
 - **GIVEN** un utilisateur de l'espace A abonné à titre `PERSONAL` à une technologie utilisée par un projet de l'espace B
@@ -68,7 +68,7 @@ Source : baseline v2.4 §4 ; arc42 §5.4, §5.5 (règle 6), §8.2 ; ADR-0016 (Pr
 
 ### Requirement: ABO-06 Socle d'équipe administré et obligatoire ou facultatif
 Le système DOIT (MUST) réserver la création d'un abonnement `TEAM` à un administrateur de l'espace de l'équipe, refuser qu'un utilisateur quitte un abonnement `TEAM` obligatoire, et permettre à un utilisateur de quitter un abonnement `TEAM` facultatif sans effet sur les autres membres.
-Source : décision du porteur du projet du 2026-11-16 (question Q-5) ; ADR-0016 (Proposé). Statut : [PROPOSITION].
+Source : décision du porteur du projet du 2026-11-16 (question Q-5) ; ADR-0016. Statut : [PROPOSITION].
 
 #### Scenario: ABO-06-S1 Création d'un abonnement TEAM par un non-administrateur
 - **GIVEN** un membre de l'espace qui n'en est pas administrateur

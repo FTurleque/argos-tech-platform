@@ -23,7 +23,7 @@ Source : demande du porteur (2026-11-15) ; ADR-0023 (Accepté). Statut : [EXIGEN
 
 ### Requirement: AFF-02 Contenu et mentions identiques dans toute mise en page
 Le système DOIT (MUST) restituer, pour un même utilisateur et un même instant, les mêmes éléments de veille, les mêmes impacts et les mêmes mentions obligatoires (source, date, niveau de confiance, résumé produit par l'IA) quelle que soit la mise en page choisie.
-Source : ADR-0023 (Accepté) ; dossier v2.4 §A.3 ; ADR-0013 (Proposé). Statut : [EXIGENCE].
+Source : ADR-0023 (Accepté) ; dossier v2.4 §A.3 ; ADR-0013. Statut : [EXIGENCE].
 
 #### Scenario: AFF-02-S1 Changement de mise en page
 - **GIVEN** un utilisateur dont la veille comporte trois éléments, dont une alerte avec un résumé produit par l'IA
@@ -38,7 +38,7 @@ Source : ADR-0023 (Accepté) ; dossier v2.4 §A.3 ; ADR-0013 (Proposé). Statut 
 
 ### Requirement: AFF-03 Préférence partagée entre le portail web et le desktop
 Le système DOIT (MUST) enregistrer la mise en page choisie comme préférence de l'utilisateur côté serveur, et l'appliquer dans le portail web comme dans le client desktop.
-Source : ADR-0023 (Accepté) ; ADR-0022 (Proposé). Statut : [EXIGENCE].
+Source : ADR-0023 (Accepté) ; ADR-0022. Statut : [EXIGENCE].
 
 #### Scenario: AFF-03-S1 Choix fait sur le web, retrouvé sur le desktop
 - **GIVEN** un utilisateur qui choisit la mise en page `fantaisie` dans le portail web

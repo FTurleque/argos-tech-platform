@@ -7,6 +7,7 @@
 | Changements archivés | [`2026-11-20-formaliser-chaine-securite-poc`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/specs/abonnements-veille/spec.md) (ABO-01 à ABO-06) ; [`2026-11-20-automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/abonnements-veille/spec.md) (ABO-07, ABO-08) |
 | Statut de la capacité | **livrée**, implémentée dans `argos-server` : paquet `io.argos.workspace.subscription`, autorisations dans `io.argos.api` |
 | Composants (arc42 §5) | `workspace`, `API & Security`, `alerting` (canal et fréquence) |
+| Autres changements archivés | [`2026-12-01-appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) (ABO-09, archivé) |
 
 Tout le contenu de cette fiche porte le statut [PROPOSITION] (changement `formaliser-chaine-securite-poc`) sauf mention contraire.
 
@@ -29,7 +30,7 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 
 ## Préconditions et déclencheurs
 
-- L'utilisateur est authentifié (ADR-0008, Proposé) et appartient à une équipe.
+- L'utilisateur est authentifié (ADR-0008) et appartient à une équipe.
 - Déclencheurs : création d'un abonnement ; arrivée d'un utilisateur dans une équipe.
 
 ## Entrées, sorties et validations

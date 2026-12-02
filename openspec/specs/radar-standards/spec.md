@@ -20,7 +20,7 @@ Source : dossier v2.4 §8.3 ; ADR-0025 (Accepté). Statut : [EXIGENCE].
 
 ### Requirement: RAD-02 Gouvernance du référentiel
 Le système DOIT (MUST) réserver la modification du référentiel aux administrateurs de l'espace et NE DOIT PAS (MUST NOT) laisser l'IA le modifier ; une suggestion de l'IA reste en attente de décision.
-Source : dossier v2.4 §8.3 ; ADR-0013 (Proposé). Statut : [EXIGENCE].
+Source : dossier v2.4 §8.3 ; ADR-0013. Statut : [EXIGENCE].
 
 #### Scenario: RAD-02-S1 Lecteur
 - **WHEN** un lecteur tente de modifier un statut
@@ -51,7 +51,7 @@ Source : dossier v2.4 §6.4. Statut : [EXIGENCE].
 
 ### Requirement: RAD-05 Dette de version
 Le système DOIT (MUST) créer un impact « dette de version » lorsqu'une version présente dans l'inventaire d'un projet a atteint sa fin de support.
-Source : dossier v2.4 §6.4 ; ADR-0013 (Proposé). Statut : [EXIGENCE].
+Source : dossier v2.4 §6.4 ; ADR-0013. Statut : [EXIGENCE].
 
 #### Scenario: RAD-05-S1 Version plus maintenue
 - **GIVEN** le projet Portail agent utilisant PostgreSQL 14

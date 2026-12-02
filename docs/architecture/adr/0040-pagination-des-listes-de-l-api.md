@@ -51,7 +51,7 @@ rules: false
 
 ## Décision
 
-Proposition : **option A**.
+Décision : **option A**.
 
 - Paramètres de requête : `page` (entier, à partir de 0, 0 par défaut ; une valeur négative vaut 0) et `size` (50 par défaut ; ramenée dans [1, 200]). Une valeur non entière donne 400 `DONNEE_INVALIDE`, l'attribut en cause étant le nom du paramètre.
 - Réponse : un objet portant `items` (éléments de la page), `page` et `size` appliqués, `total` (nombre d'éléments de la liste). Une liste peut ajouter des champs qui la décrivent ; elle ne renomme ni ne retire les quatre champs communs.
