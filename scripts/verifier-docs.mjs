@@ -7,7 +7,8 @@
 // compose.yaml), registre des spécifications (changements actifs, archivés et specs de référence du dépôt).
 // Fichiers contrôlés : README.md de la racine et de chaque sous-projet (dossier de premier niveau qui en a un),
 // Markdown de docs/ et openspec/ (hors modèles du schéma, audits datés, rapports du superviseur et changements
-// archivés). Les changements archivés ne sont lus que pour la règle du « ; » de séquence.
+// archivés). Des changements archivés, seuls les blocs de code (type Mermaid, clôture, rendu) et le « ; » de séquence
+// sont contrôlés.
 // Usage : node scripts/verifier-docs.mjs [--rendu]
 //   --rendu : rend chaque bloc Mermaid avec Mermaid CLI (mmdc) ; mmdc absent est une erreur. La configuration de
 //   Puppeteer (scripts/mermaid-puppeteer.json) lance le navigateur sans bac à sable, ce qu'exigent les exécuteurs Linux
@@ -602,6 +603,15 @@ function rendreMermaid() {
   }
 }
 
+// Changements archivés : blocs de code (type Mermaid, clôture, rendu) et « ; » de séquence, sans liens ni chemins cités.
+function controlerArchives(dossier) {
+  for (const fichier of listerMarkdown(dossier, [])) {
+    const texte = readFileSync(fichier, 'utf8');
+    verifierBlocs(fichier, texte);
+    verifierSequences(fichier, texte);
+  }
+}
+
 // Le rapport s'écrit sur la sortie standard : c'est la sortie attendue de cet outil en ligne de commande.
 function afficherRapport(nombreFichiers) {
   const types = [...new Set(blocsMermaid.map((bloc) => bloc.type))].join(', ');
@@ -629,8 +639,7 @@ function controler() {
     verifierBlocs(fichier, texte);
     verifierSequences(fichier, texte);
   }
-  // Les archives de changements n'ont ni liens ni chemins contrôlés : seule la syntaxe de séquence l'est.
-  for (const fichier of listerMarkdown(join(RACINE, ARCHIVES), [])) verifierSequences(fichier, readFileSync(fichier, 'utf8'));
+  controlerArchives(join(RACINE, ARCHIVES));
   verifierIdentifiants(fichiers);
   verifierTachesCitees();
   verifierStatutsAdr();

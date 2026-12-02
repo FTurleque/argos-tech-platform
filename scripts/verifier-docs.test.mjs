@@ -2,13 +2,38 @@
 // Exécution : node --test scripts/*.test.mjs (aucune dépendance, aucun accès réseau).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   ancresDeMethodes, blocsDeCode, cheminsCites, ecartsTachesCitees, methodeDeclaree, pointsVirgulesDeSequence, readmeSousProjets,
   typeMermaid,
 } from './verifier-docs.mjs';
+
+// Le script contrôle le dépôt qui le contient : il est copié dans un dépôt jetable réduit à une archive.
+test('des changements archivés, les diagrammes sont à rendre et les « ; » refusés, sans contrôle des liens ni des chemins', () => {
+  const depot = mkdtempSync(join(tmpdir(), 'argos-archives-'));
+  try {
+    const archive = join(depot, 'openspec', 'changes', 'archive', '2026-01-01-exemple');
+    for (const dossier of [archive, join(depot, 'scripts')]) mkdirSync(dossier, { recursive: true });
+    for (const script of ['verifier-docs.mjs', 'inventaires-docs.mjs']) {
+      copyFileSync(fileURLToPath(new URL(script, import.meta.url)), join(depot, 'scripts', script));
+    }
+    writeFileSync(join(archive, 'design.md'), [
+      '[lien mort](absent.md) et `docs/absent.md`', '',
+      '```mermaid', 'flowchart TD', '  A --> B', '```', '',
+      '```mermaid', 'sequenceDiagram', '  A->>B: lire ; écrire', '```', '',
+    ].join('\n'));
+    const { stdout } = spawnSync(process.execPath, [join(depot, 'scripts', 'verifier-docs.mjs')], { encoding: 'utf8' });
+    assert.match(stdout, /Blocs Mermaid : 2 \(flowchart, sequenceDiagram\)/);
+    assert.match(stdout, /2026-01-01-exemple\/design\.md:10 « ; »/);
+    assert.doesNotMatch(stdout, /absent\.md/);
+  } finally {
+    rmSync(depot, { recursive: true, force: true });
+  }
+});
 
 test('un chemin de fichier ou de dossier du dépôt cité en code est relevé, ancre et ligne retirées', () => {
   const ligne = 'voir `/openspec/specs/comptes-acces/spec.md#acc-01`, `scripts/verifier-docs.mjs:12` et `docs/deploiement/`';
