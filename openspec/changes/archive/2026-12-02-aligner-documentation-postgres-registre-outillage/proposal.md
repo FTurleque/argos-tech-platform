@@ -40,7 +40,7 @@ Aucune — documentation et outillage de contrôle documentaire, sans comporteme
 
 ### Exclu
 
-- La procédure de montée de version majeure et son exercice R-6c (`/docs/deploiement/recette-poste.md`) : changement `encadrer-montee-majeure-postgres`, tâche 3.2 ouverte [EXISTANT — `openspec/changes/encadrer-montee-majeure-postgres/tasks.md`].
+- La procédure de montée de version majeure et son exercice R-6c (`/docs/deploiement/recette-poste.md`) : changement `encadrer-montee-majeure-postgres`, tâche 3.2 [EXISTANT — `openspec/changes/archive/2026-12-02-encadrer-montee-majeure-postgres/tasks.md`].
 - Les passages « PostgreSQL 18 » en prose et `e2e/NOTICE` : exacts, non contrôlés (le contrôle porte sur les tags d'image).
 - Le contenu de `CLAUDE.md` : décrit, non modifié (design.md, D4).
 - L'archivage des changements actifs : sur demande explicite.

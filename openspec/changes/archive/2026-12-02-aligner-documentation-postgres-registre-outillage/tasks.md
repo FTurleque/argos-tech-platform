@@ -55,4 +55,4 @@ Registre au 2026-12-02 : 21 changements actifs (dont celui-ci), 35 archivés, 19
 
 - Mettre à jour le statut d'AUD-DOC-30, AUD-DOC-31 et AUD-DOC-32 dans le prochain état d'audit.
 - Archiver le changement uniquement sur demande explicite, après revue (`openspec archive aligner-documentation-postgres-registre-outillage`).
-- L'exercice R-6c de montée de PostgreSQL reste porté par `encadrer-montee-majeure-postgres` (tâche 3.2).
+- L'exercice R-6c de montée de PostgreSQL relève de `encadrer-montee-majeure-postgres` (tâche 3.2).
