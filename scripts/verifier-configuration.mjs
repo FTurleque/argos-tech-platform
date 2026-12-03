@@ -65,7 +65,7 @@ export const FICHIER_COMPOSE_E2E = 'e2e/compose.yaml';
 export const SERVICE_BASE = 'postgres';
 const IMAGE_BASE = /^postgres:(\S+)$/;
 const IMAGE_BASE_DEV_SERVICES = /^%test\.quarkus\.datasource\.devservices\.image-name=(\S+)\r?$/m;
-const VARIABLE_DE_VERSION = String.raw`(ARGOS_(?:[A-Z0-9]+_)+VERSION)`;
+const VARIABLE_DE_VERSION = '(ARGOS_(?:[A-Z0-9]+_)+VERSION)';
 const DEFAUT_VERSION_COMPOSE = new RegExp(String.raw`\$\{${VARIABLE_DE_VERSION}:-(\d[^}\s]*)\}`, 'g');
 // « ARGOS_X_VERSION:-1.2.3 » (interpolation), « =1.2.3 » (modèle de .env) ou « : 1.2.3 » (YAML), guillemets admis.
 const VERSION_CITEE = new RegExp(String.raw`${VARIABLE_DE_VERSION}(?::-|=|:[ \t]+)["']?(\d[\w.-]*)`, 'g');
