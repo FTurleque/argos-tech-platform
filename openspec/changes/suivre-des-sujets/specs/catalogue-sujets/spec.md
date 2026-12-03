@@ -23,7 +23,7 @@ Source : décisions D-1 et D-7 du porteur du projet, 2026-11-29 ; étude du 2026
 
 ### Requirement: SUJ-02 Catalogue consultable en vignettes
 Le système DOIT (MUST) restituer à tout utilisateur connecté le catalogue des sujets, paginé au format commun, filtrable par catégorie, par texte (libellé, description, mots-clés) et par sujets suivis, chaque sujet portant l'état de suivi de l'appelant : suivi personnellement, inclus par un abonnement d'équipe, ou non suivi. L'IHM DOIT (MUST) présenter chaque sujet en vignette avec son icône, son libellé, ses indicateurs et un bouton reflétant cet état, avec les mêmes informations dans toutes les mises en page.
-Source : demande du porteur du projet, 2026-11-29 ; ADR-0040 (Proposé) pour le format paginé ; AFF-02. Statut : [PROPOSITION].
+Source : demande du porteur du projet, 2026-11-29 ; ADR-0040 (Accepté) pour le format paginé ; AFF-02. Statut : [PROPOSITION].
 
 #### Scenario: SUJ-02-S1 Onglet d'une catégorie
 - **GIVEN** le catalogue des dix sujets de départ

@@ -5,7 +5,7 @@
 ## Contexte technique
 
 - [PROPOSITION] Socle des entités (section 1 des tâches du changement `suivre-des-entites-cinema`) : module `entites`, tables `entite` et `entite_evenement`, filtre `ENTITE`, rattachement des articles, médias par flux ; profil `culture` (PRF-16). Ce changement ne peut être implémenté qu'après ce socle.
-- [EXISTANT] Collecte : `ingestion` (`HttpSourceClient`, `RetryPolicy`, `SanteSources`) ; appels sortants encadrés (ADR-0039, Proposé).
+- [EXISTANT] Collecte : `ingestion` (`HttpSourceClient`, `RetryPolicy`, `SanteSources`) ; appels sortants encadrés (ADR-0039, Accepté).
 - [EXISTANT] API MusicBrainz : artistes, labels, groupes de parutions (release groups), parutions (releases) avec formats et labels, relations de crédits ; une requête par seconde par adresse IP ; User-Agent obligatoire.
 
 ## Exigences couvertes
@@ -113,7 +113,7 @@ Les éléments de « Ma veille » portent `attribution: MusicBrainz` et, pour un
 ## Persistance et intégrité
 
 - Migration Flyway additive : colonnes `type_evenement`, `format`, `role` dans `entite_evenement` ; unicité par entité, MBID de groupe ou d'édition et type d'événement (INV-5, INV-6).
-- Cache des réponses MusicBrainz : table `cache_musicbrainz (mbid, ressource, reponse, lu_le)`, purgée après 30 jours (ADR-0041, Proposé).
+- Cache des réponses MusicBrainz : table `cache_musicbrainz (mbid, ressource, reponse, lu_le)`, purgée après 30 jours (ADR-0041, Accepté).
 
 ## Transactions, concurrence et idempotence
 

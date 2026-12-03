@@ -18,7 +18,7 @@ Source : étude « Entités suivies » du 2026-11-29 ; ADR-0045 (Proposé). Stat
 
 ### Requirement: ENT-02 Recherche d'entités
 Le système DOIT (MUST) restituer à tout utilisateur connecté, pour un texte d'au moins deux caractères, les entités correspondantes des fiches locales et de TMDB, chacune avec son type et un indice de désambiguïsation (métier, œuvre connue, années d'activité ou de sortie), au format paginé commun, et DOIT (MUST) restituer les fiches locales seules, avec la mention « recherche externe indisponible », si TMDB ne répond pas.
-Source : étude « Entités suivies » ; ADR-0040 (Proposé). Statut : [PROPOSITION].
+Source : étude « Entités suivies » ; ADR-0040 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: ENT-02-S1 Recherche d'une personne
 - **WHEN** l'utilisateur cherche « Sigourney Weaver »

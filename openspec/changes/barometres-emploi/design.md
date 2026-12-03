@@ -127,7 +127,7 @@ Les éléments de « Ma veille » portent `indicateurs` (valeur, unité, périod
 
 - Migration Flyway : tables `rome_metier`, `rome_appellation` (version du référentiel), `emploi_publication` (unicité INV-8).
 - Ces tables ne contiennent aucune donnée de compte ; seuls les abonnements sont sous RLS.
-- Conservation : publications gardées deux ans pour permettre la comparaison annuelle ; règle déclarée par le module (ADR-0041, Proposé).
+- Conservation : publications gardées deux ans pour permettre la comparaison annuelle ; règle déclarée par le module (ADR-0041, Accepté).
 
 ## Transactions, concurrence et idempotence
 

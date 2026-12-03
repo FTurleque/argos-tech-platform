@@ -9,7 +9,7 @@
 - [EXISTANT] « Ma veille » (`VeilleProfilsResource`, `UnionProfils`) : union des profils actifs, rubriques par catégorie de source ; seules `avis-securite` et `textes-officiels` sont produites.
 - [EXISTANT] Catalogue des profils : manifestes `catalog/profils/*.json`, `CatalogueProfils`, `ValidateurManifeste` (refus au démarrage d'un manifeste invalide).
 - [EXISTANT] `release-radar` : copie locale d'endoflife.date (`CyclesDeVie`, synchronisation par produit avec état de fraîcheur) ; `CalendrierSorties` ne relie une technologie à un produit que par le référentiel des espaces demandés.
-- [EXISTANT] Format de liste paginée commun `{items, page, size, total}` (ADR-0040, Proposé ; PERF-03).
+- [EXISTANT] Format de liste paginée commun `{items, page, size, total}` (ADR-0040, Accepté ; PERF-03).
 - [EXISTANT] Quatre mises en page qui reçoivent le même modèle de données (`argos-ui/src/mises-en-page/modele.ts`, AFF-02).
 
 ## Exigences couvertes

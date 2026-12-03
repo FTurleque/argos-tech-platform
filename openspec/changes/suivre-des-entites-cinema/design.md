@@ -7,7 +7,7 @@
 - [PROPOSITION] Lot 1 (changement `suivre-des-sujets`) : page « Découvrir », filtre `SUJET`, élément unique avec ses motifs (SUJ-10), règle de sélection d'une source partagée (SUJ-09). Ce changement s'appuie sur ces mécanismes ; il ne peut être implémenté qu'après eux.
 - [EXISTANT] Abonnements : table `subscription`, filtres `jsonb` `[{type, value}]`, RLS ; `SignauxAbonnements` partagé par `GET /api/v1/me/watch` et `GET /api/v1/me/veille`.
 - [EXISTANT] Catalogue des profils (`catalog/profils/*.json`, `ValidateurManifeste`) ; profils `developpeur`, `expert-metier`, `artiste`.
-- [EXISTANT] Collecte : `ingestion` (`HttpSourceClient`, `RetryPolicy`, `SanteSources`), flux RSS lus par `ingestion/web` ; appels sortants encadrés (ADR-0039, Proposé).
+- [EXISTANT] Collecte : `ingestion` (`HttpSourceClient`, `RetryPolicy`, `SanteSources`), flux RSS lus par `ingestion/web` ; appels sortants encadrés (ADR-0039, Accepté).
 - [EXISTANT] Table de dépendances des modules : `ModuleBoundariesTest`.
 
 ## Exigences couvertes
@@ -176,7 +176,7 @@ Les éléments de « Ma veille » portent `motifs`, `attribution` (`TMDB`, `Just
 - Migration Flyway : tables `entite` (identifiant, type, nom, alias, identifiants externes, mis à jour le), `entite_evenement` (entité, pays, type de sortie, date, statut, observé le ; unicité INV-2), `entite_evenement_historique`, `entite_article` (identifiant d'élément, entité, indices) et `entite_signalement`.
 - Les tables d'entités et d'événements ne contiennent aucune donnée de compte : elles sont lisibles par `argos_app` sans RLS ; seuls les abonnements sont sous RLS.
 - Fiches `catalog/univers/*.json` et `catalog/medias/*.json` : fichiers du dépôt, sans table.
-- Conservation : une entité qui n'est plus suivie depuis 90 jours et ses événements sont purgés par une règle de conservation du module (ADR-0041, Proposé).
+- Conservation : une entité qui n'est plus suivie depuis 90 jours et ses événements sont purgés par une règle de conservation du module (ADR-0041, Accepté).
 
 ## Transactions, concurrence et idempotence
 
