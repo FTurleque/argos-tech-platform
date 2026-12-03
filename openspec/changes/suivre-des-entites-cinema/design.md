@@ -1,0 +1,277 @@
+# Conception : suivre des entités du cinéma et des séries
+
+**Niveau de conception** : complète — nouvelle capacité ; nouveau module et nouveau connecteur externe soumis à conditions d'utilisation ; nouveau filtre interprété par la restitution ; nouvelles tables sous RLS.
+
+## Contexte technique
+
+- [PROPOSITION] Lot 1 (changement `suivre-des-sujets`) : page « Découvrir », filtre `SUJET`, élément unique avec ses motifs (SUJ-10), règle de sélection d'une source partagée (SUJ-09). Ce changement s'appuie sur ces mécanismes ; il ne peut être implémenté qu'après eux.
+- [EXISTANT] Abonnements : table `subscription`, filtres `jsonb` `[{type, value}]`, RLS ; `SignauxAbonnements` partagé par `GET /api/v1/me/watch` et `GET /api/v1/me/veille`.
+- [EXISTANT] Catalogue des profils (`catalog/profils/*.json`, `ValidateurManifeste`) ; profils `developpeur`, `expert-metier`, `artiste`.
+- [EXISTANT] Collecte : `ingestion` (`HttpSourceClient`, `RetryPolicy`, `SanteSources`), flux RSS lus par `ingestion/web` ; appels sortants encadrés (ADR-0039, Proposé).
+- [EXISTANT] Table de dépendances des modules : `ModuleBoundariesTest`.
+
+## Exigences couvertes
+
+| Exigence | Section(s) de conception | Diagramme(s) |
+|---|---|---|
+| ENT-01 | Modèle de domaine ; Persistance ; D1 | DC-2 |
+| ENT-02 | Contrats d'interface ; Gestion des erreurs | DC-1 |
+| ENT-03 | Traitements et interactions ; Transactions | DC-3 |
+| ENT-04 | Modèle de domaine ; D2 | DC-2 |
+| ENT-05 | Modèle de domaine ; États et transitions | DC-2, DC-4 |
+| ENT-06 | Traitements et interactions | DC-1 |
+| ENT-07 | Traitements et interactions | — |
+| ENT-08 | Composants ; D3 | DC-1 |
+| ENT-09 | Traitements et interactions ; D4 | DC-1 |
+| ENT-10 | Traitements et interactions ; Sécurité ; Performance | DC-1 |
+| ENT-11 | Sécurité et isolation | — |
+| ABO-11 | Traitements et interactions ; D1 | DC-3 |
+| PRF-16 | Composants | DC-1 |
+
+## Objectifs et non-objectifs
+
+**Objectifs :**
+- suivre une personne, une œuvre, un univers ou un média en un clic, avec des options par défaut raisonnables ;
+- ne jamais confondre deux homonymes ni une sortie numérique avec une sortie en salle ;
+- expliquer chaque élément restitué par ses motifs.
+
+**Non-objectifs :**
+- musique (E2), agendas et concerts (E3) ;
+- moissonnage de pages (DE-3) ; images externes ; signalement par les utilisateurs (DE-6).
+
+## Composants impactés, responsabilités et frontières
+
+**DC-1 — Type : C4, diagramme de composants. Question : quels modules participent à la recherche, au suivi et à la restitution d'une entité ? Statut : cible. Exigences : ENT-02, ENT-06, ENT-08 à ENT-10, PRF-16.**
+
+```mermaid
+flowchart LR
+    UI["IHM : Découvrir, vignette d'entité, options"] -->|"recherche, suivi"| API["api : EntitesResource"]
+    UI -->|"GET /api/v1/me/veille"| VEILLE["api : VeilleProfilsResource"]
+    API --> REG["entites : RegistreEntites"]
+    API --> SUB["workspace : SubscriptionService"]
+    REG --> TMDB["ingestion : ClientTmdb"]
+    REG --> CAT["catalog : univers et médias"]
+    VEILLE --> SA["api : SignauxAbonnements"]
+    SA --> EVT["entites : EvenementsEntites"]
+    TACHE["tâche planifiée"] --> COL["entites : CollecteEntites"]
+    COL --> TMDB
+    COL --> RSS["ingestion : flux des médias"]
+    COL --> EVT
+```
+
+| Composant | Responsabilité dans ce changement | Ne doit pas | Statut |
+|---|---|---|---|
+| `ingestion` — `ClientTmdb` | appels TMDB (recherche, détails, crédits, dates de sortie, fournisseurs), clé en secret, débit borné | décider d'un rattachement | nouveau |
+| `catalog` — univers et médias | charger et valider `catalog/univers/*.json` et `catalog/medias/*.json` | appeler une source externe | nouveau |
+| `entites` — `RegistreEntites` | rechercher, résoudre un identifiant, tenir la copie locale | lire les abonnements d'autrui | nouveau module |
+| `entites` — `CollecteEntites` | collecter une fois par entité suivie ; produire et mettre à jour les événements ; rattacher les articles | restituer à un compte | nouveau |
+| `entites` — `EvenementsEntites` | lire les événements et articles d'une entité selon des options | — | nouveau |
+| `workspace` — `SubscriptionService` | accepter le filtre `ENTITE` et ses options dans un abonnement personnel ; le refuser pour une équipe | interpréter une entité | modifié |
+| `api` — `EntitesResource` | recherche, détail, suivre, ne plus suivre, signalement (exploitant) | — | nouveau |
+| `api` — `SignauxAbonnements`, `VeilleProfilsResource` | déplier `ENTITE` ; restituer les rubriques du profil `culture` avec motifs | — | modifié |
+| IHM | recherche, vignette d'entité, panneau d'options, mentions TMDB et JustWatch | charger une image externe | nouveau |
+
+Nouvelles arêtes dans `ModuleBoundariesTest` : `entites → catalog`, `entites → ingestion`, `api → entites`. Le module `entites` ne dépend pas de `workspace` : il reçoit les entités suivies et leurs options en paramètre.
+
+## Modèle de domaine et invariants
+
+**DC-2 — Type : UML, diagramme de classes. Question : comment se rattachent entités, univers, événements et abonnements ? Statut : cible. Exigences : ENT-01, ENT-04, ENT-05, ABO-11.**
+
+```mermaid
+classDiagram
+    class Entite {
+      identifiant : source et identifiant externe
+      type
+      nom
+      alias
+      misAJourLe
+    }
+    class Univers {
+      identifiant
+      libelle
+      alias
+      membres : identifiants TMDB
+    }
+    class Evenement {
+      entite
+      pays
+      typeSortie
+      date
+      statut
+    }
+    class HistoriqueEvenement {
+      dateAvant
+      dateApres
+      observeLe
+    }
+    class Abonnement {
+      filtre ENTITE
+      options
+    }
+    Univers "1" --> "1..*" Entite : regroupe
+    Entite "1" --> "0..*" Evenement
+    Evenement "1" --> "0..*" HistoriqueEvenement
+    Abonnement "0..*" --> "1" Entite : désigne
+```
+
+- INV-1 : un identifiant d'entité est unique ; deux homonymes ont deux identifiants (ENT-01).
+- INV-2 : un événement est unique par entité, pays et type de sortie ; un report le modifie et ajoute une ligne d'historique (ENT-05).
+- INV-3 : un abonnement `ENTITE` est toujours `PERSONAL` (ABO-11).
+- INV-4 : une entité n'est collectée que si au moins un abonnement actif la désigne, directement ou par un univers (ENT-10).
+
+## Traitements et interactions
+
+**DC-3 — Type : UML, diagramme de séquence. Question : que se passe-t-il quand une personne suit une entité ? Statut : cible. Exigences : ENT-03, ABO-11.**
+
+```mermaid
+sequenceDiagram
+    actor U as Utilisateur
+    participant API as EntitesResource
+    participant REG as RegistreEntites
+    participant SUB as SubscriptionService
+    U->>API: POST suivi (identifiant, options)
+    API->>REG: résoudre l'identifiant
+    REG-->>API: entité (copie locale créée au besoin)
+    API->>SUB: créer l'abonnement PERSONAL ENTITE et ses options
+    API->>API: activer le profil culture
+    API-->>U: 201, vignette suivie
+```
+
+- Restitution : `SignauxAbonnements` déplie chaque `ENTITE` en entités (un univers en ses membres courants), demande à `EvenementsEntites` les événements et articles qui respectent les options, puis regroupe par élément avec ses motifs (SUJ-10).
+- Collecte : la tâche planifiée liste les entités désignées par au moins un abonnement actif (fonction privilégiée qui ne renvoie que des identifiants d'entités), interroge TMDB une fois par entité, compare aux événements connus et enregistre les changements.
+- Disponibilités : la réponse des fournisseurs de visionnage produit un élément « repéré le » à la première observation d'un couple œuvre-plateforme-pays (ENT-06).
+- Fonctions : les crédits combinés d'une personne portent la fonction de chaque œuvre ; le filtre retient les fonctions cochées (ENT-07).
+- Rattachement des articles : comparaison du titre et de l'extrait aux noms, alias, œuvres et fonctions des entités suivies ; au moins deux indices ; motif listant les indices (ENT-09, D4).
+
+## États et transitions
+
+**DC-4 — Type : UML, diagramme d'états. Question : comment évolue un événement de sortie ? Statut : cible. Exigences : ENT-05.**
+
+```mermaid
+stateDiagram-v2
+    [*] --> Annonce
+    Annonce --> Reporte : nouvelle date
+    Reporte --> Reporte : nouvelle date
+    Annonce --> Passe : date atteinte
+    Reporte --> Passe : date atteinte
+    Annonce --> Retire : disparaît de la source
+    Reporte --> Retire : disparaît de la source
+```
+
+## Contrats d'interface
+
+| Opération | Entrée | Sortie | Erreurs |
+|---|---|---|---|
+| `GET /api/v1/entites` | `q` (2 caractères au moins), `type`, `page`, `size` | `{items, page, size, total}` ; un item : `id`, `type`, `nom`, `indice`, `etatSuivi`, `comptes` (univers et médias seulement, absent sous 5), `externeIndisponible` | 401 ; 400 |
+| `GET /api/v1/entites/{id}` | — | détail et options disponibles pour le type | 401 ; 404 |
+| `POST /api/v1/entites/{id}/suivi` | `{evenements, territoire, fonctions}` (facultatifs) | 201 ou 200 si déjà suivi | 401 ; 400 option inconnue ; 404 |
+| `DELETE /api/v1/entites/{id}/suivi` | — | 204, y compris sans suivi | 401 ; 404 |
+| `POST /api/v1/entites/signalements` | `{element, entite, motif}` | 201 | 401 ; 403 sans rôle d'exploitant |
+| `POST /api/v1/subscriptions` | filtre `{"type":"ENTITE","value":"<source>:<id>","options":{…}}` | inchangé | 400 identifiant mal formé ou abonnement d'équipe |
+
+Les éléments de « Ma veille » portent `motifs`, `attribution` (`TMDB`, `JustWatch`) et, pour un article, `rapportePar`. Contrat ajouté à `argos-ui/src/api/openapi.json`.
+
+## Persistance et intégrité
+
+- Migration Flyway : tables `entite` (identifiant, type, nom, alias, identifiants externes, mis à jour le), `entite_evenement` (entité, pays, type de sortie, date, statut, observé le ; unicité INV-2), `entite_evenement_historique`, `entite_article` (identifiant d'élément, entité, indices) et `entite_signalement`.
+- Les tables d'entités et d'événements ne contiennent aucune donnée de compte : elles sont lisibles par `argos_app` sans RLS ; seuls les abonnements sont sous RLS.
+- Fiches `catalog/univers/*.json` et `catalog/medias/*.json` : fichiers du dépôt, sans table.
+- Conservation : une entité qui n'est plus suivie depuis 90 jours et ses événements sont purgés par une règle de conservation du module (ADR-0041, Proposé).
+
+## Transactions, concurrence et idempotence
+
+- Suivre : création de la copie locale et de l'abonnement dans une transaction ; un second suivi identique renvoie 200 (unicité par compte et entité).
+- Collecte : mise à jour d'un événement et ajout de son historique dans une transaction ; une collecte rejouée sans changement n'écrit rien.
+- Ne plus suivre : idempotent.
+
+## Sécurité et isolation
+
+- Abonnements `PERSONAL` sous RLS ; la liste des entités à collecter est obtenue par une fonction `SECURITY DEFINER` qui ne renvoie que des identifiants d'entités (ADR-0035).
+- Nombre de personnes : même fonction de comptage que SUJ-06, restreinte aux univers et médias, seuil de 5 appliqué en base (ENT-11).
+- Clé d'API TMDB : secret de configuration, jamais journalisée ni renvoyée.
+- Images : aucune ; la CSP reste inchangée (ENT-10).
+- Contenu des flux et de TMDB : donnée non fiable, affichée comme citation (WEB-04) ; extrait borné à 300 caractères.
+- Signalement : rôle d'exploitant vérifié côté serveur (ENT-09-S3).
+
+## Gestion des erreurs et reprise
+
+- TMDB indisponible : recherche restreinte aux fiches locales avec mention (ENT-02-S2) ; collecte retentée par `RetryPolicy`, état visible dans la santé des sources.
+- Entité disparue de TMDB : copie locale conservée, abonnement signalé « entité indisponible », aucun élément tiré.
+- Flux d'un média en erreur : articles déjà collectés conservés ; état du flux dans la santé des sources.
+- Liste d'univers ou fiche de média invalide : refus au démarrage avec fichier et champ (ENT-04-S2, ENT-08-S1).
+
+## Observabilité
+
+- Collecte : nombre d'entités collectées, d'événements créés, reportés ou retirés, durée ; aucun identifiant de compte.
+- Santé du connecteur TMDB et des flux de médias dans l'état des sources existant ; réponses 429 comptées.
+
+## Performance et stratégie de mesure
+
+- Collecte bornée par le nombre d'entités distinctes suivies, pas par le nombre d'abonnés (ENT-10-S1).
+- Recherche : un appel TMDB par recherche, résultats mis en cache 10 minutes par texte.
+- « Ma veille » : une requête de plus pour les événements des entités suivies ; cible PRF-07 inchangée, mesurée par le test existant.
+
+## Compatibilité, migration et retour arrière
+
+1. Migration Flyway additive ; aucun abonnement existant modifié.
+2. Retour arrière : retirer la page et le profil ; les abonnements `ENTITE` restants ne retiennent plus rien et sont signalés « entité indisponible ».
+
+## Décisions, alternatives et compromis
+
+### D1 — Identifiants externes plutôt qu'un référentiel propre
+
+Les sources ouvertes tiennent déjà des identifiants pérennes qui distinguent les homonymes. Alternative écartée : un référentiel d'entités saisi par l'exploitant, trop coûteux à tenir. Compromis : dépendance à TMDB, atténuée par la copie locale minimale. Détail : ADR-0045.
+
+### D2 — Univers en listes éditoriales
+
+Aucune source ne fournit un identifiant fiable de « Marvel » ou du MCU ; le champ société de production manque les adaptations. L'exploitant tient donc la liste des œuvres, collections, séries et sociétés de chaque univers, comme les fiches de sujets.
+
+### D3 — Presse par flux seulement
+
+Décision DE-3 : les flux sont publiés pour être lus ; le moissonnage casse au moindre changement de page et contrevient souvent aux conditions des sites. Un média sans flux n'est pas proposé.
+
+### D4 — Rattachement par deux indices, explicable
+
+Un seul nom confond les homonymes (ENT-09-S2). Deux indices réduisent les faux rattachements, et le motif affiché permet de comprendre une erreur ; l'exploitant corrige par la règle de sélection du média (SUJ-09).
+
+## Risques
+
+- Changement des conditions de TMDB ou passage d'Argos à un usage commercial → accès à renégocier (ADR-0045).
+- Faux rattachements d'articles → deux indices, motifs visibles, signalements de l'exploitant.
+- Listes d'univers incomplètes → tenues dans le dépôt, corrigées par une nouvelle version.
+
+## Écarts code / tests / specs / documentation
+
+- Aucun connecteur TMDB ni module d'entités n'existe ; le profil `culture` n'est pas au catalogue.
+
+## Stratégie de vérification
+
+| Exigence / scénario | Niveau de test | Moyen de preuve | État |
+|---|---|---|---|
+| ENT-01-S1, S2 | intégration | `RegistreEntitesTest` | à écrire |
+| ENT-02-S1, S2 | intégration | `EntitesResourceTest` (TMDB simulé, panne simulée) | à écrire |
+| ENT-03-S1 à S3 | intégration | `EntitesResourceTest` | à écrire |
+| ENT-04-S1, S2 | unitaire et intégration | `ValidateurUniversTest` ; `SignauxAbonnementsTest` | à écrire |
+| ENT-05-S1, S2 | intégration | `CollecteEntitesTest` | à écrire |
+| ENT-06-S1 | intégration | `CollecteEntitesTest` | à écrire |
+| ENT-07-S1 | intégration | `EvenementsEntitesTest` | à écrire |
+| ENT-08-S1, S2 | unitaire et intégration | `ValidateurMediasTest` ; `CollecteEntitesTest` | à écrire |
+| ENT-09-S1 à S3 | intégration | `RattachementArticlesTest` ; `EntitesResourceTest` | à écrire |
+| ENT-10-S1 | intégration | `CollecteEntitesTest` (comptage des appels) | à écrire |
+| ENT-10-S2 | E2E | entites.spec.ts (à créer) | à écrire |
+| ENT-11-S1, S2 | intégration | `EntitesResourceTest` (seuil en base) | à écrire |
+| ABO-11-S1 à S3 | intégration | `SubscriptionResourceTest` ; `SignauxAbonnementsTest` | à écrire |
+| PRF-16-S1, S2 | intégration | `VeilleProfilsResourceTest` | à écrire |
+
+## Documentation durable impactée
+
+- Nouvelle fiche entites-suivies.md (à créer) ; registre des capacités de `/docs/specifications/README.md`.
+- `/docs/specifications/abonnements-veille.md` (filtre `ENTITE`) et `/docs/specifications/profils-veille.md` (profil `culture`).
+- `/docs/architecture/arc42/05-vue-blocs.md` (module `entites`) ; inventaire des diagrammes (DC-1 à DC-4).
+- Guide d'exploitation : rédiger une liste d'univers, ajouter un média et son flux, traiter un signalement.
+- Mentions TMDB et JustWatch dans la page « À propos ».
+- ADR-0045 et index.
+
+## Questions ouvertes
+
+- Q-1 et Q-2 de la proposition (titres de presse de départ, liens de bandes-annonces).
