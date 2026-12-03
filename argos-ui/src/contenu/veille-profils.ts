@@ -23,6 +23,14 @@ export function libelleProfil(identifiant: string, catalogue: readonly ProfilCat
   return catalogue.find((profil) => profil.identifiant === identifiant)?.libelle ?? identifiant
 }
 
+/**
+ * Libellé d'une table pour une valeur reçue du serveur ou d'une source ; undefined si elle n'y figure pas. Une
+ * valeur nommée comme une propriété d'objet (« constructor ») n'y figure pas.
+ */
+export function entree<Valeur>(table: Readonly<Record<string, Valeur>>, cle: string): Valeur | undefined {
+  return Object.hasOwn(table, cle) ? table[cle] : undefined
+}
+
 const TYPES_FILTRE: Readonly<Record<string, string>> = {
   TECHNOLOGY: 'technologie',
   PACKAGE: 'paquet',
@@ -34,15 +42,67 @@ const TYPES_FILTRE: Readonly<Record<string, string>> = {
   SEVERITY: 'gravité minimale',
 }
 
-/** Libellé d'un critère d'abonnement, par exemple « paquet : pkg:cargo/hyper ». */
+const FILTRE_PAQUET = 'PACKAGE'
+const FILTRE_GRAVITE = 'SEVERITY'
+
+/** Nom d'usage de chaque écosystème d'une « package URL ». */
+const ECOSYSTEMES: Readonly<Record<string, string>> = {
+  cargo: 'Cargo',
+  composer: 'Composer',
+  gem: 'RubyGems',
+  golang: 'Go',
+  hex: 'Hex',
+  maven: 'Maven',
+  npm: 'npm',
+  nuget: 'NuGet',
+  pub: 'pub',
+  pypi: 'PyPI',
+}
+
+/**
+ * Nom d'usage d'un paquet désigné par sa « package URL », par exemple « io.quarkus:quarkus-core (Maven) », sans
+ * ses qualificatifs ni son sous-chemin ; la valeur telle quelle si son écosystème est inconnu ou son écriture
+ * illisible.
+ */
+function nomPaquet(valeur: string): string {
+  const [, type = '', chemin] = /^pkg:([^/]+)\/([^?#]+)/.exec(valeur) ?? []
+  const cle = type.toLowerCase()
+  const ecosysteme = entree(ECOSYSTEMES, cle)
+  if (!ecosysteme || !chemin) return valeur
+  // Maven sépare le groupe de l'artefact par « : » ; les autres écosystèmes gardent la barre oblique.
+  const separateur = cle === 'maven' ? ':' : '/'
+  try {
+    return `${chemin.split('/').map(decodeURIComponent).join(separateur)} (${ecosysteme})`
+  } catch (error_) {
+    if (error_ instanceof URIError) return valeur
+    throw error_
+  }
+}
+
+function valeurFiltre(filtre: FiltreAbonnement): string {
+  if (filtre.type === FILTRE_PAQUET) return nomPaquet(filtre.value)
+  if (filtre.type === FILTRE_GRAVITE) return libelleGravite(filtre.value) ?? filtre.value
+  return filtre.value
+}
+
+/** Libellé d'un critère d'abonnement, par exemple « paquet : hyper (Cargo) ». */
 export function libelleFiltre(filtre: FiltreAbonnement): string {
-  return `${TYPES_FILTRE[filtre.type] ?? filtre.type.toLowerCase()} : ${filtre.value}`
+  const valeur = valeurFiltre(filtre)
+  return `${entree(TYPES_FILTRE, filtre.type) ?? filtre.type.toLowerCase()} : ${valeur}`
+}
+
+/** Critères en une ligne ; plusieurs paquets sont nommés ensemble, après les autres critères. */
+export function libelleCriteres(filtres: readonly FiltreAbonnement[]): string {
+  const paquets = filtres.filter((filtre) => filtre.type === FILTRE_PAQUET)
+  if (paquets.length < 2) return filtres.map(libelleFiltre).join(', ')
+  const autres = filtres.filter((filtre) => filtre.type !== FILTRE_PAQUET).map(libelleFiltre)
+  return [...autres, `paquets : ${paquets.map((filtre) => nomPaquet(filtre.value)).join(', ')}`].join(', ')
 }
 
 /** Nom d'un abonnement personnel d'après ses critères, par exemple « Abonnement personnel (technologie : rust) ». */
 export function libelleAbonnement(abonnement: Abonnement | undefined): string {
   if (!abonnement || abonnement.filters.length === 0) return 'Abonnement personnel'
-  return `Abonnement personnel (${abonnement.filters.map(libelleFiltre).join(', ')})`
+  return `Abonnement personnel (${libelleCriteres(abonnement.filters)})`
 }
 
 /**
@@ -68,7 +128,7 @@ const TYPES_ELEMENT: Readonly<Record<string, string>> = {
 
 /** Libellé du type d'un élément ; un type inconnu est affiché tel quel. */
 export function libelleType(type: string): string {
-  return TYPES_ELEMENT[type] ?? type
+  return entree(TYPES_ELEMENT, type) ?? type
 }
 
 const GRAVITES: Readonly<Record<string, string>> = {
@@ -79,10 +139,19 @@ const GRAVITES: Readonly<Record<string, string>> = {
   LOW: 'faible',
 }
 
+/**
+ * Libellé d'une gravité faite uniquement de vecteurs CVSS (« CVSS_V3:CVSS:3.1/… ») : ils décrivent une attaque
+ * sans la graduer, la fiche de l'avis les donne en entier. Null pour toute autre gravité.
+ */
+export function libelleVecteurCvss(gravite: string): string | null {
+  const vecteursSeuls = gravite.split(' ').every((partie) => partie.toUpperCase().startsWith('CVSS'))
+  return vecteursSeuls ? 'non graduée (vecteur CVSS seul)' : null
+}
+
 /** Libellé d'une gravité de source ; null si aucune n'est donnée. */
 export function libelleGravite(gravite: string | null | undefined): string | null {
   if (!gravite) return null
-  return GRAVITES[gravite.toUpperCase()] ?? gravite.toLowerCase()
+  return libelleVecteurCvss(gravite) ?? entree(GRAVITES, gravite.toUpperCase()) ?? gravite.toLowerCase()
 }
 
 /** Date lisible en français ; la valeur reçue si elle n'est pas une date ; null si absente. */

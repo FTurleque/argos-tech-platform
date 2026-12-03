@@ -38,10 +38,10 @@ test('ABO-07-S4 : chaque abonnement est présenté avec l’état renvoyé par l
   assert.equal(libelleEtat('SUSPENDED'), 'Suspendu')
   // Un état inconnu n'est jamais remplacé par un état supposé.
   assert.equal(libelleEtat('ARCHIVED'), 'ARCHIVED')
-  assert.equal(nomAbonnement(abonnement('a', 'PERSONAL', 'ACTIVE')), 'Abonnement personnel — paquet : pkg:cargo/hyper')
+  assert.equal(nomAbonnement(abonnement('a', 'PERSONAL', 'ACTIVE')), 'Abonnement personnel — paquet : hyper (Cargo)')
   assert.equal(
     nomAbonnement(abonnement('t', 'TEAM', 'SUSPENDED', [{ type: 'TECHNOLOGY', value: 'java' }, { type: 'SEVERITY', value: 'HIGH' }])),
-    "Abonnement d'équipe — technologie : java, gravité minimale : HIGH",
+    "Abonnement d'équipe — technologie : java, gravité minimale : élevée",
   )
   assert.equal(nomAbonnement(abonnement('v', 'PERSONAL', 'ACTIVE', [])), 'Abonnement personnel')
 })
@@ -60,7 +60,7 @@ test('ABO-07 : suspendre un actif, réactiver un suspendu ; supprimer dans les d
 test('ABO-08-S1 : la suppression est confirmée, définitive et distinguée de la suspension', () => {
   const question = confirmationSuppression(abonnement('s', 'PERSONAL', 'SUSPENDED'))
   assert.match(question, /définitivement/)
-  assert.match(question, /pkg:cargo\/hyper/)
+  assert.match(question, /hyper \(Cargo\)/)
   assert.match(question, /ne pourra pas être réactivé/)
   assert.match(question, /suspendez-le/)
 })

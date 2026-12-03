@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
 import { isDesktop, surOuvertureAlerte } from './platform'
 import { arreterSuiviPoste, demarrerSuiviPoste, etatPoste, oublierCoupure } from './contenu/suivi-poste'
 import { etatSession, oublierRefus, sessionOuverte, seDeconnecter } from './session/session'
 
 const router = useRouter()
+const route = useRoute()
+/** Écrans qui présentent une mise en page de veille : ils occupent la largeur de la fenêtre. */
+const VUES_PLEINE_LARGEUR: ReadonlySet<unknown> = new Set(['veille', 'affichage'])
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 let desabonner: () => void = () => {}
 
@@ -58,7 +61,7 @@ function deconnecter(): void {
       </div>
       <span class="badge">{{ isDesktop ? 'Application desktop' : 'Portail web' }}</span>
     </header>
-    <main class="content">
+    <main class="content" :class="{ 'pleine-largeur': VUES_PLEINE_LARGEUR.has(route.name) }">
       <p v-if="etatSession.refus" class="status status-down" role="alert">
         {{ etatSession.refus }}
         <button type="button" class="secondary" @click="oublierRefus">Fermer</button>

@@ -9,6 +9,7 @@ import {
   basculerProfil,
   dateLisible,
   libelleAbonnement,
+  libelleFiltre,
   libelleGravite,
   libelleProfil,
   libelleType,
@@ -63,11 +64,51 @@ test('origine : profils puis abonnements personnels, nommés par leurs critères
   const commun = element('commun', [SECURITE], ['developpeur'], [ABO, 'autre'])
   assert.deepEqual(originesElement(commun, CATALOGUE, abonnements), [
     'Profil Développeur',
-    'Abonnement personnel (technologie : rust, paquet : pkg:cargo/hyper)',
+    'Abonnement personnel (technologie : rust, paquet : hyper (Cargo))',
     'Abonnement personnel',
   ])
   assert.deepEqual(originesElement(element('p', [SECURITE], ['developpeur'])), ['Profil developpeur'])
   assert.equal(libelleAbonnement(undefined), 'Abonnement personnel')
+})
+
+test('origine lisible : un paquet est nommé comme dans son écosystème, les paquets sont regroupés', () => {
+  const filtres = [
+    'pkg:npm/%40modelcontextprotocol/sdk',
+    'pkg:npm/@anthropic-ai/sdk',
+    'pkg:pypi/mcp',
+    'pkg:maven/io.quarkus/quarkus-core',
+    'pkg:golang/golang.org/x/net',
+  ].map((value) => ({ type: 'PACKAGE', value }))
+  assert.equal(
+    libelleAbonnement({ filters: filtres }),
+    'Abonnement personnel (paquets : @modelcontextprotocol/sdk (npm), @anthropic-ai/sdk (npm), mcp (PyPI), '
+      + 'io.quarkus:quarkus-core (Maven), golang.org/x/net (Go))',
+  )
+  // Une valeur que l'on ne sait pas nommer reste telle que saisie : aucune information perdue.
+  for (const value of ['pkg:inconnu/paquet', 'pkg:constructor/paquet', 'libssl', 'pkg:npm/%']) {
+    assert.equal(libelleFiltre({ type: 'PACKAGE', value }), `paquet : ${value}`)
+  }
+})
+
+test('origine lisible : type en majuscules, qualificatifs et tous les écosystèmes que le serveur rapproche', () => {
+  const attendus = {
+    'pkg:hex/phoenix': 'phoenix (Hex)',
+    'pkg:pub/http': 'http (pub)',
+    'pkg:NPM/lodash': 'lodash (npm)',
+    'pkg:maven/org.acme/lib?type=jar': 'org.acme:lib (Maven)',
+    'pkg:maven/org.acme/lib#src/main': 'org.acme:lib (Maven)',
+  }
+  for (const [value, nom] of Object.entries(attendus)) {
+    assert.equal(libelleFiltre({ type: 'PACKAGE', value }), `paquet : ${nom}`)
+  }
+  assert.equal(libelleFiltre({ type: 'SEVERITY', value: 'HIGH' }), 'gravité minimale : élevée')
+})
+
+test('AFF-02 : seule une gravité faite uniquement de vecteurs CVSS est dite non graduée', () => {
+  const vecteurs = 'CVSS_V3:CVSS:3.1/AV:N CVSS_V4:CVSS:4.0/AV:N'
+  assert.equal(libelleGravite(vecteurs), 'non graduée (vecteur CVSS seul)')
+  const mixte = 'CVSS_V3:CVSS:3.1/AV:N Ubuntu:medium'
+  assert.equal(libelleGravite(mixte), mixte.toLowerCase())
 })
 
 test('un élément sans champ abonnements (serveur antérieur) n’a que l’origine de ses profils', () => {

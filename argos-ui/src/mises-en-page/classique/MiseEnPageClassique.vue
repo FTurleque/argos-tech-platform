@@ -191,6 +191,9 @@ const rubriques = computed(() => sommaire(props.veille))
   margin: 0;
   padding: 0;
   display: grid;
+  /* Sur un grand écran, les cartes se rangent côte à côte : lignes lisibles et largeur occupée. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 32rem), 1fr));
+  align-content: start;
   gap: 0.75rem;
 }
 .carte {
