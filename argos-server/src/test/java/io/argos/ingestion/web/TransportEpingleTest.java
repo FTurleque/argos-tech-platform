@@ -65,6 +65,7 @@ import com.sun.net.httpserver.HttpsParameters;
 import com.sun.net.httpserver.HttpsServer;
 
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
+import io.netty.handler.codec.http.TooLongHttpHeaderException;
 import io.vertx.core.Vertx;
 import io.vertx.core.net.TrustOptions;
 
@@ -86,7 +87,13 @@ class TransportEpingleTest {
     private static final String FLUX = "<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>Argos</title></feed>";
     private static final Duration DELAI = Duration.ofSeconds(2);
     private static final long TAILLE_MAX = 1000;
+    /** Borne cumulée des en-têtes de réponse, en octets : le défaut de la configuration. */
+    private static final int EN_TETES_MAX = 32_768;
+    private static final int POLITIQUE_OCTETS = 7739;
+    private static final int TEMOINS_OCTETS = 800;
     private static final int REDIRECTIONS_MAX = 5;
+    private static final RecuperateurWeb.Bornes BORNES =
+            new RecuperateurWeb.Bornes(DELAI, REDIRECTIONS_MAX, TAILLE_MAX, EN_TETES_MAX);
     private static final int ESSAIS_PORT = 20;
     private static final long ATTENTE_SERVEUR_MUET_SECONDES = 30;
     private static final long ARRET_VERTX_SECONDES = 10;
@@ -202,8 +209,7 @@ class TransportEpingleTest {
     private static RecuperateurWeb recuperateur(GardeAdresses.Resolveur resolveur, List<String> exceptions,
             Optional<TrustOptions> confiance) {
         GardeAdresses garde = new GardeAdresses(resolveur, exceptions);
-        return new RecuperateurWeb(garde, new TransportEpingle(vertx, TAILLE_MAX, confiance),
-                new RecuperateurWeb.Bornes(DELAI, REDIRECTIONS_MAX, TAILLE_MAX), minuterie);
+        return new RecuperateurWeb(garde, new TransportEpingle(vertx, BORNES, confiance), BORNES, minuterie);
     }
 
     /** WEB-07-S1 : le nom se résout vers la bonne adresse au contrôle, puis vers la mauvaise ; seule la bonne est jointe. */
@@ -257,7 +263,7 @@ class TransportEpingleTest {
             DestinationControlee destination = new DestinationControlee(
                     URI.create("http://" + introuvable + ":" + serveur.port() + "/flux?page=1"),
                     List.of(InetAddress.getByName(BONNE_ADRESSE)));
-            try (TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, Optional.empty())) {
+            try (TransportEpingle transport = new TransportEpingle(vertx, BORNES, Optional.empty())) {
                 RecuperateurWeb.Reponse reponse = transport.envoyer(destination, DELAI);
                 assertEquals(STATUT_OK, reponse.statut());
                 assertArrayEquals(FLUX.getBytes(StandardCharsets.UTF_8), reponse.corps().readAllBytes());
@@ -273,7 +279,7 @@ class TransportEpingleTest {
             DestinationControlee destination = new DestinationControlee(
                     URI.create("http://double.exemple.test:" + serveur.port() + "/"),
                     List.of(InetAddress.getByName(BONNE_ADRESSE), InetAddress.getByName(MAUVAISE_ADRESSE)));
-            try (TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, Optional.empty())) {
+            try (TransportEpingle transport = new TransportEpingle(vertx, BORNES, Optional.empty())) {
                 assertEquals(STATUT_OK, transport.envoyer(destination, Duration.ofSeconds(10)).statut());
             }
             assertEquals(1, serveur.hotesRecus.size());
@@ -362,7 +368,7 @@ class TransportEpingleTest {
     void transportRendLeCorpsTelQueRecu() throws IOException, InterruptedException {
         byte[] compresse = enGzip(FLUX);
         try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", annonceGzip(compresse)));
-                TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, Optional.empty())) {
+                TransportEpingle transport = new TransportEpingle(vertx, BORNES, Optional.empty())) {
             DestinationControlee destination = new DestinationControlee(
                     URI.create("http://gzip.exemple.test:" + serveur.port() + "/"),
                     List.of(InetAddress.getByName(BONNE_ADRESSE)));
@@ -384,6 +390,39 @@ class TransportEpingleTest {
                     .recuperer("http://gzip.exemple.test:" + serveur.port() + "/"));
             assertEquals(Motif.REPONSE_HTTP, refus.motif());
         }
+    }
+
+    /**
+     * WEB-03 : des en-têtes de la taille de ceux de mistral.ai (environ 8,5 Kio, dont une politique de sécurité du
+     * contenu de 7 739 octets) dépassent le défaut de Vert.x, 8 192 octets, et sont lus.
+     */
+    @Test
+    void enTetesVolumineuxLus() throws IOException {
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", avecEnTetes(POLITIQUE_OCTETS, TEMOINS_OCTETS)))) {
+            RecuperateurWeb.Contenu contenu = recuperateurLocal(serveur)
+                    .recuperer("http://entetes.exemple.test:" + serveur.port() + "/");
+            assertArrayEquals(FLUX.getBytes(StandardCharsets.UTF_8), contenu.octets());
+        }
+    }
+
+    /** WEB-03 : au-delà de la borne des en-têtes, la réponse est refusée, et le journal en garde la cause. */
+    @Test
+    void enTetesAuDelaDeLaBorneRefuses() throws IOException {
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", avecEnTetes(EN_TETES_MAX, TEMOINS_OCTETS)))) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperateurLocal(serveur)
+                    .recuperer("http://entetes.exemple.test:" + serveur.port() + "/"));
+            assertEquals(Motif.ERREUR_RESEAU, refus.motif());
+            assertInstanceOf(TooLongHttpHeaderException.class, refus.getCause().getCause());
+        }
+    }
+
+    /** Flux servi avec deux en-têtes dont les valeurs ont les tailles données, en octets. */
+    private static HttpHandler avecEnTetes(int politique, int temoins) {
+        return echange -> {
+            echange.getResponseHeaders().set("Content-Security-Policy", "a".repeat(politique));
+            echange.getResponseHeaders().set("Set-Cookie", "b".repeat(temoins));
+            repondre(echange, STATUT_OK, FLUX.getBytes(StandardCharsets.UTF_8));
+        };
     }
 
     /** Réponse gzip quelle que soit la requête, comme un cache qui sert sa variante compressée à tous. */
@@ -409,7 +448,7 @@ class TransportEpingleTest {
     /** Récupérateur dont tout nom se résout vers la bonne adresse, exempté pour le port du serveur. */
     private static RecuperateurWeb recuperateurLocal(ServeurLocal serveur) {
         GardeAdresses.Resolveur resolveur = hote -> new InetAddress[] { InetAddress.getByName(BONNE_ADRESSE) };
-        List<String> exceptions = Stream.of("lent", "muet", "gros", "gzip")
+        List<String> exceptions = Stream.of("lent", "muet", "gros", "gzip", "entetes")
                 .map(nom -> nom + ".exemple.test:" + serveur.port()).toList();
         return recuperateur(resolveur, exceptions, Optional.empty());
     }
@@ -479,7 +518,7 @@ class TransportEpingleTest {
                         Optional.empty()));
         try (ServeurLocal lent = serveurs[0];
                 ServeurLocal rapide = serveurs[1];
-                TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, confiance(magasinFlux))) {
+                TransportEpingle transport = new TransportEpingle(vertx, BORNES, confiance(magasinFlux))) {
             DestinationControlee destination = destinationHttps(lent.port(), BONNE_ADRESSE, MAUVAISE_ADRESSE);
             assertEquals(STATUT_OK, transport.envoyer(destination, DELAI_DEUX_ADRESSES).statut());
             assertEquals(List.of(NOM_CERTIFIE), nomsSniLent, "la première adresse a été tentée");
@@ -502,7 +541,7 @@ class TransportEpingleTest {
                 port -> https(ecoute(MAUVAISE_ADRESSE, port), magasinFlux, nomsSniSecond, Optional.of(retenue)));
         try (ServeurLocal premier = serveurs[0];
                 ServeurLocal second = serveurs[1];
-                TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, confiance(magasinFlux))) {
+                TransportEpingle transport = new TransportEpingle(vertx, BORNES, confiance(magasinFlux))) {
             DestinationControlee destination = destinationHttps(premier.port(), BONNE_ADRESSE, MAUVAISE_ADRESSE);
             assertThrows(HttpTimeoutException.class, () -> transport.envoyer(destination, DELAI));
             await("les deux adresses tentées").until(() -> !nomsSniPremier.isEmpty() && !nomsSniSecond.isEmpty());
@@ -521,7 +560,7 @@ class TransportEpingleTest {
         List<String> nomsSni = new CopyOnWriteArrayList<>();
         CountDownLatch retenue = new CountDownLatch(1);
         try (ServeurLocal lent = https(magasinFlux, nomsSni, Optional.of(retenue));
-                TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, confiance(magasinFlux))) {
+                TransportEpingle transport = new TransportEpingle(vertx, BORNES, confiance(magasinFlux))) {
             DestinationControlee destination = destinationHttps(lent.port(), BONNE_ADRESSE);
             assertThrows(HttpTimeoutException.class, () -> transport.envoyer(destination, DELAI_COURT));
             retenue.countDown();
@@ -541,7 +580,7 @@ class TransportEpingleTest {
         List<String> nomsSni = new CopyOnWriteArrayList<>();
         CountDownLatch retenue = new CountDownLatch(1);
         try (ServeurLocal lent = https(magasinFlux, nomsSni, Optional.of(retenue));
-                TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, confiance(magasinFlux))) {
+                TransportEpingle transport = new TransportEpingle(vertx, BORNES, confiance(magasinFlux))) {
             DestinationControlee destination = destinationHttps(lent.port(), BONNE_ADRESSE);
             AtomicReference<Exception> issue = new AtomicReference<>();
             Thread appelant = new Thread(() -> {

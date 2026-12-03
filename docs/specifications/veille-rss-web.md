@@ -64,6 +64,7 @@ API : `POST|GET /api/v1/veille-web/sources`, `DELETE /api/v1/veille-web/sources/
 | La première collecte suit l'ajout ; chaque source est ensuite collectée toutes les heures (`argos.veille-web.frequence`) | WEB-01 | Q-2 | [EXISTANT] |
 | Une page surveillée garde un instantané (texte par blocs, empreinte SHA-256) ; un contenu différent crée une actualité datée dont le texte est l'aperçu des blocs ajoutés, à défaut retirés | WEB-02 | ADR-0028 (Accepté) | [EXISTANT] |
 | Adresse refusée (`ADRESSE_INTERDITE`) si son port n'est pas autorisé (80 et 443 par défaut, `argos.veille-web.ports-autorises`), si son hôte est introuvable ou si une adresse IP de l'hôte, après résolution DNS, appartient à une plage refusée (liste en arc42 §8.3, IPv4 embarquées dans IPv6 comprises) ; contrôle refait à chaque collecte et à chaque redirection (5 au plus) ; 10 s et 2 Mio de contenu décompressé par récupération, lecture du contenu comprise (un serveur qui se tait après ses en-têtes est coupé à l'échéance) | WEB-03 | risque R-12 ; arc42 §8.3 | [EXISTANT] |
+| Les en-têtes d'une réponse, cumulés, en-têtes de fin compris, tiennent dans 32 Kio (`argos.veille-web.en-tetes-max-octets`) ; au-delà, refus `ERREUR_RESEAU` | WEB-03 | [DÉCISION — porteur du projet, 2026-12-03] ; risque R-12 ; arc42 §8.3 | [EXISTANT] |
 | Le message d'un refus et le motif enregistré pour une source en erreur sont propres au motif : ni hôte, ni adresse IP, ni statut HTTP, ni destination de redirection ; le détail est écrit dans le journal applicatif | WEB-03 | constat de relecture ; arc42 §8.3 | [EXISTANT] |
 | La connexion de chaque récupération, et de chaque redirection, vise une adresse IP de la résolution contrôlée, sans nouvelle résolution du nom ; si l'hôte a plusieurs adresses autorisées, les suivantes ne sont essayées qu'après un échec de connexion, dans le délai de la récupération ; en HTTPS, le nom d'hôte d'origine porte l'indication SNI et l'en-tête `Host`, et le certificat est vérifié pour ce nom | WEB-07 | AUD-SEC-01 ; risque R-12 ; arc42 §8.3 | [PROPOSITION — `epingler-adresse-veille-web`] |
 | Une collecte en échec fait passer la source `EN_ERREUR` avec son motif ; la tentative suivante attend fréquence × 2^(échecs − 1), au plus × 8 ; un échec de la première collecte, après l'enregistrement de la source, laisse la source `EN_ERREUR` | WEB-03 | conception, gestion des erreurs | [EXISTANT] |
@@ -88,7 +89,7 @@ Sources, actualités, citations et rapprochements enregistrés ; état et motif 
 
 ## Qualités mesurables
 
-[QUESTION] Aucune cible chiffrée de performance dans les sources. Bornes de sécurité : 10 s et 2 Mio par récupération, 5 redirections, ports 80 et 443, 10 requêtes de récupération par minute et par compte, 200 sources et 4 minutes par passage du planificateur.
+[QUESTION] Aucune cible chiffrée de performance dans les sources. Bornes de sécurité : 10 s et 2 Mio de contenu par récupération, 32 Kio d'en-têtes par réponse, 5 redirections, ports 80 et 443, 10 requêtes de récupération par minute et par compte, 200 sources et 4 minutes par passage du planificateur.
 
 ## Diagrammes
 
@@ -147,7 +148,7 @@ Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/
 |---|---|---|---|---|
 | WEB-01 | WEB-01-S1, WEB-01-S2 | DC-1, DF-WEB-1 | 1.1, 2.1, 2.2, 3.1 | `VeilleWebTest` : `fluxAtomValideCreeLaSourceEtSesArticlesApparaissent`, `adresseSansFluxRefuseeSansCreerDeSource` |
 | WEB-02 | WEB-02-S1 | DC-1 | 1.1, 3.1 | `VeilleWebTest.pageSurveilleeModifieeCreeUnElementDateAvecApercu` |
-| WEB-03 | WEB-03-S1, WEB-03-S2 | DC-1, DF-WEB-1 | 2.1 | `GardeAdressesTest`, `RecuperateurWebTest`, `VeilleWebTest` : `adressePriveeRefuseeSansRequete`, `redirectionVersAdresseLocaleMetLaSourceEnErreur`, `refusSansIndiceReseau` ; `LimiteDebitVeilleWebTest` ; `CollecteWebTest` |
+| WEB-03 | WEB-03-S1, WEB-03-S2 | DC-1, DF-WEB-1 | 2.1 | `GardeAdressesTest`, `RecuperateurWebTest`, `VeilleWebTest` : `adressePriveeRefuseeSansRequete`, `redirectionVersAdresseLocaleMetLaSourceEnErreur`, `refusSansIndiceReseau` ; `LimiteDebitVeilleWebTest` ; `CollecteWebTest` ; `TransportEpingleTest` : `enTetesVolumineuxLus`, `enTetesAuDelaDeLaBorneRefuses` ; `RecuperateurWebTest` : `borneDesEnTetesConfiguree` |
 | WEB-07 | WEB-07-S1 à WEB-07-S4 | design.md D1 à D3, DC-1 (`epingler-adresse-veille-web`) | 2.1 à 2.4 | `RecuperateurWebTest` : `rebindingVersLaBoucleLocaleSansEffet`, `rebindingApresRedirectionSansEffet`, `redirectionResolueVersUneAdressePriveeInterrompue`, `aucuneSecondeResolutionDuNom` ; `TransportEpingleTest` (serveurs HTTP et HTTPS locaux) |
 | WEB-04 | WEB-04-S1 | DC-1 | 3.3 | `VeilleWebTest.articlePiegeCiteCommeDonneeSansEffetSurLesImpacts` ; `LecteursTest.entitesDecodeesConserveesEnTexteBrutAEchapperALAffichage` |
 | WEB-05 | WEB-05-S1 | DC-1 | 3.2 | `VeilleWebTest` : `memeArticleDansDeuxFluxRestitueUneFoisAvecSesDeuxSources`, `contenuDUneSourcePersonnelleCloisonneParCompte` |
