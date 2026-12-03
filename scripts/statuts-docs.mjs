@@ -5,16 +5,24 @@
 //   RI-9  un changement cité « non archivé », « actif », « en cours » ou « archivé » ;
 //   RI-10 l'en-tête d'une fiche de capacité cite chaque changement qui porte un delta de sa spec.
 // Les fonctions sont pures (texte en entrée, écarts en sortie) ; la lecture des fichiers est dans scripts/verifier-docs.mjs.
+// RI-7 lit la ligne sans son habillage Markdown (liens, accents graves, emphase) ; l'intitulé d'un lien « ADR-0016 — Titre »
+// est réduit à l'identifiant quand il ne nomme aucun autre ADR. RI-8 lit « Proposition » et « [PROPOSITION] » en tête de
+// ligne ou d'item de liste.
 // Limites : seuls les statuts écrits juste après l'identifiant (parenthèse, virgule ou espace) sont lus ; le statut d'un point
 // d'ADR (« point 6 [Proposé] », « (point 6, Proposé) ») n'est pas celui de l'ADR et n'est pas contrôlé.
 
 import { sectionDe, statutDeFichierAdr } from './inventaires-docs.mjs';
 
-// Identifiant d'ADR, lien Markdown et points cités compris.
-const IDENTIFIANT_ADR = String.raw`ADR-\d{4}(?:\]\([^)]*\))?(?: points? \d+(?: (?:et|à) \d+)?)?`;
-const LISTE_ADR = String.raw`${IDENTIFIANT_ADR}(?:(?:, | et )\[?${IDENTIFIANT_ADR})*`;
+// Identifiant d'ADR, points cités compris.
+const IDENTIFIANT_ADR = String.raw`ADR-\d{4}(?: points? \d+(?: (?:et|à) \d+)?)?`;
+const LISTE_ADR = String.raw`${IDENTIFIANT_ADR}(?:(?:, | et )${IDENTIFIANT_ADR})*`;
 const MOT_STATUT = String.raw`(?:proposée?|acceptée?|remplacée?|dépréciée?|rejetée?)s?(?![\p{L}])`;
-const STATUT_CITE = new RegExp(String.raw`(${LISTE_ADR})(?:\s*\(|,?\s)\*{0,2}(${MOT_STATUT})`, 'giu');
+const STATUT_CITE = new RegExp(String.raw`(${LISTE_ADR})(?:\s*\(|,?\s)(${MOT_STATUT})`, 'giu');
+// Lien Markdown, cible à parenthèses (titre entre guillemets) comprise.
+const LIEN_MARKDOWN = /\[([^[\]]*)\]\((?:[^()]|\([^()]*\))*\)/g;
+// Intitulé qui ne nomme aucun autre ADR, et cible d'un lien dont le libellé est coupé sur la ligne précédente.
+const INTITULE_ADR = /(ADR-\d{4})\s+[—–:-]\s(?!.*ADR-\d{4}).*$/;
+const CIBLE_ORPHELINE = /\]\([^()\s]*\)/g;
 const STATUTS_PAR_DEBUT = [
   ['propos', 'Proposé'], ['accept', 'Accepté'], ['rempla', 'Remplacé'], ['dépréc', 'Déprécié'], ['rejet', 'Rejeté'],
 ];
@@ -29,9 +37,15 @@ function ecartsParLigne(texte, ecartsDeLigne) {
     .map((message) => ({ ligne: rang + 1, message })));
 }
 
+/** Ligne sans habillage Markdown : le libellé des liens, sans l'intitulé d'un ADR, ni accents graves ni emphase. */
+function texteNu(ligne) {
+  return ligne.replace(LIEN_MARKDOWN, (_lien, libelle) => libelle.replace(INTITULE_ADR, '$1'))
+    .replace(CIBLE_ORPHELINE, '').replace(/[\x60*]/g, '');
+}
+
 // Un statut au pluriel qualifie toute la liste qui le précède, au singulier le dernier ADR cité.
 function ecartsDUneCitation([, liste, mot], statuts) {
-  const numeros = [...liste.matchAll(/ADR-(\d{4})(?!\d|-)/g)].map((trouve) => trouve[1]);
+  const numeros = [...liste.matchAll(/ADR-(\d{4})/g)].map((trouve) => trouve[1]);
   const cites = mot.toLowerCase().endsWith('s') ? numeros : numeros.slice(-1);
   const statutCite = statutDuMot(mot);
   return cites.filter((numero) => statuts.has(numero) && statuts.get(numero) !== statutCite)
@@ -40,9 +54,11 @@ function ecartsDUneCitation([, liste, mot], statuts) {
 
 /** RI-7 : statuts recopiés qui divergent ; `statuts` associe un numéro (« 0042 ») au statut de son fichier. */
 export function ecartsStatutsAdrCites(texte, statuts) {
-  return ecartsParLigne(texte, (ligne) => [...ligne.matchAll(STATUT_CITE)]
+  return ecartsParLigne(texte, (ligne) => [...texteNu(ligne).matchAll(STATUT_CITE)]
     .flatMap((citation) => ecartsDUneCitation(citation, statuts)));
 }
+
+const DECISION_PROPOSEE = /^\s*(?:(?:[-*+]|\d+\.)\s+)?\*{0,2}(?:Proposition\b|\[PROPOSITION\b)/;
 
 /** RI-8 : lignes « Proposition » de la section Décision d'un ADR accepté. */
 export function ecartsDecisionProposee(texteAdr) {
@@ -51,7 +67,7 @@ export function ecartsDecisionProposee(texteAdr) {
   const avant = texteAdr.indexOf(`\n${titre}`);
   if (avant < 0) return [];
   const premiereLigne = texteAdr.slice(0, avant + 1).split('\n').length;
-  return ecartsParLigne(sectionDe(texteAdr, titre, 2), (ligne) => (/^\*{0,2}Proposition\b/.test(ligne)
+  return ecartsParLigne(sectionDe(texteAdr, titre, 2), (ligne) => (DECISION_PROPOSEE.test(ligne)
     ? ['ADR accepté dont la décision se dit « Proposition »'] : []))
     .map(({ ligne, message }) => ({ ligne: premiereLigne + ligne - 1, message }));
 }
@@ -68,14 +84,21 @@ const LIEN_FACULTATIF = String.raw`(?:\]\([^)]*\))?`;
 // Un mot d’état ne vaut statut qu’en tête de parenthèse ou après « , » et « ; », et sans complément : « (traitement en cours) »
 // ou « (20 000 impacts actifs) » ne disent rien du changement.
 const enPositionDeStatut = (mots) => String.raw`\s*\([^()]*?(?<=\(|[,;] )(?:${mots})(?=\)|,| ;| sous le | le \d)[^()]*\)`;
-const DIT_NON_ARCHIVE = new RegExp(
-  String.raw`${NOM_CITE}${LIEN_FACULTATIF}(?:\s+non archivé|${enPositionDeStatut('non archivés?|actifs?|en cours')})`, 'gu');
+const NON_ARCHIVE = 'non archivés?|actifs?|en cours';
+// Trois écritures : le nom suivi de son statut (espace, virgule ou parenthèse), « changement actif `nom` ». Après une
+// virgule, « actif » et « en cours » ne valent statut que s'ils terminent la proposition (« , en cours de lecture »).
+const DIT_NON_ARCHIVE = new RegExp([
+  String.raw`${NOM_CITE}${LIEN_FACULTATIF}(?:\s+non archivé|,\s+non archivé|,\s+(?:actifs?|en cours)(?=\s*(?:[.,;:)|]|$))|${
+    enPositionDeStatut(NON_ARCHIVE)})`,
+  String.raw`[Cc]hangements? (?:${NON_ARCHIVE}) \[?${NOM_CITE}`,
+].join('|'), 'gu');
 const DIT_ARCHIVE = new RegExp(
   `changement archivé ${NOM_CITE}|${NOM_CITE}${LIEN_FACULTATIF}${enPositionDeStatut('archivés?')}`, 'gu');
-const LIGNE_EN_COURS = /^\| Changements? en cours \|/;
+const LIGNE_EN_COURS = /^\| Changements? (?:en cours|actifs?|non archivés?)(?:, suite)? \|(?!\s*[Aa]ucun)/;
 
 function ecartsChangementsDeLigne(ligne, { actifs, archives }) {
-  const cites = (motif) => [...ligne.matchAll(motif)].map((trouve) => (trouve[1] ?? trouve[2]).replace(DATE_ARCHIVE, ''));
+  const cites = (motif) => [...ligne.matchAll(motif)]
+    .map((trouve) => trouve.slice(1).find(Boolean).replace(DATE_ARCHIVE, ''));
   const ditsNonArchives = LIGNE_EN_COURS.test(ligne) ? cites(new RegExp(NOM_CITE, 'g')) : cites(DIT_NON_ARCHIVE);
   return [
     ...ditsNonArchives.filter((nom) => archives.includes(nom) && !actifs.includes(nom))

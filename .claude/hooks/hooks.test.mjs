@@ -144,6 +144,11 @@ test('numéros d’ADR et de migration', () => {
 test('contrôles retenus selon les fichiers modifiés', () => {
   const noms = (fichiers, options) => controlesPour(fichiers, options).map((controle) => controle.nom);
   assert.deepEqual(noms(['docs/README.md']), ['documentation']);
+  // Les sources des versions recopiées et les NOTICE relancent le contrôle documentaire (RI-11 à RI-13).
+  for (const source of ['argos-server/pom.xml', 'e2e/package-lock.json', 'e2e/NOTICE', 'Dockerfile',
+    'deploiement/age/Dockerfile', 'compose.yaml', 'e2e/compose.image.yaml']) {
+    assert.ok(noms([source]).includes('documentation'), source);
+  }
   assert.deepEqual(noms(['argos-ui/src/router.ts']), ['nommage', 'ihm']);
   assert.ok(noms(['argos-server/pom.xml']).includes('licences-serveur'));
   assert.deepEqual(noms([]), []);
