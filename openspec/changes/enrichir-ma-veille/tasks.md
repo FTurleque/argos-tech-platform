@@ -1,0 +1,58 @@
+# Tâches : enrichir « Ma veille »
+
+Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordre.
+
+## 1. Faits de la source
+
+- [ ] 1.1 Extrait en texte brut, paquets, versions affectées et corrigées, action, dans `GET /api/v1/me/veille` — couvre PRF-11-S1, -S2, -S4 — vérification : tests Quarkus et contrat client
+- [ ] 1.2 Rubrique « À savoir » des quatre mises en page — couvre PRF-11, AFF-02 — vérification : `npm --prefix argos-ui test` et banc d'accessibilité
+- [ ] 1.3 Fiches `profils-veille` et `affichage-personnalise` — vérification : `node scripts/verifier-docs.mjs`
+
+## 2. Actualités dans la veille
+
+- [ ] 2.1 Composition et total avec les actualités — couvre PRF-12, PRF-11-S3 — vérification : tests Quarkus, matrice d'isolation
+- [ ] 2.2 Décor propre à la nature — couvre AFF-06-S1 — vérification : tests de l'IHM
+- [ ] 2.3 Fiches et diagrammes — vérification : `node scripts/verifier-docs.mjs`
+
+## 3. Thèmes et priorité
+
+- [ ] 3.1 Migration et thème d'une source — couvre WEB-08 — vérification : tests Quarkus, matrices de rôles et d'isolation
+- [ ] 3.2 Paramètres `theme` et `ordre`, totaux par thème — couvre PRF-13, PRF-14-S1, -S2 — vérification : tests Quarkus
+- [ ] 3.3 Préférence de présentation, menu des thèmes, rangement des sources — couvre PRF-13-S1, PRF-14-S3 — vérification : vitest et E2E web puis desktop
+- [ ] 3.4 Mesure de performance — couvre PRF-07 — vérification : campagne consignée
+- [ ] 3.5 Fiches, arc42 et diagrammes — vérification : `node scripts/verifier-docs.mjs`
+
+## 4. Résumé en français
+
+- [ ] 4.1 Production asynchrone, conservation et quotas — couvre IAG-06-S2, -S3, -S5 — vérification : tests Quarkus avec modèle simulé
+- [ ] 4.2 Préférence de contenu et affichage avec mention — couvre IAG-06-S1, -S4 — vérification : vitest
+- [ ] 4.3 Guide d'activation de l'IA, fiche `passerelle-ia` — vérification : `node scripts/verifier-docs.mjs`
+
+## 5. Composition de la gazette
+
+- [ ] 5.1 Composition de journal responsive — couvre AFF-07 — vérification : banc d'accessibilité à 320, 768, 1280 et 1920 px
+- [ ] 5.2 Captures soumises au porteur — vérification : accord du porteur
+
+## 6. Vérifications d'intégration
+
+- [ ] 6.1 `openspec validate enrichir-ma-veille --strict` réussit
+- [ ] 6.2 Parcours E2E complet et recette sur l'installation du porteur
+
+## Matrice de traçabilité
+
+| Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
+|---|---|---|---|---|---|
+| PRF-11 | PRF-11-S1, -S2, -S4 | design.md, DC-1 | 1.1, 1.2 | tests Quarkus et IHM | à écrire |
+| PRF-11 | PRF-11-S3 | design.md | 2.1 | tests Quarkus | à écrire |
+| PRF-12 | PRF-12-S1 à -S3 | design.md, DC-1 | 2.1 | tests Quarkus | à écrire |
+| PRF-13 | PRF-13-S1 à -S3 | design.md « Contrats » | 3.2, 3.3 | tests Quarkus, E2E | à écrire |
+| PRF-14 | PRF-14-S1 à -S3 | design.md D2 | 3.2, 3.3 | tests Quarkus, E2E | à écrire |
+| WEB-08 | WEB-08-S1 à -S4 | design.md « Sécurité » | 3.1 | tests Quarkus | à écrire |
+| IAG-06 | IAG-06-S1 à -S5 | design.md D1, DC-1 | 4.1, 4.2 | tests Quarkus, vitest | à écrire |
+| AFF-06 | AFF-06-S1 | design.md « Composants » | 2.2 | tests de l'IHM | à écrire |
+| AFF-07 | AFF-07-S1 à -S3 | design.md « Composants » | 5.1, 5.2 | banc d'accessibilité | à écrire |
+
+## Workflow follow-up
+
+- Basculer les statuts [PROPOSITION] des fiches selon les preuves obtenues.
+- Archiver uniquement sur demande explicite, puis repointer les liens et exécuter `node scripts/verifier-docs.mjs`.
