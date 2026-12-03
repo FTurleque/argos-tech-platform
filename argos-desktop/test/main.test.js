@@ -214,3 +214,26 @@ test('AUD-DEP-15 : lancée depuis les sources, l’application ne charge pas ele
   const journal = await chargerMain();
   assert.equal(journal.miseAJour, undefined);
 });
+
+test('instance unique : un second lancement quitte sans rien initialiser ni toucher aux réglages du poste', async (contexte) => {
+  const dossierUtilisateur = creerDossierUtilisateur(contexte);
+  // Avec un emballage, une instance qui démarre recopie les adresses dans les réglages du poste (NOT-07-S3).
+  const journal = await chargerMain({ emballes: EMBALLES, dossierUtilisateur, instanceRefusee: true });
+  assert.equal(journal.quitte, true);
+  assert.equal(journal.attentesPret, 0);
+  assert.deepEqual(journal.fenetres, []);
+  assert.deepEqual(journal.zones, []);
+  assert.deepEqual(journal.canauxIpc, []);
+  assert.deepEqual(journal.schemasPrivilegies, []);
+  assert.deepEqual(journal.evenementsApplication, {});
+  assert.equal(systemeFichiers.existsSync(path.join(dossierUtilisateur, 'reglages-poste.json')), false);
+});
+
+test('instance unique : la première instance remet sa fenêtre au premier plan à un second lancement', async () => {
+  const journal = await chargerMain();
+  assert.equal(journal.quitte, false);
+  const [fenetre] = journal.fenetres;
+  assert.equal(fenetre.affichages, undefined);
+  journal.evenementsApplication['second-instance']();
+  assert.equal(fenetre.affichages, 1);
+});
