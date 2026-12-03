@@ -17,8 +17,8 @@
 
 | Acteur | Interaction | Statut |
 |---|---|---|
-| Utilisateur | se connecte, crée son espace, rejoint un espace sur invitation | [PROPOSITION] — ADR-0025 (Accepté) |
-| Administrateur d'espace | invite, attribue et révoque les rôles de son espace | [PROPOSITION] — ADR-0016 |
+| Utilisateur | se connecte, crée son espace, rejoint un espace sur invitation | [EXISTANT] — `api/comptes/PremiereConnexionTest#premiereConnexionCreeLeCompteSansEspace`, `api/comptes/EspacesEtRolesTest#creationDUnEspace`, `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule` ; connexion depuis l'IHM : E2E `e2e/tests/connexion.spec.ts` ; création d'espace et acceptation d'invitation par l'API seulement, sans écran dans `argos-ui` ; ADR-0025 (Accepté) |
+| Administrateur d'espace | invite, attribue et révoque les rôles de son espace | [EXISTANT] — `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule`, `#revocationImmediate`, `api/comptes/EspacesEtRolesTest#administrateurChangeUnRole`, `#gestionDesRolesParUnContributeurInterdite`, par l'API seulement, sans écran dans `argos-ui` ; ADR-0016 (Accepté) |
 | Administrateur plateforme | gère les catalogues et l'exploitation, sans accès implicite aux données des espaces | [PROPOSITION] — arc42 §8.1 |
 | Fournisseur d'identité OIDC (Keycloak) | authentifie les utilisateurs | [DÉCISION] Q-1 — ADR-0008, ADR-0026, ADR-0027 (Acceptés) |
 

@@ -22,7 +22,7 @@ Désigner automatiquement, et seulement eux, les projets concernés par un signa
 |---|---|---|
 | Utilisateur technique, Tech Lead | consultent les impacts de leurs projets | [PROPOSITION] — arc42 §1.3 |
 | Responsable sécurité | évalue les impacts | [PROPOSITION] — arc42 §1.3 |
-| Fournisseur d'IA (via `ai-gateway`) | peut suggérer, jamais décider seul | [PROPOSITION] — ADR-0004, ADR-0013 |
+| Fournisseur d'IA (via `ai-gateway`) | peut suggérer, jamais décider seul | [EXISTANT] — `io.argos.impact.AnalyseComplementaireIa`, désactivée par défaut (`argos.ia.analyse-correlation.active`) ; une suggestion ne crée aucun impact : `chain/CorrelationTest#cor04S1SuggestionIaSansCorrespondanceDeterministe`, `chain/ParcoursIaTest#analyseDeCorrelationNeTransmetQueLesProjetsDeLEspaceEtNeCreeAucunImpact` (fournisseur simulé) ; les suggestions ne sont restituées ni par l'API ni par l'IHM (fiche [`passerelle-ia`](passerelle-ia.md)) ; ADR-0013 (Accepté) ; ADR-0029 (Accepté), qui remplace ADR-0004 |
 
 ## Périmètre et exclusions
 

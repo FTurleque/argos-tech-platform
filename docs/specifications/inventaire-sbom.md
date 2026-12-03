@@ -20,7 +20,7 @@ Répondre de façon fiable à la question « quels composants, et dans quelles v
 
 | Acteur | Interaction | Statut |
 |---|---|---|
-| CI de la branche principale des projets suivis | produit la SBOM CycloneDX | [PROPOSITION] — ADR-0011 |
+| CI de la branche principale des projets suivis | produit la SBOM CycloneDX | [DÉCISION] — ADR-0011 (Accepté), section « Décision » ; cette CI est extérieure à ARGOS et aucune preuve versionnée ne montre sa production sur un projet suivi |
 | GitLab / GitHub (via `scm-connector`) | donne accès aux SBOM et manifestes | [PROPOSITION] — arc42 §5.3 ; baseline v2.3 §2.4 |
 | Utilisateur technique, Tech Lead | consultent l'inventaire et sa fraîcheur | [PROPOSITION] — arc42 §1.3 |
 | Administrateur d'espace | crée les projets de son espace, leur rattache et en détache des dépôts | [PROPOSITION] — INV-12 ; décision du porteur du projet, 2026-11-26 |
