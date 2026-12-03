@@ -20,6 +20,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 
+import org.jboss.logging.Logger;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -33,6 +34,8 @@ import io.vertx.core.Vertx;
  * risque R-12) : les octets sont écrits tels quels sur une connexion TCP de la boucle locale.
  */
 class TransportEpingleReponsesHostilesTest {
+
+    private static final Logger LOG = Logger.getLogger(TransportEpingleReponsesHostilesTest.class);
 
     private static final String BOUCLE_LOCALE = "127.0.0.1";
     private static final String HOTE = "hostile.exemple.test";
@@ -93,7 +96,7 @@ class TransportEpingleReponsesHostilesTest {
                 client.shutdownOutput();
                 client.getInputStream().readAllBytes();
             } catch (IOException connexionCoupee) {
-                // Le client coupe la connexion dès qu'il refuse la réponse.
+                LOG.debugf(connexionCoupee, "connexion coupée : attendu quand le client refuse la réponse");
             }
         }
 
