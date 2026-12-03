@@ -154,6 +154,19 @@ class RecuperateurWebTest {
                 "seule l'adresse publique a été appelée");
     }
 
+    /** WEB-03 : une redirection plus longue que la borne d'une adresse saisie n'est pas suivie. */
+    @Test
+    void redirectionPlusLongueQueLaBorneInterrompue() {
+        String longue = "https://flux.exemple.test/" + "a".repeat(GardeAdresses.LONGUEUR_MAX);
+        TransportSimule transport = new TransportSimule(
+                uri -> uri.getRawPath().length() == 1 ? redirection(longue) : succes("<feed/>"));
+        RecuperationRefusee refus = assertThrows(RecuperationRefusee.class,
+                () -> recuperateur(transport, TAILLE_MAX).recuperer("https://flux.exemple.test/"));
+        assertEquals(Motif.REDIRECTION_INTERDITE, refus.motif());
+        assertEquals(List.of(URI.create("https://flux.exemple.test/")), transport.requetes(),
+                "aucune requête vers l'adresse trop longue");
+    }
+
     @Test
     void redirectionPubliqueSuivieEtNombreDeRedirectionsBorne() {
         TransportSimule suivie = new TransportSimule(uri -> uri.getHost().equals("flux.exemple.test")
