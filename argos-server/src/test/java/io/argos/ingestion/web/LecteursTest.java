@@ -87,6 +87,19 @@ class LecteursTest {
                         <rss version="2.0"><channel><title>&x;</title></channel></rss>"""))).motif());
     }
 
+    /** WEB-03 : l'erreur d'analyse d'un flux ne porte au journal qu'une reprise bornée de ce que le serveur a écrit. */
+    @Test
+    void erreurDAnalyseDUnFluxTronquee() {
+        List<byte[]> contenus = List.of(
+                utf8("﻿<?xml version=\"1.0\" encoding=\"" + "z".repeat(3000) + "\"?><rss version=\"2.0\"/>"),
+                utf8("<rss version=\"2.0\"><" + "z".repeat(900) + "></rss>"));
+        for (byte[] contenu : contenus) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> flux.lire(contenu));
+            assertEquals(Motif.FLUX_INVALIDE, refus.motif());
+            ChaineDesCauses.assertRepriseBornee(refus);
+        }
+    }
+
     @Test
     void pageLueParBlocsEtApercuDuChangement() {
         LecteurPage.Instantane avant = page.lire(utf8("<html><head><title>Notes</title><script>x()</script></head>"

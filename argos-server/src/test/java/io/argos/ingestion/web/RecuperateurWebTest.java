@@ -164,6 +164,59 @@ class RecuperateurWebTest {
                 "seule l'adresse publique a été appelée");
     }
 
+    /** WEB-03 : une redirection plus longue que la borne d'une adresse saisie n'est pas suivie. */
+    @Test
+    void redirectionPlusLongueQueLaBorneInterrompue() {
+        String longue = "https://flux.exemple.test/" + "a".repeat(GardeAdresses.LONGUEUR_MAX);
+        TransportSimule transport = new TransportSimule(
+                uri -> uri.getRawPath().length() == 1 ? redirection(longue) : succes("<feed/>"));
+        RecuperationRefusee refus = assertThrows(RecuperationRefusee.class,
+                () -> recuperateur(transport, TAILLE_MAX).recuperer("https://flux.exemple.test/"));
+        assertEquals(Motif.REDIRECTION_INTERDITE, refus.motif());
+        assertEquals(List.of(URI.create("https://flux.exemple.test/")), transport.requetes(),
+                "aucune requête vers l'adresse trop longue");
+    }
+
+    /** WEB-03 : la borne porte sur l'adresse résolue ; atteinte, la redirection est suivie, d'un caractère de plus non. */
+    @Test
+    void longueurDUneRedirectionRelativeBorneeSurLAdresseResolue() {
+        String racine = "https://flux.exemple.test/";
+        String chemin = "a".repeat(GardeAdresses.LONGUEUR_MAX - racine.length());
+        TransportSimule limite = new TransportSimule(
+                uri -> uri.getRawPath().length() == 1 ? redirection(chemin) : succes("<feed/>"));
+        assertEquals(URI.create(racine + chemin), recuperateur(limite, TAILLE_MAX).recuperer(racine).adresseFinale());
+
+        TransportSimule auDela = new TransportSimule(uri -> redirection(chemin + "a"));
+        assertEquals(Motif.REDIRECTION_INTERDITE, assertThrows(RecuperationRefusee.class,
+                () -> recuperateur(auDela, TAILLE_MAX).recuperer(racine)).motif());
+        assertEquals(1, auDela.destinations.size());
+    }
+
+    /** WEB-03 : l'hôte choisi par {@code Location}, introuvable, privé ou au port refusé, est tronqué au journal. */
+    @Test
+    void hoteDUneRedirectionTronqueDansLeRefus() {
+        String hote = "z".repeat(1900);
+        GardeAdresses.Resolveur prive = nom -> new InetAddress[] {
+            InetAddress.getByName(nom.equals(hote) ? ADRESSE_PRIVEE : ADRESSE_PUBLIQUE) };
+        GardeAdresses.Resolveur introuvable = nom -> {
+            if (nom.equals(hote)) {
+                throw new UnknownHostException(nom);
+            }
+            return new InetAddress[] { InetAddress.getByName(ADRESSE_PUBLIQUE) };
+        };
+        Map<String, GardeAdresses.Resolveur> cas = Map.of(
+                "http://" + hote + ":8081/", prive,
+                "http://" + hote + "/prive", prive,
+                "http://" + hote + "/introuvable", introuvable);
+        cas.forEach((destination, resolveur) -> {
+            TransportSimule transport = new TransportSimule(uri -> redirection(destination));
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class,
+                    () -> recuperateur(transport, resolveur).recuperer("https://flux.exemple.test/"));
+            assertEquals(Motif.REDIRECTION_INTERDITE, refus.motif());
+            ChaineDesCauses.assertRepriseBornee(refus);
+        });
+    }
+
     @Test
     void redirectionPubliqueSuivieEtNombreDeRedirectionsBorne() {
         TransportSimule suivie = new TransportSimule(uri -> uri.getHost().equals("flux.exemple.test")

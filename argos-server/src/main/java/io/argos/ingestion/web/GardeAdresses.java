@@ -17,6 +17,7 @@ import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import io.argos.commun.Conversions;
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
 
 /**
@@ -103,13 +104,14 @@ public class GardeAdresses {
         int port = port(uri);
         boolean exemptee = exceptions.contains(hote + ":" + port);
         if (!exemptee && !portsAutorises.contains(port)) {
-            throw new RecuperationRefusee(motifRefus, "port non autorisé : " + hote + ":" + port);
+            throw new RecuperationRefusee(motifRefus, "port non autorisé : " + journalise(hote) + ":" + port);
         }
         InetAddress[] adresses = resoudre(hote, motifRefus);
         if (!exemptee) {
             for (InetAddress adresse : adresses) {
                 if (interdite(adresse)) {
-                    throw new RecuperationRefusee(motifRefus, "adresse interdite : " + hote + " -> " + adresse.getHostAddress());
+                    throw new RecuperationRefusee(motifRefus,
+                            "adresse interdite : " + journalise(hote) + " -> " + adresse.getHostAddress());
                 }
             }
         }
@@ -121,12 +123,18 @@ public class GardeAdresses {
         try {
             adresses = resolveur.resoudre(hote);
         } catch (UnknownHostException erreur) {
-            throw new RecuperationRefusee(motifRefus, "nom d'hôte introuvable : " + hote, erreur);
+            throw new RecuperationRefusee(motifRefus, "nom d'hôte introuvable : " + journalise(hote),
+                    DefensesReponse.causeBornee(erreur));
         }
         if (adresses == null || adresses.length == 0) {
-            throw new RecuperationRefusee(motifRefus, "nom d'hôte sans adresse : " + hote);
+            throw new RecuperationRefusee(motifRefus, "nom d'hôte sans adresse : " + journalise(hote));
         }
         return adresses;
+    }
+
+    /** Un hôte peut venir d'une redirection, choisi par le serveur distant : le journal n'en reprend que le début. */
+    private static String journalise(String hote) {
+        return Conversions.couper(hote, DefensesReponse.MESSAGE_JOURNALISE_MAX);
     }
 
     /** Contrôle syntaxique : schéma http(s), hôte présent, pas d'identifiants, longueur bornée. */
@@ -135,9 +143,7 @@ public class GardeAdresses {
         if (brute.isEmpty()) {
             throw new RecuperationRefusee(Motif.ADRESSE_INVALIDE, "Adresse obligatoire.");
         }
-        if (brute.length() > LONGUEUR_MAX) {
-            throw new RecuperationRefusee(Motif.ADRESSE_INVALIDE, "Adresse trop longue (" + LONGUEUR_MAX + " caractères au plus).");
-        }
+        exigerLongueurBornee(brute);
         URI uri;
         try {
             uri = new URI(brute).normalize();
@@ -147,13 +153,22 @@ public class GardeAdresses {
         return controler(uri);
     }
 
-    /** Résout une adresse de redirection par rapport à l'adresse courante, puis la contrôle. */
+    /** Une adresse, saisie ou de redirection, compte au plus {@link #LONGUEUR_MAX} caractères. */
+    private static void exigerLongueurBornee(String adresse) {
+        if (adresse.length() > LONGUEUR_MAX) {
+            throw new RecuperationRefusee(Motif.ADRESSE_INVALIDE, "Adresse trop longue (" + LONGUEUR_MAX + " caractères au plus).");
+        }
+    }
+
+    /** Résout une adresse de redirection par rapport à l'adresse courante, puis la contrôle, longueur comprise. */
     static URI redirection(URI courante, String location) {
         if (location == null || location.isBlank()) {
             throw new RecuperationRefusee(Motif.REDIRECTION_INTERDITE, "Redirection sans adresse de destination.");
         }
         try {
-            return controler(courante.resolve(new URI(location.strip())).normalize());
+            URI suivante = courante.resolve(new URI(location.strip())).normalize();
+            exigerLongueurBornee(suivante.toString());
+            return controler(suivante);
         } catch (URISyntaxException | IllegalArgumentException malFormee) {
             throw new RecuperationRefusee(Motif.REDIRECTION_INTERDITE, "Redirection vers une adresse mal formée.");
         } catch (RecuperationRefusee refus) {
