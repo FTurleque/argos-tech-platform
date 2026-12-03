@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.ZipException;
 
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -27,7 +28,7 @@ import io.vertx.core.Vertx;
  * destination de redirection, passe par {@link GardeAdresses} <em>avant</em> toute requête, et la requête
  * part vers une adresse IP issue de ce contrôle, sans nouvelle résolution du nom ({@link TransportEpingle}) ;
  * les redirections sont suivies une à une (au plus {@code argos.veille-web.redirections-max}) ; la durée
- * totale et la taille du contenu sont bornées. Aucune adresse trouvée dans un contenu collecté n'est
+ * totale, la taille des en-têtes et celle du contenu sont bornées. Aucune adresse trouvée dans un contenu collecté n'est
  * jamais récupérée. L'échéance est une durée mesurée sur l'horloge monotone de la JVM
  * ({@code System.nanoTime()}) ; la coupure d'une lecture trop lente passe par la {@link MinuterieCoupure}.
  */
@@ -40,8 +41,8 @@ public class RecuperateurWeb {
     public record Contenu(URI adresseFinale, String typeContenu, byte[] octets) {
     }
 
-    /** Réponse brute d'une requête unique, sans suivi de redirection. */
-    record Reponse(int statut, Optional<String> location, Optional<String> typeContenu, InputStream corps) {
+    /** Réponse brute d'une requête unique, sans suivi de redirection ; {@code codage} est vide sans codage annoncé. */
+    record Reponse(int statut, Optional<String> location, Optional<String> typeContenu, String codage, InputStream corps) {
     }
 
     /**
@@ -50,8 +51,9 @@ public class RecuperateurWeb {
      * @param delai durée totale maximale
      * @param redirectionsMax nombre maximal de redirections suivies
      * @param tailleMax taille maximale du contenu, en octets
+     * @param enTetesMax taille maximale des en-têtes d'une réponse, cumulés, en octets
      */
-    record Bornes(Duration delai, int redirectionsMax, long tailleMax) {
+    record Bornes(Duration delai, int redirectionsMax, long tailleMax, int enTetesMax) {
 
         /** Produit les bornes depuis la configuration de la veille web. */
         @ApplicationScoped
@@ -66,10 +68,13 @@ public class RecuperateurWeb {
             @ConfigProperty(name = "argos.veille-web.taille-max-octets", defaultValue = "2097152")
             long tailleMax;
 
+            @ConfigProperty(name = "argos.veille-web.en-tetes-max-octets", defaultValue = "32768")
+            int enTetesMax;
+
             @Produces
             @Dependent
             Bornes bornes() {
-                return new Bornes(delai, redirectionsMax, tailleMax);
+                return new Bornes(delai, redirectionsMax, tailleMax, enTetesMax);
             }
         }
     }
@@ -104,7 +109,7 @@ public class RecuperateurWeb {
 
     @Inject
     RecuperateurWeb(GardeAdresses garde, Vertx vertx, MinuterieCoupure minuterie, Bornes bornes) {
-        this(garde, new TransportEpingle(vertx, bornes.tailleMax(), Optional.empty()), bornes, minuterie);
+        this(garde, new TransportEpingle(vertx, bornes, Optional.empty()), bornes, minuterie);
     }
 
     RecuperateurWeb(GardeAdresses garde, Transport transport, Bornes bornes, MinuterieCoupure minuterie) {
@@ -153,7 +158,7 @@ public class RecuperateurWeb {
                 fermer(reponse.corps());
                 throw new RecuperationRefusee(Motif.REPONSE_HTTP, "Réponse HTTP " + statut + " de " + courante.hote() + ".");
             }
-            byte[] octets = lire(reponse.corps(), echeance, courante.uri());
+            byte[] octets = lire(reponse, echeance, courante.uri());
             return new Contenu(courante.uri(), reponse.typeContenu().orElse(""), octets);
         }
     }
@@ -180,7 +185,9 @@ public class RecuperateurWeb {
         return reste;
     }
 
-    private byte[] lire(InputStream corps, long echeance, URI uri) {
+    /** Lit le corps décodé d'une réponse de succès, sous la taille maximale et l'échéance. */
+    private byte[] lire(Reponse reponse, long echeance, URI uri) {
+        InputStream corps = reponse.corps();
         if (corps == null) {
             return new byte[0];
         }
@@ -193,24 +200,13 @@ public class RecuperateurWeb {
             coupeeALEcheance.set(true);
             fermer(corps);
         }, Duration.ofNanos(echeance - System.nanoTime()));
-        try (InputStream flux = corps; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            byte[] tampon = new byte[TAMPON_OCTETS];
-            long total = 0;
-            int octetsLus;
-            while ((octetsLus = flux.read(tampon)) != -1) {
-                total += octetsLus;
-                if (total > tailleMax) {
-                    throw new RecuperationRefusee(Motif.CONTENU_TROP_VOLUMINEUX,
-                            "Contenu de " + uri.getHost() + " supérieur à " + tailleMax + " octets.");
-                }
-                if (System.nanoTime() - echeance > 0) {
-                    throw new RecuperationRefusee(Motif.DELAI_DEPASSE, "Délai dépassé pour " + uri.getHost() + ".");
-                }
-                out.write(tampon, 0, octetsLus);
-            }
-            return out.toByteArray();
+        try (InputStream brut = corps;
+                InputStream flux = DecodageContenu.decoder(brut, reponse.codage(), uri.getHost())) {
+            return lireBorne(flux, echeance, uri);
         } catch (HttpTimeoutException erreur) {
             throw new RecuperationRefusee(Motif.DELAI_DEPASSE, "Délai dépassé pour " + uri.getHost() + ".", erreur);
+        } catch (ZipException erreur) {
+            throw new RecuperationRefusee(Motif.REPONSE_HTTP, "Contenu gzip illisible de " + uri.getHost() + ".", erreur);
         } catch (IOException erreur) {
             if (coupeeALEcheance.get() || System.nanoTime() - echeance >= 0) {
                 throw new RecuperationRefusee(Motif.DELAI_DEPASSE, "Délai dépassé pour " + uri.getHost() + ".", erreur);
@@ -219,6 +215,26 @@ public class RecuperateurWeb {
         } finally {
             coupure.cancel(false);
         }
+    }
+
+    /** Copie le flux en mémoire ; refuse un contenu au-delà de la taille maximale ou lu après l'échéance. */
+    private byte[] lireBorne(InputStream flux, long echeance, URI uri) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] tampon = new byte[TAMPON_OCTETS];
+        long total = 0;
+        int octetsLus;
+        while ((octetsLus = flux.read(tampon)) != -1) {
+            total += octetsLus;
+            if (total > tailleMax) {
+                throw new RecuperationRefusee(Motif.CONTENU_TROP_VOLUMINEUX,
+                        "Contenu de " + uri.getHost() + " supérieur à " + tailleMax + " octets.");
+            }
+            if (System.nanoTime() - echeance > 0) {
+                throw new RecuperationRefusee(Motif.DELAI_DEPASSE, "Délai dépassé pour " + uri.getHost() + ".");
+            }
+            out.write(tampon, 0, octetsLus);
+        }
+        return out.toByteArray();
     }
 
     private static void fermer(InputStream corps) {

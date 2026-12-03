@@ -37,12 +37,17 @@ import io.vertx.core.net.TrustOptions;
  * {@link DestinationControlee} et ne fait aucune résolution DNS. Le nom d'hôte d'origine porte l'en-tête
  * {@code Host}, l'indication SNI et la vérification du certificat (identification HTTPS du point de terminaison).
  *
+ * <p>Les réponses informatives et les messages d'erreur nés des octets du serveur sont bornés par
+ * {@link DefensesReponse}.
+ *
  * <p>Les adresses IP sont essayées dans l'ordre de la résolution contrôlée, la suivante seulement quand la connexion
  * à la précédente n'est pas établie (connexion refusée, hôte sans route, ou part du délai accordée à l'adresse
- * épuisée), dans le délai global de la récupération (décision D3), mesuré sur l'horloge monotone de la JVM. Le corps
- * est lu en entier dans ce délai, au plus jusqu'à {@code tailleMax + 1} octets, puis la connexion est coupée : la
- * récupération constate le dépassement. À l'échéance, que la connexion soit établie ou non, la requête est abandonnée,
- * y compris si elle s'ouvre après, et le transport lève {@link HttpTimeoutException}.
+ * épuisée), dans le délai global de la récupération (décision D3), mesuré sur l'horloge monotone de la JVM. Une réponse
+ * dont les en-têtes cumulés dépassent {@link RecuperateurWeb.Bornes#enTetesMax()} est une erreur d'entrée-sortie. Le
+ * corps est lu en entier dans ce délai, au plus jusqu'à {@code tailleMax + 1} octets, puis la connexion est coupée : la
+ * récupération constate le dépassement. Le corps est rendu tel que reçu, avec son codage ({@link DecodageContenu}).
+ * À l'échéance, que la connexion soit établie ou non, la requête est abandonnée, y compris si elle s'ouvre après, et le
+ * transport lève {@link HttpTimeoutException}.
  */
 final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable {
 
@@ -59,18 +64,23 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
 
     /**
      * @param vertx instance Vert.x qui porte le client
-     * @param tailleMax taille maximale du contenu, en octets
+     * @param bornes tailles maximales du contenu et des en-têtes d'une réponse
      * @param confiance certificats de confiance ; à défaut, ceux de la JVM
      */
-    TransportEpingle(Vertx vertx, long tailleMax, Optional<TrustOptions> confiance) {
+    TransportEpingle(Vertx vertx, RecuperateurWeb.Bornes bornes, Optional<TrustOptions> confiance) {
         HttpClientOptions options = new HttpClientOptions()
+                .setMaxHeaderSize(bornes.enTetesMax())
                 .setKeepAlive(false)
                 .setVerifyHost(true)
                 .setForceSni(true)
+                // Netty ne décompresse rien : il le ferait sur la boucle d'événements, hors de la taille maximale et de
+                // l'échéance. DecodageContenu s'en charge à la lecture, sur le fil appelant.
                 .setTryUseCompression(false);
         confiance.ifPresent(options::setTrustOptions);
-        this.client = vertx.createHttpClient(options);
-        this.tailleMax = tailleMax;
+        this.client = vertx.httpClientBuilder().with(options)
+                .withConnectHandler(DefensesReponse::journaliserErreurs)
+                .build();
+        this.tailleMax = bornes.tailleMax();
     }
 
     @Override
@@ -163,7 +173,8 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
                 .setURI(destination.cheminEtRequete())
                 .setConnectTimeout(connexionMs)
                 .putHeader(HttpHeaders.USER_AGENT, RecuperateurWeb.AGENT)
-                .putHeader(HttpHeaders.ACCEPT, TYPES_ACCEPTES);
+                .putHeader(HttpHeaders.ACCEPT, TYPES_ACCEPTES)
+                .putHeader(HttpHeaders.ACCEPT_ENCODING, DecodageContenu.CODAGE_ACCEPTE);
     }
 
     /** Rappel d'ouverture : envoie la requête ouverte, sauf si l'appelant a déjà abandonné la réponse. */
@@ -182,6 +193,7 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
             ouverte.reset();
             return;
         }
+        DefensesReponse.limiterReponsesInformatives(ouverte, resultat);
         ouverte.send().onComplete(envoi -> {
             if (envoi.failed()) {
                 resultat.completeExceptionally(envoi.cause());
@@ -207,12 +219,24 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
             abandonner(resultat, requete);
             throw interruption;
         } catch (ExecutionException echec) {
-            Throwable cause = echec.getCause();
-            if (cause instanceof IOException entreeSortie) {
-                throw entreeSortie;
-            }
-            throw new IOException("échec de la requête vers " + destination.hote() + " : " + cause.getMessage(), cause);
+            throw erreurDeRequete(destination.hote(), echec.getCause());
         }
+    }
+
+    /**
+     * Erreur d'entrée-sortie d'une requête en échec. Un échec de connexion est rendu tel quel, pour l'essai de l'adresse
+     * suivante ; toute autre cause peut porter des octets du serveur distant et passe par
+     * {@link DefensesReponse#causeBornee}.
+     */
+    private static IOException erreurDeRequete(String hote, Throwable cause) {
+        if (cause instanceof EchecConnexion echecConnexion) {
+            return echecConnexion;
+        }
+        Throwable bornee = DefensesReponse.causeBornee(cause);
+        if (bornee instanceof IOException entreeSortie) {
+            return entreeSortie;
+        }
+        return new IOException("échec de la requête vers " + hote + " : " + bornee.getMessage(), bornee);
     }
 
     /** Accumule le corps jusqu'à {@code tailleMax + 1} octets, puis rend la réponse. */
@@ -223,6 +247,7 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
         Runnable terminer = () -> resultat.complete(new RecuperateurWeb.Reponse(reponse.statusCode(),
                 Optional.ofNullable(reponse.getHeader(HttpHeaders.LOCATION)),
                 Optional.ofNullable(reponse.getHeader(HttpHeaders.CONTENT_TYPE)),
+                String.join(", ", reponse.headers().getAll(HttpHeaders.CONTENT_ENCODING)),
                 new ByteArrayInputStream(corps.getBytes())));
         reponse.exceptionHandler(resultat::completeExceptionally);
         reponse.handler(morceau -> {

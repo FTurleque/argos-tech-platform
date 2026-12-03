@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
@@ -73,6 +74,19 @@ class LecteursTest {
                 () -> flux.lire(utf8("""
                         <?xml version="1.0"?><!DOCTYPE rss [<!ENTITY x SYSTEM "file:///etc/passwd">]>
                         <rss version="2.0"><channel><title>&x;</title></channel></rss>"""))).motif());
+    }
+
+    /** WEB-03 : l'erreur d'analyse d'un flux ne porte au journal qu'une reprise bornée de ce que le serveur a écrit. */
+    @Test
+    void erreurDAnalyseDUnFluxTronquee() {
+        List<byte[]> contenus = List.of(
+                utf8("﻿<?xml version=\"1.0\" encoding=\"" + "z".repeat(3000) + "\"?><rss version=\"2.0\"/>"),
+                utf8("<rss version=\"2.0\"><" + "z".repeat(900) + "></rss>"));
+        for (byte[] contenu : contenus) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> flux.lire(contenu));
+            assertEquals(Motif.FLUX_INVALIDE, refus.motif());
+            ChaineDesCauses.assertRepriseBornee(refus);
+        }
     }
 
     @Test

@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.InetAddress;
@@ -16,17 +17,20 @@ import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
+import java.util.zip.GZIPOutputStream;
 
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
+import io.argos.testsupport.ProprietesApplication;
 
 /**
  * Récupération bornée (WEB-03, WEB-07) : aucune requête vers une adresse interdite, redirections vérifiées une à
@@ -44,7 +48,9 @@ class RecuperateurWebTest {
     private static final String BOUCLE_LOCALE = "127.0.0.1";
     private static final String ADRESSE_PRIVEE = "192.168.1.10";
     private static final long TAILLE_MAX = 1000;
+    private static final int MEMBRES_VIDES = 100_000;
     private static final int REDIRECTIONS_MAX = 3;
+    private static final int EN_TETES_MAX = 32_768;
     private static final long MUET_ATTENTE_MAX_SECONDES = 30;
     private static final long DUREE_MAX_NANOS = TimeUnit.SECONDS.toNanos(10);
 
@@ -73,12 +79,12 @@ class RecuperateurWebTest {
     }
 
     private static RecuperateurWeb.Reponse succes(String corps) {
-        return new RecuperateurWeb.Reponse(200, Optional.empty(), Optional.of("application/atom+xml"),
+        return new RecuperateurWeb.Reponse(200, Optional.empty(), Optional.of("application/atom+xml"), "",
                 new ByteArrayInputStream(corps.getBytes(StandardCharsets.UTF_8)));
     }
 
     private static RecuperateurWeb.Reponse redirection(String location) {
-        return new RecuperateurWeb.Reponse(302, Optional.of(location), Optional.empty(), InputStream.nullInputStream());
+        return new RecuperateurWeb.Reponse(302, Optional.of(location), Optional.empty(), "", InputStream.nullInputStream());
     }
 
     private static RecuperateurWeb recuperateur(TransportSimule transport, long tailleMax) {
@@ -100,7 +106,7 @@ class RecuperateurWebTest {
     }
 
     private static RecuperateurWeb.Bornes bornes(long tailleMax) {
-        return new RecuperateurWeb.Bornes(Duration.ofSeconds(1), REDIRECTIONS_MAX, tailleMax);
+        return new RecuperateurWeb.Bornes(Duration.ofSeconds(1), REDIRECTIONS_MAX, tailleMax, EN_TETES_MAX);
     }
 
     private static List<String> adressesIp(DestinationControlee destination) {
@@ -148,6 +154,59 @@ class RecuperateurWebTest {
                 "seule l'adresse publique a été appelée");
     }
 
+    /** WEB-03 : une redirection plus longue que la borne d'une adresse saisie n'est pas suivie. */
+    @Test
+    void redirectionPlusLongueQueLaBorneInterrompue() {
+        String longue = "https://flux.exemple.test/" + "a".repeat(GardeAdresses.LONGUEUR_MAX);
+        TransportSimule transport = new TransportSimule(
+                uri -> uri.getRawPath().length() == 1 ? redirection(longue) : succes("<feed/>"));
+        RecuperationRefusee refus = assertThrows(RecuperationRefusee.class,
+                () -> recuperateur(transport, TAILLE_MAX).recuperer("https://flux.exemple.test/"));
+        assertEquals(Motif.REDIRECTION_INTERDITE, refus.motif());
+        assertEquals(List.of(URI.create("https://flux.exemple.test/")), transport.requetes(),
+                "aucune requête vers l'adresse trop longue");
+    }
+
+    /** WEB-03 : la borne porte sur l'adresse résolue ; atteinte, la redirection est suivie, d'un caractère de plus non. */
+    @Test
+    void longueurDUneRedirectionRelativeBorneeSurLAdresseResolue() {
+        String racine = "https://flux.exemple.test/";
+        String chemin = "a".repeat(GardeAdresses.LONGUEUR_MAX - racine.length());
+        TransportSimule limite = new TransportSimule(
+                uri -> uri.getRawPath().length() == 1 ? redirection(chemin) : succes("<feed/>"));
+        assertEquals(URI.create(racine + chemin), recuperateur(limite, TAILLE_MAX).recuperer(racine).adresseFinale());
+
+        TransportSimule auDela = new TransportSimule(uri -> redirection(chemin + "a"));
+        assertEquals(Motif.REDIRECTION_INTERDITE, assertThrows(RecuperationRefusee.class,
+                () -> recuperateur(auDela, TAILLE_MAX).recuperer(racine)).motif());
+        assertEquals(1, auDela.destinations.size());
+    }
+
+    /** WEB-03 : l'hôte choisi par {@code Location}, introuvable, privé ou au port refusé, est tronqué au journal. */
+    @Test
+    void hoteDUneRedirectionTronqueDansLeRefus() {
+        String hote = "z".repeat(1900);
+        GardeAdresses.Resolveur prive = nom -> new InetAddress[] {
+            InetAddress.getByName(nom.equals(hote) ? ADRESSE_PRIVEE : ADRESSE_PUBLIQUE) };
+        GardeAdresses.Resolveur introuvable = nom -> {
+            if (nom.equals(hote)) {
+                throw new UnknownHostException(nom);
+            }
+            return new InetAddress[] { InetAddress.getByName(ADRESSE_PUBLIQUE) };
+        };
+        Map<String, GardeAdresses.Resolveur> cas = Map.of(
+                "http://" + hote + ":8081/", prive,
+                "http://" + hote + "/prive", prive,
+                "http://" + hote + "/introuvable", introuvable);
+        cas.forEach((destination, resolveur) -> {
+            TransportSimule transport = new TransportSimule(uri -> redirection(destination));
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class,
+                    () -> recuperateur(transport, resolveur).recuperer("https://flux.exemple.test/"));
+            assertEquals(Motif.REDIRECTION_INTERDITE, refus.motif());
+            ChaineDesCauses.assertRepriseBornee(refus);
+        });
+    }
+
     @Test
     void redirectionPubliqueSuivieEtNombreDeRedirectionsBorne() {
         TransportSimule suivie = new TransportSimule(uri -> uri.getHost().equals("flux.exemple.test")
@@ -174,10 +233,54 @@ class RecuperateurWebTest {
                 () -> recuperateur(gros, TAILLE_MAX).recuperer("https://flux.exemple.test/")).motif());
     }
 
+    /** WEB-03 : la borne des en-têtes vaut 32 Kio par défaut, et le producteur la transmet au transport. */
+    @Test
+    void borneDesEnTetesConfiguree() {
+        assertEquals(String.valueOf(EN_TETES_MAX),
+                ProprietesApplication.parDefaut("argos.veille-web.en-tetes-max-octets"));
+        RecuperateurWeb.Bornes.Producteur producteur = new RecuperateurWeb.Bornes.Producteur();
+        producteur.enTetesMax = EN_TETES_MAX;
+        assertEquals(EN_TETES_MAX, producteur.bornes().enTetesMax());
+    }
+
+    /** Les membres d'un gzip concaténé sont tous lus. */
+    @Test
+    void membresGzipConcatenesTousLus() throws IOException {
+        byte[] concatenes = membres("<feed>", "</feed>");
+        TransportSimule transport = new TransportSimule(uri -> enGzip(concatenes));
+        assertArrayEquals("<feed></feed>".getBytes(StandardCharsets.UTF_8),
+                recuperateur(transport, TAILLE_MAX).recuperer("https://flux.exemple.test/").octets());
+    }
+
+    /** Une suite de membres vides est un refus typé, pas un débordement de pile. */
+    @Test
+    void membresGzipVidesEnSerieRefuses() throws IOException {
+        byte[] vides = membres(Collections.nCopies(MEMBRES_VIDES, "").toArray(String[]::new));
+        TransportSimule transport = new TransportSimule(uri -> enGzip(vides));
+        assertEquals(Motif.REPONSE_HTTP, assertThrows(RecuperationRefusee.class,
+                () -> recuperateur(transport, vides.length).recuperer("https://flux.exemple.test/")).motif());
+    }
+
+    /** Un membre gzip par texte, les uns à la suite des autres. */
+    private static byte[] membres(String... textes) throws IOException {
+        ByteArrayOutputStream flux = new ByteArrayOutputStream();
+        for (String texte : textes) {
+            try (GZIPOutputStream membre = new GZIPOutputStream(flux)) {
+                membre.write(texte.getBytes(StandardCharsets.UTF_8));
+            }
+        }
+        return flux.toByteArray();
+    }
+
+    private static RecuperateurWeb.Reponse enGzip(byte[] corps) {
+        return new RecuperateurWeb.Reponse(200, Optional.empty(), Optional.of("application/atom+xml"), "gzip",
+                new ByteArrayInputStream(corps));
+    }
+
     @Test
     void reponseHttpEnErreurRefusee() {
         TransportSimule absent = new TransportSimule(uri -> new RecuperateurWeb.Reponse(404, Optional.empty(),
-                Optional.empty(), InputStream.nullInputStream()));
+                Optional.empty(), "", InputStream.nullInputStream()));
         assertEquals(Motif.REPONSE_HTTP, assertThrows(RecuperationRefusee.class,
                 () -> recuperateur(absent, TAILLE_MAX).recuperer("https://flux.exemple.test/")).motif());
     }
@@ -207,7 +310,7 @@ class RecuperateurWebTest {
             }
         };
         TransportSimule silencieux = new TransportSimule(uri -> new RecuperateurWeb.Reponse(200, Optional.empty(),
-                Optional.of("application/atom+xml"), muet));
+                Optional.of("application/atom+xml"), "", muet));
         long debut = System.nanoTime();
         assertEquals(Motif.DELAI_DEPASSE, assertThrows(RecuperationRefusee.class,
                 () -> recuperateur(silencieux, TAILLE_MAX).recuperer("https://flux.exemple.test/")).motif());
