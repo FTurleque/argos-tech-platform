@@ -5,7 +5,8 @@
 // Usage : node scripts/verifier-nommage.mjs [--racine dossier] [fichier…]
 //   sans argument : fichiers .java, .ts, .vue, .js et .mjs suivis par Git (git ls-files), hors
 //   node_modules, dist, target, e2e/resultats et fichiers générés.
-//   --racine : les fichiers nommés se lisent sous ce dossier (autre copie de travail), sans rien y exécuter.
+//   --racine : les fichiers nommés se lisent sous ce dossier (autre copie de travail), sans rien y exécuter ; le
+//   dossier et au moins un fichier sont obligatoires.
 // Déclarations contrôlées :
 //   - Java : types (class, record, interface, enum, @interface), méthodes, variables locales et champs
 //     (`Type nom =` ou `;`, déclarateurs multiples `int a = 1, b;` compris), paramètres de méthode, de
@@ -21,7 +22,7 @@
 // d'objets et d'interfaces (contrats JSON), `id`, paramètres de type générique, liste blanche ci-dessous.
 // Un élément public au nom court qui relève d'un contrat (propriété JSON, accesseur de record exposé
 // par l'API) n'est pas renommé : il va dans la liste blanche, avec sa raison.
-// Code de sortie : 0 sans violation, 1 sinon (liste fichier:ligne:nom).
+// Code de sortie : 0 sans violation, 1 sinon (liste fichier:ligne:nom), 2 si « --racine » est incomplet.
 // Analyseurs : scripts/nommage/ (masquage des littéraux, outils communs, JavaScript, Java, Vue).
 
 import { existsSync, readFileSync } from 'node:fs';
@@ -136,8 +137,23 @@ function entreesInutiles(fichiers) {
       .some(({ nom }) => nom === entree.nom));
 }
 
+/** Une ligne d'erreur par entrée de la liste blanche sans objet, puis par violation. */
+function signalerErreurs(inutiles, violations) {
+  for (const { fichier, nom } of inutiles) {
+    console.error(`ERREUR liste blanche : ${fichier}:${nom} ne correspond plus à aucune déclaration`);
+  }
+  for (const { fichier, ligne, nom, terme } of violations) {
+    console.error(`ERREUR ${fichier}:${ligne}:${nom} — ${motifViolation(nom, terme)}`);
+  }
+}
+
 function principal(arguments_) {
   const { racine, dossier, demandes } = lireArguments(arguments_);
+  // Sans fichier, la liste viendrait de ce dépôt et serait lue sous l'autre racine.
+  if (arguments_[0] === '--racine' && demandes.length === 0) {
+    console.error('--racine exige un dossier et au moins un fichier.');
+    return 2;
+  }
   const fichiers = demandes.length > 0
     ? demandes.map((fichier) => relative(racine, resolve(dossier, fichier)).split(sep).join('/'))
     : fichiersSuivis();
@@ -151,12 +167,7 @@ function principal(arguments_) {
   }
   // Sur tout le dépôt, une entrée de la liste blanche qui ne sert plus est une erreur : la liste reste minimale.
   const inutiles = demandes.length > 0 ? [] : entreesInutiles(fichiers);
-  for (const { fichier, nom } of inutiles) {
-    console.error(`ERREUR liste blanche : ${fichier}:${nom} ne correspond plus à aucune déclaration`);
-  }
-  for (const { fichier, ligne, nom, terme } of violations) {
-    console.error(`ERREUR ${fichier}:${ligne}:${nom} — ${motifViolation(nom, terme)}`);
-  }
+  signalerErreurs(inutiles, violations);
   const bilan = `${analyses} fichiers analysés, ${violations.length} violation(s), ${LISTE_BLANCHE.length} exception(s) en liste blanche.`;
   process.stdout.write(`${bilan}\n`);
   return violations.length + inutiles.length === 0 ? 0 : 1;

@@ -5,7 +5,7 @@ garde ses réglages : ce guide les aligne sur ceux du royaume livré
 ([`argos-realm.json`](../../deploiement/keycloak/argos-realm.json), résumé dans
 [Royaume déjà importé](synology-et-pc.md#royaume-déjà-importé)). Une installation neuve n'a rien à régler.
 
-Les captures viennent de Keycloak 26.7.4, console en anglais, pour une instance ouverte sur `http://localhost:8088`.
+Les captures viennent de Keycloak 26.7.4 (relevé du 2026-12-03), console en anglais, pour une instance ouverte sur `http://localhost:8088`.
 
 ## Avant de commencer
 

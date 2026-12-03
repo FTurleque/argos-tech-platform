@@ -15,6 +15,8 @@ import { pathToFileURL } from 'node:url';
 import { RACINE, branchePrincipale, git, lignesGit } from '../lib/depot.mjs';
 
 const MIGRATIONS = 'argos-server/src/main/resources/db/migration/';
+// Documentation, NOTICE et sources des versions qu'ils recopient.
+const SOURCES_DOCUMENTAIRES = /^(docs|openspec)\/|(^|\/)(README\.md|NOTICE|Dockerfile|package-lock\.json|pom\.xml|compose[.\w]*\.yaml)$/;
 const LIGNES_AFFICHEES = 80;
 const TAMPON_MAXIMAL = 256 * 1024 * 1024;
 
@@ -30,7 +32,7 @@ export const CONTROLES = [
     commandes: ['sh scripts/essai-garde-version-base.sh'] },
   { nom: 'royaume', concerne: (chemin) => chemin.startsWith('deploiement/keycloak/'),
     commandes: ['node scripts/verifier-royaume.mjs'] },
-  { nom: 'documentation', concerne: (chemin) => /^(docs|openspec)\/|(^|\/)README\.md$/.test(chemin),
+  { nom: 'documentation', concerne: (chemin) => SOURCES_DOCUMENTAIRES.test(chemin),
     commandes: ['node scripts/verifier-docs.mjs'] },
   { nom: 'outils-claude',
     concerne: (chemin) => /^(\.claude\/(hooks|scripts|lib)|scripts\/nommage)\/.*\.mjs$|^scripts\/verifier-nommage\.mjs$/.test(chemin),

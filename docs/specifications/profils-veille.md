@@ -22,10 +22,10 @@ Un profil n'est pas un rôle : il ne donne aucun droit (ADR-0016, PRF-05).
 | Acteur | Interaction | Statut |
 |---|---|---|
 | Utilisateur | active un ou plusieurs profils | [EXISTANT] — `#/veille/profils`, `PreferencesResourceTest`, E2E `e2e/tests/veille.spec.ts` |
-| Administrateur d'espace | propose des profils par défaut à son équipe | [PROPOSITION] |
+| Administrateur d'espace | propose des profils par défaut à son équipe | [DÉCISION] — ADR-0024 (Accepté), point 2 ; non réalisé : seuls les profils par défaut de la plateforme existent (`argos.preferences.profils-par-defaut`) |
 | Administrateur plateforme | publie un profil au catalogue | [EXISTANT] — par configuration (`argos.catalogue.profils.manifestes`), `ProfilDemonstrationTest` |
 | Expert métier | valide les éléments soumis à garde-fou | [EXISTANT] — ADR-0030 (remplace ADR-0018) ; `VeilleProfilsTest#prf06S2FicheValidee` |
-| DPO | revoit tout profil concernant des personnes | [PROPOSITION] — ADR-0024 |
+| DPO | revoit tout profil concernant des personnes | [DÉCISION] — ADR-0024 (Accepté), point 8, qui l'énonce pour les packs `artiste`, `comedien` et `politique` |
 
 ## Périmètre et exclusions
 
@@ -35,8 +35,8 @@ Inclus : catalogue, profils actifs, union des veilles, deux profils initiaux, aj
 
 | Profil | Sources | Objets suivis | Rapprochement | Garde-fous | Statut |
 |---|---|---|---|---|---|
-| `developpeur` | OSV, NVD, KEV, EPSS, CERT-FR, éditeurs, endoflife.date | projets, composants (SBOM, PURL) | PURL + plage de versions, déterministe | IA sans décision d'impact | [PROPOSITION] — ADR-0010 à ADR-0013 |
-| `expert-metier` | Légifrance, net-entreprises, BOSS, DGCL, DGAFP, caisses de retraite | domaines métier, modules produits | nature, NOR, codes modifiés, dictionnaire métier | validation par l'expert avant diffusion ; aucun avis juridique | [PROPOSITION] — ADR-0018 (remplacé par ADR-0030) |
+| `developpeur` | OSV, NVD, KEV, EPSS, CERT-FR, éditeurs, endoflife.date | projets, composants (SBOM, PURL) | PURL + plage de versions, déterministe | IA sans décision d'impact | [EXISTANT] au catalogue (`argos-server/src/main/resources/catalog/profils/developpeur.json`, `CatalogueProfilsTest`) — ADR-0010, ADR-0011, ADR-0013 (Acceptés) ; ADR-0012 (Proposé) |
+| `expert-metier` | Légifrance, net-entreprises, BOSS, DGCL, DGAFP, caisses de retraite | domaines métier, modules produits | nature, NOR, codes modifiés, dictionnaire métier | validation par l'expert avant diffusion ; aucun avis juridique | [EXISTANT] au catalogue (`argos-server/src/main/resources/catalog/profils/expert-metier.json`, `CatalogueProfilsTest`), stratégie sans implémentation — ADR-0030 (Accepté), qui remplace ADR-0018 |
 
 ### Manifeste de profil
 
