@@ -1,5 +1,6 @@
 package io.argos.ingestion.web;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -14,6 +15,7 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
@@ -40,8 +42,12 @@ class TransportEpingleReponsesHostilesTest {
     private static final String BOUCLE_LOCALE = "127.0.0.1";
     private static final String HOTE = "hostile.exemple.test";
     private static final String REPONSE_FINALE = "HTTP/1.1 200 OK\r\nContent-Length: 2\r\nConnection: close\r\n\r\nok";
-    private static final String REPONSE_ANTICIPEE = "HTTP/1.1 103 Early Hints\r\n\r\n";
-    private static final int REPONSES_ANTICIPEES = 1000;
+    private static final String INDICATIONS_ANTICIPEES = "HTTP/1.1 103 Early Hints\r\nLink: </style.css>\r\n\r\n";
+    private static final String POURSUITE = "HTTP/1.1 100 Continue\r\n\r\n";
+    private static final int REPONSES_SANS_FIN = 1000;
+    /** Décisions du porteur du 2026-12-03 : 5 réponses 1xx au plus, 200 caractères d'un message distant. */
+    private static final int INFORMATIVES_MAX = 5;
+    private static final int MESSAGE_MAX = 200;
     private static final int VALEUR_DISTANTE_OCTETS = 30_000;
     private static final long TAILLE_MAX = 1000;
     private static final int EN_TETES_MAX = 32_768;
@@ -115,45 +121,76 @@ class TransportEpingleReponsesHostilesTest {
         }
     }
 
-    /** Longueur cumulée des messages d'un refus et de toutes ses causes, tels que le journal les écrit. */
-    private static int longueurJournalisee(Throwable erreur) {
-        int longueur = 0;
+    /** Messages d'un refus et de toutes ses causes, tels que le journal les écrit. */
+    private static List<String> messagesJournalises(Throwable erreur) {
+        List<String> messages = new ArrayList<>();
         for (Throwable cause = erreur; cause != null; cause = cause.getCause()) {
-            longueur += String.valueOf(cause.getMessage()).length();
+            messages.add(String.valueOf(cause.getMessage()));
         }
-        return longueur;
+        return messages;
     }
 
-    /** WEB-03 : la valeur d'en-tête choisie par le serveur distant n'est pas recopiée en entier dans le journal. */
+    private static String contentLengthIllisible() {
+        return "HTTP/1.1 200 OK\r\nContent-Length: " + "z".repeat(VALEUR_DISTANTE_OCTETS) + "\r\n\r\n";
+    }
+
+    /** WEB-03 : la valeur choisie par le serveur distant est tronquée dans le refus, qui garde la nature de l'erreur. */
     @Test
-    void valeurDEnTeteDistanteNonRecopieeDansLeRefus() throws IOException {
-        String valeur = "z".repeat(VALEUR_DISTANTE_OCTETS);
-        try (ServeurBrut serveur = new ServeurBrut("HTTP/1.1 200 OK\r\nContent-Length: " + valeur + "\r\n\r\n")) {
+    void valeurDEnTeteDistanteTronqueeDansLeRefus() throws IOException {
+        try (ServeurBrut serveur = new ServeurBrut(contentLengthIllisible())) {
             RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperer(serveur));
             assertEquals(Motif.ERREUR_RESEAU, refus.motif());
-            assertTrue(longueurJournalisee(refus) < VALEUR_DISTANTE_OCTETS / 10,
-                    () -> "longueur des messages du refus et de ses causes : " + longueurJournalisee(refus));
+            List<String> messages = messagesJournalises(refus);
+            assertTrue(messages.stream().noneMatch(message -> message.contains("z".repeat(MESSAGE_MAX))),
+                    messages::toString);
+            assertTrue(messages.get(messages.size() - 1)
+                    .startsWith("java.lang.IllegalArgumentException : Content-Length value is not a number: zzz"),
+                    messages::toString);
         }
     }
 
-    /** WEB-03 : le client HTTP n'écrit pas non plus la valeur dans le journal du serveur. */
+    /**
+     * WEB-03 : le client HTTP n'écrit pas non plus les octets distants au journal du serveur, que l'erreur porte sur les
+     * en-têtes ou sur les en-têtes de fin, lus après le début de la réponse.
+     */
     @Test
     void valeurDEnTeteDistanteAbsenteDuJournalDuClientHttp() throws IOException {
-        String valeur = "z".repeat(VALEUR_DISTANTE_OCTETS);
-        try (JournalCapture journal = JournalCapture.demarrer();
-                ServeurBrut serveur = new ServeurBrut("HTTP/1.1 200 OK\r\nContent-Length: " + valeur + "\r\n\r\n")) {
-            assertThrows(RecuperationRefusee.class, () -> recuperer(serveur));
-            assertFalse(journal.contient("z".repeat(VALEUR_DISTANTE_OCTETS / 10)), "valeur distante au journal");
+        String nomInvalide = "z".repeat(VALEUR_DISTANTE_OCTETS) + "\u0001: a\r\n\r\n";
+        List<String> reponses = List.of(
+                contentLengthIllisible(),
+                "HTTP/1.1 200 OK\r\n" + nomInvalide,
+                "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n" + nomInvalide);
+        for (String reponse : reponses) {
+            try (JournalCapture journal = JournalCapture.demarrer(); ServeurBrut serveur = new ServeurBrut(reponse)) {
+                assertThrows(RecuperationRefusee.class, () -> recuperer(serveur));
+                assertFalse(journal.contient("z".repeat(MESSAGE_MAX)), "valeur distante au journal");
+            }
         }
     }
 
-    /** WEB-03 : un serveur qui enchaîne les réponses 1xx est refusé. */
+    /** WEB-03 : cinq réponses 1xx précèdent la réponse sans l'empêcher d'être lue. */
     @Test
-    void reponsesAnticipeesSansFinRefusees() throws IOException {
-        String reponse = REPONSE_ANTICIPEE.repeat(REPONSES_ANTICIPEES) + REPONSE_FINALE;
-        try (ServeurBrut serveur = new ServeurBrut(reponse)) {
-            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperer(serveur));
-            assertEquals(Motif.ERREUR_RESEAU, refus.motif());
+    void reponsesInformativesSousLaBorneAcceptees() throws IOException {
+        for (String informative : List.of(INDICATIONS_ANTICIPEES, POURSUITE)) {
+            try (ServeurBrut serveur = new ServeurBrut(informative.repeat(INFORMATIVES_MAX) + REPONSE_FINALE)) {
+                assertArrayEquals("ok".getBytes(StandardCharsets.UTF_8), recuperer(serveur).octets());
+            }
+        }
+    }
+
+    /** WEB-03 : la sixième réponse 1xx, 103 et 100 comptées ensemble, est refusée, comme une suite sans fin. */
+    @Test
+    void reponsesInformativesAuDelaDeLaBorneRefusees() throws IOException {
+        List<String> prefixes = List.of(
+                INDICATIONS_ANTICIPEES.repeat(INFORMATIVES_MAX + 1),
+                POURSUITE.repeat(INFORMATIVES_MAX + 1),
+                (INDICATIONS_ANTICIPEES + POURSUITE).repeat(INFORMATIVES_MAX / 2 + 1),
+                INDICATIONS_ANTICIPEES.repeat(REPONSES_SANS_FIN));
+        for (String prefixe : prefixes) {
+            try (ServeurBrut serveur = new ServeurBrut(prefixe + REPONSE_FINALE)) {
+                RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperer(serveur));
+                assertEquals(Motif.ERREUR_RESEAU, refus.motif());
+            }
         }
     }
 }

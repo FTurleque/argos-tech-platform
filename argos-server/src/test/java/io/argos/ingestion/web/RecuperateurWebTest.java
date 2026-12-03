@@ -167,6 +167,21 @@ class RecuperateurWebTest {
                 "aucune requête vers l'adresse trop longue");
     }
 
+    /** WEB-03 : la borne porte sur l'adresse résolue ; atteinte, la redirection est suivie, d'un caractère de plus non. */
+    @Test
+    void longueurDUneRedirectionRelativeBorneeSurLAdresseResolue() {
+        String racine = "https://flux.exemple.test/";
+        String chemin = "a".repeat(GardeAdresses.LONGUEUR_MAX - racine.length());
+        TransportSimule limite = new TransportSimule(
+                uri -> uri.getRawPath().length() == 1 ? redirection(chemin) : succes("<feed/>"));
+        assertEquals(URI.create(racine + chemin), recuperateur(limite, TAILLE_MAX).recuperer(racine).adresseFinale());
+
+        TransportSimule auDela = new TransportSimule(uri -> redirection(chemin + "a"));
+        assertEquals(Motif.REDIRECTION_INTERDITE, assertThrows(RecuperationRefusee.class,
+                () -> recuperateur(auDela, TAILLE_MAX).recuperer(racine)).motif());
+        assertEquals(1, auDela.destinations.size());
+    }
+
     @Test
     void redirectionPubliqueSuivieEtNombreDeRedirectionsBorne() {
         TransportSimule suivie = new TransportSimule(uri -> uri.getHost().equals("flux.exemple.test")

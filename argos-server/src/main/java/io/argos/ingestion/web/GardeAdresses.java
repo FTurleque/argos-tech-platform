@@ -135,9 +135,7 @@ public class GardeAdresses {
         if (brute.isEmpty()) {
             throw new RecuperationRefusee(Motif.ADRESSE_INVALIDE, "Adresse obligatoire.");
         }
-        if (brute.length() > LONGUEUR_MAX) {
-            throw new RecuperationRefusee(Motif.ADRESSE_INVALIDE, "Adresse trop longue (" + LONGUEUR_MAX + " caractères au plus).");
-        }
+        exigerLongueurBornee(brute);
         URI uri;
         try {
             uri = new URI(brute).normalize();
@@ -147,13 +145,22 @@ public class GardeAdresses {
         return controler(uri);
     }
 
-    /** Résout une adresse de redirection par rapport à l'adresse courante, puis la contrôle. */
+    /** Une adresse, saisie ou de redirection, compte au plus {@link #LONGUEUR_MAX} caractères. */
+    private static void exigerLongueurBornee(String adresse) {
+        if (adresse.length() > LONGUEUR_MAX) {
+            throw new RecuperationRefusee(Motif.ADRESSE_INVALIDE, "Adresse trop longue (" + LONGUEUR_MAX + " caractères au plus).");
+        }
+    }
+
+    /** Résout une adresse de redirection par rapport à l'adresse courante, puis la contrôle, longueur comprise. */
     static URI redirection(URI courante, String location) {
         if (location == null || location.isBlank()) {
             throw new RecuperationRefusee(Motif.REDIRECTION_INTERDITE, "Redirection sans adresse de destination.");
         }
         try {
-            return controler(courante.resolve(new URI(location.strip())).normalize());
+            URI suivante = courante.resolve(new URI(location.strip())).normalize();
+            exigerLongueurBornee(suivante.toString());
+            return controler(suivante);
         } catch (URISyntaxException | IllegalArgumentException malFormee) {
             throw new RecuperationRefusee(Motif.REDIRECTION_INTERDITE, "Redirection vers une adresse mal formée.");
         } catch (RecuperationRefusee refus) {
