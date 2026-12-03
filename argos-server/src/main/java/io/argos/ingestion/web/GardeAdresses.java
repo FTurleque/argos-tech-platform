@@ -17,6 +17,7 @@ import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import io.argos.commun.Conversions;
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
 
 /**
@@ -103,13 +104,14 @@ public class GardeAdresses {
         int port = port(uri);
         boolean exemptee = exceptions.contains(hote + ":" + port);
         if (!exemptee && !portsAutorises.contains(port)) {
-            throw new RecuperationRefusee(motifRefus, "port non autorisé : " + hote + ":" + port);
+            throw new RecuperationRefusee(motifRefus, "port non autorisé : " + journalise(hote) + ":" + port);
         }
         InetAddress[] adresses = resoudre(hote, motifRefus);
         if (!exemptee) {
             for (InetAddress adresse : adresses) {
                 if (interdite(adresse)) {
-                    throw new RecuperationRefusee(motifRefus, "adresse interdite : " + hote + " -> " + adresse.getHostAddress());
+                    throw new RecuperationRefusee(motifRefus,
+                            "adresse interdite : " + journalise(hote) + " -> " + adresse.getHostAddress());
                 }
             }
         }
@@ -121,12 +123,18 @@ public class GardeAdresses {
         try {
             adresses = resolveur.resoudre(hote);
         } catch (UnknownHostException erreur) {
-            throw new RecuperationRefusee(motifRefus, "nom d'hôte introuvable : " + hote, erreur);
+            throw new RecuperationRefusee(motifRefus, "nom d'hôte introuvable : " + journalise(hote),
+                    DefensesReponse.causeBornee(erreur));
         }
         if (adresses == null || adresses.length == 0) {
-            throw new RecuperationRefusee(motifRefus, "nom d'hôte sans adresse : " + hote);
+            throw new RecuperationRefusee(motifRefus, "nom d'hôte sans adresse : " + journalise(hote));
         }
         return adresses;
+    }
+
+    /** Un hôte peut venir d'une redirection, choisi par le serveur distant : le journal n'en reprend que le début. */
+    private static String journalise(String hote) {
+        return Conversions.couper(hote, DefensesReponse.MESSAGE_JOURNALISE_MAX);
     }
 
     /** Contrôle syntaxique : schéma http(s), hôte présent, pas d'identifiants, longueur bornée. */

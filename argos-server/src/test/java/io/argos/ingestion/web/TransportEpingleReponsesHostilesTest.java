@@ -15,12 +15,12 @@ import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
+import java.util.logging.Level;
 
 import org.jboss.logging.Logger;
 import org.junit.jupiter.api.AfterAll;
@@ -45,9 +45,8 @@ class TransportEpingleReponsesHostilesTest {
     private static final String INDICATIONS_ANTICIPEES = "HTTP/1.1 103 Early Hints\r\nLink: </style.css>\r\n\r\n";
     private static final String POURSUITE = "HTTP/1.1 100 Continue\r\n\r\n";
     private static final int REPONSES_SANS_FIN = 1000;
-    /** Décisions du porteur du 2026-12-03 : 5 réponses 1xx au plus, 200 caractères d'un message distant. */
+    /** Décision du porteur du 2026-12-03 : 5 réponses 1xx au plus. */
     private static final int INFORMATIVES_MAX = 5;
-    private static final int MESSAGE_MAX = 200;
     private static final int VALEUR_DISTANTE_OCTETS = 30_000;
     private static final long TAILLE_MAX = 1000;
     private static final int EN_TETES_MAX = 32_768;
@@ -121,15 +120,6 @@ class TransportEpingleReponsesHostilesTest {
         }
     }
 
-    /** Messages d'un refus et de toutes ses causes, tels que le journal les écrit. */
-    private static List<String> messagesJournalises(Throwable erreur) {
-        List<String> messages = new ArrayList<>();
-        for (Throwable cause = erreur; cause != null; cause = cause.getCause()) {
-            messages.add(String.valueOf(cause.getMessage()));
-        }
-        return messages;
-    }
-
     private static String contentLengthIllisible() {
         return "HTTP/1.1 200 OK\r\nContent-Length: " + "z".repeat(VALEUR_DISTANTE_OCTETS) + "\r\n\r\n";
     }
@@ -140,9 +130,8 @@ class TransportEpingleReponsesHostilesTest {
         try (ServeurBrut serveur = new ServeurBrut(contentLengthIllisible())) {
             RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperer(serveur));
             assertEquals(Motif.ERREUR_RESEAU, refus.motif());
-            List<String> messages = messagesJournalises(refus);
-            assertTrue(messages.stream().noneMatch(message -> message.contains("z".repeat(MESSAGE_MAX))),
-                    messages::toString);
+            ChaineDesCauses.assertRepriseBornee(refus);
+            List<String> messages = ChaineDesCauses.messages(refus);
             assertTrue(messages.get(messages.size() - 1)
                     .startsWith("java.lang.IllegalArgumentException : Content-Length value is not a number: zzz"),
                     messages::toString);
@@ -163,7 +152,8 @@ class TransportEpingleReponsesHostilesTest {
         for (String reponse : reponses) {
             try (JournalCapture journal = JournalCapture.demarrer(); ServeurBrut serveur = new ServeurBrut(reponse)) {
                 assertThrows(RecuperationRefusee.class, () -> recuperer(serveur));
-                assertFalse(journal.contient("z".repeat(MESSAGE_MAX)), "valeur distante au journal");
+                assertFalse(journal.contient("z".repeat(ChaineDesCauses.REPRIS_MAX + 1)), "valeur distante au journal");
+                assertTrue(journal.contient(Level.WARNING, "veille web : erreur de connexion"), journal::texte);
             }
         }
     }
@@ -175,6 +165,15 @@ class TransportEpingleReponsesHostilesTest {
             try (ServeurBrut serveur = new ServeurBrut(informative.repeat(INFORMATIVES_MAX) + REPONSE_FINALE)) {
                 assertArrayEquals("ok".getBytes(StandardCharsets.UTF_8), recuperer(serveur).octets());
             }
+        }
+    }
+
+    /** Seules {@code 100} et {@code 103} précèdent une réponse : tout autre 1xx est la réponse, refusée. */
+    @Test
+    void autreReponseInformativeTenuePourLaReponse() throws IOException {
+        try (ServeurBrut serveur = new ServeurBrut("HTTP/1.1 102 Processing\r\n\r\n" + REPONSE_FINALE)) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperer(serveur));
+            assertEquals(Motif.REPONSE_HTTP, refus.motif());
         }
     }
 

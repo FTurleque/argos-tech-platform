@@ -182,6 +182,31 @@ class RecuperateurWebTest {
         assertEquals(1, auDela.destinations.size());
     }
 
+    /** WEB-03 : l'hôte choisi par {@code Location}, introuvable, privé ou au port refusé, est tronqué au journal. */
+    @Test
+    void hoteDUneRedirectionTronqueDansLeRefus() {
+        String hote = "z".repeat(1900);
+        GardeAdresses.Resolveur prive = nom -> new InetAddress[] {
+            InetAddress.getByName(nom.equals(hote) ? ADRESSE_PRIVEE : ADRESSE_PUBLIQUE) };
+        GardeAdresses.Resolveur introuvable = nom -> {
+            if (nom.equals(hote)) {
+                throw new UnknownHostException(nom);
+            }
+            return new InetAddress[] { InetAddress.getByName(ADRESSE_PUBLIQUE) };
+        };
+        Map<String, GardeAdresses.Resolveur> cas = Map.of(
+                "http://" + hote + ":8081/", prive,
+                "http://" + hote + "/prive", prive,
+                "http://" + hote + "/introuvable", introuvable);
+        cas.forEach((destination, resolveur) -> {
+            TransportSimule transport = new TransportSimule(uri -> redirection(destination));
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class,
+                    () -> recuperateur(transport, resolveur).recuperer("https://flux.exemple.test/"));
+            assertEquals(Motif.REDIRECTION_INTERDITE, refus.motif());
+            ChaineDesCauses.assertRepriseBornee(refus);
+        });
+    }
+
     @Test
     void redirectionPubliqueSuivieEtNombreDeRedirectionsBorne() {
         TransportSimule suivie = new TransportSimule(uri -> uri.getHost().equals("flux.exemple.test")
