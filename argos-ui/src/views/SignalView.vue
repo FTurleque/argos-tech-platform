@@ -9,6 +9,7 @@ import { estUuid } from '../api/recherche-criteres'
 import { fetchSignal, type SignalDetail } from '../api/signaux'
 import { messageEchec } from '../contenu/alimentation'
 import TraitementImpacts from '../contenu/TraitementImpacts.vue'
+import { entree } from '../contenu/veille-profils'
 
 const GRAVITES: Readonly<Record<string, string>> = {
   CRITICAL: 'critique',
@@ -26,7 +27,7 @@ const chargement = ref(false)
 let annulation = new AbortController()
 
 function gravite(code: string | null): string {
-  return code ? (GRAVITES[code] ?? code) : 'non précisée'
+  return code ? (entree(GRAVITES, code) ?? code) : 'non précisée'
 }
 
 function date(iso: string | null): string {

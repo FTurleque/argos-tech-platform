@@ -39,6 +39,26 @@ describe('AlertesView', () => {
     expect(wrapper.find(`a[href="/signaux/${SIGNAL_ID}"]`).exists()).toBe(true)
   })
 
+  test('une gravité faite d’un vecteur CVSS seul est nommée, en liste comme en détail', async () => {
+    const vecteur = 'CVSS_V3:CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H'
+    simulerApi({
+      'GET /api/v1/alertes': { corps: [{ ...ALERTE, gravite: vecteur }] },
+      [`GET /api/v1/alertes/${ALERTE_ID}`]: { corps: { ...ALERTE, gravite: vecteur } },
+      [`GET /api/v1/signals/${SIGNAL_ID}/impacts`]: { corps: { items: [], page: 0, size: 50, total: 0 } },
+    })
+    for (const adresse of ['/alertes', `/alertes/${ALERTE_ID}`]) {
+      const { wrapper } = await monter(adresse)
+      expect(wrapper.text()).toContain('non graduée (vecteur CVSS seul)')
+      expect(wrapper.text()).not.toContain('AV:N')
+    }
+  })
+
+  test('une gravité qui porte le nom d’une propriété d’objet reste affichée telle quelle', async () => {
+    simulerApi({ 'GET /api/v1/alertes': { corps: [{ ...ALERTE, gravite: 'constructor' }] } })
+    const { wrapper } = await monter('/alertes')
+    expect(wrapper.text()).toContain('gravité constructor ·')
+  })
+
   test('signale une alerte introuvable', async () => {
     simulerApi({ [`GET /api/v1/alertes/${ALERTE_ID}`]: erreurApi(404, 'Inconnue.') })
     const { wrapper } = await monter(`/alertes/${ALERTE_ID}`)
