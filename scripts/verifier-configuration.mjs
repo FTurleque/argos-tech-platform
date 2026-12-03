@@ -65,11 +65,14 @@ export const FICHIER_COMPOSE_E2E = 'e2e/compose.yaml';
 export const SERVICE_BASE = 'postgres';
 const IMAGE_BASE = /^postgres:(\S+)$/;
 const IMAGE_BASE_DEV_SERVICES = /^%test\.quarkus\.datasource\.devservices\.image-name=(\S+)\r?$/m;
-const DEFAUT_VERSION_COMPOSE = /\$\{(ARGOS_(?:[A-Z0-9]+_)+VERSION):-(\d[^}\s]*)\}/g;
+const VARIABLE_DE_VERSION = String.raw`(ARGOS_(?:[A-Z0-9]+_)+VERSION)`;
+const DEFAUT_VERSION_COMPOSE = new RegExp(String.raw`\$\{${VARIABLE_DE_VERSION}:-(\d[^}\s]*)\}`, 'g');
 // « ARGOS_X_VERSION:-1.2.3 » (interpolation), « =1.2.3 » (modèle de .env) ou « : 1.2.3 » (YAML), guillemets admis.
-const VERSION_CITEE = /(ARGOS_(?:[A-Z0-9]+_)+VERSION)(?::-|=|:[ \t]+)["']?(\d[\w.-]*)/g;
+const VERSION_CITEE = new RegExp(String.raw`${VARIABLE_DE_VERSION}(?::-|=|:[ \t]+)["']?(\d[\w.-]*)`, 'g');
 // « `ARGOS_X_VERSION` (`1.2.3`) », « (défaut : `1.2.3`) », « , par défaut `1.2.3` » ou « vaut `1.2.3` ».
-const VERSION_ENONCEE = /`(ARGOS_(?:[A-Z0-9]+_)+VERSION)`,?\s*(?:\(\s*)?(?:(?:vaut|par défaut|défaut)(?:\s*:)?\s*)?`(\d[\w.-]*)`/g;
+const ENTRE_VARIABLE_ET_VALEUR = String.raw`,?\s*(?:\(\s*)?(?:(?:vaut|(?:par )?défaut)(?:\s*:)?\s*)?`;
+const VERSION_ENONCEE = new RegExp(
+  String.raw`\x60${VARIABLE_DE_VERSION}\x60${ENTRE_VARIABLE_ET_VALEUR}\x60(\d[\w.-]*)\x60`, 'g');
 const CLES_INTERDITES_DANS_SERVICE = new Set(['cap_add', 'read_only', 'cap_drop', 'security_opt']);
 
 function lignesUtiles(texte) {
