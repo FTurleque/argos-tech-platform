@@ -5,7 +5,7 @@
 | Préfixe d'exigences | `WEB` |
 | Spec de référence | [`/openspec/specs/veille-rss-web/spec.md`](/openspec/specs/veille-rss-web/spec.md) |
 | Changements archivés | [`2026-11-16-collecter-veille-rss-web`](/openspec/changes/archive/2026-11-16-collecter-veille-rss-web/proposal.md) ; [`2026-11-25-epingler-adresse-veille-web`](/openspec/changes/archive/2026-11-25-epingler-adresse-veille-web/proposal.md) (WEB-07) |
-| Changements en cours | aucun |
+| Changements en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (WEB-08, [PROPOSITION]) |
 | Statut de la capacité | livrée ; code et tests dans `argos-server` |
 | Composants (arc42 §5) | `source-ingestion`, `signal`, `impact-engine` |
 | Décision | [ADR-0028](/docs/architecture/adr/0028-collecteur-veille-web-integre.md) (Accepté) : collecteur intégré au serveur |
