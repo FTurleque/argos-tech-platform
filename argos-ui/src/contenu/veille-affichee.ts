@@ -37,7 +37,10 @@ const GRAVITES: Readonly<Record<string, CodeGravite>> = {
   LOW: 'faible',
 }
 
-/** Gravité affichée ; une gravité hors de l'échelle garde le libellé de la source (`non-classee`). */
+/**
+ * Gravité affichée ; une gravité hors de l'échelle garde le libellé de la source (`non-classee`), sauf un vecteur
+ * CVSS seul, qui est nommé.
+ */
 export function gravite(valeur: string | null | undefined): Libelle<CodeGravite> | null {
   const libelle = libelleGravite(valeur)
   if (!valeur || !libelle) return null

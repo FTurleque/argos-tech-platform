@@ -10,7 +10,8 @@
 
 /**
  * Gravité d'un élément, fixée par la source ou par le moteur d'impact. `non-classee` porte une gravité
- * que la source exprime hors de cette échelle : son libellé reste celui de la source.
+ * que la source exprime hors de cette échelle : son libellé reste celui de la source, sauf pour un vecteur
+ * CVSS seul, que la couche contenu nomme.
  */
 export type CodeGravite = 'critique' | 'elevee' | 'moyenne' | 'faible' | 'non-classee'
 

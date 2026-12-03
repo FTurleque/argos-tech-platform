@@ -129,6 +129,12 @@ test('repli de forme : titre absent, projet sans nom, niveau inconnu, type incon
   assert.deepEqual(gravite('critical'), { code: 'critique', libelle: 'critique' })
 })
 
+test('AFF-02 : un vecteur CVSS est nommé, jamais affiché brut à la place d’une gravité', () => {
+  for (const vecteur of ['CVSS_V3:CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', 'CVSS_V4:CVSS:4.0/AV:N/AC:L/AT:P/PR:N']) {
+    assert.deepEqual(gravite(vecteur), { code: 'non-classee', libelle: 'non graduée (vecteur CVSS seul)' })
+  }
+})
+
 test('sommaire : rubriques des profils actifs d’après le catalogue, puis celles des éléments, sans doublon', () => {
   assert.deepEqual(rubriquesDuSommaire(VEILLE, CATALOGUE).map((rubrique) => `${rubrique.profil}/${rubrique.identifiant}`), [
     'developpeur/securite', 'developpeur/versions', 'expert-metier/reglementation',
