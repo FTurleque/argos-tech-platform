@@ -63,9 +63,9 @@ function nomPaquet(valeur: string): string {
   if (!ecosysteme || !chemin) return valeur
   try {
     return `${chemin.split('/').map(decodeURIComponent).join(ecosysteme.separateur)} (${ecosysteme.nom})`
-  } catch (erreur) {
-    if (erreur instanceof URIError) return valeur
-    throw erreur
+  } catch (error_) {
+    if (error_ instanceof URIError) return valeur
+    throw error_
   }
 }
 
