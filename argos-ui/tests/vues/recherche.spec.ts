@@ -20,6 +20,23 @@ describe('RechercheView', () => {
     expect(recherches[0].chemin).toContain('log4j')
   })
 
+  test('un résultat dont la gravité est un vecteur CVSS seul ne l’affiche pas brut', async () => {
+    const element = {
+      type: 'AVIS_SECURITE', id: VUE_ID, source: 'OSV', identifiant: 'CVE-2026-0001', titre: 'Avis', extrait: null,
+      gravite: 'CVSS_V3:CVSS:3.1/AV:N/AC:L', date: null, lien: null, pertinence: 1, projets: [],
+    }
+    simulerApi({
+      'GET /api/v1/vues': { corps: [] },
+      'GET /api/v1/recherche': { corps: { elements: [element], page: 0, taille: 20, total: 1, message: null } },
+    })
+    const { wrapper } = await monter('/recherche')
+    await wrapper.get('#recherche-texte').setValue('avis')
+    await wrapper.get('form[role="search"]').trigger('submit')
+    await attendre()
+    expect(wrapper.get('.resultat').text()).toContain('gravité non graduée (vecteur CVSS seul)')
+    expect(wrapper.get('.resultat').text()).not.toContain('AV:N')
+  })
+
   test('affiche l’échec de la lecture des vues', async () => {
     simulerApi({ 'GET /api/v1/vues': erreurApi(500, 'Vues illisibles.') })
     const { wrapper } = await monter('/recherche')

@@ -39,6 +39,8 @@ body { margin: 0; }
 }
 
 .content { width: 100%; max-width: 860px; margin: 0 auto; padding: 1.5rem; display: grid; gap: 1rem; }
+/* Journal et magazine : toute la largeur d'un écran de bureau, bornée au-delà pour garder des colonnes lisibles. */
+.content.pleine-largeur { max-width: 120rem; grid-template-columns: minmax(0, 1fr); }
 
 .card {
   background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem;

@@ -15,7 +15,33 @@ const POLICES: Record<(typeof MISES_EN_PAGE)[number], string[]> = {
 }
 const LOCAUX = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
-async function ouvrir(page: Page, id: string): Promise<string[]> {
+/** Largeurs éprouvées pour la tenue du texte : téléphone étroit, tablette, portable, grand écran. */
+const LARGEURS_DE_LECTURE = [320, 768, 1280, 1920] as const
+
+/** Débord toléré, en pixels : arrondis et légère inclinaison des vignettes de « fantaisie ». */
+const DEBORD_TOLERE = 4
+
+/** Extraits des textes d'un élément de veille qui dépassent à gauche ou à droite de leur vignette. */
+async function textesHorsVignette(page: Page): Promise<string[]> {
+  return page.locator('[data-mise-en-page] [data-element]').evaluateAll((articles, tolerance) =>
+    articles.flatMap((article) => {
+      const cadre = article.getBoundingClientRect()
+      const parcours = document.createTreeWalker(article, NodeFilter.SHOW_TEXT)
+      const debordants: string[] = []
+      for (let noeud = parcours.nextNode(); noeud; noeud = parcours.nextNode()) {
+        // Les annonces réservées aux technologies d'assistance sont hors champ par construction.
+        if (!noeud.textContent?.trim() || noeud.parentElement?.closest('.mentions-hors-champ')) continue
+        const portee = document.createRange()
+        portee.selectNodeContents(noeud)
+        const sort = [...portee.getClientRects()]
+          .some((ligne) => ligne.right > cadre.right + tolerance || ligne.left < cadre.left - tolerance)
+        if (sort) debordants.push(noeud.textContent.trim().slice(0, 60))
+      }
+      return debordants
+    }), DEBORD_TOLERE)
+}
+
+async function ouvrir(page: Page, id: string, variante = ''): Promise<string[]> {
   const externes: string[] = []
   await page.route('**/*', (route) => {
     const hote = new URL(route.request().url()).hostname
@@ -23,107 +49,145 @@ async function ouvrir(page: Page, id: string): Promise<string[]> {
     externes.push(route.request().url())
     return route.abort()
   })
-  await page.goto(`/banc/index.html?mise-en-page=${id}`)
+  await page.goto(`/banc/index.html?mise-en-page=${id}${variante}`)
   await expect(page.locator(`[data-mise-en-page="${id}"]`)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   return externes
 }
 
+/** Bord gauche de chaque élément de veille, en pixels entiers : une valeur distincte par colonne. */
+async function bordsGauches(page: Page): Promise<number[]> {
+  return page.locator('[data-mise-en-page] [data-element]').evaluateAll((articles) =>
+    articles.map((article) => Math.round(article.getBoundingClientRect().left)),
+  )
+}
+
+/** Tabule dans la zone mise en page, contrôle chaque contour de focus et rend les liens atteints. */
+async function liensAtteintsAuClavier(page: Page, tabulationsMax: number): Promise<string[]> {
+  const parcourus: string[] = []
+  for (let tabulation = 0; tabulation < tabulationsMax; tabulation++) {
+    await page.keyboard.press('Tab')
+    const etat = await page.evaluate(etatFocus, MISE_EN_PAGE)
+    const focus = etat?.dansZone ? etat : null
+    if (!focus) break
+    parcourus.push(focus.href ?? '')
+    // Contraste du contour de focus sur le fond effectif de l'élément (WCAG 1.4.11, RGAA 3.3).
+    expect(focus.style, 'contour de focus').not.toBe('none')
+    expect(focus.largeur).toBeGreaterThanOrEqual(2)
+    expect(focus.contraste, `contraste du contour de focus (${focus.href})`).toBeGreaterThanOrEqual(3)
+  }
+  return parcourus
+}
+
+/** Polices, contrastes et parcours au clavier d'une mise en page. */
+function eprouverRenduEtClavier(id: (typeof MISES_EN_PAGE)[number]): void {
+  test('polices embarquées chargées, aucune requête hors du poste', async ({ page }) => {
+    const externes = await ouvrir(page, id)
+    for (const police of POLICES[id]) {
+      expect(await page.evaluate((nomPolice) => document.fonts.check(nomPolice), police), police).toBe(true)
+    }
+    const chargees = await page.evaluate(() =>
+      [...document.fonts].filter((fonte) => fonte.status === 'loaded').map((fonte) => fonte.family))
+    expect(chargees.length).toBeGreaterThanOrEqual(POLICES[id].length)
+    expect(externes).toEqual([])
+    await page.screenshot({ path: test.info().outputPath(`${id}-bureau.png`), fullPage: true })
+  })
+
+  test('RGAA 3.2 : contraste de chaque texte rendu (4,5:1, ou 3:1 au-delà de 24 px ou 18,66 px gras)', async ({ page }) => {
+    await ouvrir(page, id)
+    const mesures = await page.evaluate(mesurerContrastes, MISE_EN_PAGE)
+    expect(mesures.length).toBeGreaterThan(30)
+    const ecarts = mesures.filter((mesure) => mesure.rapport < mesure.seuil)
+    expect(ecarts, JSON.stringify(ecarts, null, 1)).toEqual([])
+    test.info().annotations.push({
+      type: 'contraste minimal',
+      description: String(Math.min(...mesures.map((mesure) => mesure.rapport))),
+    })
+  })
+
+  test('RGAA 12.8, 10.7 : ordre de tabulation dans l’ordre du document, focus visible et contrasté (3:1)', async ({ page }) => {
+    await ouvrir(page, id)
+    const liens = await page.locator('[data-mise-en-page] a[href]')
+      .evaluateAll((ancres) => ancres.map((ancre) => ancre.getAttribute('href')))
+    expect(liens.length).toBeGreaterThan(0)
+    expect(await liensAtteintsAuClavier(page, liens.length + 1)).toEqual(liens)
+  })
+}
+
+/** Tenue d'une mise en page aux différentes largeurs d'écran. */
+function eprouverLargeurs(id: (typeof MISES_EN_PAGE)[number]): void {
+  test('RGAA 10.11 (WCAG 1.4.10) : lisible à 320 px de large, sans défilement horizontal', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 })
+    await ouvrir(page, id)
+    const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(debord).toBeLessThanOrEqual(0)
+    const horsCadre = await page.locator('[data-mise-en-page] [data-element]').evaluateAll((articles) =>
+      articles.filter((article) => article.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length,
+    )
+    expect(horsCadre).toBe(0)
+  })
+
+  test('AFF-02 : aucun texte ne sort de sa vignette, même avec des valeurs sans espace', async ({ page }) => {
+    for (const largeur of LARGEURS_DE_LECTURE) {
+      await page.setViewportSize({ width: largeur, height: 900 })
+      await ouvrir(page, id, '&valeurs=longues')
+      expect(await textesHorsVignette(page), `textes hors de leur vignette à ${largeur} px`).toEqual([])
+    }
+  })
+
+  test('sur un grand écran (1920 px), les éléments se rangent sur plusieurs colonnes', async ({ page }) => {
+    await page.setViewportSize({ width: 1920, height: 1050 })
+    await ouvrir(page, id)
+    const gauches = await bordsGauches(page)
+    expect(new Set(gauches).size, `positions horizontales : ${gauches.join(', ')}`).toBeGreaterThan(1)
+  })
+
+  test('à la largeur d’un téléphone (375 px), les colonnes s’empilent', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await ouvrir(page, id)
+    const gauches = await bordsGauches(page)
+    expect(new Set(gauches).size, `positions horizontales : ${gauches.join(', ')}`).toBe(1)
+    await page.screenshot({ path: `resultats/accessibilite/${id}-telephone.png` })
+  })
+}
+
+/** Réduction des animations et arbre d'accessibilité d'une mise en page. */
+function eprouverMouvementEtArbre(id: (typeof MISES_EN_PAGE)[number]): void {
+  test('RGAA 13.8 : aucun mouvement quand l’utilisateur demande la réduction des animations', async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await ouvrir(page, id)
+    await page.locator('[data-mise-en-page] [data-element]').first().hover()
+    const animes = await page.locator('[data-mise-en-page], [data-mise-en-page] *').evaluateAll((elements) =>
+      elements.filter((element) => {
+        const style = getComputedStyle(element)
+        return style.transitionDuration.split(',').some((duree) => parseFloat(duree) > 0) || style.animationName !== 'none'
+      }).length,
+    )
+    expect(animes).toBe(0)
+  })
+
+  test('arbre d’accessibilité : région, articles, titres et liens nommés ; décor ignoré', async ({ page }) => {
+    await ouvrir(page, id)
+    const racine = page.locator(`[data-mise-en-page="${id}"]`)
+    await expect(racine).toHaveRole('region')
+    await expect(racine.getByRole('article')).toHaveCount(6)
+    await expect(racine.getByRole('heading', { level: 3 })).toHaveCount(7)
+    for (const lien of await racine.getByRole('link').all()) {
+      await expect(lien).toHaveAccessibleName(/\(nouvelle fenêtre\)$/)
+    }
+    const arbre = await racine.ariaSnapshot()
+    for (const decor of ['à lire avant le café', 'Les intrus', 'Avis de recherche', 'Signalement', 'Alerte critique']) {
+      expect(arbre).not.toContain(decor)
+    }
+    expect(arbre).toContain('Données d’exemple')
+  })
+}
+
 for (const id of MISES_EN_PAGE) {
   test.describe(`mise en page « ${id} »`, () => {
-    test('polices embarquées chargées, aucune requête hors du poste', async ({ page }) => {
-      const externes = await ouvrir(page, id)
-      for (const police of POLICES[id]) {
-        expect(await page.evaluate((nomPolice) => document.fonts.check(nomPolice), police), police).toBe(true)
-      }
-      const chargees = await page.evaluate(() =>
-        [...document.fonts].filter((fonte) => fonte.status === 'loaded').map((fonte) => fonte.family))
-      expect(chargees.length).toBeGreaterThanOrEqual(POLICES[id].length)
-      expect(externes).toEqual([])
-      await page.screenshot({ path: test.info().outputPath(`${id}-bureau.png`), fullPage: true })
-    })
-
-    test('RGAA 3.2 : contraste de chaque texte rendu (4,5:1, ou 3:1 au-delà de 24 px ou 18,66 px gras)', async ({ page }) => {
-      await ouvrir(page, id)
-      const mesures = await page.evaluate(mesurerContrastes, MISE_EN_PAGE)
-      expect(mesures.length).toBeGreaterThan(30)
-      const ecarts = mesures.filter((mesure) => mesure.rapport < mesure.seuil)
-      expect(ecarts, JSON.stringify(ecarts, null, 1)).toEqual([])
-      test.info().annotations.push({
-        type: 'contraste minimal',
-        description: String(Math.min(...mesures.map((mesure) => mesure.rapport))),
-      })
-    })
-
-    test('RGAA 12.8, 10.7 : ordre de tabulation dans l’ordre du document, focus visible et contrasté (3:1)', async ({ page }) => {
-      await ouvrir(page, id)
-      const liens = await page.locator('[data-mise-en-page] a[href]')
-        .evaluateAll((ancres) => ancres.map((ancre) => ancre.getAttribute('href')))
-      expect(liens.length).toBeGreaterThan(0)
-      const parcourus: string[] = []
-      for (let tabulation = 0; tabulation < liens.length + 1; tabulation++) {
-        await page.keyboard.press('Tab')
-        const etat = await page.evaluate(etatFocus, MISE_EN_PAGE)
-        // Contraste du contour de focus sur le fond effectif de l'élément (WCAG 1.4.11, RGAA 3.3).
-        const focus = etat?.dansZone ? etat : null
-        if (!focus) break
-        parcourus.push(focus.href ?? '')
-        expect(focus.style, 'contour de focus').not.toBe('none')
-        expect(focus.largeur).toBeGreaterThanOrEqual(2)
-        expect(focus.contraste, `contraste du contour de focus (${focus.href})`).toBeGreaterThanOrEqual(3)
-      }
-      expect(parcourus).toEqual(liens)
-    })
-
-    test('RGAA 10.11 (WCAG 1.4.10) : lisible à 320 px de large, sans défilement horizontal', async ({ page }) => {
-      await page.setViewportSize({ width: 320, height: 800 })
-      await ouvrir(page, id)
-      const debord = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-      expect(debord).toBeLessThanOrEqual(0)
-      const horsCadre = await page.locator('[data-mise-en-page] [data-element]').evaluateAll((els) =>
-        els.filter((element) => element.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length,
-      )
-      expect(horsCadre).toBe(0)
-    })
-
-    test('à la largeur d’un téléphone (375 px), les colonnes s’empilent', async ({ page }) => {
-      await page.setViewportSize({ width: 375, height: 812 })
-      await ouvrir(page, id)
-      const gauches = await page.locator('[data-mise-en-page] [data-element]').evaluateAll((els) =>
-        els.map((element) => Math.round(element.getBoundingClientRect().left)),
-      )
-      expect(new Set(gauches).size, `positions horizontales : ${gauches.join(', ')}`).toBe(1)
-      await page.screenshot({ path: `resultats/accessibilite/${id}-telephone.png` })
-    })
-
-    test('RGAA 13.8 : aucun mouvement quand l’utilisateur demande la réduction des animations', async ({ page }) => {
-      await page.emulateMedia({ reducedMotion: 'reduce' })
-      await ouvrir(page, id)
-      await page.locator('[data-mise-en-page] [data-element]').first().hover()
-      const animes = await page.locator('[data-mise-en-page], [data-mise-en-page] *').evaluateAll((els) =>
-        els.filter((element) => {
-          const style = getComputedStyle(element)
-          return style.transitionDuration.split(',').some((duree) => parseFloat(duree) > 0) || style.animationName !== 'none'
-        }).length,
-      )
-      expect(animes).toBe(0)
-    })
-
-    test('arbre d’accessibilité : région, articles, titres et liens nommés ; décor ignoré', async ({ page }) => {
-      await ouvrir(page, id)
-      const racine = page.locator(`[data-mise-en-page="${id}"]`)
-      await expect(racine).toHaveRole('region')
-      await expect(racine.getByRole('article')).toHaveCount(6)
-      await expect(racine.getByRole('heading', { level: 3 })).toHaveCount(7)
-      for (const lien of await racine.getByRole('link').all()) {
-        await expect(lien).toHaveAccessibleName(/\(nouvelle fenêtre\)$/)
-      }
-      const arbre = await racine.ariaSnapshot()
-      for (const decor of ['à lire avant le café', 'Les intrus', 'Avis de recherche', 'Signalement', 'Alerte critique']) {
-        expect(arbre).not.toContain(decor)
-      }
-      expect(arbre).toContain('Données d’exemple')
-    })
+    eprouverRenduEtClavier(id)
+    eprouverLargeurs(id)
+    eprouverMouvementEtArbre(id)
   })
 }
 

@@ -12,6 +12,7 @@ import {
   rubriquesDuSommaire,
   veilleAffichee,
 } from '../src/contenu/veille-affichee.ts'
+import { libelleFiltre } from '../src/contenu/veille-profils.ts'
 
 const ABO = '7f6e5d4c-3b2a-4190-8f7e-6d5c4b3a2910'
 const SECURITE = { profil: 'developpeur', identifiant: 'securite', libelle: 'Sécurité' }
@@ -63,6 +64,13 @@ const VEILLE = {
     FICHE,
   ],
 }
+
+test('une valeur reçue qui porte le nom d’une propriété d’objet reste un libellé', () => {
+  for (const valeur of ['constructor', 'toString', '__proto__']) {
+    assert.deepEqual(nature(valeur), { code: 'actualite', libelle: valeur })
+    assert.equal(libelleFiltre({ type: valeur, value: 'x' }), `${valeur.toLowerCase()} : x`)
+  }
+})
 
 test('chaque élément reçu donne un élément affiché, dans l’ordre reçu, sans retrait ni ajout', () => {
   const veille = veilleAffichee(VEILLE, CATALOGUE, ABONNEMENTS, '2026-11-17T08:00:00Z')
@@ -127,6 +135,12 @@ test('repli de forme : titre absent, projet sans nom, niveau inconnu, type incon
   assert.deepEqual(nature('AUTRE'), { code: 'actualite', libelle: 'AUTRE' })
   assert.equal(gravite(null), null)
   assert.deepEqual(gravite('critical'), { code: 'critique', libelle: 'critique' })
+})
+
+test('AFF-02 : un vecteur CVSS est nommé, jamais affiché brut à la place d’une gravité', () => {
+  for (const vecteur of ['CVSS_V3:CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H', 'CVSS_V4:CVSS:4.0/AV:N/AC:L/AT:P/PR:N']) {
+    assert.deepEqual(gravite(vecteur), { code: 'non-classee', libelle: 'non graduée (vecteur CVSS seul)' })
+  }
 })
 
 test('sommaire : rubriques des profils actifs d’après le catalogue, puis celles des éléments, sans doublon', () => {

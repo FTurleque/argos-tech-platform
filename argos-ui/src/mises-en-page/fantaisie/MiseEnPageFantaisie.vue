@@ -296,7 +296,7 @@ const TEINTES = ['carte', 'menthe', 'jaune', 'rose', 'lavande'] as const
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
   gap: 1.5rem;
 }
 .cartes > li {

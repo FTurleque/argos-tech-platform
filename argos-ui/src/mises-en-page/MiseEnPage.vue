@@ -26,3 +26,13 @@ const choix = computed(() => choisirComposant(props.identifiant, MISES_EN_PAGE))
     :data-mise-en-page-active="choix.identifiant"
   />
 </template>
+
+<style scoped>
+/*
+ * Quelle que soit la mise en page, un texte tient dans sa vignette : identifiants de paquet, vecteurs et adresses
+ * sans espace passent à la ligne, et leur largeur minimale n'élargit ni les colonnes ni les lignes de mentions.
+ */
+:deep([data-element]) {
+  overflow-wrap: anywhere;
+}
+</style>
