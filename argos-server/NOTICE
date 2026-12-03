@@ -24,7 +24,8 @@ tout copyleft (GPL, LGPL, AGPL, MPL, EPL, CDDL…) et refuse les licences à usa
 Seule décision de ce type : EPL-2.0 pour neuf API Jakarta nommées que Quarkus embarque (décision G3
 du porteur du projet, 2026-11-19). Voir argos-server/README.md.
 
-org.apache.maven:maven-artifact (Maven Artifact 3.9.16, https://github.com/apache/maven)
+org.apache.maven:maven-artifact (Maven Artifact, https://github.com/apache/maven)
+  Version : propriété maven-artifact.version de argos-server/pom.xml.
   Dépendance non modifiée : ordre des versions Maven (ComparableVersion) pour la corrélation
   (décision E3 du porteur du projet, 2026-11-19).
   Licence : Apache License 2.0, texte complet dans licenses/Apache-2.0.txt.

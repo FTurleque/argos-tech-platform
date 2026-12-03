@@ -278,3 +278,19 @@ test('une version égale, un renvoi à compose.yaml et une autre variable ne pro
   ].join('\n');
   assert.deepEqual(ecartsVersionsCitees(guide, versionsImagesCompose(COMPOSE_VERSIONS), 'guide.md'), []);
 });
+
+test("une version d'image citée après sa variable avec « : », des guillemets ou des parenthèses est relevée", () => {
+  const versions = versionsImagesCompose(COMPOSE_VERSIONS);
+  for (const ligne of [
+    '      ARGOS_OLLAMA_VERSION: 0.40.17',
+    'ARGOS_OLLAMA_VERSION="0.40.17"',
+    "export ARGOS_OLLAMA_VERSION='0.40.17'",
+    '`ARGOS_OLLAMA_VERSION` (`0.40.17`)',
+    '`ARGOS_OLLAMA_VERSION` (défaut : `0.40.17`)',
+    '`ARGOS_OLLAMA_VERSION`, par défaut `0.40.17`,',
+    '`ARGOS_OLLAMA_VERSION` vaut `0.40.17`',
+  ]) {
+    assert.deepEqual(ecartsVersionsCitees(ligne, versions, 'guide.md'),
+      ['guide.md:1 : ARGOS_OLLAMA_VERSION 0.40.17 citée, compose.yaml emploie 0.40.19'], ligne);
+  }
+});

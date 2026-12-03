@@ -623,7 +623,7 @@ Commande dédiée, hors de l'image (Maven et Node.js installés) : `mvn -B -f ar
 | `quay.io/keycloak/keycloak:${ARGOS_KEYCLOAK_VERSION}` (version par défaut dans `compose.yaml`) | base de l'image Keycloak optimisée du profil `idp-local` (`deploiement/keycloak/Dockerfile`) | tag |
 | `ollama/ollama:${ARGOS_OLLAMA_VERSION}` (version par défaut dans `compose.yaml`) | modèle d'IA local, désactivé par défaut (`compose.yaml`) | tag |
 
-[DÉCISION — porteur du projet, 2026-11-19 (H2)] Les images de base Docker restent épinglées par tag, sans empreinte (digest). Un tag désigne une ligne de versions (`22`, `3.9`, `17`, `18`) : la reconstruction de l'image (`docker compose up -d --build`, ou `docker compose build --pull` pour forcer le téléchargement) reçoit les correctifs publiés sur cette ligne. En contrepartie, deux constructions à des dates différentes peuvent partir d'images de base différentes ; le contrôle des licences et les tests portent sur le serveur, non sur le contenu des images de base.
+[DÉCISION — porteur du projet, 2026-11-19 (H2)] Les images de base Docker restent épinglées par tag, sans empreinte (digest). Un tag désigne une ligne de versions, celle qu'écrivent le `Dockerfile` et `compose.yaml` : la reconstruction de l'image (`docker compose up -d --build`, ou `docker compose build --pull` pour forcer le téléchargement) reçoit les correctifs publiés sur cette ligne. En contrepartie, deux constructions à des dates différentes peuvent partir d'images de base différentes ; le contrôle des licences et les tests portent sur le serveur, non sur le contenu des images de base.
 
 ## Connecter un assistant IA (MCP)
 

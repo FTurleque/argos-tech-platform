@@ -19,8 +19,9 @@
 //   - l'image postgres du service postgres de compose.yaml, celle de e2e/compose.yaml et celle des Dev Services de test
 //     (quarkus.datasource.devservices.image-name) déclarent la même version majeure.
 // Versions d'image citées (AUD-DOC-26) :
-//   - une version d'ARGOS_…_VERSION citée par le guide de déploiement ou .env.example est la valeur par défaut de
-//     compose.yaml.
+//   - une version d'ARGOS_…_VERSION citée par le guide de déploiement ou .env.example (interpolation, affectation,
+//     « NOM: valeur », ligne de tableau, « `NOM` (`valeur`) » ou « `NOM` vaut `valeur` ») est la valeur par défaut de
+//     compose.yaml. Les versions citées sous le nom d'un composant ou d'une image sont contrôlées par verifier-docs.
 // Usage : node scripts/verifier-configuration.mjs
 // Code de sortie : 0 sans écart, sans sortie ; 1 sinon, une ligne par écart sur la sortie d'erreur, nommant la variable
 // et le fichier où elle manque (guide compris), le service et la clé de durcissement en cause, ou l'option de Keycloak divergente.
@@ -64,9 +65,14 @@ export const FICHIER_COMPOSE_E2E = 'e2e/compose.yaml';
 export const SERVICE_BASE = 'postgres';
 const IMAGE_BASE = /^postgres:(\S+)$/;
 const IMAGE_BASE_DEV_SERVICES = /^%test\.quarkus\.datasource\.devservices\.image-name=(\S+)\r?$/m;
-const DEFAUT_VERSION_COMPOSE = /\$\{(ARGOS_(?:[A-Z0-9]+_)+VERSION):-(\d[^}\s]*)\}/g;
-// « ARGOS_X_VERSION:-1.2.3 » (interpolation) ou « ARGOS_X_VERSION=1.2.3 » (modèle de .env).
-const VERSION_CITEE = /(ARGOS_(?:[A-Z0-9]+_)+VERSION)(?::-|=)(\d[\w.-]*)/g;
+const VARIABLE_DE_VERSION = '(ARGOS_(?:[A-Z0-9]+_)+VERSION)';
+const DEFAUT_VERSION_COMPOSE = new RegExp(String.raw`\$\{${VARIABLE_DE_VERSION}:-(\d[^}\s]*)\}`, 'g');
+// « ARGOS_X_VERSION:-1.2.3 » (interpolation), « =1.2.3 » (modèle de .env) ou « : 1.2.3 » (YAML), guillemets admis.
+const VERSION_CITEE = new RegExp(String.raw`${VARIABLE_DE_VERSION}(?::-|=|:[ \t]+)["']?(\d[\w.-]*)`, 'g');
+// « `ARGOS_X_VERSION` (`1.2.3`) », « (défaut : `1.2.3`) », « , par défaut `1.2.3` » ou « vaut `1.2.3` ».
+const ENTRE_VARIABLE_ET_VALEUR = String.raw`,?\s*(?:\(\s*)?(?:(?:vaut|(?:par )?défaut)(?:\s*:)?\s*)?`;
+const VERSION_ENONCEE = new RegExp(
+  String.raw`\x60${VARIABLE_DE_VERSION}\x60${ENTRE_VARIABLE_ET_VALEUR}\x60(\d[\w.-]*)\x60`, 'g');
 const CLES_INTERDITES_DANS_SERVICE = new Set(['cap_add', 'read_only', 'cap_drop', 'security_opt']);
 
 function lignesUtiles(texte) {
@@ -370,7 +376,8 @@ function versionsDeTableau(ligne) {
 export function ecartsVersionsCitees(texte, versions, fichier) {
   return texte.split(/\r?\n/).flatMap((ligne, rang) => {
     const citations = [
-      ...[...ligne.matchAll(VERSION_CITEE)].map((citee) => ({ variable: citee[1], version: citee[2] })),
+      ...[VERSION_CITEE, VERSION_ENONCEE].flatMap((motif) => [...ligne.matchAll(motif)])
+        .map((citee) => ({ variable: citee[1], version: citee[2] })),
       ...versionsDeTableau(ligne),
     ];
     return citations.filter(({ variable, version }) => versions.has(variable) && versions.get(variable) !== version)

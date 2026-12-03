@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { analyserFichier, analyserSource, estCourt, LISTE_BLANCHE } from './verifier-nommage.mjs';
@@ -298,4 +299,12 @@ test('AUD-QUA-09 : chaînes, SQL, paquets et propriétés JSON gardent « worksp
     + '  @JsonProperty("workspaceId") UUID espaceId;\n  String sql = "SELECT workspace_id FROM project";\n}';
   assert.deepEqual(analyserSource(java, 'java'), []);
   assert.deepEqual(analyserSource('interface Projet { workspaceId: string | null }', 'ts'), []);
+});
+
+test('« --racine » sans fichier est refusé : les fichiers de ce dépôt ne se lisent pas sous une autre racine', () => {
+  for (const arguments_ of [['--racine'], ['--racine', tmpdir()]]) {
+    const resultat = spawnSync(process.execPath, [SCRIPT, ...arguments_], { encoding: 'utf8' });
+    assert.equal(resultat.status, 2, resultat.stderr + resultat.stdout);
+    assert.match(resultat.stderr, /--racine exige un dossier et au moins un fichier/);
+  }
 });
