@@ -189,7 +189,8 @@ Keycloak n'importe le royaume qu'une fois : une installation existante garde ses
 1. Clients › `argos-ui` : adresses de redirection valides = `<ARGOS_PUBLIC_URL>/` (et `http://127.0.0.1/argos/retour` pour le client desktop), origines web autorisées = `<ARGOS_PUBLIC_URL>` et `app://argos`, adresses de redirection après déconnexion = `<ARGOS_PUBLIC_URL>/`, sans joker.
 2. Paramètres du royaume › Défenses de sécurité › Détection des attaques par force brute : activée, 5 échecs, attente de 60 s, attente maximale de 15 min, blocage temporaire.
 3. Authentification › Politiques › Politique de mot de passe : longueur minimale 12, pas le nom d'utilisateur, pas l'e-mail, historique de 3.
-4. Paramètres du royaume › Général › SSL requis : « Requêtes externes ».
+4. Paramètres du royaume › Général › SSL requis : « Requêtes externes » ; un royaume réglé sur « Toutes les requêtes » garde ce réglage.
+5. Utilisateurs › le compte `ARGOS_ADMIN_EMAIL`, s'il emploie encore `ARGOS_ADMIN_MOT_DE_PASSE_INITIAL` : action requise « Mettre à jour le mot de passe ».
 
 ### HTTPS derrière le reverse proxy
 
