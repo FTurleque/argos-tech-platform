@@ -19,8 +19,8 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 
 | Acteur | Interaction | Statut |
 |---|---|---|
-| OSV | publie les avis, source principale | [PROPOSITION] — ADR-0010 |
-| NVD, CISA KEV, FIRST EPSS, CERT-FR | enrichissent les signaux | [PROPOSITION] — ADR-0010 |
+| OSV | publie les avis, source principale | [EXISTANT] — `io.argos.ingestion.osv.OsvAdvisoryFeed`, `chain/CollecteTest#col01S1EtCol02S1NouvelAvisCollecteEtProvenanceConsultable` (source simulée) ; ADR-0010 (Accepté) |
+| NVD, CISA KEV, FIRST EPSS, CERT-FR | enrichissent les signaux | [EXISTANT] — `io.argos.vulnintel` ; `chain/EnrichmentTest#col04S1ExploitationAvereeSignaleeParKev`, `#col04S2NvdRattacheAuSignalExistant`, `#col04S3SourceSecondaireIndisponible` (EPSS), `chain/SynchronisationPlanifieeTest#col09S5IndexCertFrRafraichiAChaqueEcheanceSansBloquer` (CERT-FR) (sources simulées) ; ADR-0010 (Accepté) |
 | Responsable sécurité, utilisateur technique | consultent les signaux et leur provenance | [PROPOSITION] — arc42 §1.3 |
 | Exploitant | surveille l'état des sources | [PROPOSITION] — arc42 §3.2, §6.3 |
 | API d'exploitation (`API & Security`) | déclenche une synchronisation à la demande de l'exploitant | [EXISTANT] — `POST /api/v1/ops/sources/{id}/synchronizations` |
