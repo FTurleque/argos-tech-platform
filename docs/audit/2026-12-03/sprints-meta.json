@@ -1,0 +1,112 @@
+[
+ {
+  "numero": 1,
+  "titre": "Connexion, preuves et garde-fous",
+  "constats": [
+   "AUD-QUA-38",
+   "AUD-TST-34",
+   "AUD-DEP-03",
+   "AUD-TST-35",
+   "AUD-DEP-36",
+   "AUD-DEP-37"
+  ],
+  "pourquoi": "La connexion au portail depuis un autre poste ne fonctionne pas, et les preuves de la sauvegarde, des hooks et des installeurs restent hors service.",
+  "sortie": "La connexion au portail depuis un autre poste fonctionne par la voie que le guide décrit, jouée une fois ; l’essai de sauvegarde et de restauration passe en entier dans un job de CI ; un job de CI exécute les tests des hooks ; les installeurs se construisent avec le verrou de dépendances ; le client desktop publié est celui du dépôt.",
+  "charge": [
+   2.25,
+   8
+  ],
+  "partiels": [
+   "AUD-DEP-03"
+  ]
+ },
+ {
+  "numero": 2,
+  "titre": "Veille complète, traitements de fond et mention IA",
+  "constats": [
+   "AUD-QUA-31",
+   "AUD-PER-37",
+   "AUD-PER-39",
+   "AUD-QUA-32",
+   "AUD-QUA-33",
+   "AUD-QUA-34",
+   "AUD-QUA-39"
+  ],
+  "pourquoi": "Un avis peut sortir de la file de corrélation avec pour seule trace une ligne de journal, « Ma veille » tronque les fiches au-delà de 200, la purge des versions parcourt tous les signaux et MCP restitue un résumé de l’IA sans sa mention : ce sont les défauts qui touchent ce que l’utilisateur lit.",
+  "sortie": "Le sort d’un signal qui épuise ses tentatives de corrélation est écrit dans la spécification correlation-impact et testé ; un test montre qu’une panne de mise en file ne perd pas la corrélation ; « Ma veille » rend un total exact au-delà de 200 fiches ; toute clé étrangère vers une table purgée est indexée ; les règles de purge et les frontières d’erreur suivent la règle décidée ; get_regulatory_changes porte la mention « produit par l’IA », testée.",
+  "charge": [
+   3.25,
+   11
+  ],
+  "partiels": [
+   "AUD-PER-37"
+  ]
+ },
+ {
+  "numero": 3,
+  "titre": "Bornes, IHM, structure et changements à solder",
+  "constats": [
+   "AUD-PER-40",
+   "AUD-PER-41",
+   "AUD-QUA-35",
+   "AUD-TST-36",
+   "AUD-ARC-27",
+   "AUD-DOC-50",
+   "AUD-DEP-33",
+   "AUD-QUA-40"
+  ],
+  "pourquoi": "Reliquats de moindre portée. AUD-ARC-27 déplace un enregistrement qu’importent les fichiers de la file de corrélation modifiés au sprint 2 : il passe après lui. L’archivage des changements livrés vient ici parce qu’il attend la publication du sprint 1 et que la documentation des sprints 4 et 5 décrit l’état qu’il produit ; leurs documents se corrigent juste avant (AUD-DOC-50), tant qu’ils sont contrôlés.",
+  "sortie": "check_dependency et la liste des invitations sont bornés ou paginés ; la pagination des listes de l’IHM a une seule écriture ; l’écran d’intégrité et les listes paginées du radar ont un parcours E2E avec mesure d’accessibilité ; SignalEnAttente a quitté le socle technique ; les documents des quatre changements actifs décrivent le code, puis ces changements sont archivés ou leur maintien est écrit ; les deux commentaires sur la pile E2E sont exacts.",
+  "charge": [
+   2,
+   8
+  ],
+  "partiels": [
+   "AUD-DEP-33"
+  ]
+ },
+ {
+  "numero": 4,
+  "titre": "Documentation : contrôles, sécurité, exploitation et architecture",
+  "constats": [
+   "AUD-TST-37",
+   "AUD-TST-38",
+   "AUD-DOC-42",
+   "AUD-DOC-41",
+   "AUD-DOC-43",
+   "AUD-DOC-46",
+   "AUD-DOC-45"
+  ],
+  "pourquoi": "Les contrôles d’abord, puisqu’ils mesurent la correction ; puis ce qui trompe sur la sécurité et l’exploitation, et l’architecture.",
+  "sortie": "Un test refuse une méthode inexistante sous les trois formes de citation et chaque forme de statut du constat AUD-TST-38 ; arc42 §8 décrit les rôles de V22 et un retour arrière complet ; chaque passage cité par AUD-DOC-41, 43, 45 et 46 concorde avec le code, vérifié par une relecture en entier des fichiers touchés.",
+  "charge": [
+   3.25,
+   11
+  ],
+  "partiels": []
+ },
+ {
+  "numero": 5,
+  "titre": "Documentation : spécifications, preuves, versions et inventaires",
+  "constats": [
+   "AUD-DOC-44",
+   "AUD-DOC-47",
+   "AUD-DOC-48",
+   "AUD-DOC-07",
+   "AUD-DOC-26",
+   "AUD-DOC-35",
+   "AUD-DOC-49"
+  ],
+  "pourquoi": "En dernier : les fiches, les preuves, les versions et les inventaires se décrivent une fois le code, les contrôles et l’archivage fixés.",
+  "sortie": "La documentation utilisateur, développeur, projet et architecture décrit le code au HEAD de fin de sprint et ne se contredit pas, établi par une relecture en entier contestée par un second lecteur ; verifier-docs passe avec les contrôles du sprint 4.",
+  "charge": [
+   2.5,
+   9
+  ],
+  "partiels": [
+   "AUD-DOC-07",
+   "AUD-DOC-26",
+   "AUD-DOC-35"
+  ]
+ }
+]
