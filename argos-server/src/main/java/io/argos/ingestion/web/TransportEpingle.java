@@ -37,6 +37,9 @@ import io.vertx.core.net.TrustOptions;
  * {@link DestinationControlee} et ne fait aucune résolution DNS. Le nom d'hôte d'origine porte l'en-tête
  * {@code Host}, l'indication SNI et la vérification du certificat (identification HTTPS du point de terminaison).
  *
+ * <p>Les réponses informatives et les messages d'erreur nés des octets du serveur sont bornés par
+ * {@link DefensesReponse}.
+ *
  * <p>Les adresses IP sont essayées dans l'ordre de la résolution contrôlée, la suivante seulement quand la connexion
  * à la précédente n'est pas établie (connexion refusée, hôte sans route, ou part du délai accordée à l'adresse
  * épuisée), dans le délai global de la récupération (décision D3), mesuré sur l'horloge monotone de la JVM. Une réponse
@@ -74,7 +77,9 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
                 // l'échéance. DecodageContenu s'en charge à la lecture, sur le fil appelant.
                 .setTryUseCompression(false);
         confiance.ifPresent(options::setTrustOptions);
-        this.client = vertx.createHttpClient(options);
+        this.client = vertx.httpClientBuilder().with(options)
+                .withConnectHandler(DefensesReponse::journaliserErreurs)
+                .build();
         this.tailleMax = bornes.tailleMax();
     }
 
@@ -188,6 +193,7 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
             ouverte.reset();
             return;
         }
+        DefensesReponse.limiterReponsesInformatives(ouverte, resultat);
         ouverte.send().onComplete(envoi -> {
             if (envoi.failed()) {
                 resultat.completeExceptionally(envoi.cause());
@@ -213,12 +219,24 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
             abandonner(resultat, requete);
             throw interruption;
         } catch (ExecutionException echec) {
-            Throwable cause = echec.getCause();
-            if (cause instanceof IOException entreeSortie) {
-                throw entreeSortie;
-            }
-            throw new IOException("échec de la requête vers " + destination.hote() + " : " + cause.getMessage(), cause);
+            throw erreurDeRequete(destination.hote(), echec.getCause());
         }
+    }
+
+    /**
+     * Erreur d'entrée-sortie d'une requête en échec. Un échec de connexion est rendu tel quel, pour l'essai de l'adresse
+     * suivante ; toute autre cause peut porter des octets du serveur distant et passe par
+     * {@link DefensesReponse#causeBornee}.
+     */
+    private static IOException erreurDeRequete(String hote, Throwable cause) {
+        if (cause instanceof EchecConnexion echecConnexion) {
+            return echecConnexion;
+        }
+        Throwable bornee = DefensesReponse.causeBornee(cause);
+        if (bornee instanceof IOException entreeSortie) {
+            return entreeSortie;
+        }
+        return new IOException("échec de la requête vers " + hote + " : " + bornee.getMessage(), bornee);
     }
 
     /** Accumule le corps jusqu'à {@code tailleMax + 1} octets, puis rend la réponse. */

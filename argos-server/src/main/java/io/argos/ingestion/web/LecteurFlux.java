@@ -48,7 +48,8 @@ public class LecteurFlux {
         try (XmlReader lecteur = new XmlReader(new ByteArrayInputStream(contenu))) {
             flux = new SyndFeedInput().build(lecteur);
         } catch (FeedException | IOException | IllegalArgumentException | IllegalStateException erreur) {
-            throw new RecuperationRefusee(Motif.FLUX_INVALIDE, "L'adresse ne renvoie pas un flux RSS ou Atom valide.", erreur);
+            throw new RecuperationRefusee(Motif.FLUX_INVALIDE, "L'adresse ne renvoie pas un flux RSS ou Atom valide.",
+                    DefensesReponse.causeBornee(erreur));
         }
         List<ElementFlux> elements = new ArrayList<>();
         for (SyndEntry entree : flux.getEntries()) {
