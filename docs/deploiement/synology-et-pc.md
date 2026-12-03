@@ -184,7 +184,7 @@ Le client desktop de cet autre poste reçoit les mêmes adresses ([Client deskto
 
 ### Royaume déjà importé
 
-Keycloak n'importe le royaume qu'une fois : une installation existante garde ses anciens réglages. Dans la console d'administration (royaume `argos`) :
+Keycloak n'importe le royaume qu'une fois : une installation existante garde ses anciens réglages. Le [guide pas à pas](durcir-royaume-keycloak.md) détaille chaque écran, captures à l'appui. Dans la console d'administration (royaume `argos`) :
 
 1. Clients › `argos-ui` : adresses de redirection valides = `<ARGOS_PUBLIC_URL>/` (et `http://127.0.0.1/argos/retour` pour le client desktop), origines web autorisées = `<ARGOS_PUBLIC_URL>` et `app://argos`, adresses de redirection après déconnexion = `<ARGOS_PUBLIC_URL>/`, sans joker.
 2. Paramètres du royaume › Défenses de sécurité › Détection des attaques par force brute : activée, 5 échecs, attente de 60 s, attente maximale de 15 min, blocage temporaire.
