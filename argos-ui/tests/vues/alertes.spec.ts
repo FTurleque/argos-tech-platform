@@ -53,6 +53,12 @@ describe('AlertesView', () => {
     }
   })
 
+  test('une gravité qui porte le nom d’une propriété d’objet reste affichée telle quelle', async () => {
+    simulerApi({ 'GET /api/v1/alertes': { corps: [{ ...ALERTE, gravite: 'constructor' }] } })
+    const { wrapper } = await monter('/alertes')
+    expect(wrapper.text()).toContain('gravité constructor ·')
+  })
+
   test('signale une alerte introuvable', async () => {
     simulerApi({ [`GET /api/v1/alertes/${ALERTE_ID}`]: erreurApi(404, 'Inconnue.') })
     const { wrapper } = await monter(`/alertes/${ALERTE_ID}`)

@@ -23,6 +23,14 @@ export function libelleProfil(identifiant: string, catalogue: readonly ProfilCat
   return catalogue.find((profil) => profil.identifiant === identifiant)?.libelle ?? identifiant
 }
 
+/**
+ * Libellé d'une table pour une valeur reçue du serveur ou d'une source ; undefined si elle n'y figure pas. Une
+ * valeur nommée comme une propriété d'objet (« constructor ») n'y figure pas.
+ */
+export function entree<Valeur>(table: Readonly<Record<string, Valeur>>, cle: string): Valeur | undefined {
+  return Object.hasOwn(table, cle) ? table[cle] : undefined
+}
+
 const TYPES_FILTRE: Readonly<Record<string, string>> = {
   TECHNOLOGY: 'technologie',
   PACKAGE: 'paquet',
@@ -37,18 +45,18 @@ const TYPES_FILTRE: Readonly<Record<string, string>> = {
 const FILTRE_PAQUET = 'PACKAGE'
 const FILTRE_GRAVITE = 'SEVERITY'
 
-/** Écosystème d'une « package URL » : son nom d'usage et le séparateur entre espace de noms et nom. */
-const ECOSYSTEMES: Readonly<Record<string, { nom: string; separateur: string }>> = {
-  cargo: { nom: 'Cargo', separateur: '/' },
-  composer: { nom: 'Composer', separateur: '/' },
-  gem: { nom: 'RubyGems', separateur: '/' },
-  golang: { nom: 'Go', separateur: '/' },
-  hex: { nom: 'Hex', separateur: '/' },
-  maven: { nom: 'Maven', separateur: ':' },
-  npm: { nom: 'npm', separateur: '/' },
-  nuget: { nom: 'NuGet', separateur: '/' },
-  pub: { nom: 'pub', separateur: '/' },
-  pypi: { nom: 'PyPI', separateur: '/' },
+/** Nom d'usage de chaque écosystème d'une « package URL ». */
+const ECOSYSTEMES: Readonly<Record<string, string>> = {
+  cargo: 'Cargo',
+  composer: 'Composer',
+  gem: 'RubyGems',
+  golang: 'Go',
+  hex: 'Hex',
+  maven: 'Maven',
+  npm: 'npm',
+  nuget: 'NuGet',
+  pub: 'pub',
+  pypi: 'PyPI',
 }
 
 /**
@@ -59,10 +67,12 @@ const ECOSYSTEMES: Readonly<Record<string, { nom: string; separateur: string }>>
 function nomPaquet(valeur: string): string {
   const [, type = '', chemin] = /^pkg:([^/]+)\/([^?#]+)/.exec(valeur) ?? []
   const cle = type.toLowerCase()
-  const ecosysteme = Object.hasOwn(ECOSYSTEMES, cle) ? ECOSYSTEMES[cle] : undefined
+  const ecosysteme = entree(ECOSYSTEMES, cle)
   if (!ecosysteme || !chemin) return valeur
+  // Maven sépare le groupe de l'artefact par « : » ; les autres écosystèmes gardent la barre oblique.
+  const separateur = cle === 'maven' ? ':' : '/'
   try {
-    return `${chemin.split('/').map(decodeURIComponent).join(ecosysteme.separateur)} (${ecosysteme.nom})`
+    return `${chemin.split('/').map(decodeURIComponent).join(separateur)} (${ecosysteme})`
   } catch (error_) {
     if (error_ instanceof URIError) return valeur
     throw error_
@@ -78,7 +88,7 @@ function valeurFiltre(filtre: FiltreAbonnement): string {
 /** Libellé d'un critère d'abonnement, par exemple « paquet : hyper (Cargo) ». */
 export function libelleFiltre(filtre: FiltreAbonnement): string {
   const valeur = valeurFiltre(filtre)
-  return `${TYPES_FILTRE[filtre.type] ?? filtre.type.toLowerCase()} : ${valeur}`
+  return `${entree(TYPES_FILTRE, filtre.type) ?? filtre.type.toLowerCase()} : ${valeur}`
 }
 
 /** Critères en une ligne ; plusieurs paquets sont nommés ensemble, après les autres critères. */
@@ -118,7 +128,7 @@ const TYPES_ELEMENT: Readonly<Record<string, string>> = {
 
 /** Libellé du type d'un élément ; un type inconnu est affiché tel quel. */
 export function libelleType(type: string): string {
-  return TYPES_ELEMENT[type] ?? type
+  return entree(TYPES_ELEMENT, type) ?? type
 }
 
 const GRAVITES: Readonly<Record<string, string>> = {
@@ -141,7 +151,7 @@ export function libelleVecteurCvss(gravite: string): string | null {
 /** Libellé d'une gravité de source ; null si aucune n'est donnée. */
 export function libelleGravite(gravite: string | null | undefined): string | null {
   if (!gravite) return null
-  return libelleVecteurCvss(gravite) ?? GRAVITES[gravite.toUpperCase()] ?? gravite.toLowerCase()
+  return libelleVecteurCvss(gravite) ?? entree(GRAVITES, gravite.toUpperCase()) ?? gravite.toLowerCase()
 }
 
 /** Date lisible en français ; la valeur reçue si elle n'est pas une date ; null si absente. */

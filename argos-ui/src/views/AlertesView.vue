@@ -14,7 +14,7 @@ import { STATUT_INTROUVABLE, STATUT_NON_AUTHENTIFIE } from '../api/statuts-http'
 import { estUuid } from '../api/recherche-criteres'
 import { urlSure } from '../contenu/liens'
 import { alerteConsultee } from '../contenu/suivi-poste'
-import { libelleVecteurCvss } from '../contenu/veille-profils'
+import { entree, libelleVecteurCvss } from '../contenu/veille-profils'
 import { resumeIaAffiche } from '../contenu/resume-ia'
 import TraitementImpacts from '../contenu/TraitementImpacts.vue'
 
@@ -35,7 +35,7 @@ const erreur = ref('')
 const resumeIa = computed(() => resumeIaAffiche(alerte.value?.contenu))
 
 function gravite(code: string | null): string {
-  return code ? (libelleVecteurCvss(code) ?? GRAVITES[code] ?? code) : 'non précisée'
+  return code ? (libelleVecteurCvss(code) ?? entree(GRAVITES, code) ?? code) : 'non précisée'
 }
 
 function date(iso: string | null): string {

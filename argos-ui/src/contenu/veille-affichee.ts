@@ -17,7 +17,7 @@ import type {
   RubriqueAffichee,
   VeilleAffichee,
 } from '../mises-en-page/modele'
-import { libelleGravite, libelleType, originesElement } from './veille-profils.ts'
+import { entree, libelleGravite, libelleType, originesElement } from './veille-profils.ts'
 
 const NATURES: Readonly<Record<string, CodeNature>> = {
   AVIS_SECURITE: 'avis-securite',
@@ -26,7 +26,7 @@ const NATURES: Readonly<Record<string, CodeNature>> = {
 
 /** Nature affichée d'un type d'élément du serveur ; un type inconnu garde son libellé, sous la nature `actualite`. */
 export function nature(type: string): Libelle<CodeNature> {
-  return { code: NATURES[type] ?? 'actualite', libelle: libelleType(type) }
+  return { code: entree(NATURES, type) ?? 'actualite', libelle: libelleType(type) }
 }
 
 const GRAVITES: Readonly<Record<string, CodeGravite>> = {
@@ -44,7 +44,7 @@ const GRAVITES: Readonly<Record<string, CodeGravite>> = {
 export function gravite(valeur: string | null | undefined): Libelle<CodeGravite> | null {
   const libelle = libelleGravite(valeur)
   if (!valeur || !libelle) return null
-  return { code: GRAVITES[valeur.toUpperCase()] ?? 'non-classee', libelle }
+  return { code: entree(GRAVITES, valeur.toUpperCase()) ?? 'non-classee', libelle }
 }
 
 const NIVEAUX: Readonly<Record<string, string>> = {
@@ -57,7 +57,7 @@ function projet(concerne: ElementVeilleProfils['projets'][number]): ProjetConcer
   return {
     nom: concerne.projet ?? concerne.projetId,
     niveau: concerne.niveau
-      ? { code: concerne.niveau, libelle: NIVEAUX[concerne.niveau.toUpperCase()] ?? concerne.niveau.toLowerCase() }
+      ? { code: concerne.niveau, libelle: entree(NIVEAUX, concerne.niveau.toUpperCase()) ?? concerne.niveau.toLowerCase() }
       : null,
   }
 }
