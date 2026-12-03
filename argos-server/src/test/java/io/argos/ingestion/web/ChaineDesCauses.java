@@ -26,8 +26,9 @@ final class ChaineDesCauses {
     /** Aucun message ne reprend plus de {@link #REPRIS_MAX} {@code z} de suite, quelle qu'en soit la casse. */
     static void assertRepriseBornee(Throwable erreur) {
         List<String> messages = messages(erreur);
-        String troisDeTrop = "z".repeat(REPRIS_MAX + 1);
-        assertTrue(messages.stream().noneMatch(message -> message.toLowerCase(Locale.ROOT).contains(troisDeTrop)),
+        String repriseAuDelaDeLaBorne = "z".repeat(REPRIS_MAX + 1);
+        assertTrue(messages.stream()
+                        .noneMatch(message -> message.toLowerCase(Locale.ROOT).contains(repriseAuDelaDeLaBorne)),
                 messages::toString);
     }
 }
