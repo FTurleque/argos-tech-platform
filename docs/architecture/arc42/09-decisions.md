@@ -91,4 +91,4 @@ Le frontend n’est plus une question ouverte : **Vue.js 3 est retenu**. Le back
 
 ## 9.5 Risque
 
-Le principal risque est de laisser diverger le code, le dossier de proposition et la documentation versionnée. `scripts/verifier-docs.mjs`, exécuté par l’intégration continue, contrôle les liens, les sources Mermaid, les statuts d’ADR et de changements OpenSpec recopiés et les en-têtes des fiches de capacité ; le reste relève de la revue.
+Le principal risque est de laisser diverger le code, le dossier de proposition et la documentation versionnée. `scripts/verifier-docs.mjs`, exécuté par l’intégration continue, contrôle les liens, les sources Mermaid, les statuts d’ADR et de changements OpenSpec recopiés, les versions recopiées et les en-têtes des fiches de capacité ; le reste relève de la revue.

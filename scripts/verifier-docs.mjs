@@ -5,7 +5,9 @@
 // messages et notes de sequenceDiagram, inventaires d'arc42 (statut des ADR, migrations §8.7, tâches planifiées §8.5 ;
 // scripts/inventaires-docs.mjs), tag d'image PostgreSQL cité par le README racine et docs/ (même version que
 // compose.yaml), registre des spécifications (changements actifs, archivés et specs de référence du dépôt), statuts
-// d'ADR et de changements recopiés, en-têtes des fiches de capacité (scripts/statuts-docs.mjs).
+// d'ADR et de changements recopiés, en-têtes des fiches de capacité (scripts/statuts-docs.mjs), versions de composants
+// et d'images recopiées, entrées de version des NOTICE (scripts/versions-docs.mjs ; les ADR, les baselines et les
+// documents d'un changement actif gardent les versions de leur date).
 // Fichiers contrôlés : README.md de la racine et de chaque sous-projet (dossier de premier niveau qui en a un),
 // Markdown de docs/ et openspec/ (hors modèles du schéma, audits datés, rapports du superviseur et changements
 // archivés). Des changements archivés, seuls les blocs de code (type Mermaid, clôture, rendu) et le « ; » de séquence
@@ -28,6 +30,10 @@ import {
 import {
   changementsSansDate, ecartsChangementsCites, ecartsDecisionProposee, ecartsEnteteFiche, ecartsStatutsAdrCites,
 } from './statuts-docs.mjs';
+import {
+  ecartsTagsImages, ecartsVersionsComposants, ecartsVersionsNotice, imagesEmployees, versionsDuVerrou,
+  versionsEmployees,
+} from './versions-docs.mjs';
 
 const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const AVEC_RENDU = process.argv.includes('--rendu');
@@ -610,6 +616,57 @@ function verifierRegistre() {
   signalerEcarts(registre, ecartsRegistre(readFileSync(registre, 'utf8'), depot));
 }
 
+const DOSSIERS_VERROUILLES = ['argos-ui', 'argos-desktop', 'e2e'];
+const FICHIERS_IMAGES = ['compose.yaml', 'e2e/compose.yaml', 'e2e/compose.image.yaml', 'Dockerfile',
+  'deploiement/age/Dockerfile', 'deploiement/keycloak/Dockerfile'];
+
+/** NOTICE des sous-projets (dossier de premier niveau qui en a un), triés. */
+export function noticesSousProjets(racine) {
+  return sousDossiers(racine).filter((nom) => !nom.startsWith('.'))
+    .map((nom) => join(racine, nom, 'NOTICE'))
+    .filter(existsSync)
+    .sort();
+}
+
+const gardeLesVersionsDeSaDate = (fichier) => rel(fichier).startsWith('docs/architecture/adr/')
+  || estBaseline(fichier) || estDocumentDeChangement(fichier);
+
+// Versions employées, lues dans le pom, les verrous npm, les Dockerfile et les fichiers Compose ; null si une manque.
+function sourcesDesVersions() {
+  const pom = join(RACINE, 'argos-server', 'pom.xml');
+  const verrous = DOSSIERS_VERROUILLES.map((dossier) => [dossier, join(RACINE, dossier, 'package-lock.json')]);
+  const fichiersImages = FICHIERS_IMAGES.map((fichier) => join(RACINE, fichier));
+  if (!sourcesPresentes([pom, ...verrous.map(([, chemin]) => chemin), ...fichiersImages])) return null;
+  const lire = (fichier) => readFileSync(fichier, 'utf8');
+  const parDossier = Object.fromEntries(verrous.map(([dossier, chemin]) => [dossier, versionsDuVerrou(lire(chemin))]));
+  const compose = lire(join(RACINE, 'compose.yaml'));
+  return {
+    verrous: parDossier,
+    composants: versionsEmployees({ pom: lire(pom), verrous: parDossier, compose }),
+    images: imagesEmployees(fichiersImages.map(lire)),
+  };
+}
+
+// RI-11 à RI-13 : versions de composants et d'images recopiées, entrées de version des NOTICE.
+function verifierVersionsRecopiees(fichiers) {
+  const sources = sourcesDesVersions();
+  if (sources === null) return;
+  for (const { nom, origine, employees } of sources.composants) {
+    if (employees.length === 0) erreurs.push(`version de ${nom} introuvable dans ${origine}`);
+  }
+  const notices = noticesSousProjets(RACINE);
+  for (const fichier of [...fichiers.filter((candidat) => !gardeLesVersionsDeSaDate(candidat)), ...notices]) {
+    const texte = readFileSync(fichier, 'utf8');
+    signalerLignes(fichier, [
+      ...ecartsVersionsComposants(texte, sources.composants), ...ecartsTagsImages(texte, sources.images),
+    ]);
+  }
+  for (const notice of notices) {
+    const dossier = rel(dirname(notice));
+    signalerLignes(notice, ecartsVersionsNotice(readFileSync(notice, 'utf8'), sources.verrous, dossier));
+  }
+}
+
 function verifierIdentifiants(fichiers) {
   const prefixes = prefixesDeclares();
   if (prefixes.length === 0) return;
@@ -707,6 +764,7 @@ function controler() {
   verifierRegistre();
   verifierStatutsCites(fichiers);
   verifierChangementsCites(fichiers);
+  verifierVersionsRecopiees(fichiers);
   if (AVEC_RENDU) rendreMermaid();
   afficherRapport(fichiers.length);
   process.exit(erreurs.length === 0 ? 0 : 1);

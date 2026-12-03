@@ -118,3 +118,71 @@ test('RI-9 : « actifs », « en cours » ou « pas encore archivé » hors de l
   ].join('\n');
   assert.deepEqual(messagesChangements(texte), []);
 });
+
+const CITE_ACCEPTE = ['1 ADR-0016 cité « Proposé », « Accepté » dans son fichier'];
+
+test('RI-7 : un statut écrit après un lien dont le texte ou le titre porte un intitulé est lu', () => {
+  assert.deepEqual(messagesAdr('[ADR-0016 — Espaces et RLS](../adr/0016-a.md) (Proposé)'), CITE_ACCEPTE);
+  assert.deepEqual(messagesAdr('[ADR-0016](../adr/0016-a.md "Espaces (RLS)") (Proposé)'), CITE_ACCEPTE);
+  assert.deepEqual(messagesAdr('[la décision ADR-0016](../adr/0016-a.md), proposé'), CITE_ACCEPTE);
+});
+
+test('RI-7 : un identifiant entre accents graves ou en gras est lu', () => {
+  assert.deepEqual(messagesAdr('`ADR-0016` (Proposé)'), CITE_ACCEPTE);
+  assert.deepEqual(messagesAdr('**ADR-0016** (Proposé)'), CITE_ACCEPTE);
+  assert.deepEqual(messagesAdr('[`ADR-0016`](../adr/0016-a.md) (Proposé)'), CITE_ACCEPTE);
+  assert.deepEqual(messagesAdr('**[ADR-0016](../adr/0016-a.md)**, proposé'), CITE_ACCEPTE);
+  assert.deepEqual(messagesAdr('`ADR-0007`, **ADR-0027** (Acceptés)'),
+    ['1 ADR-0007 cité « Accepté », « Proposé » dans son fichier']);
+});
+
+test('RI-7 : un lien voisin d’un ADR ne lui prête pas le statut d’une autre phrase', () => {
+  assert.deepEqual(messagesAdr('`ADR-0016` (Accepté) ; voir [la fiche](x.md) (proposée au porteur)'), []);
+  assert.deepEqual(messagesAdr('**ADR-0016** et la [fiche proposée](x.md)'), []);
+});
+
+test('RI-8 : une décision « Proposition » écrite en item de liste ou entre crochets est relevée', () => {
+  const decision = (ligne) => ecartsDecisionProposee(`- **Statut** : Accepté\n\n## Décision\n\n${ligne}\n`).length;
+  for (const ligne of ['- Proposition : A', '* **Proposition** : A', '1. Proposition : A', '[PROPOSITION] A',
+    '- [PROPOSITION] A', '**[PROPOSITION — porteur]** A', '  - [PROPOSITION] A']) {
+    assert.equal(decision(ligne), 1, ligne);
+  }
+  for (const ligne of ['- La proposition d’un assistant n’est pas une décision.', '4. [Proposé] Accès extérieur',
+    '- Propositions écartées : B']) {
+    assert.equal(decision(ligne), 0, ligne);
+  }
+});
+
+test('RI-9 : « changement actif `x` », « `x`, non archivé » et la ligne « Changement actif » sont relevés', () => {
+  const ecart = ['1 changement `construire-radar` archivé, cité comme non archivé'];
+  for (const ligne of [
+    'le changement actif `construire-radar`',
+    'les changements en cours `construire-radar`',
+    'le changement non archivé [`construire-radar`](x.md)',
+    '`construire-radar`, non archivé',
+    '[`construire-radar`](x.md), actif.',
+    '| Changement actif | `construire-radar` |',
+    '| Changements actifs | [`construire-radar`](x.md) |',
+  ]) {
+    assert.deepEqual(messagesChangements(ligne), ecart, ligne);
+  }
+});
+
+test('RI-9 : un changement réellement actif et un « en cours » à complément ne sont pas relevés', () => {
+  assert.deepEqual(messagesChangements([
+    'le changement actif `borner-imports`, `borner-imports`, non archivé',
+    '| Changement actif | `borner-imports` |',
+    '`paginer`, en cours de lecture ; `paginer`, actifs compris',
+    'aucun changement actif ne touche `paginer`',
+  ].join('\n')), []);
+});
+
+test('RI-7 : une cible de lien orpheline et un intitulé qui porte un autre ADR gardent leur statut lisible', () => {
+  assert.deepEqual(messagesAdr('ADR-0016](../adr/0016-a.md) (Proposé)'), CITE_ACCEPTE);
+  assert.deepEqual(messagesAdr('[ADR-0007 — suite de ADR-0016 (Proposé)](a.md)'), CITE_ACCEPTE);
+  assert.deepEqual(messagesAdr('[ADR-0007 - voir ADR-0016, proposé](a.md)'), CITE_ACCEPTE);
+});
+
+test('RI-9 : une ligne « Changement actif » qui dit « aucun » ne déclare aucun changement en cours', () => {
+  assert.deepEqual(messagesChangements('| Changement actif | aucun (dernier : `paginer`, archivé) |'), []);
+});

@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { copyFileSync, mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -12,15 +12,24 @@ import {
   typeMermaid,
 } from './verifier-docs.mjs';
 
+// Le contrôle et les modules qu'il importe.
+const SCRIPTS_DU_CONTROLE = ['verifier-docs.mjs', 'inventaires-docs.mjs', 'statuts-docs.mjs', 'versions-docs.mjs',
+  'verifier-configuration.mjs'];
+
+function copierControle(depot) {
+  mkdirSync(join(depot, 'scripts'), { recursive: true });
+  for (const script of SCRIPTS_DU_CONTROLE) {
+    copyFileSync(fileURLToPath(new URL(script, import.meta.url)), join(depot, 'scripts', script));
+  }
+}
+
 // Le script contrôle le dépôt qui le contient : il est copié dans un dépôt jetable réduit à une archive.
 test('des changements archivés, les diagrammes sont à rendre et les « ; » refusés, sans contrôle des liens ni des chemins', () => {
   const depot = mkdtempSync(join(tmpdir(), 'argos-archives-'));
   try {
     const archive = join(depot, 'openspec', 'changes', 'archive', '2026-01-01-exemple');
     for (const dossier of [archive, join(depot, 'scripts')]) mkdirSync(dossier, { recursive: true });
-    for (const script of ['verifier-docs.mjs', 'inventaires-docs.mjs', 'statuts-docs.mjs']) {
-      copyFileSync(fileURLToPath(new URL(script, import.meta.url)), join(depot, 'scripts', script));
-    }
+    copierControle(depot);
     writeFileSync(join(archive, 'design.md'), [
       '[lien mort](absent.md) et `docs/absent.md`', '',
       '```mermaid', 'flowchart TD', '  A --> B', '```', '',
@@ -173,9 +182,7 @@ test('statuts recopiés : le script relève une citation qui diverge du fichier 
     const adr = join(depot, 'docs', 'architecture', 'adr');
     const archive = join(depot, 'openspec', 'changes', 'archive', '2026-01-01-ancien');
     for (const dossier of [adr, archive, join(depot, 'openspec', 'specs'), join(depot, 'scripts')]) mkdirSync(dossier, { recursive: true });
-    for (const script of ['verifier-docs.mjs', 'inventaires-docs.mjs', 'statuts-docs.mjs']) {
-      copyFileSync(fileURLToPath(new URL(script, import.meta.url)), join(depot, 'scripts', script));
-    }
+    copierControle(depot);
     writeFileSync(join(adr, '0001-exemple.md'), '# ADR-0001\n\n- **Statut** : Accepté\n');
     writeFileSync(join(depot, 'docs', 'note.md'), '# Note\n\nADR-0001 (Proposé)\n\n`ancien` non archivé\n');
     const { stdout } = spawnSync(process.execPath, [join(depot, 'scripts', 'verifier-docs.mjs')], { encoding: 'utf8' });
@@ -185,3 +192,44 @@ test('statuts recopiés : le script relève une citation qui diverge du fichier 
     rmSync(depot, { recursive: true, force: true });
   }
 });
+
+/** Sources de versions d'un dépôt jetable, et des recopies périmées dans un NOTICE, une note et un ADR. */
+function ecrireRecopiesPerimees(depot) {
+  const verrou = JSON.stringify({ packages: { 'node_modules/vue': { version: '3.5.46' } } });
+  const fichiers = {
+    'argos-server/pom.xml': '<jsoup.version>1.24.1</jsoup.version>',
+    'argos-ui/package-lock.json': verrou,
+    'argos-desktop/package-lock.json': verrou,
+    'e2e/package-lock.json': verrou,
+    'compose.yaml': '',
+    'e2e/compose.yaml': '',
+    'e2e/compose.image.yaml': '',
+    'deploiement/age/Dockerfile': '',
+    'deploiement/keycloak/Dockerfile': '',
+    'Dockerfile': 'FROM maven:3.10-eclipse-temurin-17 AS server',
+    'argos-ui/NOTICE': '  vue 3.5.45   MIT',
+    'docs/note.md': 'jsoup 1.22.1, image `maven:3.9-eclipse-temurin-17`',
+    'docs/architecture/adr/0001-exemple.md': ['# ADR-0001', '', 'jsoup 1.22.1'].join('\n'),
+  };
+  for (const [fichier, contenu] of Object.entries(fichiers)) {
+    mkdirSync(dirname(join(depot, fichier)), { recursive: true });
+    writeFileSync(join(depot, fichier), contenu);
+  }
+}
+
+test('versions recopiées : le script relève la documentation et les NOTICE, pas les ADR', () => {
+  const depot = mkdtempSync(join(tmpdir(), 'argos-versions-'));
+  try {
+    copierControle(depot);
+    ecrireRecopiesPerimees(depot);
+    const { stdout } = spawnSync(process.execPath, [join(depot, 'scripts', 'verifier-docs.mjs')], { encoding: 'utf8' });
+    assert.match(stdout, /docs\/note\.md:1 jsoup 1\.22\.1 citée/);
+    assert.match(stdout, /docs\/note\.md:1 image maven:3\.9-eclipse-temurin-17 citée/);
+    assert.match(stdout, /argos-ui\/NOTICE:1 vue 3\.5\.45 recopiée/);
+    assert.doesNotMatch(stdout, /0001-exemple\.md:\d+ jsoup/);
+    assert.match(stdout, /version de Quarkus introuvable dans argos-server\/pom\.xml/);
+  } finally {
+    rmSync(depot, { recursive: true, force: true });
+  }
+});
+

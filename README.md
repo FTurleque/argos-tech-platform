@@ -94,7 +94,7 @@ npm --prefix argos-desktop run check                        # syntaxe, types (ts
 node scripts/verifier-licences-npm.mjs --paquet argos-ui --paquet argos-desktop   # licences npm livrées (après npm ci)
 npm --prefix e2e ci && npm --prefix e2e run typecheck       # types des parcours E2E (tsc --strict)
 node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"
-node scripts/verifier-docs.mjs --rendu                      # liens, chemins cités, rendu Mermaid (mmdc), identifiants, statuts recopiés
+node scripts/verifier-docs.mjs --rendu                      # liens, chemins cités, rendu Mermaid (mmdc), identifiants, statuts et versions recopiés
 node scripts/verifier-nommage.mjs                           # aucun identifiant d'une ou deux lettres
 node scripts/verifier-configuration.mjs                     # variables : application.properties, compose.yaml, .env.example, guide ; versions d'image citées
 npm --prefix argos-ui audit --audit-level=high              # de même pour argos-desktop et e2e

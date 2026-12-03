@@ -13,6 +13,7 @@ rules: false
 - **Remplace** : [ADR-0006](0006-collecteurs-separes.md) pour la veille RSS/Atom et web (remplacé le 2026-11-19)
 - **Remplacé par** : —
 - **Note du 2026-11-24** (porteur du projet) : la connexion vise l'adresse IP contrôlée, sans seconde résolution DNS (WEB-07, changement `epingler-adresse-veille-web`) ; le rebinding DNS n'est pas un risque résiduel, l'absence de filtrage de sortie en reste un.
+- **Note du 2026-12-03** (suivi) : les versions de ROME et de jsoup écrites dans la décision sont celles de sa date ; les versions employées sont les propriétés `rome.version` et `jsoup.version` de `argos-server/pom.xml`.
 
 ## Contexte
 
