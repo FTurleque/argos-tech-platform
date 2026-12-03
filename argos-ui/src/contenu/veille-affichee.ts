@@ -67,7 +67,10 @@ function texte(valeur: string | null | undefined): string | null {
   return nettoye || null
 }
 
-/** Élément affiché correspondant à un élément de la veille ; aucune information reçue n'est écartée. */
+/**
+ * Élément affiché correspondant à un élément de la veille. Les faits reçus sont repris ; un vecteur CVSS seul et les
+ * « package URL » des abonnements sont nommés par leur libellé d'usage.
+ */
 export function elementAffiche(
   element: ElementVeilleProfils,
   catalogue: readonly ProfilCatalogue[] = [],
