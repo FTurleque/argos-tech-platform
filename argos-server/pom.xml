@@ -30,7 +30,7 @@
          porteur du projet, 2026-11-19). CycloneDX Maven Plugin, licence Apache-2.0. -->
     <cyclonedx-plugin.version>2.9.3</cyclonedx-plugin.version>
     <!-- Lancement du script de vérification des licences dans le même profil. Licence Apache-2.0. -->
-    <exec-plugin.version>3.7.0</exec-plugin.version>
+    <exec-plugin.version>3.8.0</exec-plugin.version>
     <!-- Tests d'intégration sur l'artefact empaqueté (*IT, @QuarkusIntegrationTest, AUD-TST-12) : exécutés par
          maven-failsafe-plugin en phase integration-test de « mvn verify » ; -DskipITs les écarte. -->
     <skipITs>false</skipITs>
