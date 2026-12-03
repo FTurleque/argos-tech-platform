@@ -41,8 +41,9 @@ import io.vertx.core.net.TrustOptions;
  * à la précédente n'est pas établie (connexion refusée, hôte sans route, ou part du délai accordée à l'adresse
  * épuisée), dans le délai global de la récupération (décision D3), mesuré sur l'horloge monotone de la JVM. Le corps
  * est lu en entier dans ce délai, au plus jusqu'à {@code tailleMax + 1} octets, puis la connexion est coupée : la
- * récupération constate le dépassement. À l'échéance, que la connexion soit établie ou non, la requête est abandonnée,
- * y compris si elle s'ouvre après, et le transport lève {@link HttpTimeoutException}.
+ * récupération constate le dépassement. Le corps est rendu tel que reçu, avec son codage ({@link DecodageContenu}).
+ * À l'échéance, que la connexion soit établie ou non, la requête est abandonnée, y compris si elle s'ouvre après, et le
+ * transport lève {@link HttpTimeoutException}.
  */
 final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable {
 
@@ -67,6 +68,8 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
                 .setKeepAlive(false)
                 .setVerifyHost(true)
                 .setForceSni(true)
+                // Netty ne décompresse rien : il le ferait sur la boucle d'événements, hors de la taille maximale et de
+                // l'échéance. DecodageContenu s'en charge à la lecture, sur le fil appelant.
                 .setTryUseCompression(false);
         confiance.ifPresent(options::setTrustOptions);
         this.client = vertx.createHttpClient(options);
@@ -163,7 +166,8 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
                 .setURI(destination.cheminEtRequete())
                 .setConnectTimeout(connexionMs)
                 .putHeader(HttpHeaders.USER_AGENT, RecuperateurWeb.AGENT)
-                .putHeader(HttpHeaders.ACCEPT, TYPES_ACCEPTES);
+                .putHeader(HttpHeaders.ACCEPT, TYPES_ACCEPTES)
+                .putHeader(HttpHeaders.ACCEPT_ENCODING, DecodageContenu.CODAGE_ACCEPTE);
     }
 
     /** Rappel d'ouverture : envoie la requête ouverte, sauf si l'appelant a déjà abandonné la réponse. */
@@ -223,6 +227,7 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
         Runnable terminer = () -> resultat.complete(new RecuperateurWeb.Reponse(reponse.statusCode(),
                 Optional.ofNullable(reponse.getHeader(HttpHeaders.LOCATION)),
                 Optional.ofNullable(reponse.getHeader(HttpHeaders.CONTENT_TYPE)),
+                String.join(", ", reponse.headers().getAll(HttpHeaders.CONTENT_ENCODING)),
                 new ByteArrayInputStream(corps.getBytes())));
         reponse.exceptionHandler(resultat::completeExceptionally);
         reponse.handler(morceau -> {

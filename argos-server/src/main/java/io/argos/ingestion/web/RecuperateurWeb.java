@@ -9,6 +9,7 @@ import java.time.Duration;
 import java.util.Optional;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.zip.ZipException;
 
 import jakarta.annotation.PreDestroy;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -40,8 +41,8 @@ public class RecuperateurWeb {
     public record Contenu(URI adresseFinale, String typeContenu, byte[] octets) {
     }
 
-    /** Réponse brute d'une requête unique, sans suivi de redirection. */
-    record Reponse(int statut, Optional<String> location, Optional<String> typeContenu, InputStream corps) {
+    /** Réponse brute d'une requête unique, sans suivi de redirection ; {@code codage} est vide sans codage annoncé. */
+    record Reponse(int statut, Optional<String> location, Optional<String> typeContenu, String codage, InputStream corps) {
     }
 
     /**
@@ -153,7 +154,7 @@ public class RecuperateurWeb {
                 fermer(reponse.corps());
                 throw new RecuperationRefusee(Motif.REPONSE_HTTP, "Réponse HTTP " + statut + " de " + courante.hote() + ".");
             }
-            byte[] octets = lire(reponse.corps(), echeance, courante.uri());
+            byte[] octets = lire(reponse, echeance, courante.uri());
             return new Contenu(courante.uri(), reponse.typeContenu().orElse(""), octets);
         }
     }
@@ -180,7 +181,9 @@ public class RecuperateurWeb {
         return reste;
     }
 
-    private byte[] lire(InputStream corps, long echeance, URI uri) {
+    /** Lit le corps décodé d'une réponse de succès, sous la taille maximale et l'échéance. */
+    private byte[] lire(Reponse reponse, long echeance, URI uri) {
+        InputStream corps = reponse.corps();
         if (corps == null) {
             return new byte[0];
         }
@@ -193,24 +196,13 @@ public class RecuperateurWeb {
             coupeeALEcheance.set(true);
             fermer(corps);
         }, Duration.ofNanos(echeance - System.nanoTime()));
-        try (InputStream flux = corps; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            byte[] tampon = new byte[TAMPON_OCTETS];
-            long total = 0;
-            int octetsLus;
-            while ((octetsLus = flux.read(tampon)) != -1) {
-                total += octetsLus;
-                if (total > tailleMax) {
-                    throw new RecuperationRefusee(Motif.CONTENU_TROP_VOLUMINEUX,
-                            "Contenu de " + uri.getHost() + " supérieur à " + tailleMax + " octets.");
-                }
-                if (System.nanoTime() - echeance > 0) {
-                    throw new RecuperationRefusee(Motif.DELAI_DEPASSE, "Délai dépassé pour " + uri.getHost() + ".");
-                }
-                out.write(tampon, 0, octetsLus);
-            }
-            return out.toByteArray();
+        try (InputStream brut = corps;
+                InputStream flux = DecodageContenu.decoder(brut, reponse.codage(), uri.getHost())) {
+            return lireBorne(flux, echeance, uri);
         } catch (HttpTimeoutException erreur) {
             throw new RecuperationRefusee(Motif.DELAI_DEPASSE, "Délai dépassé pour " + uri.getHost() + ".", erreur);
+        } catch (ZipException erreur) {
+            throw new RecuperationRefusee(Motif.REPONSE_HTTP, "Contenu gzip illisible de " + uri.getHost() + ".", erreur);
         } catch (IOException erreur) {
             if (coupeeALEcheance.get() || System.nanoTime() - echeance >= 0) {
                 throw new RecuperationRefusee(Motif.DELAI_DEPASSE, "Délai dépassé pour " + uri.getHost() + ".", erreur);
@@ -219,6 +211,26 @@ public class RecuperateurWeb {
         } finally {
             coupure.cancel(false);
         }
+    }
+
+    /** Copie le flux en mémoire ; refuse un contenu au-delà de la taille maximale ou lu après l'échéance. */
+    private byte[] lireBorne(InputStream flux, long echeance, URI uri) throws IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] tampon = new byte[TAMPON_OCTETS];
+        long total = 0;
+        int octetsLus;
+        while ((octetsLus = flux.read(tampon)) != -1) {
+            total += octetsLus;
+            if (total > tailleMax) {
+                throw new RecuperationRefusee(Motif.CONTENU_TROP_VOLUMINEUX,
+                        "Contenu de " + uri.getHost() + " supérieur à " + tailleMax + " octets.");
+            }
+            if (System.nanoTime() - echeance > 0) {
+                throw new RecuperationRefusee(Motif.DELAI_DEPASSE, "Délai dépassé pour " + uri.getHost() + ".");
+            }
+            out.write(tampon, 0, octetsLus);
+        }
+        return out.toByteArray();
     }
 
     private static void fermer(InputStream corps) {
