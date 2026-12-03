@@ -15,7 +15,33 @@ const POLICES: Record<(typeof MISES_EN_PAGE)[number], string[]> = {
 }
 const LOCAUX = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
-async function ouvrir(page: Page, id: string): Promise<string[]> {
+/** Largeurs éprouvées pour la tenue du texte : téléphone étroit, tablette, portable, grand écran. */
+const LARGEURS_DE_LECTURE = [320, 768, 1280, 1920] as const
+
+/** Débord toléré, en pixels : arrondis et légère inclinaison des vignettes de « fantaisie ». */
+const DEBORD_TOLERE = 4
+
+/** Extraits des textes d'un élément de veille qui dépassent à gauche ou à droite de leur vignette. */
+async function textesHorsVignette(page: Page): Promise<string[]> {
+  return page.locator('[data-mise-en-page] [data-element]').evaluateAll((articles, tolerance) =>
+    articles.flatMap((article) => {
+      const cadre = article.getBoundingClientRect()
+      const parcours = document.createTreeWalker(article, NodeFilter.SHOW_TEXT)
+      const debordants: string[] = []
+      for (let noeud = parcours.nextNode(); noeud; noeud = parcours.nextNode()) {
+        // Les annonces réservées aux technologies d'assistance sont hors champ par construction.
+        if (!noeud.textContent?.trim() || noeud.parentElement?.closest('.mentions-hors-champ')) continue
+        const portee = document.createRange()
+        portee.selectNodeContents(noeud)
+        const sort = [...portee.getClientRects()]
+          .some((ligne) => ligne.right > cadre.right + tolerance || ligne.left < cadre.left - tolerance)
+        if (sort) debordants.push(noeud.textContent.trim().slice(0, 60))
+      }
+      return debordants
+    }), DEBORD_TOLERE)
+}
+
+async function ouvrir(page: Page, id: string, variante = ''): Promise<string[]> {
   const externes: string[] = []
   await page.route('**/*', (route) => {
     const hote = new URL(route.request().url()).hostname
@@ -23,7 +49,7 @@ async function ouvrir(page: Page, id: string): Promise<string[]> {
     externes.push(route.request().url())
     return route.abort()
   })
-  await page.goto(`/banc/index.html?mise-en-page=${id}`)
+  await page.goto(`/banc/index.html?mise-en-page=${id}${variante}`)
   await expect(page.locator(`[data-mise-en-page="${id}"]`)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
   return externes
@@ -84,6 +110,23 @@ for (const id of MISES_EN_PAGE) {
         els.filter((element) => element.getBoundingClientRect().right > document.documentElement.clientWidth + 1).length,
       )
       expect(horsCadre).toBe(0)
+    })
+
+    test('AFF-02 : aucun texte ne sort de sa vignette, même avec des valeurs sans espace', async ({ page }) => {
+      for (const largeur of LARGEURS_DE_LECTURE) {
+        await page.setViewportSize({ width: largeur, height: 900 })
+        await ouvrir(page, id, '&valeurs=longues')
+        expect(await textesHorsVignette(page), `textes hors de leur vignette à ${largeur} px`).toEqual([])
+      }
+    })
+
+    test('sur un grand écran (1920 px), les éléments se rangent sur plusieurs colonnes', async ({ page }) => {
+      await page.setViewportSize({ width: 1920, height: 1050 })
+      await ouvrir(page, id)
+      const gauches = await page.locator('[data-mise-en-page] [data-element]').evaluateAll((els) =>
+        els.map((element) => Math.round(element.getBoundingClientRect().left)),
+      )
+      expect(new Set(gauches).size, `positions horizontales : ${gauches.join(', ')}`).toBeGreaterThan(1)
     })
 
     test('à la largeur d’un téléphone (375 px), les colonnes s’empilent', async ({ page }) => {

@@ -36,6 +36,7 @@ import {
   type ProjetVise,
 } from '../api/recherche-criteres'
 import { urlSure } from '../contenu/liens'
+import { libelleVecteurCvss } from '../contenu/veille-profils'
 
 type Source = { nature: 'recherche'; criteres: CriteresRecherche } | { nature: 'vue'; id: string }
 
@@ -393,7 +394,8 @@ onMounted(chargerVues)
             {{ libelleType(element.type) }}
             <template v-if="element.source"> · {{ element.source }}</template>
             <template v-if="element.identifiant"> {{ element.identifiant }}</template>
-            <template v-if="element.gravite"> · gravité {{ libelleGravite(element.gravite) }}</template>
+            <template v-if="element.gravite">
+              · gravité {{ libelleVecteurCvss(element.gravite) ?? libelleGravite(element.gravite) }}</template>
             <template v-if="element.date"> · {{ date(element.date) }}</template>
           </p>
           <p v-if="element.extrait">{{ element.extrait }}</p>

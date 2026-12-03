@@ -15,7 +15,7 @@ import {
   STATUT_NON_AUTHENTIFIE,
   STATUT_TROP_DE_DEMANDES,
 } from '../api/statuts-http.ts'
-import { libelleFiltre } from './veille-profils.ts'
+import { libelleCriteres } from './veille-profils.ts'
 
 /** États renvoyés par le serveur. */
 export const ETAT_ACTIF = 'ACTIVE'
@@ -45,11 +45,11 @@ export function libelleAction(action: ActionAbonnement): string {
   return LIBELLES_ACTION[action]
 }
 
-/** Nom d'un abonnement : portée puis critères, par exemple « Abonnement personnel — paquet : pkg:cargo/hyper ». */
+/** Nom d'un abonnement : portée puis critères, par exemple « Abonnement personnel — paquet : hyper (Cargo) ». */
 export function nomAbonnement(abonnement: Abonnement): string {
   const portee = abonnement.scope === 'TEAM' ? "Abonnement d'équipe" : 'Abonnement personnel'
   if (abonnement.filters.length === 0) return portee
-  return `${portee} — ${abonnement.filters.map(libelleFiltre).join(', ')}`
+  return `${portee} — ${libelleCriteres(abonnement.filters)}`
 }
 
 /**
