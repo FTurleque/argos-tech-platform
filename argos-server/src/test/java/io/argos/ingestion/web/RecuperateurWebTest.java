@@ -30,6 +30,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
+import io.argos.testsupport.ProprietesApplication;
 
 /**
  * Récupération bornée (WEB-03, WEB-07) : aucune requête vers une adresse interdite, redirections vérifiées une à
@@ -49,6 +50,7 @@ class RecuperateurWebTest {
     private static final long TAILLE_MAX = 1000;
     private static final int MEMBRES_VIDES = 100_000;
     private static final int REDIRECTIONS_MAX = 3;
+    private static final int EN_TETES_MAX = 32_768;
     private static final long MUET_ATTENTE_MAX_SECONDES = 30;
     private static final long DUREE_MAX_NANOS = TimeUnit.SECONDS.toNanos(10);
 
@@ -104,7 +106,7 @@ class RecuperateurWebTest {
     }
 
     private static RecuperateurWeb.Bornes bornes(long tailleMax) {
-        return new RecuperateurWeb.Bornes(Duration.ofSeconds(1), REDIRECTIONS_MAX, tailleMax);
+        return new RecuperateurWeb.Bornes(Duration.ofSeconds(1), REDIRECTIONS_MAX, tailleMax, EN_TETES_MAX);
     }
 
     private static List<String> adressesIp(DestinationControlee destination) {
@@ -176,6 +178,16 @@ class RecuperateurWebTest {
         TransportSimule gros = new TransportSimule(uri -> succes("x".repeat(5000)));
         assertEquals(Motif.CONTENU_TROP_VOLUMINEUX, assertThrows(RecuperationRefusee.class,
                 () -> recuperateur(gros, TAILLE_MAX).recuperer("https://flux.exemple.test/")).motif());
+    }
+
+    /** WEB-03 : la borne des en-têtes vaut 32 Kio par défaut, et le producteur la transmet au transport. */
+    @Test
+    void borneDesEnTetesConfiguree() {
+        assertEquals(String.valueOf(EN_TETES_MAX),
+                ProprietesApplication.parDefaut("argos.veille-web.en-tetes-max-octets"));
+        RecuperateurWeb.Bornes.Producteur producteur = new RecuperateurWeb.Bornes.Producteur();
+        producteur.enTetesMax = EN_TETES_MAX;
+        assertEquals(EN_TETES_MAX, producteur.bornes().enTetesMax());
     }
 
     /** Les membres d'un gzip concaténé sont tous lus. */

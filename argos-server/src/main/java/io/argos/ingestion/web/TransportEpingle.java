@@ -39,8 +39,9 @@ import io.vertx.core.net.TrustOptions;
  *
  * <p>Les adresses IP sont essayées dans l'ordre de la résolution contrôlée, la suivante seulement quand la connexion
  * à la précédente n'est pas établie (connexion refusée, hôte sans route, ou part du délai accordée à l'adresse
- * épuisée), dans le délai global de la récupération (décision D3), mesuré sur l'horloge monotone de la JVM. Le corps
- * est lu en entier dans ce délai, au plus jusqu'à {@code tailleMax + 1} octets, puis la connexion est coupée : la
+ * épuisée), dans le délai global de la récupération (décision D3), mesuré sur l'horloge monotone de la JVM. Une réponse
+ * dont les en-têtes cumulés dépassent {@link RecuperateurWeb.Bornes#enTetesMax()} est une erreur d'entrée-sortie. Le
+ * corps est lu en entier dans ce délai, au plus jusqu'à {@code tailleMax + 1} octets, puis la connexion est coupée : la
  * récupération constate le dépassement. Le corps est rendu tel que reçu, avec son codage ({@link DecodageContenu}).
  * À l'échéance, que la connexion soit établie ou non, la requête est abandonnée, y compris si elle s'ouvre après, et le
  * transport lève {@link HttpTimeoutException}.
@@ -60,11 +61,12 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
 
     /**
      * @param vertx instance Vert.x qui porte le client
-     * @param tailleMax taille maximale du contenu, en octets
+     * @param bornes tailles maximales du contenu et des en-têtes d'une réponse
      * @param confiance certificats de confiance ; à défaut, ceux de la JVM
      */
-    TransportEpingle(Vertx vertx, long tailleMax, Optional<TrustOptions> confiance) {
+    TransportEpingle(Vertx vertx, RecuperateurWeb.Bornes bornes, Optional<TrustOptions> confiance) {
         HttpClientOptions options = new HttpClientOptions()
+                .setMaxHeaderSize(bornes.enTetesMax())
                 .setKeepAlive(false)
                 .setVerifyHost(true)
                 .setForceSni(true)
@@ -73,7 +75,7 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
                 .setTryUseCompression(false);
         confiance.ifPresent(options::setTrustOptions);
         this.client = vertx.createHttpClient(options);
-        this.tailleMax = tailleMax;
+        this.tailleMax = bornes.tailleMax();
     }
 
     @Override
