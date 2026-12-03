@@ -39,8 +39,8 @@ const ADRESSE_IPV4 = /^(?:0|10|127|172|192)(?:\.\d{1,3}){3}$/;
 // Leur version se compare à package.json dans argos-ui/tests/polices.test.mjs.
 const PAQUETS_DE_POLICES = '@fontsource/';
 const RELEVE_DATE = /relevée?s? (?:le|du) \d{4}-\d{2}-\d{2}/i;
-const ENTREE_NOTICE = /^\s+((?:@[\w.-]+\/)?[a-z][\w.-]*)\s+(\d+\.\d+\.\d+[\w.-]*)(?=\s|$)/;
-const LIGNE_IMAGE = /^\s*(?:FROM|image:)\s+["']?([^\s"']+)/gm;
+const ENTREE_NOTICE = /^\s+((?:@[\w.-]+\/)?[a-z][\w.-]*)\s+(\d+\.\d+\.\d[\w.-]*)(?=\s|$)/;
+const LIGNE_IMAGE = /^[ \t]*(?:FROM|image:)[ \t]+["']?([^\s"']+)/gm;
 const DEFAUT_DE_VARIABLE = /\$\{\w+:-([^}]*)\}/g;
 const IMAGE_DE_LA_BASE = 'postgres';
 
@@ -129,10 +129,12 @@ const estUnTagDe = (cite, employe) => employe === cite || employe.startsWith(`${
 /** RI-12 : tags cités qu'aucun Dockerfile ni fichier Compose n'emploie ; `images` vient de {@link imagesEmployees}. */
 export function ecartsTagsImages(texte, images) {
   return ecartsHorsReleves(texte, (ligne) => [...images].filter(([, tags]) => tags.size > 0).flatMap(([image, tags]) => {
-    const motif = new RegExp(String.raw`(?<![\w./-])${echapper(image)}:(\d[\w.-]*)`, 'g');
-    return [...ligne.matchAll(motif)].map((trouve) => trouve[1].replace(/[.-]+$/, ''))
+    // La ponctuation qui suit un tag (« . », « - ») n'en fait pas partie.
+    const motif = new RegExp(String.raw`(?<![\w./-])${echapper(image)}:(\d\w*(?:[.-]+\w+)*)`, 'g');
+    const employees = [...tags].map((tag) => `${image}:${tag}`).join(', ');
+    return [...ligne.matchAll(motif)].map((trouve) => trouve[1])
       .filter((cite) => ![...tags].some((employe) => estUnTagDe(cite, employe)))
-      .map((cite) => `image ${image}:${cite} citée, le dépôt emploie ${[...tags].map((tag) => `${image}:${tag}`).join(', ')}`);
+      .map((cite) => `image ${image}:${cite} citée, le dépôt emploie ${employees}`);
   }));
 }
 

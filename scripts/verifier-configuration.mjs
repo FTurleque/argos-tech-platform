@@ -69,7 +69,7 @@ const DEFAUT_VERSION_COMPOSE = /\$\{(ARGOS_(?:[A-Z0-9]+_)+VERSION):-(\d[^}\s]*)\
 // « ARGOS_X_VERSION:-1.2.3 » (interpolation), « =1.2.3 » (modèle de .env) ou « : 1.2.3 » (YAML), guillemets admis.
 const VERSION_CITEE = /(ARGOS_(?:[A-Z0-9]+_)+VERSION)(?::-|=|:[ \t]+)["']?(\d[\w.-]*)/g;
 // « `ARGOS_X_VERSION` (`1.2.3`) », « (défaut : `1.2.3`) », « , par défaut `1.2.3` » ou « vaut `1.2.3` ».
-const VERSION_ENONCEE = /`(ARGOS_(?:[A-Z0-9]+_)+VERSION)`,?\s*\(?\s*(?:(?:vaut|par défaut|défaut)\s*:?\s*)?`(\d[\w.-]*)`/g;
+const VERSION_ENONCEE = /`(ARGOS_(?:[A-Z0-9]+_)+VERSION)`,?\s*(?:\(\s*)?(?:(?:vaut|par défaut|défaut)(?:\s*:)?\s*)?`(\d[\w.-]*)`/g;
 const CLES_INTERDITES_DANS_SERVICE = new Set(['cap_add', 'read_only', 'cap_drop', 'security_opt']);
 
 function lignesUtiles(texte) {

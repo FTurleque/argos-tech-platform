@@ -15,7 +15,7 @@ import { sectionDe, statutDeFichierAdr } from './inventaires-docs.mjs';
 
 // Identifiant d'ADR, points cités compris.
 const IDENTIFIANT_ADR = String.raw`ADR-\d{4}(?: points? \d+(?: (?:et|à) \d+)?)?`;
-const LISTE_ADR = String.raw`${IDENTIFIANT_ADR}(?:(?:, | et )${IDENTIFIANT_ADR})*`;
+const LISTE_ADR = `${IDENTIFIANT_ADR}(?:(?:, | et )${IDENTIFIANT_ADR})*`;
 const MOT_STATUT = String.raw`(?:proposée?|acceptée?|remplacée?|dépréciée?|rejetée?)s?(?![\p{L}])`;
 const STATUT_CITE = new RegExp(String.raw`(${LISTE_ADR})(?:\s*\(|,?\s)(${MOT_STATUT})`, 'giu');
 // Lien Markdown, cible à parenthèses (titre entre guillemets) comprise.
