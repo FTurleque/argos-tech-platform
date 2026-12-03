@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -38,6 +39,8 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.stream.Stream;
+import java.util.zip.GZIPOutputStream;
 
 import javax.net.ssl.KeyManagerFactory;
 import javax.net.ssl.SNIHostName;
@@ -315,11 +318,99 @@ class TransportEpingleTest {
         }
     }
 
+    /** WEB-01-S1 : un flux valide servi en gzip est lu ; la requête annonce le seul codage qu'Argos décode. */
+    @Test
+    void fluxServiEnGzipDecompresse() throws IOException {
+        List<String> codagesAnnonces = new CopyOnWriteArrayList<>();
+        HttpHandler gzip = contenuEnGzip(FLUX);
+        HttpHandler observe = echange -> {
+            codagesAnnonces.add(echange.getRequestHeaders().getFirst("Accept-Encoding"));
+            gzip.handle(echange);
+        };
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", observe))) {
+            RecuperateurWeb.Contenu contenu = recuperateurLocal(serveur)
+                    .recuperer("http://gzip.exemple.test:" + serveur.port() + "/");
+            assertEquals("Argos", new LecteurFlux().lire(contenu.octets()).titre());
+            assertArrayEquals(FLUX.getBytes(StandardCharsets.UTF_8), contenu.octets());
+            assertEquals(List.of("gzip"), codagesAnnonces);
+        }
+    }
+
+    /** WEB-03 : la taille maximale porte sur le contenu décompressé, pas sur les octets reçus. */
+    @Test
+    void contenuDecompresseTropVolumineuxRefuse() throws IOException {
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", contenuEnGzip("x".repeat(5000))))) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperateurLocal(serveur)
+                    .recuperer("http://gzip.exemple.test:" + serveur.port() + "/"));
+            assertEquals(Motif.CONTENU_TROP_VOLUMINEUX, refus.motif());
+        }
+    }
+
+    /** Réponse annoncée gzip dont le corps ne l'est pas : refus typé, sans attendre l'échéance. */
+    @Test
+    void gzipIllisibleRefuse() throws IOException {
+        byte[] nonCompresse = FLUX.getBytes(StandardCharsets.UTF_8);
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", annonceGzip(nonCompresse)))) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperateurLocal(serveur)
+                    .recuperer("http://gzip.exemple.test:" + serveur.port() + "/"));
+            assertEquals(Motif.REPONSE_HTTP, refus.motif());
+        }
+    }
+
+    /** Le transport rend le corps tel que reçu : rien n'est décompressé sur la boucle d'événements. */
+    @Test
+    void transportRendLeCorpsTelQueRecu() throws IOException, InterruptedException {
+        byte[] compresse = enGzip(FLUX);
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", annonceGzip(compresse)));
+                TransportEpingle transport = new TransportEpingle(vertx, TAILLE_MAX, Optional.empty())) {
+            DestinationControlee destination = new DestinationControlee(
+                    URI.create("http://gzip.exemple.test:" + serveur.port() + "/"),
+                    List.of(InetAddress.getByName(BONNE_ADRESSE)));
+            RecuperateurWeb.Reponse reponse = transport.envoyer(destination, DELAI);
+            assertEquals("gzip", reponse.codage());
+            assertArrayEquals(compresse, reponse.corps().readAllBytes());
+        }
+    }
+
+    /** Un codage qui n'est pas annoncé n'est pas lu comme s'il était en clair. */
+    @Test
+    void codageNonPrisEnChargeRefuse() throws IOException {
+        HttpHandler brotli = echange -> {
+            echange.getResponseHeaders().set("Content-Encoding", "br");
+            repondre(echange, STATUT_OK, FLUX.getBytes(StandardCharsets.UTF_8));
+        };
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", brotli))) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperateurLocal(serveur)
+                    .recuperer("http://gzip.exemple.test:" + serveur.port() + "/"));
+            assertEquals(Motif.REPONSE_HTTP, refus.motif());
+        }
+    }
+
+    /** Réponse gzip quelle que soit la requête, comme un cache qui sert sa variante compressée à tous. */
+    private static HttpHandler contenuEnGzip(String corps) throws IOException {
+        return annonceGzip(enGzip(corps));
+    }
+
+    private static byte[] enGzip(String corps) throws IOException {
+        ByteArrayOutputStream compresse = new ByteArrayOutputStream();
+        try (GZIPOutputStream sortie = new GZIPOutputStream(compresse)) {
+            sortie.write(corps.getBytes(StandardCharsets.UTF_8));
+        }
+        return compresse.toByteArray();
+    }
+
+    private static HttpHandler annonceGzip(byte[] corps) {
+        return echange -> {
+            echange.getResponseHeaders().set("Content-Encoding", "gzip");
+            repondre(echange, STATUT_OK, corps);
+        };
+    }
+
     /** Récupérateur dont tout nom se résout vers la bonne adresse, exempté pour le port du serveur. */
     private static RecuperateurWeb recuperateurLocal(ServeurLocal serveur) {
         GardeAdresses.Resolveur resolveur = hote -> new InetAddress[] { InetAddress.getByName(BONNE_ADRESSE) };
-        List<String> exceptions = List.of("lent.exemple.test", "muet.exemple.test", "gros.exemple.test").stream()
-                .map(hote -> hote + ":" + serveur.port()).toList();
+        List<String> exceptions = Stream.of("lent", "muet", "gros", "gzip")
+                .map(nom -> nom + ".exemple.test:" + serveur.port()).toList();
         return recuperateur(resolveur, exceptions, Optional.empty());
     }
 
