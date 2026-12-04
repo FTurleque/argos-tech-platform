@@ -178,3 +178,64 @@ test('PRF-09 : position de la page de la veille, d’après la page, la taille e
   })
   assert.equal(positionVeille({ ...VEILLE, page: 0, size: 50, total: 1 }).synthese, '1 élément dans votre veille')
 })
+
+const PAQUET = {
+  paquet: 'org.exemple:veille', ecosysteme: 'Maven', plages: [{ depuis: null, avant: '1.3.0', jusqua: null }],
+  versions: [], autresVersions: 0, corrigees: ['1.3.0'],
+}
+
+test('PRF-11-S1 : extrait, paquet, versions touchées, version corrigée et action de la source', () => {
+  const faits = {
+    extrait: 'Une faille dans la bibliothèque.', paquets: [PAQUET], autresPaquets: 0,
+    action: 'Mettre org.exemple:veille à la version 1.3.0.',
+  }
+
+  const element = elementAffiche(avis('a', { faits }))
+
+  assert.deepEqual(element.faits, {
+    extrait: 'Une faille dans la bibliothèque.',
+    paquets: [{ nom: 'org.exemple:veille (Maven)', versions: 'avant 1.3.0', correctif: 'Version corrigée : 1.3.0' }],
+    precision: null,
+  })
+  assert.equal(element.action, 'Mettre org.exemple:veille à la version 1.3.0.')
+})
+
+test('PRF-11-S2 : sans version corrigée, l’élément le dit et ne propose aucune action', () => {
+  const paquets = [
+    {
+      ...PAQUET, ecosysteme: null, corrigees: [],
+      plages: [
+        { depuis: '2.0.0', avant: null, jusqua: null }, { depuis: '1.0', avant: null, jusqua: '1.5' },
+        { depuis: null, avant: null, jusqua: '0.9' }, { depuis: null, avant: null, jusqua: null },
+      ],
+    },
+    { ...PAQUET, plages: [], versions: ['1.0', '1.1'], autresVersions: 2, corrigees: [] },
+    { ...PAQUET, plages: [{ depuis: '3.0.0', avant: '3.4.0', jusqua: null }], corrigees: ['3.4.0', '2.9.1'] },
+    { ...PAQUET, plages: [], versions: [], corrigees: [] },
+  ]
+
+  const element = elementAffiche(avis('a', { faits: { extrait: null, paquets, autresPaquets: 6, action: null } }))
+
+  assert.deepEqual(element.faits.paquets.map((paquet) => [paquet.versions, paquet.correctif]), [
+    ['à partir de 2.0.0 ; de 1.0 à 1.5 (incluse) ; jusqu’à 0.9 (incluse) ; toutes les versions',
+      'Aucune version corrigée connue de la source'],
+    ['1.0, 1.1 et 2 autres', 'Aucune version corrigée connue de la source'],
+    ['de 3.0.0 à 3.4.0 (exclue)', 'Versions corrigées : 3.4.0, 2.9.1'],
+    ['non précisées par la source', 'Aucune version corrigée connue de la source'],
+  ])
+  assert.equal(element.faits.paquets[0].nom, 'org.exemple:veille')
+  assert.equal(element.faits.precision, 'et 6 autres paquets touchés')
+  assert.equal(element.action, null)
+})
+
+test('PRF-11 : rien n’est affirmé que la source ou le serveur ne donne', () => {
+  const vide = { extrait: null, paquets: [], autresPaquets: 0, action: null }
+  const unSeul = { ...vide, paquets: [PAQUET], autresPaquets: 1 }
+
+  assert.equal(elementAffiche(avis('ancien-serveur')).faits, null)
+  assert.equal(elementAffiche({ ...FICHE, faits: vide }).faits, null)
+  assert.equal(elementAffiche(avis('un-seul', { faits: unSeul })).faits.precision, 'et 1 autre paquet touché')
+  assert.deepEqual(elementAffiche(avis('sans-paquet', { faits: vide })).faits, {
+    extrait: null, paquets: [], precision: 'La source ne donne ni paquet touché ni version corrigée.',
+  })
+})

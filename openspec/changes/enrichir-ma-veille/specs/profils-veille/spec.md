@@ -4,7 +4,7 @@
 
 ### Requirement: PRF-11 Faits d'un élément de veille
 Le système DOIT (MUST) rendre avec chaque élément de « Ma veille » les faits de sa source : un extrait en texte brut ; pour un avis, les paquets touchés, leurs versions affectées et la version corrigée connue ; pour une actualité, un extrait de son texte. Il NE DOIT PAS (MUST NOT) inventer un fait absent de la source.
-Source : demande du porteur (2026-12-03) ; ADR-0013. Statut : [PROPOSITION].
+Source : demande du porteur (2026-12-03) ; ADR-0013 ; bornes (PRF-11-S5 à S7) : [DÉCISION] porteur, 2026-12-04. Statut : [PROPOSITION].
 
 #### Scenario: PRF-11-S1 Avis avec version corrigée
 - **GIVEN** un avis qui affecte un paquet utilisé par un projet visible, avec une version corrigée
@@ -29,6 +29,22 @@ Source : demande du porteur (2026-12-03) ; ADR-0013. Statut : [PROPOSITION].
 - **WHEN** l'élément est affiché
 - **THEN** l'extrait est du texte, sans balisage interprété
 - **AND** aucun script n'est exécuté
+
+#### Scenario: PRF-11-S5 Avis qui touche beaucoup de paquets
+- **GIVEN** un avis qui touche sept paquets, dont un seul est utilisé par un projet visible
+- **WHEN** l'utilisateur consulte « Ma veille »
+- **THEN** l'élément détaille ce seul paquet et annonce six autres paquets touchés
+- **AND** sans paquet utilisé, il détaille les cinq premiers de l'avis et annonce les deux autres
+
+#### Scenario: PRF-11-S6 Longue liste de versions
+- **GIVEN** un avis qui donne douze versions touchées sans intervalle
+- **WHEN** l'utilisateur consulte « Ma veille »
+- **THEN** l'élément énumère les dix dernières et annonce deux autres
+
+#### Scenario: PRF-11-S7 Texte long d'une source
+- **GIVEN** un avis, ou le texte officiel d'une fiche réglementaire, de plus de 400 caractères
+- **WHEN** l'utilisateur consulte « Ma veille »
+- **THEN** l'extrait en est le début, en 400 caractères au plus, coupé entre deux mots
 
 ### Requirement: PRF-12 Actualités dans « Ma veille »
 Le système DOIT (MUST) inclure dans « Ma veille » les actualités des sources web que l'utilisateur suit : ses sources personnelles et celles des espaces dont il est membre. Une actualité reçue de plusieurs sources paraît une fois, en les citant (WEB-05), et compte dans le total exact (PRF-10).

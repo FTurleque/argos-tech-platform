@@ -115,6 +115,8 @@ Entrées d'inventaire bornées [PROPOSITION — `borner-imports-inventaire`, INV
 
 Les zones de confiance, les flux qui les franchissent et le contrôle appliqué à chacun sont D-12 : [`../diagrams/d-12-frontieres-confiance.md`](../diagrams/d-12-frontieres-confiance.md).
 
+Faits d'un élément de « Ma veille » [PROPOSITION — `enrichir-ma-veille`, PRF-11] : le texte d'une source d'avis ou d'un texte officiel est une donnée non fiable ; `api.veille.ExtraitSource` le réduit à un extrait borné en texte brut (balises, scripts et Markdown retirés, code cité conservé comme texte), pris sur ses 20 000 premiers caractères, et l'IHM l'échappe. Aucun appel au modèle.
+
 ### Veille RSS/Atom et pages surveillées (ADR-0028, Accepté)
 
 [PROPOSITION — `collecter-veille-rss-web`] Le collecteur web intégré (`source-ingestion`, paquet `io.argos.ingestion.web`) applique ces principes à toute adresse proposée par un utilisateur :

@@ -6,12 +6,14 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -121,6 +123,17 @@ public class FichesEnBase implements FichesReglementaires {
                         analyse.texte().nor(), analyse.resume(), analyse.texte().datePublication(), analyse.dateEffet(), "JORF",
                         analyse.texte().lienPublie(), analyse.mentionIa(), analyse.mentionSource()))
                 .toList();
+    }
+
+    @Override
+    public Map<String, String> extraitsDesTextes(Collection<String> references) {
+        if (references.isEmpty()) {
+            return Map.of();
+        }
+        return jdbc.lister("SELECT identifiant, extrait FROM texte_officiel WHERE identifiant = ANY (?)",
+                        Jdbc.parametres(new Jdbc.Tableau("varchar", references)),
+                        resultat -> Map.entry(resultat.getString(1), resultat.getString(2)))
+                .stream().collect(Collectors.toMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     // ------------------------------------------------------------------ lecture commune

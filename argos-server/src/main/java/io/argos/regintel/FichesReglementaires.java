@@ -1,7 +1,9 @@
 package io.argos.regintel;
 
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -52,4 +54,11 @@ public interface FichesReglementaires {
      * rejetée n'est renvoyée (PRF-06, MCP-07).
      */
     List<Fiche> fiches(UUID compte, Set<UUID> espaces, Optional<String> domaine);
+
+    /**
+     * Début des textes officiels désignés par leur référence ({@code JORFTEXT…}), en texte brut (contenu externe) ; une
+     * référence inconnue est absente du résultat. Les textes officiels sont des données publiques : l'appelant ne passe
+     * que les références de fiches qu'il a lues.
+     */
+    Map<String, String> extraitsDesTextes(Collection<String> references);
 }

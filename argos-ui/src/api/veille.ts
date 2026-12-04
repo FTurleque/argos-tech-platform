@@ -59,6 +59,38 @@ export interface ElementVeilleProfils {
   mentionIa?: string | null
   /** Mention de la source, de sa licence et de la date de mise à jour des données, si la source l'exige. */
   mentionSource?: string | null
+  /** Faits de la source (PRF-11) ; absents d'un serveur antérieur. */
+  faits?: FaitsElementVeille | null
+}
+
+/** Intervalle de versions touchées (schéma `PlageAffectee`) : `depuis` incluse, `avant` exclue, `jusqua` incluse. */
+export interface PlageAffectee {
+  depuis: string | null
+  avant: string | null
+  jusqua: string | null
+}
+
+/** Paquet touché par un avis (schéma `PaquetTouche`). */
+export interface PaquetTouche {
+  paquet: string
+  ecosysteme: string | null
+  plages: PlageAffectee[]
+  /** Dernières versions touchées, quand la source ne donne aucun intervalle. */
+  versions: string[]
+  /** Nombre de versions touchées non énumérées. */
+  autresVersions: number
+  /** Versions corrigées données par la source ; vide si elle n'en donne aucune. */
+  corrigees: string[]
+}
+
+/** Faits de la source d'un élément (schéma `FaitsElementVeille`) : données externes, rendues comme texte. */
+export interface FaitsElementVeille {
+  extrait: string | null
+  paquets: PaquetTouche[]
+  /** Nombre de paquets touchés non détaillés. */
+  autresPaquets: number
+  /** Mise à jour à faire, seulement quand la source donne une version corrigée. */
+  action: string | null
 }
 
 /**

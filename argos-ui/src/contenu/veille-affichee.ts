@@ -17,7 +17,7 @@ import type {
   RubriqueAffichee,
   VeilleAffichee,
 } from '../mises-en-page/modele'
-import { entree, libelleGravite, libelleType, originesElement } from './veille-profils.ts'
+import { entree, faitsAffiches, libelleGravite, libelleType, originesElement } from './veille-profils.ts'
 
 const NATURES: Readonly<Record<string, CodeNature>> = {
   AVIS_SECURITE: 'avis-securite',
@@ -81,13 +81,14 @@ export function elementAffiche(
     identifiant: `${element.type}:${element.id}`,
     titre: element.titre ?? element.identifiant ?? element.id,
     resume,
+    faits: faitsAffiches(element),
     type: nature(element.type),
     gravite: gravite(element.gravite),
     rubriques: (element.rubriques ?? []).map((rubrique) => (
       { profil: rubrique.profil, identifiant: rubrique.identifiant, libelle: rubrique.libelle }
     )),
     projets: (element.projets ?? []).map(projet),
-    action: null,
+    action: texte(element.faits?.action),
     mentions: {
       source: { nom: element.source ?? 'source non précisée', url: element.lien },
       publieLe: element.date,

@@ -83,6 +83,32 @@ public class VeilleProfilsResource {
     public record ProjetVue(UUID projetId, String projet, MatchRules.Level niveau) {
     }
 
+    /** Intervalle de versions affectées : {@code depuis} incluse, {@code avant} exclue, {@code jusqua} incluse. */
+    @Schema(name = "PlageAffectee")
+    public record PlageVue(String depuis, String avant, String jusqua) {
+    }
+
+    @Schema(name = "PaquetTouche")
+    public record PaquetVue(String paquet, String ecosysteme, List<PlageVue> plages,
+            @Schema(description = "Dernières versions touchées, quand la source ne donne aucun intervalle.")
+            List<String> versions,
+            @Schema(description = "Nombre de versions touchées non énumérées.") int autresVersions,
+            @Schema(description = "Versions corrigées données par la source ; vide si elle n'en donne aucune.")
+            List<String> corrigees) {
+    }
+
+    /** Faits de la source d'un élément (PRF-11). Les textes sont des données externes, à rendre comme texte. */
+    @Schema(name = "FaitsElementVeille")
+    public record FaitsVue(
+            @Schema(description = "Extrait en texte brut du texte de la source ; absent si elle n'en donne pas.")
+            String extrait,
+            @Schema(description = "Paquets touchés par un avis : ceux des projets visibles de l'appelant, à défaut ceux"
+                    + " de l'avis.") List<PaquetVue> paquets,
+            @Schema(description = "Nombre de paquets touchés non détaillés.") int autresPaquets,
+            @Schema(description = "Mise à jour à faire, seulement quand la source donne une version corrigée.")
+            String action) {
+    }
+
     /**
      * Élément de veille restitué une seule fois. Le titre vient de la source : donnée externe non fiable,
      * à rendre comme texte.
@@ -98,7 +124,8 @@ public class VeilleProfilsResource {
                     + " sinon.") String mentionIa,
             @Schema(description = "Mention de la source, de sa licence et de la date de dernière mise à jour des"
                     + " données, quand la source l'exige (Licence Ouverte des textes officiels) ; absente sinon.")
-            String mentionSource) {
+            String mentionSource,
+            FaitsVue faits) {
     }
 
     /**

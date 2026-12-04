@@ -48,6 +48,20 @@ function faits(article) {
   return champs
 }
 
+/** Champs de la rubrique « À savoir » attendus pour les faits de la source d'un élément (PRF-11). */
+function faitsDeSourceAttendus(source) {
+  if (!source) return {}
+  const attendus = {}
+  if (source.extrait) attendus['champ:extrait'] = [source.extrait]
+  if (source.paquets.length) {
+    attendus['champ:paquet'] = source.paquets.map((paquet) => paquet.nom)
+    attendus['champ:versions'] = source.paquets.map((paquet) => paquet.versions)
+    attendus['champ:correctif'] = source.paquets.map((paquet) => paquet.correctif)
+  }
+  if (source.precision) attendus['champ:precision'] = [source.precision]
+  return attendus
+}
+
 /** Faits attendus d'un élément du modèle, indépendants de toute mise en page. */
 function faitsAttendus(element) {
   const attendus = {
@@ -61,6 +75,7 @@ function faitsAttendus(element) {
   if (element.gravite) attendus['champ:gravite'] = [element.gravite.libelle]
   if (element.resume) attendus['champ:resume'] = [element.resume]
   if (element.action) attendus['champ:action'] = [element.action]
+  Object.assign(attendus, faitsDeSourceAttendus(element.faits))
   if (element.projets.length) attendus['champ:projet'] = element.projets.map((projet) => projet.nom)
   else attendus['champ:sans-projet'] = ['aucun projet visible']
   const niveaux = element.projets.filter((projet) => projet.niveau).map((projet) => projet.niveau.libelle)
@@ -104,6 +119,7 @@ test('AFF-02 : la veille réelle de /me/veille, transposée, garde ses faits et 
     gardeFous: ['Les fiches informent ; elles ne constituent pas un avis juridique.'],
     mentionValidation: "validée par l'expert métier", projets: [], abonnements: [],
     mentionIa: "produit par l'IA", mentionSource: 'Source : DILA, Licence Ouverte 2.0.',
+    faits: { extrait: 'Notice : <b>le décret</b> fixe le taux.', paquets: [], autresPaquets: 0, action: null },
   }
   const avis = {
     type: 'AVIS_SECURITE', id: 'a1', source: 'OSV', identifiant: 'GHSA-1', titre: 'Avis retenu par un abonnement',
@@ -111,6 +127,13 @@ test('AFF-02 : la veille réelle de /me/veille, transposée, garde ses faits et 
     profils: [], rubriques: [], gardeFous: [], mentionValidation: null,
     projets: [{ projetId: 'p1', projet: 'Paie', niveau: 'EXACT' }, { projetId: 'p2', projet: 'Paie', niveau: 'PROBABLE' }],
     abonnements: ['abo'], mentionIa: null, mentionSource: null,
+    faits: {
+      extrait: 'Une faille dans la bibliothèque.', autresPaquets: 2, action: 'Mettre org.exemple:lib à la version 2.0.0.',
+      paquets: [{
+        paquet: 'org.exemple:lib', ecosysteme: 'Maven', plages: [{ depuis: null, avant: '2.0.0', jusqua: null }],
+        versions: [], autresVersions: 0, corrigees: ['2.0.0'],
+      }],
+    },
   }
   const veille = veilleAffichee({ profilsActifs: ['expert-metier'], items: [fiche, avis], page: 0, size: 50, total: 2 })
   const pages = {}
@@ -125,10 +148,16 @@ test('AFF-02 : la veille réelle de /me/veille, transposée, garde ses faits et 
   assert.deepEqual(reference[0]['mention:ia'], ["produit par l'IA, à vérifier à la source"])
   assert.deepEqual(reference[1]['mention:origine'], ['Abonnement personnel'])
   assert.deepEqual(reference[1]['champ:projet'], ['Paie', 'Paie'], 'deux projets de même nom restent affichés')
+  assert.deepEqual(reference[1]['champ:correctif'], ['Version corrigée : 2.0.0'])
+  assert.deepEqual(reference[1]['champ:action'], ['Mettre org.exemple:lib à la version 2.0.0.'])
   for (const id of IDENTIFIANTS) {
     assert.deepEqual(articles(pages[id]).map(faits), reference, `${id} diffère de classique`)
     assert.doesNotMatch(pages[id], /data-exemple/, id)
     assert.doesNotMatch(pages[id], /<b>relatif/, `${id} : titre externe échappé`)
+    assert.doesNotMatch(pages[id], /<b>le décret/, `${id} : extrait externe échappé (PRF-11-S4)`)
+    for (const article of articles(pages[id])) {
+      assert.match(texte(/<div[^>]*data-a-savoir[\s\S]*/.exec(article)?.[0] ?? ''), /^À savoir/, `${id} : rubrique « À savoir »`)
+    }
     assert.doesNotMatch(pages[id], /href="javascript:/, `${id} : lien non http refusé`)
   }
 })

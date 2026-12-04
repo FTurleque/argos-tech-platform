@@ -85,6 +85,8 @@ complète — données nouvelles, composition de la veille modifiée et mesure d
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | Longueur maximale de l'extrait de la source affiché sur une vignette ? [PROPOSITION] 400 caractères. | non : valeur de configuration | porteur |
+| Q-1 | Longueur maximale de l'extrait de la source affiché sur une vignette ? | répondue le 2026-12-04 : 400 caractères [DÉCISION] | porteur |
 | Q-2 | Activer l'IA sur l'installation du poste (Ollama, modèle local `qwen2.5:1.5b`) ? Sans elle, le choix « faits et résumé » affiche les faits seuls. | non | porteur |
 | Q-3 | Longueur maximale d'un nom de thème ? [PROPOSITION] 40 caractères. | non | porteur |
+| Q-4 | Quels paquets détailler pour un avis qui en touche beaucoup ? | répondue le 2026-12-04 : ceux des projets visibles, à défaut ceux de l'avis, 5 au plus, les autres comptés [DÉCISION] | porteur |
+| Q-5 | Que montrer quand la source donne des versions sans intervalle ? | répondue le 2026-12-04 : les 10 dernières de la liste, les autres comptées [DÉCISION] | porteur |

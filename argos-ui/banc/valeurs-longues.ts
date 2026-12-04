@@ -13,6 +13,11 @@ export function avecValeursLongues(veille: VeilleAffichee): VeilleAffichee {
       ...element,
       titre: `${element.titre} ${PAQUET_LONG}`,
       resume: element.resume && `${element.resume} ${ADRESSE_LONGUE}`,
+      faits: element.faits && {
+        extrait: element.faits.extrait && `${element.faits.extrait} ${ADRESSE_LONGUE}`,
+        paquets: element.faits.paquets.map((paquet) => ({ ...paquet, nom: PAQUET_LONG, versions: VECTEUR_LONG })),
+        precision: element.faits.precision,
+      },
       gravite: element.gravite && { ...element.gravite, libelle: VECTEUR_LONG },
       projets: element.projets.map((projet) => ({ ...projet, nom: `${projet.nom} ${PAQUET_LONG}` })),
       mentions: {

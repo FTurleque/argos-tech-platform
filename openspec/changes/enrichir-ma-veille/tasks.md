@@ -4,7 +4,7 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 
 ## 1. Faits de la source
 
-- [ ] 1.1 Extrait en texte brut, paquets, versions affectées et corrigées, action, dans `GET /api/v1/me/veille` — couvre PRF-11-S1, -S2, -S4 — vérification : tests Quarkus et contrat client
+- [ ] 1.1 Extrait en texte brut, paquets, versions affectées et corrigées, action, dans `GET /api/v1/me/veille` — couvre PRF-11-S1, -S2, -S4, -S5, -S6, -S7 — vérification : tests Quarkus et contrat client
 - [ ] 1.2 Rubrique « À savoir » des quatre mises en page — couvre PRF-11, AFF-02 — vérification : `npm --prefix argos-ui test` et banc d'accessibilité
 - [ ] 1.3 Fiches `profils-veille` et `affichage-personnalise` — vérification : `node scripts/verifier-docs.mjs`
 
@@ -42,7 +42,7 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| PRF-11 | PRF-11-S1, -S2, -S4 | design.md, DC-1 | 1.1, 1.2 | tests Quarkus et IHM | à écrire |
+| PRF-11 | PRF-11-S1, -S2, -S4, -S5, -S6, -S7 | design.md D3, D4, DC-1 | 1.1, 1.2 | tests Quarkus et IHM | à écrire |
 | PRF-11 | PRF-11-S3 | design.md | 2.1 | tests Quarkus | à écrire |
 | PRF-12 | PRF-12-S1 à -S3 | design.md, DC-1 | 2.1 | tests Quarkus | à écrire |
 | PRF-13 | PRF-13-S1 à -S3 | design.md « Contrats » | 3.2, 3.3 | tests Quarkus, E2E | à écrire |

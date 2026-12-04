@@ -135,6 +135,24 @@ Migrations additives. Un retour à l'image précédente ignore les colonnes et l
 - **Compromis** : l'IHM lit la préférence avant la page.
 - **ADR** : non : décision locale
 
+### D3 — Bornes des faits en configuration
+
+- **Statut** : [DÉCISION] porteur, 2026-12-04
+- **Choix** : extrait de 400 caractères, 5 paquets détaillés, 10 versions énumérées (`argos.veille.faits.*`).
+- **Justification** : une page reste lisible quand un avis touche des dizaines de paquets ou des centaines de versions.
+- **Alternatives écartées** : tout montrer — vignettes interminables.
+- **Compromis** : la liste complète se lit à la source.
+- **ADR** : non : décision locale
+
+### D4 — Texte de source réduit par le serveur
+
+- **Statut** : [PROPOSITION]
+- **Choix** : le serveur retire le balisage HTML et Markdown (`ExtraitSource`, jsoup) ; un code cité reste du texte ; l'IHM échappe l'extrait. L'action est rédigée par le serveur, les versions touchées sont mises en phrases par l'IHM.
+- **Justification** : tous les clients reçoivent le même texte, borné.
+- **Alternatives écartées** : dépendance d'analyse Markdown — une bibliothèque de plus pour un extrait ; rendu du balisage — contraire à PRF-11-S4.
+- **Compromis** : une balise non fermée hors d'un code cité tronque l'extrait.
+- **ADR** : non : décision locale
+
 ## Risques
 
 - [Quotas : 100 résumés par espace et par jour, 1 000 pour l'instance (IAG-03)] → faits toujours affichés.
@@ -161,4 +179,4 @@ Voir `proposal.md`, « Écarts constatés ».
 
 ## Questions ouvertes
 
-Voir `proposal.md`, Q-1 à Q-3 : valeurs de configuration, sans effet sur l'approche.
+Voir `proposal.md`, Q-2 et Q-3 : valeurs de configuration, sans effet sur l'approche.
