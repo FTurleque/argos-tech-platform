@@ -36,7 +36,9 @@ function fabriqueFenetres(journal) {
     once(evenement, ecouteur) { this.ecouteurs[evenement] = ecouteur; }
     on(evenement, ecouteur) { this.ecouteurs[evenement] = ecouteur; }
     loadURL(url) { this.urlChargee = url; }
-    show() { /* doublure d'Electron : sans effet dans les tests */ }
+    isMinimized() { return false; }
+    show() { this.affichages = (this.affichages ?? 0) + 1; }
+    focus() { /* doublure d'Electron : sans effet dans les tests */ }
     hide() { /* doublure d'Electron : sans effet dans les tests */ }
   };
 }
@@ -60,14 +62,20 @@ class NotificationFactice {
   show() { /* doublure d'Electron : sans effet dans les tests */ }
 }
 
-/** Objet `app` factice : instance unique accordée, prêt immédiatement, données dans `dossierUtilisateur`. */
-function creerApplication(journal, empaquetee, dossierUtilisateur) {
+/**
+ * Objet `app` factice : instance unique accordée sauf si `instanceRefusee`, prêt immédiatement, données dans
+ * `dossierUtilisateur`.
+ */
+function creerApplication(journal, { empaquetee, dossierUtilisateur, instanceRefusee }) {
   return {
     isPackaged: empaquetee,
-    requestSingleInstanceLock: () => true,
+    requestSingleInstanceLock: () => !instanceRefusee,
     quit() { journal.quitte = true; },
     on(evenement, ecouteur) { journal.evenementsApplication[evenement] = ecouteur; },
-    whenReady: () => journal.pret,
+    whenReady: () => {
+      journal.attentesPret += 1;
+      return journal.pret;
+    },
     setAppUserModelId(identifiant) { journal.identifiantApplication = identifiant; },
     getPath: (nom) => (nom === 'userData' ? dossierUtilisateur : path.join(dossierUtilisateur, nom)),
     setLoginItemSettings(reglages) { journal.demarrage.push(reglages); },
@@ -78,9 +86,11 @@ function creerApplication(journal, empaquetee, dossierUtilisateur) {
 
 /**
  * Electron factice et journal des appels reçus.
- * @param {{empaquetee: boolean, lireFichier: (url: string) => unknown, dossierUtilisateur: string}} options
+ * @param {{
+ *   empaquetee: boolean, lireFichier: (url: string) => unknown, dossierUtilisateur: string, instanceRefusee: boolean,
+ * }} options
  */
-function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur }) {
+function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, instanceRefusee }) {
   const journal = {
     pret: Promise.resolve(),
     fenetres: [],
@@ -93,10 +103,11 @@ function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur })
     evenementsApplication: {},
     demarrage: [],
     quitte: false,
+    attentesPret: 0,
     identifiantApplication: null,
   };
   const electron = {
-    app: creerApplication(journal, empaquetee, dossierUtilisateur),
+    app: creerApplication(journal, { empaquetee, dossierUtilisateur, instanceRefusee }),
     BrowserWindow: fabriqueFenetres(journal),
     Menu: { buildFromTemplate: (modele) => modele },
     Notification: NotificationFactice,
@@ -206,7 +217,7 @@ function executerMain(electron, packageLivre, journal) {
  * @param {{
  *   environnement?: Record<string, string>, emballes?: {apiUrl?: string, oidcUrl?: string}, dev?: boolean,
  *   empaquetee?: boolean, dossierRessources?: string, lireFichier?: (url: string) => unknown, plateforme?: string,
- *   dossierUtilisateur?: string,
+ *   dossierUtilisateur?: string, instanceRefusee?: boolean,
  * }} [options]
  */
 async function chargerMain(options = {}) {
@@ -216,6 +227,7 @@ async function chargerMain(options = {}) {
     empaquetee: options.empaquetee ?? false,
     lireFichier: options.lireFichier ?? (() => ({ body: null })),
     dossierUtilisateur,
+    instanceRefusee: options.instanceRefusee ?? false,
   });
   const restaurer = preparerProcessus({
     environnement: options.environnement ?? {},
