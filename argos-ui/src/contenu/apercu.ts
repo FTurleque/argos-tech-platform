@@ -7,7 +7,21 @@
 // produit par l'IA, une validation humaine avec garde-fou et mention de licence, un élément sans gravité,
 // sans projet ou sans lien, un élément rangé dans deux rubriques et un élément sans rubrique, retenu par
 // un seul abonnement personnel.
-import type { RubriqueAffichee, VeilleAffichee } from '../mises-en-page/modele'
+import type { MentionsElement, RubriqueAffichee, VeilleAffichee } from '../mises-en-page/modele'
+
+/** Mentions réduites à la source et à la date de publication (null si la source n'en donne pas) ; les autres sont vides. */
+function mentionsDeSourceSeule(source: MentionsElement['source'], publieLe: string | null): MentionsElement {
+  return {
+    source,
+    publieLe,
+    niveauConfiance: null,
+    resumeProduitParIA: false,
+    attribution: null,
+    validation: null,
+    gardeFous: [],
+    origines: [],
+  }
+}
 
 const SECURITE: RubriqueAffichee = { profil: 'developpeur', identifiant: 'securite', libelle: 'Sécurité' }
 const VERSIONS: RubriqueAffichee = { profil: 'developpeur', identifiant: 'versions', libelle: 'Nouvelles versions' }
@@ -59,16 +73,10 @@ export const VEILLE_APERCU: VeilleAffichee = {
       rubriques: [VERSIONS],
       projets: [{ nom: 'Projet A (exemple)', niveau: { code: 'EXACT', libelle: 'correspondance exacte' } }],
       action: 'planifier la montée vers la version standard.',
-      mentions: {
-        source: { nom: 'Calendrier de support (exemple)', url: 'https://example.org/support/exemple-2' },
-        publieLe: '2026-11-12T10:30:00Z',
-        niveauConfiance: null,
-        resumeProduitParIA: false,
-        attribution: null,
-        validation: null,
-        gardeFous: [],
-        origines: [],
-      },
+      mentions: mentionsDeSourceSeule(
+        { nom: 'Calendrier de support (exemple)', url: 'https://example.org/support/exemple-2' },
+        '2026-11-12T10:30:00Z',
+      ),
     },
     {
       identifiant: 'exemple-3',
@@ -101,16 +109,10 @@ export const VEILLE_APERCU: VeilleAffichee = {
       rubriques: [VERSIONS],
       projets: [],
       action: null,
-      mentions: {
-        source: { nom: 'Notes de version (exemple)', url: 'https://example.org/versions/exemple-4' },
-        publieLe: '2026-11-09T14:00:00Z',
-        niveauConfiance: null,
-        resumeProduitParIA: false,
-        attribution: null,
-        validation: null,
-        gardeFous: [],
-        origines: [],
-      },
+      mentions: mentionsDeSourceSeule(
+        { nom: 'Notes de version (exemple)', url: 'https://example.org/versions/exemple-4' },
+        '2026-11-09T14:00:00Z',
+      ),
     },
     {
       identifiant: 'exemple-5',
@@ -122,16 +124,7 @@ export const VEILLE_APERCU: VeilleAffichee = {
       rubriques: [SECURITE],
       projets: [{ nom: 'Projet B (exemple)', niveau: { code: 'EXACT', libelle: 'correspondance exacte' } }],
       action: 'réserver un créneau de mise à jour.',
-      mentions: {
-        source: { nom: 'Calendrier éditeur (exemple)', url: null },
-        publieLe: null,
-        niveauConfiance: null,
-        resumeProduitParIA: false,
-        attribution: null,
-        validation: null,
-        gardeFous: [],
-        origines: [],
-      },
+      mentions: mentionsDeSourceSeule({ nom: 'Calendrier éditeur (exemple)', url: null }, null),
     },
     {
       identifiant: 'exemple-6',
@@ -144,13 +137,10 @@ export const VEILLE_APERCU: VeilleAffichee = {
       projets: [],
       action: null,
       mentions: {
-        source: { nom: 'Annonces éditeur (exemple)', url: 'https://example.org/annonces/exemple-6' },
-        publieLe: '2026-11-08T11:00:00Z',
-        niveauConfiance: null,
-        resumeProduitParIA: false,
-        attribution: null,
-        validation: null,
-        gardeFous: [],
+        ...mentionsDeSourceSeule(
+          { nom: 'Annonces éditeur (exemple)', url: 'https://example.org/annonces/exemple-6' },
+          '2026-11-08T11:00:00Z',
+        ),
         origines: ['Abonnement personnel (exemple)'],
       },
     },
