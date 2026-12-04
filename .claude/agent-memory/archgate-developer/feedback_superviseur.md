@@ -17,3 +17,5 @@ Le porteur veut que les remontées du superviseur de code soient corrigées, pas
 **Why:** « corrige moi les remontées du superviseur ! » ; il a refusé les justifications de convention pour les noms courts et choisi l'option stricte sur les captures, les null et les montants.
 
 **How to apply:** corriger, revalider, commiter et pousser ; ne jamais se contenter de justifier une remontée sur du code écrit ou touché. S'applique dans ce code, et dans les consignes des agents. Restent légitimement laissées : une méthode d'API externe imposée (ex. `handle` d'Electron dans une doublure) et une factorisation qui violerait `ModuleBoundariesTest` — les dire explicitement. Voir [[feedback-nommage]].
+
+Avant de corriger, reproduire la remontée avec les modules de la version installée du plugin `code-supervisor` (`resources/supervisor/` : `source.extract_functions`, modules `rules_*`) et lire le code cité : une remontée que le code dément s'écarte avec la preuve, et l'outil se corrige dans son dépôt (`ai-toolkit-registry`).
