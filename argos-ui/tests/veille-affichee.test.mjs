@@ -178,3 +178,103 @@ test('PRF-09 : position de la page de la veille, d’après la page, la taille e
   })
   assert.equal(positionVeille({ ...VEILLE, page: 0, size: 50, total: 1 }).synthese, '1 élément dans votre veille')
 })
+
+const listeBornee = (...montrees) => ({ montrees, autres: 0 })
+
+const PAQUET = {
+  paquet: 'org.exemple:veille', ecosysteme: 'Maven', plages: listeBornee({ depuis: null, avant: '1.3.0', jusqua: null }),
+  versions: listeBornee(), corrigees: listeBornee('1.3.0'), sansCorrectif: listeBornee(),
+}
+
+test('PRF-11-S1 : extrait, paquet, versions touchées, version corrigée et action de la source', () => {
+  const faits = {
+    extrait: 'Une faille dans la bibliothèque.', paquets: [PAQUET], autresPaquets: 0,
+    action: 'Mettre org.exemple:veille à la version 1.3.0.',
+  }
+
+  const element = elementAffiche(avis('a', { faits }))
+
+  assert.deepEqual(element.faits, {
+    extrait: 'Une faille dans la bibliothèque.',
+    paquets: [{ nom: 'org.exemple:veille (Maven)', versions: 'avant 1.3.0', correctif: 'Version corrigée : 1.3.0' }],
+    precision: null,
+  })
+  assert.equal(element.action, 'Mettre org.exemple:veille à la version 1.3.0.')
+})
+
+test('PRF-11-S2 : sans version corrigée, l’élément le dit et ne propose aucune action', () => {
+  const paquets = [
+    {
+      ...PAQUET, ecosysteme: null, corrigees: listeBornee(),
+      plages: listeBornee(
+        { depuis: '2.0.0', avant: null, jusqua: null }, { depuis: '1.0', avant: null, jusqua: '1.5' },
+        { depuis: null, avant: null, jusqua: '0.9' }, { depuis: null, avant: null, jusqua: null },
+      ),
+    },
+    { ...PAQUET, plages: listeBornee(), versions: { montrees: ['1.0', '1.1'], autres: 2 }, corrigees: listeBornee() },
+    { ...PAQUET, plages: listeBornee({ depuis: '3.0.0', avant: '3.4.0', jusqua: null }), corrigees: listeBornee('3.4.0', '2.9.1') },
+    { ...PAQUET, plages: listeBornee(), versions: listeBornee(), corrigees: listeBornee() },
+  ]
+
+  const element = elementAffiche(avis('a', { faits: { extrait: null, paquets, autresPaquets: 6, action: null } }))
+
+  assert.deepEqual(element.faits.paquets.map((paquet) => [paquet.versions, paquet.correctif]), [
+    ['à partir de 2.0.0 ; de 1.0 à 1.5 (incluse) ; jusqu’à 0.9 (incluse) ; toutes les versions',
+      'Aucune version corrigée connue de la source'],
+    ['1.0, 1.1 et 2 autres', 'Aucune version corrigée connue de la source'],
+    ['de 3.0.0 à 3.4.0 (exclue)', 'Versions corrigées : 3.4.0, 2.9.1'],
+    ['non précisées par la source', 'Aucune version corrigée connue de la source'],
+  ])
+  assert.equal(element.faits.paquets[0].nom, 'org.exemple:veille')
+  assert.equal(element.faits.precision, 'et 6 autres paquets touchés')
+  assert.equal(element.action, null)
+})
+
+test('PRF-11-S8 : une branche sans version corrigée est dite à côté de la version corrigée', () => {
+  const ouverte = { depuis: '2.0', avant: null, jusqua: null }
+  const paquets = [
+    {
+      ...PAQUET, plages: listeBornee({ depuis: null, avant: '1.5', jusqua: null }, ouverte),
+      corrigees: listeBornee('1.5'), sansCorrectif: listeBornee(ouverte),
+    },
+    { ...PAQUET, versions: listeBornee('2.0.0') },
+  ]
+
+  const element = elementAffiche(avis('a', { faits: { extrait: null, paquets, autresPaquets: 0, action: null } }))
+
+  assert.deepEqual(element.faits.paquets.map((paquet) => [paquet.versions, paquet.correctif]), [
+    ['avant 1.5 ; à partir de 2.0', 'Version corrigée : 1.5. Aucune version corrigée connue de la source pour : à partir de 2.0'],
+    ['avant 1.3.0 ; 2.0.0', 'Version corrigée : 1.3.0. Aucune version corrigée connue de la source pour : 2.0.0'],
+  ])
+})
+
+test('PRF-11-S9 : les listes bornées annoncent ce qu’elles ne montrent pas', () => {
+  const ouverte = { depuis: '9.0', avant: null, jusqua: null }
+  const paquets = [
+    {
+      ...PAQUET, plages: { montrees: [ouverte], autres: 2 }, corrigees: { montrees: ['8.1'], autres: 1 },
+      sansCorrectif: { montrees: [ouverte], autres: 1 },
+    },
+    { ...PAQUET, plages: listeBornee(), versions: { montrees: ['1.9'], autres: 1 }, corrigees: listeBornee() },
+  ]
+
+  const element = elementAffiche(avis('a', { faits: { extrait: null, paquets, autresPaquets: 0, action: null } }))
+
+  assert.deepEqual(element.faits.paquets.map((paquet) => [paquet.versions, paquet.correctif]), [
+    ['à partir de 9.0 et 2 autres',
+      'Versions corrigées : 8.1 et 1 autre. Aucune version corrigée connue de la source pour : à partir de 9.0 et 1 autre'],
+    ['1.9 et 1 autre', 'Aucune version corrigée connue de la source'],
+  ])
+})
+
+test('PRF-11 : rien n’est affirmé que la source ou le serveur ne donne', () => {
+  const vide = { extrait: null, paquets: [], autresPaquets: 0, action: null }
+  const unSeul = { ...vide, paquets: [PAQUET], autresPaquets: 1 }
+
+  assert.equal(elementAffiche(avis('ancien-serveur')).faits, null)
+  assert.equal(elementAffiche({ ...FICHE, faits: vide }).faits, null)
+  assert.equal(elementAffiche(avis('un-seul', { faits: unSeul })).faits.precision, 'et 1 autre paquet touché')
+  assert.deepEqual(elementAffiche(avis('sans-paquet', { faits: vide })).faits, {
+    extrait: null, paquets: [], precision: 'Aucun paquet touché identifié : voir la source.',
+  })
+})

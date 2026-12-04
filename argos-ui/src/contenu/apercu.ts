@@ -2,6 +2,7 @@
 // Les éléments sont fictifs et présentés comme tels (`exemple: true`, « exemple » dans chaque titre et
 // chaque source, adresses du domaine réservé example.org) : l'aperçu ne lit pas la veille restituée
 // par le serveur (PRF-02), il montre seulement la forme de chaque mise en page sur un même jeu.
+// Les faits de la source (« À savoir ») sont donnés pour l'avis et la fiche.
 // Le jeu couvre chaque nature d'élément et chaque gravité de l'échelle (hors `non-classee`), un résumé
 // produit par l'IA, une validation humaine avec garde-fou et mention de licence, un élément sans gravité,
 // sans projet ou sans lien, un élément rangé dans deux rubriques et un élément sans rubrique, retenu par
@@ -21,6 +22,14 @@ export const VEILLE_APERCU: VeilleAffichee = {
       identifiant: 'exemple-1',
       titre: 'Exemple : faille critique dans une bibliothèque de journalisation',
       resume: 'Une faille permet l’exécution de code à distance. Deux projets utilisent une version concernée.',
+      faits: {
+        extrait: 'Un message journalisé spécialement conçu fait charger et exécuter du code distant (exemple).',
+        paquets: [{
+          nom: 'org.exemple:journalisation (Maven)', versions: 'de 2.0.0 à 2.17.1 (exclue)',
+          correctif: 'Version corrigée : 2.17.1',
+        }],
+        precision: 'et 2 autres paquets touchés',
+      },
       type: { code: 'avis-securite', libelle: 'Avis de sécurité' },
       gravite: { code: 'critique', libelle: 'critique' },
       rubriques: [SECURITE],
@@ -44,6 +53,7 @@ export const VEILLE_APERCU: VeilleAffichee = {
       identifiant: 'exemple-2',
       titre: 'Exemple : fin de support d’un moteur de base de données',
       resume: 'La branche utilisée par un projet n’est plus maintenue depuis le 12 novembre 2026.',
+      faits: null,
       type: { code: 'fin-de-support', libelle: 'Fin de support' },
       gravite: { code: 'moyenne', libelle: 'moyenne' },
       rubriques: [VERSIONS],
@@ -64,6 +74,7 @@ export const VEILLE_APERCU: VeilleAffichee = {
       identifiant: 'exemple-3',
       titre: 'Exemple : modification d’une norme déclarative',
       resume: 'Un nouveau bloc devient obligatoire au prochain trimestre. Le module de paie est concerné.',
+      faits: { extrait: 'Notice : le texte fictif ajoute un bloc à la déclaration (exemple).', paquets: [], precision: null },
       type: { code: 'fiche-reglementaire', libelle: 'Fiche réglementaire' },
       gravite: null,
       rubriques: [NORMES, VERSIONS],
@@ -84,6 +95,7 @@ export const VEILLE_APERCU: VeilleAffichee = {
       identifiant: 'exemple-4',
       titre: 'Exemple : nouvelle version majeure d’un framework web',
       resume: 'La version 4 exige Java 21. La branche 3 reste maintenue un an.',
+      faits: null,
       type: { code: 'nouvelle-version', libelle: 'Nouvelle version' },
       gravite: { code: 'faible', libelle: 'faible' },
       rubriques: [VERSIONS],
@@ -104,6 +116,7 @@ export const VEILLE_APERCU: VeilleAffichee = {
       identifiant: 'exemple-5',
       titre: 'Exemple : correctif trimestriel annoncé par un éditeur',
       resume: null,
+      faits: null,
       type: { code: 'echeance', libelle: 'Échéance' },
       gravite: null,
       rubriques: [SECURITE],
@@ -124,6 +137,7 @@ export const VEILLE_APERCU: VeilleAffichee = {
       identifiant: 'exemple-6',
       titre: 'Exemple : annonce d’un éditeur suivie par un abonnement personnel',
       resume: 'L’éditeur annonce un changement de licence pour sa prochaine version.',
+      faits: null,
       type: { code: 'actualite', libelle: 'Actualité' },
       gravite: { code: 'elevee', libelle: 'élevée' },
       rubriques: [],

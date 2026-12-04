@@ -61,7 +61,7 @@ function formater(iso: string | null): string {
       <dd data-mention="attribution">{{ mentions.attribution }}</dd>
     </div>
     <div v-if="mentions.gardeFous.length" class="mentions-ligne mentions-pleine">
-      <dt>À savoir</dt>
+      <dt>Précautions</dt>
       <dd>
         <ul class="mentions-garde-fous">
           <li v-for="(gardeFou, rang) in mentions.gardeFous" :key="rang" data-mention="garde-fou">{{ gardeFou }}</li>

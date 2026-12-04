@@ -6,18 +6,24 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
 import io.argos.api.SignauxAbonnements;
 import io.argos.api.veille.VeilleProfilsResource.ElementVue;
+import io.argos.api.veille.VeilleProfilsResource.FaitsVue;
 import io.argos.api.veille.VeilleProfilsResource.ProjetVue;
 import io.argos.api.veille.VeilleProfilsResource.RubriqueVue;
+import io.argos.catalog.PackageKey;
 import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.catalog.profil.Rubrique;
 import io.argos.commun.Page;
@@ -37,8 +43,8 @@ import io.argos.workspace.subscription.SubscriptionService;
  * validées de ses espaces.
  *
  * <p>La page demandée est contenue dans la fusion de ces préfixes. Le total vient d'un décompte par la base des avis
- * impactants hors abonnements, ajouté aux avis des abonnements et aux fiches retenus. Le titre, la gravité et les
- * projets concernés d'un avis ne sont lus que pour les éléments de la page.
+ * impactants hors abonnements, ajouté aux avis des abonnements et aux fiches retenus. Le titre, la gravité, les faits
+ * de la source et les projets concernés d'un avis ne sont lus que pour les éléments de la page.
  */
 @ApplicationScoped
 class CompositionVeille {
@@ -60,6 +66,22 @@ class CompositionVeille {
 
     @Inject
     SignauxAbonnements signauxAbonnements;
+
+    @ConfigProperty(name = "argos.veille.faits.extrait-max", defaultValue = "400")
+    int extraitMax;
+
+    @ConfigProperty(name = "argos.veille.faits.paquets-max", defaultValue = "5")
+    int paquetsMax;
+
+    @ConfigProperty(name = "argos.veille.faits.versions-max", defaultValue = "10")
+    int versionsMax;
+
+    private BornesFaits bornes;
+
+    @PostConstruct
+    void initialiser() {
+        bornes = new BornesFaits(extraitMax, paquetsMax, versionsMax);
+    }
 
     /** Avis des abonnements {@code PERSONAL} : signaux lus et candidats à l'union. */
     private record Abonnes(Map<UUID, SignalQueries.SignalView> signaux,
@@ -122,7 +144,7 @@ class CompositionVeille {
     /** Avis réduit à son identité et à sa date, qui suffisent à le filtrer et à le trier. */
     private static ElementVue esquisse(AvisImpactants.Avis avis) {
         return new ElementVue(VeilleProfilsResource.AVIS_SECURITE, avis.signalId(), null, null, null, null, null,
-                avis.date(), null, null, List.of(), List.of(), List.of(), null, List.of(), List.of(), null, null);
+                avis.date(), null, null, List.of(), List.of(), List.of(), null, List.of(), List.of(), null, null, null);
     }
 
     private static UnionProfils.Candidat<ElementVue> candidatAvis(ElementVue element) {
@@ -164,41 +186,55 @@ class CompositionVeille {
         return new ElementVue(element.type(), element.id(), element.source(), element.identifiant(), element.titre(),
                 element.resume(), element.gravite(), element.date(), element.dateEffet(), element.lien(),
                 retenu.profils(), rubriques, retenu.gardeFous(), element.mentionValidation(), element.projets(),
-                retenu.abonnements(), element.mentionIa(), element.mentionSource());
+                retenu.abonnements(), element.mentionIa(), element.mentionSource(), element.faits());
     }
 
     /**
-     * Contenu des avis de la page : signaux lus en une requête (jamais un signal par avis) et projets concernés de tous
-     * leurs impacts actifs dans les espaces de l'appelant. Une fiche réglementaire est déjà complète.
+     * Contenu des éléments de la page. Avis : signaux lus en une requête (jamais un signal par avis), puis projets
+     * concernés et paquets utilisés d'après leurs impacts actifs dans les espaces de l'appelant. Fiches réglementaires :
+     * extraits de leurs textes officiels, lus en une requête.
      */
     private List<ElementVue> completer(List<ElementVue> elements, Abonnes abonnes, Caller caller) {
         List<UUID> avis = elements.stream().filter(CompositionVeille::estAvis).map(ElementVue::id).toList();
         Map<UUID, SignalQueries.SignalView> lus = new LinkedHashMap<>(abonnes.signaux());
         lus.putAll(signaux.findAll(avis.stream().filter(id -> !lus.containsKey(id)).toList()));
-        Map<UUID, List<ProjetVue>> projets = projetsConcernes(avis, caller);
+        Map<UUID, List<ImpactQueries.ImpactView>> impactsParAvis = impactsDesMembres(avis, caller);
+        Map<String, String> extraits = fiches.extraitsDesTextes(
+                elements.stream().filter(element -> !estAvis(element)).map(ElementVue::identifiant).toList());
         return elements.stream()
                 .map(element -> estAvis(element)
-                        ? completerAvis(element, lus.get(element.id()), projets.getOrDefault(element.id(), List.of()))
-                        : element)
+                        ? completerAvis(element, lus.get(element.id()), impactsParAvis.getOrDefault(element.id(), List.of()))
+                        : avecFaits(element, FaitsSource.texte(extraits.get(element.identifiant()), bornes)))
                 .toList();
     }
 
-    private Map<UUID, List<ProjetVue>> projetsConcernes(List<UUID> avis, Caller caller) {
-        Map<UUID, List<ProjetVue>> projets = new LinkedHashMap<>();
-        for (ImpactQueries.ImpactView impact : impacts.forSignals(avis, caller.accountId(), caller.espacesMembre())) {
-            if (caller.memberOf(impact.espaceId())) {
-                projets.computeIfAbsent(impact.signalId(), cle -> new ArrayList<>())
-                        .add(new ProjetVue(impact.projectId(), impact.projectName(), impact.level()));
-            }
-        }
-        projets.replaceAll((signalId, vus) -> vus.stream().distinct().toList());
-        return projets;
+    private static ElementVue avecFaits(ElementVue element, FaitsVue faits) {
+        return new ElementVue(element.type(), element.id(), element.source(), element.identifiant(), element.titre(),
+                element.resume(), element.gravite(), element.date(), element.dateEffet(), element.lien(), element.profils(),
+                element.rubriques(), element.gardeFous(), element.mentionValidation(), element.projets(),
+                element.abonnements(), element.mentionIa(), element.mentionSource(), faits);
     }
 
-    private static ElementVue completerAvis(ElementVue element, SignalQueries.SignalView signal, List<ProjetVue> projets) {
+    private Map<UUID, List<ImpactQueries.ImpactView>> impactsDesMembres(List<UUID> avis, Caller caller) {
+        return impacts.forSignals(avis, caller.accountId(), caller.espacesMembre()).stream()
+                .filter(impact -> caller.memberOf(impact.espaceId()))
+                .collect(Collectors.groupingBy(ImpactQueries.ImpactView::signalId));
+    }
+
+    private ElementVue completerAvis(ElementVue element, SignalQueries.SignalView signal,
+            List<ImpactQueries.ImpactView> impactsDeLAvis) {
+        List<ProjetVue> projets = impactsDeLAvis.stream()
+                .map(impact -> new ProjetVue(impact.projectId(), impact.projectName(), impact.level()))
+                .distinct()
+                .toList();
+        Set<String> paquetsUtilises = impactsDeLAvis.stream()
+                .map(impact -> PackageKey.parse(impact.componentPurl()).map(PackageKey.Purl::key).orElse(null))
+                .filter(Objects::nonNull)
+                .collect(Collectors.toSet());
         return new ElementVue(element.type(), element.id(), signal.source(), signal.externalId(), signal.title(), null,
                 signal.severity(), element.date(), null, null, element.profils(), element.rubriques(),
-                element.gardeFous(), null, projets, element.abonnements(), null, null);
+                element.gardeFous(), null, projets, element.abonnements(), null, null,
+                FaitsSource.avis(signal.summary(), signal.affected(), paquetsUtilises, bornes));
     }
 
     /** Fiches réglementaires validées des espaces de l'appelant (lecture sous la RLS). */
@@ -215,7 +251,7 @@ class CompositionVeille {
                     fiche.publication() == null ? null : fiche.publication().atStartOfDay(ZoneOffset.UTC).toInstant(),
                     fiche.effet(), lienHttp(fiche.lienOfficiel()).orElse(null), List.of(), List.of(), List.of(),
                     FicheAnalyse.MENTION_VALIDEE, List.of(), List.of(),
-                    fiche.resume() == null ? null : fiche.mentionIa(), fiche.mentionSource());
+                    fiche.resume() == null ? null : fiche.mentionIa(), fiche.mentionSource(), null);
             candidats.add(new UnionProfils.Candidat<>(VeilleProfilsResource.FICHE_REGLEMENTAIRE + ":" + fiche.id(),
                     Set.of(VeilleProfilsResource.CATEGORIE_TEXTES), true, element));
         }

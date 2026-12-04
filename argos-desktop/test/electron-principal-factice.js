@@ -56,10 +56,19 @@ function fabriqueZoneNotification(journal) {
   };
 }
 
-class NotificationFactice {
-  static isSupported() { return false; }
-  on() { /* doublure d'Electron : sans effet dans les tests */ }
-  show() { /* doublure d'Electron : sans effet dans les tests */ }
+/** Fabrique la classe Notification factice : prise en charge selon `supportees`, chaque notification inscrite. */
+function fabriqueNotifications(journal, supportees) {
+  return class NotificationFactice {
+    static isSupported() { return supportees; }
+    constructor(options) {
+      this.options = options;
+      this.ecouteurs = {};
+      this.affichee = false;
+      journal.notifications.push(this);
+    }
+    on(evenement, ecouteur) { this.ecouteurs[evenement] = ecouteur; }
+    show() { this.affichee = true; }
+  };
 }
 
 /**
@@ -88,9 +97,10 @@ function creerApplication(journal, { empaquetee, dossierUtilisateur, instanceRef
  * Electron factice et journal des appels reçus.
  * @param {{
  *   empaquetee: boolean, lireFichier: (url: string) => unknown, dossierUtilisateur: string, instanceRefusee: boolean,
+ *   notificationsSupportees: boolean,
  * }} options
  */
-function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, instanceRefusee }) {
+function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, instanceRefusee, notificationsSupportees }) {
   const journal = {
     pret: Promise.resolve(),
     fenetres: [],
@@ -100,6 +110,8 @@ function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, i
     gestionnairePermissions: null,
     ouverturesExternes: [],
     canauxIpc: [],
+    gestionnairesIpc: new Map(),
+    notifications: [],
     evenementsApplication: {},
     demarrage: [],
     quitte: false,
@@ -110,9 +122,14 @@ function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, i
     app: creerApplication(journal, { empaquetee, dossierUtilisateur, instanceRefusee }),
     BrowserWindow: fabriqueFenetres(journal),
     Menu: { buildFromTemplate: (modele) => modele },
-    Notification: NotificationFactice,
+    Notification: fabriqueNotifications(journal, notificationsSupportees),
     Tray: fabriqueZoneNotification(journal),
-    ipcMain: { handle(canal) { journal.canauxIpc.push(canal); } },
+    ipcMain: {
+      handle(canal, gestionnaire) {
+        journal.canauxIpc.push(canal);
+        journal.gestionnairesIpc.set(canal, gestionnaire);
+      },
+    },
     nativeImage: { createFromPath: (chemin) => ({ chemin }) },
     net: { fetch: async (url) => lireFichier(url) },
     protocol: {
@@ -217,7 +234,7 @@ function executerMain(electron, packageLivre, journal) {
  * @param {{
  *   environnement?: Record<string, string>, emballes?: {apiUrl?: string, oidcUrl?: string}, dev?: boolean,
  *   empaquetee?: boolean, dossierRessources?: string, lireFichier?: (url: string) => unknown, plateforme?: string,
- *   dossierUtilisateur?: string, instanceRefusee?: boolean,
+ *   dossierUtilisateur?: string, instanceRefusee?: boolean, notificationsSupportees?: boolean,
  * }} [options]
  */
 async function chargerMain(options = {}) {
@@ -228,6 +245,7 @@ async function chargerMain(options = {}) {
     lireFichier: options.lireFichier ?? (() => ({ body: null })),
     dossierUtilisateur,
     instanceRefusee: options.instanceRefusee ?? false,
+    notificationsSupportees: options.notificationsSupportees ?? false,
   });
   const restaurer = preparerProcessus({
     environnement: options.environnement ?? {},

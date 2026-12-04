@@ -8,9 +8,14 @@
 import type {
   Abonnement,
   ElementVeilleProfils,
+  FaitsElementVeille,
   FiltreAbonnement,
+  PaquetTouche,
+  PlageAffectee,
+  PlagesAffectees,
   ProfilCatalogue,
 } from '../api/veille'
+import type { FaitsElement, PaquetAffiche } from '../mises-en-page/modele'
 import {
   STATUT_INTERDIT,
   STATUT_NON_AUTHENTIFIE,
@@ -186,4 +191,68 @@ export function messageErreurVeille(
   if (status === STATUT_INTERDIT) return 'Accès refusé : vos droits ne permettent pas cette opération.'
   if (status === STATUT_TROP_DE_DEMANDES) return 'Trop de demandes en peu de temps : réessayez dans quelques instants.'
   return `Le serveur a répondu ${status}.`
+}
+
+// Faits de la source d'un élément (PRF-11), mis en phrases pour la rubrique « À savoir » : rien que ce que le serveur
+// transmet, et ce que la source ne donne pas est dit.
+
+function intervalle({ depuis, avant, jusqua }: PlageAffectee): string {
+  if (avant) return depuis ? `de ${depuis} à ${avant} (exclue)` : `avant ${avant}`
+  if (jusqua) return depuis ? `de ${depuis} à ${jusqua} (incluse)` : `jusqu’à ${jusqua} (incluse)`
+  return depuis ? `à partir de ${depuis}` : 'toutes les versions'
+}
+
+/** Éléments d'une liste bornée par le serveur, suivis du nombre de ceux qu'il ne transmet pas. */
+function enumeration(montres: readonly string[], autres: number, separateur: string): string {
+  const enumeres = montres.join(separateur)
+  if (autres <= 0) return enumeres
+  return `${enumeres} et ${autres} ${autres > 1 ? 'autres' : 'autre'}`
+}
+
+function intervalles({ montrees, autres }: PlagesAffectees): string {
+  return enumeration(montrees.map(intervalle), autres, ' ; ')
+}
+
+function versionsTouchees({ plages, versions }: PaquetTouche): string {
+  const parIntervalles = intervalles(plages)
+  const enumerees = enumeration(versions.montrees, versions.autres, ', ')
+  return [parIntervalles, enumerees].filter(Boolean).join(' ; ') || 'non précisées par la source'
+}
+
+/** Version corrigée, et ce pour quoi la source n'en donne aucune alors qu'elle en donne pour le reste. */
+function correctif({ plages, versions, corrigees, sansCorrectif }: PaquetTouche): string {
+  if (!corrigees.montrees.length) return 'Aucune version corrigée connue de la source'
+  const titre = corrigees.montrees.length + corrigees.autres > 1 ? 'Versions corrigées' : 'Version corrigée'
+  const connues = `${titre} : ${enumeration(corrigees.montrees, corrigees.autres, ', ')}`
+  const horsIntervalles = plages.montrees.length ? enumeration(versions.montrees, versions.autres, ', ') : ''
+  const ouvertes = [intervalles(sansCorrectif), horsIntervalles].filter(Boolean).join(' ; ')
+  return ouvertes ? `${connues}. Aucune version corrigée connue de la source pour : ${ouvertes}` : connues
+}
+
+function paquetAffiche(paquet: PaquetTouche): PaquetAffiche {
+  return {
+    nom: paquet.ecosysteme ? `${paquet.paquet} (${paquet.ecosysteme})` : paquet.paquet,
+    versions: versionsTouchees(paquet),
+    correctif: correctif(paquet),
+  }
+}
+
+function precision(type: string, faits: FaitsElementVeille): string | null {
+  if (type === 'AVIS_SECURITE' && !faits.paquets.length) return 'Aucun paquet touché identifié : voir la source.'
+  if (faits.autresPaquets <= 0) return null
+  return faits.autresPaquets > 1
+    ? `et ${faits.autresPaquets} autres paquets touchés`
+    : 'et 1 autre paquet touché'
+}
+
+/** Faits à présenter, ou null quand il n'y a rien à dire (un serveur antérieur ne les transmet pas). */
+export function faitsAffiches(element: ElementVeilleProfils): FaitsElement | null {
+  const faits = element.faits
+  if (!faits) return null
+  const affiches = {
+    extrait: faits.extrait?.trim() || null,
+    paquets: faits.paquets.map(paquetAffiche),
+    precision: precision(element.type, faits),
+  }
+  return affiches.extrait || affiches.paquets.length || affiches.precision ? affiches : null
 }
