@@ -4,5 +4,6 @@
 - [Ordre d'archivage](project_ordre_archivage.md) — automatiser-chaine-veille s'archive après formaliser-chaine-securite-poc
 - [Nommage](feedback_nommage.md) — aucun nom d'une ou deux lettres (c, ps, rs, e…) ; noms explicites, complexité du code touché traitée
 - [Superviseur](feedback_superviseur.md) — corriger ses remontées : captures précises, pas de null JS interne, BigDecimal pour les montants
+- [Faux positifs du superviseur](project_superviseur_faux_positifs.md) — regex à guillemets et interfaces TS : reproduire avant de corriger
 - [Installation poste](project_installation_poste.md) — pile Docker idp-local sur 8088, desktop installé, recette R-1 à R-5
 - [Numérotation des ADR](project_numerotation_adr.md) — prendre un numéro libre dans toutes les branches et worktrees ouverts, pas seulement main
