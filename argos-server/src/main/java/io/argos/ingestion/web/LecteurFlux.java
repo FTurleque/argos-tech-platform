@@ -18,7 +18,6 @@ import com.rometools.rome.feed.synd.SyndContent;
 import com.rometools.rome.feed.synd.SyndEntry;
 import com.rometools.rome.feed.synd.SyndFeed;
 import com.rometools.rome.io.FeedException;
-import com.rometools.rome.io.SyndFeedInput;
 import com.rometools.rome.io.XmlReader;
 
 import io.argos.commun.Conversions;
@@ -30,7 +29,7 @@ import io.argos.ingestion.web.RecuperationRefusee.Motif;
  * élément est réduit à du texte brut : balises, scripts et styles sont retirés (WEB-04). Un flux de plus de
  * {@code argos.veille-web.elements-analyses-max} éléments, ou imbriqué sur plus de
  * {@code argos.veille-web.profondeur-flux-max} niveaux, est refusé avant la construction de son arbre
- * ({@link BornesFlux}, R-19).
+ * ({@link BornesFlux}, R-19). Les catégories ne sont pas lues ({@link FluxSansCategories}).
  */
 @ApplicationScoped
 public class LecteurFlux {
@@ -62,7 +61,7 @@ public class LecteurFlux {
         BornesFlux.exiger(contenu, elementsAnalysesMax, profondeurFluxMax);
         SyndFeed flux;
         try (XmlReader lecteur = new XmlReader(new ByteArrayInputStream(contenu))) {
-            flux = new SyndFeedInput().build(lecteur);
+            flux = FluxSansCategories.construire(lecteur);
         } catch (FeedException | IOException | IllegalArgumentException | IllegalStateException erreur) {
             throw fluxInvalide(erreur);
         }

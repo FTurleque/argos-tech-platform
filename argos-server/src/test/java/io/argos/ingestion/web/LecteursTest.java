@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.StringReader;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
+import com.rometools.rome.io.FeedException;
 import com.sun.management.ThreadMXBean;
 
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
@@ -35,6 +37,9 @@ class LecteursTest {
     private static final int PROFONDEUR_FLUX_MAX = 512;
     /** Niveaux {@code rss}, {@code channel} et {@code item}. */
     private static final int NIVEAUX_JUSQUA_L_ELEMENT = 3;
+    /** Paires « Aa » ou « BB » d'un nom : de quoi distinguer {@link #CATEGORIES_EN_COLLISION} noms. */
+    private static final int PAIRES_PAR_NOM = 12;
+    private static final int CATEGORIES_EN_COLLISION = 4_000;
 
     private final LecteurFlux flux = new LecteurFlux();
     private final LecteurPage page = new LecteurPage();
@@ -93,6 +98,16 @@ class LecteursTest {
                 () -> flux.lire(utf8("""
                         <?xml version="1.0"?><!DOCTYPE rss [<!ENTITY x SYSTEM "file:///etc/passwd">]>
                         <rss version="2.0"><channel><title>&x;</title></channel></rss>"""))).motif());
+    }
+
+    /** La construction ROME refuse d'elle-même un DOCTYPE, sans compter sur la lecture qui la précède. */
+    @Test
+    void doctypeRefuseAussiParLaConstructionRome() {
+        String document = """
+                <?xml version="1.0"?><!DOCTYPE rss [<!ENTITY x SYSTEM "file:///etc/passwd">]>
+                <rss version="2.0"><channel><title>&x;</title></channel></rss>""";
+
+        assertThrows(FeedException.class, () -> FluxSansCategories.construire(new StringReader(document)));
     }
 
     /** WEB-03 : l'erreur d'analyse d'un flux ne porte au journal qu'une reprise bornée de ce que le serveur a écrit. */
@@ -161,6 +176,57 @@ class LecteursTest {
         int sousLElement = profondeur - NIVEAUX_JUSQUA_L_ELEMENT;
         return utf8("<rss version=\"2.0\"><channel><item><title>a</title>" + "<a>".repeat(sousLElement)
                 + "</a>".repeat(sousLElement) + "</item></channel></rss>");
+    }
+
+    /**
+     * R-19 : ROME range les catégories RSS dans un ensemble, et des noms de même {@code hashCode} rendent ce rangement
+     * quadratique. Elles ne sont pas lues : leur coût reste celui du texte, sur un élément comme sur le canal.
+     */
+    @Test
+    void categoriesEnCollisionIgnoreesALaLecture() {
+        String categories = IntStream.range(0, CATEGORIES_EN_COLLISION)
+                .mapToObj(rang -> "<category>" + nomEnCollision(rang) + "</category>").collect(Collectors.joining());
+        List<byte[]> contenus = List.of(
+                utf8("<rss version=\"2.0\"><channel><item><title>a</title>" + categories + "</item></channel></rss>"),
+                utf8("<rss version=\"2.0\"><channel>" + categories + "<item><title>a</title></item></channel></rss>"));
+        ThreadMXBean fil = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        for (byte[] contenu : contenus) {
+            long avant = fil.getCurrentThreadAllocatedBytes();
+
+            assertEquals(1, flux.lire(contenu).elements().size());
+
+            long alloue = fil.getCurrentThreadAllocatedBytes() - avant;
+            assertTrue(alloue < ALLOCATION_MAX, () -> "octets alloués : " + alloue);
+        }
+    }
+
+    /** Les catégories ignorées, dont celles écrites en CDATA ou qui en imbriquent d'autres, ne changent rien au reste. */
+    @Test
+    void fluxACategoriesLuAvecSesAutresChamps() {
+        LecteurFlux.Flux rss = flux.lire(utf8("""
+                <rss version="2.0"><channel><category><![CDATA[Actualités]]></category><title>Notes</title>
+                <item><category><![CDATA[Sécurité]]></category><title><![CDATA[Patch]]></title>
+                  <category domain="d">Java<!-- note --><category>Imbriquée</category></category>
+                  <link>https://exemple.test/p1</link><description>Correctif</description></item>
+                </channel></rss>"""));
+        LecteurFlux.Flux atom = flux.lire(utf8("""
+                <feed xmlns="http://www.w3.org/2005/Atom"><title>Blog</title><category term="a"/>
+                  <entry><category term="b" label="B"/><title>Version</title><id>urn:v</id><content>Texte</content></entry>
+                </feed>"""));
+
+        assertEquals("Notes", rss.titre());
+        LecteurFlux.ElementFlux element = rss.elements().get(0);
+        assertEquals("Patch", element.titre());
+        assertEquals("https://exemple.test/p1", element.lien());
+        assertEquals("Correctif", element.texte());
+        assertEquals("Blog", atom.titre());
+        assertEquals("Texte", atom.elements().get(0).texte());
+    }
+
+    /** « Aa » et « BB » ont le même {@code hashCode}, donc aussi toutes leurs concaténations de même longueur. */
+    private static String nomEnCollision(int rang) {
+        return IntStream.range(0, PAIRES_PAR_NOM).mapToObj(bit -> (rang >> bit & 1) == 0 ? "Aa" : "BB")
+                .collect(Collectors.joining());
     }
 
     /** Le comptage des éléments lit le document comme ROME : codage déclaré, texte avant le prologue, entités HTML. */
