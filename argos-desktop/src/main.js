@@ -43,19 +43,21 @@ let mainWindow = null;
 /** @type {import('electron').Tray | null} */
 let tray = null;
 let quitting = false;
-const fichierReglages = path.join(app.getPath('userData'), 'reglages-poste.json');
-let reglages = lireReglagesPoste();
-
-// Adresses du serveur ARGOS et de l'émetteur OIDC (royaume Keycloak) : variable du poste, puis emballage, puis réglage
-// conservé, puis défaut (src/reglages-emballes.js, testé). Une seule résolution sert la politique de sécurité du
-// contenu, l'IHM (pont preload, window.argosDesktop.serveur) et la connexion : l'émetteur reste la seule destination
-// acceptée pour l'autorisation ouverte dans le navigateur du système (ACC-10). L'IHM lit ensuite l'émetteur dans la
-// réponse publique du serveur (ACC-11), qui doit coïncider avec celui-ci.
-const ADRESSES = resoudreReglages(process.env, EMBALLES, reglages);
-const API_URL = ADRESSES.apiUrl;
-const OIDC_URL = ADRESSES.oidcUrl;
-console.info(`Serveur ARGOS : ${API_URL} (${ADRESSES.origines.apiUrl}) ; émetteur : ${OIDC_URL} (${ADRESSES.origines.oidcUrl}).`);
-if (ADRESSES.invalides.length > 0) console.error('Adresses ignorées, URL http(s) attendue :', ADRESSES.invalides.join(', '));
+// État de l'instance, posé par demarrerInstance() une fois le verrou d'instance unique obtenu.
+/** @type {string} */
+let fichierReglages;
+/** @type {import('./preferences').ReglagesPoste} */
+let reglages;
+/** @type {string} */
+let API_URL;
+/** @type {string} */
+let OIDC_URL;
+/** @type {ReturnType<typeof creerPoste>} */
+let poste;
+/** @type {ReturnType<typeof creerConnexion>} */
+let connexion;
+/** @type {ReturnType<typeof creerMiseAJour>} */
+let miseAJour;
 
 /**
  * Réglages du poste, avec les adresses de l'emballage recopiées pour survivre à une version publiée sans adresse
@@ -71,15 +73,6 @@ function lireReglagesPoste() {
     console.error('Adresses de l’emballage non conservées :', messageErreur(error));
   }
   return avecAdresses;
-}
-
-protocol.registerSchemesAsPrivileged([
-  { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
-]);
-
-// Une seule instance : un second lancement remet la fenêtre existante au premier plan.
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
 }
 
 function showMainWindow() {
@@ -182,20 +175,6 @@ function ouvrirAlerte(id) {
   canaux.ouvrirAlerte(mainWindow, id);
 }
 
-const poste = creerPoste({
-  notificationsSupportees: () => Notification.isSupported(),
-  creerNotification: ({ title, body }) => new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') }),
-  reglages: () => reglages,
-  enregistrerReglages,
-  afficherCompteur: () => {
-    if (tray) tray.setToolTip(poste.infobulle());
-    construireMenu();
-    app.setBadgeCount(poste.compteur()); // macOS et Linux (Unity) ; sans effet ailleurs
-  },
-  ouvrirAlerte,
-  demarrageDisponible: DEMARRAGE_DISPONIBLE,
-});
-
 function construireMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -227,63 +206,129 @@ function createTray() {
   tray.on('click', showMainWindow);
 }
 
-// Connexion OIDC : navigateur du système et redirection vers 127.0.0.1 (RFC 8252, ADR-0022 point 6).
-const connexion = creerConnexion({
-  http,
-  ouvrirNavigateur: (url) => shell.openExternal(url),
-  emetteur: OIDC_URL,
-  afficherFenetre: showMainWindow,
-});
+/**
+ * Initialise l'instance : réglages du poste, adresses, schéma de l'IHM, canaux IPC, connexion, fenêtre et zone de
+ * notification. N'est appelée qu'avec le verrou d'instance unique : une seconde instance ne lit ni n'écrit les
+ * réglages partagés et ne crée rien.
+ */
+function demarrerInstance() {
+  lireConfiguration();
+  creerServices();
+  brancherApplication();
+}
 
-// Seule la fenêtre principale peut parler au processus principal (canaux.js).
-canaux.enregistrerCanaux(ipcMain, {
-  connexion,
-  fenetre: () => mainWindow,
-  poste,
-  notifier: ({ title, body }) => {
-    if (!Notification.isSupported()) return false;
-    const notification = new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') });
-    notification.on('click', showMainWindow);
-    notification.show();
-    return true;
-  },
-  vueReglages,
-});
+/** Réglages du poste, adresses résolues et schéma privilégié de l'IHM (à déclarer avant `ready`). */
+function lireConfiguration() {
+  fichierReglages = path.join(app.getPath('userData'), 'reglages-poste.json');
+  reglages = lireReglagesPoste();
 
-// Nouvelle version cherchée sur GitHub Releases (electron-updater, chargé seulement dans une application empaquetée)
-// et annoncée, jamais téléchargée ni installée (NOT-08).
-const miseAJour = creerMiseAJour({
-  estEmpaquete: app.isPackaged,
-  plateforme: process.platform,
-  env: process.env,
-  chargerMiseAJour: () => require('electron-updater').autoUpdater,
-  notifier: ({ title, body }, surClic) => {
-    if (!Notification.isSupported()) return;
-    const notification = new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') });
-    notification.on('click', surClic);
-    notification.show();
-  },
-  ouvrirExterne,
-  journal: {
-    consignerErreur: (...valeurs) => console.error(...valeurs),
-    consignerInformation: (...valeurs) => console.info(...valeurs),
-  },
-});
+  // Adresses du serveur ARGOS et de l'émetteur OIDC (royaume Keycloak) : variable du poste, puis emballage, puis
+  // réglage conservé, puis défaut (src/reglages-emballes.js, testé). Une seule résolution sert la politique de sécurité
+  // du contenu, l'IHM (pont preload, window.argosDesktop.serveur) et la connexion : l'émetteur reste la seule
+  // destination acceptée pour l'autorisation ouverte dans le navigateur du système (ACC-10). L'IHM lit ensuite
+  // l'émetteur dans la réponse publique du serveur (ACC-11), qui doit coïncider avec celui-ci.
+  const adresses = resoudreReglages(process.env, EMBALLES, reglages);
+  API_URL = adresses.apiUrl;
+  OIDC_URL = adresses.oidcUrl;
+  console.info(`Serveur ARGOS : ${API_URL} (${adresses.origines.apiUrl}) ; émetteur : ${OIDC_URL} (${adresses.origines.oidcUrl}).`);
+  if (adresses.invalides.length > 0) console.error('Adresses ignorées, URL http(s) attendue :', adresses.invalides.join(', '));
 
-app.on('second-instance', showMainWindow);
-app.on('before-quit', () => { quitting = true; connexion.fermer(); });
-// La fenêtre se masque au lieu de se fermer : l'application reste dans la zone de notification.
-app.on('window-all-closed', () => {});
+  protocol.registerSchemesAsPrivileged([
+    { scheme: SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  ]);
+}
 
-app.whenReady().then(() => {
-  app.setAppUserModelId(APP_ID); // nécessaire aux notifications sous Windows
-  if (!DEMARRAGE_DISPONIBLE) reglages = { ...reglages, demarrageSession: false };
-  appliquerDemarrage(); // désactivé par défaut (Q-2)
-  // Seules les notifications sont accordées à la page (fenetre.js).
-  session.defaultSession.setPermissionRequestHandler(gestionnairePermissions);
-  if (!DEV) registerUiProtocol();
-  createWindow();
-  createTray();
-  app.on('activate', showMainWindow);
-  miseAJour.demarrer();
-});
+/** Poste (compteur, notifications, réglages), connexion OIDC, canaux IPC et annonce des nouvelles versions. */
+function creerServices() {
+  poste = creerPoste({
+    notificationsSupportees: () => Notification.isSupported(),
+    creerNotification: ({ title, body }) => new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') }),
+    reglages: () => reglages,
+    enregistrerReglages,
+    afficherCompteur: () => {
+      if (tray) tray.setToolTip(poste.infobulle());
+      construireMenu();
+      app.setBadgeCount(poste.compteur()); // macOS et Linux (Unity) ; sans effet ailleurs
+    },
+    ouvrirAlerte,
+    demarrageDisponible: DEMARRAGE_DISPONIBLE,
+  });
+
+  // Connexion OIDC : navigateur du système et redirection vers 127.0.0.1 (RFC 8252, ADR-0022 point 6).
+  connexion = creerConnexion({
+    http,
+    ouvrirNavigateur: (url) => shell.openExternal(url),
+    emetteur: OIDC_URL,
+    afficherFenetre: showMainWindow,
+  });
+
+  // Seule la fenêtre principale peut parler au processus principal (canaux.js).
+  canaux.enregistrerCanaux(ipcMain, {
+    connexion,
+    fenetre: () => mainWindow,
+    poste,
+    notifier: ({ title, body }) => {
+      if (!Notification.isSupported()) return false;
+      const notification = new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') });
+      notification.on('click', showMainWindow);
+      notification.show();
+      return true;
+    },
+    vueReglages,
+  });
+
+  miseAJour = creerAnnonceVersions();
+}
+
+/**
+ * Nouvelle version cherchée sur GitHub Releases (electron-updater, chargé seulement dans une application empaquetée)
+ * et annoncée, jamais téléchargée ni installée (NOT-08).
+ */
+function creerAnnonceVersions() {
+  return creerMiseAJour({
+    estEmpaquete: app.isPackaged,
+    plateforme: process.platform,
+    env: process.env,
+    chargerMiseAJour: () => require('electron-updater').autoUpdater,
+    notifier: ({ title, body }, surClic) => {
+      if (!Notification.isSupported()) return;
+      const notification = new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') });
+      notification.on('click', surClic);
+      notification.show();
+    },
+    ouvrirExterne,
+    journal: {
+      consignerErreur: (...valeurs) => console.error(...valeurs),
+      consignerInformation: (...valeurs) => console.info(...valeurs),
+    },
+  });
+}
+
+/** Événements de l'application, puis fenêtre et zone de notification une fois Electron prêt. */
+function brancherApplication() {
+  app.on('second-instance', showMainWindow);
+  app.on('before-quit', () => { quitting = true; connexion.fermer(); });
+  // La fenêtre se masque au lieu de se fermer : l'application reste dans la zone de notification.
+  app.on('window-all-closed', () => {});
+
+  app.whenReady().then(() => {
+    app.setAppUserModelId(APP_ID); // nécessaire aux notifications sous Windows
+    if (!DEMARRAGE_DISPONIBLE) reglages = { ...reglages, demarrageSession: false };
+    appliquerDemarrage(); // désactivé par défaut (Q-2)
+    // Seules les notifications sont accordées à la page (fenetre.js).
+    session.defaultSession.setPermissionRequestHandler(gestionnairePermissions);
+    if (!DEV) registerUiProtocol();
+    createWindow();
+    createTray();
+    app.on('activate', showMainWindow);
+    miseAJour.demarrer();
+  });
+}
+
+// Une seule instance : un second lancement quitte sans rien initialiser et remet la fenêtre existante au premier plan
+// (événement second-instance de la première).
+if (app.requestSingleInstanceLock()) {
+  demarrerInstance();
+} else {
+  app.quit();
+}
