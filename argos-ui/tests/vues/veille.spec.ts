@@ -65,11 +65,16 @@ function appelSansReponse(_adresse: string, options: RequestInit): Promise<Respo
   })
 }
 
+/** Suspension acceptée de l'abonnement. */
+const SUSPENSION: TableApi = {
+  [`POST /api/v1/subscriptions/${ABONNEMENT_ID}/suspension`]: { corps: { ...ABONNEMENT, state: 'SUSPENDED' } },
+}
+
 describe('VeilleView', () => {
   test('affiche une veille vide et suspend un abonnement', async () => {
     const appels = simulerApi({
       ...lectures({ corps: { profilsActifs: ['securite'], items: [], page: 0, size: 50, total: 0 } }),
-      [`POST /api/v1/subscriptions/${ABONNEMENT_ID}/suspension`]: { corps: { ...ABONNEMENT, state: 'SUSPENDED' } },
+      ...SUSPENSION,
     })
     const { wrapper } = await monter('/veille')
     expect(wrapper.text()).toContain('Aucun élément dans votre veille')
@@ -80,11 +85,19 @@ describe('VeilleView', () => {
     expect(appelsVers(appels, 'POST', `/api/v1/subscriptions/${ABONNEMENT_ID}/suspension`)).toHaveLength(1)
   })
 
+  test('affiche l’échec de la lecture de la veille', async () => {
+    simulerApi(lectures(erreurApi(400, 'Veille indisponible.')))
+    const { wrapper } = await monter('/veille')
+    expect(wrapper.get('[role="alert"]').text()).toContain('Veille indisponible.')
+  })
+})
+
+describe('VeilleView : pagination', () => {
   test('après un changement de page, revient en tête de « Ma veille »', async () => {
     const defilement = simulation.spyOn(Element.prototype, 'scrollIntoView')
     const appels = simulerApi({
       ...lectures(deuxPages),
-      [`POST /api/v1/subscriptions/${ABONNEMENT_ID}/suspension`]: { corps: { ...ABONNEMENT, state: 'SUSPENDED' } },
+      ...SUSPENSION,
     })
     const { wrapper } = await monter('/veille')
     const titre = wrapper.get('#titre-veille')
@@ -123,7 +136,7 @@ describe('VeilleView', () => {
     const defilement = simulation.spyOn(Element.prototype, 'scrollIntoView')
     simulerApi({
       ...lectures(deuxPages),
-      [`POST /api/v1/subscriptions/${ABONNEMENT_ID}/suspension`]: { corps: { ...ABONNEMENT, state: 'SUSPENDED' } },
+      ...SUSPENSION,
     })
     const { wrapper } = await monter('/veille')
     const apiSimulee = globalThis.fetch
@@ -153,11 +166,5 @@ describe('VeilleView', () => {
     expect(wrapper.text()).toContain('Avis second')
     const chemins = appelsVers(appels, 'GET', '/api/v1/me/veille').map((appel) => appel.chemin)
     expect(chemins).toEqual(['/api/v1/me/veille?page=0&size=50', '/api/v1/me/veille?page=1&size=50'])
-  })
-
-  test('affiche l’échec de la lecture de la veille', async () => {
-    simulerApi(lectures(erreurApi(400, 'Veille indisponible.')))
-    const { wrapper } = await monter('/veille')
-    expect(wrapper.get('[role="alert"]').text()).toContain('Veille indisponible.')
   })
 })
