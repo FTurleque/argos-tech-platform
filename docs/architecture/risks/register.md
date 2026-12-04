@@ -22,6 +22,7 @@ Registre unique des risques d'ARGOS ; arc42 §11 y renvoie. Échelle initiale : 
 | R-16 | recherche PostgreSQL insuffisante à grande échelle | F/M | M | Moyenne | benchmark avant moteur dédié | résultats benchmark | porteur du projet | après POC | Ouvert |
 | R-17 | embeddings/RAG provoquent fuite inter-workspace | M si activé | TE | Critique | isolation tenant, filtres obligatoires, tests suppression | tests isolation | porteur du projet | avant RAG | Ouvert |
 | R-18 | indisponibilité ou perte du Keycloak auto-hébergé | M | E | Élevée | Keycloak dans le même projet Compose, contrôle de santé, base `keycloak` sauvegardée et restaurée avant son démarrage (ADR-0027, EXP-01 à EXP-04) | recette R-6, test d'authentification | porteur du projet | avant prod | Ouvert |
+| R-19 | arrêt du serveur par épuisement du tas à l'analyse de contenus web volumineux (flux, pages) lus en même temps | F/M | E | Élevée | 8 Mio par récupération ; instantané de page arrêté aux blocs couvrant 100 000 caractères ; 10 requêtes par minute et par compte ; redémarrage du conteneur ; aucune limite aux analyses simultanées, et une collecte qui arrête le processus ne reporte pas sa source | `LecteursTest.pageABlocsImbriquesLueSansCopierLeTexteAChaqueNiveau` ; essai hors conteneur du 2026-12-03 (JDK 24) : une page dense de 8 Mio demande jusqu'à 320 Mio d'un tas d'environ 614 Mio, simultanéité non mesurée | porteur du projet | limite d'analyses simultanées à décider | Ouvert |
 
 ## Règles de suivi
 

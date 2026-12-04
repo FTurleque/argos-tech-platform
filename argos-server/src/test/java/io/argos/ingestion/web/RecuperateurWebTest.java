@@ -26,6 +26,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Function;
 import java.util.zip.GZIPOutputStream;
 
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 
@@ -48,6 +49,11 @@ class RecuperateurWebTest {
     private static final String BOUCLE_LOCALE = "127.0.0.1";
     private static final String ADRESSE_PRIVEE = "192.168.1.10";
     private static final long TAILLE_MAX = 1000;
+    private static final String CLE_TAILLE_MAX = "argos.veille-web.taille-max-octets";
+    private static final long BORNE_LIVREE = 8L * 1024 * 1024;
+    /** Taille décompressée de https://quarkus.io/feed.xml, mesurée le 2026-12-03. */
+    private static final int FLUX_VOLUMINEUX_OCTETS = 4_840_709;
+    private static final Duration DELAI_LARGE = Duration.ofSeconds(30);
     private static final int MEMBRES_VIDES = 100_000;
     private static final int REDIRECTIONS_MAX = 3;
     private static final int EN_TETES_MAX = 32_768;
@@ -88,6 +94,10 @@ class RecuperateurWebTest {
     }
 
     private static RecuperateurWeb recuperateur(TransportSimule transport, long tailleMax) {
+        return recuperateur(transport, bornes(tailleMax));
+    }
+
+    private static RecuperateurWeb recuperateur(TransportSimule transport, RecuperateurWeb.Bornes bornes) {
         GardeAdresses garde = new GardeAdresses(hote -> {
             String adresseIp = DNS.get(hote);
             if (adresseIp == null) {
@@ -98,7 +108,7 @@ class RecuperateurWebTest {
             }
             return new InetAddress[] { InetAddress.getByName(adresseIp) };
         }, List.of());
-        return new RecuperateurWeb(garde, transport, bornes(tailleMax), MINUTERIE);
+        return new RecuperateurWeb(garde, transport, bornes, MINUTERIE);
     }
 
     private static RecuperateurWeb recuperateur(TransportSimule transport, GardeAdresses.Resolveur resolveur) {
@@ -241,6 +251,30 @@ class RecuperateurWebTest {
         RecuperateurWeb.Bornes.Producteur producteur = new RecuperateurWeb.Bornes.Producteur();
         producteur.enTetesMax = EN_TETES_MAX;
         assertEquals(EN_TETES_MAX, producteur.bornes().enTetesMax());
+    }
+
+    /** WEB-03 : un flux de la taille de celui de quarkus.io passe sous la borne livrée, qui reste une borne. */
+    @Test
+    void borneLivreeAccepteUnFluxVolumineux() {
+        long borne = Long.parseLong(ProprietesApplication.parDefaut(CLE_TAILLE_MAX));
+        // Échéance large : la taille est éprouvée ici, la durée par delaiEtTailleBornes.
+        RecuperateurWeb.Bornes bornes = new RecuperateurWeb.Bornes(DELAI_LARGE, REDIRECTIONS_MAX, borne, EN_TETES_MAX);
+        TransportSimule volumineux = new TransportSimule(uri -> succes("x".repeat(FLUX_VOLUMINEUX_OCTETS)));
+        assertEquals(FLUX_VOLUMINEUX_OCTETS,
+                recuperateur(volumineux, bornes).recuperer("https://flux.exemple.test/").octets().length);
+
+        TransportSimule excessif = new TransportSimule(uri -> succes("x".repeat(Math.toIntExact(borne) + 1)));
+        assertEquals(Motif.CONTENU_TROP_VOLUMINEUX, assertThrows(RecuperationRefusee.class,
+                () -> recuperateur(excessif, bornes).recuperer("https://flux.exemple.test/")).motif());
+    }
+
+    /** WEB-03 : la configuration livrée et la valeur par défaut du code portent la même borne de 8 Mio. */
+    @Test
+    void borneDeContenuLivreeDeHuitMebioctets() throws NoSuchFieldException {
+        assertEquals(String.valueOf(BORNE_LIVREE), ProprietesApplication.parDefaut(CLE_TAILLE_MAX));
+        ConfigProperty propriete = RecuperateurWeb.Bornes.Producteur.class.getDeclaredField("tailleMax")
+                .getAnnotation(ConfigProperty.class);
+        assertEquals(String.valueOf(BORNE_LIVREE), propriete.defaultValue());
     }
 
     /** Les membres d'un gzip concaténé sont tous lus. */
