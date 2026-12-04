@@ -31,6 +31,10 @@ class LecteursTest {
     private static final int ELEMENTS_ANALYSES_MAX = 10_000;
     /** Éléments {@code <item/>} tenant dans 8 Mio. */
     private static final int ELEMENTS_VIDES = 1_198_000;
+    /** Borne de l'imbrication d'un flux soumis à l'analyse (R-19). */
+    private static final int PROFONDEUR_FLUX_MAX = 512;
+    /** Niveaux {@code rss}, {@code channel} et {@code item}. */
+    private static final int NIVEAUX_JUSQUA_L_ELEMENT = 3;
 
     private final LecteurFlux flux = new LecteurFlux();
     private final LecteurPage page = new LecteurPage();
@@ -126,6 +130,37 @@ class LecteursTest {
 
         long alloue = fil.getCurrentThreadAllocatedBytes() - avant;
         assertTrue(alloue < ALLOCATION_MAX, "octets alloués : " + alloue);
+    }
+
+    /** R-19 : un flux imbriqué sur plus de 512 niveaux est refusé ; à 512, il est lu. */
+    @Test
+    void fluxImbriqueSurPlusDe512NiveauxRefuse() {
+        assertEquals(1, flux.lire(rssImbrique(PROFONDEUR_FLUX_MAX)).elements().size());
+        byte[] tropProfond = rssImbrique(PROFONDEUR_FLUX_MAX + 1);
+
+        RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> flux.lire(tropProfond));
+
+        assertEquals("FLUX_TROP_PROFOND", refus.motif().name());
+    }
+
+    /**
+     * R-19 : le refus tombe au premier niveau de trop, sans lire la suite, donc avant la construction de l'arbre : un
+     * document coupé à cet endroit est refusé pour sa profondeur.
+     */
+    @Test
+    void fluxTropProfondRefuseSansLireLaSuite() {
+        byte[] coupe = utf8("<rss version=\"2.0\"><channel>" + "<a>".repeat(PROFONDEUR_FLUX_MAX));
+
+        RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> flux.lire(coupe));
+
+        assertEquals("FLUX_TROP_PROFOND", refus.motif().name());
+    }
+
+    /** Flux RSS d'un élément dont le balisage le plus profond est au niveau {@code profondeur}, la racine au niveau 1. */
+    private static byte[] rssImbrique(int profondeur) {
+        int sousLElement = profondeur - NIVEAUX_JUSQUA_L_ELEMENT;
+        return utf8("<rss version=\"2.0\"><channel><item><title>a</title>" + "<a>".repeat(sousLElement)
+                + "</a>".repeat(sousLElement) + "</item></channel></rss>");
     }
 
     /** Le comptage des éléments lit le document comme ROME : codage déclaré, texte avant le prologue, entités HTML. */
