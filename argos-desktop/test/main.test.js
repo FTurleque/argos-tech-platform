@@ -214,3 +214,63 @@ test('AUD-DEP-15 : lancée depuis les sources, l’application ne charge pas ele
   const journal = await chargerMain();
   assert.equal(journal.miseAJour, undefined);
 });
+
+test('instance unique : un second lancement quitte sans rien initialiser ni toucher aux réglages du poste', async (contexte) => {
+  const dossierUtilisateur = creerDossierUtilisateur(contexte);
+  // Avec un emballage, une instance qui démarre recopie les adresses dans les réglages du poste (NOT-07-S3).
+  const journal = await chargerMain({ emballes: EMBALLES, dossierUtilisateur, instanceRefusee: true });
+  assert.equal(journal.quitte, true);
+  assert.equal(journal.attentesPret, 0);
+  assert.deepEqual(journal.fenetres, []);
+  assert.deepEqual(journal.zones, []);
+  assert.deepEqual(journal.canauxIpc, []);
+  assert.deepEqual(journal.schemasPrivilegies, []);
+  assert.deepEqual(journal.evenementsApplication, {});
+  assert.equal(systemeFichiers.existsSync(path.join(dossierUtilisateur, 'reglages-poste.json')), false);
+});
+
+test('instance unique : la première instance remet sa fenêtre au premier plan à un second lancement', async () => {
+  const journal = await chargerMain();
+  assert.equal(journal.quitte, false);
+  const [fenetre] = journal.fenetres;
+  assert.equal(fenetre.affichages, undefined);
+  journal.evenementsApplication['second-instance']();
+  assert.equal(fenetre.affichages, 1);
+});
+
+const ICONE_NOTIFICATION = path.join(__dirname, '..', 'assets', 'icon.png');
+
+test('notification libre de l’IHM : icône d’ARGOS, affichée, un clic remet la fenêtre au premier plan', async () => {
+  const journal = await chargerMain({ notificationsSupportees: true });
+  const [fenetre] = journal.fenetres;
+  const notifier = journal.gestionnairesIpc.get('argos:notify');
+  const reponse = notifier({ sender: fenetre.webContents }, { title: 'Titre', body: 'Corps' });
+  assert.equal(reponse, true);
+  assert.equal(journal.notifications.length, 1);
+  const [notification] = journal.notifications;
+  assert.deepEqual(notification.options, { title: 'Titre', body: 'Corps', icon: ICONE_NOTIFICATION });
+  assert.equal(notification.affichee, true);
+  notification.ecouteurs.click();
+  assert.equal(fenetre.affichages, 1);
+});
+
+test('notification libre de l’IHM : refusée sans création quand le système ne prend pas en charge les notifications', async () => {
+  const journal = await chargerMain();
+  const [fenetre] = journal.fenetres;
+  const reponse = journal.gestionnairesIpc.get('argos:notify')({ sender: fenetre.webContents }, { title: 'Titre', body: 'Corps' });
+  assert.equal(reponse, false);
+  assert.deepEqual(journal.notifications, []);
+});
+
+test('NOT-08 : la nouvelle version est annoncée par une notification portant l’icône d’ARGOS', async (contexte) => {
+  const dossierRessources = creerRessources(contexte);
+  const journal = await chargerMain({
+    empaquetee: true, dossierRessources, plateforme: 'win32', notificationsSupportees: true,
+  });
+  journal.miseAJour.ecouteurs['update-available']({ version: '0.2.0' });
+  assert.equal(journal.notifications.length, 1);
+  const [notification] = journal.notifications;
+  assert.equal(notification.options.icon, ICONE_NOTIFICATION);
+  assert.equal(notification.affichee, true);
+  assert.equal(typeof notification.ecouteurs.click, 'function');
+});
