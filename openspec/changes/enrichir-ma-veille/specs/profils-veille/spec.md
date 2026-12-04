@@ -4,10 +4,10 @@
 
 ### Requirement: PRF-11 Faits d'un élément de veille
 Le système DOIT (MUST) rendre avec chaque élément de « Ma veille » les faits de sa source : un extrait en texte brut ; pour un avis, les paquets touchés, leurs versions affectées et la version corrigée connue ; pour une actualité, un extrait de son texte. Il NE DOIT PAS (MUST NOT) inventer un fait absent de la source.
-Source : demande du porteur (2026-12-03) ; ADR-0013 ; bornes et conditions de l'action (PRF-11-S5 à S10) : [DÉCISION] porteur, 2026-12-04. Statut : [PROPOSITION].
+Source : demande du porteur (2026-12-03) ; ADR-0013 ; bornes et conditions de l'action (PRF-11-S5 à S11) : [DÉCISION] porteur, 2026-12-04. Statut : [PROPOSITION].
 
 #### Scenario: PRF-11-S1 Avis avec version corrigée
-- **GIVEN** un avis qui affecte un paquet utilisé par un projet visible, avec une version corrigée
+- **GIVEN** un avis qui affecte un paquet utilisé par un projet visible, dans une version touchée, avec une version corrigée
 - **WHEN** l'utilisateur consulte « Ma veille »
 - **THEN** l'élément montre l'extrait de l'avis, le paquet, les versions affectées et la version corrigée
 - **AND** l'action indique de mettre ce paquet à cette version
@@ -62,6 +62,13 @@ Source : demande du porteur (2026-12-03) ; ADR-0013 ; bornes et conditions de l'
 - **WHEN** l'utilisateur consulte « Ma veille »
 - **THEN** l'élément montre les paquets et leurs versions corrigées
 - **AND** aucune action n'est proposée
+
+#### Scenario: PRF-11-S11 Version utilisée inconnue
+- **GIVEN** un avis qui donne une version corrigée pour un paquet qu'un projet visible utilise dans une version inconnue ou illisible
+- **AND** aucune version utilisée de ce paquet n'est établie comme touchée
+- **WHEN** l'utilisateur consulte « Ma veille »
+- **THEN** l'action demande de vérifier la version de ce paquet et donne la version corrigée
+- **AND** aucune consigne de mise à jour n'est donnée pour ce paquet
 
 ### Requirement: PRF-12 Actualités dans « Ma veille »
 Le système DOIT (MUST) inclure dans « Ma veille » les actualités des sources web que l'utilisateur suit : ses sources personnelles et celles des espaces dont il est membre. Une actualité reçue de plusieurs sources paraît une fois, en les citant (WEB-05), et compte dans le total exact (PRF-10).

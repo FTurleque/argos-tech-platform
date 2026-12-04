@@ -50,7 +50,7 @@ export function gravite(valeur: string | null | undefined): Libelle<CodeGravite>
 const NIVEAUX: Readonly<Record<string, string>> = {
   EXACT: 'correspondance exacte',
   PROBABLE: 'correspondance probable',
-  POSSIBLE: 'correspondance possible',
+  A_VERIFIER: 'à vérifier',
 }
 
 function projet(concerne: ElementVeilleProfils['projets'][number]): ProjetConcerne {

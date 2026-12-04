@@ -7,6 +7,7 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 - [x] 1.1 Extrait en texte brut, paquets, versions affectées et corrigées, action, dans `GET /api/v1/me/veille` — couvre PRF-11-S1, -S2, -S4 à -S10 — vérification : tests Quarkus et contrat client
 - [x] 1.2 Rubrique « À savoir » des quatre mises en page — couvre PRF-11, AFF-02 — vérification : `npm --prefix argos-ui test` et banc d'accessibilité
 - [x] 1.3 Fiches `profils-veille` et `affichage-personnalise` — vérification : `node scripts/verifier-docs.mjs`
+- [x] 1.4 Consigne de vérification pour une version utilisée inconnue, libellé « à vérifier » — couvre PRF-11-S11 — vérification : tests Quarkus et `npm --prefix argos-ui test`
 
 ## 2. Actualités dans la veille
 
@@ -44,6 +45,7 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 |---|---|---|---|---|---|
 | PRF-11 | PRF-11-S1, -S2, -S4 à -S10 | design.md D3, D4, DC-1 | 1.1, 1.2 | tests Quarkus et IHM | réussie le 2026-12-04 : `mvn clean verify` (1675 tests, aucun échec), `npm --prefix argos-ui test`, banc d'accessibilité (37 sur 37) |
 | PRF-11 | PRF-11-S3 | design.md | 2.1 | tests Quarkus | à écrire |
+| PRF-11 | PRF-11-S11 | design.md INV-4 | 1.4 | `VeilleFaitsTest`, `FaitsSourceTest`, `veille-affichee.test.mjs` | réussie le 2026-12-04 : `mvn clean verify` (1709 tests, aucun échec), `npm --prefix argos-ui test` |
 | PRF-12 | PRF-12-S1 à -S3 | design.md, DC-1 | 2.1 | tests Quarkus | à écrire |
 | PRF-13 | PRF-13-S1 à -S3 | design.md « Contrats » | 3.2, 3.3 | tests Quarkus, E2E | à écrire |
 | PRF-14 | PRF-14-S1 à -S3 | design.md D2 | 3.2, 3.3 | tests Quarkus, E2E | à écrire |

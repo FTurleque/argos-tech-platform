@@ -1055,7 +1055,7 @@
       "FaitsElementVeille" : {
         "properties" : {
           "action" : {
-            "description" : "Mise à jour à faire, seulement quand la source donne une version corrigée.",
+            "description" : "Mise à jour ou vérification de version à faire, seulement quand la source donne une version corrigée.",
             "type" : "string"
           },
           "autresPaquets" : {
