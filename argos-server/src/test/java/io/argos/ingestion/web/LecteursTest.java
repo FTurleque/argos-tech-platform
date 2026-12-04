@@ -223,6 +223,36 @@ class LecteursTest {
         assertEquals("Texte", atom.elements().get(0).texte());
     }
 
+    /**
+     * Les déclarations d'espaces de noms d'une catégorie écartée ne passent pas à l'élément suivant : sinon elles s'y
+     * accumulent (R-19), et deux déclarations d'un même préfixe font refuser le flux.
+     */
+    @Test
+    void espacesDeNomsDUneCategorieEcarteeNonReportes() {
+        List<String> categories = List.of(
+                "<category xmlns=\"urn:x\">c</category>",
+                "<category xmlns=\"http://www.w3.org/2005/Atom\" term=\"c\"/>",
+                "<x:category xmlns:x=\"urn:un\"/><x:category xmlns:x=\"urn:deux\"/>",
+                "<category><sous xmlns=\"urn:x\"/></category>");
+        for (String categorie : categories) {
+            LecteurFlux.Flux lu = flux.lire(utf8("<rss version=\"2.0\"><channel><title>t</title><item>" + categorie
+                    + "<title>a</title><link>https://exemple.test/a</link></item></channel></rss>"));
+
+            assertEquals("a", lu.elements().get(0).titre(), categorie);
+            assertEquals("https://exemple.test/a", lu.elements().get(0).lien(), categorie);
+        }
+    }
+
+    /** Un élément conservé garde ses propres déclarations, y compris après une catégorie écartée. */
+    @Test
+    void espacesDeNomsDUnElementConserveGardes() {
+        LecteurFlux.Flux lu = flux.lire(utf8("<rss version=\"2.0\"><channel><title>t</title><item><category xmlns:c=\"urn:c\"/>"
+                + "<title>a</title><c:encoded xmlns:c=\"http://purl.org/rss/1.0/modules/content/\">Corps</c:encoded>"
+                + "</item></channel></rss>"));
+
+        assertEquals("Corps", lu.elements().get(0).texte());
+    }
+
     /** « Aa » et « BB » ont le même {@code hashCode}, donc aussi toutes leurs concaténations de même longueur. */
     private static String nomEnCollision(int rang) {
         return IntStream.range(0, PAIRES_PAR_NOM).mapToObj(bit -> (rang >> bit & 1) == 0 ? "Aa" : "BB")

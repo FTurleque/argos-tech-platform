@@ -1,6 +1,8 @@
 package io.argos.ingestion.web;
 
 import java.io.Reader;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.xml.sax.Attributes;
 import org.xml.sax.SAXException;
@@ -37,11 +39,26 @@ final class FluxSansCategories {
         return new SyndFeedImpl(entree.build(contenu));
     }
 
-    /** Ne transmet ni les éléments {@code category}, ni ce qu'ils contiennent. */
+    /** Déclaration d'espace de noms, annoncée par l'analyseur avant l'élément qui la porte. */
+    private record Declaration(String prefixe, String adresse) {
+    }
+
+    /**
+     * Ne transmet ni les éléments {@code category}, ni ce qu'ils contiennent, ni leurs déclarations d'espaces de noms :
+     * transmises, celles-ci seraient posées sur l'élément suivant, où elles s'accumuleraient et pourraient se
+     * contredire.
+     */
     private static final class Filtre extends XMLFilterImpl {
 
         /** Niveaux ouverts depuis la catégorie en cours, zéro hors de toute catégorie. */
         private int niveauxEcartes;
+        /** Déclarations de l'élément qui s'ouvre, transmises seulement s'il est conservé. */
+        private final List<Declaration> enAttente = new ArrayList<>();
+
+        @Override
+        public void startPrefixMapping(String prefixe, String adresse) {
+            enAttente.add(new Declaration(prefixe, adresse));
+        }
 
         @Override
         public void startElement(String espaceDeNoms, String nomLocal, String nomQualifie, Attributes attributs)
@@ -49,8 +66,12 @@ final class FluxSansCategories {
             if (niveauxEcartes > 0 || "category".equals(nomLocal)) {
                 niveauxEcartes++;
             } else {
+                for (Declaration declaration : enAttente) {
+                    super.startPrefixMapping(declaration.prefixe(), declaration.adresse());
+                }
                 super.startElement(espaceDeNoms, nomLocal, nomQualifie, attributs);
             }
+            enAttente.clear();
         }
 
         @Override
