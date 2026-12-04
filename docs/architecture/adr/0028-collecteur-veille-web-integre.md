@@ -14,6 +14,7 @@ rules: false
 - **Remplacé par** : —
 - **Note du 2026-11-24** (porteur du projet) : la connexion vise l'adresse IP contrôlée, sans seconde résolution DNS (WEB-07, changement `epingler-adresse-veille-web`) ; le rebinding DNS n'est pas un risque résiduel, l'absence de filtrage de sortie en reste un.
 - **Note du 2026-12-03** (suivi) : les versions de ROME et de jsoup écrites dans la décision sont celles de sa date ; les versions employées sont les propriétés `rome.version` et `jsoup.version` de `argos-server/pom.xml`.
+- **Note du 2026-12-03** (porteur du projet) : chaque récupération est bornée à 8 Mio de contenu décompressé (`argos.veille-web.taille-max-octets`), pour les flux comme pour les pages, ainsi que pour les sources d'opportunités du profil artiste lues par le même récupérateur ; la valeur de 2 Mio écrite dans la décision est celle de sa date. Les flux `https://quarkus.io/feed.xml` (4 840 709 octets) et `https://www.keycloak.org/rss.xml` (3 235 235 octets), mesurés ce jour, entrent dans cette borne.
 
 ## Contexte
 

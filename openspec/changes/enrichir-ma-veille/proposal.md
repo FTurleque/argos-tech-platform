@@ -1,0 +1,90 @@
+# Proposition : enrichir « Ma veille » (contenu des éléments, actualités par thèmes, gazette)
+
+## Why — Pourquoi
+
+[DÉCISION — porteur du projet, 2026-12-03] Sur l'installation réelle, un élément de veille n'apprend presque rien : la rubrique « À savoir » reste sans contenu, et seuls la source, la date et l'origine sont lisibles. Les actualités collectées (articles, pages surveillées) ne paraissent dans aucun écran. Le décor d'avis de recherche ne convient qu'aux failles de sécurité, et la mise en page `gazette` doit se rapprocher d'une vraie composition de journal.
+
+## What Changes — Changements
+
+- Chaque élément de « Ma veille » porte les faits de sa source : extrait, paquets et versions touchés, version corrigée et geste à faire pour un avis.
+- Au choix de l'utilisateur, un résumé en français produit par l'IA s'ajoute aux faits.
+- Les actualités des sources web suivies entrent dans « Ma veille ».
+- L'utilisateur range chaque source web suivie dans un thème qu'il nomme.
+- Deux présentations au choix : des pages par thème avec un menu (défaut), ou toutes les natures mêlées par priorité, page après page.
+- La mise en page `gazette` adopte une composition de journal ; le bandeau d'avis de recherche reste réservé aux failles.
+- Les valeurs ajoutées à l'API le sont en champs et paramètres nouveaux : **aucune rupture de contrat**. Un client desktop déjà publié affiche les actualités sous leur libellé brut de type.
+
+## Capabilities — Capacités
+
+### New Capabilities — Nouvelles capacités
+
+Non applicable — les capacités existantes portent ces comportements.
+
+### Modified Capabilities — Capacités modifiées
+
+- `profils-veille` : ajoute PRF-11 (faits d'un élément), PRF-12 (actualités dans la veille), PRF-13 (présentation par thèmes), PRF-14 (présentation par priorité).
+- `veille-rss-web` : ajoute WEB-08 (thème d'une source).
+- `passerelle-ia` : ajoute IAG-06 (résumé en français d'un élément de veille).
+- `affichage-personnalise` : ajoute AFF-06 (décor propre à la nature) et AFF-07 (composition de la gazette).
+
+## Périmètre
+
+### Inclus
+
+- Portail web et client desktop (IHM partagée), les quatre mises en page pour le contenu, `gazette` seule pour la composition.
+- Préférences de contenu et de présentation, partagées entre web et desktop.
+
+### Exclu
+
+- Reprise d'images, de polices ou du nom d'un journal de fiction : seule la composition s'inspire des photos fournies par le porteur.
+- Traduction des faits de la source : ils restent dans la langue de la source.
+- Alertes et courriels : les actualités n'en déclenchent pas (WEB-06).
+- Refonte de la composition de `classique`, `journal` et `fantaisie`.
+
+## Acteurs et parties prenantes
+
+| Acteur | Rôle dans ce changement | Statut |
+|---|---|---|
+| Utilisateur | choisit le contenu et la présentation, range ses sources personnelles | [DÉCISION] porteur, 2026-12-03 |
+| Administrateur d'un espace | range les sources de l'espace | [PROPOSITION] |
+| Porteur du projet | valide cette proposition | [EXIGENCE] méthode du projet |
+
+## Sources et preuves
+
+| Élément | Statut | Source |
+|---|---|---|
+| Contenu paramétrable : faits de la source, ou faits et résumé IA en français | [DÉCISION] | porteur, 2026-12-03 |
+| Pages par thème avec menu par défaut, ou mélange par priorité | [DÉCISION] | porteur, 2026-12-03 |
+| Un thème par source, nommé par l'utilisateur | [DÉCISION] | porteur, 2026-12-03 |
+| Priorité : failles touchant ses projets (les plus graves d'abord), réglementaire, actualités récentes | [DÉCISION] | porteur, 2026-12-03 |
+| Gazette : composition inspirée des photos ; avis de recherche réservé aux failles | [DÉCISION] | porteur, 2026-12-03 |
+| La veille ne compose que des avis de sécurité et des fiches réglementaires ; le résumé d'un avis y est absent | [EXISTANT] | `argos-server/src/main/java/io/argos/api/veille/CompositionVeille.java` |
+| Les actualités se lisent par `/api/v1/veille-web`, résumé à la demande compris | [EXISTANT] | `argos-server/src/main/java/io/argos/api/VeilleWebResource.java` |
+| L'IA est désactivée par défaut | [EXISTANT] | `argos.ia.active` dans `application.properties` ; ADR-0029 |
+
+## Écarts constatés
+
+- `veille-rss-web` WEB-01-S1 attend que les articles d'une source apparaissent dans la veille comme actualités ; « Ma veille » n'en compose aucun. PRF-12 comble l'écart.
+- La décision du 2026-11-29 (Q-2 de `typer-contrat-ihm-openapi`) tient `/api/v1/veille-web` hors de l'IHM. La demande du 2026-12-03 la remplace pour l'affichage des actualités et le rangement des sources.
+
+## Impact
+
+- **Composants** (arc42 §5) : `API & Security` (composition de la veille), `signal` (web), `ai`, `workspace` (préférences), `argos-ui`.
+- **Contrats d'interface** : `GET /api/v1/me/veille` (champs et paramètres ajoutés), `/api/v1/preferences`, `/api/v1/veille-web/sources` (thème).
+- **Données et persistance** : thème d'une source, deux préférences, résumés produits par l'IA ; migrations Flyway.
+- **Sécurité, confidentialité, droits** : actualités personnelles visibles de leur seul propriétaire ; contenu externe traité comme donnée (WEB-04).
+- **Exploitation et observabilité** : appels au modèle plus nombreux, bornés par les quotas d'IAG-03.
+- **Documentation durable** : fiches des quatre capacités, arc42 §5, §6, §8, diagrammes.
+- **ADR** : ADR-0013, ADR-0023, ADR-0028, ADR-0029 (Acceptés) s'appliquent ; aucun ADR nouveau identifié.
+
+## Conception requise
+
+complète — données nouvelles, composition de la veille modifiée et mesure de performance à refaire.
+
+## Questions ouvertes
+
+| ID | Question | Bloquante ? | Destinataire |
+|---|---|---|---|
+| Q-1 | Longueur maximale de l'extrait de la source affiché sur une vignette ? [PROPOSITION] 400 caractères. | non : valeur de configuration | porteur |
+| Q-2 | Activer l'IA sur l'installation du poste (Ollama, modèle local `qwen2.5:1.5b`) ? Sans elle, le choix « faits et résumé » affiche les faits seuls. | non | porteur |
+| Q-3 | Longueur maximale d'un nom de thème ? [PROPOSITION] 40 caractères. | non | porteur |

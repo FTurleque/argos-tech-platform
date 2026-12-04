@@ -1,0 +1,87 @@
+# Delta de spécification : profils-veille
+
+## ADDED Requirements
+
+### Requirement: PRF-11 Faits d'un élément de veille
+Le système DOIT (MUST) rendre avec chaque élément de « Ma veille » les faits de sa source : un extrait en texte brut ; pour un avis, les paquets touchés, leurs versions affectées et la version corrigée connue ; pour une actualité, un extrait de son texte. Il NE DOIT PAS (MUST NOT) inventer un fait absent de la source.
+Source : demande du porteur (2026-12-03) ; ADR-0013. Statut : [PROPOSITION].
+
+#### Scenario: PRF-11-S1 Avis avec version corrigée
+- **GIVEN** un avis qui affecte un paquet utilisé par un projet visible, avec une version corrigée
+- **WHEN** l'utilisateur consulte « Ma veille »
+- **THEN** l'élément montre l'extrait de l'avis, le paquet, les versions affectées et la version corrigée
+- **AND** l'action indique de mettre ce paquet à cette version
+
+#### Scenario: PRF-11-S2 Avis sans version corrigée
+- **GIVEN** un avis qui ne donne aucune version corrigée
+- **WHEN** l'utilisateur consulte « Ma veille »
+- **THEN** l'élément indique qu'aucune version corrigée n'est connue de la source
+- **AND** aucune action de mise à jour n'est proposée
+
+#### Scenario: PRF-11-S3 Source sans texte
+- **GIVEN** une actualité dont la source ne donne que le titre
+- **WHEN** elle est affichée
+- **THEN** l'élément indique que la source ne donne que le titre
+- **AND** aucun extrait n'est fabriqué
+
+#### Scenario: PRF-11-S4 Texte de source mis en forme
+- **GIVEN** un texte de source contenant du balisage ou un script
+- **WHEN** l'élément est affiché
+- **THEN** l'extrait est du texte, sans balisage interprété
+- **AND** aucun script n'est exécuté
+
+### Requirement: PRF-12 Actualités dans « Ma veille »
+Le système DOIT (MUST) inclure dans « Ma veille » les actualités des sources web que l'utilisateur suit : ses sources personnelles et celles des espaces dont il est membre. Une actualité reçue de plusieurs sources paraît une fois, en les citant (WEB-05), et compte dans le total exact (PRF-10).
+Source : demande du porteur (2026-12-03) ; WEB-01-S1 ; PRF-02 ; PRF-10. Statut : [PROPOSITION].
+
+#### Scenario: PRF-12-S1 Source suivie
+- **GIVEN** un utilisateur qui suit un flux personnel ayant publié un article
+- **WHEN** il consulte « Ma veille »
+- **THEN** l'article paraît comme actualité, avec sa source, sa date et son lien
+
+#### Scenario: PRF-12-S2 Source d'autrui
+- **GIVEN** un article reçu seulement par la source personnelle d'un autre compte
+- **WHEN** l'utilisateur consulte « Ma veille »
+- **THEN** l'article n'est ni affiché ni compté
+
+#### Scenario: PRF-12-S3 Même article par deux sources
+- **WHEN** un article arrive par deux sources suivies
+- **THEN** il paraît une seule fois et cite les deux sources
+
+### Requirement: PRF-13 Présentation par thèmes
+Le système DOIT (MUST) présenter par défaut « Ma veille » en pages par thème, avec un menu donnant le nombre d'éléments de chacun. Un avis relève du thème « Sécurité », une fiche réglementaire du thème « Réglementaire », une actualité du thème de sa source, ou « Sans thème ». Chaque thème est paginé au format commun, par date décroissante.
+Source : demande du porteur (2026-12-03) ; PRF-09. Statut : [PROPOSITION].
+
+#### Scenario: PRF-13-S1 Menu des thèmes
+- **GIVEN** une veille avec des avis et des actualités de sources rangées dans « IA » et « Java »
+- **WHEN** l'utilisateur ouvre « Ma veille »
+- **THEN** le menu propose « Sécurité », « IA » et « Java » avec leurs totaux
+- **AND** choisir « IA » n'affiche que les actualités de ce thème
+
+#### Scenario: PRF-13-S2 Thème vide ou disparu
+- **WHEN** l'utilisateur demande un thème qui n'a plus aucun élément
+- **THEN** la page est vide avec un message, et le menu reste utilisable
+
+#### Scenario: PRF-13-S3 Article reçu par deux thèmes
+- **GIVEN** un article reçu par deux sources de thèmes différents
+- **WHEN** l'utilisateur parcourt les thèmes
+- **THEN** il paraît dans le seul thème de la source qui l'a reçu la première
+
+### Requirement: PRF-14 Présentation par priorité
+Le système DOIT (MUST) permettre de présenter « Ma veille » mêlée par priorité, en pages successives : d'abord les avis qui impactent un projet visible, du plus grave au moins grave, puis les fiches réglementaires, puis les autres éléments ; à rang égal, le plus récent d'abord. Le choix de présentation est une préférence de l'utilisateur, partagée entre web et desktop.
+Source : demande et décision du porteur (2026-12-03) ; AFF-03. Statut : [PROPOSITION].
+
+#### Scenario: PRF-14-S1 Ordre de priorité
+- **GIVEN** une actualité du jour, une fiche réglementaire et un avis critique ancien qui impacte un projet visible
+- **WHEN** l'utilisateur consulte sa veille par priorité
+- **THEN** l'avis précède la fiche, qui précède l'actualité
+
+#### Scenario: PRF-14-S2 Pages stables
+- **GIVEN** une veille de plus d'une page
+- **WHEN** l'utilisateur lit les pages successives
+- **THEN** chaque élément paraît une seule fois, dans l'ordre de priorité
+
+#### Scenario: PRF-14-S3 Préférence retrouvée
+- **GIVEN** un utilisateur qui choisit la présentation par priorité sur le web
+- **WHEN** il ouvre le client desktop
+- **THEN** sa veille est présentée par priorité
