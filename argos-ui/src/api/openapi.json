@@ -835,6 +835,9 @@
           "dateEffet" : {
             "$ref" : "#/components/schemas/LocalDate"
           },
+          "faits" : {
+            "$ref" : "#/components/schemas/FaitsElementVeille"
+          },
           "gardeFous" : {
             "items" : {
               "type" : "string"
@@ -1043,6 +1046,31 @@
               "format" : "uuid",
               "pattern" : "[a-fA-F0-9]{8}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{4}-[a-fA-F0-9]{12}",
               "type" : "string"
+            },
+            "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "FaitsElementVeille" : {
+        "properties" : {
+          "action" : {
+            "description" : "Mise à jour à faire, seulement quand la source donne une version corrigée.",
+            "type" : "string"
+          },
+          "autresPaquets" : {
+            "description" : "Nombre de paquets touchés non détaillés.",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "extrait" : {
+            "description" : "Extrait en texte brut du texte de la source ; absent si elle n'en donne pas.",
+            "type" : "string"
+          },
+          "paquets" : {
+            "description" : "Paquets touchés par un avis : ceux des projets visibles de l'appelant, à défaut ceux de l'avis.",
+            "items" : {
+              "$ref" : "#/components/schemas/PaquetTouche"
             },
             "type" : "array"
           }
@@ -1963,6 +1991,29 @@
         },
         "type" : "object"
       },
+      "PaquetTouche" : {
+        "properties" : {
+          "corrigees" : {
+            "$ref" : "#/components/schemas/VersionsListees"
+          },
+          "ecosysteme" : {
+            "type" : "string"
+          },
+          "paquet" : {
+            "type" : "string"
+          },
+          "plages" : {
+            "$ref" : "#/components/schemas/PlagesAffectees"
+          },
+          "sansCorrectif" : {
+            "$ref" : "#/components/schemas/PlagesAffectees"
+          },
+          "versions" : {
+            "$ref" : "#/components/schemas/VersionsListees"
+          }
+        },
+        "type" : "object"
+      },
       "Parametres" : {
         "properties" : {
           "rappelsJours" : {
@@ -1986,6 +2037,35 @@
           "jours" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PlageAffectee" : {
+        "properties" : {
+          "avant" : {
+            "type" : "string"
+          },
+          "depuis" : {
+            "type" : "string"
+          },
+          "jusqua" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlagesAffectees" : {
+        "properties" : {
+          "autres" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "montrees" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlageAffectee"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -3101,6 +3181,21 @@
           },
           "type" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "VersionsListees" : {
+        "properties" : {
+          "autres" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "montrees" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"

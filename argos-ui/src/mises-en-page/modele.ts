@@ -69,12 +69,30 @@ export interface ProjetConcerne {
   readonly niveau: Libelle | null
 }
 
+/** Paquet touché par un avis, prêt à afficher. */
+export interface PaquetAffiche {
+  readonly nom: string
+  readonly versions: string
+  /** Version corrigée donnée par la source, ou la mention qu'elle n'en donne aucune. */
+  readonly correctif: string
+}
+
+/** Faits de la source d'un élément (rubrique « À savoir », PRF-11) : données externes, toujours rendues comme texte. */
+export interface FaitsElement {
+  readonly extrait: string | null
+  readonly paquets: readonly PaquetAffiche[]
+  /** Complément sur les paquets : ceux qui ne sont pas détaillés, ou ce que la source ne donne pas. */
+  readonly precision: string | null
+}
+
 /** Élément de veille prêt à afficher. */
 export interface ElementAffiche {
   readonly identifiant: string
   /** Titre venu de la source : donnée externe, toujours rendue comme texte. */
   readonly titre: string
   readonly resume: string | null
+  /** Faits de la source, ou null s'il n'y en a aucun. */
+  readonly faits: FaitsElement | null
   readonly type: Libelle<CodeNature>
   readonly gravite: Libelle<CodeGravite> | null
   /** Rubriques des profils actifs dont relève l'élément, sans doublon (calcul serveur). */

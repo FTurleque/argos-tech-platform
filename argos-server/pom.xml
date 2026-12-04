@@ -23,6 +23,7 @@
     <quarkus-mcp-server.version>2.1.0</quarkus-mcp-server.version>
     <rome.version>2.1.0</rome.version>
     <jsoup.version>1.24.1</jsoup.version>
+    <commonmark.version>0.33.0</commonmark.version>
     <maven-artifact.version>3.10.2</maven-artifact.version>
     <compiler-plugin.version>3.16.0</compiler-plugin.version>
     <surefire-plugin.version>3.6.1</surefire-plugin.version>
@@ -151,6 +152,13 @@
       <groupId>org.jsoup</groupId>
       <artifactId>jsoup</artifactId>
       <version>${jsoup.version}</version>
+    </dependency>
+    <!-- Lecture du Markdown (CommonMark) des avis de sécurité pour l'extrait de « Ma veille » (PRF-11 ; décision du
+         porteur du projet, 2026-12-04). BSD-2-Clause (ADR-0021 points 4 et 6). -->
+    <dependency>
+      <groupId>org.commonmark</groupId>
+      <artifactId>commonmark</artifactId>
+      <version>${commonmark.version}</version>
     </dependency>
 
     <!-- Ordre des versions Maven pour la corrélation (décision E3 du porteur du projet, 2026-11-19) :

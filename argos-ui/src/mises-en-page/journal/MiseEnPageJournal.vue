@@ -10,6 +10,7 @@ import '@fontsource/source-serif-4/latin-400-italic.css'
 import '@fontsource/source-serif-4/latin-700.css'
 import { computed, useId } from 'vue'
 import MentionsObligatoires from '../../contenu/MentionsObligatoires.vue'
+import ASavoir from '../ASavoir.vue'
 import { variablesCss } from '../contraste'
 import type { ProprietesMiseEnPage } from '../modele'
 import { cleRubrique, dateLongue, niveauSuivant, nombreElements, sommaire } from '../presentation'
@@ -71,6 +72,7 @@ const rubriques = computed(() => sommaire(props.veille))
               element.titre
             }}</Titre>
             <p v-if="element.resume" class="chapo" data-champ="resume">{{ element.resume }}</p>
+            <ASavoir v-if="element.faits" :faits="element.faits" />
             <div class="projets">
               <span class="libelle">Projets concernés :</span>
               <ul v-if="element.projets.length" role="list" class="projets-liste">
