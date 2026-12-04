@@ -60,11 +60,9 @@ onMounted(refresh)
   </section>
 
   <section class="card">
-    <h2>Socle POC</h2>
+    <h2>Vérification</h2>
     <p class="muted">
-      Cette page vérifie la chaîne {{ isDesktop ? 'desktop' : 'navigateur' }} → API REST → serveur Quarkus → PostgreSQL.
-      Les écrans de veille (fil de signaux, impacts, abonnements) arriveront avec les tâches du changement
-      OpenSpec « formaliser-chaine-securite-poc ».
+      Cette page vérifie que le client {{ isDesktop ? 'desktop' : 'navigateur' }} joint le serveur ARGOS par son API REST.
     </p>
   </section>
 </template>

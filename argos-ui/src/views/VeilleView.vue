@@ -104,9 +104,10 @@ async function charger(): Promise<void> {
 
 /**
  * Lit la page demandée de « Ma veille » ; une page devenue vide au-delà de la dernière (veille réduite entre deux
- * lectures) est remplacée par la dernière page. Un échec laisse le contenu affiché et le signale.
+ * lectures) est remplacée par la dernière page. Un échec laisse le contenu affiché et le signale. Rend faux quand
+ * la lecture est abandonnée : ni la page ni l'alerte n'en résultent.
  */
-async function lirePage(numero: number): Promise<void> {
+async function lirePage(numero: number): Promise<boolean> {
   annulerLectures()
   const controleur = new AbortController()
   lectureCourante = controleur
@@ -115,15 +116,16 @@ async function lirePage(numero: number): Promise<void> {
     if (lue.items.length === 0 && lue.page > 0 && lue.total > 0) {
       lue = await lireVeille(positionVeille(lue).pages - 1, controleur.signal)
     }
-    if (controleur.signal.aborted) return
+    if (controleur.signal.aborted) return false
     veille.value = lue
     composeeLe.value = new Date().toISOString()
     erreur.value = ''
   } catch (echec) {
-    if (controleur.signal.aborted) return
+    if (controleur.signal.aborted) return false
     erreur.value =
       echec instanceof ApiError ? messageErreurVeille('veille', echec.status, echec.message) : 'Erreur inattendue.'
   }
+  return true
 }
 
 /** Relit la page affichée de « Ma veille ». */
@@ -131,12 +133,20 @@ async function rechargerVeille(): Promise<void> {
   await lirePage(veille.value?.page ?? 0)
 }
 
+const titreVeille = ref<HTMLHeadingElement | null>(null)
+
+/** Place l'affichage et le focus sur le titre de « Ma veille », au-dessus de la page lue et de l'alerte d'échec. */
+function revenirEnTete(): void {
+  titreVeille.value?.focus({ preventScroll: true })
+  titreVeille.value?.scrollIntoView({ block: 'start' })
+}
+
 /** Passe à une autre page ; sans effet hors des bornes ou pendant un chargement. */
 async function allerPage(numero: number, bloque: boolean): Promise<void> {
   if (bloque || changementDePage.value) return
   changementDePage.value = true
   try {
-    await lirePage(numero)
+    if (await lirePage(numero)) revenirEnTete()
   } finally {
     changementDePage.value = false
   }
@@ -191,7 +201,7 @@ onUnmounted(annulerLectures)
 
 <template>
   <section class="card" aria-labelledby="titre-veille">
-    <h1 id="titre-veille">Ma veille</h1>
+    <h1 id="titre-veille" ref="titreVeille" tabindex="-1">Ma veille</h1>
     <p class="muted">
       Les éléments de vos profils actifs et de vos abonnements personnels, chacun une seule fois, dans la limite
       de vos droits.
@@ -278,6 +288,7 @@ onUnmounted(annulerLectures)
 </template>
 
 <style scoped>
+h1 { scroll-margin-top: 1rem; }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .pagination button[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
 .vide {
