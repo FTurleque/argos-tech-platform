@@ -88,13 +88,24 @@ public class VeilleProfilsResource {
     public record PlageVue(String depuis, String avant, String jusqua) {
     }
 
+    /** Intervalles d'un paquet, en liste bornée : ceux montrés et le nombre des autres. */
+    @Schema(name = "PlagesAffectees")
+    public record PlagesVue(List<PlageVue> montrees, int autres) {
+    }
+
+    /** Versions d'un paquet, en liste bornée : celles montrées et le nombre des autres. */
+    @Schema(name = "VersionsListees")
+    public record VersionsVue(List<String> montrees, int autres) {
+    }
+
+    /**
+     * Paquet touché par un avis : {@code versions} énumère les versions que la source donne sans intervalle,
+     * {@code corrigees} les versions corrigées qu'elle donne, {@code sansCorrectif} les intervalles pour lesquels elle
+     * n'en donne aucune.
+     */
     @Schema(name = "PaquetTouche")
-    public record PaquetVue(String paquet, String ecosysteme, List<PlageVue> plages,
-            @Schema(description = "Dernières versions touchées, quand la source ne donne aucun intervalle.")
-            List<String> versions,
-            @Schema(description = "Nombre de versions touchées non énumérées.") int autresVersions,
-            @Schema(description = "Versions corrigées données par la source ; vide si elle n'en donne aucune.")
-            List<String> corrigees) {
+    public record PaquetVue(String paquet, String ecosysteme, PlagesVue plages, VersionsVue versions,
+            VersionsVue corrigees, PlagesVue sansCorrectif) {
     }
 
     /** Faits de la source d'un élément (PRF-11). Les textes sont des données externes, à rendre comme texte. */

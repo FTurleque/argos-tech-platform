@@ -70,17 +70,29 @@ export interface PlageAffectee {
   jusqua: string | null
 }
 
+/** Intervalles d'un paquet, en liste bornée (schéma `PlagesAffectees`) : ceux montrés et le nombre des autres. */
+export interface PlagesAffectees {
+  montrees: PlageAffectee[]
+  autres: number
+}
+
+/** Versions d'un paquet, en liste bornée (schéma `VersionsListees`) : celles montrées et le nombre des autres. */
+export interface VersionsListees {
+  montrees: string[]
+  autres: number
+}
+
 /** Paquet touché par un avis (schéma `PaquetTouche`). */
 export interface PaquetTouche {
   paquet: string
   ecosysteme: string | null
-  plages: PlageAffectee[]
-  /** Dernières versions touchées, quand la source ne donne aucun intervalle. */
-  versions: string[]
-  /** Nombre de versions touchées non énumérées. */
-  autresVersions: number
+  plages: PlagesAffectees
+  /** Versions touchées que la source énumère sans intervalle. */
+  versions: VersionsListees
   /** Versions corrigées données par la source ; vide si elle n'en donne aucune. */
-  corrigees: string[]
+  corrigees: VersionsListees
+  /** Intervalles pour lesquels la source ne donne aucune version corrigée. */
+  sansCorrectif: PlagesAffectees
 }
 
 /** Faits de la source d'un élément (schéma `FaitsElementVeille`) : données externes, rendues comme texte. */
@@ -89,7 +101,7 @@ export interface FaitsElementVeille {
   paquets: PaquetTouche[]
   /** Nombre de paquets touchés non détaillés. */
   autresPaquets: number
-  /** Mise à jour à faire, seulement quand la source donne une version corrigée. */
+  /** Mise à jour à faire : paquet utilisé, avec une version corrigée pour tout ce que la source déclare touché. */
   action: string | null
 }
 

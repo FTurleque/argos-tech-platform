@@ -7,6 +7,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -41,6 +42,7 @@ class VeilleFaitsTest {
     private static final String CORRIGE = "GHSA-FAITS-CORRIGE";
     private static final String SANS_CORRECTIF = "GHSA-FAITS-OUVERT";
     private static final String TEXTE = "JORFTEXT000097100011";
+    private static final String DEUX_PAQUETS = "GHSA-FAITS-DEUX";
 
     @Inject
     TestDb baseDeTest;
@@ -69,19 +71,40 @@ class VeilleFaitsTest {
                 .replace("Avis de test.", details);
     }
 
+    /** Avis qui touche d'abord le paquet d'un autre espace, puis un paquet du projet d'ines. */
+    private static String avisSurDeuxPaquets() {
+        return """
+                {"id": "%s", "modified": "2026-11-10T00:00:00Z", "published": "2026-11-10T00:00:00Z",
+                 "summary": "Deux paquets", "details": "Avis de test.", "affected": [%s, %s]}
+                """.formatted(DEUX_PAQUETS, touche("ailleurs"), touche("corrige"));
+    }
+
+    private static String touche(String nom) {
+        return """
+                {"package": {"ecosystem": "Maven", "name": "org.exemple:%s", "purl": "%s"},
+                 "ranges": [{"type": "ECOSYSTEM", "events": [{"introduced": "0"}, {"fixed": "1.3.0"}]}]}
+                """.formatted(nom, purl(nom));
+    }
+
     @BeforeEach
     void preparer() {
         baseDeTest.reset();
-        baseDeTest.exec("DELETE FROM workspace_preference_utilisateur WHERE compte_id = '" + Api.compte("ines") + "'");
+        baseDeTest.exec("DELETE FROM workspace_preference_utilisateur WHERE compte_id = ?", Api.compte("ines"));
         UUID espace = Api.nouvelEspace("ines", "Faits de la veille");
         UUID projet = projects.create(espace, "paie-app", null, null);
         inventories.importSbom(projet, Fixtures.cyclonedx("1.6", Instant.now().minus(2, ChronoUnit.DAYS).toString(),
                 List.of(new String[] {"c", purl("corrige") + "@1.2.0"}, new String[] {"d", purl("ouvert") + "@1.2.0"}),
                 List.of("c", "d")).getBytes(StandardCharsets.UTF_8), "ci");
+        UUID ailleurs = Api.nouvelEspace("marc", "Autre équipe");
+        UUID projetAilleurs = projects.create(ailleurs, "autre-app", null, null);
+        inventories.importSbom(projetAilleurs, Fixtures.cyclonedx("1.6", Instant.now().minus(2, ChronoUnit.DAYS).toString(),
+                List.<String[]>of(new String[] {"e", purl("ailleurs") + "@1.2.0"}), List.of("e"))
+                .getBytes(StandardCharsets.UTF_8), "ci");
         Fixtures.stubOsv(
                 CORRIGE, "2026-11-10T00:00:00Z", avis(CORRIGE, "corrige", "1.3.0",
-                        "### Impact\\n\\nUne **faille** `<script>` <script>alert(1)</script><img src=x onerror=alert(2)> ici."),
-                SANS_CORRECTIF, "2026-11-10T00:00:00Z", avis(SANS_CORRECTIF, "ouvert", null, "Avis de test."));
+                        "### Impact\\n\\nUne **faille** `<script>` ici.\\n\\n<script>alert(1)</script><img src=x onerror=alert(2)>"),
+                SANS_CORRECTIF, "2026-11-10T00:00:00Z", avis(SANS_CORRECTIF, "ouvert", null, "Avis de test."),
+                DEUX_PAQUETS, "2026-11-10T00:00:00Z", avisSurDeuxPaquets());
         synchronizer.synchronize("OSV");
         passageCorrelation.executer();
 
@@ -90,8 +113,8 @@ class VeilleFaitsTest {
         reg.expert(espace, "paie", ines);
         reg.fiche(reg.texte(TEXTE, "Décret relatif à la paie", LocalDate.of(2026, 11, 2), null), espace, "paie", "VALIDEE",
                 "Résumé relu par l'expert.", ines);
-        baseDeTest.exec("UPDATE texte_officiel SET extrait = 'Notice : le décret fixe le taux.' WHERE identifiant = '"
-                + TEXTE + "'");
+        baseDeTest.exec("UPDATE texte_officiel SET extrait = ? WHERE identifiant = ?", "Notice : le décret fixe le taux.",
+                TEXTE);
         Api.enTantQue("ines").contentType(ContentType.JSON)
                 .body(Map.of("profilsActifs", List.of("developpeur", "expert-metier")))
                 .when().put("/api/v1/preferences/profils").then().statusCode(200);
@@ -107,13 +130,29 @@ class VeilleFaitsTest {
         Map<String, Object> faits = faits(CORRIGE);
 
         assertEquals(List.of(Map.of("paquet", "org.exemple:corrige", "ecosysteme", "Maven",
-                "plages", List.of(plageAvant("1.3.0")), "versions", List.of(), "autresVersions", 0,
-                "corrigees", List.of("1.3.0"))), faits.get("paquets"));
+                "plages", decrireListeComplete(plageAvant("1.3.0")), "versions", decrireListeComplete(),
+                "corrigees", decrireListeComplete("1.3.0"),
+                "sansCorrectif", decrireListeComplete())), faits.get("paquets"));
         assertEquals("Mettre org.exemple:corrige à la version 1.3.0.", faits.get("action"));
     }
 
+    @Test
+    void prf11S5SeulLePaquetDUnProjetVisibleEstDetaille() {
+        Map<String, Object> faits = faits(DEUX_PAQUETS);
+
+        assertEquals(List.of("org.exemple:corrige"), ((List<?>) faits.get("paquets")).stream()
+                .map(paquet -> ((Map<?, ?>) paquet).get("paquet"))
+                .toList());
+        assertEquals(1, faits.get("autresPaquets"));
+        assertEquals("Mettre org.exemple:corrige à la version 1.3.0.", faits.get("action"));
+    }
+
+    private static Map<String, Object> decrireListeComplete(Object... montrees) {
+        return Map.of("montrees", List.of(montrees), "autres", 0);
+    }
+
     private static Map<String, Object> plageAvant(String version) {
-        Map<String, Object> plage = new java.util.HashMap<>();
+        Map<String, Object> plage = new HashMap<>();
         plage.put("depuis", null);
         plage.put("avant", version);
         plage.put("jusqua", null);
@@ -125,13 +164,14 @@ class VeilleFaitsTest {
         Map<String, Object> faits = faits(SANS_CORRECTIF);
 
         assertEquals("Avis de test.", faits.get("extrait"));
-        assertEquals(List.of(), ((List<?>) ((Map<?, ?>) ((List<?>) faits.get("paquets")).get(0)).get("corrigees")));
+        assertEquals(decrireListeComplete(), ((Map<?, ?>) ((List<?>) faits.get("paquets")).get(0)).get("corrigees"));
         assertNull(faits.get("action"));
     }
 
     @Test
     void prf11S4TexteDeSourceMisEnForme() {
-        assertEquals("Impact Une faille <script> ici.", faits(CORRIGE).get("extrait"));
+        assertEquals("Impact Une faille <script> ici. <script>alert(1)</script><img src=x onerror=alert(2)>",
+                faits(CORRIGE).get("extrait"));
     }
 
     @Test

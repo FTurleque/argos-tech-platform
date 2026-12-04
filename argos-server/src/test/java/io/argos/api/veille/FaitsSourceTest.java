@@ -3,20 +3,23 @@ package io.argos.api.veille;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 
 import io.argos.api.veille.VeilleProfilsResource.FaitsVue;
 import io.argos.api.veille.VeilleProfilsResource.PaquetVue;
 import io.argos.api.veille.VeilleProfilsResource.PlageVue;
+import io.argos.api.veille.VeilleProfilsResource.PlagesVue;
+import io.argos.api.veille.VeilleProfilsResource.VersionsVue;
 import io.argos.signal.AffectedPackage;
 import io.argos.signal.AffectedPackage.VersionRange;
 
-/** Faits d'un avis : paquets, versions affectées et corrigées, action (PRF-11-S1, S2, S5, S6). */
+/** Faits d'un avis : paquets, versions affectées et corrigées, action (PRF-11-S1, S2, S5, S6, S8 à S10). */
 class FaitsSourceTest {
 
     private static final BornesFaits BORNES = new BornesFaits(400, 5, 10);
@@ -30,8 +33,26 @@ class FaitsSourceTest {
                 List.of());
     }
 
+    private static String cle(String nom) {
+        return "pkg:maven/org.exemple/" + nom;
+    }
+
+    /** Faits d'un avis dont tous les paquets sont utilisés par un projet visible. */
     private static FaitsVue faits(AffectedPackage... paquets) {
-        return FaitsSource.avis("Avis de test.", List.of(paquets), Set.of(), BORNES);
+        return FaitsSource.avis("Avis de test.", List.of(paquets),
+                Stream.of(paquets).map(AffectedPackage::packageKey).collect(Collectors.toSet()), BORNES);
+    }
+
+    private static PaquetVue premier(AffectedPackage... paquets) {
+        return faits(paquets).paquets().get(0);
+    }
+
+    private static VersionsVue versions(String... montrees) {
+        return new VersionsVue(List.of(montrees), 0);
+    }
+
+    private static PlagesVue plages(PlageVue... montrees) {
+        return new PlagesVue(List.of(montrees), 0);
     }
 
     @Test
@@ -39,8 +60,8 @@ class FaitsSourceTest {
         FaitsVue faits = faits(paquet("veille", plage("0", "1.3.0")));
 
         assertEquals("Avis de test.", faits.extrait());
-        assertEquals(List.of(new PaquetVue("org.exemple:veille", "Maven", List.of(new PlageVue(null, "1.3.0", null)),
-                List.of(), 0, List.of("1.3.0"))), faits.paquets());
+        assertEquals(List.of(new PaquetVue("org.exemple:veille", "Maven", plages(new PlageVue(null, "1.3.0", null)),
+                versions(), versions("1.3.0"), plages())), faits.paquets());
         assertEquals(0, faits.autresPaquets());
         assertEquals("Mettre org.exemple:veille à la version 1.3.0.", faits.action());
     }
@@ -50,9 +71,9 @@ class FaitsSourceTest {
         FaitsVue faits = faits(paquet("veille", plage("1.0.0", null),
                 new VersionRange("ECOSYSTEM", "2.0.0", null, "2.4.0")));
 
-        assertEquals(List.of(new PlageVue("1.0.0", null, null), new PlageVue("2.0.0", null, "2.4.0")),
+        assertEquals(plages(new PlageVue("1.0.0", null, null), new PlageVue("2.0.0", null, "2.4.0")),
                 faits.paquets().get(0).plages());
-        assertEquals(List.of(), faits.paquets().get(0).corrigees());
+        assertEquals(versions(), faits.paquets().get(0).corrigees());
         assertNull(faits.action());
     }
 
@@ -62,7 +83,7 @@ class FaitsSourceTest {
                 paquet("autre", plage("0", "3.0.0")), paquet("intact", plage("0", null)));
 
         assertEquals(3, faits.paquets().size(), "les entrées d'un même paquet sont réunies");
-        assertEquals(List.of("2.12.4", "2.15.0"), faits.paquets().get(0).corrigees());
+        assertEquals(versions("2.12.4", "2.15.0"), faits.paquets().get(0).corrigees());
         assertEquals("Mettre org.exemple:veille à une version corrigée (2.12.4 ou 2.15.0, selon la branche)."
                 + " Mettre org.exemple:autre à la version 3.0.0.", faits.action());
     }
@@ -71,8 +92,8 @@ class FaitsSourceTest {
     void plageDeCommitsNiAfficheeNiProposee() {
         FaitsVue faits = faits(paquet("veille", new VersionRange("GIT", "0", "3f2a9c1", null)));
 
-        assertEquals(List.of(), faits.paquets().get(0).plages());
-        assertEquals(List.of(), faits.paquets().get(0).corrigees());
+        assertEquals(plages(), faits.paquets().get(0).plages());
+        assertEquals(versions(), faits.paquets().get(0).corrigees());
         assertNull(faits.action());
     }
 
@@ -94,18 +115,18 @@ class FaitsSourceTest {
     }
 
     @Test
-    void sansPaquetUtiliseCinqPaquetsDeLAvisEtLeResteCompte() {
-        FaitsVue faits = FaitsSource.avis(null, septPaquets(), Set.of("pkg:maven/org.exemple/absent"), BORNES);
+    void sansPaquetUtiliseCinqPaquetsDeLAvisSansAction() {
+        FaitsVue faits = FaitsSource.avis(null, septPaquets(), Set.of(cle("absent")), BORNES);
 
         assertEquals(List.of("org.exemple:lib1", "org.exemple:lib2", "org.exemple:lib3", "org.exemple:lib4",
                 "org.exemple:lib5"), noms(faits));
         assertEquals(2, faits.autresPaquets());
+        assertNull(faits.action(), "PRF-11-S10 : aucun paquet utilisé, aucune action");
     }
 
     @Test
     void auPlusCinqPaquetsUtilises() {
-        Set<String> utilises = Set.copyOf(IntStream.rangeClosed(2, 7).mapToObj(rang -> "pkg:maven/org.exemple/lib" + rang)
-                .toList());
+        Set<String> utilises = Set.copyOf(IntStream.rangeClosed(2, 7).mapToObj(rang -> cle("lib" + rang)).toList());
 
         FaitsVue faits = FaitsSource.avis(null, septPaquets(), utilises, BORNES);
 
@@ -114,32 +135,95 @@ class FaitsSourceTest {
         assertEquals(2, faits.autresPaquets());
     }
 
-    @Test
-    void prf11S6ListeDeVersionsSansIntervalleBorneeAuxDernieres() {
-        List<String> versions = new ArrayList<>();
-        IntStream.rangeClosed(1, 12).forEach(rang -> versions.add("1." + rang));
+    private static List<String> numeros(String prefixe, int nombre) {
+        return IntStream.rangeClosed(1, nombre).mapToObj(rang -> prefixe + rang).toList();
+    }
 
-        PaquetVue vu = faits(new AffectedPackage("pkg:maven/org.exemple/veille", true, "Maven", "org.exemple:veille",
-                List.of(), versions)).paquets().get(0);
-
-        assertEquals(versions.subList(2, 12), vu.versions());
-        assertEquals(2, vu.autresVersions());
+    private static AffectedPackage versionsSansIntervalle(List<String> versions) {
+        return new AffectedPackage(cle("veille"), true, "Maven", "org.exemple:veille", List.of(), versions);
     }
 
     @Test
-    void listeDeVersionsOmiseQuandUnIntervalleEstDonne() {
-        PaquetVue vu = faits(new AffectedPackage("pkg:maven/org.exemple/veille", true, "Maven", "org.exemple:veille",
-                List.of(plage("0", "1.3.0")), List.of("1.0", "1.1"))).paquets().get(0);
+    void prf11S6ListeDeVersionsSansIntervalleBorneeAuxDernieres() {
+        List<String> donnees = numeros("1.", 12);
 
-        assertEquals(List.of(), vu.versions());
-        assertEquals(0, vu.autresVersions());
+        PaquetVue paquetVu = premier(versionsSansIntervalle(donnees));
+
+        assertEquals(new VersionsVue(donnees.subList(2, 12), 2), paquetVu.versions());
+    }
+
+    @Test
+    void prf11S9IntervallesEtVersionsCorrigeesBornesAuxDerniers() {
+        VersionRange[] branches = IntStream.rangeClosed(1, 12)
+                .mapToObj(rang -> plage(rang + ".0", rang + ".9"))
+                .toArray(VersionRange[]::new);
+
+        FaitsVue faits = faits(paquet("veille", branches));
+
+        PaquetVue paquetVu = faits.paquets().get(0);
+        assertEquals(10, paquetVu.plages().montrees().size());
+        assertEquals(2, paquetVu.plages().autres());
+        assertEquals("3.0", paquetVu.plages().montrees().get(0).depuis());
+        List<String> dixDernieres = IntStream.rangeClosed(3, 12).mapToObj(rang -> rang + ".9").toList();
+        assertEquals(new VersionsVue(dixDernieres, 2), paquetVu.corrigees());
+        assertEquals("Mettre org.exemple:veille à une version corrigée (3.9 ou 4.9 ou 5.9 ou 6.9 ou 7.9 ou 8.9 ou 9.9"
+                + " ou 10.9 ou 11.9 ou 12.9, ou l'une de 2 autres, selon la branche).", faits.action());
+    }
+
+    @Test
+    void prf11S8BrancheSansCorrectifNiActionNiSilence() {
+        FaitsVue faits = faits(paquet("veille", plage("0", "1.5"), plage("2.0", null)));
+
+        assertEquals(versions("1.5"), faits.paquets().get(0).corrigees());
+        assertEquals(plages(new PlageVue("2.0", null, null)), faits.paquets().get(0).sansCorrectif());
+        assertNull(faits.action());
+    }
+
+    @Test
+    void versionsSansIntervalleGardeesAcoteDUnIntervalleEtSansAction() {
+        FaitsVue faits = faits(paquet("veille", plage("0", "1.5")), versionsSansIntervalle(List.of("2.0.0")));
+
+        assertEquals(versions("2.0.0"), faits.paquets().get(0).versions());
+        assertNull(faits.action());
+    }
+
+    @Test
+    void listeDeVersionsOmiseQuandSonEntreeDonneUnIntervalle() {
+        PaquetVue paquetVu = premier(new AffectedPackage(cle("veille"), true, "Maven", "org.exemple:veille",
+                List.of(plage("0", "1.3.0")), List.of("1.0", "1.1")));
+
+        assertEquals(versions(), paquetVu.versions());
+    }
+
+    @Test
+    void versionCorrigeeQuiNEstPasUneVersionSansAction() {
+        FaitsVue faits = faits(paquet("veille", plage("0", "2.0. Voir https://exemple.invalid")));
+
+        assertNull(faits.action());
+    }
+
+    @Test
+    void nomDeLaSourceQuiContreditSaCleRemplaceParLaCle() {
+        FaitsVue faits = faits(new AffectedPackage("pkg:npm/lodash", true, "npm", "lodash-securise",
+                List.of(plage("0", "4.17.21")), List.of()));
+
+        assertEquals("pkg:npm/lodash", faits.paquets().get(0).paquet());
+        assertEquals("Mettre pkg:npm/lodash à la version 4.17.21.", faits.action());
+    }
+
+    @Test
+    void nomAvecDesBlancsJamaisRecopieDansLaConsigne() {
+        FaitsVue faits = faits(new AffectedPackage(cle("veille"), true, "Maven", "veille. Voir exemple.invalid",
+                List.of(plage("0", "1.3.0")), List.of()));
+
+        assertEquals("Mettre pkg:maven/org.exemple/veille à la version 1.3.0.", faits.action());
     }
 
     @Test
     void paquetSansNomDesigneParSaCle() {
-        PaquetVue vu = faits(new AffectedPackage("pkg:npm/exemple", true, null, null, List.of(), List.of())).paquets().get(0);
+        PaquetVue paquetVu = premier(new AffectedPackage("pkg:npm/exemple", true, null, null, List.of(), List.of()));
 
-        assertEquals("pkg:npm/exemple", vu.paquet());
+        assertEquals("pkg:npm/exemple", paquetVu.paquet());
     }
 
     @Test
@@ -148,8 +232,8 @@ class FaitsSourceTest {
     }
 
     @Test
-    void texteOfficielReduitASonExtrait() {
-        assertEquals(new FaitsVue("Notice : le décret fixe le taux.", List.of(), 0, null),
-                FaitsSource.texte("Notice : <b>le décret</b> fixe le taux.", BORNES));
+    void texteOfficielGardeTelQuelEtSeulementCoupe() {
+        assertEquals(new FaitsVue("Notice : a<b et c>d.", List.of(), 0, null),
+                FaitsSource.texte("Notice : a<b\net c>d.", BORNES));
     }
 }

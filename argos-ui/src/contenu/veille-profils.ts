@@ -12,6 +12,7 @@ import type {
   FiltreAbonnement,
   PaquetTouche,
   PlageAffectee,
+  PlagesAffectees,
   ProfilCatalogue,
 } from '../api/veille'
 import type { FaitsElement, PaquetAffiche } from '../mises-en-page/modele'
@@ -201,28 +202,43 @@ function intervalle({ depuis, avant, jusqua }: PlageAffectee): string {
   return depuis ? `à partir de ${depuis}` : 'toutes les versions'
 }
 
-function versionsTouchees(paquet: PaquetTouche): string {
-  if (paquet.plages.length) return paquet.plages.map(intervalle).join(' ; ')
-  if (!paquet.versions.length) return 'non précisées par la source'
-  const liste = paquet.versions.join(', ')
-  return paquet.autresVersions > 0 ? `${liste} et ${paquet.autresVersions} autres` : liste
+/** Éléments d'une liste bornée par le serveur, suivis du nombre de ceux qu'il ne transmet pas. */
+function enumeration(montres: readonly string[], autres: number, separateur: string): string {
+  const enumeres = montres.join(separateur)
+  if (autres <= 0) return enumeres
+  return `${enumeres} et ${autres} ${autres > 1 ? 'autres' : 'autre'}`
 }
 
-function correctif(corrigees: readonly string[]): string {
-  if (!corrigees.length) return 'Aucune version corrigée connue de la source'
-  return `${corrigees.length > 1 ? 'Versions corrigées' : 'Version corrigée'} : ${corrigees.join(', ')}`
+function intervalles({ montrees, autres }: PlagesAffectees): string {
+  return enumeration(montrees.map(intervalle), autres, ' ; ')
+}
+
+function versionsTouchees({ plages, versions }: PaquetTouche): string {
+  const parIntervalles = intervalles(plages)
+  const enumerees = enumeration(versions.montrees, versions.autres, ', ')
+  return [parIntervalles, enumerees].filter(Boolean).join(' ; ') || 'non précisées par la source'
+}
+
+/** Version corrigée, et ce pour quoi la source n'en donne aucune alors qu'elle en donne pour le reste. */
+function correctif({ plages, versions, corrigees, sansCorrectif }: PaquetTouche): string {
+  if (!corrigees.montrees.length) return 'Aucune version corrigée connue de la source'
+  const titre = corrigees.montrees.length + corrigees.autres > 1 ? 'Versions corrigées' : 'Version corrigée'
+  const connues = `${titre} : ${enumeration(corrigees.montrees, corrigees.autres, ', ')}`
+  const horsIntervalles = plages.montrees.length ? enumeration(versions.montrees, versions.autres, ', ') : ''
+  const ouvertes = [intervalles(sansCorrectif), horsIntervalles].filter(Boolean).join(' ; ')
+  return ouvertes ? `${connues}. Aucune version corrigée connue de la source pour : ${ouvertes}` : connues
 }
 
 function paquetAffiche(paquet: PaquetTouche): PaquetAffiche {
   return {
     nom: paquet.ecosysteme ? `${paquet.paquet} (${paquet.ecosysteme})` : paquet.paquet,
     versions: versionsTouchees(paquet),
-    correctif: correctif(paquet.corrigees),
+    correctif: correctif(paquet),
   }
 }
 
 function precision(type: string, faits: FaitsElementVeille): string | null {
-  if (type === 'AVIS_SECURITE' && !faits.paquets.length) return 'La source ne donne ni paquet touché ni version corrigée.'
+  if (type === 'AVIS_SECURITE' && !faits.paquets.length) return 'Aucun paquet touché identifié : voir la source.'
   if (faits.autresPaquets <= 0) return null
   return faits.autresPaquets > 1
     ? `et ${faits.autresPaquets} autres paquets touchés`

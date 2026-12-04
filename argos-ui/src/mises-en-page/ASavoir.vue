@@ -10,7 +10,9 @@ defineProps<{ faits: FaitsElement }>()
 <template>
   <div class="a-savoir" data-a-savoir>
     <p class="a-savoir-titre">À savoir</p>
-    <p v-if="faits.extrait" class="a-savoir-extrait" data-champ="extrait">{{ faits.extrait }}</p>
+    <p v-if="faits.extrait" class="a-savoir-extrait">
+      Extrait de la source : <span data-champ="extrait">{{ faits.extrait }}</span>
+    </p>
     <ul v-if="faits.paquets.length" role="list" class="a-savoir-paquets">
       <li v-for="(paquet, rang) in faits.paquets" :key="rang">
         <span class="a-savoir-paquet" data-champ="paquet">{{ paquet.nom }}</span>

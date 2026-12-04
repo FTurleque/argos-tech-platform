@@ -1993,17 +1993,8 @@
       },
       "PaquetTouche" : {
         "properties" : {
-          "autresVersions" : {
-            "description" : "Nombre de versions touchées non énumérées.",
-            "format" : "int32",
-            "type" : "integer"
-          },
           "corrigees" : {
-            "description" : "Versions corrigées données par la source ; vide si elle n'en donne aucune.",
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
+            "$ref" : "#/components/schemas/VersionsListees"
           },
           "ecosysteme" : {
             "type" : "string"
@@ -2012,17 +2003,13 @@
             "type" : "string"
           },
           "plages" : {
-            "items" : {
-              "$ref" : "#/components/schemas/PlageAffectee"
-            },
-            "type" : "array"
+            "$ref" : "#/components/schemas/PlagesAffectees"
+          },
+          "sansCorrectif" : {
+            "$ref" : "#/components/schemas/PlagesAffectees"
           },
           "versions" : {
-            "description" : "Dernières versions touchées, quand la source ne donne aucun intervalle.",
-            "items" : {
-              "type" : "string"
-            },
-            "type" : "array"
+            "$ref" : "#/components/schemas/VersionsListees"
           }
         },
         "type" : "object"
@@ -2064,6 +2051,21 @@
           },
           "jusqua" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "PlagesAffectees" : {
+        "properties" : {
+          "autres" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "montrees" : {
+            "items" : {
+              "$ref" : "#/components/schemas/PlageAffectee"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -3179,6 +3181,21 @@
           },
           "type" : {
             "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "VersionsListees" : {
+        "properties" : {
+          "autres" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "montrees" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"

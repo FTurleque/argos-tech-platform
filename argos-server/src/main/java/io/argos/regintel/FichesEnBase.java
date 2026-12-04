@@ -35,6 +35,9 @@ import io.argos.commun.Jdbc;
  * ({@link ContexteBase}) : la base ne restitue que les fiches des espaces dont il est membre, et une
  * fiche non validée seulement aux experts de ses domaines (politique {@code fiche_reglementaire_lecture},
  * migration V16). Aucun filtre applicatif ne remplace cette garantie.
+ *
+ * <p>Les textes officiels sont des données publiques : {@link #extraitsDesTextes} les lit avec le compte de connexion,
+ * sans contexte d'appelant.
  */
 @ApplicationScoped
 public class FichesEnBase implements FichesReglementaires {

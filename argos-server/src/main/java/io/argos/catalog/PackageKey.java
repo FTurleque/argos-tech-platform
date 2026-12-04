@@ -49,11 +49,20 @@ public final class PackageKey {
         }
         String rest = sansQualificatifs(purl.substring(PREFIXE.length()));
         int versionSeparator = rest.lastIndexOf('@');
-        if (versionSeparator < 0 || versionSeparator <= rest.indexOf('/')) {
+        if (versionSeparator < 0 || versionSeparator <= rest.indexOf('/') || ouvrePortee(rest, versionSeparator)) {
             return paquet(rest, "");
         }
         return decode(rest.substring(versionSeparator + 1))
                 .flatMap(version -> paquet(rest.substring(0, versionSeparator), version));
+    }
+
+    /**
+     * Vrai pour un « @ » qui ouvre une portée (« npm/@babel/traverse ») : juste après le type, et suivi d'un nom de paquet.
+     * Ailleurs, le « @ » sépare la version, même si celle-ci contient des barres.
+     */
+    private static boolean ouvrePortee(String rest, int arobase) {
+        int finDuType = rest.indexOf('/');
+        return finDuType > 0 && arobase == finDuType + 1 && rest.indexOf('/', arobase) > arobase + 1;
     }
 
     /** PURL sans ses qualificatifs ({@code ?…}) ni son sous-chemin ({@code #…}). */

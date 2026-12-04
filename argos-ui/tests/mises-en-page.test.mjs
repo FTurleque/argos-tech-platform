@@ -130,8 +130,10 @@ test('AFF-02 : la veille réelle de /me/veille, transposée, garde ses faits et 
     faits: {
       extrait: 'Une faille dans la bibliothèque.', autresPaquets: 2, action: 'Mettre org.exemple:lib à la version 2.0.0.',
       paquets: [{
-        paquet: 'org.exemple:lib', ecosysteme: 'Maven', plages: [{ depuis: null, avant: '2.0.0', jusqua: null }],
-        versions: [], autresVersions: 0, corrigees: ['2.0.0'],
+        paquet: 'org.exemple:lib', ecosysteme: 'Maven',
+        plages: { montrees: [{ depuis: null, avant: '2.0.0', jusqua: null }], autres: 0 },
+        versions: { montrees: [], autres: 0 }, corrigees: { montrees: ['2.0.0'], autres: 0 },
+        sansCorrectif: { montrees: [], autres: 0 },
       }],
     },
   }
@@ -155,6 +157,7 @@ test('AFF-02 : la veille réelle de /me/veille, transposée, garde ses faits et 
     assert.doesNotMatch(pages[id], /data-exemple/, id)
     assert.doesNotMatch(pages[id], /<b>relatif/, `${id} : titre externe échappé`)
     assert.doesNotMatch(pages[id], /<b>le décret/, `${id} : extrait externe échappé (PRF-11-S4)`)
+    assert.match(texte(pages[id]), /Extrait de la source :/, `${id} : l’extrait est présenté comme une citation`)
     for (const article of articles(pages[id])) {
       assert.match(texte(/<div[^>]*data-a-savoir[\s\S]*/.exec(article)?.[0] ?? ''), /^À savoir/, `${id} : rubrique « À savoir »`)
     }

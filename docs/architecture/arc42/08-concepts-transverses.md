@@ -115,7 +115,7 @@ Entrées d'inventaire bornées [PROPOSITION — `borner-imports-inventaire`, INV
 
 Les zones de confiance, les flux qui les franchissent et le contrôle appliqué à chacun sont D-12 : [`../diagrams/d-12-frontieres-confiance.md`](../diagrams/d-12-frontieres-confiance.md).
 
-Faits d'un élément de « Ma veille » [PROPOSITION — `enrichir-ma-veille`, PRF-11] : le texte d'une source d'avis ou d'un texte officiel est une donnée non fiable ; `api.veille.ExtraitSource` le réduit à un extrait borné en texte brut (balises, scripts et Markdown retirés, code cité conservé comme texte), pris sur ses 20 000 premiers caractères, et l'IHM l'échappe. Aucun appel au modèle.
+Faits d'un élément de « Ma veille » [EXISTANT — `enrichir-ma-veille`, PRF-11] : le texte d'une source d'avis ou d'un texte officiel est une donnée non fiable ; `api.veille.ExtraitSource` en tire un extrait borné en texte brut, pris sur ses 20 000 premiers caractères, que l'IHM échappe. Le texte d'un avis est lu comme du Markdown CommonMark par `TexteSansBalisage` (bibliothèque `commonmark`), son code et son HTML recopiés sans être interprétés ; un texte officiel, déjà brut, n'est que coupé. Une version corrigée n'entre dans une consigne rédigée par le serveur que si elle a la forme d'un numéro de version. Aucun appel au modèle.
 
 ### Veille RSS/Atom et pages surveillées (ADR-0028, Accepté)
 

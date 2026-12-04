@@ -100,8 +100,10 @@ const BANDEAUX: Readonly<Record<CodeNature, string>> = {
               element.titre
             }}</Titre>
             <div class="texte">
-              <p v-if="element.resume" class="resume" data-champ="resume">{{ element.resume }}</p>
-              <ASavoir v-if="element.faits" :faits="element.faits" />
+              <div v-if="element.resume || element.faits" class="recit">
+                <p v-if="element.resume" class="resume" data-champ="resume">{{ element.resume }}</p>
+                <ASavoir v-if="element.faits" :faits="element.faits" />
+              </div>
               <div class="signalement">
                 <p class="signalement-titre" aria-hidden="true">Signalement</p>
                 <div class="projets">
@@ -326,8 +328,12 @@ article {
   flex-wrap: wrap;
   gap: 1rem;
 }
-.resume {
+.recit {
   flex: 1 1 14rem;
+  min-width: 0;
+}
+.resume {
+  display: flow-root; /* la lettrine reste dans le résumé */
   margin: 0;
 }
 .une .resume::first-letter {

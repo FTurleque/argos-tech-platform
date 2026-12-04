@@ -40,7 +40,7 @@
 - INV-1 : un élément paraît une fois dans la veille, et dans un seul thème.
 - INV-2 : le total d'un thème est le nombre d'éléments atteignables par ses pages ; le total par priorité est celui de PRF-10.
 - INV-3 : un résumé IA ne remplace jamais un fait.
-- INV-4 : l'action « mettre à jour » n'existe que si la source donne une version corrigée.
+- INV-4 : l'action « mettre à jour » un paquet n'existe que si un projet visible l'utilise et si la source donne une version corrigée pour tout ce qu'elle en déclare touché.
 
 ## Traitements et interactions
 
@@ -138,7 +138,7 @@ Migrations additives. Un retour à l'image précédente ignore les colonnes et l
 ### D3 — Bornes des faits en configuration
 
 - **Statut** : [DÉCISION] porteur, 2026-12-04
-- **Choix** : extrait de 400 caractères, 5 paquets détaillés, 10 versions énumérées (`argos.veille.faits.*`).
+- **Choix** : extrait de 400 caractères, 5 paquets détaillés ; par paquet, 10 versions énumérées, 10 intervalles et 10 versions corrigées (`argos.veille.faits.*`).
 - **Justification** : une page reste lisible quand un avis touche des dizaines de paquets ou des centaines de versions.
 - **Alternatives écartées** : tout montrer — vignettes interminables.
 - **Compromis** : la liste complète se lit à la source.
@@ -146,11 +146,11 @@ Migrations additives. Un retour à l'image précédente ignore les colonnes et l
 
 ### D4 — Texte de source réduit par le serveur
 
-- **Statut** : [PROPOSITION]
-- **Choix** : le serveur retire le balisage HTML et Markdown (`ExtraitSource`, jsoup) ; un code cité reste du texte ; l'IHM échappe l'extrait. L'action est rédigée par le serveur, les versions touchées sont mises en phrases par l'IHM.
-- **Justification** : tous les clients reçoivent le même texte, borné.
-- **Alternatives écartées** : dépendance d'analyse Markdown — une bibliothèque de plus pour un extrait ; rendu du balisage — contraire à PRF-11-S4.
-- **Compromis** : une balise non fermée hors d'un code cité tronque l'extrait.
+- **Statut** : [DÉCISION] porteur, 2026-12-04
+- **Choix** : le texte d'un avis est lu comme du Markdown CommonMark, format du champ `details` d'OSV, avec la bibliothèque `commonmark` (`TexteSansBalisage`) : titres, emphase, listes à puces et liens web deviennent du texte ; le code et le HTML restent écrits tels quels. La source est recopiée quand un signe peut porter du sens : lien dont la cible n'est pas une adresse web, renvoi numéroté, emphase par soulignés ou au milieu d'un mot, comparaison de versions en tête de ligne, numéros de liste. Un texte officiel, déjà brut, n'est que coupé. L'IHM échappe l'extrait. L'action est rédigée par le serveur, les versions sont mises en phrases par l'IHM.
+- **Justification** : un analyseur conforme à la norme ne prend pas la mention d'une balise pour du balisage ; tous les clients reçoivent le même texte, borné.
+- **Alternatives écartées** : réduction par motifs propre à ARGOS — elle altère des faits (nombres, charges d'attaque, mentions de balises) ; texte recopié tel quel — signes Markdown et adresses dans les vignettes ; rendu du balisage — contraire à PRF-11-S4.
+- **Compromis** : une dépendance de plus (BSD-2-Clause) ; un avis rédigé en HTML montre ses balises ; hors code, ce que CommonMark lit comme mise en forme disparaît, comme à la source.
 - **ADR** : non : décision locale
 
 ## Risques
