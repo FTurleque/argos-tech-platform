@@ -50,13 +50,7 @@ public class LecteurPage {
             throw new RecuperationRefusee(Motif.PAGE_INVALIDE, "Page illisible.", erreur);
         }
         document.select("script, style, noscript, template, iframe, object, embed").remove();
-        Set<String> blocs = new LinkedHashSet<>();
-        for (Element bloc : document.body().select(BLOCS)) {
-            String texteBloc = bloc.text().strip();
-            if (!texteBloc.isEmpty()) {
-                blocs.add(texteBloc);
-            }
-        }
+        Set<String> blocs = blocsDistincts(document.body());
         if (blocs.isEmpty()) {
             String texteBloc = document.body().text().strip();
             if (!texteBloc.isEmpty()) {
@@ -65,6 +59,25 @@ public class LecteurPage {
         }
         String texte = LecteurFlux.texteBorne(String.join("\n", blocs), TEXTE_MAX);
         return new Instantane(LecteurFlux.texteBorne(document.title().strip(), 200), texte, empreinte(texte));
+    }
+
+    /**
+     * Textes distincts des blocs, dans l'ordre de la page, jusqu'à couvrir {@value #TEXTE_MAX} caractères. Le texte d'un
+     * bloc contient celui de ses descendants : extraire tous les blocs d'une page imbriquée épuiserait le tas (R-12).
+     */
+    private static Set<String> blocsDistincts(Element corps) {
+        Set<String> blocs = new LinkedHashSet<>();
+        int longueur = 0;
+        for (Element bloc : corps.select(BLOCS)) {
+            String texteBloc = bloc.text().strip();
+            if (!texteBloc.isEmpty() && blocs.add(texteBloc)) {
+                longueur += texteBloc.length() + 1;
+                if (longueur > TEXTE_MAX) {
+                    break;
+                }
+            }
+        }
+        return blocs;
     }
 
     /** Aperçu d'un changement : blocs ajoutés, sinon blocs retirés, borné à {@value #APERCU_MAX} caractères. */

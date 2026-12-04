@@ -65,7 +65,7 @@ public class RecuperateurWeb {
             @ConfigProperty(name = "argos.veille-web.redirections-max", defaultValue = "5")
             int redirectionsMax;
 
-            @ConfigProperty(name = "argos.veille-web.taille-max-octets", defaultValue = "2097152")
+            @ConfigProperty(name = "argos.veille-web.taille-max-octets", defaultValue = "8388608")
             long tailleMax;
 
             @ConfigProperty(name = "argos.veille-web.en-tetes-max-octets", defaultValue = "32768")
