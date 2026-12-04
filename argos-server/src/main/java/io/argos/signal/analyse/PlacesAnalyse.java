@@ -1,0 +1,64 @@
+package io.argos.signal.analyse;
+
+import java.time.Duration;
+import java.util.concurrent.Semaphore;
+import java.util.concurrent.TimeUnit;
+import java.util.function.Supplier;
+
+import jakarta.annotation.PostConstruct;
+import jakarta.enterprise.context.ApplicationScoped;
+
+import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+/**
+ * Places d'analyse des contenus web (R-19) : le tas du serveur ne tient pas plusieurs analyses de contenus
+ * volumineux à la fois. Un travail qui récupère, lit et enregistre un contenu web occupe une place du début à la
+ * fin ; {@code argos.veille-web.analyses-simultanees-max} places (une par défaut) sont communes à l'ajout d'une
+ * source, à la collecte de la veille web et à la collecte des sources d'un profil. Les demandes sont servies dans
+ * leur ordre d'arrivée ; au-delà de {@code argos.veille-web.analyses-attente-max} sans place, le travail n'est pas
+ * commencé et {@link AnalysesOccupees} est levée.
+ *
+ * <p>Une place ne se prend pas depuis un travail qui en occupe déjà une. Elle se prend avant tout verrou de
+ * collecte d'une source, qui tient une connexion du pool pendant toute sa durée.
+ */
+@ApplicationScoped
+public class PlacesAnalyse {
+
+    @ConfigProperty(name = "argos.veille-web.analyses-simultanees-max", defaultValue = "1")
+    int simultaneesMax;
+
+    @ConfigProperty(name = "argos.veille-web.analyses-attente-max", defaultValue = "PT20S")
+    Duration attenteMax;
+
+    private Semaphore places;
+
+    @PostConstruct
+    void initialiser() {
+        places = new Semaphore(simultaneesMax, true);
+    }
+
+    /**
+     * Exécute {@code travail} dans une place d'analyse, rendue à sa fin, qu'il réussisse ou échoue.
+     *
+     * @throws AnalysesOccupees si aucune place ne se libère dans le délai d'attente, ou si l'attente est interrompue
+     */
+    public <T> T occuper(Supplier<T> travail) {
+        prendre();
+        try {
+            return travail.get();
+        } finally {
+            places.release();
+        }
+    }
+
+    private void prendre() {
+        try {
+            if (!places.tryAcquire(attenteMax.toNanos(), TimeUnit.NANOSECONDS)) {
+                throw new AnalysesOccupees(attenteMax);
+            }
+        } catch (InterruptedException interruption) {
+            Thread.currentThread().interrupt();
+            throw new AnalysesOccupees(attenteMax, interruption);
+        }
+    }
+}

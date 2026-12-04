@@ -103,6 +103,7 @@ public class VeilleWebResource {
     @APIResponse(responseCode = "404", description = "Espace inconnu ou dont l'appelant n'est pas membre")
     @APIResponse(responseCode = "409", description = "Limite de sources personnelles atteinte ou adresse déjà suivie")
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte")
+    @APIResponse(responseCode = "503", description = "Aucune place d'analyse libre ; réessayer après le délai de Retry-After")
     public RestResponse<SourceWeb> creer(NouvelleSource corps) {
         Caller caller = access.authenticated();
         limiter(caller);
@@ -134,6 +135,7 @@ public class VeilleWebResource {
     @APIResponse(responseCode = "404", description = "Source inconnue ou invisible pour l'appelant")
     @APIResponse(responseCode = "409", description = "Collecte de cette source déjà en cours")
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte")
+    @APIResponse(responseCode = "503", description = "Aucune place d'analyse libre ; réessayer après le délai de Retry-After")
     public CollecteWeb.Rapport collecter(@PathParam("id") UUID id) {
         Caller caller = access.authenticated();
         limiter(caller);

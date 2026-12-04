@@ -298,8 +298,8 @@ class VeilleWebTest {
         assertEquals(1, rapports.size());
         assertEquals(1, rapports.get(0).nouvelles());
         actualites("alice").body("", hasSize(2));
-        assertTrue(baseDeTest.count("SELECT count(*) FROM source_web WHERE id = '" + id
-                + "' AND prochaine_collecte_le > now() + interval '50 minutes'") == 1);
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ?"
+                + " AND prochaine_collecte_le = derniere_collecte_le + interval '1 hour'", UUID.fromString(id)));
     }
 
     // ------------------------------------------------------------------ RLS sous argos_app

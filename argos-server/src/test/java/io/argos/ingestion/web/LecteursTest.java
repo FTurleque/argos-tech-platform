@@ -27,6 +27,10 @@ class LecteursTest {
     private static final int MOTS = 50_000;
     private static final int PARAGRAPHES = 10_000;
     private static final long ALLOCATION_MAX = 64L * 1024 * 1024;
+    /** Borne des éléments d'un flux soumis à l'analyse (R-19). */
+    private static final int ELEMENTS_ANALYSES_MAX = 10_000;
+    /** Éléments {@code <item/>} tenant dans 8 Mio. */
+    private static final int ELEMENTS_VIDES = 1_198_000;
 
     private final LecteurFlux flux = new LecteurFlux();
     private final LecteurPage page = new LecteurPage();
@@ -98,6 +102,53 @@ class LecteursTest {
             assertEquals(Motif.FLUX_INVALIDE, refus.motif());
             ChaineDesCauses.assertRepriseBornee(refus);
         }
+    }
+
+    /** R-19 : un flux de plus de 10 000 éléments est refusé ; à 10 000, il est lu. */
+    @Test
+    void fluxDePlusDeDixMilleElementsRefuse() {
+        assertEquals(ELEMENTS_ANALYSES_MAX, flux.lire(rssDe(ELEMENTS_ANALYSES_MAX)).elements().size());
+        assertEquals(ELEMENTS_ANALYSES_MAX, flux.lire(atomDe(ELEMENTS_ANALYSES_MAX)).elements().size());
+        for (byte[] contenu : List.of(rssDe(ELEMENTS_ANALYSES_MAX + 1), atomDe(ELEMENTS_ANALYSES_MAX + 1))) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> flux.lire(contenu));
+            assertEquals("FLUX_TROP_LONG", refus.motif().name());
+        }
+    }
+
+    /** R-19 : le refus précède la construction de l'arbre d'un flux de 8 Mio d'éléments vides. */
+    @Test
+    void fluxGeantRefuseSansConstruireSonArbre() {
+        byte[] contenu = utf8("<rss version=\"2.0\"><channel>" + "<item/>".repeat(ELEMENTS_VIDES) + "</channel></rss>");
+        ThreadMXBean fil = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long avant = fil.getCurrentThreadAllocatedBytes();
+
+        assertThrows(RecuperationRefusee.class, () -> flux.lire(contenu));
+
+        long alloue = fil.getCurrentThreadAllocatedBytes() - avant;
+        assertTrue(alloue < ALLOCATION_MAX, "octets alloués : " + alloue);
+    }
+
+    /** Le comptage des éléments lit le document comme ROME : codage déclaré, texte avant le prologue, entités HTML. */
+    @Test
+    void fluxRepareOuEnCodageDeclareToujoursLu() {
+        byte[] repare = utf8("\n  <?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>t</title>"
+                + "<item><title>A&nbsp;B</title></item></channel></rss>");
+        String enLatin = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"
+                + "<rss version=\"2.0\"><channel><item><title>été</title></item></channel></rss>";
+        byte[] latin = enLatin.getBytes(StandardCharsets.ISO_8859_1);
+
+        assertEquals(1, flux.lire(repare).elements().size());
+        assertEquals("été", flux.lire(latin).elements().get(0).titre());
+    }
+
+    private static byte[] rssDe(int elements) {
+        return utf8("<rss version=\"2.0\"><channel><title>t</title><link>https://exemple.test</link><description>d</description>"
+                + "<item><title>a</title></item>".repeat(elements) + "</channel></rss>");
+    }
+
+    private static byte[] atomDe(int elements) {
+        return utf8("<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>t</title><id>urn:t</id>"
+                + "<entry><title>a</title></entry>".repeat(elements) + "</feed>");
     }
 
     @Test

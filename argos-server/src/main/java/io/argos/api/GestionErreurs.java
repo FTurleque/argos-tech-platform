@@ -16,6 +16,7 @@ import io.argos.workspace.InscriptionRefusee;
 import io.argos.commun.Introuvable;
 import io.argos.commun.MotifRefus;
 import io.argos.commun.RegleViolee;
+import io.argos.signal.analyse.AnalysesOccupees;
 import io.argos.workspace.subscription.SubscriptionRejectedException;
 
 /**
@@ -25,6 +26,7 @@ import io.argos.workspace.subscription.SubscriptionRejectedException;
  *   <li>non-membre ou ressource inexistante : 404, qui ne révèle pas l'existence de la ressource (Q-4) ;</li>
  *   <li>membre au rôle insuffisant : 403 (ACC-03-S2) ;</li>
  *   <li>limite de débit atteinte : 429 avec l'en-tête {@code Retry-After} ;</li>
+ *   <li>aucune place d'analyse libre pour un contenu web (R-19) : 503 avec l'en-tête {@code Retry-After} ;</li>
  *   <li>chaque refus d'accès et chaque refus pour limite de débit est journalisé dans {@code audit} (ACC-06).</li>
  * </ul>
  */
@@ -82,6 +84,14 @@ public class GestionErreurs {
                 ressource(requete), "LIMITE_DEBIT");
         return RestResponse.ResponseBuilder.create(Status.TOO_MANY_REQUESTS, new Erreur("LIMITE_DEBIT", erreur.getMessage()))
                 .header("Retry-After", "60").build();
+    }
+
+    /** Capacité d'analyse occupée (R-19) : ce n'est pas un refus d'accès, il n'est pas inscrit au journal des refus. */
+    @ServerExceptionMapper
+    public RestResponse<Erreur> analysesOccupees(AnalysesOccupees erreur) {
+        return RestResponse.ResponseBuilder
+                .create(Status.SERVICE_UNAVAILABLE, new Erreur(AnalysesOccupees.CODE, erreur.getMessage()))
+                .header("Retry-After", Long.toString(erreur.reessayerApresSecondes())).build();
     }
 
     /** Méthode et chemin seulement : ni paramètre de requête ni corps (ACC-06). */

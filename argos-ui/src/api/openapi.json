@@ -7214,6 +7214,9 @@
           },
           "429" : {
             "description" : "Limite de débit du compte atteinte"
+          },
+          "503" : {
+            "description" : "Aucune place d'analyse libre ; réessayer après le délai de Retry-After"
           }
         },
         "summary" : "Ajoute un flux RSS/Atom ou une page surveillée, personnel ou d'un espace (administrateur)",
@@ -7283,6 +7286,9 @@
           },
           "429" : {
             "description" : "Limite de débit du compte atteinte"
+          },
+          "503" : {
+            "description" : "Aucune place d'analyse libre ; réessayer après le délai de Retry-After"
           }
         },
         "summary" : "Collecte immédiatement une source (propriétaire ou administrateur de l'espace)",

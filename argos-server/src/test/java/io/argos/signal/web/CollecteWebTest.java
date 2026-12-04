@@ -82,7 +82,7 @@ class CollecteWebTest {
     }
 
     private void rendreEchue(UUID id) {
-        baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '1 minute' WHERE id = '" + id + "'");
+        EcheanceDesSources.rendreEchue(baseDeTest, id);
     }
 
     // ------------------------------------------------------------------ course sur une même page
@@ -108,6 +108,7 @@ class CollecteWebTest {
         assertEquals("COLLECTE_EN_COURS", refus.code());
         Api.enTantQue("alice").when().post("/api/v1/veille-web/sources/" + id + "/collectes").then()
                 .statusCode(409).body("code", equalTo("COLLECTE_EN_COURS"));
+        rendreEchue(id);
         assertEquals(List.of(), collecte.collecterSourcesEchues().resultats(), "source en cours ignorée par le planificateur");
 
         StubServer.liberer();
@@ -209,11 +210,25 @@ class CollecteWebTest {
         }
 
         assertEquals("EN_ERREUR", rapport.etat());
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = '" + id + "' AND etat = 'EN_ERREUR'"
-                + " AND echecs_consecutifs = 1 AND derniere_erreur = '" + RecuperationRefusee.Motif.FLUX_INVALIDE.name()
-                + " : " + RecuperationRefusee.Motif.FLUX_INVALIDE.message().replace("'", "''") + "'"
-                + " AND prochaine_collecte_le > now() + interval '50 minutes'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ? AND etat = 'EN_ERREUR'"
+                + " AND echecs_consecutifs = 1 AND derniere_erreur = ?"
+                + " AND prochaine_collecte_le = derniere_collecte_le + interval '1 hour'",
+                id, RecuperationRefusee.Motif.FLUX_INVALIDE.name() + " : " + RecuperationRefusee.Motif.FLUX_INVALIDE.message()));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM actualite"));
+    }
+
+    /** R-19 : un flux de trop d'éléments est refusé à l'ajout, sans source créée. */
+    @Test
+    void fluxDeTropDElementsRefuseALAjout() {
+        String items = "<item><title>a</title></item>".repeat(10_001);
+        StubServer.programmer("/geant", new Stub(200, "<rss version=\"2.0\"><channel><title>t</title>" + items + "</channel></rss>",
+                Map.of("Content-Type", "application/rss+xml")));
+
+        Api.enTantQue("alice").contentType(ContentType.JSON)
+                .body(Map.of("portee", "PERSONNELLE", "type", "FLUX", "adresse", StubServer.base() + "/geant"))
+                .when().post("/api/v1/veille-web/sources").then().statusCode(400).body("code", equalTo("FLUX_TROP_LONG"));
+
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM source_web"));
     }
 
     // ------------------------------------------------------------------ frontière d'erreur d'une source (arc42 §8.5)
@@ -257,9 +272,9 @@ class CollecteWebTest {
             assertEquals(requetes, StubServer.received("/fautive").size());
         }
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM actualite WHERE type = 'CHANGEMENT_PAGE'"), "seconde source");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = '" + fautive + "' AND etat = 'EN_ERREUR'"
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ? AND etat = 'EN_ERREUR'"
                 + " AND derniere_erreur = 'ERREUR_INTERNE : la collecte a été interrompue.' AND echecs_consecutifs = 1"
-                + " AND prochaine_collecte_le > now() + interval '50 minutes'"));
+                + " AND prochaine_collecte_le = derniere_collecte_le + interval '1 hour'", fautive));
     }
 
     // ------------------------------------------------------------------ forme canonique des adresses

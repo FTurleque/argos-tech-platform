@@ -162,6 +162,13 @@ public class StockActualites {
                 Jdbc.parametres(sourceId, Conversions.utc(horloge.instant())), resultat -> resultat.getInt(1)).isPresent();
     }
 
+    /** Avance la prochaine collecte d'une fréquence, avant de collecter la source (R-19). */
+    @Transactional
+    public void reporter(UUID sourceId, Duration frequence) {
+        jdbc.modifier("UPDATE source_web SET prochaine_collecte_le = ? WHERE id = ?",
+                Jdbc.parametres(Conversions.utc(horloge.instant().plus(frequence)), sourceId));
+    }
+
     /** Sources dont la prochaine collecte est échue, les plus anciennes d'abord. */
     @Transactional
     public List<UUID> echues(int limite) {
