@@ -58,6 +58,12 @@ function bouton(wrapper: VueWrapper, libelle: string) {
   return trouve
 }
 
+/** Clique sur ce bouton, puis attend les réponses de l'API simulée. */
+async function cliquer(wrapper: VueWrapper, libelle: string): Promise<void> {
+  await bouton(wrapper, libelle).trigger('click')
+  await attendre()
+}
+
 /** `fetch` sans réponse, qui n'échoue qu'à l'abandon de l'appel. */
 function appelSansReponse(_adresse: string, options: RequestInit): Promise<Response> {
   return new Promise((_resoudre, rejeter) => {
@@ -78,10 +84,7 @@ describe('VeilleView', () => {
     })
     const { wrapper } = await monter('/veille')
     expect(wrapper.text()).toContain('Aucun élément dans votre veille')
-    const suspendre = wrapper.findAll('.abonnement button').find((bouton) => bouton.text().startsWith('Suspendre'))
-    expect(suspendre).toBeDefined()
-    await suspendre?.trigger('click')
-    await attendre()
+    await cliquer(wrapper, 'Suspendre')
     expect(appelsVers(appels, 'POST', `/api/v1/subscriptions/${ABONNEMENT_ID}/suspension`)).toHaveLength(1)
   })
 
@@ -92,7 +95,7 @@ describe('VeilleView', () => {
   })
 })
 
-describe('VeilleView : pagination', () => {
+describe('VeilleView : retour en tête de page', () => {
   test('après un changement de page, revient en tête de « Ma veille »', async () => {
     const defilement = simulation.spyOn(Element.prototype, 'scrollIntoView')
     const appels = simulerApi({
@@ -102,16 +105,13 @@ describe('VeilleView : pagination', () => {
     const { wrapper } = await monter('/veille')
     const titre = wrapper.get('#titre-veille')
 
-    await bouton(wrapper, 'Suspendre').trigger('click')
-    await attendre()
-    await bouton(wrapper, 'Page précédente').trigger('click')
-    await attendre()
+    await cliquer(wrapper, 'Suspendre')
+    await cliquer(wrapper, 'Page précédente')
     expect(appelsVers(appels, 'GET', '/api/v1/me/veille')).toHaveLength(2)
     expect(defilement).not.toHaveBeenCalled()
     expect(document.activeElement).not.toBe(titre.element)
 
-    await bouton(wrapper, 'Page suivante').trigger('click')
-    await attendre()
+    await cliquer(wrapper, 'Page suivante')
     expect(defilement).toHaveBeenCalledExactlyOnceWith({ block: 'start' })
     expect(defilement.mock.contexts).toEqual([titre.element])
     expect(titre.attributes('tabindex')).toBe('-1')
@@ -124,14 +124,15 @@ describe('VeilleView : pagination', () => {
     simulerApi(lectures((appel) => (appel.chemin.includes('page=1') ? erreurApi(400, 'Page illisible.') : deuxPages(appel))))
     const { wrapper } = await monter('/veille')
 
-    await bouton(wrapper, 'Page suivante').trigger('click')
-    await attendre()
+    await cliquer(wrapper, 'Page suivante')
     expect(wrapper.get('[role="alert"]').text()).toContain('Page illisible.')
     expect(defilement).toHaveBeenCalledExactlyOnceWith({ block: 'start' })
     expect(document.activeElement).toBe(wrapper.get('#titre-veille').element)
     wrapper.unmount()
   })
+})
 
+describe('VeilleView : pagination', () => {
   test('une lecture de page abandonnée ne déplace rien', async () => {
     const defilement = simulation.spyOn(Element.prototype, 'scrollIntoView')
     simulerApi({
@@ -146,8 +147,7 @@ describe('VeilleView : pagination', () => {
 
     // La relecture qui suit l'action sur l'abonnement abandonne la lecture de la page 2, encore sans réponse.
     await bouton(wrapper, 'Page suivante').trigger('click')
-    await bouton(wrapper, 'Suspendre').trigger('click')
-    await attendre()
+    await cliquer(wrapper, 'Suspendre')
     expect(wrapper.get('[data-champ="position-veille"]').text()).toBe('Page 1 sur 2')
     expect(defilement).not.toHaveBeenCalled()
     expect(document.activeElement).not.toBe(wrapper.get('#titre-veille').element)
@@ -159,9 +159,7 @@ describe('VeilleView : pagination', () => {
     const { wrapper } = await monter('/veille')
     expect(wrapper.get('[data-champ="synthese-veille"]').text()).toBe('60 éléments dans votre veille')
     expect(wrapper.get('[data-champ="position-veille"]').text()).toBe('Page 1 sur 2')
-    const suivante = wrapper.findAll('.pagination button').find((bouton) => bouton.text() === 'Page suivante')
-    await suivante?.trigger('click')
-    await attendre()
+    await cliquer(wrapper, 'Page suivante')
     expect(wrapper.get('[data-champ="position-veille"]').text()).toBe('Page 2 sur 2')
     expect(wrapper.text()).toContain('Avis second')
     const chemins = appelsVers(appels, 'GET', '/api/v1/me/veille').map((appel) => appel.chemin)
