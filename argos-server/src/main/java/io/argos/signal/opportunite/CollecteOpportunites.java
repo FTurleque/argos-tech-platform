@@ -27,6 +27,8 @@ import io.argos.ingestion.web.RecuperationRefusee;
 import io.argos.observabilite.BilanPassage;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
+import io.argos.signal.analyse.AnalysesOccupees;
+import io.argos.signal.analyse.PlacesAnalyse;
 import io.quarkus.scheduler.Scheduled;
 
 /**
@@ -44,6 +46,10 @@ import io.quarkus.scheduler.Scheduled;
  *   <li>une opportunité est dédupliquée par source et par empreinte de son identifiant : une seconde
  *       collecte met à jour l'existante.</li>
  * </ul>
+ *
+ * <p>La récupération, la lecture et l'enregistrement d'une source occupent ensemble une place d'analyse
+ * ({@link PlacesAnalyse}, R-19) ; sans place, la source n'est pas collectée, son état reste inchangé et le rapport
+ * le dit.
  *
  * <p>Le motif enregistré pour un échec est le motif générique du refus ; le détail n'est écrit que dans
  * le journal applicatif.
@@ -79,6 +85,9 @@ public class CollecteOpportunites {
 
     @Inject
     LecteurFlux lecteurFlux;
+
+    @Inject
+    PlacesAnalyse places;
 
     @ConfigProperty(name = "argos.profil-artiste.elements-max", defaultValue = "500")
     int elementsMax;
@@ -155,14 +164,10 @@ public class CollecteOpportunites {
             return new Rapport(source.id(), source.etat(), 0, 0, "Profil absent du catalogue : source non collectée.");
         }
         try {
-            if (SourceProfil.DATA_CULTURE.equals(source.type()) && !sources.hoteDataCulture(URI.create(source.adresse()))) {
-                throw new RecuperationRefusee(RecuperationRefusee.Motif.ADRESSE_INTERDITE, "hôte non admis");
-            }
-            RecuperateurWeb.Contenu contenu = recuperateur.recuperer(URI.create(source.adresse()));
-            List<OpportuniteLue> lus = lire(source, profil, contenu);
-            int[] bilan = enregistrer(source, lus, maintenant);
-            etat(source.id(), SourceProfil.ACTIVE, null, maintenant);
-            return new Rapport(source.id(), SourceProfil.ACTIVE, bilan[0], bilan[1], null);
+            return places.occuper(() -> recupererEtEnregistrer(source, profil, maintenant));
+        } catch (AnalysesOccupees occupees) {
+            LOG.warnf(occupees, "source %s non collectée : aucune place d'analyse libre", source.id());
+            return new Rapport(source.id(), source.etat(), 0, 0, occupees.motifPublic());
         } catch (RecuperationRefusee refus) {
             LOG.infof(refus, "collecte de la source %s en échec : %s (%s)", source.id(), refus.motif(), refus.getMessage());
             etat(source.id(), SourceProfil.EN_ERREUR, refus.motifPublic(), maintenant);
@@ -177,6 +182,17 @@ public class CollecteOpportunites {
             etat(source.id(), SourceProfil.EN_ERREUR, MOTIF_ERREUR_INTERNE, maintenant);
             return new Rapport(source.id(), SourceProfil.EN_ERREUR, 0, 0, MOTIF_ERREUR_INTERNE);
         }
+    }
+
+    private Rapport recupererEtEnregistrer(SourceProfil source, ManifesteProfil profil, Instant maintenant) {
+        if (SourceProfil.DATA_CULTURE.equals(source.type()) && !sources.hoteDataCulture(URI.create(source.adresse()))) {
+            throw new RecuperationRefusee(RecuperationRefusee.Motif.ADRESSE_INTERDITE, "hôte non admis");
+        }
+        RecuperateurWeb.Contenu contenu = recuperateur.recuperer(URI.create(source.adresse()));
+        List<OpportuniteLue> lus = lire(source, profil, contenu);
+        int[] bilan = enregistrer(source, lus, maintenant);
+        etat(source.id(), SourceProfil.ACTIVE, null, maintenant);
+        return new Rapport(source.id(), SourceProfil.ACTIVE, bilan[0], bilan[1], null);
     }
 
     /** Élément lu et ramené aux listes du profil. */

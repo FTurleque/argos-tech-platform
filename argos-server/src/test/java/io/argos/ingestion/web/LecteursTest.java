@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.StringReader;
 import java.lang.management.ManagementFactory;
 import java.nio.charset.StandardCharsets;
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
+import com.rometools.rome.io.FeedException;
 import com.sun.management.ThreadMXBean;
 
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
@@ -27,6 +29,17 @@ class LecteursTest {
     private static final int MOTS = 50_000;
     private static final int PARAGRAPHES = 10_000;
     private static final long ALLOCATION_MAX = 64L * 1024 * 1024;
+    /** Borne des éléments d'un flux soumis à l'analyse (R-19). */
+    private static final int ELEMENTS_ANALYSES_MAX = 10_000;
+    /** Éléments {@code <item/>} tenant dans 8 Mio. */
+    private static final int ELEMENTS_VIDES = 1_198_000;
+    /** Borne de l'imbrication d'un flux soumis à l'analyse (R-19). */
+    private static final int PROFONDEUR_FLUX_MAX = 512;
+    /** Niveaux {@code rss}, {@code channel} et {@code item}. */
+    private static final int NIVEAUX_JUSQUA_L_ELEMENT = 3;
+    /** Paires « Aa » ou « BB » d'un nom : de quoi distinguer {@link #CATEGORIES_EN_COLLISION} noms. */
+    private static final int PAIRES_PAR_NOM = 12;
+    private static final int CATEGORIES_EN_COLLISION = 4_000;
 
     private final LecteurFlux flux = new LecteurFlux();
     private final LecteurPage page = new LecteurPage();
@@ -87,6 +100,16 @@ class LecteursTest {
                         <rss version="2.0"><channel><title>&x;</title></channel></rss>"""))).motif());
     }
 
+    /** La construction ROME refuse d'elle-même un DOCTYPE, sans compter sur la lecture qui la précède. */
+    @Test
+    void doctypeRefuseAussiParLaConstructionRome() {
+        String document = """
+                <?xml version="1.0"?><!DOCTYPE rss [<!ENTITY x SYSTEM "file:///etc/passwd">]>
+                <rss version="2.0"><channel><title>&x;</title></channel></rss>""";
+
+        assertThrows(FeedException.class, () -> FluxSansCategories.construire(new StringReader(document)));
+    }
+
     /** WEB-03 : l'erreur d'analyse d'un flux ne porte au journal qu'une reprise bornée de ce que le serveur a écrit. */
     @Test
     void erreurDAnalyseDUnFluxTronquee() {
@@ -98,6 +121,165 @@ class LecteursTest {
             assertEquals(Motif.FLUX_INVALIDE, refus.motif());
             ChaineDesCauses.assertRepriseBornee(refus);
         }
+    }
+
+    /** R-19 : un flux de plus de 10 000 éléments est refusé ; à 10 000, il est lu. */
+    @Test
+    void fluxDePlusDeDixMilleElementsRefuse() {
+        assertEquals(ELEMENTS_ANALYSES_MAX, flux.lire(rssDe(ELEMENTS_ANALYSES_MAX)).elements().size());
+        assertEquals(ELEMENTS_ANALYSES_MAX, flux.lire(atomDe(ELEMENTS_ANALYSES_MAX)).elements().size());
+        for (byte[] contenu : List.of(rssDe(ELEMENTS_ANALYSES_MAX + 1), atomDe(ELEMENTS_ANALYSES_MAX + 1))) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> flux.lire(contenu));
+            assertEquals("FLUX_TROP_LONG", refus.motif().name());
+        }
+    }
+
+    /** R-19 : le refus précède la construction de l'arbre d'un flux de 8 Mio d'éléments vides. */
+    @Test
+    void fluxGeantRefuseSansConstruireSonArbre() {
+        byte[] contenu = utf8("<rss version=\"2.0\"><channel>" + "<item/>".repeat(ELEMENTS_VIDES) + "</channel></rss>");
+        ThreadMXBean fil = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        long avant = fil.getCurrentThreadAllocatedBytes();
+
+        assertThrows(RecuperationRefusee.class, () -> flux.lire(contenu));
+
+        long alloue = fil.getCurrentThreadAllocatedBytes() - avant;
+        assertTrue(alloue < ALLOCATION_MAX, "octets alloués : " + alloue);
+    }
+
+    /** R-19 : un flux imbriqué sur plus de 512 niveaux est refusé ; à 512, il est lu. */
+    @Test
+    void fluxImbriqueSurPlusDe512NiveauxRefuse() {
+        assertEquals(1, flux.lire(rssImbrique(PROFONDEUR_FLUX_MAX)).elements().size());
+        byte[] tropProfond = rssImbrique(PROFONDEUR_FLUX_MAX + 1);
+
+        RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> flux.lire(tropProfond));
+
+        assertEquals("FLUX_TROP_PROFOND", refus.motif().name());
+    }
+
+    /**
+     * R-19 : le refus tombe au premier niveau de trop, sans lire la suite, donc avant la construction de l'arbre : un
+     * document coupé à cet endroit est refusé pour sa profondeur.
+     */
+    @Test
+    void fluxTropProfondRefuseSansLireLaSuite() {
+        byte[] coupe = utf8("<rss version=\"2.0\"><channel>" + "<a>".repeat(PROFONDEUR_FLUX_MAX));
+
+        RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> flux.lire(coupe));
+
+        assertEquals("FLUX_TROP_PROFOND", refus.motif().name());
+    }
+
+    /** Flux RSS d'un élément dont le balisage le plus profond est au niveau {@code profondeur}, la racine au niveau 1. */
+    private static byte[] rssImbrique(int profondeur) {
+        int sousLElement = profondeur - NIVEAUX_JUSQUA_L_ELEMENT;
+        return utf8("<rss version=\"2.0\"><channel><item><title>a</title>" + "<a>".repeat(sousLElement)
+                + "</a>".repeat(sousLElement) + "</item></channel></rss>");
+    }
+
+    /**
+     * R-19 : ROME range les catégories RSS dans un ensemble, et des noms de même {@code hashCode} rendent ce rangement
+     * quadratique. Elles ne sont pas lues : leur coût reste celui du texte, sur un élément comme sur le canal.
+     */
+    @Test
+    void categoriesEnCollisionIgnoreesALaLecture() {
+        String categories = IntStream.range(0, CATEGORIES_EN_COLLISION)
+                .mapToObj(rang -> "<category>" + nomEnCollision(rang) + "</category>").collect(Collectors.joining());
+        List<byte[]> contenus = List.of(
+                utf8("<rss version=\"2.0\"><channel><item><title>a</title>" + categories + "</item></channel></rss>"),
+                utf8("<rss version=\"2.0\"><channel>" + categories + "<item><title>a</title></item></channel></rss>"));
+        ThreadMXBean fil = (ThreadMXBean) ManagementFactory.getThreadMXBean();
+        for (byte[] contenu : contenus) {
+            long avant = fil.getCurrentThreadAllocatedBytes();
+
+            assertEquals(1, flux.lire(contenu).elements().size());
+
+            long alloue = fil.getCurrentThreadAllocatedBytes() - avant;
+            assertTrue(alloue < ALLOCATION_MAX, () -> "octets alloués : " + alloue);
+        }
+    }
+
+    /** Les catégories ignorées, dont celles écrites en CDATA ou qui en imbriquent d'autres, ne changent rien au reste. */
+    @Test
+    void fluxACategoriesLuAvecSesAutresChamps() {
+        LecteurFlux.Flux rss = flux.lire(utf8("""
+                <rss version="2.0"><channel><category><![CDATA[Actualités]]></category><title>Notes</title>
+                <item><category><![CDATA[Sécurité]]></category><title><![CDATA[Patch]]></title>
+                  <category domain="d">Java<!-- note --><category>Imbriquée</category></category>
+                  <link>https://exemple.test/p1</link><description>Correctif</description></item>
+                </channel></rss>"""));
+        LecteurFlux.Flux atom = flux.lire(utf8("""
+                <feed xmlns="http://www.w3.org/2005/Atom"><title>Blog</title><category term="a"/>
+                  <entry><category term="b" label="B"/><title>Version</title><id>urn:v</id><content>Texte</content></entry>
+                </feed>"""));
+
+        assertEquals("Notes", rss.titre());
+        LecteurFlux.ElementFlux element = rss.elements().get(0);
+        assertEquals("Patch", element.titre());
+        assertEquals("https://exemple.test/p1", element.lien());
+        assertEquals("Correctif", element.texte());
+        assertEquals("Blog", atom.titre());
+        assertEquals("Texte", atom.elements().get(0).texte());
+    }
+
+    /**
+     * Les déclarations d'espaces de noms d'une catégorie écartée ne passent pas à l'élément suivant : sinon elles s'y
+     * accumulent (R-19), et deux déclarations d'un même préfixe font refuser le flux.
+     */
+    @Test
+    void espacesDeNomsDUneCategorieEcarteeNonReportes() {
+        List<String> categories = List.of(
+                "<category xmlns=\"urn:x\">c</category>",
+                "<category xmlns=\"http://www.w3.org/2005/Atom\" term=\"c\"/>",
+                "<x:category xmlns:x=\"urn:un\"/><x:category xmlns:x=\"urn:deux\"/>",
+                "<category><sous xmlns=\"urn:x\"/></category>");
+        for (String categorie : categories) {
+            LecteurFlux.Flux fluxLu = flux.lire(utf8("<rss version=\"2.0\"><channel><title>t</title><item>" + categorie
+                    + "<title>a</title><link>https://exemple.test/a</link></item></channel></rss>"));
+
+            assertEquals("a", fluxLu.elements().get(0).titre(), categorie);
+            assertEquals("https://exemple.test/a", fluxLu.elements().get(0).lien(), categorie);
+        }
+    }
+
+    /** Un élément conservé garde ses propres déclarations, y compris après une catégorie écartée. */
+    @Test
+    void espacesDeNomsDUnElementConserveGardes() {
+        LecteurFlux.Flux fluxLu = flux.lire(utf8("<rss version=\"2.0\"><channel><title>t</title><item><category xmlns:c=\"urn:c\"/>"
+                + "<title>a</title><c:encoded xmlns:c=\"http://purl.org/rss/1.0/modules/content/\">Corps</c:encoded>"
+                + "</item></channel></rss>"));
+
+        assertEquals("Corps", fluxLu.elements().get(0).texte());
+    }
+
+    /** « Aa » et « BB » ont le même {@code hashCode}, donc aussi toutes leurs concaténations de même longueur. */
+    private static String nomEnCollision(int rang) {
+        return IntStream.range(0, PAIRES_PAR_NOM).mapToObj(bit -> (rang >> bit & 1) == 0 ? "Aa" : "BB")
+                .collect(Collectors.joining());
+    }
+
+    /** Le comptage des éléments lit le document comme ROME : codage déclaré, texte avant le prologue, entités HTML. */
+    @Test
+    void fluxRepareOuEnCodageDeclareToujoursLu() {
+        byte[] repare = utf8("\n  <?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>t</title>"
+                + "<item><title>A&nbsp;B</title></item></channel></rss>");
+        String enLatin = "<?xml version=\"1.0\" encoding=\"ISO-8859-1\"?>"
+                + "<rss version=\"2.0\"><channel><item><title>été</title></item></channel></rss>";
+        byte[] latin = enLatin.getBytes(StandardCharsets.ISO_8859_1);
+
+        assertEquals(1, flux.lire(repare).elements().size());
+        assertEquals("été", flux.lire(latin).elements().get(0).titre());
+    }
+
+    private static byte[] rssDe(int elements) {
+        return utf8("<rss version=\"2.0\"><channel><title>t</title><link>https://exemple.test</link><description>d</description>"
+                + "<item><title>a</title></item>".repeat(elements) + "</channel></rss>");
+    }
+
+    private static byte[] atomDe(int elements) {
+        return utf8("<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>t</title><id>urn:t</id>"
+                + "<entry><title>a</title></entry>".repeat(elements) + "</feed>");
     }
 
     @Test

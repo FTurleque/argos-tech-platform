@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -24,6 +25,8 @@ import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.commun.RegleViolee;
 import io.argos.commun.ContexteBase.Contexte;
+import io.argos.signal.analyse.AnalysesOccupees;
+import io.argos.signal.analyse.PlacesAnalyse;
 
 /**
  * Sources de veille web d'un espace ou personnelles (WEB-01, WEB-02, WEB-03, Q-3).
@@ -40,7 +43,8 @@ import io.argos.commun.ContexteBase.Contexte;
  * défaut et fragment retirés) : deux écritures d'une même adresse ne contournent pas l'unicité.
  *
  * <p>La source est insérée puis sa première collecte intégrée sous son verrou de collecte, pris
- * avant l'insertion : le planificateur ne la collecte pas en même temps. Si l'intégration échoue,
+ * avant l'insertion : le planificateur ne la collecte pas en même temps. La récupération, la lecture et la
+ * première collecte occupent ensemble une place d'analyse (R-19). Si l'intégration échoue,
  * la source reste enregistrée à l'état {@code EN_ERREUR} avec son motif et le planificateur la
  * reprend après l'attente d'un échec.
  */
@@ -77,38 +81,63 @@ public class SourcesWeb {
     @Inject
     StockActualites stock;
 
+    @Inject
+    PlacesAnalyse places;
+
     @ConfigProperty(name = "argos.veille-web.sources-personnelles-max", defaultValue = "50")
     int sourcesPersonnellesMax;
 
-    /** Valide l'adresse et son contenu, enregistre la source puis intègre sa première collecte. */
+    /** Contenu récupéré pour valider une adresse, avec le titre qui y est lu. */
+    private record Lecture(RecuperateurWeb.Contenu contenu, String titre) {
+    }
+
+    /**
+     * Valide l'adresse et son contenu, enregistre la source puis intègre sa première collecte.
+     *
+     * @throws AnalysesOccupees si aucune place d'analyse ne se libère à temps ; aucune requête n'est émise
+     */
     public SourceWeb creer(Demande demande, UUID compteId) {
         Demande demandeValidee = valider(demande);
-        boolean personnelle = SourceWeb.PERSONNELLE.equals(demandeValidee.portee());
-        if (personnelle) {
+        if (SourceWeb.PERSONNELLE.equals(demandeValidee.portee())) {
             verifierLimite(compteId);
         }
-        RecuperateurWeb.Contenu contenu;
-        String titre;
-        String adresse;
+        String adresse = sansRefus(compteId, () -> normaliser(demandeValidee.adresse()));
+        UUID id = places.occuper(() -> enregistrer(demandeValidee, adresse, compteId));
+        return trouver(id, compteId).orElseThrow();
+    }
+
+    /** Récupère et lit le contenu de l'adresse, insère la source et intègre sa première collecte. */
+    private UUID enregistrer(Demande demande, String adresse, UUID compteId) {
+        Lecture lecture = sansRefus(compteId, () -> lire(demande.type(), adresse));
+        RecuperateurWeb.Contenu contenu = lecture.contenu();
+        String libelle = demande.libelle() != null ? demande.libelle()
+                : !lecture.titre().isBlank() ? lecture.titre() : contenu.adresseFinale().getHost();
+        boolean personnelle = SourceWeb.PERSONNELLE.equals(demande.portee());
+        UUID id = UUID.randomUUID();
+        UUID espace = personnelle ? null : demande.espaceId();
+        try (StockActualites.Verrou verrou = stock.verrouiller(id).orElseThrow(
+                () -> new IllegalStateException("verrou de la source " + id + " indisponible"))) {
+            inserer(demande, compteId, personnelle, adresse, libelle, id, espace);
+            collecte.premiereCollecte(id, contenu);
+        }
+        return id;
+    }
+
+    private Lecture lire(String type, String adresse) {
+        RecuperateurWeb.Contenu contenu = recuperateur.recuperer(adresse);
+        String titre = SourceWeb.FLUX.equals(type) ? lecteurFlux.lire(contenu.octets()).titre()
+                : lecteurPage.lire(contenu.octets(), contenu.typeContenu(), contenu.adresseFinale().toString()).titre();
+        return new Lecture(contenu, titre);
+    }
+
+    /** Exécute une étape de la validation ; un refus de récupération ou de lecture devient une donnée invalide. */
+    private static <T> T sansRefus(UUID compteId, Supplier<T> etape) {
         try {
-            adresse = normaliser(demandeValidee.adresse());
-            contenu = recuperateur.recuperer(adresse);
-            titre = SourceWeb.FLUX.equals(demandeValidee.type()) ? lecteurFlux.lire(contenu.octets()).titre()
-                    : lecteurPage.lire(contenu.octets(), contenu.typeContenu(), contenu.adresseFinale().toString()).titre();
+            return etape.get();
         } catch (RecuperationRefusee refus) {
             LOG.infof(refus, "ajout de source web refusé pour le compte %s : %s (%s)", compteId, refus.motif(), refus.getMessage());
             throw new DonneeInvalide(refus.motif().name(), refus.message(), "adresse");
         }
-        String libelle = demandeValidee.libelle() != null ? demandeValidee.libelle()
-                : !titre.isBlank() ? titre : contenu.adresseFinale().getHost();
-        UUID id = UUID.randomUUID();
-        UUID espace = personnelle ? null : demandeValidee.espaceId();
-        try (StockActualites.Verrou verrou = stock.verrouiller(id).orElseThrow(
-                () -> new IllegalStateException("verrou de la source " + id + " indisponible"))) {
-            inserer(demandeValidee, compteId, personnelle, adresse, libelle, id, espace);
-            collecte.premiereCollecte(id, contenu);
-        }
-        return trouver(id, compteId).orElseThrow();
     }
 
     private void inserer(Demande demande, UUID compteId, boolean personnelle, String adresse, String libelle, UUID id,

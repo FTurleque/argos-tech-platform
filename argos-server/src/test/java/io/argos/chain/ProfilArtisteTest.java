@@ -22,15 +22,20 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.nio.charset.StandardCharsets;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 import jakarta.inject.Inject;
 
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -47,9 +52,12 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.argos.ingestion.web.LecteurFlux;
+import io.argos.ingestion.web.RecuperateurWeb;
 import io.argos.ingestion.web.LecteurFlux.Flux;
 import io.argos.observabilite.BilanPassage;
+import io.argos.signal.analyse.PlacesAnalyse;
 import io.argos.signal.opportunite.CollecteOpportunites;
+import io.argos.signal.web.CollecteWeb;
 import io.argos.testsupport.Substitution;
 
 /**
@@ -77,6 +85,15 @@ class ProfilArtisteTest {
 
     @Inject
     LecteurFlux lecteurFlux;
+
+    @Inject
+    CollecteWeb collecteWeb;
+
+    @Inject
+    PlacesAnalyse places;
+
+    @Inject
+    RecuperateurWeb recuperateur;
 
     private LocalDate aujourdhui;
 
@@ -435,5 +452,73 @@ class ProfilArtisteTest {
         BilanPassage<CollecteOpportunites.Rapport> suivant = opportunites.collecter("artiste", Instant.now());
 
         assertEquals(List.of("ACTIVE", "ACTIVE"), suivant.resultats().stream().map(CollecteOpportunites.Rapport::etat).toList());
+    }
+
+    // ------------------------------------------------------------------ place d'analyse partagée (R-19)
+
+    /** R-19 : une collecte d'opportunités n'est pas commencée tant qu'une analyse de la veille web n'est pas finie. */
+    @Test
+    void r19CollecteDOpportunitesNonCommenceeTantQuUneAnalyseNEstPasFinie() throws Exception {
+        fluxVerifie("attente", "A");
+        Map<String, String> html = Map.of("Content-Type", "text/html; charset=utf-8");
+        StubServer.programmer("/veille", new Stub(200, "<html><body><p>Notes</p></body></html>", html));
+        UUID pageSuivie = UUID.fromString(Api.enTantQue("alice").contentType(ContentType.JSON)
+                .body(Map.of("portee", "PERSONNELLE", "type", "PAGE", "adresse", StubServer.base() + "/veille"))
+                .when().post("/api/v1/veille-web/sources").then().statusCode(201).extract().path("id"));
+        StubServer.programmer("/veille", Stub.retenue(200, "<html><body><p>Notes 2</p></body></html>", html));
+        int avant = StubServer.received("/veille").size();
+        // La réponse retenue doit rester attendue pendant tout le test, au-delà du délai de récupération des tests.
+        try (Substitution delai = Substitution.remplacer(recuperateur, "delai", Duration.ofSeconds(30))) {
+            CompletableFuture<CollecteWeb.Rapport> bloquee = CompletableFuture.supplyAsync(() -> collecteWeb.collecter(pageSuivie));
+            Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> StubServer.received("/veille").size() > avant);
+
+            CompletableFuture<BilanPassage<CollecteOpportunites.Rapport>> opportunitesEnAttente =
+                    CompletableFuture.supplyAsync(() -> opportunites.collecter("artiste", Instant.now()));
+
+            Awaitility.await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5))
+                    .until(() -> StubServer.received("/organisme/attente").isEmpty());
+            StubServer.liberer();
+            bloquee.get(15, TimeUnit.SECONDS);
+            assertEquals(List.of("ACTIVE"), opportunitesEnAttente.get(15, TimeUnit.SECONDS).resultats().stream()
+                    .map(CollecteOpportunites.Rapport::etat).toList());
+        }
+    }
+
+    /** R-19 : sans place dans le délai d'attente, la source n'est pas collectée, son état reste inchangé. */
+    @Test
+    void r19SourceSansPlaceNonCollecteeEtEtatInchange() throws Exception {
+        String source = fluxVerifie("sans-place", "A");
+        String etatAvant = Api.enTantQue("alice").when().get("/api/v1/profils/artiste/sources").then().statusCode(200)
+                .extract().path("find { it.id == '" + source + "' }.etat");
+        CountDownLatch occupee = new CountDownLatch(1);
+        CountDownLatch liberer = new CountDownLatch(1);
+        CompletableFuture<Boolean> autreAnalyse = CompletableFuture.supplyAsync(() -> places.occuper(() -> {
+            occupee.countDown();
+            try {
+                return liberer.await(15, TimeUnit.SECONDS);
+            } catch (InterruptedException interruption) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }));
+        assertTrue(occupee.await(5, TimeUnit.SECONDS));
+
+        try (Substitution attente = Substitution.remplacer(places, "attenteMax", Duration.ofMillis(100))) {
+            List<CollecteOpportunites.Rapport> rapports = opportunites.collecter("artiste", Instant.now()).resultats();
+
+            assertEquals(1, rapports.size());
+            CollecteOpportunites.Rapport rapport = rapports.get(0);
+            assertEquals(etatAvant, rapport.etat(), "état inchangé");
+            assertEquals(0, rapport.nouvelles() + rapport.misesAJour());
+            assertTrue(rapport.erreur().startsWith("ANALYSES_OCCUPEES : "), rapport.erreur());
+        } finally {
+            liberer.countDown();
+        }
+
+        autreAnalyse.get(15, TimeUnit.SECONDS);
+        assertTrue(StubServer.received("/organisme/sans-place").isEmpty());
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_profil WHERE id = ? AND etat = ?"
+                + " AND derniere_collecte_le IS NULL AND derniere_erreur IS NULL", UUID.fromString(source), etatAvant));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM opportunite"));
     }
 }

@@ -30,6 +30,10 @@ public class RecuperationRefusee extends RuntimeException {
         ERREUR_RESEAU("Le serveur n'a pas pu être joint."),
         /** Contenu reçu qui n'est pas un flux RSS ou Atom (WEB-01-S2). */
         FLUX_INVALIDE("L'adresse ne renvoie pas un flux RSS ou Atom valide."),
+        /** Flux qui compte plus d'éléments que la borne admise à l'analyse (R-19). */
+        FLUX_TROP_LONG("Le flux compte trop d'éléments."),
+        /** Flux imbriqué sur plus de niveaux que la borne admise à l'analyse (R-19). */
+        FLUX_TROP_PROFOND("Le flux est trop imbriqué."),
         /** Contenu reçu qui n'est pas une page HTML. */
         PAGE_INVALIDE("L'adresse ne renvoie pas une page HTML.");
 
