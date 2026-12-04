@@ -1,0 +1,306 @@
+# Conception : suivre des sujets depuis un catalogue en vignettes
+
+**Niveau de conception** : complète — nouvelle capacité ; nouveau filtre interprété par la restitution des abonnements et de « Ma veille » ; lecture du calendrier des sorties hors référentiel d'espace ; statistique agrégée entre comptes sous RLS.
+
+## Contexte technique
+
+- [EXISTANT] Abonnements : table `subscription` (V6), filtres `jsonb` `[{type, value}]`, RLS (un `PERSONAL` n'est visible que de son propriétaire) ; API `/api/v1/subscriptions` ; suppression ABO-08.
+- [EXISTANT] `SignauxAbonnements.pour` interprète `TECHNOLOGY`, `PACKAGE`, `SOURCE` (signaux publics, `SignalQueries.search`) et `PROJECT` (impacts sous RLS), partagé par `GET /api/v1/me/watch` et `GET /api/v1/me/veille`.
+- [EXISTANT] « Ma veille » (`VeilleProfilsResource`, `UnionProfils`) : union des profils actifs, rubriques par catégorie de source ; seules `avis-securite` et `textes-officiels` sont produites.
+- [EXISTANT] Catalogue des profils : manifestes `catalog/profils/*.json`, `CatalogueProfils`, `ValidateurManifeste` (refus au démarrage d'un manifeste invalide).
+- [EXISTANT] `release-radar` : copie locale d'endoflife.date (`CyclesDeVie`, synchronisation par produit avec état de fraîcheur) ; `CalendrierSorties` ne relie une technologie à un produit que par le référentiel des espaces demandés.
+- [EXISTANT] Format de liste paginée commun `{items, page, size, total}` (ADR-0040, Accepté ; PERF-03).
+- [EXISTANT] Quatre mises en page qui reçoivent le même modèle de données (`argos-ui/src/mises-en-page/modele.ts`, AFF-02).
+
+## Exigences couvertes
+
+| Exigence | Section(s) de conception | Diagramme(s) |
+|---|---|---|
+| SUJ-01 | Modèle de domaine ; D1 | DC-3 |
+| SUJ-02 | Contrats d'interface ; Composants | DC-1 |
+| SUJ-03 | Traitements et interactions ; Transactions | DC-2 |
+| SUJ-04 | Traitements et interactions | DC-2 |
+| SUJ-05 | Traitements et interactions | DC-2 |
+| SUJ-06 | Persistance ; Sécurité et isolation ; D4 | DC-1 |
+| SUJ-07 | Sécurité et isolation | — |
+| SUJ-08 | Gestion des erreurs | — |
+| SUJ-09 | Modèle de domaine ; Traitements et interactions ; D5 | DC-3 |
+| SUJ-10 | Traitements et interactions ; Contrats d'interface | DC-1 |
+| SUJ-11 | Traitements et interactions ; D3 | — |
+| ABO-10 | Traitements et interactions ; D2 | DC-1 |
+| PRF-15 | Traitements et interactions ; D3 | DC-1 |
+
+## Objectifs et non-objectifs
+
+**Objectifs :**
+- suivre un sujet en un clic, sans réglage ;
+- une fiche modifiée s'applique à tous ses abonnés sans migration de leurs abonnements ;
+- aucune donnée d'un compte révélée par les indicateurs.
+
+**Non-objectifs :**
+- propositions « Pour vous » (lot 2) ; profil `culture` et sources culturelles (lot 3) ;
+- édition du catalogue dans l'IHM (D-1).
+
+## Composants impactés, responsabilités et frontières
+
+**DC-1 — Type : C4, diagramme de composants. Question : quels modules participent au suivi d'un sujet et à sa restitution ? Statut : cible. Exigences : SUJ-02, SUJ-06, ABO-10, PRF-15.**
+
+```mermaid
+flowchart LR
+    UI["IHM : page Découvrir, vignette"] -->|"GET /api/v1/sujets, POST et DELETE suivi"| API["api : SujetsResource"]
+    UI -->|"GET /api/v1/me/veille"| VEILLE["api : VeilleProfilsResource"]
+    API --> CAT["catalog : CatalogueSujets"]
+    API --> SUB["workspace : SubscriptionService"]
+    API --> STAT["catalog : StatistiquesSujets"]
+    VEILLE --> SA["api : SignauxAbonnements"]
+    SA --> CAT
+    VEILLE --> CAL["release-radar : CalendrierSorties"]
+    TACHE["tâche planifiée quotidienne"] --> STAT
+    TACHE --> CYC["release-radar : CyclesDeVie"]
+    CYC --> CAT
+```
+
+| Composant | Responsabilité dans ce changement | Ne doit pas | Statut |
+|---|---|---|---|
+| `catalog` — `CatalogueSujets` | charger et valider les fiches ; résoudre un identifiant de sujet en critères | lire les abonnements | nouveau |
+| `catalog` — `StatistiquesSujets` | lire et recalculer activité et nombre de comptes par sujet | exposer un compte | nouveau |
+| `workspace` — `SubscriptionService` | accepter le filtre `SUJET` (sujet connu), créer et supprimer les abonnements | interpréter les critères d'un sujet | modifié |
+| `api` — `SujetsResource` | catalogue paginé, état de suivi de l'appelant, suivre, ne plus suivre, activer le profil | décider d'un droit à partir d'un sujet (ABO-05) | nouveau |
+| `api` — `SignauxAbonnements` | déplier `SUJET` en technologies, paquets, sources | lire le calendrier | modifié |
+| `api` — `VeilleProfilsResource` | produire les catégories `versions` et `fins-de-support` pour les produits des sujets suivis | — | modifié |
+| `release-radar` — `CalendrierSorties`, `CyclesDeVie` | lire les échéances par produit ; synchroniser aussi les produits du catalogue | relier une technologie d'un espace à un produit par une fiche de sujet | modifié |
+| IHM — page « Découvrir », vignette | onglets, recherche, filtre « Suivis », bouton à trois états, icônes embarquées | décider d'un état ; charger une image externe | nouveau |
+
+Le module `catalog` reste sans dépendance vers `workspace`. Les dépendances utilisées existent déjà dans la table de `ModuleBoundariesTest` : `api → catalog`, `api → releaseradar` et `releaseradar → catalog` (lecture des produits du catalogue) ; aucune arête nouvelle.
+
+## Modèle de domaine et invariants
+
+**DC-3 — Type : UML, diagramme de classes. Question : que contient une fiche de sujet et comment se rattache-t-elle à un abonnement ? Statut : cible. Exigences : SUJ-01, ABO-10.**
+
+```mermaid
+classDiagram
+    class Sujet {
+        identifiant
+        libelle
+        description
+        categorie
+        profil
+        icone
+        motsCles
+    }
+    class Criteres {
+        technologies
+        paquets
+        sources
+        produitsCalendrier
+    }
+    class RegleSelection {
+        rubriquesSource
+        termesInclus
+        termesExclus
+        exemplesPertinents
+        exemplesHorsSujet
+    }
+    class Abonnement {
+        portee PERSONAL ou TEAM
+        filtres
+        etat
+    }
+    class Statistique {
+        elements30j
+        comptes
+        calculeLe
+    }
+    Sujet "1" *-- "1" Criteres
+    Sujet "1" *-- "0..1" RegleSelection
+    Abonnement "0..*" --> "1" Sujet : filtre SUJET
+    Sujet "1" -- "0..1" Statistique
+```
+
+- INV-1 : un identifiant de sujet est unique dans le catalogue et stable dans le temps ; renommer un sujet change son libellé, jamais son identifiant.
+- INV-2 : un compte a au plus un abonnement personnel dont l'unique filtre est `SUJET=<id>` pour un sujet donné.
+- INV-3 : le nombre de comptes n'est restitué que s'il atteint 5.
+- INV-4 : une fiche dont une source est partagée porte une règle de sélection, et sa règle classe correctement tous ses exemples (SUJ-09).
+- INV-5 : un élément figure au plus une fois dans une restitution, avec l'ensemble de ses motifs (SUJ-10).
+
+## Traitements et interactions
+
+**DC-2 — Type : UML, diagramme de séquence. Question : que se passe-t-il quand un utilisateur suit puis ne suit plus un sujet ? Statut : cible. Exigences : SUJ-03, SUJ-04, SUJ-05.**
+
+```mermaid
+sequenceDiagram
+    actor U as Utilisateur
+    participant UI as IHM, page Découvrir
+    participant API as api, SujetsResource
+    participant CAT as catalog
+    participant SUB as workspace, abonnements
+    U->>UI: Suivre python
+    UI->>API: POST /api/v1/sujets/python/suivi
+    API->>CAT: sujet python connu ?
+    alt sujet inconnu
+        API-->>UI: 404
+    else sujet connu
+        API->>SUB: abonnement PERSONAL SUJET=python existant ?
+        alt déjà suivi
+            API-->>UI: 200, état suivi
+        else non suivi
+            API->>SUB: créer PERSONAL, SUJET=python, canal et fréquence par défaut
+            API->>SUB: activer le profil developpeur si inactif
+            API-->>UI: 201, état suivi
+        end
+    end
+    U->>UI: Ne plus suivre
+    UI->>API: DELETE /api/v1/sujets/python/suivi
+    API->>SUB: supprimer l'abonnement PERSONAL SUJET=python s'il existe
+    API-->>UI: 204
+```
+
+- État « inclus » (SUJ-05) : calculé par `SujetsResource` à partir des abonnements `TEAM` actifs visibles de l'appelant (RLS) dont un filtre est `SUJET=<id>`, moins ses renoncements ; aucun bouton n'est restitué.
+- Restitution (ABO-10) : `SignauxAbonnements` remplace un filtre `SUJET` par les technologies, paquets et sources de la fiche courante, puis applique sa règle de sélection aux éléments venus d'une source partagée (SUJ-09) ; un sujet absent ne retient rien (SUJ-08).
+- Motifs (SUJ-10) : la restitution regroupe les éléments par identifiant et réunit leurs motifs (sujets, abonnements) au lieu de répéter l'élément ; le regroupement s'applique après l'union des profils de « Ma veille ».
+- « Ma veille » (PRF-15) : `VeilleProfilsResource` réunit les produits du calendrier des sujets suivis (abonnements personnels et d'équipe actifs) et demande leurs échéances sur la fenêtre de restitution à `CalendrierSorties.echeancesProduits` ; chaque échéance devient un candidat de catégorie `versions` (sortie, correctif) ou `fins-de-support`, qui nomme son produit (par exemple la distribution du JDK) et n'est rattaché qu'aux sujets dont la fiche contient ce produit (SUJ-11).
+
+## États et transitions
+
+Non applicable — le suivi est un abonnement existant (actif, suspendu, supprimé : ABO-07, ABO-08) ; aucun état nouveau.
+
+## Contrats d'interface
+
+| Opération | Entrée | Sortie | Erreurs |
+|---|---|---|---|
+| `GET /api/v1/sujets` | `categorie`, `q`, `suivis` (booléen), `page`, `size` | `{items, page, size, total}` ; un item : `id`, `libelle`, `description`, `categorie`, `icone`, `etatSuivi` (`SUIVI`, `INCLUS`, `NON_SUIVI`), `elements30j`, `comptes` (absent sous 5) | 401 ; 400 paramètre invalide |
+| `POST /api/v1/sujets/{id}/suivi` | — | 201 à la création, 200 si déjà suivi ; corps : l'item du sujet | 401 ; 404 sujet inconnu ; 409 sujet inclus par l'équipe |
+| `DELETE /api/v1/sujets/{id}/suivi` | — | 204, y compris sans suivi existant | 401 ; 404 sujet inconnu |
+| `POST /api/v1/subscriptions` | filtre `{"type":"SUJET","value":"<id>"}` désormais accepté | inchangé | 400 sujet inconnu (ABO-10-S2) |
+
+Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent un champ `motifs` (liste d'objets `{type, id, libelle}`, type `SUJET` ou `ABONNEMENT`) qui remplace la répétition d'un même élément (SUJ-10). Le contrat est ajouté à `argos-ui/src/api/openapi.json` et vérifié par le test de contrat du client.
+
+## Persistance et intégrité
+
+- Fiches : fichiers `argos-server/src/main/resources/catalog/sujets/*.json`, sans table.
+- Migration Flyway : table `sujet_statistique (sujet text PRIMARY KEY, elements_30j integer NOT NULL, comptes integer NOT NULL, calcule_le timestamptz NOT NULL)`, lisible par `argos_app`, écrite par la seule fonction de recalcul.
+- Index d'unicité partiel sur `subscription (owner_user_id, (filters->0->>'value'))` pour les abonnements `PERSONAL` à filtre unique `SUJET` (INV-2), ou contrôle applicatif sous verrou si l'index s'avère inadapté — à trancher à l'implémentation, test de concurrence à l'appui.
+- Conservation : la statistique est un agrégat sans donnée personnelle ; elle est remplacée à chaque recalcul.
+
+## Transactions, concurrence et idempotence
+
+- Suivre : la vérification d'existence et la création s'exécutent dans une transaction ; deux demandes simultanées ne créent qu'un abonnement (INV-2), la seconde reçoit 200.
+- Ne plus suivre : idempotent (204 même sans abonnement).
+- Activation du profil : idempotente (PRF-01).
+
+## Sécurité et isolation
+
+- Aucun droit tiré d'un sujet ni d'un suivi (ABO-05) ; les signaux restitués restent publics, les impacts restent sous RLS.
+- Nombre de comptes : calculé par une fonction `SECURITY DEFINER` propriété du rôle propriétaire du schéma (ADR-0035), qui ne renvoie que des totaux par sujet et applique elle-même le seuil de 5 ; `argos_app` ne peut pas compter les abonnements des autres comptes autrement.
+- Icônes : jeu de pictogrammes SVG embarqué dans `argos-ui` ; la CSP (`img-src 'self' data:`) reste inchangée ; aucun logo de marque.
+- Fiches : contenu de confiance (dépôt, exploitant) ; les éléments restitués restent du contenu externe non fiable (WEB-04).
+- Débit : `GET /api/v1/sujets` et les opérations de suivi passent par la limite de débit existante des points d'entrée authentifiés.
+
+## Gestion des erreurs et reprise
+
+- Fiche invalide : refus au démarrage avec fichier et champ (SUJ-01-S2, S3).
+- Sujet retiré : abonnement conservé, restitué comme « sujet retiré » dans les abonnements, aucun élément tiré (SUJ-08).
+- Échec de synchronisation d'un produit : échéances connues conservées, état `EN_ERREUR` visible (PRF-15-S3).
+- Échec du recalcul des statistiques : valeurs précédentes conservées avec leur date ; nouvel essai au passage suivant.
+
+## Observabilité
+
+- Recalcul des statistiques : durée et nombre de sujets traités au journal ; aucun identifiant de compte.
+- Synchronisation : les produits des sujets apparaissent dans l'état de fraîcheur existant du radar.
+
+## Performance et stratégie de mesure
+
+- `GET /api/v1/sujets` : catalogue en mémoire (dizaines de fiches), statistiques lues en une requête, état de suivi de l'appelant en une requête ; nombre de requêtes fixe, indépendant du nombre de sujets — vérifié par un test de comptage comme RAD-10.
+- « Ma veille » : une requête de plus pour les échéances des produits suivis ; cible de latence de PRF-07 inchangée, mesurée par le test existant.
+
+## Compatibilité, migration et retour arrière
+
+1. Migration Flyway additive (table de statistiques) ; aucun abonnement existant modifié.
+2. Retour arrière : retirer la page et les fiches ; les abonnements `SUJET` restants deviennent des abonnements à sujet retiré (SUJ-08), sans erreur.
+
+## Décisions, alternatives et compromis
+
+### D1 — Fiches de sujets dans le dépôt, comme les profils
+
+- **Statut** : [DÉCISION] (D-1 du 2026-11-29)
+- **Choix** : fichiers JSON versionnés, validés au démarrage.
+- **Justification** : revue par le dépôt, aucune interface d'administration à construire, même mécanisme que les profils (ADR-0024).
+- **Alternatives écartées** : table éditable dans l'IHM — hors décision D-1 ; sujets saisis par les utilisateurs — idem.
+- **Compromis** : un nouveau sujet demande une nouvelle version d'Argos.
+- **ADR** : [ADR-0044](/docs/architecture/adr/0044-catalogue-de-sujets-suivables.md) (Proposé).
+
+### D2 — Filtre `SUJET` résolu à la restitution
+
+- **Statut** : [PROPOSITION]
+- **Choix** : l'abonnement ne stocke que l'identifiant du sujet ; les critères sont lus dans la fiche courante.
+- **Justification** : une fiche corrigée s'applique à tous ses abonnés sans migration (ABO-10-S1).
+- **Alternatives écartées** : recopier les critères dans l'abonnement — chaque correction de fiche laisserait des abonnements périmés.
+- **Compromis** : un sujet retiré laisse des abonnements inertes, signalés (SUJ-08).
+- **ADR** : ADR-0044.
+
+### D3 — Échéances par produit hors référentiel d'espace
+
+- **Statut** : [PROPOSITION]
+- **Choix** : `CalendrierSorties.echeancesProduits(produits, depuis, jusqua)` lit les cycles de produits désignés par des fiches de sujets ; la règle « une technologie n'a d'échéances que par le référentiel d'un espace » reste vraie pour le radar et la dette de version.
+- **Justification** : les cycles d'endoflife.date sont des données publiques (copie locale lisible par tout compte) et la fiche est rédigée par l'exploitant.
+- **Alternatives écartées** : exiger que chaque espace inscrive le produit dans son référentiel — impossible pour un suivi personnel.
+- **Compromis** : deux chemins de lecture du calendrier, distingués par leur nom et leur test.
+- **ADR** : ADR-0044.
+
+### D5 — Règle de sélection déclarative, vérifiée sur des exemples
+
+- **Statut** : [DÉCISION] (D-7 du 2026-11-29)
+- **Choix** : la fiche déclare rubriques, termes inclus et exclus ; ses exemples pertinents et hors sujet sont rejoués par le contrôle du catalogue à chaque construction.
+- **Justification** : une source partagée (journal des changements, blog multi-produits) rattacherait sinon une annonce à tous les sujets qu'elle mentionne ; l'exemple à écarter du catalogue fourni (annonce Copilot classée GitHub Actions) devient un test.
+- **Alternatives écartées** : classement par l'IA — exclu par D-5 ; aucune règle — faux positifs dès qu'une source est partagée.
+- **Compromis** : chaque fiche à source partagée demande quelques exemples réels à collecter.
+- **ADR** : ADR-0044.
+
+### D4 — Statistiques recalculées chaque jour par une fonction privilégiée
+
+- **Statut** : [PROPOSITION]
+- **Choix** : table d'agrégats remplie par une tâche planifiée qui appelle une fonction `SECURITY DEFINER` appliquant le seuil.
+- **Justification** : la RLS empêche `argos_app` de compter les abonnements des autres comptes ; le seuil appliqué en base ne peut pas être contourné par l'API.
+- **Alternatives écartées** : comptage à la volée sous un rôle sans RLS — élargit les droits de l'application ; aucun compteur — contraire à D-3.
+- **Compromis** : indicateurs en retard d'au plus un jour.
+- **ADR** : non : décision locale, conforme à ADR-0016 et ADR-0035.
+
+## Risques
+
+- Identifiants endoflife.date erronés dans une fiche → synchronisation en erreur visible ; tâche 2.2 de vérification.
+- Catalogue trop pauvre au départ → dix sujets Développement, lots 2 et 3 ensuite.
+- Confusion entre suivi personnel et abonnement d'équipe → état « Inclus » explicite.
+
+## Écarts code / tests / specs / documentation
+
+- Rubriques `versions` et `fins-de-support` du profil `developpeur` non remplies par « Ma veille » : comblé pour les sujets suivis (PRF-15), ouvert pour les composants des projets.
+
+## Stratégie de vérification
+
+| Exigence / scénario | Niveau de test | Moyen de preuve | État |
+|---|---|---|---|
+| SUJ-01-S1 à S3 | unitaire | `ValidateurSujetsTest` | à écrire |
+| SUJ-02-S1, S2 | intégration | `SujetsResourceTest` | à écrire |
+| SUJ-02-S3 | unitaire IHM | decouvrir.spec.ts (à créer) (quatre mises en page) | à écrire |
+| SUJ-03-S1 à S3, SUJ-04-S1, S2 | intégration | `SujetsResourceTest` ; test de concurrence (deux suivis simultanés) | à écrire |
+| SUJ-05-S1 | intégration | `SujetsResourceTest` | à écrire |
+| SUJ-06-S1, S2 | intégration | `StatistiquesSujetsTest` (seuil appliqué en base) | à écrire |
+| SUJ-07-S1 | E2E | decouvrir.spec.ts (à créer) (aucune requête d'image externe) | à écrire |
+| SUJ-08-S1 | intégration | `SujetsResourceTest` (fiche retirée) | à écrire |
+| ABO-10-S1 à S3 | intégration | `SignauxAbonnementsTest` étendu ; `SubscriptionResourceTest` | à écrire |
+| PRF-15-S1 à S3 | intégration | `VeilleProfilsResourceTest` étendu | à écrire |
+| SUJ-09-S1 à S3 | unitaire | `ReglesSelectionSujetsTest` (exemples de chaque fiche rejoués) | à écrire |
+| SUJ-10-S1 | intégration | `VeilleProfilsResourceTest` (élément unique, motifs) | à écrire |
+| SUJ-11-S1 | intégration | `VeilleProfilsResourceTest` (distribution nommée) | à écrire |
+
+## Documentation durable impactée
+
+- Nouvelle fiche catalogue-sujets.md (à créer) ; registre des capacités de `/docs/specifications/README.md`.
+- `/docs/specifications/abonnements-veille.md` (filtre `SUJET`) et `/docs/specifications/profils-veille.md` (PRF-15).
+- `/docs/architecture/arc42/05-vue-blocs.md` (§5.3 responsabilités, §5.4 personnalisation) ; `/docs/architecture/diagrams/README.md` (DC-1 à DC-3).
+- Guide d'exploitation : rédiger et publier une fiche de sujet.
+- ADR-0044 et index.
+
+## Questions ouvertes
+
+- Q-1 et Q-2 de la proposition (identifiants endoflife.date, flux RSS officiels).

@@ -1,0 +1,70 @@
+# Tâches : suivre des entités du cinéma et des séries
+
+Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-09, SUJ-10). La section 1 forme le socle commun aux entités : une fois livrée, ce changement et `suivre-des-entites-musique` avancent en parallèle (décision DE-1).
+
+## 1. Socle des entités
+
+- [ ] 1.1 Module `entites` et arêtes `entites → catalog`, `entites → ingestion`, `api → entites` dans `ModuleBoundariesTest` — vérification : `ModuleBoundariesTest` passe
+- [ ] 1.2 Migration Flyway : `entite`, `entite_evenement` (unicité entité, pays, type), `entite_evenement_historique`, `entite_article`, `entite_signalement` — couvre ENT-01, INV-2 — vérification : migration appliquée par les tests d'intégration
+- [ ] 1.3 `RegistreEntites` : format `<source>:<identifiant>`, copie minimale, résolution — couvre ENT-01 — vérification : `RegistreEntitesTest` passe
+- [ ] 1.4 Filtre `ENTITE` et options dans `SubscriptionService` ; refus pour un abonnement d'équipe ou un identifiant mal formé — couvre ABO-11-S2, S3 — vérification : `SubscriptionResourceTest` passe
+- [ ] 1.5 Dépliage de `ENTITE` dans `SignauxAbonnements`, options appliquées, regroupement avec motifs — couvre ABO-11-S1, ENT-09-S1 — vérification : `SignauxAbonnementsTest` passe
+- [ ] 1.6 Fiches de médias `catalog/medias/*.json` (flux obligatoire, règle de sélection) et validateur — couvre ENT-08-S1 — vérification : `ValidateurMediasTest` passe
+- [ ] 1.7 Collecte des flux des médias, extrait borné à 300 caractères, mention « rapporté par » — couvre ENT-08-S2 — vérification : `CollecteEntitesTest` passe
+- [ ] 1.8 Rattachement des articles par deux indices, motifs listant les indices — couvre ENT-09-S1, S2 — vérification : `RattachementArticlesTest` passe
+- [ ] 1.9 Signalement « hors sujet » réservé à l'exploitant ; signalements versés aux exemples hors sujet de la règle du média — couvre ENT-09-S3 — vérification : `EntitesResourceTest` passe
+- [ ] 1.10 Fonction privilégiée des entités à collecter et comptage des univers et médias avec seuil de 5 — couvre ENT-10, ENT-11 — vérification : `EntitesResourceTest` passe
+- [ ] 1.11 `EntitesResource` : recherche, détail, suivre, ne plus suivre ; contrat OpenAPI — couvre ENT-02, ENT-03 — vérification : `EntitesResourceTest` et `ContratClientIhmTest` passent
+
+## 2. Profil culture
+
+- [ ] 2.1 Manifeste `catalog/profils/culture.json` : rubriques `actualites`, `sorties`, `disponibilites` — couvre PRF-16 — vérification : `ValidateurManifeste` accepte le manifeste
+- [ ] 2.2 Rubriques du profil dans « Ma veille », attribution TMDB et JustWatch — couvre PRF-16-S1, S2 — vérification : `VeilleProfilsResourceTest` passe
+- [ ] 2.3 Activation du profil `culture` au premier suivi d'une entité — couvre ENT-03-S1 — vérification : `EntitesResourceTest` passe
+
+## 3. Connecteur TMDB
+
+- [ ] 3.1 `ClientTmdb` : recherche multiple, détails, crédits combinés, dates de sortie, fournisseurs de visionnage ; clé en secret ; débit borné ; santé de la source — couvre ENT-02 — vérification : test du client contre réponses enregistrées
+- [ ] 3.2 Collecte planifiée une fois par entité suivie ; événements par pays et type, historique des reports, états — couvre ENT-05, ENT-10-S1 — vérification : `CollecteEntitesTest` passe
+- [ ] 3.3 Disponibilités « repéré le » à la première observation, attribution JustWatch — couvre ENT-06 — vérification : `CollecteEntitesTest` passe
+- [ ] 3.4 Filtre par fonction sur les crédits combinés — couvre ENT-07 — vérification : `EvenementsEntitesTest` passe
+- [ ] 3.5 Liens de bandes-annonces : vérifier ce que TMDB fournit et trancher Q-2 avec le porteur du projet — vérification : décision notée dans la proposition
+
+## 4. Univers et médias de départ
+
+- [ ] 4.1 Proposer au porteur du projet une liste de médias cinéma qui publient un flux RSS, vérifié un par un ; fiches des médias retenus (question Q-1) — vérification : liste validée, collecte sans erreur
+- [ ] 4.2 Fiches `catalog/univers/*.json` : Marvel (MCU), Marvel (toutes adaptations), DC, Star Wars, Star Trek, Alien, Le Seigneur des anneaux ; validateur — couvre ENT-04 — vérification : `ValidateurUniversTest` passe et Argos démarre avec les sept univers
+
+## 5. IHM
+
+- [ ] 5.1 Recherche d'entités dans « Découvrir », indice de désambiguïsation, mention de recherche externe indisponible — couvre ENT-02 — vérification : test unitaire IHM
+- [ ] 5.2 Vignette d'entité et panneau d'options (types, territoire, fonctions) dans les quatre mises en page — couvre ENT-03 — vérification : test unitaire IHM
+- [ ] 5.3 Mentions TMDB et JustWatch ; aucune image externe — couvre ENT-10-S2 — vérification : entites.spec.ts (à créer)
+
+## 6. Documentation
+
+- [ ] 6.1 Fiche entites-suivies.md (à créer), fiches `abonnements-veille` et `profils-veille`, arc42 §5, inventaire des diagrammes, guide d'exploitation — vérification : `node scripts/verifier-docs.mjs` passe
+
+## Matrice de traçabilité
+
+| Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
+|---|---|---|---|---|---|
+| ENT-01 | S1, S2 | Modèle de domaine / DC-2 ; D1 | 1.2, 1.3 | `RegistreEntitesTest` | à écrire |
+| ENT-02 | S1, S2 | Contrats d'interface ; Gestion des erreurs | 1.11, 3.1, 5.1 | `EntitesResourceTest` | à écrire |
+| ENT-03 | S1 à S3 | Traitements / DC-3 | 1.11, 2.3, 5.2 | `EntitesResourceTest` | à écrire |
+| ENT-04 | S1, S2 | D2 / DC-2 | 4.2, 1.5 | `ValidateurUniversTest` ; `SignauxAbonnementsTest` | à écrire |
+| ENT-05 | S1, S2 | États / DC-4 | 3.2 | `CollecteEntitesTest` | à écrire |
+| ENT-06 | S1 | Traitements | 3.3 | `CollecteEntitesTest` | à écrire |
+| ENT-07 | S1 | Traitements | 3.4 | `EvenementsEntitesTest` | à écrire |
+| ENT-08 | S1, S2 | D3 | 1.6, 1.7 | `ValidateurMediasTest` ; `CollecteEntitesTest` | à écrire |
+| ENT-09 | S1 à S3 | D4 | 1.5, 1.8, 1.9 | `RattachementArticlesTest` ; `EntitesResourceTest` | à écrire |
+| ENT-10 | S1, S2 | Performance ; Sécurité | 1.10, 3.2, 5.3 | `CollecteEntitesTest` ; E2E | à écrire |
+| ENT-11 | S1, S2 | Sécurité et isolation | 1.10 | `EntitesResourceTest` | à écrire |
+| ABO-11 | S1 à S3 | D1 / DC-3 | 1.4, 1.5 | `SubscriptionResourceTest` ; `SignauxAbonnementsTest` | à écrire |
+| PRF-16 | S1, S2 | Composants / DC-1 | 2.1, 2.2 | `VeilleProfilsResourceTest` | à écrire |
+
+## Workflow follow-up
+
+- Basculer dans les fiches durables les statuts [PROPOSITION] en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues.
+- Archiver le changement uniquement sur demande explicite, après revue, et après l'archivage de `suivre-des-sujets`.
+- Après archivage, vérifier que la section Purpose de la spec principale `entites-suivies` contient le lien vers la fiche durable, puis exécuter node scripts/verifier-docs.mjs.
