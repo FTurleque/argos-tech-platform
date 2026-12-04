@@ -62,31 +62,63 @@ function faitsDeSourceAttendus(source) {
   return attendus
 }
 
-/** Faits attendus d'un élément du modèle, indépendants de toute mise en page. */
-function faitsAttendus(element) {
-  const attendus = {
-    'champ:type': [element.type.libelle],
-    'champ:titre': [element.titre],
-    'mention:source': [
-      element.mentions.source.nom + (/^https?:\/\//i.test(element.mentions.source.url ?? '') ? ' (nouvelle fenêtre)' : ''),
-    ],
-  }
+/** Libellé attendu de la source : un lien http(s) annonce qu'il ouvre une nouvelle fenêtre. */
+function sourceAttendue(source) {
+  return source.nom + (/^https?:\/\//i.test(source.url ?? '') ? ' (nouvelle fenêtre)' : '')
+}
+
+/** Champs attendus seulement quand l'élément les porte : rubriques, gravité, résumé et action. */
+function champsFacultatifsAttendus(element) {
+  const attendus = {}
   if (element.rubriques.length) attendus['champ:rubrique'] = element.rubriques.map((rubrique) => rubrique.libelle)
   if (element.gravite) attendus['champ:gravite'] = [element.gravite.libelle]
   if (element.resume) attendus['champ:resume'] = [element.resume]
   if (element.action) attendus['champ:action'] = [element.action]
-  Object.assign(attendus, faitsDeSourceAttendus(element.faits))
-  if (element.projets.length) attendus['champ:projet'] = element.projets.map((projet) => projet.nom)
-  else attendus['champ:sans-projet'] = ['aucun projet visible']
-  const niveaux = element.projets.filter((projet) => projet.niveau).map((projet) => projet.niveau.libelle)
-  if (niveaux.length) attendus['champ:niveau'] = niveaux
-  if (element.mentions.niveauConfiance) attendus['mention:confiance'] = [element.mentions.niveauConfiance.libelle]
-  if (element.mentions.resumeProduitParIA) attendus['mention:ia'] = ["produit par l'IA, à vérifier à la source"]
-  if (element.mentions.validation) attendus['mention:validation'] = [element.mentions.validation]
-  if (element.mentions.origines.length) attendus['mention:origine'] = [element.mentions.origines.join(' · ')]
-  if (element.mentions.attribution) attendus['mention:attribution'] = [element.mentions.attribution]
-  if (element.mentions.gardeFous.length) attendus['mention:garde-fou'] = [...element.mentions.gardeFous]
   return attendus
+}
+
+/** Champs attendus pour les projets concernés, ou la mention qu'aucun n'est visible. */
+function champsDeProjetsAttendus(projets) {
+  const attendus = {}
+  if (projets.length) attendus['champ:projet'] = projets.map((projet) => projet.nom)
+  else attendus['champ:sans-projet'] = ['aucun projet visible']
+  const niveaux = projets.filter((projet) => projet.niveau).map((projet) => projet.niveau.libelle)
+  if (niveaux.length) attendus['champ:niveau'] = niveaux
+  return attendus
+}
+
+/** Mentions attendues en plus de la source, chacune seulement quand l'élément la porte. */
+function mentionsFacultativesAttendues(mentions) {
+  const attendues = {}
+  if (mentions.niveauConfiance) attendues['mention:confiance'] = [mentions.niveauConfiance.libelle]
+  if (mentions.resumeProduitParIA) attendues['mention:ia'] = ["produit par l'IA, à vérifier à la source"]
+  if (mentions.validation) attendues['mention:validation'] = [mentions.validation]
+  if (mentions.origines.length) attendues['mention:origine'] = [mentions.origines.join(' · ')]
+  if (mentions.attribution) attendues['mention:attribution'] = [mentions.attribution]
+  if (mentions.gardeFous.length) attendues['mention:garde-fou'] = [...mentions.gardeFous]
+  return attendues
+}
+
+/** Faits attendus d'un élément du modèle, indépendants de toute mise en page. */
+function faitsAttendus(element) {
+  return {
+    'champ:type': [element.type.libelle],
+    'champ:titre': [element.titre],
+    'mention:source': [sourceAttendue(element.mentions.source)],
+    ...champsFacultatifsAttendus(element),
+    ...faitsDeSourceAttendus(element.faits),
+    ...champsDeProjetsAttendus(element.projets),
+    ...mentionsFacultativesAttendues(element.mentions),
+  }
+}
+
+/** Chaque article de la mise en page « classique » porte les faits attendus de l'élément de même rang. */
+function verifierFaitsAttendus(elements, reference) {
+  elements.forEach((element, position) => {
+    for (const [cle, valeurs] of Object.entries(faitsAttendus(element))) {
+      assert.deepEqual(reference[position][cle], valeurs, `classique, élément ${element.identifiant}, ${cle}`)
+    }
+  })
 }
 
 test('AFF-02 : chaque mise en page restitue tous les éléments, une fois chacun, dans l’ordre reçu', () => {
@@ -99,53 +131,61 @@ test('AFF-02 : chaque mise en page restitue tous les éléments, une fois chacun
 
 test('AFF-02 : mêmes faits, mêmes liens et mêmes mentions dans les quatre mises en page', () => {
   const reference = articles(html.classique).map(faits)
-  rendu.veilleApercu.elements.forEach((element, position) => {
-    const attendus = faitsAttendus(element)
-    for (const [cle, valeurs] of Object.entries(attendus)) {
-      assert.deepEqual(reference[position][cle], valeurs, `classique, élément ${element.identifiant}, ${cle}`)
-    }
-  })
+  verifierFaitsAttendus(rendu.veilleApercu.elements, reference)
   for (const id of IDENTIFIANTS.slice(1)) {
     assert.deepEqual(articles(html[id]).map(faits), reference, `${id} diffère de classique`)
   }
 })
 
+/** Fiche de `/me/veille` au contenu hostile : balises dans le titre et l'extrait, lien `javascript:`. */
+const FICHE_RECUE = {
+  type: 'FICHE_REGLEMENTAIRE', id: 'f1', source: 'JORF', identifiant: 'JORFTEXT000001', titre: 'Décret <b>relatif</b> à la paie',
+  resume: 'Résumé de la fiche.', gravite: null, date: '2026-11-02T00:00:00Z', dateEffet: '2027-01-01',
+  lien: 'javascript:alert(1)', profils: ['expert-metier'],
+  rubriques: [{ profil: 'expert-metier', identifiant: 'reglementation', libelle: 'Réglementation' }],
+  gardeFous: ['Les fiches informent ; elles ne constituent pas un avis juridique.'],
+  mentionValidation: "validée par l'expert métier", projets: [], abonnements: [],
+  mentionIa: "produit par l'IA", mentionSource: 'Source : DILA, Licence Ouverte 2.0.',
+  faits: { extrait: 'Notice : <b>le décret</b> fixe le taux.', paquets: [], autresPaquets: 0, action: null },
+}
+
+/** Avis de `/me/veille` retenu par un abonnement, sur deux projets de même nom. */
+const AVIS_RECU = {
+  type: 'AVIS_SECURITE', id: 'a1', source: 'OSV', identifiant: 'GHSA-1', titre: 'Avis retenu par un abonnement',
+  resume: null, gravite: 'CRITICAL', date: '2026-11-10T00:00:00Z', dateEffet: null, lien: 'https://osv.dev/GHSA-1',
+  profils: [], rubriques: [], gardeFous: [], mentionValidation: null,
+  projets: [{ projetId: 'p1', projet: 'Paie', niveau: 'EXACT' }, { projetId: 'p2', projet: 'Paie', niveau: 'PROBABLE' }],
+  abonnements: ['abo'], mentionIa: null, mentionSource: null,
+  faits: {
+    extrait: 'Une faille dans la bibliothèque.', autresPaquets: 2, action: 'Mettre org.exemple:lib à la version 2.0.0.',
+    paquets: [{
+      paquet: 'org.exemple:lib', ecosysteme: 'Maven',
+      plages: { montrees: [{ depuis: null, avant: '2.0.0', jusqua: null }], autres: 0 },
+      versions: { montrees: [], autres: 0 }, corrigees: { montrees: ['2.0.0'], autres: 0 },
+      sansCorrectif: { montrees: [], autres: 0 },
+    }],
+  },
+}
+
+/** Contenu externe d'une page : échappé, présenté comme une citation, et sans lien non http. */
+function verifierContenuExterne(page, id) {
+  assert.doesNotMatch(page, /data-exemple/, id)
+  assert.doesNotMatch(page, /<b>relatif/, `${id} : titre externe échappé`)
+  assert.doesNotMatch(page, /<b>le décret/, `${id} : extrait externe échappé (PRF-11-S4)`)
+  assert.match(texte(page), /Extrait de la source :/, `${id} : l’extrait est présenté comme une citation`)
+  for (const article of articles(page)) {
+    assert.match(texte(/<div[^>]*data-a-savoir[\s\S]*/.exec(article)?.[0] ?? ''), /^À savoir/, `${id} : rubrique « À savoir »`)
+  }
+  assert.doesNotMatch(page, /href="javascript:/, `${id} : lien non http refusé`)
+}
+
 test('AFF-02 : la veille réelle de /me/veille, transposée, garde ses faits et ses mentions dans les quatre mises en page', async () => {
-  const fiche = {
-    type: 'FICHE_REGLEMENTAIRE', id: 'f1', source: 'JORF', identifiant: 'JORFTEXT000001', titre: 'Décret <b>relatif</b> à la paie',
-    resume: 'Résumé de la fiche.', gravite: null, date: '2026-11-02T00:00:00Z', dateEffet: '2027-01-01',
-    lien: 'javascript:alert(1)', profils: ['expert-metier'],
-    rubriques: [{ profil: 'expert-metier', identifiant: 'reglementation', libelle: 'Réglementation' }],
-    gardeFous: ['Les fiches informent ; elles ne constituent pas un avis juridique.'],
-    mentionValidation: "validée par l'expert métier", projets: [], abonnements: [],
-    mentionIa: "produit par l'IA", mentionSource: 'Source : DILA, Licence Ouverte 2.0.',
-    faits: { extrait: 'Notice : <b>le décret</b> fixe le taux.', paquets: [], autresPaquets: 0, action: null },
-  }
-  const avis = {
-    type: 'AVIS_SECURITE', id: 'a1', source: 'OSV', identifiant: 'GHSA-1', titre: 'Avis retenu par un abonnement',
-    resume: null, gravite: 'CRITICAL', date: '2026-11-10T00:00:00Z', dateEffet: null, lien: 'https://osv.dev/GHSA-1',
-    profils: [], rubriques: [], gardeFous: [], mentionValidation: null,
-    projets: [{ projetId: 'p1', projet: 'Paie', niveau: 'EXACT' }, { projetId: 'p2', projet: 'Paie', niveau: 'PROBABLE' }],
-    abonnements: ['abo'], mentionIa: null, mentionSource: null,
-    faits: {
-      extrait: 'Une faille dans la bibliothèque.', autresPaquets: 2, action: 'Mettre org.exemple:lib à la version 2.0.0.',
-      paquets: [{
-        paquet: 'org.exemple:lib', ecosysteme: 'Maven',
-        plages: { montrees: [{ depuis: null, avant: '2.0.0', jusqua: null }], autres: 0 },
-        versions: { montrees: [], autres: 0 }, corrigees: { montrees: ['2.0.0'], autres: 0 },
-        sansCorrectif: { montrees: [], autres: 0 },
-      }],
-    },
-  }
-  const veille = veilleAffichee({ profilsActifs: ['expert-metier'], items: [fiche, avis], page: 0, size: 50, total: 2 })
+  const items = [FICHE_RECUE, AVIS_RECU]
+  const veille = veilleAffichee({ profilsActifs: ['expert-metier'], items, page: 0, size: 50, total: 2 })
   const pages = {}
   for (const id of IDENTIFIANTS) pages[id] = await rendu.rendre(id, veille)
   const reference = articles(pages.classique).map(faits)
-  veille.elements.forEach((element, position) => {
-    for (const [cle, valeurs] of Object.entries(faitsAttendus(element))) {
-      assert.deepEqual(reference[position][cle], valeurs, `classique, élément ${element.identifiant}, ${cle}`)
-    }
-  })
+  verifierFaitsAttendus(veille.elements, reference)
   assert.deepEqual(reference[0]['mention:attribution'], ['Source : DILA, Licence Ouverte 2.0.'])
   assert.deepEqual(reference[0]['mention:ia'], ["produit par l'IA, à vérifier à la source"])
   assert.deepEqual(reference[1]['mention:origine'], ['Abonnement personnel'])
@@ -154,14 +194,7 @@ test('AFF-02 : la veille réelle de /me/veille, transposée, garde ses faits et 
   assert.deepEqual(reference[1]['champ:action'], ['Mettre org.exemple:lib à la version 2.0.0.'])
   for (const id of IDENTIFIANTS) {
     assert.deepEqual(articles(pages[id]).map(faits), reference, `${id} diffère de classique`)
-    assert.doesNotMatch(pages[id], /data-exemple/, id)
-    assert.doesNotMatch(pages[id], /<b>relatif/, `${id} : titre externe échappé`)
-    assert.doesNotMatch(pages[id], /<b>le décret/, `${id} : extrait externe échappé (PRF-11-S4)`)
-    assert.match(texte(pages[id]), /Extrait de la source :/, `${id} : l’extrait est présenté comme une citation`)
-    for (const article of articles(pages[id])) {
-      assert.match(texte(/<div[^>]*data-a-savoir[\s\S]*/.exec(article)?.[0] ?? ''), /^À savoir/, `${id} : rubrique « À savoir »`)
-    }
-    assert.doesNotMatch(pages[id], /href="javascript:/, `${id} : lien non http refusé`)
+    verifierContenuExterne(pages[id], id)
   }
 })
 
@@ -232,24 +265,32 @@ test('RGAA 9.1 : hiérarchie de titres sans saut, à partir du niveau demandé',
   }
 })
 
+/** La racine et chaque article sont nommés par un titre de la page, et aucun identifiant n'est répété. */
+function verifierNomsAccessibles(page, id) {
+  const idsDeTitres = new Set([...page.matchAll(/<h[1-6]\b[^>]*\bid="([^"]+)"/g)].map((correspondance) => correspondance[1]))
+  const racine = /^<section\b[^>]*aria-labelledby="([^"]+)"/.exec(page)
+  assert.ok(racine && idsDeTitres.has(racine[1]), `${id} : la racine est une région nommée par un titre`)
+  for (const article of articles(page)) {
+    const nom = /aria-labelledby="([^"]+)"/.exec(article)
+    assert.ok(nom && idsDeTitres.has(nom[1]), `${id} : article sans nom accessible`)
+  }
+  const identifiants = [...page.matchAll(/\bid="([^"]+)"/g)].map((correspondance) => correspondance[1])
+  assert.equal(new Set(identifiants).size, identifiants.length, `${id} : identifiants en double`)
+}
+
+/** Les éléments sont les items d'une liste ; aucune balise de liste n'a d'autre enfant que `<li>`. */
+function verifierListes(page, id) {
+  assert.equal(page.match(/<li\b[^>]*>(?:<!--\[-->)?<article\b/g)?.length, rendu.veilleApercu.elements.length, id)
+  for (const liste of page.matchAll(/<(ul|ol)\b[^>]*>((?:<!--[\s\S]*?-->)*)<(\w+)/g)) {
+    assert.equal(liste[3], 'li', `${id} : <${liste[1]}> contient <${liste[3]}>`)
+  }
+  assert.ok(page.match(/role="list"/g).length >= 2, `${id} : listes sans puce restituées comme listes`)
+}
+
 test('RGAA 9.2, 9.3 : région nommée par le titre principal, articles nommés par leur titre, listes structurées', () => {
   for (const id of IDENTIFIANTS) {
-    const page = html[id]
-    const ids = new Set([...page.matchAll(/<h[1-6]\b[^>]*\bid="([^"]+)"/g)].map((correspondance) => correspondance[1]))
-    const racine = /^<section\b[^>]*aria-labelledby="([^"]+)"/.exec(page)
-    assert.ok(racine && ids.has(racine[1]), `${id} : la racine est une région nommée par un titre`)
-    for (const article of articles(page)) {
-      const nom = /aria-labelledby="([^"]+)"/.exec(article)
-      assert.ok(nom && ids.has(nom[1]), `${id} : article sans nom accessible`)
-    }
-    const identifiants = [...page.matchAll(/\bid="([^"]+)"/g)].map((correspondance) => correspondance[1])
-    assert.equal(new Set(identifiants).size, identifiants.length, `${id} : identifiants en double`)
-    // Les éléments sont les items d'une liste ; aucune balise de liste n'a d'autre enfant que <li>.
-    assert.equal(page.match(/<li\b[^>]*>(?:<!--\[-->)?<article\b/g)?.length, rendu.veilleApercu.elements.length, id)
-    for (const liste of page.matchAll(/<(ul|ol)\b[^>]*>((?:<!--[\s\S]*?-->)*)<(\w+)/g)) {
-      assert.equal(liste[3], 'li', `${id} : <${liste[1]}> contient <${liste[3]}>`)
-    }
-    assert.ok(page.match(/role="list"/g).length >= 2, `${id} : listes sans puce restituées comme listes`)
+    verifierNomsAccessibles(html[id], id)
+    verifierListes(html[id], id)
   }
 })
 
