@@ -75,11 +75,11 @@ function lireReglagesPoste() {
   return avecAdresses;
 }
 
-function showMainWindow() {
+function afficherFenetrePrincipale() {
   canaux.afficherFenetre(mainWindow);
 }
 
-function registerUiProtocol() {
+function enregistrerProtocoleIhm() {
   const csp = contentSecurityPolicy(API_URL, OIDC_URL);
   protocol.handle(SCHEME, async (request) => {
     const file = resolveUiFile(request.url, UI_DIR);
@@ -92,6 +92,14 @@ function registerUiProtocol() {
       headers: { 'Content-Type': mimeType(file), 'Content-Security-Policy': csp },
     });
   });
+}
+
+/**
+ * Notification du système portant l'icône d'ARGOS ; l'appelant branche le clic et l'affiche.
+ * @param {{title: string, body: string}} contenu
+ */
+function creerNotificationSysteme({ title, body }) {
+  return new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') });
 }
 
 /**
@@ -110,7 +118,7 @@ function ouvrirExterne(url) {
   return shell.openExternal(url);
 }
 
-function createWindow() {
+function creerFenetre() {
   const fenetre = new BrowserWindow(optionsFenetre({
     preload: path.join(__dirname, 'preload.js'),
     icone: path.join(ASSETS, 'icon.png'),
@@ -178,7 +186,7 @@ function ouvrirAlerte(id) {
 function construireMenu() {
   if (!tray) return;
   tray.setContextMenu(Menu.buildFromTemplate([
-    { label: 'Ouvrir ARGOS', click: showMainWindow },
+    { label: 'Ouvrir ARGOS', click: afficherFenetrePrincipale },
     { label: libelleCompteur(poste.compteur()), enabled: false },
     { type: 'separator' },
     {
@@ -199,11 +207,11 @@ function construireMenu() {
   ]));
 }
 
-function createTray() {
+function creerZoneNotification() {
   tray = new Tray(nativeImage.createFromPath(path.join(ASSETS, 'tray.png')));
   tray.setToolTip(poste.infobulle());
   construireMenu();
-  tray.on('click', showMainWindow);
+  tray.on('click', afficherFenetrePrincipale);
 }
 
 /**
@@ -242,7 +250,7 @@ function lireConfiguration() {
 function creerServices() {
   poste = creerPoste({
     notificationsSupportees: () => Notification.isSupported(),
-    creerNotification: ({ title, body }) => new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') }),
+    creerNotification: creerNotificationSysteme,
     reglages: () => reglages,
     enregistrerReglages,
     afficherCompteur: () => {
@@ -259,7 +267,7 @@ function creerServices() {
     http,
     ouvrirNavigateur: (url) => shell.openExternal(url),
     emetteur: OIDC_URL,
-    afficherFenetre: showMainWindow,
+    afficherFenetre: afficherFenetrePrincipale,
   });
 
   // Seule la fenêtre principale peut parler au processus principal (canaux.js).
@@ -269,8 +277,8 @@ function creerServices() {
     poste,
     notifier: ({ title, body }) => {
       if (!Notification.isSupported()) return false;
-      const notification = new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') });
-      notification.on('click', showMainWindow);
+      const notification = creerNotificationSysteme({ title, body });
+      notification.on('click', afficherFenetrePrincipale);
       notification.show();
       return true;
     },
@@ -292,7 +300,7 @@ function creerAnnonceVersions() {
     chargerMiseAJour: () => require('electron-updater').autoUpdater,
     notifier: ({ title, body }, surClic) => {
       if (!Notification.isSupported()) return;
-      const notification = new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') });
+      const notification = creerNotificationSysteme({ title, body });
       notification.on('click', surClic);
       notification.show();
     },
@@ -306,7 +314,7 @@ function creerAnnonceVersions() {
 
 /** Événements de l'application, puis fenêtre et zone de notification une fois Electron prêt. */
 function brancherApplication() {
-  app.on('second-instance', showMainWindow);
+  app.on('second-instance', afficherFenetrePrincipale);
   app.on('before-quit', () => { quitting = true; connexion.fermer(); });
   // La fenêtre se masque au lieu de se fermer : l'application reste dans la zone de notification.
   app.on('window-all-closed', () => {});
@@ -317,10 +325,10 @@ function brancherApplication() {
     appliquerDemarrage(); // désactivé par défaut (Q-2)
     // Seules les notifications sont accordées à la page (fenetre.js).
     session.defaultSession.setPermissionRequestHandler(gestionnairePermissions);
-    if (!DEV) registerUiProtocol();
-    createWindow();
-    createTray();
-    app.on('activate', showMainWindow);
+    if (!DEV) enregistrerProtocoleIhm();
+    creerFenetre();
+    creerZoneNotification();
+    app.on('activate', afficherFenetrePrincipale);
     miseAJour.demarrer();
   });
 }
