@@ -40,7 +40,7 @@
 - INV-1 : un élément paraît une fois dans la veille, et dans un seul thème.
 - INV-2 : le total d'un thème est le nombre d'éléments atteignables par ses pages ; le total par priorité est celui de PRF-10.
 - INV-3 : un résumé IA ne remplace jamais un fait.
-- INV-4 : l'action « mettre à jour » un paquet n'existe que si un projet visible l'utilise et si la source donne une version corrigée pour tout ce qu'elle en déclare touché.
+- INV-4 : une action sur un paquet n'existe que si un projet visible l'utilise et si la source donne une version corrigée pour tout ce qu'elle en déclare touché. Elle demande la mise à jour si la règle de corrélation établit qu'une version utilisée est touchée ; à défaut, la vérification de la version si cette règle ne peut pas conclure pour l'une d'elles ; aucune action si toutes les versions utilisées sont hors d'atteinte.
 
 ## Traitements et interactions
 

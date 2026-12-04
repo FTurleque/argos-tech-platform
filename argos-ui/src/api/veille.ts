@@ -101,7 +101,7 @@ export interface FaitsElementVeille {
   paquets: PaquetTouche[]
   /** Nombre de paquets touchés non détaillés. */
   autresPaquets: number
-  /** Mise à jour à faire : paquet utilisé, avec une version corrigée pour tout ce que la source déclare touché. */
+  /** Mise à jour ou vérification de version : paquet utilisé, corrigé pour tout ce que la source déclare touché. */
   action: string | null
 }
 

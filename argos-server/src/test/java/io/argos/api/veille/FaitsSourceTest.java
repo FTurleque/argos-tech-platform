@@ -4,7 +4,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
 import java.util.stream.Stream;
@@ -19,7 +21,7 @@ import io.argos.api.veille.VeilleProfilsResource.VersionsVue;
 import io.argos.signal.AffectedPackage;
 import io.argos.signal.AffectedPackage.VersionRange;
 
-/** Faits d'un avis : paquets, versions affectées et corrigées, action (PRF-11-S1, S2, S5, S6, S8 à S10). */
+/** Faits d'un avis : paquets, versions affectées et corrigées, action (PRF-11-S1, S2, S5, S6, S8 à S11). */
 class FaitsSourceTest {
 
     private static final BornesFaits BORNES = new BornesFaits(400, 5, 10);
@@ -37,10 +39,15 @@ class FaitsSourceTest {
         return "pkg:maven/org.exemple/" + nom;
     }
 
+    /** Paquets utilisés par un projet visible ; des deux versions données, une au moins est touchée par les avis de test. */
+    private static Map<String, Set<String>> utilisesEnVersionTouchee(Stream<String> cles) {
+        return cles.distinct().collect(Collectors.toMap(Function.identity(), cle -> Set.of("1.0", "2.1")));
+    }
+
     /** Faits d'un avis dont tous les paquets sont utilisés par un projet visible. */
     private static FaitsVue faits(AffectedPackage... paquets) {
         return FaitsSource.avis("Avis de test.", List.of(paquets),
-                Stream.of(paquets).map(AffectedPackage::packageKey).collect(Collectors.toSet()), BORNES);
+                utilisesEnVersionTouchee(Stream.of(paquets).map(AffectedPackage::packageKey)), BORNES);
     }
 
     private static PaquetVue premier(AffectedPackage... paquets) {
@@ -107,7 +114,8 @@ class FaitsSourceTest {
 
     @Test
     void prf11S5PaquetsDesProjetsVisiblesSeulsDetailles() {
-        FaitsVue faits = FaitsSource.avis(null, septPaquets(), Set.of("pkg:maven/org.exemple/lib6"), BORNES);
+        FaitsVue faits = FaitsSource.avis(null, septPaquets(),
+                utilisesEnVersionTouchee(Stream.of(cle("lib6"))), BORNES);
 
         assertEquals(List.of("org.exemple:lib6"), noms(faits));
         assertEquals(6, faits.autresPaquets());
@@ -116,7 +124,8 @@ class FaitsSourceTest {
 
     @Test
     void sansPaquetUtiliseCinqPaquetsDeLAvisSansAction() {
-        FaitsVue faits = FaitsSource.avis(null, septPaquets(), Set.of(cle("absent")), BORNES);
+        FaitsVue faits = FaitsSource.avis(null, septPaquets(),
+                utilisesEnVersionTouchee(Stream.of(cle("absent"))), BORNES);
 
         assertEquals(List.of("org.exemple:lib1", "org.exemple:lib2", "org.exemple:lib3", "org.exemple:lib4",
                 "org.exemple:lib5"), noms(faits));
@@ -126,7 +135,8 @@ class FaitsSourceTest {
 
     @Test
     void auPlusCinqPaquetsUtilises() {
-        Set<String> utilises = Set.copyOf(IntStream.rangeClosed(2, 7).mapToObj(rang -> cle("lib" + rang)).toList());
+        Map<String, Set<String>> utilises = utilisesEnVersionTouchee(
+                IntStream.rangeClosed(2, 7).mapToObj(rang -> cle("lib" + rang)));
 
         FaitsVue faits = FaitsSource.avis(null, septPaquets(), utilises, BORNES);
 
@@ -226,9 +236,64 @@ class FaitsSourceTest {
         assertEquals("pkg:npm/exemple", paquetVu.paquet());
     }
 
+    /** Version d'un composant impacté que l'inventaire ne donne pas. */
+    private static final String INCONNUE = "";
+
+    /** Action d'un avis dont le paquet « veille » est utilisé dans les versions données. */
+    private static String actionPourVersions(Set<String> versionsUtilisees, VersionRange... plages) {
+        return FaitsSource.avis(null, List.of(paquet("veille", plages)), Map.of(cle("veille"), versionsUtilisees), BORNES)
+                .action();
+    }
+
+    @Test
+    void prf11S11VersionUtiliseeInconnueConsigneDeVerification() {
+        assertEquals("Vérifier la version de org.exemple:veille : corrigée en 1.3.0.",
+                actionPourVersions(Set.of(INCONNUE), plage("0", "1.3.0")));
+    }
+
+    @Test
+    void prf11S11VersionUtiliseeIllisibleConsigneDeVerification() {
+        assertEquals("Vérifier la version de org.exemple:veille : corrigée en 1.3.0.",
+                actionPourVersions(Set.of("release-candidate"), plage("0", "1.3.0")));
+    }
+
+    @Test
+    void prf11S11PlusieursVersionsCorrigeesAVerifier() {
+        assertEquals("Vérifier la version de org.exemple:veille : corrigée en 2.12.4 ou 2.15.0, selon la branche.",
+                actionPourVersions(Set.of(INCONNUE), plage("2.0.0", "2.12.4"), plage("2.13.0", "2.15.0")));
+    }
+
+    @Test
+    void prf11S11VersionsCorrigeesNonDetailleesComptees() {
+        VersionRange[] branches = IntStream.rangeClosed(1, 12)
+                .mapToObj(rang -> plage(rang + ".0", rang + ".9"))
+                .toArray(VersionRange[]::new);
+
+        assertEquals("Vérifier la version de org.exemple:veille : corrigée en 3.9 ou 4.9 ou 5.9 ou 6.9 ou 7.9 ou 8.9 ou 9.9"
+                + " ou 10.9 ou 11.9 ou 12.9, ou l'une de 2 autres, selon la branche.",
+                actionPourVersions(Set.of(INCONNUE), branches));
+    }
+
+    @Test
+    void versionsLisiblesToutesHorsDAtteinteSansAction() {
+        assertNull(actionPourVersions(Set.of("2.0.0"), plage("0", "1.3.0")));
+    }
+
+    @Test
+    void versionInconnueACoteDUneVersionHorsDAtteinteAVerifier() {
+        assertEquals("Vérifier la version de org.exemple:veille : corrigée en 1.3.0.",
+                actionPourVersions(Set.of(INCONNUE, "2.0.0"), plage("0", "1.3.0")));
+    }
+
+    @Test
+    void uneVersionToucheeParmiPlusieursSuffitALaMiseAJour() {
+        assertEquals("Mettre org.exemple:veille à la version 1.3.0.",
+                actionPourVersions(Set.of("release-candidate", "1.2.0"), plage("0", "1.3.0")));
+    }
+
     @Test
     void avisSansPaquetNiTexte() {
-        assertEquals(new FaitsVue(null, List.of(), 0, null), FaitsSource.avis(null, List.of(), Set.of(), BORNES));
+        assertEquals(new FaitsVue(null, List.of(), 0, null), FaitsSource.avis(null, List.of(), Map.of(), BORNES));
     }
 
     @Test

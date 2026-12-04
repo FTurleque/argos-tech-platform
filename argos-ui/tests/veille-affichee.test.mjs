@@ -128,10 +128,18 @@ test('élément d’un profil et d’un abonnement : origines profil puis abonne
   assert.equal(element.action, null)
 })
 
+test('chaque niveau d’impact du contrat a son libellé', () => {
+  const contrat = JSON.parse(readFileSync(new URL('../src/api/openapi.json', import.meta.url), 'utf8'))
+  const projets = contrat.components.schemas.Level.enum.map((niveau) => ({ projetId: niveau, projet: niveau, niveau }))
+  const element = elementAffiche(avis('x', { projets }))
+  assert.deepEqual(element.projets.map((projet) => projet.niveau.libelle),
+    ['correspondance exacte', 'correspondance probable', 'à vérifier'])
+})
+
 test('repli de forme : titre absent, projet sans nom, niveau inconnu, type inconnu', () => {
-  const element = elementAffiche(avis('x', { titre: null, projets: [{ projetId: 'p9', projet: null, niveau: 'A_VERIFIER' }] }))
+  const element = elementAffiche(avis('x', { titre: null, projets: [{ projetId: 'p9', projet: null, niveau: 'NOUVEAU' }] }))
   assert.equal(element.titre, 'GHSA-x')
-  assert.deepEqual(element.projets, [{ nom: 'p9', niveau: { code: 'A_VERIFIER', libelle: 'a_verifier' } }])
+  assert.deepEqual(element.projets, [{ nom: 'p9', niveau: { code: 'NOUVEAU', libelle: 'nouveau' } }])
   assert.deepEqual(nature('AUTRE'), { code: 'actualite', libelle: 'AUTRE' })
   assert.equal(gravite(null), null)
   assert.deepEqual(gravite('critical'), { code: 'critique', libelle: 'critique' })

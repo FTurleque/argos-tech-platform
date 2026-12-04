@@ -2,6 +2,8 @@ package io.argos.api.veille;
 
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -227,14 +229,21 @@ class CompositionVeille {
                 .map(impact -> new ProjetVue(impact.projectId(), impact.projectName(), impact.level()))
                 .distinct()
                 .toList();
-        Set<String> paquetsUtilises = impactsDeLAvis.stream()
-                .map(impact -> PackageKey.parse(impact.componentPurl()).map(PackageKey.Purl::key).orElse(null))
-                .filter(Objects::nonNull)
-                .collect(Collectors.toSet());
         return new ElementVue(element.type(), element.id(), signal.source(), signal.externalId(), signal.title(), null,
                 signal.severity(), element.date(), null, null, element.profils(), element.rubriques(),
                 element.gardeFous(), null, projets, element.abonnements(), null, null,
-                FaitsSource.avis(signal.summary(), signal.affected(), paquetsUtilises, bornes));
+                FaitsSource.avis(signal.summary(), signal.affected(), versionsUtilisees(impactsDeLAvis), bornes));
+    }
+
+    /** Paquets des composants impactés, chacun avec les versions de ces composants ; une version inconnue y est vide. */
+    private static Map<String, Set<String>> versionsUtilisees(List<ImpactQueries.ImpactView> impactsDeLAvis) {
+        Map<String, Set<String>> versions = new HashMap<>();
+        for (ImpactQueries.ImpactView impact : impactsDeLAvis) {
+            PackageKey.parse(impact.componentPurl()).map(PackageKey.Purl::key).ifPresent(cle -> versions
+                    .computeIfAbsent(cle, absente -> new HashSet<>())
+                    .add(Objects.toString(impact.componentVersion(), "")));
+        }
+        return versions;
     }
 
     /** Fiches réglementaires validées des espaces de l'appelant (lecture sous la RLS). */

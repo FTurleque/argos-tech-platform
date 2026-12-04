@@ -116,7 +116,8 @@ public class VeilleProfilsResource {
             @Schema(description = "Paquets touchés par un avis : ceux des projets visibles de l'appelant, à défaut ceux"
                     + " de l'avis.") List<PaquetVue> paquets,
             @Schema(description = "Nombre de paquets touchés non détaillés.") int autresPaquets,
-            @Schema(description = "Mise à jour à faire, seulement quand la source donne une version corrigée.")
+            @Schema(description = "Mise à jour ou vérification de version à faire, seulement quand la source donne une"
+                    + " version corrigée.")
             String action) {
     }
 

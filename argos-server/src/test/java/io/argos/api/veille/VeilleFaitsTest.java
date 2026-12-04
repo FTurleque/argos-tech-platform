@@ -43,6 +43,7 @@ class VeilleFaitsTest {
     private static final String SANS_CORRECTIF = "GHSA-FAITS-OUVERT";
     private static final String TEXTE = "JORFTEXT000097100011";
     private static final String DEUX_PAQUETS = "GHSA-FAITS-DEUX";
+    private static final String VERSION_INCONNUE = "GHSA-FAITS-VERSION";
 
     @Inject
     TestDb baseDeTest;
@@ -86,15 +87,18 @@ class VeilleFaitsTest {
                 """.formatted(nom, purl(nom));
     }
 
+    private UUID espace;
+
     @BeforeEach
     void preparer() {
         baseDeTest.reset();
         baseDeTest.exec("DELETE FROM workspace_preference_utilisateur WHERE compte_id = ?", Api.compte("ines"));
-        UUID espace = Api.nouvelEspace("ines", "Faits de la veille");
+        espace = Api.nouvelEspace("ines", "Faits de la veille");
         UUID projet = projects.create(espace, "paie-app", null, null);
         inventories.importSbom(projet, Fixtures.cyclonedx("1.6", Instant.now().minus(2, ChronoUnit.DAYS).toString(),
-                List.of(new String[] {"c", purl("corrige") + "@1.2.0"}, new String[] {"d", purl("ouvert") + "@1.2.0"}),
-                List.of("c", "d")).getBytes(StandardCharsets.UTF_8), "ci");
+                List.of(new String[] {"c", purl("corrige") + "@1.2.0"}, new String[] {"d", purl("ouvert") + "@1.2.0"},
+                        new String[] {"f", purl("sansversion")}),
+                List.of("c", "d", "f")).getBytes(StandardCharsets.UTF_8), "ci");
         UUID ailleurs = Api.nouvelEspace("marc", "Autre équipe");
         UUID projetAilleurs = projects.create(ailleurs, "autre-app", null, null);
         inventories.importSbom(projetAilleurs, Fixtures.cyclonedx("1.6", Instant.now().minus(2, ChronoUnit.DAYS).toString(),
@@ -104,7 +108,9 @@ class VeilleFaitsTest {
                 CORRIGE, "2026-11-10T00:00:00Z", avis(CORRIGE, "corrige", "1.3.0",
                         "### Impact\\n\\nUne **faille** `<script>` ici.\\n\\n<script>alert(1)</script><img src=x onerror=alert(2)>"),
                 SANS_CORRECTIF, "2026-11-10T00:00:00Z", avis(SANS_CORRECTIF, "ouvert", null, "Avis de test."),
-                DEUX_PAQUETS, "2026-11-10T00:00:00Z", avisSurDeuxPaquets());
+                DEUX_PAQUETS, "2026-11-10T00:00:00Z", avisSurDeuxPaquets(),
+                VERSION_INCONNUE, "2026-11-10T00:00:00Z",
+                avis(VERSION_INCONNUE, "sansversion", "1.3.0", "Avis de test."));
         synchronizer.synchronize("OSV");
         passageCorrelation.executer();
 
@@ -145,6 +151,24 @@ class VeilleFaitsTest {
                 .toList());
         assertEquals(1, faits.get("autresPaquets"));
         assertEquals("Mettre org.exemple:corrige à la version 1.3.0.", faits.get("action"));
+    }
+
+    @Test
+    void prf11S11VersionUtiliseeInconnueConsigneDeVerification() {
+        Map<String, Object> faits = faits(VERSION_INCONNUE);
+
+        assertEquals("Vérifier la version de org.exemple:sansversion : corrigée en 1.3.0.", faits.get("action"));
+    }
+
+    @Test
+    void uneVersionToucheeDansUnAutreProjetSuffitALaMiseAJour() {
+        UUID autre = projects.create(espace, "compta-app", null, null);
+        inventories.importSbom(autre, Fixtures.cyclonedx("1.6", Instant.now().minus(2, ChronoUnit.DAYS).toString(),
+                List.<String[]>of(new String[] {"g", purl("sansversion") + "@1.2.0"}), List.of("g"))
+                .getBytes(StandardCharsets.UTF_8), "ci");
+        passageCorrelation.executer();
+
+        assertEquals("Mettre org.exemple:sansversion à la version 1.3.0.", faits(VERSION_INCONNUE).get("action"));
     }
 
     private static Map<String, Object> decrireListeComplete(Object... montrees) {
