@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // Contrôle documentaire ARGOS : liens internes et ancres, chemins du dépôt cités en code en ligne, blocs Mermaid,
 // identifiants d'exigences OpenSpec cités dans la documentation, ancres de méthode Java citées (`Classe.java#methode`,
-// `Classe#methode`, `paquet/Classe#methode` et les `#methode` qui les prolongent ; scripts/citations-docs.mjs), statut des tâches que le registre des spécifications cite cochées ou décochées, « ; » des
-// messages et notes de sequenceDiagram, inventaires d'arc42 (statut des ADR, migrations §8.7, tâches planifiées §8.5 ;
+// `Classe#methode`, `paquet/Classe#methode` et les `#methode` qui les prolongent ; scripts/citations-docs.mjs), statut
+// des tâches que le registre des spécifications cite cochées ou décochées, « ; » des messages et notes de
+// sequenceDiagram, inventaires d'arc42 (statut des ADR, migrations §8.7, tâches planifiées §8.5 ;
 // scripts/inventaires-docs.mjs), tag d'image PostgreSQL cité par le README racine et docs/ (même version que
 // compose.yaml), registre des spécifications (changements actifs, archivés et specs de référence du dépôt), statuts
 // d'ADR et de changements recopiés, en-têtes des fiches de capacité (scripts/statuts-docs.mjs), versions de composants
