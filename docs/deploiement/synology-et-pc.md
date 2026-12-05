@@ -104,7 +104,7 @@ Prérequis : Docker Desktop (ou Docker Engine avec le plugin Compose) et Git.
 
 Pour arrêter : `docker compose down` (les données restent dans le volume). Pour développer, ne lancez que la base (`docker compose up -d postgres`) et suivez la section « Démarrage local » du [README](../../README.md).
 
-Depuis un autre poste du réseau local, voir [Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste) ; le pare-feu du PC doit accepter les connexions entrantes sur les ports `ARGOS_PORT` et `ARGOS_KEYCLOAK_PORT`.
+Depuis un autre poste du réseau local, voir [Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste) : seul le port 443 du proxy inversé est ouvert au pare-feu du PC ; Argos et Keycloak restent liés à `127.0.0.1` (`ARGOS_BIND`, `ARGOS_KEYCLOAK_BIND`).
 
 Si le conteneur `argos` redémarre en boucle et que `docker compose logs argos` affiche `Failed to load config value of type class java.lang.String for: argos.ui.oidc.emetteur`, `ARGOS_OIDC_URL` manque dans `.env`.
 
@@ -166,17 +166,19 @@ Trois adresses distinctes coexistent, et chacune a une valeur par défaut pour l
 | Émetteur public : le royaume tel que le joint le navigateur et que le portent les jetons | `ARGOS_OIDC_ISSUER_PUBLIC` (avec Keycloak fourni, `ARGOS_KEYCLOAK_PUBLIC_URL` + `/realms/argos`) | `ARGOS_OIDC_URL` | IHM (lecture au démarrage dans `GET /api/v1/system/info`), politique de sécurité du contenu, `KC_HOSTNAME` de Keycloak, client desktop |
 | Adresse interne du royaume, pour le serveur | `ARGOS_OIDC_URL` | aucune (obligatoire) | validation des jetons par le serveur |
 
-Pour se connecter **depuis un autre poste** du réseau local avec Keycloak fourni, réglez aussi ces variables dans `.env` (remplacez `192.168.1.20` par l'adresse de la machine qui héberge Argos), puis `docker compose up -d` :
+Depuis un **autre poste**, le portail web ne s'ouvre qu'en **HTTPS**. Le navigateur ne fournit le calcul cryptographique de la connexion (`crypto.subtle`, défi PKCE) que dans un contexte sécurisé : une page `https://`, ou une page servie par la machine elle-même (`localhost`, `127.0.0.1`). Ouvert à une adresse `http://` depuis un autre poste, le portail ne tente pas la connexion et affiche « Connexion impossible depuis une adresse non sécurisée » (fiche [`comptes-acces`](../specifications/comptes-acces.md), ACC-16). L'accès en HTTP n'est pris en charge que depuis la machine hôte, aux adresses par défaut. HTTPS protège aussi le code d'autorisation et les jetons sur le réseau local et dans le VPN.
+
+Argos et Keycloak sont alors publiés par le proxy inversé, seul point TLS, chacun sous son propre nom sur le port 443 : par exemple `argos.votre-domaine` pour Argos et `auth.votre-domaine` pour Keycloak ([HTTPS derrière le reverse proxy](#https-derrière-le-reverse-proxy)). Avec Keycloak fourni, réglez ces variables dans `.env` (remplacez `votre-domaine` par votre domaine), puis `docker compose up -d` :
 
 ```bash
-ARGOS_BIND=0.0.0.0
-ARGOS_PUBLIC_URL=http://192.168.1.20:8080
-ARGOS_KEYCLOAK_BIND=0.0.0.0
-ARGOS_KEYCLOAK_PUBLIC_URL=http://192.168.1.20:8180
-ARGOS_OIDC_ISSUER_PUBLIC=http://192.168.1.20:8180/realms/argos
+ARGOS_PUBLIC_URL=https://argos.votre-domaine
+ARGOS_KEYCLOAK_PUBLIC_URL=https://auth.votre-domaine
+ARGOS_OIDC_ISSUER_PUBLIC=https://auth.votre-domaine/realms/argos
 ```
 
-`ARGOS_OIDC_URL` ne change pas : le serveur joint toujours Keycloak par le réseau du projet. `ARGOS_PUBLIC_URL` sert à l'import du royaume : sur une base `keycloak` vide, réglez-le avant le premier démarrage ; sur un royaume déjà importé, déclarez la nouvelle adresse dans la console ([Royaume déjà importé](#royaume-déjà-importé)). Le navigateur de la machine hôte utilise alors lui aussi `http://192.168.1.20:8080` : l'émetteur public est le même pour tous les postes.
+**Mise à niveau d'une installation ouverte au réseau** : Keycloak fourni lit les en-têtes `X-Forwarded-*` ([HTTPS derrière le reverse proxy](#https-derrière-le-reverse-proxy)). Si `.env` porte `ARGOS_KEYCLOAK_BIND=0.0.0.0` ou `ARGOS_BIND=0.0.0.0`, remettez `127.0.0.1` avant de mettre à jour Argos : un poste qui joindrait Keycloak sans passer par le proxy pourrait lui annoncer une fausse adresse.
+
+`ARGOS_BIND` et `ARGOS_KEYCLOAK_BIND` gardent `127.0.0.1` : le proxy inversé tourne sur la même machine et joint Argos et Keycloak par `localhost` ; aucun port en clair n'est ouvert hors de la machine. `ARGOS_OIDC_URL` ne change pas : le serveur joint toujours Keycloak par le réseau du projet. `ARGOS_PUBLIC_URL` sert à l'import du royaume : sur une base `keycloak` vide, réglez-le avant le premier démarrage ; sur un royaume déjà importé, déclarez la nouvelle adresse dans la console ([Royaume déjà importé](#royaume-déjà-importé)). Le navigateur de la machine hôte utilise alors lui aussi `https://argos.votre-domaine` : l'émetteur public est le même pour tous les postes.
 
 Le royaume livré est déjà durci ; ne l'ouvrez pas avant d'avoir vérifié qu'il l'est : `node scripts/verifier-royaume.mjs` sur le dépôt, ou, sur un royaume déjà importé, les réglages de [Royaume déjà importé](#royaume-déjà-importé).
 
@@ -194,9 +196,25 @@ Keycloak n'importe le royaume qu'une fois : une installation existante garde ses
 
 ### HTTPS derrière le reverse proxy
 
-Pour un nom de domaine en HTTPS, le reverse proxy de DSM termine TLS : il ajoute l'en-tête `Strict-Transport-Security` (Panneau de configuration › Portail de connexion › Avancé › Proxy inversé › en-têtes personnalisés), qu'Argos ne pose pas. Dans `.env`, `ARGOS_PUBLIC_URL`, `ARGOS_KEYCLOAK_PUBLIC_URL` et `ARGOS_OIDC_ISSUER_PUBLIC` prennent des adresses `https://`. Une fois le passage en HTTPS vérifié, passez « SSL requis » du royaume à « Toutes les requêtes » (`sslRequired: all` dans la console ou dans `argos-realm.json` avant un premier import) : Keycloak refuse alors tout accès en clair, y compris depuis le réseau local.
+Le reverse proxy de DSM (Panneau de configuration › Portail de connexion › Avancé › **Proxy inversé**) termine TLS, avec deux règles :
 
-Ordre de mise en service : durcir avant d'exposer. Le royaume durci (force brute, politique de mot de passe, TLS) est en place avant d'ouvrir Keycloak hors de `127.0.0.1` (`ARGOS_KEYCLOAK_BIND`) ou derrière un nom de domaine.
+| Règle | Source | Destination |
+|---|---|---|
+| Argos | `https://argos.votre-domaine`, port 443 | `http://localhost:8080` (`ARGOS_PORT`) |
+| Keycloak | `https://auth.votre-domaine`, port 443 | `http://localhost:8180` (`ARGOS_KEYCLOAK_PORT`) |
+
+Le proxy transmet à Keycloak les en-têtes `X-Forwarded-For`, `X-Forwarded-Proto` et `X-Forwarded-Host` ; Keycloak fourni les lit (`KC_PROXY_HEADERS=xforwarded` dans `compose.yaml`) et juge « SSL requis » sur l'adresse du poste. Ces en-têtes ne sont dignes de confiance que si seul le proxy joint Keycloak : `ARGOS_KEYCLOAK_BIND` reste à `127.0.0.1`, faute de quoi un poste du réseau pourrait se faire passer pour une autre adresse. La règle Keycloak **écrase** `X-Forwarded-For` par l'adresse du client au lieu de compléter une valeur reçue, et pose elle-même `X-Forwarded-Proto` et `X-Forwarded-Host` : Keycloak retient l'adresse que lui donne l'en-tête, et un en-tête envoyé par le poste ne doit pas lui parvenir ([guide du proxy inversé de Keycloak](https://www.keycloak.org/server/reverseproxy)). **À vérifier sur votre NAS** : la manière dont le proxy inversé de DSM remplit ces en-têtes ; s'il complète `X-Forwarded-For` ou ne pose pas ces en-têtes, réglez-les dans les en-têtes personnalisés de la règle Keycloak. Keycloak construit les adresses qu'il donne au navigateur et l'émetteur des jetons à partir de `ARGOS_KEYCLOAK_PUBLIC_URL` (`KC_HOSTNAME` dans `compose.yaml`) : cette variable et `ARGOS_OIDC_ISSUER_PUBLIC` reprennent le nom de la règle Keycloak. Sur un PC, un proxy inversé équivalent porte les deux mêmes règles.
+
+Un seul certificat couvre les deux noms (Panneau de configuration › Sécurité › Certificat), attribué aux deux règles :
+
+- nom de domaine joignable depuis Internet : certificat Let's Encrypt de DSM ;
+- accès par le **VPN** ou le réseau local seulement : les deux noms sont déclarés dans le DNS public de votre domaine et pointent vers l'adresse privée de la machine (par exemple `192.168.1.20`) ; le certificat Let's Encrypt s'obtient par le défi DNS (DNS-01), qui prouve la maîtrise du domaine par un enregistrement TXT sans exposer la machine à Internet ([types de défis de Let's Encrypt](https://letsencrypt.org/docs/challenge-types/)). Le client ACME qui le demande pilote l'API de votre fournisseur DNS ; le certificat obtenu s'importe dans DSM (Sécurité › Certificat › Ajouter › Importer) et se renouvelle avant son expiration. Les postes reconnaissent ce certificat sans rien installer.
+
+**À vérifier sur votre NAS** : si l'assistant Let's Encrypt de DSM propose le défi DNS pour votre fournisseur, il remplace le client ACME externe.
+
+Le reverse proxy ajoute l'en-tête `Strict-Transport-Security` (Panneau de configuration › Portail de connexion › Avancé › Proxy inversé › en-têtes personnalisés), qu'Argos ne pose pas. Dans `.env`, `ARGOS_PUBLIC_URL`, `ARGOS_KEYCLOAK_PUBLIC_URL` et `ARGOS_OIDC_ISSUER_PUBLIC` prennent des adresses `https://`. Une fois le passage en HTTPS vérifié, passez « SSL requis » du royaume à « Toutes les requêtes » (`sslRequired: all` dans la console ou dans `argos-realm.json` avant un premier import) : Keycloak refuse alors tout accès en clair, y compris depuis le réseau local.
+
+Ordre de mise en service : durcir avant d'exposer. Le royaume durci (force brute, politique de mot de passe, TLS) est en place avant de publier Keycloak par le proxy inversé ; Keycloak lui-même reste lié à `127.0.0.1` (`ARGOS_KEYCLOAK_BIND`).
 
 ## Sur le Synology DS1522+
 
@@ -210,7 +228,7 @@ Dans ce dossier, copiez `.env.example` en `.env` et renseignez :
 
 - les quatre mots de passe de base (`ARGOS_DB_ADMIN_PASSWORD`, `ARGOS_DB_OWNER_PASSWORD`, `ARGOS_DB_PASSWORD`, `ARGOS_KEYCLOAK_DB_PASSWORD`), longs et distincts ;
 - le fournisseur d'identité : le bloc [Keycloak fourni](#keycloak-fourni-profil-idp-local), avec `COMPOSE_PROFILES=idp-local`, ou le bloc [Keycloak existant](#keycloak-existant) ;
-- les adresses du NAS, pour se connecter depuis les autres postes : le bloc de [Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste), avec l'adresse du NAS.
+- les adresses HTTPS d'Argos et de Keycloak, pour se connecter depuis les autres postes : le bloc de [Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste).
 
 ### 2. Créer le projet dans Container Manager
 
@@ -226,13 +244,14 @@ La première construction télécharge les images de base et les dépendances : 
 
 | Usage | Réglage |
 |---|---|
-| Depuis le réseau local | `ARGOS_BIND=0.0.0.0` et les adresses du NAS dans `.env` ([Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste)), puis <http://adresse-du-nas:8080> |
-| À distance (recommandé) | VPN Server de DSM (ou WireGuard), puis la même adresse que sur le réseau local |
-| Nom de domaine en HTTPS | Panneau de configuration › Portail de connexion › Avancé › **Proxy inversé** : source `https://argos.votre-domaine`, destination `http://localhost:8080` ; certificat Let's Encrypt dans Panneau de configuration › Sécurité › Certificat ; puis [HTTPS derrière le reverse proxy](#https-derrière-le-reverse-proxy) |
+| Sur le NAS lui-même | <http://localhost:8080>, adresses par défaut de `.env` |
+| Depuis le réseau local | les deux règles du proxy inversé et le certificat de [HTTPS derrière le reverse proxy](#https-derrière-le-reverse-proxy), les adresses `https://` dans `.env` ([Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste)), puis <https://argos.votre-domaine> |
+| À distance (recommandé) | VPN Server de DSM (ou WireGuard), puis la même adresse HTTPS que sur le réseau local ; certificat Let's Encrypt obtenu par le défi DNS, les deux noms pointant vers l'adresse privée du NAS |
+| Nom de domaine joignable depuis Internet | les mêmes règles et le certificat Let's Encrypt de DSM ; royaume durci et « SSL requis » à « Toutes les requêtes » avant l'ouverture |
 
-Par défaut, Argos et Keycloak n'écoutent que sur le NAS lui-même (`ARGOS_BIND=127.0.0.1`, `ARGOS_KEYCLOAK_BIND=127.0.0.1`) : rien n'est exposé. N'ouvrez pas les ports 8080 et 8180 sur votre box : l'accès distant passe par le VPN, ou par le reverse proxy en HTTPS une fois le royaume durci et `sslRequired` passé à « Toutes les requêtes ».
+Argos et Keycloak n'écoutent que sur le NAS lui-même (`ARGOS_BIND=127.0.0.1`, `ARGOS_KEYCLOAK_BIND=127.0.0.1`) : seul le proxy inversé les publie, en HTTPS. N'ouvrez pas les ports 8080 et 8180, ni sur le réseau local ni sur votre box : un portail ouvert en `http://` depuis un autre poste refuse la connexion (ACC-16). L'accès distant passe par le VPN, ou par le reverse proxy en HTTPS une fois le royaume durci et `sslRequired` passé à « Toutes les requêtes ».
 
-Connectez-vous ensuite selon [Première connexion](#première-connexion), puis ajoutez les utilisateurs ([Ajouter des utilisateurs](#ajouter-des-utilisateurs)), en remplaçant `localhost` par l'adresse du NAS.
+Connectez-vous ensuite selon [Première connexion](#première-connexion), puis ajoutez les utilisateurs ([Ajouter des utilisateurs](#ajouter-des-utilisateurs)), en remplaçant `http://localhost:8080` par `https://argos.votre-domaine` et `http://localhost:8180` par `https://auth.votre-domaine`.
 
 ### 4. Sauvegarder
 
@@ -390,15 +409,15 @@ Sans aucune de ces sources, le client vise `http://localhost:8080` et `http://lo
 
 Les adresses d'un emballage sont recopiées dans `reglages-poste.json` (dossier des données de l'application) au premier démarrage : un poste emballé pour un serveur garde ce serveur après l'installation d'une version publiée, emballée sans adresse. La même adresse sert aux appels de l'IHM et à la politique de sécurité du contenu du client, qui n'autorise que ce serveur et cet émetteur. L'émetteur doit être exactement celui du serveur : l'IHM lit l'émetteur dans la réponse publique du serveur, et le client n'ouvre dans le navigateur du système que l'adresse d'autorisation de son émetteur. Un écart bloque la connexion.
 
-Pour un serveur sur une autre adresse que `http://localhost:8080`, par exemple le NAS en `192.168.1.20` (même valeurs que dans [Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste)), deux façons de faire :
+Pour un serveur sur une autre adresse que `http://localhost:8080`, par exemple le NAS publié en `https://argos.votre-domaine` (mêmes valeurs que dans [Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste)), deux façons de faire :
 
-- sur un poste où le client est déjà installé, définir les variables du poste `ARGOS_API_URL=http://192.168.1.20:8080` et `ARGOS_OIDC_URL=http://192.168.1.20:8180/realms/argos` ;
+- sur un poste où le client est déjà installé, définir les variables du poste `ARGOS_API_URL=https://argos.votre-domaine` et `ARGOS_OIDC_URL=https://auth.votre-domaine/realms/argos` ;
 - pour un parc, emballer le client avec ces adresses, sur le poste de construction :
 
 ```powershell
 npm --prefix argos-ui ci
 npm --prefix argos-desktop ci
-npm --prefix argos-desktop run dist -- '-c.extraMetadata.argos.apiUrl=http://192.168.1.20:8080' '-c.extraMetadata.argos.oidcUrl=http://192.168.1.20:8180/realms/argos'
+npm --prefix argos-desktop run dist -- '-c.extraMetadata.argos.apiUrl=https://argos.votre-domaine' '-c.extraMetadata.argos.oidcUrl=https://auth.votre-domaine/realms/argos'
 ```
 
 Le client desktop se connecte par l'interface de bouclage ([ADR-0033](../architecture/adr/0033-session-oidc-ihm-memoire-bouclage.md)) : le client `argos-ui` du royaume accepte `http://127.0.0.1/argos/retour` et l'origine `app://argos`, déjà déclarées par le royaume livré ([Royaume déjà importé](#royaume-déjà-importé) pour un royaume existant). Changer d'émetteur côté serveur demande de modifier `.env` et de redémarrer `argos`, sans reconstruire l'image ; le client desktop, lui, reçoit la nouvelle adresse par `ARGOS_OIDC_URL` ou par un nouvel emballage.
@@ -437,7 +456,7 @@ Les recettes à dérouler avec cette installation sont dans [`recette-poste.md`]
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `ARGOS_BIND` | `127.0.0.1` | adresse d'écoute d'Argos (`0.0.0.0` pour le réseau local) |
+| `ARGOS_BIND` | `127.0.0.1` | adresse d'écoute d'Argos ; le réseau local et le VPN passent par le proxy inversé en HTTPS ([Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste)) ; `0.0.0.0` ne sert qu'au contrôle de la page HTTP de la recette R-7 |
 | `ARGOS_PORT` | `8080` | port d'Argos sur la machine |
 | `ARGOS_PUBLIC_URL` | `http://localhost:` + `ARGOS_PORT` | adresse publique d'Argos, telle que l'ouvre le navigateur : adresse de retour du royaume livré, début des liens des e-mails (par exemple `https://argos.exemple.fr` derrière le reverse proxy de DSM) |
 | `ARGOS_OIDC_URL` | aucun (obligatoire) | adresse du royaume pour le serveur (`http://keycloak:8080/realms/argos` avec Keycloak fourni) |
@@ -452,7 +471,7 @@ Les recettes à dérouler avec cette installation sont dans [`recette-poste.md`]
 |---|---|---|
 | `ARGOS_ADMIN_MOT_DE_PASSE_INITIAL` | aucun (obligatoire avec `idp-local`) | mot de passe provisoire de l'administrateur plateforme, à l'import du royaume |
 | `ARGOS_KEYCLOAK_ADMIN` / `ARGOS_KEYCLOAK_ADMIN_MOT_DE_PASSE` | `admin` / aucun (obligatoire avec `idp-local`) | compte de la console d'administration de Keycloak |
-| `ARGOS_KEYCLOAK_BIND` / `ARGOS_KEYCLOAK_PORT` | `127.0.0.1` / `8180` | adresse d'écoute et port de Keycloak sur la machine |
+| `ARGOS_KEYCLOAK_BIND` / `ARGOS_KEYCLOAK_PORT` | `127.0.0.1` / `8180` | adresse d'écoute et port de Keycloak sur la machine ; l'adresse reste `127.0.0.1`, seul le proxy inversé joint Keycloak, dont il lit les en-têtes `X-Forwarded-*` |
 | `ARGOS_KEYCLOAK_PUBLIC_URL` | `http://localhost:` + `ARGOS_KEYCLOAK_PORT` | adresse de Keycloak vue par le navigateur (`KC_HOSTNAME`) |
 | `ARGOS_KEYCLOAK_VERSION` | version nommée par `compose.yaml` | version de Keycloak de l'image `argos-keycloak` (reconstruire avec `--build`) |
 
@@ -633,7 +652,7 @@ Argos expose un serveur MCP en lecture seule sur `POST /mcp` (fiche [`serveur-mc
 2. **Obtenir un jeton par le flux d'appareil** (RFC 8628) :
 
    ```bash
-   KC=https://keycloak.votre-domaine/realms/argos
+   KC=https://auth.votre-domaine/realms/argos
    curl -s -d client_id=argos-mcp -d scope=openid "$KC/protocol/openid-connect/auth/device"
    # Ouvrez verification_uri_complete dans un navigateur et connectez-vous, puis :
    curl -s -d client_id=argos-mcp -d grant_type=urn:ietf:params:oauth:grant-type:device_code \
@@ -663,7 +682,7 @@ Limites : 60 appels par minute et par utilisateur (`argos.mcp.debit.requetes-par
 ## État de vérification
 
 - `compose.yaml` validé par `docker compose config` : refusé sans `.env` en nommant chaque mot de passe manquant, accepté avec.
-- Sauvegarde et restauration vérifiées par [`scripts/essai-sauvegarde-restauration.sh`](../../scripts/essai-sauvegarde-restauration.sh) : PostgreSQL arrêté, export tronqué, échecs répétés, rotation, base `keycloak` présente ou absente, restauration rejouée, archive tronquée, erreur de rechargement ; permissions 0600 et 0700 sous `umask 000` et lecture refusée à un autre compte sur un système de fichiers Linux. Comptes de base vérifiés par les tests `RolesBaseTest` sur une base initialisée par `initialiser-bases.sh`.
+- Sauvegarde et restauration vérifiées par [`scripts/essai-sauvegarde-restauration.sh`](../../scripts/essai-sauvegarde-restauration.sh) : PostgreSQL arrêté, export tronqué, échecs répétés, rotation, base `keycloak` présente ou absente, restauration rejouée, archive tronquée, erreur de rechargement ; permissions 0600 et 0700 sous `umask 000` sur un système de fichiers qui gère les modes POSIX (exécuteur Linux de l'intégration continue). La lecture refusée à un autre compte (EXP-03-S2) ne se vérifie que si l'essai tourne en root : sous un autre compte, celui de l'intégration continue compris, elle est signalée comme **non vérifiée**. Comptes de base vérifiés par les tests `RolesBaseTest` sur une base initialisée par `initialiser-bases.sh`.
 - Serveur MCP : protocole, authentification et outils vérifiés par les tests `io.argos.mcp` ; **non vérifié** : la connexion réelle d'un assistant IA configuré par `.mcp.json`.
 - Construction de l'image vérifiée le 2026-11-19 sur un PC Windows (Docker Engine 29.9.3) : `docker build` réussit, l'étape de contrôle affiche « 194 dépendances inventoriées, 26 avis NOTICE reproduits », « 7 textes de licence copiés » puis « Aucune licence absente ni non admise », et `/opt/argos/licenses/` (dossier 0755) contient `NOTICE`, `THIRD-PARTY.txt`, `Apache-2.0.txt`, `BSD-2-Clause.txt`, `BSD-3-Clause.txt`, `EPL-2.0.txt`, `JDOM.txt`, `MIT-0.txt` et `MIT.txt`, propriété de root en lecture seule (0444), lisibles et non modifiables par l'utilisateur d'UID 1001. Un inventaire factice (licence GPL-3.0, EPL-2.0 hors des neuf API Jakarta, licence absente) donné au script dans l'étage `server` fait échouer `docker build` avec le code 1.
 - Pile complète (`ia` et `idp-local`) démarrée sur un PC Windows le 2026-11-24 (Docker Compose 5.7.0, projet de test isolé) : quatre conteneurs `healthy`, IHM servie, API protégée (401 sans jeton) ; `argos` déclaré `unhealthy` 73 s après l'arrêt de la base, puis `healthy` après son redémarrage ; écriture refusée dans `/opt/argos` et hors de `/tmp`, acceptée dans `/tmp` ; `docker inspect` : `ReadonlyRootfs`, `CapDrop` `ALL`, `no-new-privileges`, journaux `json-file` bornés sur les quatre services ; `SHOW max_connections` : 40 ; arrêt sur `OutOfMemoryError` et redémarrages observés avec un tas réduit ; Keycloak arrêté en nommant `ARGOS_ADMIN_MOT_DE_PASSE_INITIAL` manquant, base `keycloak` restée vide.

@@ -32,6 +32,25 @@ test('ACC-07-S1 : une vue protégée sans session affiche la connexion sans appe
   expect(appels.map((requete) => requete.url()).filter((adresse) => !adresse.endsWith('/api/v1/system/info'))).toEqual([])
 })
 
+test('ACC-07-S5, APR-01-S1 : « À propos » se lit sans session et interroge l’identité du serveur sans jeton', async ({ page }) => {
+  const appels = appelsApi(page)
+  await page.goto('/#/a-propos')
+  await expect(page.getByRole('heading', { name: 'À propos', level: 1 })).toBeVisible()
+  await expect(page.locator('[data-version-serveur]')).toHaveText(/\S/)
+  await expect(page).toHaveURL(`${URL_IHM}/#/a-propos`)
+  expect(appels.length).toBeGreaterThan(0)
+  for (const requete of appels) {
+    expect(requete.url()).toBe(`${URL_API}/api/v1/system/info`)
+    expect(await requete.headerValue('authorization')).toBeNull()
+  }
+})
+
+test('ACC-07-S6 : sans session, l’adresse racine ouvre la connexion avec « Ma veille » en retour', async ({ page }) => {
+  await page.goto('/')
+  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible()
+  await expect(page).toHaveURL(/#\/connexion\?retour=\/veille$/)
+})
+
 test('ACC-07-S2, ACC-08-S1, ACC-09-S1/S2 : connexion réelle, retour sur la vue, adresse nettoyée', async ({ page }) => {
   const appels = appelsApi(page)
   await seConnecterDepuis(page, '/recherche', 'alice')
@@ -50,8 +69,9 @@ test('ACC-07-S2, ACC-08-S1, ACC-09-S1/S2 : connexion réelle, retour sur la vue,
   expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual([])
 
   // Jeton porteur sur /api/v1 sauf l'identité du serveur, jamais dans l'adresse (ACC-09-S1, S2).
-  await page.getByRole('link', { name: 'État' }).click()
-  await expect(page.getByText(/argos-server · version/)).toBeVisible()
+  await page.getByRole('link', { name: 'À propos' }).click()
+  await expect(page.getByText('Serveur argos-server', { exact: true })).toBeVisible()
+  await expect(page.locator('[data-version-serveur]')).toHaveText(/\S/)
   const protegees = appels.filter((requete) => !requete.url().endsWith('/api/v1/system/info'))
   expect(protegees.length).toBeGreaterThan(0)
   for (const requete of protegees.filter((candidate) => candidate.method() !== 'OPTIONS')) {
