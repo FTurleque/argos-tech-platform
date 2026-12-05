@@ -207,9 +207,14 @@ export class GestionnaireSession {
     }
   }
 
-  /** Renouvelle les jetons ; en cas d'échec, la session passe à l'état expiré (ACC-08-S3). */
+  /**
+   * Renouvelle les jetons ; en cas d'échec, la session passe à l'état expiré (ACC-08-S3). La réponse n'agit que si
+   * les jetons dont elle est issue sont encore ceux de la session : après une déconnexion, une expiration ou une
+   * nouvelle connexion, elle est sans effet.
+   */
   async renouveler(): Promise<boolean> {
-    const renouvellement = this.#jetons?.renouvellement
+    const courants = this.#jetons
+    const renouvellement = courants?.renouvellement
     if (!renouvellement || !this.#decouverte) {
       this.expirer()
       return false
@@ -219,15 +224,16 @@ export class GestionnaireSession {
         renouvellement,
         clientId: this.#dependances.config.clientId,
       }))
+      if (this.#jetons !== courants) return false
       // Le fournisseur peut ne pas renvoyer de nouveau jeton d'identité ou de renouvellement.
       this.#installer({
         ...jetons,
         renouvellement: jetons.renouvellement ?? renouvellement,
-        identite: jetons.identite ?? this.#jetons?.identite ?? null,
+        identite: jetons.identite ?? courants.identite,
       })
       return true
     } catch {
-      this.expirer()
+      if (this.#jetons === courants) this.expirer()
       return false
     }
   }
