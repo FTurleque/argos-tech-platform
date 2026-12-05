@@ -26,7 +26,7 @@
 ## 4. Vérifications d'intégration
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate fiabiliser-purges-conservation --strict` réussit. — preuve (2026-12-05) : `openspec validate fiabiliser-purges-conservation --strict` valide
-- [ ] 4.2 Contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` et `mvn -B -f argos-server/pom.xml clean verify` réussissent.
+- [x] 4.2 Contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` et `mvn -B -f argos-server/pom.xml clean verify` réussissent. — preuve (2026-12-05) : `mvn -B -f argos-server/pom.xml clean verify -Dquarkus.devservices.timeout=600s` réussit (1 719 tests, 0 échec, 0 erreur, 1 ignoré ; 4 tests d'intégration ; PMD et seuils JaCoCo tenus) ; le délai des Dev Services, passé en ligne de commande, couvre le démarrage de Keycloak sous la charge de builds parallèles sur le poste ; `verifier-docs`, `verifier-nommage`, `verifier-couverture-modules` sans erreur ; `npm --prefix e2e run typecheck` non exécuté (`e2e/node_modules` absent, seul un fichier JSON ajouté sous `e2e/`)
 
 ## Matrice de traçabilité
 
