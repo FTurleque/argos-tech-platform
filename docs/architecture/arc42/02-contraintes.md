@@ -12,7 +12,7 @@ Cette section distingue les **contraintes imposées** des **décisions d’archi
 | Décisions | ADR Markdown pour les choix structurants | Imposée par le cadrage | `docs/architecture/adr/` |
 | Langue | documentation d’architecture en français | Imposée par le cadrage | demande d’architecture du projet |
 | Exactitude | toute information non prouvée doit être marquée `Hypothèse à valider` ou `Non déterminé` | Imposée par le cadrage | demande d’architecture du projet |
-| Licence | PolyForm Internal Use 1.0.0, double licence possible ; dépendances sous licence permissive | Décision acceptée | ADR-0009, ADR-0021 |
+| Licence | PolyForm Internal Use 1.0.0, double licence possible ; dépendances sous licence permissive, à l’exception de neuf API Jakarta sous EPL-2.0 (copyleft faible), nommées et livrées sans modification ([DÉCISION — porteur du projet, 2026-11-19] G3) | Décision acceptée | ADR-0009, ADR-0021, `scripts/verifier-licences-serveur.mjs`, `argos-server/README.md` |
 | Coût | composants gratuits et auto-hébergés ; aucun service payant requis | Décision acceptée | ADR-0025, ADR-0029 |
 | JDK | Java 17 minimum | Décision acceptée | ADR-0019 |
 | Backend/API | Quarkus | Décision acceptée | ADR-0019 |

@@ -12,6 +12,8 @@ rules: false
 - **Décideurs** : porteur du projet (choix de la plateforme, du robot de mises à jour et du seuil de couverture, 2026-11-24 ; acceptation du 2026-11-29)
 - **Remplace** : —
 - **Remplacé par** : —
+- **Note du 2026-12-05** (suivi) : la campagne de bout en bout et l'audit d'accessibilité s'exécutent dans `.github/workflows/integration-continue.yml` (job « E2E et accessibilité sur l'image construite ») ; seule la campagne de performance reste hors du workflow. La conséquence neutre qui les dit hors du workflow est celle de la date de la décision.
+- **Note du 2026-12-05** (suivi) : `renovate.json` n'écarte de Quarkus que les versions à partir de 4.0.0 (`allowedVersions` `<4.0.0`) : le maintien sur la ligne 3.40 LTS, que porte `quarkus.platform.version`, n'est pas imposé par Renovate, qui peut proposer une mineure supérieure.
 
 ## Contexte
 

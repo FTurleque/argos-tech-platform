@@ -53,6 +53,10 @@ Superviseur : `quiet_paths` désigne les fichiers dont la forme n'est pas écrit
 
 `CLAUDE.md` s'ouvre par une consigne de l'outil `rtk` : la sortie des commandes est condensée, et `rtk proxy <commande>` rend la sortie brute quand le résultat condensé est inutilisable. Elle ne concerne que les postes où `rtk` est installé.
 
+## Mémoire d'agent ([`agent-memory/`](agent-memory/))
+
+`agent-memory/archgate-developer/` est la mémoire versionnée de l'agent `archgate:developer` du plugin `archgate`, conservée d'une session à l'autre : un index `MEMORY.md` et une note par sujet (préférences de travail du porteur, installation du poste, numérotation des ADR, ordre d'archivage). Ce sont des notes d'agent, vraies à la date de leur écriture : elles ne font foi ni sur les exigences ni sur les décisions, et `scripts/verifier-docs.mjs` ne les contrôle pas.
+
 ## Règles par dossier ([`rules/`](rules/))
 
 Chargées quand Claude travaille sur les fichiers de leur motif `paths` : serveur Java, tests du serveur, migrations, IHM, desktop, documentation, déploiement, scripts et E2E.
@@ -65,6 +69,8 @@ Chargées quand Claude travaille sur les fichiers de leur motif `paths` : serveu
 | `garde-ecriture.mjs` | avant une écriture | refuse : `.env`, migration fusionnée, `openapi.json` à la main ; demande : ADR accepté, licence, seuils, test désactivé |
 | `garde-commande.mjs` | avant une commande | refuse : volumes Docker, `--no-verify`, push forcé de `main`, lecture de `.env`, Maven sans `clean` ; demande : fusion, release, push de `main`, `reset --hard`, restauration |
 | `controle-apres-ecriture.mjs` | après une écriture | remet à Claude les écarts de nommage et d'invariants |
+
+Les fonctions communes aux hooks et aux scripts sont dans [`lib/depot.mjs`](lib/depot.mjs).
 
 Les hooks ne donnent jamais d'autorisation et ne réécrivent aucune commande. Ils préviennent les erreurs ; ils ne remplacent ni les permissions, ni les tests, ni la CI.
 

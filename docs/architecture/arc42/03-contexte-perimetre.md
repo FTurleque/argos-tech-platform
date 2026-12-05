@@ -25,6 +25,8 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 - GitHub et GitLab ;
 - sources d’avis de sécurité, calendrier des fins de support, archives JORF ;
 - sites qui publient les flux et les pages surveillés ;
+- data.culture.gouv.fr, jeux de données des opportunités du profil `artiste` ;
+- GitHub Releases, où le client desktop cherche une nouvelle version ;
 - relais SMTP ;
 - assistants IA des développeurs, clients du serveur MCP.
 
@@ -49,6 +51,8 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 | endoflife.date | calendrier des fins de support | API HTTP | [EXISTANT] |
 | DILA (archives JORF) | textes officiels | archives HTTPS, Licence Ouverte | [EXISTANT] (ADR-0030) |
 | Sites publiés (RSS/Atom, pages) | veille web | HTTP(S), adresses contrôlées à chaque collecte | [EXISTANT] (ADR-0028) |
+| data.culture.gouv.fr | opportunités du profil `artiste` | API Opendatasoft « explore v2.1 », Licence Ouverte | [EXISTANT] (ADR-0024) |
+| GitHub Releases | annonce des nouvelles versions du client desktop (NOT-08) | HTTPS depuis l’application empaquetée, sans téléchargement ni installation | [EXISTANT] (ADR-0048) |
 | Relais SMTP | e-mails d’alertes et de résumés | SMTP avec STARTTLS | [EXISTANT] |
 | Assistant IA d’un développeur | interrogation en lecture seule | MCP Streamable HTTP sur `POST /mcp` | [EXISTANT] (ADR-0014) |
 
@@ -73,6 +77,8 @@ flowchart LR
     JORF["«Software System»\nDILA\nArchives JORF"]
     WEB["«Software System»\nSites publiés\nFlux RSS/Atom et pages"]
     SMTP["«Software System»\nRelais SMTP\nDiffuse les e-mails"]
+    CULTURE["«Software System»\ndata.culture.gouv.fr\nOpportunités du profil artiste"]
+    VERSIONS["«Software System»\nGitHub Releases\nVersions du client desktop"]
     IA["«Software System»\nAssistant IA\nClient MCP"]
 
     USER -->|consulte via HTTPS, portail ou desktop| ARGOS
@@ -90,6 +96,8 @@ flowchart LR
     ARGOS -->|télécharge les archives via HTTPS| JORF
     ARGOS -->|récupère flux et pages via HTTP ou HTTPS| WEB
     ARGOS -->|envoie alertes et résumés via SMTP| SMTP
+    ARGOS -->|"lit les jeux de données d'opportunités"| CULTURE
+    ARGOS -->|le client desktop y cherche une nouvelle version via HTTPS| VERSIONS
 ```
 
 ## 3.5 Interfaces
@@ -105,8 +113,9 @@ flowchart LR
 - Keycloak (validation des jetons) ;
 - Ollama (passerelle IA) ;
 - API GitHub et GitLab ;
-- sources d’avis, endoflife.date, archives JORF, sites publiés ;
-- relais SMTP.
+- sources d’avis, endoflife.date, archives JORF, sites publiés, data.culture.gouv.fr ;
+- relais SMTP ;
+- GitHub Releases, depuis le client desktop (recherche d’une nouvelle version).
 
 ## 3.6 Données échangées
 

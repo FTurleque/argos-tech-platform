@@ -38,7 +38,7 @@ Exclus :
 
 ## Préconditions et déclencheurs
 
-Impacts calculés (`correlation-impact`) : `impact-engine` publie l'événement `ImpactsRecorded` après chaque corrélation ; abonnements définis (`abonnements-veille`) ; comptes et appartenances (`comptes-acces`). Les résumés partent à heure fixe (tâches planifiées Quarkus Scheduler).
+Impacts calculés (`correlation-impact`) : `impact-engine` publie l'événement `ImpactsRecorded` après une corrélation qui porte au moins un impact nouveau, rouvert, de niveau changé ou porté par une nouvelle version de l'avis, et ne publie rien sinon ; abonnements définis (`abonnements-veille`) ; comptes et appartenances (`comptes-acces`). Les résumés partent à heure fixe (tâches planifiées Quarkus Scheduler).
 
 ### Configuration d'exploitation
 
@@ -48,7 +48,7 @@ Configuration par variables d'environnement (aucun secret versionné) :
 |---|---|---|
 | `ARGOS_SMTP_HOST`, `ARGOS_SMTP_PORT` | relais SMTP du Synology | `localhost`, `587` |
 | `ARGOS_SMTP_USER`, `ARGOS_SMTP_PASSWORD` | authentification au relais | aucune |
-| `ARGOS_SMTP_STARTTLS` | `DISABLED`, `OPTIONAL` ou `REQUIRED` | `OPTIONAL` |
+| `ARGOS_SMTP_STARTTLS` | `DISABLED`, `OPTIONAL` ou `REQUIRED` | `REQUIRED` |
 | `ARGOS_MAIL_FROM` | expéditeur | `argos@localhost` |
 | `ARGOS_PUBLIC_URL` | adresse publique de l'IHM, base des liens des alertes, résumés et rappels (`argos.alerting.lien-base`, ALR-09) | `http://localhost:5173` (serveur seul) ; `http://localhost:${ARGOS_PORT}` dans `compose.yaml` |
 | `ARGOS_RESUME_QUOTIDIEN_CRON`, `ARGOS_RESUME_HEBDOMADAIRE_CRON`, `ARGOS_ALERTES_FUSEAU` | horaires des résumés | `0 0 8 * * ?`, `0 0 8 ? * MON`, `Europe/Paris` |
@@ -82,13 +82,12 @@ Configuration par variables d'environnement (aucun secret versionné) :
 
 ## Droits d'accès et restrictions
 
-Une alerte ne cite que les projets que le destinataire est autorisé à voir (ACC-04) : les impacts sont relus sous son compte, rôle `argos_app` et RLS de `project_impact`. Les destinataires possibles sont les membres des espaces touchés ; une règle n'élargit aucun droit (ABO-05). Sous `argos_app`, un compte ne lit que ses alertes et ses éléments de résumé, et ne modifie que l'état et la date de remise de ses alertes `DESKTOP`. Une alerte d'un autre compte est introuvable via l'API et la tentative est journalisée (ACC-06).
+Une alerte ne cite que les projets que le destinataire est autorisé à voir (ACC-04). Pour les alertes immédiates, les impacts actifs du signal sont lus en une fois par une lecture technique, hors rôle applicatif (`ImpactQueries#actifsDuSignal`), puis filtrés pour chaque destinataire sur les espaces dont il est membre (`MoteurAlertes`). Pour les résumés, les impacts sont relus sous le compte du destinataire, rôle `argos_app` et RLS de `project_impact` (`ImpactQueries#forSignals`). Les destinataires possibles sont les membres des espaces touchés ; une règle n'élargit aucun droit (ABO-05). Sous `argos_app`, un compte ne lit que ses alertes et ses éléments de résumé, et ne modifie que l'état et la date de remise de ses alertes `DESKTOP`. Une alerte d'un autre compte est introuvable via l'API et la tentative est journalisée (ACC-06).
 
 ## Effets de bord observables
 
 - enregistrement des alertes et résumés, avec leur état d'envoi par canal (`EN_ATTENTE`, `ENVOYEE`, `EN_ECHEC`), le nombre de tentatives et l'échéance de la suivante ;
 - envoi d'e-mails ;
-- événement CDI `AlerteEmise` à chaque alerte ou résumé enregistré ;
 - migration `V24__adresse_verifiee_des_comptes.sql` : les adresses déjà enregistrées sont effacées ; aucun e-mail ne part vers un compte tant qu'il ne s'est pas reconnecté avec un jeton qui déclare son adresse vérifiée, les alertes restant visibles dans Argos et sur le poste. Les alertes au canal e-mail d'un compte sans adresse passent en échec sans envoi (ALR-06).
 
 ## Qualités mesurables
@@ -136,7 +135,7 @@ Interprétations du changement `diffuser-alertes-et-digests`, à faire valider [
 - cinq tentatives au plus, délai initial d'une minute doublé à chaque échec, plafonné à 30 minutes ; une adresse e-mail absente est un échec définitif ;
 - chaque envoi dure au plus 10 s (`quarkus.mailer.timeout`, variable `ARGOS_SMTP_TIMEOUT`) ; toute erreur, y compris un contenu illisible ou un relais qui ne répond pas, compte comme une tentative ; aucun verrou n'est tenu pendant l'envoi ;
 - STARTTLS exigé par défaut (`ARGOS_SMTP_STARTTLS=REQUIRED`) : les identifiants SMTP ne circulent jamais en clair ; un avertissement est journalisé au démarrage en exploitation si `ARGOS_PUBLIC_URL` n'est pas défini ;
-- l'évaluation des règles est synchrone dans le fil de la corrélation : un signal alerté attend au plus 10 s le résumé IA, puis 10 s par envoi d'e-mail ;
+- l'évaluation des règles est un observateur asynchrone de la publication des impacts (ADR-0039, `MoteurAlertes#surImpacts`) : la corrélation n'attend ni le résumé IA, borné à 10 s (`argos.alerting.resume-ia.delai-max`), ni les envois d'e-mail ; les alertes créées restent en attente et la tâche planifiée d'envoi les diffuse ;
 - « l'actualité » du scénario ALR-04-S1 désigne les éléments de veille ayant un impact de sécurité ; les actualités de la veille web (`veille-rss-web`) n'entrent dans aucun résumé (Q-5).
 
 ## Écarts constatés
@@ -145,7 +144,7 @@ Interprétations du changement `diffuser-alertes-et-digests`, à faire valider [
 - L'IHM présente les alertes (`AlertesView`, `/#/alertes` et `/#/alertes/{id}`) et les vues visées par les liens des messages : signal (`SignalView`, `/#/signaux/{id}` : provenance, gravité, résumé de la source, paquets, historique, impacts dans les espaces de l'utilisateur), radar d'un espace (`RadarView`) et opportunité du profil artiste (`ProfilArtisteView`). Les gabarits sont centralisés dans `io.argos.alerting.LiensIhm`, utilisé par `MoteurAlertes`, `RappelsRadar` et `RappelsOpportunites` ; `argos-ui/tests/liens-alertes.test.mjs` lit ces gabarits dans le source Java et échoue si l'un d'eux n'a pas de route dans `argos-ui/src/router.ts` (ALR-09-S3).
 - Un lien sans le préfixe `/#/` (forme `<ARGOS_PUBLIC_URL>/signaux/<id>`) ne mène à aucune vue de l'IHM : les messages déjà remis sous cette forme gardent un lien mort (rupture visible d'ALR-09).
 - ALR-07 (`automatiser-chaine-veille`, volet C, 2026-11-19) : `MoteurAlertes` et `ResumesPeriodiques` ne relisent que les impacts `ouvert` et `confirmé` (`ImpactQueries#forSignals`). Une alerte immédiate encore en attente (e-mail en nouvelle tentative, alerte du poste pas encore remise) dont tous les impacts visibles du destinataire ont été écartés ou résolus passe `ANNULEE` (`AlertesSansObjet`, sur l'événement `ImpactsTraites`, et contrôle à la réservation dans `EnvoiAlertes`) ; elle n'est plus envoyée ni remise et reste consultable. Si l'impact repasse ouvert, la même ligne d'alerte est remise en attente (clé d'idempotence ALR-03 inchangée). Nouvel état d'alerte `ANNULEE` (migration V20) [PROPOSITION P-17].
-- Une corrélation ne publie au moteur d'alertes que les impacts nouveaux, rouverts, dont le niveau change ou portés par une nouvelle version de l'avis : la recorrélation quotidienne d'un projet sans changement (J4) ne produit aucune alerte, et la réactivation d'un abonnement ne rejoue pas les signaux corrélés pendant sa suspension (ABO-07-S2, J7) [PROPOSITION PI-4 de `automatiser-chaine-veille`, intégration du 2026-11-19 ; `chain/SubscriptionTest#abo07S1EtS2SuspensionPuisReactivationSansRejeu`, parcours `e2e/tests/chaine-automatisee.spec.ts`].
+- Une corrélation ne publie au moteur d'alertes que les impacts nouveaux, rouverts, dont le niveau change ou portés par une nouvelle version de l'avis : une recorrélation sans changement ne produit aucune alerte (un import planifié dont le document est inchangé ne remplace pas l'inventaire et ne lance aucune recorrélation, INV-14-S1), et la réactivation d'un abonnement ne rejoue pas les signaux corrélés pendant sa suspension (ABO-07-S2, J7) [PROPOSITION PI-4 de `automatiser-chaine-veille`, intégration du 2026-11-19 ; `chain/SubscriptionTest#abo07S1EtS2SuspensionPuisReactivationSansRejeu`, parcours `e2e/tests/chaine-automatisee.spec.ts`].
 
 ## Questions ouvertes
 
@@ -164,7 +163,7 @@ Interprétations du changement `diffuser-alertes-et-digests`, à faire valider [
 | ALR-01 | ALR-01-S1, ALR-01-S2 | DC-1 | 2.2 | `AlertesTest` (`alr01S1EtAlr06S1…`, `alr01S2…`), `RegleAlerteTest` |
 | ALR-02 | ALR-02-S1 | DC-1 | 2.2 | `AlertesTest.alr02S1…` |
 | ALR-03 | ALR-03-S1 | DC-1 | 2.1, 2.3 | `AlertesTest.alr03S1…`, `AlertesTest.cleDIdempotence…` |
-| ALR-04 | ALR-04-S1, ALR-04-S2 | DC-1 | 3.1 | `AlertesTest.alr04S1…`, `alr04S2…`, `horairesDesResumes…` (signaux de sécurité ; Q-5) |
+| ALR-04 | ALR-04-S1, ALR-04-S2 | DC-1 | 3.1 | `AlertesTest.alr04S1…`, `alr04S2…`, `alerting/ResumesPeriodiquesTest#horairesDesResumesConformesALaDecisionQ3` (signaux de sécurité ; Q-5) |
 | ALR-05 | ALR-05-S1 | DC-1 | 2.4 | `AlertesTest.alr05S1…`, `qs10…` |
 | ALR-06 | ALR-06-S1, ALR-06-S2 | DC-1 | 1.1, 3.2, 3.3 | `AlertesTest.alr01S1EtAlr06S1…`, `EchecSmtpTest`, `RelaisMuetTest`, `AlertesTest.contrat…`, `rls…`, `cloisonnement…` |
 | ALR-07 | ALR-07-S1, ALR-07-S2 | `automatiser-chaine-veille` : D5, DC-5 | 3.4 (de ce changement) | `alerting/AlertesImpactsTraitesTest` — vérifié le 2026-11-19 (intégration) |

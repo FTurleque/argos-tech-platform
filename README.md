@@ -58,7 +58,7 @@ docker compose up -d postgres
 #    export ARGOS_DB_PASSWORD=… ARGOS_DB_OWNER_PASSWORD=…   (PowerShell : $env:ARGOS_DB_PASSWORD = '…')
 #    quarkus:dev démarre aussi Keycloak sur http://localhost:8180 avec le royaume de test.
 cd argos-server
-mvn quarkus:dev          # tests : mvn verify (Docker requis : base et Keycloak jetables)
+mvn quarkus:dev          # tests : mvn clean verify (Docker requis : base et Keycloak jetables)
 
 # 3a. Portail web (http://localhost:5173)
 cd argos-ui
@@ -84,11 +84,11 @@ Liste des dépendances tierces du serveur, de leurs licences et de leurs avis NO
 
 ### Vérifications locales
 
-L'intégration continue ([workflow](.github/workflows/integration-continue.yml), [arc42 §8.11](docs/architecture/arc42/08-concepts-transverses.md#intégration-continue)) exécute ces commandes à chaque pull request et à chaque push sur `main`, sur JDK 17 ; elle ajoute la garde des migrations fusionnées et, quand `argos-server/pom.xml` ou le script de licences change, le contrôle des licences. Les mêmes commandes se rejouent sur le poste :
+L'intégration continue ([workflow](.github/workflows/integration-continue.yml), [arc42 §8.11](docs/architecture/arc42/08-concepts-transverses.md#intégration-continue)) exécute ces commandes à chaque pull request et à chaque push sur `main`, sur JDK 17. Elle ajoute la garde des migrations fusionnées, le contrôle des licences du serveur quand `argos-server/pom.xml` ou `scripts/verifier-licences-serveur.mjs` change, et le job « E2E et accessibilité sur l'image construite » : image du `Dockerfile`, campagne de bout en bout contre elle et audit d'accessibilité des mises en page ([`e2e/README.md`](e2e/README.md#sur-limage-construite)). Les mêmes commandes se rejouent sur le poste :
 
 ```bash
 mvn -B -f argos-server/pom.xml clean verify                 # tests du serveur, seuil de couverture (Docker requis)
-node scripts/verifier-couverture-modules.mjs                # seuils de couverture par module (après mvn verify)
+node scripts/verifier-couverture-modules.mjs                # seuils de couverture par module (après mvn clean verify)
 npm --prefix argos-ui test && npm --prefix argos-ui run typecheck && npm --prefix argos-ui run build
 npm --prefix argos-desktop run check                        # syntaxe, types (tsc --checkJs, mode strict) et tests
 node scripts/verifier-licences-npm.mjs --paquet argos-ui --paquet argos-desktop   # licences npm livrées (après npm ci)
@@ -97,6 +97,9 @@ node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"
 node scripts/verifier-docs.mjs --rendu                      # liens, chemins cités, rendu Mermaid (mmdc), identifiants, statuts et versions recopiés
 node scripts/verifier-nommage.mjs                           # aucun identifiant d'une ou deux lettres
 node scripts/verifier-configuration.mjs                     # variables : application.properties, compose.yaml, .env.example, guide ; versions d'image citées
+node scripts/signaler-fichiers-longs.mjs                    # fichiers Java de plus de 300 lignes, signalés sans faire échouer
+sh scripts/essai-garde-version-base.sh                      # garde de version des données PostgreSQL (Docker requis)
+node scripts/verifier-royaume.mjs                           # réglages de sécurité du royaume Keycloak livré
 npm --prefix argos-ui audit --audit-level=high              # de même pour argos-desktop et e2e
 ```
 

@@ -58,7 +58,7 @@ Cible : p95 < 500 ms par opération de consultation, hors appels externes et IA 
 | collectes planifiées (réglementaire, artistes, radar, activité, veille web) | appels à des sources externes ; tâches désactivées pendant la campagne |
 | résumés IA des alertes, synthèses IA des fiches, analyse complémentaire | appel à un modèle d’IA (passerelle IA absente pendant la campagne) |
 | GET /api/v1/veille-web/… (récupération d’une page à la demande) | récupération d’une page externe |
-| MCP explain_change | synthèse d’un changement par le modèle d’IA |
+| MCP explain_change | consultation sans IA que la campagne ne mesure pas encore |
 | écritures (transitions d’impact, abonnements, préférences, vues, imports) | hors du périmètre « consultation » de la cible |
 
 ## Méthode

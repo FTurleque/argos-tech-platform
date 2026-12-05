@@ -22,6 +22,8 @@ Les ADR enregistrent les décisions architecturales importantes d’ARGOS.
 
 ## Index
 
+Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en cours de rédaction sur la branche non fusionnée `claude/inscription-premiere-connexion`.
+
 ### Baseline initiale
 
 - [ADR-0001 — Monolithe modulaire](0001-monolithe-modulaire.md) — **Accepté**
@@ -60,7 +62,7 @@ Les ADR enregistrent les décisions architecturales importantes d’ARGOS.
 
 ### Clients
 
-- [ADR-0022 — Client desktop Electron réutilisant l'IHM Vue.js 3](0022-client-desktop-electron.md) — **Accepté** ; décision 3 remplacée par ADR-0047 pour le client desktop
+- [ADR-0022 — Client desktop Electron réutilisant l'IHM Vue.js 3](0022-client-desktop-electron.md) — **Accepté** ; décision 3 remplacée par ADR-0047 pour le client desktop ; point 6 précisé par ADR-0033 (`safeStorage` non mis en œuvre)
 - [ADR-0042 — Distribuer le client desktop par GitHub Releases, mis à jour par electron-updater, sans certificat payant](0042-distribution-et-mise-a-jour-du-client-desktop.md) — **Accepté** ; précise ADR-0022 ; décisions 2 et 3 remplacées par ADR-0048
 - [ADR-0047 — Résoudre à l'exécution l'adresse du serveur et l'émetteur du client desktop](0047-adresses-du-client-desktop-resolues-a-l-execution.md) — **Accepté** ; remplace ADR-0022 décision 3 pour l'IHM du desktop
 - [ADR-0048 — Annoncer les nouvelles versions du client desktop sans les télécharger ni les installer](0048-annonce-des-versions-du-client-desktop.md) — **Accepté** ; remplace les décisions 2 et 3 d'ADR-0042
@@ -75,7 +77,7 @@ Les ADR enregistrent les décisions architecturales importantes d’ARGOS.
 
 ### Positionnement
 
-- [ADR-0025 — Produit ouvert à tous les publics, porté à titre personnel](0025-produit-ouvert-projet-personnel.md) — **Accepté** ; ADR-0008, ADR-0009 et ADR-0017 à revoir
+- [ADR-0025 — Produit ouvert à tous les publics, porté à titre personnel](0025-produit-ouvert-projet-personnel.md) — **Accepté** ; ADR-0008 complété par ADR-0027, ADR-0017 remplacé par ADR-0026 pour la cible VM ; ADR-0009 à revoir
 - [ADR-0026 — Hébergement sur le serveur Synology du porteur](0026-hebergement-synology.md) — **Accepté** ; remplace ADR-0017 pour la VM interne
 
 ### Identité

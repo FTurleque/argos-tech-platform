@@ -12,6 +12,8 @@ rules: false
 - **Décideurs** : porteur du projet (acceptation du 2026-11-18)
 - **Remplace** : ADR-0017, pour la cible d'hébergement (VM interne de Ciril)
 - **Remplacé par** : —
+- **Note du 2026-12-05** (suivi) : le fournisseur d'identité du point 5 est choisi : un Keycloak auto-hébergé ([ADR-0027](0027-keycloak-idp-auto-heberge.md), Accepté). Les mentions « [Proposé] » et « à choisir » de ce point sont celles de la date de la décision.
+- **Note du 2026-12-05** (suivi) : la sauvegarde du point 6 est mise en œuvre : `scripts/sauvegarder-base.sh` exporte les bases `argos` et `keycloak` et les chiffre par age, `scripts/restaurer-base.sh` les restaure, et la restauration est essayée sur PC (recettes R-6 et R-6b de [`recette-poste.md`](../../deploiement/recette-poste.md)). La copie hors site par Hyper Backup et la restauration sur le NAS restent à vérifier. La mention « [Proposé] » de ce point est celle de la date de la décision.
 
 ## Contexte
 

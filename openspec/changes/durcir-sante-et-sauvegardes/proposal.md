@@ -36,7 +36,7 @@ Non applicable : les comportements complètent la capacité `exploitation-platef
 
 - Politique d'accès aux chemins de santé, séparation entre état global public et contrôle détaillé réservé.
 - Chiffrement des archives par age dans `scripts/sauvegarder-base.sh`, déchiffrement dans `scripts/restaurer-base.sh`, contrôle d'intégrité et rotation adaptés (`scripts/sauvegarde-commun.sh`), exercice `scripts/essai-sauvegarde-restauration.sh`.
-- Vérification de la licence de age (BSD-3-Clause, gratuit) et choix de son mode d'installation (image `postgres` ou conteneur dédié).
+- Licence de age vérifiée (BSD-3-Clause, gratuit) et exécution de age dans un conteneur dédié, `argos-age` (design.md, D2).
 - `npm ci --ignore-scripts --no-audit --no-fund` dans le `Dockerfile`.
 
 ### Exclu

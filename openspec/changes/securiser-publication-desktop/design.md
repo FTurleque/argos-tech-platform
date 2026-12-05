@@ -18,7 +18,7 @@
 |---|---|---|
 | NOT-07 | D1, D2, « Traitements et interactions » | DC-1 |
 | NOT-08 | D3, « Gestion des erreurs et reprise » | DC-2 |
-| NOT-09 | D4, D5 | DC-3 |
+| NOT-09 | D4, D5 | — |
 
 ## Objectifs et non-objectifs
 
@@ -132,7 +132,7 @@ Non applicable — aucune cible de performance ; le temps du workflow augmente d
 
 ## Compatibilité, migration et retour arrière
 
-- Postes existants : aucun installeur n'a été publié (aucune étiquette `desktop-v*`) ; les clients emballés localement gardent leur champ `argos`, recopié dans le réglage du poste au premier démarrage de la nouvelle version.
+- Postes existants : les versions publiées, `desktop-v0.1.0` (2026-11-29) et `desktop-v0.2.0` (2026-12-01), contiennent ce changement ; aucun installeur antérieur à lui n'a été publié. Les clients emballés localement gardent leur champ `argos`, recopié dans le réglage du poste au premier démarrage d'une version publiée.
 - SPA web et image Docker : inchangées (le pont n'existe pas dans le navigateur).
 - Retour arrière : revenir au workflow précédent suffit ; aucune donnée à migrer. Ne poser aucune étiquette tant que le retour arrière n'est pas lui-même gardé.
 
@@ -145,7 +145,7 @@ Non applicable — aucune cible de performance ; le temps du workflow augmente d
 - **Justification** : une seule résolution (celle qui alimente déjà la CSP) ; `apiBaseUrl` est lu au chargement du module, donc il faut une valeur synchrone ; le build de l'IHM devient indépendant du serveur visé.
 - **Alternatives écartées** : désactiver la mise à jour des emballages personnalisés (palliatif de l'audit : prive ces postes des correctifs) ; IPC asynchrone `invoke` (oblige à rendre asynchrone l'initialisation du client de l'API et de la session) ; reconstruire l'IHM par emballage (statu quo, cause du constat).
 - **Compromis** : le pont s'élargit de deux chaînes en lecture (ADR-0022, décision 4 : « limité aux notifications » — déjà élargi aux réglages et à la connexion).
-- **ADR** : nouvel ADR au statut Proposé « adresse du serveur et émetteur résolus à l'exécution », qui remplace partiellement le point 3 d'ADR-0022 (Accepté) ; ADR-0022 n'est marqué partiellement remplacé qu'à l'acceptation du nouvel ADR par le porteur, comme les remplacements consignés en arc42 §9 (ADR-0029, ADR-0028, ADR-0030), et son texte n'est pas réécrit (arc42 §9.2) [DÉCISION — porteur du projet, 2026-11-29, Q-2]. Alternative écartée : révision datée d'ADR-0022 [DÉCISION — porteur du projet, 2026-11-29, Q-2].
+- **ADR** : ADR-0047 (Accepté le 2026-11-29), « adresse du serveur et émetteur résolus à l'exécution », remplace partiellement le point 3 d'ADR-0022 (Accepté) ; ADR-0022 est marqué partiellement remplacé, comme les remplacements consignés en arc42 §9, et son texte n'est pas réécrit (arc42 §9.2) [DÉCISION — porteur du projet, 2026-11-29, Q-2]. Alternative écartée : révision datée d'ADR-0022 [DÉCISION — porteur du projet, 2026-11-29, Q-2].
 
 ### D2 — Réglage d'adresse conservé sur le poste
 
@@ -163,7 +163,7 @@ Non applicable — aucune cible de performance ; le temps du workflow augmente d
 - **Justification** : coût récurrent nul (ADR-0042, critère 1) ; aucune version n'est installée sans que l'utilisateur l'ait choisie, donc NOT-08 tient sans code cryptographique dans le client ; la provenance reste vérifiable par l'attestation déjà produite par la publication.
 - **Alternatives écartées** (porteur, 2026-11-29) : A — certificat de signature (Azure Artifact Signing, environ 10 $ par mois, ou certificat OV, jusqu'à environ 400 € par an, chiffres d'ADR-0042), contraire au critère « coût récurrent nul » d'ADR-0042 et sans effet sur l'AppImage Linux ; C — signature détachée maison des `latest*.yml`, code de sécurité et gestion de clé à maintenir ; D — suppression de la recherche, l'utilisateur n'est plus averti. Déjà écarté par ADR-0042 : certificat auto-signé (option B d'ADR-0042, aucune confiance accordée par le système).
 - **Compromis** : l'installation reste à la charge de l'utilisateur, d'où un risque de postes en retard (annonce répétée à chaque démarrage tant que la version est en retard) ; avertissement SmartScreen à chaque installation.
-- **ADR** : cette décision modifie ADR-0042 (Accepté), qui décrit la mise à jour automatique avec téléchargement et installation, et dont la phrase « une mise à jour altérée est refusée par le client (empreinte SHA-512) » est inexacte (AUD-SEC-33). Un ADR au statut Proposé remplace la partie mise à jour d'ADR-0042 ; ADR-0042 n'est pas réécrit (arc42 §9.2) (tâche 5.2). Option non tranchée : réunir cet ADR et celui de D1 en un seul ADR Proposé sur la distribution du client desktop (adresse résolue à l'exécution, annonce de version), qui remplacerait partiellement ADR-0022 point 3 et ADR-0042 ; choix laissé à la rédaction (tâches 5.2, 5.3) [PROPOSITION].
+- **ADR** : cette décision modifie ADR-0042 (Accepté), qui décrit la mise à jour automatique avec téléchargement et installation, et dont la phrase « une mise à jour altérée est refusée par le client (empreinte SHA-512) » est inexacte (AUD-SEC-33). ADR-0048 (Accepté le 2026-11-29) remplace la partie mise à jour d'ADR-0042 (décisions 2 et 3) ; ADR-0042 n'est pas réécrit (arc42 §9.2) (tâche 5.2). Il est distinct de l'ADR de D1 (ADR-0047).
 
 ### D4 — Publication en trois temps, moindre privilège
 
@@ -188,38 +188,38 @@ Non applicable — aucune cible de performance ; le temps du workflow augmente d
 - Poste installé depuis la release sans adresse : vise `localhost` → documenter variable du poste et emballage ; question ouverte d'un écran de saisie.
 - Annonce seule : postes non mis à jour → notification visible à chaque démarrage tant que la version est en retard ; restriction d'usage documentée (AUD-DEP-15, action « à défaut »).
 - Avertissement SmartScreen sur un client non signé : l'utilisateur s'habitue à passer outre → le guide et le README décrivent la vérification par attestation avant de passer outre l'avertissement.
-- Comportement du client en écart avec ADR-0042 (Accepté) tant que l'ADR qui remplace sa partie mise à jour n'est pas accepté → écart signalé dans arc42 §9 et §11 (tâche 5.2).
+- Texte d'ADR-0042 qui décrit encore l'installation automatique → ADR-0042 est marqué partiellement remplacé par ADR-0048 (tâche 5.2).
 - Garde `merge-base` contournée par un `main` lui-même compromis → hors périmètre ; protection de `main` déjà active (ruleset du 2026-11-24).
 
 ## Écarts code / tests / specs / documentation
 
 - ADR-0042, conséquences positives (« mise à jour altérée refusée ») et arc42 §7 (« après vérification de l'empreinte SHA-512 ») : garantie d'authenticité non apportée par le code (AUD-SEC-33). Traitement : tâches 3.5 et 5.2.
 - Guide `/docs/deploiement/synology-et-pc.md`, section « Client desktop » : adresse présentée comme remplaçable à l'exécution, ce qui ne vaut que pour la CSP (AUD-DEP-29, AUD-DOC-04). Traitement : tâche 5.1.
-- ADR-0022 décision 3 (adresse fixée au build) contredite par D1 : partiellement remplacée par un ADR au statut Proposé [DÉCISION — porteur du projet, 2026-11-29, Q-2], tâche 5.3.
-- ADR-0042 (Accepté), mise à jour automatique avec téléchargement et installation : modifiée par D3 [DÉCISION — porteur du projet, 2026-11-29, Q-1] ; ADR Proposé de remplacement de cette partie, tâche 5.2.
+- ADR-0022 décision 3 (adresse fixée au build) contredite par D1 : partiellement remplacée par ADR-0047 (Accepté) [DÉCISION — porteur du projet, 2026-11-29, Q-2], tâche 5.3.
+- ADR-0042 (Accepté), mise à jour automatique avec téléchargement et installation : modifiée par D3 [DÉCISION — porteur du projet, 2026-11-29, Q-1] ; ADR-0048 (Accepté) remplace cette partie, tâche 5.2.
 
 ## Stratégie de vérification
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| NOT-07-S1, -S2 | unitaire (desktop) | `argos-desktop/test/reglages-emballes.test.js`, `preload.test.js`, `main.test.js` : adresse transmise au pont égale à celle de la CSP | à écrire |
-| NOT-07-S1 | unitaire (IHM) | test de `client.ts` : avec `window.argosDesktop.serveur`, les appels visent cette adresse | à écrire |
-| NOT-07-S3 | unitaire (desktop) | `preferences.test.js` / `reglages-emballes.test.js` : emballage recopié, emballage absent → réglage conservé | à écrire |
-| NOT-07-S4 | build | `argos-ui/tests/bundle.test.mjs` étendu au build du desktop ; contrôle dans le job `construction` | à écrire |
-| NOT-08-S1, -S2, -S3 | unitaire (desktop) | `argos-desktop/test/mise-a-jour.test.js` : `autoDownload` et `autoInstallOnAppQuit` faux, aucune méthode de téléchargement ou d'installation appelée, notification avec l'adresse de la release, coupure par variable | à écrire |
-| NOT-09-S4 | intégration (workflow) | exécution en attente d'approbation puis rejetée : aucun fichier déposé, aucune release publiée | à exécuter |
-| NOT-09-S1, -S2 | intégration (workflow) | étiquette de test sur une branche hors `main` dans une copie (fork) ou exécution `workflow_dispatch` à blanc ; journal d'échec | à exécuter |
-| NOT-09-S3 | intégration | première étiquette réelle après la fin du changement, approuvée par le mainteneur : release, installeurs, `latest*.yml`, empreintes, attestation vérifiée par `gh attestation verify` | à exécuter |
+| NOT-07-S1, -S2 | unitaire (desktop) | `argos-desktop/test/reglages-emballes.test.js`, `preload.test.js`, `fenetre.test.js`, `main.test.js` : adresse transmise au pont égale à celle de la CSP | vert (2026-11-29) |
+| NOT-07-S1 | unitaire (IHM) | `argos-ui/tests/adresse-serveur.test.mjs` : avec `window.argosDesktop.serveur`, les appels visent cette adresse | vert (2026-11-29) |
+| NOT-07-S3 | unitaire (desktop) et recette | `preferences.test.js`, `reglages-emballes.test.js`, `main.test.js` : emballage recopié, emballage absent → réglage conservé ; recette R-8 | tests verts (2026-11-29) ; poste réel à constater (tâche 6.2) |
+| NOT-07-S4 | build | `argos-ui/tests/bundle.test.mjs`, `scripts/verifier-adresses-figees.test.mjs` ; étape « Aucune adresse locale figée » du job `construction` | vert (2026-11-29) ; étape réussie à la publication de la 0.1.0 |
+| NOT-08-S1, -S2, -S3 | unitaire (desktop) | `argos-desktop/test/mise-a-jour.test.js`, `main.test.js` : `autoDownload` et `autoInstallOnAppQuit` faux, aucune méthode de téléchargement ou d'installation appelée, notification avec l'adresse de la release, coupure par variable | vert (2026-11-29) ; annonce sur un poste à constater (tâche 6.2) |
+| NOT-09-S4 | intégration (workflow) | exécution en attente d'approbation puis rejetée : aucun fichier déposé, aucune release publiée | partiel (2026-11-29) : attente d'approbation constatée, rejet non exercé |
+| NOT-09-S1 | intégration (workflow) | étiquette posée sur un commit absent de `main` ; journal d'échec | prouvé (2026-11-29) |
+| NOT-09-S2 | intégration (workflow) | exécution avec un test du desktop cassé ; journal d'échec | non réalisée |
+| NOT-09-S3 | intégration | première étiquette réelle, approuvée par le mainteneur : release, installeurs, `latest*.yml`, empreintes, attestation vérifiée par `gh attestation verify` | prouvé (2026-11-29) |
 
 ## Documentation durable impactée
 
 - `/docs/specifications/notifications-poste.md` (objectif élargi, NOT-07 à NOT-09, diagramme de DC-2).
 - `/docs/deploiement/synology-et-pc.md` (« Client desktop », « Distribution et mise à jour ») ; un `README.md` dans `argos-desktop/` (nouveau).
 - arc42 §5 (client desktop), §7 (distribution), §8.11 (chaîne de publication), §11 (client non signé, restriction d'usage) ; inventaire `/docs/architecture/diagrams/README.md` si un diagramme est ajouté.
-- ADR Proposé remplaçant la partie mise à jour d'ADR-0042 ; ADR Proposé « adresse du serveur et émetteur résolus à l'exécution » (ou un seul ADR, D3) ; mention de remplacement partiel sur ADR-0042 et ADR-0022 ; index arc42 §9.
+- ADR-0048 (partie mise à jour d'ADR-0042) et ADR-0047 (adresses résolues à l'exécution), acceptés ; mention de remplacement partiel sur ADR-0042 et ADR-0022 ; index arc42 §9.
 
 ## Questions ouvertes
 
 - Écran de saisie de l'adresse du serveur dans les réglages du poste (au-delà de la variable et de l'emballage) : peut attendre, ne change pas NOT-07.
-- Forme des ADR : un ADR par décision (D1, D3) ou un seul ADR sur la distribution du client desktop ; à trancher à la rédaction, non bloquant.
-- Q-1 à Q-3 : tranchées par le porteur le 2026-11-29 (proposal.md ; D1, D3, D5).
+- Q-1 à Q-3 : tranchées par le porteur le 2026-11-29 (proposal.md ; D1, D3, D5). Forme des ADR : un par décision, ADR-0047 (D1) et ADR-0048 (D3).

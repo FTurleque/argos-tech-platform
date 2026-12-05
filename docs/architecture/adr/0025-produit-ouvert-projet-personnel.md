@@ -12,6 +12,7 @@ rules: false
 - **Décideurs** : porteur du projet
 - **Remplace** : —
 - **Remplacé par** : —
+- **Note du 2026-12-05** (suivi) : la revue annoncée pour ADR-0008 et ADR-0017 est faite : [ADR-0027](0027-keycloak-idp-auto-heberge.md) (Accepté) complète ADR-0008 et [ADR-0026](0026-hebergement-synology.md) (Accepté) remplace la cible VM d'ADR-0017. ADR-0009 reste en vigueur, complété sans changement de sa décision par [ADR-0021](0021-double-licence.md) (Accepté) ; sa revue au regard du présent ADR reste ouverte.
 
 ## Contexte
 

@@ -102,12 +102,12 @@ La liste complète est maintenue dans [`../quality/scenarios.md`](../quality/sce
 - RPO/RTO définitifs ;
 - volumétrie sources/items/jour ;
 - nombre de workspaces/projets/utilisateurs ;
-- rétention ;
+- convenance des durées de conservation par défaut (principe fixé par ADR-0041, §8.13) ;
 - objectif de fraîcheur d’ingestion ;
 - temps maximal de génération d’un digest ;
 - qualité minimale des classifications IA ;
 - taux de faux positifs acceptable pour les risques projet ;
-- accessibilité frontend.
+- accessibilité au-delà des mises en page (RGAA 4.1.2 retenu pour les mises en page, AFF-05).
 
 ## 10.5 Preuves nécessaires
 

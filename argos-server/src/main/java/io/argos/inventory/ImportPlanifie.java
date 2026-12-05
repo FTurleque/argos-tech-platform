@@ -29,7 +29,8 @@ import io.quarkus.scheduler.Scheduled;
  * journalisée avec sa cause et le projet compté en échec ; le passage planifié relance ensuite la première erreur
  * imprévue (frontière d'erreur, arc42 §8.5) ; un quota épuisé suspend l'interrogation de sa forge jusqu'au
  * passage suivant, les autres forges continuent. Les écritures prennent le verrou du projet partagé avec l'import
- * manuel (INV-08-S2). La tâche est désactivée dans le profil de test et dans la pile E2E.
+ * manuel (INV-08-S2). La tâche est désactivée dans le profil de test ; la pile E2E l'exécute toutes les 5 secondes
+ * contre des forges simulées.
  */
 @ApplicationScoped
 public class ImportPlanifie {
