@@ -384,14 +384,24 @@ test("sans réponse valable, la configuration est indisponible et aucun repli ve
   }
 })
 
-/** Serveur qui accepte la requête et ne répond jamais : seule l'interruption de la requête y met fin. */
+/** Au-delà, le serveur muet raccroche de lui-même : la requête n'a pas été interrompue, et le test échoue. */
+const SILENCE_MAXIMAL_MS = 1000
+
+/**
+ * Serveur qui accepte la requête et ne répond jamais. Comme une connexion ouverte, son attente retient Node, que la
+ * minuterie d'`AbortSignal.timeout` ne retient pas.
+ */
 function serveurMuet(_url, init) {
   return new Promise((_resoudre, rejeter) => {
-    init.signal?.addEventListener('abort', () => rejeter(init.signal.reason))
+    const raccrochage = setTimeout(() => rejeter(new Error('requête jamais interrompue')), SILENCE_MAXIMAL_MS)
+    init.signal?.addEventListener('abort', () => {
+      clearTimeout(raccrochage)
+      rejeter(init.signal.reason)
+    })
   })
 }
 
-test('un serveur qui ne répond pas rend la configuration indisponible une fois le délai écoulé', { timeout: 2000 }, async () => {
+test('un serveur qui ne répond pas rend la configuration indisponible une fois le délai écoulé', async () => {
   await assert.rejects(lireConfigurationOidc(serveurMuet, SERVEUR, 20), (erreur) => {
     assert.ok(erreur instanceof ConfigurationIndisponible)
     assert.equal(erreur.message, 'serveur injoignable')
