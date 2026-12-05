@@ -85,7 +85,7 @@ Le projet Compose fixe `argos-essai-sauvegarde` et le port 55433 [EXISTANT — `
 ## Gestion des erreurs et reprise
 
 - Source montée manquante : `ÉCHEC préparation : source montée absente : <chemin>` puis sortie non nulle, avant tout démarrage (D2).
-- Démarrage de `postgres` en échec : les 30 dernières lignes de `docker compose logs postgres` sont écrites sur la sortie d'erreur, puis sortie non nulle (D2) ; le nombre de lignes reprend l'ordre de grandeur des autres essais et n'a pas d'enjeu fonctionnel.
+- Démarrage de `postgres` en échec : l'état du conteneur (`docker compose ps -a postgres`) et les 30 dernières lignes de `docker compose logs postgres` sont écrits sur la sortie d'erreur, puis sortie non nulle (D2) ; le nombre de lignes reprend l'ordre de grandeur des autres essais et n'a pas d'enjeu fonctionnel.
 
 ## Observabilité
 
@@ -113,10 +113,10 @@ Aucun effet sur une installation. Retour arrière : `git revert`.
 ### D2 — Contrôle des sources montées avant démarrage
 
 - **Statut** : [PROPOSITION].
-- **Choix** : avant le premier appel de Compose, lire les sources de montage des services `postgres` et `age` par `docker compose config` (format JSON) dans le dossier jetable et vérifier que chacune existe, fichier pour fichier ; puis, en cas d'échec de `up --wait`, afficher la fin du journal du service.
-- **Justification** : Docker transforme un fichier manquant en dossier sans erreur ; seul un contrôle explicite donne la cause. `docker compose config` résout les chemins comme Compose les montera.
-- **Alternatives écartées** : se fier au seul échec de `up --wait` — l'échec reste muet (« is unhealthy ») et la cause doit être reconstituée à la main.
-- **Compromis** : dépendance à la sortie JSON de `docker compose config` (Compose v2, déjà exigé par l’essai, `:24-27`).
+- **Choix** : avant la construction de l'image `age` et tout démarrage, lire les sources des montages liés (`type: bind`) des services `postgres` et `age` dans la sortie YAML normalisée de `docker compose --profile outils config postgres age`, par `awk`, dans le dossier jetable, et vérifier que chacune existe, en fichier quand son pendant du dépôt est un fichier ; une liste vide fait aussi échouer l'essai. En cas d'échec de `up --wait`, afficher l'état du conteneur (`docker compose ps -a postgres`) et la fin du journal du service.
+- **Justification** : Docker transforme un fichier manquant en dossier sans erreur ; seul un contrôle explicite donne la cause. `docker compose config` résout les chemins comme Compose les montera. La sortie YAML se lit avec `awk`, présent partout, alors que `jq` manque au poste de développement. Un point d'entrée qui s'arrête sans rien écrire laisse le journal vide : l'état du conteneur montre alors sa commande et ses redémarrages.
+- **Alternatives écartées** : se fier au seul échec de `up --wait` — l'échec reste muet (« is unhealthy ») et la cause doit être reconstituée à la main ; sortie JSON lue par `jq` — outil absent du poste de développement.
+- **Compromis** : dépendance à la forme de la sortie YAML de `docker compose config` (Compose v2, déjà exigé par l’essai) ; un changement de cette forme vide la liste et fait échouer l'essai au lieu de le laisser passer sans contrôle.
 - **ADR** : non.
 
 ### D3 — Exécution dans la CI et déclenchement local
@@ -157,4 +157,4 @@ Voir proposal.md, « Écarts constatés » (ligne citée décalée, preuve d'AUD
 
 ## Questions ouvertes
 
-Aucune : Q-1 (exécution planifiée) est tranchée — chaque semaine sur `main` [DÉCISION — décision du porteur du projet, 2026-12-05].
+Q-1 (exécution planifiée) est tranchée — chaque semaine sur `main` [DÉCISION — décision du porteur du projet, 2026-12-05]. Le jour et l'heure de l'exécution hebdomadaire ne figurent dans aucune source : le workflow porte lundi 05:00 UTC [PROPOSITION], à confirmer par le porteur.
