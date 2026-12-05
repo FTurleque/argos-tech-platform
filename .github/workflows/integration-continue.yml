@@ -108,7 +108,9 @@ jobs:
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
-          cache-dependency-path: argos-desktop/package-lock.json
+          cache-dependency-path: |
+            argos-desktop/package-lock.json
+            argos-ui/package-lock.json
       - run: npm ci --ignore-scripts
       - run: npm run check
       # AUD-DEP-19 : licences des dépendances d'exécution du desktop (electron-updater…) et textes de licence présents.
@@ -116,6 +118,45 @@ jobs:
         run: node ../scripts/verifier-licences-npm.mjs --paquet .
       - name: npm audit
         run: npm audit --audit-level="$NPM_AUDIT_NIVEAU"
+      # AUD-DEP-36 : l'installeur Linux est construit quand package.json ou package-lock.json du desktop diffère de la
+      # base (pull request) ou du commit précédent (push). Sans base comparable, il est construit.
+      - name: Manifestes du desktop modifiés
+        id: manifestes
+        env:
+          BASE: ${{ github.event_name == 'pull_request' && github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          modifies=true
+          if [ -n "$BASE" ] && [ "$BASE" != "0000000000000000000000000000000000000000" ]; then
+            git fetch --no-tags --depth=1 origin "$BASE"
+            fichiers="$(git diff --name-only "$BASE" HEAD)"
+            if ! grep -qxE 'argos-desktop/package(-lock)?\.json' <<< "$fichiers"; then
+              modifies=false
+            fi
+          fi
+          echo "modifies=$modifies" >> "$GITHUB_OUTPUT"
+          echo "Manifestes du desktop modifiés : $modifies"
+      # Mêmes commandes que le job « construction » de publication-desktop.yml, cible Linux, sans publication ni signature
+      # ni téléversement : les fichiers construits restent dans l'exécuteur.
+      - name: IHM embarquée
+        if: ${{ steps.manifestes.outputs.modifies == 'true' }}
+        working-directory: argos-ui
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+      - name: Avis des licences npm embarqué
+        if: ${{ steps.manifestes.outputs.modifies == 'true' }}
+        run: >-
+          node ../scripts/verifier-licences-npm.mjs --paquet ../argos-ui --paquet .
+          --sortie licences-tierces/THIRD-PARTY-npm.txt
+      - name: Installeur Linux de vérification, sans publication ni signature
+        if: ${{ steps.manifestes.outputs.modifies == 'true' }}
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          # electron-builder installé par npm ci (version du package-lock), lancé par Node sans npx ni script de paquet.
+          node node_modules/electron-builder/cli.js --linux --publish never
+          test -f release/latest-linux.yml
+          ls -l release/ARGOS-*.AppImage
 
   outils:
     name: Scripts, documentation et e2e (types, tests sans pile)
