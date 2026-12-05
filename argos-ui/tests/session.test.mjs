@@ -180,7 +180,9 @@ test('un retour sans demande en cours est refusé', async () => {
   assert.equal(session.etat, 'ERREUR')
 })
 
-test('fournisseur injoignable : état d’erreur, aucune redirection lancée', async () => {
+const MESSAGE_ADRESSE_NON_SECURISEE = /adresse non sécurisée.*https:\/\//
+
+test('ACC-16-S2 : fournisseur injoignable en contexte sécurisé → message du fournisseur, aucune redirection lancée', async () => {
   let lance = false
   const { session, fournisseurSimule } = installer({
     transport: {
@@ -192,6 +194,29 @@ test('fournisseur injoignable : état d’erreur, aucune redirection lancée', a
   assert.equal(await session.seConnecter('/'), null)
   assert.equal(session.etat, 'ERREUR')
   assert.equal(lance, false)
+  assert.match(session.message, /Fournisseur d’identité injoignable/)
+  assert.doesNotMatch(session.message, MESSAGE_ADRESSE_NON_SECURISEE)
+})
+
+test('ACC-16-S1 : sans crypto.subtle (page HTTP hors de l’hôte) → message d’adresse non sécurisée, aucune requête', async () => {
+  const appelsTransport = []
+  // Hors contexte sécurisé, le navigateur fournit getRandomValues mais pas subtle.
+  const cryptoSansSubtle = { getRandomValues: (tableau) => globalThis.crypto.getRandomValues(tableau) }
+  const { session, fournisseurSimule, etats } = installer({
+    crypto: cryptoSansSubtle,
+    transport: {
+      preparer: async () => { appelsTransport.push('preparer'); return 'http://192.168.1.20:8080/' },
+      lancer: async () => { appelsTransport.push('lancer'); return null },
+      reprendre: () => null, retourApresDeconnexion: () => null, deconnecter: () => {},
+    },
+  })
+  assert.equal(await session.seConnecter('/'), null)
+  assert.equal(session.etat, 'ERREUR')
+  assert.match(session.message, MESSAGE_ADRESSE_NON_SECURISEE)
+  assert.doesNotMatch(session.message, /injoignable/)
+  assert.equal(etats.at(-1).message, session.message)
+  assert.deepEqual(fournisseurSimule.appels, [])
+  assert.deepEqual(appelsTransport, [])
 })
 
 test('ACC-08-S2 : la minuterie renouvelle les jetons avant expiration et en planifie une autre', async () => {
