@@ -43,6 +43,8 @@ Les maquettes se trouvent dans l'artefact « ARGOS desktop — maquettes des éc
 
 [EXISTANT] Les écrans « Ma veille » (`#/veille`) et « Mise en page » (`#/affichage`) occupent la largeur de la fenêtre, jusqu'à 120rem ; les autres écrans gardent une colonne de lecture de 860 px (largeurs : `argos-ui/src/assets/main.css` ; écrans concernés : `argos-ui/tests/vues/largeur.spec.ts`). Dans les quatre mises en page, les éléments se rangent en colonnes selon la largeur disponible et un texte sans espace (identifiant, adresse) passe à la ligne dans sa vignette, à 320, 768, 1280 et 1920 px (`e2e/accessibilite/mises-en-page.spec.ts`).
 
+[EXISTANT] Un changement de page de « Ma veille », réussi ou en échec, ramène l'affichage et le focus sur le titre de l'écran ; une lecture abandonnée ne déplace rien (`argos-ui/tests/vues/veille.spec.ts`). La date de composition que montrent les mises en page est le jour du poste (`argos-ui/tests/selection.test.mjs`).
+
 ## Préconditions et déclencheurs
 
 Utilisateur authentifié ; mise en page publiée au catalogue.

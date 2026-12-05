@@ -55,9 +55,32 @@ test('sommaire : chaque rubrique avec le nombre d’éléments qui en relèvent,
   assert.equal(cleRubrique(securite), 'developpeur/securite')
 })
 
+/** Exécute une vérification avec le poste réglé sur le fuseau donné, puis rétablit le réglage. */
+function avecFuseauDuPoste(fuseau, verifier) {
+  const reglageInitial = process.env.TZ
+  const fuseauInitial = Intl.DateTimeFormat().resolvedOptions().timeZone
+  process.env.TZ = fuseau
+  try {
+    verifier()
+  } finally {
+    // Node ne relit le fuseau qu'à l'affectation de la variable : l'affecter avant de la retirer.
+    process.env.TZ = reglageInitial ?? fuseauInitial
+    if (reglageInitial === undefined) delete process.env.TZ
+  }
+}
+
+test('date de composition : le jour du poste, même quand le jour universel diffère', () => {
+  const fuseauAvant = Intl.DateTimeFormat().resolvedOptions().timeZone
+  avecFuseauDuPoste('Europe/Paris', () => assert.equal(dateLongue('2026-12-04T23:20:00Z'), '5 décembre 2026'))
+  avecFuseauDuPoste('America/Montreal', () => assert.equal(dateLongue('2026-12-05T02:00:00Z'), '4 décembre 2026'))
+  assert.equal(Intl.DateTimeFormat().resolvedOptions().timeZone, fuseauAvant)
+})
+
 test('dates et nombres en français', () => {
-  assert.equal(dateLongue('2026-11-15T07:00:00Z'), '15 novembre 2026')
-  assert.equal(dateLongue('2026-12-31T23:30:00Z'), '31 décembre 2026')
+  avecFuseauDuPoste('UTC', () => {
+    assert.equal(dateLongue('2026-11-15T07:00:00Z'), '15 novembre 2026')
+    assert.equal(dateLongue('2026-12-31T23:30:00Z'), '31 décembre 2026')
+  })
   assert.equal(dateLongue(null), 'date non communiquée')
   assert.equal(dateLongue('pas une date'), 'pas une date')
   assert.equal(nombreElements(0), '0 élément')

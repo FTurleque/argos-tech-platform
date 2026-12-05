@@ -29,13 +29,16 @@ export function sommaire(veille: VeilleAffichee): RubriqueComptee[] {
   })
 }
 
-/** Date en toutes lettres (« 14 novembre 2026 ») ; la valeur brute si elle n'est pas une date. */
+/**
+ * Jour, en toutes lettres (« 14 novembre 2026 »), d'un instant pris dans le fuseau du poste : la date de composition
+ * de la veille ; la valeur brute si elle n'est pas une date.
+ */
 export function dateLongue(iso: string | null | undefined): string {
   if (!iso) return 'date non communiquée'
   const date = new Date(iso)
   return Number.isNaN(date.getTime())
     ? iso
-    : date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+    : date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })
 }
 
 /** « 1 élément », « 3 éléments ». */
