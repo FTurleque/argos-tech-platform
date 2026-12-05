@@ -33,10 +33,16 @@ Aucune migration Flyway. À appliquer avant la tâche 3.4 de durcir-sante-et-sau
 
 ## Preuves
 
-Poste de développement (Windows, Git Bash, Docker Desktop), 2026-12-05, pile jetable `argos-essai-sauvegarde` (port 55433) ; aucune ressource de ce projet restante après chaque exécution (`docker ps -a`, `docker volume ls` filtrés sur l'étiquette du projet).
+Poste de développement (Windows, Git Bash, Docker Desktop), 2026-12-05, piles jetables `argos-essai-sauvegarde` puis `argos-essai-sauvegarde-<numéro du processus>` (port 55433 par défaut) ; aucune ressource d'essai restante après chaque exécution (`docker ps -a`, `docker volume ls`), pile installée `argos-v2` non touchée.
+
+Portée de la preuve : les cas d'EXP-01 à EXP-04 et d'EXP-20 de l'essai, sauf EXP-03-S2 (lecture refusée à un autre compte), vérifié seulement quand l'essai tourne en root. Sur le poste, les permissions 0600 et 0700 ne sont pas vérifiées (système de fichiers sans modes POSIX) ; l'exécuteur Linux de la CI vérifie ces permissions, mais, sous le compte `runner`, compte EXP-03-S2 parmi les contrôles non vérifiés. Lancer l'essai sous `sudo` dans la CI relève d'une décision du porteur.
 
 - 1.1 : essai sur la base de `main`, avant correction : code 1 après 15 s, sortie limitée à « Pile jetable : démarrage de PostgreSQL. » (échec muet de `up --wait`).
-- 1.2, 1.3 : essai corrigé : « Essai réussi (1 contrôle(s) non vérifié(s)) », code 0, 79 s ; contrôle non vérifié : permissions (système de fichiers du poste sans modes POSIX), vérifié par l'exécuteur Linux de la CI.
+- 1.2, 1.3 : essai corrigé : « Essai réussi (1 contrôle(s) non vérifié(s)) », code 0, 79 s ; contrôle non vérifié : permissions (système de fichiers du poste sans modes POSIX).
+- Source montée hors de la copie jetable (copie de `compose.yaml` modifiée pour monter `initialiser-bases.sh` depuis le dépôt, modification temporaire non commitée) : acceptée avant correction ; après correction, code 1 immédiat, « ÉCHEC préparation : source montée hors de la copie jetable : <chemin> ».
+- Construction de l'image `age` en échec (`RUN false` ajouté au `Dockerfile` copié, modification temporaire non commitée) : code 1 sans aucun message avant correction ; après correction, fin de la sortie de la construction puis « ÉCHEC préparation : construction de l'image age ».
+- Deux essais simultanés : avant correction (projet et port fixes), les deux échouent (« container … is not running », puis démarrage de PostgreSQL en échec) ; après correction (projet suffixé par le numéro du processus, `ESSAI_SAUVEGARDE_PORT` à 55433 et 55434), les deux réussissent.
+- Démon Docker : avec `DOCKER_HOST=tcp://192.0.2.1:2375` hérité, l'essai échouait sans message avant correction ; après correction, `DOCKER_HOST` et `DOCKER_CONTEXT` sont écartés et l'essai réussit sur le démon local. Contexte courant distant (`docker context use` dans un `DOCKER_CONFIG` jetable) : code 2, « Essai impossible : le contexte Docker courant ne désigne pas un démon local (« tcp://192.0.2.1:2375 ») ».
 - 1.3 : `verifier-version-donnees.sh` retiré de la copie jetable (modification temporaire non commitée) : code 1 immédiat, « ÉCHEC préparation : source montée absente : deploiement/postgres/verifier-version-donnees.sh ». Même retrait, contrôle des sources désactivé : code 1, état du conteneur affiché (`sh /usr/local/lib/a…`, redémarré, « health: starting ») ; journal du service vide, le point d'entrée s'arrêtant sans rien écrire.
 - 2.2 : cas ajouté à « contrôles retenus selon les fichiers modifiés » en échec avant l'ajout du contrôle (`AssertionError: scripts/restaurer-base.sh`), puis `node --test ".claude/hooks/*.test.mjs"` : 17 réussis ; `verifier-changements.mjs --liste` retient `sauvegarde`.
 - 2.1, 2.3, 2.6, 4.2 : à consigner sur la pull request (étape et durée du job `outils`), puis après la fusion (exécution manuelle et première exécution planifiée du workflow hebdomadaire).
@@ -45,7 +51,7 @@ Poste de développement (Windows, Git Bash, Docker Desktop), 2026-12-05, pile je
 
 | Constat | Exigence / scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| AUD-TST-34 (essai cassé) | EXP-01 à EXP-04, EXP-20 (inchangées, preuve rétablie) | design.md D1, DC-1 | 1.1, 1.2 | `sh scripts/essai-sauvegarde-restauration.sh` (rouge puis vert) | réalisée en local |
+| AUD-TST-34 (essai cassé) | EXP-01 à EXP-04, EXP-20 (inchangées, preuve rétablie ; EXP-03-S2 en root seulement) | design.md D1, DC-1 | 1.1, 1.2 | `sh scripts/essai-sauvegarde-restauration.sh` (rouge puis vert) | réalisée en local |
 | AUD-TST-34 (fichier monté oublié) | aucune (`skip_specs`) | design.md D2, DC-1, INV-1 | 1.3 | essai avec source retirée : échec nommant la source | réalisée en local |
 | AUD-TST-34 (CI) | aucune | design.md D3 | 2.1, 2.3 | étape du job `outils` | à exécuter sur la pull request |
 | AUD-TST-34 (déclenchement local) | aucune | design.md D3 | 2.2 | `.claude/hooks/hooks.test.mjs` | réalisée |

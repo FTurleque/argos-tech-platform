@@ -1,5 +1,5 @@
 # Essai hebdomadaire de la sauvegarde chiffrée et de la restauration sur main (AUD-DEP-03, AUD-TST-34 ; EXP-01 à
-# EXP-04, EXP-20). Exécution chaque semaine sur main (décision du porteur du projet, 2026-12-05) : elle couvre une image
+# EXP-04, EXP-20 ; EXP-03-S2, vérifié en root seulement, sort en contrôle non vérifié sous le compte runner). Exécution chaque semaine sur main (décision du porteur du projet, 2026-12-05) : elle couvre une image
 # postgres:18 ou alpine republiée sous la même étiquette sans aucune pull request. L'intégration continue lance le même
 # essai à chaque pull request (job « outils »). workflow_dispatch le rejoue à la main, sur main seulement ; un échec est
 # signalé par l'avis d'échec de workflow de GitHub. Jeton en lecture seule, aucun secret ; actions épinglées par

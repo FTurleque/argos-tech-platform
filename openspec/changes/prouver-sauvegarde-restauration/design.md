@@ -38,8 +38,8 @@ Non applicable — `skip_specs: true` ; le changement traite AUD-TST-34 et AUD-D
 ## Modèle de domaine et invariants
 
 Non applicable — aucun modèle. Invariants :
-- INV-1 : toute source de montage relative (`./…`) des services `postgres` et `age` de `compose.yaml` existe dans le dossier jetable, comme fichier quand la source du dépôt est un fichier, avant le premier `docker compose up` ou `run`.
-- INV-2 : l'essai ne laisse ni conteneur, ni volume, ni dossier du projet `argos-essai-sauvegarde` après sa fin, réussie ou non (comportement existant, à garder).
+- INV-1 : toute source de montage relative (`./…`) des services `postgres` et `age` de `compose.yaml` se trouve dans le dossier jetable et y existe, comme fichier quand la source du dépôt est un fichier, avant le premier `docker compose up` ou `run`. Une source hors du dossier jetable fait échouer l'essai.
+- INV-2 : l'essai ne laisse ni conteneur, ni volume, ni dossier du projet `argos-essai-sauvegarde-<numéro du processus>` après sa fin, réussie ou non (comportement existant, à garder).
 
 ## Traitements et interactions
 
@@ -75,16 +75,19 @@ Non applicable — pile jetable seulement.
 
 ## Transactions, concurrence et idempotence
 
-Le projet Compose fixe `argos-essai-sauvegarde` et le port 55433 [EXISTANT — `scripts/essai-sauvegarde-restauration.sh:23`, `:79`] : deux essais simultanés sur un même poste se gêneraient ; dans la CI, chaque job a son exécuteur. Inchangé.
+Le projet Compose est propre à chaque exécution, `argos-essai-sauvegarde-<numéro du processus>`, et le nettoyage ne vise que lui ; le port publié vaut `ESSAI_SAUVEGARDE_PORT`, 55433 par défaut. Deux essais simultanés sur un même poste prennent des ports distincts ; dans la CI, chaque job a son exécuteur.
 
 ## Sécurité et isolation
 
-- L'essai continue de retirer les variables `ARGOS_*` héritées et n'emploie que son `.env` jetable [EXISTANT — `:14-18`].
+- L'essai continue de retirer les variables `ARGOS_*` héritées et n'emploie que son `.env` jetable [EXISTANT — `:14-18`] ; il retire aussi `COMPOSE_FILE`, `COMPOSE_ENV_FILES`, `COMPOSE_PROFILES` et `COMPOSE_PATH_SEPARATOR`, qui lui feraient lire les fichiers réels.
+- Démon local seulement : `DOCKER_HOST` et `DOCKER_CONTEXT` hérités sont écartés, et un contexte courant dont l'adresse n'est ni `unix://` ni `npipe://` refuse l'essai (code 2). Écarter les variables plutôt que refuser laisse l'essai passer sur le démon local quand le poste exporte une adresse distante pour un autre usage ; un contexte choisi par `docker context use` ne se contourne pas sans modifier la configuration Docker du poste, d'où le refus.
+- EXP-03-S2 (lecture refusée à un autre compte) ne se vérifie qu'en root ; l'exécuteur de la CI tourne sous `runner` et compte ce cas parmi les contrôles non vérifiés. Lancer l'essai sous `sudo` relève d'une décision du porteur.
 - Aucun secret de CI : mots de passe et clés age générés pour l'essai, supprimés à la fin.
 
 ## Gestion des erreurs et reprise
 
-- Source montée manquante : `ÉCHEC préparation : source montée absente : <chemin>` puis sortie non nulle, avant tout démarrage (D2).
+- Source montée manquante : `ÉCHEC préparation : source montée absente : <chemin>` ; source hors de la copie jetable : `ÉCHEC préparation : source montée hors de la copie jetable : <chemin>` ; puis sortie non nulle, avant tout démarrage (D2).
+- Construction de l'image `age` en échec : les 30 dernières lignes de sa sortie, puis `ÉCHEC préparation : construction de l'image age` et sortie non nulle.
 - Démarrage de `postgres` en échec : l'état du conteneur (`docker compose ps -a postgres`) et les 30 dernières lignes de `docker compose logs postgres` sont écrits sur la sortie d'erreur, puis sortie non nulle (D2) ; le nombre de lignes reprend l'ordre de grandeur des autres essais et n'a pas d'enjeu fonctionnel.
 
 ## Observabilité
