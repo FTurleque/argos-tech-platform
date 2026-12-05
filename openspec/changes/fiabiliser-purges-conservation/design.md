@@ -78,7 +78,7 @@ Non applicable — aucun contrat exposé ne change.
 
 ## Persistance et intégrité
 
-- [PROPOSITION] `V35__index_cles_etrangeres_purgees.sql` : `CREATE INDEX signal_version_courante ON signal (current_version_id);` plus un index par clé étrangère que le test d'INV-1 trouve sans index au moment de l'implémentation. L'inventaire complet n'est pas fait dans cette proposition : il demande la base migrée ; le test est la source de vérité.
+- [EXISTANT — `V35__index_cles_etrangeres_purgees.sql`, `IndexClesEtrangeresPurgeesTest`] `CREATE INDEX signal_version_courante ON signal (current_version_id);` et `CREATE INDEX actualite_impact_actualite ON actualite_impact (actualite_id, workspace_id);`. Le test, avant V35, trouve ces deux clés sans index : `signal.signal_current_version_fk` et `actualite_impact.actualite_impact_actualite_fk` (l'index unique `actualite_impact_uk` est mené par `actualite_id` seul, suivi de `project_id`). `ingestion_failure_run_id_fkey` et `resume_element_alerte_id_fkey` ont déjà un index partiel « `IS NOT NULL` » de V27 et V31.
 - Pas de `CONCURRENTLY` (Flyway exécute la migration en transaction, comme V31 et V34) ; `signal` compte environ 11 600 lignes dans le jeu de mesure (AUD-PER-39) : verrou bref. Le volume réel de la pile installée n'est pas connu ici.
 - Retour arrière : `DROP INDEX` de chaque index, sans perte de données ; ligne à ajouter à arc42 §8.7.
 
@@ -115,7 +115,7 @@ Migration additive ; une application antérieure fonctionne avec les index. Reto
 ### D1 — Un test générique des clés étrangères plutôt qu'un index isolé
 
 - **Statut** : [PROPOSITION]
-- **Choix** : test d'architecture qui lit `pg_constraint` (type `f`) pour chaque table référencée purgée, et exige un index (`pg_index`) dont les premières colonnes sont celles de la clé ; la liste des tables purgées vient de `ConservationCompleteTest.JOURNAUX_ET_HISTORIQUES` (règle ou exclusion « supprimée avec » par cascade).
+- **Choix** : test d'architecture `architecture/IndexClesEtrangeresPurgeesTest` qui lit `pg_constraint` (type `f`) pour chaque table référencée purgée, et exige un index (`pg_index`) sans expression dont les premières colonnes sont celles de la clé, complet ou partiel de seul prédicat « colonne de la clé `IS NOT NULL` » (la recherche par égalité de la vérification implique ce prédicat ; le test le prouve par le plan d'une table d'exemple) ; la liste des tables purgées est l'ensemble des clés de `ConservationCompleteTest.JOURNAUX_ET_HISTORIQUES` (règle, tâche dédiée ou suppression avec l'entité).
 - **Justification** : l'action d'AUD-PER-39 et le critère du sprint 2 visent « toute clé étrangère vers une table purgée » ; un test garde les tables futures.
 - **Alternatives écartées** : étendre `PlansDesPurgesTest` à `EXPLAIN ANALYZE` des suppressions — exécute réellement les suppressions et dépend du volume ; seulement l'index de `signal` — laisse revenir le défaut.
 - **Compromis** : le test exige un index même pour une petite table référençante ; une exclusion motivée reste possible dans une liste fermée.
