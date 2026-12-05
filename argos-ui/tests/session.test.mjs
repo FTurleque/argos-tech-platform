@@ -10,6 +10,30 @@ import { DELAI_APPEL_MS } from '../src/api/delais.ts'
 
 const EMETTEUR = 'http://kc.test/realms/argos'
 
+/** Échange d'un code : le vérificateur PKCE et l'adresse de retour doivent être ceux de la demande. */
+function echangerCode(simule, parametres) {
+  const attendu = simule.codes.get(parametres.get('code'))
+  const defi = createHash('sha256').update(parametres.get('code_verifier') ?? '').digest('base64url')
+  if (!attendu || attendu.defi !== defi || attendu.redirectUri !== parametres.get('redirect_uri')) {
+    return reponse(400, { error: 'invalid_grant' })
+  }
+  simule.codes.delete(parametres.get('code'))
+  return reponse(200, simule.jetons())
+}
+
+/** Renouvellement : refusé, ou des jetons sans jeton d'identité. */
+function renouvelerJetons(simule) {
+  if (simule.renouvellementRefuse) return reponse(400, { error: 'invalid_grant' })
+  return reponse(200, { ...simule.jetons(), id_token: undefined })
+}
+
+/** Point de jetons du fournisseur, selon le type d'octroi demandé. */
+function pointDeJetons(simule, parametres) {
+  if (parametres.get('grant_type') === 'authorization_code') return echangerCode(simule, parametres)
+  if (parametres.get('grant_type') === 'refresh_token') return renouvelerJetons(simule)
+  return reponse(404, {})
+}
+
 /** Fournisseur simulé : vérifie PKCE comme Keycloak et émet des jetons numérotés. */
 function fournisseur() {
   const simule = {
@@ -29,22 +53,7 @@ function fournisseur() {
           end_session_endpoint: `${EMETTEUR}/logout`,
         })
       }
-      if (url === `${EMETTEUR}/token`) {
-        const parametres = new URLSearchParams(init.body)
-        if (parametres.get('grant_type') === 'authorization_code') {
-          const attendu = simule.codes.get(parametres.get('code'))
-          const defi = createHash('sha256').update(parametres.get('code_verifier') ?? '').digest('base64url')
-          if (!attendu || attendu.defi !== defi || attendu.redirectUri !== parametres.get('redirect_uri')) {
-            return reponse(400, { error: 'invalid_grant' })
-          }
-          simule.codes.delete(parametres.get('code'))
-          return reponse(200, simule.jetons())
-        }
-        if (parametres.get('grant_type') === 'refresh_token') {
-          if (simule.renouvellementRefuse) return reponse(400, { error: 'invalid_grant' })
-          return reponse(200, { ...simule.jetons(), id_token: undefined })
-        }
-      }
+      if (url === `${EMETTEUR}/token`) return pointDeJetons(simule, new URLSearchParams(init.body))
       return reponse(404, {})
     },
     jetons() {
