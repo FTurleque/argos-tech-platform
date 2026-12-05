@@ -235,8 +235,11 @@ test('panne du contrôle de nommage : signalée, sans masquer les invariants', (
 const sansBranchePrincipale = { skip: !branchePrincipale() };
 
 // AUD-TST-35 : dans l'intégration continue, les tests qui dépendent de la branche principale ne se sautent pas.
-test('la branche principale est disponible dans l’intégration continue', () => {
-  if (process.env.CI !== 'true') return;
+test('la branche principale est disponible dans l’intégration continue', (contexte) => {
+  if (process.env.CI !== 'true') {
+    contexte.skip('hors intégration continue');
+    return;
+  }
   assert.ok(branchePrincipale(), 'ni origin/main ni main : le job doit récupérer origin/main avant ces tests');
 });
 

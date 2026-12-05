@@ -83,7 +83,7 @@ Un fichier écrit peut appartenir à un dépôt tiers (clone, archive extraite) 
 
 ## Maintenir cette configuration
 
-- Tests : `node --test ".claude/hooks/*.test.mjs"` (le motif exclut les copies du dépôt sous `worktrees/`), exécutés aussi par le job `outils` de l'intégration continue ; avec `CI=true`, l'absence de `origin/main` et de `main` les fait échouer.
+- Tests : `node --test ".claude/hooks/*.test.mjs"` (le motif exclut les copies du dépôt sous `worktrees/`), exécutés aussi par le job `outils` de l'intégration continue ; sans `origin/main` ni `main`, les deux tests qui en dépendent sont sautés et, avec `CI=true`, le test de garde échoue.
 - Un invariant nouveau du projet s'ajoute à la règle du dossier et, quand il se repère dans le texte écrit, à `INVARIANTS` de `controle-apres-ecriture.mjs` avec son test.
 - Une commande ajoutée à l'intégration continue s'ajoute à `CONTROLES` de `verifier-changements.mjs`.
 - Un test qui écrit dans un dépôt Git jetable retire d'abord les variables `GIT_*` héritées : `GIT_DIR` l'emporte sur `-C`.

@@ -13,7 +13,7 @@ Voisin de prouver-sauvegarde-restauration (même job outils, même fichier de te
 
 - [ ] 2.1 Ajouter au job `outils` de `.github/workflows/integration-continue.yml`, après « Tests des scripts et de la campagne de performance », l'étape de récupération de `origin/main` puis l'étape « Tests des hooks de l'assistant » (design.md D1), commentaire citant AUD-TST-35 — couvre AUD-TST-35 — vérification : étape verte sur la pull request du changement ; le journal montre les tests `hooks.test.mjs:179` et `:235` exécutés, aucun `# SKIP` ; aucune permission ajoutée
 - [ ] 2.2 Prouver que la CI rattrape une garde désarmée : sur une branche d'essai jetable, remplacer temporairement le refus de `docker compose down -v` de `garde-commande.mjs` par une autorisation — couvre AUD-TST-35 — vérification : job `outils` rouge sur cette branche (lien consigné sous « Preuves »), branche supprimée ensuite
-- [x] 2.3 Documentation du groupe : arc42 §8.11 (`/docs/architecture/arc42/08-concepts-transverses.md`, ligne « Outils » : tests des hooks de l'assistant) et `.claude/README.md` (« Maintenir cette configuration » : tests exécutés aussi par le job `outils`) — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 2.3 Documentation du groupe : arc42 §8.11 (`/docs/architecture/arc42/08-concepts-transverses.md`, ligne « Outils » : tests des hooks de l'assistant) , `.claude/README.md` (« Maintenir cette configuration » : tests exécutés aussi par le job `outils`) et `README.md` (« Vérifications locales », « Outillage d'assistant ») — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
 ## 3. Vérifications d'intégration
 
