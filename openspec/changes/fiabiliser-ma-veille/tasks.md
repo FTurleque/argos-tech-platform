@@ -3,7 +3,8 @@
 ## 1. Préparation
 
 - [x] 1.1 Faire répondre Q-1 (déclenchement), Q-2 (option de réduction) et Q-3 (calendrier paginé) par le porteur du projet — couvre AUD-PER-43, AUD-PER-37 — vérification : réponses datées dans proposal.md [DÉCISION — décision du porteur du projet, 2026-12-05 : extrait calculé et stocké à l'enregistrement quelle que soit la mesure (migration V37) ; pagination BREAKING acceptée]
-- [ ] 1.2 Convenir de l'ordre avec le changement actif `enrichir-ma-veille` (proposal.md, « Dépendance ») avant de toucher `CompositionVeille` — vérification : ordre consigné dans ce fichier et dans proposal.md (« Dépendance »), et signalé au porteur de `enrichir-ma-veille`
+- [x] 1.2 Convenir de l'ordre avec le changement actif `enrichir-ma-veille` (proposal.md, « Dépendance ») avant de toucher `CompositionVeille` — vérification : ordre consigné dans ce fichier et dans proposal.md (« Dépendance »), et signalé au porteur de `enrichir-ma-veille`
+  - Ordre : `fiabiliser-ma-veille` livré avant `enrichir-ma-veille` [DÉCISION — décision du porteur du projet, 2026-12-05].
 
 ## 2. Fiches de « Ma veille » et nombre de lectures (AUD-PER-37, AUD-TST-39)
 
@@ -26,7 +27,7 @@
 
 - [x] 4.1 Écrire d'abord le test d'intégration du calendrier à 260 fiches validées (REG-11-S1), page par défaut (S2), fiches hors périmètre (S3), paramètre invalide (S4), dans `chain/VeilleReglementaireTest` — vérification : S1 et S2 échouent sur le code actuel (200 fiches, tableau)
   - Résultat sur le code de départ (2026-12-05) : S1/S3 en erreur (réponse en tableau), S2 échoue (« expected: <50> but was: <60> »), S4 échoue (200 au lieu de 400). La période est passée explicitement (`depuis`, `jusqua`) : le test ne dépend pas de l'horloge réelle.
-- [x] 4.2 `GET /api/v1/reglementaire/calendrier` paginé au format commun (`Pagination`, `Page`), décompte en base dans `FichesEnBase` ; annotations OpenAPI ; `argos-ui/src/api/openapi.json` et client typé régénérés — couvre REG-11-S1 à S4 (D2) — vérification : tests de 4.1 passent ; `npm --prefix argos-ui run typecheck` passe ; contrat OpenAPI à jour
+- [ ] 4.2 `GET /api/v1/reglementaire/calendrier` paginé au format commun (`Pagination`, `Page`), décompte en base dans `FichesEnBase` (construction des fiches dans `ConstructionFiches`) ; annotations OpenAPI ; `argos-ui/src/api/openapi.json` et client typé régénérés — couvre REG-11-S1 à S4 (D2) — vérification : tests de 4.1 passent ; `npm --prefix argos-ui run typecheck` passe ; contrat OpenAPI à jour
 - [x] 4.3 Fiche `/docs/specifications/veille-reglementaire.md` : REG-11 ([PROPOSITION] `fiabiliser-ma-veille`), forme de la réponse du calendrier ; `/docs/specifications/README.md` : REG-11 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 4.4 IHM et client desktop mis à jour ensemble (Q-3 tranchée) : dans la même pull request que 4.2, `argos-ui/src/api/openapi.json` et le client typé régénérés ; aucun appel de l'ancienne forme (tableau) dans `argos-ui/src` ni `argos-desktop/src` ; note « Contrat de l'API » de « 6. Mettre à jour » (`/docs/deploiement/synology-et-pc.md`) complétée par `GET /api/v1/reglementaire/calendrier` paginé — couvre REG-11-S1, REG-11-S2, AUD-PER-37 — vérification : `git grep -n "reglementaire/calendrier" argos-ui/src argos-desktop/src` ne montre que `api/openapi.json` ; `npm --prefix argos-ui test`, `npm --prefix argos-ui run typecheck`, `npm --prefix argos-desktop run check` verts ; `node scripts/verifier-docs.mjs` sans erreur
 

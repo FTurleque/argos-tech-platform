@@ -91,7 +91,7 @@ Non applicable — aucun cycle de vie modifié.
 | Réponse | `{items: FicheAnalyse[], page, size, total}` (ADR-0040) au lieu de `FicheAnalyse[]` |
 | Erreurs et codes | 400 `DONNEE_INVALIDE` pour une période invalide (inchangé) ou un paramètre de page non entier |
 | Pagination, tri | ordre `date_effet`, référence du texte, identifiant de la fiche ; pages disjointes et stables |
-| Compatibilité | **BREAKING** ; aucun client interne ; OpenAPI et `argos-ui/src/api/openapi.json` régénérés |
+| Compatibilité | **BREAKING** ; aucun client interne ni externe [DÉCISION — décision du porteur du projet, 2026-12-05] : rupture signalée, sans plan de migration ; OpenAPI et `argos-ui/src/api/openapi.json` régénérés |
 
 `GET /api/v1/me/veille` : contrat inchangé, seul `total` devient exact pour les fiches.
 
@@ -159,7 +159,7 @@ Non applicable — aucune métrique nouvelle ; le rapport de campagne est versio
 ## Risques
 
 - Plan du décompte des fiches coûteux sous RLS → `EXPLAIN` sur jeu volumineux (tâche 2.1), revue `relecteur-donnees`.
-- Collision avec `enrichir-ma-veille` sur `CompositionVeille` → ordre proposé dans proposal.md (« Dépendance »).
+- Collision avec `enrichir-ma-veille` sur `CompositionVeille` → ce changement est livré d'abord [DÉCISION — décision du porteur du projet, 2026-12-05] (proposal.md, « Dépendance »).
 
 ## Écarts code / tests / specs / documentation
 

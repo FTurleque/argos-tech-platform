@@ -7,7 +7,7 @@
 ## What Changes — Changements
 
 - Les fiches réglementaires validées de « Ma veille » sont lues par la base jusqu'à la fin de la page demandée et comptées par la base, comme les avis impactants : `total` exact et chaque fiche atteignable au-delà de 200 (PRF-10 modifiée, scénario S5) [PROPOSITION — action d'AUD-PER-37].
-- `GET /api/v1/reglementaire/calendrier` est paginé au format commun (`page`, `size`, `{items, page, size, total}`) avec un total exact, sans troncature à 200 (REG-11) [EXIGENCE — ADR-0040 (Accepté) ; action d'AUD-PER-37]. **BREAKING** (contrat REST) : la réponse passe d'un tableau à une page ; rupture acceptée, IHM et client desktop mis à jour ensemble [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3] ; aucun écran de l'IHM ni du client desktop n'appelle cette route (proposal, « Écarts constatés »).
+- `GET /api/v1/reglementaire/calendrier` est paginé au format commun (`page`, `size`, `{items, page, size, total}`) avec un total exact, sans troncature à 200 (REG-11) [EXIGENCE — ADR-0040 (Accepté) ; action d'AUD-PER-37]. **BREAKING** (contrat REST) : la réponse passe d'un tableau à une page ; rupture acceptée, IHM et client desktop mis à jour ensemble [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3] ; aucun écran de l'IHM ni du client desktop n'appelle cette route (proposal, « Écarts constatés ») ; aucun client externe ne l'appelle : la rupture est signalée dans la note de version, sans plan de migration [DÉCISION — décision du porteur du projet, 2026-12-05].
 - L'extrait des faits de la source d'un avis est calculé une fois, à l'enregistrement de l'avis, et stocké (migration V37), quelle que soit la mesure ; « Ma veille » n'en coupe que le début à la lecture [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1 et Q-2]. Une campagne « pages profondes » est rejouée avec des avis longs (PRF-07 modifiée, scénario S4) [PROPOSITION — action d'AUD-PER-43].
 - Une page de « Ma veille » est composée en un nombre de requêtes qui ne dépend pas du nombre d'avis ni de fiches de la page, gardé par un test (PRF-17) [PROPOSITION — action d'AUD-TST-39].
 
@@ -64,6 +64,8 @@ Non applicable — les comportements complètent des capacités existantes.
 | Extrait calculé et stocké à l'enregistrement de l'avis, quelle que soit la mesure | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-1) ; critère de sortie du sprint 2 de l'audit du 2026-12-05 (« l'extrait des faits de la source est calculé une fois, à la collecte ou en cache ») |
 | Extrait stocké par une migration (V37, réservée au sprint 2), préfixe analysé réduit écarté | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-2) |
 | Calendrier paginé (BREAKING) accepté ; IHM et desktop mis à jour ensemble | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-3) |
+| Aucun client externe du calendrier : rupture signalée sans plan de migration | [DÉCISION] | décision du porteur du projet, 2026-12-05 |
+| Ce changement livré avant `enrichir-ma-veille` | [DÉCISION] | décision du porteur du projet, 2026-12-05 |
 
 ## Écarts constatés
 
@@ -84,7 +86,7 @@ Non applicable — les comportements complètent des capacités existantes.
 
 ## Dépendance avec `enrichir-ma-veille`
 
-Les deux changements modifient `CompositionVeille` et la mesure de PRF-07 (tâche 3.4 d'`enrichir-ma-veille`) ; aucun identifiant ne se recoupe (PRF-11 à PRF-14 là-bas, PRF-17 ici ; PRF-07 et PRF-10 n'y sont pas modifiées). Ordre proposé : ce changement d'abord ; la tranche « actualités dans la veille » d'`enrichir-ma-veille` (tâche 2.1, PRF-12) étend alors le décompte en base aux actualités, et sa mesure 3.4 part de la campagne de la tâche 3.1 ci-dessous. Si `enrichir-ma-veille` passe d'abord, ce changement étend PRF-17 et le décompte aux actualités.
+Les deux changements modifient `CompositionVeille` et la mesure de PRF-07 (tâche 3.4 d'`enrichir-ma-veille`) ; aucun identifiant ne se recoupe (PRF-11 à PRF-14 là-bas, PRF-17 ici ; PRF-07 et PRF-10 n'y sont pas modifiées). Ordre : ce changement est livré avant `enrichir-ma-veille` [DÉCISION — décision du porteur du projet, 2026-12-05] ; la tranche « actualités dans la veille » d'`enrichir-ma-veille` (tâche 2.1, PRF-12) étend alors le décompte en base aux actualités, et sa mesure 3.4 part de la campagne de la tâche 3.1 ci-dessous.
 
 ## Conception requise
 
