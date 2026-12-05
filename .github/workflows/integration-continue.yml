@@ -215,6 +215,12 @@ jobs:
       # compose.yaml, volumes jetables propres à l'essai).
       - name: Garde de version de la base
         run: sh scripts/essai-garde-version-base.sh
+      # EXP-01 à EXP-04, EXP-20 (AUD-TST-34) : sauvegarde chiffrée, rotation et restauration contre une pile
+      # PostgreSQL jetable (projet Compose et volumes propres à l'essai, clés age générées pour l'occasion).
+      # EXP-03-S2 (lecture refusée à un autre compte) ne se vérifie qu'en root : sous le compte runner, il sort en
+      # contrôle non vérifié.
+      - name: Sauvegarde et restauration (essai)
+        run: sh scripts/essai-sauvegarde-restauration.sh
       # ACC-13-S4 : force brute, politique de mot de passe, TLS et adresses sans joker du royaume livré.
       - name: Royaume Keycloak livré
         run: node scripts/verifier-royaume.mjs
