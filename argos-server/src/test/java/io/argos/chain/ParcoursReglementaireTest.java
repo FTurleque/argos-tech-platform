@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
@@ -18,7 +19,9 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.aigateway.ReponseIa;
 import io.argos.alerting.RappelsReglementaires;
+import io.argos.mcp.TexteExterne;
 import io.argos.regintel.CollecteReglementaire;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.ArtisteFixtures;
@@ -121,7 +124,11 @@ class ParcoursReglementaireTest {
         assertEquals(VeilleReglementaireTest.CARRIERE, mcp.path(prefixe + "fiches[0].referenceOfficielle"));
         assertEquals("2027-02-01", mcp.path(prefixe + "fiches[0].effet"));
         assertEquals("2026-11-20", mcp.path(prefixe + "fiches[0].publication"));
-        assertEquals("Le décret modifie les règles d'avancement de grade.", mcp.path(prefixe + "fiches[0].resumeValide"));
+        // Résumé préparé par le modèle et validé sans retouche : balisé comme contenu externe (MCP-05-S2).
+        assertEquals("Le décret modifie les règles d'avancement de grade.", mcp.path(prefixe + "fiches[0].resumeIa.texte"));
+        assertEquals(TexteExterne.NATURE, mcp.path(prefixe + "fiches[0].resumeIa.nature"));
+        assertEquals(ReponseIa.MENTION, mcp.path(prefixe + "fiches[0].mentionIa"));
+        assertNull(mcp.path(prefixe + "fiches[0].resumeValide"), mcp.asString());
         List<String> gardeFous = mcp.path(prefixe + "gardeFous");
         assertTrue(gardeFous.stream().anyMatch(gardeFou -> gardeFou.contains("avis juridique")), gardeFous.toString());
         assertFalse(mcp.asString().contains(VeilleReglementaireTest.PAIE));
