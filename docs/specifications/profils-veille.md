@@ -77,7 +77,7 @@ Utilisateur authentifié ; profil publié au catalogue.
 |---|---|---|---|
 | Activation / désactivation | `PUT /api/v1/preferences/profils` `{"profilsActifs": [...]}` : remplace l'ensemble | publié au catalogue, sinon refus 400 `PROFIL_INCONNU` ; ensemble vide refusé, 400 `AU_MOINS_UN_PROFIL` (PRF-01) | [EXISTANT] — `PreferencesResource`, `PreferencesResourceTest` |
 | Catalogue | `GET /api/v1/catalogue/profils` : identifiant, nom, description, version, rubriques, garde-fous | seuls les profils publiés | [EXISTANT] — `CatalogueResourceTest` |
-| Veille restituée | `GET /api/v1/me/veille?page=&size=` : page `{items, page, size, total, profilsActifs}` (50 éléments par défaut, de 1 à 200 ; PRF-09) d'éléments (type, titre, date, profils, rubriques, garde-fous, mention de validation, projets visibles concernés, abonnements `PERSONAL` qui ont retenu l'élément, faits de la source) | union sans doublon des profils actifs et des abonnements `PERSONAL`, rubriques de chaque profil (PRF-02, décision Q-3) ; garde-fous des profils actifs appliqués (PRF-06) ; lectures sous la RLS, limitées aux espaces de l'appelant (PRF-05) | [EXISTANT] — `io.argos.api.veille.VeilleProfilsResource`, `UnionProfils`, `io.argos.api.SignauxAbonnements`, `VeilleProfilsTest`, `VeilleAbonnementsPersonnelsTest`, `UnionProfilsTest` ; affichée par la vue « Ma veille » d'`argos-ui` (`#/veille`) |
+| Veille restituée | `GET /api/v1/me/veille?page=&size=` : page `{items, page, size, total, profilsActifs, sommaire}` (50 éléments par défaut, de 1 à 200 ; PRF-09) d'éléments (type, titre, date, profils, rubriques, garde-fous, mention de validation, projets visibles concernés, abonnements `PERSONAL` qui ont retenu l'élément, faits de la source) | union sans doublon des profils actifs et des abonnements `PERSONAL`, rubriques de chaque profil (PRF-02, décision Q-3) ; garde-fous des profils actifs appliqués (PRF-06) ; lectures sous la RLS, limitées aux espaces de l'appelant (PRF-05) | [EXISTANT] — `io.argos.api.veille.VeilleProfilsResource`, `UnionProfils`, `io.argos.api.SignauxAbonnements`, `VeilleProfilsTest`, `VeilleAbonnementsPersonnelsTest`, `UnionProfilsTest` ; affichée par la vue « Ma veille » d'`argos-ui` (`#/veille`) |
 | Choix des profils dans l'IHM | vue `#/veille/profils` d'`argos-ui` : profils du catalogue, bascule d'un profil par l'ensemble complet envoyé à `PUT /api/v1/preferences/profils` | aucun contrôle dans l'IHM : le refus du serveur (`AU_MOINS_UN_PROFIL`, `PROFIL_INCONNU`) est affiché tel quel | [EXISTANT] — `argos-ui/src/views/ProfilsVeilleView.vue`, `argos-ui/tests/veille-profils.test.mjs` ; E2E `e2e/tests/veille.spec.ts` « 3.4, 3.9 » (activation d'`expert-metier` en plus de `developpeur`) |
 | Fiche réglementaire par MCP | `get_regulatory_changes` : fiches validées seulement, avec `mentionValidation` | aucune fiche en attente ou rejetée, même pour l'expert qui la voit dans la file de relecture (PRF-06) | [EXISTANT] — `OutilsReglementaires`, `ReglementaireMcpTest`, `VeilleProfilsTest` |
 | Manifeste de profil | sources, rubriques, objets suivis, stratégies, garde-fous | format 1 validé au démarrage (voir « Manifeste de profil ») ; les stratégies de `developpeur` sont confrontées au moteur d'impact par un test, celles d'`expert-metier` n'ont pas d'implémentation | [EXISTANT] partiel — `ValidateurManifeste`, `CatalogueProfilsTest` |
@@ -96,6 +96,7 @@ Utilisateur authentifié ; profil publié au catalogue.
 | Limite de débit par compte de 60 requêtes par minute sur `GET /api/v1/me/veille` (`argos.veille.debit.requetes-par-minute`), compteur distinct de celui de la recherche ; au-delà, 429 avec `Retry-After`, refus journalisé `LIMITE_DEBIT`, aucune donnée de veille lue | PRF-08 | AUD-SEC-09 ; décision du porteur, 2026-11-24 | [PROPOSITION] — `durcir-autorisations-et-debits` |
 | « Ma veille » est restituée par pages au format commun des listes (ADR-0040), triée par date décroissante (sans date en dernier), puis type et identifiant ; l'IHM affiche le total, la position et les boutons de page | PRF-09 | AUD-PER-06 ; ADR-0040 ; décisions du porteur, 2026-11-27 | [PROPOSITION] — `2026-11-27-accelerer-requetes-chaudes` (`VeillePagineeTest`, `tests/vues/veille.spec.ts`) |
 | `total` est le nombre exact d'éléments de l'union et chaque élément est atteignable par pagination, sans nombre maximal d'impacts lus ni profondeur de page maximale : les avis impactant un projet sont lus jusqu'à la fin de la page demandée et comptés par la base, leur titre et leurs projets ne sont lus que pour la page (DF-PRF-3) | PRF-10 | AUD-PER-37 ; absence de profondeur maximale : décision du porteur, 2026-11-29 | [PROPOSITION] — `paginer-listes-restantes` (`VeilleTotalExactTest`) |
+| `sommaire` donne chaque rubrique des profils actifs, dans l'ordre des profils puis de chaque manifeste, avec le nombre d'éléments de toute la veille qui en relèvent, quelle que soit la page ; un élément que seuls des abonnements `PERSONAL` retiennent ne relève d'aucune. Les avis impactants et leur total sont comptés par la base en une même requête | PRF-09, PRF-10 | décision du porteur, 2026-12-05 | [EXISTANT] — `VeilleTotalExactTest`, `VeilleProfilsTest`, `AvisImpactantsTest` |
 | Les avis impactants de « Ma veille » sont lus espace par espace sur l'index partiel des impacts actifs (V34), un impact par avis : un petit espace ne parcourt ni les impacts des autres espaces ni les impacts résolus, et le coût suit le nombre d'avis impactants, non celui des impacts ; les signaux des abonnements sont cherchés par une sous-requête indexée par critère | PRF-07 | AUD-PER-06, AUD-PER-26 | [PROPOSITION] — `2026-11-27-accelerer-requetes-chaudes`, `paginer-listes-restantes` (`AvisImpactantsTest`) |
 
 ## Droits d'accès et restrictions
@@ -168,7 +169,7 @@ Les signaux sont collectés une seule fois pour tous. Les droits passent en prem
 
 ### DF-PRF-3 — Composition d'une page de « Ma veille »
 
-- **Question** : comment produire une page et un total exacts sans lire tous les impacts ?
+- **Question** : comment produire une page, un total et un sommaire sans lire tous les impacts ?
 - **Type** : UML séquence
 - **Portée** : implémentation de `paginer-listes-restantes`
 - **Exigences** : PRF-09, PRF-10
@@ -180,6 +181,7 @@ sequenceDiagram
     participant Q as AvisImpactants
     participant A as SignauxAbonnements
     participant F as FichesReglementaires
+    participant D as DecompteVeille
     R->>C: page demandée, profils actifs
     C->>Q: premiers avis impactants, jusqu'à la fin de la page
     Q-->>C: identifiants et dates
@@ -188,15 +190,19 @@ sequenceDiagram
     C->>A: signaux des abonnements PERSONAL, bornés par abonnement
     A-->>C: avis des abonnements
     C->>C: union, garde-fous, tri, tranche de la page
-    C->>Q: nombre d'avis impactants hors abonnements
-    Q-->>C: décompte
+    C->>D: union triée, premiers avis impactants, avis des abonnements
+    opt les profils actifs retiennent les avis impactants
+        D->>Q: nombres d'avis impactants, tous et hors abonnements
+        Q-->>D: deux décomptes
+    end
+    D-->>C: total et sommaire
     C->>C: lecture des signaux et des projets des seuls avis de la page
-    C-->>R: page et total exact
+    C-->>R: page, total et sommaire
 ```
 
 Les deux lectures d'`AvisImpactants` parcourent par sauts l'index `project_impact_actifs_avis` (V34) : un impact lu par couple (espace, avis), la politique RLS de `project_impact` n'étant évaluée que sur ces lignes.
 
-Chaque source est lue triée selon l'ordre de la veille : la page demandée est contenue dans la fusion de leurs préfixes. Le total additionne le décompte des avis impactants hors abonnements, quand les profils actifs les retiennent, les avis des abonnements retenus et les fiches retenues : un avis présent dans deux sources est compté une fois.
+Chaque source est lue triée selon l'ordre de la veille : la page demandée est contenue dans la fusion de leurs préfixes. Quand les profils actifs retiennent les avis impactants, la base les compte en une requête : tous, et hors abonnements. Le total additionne le nombre hors abonnements, les avis des abonnements retenus et les fiches retenues : un avis présent dans deux sources est compté une fois. Le sommaire attribue le nombre de tous les avis impactants à leurs rubriques, les mêmes pour chacun, et y ajoute les fiches retenues.
 
 ### Faits de la source (PRF-11)
 
@@ -235,7 +241,7 @@ Scénarios PRF-01-S1 à PRF-06-S2 de la [spec de référence](/openspec/specs/pr
 - `GET /api/v1/me/veille` restitue, pour une fiche réglementaire, la mention « produit par l'IA » (`mentionIa`) quand le résumé vient du modèle et la mention de paternité de la source (`mentionSource` : DILA, Licence Ouverte, date de mise à jour des données). L'outil MCP `get_regulatory_changes` ne restitue pas ces deux mentions.
 - Aucun élément réel ne relève à la fois de `developpeur` et d'`expert-metier` : `GET /api/v1/me/veille` donne à chaque élément une seule catégorie de sources selon son type (`avis-securite` ou `textes-officiels`), et les manifestes publiés ne partagent aucune catégorie. [DÉCISION] (porteur du projet, 2026-11-19) : la preuve actuelle est acceptée, sans élément réel commun ni changement de la règle de rattachement ; cette décision révise D8 du 2026-11-18 et répond à Q-6 du changement `personnaliser-profils-et-affichage` (distincte de la Q-6 de `formaliser-chaine-securite-poc`). PRF-02-S1 est prouvé avec ces deux manifestes sur un élément de deux catégories (`UnionProfilsTest`), et de bout en bout avec `developpeur` et le profil de test `demonstration`, qui rangent tous deux les avis de sécurité (`ProfilDemonstrationTest`), et dans l'IHM par l'union sans doublon de deux profils et d'un abonnement (E2E `e2e/tests/veille.spec.ts` « 3.4, 3.9 ») ; tests d'intégration relancés le 2026-11-19 (25 tests, 0 échec).
 - La publication d'un profil passe par la configuration (`argos.catalogue.profils.manifestes`), donc par un redémarrage : PRF-04-S1 compare la veille restituée, catalogue enrichi, à celle que définissent les seuls profils actifs.
-- Restitution de « Ma veille » : les signaux des avis de la page sont lus en une requête (`SignalQueries.findAll`), jamais un par un (`VeilleLectureGroupeeTest`, `LectureGroupeeSignauxTest`). Les fiches réglementaires validées sont lues sans borne : leur nombre suit des validations humaines par espace, hors du périmètre de PRF-10 [EXISTANT — `CompositionVeille.fichesValidees`].
+- Restitution de « Ma veille » : les signaux des avis de la page sont lus en une requête (`SignalQueries.findAll`), jamais un par un (`VeilleLectureGroupeeTest`, `LectureGroupeeSignauxTest`). Les fiches réglementaires validées sont lues dans la limite de 200, les plus récemment publiées (`FichesEnBase.LIMITE_MAX`) [EXISTANT — `CompositionVeille.fichesValidees`] : au-delà, les plus anciennes ne sont ni restituées ni comptées, dans `total` comme dans `sommaire`, ce qui s'écarte de PRF-10 (AUD-PER-37).
 - `PreferencesIsolationTest` prouve l'isolement des préférences vis-à-vis du reste de `workspace` ; `api` peut les lire. PRF-05 est prouvé par les tests inter-espaces, pas par cette seule règle.
 
 ## Questions ouvertes
@@ -262,5 +268,5 @@ Scénarios PRF-01-S1 à PRF-06-S2 de la [spec de référence](/openspec/specs/pr
 | PRF-08 | PRF-08-S1 à PRF-08-S3 | `durcir-autorisations-et-debits` D3 | 3.2, 3.3, 3.4 | `LimiteDebitRechercheVeilleTest` ; campagne de performance (limite relevée par configuration, `e2e/playwright.config.ts`) |
 | PRF-07 (modifiée) | PRF-07-S1 à S3 | `2026-11-27-accelerer-requetes-chaudes` D6, D7, D10 | 4.1, 4.2, 7.1 | `VeilleLectureGroupeeTest` (S2) ; campagne `npm --prefix e2e run test:performance` du 2026-11-27 (révision `496add9`, veille paginée, 520 150 impacts dont 500 000 résolus ou écartés) : p95 = 185,5 ms pour le membre du grand espace avec deux abonnements (S1), 67,8 ms pour le membre du petit espace (S3) ([rapport JSON](/e2e/resultats/performance/rapport-2026-11-27.json)) |
 | PRF-09 | PRF-09-S1 à S4 | `2026-11-27-accelerer-requetes-chaudes` D11 | 4.5, 4.6 | `api/veille/VeillePagineeTest` (S1 à S3) ; `argos-ui/tests/vues/veille.spec.ts` et `tests/veille-affichee.test.mjs` (S4) |
-| PRF-10 | PRF-10-S1 à S4 | `paginer-listes-restantes` D5, DF-PRF-3 | 4.1, 4.2 | `api/veille/VeilleTotalExactTest` ; la latence (PRF-07) n'est pas mesurée sur cette composition |
+| PRF-10 | PRF-10-S1 à S4 | `paginer-listes-restantes` D5, DF-PRF-3 | 4.1, 4.2 | `api/veille/VeilleTotalExactTest` (`total`, `sommaire`) ; la latence (PRF-07) n'est pas mesurée sur cette composition |
 | PRF-11 | PRF-11-S1, S2, S4 à S11 | `enrichir-ma-veille` D3, D4 | 1.1, 1.2 | `api/veille/VeilleFaitsTest` (S1, S2, S4, S5, S11, fiche), `FaitsSourceTest` (S1, S2, S5, S6, S8 à S11), `ExtraitSourceTest` (S4, S7) ; `argos-ui/tests/veille-affichee.test.mjs`, `mises-en-page.test.mjs` ; S3 relève des actualités (tâche 2.1) ; la latence (PRF-07) n'est pas mesurée avec les faits (tâche 3.4) |

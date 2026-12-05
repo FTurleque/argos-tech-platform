@@ -24,6 +24,7 @@ import io.argos.api.SignauxAbonnements;
 import io.argos.api.veille.VeilleProfilsResource.ElementVue;
 import io.argos.api.veille.VeilleProfilsResource.FaitsVue;
 import io.argos.api.veille.VeilleProfilsResource.ProjetVue;
+import io.argos.api.veille.VeilleProfilsResource.RubriqueComptee;
 import io.argos.api.veille.VeilleProfilsResource.RubriqueVue;
 import io.argos.catalog.PackageKey;
 import io.argos.catalog.profil.ManifesteProfil;
@@ -44,8 +45,8 @@ import io.argos.workspace.subscription.SubscriptionService;
  * page demandée ; les avis de ses abonnements {@code PERSONAL}, bornés par abonnement ; les fiches réglementaires
  * validées de ses espaces.
  *
- * <p>La page demandée est contenue dans la fusion de ces préfixes. Le total vient d'un décompte par la base des avis
- * impactants hors abonnements, ajouté aux avis des abonnements et aux fiches retenus. Le titre, la gravité, les faits
+ * <p>La page demandée est contenue dans la fusion de ces préfixes. Le total et le sommaire viennent d'un décompte par la
+ * base des avis impactants, complété par les avis des abonnements et les fiches retenus. Le titre, la gravité, les faits
  * de la source et les projets concernés d'un avis ne sont lus que pour les éléments de la page.
  */
 @ApplicationScoped
@@ -53,6 +54,9 @@ class CompositionVeille {
 
     @Inject
     AvisImpactants avisImpactants;
+
+    @Inject
+    DecompteVeille decomptes;
 
     @Inject
     ImpactQueries impacts;
@@ -90,8 +94,12 @@ class CompositionVeille {
             List<UnionProfils.CandidatAbonnement<ElementVue>> candidats) {
     }
 
+    /** Page de la veille et sommaire de toute la veille. */
+    record Composee(Page<ElementVue> page, List<RubriqueComptee> sommaire) {
+    }
+
     /** Page de la veille de l'appelant pour ses profils actifs. */
-    Page<ElementVue> page(List<ManifesteProfil> actifs, Caller caller, Pagination pagination) {
+    Composee page(List<ManifesteProfil> actifs, Caller caller, Pagination pagination) {
         Set<String> categories = categories(actifs);
         List<AvisImpactants.Avis> premiers = categories.contains(VeilleProfilsResource.CATEGORIE_AVIS)
                 ? avisImpactants.premiers(caller.accountId(), caller.espacesMembre(),
@@ -108,25 +116,11 @@ class CompositionVeille {
                 .sorted(VeilleProfilsResource.ORDRE)
                 .toList();
         Page<ElementVue> tranche = Page.extraire(tries, pagination);
-        return Page.depuis(completer(tranche.items(), abonnes, caller), pagination,
-                total(tries, premiers, abonnes, caller));
-    }
-
-    /**
-     * Nombre d'éléments de l'union. Les avis impactants hors abonnements sont comptés par la base quand les profils en
-     * retiennent : leur filtre est le même pour tous les avis, retenus ou bloqués ensemble.
-     */
-    private long total(List<ElementVue> tries, List<AvisImpactants.Avis> premiers, Abonnes abonnes, Caller caller) {
-        Set<UUID> impactants = premiers.stream().map(AvisImpactants.Avis::signalId).collect(Collectors.toSet());
-        long horsImpacts = tries.stream()
-                .filter(element -> !estAvis(element) || abonnes.signaux().containsKey(element.id()))
-                .count();
-        boolean impactantsRetenus = tries.stream()
-                .anyMatch(element -> estAvis(element) && impactants.contains(element.id()));
-        return impactantsRetenus
-                ? horsImpacts + avisImpactants.compterHors(caller.accountId(), caller.espacesMembre(),
-                        abonnes.signaux().keySet())
-                : horsImpacts;
+        DecompteVeille.Decompte decompte = decomptes.decompter(actifs,
+                new DecompteVeille.Lus(tries, premiers, abonnes.signaux().keySet()), caller);
+        return new Composee(
+                Page.depuis(completer(tranche.items(), abonnes, caller), pagination, decompte.total()),
+                decompte.sommaire());
     }
 
     private static Set<String> categories(List<ManifesteProfil> actifs) {
@@ -139,7 +133,7 @@ class CompositionVeille {
         return categories;
     }
 
-    private static boolean estAvis(ElementVue element) {
+    static boolean estAvis(ElementVue element) {
         return VeilleProfilsResource.AVIS_SECURITE.equals(element.type());
     }
 
