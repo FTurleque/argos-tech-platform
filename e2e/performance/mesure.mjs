@@ -127,14 +127,14 @@ export function verdictGlobal(resultats) {
 
 /**
  * Opérations exclues de la mesure, avec le motif (PERF-01-S3) : elles appellent une source externe ou un modèle d'IA,
- * ou écrivent des données.
+ * ou écrivent des données ; `explain_change`, consultation sans IA, n'est pas encore mesuré.
  */
 export const OPERATIONS_EXCLUES = Object.freeze([
   { id: 'POST /api/v1/ops/sources/{id}/synchronizations', motif: 'synchronisation d’une source externe (OSV)' },
   { id: 'collectes planifiées (réglementaire, artistes, radar, activité, veille web)', motif: 'appels à des sources externes ; tâches désactivées pendant la campagne' },
   { id: 'résumés IA des alertes, synthèses IA des fiches, analyse complémentaire', motif: 'appel à un modèle d’IA (passerelle IA absente pendant la campagne)' },
   { id: 'GET /api/v1/veille-web/… (récupération d’une page à la demande)', motif: 'récupération d’une page externe' },
-  { id: 'MCP explain_change', motif: 'synthèse d’un changement par le modèle d’IA' },
+  { id: 'MCP explain_change', motif: 'consultation sans IA que la campagne ne mesure pas encore' },
   { id: 'écritures (transitions d’impact, abonnements, préférences, vues, imports)', motif: 'hors du périmètre « consultation » de la cible' },
 ])
 
