@@ -40,16 +40,24 @@ export function cheminsCites(ligne) {
 }
 
 const FORME_ANCRE_METHODE = /^([A-Za-z_]\w*)(?:\([^)]*\))?(?::\d+(?:-\d+)?)?$/;
-// Classe Java citée sans chemin du dépôt : paquet facultatif en minuscules, puis un nom de classe.
-const FORME_CLASSE = /^(?:[a-z]\w*[./])*[A-Z]\w*(?:\.java)?$/;
+// Classe Java citée sans chemin du dépôt : paquet facultatif en minuscules, nom de classe (capturé avec son paquet),
+// puis classes imbriquées facultatives.
+const FORME_CLASSE = /^((?:[a-z]\w*[./])*[A-Z]\w*)(?:\.[A-Z]\w*)*(?:\.java)?$/;
+// Sans ancre, seuls une classe de test et un fichier .java désignent la classe qu'une ancre seule prolonge.
+const CLASSE_SANS_ANCRE = /(?:[a-z\d](?:Test|IT)|\.java)$/;
+// « #f7d9d2 » : une suite hexadécimale portant un chiffre est une couleur.
+const COULEUR = /^#(?=[a-f]*\d)[\da-f]{3,8}$/i;
 
 /** Cible d'une ancre : `{ chemin }` d'un fichier Java du dépôt, `{ classe }` avec son paquet éventuel, ou null. */
 function cibleDe(tete) {
   const chemin = cheminsCites(`\`${tete}\``)[0];
   if (chemin?.endsWith('.java')) return { chemin };
-  if (!FORME_CLASSE.test(tete)) return null;
-  return { classe: tete.replace(/\.java$/, '').replaceAll('.', '/') };
+  const classe = FORME_CLASSE.exec(tete.replace(/\.java$/, ''))?.[1];
+  return classe ? { classe: classe.replaceAll('.', '/') } : null;
 }
+
+/** Citations d'une ligne : le code entre accents graves, découpé devant chaque « #methode » d'une liste. */
+const citationsDe = (ligne) => [...ligne.matchAll(/`([^`]+)`/g)].flatMap((code) => code[1].trim().split(/,\s*(?=#)/));
 
 /**
  * Ancres de méthode d'une unité de lecture (ligne de tableau, item de liste, titre ou paragraphe) : rang de la ligne
@@ -60,10 +68,13 @@ export function ancresDeMethodes(unite) {
   const ancres = [];
   let derniere = null;
   unite.split('\n').forEach((ligne, rang) => {
-    for (const code of ligne.matchAll(/`([^`]+)`/g)) {
-      const brut = code[1].trim();
+    for (const brut of citationsDe(ligne)) {
       const diese = brut.indexOf('#');
-      if (diese < 0) continue;
+      if (diese < 0) {
+        derniere = (CLASSE_SANS_ANCRE.test(brut) && cibleDe(brut)) || derniere;
+        continue;
+      }
+      if (COULEUR.test(brut)) continue;
       const cible = diese === 0 ? derniere : cibleDe(brut.slice(0, diese));
       const forme = FORME_ANCRE_METHODE.exec(brut.slice(diese + 1));
       derniere = cible;

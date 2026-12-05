@@ -98,3 +98,19 @@ test('deux classes homonymes citées sans paquet sont refusées', () => {
   assert.match(ecart('CorrelationTest', 'presente'),
     /^classe homonyme, citer son paquet : CorrelationTest#presente \(.*chain.*observabilite.*\)$/);
 });
+
+test("une classe de test ou un fichier Java cité sans ancre devient la classe prolongée", () => {
+  assert.deepEqual(citees('`FooTest#a` puis `chain/BarTest` (`#b`)'), ['FooTest#a', 'chain/BarTest#b']);
+  assert.deepEqual(citees('`BazIT.java` : `#c`'), ['BazIT#c']);
+  assert.deepEqual(citees('`FooTest#a` (`ARGOS_DB_URL`, `GET`, `COMMIT`) et `#b`'), ['FooTest#a', 'FooTest#b']);
+});
+
+test('une classe imbriquée désigne le fichier de sa classe englobante, et chaque méthode d’une même citation est lue', () => {
+  assert.deepEqual(citees('`regintel/FicheAnalyse.Texte#a`'), ['regintel/FicheAnalyse#a']);
+  assert.deepEqual(citees('`CorrelationTest#a, #b` et `FooTest#c(String, int)`'),
+    ['CorrelationTest#a', 'CorrelationTest#b', 'FooTest#c']);
+});
+
+test("une couleur à la suite d'une classe citée n'est pas une méthode", () => {
+  assert.deepEqual(citees('`FooTest#a` en `#f7d9d2`, `#B23A26` puis `#facade`'), ['FooTest#a', 'FooTest#facade']);
+});

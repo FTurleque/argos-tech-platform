@@ -163,7 +163,7 @@ function verifierLiens(fichier, texte) {
   });
 }
 
-function verifierAncresDeChemin(fichier, { chemin, methode }, emplacement) {
+function verifierAncreDeChemin(fichier, { chemin, methode }, emplacement) {
   const fichierJava = existsSync(join(RACINE, chemin)) ? join(RACINE, chemin) : join(dirname(fichier), chemin);
   if (existsSync(fichierJava) && !methodeDeclaree(readFileSync(fichierJava, 'utf8'), methode)) {
     erreurs.push(`${emplacement} méthode introuvable : ${chemin}#${methode}`);
@@ -176,7 +176,7 @@ function verifierAncresDeMethodes(fichier, texte, sources) {
     for (const ancre of ancresDeMethodes(unite.texte)) {
       const emplacement = `${rel(fichier)}:${unite.ligne + ancre.rang}`;
       if (ancre.chemin) {
-        verifierAncresDeChemin(fichier, ancre, emplacement);
+        verifierAncreDeChemin(fichier, ancre, emplacement);
         continue;
       }
       const ecart = ecartAncreDeClasse(ancre, sources, (source) => readFileSync(join(RACINE, source), 'utf8'));
