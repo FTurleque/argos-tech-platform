@@ -79,6 +79,14 @@ export function retirerAbonnement(liste: readonly Abonnement[], id: string): Abo
   return liste.filter((abonnement) => abonnement.id !== id)
 }
 
+/** Message affiché quand la liste ne se lit pas : il ne vise aucun abonnement. */
+export function messageErreurLectureAbonnements(status: number | undefined, message: string): string {
+  if (status === undefined || status === STATUT_NON_AUTHENTIFIE || status === STATUT_TROP_DE_DEMANDES) {
+    return messageErreurAbonnement(status, message)
+  }
+  return `Lecture de vos abonnements impossible : le serveur a répondu ${status}.`
+}
+
 /** Message affiché pour une action refusée ou en échec. */
 export function messageErreurAbonnement(status: number | undefined, message: string): string {
   if (status === undefined) return message

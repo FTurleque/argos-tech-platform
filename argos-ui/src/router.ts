@@ -1,5 +1,7 @@
 import type { Component } from 'vue'
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import AbonnementsView from './views/AbonnementsView.vue'
+import AProposView from './views/AProposView.vue'
 import AffichageView from './views/AffichageView.vue'
 import AlertesView from './views/AlertesView.vue'
 import CompteNonCreeView from './views/CompteNonCreeView.vue'
@@ -8,11 +10,9 @@ import IntegriteImpactsView from './views/IntegriteImpactsView.vue'
 import InventaireView from './views/InventaireView.vue'
 import RechercheView from './views/RechercheView.vue'
 import ReglagesPosteView from './views/ReglagesPosteView.vue'
-import ProfilArtisteView from './views/ProfilArtisteView.vue'
-import ProfilsVeilleView from './views/ProfilsVeilleView.vue'
+import ProfilView from './views/ProfilView.vue'
 import RadarView from './views/RadarView.vue'
 import SignalView from './views/SignalView.vue'
-import StatusView from './views/StatusView.vue'
 import VeilleView from './views/VeilleView.vue'
 
 declare module 'vue-router' {
@@ -25,15 +25,16 @@ declare module 'vue-router' {
 /** Une vue et ses adresses, indexées par nom de route : une vue de liste a aussi l'adresse d'un élément. */
 type VueAdressee = readonly [vue: Component, adresses: Readonly<Record<string, string>>]
 
-/** Vues accessibles sans session (ACC-07) : état du serveur, connexion et refus d'un compte non créé. */
+/** Vues accessibles sans session (ACC-07) : « À propos », connexion et refus d'un compte non créé. */
 const VUES_PUBLIQUES: readonly VueAdressee[] = [
-  [StatusView, { status: '/' }],
+  [AProposView, { 'a-propos': '/a-propos' }],
   [ConnexionView, { connexion: '/connexion' }],
   [CompteNonCreeView, { 'compte-non-cree': '/compte-non-cree' }],
 ]
 
 /** Vues qui exigent une session. */
 const VUES_PROTEGEES: readonly VueAdressee[] = [
+  [AbonnementsView, { abonnements: '/abonnements' }],
   [AffichageView, { affichage: '/affichage' }],
   [AlertesView, { alertes: '/alertes', alerte: '/alertes/:id' }],
   [IntegriteImpactsView, { 'integrite-impacts': '/exploitation/integrite' }],
@@ -41,10 +42,17 @@ const VUES_PROTEGEES: readonly VueAdressee[] = [
   [ReglagesPosteView, { poste: '/poste' }],
   [RechercheView, { recherche: '/recherche', 'vue-recherche': '/recherche/vues/:id' }],
   [VeilleView, { veille: '/veille' }],
-  [ProfilsVeilleView, { 'profils-veille': '/veille/profils' }],
   [SignalView, { signal: '/signaux/:id' }],
   [RadarView, { 'radar-espace': '/espaces/:id/radar' }],
-  [ProfilArtisteView, { 'profil-artiste': '/profils/artiste', opportunite: '/profils/artiste/opportunites/:id' }],
+  [ProfilView, { profil: '/profil', opportunite: '/profils/artiste/opportunites/:id' }],
+]
+
+/** Adresses qui mènent à une autre vue : elles restent valables pour qui les a mémorisées (ACC-07, PRF-19). */
+const REDIRECTIONS: readonly RouteRecordRaw[] = [
+  // L'application s'ouvre sur « Ma veille » ; sans session, la garde mène à la connexion.
+  { path: '/', redirect: '/veille' },
+  { path: '/veille/profils', redirect: '/profil' },
+  { path: '/profils/artiste', redirect: '/profil' },
 ]
 
 /** Une route par adresse de chaque vue ; les vues publiques portent `meta.public`. */
@@ -55,7 +63,11 @@ function routes(vues: readonly VueAdressee[], publique: boolean): RouteRecordRaw
 }
 
 /** Routes de l'IHM : vues publiques puis protégées (reprises par les tests de composants avec un historique en mémoire). */
-export const ROUTES_IHM: readonly RouteRecordRaw[] = [...routes(VUES_PUBLIQUES, true), ...routes(VUES_PROTEGEES, false)]
+export const ROUTES_IHM: readonly RouteRecordRaw[] = [
+  ...routes(VUES_PUBLIQUES, true),
+  ...routes(VUES_PROTEGEES, false),
+  ...REDIRECTIONS,
+]
 
 // Historique par « hash » : fonctionne aussi bien servi par un serveur web que chargé par le desktop.
 // La garde des vues est posée par installerSession (session/session.ts).
