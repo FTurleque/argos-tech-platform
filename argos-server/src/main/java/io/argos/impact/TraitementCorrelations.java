@@ -4,9 +4,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicLong;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -22,9 +20,9 @@ import io.quarkus.scheduler.Scheduled;
 
 import io.argos.commun.ErreurBase;
 import io.argos.execution.DelaiCroissant;
+import io.argos.execution.JaugesFile;
 import io.argos.execution.SignalEnAttente;
 import io.argos.observabilite.ErreursImprevues;
-import io.argos.observabilite.JaugesParEtat;
 import io.argos.observabilite.TacheObservee;
 
 /**
@@ -94,16 +92,13 @@ public class TraitementCorrelations {
     @ConfigProperty(name = "argos.correlation.delai-max", defaultValue = "PT6H")
     Duration delaiMax;
 
-    private final AtomicLong echus = new AtomicLong();
-    private final AtomicLong reportes = new AtomicLong();
-    private final AtomicLong abandonnes = new AtomicLong();
+    private JaugesFile jauges;
 
     private Counter abandons;
 
     @PostConstruct
     void enregistrerMetriques() {
-        JaugesParEtat.enregistrer(registre, JAUGE_FILE, "Signaux de la file de corrélation par état",
-                Map.of("echus", echus, "reportes", reportes, "abandonnes", abandonnes));
+        jauges = JaugesFile.enregistrer(registre, JAUGE_FILE, "Signaux de la file de corrélation par état");
         abandons = Counter.builder(COMPTEUR_ABANDONS).description("Signaux dont la corrélation a épuisé ses tentatives")
                 .register(registre);
     }
@@ -137,21 +132,22 @@ public class TraitementCorrelations {
     private Bilan isoler(List<SignalEnAttente> lot, Instant maintenant, ErreursImprevues imprevues) {
         int correles = 0;
         int reportesDuPassage = 0;
-        int abandonnes = 0;
+        int abandonnesDuPassage = 0;
         int enErreur = 0;
         for (SignalEnAttente attente : lot) {
             switch (correlerSeul(attente, maintenant, imprevues)) {
                 case CORRELE -> correles++;
                 case REPORTE -> reportesDuPassage++;
-                case ABANDONNE -> abandonnes++;
+                case ABANDONNE -> abandonnesDuPassage++;
                 case EN_ERREUR -> enErreur++;
             }
         }
-        return new Bilan(correles, reportesDuPassage, abandonnes, enErreur, imprevues.retenues());
+        return new Bilan(correles, reportesDuPassage, abandonnesDuPassage, enErreur, imprevues.retenues());
     }
 
     private Issue correlerSeul(SignalEnAttente attente, Instant maintenant, ErreursImprevues imprevues) {
         return imprevues.isolerAvecRepli(LOG, "corrélation du signal " + attente.signalId(), () -> {
+            // Un signal supprimé depuis sa lecture n'a pas de rapport : il est retiré de la file, comme dans le lot.
             moteur.correlate(attente.signalId(), Optional.empty());
             file.terminer(List.of(attente));
             return Issue.CORRELE;
@@ -189,10 +185,7 @@ public class TraitementCorrelations {
 
     private void releverJauges(Instant maintenant) {
         try {
-            FileCorrelation.Profondeur profondeur = file.profondeur(maintenant);
-            echus.set(profondeur.echus());
-            reportes.set(profondeur.reportes());
-            abandonnes.set(profondeur.abandonnes());
+            jauges.relever(file.profondeur(maintenant));
         } catch (ErreurBase | QuarkusTransactionException panne) {
             LOG.warnf(panne, "profondeur de la file de corrélation illisible");
         }

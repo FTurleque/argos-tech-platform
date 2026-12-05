@@ -139,13 +139,11 @@ public class CorrelationEngine {
     }
 
     /**
-     * Corrèle un signal avec tous les projets, ou avec un seul projet.
-     *
-     * @throws IllegalArgumentException si le signal est inconnu
+     * Corrèle un signal avec tous les projets, ou avec un seul projet ; rapport vide si le signal est inconnu (supprimé),
+     * comme pour un signal introuvable d'un lot.
      */
-    public CorrelationReport correlate(UUID signalId, Optional<UUID> projectId) {
-        return correlerLot(List.of(signalId), projectId, true).stream().findFirst()
-                .orElseThrow(() -> new IllegalArgumentException("signal inconnu : " + signalId));
+    public Optional<CorrelationReport> correlate(UUID signalId, Optional<UUID> projectId) {
+        return correlerLot(List.of(signalId), projectId, true).stream().findFirst();
     }
 
     /** Corrèle des signaux avec tous les projets, en une transaction, l'analyse complémentaire demandée pour chacun. */

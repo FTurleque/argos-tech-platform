@@ -10,6 +10,7 @@ import jakarta.transaction.Transactional;
 
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
+import io.argos.execution.FileAttente;
 import io.argos.execution.SignalEnAttente;
 
 /**
@@ -20,13 +21,6 @@ import io.argos.execution.SignalEnAttente;
  */
 @ApplicationScoped
 public class FileCorrelation {
-
-    /** Longueur maximale du motif d'échec enregistré. */
-    private static final int MOTIF_MAX = 1000;
-
-    /** Nombre de signaux par état : échus, reportés à plus tard, abandonnés. */
-    public record Profondeur(long echus, long reportes, long abandonnes) {
-    }
 
     @Inject
     Jdbc jdbc;
@@ -79,7 +73,7 @@ public class FileCorrelation {
         jdbc.modifier("""
                 UPDATE correlation_attente SET tentatives = ?, prochain_essai_le = ?, derniere_erreur = ?
                 WHERE signal_id = ? AND demande_le = ?
-                """, Jdbc.parametres(tentatives, Conversions.utc(prochainEssai), Conversions.couper(motif, MOTIF_MAX),
+                """, Jdbc.parametres(tentatives, Conversions.utc(prochainEssai), Conversions.couper(motif, FileAttente.MOTIF_MAX),
                 attente.signalId(), Conversions.utc(attente.demandeLe())));
     }
 
@@ -89,22 +83,14 @@ public class FileCorrelation {
      */
     @Transactional
     public boolean abandonner(SignalEnAttente attente, int tentatives, Instant maintenant, String motif) {
-        return jdbc.modifier("""
-                UPDATE correlation_attente SET tentatives = ?, abandonne_le = ?, derniere_erreur = ?
-                WHERE signal_id = ? AND demande_le = ?
-                """, Jdbc.parametres(tentatives, Conversions.utc(maintenant), Conversions.couper(motif, MOTIF_MAX),
-                attente.signalId(), Conversions.utc(attente.demandeLe()))) == 1;
+        return jdbc.modifier("UPDATE correlation_attente " + FileAttente.MARQUER_ABANDON,
+                FileAttente.abandon(attente, tentatives, maintenant, motif)) == 1;
     }
 
     /** Profondeur de la file à {@code maintenant}, par état. */
     @Transactional
-    public Profondeur profondeur(Instant maintenant) {
-        return jdbc.unique("""
-                SELECT count(*) FILTER (WHERE abandonne_le IS NULL AND prochain_essai_le <= ?),
-                       count(*) FILTER (WHERE abandonne_le IS NULL AND prochain_essai_le > ?),
-                       count(*) FILTER (WHERE abandonne_le IS NOT NULL)
-                FROM correlation_attente
-                """, Jdbc.parametres(Conversions.utc(maintenant), Conversions.utc(maintenant)),
-                resultat -> new Profondeur(resultat.getLong(1), resultat.getLong(2), resultat.getLong(3))).orElseThrow();
+    public FileAttente.Profondeur profondeur(Instant maintenant) {
+        return jdbc.unique("SELECT " + FileAttente.DECOMPTE_PAR_ETAT + " FROM correlation_attente",
+                FileAttente.decompte(maintenant), FileAttente.Profondeur::lire).orElseThrow();
     }
 }

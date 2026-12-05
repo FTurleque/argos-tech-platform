@@ -10,6 +10,7 @@ import jakarta.transaction.Transactional;
 
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
+import io.argos.execution.FileAttente;
 import io.argos.execution.SignalEnAttente;
 import io.argos.signal.SignalQueries;
 
@@ -23,18 +24,11 @@ import io.argos.signal.SignalQueries;
 @ApplicationScoped
 public class FileEnrichissement {
 
-    /** Longueur maximale du motif d'échec enregistré. */
-    private static final int MOTIF_MAX = 1000;
-
     /** Signaux à alias CVE lus par page du rattrapage. */
     static final int PAGE_CANDIDATS = 1000;
 
     /** Borne inférieure du parcours des identifiants de signaux. */
     private static final UUID AVANT_TOUT_SIGNAL = new UUID(0L, 0L);
-
-    /** Nombre de signaux par état : échus, reportés à plus tard, abandonnés. */
-    public record Profondeur(long echus, long reportes, long abandonnes) {
-    }
 
     @Inject
     Jdbc jdbc;
@@ -95,7 +89,7 @@ public class FileEnrichissement {
         jdbc.modifier("""
                 UPDATE enrichissement_attente SET tentatives = ?, prochain_essai_le = ?, derniere_erreur = ?
                 WHERE signal_id = ? AND demande_le = ?
-                """, Jdbc.parametres(tentatives, Conversions.utc(prochainEssai), Conversions.couper(motif, MOTIF_MAX),
+                """, Jdbc.parametres(tentatives, Conversions.utc(prochainEssai), Conversions.couper(motif, FileAttente.MOTIF_MAX),
                 attente.signalId(), Conversions.utc(attente.demandeLe())));
     }
 
@@ -115,23 +109,15 @@ public class FileEnrichissement {
      */
     @Transactional
     public boolean abandonner(SignalEnAttente attente, int tentatives, Instant maintenant, String motif) {
-        return jdbc.modifier("""
-                UPDATE enrichissement_attente SET tentatives = ?, abandonne_le = ?, derniere_erreur = ?
-                WHERE signal_id = ? AND demande_le = ?
-                """, Jdbc.parametres(tentatives, Conversions.utc(maintenant), Conversions.couper(motif, MOTIF_MAX),
-                attente.signalId(), Conversions.utc(attente.demandeLe()))) == 1;
+        return jdbc.modifier("UPDATE enrichissement_attente " + FileAttente.MARQUER_ABANDON,
+                FileAttente.abandon(attente, tentatives, maintenant, motif)) == 1;
     }
 
     /** Profondeur de la file à {@code maintenant}, par état. */
     @Transactional
-    public Profondeur profondeur(Instant maintenant) {
-        return jdbc.unique("""
-                SELECT count(*) FILTER (WHERE abandonne_le IS NULL AND prochain_essai_le <= ?),
-                       count(*) FILTER (WHERE abandonne_le IS NULL AND prochain_essai_le > ?),
-                       count(*) FILTER (WHERE abandonne_le IS NOT NULL)
-                FROM enrichissement_attente
-                """, Jdbc.parametres(Conversions.utc(maintenant), Conversions.utc(maintenant)),
-                resultat -> new Profondeur(resultat.getLong(1), resultat.getLong(2), resultat.getLong(3))).orElseThrow();
+    public FileAttente.Profondeur profondeur(Instant maintenant) {
+        return jdbc.unique("SELECT " + FileAttente.DECOMPTE_PAR_ETAT + " FROM enrichissement_attente",
+                FileAttente.decompte(maintenant), FileAttente.Profondeur::lire).orElseThrow();
     }
 
     /**

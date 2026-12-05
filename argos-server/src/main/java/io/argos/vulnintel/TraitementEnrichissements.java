@@ -4,8 +4,6 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.atomic.AtomicLong;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
@@ -20,9 +18,9 @@ import io.quarkus.scheduler.Scheduled;
 
 import io.argos.commun.ErreurBase;
 import io.argos.execution.DelaiCroissant;
+import io.argos.execution.JaugesFile;
 import io.argos.execution.SignalEnAttente;
 import io.argos.observabilite.ErreursImprevues;
-import io.argos.observabilite.JaugesParEtat;
 import io.argos.observabilite.TacheObservee;
 
 /**
@@ -95,14 +93,11 @@ public class TraitementEnrichissements {
     @ConfigProperty(name = "argos.enrichissement.rattrapage.lot", defaultValue = "500")
     int lotRattrapage;
 
-    private final AtomicLong echus = new AtomicLong();
-    private final AtomicLong reportes = new AtomicLong();
-    private final AtomicLong abandonnes = new AtomicLong();
+    private JaugesFile jauges;
 
     @PostConstruct
     void enregistrerJauges() {
-        JaugesParEtat.enregistrer(registre, JAUGE_FILE, "Signaux de la file d'enrichissement par état",
-                Map.of("echus", echus, "reportes", reportes, "abandonnes", abandonnes));
+        jauges = JaugesFile.enregistrer(registre, JAUGE_FILE, "Signaux de la file d'enrichissement par état");
     }
 
     @TacheObservee
@@ -194,10 +189,7 @@ public class TraitementEnrichissements {
 
     private void releverJauges(Instant maintenant) {
         try {
-            FileEnrichissement.Profondeur profondeur = file.profondeur(maintenant);
-            echus.set(profondeur.echus());
-            reportes.set(profondeur.reportes());
-            abandonnes.set(profondeur.abandonnes());
+            jauges.relever(file.profondeur(maintenant));
         } catch (ErreurBase | QuarkusTransactionException panne) {
             LOG.warnf(panne, "profondeur de la file d'enrichissement illisible");
         }
