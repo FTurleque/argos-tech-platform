@@ -117,7 +117,7 @@ Scénarios IAG-01-S1 à IAG-05-S1 du changement ; QS-08, QS-09, QS-15. Preuves :
 ## Écarts constatés
 
 - Le mode dégradé, la mention et les sources sont vérifiés par l'API REST et des tests unitaires de l'IHM ; aucun test de navigateur ni de modèle réel n'est exécuté.
-- Aucun outil MCP ne restitue de contenu produit par l'IA : la mention via MCP (IAG-05-S1) est sans objet tant qu'aucun outil n'en renvoie.
+- Par MCP, seul `get_regulatory_changes` restitue un contenu produit par l'IA : un résumé de fiche venu du modèle porte la mention (`mentionIa`) et le texte officiel sur lequel il s'appuie (`sourcesResumeIa`) (`mcp/ReglementaireMcpTest#iag05S1ResumeIaParMcpPorteLaMentionEtSesSources`).
 - Les suggestions de l'analyse complémentaire de la corrélation ne sont restituées ni par l'API ni par l'IHM, et ne portent pas la mention IAG-05 : activée, l'analyse consomme les quotas des espaces sans résultat visible. Ses appels se font à la suite, un par espace, dans le fil de la corrélation, chacun borné par `argos.ia.delai`.
 - L'alerte attend son résumé au plus `argos.alerting.resume-ia.delai-max` (10 s), alors qu'un appel à Ollama peut durer `argos.ia.delai` (60 s) et que le service traite une requête à la fois : sur un NAS, un résumé tardif est abandonné (état `INDISPONIBLE`) alors que l'appel, qui se poursuit, est compté et peut être tracé `PRODUIT`. La mesure sur le DS1522+ prévue par ADR-0029 fixera ces délais.
 - Les motifs de secrets (`token|secret|jeton` suivis de `:` ou `=`), de téléphone et d'IBAN peuvent refuser ou masquer un contenu public légitime ; le traitement continue alors sans IA.

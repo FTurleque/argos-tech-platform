@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Contrôle documentaire ARGOS : liens internes et ancres, chemins du dépôt cités en code en ligne, blocs Mermaid,
-// identifiants d'exigences OpenSpec cités dans la documentation, ancres de méthode Java des chemins cités
-// (`Classe.java#methode`), statut des tâches que le registre des spécifications cite cochées ou décochées, « ; » des
+// identifiants d'exigences OpenSpec cités dans la documentation, ancres de méthode Java citées (`Classe.java#methode`,
+// `Classe#methode`, `paquet/Classe#methode` et les `#methode` qui les prolongent ; scripts/citations-docs.mjs), statut des tâches que le registre des spécifications cite cochées ou décochées, « ; » des
 // messages et notes de sequenceDiagram, inventaires d'arc42 (statut des ADR, migrations §8.7, tâches planifiées §8.5 ;
 // scripts/inventaires-docs.mjs), tag d'image PostgreSQL cité par le README racine et docs/ (même version que
 // compose.yaml), registre des spécifications (changements actifs, archivés et specs de référence du dépôt), statuts
@@ -30,6 +30,7 @@ import {
 import {
   changementsSansDate, ecartsChangementsCites, ecartsDecisionProposee, ecartsEnteteFiche, ecartsStatutsAdrCites,
 } from './statuts-docs.mjs';
+import { ancresDeMethodes, cheminsCites, ecartAncreDeClasse, methodeDeclaree } from './citations-docs.mjs';
 import {
   ecartsTagsImages, ecartsVersionsComposants, ecartsVersionsNotice, imagesEmployees, versionsDuVerrou,
   versionsEmployees,
@@ -45,13 +46,6 @@ const DOSSIERS = ['docs', 'openspec'];
 const FICHIERS_RACINE = ['README.md'];
 // Dossiers de premier niveau sans README de sous-projet à contrôler.
 const HORS_SOUS_PROJETS = new Set(['docs', 'openspec', 'node_modules']);
-// Chemins cités entre accents graves : seuls ceux qui commencent par un dossier du dépôt et désignent un fichier (nom
-// avec extension) ou un dossier (« / » final) sont contrôlés ; un chemin généré (sortie de build, rapports), un motif
-// (joker, gabarit) ou un nom de dépôt de forge (`e2e/chaine-front`) ne l'est pas.
-const DOSSIERS_CITES = new Set(['docs', 'openspec', 'argos-server', 'argos-ui', 'argos-desktop', 'e2e', 'scripts',
-  'deploiement', '.github', '.archgate']);
-const CHEMIN_GENERE = /(^|\/)(target|node_modules|release|resultats|dist|test-results|playwright-report)(\/|$)/;
-const CHEMIN_MOTIF = /[<>*{}$|\s]|\.\.\./;
 // Les audits datés et les changements archivés décrivent le dépôt à leur date : leurs liens et chemins cités ne
 // suivent pas les renommages ultérieurs, ils ne sont donc pas parcourus. Les rapports du superviseur de code (plugin
 // code-supervisor, non versionnés) sont des sorties d'outil, pas de la documentation.
@@ -168,70 +162,24 @@ function verifierLiens(fichier, texte) {
   });
 }
 
-const sansAncre = (chemin) => (chemin.includes('#') ? chemin.slice(0, chemin.indexOf('#')) : chemin);
-
-/** Chemin sans numéro de ligne final (« :12 » ou « :12-20 »). */
-function sansNumeroDeLigne(chemin) {
-  const deuxPoints = chemin.lastIndexOf(':');
-  return deuxPoints >= 0 && /^\d+(?:-\d+)?$/.test(chemin.slice(deuxPoints + 1)) ? chemin.slice(0, deuxPoints) : chemin;
-}
-
-/**
- * Chemins du dépôt cités entre accents graves dans une ligne : début par un dossier du dépôt (« / » initial admis),
- * ancre et numéro de ligne retirés ; motifs, chemins générés et noms sans extension ni « / » final exclus.
- */
-export function cheminsCites(ligne) {
-  const chemins = [];
-  for (const code of ligne.matchAll(/`([^`]+)`/g)) {
-    const brut = sansNumeroDeLigne(sansAncre(code[1].trim().replace(/^\//, '')));
-    const premier = brut.split('/')[0];
-    if (!brut.includes('/') || !DOSSIERS_CITES.has(premier)) continue;
-    if (CHEMIN_MOTIF.test(brut) || CHEMIN_GENERE.test(brut)) continue;
-    const dossier = brut.endsWith('/');
-    if (!dossier && !/\.[A-Za-z0-9]+$/.test(brut.split('/').pop())) continue;
-    chemins.push(dossier ? brut.slice(0, -1) : brut);
+function verifierAncresDeChemin(fichier, { chemin, methode }, emplacement) {
+  const fichierJava = existsSync(join(RACINE, chemin)) ? join(RACINE, chemin) : join(dirname(fichier), chemin);
+  if (existsSync(fichierJava) && !methodeDeclaree(readFileSync(fichierJava, 'utf8'), methode)) {
+    erreurs.push(`${emplacement} méthode introuvable : ${chemin}#${methode}`);
   }
-  return chemins;
 }
 
-const FORME_ANCRE_METHODE = /^([A-Za-z_]\w*)(?:\([^)]*\))?(?::\d+(?:-\d+)?)?$/;
-
-/**
- * Ancres de méthode des chemins Java cités entre accents graves dans une ligne (`dossier/Classe.java#methode`) :
- * couples chemin (même filtre que `cheminsCites`) et nom de méthode.
- */
-export function ancresDeMethodes(ligne) {
-  const ancres = [];
-  for (const code of ligne.matchAll(/`([^`]+)`/g)) {
-    const brut = code[1].trim();
-    const diese = brut.indexOf('#');
-    if (diese < 0) continue;
-    // « #methode », « #methode() », « #methode(String) » et « #methode:12 » désignent la même méthode.
-    const forme = FORME_ANCRE_METHODE.exec(brut.slice(diese + 1));
-    const chemin = cheminsCites(`\`${brut.slice(0, diese)}\``)[0];
-    if (chemin?.endsWith('.java') && forme) ancres.push({ chemin, methode: forme[1] });
-  }
-  return ancres;
-}
-
-const LIGNE_COMMENTAIRE_JAVA = /^\s*(?:\/\/|\/\*|\*)/;
-
-/**
- * Vrai quand une ligne du source Java hors commentaire déclare la méthode `nom` : annotations et modificateurs
- * facultatifs, un type de retour, puis `nom(`. Un appel (`nom();`, `return nom();`) ou une citation de Javadoc ne compte pas.
- */
-export function methodeDeclaree(source, nom) {
-  const annotations = String.raw`^\s*(?:@\w+(?:\([^)]*\))?\s+)*`;
-  const typeDeRetour = String.raw`(?!(?:return|new|throw|else)\b)[\w<>\[\],.?][\w<>\[\],.? ]*`;
-  const motif = new RegExp(String.raw`${annotations}${typeDeRetour}\s+${nom}\s*\(`);
-  return source.split('\n').some((ligne) => !LIGNE_COMMENTAIRE_JAVA.test(ligne) && motif.test(ligne));
-}
-
-function verifierAncresDeMethodes(fichier, ligne, emplacement) {
-  for (const { chemin, methode } of ancresDeMethodes(ligne)) {
-    const fichierJava = existsSync(join(RACINE, chemin)) ? join(RACINE, chemin) : join(dirname(fichier), chemin);
-    if (existsSync(fichierJava) && !methodeDeclaree(readFileSync(fichierJava, 'utf8'), methode)) {
-      erreurs.push(`${emplacement} méthode introuvable : ${chemin}#${methode}`);
+// Une ancre citée par chemin vise ce fichier ; une ancre citée par classe vise les sources Java du serveur.
+function verifierAncresDeMethodes(fichier, texte, sources) {
+  for (const unite of unitesDeLecture(texte)) {
+    for (const ancre of ancresDeMethodes(unite.texte)) {
+      const emplacement = `${rel(fichier)}:${unite.ligne + ancre.rang}`;
+      if (ancre.chemin) {
+        verifierAncresDeChemin(fichier, ancre, emplacement);
+        continue;
+      }
+      const ecart = ecartAncreDeClasse(ancre, sources, (source) => readFileSync(join(RACINE, source), 'utf8'));
+      if (ecart) erreurs.push(`${emplacement} ${ecart}`);
     }
   }
 }
@@ -244,7 +192,6 @@ function verifierCheminsCites(fichier, texte) {
       const trouve = existsSync(join(RACINE, chemin)) || existsSync(join(dirname(fichier), chemin));
       if (!trouve) erreurs.push(`${emplacement} chemin cité introuvable : ${chemin}`);
     }
-    verifierAncresDeMethodes(fichier, ligne, emplacement);
   });
 }
 
@@ -480,6 +427,7 @@ const DOSSIER_ADR = join(RACINE, 'docs', 'architecture', 'adr');
 const ARC42 = join(RACINE, 'docs', 'architecture', 'arc42');
 const DOSSIER_MIGRATIONS = join(RACINE, 'argos-server', 'src', 'main', 'resources', 'db', 'migration');
 const SOURCES_SERVEUR = join(RACINE, 'argos-server', 'src', 'main', 'java');
+const SOURCES_DE_TEST_SERVEUR = join(RACINE, 'argos-server', 'src', 'test', 'java');
 
 function fichiersJava(dossier) {
   return readdirSync(dossier, { withFileTypes: true }).flatMap((entree) => {
@@ -487,6 +435,11 @@ function fichiersJava(dossier) {
     if (entree.isDirectory()) return fichiersJava(chemin);
     return entree.name.endsWith('.java') ? [chemin] : [];
   });
+}
+
+// Sources Java où se résolvent les classes citées, en chemins relatifs au dépôt.
+function sourcesJavaCitables() {
+  return [SOURCES_DE_TEST_SERVEUR, SOURCES_SERVEUR].filter(existsSync).flatMap(fichiersJava).map(rel);
 }
 
 function signalerEcarts(fichier, ecarts) {
@@ -748,10 +701,12 @@ function controler() {
     ...readmeSousProjets(RACINE),
     ...DOSSIERS.flatMap((dossier) => listerMarkdown(join(RACINE, dossier))),
   ];
+  const sourcesJava = sourcesJavaCitables();
   for (const fichier of fichiers) {
     const texte = readFileSync(fichier, 'utf8');
     verifierLiens(fichier, texte);
     verifierCheminsCites(fichier, texte);
+    verifierAncresDeMethodes(fichier, texte, sourcesJava);
     verifierBlocs(fichier, texte);
     verifierSequences(fichier, texte);
   }
