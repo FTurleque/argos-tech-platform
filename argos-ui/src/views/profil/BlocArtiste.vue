@@ -24,6 +24,7 @@ import {
   type SourceProfil,
 } from '../../api/artiste'
 import { messageEchec } from '../../contenu/alimentation'
+import { suiteDeLectures } from '../../contenu/lectures'
 import { urlSure } from '../../contenu/liens'
 import { etatSession } from '../../session/session'
 
@@ -50,8 +51,9 @@ const sources = ref<SourceProfil[]>([])
 const rubriques = ref<RubriqueVeille[]>([])
 const titreOpportunite = ref<HTMLElement | null>(null)
 const annulation = new AbortController()
-/** Rang de la dernière lecture des rubriques : la réponse d'une lecture dépassée est ignorée. */
-let lectureRubriques = 0
+const lectureOpportunites = suiteDeLectures()
+const lectureResume = suiteDeLectures()
+const lectureRubriques = suiteDeLectures()
 
 const artisteActif = computed(() => props.profilsActifs.includes(PROFIL))
 
@@ -68,11 +70,13 @@ function dateLimite(date: string | null, aConfirmer: boolean): string {
 }
 
 async function chargerOpportunites(): Promise<void> {
+  const estDerniere = lectureOpportunites()
   erreurOpportunites.value = ''
   try {
-    opportunites.value = await fetchOpportunitesArtiste(annulation.signal)
+    const lues = await fetchOpportunitesArtiste(annulation.signal)
+    if (estDerniere()) opportunites.value = lues
   } catch (error_) {
-    if (!annulation.signal.aborted) erreurOpportunites.value = messageEchec(error_)
+    if (estDerniere() && !annulation.signal.aborted) erreurOpportunites.value = messageEchec(error_)
   }
 }
 
@@ -89,9 +93,9 @@ async function chargerSuivis(): Promise<void> {
 }
 
 async function chargerRubriques(): Promise<void> {
-  const rang = (lectureRubriques += 1)
+  const estDerniere = lectureRubriques()
   const lues = await fetchRubriquesVeille(annulation.signal).catch(() => [])
-  if (rang === lectureRubriques) rubriques.value = lues
+  if (estDerniere()) rubriques.value = lues
 }
 
 async function chargerSources(): Promise<void> {
@@ -105,14 +109,16 @@ async function viserOpportunite(): Promise<void> {
 }
 
 async function chargerResume(): Promise<void> {
+  const estDerniere = lectureResume()
   resume.value = undefined
   erreurResume.value = ''
   const id = opportuniteId.value
   if (id === undefined) return
   try {
-    resume.value = await fetchResumeOpportunite(id, annulation.signal)
+    const resumeLu = await fetchResumeOpportunite(id, annulation.signal)
+    if (estDerniere()) resume.value = resumeLu
   } catch (error_) {
-    if (!annulation.signal.aborted) erreurResume.value = messageEchec(error_)
+    if (estDerniere() && !annulation.signal.aborted) erreurResume.value = messageEchec(error_)
   }
 }
 

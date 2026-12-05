@@ -20,10 +20,14 @@ onMounted(() => {
 })
 onUnmounted(() => desabonner())
 
-// Les alertes du poste ne sont lues qu'avec une session ouverte (ACC-09) ; elles s'arrêtent à sa fin.
+// Les alertes du poste ne sont lues qu'avec une session ouverte (ACC-09), une fois son compte vérifié : leur mémoire
+// locale est propre à ce compte (NOT-03). Elles s'arrêtent à la fin de la session.
 watch(
-  () => sessionOuverte(),
-  (ouverte) => (ouverte ? demarrerSuiviPoste() : arreterSuiviPoste()),
+  [() => sessionOuverte() && etatSession.compteVerifie, () => etatSession.compte?.id],
+  ([suivre, compteId]) => {
+    arreterSuiviPoste()
+    if (suivre) demarrerSuiviPoste(compteId)
+  },
   { immediate: true },
 )
 

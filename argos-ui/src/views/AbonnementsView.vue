@@ -1,8 +1,9 @@
 <script setup lang="ts">
 // « Abonnements » (ABO-13) : abonnements de l'utilisateur avec leur état (actif ou suspendu), suspension,
 // réactivation et suppression d'un abonnement personnel (ABO-07, ABO-08). La suppression, définitive, est confirmée
-// dans la page avant l'appel. Le serveur décide des droits et renvoie l'état affiché.
-import { onMounted, onUnmounted, ref } from 'vue'
+// dans la page avant l'appel. Le serveur décide des droits et renvoie l'état affiché. Une action remplace ou retire
+// le bouton utilisé : le focus passe à celui qui lui succède, sinon au titre.
+import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { ApiError } from '../api/client'
 import { STATUT_INTROUVABLE } from '../api/statuts-http'
 import {
@@ -33,6 +34,8 @@ const actionEnCours = ref<string | null>(null)
 const suppressionDemandee = ref<string | null>(null)
 const erreurAction = ref('')
 const annonce = ref('')
+const racine = ref<HTMLElement | null>(null)
+const titre = ref<HTMLElement | null>(null)
 const annulation = new AbortController()
 
 function message(echec: unknown, formuler = messageErreurAbonnement): string {
@@ -68,11 +71,44 @@ async function appliquer(abonnement: Abonnement, action: ActionAbonnement): Prom
   annonce.value = `${nomAbonnement(modifie)} : ${libelleEtat(modifie.state).toLowerCase()}.`
 }
 
+function ligne(id: string): HTMLElement | null {
+  return racine.value?.querySelector<HTMLElement>(`[data-abonnement="${id}"]`) ?? null
+}
+
+function bouton(id: string, action: ActionAbonnement | 'ANNULER'): HTMLElement | null {
+  return ligne(id)?.querySelector<HTMLElement>(`[data-action="${action}"]`) ?? null
+}
+
+/**
+ * Après une action : le bouton actionné s'il reste (refus), sinon le premier du même abonnement (action inverse), sinon
+ * le premier de celui qui a pris sa place au rang `rang`.
+ */
+function successeur(id: string, action: ActionAbonnement, rang: number): HTMLElement | null {
+  const affiches = abonnements.value ?? []
+  const voisin = ligne(id) ? id : affiches[Math.min(rang, affiches.length - 1)]?.id
+  if (voisin === undefined) return null
+  return bouton(id, action) ?? ligne(voisin)?.querySelector('button') ?? null
+}
+
+/**
+ * Donne le focus à `cible`, ou au titre sans cible, une fois la page à jour. Le focus que l'utilisateur a porté hors de
+ * la ligne actionnée pendant l'action y reste.
+ */
+async function rendreFocus(ligneActionnee: HTMLElement | null, cible: () => HTMLElement | null): Promise<void> {
+  await nextTick()
+  const actif = document.activeElement
+  const perdu = !actif || actif === document.body || !actif.isConnected
+  if (perdu || ligneActionnee?.contains(actif)) (cible() ?? titre.value)?.focus()
+}
+
 async function agir(abonnement: Abonnement, action: ActionAbonnement): Promise<void> {
+  const ligneActionnee = ligne(abonnement.id)
   if (action === 'SUPPRIMER' && suppressionDemandee.value !== abonnement.id) {
     suppressionDemandee.value = abonnement.id
+    await rendreFocus(ligneActionnee, () => bouton(abonnement.id, 'ANNULER'))
     return
   }
+  const rang = abonnements.value?.indexOf(abonnement) ?? 0
   actionEnCours.value = abonnement.id
   erreurAction.value = ''
   annonce.value = ''
@@ -85,10 +121,13 @@ async function agir(abonnement: Abonnement, action: ActionAbonnement): Promise<v
     actionEnCours.value = null
     suppressionDemandee.value = null
   }
+  await rendreFocus(ligneActionnee, () => successeur(abonnement.id, action, rang))
 }
 
-function annulerSuppression(): void {
+async function annulerSuppression(id: string): Promise<void> {
+  const ligneActionnee = ligne(id)
   suppressionDemandee.value = null
+  await rendreFocus(ligneActionnee, () => bouton(id, 'SUPPRIMER'))
 }
 
 onMounted(charger)
@@ -96,8 +135,8 @@ onUnmounted(() => annulation.abort())
 </script>
 
 <template>
-  <section class="card" aria-labelledby="titre-abonnements">
-    <h1 id="titre-abonnements">Mes abonnements</h1>
+  <section ref="racine" class="card" aria-labelledby="titre-abonnements">
+    <h1 id="titre-abonnements" ref="titre" tabindex="-1">Mes abonnements</h1>
     <p class="muted">
       Un abonnement suspendu garde ses critères et ne produit plus aucune notification ; la suppression est
       définitive.
@@ -111,18 +150,27 @@ onUnmounted(() => annulation.abort())
     <output class="muted" aria-live="polite" data-annonce>{{ annonce }}</output>
     <p v-if="abonnements && abonnements.length === 0" data-aucun-abonnement>Vous n’avez aucun abonnement.</p>
     <ul v-else-if="abonnements" class="abonnements">
-      <li v-for="abonnement in abonnements" :key="abonnement.id" class="abonnement">
+      <li v-for="abonnement in abonnements" :key="abonnement.id" class="abonnement" :data-abonnement="abonnement.id">
         <span class="nom">{{ nomAbonnement(abonnement) }}</span>
         <span class="etat" :class="{ suspendu: abonnement.state === 'SUSPENDED' }">
           {{ libelleEtat(abonnement.state) }}
         </span>
         <fieldset v-if="suppressionDemandee === abonnement.id" class="confirmation">
           <legend class="sr-only">Confirmer la suppression</legend>
-          <span>{{ confirmationSuppression(abonnement) }}</span>
+          <span :id="`confirmation-${abonnement.id}`">{{ confirmationSuppression(abonnement) }}</span>
           <button type="button" :disabled="actionEnCours !== null" @click="agir(abonnement, 'SUPPRIMER')">
             Confirmer la suppression
           </button>
-          <button type="button" class="secondary" @click="annulerSuppression">Annuler</button>
+          <button
+            type="button"
+            class="secondary"
+            data-action="ANNULER"
+            :aria-describedby="`confirmation-${abonnement.id}`"
+            :disabled="actionEnCours !== null"
+            @click="annulerSuppression(abonnement.id)"
+          >
+            Annuler
+          </button>
         </fieldset>
         <span v-else class="actions">
           <button
@@ -130,6 +178,7 @@ onUnmounted(() => annulation.abort())
             :key="action"
             type="button"
             :class="{ secondary: action === 'SUPPRIMER' }"
+            :data-action="action"
             :disabled="actionEnCours !== null"
             @click="agir(abonnement, action)"
           >
