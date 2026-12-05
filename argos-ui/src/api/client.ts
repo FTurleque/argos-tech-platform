@@ -44,10 +44,12 @@ export class ApiError extends Error {
 /** Branchement de la session : fournisseur du jeton et réaction aux refus. */
 export interface AutorisationClient {
   jeton: () => string | null
+  /** Retient la session en cours à l'envoi d'un appel ; la fonction rendue dit si elle s'est close depuis. */
+  suivreSession: () => () => boolean
   surRefus: (refus: Refus, chemin: string) => void
 }
 
-let autorisation: AutorisationClient = { jeton: () => null, surRefus: () => {} }
+let autorisation: AutorisationClient = { jeton: () => null, suivreSession: () => () => false, surRefus: () => {} }
 
 /** Branche le client sur la session de l'IHM (appelé une fois au démarrage, avant tout appel). */
 export function configurerAutorisation(nouvelleAutorisation: AutorisationClient): void {
@@ -82,8 +84,11 @@ function preparerDemande(chemin: string, methode: string, corps: unknown): Reque
   return { method: methode, headers: entetesAvecJeton(chemin, headers, autorisation.jeton()), body }
 }
 
-/** Refus du serveur : la session en est avertie ; l'erreur reprend le message et le code du corps `Erreur`. */
-async function erreurDeRefus(chemin: string, response: Response): Promise<ApiError> {
+/**
+ * Refus du serveur : l'erreur reprend le message et le code du corps `Erreur`. La session n'en est avertie que si celle
+ * qui a envoyé l'appel est encore ouverte : un refus tardif ne touche ni l'écran de connexion ni la session suivante.
+ */
+async function erreurDeRefus(chemin: string, response: Response, sessionClose: () => boolean): Promise<ApiError> {
   let erreur: ErreurApi | null = null
   try {
     erreur = (await response.json()) as ErreurApi | null
@@ -91,7 +96,7 @@ async function erreurDeRefus(chemin: string, response: Response): Promise<ApiErr
     // corps absent ou non JSON : message générique
   }
   const refus = classerRefus(response.status, erreur)
-  if (refus) autorisation.surRefus(refus, chemin)
+  if (refus && !sessionClose()) autorisation.surRefus(refus, chemin)
   const message = typeof erreur?.message === 'string' ? erreur.message : `Le serveur a répondu ${response.status}`
   return new ApiError(message, response.status, typeof erreur?.code === 'string' ? erreur.code : undefined)
 }
@@ -121,10 +126,11 @@ export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}):
   }, delaiMs)
   const annuler = (): void => controller.abort()
   signal?.addEventListener('abort', annuler)
+  const sessionClose = autorisation.suivreSession()
   try {
     if (signal?.aborted) controller.abort()
     const response = await fetch(`${apiBaseUrl}${chemin}`, { ...preparerDemande(chemin, methode, corps), signal: controller.signal })
-    if (!response.ok) throw await erreurDeRefus(chemin, response)
+    if (!response.ok) throw await erreurDeRefus(chemin, response, sessionClose)
     if (response.status === STATUT_SANS_CONTENU) return undefined as T
     return (await response.json()) as T
   } catch (error) {

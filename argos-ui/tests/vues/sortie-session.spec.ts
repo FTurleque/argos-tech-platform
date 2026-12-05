@@ -1,16 +1,16 @@
-// Sortie de l'état connecté (ACC-08-S4, ACC-09-S3) : l'application entière, avec son `RouterView` et la garde de
-// `installerSession`, à travers `session.ts` et un fournisseur simulé.
+// Sortie de l'état connecté (ACC-08-S4, ACC-09-S3) et réponses arrivées après elle : l'application entière, avec son
+// `RouterView` et la garde de `installerSession`, à travers `session.ts` et un fournisseur simulé.
 // Premier import : le pont desktop doit exister avant le chargement des modules de l'IHM.
 import './pont-desktop-factice'
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, test, vi as simulation } from 'vitest'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
-import { fetchMoi } from '../../src/api/client'
+import { appelerApi, fetchMoi } from '../../src/api/client'
 import App from '../../src/App.vue'
 import { ROUTES_IHM } from '../../src/router'
 import { etatSession, installerSession, seConnecter, seDeconnecter } from '../../src/session/session'
 import { brancherPontConnexion, EMETTEUR, IDENTITE_SERVEUR, repondreFournisseur } from './fournisseur-factice'
-import { attendre, cliquer, erreurApi, simulerApi, type TableApi } from './support'
+import { attendre, cliquer, erreurApi, retenirReponse, simulerApi, soumettre, type ReponseSimulee, type TableApi } from './support'
 
 const COMPTE = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -133,5 +133,110 @@ describe('session expirée', () => {
 
     expect(etatSession.etat).toBe('EXPIREE')
     expect(router.currentRoute.value.name).toBe('a-propos')
+  })
+})
+
+/** Appel de la session ouverte dont la réponse est retenue ; la fonction rendue la délivre. */
+function appelerEtRetenir(reponse: ReponseSimulee): () => Promise<void> {
+  simulerInstance({ ...LECTURES, 'GET /api/v1/espaces': reponse })
+  const liberer = retenirReponse('/api/v1/espaces')
+  const echec = expect(appelerApi('/api/v1/espaces')).rejects.toThrow()
+  return async () => {
+    await liberer()
+    await echec
+  }
+}
+
+/** Déconnexion puis connexion suivante, sur une vue publique. */
+async function changerDeSession(): Promise<void> {
+  seDeconnecter()
+  await attendre()
+  await seConnecter('/a-propos')
+  await attendre()
+}
+
+describe('refus reçu après la fin de la session qui a demandé', () => {
+  test('ACC-09-S5 : un 403 reçu pendant la session affiche le refus', async () => {
+    const { wrapper } = await ouvrirApplication('/a-propos')
+
+    await appelerEtRetenir(erreurApi(403, 'Rôle insuffisant.'))()
+
+    expect(wrapper.text()).toContain('Accès refusé')
+    expect(etatSession.etat).toBe('CONNECTE')
+  })
+
+  test('ACC-09-S3 : un 401 tardif n’expire pas la session suivante', async () => {
+    await ouvrirApplication('/a-propos')
+    const delivrer = appelerEtRetenir(erreurApi(401, 'Jeton refusé.'))
+    await changerDeSession()
+
+    await delivrer()
+
+    expect(etatSession.etat).toBe('CONNECTE')
+  })
+
+  test('ACC-09-S5 : un 403 tardif n’affiche aucun refus après la déconnexion', async () => {
+    const { wrapper } = await ouvrirApplication('/a-propos')
+    const delivrer = appelerEtRetenir(erreurApi(403, 'Rôle insuffisant.'))
+    await seDeconnecterParLeBouton(wrapper)
+
+    await delivrer()
+
+    expect(etatSession.refus).toBeNull()
+    expect(wrapper.text()).not.toContain('Accès refusé')
+  })
+
+  test('ACC-09-S4 : un « aucun compte » tardif ne remplace pas l’écran de connexion', async () => {
+    const { wrapper, router } = await ouvrirApplication('/a-propos')
+    const delivrer = appelerEtRetenir(erreurApi(403, 'Sur invitation.', 'INSCRIPTION_SUR_INVITATION'))
+    await seDeconnecterParLeBouton(wrapper)
+
+    await delivrer()
+
+    expect(etatSession.compteNonCree).toBe(false)
+    expect(router.currentRoute.value.name).toBe('connexion')
+  })
+})
+
+const IDENTIFIANT_CREE = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+const ESPACE = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', nom: 'Équipe', role: 'ADMINISTRATEUR', creeLe: '2026-01-01T00:00:00Z' }
+
+describe('action aboutie après la fin de la session', () => {
+  test('ACC-08-S4 : une vue enregistrée n’est pas retenue pour le compte suivant', async () => {
+    simulerInstance({
+      ...LECTURES,
+      'GET /api/v1/vues': { corps: [] },
+      'POST /api/v1/vues': { statut: 201, corps: { id: IDENTIFIANT_CREE, nom: 'Suivi', criteres: null, creeLe: ESPACE.creeLe } },
+    })
+    const { wrapper, router } = await ouvrirApplication('/recherche')
+    const liberer = retenirReponse('/api/v1/vues')
+    await wrapper.get('#vue-nom').setValue('Suivi')
+    await soumettre(wrapper, 'form.enregistrement')
+    await seDeconnecterParLeBouton(wrapper)
+
+    await liberer()
+
+    expect(router.currentRoute.value.fullPath).toBe('/connexion')
+  })
+
+  test.each([
+    ['la création', '/api/v1/projects'],
+    ['la relecture de la liste', '/api/v1/projects?page=0&size=200'],
+  ])('ACC-08-S4 : un projet créé n’est pas retenu pour le compte suivant, déconnexion pendant %s', async (_etape, attente) => {
+    simulerInstance({
+      ...LECTURES,
+      'GET /api/v1/projects': { corps: { items: [], page: 0, size: 200, total: 0 } },
+      'GET /api/v1/espaces': { corps: [ESPACE] },
+      'POST /api/v1/projects': { statut: 201, corps: { id: IDENTIFIANT_CREE, espaceId: ESPACE.id, nom: 'Nouveau' } },
+    })
+    const { wrapper, router } = await ouvrirApplication('/inventaire')
+    const liberer = retenirReponse(attente)
+    await wrapper.get('#creation-nom').setValue('Nouveau')
+    await soumettre(wrapper, '[data-formulaire="creation-projet"]')
+    await seDeconnecterParLeBouton(wrapper)
+
+    await liberer()
+
+    expect(router.currentRoute.value.fullPath).toBe('/connexion')
   })
 })

@@ -116,6 +116,12 @@ function transportDesktop(pont: ArgosDesktopBridge): TransportConnexion {
 /** Rang de la session : il avance à chaque sortie de l'état connecté, pour écarter ce qui appartient à une session close. */
 let rangSession = 0
 
+/** Retient la session en cours ; la fonction rendue dit si elle s'est close depuis. */
+export function suivreSession(): () => boolean {
+  const rang = rangSession
+  return () => rang !== rangSession
+}
+
 function surEtat(etat: EtatSession, message: string | null): void {
   etatSession.etat = etat
   etatSession.message = message
@@ -173,14 +179,14 @@ export function sessionOuverte(): boolean {
  * la session qui l'a demandée n'écrit rien.
  */
 async function verifierCompte(): Promise<void> {
-  const rangDemande = rangSession
+  const sessionClose = suivreSession()
   try {
     const compte = await fetchMoi()
-    if (rangDemande !== rangSession) return
+    if (sessionClose()) return
     etatSession.compte = compte
     etatSession.compteNonCree = false
   } catch (erreur) {
-    if (rangDemande !== rangSession) return
+    if (sessionClose()) return
     if (erreur instanceof ApiError && erreur.status === STATUT_INTERDIT && erreur.code === CODE_COMPTE_NON_CREE) {
       etatSession.compteNonCree = true
     }
@@ -194,9 +200,9 @@ async function verifierCompte(): Promise<void> {
  */
 async function apresConnexion(vue: string | null): Promise<string | null> {
   if (vue === null) return null
-  const rangDemande = rangSession
+  const sessionClose = suivreSession()
   await verifierCompte()
-  if (rangDemande !== rangSession) return null
+  if (sessionClose()) return null
   return etatSession.compteNonCree ? '/compte-non-cree' : vue
 }
 
@@ -241,6 +247,7 @@ function suivreFermetureSession(router: Router): void {
 export function installerSession(router: Router): void {
   configurerAutorisation({
     jeton: () => gestionnaire?.jetonAcces() ?? null,
+    suivreSession,
     surRefus(refus: Refus) {
       if (refus === 'NON_AUTHENTIFIE') {
         // L'écran de connexion est ouvert par le suivi de l'état « session expirée » ci-dessous.

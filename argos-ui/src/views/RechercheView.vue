@@ -37,6 +37,7 @@ import {
 } from '../api/recherche-criteres'
 import { urlSure } from '../contenu/liens'
 import { libelleVecteurCvss } from '../contenu/veille-profils'
+import { suivreSession } from '../session/session'
 
 type Source = { nature: 'recherche'; criteres: CriteresRecherche } | { nature: 'vue'; id: string }
 
@@ -182,12 +183,14 @@ async function enregistrer(): Promise<void> {
     erreurEnregistrement.value = 'Donnez un nom à la vue.'
     return
   }
+  const sessionClose = suivreSession()
   try {
     const vue = await enregistrerVue(nomVue.value, criteresDuFormulaire(formulaire.value))
     nomVue.value = ''
     annonceVues.value = `Vue « ${vue.nom} » enregistrée.`
     await chargerVues()
-    await router.push(`/recherche/vues/${vue.id}`)
+    // Session close entre-temps : la vue de ce compte ne devient pas l'adresse à rouvrir par le suivant.
+    if (!sessionClose()) await router.push(`/recherche/vues/${vue.id}`)
   } catch (echec) {
     erreurEnregistrement.value = texteErreur('enregistrement', echec)
   }
