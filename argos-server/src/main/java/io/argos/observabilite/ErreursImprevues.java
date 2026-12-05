@@ -1,6 +1,7 @@
 package io.argos.observabilite;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -63,9 +64,20 @@ public final class ErreursImprevues {
      */
     public <T> T isolerHorsTransaction(Logger journal, String designationUnite, Supplier<T> actionSurLUnite,
             T resultatEnEchec) {
+        return isolerHorsTransactionAvecRepli(journal, designationUnite, actionSurLUnite, erreur -> resultatEnEchec);
+    }
+
+    /**
+     * {@link #isolerHorsTransaction(Logger, String, Supplier, Object)} dont le résultat en échec est calculé par un
+     * repli, par exemple l'écriture de l'échec de l'unité.
+     *
+     * @param repliSurEchec résultat de l'unité en échec, calculé à partir de son erreur
+     */
+    public <T> T isolerHorsTransactionAvecRepli(Logger journal, String designationUnite, Supplier<T> actionSurLUnite,
+            Function<RuntimeException, T> repliSurEchec) {
         Signalement signalement = new Signalement(journal, designationUnite, Logger.Level.ERROR,
                 ErreurBase.class::isInstance);
-        return isoler(signalement, actionSurLUnite, erreur -> resultatEnEchec);
+        return isoler(signalement, actionSurLUnite, repliSurEchec);
     }
 
     /**
@@ -151,16 +163,40 @@ public final class ErreursImprevues {
     }
 
     /**
-     * Journalise au niveau erreur l'échec d'une unité : avec la pile, sauf si une frontière intérieure l'a déjà
-     * écrite ; seuls le contexte et le type de l'erreur le sont alors.
+     * Journalise au niveau erreur l'échec d'une unité ou d'un traitement sans appelant : avec la pile, sauf si une
+     * frontière intérieure l'a déjà écrite ; seuls le contexte et le type de l'erreur le sont alors. Une erreur
+     * supprimée dont la pile est déjà journalisée n'est citée que par son type (EXP-28).
      *
      * @param contexte description de l'échec, au format {@link String#format}
      */
-    public static void journaliser(Logger journal, RuntimeException erreur, String contexte, Object... parametres) {
+    public static void journaliser(Logger journal, Throwable erreur, String contexte, Object... parametres) {
+        String description = String.format(contexte, parametres);
         if (dejaJournalisee(erreur)) {
-            journal.errorf("%s : %s", String.format(contexte, parametres), erreur.getClass().getName());
+            journal.errorf("%s : %s", description, erreur.getClass().getName());
+            return;
+        }
+        List<String> supprimeesJournalisees = Arrays.stream(erreur.getSuppressed()).filter(ErreursImprevues::dejaJournalisee)
+                .map(supprimee -> supprimee.getClass().getName()).toList();
+        if (supprimeesJournalisees.isEmpty()) {
+            journal.errorf(erreur, "%s", description);
         } else {
-            journal.errorf(erreur, contexte, parametres);
+            journal.errorf(new PileSansSupprimeesJournalisees(erreur), "%s (erreurs supprimées déjà journalisées : %s)",
+                    description, String.join(", ", supprimeesJournalisees));
+        }
+    }
+
+    /**
+     * Copie d'une erreur pour le journal : son type et son message en message, sa pile, sa cause et ses seules erreurs
+     * supprimées dont la pile n'est pas encore journalisée.
+     */
+    private static final class PileSansSupprimeesJournalisees extends RuntimeException {
+
+        private static final long serialVersionUID = 1L;
+
+        private PileSansSupprimeesJournalisees(Throwable erreur) {
+            super(erreur.toString(), erreur.getCause());
+            setStackTrace(erreur.getStackTrace());
+            Arrays.stream(erreur.getSuppressed()).filter(supprimee -> !dejaJournalisee(supprimee)).forEach(this::addSuppressed);
         }
     }
 }
