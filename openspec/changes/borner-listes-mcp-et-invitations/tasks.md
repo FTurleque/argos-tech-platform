@@ -1,0 +1,47 @@
+# Tâches : borner la vérification MCP d'une dépendance et paginer les invitations d'un espace
+
+<!--
+Sprint 4 (AUD-PER-40, AUD-PER-41). Aucune migration Flyway, aucun ADR.
+Constats : /docs/audit/2026-12-05/findings.md.
+-->
+
+## 1. check_dependency borné et groupé (AUD-PER-40)
+
+- [ ] 1.1 Écrire le test de PERF-08-S1 (nombre de requêtes de `check_dependency` à 5 puis 50 avis du paquet, avec enrichissements) puis grouper les lectures (design.md D1 : avis par `SignalQueries.findAll`, enrichissements et indicateurs d'exploitation des avis rendus en une lecture chacun) — couvre PERF-08-S1 — vérification : le test échoue avant (requêtes proportionnelles au nombre d'avis) et passe après ; `mcp/OutilsConsultationMcpTest` passe sans modification d'assertion sur les failles
+- [ ] 1.2 Après réponse du porteur à Q-1 (borne) et Q-2 (ordre) : trier, borner, ajouter `totalFailles` et `tronquee`, faire compter toutes les failles par la phrase de constat (design.md D2, RB-1, RB-2) ; borne citée dans la description de l'outil — couvre MCP-09-S1, S2, S3 — vérification : test de MCP-09-S1 (borne + 1 failles, une faille affectée placée en dernier dans l'ordre des identifiants) écrit avant le code et en échec, puis vert ; `mcp/ContratOutilsMcpTest` adapté et vert
+- [ ] 1.3 Fiche `/docs/specifications/serveur-mcp.md` (règle de `check_dependency` : borne, ordre, total, troncature ; MCP-09 [PROPOSITION] `borner-listes-mcp-et-invitations` ; Q-1 et sa réponse) et `/docs/specifications/performance-api-mcp.md` (PERF-08, traçabilité) — vérification : `node scripts/verifier-docs.mjs` sans erreur
+
+## 2. Invitations d'un espace paginées (AUD-PER-41)
+
+- [ ] 2.1 Écrire dans `api/comptes/InvitationsTest` les cas PERF-07-S1, S2 et S4 (60 invitations de tous états), puis paginer `EspacesService.invitations` et `EspacesResource.invitations` (design.md D3, `Page<Invitation>`, `ParametresPagination`) ; `EXPLAIN` de la page employant `invitation_espace_idx` — couvre PERF-07-S1, S2, S4 — vérification : tests en échec avant (tableau de 60), verts après ; `workspace/EspacesServiceTest` (PERF-07-S3, cas `:97`) et `api/comptes/MatriceRolesTest` verts
+- [ ] 2.2 Régénérer l'instantané `argos-ui/src/api/openapi.json` — couvre PERF-07-S4 — vérification : `api/comptes/ContratOpenApiTest`, `ContratClientIhmTest` et `npm --prefix argos-ui test` verts
+- [ ] 2.3 Fiches `/docs/specifications/performance-api-mcp.md` (PERF-07, règle « listes paginées ») et `/docs/specifications/comptes-acces.md:61` (forme de la liste des invitations, renvoi à PERF-07) ; arc42 §8.10 (`/docs/architecture/arc42/08-concepts-transverses.md`, listes paginées) ; note de version de la rupture dans `/docs/deploiement/synology-et-pc.md` — vérification : `node scripts/verifier-docs.mjs` sans erreur
+
+## 3. Vérifications d'intégration
+
+- [ ] 3.1 Valider le changement et vérifier que MCP-09, PERF-07 et PERF-08 restent libres dans les autres changements actifs (`grep -r "MCP-09\|PERF-07\|PERF-08" openspec/changes`) — vérification : `openspec validate borner-listes-mcp-et-invitations --strict` réussit ; aucun autre changement ne porte ces identifiants
+- [ ] 3.2 CI locale serveur (`mvn -B -f argos-server/pom.xml clean verify`), IHM (`npm --prefix argos-ui test`, `run typecheck`), outils (`node scripts/verifier-docs.mjs`, `verifier-configuration.mjs`) et `archgate check` — vérification : tout est vert
+
+## Matrice de traçabilité
+
+| Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
+|---|---|---|---|---|---|
+| MCP-09 | MCP-09-S1 | D2, RB-1, RB-2, DC-1 | 1.2 | `mcp/OutilsConsultationMcpTest` (borne + 1 failles) | à écrire ; bloqué par Q-1 |
+| MCP-09 | MCP-09-S2 | D2, RB-1 | 1.2 | `mcp/OutilsConsultationMcpTest` (cas existant complété) | à adapter |
+| MCP-09 | MCP-09-S3 | D2 | 1.2 | `mcp/OutilsConsultationMcpTest` (dépendance inconnue) ; `mcp/ContratOutilsMcpTest` | à adapter |
+| PERF-08 | PERF-08-S1 | D1, DC-1 | 1.1 | comptage des requêtes à 5 puis 50 avis | à écrire |
+| PERF-07 | PERF-07-S1 | D3 | 2.1 | `api/comptes/InvitationsTest` | à écrire |
+| PERF-07 | PERF-07-S2 | D3 | 2.1 | `api/comptes/InvitationsTest` | à écrire |
+| PERF-07 | PERF-07-S3 | D3 | 2.1 | `workspace/EspacesServiceTest` (`:97`), `api/comptes/MatriceRolesTest` | existant, à relancer |
+| PERF-07 | PERF-07-S4 | D3, « Contrats d'interface » | 2.1, 2.2 | `api/comptes/InvitationsTest`, `api/comptes/ContratOpenApiTest` | à écrire |
+
+## Preuves
+
+Aucune à la rédaction (2026-12-05).
+
+## Workflow follow-up
+
+- Basculer dans les fiches durables les statuts [PROPOSITION] de ce changement en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues.
+- Mettre à jour le statut d'AUD-PER-40 et d'AUD-PER-41 dans le prochain état d'audit.
+- Archiver le changement uniquement sur demande explicite, après revue (`openspec archive borner-listes-mcp-et-invitations`).
+- Après archivage, remplacer dans les fiches les liens vers `/openspec/changes/borner-listes-mcp-et-invitations/` par la spec principale ou le dossier d'archive, puis exécuter `node scripts/verifier-docs.mjs`.
