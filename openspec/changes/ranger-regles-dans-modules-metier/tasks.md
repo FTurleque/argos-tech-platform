@@ -1,0 +1,52 @@
+# Tâches : ranger les règles dans les modules métier
+
+<!--
+Refactoring du sprint 4 (AUD-ARC-27, AUD-ARC-29), skip_specs: true. Aucune migration Flyway, aucun ADR.
+À appliquer après garantir-correlation-signaux (file de corrélation) et après fiabiliser-ma-veille (AUD-PER-43).
+Constats : /docs/audit/2026-12-05/findings.md.
+-->
+
+## 1. Signal en attente hors du socle technique (AUD-ARC-27)
+
+- [ ] 1.1 Écrire la règle d'architecture RM-1 (aucun module transverse autre que `commun` ne dépend de `java.sql`), dans `ModuleBoundariesTest` ou une classe voisine, prouvée contre une classe factice de `architecture/exemples` — couvre AUD-ARC-27, design.md RM-1 — vérification : la règle échoue sur le code actuel en citant `execution.SignalEnAttente`, et sur la classe factice
+- [ ] 1.2 Déplacer `SignalEnAttente` d'`io.argos.execution` vers `io.argos.signal` (design.md D1), mettre à jour `impact/FileCorrelation`, `impact/TraitementCorrelations`, `vulnintel/FileEnrichissement`, `vulnintel/TraitementEnrichissements` et les `package-info.java` d'`execution` et de `signal` (phrase « Dépendances autorisées » inchangée) ; reprendre tout champ ajouté entre-temps par `garantir-correlation-signaux` — couvre AUD-ARC-27 — vérification : RM-1 passe ; `ModuleBoundariesTest` (concordance des `package-info`) passe ; `grep -r "io.argos.commun" argos-server/src/main/java/io/argos/execution` vide ; tests des files de corrélation et d'enrichissement passent sans modification d'assertion
+- [ ] 1.3 arc42 §5.6 (`/docs/architecture/arc42/05-vue-blocs.md:302`) : retirer le « signal en attente » de la description d'`execution`, citer RM-1 parmi les contrôles de `ModuleBoundariesTest` — couvre AUD-ARC-27 — vérification : relecture ; `node scripts/verifier-docs.mjs` sans erreur
+
+## 2. Action de mise à jour dans `impact-engine` (AUD-ARC-29)
+
+- [ ] 2.1 Créer le contrat d'action d'`io.argos.impact` (design.md D2 a, « Contrats d'interface ») et y déplacer, à comportement constant, l'atteinte et la rédaction de la consigne de `api/veille/FaitsSource` ; `FaitsSource` garde les relevés, les bornes et l'extrait ; répartir `FaitsSourceTest` entre `api` (présentation) et un test du contrat dans `impact` — couvre AUD-ARC-29, PRF-11-S8, S10, S11 (inchangés) — vérification : `api/veille/FaitsSourceTest`, le nouveau test d'`impact` et `api/veille/VeilleFaitsTest` passent sans modification d'assertion sur les consignes
+- [ ] 2.2 Écrire la règle d'architecture RM-2 (aucune classe d'`api` n'appelle une méthode de `impact.MatchRules`, le type `MatchRules.Level` restant lisible), prouvée contre une classe factice — couvre AUD-ARC-29, design.md RM-2 — vérification : la règle échoue avant 2.1 (sur `FaitsSource`) et passe après
+- [ ] 2.3 Après réponse du porteur à Q-1 : dériver l'atteinte des impacts visibles du paquet (design.md D2 b) ; tests de cohérence RM-3 : un cas par niveau (`EXACT`, `PROBABLE`, `A_VERIFIER` à plage non concluante, `A_VERIFIER` à PURL non déclaré dans la plage) et un test d'intégration où l'avis est modifié sans que la corrélation ne soit exécutée — couvre AUD-ARC-29, design.md RM-3 — vérification : le test d'intégration échoue avant la dérivation (consigne absente alors que le niveau affiché est `EXACT`) et passe après ; si Q-1 retient l'avis courant, la tâche se limite au test de cohérence du cas courant et l'écart transitoire est consigné dans la fiche
+- [ ] 2.4 Fiche `/docs/specifications/profils-veille.md:203-210` : classe qui porte la règle, source de l'atteinte (impacts visibles, D2) et réponse à Q-1 ; arc42 §5.3 (ligne `impact-engine` : action de mise à jour d'un avis lue par `api`) et §5.6 (RM-2, liste des paquets : `impact` porte l'action de « Ma veille ») ; `package-info.java` d'`impact` — couvre AUD-ARC-29 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+
+## 3. Coordination avec les changements voisins
+
+- [ ] 3.1 Avant 1.2 : vérifier que `garantir-correlation-signaux` est fusionné, ou rebaser sur sa branche, et relire ses ajouts à `FileCorrelation`, `TraitementCorrelations` et à l'enregistrement du signal en attente — couvre AUD-ARC-27 — vérification : `git log` montre sa fusion avant ce changement, ou conflit résolu consigné sous « Preuves »
+- [ ] 3.2 Avant 2.1 : vérifier que `fiabiliser-ma-veille` (AUD-PER-43) et les tâches d'`enrichir-ma-veille` qui touchent `CompositionVeille` sont fusionnés ou rebasés — couvre AUD-ARC-29 — vérification : mention sous « Preuves »
+- [ ] 3.3 Si la réponse à Q-1 modifie la règle décrite par la fiche, le signaler dans le `design.md` d'`enrichir-ma-veille` (écart sur PRF-11) sans réécrire son exigence — vérification : relecture ; `node scripts/verifier-docs.mjs` sans erreur
+
+## 4. Vérifications d'intégration
+
+- [ ] 4.1 Valider le changement — vérification : `openspec validate ranger-regles-dans-modules-metier --strict` réussit
+- [ ] 4.2 CI locale serveur (`mvn -B -f argos-server/pom.xml clean verify`) et `archgate check` — vérification : tout est vert, PMD et seuils JaCoCo tenus
+
+## Matrice de traçabilité
+
+| Constat | Exigence / scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
+|---|---|---|---|---|---|
+| AUD-ARC-27 (règle) | aucune (`skip_specs`) | design.md RM-1, DC-1 | 1.1 | règle ArchUnit RM-1 et classe factice | à écrire |
+| AUD-ARC-27 (déplacement) | aucune | design.md D1, DC-1 | 1.2, 3.1 | RM-1, `ModuleBoundariesTest`, tests des files existants | à écrire / existant, à relancer |
+| AUD-ARC-27 (documentation) | aucune | design.md « Documentation durable impactée » | 1.3 | `node scripts/verifier-docs.mjs` | non réalisée |
+| AUD-ARC-29 (déplacement) | PRF-11-S8, S10, S11 (inchangés, `enrichir-ma-veille`) | design.md D2 a, DC-2 | 2.1, 3.2 | `api/veille/FaitsSourceTest`, `api/veille/VeilleFaitsTest`, test du contrat d'`impact` | existant, à adapter / à écrire |
+| AUD-ARC-29 (règle) | aucune | design.md RM-2 | 2.2 | règle ArchUnit RM-2 | à écrire |
+| AUD-ARC-29 (cohérence consigne/niveau) | aucune | design.md D2 b, RM-3 | 2.3 | test du contrat (par niveau), test d'intégration avis modifié non recorrélé | à écrire ; bloqué par Q-1 |
+| AUD-ARC-29 (documentation) | aucune | design.md « Documentation durable impactée » | 2.4, 3.3 | `node scripts/verifier-docs.mjs` | non réalisée |
+
+## Preuves
+
+Aucune à la rédaction (2026-12-05).
+
+## Workflow follow-up
+
+- Mettre à jour le statut d'AUD-ARC-27 et d'AUD-ARC-29 dans le prochain état d'audit.
+- Archiver le changement uniquement sur demande explicite, après revue (`openspec archive ranger-regles-dans-modules-metier`).

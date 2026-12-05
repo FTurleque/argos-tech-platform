@@ -150,6 +150,28 @@ class VeilleTotalExactTest {
 
         assertEquals(1, veille.getInt("total"));
         assertEquals(List.of(PREFIXE + "-1"), veille.getList("items.identifiant"));
+        assertEquals(List.of(1, 0, 0), veille.getList("sommaire.nombre", Integer.class));
+    }
+
+    /**
+     * Le sommaire compte toute la veille et ne dépend pas de la page lue : les avis impactants au-delà de la page,
+     * retenus aussi par un abonnement, comptent dans leur rubrique ; ceux que seul l'abonnement retient, dans aucune.
+     */
+    @Test
+    void leSommaireCompteTouteLaVeille() {
+        jeu.avis(PREFIXE, new Rangs(1, 12));
+        jeu.impacts(projet, 1, PREFIXE, new Rangs(1, 10), "OUVERT");
+        abonner("ines", "SOURCE", "OSV");
+
+        for (int numero : new int[] {0, 1, 100}) {
+            JsonPath veille = page("ines", numero, 5);
+            assertEquals(12, veille.getInt("total"), "page " + numero);
+            assertEquals(List.of("securite", "versions", "fins-de-support"), veille.getList("sommaire.identifiant"),
+                    "page " + numero);
+            assertEquals(List.of(10, 0, 0), veille.getList("sommaire.nombre", Integer.class), "page " + numero);
+        }
+        assertEquals("developpeur", page("ines", 0, 5).getString("sommaire[0].profil"));
+        assertEquals("Sécurité", page("ines", 0, 5).getString("sommaire[0].libelle"));
     }
 
     /**
@@ -197,6 +219,9 @@ class VeilleTotalExactTest {
         jeu.avis(PREFIXE, new Rangs(1, 4));
         jeu.impacts(projet, 1, PREFIXE, new Rangs(1, 4), "OUVERT");
 
-        assertEquals(0, page("ines", 0, TAILLE).getInt("total"));
+        JsonPath veille = page("ines", 0, TAILLE);
+        assertEquals(0, veille.getInt("total"));
+        assertEquals(List.of("reglementation", "normes-declaratives"), veille.getList("sommaire.identifiant"));
+        assertEquals(List.of(0, 0), veille.getList("sommaire.nombre", Integer.class));
     }
 }

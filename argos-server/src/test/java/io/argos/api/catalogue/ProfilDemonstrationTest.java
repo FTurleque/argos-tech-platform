@@ -144,6 +144,8 @@ class ProfilDemonstrationTest {
         assertEquals(List.of("developpeur", "demonstration"), veille.getList("items[0].profils"));
         assertEquals(List.of("developpeur", "demonstration"), veille.getList("items[0].rubriques.profil"));
         assertEquals(List.of("securite", "demonstration"), veille.getList("items[0].rubriques.identifiant"));
+        assertEquals(List.of("securite", "versions", "fins-de-support", "demonstration"), veille.getList("sommaire.identifiant"));
+        assertEquals(List.of(1, 0, 0, 1), veille.getList("sommaire.nombre", Integer.class));
         assertEquals(true, veille.getList("items[0].gardeFous", String.class).stream()
                 .anyMatch(gardeFou -> gardeFou.startsWith("Mention de démonstration")));
     }

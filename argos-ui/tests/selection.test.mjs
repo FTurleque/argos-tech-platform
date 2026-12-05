@@ -55,6 +55,13 @@ test('sommaire : chaque rubrique avec le nombre d’éléments qui en relèvent,
   assert.equal(cleRubrique(securite), 'developpeur/securite')
 })
 
+test('sommaire : le nombre fourni pour toute la veille l’emporte sur celui de la page affichée', () => {
+  const securite = { profil: 'developpeur', identifiant: 'securite', libelle: 'Sécurité', nombre: 41 }
+  const versions = { profil: 'developpeur', identifiant: 'versions', libelle: 'Nouvelles versions', nombre: 0 }
+  const veille = { rubriques: [securite, versions], elements: [{ identifiant: 'a', rubriques: [versions] }] }
+  assert.deepEqual(sommaire(veille).map((entree) => entree.nombre), [41, 0])
+})
+
 /** Exécute une vérification avec le poste réglé sur le fuseau donné, puis rétablit le réglage. */
 function avecFuseauDuPoste(fuseau, verifier) {
   const reglageInitial = process.env.TZ

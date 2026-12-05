@@ -160,6 +160,14 @@ test('sommaire : rubriques des profils actifs d’après le catalogue, puis cell
   assert.deepEqual(veilleAffichee({ profilsActifs: [], items: [], page: 0, size: 50, total: 0 }).elements, [])
 })
 
+test('sommaire du serveur : rubriques dans l’ordre reçu, avec leur nombre sur toute la veille', () => {
+  const sommaireRecu = [{ ...SECURITE, nombre: 41 }, { ...REGLEMENTATION, nombre: 0 }]
+  assert.deepEqual(rubriquesDuSommaire({ ...VEILLE, sommaire: sommaireRecu }, CATALOGUE), [
+    ...sommaireRecu,
+    { profil: 'developpeur', identifiant: 'versions', libelle: 'Nouvelles versions' },
+  ])
+})
+
 test('module pur : imports de types, sauf les libellés de la couche contenu ; ni réseau ni Vue', () => {
   const source = readFileSync(new URL('../src/contenu/veille-affichee.ts', import.meta.url), 'utf8')
   const imports = [...source.matchAll(/^import[\s\S]*?from '([^']+)'/gm)]

@@ -2540,6 +2540,24 @@
         "enum" : [ "LECTEUR", "CONTRIBUTEUR", "ADMINISTRATEUR" ],
         "type" : "string"
       },
+      "RubriqueDeSommaire" : {
+        "properties" : {
+          "identifiant" : {
+            "type" : "string"
+          },
+          "libelle" : {
+            "type" : "string"
+          },
+          "nombre" : {
+            "format" : "int64",
+            "type" : "integer"
+          },
+          "profil" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "RubriqueElementVeille" : {
         "properties" : {
           "identifiant" : {
@@ -3131,6 +3149,13 @@
           "size" : {
             "format" : "int32",
             "type" : "integer"
+          },
+          "sommaire" : {
+            "description" : "Chaque rubrique des profils actifs avec le nombre d'éléments de toute la veille qui en relèvent, quelle que soit la page ; un élément que seuls des abonnements retiennent ne relève d'aucune.",
+            "items" : {
+              "$ref" : "#/components/schemas/RubriqueDeSommaire"
+            },
+            "type" : "array"
           },
           "total" : {
             "format" : "int64",

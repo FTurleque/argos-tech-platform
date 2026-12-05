@@ -105,9 +105,17 @@ export interface FaitsElementVeille {
   action: string | null
 }
 
+/** Rubrique d'un profil actif et nombre d'éléments de toute la veille qui en relèvent (schéma `RubriqueDeSommaire`). */
+export interface RubriqueDeSommaire {
+  profil: string
+  identifiant: string
+  libelle: string
+  nombre: number
+}
+
 /**
  * Page de `GET /api/v1/me/veille` (schéma `VeilleProfils`, PRF-09, ADR-0040) : éléments de la page, numéro de page
- * à partir de 0, taille appliquée, nombre d'éléments de la veille et profils actifs.
+ * à partir de 0, taille appliquée, nombre d'éléments de la veille, profils actifs et sommaire de toute la veille.
  */
 export interface VeilleProfils {
   items: ElementVeilleProfils[]
@@ -115,6 +123,8 @@ export interface VeilleProfils {
   size: number
   total: number
   profilsActifs: string[]
+  /** Absent quand le serveur ne fournit pas de sommaire. */
+  sommaire?: RubriqueDeSommaire[]
 }
 
 /** Point d'accès de la veille de l'appelant. */

@@ -63,6 +63,12 @@ export interface RubriqueAffichee {
   readonly libelle: string
 }
 
+/** Rubrique du sommaire d'une veille. */
+export interface RubriqueSommaire extends RubriqueAffichee {
+  /** Nombre d'éléments de toute la veille dans la rubrique ; absent, le sommaire compte parmi `elements`. */
+  readonly nombre?: number
+}
+
 /** Projet concerné par un élément, avec le niveau de correspondance calculé sans IA (ADR-0013). */
 export interface ProjetConcerne {
   readonly nom: string
@@ -111,7 +117,7 @@ export interface VeilleAffichee {
   /** Date de composition de la veille (ISO 8601), ou null. */
   readonly composeeLe: string | null
   /** Rubriques des profils actifs, dans l'ordre fourni par le serveur. */
-  readonly rubriques: readonly RubriqueAffichee[]
+  readonly rubriques: readonly RubriqueSommaire[]
   /** Éléments, tous, dans l'ordre reçu : une mise en page n'en retire et n'en ajoute aucun. */
   readonly elements: readonly ElementAffiche[]
 }

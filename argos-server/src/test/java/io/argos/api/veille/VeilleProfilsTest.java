@@ -154,6 +154,18 @@ class VeilleProfilsTest {
         assertTrue(veille.getList(fiche + "gardeFous", String.class).stream().anyMatch(gardeFou -> gardeFou.contains("avis juridique")));
     }
 
+    /** Le sommaire suit les profils actifs puis leurs manifestes, fiches validées et avis comptés, rubriques vides comprises. */
+    @Test
+    void leSommaireDonneChaqueRubriqueDesProfilsActifs() {
+        activer("jules", "developpeur", "expert-metier");
+
+        JsonPath veille = veille("jules");
+
+        assertEquals(List.of("securite", "versions", "fins-de-support", "reglementation", "normes-declaratives"),
+                veille.getList("sommaire.identifiant"));
+        assertEquals(List.of(1, 0, 0, 1, 0), veille.getList("sommaire.nombre", Integer.class));
+    }
+
     /** PRF-02-S2 : avec le seul profil developpeur, la fiche qui ne relève que d'expert-metier n'est pas restituée. */
     @Test
     void prf02S2ElementDUnProfilInactif() {

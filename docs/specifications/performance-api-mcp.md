@@ -7,6 +7,7 @@
 | Changements archivés | [`2026-11-20-automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/performance-api-mcp/spec.md) (PERF-01, PERF-02) ; campagne implémentée (volet C) et exécutée sur la branche intégrée le 2026-11-19 ; [`2026-11-27-retenir-importer-et-paginer`](/openspec/changes/archive/2026-11-27-retenir-importer-et-paginer/proposal.md) (PERF-03) |
 | Changement du sprint 10 | [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (PERF-02 modifiée) — archivé |
 | Changement archivé du 2026-12-01 | [`paginer-listes-restantes`](/openspec/changes/archive/2026-12-01-paginer-listes-restantes/proposal.md) (PERF-04, PERF-05) |
+| Changement en cours | [`borner-listes-mcp-et-invitations`](/openspec/changes/borner-listes-mcp-et-invitations/proposal.md) (PERF-07, PERF-08, [PROPOSITION]) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `API & Security`, serveur MCP (`mcp`), `e2e/` (campagne de mesure) |
 | Autres changements archivés | [`2026-12-01-appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) (PERF-06, archivé) |

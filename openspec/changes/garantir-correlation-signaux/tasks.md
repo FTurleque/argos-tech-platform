@@ -1,0 +1,49 @@
+# Tâches : garantir la corrélation de chaque signal enregistré ou modifié
+
+## 1. Préparation
+
+- [ ] 1.1 Réserver un numéro de migration libre dans toutes les branches avant développement (ADR-0032) : `node .claude/scripts/numeros-libres.mjs`, puis inscrire le numéro retenu dans ce fichier et dans design.md (« Persistance et intégrité ») — couvre AUD-QUA-31, COR-16 — vérification : le numéro n'apparaît dans aucune branche ouverte ni changement actif
+- [ ] 1.2 Faire répondre Q-1 (visibilité au-delà des métriques et du journal) et Q-2 (remise à zéro dans la file d'enrichissement) par le porteur du projet ; ajouter la tâche correspondante si la réponse étend le périmètre — vérification : réponses datées dans proposal.md
+
+## 2. File de corrélation (AUD-QUA-31)
+
+- [ ] 2.1 Écrire d'abord les tests qui échouent sur le code actuel, dans `chain/CorrelationDiffereeTest` : insertion refusée dans `correlation_attente` pendant l'enregistrement (COR-14-S4) ; huit échecs (COR-16-S1) ; passages sans demande (COR-16-S2) ; modification après abandon (COR-16-S3) ; modification à sept tentatives (COR-16-S4) ; modification pendant un passage en échec (COR-16-S5) — vérification : chaque test échoue avant 2.2 à 2.4, pour la raison décrite par son scénario
+- [ ] 2.2 Migration `V<n>__correlation_abandonnee.sql` (numéro de 1.1) : colonne `abandonne_le`, index partiel d'échéance des lignes non abandonnées à la place de `correlation_attente_echeance`, en-tête citant le changement, COR-16 et AUD-QUA-31 — couvre COR-16 (D2) — vérification : démarrage Flyway des tests ; `architecture/ConservationCompleteTest` et `architecture/ProprieteTablesTest` passent
+- [ ] 2.3 `CorrelationEngine.onSignalChanged` en observateur synchrone, mise en file dans la transaction de `SignalRecorder.record`, sans capture de l'erreur ; entrée ajoutée à la liste fermée de `architecture/ObservateursEvenementsTest` — couvre COR-14-S4, INV-1 (D1) — vérification : le test COR-14-S4 de 2.1 et `ObservateursEvenementsTest` passent ; `CorrelationDiffereeTest` COR-14-S1 à S3 passe toujours
+- [ ] 2.4 `FileCorrelation` : `demander` remet tentatives et abandon à zéro et rend la ligne échue ; `echus` et `profondeur` ignorent ou comptent à part les lignes abandonnées ; `reporter` gardé par `demande_le` ; nouvelle méthode `abandonner` gardée par `demande_le`. `TraitementCorrelations.reporterErreur` abandonne au lieu de terminer, journalise au niveau erreur, incrémente `argos_correlation_abandons_total` ; jauge `argos_correlation_file` à trois états — couvre COR-16-S1 à S5, INV-2 à INV-4 (D2, D3, D4) — vérification : tests COR-16 de 2.1 passent ; test de la jauge et du compteur sur `/q/metrics`
+- [ ] 2.5 Mettre à jour les javadocs de `FileCorrelation`, `TraitementCorrelations` et `CorrelationEngine` (abandon gardé, mise en file transactionnelle) — vérification : relecture ; `mvn -B -f argos-server/pom.xml clean verify` passe
+- [ ] 2.6 Fiche `/docs/specifications/correlation-impact.md` : ligne de COR-14 (mise en file avec l'enregistrement), COR-16 ([PROPOSITION] `garantir-correlation-signaux`), diagramme de la corrélation différée (branche abandon, sans « ; » dans les messages) ; `/docs/specifications/README.md` : COR-16 dans la ligne `correlation-impact` — vérification : `node scripts/verifier-docs.mjs` sans erreur ; diagramme validé par l'outil de validation Mermaid
+
+## 3. File d'enrichissement (défaut voisin d'AUD-QUA-31)
+
+- [ ] 3.1 Écrire d'abord, dans `chain/EnrichmentTest`, le test d'un signal modifié pendant un passage dont l'enrichissement échoue, puis d'un signal modifié pendant un passage différé (débit NVD) : il reste échu, sans délai de report — couvre COR-16-S5 par analogie, COL-15, COL-17 — vérification : le test échoue sur le code actuel
+- [ ] 3.2 `FileEnrichissement.reporter` et `differer` gardés par `demande_le` (signature à `SignalEnAttente`, appelants de `TraitementEnrichissements` et `Enricher` adaptés) — couvre D4, INV-4 — vérification : test de 3.1 et `EnrichmentTest` passent
+- [ ] 3.3 Fiche `/docs/specifications/collecte-avis-securite.md` : un signal demandé de nouveau pendant un passage en échec n'est pas reporté — vérification : `node scripts/verifier-docs.mjs` sans erreur
+
+## 4. Documentation d'architecture
+
+- [ ] 4.1 arc42 §8 : `SignalChanged` → `CorrelationEngine` déplacé dans la ligne `@Observes` synchrone du tableau des styles ; `argos_correlation_file` à trois états et `argos_correlation_abandons_total` au tableau des métriques ; migration de 2.2 à l'inventaire des migrations et au paragraphe de retour arrière (design.md, « Compatibilité ») — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 4.2 arc42 §6 : scénario de la corrélation différée (mise en file transactionnelle, abandon marqué) ; inventaire `/docs/architecture/diagrams/README.md` si un diagramme y change — vérification : `node scripts/verifier-docs.mjs` sans erreur
+
+## 5. Vérifications d'intégration
+
+- [ ] 5.1 Valider le changement — vérification : `openspec validate garantir-correlation-signaux --strict` réussit
+- [ ] 5.2 CI locale : `mvn -B -f argos-server/pom.xml clean verify`, `archgate check`, `node .claude/scripts/verifier-changements.mjs` — vérification : tout est vert
+
+## Matrice de traçabilité
+
+| Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
+|---|---|---|---|---|---|
+| COR-14 | COR-14-S1 à S3 | inchangés | 2.3 | `chain/CorrelationDiffereeTest` | existant, à relancer |
+| COR-14 | COR-14-S4 | D1 / DC-1, INV-1 | 2.1, 2.3 | `chain/CorrelationDiffereeTest` (insertion refusée) ; `architecture/ObservateursEvenementsTest` | à écrire |
+| COR-16 | COR-16-S1 | D2 / DC-1, DC-2, INV-2 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (huit échecs, compteur, jauge) | à écrire |
+| COR-16 | COR-16-S2 | D2 / DC-2, INV-3 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (passages sans demande) | à écrire |
+| COR-16 | COR-16-S3 | D3 / DC-2, INV-3 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (modification après abandon) | à écrire |
+| COR-16 | COR-16-S4 | D3 / DC-2 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (modification à sept tentatives) | à écrire |
+| COR-16 | COR-16-S5 | D4, INV-4 | 2.1, 2.4, 3.1, 3.2 | `chain/CorrelationDiffereeTest`, `chain/EnrichmentTest` (demande pendant un passage en échec) | à écrire |
+
+## Workflow follow-up
+
+- Basculer dans les fiches durables les statuts [PROPOSITION] de ce changement en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues.
+- Archiver le changement uniquement sur demande explicite, après revue (openspec archive garantir-correlation-signaux).
+- Après archivage, remplacer dans les fiches les liens vers /openspec/changes/garantir-correlation-signaux/ par la spec principale ou le dossier d'archive, puis exécuter node scripts/verifier-docs.mjs (il signale ces liens cassés).
