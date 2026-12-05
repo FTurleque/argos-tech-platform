@@ -1,9 +1,10 @@
-// Vue du profil artiste (ART-07) : enregistrement des suivis, message « suivis requis », opportunité de l'adresse
-// mise en avant avec son résumé, sources vérifiées pour l'administrateur plateforme.
+// Page « Profil » et sections du profil artiste (PRF-19, ART-07) : enregistrement des suivis, message « suivis
+// requis », opportunité de l'adresse mise en avant avec son résumé, sources vérifiées pour l'administrateur
+// plateforme.
 import { afterEach, describe, expect, test } from 'vitest'
 import { etatSession } from '../../src/session/session'
 import type { VueWrapper } from '@vue/test-utils'
-import { appelsVers, erreurApi, monter, simulerApi, soumettre, texte, type AppelApi, type TableApi } from './support'
+import { appelsVers, attendre, erreurApi, monter, simulerApi, soumettre, texte, type AppelApi, type TableApi } from './support'
 
 const OPPORTUNITE_ID = '16161616-1616-4161-8161-161616161616'
 const AUTRE_ID = '17171717-1717-4171-8171-171717171717'
@@ -54,8 +55,29 @@ const OPPORTUNITES = {
   total: 2,
 }
 
+const CATALOGUE = [
+  { identifiant: 'developpeur', libelle: 'Développeur', description: 'Code', version: '1', rubriques: [], gardeFous: [] },
+  { identifiant: 'artiste', libelle: 'Artiste', description: 'Appels', version: '1', rubriques: [], gardeFous: [] },
+]
+
+function preferences(profilsActifs: string[]) {
+  return {
+    miseEnPage: 'classique', miseEnPageChoisie: null, miseEnPageIndisponible: false, message: null,
+    profilsActifs, profilsParDefaut: false, profilsIndisponibles: [],
+  }
+}
+
+/** Choix des profils de la page « Profil », avec les profils actifs donnés. */
+function choixDesProfils(profilsActifs: string[]): TableApi {
+  return {
+    'GET /api/v1/catalogue/profils': { corps: CATALOGUE },
+    'GET /api/v1/preferences': { corps: preferences(profilsActifs) },
+  }
+}
+
 function lectures(suivis: unknown, opportunites: unknown): TableApi {
   return {
+    ...choixDesProfils(['artiste']),
     [`GET ${BASE}/listes`]: { corps: LISTES },
     [`GET ${BASE}/suivis`]: { corps: suivis },
     [`GET ${BASE}/opportunites`]: { corps: opportunites },
@@ -113,10 +135,10 @@ afterEach(() => {
   etatSession.compte = null
 })
 
-describe('ProfilArtisteView : suivis', () => {
+describe('ProfilView, profil artiste : suivis', () => {
   test('sans suivi, affiche le message « suivis requis » sans liste', async () => {
     simulerApi(lectures(SANS_SUIVI, SUIVIS_REQUIS))
-    const { wrapper } = await monter('/profils/artiste')
+    const { wrapper } = await monter('/profil')
     expect(texte(wrapper, '[data-suivis-requis]')).toBe(MESSAGE_SUIVIS)
     expect(wrapper.find('[data-liste="opportunites"]').exists()).toBe(false)
     expect(texte(wrapper, '[data-liste="rubriques"]')).toContain('Résidences')
@@ -124,7 +146,7 @@ describe('ProfilArtisteView : suivis', () => {
 
   test('enregistre les suivis choisis puis affiche les opportunités rapprochées', async () => {
     const appels = simulerApi(enregistrementDesSuivis())
-    const { wrapper } = await monter('/profils/artiste')
+    const { wrapper } = await monter('/profil')
     await wrapper.get('input[name="discipline"][value="musique"]').setValue(true)
     await wrapper.get('input[name="territoire"][value="bretagne"]').setValue(true)
     await soumettre(wrapper, '[data-formulaire="suivis"]')
@@ -136,32 +158,33 @@ describe('ProfilArtisteView : suivis', () => {
 
   test('affiche le refus des suivis renvoyé par le serveur', async () => {
     simulerApi({
+      ...choixDesProfils(['artiste']),
       [`GET ${BASE}/listes`]: { corps: LISTES },
       [`GET ${BASE}/suivis`]: erreurApi(409, 'Activez le profil artiste pour choisir vos suivis.', 'PROFIL_INACTIF'),
       [`GET ${BASE}/opportunites`]: erreurApi(409, 'Activez le profil artiste.', 'PROFIL_INACTIF'),
       'GET /api/v1/preferences/rubriques': { corps: [] },
     })
-    const { wrapper } = await monter('/profils/artiste')
+    const { wrapper } = await monter('/profil')
     expect(texte(wrapper, '[data-erreur="suivis"]')).toContain('Activez le profil artiste pour choisir vos suivis.')
     expect(texte(wrapper, '[data-erreur="opportunites"]')).toBe('Activez le profil artiste.')
   })
 })
 
-describe('ProfilArtisteView : opportunités paginées', () => {
+describe('ProfilView, profil artiste : opportunités paginées', () => {
   test('signale une première page partielle avec le total des opportunités ouvertes', async () => {
     simulerApi(lectures(SUIVIS_COMPLETS, { ...OPPORTUNITES, total: 120 }))
-    const { wrapper } = await monter('/profils/artiste')
+    const { wrapper } = await monter('/profil')
     expect(texte(wrapper, '[data-page-partielle]')).toContain('2 opportunités affichées sur 120')
   })
 
   test('sans page partielle, aucune mention du total', async () => {
     simulerApi(lectures(SUIVIS_COMPLETS, OPPORTUNITES))
-    const { wrapper } = await monter('/profils/artiste')
+    const { wrapper } = await monter('/profil')
     expect(wrapper.find('[data-page-partielle]').exists()).toBe(false)
   })
 })
 
-describe('ProfilArtisteView : opportunité de l’adresse', () => {
+describe('ProfilView, profil artiste : opportunité de l’adresse', () => {
   test('met en avant l’opportunité avec son résumé, liens dangereux non rendus', async () => {
     const { wrapper, appels } = await monterOpportunite({ ...RESUME, mentionIa: 'produit par l’IA' })
     expect(appelsVers(appels, 'GET', `${BASE}/opportunites/${OPPORTUNITE_ID}/resume`)).toHaveLength(1)
@@ -176,12 +199,79 @@ describe('ProfilArtisteView : opportunité de l’adresse', () => {
   })
 })
 
-describe('ProfilArtisteView : sources', () => {
+describe('ProfilView, profil artiste : sources', () => {
   test('affiche les seules sources vérifiées à l’administrateur plateforme', async () => {
     etatSession.compte = ADMIN_PLATEFORME
     simulerApi(registreDesSources())
-    const { wrapper } = await monter('/profils/artiste')
+    const { wrapper } = await monter('/profil')
     expect(texte(wrapper, '[data-liste="sources"]')).toContain('Flux vérifié')
     expect(texte(wrapper, '[data-liste="sources"]')).not.toContain('Flux à vérifier')
+  })
+})
+
+/** Appels faits à l'API du profil artiste. */
+function appelsArtiste(appels: AppelApi[]): AppelApi[] {
+  return appels.filter((appel) => appel.chemin.startsWith(BASE))
+}
+
+/** Bouton du profil artiste dans le choix des profils. */
+async function basculerArtiste(wrapper: VueWrapper): Promise<void> {
+  await wrapper.findAll('button.profil')[1].trigger('click')
+  await attendre()
+}
+
+describe('ProfilView : sections du profil artiste sous condition', () => {
+  test('PRF-19-S1 : profil inactif, ni section artiste ni donnée demandée', async () => {
+    const appels = simulerApi({ ...lectures(SANS_SUIVI, SUIVIS_REQUIS), ...choixDesProfils(['developpeur']) })
+    const { wrapper } = await monter('/profil')
+
+    expect(texte(wrapper, 'h1')).toBe('Profil')
+    expect(wrapper.findAll('button.profil')).toHaveLength(2)
+    expect(wrapper.find('#titre-profil-artiste').exists()).toBe(false)
+    expect(appelsArtiste(appels)).toHaveLength(0)
+  })
+
+  test('PRF-19-S2 : activer le profil fait paraître ses sections, le désactiver les retire', async () => {
+    let actifs = ['developpeur']
+    simulerApi({
+      ...lectures(SANS_SUIVI, SUIVIS_REQUIS),
+      ...choixDesProfils(actifs),
+      'PUT /api/v1/preferences/profils': (appel) => {
+        actifs = (appel.corps as { profilsActifs: string[] }).profilsActifs
+        return { corps: preferences(actifs) }
+      },
+    })
+    const { wrapper } = await monter('/profil')
+
+    await basculerArtiste(wrapper)
+    expect(wrapper.find('#titre-profil-artiste').exists()).toBe(true)
+    expect(texte(wrapper, '[data-suivis-requis]')).toBe(MESSAGE_SUIVIS)
+
+    await basculerArtiste(wrapper)
+    expect(wrapper.find('#titre-profil-artiste').exists()).toBe(false)
+  })
+
+  test.each(['/veille/profils', '/profils/artiste'])('PRF-19-S3 : %s mène à la page « Profil »', async (adresse) => {
+    simulerApi(lectures(SANS_SUIVI, SUIVIS_REQUIS))
+    const { wrapper, router } = await monter(adresse)
+
+    expect(router.currentRoute.value.fullPath).toBe('/profil')
+    expect(texte(wrapper, 'h1')).toBe('Profil')
+  })
+
+  test('PRF-19-S4 : lien d’un rappel, profil inactif : réponse du serveur et choix des profils', async () => {
+    const refus = erreurApi(409, 'Activez le profil artiste.', 'PROFIL_INACTIF')
+    simulerApi({
+      ...choixDesProfils(['developpeur']),
+      [`GET ${BASE}/listes`]: refus,
+      [`GET ${BASE}/suivis`]: refus,
+      [`GET ${BASE}/opportunites`]: refus,
+      [`GET ${BASE}/opportunites/${OPPORTUNITE_ID}/resume`]: refus,
+      'GET /api/v1/preferences/rubriques': { corps: [] },
+    })
+    const { wrapper } = await monter(`/profils/artiste/opportunites/${OPPORTUNITE_ID}`)
+
+    expect(texte(wrapper, '[data-erreur="resume"]')).toBe('Activez le profil artiste.')
+    expect(wrapper.findAll('button.profil')).toHaveLength(2)
   })
 })

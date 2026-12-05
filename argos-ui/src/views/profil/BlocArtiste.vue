@@ -1,6 +1,8 @@
 <script setup lang="ts">
-// Vue du profil de veille « artiste » (ART-07 ; ART-02, ART-03, ART-05, ART-06) : choix des disciplines et
-// territoires suivis, opportunités rapprochées, résumé d'une opportunité, sources vérifiées et rubriques de la veille.
+// Sections du profil de veille « artiste » dans la page « Profil » (ART-07, PRF-19 ; ART-02, ART-03, ART-05,
+// ART-06) : choix des disciplines et territoires suivis, opportunités rapprochées, résumé d'une opportunité,
+// sources vérifiées et rubriques de la veille. La page ne monte ce bloc que si le profil est actif ou si une
+// opportunité est demandée : le démonter annule ses lectures.
 // Adresse d'une opportunité (liens des rappels) : `/#/profils/artiste/opportunites/{id}` ; elle est mise en avant,
 // avec son résumé. Le serveur valide les suivis, rapproche les opportunités et compose le résumé, sans avis
 // d'éligibilité ; titres, critères et liens viennent des sources : rendus comme texte, liens filtrés par `urlSure`.
@@ -20,10 +22,10 @@ import {
   type ResumeOpportunite,
   type RubriqueVeille,
   type SourceProfil,
-} from '../api/artiste'
-import { messageEchec } from '../contenu/alimentation'
-import { urlSure } from '../contenu/liens'
-import { etatSession } from '../session/session'
+} from '../../api/artiste'
+import { messageEchec } from '../../contenu/alimentation'
+import { urlSure } from '../../contenu/liens'
+import { etatSession } from '../../session/session'
 
 /** État d'une source dont les conditions d'usage n'ont pas encore été vérifiées : elle n'est pas collectée. */
 const SOURCE_A_VERIFIER = 'CONDITIONS_A_VERIFIER'
@@ -129,7 +131,7 @@ onBeforeUnmount(() => annulation.abort())
 
 <template>
   <section class="card" aria-labelledby="titre-profil-artiste">
-    <h1 id="titre-profil-artiste">Profil artiste</h1>
+    <h2 id="titre-profil-artiste">Profil artiste</h2>
     <p class="muted">
       Appels à projets, résidences, aides et concours qui correspondent à vos disciplines et territoires suivis. Argos ne
       se prononce pas sur votre éligibilité : le texte officiel de l’organisme fait foi.
@@ -155,13 +157,13 @@ onBeforeUnmount(() => annulation.abort())
       </p>
       <p class="muted" data-mention="eligibilite">{{ resume.mention }}</p>
     </div>
-    <p><RouterLink to="/profils/artiste">← Toutes les opportunités</RouterLink></p>
+    <p><RouterLink to="/profil">← Toutes les opportunités</RouterLink></p>
   </section>
 
   <section class="card" aria-labelledby="titre-suivis" :aria-busy="enregistrement ? 'true' : undefined">
     <h2 id="titre-suivis">Mes suivis</h2>
     <p v-if="erreurSuivis" class="status status-down" role="alert" data-erreur="suivis">
-      {{ erreurSuivis }} <RouterLink to="/veille/profils">Choisir mes profils</RouterLink>
+      {{ erreurSuivis }}
     </p>
     <form v-if="listes" novalidate data-formulaire="suivis" @submit.prevent="enregistrer">
       <fieldset>

@@ -1,5 +1,6 @@
 import type { Component } from 'vue'
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import AbonnementsView from './views/AbonnementsView.vue'
 import AffichageView from './views/AffichageView.vue'
 import AlertesView from './views/AlertesView.vue'
 import CompteNonCreeView from './views/CompteNonCreeView.vue'
@@ -8,8 +9,7 @@ import IntegriteImpactsView from './views/IntegriteImpactsView.vue'
 import InventaireView from './views/InventaireView.vue'
 import RechercheView from './views/RechercheView.vue'
 import ReglagesPosteView from './views/ReglagesPosteView.vue'
-import ProfilArtisteView from './views/ProfilArtisteView.vue'
-import ProfilsVeilleView from './views/ProfilsVeilleView.vue'
+import ProfilView from './views/ProfilView.vue'
 import RadarView from './views/RadarView.vue'
 import SignalView from './views/SignalView.vue'
 import StatusView from './views/StatusView.vue'
@@ -34,6 +34,7 @@ const VUES_PUBLIQUES: readonly VueAdressee[] = [
 
 /** Vues qui exigent une session. */
 const VUES_PROTEGEES: readonly VueAdressee[] = [
+  [AbonnementsView, { abonnements: '/abonnements' }],
   [AffichageView, { affichage: '/affichage' }],
   [AlertesView, { alertes: '/alertes', alerte: '/alertes/:id' }],
   [IntegriteImpactsView, { 'integrite-impacts': '/exploitation/integrite' }],
@@ -41,10 +42,15 @@ const VUES_PROTEGEES: readonly VueAdressee[] = [
   [ReglagesPosteView, { poste: '/poste' }],
   [RechercheView, { recherche: '/recherche', 'vue-recherche': '/recherche/vues/:id' }],
   [VeilleView, { veille: '/veille' }],
-  [ProfilsVeilleView, { 'profils-veille': '/veille/profils' }],
   [SignalView, { signal: '/signaux/:id' }],
   [RadarView, { 'radar-espace': '/espaces/:id/radar' }],
-  [ProfilArtisteView, { 'profil-artiste': '/profils/artiste', opportunite: '/profils/artiste/opportunites/:id' }],
+  [ProfilView, { profil: '/profil', opportunite: '/profils/artiste/opportunites/:id' }],
+]
+
+/** Adresses qui mènent à une autre vue : elles restent valables pour qui les a mémorisées (PRF-19). */
+const REDIRECTIONS: readonly RouteRecordRaw[] = [
+  { path: '/veille/profils', redirect: '/profil' },
+  { path: '/profils/artiste', redirect: '/profil' },
 ]
 
 /** Une route par adresse de chaque vue ; les vues publiques portent `meta.public`. */
@@ -55,7 +61,11 @@ function routes(vues: readonly VueAdressee[], publique: boolean): RouteRecordRaw
 }
 
 /** Routes de l'IHM : vues publiques puis protégées (reprises par les tests de composants avec un historique en mémoire). */
-export const ROUTES_IHM: readonly RouteRecordRaw[] = [...routes(VUES_PUBLIQUES, true), ...routes(VUES_PROTEGEES, false)]
+export const ROUTES_IHM: readonly RouteRecordRaw[] = [
+  ...routes(VUES_PUBLIQUES, true),
+  ...routes(VUES_PROTEGEES, false),
+  ...REDIRECTIONS,
+]
 
 // Historique par « hash » : fonctionne aussi bien servi par un serveur web que chargé par le desktop.
 // La garde des vues est posée par installerSession (session/session.ts).

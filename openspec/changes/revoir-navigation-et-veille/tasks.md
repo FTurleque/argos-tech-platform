@@ -7,9 +7,9 @@
 
 ## 2. Navigation
 
-- [ ] 2.1 En-tête de « Ma veille » réduit — couvre PRF-18-S1, -S2 — vérification : `npm --prefix argos-ui test`
-- [ ] 2.2 Vue et menu « Abonnements » — couvre ABO-13-S1 à -S4 — vérification : `npm --prefix argos-ui test`
-- [ ] 2.3 Page « Profil », redirections et adresse d'opportunité — couvre PRF-19-S1 à -S4, ART-07-S1 à -S3 — vérification : `npm --prefix argos-ui test`
+- [x] 2.1 En-tête de « Ma veille » réduit — couvre PRF-18-S1, -S2 — vérification : `npm --prefix argos-ui test`
+- [x] 2.2 Vue et menu « Abonnements » — couvre ABO-13-S1 à -S4 — vérification : `npm --prefix argos-ui test`
+- [x] 2.3 Page « Profil », redirections et adresse d'opportunité — couvre PRF-19-S1 à -S4, ART-07-S1 à -S3 — vérification : `npm --prefix argos-ui test`
 
 ## 3. À propos
 
@@ -36,11 +36,11 @@
 | AFF-08 | AFF-08-S2 | D1 | 1.1 | banc `e2e/accessibilite` | vert (2026-12-05) |
 | AFF-09 | AFF-09-S1 | D2 | 1.2 | vitest et banc | vert (2026-12-05) |
 | AFF-09 | AFF-09-S2 | D2 | 1.2 | vitest et banc | vert (2026-12-05) |
-| PRF-18 | PRF-18-S1 | D3 | 2.1 | `argos-ui/tests/vues/veille.spec.ts` | à écrire |
-| PRF-18 | PRF-18-S2 | D3 | 2.1 | `argos-ui/tests/vues/veille.spec.ts` | à écrire |
-| ABO-13 | ABO-13-S1 à -S4 | D3 / DC-1 | 2.2 | vitest de la vue « Abonnements » | à écrire |
-| PRF-19 | PRF-19-S1 à -S4 | D3 / DC-1 | 2.3 | vitest de la page « Profil » | à écrire |
-| ART-07 | ART-07-S1 à -S3 | D3 | 2.3 | `argos-ui/tests/vues/profil-artiste.spec.ts` | à écrire |
+| PRF-18 | PRF-18-S1 | D3 | 2.1 | `argos-ui/tests/vues/veille.spec.ts` | vert (2026-12-05) |
+| PRF-18 | PRF-18-S2 | D3 | 2.1 | `argos-ui/tests/vues/veille.spec.ts` | vert (2026-12-05) |
+| ABO-13 | ABO-13-S1 à -S4 | D3 / DC-1 | 2.2 | `argos-ui/tests/vues/abonnements.spec.ts` | vert (2026-12-05) |
+| PRF-19 | PRF-19-S1 à -S4 | D3 / DC-1 | 2.3 | `argos-ui/tests/vues/profil-artiste.spec.ts` | vert (2026-12-05) |
+| ART-07 | ART-07-S1 à -S3 | D3 | 2.3 | `argos-ui/tests/vues/profil-artiste.spec.ts` | vert (2026-12-05) |
 | APR-01 | APR-01-S2 | D4 | 3.1 | tests `argos-desktop` et vitest | à écrire |
 | APR-01 | APR-01-S1, -S3 | D3 | 3.2 | vitest de la page « À propos » | à écrire |
 | ACC-07 | ACC-07-S1, -S5, -S6 | DC-1 | 3.2 | `argos-ui/tests/garde.test.mjs`, `e2e/tests/connexion.spec.ts` | à écrire |
