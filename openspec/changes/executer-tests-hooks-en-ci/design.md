@@ -67,7 +67,7 @@ Non applicable.
 
 ## Performance et stratégie de mesure
 
-Non applicable — récupération d'un seul commit (`--depth=1`) et 13 tests.
+Non applicable — récupération d'un seul commit (`--depth=1`) et 18 tests.
 
 ## Compatibilité, migration et retour arrière
 
