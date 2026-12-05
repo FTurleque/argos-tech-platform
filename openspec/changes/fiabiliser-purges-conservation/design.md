@@ -78,7 +78,7 @@ Non applicable — aucun contrat exposé ne change.
 
 ## Persistance et intégrité
 
-- [EXISTANT — `V35__index_cles_etrangeres_purgees.sql`, `IndexClesEtrangeresPurgeesTest`] `CREATE INDEX signal_version_courante ON signal (current_version_id);` et `CREATE INDEX actualite_impact_actualite ON actualite_impact (actualite_id, workspace_id);`. Le test, avant V35, trouve ces deux clés sans index : `signal.signal_current_version_fk` et `actualite_impact.actualite_impact_actualite_fk` (l'index unique `actualite_impact_uk` est mené par `actualite_id` seul, suivi de `project_id`). `ingestion_failure_run_id_fkey` et `resume_element_alerte_id_fkey` ont déjà un index partiel « `IS NOT NULL` » de V27 et V31.
+- [EXISTANT — `V35__index_cles_etrangeres_purgees.sql`, `IndexClesEtrangeresPurgeesTest`] `CREATE INDEX signal_version_courante ON signal (current_version_id);` et `CREATE INDEX actualite_impact_actualite ON actualite_impact (actualite_id, workspace_id);`. Le test, avant V35, trouve ces deux clés sans index : `signal.signal_current_version_fk` et `actualite_impact.actualite_impact_actualite_fk` (l'index unique `actualite_impact_uk` est mené par `actualite_id` seul, suivi de `project_id`). `ingestion_failure_run_id_fkey` et `resume_element_alerte_id_fkey` ont déjà un index partiel « `IS NOT NULL` » de V27 et V31. L'index `actualite_impact_actualite` a un gain marginal : `actualite_impact_uk` sert déjà la recherche par `actualite_id` (relecture `relecteur-donnees`, plan générique) ; il tient la règle stricte d'INV-1.
 - Pas de `CONCURRENTLY` (Flyway exécute la migration en transaction, comme V31 et V34) ; `signal` compte environ 11 600 lignes dans le jeu de mesure (AUD-PER-39) : verrou bref. Le volume réel de la pile installée n'est pas connu ici.
 - Retour arrière : `DROP INDEX` de chaque index, sans perte de données ; ligne à ajouter à arc42 §8.7.
 
@@ -118,7 +118,7 @@ Migration additive ; une application antérieure fonctionne avec les index. Reto
 - **Choix** : test d'architecture `architecture/IndexClesEtrangeresPurgeesTest` qui lit `pg_constraint` (type `f`) pour chaque table référencée purgée, et exige un index (`pg_index`) sans expression dont les premières colonnes sont celles de la clé, complet ou partiel de seul prédicat « colonne de la clé `IS NOT NULL` » (la recherche par égalité de la vérification implique ce prédicat ; le test le prouve par le plan d'une table d'exemple) ; la liste des tables purgées est l'ensemble des clés de `ConservationCompleteTest.JOURNAUX_ET_HISTORIQUES` (règle, tâche dédiée ou suppression avec l'entité).
 - **Justification** : l'action d'AUD-PER-39 et le critère du sprint 2 visent « toute clé étrangère vers une table purgée » ; un test garde les tables futures.
 - **Alternatives écartées** : étendre `PlansDesPurgesTest` à `EXPLAIN ANALYZE` des suppressions — exécute réellement les suppressions et dépend du volume ; seulement l'index de `signal` — laisse revenir le défaut.
-- **Compromis** : le test exige un index même pour une petite table référençante ; une exclusion motivée reste possible dans une liste fermée.
+- **Compromis** : le test exige un index mené par la clé complète même quand un index mené par une partie de la clé sert déjà la recherche (cas de `actualite_impact_uk`, mené par `actualite_id`) ; il ne calcule pas la fermeture par cascade, les tables supprimées en cascade étant elles-mêmes classées parmi les journaux et historiques de `ConservationCompleteTest`. Le test n'a aucune exclusion ; une exclusion motivée s'y ajouterait par une liste fermée.
 - **ADR** : non : décision locale.
 
 ### D2 — Chaque règle de purge isolée par `ErreursImprevues.isolerHorsTransaction`
@@ -144,9 +144,9 @@ Migration additive ; une application antérieure fonctionne avec les index. Reto
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| EXP-17-S7 | intégration (Quarkus) | `conservation/PurgesConservationTest` : règle factice qui lève `IllegalStateException`, règle suivante purgée, échec compté, une seule pile journalisée, `relancer` lève | à écrire |
-| EXP-17-S8 | architecture (base migrée) | nouveau test des index de clés étrangères des tables purgées ; échoue avant V35 sur `signal_current_version_fk` | à écrire |
-| EXP-17-S8 (mesure) | mesure | `EXPLAIN (ANALYZE)` avant/après et nouveau fichier `e2e/resultats/performance/premiere-purge-<date>.json` | à faire |
+| EXP-17-S7 | unitaire (hors conteneur) | `conservation/PurgesConservationTest` : règle factice qui lève `IllegalStateException`, règle suivante purgée, échec compté, une seule pile journalisée, `relancer` lève | écrit, vert |
+| EXP-17-S8 | architecture (base migrée) | nouveau test des index de clés étrangères des tables purgées ; `architecture/IndexClesEtrangeresPurgeesTest` ; échoue avant V35 sur `signal_current_version_fk` et `actualite_impact_actualite_fk` | écrit, vert |
+| EXP-17-S8 (mesure) | mesure | `EXPLAIN (ANALYZE)` avant/après : `e2e/resultats/performance/cles-etrangeres-purge-2026-12-05.json` ; purge complète par l'application à rejouer | partiel |
 
 ## Documentation durable impactée
 
