@@ -44,10 +44,10 @@ async function charger(): Promise<void> {
   erreurLecture.value = ''
   try {
     abonnements.value = await lireAbonnements(annulation.signal)
-  } catch (echec) {
+  } catch (error_) {
     if (annulation.signal.aborted) return
     abonnements.value = null
-    erreurLecture.value = message(echec, messageErreurLectureAbonnements)
+    erreurLecture.value = message(error_, messageErreurLectureAbonnements)
   } finally {
     chargement.value = false
   }
@@ -78,9 +78,9 @@ async function agir(abonnement: Abonnement, action: ActionAbonnement): Promise<v
   annonce.value = ''
   try {
     await appliquer(abonnement, action)
-  } catch (echec) {
-    erreurAction.value = message(echec)
-    if (echec instanceof ApiError && echec.status === STATUT_INTROUVABLE) await charger()
+  } catch (error_) {
+    erreurAction.value = message(error_)
+    if (error_ instanceof ApiError && error_.status === STATUT_INTROUVABLE) await charger()
   } finally {
     actionEnCours.value = null
     suppressionDemandee.value = null
@@ -102,13 +102,13 @@ onUnmounted(() => annulation.abort())
       Un abonnement suspendu garde ses critères et ne produit plus aucune notification ; la suppression est
       définitive.
     </p>
-    <p v-if="chargement && !abonnements" class="muted" role="status">Chargement de vos abonnements…</p>
+    <output v-if="chargement && !abonnements" class="muted">Chargement de vos abonnements…</output>
     <p v-if="erreurLecture" class="status status-down" role="alert">
       {{ erreurLecture }}
       <button type="button" class="secondary" @click="charger">Réessayer</button>
     </p>
     <p v-if="erreurAction" class="status status-down" role="alert">{{ erreurAction }}</p>
-    <p class="muted" role="status" aria-live="polite" data-annonce>{{ annonce }}</p>
+    <output class="muted" aria-live="polite" data-annonce>{{ annonce }}</output>
     <p v-if="abonnements && abonnements.length === 0" data-aucun-abonnement>Vous n’avez aucun abonnement.</p>
     <ul v-else-if="abonnements" class="abonnements">
       <li v-for="abonnement in abonnements" :key="abonnement.id" class="abonnement">
@@ -116,13 +116,14 @@ onUnmounted(() => annulation.abort())
         <span class="etat" :class="{ suspendu: abonnement.state === 'SUSPENDED' }">
           {{ libelleEtat(abonnement.state) }}
         </span>
-        <span v-if="suppressionDemandee === abonnement.id" class="confirmation" role="group" aria-label="Confirmer la suppression">
+        <fieldset v-if="suppressionDemandee === abonnement.id" class="confirmation">
+          <legend class="sr-only">Confirmer la suppression</legend>
           <span>{{ confirmationSuppression(abonnement) }}</span>
           <button type="button" :disabled="actionEnCours !== null" @click="agir(abonnement, 'SUPPRIMER')">
             Confirmer la suppression
           </button>
           <button type="button" class="secondary" @click="annulerSuppression">Annuler</button>
-        </span>
+        </fieldset>
         <span v-else class="actions">
           <button
             v-for="action in actionsAbonnement(abonnement)"
@@ -163,6 +164,12 @@ onUnmounted(() => annulation.abort())
 }
 .etat.suspendu {
   font-style: italic;
+}
+.confirmation {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-width: 0;
 }
 .actions,
 .confirmation {

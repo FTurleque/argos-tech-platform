@@ -71,8 +71,8 @@ async function chargerOpportunites(): Promise<void> {
   erreurOpportunites.value = ''
   try {
     opportunites.value = await fetchOpportunitesArtiste(annulation.signal)
-  } catch (echec) {
-    if (!annulation.signal.aborted) erreurOpportunites.value = messageEchec(echec)
+  } catch (error_) {
+    if (!annulation.signal.aborted) erreurOpportunites.value = messageEchec(error_)
   }
 }
 
@@ -83,8 +83,8 @@ async function chargerSuivis(): Promise<void> {
     listes.value = listesLues
     disciplines.value = [...suivis.disciplines]
     territoires.value = [...suivis.territoires]
-  } catch (echec) {
-    if (!annulation.signal.aborted) erreurSuivis.value = messageEchec(echec)
+  } catch (error_) {
+    if (!annulation.signal.aborted) erreurSuivis.value = messageEchec(error_)
   }
 }
 
@@ -111,8 +111,8 @@ async function chargerResume(): Promise<void> {
   if (id === undefined) return
   try {
     resume.value = await fetchResumeOpportunite(id, annulation.signal)
-  } catch (echec) {
-    if (!annulation.signal.aborted) erreurResume.value = messageEchec(echec)
+  } catch (error_) {
+    if (!annulation.signal.aborted) erreurResume.value = messageEchec(error_)
   }
 }
 
@@ -127,8 +127,8 @@ async function enregistrer(): Promise<void> {
     territoires.value = [...suivis.territoires]
     issueSuivis.value = 'Suivis enregistrés.'
     await chargerOpportunites()
-  } catch (echec) {
-    erreurSuivis.value = messageEchec(echec)
+  } catch (error_) {
+    erreurSuivis.value = messageEchec(error_)
   } finally {
     enregistrement.value = false
   }

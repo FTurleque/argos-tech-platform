@@ -100,6 +100,7 @@ describe('AbonnementsView : actions sur un abonnement', () => {
 
     await cliquer(wrapper, 'Supprimer')
     expect(appelsVers(appels, 'DELETE', `/api/v1/subscriptions/${ACTIF_ID}`)).toHaveLength(0)
+    expect(texte(wrapper, 'fieldset legend')).toBe('Confirmer la suppression')
     await cliquer(wrapper, 'Confirmer la suppression')
 
     expect(appelsVers(appels, 'DELETE', `/api/v1/subscriptions/${ACTIF_ID}`)).toHaveLength(1)

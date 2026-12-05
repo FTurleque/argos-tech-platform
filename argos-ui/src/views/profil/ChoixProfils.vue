@@ -44,8 +44,8 @@ async function charger(): Promise<void> {
     const [profils, prefs] = await Promise.all([lireCatalogueProfils(), lecturePreferences])
     catalogue.value = profils
     preferences.value = prefs
-  } catch (echec) {
-    erreur.value = message('profils', echec)
+  } catch (error_) {
+    erreur.value = message('profils', error_)
   }
 }
 
@@ -59,8 +59,8 @@ async function basculer(identifiant: string): Promise<void> {
   try {
     preferences.value = await choisirProfils(basculerProfil(actifs.value, identifiant))
     annonce.value = `Profils actifs enregistrés : ${actifs.value.map((profil) => libelleProfil(profil, catalogue.value)).join(', ')}.`
-  } catch (echec) {
-    erreur.value = message('choix', echec)
+  } catch (error_) {
+    erreur.value = message('choix', error_)
   } finally {
     enCours.value = false
   }
@@ -78,18 +78,18 @@ onMounted(charger)
       droits d’accès. Vos choix sont enregistrés sur le serveur : vous les retrouvez dans le portail web et dans
       l’application desktop.
     </p>
-    <p v-if="!preferences && !erreur" class="muted" role="status">Chargement de vos profils…</p>
-    <p v-if="preferences?.profilsParDefaut" class="muted" role="status">
+    <output v-if="!preferences && !erreur" class="muted">Chargement de vos profils…</output>
+    <output v-if="preferences?.profilsParDefaut" class="muted">
       Aucun profil choisi : les profils par défaut de la plateforme s’appliquent.
-    </p>
-    <p v-if="indisponibles.length" class="status status-down" role="status">
+    </output>
+    <output v-if="indisponibles.length" class="status status-down">
       Profils retirés du catalogue, ignorés : {{ indisponibles.join(', ') }}.
-    </p>
+    </output>
     <p v-if="erreur" class="status status-down" role="alert">{{ erreur }}</p>
     <p v-if="erreur && !preferences">
       <button type="button" class="secondary" @click="charger">Réessayer</button>
     </p>
-    <p class="sr-only" role="status" aria-live="polite">{{ annonce }}</p>
+    <output class="sr-only" aria-live="polite">{{ annonce }}</output>
 
     <ul v-if="preferences" class="profils">
       <li v-for="profil in catalogue" :key="profil.identifiant">

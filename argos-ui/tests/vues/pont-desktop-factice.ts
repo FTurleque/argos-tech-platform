@@ -4,7 +4,7 @@ const reglages = { notificationsPoste: true, demarrageSession: false, demarrageS
 
 ;(window as unknown as { argosDesktop: unknown }).argosDesktop = {
   platform: 'win32',
-  getSettings: async () => reglages,
+  getSettings: () => Promise.resolve(reglages),
   onSettingsChanged: () => () => {},
   onOpenAlert: () => () => {},
 }

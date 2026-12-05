@@ -21,9 +21,9 @@ async function verifier(): Promise<void> {
   try {
     serveur.value = await fetchSystemInfo()
     etat.value = 'connecte'
-  } catch (echec) {
+  } catch (error_) {
     serveur.value = null
-    erreur.value = echec instanceof ApiError ? echec.message : 'Erreur inattendue'
+    erreur.value = error_ instanceof ApiError ? error_.message : 'Erreur inattendue'
     etat.value = 'hors-ligne'
   }
 }
@@ -55,20 +55,20 @@ onMounted(() => {
     <h2>État et versions</h2>
     <p class="muted">{{ isDesktop ? 'Application desktop' : 'Portail web' }} · serveur visé : <code>{{ apiBaseUrl }}</code></p>
 
-    <div role="status" data-etat>
-      <p v-if="etat === 'chargement'" class="status">Connexion en cours…</p>
-      <div v-else-if="etat === 'connecte'" class="status status-up">
+    <output data-etat>
+      <span v-if="etat === 'chargement'" class="status">Connexion en cours…</span>
+      <span v-else-if="etat === 'connecte'" class="status status-up">
         <strong>Connecté</strong>
-      </div>
-      <div v-else class="status status-down">
+      </span>
+      <span v-else class="status status-down">
         <strong>Hors ligne</strong>
         <span>{{ erreur }}</span>
         <span class="muted">
           Vérifiez votre connexion réseau puis réessayez. Si le serveur reste injoignable, prévenez la personne qui
           l’administre.
         </span>
-      </div>
-    </div>
+      </span>
+    </output>
 
     <dl class="versions">
       <template v-if="serveur">
@@ -89,7 +89,7 @@ onMounted(() => {
         Tester une notification
       </button>
     </div>
-    <p class="muted" role="status" data-resultat-notification>{{ resultatNotification }}</p>
+    <output class="muted" data-resultat-notification>{{ resultatNotification }}</output>
   </section>
 
   <section class="card guide" aria-labelledby="titre-guide" data-guide>
