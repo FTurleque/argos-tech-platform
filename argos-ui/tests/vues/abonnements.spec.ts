@@ -1,6 +1,6 @@
 // Vue « Abonnements » (ABO-13) : liste, état et actions (ABO-07, ABO-08), liste vide et lecture en échec.
 import { describe, expect, test } from 'vitest'
-import { appelsVers, attendre, erreurApi, monter, simulerApi, texte, textes, type TableApi } from './support'
+import { appelsVers, attendre, erreurApi, monter, retenirReponse, simulerApi, texte, textes, type TableApi } from './support'
 import type { VueWrapper } from '@vue/test-utils'
 
 const ACTIF_ID = '44444444-4444-4444-8444-444444444444'
@@ -137,5 +137,145 @@ describe('AbonnementsView : action refusée', () => {
 
     expect(texte(wrapper, '[role="alert"]')).toContain('n’existe plus')
     expect(wrapper.find('.abonnement').exists()).toBe(false)
+  })
+})
+
+/** Active un bouton comme au clavier : il a le focus au moment du clic. */
+async function actionner(wrapper: VueWrapper, libelle: string, rang = 0): Promise<void> {
+  const trouve = wrapper.findAll('button').filter((candidat) => candidat.text() === libelle)[rang]
+  if (!trouve) throw new Error(`Bouton absent : ${libelle}`)
+  ;(trouve.element as HTMLElement).focus()
+  await trouve.trigger('click')
+  await attendre()
+}
+
+/** Libellé et ligne de l'élément qui a le focus. */
+function focus(): { texte: string; ligne: string } {
+  const actif = document.activeElement
+  return { texte: actif?.textContent?.trim() ?? '', ligne: actif?.closest('.abonnement')?.querySelector('.nom')?.textContent ?? '' }
+}
+
+function apiDeuxAbonnements(): TableApi {
+  return {
+    ...repondreAvecAbonnements([ACTIF, SUSPENDU]),
+    [`POST /api/v1/subscriptions/${ACTIF_ID}/suspension`]: { corps: { ...ACTIF, state: 'SUSPENDED' } },
+    [`POST /api/v1/subscriptions/${SUSPENDU_ID}/reactivation`]: { corps: { ...SUSPENDU, state: 'ACTIVE' } },
+    [`DELETE /api/v1/subscriptions/${ACTIF_ID}`]: { statut: 204 },
+    [`DELETE /api/v1/subscriptions/${SUSPENDU_ID}`]: { statut: 204 },
+  }
+}
+
+describe('AbonnementsView : suppression en cours', () => {
+  test('ABO-13-S2 : « Annuler » est inactif tant que la suppression n’a pas abouti', async () => {
+    simulerApi(apiDeuxAbonnements())
+    const liberer = retenirReponse(`/subscriptions/${ACTIF_ID}`)
+    const { wrapper } = await monter('/abonnements')
+    await cliquer(wrapper, 'Supprimer')
+    await cliquer(wrapper, 'Confirmer la suppression')
+
+    const annuler = wrapper.findAll('button').find((candidat) => candidat.text() === 'Annuler')
+    expect(annuler?.attributes('disabled')).toBeDefined()
+    await liberer()
+    expect(wrapper.findAll('.abonnement')).toHaveLength(1)
+  })
+})
+
+describe('AbonnementsView : focus après une action', () => {
+  test('suspendre puis réactiver laisse le focus sur l’action inverse du même abonnement', async () => {
+    simulerApi({
+      ...apiDeuxAbonnements(),
+      [`POST /api/v1/subscriptions/${ACTIF_ID}/reactivation`]: { corps: ACTIF },
+    })
+    const { wrapper } = await monter('/abonnements')
+
+    await actionner(wrapper, 'Suspendre')
+    expect(focus()).toEqual({ texte: 'Réactiver', ligne: expect.stringContaining('java') })
+
+    await actionner(wrapper, 'Réactiver')
+    expect(focus()).toEqual({ texte: 'Suspendre', ligne: expect.stringContaining('java') })
+  })
+
+  test('demander la suppression mène à « Annuler », qui ramène à « Supprimer »', async () => {
+    simulerApi(apiDeuxAbonnements())
+    const { wrapper } = await monter('/abonnements')
+
+    await actionner(wrapper, 'Supprimer', 1)
+    expect(focus()).toEqual({ texte: 'Annuler', ligne: expect.stringContaining('rust') })
+    // La question posée est lue avec le bouton qui reçoit le focus.
+    const question = document.getElementById(document.activeElement?.getAttribute('aria-describedby') ?? '')
+    expect(question?.textContent).toContain('rust')
+
+    await actionner(wrapper, 'Annuler')
+    expect(focus()).toEqual({ texte: 'Supprimer', ligne: expect.stringContaining('rust') })
+  })
+})
+
+describe('AbonnementsView : focus après une suppression', () => {
+  test('supprimer mène à l’abonnement qui prend la place, puis au titre quand la liste est vide', async () => {
+    simulerApi(apiDeuxAbonnements())
+    const { wrapper } = await monter('/abonnements')
+
+    await actionner(wrapper, 'Supprimer')
+    await actionner(wrapper, 'Confirmer la suppression')
+    expect(focus()).toEqual({ texte: 'Réactiver', ligne: expect.stringContaining('rust') })
+
+    await actionner(wrapper, 'Supprimer')
+    await actionner(wrapper, 'Confirmer la suppression')
+    expect(document.activeElement).toBe(wrapper.get('h1').element)
+  })
+
+  test('supprimer le dernier de la liste mène à celui qui le précède', async () => {
+    simulerApi(apiDeuxAbonnements())
+    const { wrapper } = await monter('/abonnements')
+
+    await actionner(wrapper, 'Supprimer', 1)
+    await actionner(wrapper, 'Confirmer la suppression')
+
+    expect(focus()).toEqual({ texte: 'Suspendre', ligne: expect.stringContaining('java') })
+  })
+})
+
+describe('AbonnementsView : focus après une action refusée', () => {
+  test('le focus revient au bouton actionné', async () => {
+    simulerApi({
+      ...repondreAvecAbonnements([ACTIF]),
+      [`POST /api/v1/subscriptions/${ACTIF_ID}/suspension`]: erreurApi(403, 'Refusé.'),
+      [`DELETE /api/v1/subscriptions/${ACTIF_ID}`]: erreurApi(403, 'Refusé.'),
+    })
+    const { wrapper } = await monter('/abonnements')
+
+    await actionner(wrapper, 'Suspendre')
+    expect(focus().texte).toBe('Suspendre')
+
+    await actionner(wrapper, 'Supprimer')
+    await actionner(wrapper, 'Confirmer la suppression')
+    expect(focus().texte).toBe('Supprimer')
+  })
+
+  test('un abonnement disparu du serveur laisse le focus au titre', async () => {
+    let lectures = 0
+    simulerApi({
+      'GET /api/v1/subscriptions': () => ({ corps: lectures++ === 0 ? [ACTIF] : [] }),
+      [`POST /api/v1/subscriptions/${ACTIF_ID}/suspension`]: erreurApi(404, 'Introuvable.'),
+    })
+    const { wrapper } = await monter('/abonnements')
+
+    await actionner(wrapper, 'Suspendre')
+
+    expect(document.activeElement).toBe(wrapper.get('h1').element)
+  })
+
+  test('le focus déplacé ailleurs pendant l’action n’est pas repris', async () => {
+    simulerApi(apiDeuxAbonnements())
+    const liberer = retenirReponse(`${ACTIF_ID}/suspension`)
+    const { wrapper } = await monter('/abonnements')
+    await actionner(wrapper, 'Suspendre')
+    const ailleurs = document.body.appendChild(document.createElement('button'))
+    ailleurs.focus()
+
+    await liberer()
+
+    expect(document.activeElement).toBe(ailleurs)
+    ailleurs.remove()
   })
 })

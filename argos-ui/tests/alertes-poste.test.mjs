@@ -276,3 +276,34 @@ test('cycle : ordre des notifications et des remises, délais renvoyés et repri
     'etat CONNECTE 3 3',
   ])
 })
+
+/** Suivi démarré dont la première lecture attend `livrer`. */
+function suiviEnLecture(serveurSimule) {
+  const lecture = Promise.withResolvers()
+  const { suiviAlertes, poste } = suivi({ ...serveurSimule, lister: () => lecture.promise })
+  suiviAlertes.demarrer()
+  return { suiviAlertes, poste, lecture }
+}
+
+const laisserAboutir = () => new Promise((resoudre) => setImmediate(resoudre))
+
+test('NOT-03 : arrêté pendant une lecture, le suivi ne notifie, ne mémorise et ne publie plus rien', async () => {
+  const serveurSimule = serveur()
+  serveurSimule.alertes.push(alerte())
+  const { suiviAlertes, poste, lecture } = suiviEnLecture(serveurSimule)
+  suiviAlertes.arreter()
+  lecture.resolve(await serveurSimule.lister())
+  await laisserAboutir()
+  assert.deepEqual(poste.notifications, [])
+  assert.deepEqual(poste.memoire, [])
+  assert.deepEqual(serveurSimule.remises, [])
+  assert.equal(poste.etats.length, 1, 'seul l’état publié au démarrage')
+})
+
+test('NOT-06 : arrêté pendant une lecture qui échoue, le suivi ne publie pas la coupure', async () => {
+  const { suiviAlertes, poste, lecture } = suiviEnLecture(serveur())
+  suiviAlertes.arreter()
+  lecture.reject(new Error('injoignable'))
+  await laisserAboutir()
+  assert.deepEqual(poste.etats.map((etat) => etat.connexion), ['INCONNUE'])
+})

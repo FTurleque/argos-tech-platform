@@ -73,6 +73,27 @@ export function simulerApi(table: TableApi): AppelApi[] {
   return appels
 }
 
+/**
+ * Retient la réponse du premier appel dont l'adresse finit par `fin`, parmi les appels de l'API simulée ; la fonction
+ * renvoyée la libère et attend ses effets.
+ */
+export function retenirReponse(fin: string): () => Promise<void> {
+  const repondreSimule = globalThis.fetch
+  const retenue = Promise.withResolvers<void>()
+  let retenir = true
+  simulation.stubGlobal('fetch', async (adresse: string, init?: RequestInit) => {
+    const aRetenir = retenir && String(adresse).endsWith(fin)
+    if (aRetenir) retenir = false
+    const reponse = await repondreSimule(adresse, init)
+    if (aRetenir) await retenue.promise
+    return reponse
+  })
+  return async () => {
+    retenue.resolve()
+    await attendre()
+  }
+}
+
 /** Appels reçus pour une méthode et un chemin (requête comprise ou non). */
 export function appelsVers(appels: readonly AppelApi[], methode: string, chemin: string): AppelApi[] {
   return appels.filter((appel) => appel.methode === methode && (appel.chemin === chemin || appel.chemin.split('?', 1)[0] === chemin))
