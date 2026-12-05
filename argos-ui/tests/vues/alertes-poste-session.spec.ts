@@ -127,7 +127,7 @@ describe('alertes du poste par compte', () => {
     await ouvrirSession(null)
 
     expect(menuAlertes(wrapper)).toBe('Alertes (1)')
-    expect(window.localStorage.length).toBe(0)
+    expect(window.localStorage).toHaveLength(0)
   })
 })
 

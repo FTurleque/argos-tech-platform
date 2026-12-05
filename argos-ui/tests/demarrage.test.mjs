@@ -6,5 +6,6 @@ import { readFileSync } from 'node:fs'
 
 test('avant le montage de l’application, la page annonce le démarrage', () => {
   const page = readFileSync(new URL('../index.html', import.meta.url), 'utf8')
-  assert.match(page, /<div id="app">\s*<p role="status">Démarrage d’ARGOS…<\/p>\s*<\/div>/)
+  // `<output>` porte le rôle « status » : l'attente est annoncée aux lecteurs d'écran.
+  assert.match(page, /<div id="app">\s*<output>Démarrage d’ARGOS…<\/output>\s*<\/div>/)
 })
