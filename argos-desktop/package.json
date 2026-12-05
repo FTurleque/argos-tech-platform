@@ -1,6 +1,6 @@
 {
   "name": "argos-desktop",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "private": true,
   "description": "Client desktop ARGOS : emballe l'IHM argos-ui avec Electron (ADR-0022)",
   "license": "SEE LICENSE IN ../LICENSE",

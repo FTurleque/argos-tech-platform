@@ -101,7 +101,7 @@ async function liensAtteintsAuClavier(page: Page, tabulationsMax: number): Promi
   const parcourus: string[] = []
   for (let tabulation = 0; tabulation < tabulationsMax; tabulation++) {
     await page.keyboard.press('Tab')
-    const etat = await page.evaluate(etatFocus, MISE_EN_PAGE)
+    const etat = await etatFocus(page, MISE_EN_PAGE)
     const focus = etat?.dansZone ? etat : null
     if (!focus) break
     parcourus.push(focus.href ?? '')
@@ -129,7 +129,7 @@ function eprouverRenduEtClavier(id: (typeof MISES_EN_PAGE)[number]): void {
 
   test('RGAA 3.2 : contraste de chaque texte rendu (4,5:1, ou 3:1 au-delà de 24 px ou 18,66 px gras)', async ({ page }) => {
     await ouvrir(page, id)
-    const mesures = await page.evaluate(mesurerContrastes, MISE_EN_PAGE)
+    const mesures = await mesurerContrastes(page, MISE_EN_PAGE)
     expect(mesures.length).toBeGreaterThan(30)
     const ecarts = mesures.filter((mesure) => mesure.rapport < mesure.seuil)
     expect(ecarts, JSON.stringify(ecarts, null, 1)).toEqual([])

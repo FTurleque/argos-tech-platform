@@ -124,7 +124,7 @@ Source : ADR-0027 ; ADR-0022 point 6 ; ADR-0033 ; demande du lot 7 (connecter-ih
 
 ### Requirement: ACC-08 Conservation et cycle de vie des jetons
 L'IHM NE DOIT PAS (MUST NOT) conserver les jetons ailleurs qu'en mémoire ni les placer dans une adresse ou un journal ; elle DOIT (MUST) renouveler le jeton d'accès avant son expiration, passer à l'état « session expirée » si le renouvellement échoue et oublier les jetons à la déconnexion.
-Source : ADR-0027 ; ADR-0033 ; demande du lot 7. Statut : [EXIGENCE].
+Source : ADR-0027 ; ADR-0033 ; demande du lot 7 ; décision du porteur du projet (2026-12-05). Statut : [EXIGENCE].
 
 #### Scenario: ACC-08-S1 Jetons hors du stockage du navigateur
 - **GIVEN** une session ouverte dans l'IHM
@@ -147,6 +147,7 @@ Source : ADR-0027 ; ADR-0033 ; demande du lot 7. Statut : [EXIGENCE].
 - **GIVEN** une session ouverte
 - **WHEN** la personne se déconnecte
 - **THEN** les jetons sont oubliés et la fin de session du fournisseur est ouverte
+- **AND** l'écran de connexion remplace la vue affichée, publique ou protégée
 - **AND** une vue protégée ouverte ensuite affiche l'écran de connexion
 
 ### Requirement: ACC-09 Jeton porteur et refus présentés par l'IHM

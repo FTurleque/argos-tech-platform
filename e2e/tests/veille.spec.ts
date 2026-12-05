@@ -216,7 +216,7 @@ for (const id of MISES_EN_PAGE) {
     await page.evaluate(() => document.fonts.ready)
 
     // RGAA 3.2 : contraste de chaque texte rendu sur son fond effectif.
-    const mesures = await page.evaluate(mesurerContrastes, MISE_EN_PAGE)
+    const mesures = await mesurerContrastes(page, MISE_EN_PAGE)
     expect(mesures.length).toBeGreaterThan(20)
     const ecarts = mesures.filter((mesure) => mesure.rapport < mesure.seuil)
     expect(ecarts, JSON.stringify(ecarts, null, 1)).toEqual([])
@@ -229,7 +229,7 @@ for (const id of MISES_EN_PAGE) {
     let contrasteFocus = Infinity
     for (let tabulation = 0; tabulation < 80; tabulation++) {
       await page.keyboard.press('Tab')
-      const focus = await page.evaluate(etatFocus, MISE_EN_PAGE)
+      const focus = await etatFocus(page, MISE_EN_PAGE)
       if (!focus?.dansZone) {
         if (parcourus.length > 0) break
         continue
