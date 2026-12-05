@@ -127,9 +127,9 @@ describe('alertes du poste par compte', () => {
   })
 })
 
-describe('mémoires du poste gardées sans compte', () => {
-  const memoriser = (nom: string): void => window.localStorage.setItem(nom, JSON.stringify([ALERTE.id]))
+const memoriser = (nom: string, ids: string[] = [ALERTE.id]): void => window.localStorage.setItem(nom, JSON.stringify(ids))
 
+describe('reprise des mémoires gardées sans compte', () => {
   test('NOT-03 : les alertes ouvertes reviennent au premier compte connecté, et à lui seul', async () => {
     memoriser('argos.alertes-ouvertes')
     simulerApi(alertes([]))
@@ -147,15 +147,19 @@ describe('mémoires du poste gardées sans compte', () => {
   test('NOT-06 : une alerte déjà traitée n’est pas notifiée de nouveau', async () => {
     memoriser('argos.alertes-traitees')
     const notification = simulation.spyOn(window.argosDesktop!, 'notifyAlert')
-    simulerApi(alertes([ALERTE]))
+    const appels = simulerApi(alertes([ALERTE]))
     await monterApplication()
 
     await ouvrirSession(COMPTE_A)
 
+    // L'alerte est bien lue et remise : seule sa notification est évitée.
+    expect(appelsVers(appels, 'POST', `/api/v1/alertes/${ALERTE.id}/remise`)).toHaveLength(1)
     expect(notification).not.toHaveBeenCalled()
     expect(window.localStorage.getItem('argos.alertes-traitees')).toBeNull()
   })
+})
 
+describe('mémoires gardées sans compte que la session ne reprend pas', () => {
   test('NOT-03 : un compte illisible les laisse au compte connu suivant', async () => {
     memoriser('argos.alertes-ouvertes')
     simulerApi(alertes([]))
@@ -167,5 +171,17 @@ describe('mémoires du poste gardées sans compte', () => {
     await ouvrirSession(COMPTE_A)
 
     expect(menuAlertes(wrapper)).toBe('Alertes (1)')
+  })
+
+  test('NOT-03 : un compte qui a déjà sa liste la garde, et la liste sans compte est effacée', async () => {
+    memoriser(`argos.alertes-ouvertes.${COMPTE_A.id}`)
+    memoriser('argos.alertes-ouvertes', ['dddddddd-dddd-4ddd-8ddd-dddddddddddd', 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'])
+    simulerApi(alertes([]))
+    const wrapper = await monterApplication()
+
+    await ouvrirSession(COMPTE_A)
+
+    expect(menuAlertes(wrapper)).toBe('Alertes (1)')
+    expect(window.localStorage.getItem('argos.alertes-ouvertes')).toBeNull()
   })
 })
