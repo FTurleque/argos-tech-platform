@@ -68,7 +68,7 @@
 ## Écarts constatés
 
 - L'IHM liste, suspend et supprime les abonnements personnels, mais n'en crée aucun (`argos-ui/src/api/veille.ts`).
-- La vue d'état affiche des commandes de développement quand le serveur ne répond pas (`argos-ui/src/views/StatusView.vue`) ; « À propos » est lue par des utilisateurs, la consigne y est donc rédigée pour eux.
+- La vue d'état affiche des commandes de développement quand le serveur ne répond pas ; « À propos » est lue par des utilisateurs, la consigne y est donc rédigée pour eux.
 
 ## Impact
 

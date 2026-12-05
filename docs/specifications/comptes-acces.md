@@ -74,7 +74,7 @@ API : `/api/v1/moi`, `/api/v1/espaces`, `/api/v1/espaces/{espaceId}/membres`, `/
 | Accès refusé à un autre espace : « introuvable » (404) | ACC-04 | Q-4 (2026-11-16) | [DÉCISION] — implémentée |
 | Invitations et révocation, effective dès la requête suivante | ACC-05 | ADR-0016 | [PROPOSITION] — implémentée |
 | Journal des refus d'accès, unique pour toute l'API (espaces, impacts, inventaires, abonnements, exploitation) | ACC-06, COR-08 | ADR-0016 | [PROPOSITION] — implémentée |
-| Toute vue de l'IHM sauf l'état du serveur exige une session obtenue par code d'autorisation + PKCE S256, state vérifié | ACC-07 | ADR-0027, ADR-0033 (Acceptés) | [PROPOSITION] — implémentée |
+| Toute vue de l'IHM sauf « À propos » exige une session obtenue par code d'autorisation + PKCE S256, state vérifié ; la racine ouvre « Ma veille » | ACC-07 | ADR-0027, ADR-0033 (Acceptés) ; porteur, 2026-12-05 | [PROPOSITION] — implémentée ; « À propos » et racine : [`revoir-navigation-et-veille`](/openspec/changes/revoir-navigation-et-veille/proposal.md) |
 | Jetons en mémoire seulement, renouvelés avant expiration, oubliés à la déconnexion ; « session expirée » si le renouvellement échoue | ACC-08 | ADR-0033 (Accepté) ; demande du lot 7 | [PROPOSITION] — implémentée |
 | 401 → reconnexion ; 403 `INSCRIPTION_SUR_INVITATION` → écran « aucun compte ARGOS » sans invitation proposée ; autre 403 → message de refus | ACC-09 | ACC-01, ACC-02 ; Q-2 | [PROPOSITION] — implémentée |
 | Desktop : autorisation dans le navigateur du système, retour sur `127.0.0.1` à port éphémère, CSP limitée au serveur et au fournisseur | ACC-10 | ADR-0022 point 6, ADR-0033 (Accepté) ; RFC 8252 | [PROPOSITION] — implémentée |
@@ -132,7 +132,7 @@ Une première connexion crée un compte sans aucun accès : la personne crée so
 flowchart TD
     A["La personne ouvre une vue"] --> Z{"Configuration de l'instance<br/>(system/info) lue ?"}
     Z -- "non" --> Q["Écran de connexion en erreur<br/>aucune connexion tentée"]
-    Z -- "oui" --> B{"Vue d'état<br/>du serveur ?"}
+    Z -- "oui" --> B{"Page<br/>« À propos » ?"}
     B -- "oui" --> V["Vue affichée<br/>sans jeton"]
     B -- "non" --> C{"Session ouverte ?"}
     C -- "non" --> L["Écran de connexion"]
@@ -149,7 +149,7 @@ flowchart TD
     P -- "403" --> Y["Message de refus<br/>session conservée"]
 ```
 
-L'IHM lit d'abord l'émetteur et le client de l'instance dans la réponse publique du serveur ; sans réponse valable, elle ne tente aucune connexion et l'écran de connexion l'indique. L'IHM ne décide d'aucun droit : elle présente la décision du serveur. L'état du serveur reste accessible sans session ; toute autre vue passe par l'écran de connexion, et un compte non créé faute d'invitation mène à un écran de refus dédié.
+L'IHM lit d'abord l'émetteur et le client de l'instance dans la réponse publique du serveur ; sans réponse valable, elle ne tente aucune connexion et l'écran de connexion l'indique. L'IHM ne décide d'aucun droit : elle présente la décision du serveur. La page « À propos » reste accessible sans session ; toute autre vue passe par l'écran de connexion, et un compte non créé faute d'invitation mène à un écran de refus dédié.
 
 ### DF-ACC-3 — Écoute de bouclage du client desktop
 
@@ -228,7 +228,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | ACC-04 | ACC-04-S1, ACC-04-S2 | DC-1, DC-2 ; `prouver-isolation-entre-espaces` D1, D3 | 3.3 | `CloisonnementTest`, `CouvertureRlsTest` ; `IsolationObjetsTest` et `securite/matrice-isolation.tsv` : chaque opération sur objet refusée aux rôles étrangers, sans donnée, et sans effet pour une opération à effet (ACC-04, sans exigence propre : [DÉCISION] du porteur du projet, 2026-11-29, Q-2) ; RCH-04-S2 et ABO-08-S2 pour les objets personnels |
 | ACC-05 | ACC-05-S1, ACC-05-S2 | DC-1 | 3.1, 3.2 | `InvitationsTest`, `ContratOpenApiTest` |
 | ACC-06 | ACC-06-S1 | DC-2 | 3.4 | `JournalRefusTest` |
-| ACC-07 | ACC-07-S1 à ACC-07-S5 | `connecter-ihm-oidc` DC-1, DC-2, DC-4 ; DF-ACC-2 | 2.1 à 2.4 | `argos-ui/tests/oidc.test.mjs`, `session.test.mjs`, `autorisation.test.mjs`, `garde.test.mjs` ; `ClientIhmOidcTest` ; E2E `e2e/tests/connexion.spec.ts` |
+| ACC-07 | ACC-07-S1 à ACC-07-S6 | `connecter-ihm-oidc` DC-1, DC-2, DC-4 ; DF-ACC-2 ; `revoir-navigation-et-veille`, DC-1 | 2.1 à 2.4 ; 3.2 | `argos-ui/tests/oidc.test.mjs`, `session.test.mjs`, `autorisation.test.mjs`, `garde.test.mjs` ; `ClientIhmOidcTest` ; E2E `e2e/tests/connexion.spec.ts` |
 | ACC-08 | ACC-08-S1 à ACC-08-S4 | `connecter-ihm-oidc` DC-4 | 2.1, 2.2, 2.4 | `argos-ui/tests/session.test.mjs`, `securite-session.test.mjs` ; E2E `e2e/tests/connexion.spec.ts` (ACC-08-S1, S3, S4) |
 | ACC-09 | ACC-09-S1 à ACC-09-S5 | `connecter-ihm-oidc` DC-2 ; DF-ACC-2 | 2.3, 2.4 | `argos-ui/tests/autorisation.test.mjs` ; `ClientIhmOidcTest` ; E2E `e2e/tests/connexion.spec.ts` (ACC-09-S1, S2, S4) |
 | ACC-10 | ACC-10-S1 à ACC-10-S4 | `connecter-ihm-oidc` DC-1, DC-3 | 3.1 à 3.3 | `argos-desktop/test/connexion.test.js`, `canaux.test.js`, `preload.test.js`, `ui-protocol.test.js` ; `ClientIhmOidcTest` ; E2E Electron `e2e/desktop/connexion.spec.ts` (ACC-10-S1, S2, S4) |

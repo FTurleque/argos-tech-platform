@@ -32,15 +32,15 @@ La page s'ouvre par son menu ; elle n'exige pas de session.
 | Entrée / sortie | Contenu | Validation ou contrainte | Statut |
 |---|---|---|---|
 | Identité du serveur | nom, version, version d'API | `GET /api/v1/system/info`, public | [EXISTANT] — `argos-ui/src/api/client.ts` |
-| Version du client | version de l'application desktop | transmise par le canal des réglages | [PROPOSITION] |
-| Guide | une rubrique par entrée de la navigation | texte livré avec l'IHM | [PROPOSITION] |
+| Version du client | version de l'application desktop | champ `version` de la vue des réglages (`argos-desktop/src/main.js`) ; ligne absente quand le poste ne la donne pas | [PROPOSITION] — implémentée |
+| Guide | une rubrique par entrée de la navigation | texte livré avec l'IHM (`argos-ui/src/contenu/guide.ts`), rendu comme texte | [PROPOSITION] — implémentée |
 
 ## Règles métier
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| État, versions, présentation et licence lisibles sans session | APR-01 | porteur, 2026-12-05 | [PROPOSITION] |
-| Guide complet, sans ressource extérieure | APR-02 | porteur, 2026-12-05 ; arc42 §5.4.1 | [PROPOSITION] |
+| État, versions, présentation et licence lisibles sans session | APR-01 | porteur, 2026-12-05 | [PROPOSITION] — implémentée (`argos-ui/src/views/AProposView.vue`) |
+| Guide complet, sans ressource extérieure | APR-02 | porteur, 2026-12-05 ; arc42 §5.4.1 | [PROPOSITION] — implémentée |
 
 ## Droits d'accès et restrictions
 
@@ -79,5 +79,5 @@ Aucun.
 
 | Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| APR-01 | APR-01-S1 à -S3 | `revoir-navigation-et-veille`, D3, D4 | 3.1, 3.2 | à écrire |
-| APR-02 | APR-02-S1, -S2 | `revoir-navigation-et-veille`, D5 | 3.3 | à écrire |
+| APR-01 | APR-01-S1 à -S3 | `revoir-navigation-et-veille`, D3, D4 | 3.1, 3.2 | `argos-ui/tests/vues/a-propos.spec.ts`, `a-propos-desktop.spec.ts` ; `argos-desktop/test/main.test.js` (version du client) ; E2E `e2e/tests/connexion.spec.ts` (APR-01-S1) et `accessibilite-ecrans.spec.ts` |
+| APR-02 | APR-02-S1, -S2 | `revoir-navigation-et-veille`, D5 | 3.3 | `argos-ui/tests/vues/a-propos-desktop.spec.ts` (une rubrique par entrée de navigation, guide lisible serveur injoignable) |

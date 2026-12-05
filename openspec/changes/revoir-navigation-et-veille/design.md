@@ -153,9 +153,9 @@ Voir la proposition.
 |---|---|---|---|
 | AFF-08 | E2E de mise en page | banc `e2e/accessibilite` : éléments par ligne de 768 à 2560 px, empilement à 320 et 375 px | vert (2026-12-05) |
 | AFF-09 | composant et navigateur | vitest (bouton, état annoncé) et banc | vert (2026-12-05) |
-| PRF-18, PRF-19, ABO-13, APR-01, APR-02, ART-07 | composant | vitest sur les vues | à écrire |
-| ACC-07-S5, -S6 | unitaire et E2E | `tests/garde.test.mjs`, `e2e/tests/connexion.spec.ts` | à écrire |
-| Version du client | unitaire | `argos-desktop` `node --test` | à écrire |
+| PRF-18, PRF-19, ABO-13, APR-01, APR-02, ART-07 | composant | vitest sur les vues | vert (2026-12-05) |
+| ACC-07-S5, -S6 | unitaire et E2E | `tests/garde.test.mjs`, `e2e/tests/connexion.spec.ts` | unitaire vert (2026-12-05) ; E2E à exécuter en CI |
+| Version du client | unitaire | `argos-desktop` `node --test` | vert (2026-12-05) |
 
 ## Documentation durable impactée
 

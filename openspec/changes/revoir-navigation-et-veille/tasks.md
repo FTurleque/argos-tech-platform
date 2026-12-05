@@ -19,12 +19,12 @@
 
 ## 4. Documentation durable
 
-- [ ] 4.1 Fiche `a-propos-aide`, registre des préfixes (`APR`), fiches des capacités modifiées — vérification : `node scripts/verifier-docs.mjs`
-- [ ] 4.2 arc42 §5.4.1 et inventaire des diagrammes — vérification : `node scripts/verifier-docs.mjs`
+- [x] 4.1 Fiche `a-propos-aide`, registre des préfixes (`APR`), fiches des capacités modifiées — vérification : `node scripts/verifier-docs.mjs`
+- [x] 4.2 arc42 §5.4.1 et inventaire des diagrammes — vérification : `node scripts/verifier-docs.mjs`
 
 ## 5. Vérifications d'intégration
 
-- [ ] 5.1 `openspec validate revoir-navigation-et-veille --strict` réussit
+- [x] 5.1 `openspec validate revoir-navigation-et-veille --strict` réussit
 - [ ] 5.2 Parcours E2E repris, `/verifier`, relecture
 - [ ] 5.3 Recette sur l'installation du porteur
 
@@ -43,7 +43,7 @@
 | ART-07 | ART-07-S1 à -S3 | D3 | 2.3 | `argos-ui/tests/vues/profil-artiste.spec.ts` | vert (2026-12-05) |
 | APR-01 | APR-01-S2 | D4 | 3.1 | tests `argos-desktop` et vitest | vert (2026-12-05) |
 | APR-01 | APR-01-S1, -S3 | D3 | 3.2 | `argos-ui/tests/vues/a-propos.spec.ts` | vert (2026-12-05) |
-| ACC-07 | ACC-07-S1, -S5, -S6 | DC-1 | 3.2 | `argos-ui/tests/garde.test.mjs`, `e2e/tests/connexion.spec.ts` | à écrire |
+| ACC-07 | ACC-07-S1, -S5, -S6 | DC-1 | 3.2 | `argos-ui/tests/garde.test.mjs`, `e2e/tests/connexion.spec.ts` | unitaire vert (2026-12-05) ; E2E à exécuter en CI |
 | ACC-07 | ACC-07-S2 à -S4 | inchangés | 5.2 | `e2e/tests/connexion.spec.ts` | à exécuter |
 | APR-02 | APR-02-S1, -S2 | D5 | 3.3 | `argos-ui/tests/vues/a-propos-desktop.spec.ts` | vert (2026-12-05) |
 
