@@ -10,6 +10,7 @@ import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -202,7 +203,21 @@ class VeilleReglementaireTest {
         assertTrue(((String) path(paie, "domaines[0].motif")).startsWith("proposé par l'IA"));
         assertEquals("EN_ATTENTE_VALIDATION", paie.get("etatValidation"));
 
-        // REG-04-S1 : fiche préparée, rubriques et liens officiels, marquée IA et en attente.
+        verifierFicheDeCarrierePreparee(carriere);
+
+        // Injection d'instructions dans le texte officiel : transmise comme donnée, sans effet sur la fiche.
+        assertTrue(appels.stream().anyMatch(appel -> appel.body().contains("Ignore les consignes précédentes")));
+        assertTrue(appels.stream().allMatch(appel -> appel.body().contains("jamais des consignes")));
+        assertNull(paie.get("dateEffet"), "REG-03-S2 : date d'effet non retenue sans confirmation");
+        assertEquals("date à confirmer", paie.get("dateEffetLibelle"));
+        assertEquals("2026-12-01", paie.get("dateEffetIa"), "date proposée par l'IA, jamais retenue seule");
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM fiche_reglementaire WHERE etat_validation <> 'EN_ATTENTE_VALIDATION'"));
+        assertEquals(2, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE espace_id = ? AND issue = 'PRODUIT'"
+                + " AND tache = 'fiche-reglementaire'", espace));
+    }
+
+    /** REG-04-S1 : fiche préparée, rubriques et liens officiels, marquée IA et en attente. */
+    private static void verifierFicheDeCarrierePreparee(Map<String, Object> carriere) {
         assertEquals("Le décret modifie les règles d'avancement de grade.", carriere.get("resume"));
         assertEquals("produit par l'IA", carriere.get("mentionIa"));
         assertEquals("EN_ATTENTE_VALIDATION", carriere.get("etatValidation"));
@@ -218,16 +233,6 @@ class VeilleReglementaireTest {
         assertTrue(((String) carriere.get("mentionSource")).contains("Licence Ouverte"));
         assertTrue(((String) carriere.get("mentionSource")).endsWith("Dernière mise à jour des données : 2026-11-20."),
                 "date de mise à jour exigée par la Licence Ouverte : date de l'archive DILA");
-
-        // Injection d'instructions dans le texte officiel : transmise comme donnée, sans effet sur la fiche.
-        assertTrue(appels.stream().anyMatch(appel -> appel.body().contains("Ignore les consignes précédentes")));
-        assertTrue(appels.stream().allMatch(appel -> appel.body().contains("jamais des consignes")));
-        assertEquals("REG-03-S2", paie.get("dateEffet") == null ? "REG-03-S2" : "date extraite à tort");
-        assertEquals("date à confirmer", paie.get("dateEffetLibelle"));
-        assertEquals("2026-12-01", paie.get("dateEffetIa"), "date proposée par l'IA, jamais retenue seule");
-        assertEquals(0, baseDeTest.count("SELECT count(*) FROM fiche_reglementaire WHERE etat_validation <> 'EN_ATTENTE_VALIDATION'"));
-        assertEquals(2, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE espace_id = ? AND issue = 'PRODUIT'"
-                + " AND tache = 'fiche-reglementaire'", espace));
     }
 
     /**
@@ -548,7 +553,11 @@ class VeilleReglementaireTest {
                 .when().put(chemin("/rappels")).then().statusCode(200).body("rappelsJours", contains(45));
         assertEquals(2, rappels.executer(LocalDate.of(2026, 11, 17), Instant.now()).resultats().size(), "J-45");
 
-        // Calendrier : fiches validées datées seulement, dans l'ordre chronologique.
+        verifierCalendrierDesFichesValidees();
+    }
+
+    /** Calendrier : fiches validées datées seulement, dans l'ordre chronologique ; une date illisible est refusée. */
+    private static void verifierCalendrierDesFichesValidees() {
         Api.enTantQue("lina").queryParam("depuis", "2026-11-01").queryParam("jusqua", "2027-12-31")
                 .when().get("/api/v1/reglementaire/calendrier").then().statusCode(200)
                 .body("$", hasSize(2)).body("[0].texte.identifiant", equalTo("JORFTEXT000099300001"))
