@@ -5,7 +5,7 @@
 | Préfixe d'exigences | `AFF` |
 | Spec de référence | [`/openspec/specs/affichage-personnalise/spec.md`](/openspec/specs/affichage-personnalise/spec.md) |
 | Changements archivés | [`2026-11-19-personnaliser-profils-et-affichage`](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/proposal.md) |
-| Changements en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (AFF-06, AFF-07, [PROPOSITION]) |
+| Changements en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (AFF-06, AFF-07, [PROPOSITION]) ; [`revoir-navigation-et-veille`](/openspec/changes/revoir-navigation-et-veille/proposal.md) (AFF-08, AFF-09, [PROPOSITION]) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `workspace`, `catalog`, `API & Security`, IHM `argos-ui` (couches contenu et mise en page) |
 

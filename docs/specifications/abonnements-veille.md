@@ -5,7 +5,7 @@
 | Préfixe d'exigences | `ABO` |
 | Spec de référence | [`/openspec/specs/abonnements-veille/spec.md`](/openspec/specs/abonnements-veille/spec.md) |
 | Changements archivés | [`2026-11-20-formaliser-chaine-securite-poc`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/specs/abonnements-veille/spec.md) (ABO-01 à ABO-06) ; [`2026-11-20-automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/abonnements-veille/spec.md) (ABO-07, ABO-08) |
-| Changements en cours | [`suivre-des-sujets`](/openspec/changes/suivre-des-sujets/proposal.md) (ABO-10, [PROPOSITION]) ; [`suivre-des-entites-cinema`](/openspec/changes/suivre-des-entites-cinema/proposal.md) (ABO-11, [PROPOSITION]) ; [`barometres-emploi`](/openspec/changes/barometres-emploi/proposal.md) (ABO-12, [PROPOSITION]) |
+| Changements en cours | [`suivre-des-sujets`](/openspec/changes/suivre-des-sujets/proposal.md) (ABO-10, [PROPOSITION]) ; [`suivre-des-entites-cinema`](/openspec/changes/suivre-des-entites-cinema/proposal.md) (ABO-11, [PROPOSITION]) ; [`barometres-emploi`](/openspec/changes/barometres-emploi/proposal.md) (ABO-12, [PROPOSITION]) ; [`revoir-navigation-et-veille`](/openspec/changes/revoir-navigation-et-veille/proposal.md) (ABO-13, [PROPOSITION]) |
 | Statut de la capacité | **livrée**, implémentée dans `argos-server` : paquet `io.argos.workspace.subscription`, autorisations dans `io.argos.api` |
 | Composants (arc42 §5) | `workspace`, `API & Security`, `alerting` (canal et fréquence) |
 | Autres changements archivés | [`2026-12-01-appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) (ABO-09, archivé) |
