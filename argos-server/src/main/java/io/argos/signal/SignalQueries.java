@@ -125,6 +125,23 @@ public class SignalQueries {
         return ordonnes;
     }
 
+    /**
+     * Textes réduits enregistrés des signaux désignés ({@link TexteSource#reduire}), lus en une seule requête ; un signal
+     * inconnu ou dont le texte réduit n'est pas encore calculé ({@link RepriseTextesAvis}) est absent du résultat.
+     */
+    @Transactional
+    public Map<UUID, String> textesReduits(Collection<UUID> ids) {
+        Map<UUID, String> textes = new HashMap<>();
+        if (ids.isEmpty()) {
+            return textes;
+        }
+        jdbc.lister("SELECT id, summary_reduit FROM signal WHERE id = ANY (?) AND summary_reduit IS NOT NULL",
+                Jdbc.parametres(new Jdbc.Tableau("uuid", new LinkedHashSet<>(ids))),
+                resultat -> Map.entry(resultat.getObject(1, UUID.class), resultat.getString(2)))
+                .forEach(ligne -> textes.put(ligne.getKey(), ligne.getValue()));
+        return textes;
+    }
+
     @Transactional
     public List<SignalVersionView> versions(UUID signalId) {
         return jdbc.lister("""

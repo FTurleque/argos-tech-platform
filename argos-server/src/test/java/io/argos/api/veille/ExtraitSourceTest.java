@@ -10,6 +10,8 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import io.argos.signal.TexteSource;
+
 /**
  * Extrait en texte brut du texte d'une source (PRF-11-S4, PRF-11-S7). Un texte d'avis est du Markdown (CommonMark) : sa
  * mise en forme devient du texte, son HTML reste écrit tel quel, sans être interprété.
@@ -18,15 +20,20 @@ class ExtraitSourceTest {
 
     private static final int LONGUEUR = 400;
 
+    /** Extrait d'un texte d'avis : texte réduit à l'enregistrement, puis coupé à la lecture. */
+    private static Optional<String> extraire(String markdown, int longueurMax) {
+        return ExtraitSource.extraireDuTexteReduit(TexteSource.reduire(markdown), longueurMax);
+    }
+
     private static String extrait(String texte) {
-        return ExtraitSource.extraire(texte, LONGUEUR).orElse(null);
+        return extraire(texte, LONGUEUR).orElse(null);
     }
 
     @Test
     void texteAbsentOuVideSansExtrait() {
-        assertEquals(Optional.empty(), ExtraitSource.extraire(null, LONGUEUR));
-        assertEquals(Optional.empty(), ExtraitSource.extraire(" \n ", LONGUEUR));
-        assertEquals(Optional.empty(), ExtraitSource.extraire("---", LONGUEUR));
+        assertEquals(Optional.empty(), extraire(null, LONGUEUR));
+        assertEquals(Optional.empty(), extraire(" \n ", LONGUEUR));
+        assertEquals(Optional.empty(), extraire("---", LONGUEUR));
     }
 
     @Test
@@ -85,7 +92,7 @@ class ExtraitSourceTest {
     @ParameterizedTest
     @ValueSource(strings = {"> ", "- ", "*a **a ", "[", "![", "1. "})
     void imbricationProfondeSansDebordement(String motif) {
-        assertTrue(ExtraitSource.extraire(motif.repeat(6_000) + "fin", LONGUEUR).isPresent(), motif);
+        assertTrue(extraire(motif.repeat(6_000) + "fin", LONGUEUR).isPresent(), motif);
     }
 
     @Test
@@ -198,12 +205,12 @@ class ExtraitSourceTest {
 
     @Test
     void prf11S7ExtraitCoupeEntreDeuxMotsALaLongueurMaximale() {
-        assertEquals(Optional.of("mot mot mot mot mot…"), ExtraitSource.extraire("mot ".repeat(200), 22));
+        assertEquals(Optional.of("mot mot mot mot mot…"), extraire("mot ".repeat(200), 22));
     }
 
     @Test
     void extraitSansEspaceCoupeSansSeparerUnCaractere() {
-        String extrait = ExtraitSource.extraire("😀".repeat(30), 10).orElseThrow();
+        String extrait = extraire("😀".repeat(30), 10).orElseThrow();
 
         assertEquals("😀".repeat(9) + "…", extrait);
         assertTrue(extrait.codePointCount(0, extrait.length()) <= 10);
@@ -211,7 +218,7 @@ class ExtraitSourceTest {
 
     @Test
     void texteTresLongTraiteSurSonDebut() {
-        assertEquals(Optional.of("a b…"), ExtraitSource.extraire("a b " + "c".repeat(1_000_000), 6));
+        assertEquals(Optional.of("a b…"), extraire("a b " + "c".repeat(1_000_000), 6));
     }
 
     @Test
@@ -222,7 +229,7 @@ class ExtraitSourceTest {
     @Test
     void texteHostileTraiteSansDebordement() {
         for (String motif : new String[] {"**a ", "~~a ", "<script>", "<!--", "`a ", "<b ", "[a](", "&"}) {
-            assertTrue(ExtraitSource.extraire(motif.repeat(5_000), LONGUEUR).isPresent(), motif);
+            assertTrue(extraire(motif.repeat(5_000), LONGUEUR).isPresent(), motif);
         }
     }
 
@@ -233,5 +240,51 @@ class ExtraitSourceTest {
         assertEquals(Optional.of("Article 1 : a<b et **x** `y` - tiret &amp; > cité"),
                 ExtraitSource.extraireDuTexteBrut(texte, LONGUEUR));
         assertEquals(Optional.empty(), ExtraitSource.extraireDuTexteBrut(" \n ", LONGUEUR));
+    }
+
+    /**
+     * INV-4 : couper le texte réduit stocké, suspension comprise, donne pour toute longueur d'extrait le même résultat que
+     * couper le résultat de l'analyse en signalant un texte lu en partie ({@link #coupeDuTexteAnalyse}).
+     */
+    @Test
+    void inv4TexteReduitStockeCoupeCommeLeTexteAnalyse() {
+        String[] analyses = {"", "a", "mot", "deux mots", "mot ".repeat(120).strip(), "😀".repeat(40), "a b c",
+                "x".repeat(500), "Une faille dans lib. Mettre à jour en 2.0."};
+        for (String analyse : analyses) {
+            for (boolean debutSeul : new boolean[] {false, true}) {
+                String stocke = debutSeul && !analyse.isEmpty() ? analyse + TexteSource.SUSPENSION : analyse;
+                for (int longueur = 1; longueur <= analyse.length() + 3; longueur++) {
+                    assertEquals(coupeDuTexteAnalyse(analyse, longueur, debutSeul),
+                            ExtraitSource.extraireDuTexteReduit(stocke, longueur),
+                            "« " + analyse + " », lu en partie : " + debutSeul + ", longueur " + longueur);
+                }
+            }
+        }
+    }
+
+    /** INV-4 : le texte réduit d'un avis plus long que l'entrée analysée se termine par la suspension. */
+    @Test
+    void inv4TexteLuEnPartieTermineParLaSuspension() {
+        String markdown = "**Impact** " + "mot ".repeat(TexteSource.ENTREE_MAX);
+
+        String reduit = TexteSource.reduire(markdown);
+        assertTrue(reduit.startsWith("Impact mot mot ") && reduit.endsWith(TexteSource.SUSPENSION), reduit.substring(0, 20));
+        assertEquals(Optional.of("Impact mot…"), extraire(markdown, 12));
+        assertEquals("", TexteSource.reduire("---" + " ".repeat(TexteSource.ENTREE_MAX) + "fin"),
+                "aucun texte lisible dans le début lu : ni texte ni suspension");
+    }
+
+    /** Coupe du texte issu de l'analyse, la suspension signalant aussi un texte lu en partie : calcul de référence. */
+    private static Optional<String> coupeDuTexteAnalyse(String texte, int longueurMax, boolean debutSeul) {
+        if (texte.isEmpty()) {
+            return Optional.empty();
+        }
+        if (texte.codePointCount(0, texte.length()) <= longueurMax - (debutSeul ? 1 : 0)) {
+            return Optional.of(debutSeul ? texte + TexteSource.SUSPENSION : texte);
+        }
+        String debut = TexteSource.debut(texte, longueurMax - 1);
+        int espace = debut.lastIndexOf(' ');
+        String garde = texte.charAt(debut.length()) == ' ' || espace < 1 ? debut : debut.substring(0, espace);
+        return Optional.of(garde.stripTrailing() + TexteSource.SUSPENSION);
     }
 }

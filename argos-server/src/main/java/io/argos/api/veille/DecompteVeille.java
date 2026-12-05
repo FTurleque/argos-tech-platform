@@ -19,10 +19,12 @@ import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.catalog.profil.Rubrique;
 import io.argos.commun.securite.Caller;
 import io.argos.impact.AvisImpactants;
+import io.argos.regintel.FichesReglementaires;
 
 /**
  * Décomptes de toute la veille (PRF-10), quelle que soit la page : nombre d'éléments de l'union et, par rubrique des
- * profils actifs, nombre de ceux qui en relèvent.
+ * profils actifs, nombre de ceux qui en relèvent. Les avis impactants et les fiches validées sont comptés par la base ;
+ * les avis des abonnements {@code PERSONAL}, bornés par abonnement, sont comptés dans l'union lue.
  */
 @ApplicationScoped
 class DecompteVeille {
@@ -30,11 +32,15 @@ class DecompteVeille {
     @Inject
     AvisImpactants avisImpactants;
 
+    @Inject
+    FichesReglementaires fiches;
+
     /**
-     * Ce que la composition a lu : l'union triée, les premiers avis impactants et les avis que les abonnements
-     * retiennent.
+     * Ce que la composition a lu : l'union triée, les premiers avis impactants, les premières fiches validées et les avis
+     * que les abonnements retiennent.
      */
-    record Lus(List<ElementVue> tries, List<AvisImpactants.Avis> premiers, Set<UUID> abonnes) {
+    record Lus(List<ElementVue> tries, List<AvisImpactants.Avis> premiers,
+            List<FichesReglementaires.FicheDatee> premieresFiches, Set<UUID> abonnes) {
     }
 
     /** Total de la veille et sommaire. */
@@ -42,28 +48,37 @@ class DecompteVeille {
     }
 
     /**
-     * Décomptes de l'union. Les avis impactants sont comptés par la base quand les profils en retiennent : leur filtre
-     * est le même pour tous, retenus ou bloqués ensemble, et ils portent les mêmes rubriques. Celles d'un avis que seul
-     * un abonnement retient sont vides.
+     * Décomptes de l'union (INV-1). Chaque source comptée par la base l'est quand les profils en retiennent un élément lu :
+     * le filtre d'une source est le même pour tous ses éléments, retenus ou bloqués ensemble, qui portent les mêmes
+     * rubriques. Les rubriques d'un avis que seul un abonnement retient sont vides.
      */
     Decompte decompter(List<ManifesteProfil> actifs, Lus lus, Caller caller) {
-        Set<UUID> impactants = lus.premiers().stream().map(AvisImpactants.Avis::signalId).collect(Collectors.toSet());
-        long horsImpacts = lus.tries().stream()
-                .filter(element -> !CompositionVeille.estAvis(element) || lus.abonnes().contains(element.id()))
-                .count();
         Map<RubriqueVue, Long> parRubrique = new HashMap<>();
-        lus.tries().stream().filter(element -> !CompositionVeille.estAvis(element))
-                .forEach(element -> compter(parRubrique, element.rubriques(), 1));
-        Optional<ElementVue> impactantRetenu = lus.tries().stream()
-                .filter(element -> CompositionVeille.estAvis(element) && impactants.contains(element.id()))
+        long abonnes = lus.tries().stream()
+                .filter(element -> CompositionVeille.estAvis(element) && lus.abonnes().contains(element.id()))
+                .count();
+        Set<UUID> impactants = lus.premiers().stream().map(AvisImpactants.Avis::signalId).collect(Collectors.toSet());
+        long avis = premierRetenu(lus.tries(), true, impactants).map(retenu -> {
+            AvisImpactants.Nombres nombres = avisImpactants.compter(caller.accountId(), caller.espacesMembre(),
+                    lus.abonnes());
+            compter(parRubrique, retenu.rubriques(), nombres.tous());
+            return nombres.horsExclus();
+        }).orElse(0L);
+        Set<UUID> fichesLues = lus.premieresFiches().stream().map(FichesReglementaires.FicheDatee::id)
+                .collect(Collectors.toSet());
+        long textes = premierRetenu(lus.tries(), false, fichesLues).map(retenu -> {
+            long nombre = fiches.compter(caller.accountId(), caller.espacesMembre());
+            compter(parRubrique, retenu.rubriques(), nombre);
+            return nombre;
+        }).orElse(0L);
+        return new Decompte(abonnes + avis + textes, sommaire(actifs, parRubrique));
+    }
+
+    /** Premier élément retenu par l'union parmi ceux lus d'une source, avis ou fiches. */
+    private static Optional<ElementVue> premierRetenu(List<ElementVue> tries, boolean avis, Set<UUID> lusDeLaSource) {
+        return tries.stream()
+                .filter(element -> CompositionVeille.estAvis(element) == avis && lusDeLaSource.contains(element.id()))
                 .findFirst();
-        if (impactantRetenu.isEmpty()) {
-            return new Decompte(horsImpacts, sommaire(actifs, parRubrique));
-        }
-        AvisImpactants.Nombres nombres = avisImpactants.compter(caller.accountId(), caller.espacesMembre(),
-                lus.abonnes());
-        compter(parRubrique, impactantRetenu.get().rubriques(), nombres.tous());
-        return new Decompte(horsImpacts + nombres.horsExclus(), sommaire(actifs, parRubrique));
     }
 
     private static void compter(Map<RubriqueVue, Long> parRubrique, List<RubriqueVue> rubriques, long nombre) {

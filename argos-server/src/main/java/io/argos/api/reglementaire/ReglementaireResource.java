@@ -9,6 +9,7 @@ import java.util.UUID;
 
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -30,9 +31,12 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.resteasy.reactive.RestResponse;
 
+import io.argos.api.DemandePage;
 import io.argos.api.Erreur;
 import io.argos.api.ParametresPagination;
 import io.argos.api.security.Access;
+import io.argos.commun.Page;
+import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
 import io.argos.commun.securite.LimiteDebitAtteinte;
 import io.argos.commun.securite.LimiteurDebit;
@@ -326,9 +330,14 @@ public class ReglementaireResource {
 
     @GET
     @Path("/calendrier")
-    @Operation(summary = "Calendrier des entrées en vigueur des fiches validées (douze mois à venir par défaut)")
-    public List<FicheAnalyse> calendrier(@QueryParam("espace") UUID espace, @QueryParam("depuis") String depuis,
-            @QueryParam("jusqua") String jusqua) {
+    @Operation(summary = "Calendrier des entrées en vigueur des fiches validées (douze mois à venir par défaut), par date"
+            + " d'effet puis référence du texte (liste paginée)")
+    @APIResponse(responseCode = "200", description = "Page du calendrier et nombre exact de fiches de la période")
+    @APIResponse(responseCode = "400", description = "Période invalide, ou paramètre page ou size non entier (DONNEE_INVALIDE)",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    public Page<FicheAnalyse> calendrier(@QueryParam("espace") UUID espace, @QueryParam("depuis") String depuis,
+            @QueryParam("jusqua") String jusqua, @BeanParam DemandePage demande) {
+        Pagination pagination = demande.pagination();
         Caller caller = access.authenticated();
         if (espace != null && !caller.memberOf(espace)) {
             throw access.outOfScope();
@@ -338,7 +347,7 @@ public class ReglementaireResource {
         if (fin.isBefore(debut) || fin.isAfter(debut.plusYears(5))) {
             throw Erreur.demandeRefusee("DONNEE_INVALIDE", "La période va de « depuis » à « jusqua », cinq ans au plus.");
         }
-        return fiches.calendrier(caller.accountId(), espace, debut, fin);
+        return fiches.calendrier(caller.accountId(), espace, debut, fin, pagination);
     }
 
     // ------------------------------------------------------------------ collecte (administrateur plateforme)

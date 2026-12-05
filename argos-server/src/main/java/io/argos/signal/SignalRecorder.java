@@ -37,6 +37,10 @@ import io.argos.ingestion.RawAdvisory;
  * 2026-11-19) ; sinon le signal est mis à jour : une nouvelle version est créée, ou, si le contenu
  * redevient celui d'une version antérieure, le signal repointe vers cette version sans la dupliquer.
  * Un avis plus ancien que la version courante ne la remplace pas. L'empreinte du contenu brut reste enregistrée pour l'audit.
+ *
+ * <p>Le texte réduit du résumé ({@link TexteSource#reduire}) est calculé une fois, quand le signal est créé ou mis à jour, et
+ * enregistré avec le résumé dans la même transaction (PRF-07-S4) ; un avis inchangé ne le recalcule pas. « Ma veille »
+ * n'en coupe que le début, sans analyser le texte à la lecture.
  */
 @ApplicationScoped
 public class SignalRecorder implements AdvisorySink {
@@ -68,14 +72,15 @@ public class SignalRecorder implements AdvisorySink {
         String normalizedHash = advisory.normalizedHash();
         UUID signalId = UUID.randomUUID();
         UUID versionId = UUID.randomUUID();
+        String texteReduit = TexteSource.reduire(advisory.summary());
         boolean inserted = jdbc.modifier("""
-                INSERT INTO signal(id, source, external_id, title, summary, severity, published_at, modified_at,
-                                   collected_at, updated_at, content_hash, normalized_hash, affected,
+                INSERT INTO signal(id, source, external_id, title, summary, summary_reduit, severity, published_at,
+                                   modified_at, collected_at, updated_at, content_hash, normalized_hash, affected,
                                    current_version_id)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, now(), now(), ?, ?, ?::jsonb, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now(), now(), ?, ?, ?::jsonb, ?)
                 ON CONFLICT (source, external_id) DO NOTHING
                 """, Jdbc.parametres(signalId, sourceId, advisory.externalId(), Conversions.couper(advisory.title(), TITLE_MAX),
-                advisory.summary(), Conversions.couper(advisory.severity(), SEVERITY_MAX),
+                advisory.summary(), texteReduit, Conversions.couper(advisory.severity(), SEVERITY_MAX),
                 Conversions.utc(advisory.publishedAt()), Conversions.utc(advisory.modifiedAt()), advisory.contentHash(),
                 normalizedHash, affectedJson, versionId)) == 1;
         if (inserted) {
@@ -111,11 +116,11 @@ public class SignalRecorder implements AdvisorySink {
             targetVersion = versionId;
         }
         jdbc.modifier("""
-                UPDATE signal SET title = ?, summary = ?, severity = ?, published_at = ?, modified_at = ?,
-                       updated_at = now(), content_hash = ?, normalized_hash = ?, affected = ?::jsonb,
+                UPDATE signal SET title = ?, summary = ?, summary_reduit = ?, severity = ?, published_at = ?,
+                       modified_at = ?, updated_at = now(), content_hash = ?, normalized_hash = ?, affected = ?::jsonb,
                        current_version_id = ?
                 WHERE id = ?
-                """, Jdbc.parametres(Conversions.couper(advisory.title(), TITLE_MAX), advisory.summary(),
+                """, Jdbc.parametres(Conversions.couper(advisory.title(), TITLE_MAX), advisory.summary(), texteReduit,
                 Conversions.couper(advisory.severity(), SEVERITY_MAX), Conversions.utc(advisory.publishedAt()),
                 Conversions.utc(advisory.modifiedAt()), advisory.contentHash(), normalizedHash, affectedJson, targetVersion,
                 current.id()));

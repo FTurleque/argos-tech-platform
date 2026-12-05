@@ -1,6 +1,6 @@
 # Conception : fiabiliser « Ma veille » (fiches au-delà de 200, coût des textes longs, nombre de lectures)
 
-**Niveau de conception** : complète — composition d'une page réécrite pour les fiches, contrat REST modifié, décision de performance conditionnée par une mesure (proposal.md, « Conception requise »).
+**Niveau de conception** : complète — composition d'une page réécrite pour les fiches, contrat REST modifié, extrait calculé à l'enregistrement par une migration (proposal.md, « Conception requise »).
 
 ## Contexte technique
 
@@ -19,13 +19,13 @@ Motivation : proposal.md.
 | PRF-10 (S5) | D1 ; Traitements | DC-1 |
 | PRF-17 | D1 ; Stratégie de vérification | DC-1 |
 | REG-11 | D2 ; Contrats d'interface | — |
-| PRF-07 (S4) | D3 ; Performance | — |
+| PRF-07 (S4) | D3 ; Performance ; Persistance | — |
 
 ## Objectifs et non-objectifs
 
 **Objectifs :**
 - Plus aucun plafond silencieux sur les fiches de « Ma veille » ni sur le calendrier.
-- Coût de l'extrait mesuré avec des avis longs, réduit si la mesure le demande.
+- Extrait des faits de la source calculé une fois, à l'enregistrement de l'avis ; coût mesuré avec des avis longs.
 - Nombre de requêtes d'une page gardé par un test.
 
 **Non-objectifs :**
@@ -39,7 +39,7 @@ Motivation : proposal.md.
 |---|---|---|---|
 | API & Security | Fusion des préfixes et total par décomptes en base ; page du calendrier | Lire toutes les fiches pour compter | modifié |
 | reg-intel | Préfixe trié et décompte des fiches validées visibles ; page et décompte du calendrier | Exposer une fiche non validée (ADR-0030) | modifié |
-| signal | Extrait précalculé à l'enregistrement de la version, seulement si la mesure de D3 dépasse 500 ms de p95 | Interpréter le texte comme HTML (PRF-11-S4) | modifié sous condition |
+| signal | Texte réduit du résumé calculé à l'enregistrement du signal (`TexteSource`, `SignalRecorder`), reprise des signaux existants (`RepriseTextesAvis`), lecture groupée (`SignalQueries.textesReduits`) | Interpréter le texte comme HTML (PRF-11-S4) | modifié |
 | mcp-server | Continue d'appeler `fiches(...)`, inchangé | — | existant |
 
 ## Modèle de domaine et invariants
@@ -49,7 +49,7 @@ Aucun changement du modèle. Invariants testables :
 - **INV-1** — `total` de « Ma veille » = décompte en base des avis impactants hors abonnements (si retenus) + avis des abonnements retenus + décompte en base des fiches validées visibles (si la catégorie `textes-officiels` est retenue) (PRF-10-S5).
 - **INV-2** — La page demandée est contenue dans la fusion des préfixes de longueur `décalage + taille` de chaque source (PRF-10, PRF-09-S2).
 - **INV-3** — Le nombre d'instructions d'une page ne dépend que du nombre de sources lues, pas du nombre d'éléments (PRF-17).
-- **INV-4** — L'extrait d'un avis ne change pas quand il est stocké à l'enregistrement (D3) au lieu d'être calculé à la lecture (PRF-07-S4, PRF-11-S7).
+- **INV-4** — L'extrait d'un avis coupé dans le texte réduit stocké à l'enregistrement (D3) est identique à l'extrait coupé dans le texte analysé à la lecture, pour toute longueur d'extrait (PRF-07-S4, PRF-11-S7).
 
 ## Traitements et interactions
 
@@ -75,7 +75,7 @@ sequenceDiagram
     C-->>R: page et total exact
 ```
 
-Les fiches suivent le modèle des avis impactants : un préfixe trié lu par la base, un décompte par la base. Existant : DF-PRF-3 (`/docs/specifications/profils-veille.md`) ; cible : les deux lectures de `FichesReglementaires` remplacent la liste plafonnée.
+Les fiches suivent le modèle des avis impactants : un préfixe trié lu par la base, un décompte par la base. Existant : DF-PRF-3 (`/docs/specifications/profils-veille.md`) ; cible : trois lectures de `FichesReglementaires` (préfixe des fiches datées, décompte, contenu des seules fiches de la page) remplacent la liste plafonnée.
 
 ## États et transitions
 
@@ -90,15 +90,15 @@ Non applicable — aucun cycle de vie modifié.
 | Paramètres | `espace`, `depuis`, `jusqua` inchangés ; `page` (défaut 0), `size` (défaut 50, borné à 200) au format commun |
 | Réponse | `{items: FicheAnalyse[], page, size, total}` (ADR-0040) au lieu de `FicheAnalyse[]` |
 | Erreurs et codes | 400 `DONNEE_INVALIDE` pour une période invalide (inchangé) ou un paramètre de page non entier |
-| Pagination, tri | ordre `date_effet`, référence du texte ; pages disjointes et stables |
+| Pagination, tri | ordre `date_effet`, référence du texte, identifiant de la fiche ; pages disjointes et stables |
 | Compatibilité | **BREAKING** ; aucun client interne ; OpenAPI et `argos-ui/src/api/openapi.json` régénérés |
 
 `GET /api/v1/me/veille` : contrat inchangé, seul `total` devient exact pour les fiches.
 
 ## Persistance et intégrité
 
-- Aucune migration pour D1 et D2 ; le décompte et le préfixe des fiches réutilisent la requête de `FichesEnBase.lister` (filtre `etat_validation = 'VALIDEE'`, espaces de l'appelant, RLS). Leurs plans sont vérifiés par `EXPLAIN` sur un jeu de plus de 200 fiches par espace (tâche 2.1) ; un index manquant serait ajouté par une migration au numéro réservé selon ADR-0032.
-- Extrait à l'enregistrement (D3, seulement au-delà de 500 ms de p95) : colonne sur `signal_version` remplie par `signal` à l'écriture de la version, reprise des versions existantes ; aucun numéro réservé, la tâche 3.2 prend le prochain numéro libre vérifié sur toutes les branches (ADR-0032).
+- Aucune migration pour D1 et D2 ; le préfixe et le décompte des fiches lisent `fiche_reglementaire` jointe à `texte_officiel` avec le filtre `espace_id = ANY (espaces de l'appelant) AND etat_validation = 'VALIDEE'`, sous la RLS ; le préfixe est trié par `date_publication DESC, id`, l'ordre de PRF-09 (date décroissante puis identifiant). Le calendrier réutilise le filtre de `FichesEnBase.lister`, trié par `date_effet, identifiant, id`, avec `LIMIT` et `OFFSET`. Leurs plans sont vérifiés par `EXPLAIN` sur un jeu de plus de 200 fiches par espace (tâche 2.1) ; un index manquant serait ajouté par une migration au numéro réservé selon ADR-0032.
+- Extrait à l'enregistrement (D3) : migration V37 (numéro réservé au sprint 2, ADR-0032). Colonne `signal.summary_reduit` (texte, nullable, sans défaut : ajout sans réécriture de la table), à côté du résumé dont elle dérive : `signal_version` ne porte que le contenu brut de la source, pas le résumé normalisé, et un signal qui revient à une version antérieure reçoit le résumé de l'avis reçu. `SignalRecorder` l'écrit dans la transaction qui crée ou met à jour le résumé ; un avis inchangé ne la recalcule pas. Le Markdown ne s'analyse pas en SQL et les migrations Java sont exclues (règle des migrations) : la tâche planifiée `signal-reprise-textes` remplit par lots de 500 les signaux existants, sans transaction JTA, et n'écrit qu'un texte réduit encore absent ; un signal sans résumé n'est pas repris. Index partiel `signal_texte_a_reduire (id) WHERE summary_reduit IS NULL AND summary IS NOT NULL`, vide une fois la reprise faite. Tant qu'un signal n'est pas repris, « Ma veille » calcule son texte réduit à la lecture, par la même fonction.
 
 ## Transactions, concurrence et idempotence
 
@@ -120,22 +120,22 @@ Non applicable — aucune métrique nouvelle ; le rapport de campagne est versio
 
 - Cible : p95 < 500 ms (PRF-07, PERF-01).
 - Mesure : `e2e/performance/mesurer-p95.mjs` sur la pile de test, jeu de référence enrichi d'avis dont le texte dépasse 20 000 caractères de Markdown, pages 0 et profonde, tailles 50 et 200 ; résultat dans `e2e/resultats/performance/pages-profondes-<date>.json`, comparé à `pages-profondes-2026-12-01.json`.
-- Seuil de déclenchement de la réduction : 500 ms de p95, sans seuil intermédiaire [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1 de proposal.md].
+- Extrait calculé une fois, à l'enregistrement, quelle que soit la mesure [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1 de proposal.md] ; la campagne mesure la page avec des textes longs.
 
 ## Compatibilité, migration et retour arrière
 
 - Calendrier : rupture de forme acceptée [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3], sans client interne ; IHM (contrat et client typé) et client desktop livrés ensemble, note de version au guide ; retour arrière par la version précédente de l'image.
-- D1 sans migration ; D3 « à l'enregistrement » : migration additive, retour arrière par suppression de la colonne, l'extrait étant alors recalculé à la lecture.
+- D1 sans migration ; D3 : migration V37 additive, retour arrière par `DROP INDEX signal_texte_a_reduire` puis suppression de la colonne, l'extrait étant alors calculé à chaque lecture (arc42 §8.7).
 
 ## Décisions, alternatives et compromis
 
 ### D1 — Fiches lues et comptées par la base
 
 - **Statut** : [PROPOSITION]
-- **Choix** : deux lectures nouvelles du point d'extension `FichesReglementaires` (préfixe trié jusqu'à `décalage + taille`, décompte), sur le modèle d'`AvisImpactants` ; `fiches(...)` reste pour MCP.
+- **Choix** : trois lectures nouvelles du point d'extension `FichesReglementaires`, sur le modèle d'`AvisImpactants` : préfixe trié des fiches réduites à leur identifiant, leur espace et leur date (`premieres`, jusqu'à `décalage + taille`), décompte (`compter`), contenu des seules fiches de la page (`designees`) ; `fiches(...)` reste pour MCP.
 - **Justification** : total exact et page atteignable sans lire toutes les fiches (PRF-10, ADR-0040).
 - **Alternatives écartées** : relever `LIMITE_MAX` — plafond déplacé, pas supprimé ; lire toutes les fiches — coût proportionnel au volume.
-- **Compromis** : deux requêtes au lieu d'une, nombre fixe (PRF-17).
+- **Compromis** : trois lectures au lieu d'une, en nombre fixe (PRF-17).
 - **ADR** : non : décision locale.
 
 ### D2 — Calendrier au format commun
@@ -147,13 +147,13 @@ Non applicable — aucune métrique nouvelle ; le rapport de campagne est versio
 - **Compromis** : rupture de contrat sans client interne.
 - **ADR** : ADR-0040 appliqué.
 
-### D3 — Coût de l'extrait selon la mesure
+### D3 — Extrait calculé à l'enregistrement de l'avis
 
-- **Statut** : [PROPOSITION] pour la mesure ; seuil et option : [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1, Q-2 de proposal.md]
-- **Choix** : mesurer d'abord ; si le p95 dépasse 500 ms (cible de PRF-07, aucun seuil intermédiaire), calculer et stocker l'extrait à l'enregistrement de la version d'avis (coût nul à la lecture), par une migration au prochain numéro libre vérifié sur toutes les branches ; en deçà, aucune réduction.
-- **Justification** : aucune donnée ne montre aujourd'hui une régression ; la mesure décide.
-- **Alternatives écartées** : réduire sans mesurer — risque d'altérer des extraits (PRF-11-S7) sans gain prouvé ; préfixe analysé réduit — peut couper un bloc Markdown ouvert avant le texte visible, écarté par le porteur (Q-2) ; seuil intermédiaire relatif à la mesure du 2026-12-01 — écarté par le porteur (Q-1).
-- **Compromis** : « à l'enregistrement » demande une migration et une reprise des versions existantes (INV-4 à tester).
+- **Statut** : [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1, Q-2 de proposal.md]
+- **Choix** : le texte de la source d'un avis est analysé une fois, à l'enregistrement du signal ; le module `signal` stocke son **texte réduit** (début du résumé lu comme du Markdown CommonMark, ramené à du texte brut, suivi d'une suspension quand seul le début de 20 000 caractères a été lu) dans `signal.summary_reduit` (migration V37). « Ma veille » lit ces textes en une requête et n'en coupe que le début, à la longueur réglée par `argos.veille.faits.extrait-max`.
+- **Justification** : critère de sortie du sprint 2 de l'audit du 2026-12-05 (« l'extrait des faits de la source est calculé une fois, à la collecte ou en cache ») ; la lecture d'une page ne dépend pas de la longueur des textes. Stocker le texte réduit plutôt que l'extrait final garde la longueur de l'extrait réglable sans reprise ; la coupe donne le même extrait que la lecture (INV-4) parce qu'une suspension finale du texte réduit joue le rôle de l'indicateur « texte lu en partie ».
+- **Alternatives écartées** : déclencher la réduction selon la mesure — écarté par le porteur le 2026-12-05 (Q-1) ; préfixe analysé réduit — peut couper un bloc Markdown ouvert avant le texte visible (Q-2) ; colonne sur `signal_version` — la version ne porte pas le résumé normalisé, et la reprise des versions existantes serait impossible ; extrait final stocké — un changement de `argos.veille.faits.extrait-max` exigerait une reprise.
+- **Compromis** : reprise des signaux existants par une tâche planifiée (`signal-reprise-textes`), une mise à jour par signal, un résumé dont l'analyse échoue isolé et relancé en fin de passage (arc42 §8.5) ; jusqu'à sa fin, un signal non repris est analysé à la lecture. Le texte réduit stocké dépend de la réduction : une évolution de `TexteSansBalisage` ou de `TexteSource` remet la colonne à NULL par une nouvelle migration, sans quoi INV-4 ne tient plus.
 - **ADR** : non : décision locale.
 
 ## Risques
@@ -173,9 +173,10 @@ Non applicable — aucune métrique nouvelle ; le rapport de campagne est versio
 |---|---|---|---|
 | PRF-10-S1 à S4 | intégration | `VeilleTotalExactTest` existant | existant, à relancer |
 | PRF-10-S5 | intégration | `VeilleTotalExactTest` : 260 fiches validées sur deux espaces, 15 en attente | à écrire |
-| PRF-17-S1, S2 | intégration | `chain/RequetesConstantesTest` (`CompteurInstructions`) | à écrire |
+| PRF-17-S1, S2 | intégration | `api/veille/VeilleRequetesConstantesTest` (`CompteurInstructions` sur le fil qui compose la page) | à écrire |
 | REG-11-S1 à S4 | intégration, contrat | test Quarkus de `ReglementaireResource`, contrat OpenAPI | à écrire |
 | PRF-07-S4 | mesure | campagne pages profondes avec avis longs | à exécuter |
+| INV-4 | unitaire, intégration | `api/veille/ExtraitSourceTest` (coupe du texte réduit contre coupe du texte analysé, toutes longueurs) ; `signal/TexteReduitEnregistreTest` (création, mise à jour, reprise) | à écrire |
 
 ## Documentation durable impactée
 
@@ -183,8 +184,8 @@ Non applicable — aucune métrique nouvelle ; le rapport de campagne est versio
 - `/docs/specifications/veille-reglementaire.md` : REG-11.
 - `/docs/specifications/performance-api-mcp.md` : campagne pages profondes avec avis longs.
 - `/docs/specifications/README.md` : PRF-17, REG-11.
-- arc42 §8 (inventaire des migrations) seulement si une migration est ajoutée.
+- arc42 §5.3.1 (colonne de `signal`), §8 (faits de « Ma veille », tâches planifiées, inventaire des migrations : V37) ; modèle physique D-13.
 
 ## Questions ouvertes
 
-Aucune : Q-1 (seuil de 500 ms), Q-2 (extrait stocké à l'enregistrement) et Q-3 (calendrier paginé accepté) sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05].
+Aucune : Q-1 (extrait stocké quelle que soit la mesure), Q-2 (extrait stocké à l'enregistrement, migration V37) et Q-3 (calendrier paginé accepté) sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05].

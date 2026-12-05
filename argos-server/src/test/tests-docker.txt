@@ -51,6 +51,7 @@ io/argos/api/veille/VeilleFaitsTest.java
 io/argos/api/veille/VeilleLectureGroupeeTest.java
 io/argos/api/veille/VeillePagineeTest.java
 io/argos/api/veille/VeilleProfilsTest.java
+io/argos/api/veille/VeilleRequetesConstantesTest.java
 io/argos/api/veille/VeilleTotalExactTest.java
 io/argos/architecture/ConservationCompleteTest.java
 io/argos/artefact/ArtefactEmpaqueteIT.java
@@ -123,6 +124,7 @@ io/argos/projectintel/ParcoursActiviteTest.java
 io/argos/regintel/CollecteReglementaireTest.java
 io/argos/releaseradar/CalendrierCyclesDeVieTest.java
 io/argos/signal/ConservationVersionsAvisTest.java
+io/argos/signal/TexteReduitEnregistreTest.java
 io/argos/signal/web/CollecteSimultaneeTest.java
 io/argos/signal/web/CollecteWebTest.java
 io/argos/testsupport/NettoyageBaseTest.java

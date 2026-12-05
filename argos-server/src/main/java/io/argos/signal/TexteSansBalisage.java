@@ -1,4 +1,4 @@
-package io.argos.api.veille;
+package io.argos.signal;
 
 import java.util.ArrayDeque;
 import java.util.Deque;

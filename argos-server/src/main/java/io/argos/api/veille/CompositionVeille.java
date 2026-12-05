@@ -1,5 +1,6 @@
 package io.argos.api.veille;
 
+import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,7 +23,6 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import io.argos.api.SignauxAbonnements;
 import io.argos.api.veille.VeilleProfilsResource.ElementVue;
-import io.argos.api.veille.VeilleProfilsResource.FaitsVue;
 import io.argos.api.veille.VeilleProfilsResource.ProjetVue;
 import io.argos.api.veille.VeilleProfilsResource.RubriqueComptee;
 import io.argos.api.veille.VeilleProfilsResource.RubriqueVue;
@@ -37,17 +37,19 @@ import io.argos.impact.ImpactQueries;
 import io.argos.regintel.FicheAnalyse;
 import io.argos.regintel.FichesReglementaires;
 import io.argos.signal.SignalQueries;
+import io.argos.signal.TexteSource;
 import io.argos.workspace.subscription.SubscriptionService;
 
 /**
- * Composition d'une page de « Ma veille » (PRF-02, PRF-09, PRF-10) à partir de trois sources triées selon
- * {@link VeilleProfilsResource#ORDRE} : les avis impactant un projet des espaces de l'appelant, lus jusqu'à la fin de la
- * page demandée ; les avis de ses abonnements {@code PERSONAL}, bornés par abonnement ; les fiches réglementaires
- * validées de ses espaces.
+ * Composition d'une page de « Ma veille » (PRF-02, PRF-09, PRF-10, PRF-17) à partir de trois sources triées selon
+ * {@link VeilleProfilsResource#ORDRE} : les avis impactant un projet des espaces de l'appelant et les fiches
+ * réglementaires validées de ses espaces, chacun lu par la base jusqu'à la fin de la page demandée ; les avis de ses
+ * abonnements {@code PERSONAL}, bornés par abonnement.
  *
- * <p>La page demandée est contenue dans la fusion de ces préfixes. Le total et le sommaire viennent d'un décompte par la
- * base des avis impactants, complété par les avis des abonnements et les fiches retenus. Le titre, la gravité, les faits
- * de la source et les projets concernés d'un avis ne sont lus que pour les éléments de la page.
+ * <p>La page demandée est contenue dans la fusion de ces préfixes. Le total et le sommaire viennent des décomptes par la
+ * base des avis impactants et des fiches validées, complétés par les avis des abonnements ({@link DecompteVeille}). Le
+ * contenu d'un élément (titre, gravité, résumé, faits de la source, projets concernés) n'est lu que pour les éléments de
+ * la page, par lectures groupées : le nombre de requêtes d'une page ne dépend pas du nombre de ses éléments.
  */
 @ApplicationScoped
 class CompositionVeille {
@@ -105,11 +107,12 @@ class CompositionVeille {
                 ? avisImpactants.premiers(caller.accountId(), caller.espacesMembre(),
                         pagination.decalage() + pagination.taille())
                 : List.of();
+        List<FichesReglementaires.FicheDatee> premieresFiches = categories.contains(VeilleProfilsResource.CATEGORIE_TEXTES)
+                ? fiches.premieres(caller.accountId(), caller.espacesMembre(), pagination.decalage() + pagination.taille())
+                : List.of();
         List<UnionProfils.Candidat<ElementVue>> candidats = new ArrayList<>();
         premiers.forEach(avis -> candidats.add(candidatAvis(esquisse(avis))));
-        if (categories.contains(VeilleProfilsResource.CATEGORIE_TEXTES)) {
-            candidats.addAll(fichesValidees(caller));
-        }
+        candidats.addAll(fichesValidees(premieresFiches, caller));
         Abonnes abonnes = avisDesAbonnementsPersonnels(caller);
         List<ElementVue> tries = UnionProfils.unir(actifs, candidats, abonnes.candidats()).stream()
                 .map(CompositionVeille::habiller)
@@ -117,7 +120,7 @@ class CompositionVeille {
                 .toList();
         Page<ElementVue> tranche = Page.extraire(tries, pagination);
         DecompteVeille.Decompte decompte = decomptes.decompter(actifs,
-                new DecompteVeille.Lus(tries, premiers, abonnes.signaux().keySet()), caller);
+                new DecompteVeille.Lus(tries, premiers, premieresFiches, abonnes.signaux().keySet()), caller);
         return new Composee(
                 Page.depuis(completer(tranche.items(), abonnes, caller), pagination, decompte.total()),
                 decompte.sommaire());
@@ -139,8 +142,13 @@ class CompositionVeille {
 
     /** Avis réduit à son identité et à sa date, qui suffisent à le filtrer et à le trier. */
     private static ElementVue esquisse(AvisImpactants.Avis avis) {
-        return new ElementVue(VeilleProfilsResource.AVIS_SECURITE, avis.signalId(), null, null, null, null, null,
-                avis.date(), null, null, List.of(), List.of(), List.of(), null, List.of(), List.of(), null, null, null);
+        return esquisse(VeilleProfilsResource.AVIS_SECURITE, avis.signalId(), avis.date());
+    }
+
+    /** Élément réduit à son type, son identité et sa date ; son contenu n'est lu que s'il est dans la page. */
+    private static ElementVue esquisse(String type, UUID id, Instant date) {
+        return new ElementVue(type, id, null, null, null, null, null, date, null, null, List.of(), List.of(), List.of(),
+                null, List.of(), List.of(), null, null, null);
     }
 
     private static UnionProfils.Candidat<ElementVue> candidatAvis(ElementVue element) {
@@ -186,29 +194,46 @@ class CompositionVeille {
     }
 
     /**
-     * Contenu des éléments de la page. Avis : signaux lus en une requête (jamais un signal par avis), puis projets
-     * concernés et paquets utilisés d'après leurs impacts actifs dans les espaces de l'appelant. Fiches réglementaires :
-     * extraits de leurs textes officiels, lus en une requête.
+     * Contenu des éléments de la page. Avis : signaux et textes réduits lus en une requête chacun (jamais un signal par
+     * avis), puis projets concernés et paquets utilisés d'après leurs impacts actifs dans les espaces de l'appelant.
+     * Fiches réglementaires : fiches puis extraits de leurs textes officiels, lus ensemble ; une fiche qui n'est plus
+     * validée ni visible entre le tri et la lecture est retirée de la page.
      */
     private List<ElementVue> completer(List<ElementVue> elements, Abonnes abonnes, Caller caller) {
         List<UUID> avis = elements.stream().filter(CompositionVeille::estAvis).map(ElementVue::id).toList();
         Map<UUID, SignalQueries.SignalView> lus = new LinkedHashMap<>(abonnes.signaux());
         lus.putAll(signaux.findAll(avis.stream().filter(id -> !lus.containsKey(id)).toList()));
+        Map<UUID, String> textesReduits = signaux.textesReduits(avis);
         Map<UUID, List<ImpactQueries.ImpactView>> impactsParAvis = impactsDesMembres(avis, caller);
+        Map<UUID, FichesReglementaires.Fiche> fichesLues = fiches.designees(caller.accountId(),
+                elements.stream().filter(element -> !estAvis(element)).map(ElementVue::id).toList());
         Map<String, String> extraits = fiches.extraitsDesTextes(
-                elements.stream().filter(element -> !estAvis(element)).map(ElementVue::identifiant).toList());
-        return elements.stream()
-                .map(element -> estAvis(element)
-                        ? completerAvis(element, lus.get(element.id()), impactsParAvis.getOrDefault(element.id(), List.of()))
-                        : avecFaits(element, FaitsSource.texte(extraits.get(element.identifiant()), bornes)))
-                .toList();
+                fichesLues.values().stream().map(FichesReglementaires.Fiche::referenceOfficielle).toList());
+        List<ElementVue> completes = new ArrayList<>();
+        for (ElementVue element : elements) {
+            if (estAvis(element)) {
+                SignalQueries.SignalView signal = lus.get(element.id());
+                String reduit = textesReduits.get(element.id());
+                completes.add(completerAvis(element, signal, reduit != null ? reduit : TexteSource.reduire(signal.summary()),
+                        impactsParAvis.getOrDefault(element.id(), List.of())));
+            } else {
+                Optional.ofNullable(fichesLues.get(element.id()))
+                        .filter(fiche -> caller.memberOf(fiche.espaceId()))
+                        .map(fiche -> completerFiche(element, fiche, extraits.get(fiche.referenceOfficielle())))
+                        .ifPresent(completes::add);
+            }
+        }
+        return completes;
     }
 
-    private static ElementVue avecFaits(ElementVue element, FaitsVue faits) {
-        return new ElementVue(element.type(), element.id(), element.source(), element.identifiant(), element.titre(),
-                element.resume(), element.gravite(), element.date(), element.dateEffet(), element.lien(), element.profils(),
-                element.rubriques(), element.gardeFous(), element.mentionValidation(), element.projets(),
-                element.abonnements(), element.mentionIa(), element.mentionSource(), faits);
+    /** Fiche réglementaire de la page, avec ses profils, rubriques et garde-fous, et les faits de son texte officiel. */
+    private ElementVue completerFiche(ElementVue element, FichesReglementaires.Fiche fiche, String texteOfficiel) {
+        return new ElementVue(element.type(), element.id(), fiche.source(), fiche.referenceOfficielle(),
+                fiche.titreOfficiel(), fiche.resume(), null, element.date(), fiche.effet(),
+                lienHttp(fiche.lienOfficiel()).orElse(null), element.profils(), element.rubriques(), element.gardeFous(),
+                FicheAnalyse.MENTION_VALIDEE, List.of(), element.abonnements(),
+                fiche.resume() == null ? null : fiche.mentionIa(), fiche.mentionSource(),
+                FaitsSource.texte(texteOfficiel, bornes));
     }
 
     private Map<UUID, List<ImpactQueries.ImpactView>> impactsDesMembres(List<UUID> avis, Caller caller) {
@@ -217,7 +242,7 @@ class CompositionVeille {
                 .collect(Collectors.groupingBy(ImpactQueries.ImpactView::signalId));
     }
 
-    private ElementVue completerAvis(ElementVue element, SignalQueries.SignalView signal,
+    private ElementVue completerAvis(ElementVue element, SignalQueries.SignalView signal, String texteReduit,
             List<ImpactQueries.ImpactView> impactsDeLAvis) {
         List<ProjetVue> projets = impactsDeLAvis.stream()
                 .map(impact -> new ProjetVue(impact.projectId(), impact.projectName(), impact.level()))
@@ -226,7 +251,7 @@ class CompositionVeille {
         return new ElementVue(element.type(), element.id(), signal.source(), signal.externalId(), signal.title(), null,
                 signal.severity(), element.date(), null, null, element.profils(), element.rubriques(),
                 element.gardeFous(), null, projets, element.abonnements(), null, null,
-                FaitsSource.avis(signal.summary(), signal.affected(), versionsUtilisees(impactsDeLAvis), bornes));
+                FaitsSource.avis(texteReduit, signal.affected(), versionsUtilisees(impactsDeLAvis), bornes));
     }
 
     /** Paquets des composants impactés, chacun avec les versions de ces composants ; une version inconnue y est vide. */
@@ -240,25 +265,20 @@ class CompositionVeille {
         return versions;
     }
 
-    /** Fiches réglementaires validées des espaces de l'appelant (lecture sous la RLS). */
-    private List<UnionProfils.Candidat<ElementVue>> fichesValidees(Caller caller) {
-        List<UnionProfils.Candidat<ElementVue>> candidats = new ArrayList<>();
-        for (FichesReglementaires.Fiche fiche : fiches.fiches(caller.accountId(), caller.espacesMembre(),
-                Optional.empty())) {
-            // Garde-fou de la source (ADR-0018) : une fiche non validée n'est jamais candidate, quel que soit le profil.
-            if (fiche.etat() != FichesReglementaires.Etat.VALIDEE || !caller.memberOf(fiche.espaceId())) {
-                continue;
-            }
-            ElementVue element = new ElementVue(VeilleProfilsResource.FICHE_REGLEMENTAIRE, fiche.id(), fiche.source(),
-                    fiche.referenceOfficielle(), fiche.titreOfficiel(), fiche.resume(), null,
-                    fiche.publication() == null ? null : fiche.publication().atStartOfDay(ZoneOffset.UTC).toInstant(),
-                    fiche.effet(), lienHttp(fiche.lienOfficiel()).orElse(null), List.of(), List.of(), List.of(),
-                    FicheAnalyse.MENTION_VALIDEE, List.of(), List.of(),
-                    fiche.resume() == null ? null : fiche.mentionIa(), fiche.mentionSource(), null);
-            candidats.add(new UnionProfils.Candidat<>(VeilleProfilsResource.FICHE_REGLEMENTAIRE + ":" + fiche.id(),
-                    Set.of(VeilleProfilsResource.CATEGORIE_TEXTES), true, element));
-        }
-        return candidats;
+    /**
+     * Premières fiches réglementaires validées des espaces de l'appelant (lecture sous la RLS), candidates à l'union.
+     * Garde-fou de la source (ADR-0018) : la lecture ne renvoie que des fiches validées, jamais une fiche en attente,
+     * quel que soit le profil.
+     */
+    private static List<UnionProfils.Candidat<ElementVue>> fichesValidees(List<FichesReglementaires.FicheDatee> premieres,
+            Caller caller) {
+        return premieres.stream()
+                .filter(fiche -> caller.memberOf(fiche.espaceId()))
+                .map(fiche -> new UnionProfils.Candidat<>(VeilleProfilsResource.FICHE_REGLEMENTAIRE + ":" + fiche.id(),
+                        Set.of(VeilleProfilsResource.CATEGORIE_TEXTES), true,
+                        esquisse(VeilleProfilsResource.FICHE_REGLEMENTAIRE, fiche.id(),
+                                fiche.publication().atStartOfDay(ZoneOffset.UTC).toInstant())))
+                .toList();
     }
 
     /** Lien restituable : seules les adresses absolues http et https le sont (XSS). */

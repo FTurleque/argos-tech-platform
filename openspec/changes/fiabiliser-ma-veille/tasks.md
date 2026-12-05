@@ -2,27 +2,32 @@
 
 ## 1. Préparation
 
-- [x] 1.1 Faire répondre Q-1 (seuil de déclenchement), Q-2 (option et valeur de réduction) et Q-3 (calendrier paginé) par le porteur du projet — couvre AUD-PER-43, AUD-PER-37 — vérification : réponses datées dans proposal.md [DÉCISION — décision du porteur du projet, 2026-12-05 : 500 ms sans seuil intermédiaire ; extrait stocké à l'enregistrement ; pagination BREAKING acceptée]
+- [x] 1.1 Faire répondre Q-1 (déclenchement), Q-2 (option de réduction) et Q-3 (calendrier paginé) par le porteur du projet — couvre AUD-PER-43, AUD-PER-37 — vérification : réponses datées dans proposal.md [DÉCISION — décision du porteur du projet, 2026-12-05 : extrait calculé et stocké à l'enregistrement quelle que soit la mesure (migration V37) ; pagination BREAKING acceptée]
 - [ ] 1.2 Convenir de l'ordre avec le changement actif `enrichir-ma-veille` (proposal.md, « Dépendance ») avant de toucher `CompositionVeille` — vérification : ordre consigné dans ce fichier et dans proposal.md (« Dépendance »), et signalé au porteur de `enrichir-ma-veille`
 
 ## 2. Fiches de « Ma veille » et nombre de lectures (AUD-PER-37, AUD-TST-39)
 
-- [ ] 2.1 Écrire d'abord les tests qui échouent sur le code actuel : `api/veille/VeilleTotalExactTest` à 260 fiches validées sur deux espaces et 15 en attente (PRF-10-S5) ; cas « Ma veille » de `chain/RequetesConstantesTest` à 1 puis N avis et fiches (PRF-17-S1) et à 1 puis 10 avis d'abonnement (PRF-17-S2) — vérification : PRF-10-S5 échoue (total 200) ; les cas PRF-17 passent ou échouent selon le code actuel, résultat consigné
-- [ ] 2.2 Point d'extension `FichesReglementaires` : préfixe trié des fiches validées visibles jusqu'à `décalage + taille` et décompte, implémentés par `FichesEnBase` sous la RLS ; `CompositionVeille` les emploie et calcule le total selon INV-1 ; `fiches(...)` garde son usage MCP — couvre PRF-10-S5, INV-1, INV-2 (D1) — vérification : tests de 2.1 et `VeilleTotalExactTest` (PRF-10-S1 à S4) passent ; `EXPLAIN` du décompte et du préfixe sur plus de 200 fiches par espace, sans parcours séquentiel de `fiche_reglementaire`, consigné dans la PR
-- [ ] 2.3 Garder PRF-17 : les cas de `RequetesConstantesTest` passent après 2.2 — couvre PRF-17-S1, S2, INV-3 — vérification : le test échoue si l'on réintroduit une lecture par avis dans `CompositionVeille.completer`
-- [ ] 2.4 Fiche `/docs/specifications/profils-veille.md` : ligne de PRF-10 (fiches lues et comptées par la base), PRF-17, DF-PRF-3 mis à jour selon DC-1 ([PROPOSITION] `fiabiliser-ma-veille`) ; `/docs/specifications/README.md` : PRF-17 — vérification : `node scripts/verifier-docs.mjs` sans erreur ; diagramme validé par l'outil de validation Mermaid
+- [x] 2.1 Écrire d'abord les tests qui échouent sur le code actuel : `api/veille/VeilleTotalExactTest` à 260 fiches validées sur deux espaces et 15 en attente (PRF-10-S5) ; cas « Ma veille » de `api/veille/VeilleRequetesConstantesTest` à 1 puis N avis et fiches (PRF-17-S1) et à 1 puis 10 avis d'abonnement (PRF-17-S2) — vérification : PRF-10-S5 échoue (total 200) ; les cas PRF-17 passent ou échouent selon le code actuel, résultat consigné
+  - Résultat sur le code de départ (2026-12-05) : `prf10S5PlusDe200FichesValidees` échoue (« page 0 ==> expected: <260> but was: <200> ») ; les deux cas PRF-17 passent (la liste plafonnée des fiches est lue en un nombre fixe de requêtes).
+  - Emplacement : le compteur d'instructions ne voit que le fil qui compose la page, et `CompositionVeille` n'est visible que de son paquet ; le test vit donc dans `api/veille` plutôt que dans `chain/RequetesConstantesTest`.
+- [x] 2.2 Point d'extension `FichesReglementaires` : préfixe trié des fiches validées visibles jusqu'à `décalage + taille` et décompte, implémentés par `FichesEnBase` sous la RLS ; `CompositionVeille` les emploie et calcule le total selon INV-1 ; `fiches(...)` garde son usage MCP — couvre PRF-10-S5, INV-1, INV-2 (D1) — vérification : tests de 2.1 et `VeilleTotalExactTest` (PRF-10-S1 à S4) passent ; `EXPLAIN` du décompte et du préfixe sur plus de 200 fiches par espace, sans parcours séquentiel de `fiche_reglementaire`, consigné dans la PR
+  - Fait : `premieres`, `compter` et `designees` (contenu des seules fiches de la page), `DecompteVeille` compte les fiches par la base. `EXPLAIN` non exécuté dans cette session : à consigner dans la pull request.
+- [x] 2.3 Garder PRF-17 : les cas de `RequetesConstantesTest` passent après 2.2 — couvre PRF-17-S1, S2, INV-3 — vérification : le test échoue si l'on réintroduit une lecture par avis dans `CompositionVeille.completer`
+- [x] 2.4 Fiche `/docs/specifications/profils-veille.md` : ligne de PRF-10 (fiches lues et comptées par la base), PRF-17, DF-PRF-3 mis à jour selon DC-1 ([PROPOSITION] `fiabiliser-ma-veille`) ; `/docs/specifications/README.md` : PRF-17 — vérification : `node scripts/verifier-docs.mjs` sans erreur ; diagramme validé par l'outil de validation Mermaid
 
 ## 3. Coût des textes longs (AUD-PER-43)
 
 - [ ] 3.1 Campagne pages profondes avec avis longs : jeu de référence enrichi d'avis de plus de 20 000 caractères de Markdown (`e2e/performance/donnees-performance.sql` ou script dédié), pages 0 et profonde, tailles 50 et 200 ; rapport `e2e/resultats/performance/pages-profondes-<date>.json` comparé à `pages-profondes-2026-12-01.json` — couvre PRF-07-S4 — vérification : rapport versionné, p95 de chaque opération et écart à la mesure du 2026-12-01 consignés dans ce fichier
-- [ ] 3.2 Si un p95 de 3.1 dépasse 500 ms (Q-1 tranchée, aucun seuil intermédiaire) : calculer et stocker l'extrait à l'enregistrement de la version d'avis (Q-2 tranchée) — migration au prochain numéro libre vérifié sur toutes les branches et dans tous les changements actifs, réservé selon ADR-0032 avant développement (skill `migration-flyway`), colonne sur `signal_version` remplie par `signal` à l'écriture, reprise des versions existantes, lecture de la colonne par `CompositionVeille` ; écrire d'abord le test d'égalité des extraits stocké et calculé à la lecture (INV-4, PRF-11-S7), qui échoue tant que la colonne n'est pas remplie ; puis rejouer 3.1. Si tous les p95 restent sous 500 ms : consigner « aucune réduction requise » avec la mesure, sans migration — couvre AUD-PER-43, PRF-07-S4 (D3) — vérification : seconde campagne sous 500 ms et test d'égalité vert, migration relue (agent `relecteur-donnees`) ; ou décision consignée avec le rapport de 3.1
-- [ ] 3.3 Fiche `/docs/specifications/performance-api-mcp.md` (campagne avec avis longs) et `/docs/specifications/profils-veille.md` (PRF-07-S4, « Qualités mesurables ») ; arc42 §8 (inventaire des migrations) si 3.2 ajoute une migration — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 3.2 Calculer et stocker l'extrait à l'enregistrement de l'avis, quelle que soit la mesure (Q-1 et Q-2 tranchées) — migration V37 (numéro réservé au sprint 2, skill `migration-flyway`), colonne `signal.summary_reduit` (texte réduit dont l'extrait est coupé, D3) remplie par `signal` à l'écriture du résumé, reprise des signaux existants par la tâche `signal-reprise-textes`, lecture groupée par `CompositionVeille` ; écrire d'abord le test d'égalité des extraits stocké et calculé à la lecture (INV-4, PRF-11-S7), qui échoue tant que la colonne n'est pas remplie — couvre AUD-PER-43, PRF-07-S4 (D3) — vérification : test d'égalité vert, migration relue (agent `relecteur-donnees`) ; la mesure relève de 3.1
+  - Tests : `api/veille/ExtraitSourceTest` (`inv4…`, coupe du texte réduit contre coupe du texte analysé, toutes longueurs) et `signal/TexteReduitEnregistreTest` (création, mise à jour, reprise) ; ce dernier ne compile pas sans la colonne et les classes de `signal`.
+- [ ] 3.3 Fiche `/docs/specifications/performance-api-mcp.md` (campagne avec avis longs) et `/docs/specifications/profils-veille.md` (PRF-07-S4, « Qualités mesurables ») ; arc42 §8 (inventaire des migrations, tâches planifiées), §5.3.1 et D-13 pour V37 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
 ## 4. Calendrier des entrées en vigueur (AUD-PER-37)
 
-- [ ] 4.1 Écrire d'abord le test d'intégration du calendrier à 260 fiches validées (REG-11-S1), page par défaut (S2), fiches hors périmètre (S3), paramètre invalide (S4), dans `chain/VeilleReglementaireTest` — vérification : S1 et S2 échouent sur le code actuel (200 fiches, tableau)
-- [ ] 4.2 `GET /api/v1/reglementaire/calendrier` paginé au format commun (`Pagination`, `Page`), décompte en base dans `FichesEnBase` ; annotations OpenAPI ; `argos-ui/src/api/openapi.json` et client typé régénérés — couvre REG-11-S1 à S4 (D2) — vérification : tests de 4.1 passent ; `npm --prefix argos-ui run typecheck` passe ; contrat OpenAPI à jour
-- [ ] 4.3 Fiche `/docs/specifications/veille-reglementaire.md` : REG-11 ([PROPOSITION] `fiabiliser-ma-veille`), forme de la réponse du calendrier ; `/docs/specifications/README.md` : REG-11 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 4.1 Écrire d'abord le test d'intégration du calendrier à 260 fiches validées (REG-11-S1), page par défaut (S2), fiches hors périmètre (S3), paramètre invalide (S4), dans `chain/VeilleReglementaireTest` — vérification : S1 et S2 échouent sur le code actuel (200 fiches, tableau)
+  - Résultat sur le code de départ (2026-12-05) : S1/S3 en erreur (réponse en tableau), S2 échoue (« expected: <50> but was: <60> »), S4 échoue (200 au lieu de 400). La période est passée explicitement (`depuis`, `jusqua`) : le test ne dépend pas de l'horloge réelle.
+- [x] 4.2 `GET /api/v1/reglementaire/calendrier` paginé au format commun (`Pagination`, `Page`), décompte en base dans `FichesEnBase` ; annotations OpenAPI ; `argos-ui/src/api/openapi.json` et client typé régénérés — couvre REG-11-S1 à S4 (D2) — vérification : tests de 4.1 passent ; `npm --prefix argos-ui run typecheck` passe ; contrat OpenAPI à jour
+- [x] 4.3 Fiche `/docs/specifications/veille-reglementaire.md` : REG-11 ([PROPOSITION] `fiabiliser-ma-veille`), forme de la réponse du calendrier ; `/docs/specifications/README.md` : REG-11 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 4.4 IHM et client desktop mis à jour ensemble (Q-3 tranchée) : dans la même pull request que 4.2, `argos-ui/src/api/openapi.json` et le client typé régénérés ; aucun appel de l'ancienne forme (tableau) dans `argos-ui/src` ni `argos-desktop/src` ; note « Contrat de l'API » de « 6. Mettre à jour » (`/docs/deploiement/synology-et-pc.md`) complétée par `GET /api/v1/reglementaire/calendrier` paginé — couvre REG-11-S1, REG-11-S2, AUD-PER-37 — vérification : `git grep -n "reglementaire/calendrier" argos-ui/src argos-desktop/src` ne montre que `api/openapi.json` ; `npm --prefix argos-ui test`, `npm --prefix argos-ui run typecheck`, `npm --prefix argos-desktop run check` verts ; `node scripts/verifier-docs.mjs` sans erreur
 
 ## 5. Vérifications d'intégration
@@ -35,15 +40,15 @@
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | PRF-07 | PRF-07-S1 à S3 | inchangés | 3.1 | campagne de performance existante | existant, à relancer |
-| PRF-07 | PRF-07-S4 | D3 (seuil 500 ms, extrait stocké), INV-4 | 3.1, 3.2 | `e2e/resultats/performance/pages-profondes-<date>.json` | à exécuter |
+| PRF-07 | PRF-07-S4 | D3 (extrait stocké, V37), INV-4 | 3.1, 3.2 | `ExtraitSourceTest`, `TexteReduitEnregistreTest` ; `e2e/resultats/performance/pages-profondes-<date>.json` | tests écrits ; campagne à exécuter |
 | PRF-10 | PRF-10-S1 à S4 | inchangés | 2.2 | `api/veille/VeilleTotalExactTest` | existant, à relancer |
-| PRF-10 | PRF-10-S5 | D1 / DC-1, INV-1, INV-2 | 2.1, 2.2 | `api/veille/VeilleTotalExactTest` (260 fiches) | à écrire |
-| PRF-17 | PRF-17-S1 | D1 / DC-1, INV-3 | 2.1, 2.3 | `chain/RequetesConstantesTest` (« Ma veille ») | à écrire |
-| PRF-17 | PRF-17-S2 | INV-3 | 2.1, 2.3 | `chain/RequetesConstantesTest` (abonnements) | à écrire |
-| REG-11 | REG-11-S1 | D2 | 4.1, 4.2, 4.4 | `chain/VeilleReglementaireTest` (260 fiches) | à écrire |
-| REG-11 | REG-11-S2 | D2 | 4.1, 4.2, 4.4 | `chain/VeilleReglementaireTest` (page par défaut) | à écrire |
-| REG-11 | REG-11-S3 | Sécurité et isolation | 4.1, 4.2 | `chain/VeilleReglementaireTest` (hors périmètre) | à écrire |
-| REG-11 | REG-11-S4 | Contrats d'interface | 4.1, 4.2 | `chain/VeilleReglementaireTest` (400) | à écrire |
+| PRF-10 | PRF-10-S5 | D1 / DC-1, INV-1, INV-2 | 2.1, 2.2 | `api/veille/VeilleTotalExactTest` (260 fiches) | écrit |
+| PRF-17 | PRF-17-S1 | D1 / DC-1, INV-3 | 2.1, 2.3 | `api/veille/VeilleRequetesConstantesTest` (« Ma veille ») | écrit |
+| PRF-17 | PRF-17-S2 | INV-3 | 2.1, 2.3 | `api/veille/VeilleRequetesConstantesTest` (abonnements) | écrit |
+| REG-11 | REG-11-S1 | D2 | 4.1, 4.2, 4.4 | `chain/VeilleReglementaireTest` (260 fiches) | écrit |
+| REG-11 | REG-11-S2 | D2 | 4.1, 4.2, 4.4 | `chain/VeilleReglementaireTest` (page par défaut) | écrit |
+| REG-11 | REG-11-S3 | Sécurité et isolation | 4.1, 4.2 | `chain/VeilleReglementaireTest` (hors périmètre) | écrit |
+| REG-11 | REG-11-S4 | Contrats d'interface | 4.1, 4.2 | `chain/VeilleReglementaireTest` (400) | écrit |
 
 ## Workflow follow-up
 

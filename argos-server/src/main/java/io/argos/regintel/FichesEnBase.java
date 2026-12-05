@@ -6,8 +6,10 @@ import java.sql.SQLException;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collection;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -26,6 +28,8 @@ import io.argos.commun.ContexteBase;
 import io.argos.commun.ContexteBase.Contexte;
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
+import io.argos.commun.Page;
+import io.argos.commun.Pagination;
 
 /**
  * Lecture des fiches d'analyse sous la RLS (REG-05, REG-07) et implémentation du point d'extension
@@ -53,6 +57,26 @@ public class FichesEnBase implements FichesReglementaires {
             t.date_effet, t.motif_date_effet, t.codes_ids, t.codes_libelles, t.articles_modifies, t.extrait,
             t.archive, t.collecte_le""";
 
+    /** Jointure et filtre d'une liste de fiches selon des {@link Criteres} ; chaque critère absent est ignoré. */
+    private static final String FILTRE = """
+             FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id
+            WHERE (CAST(? AS uuid) IS NULL OR f.espace_id = ?)
+              AND (CAST(? AS varchar) IS NULL OR f.etat_validation = ?)
+              AND (CAST(? AS varchar) IS NULL OR EXISTS (SELECT 1 FROM fiche_domaine fd
+                                                   WHERE fd.fiche_id = f.id AND fd.domaine = ?))
+              AND (CAST(? AS date) IS NULL OR f.date_effet >= ?)
+              AND (CAST(? AS date) IS NULL OR f.date_effet <= ?)
+            """;
+
+    /** Fiches datées seulement : le calendrier ne montre pas une date d'effet à confirmer. */
+    private static final String DATES = " AND f.date_effet IS NOT NULL";
+
+    /** Fiches validées des espaces donnés, sous la RLS : préfixe et décompte de « Ma veille ». */
+    private static final String VALIDEES_DES_ESPACES = """
+             FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id
+            WHERE f.espace_id = ANY (?) AND f.etat_validation = 'VALIDEE'
+            """;
+
     private static final String FICHE_PAR_ID = "SELECT " + COLONNES_FICHE
             + " FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id WHERE f.id = ?";
 
@@ -77,16 +101,27 @@ public class FichesEnBase implements FichesReglementaires {
 
     /** Fiches visibles du compte selon les critères, des plus récentes aux plus anciennes publications. */
     public List<FicheAnalyse> lister(UUID compte, Criteres criteres) {
-        return base.executer(new Contexte(compte, null, null), connexion -> lister(connexion, criteres, false));
+        return base.executer(new Contexte(compte, null, null), connexion -> lister(connexion, criteres));
     }
 
     /**
-     * Calendrier des entrées en vigueur (REG-07) : fiches validées, visibles du compte, dont la date
-     * d'effet est comprise entre les bornes, dans l'ordre chronologique.
+     * Page du calendrier des entrées en vigueur (REG-07, REG-11) : fiches validées, visibles du compte, dont la date
+     * d'effet est comprise entre les bornes, dans l'ordre chronologique puis de la référence du texte, avec leur nombre
+     * exact compté par la base.
      */
-    public List<FicheAnalyse> calendrier(UUID compte, UUID espace, LocalDate depuis, LocalDate jusqua) {
-        Criteres criteres = new Criteres(espace, null, "VALIDEE", depuis, jusqua, LIMITE_MAX);
-        return base.executer(new Contexte(compte, null, null), connexion -> lister(connexion, criteres, true));
+    public Page<FicheAnalyse> calendrier(UUID compte, UUID espace, LocalDate depuis, LocalDate jusqua, Pagination pagination) {
+        Criteres criteres = new Criteres(espace, null, "VALIDEE", depuis, jusqua, pagination.taille());
+        return base.executer(new Contexte(compte, null, null), connexion -> {
+            List<Object> valeurs = valeursDuFiltre(criteres);
+            long total = Jdbc.unique(connexion, "SELECT count(*)" + FILTRE + DATES, Jdbc.parametres(valeurs.toArray()),
+                    resultat -> resultat.getLong(1)).orElse(0L);
+            valeurs.add(pagination.taille());
+            valeurs.add(pagination.decalage());
+            List<FicheAnalyse> lues = Jdbc.lister(connexion, "SELECT " + COLONNES_FICHE + FILTRE + DATES
+                    + " ORDER BY f.date_effet, t.identifiant, f.id LIMIT ? OFFSET ?", Jdbc.parametres(valeurs.toArray()),
+                    resultat -> fiche(resultat, List.of(), List.of()));
+            return Page.depuis(completer(connexion, lues, false), pagination, total);
+        });
     }
 
     /** Fiche visible du compte, avec son historique. */
@@ -112,7 +147,7 @@ public class FichesEnBase implements FichesReglementaires {
         List<FicheAnalyse> visibles = base.executer(new Contexte(compte, null, null), connexion -> {
             List<FicheAnalyse> toutes = new ArrayList<>();
             for (UUID espace : espaces) {
-                toutes.addAll(lister(connexion, new Criteres(espace, domaine.orElse(null), "VALIDEE", null, null, LIMITE_MAX), false));
+                toutes.addAll(lister(connexion, new Criteres(espace, domaine.orElse(null), "VALIDEE", null, null, LIMITE_MAX)));
             }
             return toutes;
         });
@@ -120,12 +155,55 @@ public class FichesEnBase implements FichesReglementaires {
                 .sorted(java.util.Comparator.comparing((FicheAnalyse analyse) -> analyse.texte().datePublication()).reversed()
                         .thenComparing(analyse -> analyse.texte().identifiant()))
                 .limit(LIMITE_MAX)
-                .map(analyse -> new Fiche(analyse.id(), analyse.espaceId(),
-                        analyse.domaines().stream().map(FicheAnalyse.DomaineRattache::code).toList(),
-                        Etat.valueOf(analyse.etatValidation()), analyse.texte().titre(), analyse.texte().identifiant(),
-                        analyse.texte().nor(), analyse.resume(), analyse.texte().datePublication(), analyse.dateEffet(), "JORF",
-                        analyse.texte().lienPublie(), analyse.mentionIa(), analyse.mentionSource()))
+                .map(FichesEnBase::versFiche)
                 .toList();
+    }
+
+    @Override
+    public List<FicheDatee> premieres(UUID compte, Set<UUID> espaces, long nombre) {
+        if (espaces.isEmpty() || nombre < 1) {
+            return List.of();
+        }
+        return base.executer(new Contexte(compte, null, null), connexion -> Jdbc.lister(connexion,
+                "SELECT f.id, f.espace_id, t.date_publication" + VALIDEES_DES_ESPACES
+                        + " ORDER BY t.date_publication DESC, f.id LIMIT ?",
+                Jdbc.parametres(new Jdbc.Tableau("uuid", espaces), nombre),
+                resultat -> new FicheDatee(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class),
+                        resultat.getObject(3, LocalDate.class))));
+    }
+
+    @Override
+    public long compter(UUID compte, Set<UUID> espaces) {
+        if (espaces.isEmpty()) {
+            return 0;
+        }
+        return base.executer(new Contexte(compte, null, null), connexion -> Jdbc.unique(connexion,
+                "SELECT count(*)" + VALIDEES_DES_ESPACES, Jdbc.parametres(new Jdbc.Tableau("uuid", espaces)),
+                resultat -> resultat.getLong(1)).orElse(0L));
+    }
+
+    @Override
+    public Map<UUID, Fiche> designees(UUID compte, Collection<UUID> ids) {
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        List<FicheAnalyse> lues = base.executer(new Contexte(compte, null, null), connexion -> completer(connexion,
+                Jdbc.lister(connexion, "SELECT " + COLONNES_FICHE + """
+                         FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id
+                        WHERE f.id = ANY (?) AND f.etat_validation = 'VALIDEE'
+                        """, Jdbc.parametres(new Jdbc.Tableau("uuid", new LinkedHashSet<>(ids))),
+                        resultat -> fiche(resultat, List.of(), List.of())), false));
+        Map<UUID, Fiche> fiches = new LinkedHashMap<>();
+        lues.forEach(analyse -> fiches.put(analyse.id(), versFiche(analyse)));
+        return fiches;
+    }
+
+    private static Fiche versFiche(FicheAnalyse analyse) {
+        return new Fiche(analyse.id(), analyse.espaceId(),
+                analyse.domaines().stream().map(FicheAnalyse.DomaineRattache::code).toList(),
+                Etat.valueOf(analyse.etatValidation()), analyse.texte().titre(), analyse.texte().identifiant(),
+                analyse.texte().nor(), analyse.resume(), analyse.texte().datePublication(), analyse.dateEffet(), "JORF",
+                analyse.texte().lienPublie(), analyse.mentionIa(), analyse.mentionSource());
     }
 
     @Override
@@ -141,21 +219,19 @@ public class FichesEnBase implements FichesReglementaires {
 
     // ------------------------------------------------------------------ lecture commune
 
-    List<FicheAnalyse> lister(Connection connexion, Criteres criteres, boolean chronologique) {
-        String sql = "SELECT " + COLONNES_FICHE + """
-                 FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id
-                WHERE (CAST(? AS uuid) IS NULL OR f.espace_id = ?)
-                  AND (CAST(? AS varchar) IS NULL OR f.etat_validation = ?)
-                  AND (CAST(? AS varchar) IS NULL OR EXISTS (SELECT 1 FROM fiche_domaine fd
-                                                       WHERE fd.fiche_id = f.id AND fd.domaine = ?))
-                  AND (CAST(? AS date) IS NULL OR f.date_effet >= ?)
-                  AND (CAST(? AS date) IS NULL OR f.date_effet <= ?)
-                """ + (chronologique ? " AND f.date_effet IS NOT NULL ORDER BY f.date_effet, t.identifiant"
-                        : " ORDER BY t.date_publication DESC, t.identifiant") + " LIMIT ?";
-        Jdbc.Liaison liaison = Jdbc.parametres(criteres.espace(), criteres.espace(), criteres.etatValidation(),
-                criteres.etatValidation(), criteres.domaine(), criteres.domaine(), criteres.effetDepuis(), criteres.effetDepuis(),
-                criteres.effetJusqua(), criteres.effetJusqua(), Math.max(1, Math.min(LIMITE_MAX, criteres.limite())));
-        return completer(connexion, Jdbc.lister(connexion, sql, liaison, resultat -> fiche(resultat, List.of(), List.of())), false);
+    List<FicheAnalyse> lister(Connection connexion, Criteres criteres) {
+        List<Object> valeurs = valeursDuFiltre(criteres);
+        valeurs.add(Math.max(1, Math.min(LIMITE_MAX, criteres.limite())));
+        String sql = "SELECT " + COLONNES_FICHE + FILTRE + " ORDER BY t.date_publication DESC, t.identifiant LIMIT ?";
+        return completer(connexion, Jdbc.lister(connexion, sql, Jdbc.parametres(valeurs.toArray()),
+                resultat -> fiche(resultat, List.of(), List.of())), false);
+    }
+
+    /** Valeurs liées aux paramètres de {@link #FILTRE}, dans leur ordre. */
+    private static List<Object> valeursDuFiltre(Criteres criteres) {
+        return new ArrayList<>(Arrays.asList(criteres.espace(), criteres.espace(), criteres.etatValidation(),
+                criteres.etatValidation(), criteres.domaine(), criteres.domaine(), criteres.effetDepuis(),
+                criteres.effetDepuis(), criteres.effetJusqua(), criteres.effetJusqua()));
     }
 
     Optional<FicheAnalyse> lire(Connection connexion, UUID id, boolean avecHistorique) {

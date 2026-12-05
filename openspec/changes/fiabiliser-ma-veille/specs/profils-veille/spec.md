@@ -4,7 +4,7 @@
 
 ### Requirement: PRF-07 Restitution de « Ma veille » dans la cible de latence
 Le système DOIT (MUST) restituer `GET /api/v1/me/veille` avec un p95 inférieur à 500 ms, mesuré par la campagne de performance, y compris pour le membre d'un petit espace dans une table d'impacts volumineuse et avec des abonnements `PERSONAL`, sans modifier le contenu restitué (PRF-02, PRF-05).
-Source : décisions K2 et K3 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-05 ; PERF-01 ; AUD-PER-06, AUD-PER-26, AUD-PER-43. Statut : [PROPOSITION].
+Source : décisions K2 et K3 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-05 ; PERF-01 ; AUD-PER-06, AUD-PER-26, AUD-PER-43 ; porteur, 2026-12-05 (Q-1). Statut : [PROPOSITION].
 
 #### Scenario: PRF-07-S1 Ma veille dans la cible avec le jeu de référence
 - **GIVEN** la pile de test locale chargée du jeu de référence : un espace de 20 projets de 100 composants, 1 000 avis et 20 000 impacts
@@ -30,6 +30,7 @@ Source : décisions K2 et K3 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-
 - **WHEN** la campagne de performance appelle `GET /api/v1/me/veille` en page 0 puis en page profonde, de taille 50 et de taille 200
 - **THEN** le rapport indique pour chaque opération un p95 inférieur à 500 ms
 - **AND** chaque élément porte l'extrait de PRF-11-S7, identique à celui d'un texte court de même début
+- **AND** l'extrait est coupé dans le texte réduit enregistré avec l'avis, sans analyse du texte de la source à la consultation
 
 ### Requirement: PRF-10 Total exact de « Ma veille », sans troncature silencieuse
 Le système DOIT (MUST) rendre dans `total` de « Ma veille » le nombre exact d'éléments de l'union (PRF-02, abonnements `PERSONAL`) et rendre chacun atteignable par pagination ; il NE DOIT PAS (MUST NOT) omettre un avis ou une fiche réglementaire au-delà d'un nombre fixe d'impacts ou de fiches lus.

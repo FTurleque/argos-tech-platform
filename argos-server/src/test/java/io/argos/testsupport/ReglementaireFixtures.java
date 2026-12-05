@@ -215,6 +215,61 @@ public class ReglementaireFixtures {
                 });
     }
 
+    /**
+     * Série de textes officiels, chacun avec sa fiche pour l'espace, rattachée au domaine, en trois instructions
+     * ensemblistes. Le texte de rang {@code n} (de 1 à {@code serie.nombre()}) porte l'identifiant
+     * {@code JORFTEXT<serie.bloc()><n sur 8 chiffres>}, est publié {@code n} jours avant {@code serie.publication()} et
+     * entre en vigueur {@code n} jours après {@code serie.effet()}.
+     */
+    public void serie(UUID espace, String domaine, String etatValidation, Serie serie) {
+        boolean decidee = !"EN_ATTENTE_VALIDATION".equals(etatValidation);
+        executer("""
+                INSERT INTO texte_officiel (id, identifiant, source, nature, nor, titre, date_publication, date_effet,
+                    motif_date_effet, archive, collecte_le)
+                SELECT gen_random_uuid(), 'JORFTEXT' || ? || lpad(rang::text, 8, '0'), 'JORF', 'DECRET', 'TEST2600001D',
+                       'Décret de série ' || rang, CAST(? AS date) - rang, CAST(? AS date) + rang, 'test', 'test', now()
+                FROM generate_series(1, ?) AS rang
+                """, requete -> {
+            requete.setString(1, serie.bloc());
+            requete.setDate(2, Date.valueOf(serie.publication()));
+            requete.setDate(3, Date.valueOf(serie.effet()));
+            requete.setInt(4, serie.nombre());
+        });
+        executer("""
+                INSERT INTO fiche_reglementaire (id, texte_id, espace_id, etat_validation, etat_suivi, resume, resume_origine,
+                    date_effet, date_effet_origine, decide_par, decide_le, cree_le, modifie_le)
+                SELECT gen_random_uuid(), t.id, ?, ?, ?, 'Résumé de série', 'EXPERT', t.date_effet, 'TEXTE', ?, ?, now(), now()
+                FROM texte_officiel t WHERE t.identifiant LIKE 'JORFTEXT' || ? || '%'
+                """, requete -> {
+            requete.setObject(1, espace);
+            requete.setString(2, etatValidation);
+            requete.setString(3, "VALIDEE".equals(etatValidation) ? "EN_ANALYSE" : "NOUVEAU");
+            requete.setObject(4, decidee ? serie.decidePar() : null);
+            requete.setTimestamp(5, decidee ? Timestamp.from(Instant.now()) : null);
+            requete.setString(6, serie.bloc());
+        });
+        executer("""
+                INSERT INTO fiche_domaine (fiche_id, espace_id, domaine, origine, motif)
+                SELECT f.id, f.espace_id, ?, 'REGLE', 'test' FROM fiche_reglementaire f
+                JOIN texte_officiel t ON t.id = f.texte_id WHERE t.identifiant LIKE 'JORFTEXT' || ? || '%'
+                """, requete -> {
+            requete.setString(1, domaine);
+            requete.setString(2, serie.bloc());
+        });
+    }
+
+    /**
+     * Paramètres d'une série de fiches.
+     *
+     * @param bloc        quatre chiffres qui distinguent la série des autres textes
+     * @param nombre      nombre de textes et de fiches
+     * @param publication date de publication du texte de rang 0 (les suivants sont plus anciens)
+     * @param effet       date d'effet du texte de rang 0 (les suivants sont plus lointains)
+     * @param decidePar   compte qui a validé ou rejeté les fiches, ignoré pour une fiche en attente
+     */
+    public record Serie(String bloc, int nombre, LocalDate publication, LocalDate effet, UUID decidePar) {
+    }
+
     @FunctionalInterface
     interface Parametrage {
         void appliquer(PreparedStatement requete) throws SQLException;
