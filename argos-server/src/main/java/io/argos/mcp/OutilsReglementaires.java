@@ -33,10 +33,17 @@ public class OutilsReglementaires {
     private static final String AVIS_PAR_DEFAUT =
             "Les fiches informent ; elles ne constituent pas un avis juridique (ADR-0018).";
 
-    /** Fiche réglementaire validée, avec la mention de sa validation par l'expert métier (PRF-06-S2). */
+    /**
+     * Fiche réglementaire validée, avec la mention de sa validation par l'expert métier (PRF-06-S2).
+     *
+     * @param mentionIa       « produit par l'IA » quand le résumé vient du modèle (IAG-05), absente sinon
+     * @param sourcesResumeIa adresses des textes officiels sur lesquels s'appuie le résumé du modèle (IAG-05),
+     *                        vide quand le résumé ne vient pas du modèle
+     */
     public record FicheReglementaire(UUID ficheId, UUID espaceId, String domaine, List<String> domaines,
             String referenceOfficielle, String nor, String publication, String effet, String source, String lienOfficiel,
-            String resumeValide, String mentionValidation, TexteExterne titreOfficiel) {
+            String resumeValide, String mentionValidation, String mentionIa, List<String> sourcesResumeIa,
+            TexteExterne titreOfficiel) {
     }
 
     /** Réponse de {@code get_regulatory_changes}. */
@@ -60,7 +67,8 @@ public class OutilsReglementaires {
                     destructiveHint = false, idempotentHint = true, openWorldHint = false),
             description = "Évolutions réglementaires des domaines métier des espaces de l'utilisateur : uniquement des"
                     + " fiches validées par un expert métier, avec dates de publication et d'entrée en vigueur. Ces fiches"
-                    + " informent et ne constituent pas un avis juridique." + AVERTISSEMENT)
+                    + " informent et ne constituent pas un avis juridique. Un résumé produit par le modèle porte la"
+                    + " mention « produit par l'IA » et ses sources." + AVERTISSEMENT)
     public ChangementsReglementaires getRegulatoryChanges(
             @ToolArg(name = "domain", description = "Domaine métier, facultatif.", required = false) String domaine,
             @ToolArg(name = "limit", description = "Nombre maximal de fiches (1 à 100, 20 par défaut).", required = false) Integer limite) {
@@ -73,14 +81,22 @@ public class OutilsReglementaires {
                     .filter(fiche -> fiche.etat() == FichesReglementaires.Etat.VALIDEE)
                     .filter(fiche -> appelant.memberOf(fiche.espaceId()))
                     .limit(nombreMax)
-                    .map(fiche -> new FicheReglementaire(fiche.id(), fiche.espaceId(),
-                            domaineRetenu.orElse(fiche.domaines().isEmpty() ? null : fiche.domaines().get(0)), fiche.domaines(),
-                            fiche.referenceOfficielle(), fiche.nor(), fiche.publication() == null ? null : fiche.publication().toString(),
-                            fiche.effet() == null ? "date à confirmer" : fiche.effet().toString(), fiche.source(), fiche.lienOfficiel(),
-                            fiche.resume(), FicheAnalyse.MENTION_VALIDEE, balisage.baliser(fiche.source(), fiche.titreOfficiel())))
+                    .map(fiche -> restituer(fiche, domaineRetenu))
                     .toList();
             return new ChangementsReglementaires(validees.size(), gardeFous(), validees);
         });
+    }
+
+    /** Fiche validée telle que l'outil la rend, sous le domaine demandé ou, à défaut, son premier domaine. */
+    private FicheReglementaire restituer(FichesReglementaires.Fiche fiche, Optional<String> domaineRetenu) {
+        String mentionIa = fiche.resume() == null ? null : fiche.mentionIa();
+        return new FicheReglementaire(fiche.id(), fiche.espaceId(),
+                domaineRetenu.orElse(fiche.domaines().isEmpty() ? null : fiche.domaines().get(0)), fiche.domaines(),
+                fiche.referenceOfficielle(), fiche.nor(), fiche.publication() == null ? null : fiche.publication().toString(),
+                fiche.effet() == null ? "date à confirmer" : fiche.effet().toString(), fiche.source(), fiche.lienOfficiel(),
+                fiche.resume(), FicheAnalyse.MENTION_VALIDEE, mentionIa,
+                mentionIa == null ? List.of() : List.of(fiche.lienOfficiel()),
+                balisage.baliser(fiche.source(), fiche.titreOfficiel()));
     }
 
     /** Textes des garde-fous du profil, ou textes par défaut s'il n'est pas publié. */

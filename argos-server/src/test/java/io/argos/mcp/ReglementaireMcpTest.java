@@ -2,6 +2,7 @@ package io.argos.mcp;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.LocalDate;
@@ -14,6 +15,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.aigateway.ReponseIa;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Mcp;
 import io.argos.testsupport.ReglementaireFixtures;
@@ -106,5 +108,38 @@ class ReglementaireMcpTest {
         ExtractableResponse<Response> reponse = Mcp.appeler("oscar", "get_regulatory_changes", Map.of());
         assertEquals(1, (int) reponse.path("result.structuredContent.nombre"), reponse.asString());
         assertEquals("JORFTEXT000099300001", reponse.path("result.structuredContent.fiches[0].referenceOfficielle"));
+    }
+
+    /** IAG-05-S1 : par MCP, un résumé produit par le modèle porte la mention et la liste de ses sources. */
+    @Test
+    void iag05S1ResumeIaParMcpPorteLaMentionEtSesSources() {
+        reg.origineResume(fiche(espace, "JORFTEXT000099400001", "VALIDEE"), "IA");
+
+        ExtractableResponse<Response> reponse = Mcp.appeler("oscar", "get_regulatory_changes", Map.of());
+        String base = "result.structuredContent.fiches[0].";
+        assertEquals(ReponseIa.MENTION, reponse.path(base + "mentionIa"), reponse.asString());
+        assertEquals(List.of("https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000099400001"),
+                reponse.path(base + "sourcesResumeIa"), reponse.asString());
+    }
+
+    /** Un résumé rédigé par l'expert ne porte ni mention IA ni sources du modèle. */
+    @Test
+    void resumeDeLExpertSansMentionIa() {
+        fiche(espace, "JORFTEXT000099400002", "VALIDEE");
+
+        ExtractableResponse<Response> reponse = Mcp.appeler("oscar", "get_regulatory_changes", Map.of());
+        String base = "result.structuredContent.fiches[0].";
+        assertEquals(1, (int) reponse.path("result.structuredContent.nombre"), reponse.asString());
+        assertNull(reponse.path(base + "mentionIa"), reponse.asString());
+        assertEquals(List.of(), reponse.path(base + "sourcesResumeIa"), reponse.asString());
+    }
+
+    /** Contrat MCP : le schéma de sortie publie la mention IA et les sources du résumé. */
+    @Test
+    void contratMcpMentionIaEtSources() {
+        List<Map<String, Object>> outils = Mcp.lister("oscar").path("result.tools");
+        String schema = String.valueOf(outils.stream().filter(outil -> "get_regulatory_changes".equals(outil.get("name")))
+                .findFirst().orElseThrow().get("outputSchema"));
+        assertTrue(schema.contains("mentionIa") && schema.contains("sourcesResumeIa"), schema);
     }
 }
