@@ -1,5 +1,6 @@
 package io.argos.observabilite;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -26,6 +27,49 @@ class ErreursImprevuesTest {
     private static final String UNITE = "unité d'essai";
 
     private final ErreursImprevues imprevues = new ErreursImprevues();
+
+    /** EXP-28 : une erreur déjà journalisée n'est citée que par son type, sans pile. */
+    @Test
+    void erreurDejaJournaliseeCiteeSansPile() {
+        IllegalArgumentException erreur = new IllegalArgumentException("erreur déjà journalisée");
+        ErreursImprevues.signalerJournalisee(erreur);
+
+        try (JournalCapture journal = JournalCapture.demarrer()) {
+            ErreursImprevues.journaliser(LOG, erreur, "traitement %s en échec", "déjà journalisé");
+
+            assertTrue(journal.contient("traitement déjà journalisé en échec : " + IllegalArgumentException.class.getName()),
+                    journal.texte());
+            assertFalse(journal.erreurs().contains(erreur), "sans pile");
+        }
+    }
+
+    /**
+     * EXP-28 : une erreur non journalisée l'est avec sa pile et sa cause ; ses erreurs supprimées déjà journalisées ne
+     * sont citées que par leur type.
+     */
+    @Test
+    void erreurSupprimeeDejaJournaliseeNonReimprimee() {
+        IllegalStateException cause = new IllegalStateException("cause portée");
+        IllegalArgumentException erreur = new IllegalArgumentException("erreur portée", cause);
+        UnsupportedOperationException supprimeeJournalisee = new UnsupportedOperationException("supprimée journalisée");
+        ErreursImprevues.signalerJournalisee(supprimeeJournalisee);
+        IllegalStateException supprimeeNouvelle = new IllegalStateException("supprimée nouvelle");
+        erreur.addSuppressed(supprimeeJournalisee);
+        erreur.addSuppressed(supprimeeNouvelle);
+
+        try (JournalCapture journal = JournalCapture.demarrer()) {
+            ErreursImprevues.journaliser(LOG, erreur, "traitement %s en échec", "porteur");
+
+            Throwable ecrite = journal.erreurs().stream()
+                    .filter(journalisee -> journalisee.getMessage().contains("erreur portée")).findFirst().orElseThrow();
+            assertEquals(erreur.toString(), ecrite.getMessage());
+            assertSame(cause, ecrite.getCause());
+            assertArrayEquals(erreur.getStackTrace(), ecrite.getStackTrace());
+            assertEquals(List.of(supprimeeNouvelle), List.of(ecrite.getSuppressed()));
+            assertTrue(journal.contient("traitement porteur en échec (erreurs supprimées déjà journalisées : "
+                    + UnsupportedOperationException.class.getName() + ")"), journal.texte());
+        }
+    }
 
     @Test
     void uniteReussieSansEchecCompte() {

@@ -28,10 +28,12 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import jakarta.inject.Inject;
 
@@ -40,6 +42,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.commun.ErreurBase;
+import io.argos.commun.Jdbc;
+import io.argos.testsupport.Pannes;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.ArtisteFixtures;
 import io.argos.testsupport.StubServer;
@@ -85,6 +89,9 @@ class ProfilArtisteTest {
 
     @Inject
     LecteurFlux lecteurFlux;
+
+    @Inject
+    Jdbc jdbc;
 
     @Inject
     CollecteWeb collecteWeb;
@@ -452,6 +459,58 @@ class ProfilArtisteTest {
         BilanPassage<CollecteOpportunites.Rapport> suivant = opportunites.collecter("artiste", Instant.now());
 
         assertEquals(List.of("ACTIVE", "ACTIVE"), suivant.resultats().stream().map(CollecteOpportunites.Rapport::etat).toList());
+    }
+
+    /**
+     * EXP-24-S4 : une base injoignable pendant la collecte de la première source (lecture puis écriture de son état)
+     * la compte en échec sans retenir d'erreur ; la source suivante est collectée.
+     */
+    @Test
+    void exp24S4SourceEnPanneCompteeEnEchecSansErreurRetenue() {
+        fluxVerifie("en-panne", "A");
+        String saine = fluxVerifie("saine", "B");
+        AtomicBoolean baseEnPanne = new AtomicBoolean();
+        LecteurFlux lecteurReel = Substitution.reel(lecteurFlux);
+        LecteurFlux lecteurEnPanne = new LecteurFlux() {
+            @Override
+            public Flux lire(byte[] contenu) {
+                baseEnPanne.set(new String(contenu, StandardCharsets.UTF_8).contains("Appels en-panne"));
+                if (baseEnPanne.get()) {
+                    throw Pannes.baseInjoignable();
+                }
+                return lecteurReel.lire(contenu);
+            }
+        };
+        Jdbc jdbcReel = Substitution.reel(jdbc);
+        Jdbc jdbcEnPanne = new Jdbc() {
+            @Override
+            public int modifier(String sql, Liaison liaison) {
+                if (baseEnPanne.get()) {
+                    throw Pannes.baseInjoignable();
+                }
+                return jdbcReel.modifier(sql, liaison);
+            }
+
+            @Override
+            public <T> Optional<T> unique(String sql, Liaison liaison, Lecture<T> lecture) {
+                return jdbcReel.unique(sql, liaison, lecture);
+            }
+
+            @Override
+            public <T> List<T> lister(String sql, Liaison liaison, Lecture<T> lecture) {
+                return jdbcReel.lister(sql, liaison, lecture);
+            }
+        };
+
+        try (Substitution lecteur = Substitution.remplacer(opportunites, "lecteurFlux", lecteurEnPanne);
+                Substitution ecritures = Substitution.remplacer(opportunites, "jdbc", jdbcEnPanne)) {
+            BilanPassage<CollecteOpportunites.Rapport> bilan = opportunites.collecter("artiste", Instant.now());
+
+            assertEquals(List.of("EN_ERREUR", "ACTIVE"),
+                    bilan.resultats().stream().map(CollecteOpportunites.Rapport::etat).toList());
+            assertEquals(List.of(), bilan.erreursImprevues());
+        }
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM opportunite WHERE source_id = '" + saine + "'"));
     }
 
     // ------------------------------------------------------------------ place d'analyse partagée (R-19)

@@ -4,6 +4,7 @@ import static io.restassured.RestAssured.given;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -17,6 +18,7 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -25,6 +27,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Predicate;
 import java.util.stream.Collectors;
 
+import jakarta.enterprise.event.Event;
 import jakarta.inject.Inject;
 
 import org.awaitility.Awaitility;
@@ -34,7 +37,14 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.execution.PublicationAsynchrone;
+import io.argos.ingestion.LancementSynchronisation;
+import io.argos.ingestion.SourceSynchronizer;
+import io.argos.observabilite.ObservateurEssai.EvenementEssai;
 import io.argos.testsupport.Api;
+import io.micrometer.core.instrument.Counter;
+import io.micrometer.core.instrument.MeterRegistry;
+import io.argos.testsupport.Substitution;
 import io.quarkus.test.junit.QuarkusTest;
 import io.quarkus.test.junit.TestProfile;
 import org.jboss.logging.Logger;
@@ -58,6 +68,18 @@ class JournauxJsonTest {
 
     @Inject
     TacheEssai tache;
+
+    @Inject
+    LancementSynchronisation lancement;
+
+    @Inject
+    PublicationAsynchrone publication;
+
+    @Inject
+    Event<EvenementEssai> evenementEssai;
+
+    @Inject
+    MeterRegistry registre;
 
     @Test
     void exp13S1EvenementsDUneRequeteCorreles() throws InterruptedException, ExecutionException {
@@ -135,6 +157,95 @@ class JournauxJsonTest {
                 && ligne.path("message").asText().contains(IllegalStateException.class.getName()));
         assertFalse(echecs.isEmpty(), "échec de l'exécution journalisé avec le type de l'erreur");
         echecs.forEach(evenement -> assertFalse(evenement.has("exception"), "sans pile : " + evenement));
+    }
+
+    /**
+     * EXP-28-S1 : l'erreur imprévue d'une synchronisation de fond, déjà journalisée par le synchroniseur, garde sa seule
+     * pile ; l'échec du traitement de fond porte la source et le type de l'erreur, sans pile.
+     */
+    @Test
+    void exp28S1SynchronisationDeFondJournaliseeUneSeuleFois() {
+        String marqueur = "marqueur-" + UUID.randomUUID();
+        SourceSynchronizer synchroniseurEnErreur = new SourceSynchronizer() {
+            @Override
+            public SyncReport poursuivre(String sourceId, UUID runId) {
+                IllegalArgumentException imprevue = new IllegalArgumentException(marqueur);
+                Logger.getLogger(JournauxJsonTest.class).errorf(imprevue, "synchronisation %s en échec", sourceId);
+                ErreursImprevues.signalerJournalisee(imprevue);
+                throw imprevue;
+            }
+        };
+
+        try (Substitution substitution = Substitution.remplacer(lancement, "synchronizer", synchroniseurEnErreur)) {
+            assertTrue(lancement.poursuivreEnFond(marqueur, UUID.randomUUID()), "traitement de fond accepté");
+            List<JsonNode> echecs = attendreEvenements(ligne -> ligne.path("message").asText()
+                    .startsWith("synchronisation de fond de la source " + marqueur), 1);
+            echecs.forEach(evenement -> assertFalse(evenement.has("exception"), "sans pile : " + evenement));
+            assertTrue(echecs.get(0).path("message").asText().contains(IllegalArgumentException.class.getName()),
+                    "type de l'erreur : " + echecs.get(0));
+        }
+
+        List<JsonNode> piles = evenements(ligne -> ligne.path("exception").toString().contains(marqueur));
+        assertEquals(1, piles.size(), "une seule pile : " + piles);
+    }
+
+    /**
+     * EXP-28-S2 : un observateur asynchrone dont deux unités échouent (journalisées par sa frontière, la seconde en
+     * erreur supprimée de la première) laisse chaque pile une seule fois ; l'échec de l'événement n'en a pas.
+     */
+    @Test
+    void exp28S2ObservateurADeuxUnitesEnErreurJournaliseUneFoisChaquePile() {
+        String premier = "marqueur-" + UUID.randomUUID();
+        String second = "marqueur-" + UUID.randomUUID();
+        Logger journal = Logger.getLogger(JournauxJsonTest.class);
+        double echecsAvant = echecsDeLEvenementEssai();
+
+        publierEtAttendreLEchec(() -> {
+            ErreursImprevues imprevues = new ErreursImprevues();
+            imprevues.isolerHorsTransaction(journal, "unité " + premier, () -> {
+                throw new IllegalArgumentException(premier);
+            });
+            imprevues.isolerHorsTransaction(journal, "unité " + second, () -> {
+                throw new IllegalArgumentException(second);
+            });
+            imprevues.relancer();
+        });
+
+        assertEquals(1, evenements(ligne -> ligne.path("exception").toString().contains(premier)).size(), "première pile");
+        assertEquals(1, evenements(ligne -> ligne.path("exception").toString().contains(second)).size(), "seconde pile");
+        List<JsonNode> echecs = evenements(ligne -> ligne.path("message").asText()
+                .startsWith("observateur asynchrone de l'événement " + EvenementEssai.class.getSimpleName())
+                && ligne.path("message").asText().contains(IllegalArgumentException.class.getName())
+                && !ligne.has("exception"));
+        assertFalse(echecs.isEmpty(), "échec de l'événement journalisé avec le type de l'erreur, sans pile");
+        assertEquals(echecsAvant + 1, echecsDeLEvenementEssai(), "échec compté une fois");
+    }
+
+    /** Valeur du compteur des échecs asynchrones de l'événement d'essai (zéro tant qu'aucun n'est compté). */
+    private double echecsDeLEvenementEssai() {
+        Counter compteur = registre.find("argos.evenements.asynchrones.echecs")
+                .tag("evenement", EvenementEssai.class.getSimpleName()).counter();
+        return compteur == null ? 0 : compteur.count();
+    }
+
+    /** EXP-28-S3 : l'erreur imprévue d'un observateur asynchrone sans frontière est journalisée une fois avec sa pile. */
+    @Test
+    void exp28S3ObservateurSansFrontiereJournaliseUneFoisSaPile() {
+        String marqueur = "marqueur-" + UUID.randomUUID();
+
+        publierEtAttendreLEchec(() -> {
+            throw new IllegalArgumentException(marqueur);
+        });
+
+        List<JsonNode> piles = evenements(ligne -> ligne.path("exception").toString().contains(marqueur));
+        assertEquals(1, piles.size(), "une seule pile : " + piles);
+        assertTrue(piles.get(0).path("message").asText().contains(EvenementEssai.class.getSimpleName()), "nom de l'événement");
+    }
+
+    /** Publie un événement d'essai dont l'observateur exécute {@code action}, puis attend la fin de son échec. */
+    private void publierEtAttendreLEchec(Runnable action) {
+        assertThrows(CompletionException.class,
+                () -> publication.publier(evenementEssai, new EvenementEssai(action)).toCompletableFuture().join());
     }
 
     /** Fait exécuter l'action par la prochaine échéance de la tâche d'essai, puis attend l'échéance qui la suit. */
