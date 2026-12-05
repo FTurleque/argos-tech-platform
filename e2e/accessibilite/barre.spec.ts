@@ -3,9 +3,10 @@
 // fermée, sans serveur ARGOS. Texte de chaque élément au repos, au survol et au focus ; bordure des boutons ;
 // contour de focus au clavier.
 import type { Locator } from '@playwright/test'
-import { rapportContraste, SEUILS } from '../../argos-ui/src/mises-en-page/contraste'
+import { SEUILS } from '../../argos-ui/src/mises-en-page/contraste'
 import { verifierClavier, verifierContrastes } from '../support/audit-accessibilite'
 import { expect, test } from '../support/fixtures'
+import { contrasteSurFonds } from '../support/mesures'
 
 const BARRE = '.topbar'
 
@@ -14,13 +15,6 @@ const SESSIONS = [
   { session: 'ouverte', commande: 'Se déconnecter', role: 'button', textesMin: 12 },
   { session: 'fermee', commande: 'Se connecter', role: 'link', textesMin: 10 },
 ] as const
-
-/** Couleur opaque calculée `rgb(r, g, b)`, au format `#rrggbb` attendu par `rapportContraste`. */
-function hexadecimal(couleur: string): string {
-  const correspondance = /^rgb\((\d+), (\d+), (\d+)\)$/.exec(couleur)
-  if (!correspondance) throw new Error(`couleur opaque attendue : ${couleur}`)
-  return `#${correspondance.slice(1).map((canal) => Number(canal).toString(16).padStart(2, '0')).join('')}`
-}
 
 /** La bordure d'un bouton est tracée et contrastée sur le fond de la barre. */
 async function verifierBordure(bouton: Locator, etat: string): Promise<void> {
@@ -35,7 +29,7 @@ async function verifierBordure(bouton: Locator, etat: string): Promise<void> {
   }, BARRE)
   expect(bordure.trace, `tracé de la bordure (${etat})`).not.toBe('none')
   expect(bordure.largeur, `épaisseur de la bordure (${etat})`).toBeGreaterThanOrEqual(1)
-  expect(rapportContraste(hexadecimal(bordure.couleur), hexadecimal(bordure.fond)), `contraste de la bordure (${etat})`)
+  expect(contrasteSurFonds(bordure.couleur, [bordure.fond]), `contraste de la bordure (${etat})`)
     .toBeGreaterThanOrEqual(SEUILS.composant)
 }
 

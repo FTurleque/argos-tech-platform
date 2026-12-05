@@ -2,10 +2,12 @@
 // WCAG 1.4.3) et état de l'élément qui a le focus, avec le contraste de son contour (RGAA 3.3, 10.7,
 // WCAG 1.4.11, 2.4.7). La zone est désignée par un sélecteur CSS (MISE_EN_PAGE pour la mise en page de la
 // veille). La page relève les styles calculés (fonctions « relever… », autonomes : sérialisées et exécutées
-// dans le navigateur) ; les couleurs se calculent dans Node. Partagées par le banc d'essai
-// (accessibilite/mises-en-page.spec.ts), les parcours sur la veille réelle (tests/veille.spec.ts) et l'audit des
-// écrans (support/audit-accessibilite.ts).
+// dans le navigateur) ; les couleurs se superposent dans Node, et le rapport de contraste et les seuils sont ceux
+// de argos-ui/src/mises-en-page/contraste.ts. Partagées par le banc d'essai (accessibilite/mises-en-page.spec.ts),
+// l'audit de la barre (accessibilite/barre.spec.ts), les parcours sur la veille réelle (tests/veille.spec.ts) et
+// l'audit des écrans (support/audit-accessibilite.ts).
 import type { Page } from '@playwright/test'
+import { arrondiInferieur, rapportContraste, SEUILS } from '../../argos-ui/src/mises-en-page/contraste'
 
 /** Sélecteur de la mise en page de la veille. */
 export const MISE_EN_PAGE = '[data-mise-en-page]'
@@ -13,9 +15,6 @@ export const MISE_EN_PAGE = '[data-mise-en-page]'
 /** Longueur, en caractères, des textes et des noms rapportés par les mesures. */
 export const LONGUEUR_NOM_MAX = 50
 
-/** Seuils de contraste d'un texte (WCAG 1.4.3). */
-const RAPPORT_TEXTE = 4.5
-const RAPPORT_GRAND_TEXTE = 3
 /** Corps, en pixels, à partir duquel un texte est grand : courant, ou gras. */
 const GRAND_CORPS = 24
 const GRAND_CORPS_GRAS = 18.66
@@ -71,18 +70,15 @@ function fondEffectif(fonds: string[]): Rgba {
   return visibles.reduceRight<Rgba>((dessous, dessus) => superposer(dessus, dessous), BLANC)
 }
 
-/** Luminance relative WCAG. */
-function luminance([rouge, vert, bleu]: Rgba): number {
-  const lineaire = (valeur: number) => {
-    const proportion = valeur / 255
-    return proportion <= 0.04045 ? proportion / 12.92 : ((proportion + 0.055) / 1.055) ** 2.4
-  }
-  return 0.2126 * lineaire(rouge) + 0.7152 * lineaire(vert) + 0.0722 * lineaire(bleu)
+/** Couleur au format `#rrggbb` attendu par `rapportContraste`, aux canaux entiers de l'écran. */
+function hexadecimal([rouge, vert, bleu]: Rgba): string {
+  return `#${[rouge, vert, bleu].map((canal) => Math.round(canal).toString(16).padStart(2, '0')).join('')}`
 }
 
-function rapport(premiere: Rgba, seconde: Rgba): number {
-  const [claire, sombre] = [luminance(premiere), luminance(seconde)].sort((gauche, droite) => droite - gauche)
-  return (claire + 0.05) / (sombre + 0.05)
+/** Contraste d'une couleur calculée sur le fond effectif des `fonds`, donnés de l'élément vers la racine. */
+export function contrasteSurFonds(couleur: string, fonds: string[]): number {
+  const fond = fondEffectif(fonds)
+  return rapportContraste(hexadecimal(superposer(lireCouleur(couleur), fond)), hexadecimal(fond))
 }
 
 /** Dans la page : styles calculés de chaque texte non vide de la zone. */
@@ -124,14 +120,13 @@ type ReleveTexte = ReturnType<typeof releverTextes>[number]
 
 function mesurerTexte(releve: ReleveTexte): MesureContraste {
   const grand = releve.corps >= GRAND_CORPS || (releve.graisse >= GRAISSE_GRASSE && releve.corps >= GRAND_CORPS_GRAS)
-  const fond = fondEffectif(releve.fonds)
   const [rouge, vert, bleu, alpha] = lireCouleur(releve.couleur)
   // L'opacité héritée atténue le texte sur son fond ; un composant inactif est exempté (WCAG 1.4.3).
-  const couleur = superposer([rouge, vert, bleu, alpha * (releve.inactif ? 1 : releve.opacite)], fond)
+  const couleur = `rgba(${rouge}, ${vert}, ${bleu}, ${alpha * (releve.inactif ? 1 : releve.opacite)})`
   return {
     texte: releve.texte.slice(0, LONGUEUR_NOM_MAX),
-    rapport: Math.floor(rapport(couleur, fond) * 100) / 100,
-    seuil: grand ? RAPPORT_GRAND_TEXTE : RAPPORT_TEXTE,
+    rapport: arrondiInferieur(contrasteSurFonds(couleur, releve.fonds)),
+    seuil: SEUILS[grand ? 'grand-texte' : 'texte'],
     decoratif: releve.decoratif,
   }
 }
@@ -167,10 +162,9 @@ export async function etatFocus(page: Page, selecteur: string): Promise<EtatFocu
   const releve = await page.evaluate(releverFocus, selecteur)
   if (!releve) return null
   const { contour, fonds, nom, ...etat } = releve
-  const fond = fondEffectif(fonds)
   return {
     ...etat,
     nom: nom.replace(/\s+/g, ' ').trim().slice(0, LONGUEUR_NOM_MAX),
-    contraste: rapport(superposer(lireCouleur(contour), fond), fond),
+    contraste: contrasteSurFonds(contour, fonds),
   }
 }
