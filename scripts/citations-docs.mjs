@@ -60,6 +60,22 @@ function cibleDe(tete) {
 const citationsDe = (ligne) => [...ligne.matchAll(/`([^`]+)`/g)].flatMap((code) => code[1].trim().split(/,\s*(?=#)/));
 
 /**
+ * Lecture d'une citation à la suite de la classe `precedente` : l'ancre qu'elle porte, ou null, et la classe que les
+ * citations suivantes prolongent.
+ */
+function lireCitation(brut, precedente) {
+  const diese = brut.indexOf('#');
+  if (diese < 0) {
+    const citee = CLASSE_SANS_ANCRE.test(brut) ? cibleDe(brut) : null;
+    return { ancre: null, derniere: citee ?? precedente };
+  }
+  if (COULEUR.test(brut)) return { ancre: null, derniere: precedente };
+  const cible = diese === 0 ? precedente : cibleDe(brut.slice(0, diese));
+  const forme = FORME_ANCRE_METHODE.exec(brut.slice(diese + 1));
+  return { ancre: cible && forme ? { ...cible, methode: forme[1] } : null, derniere: cible };
+}
+
+/**
  * Ancres de méthode d'une unité de lecture (ligne de tableau, item de liste, titre ou paragraphe) : rang de la ligne
  * dans l'unité (à partir de 0), cible et nom de méthode. « #methode », « #methode() », « #methode(String) » et
  * « #methode:12 » désignent la même méthode ; une ancre sans classe prolonge la dernière classe citée.
@@ -69,16 +85,9 @@ export function ancresDeMethodes(unite) {
   let derniere = null;
   unite.split('\n').forEach((ligne, rang) => {
     for (const brut of citationsDe(ligne)) {
-      const diese = brut.indexOf('#');
-      if (diese < 0) {
-        derniere = (CLASSE_SANS_ANCRE.test(brut) && cibleDe(brut)) || derniere;
-        continue;
-      }
-      if (COULEUR.test(brut)) continue;
-      const cible = diese === 0 ? derniere : cibleDe(brut.slice(0, diese));
-      const forme = FORME_ANCRE_METHODE.exec(brut.slice(diese + 1));
-      derniere = cible;
-      if (cible && forme) ancres.push({ rang, ...cible, methode: forme[1] });
+      const lue = lireCitation(brut, derniere);
+      derniere = lue.derniere;
+      if (lue.ancre) ancres.push({ rang, ...lue.ancre });
     }
   });
   return ancres;
