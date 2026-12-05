@@ -152,7 +152,7 @@ public class TraitementEnrichissements {
             return reporter(attente, maintenant, "sources indisponibles : " + String.join(", ", resultat.indisponibles()));
         }
         if (resultat.differeJusqua().isPresent()) {
-            file.differer(attente.signalId(), resultat.differeJusqua().get());
+            file.differer(attente, resultat.differeJusqua().get());
             return Issue.DIFFERE;
         }
         file.terminer(attente);
@@ -175,14 +175,21 @@ public class TraitementEnrichissements {
     private Issue reporter(SignalEnAttente attente, Instant maintenant, String motif) {
         int tentatives = attente.tentatives() + 1;
         if (tentatives >= tentativesMax) {
-            file.abandonner(attente, tentatives, maintenant, motif);
-            enricher.oublier(attente.signalId());
-            LOG.warnf("enrichissement du signal %s abandonné après %d tentatives (%s)", attente.signalId(), tentatives, motif);
-            return Issue.ABANDONNE;
+            return abandonner(attente, tentatives, maintenant, motif);
         }
         Duration delai = new DelaiCroissant(delaiInitial, delaiMax).apres(tentatives);
-        file.reporter(attente.signalId(), tentatives, maintenant.plus(delai), motif);
+        file.reporter(attente, tentatives, maintenant.plus(delai), motif);
         return Issue.REPORTE;
+    }
+
+    /** Marque le signal abandonné, sauf s'il a été demandé de nouveau pendant le passage : il reste alors échu. */
+    private Issue abandonner(SignalEnAttente attente, int tentatives, Instant maintenant, String motif) {
+        if (!file.abandonner(attente, tentatives, maintenant, motif)) {
+            return Issue.REPORTE;
+        }
+        enricher.oublier(attente.signalId());
+        LOG.warnf("enrichissement du signal %s abandonné après %d tentatives (%s)", attente.signalId(), tentatives, motif);
+        return Issue.ABANDONNE;
     }
 
     private void releverJauges(Instant maintenant) {

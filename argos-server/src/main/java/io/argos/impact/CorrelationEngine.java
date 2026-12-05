@@ -33,8 +33,8 @@ import io.argos.signal.SignalQueries;
 /**
  * Corrélation déterministe signal ↔ projets (DF-COR-2, ADR-0013).
  *
- * <p>L'enregistrement d'un signal le place dans la file de corrélation ({@link FileCorrelation}) : la synchronisation
- * n'attend pas sa corrélation (COR-14), faite par {@link TraitementCorrelations}.
+ * <p>L'enregistrement d'un signal le place dans la file de corrélation ({@link FileCorrelation}), dans la même
+ * transaction : la synchronisation n'attend pas sa corrélation (COR-14), faite par {@link TraitementCorrelations}.
  *
  * <p>Les impacts sont calculés et enregistrés dans une transaction propre, avant toute analyse complémentaire
  * (décision D3) : l'indisponibilité ou le plafond de l'IA ne peut pas les bloquer (COR-05). Le calcul et ses règles
@@ -89,14 +89,12 @@ public class CorrelationEngine {
     @ConfigProperty(name = "argos.correlation.taille-lot")
     int tailleLot;
 
-    /** Place le signal créé ou modifié dans la file de corrélation, après la validation de son enregistrement. */
-    void onSignalChanged(@Observes(during = TransactionPhase.AFTER_SUCCESS) SignalChanged event) {
-        try {
-            file.demander(event.signalId(), horloge.instant());
-        } catch (ErreurBase | QuarkusTransactionException erreur) {
-            LOG.errorf(erreur, "mise en file de la corrélation du signal %s en échec : elle attend sa prochaine modification",
-                    event.signalId());
-        }
+    /**
+     * Place le signal créé ou modifié dans la file de corrélation, dans la transaction de son enregistrement (COR-14,
+     * observateur synchrone admis par ADR-0039) : une inscription en échec fait échouer l'enregistrement.
+     */
+    void onSignalChanged(@Observes SignalChanged event) {
+        file.demander(event.signalId(), horloge.instant());
     }
 
     void onInventoryReplaced(@Observes(during = TransactionPhase.AFTER_SUCCESS) InventoryReplaced event) {

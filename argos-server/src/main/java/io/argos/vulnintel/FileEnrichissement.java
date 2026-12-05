@@ -17,7 +17,8 @@ import io.argos.signal.SignalQueries;
  * File persistante des signaux à enrichir (table {@code enrichissement_attente}, COL-04, COL-15, COL-17, ADR-0039) :
  * chaque opération est une transaction courte, jamais ouverte pendant un appel à une source secondaire. Seuls les
  * signaux porteurs d'un identifiant CVE y entrent. Un signal abandonné y garde sa ligne, hors des passages et du
- * rattrapage, jusqu'à une nouvelle demande.
+ * rattrapage, jusqu'à une nouvelle demande. Un report, un report sans tentative ou un abandon ne s'applique pas à un
+ * signal demandé de nouveau depuis sa lecture.
  */
 @ApplicationScoped
 public class FileEnrichissement {
@@ -85,33 +86,40 @@ public class FileEnrichissement {
                 Jdbc.parametres(attente.signalId(), Conversions.utc(attente.demandeLe())));
     }
 
-    /** Reporte le signal à {@code prochainEssai}, avec son nombre de tentatives et le motif. */
+    /**
+     * Reporte le signal à {@code prochainEssai}, avec son nombre de tentatives et le motif, sauf s'il a été demandé de
+     * nouveau depuis sa lecture : il reste alors échu pour le passage suivant.
+     */
     @Transactional
-    public void reporter(UUID signalId, int tentatives, Instant prochainEssai, String motif) {
+    public void reporter(SignalEnAttente attente, int tentatives, Instant prochainEssai, String motif) {
         jdbc.modifier("""
                 UPDATE enrichissement_attente SET tentatives = ?, prochain_essai_le = ?, derniere_erreur = ?
-                WHERE signal_id = ?
-                """, Jdbc.parametres(tentatives, Conversions.utc(prochainEssai), Conversions.couper(motif, MOTIF_MAX), signalId));
+                WHERE signal_id = ? AND demande_le = ?
+                """, Jdbc.parametres(tentatives, Conversions.utc(prochainEssai), Conversions.couper(motif, MOTIF_MAX),
+                attente.signalId(), Conversions.utc(attente.demandeLe())));
     }
 
-    /** Reporte à {@code prochainEssai}, sans compter de tentative, un signal dont une requête est différée. */
+    /**
+     * Reporte à {@code prochainEssai}, sans compter de tentative, un signal dont une requête est différée, sauf s'il a été
+     * demandé de nouveau depuis sa lecture : il reste alors échu pour le passage suivant.
+     */
     @Transactional
-    public void differer(UUID signalId, Instant prochainEssai) {
-        jdbc.modifier("UPDATE enrichissement_attente SET prochain_essai_le = ? WHERE signal_id = ?",
-                Jdbc.parametres(Conversions.utc(prochainEssai), signalId));
+    public void differer(SignalEnAttente attente, Instant prochainEssai) {
+        jdbc.modifier("UPDATE enrichissement_attente SET prochain_essai_le = ? WHERE signal_id = ? AND demande_le = ?",
+                Jdbc.parametres(Conversions.utc(prochainEssai), attente.signalId(), Conversions.utc(attente.demandeLe())));
     }
 
     /**
      * Marque le signal abandonné à {@code maintenant}, avec son dernier motif, sauf s'il a été demandé de nouveau depuis
-     * sa lecture.
+     * sa lecture ; renvoie vrai si le signal est marqué.
      */
     @Transactional
-    public void abandonner(SignalEnAttente attente, int tentatives, Instant maintenant, String motif) {
-        jdbc.modifier("""
+    public boolean abandonner(SignalEnAttente attente, int tentatives, Instant maintenant, String motif) {
+        return jdbc.modifier("""
                 UPDATE enrichissement_attente SET tentatives = ?, abandonne_le = ?, derniere_erreur = ?
                 WHERE signal_id = ? AND demande_le = ?
                 """, Jdbc.parametres(tentatives, Conversions.utc(maintenant), Conversions.couper(motif, MOTIF_MAX),
-                attente.signalId(), Conversions.utc(attente.demandeLe())));
+                attente.signalId(), Conversions.utc(attente.demandeLe()))) == 1;
     }
 
     /** Profondeur de la file à {@code maintenant}, par état. */

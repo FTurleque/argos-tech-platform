@@ -110,7 +110,7 @@ Non applicable — aucun contrat REST, MCP ou d'événement ne change ; `SignalC
 
 ## Persistance et intégrité
 
-- Migration additive (numéro à réserver, tâche 1.1) : `ALTER TABLE correlation_attente ADD COLUMN abandonne_le timestamptz` ; index partiel d'échéance `WHERE abandonne_le IS NULL` remplaçant `correlation_attente_echeance`, pour que `echus` et la jauge ne lisent pas les abandonnés [PROPOSITION — modèle de V30 pour `enrichissement_attente`].
+- Migration additive `V36__correlation_abandonnee.sql` (numéro réservé pour ce changement, tâche 1.1) : `ALTER TABLE correlation_attente ADD COLUMN abandonne_le timestamptz` ; index partiel d'échéance `WHERE abandonne_le IS NULL`, sous le nom `correlation_attente_echeance`, pour que `echus` ne lise pas les abandonnés (la jauge les compte à part) [PROPOSITION — modèle de V30 pour `enrichissement_attente`].
 - `demander` : `ON CONFLICT … DO UPDATE SET demande_le = excluded.demande_le, tentatives = 0, abandonne_le = NULL, prochain_essai_le = excluded.prochain_essai_le` (D3).
 - `reporter` et `abandonner` : `WHERE signal_id = ? AND demande_le = ?` ; même garde pour `FileEnrichissement.reporter` et `differer` (D4).
 - Aucune donnée transformée ; aucune RLS (table technique de `impact`, comme V30).
@@ -134,7 +134,7 @@ Non applicable — aucune donnée, aucun droit ni appel sortant nouveau ; les m�
 ## Observabilité
 
 - Jauge `argos_correlation_file{etat}` : états `echus`, `reportes`, `abandonnes` (comme `argos_enrichissement_file`).
-- Compteur `argos_correlation_abandons_total`, sans étiquette (aucun identifiant de signal en étiquette, arc42 §8.6) [PROPOSITION — nom à confirmer à l'implémentation].
+- Compteur `argos_correlation_abandons_total`, sans étiquette (aucun identifiant de signal en étiquette, arc42 §8.6), enregistré au démarrage.
 - Journal : abandon au niveau erreur avec l'identifiant du signal, le nombre de tentatives et le motif.
 - Aucune autre visibilité : ni contrôle de santé dégradé ni ligne sur la page « État » [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1 de proposal.md].
 

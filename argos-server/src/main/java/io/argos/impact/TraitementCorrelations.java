@@ -15,6 +15,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.narayana.jta.QuarkusTransactionException;
 import io.quarkus.scheduler.Scheduled;
@@ -35,12 +36,14 @@ import io.argos.observabilite.TacheObservee;
  * ne crée aucun impact en double (COR-07) : un signal reste en file tant qu'il n'est pas retiré, redémarrage compris.
  *
  * <p>Frontière d'erreur (arc42 §8.5) : un lot en échec est repris signal par signal ; l'erreur d'un signal compte une
- * tentative et le reporte avec un délai doublé, de {@code delai-initial} à {@code delai-max}, puis l'abandonne à la
- * {@code tentatives-max}-ième, jusqu'à sa prochaine modification. Une erreur imprévue est en outre relancée en fin de
- * passage. Un signal dont le report ne peut pas être enregistré reste échu.
+ * tentative et le reporte avec un délai doublé, de {@code delai-initial} à {@code delai-max}, puis le marque
+ * « corrélation abandonnée » à la {@code tentatives-max}-ième (COR-16) : il reste en file, hors des passages, jusqu'à sa
+ * prochaine modification, et l'abandon est journalisé au niveau erreur et compté. Un signal demandé de nouveau pendant
+ * le passage n'est ni reporté ni abandonné : il reste échu. Une erreur imprévue est en outre relancée en fin de passage.
+ * Un signal dont le report ne peut pas être enregistré reste échu.
  *
- * <p>Jauge {@code argos_correlation_file{etat}} : profondeur de la file ({@code echus}, {@code reportes}), relevée en
- * fin de passage.
+ * <p>Métriques : jauge {@code argos_correlation_file{etat}}, profondeur de la file ({@code echus}, {@code reportes},
+ * {@code abandonnes}) relevée en fin de passage ; compteur {@code argos_correlation_abandons_total}.
  */
 @ApplicationScoped
 public class TraitementCorrelations {
@@ -49,9 +52,12 @@ public class TraitementCorrelations {
 
     private static final String JAUGE_FILE = "argos.correlation.file";
 
+    private static final String COMPTEUR_ABANDONS = "argos.correlation.abandons";
+
     /**
-     * Bilan d'un passage : signaux corrélés, reportés après une tentative, abandonnés, et ceux dont l'erreur n'a pas pu
-     * être enregistrée ; {@link #relancerErreurImprevue()} relance les erreurs imprévues.
+     * Bilan d'un passage : signaux corrélés, reportés après une tentative (ou laissés échus, demandés de nouveau pendant
+     * le passage), abandonnés, et ceux dont l'erreur n'a pas pu être enregistrée ; {@link #relancerErreurImprevue()}
+     * relance les erreurs imprévues.
      */
     public record Bilan(int correles, int reportes, int abandonnes, int enErreur, List<RuntimeException> erreursImprevues) {
 
@@ -90,11 +96,16 @@ public class TraitementCorrelations {
 
     private final AtomicLong echus = new AtomicLong();
     private final AtomicLong reportes = new AtomicLong();
+    private final AtomicLong abandonnes = new AtomicLong();
+
+    private Counter abandons;
 
     @PostConstruct
-    void enregistrerJauges() {
+    void enregistrerMetriques() {
         JaugesParEtat.enregistrer(registre, JAUGE_FILE, "Signaux de la file de corrélation par état",
-                Map.of("echus", echus, "reportes", reportes));
+                Map.of("echus", echus, "reportes", reportes, "abandonnes", abandonnes));
+        abandons = Counter.builder(COMPTEUR_ABANDONS).description("Signaux dont la corrélation a épuisé ses tentatives")
+                .register(registre);
     }
 
     @TacheObservee
@@ -154,12 +165,10 @@ public class TraitementCorrelations {
         String motif = (erreur.getClass().getSimpleName() + " : " + erreur.getMessage()).replace("\0", "");
         try {
             if (tentatives >= tentativesMax) {
-                file.terminer(List.of(attente));
-                LOG.warnf("corrélation du signal %s abandonnée après %d tentatives (%s)", attente.signalId(), tentatives, motif);
-                return Issue.ABANDONNE;
+                return abandonner(attente, tentatives, maintenant, motif);
             }
             Duration delai = new DelaiCroissant(delaiInitial, delaiMax).apres(tentatives);
-            file.reporter(attente.signalId(), tentatives, maintenant.plus(delai), motif);
+            file.reporter(attente, tentatives, maintenant.plus(delai), motif);
             return Issue.REPORTE;
         } catch (ErreurBase | QuarkusTransactionException panne) {
             LOG.errorf(panne, "report du signal %s impossible : il reste à corréler", attente.signalId());
@@ -167,11 +176,23 @@ public class TraitementCorrelations {
         }
     }
 
+    /** Marque le signal abandonné, sauf s'il a été demandé de nouveau pendant le passage : il reste alors échu. */
+    private Issue abandonner(SignalEnAttente attente, int tentatives, Instant maintenant, String motif) {
+        if (!file.abandonner(attente, tentatives, maintenant, motif)) {
+            return Issue.REPORTE;
+        }
+        abandons.increment();
+        LOG.errorf("corrélation du signal %s abandonnée après %d tentatives (%s) : reprise à sa prochaine modification",
+                attente.signalId(), tentatives, motif);
+        return Issue.ABANDONNE;
+    }
+
     private void releverJauges(Instant maintenant) {
         try {
             FileCorrelation.Profondeur profondeur = file.profondeur(maintenant);
             echus.set(profondeur.echus());
             reportes.set(profondeur.reportes());
+            abandonnes.set(profondeur.abandonnes());
         } catch (ErreurBase | QuarkusTransactionException panne) {
             LOG.warnf(panne, "profondeur de la file de corrélation illisible");
         }

@@ -26,8 +26,8 @@ sequenceDiagram
     Signal->>Vuln: SignalChanged, après validation
     Vuln->>Persist: placer le signal dans la file d’enrichissement
     Note over Vuln: tâche vulnintel-enrichissement, sources interrogées pour les seuls alias CVE
-    Signal->>Corr: SignalChanged, après validation
-    Corr->>Persist: placer le signal dans la file de corrélation
+    Signal->>Corr: SignalChanged, dans la transaction de l’enregistrement
+    Corr->>Persist: placer le signal dans la file de corrélation, avec l’enregistrement
     Note over Corr: tâche impact-correlation, toutes les 30 secondes, par lots
     Corr->>Core: rechercher les composants des projets qui portent les paquets touchés
     Core->>Persist: charger projets et contexte
@@ -57,7 +57,8 @@ sequenceDiagram
 - la politique de confidentialité doit être évaluée avant l’appel à `ai-gateway` ;
 - l’opération doit être idempotente sur la source + l’identifiant externe.
 - l’enrichissement par les sources secondaires et l’évaluation des alertes ne s’exécutent ni dans une transaction ouverte ni dans le fil d’une requête (file d’enrichissement, observateur asynchrone : ADR-0039, arc42 §8).
-- la synchronisation d’une source n’attend ni l’enrichissement ni la corrélation d’un signal : chacun passe par une file persistante, relue après un échec ou un redémarrage ([PROPOSITION] COR-14).
+- la synchronisation d’une source n’attend ni l’enrichissement ni la corrélation d’un signal : chacun passe par une file persistante, relue après un échec ou un redémarrage ([PROPOSITION] COR-14) ; l’inscription dans la file de corrélation est validée avec l’enregistrement du signal, ou l’enregistrement échoue avec elle ;
+- un signal dont la corrélation épuise ses tentatives reste en file, marqué « corrélation abandonnée », journalisé et compté (`argos_correlation_abandons_total`, jauge `argos_correlation_file{etat="abandonnes"}`), jusqu’à la prochaine modification de l’avis, qui le rend échu, tentatives à zéro ([PROPOSITION] COR-16).
 
 ### 6.1.1 Alerte immédiate et résumé périodique
 

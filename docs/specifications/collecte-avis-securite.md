@@ -151,9 +151,9 @@ sequenceDiagram
         alt toutes les sources répondent
             Vuln->>DB: rattacher l'enrichissement, retirer le signal de la file
         else source secondaire indisponible ou erreur
-            Vuln->>DB: compter une tentative, reporter (délai croissant) ou abandonner
+            Vuln->>DB: compter une tentative, reporter (délai croissant) ou abandonner, si non redemandé depuis sa lecture
         else requête à NVD différée par la limite de débit
-            Vuln->>DB: reporter le signal à la fin de la fenêtre, sans tentative
+            Vuln->>DB: reporter le signal à la fin de la fenêtre, sans tentative, si non redemandé depuis sa lecture
         end
     end
 ```
@@ -229,7 +229,7 @@ stateDiagram-v2
     Abandonne --> Echu: avis modifié, tentatives à zéro
 ```
 
-Un signal abandonné reste dans la table de la file, daté, hors des passages et du rattrapage. La jauge `argos_enrichissement_file` compte les signaux échus, reportés et abandonnés.
+Un signal abandonné reste dans la table de la file, daté, hors des passages et du rattrapage. La jauge `argos_enrichissement_file` compte les signaux échus, reportés et abandonnés. Un signal demandé de nouveau (avis modifié) pendant un passage dont l'enrichissement échoue ou est différé par le débit vers NVD n'est ni reporté, ni différé, ni abandonné par ce passage : il reste échu pour le passage suivant, avec ses tentatives (COL-15 ; même garde que la file de corrélation, COR-16) [PROPOSITION — `garantir-correlation-signaux`, décision du porteur du projet, 2026-12-05 ; vérifiée par `chain/EnrichmentTest`].
 
 ## Critères d'acceptation
 
