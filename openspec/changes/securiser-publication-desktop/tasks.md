@@ -2,7 +2,7 @@
 
 <!--
 Changement issu de l'audit du 2026-11-28, sprint 2 (/docs/audit/2026-11-28/sprints.md) : AUD-DEP-29, AUD-DEP-30, AUD-SEC-33, AUD-DEP-15, AUD-DOC-04.
-Mesure conservatoire : aucune étiquette desktop-v* avant la fin de ce changement.
+Mesure conservatoire : aucune étiquette desktop-v* avant la fin de ce changement ; levée par le porteur le 2026-11-29 (« Preuves », 6.2).
 Aucune migration Flyway.
 -->
 
@@ -54,9 +54,9 @@ Aucune migration Flyway.
 | NOT-07 | NOT-07-S1 | D1, DC-1 | 2.2, 2.3 | `argos-desktop/test/preload.test.js` (`NOT-07-S1…`), `fenetre.test.js`, `main.test.js` (`NOT-07-S1…`) ; `argos-ui/tests/adresse-serveur.test.mjs` (`NOT-07-S1…`) | vert le 2026-11-29 (`npm --prefix argos-desktop test`, `npm --prefix argos-ui test`) |
 | NOT-07 | NOT-07-S2 | D2, DC-1 | 2.1, 2.2 | `argos-desktop/test/reglages-emballes.test.js` (`NOT-07-S2…`), `main.test.js` (`NOT-07-S2…`) | vert le 2026-11-29 |
 | NOT-07 | NOT-07-S3 | D2 | 2.1, 6.2 | `reglages-emballes.test.js`, `preferences.test.js`, `main.test.js` (`NOT-07-S3…`) ; recette R-8 | vert le 2026-11-29 ; preuve manquante (poste réel, tâche 6.2) |
-| NOT-07 | NOT-07-S4 | D4 | 2.4, 4.2 | `argos-ui/tests/bundle.test.mjs` (`NOT-07-S4…`), `scripts/verifier-adresses-figees.test.mjs` ; étape « Aucune adresse locale figée » du job `construction` ; installeur Windows construit localement | vert le 2026-11-29 ; exécution du workflow non réalisée (tâche 6.2) |
+| NOT-07 | NOT-07-S4 | D4 | 2.4, 4.2 | `argos-ui/tests/bundle.test.mjs` (`NOT-07-S4…`), `scripts/verifier-adresses-figees.test.mjs` ; étape « Aucune adresse locale figée » du job `construction` ; installeur Windows construit localement | vert le 2026-11-29 ; étape réussie sous Windows et Linux à la publication de la 0.1.0 ([run 46300640352](https://github.com/FTurleque/argos-tech-platform/actions/runs/46300640352)) |
 | NOT-08 | NOT-08-S1 | D3, DC-2, INV-3 | 3.1, 3.2, 6.2 | `argos-desktop/test/mise-a-jour.test.js` (`NOT-08-S1…`), `main.test.js` (`NOT-08-S1…`) ; constat sur un poste | vert le 2026-11-29 ; constat sur un poste manquant (tâche 6.2) |
-| NOT-08 | NOT-08-S2 | D3, DC-2 | 3.2, 3.4, 6.2 | `argos-desktop/test/mise-a-jour.test.js` (`NOT-08-S2…`) ; `gh attestation verify` sur la première release | vert le 2026-11-29 ; attestation non vérifiée (tâche 6.2) |
+| NOT-08 | NOT-08-S2 | D3, DC-2 | 3.2, 3.4, 6.2 | `argos-desktop/test/mise-a-jour.test.js` (`NOT-08-S2…`) ; `gh attestation verify` sur la première release | vert le 2026-11-29 ; attestations de la 0.1.0 vérifiées (« Preuves », 6.2) ; annonce sur un poste à constater (tâche 6.2) |
 | NOT-08 | NOT-08-S3 | DC-2 | 3.3 | `argos-desktop/test/mise-a-jour.test.js` (`NOT-08-S3…`) | vert le 2026-11-29 |
 | NOT-09 | NOT-09-S1 | D4, D5 | 4.1, 4.3, 4.4 | exécution du workflow sur étiquette hors `main` : [run 46300483896](https://github.com/FTurleque/argos-tech-platform/actions/runs/46300483896) | prouvé le 2026-11-29 |
 | NOT-09 | NOT-09-S2 | D4 | 4.1, 4.3 | exécution du workflow avec test cassé | non réalisée |
@@ -71,7 +71,7 @@ Relevées le 2026-11-29 sur la branche `claude/sprint2-publication-desktop-79f57
 - 2.1 à 2.3, 3.1 à 3.3 : `npm --prefix argos-desktop test` (tests de `reglages-emballes`, `preferences`, `preload`, `fenetre`, `main`, `mise-a-jour`) et `npm --prefix argos-ui test` puis `npm --prefix argos-ui run typecheck` verts.
 - 2.4 : `argos-ui/tests/bundle.test.mjs` vert ; le même contrôle (`node scripts/verifier-adresses-figees.mjs`) sur un build de l'IHM avec la version précédente de `argos-ui/src/api/client.ts` trouve `localhost:8080` et échoue (code 1).
 - 4.1, 4.2 : `.github/workflows/publication-desktop.yml` : `contents: write`, `id-token: write` et `attestations: write` déclarés dans le seul job `publication`, rattaché à l'environnement `publication-desktop` ; actions épinglées par empreinte (`actions/download-artifact` v8.0.2 ajoutée). Emballage Windows local par `electron-builder --win --publish never` : `release/latest.yml` produit, IHM embarquée (`resources/ui`) sans adresse locale figée, `package.json` emballé sans champ `argos` ni bloc `build`.
-- 2.5, 3.4, 3.5, 4.5, 5.1 à 5.4 : `node scripts/verifier-docs.mjs` sans erreur. ADR au statut Proposé : ADR-0047 (adresses, tâche 5.3) et ADR-0048 (annonce des versions, tâche 5.2), deux ADR distincts ; numéros 0043 à 0046 déjà pris par des branches non fusionnées.
+- 2.5, 3.4, 3.5, 4.5, 5.1 à 5.4 : `node scripts/verifier-docs.mjs` sans erreur. ADR rédigés au statut Proposé et acceptés : ADR-0047 (adresses, tâche 5.3) et ADR-0048 (annonce des versions, tâche 5.2), deux ADR distincts ; numéros 0043 à 0046 déjà pris par des branches non fusionnées.
 
 Écart à faire valider : un build de production de l'IHM sans `VITE_ARGOS_API_URL`, hors du desktop, vise l'origine de la page : l'adresse `http://localhost:8080` n'existe que dans un build de développement, pour qu'aucune adresse locale ne reste dans le bundle (NOT-07-S4). L'image Docker (variable vide) et le serveur de développement Vite ne changent pas.
 

@@ -4,7 +4,7 @@
 
 Le workflow `publication-desktop.yml` construit, sur toute étiquette `desktop-v*`, un installeur dont l'IHM appelle `http://localhost:8080` : aucune adresse n'est donnée au build de l'IHM ni à l'emballage, et `ARGOS_API_URL` à l'exécution ne change que la politique de sécurité du contenu (CSP). La mise à jour automatique remplace alors chaque client emballé pour un serveur distant par ce client figé, qui ne se connecte plus (AUD-DEP-29, Élevée). La publication ne rejoue ni les tests ni `npm audit`, n'exige pas que le commit étiqueté soit sur `main` (AUD-DEP-30), et le job qui exécute les dépendances de build détient `contents: write` et `id-token: write`. Enfin, les installeurs ne sont pas signés : sans `publisherName`, electron-updater saute la vérification de signature et ne contrôle qu'une empreinte SHA-512 servie par la même release, ce qui garantit l'intégrité en transit, pas l'authenticité ; l'ADR-0042 affirme pourtant qu'« une mise à jour altérée est refusée » (AUD-SEC-33, AUD-DEP-15) [EXISTANT — `/docs/audit/2026-11-28/findings.md`, AUD-DEP-29, AUD-DEP-30, AUD-SEC-33, AUD-DEP-15 ; preuves relues le 2026-11-29]. Le guide décrit l'adresse du serveur comme remplaçable à l'exécution et `argos-desktop/` n'a pas de README (AUD-DOC-04). Le sprint 2 fixe le critère de sortie : publication gardée par la CI et limitée à `main`, installeur sans adresse figée, mise à jour signée ou désactivée, job de construction sans droit d'écriture [EXIGENCE — `/docs/audit/2026-11-28/sprints.md`, « Sprint 2 »].
 
-**Mesure conservatoire** [PROPOSITION — `/docs/audit/2026-11-28/sprints.md`, « Sprint 2 », « Pourquoi ici »] : aucune étiquette `desktop-v*` ne doit être posée avant la fin de ce changement. Aucune n'existe à ce jour (AUD-DEP-15, réserve de vérification du 28/11).
+**Mesure conservatoire** [PROPOSITION — `/docs/audit/2026-11-28/sprints.md`, « Sprint 2 », « Pourquoi ici »] : aucune étiquette `desktop-v*` avant la fin de ce changement. Le porteur du projet l'a levée le 2026-11-29 pour la première publication (tasks.md, « Preuves », 6.2) ; les étiquettes `desktop-v0.1.0` (2026-11-29) et `desktop-v0.2.0` (2026-12-01) existent.
 
 ## What Changes — Changements
 
@@ -15,7 +15,7 @@ Le workflow `publication-desktop.yml` construit, sur toute étiquette `desktop-v
 - Une version n'est proposée aux postes que si son commit appartient à `main` que les tests du desktop, ceux de l'IHM et `npm audit` (seuil de la CI) ont réussi, et que le mainteneur a approuvé sa publication (NOT-09).
 - Le workflow de publication sépare la construction (lecture seule, sans `id-token`) du dépôt dans la release et de l'attestation de provenance.
 - Le job de publication passe par un environnement GitHub à approbation obligatoire du mainteneur, en plus de la protection des étiquettes `desktop-v*` et du contrôle « commit sur `main` » [DÉCISION — porteur du projet, 2026-11-29, Q-3 ; design.md, D5] (NOT-09).
-- Documentation : guide de déploiement (section « Client desktop »), README de `argos-desktop/`. Décisions : un ADR au statut Proposé remplace la partie mise à jour d'ADR-0042 (Accepté), qui décrit le téléchargement et l'installation automatiques [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3] ; un nouvel ADR au statut Proposé « adresse du serveur et émetteur résolus à l'exécution » remplace partiellement le point 3 d'ADR-0022 (Accepté), marqué partiellement remplacé, sans réécriture de son texte (arc42 §9.2) [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1].
+- Documentation : guide de déploiement (section « Client desktop »), README de `argos-desktop/`. Décisions : ADR-0048 (Accepté) remplace la partie mise à jour d'ADR-0042 (Accepté), qui décrit le téléchargement et l'installation automatiques [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3] ; ADR-0047 (Accepté), « adresse du serveur et émetteur résolus à l'exécution », remplace partiellement le point 3 d'ADR-0022 (Accepté), marqué partiellement remplacé, sans réécriture de son texte (arc42 §9.2) [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1].
 
 ## Capabilities — Capacités
 
@@ -33,7 +33,7 @@ Non applicable : le client de poste est déjà porté par `notifications-poste`.
 
 - `argos-desktop` (pont vers l'IHM, résolution et conservation des réglages d'adresse, module de mise à jour), le client de l'API de `argos-ui` (source de l'adresse du serveur), `.github/workflows/publication-desktop.yml`, `argos-desktop/package.json` (bloc `build`).
 - Protection des étiquettes `desktop-v*` et environnement GitHub à approbation obligatoire du mainteneur pour le job de publication [DÉCISION — porteur du projet, 2026-11-29, Q-3 ; design.md, D5] : réglages du dépôt GitHub créés par le porteur.
-- Guide de déploiement, README de `argos-desktop/`, deux ADR au statut Proposé (ou un seul, design.md, D3), mention de remplacement partiel d'ADR-0042 et d'ADR-0022, arc42 §5, §7, §8, §9, §11, fiche `notifications-poste`.
+- Guide de déploiement, README de `argos-desktop/`, deux ADR distincts, ADR-0047 et ADR-0048 (acceptés le 2026-11-29 ; design.md, D3), mention de remplacement partiel d'ADR-0042 et d'ADR-0022, arc42 §5, §7, §8, §9, §11, fiche `notifications-poste`.
 
 ### Exclu
 
@@ -68,7 +68,7 @@ Non applicable : le client de poste est déjà porté par `notifications-poste`.
 | Job « installeurs » : `contents: write`, `id-token: write`, `attestations: write` pour toutes ses étapes | [EXISTANT] | `publication-desktop.yml:74-78` |
 | Tests, typage et `npm audit` du desktop en CI, absents de la publication | [EXISTANT] | `.github/workflows/integration-continue.yml:97-118` |
 | Distribution par GitHub Releases, sans certificat payant, coût récurrent nul | [EXIGENCE] | ADR-0042 (Accepté), critère 1, décision 2 |
-| Adresse du serveur fixée au build de l'IHM | [EXIGENCE] | ADR-0022 (Accepté), décision 3 — partiellement remplacée par un ADR au statut Proposé (Q-2) |
+| Adresse du serveur fixée au build de l'IHM | [EXIGENCE] | ADR-0022 (Accepté), décision 3 — partiellement remplacée par ADR-0047 (Accepté ; Q-2) |
 | Pont limité, `contextIsolation`, `sandbox` | [EXIGENCE] | ADR-0022 (Accepté), décision 4 |
 | Lire l'adresse à l'exécution par un pont preload ou un réglage persistant | [PROPOSITION] | `/docs/audit/2026-11-28/findings.md`, AUD-DEP-29, action |
 | Signer, ou ne pas installer automatiquement, ou vérifier une signature détachée ; séparer construction et publication | [PROPOSITION] | `/docs/audit/2026-11-28/findings.md`, AUD-SEC-33, action |
@@ -91,7 +91,7 @@ Non applicable : le client de poste est déjà porté par `notifications-poste`.
 - **Sécurité, confidentialité, droits** : authenticité des mises à jour, moindre privilège du workflow, protection des étiquettes. La CSP continue de n'autoriser que l'adresse résolue.
 - **Exploitation et observabilité** : nouvelle version annoncée : journalisée par le client ; publication refusée : échec visible du workflow ; publication en attente d'approbation : visible dans l'exécution du workflow.
 - **Documentation durable à mettre à jour** : `/docs/specifications/notifications-poste.md`, `/docs/deploiement/synology-et-pc.md`, README de `argos-desktop/` (nouveau), arc42 §5 (client desktop), §7 (distribution), §8 (sécurité du client), §9 (index des ADR), §11 (client non signé, restriction d'usage d'AUD-DEP-15).
-- **ADR** : cette décision modifie ADR-0042 (Accepté), qui décrit la mise à jour automatique avec installation : un ADR au statut Proposé remplace sa partie mise à jour [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3]. Un nouvel ADR au statut Proposé « adresse du serveur et émetteur résolus à l'exécution » remplace partiellement le point 3 d'ADR-0022 (Accepté) [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1]. Les deux ADR peuvent n'en faire qu'un, sur la distribution du client desktop : option ouverte, non tranchée (design.md, D3).
+- **ADR** : ADR-0048 (Accepté) remplace la partie mise à jour d'ADR-0042 (Accepté), qui décrit la mise à jour automatique avec installation [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3]. ADR-0047 (Accepté), « adresse du serveur et émetteur résolus à l'exécution », remplace partiellement le point 3 d'ADR-0022 (Accepté) [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1]. Ce sont deux ADR distincts, acceptés le 2026-11-29.
 
 ## Conception requise
 
