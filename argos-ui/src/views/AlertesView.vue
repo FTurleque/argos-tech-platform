@@ -12,6 +12,7 @@ import { useRoute } from 'vue-router'
 import { ApiError, fetchAlerte, fetchAlertesPoste, type AlerteVue } from '../api/client'
 import { STATUT_INTROUVABLE, STATUT_NON_AUTHENTIFIE } from '../api/statuts-http'
 import { estUuid } from '../api/recherche-criteres'
+import { messageEchec } from '../contenu/alimentation'
 import { suiteDeLectures } from '../contenu/lectures'
 import { urlSure } from '../contenu/liens'
 import { alerteConsultee } from '../contenu/suivi-poste'
@@ -29,7 +30,8 @@ const GRAVITES: Record<string, string> = {
 
 const route = useRoute()
 const id = computed(() => (typeof route.params.id === 'string' ? route.params.id : null))
-const liste = ref<AlerteVue[]>([])
+/** `null` tant que la liste n'est pas lue : elle n'est dite vide qu'après la réponse du serveur. */
+const liste = ref<AlerteVue[] | null>(null)
 const alerte = ref<AlerteVue | null>(null)
 const erreur = ref('')
 const ouvrirLecture = suiteDeLectures()
@@ -47,13 +49,16 @@ function date(iso: string | null): string {
 function message(echec: unknown): string {
   if (echec instanceof ApiError && echec.status === STATUT_NON_AUTHENTIFIE) return 'Connectez-vous pour consulter vos alertes.'
   if (echec instanceof ApiError && echec.status === STATUT_INTROUVABLE) return 'Alerte introuvable.'
-  return echec instanceof ApiError ? echec.message : 'Erreur inattendue'
+  return messageEchec(echec)
 }
 
 async function charger(): Promise<void> {
   const estDerniere = ouvrirLecture()
   const demandee = id.value
   erreur.value = ''
+  // Seul ce qui répond à l'adresse demandée s'affiche : rien de la lecture précédente ne reste pendant celle-ci.
+  alerte.value = null
+  liste.value = null
   try {
     if (demandee) {
       const lue = await fetchAlerte(demandee)
@@ -61,7 +66,6 @@ async function charger(): Promise<void> {
       alerte.value = lue
       alerteConsultee(demandee)
     } else {
-      alerte.value = null
       const lues = await fetchAlertesPoste()
       if (estDerniere()) liste.value = lues
     }
@@ -79,7 +83,7 @@ onBeforeUnmount(ouvrirLecture)
   <section class="card">
     <template v-if="id">
       <p><RouterLink to="/alertes">← Toutes les alertes</RouterLink></p>
-      <p v-if="erreur" class="status status-down">{{ erreur }}</p>
+      <p v-if="erreur" class="status status-down" role="alert">{{ erreur }}</p>
       <article v-else-if="alerte">
         <h1>{{ alerte.titre }}</h1>
         <p class="muted">Gravité {{ gravite(alerte.gravite) }} · {{ date(alerte.creeLe) }}</p>
@@ -111,10 +115,12 @@ onBeforeUnmount(ouvrirLecture)
           <p>{{ resumeIa.texte }}</p>
         </div>
       </article>
+      <output v-else class="muted">Chargement de l’alerte…</output>
     </template>
     <template v-else>
       <h1>Alertes du poste</h1>
-      <p v-if="erreur" class="status status-down">{{ erreur }}</p>
+      <p v-if="erreur" class="status status-down" role="alert">{{ erreur }}</p>
+      <output v-else-if="!liste" class="muted">Chargement de vos alertes…</output>
       <p v-else-if="liste.length === 0" class="muted">Aucune alerte.</p>
       <ul v-else>
         <li v-for="alerteListee in liste" :key="alerteListee.id">
