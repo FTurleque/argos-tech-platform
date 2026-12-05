@@ -155,6 +155,8 @@ export class SuiviAlertesPoste {
   private recuesPendantCoupure = 0
   private annuler: (() => void) | null = null
   private actif = false
+  /** Vrai après `arreter` : une lecture encore en cours ne notifie, ne mémorise et ne publie plus rien. */
+  private arrete = false
 
   constructor(dependances: DependancesSuivi) {
     this.dependances = dependances
@@ -174,12 +176,14 @@ export class SuiviAlertesPoste {
   demarrer(): void {
     if (this.actif) return
     this.actif = true
+    this.arrete = false
     this.publier()
     void this.boucle()
   }
 
   arreter(): void {
     this.actif = false
+    this.arrete = true
     this.annuler?.()
     this.annuler = null
   }
@@ -195,9 +199,11 @@ export class SuiviAlertesPoste {
     } catch (erreur) {
       return this.echecLecture(erreur)
     }
+    if (this.arrete) return INTERVALLE_MS
     const apresCoupure = this.lectureReussie()
     let nouvelles = 0
     for (const alerte of alertesATraiter(recues)) {
+      if (this.arrete) break
       if (await this.traiter(alerte)) nouvelles += 1
     }
     // Information gardée jusqu'à sa lecture (oublierCoupure) ou jusqu'à la prochaine coupure.
@@ -302,6 +308,7 @@ export class SuiviAlertesPoste {
   }
 
   private publier(): void {
+    if (this.arrete) return
     const etat = this.etat
     this.dependances.compteur(etat.ouvertes)
     this.dependances.surEtat(etat)

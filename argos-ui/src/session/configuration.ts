@@ -1,6 +1,7 @@
 // Configuration OIDC de l'IHM, propre à l'instance (ACC-11, ADR-0038). Source : la réponse publique du serveur
 // à la lecture de l'identité, au démarrage de la page. Aucune valeur de repli : sans réponse valable, aucune
 // connexion n'est tentée. Fonction pure, réseau injecté (tests/session.test.mjs).
+import { DELAI_APPEL_MS } from '../api/delais.ts'
 import type { ConfigOidc } from './oidc.ts'
 
 const CHEMIN_IDENTITE = '/api/v1/system/info'
@@ -23,16 +24,21 @@ function texteNonVide(valeur: unknown): valeur is string {
 }
 
 /**
- * Lit l'émetteur et le client de l'IHM auprès du serveur.
- * @throws ConfigurationIndisponible si le serveur ne répond pas, répond en erreur ou ne désigne pas d'émetteur
+ * Lit l'émetteur et le client de l'IHM auprès du serveur. L'application attend cette lecture pour se monter : elle est
+ * abandonnée après `delaiMs`.
+ * @throws ConfigurationIndisponible si le serveur ne répond pas à temps, répond en erreur ou ne désigne pas d'émetteur
  */
 export async function lireConfigurationOidc(
   fetcher: (url: string, init?: RequestInit) => Promise<Response>,
   adresseServeur: string,
+  delaiMs: number = DELAI_APPEL_MS,
 ): Promise<ConfigOidc> {
   let reponse: Response
   try {
-    reponse = await fetcher(`${adresseServeur}${CHEMIN_IDENTITE}`, { headers: { Accept: 'application/json' } })
+    reponse = await fetcher(`${adresseServeur}${CHEMIN_IDENTITE}`, {
+      headers: { Accept: 'application/json' },
+      signal: AbortSignal.timeout(delaiMs),
+    })
   } catch (cause) {
     throw new ConfigurationIndisponible('serveur injoignable', { cause })
   }
