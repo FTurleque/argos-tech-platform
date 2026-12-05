@@ -75,7 +75,7 @@ class ConservationImpactsResolusTest {
     }
 
     private long purger() {
-        return purges.executer(Instant.now()).stream()
+        return purges.executer(Instant.now()).bilans().stream()
                 .collect(Collectors.toMap(PurgesConservation.Bilan::regle, bilan -> bilan))
                 .get("impacts-resolus").supprimees();
     }

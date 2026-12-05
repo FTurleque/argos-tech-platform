@@ -1,0 +1,44 @@
+{
+  "date": "2026-12-05",
+  "changement": "fiabiliser-purges-conservation (tâches 1.2 et 1.4, EXP-17-S8, AUD-PER-39)",
+  "environnement": {
+    "poste": "poste de développement",
+    "base": "PostgreSQL 18.7 (image postgres:18) jetable, conteneur limité à 1 Go, sans volume nommé ni port publié",
+    "schema": "migrations V1 à V34 appliquées par psql sous le propriétaire, puis V35 ; branche fix/fiabiliser-purges-conservation"
+  },
+  "jeu": {
+    "donnees": "e2e/performance/donnees-performance.sql : 20 projets × 100 composants, 1 000 avis, 500 projets volumineux",
+    "vieillissement": "e2e/performance/vieillissement-purge.sql",
+    "avis": 1000,
+    "versionsAvis": 6000
+  },
+  "methode": [
+    "suppression d'un lot de la règle versions-avis (instruction de signal.ConservationVersionsAvis, limite now() - 365 jours, LIMIT 5000)",
+    "EXPLAIN (ANALYZE, BUFFERS) dans une transaction annulée, après SET CONSTRAINTS ALL IMMEDIATE : signal_current_version_fk est différée et ne se vérifie sinon qu'à la validation",
+    "trois essais avant V35, puis V35 et ANALYZE, trois essais après"
+  ],
+  "lot": {
+    "lignesSupprimees": 3000,
+    "avantV35": {
+      "executionMs": [975.9, 721.1, 668.2],
+      "declencheurs": {
+        "signal_current_version_fk": { "appels": 3000, "dureeMs": [620.6, 524.1, 479.4] },
+        "project_impact_signal_version_id_fkey": { "appels": 3000, "dureeMs": [190.7, 159.1, 149.4] }
+      }
+    },
+    "apresV35": {
+      "executionMs": [245.8, 238.0, 160.0],
+      "declencheurs": {
+        "signal_current_version_fk": { "appels": 3000, "dureeMs": [53.4, 48.0, 32.0] },
+        "project_impact_signal_version_id_fkey": { "appels": 3000, "dureeMs": [156.5, 141.1, 102.0] }
+      }
+    }
+  },
+  "cible": "aucune : mesure consignée sans seuil (décision du porteur du projet, 2026-12-05, Q-1 du changement)",
+  "limites": [
+    "mesure de l'instruction en base, hors application : ni conteneur argos ni tâche planifiée",
+    "le lot de 3 000 lignes est toute la règle versions-avis sur ce jeu ; les autres règles ne sont pas remesurées",
+    "1 000 avis dans signal contre 11 550 dans premiere-purge-2026-12-01.json (avis lus d'OSV par la pile de cette mesure) : le parcours de signal évité par l'index y est environ onze fois plus long, les durées ne se comparent pas aux 7,8 s de cette mesure",
+    "la vérification de signal_current_version_fk passe de 160 à 210 µs par version supprimée à 11 à 18 µs ; celle de project_impact_signal_version_id_fkey, déjà indexée, ne change pas"
+  ]
+}
