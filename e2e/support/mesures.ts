@@ -112,7 +112,7 @@ function releverTextes(selecteur: string) {
       fonds,
       opacite,
       inactif: !!parent.closest(':disabled, [aria-disabled="true"]'),
-      corps: parseFloat(style.fontSize),
+      corps: Number.parseFloat(style.fontSize),
       graisse: Number(style.fontWeight),
       decoratif: !!parent.closest('[aria-hidden="true"]'),
     })
@@ -156,7 +156,7 @@ function releverFocus(selecteur: string) {
     href: element.getAttribute('href'),
     nom: element.getAttribute('aria-label') ?? element.textContent ?? '',
     style: style.outlineStyle,
-    largeur: parseFloat(style.outlineWidth),
+    largeur: Number.parseFloat(style.outlineWidth),
     contour: style.outlineColor,
     fonds,
   }

@@ -28,7 +28,7 @@ async function verifierBordure(bouton: Locator, etat: string): Promise<void> {
     const style = getComputedStyle(element)
     return {
       trace: style.borderTopStyle,
-      largeur: parseFloat(style.borderTopWidth),
+      largeur: Number.parseFloat(style.borderTopWidth),
       couleur: style.borderTopColor,
       fond: getComputedStyle(element.closest(selecteur)!).backgroundColor,
     }
