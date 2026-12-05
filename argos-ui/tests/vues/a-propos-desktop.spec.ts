@@ -1,22 +1,14 @@
 // Page « À propos » dans le client desktop (APR-01-S2) et guide d'utilisation (APR-02), pour un administrateur de la
 // plateforme : toutes les entrées de la navigation y sont. Le pont desktop est posé avant le chargement des modules.
+// Premier import : le pont desktop doit exister avant le chargement des modules de l'IHM.
+import './pont-desktop-factice'
 import { flushPromises, mount } from '@vue/test-utils'
-import { afterEach, describe, expect, test, vi } from 'vitest'
+import { afterEach, describe, expect, test } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../../src/App.vue'
 import { ROUTES_IHM } from '../../src/router'
 import { etatSession } from '../../src/session/session'
 import { erreurApi, monter, simulerApi, texte, textes } from './support'
-
-vi.hoisted(() => {
-  const reglages = { notificationsPoste: true, demarrageSession: false, demarrageSessionDisponible: true, version: '0.2.0' }
-  ;(window as unknown as { argosDesktop: unknown }).argosDesktop = {
-    platform: 'win32',
-    getSettings: async () => reglages,
-    onSettingsChanged: () => () => {},
-    onOpenAlert: () => () => {},
-  }
-})
 
 const ADMIN_PLATEFORME = { id: 'moi', nomAffiche: null, email: null, adminPlateforme: true, creeLe: '2026-01-01T00:00:00Z' }
 
