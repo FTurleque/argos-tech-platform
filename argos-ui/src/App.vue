@@ -30,11 +30,6 @@ watch(
   },
   { immediate: true },
 )
-
-function deconnecter(): void {
-  seDeconnecter()
-  void router.push('/')
-}
 </script>
 
 <template>
@@ -60,7 +55,7 @@ function deconnecter(): void {
       <div class="session">
         <template v-if="etatSession.etat === 'CONNECTE'">
           <span v-if="etatSession.compte?.nomAffiche" class="muted">{{ etatSession.compte.nomAffiche }}</span>
-          <button type="button" class="secondary" @click="deconnecter">Se déconnecter</button>
+          <button type="button" class="secondary" @click="seDeconnecter">Se déconnecter</button>
         </template>
         <RouterLink v-else to="/connexion">Se connecter</RouterLink>
       </div>

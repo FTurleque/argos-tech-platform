@@ -1,7 +1,8 @@
 // Audit d'accessibilité scripté des quatre mises en page (personnaliser-profils-et-affichage, tâche 2.6 ;
-// AFF-05, RGAA 4.1.2). Sans serveur ARGOS, sans base ni Keycloak : Playwright démarre Vite sur la boucle
-// locale et ouvre le banc d'essai argos-ui/banc/index.html, qui affiche chaque mise en page sur le jeu
-// d'exemple. Lancement : npm --prefix e2e run test:accessibilite
+// AFF-05, RGAA 4.1.2) et de la barre du haut. Sans serveur ARGOS, sans base ni Keycloak : Playwright démarre
+// Vite sur la boucle locale et ouvre les bancs d'essai de argos-ui/banc/ : index.html affiche chaque mise en
+// page sur le jeu d'exemple, barre.html le cadre de l'application avec une session factice.
+// Lancement : npm --prefix e2e run test:accessibilite
 import { defineConfig, devices } from '@playwright/test'
 import { REUTILISER } from './support/pile.mjs'
 
