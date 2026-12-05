@@ -7,11 +7,12 @@
 // Sous chaque signal, les impacts visibles de l'utilisateur avec leur état de traitement, leur historique et les
 // transitions qu'il peut demander (COR-09, COR-10, COR-12 ; changement automatiser-chaine-veille, tâche 3.5). Une
 // alerte `ANNULEE` (impacts écartés ou résolus avant la remise, ALR-07) reste listée avec cette mention.
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ApiError, fetchAlerte, fetchAlertesPoste, type AlerteVue } from '../api/client'
 import { STATUT_INTROUVABLE, STATUT_NON_AUTHENTIFIE } from '../api/statuts-http'
 import { estUuid } from '../api/recherche-criteres'
+import { suiteDeLectures } from '../contenu/lectures'
 import { urlSure } from '../contenu/liens'
 import { alerteConsultee } from '../contenu/suivi-poste'
 import { entree, libelleVecteurCvss } from '../contenu/veille-profils'
@@ -31,6 +32,7 @@ const id = computed(() => (typeof route.params.id === 'string' ? route.params.id
 const liste = ref<AlerteVue[]>([])
 const alerte = ref<AlerteVue | null>(null)
 const erreur = ref('')
+const ouvrirLecture = suiteDeLectures()
 // Résumé IA du détail : toujours avec sa mention et après les sources sur lesquelles il s'appuie (IAG-05).
 const resumeIa = computed(() => resumeIaAffiche(alerte.value?.contenu))
 
@@ -49,21 +51,28 @@ function message(echec: unknown): string {
 }
 
 async function charger(): Promise<void> {
+  const estDerniere = ouvrirLecture()
+  const demandee = id.value
   erreur.value = ''
   try {
-    if (id.value) {
-      alerte.value = await fetchAlerte(id.value)
-      alerteConsultee(id.value)
+    if (demandee) {
+      const lue = await fetchAlerte(demandee)
+      if (!estDerniere()) return
+      alerte.value = lue
+      alerteConsultee(demandee)
     } else {
       alerte.value = null
-      liste.value = await fetchAlertesPoste()
+      const lues = await fetchAlertesPoste()
+      if (estDerniere()) liste.value = lues
     }
   } catch (echec) {
-    erreur.value = message(echec)
+    if (estDerniere()) erreur.value = message(echec)
   }
 }
 
 watch(id, charger, { immediate: true })
+// La vue quittée n'affiche plus rien : la lecture en cours est dépassée.
+onBeforeUnmount(ouvrirLecture)
 </script>
 
 <template>
