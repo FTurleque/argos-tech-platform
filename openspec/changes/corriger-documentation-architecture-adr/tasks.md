@@ -1,7 +1,7 @@
 # Tâches : corriger arc42, ses diagrammes et les notes des ADR
 
 <!--
-Changement documentaire (AUD-DOC-45, AUD-DOC-46, AUD-DOC-51), skip_specs: true.
+Changement documentaire (AUD-DOC-45, AUD-DOC-46, AUD-DOC-51), skip_specs: true ; s'y ajoutent, par décision du porteur du projet du 2026-12-05, la règle Quarkus de renovate.json (Q-2) et le refactoring à comportement constant de CollecteWeb et Enricher (Q-4).
 Aucune migration Flyway, aucun ADR nouveau, aucune décision d'ADR modifiée. Constats : /docs/audit/2026-12-05/README.md (détail : findings.md).
 Lignes revérifiées au HEAD 8ec6271 (identiques à 5be2c83 pour ces fichiers) ; « audit : :NN » signale une ligne de la preuve d'origine qui a bougé.
 Chaque bloc Mermaid modifié est validé avant de pousser (outil de validation Mermaid ; la CI le rend avec --rendu).
@@ -44,15 +44,17 @@ Chaque bloc Mermaid modifié est validé avant de pousser (outil de validation M
 - [ ] 3.2 Corriger `/docs/architecture/quality/scenarios.md` et `/docs/architecture/risks/register.md` (design.md D4) — couvre AUD-DOC-46 — vérification : relecture :
   - `scenarios.md:10` (QS-04, « même webhook reçu plusieurs fois ») et `:18` (QS-12, « webhook avec signature invalide ») : reformuler sur les entrées réelles (même avis ou même document d'inventaire reçu plusieurs fois ; requête forgée sans jeton) ou marquer sans objet ; aucun webhook (`03-contexte-perimetre.md:47`) ;
   - `register.md:19` (R-13, « secret webhook/API ») : « secret d'API ou de forge » ;
-  - `register.md:20` (R-14) : « backoff » existe ; « delta sync, ETag/cache, métriques quota » prévus, non implémentés (aucun `ETag|If-None-Match|If-Modified-Since` dans `argos-server/src/main/java`), comme R-12 `:18` ; selon Q-3 ;
-  - `scenarios.md:32-36` : rétention tranchée pour les données journalisées (ADR-0041 Accepté, défauts encore ouverts en §8) ; accessibilité traitée en partie (`/docs/architecture/quality/audit-accessibilite-mises-en-page.md:9`, RGAA 4.1.2) ; hébergement décidé (ADR-0026) ; chaque ligne dit ce qui reste manquant, selon Q-3.
+  - `register.md:20` (R-14) : « backoff » existe ; « delta sync, ETag/cache, métriques quota » prévus, non implémentés (aucun `ETag|If-None-Match|If-Modified-Since` dans `argos-server/src/main/java`), comme R-12 `:18`, le prévu marqué [PROPOSITION] [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3] ;
+  - `scenarios.md:32-36` : rétention tranchée pour les données journalisées (ADR-0041 Accepté, défauts encore ouverts en §8) ; accessibilité traitée en partie (`/docs/architecture/quality/audit-accessibilite-mises-en-page.md:9`, RGAA 4.1.2) ; hébergement décidé (ADR-0026) ; chaque ligne dit l'état présent et ce qui reste manquant, le prévu marqué [PROPOSITION] [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3].
 
 ## 4. Index des décisions et réservation d'ADR-0043 (AUD-DOC-45, AUD-DOC-51)
 
-- [ ] 4.1 Appliquer design.md D2 à `/docs/architecture/arc42/09-decisions.md:9-57` : en-tête « Date du statut » ; chaque ligne reprend la date de l'en-tête `- **Date** :` de son ADR (écarts relevés : 0001, 0003, 0008, 0010, 0011, 0013 à 0016, 0020 à 0022, 0034, 0035, 0038, 0040, 0041, 0044 à 0046 à vérifier) ; signaler à `:89` (audit : :86) l'écart entre la date d'en-tête d'ADR-0025 (2026-11-16) et l'acceptation groupée du 2026-11-18 (Q-1) — couvre AUD-DOC-45 (RD-2) — vérification : script ponctuel qui compare chaque ligne à l'en-tête de son fichier, résultat vide, consigné sous « Preuves » ; `node scripts/inventaires-docs.mjs` sans erreur
+- [ ] 4.1 Appliquer design.md D2 à `/docs/architecture/arc42/09-decisions.md:9-57` : en-tête « Date du statut » ; chaque ligne reprend la date de l'en-tête `- **Date** :` de son ADR (écarts relevés : 0001, 0003, 0008, 0010, 0011, 0013 à 0016, 0020 à 0022, 0034, 0035, 0038, 0040, 0041, 0044 à 0046 à vérifier) ; la ligne d'ADR-0025 porte 2026-11-18, après la correction de son en-tête (tâche 4.3) [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1] — couvre AUD-DOC-45 (RD-2) — vérification : script ponctuel qui compare chaque ligne à l'en-tête de son fichier, résultat vide, consigné sous « Preuves » ; `node scripts/inventaires-docs.mjs` sans erreur
 - [ ] 4.2 Ajouter la phrase de réservation d'ADR-0043 (design.md D3) après la liste des ADR de `/docs/architecture/adr/README.md` et après le tableau d'arc42 §9.1, sans entrée de liste ni ligne de tableau — couvre AUD-DOC-51 (RD-3) — vérification : `node scripts/inventaires-docs.mjs` sans erreur ; `git grep -n "ADR-0043" -- docs ':!docs/audit'` rend exactement les deux phrases
 
-## 5. Notes de suivi des ADR acceptés (AUD-DOC-45)
+- [ ] 4.3 Corriger l'en-tête de `/docs/architecture/adr/0025-produit-ouvert-projet-personnel.md:11` : `- **Date** : 2026-11-18`, date de l'acceptation groupée d'ADR-0023 à ADR-0033 (arc42 §9.4, `09-decisions.md:89`) [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1] ; la décision et le statut ne changent pas — couvre AUD-DOC-45 (`09-decisions.md:89`, RD-2) — vérification : `git diff docs/architecture/adr/0025-produit-ouvert-projet-personnel.md` limité à la ligne de date ; `node scripts/inventaires-docs.mjs` sans erreur ; la comparaison scriptée de 4.1 rend 2026-11-18 pour ADR-0025 des deux côtés
+
+## 5. ADR acceptés : notes de suivi et application (AUD-DOC-45)
 
 - [ ] 5.1 Ajouter les notes datées (design.md D1) aux ADR suivants, décisions inchangées — couvre AUD-DOC-45 — vérification : `git diff` de chaque ADR limité à des ajouts de puces « Note du … » ; `node scripts/inventaires-docs.mjs` et `node scripts/verifier-docs.mjs` sans erreur :
   - `0021-double-licence.md:89` et `:91` : un contrôle automatisé des licences existe (profil Maven `licences`, `argos-server/pom.xml:421-456` ; job CI `integration-continue.yml:268-285` ; `Dockerfile:21`, `:31`, `:41`) ;
@@ -62,10 +64,14 @@ Chaque bloc Mermaid modifié est validé avant de pousser (outil de validation M
   - `0026-hebergement-synology.md:56` : fournisseur d'identité choisi, Keycloak (ADR-0027, Accepté) ; `:57` : sauvegarde décidée et mise en œuvre, archives chiffrées, restauration testée (`scripts/sauvegarder-base.sh`, `07-vue-deploiement.md:71`, `:115`, `09-decisions.md:73`) ;
   - `0028-collecteur-veille-web-integre.md:78` (audit : :76) : la passerelle est livrée et reçoit le contenu collecté comme donnée non fiable (ADR-0029 ; `signal/web/ResumesIaActualites.java:33-35`) ; la collecte n'appelle toujours aucune IA ;
   - `0029-passerelle-ia-ollama-local.md:63` : plafond par défaut 2560 Mio (`compose.yaml:291`), pas 3 Gio ;
-  - `0031-planification-quarkus-scheduler.md:95` : synchronisation des sources planifiée toutes les heures et import quotidien des inventaires (`SynchronisationPlanifiee.java:72`, `ImportPlanifie.java:70`, `application.properties:79`, `:126`) ; `:77` : `CollecteWeb.java:99`, `:109` et `Enricher.java:154` ne reçoivent pas l'instant courant, la testabilité est tenue par l'horloge injectée (arc42 §8.5) — Q-4 ;
+  - `0031-planification-quarkus-scheduler.md:95` : synchronisation des sources planifiée toutes les heures et import quotidien des inventaires (`SynchronisationPlanifiee.java:72`, `ImportPlanifie.java:70`, `application.properties:79`, `:126`) ; `:77` : règle appliquée à `CollecteWeb` et `Enricher` par les tâches 5.3 et 5.4 [DÉCISION — décision du porteur du projet, 2026-12-05, Q-4] ; la note cite les méthodes déléguées et, s'il demeure, l'usage de l'horloge pour la fin d'un passage de collecte (design.md D6) ;
   - `0032-migrations-flyway.md:72` et `:86` : chaîne jusqu'à V34 (inventaire tenu en arc42 §8.7) ; `:64` : V18 ajoute des colonnes `char(64)` (`V18__automatisation_collecte_et_abonnements.sql:9-10`), écart postérieur à la règle ; `:88` : restauration testée (arc42 §7.6, « Preuves », `07-vue-deploiement.md:115`), renvoi corrigé de §7.7 vers §7.6 ;
-  - `0034-integration-continue-github-actions-renovate.md:87` : E2E et accessibilité exécutées dans le workflow (`integration-continue.yml:169-216`) ; la campagne de performance reste hors workflow ; `:68` : `renovate.json:55-58` n'interdit que la 4.x (Q-2) ;
+  - `0034-integration-continue-github-actions-renovate.md:87` : E2E et accessibilité exécutées dans le workflow (`integration-continue.yml:169-216`) ; la campagne de performance reste hors workflow ; `:68` : Renovate est borné à `<3.41.0` pour Quarkus (tâche 5.2) [DÉCISION — décision du porteur du projet, 2026-12-05, Q-2] ;
   - `0040-pagination-des-listes-de-l-api.md:80` et `:64` : la recherche (`page`, `taille`) et les listes bornées par `limite` (`:74` ; `AlertesResource.java:51`, `VeilleWebResource.java:167`, `reglementaire/ReglementaireResource.java:227`) font exception à la méthode de validation.
+
+- [ ] 5.2 Restreindre la règle Quarkus de `renovate.json` (`:55-58`) à `"allowedVersions": "<3.41.0"` et réécrire sa description (correctifs de la 3.40 LTS seulement, ADR-0034), design.md D5 [DÉCISION — décision du porteur du projet, 2026-12-05, Q-2] — couvre AUD-DOC-45 (`adr/0034:68`, nuance « mineures 3.41 et suivantes ») — vérification : `npx --yes --package renovate -- renovate-config-validator renovate.json` sans erreur ; `git diff renovate.json` limité à la règle Quarkus ; la PR Renovate `renovate/quarkus.platform.version` ouverte est relue contre la règle
+- [ ] 5.3 Refondre `argos-server/src/main/java/io/argos/signal/web/CollecteWeb.java` selon ADR-0031 (`:77`), design.md D6, à comportement constant (skill `refactorer`) : `planifier()` lit l'instant et le passe à une méthode de collecte qui le reçoit (lectures d'horloge actuelles `:128`, `:132`) [DÉCISION — décision du porteur du projet, 2026-12-05, Q-4] — couvre AUD-DOC-45 (`adr/0031:77`, RD-4) — vérification : `signal/web/CollecteWebTest` inchangé et vert ; un test appelle la méthode déléguée avec un instant fixé et vérifie la sélection des sources échues ; `mvn -B -f argos-server/pom.xml clean verify` vert ; `git grep -n "horloge.instant" argos-server/src/main/java/io/argos/signal/web/CollecteWeb.java` ne rend que la méthode planifiée (et la fin de passage si D6 la garde, justifiée dans la note d'ADR-0031)
+- [ ] 5.4 Refondre `argos-server/src/main/java/io/argos/vulnintel/Enricher.java` de même (lectures d'horloge `:92`, observateur de `SignalChanged`, et `:155`, `retryMissing`) : l'instant est lu au point d'entrée et passé à une méthode qui le reçoit [DÉCISION — décision du porteur du projet, 2026-12-05, Q-4] — couvre AUD-DOC-45 (`adr/0031:77`, RD-4) — vérification : `vulnintel/EnricherTest`, `vulnintel/RattrapageEnrichissementTest` et `chain/EnrichissementCleNvdTest` inchangés et verts ; un test appelle chaque méthode déléguée avec un instant fixé ; `mvn -B -f argos-server/pom.xml clean verify` vert ; complexité et duplication du code touché sans hausse (`node .claude/scripts/verifier-changements.mjs`)
 
 ## 6. Vérifications d'intégration
 
@@ -81,6 +87,9 @@ Chaque bloc Mermaid modifié est validé avant de pousser (outil de validation M
 | AUD-DOC-45 (colonne Date) | aucune | D2, RD-2 | 4.1 | comparaison scriptée aux en-têtes | non réalisée |
 | AUD-DOC-51 | aucune | D3, RD-3 | 4.2 | `inventaires-docs` ; `git grep ADR-0043` | non réalisée |
 | AUD-DOC-45 (notes d'ADR) | aucune | D1 | 5.1 | relecture ; `git diff` limité à des ajouts | non réalisée |
+| AUD-DOC-45 (date d'ADR-0025) | aucune | D2 | 4.1, 4.3 | `git diff` de l'en-tête ; comparaison scriptée de 4.1 | non réalisée |
+| AUD-DOC-45 (ADR-0034, Renovate) | aucune | D5 | 5.2 | `renovate-config-validator` | non réalisée |
+| AUD-DOC-45 (ADR-0031) | aucune | D6, RD-4 | 5.3, 5.4 | `signal/web/CollecteWebTest`, `vulnintel/EnricherTest`, `vulnintel/RattrapageEnrichissementTest`, `chain/EnrichissementCleNvdTest` ; tests des méthodes déléguées | à écrire |
 
 ## Preuves
 
@@ -89,6 +98,5 @@ Chaque bloc Mermaid modifié est validé avant de pousser (outil de validation M
 ## Workflow follow-up
 
 - À la fusion ou à l'abandon de la branche `claude/inscription-premiere-connexion`, retirer la phrase de réservation d'ADR-0043 (indexer l'ADR, ou dire le numéro abandonné).
-- Si le porteur répond à Q-4 en faveur de la règle d'ADR-0031, ouvrir un changement de refactoring (skill `refactorer`).
 - Mettre à jour le statut des constats dans le prochain état d'audit.
 - Archiver uniquement sur demande explicite (`openspec archive corriger-documentation-architecture-adr`).

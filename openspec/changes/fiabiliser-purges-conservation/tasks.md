@@ -9,7 +9,7 @@
 - [ ] 1.1 Écrire le test d'architecture des index de clés étrangères (design.md, D1) : pour chaque table purgée de `ConservationCompleteTest.JOURNAUX_ET_HISTORIQUES` (règle ou cascade), chaque clé étrangère qui la référence a un index dont les premières colonnes sont celles de la clé — couvre EXP-17-S8 — vérification : le test échoue avant V35 en citant au moins `signal_current_version_fk`, et la liste des clés en échec est consignée dans la pull request.
 - [ ] 1.2 Mesurer avant correction : `EXPLAIN (ANALYZE)` d'une suppression d'un lot de `signal_version` sur le jeu de `premiere-purge-2026-12-01.json`, temps des déclencheurs de clés étrangères compris — couvre AUD-PER-39 (preuve du mécanisme) — vérification : plan versé avec la mesure de 1.4.
 - [ ] 1.3 Écrire `V35__index_cles_etrangeres_purgees.sql` (skill `migration-flyway`) : index `signal (current_version_id)` et un index par clé trouvée en 1.1, commentaire d'en-tête avec changement, exigence et retour arrière (`DROP INDEX`) — couvre EXP-17-S8 — vérification : le test de 1.1 passe ; `mvn -B -f argos-server/pom.xml clean verify` réussit ; relecture par l'agent `relecteur-donnees`.
-- [ ] 1.4 Remesurer la purge après V35 sur le même jeu et la même pile que `premiere-purge-2026-12-01.json` ; verser `e2e/resultats/performance/premiere-purge-<date>.json` avec la durée de chaque règle et le plan d'après — couvre AUD-PER-39 (« remesurer la purge ») — vérification : fichier versé, durée de `versions-avis` comparée à 7,8 s pour 3 000 lignes, sans seuil (Q-1).
+- [ ] 1.4 Remesurer la purge après V35 sur le même jeu et la même pile que `premiere-purge-2026-12-01.json` ; verser `e2e/resultats/performance/premiere-purge-<date>.json` avec la durée de chaque règle et le plan d'après — couvre AUD-PER-39 (« remesurer la purge ») — vérification : fichier versé, durée de `versions-avis` comparée à 7,8 s pour 3 000 lignes, consignée sans seuil (Q-1 tranchée : aucune durée cible, décision du porteur du projet, 2026-12-05).
 - [ ] 1.5 Documenter V35 : ligne du tableau des migrations, attribution au changement et retour arrière dans arc42 §8.7 ; modèle physique `/docs/architecture/diagrams/d-13-modele-physique.md` s'il représente les index — vérification : `node scripts/verifier-docs.mjs` sans erreur (il contrôle la ligne de chaque migration).
 
 ## 2. Chaque règle de purge isolée (AUD-QUA-32)
@@ -21,7 +21,7 @@
 
 ## 3. Fiche durable
 
-- [ ] 3.1 Mettre à jour `/docs/specifications/exploitation-plateforme.md` : règle EXP-17 (échec imprévu d'une règle isolé, index des clés étrangères des tables purgées), ligne du changement en cours, matrice de traçabilité EXP-17-S7 et S8, question Q-1 de la proposition — statut [PROPOSITION — `fiabiliser-purges-conservation`] — vérification : `node scripts/verifier-docs.mjs` sans erreur.
+- [ ] 3.1 Mettre à jour `/docs/specifications/exploitation-plateforme.md` : règle EXP-17 (échec imprévu d'une règle isolé, index des clés étrangères des tables purgées), ligne du changement en cours, matrice de traçabilité EXP-17-S7 et S8, décision Q-1 de la proposition (aucune durée cible de purge, mesure sans seuil, décision du porteur du projet, 2026-12-05) — statut [PROPOSITION — `fiabiliser-purges-conservation`] — vérification : `node scripts/verifier-docs.mjs` sans erreur.
 
 ## 4. Vérifications d'intégration
 

@@ -12,6 +12,8 @@ La cause commune des preuves rompues est un trou du contrôle : `scripts/verifie
 
 - Faire résoudre par `scripts/verifier-docs.mjs` les ancres `Classe#méthode` et `paquet/Classe#méthode` vers les sources Java d'`argos-server`, en refusant une classe introuvable, une classe homonyme non qualifiée (deux `CorrelationTest`, `chain` et `observabilite`) et une méthode absente, avec les cas refusés dans `scripts/verifier-docs.test.mjs` [PROPOSITION — action d'AUD-TST-37].
 - Repointer chaque preuve citée par AUD-DOC-48 vers le test qui existe, sous la forme contrôlée, ou écrire « preuve manquante » ; ajouter la ligne EXP-18 à la matrice de `exploitation-plateforme` [PROPOSITION — action d'AUD-DOC-48].
+- Réécrire toutes les preuves de test Java citées par les matrices de traçabilité et les colonnes de preuve des fiches de `docs/specifications/` sous la seule forme `paquet/Classe#méthode`, contrôlée par `scripts/verifier-docs.mjs` (règle D1), à la place des formes `Classe.méthode…`, `Classe : méthode, méthode` et `Classe#méthode` non qualifiée [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1].
+- Fermer Q-ABO-2 (« une équipe est un espace ») et Q-INV-3 (« l'inventaire précédent reste en vigueur après un import refusé ») dans leurs fiches [DÉCISION — décision du porteur du projet, 2026-12-05, Q-2, Q-3].
 - Mettre les passages d'AUD-DOC-44 et d'AUD-DOC-07 à l'état du HEAD et fermer les questions tranchées, en citant ce qui les tranche [PROPOSITION — actions d'AUD-DOC-44 et d'AUD-DOC-07].
 - Corriger les passages d'AUD-DOC-47 qui décrivent un comportement abandonné, sauf la mention IA par MCP (`/docs/specifications/passerelle-ia.md:120`, changement `mentionner-ia-dans-mcp`) [PROPOSITION — action d'AUD-DOC-47].
 - Compléter les inventaires et listes de contrôles d'AUD-DOC-49, ou les remplacer par un renvoi à la source qui fait foi ; décrire `.claude/agent-memory/` dans `.claude/README.md` [PROPOSITION — action d'AUD-DOC-49].
@@ -32,7 +34,7 @@ Aucune — fiches, documentation et outillage de contrôle documentaire, sans co
 ### Inclus
 
 - `scripts/verifier-docs.mjs`, `scripts/verifier-docs.test.mjs` (ancres de méthode).
-- Fiches `/docs/specifications/abonnements-veille.md`, `activite-projets.md`, `alertes-digests.md`, `comptes-acces.md`, `correlation-impact.md`, `exploitation-plateforme.md`, `inventaire-sbom.md`, `notifications-poste.md`, `passerelle-ia.md` (hors `:120`), `performance-api-mcp.md`, `profils-veille.md`, `radar-standards.md`, `recherche-veille.md`, `serveur-mcp.md`, `veille-reglementaire.md`, `veille-rss-web.md`, registre `/docs/specifications/README.md`, `/docs/specifications/guide-openspec-detailed-uml.md`.
+- Fiches `/docs/specifications/abonnements-veille.md`, `activite-projets.md`, `alertes-digests.md`, `comptes-acces.md`, `correlation-impact.md`, `exploitation-plateforme.md`, `inventaire-sbom.md`, `notifications-poste.md`, `passerelle-ia.md` (hors `:120`), `performance-api-mcp.md`, `profils-veille.md`, `radar-standards.md`, `recherche-veille.md`, `serveur-mcp.md`, `veille-reglementaire.md`, `veille-rss-web.md`, registre `/docs/specifications/README.md`, `/docs/specifications/guide-openspec-detailed-uml.md` ; pour la seule réécriture des preuves (Q-1), aussi `affichage-personnalise.md`, `collecte-avis-securite.md` et `profil-artiste.md`.
 - `/docs/architecture/arc42/02-contraintes.md`, `03-contexte-perimetre.md` (et les vues qui reprennent l'inventaire des interfaces), `08-concepts-transverses.md` (§8.11 et `:371`), `/docs/architecture/diagrams/d-12-frontieres-confiance.md:20`, `/docs/architecture/diagrams/README.md`, `/docs/architecture/adr/0033-session-oidc-ihm-memoire-bouclage.md` (note datée), `/docs/deploiement/synology-et-pc.md:421`, `README.md:87`, `.claude/commands/verifier.md`, `.claude/README.md`.
 
 ### Exclu
@@ -40,7 +42,7 @@ Aucune — fiches, documentation et outillage de contrôle documentaire, sans co
 - La mention IA par MCP (`passerelle-ia.md:120`, IAG-05-S1 via MCP) : changement `mentionner-ia-dans-mcp`.
 - Les passages de sécurité et d'exploitation des mêmes fiches (`alertes-digests.md:51`, `:85` ; `abonnements-veille.md:24`, `:63`, `:98`, `:189` ; `exploitation-plateforme.md:43-44`, `:122` ; `correlation-impact.md:247` ; `serveur-mcp.md:125`) : changement `corriger-documentation-securite-exploitation`.
 - Les passages d'arc42 §5, §6, §7, §9, §12 et les notes d'ADR d'AUD-DOC-45 et AUD-DOC-46 : changement `corriger-documentation-architecture-adr`.
-- Le contrôle des formes `Classe.méthode…` et `Classe : méthode, méthode` (Q-1) : les preuves repointées par ce changement sont écrites sous la forme contrôlée.
+- Un contrôle des formes `Classe.méthode…` et `Classe : méthode, méthode` : elles sont réécrites sous la forme contrôlée, pas contrôlées [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1].
 - Les documents des changements actifs (AUD-DOC-50, AUD-DOC-52).
 
 ## Acteurs et parties prenantes
@@ -50,7 +52,7 @@ Aucune — fiches, documentation et outillage de contrôle documentaire, sans co
 | Lecteur des fiches et du registre | lit un état de livraison et des preuves qui existent | [PROPOSITION] |
 | Développeur, agent de codage | écrit la règle et ses tests, repointe les preuves, corrige les fiches | [PROPOSITION] |
 | Intégration continue | exécute `node --test scripts/*.test.mjs` et `node scripts/verifier-docs.mjs --rendu` | [EXISTANT] — `.github/workflows/integration-continue.yml` |
-| Porteur du projet | tranche Q-1 à Q-3 | [QUESTION] |
+| Porteur du projet | a tranché Q-1 à Q-3 le 2026-12-05 | [DÉCISION — décision du porteur du projet, 2026-12-05] |
 
 ## Sources et preuves
 
@@ -91,8 +93,10 @@ allégée — une règle de contrôle locale (résolution d'une classe Java par 
 
 ## Questions ouvertes
 
-| ID | Question | Bloquante ? | Destinataire |
+Aucune : Q-1 à Q-3 sont tranchées par le porteur du projet le 2026-12-05.
+
+| ID | Question | Réponse consignée | Destinataire |
 |---|---|---|---|
-| Q-1 | Faut-il étendre le contrôle aux formes `Classe.méthode…` et `Classe : méthode, méthode` encore employées par les matrices des fiches, ou les réécrire toutes sous la forme `paquet/Classe#méthode` au fil des corrections ? | non | porteur du projet |
-| Q-2 | Q-ABO-2 (« une équipe correspond-elle à un espace ? ») : le code et la fiche disent qu'une équipe est un espace (`abonnements-veille.md:174`, ADR-0016) ; le porteur confirme-t-il cette réponse pour fermer la question ? | non — la question passe à « tranchée par le code, confirmation attendue » | porteur du projet |
-| Q-3 | Q-INV-3 (inventaire précédent après un import refusé) : la spec de référence semble trancher pour les cas couverts (`/openspec/specs/inventaire-sbom/spec.md:273`, `:278`, `:331`) ; le porteur confirme-t-il la fermeture ? | non | porteur du projet |
+| Q-1 | Faut-il étendre le contrôle aux formes `Classe.méthode…` et `Classe : méthode, méthode` encore employées par les matrices des fiches, ou les réécrire toutes sous la forme `paquet/Classe#méthode` au fil des corrections ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1] : toutes les matrices sont réécrites sous la seule forme `paquet/Classe#méthode`, contrôlée par `verifier-docs`, dans ce changement (tâche 2.4) | porteur du projet |
+| Q-2 | Q-ABO-2 (« une équipe correspond-elle à un espace ? ») : le code et la fiche disent qu'une équipe est un espace (`abonnements-veille.md:174`, ADR-0016) ; le porteur confirme-t-il cette réponse pour fermer la question ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05, Q-2] : Q-ABO-2 est fermée, une équipe est un espace (tâche 3.1) | porteur du projet |
+| Q-3 | Q-INV-3 (inventaire précédent après un import refusé) : la spec de référence semble trancher pour les cas couverts (`/openspec/specs/inventaire-sbom/spec.md:273`, `:278`, `:331`) ; le porteur confirme-t-il la fermeture ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3] : Q-INV-3 est fermée, l'inventaire précédent reste en vigueur après un import refusé (tâche 3.1) | porteur du projet |

@@ -14,7 +14,7 @@ Le critère de sortie du sprint 4 demande que « check_dependency et la liste de
 ## What Changes — Changements
 
 - `check_dependency` lit les avis d'un paquet, leurs enrichissements et leur indicateur d'exploitation par lectures groupées, en un nombre de requêtes indépendant du nombre d'avis [PROPOSITION — action d'AUD-PER-40].
-- `check_dependency` rend au plus N failles, N étant une borne fixe de l'outil (valeur : Q-1), les failles qui affectent la version d'abord ; la réponse porte le nombre total de failles et un indicateur de troncature, et la phrase de constat compte toutes les failles [PROPOSITION — action d'AUD-PER-40].
+- `check_dependency` rend au plus 50 failles, borne fixe de l'outil ; en cas de troncature, celles qui affectent la version passent d'abord, puis celles à vérifier, chacune par gravité décroissante puis identifiant [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1, Q-2]. La réponse porte le nombre total de failles et un indicateur de troncature, et la phrase de constat compte toutes les failles [PROPOSITION — action d'AUD-PER-40].
 - `GET /api/v1/espaces/{espaceId}/invitations` devient une liste paginée au format commun d'ADR-0040 (`page`, `size` 50 par défaut et 200 au plus, `{items, page, size, total}`), au tri actuel (date de création puis identifiant) [EXIGENCE — ADR-0040 (Accepté), PERF-03]. **BREAKING** : la réponse devient un objet au lieu d'un tableau ; aucun client de l'IHM, du desktop ni des E2E ne lit cette liste (seuls des `POST` sur ce chemin, `e2e/support/donnees.ts:160`, `:173`, `e2e/performance/mesurer-p95.mjs:189`).
 - Alternative écartée pour les invitations : borner la liste aux invitations en attente — elle retire de la réponse l'historique que l'administrateur lit aujourd'hui (changement de contenu, non demandé) et ne borne pas le nombre d'invitations en attente (design.md D3).
 - Aucune migration Flyway ; aucune purge d'invitations ajoutée (hors périmètre, voir « Exclu »).
@@ -41,7 +41,7 @@ Aucune.
 
 ### Exclu
 
-- Une règle de conservation des invitations (purge des invitations acceptées, révoquées ou expirées) : décision de durée absente des sources ; à traiter avec ADR-0041 si le porteur le demande (Q-3).
+- Une règle de conservation des invitations (purge des invitations acceptées, révoquées ou expirées) : décision de durée absente des sources ; renvoyée à plus tard, hors de ce changement [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-3, qui reste ouverte et est consignée dans la fiche `comptes-acces`].
 - Les autres outils MCP, déjà bornés par `limit` (`search_signals`, `get_security_alerts`).
 - La règle de rapprochement de `check_dependency` (inchangée) ; le rangement des règles métier relève de `ranger-regles-dans-modules-metier`.
 
@@ -52,7 +52,7 @@ Aucune.
 | Assistant IA (client MCP) | reçoit une réponse bornée, avec le total et l'indicateur de troncature | [PROPOSITION] |
 | Administrateur d'espace | lit les invitations de son espace par pages | [PROPOSITION] |
 | Client tiers de l'API | lit une page au lieu d'un tableau (rupture) | [PROPOSITION] |
-| Porteur du projet | fixe la borne de `check_dependency` (Q-1) | [QUESTION] |
+| Porteur du projet | a fixé la borne de `check_dependency` à 50 failles (Q-1) et leur ordre (Q-2) ; renvoie la conservation des invitations closes à plus tard (Q-3) | [DÉCISION — décision du porteur du projet, 2026-12-05] |
 
 ## Sources et preuves
 
@@ -68,7 +68,7 @@ Aucune.
 | Format commun de pagination, toute liste qui croît avec les données | [EXIGENCE] | ADR-0040 (Accepté) ; PERF-03 (`openspec/specs/performance-api-mcp/spec.md:56`) |
 | Aucune règle de conservation ne purge les invitations | [EXISTANT] | constat AUD-PER-41 ; `architecture/ConservationCompleteTest` (table `invitation` absente des tables purgées) |
 | Aucun client de l'IHM pour les invitations | [EXISTANT] | `grep -rl invitations argos-ui/src` : seul `api/openapi.json` ; `/docs/specifications/comptes-acces.md:40` |
-| Borne de `check_dependency` | [QUESTION] | aucune source ; ADR-0040 ne vise que l'API REST |
+| Borne de `check_dependency` (50 failles) et ordre en cas de troncature | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-1, Q-2) ; ADR-0040 ne vise que l'API REST |
 
 ## Écarts constatés
 
@@ -94,6 +94,6 @@ allégée — deux bornes locales sur des lectures existantes, au format déjà 
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | Combien de failles `check_dependency` rend-il au plus ? Aucune source ne fixe cette valeur (ADR-0040 vise l'API REST ; les autres outils MCP ont 20/50 et 50/200). | oui pour la tâche 1.2 | porteur du projet |
-| Q-2 | Ordre des failles quand la réponse est tronquée : proposé, celles qui affectent la version, puis celles à vérifier, chacune par gravité décroissante puis identifiant. À confirmer. | non : proposition appliquée à défaut de réponse avant la tâche 1.2 | porteur du projet |
-| Q-3 | Faut-il une règle de conservation des invitations closes (ADR-0041) ? Hors de ce changement. | non | porteur du projet |
+| Q-1 | Combien de failles `check_dependency` rend-il au plus ? [DÉCISION — décision du porteur du projet, 2026-12-05] : au plus 50 failles, avec indication de troncature (MCP-09). | tranchée | — |
+| Q-2 | Ordre des failles quand la réponse est tronquée ? [DÉCISION — décision du porteur du projet, 2026-12-05] : celles qui affectent la version, puis celles à vérifier ; chacune par gravité décroissante puis identifiant (MCP-09-S4). | tranchée | — |
+| Q-3 | Faut-il une règle de conservation des invitations closes (ADR-0041) ? [DÉCISION — décision du porteur du projet, 2026-12-05] : hors de ce changement, plus tard ; la question reste ouverte et est renvoyée à la fiche `comptes-acces` (tâche 2.3). [QUESTION] | non | porteur du projet |

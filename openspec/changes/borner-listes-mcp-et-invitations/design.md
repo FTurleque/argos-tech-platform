@@ -26,7 +26,7 @@ Motivation : proposal.md.
 - Liste des invitations au format commun, sans changer son contenu.
 
 **Non-objectifs :**
-- Purger les invitations closes (Q-3).
+- Purger les invitations closes : renvoyé à plus tard, hors de ce changement [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-3, ouverte, consignée dans la fiche `comptes-acces`].
 - Ajouter un paramètre `limit` à `check_dependency` (D2, alternative écartée).
 - Changer la règle de rapprochement ou les champs existants d'une faille.
 
@@ -43,6 +43,7 @@ Motivation : proposal.md.
 ## Modèle de domaine et invariants
 
 - RB-1 : `total` ≥ nombre de failles rendues ; `tronquee` vrai si et seulement si `total` > failles rendues.
+- RB-3 : au plus 50 failles rendues ; ordre : celles qui affectent la version, puis celles à vérifier, chacune par gravité décroissante puis identifiant [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1, Q-2].
 - RB-2 : la phrase de constat compte les failles qui affectent la version et celles à vérifier sur l'ensemble trouvé, pas sur la part rendue.
 
 ## Traitements et interactions
@@ -127,8 +128,8 @@ Déploiement simple. La rupture de la liste des invitations est annoncée dans l
 
 ### D2 — Borne fixe, total et indicateur de troncature
 
-- **Statut** : [PROPOSITION] ; valeur : [QUESTION] Q-1 ; ordre : Q-2.
-- **Choix** : borne fixe de l'outil (constante documentée dans sa description), failles triées : affectées, puis à vérifier, chacune par gravité décroissante puis identifiant (Q-2) ; `totalFailles` et `tronquee` dans la réponse.
+- **Statut** : [PROPOSITION] ; borne de 50 failles et ordre : [DÉCISION — décision du porteur du projet, 2026-12-05] (Q-1, Q-2).
+- **Choix** : borne fixe de 50 failles (constante documentée dans la description de l'outil), failles triées : affectées, puis à vérifier, chacune par gravité décroissante puis identifiant ; `totalFailles` et `tronquee` dans la réponse.
 - **Justification** : l'assistant sait qu'il manque des failles et combien ; aucune entrée nouvelle à valider.
 - **Alternatives écartées** : paramètre `limit` comme `search_signals` — la question « cette version est-elle sûre ? » n'appelle pas de page, et un paramètre ajoute une validation et un cas d'erreur ; pagination par curseur — sans objet pour un outil de diagnostic.
 - **Compromis** : un assistant ne peut pas obtenir les failles au-delà de la borne par cet outil ; `search_signals` (filtre `packages`) reste disponible.
@@ -156,7 +157,8 @@ Voir proposal.md, « Écarts constatés ».
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| MCP-09-S1 | intégration | `mcp/OutilsConsultationMcpTest` : paquet avec borne + 1 failles (au moins une affectée en dernier dans l'ordre des identifiants) | à écrire |
+| MCP-09-S1 | intégration | `mcp/OutilsConsultationMcpTest` : paquet avec 51 failles (une seule affectée, en dernier dans l'ordre des identifiants) | à écrire |
+| MCP-09-S4 | intégration | `mcp/OutilsConsultationMcpTest` : plus de 50 failles affectées et à vérifier de gravités différentes ; ordre affectées puis à vérifier, gravité décroissante puis identifiant | à écrire |
 | MCP-09-S2, S3 | intégration | `mcp/OutilsConsultationMcpTest` (cas existants complétés de `totalFailles` et `tronquee`) | à adapter |
 | MCP-09 (contrat) | contrat | `mcp/ContratOutilsMcpTest` | à adapter |
 | PERF-08-S1 | intégration | comptage des requêtes à 5 puis 50 avis | à écrire |
@@ -165,10 +167,10 @@ Voir proposal.md, « Écarts constatés ».
 
 ## Documentation durable impactée
 
-- `/docs/specifications/serveur-mcp.md` (règle de `check_dependency`, MCP-09, Q-1), `/docs/specifications/performance-api-mcp.md` (PERF-07, PERF-08, traçabilité), `/docs/specifications/comptes-acces.md:61` (forme de la liste).
+- `/docs/specifications/serveur-mcp.md` (règle de `check_dependency` : borne de 50 failles, ordre, MCP-09), `/docs/specifications/performance-api-mcp.md` (PERF-07, PERF-08, traçabilité), `/docs/specifications/comptes-acces.md:61` (forme de la liste).
 - arc42 §8.10 (`/docs/architecture/arc42/08-concepts-transverses.md`, listes paginées) ; note de version de `docs/deploiement/synology-et-pc.md`.
 - Aucun diagramme d'arc42 ne change ; DC-1 reste dans ce document.
 
 ## Questions ouvertes
 
-Q-1 (borne), Q-2 (ordre), Q-3 (conservation des invitations) : proposal.md.
+Q-1 (borne : 50 failles) et Q-2 (ordre) sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05]. Q-3 (conservation des invitations closes) reste ouverte : renvoyée à plus tard, hors de ce changement, et consignée dans la fiche `comptes-acces`.

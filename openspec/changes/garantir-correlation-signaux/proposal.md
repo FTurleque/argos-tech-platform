@@ -36,7 +36,8 @@ Non applicable — le comportement complète la capacité `correlation-impact`.
 
 - Rattrapage périodique de la corrélation : l'option est écartée par la décision de mise en file transactionnelle [DÉCISION — décision du porteur du projet, 2026-12-05].
 - Mise en file d'enrichissement (`Enricher`, observateur `AFTER_SUCCESS`) : elle dispose déjà d'un rattrapage (`vulnintel-rattrapage`) [EXISTANT — `argos-server/src/main/resources/application.properties:108`].
-- Écran d'exploitation dédié aux signaux abandonnés : la visibilité passe par les métriques et le journal (Q-1).
+- Écran d'exploitation dédié aux signaux abandonnés, contrôle de santé dégradé et ligne sur la page « État » : les métriques (`/q/metrics`) et le journal suffisent [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1].
+- Remise à zéro des tentatives d'un signal non abandonné de la file d'enrichissement : la remise à zéro à une nouvelle demande ne concerne que la file de corrélation ; COL-15 est inchangée [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-2].
 - Recorrélation d'un projet après import (`InventoryReplaced`) : elle n'emprunte pas la file (COR-13) [EXISTANT — `/docs/specifications/correlation-impact.md`].
 
 ## Acteurs et parties prenantes
@@ -46,7 +47,7 @@ Non applicable — le comportement complète la capacité `correlation-impact`.
 | Exploitant de la plateforme (administrateur plateforme) | Voit le nombre de signaux à corrélation abandonnée et le compte des abandons (`/q/metrics`, réservé à l'administrateur plateforme) | [DÉCISION — porteur, 2026-12-05] |
 | Membre d'un espace | Reçoit les impacts et alertes d'un avis dont la corrélation a d'abord échoué, dès que la panne cesse | [EXIGENCE — COR-14] |
 | Source d'avis (synchronisation) | Voit l'enregistrement d'un avis échouer si la mise en file échoue, et le reprend selon ses règles de reprise | [PROPOSITION] |
-| Porteur du projet | A tranché AUD-QUA-31 le 2026-12-05 | [DÉCISION] |
+| Porteur du projet | A tranché AUD-QUA-31, la visibilité par métriques et journal (Q-1) et la portée de la remise à zéro (Q-2) le 2026-12-05 | [DÉCISION — décision du porteur du projet, 2026-12-05] |
 
 ## Sources et preuves
 
@@ -89,5 +90,5 @@ Complète — frontière transactionnelle déplacée entre deux modules, cycle d
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | « Visible de l'exploitant » : les métriques (`/q/metrics`) et le journal suffisent-ils, ou faut-il aussi un contrôle de santé dégradé ou une ligne sur la page « État » quand des signaux sont abandonnés ? | non : les tâches livrent les métriques et le journal ; un contrôle de santé s'ajouterait par une tâche | porteur du projet |
-| Q-2 | La remise à zéro des tentatives à une nouvelle demande s'applique-t-elle aussi à un signal non abandonné de la file d'enrichissement (aujourd'hui seul un signal abandonné y repart à zéro, COL-15-S4) ? | non : ce changement l'applique à la file de corrélation seule ; l'étendre modifierait COL-15 | porteur du projet |
+| Q-1 | « Visible de l'exploitant » : les métriques (`/q/metrics`) et le journal suffisent-ils, ou faut-il aussi un contrôle de santé dégradé ou une ligne sur la page « État » quand des signaux sont abandonnés ? [DÉCISION — décision du porteur du projet, 2026-12-05] : les métriques et le journal suffisent ; ni contrôle de santé dégradé ni ligne sur la page « État ». | tranchée | — |
+| Q-2 | La remise à zéro des tentatives à une nouvelle demande s'applique-t-elle aussi à un signal non abandonné de la file d'enrichissement (aujourd'hui seul un signal abandonné y repart à zéro, COL-15-S4) ? [DÉCISION — décision du porteur du projet, 2026-12-05] : non, elle ne concerne que la file de corrélation ; COL-15 est inchangée. | tranchée | — |

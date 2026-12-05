@@ -39,7 +39,7 @@ Motivation : proposal.md.
 |---|---|---|---|
 | API & Security | Fusion des préfixes et total par décomptes en base ; page du calendrier | Lire toutes les fiches pour compter | modifié |
 | reg-intel | Préfixe trié et décompte des fiches validées visibles ; page et décompte du calendrier | Exposer une fiche non validée (ADR-0030) | modifié |
-| signal | Extrait précalculé à l'enregistrement de la version, seulement si D3 retient cette option | Interpréter le texte comme HTML (PRF-11-S4) | modifié sous condition |
+| signal | Extrait précalculé à l'enregistrement de la version, seulement si la mesure de D3 dépasse 500 ms de p95 | Interpréter le texte comme HTML (PRF-11-S4) | modifié sous condition |
 | mcp-server | Continue d'appeler `fiches(...)`, inchangé | — | existant |
 
 ## Modèle de domaine et invariants
@@ -49,7 +49,7 @@ Aucun changement du modèle. Invariants testables :
 - **INV-1** — `total` de « Ma veille » = décompte en base des avis impactants hors abonnements (si retenus) + avis des abonnements retenus + décompte en base des fiches validées visibles (si la catégorie `textes-officiels` est retenue) (PRF-10-S5).
 - **INV-2** — La page demandée est contenue dans la fusion des préfixes de longueur `décalage + taille` de chaque source (PRF-10, PRF-09-S2).
 - **INV-3** — Le nombre d'instructions d'une page ne dépend que du nombre de sources lues, pas du nombre d'éléments (PRF-17).
-- **INV-4** — L'extrait d'un avis ne change pas avec l'option retenue en D3 (PRF-07-S4, PRF-11-S7).
+- **INV-4** — L'extrait d'un avis ne change pas quand il est stocké à l'enregistrement (D3) au lieu d'être calculé à la lecture (PRF-07-S4, PRF-11-S7).
 
 ## Traitements et interactions
 
@@ -98,7 +98,7 @@ Non applicable — aucun cycle de vie modifié.
 ## Persistance et intégrité
 
 - Aucune migration pour D1 et D2 ; le décompte et le préfixe des fiches réutilisent la requête de `FichesEnBase.lister` (filtre `etat_validation = 'VALIDEE'`, espaces de l'appelant, RLS). Leurs plans sont vérifiés par `EXPLAIN` sur un jeu de plus de 200 fiches par espace (tâche 2.1) ; un index manquant serait ajouté par une migration au numéro réservé selon ADR-0032.
-- Option « extrait à l'enregistrement » de D3 : colonne sur `signal_version` remplie par `signal` à l'écriture de la version, reprise des versions existantes ; migration dont le numéro est à réserver (tâche 3.2).
+- Extrait à l'enregistrement (D3, seulement au-delà de 500 ms de p95) : colonne sur `signal_version` remplie par `signal` à l'écriture de la version, reprise des versions existantes ; aucun numéro réservé, la tâche 3.2 prend le prochain numéro libre vérifié sur toutes les branches (ADR-0032).
 
 ## Transactions, concurrence et idempotence
 
@@ -120,11 +120,11 @@ Non applicable — aucune métrique nouvelle ; le rapport de campagne est versio
 
 - Cible : p95 < 500 ms (PRF-07, PERF-01).
 - Mesure : `e2e/performance/mesurer-p95.mjs` sur la pile de test, jeu de référence enrichi d'avis dont le texte dépasse 20 000 caractères de Markdown, pages 0 et profonde, tailles 50 et 200 ; résultat dans `e2e/resultats/performance/pages-profondes-<date>.json`, comparé à `pages-profondes-2026-12-01.json`.
-- Seuil de déclenchement de la réduction en deçà de 500 ms : [QUESTION — Q-1 de proposal.md].
+- Seuil de déclenchement de la réduction : 500 ms de p95, sans seuil intermédiaire [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1 de proposal.md].
 
 ## Compatibilité, migration et retour arrière
 
-- Calendrier : rupture de forme, sans client interne ; retour arrière par la version précédente de l'image.
+- Calendrier : rupture de forme acceptée [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3], sans client interne ; IHM (contrat et client typé) et client desktop livrés ensemble, note de version au guide ; retour arrière par la version précédente de l'image.
 - D1 sans migration ; D3 « à l'enregistrement » : migration additive, retour arrière par suppression de la colonne, l'extrait étant alors recalculé à la lecture.
 
 ## Décisions, alternatives et compromis
@@ -140,20 +140,20 @@ Non applicable — aucune métrique nouvelle ; le rapport de campagne est versio
 
 ### D2 — Calendrier au format commun
 
-- **Statut** : [EXIGENCE — ADR-0040 (Accepté)]
-- **Choix** : paramètres `page` et `size`, réponse `{items, page, size, total}`.
+- **Statut** : [EXIGENCE — ADR-0040 (Accepté)] ; rupture acceptée : [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3 de proposal.md]
+- **Choix** : paramètres `page` et `size`, réponse `{items, page, size, total}` ; IHM et client desktop mis à jour dans la même livraison.
 - **Justification** : la route est une liste de l'API, non exemptée par ADR-0040.
-- **Alternatives écartées** : tableau avec indicateur de troncature — contraire à ADR-0040 (Q-3 de proposal.md).
+- **Alternatives écartées** : tableau avec indicateur de troncature — contraire à ADR-0040, écarté par le porteur (Q-3 de proposal.md).
 - **Compromis** : rupture de contrat sans client interne.
 - **ADR** : ADR-0040 appliqué.
 
 ### D3 — Coût de l'extrait selon la mesure
 
-- **Statut** : [PROPOSITION] ; seuil et option : [QUESTION — Q-1, Q-2 de proposal.md]
-- **Choix** : mesurer d'abord ; si le p95 dépasse le seuil, soit calculer l'extrait à l'enregistrement de la version (coût nul à la lecture), soit réduire le préfixe analysé à un multiple de l'extrait.
+- **Statut** : [PROPOSITION] pour la mesure ; seuil et option : [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1, Q-2 de proposal.md]
+- **Choix** : mesurer d'abord ; si le p95 dépasse 500 ms (cible de PRF-07, aucun seuil intermédiaire), calculer et stocker l'extrait à l'enregistrement de la version d'avis (coût nul à la lecture), par une migration au prochain numéro libre vérifié sur toutes les branches ; en deçà, aucune réduction.
 - **Justification** : aucune donnée ne montre aujourd'hui une régression ; la mesure décide.
-- **Alternatives écartées** : réduire sans mesurer — risque d'altérer des extraits (PRF-11-S7) sans gain prouvé.
-- **Compromis** : « à l'enregistrement » demande une migration et une reprise des versions ; « préfixe réduit » peut couper un bloc Markdown ouvert avant le texte visible (INV-4 à tester).
+- **Alternatives écartées** : réduire sans mesurer — risque d'altérer des extraits (PRF-11-S7) sans gain prouvé ; préfixe analysé réduit — peut couper un bloc Markdown ouvert avant le texte visible, écarté par le porteur (Q-2) ; seuil intermédiaire relatif à la mesure du 2026-12-01 — écarté par le porteur (Q-1).
+- **Compromis** : « à l'enregistrement » demande une migration et une reprise des versions existantes (INV-4 à tester).
 - **ADR** : non : décision locale.
 
 ## Risques
@@ -187,4 +187,4 @@ Non applicable — aucune métrique nouvelle ; le rapport de campagne est versio
 
 ## Questions ouvertes
 
-Q-1 et Q-2 de proposal.md conditionnent la tâche 3.2 seulement (réduction après mesure) ; Q-3 ne change pas l'approche (ADR-0040).
+Aucune : Q-1 (seuil de 500 ms), Q-2 (extrait stocké à l'enregistrement) et Q-3 (calendrier paginé accepté) sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05].

@@ -24,7 +24,7 @@ Non applicable — `skip_specs: true` ; le changement traite AUD-TST-37, AUD-DOC
 - Les fiches disent l'état livré et les comportements du HEAD ; les inventaires renvoient à leur source ou la recopient entièrement.
 
 **Non-objectifs :**
-- Contrôler les formes `Classe.méthode…` ou `Classe : méthode` (Q-1).
+- Contrôler les formes `Classe.méthode…` ou `Classe : méthode` : elles sont réécrites sous la forme `paquet/Classe#méthode` (D2) [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1].
 - Contrôler les ancres d'autres langages (TypeScript, JavaScript : leurs preuves citent des noms de tests entre guillemets, pas des ancres).
 
 ## Composants impactés, responsabilités et frontières
@@ -114,10 +114,10 @@ La règle peut révéler d'autres ancres rompues que celles de l'audit (aucune d
 
 ### D2 — Forme des preuves repointées
 
-- **Statut** : [PROPOSITION] — action d'AUD-DOC-48.
-- **Choix** : chaque preuve repointée s'écrit `` `paquet/Classe#méthode` `` (paquet relatif à `io/argos/`, qualifié dès qu'un homonyme existe) ; une preuve qui n'existe pas s'écrit « preuve manquante » avec l'exigence visée, jamais un test supposé.
+- **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-05, Q-1 (action d'AUD-DOC-48).
+- **Choix** : toutes les preuves de test Java des matrices de traçabilité et des colonnes de preuve des fiches de `docs/specifications/`, repointées ou non, s'écrivent `` `paquet/Classe#méthode` `` (paquet relatif à `io/argos/`, qualifié dès qu'un homonyme existe) ; une preuve qui n'existe pas s'écrit « preuve manquante » avec l'exigence visée, jamais un test supposé.
 - **Justification** : la forme est contrôlée par D1 ; la mention explicite du manque suit la règle du gabarit (« Ne déclare jamais une exigence couverte sans preuve »).
-- **Alternatives écartées** : chemin complet `argos-server/src/test/java/…#méthode` — contrôlé aussi, mais plus long ; autorisé.
+- **Alternatives écartées** : étendre le contrôle aux formes `Classe.méthode…` et `Classe : méthode` — écartée par la décision ; chemin complet `argos-server/src/test/java/…#méthode` — contrôlé aussi, mais hors de la forme unique retenue pour les fiches.
 - **ADR** : non.
 
 ### D3 — Inventaires : recopier entièrement ou renvoyer à la source
@@ -144,6 +144,7 @@ Voir proposal.md, « Écarts constatés ».
 |---|---|---|---|
 | AUD-TST-37 | unitaire (script), injection | `scripts/verifier-docs.test.mjs` : cas de D1 ; injection d'une ancre inexistante dans une fiche : erreur | à écrire |
 | AUD-DOC-48 | contrôle | `node scripts/verifier-docs.mjs` sans erreur après repointage (règle D1 active) | à faire |
+| Q-1 (matrices des fiches) | contrôle | `verifier-docs` (règle D1) sur les preuves réécrites ; recherche des formes anciennes vide (tâche 2.4) | à faire |
 | AUD-DOC-44, AUD-DOC-07 | revue, contrôle | relecture contre les preuves de `tasks.md` ; `verifier-docs` (RI-7 à RI-13, statut de tâche cité) | à faire |
 | AUD-DOC-47 | revue | relecture contre le code cité | à faire |
 | AUD-DOC-49 | revue | relecture contre le workflow, les scripts et `git ls-files .claude/agent-memory` | à faire |
@@ -156,4 +157,4 @@ Voir proposal.md, « Écarts constatés ».
 
 ## Questions ouvertes
 
-Q-1 à Q-3 de proposal.md ; aucune ne change les tâches.
+Aucune : Q-1 à Q-3 de proposal.md sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05] ; Q-1 ajoute la tâche 2.4, Q-2 et Q-3 ferment Q-ABO-2 et Q-INV-3 dans la tâche 3.1.

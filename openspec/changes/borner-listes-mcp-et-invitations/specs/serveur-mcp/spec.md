@@ -3,14 +3,14 @@
 ## ADDED Requirements
 
 ### Requirement: MCP-09 Réponse de check_dependency bornée
-Le serveur MCP DOIT (MUST) rendre au plus un nombre fixe de failles par appel de `check_dependency`, celles qui affectent la version en premier, avec le total des failles trouvées et l'indication d'une réponse tronquée ; le constat compte toutes les failles.
-Source : AUD-PER-40 ; MCP-02 ; borne : Q-1 de `borner-listes-mcp-et-invitations`. Statut : [PROPOSITION].
+Le serveur MCP DOIT (MUST) rendre au plus 50 failles par appel de `check_dependency`, celles qui affectent la version puis celles à vérifier, chacune par gravité décroissante puis identifiant, avec le total des failles trouvées et l'indication d'une réponse tronquée ; le constat compte toutes les failles.
+Source : AUD-PER-40 ; MCP-02 ; décision du porteur du projet, 2026-12-05. Statut : [PROPOSITION] ; borne et ordre : [DÉCISION].
 
 #### Scenario: MCP-09-S1 Paquet touché par plus de failles que la borne
-- **GIVEN** un paquet touché par plus de failles connues que la borne de l'outil, pour une version donnée
+- **GIVEN** un paquet touché par 51 failles connues pour une version donnée, dont une seule affecte la version et vient en dernier dans l'ordre des identifiants
 - **WHEN** l'assistant appelle `check_dependency` pour ce paquet et cette version
-- **THEN** la réponse contient exactement la borne de failles, celles qui affectent la version en premier
-- **AND** elle indique qu'elle est tronquée et porte le nombre total de failles, que la phrase de constat reprend
+- **THEN** la réponse contient exactement 50 failles, dont la faille qui affecte la version, en premier
+- **AND** elle indique qu'elle est tronquée et porte un total de 51, que la phrase de constat reprend
 
 #### Scenario: MCP-09-S2 Paquet sous la borne
 - **GIVEN** un paquet touché par deux failles connues pour une version donnée
@@ -22,3 +22,9 @@ Source : AUD-PER-40 ; MCP-02 ; borne : Q-1 de `borner-listes-mcp-et-invitations`
 - **WHEN** l'assistant appelle `check_dependency` pour un composant inconnu d'Argos
 - **THEN** la réponse porte un total de 0 et n'est pas tronquée
 - **AND** elle indique qu'aucune information n'est connue, comme MCP-02-S2
+
+#### Scenario: MCP-09-S4 Ordre des failles d'une réponse tronquée
+- **GIVEN** un paquet touché, pour une version donnée, par plus de 50 failles qui affectent la version ou sont à vérifier, de gravités différentes
+- **WHEN** l'assistant appelle `check_dependency` pour ce paquet et cette version
+- **THEN** la réponse rend d'abord les failles qui affectent la version, puis celles à vérifier
+- **AND** chaque groupe est trié par gravité décroissante, puis par identifiant à gravité égale

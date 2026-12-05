@@ -17,7 +17,7 @@ Ordre du sprint 4 : AUD-DOC-50 avant AUD-DEP-33, lui-même après AUD-DEP-37 (pu
 - Corriger les documents des quatre changements livrés (design, proposal, tasks, deltas de spécification) selon le code et leurs propres matrices, passage par passage (design.md, tableau DOC-50) [PROPOSITION — action d'AUD-DOC-50].
 - Corriger dans les cinq changements de spécification les classes de test citées : nommer la classe existante à étendre (`api/veille/VeilleProfilsTest`, `api/veille/VeilleAbonnementsPersonnelsTest`, `chain/SubscriptionTest`) ou écrire « à créer » ; aligner la ligne PRF-11 de la stratégie de vérification d'`enrichir-ma-veille` sur sa matrice [PROPOSITION — action d'AUD-DOC-52].
 - Pour chacun des quatre changements livrés : exécuter et consigner les tâches restantes qui peuvent l'être, ou écrire dans son `tasks.md` pourquoi il reste actif (tâche, preuve attendue, constat qui la porte) [PROPOSITION — action d'AUD-DEP-33].
-- Sur demande explicite du porteur seulement, archiver les changements soldés, `borner-imports-inventaire` en premier (INV-17 entre alors dans la spec de référence), puis repointer les fiches et basculer leurs statuts selon les preuves [EXIGENCE — `openspec/config.yaml`, `operations.archive.guidance` ; `.claude/rules/documentation.md`].
+- Sur demande explicite du porteur seulement, archiver les changements soldés, `borner-imports-inventaire` en premier (INV-17 entre alors dans la spec de référence), puis repointer les fiches et basculer leurs statuts selon les preuves [EXIGENCE — `openspec/config.yaml`, `operations.archive.guidance` ; `.claude/rules/documentation.md`]. Le porteur demande cet archivage après les corrections (groupe 4), et accepte que restent actifs, avec leur motif écrit, les changements dont une preuve d'exploitation manque (restauration chiffrée, publication du desktop) [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1].
 - Aucun comportement du système ne change (**BREAKING** : aucun) ; aucune migration.
 
 ## Capabilities — Capacités
@@ -50,7 +50,7 @@ Aucune — documentation des changements et archivage (`skip_specs: true` dans `
 | Acteur | Rôle dans ce changement | Statut |
 |---|---|---|
 | Développeur, agent de codage | corrige les documents, exécute les contrôles restants, prépare l'archivage | [PROPOSITION] |
-| Porteur du projet | demande l'archivage ; exécute la restauration chiffrée et approuve la publication du desktop | [EXIGENCE] — archivage sur demande explicite |
+| Porteur du projet | a demandé l'archivage des changements soldés après les corrections et le maintien motivé des autres ; exécute la restauration chiffrée et approuve la publication du desktop | [DÉCISION — décision du porteur du projet, 2026-12-05] — archivage sur demande explicite, donnée pour le groupe 4 |
 | Relecteur | lit un état documenté conforme au code livré | [PROPOSITION] |
 
 ## Sources et preuves
@@ -68,6 +68,7 @@ Aucune — documentation des changements et archivage (`skip_specs: true` dans `
 | Classes de test inexistantes citées « étendues » | [EXISTANT] | `SignauxAbonnementsTest`, `SubscriptionResourceTest`, `VeilleProfilsResourceTest` : aucun fichier sous `argos-server/src/test` ; cités dans `suivre-des-sujets/design.md:290-294`, `tasks.md:19-22`, `:38`, `:80-90` ; `suivre-des-entites-cinema/design.md:254`, `:263-264`, `tasks.md:10-11`, `:22`, `:55`, `:63-64` ; `suivre-des-entites-musique/design.md:179`, `tasks.md:22`, `:36` ; `barometres-emploi/design.md:188`, `:192`, `:196-197`, `tasks.md:16`, `:24`, `:26`, `:37`, `:41`, `:45-46` |
 | PRF-11 « à écrire » contre une preuve consignée | [EXISTANT] | `enrichir-ma-veille/design.md:170` contre `tasks.md:7-10` (1.1 à 1.4 cochées) ; `api/veille/VeilleFaitsTest`, `FaitsSourceTest`, `ExtraitSourceTest` présents |
 | Archivage sur demande explicite | [EXIGENCE] | `openspec/config.yaml` (`operations.archive.guidance`) ; `.claude/rules/documentation.md` |
+| Archivage des changements soldés après les corrections (groupe 4) ; maintien motivé de ceux dont une preuve d'exploitation manque | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-1) |
 
 ## Écarts constatés
 
@@ -95,4 +96,4 @@ allégée — correction documentaire et procédure d'archivage ; la conception 
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | Le porteur demande-t-il l'archivage des changements soldés après les corrections (groupe 4), et accepte-t-il de garder actifs, avec leur motif écrit, ceux dont une preuve d'exploitation manque (restauration chiffrée, publication du desktop) ? | oui pour le groupe 4 seulement | porteur du projet |
+| Q-1 | Le porteur demande-t-il l'archivage des changements soldés après les corrections (groupe 4), et accepte-t-il de garder actifs, avec leur motif écrit, ceux dont une preuve d'exploitation manque (restauration chiffrée, publication du desktop) ? [DÉCISION — décision du porteur du projet, 2026-12-05] : oui aux deux. | tranchée | — |

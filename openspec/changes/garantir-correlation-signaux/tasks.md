@@ -3,7 +3,7 @@
 ## 1. Préparation
 
 - [ ] 1.1 Réserver un numéro de migration libre dans toutes les branches avant développement (ADR-0032) : `node .claude/scripts/numeros-libres.mjs`, puis inscrire le numéro retenu dans ce fichier et dans design.md (« Persistance et intégrité ») — couvre AUD-QUA-31, COR-16 — vérification : le numéro n'apparaît dans aucune branche ouverte ni changement actif
-- [ ] 1.2 Faire répondre Q-1 (visibilité au-delà des métriques et du journal) et Q-2 (remise à zéro dans la file d'enrichissement) par le porteur du projet ; ajouter la tâche correspondante si la réponse étend le périmètre — vérification : réponses datées dans proposal.md
+- [x] 1.2 Faire répondre Q-1 (visibilité au-delà des métriques et du journal) et Q-2 (remise à zéro dans la file d'enrichissement) par le porteur du projet ; ajouter la tâche correspondante si la réponse étend le périmètre — vérification : décision du porteur du projet, 2026-12-05, consignée dans proposal.md et design.md : métriques et journal suffisent, remise à zéro limitée à la file de corrélation (COL-15 inchangée) ; aucune tâche ajoutée
 
 ## 2. File de corrélation (AUD-QUA-31)
 
@@ -17,7 +17,7 @@
 ## 3. File d'enrichissement (défaut voisin d'AUD-QUA-31)
 
 - [ ] 3.1 Écrire d'abord, dans `chain/EnrichmentTest`, le test d'un signal modifié pendant un passage dont l'enrichissement échoue, puis d'un signal modifié pendant un passage différé (débit NVD) : il reste échu, sans délai de report — couvre COR-16-S5 par analogie, COL-15, COL-17 — vérification : le test échoue sur le code actuel
-- [ ] 3.2 `FileEnrichissement.reporter` et `differer` gardés par `demande_le` (signature à `SignalEnAttente`, appelants de `TraitementEnrichissements` et `Enricher` adaptés) — couvre D4, INV-4 — vérification : test de 3.1 et `EnrichmentTest` passent
+- [ ] 3.2 `FileEnrichissement.reporter` et `differer` gardés par `demande_le` (signature à `SignalEnAttente`, appelants de `TraitementEnrichissements` et `Enricher` adaptés), sans remettre à zéro les tentatives d'un signal non abandonné (Q-2, décision du porteur du projet, 2026-12-05) — couvre D4, INV-4, COL-15 inchangée — vérification : test de 3.1 et `EnrichmentTest` passent, dont COL-15-S4
 - [ ] 3.3 Fiche `/docs/specifications/collecte-avis-securite.md` : un signal demandé de nouveau pendant un passage en échec n'est pas reporté — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
 ## 4. Documentation d'architecture

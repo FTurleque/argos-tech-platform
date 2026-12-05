@@ -30,13 +30,15 @@ Exclu : passerelle-ia.md:120 (changement mentionner-ia-dans-mcp).
   - `/docs/architecture/arc42/08-concepts-transverses.md:371` (audit : :366) : « tests IA avec jeu de référence » n'existe pas (aucun jeu de référence sous `argos-server/src/test/java/io/argos/aigateway/`) ; écrire « à réaliser » (ADR-0029 `:75`) ; le seul jeu de référence est celui de la corrélation déterministe ;
   - `/docs/architecture/adr/0033-session-oidc-ihm-memoire-bouclage.md:89` : note datée — les tests de bout en bout de connexion existent pour le navigateur et Electron (`e2e/tests/connexion.spec.ts`, `e2e/desktop/connexion.spec.ts`).
 
+- [ ] 2.4 Réécrire toutes les preuves de test Java des matrices de traçabilité et des colonnes de preuve des fiches de `/docs/specifications/` sous la seule forme `paquet/Classe#méthode` de design.md D2 (paquet relatif à `io/argos/`), à la place des formes `Classe.méthode…`, `Classe : méthode, méthode`, `Classe#méthode` non qualifiée et des chemins complets ; une classe citée sans méthode garde la forme `paquet/Classe` ; une méthode introuvable devient « preuve manquante » [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1] ; fiches concernées au HEAD 6abf81e : `activite-projets`, `affichage-personnalise`, `alertes-digests`, `collecte-avis-securite`, `correlation-impact`, `inventaire-sbom`, `profil-artiste`, `profils-veille`, `radar-standards`, `recherche-veille`, `serveur-mcp`, `veille-reglementaire`, `veille-rss-web` (74 lignes relevées par ``grep -cE '`[A-Z][A-Za-z0-9]*Test(\.[a-z]|\s:\s[a-z])' docs/specifications/*.md``), et toute autre trouvée — couvre AUD-DOC-48 (RD-2), Q-1 de ce changement — vérification : `node scripts/verifier-docs.mjs` sans erreur, la règle de 1.2 active (chaque ancre réécrite résolue) ; ``grep -nE '`[A-Z][A-Za-z0-9]*Test(\.[a-z]|\s:\s[a-z]|#)' docs/specifications/*.md`` vide (aucune forme ancienne ni ancre non qualifiée) ; à faire après 2.1 à 2.3, sur les mêmes fiches
+
 ## 3. États de livraison des fiches (AUD-DOC-44, AUD-DOC-07)
 
 - [ ] 3.1 Mettre à l'état du HEAD les fiches de sécurité et d'inventaire — couvre AUD-DOC-44 (RD-3) — vérification : relecture contre chaque preuve ; `node scripts/verifier-docs.mjs` sans erreur :
-  - `abonnements-veille.md:110` et Q-ABO-2 (`:188`) : une équipe est un espace (`:174`, ADR-0016 `0016-isolation-workspace-rbac-rls.md:18`) ; la question passe à « tranchée par le code, confirmation attendue » (Q-2), `:191` aligné ;
+  - `abonnements-veille.md:110` et Q-ABO-2 (`:188`) : une équipe est un espace (`:174`, ADR-0016 `0016-isolation-workspace-rbac-rls.md:18`) ; Q-ABO-2 (`:187` au HEAD 6abf81e) est fermée : une équipe est un espace [DÉCISION — décision du porteur du projet, 2026-12-05, Q-2], la ligne cite la décision et ADR-0016 ; `:110` et le texte de la traçabilité alignés — vérification propre : `git grep -n "Q-ABO-2" docs/specifications/abonnements-veille.md` ne rend plus la question ouverte (colonne Impact remplacée par la réponse et sa source) ;
   - `comptes-acces.md:214` (Q-5) : la mémoire seule est la décision d'ADR-0033 (Accepté, `:10`, `:62-65`, `:82`), pas une proposition ; seule une persistance future reste ouverte ;
   - `comptes-acces.md:46` : troisième source, le réglage conservé dans `reglages-poste.json`, avant la valeur par défaut ; la variable du poste prime sur l'emballage (`argos-desktop/src/reglages-emballes.js:4-6`, `:72-86` ; ADR-0047, Décision point 1, `:63-66`) ;
-  - `inventaire-sbom.md:342` (Q-INV-3) : réponse de la spec de référence pour les cas couverts (`/openspec/specs/inventaire-sbom/spec.md:273`, `:278`, `:331`), fermeture à confirmer (Q-3) ;
+  - `inventaire-sbom.md:342` (Q-INV-3) : fermée, l'inventaire précédent reste en vigueur après un import refusé [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3] ; la ligne cite la décision et la spec de référence qui le dit pour les cas couverts (`/openspec/specs/inventaire-sbom/spec.md:273`, `:278`, `:331`) — vérification propre : la ligne de Q-INV-3 porte la réponse et sa source ;
   - `recherche-veille.md:116` : `GET /api/v1/projects` existe (`api/ProjectResource.java` ; `inventaire-sbom.md:321-323`) ; seul reste vrai que l'écran Recherche ne l'utilise pas.
 - [ ] 3.2 Mettre à l'état du HEAD les fiches de corrélation, d'IA et de performance — couvre AUD-DOC-44 — vérification : relecture ; `node scripts/verifier-docs.mjs` sans erreur :
   - `correlation-impact.md:253` : retirer « [EXISTANT sur la branche, non intégré] » ; intégré le 2026-11-19 (`:207` ; `TraitementImpacts`, V20) ;
@@ -86,7 +88,7 @@ Exclu : passerelle-ia.md:120 (changement mentionner-ia-dans-mcp).
 | Constat | Exigence / scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | AUD-TST-37 | aucune (`skip_specs`) | D1, RD-1, DC-1 | 1.1, 1.2, 1.3 | `scripts/verifier-docs.test.mjs` (cas de 1.1) ; injection | à écrire |
-| AUD-DOC-48 | aucune | D2, RD-2 | 2.1, 2.2, 2.3 | `node scripts/verifier-docs.mjs` (règle D1 active) | non réalisée |
+| AUD-DOC-48 | aucune | D2, RD-2 | 2.1, 2.2, 2.3, 2.4 | `node scripts/verifier-docs.mjs` (règle D1 active) | non réalisée |
 | AUD-DOC-44 | aucune | RD-3 | 3.1, 3.2, 3.3 | relecture contre les preuves citées | non réalisée |
 | AUD-DOC-07 | aucune | RD-3 | 3.3 | relecture contre `personnaliser-profils-et-affichage/tasks.md:34` | non réalisée |
 | AUD-DOC-47 (hors MCP) | aucune | — | 4.1 à 4.4 | relecture contre le code cité ; validation Mermaid (4.4) | non réalisée |
@@ -98,7 +100,6 @@ Exclu : passerelle-ia.md:120 (changement mentionner-ia-dans-mcp).
 
 ## Workflow follow-up
 
-- Selon la réponse à Q-1, ouvrir un changement d'outillage pour les formes `Classe.méthode…`.
 - Après `mentionner-ia-dans-mcp`, vérifier que `passerelle-ia.md:120` a été corrigé par ce changement-là.
 - Mettre à jour le statut des constats dans le prochain état d'audit.
 - Archiver uniquement sur demande explicite (`openspec archive corriger-fiches-et-preuves-de-test`).

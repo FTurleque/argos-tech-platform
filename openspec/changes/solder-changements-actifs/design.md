@@ -56,7 +56,7 @@ flowchart TD
     G -->|non| I[Rester actif, documents justes]
 ```
 
-Explication : la correction précède toujours l'archivage ; un changement qui attend une preuve d'exploitation reste actif avec son motif, sans être archivé avec une tâche décochée.
+Explication : la demande explicite d'archivage est donnée pour les changements soldés après les corrections [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1] ; la correction précède toujours l'archivage ; un changement qui attend une preuve d'exploitation reste actif avec son motif, sans être archivé avec une tâche décochée.
 
 ## États et transitions
 
@@ -107,7 +107,7 @@ Retour arrière d'un archivage : `git revert` du commit d'archivage (dossier et 
 
 ### D2 — Ordre d'archivage
 
-- **Statut** : [PROPOSITION] — action d'AUD-DEP-33.
+- **Statut** : [PROPOSITION] — action d'AUD-DEP-33 ; archivage des changements soldés et maintien motivé des autres : [DÉCISION — décision du porteur du projet, 2026-12-05] (Q-1).
 - **Choix** : `borner-imports-inventaire` d'abord (INV-17 entre dans la spec de référence) ; puis `restreindre-rattachement-depots` ; puis `durcir-sante-et-sauvegardes` et `securiser-publication-desktop` quand leurs tâches sont cochées, sinon motif écrit (RS-3).
 - **Justification** : priorité donnée par le constat (`plan-action.md:39`) ; les deux premiers n'attendent qu'une CI locale.
 - **Alternatives écartées** : archiver les quatre avec leurs tâches décochées — l'archive affirmerait une livraison sans preuve (restauration, publication).
@@ -173,4 +173,4 @@ Voir proposal.md, « Écarts constatés », et le tableau DOC-50.
 
 ## Questions ouvertes
 
-Q-1 (proposal.md) — demande d'archivage et maintien motivé.
+Aucune. Q-1 (proposal.md) est tranchée [DÉCISION — décision du porteur du projet, 2026-12-05] : le porteur demande l'archivage des changements soldés après les corrections (groupe 4) et accepte que restent actifs, avec leur motif écrit, ceux dont une preuve d'exploitation manque (restauration chiffrée, publication du desktop).
