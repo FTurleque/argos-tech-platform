@@ -32,7 +32,7 @@
 
 ## 5. Vérifications d'intégration
 
-- [ ] 5.1 Valider le changement — vérification : `openspec validate fiabiliser-ma-veille --strict` réussit
+- [x] 5.1 Valider le changement — vérification : `openspec validate fiabiliser-ma-veille --strict` réussit
 - [ ] 5.2 CI locale : `mvn -B -f argos-server/pom.xml clean verify`, `npm --prefix argos-ui test`, `archgate check`, `node .claude/scripts/verifier-changements.mjs` — vérification : tout est vert
 
 ## Matrice de traçabilité
