@@ -3,7 +3,8 @@
 // catalogue, préférences enregistrées sur le serveur. Chaque clic envoie l'ensemble complet des profils demandés ; le serveur décide seul de
 // sa validité (profils publiés, au moins un profil actif) et l'IHM affiche son refus tel quel (arc42 §5.1).
 // La mise en page se choisit dans la vue « Mise en page » (AffichageView). Les profils actifs lus sont signalés à
-// la page, qui en déduit les sections à montrer (PRF-19) ; `null` quand la lecture échoue.
+// la page, qui en déduit les sections à montrer (PRF-19), même sans catalogue ; `null` quand les préférences ne se
+// lisent pas.
 import { computed, onMounted, ref, watch } from 'vue'
 import { ApiError } from '../../api/client'
 import {
@@ -34,13 +35,17 @@ function message(operation: 'profils' | 'choix', echec: unknown): string {
 
 async function charger(): Promise<void> {
   erreur.value = ''
+  const lecturePreferences = lirePreferences()
+  void lecturePreferences.then(
+    (lues) => emit('lus', lues.profilsActifs),
+    () => emit('lus', null),
+  )
   try {
-    const [profils, prefs] = await Promise.all([lireCatalogueProfils(), lirePreferences()])
+    const [profils, prefs] = await Promise.all([lireCatalogueProfils(), lecturePreferences])
     catalogue.value = profils
     preferences.value = prefs
   } catch (echec) {
     erreur.value = message('profils', echec)
-    emit('lus', null)
   }
 }
 
@@ -73,6 +78,7 @@ onMounted(charger)
       droits d’accès. Vos choix sont enregistrés sur le serveur : vous les retrouvez dans le portail web et dans
       l’application desktop.
     </p>
+    <p v-if="!preferences && !erreur" class="muted" role="status">Chargement de vos profils…</p>
     <p v-if="preferences?.profilsParDefaut" class="muted" role="status">
       Aucun profil choisi : les profils par défaut de la plateforme s’appliquent.
     </p>

@@ -31,10 +31,11 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
       'Les éléments de vos profils actifs et de vos abonnements personnels, chacun une seule fois, dans la limite de ' +
         'vos droits. En tête : vos profils actifs et le nombre d’éléments. Le sommaire compte toute la veille par ' +
         'rubrique.',
-      'Chaque élément donne son type, sa gravité quand elle est connue, les projets concernés, le geste à faire et sa ' +
-        'source. « À savoir » reprend les faits publiés par la source ; « Lire la suite » affiche l’extrait en entier.',
-      'Le nom de la source ouvre la page d’origine dans une nouvelle fenêtre. « Page précédente » et « Page suivante » ' +
-        'parcourent la veille.',
+      'Chaque élément donne son type, sa gravité quand elle est connue, les projets concernés, le geste à faire quand ' +
+        'il est connu et sa source. « À savoir » reprend les faits publiés par la source ; « Lire la suite » affiche ' +
+        'l’extrait en entier.',
+      'Quand la source donne une adresse, son nom ouvre la page d’origine dans une nouvelle fenêtre. « Page ' +
+        'précédente » et « Page suivante » parcourent la veille.',
     ],
   },
   {
@@ -56,7 +57,7 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
       'Cherche dans votre veille par mots ("expression exacte", or, -exclusion), période, gravité minimale, ' +
         'technologies, type de contenu et projets.',
       '« Enregistrer la recherche » garde les mots et les filtres sous un nom dans « Mes vues », pour les rappeler ou ' +
-        'les supprimer. « Effacer les filtres » repart de zéro.',
+        'les supprimer. « Effacer les filtres » vide le formulaire.',
     ],
   },
   {
@@ -108,9 +109,9 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     adresse: '/poste',
     reserve: 'DESKTOP',
     paragraphes: [
-      'Les réglages de ce poste : notifications et démarrage avec la session.',
+      'Les réglages de ce poste : notifications et démarrage avec la session (indisponible sous Linux).',
       'Fermer la fenêtre ne quitte pas ARGOS : l’application reste dans la zone de notification pour recevoir les ' +
-        'alertes.',
+        'alertes. Pour la quitter, choisissez « Quitter ARGOS » dans le menu de la zone de notification.',
     ],
   },
   {

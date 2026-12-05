@@ -2,12 +2,12 @@
 // Sections du profil de veille « artiste » dans la page « Profil » (ART-07, PRF-19 ; ART-02, ART-03, ART-05,
 // ART-06) : choix des disciplines et territoires suivis, opportunités rapprochées, résumé d'une opportunité,
 // sources vérifiées et rubriques de la veille. La page ne monte ce bloc que si le profil est actif ou si une
-// opportunité est demandée : le démonter annule ses lectures.
+// opportunité est demandée : le démonter annule ses lectures. Les rubriques suivent les profils actifs de la page.
 // Adresse d'une opportunité (liens des rappels) : `/#/profils/artiste/opportunites/{id}` ; elle est mise en avant,
-// avec son résumé. Le serveur valide les suivis, rapproche les opportunités et compose le résumé, sans avis
+// avec son résumé, et son titre reçoit le focus. Le serveur valide les suivis, rapproche les opportunités et compose le résumé, sans avis
 // d'éligibilité ; titres, critères et liens viennent des sources : rendus comme texte, liens filtrés par `urlSure`.
 // Le registre des sources n'est lisible que par l'administrateur plateforme.
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   enregistrerSuivisArtiste,
@@ -31,6 +31,8 @@ import { etatSession } from '../../session/session'
 const SOURCE_A_VERIFIER = 'CONDITIONS_A_VERIFIER'
 const PROFIL = 'artiste'
 
+const props = defineProps<{ profilsActifs: readonly string[] }>()
+
 const route = useRoute()
 const opportuniteId = computed(() => (typeof route.params.id === 'string' ? route.params.id : undefined))
 
@@ -46,7 +48,12 @@ const resume = ref<ResumeOpportunite | undefined>(undefined)
 const erreurResume = ref('')
 const sources = ref<SourceProfil[]>([])
 const rubriques = ref<RubriqueVeille[]>([])
-let annulation = new AbortController()
+const titreOpportunite = ref<HTMLElement | null>(null)
+const annulation = new AbortController()
+/** Rang de la dernière lecture des rubriques : la réponse d'une lecture dépassée est ignorée. */
+let lectureRubriques = 0
+
+const artisteActif = computed(() => props.profilsActifs.includes(PROFIL))
 
 const sourcesVerifiees = computed(() => sources.value.filter((source) => source.etat !== SOURCE_A_VERIFIER))
 const misEnAvant = computed(() => opportunites.value?.items.find((opportunite) => opportunite.id === opportuniteId.value))
@@ -81,13 +88,20 @@ async function chargerSuivis(): Promise<void> {
   }
 }
 
-async function chargerRegistres(): Promise<void> {
-  const [rubriquesLues, sourcesLues] = await Promise.allSettled([
-    fetchRubriquesVeille(annulation.signal),
-    etatSession.compte?.adminPlateforme ? fetchSourcesArtiste(annulation.signal) : Promise.resolve([]),
-  ])
-  rubriques.value = rubriquesLues.status === 'fulfilled' ? rubriquesLues.value : []
-  sources.value = sourcesLues.status === 'fulfilled' ? sourcesLues.value : []
+async function chargerRubriques(): Promise<void> {
+  const rang = (lectureRubriques += 1)
+  const lues = await fetchRubriquesVeille(annulation.signal).catch(() => [])
+  if (rang === lectureRubriques) rubriques.value = lues
+}
+
+async function chargerSources(): Promise<void> {
+  if (!etatSession.compte?.adminPlateforme) return
+  sources.value = await fetchSourcesArtiste(annulation.signal).catch(() => [])
+}
+
+async function viserOpportunite(): Promise<void> {
+  await nextTick()
+  titreOpportunite.value?.focus()
 }
 
 async function chargerResume(): Promise<void> {
@@ -123,9 +137,14 @@ async function enregistrer(): Promise<void> {
 onMounted(() => {
   void chargerSuivis()
   void chargerOpportunites()
-  void chargerRegistres()
+  void chargerRubriques()
+  void chargerSources()
+  // Le bloc se remonte aussi quand l'activation change : le focus resté sur un contrôle de la page n'est pas pris.
+  if (document.activeElement === document.body) void viserOpportunite()
 })
 watch(opportuniteId, chargerResume, { immediate: true })
+watch(opportuniteId, viserOpportunite)
+watch(() => props.profilsActifs.join(), chargerRubriques)
 onBeforeUnmount(() => annulation.abort())
 </script>
 
@@ -139,14 +158,16 @@ onBeforeUnmount(() => annulation.abort())
   </section>
 
   <section v-if="opportuniteId" class="card mise-en-avant" aria-labelledby="titre-opportunite" data-opportunite-en-avant>
-    <h2 id="titre-opportunite">{{ misEnAvant?.titre ?? resume?.titre ?? 'Opportunité' }}</h2>
+    <h3 id="titre-opportunite" ref="titreOpportunite" tabindex="-1">
+      {{ misEnAvant?.titre ?? resume?.titre ?? 'Opportunité' }}
+    </h3>
     <p v-if="misEnAvant" class="muted">
       {{ misEnAvant.organisme }} · {{ dateLimite(misEnAvant.dateLimite, misEnAvant.dateAConfirmer) }}
     </p>
     <p v-if="misEnAvant?.explication" class="muted">{{ misEnAvant.explication }}</p>
     <p v-if="erreurResume" class="status status-down" role="alert" data-erreur="resume">{{ erreurResume }}</p>
     <div v-else-if="resume" data-resume>
-      <h3>Résumé</h3>
+      <h4>Résumé</h4>
       <p v-if="resume.mentionIa" class="muted" data-mention="ia">{{ resume.mentionIa }}</p>
       <p class="muted">Critères tels qu’énoncés par {{ resume.organisme ?? 'l’organisme' }} :</p>
       <blockquote>{{ resume.criteres }}</blockquote>
@@ -157,11 +178,11 @@ onBeforeUnmount(() => annulation.abort())
       </p>
       <p class="muted" data-mention="eligibilite">{{ resume.mention }}</p>
     </div>
-    <p><RouterLink to="/profil">← Toutes les opportunités</RouterLink></p>
+    <p v-if="artisteActif"><RouterLink to="/profil">← Toutes les opportunités</RouterLink></p>
   </section>
 
   <section class="card" aria-labelledby="titre-suivis" :aria-busy="enregistrement ? 'true' : undefined">
-    <h2 id="titre-suivis">Mes suivis</h2>
+    <h3 id="titre-suivis">Mes suivis</h3>
     <p v-if="erreurSuivis" class="status status-down" role="alert" data-erreur="suivis">
       {{ erreurSuivis }}
     </p>
@@ -186,7 +207,7 @@ onBeforeUnmount(() => annulation.abort())
   </section>
 
   <section class="card" aria-labelledby="titre-opportunites">
-    <h2 id="titre-opportunites">Opportunités</h2>
+    <h3 id="titre-opportunites">Opportunités</h3>
     <p v-if="erreurOpportunites" class="status status-down" role="alert" data-erreur="opportunites">{{ erreurOpportunites }}</p>
     <output v-else-if="opportunites?.suivisRequis" class="status" data-suivis-requis>{{ opportunites.message }}</output>
     <template v-else-if="opportunites">
@@ -220,7 +241,7 @@ onBeforeUnmount(() => annulation.abort())
   </section>
 
   <section class="card" aria-labelledby="titre-rubriques">
-    <h2 id="titre-rubriques">Rubriques de ma veille</h2>
+    <h3 id="titre-rubriques">Rubriques de ma veille</h3>
     <p v-if="rubriques.length === 0" class="muted">Aucune rubrique.</p>
     <ul v-else data-liste="rubriques">
       <li v-for="rubrique in rubriques" :key="`${rubrique.profil}-${rubrique.identifiant}`">
@@ -230,7 +251,7 @@ onBeforeUnmount(() => annulation.abort())
   </section>
 
   <section v-if="sourcesVerifiees.length > 0" class="card" aria-labelledby="titre-sources">
-    <h2 id="titre-sources">Sources vérifiées</h2>
+    <h3 id="titre-sources">Sources vérifiées</h3>
     <ul data-liste="sources">
       <li v-for="source in sourcesVerifiees" :key="source.id">
         {{ source.libelle ?? source.adresse }}
@@ -250,7 +271,8 @@ onBeforeUnmount(() => annulation.abort())
 
 <style scoped>
 .mise-en-avant { border-left: 4px solid var(--teal); }
-.mise-en-avant h3 { font-size: 1rem; margin: 0.75rem 0 0.25rem; color: var(--navy); }
+.card h3 { font-size: 1.1rem; margin: 0 0 0.5rem; color: var(--navy); overflow-wrap: anywhere; }
+.mise-en-avant h4 { font-size: 1rem; margin: 0.75rem 0 0.25rem; color: var(--navy); }
 blockquote {
   margin: 0.25rem 0; padding-left: 0.75rem; border-left: 3px solid var(--border); white-space: pre-line; overflow-wrap: anywhere;
 }

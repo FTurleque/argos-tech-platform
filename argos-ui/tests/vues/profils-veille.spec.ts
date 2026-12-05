@@ -1,5 +1,5 @@
 // Choix des profils de veille actifs (PRF-01).
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi as simulation } from 'vitest'
 import { appelsVers, attendre, erreurApi, monter, simulerApi } from './support'
 
 const PREFERENCES = {
@@ -30,6 +30,12 @@ describe('ProfilView : choix des profils', () => {
     await attendre()
     expect(appelsVers(appels, 'PUT', '/api/v1/preferences/profils')[0].corps).toEqual({ profilsActifs: ['securite', 'artiste'] })
     expect(wrapper.findAll('button.profil')[1].attributes('aria-pressed')).toBe('true')
+  })
+
+  test('annonce la lecture en cours tant que les préférences manquent', async () => {
+    simulation.stubGlobal('fetch', () => new Promise<Response>(() => {}))
+    const { wrapper } = await monter('/profil')
+    expect(wrapper.get('section[aria-labelledby="titre-profils"]').text()).toContain('Chargement de vos profils…')
   })
 
   test('affiche l’échec de la lecture du catalogue', async () => {

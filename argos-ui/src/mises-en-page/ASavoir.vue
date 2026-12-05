@@ -11,16 +11,21 @@ const props = defineProps<{ faits: FaitsElement }>()
 
 const identifiantExtrait = useId()
 const blocExtrait = ref<HTMLElement | null>(null)
+const boutonSuite = ref<HTMLButtonElement | null>(null)
 const deplie = ref(false)
 const depasse = ref(false)
 let observateur: ResizeObserver | null = null
 let monte = false
 
-/** Le texte dépasse-t-il les lignes montrées ? Ne se mesure que replié. */
+/**
+ * Le texte dépasse-t-il les lignes montrées ? Ne se mesure que replié. Le bouton qui a le focus reste en place :
+ * la mesure reprend quand il le perd.
+ */
 function mesurer(): void {
   const bloc = blocExtrait.value
   if (!monte || !bloc || deplie.value) return
-  depasse.value = bloc.scrollHeight > bloc.clientHeight
+  const deborde = bloc.scrollHeight > bloc.clientHeight
+  if (deborde || document.activeElement !== boutonSuite.value) depasse.value = deborde
 }
 
 onMounted(() => {
@@ -68,11 +73,13 @@ async function basculer(): Promise<void> {
     </p>
     <button
       v-if="faits.extrait && depasse"
+      ref="boutonSuite"
       type="button"
       class="a-savoir-suite"
       :aria-expanded="deplie"
       :aria-controls="identifiantExtrait"
       @click="basculer"
+      @blur="mesurer"
     >
       {{ deplie ? 'Réduire l’extrait' : 'Lire la suite' }}
     </button>

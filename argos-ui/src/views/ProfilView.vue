@@ -21,5 +21,5 @@ const blocArtisteVisible = computed(() => profilsActifs.value !== undefined && (
 <template>
   <ChoixProfils @lus="profilsActifs = $event" />
   <!-- La clé fait relire le bloc quand l'activation change pendant qu'une opportunité est affichée. -->
-  <BlocArtiste v-if="blocArtisteVisible" :key="artisteActif ? 'actif' : 'inactif'" />
+  <BlocArtiste v-if="blocArtisteVisible" :key="artisteActif ? 'actif' : 'inactif'" :profils-actifs="profilsActifs ?? []" />
 </template>

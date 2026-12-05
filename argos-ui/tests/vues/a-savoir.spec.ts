@@ -17,7 +17,7 @@ const FAITS: FaitsElement = {
 async function monterAvecHauteur(hauteurDuTexte: number, faits: FaitsElement = FAITS) {
   simulation.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(hauteurDuTexte)
   simulation.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(HAUTEUR_QUATRE_LIGNES)
-  const vue = mount(ASavoir, { props: { faits } })
+  const vue = mount(ASavoir, { props: { faits }, attachTo: document.body })
   await flushPromises()
   return vue
 }
@@ -54,6 +54,27 @@ describe('AFF-09 extrait de la source replié', () => {
     expect(vue.find('button').exists()).toBe(false)
     expect(vue.find('.replie').exists()).toBe(false)
     expect(vue.get('[data-champ="paquet"]').text()).toBe('org.exemple:journalisation (Maven)')
+  })
+
+})
+
+describe('AFF-09 extrait de la source : mesure reprise', () => {
+  test('replier un extrait qui tient désormais en quatre lignes garde le bouton tant qu’il a le focus', async () => {
+    const vue = await monterAvecHauteur(HAUTEUR_DOUZE_LIGNES)
+    const bouton = vue.get('button')
+    const element = bouton.element as HTMLButtonElement
+    await bouton.trigger('click')
+    element.focus()
+
+    simulation.spyOn(HTMLElement.prototype, 'scrollHeight', 'get').mockReturnValue(HAUTEUR_QUATRE_LIGNES)
+    await bouton.trigger('click')
+    await flushPromises()
+    expect(document.activeElement).toBe(element)
+    expect(element.isConnected).toBe(true)
+
+    element.blur()
+    await flushPromises()
+    expect(vue.find('button').exists()).toBe(false)
   })
 
   test('un nouvel extrait repart replié', async () => {

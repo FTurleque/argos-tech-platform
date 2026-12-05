@@ -13,6 +13,7 @@ describe('AProposView, portail web', () => {
 
     expect(texte(wrapper, 'h1')).toBe('À propos')
     expect(texte(wrapper, '[data-etat]')).toContain('Connecté')
+    expect(wrapper.text()).toContain('Serveur ARGOS')
     expect(texte(wrapper, '[data-version-serveur]')).toBe('1.2.3')
     expect(texte(wrapper, '[data-version-api]')).toBe('v1')
     expect(wrapper.find('[data-version-client]').exists()).toBe(false)
@@ -51,7 +52,9 @@ describe('AProposView, portail web', () => {
 
     expect(texte(wrapper, '[data-etat]')).toContain('Serveur ARGOS injoignable')
   })
+})
 
+describe('AProposView : notification de test et ouverture de l’application', () => {
   test('garde « Tester une notification »', async () => {
     simulerApi(IDENTITE)
     const { wrapper } = await monter('/a-propos')

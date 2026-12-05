@@ -4,7 +4,7 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { etatSession } from '../../src/session/session'
 import type { VueWrapper } from '@vue/test-utils'
-import { appelsVers, attendre, erreurApi, monter, simulerApi, soumettre, texte, type AppelApi, type TableApi } from './support'
+import { appelsVers, attendre, erreurApi, monter, simulerApi, soumettre, texte, textes, type AppelApi, type TableApi } from './support'
 
 const OPPORTUNITE_ID = '16161616-1616-4161-8161-161616161616'
 const AUTRE_ID = '17171717-1717-4171-8171-171717171717'
@@ -124,7 +124,8 @@ async function monterOpportunite(resume: unknown): Promise<{ wrapper: VueWrapper
 /** L'opportunité de l'adresse est mise en avant avec son résumé, ses mentions et son lien officiel. */
 function verifierMiseEnAvant(wrapper: VueWrapper): void {
   const enAvant = wrapper.get('[data-opportunite-en-avant]')
-  expect(enAvant.get('h2').text()).toBe('Résidence d’écriture')
+  expect(enAvant.get('h3').text()).toBe('Résidence d’écriture')
+  expect(enAvant.find('a[href="/profil"]').exists()).toBe(true)
   expect(enAvant.get('[data-mention="ia"]').text()).toBe('produit par l’IA')
   expect(enAvant.get('[data-mention="eligibilite"]').text()).toContain('ne se prononce pas')
   expect(enAvant.get('a[target="_blank"]').attributes('href')).toBe('https://example.org/residence')
@@ -250,7 +251,9 @@ describe('ProfilView : sections du profil artiste sous condition', () => {
     await basculerArtiste(wrapper)
     expect(wrapper.find('#titre-profil-artiste').exists()).toBe(false)
   })
+})
 
+describe('ProfilView : adresses de la page', () => {
   test.each(['/veille/profils', '/profils/artiste'])('PRF-19-S3 : %s mène à la page « Profil »', async (adresse) => {
     simulerApi(lectures(SANS_SUIVI, SUIVIS_REQUIS))
     const { wrapper, router } = await monter(adresse)
@@ -272,6 +275,81 @@ describe('ProfilView : sections du profil artiste sous condition', () => {
     const { wrapper } = await monter(`/profils/artiste/opportunites/${OPPORTUNITE_ID}`)
 
     expect(texte(wrapper, '[data-erreur="resume"]')).toBe('Activez le profil artiste.')
+    // Sans profil actif, aucune liste d'opportunités à rejoindre : pas de lien de retour.
+    expect(wrapper.find('[data-opportunite-en-avant] a[href="/profil"]').exists()).toBe(false)
     expect(wrapper.findAll('button.profil')).toHaveLength(2)
+  })
+})
+
+/** API d'un compte qui peut changer de profils ; ses rubriques suivent les profils actifs. */
+function profilsModifiables(): TableApi {
+  let actifs = ['artiste']
+  return {
+    ...lectures(SANS_SUIVI, SUIVIS_REQUIS),
+    'GET /api/v1/preferences/rubriques': () => ({
+      corps: actifs.map((profil) => ({ profil, identifiant: `rubrique-${profil}`, libelle: `Rubrique ${profil}` })),
+    }),
+    'PUT /api/v1/preferences/profils': (appel) => {
+      actifs = (appel.corps as { profilsActifs: string[] }).profilsActifs
+      return { corps: preferences(actifs) }
+    },
+  }
+}
+
+describe('ProfilView : les sections artiste suivent la page', () => {
+  test('relit « Rubriques de ma veille » quand un autre profil est activé', async () => {
+    simulerApi(profilsModifiables())
+    const { wrapper } = await monter('/profil')
+
+    await wrapper.findAll('button.profil')[0].trigger('click')
+    await attendre()
+
+    expect(texte(wrapper, '[data-liste="rubriques"]')).toContain('Rubrique developpeur')
+  })
+
+  test('catalogue illisible, profil artiste actif : ses sections restent proposées', async () => {
+    simulerApi({ ...lectures(SANS_SUIVI, SUIVIS_REQUIS), 'GET /api/v1/catalogue/profils': erreurApi(503, 'Catalogue indisponible.') })
+    const { wrapper } = await monter('/profil')
+
+    expect(texte(wrapper, '[data-suivis-requis]')).toBe(MESSAGE_SUIVIS)
+  })
+
+  test('les sections artiste sont des sous-titres de « Profil artiste » (RGAA 9.1)', async () => {
+    simulerApi(lectures(SUIVIS_COMPLETS, OPPORTUNITES))
+    const { wrapper } = await monter('/profil')
+
+    expect(textes(wrapper, 'h2')).toEqual(['Vos profils de veille', 'Profil artiste'])
+    expect(textes(wrapper, 'h3')).toEqual(['Mes suivis', 'Opportunités', 'Rubriques de ma veille'])
+  })
+})
+
+/** Retire le focus à l'élément qui l'a, s'il y en a un : le document est commun aux tests du fichier. */
+function rendreLeFocusAuDocument(): void {
+  ;(document.activeElement as HTMLElement | null)?.blur()
+}
+
+describe('ProfilView : opportunité demandée et focus', () => {
+  test('ART-07-S3 : le titre de l’opportunité reçoit le focus à l’arrivée et au changement d’adresse', async () => {
+    simulerApi(lectures(SUIVIS_COMPLETS, OPPORTUNITES))
+    rendreLeFocusAuDocument()
+    const { wrapper, router } = await monter(`/profils/artiste/opportunites/${AUTRE_ID}`)
+    expect(document.activeElement).toBe(wrapper.get('[data-opportunite-en-avant] h3').element)
+
+    rendreLeFocusAuDocument()
+    await router.push(`/profils/artiste/opportunites/${OPPORTUNITE_ID}`)
+    await attendre()
+    expect(document.activeElement).toBe(wrapper.get('[data-opportunite-en-avant] h3').element)
+  })
+
+  test('activer le profil artiste sur une opportunité laisse le focus sur le bouton utilisé', async () => {
+    simulerApi({ ...profilsModifiables(), ...choixDesProfils(['developpeur']) })
+    const { wrapper } = await monter(`/profils/artiste/opportunites/${OPPORTUNITE_ID}`)
+    const bouton = wrapper.findAll('button.profil')[1]
+    ;(bouton.element as HTMLElement).focus()
+
+    await bouton.trigger('click')
+    await attendre()
+
+    expect(document.activeElement).toBe(wrapper.findAll('button.profil')[1].element)
   })
 })

@@ -18,6 +18,7 @@ import {
   libelleAction,
   libelleEtat,
   messageErreurAbonnement,
+  messageErreurLectureAbonnements,
   nomAbonnement,
   remplacerAbonnement,
   retirerAbonnement,
@@ -34,8 +35,8 @@ const erreurAction = ref('')
 const annonce = ref('')
 const annulation = new AbortController()
 
-function message(echec: unknown): string {
-  return echec instanceof ApiError ? messageErreurAbonnement(echec.status, echec.message) : 'Erreur inattendue.'
+function message(echec: unknown, formuler = messageErreurAbonnement): string {
+  return echec instanceof ApiError ? formuler(echec.status, echec.message) : 'Erreur inattendue.'
 }
 
 async function charger(): Promise<void> {
@@ -46,7 +47,7 @@ async function charger(): Promise<void> {
   } catch (echec) {
     if (annulation.signal.aborted) return
     abonnements.value = null
-    erreurLecture.value = message(echec)
+    erreurLecture.value = message(echec, messageErreurLectureAbonnements)
   } finally {
     chargement.value = false
   }
@@ -54,16 +55,16 @@ async function charger(): Promise<void> {
 
 /** Applique l'action sur le serveur, reporte sa réponse dans la liste et l'annonce. */
 async function appliquer(abonnement: Abonnement, action: ActionAbonnement): Promise<void> {
-  const liste = abonnements.value ?? []
+  const affiches = abonnements.value ?? []
   if (action === 'SUPPRIMER') {
     await supprimerAbonnement(abonnement.id)
-    abonnements.value = retirerAbonnement(liste, abonnement.id)
+    abonnements.value = retirerAbonnement(affiches, abonnement.id)
     annonce.value = `${nomAbonnement(abonnement)} : supprimé.`
     return
   }
   const modifie =
     action === 'SUSPENDRE' ? await suspendreAbonnement(abonnement.id) : await reactiverAbonnement(abonnement.id)
-  abonnements.value = remplacerAbonnement(liste, modifie)
+  abonnements.value = remplacerAbonnement(affiches, modifie)
   annonce.value = `${nomAbonnement(modifie)} : ${libelleEtat(modifie.state).toLowerCase()}.`
 }
 
