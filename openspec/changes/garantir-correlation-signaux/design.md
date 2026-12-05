@@ -182,7 +182,7 @@ Une instruction SQL de plus dans la transaction de chaque enregistrement de sign
 - **Choix** : `reporter`, `abandonner` (corrélation) et `reporter`, `differer` (enrichissement) filtrent sur `demande_le` lue.
 - **Justification** : une modification arrivée pendant un traitement en échec n'est pas repoussée.
 - **Alternatives écartées** : verrou de ligne pendant le traitement — transaction longue contraire à ADR-0039.
-- **Compromis** : aucun.
+- **Compromis** : dans la file d'enrichissement, où une nouvelle demande garde les tentatives (COL-15), une tentative ratée n'est pas comptée si le signal a été demandé de nouveau pendant le passage : l'abandon d'un avis souvent modifié et toujours en échec est retardé. Conséquence consignée telle quelle dans COL-15, sans changer le comportement [DÉCISION — décision du porteur du projet, 2026-12-05].
 - **ADR** : non : décision locale.
 
 ## Risques
