@@ -147,7 +147,7 @@ class VeilleReglementaireTest {
 
     private String idFiche(String identifiant) {
         return baseDeTest.string("SELECT f.id::text FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id"
-                + " WHERE t.identifiant = '" + identifiant + "'");
+                + " WHERE t.identifiant = ?", identifiant);
     }
 
     // ------------------------------------------------------------------ dictionnaire et experts
@@ -226,8 +226,8 @@ class VeilleReglementaireTest {
         assertEquals("date à confirmer", paie.get("dateEffetLibelle"));
         assertEquals("2026-12-01", paie.get("dateEffetIa"), "date proposée par l'IA, jamais retenue seule");
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM fiche_reglementaire WHERE etat_validation <> 'EN_ATTENTE_VALIDATION'"));
-        assertEquals(2, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE espace_id = '" + espace + "' AND issue = 'PRODUIT'"
-                + " AND tache = 'fiche-reglementaire'"));
+        assertEquals(2, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE espace_id = ? AND issue = 'PRODUIT'"
+                + " AND tache = 'fiche-reglementaire'", espace));
     }
 
     /**
@@ -280,9 +280,9 @@ class VeilleReglementaireTest {
     /** Fiche du texte rattaché par la règle préparée, aucune pour le texte qui attendait une proposition de l'IA. */
     private void verifierSeuleLaFicheDeCarrierePreparee() {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id"
-                + " WHERE t.identifiant = '" + CARRIERE + "'"), "fiche du texte rattaché par la règle préparée");
+                + " WHERE t.identifiant = ?", CARRIERE), "fiche du texte rattaché par la règle préparée");
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id"
-                + " WHERE t.identifiant = '" + PAIE + "'"));
+                + " WHERE t.identifiant = ?", PAIE));
     }
 
     /**
@@ -304,7 +304,7 @@ class VeilleReglementaireTest {
         }
 
         assertTrue(baseDeTest.count("SELECT count(*) FROM texte_officiel") > 0, "textes du passage enregistrés");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM reg_collecte_jour WHERE jour = '" + LE_20 + "' AND etat = 'COLLECTE'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM reg_collecte_jour WHERE jour = ? AND etat = 'COLLECTE'", LE_20));
     }
 
     /**
@@ -433,9 +433,9 @@ class VeilleReglementaireTest {
         Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("domaines", List.of("paie")))
                 .when().put("/api/v1/reglementaire/fiches/" + id).then().statusCode(200)
                 .body("domaines.code", contains("paie"));
-        assertEquals("paie", baseDeTest.string("SELECT string_agg(domaine, ',' ORDER BY domaine) FROM fiche_domaine WHERE fiche_id = '"
-                + id + "'"), "état en base conforme à l'historique");
-        assertTrue(baseDeTest.string("SELECT detail::text FROM fiche_historique WHERE fiche_id = '" + id + "' AND action = 'CORRECTION'")
+        assertEquals("paie", baseDeTest.string("SELECT string_agg(domaine, ',' ORDER BY domaine) FROM fiche_domaine WHERE fiche_id = ?",
+                id), "état en base conforme à l'historique");
+        assertTrue(baseDeTest.string("SELECT detail::text FROM fiche_historique WHERE fiche_id = ? AND action = 'CORRECTION'", id)
                 .contains("\"apres\": [\"paie\"]"));
     }
 
@@ -518,10 +518,10 @@ class VeilleReglementaireTest {
         List<UUID> crees = rappels.executer(j30, Instant.now()).resultats();
 
         assertEquals(2, crees.size(), "l'experte et le membre au profil expert-metier ; ni lina, ni la fiche en attente");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte WHERE nature = 'RAPPEL' AND compte_id = '" + jules
-                + "' AND titre = 'Entrée en vigueur dans 30 jours (2027-01-01) : Décret entrant en vigueur le 1er janvier'"));
-        assertEquals(0, baseDeTest.count("SELECT count(*) FROM alerte WHERE compte_id = '" + Api.compte("lina") + "'"));
-        String contenu = baseDeTest.string("SELECT contenu::text FROM alerte WHERE compte_id = '" + jules + "'");
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte WHERE nature = 'RAPPEL' AND compte_id = ?"
+                + " AND titre = 'Entrée en vigueur dans 30 jours (2027-01-01) : Décret entrant en vigueur le 1er janvier'", jules));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM alerte WHERE compte_id = ?", Api.compte("lina")));
+        String contenu = baseDeTest.string("SELECT contenu::text FROM alerte WHERE compte_id = ?", jules);
         assertTrue(contenu.contains("https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000099300001"), contenu);
         assertTrue(contenu.contains("avis juridique"), contenu);
         List<Mail> mails = mailbox.getMailsSentTo("jules@argos.test");
@@ -536,8 +536,8 @@ class VeilleReglementaireTest {
                 LocalDate.of(2027, 1, 10));
         reg.fiche(tardif, espace, "carriere", "VALIDEE", "Résumé", ines);
         assertEquals(2, rappels.executer(LocalDate.of(2026, 12, 12), Instant.now()).resultats().size(), "J-30 rattrapé à J-29");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte WHERE compte_id = '" + jules
-                + "' AND titre = 'Entrée en vigueur dans 29 jours (2027-01-10) : Décret au rappel manqué'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte WHERE compte_id = ?"
+                + " AND titre = 'Entrée en vigueur dans 29 jours (2027-01-10) : Décret au rappel manqué'", jules));
         assertTrue(rappels.executer(LocalDate.of(2026, 12, 13), Instant.now()).resultats().isEmpty(), "aucun second rappel J-30");
         assertTrue(rappels.executer(LocalDate.of(2026, 12, 14), Instant.now()).resultats().isEmpty(), "hors du rattrapage");
 

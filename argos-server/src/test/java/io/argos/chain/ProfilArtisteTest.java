@@ -421,7 +421,7 @@ class ProfilArtisteTest {
         String source = declarer("FLUX", StubServer.base() + "/organisme/" + nom, "appels-residences",
                 List.of("arts-visuels"), List.of("occitanie"));
         verifier(source);
-        baseDeTest.exec("UPDATE source_profil SET libelle = '" + libelle + "' WHERE id = '" + source + "'");
+        baseDeTest.exec("UPDATE source_profil SET libelle = ? WHERE id = ?::uuid", libelle, source);
         return source;
     }
 
@@ -452,9 +452,9 @@ class ProfilArtisteTest {
                     bilan.resultats().stream().map(CollecteOpportunites.Rapport::etat).toList());
             assertSame(imprevue, assertThrows(IllegalArgumentException.class, bilan::relancerErreurImprevue));
         }
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_profil WHERE id = '" + fautive + "'"
-                + " AND etat = 'EN_ERREUR' AND derniere_erreur = 'ERREUR_INTERNE : la collecte a été interrompue.'"));
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM opportunite WHERE source_id = '" + saine + "'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_profil WHERE id = ?::uuid"
+                + " AND etat = 'EN_ERREUR' AND derniere_erreur = 'ERREUR_INTERNE : la collecte a été interrompue.'", fautive));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM opportunite WHERE source_id = ?::uuid", saine));
 
         BilanPassage<CollecteOpportunites.Rapport> suivant = opportunites.collecter("artiste", Instant.now());
 
@@ -510,7 +510,7 @@ class ProfilArtisteTest {
                     bilan.resultats().stream().map(CollecteOpportunites.Rapport::etat).toList());
             assertEquals(List.of(), bilan.erreursImprevues());
         }
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM opportunite WHERE source_id = '" + saine + "'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM opportunite WHERE source_id = ?::uuid", saine));
     }
 
     // ------------------------------------------------------------------ place d'analyse partagée (R-19)
