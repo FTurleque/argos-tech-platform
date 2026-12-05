@@ -18,6 +18,7 @@ public final class JournalCapture implements AutoCloseable {
 
     private final Logger racine = Logger.getLogger("");
     private final List<Trace> traces = new CopyOnWriteArrayList<>();
+    private final List<Throwable> erreurs = new CopyOnWriteArrayList<>();
     private final Handler ecoute = new Handler() {
         @Override
         public void publish(LogRecord trace) {
@@ -27,6 +28,9 @@ public final class JournalCapture implements AutoCloseable {
                 ligne.append('\n').append(cause);
             }
             traces.add(new Trace(trace.getLevel().intValue(), ligne.toString()));
+            if (trace.getThrown() != null) {
+                erreurs.add(trace.getThrown());
+            }
         }
 
         @Override
@@ -56,6 +60,11 @@ public final class JournalCapture implements AutoCloseable {
     public boolean contient(Level niveau, String fragment) {
         return traces.stream()
                 .anyMatch(trace -> trace.valeurDuNiveau() == niveau.intValue() && trace.ligne().contains(fragment));
+    }
+
+    /** Erreurs journalisées avec leur pile, dans l'ordre des traces. */
+    public List<Throwable> erreurs() {
+        return List.copyOf(erreurs);
     }
 
     /** Toutes les traces capturées. */

@@ -203,21 +203,19 @@ public class CollecteReglementaire {
     }
 
     /**
-     * Frontière d'erreur d'un jour : une erreur imprévue est journalisée avec sa cause et retenue, le jour est consigné
-     * comme un échec de ses archives ; faux si cet échec arrête l'exécution.
+     * Frontière d'erreur d'un jour (arc42 §8.5), hors transaction propre : le jour n'ouvre ni ne valide lui-même de
+     * transaction. Une panne d'accès aux données est journalisée avec sa cause, une erreur imprévue l'est aussi et
+     * retenue ; dans les deux cas le jour est consigné comme un échec de ses archives. Faux si cet échec arrête
+     * l'exécution.
      */
     private boolean collecterJourIsole(LocalDate jour, Jour suivi, Execution execution, Passage passage) {
-        try {
-            return collecterJour(jour, suivi, execution, passage);
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "collecte réglementaire du %s interrompue par une erreur imprévue", jour);
-            passage.imprevues.retenir(imprevue);
-            return consignerEchecImprevu(jour, suivi, execution, passage);
-        }
+        return passage.imprevues.isolerHorsTransactionAvecRepli(LOG, "collecte réglementaire du " + jour,
+                () -> collecterJour(jour, suivi, execution, passage),
+                erreur -> consignerJourInterrompu(jour, suivi, execution, passage));
     }
 
     /** Consigne le jour interrompu ; si cette écriture échoue sur une panne, l'exécution s'arrête à ce jour. */
-    private boolean consignerEchecImprevu(LocalDate jour, Jour suivi, Execution execution, Passage passage) {
+    private boolean consignerJourInterrompu(LocalDate jour, Jour suivi, Execution execution, Passage passage) {
         try {
             return echecDuJour(jour, aAbandonner(suivi, execution), MOTIF_ERREUR_INTERNE, execution, passage);
         } catch (ErreurBase panne) {

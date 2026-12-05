@@ -20,6 +20,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
 
+import javax.sql.DataSource;
+
 import jakarta.inject.Inject;
 
 import org.awaitility.Awaitility;
@@ -39,6 +41,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.argos.ingestion.web.LecteurPage;
 import io.argos.observabilite.BilanPassage;
+import io.argos.testsupport.DataSourceEnPanne;
 import io.argos.testsupport.Substitution;
 
 /**
@@ -65,6 +68,9 @@ class CollecteWebTest {
 
     @Inject
     LecteurPage lecteurPage;
+
+    @Inject
+    DataSource sourceDeDonnees;
 
     @BeforeEach
     void reset() {
@@ -275,6 +281,32 @@ class CollecteWebTest {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ? AND etat = 'EN_ERREUR'"
                 + " AND derniere_erreur = 'ERREUR_INTERNE : la collecte a été interrompue.' AND echecs_consecutifs = 1"
                 + " AND prochaine_collecte_le = derniere_collecte_le + interval '1 hour'", fautive));
+    }
+
+    /**
+     * EXP-24-S4 : une panne d'accès aux données à la prise du verrou de la première source la passe EN_ERREUR et la
+     * reporte ; la source suivante est collectée et le bilan ne retient aucune erreur.
+     */
+    @Test
+    void exp24S4SourceEnPanneReporteeSansErreurRetenue() {
+        StubServer.programmer("/en-panne", new Stub(200, page("Version 1.0"), Map.of("Content-Type", HTML)));
+        StubServer.programmer("/saine", new Stub(200, page("Version 1.0"), Map.of("Content-Type", HTML)));
+        UUID enPanne = ajouterPage("alice", "/en-panne");
+        UUID saine = ajouterPage("alice", "/saine");
+        StubServer.programmer("/saine", new Stub(200, page("Version 1.1"), Map.of("Content-Type", HTML)));
+        baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '2 minutes' WHERE id = '" + enPanne + "'");
+        rendreEchue(saine);
+
+        try (Substitution substitution = Substitution.remplacer(stock, "dataSource",
+                DataSourceEnPanne.premiereConnexionEnPanne(sourceDeDonnees))) {
+            BilanPassage<CollecteWeb.Rapport> bilan = collecte.collecterSourcesEchues();
+
+            assertEquals(List.of("EN_ERREUR", "ACTIVE"), bilan.resultats().stream().map(CollecteWeb.Rapport::etat).toList());
+            assertEquals(List.of(), bilan.erreursImprevues());
+        }
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM actualite WHERE type = 'CHANGEMENT_PAGE'"), "seconde source");
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ? AND etat = 'EN_ERREUR'"
+                + " AND derniere_erreur = 'ERREUR_INTERNE : la collecte a été interrompue.' AND echecs_consecutifs = 1", enPanne));
     }
 
     // ------------------------------------------------------------------ forme canonique des adresses
