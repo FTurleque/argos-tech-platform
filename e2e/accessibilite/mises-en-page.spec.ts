@@ -186,6 +186,17 @@ function eprouverLargeurs(id: (typeof MISES_EN_PAGE)[number]): void {
     }
   })
 
+  test('à la largeur d’un téléphone (375 px), les colonnes s’empilent', async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 812 })
+    await ouvrir(page, id)
+    const gauches = await bordsGauches(page)
+    expect(new Set(gauches).size, `positions horizontales : ${gauches.join(', ')}`).toBe(1)
+    await page.screenshot({ path: `resultats/accessibilite/${id}-telephone.png` })
+  })
+}
+
+/** Repli de l'extrait de la source, au clavier. */
+function eprouverExtraitReplie(id: (typeof MISES_EN_PAGE)[number]): void {
   test('AFF-09 : un extrait long tient en quatre lignes et se déplie au clavier ; un court n’a pas de bouton', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await ouvrir(page, id, '&extrait=long')
@@ -207,14 +218,6 @@ function eprouverLargeurs(id: (typeof MISES_EN_PAGE)[number]): void {
     await page.keyboard.press('Enter')
     expect(await lignesVisibles(extrait)).toBe(LIGNES_D_EXTRAIT)
     await page.screenshot({ path: test.info().outputPath(`${id}-extrait.png`) })
-  })
-
-  test('à la largeur d’un téléphone (375 px), les colonnes s’empilent', async ({ page }) => {
-    await page.setViewportSize({ width: 375, height: 812 })
-    await ouvrir(page, id)
-    const gauches = await bordsGauches(page)
-    expect(new Set(gauches).size, `positions horizontales : ${gauches.join(', ')}`).toBe(1)
-    await page.screenshot({ path: `resultats/accessibilite/${id}-telephone.png` })
   })
 }
 
@@ -254,6 +257,7 @@ for (const id of MISES_EN_PAGE) {
   test.describe(`mise en page « ${id} »`, () => {
     eprouverRenduEtClavier(id)
     eprouverLargeurs(id)
+    eprouverExtraitReplie(id)
     eprouverMouvementEtArbre(id)
   })
 }
