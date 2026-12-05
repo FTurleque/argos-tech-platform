@@ -36,14 +36,14 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », compt
 |---|---|---|---|---|---|
 | EMP-01 | S1 | Composants / DC-7 | 2.1, 3.3 | `VeilleProfilsResourceTest` | à écrire |
 | EMP-02 | S1 | Modèle de domaine / DC-8 | 1.4, 1.5 | `ReferentielMetiersTest` | à écrire |
-| EMP-03 | S1, S2 | Traitements ; Contrats d'interface | 2.2, 2.3, 4.1 | `BarometresResourceTest` | à écrire |
-| EMP-04 | S1, S2 | Traitements ; Performance | 1.2, 3.1 | `CollecteIndicateursTest` | à écrire |
+| EMP-03 | S1 à S4 | Traitements ; Contrats d'interface | 2.2, 2.3, 4.1 | `BarometresResourceTest` | à écrire |
+| EMP-04 | S1 à S3 | Traitements ; Performance | 1.2, 3.1 | `CollecteIndicateursTest` | à écrire |
 | EMP-05 | S1, S2 | D8 / DC-8 | 3.2, 3.3 | `IndicateursMarcheTest` ; `VeilleProfilsResourceTest` | à écrire |
 | EMP-06 | S1 | D8 | 3.2 | `IndicateursMarcheTest` | à écrire |
 | EMP-07 | S1 | Sécurité et isolation | 2.4, 4.1 | `BarometresResourceTest` | à écrire |
 | EMP-08 | S1 | D9 | 3.4 | test des digests | à écrire |
 | EMP-09 | S1, S2 | Sécurité ; Observabilité | 3.5 | `SubscriptionResourceTest` ; capture des journaux | à écrire |
-| ABO-12 | S1, S2 | Contrats d'interface | 2.2 | `SubscriptionResourceTest` | à écrire |
+| ABO-12 | S1 à S4 | Contrats d'interface | 2.2 | `SubscriptionResourceTest` | à écrire |
 
 ## Workflow follow-up
 

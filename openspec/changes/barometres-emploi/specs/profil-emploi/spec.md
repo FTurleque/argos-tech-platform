@@ -20,7 +20,7 @@ Source : étude « Profil emploi ». Statut : [PROPOSITION].
 - **THEN** le métier ROME correspondant est restitué avec son code et son intitulé
 
 ### Requirement: EMP-03 Suivre un baromètre
-Le système DOIT (MUST) permettre à un utilisateur de suivre un baromètre, c'est-à-dire un métier ROME et un territoire de France (France entière, une région ou un département), en créant un abonnement personnel au filtre `BAROMETRE` (ABO-12), DOIT (MUST) activer le profil `emploi` s'il ne l'est pas, DOIT (MUST) supprimer l'abonnement quand il ne le suit plus, et DOIT (MUST) refuser un territoire hors de France.
+Le système DOIT (MUST) permettre à un utilisateur de suivre un baromètre, couple d'un métier ROME et d'un territoire de France, en créant un abonnement personnel au filtre `BAROMETRE` (ABO-12) et en activant son profil `emploi` s'il ne l'est pas, DOIT (MUST) supprimer l'abonnement quand il ne le suit plus, et DOIT (MUST) refuser un territoire hors de France.
 Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'étude des vignettes. Statut : [PROPOSITION].
 
 #### Scenario: EMP-03-S1 Suivi
@@ -31,8 +31,17 @@ Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'é
 - **WHEN** un utilisateur demande un baromètre pour un canton suisse
 - **THEN** la demande est refusée par une réponse 400 indiquant que seuls les territoires de France sont disponibles
 
+#### Scenario: EMP-03-S3 Niveaux de territoire
+- **WHEN** `bea` suit le baromètre « développeur » pour la France entière, puis pour la région Auvergne-Rhône-Alpes, puis pour le département du Rhône
+- **THEN** un abonnement personnel `BAROMETRE` est créé pour chacun de ces trois territoires
+
+#### Scenario: EMP-03-S4 Fin du suivi
+- **GIVEN** `bea` qui suit le baromètre « développeur, Rhône »
+- **WHEN** elle ne le suit plus
+- **THEN** son abonnement `BAROMETRE` à ce métier et ce département est supprimé
+
 ### Requirement: EMP-04 Collecte des indicateurs du marché du travail
-Le système DOIT (MUST) collecter auprès de l'API Marché du travail de France Travail, pour chaque couple métier-territoire suivi sur l'instance et une seule fois quel que soit le nombre d'abonnés, les indicateurs publiés : demandeurs d'emploi inscrits, nouveaux demandeurs, offres enregistrées, embauches, dynamique de l'emploi, difficultés de recrutement et salaire proposé, avec leur période et leur date de publication, en respectant la limite d'appels de l'API.
+Le système DOIT (MUST) collecter auprès de l'API Marché du travail de France Travail, une seule fois par couple métier-territoire suivi sur l'instance, les indicateurs publiés avec leur période et leur date de publication, en respectant la limite d'appels de l'API.
 Source : fiche de l'API Marché du travail sur data.gouv.fr (sept ressources, mise à jour trimestrielle, 10 appels par seconde) ; étude « Profil emploi ». Statut : [PROPOSITION].
 
 #### Scenario: EMP-04-S1 Deux abonnés au même baromètre
@@ -44,6 +53,12 @@ Source : fiche de l'API Marché du travail sur data.gouv.fr (sept ressources, mi
 - **GIVEN** des indicateurs connus pour le 2e trimestre
 - **WHEN** l'API publie ceux du 3e trimestre
 - **THEN** ils sont enregistrés sans effacer ceux du 2e trimestre
+
+#### Scenario: EMP-04-S3 Indicateurs collectés
+- **GIVEN** `bea` qui suit « développeur, Rhône »
+- **WHEN** la collecte planifiée s'exécute
+- **THEN** sont enregistrés pour ce couple les demandeurs d'emploi inscrits, les nouveaux demandeurs, les offres enregistrées, les embauches, la dynamique de l'emploi, les difficultés de recrutement et le salaire proposé publiés par l'API
+- **AND** chaque indicateur porte sa période et sa date de publication
 
 ### Requirement: EMP-05 Restitution d'un baromètre
 « Ma veille » DOIT (MUST) restituer, pour chaque baromètre suivi, un élément à chaque nouvelle publication, avec la dernière valeur de chaque indicateur, la valeur de la période précédente comparable, le métier, le territoire, la période, la date de publication et la mention « Source : France Travail », et NE DOIT PAS (MUST NOT) comparer deux périodes de durée ou de territoire différents.

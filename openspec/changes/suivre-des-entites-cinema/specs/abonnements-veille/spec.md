@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: ABO-11 Filtre entité
-Le système DOIT (MUST) accepter dans un abonnement personnel un filtre `ENTITE` dont la valeur est un identifiant `<source>:<identifiant>` (ENT-01) et dont les options sont les types d'événements, le territoire (code pays ISO 3166-1) et, pour une personne, les fonctions, DOIT (MUST) l'interpréter à chaque restitution comme les événements et articles rattachés à l'entité qui respectent ses options, et DOIT (MUST) refuser un filtre `ENTITE` dans un abonnement d'équipe.
+Le système DOIT (MUST) accepter dans un abonnement personnel un filtre `ENTITE` de valeur `<source>:<identifiant>` (ENT-01), avec pour options les types d'événements, le territoire (code pays ISO 3166-1) et, pour une personne, les fonctions, et DOIT (MUST) l'interpréter à chaque restitution comme les événements et articles rattachés à l'entité qui respectent ses options.
 Source : catalogue étendu du 2026-11-29 ; ENT-03 ; ABO-04 ; ADR-0045 (Proposé). Statut : [PROPOSITION].
 
 #### Scenario: ABO-11-S1 Options appliquées
