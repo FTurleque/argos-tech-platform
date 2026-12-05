@@ -85,8 +85,8 @@ function preparerDemande(chemin: string, methode: string, corps: unknown): Reque
 }
 
 /**
- * Refus du serveur : l'erreur reprend le message et le code du corps `Erreur`. La session n'en est avertie que si celle
- * qui a envoyé l'appel est encore ouverte : un refus tardif ne touche ni l'écran de connexion ni la session suivante.
+ * Refus du serveur : l'erreur reprend le message et le code du corps `Erreur`. La session n'en est pas avertie si elle
+ * s'est close depuis l'envoi de l'appel : un refus tardif ne touche ni l'écran de connexion ni la session suivante.
  */
 async function erreurDeRefus(chemin: string, response: Response, sessionClose: () => boolean): Promise<ApiError> {
   let erreur: ErreurApi | null = null

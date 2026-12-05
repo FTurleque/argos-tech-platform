@@ -201,17 +201,23 @@ describe('refus reçu après la fin de la session qui a demandé', () => {
 const IDENTIFIANT_CREE = 'cccccccc-cccc-4ccc-8ccc-cccccccccccc'
 const ESPACE = { id: 'dddddddd-dddd-4ddd-8ddd-dddddddddddd', nom: 'Équipe', role: 'ADMINISTRATEUR', creeLe: '2026-01-01T00:00:00Z' }
 
+/** Enregistre une vue de recherche, session ouverte ; la réponse du serveur est retenue. */
+async function enregistrerUneVueRetenue(): Promise<{ wrapper: VueWrapper; router: Router; liberer: () => Promise<void> }> {
+  simulerInstance({
+    ...LECTURES,
+    'GET /api/v1/vues': { corps: [] },
+    'POST /api/v1/vues': { statut: 201, corps: { id: IDENTIFIANT_CREE, nom: 'Suivi', criteres: null, creeLe: ESPACE.creeLe } },
+  })
+  const { wrapper, router } = await ouvrirApplication('/recherche')
+  const liberer = retenirReponse('/api/v1/vues')
+  await wrapper.get('#vue-nom').setValue('Suivi')
+  await soumettre(wrapper, 'form.enregistrement')
+  return { wrapper, router, liberer }
+}
+
 describe('action aboutie après la fin de la session', () => {
   test('ACC-08-S4 : une vue enregistrée n’est pas retenue pour le compte suivant', async () => {
-    simulerInstance({
-      ...LECTURES,
-      'GET /api/v1/vues': { corps: [] },
-      'POST /api/v1/vues': { statut: 201, corps: { id: IDENTIFIANT_CREE, nom: 'Suivi', criteres: null, creeLe: ESPACE.creeLe } },
-    })
-    const { wrapper, router } = await ouvrirApplication('/recherche')
-    const liberer = retenirReponse('/api/v1/vues')
-    await wrapper.get('#vue-nom').setValue('Suivi')
-    await soumettre(wrapper, 'form.enregistrement')
+    const { wrapper, router, liberer } = await enregistrerUneVueRetenue()
     await seDeconnecterParLeBouton(wrapper)
 
     await liberer()
@@ -219,10 +225,18 @@ describe('action aboutie après la fin de la session', () => {
     expect(router.currentRoute.value.fullPath).toBe('/connexion')
   })
 
-  test.each([
-    ['la création', '/api/v1/projects'],
-    ['la relecture de la liste', '/api/v1/projects?page=0&size=200'],
-  ])('ACC-08-S4 : un projet créé n’est pas retenu pour le compte suivant, déconnexion pendant %s', async (_etape, attente) => {
+  test('ACC-09-S3 : après une expiration, la vue enregistrée entre-temps ne devient pas l’adresse en retour', async () => {
+    const { router, liberer } = await enregistrerUneVueRetenue()
+    simulerInstance({ ...LECTURES, 'GET /api/v1/moi': erreurApi(401, 'Jeton refusé.') })
+    await expect(fetchMoi()).rejects.toThrow('Jeton refusé.')
+    await attendre()
+
+    await liberer()
+
+    expect(router.currentRoute.value.fullPath).toBe('/connexion?retour=/recherche')
+  })
+
+  test('ACC-08-S4 : un projet créé n’est pas retenu pour le compte suivant', async () => {
     simulerInstance({
       ...LECTURES,
       'GET /api/v1/projects': { corps: { items: [], page: 0, size: 200, total: 0 } },
@@ -230,7 +244,8 @@ describe('action aboutie après la fin de la session', () => {
       'POST /api/v1/projects': { statut: 201, corps: { id: IDENTIFIANT_CREE, espaceId: ESPACE.id, nom: 'Nouveau' } },
     })
     const { wrapper, router } = await ouvrirApplication('/inventaire')
-    const liberer = retenirReponse(attente)
+    // La relecture de la liste, qui précède l'affichage du projet créé.
+    const liberer = retenirReponse('/api/v1/projects?page=0&size=200')
     await wrapper.get('#creation-nom').setValue('Nouveau')
     await soumettre(wrapper, '[data-formulaire="creation-projet"]')
     await seDeconnecterParLeBouton(wrapper)

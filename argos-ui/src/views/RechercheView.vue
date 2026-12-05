@@ -189,7 +189,7 @@ async function enregistrer(): Promise<void> {
     nomVue.value = ''
     annonceVues.value = `Vue « ${vue.nom} » enregistrée.`
     await chargerVues()
-    // Session close entre-temps : la vue de ce compte ne devient pas l'adresse à rouvrir par le suivant.
+    // Session close entre-temps : la personne qui se connectera n'est pas connue, la vue créée ne devient pas son adresse.
     if (!sessionClose()) await router.push(`/recherche/vues/${vue.id}`)
   } catch (echec) {
     erreurEnregistrement.value = texteErreur('enregistrement', echec)

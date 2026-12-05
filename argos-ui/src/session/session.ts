@@ -113,7 +113,7 @@ function transportDesktop(pont: ArgosDesktopBridge): TransportConnexion {
   }
 }
 
-/** Rang de la session : il avance à chaque sortie de l'état connecté, pour écarter ce qui appartient à une session close. */
+/** Rang de la session : il avance à chaque passage à un état non connecté, pour écarter ce qui appartient à une session close. */
 let rangSession = 0
 
 /** Retient la session en cours ; la fonction rendue dit si elle s'est close depuis. */
