@@ -96,7 +96,7 @@ Ce que le parcours ne couvre pas : le raisonnement et la réponse rédigée d'un
 
 `npm --prefix e2e run test:accessibilite` exécute `accessibilite/mises-en-page.spec.ts` avec `accessibilite.config.ts`, sans serveur ARGOS, base ni Keycloak : Playwright démarre Vite sur `127.0.0.1:5174` et ouvre le banc d’essai `argos-ui/banc/index.html?mise-en-page=<identifiant>`, qui affiche une mise en page sur le jeu d’exemple de l’aperçu. Le banc n’est pas une entrée du build : il est absent de `dist/`.
 
-Pour chacune des quatre mises en page : polices embarquées chargées et aucune requête hors du poste ; contraste de chaque texte rendu sur son fond effectif (4,5:1, ou 3:1 pour un grand texte) ; ordre de tabulation et contour de focus ; lecture à 320 px sans défilement horizontal ; au plus trois éléments par ligne (AFF-08) ; extrait de la source replié sur quatre lignes et déplié au clavier (AFF-09) ; colonnes empilées à 375 px ; aucune transition ni animation sous `prefers-reduced-motion: reduce` ; région, articles, titres et liens nommés, décor absent de l’arbre d’accessibilité. Un dernier test compare les faits restitués par les quatre mises en page. Les mesures (contrastes, état du focus), relevées dans la page puis calculées dans Node, sont partagées avec `tests/veille.spec.ts` par `support/mesures.ts`. Rapport : [`docs/architecture/quality/audit-accessibilite-mises-en-page.md`](../docs/architecture/quality/audit-accessibilite-mises-en-page.md).
+Pour chacune des quatre mises en page : polices embarquées chargées et aucune requête hors du poste ; contraste de chaque texte rendu sur son fond effectif (4,5:1, ou 3:1 pour un grand texte) ; ordre de tabulation et contour de focus ; lecture à 320 px sans défilement horizontal ; au plus trois éléments par ligne (AFF-08) ; extrait de la source replié sur quatre lignes et déplié au clavier (AFF-09) ; colonnes empilées à 375 px ; aucune transition ni animation sous `prefers-reduced-motion: reduce` ; région, articles, titres et liens nommés, décor absent de l’arbre d’accessibilité. Un dernier test compare les faits restitués par les quatre mises en page. Les mesures (contrastes, état du focus), relevées dans la page puis calculées dans Node (`support/mesures.ts`), et les contrôles des contrastes et du contour de focus au clavier (`support/audit-accessibilite.ts`) sont partagés avec `tests/veille.spec.ts`. Rapport : [`docs/architecture/quality/audit-accessibilite-mises-en-page.md`](../docs/architecture/quality/audit-accessibilite-mises-en-page.md).
 
 ## Audit d'accessibilité de la barre du haut
 
@@ -109,7 +109,7 @@ La même commande exécute `accessibilite/barre.spec.ts` sur le banc `argos-ui/b
 ## Résultats
 
 - `test-results/` (ignoré par Git) : rapport JSON, traces et captures des parcours en échec.
-- `resultats/` : rapport JSON et captures d'une exécution de référence, consignés dans les `tasks.md` des changements OpenSpec concernés ; `resultats/accessibilite/` pour l'audit des mises en page. Le test à 375 px de cet audit réécrit les captures `<identifiant>-telephone.png`, suivies par Git : elles ne se commitent que pour consigner une exécution de référence.
+- `resultats/` : rapport JSON et captures d'une exécution de référence, consignés dans les `tasks.md` des changements OpenSpec concernés ; `resultats/accessibilite/` pour l'audit des mises en page. Cet audit écrit ses captures dans `test-results/accessibilite/` ; celles de `resultats/accessibilite/`, suivies par Git, se remplacent par copie pour consigner une exécution de référence.
 
 ## Client desktop
 
