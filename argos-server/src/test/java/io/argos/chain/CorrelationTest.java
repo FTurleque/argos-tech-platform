@@ -301,7 +301,7 @@ class CorrelationTest {
 
         String misAJour = baseDeTest.string("SELECT updated_at::text FROM project_impact");
 
-        CorrelationEngine.CorrelationReport again = engine.correlate(signal, Optional.empty());
+        CorrelationEngine.CorrelationReport again = engine.correlate(signal, Optional.empty()).orElseThrow();
         engine.correlateProject(project);
 
         assertEquals(0, again.created());
@@ -364,7 +364,7 @@ class CorrelationTest {
 
         assertEquals(1, impactsOf(project));
         assertEquals(List.of(signal), analysis.calls(), "l'analyse est sollicitée après l'enregistrement et échoue");
-        CorrelationEngine.CorrelationReport report = engine.correlate(signal, Optional.empty());
+        CorrelationEngine.CorrelationReport report = engine.correlate(signal, Optional.empty()).orElseThrow();
         assertEquals(StatutAnalyse.UNAVAILABLE, report.analysis());
         assertEquals(1, report.impactIds().size());
     }
@@ -378,7 +378,7 @@ class CorrelationTest {
 
         assertEquals(1, impactsOf(project));
         assertTrue(analysis.calls().isEmpty(), "aucun appel au fournisseur d'IA");
-        assertEquals(StatutAnalyse.BUDGET_EXHAUSTED, engine.correlate(signal, Optional.empty()).analysis());
+        assertEquals(StatutAnalyse.BUDGET_EXHAUSTED, engine.correlate(signal, Optional.empty()).orElseThrow().analysis());
     }
 
     @Test
@@ -388,7 +388,7 @@ class CorrelationTest {
                 List.of(new ComplementaryAnalysis.Suggestion(unrelated, "nom proche dans la description")));
 
         UUID signal = publish("GHSA-SUGG", LIB, "0", "1.3.0");
-        CorrelationEngine.CorrelationReport report = engine.correlate(signal, Optional.empty());
+        CorrelationEngine.CorrelationReport report = engine.correlate(signal, Optional.empty()).orElseThrow();
 
         assertEquals(StatutAnalyse.DONE, report.analysis());
         assertEquals(1, report.suggestions().size());

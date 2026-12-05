@@ -11,6 +11,7 @@ Constats : /docs/audit/2026-12-05/findings.md.
 - [ ] 1.1 Écrire la règle d'architecture RM-1 (aucun module transverse autre que `commun` ne dépend de `java.sql`), dans `ModuleBoundariesTest` ou une classe voisine, prouvée contre une classe factice de `architecture/exemples` — couvre AUD-ARC-27, design.md RM-1 — vérification : la règle échoue sur le code actuel en citant `execution.SignalEnAttente`, et sur la classe factice
 - [ ] 1.2 Déplacer `SignalEnAttente` d'`io.argos.execution` vers `io.argos.signal` (design.md D1), mettre à jour `impact/FileCorrelation`, `impact/TraitementCorrelations`, `vulnintel/FileEnrichissement`, `vulnintel/TraitementEnrichissements` et les `package-info.java` d'`execution` et de `signal` (phrase « Dépendances autorisées » inchangée) ; reprendre tout champ ajouté entre-temps par `garantir-correlation-signaux` — couvre AUD-ARC-27 — vérification : RM-1 passe ; `ModuleBoundariesTest` (concordance des `package-info`) passe ; `grep -r "io.argos.commun" argos-server/src/main/java/io/argos/execution` vide ; tests des files de corrélation et d'enrichissement passent sans modification d'assertion
 - [ ] 1.3 arc42 §5.6 (`/docs/architecture/arc42/05-vue-blocs.md:302`) : retirer le « signal en attente » de la description d'`execution`, citer RM-1 parmi les contrôles de `ModuleBoundariesTest` — couvre AUD-ARC-27 — vérification : relecture ; `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 1.4 Déplacer avec `SignalEnAttente`, à comportement constant, les règles communes des files de signaux qu'`execution` porte (`execution/FileAttente` : marquage d'abandon, décompte par état, profondeur, `MOTIF_MAX` ; `execution/JaugesFile`), et mettre à jour leurs appelants d'`impact` et de `vulnintel` et le `package-info` d'`execution` [DÉCISION — décision du porteur du projet, 2026-12-05 : ces règles restent dans `execution` dans `garantir-correlation-signaux` et sont rangées ici] — couvre AUD-ARC-27 — vérification : RM-1 et `ModuleBoundariesTest` verts, aucune classe d'`execution` ne cite `signal_id`
 
 ## 2. Action de mise à jour dans `impact-engine` (AUD-ARC-29)
 
@@ -35,7 +36,7 @@ Constats : /docs/audit/2026-12-05/findings.md.
 | Constat | Exigence / scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | AUD-ARC-27 (règle) | aucune (`skip_specs`) | design.md RM-1, DC-1 | 1.1 | règle ArchUnit RM-1 et classe factice | à écrire |
-| AUD-ARC-27 (déplacement) | aucune | design.md D1, DC-1 | 1.2, 3.1 | RM-1, `ModuleBoundariesTest`, tests des files existants | à écrire / existant, à relancer |
+| AUD-ARC-27 (déplacement) | aucune | design.md D1, DC-1 | 1.2, 1.4, 3.1 | RM-1, `ModuleBoundariesTest`, tests des files existants | à écrire / existant, à relancer |
 | AUD-ARC-27 (documentation) | aucune | design.md « Documentation durable impactée » | 1.3 | `node scripts/verifier-docs.mjs` | non réalisée |
 | AUD-ARC-29 (déplacement) | PRF-11-S8, S10, S11 (inchangés, `enrichir-ma-veille`) | design.md D2 a, DC-2 | 2.1, 3.2 | `api/veille/FaitsSourceTest`, `api/veille/VeilleFaitsTest`, test du contrat d'`impact` | existant, à adapter / à écrire |
 | AUD-ARC-29 (règle) | aucune | design.md RM-2 | 2.2 | règle ArchUnit RM-2 | à écrire |
