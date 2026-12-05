@@ -114,7 +114,7 @@ Ces valeurs restent à valider.
 
 - `compose.yaml` (PC et NAS), `Dockerfile` unique (IHM + API), `deploiement/` (image Keycloak, royaume livré, comptes PostgreSQL) ;
 - guide de déploiement rejoué sur un PC le 2026-11-27 ; NAS, machine vierge, second poste et client desktop emballé à rejouer (recette R-8 de [`recette-poste.md`](/docs/deploiement/recette-poste.md)) ;
-- backup/restore testé : [`scripts/essai-sauvegarde-restauration.sh`](/scripts/essai-sauvegarde-restauration.sh) et exercice de bout en bout sur une instance vierge (recette R-6 de [`recette-poste.md`](/docs/deploiement/recette-poste.md), tâche 5.1 de `fiabiliser-sauvegarde-et-roles-base`) ; à rejouer selon une périodicité à fixer (Q-4 de ce changement).
+- backup/restore testé : [`scripts/essai-sauvegarde-restauration.sh`](/scripts/essai-sauvegarde-restauration.sh), exécuté par l'intégration continue à chaque pull request (tâche « Outils ») et chaque semaine sur `main` ([`essai-sauvegarde-hebdomadaire.yml`](/.github/workflows/essai-sauvegarde-hebdomadaire.yml), §8.11) ; exercice de bout en bout sur une instance vierge (recette R-6 de [`recette-poste.md`](/docs/deploiement/recette-poste.md)), à rejouer selon une périodicité à fixer (Q-4 de la fiche [`exploitation-plateforme.md`](/docs/specifications/exploitation-plateforme.md)).
 
 ## 7.7 Risques
 

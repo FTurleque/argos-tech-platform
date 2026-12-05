@@ -88,8 +88,9 @@ allégée — outillage ; la conception fixe la liste des fichiers copiés, le c
 
 ## Questions ouvertes
 
-Aucune : Q-1 est tranchée par le porteur du projet le 2026-12-05. La périodicité de l'exercice manuel de bout en bout (Q-4 de la fiche `exploitation-plateforme`) reste ouverte, hors de ce changement.
+Q-1 et Q-2 sont tranchées par le porteur du projet le 2026-12-05. La périodicité de l'exercice manuel de bout en bout (Q-4 de la fiche `exploitation-plateforme`) reste ouverte, hors de ce changement.
 
 | ID | Question | Réponse consignée | Destinataire |
 |---|---|---|---|
 | Q-1 | En plus de chaque pull request, l'essai est-il exécuté de façon planifiée (par exemple chaque semaine sur `main`, pour détecter une image `postgres:18` ou `alpine` mise à jour qui le casserait), et à quelle fréquence ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05 ; design.md, D3] : oui, chaque semaine sur `main`, par un déclencheur planifié, en plus de chaque pull request (tâches 2.4, 2.6) | porteur du projet |
+| Q-2 | Quels jour et heure fixes pour l'exécution hebdomadaire ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05] : le lundi à 05:00 UTC (tâche 2.6) | porteur du projet |

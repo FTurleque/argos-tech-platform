@@ -38,8 +38,8 @@ Non applicable — `skip_specs: true` ; le changement traite AUD-TST-34 et AUD-D
 ## Modèle de domaine et invariants
 
 Non applicable — aucun modèle. Invariants :
-- INV-1 : toute source de montage relative (`./…`) des services `postgres` et `age` de `compose.yaml` existe dans le dossier jetable, comme fichier quand la source du dépôt est un fichier, avant le premier `docker compose up` ou `run`.
-- INV-2 : l'essai ne laisse ni conteneur, ni volume, ni dossier du projet `argos-essai-sauvegarde` après sa fin, réussie ou non (comportement existant, à garder).
+- INV-1 : toute source de montage relative (`./…`) des services `postgres` et `age` de `compose.yaml` se trouve dans le dossier jetable et y existe, comme fichier quand la source du dépôt est un fichier, avant le premier `docker compose up` ou `run`. Une source hors du dossier jetable fait échouer l'essai.
+- INV-2 : l'essai ne laisse ni conteneur, ni volume, ni dossier du projet `argos-essai-sauvegarde-<numéro du processus>` après sa fin, réussie ou non (comportement existant, à garder).
 
 ## Traitements et interactions
 
@@ -75,17 +75,20 @@ Non applicable — pile jetable seulement.
 
 ## Transactions, concurrence et idempotence
 
-Le projet Compose fixe `argos-essai-sauvegarde` et le port 55433 [EXISTANT — `scripts/essai-sauvegarde-restauration.sh:23`, `:79`] : deux essais simultanés sur un même poste se gêneraient ; dans la CI, chaque job a son exécuteur. Inchangé.
+Le projet Compose est propre à chaque exécution, `argos-essai-sauvegarde-<numéro du processus>`, et le nettoyage ne vise que lui ; le port publié vaut `ESSAI_SAUVEGARDE_PORT`, 55433 par défaut. Deux essais simultanés sur un même poste prennent des ports distincts ; dans la CI, chaque job a son exécuteur.
 
 ## Sécurité et isolation
 
-- L'essai continue de retirer les variables `ARGOS_*` héritées et n'emploie que son `.env` jetable [EXISTANT — `:14-18`].
+- L'essai continue de retirer les variables `ARGOS_*` héritées et n'emploie que son `.env` jetable [EXISTANT — `:14-18`] ; il retire aussi `COMPOSE_FILE`, `COMPOSE_ENV_FILES`, `COMPOSE_PROFILES` et `COMPOSE_PATH_SEPARATOR`, qui lui feraient lire les fichiers réels.
+- Démon local seulement : `DOCKER_HOST` et `DOCKER_CONTEXT` hérités sont écartés, et un contexte courant dont l'adresse n'est ni `unix://` ni `npipe://` refuse l'essai (code 2). Écarter les variables plutôt que refuser laisse l'essai passer sur le démon local quand le poste exporte une adresse distante pour un autre usage ; un contexte choisi par `docker context use` ne se contourne pas sans modifier la configuration Docker du poste, d'où le refus.
+- EXP-03-S2 (lecture refusée à un autre compte) ne se vérifie qu'en root ; l'exécuteur de la CI tourne sous `runner` et compte ce cas parmi les contrôles non vérifiés. Lancer l'essai sous `sudo` relève d'une décision du porteur.
 - Aucun secret de CI : mots de passe et clés age générés pour l'essai, supprimés à la fin.
 
 ## Gestion des erreurs et reprise
 
-- Source montée manquante : `ÉCHEC préparation : source montée absente : <chemin>` puis sortie non nulle, avant tout démarrage (D2).
-- Démarrage de `postgres` en échec : les 30 dernières lignes de `docker compose logs postgres` sont écrites sur la sortie d'erreur, puis sortie non nulle (D2) ; le nombre de lignes reprend l'ordre de grandeur des autres essais et n'a pas d'enjeu fonctionnel.
+- Source montée manquante : `ÉCHEC préparation : source montée absente : <chemin>` ; source hors de la copie jetable : `ÉCHEC préparation : source montée hors de la copie jetable : <chemin>` ; puis sortie non nulle, avant tout démarrage (D2).
+- Construction de l'image `age` en échec : les 30 dernières lignes de sa sortie, puis `ÉCHEC préparation : construction de l'image age` et sortie non nulle.
+- Démarrage de `postgres` en échec : l'état du conteneur (`docker compose ps -a postgres`) et les 30 dernières lignes de `docker compose logs postgres` sont écrits sur la sortie d'erreur, puis sortie non nulle (D2) ; le nombre de lignes reprend l'ordre de grandeur des autres essais et n'a pas d'enjeu fonctionnel.
 
 ## Observabilité
 
@@ -113,10 +116,10 @@ Aucun effet sur une installation. Retour arrière : `git revert`.
 ### D2 — Contrôle des sources montées avant démarrage
 
 - **Statut** : [PROPOSITION].
-- **Choix** : avant le premier appel de Compose, lire les sources de montage des services `postgres` et `age` par `docker compose config` (format JSON) dans le dossier jetable et vérifier que chacune existe, fichier pour fichier ; puis, en cas d'échec de `up --wait`, afficher la fin du journal du service.
-- **Justification** : Docker transforme un fichier manquant en dossier sans erreur ; seul un contrôle explicite donne la cause. `docker compose config` résout les chemins comme Compose les montera.
-- **Alternatives écartées** : se fier au seul échec de `up --wait` — l'échec reste muet (« is unhealthy ») et la cause doit être reconstituée à la main.
-- **Compromis** : dépendance à la sortie JSON de `docker compose config` (Compose v2, déjà exigé par l’essai, `:24-27`).
+- **Choix** : avant la construction de l'image `age` et tout démarrage, lire les sources des montages liés (`type: bind`) des services `postgres` et `age` dans la sortie YAML normalisée de `docker compose --profile outils config postgres age`, par `awk`, dans le dossier jetable, et vérifier que chacune existe, en fichier quand son pendant du dépôt est un fichier ; une liste vide fait aussi échouer l'essai. En cas d'échec de `up --wait`, afficher l'état du conteneur (`docker compose ps -a postgres`) et la fin du journal du service.
+- **Justification** : Docker transforme un fichier manquant en dossier sans erreur ; seul un contrôle explicite donne la cause. `docker compose config` résout les chemins comme Compose les montera. La sortie YAML se lit avec `awk`, présent partout, alors que `jq` manque au poste de développement. Un point d'entrée qui s'arrête sans rien écrire laisse le journal vide : l'état du conteneur montre alors sa commande et ses redémarrages.
+- **Alternatives écartées** : se fier au seul échec de `up --wait` — l'échec reste muet (« is unhealthy ») et la cause doit être reconstituée à la main ; sortie JSON lue par `jq` — outil absent du poste de développement.
+- **Compromis** : dépendance à la forme de la sortie YAML de `docker compose config` (Compose v2, déjà exigé par l’essai) ; un changement de cette forme vide la liste et fait échouer l'essai au lieu de le laisser passer sans contrôle.
 - **ADR** : non.
 
 ### D3 — Exécution dans la CI et déclenchement local
@@ -157,4 +160,4 @@ Voir proposal.md, « Écarts constatés » (ligne citée décalée, preuve d'AUD
 
 ## Questions ouvertes
 
-Aucune : Q-1 (exécution planifiée) est tranchée — chaque semaine sur `main` [DÉCISION — décision du porteur du projet, 2026-12-05].
+Aucune : Q-1 (exécution planifiée) et Q-2 (jour et heure) sont tranchées — chaque semaine sur `main`, le lundi à 05:00 UTC [DÉCISION — décision du porteur du projet, 2026-12-05].
