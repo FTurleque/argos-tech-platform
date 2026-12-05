@@ -3,12 +3,17 @@
 #
 #   sh scripts/essai-sauvegarde-restauration.sh
 #
-# Copie compose.yaml, le script d'initialisation, l'image age et les scripts de sauvegarde dans un dossier temporaire,
-# avec son propre .env (projet Compose « argos-essai-sauvegarde », port 55433) et une paire de clés age d'essai,
-# générée pour l'occasion : la pile réelle n'est pas touchée. Le dossier, ses clés et la pile sont supprimés à la
-# fin. ESSAI_SAUVEGARDES (dossier existant, chemin absolu) accueille le sous-dossier
+# Copie compose.yaml, les dossiers deploiement/postgres et deploiement/age entiers et les scripts de sauvegarde dans un
+# dossier temporaire, avec son propre .env (projet Compose « argos-essai-sauvegarde-<numéro du processus> », port
+# ESSAI_SAUVEGARDE_PORT, 55433 par défaut) et une paire de clés age d'essai, générée pour l'occasion : la pile réelle
+# n'est pas touchée. Seul un démon Docker local est accepté. Avant tout démarrage, chaque source montée par postgres et
+# age (lue par « docker compose config ») doit exister dans la copie, sans quoi l'essai échoue en la nommant ; une
+# construction de l'image age ou un démarrage de PostgreSQL en échec affiche la fin de sa sortie. Le dossier, ses clés
+# et la pile sont supprimés à la fin. ESSAI_SAUVEGARDES (dossier existant, chemin absolu) accueille le sous-dossier
 # jetable des sauvegardes ailleurs, par exemple sur un système de fichiers qui gère les permissions POSIX ; sans
-# elles, les contrôles de permissions sont signalés comme non vérifiés. Code de sortie non nul si un contrôle échoue.
+# elles, les contrôles de permissions sont signalés comme non vérifiés. La lecture refusée à un autre compte
+# (EXP-03-S2) ne se vérifie qu'en root : sinon, elle est comptée parmi les contrôles non vérifiés. Code de sortie non
+# nul si un contrôle échoue.
 set -eu
 
 # Seul le .env jetable fait foi : les réglages ARGOS_* exportés par le poste, lus avant le .env par les scripts et par
@@ -16,11 +21,26 @@ set -eu
 for NOM_HERITE in $(env | sed -n 's/^\(ARGOS_[A-Za-z0-9_]*\)=.*/\1/p'); do
   unset "$NOM_HERITE"
 done
+# Fichiers, .env et profils de Compose hérités du poste : ils feraient lire le compose.yaml ou le .env réels.
+unset COMPOSE_FILE COMPOSE_ENV_FILES COMPOSE_PROFILES COMPOSE_PATH_SEPARATOR
+# Démon Docker local seulement : DOCKER_HOST et DOCKER_CONTEXT hérités sont écartés, et un contexte courant qui désigne
+# un autre hôte (« docker context use ») refuse l'essai, qui ne démarre jamais sa pile ailleurs, NAS compris.
+unset DOCKER_HOST DOCKER_CONTEXT
+HOTE_DOCKER=$(docker context inspect --format '{{.Endpoints.docker.Host}}' 2>/dev/null || true)
+case "$HOTE_DOCKER" in
+  unix://* | npipe://*) ;;
+  *)
+    echo "Essai impossible : le contexte Docker courant ne désigne pas un démon local (« ${HOTE_DOCKER:-inconnu} »)." >&2
+    exit 2
+    ;;
+esac
 
 RACINE=$(cd "$(dirname "$0")/.." && pwd)
-# Projet Compose de l'essai, exporté : il prime sur le « name: argos » de compose.yaml dans le script appelé aussi.
-# Compose v2 est exigé : docker-compose v1 ne garantit pas cette priorité et viserait la pile réelle.
-export COMPOSE_PROJECT_NAME=argos-essai-sauvegarde
+# Projet Compose de l'essai, propre à cette exécution, exporté : il prime sur le « name: argos » de compose.yaml dans le
+# script appelé aussi. Compose v2 est exigé : docker-compose v1 ne garantit pas cette priorité et viserait la pile réelle.
+export COMPOSE_PROJECT_NAME="argos-essai-sauvegarde-$$"
+# Port de PostgreSQL publié sur la boucle locale : deux essais simultanés sur un même poste prennent des ports distincts.
+PORT_ESSAI="${ESSAI_SAUVEGARDE_PORT:-55433}"
 if ! docker compose version >/dev/null 2>&1; then
   echo "Essai impossible : le plugin Docker Compose v2 (« docker compose ») est requis." >&2
   exit 2
@@ -30,6 +50,8 @@ CODE_INTERRUPTION=130
 # Tailles des archives tronquées : un export coupé en cours de route, une archive dont même l'en-tête gzip est partiel.
 OCTETS_EXPORT_TRONQUE=512
 OCTETS_ARCHIVE_TRONQUEE=300
+# Lignes affichées de la sortie d'une préparation en échec : construction de l'image age, journal de PostgreSQL.
+LIGNES_JOURNAL=30
 DOSSIER=$(mktemp -d)
 # Sous-dossier jetable, même avec ESSAI_SAUVEGARDES : l'essai ne touche jamais un dossier existant.
 if [ -n "${ESSAI_SAUVEGARDES:-}" ]; then
@@ -65,10 +87,10 @@ verifier() {
   if "$@"; then reussi "$LIBELLE"; else rate "$LIBELLE"; fi
 }
 
-mkdir -p "$DOSSIER/scripts" "$DOSSIER/deploiement/postgres" "$DOSSIER/deploiement/age"
+# Dossiers montés ou construits par postgres et age copiés entiers : un fichier ajouté et monté par compose.yaml suit.
+mkdir -p "$DOSSIER/scripts" "$DOSSIER/deploiement"
 cp "$RACINE/compose.yaml" "$DOSSIER/"
-cp "$RACINE/deploiement/postgres/initialiser-bases.sh" "$DOSSIER/deploiement/postgres/"
-cp "$RACINE/deploiement/age/Dockerfile" "$DOSSIER/deploiement/age/"
+cp -R "$RACINE/deploiement/postgres" "$RACINE/deploiement/age" "$DOSSIER/deploiement/"
 cp "$RACINE/scripts/sauvegarde-commun.sh" "$RACINE/scripts/sauvegarder-base.sh" "$RACINE/scripts/restaurer-base.sh" \
   "$DOSSIER/scripts/"
 # Mots de passe tirés au hasard pour cette pile jetable ; celui de connexion contient « ; » pour vérifier que les
@@ -76,7 +98,7 @@ cp "$RACINE/scripts/sauvegarde-commun.sh" "$RACINE/scripts/sauvegarder-base.sh" 
 aleatoire() { od -An -N16 -tx1 /dev/urandom | tr -d ' \n'; }
 cat > "$DOSSIER/.env" <<ENV
 COMPOSE_PROJECT_NAME=$COMPOSE_PROJECT_NAME
-ARGOS_DB_PORT=55433
+ARGOS_DB_PORT=$PORT_ESSAI
 ARGOS_DB_ADMIN_PASSWORD=$(aleatoire)
 ARGOS_DB_OWNER_PASSWORD=$(aleatoire)
 ARGOS_DB_PASSWORD=$(aleatoire);echo injecte > injecte.txt
@@ -86,9 +108,56 @@ ARGOS_BACKUP_KEEP=$CONSERVEES
 ENV
 cd "$DOSSIER"
 
+# Sources des montages liés de postgres et age, telles que Compose les montera, une par ligne ; $1 : fichier écrit.
+sources_montees() {
+  LISTE_ECRITE="$1"
+  CONFIGURATION="$DOSSIER/configuration.yaml"
+  $COMPOSE --profile outils config postgres age > "$CONFIGURATION"
+  awk '
+    /^ *- type: / { lie = ($3 == "bind"); next }
+    lie && /^ *source: / { sub(/^ *source: /, ""); print; lie = 0 }' "$CONFIGURATION" > "$LISTE_ECRITE"
+  rm -f "$CONFIGURATION"
+  if [ ! -s "$LISTE_ECRITE" ]; then
+    echec_preparation "aucune source montée lue dans la configuration de postgres."
+  fi
+}
+# Chemin d'une source rendu par Compose (forme Windows sous Git Bash) en chemin du shell.
+chemin_shell() {
+  SOURCE_RENDUE="$1"
+  if command -v cygpath >/dev/null 2>&1; then cygpath -u "$SOURCE_RENDUE"; else echo "$SOURCE_RENDUE"; fi
+}
+echec_preparation() {
+  echo "ÉCHEC préparation : $1" >&2
+  exit 1
+}
+# Docker crée en dossier une source de montage absente, sans erreur : chaque source doit se trouver dans la copie
+# jetable, jamais dans le dépôt ni ailleurs, et exister avant tout démarrage, en fichier quand son pendant du dépôt est
+# un fichier.
+verifier_sources_montees() {
+  SOURCES="$DOSSIER/sources-montees.txt"
+  sources_montees "$SOURCES"
+  while IFS= read -r SOURCE_RENDUE; do
+    SOURCE=$(chemin_shell "$SOURCE_RENDUE")
+    RELATIF="${SOURCE#"$DOSSIER"/}"
+    if [ "$RELATIF" = "$SOURCE" ]; then
+      echec_preparation "source montée hors de la copie jetable : $SOURCE_RENDUE"
+    fi
+    if [ ! -e "$SOURCE" ] || { [ -f "$RACINE/$RELATIF" ] && [ ! -f "$SOURCE" ]; }; then
+      echec_preparation "source montée absente : $RELATIF"
+    fi
+  done < "$SOURCES"
+  rm -f "$SOURCES"
+}
+verifier_sources_montees
+
 # Paires de clés age d'essai, hors du dossier des sauvegardes : la clé publique de la première est le destinataire
 # configuré ; la seconde est une autre clé, qui ne doit pas déchiffrer les archives.
-$COMPOSE --profile outils build age >/dev/null 2>&1
+SORTIE_CONSTRUCTION="$DOSSIER/construction-age.txt"
+if ! $COMPOSE --profile outils build age > "$SORTIE_CONSTRUCTION" 2>&1; then
+  tail -n "$LIGNES_JOURNAL" "$SORTIE_CONSTRUCTION" >&2
+  echec_preparation "construction de l'image age (fin de la sortie ci-dessus)"
+fi
+rm -f "$SORTIE_CONSTRUCTION"
 CLE_PRIVEE="$DOSSIER/cle-essai.txt"
 AUTRE_CLE="$DOSSIER/autre-cle.txt"
 $COMPOSE run --rm -T --entrypoint age-keygen age > "$CLE_PRIVEE" 2>/dev/null
@@ -164,9 +233,19 @@ sortie_contient() {
 }
 aucun_partiel() { ! ls "$SAUVEGARDES"/*.partiel >/dev/null 2>&1; }
 code_non_nul() { ! "$@"; }
+# « up --wait » en échec ne dit que « unhealthy » : l'état du conteneur et la fin du journal du service en donnent la
+# cause, même quand le point d'entrée s'arrête sans rien écrire.
+demarrer_postgres() {
+  if ! $COMPOSE up -d --wait postgres >/dev/null 2>&1; then
+    echo "ÉCHEC démarrage de PostgreSQL ; état du conteneur et fin du journal du service :" >&2
+    $COMPOSE ps -a postgres >&2 || true
+    $COMPOSE logs --no-color --tail "$LIGNES_JOURNAL" postgres >&2 || true
+    exit 1
+  fi
+}
 
 echo "Pile jetable : démarrage de PostgreSQL."
-$COMPOSE up -d --wait postgres >/dev/null 2>&1
+demarrer_postgres
 sql argos argos <<'SQL'
 CREATE TABLE essai (id integer PRIMARY KEY, libelle text NOT NULL);
 INSERT INTO essai VALUES (1, 'un'), (2, 'deux'), (3, 'trois');
@@ -252,7 +331,7 @@ done
 verifier "message nommant la base argos" sortie_contient "base argos"
 verifier "aucun fichier temporaire laissé" aucun_partiel
 verifier "sauvegardes valides intactes" test "$(archives argos)" = "$VALIDES"
-$COMPOSE up -d --wait postgres >/dev/null 2>&1
+demarrer_postgres
 
 echo "EXP-01 : export tronqué alors que l'export se dit réussi."
 BIN="$DOSSIER/bin"

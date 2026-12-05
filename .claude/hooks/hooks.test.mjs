@@ -157,6 +157,11 @@ test('contrôles retenus selon les fichiers modifiés', () => {
   // Le hook d'après écriture importe le contrôle de nommage.
   assert.ok(noms(['scripts/nommage/outils.mjs']).includes('outils-claude'));
   assert.ok(noms(['scripts/verifier-nommage.mjs']).includes('outils-claude'));
+  // Sauvegarde et restauration : l'essai Docker suit les scripts, l'image age, PostgreSQL et compose.yaml.
+  for (const source of ['scripts/restaurer-base.sh', 'deploiement/age/Dockerfile', 'compose.yaml']) {
+    assert.ok(noms([source]).includes('sauvegarde'), source);
+  }
+  assert.ok(!noms(['README.md']).includes('sauvegarde'));
   assert.deepEqual(ecartsMigrations(['A\tV29__a.sql', 'M\tV1__socle.sql']), ['M\tV1__socle.sql']);
 });
 
