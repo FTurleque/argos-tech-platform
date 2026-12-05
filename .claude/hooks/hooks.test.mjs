@@ -234,6 +234,12 @@ test('panne du contrôle de nommage : signalée, sans masquer les invariants', (
 
 const sansBranchePrincipale = { skip: !branchePrincipale() };
 
+// AUD-TST-35 : dans l'intégration continue, les tests qui dépendent de la branche principale ne se sautent pas.
+test('la branche principale est disponible dans l’intégration continue', () => {
+  if (process.env.CI !== 'true') return;
+  assert.ok(branchePrincipale(), 'ni origin/main ni main : le job doit récupérer origin/main avant ces tests');
+});
+
 test('AUD-SEC-40 : la garde des migrations ne lance pas Git dans un dépôt étranger', sansBranchePrincipale, (contexte) => {
   const migration = 'argos-server/src/main/resources/db/migration/V1__socle.sql';
   const depot = depotEtranger(contexte, { [migration]: '-- x\n' });
