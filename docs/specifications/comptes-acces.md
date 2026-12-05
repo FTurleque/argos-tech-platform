@@ -65,8 +65,8 @@ API : `/api/v1/moi`, `/api/v1/espaces`, `/api/v1/espaces/{espaceId}/membres`, `/
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
 | Authentification obligatoire | ACC-01 | ADR-0008, ADR-0027 (Accepté) | [PROPOSITION] — implémentée |
-| Création du compte à la première connexion | ACC-02 | ADR-0025 (Accepté) | [PROPOSITION] — implémentée |
-| Inscription sur invitation : compte créé seulement pour un e-mail vérifié destinataire d'une invitation en attente, ou pour l'administrateur plateforme initial | ACC-02 | Q-2 (2026-11-16) | [DÉCISION] — implémentée |
+| Création du compte à la première connexion, quand l'inscription est admise | ACC-02 | ADR-0025 (Accepté) | [PROPOSITION] — implémentée |
+| Inscription sur invitation : compte créé seulement pour un e-mail vérifié destinataire d'une invitation en attente, ou pour l'administrateur plateforme initial (`ARGOS_ADMIN_EMAIL`) ; toute autre personne authentifiée reçoit 403 `INSCRIPTION_SUR_INVITATION` sans compte. La valeur `ouverte` d'`argos.comptes.inscription` (défaut `invitation`) crée le compte de toute personne authentifiée | ACC-02 | Q-2 (2026-11-16) ; Q-9 (2026-12-05) | [DÉCISION] — implémentée (`workspace/ComptesService`) ; le mode `invitation` est vérifié par `api/comptes/PremiereConnexionTest`, aucun test ne couvre `ouverte` |
 | Profil de veille `developpeur` activé à la création du compte | ACC-02, PRF-01 | Q-3 (2026-11-16) | [DÉCISION] — implémentée : l'événement `CompteCree` active le profil dans les préférences du compte (`io.argos.api.preference.ActivationProfilParDefaut`) |
 | Espaces et rôles ; un espace garde au moins un administrateur, y compris en cas de changements concurrents (verrou de la ligne de l'espace) | ACC-03 | ADR-0016 | [PROPOSITION] — implémentée |
 | Cloisonnement par espace, dans le service et par la RLS | ACC-04 | ADR-0016 | [PROPOSITION] — implémentée |
@@ -199,7 +199,6 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 - Parcours réel d'invitation : Argos n'envoie aucun e-mail et ne crée aucun compte Keycloak ; tant que l'inscription libre est désactivée dans Keycloak, l'administrateur Keycloak crée le compte de la personne invitée (e-mail vérifié) avant sa première connexion.
 - La tâche 3.3 du changement cite QS-02, qui porte sur la confidentialité des appels LLM et non sur le cloisonnement ; QS-02 est exécuté au niveau des tests de la passerelle IA (`argos-server/src/test/java/io/argos/aigateway/PasserelleIaUnitaireTest.java#iag02S1DonneeConfidentielleRefuseeSansEnvoiEtJournalisee` : refus `REFUS_CLASSE`, aucun envoi au fournisseur simulé, refus journalisé avec son espace et aucun jeton, aucun quota consommé). Aucun scénario du registre qualité ne couvre l'accès inter-espaces.
 
-- ACC-02 et ACC-02-S1 énoncent la création du compte à la première connexion réussie, sans condition d'admission. Dans la configuration livrée (`argos.comptes.inscription=invitation`, Q-2), le compte n'est créé que pour un e-mail vérifié destinataire d'une invitation en attente ou pour l'administrateur plateforme initial (`ARGOS_ADMIN_EMAIL`) ; toute autre personne authentifiée reçoit 403 `INSCRIPTION_SUR_INVITATION` sans compte (`io.argos.workspace.ComptesService` ; `api/comptes/PremiereConnexionTest`), comme le supposent ACC-09-S4 et ACC-15-S1 de la même spec. La valeur `ouverte` de ce réglage crée le compte de toute personne authentifiée. La spec de référence n'est pas modifiée (Q-9).
 - ACC-01 énonce que seuls l'état de santé et l'identité du serveur restent publics ; les ressources statiques de l'IHM servie (`/`, `/index.html`, `/assets/*`, `/licences-polices.txt`) sont publiques pour que la page se charge avant la connexion. ACC-12 les précise sans modifier ACC-01 (Q-7).
 - ACC-13-S3 : le test du royaume livré fait varier l'adresse source vue par Keycloak (en-tête `X-Forwarded-For` derrière `--proxy-headers=xforwarded`) : une adresse publique est refusée (« HTTPS required »), une adresse du réseau privé est acceptée en http.
 - Le mot de passe provisoire de l'administrateur est à changer à la première connexion : le royaume livré déclare l'action requise `UPDATE_PASSWORD` sur ce compte (le drapeau `temporary` du mot de passe ne suffit pas à l'import).
@@ -216,7 +215,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | Q-6 | Quelles redirections et origines du client `argos-ui` déclarer dans le royaume de production ? | répondue pour le royaume livré : l'adresse publique d'Argos (`ARGOS_PUBLIC_URL`), exacte et sans joker (ACC-11, ACC-13) ; à régler à l'import ou dans la console | porteur du projet |
 | Q-7 | Reformuler ACC-01 (« seuls l'état de santé et l'identité du serveur restent publics ») à l'archivage pour renvoyer à ACC-12 ? | ouverte | porteur du projet |
 | Q-8 | OTP obligatoire pour l'administrateur plateforme (AUD-SEC-29, « envisager ») ? | ouverte : hors du changement `rendre-portail-deployable` | porteur du projet |
-| Q-9 | Reformuler ACC-02 et ACC-02-S1 de la spec de référence pour y inscrire la condition d'admission (invitation en attente ou administrateur plateforme initial) ? | ouverte : écart consigné dans « Écarts constatés » | porteur du projet |
+| Q-9 | La condition d'admission figure-t-elle dans ACC-02 et ACC-02-S1 de la spec de référence ? | répondue le 2026-12-05 : oui, le compte est créé quand le mode d'inscription l'admet ou pour l'administrateur plateforme initial [DÉCISION] | porteur du projet |
 
 ## Traçabilité
 

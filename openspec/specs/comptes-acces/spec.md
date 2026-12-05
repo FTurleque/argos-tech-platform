@@ -19,11 +19,11 @@ Source : ADR-0008 ; ADR-0025 (Accepté). Statut : [EXIGENCE].
 - **THEN** la réponse indique le nom et la version du serveur, sans donnée d'utilisateur
 
 ### Requirement: ACC-02 Création du compte à la première connexion
-Le système DOIT (MUST) créer le compte d'un utilisateur à sa première connexion OIDC réussie, sans lui donner accès à aucun espace existant.
-Source : ADR-0025 (Accepté) ; ADR-0016. Statut : [EXIGENCE].
+Le système DOIT (MUST) créer le compte d'un utilisateur à sa première connexion OIDC réussie quand son inscription est admise par le mode d'inscription configuré (`invitation` par défaut, ou `ouverte`) ou qu'il est l'administrateur plateforme initial, sans lui donner accès à aucun espace existant.
+Source : ADR-0025 (Accepté) ; ADR-0016 ; décision du porteur du projet (2026-12-05). Statut : [EXIGENCE].
 
 #### Scenario: ACC-02-S1 Première connexion
-- **GIVEN** une personne sans compte Argos
+- **GIVEN** une personne sans compte Argos dont l'inscription est admise
 - **WHEN** elle se connecte avec succès auprès du fournisseur d'identité
 - **THEN** un compte Argos est créé à son nom
 - **AND** elle n'est membre d'aucun espace existant
