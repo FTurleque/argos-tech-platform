@@ -180,7 +180,7 @@ jobs:
 
   e2e:
     # AUD-TST-20, AUD-TST-23 : campagne de bout en bout (portail web, client desktop, MCP, chaîne automatisée et audit
-    # d'accessibilité des écrans) contre l'image construite par le Dockerfile, puis audit du banc des mises en page.
+    # d'accessibilité des écrans) contre l'image construite par le Dockerfile, puis audit des bancs d'essai.
     name: E2E et accessibilité sur l'image construite
     runs-on: ubuntu-latest
     timeout-minutes: 60
@@ -223,7 +223,7 @@ jobs:
         env:
           ARGOS_E2E_IMAGE: argos:e2e
         run: xvfb-run -a dbus-run-session -- sh -c 'fluxbox & dunst & npm test'
-      - name: Audit d'accessibilité des mises en page (banc d'essai)
+      - name: Audit d'accessibilité des bancs d'essai (mises en page, barre du haut)
         working-directory: e2e
         run: npm run test:accessibilite
       - name: Rapports Playwright

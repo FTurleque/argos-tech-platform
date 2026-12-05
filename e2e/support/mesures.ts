@@ -52,6 +52,15 @@ export function mesurerContrastes(selecteur: string): MesureContraste[] {
     }
     return couches.reduceRight<Rgba>((dessous, dessus) => fusion(dessus, dessous), [255, 255, 255, 1])
   }
+  // Opacité héritée, qui atténue le texte sur son fond. Un composant inactif est exempté (WCAG 1.4.3).
+  const opacite = (depart: Element): number => {
+    if (depart.closest(':disabled, [aria-disabled="true"]')) return 1
+    let produit = 1
+    for (let ancetre: Element | null = depart; ancetre; ancetre = ancetre.parentElement) {
+      produit *= Number(getComputedStyle(ancetre).opacity)
+    }
+    return produit
+  }
   const racine = document.querySelector(selecteur)
   if (!racine) throw new Error(`zone introuvable : ${selecteur}`)
   const mesures: { texte: string; rapport: number; seuil: number; decoratif: boolean }[] = []
@@ -66,7 +75,8 @@ export function mesurerContrastes(selecteur: string): MesureContraste[] {
     const taille = parseFloat(style.fontSize)
     const gras = Number(style.fontWeight) >= 700
     const seuil = taille >= 24 || (gras && taille >= 18.66) ? 3 : 4.5
-    const couleur = fusion(lire(style.color), fond(parent))
+    const [rouge, vert, bleu, alpha] = lire(style.color)
+    const couleur = fusion([rouge, vert, bleu, alpha * opacite(parent)], fond(parent))
     mesures.push({
       texte: texte.slice(0, 50),
       rapport: Math.floor(rapport(couleur, fond(parent)) * 100) / 100,
