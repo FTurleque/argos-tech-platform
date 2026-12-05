@@ -6,7 +6,7 @@
 | Spec de référence | [`/openspec/specs/comptes-acces/spec.md`](/openspec/specs/comptes-acces/spec.md) |
 | Changements archivés | [`2026-11-17-gerer-comptes-et-acces`](/openspec/changes/archive/2026-11-17-gerer-comptes-et-acces/proposal.md) (ACC-01 à ACC-06) ; [`2026-11-18-connecter-ihm-oidc`](/openspec/changes/archive/2026-11-18-connecter-ihm-oidc/proposal.md) (ACC-07 à ACC-10) |
 | Changements archivés, suite | [`rendre-portail-deployable`](/openspec/changes/archive/2026-11-25-rendre-portail-deployable/proposal.md) (ACC-11 à ACC-13) ; [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (ACC-14) ; [`2026-11-27-retenir-importer-et-paginer`](/openspec/changes/archive/2026-11-27-retenir-importer-et-paginer/proposal.md) (ACC-15) |
-| Changement en cours | [`exiger-https-portail-distant`](/openspec/changes/exiger-https-portail-distant/proposal.md) (ACC-11 modifiée, ACC-16, [PROPOSITION]) |
+| Changements en cours | [`exiger-https-portail-distant`](/openspec/changes/exiger-https-portail-distant/proposal.md) (ACC-11 modifiée, ACC-16, [PROPOSITION]) ; [`appliquer-reliquats-documentation`](/openspec/changes/appliquer-reliquats-documentation/proposal.md) (ACC-02 modifiée : S3 à S5, [PROPOSITION]) ; [`durcir-ia-invitations-et-liens-desktop`](/openspec/changes/durcir-ia-invitations-et-liens-desktop/proposal.md) (ACC-19, [PROPOSITION]) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `API & Security`, `workspace`, `audit` ; `Vue.js 3 SPA` et `Client desktop Electron` (ACC-07 à ACC-10) |
 

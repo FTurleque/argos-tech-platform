@@ -27,13 +27,13 @@
 - Une copie du contenu au plus en plus des octets reçus ; mesure du tas d'une récupération et d'une analyse de 8 Mio.
 
 **Non-objectifs :**
-- Relever `analyses-simultanees-max` (Q-3), changer la limite de débit, borner les comptes dans un passage planifié (Q-2).
+- Relever `analyses-simultanees-max` (Q-3 : valeur gardée, hausse soumise au porteur si la mesure la permet [DÉCISION — décision du porteur du projet, 2026-12-05]), changer la limite de débit, borner les comptes dans un passage planifié (Q-2 : pas maintenant, décision après la mesure de la tâche 3.3 [DÉCISION — décision du porteur du projet, 2026-12-05]), borner globalement les récupérations hors place (Q-4 : pas tant que la mesure ne le justifie pas [DÉCISION — décision du porteur du projet, 2026-12-05]).
 
 ## Composants impactés, responsabilités et frontières
 
 | Composant | Responsabilité dans ce changement | Ne doit pas | Statut |
 |---|---|---|---|
-| API & Security (`VeilleWebResource`, `GestionErreurs`) | Traduire le refus par compte (Q-1) ; documenter la réponse dans OpenAPI | Tenir la borne par compte (règle de la veille web) | modifié |
+| API & Security (`VeilleWebResource`, `GestionErreurs`) | Traduire le refus par compte en 409 `ANALYSE_EN_COURS` (Q-1) ; documenter la réponse dans OpenAPI | Tenir la borne par compte (règle de la veille web) | modifié |
 | signal (`signal.web`) | Borne par compte (réservation de l'appelant) ; ordre récupération → place → analyse → enregistrement à l'ajout et à la collecte | Occuper une place pendant la récupération | modifié |
 | signal (`signal.opportunite`) | Même ordre pour la collecte des sources d'un profil | — | modifié |
 | signal (`signal.analyse`) | Place d'analyse inchangée ; javadoc : la place ne couvre que l'analyse | — | modifié (documentation du contrat) |
@@ -62,7 +62,7 @@ sequenceDiagram
     Api->>Api: limite de débit du compte
     Api->>Collecte: collecter(source, compte)
     alt une demande du compte est déjà admise
-        Collecte-->>Api: refus par compte, sans requête (Q-1)
+        Collecte-->>Api: 409 ANALYSE_EN_COURS, sans requête
     else source déjà réservée ou verrouillée
         Collecte-->>Api: 409 COLLECTE_EN_COURS
     else demande admise
@@ -109,7 +109,7 @@ Non applicable — l'état d'une source (`ACTIVE`, `EN_ERREUR`) et son report ne
 |---|---|
 | Opérations et chemins | `POST /api/v1/veille-web/sources`, `POST /api/v1/veille-web/sources/{id}/collectes` (contrat servi sur `/q/openapi`, instantané `argos-ui/src/api/openapi.json`) |
 | Authentification / autorisations | inchangées (ACC-06, fiche `veille-rss-web`, « Droits d'accès ») |
-| Nouveau refus | demande simultanée du même compte : [PROPOSITION] 409, code `ANALYSE_EN_COURS`, sans `Retry-After` [QUESTION — Q-1 de la proposition] |
+| Nouveau refus | demande simultanée du même compte : 409, code `ANALYSE_EN_COURS`, sans `Retry-After` [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1 de la proposition] |
 | Refus inchangés | 400 avec motif (dont `CONTENU_TROP_VOLUMINEUX`), 409 `COLLECTE_EN_COURS`, 429 `LIMITE_DEBIT`, 503 `ANALYSES_OCCUPEES` |
 | Compatibilité | ajout d'une réponse ; l'IHM affiche le message du refus (à vérifier dans `argos-ui` : traitement générique des 409) |
 
@@ -126,7 +126,7 @@ Non applicable — aucun schéma ni donnée nouveaux.
 ## Sécurité et isolation
 
 - AUD-SEC-41 : un compte ne peut plus tenir la place ; sa propre demande lente ne bloque que lui.
-- Récupérations simultanées hors place : au plus une par compte à la demande, plus le passage planifié (séquentiel, `concurrentExecution = SKIP`) et la collecte des sources d'un profil ; chacune bornée à 10 s, 8 Mio, 32 Kio d'en-têtes ; aucune borne globale [QUESTION — Q-4 de la proposition].
+- Récupérations simultanées hors place : au plus une par compte à la demande, plus le passage planifié (séquentiel, `concurrentExecution = SKIP`) et la collecte des sources d'un profil ; chacune bornée à 10 s, 8 Mio, 32 Kio d'en-têtes ; aucune borne globale tant que la mesure de la tâche 3.3 ne la justifie pas [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-4 de la proposition].
 - Contrôle SSRF (WEB-03, WEB-07) inchangé ; la résolution DNS sort de la place avec la récupération (reste de R-19 levé).
 
 ## Gestion des erreurs et reprise
@@ -145,7 +145,7 @@ Non applicable — aucun schéma ni donnée nouveaux.
 
 - Cible issue des sources : « bornée par une seule copie du contenu » [EXIGENCE — `/docs/audit/2026-12-05/sprints.md`, « Sprint 3 »] ; aucune cible chiffrée de tas.
 - Méthode : reprendre le protocole de la mesure du 2026-12-04 consignée dans R-19 (JRE 17, collecteur série, tas maximal de 616 Mio, contenus de 8 Mio, hors tas de l'application) ; mesurer le pic de tas d'une récupération seule puis d'une récupération suivie de l'analyse, pour un contenu non compressé et un contenu gzip, avant et après D4 ; verser le résultat daté dans `e2e/resultats/performance/` et le résumer dans R-19.
-- La décision de relever `analyses-simultanees-max` reste au porteur (Q-3).
+- La valeur de `analyses-simultanees-max` est gardée ; la mesure est consignée et une hausse n'est soumise au porteur que si la mesure la permet [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-3]. La mesure sert aussi à trancher une borne par compte dans un passage planifié (Q-2) et une borne globale des récupérations hors place (Q-4).
 
 ## Compatibilité, migration et retour arrière
 
@@ -155,8 +155,8 @@ Aucune migration. Retour arrière par reversion du code ; le nouveau refus dispa
 
 ### D1 — Au plus une demande admise par compte
 
-- **Statut** : [DÉCISION — décision du porteur du projet, 2026-12-05] ; mise en œuvre et code de refus : [PROPOSITION].
-- **Choix** : réservation en mémoire par compte autour de l'ajout et de la collecte à la demande, refus immédiat d'une seconde demande.
+- **Statut** : [DÉCISION — décision du porteur du projet, 2026-12-05] pour la règle et le refus 409 `ANALYSE_EN_COURS` sans `Retry-After` (Q-1) ; mise en œuvre : [PROPOSITION].
+- **Choix** : réservation en mémoire par compte autour de l'ajout et de la collecte à la demande, refus immédiat d'une seconde demande par un 409 `ANALYSE_EN_COURS`, sans `Retry-After`.
 - **Justification** : critère du sprint 3 ; l'attaque d'AUD-SEC-41 suppose plusieurs demandes enchaînées d'un même compte.
 - **Alternatives écartées** : part réservée au planificateur — ne protège pas les autres comptes ; abaisser la limite de débit — gêne l'usage normal sans borner la durée tenue ; file équitable par compte — plus complexe, non retenue par le porteur.
 - **Compromis** : un compte ne peut pas ajouter deux sources en parallèle depuis deux onglets ; le second reçoit un refus explicite.
@@ -191,7 +191,7 @@ Aucune migration. Retour arrière par reversion du code ; le nouveau refus dispa
 
 ## Risques
 
-- R-19 : plusieurs récupérations simultanées hors place multiplient la mémoire des octets reçus (8 Mio chacune, plus la copie) → borne par compte, mesure D4, Q-4 ; mise à jour du registre.
+- R-19 : plusieurs récupérations simultanées hors place multiplient la mémoire des octets reçus (8 Mio chacune, plus la copie) → borne par compte, mesure D4 ; borne globale seulement si la mesure la justifie (Q-4) ; mise à jour du registre.
 - Concurrence avec le changement `unifier-frontieres-erreur` sur les mêmes méthodes → intégrer l'un après l'autre et rejouer les tests d'EXP-24.
 
 ## Écarts code / tests / specs / documentation
@@ -214,7 +214,7 @@ Aucune migration. Retour arrière par reversion du code ; le nouveau refus dispa
 
 ## Documentation durable impactée
 
-- `/docs/specifications/veille-rss-web.md` : règle des places (récupération hors place, borne par compte), motif d'un corps coupé, erreurs (nouveau refus), qualités mesurables (mesure du tas), questions Q-1 à Q-4, diagramme comportemental de la demande.
+- `/docs/specifications/veille-rss-web.md` : règle des places (récupération hors place, borne par compte), motif d'un corps coupé, erreurs (nouveau refus), qualités mesurables (mesure du tas), questions (Q-1, Q-3, Q-4 tranchées ; Q-2 rattachée à la mesure), diagramme comportemental de la demande.
 - `/docs/specifications/profil-artiste.md` : la collecte d'une source occupe la place pour la seule analyse.
 - arc42 §8.3 (veille RSS/Atom et pages surveillées) et §8.5 (inventaire : lignes de `CollecteWeb` et `CollecteOpportunites`).
 - `/docs/architecture/risks/register.md` : R-19 (restes levés, mesure).
@@ -222,4 +222,4 @@ Aucune migration. Retour arrière par reversion du code ; le nouveau refus dispa
 
 ## Questions ouvertes
 
-Q-1 à Q-4 de la proposition ; aucune ne change les exigences ni le découpage en tâches (Q-1 fixe seulement le statut et le code du refus).
+Q-1, Q-3 et Q-4 sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05] : refus 409 `ANALYSE_EN_COURS` sans `Retry-After` (WEB-09-S2), places inchangées sauf hausse soumise au porteur si la mesure la permet, aucune borne globale des récupérations hors place tant que la mesure ne la justifie pas. Q-2 (borne par compte dans un passage planifié) reste ouverte : le porteur décide après la mesure de la tâche 3.3.

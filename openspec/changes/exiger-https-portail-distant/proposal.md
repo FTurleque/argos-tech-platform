@@ -12,7 +12,7 @@ Le porteur a tranché l'alternative de l'audit : HTTPS obligatoire hors `localho
 
 - Le portail web ouvert hors contexte sécurisé ne tente pas la connexion et affiche un message qui nomme la cause (adresse non sécurisée) et la marche à suivre (ouvrir le portail en HTTPS ou depuis l'hôte), distinct du message d'indisponibilité du fournisseur d'identité (ACC-16) [DÉCISION — porteur du projet, 2026-12-05].
 - ACC-11-S2 précise que la connexion depuis un autre poste passe par des adresses publiques en HTTPS, celle d'Argos et celle de l'émetteur (ACC-11 modifiée) [DÉCISION — porteur du projet, 2026-12-05].
-- Le guide de déploiement remplace les adresses `http://<adresse>:8080` et `:8180` données pour les autres postes par des adresses HTTPS servies par le proxy inversé, et décrit la règle de proxy de Keycloak (nom ou port, destination `http://localhost:8180`, en-têtes transmis) [DÉCISION — porteur du projet, 2026-12-05] ; l'accès en HTTP n'est documenté que depuis l'hôte (`localhost`).
+- Le guide de déploiement remplace les adresses `http://<adresse>:8080` et `:8180` données pour les autres postes par des adresses HTTPS servies par le proxy inversé, et décrit la règle de proxy de Keycloak (nom distinct sur le port 443, par exemple `auth.votre-domaine`, destination `http://localhost:8180`, en-têtes transmis) et, pour l'accès par VPN, un certificat Let's Encrypt d'un nom public pointant vers l'adresse privée, obtenu par défi DNS [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1, Q-2] ; l'accès en HTTP n'est documenté que depuis l'hôte (`localhost`).
 - Un test de l'IHM retire `crypto.subtle` et vérifie le message (ACC-16-S1) ; la recette R-7 est jouée depuis un second poste en HTTPS (ACC-11-S2).
 - Aucun changement du serveur, du client desktop (schéma `app://` déclaré sécurisé) ni du schéma de base. **BREAKING** (exploitation) : une installation qui sert le portail en HTTP aux autres postes doit passer par le proxy HTTPS ; elle ne fonctionnait déjà pas.
 
@@ -46,7 +46,7 @@ Aucune.
 |---|---|---|
 | Utilisateur du portail depuis un autre poste | reçoit un message qui nomme la cause au lieu d'une fausse panne du fournisseur ; se connecte en HTTPS | [PROPOSITION] |
 | Exploitant de l'instance (NAS ou PC) | configure le proxy inversé HTTPS pour Argos et pour Keycloak selon le guide | [PROPOSITION] |
-| Porteur du projet | a tranché HTTPS obligatoire hors `localhost` le 2026-12-05 ; joue la recette depuis un second poste | [DÉCISION] |
+| Porteur du projet | a tranché HTTPS obligatoire hors `localhost`, le nom distinct de Keycloak (Q-1) et le certificat de l'accès par VPN (Q-2) le 2026-12-05 ; joue la recette depuis un second poste | [DÉCISION] |
 
 ## Sources et preuves
 
@@ -60,6 +60,8 @@ Aucune.
 | ACC-11-S2 « connexion depuis un autre poste » | [PROPOSITION] | `/openspec/specs/comptes-acces/spec.md` (ACC-11, statut [PROPOSITION]) |
 | Second poste jamais joué | [EXISTANT] | `/docs/deploiement/recette-poste.md` R-7 (« second poste à rejouer ») et R-8 |
 | HTTPS obligatoire hors `localhost`, proxy documenté Keycloak compris, message explicite | [DÉCISION] | décision du porteur du projet, 2026-12-05 |
+| Keycloak publié derrière le proxy TLS sous un nom distinct (par exemple `auth.votre-domaine`), port 443 | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-1) |
+| Accès par VPN sans nom public : certificat Let's Encrypt d'un nom public pointant vers l'adresse privée, défi DNS, rien à installer sur les postes | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-2) |
 
 ## Écarts constatés
 
@@ -72,7 +74,7 @@ Aucune.
 - **Contrats d'interface** : aucun contrat REST, MCP ou IPC ne change.
 - **Données et persistance** : aucune ; aucune migration.
 - **Sécurité, confidentialité, droits** : le portail distant n'est plus documenté qu'en HTTPS (jetons et code d'autorisation jamais en clair sur le réseau).
-- **Exploitation et observabilité** : l'exploitant ajoute une règle de proxy inversé pour Keycloak ; un certificat couvre les deux noms (ou les deux ports).
+- **Exploitation et observabilité** : l'exploitant ajoute une règle de proxy inversé pour Keycloak ; un certificat couvre les deux noms (Argos et Keycloak) ; pour l'accès par VPN, ce certificat Let's Encrypt est obtenu par défi DNS, sans rien installer sur les postes.
 - **Documentation durable à mettre à jour** : fiche `comptes-acces`, guide de déploiement, recette du poste, arc42 §7 (déploiement) et §8 (sécurité, session OIDC).
 - **ADR** : ADR-0026 et ADR-0027 (Acceptés) inchangés ; la décision « HTTPS obligatoire hors `localhost` » est candidate à un ADR (design.md, D1), non rédigé par ce changement.
 - **Dépendances entre changements** : aucune ; `securiser-publication-desktop` touche aussi le guide (section « Client desktop »), sans recouvrement de section.
@@ -83,7 +85,9 @@ allégée — un contrôle local dans l'IHM et un message ; la conception fixe l
 
 ## Questions ouvertes
 
-| ID | Question | Destinataire |
-|---|---|---|
-| Q-1 | Keycloak est-il publié derrière le proxy sous un **nom** distinct (par exemple `auth.votre-domaine`) ou sous un **port** distinct du même nom ? Le guide documente l'option retenue en premier [QUESTION — absent des sources] | porteur du projet |
-| Q-2 | Pour l'accès par VPN sans nom de domaine public, quel certificat le guide recommande-t-il (certificat Let's Encrypt d'un nom public pointant vers l'adresse privée, ou certificat auto-signé de DSM importé sur les postes) ? [QUESTION — absent des sources] | porteur du projet |
+Aucune : Q-1 et Q-2 sont tranchées par le porteur du projet le 2026-12-05.
+
+| ID | Question | Réponse consignée | Destinataire |
+|---|---|---|---|
+| Q-1 | Keycloak est-il publié derrière le proxy sous un **nom** distinct (par exemple `auth.votre-domaine`) ou sous un **port** distinct du même nom ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05 ; design.md, D3] : nom distinct (par exemple `auth.votre-domaine`) sur le port 443, derrière le proxy TLS ; le guide documente cette option. Port distinct du même nom écarté (tâche 3.2) | porteur du projet |
+| Q-2 | Pour l'accès par VPN sans nom de domaine public, quel certificat le guide recommande-t-il (certificat Let's Encrypt d'un nom public pointant vers l'adresse privée, ou certificat auto-signé de DSM importé sur les postes) ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05 ; design.md, D1, D3] : certificat Let's Encrypt d'un nom public pointant vers l'adresse privée, obtenu par défi DNS ; aucun certificat à installer sur les postes. Certificat auto-signé importé sur les postes écarté (tâche 3.2) | porteur du projet |

@@ -7,8 +7,8 @@
 ## What Changes — Changements
 
 - Les fiches réglementaires validées de « Ma veille » sont lues par la base jusqu'à la fin de la page demandée et comptées par la base, comme les avis impactants : `total` exact et chaque fiche atteignable au-delà de 200 (PRF-10 modifiée, scénario S5) [PROPOSITION — action d'AUD-PER-37].
-- `GET /api/v1/reglementaire/calendrier` est paginé au format commun (`page`, `size`, `{items, page, size, total}`) avec un total exact, sans troncature à 200 (REG-11) [EXIGENCE — ADR-0040 (Accepté) ; action d'AUD-PER-37]. **BREAKING** (contrat REST) : la réponse passe d'un tableau à une page ; aucun écran de l'IHM ni du client desktop n'appelle cette route (proposal, « Écarts constatés »).
-- Une campagne « pages profondes » est rejouée avec des avis longs ; si le p95 de `GET /api/v1/me/veille` dépasse la cible ou s'écarte de la dernière mesure, l'extrait est calculé à l'enregistrement de la version d'avis, ou le préfixe analysé est réduit (PRF-07 modifiée, scénario S4) [PROPOSITION — action d'AUD-PER-43 ; seuil et choix : Q-1, Q-2].
+- `GET /api/v1/reglementaire/calendrier` est paginé au format commun (`page`, `size`, `{items, page, size, total}`) avec un total exact, sans troncature à 200 (REG-11) [EXIGENCE — ADR-0040 (Accepté) ; action d'AUD-PER-37]. **BREAKING** (contrat REST) : la réponse passe d'un tableau à une page ; rupture acceptée, IHM et client desktop mis à jour ensemble [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3] ; aucun écran de l'IHM ni du client desktop n'appelle cette route (proposal, « Écarts constatés »).
+- Une campagne « pages profondes » est rejouée avec des avis longs (PRF-07 modifiée, scénario S4) [PROPOSITION — action d'AUD-PER-43]. La réduction du coût de l'extrait n'est déclenchée qu'au-delà de 500 ms de p95 (cible de PRF-07), sans seuil intermédiaire ; elle consiste alors à calculer et stocker l'extrait à l'enregistrement de la version d'avis, par une migration [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1, Q-2].
 - Une page de « Ma veille » est composée en un nombre de requêtes qui ne dépend pas du nombre d'avis ni de fiches de la page, gardé par un test (PRF-17) [PROPOSITION — action d'AUD-TST-39].
 
 ## Capabilities — Capacités
@@ -45,7 +45,7 @@ Non applicable — les comportements complètent des capacités existantes.
 | Utilisateur au profil `expert-metier` | Voit toutes ses fiches validées et un total exact | [PROPOSITION — PRF-10] |
 | Client de l'API réglementaire | Lit le calendrier par pages | [EXIGENCE — ADR-0040] |
 | Exploitant de la plateforme | Lit le rapport de la campagne pages profondes | [PROPOSITION — PERF-02] |
-| Porteur du projet | Répond à Q-1 et Q-2 | [QUESTION] |
+| Porteur du projet | A tranché Q-1 (seuil : 500 ms), Q-2 (extrait stocké à l'enregistrement) et Q-3 (calendrier paginé accepté) le 2026-12-05 | [DÉCISION] |
 
 ## Sources et preuves
 
@@ -61,6 +61,9 @@ Non applicable — les comportements complètent des capacités existantes.
 | Total exact et chaque élément atteignable | [PROPOSITION] | PRF-10 ; absence de profondeur maximale : décision du porteur, 2026-11-29, Q-3 |
 | p95 de « Ma veille » inférieur à 500 ms | [PROPOSITION] | PRF-07 ; PERF-01 |
 | Listes de l'API paginées au format commun | [EXIGENCE] | ADR-0040 (Accepté) ; PERF-03 |
+| Réduction de l'extrait déclenchée seulement au-delà de 500 ms de p95, sans seuil intermédiaire | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-1) |
+| Réduction par extrait calculé et stocké à l'enregistrement de la version d'avis (migration, numéro non réservé) | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-2) |
+| Calendrier paginé (BREAKING) accepté ; IHM et desktop mis à jour ensemble | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-3) |
 
 ## Écarts constatés
 
@@ -73,7 +76,7 @@ Non applicable — les comportements complètent des capacités existantes.
 
 - **Composants** (noms de arc42 §5) : API & Security (composition de la veille, route du calendrier) ; reg-intel (lecture paginée et décompte des fiches validées) ; signal (extrait à l'enregistrement, seulement si la mesure le demande) ; argos-ui (client typé régénéré).
 - **Contrats d'interface** : `GET /api/v1/me/veille` inchangé (total corrigé) ; `GET /api/v1/reglementaire/calendrier` paginé (**BREAKING**) ; OpenAPI régénéré.
-- **Données et persistance** : aucune migration pour les fiches et le calendrier ; une colonne d'extrait précalculé sur `signal_version` seulement si l'option « à l'enregistrement » est retenue (Q-2), avec un numéro de migration à réserver.
+- **Données et persistance** : aucune migration pour les fiches et le calendrier ; une colonne d'extrait précalculé sur `signal_version` seulement si la mesure dépasse 500 ms de p95 (Q-1, Q-2 tranchées) ; aucun numéro de migration n'est réservé : la tâche 3.2 prend le prochain numéro libre vérifié sur toutes les branches.
 - **Sécurité, confidentialité, droits** : lectures sous la RLS et le contrôle d'appartenance existants ; aucun droit nouveau.
 - **Exploitation et observabilité** : nouveau rapport de campagne versionné.
 - **Documentation durable à mettre à jour** : `/docs/specifications/profils-veille.md` (PRF-07, PRF-10, PRF-17, DF-PRF-3) ; `/docs/specifications/veille-reglementaire.md` (REG-11) ; `/docs/specifications/performance-api-mcp.md` (campagne) ; `/docs/specifications/README.md` (PRF-17, REG-11).
@@ -89,8 +92,10 @@ Complète — performance mesurée avec une décision conditionnelle, contrat RE
 
 ## Questions ouvertes
 
-| ID | Question | Bloquante ? | Destinataire |
+Aucune : Q-1 à Q-3 sont tranchées par le porteur du projet le 2026-12-05.
+
+| ID | Question | Réponse consignée | Destinataire |
 |---|---|---|---|
-| Q-1 | Quel écart de p95 de `GET /api/v1/me/veille` avec avis longs, par rapport à la mesure du 2026-12-01 (p95 164 ms page 0, 155 ms page 19), déclenche la réduction du coût de l'extrait ? Au-delà de la cible de 500 ms de PRF-07, l'action est requise ; en deçà, aucune valeur n'est fixée par les sources | oui pour la tâche 3.2 : sans réponse, la réduction n'est faite qu'au-delà de 500 ms | porteur du projet |
-| Q-2 | Si la réduction est requise : extrait calculé à l'enregistrement de la version d'avis (migration), ou préfixe analysé réduit à un multiple de l'extrait — et lequel (aucune valeur dans les sources) ? | oui pour la tâche 3.2 | porteur du projet |
-| Q-3 | Le passage du calendrier à une page (**BREAKING**) est-il accepté, ou faut-il garder un tableau accompagné d'un indicateur de troncature ? | non : ADR-0040 (Accepté) impose le format commun ; la question ne porte que sur un éventuel client externe | porteur du projet |
+| Q-1 | Quel écart de p95 de `GET /api/v1/me/veille` avec avis longs, par rapport à la mesure du 2026-12-01 (p95 164 ms page 0, 155 ms page 19), déclenche la réduction du coût de l'extrait ? Au-delà de la cible de 500 ms de PRF-07, l'action est requise ; en deçà, aucune valeur n'est fixée par les sources | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05 ; design.md, D3] : la réduction n'est déclenchée qu'au-delà de 500 ms de p95 (cible de PRF-07) ; aucun seuil intermédiaire (tâche 3.2) | porteur du projet |
+| Q-2 | Si la réduction est requise : extrait calculé à l'enregistrement de la version d'avis (migration), ou préfixe analysé réduit à un multiple de l'extrait — et lequel (aucune valeur dans les sources) ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05 ; design.md, D3] : extrait calculé et stocké à l'enregistrement de la version d'avis, par une migration ; préfixe réduit écarté ; aucun numéro réservé, la tâche 3.2 prend le prochain numéro libre vérifié sur toutes les branches | porteur du projet |
+| Q-3 | Le passage du calendrier à une page (**BREAKING**) est-il accepté, ou faut-il garder un tableau accompagné d'un indicateur de troncature ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05 ; design.md, D2] : la réponse paginée (**BREAKING**) est acceptée ; IHM et client desktop sont mis à jour ensemble (tâches 4.2, 4.4) | porteur du projet |

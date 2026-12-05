@@ -136,7 +136,7 @@ Non applicable — aucune donnée, aucun droit ni appel sortant nouveau ; les m�
 - Jauge `argos_correlation_file{etat}` : états `echus`, `reportes`, `abandonnes` (comme `argos_enrichissement_file`).
 - Compteur `argos_correlation_abandons_total`, sans étiquette (aucun identifiant de signal en étiquette, arc42 §8.6) [PROPOSITION — nom à confirmer à l'implémentation].
 - Journal : abandon au niveau erreur avec l'identifiant du signal, le nombre de tentatives et le motif.
-- Visibilité au-delà des métriques et du journal : Q-1 de proposal.md.
+- Aucune autre visibilité : ni contrôle de santé dégradé ni ligne sur la page « État » [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1 de proposal.md].
 
 ## Performance et stratégie de mesure
 
@@ -188,7 +188,7 @@ Une instruction SQL de plus dans la transaction de chaque enregistrement de sign
 ## Risques
 
 - Une panne durable de la base fait échouer toute la synchronisation, et non plus la seule corrélation → déjà le cas pour l'écriture du signal ; la synchronisation garde son état de reprise.
-- Un avis qui échoue toujours reste abandonné jusqu'à sa modification → visible par la jauge et le compteur ; Q-1 pour une alerte d'exploitation.
+- Un avis qui échoue toujours reste abandonné jusqu'à sa modification → visible par la jauge, le compteur et le journal, sans autre alerte d'exploitation [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1].
 
 ## Écarts code / tests / specs / documentation
 
@@ -217,4 +217,4 @@ Une instruction SQL de plus dans la transaction de chaque enregistrement de sign
 
 ## Questions ouvertes
 
-Q-1 et Q-2 de proposal.md : elles ne changent ni les specs ni l'approche ; chacune ajouterait au plus une tâche.
+Aucune. Q-1 et Q-2 de proposal.md sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05] : les métriques (`/q/metrics`) et le journal suffisent à rendre l'abandon visible, sans contrôle de santé ni ligne sur la page « État » ; la remise à zéro des tentatives à une nouvelle demande ne concerne que la file de corrélation, COL-15 est inchangée. Ni les specs ni les tâches ne changent.

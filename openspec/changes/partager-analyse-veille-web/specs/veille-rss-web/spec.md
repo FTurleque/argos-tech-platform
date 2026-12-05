@@ -15,7 +15,7 @@ Source : AUD-SEC-41 (/docs/audit/2026-12-05/README.md) ; risque R-19 ; décision
 #### Scenario: WEB-09-S2 Seconde demande simultanée du même compte
 - **GIVEN** une collecte à la demande du compte A en cours, ou en attente de la capacité d'analyse
 - **WHEN** le compte A demande l'ajout d'une source ou la collecte d'une autre de ses sources
-- **THEN** la demande est refusée aussitôt, sans requête vers l'adresse, avec un code propre à ce refus
+- **THEN** la demande est refusée aussitôt par un 409 de code `ANALYSE_EN_COURS`, sans en-tête `Retry-After`, sans requête vers l'adresse
 - **AND** aucune source n'est créée ni modifiée, et la première demande se poursuit
 
 #### Scenario: WEB-09-S3 Demande admise après la fin de la précédente

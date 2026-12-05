@@ -12,10 +12,10 @@ Le porteur du projet a décidé : au plus une analyse en attente ou en cours par
 
 ## What Changes — Changements
 
-- Une demande d'ajout de source ou de collecte à la demande est refusée sans attente quand le même compte a déjà une demande en attente ou en cours (WEB-09) [DÉCISION — décision du porteur du projet, 2026-12-05 ; code de refus : PROPOSITION, Q-1].
+- Une demande d'ajout de source ou de collecte à la demande est refusée sans attente quand le même compte a déjà une demande en attente ou en cours (WEB-09) Le refus est un 409 de code `ANALYSE_EN_COURS`, sans `Retry-After` [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1].
 - La récupération réseau d'un contenu (résolution, connexion, redirections, lecture du corps) se fait hors de la place d'analyse ; seule l'analyse du contenu reçu l'occupe, à l'ajout, à la collecte à la demande, au passage planifié et à la collecte des sources d'un profil (WEB-09) [DÉCISION — décision du porteur du projet, 2026-12-05].
 - Une réponse dont le corps transmis dépasse la taille maximale est refusée `CONTENU_TROP_VOLUMINEUX`, qu'elle soit compressée ou non (WEB-10) [PROPOSITION — action d'AUD-QUA-41].
-- Le corps reçu est rendu en flux sans copie et le tampon de lecture dimensionné ; la mémoire d'une récupération et d'une analyse de 8 Mio est mesurée avant toute hausse de `argos.veille-web.analyses-simultanees-max`, qui reste à 1 [PROPOSITION — action d'AUD-PER-42 ; valeur inchangée : EXISTANT, `application.properties:215`].
+- Le corps reçu est rendu en flux sans copie et le tampon de lecture dimensionné ; la mémoire d'une récupération et d'une analyse de 8 Mio est mesurée avant toute hausse de `argos.veille-web.analyses-simultanees-max` [PROPOSITION — action d'AUD-PER-42]. La valeur actuelle est gardée ; une hausse n'est soumise au porteur que si la mesure la permet [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-3 ; valeur : EXISTANT, `application.properties:215`].
 
 ## Capabilities — Capacités
 
@@ -39,9 +39,10 @@ Non applicable — les comportements complètent la veille RSS/web existante.
 
 ### Exclu
 
-- Hausse de `argos.veille-web.analyses-simultanees-max` : décidée seulement après la mesure (Q-3).
+- Hausse de `argos.veille-web.analyses-simultanees-max` : soumise au porteur seulement si la mesure la permet [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-3].
 - Limite de débit (`argos.veille-web.debit.requetes-par-minute=10`) : inchangée ; l'action d'AUD-SEC-41 l'évoquait en alternative, non retenue par le porteur.
-- Équité entre comptes à l'intérieur d'un passage planifié (Q-2).
+- Équité entre comptes à l'intérieur d'un passage planifié : aucune borne par compte maintenant, décision après la mesure de la tâche 3.3 [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-2, qui reste ouverte].
+- Borne globale des récupérations simultanées hors place : aucune tant que la mesure de la tâche 3.3 ne la justifie pas [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-4].
 
 ## Acteurs et parties prenantes
 
@@ -50,7 +51,7 @@ Non applicable — les comportements complètent la veille RSS/web existante.
 | Utilisateur authentifié | Ajoute ou collecte une source sans être privé par un autre compte ; une seconde demande simultanée de son compte est refusée | [DÉCISION — porteur, 2026-12-05] |
 | Administrateur d'espace | Même borne pour les sources d'espace qu'il gère, comptée sur son compte | [PROPOSITION] |
 | Exploitant de la plateforme | Lit un refus `CONTENU_TROP_VOLUMINEUX` au lieu d'une erreur réseau ; dispose d'une mesure du tas avant de régler les places | [PROPOSITION] |
-| Porteur du projet | A décidé la borne par compte et la sortie de la récupération ; tranche Q-1 à Q-4 | [DÉCISION] |
+| Porteur du projet | A décidé la borne par compte, la sortie de la récupération et le refus 409 `ANALYSE_EN_COURS` ; tranche Q-2 et une éventuelle hausse des places (Q-3) au vu de la mesure de la tâche 3.3 | [DÉCISION — décision du porteur du projet, 2026-12-05] |
 
 ## Sources et preuves
 
@@ -64,7 +65,7 @@ Non applicable — les comportements complètent la veille RSS/web existante.
 | Aucun test d'un gzip de plus de 8 Mio compressés | [EXISTANT] | `argos-server/src/test/java/io/argos/ingestion/web/TransportEpingleTest.java:345-353` (petit gzip qui dépasse une fois décompressé) |
 | Copies du corps : `Buffer` puis `getBytes()`, `ByteArrayOutputStream` sans taille initiale puis `toByteArray()`, analyse du même tableau | [EXISTANT] | `TransportEpingle.java:248-252` ; `RecuperateurWeb.java:221-237` ; `ingestion/web/LecteurFlux.java:60-64` |
 | Mesure du 2026-12-04 : une analyse de contenu de 8 Mio demande au plus 271 Mio parmi les formes admises mesurées | [EXISTANT] | `/docs/architecture/risks/register.md`, R-19 |
-| Borne par compte ; récupération hors place | [DÉCISION] | décision du porteur du projet, 2026-12-05 |
+| Borne par compte ; récupération hors place ; refus 409 `ANALYSE_EN_COURS` sans `Retry-After` ; places inchangées ; aucune borne globale ni par compte dans un passage planifié avant la mesure | [DÉCISION] | décision du porteur du projet, 2026-12-05 |
 | Critère de sortie du sprint 3 | [EXIGENCE] | `/docs/audit/2026-12-05/sprints.md`, « Sprint 3 » |
 
 ## Écarts constatés
@@ -77,9 +78,9 @@ Non applicable — les comportements complètent la veille RSS/web existante.
 ## Impact
 
 - **Composants** (noms de arc42 §5) : source-ingestion (`ingestion.web` : transport, récupérateur), signal (`signal.web`, `signal.opportunite`, `signal.analyse`), API & Security (`VeilleWebResource`, `GestionErreurs`).
-- **Contrats d'interface** : OpenAPI de `POST /api/v1/veille-web/sources` et `POST /api/v1/veille-web/sources/{id}/collectes` : nouveau refus pour une demande simultanée du même compte (code et statut : Q-1) ; 503 `ANALYSES_OCCUPEES` conservé ; motif `CONTENU_TROP_VOLUMINEUX` déjà déclaré.
+- **Contrats d'interface** : OpenAPI de `POST /api/v1/veille-web/sources` et `POST /api/v1/veille-web/sources/{id}/collectes` : nouveau refus 409 `ANALYSE_EN_COURS`, sans `Retry-After`, pour une demande simultanée du même compte [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1] ; 503 `ANALYSES_OCCUPEES` conservé ; motif `CONTENU_TROP_VOLUMINEUX` déjà déclaré.
 - **Données et persistance** : aucune.
-- **Sécurité, confidentialité, droits** : supprime un déni de service de la veille web par un seul compte (AUD-SEC-41) ; plusieurs récupérations peuvent se dérouler en parallèle hors place, chacune bornée à 10 s et 8 Mio (Q-4).
+- **Sécurité, confidentialité, droits** : supprime un déni de service de la veille web par un seul compte (AUD-SEC-41) ; plusieurs récupérations peuvent se dérouler en parallèle hors place, chacune bornée à 10 s et 8 Mio ; aucune borne globale tant que la mesure de la tâche 3.3 ne la justifie pas [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-4].
 - **Exploitation et observabilité** : refus par compte inscrits au journal comme les autres refus de la veille web ; R-19 mis à jour avec la nouvelle mesure.
 - **Documentation durable à mettre à jour** : `/docs/specifications/veille-rss-web.md`, `/docs/specifications/profil-artiste.md`, arc42 §8.3 (veille RSS/Atom) et §8.5 (inventaire), `/docs/architecture/risks/register.md` (R-19).
 - **ADR** : ADR-0028 (Accepté) inchangé ; aucune décision candidate à un ADR (règle de capacité locale à la veille web).
@@ -92,7 +93,7 @@ Complète — concurrence (borne par compte, place, verrou de source), sécurit�
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | Quel refus pour une seconde demande simultanée du même compte ? Proposition : 409 `ANALYSE_EN_COURS`, sans `Retry-After` (aucune durée dans les sources). [QUESTION] | non : la règle est décidée, seul le code est à confirmer avant l'implémentation | porteur du projet |
-| Q-2 | Un passage planifié doit-il aussi borner les sources d'un même compte (un compte à 50 sources lentes retarde les autres sources du passage, limité à 4 minutes) ? Aucune décision ni valeur dans les sources. [QUESTION] | non | porteur du projet |
-| Q-3 | Après la mesure du tas, faut-il relever `argos.veille-web.analyses-simultanees-max`, et à quelle valeur ? Aucune valeur dans les sources. [QUESTION] | non | porteur du projet |
-| Q-4 | Faut-il une borne globale du nombre de récupérations simultanées hors place (aujourd'hui bornées par compte, par le passage planifié unique et par la collecte du profil), et laquelle ? Aucune valeur dans les sources. [QUESTION] | non : la mesure de la tâche 3.3 l'éclaire | porteur du projet |
+| Q-1 | Quel refus pour une seconde demande simultanée du même compte ? [DÉCISION — décision du porteur du projet, 2026-12-05] : 409, code `ANALYSE_EN_COURS`, sans `Retry-After`. | tranchée | — |
+| Q-2 | Un passage planifié doit-il aussi borner les sources d'un même compte (un compte à 50 sources lentes retarde les autres sources du passage, limité à 4 minutes) ? [DÉCISION — décision du porteur du projet, 2026-12-05] : pas de borne par compte dans un passage planifié maintenant ; la décision est prise après la mesure de la tâche 3.3. La question reste ouverte, rattachée à cette mesure. [QUESTION] | non | porteur du projet, avec la mesure de la tâche 3.3 |
+| Q-3 | Après la mesure du tas, faut-il relever `argos.veille-web.analyses-simultanees-max`, et à quelle valeur ? [DÉCISION — décision du porteur du projet, 2026-12-05] : la valeur actuelle est gardée ; la mesure du tas est consignée et une hausse n'est soumise au porteur que si la mesure la permet. | tranchée | — |
+| Q-4 | Faut-il une borne globale du nombre de récupérations simultanées hors place (aujourd'hui bornées par compte, par le passage planifié unique et par la collecte du profil) ? [DÉCISION — décision du porteur du projet, 2026-12-05] : pas de borne globale tant que la mesure de la tâche 3.3 ne la justifie pas. | tranchée | — |

@@ -2,7 +2,7 @@
 
 <!--
 Sprint 4 (AUD-DOC-50, AUD-DEP-33) et sprint 6 (AUD-DOC-52), skip_specs: true. Aucune migration, aucun ADR.
-Ordre : groupe 1 (AUD-DOC-50) avant le groupe 3 (AUD-DEP-33) ; groupe 4 sur demande explicite du porteur seulement.
+Ordre : groupe 1 (AUD-DOC-50) avant le groupe 3 (AUD-DEP-33) ; groupe 4 demandé par le porteur du projet (décision du 2026-12-05, Q-1), après les groupes 1 et 3.
 Constats : /docs/audit/2026-12-05/findings.md.
 -->
 
@@ -26,9 +26,9 @@ Constats : /docs/audit/2026-12-05/findings.md.
 - [ ] 3.3 `securiser-publication-desktop` : consigner l'état de 4.3 (preuve des gardes) et de 6.2 (publication approuvée, dépend d'AUD-DEP-37 et du changement `fiabiliser-empaquetage-desktop`) ; cocher avec preuve ou écrire la section « Motif du maintien » (RS-3) — couvre AUD-DEP-33 — vérification : tâches cochées avec liens d'exécution, ou section présente
 - [ ] 3.4 Contrôle du groupe — vérification : `node scripts/verifier-docs.mjs` sans erreur ; aucun changement livré actif sans tâches cochées ni motif écrit
 
-## 4. Archivage sur demande explicite du porteur (AUD-DEP-33)
+## 4. Archivage demandé par le porteur (AUD-DEP-33)
 
-- [ ] 4.1 Sur demande explicite du porteur (Q-1) et après les groupes 1 et 3 : archiver `borner-imports-inventaire` (`openspec archive borner-imports-inventaire`), puis `restreindre-rattachement-depots`, puis ceux des deux autres dont toutes les tâches sont cochées (design.md D2) ; un archivage à la fois, `openspec validate --specs` entre deux — couvre AUD-DEP-33 — vérification : `grep -n "INV-17" openspec/specs/inventaire-sbom/spec.md` montre l'exigence ; dossiers sous `openspec/changes/archive/` ; `openspec validate --specs` réussit
+- [ ] 4.1 Après les groupes 1 et 3, archivage demandé par le porteur du projet (décision du 2026-12-05, Q-1) : archiver `borner-imports-inventaire` (`openspec archive borner-imports-inventaire`), puis `restreindre-rattachement-depots`, puis ceux des deux autres dont toutes les tâches sont cochées (design.md D2) ; un changement dont une preuve d'exploitation manque (restauration chiffrée, publication du desktop) n'est pas archivé et garde son « Motif du maintien » (3.2, 3.3) ; un archivage à la fois, `openspec validate --specs` entre deux — couvre AUD-DEP-33, RS-3 — vérification : `grep -n "INV-17" openspec/specs/inventaire-sbom/spec.md` montre l'exigence ; dossiers sous `openspec/changes/archive/` ; `openspec validate --specs` réussit ; tout changement resté actif porte une section « Motif du maintien »
 - [ ] 4.2 Après chaque archivage : lien de Purpose vérifié, statuts des fiches liées basculés selon les preuves, liens des fiches et du registre `/docs/specifications/README.md` repointés vers les specs principales ou l'archive (`openspec/config.yaml`, `operations.archive.guidance`) — couvre AUD-DEP-33 — vérification : `node scripts/verifier-docs.mjs` sans erreur ni lien cassé
 
 ## 5. Vérifications d'intégration
@@ -47,7 +47,7 @@ Constats : /docs/audit/2026-12-05/findings.md.
 | AUD-DOC-52 (quatre changements de spécification) | RS-2 | D3 | 2.1 | `grep` des classes, `openspec validate --strict` | non réalisée |
 | AUD-DOC-52 (`enrichir-ma-veille`) | RS-1 | D1 | 2.2 | relecture contre la matrice | non réalisée |
 | AUD-DEP-33 (tâches restantes) | RS-3 | D2, DC-1 | 3.1, 3.2, 3.3 | preuves datées ou motifs écrits | non réalisée ; 3.2 et 3.3 dépendent du porteur |
-| AUD-DEP-33 (INV-17, archivage) | — | D2, DC-1 | 4.1, 4.2 | `grep INV-17`, `openspec validate --specs`, `verifier-docs` | non réalisée ; sur demande (Q-1) |
+| AUD-DEP-33 (INV-17, archivage) | — | D2, DC-1 | 4.1, 4.2 | `grep INV-17`, `openspec validate --specs`, `verifier-docs` | non réalisée ; archivage demandé par le porteur (Q-1, 2026-12-05) |
 
 ## Preuves
 
