@@ -27,7 +27,7 @@ Prérequis : section 1 des tâches du changement `suivre-des-entites-cinema` (so
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| ENT-12 | S1, S2 | Contrats d'interface / DC-5 | 1.3 | `EntitesResourceTest` | à écrire |
+| ENT-12 | S1 à S3 | Contrats d'interface / DC-5 | 1.3 | `EntitesResourceTest` | à écrire |
 | ENT-13 | S1, S2 | D5 / DC-6 | 2.2 | `CollecteMusiqueTest` | à écrire |
 | ENT-14 | S1 | D5 / DC-6 | 2.3, 3.3 | `CollecteMusiqueTest` ; `EvenementsEntitesTest` | à écrire |
 | ENT-15 | S1 | Traitements / DC-6 | 2.4, 3.3 | `CollecteMusiqueTest` | à écrire |

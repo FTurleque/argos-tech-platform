@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: SUJ-01 Fiche de sujet au catalogue
-Le système DOIT (MUST) charger au démarrage les fiches de sujets publiées par l'exploitant, chacune portant un identifiant unique, un libellé, une description d'une phrase, une catégorie, le profil de veille qui la restitue, une icône du jeu d'icônes d'Argos, au moins un critère (technologie, paquet, source ou produit du calendrier des sorties) et, si elle s'appuie sur une source partagée, une règle de sélection (SUJ-09), et DOIT (MUST) refuser de démarrer sur une fiche invalide en nommant le fichier et le champ fautifs.
+Le système DOIT (MUST) charger au démarrage les fiches de sujets publiées par l'exploitant, chacune portant identifiant unique, libellé, description d'une phrase, catégorie, profil qui la restitue, icône et au moins un critère, et DOIT (MUST) refuser de démarrer sur une fiche invalide en nommant fichier et champ fautifs.
 Source : décisions D-1 et D-7 du porteur du projet, 2026-11-29 ; étude du 2026-11-29 ; ADR-0024 (Accepté) ; ADR-0044 (Proposé). Statut : [PROPOSITION].
 
 #### Scenario: SUJ-01-S1 Fiche complète
@@ -21,8 +21,18 @@ Source : décisions D-1 et D-7 du porteur du projet, 2026-11-29 ; étude du 2026
 - **WHEN** Argos démarre
 - **THEN** le démarrage échoue avec un message nommant le fichier et la valeur inconnue
 
+#### Scenario: SUJ-01-S4 Critères d'une fiche
+- **GIVEN** des fiches dont l'unique critère est respectivement une technologie, un paquet, une source propre au sujet ou un produit du calendrier des sorties
+- **WHEN** Argos démarre
+- **THEN** chacun de ces sujets figure au catalogue
+
+#### Scenario: SUJ-01-S5 Source partagée sans règle de sélection
+- **GIVEN** une fiche dont une source alimente aussi un autre sujet et qui ne déclare pas de règle de sélection (SUJ-09)
+- **WHEN** Argos démarre
+- **THEN** le démarrage échoue avec un message nommant le fichier et le champ manquant
+
 ### Requirement: SUJ-02 Catalogue consultable en vignettes
-Le système DOIT (MUST) restituer à tout utilisateur connecté le catalogue des sujets, paginé au format commun, filtrable par catégorie, par texte (libellé, description, mots-clés) et par sujets suivis, chaque sujet portant l'état de suivi de l'appelant : suivi personnellement, inclus par un abonnement d'équipe, ou non suivi. L'IHM DOIT (MUST) présenter chaque sujet en vignette avec son icône, son libellé, ses indicateurs et un bouton reflétant cet état, avec les mêmes informations dans toutes les mises en page.
+Le système DOIT (MUST) restituer à tout utilisateur connecté le catalogue des sujets, paginé au format commun, filtrable par catégorie, par texte et par sujets suivis, chaque sujet portant l'état de suivi de l'appelant, et l'IHM DOIT (MUST) présenter chaque sujet en vignette, avec les mêmes informations dans toutes les mises en page.
 Source : demande du porteur du projet, 2026-11-29 ; ADR-0040 (Accepté) pour le format paginé ; AFF-02. Statut : [PROPOSITION].
 
 #### Scenario: SUJ-02-S1 Onglet d'une catégorie
@@ -39,6 +49,17 @@ Source : demande du porteur du projet, 2026-11-29 ; ADR-0040 (Accepté) pour le 
 - **GIVEN** un utilisateur qui a choisi la mise en page « gazette »
 - **WHEN** il ouvre la page « Découvrir »
 - **THEN** chaque vignette porte les mêmes informations et le même bouton que dans la mise en page « classique »
+
+#### Scenario: SUJ-02-S4 Sujets suivis seulement
+- **GIVEN** `bea`, qui suit `python` personnellement, dont l'équipe suit `docker` par un abonnement d'équipe, et qui ne suit pas `kotlin`
+- **WHEN** elle restreint le catalogue aux sujets suivis
+- **THEN** `python` et `docker` sont restitués, et `kotlin` ne l'est pas
+
+#### Scenario: SUJ-02-S5 Contenu d'une vignette
+- **GIVEN** les sujets `python`, suivi personnellement par `bea`, `docker`, inclus par un abonnement d'équipe, et `kotlin`, non suivi
+- **WHEN** `bea` ouvre la page « Découvrir »
+- **THEN** chaque vignette affiche l'icône, le libellé et les indicateurs du sujet
+- **AND** elle reflète l'état de suivi de `bea` : bouton « Suivi » pour `python`, bouton « Suivre » pour `kotlin`, mention « Inclus » sans bouton pour `docker` (SUJ-05)
 
 ### Requirement: SUJ-03 Suivre un sujet
 Le système DOIT (MUST) créer, quand un utilisateur suit un sujet, un abonnement personnel actif dont l'unique critère est le sujet (filtre `SUJET`), avec le canal et la fréquence par défaut, et activer pour lui le profil de veille du sujet s'il ne l'a pas activé. Suivre un sujet déjà suivi NE DOIT PAS (MUST NOT) créer de second abonnement.
@@ -120,7 +141,7 @@ Source : étude du 2026-11-29. Statut : [PROPOSITION].
 - **AND** « Ma veille » ne contient aucun élément issu de ce sujet
 
 ### Requirement: SUJ-09 Règle de sélection d'une source partagée
-Une fiche de sujet dont une source alimente aussi d'autres sujets, ou publie sur plusieurs produits, DOIT (MUST) déclarer une règle de sélection (rubriques de la source, termes à inclure, termes à exclure) et un jeu d'exemples d'au moins deux publications pertinentes et deux publications hors sujet ; le système NE DOIT PAS (MUST NOT) rattacher à ce sujet une publication que la règle écarte, et le contrôle du catalogue DOIT (MUST) échouer si la règle d'une fiche retient un exemple hors sujet ou écarte un exemple pertinent.
+Une fiche dont une source alimente d'autres sujets ou publie sur plusieurs produits DOIT (MUST) déclarer une règle de sélection et des exemples pertinents et hors sujet ; le système NE DOIT PAS (MUST NOT) rattacher au sujet une publication que la règle écarte, et le contrôle du catalogue DOIT (MUST) échouer sur un exemple mal classé.
 Source : décision D-7 du porteur du projet, 2026-11-29 (catalogue fourni, « Passer d'une idée à une vignette active »). Statut : [PROPOSITION].
 
 #### Scenario: SUJ-09-S1 Journal des changements partagé
@@ -138,6 +159,17 @@ Source : décision D-7 du porteur du projet, 2026-11-29 (catalogue fourni, « Pa
 - **GIVEN** la fiche `python`, dont le flux du blog officiel ne publie que sur Python
 - **WHEN** le catalogue est chargé
 - **THEN** la fiche est acceptée sans règle de sélection
+
+#### Scenario: SUJ-09-S4 Contenu d'une règle de sélection
+- **GIVEN** la fiche `github-actions`, alimentée par un journal des changements partagé avec `github-copilot`
+- **WHEN** le catalogue est chargé
+- **THEN** sa règle de sélection déclare les rubriques de la source, les termes à inclure et les termes à exclure
+- **AND** la fiche porte au moins deux publications pertinentes et deux publications hors sujet comme exemples
+
+#### Scenario: SUJ-09-S5 Exemple pertinent écarté
+- **GIVEN** une fiche dont la règle écarte l'un de ses exemples pertinents
+- **WHEN** le contrôle du catalogue s'exécute
+- **THEN** il échoue en nommant la fiche et l'exemple
 
 ### Requirement: SUJ-10 Un élément, plusieurs motifs
 Le système DOIT (MUST) restituer une seule fois, dans « Ma veille » et dans le fil des abonnements, un élément retenu par plusieurs sujets ou abonnements de l'utilisateur, avec la liste de tous les sujets qui l'ont retenu.
