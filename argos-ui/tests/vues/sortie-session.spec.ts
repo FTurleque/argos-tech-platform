@@ -46,12 +46,19 @@ function simulerInstance(table: TableApi): void {
   })
 }
 
-/** Application montée, session ouverte sur la vue demandée. */
-async function ouvrirApplication(vue: string): Promise<{ wrapper: VueWrapper; router: Router }> {
+/** Application montée à l'adresse demandée, sans ouvrir de session. */
+async function monterApplication(adresse: string): Promise<{ wrapper: VueWrapper; router: Router }> {
   const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })
   installerSession(router)
-  await router.push('/a-propos')
+  await router.push(adresse)
   const wrapper = mount(App, { global: { plugins: [router] }, attachTo: document.body })
+  await attendre()
+  return { wrapper, router }
+}
+
+/** Application montée, session ouverte sur la vue demandée. */
+async function ouvrirApplication(vue: string): Promise<{ wrapper: VueWrapper; router: Router }> {
+  const { wrapper, router } = await monterApplication('/a-propos')
   const destination = await seConnecter(vue)
   await router.replace(destination ?? '/a-propos')
   await attendre()
@@ -60,12 +67,25 @@ async function ouvrirApplication(vue: string): Promise<{ wrapper: VueWrapper; ro
 
 const seDeconnecterParLeBouton = (wrapper: VueWrapper): Promise<void> => cliquer(wrapper, '.session button')
 
+/** Le focus est sur le titre de l'écran de connexion : les aides techniques l'annoncent (RGAA). */
+function verifierFocusSurTitreConnexion(wrapper: VueWrapper): void {
+  const titre = wrapper.get('main h1')
+  expect(titre.text()).toBe('Connexion')
+  expect(document.activeElement).toBe(titre.element)
+}
+
+function verifierTitreSansFocus(wrapper: VueWrapper): void {
+  expect(document.activeElement).not.toBe(wrapper.get('main h1').element)
+}
+
 let finDeSession: ReturnType<typeof brancherPontConnexion>
 
 beforeEach(async () => {
   finDeSession = brancherPontConnexion()
   seDeconnecter()
   await attendre()
+  // Aucune vue montée ne consomme l'annonce de cette déconnexion de remise à zéro.
+  etatSession.fermetureAAnnoncer = false
   finDeSession.mockClear()
   simulerInstance(LECTURES)
 })
@@ -113,6 +133,44 @@ describe('déconnexion', () => {
   })
 })
 
+describe('focus après la déconnexion', () => {
+  // « /connexion » : l'écran de connexion est déjà affiché, la vue n'est pas recréée.
+  test.each(['/veille', '/a-propos', '/connexion'])('ACC-08-S4 : depuis %s, le titre de la connexion reçoit le focus', async (vue) => {
+    const { wrapper } = await ouvrirApplication(vue)
+
+    await seDeconnecterParLeBouton(wrapper)
+
+    verifierFocusSurTitreConnexion(wrapper)
+  })
+
+  test('ACC-08-S4 : le bouton de l’écran « aucun compte » mène aussi le focus au titre de la connexion', async () => {
+    simulerInstance({ ...LECTURES, 'GET /api/v1/moi': erreurApi(403, 'Sur invitation.', 'INSCRIPTION_SUR_INVITATION') })
+    const { wrapper } = await ouvrirApplication('/veille')
+
+    await cliquer(wrapper, 'main button')
+
+    verifierFocusSurTitreConnexion(wrapper)
+  })
+
+  test('une arrivée sur la connexion sans déconnexion ne déplace pas le focus', async () => {
+    const { wrapper, router } = await monterApplication('/recherche')
+
+    expect(router.currentRoute.value.name).toBe('connexion')
+    verifierTitreSansFocus(wrapper)
+  })
+
+  test('une visite ultérieure de la connexion ne déplace pas le focus', async () => {
+    const { wrapper, router } = await ouvrirApplication('/veille')
+    await seDeconnecterParLeBouton(wrapper)
+    await router.push('/a-propos')
+
+    await router.push('/connexion')
+    await attendre()
+
+    verifierTitreSansFocus(wrapper)
+  })
+})
+
 describe('session expirée', () => {
   test('ACC-09-S3 : un 401 sur « Ma veille » ouvre la connexion avec la vue en retour', async () => {
     simulerInstance({ ...LECTURES, 'GET /api/v1/me/veille': erreurApi(401, 'Jeton refusé.') })
@@ -122,6 +180,8 @@ describe('session expirée', () => {
     expect(router.currentRoute.value.name).toBe('connexion')
     expect(router.currentRoute.value.query).toEqual({ retour: '/veille' })
     expect(wrapper.text()).toContain('Session expirée')
+    // L'expiration n'est pas une déconnexion demandée : le focus n'est pas déplacé.
+    verifierTitreSansFocus(wrapper)
   })
 
   test('ACC-09-S3 : un 401 sur une vue publique la laisse affichée', async () => {
