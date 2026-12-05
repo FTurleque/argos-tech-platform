@@ -75,7 +75,7 @@ API : `/api/v1/moi`, `/api/v1/espaces`, `/api/v1/espaces/{espaceId}/membres`, `/
 | Invitations et révocation, effective dès la requête suivante | ACC-05 | ADR-0016 | [PROPOSITION] — implémentée |
 | Journal des refus d'accès, unique pour toute l'API (espaces, impacts, inventaires, abonnements, exploitation) | ACC-06, COR-08 | ADR-0016 | [PROPOSITION] — implémentée |
 | Toute vue de l'IHM sauf « À propos » exige une session obtenue par code d'autorisation + PKCE S256, state vérifié ; la racine ouvre « Ma veille » | ACC-07 | ADR-0027, ADR-0033 (Acceptés) ; porteur, 2026-12-05 | [PROPOSITION] — implémentée ; « À propos » et racine : [`revoir-navigation-et-veille`](/openspec/changes/revoir-navigation-et-veille/proposal.md) |
-| Jetons en mémoire seulement, renouvelés avant expiration, oubliés à la déconnexion ; « session expirée » si le renouvellement échoue | ACC-08 | ADR-0033 (Accepté) ; demande du lot 7 | [PROPOSITION] — implémentée |
+| Jetons en mémoire seulement, renouvelés avant expiration, oubliés à la déconnexion ; « session expirée » si le renouvellement échoue ; à la déconnexion, l'écran de connexion remplace la vue affichée, publique ou protégée | ACC-08 | ADR-0033 (Accepté) ; demande du lot 7 ; porteur, 2026-12-05 (Q-10) | [PROPOSITION] — implémentée ; remplacement de la vue : [DÉCISION] |
 | 401 → reconnexion ; 403 `INSCRIPTION_SUR_INVITATION` → écran « aucun compte ARGOS » sans invitation proposée ; autre 403 → message de refus | ACC-09 | ACC-01, ACC-02 ; Q-2 | [PROPOSITION] — implémentée |
 | Desktop : autorisation dans le navigateur du système, retour sur `127.0.0.1` à port éphémère, CSP limitée au serveur et au fournisseur | ACC-10 | ADR-0022 point 6, ADR-0033 (Accepté) ; RFC 8252 | [PROPOSITION] — implémentée |
 | Le portail servi mène la connexion auprès de l'émetteur et du client configurés pour l'instance, avec l'adresse de retour égale à l'adresse publique ; aucun émetteur ni port figé à la construction de l'image ; depuis un autre poste, adresse publique d'Argos et émetteur public en HTTPS derrière le proxy inversé | ACC-11 | AUD-DEP-21, AUD-DEP-25, AUD-QUA-38 ; ADR-0038 (Accepté) ; décision du porteur, 2026-12-05 | [PROPOSITION] — `rendre-portail-deployable` ; ACC-11-S2 modifié : [PROPOSITION — `exiger-https-portail-distant`] |
@@ -222,6 +222,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | Q-7 | Reformuler ACC-01 (« seuls l'état de santé et l'identité du serveur restent publics ») à l'archivage pour renvoyer à ACC-12 ? | ouverte | porteur du projet |
 | Q-8 | OTP obligatoire pour l'administrateur plateforme (AUD-SEC-29, « envisager ») ? | ouverte : hors du changement `rendre-portail-deployable` | porteur du projet |
 | Q-9 | La condition d'admission figure-t-elle dans ACC-02 et ACC-02-S1 de la spec de référence ? | répondue le 2026-12-05 : oui, le compte est créé quand le mode d'inscription l'admet ou pour l'administrateur plateforme initial [DÉCISION] | porteur du projet |
+| Q-10 | La déconnexion remplace-t-elle la vue affichée ? | répondue le 2026-12-05 : oui, l'écran de connexion remplace la vue affichée, publique ou protégée (ACC-08-S4) [DÉCISION] | porteur du projet |
 
 ## Traçabilité
 
