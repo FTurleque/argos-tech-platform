@@ -4,7 +4,7 @@
 // sur une suggestion n'est proposée qu'à l'administrateur de l'espace (rôle lu par `GET /api/v1/espaces/{id}`) ; le
 // serveur reste seul juge des droits. Les sections se chargent indépendamment : l'échec de l'une n'empêche pas
 // l'affichage des autres.
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { fetchEspace, type EspaceDeCompte } from '../api/espaces'
 import {
@@ -51,7 +51,9 @@ const erreurStandards = ref('')
 const suggestions = ref<PageSuggestions | undefined>(undefined)
 const erreurSuggestions = ref('')
 const chargementSuggestions = ref(false)
-const decisionEnCours = ref(false)
+/** Espaces dont une décision attend sa réponse : leurs commandes de décision sont bloquées, pas celles des autres. */
+const espacesEnDecision = reactive(new Set<string>())
+const decisionEnCours = computed(() => espacesEnDecision.has(espaceId.value))
 const issueDecision = ref('')
 const erreurDecision = ref('')
 let annulation = new AbortController()
@@ -149,13 +151,14 @@ async function charger(): Promise<void> {
 
 async function decider(suggestion: SuggestionReferentiel, decision: DecisionSuggestion): Promise<void> {
   if (decisionEnCours.value) return
-  decisionEnCours.value = true
+  const espaceDecide = espaceId.value
+  espacesEnDecision.add(espaceDecide)
   issueDecision.value = ''
   erreurDecision.value = ''
   // La réponse arrivée après un changement d'espace ne s'affiche pas dans celui qui est ouvert.
   const signal = annulation.signal
   try {
-    const page = await deciderSuggestion(espaceId.value, suggestion.id, decision, suggestions.value?.page ?? 0)
+    const page = await deciderSuggestion(espaceDecide, suggestion.id, decision, suggestions.value?.page ?? 0)
     if (signal.aborted) return
     const verbe = decision === 'ACCEPTER' ? 'acceptée' : 'refusée'
     issueDecision.value = `Suggestion ${verbe} pour ${suggestion.cle}.`
@@ -164,7 +167,7 @@ async function decider(suggestion: SuggestionReferentiel, decision: DecisionSugg
   } catch (echec) {
     if (!signal.aborted) erreurDecision.value = messageEchec(echec)
   } finally {
-    decisionEnCours.value = false
+    espacesEnDecision.delete(espaceDecide)
   }
 }
 
@@ -211,6 +214,7 @@ onBeforeUnmount(() => annulation.abort())
     <h2 id="titre-dettes">Dettes de version</h2>
     <p v-if="erreurDettes" class="status status-down" role="alert">{{ erreurDettes }}</p>
     <DettesVersion v-else-if="dettes" :page="dettes" :chargement="chargementDettes" @page="chargerDettes" />
+    <output v-else class="muted">Chargement des dettes de version…</output>
   </section>
 
   <section class="card" aria-labelledby="titre-referentiel">
@@ -254,6 +258,7 @@ onBeforeUnmount(() => annulation.abort())
       @decider="decider"
       @page="chargerSuggestions"
     />
+    <output v-else-if="!erreurSuggestions" class="muted">Chargement des suggestions…</output>
   </section>
 </template>
 

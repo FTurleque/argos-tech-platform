@@ -365,6 +365,9 @@ describe('RadarView : réponses dépassées', () => {
 
 const ETAT_REFERENTIEL = 'section[aria-labelledby="titre-referentiel"] output'
 const ETAT_ECHEANCES = 'section[aria-labelledby="titre-echeances"] output'
+const ETAT_DETTES = 'section[aria-labelledby="titre-dettes"] output'
+// La section des suggestions porte aussi l'issue de la dernière décision.
+const ETAT_SUGGESTIONS = 'section[aria-labelledby="titre-suggestions"] output:not([data-issue])'
 
 describe('RadarView : lecture en cours', () => {
   test('le référentiel n’est pas annoncé vide avant d’être lu', async () => {
@@ -406,6 +409,92 @@ describe('RadarView : lecture en cours', () => {
     await liberer()
     expect(texte(wrapper, '[data-liste="echeances"]')).toContain('Horizon 6m')
     expect(wrapper.find(ETAT_ECHEANCES).exists()).toBe(false)
+  })
+})
+
+describe('RadarView : lecture des dettes et des suggestions', () => {
+  test.each([
+    { section: 'dettes', etat: ETAT_DETTES, annonce: 'Chargement des dettes de version…', lue: '[data-liste="dettes"]' },
+    { section: 'suggestions', etat: ETAT_SUGGESTIONS, annonce: 'Chargement des suggestions…', lue: '[data-liste="suggestions"]' },
+  ])('la lecture des $section est annoncée jusqu’à sa réponse', async ({ section, etat, annonce, lue }) => {
+    simulerApi(lectures('LECTEUR'))
+    const liberer = retenirReponse(`${BASE}/${section}?page=0`)
+    const { wrapper } = await monter(ADRESSE_RADAR)
+
+    expect(texte(wrapper, etat)).toBe(annonce)
+    await liberer()
+    expect(wrapper.find(lue).exists()).toBe(true)
+    expect(wrapper.find(etat).exists()).toBe(false)
+  })
+
+  test.each([
+    { section: 'dettes', etat: ETAT_DETTES },
+    { section: 'suggestions', etat: ETAT_SUGGESTIONS },
+  ])('l’échec de lecture des $section n’annonce plus de chargement', async ({ section, etat }) => {
+    simulerApi({ ...lectures('LECTEUR'), [`GET ${BASE}/${section}`]: erreurApi(503, 'Base indisponible.') })
+    const { wrapper } = await monter(ADRESSE_RADAR)
+
+    expect(wrapper.text()).toContain('Base indisponible.')
+    expect(wrapper.find(etat).exists()).toBe(false)
+  })
+})
+
+const SECTION_SUGGESTIONS = 'section[aria-labelledby="titre-suggestions"]'
+const BOUTON_ACCEPTER = '[data-decision="ACCEPTER"]'
+const DECISION_DU_SECOND_ESPACE = `/api/v1/radar/espaces/${AUTRE_ESPACE_ID}/suggestions/${SECONDE_ID}/decision`
+
+/**
+ * Accepte la suggestion du premier espace, dont la réponse est retenue, puis ouvre le second ; `liberer` fait ensuite
+ * arriver la réponse de la décision.
+ */
+async function changerDEspacePendantUneDecision() {
+  const appels = simulerApi({
+    ...decisionAcceptee(),
+    ...lecturesDUnAutreEspace(),
+    [`POST ${DECISION_DU_SECOND_ESPACE}`]: { corps: pageSuggestions([], 0, 0) },
+  })
+  const liberer = retenirReponse(`${SUGGESTION_ID}/decision?page=0`)
+  const { wrapper, router } = await monter(ADRESSE_RADAR)
+  await cliquer(wrapper, BOUTON_ACCEPTER)
+  await router.push(`/espaces/${AUTRE_ESPACE_ID}/radar`)
+  await attendre()
+  return { appels, wrapper, router, liberer }
+}
+
+/** Les commandes de décision de l'espace ouvert sont désactivées et la section se dit occupée. */
+function decisionsBloquees(wrapper: VueWrapper): boolean {
+  const desactivees = wrapper.get(BOUTON_ACCEPTER).attributes('disabled') !== undefined
+  expect(wrapper.get(SECTION_SUGGESTIONS).attributes('aria-busy')).toBe(desactivees ? 'true' : undefined)
+  return desactivees
+}
+
+describe('RadarView : changement d’espace pendant une décision', () => {
+  test('les suggestions de l’espace ouvert ensuite peuvent être décidées', async () => {
+    const { wrapper } = await changerDEspacePendantUneDecision()
+
+    expect(decisionsBloquees(wrapper)).toBe(false)
+  })
+
+  test('la réponse de l’espace quitté ne débloque pas la décision en cours dans l’espace ouvert', async () => {
+    const { appels, wrapper, liberer } = await changerDEspacePendantUneDecision()
+    retenirReponse(`${SECONDE_ID}/decision?page=0`)
+    await cliquer(wrapper, BOUTON_ACCEPTER)
+    expect(appelsVers(appels, 'POST', DECISION_DU_SECOND_ESPACE)).toHaveLength(1)
+
+    await liberer()
+
+    expect(decisionsBloquees(wrapper)).toBe(true)
+  })
+
+  test('de retour sur l’espace quitté, ses commandes restent bloquées jusqu’à la réponse de sa décision', async () => {
+    const { wrapper, router, liberer } = await changerDEspacePendantUneDecision()
+
+    await router.push(ADRESSE_RADAR)
+    await attendre()
+
+    expect(decisionsBloquees(wrapper)).toBe(true)
+    await liberer()
+    expect(decisionsBloquees(wrapper)).toBe(false)
   })
 })
 

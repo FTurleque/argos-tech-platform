@@ -10,7 +10,8 @@ import { appliquerTransition, impactAffiche, type ActionTransition, type ImpactA
 
 const props = defineProps<{ signalId: string }>()
 
-const impacts = ref<ImpactAffiche[]>([])
+/** `undefined` tant que les impacts du signal ne sont pas lus : ils ne sont dits absents qu'après la réponse. */
+const impacts = ref<ImpactAffiche[] | undefined>(undefined)
 const erreur = ref('')
 const ouvert = ref<string | null>(null)
 const enCours = ref<{ impactId: string; action: ActionTransition } | null>(null)
@@ -28,7 +29,6 @@ async function charger(): Promise<void> {
     const page = await fetchImpactsSignal(props.signalId)
     impacts.value = page.items.map(impactAffiche)
   } catch {
-    impacts.value = []
     erreur.value = 'Impacts indisponibles.'
   }
 }
@@ -49,7 +49,7 @@ async function detailler(id: string): Promise<void> {
 }
 
 function remplacer(impact: ImpactAffiche): void {
-  impacts.value = impacts.value.map((courant) => (courant.id === impact.id ? impact : courant))
+  impacts.value = impacts.value?.map((courant) => (courant.id === impact.id ? impact : courant))
 }
 
 function choisir(impactId: string, action: ActionTransition): void {
@@ -78,7 +78,8 @@ watch(() => props.signalId, charger, { immediate: true })
 <template>
   <section class="traitement-impacts" data-traitement-impacts>
     <h2>Impacts et traitement</h2>
-    <p v-if="erreur" class="status status-down">{{ erreur }}</p>
+    <p v-if="erreur" class="status status-down" role="alert">{{ erreur }}</p>
+    <output v-else-if="!impacts" class="muted">Chargement des impacts…</output>
     <p v-else-if="impacts.length === 0" class="muted">Aucun impact visible pour ce signal.</p>
     <ul v-else>
       <li v-for="impact in impacts" :key="impact.id" data-impact>
