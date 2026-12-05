@@ -1,4 +1,4 @@
-// Tests du contrôle documentaire (scripts/verifier-docs.mjs) : chemins cités en code en ligne, README des sous-projets.
+// Tests du contrôle documentaire (scripts/verifier-docs.mjs) : diagrammes, tâches citées, README des sous-projets.
 // Exécution : node --test scripts/*.test.mjs (aucune dépendance, aucun accès réseau).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,13 +8,12 @@ import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import {
-  ancresDeMethodes, blocsDeCode, cheminsCites, ecartsTachesCitees, methodeDeclaree, pointsVirgulesDeSequence, readmeSousProjets,
-  typeMermaid,
+  blocsDeCode, ecartsTachesCitees, pointsVirgulesDeSequence, readmeSousProjets, typeMermaid,
 } from './verifier-docs.mjs';
 
 // Le contrôle et les modules qu'il importe.
-const SCRIPTS_DU_CONTROLE = ['verifier-docs.mjs', 'inventaires-docs.mjs', 'statuts-docs.mjs', 'versions-docs.mjs',
-  'verifier-configuration.mjs'];
+const SCRIPTS_DU_CONTROLE = ['verifier-docs.mjs', 'citations-docs.mjs', 'inventaires-docs.mjs', 'statuts-docs.mjs',
+  'versions-docs.mjs', 'verifier-configuration.mjs'];
 
 function copierControle(depot) {
   mkdirSync(join(depot, 'scripts'), { recursive: true });
@@ -44,25 +43,6 @@ test('des changements archivés, les diagrammes sont à rendre et les « ; » re
   }
 });
 
-test('un chemin de fichier ou de dossier du dépôt cité en code est relevé, ancre et ligne retirées', () => {
-  const ligne = 'voir `/openspec/specs/comptes-acces/spec.md#acc-01`, `scripts/verifier-docs.mjs:12` et `docs/deploiement/`';
-  assert.deepEqual(cheminsCites(ligne),
-    ['openspec/specs/comptes-acces/spec.md', 'scripts/verifier-docs.mjs', 'docs/deploiement']);
-});
-
-test('les motifs, chemins générés, noms sans extension et dossiers hors dépôt ne sont pas relevés', () => {
-  const ligne = [
-    '`docs/specifications/<capability-path>.md`', '`argos-server/target/site/jacoco/index.html`',
-    '`openspec/changes/*/tasks.md`', '`e2e/chaine-front`', '`io.argos.mcp`', '`ARGOS_DB_URL`',
-    '`npm --prefix e2e test`', '`src/main.js`',
-  ].join(' ');
-  assert.deepEqual(cheminsCites(ligne), []);
-});
-
-test('un audit daté cité en code est relevé comme tout fichier du dépôt', () => {
-  assert.deepEqual(cheminsCites('voir `docs/audit/2026-11-21/findings.md`'), ['docs/audit/2026-11-21/findings.md']);
-});
-
 test('seuls les README des dossiers de premier niveau hors docs, openspec et dossiers cachés sont retenus', () => {
   const racine = mkdtempSync(join(tmpdir(), 'argos-docs-'));
   try {
@@ -71,38 +51,6 @@ test('seuls les README des dossiers de premier niveau hors docs, openspec et dos
     assert.deepEqual(readmeSousProjets(racine), [join(racine, 'argos-server', 'README.md'), join(racine, 'e2e', 'README.md')]);
   } finally {
     rmSync(racine, { recursive: true, force: true });
-  }
-});
-
-const CLASSE_TEST = 'argos-server/src/test/java/io/argos/chain/ParcoursIaTest.java';
-
-test("une ancre de méthode d'un chemin Java cité est relevée, un chemin sans ancre ou non Java est ignoré", () => {
-  const ligne = `voir \`${CLASSE_TEST}#iag02S1Refuse\`, \`scripts/verifier-docs.mjs#fonction\` et \`${CLASSE_TEST}\``;
-  assert.deepEqual(ancresDeMethodes(ligne), [{ chemin: CLASSE_TEST, methode: 'iag02S1Refuse' }]);
-});
-
-test("une méthode déclarée est trouvée, une méthode absente ou seulement commentée ne l'est pas", () => {
-  const source = ['class T {', '  // void commentee() {}', '  @Test', '  void presente() {', '  }', '}'].join('\n');
-  assert.equal(methodeDeclaree(source, 'presente'), true);
-  assert.equal(methodeDeclaree(source, 'absente'), false);
-  assert.equal(methodeDeclaree(source, 'commentee'), false);
-  assert.equal(methodeDeclaree(source, 'pres'), false);
-});
-
-test("un appel, une citation de Javadoc ou un commentaire de bloc ne valent pas déclaration d'une méthode", () => {
-  const source = [
-    'class T {', '  /**', '   * Voir {@link #presente()} et void citee() {}', '   */',
-    '  @Test @DisplayName("x")', '  public void annotee() {', '  }',
-    '  void autre() {', '    presente();', '    return appelee();', '    resultat = affectee();', '  }', '}',
-  ].join('\n');
-  assert.equal(methodeDeclaree(source, 'annotee'), true);
-  assert.equal(methodeDeclaree(source, 'autre'), true);
-  for (const nom of ['presente', 'citee', 'appelee', 'affectee']) assert.equal(methodeDeclaree(source, nom), false, nom);
-});
-
-test("les formes #methode(), #methode(String) et #methode:12 désignent la même méthode", () => {
-  for (const forme of ['m', 'm()', 'm(String, int)', 'm:12']) {
-    assert.deepEqual(ancresDeMethodes(`\`${CLASSE_TEST}#${forme}\``), [{ chemin: CLASSE_TEST, methode: 'm' }], forme);
   }
 });
 
@@ -233,3 +181,21 @@ test('versions recopiées : le script relève la documentation et les NOTICE, pa
   }
 });
 
+
+test('ancres de méthode : le script résout les classes citées dans les sources du serveur', () => {
+  const depot = mkdtempSync(join(tmpdir(), 'argos-ancres-'));
+  try {
+    const paquet = join(depot, 'argos-server', 'src', 'test', 'java', 'io', 'argos', 'chain');
+    for (const dossier of [paquet, join(depot, 'docs')]) mkdirSync(dossier, { recursive: true });
+    copierControle(depot);
+    writeFileSync(join(paquet, 'ResilienceTest.java'), 'class ResilienceTest {\n  void reprise() {\n  }\n}\n');
+    writeFileSync(join(depot, 'docs', 'note.md'),
+      '# Note\n\n`chain/ResilienceTest#reprise`,\n`#disparue` et `AbsenteTest#x`\n');
+    const { stdout } = spawnSync(process.execPath, [join(depot, 'scripts', 'verifier-docs.mjs')], { encoding: 'utf8' });
+    assert.match(stdout, /docs\/note\.md:4 méthode introuvable : chain\/ResilienceTest#disparue/);
+    assert.match(stdout, /docs\/note\.md:4 classe introuvable : AbsenteTest#x/);
+    assert.doesNotMatch(stdout, /#reprise/);
+  } finally {
+    rmSync(depot, { recursive: true, force: true });
+  }
+});

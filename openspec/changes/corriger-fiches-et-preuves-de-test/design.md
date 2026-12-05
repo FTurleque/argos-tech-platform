@@ -6,7 +6,7 @@
 
 ## Contexte technique
 
-- `ancresDeMethodes` ne retient une ancre que si la partie avant `#` est un chemin cité qui finit par `.java` ; `verifierAncresDeMethodes` lit alors le fichier et appelle `methodeDeclaree` (déclaration hors commentaire, appel exclu) [EXISTANT — `scripts/verifier-docs.mjs:203-237`]. Une ancre `chain/ResilienceTest#x` ou `MatchRulesTest#x` est ignorée [EXISTANT — exécution de l'audit, `ancresDeMethodes` rend `[]`].
+- `ancresDeMethodes` ne retient une ancre que si la partie avant `#` est un chemin cité qui finit par `.java` ; `verifierAncresDeMethodes` lit alors le fichier et appelle `methodeDeclaree` (déclaration hors commentaire, appel exclu) [EXISTANT — `scripts/verifier-docs.mjs:203-237`]. Une ancre chain/ResilienceTest#x ou MatchRulesTest#x est ignorée [EXISTANT — exécution de l'audit, `ancresDeMethodes` rend `[]`].
 - Les sources Java sont sous `argos-server/src/main/java/io/argos/` et `argos-server/src/test/java/io/argos/` ; des noms de fichiers sont homonymes : `AccesRefuse`, `CorrelationTest`, `JournalRefusTest`, `ProprietairesAdmisTest`, `SynchronisationPlanifieeTest` [EXISTANT — `find argos-server/src -name "*.java"`, doublons de nom].
 - Les fonctions pures du script sont testées par `scripts/verifier-docs.test.mjs` ; la CI exécute `node --test scripts/*.test.mjs` puis `node scripts/verifier-docs.mjs --rendu` [EXISTANT].
 
