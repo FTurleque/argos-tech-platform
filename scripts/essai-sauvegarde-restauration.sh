@@ -39,7 +39,8 @@ RACINE=$(cd "$(dirname "$0")/.." && pwd)
 # Projet Compose de l'essai, propre à cette exécution, exporté : il prime sur le « name: argos » de compose.yaml dans le
 # script appelé aussi. Compose v2 est exigé : docker-compose v1 ne garantit pas cette priorité et viserait la pile réelle.
 export COMPOSE_PROJECT_NAME="argos-essai-sauvegarde-$$"
-# Port de PostgreSQL publié sur la boucle locale : deux essais simultanés sur un même poste prennent des ports distincts.
+# Port de PostgreSQL publié sur la boucle locale : deux essais simultanés sur un même poste demandent chacun leur
+# ESSAI_SAUVEGARDE_PORT.
 PORT_ESSAI="${ESSAI_SAUVEGARDE_PORT:-55433}"
 if ! docker compose version >/dev/null 2>&1; then
   echo "Essai impossible : le plugin Docker Compose v2 (« docker compose ») est requis." >&2
@@ -52,25 +53,25 @@ OCTETS_EXPORT_TRONQUE=512
 OCTETS_ARCHIVE_TRONQUEE=300
 # Lignes affichées de la sortie d'une préparation en échec : construction de l'image age, journal de PostgreSQL.
 LIGNES_JOURNAL=30
-DOSSIER=$(mktemp -d)
-# Sous-dossier jetable, même avec ESSAI_SAUVEGARDES : l'essai ne touche jamais un dossier existant.
-if [ -n "${ESSAI_SAUVEGARDES:-}" ]; then
-  SAUVEGARDES=$(mktemp -d "$ESSAI_SAUVEGARDES/essai.XXXXXX")
-else
-  SAUVEGARDES="$DOSSIER/sauvegardes"
-fi
 CONSERVEES=3
 ECHECS=0
 NON_VERIFIES=0
 CHEMIN_INITIAL="$PATH"
+DOSSIER=$(mktemp -d)
+SAUVEGARDES="$DOSSIER/sauvegardes"
 
 nettoyer() {
   PATH="$CHEMIN_INITIAL"
   (cd "$DOSSIER" && $COMPOSE --profile idp-local down -v --remove-orphans >/dev/null 2>&1) || true
   rm -rf "$DOSSIER" "$SAUVEGARDES"
 }
+# Pièges posés dès la création du dossier jetable : un échec de la suite de la préparation le supprime aussi.
 trap nettoyer EXIT
 trap 'exit "$CODE_INTERRUPTION"' INT TERM
+# Sous-dossier jetable, même avec ESSAI_SAUVEGARDES : l'essai ne touche jamais un dossier existant.
+if [ -n "${ESSAI_SAUVEGARDES:-}" ]; then
+  SAUVEGARDES=$(mktemp -d "$ESSAI_SAUVEGARDES/essai.XXXXXX")
+fi
 
 reussi() { echo "  ok    $1"; }
 rate() {
