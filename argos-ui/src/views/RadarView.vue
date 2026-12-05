@@ -45,7 +45,8 @@ const erreurRadar = ref('')
 const dettes = ref<PageDettes | undefined>(undefined)
 const erreurDettes = ref('')
 const chargementDettes = ref(false)
-const standards = ref<EntreeReferentiel[]>([])
+/** `undefined` tant que le référentiel de l'espace n'est pas lu. */
+const standards = ref<EntreeReferentiel[] | undefined>(undefined)
 const erreurStandards = ref('')
 const suggestions = ref<PageSuggestions | undefined>(undefined)
 const erreurSuggestions = ref('')
@@ -85,7 +86,9 @@ async function section<T>(
   }
 }
 
+/** Lit les échéances de l'horizon choisi ; celles d'une lecture précédente ne restent pas sous son libellé. */
 function chargerEcheances(): Promise<void> {
+  radar.value = undefined
   return section(
     () => fetchEcheances(espaceId.value, horizon.value, annulation.signal),
     (valeur) => (radar.value = valeur),
@@ -130,8 +133,8 @@ async function charger(): Promise<void> {
   annulation.abort()
   annulation = new AbortController()
   espace.value = undefined
-  radar.value = undefined
   dettes.value = undefined
+  standards.value = undefined
   suggestions.value = undefined
   issueDecision.value = ''
   erreurDecision.value = ''
@@ -201,6 +204,7 @@ onBeforeUnmount(() => annulation.abort())
         Calendrier de {{ produit.produit }} : {{ produit.derniereErreur }}
       </p>
     </template>
+    <output v-else class="muted">Chargement des échéances…</output>
   </section>
 
   <section class="card" aria-labelledby="titre-dettes">
@@ -212,6 +216,7 @@ onBeforeUnmount(() => annulation.abort())
   <section class="card" aria-labelledby="titre-referentiel">
     <h2 id="titre-referentiel">Référentiel des standards</h2>
     <p v-if="erreurStandards" class="status status-down" role="alert">{{ erreurStandards }}</p>
+    <output v-else-if="!standards" class="muted">Chargement du référentiel…</output>
     <p v-else-if="standards.length === 0" class="muted">Référentiel vide.</p>
     <table v-else data-tableau="referentiel">
       <caption class="sr-only">Technologies du référentiel et leur statut</caption>
