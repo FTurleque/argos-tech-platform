@@ -4,9 +4,9 @@
 
 ## Contexte technique
 
-- [EXISTANT] `api/InventoryResource` : `relancer` vérifie `limiteurRelance.admettre(compte)` (`commun.securite.LimiteurDebit`, en mémoire, fenêtre glissante d'une minute, réglé par `argos.forges.debit.requetes-par-minute=6`, `%test` à 100000) ; `importerSbom` et `importerManifestes` n'appellent que `autoriserImport`. `ActiviteResource` lit le même réglage pour sa propre instance de limiteur, distincte.
+- [EXISTANT] `api/InventoryResource` : `importerSbom`, `importerManifestes` et `relancer` appellent `admettreImport(autoriserImport(projectId))`, qui interroge `limiteurImports.admettre(compte)` (`commun.securite.LimiteurDebit`, en mémoire, fenêtre glissante d'une minute, réglé par `argos.forges.debit.requetes-par-minute=6`, `%test` à 100000). `ActiviteResource` lit le même réglage pour sa propre instance de limiteur, distincte.
 - [EXISTANT] `GestionErreurs.limiteDebit` traduit `LimiteDebitAtteinte` en 429 `LIMITE_DEBIT`, `Retry-After: 60`, refus journalisé (`refus_acces`).
-- [EXISTANT] `inventory/CycloneDxParser.racine` refuse un document plus grand que `argos.inventory.max-document-bytes`, puis `MAPPER.readTree(document)` ; `ManifestParser` fait de même par manifeste. Aucun plafond de composants ; le seul plafond porte sur la liste des composants écartés signalés (`ParsedInventory.MAX_SIGNALED`).
+- [EXISTANT] `inventory/CycloneDxParser.racine` refuse un document plus grand que `argos.inventory.max-document-bytes`, puis le lit sous les bornes d'`inventory/PlafondsLecture` (`argos.inventory.composants-max`, `argos.inventory.profondeur-max`) ; `ManifestParser` applique les mêmes bornes. La liste des composants écartés signalés est plafonnée à part (`ParsedInventory.MAX_SIGNALED`).
 - [EXISTANT] Un document refusé (`InvalidDocumentException`) donne `REJECTED`, écrit une ligne `inventory_import_failure` et conserve l'inventaire (INV-05, INV-13-S2) ; le passage planifié isole l'erreur par projet (INV-11).
 
 ## Exigences couvertes
@@ -42,7 +42,7 @@
 
 ## Traitements et interactions
 
-Non applicable : même enchaînement qu'aujourd'hui, deux contrôles ajoutés (D1 : `limiteurRelance.admettre` avant `imports.importSbom` et `imports.importManifests` ; D2 dans la lecture).
+Non applicable : même enchaînement qu'aujourd'hui, deux contrôles ajoutés (D1 : `limiteurImports.admettre` avant `imports.importSbom` et `imports.importManifests` ; D2 dans la lecture).
 
 ## États et transitions
 
@@ -103,7 +103,7 @@ Aucune cible chiffrée dans les sources. Mesure proposée : mémoire de tas pend
 ### D1 — Limiteur de la relance réutilisé pour les imports manuels
 
 - **Statut** : [DÉCISION — porteur du projet, 2026-11-29, Q-1]
-- **Choix** : `importerSbom` et `importerManifestes` appellent `limiteurRelance.admettre(compte)` après `autoriserImport` ; 6 opérations par minute et par compte, imports manuels et relances confondus, réglées par `argos.forges.debit.requetes-par-minute`. Le champ peut être renommé pour dire qu'il couvre les deux usages [PROPOSITION].
+- **Choix** : `importerSbom`, `importerManifestes` et `relancer` appellent `limiteurImports.admettre(compte)` après `autoriserImport` ; 6 opérations par minute et par compte, imports manuels et relances confondus, réglées par `argos.forges.debit.requetes-par-minute`. Le nom du champ, `limiteurImports`, dit qu'il couvre les deux usages.
 - **Justification** : un seul réglage et un seul compteur bornent tout ce qu'un compte peut déclencher sur l'inventaire ; aucun réglage nouveau à documenter ni à exposer.
 - **Alternatives écartées** (porteur, 2026-11-29) : limiteur propre aux imports manuels, réglé par un nouveau `argos.inventory.debit.imports-par-minute` — sépare deux ressources (quota des forges, mémoire et base) au prix d'un réglage de plus.
 - **Compromis** : un import manuel consomme le débit d'une relance et inversement ; limiteur en mémoire, propre à chaque instance (un seul conteneur aujourd'hui). Les tests du débit règlent la valeur bas par un profil de test, la valeur `%test` restant relevée pour les autres tests.
@@ -139,9 +139,9 @@ Voir proposal.md, « Écarts constatés ».
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| INV-16-S1, S2, S3, S4 | intégration REST | `api/inventaire/ImportManuelTest` (cas ajoutés, `argos.forges.debit.requetes-par-minute` réglé bas par un profil de test) | à écrire |
-| INV-17-S1, S2, S3, S5 | unitaire et intégration | tests de `CycloneDxParser` et `ManifestParser`, `api/inventaire/ImportManuelTest` | à écrire |
-| INV-17-S4 | intégration | `chain/ImportPlanifieTest` (cas ajouté) | à écrire |
+| INV-16-S1, S2, S3, S4 | intégration REST ; unitaire pour la fenêtre glissante (S3) | `chain/BornesImportsTest` (`argos.forges.debit.requetes-par-minute` réglé bas par un profil de test), `commun/securite/LimiteurDebitTest.fenetreGlissante` | passe (2026-11-29) |
+| INV-17-S1, S2, S3, S5 | unitaire et intégration | `inventory/PlafondsLectureTest`, `chain/BornesImportsTest` | passe (2026-11-29) |
+| INV-17-S4 | intégration | `chain/BornesImportsTest.inv17S4ImportPlanifieDUnDepotAuDelaDuPlafond` | passe (2026-11-29) |
 
 ## Documentation durable impactée
 

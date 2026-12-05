@@ -176,7 +176,7 @@ Le débit de MusicBrainz est fixé par adresse IP : une seule file pour l'instan
 | ENT-15-S1 | intégration | `CollecteMusiqueTest` | à écrire |
 | ENT-16-S1 | intégration | `CollecteMusiqueTest` | à écrire |
 | ENT-17-S1, S2 | unitaire | `ClientMusicBrainzTest` (horloge simulée, 503 simulé) | à écrire |
-| ENT-18-S1 | intégration | `VeilleProfilsResourceTest` | à écrire |
+| ENT-18-S1 | intégration | `VeilleProfilsTest` | à écrire |
 
 ## Documentation durable impactée
 

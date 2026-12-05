@@ -30,8 +30,9 @@ flowchart TB
     KC["«Software System» Keycloak, royaume argos\nauto-hébergé (ADR-0027, accepté)\nexistant (ARGOS_OIDC_URL) ou conteneur keycloak"]
     HB["«Software System» Copie hors site\nHyper Backup"]
     CLE["«artifact» Clé privée age\ngardée hors du NAS"]
-    EXT["«Software System» Sources publiques\nOSV, NVD, KEV, EPSS, CERT-FR, endoflife.date,\nDILA (JORF), flux et pages surveillés"]
+    EXT["«Software System» Sources publiques\nOSV, NVD, KEV, EPSS, CERT-FR, endoflife.date,\nDILA (JORF), data.culture.gouv.fr, flux et pages surveillés"]
     FORGES["«Software System» GitLab / GitHub\nAPI REST en lecture seule"]
+    VERSIONS["«Software System» GitHub Releases\nversions du client desktop"]
 
     NAV -->|HTTPS| VPN
     DESK -->|HTTPS, REST| VPN
@@ -41,7 +42,8 @@ flowchart TB
     ARGOS -->|JDBC, réseau du projet| PG
     ARGOS -->|HTTP, réseau du projet, ollama:11434| OLL
     ARGOS -->|SMTP, STARTTLS| SMTP
-    ARGOS -->|HTTPS, découverte OIDC et clés JWKS| KC
+    ARGOS -->|"découverte OIDC et clés JWKS, à l'adresse ARGOS_OIDC_URL"| KC
+    DESK -->|"HTTPS, recherche d'une nouvelle version"| VERSIONS
     NAV -->|HTTPS, connexion OIDC| KC
     ARGOS -->|HTTPS GET| EXT
     ARGOS -->|HTTPS GET, jeton de lecture| FORGES
@@ -69,7 +71,7 @@ flowchart TB
 | Volumes | `argos-pgdata` (base), `argos-ollama` (modèle), `argos-sync` (archives OSV de l'amorçage, hors du `/tmp` en mémoire d'`argos`) | `compose.yaml`, arc42 [§7.3](../arc42/07-vue-deploiement.md#73-serveur-synology-adr-0026) |
 | Exposition | ports d'Argos et de PostgreSQL liés à `127.0.0.1` ; `ARGOS_BIND=0.0.0.0` ouvre Argos au réseau local ou au VPN ; Ollama ne publie aucun port | `compose.yaml` |
 | Accès distant | VPN Server de DSM par défaut ; nom de domaine en HTTPS par le reverse proxy de DSM | [`synology-et-pc.md`](/docs/deploiement/synology-et-pc.md) |
-| Identité | Keycloak lu par `ARGOS_OIDC_URL` : existant, ou conteneur `keycloak` du profil `idp-local`, dont la base partage l'instance PostgreSQL | ADR-0027 (Accepté), `compose.yaml` |
+| Identité | Keycloak lu par `ARGOS_OIDC_URL` : existant, ou conteneur `keycloak` du profil `idp-local`, joint en HTTP sur le réseau du projet et dont la base partage l'instance PostgreSQL | ADR-0027 (Accepté), `compose.yaml` |
 | Messagerie | relais SMTP du Synology, `ARGOS_SMTP_HOST`, STARTTLS | fiche [`alertes-digests`](../../specifications/alertes-digests.md) |
 | Migrations | Flyway appliqué au démarrage d'Argos (`quarkus.flyway.migrate-at-start=true`) | `application.properties`, [ADR-0032](../adr/0032-migrations-flyway.md) (Accepté) |
 | Tâches planifiées | exécutées dans le conteneur `argos` par `quarkus-scheduler`, sans ordonnanceur externe | [ADR-0031](../adr/0031-planification-quarkus-scheduler.md) (Accepté) |

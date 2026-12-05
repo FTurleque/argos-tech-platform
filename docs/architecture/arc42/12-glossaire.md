@@ -6,7 +6,7 @@
 | **Technology Intelligence** | collecte, qualification et analyse des changements technologiques externes |
 | **Project Intelligence** | consolidation factuelle de l’activité, des jalons, releases, pipelines et signaux projet |
 | **IntelligenceItem** | élément de veille normalisé provenant d’une source externe |
-| **ProjectActivity** | événement projet normalisé : issue, PR/MR, pipeline, release, déploiement, etc. |
+| **ProjectActivity** | activité d’un projet, conservée sous deux formes seulement : les compteurs journaliers (voir « Compteur d’activité ») et les jalons ; aucun événement de forge n’est conservé et les déploiements ne sont pas collectés (capacité `activite-projets`) |
 | **Compteur d’activité** | nombre d’événements d’un type (ticket ouvert ou fermé, demande de fusion ouverte ou fusionnée, pipeline, version) pour un projet et un jour ; seule forme conservée de l’activité d’un dépôt, sans identité de personne, supprimée après 13 mois (capacité `activite-projets`) |
 | **Avancement d’un jalon** | « fermés sur total » d’un jalon, avec un pourcentage arrondi à l’entier inférieur, affiché seulement quand le total est connu et positif (capacité `activite-projets`) |
 | **Fraîcheur** | état de la collecte d’activité d’un projet (`A_JOUR`, `REPORTEE_QUOTA`, `ECHEC`, `JAMAIS_COLLECTE`) et date de dernière mise à jour des indicateurs affichés (capacité `activite-projets`) |
@@ -23,7 +23,7 @@
 | **Projet** | ensemble suivi dans un espace, qui regroupe un ou plusieurs dépôts ; son inventaire est l'union des inventaires de ses dépôts : un composant présent dans plusieurs dépôts n'y figure qu'une fois, avec la liste de ses dépôts ([DÉCISION] du porteur du projet, 2026-11-19, J6 ; exigence INV-10 proposée par le changement `automatiser-chaine-veille`, implémentée par son volet B : table `project_repository`, migration V19) |
 | **Repository** | dépôt GitHub/GitLab rattaché à un projet ; un projet peut en regrouper plusieurs (J6), dont au plus un **dépôt principal** (celui des colonnes `scm_*` du projet, cible de l'import manuel) ; chaque dépôt garde son dernier import réussi, importé chaque jour depuis sa forge (INV-07, INV-10) |
 | **Import manuel** | import de l'inventaire d'un projet demandé par un contributeur ou un administrateur de son espace, par l'API REST ou la vue d'inventaire de l'IHM : envoi d'une SBOM CycloneDX JSON ou de manifestes, qui remplace l'inventaire du dépôt principal, ou relance de l'import depuis les dépôts du projet ; mêmes traitements et même verrou par projet que l'import planifié (INV-08, INV-13) |
-| **Workspace** | frontière organisationnelle et d’autorisation regroupant projets et sources |
+| **Workspace** | frontière organisationnelle et d’autorisation regroupant ses projets et ses sources web ; les sources d’avis sont globales à l’instance (§5.7) |
 | **Espace** | nom de l’IHM et de l’API (`/api/v1/espaces`) pour un workspace ; ses membres y ont un rôle (capacité `comptes-acces`) |
 | **Compte** | identité Argos d’une personne, créée à sa première connexion OIDC et reliée au sujet du jeton |
 | **Appartenance** | lien entre un compte et un espace, portant le rôle `LECTEUR`, `CONTRIBUTEUR` ou `ADMINISTRATEUR` |

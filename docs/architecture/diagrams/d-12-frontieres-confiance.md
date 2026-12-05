@@ -7,8 +7,9 @@ flowchart LR
     subgraph Z0["Zone 0 — Internet et postes : non fiable"]
         U["«Person» Utilisateur\nnavigateur ou client desktop"]
         A["«Software System» Assistant IA\nclient MCP"]
-        S["«Software System» Sources publiques\navis, flux, pages, JORF, endoflife.date"]
+        S["«Software System» Sources publiques\navis, flux, pages, JORF, endoflife.date,\ndata.culture.gouv.fr"]
         F["«Software System» GitLab / GitHub"]
+        V["«Software System» GitHub Releases\nversions du client desktop"]
     end
 
     subgraph Z1["Zone 1 — Bord du NAS"]
@@ -17,7 +18,7 @@ flowchart LR
 
     subgraph Z2["Zone 2 — Processus Argos : fiable"]
         API["«Component» api\nREST et /mcp"]
-        SEC["«Component» api.security\nCallerResolver, Access, LimiteurDebit, JournalRefus"]
+        SEC["«Component» Contrôle d'accès\napi.security : Access, OidcCallerResolver\ncommun.securite : CallerResolver, LimiteurDebit\naudit : JournalRefus"]
         ADP["«adapter» source-ingestion, vuln-intel,\nscm-connector, radar, reg-intel"]
         DOM["«Component» Domaine\nsignal, inventory, impact-engine, workspace,\nalerting, catalog"]
         AIG["«Component» ai-gateway"]
@@ -42,7 +43,8 @@ flowchart LR
     API -->|"B3 jeton OIDC validé"| SEC
     SEC -->|"appelant résolu, appartenances"| DOM
     U -.->|"connexion OIDC, PKCE"| KC
-    SEC -->|"B4 clés JWKS, HTTPS"| KC
+    SEC -->|"B4 clés JWKS"| KC
+    U -.->|"client desktop : nouvelle version, HTTPS"| V
     DOM -->|"B5 SET LOCAL ROLE argos_app\n+ compte de l'appelant"| APP
     DOM -->|"traitements planifiés\net journaux"| TECH
     API -.->|"B10 migrations au démarrage"| OWN
@@ -60,17 +62,17 @@ flowchart LR
 | Frontière | Menace principale | Contrôle en place | Preuve |
 |---|---|---|---|
 | B1 Internet → bord du NAS | écoute, exposition de services internes | VPN par défaut, HTTPS par le reverse proxy de DSM ; Argos et PostgreSQL liés à `127.0.0.1` par défaut | `compose.yaml`, [`synology-et-pc.md`](/docs/deploiement/synology-et-pc.md) |
-| B2 bord → Argos | requête anonyme ou forgée | toute ressource `/api/v1` et `/mcp` exige un jeton ; refus par défaut | D-14, fiche [`comptes-acces`](../../specifications/comptes-acces.md) |
+| B2 bord → Argos | requête anonyme ou forgée | toute ressource exige un jeton, sauf `/api/v1/system/info`, `/q/health/live`, `/q/health/ready`, `/`, `/index.html`, `/assets/*` et `/licences-polices.txt` ; refus par défaut | D-14, fiche [`comptes-acces`](../../specifications/comptes-acces.md) |
 | B3 jeton → appelant | usurpation, escalade de rôle | signature, émetteur et audience validés par `quarkus-oidc` ; compte et appartenances relus en base par `CallerResolver` ; rôle vérifié par `Access` ; refus journalisés dans `refus_acces` (`JournalRefus`) ; débit borné par `LimiteurDebit` (MCP : 60 appels par minute et par utilisateur) | tests `io.argos.api`, `io.argos.mcp` |
-| B4 Argos → Keycloak | faux fournisseur d'identité | URL du royaume fixée par `ARGOS_OIDC_URL` ; Argos refuse de démarrer sans elle | `application.properties` |
+| B4 Argos → Keycloak | faux fournisseur d'identité | URL du royaume fixée par `ARGOS_OIDC_URL` (en HTTP sur le réseau du projet avec le profil `idp-local`) ; Argos refuse de démarrer sans elle | `application.properties` |
 | B5 Argos → base, chemin d'un appelant | fuite entre espaces malgré une erreur applicative | chaque transaction d'un appelant bascule sur `argos_app` par `SET LOCAL ROLE` avec le compte en contexte ; les politiques RLS filtrent les tables cloisonnées | tests RLS sous `argos_app` (`chain/CorrelationTest#rlsAppliqueeSurLeCheminApplicatif`) |
 | B6 Argos → sources publiques | contenu malveillant, SSRF, épuisement | adresses proposées par un utilisateur contrôlées contre les plages internes à chaque collecte et à chaque redirection, connexion à l'adresse IP contrôlée sans nouvelle résolution du nom ; délais et tailles bornés ; XML sans DOCTYPE ; contenu restitué comme citation non fiable | arc42 §8.3, fiche [`veille-rss-web`](../../specifications/veille-rss-web.md) |
 | B7 Argos → forges | fuite du jeton, chemin hors du dépôt, quota | requêtes `GET` seulement ; aucune redirection suivie ; segments `.` et `..` retirés des chemins ; dépôt GitHub `owner/repo` validé ; réponse bornée (`argos.inventory.max-document-bytes`) ; jeton absent des messages ; jeton refusé (`AccesRefuse`) et dépôt introuvable (`DepotIntrouvable`) distingués d'un fichier absent ; quota épuisé signalé (`QuotaEpuise`) ; délai borné (`argos.sources.http-timeout`) | `chain/ScmContractTest`, `chain/ScmContratEnregistreTest` (réponses GitHub et GitLab enregistrées), `scm/RepositoryFilesTest#contratGitLabEtGitHub` |
-| B8 domaine → IA | fuite de données, injection de consignes | entrées `CONFIDENTIAL` et `RESTRICTED` refusées, secrets refusés, données personnelles masquées, données séparées des consignes, sortie validée par schéma ; modèle local sans sortie vers Internet | arc42 §8.8, fiche [`passerelle-ia`](../../specifications/passerelle-ia.md) |
+| B8 domaine → IA | fuite de données, injection de consignes | entrées `CONFIDENTIAL` et `RESTRICTED` refusées, secrets refusés, données personnelles masquées, données séparées des consignes, sortie validée par schéma ; données transmises au seul modèle local (`ARGOS_OLLAMA_URL`, service `ollama` par défaut) ; aucune coupure réseau n'empêche ce conteneur de joindre Internet, d'où il télécharge le modèle | arc42 §8.8, fiche [`passerelle-ia`](../../specifications/passerelle-ia.md) |
 | B9 Argos → messagerie | interception | relais SMTP du Synology, STARTTLS paramétrable (`ARGOS_SMTP_STARTTLS`) | fiche [`alertes-digests`](../../specifications/alertes-digests.md) |
 | B10 Argos → schéma | modification du schéma par une requête injectée | le rôle de connexion n'est ni propriétaire ni superutilisateur : aucun droit de DDL ; migrations sous le propriétaire, avec ses propres identifiants | `RolesBaseTest` (EXP-05-S4, S5) |
-| B11 Argos ↔ Keycloak dans PostgreSQL | lecture de la base de l'autre application (clés de signature du royaume, comptes) | un compte par application, propriétaire de sa seule base, `CONNECT` retiré à `PUBLIC` ; aucun superutilisateur applicatif | `RolesBaseTest` (EXP-05-S1, S2), [ADR-0035](../adr/0035-comptes-et-isolation-des-bases.md) |
+| B11 Argos ↔ Keycloak dans PostgreSQL | lecture de la base de l'autre application (clés de signature du royaume, comptes) | `CONNECT` retiré à `PUBLIC` sur les bases `argos` et `keycloak` : le compte de Keycloak, propriétaire de sa seule base, et les deux comptes d'Argos (propriétaire de sa base et rôle de connexion) n'accèdent, de ces deux bases, qu'à celle de leur application ; aucun superutilisateur applicatif | `RolesBaseTest` (EXP-05-S1, S2), [ADR-0035](../adr/0035-comptes-et-isolation-des-bases.md) |
 
-Le rôle de connexion à la base (`ARGOS_DB_USER`) exécute, par `argos_technique`, les traitements planifiés sans appelant et l'écriture des journaux `refus_acces`, `mcp_appel` et `ia_appel`, sur lesquels `argos_app` n'a aucun droit ; les migrations s'exécutent sous le propriétaire de la base (ADR-0035, Accepté). Revenue à ce rôle par `RESET ROLE`, une transaction d'appelant garde son contexte et ne lit aucune ligne cloisonnée. La compromission du processus Argos donne accès à ce rôle, hors contexte utilisateur à toutes les lignes : la RLS protège contre une erreur de périmètre dans le code, pas contre un attaquant qui contrôle le processus ; ce rôle ne donne ni le schéma, ni la base de Keycloak, ni les fichiers du serveur.
+Le rôle de connexion à la base (`ARGOS_DB_USER`) exécute, par `argos_technique`, les traitements planifiés sans appelant et l'écriture des journaux `refus_acces`, `mcp_appel` et `ia_appel`, sur lesquels `argos_app` n'a aucun droit ; les migrations s'exécutent sous le propriétaire de la base (ADR-0035, Accepté). Revenue à ce rôle par `RESET ROLE`, une transaction d'appelant garde son contexte et ne lit aucune ligne cloisonnée. La compromission du processus Argos donne accès à ce rôle, hors contexte utilisateur à toutes les lignes : la RLS protège contre une erreur de périmètre dans le code, pas contre un attaquant qui contrôle le processus ; ce rôle ne donne ni le schéma, ni la base de Keycloak, ni les fichiers du serveur. Le conteneur `argos` reçoit toutefois aussi `ARGOS_DB_OWNER` et son mot de passe, pour les migrations au démarrage : un processus compromis dispose donc aussi du schéma de la base `argos`, mais pas de la base `keycloak`.
 
 Risques résiduels connus : aucun filtrage de sortie au niveau du réseau en complément du contrôle des adresses de la veille web (arc42 §8.3) ; jetons de forge et mots de passe de la base lus dans l'environnement du conteneur, sans coffre-fort (arc42 §8.13).

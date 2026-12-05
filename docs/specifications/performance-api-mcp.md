@@ -23,7 +23,7 @@ Vérifier, par une mesure automatisée et gratuite, que les consultations de l'A
 | Acteur | Interaction | Statut |
 |---|---|---|
 | Développeur, exploitant | lance la campagne par une commande dédiée et lit le rapport | [PROPOSITION] — J8 |
-| Pile de test locale (PostgreSQL de `compose.yaml`, serveur sur le port 8090, Keycloak des Dev Services) | reçoit les requêtes mesurées | [EXISTANT] — `e2e/README.md` |
+| Pile de test locale (PostgreSQL de `e2e/compose.yaml`, serveur sur le port 8090, Keycloak des Dev Services) | reçoit les requêtes mesurées | [EXISTANT] — `e2e/README.md` |
 | Client MCP de test | appelle les huit outils en lecture seule | [EXISTANT] — `e2e/support/mcp.ts` |
 
 ## Périmètre et exclusions
@@ -35,7 +35,7 @@ Vérifier, par une mesure automatisée et gratuite, que les consultations de l'A
 
 - Docker, JDK et Node.js disponibles, comme pour `npm --prefix e2e test` ; aucun accès Internet nécessaire.
 - Déclencheur : la commande dédiée `npm --prefix e2e run test:performance` (proposition P-9), jamais le build ni les tests par défaut (PERF-02-S2).
-- La pile E2E du poste n'est pas déjà utilisée par un autre lancement (verrou du dépôt).
+- La pile E2E du poste n'est pas déjà utilisée par un autre lancement, aucun script du dépôt ne posant de verrou ([`e2e/README.md`](/e2e/README.md)).
 
 ## Entrées, sorties et validations
 
@@ -81,7 +81,7 @@ La campagne s'authentifie avec les comptes du royaume de test du dépôt (`argos
 
 - **Question** : comment une campagne aboutit-elle à un verdict et à un rapport, sans quitter le poste ?
 - **Type** : organigramme (flowchart)
-- **Portée** : cible proposée
+- **Portée** : comportement implémenté
 - **Exigences** : PERF-01, PERF-02
 
 ```mermaid
@@ -96,7 +96,7 @@ flowchart TD
     G -- non --> I["Rapport versionné,<br/>opérations « hors cible », code non nul"]
 ```
 
-La campagne ne mesure que des opérations sans appel externe ni IA : les autres sont listées avec le motif de leur exclusion (PERF-01-S3). Le rapport conserve les paramètres de la campagne (volume, concurrence), faute de valeurs fixées par les sources (Q-PERF-1, Q-PERF-2).
+La campagne ne mesure que des opérations sans appel externe ni IA : les autres sont listées avec le motif de leur exclusion (PERF-01-S3). Le rapport écrit les paramètres de la campagne (volume, concurrence), fixés par la décision K3 et surchargeables.
 
 ## Critères d'acceptation
 
@@ -117,19 +117,19 @@ Propositions du changement `automatiser-chaine-veille`, à valider [PROPOSITION]
 - Correction de `GET /api/v1/me/veille` par le changement [`optimiser-ma-veille`](/openspec/changes/archive/2026-11-20-optimiser-ma-veille/proposal.md) (exigence PRF-07 de `profils-veille`, 2026-11-20) : lecture groupée des signaux des avis et index `project_impact_recents` (migration V21). Mesure sur une pile de diagnostic équivalente (PostgreSQL 18 jetable sur le port 55433, jeu K3, 200 appels, 4 clients, même protocole que la campagne) : p95 = 531,6 et 536,4 ms sur `lot19/base`, 60,1 à 82,7 ms avec la correction, réponse identique octet pour octet ([conception](/openspec/changes/archive/2026-11-20-optimiser-ma-veille/design.md)). Campagne de référence du 2026-11-20 (révision `7e5e36d`) : `GET /api/v1/me/veille` p50 = 63,3 ms, p95 = 85 ms ; les seize opérations mesurées sont dans la cible, p95 de 18,1 à 176,5 ms ; code de sortie 0 ; PERF-01-S1 est constaté ([rapport JSON](/e2e/resultats/performance/rapport-2026-11-20.json)).
 - Jeu de référence [DÉCISION K3, 2026-11-19] : 20 projets × 100 composants, 1 000 avis, 20 000 impacts dans un espace ; 200 appels par opération après 20 d'échauffement ; 4 clients simultanés ; surchargeables par `ARGOS_PERF_PROJETS`, `ARGOS_PERF_COMPOSANTS`, `ARGOS_PERF_SIGNAUX`, `ARGOS_PERF_APPELS`, `ARGOS_PERF_ECHAUFFEMENT`, `ARGOS_PERF_CONCURRENCE`. La campagne charge aussi un espace volumineux sans membre de la campagne (`ARGOS_PERF_PROJETS_VOLUMINEUX`, 500 par défaut, soit 500 000 impacts résolus ou écartés) et le petit espace de `bob` (`ARGOS_PERF_IMPACTS_PETIT_ESPACE`, 150 par défaut) [EXISTANT — `e2e/performance/mesure.mjs`].
 - Le [rapport Markdown](../architecture/quality/mesure-performance-api-mcp.md) porte la seule dernière campagne : les chiffres datés des campagnes précédentes cités dans cette fiche n’y figurent pas.
-- `explain_change` (synthèse par l'IA) est exclu : sept outils MCP sur huit sont mesurés. La limite de débit MCP (60 requêtes par minute en développement) est relevée pour la campagne par `ARGOS_MCP_DEBIT_REQUETES_PAR_MINUTE`, comme dans le profil de test.
+- Sept outils MCP sur huit sont mesurés. `explain_change`, qui rédige son explication sans appeler de modèle (`mcp/OutilsSecurite`), relève de PERF-01 et n'est pas mesuré : le motif d'exclusion inscrit par `e2e/performance/mesure.mjs` et repris par le rapport le dit [DÉCISION — porteur du projet, 2026-12-05 ; sa mesure reste à faire]. La limite de débit MCP (60 requêtes par minute en développement) est relevée pour la campagne par `ARGOS_MCP_DEBIT_REQUETES_PAR_MINUTE`, comme dans le profil de test.
 - La recherche garde son format (`page`, `taille`, `elements`) et les listes bornées par `limite` (alertes, fiches réglementaires, actualités web) gardent ce paramètre [DÉCISION — porteur du projet, 2026-11-26]. `GET /api/v1/me/veille` suit le format de page commun (PRF-09, PRF-10).
 - [DÉCISION — porteur du projet, 2026-12-01] La politique de cloisonnement reste évaluée ligne par ligne sur les grandes listes. Une lecture est retravaillée (requête, index) quand une mesure dépasse sa cible ; changer la politique relève d'ADR-0016.
 
 ## Questions ouvertes
 
-Aucune.
+Aucune : Q-PERF-3 (`explain_change` dans la campagne) est tranchée, voir « Écarts constatés ».
 
 ## Traçabilité
 
 | Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| PERF-01 | PERF-01-S1, PERF-01-S2, PERF-01-S3 | design.md D8, DC-8 ; DF-PERF-1 | 3.6, 3.7 | campagne du 2026-11-19 (S2 constaté : une opération hors cible, code 1 ; S1 non atteint) ; `e2e/performance/mesure.test.mjs` (S2, S3) |
+| PERF-01 | PERF-01-S1, PERF-01-S2, PERF-01-S3 | design.md D8, DC-8 ; DF-PERF-1 | 3.6, 3.7 | campagne du 2026-11-20 (S1 constaté : seize opérations dans la cible, code 0 ; [rapport JSON](/e2e/resultats/performance/rapport-2026-11-20.json)) ; campagne du 2026-11-19 (S2 constaté : une opération hors cible, code 1) ; `e2e/performance/mesure.test.mjs` (S2, S3) |
 | PERF-02 | PERF-02-S1, PERF-02-S2, PERF-02-S3 | design.md D8, DC-8 ; DF-PERF-1 | 3.6, 3.7 | `e2e/performance/mesure.test.mjs` (S1 à S3) ; rapport JSON du 2026-11-19 (`e2e/resultats/performance/rapport-2026-11-19.json`) |
 | PERF-02 (modifiée) | PERF-02-S4 | `2026-11-27-accelerer-requetes-chaudes` D10 | 7.1 | `e2e/performance/mesure.test.mjs` ; campagne du 2026-11-27 (révision `496add9`) : dix-sept opérations dans la cible, code de sortie 0 ; [rapport JSON](/e2e/resultats/performance/rapport-2026-11-27.json) |
 | PERF-03 | S1 à S5 | `2026-11-27-retenir-importer-et-paginer` design.md D6 | 1.1, 4.3, 6.1 à 6.4 | `api/ListesPagineesTest`, `commun/PaginationTest`, `chain/ProfilArtisteTest` |

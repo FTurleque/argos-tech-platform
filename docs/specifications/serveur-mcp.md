@@ -70,6 +70,7 @@ Identiques au portail : l'appelant et ses espaces sont établis par le même `Ca
 
 - Une ligne par appel d'outil dans la table `mcp_appel` (migration V9, module `audit`) : compte ou sujet OIDC, outil, paramètres sérialisés et bornés à 2 000 caractères, durée, issue (`SUCCES`, `PARAMETRES_INVALIDES`, `INTROUVABLE`, `REFUS_ACCES`, `REFUS_LIMITE`, `ERREUR`). Le résultat renvoyé n'y est jamais recopié. Le rôle `argos_app` n'a aucun droit sur cette table.
 - Les refus d'accès, de limite et d'inscription sont aussi inscrits au journal unique des refus `refus_acces` avec la ressource `MCP tools/call <outil>`, sans paramètre (ACC-06).
+- Les lignes de `mcp_appel` sont purgées au bout de 180 jours (`argos.conservation.appels-mcp=P180D`, EXP-17, [exploitation-plateforme](exploitation-plateforme.md)).
 - Aucune donnée métier n'est modifiée.
 
 ## Qualités mesurables
@@ -78,7 +79,7 @@ Identiques au portail : l'appelant et ses espaces sont établis par le même `Ca
 |---|---|---|
 | Limite de débit | 60 requêtes par minute et par utilisateur, `argos.mcp.debit.requetes-par-minute` | [DÉCISION — Q-1] |
 | Longueur maximale d'un texte externe | 2 000 caractères (points de code), `argos.mcp.contenu-externe.longueur-max` | [DÉCISION — Q-2] |
-| Temps de réponse | cible arc42 §8 « API/MCP p95 < 500 ms hors appels externes/IA » ; non mesurée | [QUESTION] |
+| Temps de réponse | cible arc42 §8 « API/MCP p95 < 500 ms hors appels externes/IA » ; sept des huit outils dans la cible à la campagne du 2026-12-01 sur la pile de test locale (p95 de 15,9 à 142 ms, [`rapport-2026-12-01.json`](/e2e/resultats/performance/rapport-2026-12-01.json), [rapport de mesure](../architecture/quality/mesure-performance-api-mcp.md)) ; `explain_change` non mesuré ; rien n'est mesuré sur le NAS | [EXISTANT] |
 
 ## Diagrammes
 
@@ -103,7 +104,7 @@ L'assistant s'appuie sur des faits d'Argos plutôt que sur ses connaissances dat
 
 ## Critères d'acceptation
 
-Scénarios MCP-01-S1 à MCP-07-S1 du changement et MCP-08-S1, MCP-08-S2 d'`isoler-erreurs-aux-frontieres`, couverts par les tests de `argos-server/src/test/java/io/argos/mcp/` ; QS-12 (sécurité) pour l'injection et le cloisonnement.
+Scénarios MCP-01-S1 à MCP-07-S1 du changement et MCP-08-S1, MCP-08-S2 d'`isoler-erreurs-aux-frontieres`, couverts par les tests de `argos-server/src/test/java/io/argos/mcp/` ; l'injection et le cloisonnement par `ContenuExterneMcpTest` et `CloisonnementMcpTest`.
 
 ## Parcours avec un assistant configuré par `.mcp.json`
 
@@ -123,7 +124,7 @@ Résultat du 2026-11-18 : deux exécutions complètes consécutives de `npm --pr
 
 Ce parcours n'appelle ni Claude Code ni aucun modèle ; le constat avec Claude Code réel se fait à la main, sur la même pile :
 
-1. Démarrer la pile du banc et la garder en marche : base `docker compose -f e2e/compose.yaml up -d --wait`, puis, dans un autre terminal, le serveur avec les variables de `e2e/playwright.config.ts` (`_DEV_QUARKUS_DATASOURCE_JDBC_URL=jdbc:postgresql://localhost:55432/argos`, `QUARKUS_HTTP_PORT=8090` et les cadences de collecte à `off`) : `mvn -f argos-server/pom.xml quarkus:dev`. `npm --prefix e2e run test:seul -- --project=mcp` réutilise ce serveur et injecte l'avis de test ; la pile reste en marche après le parcours.
+1. Démarrer la pile du banc et la garder en marche : base `docker compose -f e2e/compose.yaml up -d --wait`, puis, dans un autre terminal, le serveur `mvn -f argos-server/pom.xml quarkus:dev` avec les variables que `e2e/playwright.config.ts` lui donne : celles d'`ENVIRONNEMENT_SERVEUR` (`e2e/support/pile.mjs`), les identifiants de la base de test (`e2e/support/base-e2e.mjs`), `_DEV_QUARKUS_DATASOURCE_JDBC_URL=jdbc:postgresql://localhost:55432/argos` et `QUARKUS_HTTP_PORT=8090`. `ARGOS_E2E_REUTILISER=1 npm --prefix e2e run test:seul -- --project=mcp` réutilise ce serveur et injecte l'avis de test ; sans cette variable, le port 8090 occupé fait échouer le lancement. La pile reste en marche après le parcours.
 2. Obtenir un jeton d'`oscar` (mot de passe `oscar`) par le flux d'appareil :
 
    ```bash
@@ -160,7 +161,6 @@ Le jeton d'accès du royaume de test expire vite : en redemander un si `/mcp` si
 ## Écarts constatés
 
 - La liste complète des huit outils figure dans le dossier de proposition v2.4 (§8.7, hors dépôt) ; baseline v2.3 n'en cite que deux.
-- La durée de conservation du journal `mcp_appel` n'est fixée par aucune source.
 - L'extension `quarkus-mcp-server` (version : propriété `quarkus-mcp-server.version` de `argos-server/pom.xml`) offre la clé `quarkus.mcp.server.supported-protocol-versions` pour restreindre les versions de protocole ; Argos ne la renseigne pas, toutes les versions implémentées sont donc actives. Le serveur annonce par `server/discover` les versions 2026-07-28 à 2024-11-05 et répond à un `initialize` en version 2025-06-18 en ouvrant une session (`Mcp-Session-Id`) ; chaque requête reste authentifiée par son jeton porteur (401 sans jeton, session présentée ou non). Vérifié par `ContratOutilsMcpTest.initializeAncienneVersionOuvreUneSessionSansRemplacerLeJeton` et `e2e/mcp/parcours-mcp.spec.ts`. Le transport n'est donc sans état que pour les clients en version 2026-07-28 ; les versions antérieures restent acceptées ([DÉCISION] du 2026-11-18, ci-dessus), pour ne pas empêcher la connexion d'un assistant limité aux versions avec session.
 
 ## Questions ouvertes

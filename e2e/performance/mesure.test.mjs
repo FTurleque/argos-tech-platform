@@ -91,7 +91,8 @@ test('opérations : consultations REST et huit outils MCP moins explain_change, 
   assert.ok(rest.some((operation) => operation.chemin === `/api/v1/impacts/${CONTEXTE.impact}`))
   assert.ok(!rest.some((operation) => /synchronizations|veille-web/.test(operation.chemin)),
     'aucune opération qui joint une source externe')
-  assert.ok(OPERATIONS_EXCLUES.some((exclue) => exclue.id.includes('explain_change') && /IA/.test(exclue.motif)))
+  assert.equal(OPERATIONS_EXCLUES.find((exclue) => exclue.id === 'MCP explain_change')?.motif,
+    'consultation sans IA que la campagne ne mesure pas encore')
   assert.ok(OPERATIONS_EXCLUES.some((exclue) => exclue.id.includes('synchronizations')))
   assert.ok(OPERATIONS_EXCLUES.every((exclue) => exclue.motif.length > 0))
   const petitEspace = rest.find((operation) => operation.id === 'GET /api/v1/me/veille (petit espace)')

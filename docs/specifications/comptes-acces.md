@@ -44,7 +44,7 @@ Exclus :
 
 Royaume Keycloak `argos` configuré, inscription libre désactivée ; `ARGOS_OIDC_URL` renseignée (ADR-0026, ADR-0027). Premier administrateur plateforme désigné par `ARGOS_ADMIN_EMAIL`.
 
-[PROPOSITION — `rendre-portail-deployable`] Côté clients : l'IHM lit l'émetteur public et le client public dans la réponse de `GET /api/v1/system/info` (`oidcIssuer`, `oidcClientId`), réglés par `ARGOS_OIDC_ISSUER_PUBLIC` (par défaut `ARGOS_OIDC_URL`) et `argos.ui.oidc.client-id` (`argos-ui`) ; le desktop lit l'émetteur de son emballage ou de `ARGOS_OIDC_URL` (défaut `http://localhost:8180/realms/argos`). Client `argos-ui` du royaume livré : adresse de retour `<ARGOS_PUBLIC_URL>/`, origines web `<ARGOS_PUBLIC_URL>` et `app://argos`, redirection `http://127.0.0.1/argos/retour` (port libre), fin de session `<ARGOS_PUBLIC_URL>/`, PKCE S256 obligatoire, aucun joker.
+[PROPOSITION — `rendre-portail-deployable`] Côté clients : l'IHM lit l'émetteur public et le client public dans la réponse de `GET /api/v1/system/info` (`oidcIssuer`, `oidcClientId`), réglés par `ARGOS_OIDC_ISSUER_PUBLIC` (par défaut `ARGOS_OIDC_URL`) et `argos.ui.oidc.client-id` (`argos-ui`) ; le desktop résout l'émetteur à l'exécution, dans cet ordre : variable `ARGOS_OIDC_URL` du poste, valeur de son emballage, réglage conservé sur le poste (`reglages-poste.json`), défaut `http://localhost:8180/realms/argos` (ADR-0047, Accepté ; `argos-desktop/src/reglages-emballes.js`). Client `argos-ui` du royaume livré : adresse de retour `<ARGOS_PUBLIC_URL>/`, origines web `<ARGOS_PUBLIC_URL>` et `app://argos`, redirection `http://127.0.0.1/argos/retour` (port libre), fin de session `<ARGOS_PUBLIC_URL>/`, PKCE S256 obligatoire, aucun joker.
 
 ## Entrées, sorties et validations
 
@@ -66,8 +66,8 @@ API : `/api/v1/moi`, `/api/v1/espaces`, `/api/v1/espaces/{espaceId}/membres`, `/
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
 | Authentification obligatoire | ACC-01 | ADR-0008, ADR-0027 (Accepté) | [PROPOSITION] — implémentée |
-| Création du compte à la première connexion | ACC-02 | ADR-0025 (Accepté) | [PROPOSITION] — implémentée |
-| Inscription sur invitation : compte créé seulement pour un e-mail vérifié destinataire d'une invitation en attente, ou pour l'administrateur plateforme initial | ACC-02 | Q-2 (2026-11-16) | [DÉCISION] — implémentée |
+| Création du compte à la première connexion, quand l'inscription est admise | ACC-02 | ADR-0025 (Accepté) | [PROPOSITION] — implémentée |
+| Inscription sur invitation : compte créé seulement pour un e-mail vérifié destinataire d'une invitation en attente, ou pour l'administrateur plateforme initial (`ARGOS_ADMIN_EMAIL`) ; toute autre personne authentifiée reçoit 403 `INSCRIPTION_SUR_INVITATION` sans compte. La valeur `ouverte` d'`argos.comptes.inscription` (défaut `invitation`) crée le compte de toute personne authentifiée | ACC-02 | Q-2 (2026-11-16) ; Q-9 (2026-12-05) | [DÉCISION] — implémentée (`workspace/ComptesService`) ; le mode `invitation` est vérifié par `api/comptes/PremiereConnexionTest`, aucun test ne couvre `ouverte` |
 | Profil de veille `developpeur` activé à la création du compte | ACC-02, PRF-01 | Q-3 (2026-11-16) | [DÉCISION] — implémentée : l'événement `CompteCree` active le profil dans les préférences du compte (`io.argos.api.preference.ActivationProfilParDefaut`) |
 | Espaces et rôles ; un espace garde au moins un administrateur, y compris en cas de changements concurrents (verrou de la ligne de l'espace) | ACC-03 | ADR-0016 | [PROPOSITION] — implémentée |
 | Cloisonnement par espace, dans le service et par la RLS | ACC-04 | ADR-0016 | [PROPOSITION] — implémentée |
@@ -212,10 +212,11 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | Q-2 | L'inscription est-elle ouverte à tous ou sur invitation au démarrage ? | répondue le 2026-11-16 : sur invitation [DÉCISION] | porteur du projet |
 | Q-3 | Quel profil de veille est activé à la création d'un compte (PRF-01 impose au moins un profil) ? | répondue le 2026-11-16 : profil `developpeur` [DÉCISION] | Product Owner |
 | Q-4 | Un accès refusé à une ressource d'un autre espace répond-il « interdit » ou « introuvable » ? | répondue le 2026-11-16 : « introuvable » (HTTP 404), qui ne révèle pas l'existence de la ressource [DÉCISION] | architecte / sécurité |
-| Q-5 | Le client desktop doit-il conserver la session entre deux lancements (jeton de renouvellement chiffré par `safeStorage`) ? | ouverte : mémoire seule en [PROPOSITION] (ADR-0033) ; Q-1 de `connecter-ihm-oidc` | porteur du projet / sécurité |
+| Q-5 | Le client desktop doit-il conserver la session entre deux lancements (jeton de renouvellement chiffré par `safeStorage`) ? | ouverte pour une persistance : les jetons sont en mémoire seulement, décision d'ADR-0033 (Accepté), qui laisse une persistance à décider ; Q-1 de `connecter-ihm-oidc` | porteur du projet / sécurité |
 | Q-6 | Quelles redirections et origines du client `argos-ui` déclarer dans le royaume de production ? | répondue pour le royaume livré : l'adresse publique d'Argos (`ARGOS_PUBLIC_URL`), exacte et sans joker (ACC-11, ACC-13) ; à régler à l'import ou dans la console | porteur du projet |
 | Q-7 | Reformuler ACC-01 (« seuls l'état de santé et l'identité du serveur restent publics ») à l'archivage pour renvoyer à ACC-12 ? | ouverte | porteur du projet |
 | Q-8 | OTP obligatoire pour l'administrateur plateforme (AUD-SEC-29, « envisager ») ? | ouverte : hors du changement `rendre-portail-deployable` | porteur du projet |
+| Q-9 | La condition d'admission figure-t-elle dans ACC-02 et ACC-02-S1 de la spec de référence ? | répondue le 2026-12-05 : oui, le compte est créé quand le mode d'inscription l'admet ou pour l'administrateur plateforme initial [DÉCISION] | porteur du projet |
 
 ## Traçabilité
 
