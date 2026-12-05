@@ -130,18 +130,16 @@ public class CollecteOpportunites {
     }
 
     /**
-     * Frontière d'erreur d'une source (arc42 §8.5) : une erreur imprévue est journalisée avec sa cause, la source passe
-     * {@code EN_ERREUR} comme après une panne d'accès aux données, puis l'erreur est retenue.
+     * Frontière d'erreur d'une source (arc42 §8.5), hors transaction propre : la source n'ouvre ni ne valide elle-même
+     * de transaction. Une panne d'accès aux données est journalisée avec sa cause, une erreur imprévue l'est aussi et
+     * retenue ; dans les deux cas la source passe {@code EN_ERREUR} avec le motif générique.
      */
     private Rapport collecterOuMarquer(SourceProfil source, Instant maintenant, ErreursImprevues imprevues) {
-        try {
-            return collecter(source, maintenant);
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "collecte de la source %s interrompue par une erreur imprévue", source.id());
-            imprevues.retenir(imprevue);
-            marquerInterrompue(source.id(), maintenant);
-            return new Rapport(source.id(), SourceProfil.EN_ERREUR, 0, 0, MOTIF_ERREUR_INTERNE);
-        }
+        return imprevues.isolerHorsTransactionAvecRepli(LOG, "collecte de la source " + source.id(),
+                () -> collecter(source, maintenant), erreur -> {
+                    marquerInterrompue(source.id(), maintenant);
+                    return new Rapport(source.id(), SourceProfil.EN_ERREUR, 0, 0, MOTIF_ERREUR_INTERNE);
+                });
     }
 
     /** Passe la source {@code EN_ERREUR} ; une panne d'accès aux données de cette écriture est journalisée à son tour. */
