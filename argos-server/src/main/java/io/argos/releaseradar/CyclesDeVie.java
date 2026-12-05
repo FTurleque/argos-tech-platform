@@ -32,6 +32,9 @@ public class CyclesDeVie {
 
     private static final Logger LOG = Logger.getLogger(CyclesDeVie.class);
 
+    /** État d'un produit dont la dernière synchronisation a échoué. */
+    private static final String EN_ERREUR = "EN_ERREUR";
+
     /** Longueur maximale du motif d'un échec de synchronisation. */
     private static final int MOTIF_MAX = 1000;
 
@@ -47,36 +50,36 @@ public class CyclesDeVie {
     ClientEndoflife client;
 
     /**
-     * Synchronise chaque produit ; un échec n'interrompt pas les autres. Une erreur imprévue sur un produit est
-     * journalisée avec sa cause et le produit passe {@code EN_ERREUR} ; une fois tous les produits traités, la première
-     * erreur imprévue est relancée (frontière d'erreur, arc42 §8.5).
+     * Synchronise chaque produit ; un échec n'interrompt pas les autres. Une panne d'accès aux données ou de transaction
+     * sur un produit est journalisée avec sa cause, une erreur imprévue l'est aussi et retenue ; dans les deux cas le
+     * produit passe {@code EN_ERREUR}. Une fois tous les produits traités, la première erreur imprévue est relancée
+     * (frontière d'erreur, arc42 §8.5).
      */
     public Map<String, String> synchroniser(Collection<String> produits, Instant maintenant) {
         Map<String, String> etats = new LinkedHashMap<>();
         ErreursImprevues imprevues = new ErreursImprevues();
         for (String produit : produits) {
-            try {
-                List<ClientEndoflife.Cycle> cycles = client.cycles(produit);
-                remplacer(produit, cycles, maintenant);
-                etats.put(produit, "A_JOUR");
-            } catch (ClientEndoflife.SourceIndisponible erreur) {
-                LOG.warnf(erreur, "synchronisation endoflife.date du produit %s en échec : %s", produit, erreur.getMessage());
-                echecOuJournaliser(produit, erreur.getMessage(), maintenant);
-                etats.put(produit, "EN_ERREUR");
-            } catch (ErreurBase erreur) {
-                // Panne d'accès aux données : le produit passe en erreur, les autres continuent.
-                LOG.errorf(erreur, "synchronisation du produit %s interrompue", produit);
-                echecOuJournaliser(produit, "erreur interne de synchronisation", maintenant);
-                etats.put(produit, "EN_ERREUR");
-            } catch (RuntimeException imprevue) {
-                LOG.errorf(imprevue, "synchronisation du produit %s interrompue par une erreur imprévue", produit);
-                echecOuJournaliser(produit, "erreur interne de synchronisation", maintenant);
-                etats.put(produit, "EN_ERREUR");
-                imprevues.retenir(imprevue);
-            }
+            // Le remplacement valide sa propre transaction : la panne de transaction est prévue, comme celle de la base.
+            etats.put(produit, imprevues.isolerAvecRepli(LOG, "synchronisation du produit " + produit,
+                    () -> synchroniserProduit(produit, maintenant), erreur -> {
+                        echecOuJournaliser(produit, "erreur interne de synchronisation", maintenant);
+                        return EN_ERREUR;
+                    }));
         }
         imprevues.relancer();
         return etats;
+    }
+
+    /** Synchronise un produit ; la source indisponible le passe {@code EN_ERREUR} avec son motif. */
+    private String synchroniserProduit(String produit, Instant maintenant) {
+        try {
+            remplacer(produit, client.cycles(produit), maintenant);
+            return "A_JOUR";
+        } catch (ClientEndoflife.SourceIndisponible erreur) {
+            LOG.warnf(erreur, "synchronisation endoflife.date du produit %s en échec : %s", produit, erreur.getMessage());
+            echecOuJournaliser(produit, erreur.getMessage(), maintenant);
+            return EN_ERREUR;
+        }
     }
 
     /** Enregistre l'échec ; une panne d'accès aux données est journalisée et n'interrompt pas les autres produits. */

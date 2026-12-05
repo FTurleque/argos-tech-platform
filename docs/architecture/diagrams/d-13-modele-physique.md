@@ -1,6 +1,6 @@
 # D-13 — Modèle physique
 
-Modèle physique de la base PostgreSQL d'Argos tel que le produisent les migrations Flyway `V1__socle.sql` à `V28__recherche_bornee.sql`, puis `V30__files_enrichissement_et_correlation.sql`, `V31__index_purges_conservation.sql`, `V33__vues_publiees_lectures_etrangeres.sql`, `V34__index_avis_impactants.sql` et `V37__texte_reduit_des_avis.sql` (V21, V27 et V34 n'ajoutent ou ne retirent que des index, V31 des index et la vue `impact_version_citee_public`, V33 des vues publiées de lecture, V22 que des rôles, des droits, des politiques et la fonction `argos_hors_contexte_utilisateur`, V24 que des droits et une politique, V23 la vue `compte_nom_public`, V28 une fonction de recherche, V37 la colonne `signal.summary_reduit` et un index partiel) ([`argos-server/src/main/resources/db/migration/`](/argos-server/src/main/resources/db/migration/)). Chaque entité porte ses clés et ses colonnes significatives ; la définition complète (types exacts, contraintes `CHECK`, index, fonctions, politiques RLS) reste celle des migrations. Le modèle métier conceptuel est D-05 (arc42 [§5.7](../arc42/05-vue-blocs.md)).
+Modèle physique de la base PostgreSQL d'Argos tel que le produisent les migrations Flyway `V1__socle.sql` à `V28__recherche_bornee.sql`, puis `V30__files_enrichissement_et_correlation.sql`, `V31__index_purges_conservation.sql`, `V33__vues_publiees_lectures_etrangeres.sql`, `V34__index_avis_impactants.sql`, `V35__index_cles_etrangeres_purgees.sql`, `V36__correlation_abandonnee.sql` et `V37__texte_reduit_des_avis.sql` (V21, V27, V34 et V35 n'ajoutent ou ne retirent que des index, V31 des index et la vue `impact_version_citee_public`, V33 des vues publiées de lecture, V22 que des rôles, des droits, des politiques et la fonction `argos_hors_contexte_utilisateur`, V24 que des droits et une politique, V23 la vue `compte_nom_public`, V28 une fonction de recherche, V36 la colonne `abandonne_le` de `correlation_attente` et son index partiel, V37 la colonne `signal.summary_reduit` et un index partiel) ([`argos-server/src/main/resources/db/migration/`](/argos-server/src/main/resources/db/migration/)). Chaque entité porte ses clés et ses colonnes significatives ; la définition complète (types exacts, contraintes `CHECK`, index, fonctions, politiques RLS) reste celle des migrations. Le modèle métier conceptuel est D-05 (arc42 [§5.7](../arc42/05-vue-blocs.md)).
 
 Conventions : `PK` clé primaire, `FK` clé étrangère, `UK` unicité ; un type suffixé `_arr` est un tableau PostgreSQL (`varchar(64)[]`, `integer[]`). Une ligne pointillée relie deux tables par une référence logique, sans clé étrangère. Les entités d'un autre bloc (`compte`, `espace`, `project`, `component`, `signal`) n'y sont répétées qu'avec leur clé.
 
@@ -176,6 +176,7 @@ erDiagram
         integer tentatives
         timestamptz prochain_essai_le
         text derniere_erreur "1 000 caractères au plus"
+        timestamptz abandonne_le "V36, nul si actif"
     }
     espace {
         uuid id PK

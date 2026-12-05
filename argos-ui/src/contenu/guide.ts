@@ -1,0 +1,139 @@
+// Guide d'utilisation (APR-02), livré avec l'IHM : une rubrique par entrée de la navigation principale, dans l'ordre
+// du menu. Texte seul, sans ressource extérieure ni mise en forme à interpréter. tests/vues/a-propos-desktop.spec.ts
+// exige la même liste d'entrées que la navigation.
+
+/** Public auquel une entrée de menu est réservée. */
+export type Reserve = 'DESKTOP' | 'ADMINISTRATEUR'
+
+export interface RubriqueGuide {
+  /** Libellé de l'entrée de navigation. */
+  readonly menu: string
+  readonly adresse: string
+  readonly reserve: Reserve | null
+  readonly paragraphes: readonly string[]
+}
+
+export const LIBELLES_RESERVE: Readonly<Record<Reserve, string>> = {
+  DESKTOP: 'Application desktop seulement',
+  ADMINISTRATEUR: 'Administrateur de la plateforme seulement',
+}
+
+export const INTRODUCTION_GUIDE =
+  'Toutes les pages sauf « À propos » demandent une connexion (« Se connecter »). Elle se fait auprès du fournisseur ' +
+  'd’identité : ARGOS ne vous demande jamais votre mot de passe lui-même.'
+
+export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
+  {
+    menu: 'Ma veille',
+    adresse: '/veille',
+    reserve: null,
+    paragraphes: [
+      'Les éléments de vos profils actifs et de vos abonnements personnels, chacun une seule fois, dans la limite de ' +
+        'vos droits. En tête : vos profils actifs et le nombre d’éléments. Le sommaire compte toute la veille par ' +
+        'rubrique. Un avis retenu seulement par un abonnement n’a pas de rubrique : il compte dans le total, pas dans ' +
+        'le sommaire.',
+      'Chaque élément donne son type, sa gravité quand elle est connue, les projets concernés, le geste à faire quand ' +
+        'il est connu et sa source. « À savoir » reprend les faits publiés par la source ; « Lire la suite » affiche ' +
+        'l’extrait en entier.',
+      'Quand la source donne une adresse, son nom ouvre la page d’origine dans une nouvelle fenêtre. « Page ' +
+        'précédente » et « Page suivante » parcourent la veille.',
+    ],
+  },
+  {
+    menu: 'Abonnements',
+    adresse: '/abonnements',
+    reserve: null,
+    paragraphes: [
+      'La liste de vos abonnements, avec leurs critères et leur état : actif ou suspendu.',
+      '« Suspendre » arrête les notifications en gardant les critères, « Réactiver » les reprend. « Supprimer » est ' +
+        'définitif et se confirme dans la page. Un abonnement d’équipe s’affiche sans action. L’application ne propose ' +
+        'pas de créer un abonnement.',
+    ],
+  },
+  {
+    menu: 'Recherche',
+    adresse: '/recherche',
+    reserve: null,
+    paragraphes: [
+      'Cherche dans votre veille par mots ("expression exacte", or, -exclusion), période, gravité minimale, ' +
+        'technologies, type de contenu et projets.',
+      '« Enregistrer la recherche » garde les mots et les filtres sous un nom dans « Mes vues », pour les rappeler ou ' +
+        'les supprimer. « Effacer les filtres » vide le formulaire.',
+    ],
+  },
+  {
+    menu: 'Inventaire',
+    adresse: '/inventaire',
+    reserve: null,
+    paragraphes: [
+      'Ce qu’utilise un projet : inventaire de référence, dépôts et dernier import de chacun, composants inventoriés, ' +
+        'et composants écartés faute d’identifiant de paquet.',
+      'Selon vos droits : créer un projet, rattacher ou détacher un dépôt, importer un inventaire (SBOM CycloneDX ou ' +
+        'manifestes de dépendances), relancer l’import et suivre l’activité du projet.',
+      '« Radar des espaces » ouvre, pour chacun de vos espaces, ses échéances, ses dettes de version, son référentiel ' +
+        'des standards et les suggestions en attente.',
+    ],
+  },
+  {
+    menu: 'Profil',
+    adresse: '/profil',
+    reserve: null,
+    paragraphes: [
+      'Choisissez vos profils de veille : ils décident de ce qu’ARGOS surveille pour vous, sans changer vos droits. ' +
+        'Le choix est enregistré sur le serveur.',
+      'Quand le profil artiste est actif, la page propose aussi vos disciplines et territoires suivis, puis les ' +
+        'opportunités rapprochées avec leur résumé et leur texte officiel. ARGOS ne se prononce pas sur votre ' +
+        'éligibilité.',
+    ],
+  },
+  {
+    menu: 'Mise en page',
+    adresse: '/affichage',
+    reserve: null,
+    paragraphes: [
+      'Choisissez la présentation de votre veille, avec un aperçu sur des données d’exemple : classique, journal, ' +
+        'fantaisie ou gazette. La présentation change, jamais le contenu.',
+      'Le choix vaut pour le portail web comme pour l’application desktop.',
+    ],
+  },
+  {
+    menu: 'Alertes',
+    adresse: '/alertes',
+    reserve: 'DESKTOP',
+    paragraphes: [
+      'Les alertes reçues par ce poste. Un clic sur une notification ouvre l’alerte : projets concernés, sources et, ' +
+        'le cas échéant, un résumé marqué comme produit par l’IA, à vérifier sur les sources.',
+      'Sous chaque signal : l’état de traitement des impacts, leur historique et les changements d’état que vos droits ' +
+        'permettent.',
+    ],
+  },
+  {
+    menu: 'Poste',
+    adresse: '/poste',
+    reserve: 'DESKTOP',
+    paragraphes: [
+      'Les réglages de ce poste : notifications et démarrage avec la session (indisponible sous Linux).',
+      'Fermer la fenêtre ne quitte pas ARGOS : l’application reste dans la zone de notification pour recevoir les ' +
+        'alertes. Pour la quitter, choisissez « Quitter ARGOS » dans le menu de la zone de notification.',
+    ],
+  },
+  {
+    menu: 'Intégrité',
+    adresse: '/exploitation/integrite',
+    reserve: 'ADMINISTRATEUR',
+    paragraphes: [
+      'Contrôle que chaque impact a un avis, un projet, un composant tant qu’il est actif, une méthode et une ' +
+        'provenance. Le contrôle s’exécute à l’ouverture et avec « Relancer le contrôle ».',
+    ],
+  },
+  {
+    menu: 'À propos',
+    adresse: '/a-propos',
+    reserve: null,
+    paragraphes: [
+      'L’état de la connexion au serveur, les versions installées, ce guide et la présentation d’ARGOS. La page se lit ' +
+        'sans être connecté.',
+      '« Tester une notification » vérifie que votre appareil affiche les notifications.',
+    ],
+  },
+]

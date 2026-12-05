@@ -7,11 +7,13 @@
 // Sous chaque signal, les impacts visibles de l'utilisateur avec leur état de traitement, leur historique et les
 // transitions qu'il peut demander (COR-09, COR-10, COR-12 ; changement automatiser-chaine-veille, tâche 3.5). Une
 // alerte `ANNULEE` (impacts écartés ou résolus avant la remise, ALR-07) reste listée avec cette mention.
-import { computed, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { ApiError, fetchAlerte, fetchAlertesPoste, type AlerteVue } from '../api/client'
 import { STATUT_INTROUVABLE, STATUT_NON_AUTHENTIFIE } from '../api/statuts-http'
 import { estUuid } from '../api/recherche-criteres'
+import { messageEchec } from '../contenu/alimentation'
+import { suiteDeLectures } from '../contenu/lectures'
 import { urlSure } from '../contenu/liens'
 import { alerteConsultee } from '../contenu/suivi-poste'
 import { entree, libelleVecteurCvss } from '../contenu/veille-profils'
@@ -28,9 +30,11 @@ const GRAVITES: Record<string, string> = {
 
 const route = useRoute()
 const id = computed(() => (typeof route.params.id === 'string' ? route.params.id : null))
-const liste = ref<AlerteVue[]>([])
+/** `null` tant que la liste n'est pas lue : elle n'est dite vide qu'après la réponse du serveur. */
+const liste = ref<AlerteVue[] | null>(null)
 const alerte = ref<AlerteVue | null>(null)
 const erreur = ref('')
+const ouvrirLecture = suiteDeLectures()
 // Résumé IA du détail : toujours avec sa mention et après les sources sur lesquelles il s'appuie (IAG-05).
 const resumeIa = computed(() => resumeIaAffiche(alerte.value?.contenu))
 
@@ -45,32 +49,41 @@ function date(iso: string | null): string {
 function message(echec: unknown): string {
   if (echec instanceof ApiError && echec.status === STATUT_NON_AUTHENTIFIE) return 'Connectez-vous pour consulter vos alertes.'
   if (echec instanceof ApiError && echec.status === STATUT_INTROUVABLE) return 'Alerte introuvable.'
-  return echec instanceof ApiError ? echec.message : 'Erreur inattendue'
+  return messageEchec(echec)
 }
 
 async function charger(): Promise<void> {
+  const estDerniere = ouvrirLecture()
+  const demandee = id.value
   erreur.value = ''
+  // Seul ce qui répond à l'adresse demandée s'affiche : rien de la lecture précédente ne reste pendant celle-ci.
+  alerte.value = null
+  liste.value = null
   try {
-    if (id.value) {
-      alerte.value = await fetchAlerte(id.value)
-      alerteConsultee(id.value)
+    if (demandee) {
+      const lue = await fetchAlerte(demandee)
+      if (!estDerniere()) return
+      alerte.value = lue
+      alerteConsultee(demandee)
     } else {
-      alerte.value = null
-      liste.value = await fetchAlertesPoste()
+      const lues = await fetchAlertesPoste()
+      if (estDerniere()) liste.value = lues
     }
   } catch (echec) {
-    erreur.value = message(echec)
+    if (estDerniere()) erreur.value = message(echec)
   }
 }
 
 watch(id, charger, { immediate: true })
+// La vue quittée n'affiche plus rien : la lecture en cours est dépassée.
+onBeforeUnmount(ouvrirLecture)
 </script>
 
 <template>
   <section class="card">
     <template v-if="id">
       <p><RouterLink to="/alertes">← Toutes les alertes</RouterLink></p>
-      <p v-if="erreur" class="status status-down">{{ erreur }}</p>
+      <p v-if="erreur" class="status status-down" role="alert">{{ erreur }}</p>
       <article v-else-if="alerte">
         <h1>{{ alerte.titre }}</h1>
         <p class="muted">Gravité {{ gravite(alerte.gravite) }} · {{ date(alerte.creeLe) }}</p>
@@ -102,10 +115,12 @@ watch(id, charger, { immediate: true })
           <p>{{ resumeIa.texte }}</p>
         </div>
       </article>
+      <output v-else class="muted">Chargement de l’alerte…</output>
     </template>
     <template v-else>
       <h1>Alertes du poste</h1>
-      <p v-if="erreur" class="status status-down">{{ erreur }}</p>
+      <p v-if="erreur" class="status status-down" role="alert">{{ erreur }}</p>
+      <output v-else-if="!liste" class="muted">Chargement de vos alertes…</output>
       <p v-else-if="liste.length === 0" class="muted">Aucune alerte.</p>
       <ul v-else>
         <li v-for="alerteListee in liste" :key="alerteListee.id">

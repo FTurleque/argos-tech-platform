@@ -166,14 +166,9 @@ test('module API de la veille : appels par appelerApi, points d’accès existan
 
 test('écrans : routes, lien de navigation, aucun v-html, « Ma veille » dans la mise en page choisie', () => {
   assert.deepEqual(route('veille'), { path: '/veille', name: 'veille', composant: 'VeilleView', publique: false })
-  assert.deepEqual(route('profils-veille'), {
-    path: '/veille/profils',
-    name: 'profils-veille',
-    composant: 'ProfilsVeilleView',
-    publique: false,
-  })
+  assert.deepEqual(route('profil'), { path: '/profil', name: 'profil', composant: 'ProfilView', publique: false })
   assert.match(source('../src/App.vue'), /<RouterLink to="\/veille">Ma veille<\/RouterLink>/)
-  for (const fichier of ['../src/views/VeilleView.vue', '../src/views/ProfilsVeilleView.vue']) {
+  for (const fichier of ['../src/views/VeilleView.vue', '../src/views/ProfilView.vue', '../src/views/profil/ChoixProfils.vue']) {
     const vue = source(fichier)
     assert.doesNotMatch(vue, /v-html/, fichier)
     assert.doesNotMatch(vue, /\bfetch\s*\(/, fichier)
@@ -187,7 +182,7 @@ test('écrans : routes, lien de navigation, aucun v-html, « Ma veille » dans l
   assert.match(veille, /veilleAffichee\(/)
   assert.doesNotMatch(veille, /:href=/)
   assert.match(veille, /role="alert"/)
-  const profils = source('../src/views/ProfilsVeilleView.vue')
+  const profils = source('../src/views/profil/ChoixProfils.vue')
   assert.match(profils, /:aria-pressed=/)
   assert.match(profils, /aria-live="polite"/)
   assert.doesNotMatch(profils, /length\s*===\s*1/, 'aucune règle « au moins un profil » dans l’IHM')

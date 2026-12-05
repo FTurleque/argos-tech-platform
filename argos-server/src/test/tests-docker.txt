@@ -54,6 +54,7 @@ io/argos/api/veille/VeilleProfilsTest.java
 io/argos/api/veille/VeilleRequetesConstantesTest.java
 io/argos/api/veille/VeilleTotalExactTest.java
 io/argos/architecture/ConservationCompleteTest.java
+io/argos/architecture/IndexClesEtrangeresPurgeesTest.java
 io/argos/artefact/ArtefactEmpaqueteIT.java
 io/argos/audit/JournauxAuditTest.java
 io/argos/chain/BornesImportsTest.java

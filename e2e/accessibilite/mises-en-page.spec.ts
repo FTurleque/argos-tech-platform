@@ -3,7 +3,7 @@
 // 2.4.3, 2.4.7). Complète les contrôles du HTML et des palettes exécutés par « npm --prefix argos-ui test ».
 // Aucune requête ne quitte le poste : toute requête vers un autre hôte que 127.0.0.1 fait échouer le test,
 // ce qui prouve aussi qu'aucune police n'est chargée depuis un service externe.
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { etatFocus, MISE_EN_PAGE, mesurerContrastes } from '../support/mesures'
 
 const MISES_EN_PAGE = ['classique', 'journal', 'fantaisie', 'gazette'] as const
@@ -17,6 +17,15 @@ const LOCAUX = new Set(['127.0.0.1', 'localhost', '[::1]'])
 
 /** Largeurs éprouvées pour la tenue du texte : téléphone étroit, tablette, portable, grand écran. */
 const LARGEURS_DE_LECTURE = [320, 768, 1280, 1920] as const
+
+/** Largeurs où se vérifie le nombre d'éléments par ligne (AFF-08). */
+const LARGEURS_DE_RANGEMENT = [768, 1280, 1920, 2560] as const
+
+/** Plus grand nombre d'éléments de veille admis sur une ligne (AFF-08). */
+const ELEMENTS_PAR_LIGNE_AU_PLUS = 3
+
+/** Lignes d'un extrait de source replié (AFF-09). */
+const LIGNES_D_EXTRAIT = 4
 
 /** Débord toléré, en pixels : arrondis et légère inclinaison des vignettes de « fantaisie ». */
 const DEBORD_TOLERE = 4
@@ -62,12 +71,37 @@ async function bordsGauches(page: Page): Promise<number[]> {
   )
 }
 
+/** Nombre d'éléments de la ligne la plus remplie. La position de grille ignore l'inclinaison des vignettes. */
+async function elementsDeLaLigneLaPlusRemplie(page: Page): Promise<number> {
+  return page.locator('[data-mise-en-page] [data-element]').evaluateAll((articles) => {
+    const lignes = new Map<number, number>()
+    for (const article of articles) {
+      const haut = article.closest('li')!.offsetTop
+      lignes.set(haut, (lignes.get(haut) ?? 0) + 1)
+    }
+    return Math.max(...lignes.values())
+  })
+}
+
+/** Nombre de lignes de texte visibles dans un bloc : celles qui tiennent entre ses bords. */
+async function lignesVisibles(bloc: Locator): Promise<number> {
+  return bloc.evaluate((element) => {
+    const portee = document.createRange()
+    portee.selectNodeContents(element)
+    const bas = element.getBoundingClientRect().bottom
+    const hauts = [...portee.getClientRects()]
+      .filter((ligne) => ligne.bottom <= bas + 1)
+      .map((ligne) => Math.round(ligne.top))
+    return new Set(hauts).size
+  })
+}
+
 /** Tabule dans la zone mise en page, contrôle chaque contour de focus et rend les liens atteints. */
 async function liensAtteintsAuClavier(page: Page, tabulationsMax: number): Promise<string[]> {
   const parcourus: string[] = []
   for (let tabulation = 0; tabulation < tabulationsMax; tabulation++) {
     await page.keyboard.press('Tab')
-    const etat = await page.evaluate(etatFocus, MISE_EN_PAGE)
+    const etat = await etatFocus(page, MISE_EN_PAGE)
     const focus = etat?.dansZone ? etat : null
     if (!focus) break
     parcourus.push(focus.href ?? '')
@@ -95,7 +129,7 @@ function eprouverRenduEtClavier(id: (typeof MISES_EN_PAGE)[number]): void {
 
   test('RGAA 3.2 : contraste de chaque texte rendu (4,5:1, ou 3:1 au-delà de 24 px ou 18,66 px gras)', async ({ page }) => {
     await ouvrir(page, id)
-    const mesures = await page.evaluate(mesurerContrastes, MISE_EN_PAGE)
+    const mesures = await mesurerContrastes(page, MISE_EN_PAGE)
     expect(mesures.length).toBeGreaterThan(30)
     const ecarts = mesures.filter((mesure) => mesure.rapport < mesure.seuil)
     expect(ecarts, JSON.stringify(ecarts, null, 1)).toEqual([])
@@ -142,12 +176,48 @@ function eprouverLargeurs(id: (typeof MISES_EN_PAGE)[number]): void {
     expect(new Set(gauches).size, `positions horizontales : ${gauches.join(', ')}`).toBeGreaterThan(1)
   })
 
+  test('AFF-08-S1 : au plus trois éléments par ligne, quelle que soit la largeur', async ({ page }) => {
+    for (const largeur of LARGEURS_DE_RANGEMENT) {
+      await page.setViewportSize({ width: largeur, height: 1050 })
+      await ouvrir(page, id, '&jeu=double')
+      await expect(page.locator('[data-mise-en-page] [data-element]')).toHaveCount(12)
+      expect(await elementsDeLaLigneLaPlusRemplie(page), `éléments par ligne à ${largeur} px`)
+        .toBeLessThanOrEqual(ELEMENTS_PAR_LIGNE_AU_PLUS)
+    }
+  })
+
   test('à la largeur d’un téléphone (375 px), les colonnes s’empilent', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 812 })
     await ouvrir(page, id)
     const gauches = await bordsGauches(page)
     expect(new Set(gauches).size, `positions horizontales : ${gauches.join(', ')}`).toBe(1)
     await page.screenshot({ path: `resultats/accessibilite/${id}-telephone.png` })
+  })
+}
+
+/** Repli de l'extrait de la source, au clavier. */
+function eprouverExtraitReplie(id: (typeof MISES_EN_PAGE)[number]): void {
+  test('AFF-09 : un extrait long tient en quatre lignes et se déplie au clavier ; un court n’a pas de bouton', async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await ouvrir(page, id, '&extrait=long')
+    const avecExtrait = page.locator('[data-mise-en-page] [data-element]')
+      .filter({ has: page.locator('.a-savoir-extrait') })
+    const [long, court] = [avecExtrait.nth(0), avecExtrait.nth(1)]
+    const extrait = long.locator('.a-savoir-extrait')
+
+    await expect(long.getByRole('button', { name: 'Lire la suite' })).toHaveAttribute('aria-expanded', 'false')
+    expect(await lignesVisibles(extrait)).toBe(LIGNES_D_EXTRAIT)
+    await expect(court.locator('.a-savoir-extrait')).toBeVisible()
+    await expect(court.getByRole('button')).toHaveCount(0)
+
+    await long.getByRole('button', { name: 'Lire la suite' }).focus()
+    await page.keyboard.press('Enter')
+    await expect(long.getByRole('button', { name: 'Réduire l’extrait' })).toHaveAttribute('aria-expanded', 'true')
+    expect(await lignesVisibles(extrait)).toBeGreaterThan(LIGNES_D_EXTRAIT)
+
+    await page.keyboard.press('Enter')
+    expect(await lignesVisibles(extrait)).toBe(LIGNES_D_EXTRAIT)
+    await page.screenshot({ path: test.info().outputPath(`${id}-extrait.png`) })
   })
 }
 
@@ -187,6 +257,7 @@ for (const id of MISES_EN_PAGE) {
   test.describe(`mise en page « ${id} »`, () => {
     eprouverRenduEtClavier(id)
     eprouverLargeurs(id)
+    eprouverExtraitReplie(id)
     eprouverMouvementEtArbre(id)
   })
 }

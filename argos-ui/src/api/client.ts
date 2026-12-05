@@ -2,6 +2,7 @@
 
 import { resoudreAdresseServeur } from './adresse-serveur'
 import { classerRefus, entetesAvecJeton, type Refus } from './autorisation'
+import { DELAI_APPEL_MS } from './delais'
 import { STATUT_SANS_CONTENU } from './statuts-http'
 
 // Serveur local de développement : écrit sous la condition `import.meta.env.DEV`, que Vite remplace par `false` au build
@@ -66,8 +67,42 @@ export interface OptionsAppel {
   /** Corps JSON de la demande ; absent : aucun corps. */
   corps?: unknown
   delaiMs?: number
-  /** Annulation par l'appelant (réponse devenue sans objet) : l'appel lève `ApiError` avec `annule`. */
+  /** Annulation par l'appelant (réponse devenue sans objet) : l'appel lève `ApiError` de motif `ANNULE`. */
   signal?: AbortSignal
+}
+
+/** Demande envoyée, sans son signal : corps en JSON quand il y en a un, jeton porteur selon le chemin. */
+function preparerDemande(chemin: string, methode: string, corps: unknown): RequestInit {
+  const headers: Record<string, string> = { Accept: 'application/json' }
+  let body: string | undefined
+  if (corps !== undefined) {
+    headers['Content-Type'] = 'application/json'
+    body = JSON.stringify(corps)
+  }
+  return { method: methode, headers: entetesAvecJeton(chemin, headers, autorisation.jeton()), body }
+}
+
+/** Refus du serveur : la session en est avertie ; l'erreur reprend le message et le code du corps `Erreur`. */
+async function erreurDeRefus(chemin: string, response: Response): Promise<ApiError> {
+  let erreur: ErreurApi | null = null
+  try {
+    erreur = (await response.json()) as ErreurApi | null
+  } catch {
+    // corps absent ou non JSON : message générique
+  }
+  const refus = classerRefus(response.status, erreur)
+  if (refus) autorisation.surRefus(refus, chemin)
+  const message = typeof erreur?.message === 'string' ? erreur.message : `Le serveur a répondu ${response.status}`
+  return new ApiError(message, response.status, typeof erreur?.code === 'string' ? erreur.code : undefined)
+}
+
+/** Appel resté sans réponse exploitable : délai dépassé, annulation par l'appelant, sinon serveur injoignable. */
+function erreurSansReponse(delaiDepasse: boolean, annule: boolean): ApiError {
+  if (delaiDepasse) {
+    return new ApiError(`Le serveur ARGOS n'a pas répondu dans le délai imparti (${apiBaseUrl}).`, undefined, undefined, 'DELAI_DEPASSE')
+  }
+  if (annule) return new ApiError('Appel annulé.', undefined, undefined, 'ANNULE')
+  return new ApiError(`Serveur ARGOS injoignable à ${apiBaseUrl}`)
 }
 
 /**
@@ -77,7 +112,7 @@ export interface OptionsAppel {
  * le statut, et le message et le code du corps `Erreur` quand le serveur en renvoie un.
  */
 export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}): Promise<T> {
-  const { methode = 'GET', corps, delaiMs = 5000, signal } = options
+  const { methode = 'GET', corps, delaiMs = DELAI_APPEL_MS, signal } = options
   const controller = new AbortController()
   let delaiDepasse = false
   const timer = setTimeout(() => {
@@ -86,37 +121,15 @@ export async function appelerApi<T>(chemin: string, options: OptionsAppel = {}):
   }, delaiMs)
   const annuler = (): void => controller.abort()
   signal?.addEventListener('abort', annuler)
-  const headers: Record<string, string> = { Accept: 'application/json' }
-  if (corps !== undefined) headers['Content-Type'] = 'application/json'
   try {
     if (signal?.aborted) controller.abort()
-    const response = await fetch(`${apiBaseUrl}${chemin}`, {
-      method: methode,
-      headers: entetesAvecJeton(chemin, headers, autorisation.jeton()),
-      body: corps === undefined ? undefined : JSON.stringify(corps),
-      signal: controller.signal,
-    })
-    if (!response.ok) {
-      let erreur: ErreurApi | null = null
-      try {
-        erreur = (await response.json()) as ErreurApi | null
-      } catch {
-        // corps absent ou non JSON : message générique
-      }
-      const refus = classerRefus(response.status, erreur)
-      if (refus) autorisation.surRefus(refus, chemin)
-      const message = typeof erreur?.message === 'string' ? erreur.message : `Le serveur a répondu ${response.status}`
-      throw new ApiError(message, response.status, typeof erreur?.code === 'string' ? erreur.code : undefined)
-    }
+    const response = await fetch(`${apiBaseUrl}${chemin}`, { ...preparerDemande(chemin, methode, corps), signal: controller.signal })
+    if (!response.ok) throw await erreurDeRefus(chemin, response)
     if (response.status === STATUT_SANS_CONTENU) return undefined as T
     return (await response.json()) as T
   } catch (error) {
     if (error instanceof ApiError) throw error
-    if (delaiDepasse) {
-      throw new ApiError(`Le serveur ARGOS n'a pas répondu dans le délai imparti (${apiBaseUrl}).`, undefined, undefined, 'DELAI_DEPASSE')
-    }
-    if (signal?.aborted) throw new ApiError('Appel annulé.', undefined, undefined, 'ANNULE')
-    throw new ApiError(`Serveur ARGOS injoignable à ${apiBaseUrl}`)
+    throw erreurSansReponse(delaiDepasse, signal?.aborted === true)
   } finally {
     clearTimeout(timer)
     signal?.removeEventListener('abort', annuler)

@@ -20,17 +20,16 @@ onMounted(() => {
 })
 onUnmounted(() => desabonner())
 
-// Les alertes du poste ne sont lues qu'avec une session ouverte (ACC-09) ; elles s'arrêtent à sa fin.
+// Les alertes du poste ne sont lues qu'avec une session ouverte (ACC-09), une fois son compte vérifié : leur mémoire
+// locale est propre à ce compte (NOT-03). Elles s'arrêtent à la fin de la session.
 watch(
-  () => sessionOuverte(),
-  (ouverte) => (ouverte ? demarrerSuiviPoste() : arreterSuiviPoste()),
+  [() => sessionOuverte() && etatSession.compteVerifie, () => etatSession.compte?.id],
+  ([suivre, compteId]) => {
+    arreterSuiviPoste()
+    if (suivre) demarrerSuiviPoste(compteId)
+  },
   { immediate: true },
 )
-
-function deconnecter(): void {
-  seDeconnecter()
-  void router.push('/')
-}
 </script>
 
 <template>
@@ -40,22 +39,23 @@ function deconnecter(): void {
         <span class="brand-name">ARGOS</span>
       </div>
       <nav class="nav" aria-label="Navigation principale">
-        <RouterLink to="/">État</RouterLink>
         <RouterLink to="/veille">Ma veille</RouterLink>
+        <RouterLink to="/abonnements">Abonnements</RouterLink>
         <RouterLink to="/recherche">Recherche</RouterLink>
         <RouterLink to="/inventaire">Inventaire</RouterLink>
-        <RouterLink to="/profils/artiste">Profil artiste</RouterLink>
+        <RouterLink to="/profil">Profil</RouterLink>
         <RouterLink to="/affichage">Mise en page</RouterLink>
         <RouterLink v-if="isDesktop" to="/alertes">
           Alertes<template v-if="etatPoste.ouvertes > 0"> ({{ etatPoste.ouvertes }})</template>
         </RouterLink>
         <RouterLink v-if="isDesktop" to="/poste">Poste</RouterLink>
         <RouterLink v-if="etatSession.compte?.adminPlateforme" to="/exploitation/integrite">Intégrité</RouterLink>
+        <RouterLink to="/a-propos">À propos</RouterLink>
       </nav>
       <div class="session">
         <template v-if="etatSession.etat === 'CONNECTE'">
           <span v-if="etatSession.compte?.nomAffiche" class="muted">{{ etatSession.compte.nomAffiche }}</span>
-          <button type="button" class="secondary" @click="deconnecter">Se déconnecter</button>
+          <button type="button" class="secondary" @click="seDeconnecter">Se déconnecter</button>
         </template>
         <RouterLink v-else to="/connexion">Se connecter</RouterLink>
       </div>

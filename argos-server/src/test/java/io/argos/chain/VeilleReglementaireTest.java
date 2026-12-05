@@ -8,6 +8,7 @@ import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -39,6 +40,7 @@ import io.argos.testsupport.ArtisteFixtures;
 import io.argos.testsupport.ReglementaireFixtures;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
+import io.argos.testsupport.Pannes;
 import io.argos.testsupport.Substitution;
 import io.argos.testsupport.TestDb;
 import io.argos.commun.ContexteBase;
@@ -46,6 +48,7 @@ import io.argos.commun.ContexteBase.Contexte;
 import io.quarkus.mailer.Mail;
 import io.quarkus.mailer.MockMailbox;
 import io.quarkus.test.common.QuarkusTestResource;
+import io.quarkus.narayana.jta.QuarkusTransactionException;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.argos.ingestion.legi.TexteJorf;
@@ -233,12 +236,38 @@ class VeilleReglementaireTest {
      */
     @Test
     void texteEnErreurImprevueNEmpechePasLesAutresFiches() {
-        AnalyseIa reelle = Substitution.reel(analyseIa);
         IllegalArgumentException imprevue = new IllegalArgumentException("erreur imprévue simulée");
-        AnalyseIa doublure = new AnalyseIa() {
+
+        try (Substitution substitution = Substitution.remplacer(preparation, "analyseIa", propositionQuiLeve(imprevue))) {
+            assertSame(imprevue, assertThrows(IllegalArgumentException.class, () -> collecte.collecter(LE_20, Instant.now())));
+        }
+
+        verifierSeuleLaFicheDeCarrierePreparee();
+    }
+
+    /**
+     * EXP-24-S4 : une panne de transaction sur un texte, prévue par la frontière parce que la préparation valide sa
+     * propre transaction (simulée ici à la proposition de domaine), ne compte pas sa fiche, n'empêche pas celle des
+     * autres textes et n'est pas relancée.
+     */
+    @Test
+    void exp24S4TexteEnPanneDeTransactionSansErreurRelancee() {
+        QuarkusTransactionException panne = new QuarkusTransactionException("transaction non validée");
+
+        try (Substitution substitution = Substitution.remplacer(preparation, "analyseIa", propositionQuiLeve(panne))) {
+            assertDoesNotThrow(() -> collecte.collecter(LE_20, Instant.now()));
+        }
+
+        verifierSeuleLaFicheDeCarrierePreparee();
+    }
+
+    /** Analyse IA dont la proposition de domaine lève {@code erreur} ; la préparation de la fiche reste la vraie. */
+    private AnalyseIa propositionQuiLeve(RuntimeException erreur) {
+        AnalyseIa reelle = Substitution.reel(analyseIa);
+        return new AnalyseIa() {
             @Override
             public Optional<Proposition> proposerDomaine(UUID espaceId, TexteOfficiel texte, List<Domaine> domaines) {
-                throw imprevue;
+                throw erreur;
             }
 
             @Override
@@ -246,11 +275,10 @@ class VeilleReglementaireTest {
                 return reelle.preparer(espaceId, texte);
             }
         };
+    }
 
-        try (Substitution substitution = Substitution.remplacer(preparation, "analyseIa", doublure)) {
-            assertSame(imprevue, assertThrows(IllegalArgumentException.class, () -> collecte.collecter(LE_20, Instant.now())));
-        }
-
+    /** Fiche du texte rattaché par la règle préparée, aucune pour le texte qui attendait une proposition de l'IA. */
+    private void verifierSeuleLaFicheDeCarrierePreparee() {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id"
                 + " WHERE t.identifiant = '" + CARRIERE + "'"), "fiche du texte rattaché par la règle préparée");
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id"
@@ -303,6 +331,31 @@ class VeilleReglementaireTest {
 
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM reg_collecte_jour WHERE etat = 'EN_ECHEC'"), "jour repris");
         assertTrue(baseDeTest.count("SELECT count(*) FROM texte_officiel") > 0);
+    }
+
+    /**
+     * EXP-24-S4 : une panne d'accès aux données à l'enregistrement d'un texte consigne le jour en échec avec le motif
+     * générique, repris à l'exécution suivante, sans erreur relancée.
+     */
+    @Test
+    void exp24S4JourEnPanneConsigneEnEchecSansErreurRelancee() {
+        TextesOfficiels doublure = new TextesOfficiels() {
+            @Override
+            public Optional<UUID> enregistrer(TexteJorf texte, Instant maintenant) {
+                throw Pannes.baseInjoignable();
+            }
+        };
+
+        try (Substitution substitution = Substitution.remplacer(collecte, "textes", doublure)) {
+            CollecteReglementaire.Rapport rapport = assertDoesNotThrow(() -> collecte.collecter(LE_20, Instant.now()));
+            assertEquals("ERREUR_INTERNE : la collecte a été interrompue.", rapport.erreur());
+        }
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM reg_collecte_jour WHERE etat = 'EN_ECHEC' AND echecs = 1"
+                + " AND derniere_erreur = 'ERREUR_INTERNE : la collecte a été interrompue.'"));
+
+        collecte.collecter(LE_20, Instant.now());
+
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM reg_collecte_jour WHERE etat = 'EN_ECHEC'"), "jour repris");
     }
 
     // ------------------------------------------------------------------ REG-05 (sans IA : mode dégradé)

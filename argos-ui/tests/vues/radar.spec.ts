@@ -2,7 +2,18 @@
 // l'administrateur envoyée au serveur.
 import { describe, expect, test } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
-import { appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, texte, type TableApi } from './support'
+import {
+  appelsVers,
+  attendre,
+  cliquer,
+  erreurApi,
+  monter,
+  retenirReponse,
+  simulerApi,
+  texte,
+  type ReponseSimulee,
+  type TableApi,
+} from './support'
 
 const ESPACE_ID = '13131313-1313-4131-8131-131313131313'
 const SUGGESTION_ID = '14141414-1414-4141-8141-141414141414'
@@ -269,5 +280,144 @@ describe('RadarView : horizons et erreurs', () => {
     simulerApi(espaceRefuse())
     const { wrapper } = await monter(ADRESSE_RADAR)
     expect(texte(wrapper, '[data-erreur="espace"]')).toBe('Espace introuvable.')
+  })
+})
+
+/** Échéances propres à un horizon : la technologie affichée dit quelle réponse a été retenue. */
+function echeancesDeLHorizon(chemin: string) {
+  const horizon = chemin.split('=')[1]
+  return { corps: { ...RADAR, horizon, echeances: [{ ...RADAR.echeances[0], libelle: `Horizon ${horizon}` }] } }
+}
+
+/** Passe à l'horizon de 6 mois, dont la réponse est retenue, puis à celui d'un an, répondu aussitôt. */
+async function changerDeuxFoisDHorizon(reponseSixMois: (chemin: string) => ReponseSimulee = echeancesDeLHorizon) {
+  simulerApi({
+    ...lectures('LECTEUR'),
+    [`GET ${BASE}/echeances`]: (appel) =>
+      appel.chemin.endsWith('=6m') ? reponseSixMois(appel.chemin) : echeancesDeLHorizon(appel.chemin),
+  })
+  const liberer = retenirReponse(`${BASE}/echeances?horizon=6m`)
+  const { wrapper } = await monter(ADRESSE_RADAR)
+  await wrapper.get('#horizon-radar').setValue('6m')
+  await attendre()
+  await wrapper.get('#horizon-radar').setValue('1a')
+  await attendre()
+  return { wrapper, liberer }
+}
+
+const AUTRE_ESPACE_ID = '16161616-1616-4161-8161-161616161616'
+
+/** Lectures d'un second espace, dont la seule suggestion en attente porte son propre identifiant. */
+function lecturesDUnAutreEspace(): TableApi {
+  const base = `/api/v1/radar/espaces/${AUTRE_ESPACE_ID}`
+  return {
+    [`GET /api/v1/espaces/${AUTRE_ESPACE_ID}`]: { corps: { id: AUTRE_ESPACE_ID, nom: 'Mobile', role: 'ADMINISTRATEUR' } },
+    [`GET ${base}/echeances`]: { corps: RADAR },
+    [`GET ${base}/dettes`]: { corps: pageDettes([]) },
+    [`GET ${base}/standards`]: { corps: [] },
+    [`GET ${base}/suggestions`]: { corps: pageSuggestions([{ ...SUGGESTION, id: SECONDE_ID, espaceId: AUTRE_ESPACE_ID }]) },
+  }
+}
+
+describe('RadarView : réponses dépassées', () => {
+  test('la réponse d’un horizon quitté ne remplace pas celle de l’horizon choisi', async () => {
+    const { wrapper, liberer } = await changerDeuxFoisDHorizon()
+
+    await liberer()
+
+    expect(texte(wrapper, '[data-liste="echeances"]')).toContain('Horizon 1a')
+  })
+
+  test('l’échec d’un horizon quitté ne masque pas les échéances de l’horizon choisi', async () => {
+    const { wrapper, liberer } = await changerDeuxFoisDHorizon(() => erreurApi(503, 'Base indisponible.'))
+
+    await liberer()
+
+    expect(wrapper.find('[data-erreur="echeances"]').exists()).toBe(false)
+    expect(texte(wrapper, '[data-liste="echeances"]')).toContain('Horizon 1a')
+  })
+
+  test('la décision prise dans un espace quitté ne s’affiche pas dans l’espace ouvert ensuite', async () => {
+    simulerApi({ ...decisionAcceptee(), ...lecturesDUnAutreEspace() })
+    const liberer = retenirReponse('/decision?page=0')
+    const { wrapper, router } = await monter(ADRESSE_RADAR)
+    await cliquer(wrapper, '[data-decision="ACCEPTER"]')
+    await router.push(`/espaces/${AUTRE_ESPACE_ID}/radar`)
+    await attendre()
+
+    await liberer()
+
+    expect(texte(wrapper, '[data-issue="decision"]')).toBe('')
+    expect(affiche(wrapper, SECONDE_ID)).toBe(true)
+  })
+
+  test('la lecture initiale du référentiel, arrivée après sa relecture, ne l’efface pas', async () => {
+    simulerApi(decisionAcceptee())
+    const liberer = retenirReponse(`${BASE}/standards`)
+    const { wrapper } = await monter(ADRESSE_RADAR)
+    await cliquer(wrapper, '[data-decision="ACCEPTER"]')
+
+    await liberer()
+
+    expect(texte(wrapper, '[data-standard="postgresql"]')).toContain('HOLD')
+  })
+})
+
+const ETAT_REFERENTIEL = 'section[aria-labelledby="titre-referentiel"] output'
+const ETAT_ECHEANCES = 'section[aria-labelledby="titre-echeances"] output'
+
+describe('RadarView : lecture en cours', () => {
+  test('le référentiel n’est pas annoncé vide avant d’être lu', async () => {
+    simulerApi({ ...lectures('LECTEUR'), [`GET ${BASE}/standards`]: { corps: [] } })
+    const liberer = retenirReponse(`${BASE}/standards`)
+    const { wrapper } = await monter(ADRESSE_RADAR)
+
+    expect(wrapper.text()).not.toContain('Référentiel vide.')
+    expect(texte(wrapper, ETAT_REFERENTIEL)).toBe('Chargement du référentiel…')
+    await liberer()
+    expect(wrapper.text()).toContain('Référentiel vide.')
+    expect(wrapper.find(ETAT_REFERENTIEL).exists()).toBe(false)
+  })
+
+  test('le référentiel de l’espace quitté ne reste pas pendant la lecture du suivant', async () => {
+    simulerApi({ ...lectures('LECTEUR'), ...lecturesDUnAutreEspace() })
+    const liberer = retenirReponse(`/api/v1/radar/espaces/${AUTRE_ESPACE_ID}/standards`)
+    const { wrapper, router } = await monter(ADRESSE_RADAR)
+
+    await router.push(`/espaces/${AUTRE_ESPACE_ID}/radar`)
+    await attendre()
+
+    expect(wrapper.find('[data-standard="postgresql"]').exists()).toBe(false)
+    expect(texte(wrapper, ETAT_REFERENTIEL)).toBe('Chargement du référentiel…')
+    await liberer()
+    expect(wrapper.text()).toContain('Référentiel vide.')
+  })
+
+  test('les échéances de l’horizon quitté ne restent pas sous le nouvel horizon', async () => {
+    simulerApi({ ...lectures('LECTEUR'), [`GET ${BASE}/echeances`]: (appel) => echeancesDeLHorizon(appel.chemin) })
+    const liberer = retenirReponse(`${BASE}/echeances?horizon=6m`)
+    const { wrapper } = await monter(ADRESSE_RADAR)
+
+    await wrapper.get('#horizon-radar').setValue('6m')
+    await attendre()
+
+    expect(wrapper.find('[data-liste="echeances"]').exists()).toBe(false)
+    expect(texte(wrapper, ETAT_ECHEANCES)).toBe('Chargement des échéances…')
+    await liberer()
+    expect(texte(wrapper, '[data-liste="echeances"]')).toContain('Horizon 6m')
+    expect(wrapper.find(ETAT_ECHEANCES).exists()).toBe(false)
+  })
+})
+
+describe('RadarView : relecture après une décision', () => {
+  test('le référentiel affiché le reste pendant sa relecture', async () => {
+    simulerApi(decisionAcceptee())
+    const { wrapper } = await monter(ADRESSE_RADAR)
+    retenirReponse(`${BASE}/standards`)
+
+    await cliquer(wrapper, '[data-decision="ACCEPTER"]')
+
+    expect(texte(wrapper, '[data-standard="postgresql"]')).toContain('ADOPT')
+    expect(wrapper.find(ETAT_REFERENTIEL).exists()).toBe(false)
   })
 })

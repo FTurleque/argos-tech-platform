@@ -27,6 +27,7 @@ import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.Substitution;
 import io.argos.testsupport.TestDb;
+import io.quarkus.narayana.jta.QuarkusTransactionException;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 
@@ -86,6 +87,22 @@ class CalendrierCyclesDeVieTest {
     void panneDAccesAuxDonneesPasseLeProduitEnErreurSansInterrompreLesAutres() {
         RadarFixtures.publier("outil", RadarFixtures.reponse("outil", cycle("7")));
         ClientEndoflife enPanne = clientQuiLeve(Pannes.baseInjoignable(), "biblio");
+        try (Substitution substitution = Substitution.remplacer(cyclesDeVie, "client", enPanne)) {
+            Map<String, String> etats = cyclesDeVie.synchroniser(List.of("biblio", "outil"), MAINTENANT);
+            assertEquals(Map.of("biblio", "EN_ERREUR", "outil", "A_JOUR"), etats);
+        }
+        assertEquals("erreur interne de synchronisation",
+                baseDeTest.string("SELECT derniere_erreur FROM cycle_vie_produit WHERE produit = 'biblio'"));
+    }
+
+    /**
+     * EXP-24-S4 : une panne de transaction, prévue par la frontière parce que le remplacement du calendrier valide sa
+     * propre transaction (simulée ici à la lecture du produit), passe le produit en erreur sans être relancée.
+     */
+    @Test
+    void panneDeTransactionPasseLeProduitEnErreurSansEtreRelancee() {
+        RadarFixtures.publier("outil", RadarFixtures.reponse("outil", cycle("7")));
+        ClientEndoflife enPanne = clientQuiLeve(new QuarkusTransactionException("transaction non validée"), "biblio");
         try (Substitution substitution = Substitution.remplacer(cyclesDeVie, "client", enPanne)) {
             Map<String, String> etats = cyclesDeVie.synchroniser(List.of("biblio", "outil"), MAINTENANT);
             assertEquals(Map.of("biblio", "EN_ERREUR", "outil", "A_JOUR"), etats);

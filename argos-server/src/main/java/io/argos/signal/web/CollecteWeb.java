@@ -140,19 +140,22 @@ public class CollecteWeb {
     }
 
     /**
-     * Frontière d'erreur d'une source (arc42 §8.5) : une erreur imprévue est journalisée avec sa cause, la source passe
-     * {@code EN_ERREUR} et sa collecte est reportée comme après un échec, puis l'erreur est retenue.
+     * Frontière d'erreur d'une source (arc42 §8.5), hors transaction propre : la source n'ouvre ni ne valide elle-même
+     * de transaction. Une panne d'accès aux données est journalisée avec sa cause, une erreur imprévue l'est aussi et
+     * retenue ; dans les deux cas la source passe {@code EN_ERREUR} et sa collecte est reportée comme après un échec.
      */
     private Optional<Rapport> collecterOuReporter(UUID id, ErreursImprevues imprevues) {
+        return imprevues.isolerHorsTransactionAvecRepli(LOG, "collecte de la source web " + id,
+                () -> collecterSiEchueOuRemettre(id), erreur -> Optional.of(reporterApresEchec(id)));
+    }
+
+    /** Collecte la source si elle est échue ; sans place d'analyse libre, elle est remise, sans échec. */
+    private Optional<Rapport> collecterSiEchueOuRemettre(UUID id) {
         try {
             return collecterSiEchue(id);
         } catch (AnalysesOccupees occupees) {
             LOG.infof(occupees, "collecte de la source web %s remise : aucune place d'analyse libre", id);
             return Optional.empty();
-        } catch (RuntimeException imprevue) {
-            LOG.errorf(imprevue, "collecte de la source web %s interrompue par une erreur imprévue", id);
-            imprevues.retenir(imprevue);
-            return Optional.of(reporterApresErreurImprevue(id));
         }
     }
 
@@ -193,8 +196,8 @@ public class CollecteWeb {
         return verrou.isEmpty();
     }
 
-    /** Reporte la source fautive ; si le report échoue sur une panne, celle-ci est journalisée à son tour. */
-    private Rapport reporterApresErreurImprevue(UUID sourceId) {
+    /** Reporte la source en échec ; si le report échoue sur une panne, celle-ci est journalisée à son tour. */
+    private Rapport reporterApresEchec(UUID sourceId) {
         try {
             return echecInterne(sourceId);
         } catch (ErreurBase panne) {

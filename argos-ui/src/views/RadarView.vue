@@ -24,6 +24,7 @@ import {
 } from '../api/radar'
 import { messageEchec } from '../contenu/alimentation'
 import DettesVersion from '../contenu/DettesVersion.vue'
+import { suiteDeLectures } from '../contenu/lectures'
 import SuggestionsEnAttente from '../contenu/SuggestionsEnAttente.vue'
 
 const LIBELLES_HORIZON: Readonly<Record<Horizon, string>> = { '30j': '30 jours', '6m': '6 mois', '1a': '1 an' }
@@ -44,7 +45,8 @@ const erreurRadar = ref('')
 const dettes = ref<PageDettes | undefined>(undefined)
 const erreurDettes = ref('')
 const chargementDettes = ref(false)
-const standards = ref<EntreeReferentiel[]>([])
+/** `undefined` tant que le référentiel de l'espace n'est pas lu. */
+const standards = ref<EntreeReferentiel[] | undefined>(undefined)
 const erreurStandards = ref('')
 const suggestions = ref<PageSuggestions | undefined>(undefined)
 const erreurSuggestions = ref('')
@@ -53,6 +55,9 @@ const decisionEnCours = ref(false)
 const issueDecision = ref('')
 const erreurDecision = ref('')
 let annulation = new AbortController()
+// Sections relues pendant qu'une lecture est en cours : l'horizon change, une décision est prise.
+const lectureEcheances = suiteDeLectures()
+const lectureStandards = suiteDeLectures()
 
 const administrateur = computed(() => espace.value?.role === 'ADMINISTRATEUR')
 
@@ -60,24 +65,45 @@ function nature(code: string): string {
   return LIBELLES_NATURE[code] ?? code
 }
 
-/** Lit une section ; son erreur est rangée à part, sauf si le chargement a été remplacé entre-temps. */
-async function section<T>(lire: () => Promise<T>, appliquer: (valeur: T) => void, erreur: { value: string }): Promise<void> {
+/**
+ * Lit une section ; son erreur est rangée à part. La réponse est ignorée si le chargement a été remplacé entre-temps, ou
+ * si `estDerniere` désigne une lecture plus récente de la section.
+ */
+async function section<T>(
+  lire: () => Promise<T>,
+  appliquer: (valeur: T) => void,
+  erreur: { value: string },
+  estDerniere: () => boolean = () => true,
+): Promise<void> {
   const signal = annulation.signal
+  const attendue = (): boolean => !signal.aborted && estDerniere()
   erreur.value = ''
   try {
     const valeur = await lire()
-    if (!signal.aborted) appliquer(valeur)
+    if (attendue()) appliquer(valeur)
   } catch (echec) {
-    if (!signal.aborted) erreur.value = messageEchec(echec)
+    if (attendue()) erreur.value = messageEchec(echec)
   }
 }
 
+/** Lit les échéances de l'horizon choisi ; celles d'une lecture précédente ne restent pas sous son libellé. */
 function chargerEcheances(): Promise<void> {
-  return section(() => fetchEcheances(espaceId.value, horizon.value, annulation.signal), (valeur) => (radar.value = valeur), erreurRadar)
+  radar.value = undefined
+  return section(
+    () => fetchEcheances(espaceId.value, horizon.value, annulation.signal),
+    (valeur) => (radar.value = valeur),
+    erreurRadar,
+    lectureEcheances(),
+  )
 }
 
 function chargerStandards(): Promise<void> {
-  return section(() => fetchStandards(espaceId.value, annulation.signal), (valeur) => (standards.value = valeur), erreurStandards)
+  return section(
+    () => fetchStandards(espaceId.value, annulation.signal),
+    (valeur) => (standards.value = valeur),
+    erreurStandards,
+    lectureStandards(),
+  )
 }
 
 /** Lit une page des dettes ; la page déjà affichée le reste pendant la lecture. */
@@ -107,8 +133,8 @@ async function charger(): Promise<void> {
   annulation.abort()
   annulation = new AbortController()
   espace.value = undefined
-  radar.value = undefined
   dettes.value = undefined
+  standards.value = undefined
   suggestions.value = undefined
   issueDecision.value = ''
   erreurDecision.value = ''
@@ -126,13 +152,17 @@ async function decider(suggestion: SuggestionReferentiel, decision: DecisionSugg
   decisionEnCours.value = true
   issueDecision.value = ''
   erreurDecision.value = ''
+  // La réponse arrivée après un changement d'espace ne s'affiche pas dans celui qui est ouvert.
+  const signal = annulation.signal
   try {
-    await afficherSuggestions(await deciderSuggestion(espaceId.value, suggestion.id, decision, suggestions.value?.page ?? 0))
+    const page = await deciderSuggestion(espaceId.value, suggestion.id, decision, suggestions.value?.page ?? 0)
+    if (signal.aborted) return
     const verbe = decision === 'ACCEPTER' ? 'acceptée' : 'refusée'
     issueDecision.value = `Suggestion ${verbe} pour ${suggestion.cle}.`
+    await afficherSuggestions(page)
     await chargerStandards()
   } catch (echec) {
-    erreurDecision.value = messageEchec(echec)
+    if (!signal.aborted) erreurDecision.value = messageEchec(echec)
   } finally {
     decisionEnCours.value = false
   }
@@ -174,6 +204,7 @@ onBeforeUnmount(() => annulation.abort())
         Calendrier de {{ produit.produit }} : {{ produit.derniereErreur }}
       </p>
     </template>
+    <output v-else class="muted">Chargement des échéances…</output>
   </section>
 
   <section class="card" aria-labelledby="titre-dettes">
@@ -185,6 +216,7 @@ onBeforeUnmount(() => annulation.abort())
   <section class="card" aria-labelledby="titre-referentiel">
     <h2 id="titre-referentiel">Référentiel des standards</h2>
     <p v-if="erreurStandards" class="status status-down" role="alert">{{ erreurStandards }}</p>
+    <output v-else-if="!standards" class="muted">Chargement du référentiel…</output>
     <p v-else-if="standards.length === 0" class="muted">Référentiel vide.</p>
     <table v-else data-tableau="referentiel">
       <caption class="sr-only">Technologies du référentiel et leur statut</caption>

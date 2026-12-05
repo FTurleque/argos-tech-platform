@@ -157,6 +157,11 @@ test('contrôles retenus selon les fichiers modifiés', () => {
   // Le hook d'après écriture importe le contrôle de nommage.
   assert.ok(noms(['scripts/nommage/outils.mjs']).includes('outils-claude'));
   assert.ok(noms(['scripts/verifier-nommage.mjs']).includes('outils-claude'));
+  // Sauvegarde et restauration : l'essai Docker suit les scripts, l'image age, PostgreSQL et compose.yaml.
+  for (const source of ['scripts/restaurer-base.sh', 'deploiement/age/Dockerfile', 'compose.yaml']) {
+    assert.ok(noms([source]).includes('sauvegarde'), source);
+  }
+  assert.ok(!noms(['README.md']).includes('sauvegarde'));
   assert.deepEqual(ecartsMigrations(['A\tV29__a.sql', 'M\tV1__socle.sql']), ['M\tV1__socle.sql']);
 });
 
@@ -233,6 +238,15 @@ test('panne du contrôle de nommage : signalée, sans masquer les invariants', (
 });
 
 const sansBranchePrincipale = { skip: !branchePrincipale() };
+
+// AUD-TST-35 : dans l'intégration continue, les tests qui dépendent de la branche principale ne se sautent pas.
+test('la branche principale est disponible dans l’intégration continue', (contexte) => {
+  if (process.env.CI !== 'true') {
+    contexte.skip('hors intégration continue');
+    return;
+  }
+  assert.ok(branchePrincipale(), 'ni origin/main ni main : le job doit récupérer origin/main avant ces tests');
+});
 
 test('AUD-SEC-40 : la garde des migrations ne lance pas Git dans un dépôt étranger', sansBranchePrincipale, (contexte) => {
   const migration = 'argos-server/src/main/resources/db/migration/V1__socle.sql';

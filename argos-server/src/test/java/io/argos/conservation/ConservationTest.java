@@ -53,7 +53,7 @@ class ConservationTest {
     }
 
     private Map<String, PurgesConservation.Bilan> purger() {
-        return purges.executer(MAINTENANT).stream()
+        return purges.executer(MAINTENANT).bilans().stream()
                 .collect(Collectors.toMap(PurgesConservation.Bilan::regle, bilan -> bilan));
     }
 

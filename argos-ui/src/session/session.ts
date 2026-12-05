@@ -24,18 +24,24 @@ export interface EtatSessionIhm {
   etat: EtatSession
   message: string | null
   compte: CompteCourant | null
+  /** La lecture du compte de la session a abouti, avec ou sans compte : `compte` ne changera plus. */
+  compteVerifie: boolean
   /** Authentifié, mais aucun compte Argos créé faute d'invitation (ACC-02, Q-2). */
   compteNonCree: boolean
   /** Refus (403) à afficher. */
   refus: string | null
+  /** La session vient de se clore hors expiration : l'écran de connexion prend le focus sur son titre, puis l'abaisse. */
+  fermetureAAnnoncer: boolean
 }
 
 export const etatSession = reactive<EtatSessionIhm>({
   etat: 'ANONYME',
   message: null,
   compte: null,
+  compteVerifie: false,
   compteNonCree: false,
   refus: null,
+  fermetureAAnnoncer: false,
 })
 
 function adressePage(): string {
@@ -110,11 +116,16 @@ function transportDesktop(pont: ArgosDesktopBridge): TransportConnexion {
   }
 }
 
+/** Rang de la session : il avance à chaque sortie de l'état connecté, pour écarter ce qui appartient à une session close. */
+let rangSession = 0
+
 function surEtat(etat: EtatSession, message: string | null): void {
   etatSession.etat = etat
   etatSession.message = message
   if (etat !== 'CONNECTE') {
+    rangSession += 1
     etatSession.compte = null
+    etatSession.compteVerifie = false
     etatSession.compteNonCree = false
     etatSession.refus = null
   }
@@ -160,22 +171,35 @@ export function sessionOuverte(): boolean {
   return etatSession.etat === 'CONNECTE' && !etatSession.compteNonCree
 }
 
-/** Lit le compte courant ; un 403 « inscription sur invitation » ouvre l'écran dédié. */
+/**
+ * Lit le compte courant ; un 403 « inscription sur invitation » ouvre l'écran dédié. La réponse arrivée après la fin de
+ * la session qui l'a demandée n'écrit rien.
+ */
 async function verifierCompte(): Promise<void> {
+  const rangDemande = rangSession
   try {
-    etatSession.compte = await fetchMoi()
+    const compte = await fetchMoi()
+    if (rangDemande !== rangSession) return
+    etatSession.compte = compte
     etatSession.compteNonCree = false
   } catch (erreur) {
+    if (rangDemande !== rangSession) return
     if (erreur instanceof ApiError && erreur.status === STATUT_INTERDIT && erreur.code === CODE_COMPTE_NON_CREE) {
       etatSession.compteNonCree = true
     }
   }
+  etatSession.compteVerifie = true
 }
 
-/** Vue à afficher une fois la connexion aboutie, compte vérifié. */
+/**
+ * Vue à afficher une fois la connexion aboutie, compte vérifié ; aucune si la session s'est close pendant la
+ * vérification.
+ */
 async function apresConnexion(vue: string | null): Promise<string | null> {
   if (vue === null) return null
+  const rangDemande = rangSession
   await verifierCompte()
+  if (rangDemande !== rangSession) return null
   return etatSession.compteNonCree ? '/compte-non-cree' : vue
 }
 
@@ -199,6 +223,23 @@ export function seDeconnecter(): void {
 
 export function oublierRefus(): void {
   etatSession.refus = null
+}
+
+/**
+ * Toute sortie de l'état connecté autre que l'expiration, dont la déconnexion : l'écran de connexion remplace la vue,
+ * sans la retenir pour le compte suivant (ACC-08-S4). La navigation est demandée ici, car la garde ne s'exécute qu'à
+ * une navigation, et une redirection vers la vue courante n'en est pas une.
+ */
+function suivreFermetureSession(router: Router): void {
+  watch(
+    () => etatSession.etat,
+    (etat, precedent) => {
+      if (precedent !== 'CONNECTE' || etat === 'EXPIREE') return
+      etatSession.fermetureAAnnoncer = true
+      // Remplacement : le retour arrière ne ramène pas à la vue quittée.
+      void router.replace({ name: 'connexion' })
+    },
+  )
 }
 
 /** Branche le client REST et la garde des vues sur la session (ACC-07-S1, ACC-09). */
@@ -228,6 +269,7 @@ export function installerSession(router: Router): void {
       if (decision.type === 'connexion') void router.push({ name: 'connexion', query: { retour: decision.retour } })
     },
   )
+  suivreFermetureSession(router)
   router.beforeEach((destination) => {
     const decision = decisionGarde({
       publique: destination.meta.public === true,

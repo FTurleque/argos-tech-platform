@@ -65,7 +65,8 @@ Désigner automatiquement, et seulement eux, les projets concernés par un signa
 | Historique complet des transitions restitué avec l'impact ; listes filtrables par état, `ouvert` et `confirmé` par défaut | COR-12 | décision J5 ; arc42 §10.2 Q-01 | [PROPOSITION] — `automatiser-chaine-veille` |
 | Un impact existant n'est réécrit que si l'une de ses valeurs change (version de l'avis, niveau, méthode, transitivité, origine et date d'inventaire, provenance) ou s'il est redevenu actif depuis sa dernière écriture ; sinon il garde sa date de mise à jour | COR-07 | AUD-PER-25 | [PROPOSITION] — `2026-11-27-accelerer-requetes-chaudes` |
 | La corrélation d'un projet traite ses signaux par lots (`argos.correlation.taille-lot`, 500 par défaut), une transaction par lot, chaque lot en un nombre fixe d'instructions SQL quel que soit le nombre de signaux et de composants ; l'analyse complémentaire n'est demandée que pour les signaux dont un impact est publié | COR-13 | AUD-PER-03 ; critère de sortie du sprint 10 | [PROPOSITION] — `2026-11-27-accelerer-requetes-chaudes` |
-| La synchronisation d'une source n'attend pas la corrélation des signaux qu'elle enregistre ou modifie : chacun entre dans une file persistante, corrélée toutes les 30 secondes par lots de `argos.correlation.taille-lot`, après un échec ou un redémarrage compris ; un signal en erreur est reporté avec un délai croissant (8 tentatives, 5 minutes doublées jusqu'à 6 heures), puis abandonné jusqu'à sa prochaine modification | COR-14 | AUD-PER-02 ; ADR-0039 (Accepté) ; mécanisme, cadence, lot : décision Q-4 du porteur du projet, 2026-11-29 | [PROPOSITION] — [`debloquer-file-enrichissement`](/openspec/changes/archive/2026-12-02-debloquer-file-enrichissement/proposal.md) ; vérifiée par `chain/CorrelationDiffereeTest` |
+| La synchronisation d'une source n'attend pas la corrélation des signaux qu'elle enregistre ou modifie : chacun entre dans une file persistante dans la transaction de son enregistrement, qui échoue si l'inscription échoue, puis est corrélé toutes les 30 secondes par lots de `argos.correlation.taille-lot`, après un échec ou un redémarrage compris ; un signal en erreur est reporté avec un délai croissant (8 tentatives, 5 minutes doublées jusqu'à 6 heures) | COR-14 | AUD-PER-02 ; ADR-0039 (Accepté) ; mécanisme, cadence, lot : décision Q-4 du porteur du projet, 2026-11-29 ; inscription avec l'enregistrement : décision du porteur du projet, 2026-12-05 (AUD-QUA-31) | [PROPOSITION] — [`debloquer-file-enrichissement`](/openspec/changes/archive/2026-12-02-debloquer-file-enrichissement/proposal.md), [`garantir-correlation-signaux`](/openspec/changes/garantir-correlation-signaux/proposal.md) ; vérifiée par `chain/CorrelationDiffereeTest` |
+| Un signal qui épuise ses tentatives reste en file, marqué « corrélation abandonnée » avec le motif de son dernier échec, hors des passages ; l'abandon est journalisé au niveau erreur et compté (`argos_correlation_abandons_total`), et la jauge `argos_correlation_file{etat="abandonnes"}` publie le nombre de signaux abandonnés aux métriques de l'exploitant (`/q/metrics`). Une nouvelle demande (modification de l'avis) rend le signal échu, tentatives remises à zéro, y compris pendant un passage dont la corrélation échoue : ce passage ne le reporte ni ne l'abandonne | COR-16 | AUD-QUA-31 ; COR-14 ; décision du porteur du projet, 2026-12-05 (sort de l'abandon, visibilité par métriques et journal) | [PROPOSITION] — [`garantir-correlation-signaux`](/openspec/changes/garantir-correlation-signaux/proposal.md) ; vérifiée par `chain/CorrelationDiffereeTest` |
 | L'IHM présente à l'administrateur plateforme le contrôle d'intégrité des impacts (écran « Intégrité des impacts », `/#/exploitation/integrite`) : impacts contrôlés, verdict, impacts par anomalie ; la navigation ne le propose pas aux autres comptes, et le serveur reste seul juge du droit | COR-15 | [DÉCISION — porteur du projet, 2026-12-01] | [PROPOSITION] — [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) |
 
 ## Droits d'accès et restrictions
@@ -74,7 +75,8 @@ Les signaux sont globaux mais les impacts appartiennent à l'espace du projet (A
 
 ## Effets de bord observables
 
-- mise en file de corrélation de chaque signal créé ou modifié (COR-14) ;
+- mise en file de corrélation de chaque signal créé ou modifié, dans la transaction de son enregistrement (COR-14) ;
+- signal à corrélation abandonnée gardé en file, journalisé et compté aux métriques (COR-16) ;
 - création d'impacts avec provenance ;
 - évaluation des règles d'alerte pour les impacts créés (arc42 §6.1) — comportement de l'alerte hors lot ;
 - journalisation des refus d'accès.
@@ -137,7 +139,7 @@ Un impact est identifié par le triplet signal + projet + composant (COR-07). `S
 - **Question** : comment un signal produit-il des impacts, et que devient la chaîne quand l'IA est indisponible ?
 - **Type** : UML séquence
 - **Portée** : cible proposée ; reprend arc42 §6.1 avec les composants de §5
-- **Exigences** : COR-01, COR-03, COR-04, COR-05, COR-07, COR-14
+- **Exigences** : COR-01, COR-03, COR-04, COR-05, COR-07, COR-14, COR-16
 
 ```mermaid
 sequenceDiagram
@@ -148,10 +150,11 @@ sequenceDiagram
     participant DB as PostgreSQL
     participant Alert as alerting (lot 2)
 
-    Sig-)Imp: signal créé ou modifié, après validation
-    Imp->>DB: placer le signal dans la file de corrélation
+    Sig->>Imp: signal créé ou modifié, dans la transaction de son enregistrement
+    Imp->>DB: placer le signal dans la file de corrélation, tentatives à zéro
+    Note over Sig,DB: inscription refusée, enregistrement de l'avis annulé (COR-14-S4)
     Note over Imp: tâche impact-correlation, toutes les 30 secondes, par lots
-    Imp->>DB: lire les signaux échus de la file
+    Imp->>DB: lire les signaux échus et non abandonnés de la file
     Imp->>Inv: rechercher les composants de même PURL
     Inv-->>Imp: composants, versions, projets, origine de l'inventaire
     loop pour chaque composant trouvé
@@ -176,12 +179,15 @@ sequenceDiagram
     Imp-)Alert: impacts créés, évaluer les règles d'alerte
     alt signaux corrélés
         Imp->>DB: retirer de la file les signaux non redemandés depuis leur lecture
-    else corrélation d'un signal en échec
-        Imp->>DB: compter une tentative, reporter (délai croissant) ou abandonner
+    else corrélation d'un signal en échec, tentatives restantes
+        Imp->>DB: compter une tentative, reporter (délai croissant) si non redemandé depuis sa lecture
+    else corrélation en échec à la dernière tentative
+        Imp->>DB: marquer « corrélation abandonnée » si non redemandé depuis sa lecture
+        Imp->>Imp: journaliser au niveau erreur, compter l'abandon
     end
 ```
 
-La corrélation d'un signal est différée : la synchronisation n'exécute qu'une insertion dans la file (COR-14), et un lot en échec est repris signal par signal pour qu'un signal fautif ne bloque pas les autres. La recorrélation d'un projet après un import n'emprunte pas la file (COR-13). L'analyse IA intervient après l'enregistrement des impacts déterministes : son échec ne peut donc pas les bloquer (COR-05). L'« analyse IA autorisée et nécessaire » (arc42 §6.1) est ainsi définie dans le code [EXISTANT] : autorisée quand l'exploitant a posé `argos.ia.analyse-correlation.active=true` (désactivée par défaut) et que la passerelle est disponible ; nécessaire pour chaque espace qui a un impact déterministe du signal dans la corrélation en cours et au moins un projet qu'elle ne touche pas (`AnalyseComplementaireIa`) ; lors de la recorrélation d'un projet, qui ne porte que sur lui, ces autres projets peuvent déjà avoir un impact du signal ; la recorrélation d'un projet ne la demande que pour les signaux dont un impact est publié (COR-13).
+La corrélation d'un signal est différée : la synchronisation n'exécute qu'une insertion dans la file, dans la transaction qui enregistre le signal (COR-14), et un signal à corrélation abandonnée reste en file jusqu'à sa prochaine modification (COR-16), et un lot en échec est repris signal par signal pour qu'un signal fautif ne bloque pas les autres. La recorrélation d'un projet après un import n'emprunte pas la file (COR-13). L'analyse IA intervient après l'enregistrement des impacts déterministes : son échec ne peut donc pas les bloquer (COR-05). L'« analyse IA autorisée et nécessaire » (arc42 §6.1) est ainsi définie dans le code [EXISTANT] : autorisée quand l'exploitant a posé `argos.ia.analyse-correlation.active=true` (désactivée par défaut) et que la passerelle est disponible ; nécessaire pour chaque espace qui a un impact déterministe du signal dans la corrélation en cours et au moins un projet qu'elle ne touche pas (`AnalyseComplementaireIa`) ; lors de la recorrélation d'un projet, qui ne porte que sur lui, ces autres projets peuvent déjà avoir un impact du signal ; la recorrélation d'un projet ne la demande que pour les signaux dont un impact est publié (COR-13).
 
 ### DF-COR-3 — Détermination du niveau d'un impact
 
@@ -271,7 +277,7 @@ Interprétations validées par le porteur du projet le 2026-11-16 [DÉCISION].
 
 ## Traçabilité
 
-Voir la matrice du changement : [`tasks.md`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md#matrice-de-traçabilité). Les scénarios COR-01-S1 à COR-08-S2 sont vérifiés par `argos-server/src/test/java/io/argos/chain/MatchRulesTest.java` et `CorrelationTest.java` (RLS vérifiée sur le chemin applicatif, sous le rôle non super-utilisateur `argos_app`). Le jeu de référence annoté (`argos-server/src/test/resources/fixtures/jeu-reference-correlation/`) et la mesure de précision et de rappel par niveau sont exécutés par `JeuReferenceCorrelationTest` ([rapport de mesure](../architecture/quality/mesure-correlation-jeu-reference.md)) ; la tâche 4.7 reste ouverte tant que la mesure ne porte pas sur les inventaires des projets pilotes ou qu'une [DÉCISION] du porteur n'accepte pas un jeu composé. COR-09 à COR-12 : matrice du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité) ; vérifiés le 2026-11-19 sur la branche intégrée par `chain/EtatTraitementImpactTest` (jetons réels, RLS sous `argos_app`, contrat OpenAPI), `chain/CorrelationTest` (COR-11-S1 à S5) et `argos-ui/tests/traitement-impact.test.mjs`. COR-14 : matrice du changement [`debloquer-file-enrichissement`](/openspec/changes/archive/2026-12-02-debloquer-file-enrichissement/tasks.md#matrice-de-traçabilité) ; vérifiée par `chain/CorrelationDiffereeTest`.
+Voir la matrice du changement : [`tasks.md`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md#matrice-de-traçabilité). Les scénarios COR-01-S1 à COR-08-S2 sont vérifiés par `argos-server/src/test/java/io/argos/chain/MatchRulesTest.java` et `CorrelationTest.java` (RLS vérifiée sur le chemin applicatif, sous le rôle non super-utilisateur `argos_app`). Le jeu de référence annoté (`argos-server/src/test/resources/fixtures/jeu-reference-correlation/`) et la mesure de précision et de rappel par niveau sont exécutés par `JeuReferenceCorrelationTest` ([rapport de mesure](../architecture/quality/mesure-correlation-jeu-reference.md)) ; la tâche 4.7 reste ouverte tant que la mesure ne porte pas sur les inventaires des projets pilotes ou qu'une [DÉCISION] du porteur n'accepte pas un jeu composé. COR-09 à COR-12 : matrice du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité) ; vérifiés le 2026-11-19 sur la branche intégrée par `chain/EtatTraitementImpactTest` (jetons réels, RLS sous `argos_app`, contrat OpenAPI), `chain/CorrelationTest` (COR-11-S1 à S5) et `argos-ui/tests/traitement-impact.test.mjs`. COR-14 : matrice du changement [`debloquer-file-enrichissement`](/openspec/changes/archive/2026-12-02-debloquer-file-enrichissement/tasks.md#matrice-de-traçabilité) ; vérifiée par `chain/CorrelationDiffereeTest`. COR-14-S4 et COR-16 : matrice du changement [`garantir-correlation-signaux`](/openspec/changes/garantir-correlation-signaux/tasks.md#matrice-de-traçabilité) ; vérifiées par `chain/CorrelationDiffereeTest`.
 
 | Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|

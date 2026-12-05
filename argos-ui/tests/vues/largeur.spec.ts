@@ -19,7 +19,7 @@ describe('largeur de la page', () => {
     expect(await classesDuContenu(adresse)).toContain('pleine-largeur')
   })
 
-  test.each(['/inventaire', '/veille/profils', '/alertes'])('%s garde une colonne de lecture', async (adresse) => {
+  test.each(['/inventaire', '/profil', '/abonnements', '/alertes'])('%s garde une colonne de lecture', async (adresse) => {
     expect(await classesDuContenu(adresse)).not.toContain('pleine-largeur')
   })
 })
