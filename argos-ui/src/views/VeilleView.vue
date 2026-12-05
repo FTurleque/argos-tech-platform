@@ -6,9 +6,8 @@
 // central des mises en page. Elle ne filtre, ne dédoublonne ni ne retire aucun élément ni aucune mention
 // (arc42 §5.1). La veille est lue page par page (PRF-09) : la vue affiche le total, la position et les boutons
 // de page ; la mise en page reçoit les éléments de la page affichée ; seule la dernière lecture lancée est
-// retenue. Elle liste aussi les abonnements de l'utilisateur avec leur état (actif ou suspendu) et propose de
-// suspendre, réactiver ou supprimer un abonnement personnel (ABO-07, ABO-08) ; le serveur décide des droits et
-// renvoie l'état.
+// retenue. L'en-tête montre les profils actifs et le nombre d'éléments (PRF-18) ; les abonnements ne sont lus que
+// pour nommer l'origine des éléments, leur gestion est dans AbonnementsView.
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { ApiError } from '../api/client'
 import {
@@ -16,26 +15,11 @@ import {
   lireCatalogueProfils,
   lirePreferences,
   lireVeille,
-  reactiverAbonnement,
-  supprimerAbonnement,
-  suspendreAbonnement,
   type Abonnement,
   type PreferencesEffectives,
   type ProfilCatalogue,
   type VeilleProfils,
 } from '../api/veille'
-import {
-  actionsAbonnement,
-  confirmationSuppression,
-  libelleAction,
-  libelleEtat,
-  messageErreurAbonnement,
-  nomAbonnement,
-  remplacerAbonnement,
-  retirerAbonnement,
-  type ActionAbonnement,
-} from '../contenu/abonnements'
-import { STATUT_INTROUVABLE } from '../api/statuts-http'
 import { resoudreMiseEnPage } from '../contenu/resolution'
 import { positionVeille, veilleAffichee } from '../contenu/veille-affichee'
 import { libelleProfil, messageErreurVeille } from '../contenu/veille-profils'
@@ -128,11 +112,6 @@ async function lirePage(numero: number): Promise<boolean> {
   return true
 }
 
-/** Relit la page affichée de « Ma veille ». */
-async function rechargerVeille(): Promise<void> {
-  await lirePage(veille.value?.page ?? 0)
-}
-
 const titreVeille = ref<HTMLHeadingElement | null>(null)
 
 /** Place l'affichage et le focus sur le titre de « Ma veille », au-dessus de la page lue et de l'alerte d'échec. */
@@ -152,62 +131,13 @@ async function allerPage(numero: number, bloque: boolean): Promise<void> {
   }
 }
 
-// Gestion des abonnements (ABO-07, ABO-08) : l'état affiché est celui renvoyé par le serveur, qui décide
-// seul des droits. La suppression, définitive, est confirmée dans la page avant l'appel.
-const actionEnCours = ref<string | null>(null)
-const suppressionDemandee = ref<string | null>(null)
-const erreurAbonnement = ref('')
-const annonceAbonnement = ref('')
-
-async function agir(abonnement: Abonnement, action: ActionAbonnement): Promise<void> {
-  if (action === 'SUPPRIMER' && suppressionDemandee.value !== abonnement.id) {
-    suppressionDemandee.value = abonnement.id
-    return
-  }
-  actionEnCours.value = abonnement.id
-  erreurAbonnement.value = ''
-  annonceAbonnement.value = ''
-  try {
-    if (action === 'SUPPRIMER') {
-      await supprimerAbonnement(abonnement.id)
-      abonnements.value = retirerAbonnement(abonnements.value, abonnement.id)
-      annonceAbonnement.value = `${nomAbonnement(abonnement)} : supprimé.`
-    } else {
-      const modifie =
-        action === 'SUSPENDRE' ? await suspendreAbonnement(abonnement.id) : await reactiverAbonnement(abonnement.id)
-      abonnements.value = remplacerAbonnement(abonnements.value, modifie)
-      annonceAbonnement.value = `${nomAbonnement(modifie)} : ${libelleEtat(modifie.state).toLowerCase()}.`
-    }
-    // Les éléments de « Ma veille » dépendent des abonnements actifs (P-4) : ils sont relus après l'action.
-    await rechargerVeille()
-  } catch (echec) {
-    const statut = echec instanceof ApiError ? echec.status : undefined
-    erreurAbonnement.value =
-      echec instanceof ApiError ? messageErreurAbonnement(statut, echec.message) : 'Erreur inattendue.'
-    if (statut === STATUT_INTROUVABLE) await charger()
-  } finally {
-    actionEnCours.value = null
-    suppressionDemandee.value = null
-  }
-}
-
-function annulerSuppression(): void {
-  suppressionDemandee.value = null
-}
-
 onMounted(charger)
 onUnmounted(annulerLectures)
 </script>
 
 <template>
-  <section class="card" aria-labelledby="titre-veille">
-    <h1 id="titre-veille" ref="titreVeille" tabindex="-1">Ma veille</h1>
-    <p class="muted">
-      Les éléments de vos profils actifs et de vos abonnements personnels, chacun une seule fois, dans la limite
-      de vos droits.
-      <RouterLink to="/veille/profils">Choisir mes profils</RouterLink> ·
-      <RouterLink to="/affichage">Changer de mise en page</RouterLink>
-    </p>
+  <section class="card entete" aria-labelledby="titre-veille">
+    <h1 id="titre-veille" ref="titreVeille" class="sr-only" tabindex="-1">Ma veille</h1>
     <p v-if="veille" class="muted">Profils actifs : {{ profilsActifs }}</p>
     <p v-if="veille && position && veille.total > 0" class="muted" data-champ="synthese-veille">{{ position.synthese }}</p>
     <p v-if="miseEnPage.message" class="status status-down" role="status">{{ miseEnPage.message }}</p>
@@ -249,46 +179,14 @@ onUnmounted(annulerLectures)
     </button>
   </nav>
 
-  <section v-if="abonnements.length > 0" class="card" aria-labelledby="titre-abonnements">
-    <h2 id="titre-abonnements">Mes abonnements</h2>
-    <p class="muted">
-      Un abonnement suspendu garde ses critères et ne produit plus aucune notification ; la suppression est
-      définitive.
-    </p>
-    <p v-if="erreurAbonnement" class="status status-down" role="alert">{{ erreurAbonnement }}</p>
-    <p class="muted" role="status" aria-live="polite">{{ annonceAbonnement }}</p>
-    <ul class="abonnements">
-      <li v-for="abonnement in abonnements" :key="abonnement.id" class="abonnement">
-        <span class="nom">{{ nomAbonnement(abonnement) }}</span>
-        <span class="etat" :class="{ suspendu: abonnement.state === 'SUSPENDED' }">
-          {{ libelleEtat(abonnement.state) }}
-        </span>
-        <span v-if="suppressionDemandee === abonnement.id" class="confirmation" role="group" aria-label="Confirmer la suppression">
-          <span>{{ confirmationSuppression(abonnement) }}</span>
-          <button type="button" :disabled="actionEnCours !== null" @click="agir(abonnement, 'SUPPRIMER')">
-            Confirmer la suppression
-          </button>
-          <button type="button" class="secondary" @click="annulerSuppression">Annuler</button>
-        </span>
-        <span v-else class="actions">
-          <button
-            v-for="action in actionsAbonnement(abonnement)"
-            :key="action"
-            type="button"
-            :class="{ secondary: action === 'SUPPRIMER' }"
-            :disabled="actionEnCours !== null"
-            @click="agir(abonnement, action)"
-          >
-            {{ libelleAction(action) }}
-          </button>
-        </span>
-      </li>
-    </ul>
-  </section>
 </template>
 
 <style scoped>
 h1 { scroll-margin-top: 1rem; }
+.entete p { margin: 0; }
+.entete p + p { margin-top: 0.35rem; }
+/* Le titre, réservé aux aides techniques, reçoit le focus après un changement de page : l'en-tête le montre. */
+.entete:has(h1:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
 .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
 .pagination button[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
 .vide {
@@ -296,35 +194,5 @@ h1 { scroll-margin-top: 1rem; }
   padding: 0.75rem 1rem;
   border: 1px dashed var(--border);
   border-radius: 8px;
-}
-.abonnements {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-}
-.abonnement {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-  align-items: center;
-  padding: 0.5rem 0;
-  border-top: 1px solid var(--border);
-}
-.nom {
-  flex: 1 1 16rem;
-  overflow-wrap: anywhere;
-}
-.etat {
-  font-weight: 600;
-}
-.etat.suspendu {
-  font-style: italic;
-}
-.actions,
-.confirmation {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  align-items: center;
 }
 </style>

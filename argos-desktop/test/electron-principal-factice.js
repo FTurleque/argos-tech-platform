@@ -10,6 +10,7 @@ const systemeFichiers = require('node:fs');
 const MAIN = path.join(__dirname, '..', 'src', 'main.js');
 const PACKAGE_LIVRE = require('../package.json');
 const VARIABLES_REGLAGES = ['ARGOS_API_URL', 'ARGOS_OIDC_URL', 'ARGOS_UI_DEV_URL'];
+const VERSION_FACTICE = '9.8.7';
 
 /** Contenu Web factice d'une fenêtre : écouteurs et gestionnaire d'ouverture retenus. */
 function creerContenuWeb() {
@@ -86,6 +87,7 @@ function creerApplication(journal, { empaquetee, dossierUtilisateur, instanceRef
       return journal.pret;
     },
     setAppUserModelId(identifiant) { journal.identifiantApplication = identifiant; },
+    getVersion: () => VERSION_FACTICE,
     getPath: (nom) => (nom === 'userData' ? dossierUtilisateur : path.join(dossierUtilisateur, nom)),
     setLoginItemSettings(reglages) { journal.demarrage.push(reglages); },
     getLoginItemSettings: () => ({ wasOpenedAtLogin: false }),
@@ -266,4 +268,4 @@ async function chargerMain(options = {}) {
   return journal;
 }
 
-module.exports = { chargerMain, MAIN };
+module.exports = { chargerMain, MAIN, VERSION_FACTICE };

@@ -169,12 +169,13 @@ function enregistrerReglages(nouveaux) {
   if (mainWindow) mainWindow.webContents.send(canaux.CANAUX.REGLAGES_CHANGES, vueReglages());
 }
 
-/** Réglages présentés à l'IHM : les deux réglages modifiables, sans les adresses conservées. */
+/** Réglages présentés à l'IHM : les deux réglages modifiables, sans les adresses conservées, et la version installée. */
 function vueReglages() {
   return {
     notificationsPoste: reglages.notificationsPoste,
     demarrageSession: reglages.demarrageSession,
     demarrageSessionDisponible: DEMARRAGE_DISPONIBLE,
+    version: app.getVersion(),
   };
 }
 

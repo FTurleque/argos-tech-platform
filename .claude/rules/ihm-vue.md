@@ -16,6 +16,7 @@ Références : ADR-0019, ADR-0023, ADR-0033, [arc42 §5.4.1](../../docs/architec
 - Contenu externe collecté : texte échappé par Vue. Aucun `v-html` dans l'IHM (même test).
 - Accessibilité (RGAA) : contrastes, clavier, focus visible, noms accessibles, lecture à 320 px sans défilement horizontal.
 - Aucune adresse de serveur figée au build ; aucune requête hors du serveur et de l'émetteur OIDC ; polices embarquées.
+- Un geste, un libellé ou une restriction d'une page se décrit aussi dans le guide (`src/contenu/guide.ts`) : les tests ne contrôlent que la liste des entrées de menu.
 - TypeScript strict, sans `// @ts-ignore` ni `any` de contournement.
 - Une dépendance npm livrée a une licence permissive : `node scripts/verifier-licences-npm.mjs --paquet argos-ui`.
 - Vérification : `npm --prefix argos-ui test`, `npm --prefix argos-ui run typecheck`, `npm --prefix argos-ui run build`.

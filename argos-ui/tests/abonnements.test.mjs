@@ -98,7 +98,8 @@ test('module de contenu pur et écran sans règle de droits ni rendu HTML', () =
     assert.match(declaration, /^import type /, `module pur : import de types seulement (${declaration})`)
   }
   assert.doesNotMatch(contenu, /\bfetch\s*\(|localStorage|sessionStorage/)
-  const vue = source('../src/views/VeilleView.vue')
+  assert.doesNotMatch(source('../src/views/VeilleView.vue'), /Confirmer la suppression/, 'abonnements dans leur vue')
+  const vue = source('../src/views/AbonnementsView.vue')
   assert.doesNotMatch(vue, /v-html/)
   assert.doesNotMatch(vue, /\bconfirm\s*\(/, 'confirmation dans la page, pas de boîte bloquante')
   assert.match(vue, /Confirmer la suppression/)

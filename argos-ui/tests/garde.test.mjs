@@ -1,5 +1,5 @@
 // Garde des vues (changement connecter-ihm-oidc : ACC-07-S1, ACC-07-S5, ACC-09-S4).
-// Les routes réelles sont lues dans src/router.ts : seules l'état du serveur, la connexion et
+// Les routes réelles sont lues dans src/router.ts : seules « À propos », la connexion et
 // l'écran de refus sont publiques.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -7,9 +7,9 @@ import { readFileSync } from 'node:fs'
 import { decisionExpiration, decisionGarde } from '../src/session/garde.ts'
 import { ROUTES } from './support/routes.mjs'
 
-test('seules l’état du serveur, la connexion et l’écran de refus sont publiques', () => {
+test('seules « À propos », la connexion et l’écran de refus sont publiques', () => {
   assert.equal(ROUTES.length, 18, 'routes lues dans router.ts')
-  assert.deepEqual(ROUTES.filter((route) => route.publique).map((route) => route.name).sort(), ['compte-non-cree', 'connexion', 'status'])
+  assert.deepEqual(ROUTES.filter((route) => route.publique).map((route) => route.name).sort(), ['a-propos', 'compte-non-cree', 'connexion'])
   const routeur = readFileSync(new URL('../src/router.ts', import.meta.url), 'utf8')
   assert.match(routeur, /publique \? \{ path, name, component, meta: \{ public: true \} \} : \{ path, name, component \}/,
     'seules les vues publiques portent meta.public')
@@ -25,8 +25,15 @@ test('ACC-07-S1 : sans session, toute vue protégée mène à l’écran de conn
   }
 })
 
-test('ACC-07-S5 : l’état du serveur s’affiche sans session', () => {
-  assert.deepEqual(decisionGarde({ publique: true, connecte: false, compteNonCree: false, chemin: '/' }), { type: 'afficher' })
+test('ACC-07-S5 : « À propos », qui donne l’état du serveur, s’affiche sans session', () => {
+  assert.deepEqual(decisionGarde({ publique: true, connecte: false, compteNonCree: false, chemin: '/a-propos' }), { type: 'afficher' })
+})
+
+test('ACC-07-S6 : l’adresse racine mène à « Ma veille », que la connexion rend en retour', () => {
+  const routeur = readFileSync(new URL('../src/router.ts', import.meta.url), 'utf8')
+  assert.match(routeur, /\{ path: '\/', redirect: '\/veille' \}/)
+  assert.deepEqual(decisionGarde({ publique: false, connecte: false, compteNonCree: false, chemin: '/veille' }),
+    { type: 'connexion', retour: '/veille' })
 })
 
 test('ACC-09-S4 : compte non créé → vues protégées inaccessibles, écran de refus', () => {
