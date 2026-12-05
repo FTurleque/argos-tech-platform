@@ -94,6 +94,7 @@ npm --prefix argos-desktop run check                        # syntaxe, types (ts
 node scripts/verifier-licences-npm.mjs --paquet argos-ui --paquet argos-desktop   # licences npm livrées (après npm ci)
 npm --prefix e2e ci && npm --prefix e2e run typecheck       # types des parcours E2E (tsc --strict)
 node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"
+node --test ".claude/hooks/*.test.mjs"                     # gardes de l'assistant (avec origin/main ou main)
 node scripts/verifier-docs.mjs --rendu                      # liens, chemins cités, rendu Mermaid (mmdc), identifiants, statuts et versions recopiés
 node scripts/verifier-nommage.mjs                           # aucun identifiant d'une ou deux lettres
 node scripts/verifier-configuration.mjs                     # variables : application.properties, compose.yaml, .env.example, guide ; versions d'image citées
@@ -126,7 +127,7 @@ Valeurs, première connexion, ajout d'utilisateurs, accès depuis un autre poste
 
 ### Outillage d'assistant (facultatif)
 
-Le dépôt versionne une configuration pour Claude Code dans [`.claude/`](.claude/README.md) : commandes, skills, agents, règles par dossier, hooks, plugins et permissions. Elle est facultative : ni la construction, ni les tests, ni l'intégration continue ne l'appellent, et les commandes de cette section suffisent. `.claude/settings.json` déclare deux catalogues de plugins (`archgate`, `ai-toolkit-registry`) et active trois plugins (`archgate`, `code-supervisor`, `openspec`) ; [`.claude/README.md`](.claude/README.md#plugins-catalogues-et-permissions-settingsjson) explique leur rôle, les permissions accordées et l'emplacement des rapports du superviseur.
+Le dépôt versionne une configuration pour Claude Code dans [`.claude/`](.claude/README.md) : commandes, skills, agents, règles par dossier, hooks, plugins et permissions. Elle est facultative : la construction ne l'appelle pas et les commandes de cette section suffisent ; l'intégration continue exécute seulement les tests de ses hooks (job `outils`). `.claude/settings.json` déclare deux catalogues de plugins (`archgate`, `ai-toolkit-registry`) et active trois plugins (`archgate`, `code-supervisor`, `openspec`) ; [`.claude/README.md`](.claude/README.md#plugins-catalogues-et-permissions-settingsjson) explique leur rôle, les permissions accordées et l'emplacement des rapports du superviseur.
 
 ## Mission
 
