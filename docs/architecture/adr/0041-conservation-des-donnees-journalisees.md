@@ -7,11 +7,11 @@ rules: false
 
 # ADR-0041 — Conserver les données journalisées pour une durée bornée par des règles déclarées par module
 
-- **Statut** : Accepté
+- **Statut** : Accepté ; 4ᵉ puce de la décision remplacée par ADR-0049
 - **Date** : 2026-11-29 (acceptation ; proposition du 2026-11-26)
 - **Décideurs** : porteur du projet (acceptation du 2026-11-29)
 - **Remplace** : —
-- **Remplacé par** : [ADR-0049](0049-isolement-des-regles-de-purge.md) (Proposé), en partie (4ᵉ puce de la décision : erreur imprévue d'une règle)
+- **Remplacé par** : [ADR-0049](0049-isolement-des-regles-de-purge.md), en partie (4ᵉ puce de la décision : erreur imprévue d'une règle ; acceptation du porteur du projet, 2026-12-05)
 - **Précise** : [ADR-0031](0031-planification-quarkus-scheduler.md) (traitements planifiés), [ADR-0037](0037-noyau-commun-du-serveur.md) (contenu du noyau commun)
 
 ## Contexte

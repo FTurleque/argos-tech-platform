@@ -111,7 +111,7 @@ Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en co
 - [ADR-0039 — Exécuter hors requête les traitements longs, propager les événements selon trois styles et encadrer les appels sortants](0039-traitements-de-fond-evenements-et-appels-sortants.md) — **Accepté** ; précise ADR-0031 et ADR-0037
 - [ADR-0040 — Paginer les listes de l'API au format unique `page`, `size`, `{items, page, size, total}`](0040-pagination-des-listes-de-l-api.md) — **Accepté** ; précise arc42 §8.10
 - [ADR-0041 — Conserver les données journalisées pour une durée bornée par des règles déclarées par module](0041-conservation-des-donnees-journalisees.md) — **Accepté** ; précise ADR-0031 et ADR-0037 ; 4ᵉ puce de la décision remplacée par ADR-0049 s'il est accepté
-- [ADR-0049 — Isoler chaque règle de purge de conservation, erreur imprévue comprise](0049-isolement-des-regles-de-purge.md) — Proposé ; remplace en partie ADR-0041 ; précise ADR-0039
+- [ADR-0049 — Isoler chaque règle de purge de conservation, erreur imprévue comprise](0049-isolement-des-regles-de-purge.md) — **Accepté** ; remplace la 4ᵉ puce de la décision d'ADR-0041 ; précise ADR-0039
 
 ### Outillage de développement
 

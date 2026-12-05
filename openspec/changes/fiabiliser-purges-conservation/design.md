@@ -114,7 +114,7 @@ Migration additive ; une application antérieure fonctionne avec les index. Reto
 
 ### D1 — Un test générique des clés étrangères plutôt qu'un index isolé
 
-- **Statut** : [PROPOSITION]
+- **Statut** : [PROPOSITION] pour le test ; [DÉCISION — décision du porteur du projet, 2026-12-05] pour la règle stricte d'EXP-17-S8 : un index mené par la clé complète, l'index `actualite_impact_actualite` de V35 compris
 - **Choix** : test d'architecture `architecture/IndexClesEtrangeresPurgeesTest` qui lit `pg_constraint` (type `f`) pour chaque table référencée purgée, et exige un index (`pg_index`) sans expression dont les premières colonnes sont celles de la clé, complet ou partiel de seul prédicat « colonne de la clé `IS NOT NULL` » (la recherche par égalité de la vérification implique ce prédicat ; le test le prouve par le plan d'une table d'exemple) ; la liste des tables purgées est l'ensemble des clés de `ConservationCompleteTest.JOURNAUX_ET_HISTORIQUES` (règle, tâche dédiée ou suppression avec l'entité).
 - **Justification** : l'action d'AUD-PER-39 et le critère du sprint 2 visent « toute clé étrangère vers une table purgée » ; un test garde les tables futures.
 - **Alternatives écartées** : étendre `PlansDesPurgesTest` à `EXPLAIN ANALYZE` des suppressions — exécute réellement les suppressions et dépend du volume ; seulement l'index de `signal` — laisse revenir le défaut.
@@ -128,7 +128,7 @@ Migration additive ; une application antérieure fonctionne avec les index. Reto
 - **Justification** : EXP-17, EXP-24 et la règle 2 d'arc42 §8.5 ; même forme que les autres tâches planifiées.
 - **Alternatives écartées** : garder la remontée immédiate et écrire l'exception dans EXP-24 — refusée par le porteur.
 - **Compromis** : une erreur systématique d'une règle n'arrête plus les suivantes mais fait échouer chaque exécution jusqu'à correction : c'est le signal attendu.
-- **ADR** : ADR-0049 (à rédiger, « Proposé ») remplace le point « Toute autre erreur remonte au planificateur » d'ADR-0041.
+- **ADR** : ADR-0049, accepté le 2026-12-05 [DÉCISION — décision du porteur du projet, 2026-12-05], remplace le point « Toute autre erreur remonte au planificateur » d'ADR-0041.
 
 ## Risques
 

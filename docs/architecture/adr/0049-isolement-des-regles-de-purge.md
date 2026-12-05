@@ -7,9 +7,9 @@ rules: false
 
 # ADR-0049 — Isoler chaque règle de purge de conservation, erreur imprévue comprise
 
-- **Statut** : Proposé
-- **Date** : 2026-12-05
-- **Décideurs** : porteur du projet (comportement tranché le 2026-12-05 ; acceptation de l'ADR à venir)
+- **Statut** : Accepté
+- **Date** : 2026-12-05 (proposition et acceptation)
+- **Décideurs** : porteur du projet (comportement tranché le 2026-12-05 ; acceptation du 2026-12-05)
 - **Remplace** : [ADR-0041](0041-conservation-des-donnees-journalisees.md), en partie (4ᵉ puce de la décision : « Toute autre erreur remonte au planificateur »)
 - **Remplacé par** : —
 - **Précise** : [ADR-0039](0039-traitements-de-fond-evenements-et-appels-sortants.md) (aucune erreur imprévue absorbée), arc42 §8.5 (frontières d'erreur)
