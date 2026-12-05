@@ -24,6 +24,8 @@ export interface EtatSessionIhm {
   etat: EtatSession
   message: string | null
   compte: CompteCourant | null
+  /** La lecture du compte de la session a abouti, avec ou sans compte : `compte` ne changera plus. */
+  compteVerifie: boolean
   /** Authentifié, mais aucun compte Argos créé faute d'invitation (ACC-02, Q-2). */
   compteNonCree: boolean
   /** Refus (403) à afficher. */
@@ -34,6 +36,7 @@ export const etatSession = reactive<EtatSessionIhm>({
   etat: 'ANONYME',
   message: null,
   compte: null,
+  compteVerifie: false,
   compteNonCree: false,
   refus: null,
 })
@@ -110,11 +113,16 @@ function transportDesktop(pont: ArgosDesktopBridge): TransportConnexion {
   }
 }
 
+/** Rang de la session : il avance à chaque sortie de l'état connecté, pour écarter ce qui appartient à une session close. */
+let rangSession = 0
+
 function surEtat(etat: EtatSession, message: string | null): void {
   etatSession.etat = etat
   etatSession.message = message
   if (etat !== 'CONNECTE') {
+    rangSession += 1
     etatSession.compte = null
+    etatSession.compteVerifie = false
     etatSession.compteNonCree = false
     etatSession.refus = null
   }
@@ -160,16 +168,24 @@ export function sessionOuverte(): boolean {
   return etatSession.etat === 'CONNECTE' && !etatSession.compteNonCree
 }
 
-/** Lit le compte courant ; un 403 « inscription sur invitation » ouvre l'écran dédié. */
+/**
+ * Lit le compte courant ; un 403 « inscription sur invitation » ouvre l'écran dédié. La réponse arrivée après la fin de
+ * la session qui l'a demandée n'écrit rien.
+ */
 async function verifierCompte(): Promise<void> {
+  const rangDemande = rangSession
   try {
-    etatSession.compte = await fetchMoi()
+    const compte = await fetchMoi()
+    if (rangDemande !== rangSession) return
+    etatSession.compte = compte
     etatSession.compteNonCree = false
   } catch (erreur) {
+    if (rangDemande !== rangSession) return
     if (erreur instanceof ApiError && erreur.status === STATUT_INTERDIT && erreur.code === CODE_COMPTE_NON_CREE) {
       etatSession.compteNonCree = true
     }
   }
+  etatSession.compteVerifie = true
 }
 
 /** Vue à afficher une fois la connexion aboutie, compte vérifié. */

@@ -4,7 +4,20 @@
 import { afterEach, describe, expect, test } from 'vitest'
 import { etatSession } from '../../src/session/session'
 import type { VueWrapper } from '@vue/test-utils'
-import { appelsVers, attendre, erreurApi, monter, simulerApi, soumettre, texte, textes, type AppelApi, type TableApi } from './support'
+import {
+  appelsVers,
+  attendre,
+  erreurApi,
+  monter,
+  retenirReponse,
+  simulerApi,
+  soumettre,
+  texte,
+  textes,
+  type AppelApi,
+  type ReponseSimulee,
+  type TableApi,
+} from './support'
 
 const OPPORTUNITE_ID = '16161616-1616-4161-8161-161616161616'
 const AUTRE_ID = '17171717-1717-4171-8171-171717171717'
@@ -351,5 +364,48 @@ describe('ProfilView : opportunité demandée et focus', () => {
     await attendre()
 
     expect(document.activeElement).toBe(wrapper.findAll('button.profil')[1].element)
+  })
+})
+
+/** Ouvre l'opportunité `AUTRE_ID`, dont le résumé tarde, puis passe à `OPPORTUNITE_ID`, dont le résumé arrive. */
+async function changerAvantLeResume(reponseTardive: ReponseSimulee) {
+  simulerApi({
+    ...lectures(SUIVIS_COMPLETS, OPPORTUNITES),
+    [`GET ${BASE}/opportunites/${AUTRE_ID}/resume`]: reponseTardive,
+    [`GET ${BASE}/opportunites/${OPPORTUNITE_ID}/resume`]: { corps: RESUME },
+  })
+  const liberer = retenirReponse(`${AUTRE_ID}/resume`)
+  const { wrapper, router } = await monter(`/profils/artiste/opportunites/${AUTRE_ID}`)
+  await router.push(`/profils/artiste/opportunites/${OPPORTUNITE_ID}`)
+  await attendre()
+  await liberer()
+  return wrapper
+}
+
+describe('ProfilView, profil artiste : réponses dépassées', () => {
+  test('ART-07 : le résumé tardif d’une opportunité quittée ne remplace pas celui de l’opportunité affichée', async () => {
+    const wrapper = await changerAvantLeResume({ corps: { ...RESUME, criteres: 'Critères de l’opportunité quittée.' } })
+
+    expect(texte(wrapper, '[data-resume] blockquote')).toBe(RESUME.criteres)
+  })
+
+  test('ART-07 : l’échec tardif d’un résumé quitté ne masque pas le résumé affiché', async () => {
+    const wrapper = await changerAvantLeResume(erreurApi(503, 'Résumé indisponible.'))
+
+    expect(wrapper.find('[data-erreur="resume"]').exists()).toBe(false)
+    expect(texte(wrapper, '[data-resume] blockquote')).toBe(RESUME.criteres)
+  })
+
+  test('ART-07 : la première lecture des opportunités, tardive, ne remplace pas celle qui suit l’enregistrement', async () => {
+    simulerApi(enregistrementDesSuivis())
+    const liberer = retenirReponse(`${BASE}/opportunites`)
+    const { wrapper } = await monter('/profil')
+    await wrapper.get('input[name="discipline"][value="musique"]').setValue(true)
+    await soumettre(wrapper, '[data-formulaire="suivis"]')
+
+    await liberer()
+
+    expect(texte(wrapper, '[data-liste="opportunites"]')).toContain('Concours de composition')
+    expect(wrapper.find('[data-suivis-requis]').exists()).toBe(false)
   })
 })
