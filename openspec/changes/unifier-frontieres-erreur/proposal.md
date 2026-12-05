@@ -37,7 +37,7 @@ Non applicable — les comportements complètent la capacité d'exploitation exi
 
 ### Exclu
 
-- Boucles manuelles qui classent déjà correctement grâce à une capture préalable de la panne (`alerting/EnvoiAlertes`, `impact/SuggestionsRadar`, `projectintel/CollecteActivite`, `CollecteReglementaire.preparerFiches`, `inventory/ImportPlanifie`, `signal/SynchronisationPlanifiee`) : leur passage à `isoler…` ne change aucun comportement ; refactoring séparé (skill `refactorer`), pour ne pas mêler refactoring et changement de comportement [EXISTANT — constat AUD-QUA-33, « autres catch + retenir manuels relus »].
+- Boucles manuelles qui classent déjà correctement grâce à une capture préalable de la panne (`alerting/EnvoiAlertes`, `impact/SuggestionsRadar`, `projectintel/CollecteActivite`, `CollecteReglementaire.preparerFiches`, `signal/SynchronisationPlanifiee`) : leur passage à `isoler…` ne change aucun comportement ; refactoring séparé (skill `refactorer`), pour ne pas mêler refactoring et changement de comportement [EXISTANT — constat AUD-QUA-33, « autres catch + retenir manuels relus »].
 - `PreparationFiches:122` et `CyclesDeVie:71`, non relus par l'audit : à relire dans la tâche 1.1 ; s'ils classent mal la panne, ils entrent dans ce changement, sinon dans le refactoring.
 - Purge de conservation : changement `fiabiliser-purges-conservation`.
 
