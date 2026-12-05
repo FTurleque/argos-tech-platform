@@ -2,8 +2,7 @@
 // session close ne s'écrit pas, ni après la déconnexion ni dans la session suivante.
 import { beforeEach, describe, expect, test, vi as simulation } from 'vitest'
 import { etatSession, seConnecter, seDeconnecter } from '../../src/session/session'
-
-const EMETTEUR = 'https://auth.test/realms/argos'
+import { brancherPontConnexion, IDENTITE_SERVEUR, repondreFournisseur, reponseJson } from './fournisseur-factice'
 
 function compte(id: string) {
   return { id, nomAffiche: null, email: null, adminPlateforme: false, creeLe: '2026-01-01T00:00:00Z' }
@@ -15,16 +14,10 @@ const COMPTE_B = compte('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb')
 /** Réponses de `GET /api/v1/moi`, une par lecture, dans l'ordre. */
 let lecturesCompte: PromiseWithResolvers<unknown>[] = []
 
-function reponseJson(corps: unknown): Response {
-  return new Response(JSON.stringify(corps), { status: 200, headers: { 'Content-Type': 'application/json' } })
-}
-
 async function repondre(adresse: string): Promise<Response> {
-  if (adresse.endsWith('/api/v1/system/info')) return reponseJson({ oidcIssuer: EMETTEUR, oidcClientId: 'argos-ui' })
-  if (adresse.endsWith('/openid-configuration')) {
-    return reponseJson({ issuer: EMETTEUR, authorization_endpoint: `${EMETTEUR}/auth`, token_endpoint: `${EMETTEUR}/token` })
-  }
-  if (adresse.endsWith('/token')) return reponseJson({ access_token: 'jeton-de-test', expires_in: 300 })
+  if (adresse.endsWith('/api/v1/system/info')) return reponseJson(IDENTITE_SERVEUR)
+  const duFournisseur = repondreFournisseur(adresse)
+  if (duFournisseur) return duFournisseur
   const lecture = Promise.withResolvers<unknown>()
   lecturesCompte.push(lecture)
   return reponseJson(await lecture.promise)
@@ -39,15 +32,10 @@ async function connecterJusquAuCompte(): Promise<{ aboutie: Promise<unknown>; le
 }
 
 beforeEach(() => {
+  brancherPontConnexion()
   seDeconnecter()
   lecturesCompte = []
   simulation.stubGlobal('fetch', (adresse: string) => repondre(String(adresse)))
-  Object.assign(window, {
-    argosDesktop: {
-      preparerConnexion: () => Promise.resolve('http://127.0.0.1:49152/retour'),
-      autoriserConnexion: (url: string) => Promise.resolve(`?code=code-de-test&state=${new URL(url).searchParams.get('state')}`),
-    },
-  })
 })
 
 describe('compte de la session', () => {
@@ -94,6 +82,15 @@ describe('compte d’une session close', () => {
 
     expect(etatSession.compte).toBeNull()
     expect(etatSession.compteVerifie).toBe(false)
+  })
+
+  test('lu après la déconnexion, la connexion ne désigne plus de vue à afficher', async () => {
+    const { aboutie, lecture } = await connecterJusquAuCompte()
+    seDeconnecter()
+
+    lecture.resolve(COMPTE_A)
+
+    await expect(aboutie).resolves.toBeNull()
   })
 
   test('lu après la connexion d’un autre compte, il ne le remplace pas', async () => {
