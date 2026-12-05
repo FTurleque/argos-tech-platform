@@ -188,10 +188,15 @@ async function verifierCompte(): Promise<void> {
   etatSession.compteVerifie = true
 }
 
-/** Vue à afficher une fois la connexion aboutie, compte vérifié. */
+/**
+ * Vue à afficher une fois la connexion aboutie, compte vérifié ; aucune si la session s'est close pendant la
+ * vérification.
+ */
 async function apresConnexion(vue: string | null): Promise<string | null> {
   if (vue === null) return null
+  const rangDemande = rangSession
   await verifierCompte()
+  if (rangDemande !== rangSession) return null
   return etatSession.compteNonCree ? '/compte-non-cree' : vue
 }
 
@@ -215,6 +220,21 @@ export function seDeconnecter(): void {
 
 export function oublierRefus(): void {
   etatSession.refus = null
+}
+
+/**
+ * Toute sortie de l'état connecté autre que l'expiration, dont la déconnexion : l'écran de connexion remplace la vue,
+ * sans la retenir pour le compte suivant (ACC-08-S4). La navigation est demandée ici, car la garde ne s'exécute qu'à
+ * une navigation, et une redirection vers la vue courante n'en est pas une.
+ */
+function suivreFermetureSession(router: Router): void {
+  watch(
+    () => etatSession.etat,
+    (etat, precedent) => {
+      // Remplacement : le retour arrière ne ramène pas à la vue quittée.
+      if (precedent === 'CONNECTE' && etat !== 'EXPIREE') void router.replace({ name: 'connexion' })
+    },
+  )
 }
 
 /** Branche le client REST et la garde des vues sur la session (ACC-07-S1, ACC-09). */
@@ -244,6 +264,7 @@ export function installerSession(router: Router): void {
       if (decision.type === 'connexion') void router.push({ name: 'connexion', query: { retour: decision.retour } })
     },
   )
+  suivreFermetureSession(router)
   router.beforeEach((destination) => {
     const decision = decisionGarde({
       publique: destination.meta.public === true,

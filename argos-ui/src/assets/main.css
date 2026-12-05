@@ -71,6 +71,9 @@ button {
   padding: 0.45rem 0.9rem; background: var(--teal); color: #fff;
 }
 button.secondary { background: transparent; color: var(--teal); }
+/* La sarcelle ne contraste pas avec le fond marine de la barre : ses boutons y sont en blanc, texte (4,5:1) et
+   bordure (3:1) (RGAA 3.2 et 3.3, WCAG 1.4.3 et 1.4.11). */
+.topbar button.secondary { color: #fff; border-color: #fff; }
 /* Focus visible de tout élément interactif de la page (RGAA 10.7) ; la barre de navigation, sur fond marine, a le sien. */
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
 [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
