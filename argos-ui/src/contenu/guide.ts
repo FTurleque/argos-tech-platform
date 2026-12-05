@@ -30,7 +30,8 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     paragraphes: [
       'Les éléments de vos profils actifs et de vos abonnements personnels, chacun une seule fois, dans la limite de ' +
         'vos droits. En tête : vos profils actifs et le nombre d’éléments. Le sommaire compte toute la veille par ' +
-        'rubrique.',
+        'rubrique. Un avis retenu seulement par un abonnement n’a pas de rubrique : il compte dans le total, pas dans ' +
+        'le sommaire.',
       'Chaque élément donne son type, sa gravité quand elle est connue, les projets concernés, le geste à faire quand ' +
         'il est connu et sa source. « À savoir » reprend les faits publiés par la source ; « Lire la suite » affiche ' +
         'l’extrait en entier.',
@@ -69,6 +70,8 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
         'et composants écartés faute d’identifiant de paquet.',
       'Selon vos droits : créer un projet, rattacher ou détacher un dépôt, importer un inventaire (SBOM CycloneDX ou ' +
         'manifestes de dépendances), relancer l’import et suivre l’activité du projet.',
+      '« Radar des espaces » ouvre, pour chacun de vos espaces, ses échéances, ses dettes de version, son référentiel ' +
+        'des standards et les suggestions en attente.',
     ],
   },
   {
