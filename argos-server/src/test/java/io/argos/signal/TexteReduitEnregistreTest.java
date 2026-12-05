@@ -18,6 +18,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.commun.Jdbc;
 import io.argos.ingestion.AdvisorySink;
 import io.argos.ingestion.NormalizedAdvisory;
+import io.argos.observabilite.BilanPassage;
 import io.argos.testsupport.JeuImpacts;
 import io.argos.testsupport.JeuImpacts.Rangs;
 import io.argos.testsupport.TestDb;
@@ -99,18 +100,18 @@ class TexteReduitEnregistreTest {
         UUID long1 = jeu.avisId("GHSA-REPRISE", 1);
         assertEquals(Map.of(), signaux.textesReduits(List.of(long1)), "texte réduit absent avant la reprise");
 
-        assertEquals(nombre - 1, reprise.reprendre());
+        assertEquals(nombre - 1, reprise.reprendre().resultats().size());
 
         assertEquals(TexteSource.reduire(LONG), texteEnregistre("GHSA-REPRISE-1"));
         assertNull(texteEnregistre("GHSA-REPRISE-2"), "signal sans résumé : rien à reprendre");
         assertEquals(nombre - 2, baseDeTest.count("SELECT count(*) FROM signal WHERE summary_reduit = ?",
                 TexteSource.reduire("Résumé")));
-        assertEquals(0, reprise.reprendre(), "second passage : rien à reprendre");
+        assertEquals(0, reprise.reprendre().resultats().size(), "second passage : rien à reprendre");
     }
 
     /**
      * Frontière d'erreur de la reprise (arc42 §8.5) : un résumé dont l'analyse échoue est journalisé et laissé sans texte
-     * réduit, les autres signaux, au-delà d'un lot, sont repris, puis l'erreur est relancée en fin de passage.
+     * réduit, les autres signaux, au-delà d'un lot, sont repris, et le bilan du passage retient l'erreur.
      */
     @Test
     void repriseIsoleLeResumeDontLAnalyseEchoue() {
@@ -126,11 +127,17 @@ class TexteReduitEnregistreTest {
             return TexteSource.reduire(resume);
         };
 
-        assertThrows(IllegalStateException.class, isolee::reprendre);
+        BilanPassage<UUID> bilan = isolee.reprendre();
 
+        assertEquals(nombre - 1, bilan.resultats().size());
+        assertEquals(List.of(IllegalStateException.class),
+                bilan.erreursImprevues().stream().map(Object::getClass).toList());
+        assertThrows(IllegalStateException.class, bilan::relancerErreurImprevue);
         assertNull(texteEnregistre("GHSA-PIEGE-1"), "résumé en échec : laissé sans texte réduit");
         assertEquals(nombre - 1, baseDeTest.count("SELECT count(*) FROM signal WHERE summary_reduit IS NOT NULL"));
-        assertThrows(IllegalStateException.class, isolee::reprendre, "le passage suivant relance la même erreur");
+        BilanPassage<UUID> suivant = isolee.reprendre();
+        assertEquals(List.of(), suivant.resultats(), "passage suivant : rien d'autre à reprendre");
+        assertEquals(1, suivant.erreursImprevues().size(), "le résumé en échec est retenu à nouveau");
         assertEquals(nombre - 1, baseDeTest.count("SELECT count(*) FROM signal WHERE summary_reduit IS NOT NULL"));
     }
 }
