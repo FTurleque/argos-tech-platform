@@ -37,7 +37,8 @@
 | signal (`signal.web`, `signal.opportunite`) | Source isolée par `isoler…` ; repli inchangé (`EN_ERREUR`, report) | Retenir une panne d'accès aux données | modifié |
 | source-ingestion | `LancementSynchronisation` journalise par `ErreursImprevues.journaliser` | Réécrire une pile marquée | modifié |
 | `execution` | `PublicationAsynchrone` journalise une fois la cause, erreurs supprimées comprises | Dépendre d'un module métier | modifié |
-| observabilité | Surcharge de `journaliser` pour une erreur qui n'est pas une `RuntimeException` (cause d'une étape asynchrone) | — | modifié |
+| observabilité | `journaliser` accepte tout `Throwable` (cause d'une étape asynchrone) et ne réimprime pas une erreur supprimée déjà journalisée ; `isolerHorsTransactionAvecRepli` calcule le résultat en échec par un repli | — | modifié |
+| regulatory-intelligence (`PreparationFiches`), release-radar (`CyclesDeVie`) | Texte et produit isolés par `isolerAvecRepli` : leur unité valide sa propre transaction | Retenir une panne de transaction | modifié |
 | catalogue des profils (`catalog`) | Garder l'`IOException` en cause | — | modifié |
 
 ## Modèle de domaine et invariants
@@ -79,7 +80,7 @@ Non applicable — aucune donnée nouvelle.
 
 ## Transactions, concurrence et idempotence
 
-- Le choix de la méthode suit arc42 §8.5 : `isolerAvecRepli` si l'unité ouvre ou valide elle-même une transaction (la panne de transaction est alors prévue), `isolerHorsTransaction` sinon. Le choix pour chaque boucle se fait à l'implémentation, après lecture de son action, et est consigné dans la javadoc de la frontière.
+- Le choix de la méthode suit arc42 §8.5 : `isolerAvecRepli` si l'unité ouvre ou valide elle-même une transaction (la panne de transaction est alors prévue), `isolerHorsTransaction` sinon. Les trois boucles citées n'ouvrent ni ne valident de transaction (appels à des méthodes `@Transactional` d'autres beans, sans `QuarkusTransaction`) : elles passent par `isolerHorsTransactionAvecRepli`, variante dont le repli écrit l'échec de l'unité. `PreparationFiches.preparerPourEspace` et `CyclesDeVie.synchroniser` valident leur propre transaction (`QuarkusTransaction.requiringNew`) et ne capturaient que `ErreurBase` : elles passent par `isolerAvecRepli` (conclusion de la tâche 1.1). Le choix est consigné dans la javadoc de chaque frontière.
 - `CollecteWeb` : `AnalysesOccupees` reste capturée à l'intérieur de l'action isolée (source remise, ni échec ni retenue).
 
 ## Sécurité et isolation
@@ -88,7 +89,7 @@ Non applicable — aucune donnée, aucun droit modifiés ; le motif générique 
 
 ## Gestion des erreurs et reprise
 
-Voir DC-1. Le repli de `CollecteReglementaire` (`consignerEchecImprevu`) garde sa capture d'une panne de l'écriture de l'échec, qui arrête l'exécution à ce jour.
+Voir DC-1. Le repli de `CollecteReglementaire` (`consignerJourInterrompu`) garde sa capture d'une panne de l'écriture de l'échec, qui arrête l'exécution à ce jour.
 
 ## Observabilité
 
@@ -108,7 +109,7 @@ Aucune migration ; retour arrière par reversion du code.
 ### D1 — Les trois boucles passent par `ErreursImprevues.isoler…`
 
 - **Statut** : [PROPOSITION]
-- **Choix** : remplacer chaque `catch (RuntimeException)` manuel par la méthode de frontière, avec le repli actuel en fonction de repli.
+- **Choix** : remplacer chaque `catch (RuntimeException)` manuel par la méthode de frontière, avec le repli actuel en fonction de repli ; `isolerHorsTransactionAvecRepli` porte le repli calculé hors transaction, `isolerHorsTransaction` à résultat fixe lui délègue.
 - **Justification** : action d'AUD-QUA-33 ; une seule écriture du classement (arc42 §8.5, « Méthodes de frontière »).
 - **Alternatives écartées** : ajouter une capture `ErreurBase` avant chaque `RuntimeException` — corrige le classement mais garde la duplication relevée.
 - **Compromis** : le repli reçoit aussi la panne ; il doit rester valable pour les deux cas (c'est déjà le cas : même état écrit).
@@ -126,10 +127,10 @@ Aucune migration ; retour arrière par reversion du code.
 ### D3 — `PublicationAsynchrone` consulte la marque de journalisation, erreurs supprimées comprises
 
 - **Statut** : [PROPOSITION]
-- **Choix** : après déballage de la `CompletionException`, journaliser la cause par `ErreursImprevues.journaliser` (surcharge acceptant un `Throwable`) ; une cause marquée est écrite sans pile ; une cause non marquée est écrite avec sa pile, et chacune de ses erreurs supprimées déjà marquée n'est pas réimprimée (journalisation de la pile de la cause seule, puis du type des supprimées marquées).
+- **Choix** : après déballage de la `CompletionException` (cause pour un seul observateur ; erreurs supprimées quand plusieurs observateurs échouent, forme rendue par ArC), journaliser chaque erreur d'observateur par `ErreursImprevues.journaliser`, dont le paramètre devient un `Throwable` ; une erreur marquée est écrite sans pile ; une erreur non marquée est écrite avec sa pile, et chacune de ses erreurs supprimées déjà marquée n'est pas réimprimée (copie de l'erreur sans ces supprimées, dont les types sont cités dans le message).
 - **Justification** : action d'AUD-QUA-34 (« tester aussi les exceptions supprimées de la CompletionException ») ; EXP-28-S2, S3.
 - **Alternatives écartées** : retirer la journalisation de `PublicationAsynchrone` — l'observateur sans frontière (EXP-28-S3) ne serait plus journalisé.
-- **Compromis** : la journalisation d'une cause non marquée portant des supprimées marquées demande une écriture dédiée ; cas rare, couvert par un test.
+- **Compromis** : la journalisation d'une cause non marquée portant des supprimées marquées demande une écriture dédiée : une copie de l'erreur (type `ErreursImprevues$PileSansSupprimeesJournalisees`, le type d'origine figurant dans son message) avec sa pile, sa cause et ses seules supprimées non journalisées ; les supprimées de ses causes ne sont pas filtrées. Aucun chemin connu ne produit aujourd'hui cette forme (`relancer` marque l'erreur relancée) ; cas couvert par `observabilite/ErreursImprevuesTest#erreurSupprimeeDejaJournaliseeNonReimprimee`. Les erreurs de plusieurs observateurs d'un même événement sont couvertes par `execution/PublicationAsynchroneTest`.
 - **ADR** : non : décision locale.
 
 ### D4 — L'`IOException` devient la cause de `ManifesteInvalideException`
@@ -154,13 +155,15 @@ Aucune migration ; retour arrière par reversion du code.
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| EXP-24-S4, collecte réglementaire | intégration | `chain/VeilleReglementaireTest` : panne d'accès aux données sur l'intégration d'un jour ; jour suivant traité, exécution sans échec | à écrire (échoue avant D1) |
-| EXP-24-S4, veille web | intégration | `signal/web/CollecteWebTest` : panne sur la première source ; seconde collectée ; bilan sans erreur retenue | à écrire (échoue avant D1) |
-| EXP-24-S4, profil artiste | intégration | `chain/ProfilArtisteTest` : panne sur la première source ; seconde collectée ; bilan sans erreur retenue | à écrire (échoue avant D1) |
-| EXP-28-S1 | intégration | `observabilite/JournauxJsonTest` ou `chain/LancementSynchronisationTest` : une seule pile pour l'erreur imprévue d'une synchronisation de fond | à écrire (échoue avant D2) |
-| EXP-28-S2 | intégration | `observabilite/JournauxJsonTest` : observateur asynchrone à deux unités en erreur ; chaque pile une fois | à écrire (échoue avant D3) |
-| EXP-28-S3 | intégration | `observabilite/JournauxJsonTest` : observateur sans frontière ; une pile | à écrire |
-| D4 | unitaire | `catalog/profil/CatalogueProfilsTest` : manifeste illisible, `getCause()` est l'`IOException` | à écrire (échoue avant D4) |
+| EXP-24-S4, collecte réglementaire | intégration | `chain/VeilleReglementaireTest#exp24S4JourEnPanneConsigneEnEchecSansErreurRelancee` : panne d'accès aux données sur l'enregistrement d'un texte ; jour consigné en échec, exécution sans échec, jour repris à l'exécution suivante. Le repli inchangé arrête l'exécution à un jour en échec non abandonné, comme tout échec de jour : « unité suivante traitée » se vérifie à l'exécution suivante | écrit, échouait avant D1 |
+| EXP-24-S4, préparation des fiches | intégration | `chain/VeilleReglementaireTest#exp24S4TexteEnPanneDeTransactionSansErreurRelancee` | écrit, échouait avant D1 |
+| EXP-24-S4, cycles de vie | intégration | `releaseradar/CalendrierCyclesDeVieTest#panneDeTransactionPasseLeProduitEnErreurSansEtreRelancee` | écrit, échouait avant D1 |
+| EXP-24-S4, veille web | intégration | `signal/web/CollecteWebTest#exp24S4SourceEnPanneReporteeSansErreurRetenue` : panne à la prise du verrou de la première source ; seconde collectée ; bilan sans erreur retenue | écrit, échouait avant D1 |
+| EXP-24-S4, profil artiste | intégration | `chain/ProfilArtisteTest#exp24S4SourceEnPanneCompteeEnEchecSansErreurRetenue` : base injoignable pendant la première source ; seconde collectée ; bilan sans erreur retenue | écrit, échouait avant D1 |
+| EXP-28-S1 | intégration | `observabilite/JournauxJsonTest#exp28S1…` : une seule pile pour l'erreur imprévue d'une synchronisation de fond | écrit, échouait avant D2 |
+| EXP-28-S2 | intégration | `observabilite/JournauxJsonTest#exp28S2…` : observateur asynchrone à deux unités en erreur ; chaque pile une fois | écrit, échouait avant D3 |
+| EXP-28-S3 | intégration | `observabilite/JournauxJsonTest#exp28S3…` : observateur sans frontière ; une pile | écrit (passait déjà) |
+| D4 | unitaire | `catalog/profil/CatalogueProfilsTest#unManifesteIllisibleEstRefuseAvecSaCause` : manifeste illisible, `getCause()` est l'`IOException` | écrit, échouait avant D4 |
 
 ## Documentation durable impactée
 

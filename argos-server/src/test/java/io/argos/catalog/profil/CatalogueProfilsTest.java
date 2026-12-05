@@ -2,9 +2,12 @@ package io.argos.catalog.profil;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 import java.util.Set;
 
@@ -111,6 +114,25 @@ class CatalogueProfilsTest {
     void unManifesteDontLeNomDiffereDuFichierEstRefuse() {
         assertThrows(ManifesteInvalideException.class,
                 () -> CatalogueProfils.lire(MAPPER, List.of("nom-different")));
+    }
+
+    /** Un manifeste illisible est refusé avec l'erreur de lecture en cause (arc42 §8.5, « pile et causes »). */
+    @Test
+    void unManifesteIllisibleEstRefuseAvecSaCause() {
+        IOException lecture = new IOException("lecture simulée impossible");
+        ObjectMapper illisible = new ObjectMapper() {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public <T> T readValue(InputStream flux, Class<T> type) throws IOException {
+                throw lecture;
+            }
+        };
+
+        ManifesteInvalideException refus = assertThrows(ManifesteInvalideException.class,
+                () -> CatalogueProfils.lire(illisible, List.of("developpeur")));
+
+        assertSame(lecture, refus.getCause());
     }
 
     @Test
