@@ -9,7 +9,7 @@ export type DecisionGarde =
   | { type: 'compte-non-cree' }
 
 export function decisionGarde(parametres: {
-  /** La vue est publique (état du serveur, connexion, refus). */
+  /** La vue est publique (« À propos », connexion, refus). */
   publique: boolean
   /** Session ouverte (jetons valides en mémoire). */
   connecte: boolean

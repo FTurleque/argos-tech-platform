@@ -20,7 +20,7 @@ function suivreAppelsInventaire(page: Page): string[] {
 /** Liste « Projet » ouverte depuis l'entrée « Inventaire » de la navigation, limitée aux espaces d'alice. */
 async function ouvrirDepuisLaNavigation(page: Page): Promise<Locator> {
   const navigation = page.getByRole('navigation', { name: 'Navigation principale' })
-  await navigation.getByRole('link', { name: 'État' }).click()
+  await navigation.getByRole('link', { name: 'À propos' }).click()
   const reponseProjets = page.waitForResponse((reponse) => reponse.url().includes('/api/v1/projects?'))
   await navigation.getByRole('link', { name: 'Inventaire' }).click()
   expect((await reponseProjets).status()).toBe(200)

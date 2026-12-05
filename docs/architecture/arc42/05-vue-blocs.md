@@ -36,7 +36,7 @@ flowchart LR
 - navigation, tableaux de bord, recherche et préférences ;
 - socle de veille d’équipe + veille personnelle ;
 - aucune logique métier critique dans l’IHM ;
-- session OIDC (exigences ACC-07 à ACC-10 de la capacité [`comptes-acces`](../../specifications/comptes-acces.md), livrées ; ADR-0033, Accepté) : code d’autorisation + PKCE S256 auprès de Keycloak, jetons en mémoire seulement, jeton porteur joint aux appels de `/api/v1` sauf l’identité du serveur ; toute vue sauf l’état du serveur exige une session.
+- session OIDC (exigences ACC-07 à ACC-10 de la capacité [`comptes-acces`](../../specifications/comptes-acces.md), livrées ; ADR-0033, Accepté) : code d’autorisation + PKCE S256 auprès de Keycloak, jetons en mémoire seulement, jeton porteur joint aux appels de `/api/v1` sauf l’identité du serveur ; toute vue sauf « À propos » exige une session.
 
 ### Client desktop Electron (ADR-0022)
 
@@ -212,6 +212,8 @@ Un utilisateur choisit sa **mise en page** et un ou plusieurs **profils de veill
 | IHM — couche mise en page | présenter les modèles de vue selon le style choisi | appeler l’API, filtrer un élément ou omettre une mention | `argos-ui/src/mises-en-page` |
 
 Les préférences ne sont lues que par `api`, `mcp` et `alerting` (destinataires d'un profil, par `PreferencesService` ; `PreferencesIsolationTest`) ; une mise en page n’importe ni le client API ni le reste de la couche contenu (`argos-ui/tests/architecture.test.mjs`). Les quatre mises en page reçoivent le même modèle de données (`argos-ui/src/mises-en-page/modele.ts`) ; le composant affiché est choisi par `MiseEnPage.vue` d’après la préférence. Leurs couleurs sont des jetons dont les contrastes sont contrôlés par les tests de l’IHM, leurs polices sont embarquées (ADR-0023 point 5) ; audit d’accessibilité : [rapport](../quality/audit-accessibilite-mises-en-page.md).
+
+L’IHM a une entrée de navigation par écran (`argos-ui/src/App.vue`, `router.ts`) : « Ma veille », vue d’ouverture, « Abonnements », « Recherche », « Inventaire », « Profil », « Mise en page », « Alertes » et « Poste » (client desktop), « Intégrité » (administrateur de la plateforme) et « À propos », seule entrée lisible sans session. `#/`, `#/veille/profils` et `#/profils/artiste` redirigent ; l’adresse d’une opportunité (`#/profils/artiste/opportunites/{id}`), envoyée par les rappels, affiche la page « Profil ». « À propos » n’appelle que l’identité publique du serveur ; son guide est un texte livré avec l’IHM (`src/contenu/guide.ts`), avec une rubrique par entrée de navigation (`tests/vues/a-propos-desktop.spec.ts`), et la version du client desktop lui vient de la vue des réglages du poste.
 
 **D-15 — Type : C4 Component. Portée : préférences d’affichage et de veille, du serveur à l’IHM. Statut : implémenté pour le catalogue, les préférences, les couches de l’IHM et la restitution de la veille par profils (`api.veille`).**
 

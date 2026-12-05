@@ -43,11 +43,9 @@ async function faits(page: Page): Promise<string[][]> {
   )
 }
 
-test('3.4, 3.9 (PRF-02, PRF-02-S3) : deux profils actifs et un abonnement personnel, union sans doublon avec rubriques', async ({ page }) => {
-  await fixerPreferences('jules', ['developpeur'], 'classique')
-
-  // Profils choisis dans l'IHM : developpeur (déjà actif) + expert-metier.
-  await seConnecterDepuis(page, '/veille/profils', 'jules')
+/** Choix des profils dans l'IHM : developpeur, déjà actif, plus expert-metier. */
+async function activerExpertMetier(page: Page): Promise<void> {
+  await seConnecterDepuis(page, '/profil', 'jules')
   await expect(page.getByRole('heading', { name: 'Vos profils de veille' })).toBeVisible()
   const developpeur = page.getByRole('button', { name: /^Développeur/ })
   const expert = page.getByRole('button', { name: /^Expert métier/ })
@@ -55,8 +53,13 @@ test('3.4, 3.9 (PRF-02, PRF-02-S3) : deux profils actifs et un abonnement person
   await expect(expert).toHaveAttribute('aria-pressed', 'false')
   await expert.click()
   await expect(expert).toHaveAttribute('aria-pressed', 'true')
-  await expect.poll(async () => (await api<{ profilsActifs: string[] }>('jules', '/api/v1/preferences')).profilsActifs).toEqual(DEUX_PROFILS)
+  const profilsEnregistres = async () =>
+    (await api<{ profilsActifs: string[] }>('jules', '/api/v1/preferences')).profilsActifs
+  await expect.poll(profilsEnregistres).toEqual(DEUX_PROFILS)
+}
 
+/** L'IHM montre les profils actifs et exactement les éléments de l'union calculée par le serveur. */
+async function verifierUnionSansDoublon(page: Page): Promise<Awaited<ReturnType<typeof veilleDe>>> {
   await ouvrirMaVeille(page, 'classique')
   const reponse = await veilleDe('jules')
   expect(reponse.profilsActifs).toEqual(DEUX_PROFILS)
@@ -66,7 +69,10 @@ test('3.4, 3.9 (PRF-02, PRF-02-S3) : deux profils actifs et un abonnement person
   await expect(page.getByText('Profils actifs : Développeur, Expert métier')).toBeVisible()
   // L'IHM restitue exactement les éléments du serveur, dans son ordre, chacun une fois.
   expect(await titres(page)).toEqual(attendus)
+  return reponse
+}
 
+async function verifierOrigines(page: Page, reponse: Awaited<ReturnType<typeof veilleDe>>): Promise<void> {
   // Avis du profil developpeur, retenu aussi par l'abonnement personnel : une occurrence, rubrique et deux origines.
   const commun = reponse.items.find((element) => element.titre === VEILLE.avisCommun)!
   expect(commun.profils).toEqual(['developpeur'])
@@ -84,7 +90,9 @@ test('3.4, 3.9 (PRF-02, PRF-02-S3) : deux profils actifs et un abonnement person
   await expect(avisAbonne.locator('[data-champ="rubrique"]')).toHaveCount(0)
   await expect(avisAbonne.locator('[data-champ="sans-projet"]')).toBeVisible()
   await expect(avisAbonne.locator('[data-mention="origine"]')).not.toContainText('Profil')
+}
 
+async function verifierFichesDuProfilExpert(page: Page): Promise<void> {
   // Fiches validées du profil expert-metier : rubrique, validation, licence ; mention IA pour le résumé du modèle.
   for (const titre of [VEILLE.ficheIa, VEILLE.ficheExpert]) {
     const fiche = article(page, titre)
@@ -95,7 +103,9 @@ test('3.4, 3.9 (PRF-02, PRF-02-S3) : deux profils actifs et un abonnement person
   }
   await expect(article(page, VEILLE.ficheIa).locator('[data-mention="ia"]')).toBeVisible()
   await expect(article(page, VEILLE.ficheExpert).locator('[data-mention="ia"]')).toHaveCount(0)
+}
 
+async function verifierSommaireEtCloisonnement(page: Page): Promise<void> {
   const sommaire = await page.locator('[data-mise-en-page] [data-rubrique]').allTextContents()
   expect(sommaire.join(' | ')).toContain('Sécurité')
   expect(sommaire.join(' | ')).toContain('Réglementation')
@@ -103,6 +113,17 @@ test('3.4, 3.9 (PRF-02, PRF-02-S3) : deux profils actifs et un abonnement person
   const texte = await page.locator('main, body').first().innerText()
   for (const absent of JAMAIS_POUR_JULES) expect(texte).not.toContain(absent)
   expect(texte, 'signaux de l’espace de recherche d’alice').not.toContain('Oracle')
+}
+
+test('3.4, 3.9 (PRF-02, PRF-02-S3) : deux profils actifs et un abonnement personnel, '
+  + 'union sans doublon avec rubriques', async ({ page }) => {
+  await fixerPreferences('jules', ['developpeur'], 'classique')
+
+  await activerExpertMetier(page)
+  const reponse = await verifierUnionSansDoublon(page)
+  await verifierOrigines(page, reponse)
+  await verifierFichesDuProfilExpert(page)
+  await verifierSommaireEtCloisonnement(page)
   await capture(page, 'veille-union-classique')
 })
 

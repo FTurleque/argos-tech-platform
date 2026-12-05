@@ -40,17 +40,18 @@ function deconnecter(): void {
         <span class="brand-name">ARGOS</span>
       </div>
       <nav class="nav" aria-label="Navigation principale">
-        <RouterLink to="/">État</RouterLink>
         <RouterLink to="/veille">Ma veille</RouterLink>
+        <RouterLink to="/abonnements">Abonnements</RouterLink>
         <RouterLink to="/recherche">Recherche</RouterLink>
         <RouterLink to="/inventaire">Inventaire</RouterLink>
-        <RouterLink to="/profils/artiste">Profil artiste</RouterLink>
+        <RouterLink to="/profil">Profil</RouterLink>
         <RouterLink to="/affichage">Mise en page</RouterLink>
         <RouterLink v-if="isDesktop" to="/alertes">
           Alertes<template v-if="etatPoste.ouvertes > 0"> ({{ etatPoste.ouvertes }})</template>
         </RouterLink>
         <RouterLink v-if="isDesktop" to="/poste">Poste</RouterLink>
         <RouterLink v-if="etatSession.compte?.adminPlateforme" to="/exploitation/integrite">Intégrité</RouterLink>
+        <RouterLink to="/a-propos">À propos</RouterLink>
       </nav>
       <div class="session">
         <template v-if="etatSession.etat === 'CONNECTE'">
