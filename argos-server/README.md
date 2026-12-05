@@ -45,7 +45,7 @@ Textes versionnés sous `argos-server/licenses/` (décision H1 ; `JDOM.txt` : d�
 | `Apache-2.0.txt` | Apache License 2.0 | texte de l'Apache Software Foundation | 176 dépendances |
 | `MIT.txt` | MIT | modèle SPDX `MIT` (ligne « Copyright » à compléter par les titulaires listés) | `jsoup`, `slf4j-api` |
 | `MIT-0.txt` | MIT No Attribution | modèle SPDX `MIT-0` | `reactive-streams` |
-| `BSD-2-Clause.txt` | BSD 2-Clause | modèle SPDX `BSD-2-Clause` | `postgresql` (et les bibliothèques OnGres qu'il intègre), `crac` |
+| `BSD-2-Clause.txt` | BSD 2-Clause | modèle SPDX `BSD-2-Clause` | `postgresql` (et les bibliothèques OnGres qu'il intègre), `crac`, `commonmark` |
 | `BSD-3-Clause.txt` | BSD 3-Clause | modèle SPDX `BSD-3-Clause` | `jakarta.activation-api`, `jakarta.xml.bind-api` |
 | `EPL-2.0.txt` | Eclipse Public License 2.0 | texte de la Fondation Eclipse, partie EPL-2.0 du fichier `META-INF/LICENSE.md` de `jakarta.annotation-api` 3.0.0 (sans l'annexe GPL) | les neuf API Jakarta de la décision G3 |
 | `JDOM.txt` | licence de JDOM (type BSD) | fichier `META-INF/LICENSE.txt` de `jdom2` 2.0.6.1 | `jdom2` |

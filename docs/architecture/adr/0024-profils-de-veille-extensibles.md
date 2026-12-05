@@ -12,6 +12,9 @@ rules: false
 - **Décideurs** : porteur du projet (acceptation du 2026-11-18)
 - **Remplace** : —
 - **Remplacé par** : —
+- **Note du 2026-12-05** (suivi) : la décision est mise en œuvre et la capacité livrée (`argos-server/src/main/java/io/argos/catalog/profil/`, `argos-server/src/main/resources/catalog/profils/`, fiche [`profils-veille`](../../specifications/profils-veille.md)) ; la mention « Fichiers source : Non déterminé (aucune implémentation) » est celle de sa date.
+- **Note du 2026-12-05** (suivi) : le profil `artiste` est livré et publié au catalogue (`argos.catalogue.profils.manifestes`, `catalog/profils/artiste.json`, changement `ajouter-profil-artiste`) ; il n'est plus un « exemple de pack futur » au sens du point 8. `comedien` et `politique` restent des exemples.
+- **Note du 2026-12-05** (suivi) : écart au point 2 : les profils par défaut proposés par une équipe à ses membres ne sont pas implémentés ; seuls les profils par défaut de la plateforme existent (`argos.preferences.profils-par-defaut`).
 
 ## Contexte
 

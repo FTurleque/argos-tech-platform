@@ -4,7 +4,7 @@
 
 ### Requirement: NOT-07 Adresse du serveur et émetteur du poste
 Le client desktop DOIT (MUST) appeler le serveur et l'émetteur réglés pour le poste, sans dépendre d'une adresse fixée au build de l'interface embarquée, et conserver ce réglage après l'installation d'une mise à jour publiée.
-Source : AUD-DEP-29, AUD-DOC-04 (`/docs/audit/2026-11-28/findings.md`) ; sprint 2 ; ADR-0022 (Accepté) décision 3, partiellement remplacée par un ADR au statut Proposé [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1]. Statut : [PROPOSITION].
+Source : AUD-DEP-29, AUD-DOC-04 (`/docs/audit/2026-11-28/findings.md`) ; sprint 2 ; ADR-0022 (Accepté) décision 3, partiellement remplacée par ADR-0047 (Accepté) [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1]. Statut : [PROPOSITION].
 
 #### Scenario: NOT-07-S1 Client emballé pour un serveur distant
 - **GIVEN** un client desktop emballé avec l'adresse d'un serveur distant et son émetteur public
@@ -31,7 +31,7 @@ Source : AUD-DEP-29, AUD-DOC-04 (`/docs/audit/2026-11-28/findings.md`) ; sprint 
 
 ### Requirement: NOT-08 Nouvelle version annoncée, jamais installée automatiquement
 Le client desktop NE DOIT PAS (MUST NOT) télécharger ni installer automatiquement une nouvelle version ; il DOIT (MUST) l'annoncer et renvoyer à la page de la release, où l'installeur est vérifiable par attestation de provenance.
-Source : AUD-SEC-33, AUD-DEP-15 (`/docs/audit/2026-11-28/findings.md`) ; sprint 2 ; [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3] ; modifie ADR-0042 (Accepté). Statut : [PROPOSITION].
+Source : AUD-SEC-33, AUD-DEP-15 (`/docs/audit/2026-11-28/findings.md`) ; sprint 2 ; [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3] ; ADR-0048 (Accepté) remplace la partie mise à jour d'ADR-0042 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: NOT-08-S1 Nouvelle version disponible
 - **GIVEN** une version plus récente publiée comme dernière version

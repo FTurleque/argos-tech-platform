@@ -35,7 +35,7 @@ Exclus :
 
 - moteur de recherche web, contournement de murs payants ;
 - rendu JavaScript des pages surveillées ;
-- résumé produit par une IA : la passerelle IA relève du changement `encadrer-appels-ia`.
+- résumé produit par une IA : il relève de la capacité [`passerelle-ia`](passerelle-ia.md), qui le sert à la demande.
 
 [DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/archive/2026-12-02-typer-contrat-ihm-openapi/design.md)] `/api/v1/veille-web` est une API seule, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
 
@@ -54,7 +54,7 @@ Utilisateur authentifié (ADR-0008, ADR-0027). Collecte déclenchée à l'ajout 
 
 Erreurs : 400 avec le code du motif (`ADRESSE_INVALIDE`, `ADRESSE_INTERDITE`, `REDIRECTION_INTERDITE`, `TROP_DE_REDIRECTIONS`, `DELAI_DEPASSE`, `CONTENU_TROP_VOLUMINEUX`, `REPONSE_HTTP`, `ERREUR_RESEAU`, `FLUX_INVALIDE`, `FLUX_TROP_LONG`, `FLUX_TROP_PROFOND`, `PAGE_INVALIDE`) et un message propre au motif, sans hôte ni adresse IP ; 503 `ANALYSES_OCCUPEES` avec `Retry-After` quand aucune place d'analyse ne se libère à temps ; 409 `LIMITE_SOURCES`, `SOURCE_EXISTANTE`, `COLLECTE_EN_COURS` ; 429 `LIMITE_DEBIT` avec `Retry-After: 60`.
 
-API : `POST|GET /api/v1/veille-web/sources`, `DELETE /api/v1/veille-web/sources/{id}`, `POST /api/v1/veille-web/sources/{id}/collectes`, `GET /api/v1/veille-web/actualites`, `GET /api/v1/veille-web/actualites/{id}`.
+API : `POST|GET /api/v1/veille-web/sources`, `DELETE /api/v1/veille-web/sources/{id}`, `POST /api/v1/veille-web/sources/{id}/collectes`, `GET /api/v1/veille-web/actualites`, `GET /api/v1/veille-web/actualites/{id}`, `POST /api/v1/veille-web/actualites/{id}/resume-ia` ([`passerelle-ia`](passerelle-ia.md)).
 
 ## Règles métier
 
@@ -140,9 +140,9 @@ Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/
 
 ## Écarts constatés
 
-- La passerelle IA n'existe pas encore : le scénario WEB-04-S1 est vérifié sur le résumé extractif ; la vérification avec la passerelle IA réelle reste à faire avec `encadrer-appels-ia`.
+- Le scénario WEB-04-S1 est vérifié sur le résumé extractif (`chain/VeilleWebTest#articlePiegeCiteCommeDonneeSansEffetSurLesImpacts`). Sur le résumé de la passerelle IA ([`passerelle-ia`](passerelle-ia.md)), l'article piégé est rejoué avec un fournisseur simulé (`chain/ParcoursIaTest#iag05S1ResumeIaDUneActualiteWebAvecMentionEtSources`, le piège partant au modèle comme donnée balisée) ; ce test ne contrôle pas les impacts, et le comportement d'un modèle réel face à la consigne n'est pas vérifié.
 - Le filtrage de sortie des plages privées reste hors du code d'Argos ; c'est le risque résiduel qu'ADR-0028 retient (note du 2026-11-24, WEB-07).
-- L'IHM ne présente pas encore les sources ni les actualités web.
+- Aucun écran ne présente ni ne gère les sources web, qui passent par l'API ; les actualités web figurent dans les résultats de l'écran Recherche (types « Article » et « Changement de page surveillée », [recherche-veille](recherche-veille.md)).
 
 ## Questions ouvertes
 
@@ -156,11 +156,11 @@ Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/
 
 | Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| WEB-01 | WEB-01-S1, WEB-01-S2 | DC-1, DF-WEB-1 | 1.1, 2.1, 2.2, 3.1 | `VeilleWebTest` : `fluxAtomValideCreeLaSourceEtSesArticlesApparaissent`, `adresseSansFluxRefuseeSansCreerDeSource` |
+| WEB-01 | WEB-01-S1, WEB-01-S2 | DC-1, DF-WEB-1 | 1.1, 2.1, 2.2, 3.1 | `chain/VeilleWebTest#fluxAtomValideCreeLaSourceEtSesArticlesApparaissent` (WEB-01-S1), `chain/VeilleWebTest#refusSansIndiceReseau` (WEB-01-S2) |
 | WEB-02 | WEB-02-S1 | DC-1 | 1.1, 3.1 | `VeilleWebTest.pageSurveilleeModifieeCreeUnElementDateAvecApercu` |
-| WEB-03 | WEB-03-S1, WEB-03-S2 | DC-1, DF-WEB-1 | 2.1 | `GardeAdressesTest`, `RecuperateurWebTest`, `VeilleWebTest` : `adressePriveeRefuseeSansRequete`, `redirectionVersAdresseLocaleMetLaSourceEnErreur`, `refusSansIndiceReseau` ; `LimiteDebitVeilleWebTest` ; `CollecteWebTest` ; `TransportEpingleTest` : `enTetesVolumineuxLus`, `enTetesAuDelaDeLaBorneRefuses` ; `RecuperateurWebTest` : `borneDesEnTetesConfiguree`, `borneLivreeAccepteUnFluxVolumineux`, `borneDeContenuLivreeDeHuitMebioctets`, `redirectionPlusLongueQueLaBorneInterrompue`, `longueurDUneRedirectionRelativeBorneeSurLAdresseResolue` ; `hoteDUneRedirectionTronqueDansLeRefus` ; `LecteursTest` : `erreurDAnalyseDUnFluxTronquee`, `pageABlocsImbriquesLueSansCopierLeTexteAChaqueNiveau` ; `DefensesReponseTest` ; `TransportEpingleReponsesHostilesTest` |
+| WEB-03 | WEB-03-S1, WEB-03-S2 | DC-1, DF-WEB-1 | 2.1 | `GardeAdressesTest`, `ingestion/web/RecuperateurWebTest#adressePriveeRefuseeSansAucuneRequete`, `ingestion/web/RecuperateurWebTest#redirectionVersLaBoucleLocaleInterrompue`, `chain/VeilleWebTest#refusSansIndiceReseau` ; `LimiteDebitVeilleWebTest` ; `CollecteWebTest` ; `TransportEpingleTest` : `enTetesVolumineuxLus`, `enTetesAuDelaDeLaBorneRefuses` ; `RecuperateurWebTest` : `borneDesEnTetesConfiguree`, `borneLivreeAccepteUnFluxVolumineux`, `borneDeContenuLivreeDeHuitMebioctets`, `redirectionPlusLongueQueLaBorneInterrompue`, `longueurDUneRedirectionRelativeBorneeSurLAdresseResolue` ; `hoteDUneRedirectionTronqueDansLeRefus` ; `LecteursTest` : `erreurDAnalyseDUnFluxTronquee`, `pageABlocsImbriquesLueSansCopierLeTexteAChaqueNiveau` ; `DefensesReponseTest` ; `TransportEpingleReponsesHostilesTest` |
 | R-19 | — | DC-1 | — | `PlacesAnalyseTest` ; `CollecteSimultaneeTest` ; `LecteursTest` : `fluxDePlusDeDixMilleElementsRefuse`, `fluxGeantRefuseSansConstruireSonArbre`, `fluxImbriqueSurPlusDe512NiveauxRefuse`, `fluxTropProfondRefuseSansLireLaSuite`, `categoriesEnCollisionIgnoreesALaLecture`, `fluxACategoriesLuAvecSesAutresChamps`, `espacesDeNomsDUneCategorieEcarteeNonReportes` ; `ProfilArtisteTest` : `r19CollecteDOpportunitesNonCommenceeTantQuUneAnalyseNEstPasFinie`, `r19SourceSansPlaceNonCollecteeEtEtatInchange` |
 | WEB-07 | WEB-07-S1 à WEB-07-S4 | design.md D1 à D3, DC-1 (`epingler-adresse-veille-web`) | 2.1 à 2.4 | `RecuperateurWebTest` : `rebindingVersLaBoucleLocaleSansEffet`, `rebindingApresRedirectionSansEffet`, `redirectionResolueVersUneAdressePriveeInterrompue`, `aucuneSecondeResolutionDuNom` ; `TransportEpingleTest` (serveurs HTTP et HTTPS locaux) |
 | WEB-04 | WEB-04-S1 | DC-1 | 3.3 | `VeilleWebTest.articlePiegeCiteCommeDonneeSansEffetSurLesImpacts` ; `LecteursTest.entitesDecodeesConserveesEnTexteBrutAEchapperALAffichage` |
-| WEB-05 | WEB-05-S1 | DC-1 | 3.2 | `VeilleWebTest` : `memeArticleDansDeuxFluxRestitueUneFoisAvecSesDeuxSources`, `contenuDUneSourcePersonnelleCloisonneParCompte` |
+| WEB-05 | WEB-05-S1 | DC-1 | 3.2 | `signal/web/DeduplicationTest#memeArticleDansDeuxFluxAMemeEmpreinte`, `chain/ParcoursVeilleWebTest#parcoursVeilleWeb` (un article, ses deux sources), `chain/VeilleWebTest#contenuDUneSourcePersonnelleCloisonneParCompte` |
 | WEB-06 | WEB-06-S1 | DC-1 | 3.4 | `VeilleWebTest` : `articleSurUneTechnologieUtiliseeRapprocheAVerifierSansAlerte`, `sourcePersonnelleNInjecteRienDansUnEspace` |

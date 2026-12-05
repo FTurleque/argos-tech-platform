@@ -6,12 +6,12 @@
 
 L'audit du 2026-12-05 relève que la documentation affirme trois contrôles que le code n'applique pas : le conteneur Ollama « sans sortie vers Internet » alors que rien ne l'isole du réseau, la lecture des invitations « réservée aux administrateurs » alors que la politique RLS `invitation_lecture` l'ouvre à tout membre de l'espace, et `shell.openExternal` du client desktop « limité à `https` ou au bouclage » alors que tout lien `http` ou `https` est ouvert [EXISTANT — `/docs/audit/2026-12-05/findings.md`, AUD-DOC-41 (passages `d-12-frontieres-confiance.md:69`, `arc42/08-concepts-transverses.md:20`, `.claude/rules/desktop-electron.md:14`)].
 
-Le porteur du projet retient les trois durcissements plutôt que d'aligner la documentation sur les faiblesses : le changement `corriger-documentation-securite-exploitation` décrit l'état présent et renvoie à celui-ci [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1 et Q-3 de `corriger-documentation-securite-exploitation`].
+Le porteur du projet retient les trois durcissements plutôt que d'aligner la documentation sur les faiblesses ; la pull request #152 a décrit l'état présent dans la documentation [DÉCISION — décision du porteur du projet, 2026-12-05].
 
 ## What Changes — Changements
 
 - Le conteneur du modèle d'IA local n'est plus relié au réseau extérieur une fois le modèle téléchargé : il ne partage qu'un réseau interne avec le serveur Argos ; le téléchargement d'un modèle passe par une procédure d'exploitation explicite (EXP-29) [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1].
-- La base ne rend les invitations d'un espace qu'aux administrateurs de cet espace et à leur destinataire : la politique `invitation_lecture` est restreinte par une migration Flyway, au prochain numéro libre vérifié sur toutes les branches (ACC-19) [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1 de `corriger-documentation-securite-exploitation`].
+- La base ne rend les invitations d'un espace qu'aux administrateurs de cet espace et à leur destinataire : la politique `invitation_lecture` est restreinte par une migration Flyway, au prochain numéro libre vérifié sur toutes les branches (ACC-19) [DÉCISION — décision du porteur du projet, 2026-12-05].
 - La même migration retire d'`argos_compte_visible` le cas qui rend visibles aux membres non administrateurs les auteurs des invitations de l'espace ; le destinataire et les administrateurs de l'espace les voient toujours (ACC-19-S5, moindre privilège) [DÉCISION — décision du porteur du projet, 2026-12-05, Q-2].
 - **BREAKING** (comportement du client desktop) : `shell.openExternal` n'ouvre plus qu'une adresse `https`, ou `http` dont l'hôte est une adresse de bouclage (`localhost`, `127.0.0.1`, `[::1]`) ; un lien `http` distant de la page n'est plus ouvert, et un émetteur d'identité configuré en `http` hors bouclage ne permet plus la connexion du client desktop (NOT-10) [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3 ; `.claude/rules/desktop-electron.md:14`].
 - Chaque refus est signalé à l'utilisateur par un message explicite (par exemple « Lien non ouvert : seules les adresses https sont autorisées »), en plus de l'entrée du journal du processus principal (NOT-10-S7) [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1].
@@ -42,7 +42,7 @@ Non applicable — chaque comportement complète une capacité existante.
 
 - L'émetteur d'identité en HTTPS pour un accès distant : changement `exiger-https-portail-distant` (ACC-11, ACC-16).
 - La conservation des invitations closes : question Q-3 de `borner-listes-mcp-et-invitations`, renvoyée à la fiche `comptes-acces`.
-- La correction de la documentation à l'état présent : changement `corriger-documentation-securite-exploitation`.
+- La correction de la documentation à l'état présent : faite par la pull request #152.
 
 ## Acteurs et parties prenantes
 
@@ -67,14 +67,14 @@ Non applicable — chaque comportement complète une capacité existante.
 | `shell.openExternal` limité à `https` ou au bouclage (règle de projet) | [EXIGENCE] | `.claude/rules/desktop-electron.md:14` |
 | Message explicite à chaque refus d'un lien par le desktop | [DÉCISION] | décision du porteur du projet, 2026-12-05, Q-1 |
 | Auteurs d'invitations invisibles des membres non administrateurs (`argos_compte_visible`) | [DÉCISION] | décision du porteur du projet, 2026-12-05, Q-2 ; fonction actuelle `V2__comptes_et_acces.sql:153-165`, politique `compte` `:205` |
-| Les trois durcissements retenus | [DÉCISION] | décision du porteur du projet, 2026-12-05, Q-1 et Q-3 de `corriger-documentation-securite-exploitation` |
+| Les trois durcissements retenus | [DÉCISION] | décision du porteur du projet, 2026-12-05 |
 | Modèle local, données traitées sur le NAS | [EXIGENCE] | ADR-0029 (Accepté) |
 | Liens externes ouverts dans le navigateur du système | [EXIGENCE] | ADR-0022 (Accepté), Décision 4 (`:77`) |
 | Migration : un numéro réservé par changement avant son développement | [EXIGENCE] | ADR-0032 (Accepté) |
 
 ## Écarts constatés
 
-- **Documentation contre code** : D-12 `:69` (B8), arc42 §8.1 `:20` et `.claude/rules/desktop-electron.md:14` affirment les contrôles que ce changement met en œuvre (AUD-DOC-41) ; `corriger-documentation-securite-exploitation` les réécrit d'abord à l'état présent.
+- **Documentation contre code** : D-12 `:69` (B8), arc42 §8.1 `:20` et `.claude/rules/desktop-electron.md:14` affirment les contrôles que ce changement met en œuvre (AUD-DOC-41) ; la pull request #152 les a réécrits à l'état présent, ce changement les met à jour quand les contrôles sont livrés.
 - **Émetteur `http` du réseau local** : `src/reglages-emballes.js:11` admet un émetteur `http` quelconque ; NOT-10 le refuse hors bouclage, ce qui rejoint l'émetteur HTTPS exigé pour un portail distant par `exiger-https-portail-distant` mais rompt une installation qui joint Keycloak en `http` sur le réseau local (**BREAKING**).
 - **Lecture technique** : les traitements sans appelant lisent `invitation` par les politiques `<table>_technique` (V22) ; ils ne sont pas concernés par `invitation_lecture` (à vérifier dans la migration, tâche 2.1).
 
@@ -87,7 +87,7 @@ Non applicable — chaque comportement complète une capacité existante.
 - **Exploitation et observabilité** : nouvelle procédure de téléchargement du modèle ; la mise à jour d'un modèle suit la même procédure.
 - **Documentation durable à mettre à jour** : fiches `exploitation-plateforme`, `comptes-acces`, `notifications-poste` ; D-11, D-12, arc42 §7 et §8.1 (inventaire des diagrammes inchangé) ; `/docs/deploiement/synology-et-pc.md` ; `.claude/rules/desktop-electron.md` ; `argos-desktop/README.md`.
 - **ADR** : ADR-0029, ADR-0022 et ADR-0032 (Acceptés) appliqués ; ADR-0022 reçoit une note datée (précision de la Décision 4) ; aucun nouvel ADR.
-- **Dépendances entre changements** : `corriger-documentation-securite-exploitation` (mêmes passages de documentation, à fusionner avant) ; `exiger-https-portail-distant` (émetteur HTTPS) ; `borner-listes-mcp-et-invitations` (liste des invitations).
+- **Dépendances entre changements** : `exiger-https-portail-distant` (émetteur HTTPS) ; `borner-listes-mcp-et-invitations` (liste des invitations).
 
 ## Conception requise
 

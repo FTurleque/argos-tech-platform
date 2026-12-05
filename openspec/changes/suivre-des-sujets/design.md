@@ -198,7 +198,7 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 
 ## Gestion des erreurs et reprise
 
-- Fiche invalide : refus au démarrage avec fichier et champ (SUJ-01-S2, S3).
+- Fiche invalide : refus au démarrage avec fichier et champ (SUJ-01-S2, S3, S5).
 - Sujet retiré : abonnement conservé, restitué comme « sujet retiré » dans les abonnements, aucun élément tiré (SUJ-08).
 - Échec de synchronisation d'un produit : échéances connues conservées, état `EN_ERREUR` visible (PRF-15-S3).
 - Échec du recalcul des statistiques : valeurs précédentes conservées avec leur date ; nouvel essai au passage suivant.
@@ -279,19 +279,19 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| SUJ-01-S1 à S3 | unitaire | `ValidateurSujetsTest` | à écrire |
-| SUJ-02-S1, S2 | intégration | `SujetsResourceTest` | à écrire |
-| SUJ-02-S3 | unitaire IHM | decouvrir.spec.ts (à créer) (quatre mises en page) | à écrire |
+| SUJ-01-S1 à S5 | unitaire | `ValidateurSujetsTest` | à écrire |
+| SUJ-02-S1, S2, S4 | intégration | `SujetsResourceTest` | à écrire |
+| SUJ-02-S3, S5 | unitaire IHM | decouvrir.spec.ts (à créer) (quatre mises en page) | à écrire |
 | SUJ-03-S1 à S3, SUJ-04-S1, S2 | intégration | `SujetsResourceTest` ; test de concurrence (deux suivis simultanés) | à écrire |
 | SUJ-05-S1 | intégration | `SujetsResourceTest` | à écrire |
 | SUJ-06-S1, S2 | intégration | `StatistiquesSujetsTest` (seuil appliqué en base) | à écrire |
 | SUJ-07-S1 | E2E | decouvrir.spec.ts (à créer) (aucune requête d'image externe) | à écrire |
 | SUJ-08-S1 | intégration | `SujetsResourceTest` (fiche retirée) | à écrire |
-| ABO-10-S1 à S3 | intégration | `SignauxAbonnementsTest` étendu ; `SubscriptionResourceTest` | à écrire |
-| PRF-15-S1 à S3 | intégration | `VeilleProfilsResourceTest` étendu | à écrire |
-| SUJ-09-S1 à S3 | unitaire | `ReglesSelectionSujetsTest` (exemples de chaque fiche rejoués) | à écrire |
-| SUJ-10-S1 | intégration | `VeilleProfilsResourceTest` (élément unique, motifs) | à écrire |
-| SUJ-11-S1 | intégration | `VeilleProfilsResourceTest` (distribution nommée) | à écrire |
+| ABO-10-S1 à S4 | intégration | `VeilleAbonnementsPersonnelsTest` étendu ; `SubscriptionTest` | à écrire |
+| PRF-15-S1 à S4 | intégration | `VeilleProfilsTest` étendu | à écrire |
+| SUJ-09-S1 à S5 | unitaire | `ReglesSelectionSujetsTest` (exemples de chaque fiche rejoués) | à écrire |
+| SUJ-10-S1 | intégration | `VeilleProfilsTest` (élément unique, motifs) | à écrire |
+| SUJ-11-S1 | intégration | `VeilleProfilsTest` (distribution nommée) | à écrire |
 
 ## Documentation durable impactée
 

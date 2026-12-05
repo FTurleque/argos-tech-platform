@@ -12,6 +12,10 @@ rules: false
 - **Décideurs** : porteur du projet (acceptation du 2026-11-18)
 - **Remplace** : —
 - **Remplacé par** : —
+- **Note du 2026-12-05** (suivi) : la chaîne de migrations est l'ensemble des fichiers de `argos-server/src/main/resources/db/migration/`, que chaque `mvn verify` applique sur une base vide ; le compte de seize migrations et les bornes « V1 à V16 » sont ceux de la date de la décision.
+- **Note du 2026-12-05** (suivi) : écart à la règle « `varchar` plutôt que `char(n)` » : `V18__automatisation_collecte_et_abonnements.sql` ajoute des colonnes `char(64)` ; fusionnée, elle reste inchangée.
+- **Note du 2026-12-05** (suivi) : le propriétaire du schéma, qui applique les migrations (`ARGOS_DB_OWNER`), est distinct du compte de connexion (`ARGOS_DB_USER`), sans droit de définition ([ADR-0035](0035-comptes-et-isolation-des-bases.md), Accepté) ; aucun des deux n'a `CREATEROLE`, et `argos_app` est créé en amont par `deploiement/postgres/initialiser-bases.sh`. La conséquence négative sur les droits de l'utilisateur de connexion est celle de la date de la décision ; le conteneur `argos` reçoit toutefois les deux comptes.
+- **Note du 2026-12-05** (suivi) : la restauration suivie d'un démarrage a été exercée sur PC (recette R-6 de [`recette-poste.md`](../../deploiement/recette-poste.md), 2026-11-24) et reste à rejouer sur le NAS ; ses preuves sont en arc42 [§7.6](../arc42/07-vue-deploiement.md#76-preuves). La mention « à tester (arc42 §7.7) » est celle de la date de la décision.
 
 ## Contexte
 

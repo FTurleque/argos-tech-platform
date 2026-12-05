@@ -12,6 +12,9 @@ rules: false
 - **Décideurs** : porteur du projet (acceptation du 2026-11-24)
 - **Remplace** : —
 - **Remplacé par** : [ADR-0047](0047-adresses-du-client-desktop-resolues-a-l-execution.md) pour la décision 3, dans le client desktop (acceptation du porteur du projet, 2026-11-29)
+- **Note du 2026-12-05** (suivi) : outre les notifications, le pont `window.argosDesktop` expose la plateforme, les adresses du serveur et de l'émetteur OIDC résolues pour le poste (lecture seule), le compteur de la zone de notification, les réglages du poste et la préparation puis l'autorisation de la connexion OIDC (`argos-desktop/src/preload.js`) ; aucun jeton ne le traverse. La limite « aux notifications » écrite en décision 4 est celle de sa date.
+- **Note du 2026-12-05** (suivi) : le magasin sécurisé du système (`safeStorage`) de la décision 6 n'est pas mis en œuvre : les jetons vivent en mémoire seulement ([ADR-0033](0033-session-oidc-ihm-memoire-bouclage.md), Accepté, qui précise ce point).
+- **Note du 2026-12-05** (suivi) : il n'existe aucun canal Teams : les alertes partent par e-mail et vers le client desktop (arc42 [§9.3](../arc42/09-decisions.md#93-décisions-encore-à-formaliser-après-la-baseline-v24), point 7). Les mentions de Teams du contexte et des conséquences sont celles de la date de la proposition.
 
 ## Contexte
 

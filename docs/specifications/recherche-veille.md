@@ -79,7 +79,7 @@ Vues enregistrées (table `workspace_vue`) ; refus d'accès journalisés (`refus
 | Qualité | Mesure | Statut |
 |---|---|---|
 | Latence API p95 d'une campagne de 11 recherches filtrées, 120 000 éléments visibles (100 000 actualités de l'espace et 20 000 signaux publics), 100 000 actualités d'un autre espace écartées | 250 ms (cible Q-05 : 500 ms) | [EXISTANT] — `MesurePerformanceRechercheTest`, [rapport QS-13](../architecture/quality/mesure-qs13-recherche.md) |
-| Mot présent dans tous les éléments (120 000 résultats classés) | p95 ≈ 3,7 s, hors cible | [EXISTANT] — limite connue, risque R-16 |
+| Mot présent dans tous les éléments (120 000 correspondances) | non mesurée avec la pertinence calculée sur les seuls 1 000 candidats les plus récents (RCH-07) ; la mesure du 2026-11-16, qui classait les 120 000, donne p95 ≈ 3,7 s ([rapport QS-13](../architecture/quality/mesure-qs13-recherche.md)) | [QUESTION] — risque R-16 |
 
 ## Diagrammes
 
@@ -113,8 +113,8 @@ Scénarios RCH-01-S1 à RCH-05-S1 du changement ; QS-13 (recherche).
 
 ## Écarts constatés
 
-- Aucun point d'accès ne liste les projets visibles de l'utilisateur : le filtre projet de l'écran propose les projets cités par les résultats affichés ou par une vue rappelée, et accepte l'identifiant d'un projet [PROPOSITION — D8 de `rechercher-et-filtrer`].
-- La mesure QS-13 (`MesurePerformanceRechercheTest`) est lancée à la demande et non par `mvn verify` ; la cible n'est tenue que pour des recherches sélectives (un mot présent dans tous les éléments : environ 3,7 s, risque R-16).
+- L'écran Recherche n'utilise pas la liste des projets visibles (`GET /api/v1/projects`) : son filtre projet propose les projets cités par les résultats affichés ou par une vue rappelée, et accepte l'identifiant d'un projet [PROPOSITION — D8 de `rechercher-et-filtrer`].
+- La mesure QS-13 (`MesurePerformanceRechercheTest`) est lancée à la demande et non par `mvn verify`. Son rapport versionné date du 2026-11-16 et classe tous les éléments correspondants : la tenue de la cible pour un mot présent dans tous les éléments n'est pas mesurée avec le classement borné de RCH-07 (risque R-16).
 
 ## Questions ouvertes
 

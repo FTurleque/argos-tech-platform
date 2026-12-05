@@ -45,7 +45,7 @@
 | EXP-20 | EXP-20-S3 | D2 | 3.4 | `scripts/essai-sauvegarde-restauration.sh` ; recette R-6b de `recette-poste.md` | réussi sur bases d'essai (2026-11-29) ; installation complète et NAS à rejouer |
 | EXP-20 | EXP-20-S4 | D2 | 3.4 | `scripts/essai-sauvegarde-restauration.sh` (sans clé, autre clé) | réussi (2026-11-29, pile isolée) |
 | EXP-20 | EXP-20-S5 | D5 / DC-2 | 3.3, 3.4 | `scripts/essai-sauvegarde-restauration.sh` (rotation commune, archive en clair restaurée) | réussi (2026-11-29, pile isolée) |
-| — (AUD-DEP-32) | — | D4 | 4.1 | `docker build .` | à exécuter |
+| — (AUD-DEP-32) | — | D4 | 4.1 | `docker build .` | réussi (2026-11-29) |
 
 ## Workflow follow-up
 

@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: ENT-12 Entités musicales
-Le système DOIT (MUST) accepter comme entités les artistes (personnes, groupes, orchestres, compositeurs, producteurs) et les labels de MusicBrainz, désignés par `mb-artiste:<MBID>` et `mb-label:<MBID>`, et la recherche d'entités (ENT-02) DOIT (MUST) les restituer avec un indice de désambiguïsation : type (personne ou groupe), pays, années d'activité et, si MusicBrainz en fournit une, sa mention de désambiguïsation.
+Le système DOIT (MUST) accepter comme entités les artistes (personnes, groupes, orchestres, compositeurs, producteurs) et les labels de MusicBrainz, désignés par `mb-artiste:<MBID>` et `mb-label:<MBID>`, et la recherche d'entités (ENT-02) DOIT (MUST) les restituer avec un indice de désambiguïsation.
 Source : catalogue étendu du 2026-11-29 ; étude « Entités suivies » ; ADR-0045 (Proposé). Statut : [PROPOSITION].
 
 #### Scenario: ENT-12-S1 Homonymes musicaux
@@ -14,6 +14,10 @@ Source : catalogue étendu du 2026-11-29 ; étude « Entités suivies » ; ADR-0
 #### Scenario: ENT-12-S2 Suivi d'un label
 - **WHEN** `bea` suit un label
 - **THEN** un abonnement personnel `ENTITE=mb-label:<MBID>` est créé et le profil `culture` est actif
+
+#### Scenario: ENT-12-S3 Indice de désambiguïsation musical
+- **WHEN** la recherche d'entités restitue un artiste ou un label de MusicBrainz
+- **THEN** son indice de désambiguïsation donne le type (personne ou groupe), le pays, les années d'activité et, si MusicBrainz en fournit une, sa mention de désambiguïsation
 
 ### Requirement: ENT-13 Nouvelles parutions d'un artiste
 Le système DOIT (MUST) restituer comme nouvelle parution d'un artiste suivi l'apparition d'un nouveau groupe de parutions MusicBrainz dont il est l'artiste principal, avec son type (album, EP, single) et sa première date de parution, et NE DOIT PAS (MUST NOT) restituer comme nouvelle parution une nouvelle édition d'un groupe de parutions déjà connu (ENT-14).

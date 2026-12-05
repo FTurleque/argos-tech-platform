@@ -64,14 +64,15 @@ sequenceDiagram
     participant PG as conteneur postgres
     participant Chiffre as age (clé publique)
     participant Disque as dossier DEST (0700)
-    Script->>Script: clé publique configurée ?
-    alt absente
-        Script-->>Script: code 1, message nommant le réglage, rien écrit
-    else présente
+    Script->>Script: clé publique configurée et age disponible ?
+    alt non
+        Script-->>Script: code 1, message nommant le réglage ou l'outil, rien écrit
+    else oui
         PG->>Chiffre: pg_dump compressé (tube)
+        PG->>Script: copie du flux en clair (tee, tube nommé hors de DEST)
         Chiffre->>Disque: archive chiffrée .partiel (0600)
-        Script->>Chiffre: contrôle d'intégrité par déchiffrement ? (D3)
-        Script->>Disque: renommage, puis rotation des archives en clair et chiffrées après toutes les bases
+        Script->>Script: intégrité gzip et fin d'export du flux en clair (D3)
+        Script->>Disque: renommage, somme SHA-256 de l'archive chiffrée, rotation après toutes les bases
     end
 ```
 
@@ -141,19 +142,19 @@ Non applicable : durée de chiffrement négligeable devant `pg_dump` ; non mesur
 ### D2 — Chiffrement par age à clé publique dans le script
 
 - **Statut** : [DÉCISION — porteur du projet, 2026-11-29, Q-1]
-- **Choix** : age (licence BSD-3-Clause, gratuit) appliqué dans le tube de `pg_dump` avec la clé publique `ARGOS_BACKUP_CLE_PUBLIQUE` ; clé publique sur le NAS, clé privée gardée hors du NAS et utilisée seulement pour restaurer ; restauration qui s'arrête sans clé. L'emplacement d'exécution de age (image `postgres` ou conteneur dédié) est fixé à l'implémentation après vérification de la licence et de la distribution du binaire (tâche 3.1) [PROPOSITION].
+- **Choix** : age (licence BSD-3-Clause, gratuit) appliqué dans le tube de `pg_dump` avec la clé publique `ARGOS_BACKUP_CLE_PUBLIQUE` ; clé publique sur le NAS, clé privée gardée hors du NAS et utilisée seulement pour restaurer ; restauration qui s'arrête sans clé. age tourne dans un conteneur dédié (service `age` de `compose.yaml`, image `argos-age`, profil `outils`, sans réseau), l'image `postgres` restant inchangée (tâche 3.1) [EXISTANT — `compose.yaml`, `deploiement/age/Dockerfile`].
 - **Justification** : archives illisibles même pour qui lit le NAS ; indépendant de la destination de copie ; outil simple, sans trousseau à gérer.
 - **Alternatives écartées** (porteur, 2026-11-29) : GnuPG — trousseau et options plus lourds à exploiter pour le même résultat ; chiffrement par Hyper Backup — ne protège pas les archives sur le NAS ni une autre copie, et sort du dépôt. Écarté aussi : chiffrement symétrique par mot de passe — le secret doit être sur le NAS.
-- **Compromis** : outil à disposer dans un conteneur ou sur le NAS ; perte de la clé privée = perte des sauvegardes.
-- **ADR** : décision candidate à un ADR « Chiffrement et garde de la clé des sauvegardes », complément d'ADR-0026 (point 6) ; ni rédigé ni accepté par ce changement, à proposer au porteur (tâche 3.5).
+- **Compromis** : une image d'outil de plus à construire ; perte de la clé privée = perte des sauvegardes.
+- **ADR** : décision candidate à un ADR « Chiffrement et garde de la clé des sauvegardes », complément d'ADR-0026 (point 6) ; proposée au porteur le 2026-11-29 : pas d'ADR pour l'instant (tâche 3.6).
 
 ### D3 — Contrôle d'intégrité d'une archive chiffrée
 
 - **Statut** : [PROPOSITION]
-- **Choix** : contrôler l'export avant chiffrement par age dans le tube (somme et fin d'export calculées au passage), et enregistrer cette preuve à côté de l'archive ; l'exercice de restauration (`essai-sauvegarde-restauration.sh`) prouve le déchiffrement.
+- **Choix** : contrôler le flux en clair au passage (intégrité gzip et fin d'export, copie par `tee` vers un tube nommé hors du dossier des sauvegardes), puis écrire à côté de l'archive la somme SHA-256 de l'archive chiffrée, vérifiable sans la clé ; la restauration déchiffre et contrôle l'archive entière avant d'arrêter les services, et l'exercice `essai-sauvegarde-restauration.sh` prouve le déchiffrement.
 - **Justification** : le NAS n'a pas la clé privée et ne peut pas déchiffrer pour vérifier.
 - **Alternatives écartées** : déchiffrer pour vérifier — exige la clé privée sur le NAS, ce que D2 évite.
-- **Compromis** : la vérification d'EXP-01 porte sur le flux en clair, pas sur le fichier chiffré ; l'intégrité du chiffré repose sur l'outil.
+- **Compromis** : la vérification d'EXP-01 porte sur le flux en clair, pas sur le fichier chiffré ; la somme SHA-256 détecte une altération ultérieure de l'archive, sans prouver qu'elle se déchiffre.
 - **ADR** : non : décision locale.
 
 ### D4 — `npm ci --ignore-scripts` dans l'image (AUD-DEP-32)
@@ -187,12 +188,13 @@ Voir proposal.md, « Écarts constatés ».
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| EXP-19-S1, S3, S4 | intégration | `observabilite/MetriquesEtSanteTest`, `api/comptes/CheminsPublicsTest` (cas ajoutés) | à écrire |
-| EXP-19-S2 | intégration | `observabilite/BaseInjoignableTest` | à adapter |
-| EXP-15-S1 à S3 | intégration | `observabilite/MetriquesEtSanteTest` (lecture du groupe détaillé par un administrateur plateforme) | à adapter |
-| EXP-20-S1 à S4 | commande | `scripts/essai-sauvegarde-restauration.sh` étendu (paire de clés age de test générée, archive non lisible en clair, restauration avec et sans clé) | à écrire |
-| EXP-20-S5 | commande | `scripts/essai-sauvegarde-restauration.sh` étendu (archives en clair préexistantes, rotation commune, restauration d'une archive en clair) | à écrire |
-| AUD-DEP-32 | commande | `docker build .` réussit ; IHM servie | à exécuter |
+| EXP-19-S1, S3, S4 | intégration | `observabilite/MetriquesEtSanteTest`, `api/comptes/CheminsPublicsTest` | passe (2026-11-29) |
+| EXP-19-S2 | intégration | `observabilite/BaseInjoignableTest` | passe (2026-11-29) |
+| EXP-15-S1 à S3 | intégration | `observabilite/MetriquesEtSanteTest` (lecture du groupe détaillé par un administrateur plateforme) | passe (2026-11-29) |
+| EXP-20-S1, S2, S4 | commande | `scripts/essai-sauvegarde-restauration.sh` (paire de clés age de test générée, archive non lisible en clair, restauration sans clé ou avec une autre clé) | réussi (2026-11-29, pile isolée) |
+| EXP-20-S3 | commande et recette | `scripts/essai-sauvegarde-restauration.sh` ; recette R-6b de `recette-poste.md` | réussi sur bases d'essai (2026-11-29) ; installation complète et NAS à rejouer |
+| EXP-20-S5 | commande | `scripts/essai-sauvegarde-restauration.sh` (archives en clair préexistantes, rotation commune, restauration d'une archive en clair) | réussi (2026-11-29, pile isolée) |
+| AUD-DEP-32 | commande | `docker build .` ; ressources de l'IHM présentes dans l'application de l'image | réussi (2026-11-29) |
 
 ## Documentation durable impactée
 

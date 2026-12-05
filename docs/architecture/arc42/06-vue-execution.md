@@ -13,34 +13,35 @@ sequenceDiagram
     actor User as Utilisateur ARGOS
     participant API as API & Security
     participant Ingestion as source-ingestion
-    participant Tech as signal / vuln-intel / release-radar
+    participant Signal as signal
+    participant Vuln as vuln-intel
     participant Corr as impact-engine
     participant Core as inventory / workspace
     participant AI as ai-gateway
     participant Persist as PostgreSQL
     participant Alert as alerting
 
-    Ingestion->>Persist: enregistrer IntelligenceItem normalisé
-    Ingestion->>Tech: soumettre l’item à classification
-    Tech->>Persist: charger technologies référencées
-    Ingestion--)Corr: signal enregistré, après validation
+    Ingestion->>Signal: enregistrer l’IntelligenceItem normalisé
+    Signal->>Persist: signal, version, alias et paquets
+    Signal->>Vuln: SignalChanged, après validation
+    Vuln->>Persist: placer le signal dans la file d’enrichissement
+    Note over Vuln: tâche vulnintel-enrichissement, sources interrogées pour les seuls alias CVE
+    Signal->>Corr: SignalChanged, après validation
     Corr->>Persist: placer le signal dans la file de corrélation
     Note over Corr: tâche impact-correlation, toutes les 30 secondes, par lots
-    Corr->>Core: rechercher projets utilisant les technologies
+    Corr->>Core: rechercher les composants des projets qui portent les paquets touchés
     Core->>Persist: charger projets et contexte
     Persist-->>Core: retourner projets concernés
     Core-->>Corr: retourner contexte projet
-
-    alt analyse IA autorisée et nécessaire
-        Corr->>AI: analyser impact avec contexte contrôlé
-        AI->>Persist: charger politique/budget/version prompt
-        AI-->>Corr: retourner analyse structurée validée
-    else analyse déterministe suffisante
-        Corr-->>Corr: calculer impact sans LLM
-    end
-
+    Corr->>Corr: calculer les impacts par règles déterministes, sans LLM
     Corr->>Persist: enregistrer ProjectImpact et provenance
     Corr--)Alert: publier les impacts (asynchrone, ADR-0039)
+
+    opt analyse complémentaire activée et budget disponible
+        Corr->>AI: demander des suggestions informatives
+        AI-->>Corr: suggestions validées par schéma, sans création d’impact
+    end
+
     Alert->>Persist: enregistrer alerte/digest éventuel
     User->>API: consulter impacts
     API->>Persist: lire impacts autorisés
@@ -51,6 +52,7 @@ sequenceDiagram
 ### Invariants
 
 - aucune synthèse ne remplace la source ;
+- la corrélation est déterministe ; l’analyse complémentaire par l’IA, désactivée par défaut (`argos.ia.analyse-correlation.active`), ne produit que des suggestions informatives ;
 - toute analyse LLM doit être associée à la version du prompt/modèle ;
 - la politique de confidentialité doit être évaluée avant l’appel à `ai-gateway` ;
 - l’opération doit être idempotente sur la source + l’identifiant externe.
@@ -73,12 +75,14 @@ sequenceDiagram
 
     Corr->>Alert: ImpactsRecorded (après validation des impacts)
     Alert->>Core: membres des espaces touchés et leurs abonnements actifs
-    Alert->>Persist: relire les impacts sous le compte du destinataire (RLS)
+    Alert->>Persist: lire une fois les impacts actifs du signal (traitement technique)
+    Alert->>Alert: filtrer pour chaque destinataire selon les espaces dont il est membre
+    opt nouvelle alerte immédiate à créer
+        Alert->>IA: un résumé par signal (délai de 10 s, demande expirée annulée)
+    end
     alt règle immédiate satisfaite et impact exact ou probable
-        opt implémentation de ResumeIa présente (aucune livrée : état INDISPONIBLE)
-            Alert->>IA: résumé du signal (délai de 10 s, demande expirée annulée)
-        end
-        Alert->>Persist: alerte unique (signal, destinataire, canal)
+        Alert->>Persist: alerte unique (signal, destinataire, canal), EN_ATTENTE
+        Note over Alert: tâche argos-envoi-alertes, toutes les minutes
         Alert->>Mail: e-mail (délai d'envoi de 10 s, nouvelles tentatives bornées, puis EN_ECHEC)
         Desk->>Alert: GET /api/v1/alertes puis POST /remise
     else autre élément concerné
@@ -90,7 +94,7 @@ sequenceDiagram
     Desk->>Alert: résumé sur le canal DESKTOP : GET /api/v1/alertes puis POST /remise
 ```
 
-L’indisponibilité de l’IA ou du serveur d’e-mails ne bloque ni les impacts ni l’enregistrement des alertes ; une alerte en échec d’envoi reste consultable dans Argos. L’évaluation est synchrone dans le fil de la corrélation : chaque signal qui produit une alerte attend au plus le délai du résumé IA (10 s) puis, par alerte e-mail, le délai d’envoi SMTP (`quarkus.mailer.timeout`, 10 s). Aucun verrou ni aucune transaction n’est tenu pendant l’envoi ; chaque tentative est comptée, quelle que soit la cause de l’échec. Le résumé passe par l’interface `ResumeIa`, implémentée par `ResumeIaPasserelle` sur le contrat d’`ai-gateway` (changement `encadrer-appels-ia`) : appel imputé au premier espace concerné dont le quota n’est pas épuisé, alerte envoyée sans résumé si le plafond ou les quotas sont atteints, si Ollama est injoignable ou si la sortie est rejetée.
+L’indisponibilité de l’IA ou du serveur d’e-mails ne bloque ni les impacts ni l’enregistrement des alertes ; une alerte en échec d’envoi reste consultable dans Argos. L’évaluation est asynchrone (`@ObservesAsync`) : la corrélation ne l’attend pas, sauf quand la file de l’exécuteur d’événements est pleine, l’évaluation s’exécutant alors sur le fil émetteur (§8.5). Elle attend au plus le délai du résumé IA (`argos.alerting.resume-ia.delai-max`, 10 s) et écrit les alertes `EN_ATTENTE` ; la tâche `argos-envoi-alertes` (`argos.alerting.envoi.intervalle`, toutes les minutes) les envoie, chaque envoi SMTP étant borné par `quarkus.mailer.timeout` (10 s). Les résumés périodiques et les rappels appellent l’envoi directement. Les impacts sont lus une fois par le traitement technique puis filtrés selon les espaces de chaque destinataire ; les résumés périodiques les lisent sous le compte du destinataire (RLS). Aucun verrou ni aucune transaction n’est tenu pendant l’envoi ; chaque tentative est comptée, quelle que soit la cause de l’échec. Le résumé passe par l’interface `ResumeIa`, implémentée par `ResumeIaPasserelle` sur le contrat d’`ai-gateway` (changement `encadrer-appels-ia`) : appel imputé au premier espace concerné dont le quota n’est pas épuisé, alerte envoyée sans résumé si le plafond ou les quotas sont atteints, si Ollama est injoignable ou si la sortie est rejetée.
 
 ### 6.1.2 Alerte sur le poste, clic et reprise après coupure
 
@@ -139,7 +143,7 @@ sequenceDiagram
     Core-->>Proj: projets et références de dépôt
     Proj->>Ext: activité depuis le début de la fenêtre (30 jours)
     Ext->>Forge: requêtes GET en lecture seule, pagination bornée
-    alt quota épuisé (429 ou 403 avec x-ratelimit-remaining à 0)
+    alt quota épuisé (429, ou 403 avec x-ratelimit-remaining à 0, Retry-After ou mention « rate limit »)
         Forge-->>Ext: date de réinitialisation
         Ext-->>Proj: quota épuisé
         Proj->>Persist: collecte REPORTEE_QUOTA jusqu’à la réinitialisation, données conservées
@@ -210,7 +214,7 @@ sequenceDiagram
     end
 ```
 
-### Règles proposées
+### Règles appliquées
 
 - ne jamais avancer le curseur avant persistance durable ;
 - distinguer erreurs transitoires et permanentes ;
@@ -248,35 +252,35 @@ sequenceDiagram
     Ingestion->>Persist: enregistrer reprise et nouveau curseur
 ```
 
-## 6.5 Hypothèses et validation
+## 6.5 Choix en place et preuves
 
-### Hypothèses à valider
+### Choix en place
 
-- présence d’un scheduler interne au backend ;
-- persistance des curseurs et statuts de job dans PostgreSQL ;
-- retry sans broker externe au MVP.
+- planification interne au serveur par `quarkus-scheduler` ([ADR-0031](../adr/0031-planification-quarkus-scheduler.md)) ;
+- curseurs et états des traitements persistés dans PostgreSQL (tables `sync_cursor`, `sync_run` et `sync_attempt`, migration V3) ;
+- retry sans broker externe ([ADR-0039](../adr/0039-traitements-de-fond-evenements-et-appels-sortants.md)).
 
-### Preuves nécessaires
+### Preuves
 
-- tests d’intégration avec GitHub, GitLab et les flux RSS/Atom ;
-- tests d’idempotence ;
-- test de reprise après arrêt forcé ;
-- métriques de retry et backlog ;
-- simulation 429/5xx/timeouts.
+- contrat des forges GitHub et GitLab simulées : `chain/ScmContractTest` ;
+- flux RSS/Atom : `chain/VeilleWebTest` ;
+- idempotence, reprise après arrêt forcé, réponses 429 et 5xx, délais dépassés : `chain/ResilienceTest` ;
+- métriques des sources et des files : `argos_sources`, `argos_enrichissement_file`, `argos_correlation_file` (§8.6) ;
+- tentatives enregistrées dans `sync_attempt` ; aucune métrique ne compte les nouvelles tentatives.
 
-### Risques
+### Risques et parades
 
-- doubles traitements si clé d’idempotence mal définie ;
-- perte d’événement si le curseur est avancé trop tôt ;
-- tempête de retry ;
-- webhooks reçus dans le désordre.
+- doubles traitements : unicité de la source et de l’identifiant externe, empreinte du contenu normalisé ;
+- perte d’événement : le curseur n’avance qu’après la persistance ;
+- tempête de retry : tentatives bornées avec attente croissante et aléa ; `Retry-After` suivi dans la limite du délai maximal (`argos.ingestion.backoff-max`, 5 minutes).
 
 ### Fichiers source concernés
 
-- futurs services d’ingestion et jobs ;
-- futurs adapters ;
-- futures migrations ;
-- futurs tests d’intégration et de résilience.
+- `argos-server/src/main/java/io/argos/ingestion/` ;
+- `argos-server/src/main/java/io/argos/signal/` ;
+- `argos-server/src/main/java/io/argos/scm/` ;
+- `argos-server/src/main/resources/db/migration/V3__collecte_avis_securite.sql` ;
+- `argos-server/src/test/java/io/argos/chain/` et `argos-server/src/test/java/io/argos/ingestion/`.
 
 ## 6.6 Scénario nominal — texte officiel vers fiche validée
 
@@ -335,7 +339,7 @@ sequenceDiagram
 
     Core->>Core: tâche planifiée quotidienne (03:00, argos.inventory.import.cron)
     Core->>Persist: projets au marqueur de recorrélation resté posé
-    Core-)Impact: relancer leur recorrélation
+    Core->>Impact: relancer leur recorrélation (après validation, même fil)
     loop pour chaque projet ayant au moins un dépôt
         loop pour chaque dépôt du projet
             Core->>Ext: SBOM, sinon manifestes, de la branche principale
@@ -349,13 +353,13 @@ sequenceDiagram
         opt au moins un dépôt importé
             Core->>Persist: verrou du projet, occurrences des dépôts importés remplacées, union recalculée
             Core->>Persist: marqueur de recorrélation posé
-            Core-)Impact: InventoryReplaced (après validation)
+            Core->>Impact: InventoryReplaced (après validation, même fil)
             Impact->>Persist: impacts recalculés pour le projet, marqueur effacé
         end
     end
 ```
 
-Aucun flux n'entre depuis une forge ou une CI : seule la tâche planifiée, ou un import manuel, déclenche un import. L'import manuel prend le même verrou consultatif par projet, si bien que deux imports d'un même projet s'exécutent l'un après l'autre. Un dépôt en échec garde son dernier import réussi ; une recorrélation en échec laisse le marqueur posé, et le passage suivant la relance. La tâche est désactivée dans le profil de test et dans la pile E2E.
+Aucun flux n'entre depuis une forge ou une CI : seule la tâche planifiée, ou un import manuel, déclenche un import. L'import manuel prend le même verrou consultatif par projet, si bien que deux imports d'un même projet s'exécutent l'un après l'autre. Un dépôt en échec garde son dernier import réussi ; une recorrélation en échec laisse le marqueur posé, et le passage suivant la relance. La tâche est désactivée dans le profil de test ; la pile E2E l'exécute toutes les 5 secondes contre les forges simulées (§8.5).
 
 ## 6.8 Scénario nominal — import manuel d'une SBOM par l'API
 
@@ -385,7 +389,7 @@ sequenceDiagram
             Core-->>API: REJECTED et motif
         else document conforme
             Core->>Persist: verrou du projet, inventaire du dépôt principal remplacé
-            Core-)Impact: InventoryReplaced (après validation)
+            Core->>Impact: InventoryReplaced (après validation, même fil)
             Core-->>API: IMPORTED, origine SBOM, nombre de composants
         end
         API-->>UI: 200 et issue de l'import
@@ -415,8 +419,10 @@ sequenceDiagram
             Impact->>AI: prompt suggestion-standard (données publiques)
             alt sortie validée, avis 1
                 Impact->>Cat: suggerer(espace, clé, HOLD, version, justification)
-            else passerelle indisponible, sortie refusée ou avis 2
+            else passerelle indisponible ou sortie refusée
                 Impact->>Impact: journaliser, technologie suivante
+            else autre avis
+                Impact->>Impact: technologie suivante
             end
         end
     end

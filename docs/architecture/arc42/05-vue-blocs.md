@@ -24,7 +24,7 @@ flowchart LR
     DESK -->|REST/OpenAPI| BACK
     WEB -->|REST/OpenAPI| BACK
     BACK -->|SQL| DB
-    BACK -->|HTTPS/webhooks| EXT
+    BACK -->|HTTPS| EXT
     BACK -->|via la passerelle IA| AI
     WEB -->|OIDC code + PKCE| IDP
     DESK -->|OIDC via le navigateur du système| IDP
@@ -90,8 +90,6 @@ flowchart TB
     API --> SIGNAL
     INGEST --> SIGNAL
     SIGNAL --> VULN
-    SIGNAL --> RELEASE
-    SIGNAL --> REG
     INVENTORY --> IMPACT
     VULN --> IMPACT
     RELEASE --> IMPACT
@@ -149,7 +147,7 @@ Tous les modules métier dépendent de `commun` (ADR-0037) ; seules quelques ar�
 | reg-intel | collecte quotidienne des archives JORF de la DILA, qualification par le dictionnaire de l'espace puis proposition IA marquée, fiche en attente de validation, correction et validation par l'expert, cycle de vie, demande d'évolution GitHub ou GitLab, échéances (`io.argos.regintel`, fiche [`veille-reglementaire`](../../specifications/veille-reglementaire.md), ADR-0030 accepté) | produire un avis juridique ; diffuser une fiche non validée |
 | vuln-intel | enrichissement des signaux à CVE par NVD, CISA KEV, FIRST EPSS et CERT-FR (`Enricher`) ; file d'enrichissement des signaux à CVE, dernière demande d'abord, avec report puis abandon d'un signal en erreur, traitée et rattrapée par `TraitementEnrichissements` (tâches `vulnintel-enrichissement` et `vulnintel-rattrapage`, COL-04, COL-15, COL-17) ; débit vers NVD borné par requête (COL-16) | bloquer l'enregistrement d'un signal faute d'enrichissement |
 | alerting | règles d’alerte et digests ; tâche quotidienne du radar (`RappelsRadar` : actualisation, suggestions de l'IA par `impact`, rappels d’échéance) et annonces de standard ; rappels des entrées en vigueur réglementaires (`RappelsReglementaires`) ; liens des messages vers les vues de l'IHM, gabarits `/#/…` centralisés (`LiensIhm`, ALR-09) | accorder des droits d’accès ; viser un chemin que l'IHM ne sert pas |
-| scm-connector | GitLab/API/webhooks/SBOM ; SBOM et manifestes de la branche principale remis à `inventory`, dépôt introuvable, jeton refusé et quota épuisé distingués d'un fichier absent (`RepositoryFiles`, `DepotIntrouvable`, `AccesRefuse`, `QuotaEpuise`) ; activité GitHub et GitLab en lecture seule, sans identité, quotas (`RepositoryActivity`) ; aucune lecture avec le jeton d'une forge pour un propriétaire hors de la liste admise par l'exploitant (`ProprietairesAdmis`) | injecter les payloads fournisseurs dans le domaine ; écrire dans un dépôt |
+| scm-connector | lecture des API GitHub et GitLab, sans webhook ; SBOM et manifestes de la branche principale remis à `inventory`, dépôt introuvable, jeton refusé et quota épuisé distingués d'un fichier absent (`RepositoryFiles`, `DepotIntrouvable`, `AccesRefuse`, `QuotaEpuise`) ; activité GitHub et GitLab en lecture seule, sans identité, quotas (`RepositoryActivity`) ; aucune lecture avec le jeton d'une forge pour un propriétaire hors de la liste admise par l'exploitant (`ProprietairesAdmis`) | injecter les payloads fournisseurs dans le domaine ; écrire dans un dépôt |
 | project-intel | collecte planifiée et agrégation par jour de l'activité des dépôts, avancement des jalons avec dénominateur, synthèse IA marquée par le point d'extension `SyntheseIa`, purge à 13 mois (`io.argos.projectintel`, fiche [`activite-projets`](../../specifications/activite-projets.md)) | stocker ou restituer une identité de personne ; laisser l'IA calculer un indicateur |
 
 ### 5.3.1 Propriété des tables
@@ -325,7 +323,7 @@ classDiagram
     }
 
     Workspace "1" o-- "0..*" Project : regroupe
-    Workspace "1" o-- "0..*" Source : regroupe
+    Workspace "0..1" o-- "0..*" Source : sources web de l'espace
     Project "1" -- "0..*" Repository : associé à
     Source "1" --> "0..*" IntelligenceItem : produit
     IntelligenceItem <|-- SecuritySignal
@@ -335,10 +333,9 @@ classDiagram
     ProjectImpact "0..*" --> "1" Project : projet affecté
 ```
 
-Le diagramme ne représente que les concepts et relations écrits dans la documentation. Un projet regroupe les dépôts qui lui sont rattachés ([DÉCISION] J6, [glossaire](12-glossaire.md)). Points non établis, à valider :
+Le diagramme ne représente que les concepts et relations écrits dans la documentation. Un projet regroupe les dépôts qui lui sont rattachés ([DÉCISION] J6, [glossaire](12-glossaire.md)). [EXISTANT] Les sources d'avis (table `source`, migration V3) sont globales ; une source de veille web (`source_web`, migration V10) appartient à un espace (`espace_id`) ou à une personne (`proprietaire_id`). Points non établis, à valider :
 
 - spécialisation `SecuritySignal` / `ReleaseSignal` de `IntelligenceItem` : §4.2 les cite comme concepts distincts, la généralisation est une hypothèse de modélisation ;
-- `Source` rattachée à un `Workspace` selon le glossaire, alors qu’ADR-0016 indique que les signaux sont globaux ;
 - `Subscription` n’est reliée à aucune entité d’autorisation (§5.4) ; son propriétaire (équipe ou utilisateur) est détaillé dans la fiche [`abonnements-veille`](../../specifications/abonnements-veille.md).
 
 Les modèles détaillés par capacité sont maintenus dans les fiches de [`docs/specifications/`](../../specifications/README.md).

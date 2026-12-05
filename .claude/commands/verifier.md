@@ -11,6 +11,4 @@ Contrôles de non-régression d'ARGOS. Options demandées : $ARGUMENTS
 4. Lance `archgate check`.
 5. En cas d'échec, trouve la cause et corrige-la dans le code ; ne désactive ni test ni contrôle. Relance les contrôles en échec.
 
-Sur le poste, `scripts/verifier-docs.mjs` parcourt aussi les rapports locaux du superviseur (`docs/rapport-supervisor/`, ignorés par Git) : leurs erreurs ne concernent pas la CI. Juge le contrôle sur les autres lignes `ERREUR`.
-
 Termine par un tableau contrôle / résultat réel. Cite à part ce qui n'a pas été exécuté et pourquoi : parcours E2E sur l'image (Linux, `e2e/README.md`), profil `integration-continue` (JDK 17), rendu Mermaid (`mmdc`).

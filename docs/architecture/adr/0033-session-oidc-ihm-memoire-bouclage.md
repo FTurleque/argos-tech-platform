@@ -13,6 +13,7 @@ rules: false
 - **Complète** : [ADR-0027](0027-keycloak-idp-auto-heberge.md) (Accepté) pour les clients ; précise [ADR-0022](0022-client-desktop-electron.md) point 6 (Accepté)
 - **Remplace** : —
 - **Remplacé par** : —
+- **Note du 2026-12-05** (suivi) : les tests de bout en bout de connexion existent pour le navigateur (`e2e/tests/connexion.spec.ts`) et pour Electron (`e2e/desktop/connexion.spec.ts`) ; la mention « étape ultérieure du lot 7 » de la méthode de validation est celle de sa date.
 
 ## Contexte
 

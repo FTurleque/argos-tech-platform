@@ -147,7 +147,7 @@ Non applicable — aucune cible de performance concernée.
 
 ### D2 — Politique `invitation_lecture` restreinte aux administrateurs
 
-- **Statut** : [PROPOSITION] — met en œuvre les décisions du porteur du projet du 2026-12-05 (Q-1 de `corriger-documentation-securite-exploitation` ; Q-2 de ce changement, [DÉCISION — décision du porteur du projet, 2026-12-05]).
+- **Statut** : [PROPOSITION] — met en œuvre les décisions du porteur du projet du 2026-12-05 (Q-2 de ce changement, [DÉCISION — décision du porteur du projet, 2026-12-05]).
 - **Choix** : remplacer la politique par la condition de `invitation_revocation` pour l'espace (`argos_espace_autorise(espace_id) AND argos_role_dans(espace_id) = 'ADMINISTRATEUR'`), en gardant la branche du destinataire ; dans `argos_compte_visible`, remplacer `argos_est_membre(i.espace_id)` par `argos_role_dans(i.espace_id) = 'ADMINISTRATEUR'` (ACC-19-S5).
 - **Justification** : même expression que les politiques d'écriture déjà en place ; le destinataire garde la lecture nécessaire à l'acceptation et à l'inscription (`ComptesService.java:127-131`) ; un membre qui ne lit plus les invitations n'a plus de raison d'en voir les auteurs (moindre privilège).
 - **Alternatives écartées** : contrôle applicatif seul — c'est l'état que l'audit relève.

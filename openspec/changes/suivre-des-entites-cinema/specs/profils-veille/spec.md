@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: PRF-16 Profil culture
-Le système DOIT (MUST) publier au catalogue un profil `culture`, cumulable avec les autres (PRF-01, PRF-04), dont les rubriques sont « Actualités » (articles des médias), « Sorties » (événements datés annoncés) et « Disponibilités » (disponibilités observées), et « Ma veille » DOIT (MUST) y restituer les éléments retenus par les entités que l'utilisateur suit, chacun avec sa source, ses motifs et, pour une disponibilité, l'attribution JustWatch.
+Le système DOIT (MUST) publier au catalogue un profil `culture`, cumulable avec les autres (PRF-01, PRF-04), dont les rubriques sont « Actualités », « Sorties » et « Disponibilités », et « Ma veille » DOIT (MUST) y restituer les éléments retenus par les entités que l'utilisateur suit.
 Source : D-6 de l'étude des vignettes, 2026-11-29 ; étude « Entités suivies » ; ADR-0024 (Accepté) ; ENT-03, ENT-05, ENT-06, ENT-08. Statut : [PROPOSITION].
 
 #### Scenario: PRF-16-S1 Rubriques du profil
@@ -15,3 +15,13 @@ Source : D-6 de l'étude des vignettes, 2026-11-29 ; étude « Entités suivies 
 - **GIVEN** `paul`, de profil `culture`, qui ne suit aucune entité
 - **WHEN** il ouvre « Ma veille »
 - **THEN** les trois rubriques sont vides et proposent d'ouvrir la page « Découvrir »
+
+#### Scenario: PRF-16-S3 Contenu d'un élément
+- **GIVEN** `bea` qui suit un film dont un article, une sortie et une disponibilité sont retenus
+- **WHEN** elle ouvre « Ma veille »
+- **THEN** chaque élément porte sa source et ses motifs, et la disponibilité porte en plus l'attribution JustWatch
+
+#### Scenario: PRF-16-S4 Contenu des rubriques
+- **GIVEN** `bea` qui suit un film dont un article, une sortie et une disponibilité sont retenus
+- **WHEN** elle ouvre « Ma veille »
+- **THEN** « Actualités » restitue les articles des médias, « Sorties » les événements datés annoncés et « Disponibilités » les disponibilités observées

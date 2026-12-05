@@ -42,7 +42,7 @@ Aucune — documentation des changements et archivage (`skip_specs: true` dans `
 
 - La publication de `desktop-v0.2.0` et l'essai R-8 (AUD-DEP-37) : changement `fiabiliser-empaquetage-desktop` ; ce changement n'en consigne que la conséquence pour `securiser-publication-desktop`.
 - L'exercice de restauration chiffrée (tâche 3.4 de `durcir-sante-et-sauvegardes`) : exercice d'exploitation sur la pile du porteur (AUD-TST-34), non exécutable par un agent ; consigné comme motif de maintien s'il n'est pas fait.
-- Les passages faux des fiches et d'arc42 hors des changements : `corriger-fiches-et-preuves-de-test`, `corriger-documentation-architecture-adr`, `corriger-documentation-securite-exploitation` ; `corriger-fiches-et-preuves-de-test` exclut explicitement AUD-DOC-50 et AUD-DOC-52.
+- Les passages faux des fiches et d'arc42 hors des changements actifs.
 - Toute modification d'une exigence d'un changement pour la rendre conforme au code : l'écart est consigné (`openspec/config.yaml`, `operations.apply.guidance`).
 
 ## Acteurs et parties prenantes

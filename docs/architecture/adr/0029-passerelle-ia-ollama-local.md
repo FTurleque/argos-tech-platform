@@ -12,6 +12,7 @@ rules: false
 - **Décideurs** : porteur du projet (acceptation du 2026-11-18)
 - **Remplace** : [ADR-0004](0004-ai-gateway-claude.md)
 - **Remplacé par** : —
+- **Note du 2026-12-05** (suivi) : la borne mémoire par défaut du service `ollama` (`ARGOS_OLLAMA_MEM_LIMIT`, `compose.yaml`) est de 2560 Mio ; la valeur de 3 Gio écrite dans les conséquences est celle de leur date.
 
 ## Contexte
 

@@ -1,9 +1,8 @@
 # Tâches : isoler le modèle d'IA local, réserver la lecture des invitations et borner les liens du client desktop
 
 <!--
-Constat source : AUD-DOC-41 (/docs/audit/2026-12-05/findings.md). Décision du porteur du projet du 2026-12-05 (Q-1, Q-3 de corriger-documentation-securite-exploitation ; Q-1 et Q-2 de ce changement).
+Constat source : AUD-DOC-41 (/docs/audit/2026-12-05/findings.md). Décision du porteur du projet du 2026-12-05 (trois durcissements ; Q-1 et Q-2 de ce changement).
 Migration : prochain numéro libre vérifié sur toutes les branches, réservé au démarrage du développement (ADR-0032) ; aucun numéro fixé ici.
-Dépendance : fusionner après corriger-documentation-securite-exploitation (mêmes passages de documentation).
 -->
 
 ## 1. Modèle d'IA local sans accès au réseau extérieur (EXP-29)

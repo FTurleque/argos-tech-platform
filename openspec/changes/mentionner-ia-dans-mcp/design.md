@@ -1,16 +1,16 @@
-# Conception : mentionner le contenu produit par l'IA dans l'outil MCP get_regulatory_changes
+# Conception : mentionner la source des fiches dans l'outil MCP get_regulatory_changes
 
 <!-- Statuts : [EXIGENCE] [EXISTANT] [DÉCISION] [PROPOSITION] [QUESTION] — légende : /docs/specifications/README.md#statuts-des-informations. -->
 
-**Niveau de conception** : allégée — champs ajoutés à la sortie d'un outil MCP et résumé du modèle balisé par le composant existant ; seules les sections utiles sont remplies.
+**Niveau de conception** : allégée — un champ ajouté à la sortie d'un outil MCP et résumé du modèle balisé par le composant existant ; seules les sections utiles sont remplies.
 
 ## Contexte technique
 
-- [EXISTANT] `OutilsReglementaires.getRegulatoryChanges` lit `FichesReglementaires.fiches(...)`, garde les fiches validées des espaces de l'appelant et construit `FicheReglementaire(…, resumeValide = fiche.resume(), mentionValidation, titreOfficiel balisé)` (`argos-server/src/main/java/io/argos/mcp/OutilsReglementaires.java:37-39`, `:63-83`).
-- [EXISTANT] `FichesReglementaires.Fiche` porte déjà `mentionIa` (« produit par l'IA » si `resume_origine = 'IA'`, absente sinon) et `mentionSource` (`regintel/FichesReglementaires.java:38-44` ; `regintel/FichesEnBase.java:127`, `:249-254`).
-- [EXISTANT] `GET /api/v1/me/veille` rend ces deux mentions pour une fiche, `mentionIa` seulement si un résumé existe (`api/veille/CompositionVeille.java:258-263`).
-- [EXISTANT] `BalisageExterne.baliser(source, texte)` rend un `TexteExterne` (nature `CONTENU_EXTERNE_NON_FIABLE`, source, texte tronqué, troncature, longueur d'origine) ; il balise déjà le titre officiel de la fiche (`argos-server/src/main/java/io/argos/mcp/BalisageExterne.java:25-35` ; `OutilsReglementaires.java`, méthode `restituer`).
-- [EXISTANT] `mcp/ReglementaireMcpTest` vérifie les fiches validées et la mention de validation ; `mcp/ContratOutilsMcpTest` vérifie la liste des outils et leurs schémas.
+- [EXISTANT] `OutilsReglementaires.getRegulatoryChanges` lit `FichesReglementaires.fiches(...)`, garde les fiches validées des espaces de l'appelant et les restitue (`FicheReglementaire`) avec `resumeValide`, `mentionValidation`, `mentionIa`, `sourcesResumeIa` et le titre officiel balisé (`argos-server/src/main/java/io/argos/mcp/OutilsReglementaires.java:39-45`, `:92-98`).
+- [EXISTANT] `FichesReglementaires.Fiche` porte `mentionSource` (`regintel/FichesReglementaires.java:38-44` ; `regintel/FicheAnalyse#mentionSource`), absent de la sortie MCP.
+- [EXISTANT] `GET /api/v1/me/veille` rend `mentionSource` pour une fiche (`api/veille/CompositionVeille.java:257`).
+- [EXISTANT] `BalisageExterne.baliser(source, texte)` rend un `TexteExterne` (nature `CONTENU_EXTERNE_NON_FIABLE`, source, texte tronqué, troncature, longueur d'origine) ; il balise déjà le titre officiel de la fiche (`argos-server/src/main/java/io/argos/mcp/BalisageExterne.java`, méthode `baliser` ; `OutilsReglementaires`, méthode `restituer`). Le résumé du modèle sort en texte libre dans `resumeValide`.
+- [EXISTANT] `mcp/ReglementaireMcpTest` vérifie les fiches validées, la mention de validation et la mention d'un résumé venu du modèle ; `mcp/ContratOutilsMcpTest` vérifie la liste des outils et leurs schémas.
 
 Motivation : proposal.md.
 
@@ -18,14 +18,13 @@ Motivation : proposal.md.
 
 | Exigence | Section(s) de conception | Diagramme(s) |
 |---|---|---|
-| IAG-05 (S1, par MCP) — inchangée | Contrats d'interface ; D1 | — |
-| MCP-05 (modifiée, S2) | Contrats d'interface ; D2 ; INV-3 | — |
+| Condition de la Licence Ouverte, ADR-0030 (aucune exigence) | Contrats d'interface ; D1 | — |
+| MCP-05 (modifiée, S2) | Contrats d'interface ; D2 ; INV-2 | — |
 
 ## Objectifs et non-objectifs
 
 **Objectifs :**
-- Un résumé de fiche venu du modèle porte « produit par l'IA » et la mention de source dans la réponse MCP.
-- Un résumé rédigé par l'expert n'en porte pas.
+- Chaque fiche rendue par MCP porte la mention de sa source, de sa licence et de la date de mise à jour des données.
 - Un résumé venu du modèle est renvoyé balisé comme contenu externe et tronqué comme le titre officiel [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1].
 
 **Non-objectifs :**
@@ -36,14 +35,13 @@ Motivation : proposal.md.
 
 | Composant | Responsabilité dans ce changement | Ne doit pas | Statut |
 |---|---|---|---|
-| mcp-server | Recopie `mentionIa` et `mentionSource` de la fiche dans la sortie ; balise et tronque le résumé du modèle par `BalisageExterne` | Calculer lui-même l'origine du résumé | modifié |
-| reg-intel | Fournit les mentions (inchangé) | — | existant |
+| mcp-server | Recopie `mentionSource` de la fiche dans la sortie ; balise et tronque le résumé du modèle par `BalisageExterne` | Composer lui-même la mention ; calculer lui-même l'origine du résumé | modifié |
+| reg-intel | Fournit la mention (inchangé) | — | existant |
 
 ## Modèle de domaine et invariants
 
-- **INV-1** — `mentionIa` est présente dans la sortie MCP si et seulement si le résumé rendu vient du modèle (même règle que REST : présente seulement si un résumé existe).
-- **INV-2** — `mentionSource` accompagne chaque fiche rendue.
-- **INV-3** — Un résumé venu du modèle n'apparaît que dans un champ `TexteExterne`, tronqué à la même longueur que le titre officiel ; aucun champ en texte libre ne le reprend [DÉCISION — décision du porteur du projet, 2026-12-05 ; MCP-05-S2].
+- **INV-1** — `mentionSource` accompagne chaque fiche rendue.
+- **INV-2** — Un résumé venu du modèle n'apparaît que dans un champ `TexteExterne`, tronqué à la même longueur que le titre officiel ; aucun champ en texte libre ne le reprend [DÉCISION — décision du porteur du projet, 2026-12-05 ; MCP-05-S2].
 
 ## Traitements et interactions
 
@@ -58,10 +56,9 @@ Non applicable — aucun cycle de vie.
 | Élément | Valeur |
 |---|---|
 | Outil | `get_regulatory_changes` (sortie structurée `ChangementsReglementaires`) |
-| Champs ajoutés à chaque fiche | `mentionIa` (texte, facultatif : présent si le résumé vient du modèle) ; `mentionSource` (texte : source, licence, date de mise à jour) |
+| Champ ajouté à chaque fiche | `mentionSource` (texte : source, licence, date de mise à jour) |
 | Résumé du modèle | champ `TexteExterne` (nature `CONTENU_EXTERNE_NON_FIABLE`, tronqué comme `titreOfficiel`), présent si le résumé vient du modèle ; `resumeValide` est alors absent [PROPOSITION — nom et forme du champ, D2] |
-| Champs inchangés | `resumeValide` (résumé de l'expert), `mentionValidation`, `referenceOfficielle`, `lienOfficiel`, `titreOfficiel` balisé |
-| Description de l'outil | précise qu'un résumé peut être produit par l'IA et le signale par `mentionIa` |
+| Champs inchangés | `resumeValide` (résumé de l'expert), `mentionValidation`, `mentionIa`, `sourcesResumeIa`, `referenceOfficielle`, `lienOfficiel`, `titreOfficiel` balisé |
 | Compatibilité | ajout de champs, qu'un client existant ignore ; un client qui lisait le résumé du modèle dans `resumeValide` le trouve désormais dans le champ balisé |
 
 ## Persistance et intégrité
@@ -74,7 +71,7 @@ Non applicable — lecture seule.
 
 ## Sécurité et isolation
 
-Aucun droit nouveau ; les fiches restent filtrées par validation et appartenance (MCP-04, MCP-07). La mention signale l'origine du texte (ADR-0029).
+Aucun droit nouveau ; les fiches restent filtrées par validation et appartenance (MCP-04, MCP-07).
 
 ## Gestion des erreurs et reprise
 
@@ -86,20 +83,20 @@ Non applicable.
 
 ## Performance et stratégie de mesure
 
-Non applicable — champs déjà lus.
+Non applicable — champ déjà lu.
 
 ## Compatibilité, migration et retour arrière
 
-Ajout de champs ; retour arrière par l'image précédente, sans donnée à reprendre.
+Ajout d'un champ ; retour arrière par l'image précédente, sans donnée à reprendre.
 
 ## Décisions, alternatives et compromis
 
-### D1 — Mêmes champs que l'API REST
+### D1 — Même champ que l'API REST
 
 - **Statut** : [PROPOSITION]
-- **Choix** : `mentionIa` et `mentionSource`, valeurs fournies par `reg-intel`.
-- **Justification** : une seule règle d'origine du résumé (`FichesEnBase`) pour REST et MCP.
-- **Alternatives écartées** : préfixer le texte du résumé par la mention — mélange donnée et métadonnée, casse les clients qui comparent le résumé ; retirer le résumé IA de la sortie MCP — perte d'information contraire à l'usage de l'outil.
+- **Choix** : `mentionSource`, valeur fournie par `reg-intel`.
+- **Justification** : une seule composition de la mention pour REST et MCP.
+- **Alternatives écartées** : une mention unique en tête de réponse — la date de mise à jour des données diffère d'une fiche à l'autre.
 - **Compromis** : aucun.
 - **ADR** : non : décision locale.
 
@@ -114,27 +111,24 @@ Ajout de champs ; retour arrière par l'image précédente, sans donnée à repr
 
 ## Risques
 
-- Un assistant ignore le champ `mentionIa` → la description de l'outil le signale ; risque résiduel accepté par IAG-05 (mention fournie, interprétation par le client).
+- Un assistant ignore le champ → la mention reste portée par la réponse ; son affichage dépend du client.
 
 ## Écarts code / tests / specs / documentation
 
-- IAG-05-S1 contre `OutilsReglementaires.java:76-80` : traité par ce changement.
-- `/docs/specifications/passerelle-ia.md:120` (« Aucun outil MCP ne restitue de contenu produit par l'IA ») et `:61` (IAG-05 [EXISTANT] sans réserve) ; `/docs/specifications/profils-veille.md:235` (« ne restitue pas ces deux mentions ») ; `/docs/specifications/serveur-mcp.md:61` (sortie de l'outil sans les mentions) : corrigés par les tâches 2.1 à 2.3.
-- Résumé du modèle rendu en texte libre (`resumeValide`) alors que MCP-05 modifiée l'exige balisé : traité par les tâches 1.4 et 1.5 [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1].
-- La mention IA est livrée par la PR #151 (`0cae69c`) avec `sourcesResumeIa` et sans `mentionSource` : écart avec INV-2 et D1 à rapprocher avant de cocher 1.1 et 1.2.
+- ADR-0030, méthode de validation : mention de la source et de la date de dernière mise à jour sur chaque fiche ; la sortie MCP ne la porte pas (`/docs/specifications/profils-veille.md`).
+- Résumé du modèle rendu en texte libre (`resumeValide`) alors que MCP-05 modifiée l'exige balisé : traité par les tâches 2.5 et 2.6 [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1].
 
 ## Stratégie de vérification
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| IAG-05-S1 (MCP, résumé du modèle) | intégration | `mcp/ReglementaireMcpTest` : fiche validée à `resume_origine = 'IA'`, réponse avec `mentionIa` et `mentionSource` | à écrire |
-| IAG-05-S1 (MCP, résumé de l'expert) | intégration | `mcp/ReglementaireMcpTest` : fiche à `resume_origine = 'EXPERT'`, sans `mentionIa`, avec `mentionSource` | à écrire |
+| Mention de la source par MCP | intégration | `mcp/ReglementaireMcpTest` : chaque fiche rendue porte `mentionSource` | à écrire |
 | MCP-05-S2 | intégration | `mcp/ReglementaireMcpTest` : fiche validée à `resume_origine = 'IA'` dont le résumé dépasse la longueur maximale, rendu dans un champ `TexteExterne` tronqué, absent de `resumeValide` ; fiche à `resume_origine = 'EXPERT'`, résumé dans `resumeValide` | à écrire (échoue sur le code actuel) |
-| Contrat de sortie | contrat | `mcp/ContratOutilsMcpTest` : schéma de sortie avec les champs ajoutés, dont le champ balisé | à adapter |
+| Contrat de sortie | contrat | `mcp/ContratOutilsMcpTest` : schéma de sortie avec `mentionSource` et le champ balisé | à adapter |
 
 ## Documentation durable impactée
 
-- `/docs/specifications/passerelle-ia.md`, `/docs/specifications/profils-veille.md`, `/docs/specifications/serveur-mcp.md`.
+- `/docs/specifications/profils-veille.md`, `/docs/specifications/serveur-mcp.md`.
 
 ## Questions ouvertes
 
