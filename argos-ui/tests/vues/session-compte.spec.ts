@@ -82,7 +82,9 @@ describe('compte de la session', () => {
     expect(etatSession.compte).toBeNull()
     expect(etatSession.compteVerifie).toBe(false)
   })
+})
 
+describe('compte d’une session close', () => {
   test('lu après la déconnexion, il n’est pas écrit', async () => {
     const { aboutie, lecture } = await connecterJusquAuCompte()
     seDeconnecter()

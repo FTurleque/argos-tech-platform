@@ -208,7 +208,9 @@ describe('AbonnementsView : focus après une action', () => {
     await actionner(wrapper, 'Annuler')
     expect(focus()).toEqual({ texte: 'Supprimer', ligne: expect.stringContaining('rust') })
   })
+})
 
+describe('AbonnementsView : focus après une suppression', () => {
   test('supprimer mène à l’abonnement qui prend la place, puis au titre quand la liste est vide', async () => {
     simulerApi(apiDeuxAbonnements())
     const { wrapper } = await monter('/abonnements')
