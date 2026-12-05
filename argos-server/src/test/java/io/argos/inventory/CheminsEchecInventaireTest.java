@@ -2,6 +2,7 @@ package io.argos.inventory;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -17,8 +18,10 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import io.argos.commun.ErreurBase;
+import io.argos.observabilite.ErreursImprevues;
 import io.argos.scm.QuotaEpuise;
 import io.argos.testsupport.DataSourceEnPanne;
+import io.argos.testsupport.JournalCapture;
 import io.argos.testsupport.Pannes;
 
 /**
@@ -150,6 +153,34 @@ class CheminsEchecInventaireTest {
         });
 
         assertSame(imprevue, assertThrows(IllegalArgumentException.class, planifie::planifie));
+    }
+
+    /** Une pile déjà écrite par une frontière intérieure ne l'est pas une seconde fois (EXP-25). */
+    @Test
+    void erreurImprevueDejaJournaliseeSansSecondePile() {
+        IllegalArgumentException importDejaEcrit = new IllegalArgumentException("pile de l'import déjà écrite");
+        IllegalArgumentException relanceDejaEcrite = new IllegalArgumentException("pile de la relance déjà écrite");
+        ErreursImprevues.signalerJournalisee(importDejaEcrit);
+        ErreursImprevues.signalerJournalisee(relanceDejaEcrite);
+        ImportPlanifie planifie = planifie(List.of(PROJET), List.of(PROJET), projet -> {
+            throw importDejaEcrit;
+        });
+        planifie.store = new InventoryStore() {
+            @Override
+            public void relancerRecorrelation(UUID projectId) {
+                throw relanceDejaEcrite;
+            }
+        };
+
+        try (JournalCapture journal = JournalCapture.demarrer()) {
+            ImportPlanifie.Bilan bilan = planifie.importer(MAINTENANT);
+
+            assertEquals(List.of(relanceDejaEcrite, importDejaEcrit), bilan.erreursImprevues());
+            assertTrue(journal.contient("import planifié de l'inventaire du projet " + PROJET), journal.texte());
+            assertTrue(journal.contient("relance de la recorrélation du projet " + PROJET), journal.texte());
+            // La capture écrit l'exception jointe à une trace sur sa propre ligne : aucune pile n'est jointe.
+            assertFalse(journal.contient("\njava.lang.IllegalArgumentException"), journal.texte());
+        }
     }
 
     @Test
