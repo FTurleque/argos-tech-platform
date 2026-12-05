@@ -45,17 +45,21 @@ async function fermerSession(): Promise<void> {
   await attendre()
 }
 
+let application: VueWrapper | undefined
+
 async function monterApplication(): Promise<VueWrapper> {
   const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })
   await router.push('/a-propos')
-  const wrapper = mount(App, { global: { plugins: [router], stubs: { RouterView: true } } })
+  application = mount(App, { global: { plugins: [router], stubs: { RouterView: true } } })
   await attendre()
-  return wrapper
+  return application
 }
 
 const menuAlertes = (wrapper: VueWrapper): string => wrapper.get('nav a[href="/alertes"]').text()
 
 afterEach(async () => {
+  // Démontée d'abord : une application restée active suivrait la session des tests suivants.
+  application?.unmount()
   await fermerSession()
   arreterSuiviPoste()
   window.localStorage.clear()
