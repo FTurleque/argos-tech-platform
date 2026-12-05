@@ -1,4 +1,4 @@
-// « Ma veille » (PRF-02) et abonnements (ABO-07, ABO-08).
+// « Ma veille » (PRF-02) : en-tête (PRF-18), pagination et lecture. Les abonnements ont leur vue (abonnements.spec.ts).
 import { describe, expect, test, vi as simulation } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
 import {
@@ -13,9 +13,8 @@ import {
   type TableApi,
 } from './support'
 
-const ABONNEMENT_ID = '44444444-4444-4444-8444-444444444444'
 const ABONNEMENT = {
-  id: ABONNEMENT_ID,
+  id: '44444444-4444-4444-8444-444444444444',
   scope: 'PERSONAL',
   ownerWorkspaceId: null,
   ownerUserId: 'moi',
@@ -71,43 +70,47 @@ function appelSansReponse(_adresse: string, options: RequestInit): Promise<Respo
   })
 }
 
-/** Suspension acceptée de l'abonnement. */
-const SUSPENSION: TableApi = {
-  [`POST /api/v1/subscriptions/${ABONNEMENT_ID}/suspension`]: { corps: { ...ABONNEMENT, state: 'SUSPENDED' } },
-}
-
-describe('VeilleView', () => {
-  test('affiche une veille vide et suspend un abonnement', async () => {
-    const appels = simulerApi({
-      ...lectures({ corps: { profilsActifs: ['securite'], items: [], page: 0, size: 50, total: 0 } }),
-      ...SUSPENSION,
-    })
+describe('VeilleView : en-tête', () => {
+  test('PRF-18-S1 : profils actifs et nombre d’éléments, titre réservé aux aides techniques, aucun lien', async () => {
+    simulerApi(lectures(deuxPages))
     const { wrapper } = await monter('/veille')
-    expect(wrapper.text()).toContain('Aucun élément dans votre veille')
-    await cliquer(wrapper, 'Suspendre')
-    expect(appelsVers(appels, 'POST', `/api/v1/subscriptions/${ABONNEMENT_ID}/suspension`)).toHaveLength(1)
+    const entete = wrapper.get('section[aria-labelledby="titre-veille"]')
+
+    expect(entete.get('h1').text()).toBe('Ma veille')
+    expect(entete.get('h1').classes()).toContain('sr-only')
+    expect(entete.text()).toContain('Profils actifs : securite')
+    expect(entete.get('[data-champ="synthese-veille"]').text()).toBe('60 éléments dans votre veille')
+    expect(entete.findAll('a')).toHaveLength(0)
+    expect(entete.findAll('p')).toHaveLength(2)
   })
 
-  test('affiche l’échec de la lecture de la veille', async () => {
+  test('une veille vide le dit, sans liste d’abonnements', async () => {
+    simulerApi(lectures({ corps: { profilsActifs: ['securite'], items: [], page: 0, size: 50, total: 0 } }))
+    const { wrapper } = await monter('/veille')
+
+    expect(wrapper.text()).toContain('Aucun élément dans votre veille')
+    expect(wrapper.text()).not.toContain('Mes abonnements')
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+
+  test('PRF-18-S2 : affiche l’échec de la lecture de la veille et propose de réessayer', async () => {
     simulerApi(lectures(erreurApi(400, 'Veille indisponible.')))
     const { wrapper } = await monter('/veille')
+
     expect(wrapper.get('[role="alert"]').text()).toContain('Veille indisponible.')
+    expect(bouton(wrapper, 'Réessayer').exists()).toBe(true)
   })
 })
 
 describe('VeilleView : retour en tête de page', () => {
   test('après un changement de page, revient en tête de « Ma veille »', async () => {
     const defilement = simulation.spyOn(Element.prototype, 'scrollIntoView')
-    const appels = simulerApi({
-      ...lectures(deuxPages),
-      ...SUSPENSION,
-    })
+    const appels = simulerApi(lectures(deuxPages))
     const { wrapper } = await monter('/veille')
     const titre = wrapper.get('#titre-veille')
 
-    await cliquer(wrapper, 'Suspendre')
     await cliquer(wrapper, 'Page précédente')
-    expect(appelsVers(appels, 'GET', '/api/v1/me/veille')).toHaveLength(2)
+    expect(appelsVers(appels, 'GET', '/api/v1/me/veille')).toHaveLength(1)
     expect(defilement).not.toHaveBeenCalled()
     expect(document.activeElement).not.toBe(titre.element)
 
@@ -135,19 +138,19 @@ describe('VeilleView : retour en tête de page', () => {
 describe('VeilleView : pagination', () => {
   test('une lecture de page abandonnée ne déplace rien', async () => {
     const defilement = simulation.spyOn(Element.prototype, 'scrollIntoView')
-    simulerApi({
-      ...lectures(deuxPages),
-      ...SUSPENSION,
-    })
+    simulerApi(lectures((appel) => (appel.chemin.includes('page=1') ? erreurApi(400, 'Page illisible.') : deuxPages(appel))))
     const { wrapper } = await monter('/veille')
+    await cliquer(wrapper, 'Page suivante')
+    ;(document.activeElement as HTMLElement).blur()
+    defilement.mockClear()
     const apiSimulee = globalThis.fetch
     simulation.stubGlobal('fetch', (adresse: string, options: RequestInit) =>
       adresse.includes('page=1') ? appelSansReponse(adresse, options) : apiSimulee(adresse, options),
     )
 
-    // La relecture qui suit l'action sur l'abonnement abandonne la lecture de la page 2, encore sans réponse.
+    // « Réessayer » relit toute la veille et abandonne la lecture de la page 2, encore sans réponse.
     await bouton(wrapper, 'Page suivante').trigger('click')
-    await cliquer(wrapper, 'Suspendre')
+    await cliquer(wrapper, 'Réessayer')
     expect(wrapper.get('[data-champ="position-veille"]').text()).toBe('Page 1 sur 2')
     expect(defilement).not.toHaveBeenCalled()
     expect(document.activeElement).not.toBe(wrapper.get('#titre-veille').element)
