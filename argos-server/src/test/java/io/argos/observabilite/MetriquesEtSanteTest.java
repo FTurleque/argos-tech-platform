@@ -160,7 +160,10 @@ class MetriquesEtSanteTest {
         }
     }
 
-    /** COL-15 à COL-17, COR-14 : la profondeur de chaque file est publiée par état, sans autre étiquette. */
+    /**
+     * COL-15 à COL-17, COR-14, COR-16 : la profondeur de chaque file est publiée par état, sans autre étiquette, et les
+     * abandons de corrélation sont comptés.
+     */
     @Test
     void profondeurDesFilesPublieeParEtat() {
         enrichissements.enrichirSignauxEchus(Instant.now());
@@ -170,7 +173,8 @@ class MetriquesEtSanteTest {
 
         for (String serie : List.of("argos_enrichissement_file{etat=\"echus\"}", "argos_enrichissement_file{etat=\"reportes\"}",
                 "argos_enrichissement_file{etat=\"abandonnes\"}", "argos_correlation_file{etat=\"echus\"}",
-                "argos_correlation_file{etat=\"reportes\"}")) {
+                "argos_correlation_file{etat=\"reportes\"}", "argos_correlation_file{etat=\"abandonnes\"}",
+                "argos_correlation_abandons_total")) {
             assertTrue(metriques.contains(serie), serie + " : " + argos(metriques));
         }
     }
