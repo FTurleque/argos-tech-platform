@@ -13,6 +13,7 @@ rules: false
 - **Remplace** : —
 - **Remplacé par** : —
 - **Complète** : [ADR-0009](0009-licence-polyform-internal-use.md) (Accepté), sans en modifier la décision
+- **Note du 2026-12-05** (suivi) : les licences des dépendances livrées sont contrôlées automatiquement : profil Maven `licences` (inventaire CycloneDX puis `scripts/verifier-licences-serveur.mjs`) pour le serveur, `scripts/verifier-licences-npm.mjs` pour l'IHM et le client desktop, exécutés par `.github/workflows/integration-continue.yml` (pour le serveur, seulement quand `argos-server/pom.xml` ou `scripts/verifier-licences-serveur.mjs` change) et, pour le serveur et l'IHM, par le `Dockerfile`. La mention « Contrôle automatisé : aucun à ce jour » et le contrôle candidat « à décider lorsque le build existera » sont ceux de la date de la proposition ; la revue humaine décrite par la méthode de validation demeure.
 
 ## Contexte
 

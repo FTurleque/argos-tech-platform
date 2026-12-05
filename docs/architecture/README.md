@@ -6,7 +6,7 @@ Cette documentation constitue la **source d’architecture versionnée** du proj
 
 ## Synthèse
 
-ARGOS est un **POC fonctionnel**, produit ouvert à tous les publics porté à titre personnel ([ADR-0025](adr/0025-produit-ouvert-projet-personnel.md)) et hébergé sur le serveur Synology du porteur ([ADR-0026](adr/0026-hebergement-synology.md)). Le serveur `argos-server`, l’IHM `argos-ui` et le client desktop `argos-desktop` portent les capacités des 19 spécifications principales OpenSpec ; l’état de chacune est tenu dans le [registre des spécifications](../specifications/README.md).
+ARGOS est un **POC fonctionnel**, produit ouvert à tous les publics porté à titre personnel ([ADR-0025](adr/0025-produit-ouvert-projet-personnel.md)), dont la cible d’hébergement décidée est le serveur Synology du porteur ([ADR-0026](adr/0026-hebergement-synology.md)) ; le démarrage et l’exploitation sur le NAS restent à rejouer (recette R-8, [arc42 §11](arc42/11-risques-dette.md) et [§7.6](arc42/07-vue-deploiement.md#76-preuves)). Le serveur `argos-server`, l’IHM `argos-ui` et le client desktop `argos-desktop` portent les capacités des 19 spécifications principales OpenSpec ; l’état de chacune est tenu dans le [registre des spécifications](../specifications/README.md).
 
 Choix structurants, tous fixés par des ADR acceptés :
 

@@ -33,8 +33,8 @@
 | Composant | Responsabilité dans ce changement | Ne doit pas | Statut |
 |---|---|---|---|
 | scm-connector | Lire au démarrage les propriétaires admis par forge, extraire le propriétaire d'une référence de dépôt ou d'une demande d'évolution, refuser toute lecture hors liste (`ProprietaireNonAdmis`) avant d'émettre une requête, exempter une forge sans jeton | Joindre un jeton à une requête vers un dépôt non admis ; journaliser le jeton ; révéler la liste admise | modifié |
-| API & Security | Appeler le contrôle à la saisie du dépôt (création de projet, rattachement) et rendre 400 `DONNEE_INVALIDE`, attribut `depot` | Interroger la forge pour valider la saisie | modifié |
-| inventory | Traduire le refus en issue `REJECTED`, motif « propriétaire non admis », inventaire conservé, dépôt suivant importé | Arrêter le passage | modifié |
+| API & Security | Appeler `inventory.ControleProprietaires` à la saisie du dépôt (création de projet, rattachement) et rendre 400 `DONNEE_INVALIDE`, attribut `depot` | Interroger la forge pour valider la saisie ; dépendre de `scm` | modifié |
+| inventory | Porter `ControleProprietaires`, qui applique à la saisie la règle de scm-connector ; traduire le refus de lecture en issue `REJECTED`, motif « propriétaire non admis », inventaire conservé, dépôt suivant importé | Arrêter le passage | modifié |
 | project-intel | Traduire le refus en issue `NON_ADMIS`, indicateurs conservés | Compter le refus comme un échec de forge | modifié |
 | reg-intel | Appeler le contrôle après `controlerAvantForge` et avant `DemandesEvolution.etat` ; traduire le refus en 400 `DEMANDE_NON_ADMISE`, attribut `adresse`, fiche inchangée | Enregistrer le lien sans état ; précéder les refus de REG-09 | modifié |
 
@@ -50,12 +50,15 @@
 ```mermaid
 sequenceDiagram
     participant Api as API et Security
+    participant Saisie as inventory (ControleProprietaires)
     participant Inv as inventory ou project-intel
     participant Scm as scm-connector
     participant Forge as GitHub ou GitLab
-    Api->>Scm: admis(forge, identifiant) à la saisie
+    Api->>Saisie: proprietaireRefuse(depot) à la saisie
+    Saisie->>Scm: proprietaireRefuse(forge, identifiant)
+    Scm-->>Saisie: propriétaire refusé, ou rien
+    Saisie-->>Api: propriétaire refusé, ou rien
     alt propriétaire non admis ou indéterminable
-        Scm-->>Api: refus
         Api-->>Api: 400 DONNEE_INVALIDE, attribut depot, rien enregistré
     else admis
         Api-->>Api: dépôt enregistré, 201
@@ -84,9 +87,9 @@ sequenceDiagram
     alt fiche invisible, non expert ou pas impact produit
         Reg-->>Api: refus de REG-09, aucune requête
     else autorisé
-        Reg->>Scm: admis(forge, dépôt de la demande)
+        Reg->>Scm: verifier(forge, dépôt de la demande)
         alt propriétaire non admis (forge dotée d'un jeton)
-            Scm-->>Reg: refus
+            Scm-->>Reg: exception de refus
             Reg-->>Api: 400 DEMANDE_NON_ADMISE, attribut adresse, fiche inchangée
         else admis ou forge sans jeton
             Reg->>Scm: etat(demande)
@@ -206,19 +209,20 @@ Non applicable : comparaison en mémoire sur une liste courte.
 
 ## Écarts code / tests / specs / documentation
 
-- `/docs/specifications/exploitation-plateforme.md` et le guide de déploiement présentent les jetons de forge sans limite de portée ; à compléter (tâche 3.2).
-- `/docs/specifications/veille-reglementaire.md` ne mentionne pas la portée du jeton qui lit l'état d'une demande d'évolution ; à compléter (tâche 3.1).
+- La portée des jetons de forge et les propriétaires admis sont décrits dans `/docs/specifications/exploitation-plateforme.md` et le guide de déploiement (tâche 3.2).
+- Le contrôle du propriétaire et le jeton qui lit l'état d'une demande d'évolution sont décrits dans `/docs/specifications/veille-reglementaire.md` (tâche 3.1).
 
 ## Stratégie de vérification
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| INV-15-S1, S2, S3, S4, S6, S7 | intégration REST | `api/inventaire/AdministrationProjetsTest` (cas ajoutés), forge simulée sans requête reçue | à écrire |
-| INV-15-S5 | intégration | `chain/ImportPlanifieTest` (cas ajouté) | à écrire |
-| PIN-07-S1 | intégration REST | `projectintel/CollecteImmediateTest` (cas ajouté) | à écrire |
-| PIN-07-S2 | intégration | `projectintel/ActiviteProjetsTest` (cas ajouté) | à écrire |
-| REG-10-S1, S2, S3, S4 | intégration REST | `chain/DemandeEvolutionControleeTest` (cas ajoutés), forge simulée sans requête reçue ; `scm/DemandesEvolutionTest` | à écrire |
-| INV-1, INV-2, INV-4 | unitaire | test du contrôle des propriétaires dans `scm` | à écrire |
+| INV-15-S1, S2, S3, S5 | intégration | `chain/ProprietairesAdmisTest`, forge simulée sans requête reçue pour un dépôt refusé | passe (2026-11-29) |
+| INV-15-S4 | intégration et unitaire | `chain/ProprietairesAdmisTest.inv15S4ProprietaireIndeterminable`, `api/SaisieProjetTest.inv15S4IdentifiantGitlabNumeriqueRefuse`, `scm/ProprietairesAdmisTest` | passe (2026-11-29) |
+| INV-15-S6, S7 | intégration | `chain/ForgesSansListeTest` | passe (2026-11-29) |
+| PIN-07-S1, S2 | intégration | `chain/ProprietairesAdmisTest` (`pin07S1CollecteImmediateDUnDepotNonAdmis`, `pin07S2CollectePlanifiee`) | passe (2026-11-29) |
+| REG-10-S1, S2, S4 | intégration REST | `chain/ProprietairesAdmisTest` (`reg10S1`, `reg10S2`, `reg10S4`) | passe (2026-11-29) |
+| REG-10-S3 | intégration et unitaire | `chain/DemandeEvolutionControleeTest.reg09S4ExpertAutorise` (configuration de test sans jeton), `scm/ProprietairesAdmisTest.forgeSansJetonExemptee` | passe (2026-11-29) |
+| INV-1, INV-2, INV-4 | unitaire | `scm/ProprietairesAdmisTest` | passe (2026-11-29) |
 
 ## Documentation durable impactée
 
