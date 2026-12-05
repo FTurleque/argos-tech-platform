@@ -186,6 +186,12 @@ jobs:
           cache-dependency-path: e2e/package-lock.json
       - name: Tests des scripts et de la campagne de performance
         run: node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"
+      # AUD-TST-35 : gardes de l'assistant (.claude/hooks) testées à chaque pull request. Le test des migrations lit
+      # origin/main, absente de l'extraction ; hooks.test.mjs échoue si elle manque (CI=true).
+      - name: Récupération de origin/main
+        run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+      - name: Tests des hooks de l'assistant
+        run: node --test ".claude/hooks/*.test.mjs"
       # Rendu des diagrammes Mermaid (AUD-DOC-06) : Mermaid CLI 12.2.0 (licence MIT, outil de la CI seulement, non livré),
       # installé sans script d'installation, avec le Google Chrome de
       # l'image de l'exécuteur ; scripts/mermaid-puppeteer.json le lance sans bac à sable.
