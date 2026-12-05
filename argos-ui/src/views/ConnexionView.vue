@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Écran de connexion (changement connecter-ihm-oidc : ACC-07, ACC-08-S3, ACC-10).
 // Aucun mot de passe n'est saisi dans Argos : la connexion se fait chez le fournisseur d'identité.
-import { computed } from 'vue'
+import { computed, ref, watchPostEffect } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { isDesktop } from '../platform'
 import { cheminInterne } from '../session/oidc'
@@ -11,6 +11,15 @@ const route = useRoute()
 const router = useRouter()
 const retour = computed(() => cheminInterne(route.query.retour))
 const enCours = computed(() => etatSession.etat === 'CONNEXION_EN_COURS')
+const titre = ref<HTMLElement | null>(null)
+
+// La fermeture de session retire le bouton qui avait le focus : le titre le reçoit, ce qui annonce l'écran (RGAA).
+// L'effet vaut aussi pour l'écran déjà affiché, que la navigation ne recrée pas.
+watchPostEffect(() => {
+  if (!etatSession.fermetureAAnnoncer || titre.value === null) return
+  titre.value.focus()
+  etatSession.fermetureAAnnoncer = false
+})
 
 async function connecter(): Promise<void> {
   const vue = await seConnecter(retour.value)
@@ -20,7 +29,7 @@ async function connecter(): Promise<void> {
 
 <template>
   <section class="card">
-    <h1>Connexion</h1>
+    <h1 ref="titre" tabindex="-1">Connexion</h1>
 
     <p v-if="etatSession.etat === 'EXPIREE'" class="status status-down" role="status">
       <strong>Session expirée</strong>
