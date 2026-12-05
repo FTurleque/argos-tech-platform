@@ -59,7 +59,7 @@ Exclus :
 | Plafond de 1 000 appels par jour pour l'instance et de 100 par jour et par espace, paramétrables ; au-delà, aucun appel et traitement poursuivi sans IA | IAG-03 | Q-1, Q-2, répondues le 2026-11-16 | [EXISTANT] — `PasserelleIaTest`, `ParcoursIaTest` |
 | Modèle `qwen2.5:1.5b` par défaut, remplaçable par tâche (`argos.ia.modeles.<tâche>`) | IAG-01 | Q-3, répondue le 2026-11-16 | [EXISTANT] — `PasserelleIaTest` |
 | Sortie validée par schéma, rejetée et journalisée sinon | IAG-04 | ADR-0029 (Accepté, remplace ADR-0004) ; QS-15 | [EXISTANT] — `PasserelleIaTest` |
-| Mention « produit par l'IA » et sources avec tout contenu produit | IAG-05 | ADR-0029 (Accepté, remplace ADR-0004) ; AFF-02 | [EXISTANT] — `ParcoursIaTest`, `argos-ui/tests/resume-ia.test.mjs` |
+| Mention « produit par l'IA » et sources avec tout contenu produit | IAG-05 | ADR-0029 (Accepté, remplace ADR-0004) ; AFF-02 | [EXISTANT], sauf la justification d'une suggestion de standard servie par MCP (écart ci-dessous) — `ParcoursIaTest`, `mcp/ReglementaireMcpTest`, `argos-ui/tests/resume-ia.test.mjs` |
 | Prompt modifié sans nouvelle version : démarrage refusé | IAG-01 | décision locale | [EXISTANT] — `RegistrePrompts` |
 
 ## Droits d'accès et restrictions

@@ -21,6 +21,8 @@ Le client lit l'adresse du serveur et l'émetteur OIDC à l'exécution, puis les
 3. réglage conservé : les adresses d'un emballage, recopiées dans `reglages-poste.json` (dossier des données de l'application) au premier démarrage, gardées après l'installation d'une version publiée ;
 4. défaut du poste de développement : `http://localhost:8080`, `http://localhost:8180/realms/argos`.
 
+Une seule instance du client tourne à la fois : un second lancement quitte et remet au premier plan la fenêtre de la première.
+
 Le journal du client indique au démarrage l'adresse retenue et sa source. Détails et exemple d'emballage : [guide de déploiement](../docs/deploiement/synology-et-pc.md#client-desktop).
 
 ## Nouvelles versions

@@ -4,9 +4,9 @@
 
 ## Contexte technique
 
-- [EXISTANT] `api/InventoryResource` : `relancer` vérifie `limiteurRelance.admettre(compte)` (`commun.securite.LimiteurDebit`, en mémoire, fenêtre glissante d'une minute, réglé par `argos.forges.debit.requetes-par-minute=6`, `%test` à 100000) ; `importerSbom` et `importerManifestes` n'appellent que `autoriserImport`. `ActiviteResource` lit le même réglage pour sa propre instance de limiteur, distincte.
+- [EXISTANT] `api/InventoryResource` : `importerSbom`, `importerManifestes` et `relancer` appellent `admettreImport(autoriserImport(projectId))`, qui interroge `limiteurImports.admettre(compte)` (`commun.securite.LimiteurDebit`, en mémoire, fenêtre glissante d'une minute, réglé par `argos.forges.debit.requetes-par-minute=6`, `%test` à 100000). `ActiviteResource` lit le même réglage pour sa propre instance de limiteur, distincte.
 - [EXISTANT] `GestionErreurs.limiteDebit` traduit `LimiteDebitAtteinte` en 429 `LIMITE_DEBIT`, `Retry-After: 60`, refus journalisé (`refus_acces`).
-- [EXISTANT] `inventory/CycloneDxParser.racine` refuse un document plus grand que `argos.inventory.max-document-bytes`, puis `MAPPER.readTree(document)` ; `ManifestParser` fait de même par manifeste. Aucun plafond de composants ; le seul plafond porte sur la liste des composants écartés signalés (`ParsedInventory.MAX_SIGNALED`).
+- [EXISTANT] `inventory/CycloneDxParser.racine` refuse un document plus grand que `argos.inventory.max-document-bytes`, puis le lit sous les bornes d'`inventory/PlafondsLecture` (`argos.inventory.composants-max`, `argos.inventory.profondeur-max`) ; `ManifestParser` applique les mêmes bornes. La liste des composants écartés signalés est plafonnée à part (`ParsedInventory.MAX_SIGNALED`).
 - [EXISTANT] Un document refusé (`InvalidDocumentException`) donne `REJECTED`, écrit une ligne `inventory_import_failure` et conserve l'inventaire (INV-05, INV-13-S2) ; le passage planifié isole l'erreur par projet (INV-11).
 
 ## Exigences couvertes

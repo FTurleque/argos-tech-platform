@@ -34,8 +34,8 @@ import io.smallrye.health.api.HealthGroup;
  * relance ensuite la première erreur imprévue (frontière d'erreur, arc42 §8.5). Le passage relève le nombre de sources par état
  * ({@link SanteSources#actualiser()}, EXP-14).
  *
- * <p>Le planificateur est désactivé dans le profil de test ; la pile E2E désactive la tâche
- * ({@code ARGOS_INGESTION_PLANIFICATION_CADENCE=off}).
+ * <p>Le planificateur est désactivé dans le profil de test ; la pile E2E exécute la tâche toutes les 5 secondes
+ * ({@code ARGOS_INGESTION_PLANIFICATION_CADENCE=5s}) contre des sources simulées.
  */
 @ApplicationScoped
 public class SynchronisationPlanifiee {

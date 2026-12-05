@@ -31,7 +31,7 @@ Non applicable — IAG-05 (`passerelle-ia`) couvre déjà le comportement, MCP c
 ### Exclu
 
 - Autres passages d'AUD-DOC-47 (alertes, exploitation, radar, inventaire, recherche, corrélation, veille réglementaire) : changement `corriger-fiches-et-preuves-de-test`.
-- Autres outils MCP : aucun ne restitue de contenu produit par le modèle [EXISTANT — `argos-server/src/main/java/io/argos/mcp/` ; résumés IA produits pour les alertes, les actualités et les fiches seulement, `/docs/specifications/passerelle-ia.md`].
+- Autres outils MCP : `get_technology_standard` et `check_dependency` restituent sans mention la justification d'une suggestion de standard rédigée par le modèle puis acceptée ; cet écart, consigné dans `/docs/specifications/passerelle-ia.md`, n'est pas traité par ce changement [EXISTANT — `argos-server/src/main/java/io/argos/catalog/standard/ReferentielEspace.java`].
 - Balisage du résumé comme contenu externe (MCP-05) : Q-1.
 
 ## Acteurs et parties prenantes
