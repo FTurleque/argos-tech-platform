@@ -130,6 +130,12 @@ jobs:
           cache-dependency-path: e2e/package-lock.json
       - name: Tests des scripts et de la campagne de performance
         run: node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"
+      # AUD-TST-35 : gardes de l'assistant (.claude/hooks) testées à chaque pull request. Le test des migrations lit
+      # origin/main, absente de l'extraction ; hooks.test.mjs échoue si elle manque (CI=true).
+      - name: Récupération de origin/main
+        run: git fetch --no-tags --depth=1 origin +refs/heads/main:refs/remotes/origin/main
+      - name: Tests des hooks de l'assistant
+        run: node --test ".claude/hooks/*.test.mjs"
       # Rendu des diagrammes Mermaid (AUD-DOC-06) : Mermaid CLI 12.2.0 (licence MIT, outil de la CI seulement, non livré),
       # installé sans script d'installation, avec le Google Chrome de
       # l'image de l'exécuteur ; scripts/mermaid-puppeteer.json le lance sans bac à sable.
@@ -153,6 +159,12 @@ jobs:
       # compose.yaml, volumes jetables propres à l'essai).
       - name: Garde de version de la base
         run: sh scripts/essai-garde-version-base.sh
+      # EXP-01 à EXP-04, EXP-20 (AUD-TST-34) : sauvegarde chiffrée, rotation et restauration contre une pile
+      # PostgreSQL jetable (projet Compose et volumes propres à l'essai, clés age générées pour l'occasion).
+      # EXP-03-S2 (lecture refusée à un autre compte) ne se vérifie qu'en root : sous le compte runner, il sort en
+      # contrôle non vérifié.
+      - name: Sauvegarde et restauration (essai)
+        run: sh scripts/essai-sauvegarde-restauration.sh
       # ACC-13-S4 : force brute, politique de mot de passe, TLS et adresses sans joker du royaume livré.
       - name: Royaume Keycloak livré
         run: node scripts/verifier-royaume.mjs
