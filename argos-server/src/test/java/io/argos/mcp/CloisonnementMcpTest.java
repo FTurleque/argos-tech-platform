@@ -160,7 +160,7 @@ class CloisonnementMcpTest {
         assertTrue(impactsDuProjet.decompteParNiveau(projetP, lina, Set.of(espaceB)).isEmpty());
         assertTrue(impactsDuProjet.signauxImpactant(projetP, lina, Set.of(espaceB), 50).isEmpty());
         assertTrue(avisImpactants.premiers(lina, Set.of(espaceB), 50).isEmpty());
-        assertEquals(0, avisImpactants.compterHors(lina, Set.of(espaceB), Set.of()));
+        assertEquals(new AvisImpactants.Nombres(0, 0), avisImpactants.compter(lina, Set.of(espaceB), Set.of()));
         assertFalse(ProjetsVisibles.duCompte(lina, inventaireQueries).anyMatch(projet -> projet.id().equals(projetP)));
         assertTrue(inventaireQueries.inventory(projetP, lina, Pagination.PREMIERE).isEmpty());
         assertTrue(inventaireQueries.clesDePaquets(projetP, lina).isEmpty());
@@ -172,7 +172,7 @@ class CloisonnementMcpTest {
         assertEquals(List.of(signal), impactsDuProjet.signauxImpactant(projetP, marc, Set.of(espaceB), 50));
         assertEquals(List.of(signal), avisImpactants.premiers(marc, Set.of(espaceB), 50).stream()
                 .map(AvisImpactants.Avis::signalId).toList());
-        assertEquals(0, avisImpactants.compterHors(marc, Set.of(espaceB), Set.of(signal)));
+        assertEquals(new AvisImpactants.Nombres(1, 0), avisImpactants.compter(marc, Set.of(espaceB), Set.of(signal)));
         assertTrue(ProjetsVisibles.duCompte(marc, inventaireQueries).anyMatch(projet -> projet.id().equals(projetP)));
         assertEquals(1, inventaireQueries.summary(projetP, marc).orElseThrow().componentCount());
         assertFalse(espaceA.equals(espaceB));

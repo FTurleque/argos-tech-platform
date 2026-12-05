@@ -8,7 +8,7 @@ import type { RubriqueAffichee, VeilleAffichee } from './modele'
 
 export interface RubriqueComptee {
   readonly rubrique: RubriqueAffichee
-  /** Nombre d'éléments de la veille rangés dans cette rubrique. */
+  /** Nombre d'éléments rangés dans cette rubrique : sur toute la veille quand la rubrique le porte, sinon à l'écran. */
   readonly nombre: number
 }
 
@@ -19,14 +19,16 @@ export function cleRubrique(rubrique: RubriqueAffichee): string {
 
 /**
  * Sommaire : chaque rubrique de la veille, dans l'ordre fourni, avec le nombre d'éléments qui en
- * relèvent. Un élément rangé dans deux rubriques compte dans chacune ; il reste affiché une fois.
+ * relèvent : celui que porte la rubrique, à défaut celui compté parmi les éléments affichés. Un élément
+ * rangé dans deux rubriques compte dans chacune ; il reste affiché une fois.
  */
 export function sommaire(veille: VeilleAffichee): RubriqueComptee[] {
-  return veille.rubriques.map((rubrique) => {
-    const cle = cleRubrique(rubrique)
-    const nombre = veille.elements.filter((element) => element.rubriques.some((rubrique) => cleRubrique(rubrique) === cle)).length
-    return { rubrique, nombre }
-  })
+  return veille.rubriques.map((rubrique) => ({ rubrique, nombre: rubrique.nombre ?? nombreAffiches(veille, rubrique) }))
+}
+
+function nombreAffiches(veille: VeilleAffichee, rubrique: RubriqueAffichee): number {
+  const cle = cleRubrique(rubrique)
+  return veille.elements.filter((element) => element.rubriques.some((portee) => cleRubrique(portee) === cle)).length
 }
 
 /**

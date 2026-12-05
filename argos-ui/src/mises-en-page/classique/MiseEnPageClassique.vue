@@ -38,8 +38,8 @@ const rubriques = computed(() => sommaire(props.veille))
     <div class="tete">
       <Titre :id="`${id}-titre`" :niveau="niveau" class="titre">Fil de veille</Titre>
       <p class="sous-titre">
-        {{ nombreElements(veille.elements.length) }},
-        {{ veille.exemple ? 'jeu d’exemple' : 'issus de vos profils actifs et de vos abonnements personnels' }}
+        {{ nombreElements(veille.elements.length) }} {{ veille.elements.length > 1 ? 'affichés' : 'affiché' }},
+        {{ veille.exemple ? 'jeu d’exemple' : 'de vos profils actifs et de vos abonnements personnels' }}
       </p>
       <p v-if="veille.exemple" class="exemple" data-exemple>Données d’exemple : ces éléments sont fictifs.</p>
     </div>

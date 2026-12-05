@@ -53,9 +53,14 @@ public class AvisImpactants {
             ORDER BY date_avis DESC, avis.id LIMIT ?
             """;
 
-    static final String NOMBRE_HORS_EXCLUS = IMPACTANTS + """
-            SELECT count(DISTINCT signal_id) FROM impactant WHERE signal_id <> ALL (?)
+    static final String NOMBRES = IMPACTANTS + """
+            SELECT count(*), count(*) FILTER (WHERE signal_id <> ALL (?))
+            FROM (SELECT DISTINCT signal_id FROM impactant) distincts
             """;
+
+    /** Nombres d'avis impactants distincts : tous, et ceux qui ne figurent pas parmi les exclus. */
+    public record Nombres(long tous, long horsExclus) {
+    }
 
     @Inject
     ContexteBase contexteBase;
@@ -70,10 +75,10 @@ public class AvisImpactants {
                 resultat -> new Avis(resultat.getObject(1, UUID.class), Conversions.instant(resultat, 2))));
     }
 
-    /** Nombre d'avis impactants distincts, ceux de {@code exclus} non comptés. */
-    public long compterHors(UUID accountId, Set<UUID> espaces, Collection<UUID> exclus) {
+    /** Décomptes des avis impactants distincts, lus en une requête. */
+    public Nombres compter(UUID accountId, Set<UUID> espaces, Collection<UUID> exclus) {
         return contexteBase.executer(ContexteBase.Contexte.duCompte(accountId), connexion -> Jdbc.unique(connexion,
-                NOMBRE_HORS_EXCLUS, Jdbc.parametres(new Jdbc.Tableau("uuid", espaces), new Jdbc.Tableau("uuid", exclus)),
-                resultat -> resultat.getLong(1)).orElse(0L));
+                NOMBRES, Jdbc.parametres(new Jdbc.Tableau("uuid", espaces), new Jdbc.Tableau("uuid", exclus)),
+                resultat -> new Nombres(resultat.getLong(1), resultat.getLong(2))).orElse(new Nombres(0, 0)));
     }
 }

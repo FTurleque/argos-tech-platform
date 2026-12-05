@@ -79,6 +79,11 @@ public class VeilleProfilsResource {
     public record RubriqueVue(String profil, String identifiant, String libelle) {
     }
 
+    /** Rubrique d'un profil actif et nombre d'éléments de toute la veille qui en relèvent. */
+    @Schema(name = "RubriqueDeSommaire")
+    public record RubriqueComptee(String profil, String identifiant, String libelle, long nombre) {
+    }
+
     @Schema(name = "ProjetConcerne")
     public record ProjetVue(UUID projetId, String projet, MatchRules.Level niveau) {
     }
@@ -142,13 +147,18 @@ public class VeilleProfilsResource {
 
     /**
      * Page de la veille (PRF-09, ADR-0040) : éléments de la page, numéro de page, taille appliquée, nombre d'éléments
-     * de l'union et profils actifs de l'appelant.
+     * de l'union, profils actifs de l'appelant et sommaire de toute la veille.
      */
     @Schema(name = "VeilleProfils")
-    public record Veille(List<ElementVue> items, int page, int size, long total, List<String> profilsActifs) {
+    public record Veille(List<ElementVue> items, int page, int size, long total, List<String> profilsActifs,
+            @Schema(description = "Chaque rubrique des profils actifs avec le nombre d'éléments de toute la veille qui en"
+                    + " relèvent, quelle que soit la page ; un élément que seuls des abonnements retiennent ne relève"
+                    + " d'aucune.")
+            List<RubriqueComptee> sommaire) {
 
-        Veille(Page<ElementVue> page, List<String> profilsActifs) {
-            this(page.items(), page.page(), page.size(), page.total(), profilsActifs);
+        Veille(CompositionVeille.Composee composee, List<String> profilsActifs) {
+            this(composee.page().items(), composee.page().page(), composee.page().size(), composee.page().total(),
+                    profilsActifs, composee.sommaire());
         }
     }
 

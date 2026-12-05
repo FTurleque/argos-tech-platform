@@ -154,6 +154,18 @@ describe('VeilleView : pagination', () => {
     wrapper.unmount()
   })
 
+  test('le sommaire compte toute la veille, le même à chaque page', async () => {
+    const sommaire = [{ profil: 'developpeur', identifiant: 'securite', libelle: 'Sécurité', nombre: 42 }]
+    simulerApi(lectures((appel) => ({ corps: { ...(deuxPages(appel).corps as object), sommaire } })))
+    const { wrapper } = await monter('/veille')
+    const rubriques = () => wrapper.findAll('[data-rubrique]').map((rubrique) => rubrique.text())
+
+    expect(rubriques()).toEqual([expect.stringMatching(/Sécurité.*42 éléments/)])
+    await cliquer(wrapper, 'Page suivante')
+    expect(rubriques()).toEqual([expect.stringMatching(/Sécurité.*42 éléments/)])
+    wrapper.unmount()
+  })
+
   test('PRF-09-S4 : affiche le total et passe à la page suivante', async () => {
     const appels = simulerApi(lectures(deuxPages))
     const { wrapper } = await monter('/veille')
