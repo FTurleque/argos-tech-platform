@@ -198,6 +198,28 @@ test('AFF-02 : la veille réelle de /me/veille, transposée, garde ses faits et 
   }
 })
 
+/** Entrées du sommaire d'une page : libellé de la rubrique et nombre annoncé. */
+function entreesDuSommaire(page) {
+  return [...page.matchAll(/<li\b[^>]*\bdata-rubrique\b[^>]*>([\s\S]*?)<\/li>/g)].map((correspondance) => {
+    const [, libelle, nombre] = /^([^(\d]*)\(?(\d+ éléments?)\)?$/.exec(texte(correspondance[1]))
+    return [libelle.trim(), nombre]
+  })
+}
+
+test('PRF-10, AFF-02 : le sommaire compte toute la veille, les éléments affichés étant ceux de la page', async () => {
+  const sommaire = [
+    { profil: 'developpeur', identifiant: 'securite', libelle: 'Sécurité', nombre: 42 },
+    { profil: 'developpeur', identifiant: 'versions', libelle: 'Versions', nombre: 0 },
+  ]
+  const veille = veilleAffichee({ profilsActifs: ['developpeur'], items: [AVIS_RECU], page: 0, size: 1, total: 42, sommaire })
+  const pages = {}
+  for (const id of IDENTIFIANTS) pages[id] = await rendu.rendre(id, veille)
+  for (const id of IDENTIFIANTS) {
+    assert.deepEqual(entreesDuSommaire(pages[id]), [['Sécurité', '42 éléments'], ['Versions', '0 élément']], id)
+  }
+  assert.match(texte(pages.classique), /1 élément affiché, de vos profils actifs/)
+})
+
 test('AFF-02 : la mention « résumé produit par l’IA » figure sur chaque résumé IA, et seulement sur eux', () => {
   const attendu = rendu.veilleApercu.elements.filter((element) => element.mentions.resumeProduitParIA).length
   assert.ok(attendu > 0)
