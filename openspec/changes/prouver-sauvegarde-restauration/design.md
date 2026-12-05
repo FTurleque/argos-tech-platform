@@ -157,4 +157,4 @@ Voir proposal.md, « Écarts constatés » (ligne citée décalée, preuve d'AUD
 
 ## Questions ouvertes
 
-Q-1 (exécution planifiée) est tranchée — chaque semaine sur `main` [DÉCISION — décision du porteur du projet, 2026-12-05]. Le jour et l'heure de l'exécution hebdomadaire ne figurent dans aucune source : le workflow porte lundi 05:00 UTC [PROPOSITION], à confirmer par le porteur.
+Aucune : Q-1 (exécution planifiée) et Q-2 (jour et heure) sont tranchées — chaque semaine sur `main`, le lundi à 05:00 UTC [DÉCISION — décision du porteur du projet, 2026-12-05].

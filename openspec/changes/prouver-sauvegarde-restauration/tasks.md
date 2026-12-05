@@ -49,7 +49,7 @@ Poste de développement (Windows, Git Bash, Docker Desktop), 2026-12-05, pile je
 | AUD-TST-34 (fichier monté oublié) | aucune (`skip_specs`) | design.md D2, DC-1, INV-1 | 1.3 | essai avec source retirée : échec nommant la source | réalisée en local |
 | AUD-TST-34 (CI) | aucune | design.md D3 | 2.1, 2.3 | étape du job `outils` | à exécuter sur la pull request |
 | AUD-TST-34 (déclenchement local) | aucune | design.md D3 | 2.2 | `.claude/hooks/hooks.test.mjs` | réalisée |
-| AUD-DEP-03 (exécution périodique) | aucune | design.md D3, Q-1 (tranchée), Q-2 (ouverte) | 2.1, 2.4, 2.6 | exécution à chaque pull request ; workflow planifié hebdomadaire sur `main` | à exécuter après la fusion |
+| AUD-DEP-03 (exécution périodique) | aucune | design.md D3, Q-1 et Q-2 (tranchées) | 2.1, 2.4, 2.6 | exécution à chaque pull request ; workflow planifié hebdomadaire sur `main` | à exécuter après la fusion |
 | AUD-DEP-03 (documentation) | aucune | « Documentation durable impactée » | 3.1, 3.2 | `node scripts/verifier-docs.mjs` | voir 4.1 |
 
 ## Workflow follow-up
