@@ -78,10 +78,11 @@ API : `/api/v1/moi`, `/api/v1/espaces`, `/api/v1/espaces/{espaceId}/membres`, `/
 | Jetons en mémoire seulement, renouvelés avant expiration, oubliés à la déconnexion ; « session expirée » si le renouvellement échoue | ACC-08 | ADR-0033 (Accepté) ; demande du lot 7 | [PROPOSITION] — implémentée |
 | 401 → reconnexion ; 403 `INSCRIPTION_SUR_INVITATION` → écran « aucun compte ARGOS » sans invitation proposée ; autre 403 → message de refus | ACC-09 | ACC-01, ACC-02 ; Q-2 | [PROPOSITION] — implémentée |
 | Desktop : autorisation dans le navigateur du système, retour sur `127.0.0.1` à port éphémère, CSP limitée au serveur et au fournisseur | ACC-10 | ADR-0022 point 6, ADR-0033 (Accepté) ; RFC 8252 | [PROPOSITION] — implémentée |
-| Le portail servi mène la connexion auprès de l'émetteur et du client configurés pour l'instance, avec l'adresse de retour égale à l'adresse publique ; aucun émetteur ni port figé à la construction de l'image | ACC-11 | AUD-DEP-21, AUD-DEP-25 ; ADR-0038 (Accepté) | [PROPOSITION] — `rendre-portail-deployable` |
+| Le portail servi mène la connexion auprès de l'émetteur et du client configurés pour l'instance, avec l'adresse de retour égale à l'adresse publique ; aucun émetteur ni port figé à la construction de l'image ; depuis un autre poste, adresse publique d'Argos et émetteur public en HTTPS derrière le proxy inversé | ACC-11 | AUD-DEP-21, AUD-DEP-25, AUD-QUA-38 ; ADR-0038 (Accepté) ; décision du porteur, 2026-12-05 | [PROPOSITION] — `rendre-portail-deployable` ; ACC-11-S2 modifié : [PROPOSITION — `exiger-https-portail-distant`] |
 | Seules les ressources statiques de l'IHM sont servies sans session ; API et routes techniques hors identité et santé refusées ; CSP nommant l'émetteur, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy` | ACC-12 | AUD-SEC-05, AUD-TST-25 ; ADR-0033 (Accepté) | [PROPOSITION] — `rendre-portail-deployable` |
 | Royaume livré : force brute (5 échecs, 60 s, 15 min), mot de passe de 12 caractères sans identifiant ni e-mail et avec historique de 3, TLS exigé hors réseau privé, adresses sans joker | ACC-13 | AUD-SEC-29, AUD-DEP-25 ; ADR-0027 (Accepté) ; décision du porteur, 2026-11-24 | [PROPOSITION] — `rendre-portail-deployable` |
 | L'écoute de bouclage du desktop ne se ferme que sur le retour dont le state est celui de l'URL d'autorisation validée (comparaison en temps constant) ; tout autre retour reçoit 400, sans rien reprendre de la requête, et laisse l'écoute ouverte | ACC-14 | AUD-SEC-23 ; ACC-10 ; ADR-0033 point 4 (Accepté) | [PROPOSITION] — `durcir-autorisations-et-debits` |
+| Portail ouvert hors contexte sécurisé (page HTTP autre que l'hôte local, sans `crypto.subtle`) : aucune connexion tentée, aucune requête au fournisseur d'identité, message « Connexion impossible depuis une adresse non sécurisée » qui invite à ouvrir le portail en `https://`, distinct de « Fournisseur d'identité injoignable » | ACC-16 | AUD-QUA-38 ; ACC-07 ; ADR-0033 (Accepté) ; décision du porteur, 2026-12-05 | [PROPOSITION — `exiger-https-portail-distant`] — `argos-ui/tests/session.test.mjs`, `argos-ui/tests/vues/connexion.spec.ts` |
 | Au plus `argos.audit.refus.par-minute` refus (30 par défaut) sont écrits au journal par minute glissante et par auteur (compte, ou sujet OIDC sans compte) ; au-delà, le refus est appliqué sans être écrit et il est compté (`argos_refus_non_journalises_total`) | ACC-15 | AUD-SEC-03 | [PROPOSITION — `2026-11-27-retenir-importer-et-paginer`] |
 
 ## Droits d'accès et restrictions
@@ -126,7 +127,7 @@ Une première connexion crée un compte sans aucun accès : la personne crée so
 - **Question** : que voit une personne qui ouvre une vue de l'IHM, selon sa session et la réponse de l'API ?
 - **Type** : organigramme
 - **Portée** : implémentation de `connecter-ihm-oidc`, complétée par `rendre-portail-deployable` (lecture de la configuration au démarrage)
-- **Exigences** : ACC-07, ACC-08, ACC-09, ACC-11
+- **Exigences** : ACC-07, ACC-08, ACC-09, ACC-11, ACC-16
 
 ```mermaid
 flowchart TD
@@ -136,7 +137,9 @@ flowchart TD
     B -- "oui" --> V["Vue affichée<br/>sans jeton"]
     B -- "non" --> C{"Session ouverte ?"}
     C -- "non" --> L["Écran de connexion"]
-    L --> K["Fournisseur d'identité de l'instance<br/>code + PKCE S256"]
+    L --> S{"Contexte sécurisé ?<br/>(crypto.subtle)"}
+    S -- "non : page HTTP hors de l'hôte" --> H["Message « adresse non sécurisée »<br/>aucune requête au fournisseur"]
+    S -- "oui" --> K["Fournisseur d'identité de l'instance<br/>code + PKCE S256"]
     K -- "refus" --> R["Message de refus<br/>aucune session"]
     K -- "state invalide" --> E["Erreur<br/>aucun échange de code"]
     K -- "code et bon state" --> J["Jetons en mémoire"]
@@ -149,7 +152,7 @@ flowchart TD
     P -- "403" --> Y["Message de refus<br/>session conservée"]
 ```
 
-L'IHM lit d'abord l'émetteur et le client de l'instance dans la réponse publique du serveur ; sans réponse valable, elle ne tente aucune connexion et l'écran de connexion l'indique. L'IHM ne décide d'aucun droit : elle présente la décision du serveur. L'état du serveur reste accessible sans session ; toute autre vue passe par l'écran de connexion, et un compte non créé faute d'invitation mène à un écran de refus dédié.
+L'IHM lit d'abord l'émetteur et le client de l'instance dans la réponse publique du serveur ; sans réponse valable, elle ne tente aucune connexion et l'écran de connexion l'indique. Hors contexte sécurisé, le navigateur ne fournit pas `crypto.subtle`, qu'exige le défi PKCE : l'IHM ne contacte pas le fournisseur et invite à ouvrir le portail en HTTPS (ACC-16). L'IHM ne décide d'aucun droit : elle présente la décision du serveur. L'état du serveur reste accessible sans session ; toute autre vue passe par l'écran de connexion, et un compte non créé faute d'invitation mène à un écran de refus dédié.
 
 ### DF-ACC-3 — Écoute de bouclage du client desktop
 
@@ -175,6 +178,8 @@ L'écoute se ferme à la première des deux issues : le retour au bon state ou l
 Scénarios ACC-01-S1 à ACC-06-S1 du changement, couverts par les tests de `argos-server/src/test/java/io/argos/api/comptes/`.
 
 Scénarios ACC-14-S1 et ACC-14-S2 : `argos-desktop/test/connexion.test.js`.
+
+Scénarios ACC-16-S1 et ACC-16-S2 : `argos-ui/tests/session.test.mjs` (source cryptographique sans `subtle`, fournisseur injoignable) et `argos-ui/tests/vues/connexion.spec.ts` (message affiché dans l'alerte de l'écran de connexion) ; recette R-7 depuis un second poste (`docs/deploiement/recette-poste.md`). ACC-11-S2 : recette R-7 depuis un second poste en HTTPS, non jouée.
 
 Scénarios ACC-11-S1 à ACC-13-S4 : tests `node:test` (`argos-ui/tests/session.test.mjs` et `bundle.test.mjs`, `argos-desktop/test/reglages-emballes.test.js`, `scripts/verifier-royaume.test.mjs`), tests du serveur (`CheminsPublicsTest`, `EnTetesSecuriteTest`, `AuthentificationTest`) et `RoyaumeLivreTest` (royaume livré importé par un Keycloak réel), recette du portail servi par l'image (`docs/deploiement/recette-poste.md`, R-7).
 
@@ -232,10 +237,11 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | ACC-08 | ACC-08-S1 à ACC-08-S4 | `connecter-ihm-oidc` DC-4 | 2.1, 2.2, 2.4 | `argos-ui/tests/session.test.mjs`, `securite-session.test.mjs` ; E2E `e2e/tests/connexion.spec.ts` (ACC-08-S1, S3, S4) |
 | ACC-09 | ACC-09-S1 à ACC-09-S5 | `connecter-ihm-oidc` DC-2 ; DF-ACC-2 | 2.3, 2.4 | `argos-ui/tests/autorisation.test.mjs` ; `ClientIhmOidcTest` ; E2E `e2e/tests/connexion.spec.ts` (ACC-09-S1, S2, S4) |
 | ACC-10 | ACC-10-S1 à ACC-10-S4 | `connecter-ihm-oidc` DC-1, DC-3 | 3.1 à 3.3 | `argos-desktop/test/connexion.test.js`, `canaux.test.js`, `preload.test.js`, `ui-protocol.test.js` ; `ClientIhmOidcTest` ; E2E Electron `e2e/desktop/connexion.spec.ts` (ACC-10-S1, S2, S4) |
-| ACC-11 | ACC-11-S1 à ACC-11-S4 | `rendre-portail-deployable` D1, D2 ; DC-1, DC-2 | 1.1 à 1.4, 2.1 à 2.3 | `argos-ui/tests/session.test.mjs`, `bundle.test.mjs` ; `RoyaumeLivreTest` ; recette R-7 |
+| ACC-11 | ACC-11-S1 à ACC-11-S4 | `rendre-portail-deployable` D1, D2 ; DC-1, DC-2 ; ACC-11-S2 : `exiger-https-portail-distant` D1, D3 | 1.1 à 1.4, 2.1 à 2.3 ; `exiger-https-portail-distant` 3.1 à 3.3, 4.2 | `argos-ui/tests/session.test.mjs`, `bundle.test.mjs` ; `RoyaumeLivreTest` ; recette R-7 |
 | ACC-12 | ACC-12-S1 à ACC-12-S4 | `rendre-portail-deployable` D3, D4 | 4.1, 4.2 | `CheminsPublicsTest`, `EnTetesSecuriteTest` ; recette R-7 |
 | ACC-13 | ACC-13-S1 à ACC-13-S4 | `rendre-portail-deployable` D5 | 3.1 à 3.3 | `RoyaumeLivreTest` ; `scripts/verifier-royaume.test.mjs` |
 | ACC-14 | ACC-14-S1, ACC-14-S2 | `durcir-autorisations-et-debits` D4 ; DF-ACC-3 | 4.1, 4.2 | `argos-desktop/test/connexion.test.js` |
 | ACC-15 | S1, S2 | `2026-11-27-retenir-importer-et-paginer` design.md D7 | 3.1 | `audit/JournalRefusTest` |
+| ACC-16 | ACC-16-S1, ACC-16-S2 | `exiger-https-portail-distant` D2, DC-1 ; DF-ACC-2 | 2.1 à 2.4, 4.2 | `argos-ui/tests/session.test.mjs`, `argos-ui/tests/vues/connexion.spec.ts` ; recette R-7 (non jouée) |
 
 Tests dans [`argos-server/src/test/java/io/argos/api/comptes/`](/argos-server/src/test/java/io/argos/api/comptes/) ; parcours de bout en bout : `ParcoursComptesEtAccesTest`. Les numéros de tâche des lignes ACC-07 à ACC-10 renvoient au [`tasks.md` de `connecter-ihm-oidc`](/openspec/changes/archive/2026-11-18-connecter-ihm-oidc/tasks.md#matrice-de-traçabilité).
