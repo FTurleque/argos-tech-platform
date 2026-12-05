@@ -5,10 +5,23 @@ import { confirmerRemise, fetchAlertesPosteEnAttente } from '../api/client'
 import { afficherCompteur, isDesktop, notifierAlerte } from '../platform'
 import { SuiviAlertesPoste, type DependancesSuivi, type EtatSuivi, type StockageOuvertes } from './alertes-poste'
 
-/** Mémoire locale de l'IHM : identifiants d'alertes seulement, jamais leur contenu. */
-function stockageLocal(cle: string): StockageOuvertes {
+/**
+ * Une liste gardée sur le poste sans compte, sous `nom`, revient au premier compte qui la lit, puis disparaît : les
+ * comptes suivants ne la voient pas.
+ */
+function reprendreListeSansCompte(nom: string, cleDuCompte: string): void {
+  const sansCompte = window.localStorage.getItem(nom)
+  if (sansCompte === null) return
+  if (window.localStorage.getItem(cleDuCompte) === null) window.localStorage.setItem(cleDuCompte, sansCompte)
+  window.localStorage.removeItem(nom)
+}
+
+/** Mémoire locale de l'IHM pour un compte : identifiants d'alertes seulement, jamais leur contenu. */
+function stockageLocal(nom: string, compteId: string): StockageOuvertes {
+  const cle = `${nom}.${compteId}`
   return {
     lire() {
+      reprendreListeSansCompte(nom, cle)
       const brut = window.localStorage.getItem(cle)
       return brut ? (JSON.parse(brut) as string[]) : []
     },
@@ -25,8 +38,8 @@ function stockageLocal(cle: string): StockageOuvertes {
 function memoiresDuCompte(compteId: string | undefined): Pick<DependancesSuivi, 'stockage' | 'stockageTraitees'> {
   if (compteId === undefined) return {}
   return {
-    stockage: stockageLocal(`argos.alertes-ouvertes.${compteId}`),
-    stockageTraitees: stockageLocal(`argos.alertes-traitees.${compteId}`),
+    stockage: stockageLocal('argos.alertes-ouvertes', compteId),
+    stockageTraitees: stockageLocal('argos.alertes-traitees', compteId),
   }
 }
 

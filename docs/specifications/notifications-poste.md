@@ -146,6 +146,8 @@ Interprétations du changement `notifier-sur-le-poste`, à faire valider [PROPOS
 
 [DÉCISION — porteur du projet, 2026-11-18] La coupure réseau dans la session du desktop, serveur en marche, prouve NOT-06-S1 (tâche 1.1) : le scénario porte sur un serveur injoignable depuis le client.
 
+[DÉCISION — porteur du projet, 2026-12-05] Les listes d'alertes gardées sur le poste sans compte (ouvertes et déjà traitées) reviennent au premier compte connecté qui les lit, puis sont effacées : les comptes suivants du poste ne les voient pas.
+
 ## Écarts constatés
 
 - Le parcours E2E (tâche 3.2) observe les objets `Notification` et `Tray` réels du processus principal, mais pas l'affichage de la bulle par Windows : le clic sur la bulle est simulé par l'événement `click` de la notification créée ; le refus des notifications dans les réglages de Windows est simulé par l'événement `failed` que Windows fait émettre (sous Windows, `Notification.isSupported` ne reflète pas ce refus) ; la coupure du serveur est simulée dans la session du desktop, le serveur restant en marche (preuve acceptée par la [DÉCISION] du 2026-11-18). Procédures manuelles : [`tasks.md`](/openspec/changes/archive/2026-11-20-notifier-sur-le-poste/tasks.md#preuves-e2e-du-client-desktop).

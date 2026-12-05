@@ -126,3 +126,46 @@ describe('alertes du poste par compte', () => {
     expect(window.localStorage.length).toBe(0)
   })
 })
+
+describe('mémoires du poste gardées sans compte', () => {
+  const memoriser = (nom: string): void => window.localStorage.setItem(nom, JSON.stringify([ALERTE.id]))
+
+  test('NOT-03 : les alertes ouvertes reviennent au premier compte connecté, et à lui seul', async () => {
+    memoriser('argos.alertes-ouvertes')
+    simulerApi(alertes([]))
+    const wrapper = await monterApplication()
+
+    await ouvrirSession(COMPTE_A)
+    expect(menuAlertes(wrapper)).toBe('Alertes (1)')
+    expect(window.localStorage.getItem('argos.alertes-ouvertes')).toBeNull()
+
+    await fermerSession()
+    await ouvrirSession(COMPTE_B)
+    expect(menuAlertes(wrapper)).toBe('Alertes')
+  })
+
+  test('NOT-06 : une alerte déjà traitée n’est pas notifiée de nouveau', async () => {
+    memoriser('argos.alertes-traitees')
+    const notification = simulation.spyOn(window.argosDesktop!, 'notifyAlert')
+    simulerApi(alertes([ALERTE]))
+    await monterApplication()
+
+    await ouvrirSession(COMPTE_A)
+
+    expect(notification).not.toHaveBeenCalled()
+    expect(window.localStorage.getItem('argos.alertes-traitees')).toBeNull()
+  })
+
+  test('NOT-03 : un compte illisible les laisse au compte connu suivant', async () => {
+    memoriser('argos.alertes-ouvertes')
+    simulerApi(alertes([]))
+    const wrapper = await monterApplication()
+    await ouvrirSession(null)
+    expect(menuAlertes(wrapper)).toBe('Alertes')
+
+    await fermerSession()
+    await ouvrirSession(COMPTE_A)
+
+    expect(menuAlertes(wrapper)).toBe('Alertes (1)')
+  })
+})
