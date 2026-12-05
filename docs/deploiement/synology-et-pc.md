@@ -104,7 +104,7 @@ Prérequis : Docker Desktop (ou Docker Engine avec le plugin Compose) et Git.
 
 Pour arrêter : `docker compose down` (les données restent dans le volume). Pour développer, ne lancez que la base (`docker compose up -d postgres`) et suivez la section « Démarrage local » du [README](../../README.md).
 
-Depuis un autre poste du réseau local, voir [Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste) ; le pare-feu du PC doit accepter les connexions entrantes sur les ports `ARGOS_PORT` et `ARGOS_KEYCLOAK_PORT`.
+Depuis un autre poste du réseau local, voir [Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste) : seul le port 443 du proxy inversé est ouvert au pare-feu du PC ; Argos et Keycloak restent liés à `127.0.0.1` (`ARGOS_BIND`, `ARGOS_KEYCLOAK_BIND`).
 
 Si le conteneur `argos` redémarre en boucle et que `docker compose logs argos` affiche `Failed to load config value of type class java.lang.String for: argos.ui.oidc.emetteur`, `ARGOS_OIDC_URL` manque dans `.env`.
 
@@ -176,6 +176,8 @@ ARGOS_KEYCLOAK_PUBLIC_URL=https://auth.votre-domaine
 ARGOS_OIDC_ISSUER_PUBLIC=https://auth.votre-domaine/realms/argos
 ```
 
+**Mise à niveau d'une installation ouverte au réseau** : Keycloak fourni lit les en-têtes `X-Forwarded-*` ([HTTPS derrière le reverse proxy](#https-derrière-le-reverse-proxy)). Si `.env` porte `ARGOS_KEYCLOAK_BIND=0.0.0.0` ou `ARGOS_BIND=0.0.0.0`, remettez `127.0.0.1` avant de mettre à jour Argos : un poste qui joindrait Keycloak sans passer par le proxy pourrait lui annoncer une fausse adresse.
+
 `ARGOS_BIND` et `ARGOS_KEYCLOAK_BIND` gardent `127.0.0.1` : le proxy inversé tourne sur la même machine et joint Argos et Keycloak par `localhost` ; aucun port en clair n'est ouvert hors de la machine. `ARGOS_OIDC_URL` ne change pas : le serveur joint toujours Keycloak par le réseau du projet. `ARGOS_PUBLIC_URL` sert à l'import du royaume : sur une base `keycloak` vide, réglez-le avant le premier démarrage ; sur un royaume déjà importé, déclarez la nouvelle adresse dans la console ([Royaume déjà importé](#royaume-déjà-importé)). Le navigateur de la machine hôte utilise alors lui aussi `https://argos.votre-domaine` : l'émetteur public est le même pour tous les postes.
 
 Le royaume livré est déjà durci ; ne l'ouvrez pas avant d'avoir vérifié qu'il l'est : `node scripts/verifier-royaume.mjs` sur le dépôt, ou, sur un royaume déjà importé, les réglages de [Royaume déjà importé](#royaume-déjà-importé).
@@ -201,7 +203,7 @@ Le reverse proxy de DSM (Panneau de configuration › Portail de connexion › A
 | Argos | `https://argos.votre-domaine`, port 443 | `http://localhost:8080` (`ARGOS_PORT`) |
 | Keycloak | `https://auth.votre-domaine`, port 443 | `http://localhost:8180` (`ARGOS_KEYCLOAK_PORT`) |
 
-Le proxy transmet à Keycloak les en-têtes `X-Forwarded-For`, `X-Forwarded-Proto` et `X-Forwarded-Host` ; Keycloak fourni les lit (`KC_PROXY_HEADERS=xforwarded` dans `compose.yaml`) et juge « SSL requis » sur l'adresse du poste. Ces en-têtes ne sont dignes de confiance que si seul le proxy joint Keycloak : `ARGOS_KEYCLOAK_BIND` reste à `127.0.0.1`, faute de quoi un poste du réseau pourrait se faire passer pour une autre adresse. **À vérifier sur votre NAS** : si le proxy inversé de DSM ne pose pas ces en-têtes, ajoutez-les dans les en-têtes personnalisés de la règle Keycloak. Keycloak construit les adresses qu'il donne au navigateur et l'émetteur des jetons à partir de `ARGOS_KEYCLOAK_PUBLIC_URL` (`KC_HOSTNAME` dans `compose.yaml`) : cette variable et `ARGOS_OIDC_ISSUER_PUBLIC` reprennent le nom de la règle Keycloak. Sur un PC, un proxy inversé équivalent porte les deux mêmes règles.
+Le proxy transmet à Keycloak les en-têtes `X-Forwarded-For`, `X-Forwarded-Proto` et `X-Forwarded-Host` ; Keycloak fourni les lit (`KC_PROXY_HEADERS=xforwarded` dans `compose.yaml`) et juge « SSL requis » sur l'adresse du poste. Ces en-têtes ne sont dignes de confiance que si seul le proxy joint Keycloak : `ARGOS_KEYCLOAK_BIND` reste à `127.0.0.1`, faute de quoi un poste du réseau pourrait se faire passer pour une autre adresse. La règle Keycloak **écrase** `X-Forwarded-For` par l'adresse du client au lieu de compléter une valeur reçue, et pose elle-même `X-Forwarded-Proto` et `X-Forwarded-Host` : Keycloak retient l'adresse que lui donne l'en-tête, et un en-tête envoyé par le poste ne doit pas lui parvenir ([guide du proxy inversé de Keycloak](https://www.keycloak.org/server/reverseproxy)). **À vérifier sur votre NAS** : la manière dont le proxy inversé de DSM remplit ces en-têtes ; s'il complète `X-Forwarded-For` ou ne pose pas ces en-têtes, réglez-les dans les en-têtes personnalisés de la règle Keycloak. Keycloak construit les adresses qu'il donne au navigateur et l'émetteur des jetons à partir de `ARGOS_KEYCLOAK_PUBLIC_URL` (`KC_HOSTNAME` dans `compose.yaml`) : cette variable et `ARGOS_OIDC_ISSUER_PUBLIC` reprennent le nom de la règle Keycloak. Sur un PC, un proxy inversé équivalent porte les deux mêmes règles.
 
 Un seul certificat couvre les deux noms (Panneau de configuration › Sécurité › Certificat), attribué aux deux règles :
 
@@ -454,7 +456,7 @@ Les recettes à dérouler avec cette installation sont dans [`recette-poste.md`]
 
 | Variable | Défaut | Rôle |
 |---|---|---|
-| `ARGOS_BIND` | `127.0.0.1` | adresse d'écoute d'Argos (`0.0.0.0` pour le réseau local) |
+| `ARGOS_BIND` | `127.0.0.1` | adresse d'écoute d'Argos ; le réseau local et le VPN passent par le proxy inversé en HTTPS ([Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste)) ; `0.0.0.0` ne sert qu'au contrôle de la page HTTP de la recette R-7 |
 | `ARGOS_PORT` | `8080` | port d'Argos sur la machine |
 | `ARGOS_PUBLIC_URL` | `http://localhost:` + `ARGOS_PORT` | adresse publique d'Argos, telle que l'ouvre le navigateur : adresse de retour du royaume livré, début des liens des e-mails (par exemple `https://argos.exemple.fr` derrière le reverse proxy de DSM) |
 | `ARGOS_OIDC_URL` | aucun (obligatoire) | adresse du royaume pour le serveur (`http://keycloak:8080/realms/argos` avec Keycloak fourni) |

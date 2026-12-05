@@ -151,4 +151,6 @@ Voir proposal.md, « Écarts constatés » (lignes du guide décalées d'une lig
 
 ## Questions ouvertes
 
-Aucune : Q-1 (nom distinct pour Keycloak), Q-2 (certificat Let's Encrypt par défi DNS pour l'accès par VPN) et Q-3 (lecture des en-têtes `X-Forwarded-*` par Keycloak, Keycloak lié à `127.0.0.1`) sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05]. Q-1 et Q-2 fixent le texte du guide ; Q-3 ajoute `KC_PROXY_HEADERS: xforwarded` au service `keycloak` de `compose.yaml`.
+- [QUESTION] Q-4 : Keycloak 26 propose `proxy-trusted-addresses` (`KC_PROXY_TRUSTED_ADDRESSES`), qui n'accepte les en-têtes de proxy que des adresses listées ([guide du proxy inversé de Keycloak](https://www.keycloak.org/server/reverseproxy)). Le proxy de DSM joint Keycloak par le port publié sur `127.0.0.1` : l'adresse source vue dans le conteneur dépend du réseau Docker du projet, que `compose.yaml` ne fixe pas. Quelle adresse ou quel sous-réseau déclarer (ce qui suppose de fixer le sous-réseau du projet) ? Destinataire : porteur du projet.
+
+Tranchées : Q-1 (nom distinct pour Keycloak), Q-2 (certificat Let's Encrypt par défi DNS pour l'accès par VPN) et Q-3 (lecture des en-têtes `X-Forwarded-*` par Keycloak, Keycloak lié à `127.0.0.1`) sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05]. Q-1 et Q-2 fixent le texte du guide ; Q-3 ajoute `KC_PROXY_HEADERS: xforwarded` au service `keycloak` de `compose.yaml`.
