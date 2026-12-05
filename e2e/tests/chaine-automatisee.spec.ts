@@ -65,7 +65,7 @@ async function abonnementDeGina(): Promise<AbonnementApi> {
   return personnel
 }
 
-/** Ligne « Mes abonnements » de l'abonnement personnel de gina dans « Ma veille ». */
+/** Ligne de l'abonnement personnel de gina dans la page « Abonnements ». */
 function ligneAbonnement(page: Page) {
   return page
     .getByRole('region', { name: 'Mes abonnements' })
@@ -145,7 +145,7 @@ test('chaîne automatisée : collecte et import planifiés, recorrélation, trai
 
   await test.step('abonnement suspendu : critères conservés, aucune alerte (ABO-07-S1)', async () => {
     const avant = await abonnementDeGina()
-    await page.goto('/#/veille')
+    await page.goto('/#/abonnements')
     await expect(ligneAbonnement(page)).toContainText('Actif')
     await ligneAbonnement(page).getByRole('button', { name: 'Suspendre' }).click()
     await expect(ligneAbonnement(page)).toContainText('Suspendu')

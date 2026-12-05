@@ -47,7 +47,7 @@ test('3.4, 3.9 (PRF-02, PRF-02-S3) : deux profils actifs et un abonnement person
   await fixerPreferences('jules', ['developpeur'], 'classique')
 
   // Profils choisis dans l'IHM : developpeur (déjà actif) + expert-metier.
-  await seConnecterDepuis(page, '/veille/profils', 'jules')
+  await seConnecterDepuis(page, '/profil', 'jules')
   await expect(page.getByRole('heading', { name: 'Vos profils de veille' })).toBeVisible()
   const developpeur = page.getByRole('button', { name: /^Développeur/ })
   const expert = page.getByRole('button', { name: /^Expert métier/ })
