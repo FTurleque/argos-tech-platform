@@ -14,8 +14,8 @@
 ## 3. À propos
 
 - [x] 3.1 Version du client dans la vue des réglages — couvre APR-01-S2 — vérification : `npm --prefix argos-desktop run check`
-- [ ] 3.2 Page « À propos », accueil sur « Ma veille », menu « État » retiré — couvre APR-01-S1 à -S3, ACC-07-S1, -S5, -S6 — vérification : vitest, `node --test` et E2E
-- [ ] 3.3 Guide d'utilisation — couvre APR-02-S1, -S2 — vérification : test des rubriques ; texte soumis au porteur
+- [x] 3.2 Page « À propos », accueil sur « Ma veille », menu « État » retiré — couvre APR-01-S1 à -S3, ACC-07-S1, -S5, -S6 — vérification : vitest, `node --test` et E2E
+- [x] 3.3 Guide d'utilisation — couvre APR-02-S1, -S2 — vérification : test des rubriques ; texte validé par le porteur (2026-12-05)
 
 ## 4. Documentation durable
 
@@ -25,8 +25,8 @@
 ## 5. Vérifications d'intégration
 
 - [x] 5.1 `openspec validate revoir-navigation-et-veille --strict` réussit
-- [ ] 5.2 Parcours E2E repris, `/verifier`, relecture
-- [ ] 5.3 Recette sur l'installation du porteur
+- [x] 5.2 Parcours E2E repris, `/verifier`, relecture
+- [x] 5.3 Recette sur l'installation du porteur — preuve : parcours des pages de l'application desktop (2026-12-05) ; hors parcours : détail d'une alerte, « Tester une notification », « À propos » sans session (couvert par `e2e/tests/connexion.spec.ts`), mises en page autres que « Fantaisie » et fenêtres étroites (couvertes par le banc `e2e/accessibilite`)
 
 ## Matrice de traçabilité
 
@@ -43,8 +43,9 @@
 | ART-07 | ART-07-S1 à -S3 | D3 | 2.3 | `argos-ui/tests/vues/profil-artiste.spec.ts` | vert (2026-12-05) |
 | APR-01 | APR-01-S2 | D4 | 3.1 | tests `argos-desktop` et vitest | vert (2026-12-05) |
 | APR-01 | APR-01-S1, -S3 | D3 | 3.2 | `argos-ui/tests/vues/a-propos.spec.ts` | vert (2026-12-05) |
-| ACC-07 | ACC-07-S1, -S5, -S6 | DC-1 | 3.2 | `argos-ui/tests/garde.test.mjs`, `e2e/tests/connexion.spec.ts` | unitaire vert (2026-12-05) ; E2E à exécuter en CI |
-| ACC-07 | ACC-07-S2 à -S4 | inchangés | 5.2 | `e2e/tests/connexion.spec.ts` | à exécuter |
+| ACC-07 | ACC-07-S1, -S5, -S6 | DC-1 | 3.2 | `argos-ui/tests/garde.test.mjs`, `e2e/tests/connexion.spec.ts` | vert (2026-12-05) |
+| ACC-07 | ACC-07-S2, -S3 | inchangés | 5.2 | `e2e/tests/connexion.spec.ts` | vert (2026-12-05) |
+| ACC-07 | ACC-07-S4 | inchangé | 5.2 | `argos-ui/tests/oidc.test.mjs`, `argos-ui/tests/session.test.mjs` | vert (2026-12-05) |
 | APR-02 | APR-02-S1, -S2 | D5 | 3.3 | `argos-ui/tests/vues/a-propos-desktop.spec.ts` | vert (2026-12-05) |
 
 ## Workflow follow-up
