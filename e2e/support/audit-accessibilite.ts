@@ -4,7 +4,7 @@
 // 320 px de large sans défilement horizontal. Mesures : support/mesures.ts.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { etatFocus, mesurerContrastes } from './mesures'
+import { etatFocus, LONGUEUR_NOM_MAX, mesurerContrastes } from './mesures'
 
 /** Seuil de contraste du contour de focus sur son fond (WCAG 1.4.11). */
 const CONTRASTE_FOCUS_MIN = 3
@@ -13,8 +13,6 @@ const CONTOUR_MIN = 2
 /** Largeur d'écran de la règle de redistribution (WCAG 1.4.10). */
 const LARGEUR_ETROITE = 320
 const HAUTEUR_ETROITE = 800
-/** Longueur du nom d'un élément focalisable : celle du nom que rapporte `etatFocus` (support/mesures.ts). */
-const LONGUEUR_NOM_MAX = 50
 /** Tabulations au plus avant d'atteindre la zone, depuis le haut de la page. */
 const TABULATIONS_MAX = 120
 
@@ -23,7 +21,7 @@ const FOCALISABLES = 'a[href], button:not([disabled]), input:not([disabled]):not
 
 /** RGAA 3.2 : chaque texte rendu de la zone atteint son seuil de contraste (4,5:1, ou 3:1 en grand corps). */
 export async function verifierContrastes(page: Page, selecteur: string, textesMin: number): Promise<void> {
-  const mesures = await page.evaluate(mesurerContrastes, selecteur)
+  const mesures = await mesurerContrastes(page, selecteur)
   expect(mesures.length, `textes mesurés dans ${selecteur}`).toBeGreaterThanOrEqual(textesMin)
   const ecarts = mesures.filter((mesure) => mesure.rapport < mesure.seuil)
   expect(ecarts, JSON.stringify(ecarts, null, 1)).toEqual([])
@@ -59,7 +57,7 @@ export async function verifierClavier(page: Page, selecteur: string): Promise<vo
   const parcourus: string[] = []
   for (let tabulation = 0; tabulation < TABULATIONS_MAX + attendus.length; tabulation++) {
     await page.keyboard.press('Tab')
-    const focus = await page.evaluate(etatFocus, selecteur)
+    const focus = await etatFocus(page, selecteur)
     if (!focus?.dansZone) {
       if (parcourus.length > 0) break
       continue
