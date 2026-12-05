@@ -461,7 +461,10 @@ class CorrelationDiffereeTest {
         assertTrue(suppression.get(), "signal supprimé pendant le passage");
         assertEquals(1, bilan.correles(), "signal supprimé retiré de la file, comme dans le lot");
         assertEquals(1, bilan.reportes(), "seul le signal fautif est reporté");
-        assertEquals(1, bilan.erreursImprevues().size(), "seule l'erreur du signal fautif est imprévue");
+        // L'échec simulé est retenu deux fois, au lot puis au signal fautif repris seul ; le signal supprimé n'en ajoute aucune.
+        assertEquals(2, bilan.erreursImprevues().size(), "erreurs du lot et du signal fautif");
+        assertTrue(bilan.erreursImprevues().stream().allMatch(erreur -> erreur instanceof IllegalStateException
+                && "corrélation en échec simulée".equals(erreur.getMessage())), "aucune erreur due au signal supprimé");
         assertThrows(IllegalStateException.class, bilan::relancerErreurImprevue);
     }
 
