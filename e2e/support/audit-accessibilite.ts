@@ -2,7 +2,7 @@
 // WCAG 1.4.3, 1.4.10, 1.4.11, 2.4.3, 2.4.7) : contraste de chaque texte rendu, parcours au clavier avec un focus
 // visible et contrasté, nom accessible des commandes, lecture à 320 px de large sans défilement horizontal.
 // auditerZone les enchaîne sur les écrans réels ; le banc des mises en page, celui de la barre du haut et la veille
-// réelle les appellent un à un. Mesures : support/mesures.ts.
+// réelle en appellent chacun une partie. Mesures : support/mesures.ts.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
 import { type EtatFocus, etatFocus, LONGUEUR_NOM_MAX, mesurerContrastes } from './mesures'
