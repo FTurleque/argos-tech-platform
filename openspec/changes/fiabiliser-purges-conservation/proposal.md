@@ -7,7 +7,7 @@ Deux constats de l'audit du 2026-12-05 touchent la purge quotidienne de conserva
 - AUD-PER-39 : la suppression d'un lot de versions d'avis fait vérifier par PostgreSQL la clé étrangère `signal.current_version_id`, qui n'est pas indexée ; chaque version supprimée peut donc parcourir `signal` en entier. La mesure existante donne 3 000 versions supprimées en 7,8 s (`e2e/resultats/performance/premiere-purge-2026-12-01.json`) ; le mécanisme n'est pas confirmé par un plan d'exécution.
 - AUD-QUA-32 : une erreur imprévue dans une règle de purge arrête les règles suivantes, conformément à ADR-0041 (« Toute autre erreur remonte au planificateur »), mais contrairement à EXP-17 (« L'échec de la purge d'une table NE DOIT PAS empêcher celle des autres ») et à EXP-24 (unités suivantes traitées sur une erreur imprévue).
 
-Le porteur du projet a tranché la divergence : les règles suivantes s'exécutent quand l'une échoue, chaque règle étant isolée, et un nouvel ADR-0049 « Proposé » remplace ce point d'ADR-0041 [DÉCISION — décision du porteur du projet, 2026-12-05]. Le sprint 2 de l'audit fixe le critère de sortie : « toute clé étrangère vers une table purgée est indexée ; les règles de purge et les frontières d'erreur suivent la règle décidée » [EXIGENCE — `/docs/audit/2026-12-05/sprints.md`, « Sprint 2 »].
+Le porteur du projet a tranché la divergence : les règles suivantes s'exécutent quand l'une échoue, chaque règle étant isolée, et un nouvel ADR-0049, accepté le 2026-12-05, remplace ce point d'ADR-0041 [DÉCISION — décision du porteur du projet, 2026-12-05]. Le sprint 2 de l'audit fixe le critère de sortie : « toute clé étrangère vers une table purgée est indexée ; les règles de purge et les frontières d'erreur suivent la règle décidée » [EXIGENCE — `/docs/audit/2026-12-05/sprints.md`, « Sprint 2 »].
 
 ## What Changes — Changements
 
@@ -15,7 +15,7 @@ Le porteur du projet a tranché la divergence : les règles suivantes s'exécute
 - Test d'architecture : toute clé étrangère dont la table référencée est purgée par une règle de conservation (ou par cascade d'une règle) a un index dont les premières colonnes sont celles de la clé (EXP-17-S8) [PROPOSITION — action d'AUD-PER-39].
 - Nouvelle mesure de la première purge sur le même jeu que `premiere-purge-2026-12-01.json`, versée dans `e2e/resultats/performance/` [PROPOSITION — action d'AUD-PER-39].
 - La purge isole chaque règle : une erreur imprévue d'une règle est journalisée une fois avec sa pile, comptée dans la métrique des purges en échec, les règles suivantes s'exécutent, puis l'exécution finit en échec visible (EXP-17 modifiée, scénario S7 ; EXP-24, EXP-25 inchangées) [DÉCISION — décision du porteur du projet, 2026-12-05].
-- Rédaction de l'ADR-0049 « Proposé » qui remplace le point « Toute autre erreur remonte au planificateur » d'ADR-0041 ; arc42 §8.5 inscrit la purge dans l'inventaire des frontières d'erreur [DÉCISION — décision du porteur du projet, 2026-12-05].
+- Rédaction de l'ADR-0049 qui remplace le point « Toute autre erreur remonte au planificateur » d'ADR-0041 ; arc42 §8.5 inscrit la purge dans l'inventaire des frontières d'erreur [DÉCISION — décision du porteur du projet, 2026-12-05].
 
 ## Capabilities — Capacités
 
@@ -33,11 +33,11 @@ Non applicable — les deux comportements complètent la conservation bornée ex
 
 - Migration V35 (index seulement), test d'architecture des index de clés étrangères, nouvelle mesure de la purge.
 - Isolation de chaque règle dans la tâche `argos-purge-conservation`, son test de panne, la journalisation unique de la pile (EXP-25).
-- Rédaction d'ADR-0049 « Proposé », mise à jour d'ADR-0041 (lien de remplacement partiel), d'arc42 §8.5 (paragraphe conservation et inventaire des frontières), §8.7 (migration V35), §9 (index des décisions), de la fiche `exploitation-plateforme`.
+- Rédaction d'ADR-0049, mise à jour d'ADR-0041 (lien de remplacement partiel), d'arc42 §8.5 (paragraphe conservation et inventaire des frontières), §8.7 (migration V35), §9 (index des décisions), de la fiche `exploitation-plateforme`.
 
 ### Exclu
 
-- Acceptation d'ADR-0049 : réservée au porteur ; ce changement le rédige « Proposé » [EXIGENCE — `CLAUDE.md`, « Règles non négociables »].
+- Acceptation d'ADR-0049 : réservée au porteur, faite le 2026-12-05 [DÉCISION — décision du porteur du projet, 2026-12-05].
 - Index de colonnes filtrées par les purges : déjà couverts par V31 et `PlansDesPurgesTest` (EXP-17-S6) [EXISTANT — `argos-server/src/main/resources/db/migration/V31__index_purges_conservation.sql`].
 - Cible chiffrée de durée d'un lot de purge : aucune ; la mesure est consignée sans seuil et une cible se fixera sur les premières mesures réelles [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1].
 - Autres boucles dont la frontière d'erreur est écrite à la main : changement `unifier-frontieres-erreur`.
@@ -47,7 +47,7 @@ Non applicable — les deux comportements complètent la conservation bornée ex
 | Acteur | Rôle dans ce changement | Statut |
 |---|---|---|
 | Exploitant de la plateforme | Voit chaque règle purgée même quand une autre échoue, l'échec compté par règle et la tâche en échec dans son contrôle de santé (EXP-15) | [PROPOSITION] |
-| Porteur du projet | A tranché la divergence ADR-0041 / EXP-17 et l'absence de durée cible (Q-1) le 2026-12-05 ; accepte ou non ADR-0049 | [DÉCISION] |
+| Porteur du projet | A tranché la divergence ADR-0041 / EXP-17 et l'absence de durée cible (Q-1) le 2026-12-05 ; a accepté ADR-0049 le 2026-12-05 | [DÉCISION] |
 
 ## Sources et preuves
 
@@ -62,7 +62,7 @@ Non applicable — les deux comportements complètent la conservation bornée ex
 | L'échec d'une table n'empêche pas les autres | [EXIGENCE] | EXP-17 (`/openspec/specs/exploitation-plateforme/spec.md`) |
 | Unités suivantes traitées sur une erreur imprévue, puis échec visible | [EXIGENCE] | EXP-24, EXP-24-S4 (`/openspec/specs/exploitation-plateforme/spec.md`) |
 | Erreur imprévue remontée au planificateur | [EXIGENCE] | ADR-0041 (Accepté), « Décision », 4ᵉ puce |
-| Règles suivantes exécutées, ADR-0049 « Proposé » remplace ce point | [DÉCISION] | décision du porteur du projet, 2026-12-05 |
+| Règles suivantes exécutées, ADR-0049 (accepté le 2026-12-05) remplace ce point | [DÉCISION] | décision du porteur du projet, 2026-12-05 |
 | Critère de sortie du sprint 2 | [EXIGENCE] | `/docs/audit/2026-12-05/sprints.md`, « Sprint 2 » |
 
 ## Écarts constatés
@@ -79,7 +79,7 @@ Non applicable — les deux comportements complètent la conservation bornée ex
 - **Sécurité, confidentialité, droits** : aucun effet.
 - **Exploitation et observabilité** : une règle en erreur imprévue est comptée dans `argos_purges_echecs_total{regle}` ; la tâche finit en échec visible dans son contrôle de santé (EXP-15) au lieu d'arrêter les règles suivantes.
 - **Documentation durable à mettre à jour** : `/docs/specifications/exploitation-plateforme.md` ; arc42 §8.5 et §8.7 ; `/docs/architecture/arc42/09-decisions.md` ; `/docs/architecture/adr/README.md` ; modèle physique `/docs/architecture/diagrams/d-13-modele-physique.md` si les index y figurent.
-- **ADR** : ADR-0041 (Accepté), point d'erreur remplacé ; ADR-0049 à rédiger au statut « Proposé » [DÉCISION — décision du porteur du projet, 2026-12-05].
+- **ADR** : ADR-0041 (Accepté), point d'erreur remplacé ; ADR-0049 accepté le 2026-12-05 [DÉCISION — décision du porteur du projet, 2026-12-05].
 
 ## Conception requise
 
