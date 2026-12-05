@@ -383,3 +383,19 @@ test("sans réponse valable, la configuration est indisponible et aucun repli ve
     })
   }
 })
+
+/** Serveur qui accepte la requête et ne répond jamais : seule l'interruption de la requête y met fin. */
+function serveurMuet(_url, init) {
+  return new Promise((_resoudre, rejeter) => {
+    init.signal?.addEventListener('abort', () => rejeter(init.signal.reason))
+  })
+}
+
+test('un serveur qui ne répond pas rend la configuration indisponible une fois le délai écoulé', { timeout: 2000 }, async () => {
+  await assert.rejects(lireConfigurationOidc(serveurMuet, SERVEUR, 20), (erreur) => {
+    assert.ok(erreur instanceof ConfigurationIndisponible)
+    assert.equal(erreur.message, 'serveur injoignable')
+    assert.equal(erreur.cause?.name, 'TimeoutError')
+    return true
+  })
+})
