@@ -21,6 +21,9 @@ sauvegardes/
 # Worktrees des sessions Claude Code
 /.claude/worktrees/
 
+# Filtres locaux de RTK (outil personnel de condensation des sorties)
+/.rtk/
+
 # Rapports du superviseur de code (plugin code-supervisor, supervisor.config.json)
 /docs/rapport-supervisor/
 
