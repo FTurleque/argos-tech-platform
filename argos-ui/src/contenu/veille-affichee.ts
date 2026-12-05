@@ -15,6 +15,7 @@ import type {
   Libelle,
   ProjetConcerne,
   RubriqueAffichee,
+  RubriqueSommaire,
   VeilleAffichee,
 } from '../mises-en-page/modele'
 import { entree, faitsAffiches, libelleGravite, libelleType, originesElement } from './veille-profils.ts'
@@ -67,6 +68,12 @@ function texte(valeur: string | null | undefined): string | null {
   return nettoye || null
 }
 
+function rubriquesDe(element: ElementVeilleProfils): RubriqueAffichee[] {
+  return (element.rubriques ?? []).map((rubrique) => (
+    { profil: rubrique.profil, identifiant: rubrique.identifiant, libelle: rubrique.libelle }
+  ))
+}
+
 /**
  * Élément affiché correspondant à un élément de la veille. Les faits reçus sont repris ; un vecteur CVSS seul et les
  * « package URL » des abonnements sont nommés par leur libellé d'usage.
@@ -84,9 +91,7 @@ export function elementAffiche(
     faits: faitsAffiches(element),
     type: nature(element.type),
     gravite: gravite(element.gravite),
-    rubriques: (element.rubriques ?? []).map((rubrique) => (
-      { profil: rubrique.profil, identifiant: rubrique.identifiant, libelle: rubrique.libelle }
-    )),
+    rubriques: rubriquesDe(element),
     projets: (element.projets ?? []).map(projet),
     action: texte(element.faits?.action),
     mentions: {
@@ -102,34 +107,42 @@ export function elementAffiche(
   }
 }
 
+/** Rubriques du sommaire du serveur, avec leur nombre sur toute la veille. */
+function rubriquesComptees(veille: VeilleProfils): RubriqueSommaire[] {
+  return (veille.sommaire ?? []).map((rubrique) => (
+    { profil: rubrique.profil, identifiant: rubrique.identifiant, libelle: rubrique.libelle, nombre: rubrique.nombre }
+  ))
+}
+
+/** Rubriques des profils actifs d'après le catalogue, dans l'ordre des profils actifs. */
+function rubriquesDesProfils(veille: VeilleProfils, catalogue: readonly ProfilCatalogue[]): RubriqueAffichee[] {
+  return (veille.profilsActifs ?? []).flatMap((profil) => {
+    const connu = catalogue.find((profilCatalogue) => profilCatalogue.identifiant === profil)
+    return (connu?.rubriques ?? []).map((rubrique) => (
+      { profil, identifiant: rubrique.identifiant, libelle: rubrique.libelle }
+    ))
+  })
+}
+
 /**
- * Rubriques du sommaire : celles des profils actifs d'après le catalogue, dans l'ordre des profils actifs
- * restitués par le serveur, puis celles que portent les éléments et que le catalogue ne connaît pas, dans
- * l'ordre de première apparition. Sans doublon (clé profil et identifiant).
+ * Rubriques du sommaire : celles du sommaire du serveur, puis celles des profils actifs d'après le catalogue et celles
+ * que portent les éléments, dans l'ordre de première apparition. Sans doublon (clé profil et identifiant).
  */
 export function rubriquesDuSommaire(
   veille: VeilleProfils,
   catalogue: readonly ProfilCatalogue[] = [],
-): RubriqueAffichee[] {
-  const vues = new Set<string>()
-  const resultat: RubriqueAffichee[] = []
-  const ajouter = (rubrique: RubriqueAffichee): void => {
+): RubriqueSommaire[] {
+  const parCle = new Map<string, RubriqueSommaire>()
+  const candidates = [
+    ...rubriquesComptees(veille),
+    ...rubriquesDesProfils(veille, catalogue),
+    ...(veille.items ?? []).flatMap(rubriquesDe),
+  ]
+  for (const rubrique of candidates) {
     const cle = `${rubrique.profil}/${rubrique.identifiant}`
-    if (vues.has(cle)) return
-    vues.add(cle)
-    resultat.push(rubrique)
+    if (!parCle.has(cle)) parCle.set(cle, rubrique)
   }
-  for (const profil of veille.profilsActifs ?? []) {
-    for (const rubrique of catalogue.find((profilCatalogue) => profilCatalogue.identifiant === profil)?.rubriques ?? []) {
-      ajouter({ profil, identifiant: rubrique.identifiant, libelle: rubrique.libelle })
-    }
-  }
-  for (const element of veille.items ?? []) {
-    for (const rubrique of element.rubriques ?? []) {
-      ajouter({ profil: rubrique.profil, identifiant: rubrique.identifiant, libelle: rubrique.libelle })
-    }
-  }
-  return resultat
+  return [...parCle.values()]
 }
 
 /** Veille réelle de l'utilisateur au format des mises en page (`exemple` vaut toujours faux). */
