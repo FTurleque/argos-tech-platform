@@ -6,6 +6,7 @@ import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
 import { GestionnaireSession } from '../src/session/gestionnaire.ts'
 import { ConfigurationIndisponible, lireConfigurationOidc } from '../src/session/configuration.ts'
+import { DELAI_APPEL_MS } from '../src/api/delais.ts'
 
 const EMETTEUR = 'http://kc.test/realms/argos'
 
@@ -73,13 +74,7 @@ function installer({ transport, ...options } = {}) {
   const horloge = { instant: 1_000_000, minuteries: [] }
   const etats = []
   const ouvertes = []
-  const transportChoisi = transport ?? {
-    preparer: async () => 'http://127.0.0.1:50123/argos/retour',
-    lancer: async (url) => fournisseurSimule.autoriser(url),
-    reprendre: () => null,
-    retourApresDeconnexion: () => null,
-    deconnecter: (url) => ouvertes.push(url),
-  }
+  const transportChoisi = transport ?? { ...transportAccorde(fournisseurSimule), deconnecter: (url) => ouvertes.push(url) }
   const session = new GestionnaireSession({
     config: { emetteur: EMETTEUR, clientId: 'argos-ui', portee: 'openid' },
     fetch: fournisseurSimule.fetch,
@@ -409,3 +404,152 @@ test('un serveur qui ne répond pas rend la configuration indisponible une fois 
     return true
   })
 })
+
+// ACC-07, ACC-08 : fournisseur muet ou lent, et réponses devenues sans objet.
+const DELAI_COURT_MS = 20
+
+/** Retour en attente au chargement de la page, avec la demande qui l'a précédé. */
+const RETOUR_EN_ATTENTE = {
+  recherche: '?code=code-1&state=etat',
+  demande: { state: 'etat', verificateur: 'verificateur', redirectUri: 'http://localhost:5173/', retour: '/alertes' },
+}
+
+/** Transport dont l'autorisation est accordée par `fournisseurSimule`, sans quitter la page. */
+function transportAccorde(fournisseurSimule, retourEnAttente = null) {
+  return {
+    preparer: async () => 'http://127.0.0.1:50123/argos/retour',
+    lancer: async (url) => fournisseurSimule.autoriser(url),
+    reprendre: () => retourEnAttente,
+    retourApresDeconnexion: () => null,
+    deconnecter: () => {},
+  }
+}
+
+/** Session au délai court dont les adresses finissant par `adresseMuette` ne répondent jamais. */
+function sessionAvecFournisseurMuet(adresseMuette, retourEnAttente = null) {
+  const fournisseurSimule = fournisseur()
+  const interruptions = []
+  const { session } = installer({
+    delaiMs: DELAI_COURT_MS,
+    transport: transportAccorde(fournisseurSimule, retourEnAttente),
+    fetch: (url, init) => {
+      if (!url.endsWith(adresseMuette)) return fournisseurSimule.fetch(url, init)
+      return serveurMuet(url, init).catch((raison) => {
+        interruptions.push(raison.name)
+        throw raison
+      })
+    },
+  })
+  return { session, interruptions }
+}
+
+const ATTENTES_DU_RETOUR = [
+  ['de la découverte', '/.well-known/openid-configuration'],
+  ['de l’échange du code', '/token'],
+]
+
+for (const [etape, adresseMuette] of ATTENTES_DU_RETOUR) {
+  test(`ACC-07 : au retour du fournisseur, l’attente sans réponse ${etape} est abandonnée et l’échec signalé`, async () => {
+    const { session, interruptions } = sessionAvecFournisseurMuet(adresseMuette, RETOUR_EN_ATTENTE)
+    assert.equal(await session.reprendre(), null)
+    assert.deepEqual(interruptions, ['TimeoutError'])
+    assert.equal(session.etat, 'ERREUR')
+    assert.match(session.message, /n’a pas pu aboutir/)
+  })
+}
+
+test('ACC-07 : sans délai injecté, la découverte et l’échange du code sont chacun bornés par le délai d’appel', async (contexte) => {
+  const bornes = contexte.mock.method(AbortSignal, 'timeout')
+  const { session } = installer()
+  await session.seConnecter('/')
+  assert.deepEqual(bornes.mock.calls.map((appel) => appel.arguments), [[DELAI_APPEL_MS], [DELAI_APPEL_MS]])
+})
+
+test('ACC-07 : « Se connecter » abandonne une découverte sans réponse et dit le fournisseur injoignable', async () => {
+  const { session, interruptions } = sessionAvecFournisseurMuet('/.well-known/openid-configuration')
+  assert.equal(await session.seConnecter('/'), null)
+  assert.deepEqual(interruptions, ['TimeoutError'])
+  assert.match(session.message, /injoignable/)
+})
+
+/**
+ * Session dont la première demande de jetons du type `typeDeDemande` est retenue : `demandee` aboutit quand elle part,
+ * `liberer` la laisse suivre son cours, ou la fait refuser avec le statut donné.
+ */
+function sessionRetenant(typeDeDemande, options = {}) {
+  const fournisseurSimule = fournisseur()
+  const retenue = Promise.withResolvers()
+  const demandee = Promise.withResolvers()
+  let aRetenir = true
+  const installee = installer({
+    transport: transportAccorde(fournisseurSimule),
+    fetch: async (url, init = {}) => {
+      if (!aRetenir || new URLSearchParams(init.body).get('grant_type') !== typeDeDemande) return fournisseurSimule.fetch(url, init)
+      aRetenir = false
+      init.signal?.addEventListener('abort', () => retenue.reject(init.signal.reason))
+      demandee.resolve()
+      const statutImpose = await retenue.promise
+      return statutImpose ? reponse(statutImpose, {}) : fournisseurSimule.fetch(url, init)
+    },
+    ...options,
+  })
+  return { ...installee, demandee: demandee.promise, liberer: (statutImpose) => retenue.resolve(statutImpose) }
+}
+
+const minuteriesActives = (horloge) => horloge.minuteries.filter((minuterie) => minuterie.active).length
+
+test('ACC-08-S2 : un renouvellement plus lent que le délai de connexion n’est pas abandonné', async () => {
+  const { session, liberer } = sessionRetenant('refresh_token', { delaiMs: DELAI_COURT_MS })
+  await session.seConnecter('/')
+  const renouvellement = session.renouveler()
+  await new Promise((resoudre) => setTimeout(resoudre, DELAI_COURT_MS * 5))
+  liberer()
+  assert.equal(await renouvellement, true)
+  assert.equal(session.etat, 'CONNECTE')
+  assert.equal(session.jetonAcces(), 'acces-2')
+})
+
+test('ACC-08-S4 : un renouvellement qui répond après la déconnexion ne réinstalle aucun jeton', async () => {
+  const { session, horloge, demandee, liberer } = sessionRetenant('refresh_token')
+  await session.seConnecter('/')
+  const renouvellement = session.renouveler()
+  await demandee
+  session.deconnecter()
+  liberer()
+  assert.equal(await renouvellement, false)
+  assert.equal(session.etat, 'ANONYME')
+  assert.equal(session.jetonAcces(), null)
+  assert.equal(minuteriesActives(horloge), 0)
+})
+
+test('ACC-08-S3 : un renouvellement refusé après une reconnexion laisse la nouvelle session ouverte', async () => {
+  const { session, demandee, liberer } = sessionRetenant('refresh_token')
+  await session.seConnecter('/')
+  const renouvellement = session.renouveler()
+  await demandee
+  session.expirer()
+  await session.seConnecter('/')
+  liberer(400)
+  assert.equal(await renouvellement, false)
+  assert.equal(session.etat, 'CONNECTE')
+  assert.equal(session.jetonAcces(), 'acces-2')
+})
+
+const ISSUES_DE_LA_TENTATIVE_REMPLACEE = [
+  ['refusé', 400],
+  ['accordé', undefined],
+]
+
+for (const [issue, statutImpose] of ISSUES_DE_LA_TENTATIVE_REMPLACEE) {
+  test(`ACC-07 : l’échange ${issue} d’une tentative remplacée ne touche pas la session ouverte ensuite`, async () => {
+    const { session, horloge, demandee, liberer } = sessionRetenant('authorization_code')
+    const remplacee = session.seConnecter('/alertes')
+    await demandee
+    assert.equal(await session.seConnecter('/recherche'), '/recherche')
+    liberer(statutImpose)
+    assert.equal(await remplacee, null)
+    assert.equal(session.etat, 'CONNECTE')
+    assert.equal(session.jetonAcces(), 'acces-1')
+    assert.equal(minuteriesActives(horloge), 1)
+  })
+}

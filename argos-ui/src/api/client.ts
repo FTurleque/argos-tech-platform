@@ -67,7 +67,7 @@ export interface OptionsAppel {
   /** Corps JSON de la demande ; absent : aucun corps. */
   corps?: unknown
   delaiMs?: number
-  /** Annulation par l'appelant (réponse devenue sans objet) : l'appel lève `ApiError` avec `annule`. */
+  /** Annulation par l'appelant (réponse devenue sans objet) : l'appel lève `ApiError` de motif `ANNULE`. */
   signal?: AbortSignal
 }
 
