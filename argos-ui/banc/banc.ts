@@ -7,7 +7,22 @@ import { avecValeursLongues } from './valeurs-longues'
 
 const parametres = new URLSearchParams(window.location.search)
 const identifiant = parametres.get('mise-en-page') ?? 'classique'
-const veille: VeilleAffichee = parametres.get('valeurs') === 'longues' ? avecValeursLongues(VEILLE_APERCU) : VEILLE_APERCU
+/** Jeu d'exemple répété une fois (`&jeu=double`) : assez d'éléments pour remplir plusieurs lignes. */
+function repete(veille: VeilleAffichee): VeilleAffichee {
+  const copies = veille.elements.map((element) => ({ ...element, identifiant: `${element.identifiant}-bis` }))
+  return { ...veille, elements: [...veille.elements, ...copies] }
+}
+
+/** Premier extrait allongé (`&extrait=long`) : il dépasse les lignes montrées, les autres non. */
+function avecExtraitLong(veille: VeilleAffichee): VeilleAffichee {
+  const [premier, ...suivants] = veille.elements
+  const faits = premier.faits && { ...premier.faits, extrait: `${premier.faits.extrait} `.repeat(12) }
+  return { ...veille, elements: [{ ...premier, faits }, ...suivants] }
+}
+
+const double = parametres.get('jeu') === 'double' ? repete(VEILLE_APERCU) : VEILLE_APERCU
+const jeu = parametres.get('extrait') === 'long' ? avecExtraitLong(double) : double
+const veille: VeilleAffichee = parametres.get('valeurs') === 'longues' ? avecValeursLongues(jeu) : jeu
 document.body.style.margin = '0'
 
 createApp({

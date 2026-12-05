@@ -31,11 +31,12 @@ interface ArgosDesktopBridge {
   autoriserConnexion(url: string): Promise<string | null>
 }
 
-/** Réglages du poste tenus par le client desktop (NOT-04, Q-2). */
+/** Réglages du poste tenus par le client desktop (NOT-04, Q-2), avec sa version installée (APR-01). */
 interface ArgosReglagesPoste {
   readonly notificationsPoste: boolean
   readonly demarrageSession: boolean
   readonly demarrageSessionDisponible: boolean
+  readonly version: string
 }
 
 interface Window {

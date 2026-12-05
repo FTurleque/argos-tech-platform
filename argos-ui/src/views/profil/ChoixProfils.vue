@@ -1,18 +1,22 @@
 <script setup lang="ts">
-// Choix des profils de veille actifs (PRF-01) : profils publiés au catalogue, préférences enregistrées
-// sur le serveur. Chaque clic envoie l'ensemble complet des profils demandés ; le serveur décide seul de
+// Choix des profils de veille actifs (PRF-01), première section de la page « Profil » : profils publiés au
+// catalogue, préférences enregistrées sur le serveur. Chaque clic envoie l'ensemble complet des profils demandés ; le serveur décide seul de
 // sa validité (profils publiés, au moins un profil actif) et l'IHM affiche son refus tel quel (arc42 §5.1).
-// La mise en page se choisit dans la vue « Mise en page » (AffichageView).
-import { computed, onMounted, ref } from 'vue'
-import { ApiError } from '../api/client'
+// La mise en page se choisit dans la vue « Mise en page » (AffichageView). Les profils actifs lus sont signalés à
+// la page, qui en déduit les sections à montrer (PRF-19), même sans catalogue ; `null` quand les préférences ne se
+// lisent pas.
+import { computed, onMounted, ref, watch } from 'vue'
+import { ApiError } from '../../api/client'
 import {
   choisirProfils,
   lireCatalogueProfils,
   lirePreferences,
   type PreferencesEffectives,
   type ProfilCatalogue,
-} from '../api/veille'
-import { basculerProfil, libelleProfil, messageErreurVeille } from '../contenu/veille-profils'
+} from '../../api/veille'
+import { basculerProfil, libelleProfil, messageErreurVeille } from '../../contenu/veille-profils'
+
+const emit = defineEmits<{ lus: [profilsActifs: readonly string[] | null] }>()
 
 const catalogue = ref<ProfilCatalogue[]>([])
 const preferences = ref<PreferencesEffectives | null>(null)
@@ -23,18 +27,25 @@ const enCours = ref(false)
 const actifs = computed(() => preferences.value?.profilsActifs ?? [])
 const indisponibles = computed(() => preferences.value?.profilsIndisponibles ?? [])
 
+watch(preferences, (lues) => emit('lus', lues?.profilsActifs ?? null))
+
 function message(operation: 'profils' | 'choix', echec: unknown): string {
   return echec instanceof ApiError ? messageErreurVeille(operation, echec.status, echec.message) : 'Erreur inattendue.'
 }
 
 async function charger(): Promise<void> {
   erreur.value = ''
+  const lecturePreferences = lirePreferences()
+  void lecturePreferences.then(
+    (lues) => emit('lus', lues.profilsActifs),
+    () => emit('lus', null),
+  )
   try {
-    const [profils, prefs] = await Promise.all([lireCatalogueProfils(), lirePreferences()])
+    const [profils, prefs] = await Promise.all([lireCatalogueProfils(), lecturePreferences])
     catalogue.value = profils
     preferences.value = prefs
-  } catch (echec) {
-    erreur.value = message('profils', echec)
+  } catch (error_) {
+    erreur.value = message('profils', error_)
   }
 }
 
@@ -48,8 +59,8 @@ async function basculer(identifiant: string): Promise<void> {
   try {
     preferences.value = await choisirProfils(basculerProfil(actifs.value, identifiant))
     annonce.value = `Profils actifs enregistrés : ${actifs.value.map((profil) => libelleProfil(profil, catalogue.value)).join(', ')}.`
-  } catch (echec) {
-    erreur.value = message('choix', echec)
+  } catch (error_) {
+    erreur.value = message('choix', error_)
   } finally {
     enCours.value = false
   }
@@ -60,20 +71,25 @@ onMounted(charger)
 
 <template>
   <section class="card" aria-labelledby="titre-profils">
-    <h1 id="titre-profils">Vos profils de veille</h1>
+    <h1 id="titre-profils">Profil</h1>
+    <h2>Vos profils de veille</h2>
     <p class="muted">
       Ils décident de ce qu’Argos surveille pour vous. Vous pouvez en cumuler plusieurs ; ils ne changent pas vos
       droits d’accès. Vos choix sont enregistrés sur le serveur : vous les retrouvez dans le portail web et dans
       l’application desktop.
     </p>
-    <p v-if="preferences?.profilsParDefaut" class="muted" role="status">
+    <output v-if="!preferences && !erreur" class="muted">Chargement de vos profils…</output>
+    <output v-if="preferences?.profilsParDefaut" class="muted">
       Aucun profil choisi : les profils par défaut de la plateforme s’appliquent.
-    </p>
-    <p v-if="indisponibles.length" class="status status-down" role="status">
+    </output>
+    <output v-if="indisponibles.length" class="status status-down">
       Profils retirés du catalogue, ignorés : {{ indisponibles.join(', ') }}.
-    </p>
+    </output>
     <p v-if="erreur" class="status status-down" role="alert">{{ erreur }}</p>
-    <p class="sr-only" role="status" aria-live="polite">{{ annonce }}</p>
+    <p v-if="erreur && !preferences">
+      <button type="button" class="secondary" @click="charger">Réessayer</button>
+    </p>
+    <output class="sr-only" aria-live="polite">{{ annonce }}</output>
 
     <ul v-if="preferences" class="profils">
       <li v-for="profil in catalogue" :key="profil.identifiant">
