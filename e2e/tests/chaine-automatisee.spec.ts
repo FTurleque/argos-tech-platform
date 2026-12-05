@@ -171,10 +171,28 @@ test('chaîne automatisée : collecte et import planifiés, recorrélation, trai
   test.setTimeout(10 * 60_000)
   await preparerChaine()
 
-  await test.step('collecte horaire et import quotidien simulés : signaux, inventaire à deux dépôts, impact (COL-09-S1, INV-07-S1, INV-10-S1)', () => verifierCollecteEtImport(page))
-  await test.step('import d’un nouveau composant : impact créé sans nouvelle collecte (INV-09-S1)', () => verifierRecorrelationSansCollecte())
-  await test.step('confirmation d’un impact par un contributeur dans l’IHM (COR-10-S1)', () => confirmerImpactDansLIhm(page))
-  await test.step('composant retiré par l’import suivant : impact résolu par le système (COR-11-S1, INV-09-S2)', () => verifierResolutionParLeSysteme(page))
-  await test.step('abonnement suspendu : critères conservés, aucune alerte (ABO-07-S1)', () => verifierAbonnementSuspendu(page))
-  await test.step('abonnement réactivé : une alerte pour le nouvel avis seulement (ABO-07-S2)', () => verifierAbonnementReactive(page))
+  await test.step(
+    'collecte horaire et import quotidien simulés : signaux, inventaire à deux dépôts, impact (COL-09-S1, INV-07-S1, INV-10-S1)',
+    () => verifierCollecteEtImport(page),
+  )
+  await test.step(
+    'import d’un nouveau composant : impact créé sans nouvelle collecte (INV-09-S1)',
+    () => verifierRecorrelationSansCollecte(),
+  )
+  await test.step(
+    'confirmation d’un impact par un contributeur dans l’IHM (COR-10-S1)',
+    () => confirmerImpactDansLIhm(page),
+  )
+  await test.step(
+    'composant retiré par l’import suivant : impact résolu par le système (COR-11-S1, INV-09-S2)',
+    () => verifierResolutionParLeSysteme(page),
+  )
+  await test.step(
+    'abonnement suspendu : critères conservés, aucune alerte (ABO-07-S1)',
+    () => verifierAbonnementSuspendu(page),
+  )
+  await test.step(
+    'abonnement réactivé : une alerte pour le nouvel avis seulement (ABO-07-S2)',
+    () => verifierAbonnementReactive(page),
+  )
 })

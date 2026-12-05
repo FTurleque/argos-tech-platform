@@ -53,7 +53,9 @@ async function activerExpertMetier(page: Page): Promise<void> {
   await expect(expert).toHaveAttribute('aria-pressed', 'false')
   await expert.click()
   await expect(expert).toHaveAttribute('aria-pressed', 'true')
-  await expect.poll(async () => (await api<{ profilsActifs: string[] }>('jules', '/api/v1/preferences')).profilsActifs).toEqual(DEUX_PROFILS)
+  const profilsEnregistres = async () =>
+    (await api<{ profilsActifs: string[] }>('jules', '/api/v1/preferences')).profilsActifs
+  await expect.poll(profilsEnregistres).toEqual(DEUX_PROFILS)
 }
 
 /** L'IHM montre les profils actifs et exactement les éléments de l'union calculée par le serveur. */
@@ -113,7 +115,8 @@ async function verifierSommaireEtCloisonnement(page: Page): Promise<void> {
   expect(texte, 'signaux de l’espace de recherche d’alice').not.toContain('Oracle')
 }
 
-test('3.4, 3.9 (PRF-02, PRF-02-S3) : deux profils actifs et un abonnement personnel, union sans doublon avec rubriques', async ({ page }) => {
+test('3.4, 3.9 (PRF-02, PRF-02-S3) : deux profils actifs et un abonnement personnel, '
+  + 'union sans doublon avec rubriques', async ({ page }) => {
   await fixerPreferences('jules', ['developpeur'], 'classique')
 
   await activerExpertMetier(page)
