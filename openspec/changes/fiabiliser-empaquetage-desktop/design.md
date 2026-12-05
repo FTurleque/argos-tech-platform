@@ -101,10 +101,10 @@ Retour arrière : `git revert`. Retrait de l'override `tar` : à rejouer par `np
 ### D1 — Condition par comparaison avec la base
 
 - **Statut** : [PROPOSITION] — action d'AUD-DEP-36 (« quand package.json ou package-lock.json du desktop change »).
-- **Choix** : une étape calcule, par `git diff --name-only` entre la base de la pull request (`github.event.pull_request.base.sha`, ou `github.event.before` sur un push) et `HEAD`, si `argos-desktop/package.json` ou `argos-desktop/package-lock.json` a changé ; l'extraction récupère l'historique nécessaire (`fetch-depth: 0`, ou récupération du seul commit de base) ; les étapes d'empaquetage portent la condition.
+- **Choix** : une étape calcule, par `git diff --name-only` entre la base et `HEAD`, si `argos-desktop/package.json` ou `argos-desktop/package-lock.json` a changé. Sur une pull request, la base est `HEAD^1`, pointe de la branche cible dans le commit de fusion, avec une extraction `fetch-depth: 2` ; sur un push, la base est `github.event.before`, récupérée seule (`git fetch --depth=1`). Sans base comparable ou récupérable, l'installeur est construit. Les étapes d'empaquetage portent la condition.
 - **Justification** : le job `desktop` reste requis et toujours exécuté ; seule l'étape coûteuse est conditionnelle.
 - **Alternatives écartées** : workflow séparé filtré par `paths:` — un contrôle requis sauté bloque la protection de `main`, un contrôle non requis peut rester rouge ; action tierce de filtre de chemins — dépendance de plus, à épingler et suivre ; empaquetage à chaque pull request — plusieurs minutes pour des changements sans rapport.
-- **Compromis** : une mise à jour d'electron-builder transitive sans changement du `package-lock.json` est impossible (le verrou fige l'arbre) ; aucun angle mort sur ce point.
+- **Compromis** : la condition couvre les manifestes du desktop, périmètre d'AUD-DEP-36 ; une mise à jour transitive d'electron-builder passe toujours par le `package-lock.json`, qui fige l'arbre. Angles morts connus : un changement de `argos-desktop/src/**`, de `argos-desktop/assets/`, de l'IHM (`argos-ui/`) ou du workflow lui-même ne déclenche pas l'empaquetage ; le job `construction` de la publication reste la garde de ces cas.
 - **ADR** : non.
 
 ### D2 — Cible Linux seule
