@@ -10,6 +10,30 @@ import { DELAI_APPEL_MS } from '../src/api/delais.ts'
 
 const EMETTEUR = 'http://kc.test/realms/argos'
 
+/** Échange d'un code : le vérificateur PKCE et l'adresse de retour doivent être ceux de la demande. */
+function echangerCode(simule, parametres) {
+  const attendu = simule.codes.get(parametres.get('code'))
+  const defi = createHash('sha256').update(parametres.get('code_verifier') ?? '').digest('base64url')
+  if (!attendu || attendu.defi !== defi || attendu.redirectUri !== parametres.get('redirect_uri')) {
+    return reponse(400, { error: 'invalid_grant' })
+  }
+  simule.codes.delete(parametres.get('code'))
+  return reponse(200, simule.jetons())
+}
+
+/** Renouvellement : refusé, ou des jetons sans jeton d'identité. */
+function renouvelerJetons(simule) {
+  if (simule.renouvellementRefuse) return reponse(400, { error: 'invalid_grant' })
+  return reponse(200, { ...simule.jetons(), id_token: undefined })
+}
+
+/** Point de jetons du fournisseur, selon le type d'octroi demandé. */
+function pointDeJetons(simule, parametres) {
+  if (parametres.get('grant_type') === 'authorization_code') return echangerCode(simule, parametres)
+  if (parametres.get('grant_type') === 'refresh_token') return renouvelerJetons(simule)
+  return reponse(404, {})
+}
+
 /** Fournisseur simulé : vérifie PKCE comme Keycloak et émet des jetons numérotés. */
 function fournisseur() {
   const simule = {
@@ -29,22 +53,7 @@ function fournisseur() {
           end_session_endpoint: `${EMETTEUR}/logout`,
         })
       }
-      if (url === `${EMETTEUR}/token`) {
-        const parametres = new URLSearchParams(init.body)
-        if (parametres.get('grant_type') === 'authorization_code') {
-          const attendu = simule.codes.get(parametres.get('code'))
-          const defi = createHash('sha256').update(parametres.get('code_verifier') ?? '').digest('base64url')
-          if (!attendu || attendu.defi !== defi || attendu.redirectUri !== parametres.get('redirect_uri')) {
-            return reponse(400, { error: 'invalid_grant' })
-          }
-          simule.codes.delete(parametres.get('code'))
-          return reponse(200, simule.jetons())
-        }
-        if (parametres.get('grant_type') === 'refresh_token') {
-          if (simule.renouvellementRefuse) return reponse(400, { error: 'invalid_grant' })
-          return reponse(200, { ...simule.jetons(), id_token: undefined })
-        }
-      }
+      if (url === `${EMETTEUR}/token`) return pointDeJetons(simule, new URLSearchParams(init.body))
       return reponse(404, {})
     },
     jetons() {
@@ -533,6 +542,33 @@ test('ACC-08-S3 : un renouvellement refusé après une reconnexion laisse la nou
   assert.equal(await renouvellement, false)
   assert.equal(session.etat, 'CONNECTE')
   assert.equal(session.jetonAcces(), 'acces-2')
+})
+
+test('ACC-09-S3 : un renouvellement qui répond après l’expiration ne réinstalle aucun jeton', async () => {
+  const { session, horloge, demandee, liberer } = sessionRetenant('refresh_token')
+  await session.seConnecter('/')
+  const renouvellement = session.renouveler()
+  await demandee
+  session.expirer()
+  liberer()
+  assert.equal(await renouvellement, false)
+  assert.equal(session.etat, 'EXPIREE')
+  assert.equal(session.jetonAcces(), null)
+  assert.equal(minuteriesActives(horloge), 0)
+})
+
+test('ACC-08-S4 : un renouvellement accordé après une reconnexion laisse la nouvelle session intacte', async () => {
+  const { session, horloge, demandee, liberer } = sessionRetenant('refresh_token')
+  await session.seConnecter('/')
+  const renouvellement = session.renouveler()
+  await demandee
+  session.deconnecter()
+  await session.seConnecter('/')
+  liberer()
+  assert.equal(await renouvellement, false)
+  assert.equal(session.etat, 'CONNECTE')
+  assert.equal(session.jetonAcces(), 'acces-2')
+  assert.equal(minuteriesActives(horloge), 1)
 })
 
 const ISSUES_DE_LA_TENTATIVE_REMPLACEE = [
