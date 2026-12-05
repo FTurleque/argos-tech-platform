@@ -146,6 +146,10 @@ services:
       # réseau du projet. Depuis un autre poste, ARGOS_KEYCLOAK_PUBLIC_URL nomme l'adresse joignable de Keycloak.
       KC_HOSTNAME: ${ARGOS_KEYCLOAK_PUBLIC_URL:-http://localhost:${ARGOS_KEYCLOAK_PORT:-8180}}
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      # Keycloak lit l'adresse du poste et le schéma dans les en-têtes X-Forwarded-* du proxy inversé (« SSL requis »
+      # juge l'adresse du poste). Ces en-têtes ne sont dignes de confiance que si seul le proxy joint Keycloak :
+      # ARGOS_KEYCLOAK_BIND reste à 127.0.0.1.
+      KC_PROXY_HEADERS: xforwarded
       KC_HEALTH_ENABLED: "true"
       KC_BOOTSTRAP_ADMIN_USERNAME: ${ARGOS_KEYCLOAK_ADMIN:-admin}
       KC_BOOTSTRAP_ADMIN_PASSWORD: ${ARGOS_KEYCLOAK_ADMIN_MOT_DE_PASSE:-}
@@ -158,7 +162,7 @@ services:
       - ./deploiement/keycloak/argos-realm.json:/opt/keycloak/data/import/argos-realm.json:ro
     ports:
       # 127.0.0.1 par défaut : le royaume livré est durci (force brute, politique de mot de passe, TLS exigé hors
-      # réseau privé) avant toute ouverture ; ARGOS_KEYCLOAK_BIND=0.0.0.0 pour l'atteindre depuis un autre poste.
+      # réseau privé) ; les autres postes passent par le proxy inversé en HTTPS, seul à joindre ce port.
       - "${ARGOS_KEYCLOAK_BIND:-127.0.0.1}:${ARGOS_KEYCLOAK_PORT:-8180}:8080"
     mem_limit: ${ARGOS_KEYCLOAK_MEM_LIMIT:-768m}
     logging: *journaux

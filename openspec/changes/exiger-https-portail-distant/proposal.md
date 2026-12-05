@@ -13,6 +13,7 @@ Le porteur a tranché l'alternative de l'audit : HTTPS obligatoire hors `localho
 - Le portail web ouvert hors contexte sécurisé ne tente pas la connexion et affiche un message qui nomme la cause (adresse non sécurisée) et la marche à suivre (ouvrir le portail en HTTPS ou depuis l'hôte), distinct du message d'indisponibilité du fournisseur d'identité (ACC-16) [DÉCISION — porteur du projet, 2026-12-05].
 - ACC-11-S2 précise que la connexion depuis un autre poste passe par des adresses publiques en HTTPS, celle d'Argos et celle de l'émetteur (ACC-11 modifiée) [DÉCISION — porteur du projet, 2026-12-05].
 - Le guide de déploiement remplace les adresses `http://<adresse>:8080` et `:8180` données pour les autres postes par des adresses HTTPS servies par le proxy inversé, et décrit la règle de proxy de Keycloak (nom distinct sur le port 443, par exemple `auth.votre-domaine`, destination `http://localhost:8180`, en-têtes transmis) et, pour l'accès par VPN, un certificat Let's Encrypt d'un nom public pointant vers l'adresse privée, obtenu par défi DNS [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1, Q-2] ; l'accès en HTTP n'est documenté que depuis l'hôte (`localhost`).
+- Le service `keycloak` de `compose.yaml` lit les en-têtes `X-Forwarded-*` du proxy inversé (`KC_PROXY_HEADERS: xforwarded`) ; Keycloak reste lié à `127.0.0.1`, si bien que seul le proxy le joint [DÉCISION — décision du porteur du projet, 2026-12-05, Q-3].
 - Un test de l'IHM retire `crypto.subtle` et vérifie le message (ACC-16-S1) ; la recette R-7 est jouée depuis un second poste en HTTPS (ACC-11-S2).
 - Aucun changement du serveur, du client desktop (schéma `app://` déclaré sécurisé) ni du schéma de base. **BREAKING** (exploitation) : une installation qui sert le portail en HTTP aux autres postes doit passer par le proxy HTTPS ; elle ne fonctionnait déjà pas.
 
@@ -85,9 +86,10 @@ allégée — un contrôle local dans l'IHM et un message ; la conception fixe l
 
 ## Questions ouvertes
 
-Aucune : Q-1 et Q-2 sont tranchées par le porteur du projet le 2026-12-05.
+Aucune : Q-1, Q-2 et Q-3 sont tranchées par le porteur du projet le 2026-12-05.
 
 | ID | Question | Réponse consignée | Destinataire |
 |---|---|---|---|
 | Q-1 | Keycloak est-il publié derrière le proxy sous un **nom** distinct (par exemple `auth.votre-domaine`) ou sous un **port** distinct du même nom ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05 ; design.md, D3] : nom distinct (par exemple `auth.votre-domaine`) sur le port 443, derrière le proxy TLS ; le guide documente cette option. Port distinct du même nom écarté (tâche 3.2) | porteur du projet |
 | Q-2 | Pour l'accès par VPN sans nom de domaine public, quel certificat le guide recommande-t-il (certificat Let's Encrypt d'un nom public pointant vers l'adresse privée, ou certificat auto-signé de DSM importé sur les postes) ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05 ; design.md, D1, D3] : certificat Let's Encrypt d'un nom public pointant vers l'adresse privée, obtenu par défi DNS ; aucun certificat à installer sur les postes. Certificat auto-signé importé sur les postes écarté (tâche 3.2) | porteur du projet |
+| Q-3 | Le Keycloak fourni lit-il les en-têtes `X-Forwarded-*` du proxy (`KC_PROXY_HEADERS=xforwarded` dans `compose.yaml`), pour juger « SSL requis » sur l'adresse du poste ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05 ; design.md Q-3] : oui, dans ce changement ; Keycloak reste lié à `127.0.0.1` pour que seul le proxy le joigne (tâche 3.5) | porteur du projet |

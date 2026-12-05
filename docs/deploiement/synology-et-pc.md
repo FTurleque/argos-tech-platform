@@ -201,7 +201,7 @@ Le reverse proxy de DSM (Panneau de configuration › Portail de connexion › A
 | Argos | `https://argos.votre-domaine`, port 443 | `http://localhost:8080` (`ARGOS_PORT`) |
 | Keycloak | `https://auth.votre-domaine`, port 443 | `http://localhost:8180` (`ARGOS_KEYCLOAK_PORT`) |
 
-Keycloak fourni ne lit pas les en-têtes `X-Forwarded-*` du proxy : il construit les adresses qu'il donne au navigateur et l'émetteur des jetons à partir de `ARGOS_KEYCLOAK_PUBLIC_URL` (`KC_HOSTNAME` dans `compose.yaml`) : cette variable et `ARGOS_OIDC_ISSUER_PUBLIC` reprennent le nom de la règle Keycloak. Sur un PC, un proxy inversé équivalent porte les deux mêmes règles.
+Le proxy transmet à Keycloak les en-têtes `X-Forwarded-For`, `X-Forwarded-Proto` et `X-Forwarded-Host` ; Keycloak fourni les lit (`KC_PROXY_HEADERS=xforwarded` dans `compose.yaml`) et juge « SSL requis » sur l'adresse du poste. Ces en-têtes ne sont dignes de confiance que si seul le proxy joint Keycloak : `ARGOS_KEYCLOAK_BIND` reste à `127.0.0.1`, faute de quoi un poste du réseau pourrait se faire passer pour une autre adresse. **À vérifier sur votre NAS** : si le proxy inversé de DSM ne pose pas ces en-têtes, ajoutez-les dans les en-têtes personnalisés de la règle Keycloak. Keycloak construit les adresses qu'il donne au navigateur et l'émetteur des jetons à partir de `ARGOS_KEYCLOAK_PUBLIC_URL` (`KC_HOSTNAME` dans `compose.yaml`) : cette variable et `ARGOS_OIDC_ISSUER_PUBLIC` reprennent le nom de la règle Keycloak. Sur un PC, un proxy inversé équivalent porte les deux mêmes règles.
 
 Un seul certificat couvre les deux noms (Panneau de configuration › Sécurité › Certificat), attribué aux deux règles :
 
@@ -212,7 +212,7 @@ Un seul certificat couvre les deux noms (Panneau de configuration › Sécurité
 
 Le reverse proxy ajoute l'en-tête `Strict-Transport-Security` (Panneau de configuration › Portail de connexion › Avancé › Proxy inversé › en-têtes personnalisés), qu'Argos ne pose pas. Dans `.env`, `ARGOS_PUBLIC_URL`, `ARGOS_KEYCLOAK_PUBLIC_URL` et `ARGOS_OIDC_ISSUER_PUBLIC` prennent des adresses `https://`. Une fois le passage en HTTPS vérifié, passez « SSL requis » du royaume à « Toutes les requêtes » (`sslRequired: all` dans la console ou dans `argos-realm.json` avant un premier import) : Keycloak refuse alors tout accès en clair, y compris depuis le réseau local.
 
-Ordre de mise en service : durcir avant d'exposer. Le royaume durci (force brute, politique de mot de passe, TLS) est en place avant d'ouvrir Keycloak hors de `127.0.0.1` (`ARGOS_KEYCLOAK_BIND`) ou derrière un nom de domaine.
+Ordre de mise en service : durcir avant d'exposer. Le royaume durci (force brute, politique de mot de passe, TLS) est en place avant de publier Keycloak par le proxy inversé ; Keycloak lui-même reste lié à `127.0.0.1` (`ARGOS_KEYCLOAK_BIND`).
 
 ## Sur le Synology DS1522+
 
@@ -469,7 +469,7 @@ Les recettes à dérouler avec cette installation sont dans [`recette-poste.md`]
 |---|---|---|
 | `ARGOS_ADMIN_MOT_DE_PASSE_INITIAL` | aucun (obligatoire avec `idp-local`) | mot de passe provisoire de l'administrateur plateforme, à l'import du royaume |
 | `ARGOS_KEYCLOAK_ADMIN` / `ARGOS_KEYCLOAK_ADMIN_MOT_DE_PASSE` | `admin` / aucun (obligatoire avec `idp-local`) | compte de la console d'administration de Keycloak |
-| `ARGOS_KEYCLOAK_BIND` / `ARGOS_KEYCLOAK_PORT` | `127.0.0.1` / `8180` | adresse d'écoute et port de Keycloak sur la machine |
+| `ARGOS_KEYCLOAK_BIND` / `ARGOS_KEYCLOAK_PORT` | `127.0.0.1` / `8180` | adresse d'écoute et port de Keycloak sur la machine ; l'adresse reste `127.0.0.1`, seul le proxy inversé joint Keycloak, dont il lit les en-têtes `X-Forwarded-*` |
 | `ARGOS_KEYCLOAK_PUBLIC_URL` | `http://localhost:` + `ARGOS_KEYCLOAK_PORT` | adresse de Keycloak vue par le navigateur (`KC_HOSTNAME`) |
 | `ARGOS_KEYCLOAK_VERSION` | version nommée par `compose.yaml` | version de Keycloak de l'image `argos-keycloak` (reconstruire avec `--build`) |
 
