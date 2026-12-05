@@ -3,7 +3,7 @@
 import { reactive } from 'vue'
 import { confirmerRemise, fetchAlertesPosteEnAttente } from '../api/client'
 import { afficherCompteur, isDesktop, notifierAlerte } from '../platform'
-import { SuiviAlertesPoste, type EtatSuivi, type StockageOuvertes } from './alertes-poste'
+import { SuiviAlertesPoste, type DependancesSuivi, type EtatSuivi, type StockageOuvertes } from './alertes-poste'
 
 /** Mémoire locale de l'IHM : identifiants d'alertes seulement, jamais leur contenu. */
 function stockageLocal(cle: string): StockageOuvertes {
@@ -18,12 +18,26 @@ function stockageLocal(cle: string): StockageOuvertes {
   }
 }
 
-export const etatPoste = reactive<EtatSuivi>({ connexion: 'INCONNUE', ouvertes: 0, recuesPendantCoupure: 0 })
+/**
+ * Mémoires des alertes ouvertes et traitées, propres au compte : un autre compte du même poste ne les lit pas. Compte
+ * illisible : aucune mémoire locale, la liste vit le temps de la session.
+ */
+function memoiresDuCompte(compteId: string | undefined): Pick<DependancesSuivi, 'stockage' | 'stockageTraitees'> {
+  if (compteId === undefined) return {}
+  return {
+    stockage: stockageLocal(`argos.alertes-ouvertes.${compteId}`),
+    stockageTraitees: stockageLocal(`argos.alertes-traitees.${compteId}`),
+  }
+}
+
+const ETAT_SANS_SUIVI: EtatSuivi = { connexion: 'INCONNUE', ouvertes: 0, recuesPendantCoupure: 0 }
+
+export const etatPoste = reactive<EtatSuivi>({ ...ETAT_SANS_SUIVI })
 
 let suivi: SuiviAlertesPoste | null = null
 
-/** Démarre le suivi des alertes dans le client desktop ; sans effet dans le navigateur. */
-export function demarrerSuiviPoste(): void {
+/** Démarre le suivi des alertes du compte dans le client desktop ; sans effet dans le navigateur. */
+export function demarrerSuiviPoste(compteId: string | undefined): void {
   if (!isDesktop || suivi) return
   suivi = new SuiviAlertesPoste({
     lister: fetchAlertesPosteEnAttente,
@@ -31,16 +45,20 @@ export function demarrerSuiviPoste(): void {
     notifier: notifierAlerte,
     compteur: afficherCompteur,
     surEtat: (etat) => Object.assign(etatPoste, etat),
-    stockage: stockageLocal('argos.alertes-ouvertes'),
-    stockageTraitees: stockageLocal('argos.alertes-traitees'),
+    ...memoiresDuCompte(compteId),
   })
   suivi.demarrer()
 }
 
-/** Arrête le suivi (fin de session, changement connecter-ihm-oidc) ; il reprendra à la connexion suivante. */
+/**
+ * Arrête le suivi (fin de session, changement connecter-ihm-oidc) et remet à zéro compteur et bandeaux ; il reprendra
+ * à la connexion suivante.
+ */
 export function arreterSuiviPoste(): void {
   suivi?.arreter()
   suivi = null
+  Object.assign(etatPoste, ETAT_SANS_SUIVI)
+  afficherCompteur(0)
 }
 
 /** L'alerte a été affichée dans l'application : elle n'est plus ouverte. */

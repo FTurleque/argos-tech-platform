@@ -58,7 +58,7 @@ Client desktop lancé (fenêtre visible ou masquée) ; utilisateur authentifié 
 | Chaque alerte immédiate `DESKTOP` en attente donne une notification système, fenêtre visible ou masquée, puis sa remise est confirmée | NOT-01 | ADR-0022 ; ALR-06 | [EXISTANT] |
 | Notification refusée ou indisponible : l'alerte est quand même comptée et visible dans l'application | NOT-01 | NOT-01-S2 | [EXISTANT] |
 | Le clic sur une notification remet la fenêtre au premier plan sur la vue de l'alerte (`#/alertes/{id}`) | NOT-02 | ADR-0022 | [EXISTANT] |
-| Le compteur indique les alertes ouvertes : reçues sur le poste et pas encore consultées dans l'application | NOT-03 | ADR-0022 | [EXISTANT] |
+| Le compteur indique les alertes ouvertes du compte connecté : reçues sur le poste et pas encore consultées dans l'application ; à la fin de la session, compteur et bandeaux reviennent à zéro | NOT-03 | ADR-0022 | [EXISTANT] |
 | « Notifications du poste » coupées : aucune notification système, compteur et vue inchangés ; aucun autre canal modifié | NOT-04 | ABO-02 (canal) | [EXISTANT] |
 | Une notification n'affiche qu'un titre générique, la gravité et le nombre de projets ; aucun nom de projet ni de composant | NOT-05 | interprétation de ce change (écran verrouillé) ; ACC-04 | [EXISTANT] |
 | Perte de connexion signalée (« Hors ligne ») ; au retour, les alertes immédiates émises pendant la coupure sont notifiées et leur nombre affiché, sans perte ; aucun doublon, y compris après un rechargement de la fenêtre (seul un arrêt de l'application entre la notification et l'enregistrement de son identifiant peut en produire un) | NOT-06 | ADR-0022 ; arc42 §8.5 | [EXISTANT] |
@@ -137,7 +137,7 @@ Interprétations du changement `notifier-sur-le-poste`, à faire valider [PROPOS
 
 - contenu minimal pour l'écran verrouillé (NOT-05) : le « titre » de NOT-05-S1 est celui de la notification, fixe (« Nouvelle alerte ARGOS ») ; le titre public du signal, qui nomme souvent le composant touché, n'est affiché que dans l'application ;
 - lecture périodique (30 s) du contrat existant `GET /api/v1/alertes` puis confirmation de remise, à la place d'un flux Server-Sent Events : l'état `EN_ATTENTE` tient lieu de curseur de reprise, sans modification du serveur ;
-- « alerte ouverte » : alerte immédiate reçue sur le poste et pas encore consultée dans l'application ; les identifiants sont gardés dans la mémoire locale de l'IHM, comme ceux des alertes déjà traitées ;
+- « alerte ouverte » : alerte immédiate reçue sur le poste et pas encore consultée dans l'application ; les identifiants sont gardés dans la mémoire locale de l'IHM, comme ceux des alertes déjà traitées, sous des clés propres au compte (compte illisible : gardés le temps de la session seulement) ;
 - « alertes émises pendant la coupure » : alertes immédiates lues à la première lecture réussie qui suit un échec, une fois la session déjà connectée ; la première connexion n'en annonce aucune ;
 - un résumé `DESKTOP` (quotidien, hebdomadaire) est remis et visible dans la vue des alertes, sans notification ni compteur ;
 - le réglage « notifications du poste » est propre au poste et reste sur lui ; il ne touche à aucun abonnement ni canal côté serveur ;
