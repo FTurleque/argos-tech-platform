@@ -19,8 +19,9 @@ Aucune migration Flyway. Ne modifie pas publication-desktop.yml (changement secu
 
 ## 3. Version 0.2.0 du client
 
-- [ ] 3.1 Faire trancher Q-1 par le porteur (design.md D3 : approuver l'exécution 46705899615, écrire la consigne au guide, ou relancer une publication après 1.1) — couvre AUD-DEP-37 — vérification : réponse datée consignée dans proposal.md (« Questions ouvertes ») ; aucune approbation donnée par un agent
-- [ ] 3.2 Selon la réponse : (a) ou (c) — constater la release 0.2.0 publiée (`gh release list`) et renvoyer les preuves d'attestation et de recette R-8 à la tâche 6.2 de `securiser-publication-desktop`, sans les dupliquer ici ; (b) — écrire dans `/docs/deploiement/synology-et-pc.md:306` (note « Client desktop » de « 6. Mettre à jour ») qu'un serveur ne se met pas à jour tant que la 0.2.0 n'est pas publiée, et comment le vérifier (page des releases) — couvre AUD-DEP-37 — vérification : release visible, ou phrase présente ; `node scripts/verifier-docs.mjs` sans erreur
+- [x] 3.1 Faire trancher Q-1 par le porteur (design.md D3 : approuver l'exécution 46705899615, écrire la consigne au guide, ou relancer une publication après 1.1) — couvre AUD-DEP-37 — vérification : réponse datée consignée dans proposal.md (« Questions ouvertes ») ; aucune approbation donnée par un agent [DÉCISION — décision du porteur du projet, 2026-12-05 : 46705899615 non approuvée, nouvelle exécution sur une nouvelle étiquette avec l'override `tar` 8]
+- [ ] 3.2 Après 1.1 (et 1.2 si besoin) : monter `version` de `argos-desktop/package.json` de 0.2.0 à 0.2.1 et le verrou `argos-desktop/package-lock.json` (champ `version` de la racine et du paquet `""`) à 0.2.1, sans autre changement fonctionnel (Q-2 tranchée, décision du porteur du projet, 2026-12-05), dans une pull request fusionnée sur `main` ; poser l'étiquette `desktop-v0.2.1` sur ce commit de `main` ; la nouvelle exécution de `publication-desktop.yml` construit les installeurs avec l'override `tar` 8 et attend l'approbation du porteur ; l'exécution 46705899615 reste non approuvée (rejetée ou annulée par le porteur) — couvre AUD-DEP-37, AUD-DEP-36 (design.md D3) — vérification : jobs « verifications » et « construction » verts, `tar` 8 relevé dans le journal ou par `npm ls tar` sur le commit étiqueté ; `git diff` de la montée limité aux champs `version` ; job « verifications » qui accepte `desktop-v0.2.1` (étiquette égale à la version) ; après approbation par le porteur, release 0.2.1 visible et dernière (`gh release list`) ; aucune approbation ni aucun rejet donnés par un agent ; preuves d'attestation et de recette R-8 renvoyées à la tâche 6.2 de `securiser-publication-desktop`, sans les dupliquer ici
+- [ ] 3.3 Mettre à jour `/docs/deploiement/synology-et-pc.md:306` (note « Client desktop » de « 6. Mettre à jour ») : la version 0.2.1 publiée par 3.2 est la première publiée qui lit les listes paginées et s'installe en même temps que le serveur — couvre AUD-DEP-37 — vérification : la note nomme la 0.2.1, visible dans `gh release list` ; `node scripts/verifier-docs.mjs` sans erreur
 
 ## 4. Vérifications d'intégration
 
@@ -33,7 +34,7 @@ Aucune migration Flyway. Ne modifie pas publication-desktop.yml (changement secu
 |---|---|---|---|---|---|
 | AUD-DEP-36 (override jamais exercé) | aucune (`skip_specs`) | design.md « Stratégie de vérification » | 1.1, 1.2 | `npm --prefix argos-desktop run dist` | non réalisée |
 | AUD-DEP-36 (empaquetage en CI) | aucune | design.md D1, D2, DC-1, INV-1, INV-2 | 2.1, 2.2, 2.3 | étape d'empaquetage du job `desktop` | non réalisée |
-| AUD-DEP-37 (0.2.0 non publiée) | aucune | design.md D3 | 3.1, 3.2 | décision du porteur ; `gh release list` ou phrase du guide | preuve manquante (Q-1 ouverte) |
+| AUD-DEP-37 (0.2.0 non publiée) | aucune | design.md D3 | 3.1, 3.2, 3.3 | décision du porteur (Q-1, tranchée) ; nouvelle exécution approuvée, `gh release list` ; note du guide | preuve manquante (publication 0.2.1 non réalisée) |
 
 ## Workflow follow-up
 

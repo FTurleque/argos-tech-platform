@@ -33,7 +33,7 @@ Non applicable — `skip_specs: true` ; le changement traite AUD-DEP-36 et AUD-D
 |---|---|---|---|
 | Job `desktop` (`.github/workflows/integration-continue.yml`) | détecter le changement des manifestes ; construire l'installeur Linux sans publication | publier, signer, détenir un droit d'écriture ; exécuter les scripts d'installation npm | modifié |
 | `argos-desktop/package.json` (`overrides`) | retirer ou réduire l'override `tar` si l'empaquetage échoue | être modifié si l'empaquetage réussit | inchangé ou modifié |
-| Guide de déploiement | dire quand mettre à jour le serveur au regard de la 0.2.0 | annoncer une version non publiée comme disponible | modifié selon Q-1 |
+| Guide de déploiement | nommer la version publiée du client à installer avec le serveur | annoncer une version non publiée comme disponible | modifié (note « Client desktop ») |
 
 ## Modèle de domaine et invariants
 
@@ -118,15 +118,16 @@ Retour arrière : `git revert`. Retrait de l'override `tar` : à rejouer par `np
 
 ### D3 — Version 0.2.0
 
-- **Statut** : [QUESTION] — Q-1 de la proposition ; décision du porteur exigée par AUD-DEP-37.
-- **Options** : (a) approuver le job « Release publiée » de l'exécution 46705899615 : installeurs construits avant l'override `tar` 8, vérifications réussies ; preuves (attestation, R-8) consignées dans la tâche 6.2 de `securiser-publication-desktop` ; (b) écrire au guide, note « Client desktop » de « 6. Mettre à jour », qu'un serveur ne se met pas à jour tant que la 0.2.0 n'est pas publiée ; (c) relancer une publication sur une nouvelle étiquette après la tâche 1.1 (empaquetage avec l'override).
+- **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-05 (Q-1 de la proposition) ; version 0.2.1 : [DÉCISION] — décision du porteur du projet, 2026-12-05 (Q-2 de la proposition).
+- **Choix** : option (c). L'exécution 46705899615 n'est pas approuvée. Après la tâche 1.1 (et 1.2 si besoin), la version de `argos-desktop/package.json` est montée à 0.2.1 (correctif au même contenu fonctionnel que la 0.2.0), l'étiquette `desktop-v0.2.1` est posée sur le commit de `main`, et la nouvelle exécution de publication, construite avec l'override `tar` 8 du `package-lock.json`, attend l'approbation du porteur dans l'environnement protégé ; preuves (attestation, R-8) consignées dans la tâche 6.2 de `securiser-publication-desktop`. La note « Client desktop » du guide nomme cette version.
+- **Alternatives écartées** : (a) approuver le job « Release publiée » de l'exécution 46705899615 — installeurs construits avant l'override `tar` 8, ils ne prouvent pas l'empaquetage du `package-lock.json` actuel ; (b) consigne seule au guide (aucun serveur mis à jour avant la 0.2.0) — laisse les postes sans client publié qui lit les listes paginées.
 - **Justification** : l'approbation est un acte du mainteneur dans l'environnement protégé ; aucun agent ne la donne.
 - **ADR** : non.
 
 ## Risques
 
 - L'empaquetage échoue avec `tar` 8 → retrait ou réduction de l'override (tâche 1.2) avant toute publication.
-- L'exécution en attente n'est plus approuvable → option (c) de D3.
+- L'exécution 46705899615 reste en attente dans l'environnement protégé → le porteur la rejette ou l'annule ; aucun agent n'agit sur elle.
 
 ## Écarts code / tests / specs / documentation
 
@@ -138,15 +139,15 @@ Voir proposal.md, « Écarts constatés » (ligne du guide, état de la tâche 6
 |---|---|---|---|
 | AUD-DEP-36 | empaquetage local | `npm --prefix argos-desktop run dist` avec le `package-lock.json` actuel : installeur produit, journal consigné | à exécuter |
 | AUD-DEP-36 | CI | pull request du changement qui touche `argos-desktop/package.json` (ou commit d'essai) : étape d'empaquetage exécutée et verte ; pull request sans changement des manifestes : étape sautée | à exécuter |
-| AUD-DEP-37 | décision | réponse datée du porteur (Q-1) ; selon l'option, release 0.2.0 visible (`gh release list`) ou phrase du guide | non réalisée |
+| AUD-DEP-37 | publication | réponse datée du porteur (Q-1, tranchée) ; nouvelle exécution approuvée par le porteur, release 0.2.1 visible et dernière (`gh release list`) ; note du guide qui la nomme | non réalisée |
 
 ## Documentation durable impactée
 
 - arc42 §8.11 (`/docs/architecture/arc42/08-concepts-transverses.md`, ligne « Desktop » du tableau « Intégration continue »).
-- `/docs/deploiement/synology-et-pc.md:306` selon Q-1.
+- `/docs/deploiement/synology-et-pc.md:306` : note « Client desktop » qui nomme la version publiée (Q-1).
 - `argos-desktop/README.md` (commandes) si l'empaquetage de vérification y est cité.
 - Aucun diagramme d'arc42 ; inventaire `/docs/architecture/diagrams/README.md` inchangé.
 
 ## Questions ouvertes
 
-Q-1 de la proposition (sort de `desktop-v0.2.0`) : ne bloque pas le groupe CI ; bloque la tâche du guide.
+Q-1 (sort de `desktop-v0.2.0`) est tranchée [DÉCISION — décision du porteur du projet, 2026-12-05] : nouvelle exécution sur une nouvelle étiquette. Q-2 (numéro de la nouvelle version) est tranchée [DÉCISION — décision du porteur du projet, 2026-12-05] : 0.2.1, étiquette `desktop-v0.2.1`. Aucune question ouverte.

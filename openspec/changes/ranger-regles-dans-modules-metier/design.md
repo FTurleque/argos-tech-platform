@@ -61,7 +61,7 @@ Explication : les arêtes pointillées disparaissent ; `api` → `impact` existe
 Invariants vérifiables :
 - RM-1 : aucune classe d'un module transverse autre que `commun` ne dépend de `java.sql`.
 - RM-2 : aucune classe d'`api` n'appelle une méthode de `impact.MatchRules` ; le type `MatchRules.Level` reste lisible (champ de vues existantes : `VeilleProfilsResource.ProjetVue`, `WatchResource.WatchImpact`).
-- RM-3 : pour un avis et un projet visible, une consigne « Mettre … à jour » n'est jamais rendue pour un paquet dont aucun impact visible n'a le niveau `EXACT` ou `PROBABLE`, sauf le cas `A_VERIFIER` à PURL non déclaré dont la version est établie touchée (comportement actuel conservé, D2) ; une consigne « Vérifier » n'est rendue que pour un paquet dont tous les impacts visibles sont `A_VERIFIER` (règle cible, sous réserve de Q-1).
+- RM-3 : pour un avis et un projet visible, une consigne « Mettre … à jour » n'est jamais rendue pour un paquet dont aucun impact visible n'a le niveau `EXACT` ou `PROBABLE`, sauf le cas `A_VERIFIER` à PURL non déclaré dont la version est établie touchée (comportement actuel conservé, D2) ; une consigne « Vérifier » n'est rendue que pour un paquet dont tous les impacts visibles sont `A_VERIFIER` (règle cible ; dans le cas transitoire, la consigne suit l'impact enregistré [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1]).
 
 ## Traitements et interactions
 
@@ -134,11 +134,11 @@ Déploiement simple, sans migration. Retour arrière : `git revert`. Le déplace
 
 ### D2 — Action de mise à jour dans `impact-engine`, atteinte dérivée de l'impact
 
-- **Statut** : [PROPOSITION] — action d'AUD-ARC-29, option recommandée ; dérivation soumise à Q-1.
+- **Statut** : [PROPOSITION] — action d'AUD-ARC-29, option recommandée ; dérivation de l'atteinte de l'impact enregistré : [DÉCISION — décision du porteur du projet, 2026-12-05] (Q-1).
 - **Choix** : (a) déplacer dans un contrat d'`impact` le calcul de l'atteinte et la rédaction de la consigne (`Atteinte`, `action`, `consigne`, `autresCorrigees`, `entierementCorrige`) à comportement constant ; (b) dériver ensuite l'atteinte des impacts visibles du paquet : un impact `EXACT` ou `PROBABLE` → touchée ; des impacts tous `A_VERIFIER` → la règle de rapprochement, appliquée dans `impact`, départage « touchée » (PURL non déclaré mais version dans la plage, comportement actuel conservé) et « indéterminée » ; aucun impact visible → pas d'action (PRF-11-S10, inchangé). Règle RM-2 ajoutée.
 - **Justification** : la règle de corrélation n'est plus appliquée à deux endroits ; la consigne et le niveau affiché viennent du même verdict, y compris tant qu'un avis modifié attend sa recorrélation ; le contrat devient réutilisable par `mcp` et `alerting`.
 - **Alternatives écartées** : écrire l'exception en arc42 §5.3 et tester la cohérence consigne/niveau — la double application demeure et le test ne peut qu'observer la contradiction transitoire ; recalculer le niveau dans `api` — aggrave l'écart ; déplacer aussi les bornes d'affichage — c'est de la présentation, qui reste à `api`.
-- **Compromis** : dans le cas transitoire, la consigne suit l'impact enregistré et non l'avis courant (Q-1) ; elle redevient conforme à l'avis à la recorrélation.
+- **Compromis** : dans le cas transitoire, la consigne suit l'impact enregistré et non l'avis courant [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1] ; elle redevient conforme à l'avis à la recorrélation.
 - **ADR** : non : décision locale de rangement, conforme à arc42 §5.3.
 
 ## Risques
@@ -170,4 +170,4 @@ Voir proposal.md, « Écarts constatés » (lignes déplacées, versions tirées
 
 ## Questions ouvertes
 
-Q-1 (proposal.md) — consigne dans le cas transitoire ; bloque la seule étape (b) de D2 (tâche 2.3).
+Aucune. Q-1 (proposal.md) est tranchée [DÉCISION — décision du porteur du projet, 2026-12-05] : dans le cas transitoire, la consigne suit l'impact enregistré ; l'étape (b) de D2 (tâche 2.3) s'applique.

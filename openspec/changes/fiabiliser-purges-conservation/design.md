@@ -25,7 +25,7 @@
 
 **Non-objectifs :**
 - Revoir la taille des lots (`argos.conservation.taille-lot`) ou l'ordre des règles.
-- Fixer une durée cible de purge (Q-1 de la proposition).
+- Fixer une durée cible de purge : aucune cible, une cible se fixera sur les premières mesures réelles [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1 de la proposition].
 
 ## Composants impactés, responsabilités et frontières
 
@@ -104,7 +104,7 @@ Métriques existantes `argos_purges_lignes_total{regle}` et `argos_purges_echecs
 
 - Méthode : rejouer la mesure de `premiere-purge-2026-12-01.json` (même jeu `e2e/performance/donnees-performance.sql` et `vieillissement-purge.sql`, conteneur à 1 Go) après V35 ; consigner la durée de chaque règle, en particulier `versions-avis`, dans un nouveau fichier daté de `e2e/resultats/performance/`.
 - Preuve du mécanisme : `EXPLAIN (ANALYZE)` d'une suppression d'un lot de `signal_version` avant et après V35, déclencheurs de clés étrangères compris (temps par déclencheur `RI_ConstraintTrigger`).
-- Cible : aucune dans les sources [QUESTION — Q-1 de la proposition].
+- Cible : aucune ; la mesure est consignée sans seuil, une cible se fixera sur les premières mesures réelles [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1 de la proposition].
 
 ## Compatibilité, migration et retour arrière
 
@@ -157,4 +157,4 @@ Migration additive ; une application antérieure fonctionne avec les index. Reto
 
 ## Questions ouvertes
 
-Q-1 de la proposition (durée cible) : n'affecte ni la spec ni les tâches.
+Aucune : Q-1 de la proposition (durée cible) est tranchée — aucune cible, mesure consignée sans seuil [DÉCISION — décision du porteur du projet, 2026-12-05] ; elle n'affecte ni la spec ni les tâches.

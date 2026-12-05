@@ -13,6 +13,7 @@ L'essai est cité comme preuve par l'ADR-0035, arc42 §7.6, le registre des risq
 - L'essai copie dans son dossier jetable tous les fichiers que `compose.yaml` monte pour les services qu'il démarre (`postgres`, `age`), garde de version comprise, et refuse de démarrer, avec un message qui nomme le fichier, si l'une de ces sources manque [PROPOSITION — action d'AUD-TST-34, étendue pour ne pas reproduire l'écart au prochain montage ajouté].
 - Un échec du démarrage de PostgreSQL dans l'essai affiche la fin du journal du service au lieu de sortir en silence [PROPOSITION].
 - Le job « outils » de l'intégration continue exécute l'essai à chaque pull request et à chaque push sur `main`, à côté de l'essai de la garde de version [PROPOSITION — action d'AUD-TST-34 ; AUD-DEP-03].
+- L'essai s'exécute en outre chaque semaine sur `main` par un déclencheur planifié, pour détecter une image `postgres:18` ou `alpine` mise à jour qui le casserait sans qu'aucun fichier du dépôt ne change [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1].
 - `.claude/scripts/verifier-changements.mjs` déclenche l'essai quand `compose.yaml`, `deploiement/postgres/`, `deploiement/age/` ou un script de sauvegarde ou de restauration change [PROPOSITION — action d'AUD-TST-34].
 - Aucun comportement du produit ne change : ni les scripts de sauvegarde et de restauration, ni les cas EXP-01 à EXP-04 et EXP-20 de l'essai (`skip_specs: true`). Aucune migration.
 
@@ -31,7 +32,7 @@ Aucune — outillage de test et d'intégration continue ; les exigences EXP-01 �
 ### Inclus
 
 - `scripts/essai-sauvegarde-restauration.sh` : préparation du dossier jetable (fichiers montés), contrôle des sources montées, journal en cas d'échec du démarrage.
-- `.github/workflows/integration-continue.yml` (job `outils`), `.claude/scripts/verifier-changements.mjs` et son test (`.claude/hooks/hooks.test.mjs`).
+- `.github/workflows/integration-continue.yml` (job `outils`), un workflow planifié hebdomadaire qui ne lance que l'essai sur `main`, `.claude/scripts/verifier-changements.mjs` et son test (`.claude/hooks/hooks.test.mjs`).
 - Documentation : arc42 §7.6 et §8.11, `.claude/README.md` si la liste des contrôles y figure, registre des risques R-10.
 
 ### Exclu
@@ -46,7 +47,7 @@ Aucune — outillage de test et d'intégration continue ; les exigences EXP-01 �
 |---|---|---|
 | Intégration continue (job `outils`) | exécute l'essai avec le Docker de l'exécuteur | [PROPOSITION] |
 | Développeur, agent de codage | voit l'essai relancé par `verifier-changements.mjs` quand il touche la sauvegarde | [PROPOSITION] |
-| Porteur du projet | tranche la question de l'exécution planifiée (Q-1) | [QUESTION] |
+| Porteur du projet | a tranché l'exécution planifiée hebdomadaire sur `main` (Q-1) le 2026-12-05 ; reçoit l'avis d'échec d'une exécution planifiée | [DÉCISION] |
 
 ## Sources et preuves
 
@@ -61,6 +62,8 @@ Aucune — outillage de test et d'intégration continue ; les exigences EXP-01 �
 | Dernier essai réussi | [EXISTANT] | `openspec/changes/durcir-sante-et-sauvegardes/tasks.md:16-17` (2026-11-29, avant `83acc73`) |
 | Protection de `main` sur les jobs existants, dont « scripts » | [DÉCISION] | `/docs/architecture/arc42/08-concepts-transverses.md:395` (porteur, 2026-12-01) |
 | Docker disponible dans le job `outils` | [EXISTANT] | `.github/workflows/integration-continue.yml:155` (essai de la garde, Docker requis) |
+| Aucun déclencheur planifié dans les workflows du dépôt | [EXISTANT] | `.github/workflows/*.yml` (aucun `schedule:` à HEAD `8ec6271`) |
+| Essai exécuté chaque semaine sur `main`, en plus de chaque pull request | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-1) |
 
 ## Écarts constatés
 
@@ -85,6 +88,8 @@ allégée — outillage ; la conception fixe la liste des fichiers copiés, le c
 
 ## Questions ouvertes
 
-| ID | Question | Destinataire |
-|---|---|---|
-| Q-1 | En plus de chaque pull request, l'essai est-il exécuté de façon planifiée (par exemple chaque semaine sur `main`, pour détecter une image `postgres:18` ou `alpine` mise à jour qui le casserait), et à quelle fréquence ? [QUESTION — périodicité absente des sources ; Q-4 de la fiche `exploitation-plateforme` ouverte] | porteur du projet |
+Aucune : Q-1 est tranchée par le porteur du projet le 2026-12-05. La périodicité de l'exercice manuel de bout en bout (Q-4 de la fiche `exploitation-plateforme`) reste ouverte, hors de ce changement.
+
+| ID | Question | Réponse consignée | Destinataire |
+|---|---|---|---|
+| Q-1 | En plus de chaque pull request, l'essai est-il exécuté de façon planifiée (par exemple chaque semaine sur `main`, pour détecter une image `postgres:18` ou `alpine` mise à jour qui le casserait), et à quelle fréquence ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05 ; design.md, D3] : oui, chaque semaine sur `main`, par un déclencheur planifié, en plus de chaque pull request (tâches 2.4, 2.6) | porteur du projet |

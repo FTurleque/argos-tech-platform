@@ -121,10 +121,10 @@ Aucun effet sur une installation. Retour arrière : `git revert`.
 
 ### D3 — Exécution dans la CI et déclenchement local
 
-- **Statut** : [PROPOSITION] — action d'AUD-TST-34 ; périodicité planifiée : [QUESTION] Q-1 de la proposition.
-- **Choix** : une étape « Sauvegarde et restauration (essai) » du job `outils`, après « Garde de version de la base », à chaque pull request et push sur `main` (`sh scripts/essai-sauvegarde-restauration.sh`) ; dans `verifier-changements.mjs`, un contrôle `sauvegarde` déclenché par `compose.yaml`, `deploiement/postgres/`, `deploiement/age/`, `scripts/sauvegarde-commun.sh`, `scripts/sauvegarder-base.sh`, `scripts/restaurer-base.sh` et `scripts/essai-sauvegarde-restauration.sh`.
-- **Justification** : le job `outils` est déjà requis par la protection de `main` et dispose de Docker ; un essai lancé à chaque pull request ne peut plus rester cassé sans qu'on le voie, ce qu'aucun filtre de chemins ne garantit (une mise à jour d'image peut le casser sans toucher ces chemins).
-- **Alternatives écartées** : job dédié filtré par chemins — un job requis mais sauté bloque la protection de `main`, et un job non requis peut rester rouge ; exécution planifiée seule — l'écart serait vu après la fusion.
+- **Statut** : [PROPOSITION] — action d'AUD-TST-34 ; exécution hebdomadaire planifiée sur `main` : [DÉCISION] — décision du porteur du projet, 2026-12-05 (Q-1 de la proposition).
+- **Choix** : une étape « Sauvegarde et restauration (essai) » du job `outils`, après « Garde de version de la base », à chaque pull request et push sur `main` (`sh scripts/essai-sauvegarde-restauration.sh`) ; dans `verifier-changements.mjs`, un contrôle `sauvegarde` déclenché par `compose.yaml`, `deploiement/postgres/`, `deploiement/age/`, `scripts/sauvegarde-commun.sh`, `scripts/sauvegarder-base.sh`, `scripts/restaurer-base.sh` et `scripts/essai-sauvegarde-restauration.sh`. En plus, un workflow planifié dédié (`schedule` hebdomadaire, plus `workflow_dispatch` pour le rejouer à la main) ne lance que l'essai, sur `main`, avec le jeton en lecture seule ; son échec est signalé par l'avis d'échec de workflow de GitHub.
+- **Justification** : le job `outils` est déjà requis par la protection de `main` et dispose de Docker ; un essai lancé à chaque pull request ne peut plus rester cassé sans qu'on le voie, ce qu'aucun filtre de chemins ne garantit (une mise à jour d'image peut le casser sans toucher ces chemins) ; l'exécution hebdomadaire couvre une image `postgres:18` ou `alpine` republiée sous la même étiquette sans aucune pull request.
+- **Alternatives écartées** : job dédié filtré par chemins — un job requis mais sauté bloque la protection de `main`, et un job non requis peut rester rouge ; exécution planifiée seule — l'écart serait vu après la fusion ; `schedule` ajouté à `integration-continue.yml` — relancerait chaque semaine tous les jobs, E2E compris, pour un seul essai.
 - **Compromis** : quelques minutes de plus par pull request (mesure, tâche 2.3).
 - **ADR** : non — application d'ADR-0034 (Accepté).
 
@@ -144,6 +144,7 @@ Voir proposal.md, « Écarts constatés » (ligne citée décalée, preuve d'AUD
 |---|---|---|---|
 | AUD-TST-34 | essai (Docker) | `sh scripts/essai-sauvegarde-restauration.sh` en échec sur la base actuelle (état constaté avant correction), puis réussi après D1 ; essai rejoué après suppression volontaire de `verifier-version-donnees.sh` de la copie : échec nommant la source (D2) | à exécuter |
 | AUD-TST-34, AUD-DEP-03 | CI | étape du job `outils` verte sur la pull request ; durée consignée | à exécuter |
+| AUD-DEP-03 | CI planifiée | workflow hebdomadaire sur `main` vert (exécution manuelle puis première exécution planifiée) | à exécuter |
 | AUD-TST-34 | unitaire (script) | `node --test ".claude/hooks/*.test.mjs"` : `controlesPour` retient `sauvegarde` pour les chemins de D3, pas pour `README.md` | à écrire |
 
 ## Documentation durable impactée
@@ -156,4 +157,4 @@ Voir proposal.md, « Écarts constatés » (ligne citée décalée, preuve d'AUD
 
 ## Questions ouvertes
 
-Q-1 de la proposition (exécution planifiée en plus des pull requests) : n'empêche pas l'application ; ajoute au plus un déclencheur `schedule` au workflow.
+Aucune : Q-1 (exécution planifiée) est tranchée — chaque semaine sur `main` [DÉCISION — décision du porteur du projet, 2026-12-05].

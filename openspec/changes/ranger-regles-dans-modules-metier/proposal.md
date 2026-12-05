@@ -15,7 +15,7 @@ Le sprint 4 place AUD-ARC-27 après les corrections de la file de corrélation d
 
 - Déplacer l'enregistrement du signal en attente et sa lecture de ligne du module `execution` vers le module `signal`, dont dépendent déjà ses deux seuls utilisateurs (`impact`, `vulnintel`) ; `execution` ne lit plus aucune ligne SQL et sa dépendance à `commun` disparaît [PROPOSITION — action d'AUD-ARC-27, option recommandée].
 - Placer dans `impact-engine`, derrière un contrat lu par `api`, le calcul de l'atteinte des versions utilisées et la rédaction de la consigne de mise à jour ; `api` ne garde que la présentation (bornes d'affichage, extrait) [PROPOSITION — action d'AUD-ARC-29, option recommandée].
-- Dériver l'atteinte du verdict de l'impact enregistré (son niveau) au lieu de la recalculer sur l'avis courant, pour que la consigne et le niveau affiché ne se contredisent jamais ; tester cette cohérence [PROPOSITION — action d'AUD-ARC-29 ; Q-1].
+- Dériver l'atteinte du verdict de l'impact enregistré (son niveau) au lieu de la recalculer sur l'avis courant, pour que la consigne et le niveau affiché ne se contredisent jamais ; tester cette cohérence [PROPOSITION — action d'AUD-ARC-29]. Quand un avis a été modifié et que l'impact n'est pas encore recorrélé, la consigne suit l'impact enregistré, cohérente avec le niveau affiché [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1].
 - Ajouter deux règles d'architecture : aucun module transverse autre que `commun` n'emploie l'accès JDBC ; aucune classe d'`api` n'appelle les règles de rapprochement d'`impact-engine` (seul leur type de niveau reste lisible) [PROPOSITION].
 - Mettre à jour arc42 §5.3 et §5.6, les `package-info.java` des modules touchés et la fiche `profils-veille` [PROPOSITION].
 - Alternative écartée pour les deux constats : écrire l'exception en arc42 §5 (§5.6 pour AUD-ARC-27, §5.3 pour AUD-ARC-29) et la tester ; elle laisse une règle métier dans le socle ou dans `api` et ne supprime pas la double application de la règle de corrélation (design.md D1, D2).
@@ -29,7 +29,7 @@ Aucune.
 
 ### Modified Capabilities — Capacités modifiées
 
-Aucune — refactoring entre modules sans changement de contrat (`skip_specs: true` dans `.openspec.yaml`). La règle d'action de PRF-11 est portée par le changement actif `enrichir-ma-veille` ; si Q-1 retient un comportement différent de celui de sa fiche dans le cas transitoire, la fiche est mise à jour et l'écart signalé à ce changement (tâche 3.3).
+Aucune — refactoring entre modules sans changement de contrat (`skip_specs: true` dans `.openspec.yaml`). La règle d'action de PRF-11 est portée par le changement actif `enrichir-ma-veille` ; la fiche ne traite pas le cas transitoire, que la décision de Q-1 complète (la consigne suit l'impact enregistré) [DÉCISION — décision du porteur du projet, 2026-12-05] : la fiche est complétée et le complément signalé à ce changement (tâche 3.3).
 
 ## Périmètre
 
@@ -52,7 +52,7 @@ Aucune — refactoring entre modules sans changement de contrat (`skip_specs: tr
 |---|---|---|
 | Développeur, agent de codage | déplace le code, écrit les règles d'architecture et les tests | [PROPOSITION] |
 | Utilisateur de « Ma veille » | lit une consigne toujours cohérente avec le niveau affiché du projet | [PROPOSITION] |
-| Porteur du projet | tranche Q-1 (consigne dans le cas transitoire) | [QUESTION] |
+| Porteur du projet | a tranché Q-1 : dans le cas transitoire, la consigne suit l'impact enregistré | [DÉCISION — décision du porteur du projet, 2026-12-05] |
 
 ## Sources et preuves
 
@@ -98,4 +98,4 @@ allégée — déplacement de code entre modules existants et une décision de d
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | Quand un avis a été modifié et que son impact n'est pas encore recorrélé, la consigne doit-elle suivre l'impact enregistré (proposé : cohérente avec le niveau affiché) ou l'avis courant (comportement actuel) ? La fiche ne traite pas ce cas. | oui pour la tâche 2.3 seulement ; le déplacement (2.1, 2.2) se fait à comportement constant | porteur du projet |
+| Q-1 | Quand un avis a été modifié et que son impact n'est pas encore recorrélé, la consigne doit-elle suivre l'impact enregistré ou l'avis courant (comportement actuel) ? La fiche ne traite pas ce cas. [DÉCISION — décision du porteur du projet, 2026-12-05] : la consigne suit l'impact enregistré, cohérente avec le niveau affiché ; la tâche 2.3 s'applique, avec un test qui échoue avant. | tranchée | — |

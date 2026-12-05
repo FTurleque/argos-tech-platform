@@ -104,7 +104,7 @@ Une installation servie en HTTP aux autres postes ne fonctionnait déjà pas ; e
 - **Choix** : le portail n'est documenté et pris en charge, hors `localhost`, qu'en HTTPS derrière le proxy inversé, Keycloak compris.
 - **Justification** : condition du navigateur pour `crypto.subtle` ; protège aussi le code d'autorisation et les jetons sur le réseau local et le VPN.
 - **Alternatives écartées** : SHA-256 calculé sans `crypto.subtle` — garde un portail en clair sur le réseau et ajoute du code cryptographique à maintenir.
-- **Compromis** : un certificat à gérer pour l'accès par VPN (Q-2 de la proposition).
+- **Compromis** : un certificat à gérer pour l'accès par VPN : certificat Let's Encrypt d'un nom public pointant vers l'adresse privée, obtenu par défi DNS, sans rien installer sur les postes [DÉCISION — décision du porteur du projet, 2026-12-05, Q-2 de la proposition].
 - **ADR** : candidate ADR (statut Proposé, non rédigée ici) : règle transverse de déploiement qui précise ADR-0026 (Accepté).
 
 ### D2 — Point de contrôle et message
@@ -118,15 +118,15 @@ Une installation servie en HTTP aux autres postes ne fonctionnait déjà pas ; e
 
 ### D3 — Règle de proxy de Keycloak dans le guide
 
-- **Statut** : [DÉCISION] pour le principe (porteur, 2026-12-05) ; [QUESTION] pour la forme (Q-1 de la proposition : nom ou port distinct).
-- **Choix** : une seconde règle du proxy inversé de DSM, source `https://<nom ou port de Keycloak>`, destination `http://localhost:8180`, en-têtes `X-Forwarded-*` transmis ; Keycloak reste lié à `127.0.0.1` (`ARGOS_KEYCLOAK_BIND`) ; `ARGOS_KEYCLOAK_PUBLIC_URL` et `ARGOS_OIDC_ISSUER_PUBLIC` reprennent cette adresse.
+- **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-05 (principe ; forme : Q-1 de la proposition, nom distinct).
+- **Choix** : une seconde règle du proxy inversé de DSM, source `https://<nom de Keycloak>` (nom distinct, par exemple `auth.votre-domaine`, port 443), destination `http://localhost:8180`, en-têtes `X-Forwarded-*` transmis ; Keycloak reste lié à `127.0.0.1` (`ARGOS_KEYCLOAK_BIND`) ; `ARGOS_KEYCLOAK_PUBLIC_URL` et `ARGOS_OIDC_ISSUER_PUBLIC` reprennent cette adresse.
 - **Justification** : même point TLS que pour Argos ; aucun port en clair ouvert hors du NAS.
-- **Alternatives écartées** : TLS terminé par Keycloak — second certificat à gérer dans le conteneur.
+- **Alternatives écartées** : TLS terminé par Keycloak — second certificat à gérer dans le conteneur ; port distinct du même nom — écarté par le porteur (Q-1).
 - **ADR** : non — couvert par D1.
 
 ## Risques
 
-- Certificat non reconnu par les postes (accès VPN) : la connexion échoue avant le portail → Q-2 et recette depuis un second poste.
+- Certificat non reconnu par les postes (accès VPN) : la connexion échoue avant le portail → certificat Let's Encrypt d'un nom public obtenu par défi DNS (Q-2 tranchée) et recette depuis un second poste.
 - Royaume déjà importé avec les anciennes adresses HTTP : redirection refusée (ACC-11-S4) → le guide renvoie à « Royaume déjà importé ».
 
 ## Écarts code / tests / specs / documentation
@@ -150,4 +150,4 @@ Voir proposal.md, « Écarts constatés » (lignes du guide décalées d'une lig
 
 ## Questions ouvertes
 
-Q-1 et Q-2 de la proposition (forme de la règle de proxy de Keycloak, certificat pour l'accès par VPN) : elles changent le texte du guide, pas le code de l'IHM.
+Aucune : Q-1 (nom distinct pour Keycloak) et Q-2 (certificat Let's Encrypt par défi DNS pour l'accès par VPN) sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05] ; elles fixent le texte du guide, pas le code de l'IHM.

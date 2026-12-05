@@ -39,7 +39,7 @@ Non applicable — les deux comportements complètent la conservation bornée ex
 
 - Acceptation d'ADR-0049 : réservée au porteur ; ce changement le rédige « Proposé » [EXIGENCE — `CLAUDE.md`, « Règles non négociables »].
 - Index de colonnes filtrées par les purges : déjà couverts par V31 et `PlansDesPurgesTest` (EXP-17-S6) [EXISTANT — `argos-server/src/main/resources/db/migration/V31__index_purges_conservation.sql`].
-- Cible chiffrée de durée d'un lot de purge : aucune source n'en donne (Q-1).
+- Cible chiffrée de durée d'un lot de purge : aucune ; la mesure est consignée sans seuil et une cible se fixera sur les premières mesures réelles [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1].
 - Autres boucles dont la frontière d'erreur est écrite à la main : changement `unifier-frontieres-erreur`.
 
 ## Acteurs et parties prenantes
@@ -47,7 +47,7 @@ Non applicable — les deux comportements complètent la conservation bornée ex
 | Acteur | Rôle dans ce changement | Statut |
 |---|---|---|
 | Exploitant de la plateforme | Voit chaque règle purgée même quand une autre échoue, l'échec compté par règle et la tâche en échec dans son contrôle de santé (EXP-15) | [PROPOSITION] |
-| Porteur du projet | A tranché la divergence ADR-0041 / EXP-17 le 2026-12-05 ; accepte ou non ADR-0049 | [DÉCISION] |
+| Porteur du projet | A tranché la divergence ADR-0041 / EXP-17 et l'absence de durée cible (Q-1) le 2026-12-05 ; accepte ou non ADR-0049 | [DÉCISION] |
 
 ## Sources et preuves
 
@@ -87,6 +87,8 @@ Allégée — une migration d'index, un test d'architecture et une boucle déjà
 
 ## Questions ouvertes
 
-| ID | Question | Bloquante ? | Destinataire |
+Aucune : Q-1 est tranchée par le porteur du projet le 2026-12-05.
+
+| ID | Question | Réponse consignée | Destinataire |
 |---|---|---|---|
-| Q-1 | Faut-il une durée cible d'un lot de purge des versions d'avis (ou de la purge entière) pour juger la nouvelle mesure ? Aucune source n'en donne : la mesure est consignée sans seuil. [QUESTION] | non | porteur du projet |
+| Q-1 | Faut-il une durée cible d'un lot de purge des versions d'avis (ou de la purge entière) pour juger la nouvelle mesure ? | tranchée [DÉCISION — décision du porteur du projet, 2026-12-05 ; design.md, « Performance et stratégie de mesure »] : aucune durée cible ; la mesure de la tâche 1.4 est consignée sans seuil ; une cible se fixera sur les premières mesures réelles, hors de ce changement | porteur du projet |
