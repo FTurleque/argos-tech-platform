@@ -13,6 +13,7 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import javax.sql.DataSource;
@@ -28,7 +29,6 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.argos.commun.Conversions;
-import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.catalog.dictionnaire.DictionnaireMetier;
 import io.argos.catalog.dictionnaire.DictionnaireMetier.DictionnaireEspace;
@@ -99,33 +99,35 @@ public class PreparationFiches {
     }
 
     /**
-     * Prépare les fiches des textes pour un espace ; renvoie le nombre de fiches créées. Une panne d'accès aux données
-     * sur un texte est journalisée et n'arrête pas les textes suivants.
+     * Prépare les fiches des textes pour un espace ; renvoie le nombre de fiches créées. Frontière d'erreur d'un texte
+     * (arc42 §8.5) : la préparation valide sa propre transaction, une panne d'accès aux données ou de transaction est
+     * journalisée et ne compte aucune fiche, une erreur imprévue l'est aussi et retenue ; les textes suivants sont
+     * traités.
      */
     private int preparerPourEspace(DictionnaireEspace dictionnaireEspace, List<TexteOfficiel> lus, Instant maintenant,
             ErreursImprevues imprevues) {
         int creees = 0;
-        int propositions = 0;
+        AtomicInteger propositions = new AtomicInteger();
         for (TexteOfficiel texte : lus) {
-            try {
-                List<Domaine> domaines = domainesParRegles(texte, dictionnaireEspace);
-                if (domaines.isEmpty() && propositionIaPossible(texte, dictionnaireEspace, propositions)) {
-                    propositions++;
-                    proposerParIa(texte, dictionnaireEspace).ifPresent(domaines::add);
-                }
-                if (!domaines.isEmpty() && preparer(texte, dictionnaireEspace.espaceId(), domaines, maintenant)) {
-                    creees++;
-                }
-            } catch (ErreurBase erreur) {
-                LOG.errorf(erreur, "préparation de la fiche du texte %s pour l'espace %s en échec", texte.identifiant(),
-                        dictionnaireEspace.espaceId());
-            } catch (RuntimeException imprevue) {
-                LOG.errorf(imprevue, "préparation de la fiche du texte %s pour l'espace %s interrompue par une erreur imprévue",
-                        texte.identifiant(), dictionnaireEspace.espaceId());
-                imprevues.retenir(imprevue);
+            boolean creee = imprevues.isolerAvecRepli(LOG, "préparation de la fiche du texte " + texte.identifiant()
+                    + " pour l'espace " + dictionnaireEspace.espaceId(),
+                    () -> preparerTexte(texte, dictionnaireEspace, maintenant, propositions), erreur -> false);
+            if (creee) {
+                creees++;
             }
         }
         return creees;
+    }
+
+    /** Rattache le texte à ses domaines puis prépare sa fiche ; vrai si une fiche est créée. */
+    private boolean preparerTexte(TexteOfficiel texte, DictionnaireEspace dictionnaireEspace, Instant maintenant,
+            AtomicInteger propositions) {
+        List<Domaine> domaines = domainesParRegles(texte, dictionnaireEspace);
+        if (domaines.isEmpty() && propositionIaPossible(texte, dictionnaireEspace, propositions.get())) {
+            propositions.incrementAndGet();
+            proposerParIa(texte, dictionnaireEspace).ifPresent(domaines::add);
+        }
+        return !domaines.isEmpty() && preparer(texte, dictionnaireEspace.espaceId(), domaines, maintenant);
     }
 
     /** Domaines rattachés au texte par les règles du dictionnaire (liste modifiable). */

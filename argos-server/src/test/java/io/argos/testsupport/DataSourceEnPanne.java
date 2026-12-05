@@ -1,7 +1,9 @@
 package io.argos.testsupport;
 
+import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Proxy;
 import java.sql.SQLException;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.sql.DataSource;
 
@@ -27,6 +29,25 @@ public final class DataSourceEnPanne {
                         return "DataSourceEnPanne";
                     }
                     throw new UnsupportedOperationException(methode.getName());
+                });
+    }
+
+    /**
+     * Source de données dont seule la première demande de connexion échoue, les suivantes étant servies par
+     * {@code reelle} : simule une base injoignable le temps d'une unité d'un passage.
+     */
+    public static DataSource premiereConnexionEnPanne(DataSource reelle) {
+        AtomicBoolean enPanne = new AtomicBoolean(true);
+        return (DataSource) Proxy.newProxyInstance(DataSource.class.getClassLoader(), new Class<?>[] {DataSource.class},
+                (instance, methode, arguments) -> {
+                    if (methode.getName().startsWith("getConnection") && enPanne.getAndSet(false)) {
+                        throw new SQLException("base simulée injoignable", ETAT_CONNEXION_IMPOSSIBLE);
+                    }
+                    try {
+                        return methode.invoke(reelle, arguments);
+                    } catch (InvocationTargetException echec) {
+                        throw echec.getCause();
+                    }
                 });
     }
 }

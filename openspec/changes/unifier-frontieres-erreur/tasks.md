@@ -6,22 +6,22 @@
 
 ## 1. Panne d'accès aux données classée aux trois frontières manuelles (AUD-QUA-33)
 
-- [ ] 1.1 Relire `regintel/PreparationFiches.java:122` et `releaseradar/CyclesDeVie.java:71` (non relus par l'audit) : s'ils classent une panne en erreur imprévue, les ajouter aux tâches 1.2 à 1.4 ; sinon les laisser au refactoring séparé — couvre EXP-24-S4 — vérification : conclusion consignée dans la pull request.
-- [ ] 1.2 Écrire d'abord un test de panne par boucle : panne d'accès aux données sur la première unité, unité suivante traitée, bilan sans erreur retenue, exécution sans échec — `chain/VeilleReglementaireTest` (jour), `signal/web/CollecteWebTest` (source web), `chain/ProfilArtisteTest` (source du profil) — couvre EXP-24-S4 — vérification : les trois tests échouent sur le code actuel (erreur retenue).
-- [ ] 1.3 Faire passer `CollecteReglementaire.collecterJourIsole`, `CollecteWeb.collecterOuReporter` (capture d'`AnalysesOccupees` dans l'action isolée) et `CollecteOpportunites.collecterOuMarquer` par `ErreursImprevues.isolerHorsTransaction` ou `isolerAvecRepli` selon la transaction de l'unité, repli inchangé (design.md, D1) — couvre EXP-24-S1, S4, S5 — vérification : tests de 1.2 et tests existants d'EXP-24 (`CollecteWebTest`, `ProfilArtisteTest`, `VeilleReglementaireTest`) passent ; `CapturesEtatIllegalTest` passe.
-- [ ] 1.4 Mettre à jour arc42 §8.5 (« Méthodes de frontière » et colonne « Test » de l'inventaire pour ces trois frontières) — vérification : `node scripts/verifier-docs.mjs` sans erreur.
+- [x] 1.1 Relire `regintel/PreparationFiches.java:122` et `releaseradar/CyclesDeVie.java:71` (non relus par l'audit) : s'ils classent une panne en erreur imprévue, les ajouter aux tâches 1.2 à 1.4 ; sinon les laisser au refactoring séparé — couvre EXP-24-S4 — vérification : conclusion consignée dans la pull request. Conclusion : les deux valident leur propre transaction (`QuarkusTransaction.requiringNew`) et ne capturent que `ErreurBase` ; une panne de transaction y est retenue comme erreur imprévue. Ajoutés aux tâches 1.2 à 1.4 (`isolerAvecRepli`, design.md D1).
+- [x] 1.2 Écrire d'abord un test de panne par boucle : panne d'accès aux données sur la première unité, unité suivante traitée, bilan sans erreur retenue, exécution sans échec — `chain/VeilleReglementaireTest` (jour), `signal/web/CollecteWebTest` (source web), `chain/ProfilArtisteTest` (source du profil), plus `chain/VeilleReglementaireTest` (texte, panne de transaction) et `releaseradar/CalendrierCyclesDeVieTest` (produit, panne de transaction) au titre de 1.1 — couvre EXP-24-S4 — vérification : les tests échouent sur le code actuel (erreur retenue).
+- [x] 1.3 Faire passer `CollecteReglementaire.collecterJourIsole`, `CollecteWeb.collecterOuReporter` (capture d'`AnalysesOccupees` dans l'action isolée) et `CollecteOpportunites.collecterOuMarquer` par `ErreursImprevues.isolerHorsTransactionAvecRepli` (aucune des trois unités ne valide de transaction ; `PreparationFiches` et `CyclesDeVie`, qui en valident une, par `isolerAvecRepli`), repli inchangé (design.md, D1) — couvre EXP-24-S1, S4, S5 — vérification : tests de 1.2 et tests existants d'EXP-24 (`CollecteWebTest`, `ProfilArtisteTest`, `VeilleReglementaireTest`) passent ; `CapturesEtatIllegalTest` passe.
+- [x] 1.4 Mettre à jour arc42 §8.5 (« Méthodes de frontière » et colonne « Test » de l'inventaire pour ces trois frontières) — vérification : `node scripts/verifier-docs.mjs` sans erreur.
 
 ## 2. Pile journalisée une seule fois hors du planificateur (AUD-QUA-34)
 
-- [ ] 2.1 Écrire d'abord les tests de journalisation sur le modèle de `JournauxJsonTest#exp25S2ErreurSansFrontiereJournaliseeUneSeuleFois` : synchronisation de fond en erreur imprévue (une pile), observateur asynchrone à deux unités en erreur (chaque pile une fois, erreurs supprimées comprises), observateur sans frontière (une pile) — couvre EXP-28-S1, S2, S3 — vérification : S1 et S2 échouent sur le code actuel (pile écrite deux fois).
-- [ ] 2.2 `LancementSynchronisation.poursuivre` journalise par `ErreursImprevues.journaliser` (design.md, D2) — couvre EXP-28-S1 — vérification : test de 2.1 (S1) et `chain/LancementSynchronisationTest` passent.
-- [ ] 2.3 `PublicationAsynchrone.publier` journalise la cause déballée par `ErreursImprevues.journaliser`, surcharge pour un `Throwable`, sans réimprimer une erreur supprimée déjà journalisée (design.md, D3) — couvre EXP-28-S2, S3 — vérification : tests de 2.1 (S2, S3) passent ; métrique `argos_evenements_asynchrones_echecs_total` comptée une fois par événement.
-- [ ] 2.4 Garder l'`IOException` en cause : constructeur avec cause de `ManifesteInvalideException`, utilisé par `CatalogueProfils` ; test d'abord dans `catalog/profil/CatalogueProfilsTest` (`getCause()` est l'erreur de lecture) — couvre arc42 §8.5 « pile et causes » (design.md, D4) — vérification : le test échoue avant la correction, passe après.
-- [ ] 2.5 Mettre à jour arc42 §8.5 (règle 3 : journalisation unique, erreurs supprimées) et §8.6 (« Journaux ») — vérification : `node scripts/verifier-docs.mjs` sans erreur.
+- [x] 2.1 Écrire d'abord les tests de journalisation sur le modèle de `JournauxJsonTest#exp25S2ErreurSansFrontiereJournaliseeUneSeuleFois` : synchronisation de fond en erreur imprévue (une pile), observateur asynchrone à deux unités en erreur (chaque pile une fois, erreurs supprimées comprises), observateur sans frontière (une pile) — couvre EXP-28-S1, S2, S3 — vérification : S1 et S2 échouent sur le code actuel (pile écrite deux fois).
+- [x] 2.2 `LancementSynchronisation.poursuivre` journalise par `ErreursImprevues.journaliser` (design.md, D2) — couvre EXP-28-S1 — vérification : test de 2.1 (S1) et `chain/LancementSynchronisationTest` passent.
+- [x] 2.3 `PublicationAsynchrone.publier` journalise la cause déballée par `ErreursImprevues.journaliser`, surcharge pour un `Throwable`, sans réimprimer une erreur supprimée déjà journalisée (design.md, D3) — couvre EXP-28-S2, S3 — vérification : tests de 2.1 (S2, S3) passent ; métrique `argos_evenements_asynchrones_echecs_total` comptée une fois par événement.
+- [x] 2.4 Garder l'`IOException` en cause : constructeur avec cause de `ManifesteInvalideException`, utilisé par `CatalogueProfils` ; test d'abord dans `catalog/profil/CatalogueProfilsTest` (`getCause()` est l'erreur de lecture) — couvre arc42 §8.5 « pile et causes » (design.md, D4) — vérification : le test échoue avant la correction, passe après.
+- [x] 2.5 Mettre à jour arc42 §8.5 (règle 3 : journalisation unique, erreurs supprimées) et §8.6 (« Journaux ») — vérification : `node scripts/verifier-docs.mjs` sans erreur.
 
 ## 3. Fiche durable
 
-- [ ] 3.1 Mettre à jour `/docs/specifications/exploitation-plateforme.md` : règle EXP-28, ligne du changement en cours, matrice de traçabilité (EXP-28-S1 à S3 ; EXP-24-S4 prouvé pour les trois boucles) — statut [PROPOSITION — `unifier-frontieres-erreur`] — vérification : `node scripts/verifier-docs.mjs` sans erreur.
+- [x] 3.1 Mettre à jour `/docs/specifications/exploitation-plateforme.md` : règle EXP-28, ligne du changement en cours, matrice de traçabilité (EXP-28-S1 à S3 ; EXP-24-S4 prouvé pour les trois boucles) — statut [PROPOSITION — `unifier-frontieres-erreur`] — vérification : `node scripts/verifier-docs.mjs` sans erreur.
 
 ## 4. Vérifications d'intégration
 
@@ -32,13 +32,14 @@
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| EXP-24 | EXP-24-S4 (collecte réglementaire) | design.md D1, DC-1 | 1.2, 1.3 | `chain/VeilleReglementaireTest` (cas de panne) | à écrire |
-| EXP-24 | EXP-24-S4 (veille web) | design.md D1, DC-1 | 1.2, 1.3 | `signal/web/CollecteWebTest` (cas de panne) | à écrire |
-| EXP-24 | EXP-24-S4 (profil artiste) | design.md D1, DC-1 | 1.2, 1.3 | `chain/ProfilArtisteTest` (cas de panne) | à écrire |
-| EXP-28 | EXP-28-S1 | design.md D2 | 2.1, 2.2 | `observabilite/JournauxJsonTest` ou `chain/LancementSynchronisationTest` | à écrire |
-| EXP-28 | EXP-28-S2 | design.md D3 | 2.1, 2.3 | `observabilite/JournauxJsonTest` | à écrire |
-| EXP-28 | EXP-28-S3 | design.md D3 | 2.1, 2.3 | `observabilite/JournauxJsonTest` | à écrire |
-| — (arc42 §8.5) | cause gardée | design.md D4 | 2.4 | `catalog/profil/CatalogueProfilsTest` | à écrire |
+| EXP-24 | EXP-24-S4 (collecte réglementaire) | design.md D1, DC-1 | 1.2, 1.3 | `chain/VeilleReglementaireTest` (cas de panne) | écrit, exécuté localement |
+| EXP-24 | EXP-24-S4 (veille web) | design.md D1, DC-1 | 1.2, 1.3 | `signal/web/CollecteWebTest` (cas de panne) | écrit, exécuté localement |
+| EXP-24 | EXP-24-S4 (profil artiste) | design.md D1, DC-1 | 1.2, 1.3 | `chain/ProfilArtisteTest` (cas de panne) | écrit, exécuté localement |
+| EXP-24 | EXP-24-S4 (préparation des fiches, cycles de vie) | design.md D1 | 1.1 à 1.3 | `chain/VeilleReglementaireTest` (panne de transaction), `releaseradar/CalendrierCyclesDeVieTest` | écrit, exécuté localement |
+| EXP-28 | EXP-28-S1 | design.md D2 | 2.1, 2.2 | `observabilite/JournauxJsonTest` ou `chain/LancementSynchronisationTest` | écrit, exécuté localement |
+| EXP-28 | EXP-28-S2 | design.md D3 | 2.1, 2.3 | `observabilite/JournauxJsonTest` | écrit, exécuté localement |
+| EXP-28 | EXP-28-S3 | design.md D3 | 2.1, 2.3 | `observabilite/JournauxJsonTest` | écrit, exécuté localement |
+| — (arc42 §8.5) | cause gardée | design.md D4 | 2.4 | `catalog/profil/CatalogueProfilsTest` | écrit, exécuté localement |
 
 ## Workflow follow-up
 

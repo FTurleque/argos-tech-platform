@@ -94,7 +94,7 @@ public class CatalogueProfils {
                 }
                 manifestes.add(manifeste);
             } catch (IOException erreur) {
-                throw new ManifesteInvalideException(identifiant, List.of("lecture impossible : " + erreur.getMessage()));
+                throw new ManifesteInvalideException(identifiant, List.of("lecture impossible : " + erreur.getMessage()), erreur);
             }
         }
         return manifestes;
