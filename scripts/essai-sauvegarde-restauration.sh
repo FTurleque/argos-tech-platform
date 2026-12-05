@@ -18,6 +18,8 @@ set -eu
 for NOM_HERITE in $(env | sed -n 's/^\(ARGOS_[A-Za-z0-9_]*\)=.*/\1/p'); do
   unset "$NOM_HERITE"
 done
+# Fichiers, .env et profils de Compose hérités du poste : ils feraient lire le compose.yaml ou le .env réels.
+unset COMPOSE_FILE COMPOSE_ENV_FILES COMPOSE_PROFILES COMPOSE_PATH_SEPARATOR
 
 RACINE=$(cd "$(dirname "$0")/.." && pwd)
 # Projet Compose de l'essai, exporté : il prime sur le « name: argos » de compose.yaml dans le script appelé aussi.
