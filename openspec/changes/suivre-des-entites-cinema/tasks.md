@@ -10,16 +10,16 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-0
 - [ ] 1.4 Filtre `ENTITE` et options dans `SubscriptionService` ; refus pour un abonnement d'équipe ou un identifiant mal formé — couvre ABO-11-S2, S3 — vérification : `SubscriptionTest` passe
 - [ ] 1.5 Dépliage de `ENTITE` dans `SignauxAbonnements`, options appliquées, regroupement avec motifs — couvre ABO-11-S1, ENT-09-S1 — vérification : `VeilleAbonnementsPersonnelsTest` passe
 - [ ] 1.6 Fiches de médias `catalog/medias/*.json` (flux obligatoire, règle de sélection) et validateur — couvre ENT-08-S1 — vérification : `ValidateurMediasTest` passe
-- [ ] 1.7 Collecte des flux des médias, extrait borné à 300 caractères, mention « rapporté par » — couvre ENT-08-S2 — vérification : `CollecteEntitesTest` passe
+- [ ] 1.7 Collecte des flux des médias, extrait borné à 300 caractères, mention « rapporté par » — couvre ENT-08-S2, S3 — vérification : `CollecteEntitesTest` passe
 - [ ] 1.8 Rattachement des articles par deux indices, motifs listant les indices — couvre ENT-09-S1, S2 — vérification : `RattachementArticlesTest` passe
-- [ ] 1.9 Signalement « hors sujet » réservé à l'exploitant ; signalements versés aux exemples hors sujet de la règle du média — couvre ENT-09-S3 — vérification : `EntitesResourceTest` passe
+- [ ] 1.9 Signalement « hors sujet » réservé à l'exploitant ; signalements versés aux exemples hors sujet de la règle du média — couvre ENT-09-S3, S4 — vérification : `EntitesResourceTest` passe
 - [ ] 1.10 Fonction privilégiée des entités à collecter et comptage des univers et médias avec seuil de 5 — couvre ENT-10, ENT-11 — vérification : `EntitesResourceTest` passe
 - [ ] 1.11 `EntitesResource` : recherche, détail, suivre, ne plus suivre ; contrat OpenAPI — couvre ENT-02, ENT-03 — vérification : `EntitesResourceTest` et `ContratClientIhmTest` passent
 
 ## 2. Profil culture
 
 - [ ] 2.1 Manifeste `catalog/profils/culture.json` : rubriques `actualites`, `sorties`, `disponibilites` — couvre PRF-16 — vérification : `ValidateurManifeste` accepte le manifeste
-- [ ] 2.2 Rubriques du profil dans « Ma veille », attribution TMDB et JustWatch — couvre PRF-16-S1, S2 — vérification : `VeilleProfilsTest` passe
+- [ ] 2.2 Rubriques du profil dans « Ma veille », attribution TMDB et JustWatch — couvre PRF-16-S1 à S4 — vérification : `VeilleProfilsTest` passe
 - [ ] 2.3 Activation du profil `culture` au premier suivi d'une entité — couvre ENT-03-S1 — vérification : `EntitesResourceTest` passe
 
 ## 3. Connecteur TMDB
@@ -49,19 +49,19 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-0
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| ENT-01 | S1, S2 | Modèle de domaine / DC-2 ; D1 | 1.2, 1.3 | `RegistreEntitesTest` | à écrire |
-| ENT-02 | S1, S2 | Contrats d'interface ; Gestion des erreurs | 1.11, 3.1, 5.1 | `EntitesResourceTest` | à écrire |
-| ENT-03 | S1 à S3 | Traitements / DC-3 | 1.11, 2.3, 5.2 | `EntitesResourceTest` | à écrire |
-| ENT-04 | S1, S2 | D2 / DC-2 | 4.2, 1.5 | `ValidateurUniversTest` ; `VeilleAbonnementsPersonnelsTest` | à écrire |
-| ENT-05 | S1, S2 | États / DC-4 | 3.2 | `CollecteEntitesTest` | à écrire |
+| ENT-01 | S1 à S3 | Modèle de domaine / DC-2 ; D1 | 1.2, 1.3 | `RegistreEntitesTest` | à écrire |
+| ENT-02 | S1 à S3 | Contrats d'interface ; Gestion des erreurs | 1.11, 3.1, 5.1 | `EntitesResourceTest` | à écrire |
+| ENT-03 | S1 à S4 | Traitements / DC-3 | 1.11, 2.3, 5.2 | `EntitesResourceTest` | à écrire |
+| ENT-04 | S1 à S3 | D2 / DC-2 | 4.2, 1.5 | `ValidateurUniversTest` ; `VeilleAbonnementsPersonnelsTest` | à écrire |
+| ENT-05 | S1 à S3 | États / DC-4 | 3.2 | `CollecteEntitesTest` | à écrire |
 | ENT-06 | S1 | Traitements | 3.3 | `CollecteEntitesTest` | à écrire |
 | ENT-07 | S1 | Traitements | 3.4 | `EvenementsEntitesTest` | à écrire |
-| ENT-08 | S1, S2 | D3 | 1.6, 1.7 | `ValidateurMediasTest` ; `CollecteEntitesTest` | à écrire |
-| ENT-09 | S1 à S3 | D4 | 1.5, 1.8, 1.9 | `RattachementArticlesTest` ; `EntitesResourceTest` | à écrire |
+| ENT-08 | S1 à S3 | D3 | 1.6, 1.7 | `ValidateurMediasTest` ; `CollecteEntitesTest` | à écrire |
+| ENT-09 | S1 à S4 | D4 | 1.5, 1.8, 1.9 | `RattachementArticlesTest` ; `EntitesResourceTest` | à écrire |
 | ENT-10 | S1, S2 | Performance ; Sécurité | 1.10, 3.2, 5.3 | `CollecteEntitesTest` ; E2E | à écrire |
 | ENT-11 | S1, S2 | Sécurité et isolation | 1.10 | `EntitesResourceTest` | à écrire |
 | ABO-11 | S1 à S3 | D1 / DC-3 | 1.4, 1.5 | `SubscriptionTest` ; `VeilleAbonnementsPersonnelsTest` | à écrire |
-| PRF-16 | S1, S2 | Composants / DC-1 | 2.1, 2.2 | `VeilleProfilsTest` | à écrire |
+| PRF-16 | S1 à S4 | Composants / DC-1 | 2.1, 2.2 | `VeilleProfilsTest` | à écrire |
 
 ## Workflow follow-up
 

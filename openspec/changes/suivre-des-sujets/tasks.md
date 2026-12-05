@@ -17,13 +17,13 @@
 ## 3. Abonnements
 
 - [ ] 3.1 Filtre `SUJET` accepté par `SubscriptionService` pour un sujet connu, refus 400 sinon — couvre ABO-10-S2 — vérification : `SubscriptionTest` passe
-- [ ] 3.2 `SignauxAbonnements` : dépliage de `SUJET` en technologies, paquets et sources de la fiche courante ; sujet absent sans effet — couvre ABO-10-S1, S3, SUJ-08 — vérification : `VeilleAbonnementsPersonnelsTest` passe
+- [ ] 3.2 `SignauxAbonnements` : dépliage de `SUJET` en technologies, paquets et sources de la fiche courante ; sujet absent sans effet — couvre ABO-10-S1, S3, S4, SUJ-08 — vérification : `VeilleAbonnementsPersonnelsTest` passe
 - [ ] 3.3 Unicité d'un abonnement personnel par sujet et par compte (index partiel ou contrôle sous verrou, conception « Persistance ») — couvre INV-2, SUJ-03-S2 — vérification : test de concurrence passe
 - [ ] 3.4 Regroupement des éléments par identifiant avec leurs motifs dans `SignauxAbonnements` et « Ma veille » ; champ `motifs` des réponses — couvre SUJ-10 — vérification : `VeilleProfilsTest` et `VeilleAbonnementsPersonnelsTest` passent
 
 ## 4. API
 
-- [ ] 4.1 `SujetsResource` : `GET /api/v1/sujets` paginé (catégorie, texte, suivis), état de suivi `SUIVI` / `INCLUS` / `NON_SUIVI` — couvre SUJ-02-S1, S2, SUJ-05 — vérification : `SujetsResourceTest` passe
+- [ ] 4.1 `SujetsResource` : `GET /api/v1/sujets` paginé (catégorie, texte, suivis), état de suivi `SUIVI` / `INCLUS` / `NON_SUIVI` — couvre SUJ-02-S1, S2, S4, SUJ-05 — vérification : `SujetsResourceTest` passe
 - [ ] 4.2 `POST` et `DELETE /api/v1/sujets/{id}/suivi`, activation du profil du sujet, 409 pour un sujet inclus — couvre SUJ-03, SUJ-04 — vérification : `SujetsResourceTest` passe
 - [ ] 4.3 Nombre de requêtes fixe pour `GET /api/v1/sujets` — vérification : test de comptage des requêtes passe
 - [ ] 4.4 Contrat OpenAPI mis à jour (`argos-ui/src/api/openapi.json`) — vérification : `ContratClientIhmTest` passe
@@ -35,13 +35,13 @@
 
 ## 6. « Ma veille »
 
-- [ ] 6.1 `VeilleProfilsResource` : candidats `versions` et `fins-de-support` pour les produits des sujets suivis (abonnements personnels et d'équipe actifs), avec source, produit et sujets — couvre PRF-15-S1, S2, SUJ-11 — vérification : `VeilleProfilsTest` passe ; cible de latence PRF-07 tenue
+- [ ] 6.1 `VeilleProfilsResource` : candidats `versions` et `fins-de-support` pour les produits des sujets suivis (abonnements personnels et d'équipe actifs), avec source, produit et sujets — couvre PRF-15-S1, S2, S4, SUJ-11 — vérification : `VeilleProfilsTest` passe ; cible de latence PRF-07 tenue
 
 ## 7. IHM
 
 - [ ] 7.1 Couche contenu : client `api/sujets.ts`, modèle de vignette, libellés d'état — couvre SUJ-02 — vérification : tests `node --test` de la couche contenu passent
-- [ ] 7.2 Page « Découvrir » (onglets, recherche, filtre « Suivis », pagination) et entrée de navigation — couvre SUJ-02-S1, S2 — vérification : `tests/vues/decouvrir.spec.ts` passe
-- [ ] 7.3 Vignette dans les quatre mises en page, mêmes informations, bouton à trois états avec « Ne plus suivre » au survol et au clavier — couvre SUJ-02-S3, SUJ-05 — vérification : `tests/vues/decouvrir.spec.ts` et tests de contraste passent
+- [ ] 7.2 Page « Découvrir » (onglets, recherche, filtre « Suivis », pagination) et entrée de navigation — couvre SUJ-02-S1, S2, S4 — vérification : `tests/vues/decouvrir.spec.ts` passe
+- [ ] 7.3 Vignette dans les quatre mises en page, mêmes informations, bouton à trois états avec « Ne plus suivre » au survol et au clavier — couvre SUJ-02-S3, S5, SUJ-05 — vérification : `tests/vues/decouvrir.spec.ts` et tests de contraste passent
 - [ ] 7.4 Parcours E2E : suivre puis ne plus suivre un sujet, aucune image externe — couvre SUJ-03-S1, SUJ-04-S1, SUJ-07-S1 — vérification : `npm --prefix e2e test` passe
 
 ## 8. Documentation durable et décisions
@@ -64,9 +64,13 @@
 | SUJ-01 | SUJ-01-S1 | Modèle de domaine / DC-3 | 1.1, 2.1 | `ValidateurSujetsTest` | à écrire |
 | SUJ-01 | SUJ-01-S2 | D1 | 1.2 | `ValidateurSujetsTest` | à écrire |
 | SUJ-01 | SUJ-01-S3 | D1 | 1.2, 1.3 | `ValidateurSujetsTest` | à écrire |
+| SUJ-01 | SUJ-01-S4 | Modèle de domaine / DC-3 | 1.1, 1.2 | `ValidateurSujetsTest` | à écrire |
+| SUJ-01 | SUJ-01-S5 | D1 ; D5 | 1.2, 1.4 | `ValidateurSujetsTest` | à écrire |
 | SUJ-02 | SUJ-02-S1 | Contrats d'interface / DC-1 | 4.1, 7.2 | `SujetsResourceTest` ; `decouvrir.spec.ts` | à écrire |
 | SUJ-02 | SUJ-02-S2 | Contrats d'interface | 4.1, 7.2 | `SujetsResourceTest` | à écrire |
 | SUJ-02 | SUJ-02-S3 | Composants | 7.3 | `decouvrir.spec.ts` | à écrire |
+| SUJ-02 | SUJ-02-S4 | Contrats d'interface | 4.1, 7.2 | `SujetsResourceTest` | à écrire |
+| SUJ-02 | SUJ-02-S5 | Composants | 7.3 | `decouvrir.spec.ts` | à écrire |
 | SUJ-03 | SUJ-03-S1 | Traitements / DC-2 | 4.2, 7.4 | `SujetsResourceTest` ; E2E | à écrire |
 | SUJ-03 | SUJ-03-S2 | Transactions | 3.3, 4.2 | test de concurrence | à écrire |
 | SUJ-03 | SUJ-03-S3 | Contrats d'interface | 4.2 | `SujetsResourceTest` | à écrire |
@@ -80,12 +84,16 @@
 | ABO-10 | ABO-10-S1 | D2 / DC-1 | 3.2 | `VeilleAbonnementsPersonnelsTest` | à écrire |
 | ABO-10 | ABO-10-S2 | Contrats d'interface | 3.1 | `SubscriptionTest` | à écrire |
 | ABO-10 | ABO-10-S3 | D2 | 3.2 | `VeilleAbonnementsPersonnelsTest` | à écrire |
+| ABO-10 | ABO-10-S4 | Gestion des erreurs | 3.2 | `VeilleAbonnementsPersonnelsTest` | à écrire |
 | PRF-15 | PRF-15-S1 | D3 / DC-1 | 2.4, 6.1 | `VeilleProfilsTest` | à écrire |
 | PRF-15 | PRF-15-S2 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
 | PRF-15 | PRF-15-S3 | Gestion des erreurs | 2.3 | `VeilleProfilsTest` | à écrire |
+| PRF-15 | PRF-15-S4 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
 | SUJ-09 | SUJ-09-S1 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
 | SUJ-09 | SUJ-09-S2 | D5 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
 | SUJ-09 | SUJ-09-S3 | D5 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
+| SUJ-09 | SUJ-09-S4 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
+| SUJ-09 | SUJ-09-S5 | D5 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
 | SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsTest` | à écrire |
 | SUJ-11 | SUJ-11-S1 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
 

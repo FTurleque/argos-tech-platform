@@ -187,14 +187,14 @@ Décision DM-5 : un courriel ou une notification système peut être vu par un t
 |---|---|---|---|
 | EMP-01-S1 | intégration | `VeilleProfilsTest` | à écrire |
 | EMP-02-S1 | intégration | `ReferentielMetiersTest` | à écrire |
-| EMP-03-S1, S2 | intégration | `BarometresResourceTest` | à écrire |
-| EMP-04-S1, S2 | intégration | `CollecteIndicateursTest` (API simulée, comptage des appels) | à écrire |
+| EMP-03-S1 à S4 | intégration | `BarometresResourceTest` | à écrire |
+| EMP-04-S1 à S3 | intégration | `CollecteIndicateursTest` (API simulée, comptage des appels) | à écrire |
 | EMP-05-S1, S2 | intégration | `IndicateursMarcheTest` ; `VeilleProfilsTest` | à écrire |
 | EMP-06-S1 | intégration | `IndicateursMarcheTest` | à écrire |
 | EMP-07-S1 | intégration | `BarometresResourceTest` (seuil en base) | à écrire |
 | EMP-08-S1 | intégration | test des digests du module `alerting` | à écrire |
 | EMP-09-S1, S2 | intégration | `SubscriptionTest` ; test de capture des journaux | à écrire |
-| ABO-12-S1, S2 | intégration | `SubscriptionTest` | à écrire |
+| ABO-12-S1 à S4 | intégration | `SubscriptionTest` | à écrire |
 
 ## Documentation durable impactée
 
