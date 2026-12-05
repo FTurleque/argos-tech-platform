@@ -13,7 +13,7 @@ describe('navigation principale', () => {
     await flushPromises()
 
     expect(wrapper.findAll('nav.nav a').map((lien) => lien.text())).toEqual([
-      'État', 'Ma veille', 'Abonnements', 'Recherche', 'Inventaire', 'Profil', 'Mise en page',
+      'Ma veille', 'Abonnements', 'Recherche', 'Inventaire', 'Profil', 'Mise en page', 'À propos',
     ])
   })
 })

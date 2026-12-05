@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
 import AbonnementsView from './views/AbonnementsView.vue'
+import AProposView from './views/AProposView.vue'
 import AffichageView from './views/AffichageView.vue'
 import AlertesView from './views/AlertesView.vue'
 import CompteNonCreeView from './views/CompteNonCreeView.vue'
@@ -12,7 +13,6 @@ import ReglagesPosteView from './views/ReglagesPosteView.vue'
 import ProfilView from './views/ProfilView.vue'
 import RadarView from './views/RadarView.vue'
 import SignalView from './views/SignalView.vue'
-import StatusView from './views/StatusView.vue'
 import VeilleView from './views/VeilleView.vue'
 
 declare module 'vue-router' {
@@ -25,9 +25,9 @@ declare module 'vue-router' {
 /** Une vue et ses adresses, indexées par nom de route : une vue de liste a aussi l'adresse d'un élément. */
 type VueAdressee = readonly [vue: Component, adresses: Readonly<Record<string, string>>]
 
-/** Vues accessibles sans session (ACC-07) : état du serveur, connexion et refus d'un compte non créé. */
+/** Vues accessibles sans session (ACC-07) : « À propos », connexion et refus d'un compte non créé. */
 const VUES_PUBLIQUES: readonly VueAdressee[] = [
-  [StatusView, { status: '/' }],
+  [AProposView, { 'a-propos': '/a-propos' }],
   [ConnexionView, { connexion: '/connexion' }],
   [CompteNonCreeView, { 'compte-non-cree': '/compte-non-cree' }],
 ]
@@ -47,8 +47,10 @@ const VUES_PROTEGEES: readonly VueAdressee[] = [
   [ProfilView, { profil: '/profil', opportunite: '/profils/artiste/opportunites/:id' }],
 ]
 
-/** Adresses qui mènent à une autre vue : elles restent valables pour qui les a mémorisées (PRF-19). */
+/** Adresses qui mènent à une autre vue : elles restent valables pour qui les a mémorisées (ACC-07, PRF-19). */
 const REDIRECTIONS: readonly RouteRecordRaw[] = [
+  // L'application s'ouvre sur « Ma veille » ; sans session, la garde mène à la connexion.
+  { path: '/', redirect: '/veille' },
   { path: '/veille/profils', redirect: '/profil' },
   { path: '/profils/artiste', redirect: '/profil' },
 ]

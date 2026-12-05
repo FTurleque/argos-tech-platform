@@ -9,7 +9,7 @@ const systemeFichiers = require('node:fs');
 const { contentSecurityPolicy, SCHEME, ORIGIN } = require('../src/ui-protocol');
 const { API_URL_PAR_DEFAUT, OIDC_URL_PAR_DEFAUT } = require('../src/reglages-emballes');
 const { argumentsAdresses } = require('../src/fenetre');
-const { chargerMain } = require('./electron-principal-factice');
+const { chargerMain, VERSION_FACTICE } = require('./electron-principal-factice');
 
 const EMBALLES = { apiUrl: 'https://argos.exemple.fr', oidcUrl: 'https://auth.exemple.fr/realms/argos' };
 const ENVIRONNEMENT = { ARGOS_API_URL: 'http://nas:8080', ARGOS_OIDC_URL: 'http://nas:8180/realms/argos' };
@@ -236,6 +236,13 @@ test('instance unique : la première instance remet sa fenêtre au premier plan 
   assert.equal(fenetre.affichages, undefined);
   journal.evenementsApplication['second-instance']();
   assert.equal(fenetre.affichages, 1);
+});
+
+test('APR-01-S2 : la vue des réglages porte la version installée du client', async () => {
+  const journal = await chargerMain();
+  const [fenetre] = journal.fenetres;
+  const reglages = await journal.gestionnairesIpc.get('argos:settings-get')({ sender: fenetre.webContents });
+  assert.equal(reglages.version, VERSION_FACTICE);
 });
 
 const ICONE_NOTIFICATION = path.join(__dirname, '..', 'assets', 'icon.png');
