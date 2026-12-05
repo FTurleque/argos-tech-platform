@@ -22,6 +22,8 @@ Les ADR enregistrent les décisions architecturales importantes d’ARGOS.
 
 ## Index
 
+Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en cours de rédaction sur la branche non fusionnée `claude/inscription-premiere-connexion`.
+
 ### Baseline initiale
 
 - [ADR-0001 — Monolithe modulaire](0001-monolithe-modulaire.md) — **Accepté**

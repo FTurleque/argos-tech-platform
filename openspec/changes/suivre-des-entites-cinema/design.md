@@ -251,7 +251,7 @@ Un seul nom confond les homonymes (ENT-09-S2). Deux indices réduisent les faux 
 | ENT-01-S1, S2 | intégration | `RegistreEntitesTest` | à écrire |
 | ENT-02-S1, S2 | intégration | `EntitesResourceTest` (TMDB simulé, panne simulée) | à écrire |
 | ENT-03-S1 à S3 | intégration | `EntitesResourceTest` | à écrire |
-| ENT-04-S1, S2 | unitaire et intégration | `ValidateurUniversTest` ; `SignauxAbonnementsTest` | à écrire |
+| ENT-04-S1, S2 | unitaire et intégration | `ValidateurUniversTest` ; `VeilleAbonnementsPersonnelsTest` | à écrire |
 | ENT-05-S1, S2 | intégration | `CollecteEntitesTest` | à écrire |
 | ENT-06-S1 | intégration | `CollecteEntitesTest` | à écrire |
 | ENT-07-S1 | intégration | `EvenementsEntitesTest` | à écrire |
@@ -260,8 +260,8 @@ Un seul nom confond les homonymes (ENT-09-S2). Deux indices réduisent les faux 
 | ENT-10-S1 | intégration | `CollecteEntitesTest` (comptage des appels) | à écrire |
 | ENT-10-S2 | E2E | entites.spec.ts (à créer) | à écrire |
 | ENT-11-S1, S2 | intégration | `EntitesResourceTest` (seuil en base) | à écrire |
-| ABO-11-S1 à S3 | intégration | `SubscriptionResourceTest` ; `SignauxAbonnementsTest` | à écrire |
-| PRF-16-S1, S2 | intégration | `VeilleProfilsResourceTest` | à écrire |
+| ABO-11-S1 à S3 | intégration | `SubscriptionTest` ; `VeilleAbonnementsPersonnelsTest` | à écrire |
+| PRF-16-S1, S2 | intégration | `VeilleProfilsTest` | à écrire |
 
 ## Documentation durable impactée
 

@@ -287,11 +287,11 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 | SUJ-06-S1, S2 | intégration | `StatistiquesSujetsTest` (seuil appliqué en base) | à écrire |
 | SUJ-07-S1 | E2E | decouvrir.spec.ts (à créer) (aucune requête d'image externe) | à écrire |
 | SUJ-08-S1 | intégration | `SujetsResourceTest` (fiche retirée) | à écrire |
-| ABO-10-S1 à S3 | intégration | `SignauxAbonnementsTest` étendu ; `SubscriptionResourceTest` | à écrire |
-| PRF-15-S1 à S3 | intégration | `VeilleProfilsResourceTest` étendu | à écrire |
+| ABO-10-S1 à S3 | intégration | `VeilleAbonnementsPersonnelsTest` étendu ; `SubscriptionTest` | à écrire |
+| PRF-15-S1 à S3 | intégration | `VeilleProfilsTest` étendu | à écrire |
 | SUJ-09-S1 à S3 | unitaire | `ReglesSelectionSujetsTest` (exemples de chaque fiche rejoués) | à écrire |
-| SUJ-10-S1 | intégration | `VeilleProfilsResourceTest` (élément unique, motifs) | à écrire |
-| SUJ-11-S1 | intégration | `VeilleProfilsResourceTest` (distribution nommée) | à écrire |
+| SUJ-10-S1 | intégration | `VeilleProfilsTest` (élément unique, motifs) | à écrire |
+| SUJ-11-S1 | intégration | `VeilleProfilsTest` (distribution nommée) | à écrire |
 
 ## Documentation durable impactée
 

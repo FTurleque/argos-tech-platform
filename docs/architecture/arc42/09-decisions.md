@@ -58,6 +58,8 @@ La colonne « Date » reprend la ligne « Date » de l’en-tête de chaque ADR 
 | ADR-0047 | Résoudre à l'exécution l'adresse du serveur et l'émetteur du client desktop | Accepté | 2026-11-29 | ADR-0022 décision 3 pour l'IHM du desktop |
 | ADR-0048 | Annoncer les nouvelles versions du client desktop sans les télécharger ni les installer | Accepté | 2026-11-29 | ADR-0042 décisions 2 et 3 |
 
+Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en cours de rédaction sur la branche non fusionnée `claude/inscription-premiere-connexion`.
+
 ## 9.2 Règles de gouvernance
 
 - un ADR **Accepté** n’est jamais supprimé ni réécrit rétroactivement ;
@@ -88,8 +90,8 @@ Le frontend n’est plus une question ouverte : **Vue.js 3 est retenu**. Le back
 
 - les ADR listés sont versionnés dans `docs/architecture/adr/` ;
 - ADR-0002 et ADR-0019 matérialisent les choix de stack désormais acceptés ;
-- [DÉCISION] ADR-0023 à ADR-0033 sont acceptés par le porteur du projet le 2026-11-18 ; ADR-0029 remplace ADR-0004 ;
-- [QUESTION] l’en-tête d’ADR-0025 porte « Accepté » à la date du 2026-11-16, jour de la précision du porteur qu’il rapporte : son acceptation date-t-elle du 2026-11-16 ou du 2026-11-18 ?
+- [DÉCISION] ADR-0023, ADR-0024 et ADR-0026 à ADR-0033 sont acceptés par le porteur du projet le 2026-11-18 ; ADR-0029 remplace ADR-0004 ;
+- [DÉCISION] ADR-0025 est accepté à la date de son en-tête, le 2026-11-16 — porteur du projet, 2026-12-05 ;
 - [DÉCISION] ADR-0006 est remplacé par ADR-0028 pour la veille RSS/Atom et web, le reste de sa portée étant inchangé, et ADR-0018 est remplacé par ADR-0030 — porteur du projet, 2026-11-19 ;
 - [DÉCISION] ADR-0034, 0035, 0038, 0040 et 0041 sont acceptés par le porteur du projet le 2026-11-29 ; ADR-0039 le 2026-12-01 ;
 - ADR-0017 documente la stratégie POC local puis VM ;

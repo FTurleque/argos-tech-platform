@@ -16,10 +16,10 @@
 
 ## 3. Abonnements
 
-- [ ] 3.1 Filtre `SUJET` accepté par `SubscriptionService` pour un sujet connu, refus 400 sinon — couvre ABO-10-S2 — vérification : `SubscriptionResourceTest` passe
-- [ ] 3.2 `SignauxAbonnements` : dépliage de `SUJET` en technologies, paquets et sources de la fiche courante ; sujet absent sans effet — couvre ABO-10-S1, S3, SUJ-08 — vérification : `SignauxAbonnementsTest` passe
+- [ ] 3.1 Filtre `SUJET` accepté par `SubscriptionService` pour un sujet connu, refus 400 sinon — couvre ABO-10-S2 — vérification : `SubscriptionTest` passe
+- [ ] 3.2 `SignauxAbonnements` : dépliage de `SUJET` en technologies, paquets et sources de la fiche courante ; sujet absent sans effet — couvre ABO-10-S1, S3, SUJ-08 — vérification : `VeilleAbonnementsPersonnelsTest` passe
 - [ ] 3.3 Unicité d'un abonnement personnel par sujet et par compte (index partiel ou contrôle sous verrou, conception « Persistance ») — couvre INV-2, SUJ-03-S2 — vérification : test de concurrence passe
-- [ ] 3.4 Regroupement des éléments par identifiant avec leurs motifs dans `SignauxAbonnements` et « Ma veille » ; champ `motifs` des réponses — couvre SUJ-10 — vérification : `VeilleProfilsResourceTest` et `SignauxAbonnementsTest` passent
+- [ ] 3.4 Regroupement des éléments par identifiant avec leurs motifs dans `SignauxAbonnements` et « Ma veille » ; champ `motifs` des réponses — couvre SUJ-10 — vérification : `VeilleProfilsTest` et `VeilleAbonnementsPersonnelsTest` passent
 
 ## 4. API
 
@@ -35,7 +35,7 @@
 
 ## 6. « Ma veille »
 
-- [ ] 6.1 `VeilleProfilsResource` : candidats `versions` et `fins-de-support` pour les produits des sujets suivis (abonnements personnels et d'équipe actifs), avec source, produit et sujets — couvre PRF-15-S1, S2, SUJ-11 — vérification : `VeilleProfilsResourceTest` passe ; cible de latence PRF-07 tenue
+- [ ] 6.1 `VeilleProfilsResource` : candidats `versions` et `fins-de-support` pour les produits des sujets suivis (abonnements personnels et d'équipe actifs), avec source, produit et sujets — couvre PRF-15-S1, S2, SUJ-11 — vérification : `VeilleProfilsTest` passe ; cible de latence PRF-07 tenue
 
 ## 7. IHM
 
@@ -77,17 +77,17 @@
 | SUJ-06 | SUJ-06-S2 | Sécurité et isolation ; D4 | 5.1 | `StatistiquesSujetsTest` | à écrire |
 | SUJ-07 | SUJ-07-S1 | Sécurité et isolation | 1.3, 7.4 | E2E | à écrire |
 | SUJ-08 | SUJ-08-S1 | Gestion des erreurs | 3.2 | `SujetsResourceTest` | à écrire |
-| ABO-10 | ABO-10-S1 | D2 / DC-1 | 3.2 | `SignauxAbonnementsTest` | à écrire |
-| ABO-10 | ABO-10-S2 | Contrats d'interface | 3.1 | `SubscriptionResourceTest` | à écrire |
-| ABO-10 | ABO-10-S3 | D2 | 3.2 | `SignauxAbonnementsTest` | à écrire |
-| PRF-15 | PRF-15-S1 | D3 / DC-1 | 2.4, 6.1 | `VeilleProfilsResourceTest` | à écrire |
-| PRF-15 | PRF-15-S2 | D3 | 6.1 | `VeilleProfilsResourceTest` | à écrire |
-| PRF-15 | PRF-15-S3 | Gestion des erreurs | 2.3 | `VeilleProfilsResourceTest` | à écrire |
+| ABO-10 | ABO-10-S1 | D2 / DC-1 | 3.2 | `VeilleAbonnementsPersonnelsTest` | à écrire |
+| ABO-10 | ABO-10-S2 | Contrats d'interface | 3.1 | `SubscriptionTest` | à écrire |
+| ABO-10 | ABO-10-S3 | D2 | 3.2 | `VeilleAbonnementsPersonnelsTest` | à écrire |
+| PRF-15 | PRF-15-S1 | D3 / DC-1 | 2.4, 6.1 | `VeilleProfilsTest` | à écrire |
+| PRF-15 | PRF-15-S2 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
+| PRF-15 | PRF-15-S3 | Gestion des erreurs | 2.3 | `VeilleProfilsTest` | à écrire |
 | SUJ-09 | SUJ-09-S1 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
 | SUJ-09 | SUJ-09-S2 | D5 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
 | SUJ-09 | SUJ-09-S3 | D5 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
-| SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsResourceTest` | à écrire |
-| SUJ-11 | SUJ-11-S1 | D3 | 6.1 | `VeilleProfilsResourceTest` | à écrire |
+| SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsTest` | à écrire |
+| SUJ-11 | SUJ-11-S1 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
 
 ## Workflow follow-up
 
