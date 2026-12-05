@@ -253,7 +253,7 @@ age (licence BSD-3-Clause, gratuit) tourne dans le conteneur du service `age` de
 sudo docker compose --profile outils build age
 ```
 
-Générez la paire de clés une fois, **hors du NAS** (sur le poste de l'exploitant) :
+Générez la paire de clés une fois, **hors du NAS** (sur le poste de l'exploitant), depuis une copie du dépôt munie d'un `.env` qui renseigne les quatre mots de passe de base (`ARGOS_DB_ADMIN_PASSWORD`, `ARGOS_DB_OWNER_PASSWORD`, `ARGOS_DB_PASSWORD`, `ARGOS_KEYCLOAK_DB_PASSWORD`). Compose les exige même pour le seul service `age`, qui n'en reçoit aucun : sans eux, il refuse la commande et le fichier de clé reste vide. Sur un poste qui n'héberge pas Argos, des valeurs quelconques non vides suffisent.
 
 ```bash
 docker compose run --rm -T --entrypoint age-keygen age > argos-sauvegardes.age-key
@@ -345,10 +345,10 @@ Un volume PostgreSQL créé avant [ADR-0035](../architecture/adr/0035-comptes-et
    ```
 
 5. Créez l'instance neuve, puis restaurez : `docker compose up -d --wait postgres`, puis `sh scripts/restaurer-base.sh <horodatage> /chemin/vers/argos-sauvegardes.age-key`.
-6. Démarrez Keycloak, puis Argos : `docker compose --profile idp-local up -d --wait keycloak`, puis `docker compose --profile idp-local up -d --build`. Au démarrage, Argos applique sous le propriétaire la migration des droits du rôle de connexion (V22).
+6. Démarrez Argos : avec Keycloak fourni, `docker compose --profile idp-local up -d --wait keycloak`, puis `docker compose --profile idp-local up -d --build` ; avec un fournisseur d'identité existant, `docker compose up -d --build`. Au démarrage, Argos applique sous le propriétaire la migration des droits du rôle de connexion (V22).
 7. Connectez-vous : votre mot de passe Keycloak et vos espaces sont ceux d'avant la migration. Supprimez la copie de l'ancien volume une fois l'installation vérifiée (`docker volume rm argos_argos-pgdata-avant-comptes`).
 
-Retour arrière : `docker compose --profile idp-local down`, `docker volume rm argos_argos-pgdata`, recréez `argos_argos-pgdata` et recopiez-y la copie (même commande `docker run`, source et destination inversées), remettez l'ancien `.env` et la version précédente du dépôt (`git checkout <révision>`), puis `docker compose --profile idp-local up -d --build`.
+Retour arrière : `docker compose --profile idp-local down`, `docker volume rm argos_argos-pgdata`, recréez `argos_argos-pgdata` et recopiez-y la copie (même commande `docker run`, source et destination inversées), remettez l'ancien `.env` et la version précédente du dépôt (`git checkout <révision>`), puis, avec Keycloak fourni, `docker compose --profile idp-local up -d --build` ; sinon, `docker compose up -d --build`.
 
 ## Monter de version majeure de PostgreSQL
 
@@ -370,10 +370,10 @@ Commandes en SSH sur le NAS (préfixe `sudo`) ou sur le PC, dans le dossier du d
 
 3. Passez à la nouvelle image : `image: postgres:<nouvelle>` dans `compose.yaml` (version du dépôt qui l'apporte, ou modification locale), puis `docker compose pull postgres`.
 4. Créez l'instance neuve, puis restaurez : `docker compose up -d --wait postgres`, puis `sh scripts/restaurer-base.sh <horodatage> /chemin/vers/argos-sauvegardes.age-key`.
-5. Démarrez Keycloak, puis Argos : `docker compose --profile idp-local up -d --wait keycloak`, puis `docker compose --profile idp-local up -d`.
+5. Démarrez Argos : avec Keycloak fourni, `docker compose --profile idp-local up -d --wait keycloak`, puis `docker compose --profile idp-local up -d` ; avec un fournisseur d'identité existant, `docker compose up -d`.
 6. Vérifiez : connexion avec votre mot de passe Keycloak, espaces et projets retrouvés, `docker compose ps` sans service en échec. Faites une première sauvegarde sous la nouvelle version, puis supprimez la copie (`docker volume rm argos_argos-pgdata-avant-montee`) une fois l'installation vérifiée.
 
-Retour arrière : `docker compose --profile idp-local down`, `docker volume rm argos_argos-pgdata`, recréez `argos_argos-pgdata` et recopiez-y la copie (même commande `docker run`, source et destination inversées), remettez `image: postgres:<ancienne>`, puis `docker compose --profile idp-local up -d`.
+Retour arrière : `docker compose --profile idp-local down`, `docker volume rm argos_argos-pgdata`, recréez `argos_argos-pgdata` et recopiez-y la copie (même commande `docker run`, source et destination inversées), remettez `image: postgres:<ancienne>`, puis, avec Keycloak fourni, `docker compose --profile idp-local up -d` ; sinon, `docker compose up -d`.
 
 L'exercice R-6c de [`recette-poste.md`](recette-poste.md) rejoue cette procédure sur une pile isolée.
 
@@ -418,7 +418,7 @@ Les recettes à dérouler avec cette installation sont dans [`recette-poste.md`]
 
 ## Réglages (`.env`)
 
-[`.env.example`](../../.env.example) liste toutes les variables lues par Argos ou par `compose.yaml`, réglages facultatifs commentés avec leur défaut. Le contrôle [`scripts/verifier-configuration.mjs`](../../scripts/verifier-configuration.mjs), exécuté par l'intégration continue, échoue si une variable lue par le serveur en production n'est pas transmise au conteneur `argos`, manque au modèle, ou si une variable `ARGOS_*` lue par le serveur ou par `compose.yaml` manque aux tableaux ci-dessous.
+[`.env.example`](../../.env.example) liste toutes les variables lues par Argos ou par `compose.yaml`, réglages facultatifs commentés avec leur défaut. Le contrôle [`scripts/verifier-configuration.mjs`](../../scripts/verifier-configuration.mjs), exécuté par l'intégration continue, échoue si une variable lue par le serveur en production n'est pas transmise au conteneur `argos` ou manque au modèle, si une variable interpolée par `compose.yaml` manque au modèle, ou si une variable `ARGOS_*` lue par le serveur ou par `compose.yaml` n'est citée entre accents graves nulle part dans ce guide. Il n'examine pas les tableaux ci-dessous : une variable citée dans la prose seule passe.
 
 ### Base de données
 

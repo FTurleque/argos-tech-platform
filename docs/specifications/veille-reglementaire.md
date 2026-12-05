@@ -113,8 +113,8 @@ Rien n'est diffusé au-delà des experts tant que la fiche n'est pas validée. V
 
 - **Question** : dans quel ordre les contrôles et l'appel à la forge s'enchaînent-ils ?
 - **Type** : diagramme de séquence
-- **Portée** : implémentation de `durcir-autorisations-et-debits`
-- **Exigences** : REG-08, REG-09
+- **Portée** : implémentation de `durcir-autorisations-et-debits` et de `restreindre-rattachement-depots`
+- **Exigences** : REG-08, REG-09, REG-10
 
 ```mermaid
 sequenceDiagram
@@ -135,8 +135,10 @@ sequenceDiagram
         Reg-->>Client: 403 (refus journalisé)
     else état différent de « impact produit »
         Reg-->>Client: 409 IMPACT_PRODUIT_REQUIS
+    else forge dotée d'un jeton et propriétaire du dépôt non admis
+        Reg-->>Client: 400 DEMANDE_NON_ADMISE, aucune requête
     else autorisé
-        Reg->>Forge: état de la demande (jeton du serveur)
+        Reg->>Forge: état de la demande (jeton du serveur s'il est configuré)
         alt 404 forge
             Reg-->>Client: 400 DEMANDE_INTROUVABLE
         else lu ou forge injoignable
@@ -146,7 +148,7 @@ sequenceDiagram
     end
 ```
 
-Le contrôle précède l'appel à la forge et se fait hors de toute transaction ouverte pendant l'appel HTTP ; la transaction finale le refait (l'expertise ou l'état peuvent changer entre-temps).
+Les contrôles de la fiche (REG-09) puis du propriétaire du dépôt de la demande (REG-10) précèdent l'appel à la forge, hors de toute transaction ouverte pendant l'appel HTTP ; la transaction finale refait les contrôles de la fiche (l'expertise ou l'état peuvent changer entre-temps).
 
 ## Critères d'acceptation
 

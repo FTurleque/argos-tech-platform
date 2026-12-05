@@ -77,7 +77,7 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 
 ## Droits d'accès et restrictions
 
-Les signaux de sécurité sont globaux, non rattachés à un espace (ADR-0016, contexte). Leur consultation exige une identité authentifiée (ADR-0008). L'état des sources est destiné au rôle `OPS` (arc42 §8.1) [PROPOSITION].
+Les signaux de sécurité sont globaux, non rattachés à un espace (ADR-0016, contexte). Leur consultation exige une identité authentifiée (ADR-0008). L'état des sources, leurs avis en échec, leurs événements et le lancement d'une synchronisation (`/api/v1/ops/sources`) sont réservés à l'administrateur plateforme (arc42 §8.1, `SourceOperationsResource`) ; il n'existe pas de rôle d'exploitation distinct [EXISTANT].
 
 ## Effets de bord observables
 

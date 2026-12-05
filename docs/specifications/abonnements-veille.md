@@ -21,7 +21,7 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 | Acteur | Interaction | Statut |
 |---|---|---|
 | Utilisateur (développeur) | hérite du socle ; crée sa veille personnelle | [PROPOSITION] — baseline v2.4 §4 |
-| Administrateur d'espace (`WORKSPACE_ADMIN`) | seul à créer un abonnement `TEAM` (ABO-06) ; seul à le suspendre, le réactiver ou le supprimer (ABO-07, ABO-08) | [DÉCISION] — Q-5, 2026-11-16 ; gestion de l'état : [PROPOSITION] P-8 du changement `automatiser-chaine-veille` |
+| Administrateur d'espace (rôle `ADMINISTRATEUR`) | seul à créer un abonnement `TEAM` (ABO-06) ; seul à le suspendre, le réactiver ou le supprimer (ABO-07, ABO-08) | [DÉCISION] — Q-5, 2026-11-16 ; gestion de l'état : [PROPOSITION] P-8 du changement `automatiser-chaine-veille` |
 
 ## Périmètre et exclusions
 
@@ -60,7 +60,7 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 
 ## Droits d'accès et restrictions
 
-La règle centrale de la capacité est une restriction : la veille est un **filtre de pertinence** appliqué à l'intérieur du périmètre autorisé, jamais une source d'autorisation (arc42 §5.4, §8.2). L'autorisation reste déterminée par RBAC + RLS (ADR-0016) et par les rôles `USER`, `PROJECT_MANAGER`, `WORKSPACE_ADMIN`, `PLATFORM_ADMIN`, `OPS` (arc42 §8.1).
+La règle centrale de la capacité est une restriction : la veille est un **filtre de pertinence** appliqué à l'intérieur du périmètre autorisé, jamais une source d'autorisation (arc42 §5.4, §8.2). L'autorisation reste déterminée par RBAC + RLS (ADR-0016) et par les rôles d'espace `LECTEUR`, `CONTRIBUTEUR`, `ADMINISTRATEUR` ; l'administrateur plateforme est un attribut du compte, sans accès implicite aux espaces (arc42 §8.1, `io.argos.workspace.Role`) [EXISTANT].
 
 ## Effets de bord observables
 
@@ -93,21 +93,20 @@ classDiagram
         dateCreation
         etat
     }
-    class Equipe
+    class Espace
     class Utilisateur
     class Role {
-        USER, PROJECT_MANAGER, WORKSPACE_ADMIN, PLATFORM_ADMIN, OPS
+        LECTEUR, CONTRIBUTEUR, ADMINISTRATEUR
     }
-    class Workspace
 
-    Equipe "1" o-- "0..*" Subscription : socle TEAM
+    Espace "1" o-- "0..*" Subscription : socle TEAM
     Utilisateur "1" o-- "0..*" Subscription : veille PERSONAL
-    Equipe "1" o-- "1..*" Utilisateur : membres
-    Utilisateur "1" -- "1..*" Role : détient, par espace
-    Role "0..*" --> "1" Workspace : s'applique à
+    Espace "0..*" o-- "1..*" Utilisateur : membres
+    Utilisateur "1" -- "0..*" Role : détient, par espace
+    Role "0..*" --> "1" Espace : s'applique à
 ```
 
-Aucune relation ne relie `Subscription` à `Role` ou `Workspace` : c'est la traduction structurelle d'ABO-05. Le propriétaire d'un abonnement est soit une équipe (`TEAM`), soit un utilisateur (`PERSONAL`), jamais les deux. Le terme `Subscription` vient d'arc42 §5.4 ; `Equipe`, `Utilisateur` et `Role` sont des noms de travail. La relation entre équipe et espace n'est pas documentée [QUESTION Q-ABO-2].
+Aucune relation ne relie `Subscription` à `Role` : c'est la traduction structurelle d'ABO-05. Le propriétaire d'un abonnement est soit un espace (`TEAM`), soit un utilisateur (`PERSONAL`), jamais les deux. Une équipe est un espace (ADR-0016, « espace d'équipe »). Le terme `Subscription` vient d'arc42 §5.4 ; `Utilisateur` et `Role` sont des noms de travail. L'administrateur plateforme est un attribut du compte, non un rôle d'espace.
 
 ### DF-ABO-2 — Restitution de la veille d'un utilisateur
 
@@ -184,11 +183,11 @@ Interprétations validées par le porteur du projet le 2026-11-16 [DÉCISION].
 |---|---|---|---|
 | Q-5 (changement) | Qui crée un abonnement `TEAM` ? Peut-on se désabonner d'un `TEAM` obligatoire ? | répondue le 2026-11-16 : seul un administrateur de l'espace crée un abonnement `TEAM` ; un `TEAM` obligatoire ne peut pas être quitté, un `TEAM` facultatif peut l'être [DÉCISION] | Product Owner |
 | Q-ABO-1 | Quelles valeurs pour l'état d'un abonnement ? | levée le 2026-11-19 : actif ou suspendu ; suspendre conserve les critères et arrête les notifications ; la suppression reste distincte [DÉCISION — porteur du projet, 2026-11-19 ; J7] ; voir DF-ABO-3, ABO-07 et ABO-08 du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/design.md) | Product Owner |
-| Q-ABO-2 | Une équipe correspond-elle à un espace (workspace) ? | DF-ABO-1, ABO-03 | architecte |
-| Q-ABO-3 | Un abonnement `PERSONAL` est-il visible d'autres utilisateurs ? | confidentialité | DPO / Product Owner |
+| Q-ABO-2 | Une équipe correspond-elle à un espace (workspace) ? | levée : oui ; abonnements et impacts appartiennent à un « espace d'équipe » (ADR-0016, Accepté) et le propriétaire d'un abonnement `TEAM` est un espace [EXISTANT] | architecte |
+| Q-ABO-3 | Un abonnement `PERSONAL` est-il visible d'autres utilisateurs ? | répondue par le code : non, la politique RLS `subscription_lecture` (V6) le réserve à son propriétaire sous `argos_app` [EXISTANT] ; aucune décision du DPO ou du Product Owner n'est consignée | DPO / Product Owner |
 
 ## Traçabilité
 
-Voir la matrice du changement : [`tasks.md`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md#matrice-de-traçabilité). Les scénarios ABO-01-S1 à ABO-06-S3 sont vérifiés par `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` ; l'invariant INV-D7 par `argos-server/src/test/java/io/argos/architecture/SubscriptionIsolationTest.java`. Dans le code, une équipe est un espace (ADR-0016, « espace d'équipe ») et l'état d'un abonnement vaut `ACTIVE` ou `SUSPENDED` depuis la migration V18 (décision J7 du 2026-11-19, Q-ABO-1 levée) ; le premier choix reste soumis à Q-ABO-2. ABO-07 et ABO-08 : matrice du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité) ; vérifiés le 2026-11-19 par `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` (ABO-07-S1 à S4, ABO-08-S1 à S3, RLS sous `argos_app`), `architecture/SubscriptionIsolationTest.java`, `chain/MigrationV18Test.java` et `argos-ui/tests/abonnements.test.mjs`.
+Voir la matrice du changement : [`tasks.md`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md#matrice-de-traçabilité). Les scénarios ABO-01-S1 à ABO-06-S3 sont vérifiés par `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` ; l'invariant INV-D7 par `argos-server/src/test/java/io/argos/architecture/SubscriptionIsolationTest.java`. Dans le code, une équipe est un espace (ADR-0016, « espace d'équipe ») et l'état d'un abonnement vaut `ACTIVE` ou `SUSPENDED` depuis la migration V18 (décision J7 du 2026-11-19, Q-ABO-1 levée ; Q-ABO-2 levée). ABO-07 et ABO-08 : matrice du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité) ; vérifiés le 2026-11-19 par `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` (ABO-07-S1 à S4, ABO-08-S1 à S3, RLS sous `argos_app`), `architecture/SubscriptionIsolationTest.java`, `chain/MigrationV18Test.java` et `argos-ui/tests/abonnements.test.mjs`.
 
 ABO-09 : `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` (non-membre et membre non administrateur) et `argos-server/src/test/resources/securite/matrice-isolation.tsv`.

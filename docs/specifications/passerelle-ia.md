@@ -7,7 +7,7 @@
 | Changements archivés | [`2026-11-17-encadrer-appels-ia`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/proposal.md) |
 | Changements en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (IAG-06, [PROPOSITION]) |
 | Statut de la capacité | livrée |
-| Composants (arc42 §5) | `ai-gateway` (`io.argos.aigateway`), `audit` (`JournalAppelsIa`), modules appelants `alerting`, `signal.web`, `impact` |
+| Composants (arc42 §5) | `ai-gateway` (`io.argos.aigateway`), `audit` (`JournalAppelsIa`), modules appelants `alerting`, `signal.web`, `impact`, `regintel` |
 
 ## Objectif
 
@@ -20,7 +20,8 @@
 | Module `alerting` | demande le résumé d'un avis public pour une alerte (`ResumeIaPasserelle`, tâche `resume-alerte`) | [EXISTANT] — `ParcoursIaTest` |
 | Module `signal.web` | demande le résumé d'une actualité web à la demande de l'utilisateur (tâche `resume-actualite`) | [EXISTANT] — `ParcoursIaTest` |
 | Module `impact` | demande des suggestions de projets après la corrélation (tâche `analyse-correlation`), désactivé par défaut | [EXISTANT] — `ParcoursIaTest` |
-| Module `regintel` | fiche réglementaire (tâche `fiche-reglementaire`) : prompt publié, appelant à brancher | [PROPOSITION] — `suivre-veille-reglementaire` |
+| Module `impact` | à la tâche quotidienne du radar, demande s'il faut suggérer de passer à `HOLD` une version recommandée arrivée en fin de support (tâche `suggestion-standard`, [radar-standards](radar-standards.md)) | [EXISTANT] — `SuggestionsRadarTest` |
+| Module `regintel` | à la collecte réglementaire, propose le domaine d'un texte officiel que les règles ne rattachent pas (tâche `domaine-reglementaire`) et le résumé et la date d'effet d'une fiche (tâche `fiche-reglementaire`) | [EXISTANT] — `VeilleReglementaireTest` |
 | Exploitant (porteur du projet) | fixe le plafond, les quotas et le modèle par tâche ; active Ollama (profil `ia`) | [DÉCISION] — Q-1 à Q-3, répondues le 2026-11-16 |
 | Fournisseur de modèles (Ollama local) | exécute les requêtes sur le NAS | [DÉCISION] — ADR-0029 (Accepté) |
 
@@ -37,7 +38,7 @@ Exclus :
 
 ## Préconditions et déclencheurs
 
-[EXISTANT] Aucune clé d'API. L'IA est désactivée par défaut (`argos.ia.active=false`, variable `ARGOS_IA_ACTIVE`), comme le service `ollama` de `compose.yaml` (profil `ia`) ; activée, elle appelle `argos.ia.ollama.url` (variable `ARGOS_OLLAMA_URL`, défaut `http://localhost:11434` ; `http://ollama:11434` dans `compose.yaml`). Désactivée, aucune demande n'est tracée ni comptée. Activée sans Ollama joignable, chaque demande est refusée comme indisponible et tracée, sa réservation de quota est rendue, et Argos fonctionne en mode déterministe. Déclencheurs : création d'une alerte immédiate, `POST /api/v1/veille-web/actualites/{id}/resume-ia`, corrélation d'un signal (si `argos.ia.analyse-correlation.active=true`).
+[EXISTANT] Aucune clé d'API. L'IA est désactivée par défaut (`argos.ia.active=false`, variable `ARGOS_IA_ACTIVE`), comme le service `ollama` de `compose.yaml` (profil `ia`) ; activée, elle appelle `argos.ia.ollama.url` (variable `ARGOS_OLLAMA_URL`, défaut `http://localhost:11434` ; `http://ollama:11434` dans `compose.yaml`). Désactivée, aucune demande n'est tracée ni comptée. Activée sans Ollama joignable, chaque demande est refusée comme indisponible et tracée, sa réservation de quota est rendue, et Argos fonctionne en mode déterministe. Déclencheurs : création d'une alerte immédiate, `POST /api/v1/veille-web/actualites/{id}/resume-ia`, corrélation d'un signal (si `argos.ia.analyse-correlation.active=true`), préparation des fiches à la collecte réglementaire, tâche quotidienne du radar.
 
 ## Entrées, sorties et validations
 
@@ -116,7 +117,7 @@ Scénarios IAG-01-S1 à IAG-05-S1 du changement ; QS-08, QS-09, QS-15. Preuves :
 
 ## Écarts constatés
 
-- Le mode dégradé, la mention et les sources sont vérifiés par l'API REST et des tests unitaires de l'IHM ; aucun test de navigateur ni de modèle réel n'est exécuté.
+- Le mode dégradé, la mention et les sources sont vérifiés par l'API REST et des tests unitaires de l'IHM. Les parcours Playwright vérifient la mention « produit par l'IA » d'une fiche réglementaire, sur des données préparées, dans les quatre mises en page du portail (`e2e/tests/veille.spec.ts`) et dans la mise en page « gazette » du client desktop (`e2e/desktop/affichage.spec.ts`) ; aucun test n'appelle un modèle réel.
 - Par MCP, un résumé de fiche venu du modèle porte la mention (`mentionIa`) et le texte officiel sur lequel il s'appuie (`sourcesResumeIa`) dans `get_regulatory_changes` (`mcp/ReglementaireMcpTest#iag05S1ResumeIaParMcpPorteLaMentionEtSesSources`).
 - La justification d'une suggestion de standard rédigée par le modèle, une fois la suggestion acceptée par un administrateur, devient la justification de l'entrée du référentiel (`catalog/standard/ReferentielEspace#decider`) : `get_technology_standard` et `check_dependency` la restituent sans la mention « produit par l'IA » ni ses sources (IAG-05).
 - Les suggestions de l'analyse complémentaire de la corrélation ne sont restituées ni par l'API ni par l'IHM, et ne portent pas la mention IAG-05 : activée, l'analyse consomme les quotas des espaces sans résultat visible. Ses appels se font à la suite, un par espace, dans le fil de la corrélation, chacun borné par `argos.ia.delai`.
