@@ -23,6 +23,10 @@ import {
   type Jetons,
 } from './oidc.ts'
 
+/** Message affiché quand le portail est ouvert dans un contexte non sécurisé (ACC-16). */
+export const MESSAGE_ADRESSE_NON_SECURISEE =
+  'Connexion impossible depuis une adresse non sécurisée. Ouvrez le portail à son adresse https:// (ou depuis la machine qui héberge Argos).'
+
 /** États présentés par l'IHM. */
 export type EtatSession =
   | 'ANONYME'
@@ -116,6 +120,12 @@ export class GestionnaireSession {
   async seConnecter(retour: string): Promise<string | null> {
     const tentative = ++this.#tentative
     const caduque = (): boolean => tentative !== this.#tentative
+    // Hors contexte sécurisé (page HTTP hors de l'hôte), le navigateur ne fournit pas crypto.subtle,
+    // requis par le défi PKCE : aucune requête ne part vers le fournisseur (ACC-16-S1).
+    if (!this.#crypto?.subtle) {
+      this.#changer('ERREUR', MESSAGE_ADRESSE_NON_SECURISEE)
+      return null
+    }
     this.#changer('CONNEXION_EN_COURS', null)
     let demande: DemandeAutorisation
     let url: string
