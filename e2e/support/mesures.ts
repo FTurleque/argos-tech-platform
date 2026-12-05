@@ -1,13 +1,27 @@
-// Mesures d'accessibilité exécutées dans la page (page.evaluate) : contraste de chaque texte rendu d'une
-// zone sur son fond effectif (RGAA 3.2, WCAG 1.4.3) et état de l'élément qui a le focus, avec le
-// contraste de son contour (RGAA 3.3, 10.7, WCAG 1.4.11, 2.4.7). La zone est désignée par un sélecteur CSS
-// (MISE_EN_PAGE pour la mise en page de la veille). Partagées par le banc d'essai
+// Mesures d'accessibilité : contraste de chaque texte rendu d'une zone sur son fond effectif (RGAA 3.2,
+// WCAG 1.4.3) et état de l'élément qui a le focus, avec le contraste de son contour (RGAA 3.3, 10.7,
+// WCAG 1.4.11, 2.4.7). La zone est désignée par un sélecteur CSS (MISE_EN_PAGE pour la mise en page de la
+// veille). La page relève les styles calculés (fonctions « relever… », autonomes : sérialisées et exécutées
+// dans le navigateur) ; les couleurs se calculent dans Node. Partagées par le banc d'essai
 // (accessibilite/mises-en-page.spec.ts), les parcours sur la veille réelle (tests/veille.spec.ts) et l'audit des
-// écrans (support/audit-accessibilite.ts). Chaque fonction est autonome : elle est sérialisée et exécutée dans le
-// navigateur.
+// écrans (support/audit-accessibilite.ts).
+import type { Page } from '@playwright/test'
 
 /** Sélecteur de la mise en page de la veille. */
 export const MISE_EN_PAGE = '[data-mise-en-page]'
+
+/** Longueur, en caractères, des textes et des noms rapportés par les mesures. */
+export const LONGUEUR_NOM_MAX = 50
+
+/** Seuils de contraste d'un texte (WCAG 1.4.3). */
+const RAPPORT_TEXTE = 4.5
+const RAPPORT_GRAND_TEXTE = 3
+/** Corps, en pixels, à partir duquel un texte est grand : courant, ou gras. */
+const GRAND_CORPS = 24
+const GRAND_CORPS_GRAS = 18.66
+const GRAISSE_GRASSE = 700
+/** Surface, en pixels carrés, sous laquelle un texte n'est pas rendu à l'écran. */
+const SURFACE_RENDUE_MIN = 4
 
 /** Mesure de contraste d'un texte rendu. */
 export interface MesureContraste {
@@ -15,76 +29,6 @@ export interface MesureContraste {
   rapport: number
   seuil: number
   decoratif: boolean
-}
-
-/** Contraste de tout texte visible de la zone désignée par `selecteur`, sur son fond effectif. */
-export function mesurerContrastes(selecteur: string): MesureContraste[] {
-  type Rgba = [number, number, number, number]
-  const lire = (couleur: string): Rgba => {
-    const correspondance = couleur.match(/rgba?\(([^)]+)\)/)
-    if (!correspondance) return [0, 0, 0, 0]
-    const composantes = correspondance[1].split(/[\s,/]+/).filter(Boolean).map(Number)
-    return [composantes[0], composantes[1], composantes[2], composantes.length > 3 ? composantes[3] : 1]
-  }
-  const fusion = (dessus: Rgba, dessous: Rgba): Rgba => {
-    const opacite = dessus[3] + dessous[3] * (1 - dessus[3])
-    if (opacite === 0) return [0, 0, 0, 0]
-    const canaux = [0, 1, 2].map((canal) => (dessus[canal] * dessus[3] + dessous[canal] * dessous[3] * (1 - dessus[3])) / opacite)
-    return [canaux[0], canaux[1], canaux[2], opacite]
-  }
-  const lum = ([rouge, vert, bleu]: Rgba) => {
-    const lineaire = (valeur: number) => {
-      const proportion = valeur / 255
-      return proportion <= 0.04045 ? proportion / 12.92 : ((proportion + 0.055) / 1.055) ** 2.4
-    }
-    return 0.2126 * lineaire(rouge) + 0.7152 * lineaire(vert) + 0.0722 * lineaire(bleu)
-  }
-  const rapport = (premiere: Rgba, seconde: Rgba) => {
-    const [claire, sombre] = [lum(premiere), lum(seconde)].sort((gauche, droite) => droite - gauche)
-    return (claire + 0.05) / (sombre + 0.05)
-  }
-  const fond = (depart: Element | null): Rgba => {
-    const couches: Rgba[] = []
-    for (let ancetre = depart; ancetre; ancetre = ancetre.parentElement) {
-      const couleur = lire(getComputedStyle(ancetre).backgroundColor)
-      if (couleur[3] > 0) couches.push(couleur)
-      if (couleur[3] >= 1) break
-    }
-    return couches.reduceRight<Rgba>((dessous, dessus) => fusion(dessus, dessous), [255, 255, 255, 1])
-  }
-  // Opacité héritée, qui atténue le texte sur son fond. Un composant inactif est exempté (WCAG 1.4.3).
-  const opacite = (depart: Element): number => {
-    if (depart.closest(':disabled, [aria-disabled="true"]')) return 1
-    let produit = 1
-    for (let ancetre: Element | null = depart; ancetre; ancetre = ancetre.parentElement) {
-      produit *= Number(getComputedStyle(ancetre).opacity)
-    }
-    return produit
-  }
-  const racine = document.querySelector(selecteur)
-  if (!racine) throw new Error(`zone introuvable : ${selecteur}`)
-  const mesures: { texte: string; rapport: number; seuil: number; decoratif: boolean }[] = []
-  const marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT)
-  for (let noeud = marcheur.nextNode(); noeud; noeud = marcheur.nextNode()) {
-    const texte = noeud.textContent?.trim()
-    const parent = noeud.parentElement
-    if (!texte || !parent) continue
-    const cadre = parent.getBoundingClientRect()
-    const style = getComputedStyle(parent)
-    if (cadre.width * cadre.height < 4 || style.visibility === 'hidden' || style.display === 'none') continue
-    const taille = parseFloat(style.fontSize)
-    const gras = Number(style.fontWeight) >= 700
-    const seuil = taille >= 24 || (gras && taille >= 18.66) ? 3 : 4.5
-    const [rouge, vert, bleu, alpha] = lire(style.color)
-    const couleur = fusion([rouge, vert, bleu, alpha * opacite(parent)], fond(parent))
-    mesures.push({
-      texte: texte.slice(0, 50),
-      rapport: Math.floor(rapport(couleur, fond(parent)) * 100) / 100,
-      seuil,
-      decoratif: !!parent.closest('[aria-hidden="true"]'),
-    })
-  }
-  return mesures
 }
 
 /** Élément qui a le focus : position par rapport à la zone, lien visé, nom et contour de focus. */
@@ -100,45 +44,133 @@ export interface EtatFocus {
   contraste: number
 }
 
-/** État de l'élément qui a le focus, ou null si le focus est sur le corps du document. */
-export function etatFocus(selecteur: string): EtatFocus | null {
-  const element = document.activeElement as HTMLElement | null
-  if (!element || element === document.body) return null
-  const style = getComputedStyle(element)
-  const lire = (couleur: string): number[] => {
-    const correspondance = couleur.match(/rgba?\(([^)]+)\)/)
-    if (!correspondance) return [0, 0, 0, 0]
-    const composantes = correspondance[1].split(/[\s,/]+/).filter(Boolean).map(Number)
-    return [composantes[0], composantes[1], composantes[2], composantes.length > 3 ? composantes[3] : 1]
+type Rgba = [number, number, number, number]
+
+const BLANC: Rgba = [255, 255, 255, 1]
+
+function lireCouleur(couleur: string): Rgba {
+  const correspondance = couleur.match(/rgba?\(([^)]+)\)/)
+  if (!correspondance) return [0, 0, 0, 0]
+  const composantes = correspondance[1].split(/[\s,/]+/).filter(Boolean).map(Number)
+  return [composantes[0], composantes[1], composantes[2], composantes.length > 3 ? composantes[3] : 1]
+}
+
+/** Couleur obtenue en posant `dessus` sur `dessous`. */
+function superposer(dessus: Rgba, dessous: Rgba): Rgba {
+  const opacite = dessus[3] + dessous[3] * (1 - dessus[3])
+  if (opacite === 0) return [0, 0, 0, 0]
+  const canaux = [0, 1, 2].map((canal) => (dessus[canal] * dessus[3] + dessous[canal] * dessous[3] * (1 - dessus[3])) / opacite)
+  return [canaux[0], canaux[1], canaux[2], opacite]
+}
+
+/** Fond effectif : fonds de l'élément puis de ses ancêtres, jusqu'au premier opaque, sur le blanc de la page. */
+function fondEffectif(fonds: string[]): Rgba {
+  const couches = fonds.map(lireCouleur)
+  const opaque = couches.findIndex((couche) => couche[3] >= 1)
+  const visibles = opaque === -1 ? couches : couches.slice(0, opaque + 1)
+  return visibles.reduceRight<Rgba>((dessous, dessus) => superposer(dessus, dessous), BLANC)
+}
+
+/** Luminance relative WCAG. */
+function luminance([rouge, vert, bleu]: Rgba): number {
+  const lineaire = (valeur: number) => {
+    const proportion = valeur / 255
+    return proportion <= 0.04045 ? proportion / 12.92 : ((proportion + 0.055) / 1.055) ** 2.4
   }
-  const fusion = (dessus: number[], dessous: number[]): number[] => {
-    const opacite = dessus[3] + dessous[3] * (1 - dessus[3])
-    if (opacite === 0) return [0, 0, 0, 0]
-    const canaux = [0, 1, 2].map((canal) => (dessus[canal] * dessus[3] + dessous[canal] * dessous[3] * (1 - dessus[3])) / opacite)
-    return [canaux[0], canaux[1], canaux[2], opacite]
-  }
-  const couches: number[][] = []
-  for (let ancetre: Element | null = element; ancetre; ancetre = ancetre.parentElement) {
-    const couleur = lire(getComputedStyle(ancetre).backgroundColor)
-    if (couleur[3] > 0) couches.push(couleur)
-    if (couleur[3] >= 1) break
-  }
-  const fond = couches.reduceRight((dessous, dessus) => fusion(dessus, dessous), [255, 255, 255, 1])
-  const contour = fusion(lire(style.outlineColor), fond)
-  const lum = (couleur: number[]) => {
-    const lineaire = (valeur: number) => {
-      const proportion = valeur / 255
-      return proportion <= 0.04045 ? proportion / 12.92 : ((proportion + 0.055) / 1.055) ** 2.4
+  return 0.2126 * lineaire(rouge) + 0.7152 * lineaire(vert) + 0.0722 * lineaire(bleu)
+}
+
+function rapport(premiere: Rgba, seconde: Rgba): number {
+  const [claire, sombre] = [luminance(premiere), luminance(seconde)].sort((gauche, droite) => droite - gauche)
+  return (claire + 0.05) / (sombre + 0.05)
+}
+
+/** Dans la page : styles calculés de chaque texte non vide de la zone. */
+function releverTextes(selecteur: string) {
+  const racine = document.querySelector(selecteur)
+  if (!racine) throw new Error(`zone introuvable : ${selecteur}`)
+  const releves = []
+  const marcheur = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT)
+  for (let noeud = marcheur.nextNode(); noeud; noeud = marcheur.nextNode()) {
+    const texte = noeud.textContent?.trim()
+    const parent = noeud.parentElement
+    if (!texte || !parent) continue
+    const fonds: string[] = []
+    let opacite = 1
+    for (let ancetre: Element | null = parent; ancetre; ancetre = ancetre.parentElement) {
+      const styleAncetre = getComputedStyle(ancetre)
+      fonds.push(styleAncetre.backgroundColor)
+      opacite *= Number(styleAncetre.opacity)
     }
-    return 0.2126 * lineaire(couleur[0]) + 0.7152 * lineaire(couleur[1]) + 0.0722 * lineaire(couleur[2])
+    const cadre = parent.getBoundingClientRect()
+    const style = getComputedStyle(parent)
+    releves.push({
+      texte,
+      surface: cadre.width * cadre.height,
+      masque: style.visibility === 'hidden' || style.display === 'none',
+      couleur: style.color,
+      fonds,
+      opacite,
+      inactif: !!parent.closest(':disabled, [aria-disabled="true"]'),
+      corps: parseFloat(style.fontSize),
+      graisse: Number(style.fontWeight),
+      decoratif: !!parent.closest('[aria-hidden="true"]'),
+    })
   }
-  const [clair, sombre] = [lum(contour), lum(fond)].sort((gauche, droite) => droite - gauche)
+  return releves
+}
+
+type ReleveTexte = ReturnType<typeof releverTextes>[number]
+
+function mesurerTexte(releve: ReleveTexte): MesureContraste {
+  const grand = releve.corps >= GRAND_CORPS || (releve.graisse >= GRAISSE_GRASSE && releve.corps >= GRAND_CORPS_GRAS)
+  const fond = fondEffectif(releve.fonds)
+  const [rouge, vert, bleu, alpha] = lireCouleur(releve.couleur)
+  // L'opacité héritée atténue le texte sur son fond ; un composant inactif est exempté (WCAG 1.4.3).
+  const couleur = superposer([rouge, vert, bleu, alpha * (releve.inactif ? 1 : releve.opacite)], fond)
+  return {
+    texte: releve.texte.slice(0, LONGUEUR_NOM_MAX),
+    rapport: Math.floor(rapport(couleur, fond) * 100) / 100,
+    seuil: grand ? RAPPORT_GRAND_TEXTE : RAPPORT_TEXTE,
+    decoratif: releve.decoratif,
+  }
+}
+
+/** Contraste de tout texte visible de la zone désignée par `selecteur`, sur son fond effectif. */
+export async function mesurerContrastes(page: Page, selecteur: string): Promise<MesureContraste[]> {
+  const releves = await page.evaluate(releverTextes, selecteur)
+  return releves.filter((releve) => releve.surface >= SURFACE_RENDUE_MIN && !releve.masque).map(mesurerTexte)
+}
+
+/** Dans la page : styles calculés de l'élément qui a le focus, ou null si le focus est sur le corps du document. */
+function releverFocus(selecteur: string) {
+  const element = document.activeElement
+  if (!element || element === document.body) return null
+  const fonds: string[] = []
+  for (let ancetre: Element | null = element; ancetre; ancetre = ancetre.parentElement) {
+    fonds.push(getComputedStyle(ancetre).backgroundColor)
+  }
+  const style = getComputedStyle(element)
   return {
     dansZone: !!element.closest(selecteur),
     href: element.getAttribute('href'),
-    nom: (element.getAttribute('aria-label') ?? element.textContent ?? '').replace(/\s+/g, ' ').trim().slice(0, 50),
+    nom: element.getAttribute('aria-label') ?? element.textContent ?? '',
     style: style.outlineStyle,
     largeur: parseFloat(style.outlineWidth),
-    contraste: (clair + 0.05) / (sombre + 0.05),
+    contour: style.outlineColor,
+    fonds,
+  }
+}
+
+/** État de l'élément qui a le focus, ou null si le focus est sur le corps du document. */
+export async function etatFocus(page: Page, selecteur: string): Promise<EtatFocus | null> {
+  const releve = await page.evaluate(releverFocus, selecteur)
+  if (!releve) return null
+  const { contour, fonds, nom, ...etat } = releve
+  const fond = fondEffectif(fonds)
+  return {
+    ...etat,
+    nom: nom.replace(/\s+/g, ' ').trim().slice(0, LONGUEUR_NOM_MAX),
+    contraste: rapport(superposer(lireCouleur(contour), fond), fond),
   }
 }
