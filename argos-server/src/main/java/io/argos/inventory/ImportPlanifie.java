@@ -13,7 +13,6 @@ import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
 
-import io.argos.commun.ErreurBase;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.argos.scm.QuotaEpuise;
@@ -83,17 +82,14 @@ public class ImportPlanifie {
         Map<Categorie, Integer> comptes = new EnumMap<>(Categorie.class);
         for (UUID projet : projects.avecDepots()) {
             projetsParcourus++;
-            try {
+            String unite = "import planifié de l'inventaire du projet " + projet;
+            boolean abouti = imprevues.isolerHorsTransaction(LOG, unite, () -> {
                 for (InventoryService.ResultatDepot depot : inventories.importerProjet(projet, quotas).depots()) {
                     comptes.merge(categorie(depot.result().status()), 1, Integer::sum);
                 }
-            } catch (ErreurBase erreur) {
+            });
+            if (!abouti) {
                 enEchec++;
-                LOG.errorf(erreur, "import planifié de l'inventaire du projet %s en échec", projet);
-            } catch (RuntimeException imprevue) {
-                enEchec++;
-                imprevues.retenir(imprevue);
-                LOG.errorf(imprevue, "import planifié de l'inventaire du projet %s interrompu par une erreur imprévue", projet);
             }
         }
         Bilan bilan = new Bilan(projetsParcourus, comptes.getOrDefault(Categorie.IMPORTES, 0),
@@ -111,14 +107,9 @@ public class ImportPlanifie {
     private int relancerRecorrelations(ErreursImprevues imprevues) {
         int relancees = 0;
         for (UUID projet : queries.projetsARecorreler()) {
-            try {
-                store.relancerRecorrelation(projet);
+            String unite = "relance de la recorrélation du projet " + projet;
+            if (imprevues.isolerHorsTransaction(LOG, unite, () -> store.relancerRecorrelation(projet))) {
                 relancees++;
-            } catch (ErreurBase erreur) {
-                LOG.errorf(erreur, "relance de la recorrélation du projet %s en échec", projet);
-            } catch (RuntimeException imprevue) {
-                imprevues.retenir(imprevue);
-                LOG.errorf(imprevue, "relance de la recorrélation du projet %s interrompue par une erreur imprévue", projet);
             }
         }
         return relancees;
