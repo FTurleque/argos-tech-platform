@@ -102,7 +102,7 @@ Ajout d'un champ ; retour arrière par l'image précédente, sans donnée à rep
 
 ### D2 — Résumé du modèle dans un champ balisé distinct
 
-- **Statut** : [DÉCISION — décision du porteur du projet, 2026-12-05] pour le balisage et la troncature du résumé du modèle (Q-1) ; [PROPOSITION] pour la forme du champ.
+- **Statut** : [DÉCISION — décision du porteur du projet, 2026-12-05] pour le balisage et la troncature du résumé du modèle (Q-1) et pour la source de la balise (Q-2) ; [PROPOSITION] pour la forme du champ.
 - **Choix** : un champ `TexteExterne` facultatif `resumeIa`, construit par `BalisageExterne.baliser` avec la source de la fiche, présent seulement quand le résumé vient du modèle ; `resumeValide` ne porte plus que le résumé de l'expert.
 - **Justification** : même traitement que le titre officiel (MCP-05) ; un texte produit à partir d'un texte externe peut en reprendre une consigne (risque R-11).
 - **Alternatives écartées** : passer `resumeValide` en `TexteExterne` pour toutes les fiches — marquerait « non fiable » un résumé rédigé par l'expert ; garder le résumé du modèle aussi dans `resumeValide` — laisserait le texte non balisé dans la sortie.
@@ -112,8 +112,9 @@ Ajout d'un champ ; retour arrière par l'image précédente, sans donnée à rep
 ## Risques
 
 - Un assistant ignore le champ → la mention reste portée par la réponse ; son affichage dépend du client.
-- Un résumé du modèle retouché par l'expert passe à l'origine `EXPERT` (`regintel/ExpertiseFiches`) et sort en texte libre dans `resumeValide`, consigne éventuelle comprise : la relecture humaine (ADR-0030) en porte la responsabilité.
-- `resumeIa.source` reprend la source de la fiche (`JORF`) ; la provenance « modèle » est portée par `mentionIa`, champ voisin [PROPOSITION — forme du champ, D2].
+- Un résumé du modèle retouché par l'expert passe à l'origine `EXPERT` (`regintel/ExpertiseFiches`) et sort en texte libre dans `resumeValide`, consigne éventuelle comprise : la relecture humaine (ADR-0030) en porte la responsabilité ; risque accepté [DÉCISION — décision du porteur du projet, 2026-12-05] (Q-3).
+- `resumeIa.source` reprend la source de la fiche (`JORF`) ; la provenance « modèle » est portée par `mentionIa`, champ voisin [DÉCISION — décision du porteur du projet, 2026-12-05] (Q-2).
+- L'origine du résumé se déduit de la présence de `mentionIa` ; `regintel` n'expose aucune énumération explicite de l'origine [DÉCISION — décision du porteur du projet, 2026-12-05] (Q-4) ; cette énumération reste une piste [PROPOSITION].
 
 ## Écarts code / tests / specs / documentation
 
@@ -134,4 +135,9 @@ Ajout d'un champ ; retour arrière par l'image précédente, sans donnée à rep
 
 ## Questions ouvertes
 
-Aucune. Q-1 de proposal.md est tranchée [DÉCISION — décision du porteur du projet, 2026-12-05] : le résumé du modèle est balisé comme contenu externe et tronqué comme le titre officiel, en plus de la mention IA (MCP-05 modifiée, D2).
+Aucune. Questions tranchées [DÉCISION — décision du porteur du projet, 2026-12-05] :
+
+- Q-1 (proposal.md) : le résumé du modèle est balisé comme contenu externe et tronqué comme le titre officiel, en plus de la mention IA (MCP-05 modifiée, D2).
+- Q-2 : la balise de `resumeIa` porte la source de la fiche (`JORF`), pas une source « IA » ; la mention IA reste dans `mentionIa`.
+- Q-3 : un résumé du modèle retouché par l'expert sort dans `resumeValide`, sans balise ni mention IA ; le risque est accepté (voir Risques).
+- Q-4 : `regintel` n'expose pas d'énumération explicite de l'origine du résumé.
