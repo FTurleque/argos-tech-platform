@@ -7,4 +7,6 @@ const reglages = { notificationsPoste: true, demarrageSession: false, demarrageS
   getSettings: () => Promise.resolve(reglages),
   onSettingsChanged: () => () => {},
   onOpenAlert: () => () => {},
+  setAlertCount: () => Promise.resolve(),
+  notifyAlert: () => Promise.resolve(true),
 }
