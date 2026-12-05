@@ -85,12 +85,12 @@ class AvisImpactantsTest {
 
         assertEquals(avis(1, 4), identifiants(avisImpactants.premiers(ines, espaces, TOUS)));
         assertEquals(avis(1, 2), identifiants(avisImpactants.premiers(ines, espaces, 2)));
-        assertEquals(4, avisImpactants.compterHors(ines, espaces, Set.of()));
-        assertEquals(2, avisImpactants.compterHors(ines, espaces,
+        assertEquals(4, avisImpactants.compter(ines, espaces, Set.of()).horsExclus());
+        assertEquals(new AvisImpactants.Nombres(4, 2), avisImpactants.compter(ines, espaces,
                 Set.of(jeu.avisId(PREFIXE, 1), jeu.avisId(PREFIXE, 3), jeu.avisId(PREFIXE, 7))));
         assertEquals(avis(2, 4), identifiants(avisImpactants.premiers(ines, Set.of(secondEspace), TOUS)));
         assertEquals(List.of(), avisImpactants.premiers(ines, Set.of(), TOUS));
-        assertEquals(0, avisImpactants.compterHors(ines, Set.of(), Set.of()));
+        assertEquals(new AvisImpactants.Nombres(0, 0), avisImpactants.compter(ines, Set.of(), Set.of()));
     }
 
     /** Les lectures examinent au plus une ligne d'impact par couple (espace, avis), quel que soit le nombre de projets. */
@@ -108,9 +108,9 @@ class AvisImpactantsTest {
         Set<UUID> espaces = Set.of(premierEspace, secondEspace);
         int couples = 2 * AVIS;
 
-        assertEquals(AVIS, avisImpactants.compterHors(ines, espaces, Set.of()));
+        assertEquals(AVIS, avisImpactants.compter(ines, espaces, Set.of()).horsExclus());
         long pourLesPremiers = impactsExamines(AvisImpactants.PREMIERS, espaces, (long) TOUS);
-        long pourLeNombre = impactsExamines(AvisImpactants.NOMBRE_HORS_EXCLUS, espaces,
+        long pourLeNombre = impactsExamines(AvisImpactants.NOMBRES, espaces,
                 new Jdbc.Tableau("uuid", Set.of()));
 
         assertTrue(pourLesPremiers <= couples, "impacts examinés pour les premiers avis : " + pourLesPremiers);

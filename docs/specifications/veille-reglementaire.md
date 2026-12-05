@@ -9,7 +9,7 @@
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `reg-intel`, `source-ingestion`, `catalog`, `ai-gateway`, `scm-connector`, `alerting` (arc42 §5.4.3) |
 | Décision | [ADR-0030](../architecture/adr/0030-veille-reglementaire-expert-metier.md) (Accepté), qui remplace ADR-0018 |
-| Changement en cours | [`restreindre-rattachement-depots`](/openspec/changes/restreindre-rattachement-depots/proposal.md) (REG-10, [PROPOSITION]) |
+| Changements en cours | [`restreindre-rattachement-depots`](/openspec/changes/restreindre-rattachement-depots/proposal.md) (REG-10, [PROPOSITION]) ; [`fiabiliser-ma-veille`](/openspec/changes/fiabiliser-ma-veille/proposal.md) (REG-11, [PROPOSITION]) |
 
 ## Objectif
 
