@@ -1,7 +1,9 @@
 package io.argos.conservation;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -16,13 +18,16 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.commun.ErreurBase;
+import io.argos.observabilite.ErreursImprevues;
+import io.argos.testsupport.JournalCapture;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
 
 /**
- * Tâche de purge hors du conteneur (EXP-17-S4, ADR-0041) : ordre des règles, isolement d'une règle en échec,
- * métriques, durée de conservation obligatoire et positive.
+ * Tâche de purge hors du conteneur (EXP-17-S4, EXP-17-S7, ADR-0041, ADR-0049) : ordre des règles, isolement d'une
+ * règle en échec sur panne d'accès aux données comme sur erreur imprévue, métriques, journalisation unique de la pile,
+ * durée de conservation obligatoire et positive.
  */
 class PurgesConservationTest {
 
@@ -74,7 +79,7 @@ class PurgesConservationTest {
     @Test
     void uneRegleEnEchecNEmpechePasLesSuivantes() {
         List<PurgesConservation.Bilan> bilans = purges.executer(MAINTENANT,
-                List.of(new RegleEssai("gamma", false), new RegleEssai("beta", true), new RegleEssai("alpha", false)));
+                List.of(new RegleEssai("gamma", false), new RegleEssai("beta", true), new RegleEssai("alpha", false))).bilans();
 
         assertEquals(List.of("alpha@" + MAINTENANT.minus(Duration.ofDays(10)), "beta@" + MAINTENANT.minus(Duration.ofDays(1)),
                 "gamma@" + MAINTENANT.minus(Duration.ofHours(12))), appels, "règles appliquées dans l'ordre de leurs noms");
@@ -87,15 +92,41 @@ class PurgesConservationTest {
     }
 
     @Test
-    void uneErreurImprevueRemonte() {
+    void uneErreurImprevueNArretePasLesReglesSuivantes() {
+        IllegalStateException defaut = new IllegalStateException("défaut de programmation");
         RegleConservation imprevue = new RegleEssai("alpha", false) {
             @Override
             public long purger(Instant limite) {
-                throw new IllegalArgumentException("défaut de programmation");
+                appels.add("alpha");
+                throw defaut;
             }
         };
-        List<RegleConservation> regles = List.of(imprevue);
-        assertThrows(IllegalArgumentException.class, () -> purges.executer(MAINTENANT, regles));
+
+        try (JournalCapture journal = JournalCapture.demarrer()) {
+            PurgesConservation.Execution execution = purges.executer(MAINTENANT,
+                    List.of(imprevue, new RegleEssai("beta", false)));
+
+            assertEquals(List.of("alpha", "beta@" + MAINTENANT.minus(Duration.ofDays(1))), appels,
+                    "la règle suivante s'exécute après l'erreur imprévue");
+            assertFalse(execution.bilans().get(0).reussie());
+            assertTrue(execution.bilans().get(1).reussie());
+            assertEquals(3.0, registre.get(PurgesConservation.METRIQUE_LIGNES).tag("regle", "beta").counter().count());
+            assertEquals(1.0, registre.get(PurgesConservation.METRIQUE_ECHECS).tag("regle", "alpha").counter().count());
+            assertEquals(List.of(defaut), execution.erreursImprevues());
+            // La capture écrit l'exception jointe à une trace sur sa propre ligne : une seule pile est jointe.
+            assertEquals(1, journal.texte().split("\njava.lang.IllegalStateException", -1).length - 1,
+                    "pile journalisée une seule fois : " + journal.texte());
+            assertSame(defaut, assertThrows(IllegalStateException.class, execution::relancerErreurImprevue));
+            assertTrue(ErreursImprevues.dejaJournalisee(defaut), "erreur relancée signalée comme déjà journalisée");
+        }
+    }
+
+    @Test
+    void sansErreurImprevueLExecutionNeRelanceRien() {
+        PurgesConservation.Execution execution = purges.executer(MAINTENANT, List.of(new RegleEssai("beta", true)));
+
+        assertEquals(List.of(), execution.erreursImprevues());
+        assertDoesNotThrow(execution::relancerErreurImprevue);
     }
 
     @Test
