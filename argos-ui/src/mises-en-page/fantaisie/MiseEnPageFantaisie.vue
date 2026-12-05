@@ -298,7 +298,8 @@ const TEINTES = ['carte', 'menthe', 'jaune', 'rose', 'lavande'] as const
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  /* Trois colonnes au plus (AFF-08) : une colonne mesure au moins le tiers de la largeur, gouttières déduites. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(19rem, calc((100% - 4rem) / 3))), 1fr));
   gap: 1.5rem;
 }
 .cartes > li {

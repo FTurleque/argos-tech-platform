@@ -2,8 +2,8 @@
 
 ## 1. Vignettes
 
-- [ ] 1.1 Trois éléments par ligne au plus dans les quatre mises en page — couvre AFF-08-S1, -S2 — vérification : banc `e2e/accessibilite`
-- [ ] 1.2 Extrait replié sur quatre lignes avec « Lire la suite » — couvre AFF-09-S1, -S2 — vérification : `npm --prefix argos-ui test` et banc
+- [x] 1.1 Trois éléments par ligne au plus dans les quatre mises en page — couvre AFF-08-S1, -S2 — vérification : banc `e2e/accessibilite`
+- [x] 1.2 Extrait replié sur quatre lignes avec « Lire la suite » — couvre AFF-09-S1, -S2 — vérification : `npm --prefix argos-ui test` et banc
 
 ## 2. Navigation
 
@@ -32,10 +32,10 @@
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| AFF-08 | AFF-08-S1 | D1 | 1.1 | banc `e2e/accessibilite` | à écrire |
-| AFF-08 | AFF-08-S2 | D1 | 1.1 | banc `e2e/accessibilite` | à écrire |
-| AFF-09 | AFF-09-S1 | D2 | 1.2 | vitest et banc | à écrire |
-| AFF-09 | AFF-09-S2 | D2 | 1.2 | vitest et banc | à écrire |
+| AFF-08 | AFF-08-S1 | D1 | 1.1 | banc `e2e/accessibilite` | vert (2026-12-05) |
+| AFF-08 | AFF-08-S2 | D1 | 1.1 | banc `e2e/accessibilite` | vert (2026-12-05) |
+| AFF-09 | AFF-09-S1 | D2 | 1.2 | vitest et banc | vert (2026-12-05) |
+| AFF-09 | AFF-09-S2 | D2 | 1.2 | vitest et banc | vert (2026-12-05) |
 | PRF-18 | PRF-18-S1 | D3 | 2.1 | `argos-ui/tests/vues/veille.spec.ts` | à écrire |
 | PRF-18 | PRF-18-S2 | D3 | 2.1 | `argos-ui/tests/vues/veille.spec.ts` | à écrire |
 | ABO-13 | ABO-13-S1 à -S4 | D3 / DC-1 | 2.2 | vitest de la vue « Abonnements » | à écrire |

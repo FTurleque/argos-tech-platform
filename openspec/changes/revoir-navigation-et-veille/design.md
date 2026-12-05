@@ -111,7 +111,7 @@ Le portail suit le serveur ; le client desktop embarque l'IHM et se reconstruit.
 - **Choix** : `ASavoir.vue` replie l'extrait en CSS sur quatre lignes et n'affiche le bouton que si le texte dépasse, mesuré après rendu et à chaque changement de largeur.
 - **Justification** : le texte reste entier dans le document (AFF-02), les quatre mises en page en profitent.
 - **Alternatives écartées** : couper le texte à un nombre de caractères — retire du contenu et ignore la largeur.
-- **Compromis** : la mesure n'existe pas sous jsdom ; l'apparition du bouton se prouve dans un navigateur.
+- **Compromis** : la mesure n’existe pas sous happy-dom ; l’apparition du bouton se prouve dans un navigateur.
 - **ADR** : non.
 
 ### D3 — Routes et pages
@@ -151,8 +151,8 @@ Voir la proposition.
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| AFF-08 | E2E de mise en page | banc `e2e/accessibilite` : éléments par ligne à 320, 1920 et 2560 px | à écrire |
-| AFF-09 | composant et navigateur | vitest (bouton, état annoncé) et banc | à écrire |
+| AFF-08 | E2E de mise en page | banc `e2e/accessibilite` : éléments par ligne de 768 à 2560 px, empilement à 320 et 375 px | vert (2026-12-05) |
+| AFF-09 | composant et navigateur | vitest (bouton, état annoncé) et banc | vert (2026-12-05) |
 | PRF-18, PRF-19, ABO-13, APR-01, APR-02, ART-07 | composant | vitest sur les vues | à écrire |
 | ACC-07-S5, -S6 | unitaire et E2E | `tests/garde.test.mjs`, `e2e/tests/connexion.spec.ts` | à écrire |
 | Version du client | unitaire | `argos-desktop` `node --test` | à écrire |

@@ -262,7 +262,8 @@ const BANDEAUX: Readonly<Record<CodeNature, string>> = {
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  /* Trois colonnes au plus (AFF-08) : une colonne mesure au moins le tiers de la largeur, gouttières déduites. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18rem, calc((100% - 1rem) / 3))), 1fr));
   gap: 1.25rem 0;
   border-top: 3px double var(--encre);
   padding-top: 0.75rem;
