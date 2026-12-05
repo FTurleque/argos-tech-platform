@@ -93,6 +93,8 @@ flowchart LR
     env -->|ARGOS_BIND, ARGOS_PORT| pub["Publication du port d'Argos"]
 ```
 
+Hors de la machine hôte, l'adresse publique d'Argos et l'émetteur public sont des adresses `https://`, servies par le reverse proxy, seul point TLS, sous deux noms distincts sur le port 443 (par exemple `argos.<domaine>` vers le port d'Argos et `auth.<domaine>` vers celui de Keycloak, tous deux liés à `127.0.0.1`) ; pour l'accès par VPN, les deux noms pointent vers l'adresse privée de l'hôte et le certificat Let's Encrypt s'obtient par le défi DNS [DÉCISION — porteur du projet, 2026-12-05 ; `exiger-https-portail-distant` D1, D3, candidate ADR au statut Proposé]. Le navigateur ne fournit `crypto.subtle`, requis par le défi PKCE, que dans un contexte sécurisé : le portail ouvert en HTTP depuis un autre poste ne tente pas la connexion et le signale (ACC-16). L'accès en HTTP n'est pris en charge que depuis l'hôte.
+
 Le royaume Keycloak livré n'est importé qu'une fois ; il est durci avant toute ouverture hors de `127.0.0.1` (force brute, politique de mot de passe, TLS exigé hors réseau privé, adresses de retour exactes). Le client desktop reçoit l'adresse publique d'Argos et l'émetteur public par une variable du poste ou à l'emballage, et les conserve sur le poste. Guide : [`/docs/deploiement/synology-et-pc.md`](/docs/deploiement/synology-et-pc.md#adresses-de-linstance).
 
 Le détail de cette cible au niveau des conteneurs réellement décrits (Ollama facultatif, Keycloak, relais SMTP, sauvegarde, clients desktop et MCP) est D-11 : [`../diagrams/d-11-deploiement-cible.md`](../diagrams/d-11-deploiement-cible.md).

@@ -180,7 +180,7 @@ test('un retour sans demande en cours est refusé', async () => {
   assert.equal(session.etat, 'ERREUR')
 })
 
-const MESSAGE_ADRESSE_NON_SECURISEE = /adresse non sécurisée.*https:\/\//
+const MOTIF_ADRESSE_NON_SECURISEE = /adresse non sécurisée.*https:\/\//
 
 test('ACC-16-S2 : fournisseur injoignable en contexte sécurisé → message du fournisseur, aucune redirection lancée', async () => {
   let lance = false
@@ -195,7 +195,7 @@ test('ACC-16-S2 : fournisseur injoignable en contexte sécurisé → message du 
   assert.equal(session.etat, 'ERREUR')
   assert.equal(lance, false)
   assert.match(session.message, /Fournisseur d’identité injoignable/)
-  assert.doesNotMatch(session.message, MESSAGE_ADRESSE_NON_SECURISEE)
+  assert.doesNotMatch(session.message, MOTIF_ADRESSE_NON_SECURISEE)
 })
 
 test('ACC-16-S1 : sans crypto.subtle (page HTTP hors de l’hôte) → message d’adresse non sécurisée, aucune requête', async () => {
@@ -212,7 +212,7 @@ test('ACC-16-S1 : sans crypto.subtle (page HTTP hors de l’hôte) → message d
   })
   assert.equal(await session.seConnecter('/'), null)
   assert.equal(session.etat, 'ERREUR')
-  assert.match(session.message, MESSAGE_ADRESSE_NON_SECURISEE)
+  assert.match(session.message, MOTIF_ADRESSE_NON_SECURISEE)
   assert.doesNotMatch(session.message, /injoignable/)
   assert.equal(etats.at(-1).message, session.message)
   assert.deepEqual(fournisseurSimule.appels, [])

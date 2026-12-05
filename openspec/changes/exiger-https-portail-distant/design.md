@@ -9,7 +9,7 @@
 - La connexion du portail est menée par le gestionnaire de session de l'IHM (`argos-ui/src/session/gestionnaire.ts`) : lecture de la découverte, tirage du `state` et du vérificateur (`aleatoire`, `getRandomValues`), calcul du défi PKCE (`defiPkce`, `crypto.subtle.digest`), construction de l'adresse d'autorisation ; le tout dans un seul `try`, dont le `catch` affiche « Fournisseur d'identité injoignable. Réessayez plus tard. » [EXISTANT — `gestionnaire.ts:116-140` (`seConnecter`), `oidc.ts:58-68`].
 - La source cryptographique est injectable (`dependances.crypto`, défaut `globalThis.crypto`) : un test peut fournir un objet sans `subtle` [EXISTANT — `gestionnaire.ts:72`, `:96`].
 - Hors contexte sécurisé (page HTTP qui n'est pas `localhost` ni `127.0.0.1`), le navigateur expose `crypto.getRandomValues` mais pas `crypto.subtle` [EXISTANT — AUD-QUA-38, vérifié dans un navigateur ; MDN `Crypto.subtle`]. Le client desktop charge l'IHM par `app://`, déclaré sécurisé [EXISTANT — AUD-QUA-38].
-- Le guide publie Keycloak en HTTP sur `127.0.0.1:8180` et ne décrit qu'une règle de proxy, vers Argos [EXISTANT — `compose.yaml:162`, `/docs/deploiement/synology-et-pc.md:231`]. Keycloak lit son adresse publique dans `KC_HOSTNAME` (= `ARGOS_KEYCLOAK_PUBLIC_URL`) et les en-têtes `X-Forwarded-*` [EXISTANT — `compose.yaml:147` ; `/docs/specifications/comptes-acces.md:203`].
+- Le guide publie Keycloak en HTTP sur `127.0.0.1:8180` et ne décrit qu'une règle de proxy, vers Argos [EXISTANT — `compose.yaml:162`, `/docs/deploiement/synology-et-pc.md:231`]. Keycloak lit son adresse publique dans `KC_HOSTNAME` (= `ARGOS_KEYCLOAK_PUBLIC_URL`) [EXISTANT — `compose.yaml:147`]. Le service `keycloak` de `compose.yaml` n'active pas la lecture des en-têtes `X-Forwarded-*` (`KC_PROXY_HEADERS` absent) ; seul le Keycloak du test du royaume livré tourne avec `--proxy-headers=xforwarded` [EXISTANT — `compose.yaml:137-150` ; `/docs/specifications/comptes-acces.md`, écart ACC-13-S3].
 
 Motivation : proposal.md.
 
@@ -119,7 +119,7 @@ Une installation servie en HTTP aux autres postes ne fonctionnait déjà pas ; e
 ### D3 — Règle de proxy de Keycloak dans le guide
 
 - **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-05 (principe ; forme : Q-1 de la proposition, nom distinct).
-- **Choix** : une seconde règle du proxy inversé de DSM, source `https://<nom de Keycloak>` (nom distinct, par exemple `auth.votre-domaine`, port 443), destination `http://localhost:8180`, en-têtes `X-Forwarded-*` transmis ; Keycloak reste lié à `127.0.0.1` (`ARGOS_KEYCLOAK_BIND`) ; `ARGOS_KEYCLOAK_PUBLIC_URL` et `ARGOS_OIDC_ISSUER_PUBLIC` reprennent cette adresse.
+- **Choix** : une seconde règle du proxy inversé de DSM, source `https://<nom de Keycloak>` (nom distinct, par exemple `auth.votre-domaine`, port 443), destination `http://localhost:8180` ; Keycloak fourni construit ses adresses à partir de `KC_HOSTNAME` et ne lit pas les en-têtes `X-Forwarded-*` (Q-3) ; Keycloak reste lié à `127.0.0.1` (`ARGOS_KEYCLOAK_BIND`) ; `ARGOS_KEYCLOAK_PUBLIC_URL` et `ARGOS_OIDC_ISSUER_PUBLIC` reprennent cette adresse.
 - **Justification** : même point TLS que pour Argos ; aucun port en clair ouvert hors du NAS.
 - **Alternatives écartées** : TLS terminé par Keycloak — second certificat à gérer dans le conteneur ; port distinct du même nom — écarté par le porteur (Q-1).
 - **ADR** : non — couvert par D1.
@@ -137,8 +137,8 @@ Voir proposal.md, « Écarts constatés » (lignes du guide décalées d'une lig
 
 | Exigence | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| ACC-16-S1 | unitaire (IHM) | `argos-ui/tests/session.test.mjs` : source cryptographique sans `subtle` ⇒ message d'adresse non sécurisée, aucun appel de découverte ni de transport | à écrire |
-| ACC-16-S2 | unitaire (IHM) | test existant « fournisseur injoignable » (`session.test.mjs:183`) complété : le message d'adresse non sécurisée n'apparaît pas | à écrire |
+| ACC-16-S1 | unitaire (IHM) | `argos-ui/tests/session.test.mjs` : source cryptographique sans `subtle` ⇒ message d'adresse non sécurisée, aucun appel de découverte ni de transport ; `argos-ui/tests/vues/connexion.spec.ts` : message complet dans l'alerte | existant |
+| ACC-16-S2 | unitaire (IHM) | test « fournisseur injoignable » de `session.test.mjs` complété : le message d'adresse non sécurisée n'apparaît pas | existant |
 | ACC-11-S2 | recette | R-7 jouée depuis un second poste en HTTPS (NAS ou PC), adresses du guide | non réalisée |
 
 ## Documentation durable impactée
@@ -150,4 +150,6 @@ Voir proposal.md, « Écarts constatés » (lignes du guide décalées d'une lig
 
 ## Questions ouvertes
 
-Aucune : Q-1 (nom distinct pour Keycloak) et Q-2 (certificat Let's Encrypt par défi DNS pour l'accès par VPN) sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05] ; elles fixent le texte du guide, pas le code de l'IHM.
+- [QUESTION] Q-3 : derrière le proxy, le Keycloak fourni voit l'adresse du proxy comme adresse source, faute de `KC_PROXY_HEADERS=xforwarded` dans `compose.yaml` ; « SSL requis : Requêtes externes » juge alors l'adresse du proxy, privée, et non celle du poste. Faut-il activer la lecture des en-têtes `X-Forwarded-*` dans `compose.yaml` (hors périmètre de ce changement) ? Destinataire : porteur du projet.
+
+Q-1 (nom distinct pour Keycloak) et Q-2 (certificat Let's Encrypt par défi DNS pour l'accès par VPN) sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05] ; elles fixent le texte du guide, pas le code de l'IHM.
