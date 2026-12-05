@@ -7,7 +7,7 @@
 # dossier temporaire, avec son propre .env (projet Compose « argos-essai-sauvegarde », port 55433) et une paire de clés
 # age d'essai, générée pour l'occasion : la pile réelle n'est pas touchée. Avant tout démarrage, chaque source montée
 # par postgres et age (lue par « docker compose config ») doit exister dans la copie, sans quoi l'essai échoue en la
-# nommant ; un démarrage de PostgreSQL en échec affiche la fin de son journal. Le dossier, ses clés et la pile sont
+# nommant ; un démarrage de PostgreSQL en échec affiche l'état du conteneur et la fin de son journal. Le dossier, ses clés et la pile sont
 # supprimés à la fin. ESSAI_SAUVEGARDES (dossier existant, chemin absolu) accueille le sous-dossier
 # jetable des sauvegardes ailleurs, par exemple sur un système de fichiers qui gère les permissions POSIX ; sans
 # elles, les contrôles de permissions sont signalés comme non vérifiés. Code de sortie non nul si un contrôle échoue.
@@ -204,10 +204,12 @@ sortie_contient() {
 }
 aucun_partiel() { ! ls "$SAUVEGARDES"/*.partiel >/dev/null 2>&1; }
 code_non_nul() { ! "$@"; }
-# « up --wait » en échec ne dit que « unhealthy » : la fin du journal du service en donne la cause.
+# « up --wait » en échec ne dit que « unhealthy » : l'état du conteneur et la fin du journal du service en donnent la
+# cause, même quand le point d'entrée s'arrête sans rien écrire.
 demarrer_postgres() {
   if ! $COMPOSE up -d --wait postgres >/dev/null 2>&1; then
-    echo "ÉCHEC démarrage de PostgreSQL ; fin du journal du service :" >&2
+    echo "ÉCHEC démarrage de PostgreSQL ; état du conteneur et fin du journal du service :" >&2
+    $COMPOSE ps -a postgres >&2 || true
     $COMPOSE logs --no-color --tail "$LIGNES_JOURNAL" postgres >&2 || true
     exit 1
   fi
