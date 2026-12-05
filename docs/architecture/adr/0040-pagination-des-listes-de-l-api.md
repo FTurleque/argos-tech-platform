@@ -13,6 +13,7 @@ rules: false
 - **Remplace** : —
 - **Remplacé par** : —
 - **Précise** : arc42 [§8.10](../arc42/08-concepts-transverses.md#810-performance) (pagination des collections)
+- **Note du 2026-12-05** (suivi) : les exceptions que la décision conserve (recherche, en `page` et `taille` ; alertes, fiches réglementaires et actualités web, en `limite`) valent pour la conséquence « toutes les listes paginées de la même façon » et pour la méthode de validation : la revue de `/q/openapi` les écarte.
 
 ## Contexte
 

@@ -53,6 +53,8 @@ Les seuils mesurables sont détaillés dans `10-exigences-qualite.md` et `../qua
 - avis de sécurité (OSV, NVD, CISA KEV, FIRST EPSS, CERT-FR) et fins de support (endoflife.date) ;
 - inventaire SBOM et activité des dépôts GitHub et GitLab, en lecture seule ;
 - veille réglementaire JORF ;
+- opportunités du profil `artiste` (jeux de données de data.culture.gouv.fr et flux publics) ;
+- annonce des nouvelles versions du client desktop, cherchées sur GitHub Releases ;
 - corrélation, alertes, résumés, recherche et radar des standards ;
 - espaces, rôles et veille personnelle ;
 - résumés par un modèle d’IA local, facultatifs ;
