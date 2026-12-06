@@ -132,15 +132,14 @@ function avisSansTexteReduit() {
     .toString().trim())
 }
 
-async function attendreReprise() {
-  const limite = Date.now() + ATTENTE_REPRISE_MS
-  while (Date.now() < limite) {
-    const restants = avisSansTexteReduit()
-    if (restants === 0) return
-    console.log(`reprise des textes réduits : ${restants} avis restants`)
-    await new Promise((resoudre) => setTimeout(resoudre, INTERVALLE_REPRISE_MS))
-  }
-  throw new Error('textes réduits non repris après 10 minutes')
+/** Attend que chaque avis ait son texte réduit enregistré, relu toutes les INTERVALLE_REPRISE_MS jusqu'à la limite. */
+async function attendreReprise(limite = Date.now() + ATTENTE_REPRISE_MS) {
+  const restants = avisSansTexteReduit()
+  if (restants === 0) return
+  if (Date.now() >= limite) throw new Error('textes réduits non repris après 10 minutes')
+  console.log(`reprise des textes réduits : ${restants} avis restants`)
+  await new Promise((resoudre) => setTimeout(resoudre, INTERVALLE_REPRISE_MS))
+  await attendreReprise(limite)
 }
 
 /** Plan de la lecture du préfixe des fiches (FichesEnBase.premieres) sous le rôle et le contexte de l'experte. */

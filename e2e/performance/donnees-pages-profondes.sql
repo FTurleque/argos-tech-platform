@@ -14,7 +14,7 @@ BEGIN;
 CREATE TEMP TABLE pages_constantes ON COMMIT DROP AS
 SELECT :'espace_fiches'::uuid AS espace, :'auteur'::uuid AS auteur, :fiches AS fiches, 'paie'::text AS domaine,
        'Paie'::text AS libelle, 'PERF-2099-%'::text AS avis, 'JORFTEXT7700'::text AS prefixe_texte, 60 AS sections,
-       date '2026-11-01' AS publication, date '2027-01-01' AS effet;
+       date '2026-11-01' AS publication, date '2027-01-01' AS effet, 'performance'::text AS reference;
 
 CREATE TEMP TABLE pages_resume ON COMMIT DROP AS
 SELECT string_agg(format(E'## Section %1$s : versions concernées\n\n'
@@ -42,7 +42,7 @@ ON CONFLICT DO NOTHING;
 INSERT INTO texte_officiel (id, identifiant, source, nature, nor, titre, date_publication, date_effet, motif_date_effet,
                             archive, collecte_le)
 SELECT md5('perf-texte-' || rang)::uuid, k.prefixe_texte || lpad(rang::text, 8, '0'), 'JORF', 'DECRET', 'PERF2600001D',
-       'Décret de performance ' || rang, k.publication - (rang / 10), k.effet + rang, 'performance', 'performance', now()
+       'Décret de performance ' || rang, k.publication - (rang / 10), k.effet + rang, k.reference, k.reference, now()
 FROM pages_constantes k, generate_series(1, k.fiches) rang
 ON CONFLICT DO NOTHING;
 
@@ -54,7 +54,7 @@ FROM pages_constantes k, generate_series(1, k.fiches) rang
 ON CONFLICT DO NOTHING;
 
 INSERT INTO fiche_domaine (fiche_id, espace_id, domaine, origine, motif)
-SELECT md5('perf-fiche-' || rang)::uuid, k.espace, k.domaine, 'REGLE', 'performance'
+SELECT md5('perf-fiche-' || rang)::uuid, k.espace, k.domaine, 'REGLE', k.reference
 FROM pages_constantes k, generate_series(1, k.fiches) rang
 ON CONFLICT DO NOTHING;
 
