@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
 import io.argos.commun.Conversions;
@@ -20,10 +19,12 @@ import io.argos.execution.SignalEnAttente;
  * s'applique pas à un signal demandé de nouveau depuis sa lecture : il reste échu pour le passage suivant.
  */
 @ApplicationScoped
-public class FileCorrelation {
+public class FileCorrelation extends FileAttente {
 
-    @Inject
-    Jdbc jdbc;
+    public FileCorrelation() {
+        super("UPDATE correlation_attente " + REPORTER, "UPDATE correlation_attente " + MARQUER_ABANDON,
+                "SELECT " + DECOMPTE_PAR_ETAT + " FROM correlation_attente");
+    }
 
     /**
      * Place le signal en file, échu à {@code maintenant}, dans la transaction de l'appelant s'il en a une ; un signal
@@ -62,35 +63,5 @@ public class FileCorrelation {
                 WHERE attente.signal_id = lue.signal_id AND attente.demande_le = lue.demande_le
                 """, Jdbc.parametres(new Jdbc.Tableau("uuid", attentes.stream().map(SignalEnAttente::signalId).toList()),
                 new Jdbc.Tableau("timestamptz", attentes.stream().map(attente -> Conversions.utc(attente.demandeLe())).toList())));
-    }
-
-    /**
-     * Reporte le signal à {@code prochainEssai}, avec son nombre de tentatives et le motif, sauf s'il a été demandé de
-     * nouveau depuis sa lecture.
-     */
-    @Transactional
-    public void reporter(SignalEnAttente attente, int tentatives, Instant prochainEssai, String motif) {
-        jdbc.modifier("""
-                UPDATE correlation_attente SET tentatives = ?, prochain_essai_le = ?, derniere_erreur = ?
-                WHERE signal_id = ? AND demande_le = ?
-                """, Jdbc.parametres(tentatives, Conversions.utc(prochainEssai), Conversions.couper(motif, FileAttente.MOTIF_MAX),
-                attente.signalId(), Conversions.utc(attente.demandeLe())));
-    }
-
-    /**
-     * Marque le signal « corrélation abandonnée » à {@code maintenant}, avec son nombre de tentatives et son dernier
-     * motif, sauf s'il a été demandé de nouveau depuis sa lecture ; renvoie vrai si le signal est marqué.
-     */
-    @Transactional
-    public boolean abandonner(SignalEnAttente attente, int tentatives, Instant maintenant, String motif) {
-        return jdbc.modifier("UPDATE correlation_attente " + FileAttente.MARQUER_ABANDON,
-                FileAttente.abandon(attente, tentatives, maintenant, motif)) == 1;
-    }
-
-    /** Profondeur de la file à {@code maintenant}, par état. */
-    @Transactional
-    public FileAttente.Profondeur profondeur(Instant maintenant) {
-        return jdbc.unique("SELECT " + FileAttente.DECOMPTE_PAR_ETAT + " FROM correlation_attente",
-                FileAttente.decompte(maintenant), FileAttente.Profondeur::lire).orElseThrow();
     }
 }
