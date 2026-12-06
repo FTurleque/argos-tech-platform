@@ -145,8 +145,9 @@ onMounted(() => {
   void chargerOpportunites()
   void chargerRubriques()
   void chargerSources()
-  // Le bloc se remonte aussi quand l'activation change : le focus resté sur un contrôle de la page n'est pas pris.
-  if (document.activeElement === document.body) void viserOpportunite()
+  // Le focus perdu, ou posé à l'arrivée sur le titre de la vue ou la zone de contenu, va à l'opportunité visée. Le bloc se
+  // remonte aussi quand l'activation change : le focus resté sur un contrôle de la page n'est pas pris.
+  if (document.activeElement?.matches('body, main, main h1')) void viserOpportunite()
 })
 watch(opportuniteId, chargerResume, { immediate: true })
 watch(opportuniteId, viserOpportunite)
