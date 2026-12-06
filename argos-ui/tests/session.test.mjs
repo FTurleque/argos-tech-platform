@@ -589,3 +589,40 @@ for (const [issue, statutImpose] of ISSUES_DE_LA_TENTATIVE_REMPLACEE) {
     assert.equal(minuteriesActives(horloge), 1)
   })
 }
+
+for (const [issue, statutImpose] of ISSUES_DE_LA_TENTATIVE_REMPLACEE) {
+  test(`ACC-08-S4 : un échange ${issue} après la déconnexion n’ouvre aucune session`, async () => {
+    const { session, horloge, demandee, liberer } = sessionRetenant('authorization_code')
+    const connexion = session.seConnecter('/alertes')
+    await demandee
+    session.deconnecter()
+    liberer(statutImpose)
+    assert.equal(await connexion, null)
+    assert.equal(session.etat, 'ANONYME')
+    assert.equal(session.jetonAcces(), null)
+    assert.equal(minuteriesActives(horloge), 0)
+  })
+}
+
+test('ACC-08-S4 : une autorisation accordée après la déconnexion n’échange aucun code', async () => {
+  const fournisseurSimule = fournisseur()
+  const autorisation = Promise.withResolvers()
+  const lancee = Promise.withResolvers()
+  const { session } = installer({
+    transport: {
+      ...transportAccorde(fournisseurSimule),
+      lancer: (url) => {
+        lancee.resolve(url)
+        return autorisation.promise
+      },
+    },
+    fetch: fournisseurSimule.fetch,
+  })
+  const connexion = session.seConnecter('/alertes')
+  const url = await lancee.promise
+  session.deconnecter()
+  autorisation.resolve(fournisseurSimule.autoriser(url))
+  assert.equal(await connexion, null)
+  assert.equal(session.etat, 'ANONYME')
+  assert.equal(fournisseurSimule.appels.some((appel) => appel.url.endsWith('/token')), false)
+})

@@ -60,7 +60,7 @@ onUnmounted(() => desabonner())
             : 'Non disponible sur ce système.' }}
         </span>
       </p>
-      <p v-if="erreur" class="status status-down">{{ erreur }}</p>
+      <p v-if="erreur" class="status status-down" role="alert">{{ erreur }}</p>
     </form>
   </section>
 </template>

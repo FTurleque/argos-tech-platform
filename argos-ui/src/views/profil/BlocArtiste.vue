@@ -48,7 +48,9 @@ const erreurOpportunites = ref('')
 const resume = ref<ResumeOpportunite | undefined>(undefined)
 const erreurResume = ref('')
 const sources = ref<SourceProfil[]>([])
-const rubriques = ref<RubriqueVeille[]>([])
+/** `undefined` tant que les rubriques de la veille ne sont pas lues. */
+const rubriques = ref<RubriqueVeille[] | undefined>(undefined)
+const erreurRubriques = ref('')
 const titreOpportunite = ref<HTMLElement | null>(null)
 const annulation = new AbortController()
 const lectureOpportunites = suiteDeLectures()
@@ -94,8 +96,13 @@ async function chargerSuivis(): Promise<void> {
 
 async function chargerRubriques(): Promise<void> {
   const estDerniere = lectureRubriques()
-  const lues = await fetchRubriquesVeille(annulation.signal).catch(() => [])
-  if (estDerniere()) rubriques.value = lues
+  erreurRubriques.value = ''
+  try {
+    const lues = await fetchRubriquesVeille(annulation.signal)
+    if (estDerniere()) rubriques.value = lues
+  } catch (error_) {
+    if (estDerniere() && !annulation.signal.aborted) erreurRubriques.value = messageEchec(error_)
+  }
 }
 
 async function chargerSources(): Promise<void> {
@@ -145,8 +152,9 @@ onMounted(() => {
   void chargerOpportunites()
   void chargerRubriques()
   void chargerSources()
-  // Le bloc se remonte aussi quand l'activation change : le focus resté sur un contrôle de la page n'est pas pris.
-  if (document.activeElement === document.body) void viserOpportunite()
+  // Le focus perdu, ou posé à l'arrivée sur le titre de la vue ou la zone de contenu, va à l'opportunité visée. Le bloc se
+  // remonte aussi quand l'activation change : le focus resté sur un contrôle de la page n'est pas pris.
+  if (document.activeElement?.matches('body, main, main h1')) void viserOpportunite()
 })
 watch(opportuniteId, chargerResume, { immediate: true })
 watch(opportuniteId, viserOpportunite)
@@ -248,8 +256,10 @@ onBeforeUnmount(() => annulation.abort())
 
   <section class="card" aria-labelledby="titre-rubriques">
     <h3 id="titre-rubriques">Rubriques de ma veille</h3>
-    <p v-if="rubriques.length === 0" class="muted">Aucune rubrique.</p>
-    <ul v-else data-liste="rubriques">
+    <p v-if="erreurRubriques" class="status status-down" role="alert" data-erreur="rubriques">{{ erreurRubriques }}</p>
+    <output v-if="!rubriques && !erreurRubriques" class="muted">Chargement des rubriques…</output>
+    <p v-else-if="rubriques?.length === 0" class="muted">Aucune rubrique.</p>
+    <ul v-else-if="rubriques" data-liste="rubriques">
       <li v-for="rubrique in rubriques" :key="`${rubrique.profil}-${rubrique.identifiant}`">
         {{ rubrique.libelle }}<span v-if="rubrique.profil !== PROFIL" class="muted"> ({{ rubrique.profil }})</span>
       </li>

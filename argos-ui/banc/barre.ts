@@ -7,7 +7,10 @@ import '../src/assets/main.css'
 import { ROUTES_IHM } from '../src/router'
 import { etatSession } from '../src/session/session'
 
-const ouverte = new URLSearchParams(window.location.search).get('session') === 'ouverte'
+const session = new URLSearchParams(window.location.search).get('session')
+const ouverte = session === 'ouverte'
+const expiree = session === 'expiree'
+if (expiree) etatSession.etat = 'EXPIREE'
 if (ouverte) {
   etatSession.etat = 'CONNECTE'
   // Administrateur de la plateforme : la barre porte alors toutes ses entrées de portail web.
@@ -23,9 +26,12 @@ if (ouverte) {
 const VueVide = { render: () => creerNoeud('p') }
 const router = createRouter({
   history: createMemoryHistory(),
-  routes: ROUTES_IHM.map((route) => ({ path: route.path, name: route.name, component: VueVide })),
+  // `meta` dit quelles vues sont publiques : le cadre en dépend à l'expiration de la session.
+  routes: ROUTES_IHM.map((route) => ({ path: route.path, name: route.name, meta: route.meta, component: VueVide })),
 })
 
 // La route affichée est celle d'un lien de la barre : l'état « page courante » est audité aussi.
-await router.push(ouverte ? '/veille' : '/connexion')
+// Session expirée : la barre dit l'état sur une vue qui reste affichée, « À propos ».
+const adresses: Record<string, string> = { ouverte: '/veille', expiree: '/a-propos' }
+await router.push(adresses[session ?? ''] ?? '/connexion')
 createApp(App).use(router).mount('#app')
