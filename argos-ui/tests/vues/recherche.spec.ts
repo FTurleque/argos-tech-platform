@@ -1,6 +1,6 @@
 // Recherche et vues enregistrées (RCH-01 à RCH-04).
 import { describe, expect, test } from 'vitest'
-import { appelsVers, attendre, cliquer, erreurApi, monter, retenirReponse, simulerApi, soumettre } from './support'
+import { appelsVers, attendre, cliquer, erreurApi, monter, retenirReponse, simulerApi, soumettre, texte } from './support'
 
 const VUE_ID = '33333333-3333-4333-8333-333333333333'
 
@@ -35,6 +35,51 @@ describe('RechercheView', () => {
     await attendre()
     expect(wrapper.get('.resultat').text()).toContain('gravité non graduée (vecteur CVSS seul)')
     expect(wrapper.get('.resultat').text()).not.toContain('AV:N')
+  })
+})
+
+describe('RechercheView : lecture des vues enregistrées', () => {
+  test('n’annonce pas « Aucune vue enregistrée. » avant la lecture des vues', async () => {
+    simulerApi({ 'GET /api/v1/vues': { corps: [{ id: VUE_ID, nom: 'Java critique', criteres: null, creeLe: '2026-11-01T00:00:00Z' }] } })
+    const liberer = retenirReponse('/api/v1/vues')
+    const { wrapper } = await monter('/recherche')
+
+    expect(wrapper.text()).not.toContain('Aucune vue enregistrée.')
+    expect(texte(wrapper, '#titre-vues ~ output')).toBe('Chargement des vues…')
+
+    await liberer()
+
+    expect(wrapper.get(`a[href="/recherche/vues/${VUE_ID}"]`).text()).toBe('Java critique')
+    expect(wrapper.text()).not.toContain('Chargement des vues…')
+  })
+
+  test('annonce « Aucune vue enregistrée. » quand la lecture n’en rapporte aucune', async () => {
+    simulerApi({ 'GET /api/v1/vues': { corps: [] } })
+    const { wrapper } = await monter('/recherche')
+
+    expect(wrapper.text()).toContain('Aucune vue enregistrée.')
+  })
+
+  test('l’échec de la lecture des vues n’annonce ni vue absente ni chargement', async () => {
+    simulerApi({ 'GET /api/v1/vues': erreurApi(500, 'Vues illisibles.') })
+    const { wrapper } = await monter('/recherche')
+
+    expect(wrapper.text()).not.toContain('Aucune vue enregistrée.')
+    expect(wrapper.text()).not.toContain('Chargement des vues…')
+  })
+
+  test('l’échec d’une suppression laisse la liste des vues affichée', async () => {
+    simulerApi({
+      'GET /api/v1/vues': { corps: [{ id: VUE_ID, nom: 'Java critique', criteres: null, creeLe: '2026-11-01T00:00:00Z' }] },
+      [`DELETE /api/v1/vues/${VUE_ID}`]: erreurApi(409, 'Suppression impossible.'),
+    })
+    const { wrapper } = await monter('/recherche')
+
+    await cliquer(wrapper, 'button[aria-label="Supprimer la vue Java critique"]')
+    await cliquer(wrapper, '.confirmation button')
+
+    expect(wrapper.findAll('[role="alert"]').some((alerte) => alerte.text().includes('Suppression impossible.'))).toBe(true)
+    expect(wrapper.find(`a[href="/recherche/vues/${VUE_ID}"]`).exists()).toBe(true)
   })
 
   test('affiche l’échec de la lecture des vues', async () => {

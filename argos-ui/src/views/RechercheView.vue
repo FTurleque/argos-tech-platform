@@ -58,7 +58,8 @@ const erreur = ref('')
 const annonce = ref('')
 const titreResultats = ref<HTMLElement | null>(null)
 
-const vues = ref<VueEnregistree[]>([])
+/** `undefined` tant que les vues enregistrées ne sont pas lues. */
+const vues = ref<VueEnregistree[] | undefined>(undefined)
 const erreurVues = ref('')
 const vueCourante = ref<VueEnregistree | null>(null)
 const nomVue = ref('')
@@ -457,8 +458,9 @@ onBeforeUnmount(() => chargementCourant?.abort())
     </form>
     <p class="sr-only" role="status" aria-live="polite">{{ annonceVues }}</p>
     <p v-if="erreurVues" class="status status-down" role="alert">{{ erreurVues }}</p>
-    <p v-else-if="vues.length === 0" class="muted">Aucune vue enregistrée.</p>
-    <ul v-else class="vues">
+    <output v-if="!vues && !erreurVues" class="muted">Chargement des vues…</output>
+    <p v-else-if="vues?.length === 0" class="muted">Aucune vue enregistrée.</p>
+    <ul v-else-if="vues" class="vues">
       <li v-for="vue in vues" :key="vue.id">
         <RouterLink :to="`/recherche/vues/${vue.id}`" :aria-current="vue.id === idVue ? 'page' : undefined">
           {{ vue.nom }}
