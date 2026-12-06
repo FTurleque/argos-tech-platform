@@ -252,7 +252,7 @@ class CollecteWebTest {
         UUID saine = ajouterPage("alice", "/saine");
         StubServer.programmer("/fautive", new Stub(200, page("Version 1.1"), Map.of("Content-Type", HTML)));
         StubServer.programmer("/saine", new Stub(200, page("Version 1.1"), Map.of("Content-Type", HTML)));
-        baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '2 minutes' WHERE id = '" + fautive + "'");
+        baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '2 minutes' WHERE id = ?", fautive);
         rendreEchue(saine);
         IllegalArgumentException imprevue = new IllegalArgumentException("détail interne simulé");
         LecteurPage reel = Substitution.reel(lecteurPage);
@@ -294,7 +294,7 @@ class CollecteWebTest {
         UUID enPanne = ajouterPage("alice", "/en-panne");
         UUID saine = ajouterPage("alice", "/saine");
         StubServer.programmer("/saine", new Stub(200, page("Version 1.1"), Map.of("Content-Type", HTML)));
-        baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '2 minutes' WHERE id = '" + enPanne + "'");
+        baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '2 minutes' WHERE id = ?", enPanne);
         rendreEchue(saine);
 
         try (Substitution substitution = Substitution.remplacer(stock, "dataSource",
