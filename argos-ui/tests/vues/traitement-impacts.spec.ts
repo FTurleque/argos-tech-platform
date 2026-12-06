@@ -4,7 +4,6 @@ import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 import {
   appelsVers,
-  attendre,
   cliquer,
   erreurApi,
   monter,
@@ -177,7 +176,6 @@ describe('TraitementImpacts : détail d’un impact', () => {
     expect(wrapper.find('[data-detail-impact]').exists()).toBe(false)
 
     await libererA()
-    await attendre()
 
     expect(wrapper.find('[data-detail-impact]').exists()).toBe(false)
   })
