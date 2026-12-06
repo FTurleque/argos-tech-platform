@@ -152,6 +152,10 @@ test('ACC-08-S3 : renouvellement refusé par le fournisseur, état « session ex
   await expect(page.getByText('Session expirée')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible()
   await expect(page).toHaveURL(/#\/connexion\?retour=\/recherche$/)
+  // Le titre prend le focus et sa description dit l'expiration (RGAA).
+  const titre = page.getByRole('heading', { name: 'Connexion' })
+  await expect(titre).toBeFocused()
+  await expect(titre).toHaveAccessibleDescription(/Session expirée/)
 
   // Reconnexion : retour sur la vue d'origine.
   await page.getByRole('button', { name: 'Se connecter' }).click()

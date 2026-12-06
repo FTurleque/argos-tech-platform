@@ -30,7 +30,7 @@ export interface EtatSessionIhm {
   compteNonCree: boolean
   /** Refus (403) à afficher. */
   refus: string | null
-  /** La session vient de se clore hors expiration : l'écran de connexion prend le focus sur son titre, puis l'abaisse. */
+  /** La session vient de se clore sur l'écran de connexion : il prend le focus sur son titre, puis l'abaisse. */
   fermetureAAnnoncer: boolean
 }
 
@@ -258,8 +258,9 @@ export function installerSession(router: Router): void {
       }
     },
   })
-  // Session expirée pendant l'affichage d'une vue (renouvellement refusé ou réponse 401) : une vue
-  // protégée cède la place à l'écran de connexion, avec l'état « session expirée » (ACC-08-S3, ACC-09-S3).
+  // Session expirée pendant l'affichage d'une vue (renouvellement refusé ou réponse 401) : une vue protégée cède la
+  // place à l'écran de connexion, avec l'état « session expirée » (ACC-08-S3, ACC-09-S3). Une autre vue publique reste
+  // affichée, sans déplacement du focus.
   watch(
     () => etatSession.etat,
     (etat) => {
@@ -267,6 +268,9 @@ export function installerSession(router: Router): void {
       const courante = router.currentRoute.value
       const decision = decisionExpiration({ publique: courante.meta.public === true, chemin: courante.fullPath })
       if (decision.type === 'connexion') void router.push({ name: 'connexion', query: { retour: decision.retour } })
+      else if (courante.name !== 'connexion') return
+      // L'écran de connexion remplace la vue, ou son lien « Continuer » : l'élément qui avait le focus disparaît.
+      etatSession.fermetureAAnnoncer = true
     },
   )
   suivreFermetureSession(router)

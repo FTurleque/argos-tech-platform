@@ -191,6 +191,8 @@ test('ACC-10-S1, S2, S4 : connexion par le navigateur du système et retour sur 
 
   // La personne est connectée dans l'IHM du desktop, sur la vue demandée.
   await expect(fenetre.getByRole('heading', { name: 'Recherche', exact: true })).toBeVisible()
+  // Le titre de la vue ouverte remplace le bouton qui avait le focus (RGAA).
+  await expect(fenetre.getByRole('heading', { name: 'Recherche', exact: true })).toBeFocused()
   await expect(fenetre.getByRole('button', { name: 'Se déconnecter' })).toBeVisible()
   await expect(fenetre).toHaveURL(/^app:\/\/argos\/index\.html#\/recherche$/)
   // Appel API authentifié par le jeton porteur, accepté par le serveur.
