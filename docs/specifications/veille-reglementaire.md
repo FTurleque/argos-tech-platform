@@ -5,11 +5,11 @@
 | Préfixe d'exigences | `REG` |
 | Spec de référence | [`/openspec/specs/veille-reglementaire/spec.md`](/openspec/specs/veille-reglementaire/spec.md) |
 | Changements archivés | [`2026-11-17-suivre-veille-reglementaire`](/openspec/changes/archive/2026-11-17-suivre-veille-reglementaire/proposal.md) |
-| Changements archivés, suite | [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (REG-09) |
+| Changements archivés, suite | [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (REG-09) ; [`fiabiliser-ma-veille`](/openspec/changes/archive/2026-12-06-fiabiliser-ma-veille/proposal.md) (REG-11) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `reg-intel`, `source-ingestion`, `catalog`, `ai-gateway`, `scm-connector`, `alerting` (arc42 §5.4.3) |
 | Décision | [ADR-0030](../architecture/adr/0030-veille-reglementaire-expert-metier.md) (Accepté), qui remplace ADR-0018 |
-| Changements en cours | [`restreindre-rattachement-depots`](/openspec/changes/restreindre-rattachement-depots/proposal.md) (REG-10, [PROPOSITION]) ; [`fiabiliser-ma-veille`](/openspec/changes/fiabiliser-ma-veille/proposal.md) (REG-11, [PROPOSITION]) |
+| Changements en cours | [`restreindre-rattachement-depots`](/openspec/changes/restreindre-rattachement-depots/proposal.md) (REG-10, [PROPOSITION]) |
 
 ## Objectif
 
@@ -70,7 +70,7 @@ Domaines, règles et experts configurés dans l'espace (aucun dictionnaire type 
 | Lien vers une demande d'évolution GitHub ou GitLab | REG-08 | Q-3 | [EXISTANT] — `DemandesEvolution` |
 | La visibilité de la fiche, l'expertise de l'appelant et l'état « impact produit » sont contrôlés avant tout appel à la forge, dans une transaction terminée avant l'appel, puis de nouveau dans la transaction d'écriture ; un appelant non autorisé reçoit la réponse d'une fiche inexistante (non-membre) ou un refus pour rôle insuffisant, sans requête vers la forge ni consommation du quota du jeton du serveur | REG-09 | AUD-SEC-22 ; REG-08 ; ACC-03, ACC-04 | [PROPOSITION] — `durcir-autorisations-et-debits` |
 | L'état d'une demande d'évolution est lu avec le jeton du serveur, comme l'inventaire : quand la forge en est dotée, le propriétaire du dépôt de la demande doit être admis par l'exploitant, sinon 400 `DEMANDE_NON_ADMISE` (attribut `adresse`, propriétaire nommé), fiche inchangée, aucune requête. Ce contrôle suit ceux de REG-09, si bien qu'un appelant non autorisé ne peut pas sonder la liste admise ; une forge sans jeton n'est pas restreinte | REG-10 | AUD-SEC-34 ; INV-15 ; décision Q-4 du porteur du projet, 2026-11-29 | [PROPOSITION — [`restreindre-rattachement-depots`](/openspec/changes/restreindre-rattachement-depots/proposal.md)] |
-| `GET /api/v1/reglementaire/calendrier` rend une page au format commun des listes (`page`, `size` : 50 par défaut, 200 au plus ; `{items, page, size, total}`), dans l'ordre des dates d'effet, de la référence du texte puis de l'identifiant de la fiche, avec dans `total` le nombre exact de fiches validées visibles de la période, compté par la base ; un paramètre de page non entier donne 400 `DONNEE_INVALIDE` | REG-11 | AUD-PER-37 ; ADR-0040 ; rupture de forme acceptée : décision du porteur du projet, 2026-12-05 (Q-3) | [PROPOSITION — [`fiabiliser-ma-veille`](/openspec/changes/fiabiliser-ma-veille/proposal.md)] (`VeilleReglementaireTest`) |
+| `GET /api/v1/reglementaire/calendrier` rend une page au format commun des listes (`page`, `size` : 50 par défaut, 200 au plus ; `{items, page, size, total}`), dans l'ordre des dates d'effet, de la référence du texte puis de l'identifiant de la fiche, avec dans `total` le nombre exact de fiches validées visibles de la période, compté par la base ; un paramètre de page non entier donne 400 `DONNEE_INVALIDE` | REG-11 | AUD-PER-37 ; ADR-0040 ; rupture de forme acceptée : décision du porteur du projet, 2026-12-05 (Q-3) | [PROPOSITION — [`fiabiliser-ma-veille`](/openspec/changes/archive/2026-12-06-fiabiliser-ma-veille/proposal.md)] (`VeilleReglementaireTest`) |
 
 ## Droits d'accès et restrictions
 
