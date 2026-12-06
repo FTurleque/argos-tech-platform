@@ -4,11 +4,12 @@ import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, expect, vi as simulation, type MockInstance } from 'vitest'
 import { effectScope } from 'vue'
 import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import { appelerApi } from '../../src/api/client'
 import App from '../../src/App.vue'
 import { ROUTES_IHM } from '../../src/router'
-import { etatSession, installerSession, seDeconnecter } from '../../src/session/session'
+import { etatSession, installerSession, seConnecter, seDeconnecter } from '../../src/session/session'
 import { brancherPontConnexion, IDENTITE_SERVEUR, repondreFournisseur } from './fournisseur-factice'
-import { attendre, erreurApi, simulerApi, type TableApi } from './support'
+import { attendre, erreurApi, retenirReponse, simulerApi, type ReponseSimulee, type TableApi } from './support'
 
 export const COMPTE = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -78,9 +79,39 @@ export async function repartirDeconnecte(): Promise<MockInstance<typeof window.o
   return finDeSession
 }
 
+/** Application montée, session ouverte sur la vue demandée. */
+export async function ouvrirApplication(vue: string): Promise<{ wrapper: VueWrapper; router: Router }> {
+  const { wrapper, router } = await monterApplication('/a-propos')
+  const destination = await seConnecter(vue)
+  await router.replace(destination ?? '/a-propos')
+  await attendre()
+  return { wrapper, router }
+}
+
+/** Focus placé sur un élément affiché, comme au clavier. */
+export function placerLeFocus(wrapper: VueWrapper, selecteur: string): Element {
+  const element = wrapper.get(selecteur).element as HTMLElement
+  element.focus()
+  expect(document.activeElement).toBe(element)
+  return element
+}
+
+/** Appel de la session ouverte dont la réponse est retenue ; la fonction rendue la délivre. */
+export function appelerEtRetenir(reponse: ReponseSimulee): () => Promise<void> {
+  simulerInstance({ ...LECTURES, 'GET /api/v1/espaces': reponse })
+  const liberer = retenirReponse('/api/v1/espaces')
+  const echec = expect(appelerApi('/api/v1/espaces')).rejects.toThrow()
+  return async () => {
+    await liberer()
+    await echec
+  }
+}
+
 /** Le focus est sur le titre de la vue affichée : les aides techniques l'annoncent (RGAA). */
 export function verifierFocusSurTitre(wrapper: VueWrapper, intitule: string): void {
   const titre = wrapper.get('main h1')
   expect(titre.text()).toBe(intitule)
   expect(document.activeElement).toBe(titre.element)
+  // happy-dom focalise tout élément ; un vrai navigateur ne focalise un titre que s'il porte un `tabindex`.
+  expect(titre.attributes('tabindex')).toBe('-1')
 }
