@@ -4,8 +4,8 @@
 // Premier import : le pont desktop doit exister avant le chargement des modules de l'IHM.
 import './pont-desktop-factice'
 import type { VueWrapper } from '@vue/test-utils'
-import { beforeEach, describe, expect, test } from 'vitest'
-import type { Router } from 'vue-router'
+import { beforeEach, describe, expect, test, vi as simulation } from 'vitest'
+import { createMemoryHistory, createWebHashHistory, type Router, type RouterHistory } from 'vue-router'
 import { appelerApi, fetchMoi } from '../../src/api/client'
 import { etatPoste } from '../../src/contenu/suivi-poste'
 import { etatSession, seConnecter, seDeconnecter } from '../../src/session/session'
@@ -14,8 +14,8 @@ import { EMETTEUR } from './fournisseur-factice'
 import { attendre, cliquer, erreurApi, retenirReponse, soumettre, type ReponseSimulee } from './support'
 
 /** Application montée, session ouverte sur la vue demandée. */
-async function ouvrirApplication(vue: string): Promise<{ wrapper: VueWrapper; router: Router }> {
-  const { wrapper, router } = await monterApplication('/a-propos')
+async function ouvrirApplication(vue: string, historique?: RouterHistory): Promise<{ wrapper: VueWrapper; router: Router }> {
+  const { wrapper, router } = await monterApplication('/a-propos', historique)
   const destination = await seConnecter(vue)
   await router.replace(destination ?? '/a-propos')
   await attendre()
@@ -466,5 +466,202 @@ describe('action aboutie après la fin de la session', () => {
     await liberer()
 
     expect(router.currentRoute.value.fullPath).toBe('/connexion')
+  })
+})
+
+const PROJET_CONSULTE = 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee'
+const VUE_ANCIENNE = `/inventaire/${PROJET_CONSULTE}`
+
+/** Traversée de l'historique : attend la navigation qu'elle provoque, redirection comprise. */
+async function reculer(router: Router): Promise<void> {
+  const arrivee = new Promise<void>((resolve) => {
+    const arreter = router.afterEach(() => {
+      arreter()
+      resolve()
+    })
+  })
+  router.back()
+  await arrivee
+  await attendre()
+}
+
+/** Deux vues protégées dans l'historique : un projet de l'inventaire puis la recherche. */
+async function consulterDeuxVues(historique: RouterHistory = createWebHashHistory()): ReturnType<typeof ouvrirApplication> {
+  const application = await ouvrirApplication(VUE_ANCIENNE, historique)
+  await application.router.push('/recherche')
+  await attendre()
+  return application
+}
+
+/** Adresse saisie dans la barre du navigateur : nouvelle entrée de l'historique, sans état. */
+async function saisirAdresse(adresse: string): Promise<void> {
+  window.history.pushState(null, '', `#${adresse}`)
+  window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
+  await attendre()
+}
+
+describe('historique après la déconnexion', () => {
+  test.each([
+    { historique: 'par « hash », celui de l’application', creer: () => createWebHashHistory() },
+    { historique: 'en mémoire', creer: () => createMemoryHistory() },
+  ])('ACC-08-S4 : le retour arrière ne retient aucune vue du compte déconnecté (historique $historique)', async ({ creer }) => {
+    const { wrapper, router } = await consulterDeuxVues(creer())
+    await seDeconnecterParLeBouton(wrapper)
+
+    await reculer(router)
+
+    expect(router.currentRoute.value.fullPath).toBe('/connexion')
+  })
+
+  test('ACC-08-S4 : après le rechargement du portail sur la connexion, le retour arrière ne retient pas la vue', async () => {
+    const { wrapper } = await consulterDeuxVues()
+    await seDeconnecterParLeBouton(wrapper)
+    wrapper.unmount()
+    const rechargee = await monterApplication('/connexion', createWebHashHistory())
+
+    await reculer(rechargee.router)
+
+    expect(rechargee.router.currentRoute.value.fullPath).toBe('/connexion')
+  })
+})
+
+describe('adresses retenues après la fin d’une session', () => {
+  test('ACC-07-S1 : une adresse saisie après la déconnexion est retenue', async () => {
+    const { wrapper, router } = await consulterDeuxVues()
+    await seDeconnecterParLeBouton(wrapper)
+
+    await saisirAdresse(VUE_ANCIENNE)
+
+    expect(router.currentRoute.value.query).toEqual({ retour: VUE_ANCIENNE })
+  })
+
+  test('ACC-07-S1 : une vue demandée depuis une entrée rendue à la connexion est retenue', async () => {
+    const { wrapper, router } = await consulterDeuxVues()
+    await seDeconnecterParLeBouton(wrapper)
+    await reculer(router)
+
+    await router.push('/veille')
+
+    expect(router.currentRoute.value.query).toEqual({ retour: '/veille' })
+  })
+
+  test('ACC-09-S3 : après une expiration, le retour arrière retient la vue retrouvée', async () => {
+    const { router } = await consulterDeuxVues()
+    await expirerLaSession()
+
+    await reculer(router)
+
+    expect(router.currentRoute.value.query).toEqual({ retour: '/recherche' })
+  })
+
+  test('ACC-09-S3 : la session ouverte après une déconnexion retient de nouveau ses vues', async () => {
+    const { wrapper, router } = await consulterDeuxVues()
+    await seDeconnecterParLeBouton(wrapper)
+    await router.push('/a-propos')
+    await seConnecter('/a-propos')
+    await router.push('/recherche')
+    await expirerLaSession()
+
+    await reculer(router)
+
+    expect(router.currentRoute.value.query).toEqual({ retour: '/recherche' })
+  })
+})
+
+describe('entrées de connexion de l’historique', () => {
+  test('ACC-08-S4 : l’écran « session expirée » retrouvé après la déconnexion ne retient pas sa vue', async () => {
+    const { wrapper, router } = await consulterDeuxVues()
+    await expirerLaSession()
+    // « Se connecter » de l'en-tête : l'entrée de l'expiration reste derrière la connexion.
+    await router.push('/connexion')
+    simulerInstance(LECTURES)
+    await seConnecter('/a-propos')
+    await router.replace('/a-propos')
+    await attendre()
+    await seDeconnecterParLeBouton(wrapper)
+
+    await reculer(router)
+
+    expect(router.currentRoute.value.fullPath).toBe('/connexion')
+  })
+
+  test('ACC-07-S1 : l’adresse ouverte après la déconnexion reste retenue quand on y revient', async () => {
+    const { wrapper, router } = await consulterDeuxVues()
+    await seDeconnecterParLeBouton(wrapper)
+    await saisirAdresse(VUE_ANCIENNE)
+    await router.push('/a-propos')
+
+    await reculer(router)
+
+    expect(router.currentRoute.value.query).toEqual({ retour: VUE_ANCIENNE })
+  })
+
+  test('ACC-08-S4 : la déconnexion depuis l’écran de connexion vaut encore après le rechargement du portail', async () => {
+    const { wrapper, router } = await consulterDeuxVues()
+    await router.push('/connexion')
+    await seDeconnecterParLeBouton(wrapper)
+    wrapper.unmount()
+    const rechargee = await monterApplication('/connexion', createWebHashHistory())
+
+    await reculer(rechargee.router)
+
+    expect(rechargee.router.currentRoute.value.fullPath).toBe('/connexion')
+  })
+})
+
+const ALERTE_NOTIFIEE = 'ffffffff-ffff-4fff-8fff-ffffffffffff'
+
+type ApplicationOuverte = Awaited<ReturnType<typeof ouvrirApplication>>
+
+/** Application ouverte dont la fonction rendue clique sur la notification d'une alerte (pont desktop). */
+async function ouvrirAvecNotification(): Promise<ApplicationOuverte & { cliquerNotification: () => Promise<void> }> {
+  let ouvrirAlerte: (id: string) => void = () => {}
+  simulation.spyOn(window.argosDesktop!, 'onOpenAlert').mockImplementation((rappel) => {
+    ouvrirAlerte = rappel as (id: string) => void
+    return () => {}
+  })
+  const application = await ouvrirApplication('/a-propos')
+  const cliquerNotification = async (): Promise<void> => {
+    ouvrirAlerte(ALERTE_NOTIFIEE)
+    await attendre()
+  }
+  return { ...application, cliquerNotification }
+}
+
+describe('clic sur la notification d’une alerte', () => {
+  test('NOT-02-S1 : session ouverte, l’alerte s’affiche', async () => {
+    const { router, cliquerNotification } = await ouvrirAvecNotification()
+
+    await cliquerNotification()
+
+    expect(router.currentRoute.value.fullPath).toBe(`/alertes/${ALERTE_NOTIFIEE}`)
+  })
+
+  test('ACC-08-S4 : après la déconnexion, la connexion ne retient pas l’alerte du compte déconnecté', async () => {
+    const { wrapper, router, cliquerNotification } = await ouvrirAvecNotification()
+    await seDeconnecterParLeBouton(wrapper)
+
+    await cliquerNotification()
+
+    expect(router.currentRoute.value.fullPath).toBe('/connexion')
+  })
+
+  test('ACC-07-S1 : après la déconnexion, le clic garde l’adresse que la personne a ouverte', async () => {
+    const { wrapper, router, cliquerNotification } = await ouvrirAvecNotification()
+    await seDeconnecterParLeBouton(wrapper)
+    await router.push(VUE_ANCIENNE)
+
+    await cliquerNotification()
+
+    expect(router.currentRoute.value.query).toEqual({ retour: VUE_ANCIENNE })
+  })
+
+  test('ACC-09-S3 : session expirée, la connexion retient l’alerte', async () => {
+    const { router, cliquerNotification } = await ouvrirAvecNotification()
+    await expirerLaSession()
+
+    await cliquerNotification()
+
+    expect(router.currentRoute.value.query).toEqual({ retour: `/alertes/${ALERTE_NOTIFIEE}` })
   })
 })

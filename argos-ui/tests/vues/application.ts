@@ -3,7 +3,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, expect, vi as simulation, type MockInstance } from 'vitest'
 import { effectScope } from 'vue'
-import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import { createMemoryHistory, createRouter, type Router, type RouterHistory } from 'vue-router'
 import App from '../../src/App.vue'
 import { ROUTES_IHM } from '../../src/router'
 import { etatSession, installerSession, seDeconnecter } from '../../src/session/session'
@@ -53,9 +53,12 @@ afterEach(() => {
   suiviDuTest = suivis.run(() => effectScope())!
 })
 
-/** Application montée à l'adresse demandée, sans ouvrir de session. */
-export async function monterApplication(adresse: string): Promise<{ wrapper: VueWrapper; router: Router }> {
-  const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })
+/** Application montée à l'adresse demandée, sans ouvrir de session ; historique en mémoire par défaut. */
+export async function monterApplication(
+  adresse: string,
+  historique: RouterHistory = createMemoryHistory(),
+): Promise<{ wrapper: VueWrapper; router: Router }> {
+  const router = createRouter({ history: historique, routes: [...ROUTES_IHM] })
   suiviDuTest.run(() => installerSession(router))
   await router.push(adresse)
   const wrapper = mount(App, { global: { plugins: [router] }, attachTo: document.body })
