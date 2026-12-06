@@ -71,6 +71,33 @@ describe('focus après une connexion réussie', () => {
     verifierFocusSurTitre(wrapper, intitule)
   })
 
+  test('ART-07-S3 : vers une opportunité, son titre garde le focus qu’il prend à l’arrivée', async () => {
+    const adresse = '/profils/artiste/opportunites/cccccccc-cccc-4ccc-8ccc-cccccccccccc'
+    const { wrapper } = await monterApplication(`/connexion?retour=${adresse}`)
+
+    await seConnecterParLeBouton(wrapper, () => expect(etatSession.compte).not.toBeNull())
+
+    expect(document.activeElement).toBe(wrapper.get('[data-opportunite-en-avant] h3').element)
+  })
+
+  test('une connexion qui n’aboutit pas laisse le focus sur le bouton', async () => {
+    const pont = (window as unknown as { argosDesktop: { autoriserConnexion: () => Promise<null> } }).argosDesktop
+    pont.autoriserConnexion = () => Promise.resolve(null)
+    const { wrapper } = await monterApplication('/connexion?retour=/recherche')
+    const bouton = wrapper.get<HTMLButtonElement>('main button')
+    bouton.element.focus()
+
+    await seConnecterParLeBouton(wrapper, () => expect(etatSession.etat).toBe('ERREUR'))
+
+    expect(document.activeElement).toBe(wrapper.get('main button').element)
+  })
+})
+
+describe('focus pendant la lecture de la vue ouverte', () => {
+  beforeEach(async () => {
+    await repartirDeconnecte()
+  })
+
   test('ACC-10 : tant que la vue ouverte n’a pas de titre, la zone de contenu garde le focus', async () => {
     const signal = '/api/v1/signals/bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb'
     simulerInstance({ ...LECTURES, [`GET ${signal}`]: { statut: 500, corps: { code: 'ERREUR', message: 'Illisible.' } } })
@@ -91,26 +118,5 @@ describe('focus après une connexion réussie', () => {
 
     // La zone de contenu ne reste pas focalisable : un clic dans une zone inerte ne lui rend pas le focus.
     expect(wrapper.get('main').attributes('tabindex')).toBeUndefined()
-  })
-
-  test('ART-07-S3 : vers une opportunité, son titre garde le focus qu’il prend à l’arrivée', async () => {
-    const adresse = '/profils/artiste/opportunites/cccccccc-cccc-4ccc-8ccc-cccccccccccc'
-    const { wrapper } = await monterApplication(`/connexion?retour=${adresse}`)
-
-    await seConnecterParLeBouton(wrapper, () => expect(etatSession.compte).not.toBeNull())
-
-    expect(document.activeElement).toBe(wrapper.get('[data-opportunite-en-avant] h3').element)
-  })
-
-  test('une connexion qui n’aboutit pas laisse le focus sur le bouton', async () => {
-    const pont = (window as unknown as { argosDesktop: { autoriserConnexion: () => Promise<null> } }).argosDesktop
-    pont.autoriserConnexion = () => Promise.resolve(null)
-    const { wrapper } = await monterApplication('/connexion?retour=/recherche')
-    const bouton = wrapper.get<HTMLButtonElement>('main button')
-    bouton.element.focus()
-
-    await seConnecterParLeBouton(wrapper, () => expect(etatSession.etat).toBe('ERREUR'))
-
-    expect(document.activeElement).toBe(wrapper.get('main button').element)
   })
 })
