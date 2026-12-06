@@ -1,5 +1,5 @@
-// Sortie de l'état connecté (ACC-08-S4, ACC-09-S3) : l'application entière, avec son `RouterView` et la garde de
-// `installerSession`, à travers `session.ts` et un fournisseur simulé.
+// Sortie de l'état connecté et refus de compte (ACC-08-S4, ACC-09-S3, ACC-09-S4) : l'application entière, avec son
+// `RouterView` et la garde de `installerSession`, à travers `session.ts` et un fournisseur simulé.
 // Premier import : le pont desktop doit exister avant le chargement des modules de l'IHM.
 import './pont-desktop-factice'
 import type { VueWrapper } from '@vue/test-utils'
@@ -18,6 +18,23 @@ async function ouvrirApplication(vue: string): Promise<{ wrapper: VueWrapper; ro
   await router.replace(destination ?? '/a-propos')
   await attendre()
   return { wrapper, router }
+}
+
+const REFUS_DE_COMPTE = erreurApi(403, 'Sur invitation.', 'INSCRIPTION_SUR_INVITATION')
+
+/** Application montée, session ouverte par une personne sans compte ARGOS : l'écran de refus est affiché. */
+async function ouvrirSurRefusDeCompte(): Promise<{ wrapper: VueWrapper; router: Router }> {
+  simulerInstance({ ...LECTURES, 'GET /api/v1/moi': REFUS_DE_COMPTE })
+  const application = await ouvrirApplication('/veille')
+  expect(application.router.currentRoute.value.name).toBe('compte-non-cree')
+  return application
+}
+
+function placerLeFocus(wrapper: VueWrapper, selecteur: string): Element {
+  const element = wrapper.get(selecteur).element as HTMLElement
+  element.focus()
+  expect(document.activeElement).toBe(element)
+  return element
 }
 
 const seDeconnecterParLeBouton = (wrapper: VueWrapper): Promise<void> => cliquer(wrapper, '.session button')
@@ -87,9 +104,7 @@ describe('déconnexion', () => {
   })
 
   test('ACC-09-S4 : depuis l’écran « aucun compte », la déconnexion ouvre la connexion', async () => {
-    simulerInstance({ ...LECTURES, 'GET /api/v1/moi': erreurApi(403, 'Sur invitation.', 'INSCRIPTION_SUR_INVITATION') })
-    const { wrapper, router } = await ouvrirApplication('/veille')
-    expect(router.currentRoute.value.name).toBe('compte-non-cree')
+    const { wrapper, router } = await ouvrirSurRefusDeCompte()
 
     await cliquer(wrapper, 'main button')
 
@@ -108,8 +123,7 @@ describe('focus après la déconnexion', () => {
   })
 
   test('ACC-08-S4 : le bouton de l’écran « aucun compte » mène aussi le focus au titre de la connexion', async () => {
-    simulerInstance({ ...LECTURES, 'GET /api/v1/moi': erreurApi(403, 'Sur invitation.', 'INSCRIPTION_SUR_INVITATION') })
-    const { wrapper } = await ouvrirApplication('/veille')
+    const { wrapper } = await ouvrirSurRefusDeCompte()
 
     await cliquer(wrapper, 'main button')
 
@@ -168,6 +182,115 @@ describe('session expirée', () => {
     expect(router.currentRoute.value.name).toBe('a-propos')
 
     await router.push('/connexion')
+    await attendre()
+
+    verifierTitreSansFocus(wrapper)
+  })
+})
+
+describe('session expirée sur l’écran « aucun compte »', () => {
+  test('ACC-09-S3 : sur l’écran « aucun compte », la connexion s’ouvre sans vue de retour, son titre au focus', async () => {
+    const { wrapper, router } = await ouvrirSurRefusDeCompte()
+    placerLeFocus(wrapper, 'main button')
+
+    await expirerLaSession()
+
+    expect(router.currentRoute.value.name).toBe('connexion')
+    expect(router.currentRoute.value.query).toEqual({})
+    verifierFocusSurTitreConnexion(wrapper)
+    verifierExpirationDecriteParLeTitre(wrapper)
+  })
+
+  test('après l’écran « aucun compte » expiré, le retour arrière ne le ramène pas', async () => {
+    const { router } = await ouvrirSurRefusDeCompte()
+    await expirerLaSession()
+
+    router.back()
+    await attendre()
+
+    expect(router.currentRoute.value.name).not.toBe('compte-non-cree')
+  })
+})
+
+// « À propos » reste affichée à l'expiration : l'en-tête dit l'état, que l'écran de connexion dit lui-même.
+describe('session expirée sur une vue qui reste affichée', () => {
+  const annonce = (wrapper: VueWrapper): string => wrapper.get('.session output').text()
+
+  test('ACC-09-S3 : le focus du bouton « Se déconnecter » suit le lien « Se connecter », décrit par l’état', async () => {
+    const { wrapper } = await ouvrirApplication('/a-propos')
+    placerLeFocus(wrapper, '.session button')
+
+    await expirerLaSession()
+
+    const lien = wrapper.get('.session a')
+    expect(document.activeElement).toBe(lien.element)
+    expect(lien.text()).toBe('Se connecter')
+    expect(wrapper.get(`#${lien.attributes('aria-describedby')}`).text()).toBe('Session expirée')
+    expect(annonce(wrapper)).toBe('Session expirée')
+  })
+
+  test('ACC-09-S3 : le focus placé ailleurs ne bouge pas, et l’en-tête annonce l’état', async () => {
+    const { wrapper } = await ouvrirApplication('/a-propos')
+    // La zone d'annonce précède son message : les aides techniques n'annoncent que ce qui change dans une zone en place.
+    const zone = wrapper.get('.session output').element
+    expect(annonce(wrapper)).toBe('')
+    const commande = placerLeFocus(wrapper, '[data-action="reessayer"]')
+
+    await expirerLaSession()
+
+    expect(document.activeElement).toBe(commande)
+    expect(wrapper.get('.session output').element).toBe(zone)
+    expect(annonce(wrapper)).toBe('Session expirée')
+  })
+
+  test('l’écran de connexion dit l’expiration sans répétition dans l’en-tête', async () => {
+    const { wrapper, router } = await ouvrirApplication('/a-propos')
+    await expirerLaSession()
+
+    await router.push('/connexion')
+    await attendre()
+
+    expect(annonce(wrapper)).toBe('')
+    expect(wrapper.get('.session a').attributes('aria-describedby')).toBeUndefined()
+  })
+})
+
+describe('refus « sur invitation » en cours de session', () => {
+  const TITRE_REFUS = 'Accès refusé : aucun compte ARGOS'
+
+  /** 403 « inscription sur invitation » reçu alors que la vue est affichée. */
+  async function refuserLeCompte(): Promise<void> {
+    simulerInstance({ ...LECTURES, 'GET /api/v1/moi': REFUS_DE_COMPTE })
+    await expect(fetchMoi()).rejects.toThrow('Sur invitation.')
+    await attendre()
+  }
+
+  // « /compte-non-cree » : l'écran de refus est déjà affiché, la vue n'est pas recréée.
+  test.each(['/veille', '/connexion', '/compte-non-cree'])('ACC-09-S4 : depuis %s, le titre du refus reçoit le focus', async (vue) => {
+    const { wrapper, router } = await ouvrirApplication(vue)
+
+    await refuserLeCompte()
+
+    expect(router.currentRoute.value.name).toBe('compte-non-cree')
+    verifierFocusSurTitre(wrapper, TITRE_REFUS)
+  })
+
+  test('un refus répété ne reprend pas le focus', async () => {
+    const { wrapper } = await ouvrirApplication('/veille')
+    await refuserLeCompte()
+    const commande = placerLeFocus(wrapper, 'main button')
+
+    await refuserLeCompte()
+
+    expect(document.activeElement).toBe(commande)
+  })
+
+  test('le refus reçu à la connexion ne déplace pas le focus, ni à une visite ultérieure', async () => {
+    const { wrapper, router } = await ouvrirSurRefusDeCompte()
+    verifierTitreSansFocus(wrapper)
+    await router.push('/a-propos')
+
+    await router.push('/compte-non-cree')
     await attendre()
 
     verifierTitreSansFocus(wrapper)

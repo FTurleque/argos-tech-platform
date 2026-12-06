@@ -1,6 +1,6 @@
 // Audit d'accessibilité de la barre du haut, dans Chromium (RGAA 4.1.2 critères 3.2, 3.3, 10.7 ; WCAG 1.4.3,
-// 1.4.11, 2.4.7), sur le banc argos-ui/banc/barre.html : cadre réel de l'application, session ouverte puis
-// fermée, sans serveur ARGOS. Texte de chaque élément au repos, au survol et au focus ; bordure des boutons ;
+// 1.4.11, 2.4.7), sur le banc argos-ui/banc/barre.html : cadre réel de l'application, session ouverte, fermée
+// puis expirée, sans serveur ARGOS. Texte de chaque élément au repos, au survol et au focus ; bordure des boutons ;
 // contour de focus au clavier.
 import type { Locator } from '@playwright/test'
 import { SEUILS } from '../../argos-ui/src/mises-en-page/contraste'
@@ -14,6 +14,7 @@ const BARRE = '.topbar'
 const SESSIONS = [
   { session: 'ouverte', commande: 'Se déconnecter', role: 'button', textesMin: 12 },
   { session: 'fermee', commande: 'Se connecter', role: 'link', textesMin: 10 },
+  { session: 'expiree', commande: 'Se connecter', role: 'link', textesMin: 11 },
 ] as const
 
 /** La bordure d'un bouton est tracée et contrastée sur le fond de la barre. */

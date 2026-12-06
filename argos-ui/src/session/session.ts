@@ -1,7 +1,7 @@
 // Branchement de la session OIDC sur le navigateur, le pont desktop, le client REST et l'état
 // réactif de l'IHM (changement connecter-ihm-oidc). La logique est dans gestionnaire.ts et oidc.ts.
-import { reactive, watch } from 'vue'
-import type { Router } from 'vue-router'
+import { reactive, watch, watchPostEffect, type Ref } from 'vue'
+import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
 import { ApiError, apiBaseUrl, configurerAutorisation, fetchMoi, type CompteCourant } from '../api/client'
 import { CODE_COMPTE_NON_CREE, type Refus } from '../api/autorisation'
 import { STATUT_INTERDIT } from '../api/statuts-http'
@@ -20,6 +20,9 @@ const MESSAGE_CONFIGURATION_INDISPONIBLE =
  */
 const CLE_DEMANDE = 'argos.oidc.demande'
 
+/** Écran dont le titre prend le focus quand la session l'affiche à la place d'un autre contenu. */
+export type EcranAnnonce = 'connexion' | 'compte-non-cree'
+
 export interface EtatSessionIhm {
   etat: EtatSession
   message: string | null
@@ -30,8 +33,8 @@ export interface EtatSessionIhm {
   compteNonCree: boolean
   /** Refus (403) à afficher. */
   refus: string | null
-  /** La session vient de se clore sur l'écran de connexion : il prend le focus sur son titre, puis l'abaisse. */
-  fermetureAAnnoncer: boolean
+  /** La session vient d'afficher cet écran : il prend le focus sur son titre, puis abaisse la demande. */
+  ecranAAnnoncer: EcranAnnonce | null
 }
 
 export const etatSession = reactive<EtatSessionIhm>({
@@ -41,7 +44,7 @@ export const etatSession = reactive<EtatSessionIhm>({
   compteVerifie: false,
   compteNonCree: false,
   refus: null,
-  fermetureAAnnoncer: false,
+  ecranAAnnoncer: null,
 })
 
 function adressePage(): string {
@@ -226,6 +229,31 @@ export function oublierRefus(): void {
 }
 
 /**
+ * Porte le focus sur le titre de l'écran quand la session le demande, ce qui l'annonce (RGAA). À appeler à la création de
+ * l'écran ; l'effet vaut aussi pour un écran déjà affiché, que la navigation ne recrée pas.
+ */
+export function focaliserTitreAnnonce(ecran: EcranAnnonce, titre: Ref<HTMLElement | null>): void {
+  watchPostEffect(() => {
+    if (etatSession.ecranAAnnoncer !== ecran || titre.value === null) return
+    titre.value.focus()
+    etatSession.ecranAAnnoncer = null
+  })
+}
+
+/** Ce qui, de la vue affichée, décide de son devenir à l'expiration. */
+function situationDeLaVue(vue: RouteLocationNormalizedLoaded): Parameters<typeof decisionExpiration>[0] {
+  return { publique: vue.meta.public === true, refusDeCompte: vue.name === 'compte-non-cree', chemin: vue.fullPath }
+}
+
+/**
+ * Session expirée sur une vue qui reste affichée : le cadre de l'application le dit (ACC-09-S3). L'écran de connexion
+ * dit cet état lui-même.
+ */
+export function expirationSurPlace(vue: RouteLocationNormalizedLoaded): boolean {
+  return etatSession.etat === 'EXPIREE' && vue.name !== 'connexion' && decisionExpiration(situationDeLaVue(vue)).type === 'afficher'
+}
+
+/**
  * Toute sortie de l'état connecté autre que l'expiration, dont la déconnexion : l'écran de connexion remplace la vue,
  * sans la retenir pour le compte suivant (ACC-08-S4). La navigation est demandée ici, car la garde ne s'exécute qu'à
  * une navigation, et une redirection vers la vue courante n'en est pas une.
@@ -235,42 +263,50 @@ function suivreFermetureSession(router: Router): void {
     () => etatSession.etat,
     (etat, precedent) => {
       if (precedent !== 'CONNECTE' || etat === 'EXPIREE') return
-      etatSession.fermetureAAnnoncer = true
+      etatSession.ecranAAnnoncer = 'connexion'
       // Remplacement : le retour arrière ne ramène pas à la vue quittée.
       void router.replace({ name: 'connexion' })
     },
   )
 }
 
+/** Refus d'un appel à l'API : session expirée (401), compte non créé ou action interdite (403) (ACC-09). */
+function traiterRefus(refus: Refus, router: Router): void {
+  if (refus === 'NON_AUTHENTIFIE') {
+    // L'écran de connexion est ouvert par le suivi de l'état « session expirée » d'installerSession.
+    if (gestionnaire?.etat === 'CONNECTE') gestionnaire.expirer()
+  } else if (refus === 'COMPTE_NON_CREE') {
+    // En cours de session, le refus remplace la vue : son titre est annoncé. La vérification du compte qui suit la
+    // connexion précède l'affichage de la session, et un refus répété ne remplace rien.
+    if (etatSession.compteVerifie && !etatSession.compteNonCree) etatSession.ecranAAnnoncer = 'compte-non-cree'
+    etatSession.compteNonCree = true
+    void router.push({ name: 'compte-non-cree' })
+  } else {
+    etatSession.refus = 'Accès refusé : vos droits ne permettent pas cette action.'
+  }
+}
+
 /** Branche le client REST et la garde des vues sur la session (ACC-07-S1, ACC-09). */
 export function installerSession(router: Router): void {
   configurerAutorisation({
     jeton: () => gestionnaire?.jetonAcces() ?? null,
-    surRefus(refus: Refus) {
-      if (refus === 'NON_AUTHENTIFIE') {
-        // L'écran de connexion est ouvert par le suivi de l'état « session expirée » ci-dessous.
-        if (gestionnaire?.etat === 'CONNECTE') gestionnaire.expirer()
-      } else if (refus === 'COMPTE_NON_CREE') {
-        etatSession.compteNonCree = true
-        void router.push({ name: 'compte-non-cree' })
-      } else {
-        etatSession.refus = 'Accès refusé : vos droits ne permettent pas cette action.'
-      }
-    },
+    surRefus: (refus: Refus) => traiterRefus(refus, router),
   })
-  // Session expirée pendant l'affichage d'une vue (renouvellement refusé ou réponse 401) : une vue protégée cède la
-  // place à l'écran de connexion, avec l'état « session expirée » (ACC-08-S3, ACC-09-S3). Une autre vue publique reste
-  // affichée, sans déplacement du focus.
+  // Session expirée pendant l'affichage d'une vue (renouvellement refusé ou réponse 401) : une vue protégée et l'écran
+  // de refus cèdent la place à l'écran de connexion, avec l'état « session expirée » (ACC-08-S3, ACC-09-S3). Une autre
+  // vue publique reste affichée.
   watch(
     () => etatSession.etat,
     (etat) => {
       if (etat !== 'EXPIREE') return
       const courante = router.currentRoute.value
-      const decision = decisionExpiration({ publique: courante.meta.public === true, chemin: courante.fullPath })
-      if (decision.type === 'connexion') void router.push({ name: 'connexion', query: { retour: decision.retour } })
-      else if (courante.name !== 'connexion') return
+      const decision = decisionExpiration(situationDeLaVue(courante))
+      if (decision.type === 'connexion') {
+        // Un écran quitté sans vue de retour sort aussi de l'historique : le retour arrière ne le ramène pas.
+        void router.push({ name: 'connexion', query: { retour: decision.retour }, replace: decision.retour === undefined })
+      } else if (courante.name !== 'connexion') return
       // L'écran de connexion remplace la vue, ou son lien « Continuer » : l'élément qui avait le focus disparaît.
-      etatSession.fermetureAAnnoncer = true
+      etatSession.ecranAAnnoncer = 'connexion'
     },
   )
   suivreFermetureSession(router)
