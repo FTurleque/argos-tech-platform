@@ -34,4 +34,12 @@ describe('ReglagesPosteView', () => {
     expect(enregistrement).toHaveBeenCalledWith({ notificationsPoste: false })
     expect(wrapper.text()).toContain('Réglage non enregistré.')
   })
+
+  test('annonce le réglage non enregistré comme une alerte', async () => {
+    simulerApi({})
+    const { wrapper } = await monter('/poste')
+    await wrapper.findAll('input[type="checkbox"]')[1].setValue(true)
+    await attendre()
+    expect(wrapper.get('[role="alert"]').text()).toBe('Réglage non enregistré.')
+  })
 })

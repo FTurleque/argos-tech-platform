@@ -157,7 +157,47 @@ describe('ProfilView, profil artiste : suivis', () => {
     expect(wrapper.find('[data-liste="opportunites"]').exists()).toBe(false)
     expect(texte(wrapper, '[data-liste="rubriques"]')).toContain('Résidences')
   })
+})
 
+describe('ProfilView, profil artiste : rubriques de la veille', () => {
+  test('n’annonce pas « Aucune rubrique. » avant la lecture des rubriques', async () => {
+    simulerApi(lectures(SANS_SUIVI, SUIVIS_REQUIS))
+    const liberer = retenirReponse('/api/v1/preferences/rubriques')
+    const { wrapper } = await monter('/profil')
+
+    expect(wrapper.text()).not.toContain('Aucune rubrique.')
+    expect(texte(wrapper, '#titre-rubriques + output')).toBe('Chargement des rubriques…')
+
+    await liberer()
+
+    expect(texte(wrapper, '[data-liste="rubriques"]')).toContain('Résidences')
+    expect(wrapper.text()).not.toContain('Chargement des rubriques…')
+  })
+
+  test('annonce « Aucune rubrique. » quand la lecture n’en rapporte aucune', async () => {
+    simulerApi({ ...lectures(SANS_SUIVI, SUIVIS_REQUIS), 'GET /api/v1/preferences/rubriques': { corps: [] } })
+    const { wrapper } = await monter('/profil')
+
+    expect(texte(wrapper, '#titre-rubriques ~ p')).toBe('Aucune rubrique.')
+  })
+})
+
+describe('ProfilView, profil artiste : échec de lecture des rubriques', () => {
+  test('annonce l’échec sans dire qu’il n’y a aucune rubrique', async () => {
+    simulerApi({
+      ...lectures(SANS_SUIVI, SUIVIS_REQUIS),
+      'GET /api/v1/preferences/rubriques': erreurApi(503, 'Rubriques indisponibles.'),
+    })
+    const { wrapper } = await monter('/profil')
+
+    expect(texte(wrapper, '[data-erreur="rubriques"]')).toContain('Rubriques indisponibles.')
+    expect(wrapper.find('[data-erreur="rubriques"]').attributes('role')).toBe('alert')
+    expect(wrapper.text()).not.toContain('Aucune rubrique.')
+    expect(wrapper.text()).not.toContain('Chargement des rubriques…')
+  })
+})
+
+describe('ProfilView, profil artiste : enregistrement des suivis', () => {
   test('enregistre les suivis choisis puis affiche les opportunités rapprochées', async () => {
     const appels = simulerApi(enregistrementDesSuivis())
     const { wrapper } = await monter('/profil')
