@@ -56,6 +56,29 @@ public interface FichesReglementaires {
     List<Fiche> fiches(UUID compte, Set<UUID> espaces, Optional<String> domaine);
 
     /**
+     * Fiche validée réduite à ce qui la situe dans une liste triée : identifiant, espace et date de publication du
+     * texte.
+     */
+    record FicheDatee(UUID id, UUID espaceId, LocalDate publication) {
+    }
+
+    /**
+     * Au plus {@code nombre} premières fiches validées visibles du compte dans les espaces donnés, des plus récentes aux
+     * plus anciennes publications puis par identifiant croissant (ordre de « Ma veille », PRF-09), lues par la base sans
+     * autre plafond (PRF-10). Aucune fiche en attente ou rejetée n'est renvoyée (PRF-06).
+     */
+    List<FicheDatee> premieres(UUID compte, Set<UUID> espaces, long nombre);
+
+    /** Nombre exact de fiches validées visibles du compte dans les espaces donnés, compté par la base (PRF-10). */
+    long compter(UUID compte, Set<UUID> espaces);
+
+    /**
+     * Fiches validées visibles du compte parmi celles désignées, lues ensemble ; une fiche inconnue, non visible ou non
+     * validée est absente du résultat.
+     */
+    Map<UUID, Fiche> designees(UUID compte, Collection<UUID> ids);
+
+    /**
      * Début des textes officiels désignés par leur référence ({@code JORFTEXT…}), en texte brut (contenu externe) ; une
      * référence inconnue est absente du résultat. Les textes officiels sont des données publiques : l'appelant ne passe
      * que les références de fiches qu'il a lues.

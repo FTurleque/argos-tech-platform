@@ -195,6 +195,15 @@ test('PRF-09 : position de la page de la veille, d’après la page, la taille e
   assert.equal(positionVeille({ ...VEILLE, page: 0, size: 50, total: 1 }).synthese, '1 élément dans votre veille')
 })
 
+test('PRF-10 : total exact au-delà de 200 éléments, sans plafond du nombre de pages', () => {
+  assert.deepEqual(positionVeille({ ...VEILLE, page: 4, size: 50, total: 437 }), {
+    page: 4,
+    pages: 9,
+    synthese: '437 éléments dans votre veille',
+    libelle: 'Page 5 sur 9',
+  })
+})
+
 const listeBornee = (...montrees) => ({ montrees, autres: 0 })
 
 const PAQUET = {

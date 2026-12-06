@@ -212,6 +212,41 @@ class VeilleTotalExactTest {
         }
     }
 
+    /**
+     * PRF-10-S5 : 260 fiches validées sur deux espaces, dont les dates de publication se recoupent, et 15 fiches en
+     * attente visibles de l'experte sous la RLS : total de 260 et pages 0 à 5 qui restituent les 260 fiches validées,
+     * chacune une fois, dans l'ordre de PRF-09, et aucune fiche en attente.
+     */
+    @Test
+    void prf10S5PlusDe200FichesValidees() {
+        activer("ines", "expert-metier");
+        UUID ines = Api.compte("ines");
+        UUID second = Api.nouvelEspace("ines", "Total exact, second espace");
+        LocalDate publication = LocalDate.of(2026, 11, 1);
+        LocalDate effet = LocalDate.of(2027, 1, 1);
+        for (UUID espaceDesFiches : List.of(espace, second)) {
+            reg.domaine(espaceDesFiches, "paie", "Paie", ines);
+        }
+        reg.expert(espace, "paie", ines);
+        reg.serie(espace, "paie", "VALIDEE", new ReglementaireFixtures.Serie("9701", 140, publication, effet, ines));
+        reg.serie(second, "paie", "VALIDEE", new ReglementaireFixtures.Serie("9702", AVIS - 140, publication, effet, ines));
+        reg.serie(espace, "paie", "EN_ATTENTE_VALIDATION",
+                new ReglementaireFixtures.Serie("9703", 15, publication.plusDays(1), effet, null));
+
+        List<String> restitues = new ArrayList<>();
+        for (int numero = 0; numero <= AVIS / TAILLE; numero++) {
+            JsonPath page = page("ines", numero, TAILLE);
+            assertEquals(AVIS, page.getInt("total"), "page " + numero);
+            restitues.addAll(page.getList("items.id", String.class));
+        }
+        List<String> attendues = baseDeTest.strings("""
+                SELECT f.id::text FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id
+                WHERE f.etat_validation = 'VALIDEE' ORDER BY t.date_publication DESC, f.id
+                """);
+        assertEquals(AVIS, attendues.size());
+        assertEquals(attendues, restitues, "chaque fiche validée une fois, dans l'ordre de PRF-09, aucune en attente");
+    }
+
     /** Un profil qui bloque les avis (validation humaine exigée) n'en compte aucun. */
     @Test
     void avisNonRangesParLesProfilsActifsNonComptes() {

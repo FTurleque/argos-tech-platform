@@ -18,7 +18,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { arch, cpus, platform, release, totalmem } from 'node:os'
 import { dirname, join } from 'node:path'
 import { performance } from 'node:perf_hooks'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 import { identificationBaseE2E } from '../support/base-e2e.mjs'
 import { cheminDocker } from '../support/docker.mjs'
 import { cheminMavenExige, lancementMaven } from '../support/maven.mjs'
@@ -36,12 +36,22 @@ import {
 } from './mesure.mjs'
 
 const ICI = dirname(fileURLToPath(import.meta.url))
-const E2E = join(ICI, '..')
-const RACINE = join(E2E, '..')
-const COMPOSE = ['compose', '-f', join(E2E, 'compose.yaml')]
-const URL_API = process.env.ARGOS_E2E_URL_API ?? 'http://localhost:8090'
+export const E2E = join(ICI, '..')
+export const RACINE = join(E2E, '..')
+export const COMPOSE = ['compose', '-f', join(E2E, 'compose.yaml')]
+export const URL_API = process.env.ARGOS_E2E_URL_API ?? 'http://localhost:8090'
 const EMETTEUR = process.env.ARGOS_E2E_EMETTEUR ?? 'http://localhost:8180/realms/argos'
-const CLIENT_TEST = { id: 'argos-server', secret: 'secret-de-test' }
+// Client confidentiel du royaume de test des Dev Services (src/test/resources/keycloak/argos-realm.json), lu dans ce
+// fichier versionné, seule source de son secret de test.
+const CLIENT_TEST = clientDuRoyaumeDeTest('argos-server')
+
+function clientDuRoyaumeDeTest(identifiant) {
+  const royaume = JSON.parse(readFileSync(join(RACINE, 'argos-server', 'src', 'test', 'resources', 'keycloak',
+    'argos-realm.json'), 'utf8'))
+  const client = royaume.clients.find((candidat) => candidat.clientId === identifiant)
+  if (!client?.secret) throw new Error(`client ${identifiant} absent du royaume de test`)
+  return { id: client.clientId, secret: client.secret }
+}
 const VERSION_MCP = '2026-07-28'
 const ESPACE = 'Espace performance'
 const PETIT_ESPACE = 'Petit espace performance'
@@ -96,14 +106,14 @@ function cheminGit() {
   return process.env.ARGOS_E2E_GIT ?? EMPLACEMENTS_GIT.find((chemin) => existsSync(chemin))
 }
 
-function executer(commande, args, options = {}) {
+export function executer(commande, args, options = {}) {
   const execution = spawnSync(commande, args, { cwd: E2E, stdio: 'inherit', ...options })
   if (execution.error) throw execution.error
   return execution.status ?? 1
 }
 
 /** Arrête le serveur démarré par la campagne et ses processus enfants (mvn → java). */
-function arreter(processus) {
+export function arreter(processus) {
   if (!processus || processus.exitCode !== null) return
   const taskkill = EMPLACEMENTS_TASKKILL.find((chemin) => existsSync(chemin))
   if (platform() === 'win32' && taskkill) spawnSync(taskkill, ['/pid', String(processus.pid), '/T', '/F'], { stdio: 'ignore' })
@@ -117,10 +127,11 @@ function arreter(processus) {
   }
 }
 
-async function demarrerServeur() {
+export async function demarrerServeur(environnement = {}) {
   if (await pret()) return null
   const env = {
     ...process.env,
+    ...environnement,
     ...SANS_COLLECTE_EXTERNE,
     ...identificationBaseE2E(),
     _DEV_QUARKUS_DATASOURCE_JDBC_URL: 'jdbc:postgresql://localhost:55432/argos',
@@ -146,7 +157,7 @@ async function demarrerServeur() {
   throw new Error('serveur non prêt après 5 minutes')
 }
 
-async function jeton(utilisateur) {
+export async function jeton(utilisateur) {
   const reponse = await requete(`${EMETTEUR}/protocol/openid-connect/token`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -157,7 +168,7 @@ async function jeton(utilisateur) {
   return (await reponse.json()).access_token
 }
 
-async function api(token, chemin, init = {}) {
+export async function api(token, chemin, init = {}) {
   const reponse = await requete(`${URL_API}${chemin}`, {
     ...init,
     headers: { Accept: 'application/json', ...(init.body ? { 'Content-Type': 'application/json' } : {}),
@@ -168,7 +179,7 @@ async function api(token, chemin, init = {}) {
 }
 
 /** Espace du compte, créé par l'API s'il n'existe pas encore. */
-async function espaceDe(token, nom) {
+export async function espaceDe(token, nom) {
   await api(token, '/api/v1/moi')
   const espaces = await api(token, '/api/v1/espaces')
   return espaces.find((candidat) => candidat.nom === nom)
@@ -201,7 +212,7 @@ async function abonner(token, filtres) {
     body: JSON.stringify({ scope: 'PERSONAL', filters: [filtre], channel: 'desktop', frequency: 'daily', mandatory: false }) })))
 }
 
-function psql(args, entree) {
+export function psql(args, entree) {
   return execFileSync(cheminDocker(), [...COMPOSE, 'exec', '-T', 'postgres', 'psql', '-U', 'argos', '-d', 'argos',
     '-v', 'ON_ERROR_STOP=1', '-q', ...args], { cwd: E2E, input: entree, stdio: ['pipe', 'pipe', 'inherit'] })
 }
@@ -217,7 +228,7 @@ function impactsParEspace() {
  * Espaces d'alice et de bob, jeu de données SQL (espace volumineux compris) et abonnements personnels ; renvoie les
  * identifiants de référence et la répartition des impacts par espace.
  */
-async function preparer(jetons, reglages) {
+export async function preparer(jetons, reglages) {
   const espace = await espaceDe(jetons[UTILISATEUR_REFERENCE], ESPACE)
   const petitEspace = await petitEspaceDeBob(jetons)
   psql(['-v', `espace=${espace.id}`, '-v', `projets=${reglages.projets}`, '-v', `composants=${reglages.composantsParProjet}`,
@@ -302,7 +313,7 @@ async function mesurer(operation, jetons, reglages) {
  * Mesure les opérations l'une après l'autre : deux opérations mesurées en même temps fausseraient leurs latences.
  * Chaque résultat est affiché dès sa mesure.
  */
-function mesurerEnSequence(operations, jetons, reglages) {
+export function mesurerEnSequence(operations, jetons, reglages) {
   return operations.reduce(async (precedents, operation) => {
     const resultats = await precedents
     const resultat = await mesurer(operation, jetons, reglages)
@@ -312,7 +323,7 @@ function mesurerEnSequence(operations, jetons, reglages) {
   }, Promise.resolve([]))
 }
 
-function revision() {
+export function revision() {
   const git = cheminGit()
   if (!git) return 'inconnue'
   try {
@@ -387,11 +398,14 @@ async function principal() {
   }
 }
 
-let codeSortie
-try {
-  codeSortie = await principal()
-} catch (echec) {
-  console.error(`campagne de performance en échec : ${echec?.message ?? echec}`)
-  codeSortie = 1
+// Lancée seule, la campagne s'exécute ; importée (pages-profondes.mjs), elle ne fournit que ses fonctions.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  let codeSortie
+  try {
+    codeSortie = await principal()
+  } catch (echec) {
+    console.error(`campagne de performance en échec : ${echec?.message ?? echec}`)
+    codeSortie = 1
+  }
+  process.exit(codeSortie)
 }
-process.exit(codeSortie)

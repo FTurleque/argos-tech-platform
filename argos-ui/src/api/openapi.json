@@ -1849,6 +1849,29 @@
         },
         "type" : "object"
       },
+      "PageFicheAnalyse" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/FicheAnalyse"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageImportFailure" : {
         "properties" : {
           "items" : {
@@ -6111,20 +6134,43 @@
           "schema" : {
             "type" : "string"
           }
+        }, {
+          "description" : "Numéro de page, à partir de 0 ; une valeur négative vaut 0 ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "type" : "integer"
+          }
         } ],
         "responses" : {
           "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/FicheAnalyse"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/PageFicheAnalyse"
                 }
               }
             },
-            "description" : "OK"
+            "description" : "Page du calendrier et nombre exact de fiches de la période"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Période invalide, ou paramètre page ou size non entier (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Not Authorized"
@@ -6136,7 +6182,7 @@
         "security" : [ {
           "SecurityScheme" : [ ]
         } ],
-        "summary" : "Calendrier des entrées en vigueur des fiches validées (douze mois à venir par défaut)",
+        "summary" : "Calendrier des entrées en vigueur des fiches validées (douze mois à venir par défaut), par date d'effet puis référence du texte (liste paginée)",
         "tags" : [ "Veille réglementaire" ]
       }
     },

@@ -66,11 +66,12 @@ final class FaitsSource {
     }
 
     /**
-     * Faits d'un avis. {@code versionsUtilisees} donne, pour chaque paquet qu'utilisent les projets visibles de
-     * l'appelant, leurs versions ; une version inconnue y figure vide. Les paquets détaillés sont ceux d'entre eux que
+     * Faits d'un avis, dont {@code texteReduit} est le texte de la source déjà réduit
+     * ({@link io.argos.signal.TexteSource#reduire}). {@code versionsUtilisees} donne, pour chaque paquet qu'utilisent les
+     * projets visibles de l'appelant, leurs versions ; une version inconnue y figure vide. Les paquets détaillés sont ceux d'entre eux que
      * l'avis touche, à défaut tous ceux de l'avis, dans l'ordre de la source et dans la limite des bornes.
      */
-    static FaitsVue avis(String texte, List<AffectedPackage> affected, Map<String, Set<String>> versionsUtilisees,
+    static FaitsVue avis(String texteReduit, List<AffectedPackage> affected, Map<String, Set<String>> versionsUtilisees,
             BornesFaits bornes) {
         Map<String, List<AffectedPackage>> parCle = affected.stream()
                 .collect(Collectors.groupingBy(AffectedPackage::packageKey, LinkedHashMap::new, Collectors.toList()));
@@ -79,7 +80,7 @@ final class FaitsSource {
                 .limit(bornes.paquets())
                 .map(cle -> relever(cle, parCle.get(cle), versionsUtilisees.getOrDefault(cle, Set.of())))
                 .toList();
-        return new FaitsVue(ExtraitSource.extraire(texte, bornes.extrait()).orElse(null),
+        return new FaitsVue(ExtraitSource.extraireDuTexteReduit(texteReduit, bornes.extrait()).orElse(null),
                 detailles.stream().map(releve -> releve.vue(bornes.versions())).toList(),
                 parCle.size() - detailles.size(),
                 utilises.isEmpty() ? null : action(detailles, bornes.versions()));

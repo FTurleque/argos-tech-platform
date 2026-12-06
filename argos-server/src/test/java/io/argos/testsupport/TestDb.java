@@ -190,6 +190,21 @@ public class TestDb {
         }
     }
 
+    /** Première colonne de chaque ligne, dans l'ordre du résultat, avec ou sans paramètres liés. */
+    public List<String> strings(String sql, Object... parametres) {
+        try (Connection connection = connexionProprietaire();
+                PreparedStatement requete = ParametresSql.preparer(connection, sql, parametres);
+                ResultSet resultSet = requete.executeQuery()) {
+            List<String> valeurs = new ArrayList<>();
+            while (resultSet.next()) {
+                valeurs.add(resultSet.getString(1));
+            }
+            return valeurs;
+        } catch (SQLException exception) {
+            throw new IllegalStateException(sql, exception);
+        }
+    }
+
     /** Identifiant lu en première colonne de la première ligne, avec ou sans paramètres liés ; nul sans ligne. */
     public UUID uuid(String sql, Object... parametres) {
         String value = string(sql, parametres);

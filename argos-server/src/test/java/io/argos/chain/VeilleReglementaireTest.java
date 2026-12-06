@@ -560,10 +560,69 @@ class VeilleReglementaireTest {
     private static void verifierCalendrierDesFichesValidees() {
         Api.enTantQue("lina").queryParam("depuis", "2026-11-01").queryParam("jusqua", "2027-12-31")
                 .when().get("/api/v1/reglementaire/calendrier").then().statusCode(200)
-                .body("$", hasSize(2)).body("[0].texte.identifiant", equalTo("JORFTEXT000099300001"))
-                .body("[0].dateEffet", equalTo("2027-01-01")).body("[1].dateEffet", equalTo("2027-01-10"));
+                .body("items", hasSize(2)).body("total", equalTo(2))
+                .body("items[0].texte.identifiant", equalTo("JORFTEXT000099300001"))
+                .body("items[0].dateEffet", equalTo("2027-01-01")).body("items[1].dateEffet", equalTo("2027-01-10"));
         Api.enTantQue("lina").queryParam("depuis", "pas-une-date").when().get("/api/v1/reglementaire/calendrier")
                 .then().statusCode(400);
+    }
+
+    // ------------------------------------------------------------------ calendrier paginé (REG-11)
+
+    private static io.restassured.path.json.JsonPath calendrier(String utilisateur, Map<String, Object> parametres) {
+        return Api.enTantQue(utilisateur).queryParams(parametres).queryParam("depuis", "2027-01-01")
+                .queryParam("jusqua", "2027-12-31").when().get("/api/v1/reglementaire/calendrier")
+                .then().statusCode(200).extract().jsonPath();
+    }
+
+    /**
+     * REG-11-S1 et S3 : 260 fiches validées de l'espace entrant en vigueur sur la période, des fiches en attente visibles
+     * de l'experte et des fiches validées d'un espace dont elle n'est pas membre : total de 260 et pages 0 à 5 qui
+     * restituent les 260 fiches, chacune une fois, de la date d'effet la plus proche à la plus lointaine.
+     */
+    @Test
+    void reg11S1EtS3CalendrierAuDelaDe200Fiches() {
+        LocalDate effet = LocalDate.of(2027, 1, 1);
+        reg.serie(espace, "carriere", "VALIDEE", new ReglementaireFixtures.Serie("9801", 260, LE_20, effet, ines));
+        reg.serie(espace, "carriere", "EN_ATTENTE_VALIDATION", new ReglementaireFixtures.Serie("9802", 15, LE_20, effet, null));
+        UUID autre = Api.nouvelEspace("karim", "Autre espace réglementaire");
+        reg.domaine(autre, "carriere", "Carrière", Api.compte("karim"));
+        reg.serie(autre, "carriere", "VALIDEE", new ReglementaireFixtures.Serie("9803", 20, LE_20, effet, Api.compte("karim")));
+
+        List<String> restituees = new java.util.ArrayList<>();
+        for (int numero = 0; numero <= 5; numero++) {
+            io.restassured.path.json.JsonPath page = calendrier("ines", Map.of("page", numero, "size", 50));
+            assertEquals(260, page.getInt("total"), "page " + numero);
+            restituees.addAll(page.getList("items.id", String.class));
+        }
+        List<String> attendues = baseDeTest.strings("""
+                SELECT f.id::text FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id
+                WHERE t.identifiant LIKE 'JORFTEXT9801%' ORDER BY f.date_effet, t.identifiant, f.id
+                """);
+        assertEquals(260, attendues.size());
+        assertEquals(attendues, restituees, "REG-11-S1 et S3 : chaque fiche validée de l'espace une fois, dans l'ordre");
+    }
+
+    /** REG-11-S2 : sans paramètre de page, les 50 premières fiches de 60, page 0, taille 50, total 60. */
+    @Test
+    void reg11S2PremierePageParDefaut() {
+        reg.serie(espace, "carriere", "VALIDEE", new ReglementaireFixtures.Serie("9804", 60, LE_20, LocalDate.of(2027, 1, 1), ines));
+
+        io.restassured.path.json.JsonPath page = calendrier("jules", Map.of());
+
+        assertEquals(50, page.getList("items").size());
+        assertEquals(0, page.getInt("page"));
+        assertEquals(50, page.getInt("size"));
+        assertEquals(60, page.getInt("total"));
+        assertEquals("2027-01-02", page.getString("items[0].dateEffet"));
+    }
+
+    /** REG-11-S4 : un paramètre de page non entier est refusé (400, DONNEE_INVALIDE, attribut size). */
+    @Test
+    void reg11S4ParametreDePageInvalide() {
+        Api.enTantQue("jules").queryParam("size", "abc").when().get("/api/v1/reglementaire/calendrier")
+                .then().statusCode(400).body("code", equalTo("DONNEE_INVALIDE")).body("attribut", equalTo("size"))
+                .body("items", nullValue());
     }
 
     // ------------------------------------------------------------------ RLS sous argos_app
