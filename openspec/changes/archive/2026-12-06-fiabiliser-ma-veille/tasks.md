@@ -36,7 +36,8 @@
 ## 5. Vérifications d'intégration
 
 - [x] 5.1 Valider le changement — vérification : `openspec validate fiabiliser-ma-veille --strict` réussit
-- [ ] 5.2 CI locale : `mvn -B -f argos-server/pom.xml clean verify`, `npm --prefix argos-ui test`, `archgate check`, `node .claude/scripts/verifier-changements.mjs` — vérification : tout est vert
+- [x] 5.2 CI locale : `mvn -B -f argos-server/pom.xml clean verify`, `npm --prefix argos-ui test`, `archgate check`, `node .claude/scripts/verifier-changements.mjs` — vérification : tout est vert
+  - [DÉCISION — porteur du projet, 2026-12-06] La CI de la pull request tient lieu de CI locale : le poste n'a pas de JDK 17 pour le profil `integration-continue`. [Exécution 47668266033](https://github.com/FTurleque/argos-tech-platform/actions/runs/47668266033) sur la révision `165df683`, jobs verts (serveur `mvn clean verify` sous JDK 17, IHM, desktop, scripts et documentation, E2E et accessibilité sur l'image construite), job des licences non déclenché ; fusion par le commit `1b7f1a2f` (#181).
 
 ## Matrice de traçabilité
 
