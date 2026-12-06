@@ -27,7 +27,7 @@ const SERVEUR_INJOIGNABLE = erreurApi(503, 'Indisponible.')
 const LECTURE_REFUSEE = erreurApi(403, 'Rôle insuffisant.')
 
 const FERMER = 'main [role="alert"] button'
-const BANDEAU_POSTE = 'main [role="status"]'
+const BANDEAU_POSTE = 'main > output'
 const VOIR_LES_ALERTES = `${BANDEAU_POSTE} a`
 
 beforeEach(async () => {

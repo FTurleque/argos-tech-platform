@@ -54,7 +54,7 @@ watch(
 
 /**
  * Bandeau du suivi des alertes du poste ; un seul est affiché à la fois. Son nom vient de son propre texte
- * (`aria-labelledby`) : le rôle `status` n'est pas nommé par son contenu, et le focus qu'il reçoit doit dire son message.
+ * (`aria-labelledby`) : un `output` n'est pas nommé par son contenu, et le focus qu'il reçoit doit dire son message.
  */
 const bandeauPoste = ref<HTMLElement | null>(null)
 
@@ -130,34 +130,31 @@ async function voirLesAlertes(naviguer: (clic: MouseEvent) => Promise<unknown>, 
         {{ etatSession.refus }}
         <button type="button" class="secondary" @click="fermerRefus">Fermer</button>
       </p>
-      <p
+      <output
         v-if="isDesktop && etatPoste.connexion === 'HORS_LIGNE'"
         id="bandeau-poste"
         ref="bandeauPoste"
         class="status status-down"
-        role="status"
         tabindex="-1"
         aria-labelledby="bandeau-poste"
       >
         Hors ligne : serveur ARGOS injoignable. Les alertes émises pendant la coupure seront présentées au retour de la connexion.
-      </p>
-      <p
+      </output>
+      <output
         v-else-if="isDesktop && etatPoste.connexion === 'NON_AUTORISE'"
         id="bandeau-poste"
         ref="bandeauPoste"
         class="status status-down"
-        role="status"
         tabindex="-1"
         aria-labelledby="bandeau-poste"
       >
         Connexion requise pour recevoir les alertes du poste.
-      </p>
-      <p
+      </output>
+      <output
         v-else-if="isDesktop && etatPoste.recuesPendantCoupure > 0"
         id="bandeau-poste"
         ref="bandeauPoste"
         class="status status-up"
-        role="status"
         tabindex="-1"
         aria-labelledby="bandeau-poste"
       >
@@ -166,7 +163,7 @@ async function voirLesAlertes(naviguer: (clic: MouseEvent) => Promise<unknown>, 
         <RouterLink v-slot="{ href, navigate, isExactActive }" to="/alertes" custom>
           <a :href="href" :aria-current="isExactActive ? 'page' : undefined" @click="voirLesAlertes(navigate, $event)">Voir les alertes</a>
         </RouterLink>
-      </p>
+      </output>
       <RouterView />
     </main>
   </div>

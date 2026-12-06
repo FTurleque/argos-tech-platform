@@ -222,10 +222,10 @@ const ELEMENTS_RETIRES = [
     adminPlateforme: false,
     afficher: () => appelerEtRetenir(erreurApi(403, 'Rôle insuffisant.'))(),
   },
-  { element: '« Voir les alertes »', selecteur: 'main [role="status"] a', adminPlateforme: false, afficher: signalerRetourDeCoupure },
+  { element: '« Voir les alertes »', selecteur: 'main > output a', adminPlateforme: false, afficher: signalerRetourDeCoupure },
   {
     element: 'bandeau « Hors ligne »',
-    selecteur: 'main [role="status"]',
+    selecteur: 'main > output',
     adminPlateforme: false,
     afficher: () => publierEtatPoste({ connexion: 'HORS_LIGNE' }),
   },
