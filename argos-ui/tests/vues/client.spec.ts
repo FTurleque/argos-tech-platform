@@ -10,11 +10,11 @@ const surRefus = simulation.fn()
 
 beforeEach(() => {
   surRefus.mockReset()
-  configurerAutorisation({ jeton: () => JETON, surRefus })
+  configurerAutorisation({ jeton: () => JETON, suivreSession: () => () => false, surRefus })
 })
 
 afterEach(() => {
-  configurerAutorisation({ jeton: () => null, surRefus: () => {} })
+  configurerAutorisation({ jeton: () => null, suivreSession: () => () => false, surRefus: () => {} })
 })
 
 /** Serveur qui ne répond jamais : l'appel n'aboutit que par l'annulation de son signal. */

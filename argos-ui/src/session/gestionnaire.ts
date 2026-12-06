@@ -97,7 +97,7 @@ export class GestionnaireSession {
   #minuterie: unknown = null
   #etat: EtatSession = 'ANONYME'
   #message: string | null = null
-  /** Numéro de la tentative de connexion en cours : une tentative relancée rend caduque la précédente. */
+  /** Numéro de la tentative de connexion en cours : une relance ou une déconnexion rend caduque la précédente. */
   #tentative = 0
 
   constructor(dependances: DependancesSession) {
@@ -185,8 +185,8 @@ export class GestionnaireSession {
 
   /**
    * Vérifie le retour (state), échange le code contre les jetons avec le vérificateur PKCE et
-   * planifie le renouvellement. Renvoie la vue à afficher, ou null en cas d'échec ou si une autre tentative a été lancée
-   * pendant l'échange : son issue ne change alors rien.
+   * planifie le renouvellement. Renvoie la vue à afficher, ou null en cas d'échec ou si la tentative est devenue caduque
+   * pendant l'échange (relance, déconnexion) : son issue ne change alors rien.
    */
   async terminer(recherche: string, demande: DemandeAutorisation): Promise<string | null> {
     const retour = lireRetour(recherche, demande.state, this.#decouverte?.issuer ?? this.#dependances.config.emetteur)
@@ -257,8 +257,9 @@ export class GestionnaireSession {
     if (etaitConnecte) this.#changer('EXPIREE', 'Votre session a expiré. Reconnectez-vous pour continuer.')
   }
 
-  /** Déconnexion : jetons oubliés, puis fin de session chez le fournisseur (ACC-08-S4). */
+  /** Déconnexion : jetons oubliés, connexion en cours abandonnée, puis fin de session chez le fournisseur (ACC-08-S4). */
   deconnecter(): void {
+    this.#tentative += 1
     const identite = this.#jetons?.identite ?? null
     this.#oublier()
     this.#changer('ANONYME', null)
@@ -271,7 +272,7 @@ export class GestionnaireSession {
     if (url) this.#dependances.transport.deconnecter(url)
   }
 
-  /** Retient la tentative en cours ; la fonction rendue dit si une autre l'a remplacée depuis. */
+  /** Retient la tentative en cours ; la fonction rendue dit si elle est devenue caduque depuis. */
   #suivreTentative(): () => boolean {
     const tentative = this.#tentative
     return () => tentative !== this.#tentative
