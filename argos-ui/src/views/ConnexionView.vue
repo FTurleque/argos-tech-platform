@@ -50,10 +50,10 @@ async function connecter(): Promise<void> {
       Connexion
     </h1>
 
-    <p v-if="etatSession.etat === 'EXPIREE'" id="etat-session-expiree" class="status status-down" role="status">
+    <output v-if="etatSession.etat === 'EXPIREE'" id="etat-session-expiree" class="status status-down">
       <strong>Session expirée</strong>
       <span>{{ etatSession.message }}</span>
-    </p>
+    </output>
     <p v-else-if="etatSession.etat === 'REFUSEE' || etatSession.etat === 'ERREUR'" class="status status-down" role="alert">
       <strong>Connexion impossible</strong>
       <span>{{ etatSession.message }}</span>
