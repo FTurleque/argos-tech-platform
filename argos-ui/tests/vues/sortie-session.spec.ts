@@ -28,12 +28,17 @@ function verifierTitreSansFocus(wrapper: VueWrapper): void {
   expect(document.activeElement).not.toBe(wrapper.get('main h1').element)
 }
 
-/** Le titre porte l'état « session expirée » en description : l'annonce du focus le dit. */
+/**
+ * Le titre porte l'état « session expirée » en description : l'annonce du focus le dit. Aucun élément désigné n'est un
+ * `output`, dont le nom se calcule depuis ses étiquettes et non depuis son texte (HTML-AAM).
+ */
 function verifierExpirationDecriteParLeTitre(wrapper: VueWrapper): void {
-  const description = wrapper.get('main h1').attributes('aria-describedby')
-  const etat = wrapper.get(`#${description}`)
-  expect(etat.text()).toContain('Session expirée')
-  expect(etat.text()).toContain('Votre session a expiré.')
+  const identifiants = wrapper.get('main h1').attributes('aria-describedby')?.split(' ') ?? []
+  const designes = identifiants.map((identifiant) => wrapper.get(`#${identifiant}`))
+  expect(designes.map((element) => element.element.tagName)).not.toContain('OUTPUT')
+  const description = designes.map((element) => element.text()).join(' ')
+  expect(description).toContain('Session expirée')
+  expect(description).toContain('Votre session a expiré.')
 }
 
 /** Réponse 401 reçue alors que la vue est affichée. */

@@ -46,13 +46,18 @@ async function connecter(): Promise<void> {
 
 <template>
   <section class="card">
-    <h1 ref="titre" tabindex="-1" :aria-describedby="etatSession.etat === 'EXPIREE' ? 'etat-session-expiree' : undefined">
+    <h1
+      ref="titre"
+      tabindex="-1"
+      :aria-describedby="etatSession.etat === 'EXPIREE' ? 'session-expiree motif-session-expiree' : undefined"
+    >
       Connexion
     </h1>
 
-    <output v-if="etatSession.etat === 'EXPIREE'" id="etat-session-expiree" class="status status-down">
-      <strong>Session expirée</strong>
-      <span>{{ etatSession.message }}</span>
+    <!-- La description du titre désigne le texte, pas le bloc : le nom d'un `output` vient de ses étiquettes. -->
+    <output v-if="etatSession.etat === 'EXPIREE'" class="status status-down">
+      <strong id="session-expiree">Session expirée</strong>
+      <span id="motif-session-expiree">{{ etatSession.message }}</span>
     </output>
     <p v-else-if="etatSession.etat === 'REFUSEE' || etatSession.etat === 'ERREUR'" class="status status-down" role="alert">
       <strong>Connexion impossible</strong>
