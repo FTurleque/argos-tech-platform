@@ -231,18 +231,18 @@ describe('RadarView : suggestions en attente par pages (PERF-06)', () => {
   })
 })
 
-describe('RadarView : dettes de version par pages (PERF-04)', () => {
-  const detteDeLaSecondePage = { ...DETTE, id: 'd2', projet: 'Intranet' }
+const detteDeLaSecondePage = { ...DETTE, id: 'd2', projet: 'Intranet' }
 
-  /** Deux pages de dettes : le total de l'espace dépasse la taille d'une page. */
-  function deuxPages(): TableApi {
-    return {
-      ...lectures('LECTEUR'),
-      [`GET ${BASE}/dettes?page=0`]: { corps: pageDettes([DETTE], 0, 70) },
-      [`GET ${BASE}/dettes?page=1`]: { corps: pageDettes([detteDeLaSecondePage], 1, 70) },
-    }
+/** Deux pages de dettes : le total de l'espace dépasse la taille d'une page. */
+function deuxPages(): TableApi {
+  return {
+    ...lectures('LECTEUR'),
+    [`GET ${BASE}/dettes?page=0`]: { corps: pageDettes([DETTE], 0, 70) },
+    [`GET ${BASE}/dettes?page=1`]: { corps: pageDettes([detteDeLaSecondePage], 1, 70) },
   }
+}
 
+describe('RadarView : dettes de version par pages (PERF-04)', () => {
   test('affiche le total et passe d’une page à l’autre', async () => {
     const appels = simulerApi(deuxPages())
     const { wrapper } = await monter(ADRESSE_RADAR)
@@ -262,6 +262,31 @@ describe('RadarView : dettes de version par pages (PERF-04)', () => {
     const { wrapper } = await monter(ADRESSE_RADAR)
     expect(wrapper.text()).toContain('Aucune dette de version.')
     expect(wrapper.find('[data-page]').exists()).toBe(false)
+  })
+})
+
+describe('RadarView : échec de lecture des dettes de version', () => {
+  test('l’échec de lecture d’une autre page laisse la page affichée et sa pagination', async () => {
+    simulerApi({
+      ...deuxPages(),
+      [`GET ${BASE}/dettes?page=1`]: erreurApi(503, 'Base indisponible.'),
+    })
+    const { wrapper } = await monter(ADRESSE_RADAR)
+
+    await cliquer(wrapper, '[data-page="suivante"]')
+
+    expect(wrapper.find('[data-erreur="dettes"]').text()).toContain('Base indisponible.')
+    expect(texte(wrapper, '[data-liste="dettes"]')).toContain('Portail')
+    expect(texte(wrapper, '[data-champ="position-dettes"]')).toBe('Page 1 sur 2')
+  })
+
+  test('l’échec de la première lecture n’affiche ni page ni chargement', async () => {
+    simulerApi({ ...lectures('LECTEUR'), [`GET ${BASE}/dettes`]: erreurApi(503, 'Base indisponible.') })
+    const { wrapper } = await monter(ADRESSE_RADAR)
+
+    expect(wrapper.find('[data-erreur="dettes"]').text()).toContain('Base indisponible.')
+    expect(wrapper.find('[data-liste="dettes"]').exists()).toBe(false)
+    expect(wrapper.text()).not.toContain('Chargement des dettes de version…')
   })
 })
 

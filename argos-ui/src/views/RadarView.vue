@@ -108,7 +108,7 @@ function chargerStandards(): Promise<void> {
   )
 }
 
-/** Lit une page des dettes ; la page déjà affichée le reste pendant la lecture. */
+/** Lit une page des dettes ; la page déjà affichée le reste pendant la lecture et après son échec. */
 async function chargerDettes(page: number): Promise<void> {
   chargementDettes.value = true
   await section(() => fetchDettes(espaceId.value, page, annulation.signal), (valeur) => (dettes.value = valeur), erreurDettes)
@@ -212,9 +212,9 @@ onBeforeUnmount(() => annulation.abort())
 
   <section class="card" aria-labelledby="titre-dettes">
     <h2 id="titre-dettes">Dettes de version</h2>
-    <p v-if="erreurDettes" class="status status-down" role="alert">{{ erreurDettes }}</p>
-    <DettesVersion v-else-if="dettes" :page="dettes" :chargement="chargementDettes" @page="chargerDettes" />
-    <output v-else class="muted">Chargement des dettes de version…</output>
+    <p v-if="erreurDettes" class="status status-down" role="alert" data-erreur="dettes">{{ erreurDettes }}</p>
+    <DettesVersion v-if="dettes" :page="dettes" :chargement="chargementDettes" @page="chargerDettes" />
+    <output v-else-if="!erreurDettes" class="muted">Chargement des dettes de version…</output>
   </section>
 
   <section class="card" aria-labelledby="titre-referentiel">
