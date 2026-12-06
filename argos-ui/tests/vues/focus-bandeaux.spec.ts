@@ -180,7 +180,9 @@ describe('fin de session, bandeau du poste qui a le focus', () => {
 })
 
 describe('« Voir les alertes »', () => {
-  test.each(['ctrlKey', 'shiftKey', 'metaKey'])('NOT-06 : un clic avec %s ne navigue pas : le bandeau et le focus restent', async (modificateur) => {
+  const MODIFICATEURS = ['ctrlKey', 'shiftKey', 'metaKey']
+
+  test.each(MODIFICATEURS)('NOT-06 : un clic avec %s ne navigue pas, le bandeau et le focus restent', async (modificateur) => {
     const { wrapper, router } = await ouvrirSurRetourDeCoupure()
     const lien = placerLeFocus(wrapper, VOIR_LES_ALERTES)
 
