@@ -11,7 +11,7 @@ Un signal de sécurité peut quitter la file de corrélation sans avoir été co
 - Une nouvelle demande de corrélation (nouvelle modification du signal) reprend un signal abandonné ou en attente avec un compteur de tentatives remis à zéro (COR-16) [DÉCISION — décision du porteur du projet, 2026-12-05].
 - Le report d'un signal en erreur ne s'applique plus à un signal demandé de nouveau pendant son traitement : il reste échu pour le passage suivant (COR-16), dans la file de corrélation et, à l'identique, dans la file d'enrichissement (report et report sans tentative) [DÉCISION — décision du porteur du projet, 2026-12-05 ; défaut voisin d'AUD-QUA-31].
 - Métriques : la jauge de la file de corrélation gagne l'état `abandonnes` ; un compteur des abandons est ajouté.
-- Migration Flyway additive pour l'état « abandonnée » de `correlation_attente` ; son numéro n'est pas réservé par ce changement (tâche 1.1, ADR-0032).
+- Migration Flyway additive `V36__correlation_abandonnee.sql` pour l'état « abandonnée » de `correlation_attente` (tâche 1.1, ADR-0032).
 
 ## Capabilities — Capacités
 
@@ -76,7 +76,7 @@ Non applicable — le comportement complète la capacité `correlation-impact`.
 
 - **Composants** (noms de arc42 §5) : impact-engine (observateur, file, traitement différé) ; vuln-intel (garde du report de la file d'enrichissement) ; signal inchangé (émet toujours `SignalChanged` dans sa transaction).
 - **Contrats d'interface** : aucun changement REST, MCP ni OpenAPI ; métriques `argos_correlation_file{etat="abandonnes"}` et compteur des abandons ajoutés.
-- **Données et persistance** : colonne d'abandon sur `correlation_attente`, migration additive dont le numéro reste à réserver ; aucune donnée transformée.
+- **Données et persistance** : colonne d'abandon sur `correlation_attente`, migration additive V36 ; aucune donnée transformée.
 - **Sécurité, confidentialité, droits** : aucune donnée nouvelle ; la table reste sans RLS ni donnée personnelle ; les métriques restent réservées à l'administrateur plateforme.
 - **Exploitation et observabilité** : nouvel état de jauge, nouveau compteur, journal d'abandon au niveau erreur ; une panne de base pendant la mise en file fait échouer l'enregistrement de l'avis, que la synchronisation reprend.
 - **Documentation durable à mettre à jour** : `/docs/specifications/correlation-impact.md` (COR-14, COR-16, diagramme de la corrélation différée) ; `/docs/specifications/collecte-avis-securite.md` (garde du report) ; arc42 §6 (corrélation différée), §8 (styles d'observateurs, métriques, inventaire des migrations, retour arrière) ; `/docs/specifications/README.md` (COR-16).

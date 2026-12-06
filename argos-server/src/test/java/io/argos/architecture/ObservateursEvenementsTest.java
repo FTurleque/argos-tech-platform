@@ -35,7 +35,9 @@ class ObservateursEvenementsTest {
             "io.argos.vulnintel.RafraichissementIndex.surEcheance",
             "invalidation en mémoire des index, sans appel réseau, avant la synchronisation de l'échéance (COL-09-S5)",
             "io.argos.api.preference.ActivationProfilParDefaut.activer",
-            "profil par défaut activé avant la première réponse du compte créé, écriture courte en base");
+            "profil par défaut activé avant la première réponse du compte créé, écriture courte en base",
+            "io.argos.impact.CorrelationEngine.onSignalChanged",
+            "mise en file de corrélation dans la transaction de l'enregistrement du signal, une instruction SQL (COR-14-S4)");
 
     /** Observateurs synchrones d'un événement d'un autre module, hors de la liste fermée. */
     static List<String> violations(JavaClasses classes) {

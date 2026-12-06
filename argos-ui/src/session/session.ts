@@ -30,6 +30,8 @@ export interface EtatSessionIhm {
   compteNonCree: boolean
   /** Refus (403) à afficher. */
   refus: string | null
+  /** La session vient de se clore hors expiration : l'écran de connexion prend le focus sur son titre, puis l'abaisse. */
+  fermetureAAnnoncer: boolean
 }
 
 export const etatSession = reactive<EtatSessionIhm>({
@@ -39,6 +41,7 @@ export const etatSession = reactive<EtatSessionIhm>({
   compteVerifie: false,
   compteNonCree: false,
   refus: null,
+  fermetureAAnnoncer: false,
 })
 
 function adressePage(): string {
@@ -231,8 +234,10 @@ function suivreFermetureSession(router: Router): void {
   watch(
     () => etatSession.etat,
     (etat, precedent) => {
+      if (precedent !== 'CONNECTE' || etat === 'EXPIREE') return
+      etatSession.fermetureAAnnoncer = true
       // Remplacement : le retour arrière ne ramène pas à la vue quittée.
-      if (precedent === 'CONNECTE' && etat !== 'EXPIREE') void router.replace({ name: 'connexion' })
+      void router.replace({ name: 'connexion' })
     },
   )
 }
