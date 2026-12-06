@@ -74,6 +74,17 @@ class ParcoursReglementaireTest {
 
     @Test
     void decretCollecteQualifiePrepareCorrigeValideEtDiffuse() {
+        configurerDomaineEtSourcesSimulees();
+        collecterEtRattacherLeDecret();
+        String id = verifierFicheEnAttenteVisibleDeLExperteSeule();
+        corrigerPuisValider(id);
+        verifierDiffusionRest(id);
+        verifierDiffusionMcp();
+        verifierRappelAvantEntreeEnVigueur(id);
+    }
+
+    /** Domaine « Carrière » de l'espace (libellé, dictionnaire, experte), archives JORF et modèle simulés. */
+    private void configurerDomaineEtSourcesSimulees() {
         String urlEspace = "/api/v1/reglementaire/espaces/" + espace;
         Api.enTantQue("hugo").contentType(ContentType.JSON).body(Map.of("libelle", "Carrière"))
                 .when().put(urlEspace + "/domaines/carriere").then().statusCode(200);
@@ -85,14 +96,18 @@ class ParcoursReglementaireTest {
         ReglementaireFixtures.servirArchives(ReglementaireFixtures.archiveDu20(), ReglementaireFixtures.archiveDu21());
         StubServer.programmer(VeilleReglementaireTest.CHAT, ollama(
                 "{\"resume\": \"Le décret modifie les règles d'avancement de grade.\", \"dateEffet\": \"2027-01-01\"}"));
+    }
 
-        // 1. Collecte du décret de test et rattachement au domaine par le dictionnaire.
+    /** 1. Collecte du décret de test et rattachement au domaine par le dictionnaire. */
+    private void collecterEtRattacherLeDecret() {
         CollecteReglementaire.Rapport rapport = collecte.collecter(LocalDate.of(2026, 11, 20), Instant.now());
         assertEquals(2, rapport.textesNouveaux());
         assertEquals(1, rapport.fichesPreparees(),
                 "seul le décret relève du dictionnaire ; la proposition IA pour l arrêté est non conforme au schéma");
+    }
 
-        // 2. Fiche préparée par l'IA, en attente : visible de l'experte seule, ni en REST ni en MCP pour jules.
+    /** 2. Fiche préparée par l'IA, en attente : visible de l'experte seule, ni en REST ni en MCP pour jules ; renvoie son id. */
+    private String verifierFicheEnAttenteVisibleDeLExperteSeule() {
         String id = Api.enTantQue("ines").when().get("/api/v1/reglementaire/fiches").then().statusCode(200)
                 .body("$", hasSize(1))
                 .body("[0].texte.identifiant", equalTo(VeilleReglementaireTest.CARRIERE))
@@ -102,22 +117,29 @@ class ParcoursReglementaireTest {
                 .extract().path("[0].id");
         Api.enTantQue("jules").when().get("/api/v1/reglementaire/fiches").then().statusCode(200).body("$", hasSize(0));
         assertEquals(0, (int) Mcp.appeler("jules", "get_regulatory_changes", Map.of()).path("result.structuredContent.nombre"));
+        return id;
+    }
 
-        // 3. L'experte corrige la date d'effet, puis valide.
+    /** 3. L'experte corrige la date d'effet, puis valide. */
+    private void corrigerPuisValider(String id) {
         Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("dateEffet", "2027-02-01"))
                 .when().put("/api/v1/reglementaire/fiches/" + id).then().statusCode(200);
         Api.enTantQue("ines").when().post("/api/v1/reglementaire/fiches/" + id + "/validation").then().statusCode(200)
                 .body("etatValidation", equalTo("VALIDEE"));
+    }
 
-        // 4. Visible d'un utilisateur du domaine par l'API REST, avec sa mention de validation et l'historique.
+    /** 4. Visible d'un utilisateur du domaine par l'API REST, avec sa mention de validation et l'historique. */
+    private void verifierDiffusionRest(String id) {
         Api.enTantQue("jules").when().get("/api/v1/reglementaire/fiches?domaine=carriere").then().statusCode(200)
                 .body("$", hasSize(1))
                 .body("[0].dateEffet", equalTo("2027-02-01"))
                 .body("[0].mentionValidation", equalTo("validée par l'expert métier"));
         Api.enTantQue("jules").when().get("/api/v1/reglementaire/fiches/" + id).then().statusCode(200)
                 .body("historique.action", org.hamcrest.Matchers.contains("PREPARATION", "CORRECTION", "VALIDATION"));
+    }
 
-        // 5. Visible par le serveur MCP, avec les garde-fous du profil expert-metier.
+    /** 5. Visible par le serveur MCP, avec les garde-fous du profil expert-metier. */
+    private void verifierDiffusionMcp() {
         ExtractableResponse<Response> mcp = Mcp.appeler("jules", "get_regulatory_changes", Map.of("domain", "carriere"));
         String prefixe = "result.structuredContent.";
         assertEquals(1, (int) mcp.path(prefixe + "nombre"), mcp.asString());
@@ -132,8 +154,10 @@ class ParcoursReglementaireTest {
         List<String> gardeFous = mcp.path(prefixe + "gardeFous");
         assertTrue(gardeFous.stream().anyMatch(gardeFou -> gardeFou.contains("avis juridique")), gardeFous.toString());
         assertFalse(mcp.asString().contains(VeilleReglementaireTest.PAIE));
+    }
 
-        // 6. Rappel J-30 de l'entrée en vigueur aux utilisateurs du domaine.
+    /** 6. Rappel J-30 de l'entrée en vigueur aux utilisateurs du domaine. */
+    private void verifierRappelAvantEntreeEnVigueur(String id) {
         List<UUID> crees = rappels.executer(LocalDate.of(2027, 1, 2), Instant.now()).resultats();
         assertEquals(2, crees.size(), "l'experte et l'utilisateur au profil expert-metier");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM alerte WHERE nature = 'RAPPEL' AND compte_id = '" + jules
