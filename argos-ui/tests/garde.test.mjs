@@ -46,10 +46,14 @@ test('session ouverte et compte créé : la vue s’affiche', () => {
 })
 
 test('ACC-08-S3 : une session expirée sur une vue protégée ouvre la connexion, la vue en retour', () => {
-  for (const route of ROUTES) {
+  for (const route of ROUTES.filter((candidate) => candidate.name !== 'compte-non-cree')) {
     const attendu = route.publique ? { type: 'afficher' } : { type: 'connexion', retour: route.path }
-    assert.deepEqual(decisionExpiration({ publique: route.publique, chemin: route.path }), attendu, route.name)
+    assert.deepEqual(decisionExpiration({ publique: route.publique, refusDeCompte: false, chemin: route.path }), attendu, route.name)
   }
+})
+
+test('ACC-09-S3 : une session expirée sur l’écran de refus ouvre la connexion sans vue en retour', () => {
+  assert.deepEqual(decisionExpiration({ publique: true, refusDeCompte: true, chemin: '/compte-non-cree' }), { type: 'connexion' })
 })
 
 test('ACC-08-S3 : le passage à l’état expiré déclenche la décision dans installerSession', () => {

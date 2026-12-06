@@ -1,11 +1,11 @@
 <script setup lang="ts">
 // Écran de connexion (changement connecter-ihm-oidc : ACC-07, ACC-08-S3, ACC-10).
 // Aucun mot de passe n'est saisi dans Argos : la connexion se fait chez le fournisseur d'identité.
-import { computed, nextTick, ref, watchPostEffect } from 'vue'
+import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { isDesktop } from '../platform'
 import { cheminInterne } from '../session/oidc'
-import { etatSession, seConnecter } from '../session/session'
+import { etatSession, focaliserTitreAnnonce, seConnecter } from '../session/session'
 
 const route = useRoute()
 const router = useRouter()
@@ -14,13 +14,8 @@ const enCours = computed(() => etatSession.etat === 'CONNEXION_EN_COURS')
 const titre = ref<HTMLElement | null>(null)
 
 // La fin de session retire la vue ou la commande qui avait le focus : le titre le reçoit, ce qui annonce l'écran et,
-// session expirée, l'état que sa description désigne (RGAA). L'effet vaut aussi pour l'écran déjà affiché, que la
-// navigation ne recrée pas.
-watchPostEffect(() => {
-  if (!etatSession.fermetureAAnnoncer || titre.value === null) return
-  titre.value.focus()
-  etatSession.fermetureAAnnoncer = false
-})
+// session expirée, l'état que sa description désigne (RGAA).
+focaliserTitreAnnonce('connexion', titre)
 
 /**
  * La vue ouverte après la connexion remplace le bouton qui avait le focus : son titre le reçoit (RGAA). Tant que ce titre
