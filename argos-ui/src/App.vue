@@ -36,16 +36,20 @@ watch(
 )
 
 const zoneSession = ref<HTMLElement | null>(null)
-const boutonDeconnexion = ref<HTMLButtonElement | null>(null)
 const expirationADire = computed(() => expirationSurPlace(route))
 
-// Session expirée sur une vue qui reste : « Se connecter » remplace « Se déconnecter ». Le focus que le bouton avait suit
-// le lien (RGAA) ; il est lu avant la mise à jour qui retire le bouton.
-watch(expirationADire, async (expiree) => {
-  if (!expiree || document.activeElement !== boutonDeconnexion.value) return
-  await nextTick()
-  zoneSession.value?.querySelector('a')?.focus()
-})
+// Session expirée sur une vue qui reste : le cadre retire ce qui appartenait à la session (« Se déconnecter »,
+// « Intégrité », bandeaux). Le focus qu'un de ces éléments portait passe au lien « Se connecter » (RGAA) ; il est lu
+// avant la mise à jour qui le retire. Seul le passage à l'état expiré compte, pas une navigation qui le suit.
+watch(
+  () => etatSession.etat,
+  async () => {
+    if (!expirationADire.value) return
+    const focalise = document.activeElement
+    await nextTick()
+    if (focalise?.isConnected === false) zoneSession.value?.querySelector('a')?.focus()
+  },
+)
 </script>
 
 <template>
@@ -73,7 +77,7 @@ watch(expirationADire, async (expiree) => {
         <output><strong v-if="expirationADire" id="session-expiree-entete">Session expirée</strong></output>
         <template v-if="etatSession.etat === 'CONNECTE'">
           <span v-if="etatSession.compte?.nomAffiche" class="muted">{{ etatSession.compte.nomAffiche }}</span>
-          <button ref="boutonDeconnexion" type="button" class="secondary" @click="seDeconnecter">Se déconnecter</button>
+          <button type="button" class="secondary" @click="seDeconnecter">Se déconnecter</button>
         </template>
         <RouterLink v-else to="/connexion" :aria-describedby="expirationADire ? 'session-expiree-entete' : undefined">
           Se connecter

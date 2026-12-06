@@ -7,8 +7,9 @@ import type { VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, test, vi as simulation } from 'vitest'
 import { createMemoryHistory, createWebHashHistory, type Router, type RouterHistory } from 'vue-router'
 import { appelerApi, fetchMoi } from '../../src/api/client'
+import { etatPoste } from '../../src/contenu/suivi-poste'
 import { etatSession, seConnecter, seDeconnecter } from '../../src/session/session'
-import { LECTURES, monterApplication, repartirDeconnecte, simulerInstance, verifierFocusSurTitre } from './application'
+import { COMPTE, LECTURES, monterApplication, repartirDeconnecte, simulerInstance, verifierFocusSurTitre } from './application'
 import { EMETTEUR } from './fournisseur-factice'
 import { attendre, cliquer, erreurApi, retenirReponse, soumettre, type ReponseSimulee } from './support'
 
@@ -167,6 +168,8 @@ describe('session expirée', () => {
   // « /connexion » : l'écran de connexion est déjà affiché, la vue n'est pas recréée.
   test.each(['/recherche', '/connexion'])('ACC-08-S3 : expirée depuis %s, le titre de la connexion reçoit le focus', async (vue) => {
     const { wrapper } = await ouvrirApplication(vue)
+    // Élément retiré par l'expiration : sur l'écran de connexion aussi, le titre l'emporte sur le lien de l'en-tête.
+    placerLeFocus(wrapper, '.session button')
 
     await expirerLaSession()
 
@@ -213,23 +216,30 @@ describe('session expirée sur l’écran « aucun compte »', () => {
   })
 })
 
+/** Retour de coupure du poste, tel que le suivi des alertes le publie : son bandeau propose « Voir les alertes ». */
+async function signalerRetourDeCoupure(): Promise<void> {
+  Object.assign(etatPoste, { connexion: 'CONNECTE', recuesPendantCoupure: 1 })
+  await attendre()
+}
+
+/** Éléments focalisables que l'expiration retire d'une vue qui reste, et ce qui les affiche. */
+const ELEMENTS_RETIRES = [
+  { element: '« Se déconnecter »', selecteur: '.session button', adminPlateforme: false, afficher: attendre },
+  { element: '« Intégrité »', selecteur: 'nav a[href="/exploitation/integrite"]', adminPlateforme: true, afficher: attendre },
+  {
+    element: '« Fermer » du refus',
+    selecteur: 'main [role="alert"] button',
+    adminPlateforme: false,
+    afficher: () => appelerEtRetenir(erreurApi(403, 'Rôle insuffisant.'))(),
+  },
+  { element: '« Voir les alertes »', selecteur: 'main [role="status"] a', adminPlateforme: false, afficher: signalerRetourDeCoupure },
+]
+
+/** Message de la zone d'annonce de l'en-tête. */
+const annonce = (wrapper: VueWrapper): string => wrapper.get('.session output').text()
+
 // « À propos » reste affichée à l'expiration : l'en-tête dit l'état, que l'écran de connexion dit lui-même.
 describe('session expirée sur une vue qui reste affichée', () => {
-  const annonce = (wrapper: VueWrapper): string => wrapper.get('.session output').text()
-
-  test('ACC-09-S3 : le focus du bouton « Se déconnecter » suit le lien « Se connecter », décrit par l’état', async () => {
-    const { wrapper } = await ouvrirApplication('/a-propos')
-    placerLeFocus(wrapper, '.session button')
-
-    await expirerLaSession()
-
-    const lien = wrapper.get('.session a')
-    expect(document.activeElement).toBe(lien.element)
-    expect(lien.text()).toBe('Se connecter')
-    expect(wrapper.get(`#${lien.attributes('aria-describedby')}`).text()).toBe('Session expirée')
-    expect(annonce(wrapper)).toBe('Session expirée')
-  })
-
   test('ACC-09-S3 : le focus placé ailleurs ne bouge pas, et l’en-tête annonce l’état', async () => {
     const { wrapper } = await ouvrirApplication('/a-propos')
     // La zone d'annonce précède son message : les aides techniques n'annoncent que ce qui change dans une zone en place.
@@ -253,6 +263,49 @@ describe('session expirée sur une vue qui reste affichée', () => {
 
     expect(annonce(wrapper)).toBe('')
     expect(wrapper.get('.session a').attributes('aria-describedby')).toBeUndefined()
+  })
+})
+
+describe('focus à l’expiration sur une vue qui reste affichée', () => {
+  test.each(ELEMENTS_RETIRES)(
+    'ACC-09-S3 : le focus de $element, retiré, passe au lien « Se connecter », décrit par l’état',
+    async ({ selecteur, adminPlateforme, afficher }) => {
+      simulerInstance({ ...LECTURES, 'GET /api/v1/moi': { corps: { ...COMPTE, adminPlateforme } } })
+      const { wrapper } = await ouvrirApplication('/a-propos')
+      await afficher()
+      placerLeFocus(wrapper, selecteur)
+
+      await expirerLaSession()
+
+      expect(wrapper.find(selecteur).exists()).toBe(false)
+      const lien = wrapper.get('.session a')
+      expect(document.activeElement).toBe(lien.element)
+      expect(lien.text()).toBe('Se connecter')
+      expect(wrapper.get(`#${lien.attributes('aria-describedby')}`).text()).toBe('Session expirée')
+      expect(annonce(wrapper)).toBe('Session expirée')
+    },
+  )
+
+  test('ACC-09-S3 : sans élément focalisé, l’expiration ne pose aucun focus', async () => {
+    await ouvrirApplication('/a-propos')
+    expect(document.activeElement).toBe(document.body)
+
+    await expirerLaSession()
+
+    expect(document.activeElement).toBe(document.body)
+  })
+
+  test('après l’expiration, une navigation qui retire l’élément focalisé ne mène pas le focus à l’en-tête', async () => {
+    const { wrapper, router } = await ouvrirApplication('/a-propos')
+    await expirerLaSession()
+    await router.push('/connexion')
+    await attendre()
+    placerLeFocus(wrapper, 'main button')
+
+    await router.push('/a-propos')
+    await attendre()
+
+    expect(document.activeElement).not.toBe(wrapper.get('.session a').element)
   })
 })
 
