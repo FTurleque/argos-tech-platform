@@ -1,5 +1,5 @@
 // Vue « Abonnements » (ABO-13) : liste, état et actions (ABO-07, ABO-08), liste vide et lecture en échec.
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi as simulation } from 'vitest'
 import { appelsVers, attendre, erreurApi, monter, retenirReponse, simulerApi, texte, textes, type TableApi } from './support'
 import type { VueWrapper } from '@vue/test-utils'
 
@@ -277,5 +277,27 @@ describe('AbonnementsView : focus après une action refusée', () => {
 
     expect(document.activeElement).toBe(ailleurs)
     ailleurs.remove()
+  })
+})
+
+describe('AbonnementsView : vue quittée avant l’issue d’une action', () => {
+  // `onUnmounted` annule le signal des lectures : la relecture demandée ensuite ne part pas.
+  test('un abonnement disparu du serveur ne fait pas relire la liste', async () => {
+    const appels = simulerApi({
+      ...repondreAvecAbonnements([ACTIF]),
+      [`POST /api/v1/subscriptions/${ACTIF_ID}/suspension`]: erreurApi(404, 'Introuvable.'),
+    })
+    const { wrapper, router } = await monter('/abonnements')
+    const liberer = retenirReponse('/suspension')
+    const envois = simulation.spyOn(globalThis, 'fetch')
+    await cliquer(wrapper, 'Suspendre')
+    await router.push('/a-propos')
+    await attendre()
+
+    await liberer()
+
+    const relectures = envois.mock.calls.filter(([adresse]) => String(adresse).endsWith('/api/v1/subscriptions'))
+    expect(relectures.map(([, demande]) => demande?.signal?.aborted)).toEqual([true])
+    expect(appelsVers(appels, 'GET', '/api/v1/subscriptions')).toHaveLength(1)
   })
 })

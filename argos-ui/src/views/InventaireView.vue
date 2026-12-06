@@ -35,6 +35,7 @@ import {
   type ResumeInventaire,
 } from '../contenu/inventaire-projet'
 import { afficherColonneDepots, type DepotAffiche } from '../contenu/inventaire-depots'
+import { suivreDemontage } from '../contenu/suivi-demontage'
 import { suivreSession } from '../session/session'
 
 const route = useRoute()
@@ -60,6 +61,7 @@ const sectionComposants = ref<HTMLElement | null>(null)
 let annulation = new AbortController()
 let annulationComposants = new AbortController()
 let annulationProjets = new AbortController()
+const demontee = suivreDemontage()
 
 /** Libellé du projet affiché : celui de la liste s'il y figure, son identifiant sinon. */
 const nomProjet = computed(() => projets.value?.options.find((option) => option.id === id.value)?.libelle ?? id.value ?? '')
@@ -167,11 +169,12 @@ async function afficher(): Promise<void> {
   await aller(saisie.value.trim().toLowerCase())
 }
 
-/** Projet créé : la liste est relue et le nouveau projet affiché, si la session est encore ouverte. */
+/** Projet créé : la liste est relue, puis le projet affiché si la session est ouverte et l'adresse toujours affichée. */
 async function surCreation(projet: ProjetCree): Promise<void> {
   const sessionClose = suivreSession()
+  const adresse = route.fullPath
   await chargerListe()
-  if (!sessionClose()) await aller(projet.id)
+  if (!sessionClose() && !demontee() && route.fullPath === adresse) await aller(projet.id)
 }
 
 watch(id, charger, { immediate: true })

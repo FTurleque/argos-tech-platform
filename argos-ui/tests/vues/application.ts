@@ -3,7 +3,7 @@
 import { mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, expect, vi as simulation, type MockInstance } from 'vitest'
 import { effectScope } from 'vue'
-import { createMemoryHistory, createRouter, type Router } from 'vue-router'
+import { createMemoryHistory, createRouter, type Router, type RouterHistory } from 'vue-router'
 import { appelerApi } from '../../src/api/client'
 import App from '../../src/App.vue'
 import { ROUTES_IHM } from '../../src/router'
@@ -54,9 +54,12 @@ afterEach(() => {
   suiviDuTest = suivis.run(() => effectScope())!
 })
 
-/** Application montée à l'adresse demandée, sans ouvrir de session. */
-export async function monterApplication(adresse: string): Promise<{ wrapper: VueWrapper; router: Router }> {
-  const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })
+/** Application montée à l'adresse demandée, sans ouvrir de session ; historique en mémoire par défaut. */
+export async function monterApplication(
+  adresse: string,
+  historique: RouterHistory = createMemoryHistory(),
+): Promise<{ wrapper: VueWrapper; router: Router }> {
+  const router = createRouter({ history: historique, routes: [...ROUTES_IHM] })
   suiviDuTest.run(() => installerSession(router))
   await router.push(adresse)
   const wrapper = mount(App, { global: { plugins: [router] }, attachTo: document.body })
@@ -80,8 +83,8 @@ export async function repartirDeconnecte(): Promise<MockInstance<typeof window.o
 }
 
 /** Application montée, session ouverte sur la vue demandée. */
-export async function ouvrirApplication(vue: string): Promise<{ wrapper: VueWrapper; router: Router }> {
-  const { wrapper, router } = await monterApplication('/a-propos')
+export async function ouvrirApplication(vue: string, historique?: RouterHistory): Promise<{ wrapper: VueWrapper; router: Router }> {
+  const { wrapper, router } = await monterApplication('/a-propos', historique)
   const destination = await seConnecter(vue)
   await router.replace(destination ?? '/a-propos')
   await attendre()

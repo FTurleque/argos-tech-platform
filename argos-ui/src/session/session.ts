@@ -1,13 +1,20 @@
 // Branchement de la session OIDC sur le navigateur, le pont desktop, le client REST et l'état
 // réactif de l'IHM (changement connecter-ihm-oidc). La logique est dans gestionnaire.ts et oidc.ts.
 import { reactive, watch, watchPostEffect, type Ref } from 'vue'
-import type { RouteLocationNormalizedLoaded, Router } from 'vue-router'
+import type { RouteLocationNormalizedLoaded, RouteLocationRaw, Router } from 'vue-router'
 import { ApiError, apiBaseUrl, configurerAutorisation, fetchMoi, type CompteCourant } from '../api/client'
 import { CODE_COMPTE_NON_CREE, type Refus } from '../api/autorisation'
 import { STATUT_INTERDIT } from '../api/statuts-http'
 import { GestionnaireSession, type DemandeAutorisation, type EtatSession, type TransportConnexion } from './gestionnaire'
 import { decisionExpiration, decisionGarde } from './garde'
 import { ConfigurationIndisponible, lireConfigurationOidc } from './configuration'
+import {
+  ETAT_DECONNEXION,
+  ETAT_VUE_RETENUE,
+  entreeDeDeconnexion,
+  marquerVuesProtegees,
+  retrouveUneVueRetenue,
+} from './historique'
 import { contientRetour, urlNettoyee } from './oidc'
 
 const MESSAGE_CONFIGURATION_INDISPONIBLE =
@@ -128,10 +135,23 @@ export function suivreSession(): () => boolean {
   return () => rang !== rangSession
 }
 
+/**
+ * La dernière session s'est close autrement que par expiration, dont par la déconnexion, et aucune autre ne s'est ouverte
+ * depuis.
+ */
+let derniereSessionQuittee = false
+
+/** Vrai tant que la session close reste quittée : ses vues et ses alertes ne sont pas retenues (ACC-08-S4). */
+export function sessionQuittee(): boolean {
+  return derniereSessionQuittee
+}
+
 function surEtat(etat: EtatSession, message: string | null): void {
   etatSession.etat = etat
   etatSession.message = message
-  if (etat !== 'CONNECTE') {
+  if (etat === 'CONNECTE') {
+    derniereSessionQuittee = false
+  } else {
     rangSession += 1
     etatSession.compte = null
     etatSession.compteVerifie = false
@@ -270,8 +290,10 @@ function suivreFermetureSession(router: Router): void {
     (etat, precedent) => {
       if (precedent !== 'CONNECTE' || etat === 'EXPIREE') return
       etatSession.ecranAAnnoncer = 'connexion'
-      // Remplacement : le retour arrière ne ramène pas à la vue quittée.
-      void router.replace({ name: 'connexion' })
+      derniereSessionQuittee = true
+      // Remplacement : le retour arrière ne ramène pas à la vue quittée. Forcé : la marque est écrite même quand la
+      // connexion est déjà affichée.
+      void router.replace({ name: 'connexion', state: ETAT_DECONNEXION, force: true })
     },
   )
 }
@@ -292,6 +314,41 @@ function traiterRefus(refus: Refus, router: Router): void {
   }
 }
 
+/** La navigation retrouve par l'historique une entrée qui retient une vue d'une session quittée. */
+function retrouveUneSessionQuittee(router: Router, adresse: string): boolean {
+  return derniereSessionQuittee && retrouveUneVueRetenue(router.options.history, adresse)
+}
+
+/**
+ * Redirection vers la connexion depuis la vue `retour`. La retrouver par l'historique après une session quittée ne la
+ * retient pas pour le compte suivant : son entrée est rendue à la connexion. Une adresse que la personne ouvre est
+ * retenue (ACC-07-S1).
+ */
+function versConnexion(router: Router, retour: string): RouteLocationRaw {
+  return retrouveUneSessionQuittee(router, retour) ? { name: 'connexion', replace: true } : { name: 'connexion', query: { retour } }
+}
+
+/** Garde des vues (voir decisionGarde), avec ce que l'historique retient d'une session. */
+function garderVues(router: Router): void {
+  // Rechargement sur l'écran de connexion qu'une déconnexion a laissé (portail web) : la session reste quittée.
+  derniereSessionQuittee = entreeDeDeconnexion(router)
+  marquerVuesProtegees(router)
+  router.beforeEach((destination) => {
+    // Écran « session expirée » retrouvé après une session quittée : il est rendu à la connexion, sans sa vue.
+    const retientUneVue = destination.name === 'connexion' && destination.query.retour !== undefined
+    if (retientUneVue && retrouveUneSessionQuittee(router, destination.fullPath)) return { name: 'connexion', replace: true }
+    const decision = decisionGarde({
+      publique: destination.meta.public === true,
+      connecte: etatSession.etat === 'CONNECTE',
+      compteNonCree: etatSession.compteNonCree,
+      chemin: destination.fullPath,
+    })
+    if (decision.type === 'connexion') return versConnexion(router, decision.retour)
+    if (decision.type === 'compte-non-cree') return { name: 'compte-non-cree' }
+    return true
+  })
+}
+
 /** Branche le client REST et la garde des vues sur la session (ACC-07-S1, ACC-09). */
 export function installerSession(router: Router): void {
   configurerAutorisation({
@@ -310,22 +367,13 @@ export function installerSession(router: Router): void {
       const decision = decisionExpiration(situationDeLaVue(courante))
       if (decision.type === 'connexion') {
         // Un écran quitté sans vue de retour sort aussi de l'historique : le retour arrière ne le ramène pas.
-        void router.push({ name: 'connexion', query: { retour: decision.retour }, replace: decision.retour === undefined })
+        const { retour } = decision
+        void router.push({ name: 'connexion', query: { retour }, replace: retour === undefined, state: ETAT_VUE_RETENUE })
       } else if (courante.name !== 'connexion') return
       // L'écran de connexion remplace la vue, ou son lien « Continuer » : l'élément qui avait le focus disparaît.
       etatSession.ecranAAnnoncer = 'connexion'
     },
   )
   suivreFermetureSession(router)
-  router.beforeEach((destination) => {
-    const decision = decisionGarde({
-      publique: destination.meta.public === true,
-      connecte: etatSession.etat === 'CONNECTE',
-      compteNonCree: etatSession.compteNonCree,
-      chemin: destination.fullPath,
-    })
-    if (decision.type === 'connexion') return { name: 'connexion', query: { retour: decision.retour } }
-    if (decision.type === 'compte-non-cree') return { name: 'compte-non-cree' }
-    return true
-  })
+  garderVues(router)
 }

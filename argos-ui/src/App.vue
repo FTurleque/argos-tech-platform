@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { focaliserVueOuverte } from './focus'
 import { isDesktop, surOuvertureAlerte } from './platform'
 import { arreterSuiviPoste, demarrerSuiviPoste, etatPoste, oublierCoupure } from './contenu/suivi-poste'
-import { etatSession, expirationSurPlace, oublierRefus, sessionOuverte, seDeconnecter } from './session/session'
+import { etatSession, expirationSurPlace, oublierRefus, sessionOuverte, sessionQuittee, seDeconnecter } from './session/session'
 
 const router = useRouter()
 const route = useRoute()
@@ -16,7 +16,11 @@ let desabonner: () => void = () => {}
 onMounted(() => {
   // Clic sur une notification d'alerte : la fenêtre affiche cette alerte (NOT-02).
   desabonner = surOuvertureAlerte((id) => {
-    if (UUID.test(id)) void router.push(`/alertes/${id}`)
+    if (!UUID.test(id)) return
+    // Session quittée : l'alerte est celle du compte déconnecté, la connexion ne la retient pas (ACC-08-S4). Un écran
+    // de connexion affiché garde l'adresse que la personne a ouverte (ACC-07-S1).
+    if (sessionQuittee() && route.name === 'connexion') return
+    void router.push(sessionQuittee() ? { name: 'connexion' } : `/alertes/${id}`)
   })
 })
 onUnmounted(() => desabonner())
