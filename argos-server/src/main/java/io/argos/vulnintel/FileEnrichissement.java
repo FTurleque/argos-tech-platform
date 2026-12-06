@@ -10,6 +10,7 @@ import jakarta.transaction.Transactional;
 
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
+import io.argos.execution.FileAttente;
 import io.argos.execution.SignalEnAttente;
 import io.argos.signal.SignalQueries;
 
@@ -17,23 +18,17 @@ import io.argos.signal.SignalQueries;
  * File persistante des signaux à enrichir (table {@code enrichissement_attente}, COL-04, COL-15, COL-17, ADR-0039) :
  * chaque opération est une transaction courte, jamais ouverte pendant un appel à une source secondaire. Seuls les
  * signaux porteurs d'un identifiant CVE y entrent. Un signal abandonné y garde sa ligne, hors des passages et du
- * rattrapage, jusqu'à une nouvelle demande.
+ * rattrapage, jusqu'à une nouvelle demande. Un report, un report sans tentative ou un abandon ne s'applique pas à un
+ * signal demandé de nouveau depuis sa lecture.
  */
 @ApplicationScoped
 public class FileEnrichissement {
-
-    /** Longueur maximale du motif d'échec enregistré. */
-    private static final int MOTIF_MAX = 1000;
 
     /** Signaux à alias CVE lus par page du rattrapage. */
     static final int PAGE_CANDIDATS = 1000;
 
     /** Borne inférieure du parcours des identifiants de signaux. */
     private static final UUID AVANT_TOUT_SIGNAL = new UUID(0L, 0L);
-
-    /** Nombre de signaux par état : échus, reportés à plus tard, abandonnés. */
-    public record Profondeur(long echus, long reportes, long abandonnes) {
-    }
 
     @Inject
     Jdbc jdbc;
@@ -85,45 +80,44 @@ public class FileEnrichissement {
                 Jdbc.parametres(attente.signalId(), Conversions.utc(attente.demandeLe())));
     }
 
-    /** Reporte le signal à {@code prochainEssai}, avec son nombre de tentatives et le motif. */
+    /**
+     * Reporte le signal à {@code prochainEssai}, avec son nombre de tentatives et le motif, sauf s'il a été demandé de
+     * nouveau depuis sa lecture : il reste alors échu pour le passage suivant.
+     */
     @Transactional
-    public void reporter(UUID signalId, int tentatives, Instant prochainEssai, String motif) {
+    public void reporter(SignalEnAttente attente, int tentatives, Instant prochainEssai, String motif) {
         jdbc.modifier("""
                 UPDATE enrichissement_attente SET tentatives = ?, prochain_essai_le = ?, derniere_erreur = ?
-                WHERE signal_id = ?
-                """, Jdbc.parametres(tentatives, Conversions.utc(prochainEssai), Conversions.couper(motif, MOTIF_MAX), signalId));
+                WHERE signal_id = ? AND demande_le = ?
+                """, Jdbc.parametres(tentatives, Conversions.utc(prochainEssai), Conversions.couper(motif, FileAttente.MOTIF_MAX),
+                attente.signalId(), Conversions.utc(attente.demandeLe())));
     }
 
-    /** Reporte à {@code prochainEssai}, sans compter de tentative, un signal dont une requête est différée. */
+    /**
+     * Reporte à {@code prochainEssai}, sans compter de tentative, un signal dont une requête est différée, sauf s'il a été
+     * demandé de nouveau depuis sa lecture : il reste alors échu pour le passage suivant.
+     */
     @Transactional
-    public void differer(UUID signalId, Instant prochainEssai) {
-        jdbc.modifier("UPDATE enrichissement_attente SET prochain_essai_le = ? WHERE signal_id = ?",
-                Jdbc.parametres(Conversions.utc(prochainEssai), signalId));
+    public void differer(SignalEnAttente attente, Instant prochainEssai) {
+        jdbc.modifier("UPDATE enrichissement_attente SET prochain_essai_le = ? WHERE signal_id = ? AND demande_le = ?",
+                Jdbc.parametres(Conversions.utc(prochainEssai), attente.signalId(), Conversions.utc(attente.demandeLe())));
     }
 
     /**
      * Marque le signal abandonné à {@code maintenant}, avec son dernier motif, sauf s'il a été demandé de nouveau depuis
-     * sa lecture.
+     * sa lecture ; renvoie vrai si le signal est marqué.
      */
     @Transactional
-    public void abandonner(SignalEnAttente attente, int tentatives, Instant maintenant, String motif) {
-        jdbc.modifier("""
-                UPDATE enrichissement_attente SET tentatives = ?, abandonne_le = ?, derniere_erreur = ?
-                WHERE signal_id = ? AND demande_le = ?
-                """, Jdbc.parametres(tentatives, Conversions.utc(maintenant), Conversions.couper(motif, MOTIF_MAX),
-                attente.signalId(), Conversions.utc(attente.demandeLe())));
+    public boolean abandonner(SignalEnAttente attente, int tentatives, Instant maintenant, String motif) {
+        return jdbc.modifier("UPDATE enrichissement_attente " + FileAttente.MARQUER_ABANDON,
+                FileAttente.abandon(attente, tentatives, maintenant, motif)) == 1;
     }
 
     /** Profondeur de la file à {@code maintenant}, par état. */
     @Transactional
-    public Profondeur profondeur(Instant maintenant) {
-        return jdbc.unique("""
-                SELECT count(*) FILTER (WHERE abandonne_le IS NULL AND prochain_essai_le <= ?),
-                       count(*) FILTER (WHERE abandonne_le IS NULL AND prochain_essai_le > ?),
-                       count(*) FILTER (WHERE abandonne_le IS NOT NULL)
-                FROM enrichissement_attente
-                """, Jdbc.parametres(Conversions.utc(maintenant), Conversions.utc(maintenant)),
-                resultat -> new Profondeur(resultat.getLong(1), resultat.getLong(2), resultat.getLong(3))).orElseThrow();
+    public FileAttente.Profondeur profondeur(Instant maintenant) {
+        return jdbc.unique("SELECT " + FileAttente.DECOMPTE_PAR_ETAT + " FROM enrichissement_attente",
+                FileAttente.decompte(maintenant), FileAttente.Profondeur::lire).orElseThrow();
     }
 
     /**

@@ -30,6 +30,8 @@ export interface EtatSessionIhm {
   compteNonCree: boolean
   /** Refus (403) à afficher. */
   refus: string | null
+  /** La session vient de se clore sur l'écran de connexion : il prend le focus sur son titre, puis l'abaisse. */
+  fermetureAAnnoncer: boolean
 }
 
 export const etatSession = reactive<EtatSessionIhm>({
@@ -39,6 +41,7 @@ export const etatSession = reactive<EtatSessionIhm>({
   compteVerifie: false,
   compteNonCree: false,
   refus: null,
+  fermetureAAnnoncer: false,
 })
 
 function adressePage(): string {
@@ -113,8 +116,14 @@ function transportDesktop(pont: ArgosDesktopBridge): TransportConnexion {
   }
 }
 
-/** Rang de la session : il avance à chaque sortie de l'état connecté, pour écarter ce qui appartient à une session close. */
+/** Rang de la session : il avance à chaque passage à un état non connecté, pour écarter ce qui appartient à une session close. */
 let rangSession = 0
+
+/** Retient la session en cours ; la fonction rendue dit si elle s'est close depuis. */
+export function suivreSession(): () => boolean {
+  const rang = rangSession
+  return () => rang !== rangSession
+}
 
 function surEtat(etat: EtatSession, message: string | null): void {
   etatSession.etat = etat
@@ -173,14 +182,14 @@ export function sessionOuverte(): boolean {
  * la session qui l'a demandée n'écrit rien.
  */
 async function verifierCompte(): Promise<void> {
-  const rangDemande = rangSession
+  const sessionClose = suivreSession()
   try {
     const compte = await fetchMoi()
-    if (rangDemande !== rangSession) return
+    if (sessionClose()) return
     etatSession.compte = compte
     etatSession.compteNonCree = false
   } catch (erreur) {
-    if (rangDemande !== rangSession) return
+    if (sessionClose()) return
     if (erreur instanceof ApiError && erreur.status === STATUT_INTERDIT && erreur.code === CODE_COMPTE_NON_CREE) {
       etatSession.compteNonCree = true
     }
@@ -194,9 +203,9 @@ async function verifierCompte(): Promise<void> {
  */
 async function apresConnexion(vue: string | null): Promise<string | null> {
   if (vue === null) return null
-  const rangDemande = rangSession
+  const sessionClose = suivreSession()
   await verifierCompte()
-  if (rangDemande !== rangSession) return null
+  if (sessionClose()) return null
   return etatSession.compteNonCree ? '/compte-non-cree' : vue
 }
 
@@ -231,8 +240,10 @@ function suivreFermetureSession(router: Router): void {
   watch(
     () => etatSession.etat,
     (etat, precedent) => {
+      if (precedent !== 'CONNECTE' || etat === 'EXPIREE') return
+      etatSession.fermetureAAnnoncer = true
       // Remplacement : le retour arrière ne ramène pas à la vue quittée.
-      if (precedent === 'CONNECTE' && etat !== 'EXPIREE') void router.replace({ name: 'connexion' })
+      void router.replace({ name: 'connexion' })
     },
   )
 }
@@ -241,6 +252,7 @@ function suivreFermetureSession(router: Router): void {
 export function installerSession(router: Router): void {
   configurerAutorisation({
     jeton: () => gestionnaire?.jetonAcces() ?? null,
+    suivreSession,
     surRefus(refus: Refus) {
       if (refus === 'NON_AUTHENTIFIE') {
         // L'écran de connexion est ouvert par le suivi de l'état « session expirée » ci-dessous.
@@ -253,8 +265,9 @@ export function installerSession(router: Router): void {
       }
     },
   })
-  // Session expirée pendant l'affichage d'une vue (renouvellement refusé ou réponse 401) : une vue
-  // protégée cède la place à l'écran de connexion, avec l'état « session expirée » (ACC-08-S3, ACC-09-S3).
+  // Session expirée pendant l'affichage d'une vue (renouvellement refusé ou réponse 401) : une vue protégée cède la
+  // place à l'écran de connexion, avec l'état « session expirée » (ACC-08-S3, ACC-09-S3). Une autre vue publique reste
+  // affichée, sans déplacement du focus.
   watch(
     () => etatSession.etat,
     (etat) => {
@@ -262,6 +275,9 @@ export function installerSession(router: Router): void {
       const courante = router.currentRoute.value
       const decision = decisionExpiration({ publique: courante.meta.public === true, chemin: courante.fullPath })
       if (decision.type === 'connexion') void router.push({ name: 'connexion', query: { retour: decision.retour } })
+      else if (courante.name !== 'connexion') return
+      // L'écran de connexion remplace la vue, ou son lien « Continuer » : l'élément qui avait le focus disparaît.
+      etatSession.fermetureAAnnoncer = true
     },
   )
   suivreFermetureSession(router)

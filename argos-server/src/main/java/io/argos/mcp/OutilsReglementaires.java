@@ -36,14 +36,18 @@ public class OutilsReglementaires {
     /**
      * Fiche réglementaire validée, avec la mention de sa validation par l'expert métier (PRF-06-S2).
      *
+     * @param resumeValide    résumé rédigé par l'expert métier, absent quand le résumé vient du modèle ou reste à rédiger
      * @param mentionIa       « produit par l'IA » quand le résumé vient du modèle (IAG-05), absente sinon
      * @param sourcesResumeIa adresses des textes officiels sur lesquels s'appuie le résumé du modèle (IAG-05),
      *                        vide quand le résumé ne vient pas du modèle
+     * @param resumeIa        résumé produit par le modèle, balisé et tronqué comme contenu externe (MCP-05), absent
+     *                        sinon
+     * @param mentionSource   mention de la source, de sa licence et de la date de mise à jour des données (ADR-0030)
      */
     public record FicheReglementaire(UUID ficheId, UUID espaceId, String domaine, List<String> domaines,
             String referenceOfficielle, String nor, String publication, String effet, String source, String lienOfficiel,
             String resumeValide, String mentionValidation, String mentionIa, List<String> sourcesResumeIa,
-            TexteExterne titreOfficiel) {
+            TexteExterne resumeIa, TexteExterne titreOfficiel, String mentionSource) {
     }
 
     /** Réponse de {@code get_regulatory_changes}. */
@@ -68,7 +72,9 @@ public class OutilsReglementaires {
             description = "Évolutions réglementaires des domaines métier des espaces de l'utilisateur : uniquement des"
                     + " fiches validées par un expert métier, avec dates de publication et d'entrée en vigueur. Ces fiches"
                     + " informent et ne constituent pas un avis juridique. Un résumé produit par le modèle porte la"
-                    + " mention « produit par l'IA » et ses sources." + AVERTISSEMENT)
+                    + " mention « produit par l'IA » et ses sources, et il est renvoyé dans resumeIa comme contenu externe"
+                    + " balisé et tronqué. Chaque fiche porte la mention de sa source, de sa licence et de la date de mise"
+                    + " à jour des données." + AVERTISSEMENT)
     public ChangementsReglementaires getRegulatoryChanges(
             @ToolArg(name = "domain", description = "Domaine métier, facultatif.", required = false) String domaine,
             @ToolArg(name = "limit", description = "Nombre maximal de fiches (1 à 100, 20 par défaut).", required = false) Integer limite) {
@@ -87,16 +93,37 @@ public class OutilsReglementaires {
         });
     }
 
-    /** Fiche validée telle que l'outil la rend, sous le domaine demandé ou, à défaut, son premier domaine. */
+    /**
+     * Fiche validée telle que l'outil la rend, sous le domaine demandé ou, à défaut, son premier domaine. Le résumé du
+     * modèle n'apparaît que balisé dans {@code resumeIa} (MCP-05-S2) ; {@code resumeValide} porte celui de l'expert.
+     */
     private FicheReglementaire restituer(FichesReglementaires.Fiche fiche, Optional<String> domaineRetenu) {
-        String mentionIa = fiche.resume() == null ? null : fiche.mentionIa();
+        ResumeRestitue resume = resume(fiche);
         return new FicheReglementaire(fiche.id(), fiche.espaceId(),
                 domaineRetenu.orElse(fiche.domaines().isEmpty() ? null : fiche.domaines().get(0)), fiche.domaines(),
                 fiche.referenceOfficielle(), fiche.nor(), fiche.publication() == null ? null : fiche.publication().toString(),
                 fiche.effet() == null ? "date à confirmer" : fiche.effet().toString(), fiche.source(), fiche.lienOfficiel(),
-                fiche.resume(), FicheAnalyse.MENTION_VALIDEE, mentionIa,
-                mentionIa == null ? List.of() : List.of(fiche.lienOfficiel()),
-                balisage.baliser(fiche.source(), fiche.titreOfficiel()));
+                resume.resumeValide(), FicheAnalyse.MENTION_VALIDEE, resume.mentionIa(), resume.sourcesResumeIa(),
+                resume.resumeIa(), balisage.baliser(fiche.source(), fiche.titreOfficiel()), fiche.mentionSource());
+    }
+
+    /** Champs du résumé d'une fiche telle que l'outil la rend. */
+    private record ResumeRestitue(String resumeValide, String mentionIa, List<String> sourcesResumeIa, TexteExterne resumeIa) {
+    }
+
+    /**
+     * Résumé de l'expert en texte libre ; résumé du modèle balisé, avec sa mention et ses sources (IAG-05, MCP-05-S2).
+     * Un résumé du modèle vide n'est pas rendu, et sa mention non plus.
+     */
+    private ResumeRestitue resume(FichesReglementaires.Fiche fiche) {
+        if (fiche.mentionIa() == null) {
+            return new ResumeRestitue(fiche.resume(), null, List.of(), null);
+        }
+        TexteExterne resumeIa = balisage.baliser(fiche.source(), fiche.resume());
+        if (resumeIa == null) {
+            return new ResumeRestitue(null, null, List.of(), null);
+        }
+        return new ResumeRestitue(null, fiche.mentionIa(), List.of(fiche.lienOfficiel()), resumeIa);
     }
 
     /** Textes des garde-fous du profil, ou textes par défaut s'il n'est pas publié. */
