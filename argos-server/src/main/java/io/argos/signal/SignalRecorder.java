@@ -91,30 +91,14 @@ public class SignalRecorder implements AdvisorySink {
         }
 
         Current current = lockCurrent(sourceId, advisory.externalId());
-        String currentHash = current.normalizedHash();
-        if (currentHash == null) {
-            // Signal antérieur à l'empreinte normalisée (V18) : rattrapage sans nouvelle version (COL-10-S4).
-            currentHash = catchUp(sourceId, current, advisory, normalizedHash);
-        }
-        boolean unchanged = currentHash != null ? currentHash.equals(normalizedHash)
-                : current.contentHash().equals(advisory.contentHash());
-        if (unchanged) {
+        if (unchanged(sourceId, current, advisory, normalizedHash)) {
             // Même contenu normalisé : seules la présentation ou la date de modification diffèrent (COL-10-S1, S2).
             return Outcome.UNCHANGED;
         }
         if (advisory.modifiedAt().isBefore(current.modifiedAt())) {
             return Outcome.IGNORED_OLDER;
         }
-        Optional<UUID> earlier = earlierVersion(current.id(), normalizedHash, advisory.contentHash());
-        UUID targetVersion;
-        if (earlier.isPresent()) {
-            // Contenu revenu à celui d'une version antérieure : le signal est mis à jour et repointe vers
-            // cette version, sans la dupliquer (COL-10, décision J2 ; invariant INV-A1).
-            targetVersion = earlier.get();
-        } else {
-            insertVersion(versionId, current.id(), current.lastVersionNo() + 1, advisory, normalizedHash);
-            targetVersion = versionId;
-        }
+        UUID targetVersion = targetVersion(current, versionId, advisory, normalizedHash);
         jdbc.modifier("""
                 UPDATE signal SET title = ?, summary = ?, summary_reduit = ?, severity = ?, published_at = ?,
                        modified_at = ?, updated_at = now(), content_hash = ?, normalized_hash = ?, affected = ?::jsonb,
@@ -127,6 +111,29 @@ public class SignalRecorder implements AdvisorySink {
         replaceIndexes(current.id(), advisory.aliases(), affected);
         changes.fire(new SignalChanged(current.id(), false));
         return Outcome.UPDATED;
+    }
+
+    /**
+     * Vrai quand le contenu normalisé n'a pas changé. Un signal antérieur à l'empreinte normalisée (V18) est d'abord
+     * rattrapé sans nouvelle version (COL-10-S4) ; sans empreinte, l'empreinte du contenu brut fait foi.
+     */
+    private boolean unchanged(String sourceId, Current current, NormalizedAdvisory advisory, String normalizedHash) {
+        String currentHash = current.normalizedHash();
+        if (currentHash == null) {
+            currentHash = catchUp(sourceId, current, advisory, normalizedHash);
+        }
+        return currentHash != null ? currentHash.equals(normalizedHash) : current.contentHash().equals(advisory.contentHash());
+    }
+
+    /**
+     * Version vers laquelle pointe le signal mis à jour. Un contenu revenu à celui d'une version antérieure repointe vers
+     * elle, sans la dupliquer (COL-10, décision J2 ; invariant INV-A1) ; sinon une nouvelle version est enregistrée.
+     */
+    private UUID targetVersion(Current current, UUID versionId, NormalizedAdvisory advisory, String normalizedHash) {
+        return earlierVersion(current.id(), normalizedHash, advisory.contentHash()).orElseGet(() -> {
+            insertVersion(versionId, current.id(), current.lastVersionNo() + 1, advisory, normalizedHash);
+            return versionId;
+        });
     }
 
     private record Current(UUID id, String contentHash, String normalizedHash, Instant modifiedAt, int lastVersionNo,

@@ -213,17 +213,26 @@ class CompositionVeille {
         for (ElementVue element : elements) {
             if (estAvis(element)) {
                 SignalQueries.SignalView signal = lus.get(element.id());
-                String reduit = textesReduits.get(element.id());
-                completes.add(completerAvis(element, signal, reduit != null ? reduit : TexteSource.reduire(signal.summary()),
+                completes.add(completerAvis(element, signal, texteReduit(textesReduits, signal),
                         impactsParAvis.getOrDefault(element.id(), List.of())));
             } else {
-                Optional.ofNullable(fichesLues.get(element.id()))
-                        .filter(fiche -> caller.memberOf(fiche.espaceId()))
+                ficheVisible(fichesLues.get(element.id()), caller)
                         .map(fiche -> completerFiche(element, fiche, extraits.get(fiche.referenceOfficielle())))
                         .ifPresent(completes::add);
             }
         }
         return completes;
+    }
+
+    /** Texte réduit enregistré du signal, calculé depuis son résumé tant que la reprise ne l'a pas encore écrit. */
+    private static String texteReduit(Map<UUID, String> textesReduits, SignalQueries.SignalView signal) {
+        String enregistre = textesReduits.get(signal.id());
+        return enregistre != null ? enregistre : TexteSource.reduire(signal.summary());
+    }
+
+    /** Fiche lue, si elle l'est encore et appartient à un espace dont l'appelant est membre. */
+    private static Optional<FichesReglementaires.Fiche> ficheVisible(FichesReglementaires.Fiche fiche, Caller caller) {
+        return Optional.ofNullable(fiche).filter(lue -> caller.memberOf(lue.espaceId()));
     }
 
     /** Fiche réglementaire de la page, avec ses profils, rubriques et garde-fous, et les faits de son texte officiel. */

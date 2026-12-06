@@ -279,10 +279,10 @@ class VeilleReglementaireTest {
 
     /** Fiche du texte rattaché par la règle préparée, aucune pour le texte qui attendait une proposition de l'IA. */
     private void verifierSeuleLaFicheDeCarrierePreparee() {
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id"
-                + " WHERE t.identifiant = '" + CARRIERE + "'"), "fiche du texte rattaché par la règle préparée");
-        assertEquals(0, baseDeTest.count("SELECT count(*) FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id"
-                + " WHERE t.identifiant = '" + PAIE + "'"));
+        String fichesDuTexte = "SELECT count(*) FROM fiche_reglementaire f JOIN texte_officiel t ON t.id = f.texte_id"
+                + " WHERE t.identifiant = ?";
+        assertEquals(1, baseDeTest.count(fichesDuTexte, CARRIERE), "fiche du texte rattaché par la règle préparée");
+        assertEquals(0, baseDeTest.count(fichesDuTexte, PAIE));
     }
 
     /**
@@ -548,7 +548,11 @@ class VeilleReglementaireTest {
                 .when().put(chemin("/rappels")).then().statusCode(200).body("rappelsJours", contains(45));
         assertEquals(2, rappels.executer(LocalDate.of(2026, 11, 17), Instant.now()).resultats().size(), "J-45");
 
-        // Calendrier : fiches validées datées seulement, dans l'ordre chronologique.
+        verifierCalendrierDesFichesDatees();
+    }
+
+    /** Calendrier vu par lina : fiches validées datées seulement, dans l'ordre chronologique ; date invalide refusée. */
+    private static void verifierCalendrierDesFichesDatees() {
         Api.enTantQue("lina").queryParam("depuis", "2026-11-01").queryParam("jusqua", "2027-12-31")
                 .when().get("/api/v1/reglementaire/calendrier").then().statusCode(200)
                 .body("items", hasSize(2)).body("total", equalTo(2))
