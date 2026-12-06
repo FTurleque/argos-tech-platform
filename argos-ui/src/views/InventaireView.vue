@@ -35,6 +35,7 @@ import {
   type ResumeInventaire,
 } from '../contenu/inventaire-projet'
 import { afficherColonneDepots, type DepotAffiche } from '../contenu/inventaire-depots'
+import { suivreSession } from '../session/session'
 
 const route = useRoute()
 const router = useRouter()
@@ -166,10 +167,11 @@ async function afficher(): Promise<void> {
   await aller(saisie.value.trim().toLowerCase())
 }
 
-/** Projet créé : la liste est relue et le nouveau projet affiché. */
+/** Projet créé : la liste est relue et le nouveau projet affiché, si la session est encore ouverte. */
 async function surCreation(projet: ProjetCree): Promise<void> {
+  const sessionClose = suivreSession()
   await chargerListe()
-  await aller(projet.id)
+  if (!sessionClose()) await aller(projet.id)
 }
 
 watch(id, charger, { immediate: true })
