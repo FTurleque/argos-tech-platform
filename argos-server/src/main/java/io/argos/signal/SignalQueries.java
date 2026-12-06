@@ -36,12 +36,25 @@ public class SignalQueries {
 
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
-    /** Colonnes d'une vue de signal ({@link #view(ResultSet)}), sans clause {@code WHERE}. */
-    private static final String VUE = """
-            SELECT id, source, external_id, title, summary, severity, published_at, modified_at, collected_at,
+    /** Colonnes d'une vue de signal ({@link #view(ResultSet)}), sans clause {@code WHERE} ; la colonne du résumé est à poser. */
+    private static final String MODELE_VUE = """
+            SELECT id, source, external_id, title, %s, severity, published_at, modified_at, collected_at,
                    current_version_id, affected::text,
                    ARRAY(SELECT alias FROM signal_alias a WHERE a.signal_id = s.id ORDER BY alias)
             FROM signal s""";
+    private static final String VUE = MODELE_VUE.formatted("summary");
+    /** Même vue sans le résumé, que la base ne transmet pas ({@link Resume#OMIS}). */
+    private static final String VUE_SANS_RESUME = MODELE_VUE.formatted("NULL::text");
+
+    /**
+     * Résumé d'une vue de signal : complet, ou omis pour un lecteur qui n'en garde que l'extrait du texte réduit
+     * ({@link #debutsDesTextesReduits}) et ne doit pas faire transmettre des textes de plusieurs dizaines de milliers de
+     * caractères (PRF-07-S4).
+     */
+    public enum Resume {
+        COMPLET,
+        OMIS
+    }
     private static final TypeReference<List<AffectedPackage>> AFFECTED = new TypeReference<>() {
     };
 
@@ -108,11 +121,21 @@ public class SignalQueries {
      */
     @Transactional
     public Map<UUID, SignalView> findAll(Collection<UUID> ids) {
+        return findAll(ids, Resume.COMPLET);
+    }
+
+    /** Signaux désignés, comme {@link #findAll(Collection)}, avec ou sans leur résumé. */
+    @Transactional
+    public Map<UUID, SignalView> findAll(Collection<UUID> ids, Resume resume) {
         Map<UUID, SignalView> lus = new HashMap<>();
         if (ids.isEmpty()) {
             return new LinkedHashMap<>();
         }
-        jdbc.lister(VUE + " WHERE id = ANY (?)",
+        String vue = switch (resume) {
+            case COMPLET -> VUE;
+            case OMIS -> VUE_SANS_RESUME;
+        };
+        jdbc.lister(vue + " WHERE id = ANY (?)",
                 Jdbc.parametres(new Jdbc.Tableau("uuid", new LinkedHashSet<>(ids))), SignalQueries::view)
                 .forEach(signal -> lus.put(signal.id(), signal));
         Map<UUID, SignalView> ordonnes = new LinkedHashMap<>();
@@ -126,18 +149,24 @@ public class SignalQueries {
     }
 
     /**
-     * Textes réduits enregistrés des signaux désignés ({@link TexteSource#reduire}), lus en une seule requête ; un signal
-     * inconnu ou dont le texte réduit n'est pas encore calculé ({@link RepriseTextesAvis}) est absent du résultat.
+     * Débuts des textes réduits des signaux désignés ({@link TexteSource#reduire}), lus en une seule requête, assez longs
+     * pour couper un extrait de {@code longueurExtrait} caractères : la base ne transmet que les {@code longueurExtrait + 1}
+     * premiers caractères du texte réduit enregistré (PRF-07-S4). Un signal dont le texte réduit n'est pas encore
+     * enregistré ({@link RepriseTextesAvis}) reçoit le texte réduit calculé sur les premiers caractères de son résumé, ceux
+     * que l'analyse lit ; un signal inconnu est absent du résultat.
      */
     @Transactional
-    public Map<UUID, String> textesReduits(Collection<UUID> ids) {
+    public Map<UUID, String> debutsDesTextesReduits(Collection<UUID> ids, int longueurExtrait) {
         Map<UUID, String> textes = new HashMap<>();
         if (ids.isEmpty()) {
             return textes;
         }
-        jdbc.lister("SELECT id, summary_reduit FROM signal WHERE id = ANY (?) AND summary_reduit IS NOT NULL",
-                Jdbc.parametres(new Jdbc.Tableau("uuid", new LinkedHashSet<>(ids))),
-                resultat -> Map.entry(resultat.getObject(1, UUID.class), resultat.getString(2)))
+        jdbc.lister("""
+                SELECT id, left(summary_reduit, ?), CASE WHEN summary_reduit IS NULL THEN left(summary, ?) END
+                FROM signal WHERE id = ANY (?)
+                """, Jdbc.parametres(longueurExtrait + 1, TexteSource.ENTREE_MAX + 1,
+                        new Jdbc.Tableau("uuid", new LinkedHashSet<>(ids))),
+                SignalQueries::debutDuTexteReduit)
                 .forEach(ligne -> textes.put(ligne.getKey(), ligne.getValue()));
         return textes;
     }
@@ -197,9 +226,9 @@ public class SignalQueries {
                 """, Jdbc.parametres(apres, nombre), resultat -> resultat.getObject(1, UUID.class));
     }
 
-    /** Signaux correspondant à au moins un critère de veille, du plus récent au plus ancien. */
+    /** Signaux correspondant à au moins un critère de veille, du plus récent au plus ancien, avec ou sans résumé. */
     @Transactional
-    public List<SignalView> search(Criteria criteria, int limit) {
+    public List<SignalView> search(Criteria criteria, int limit, Resume resume) {
         Set<String> ecosystems = new java.util.HashSet<>();
         Set<String> types = new java.util.HashSet<>();
         Set<String> names = new java.util.HashSet<>();
@@ -230,11 +259,18 @@ public class SignalQueries {
         List<UUID> ids = jdbc.lister(sql, Jdbc.parametres(new Jdbc.Tableau("varchar", ecosystems),
                 new Jdbc.Tableau("varchar", types), new Jdbc.Tableau("varchar", names), new Jdbc.Tableau("varchar", keys),
                 new Jdbc.Tableau("varchar", sources), limit), resultat -> resultat.getObject(1, UUID.class));
-        return List.copyOf(findAll(ids).values());
+        return List.copyOf(findAll(ids, resume).values());
     }
 
     private List<UUID> findIds(String sql, Object... params) {
         return jdbc.lister(sql, Jdbc.parametres(params), resultat -> resultat.getObject(1, UUID.class));
+    }
+
+    /** Début du texte réduit enregistré, ou texte réduit calculé sur le début du résumé d'un signal pas encore repris. */
+    private static Map.Entry<UUID, String> debutDuTexteReduit(ResultSet resultat) throws SQLException {
+        String enregistre = resultat.getString(2);
+        return Map.entry(resultat.getObject(1, UUID.class),
+                enregistre != null ? enregistre : TexteSource.reduire(resultat.getString(3)));
     }
 
     private static SignalView view(ResultSet resultat) throws SQLException {

@@ -262,6 +262,23 @@ class ExtraitSourceTest {
         }
     }
 
+    /**
+     * Lecture bornée (PRF-07-S4) : couper le début d'un texte réduit, long de la longueur de l'extrait plus un caractère,
+     * donne le même extrait que couper le texte réduit entier.
+     */
+    @Test
+    void extraitDuDebutDuTexteReduitEgalALExtraitDuTexteEntier() {
+        String[] reduits = {"a", "mot", "deux mots", "mot ".repeat(120).strip(), "😀".repeat(40), "x".repeat(500),
+                "Une faille dans lib. Mettre à jour en 2.0." + TexteSource.SUSPENSION, "mot ".repeat(200) + TexteSource.SUSPENSION};
+        for (String reduit : reduits) {
+            for (int longueur = 1; longueur <= reduit.length() + 3; longueur++) {
+                assertEquals(ExtraitSource.extraireDuTexteReduit(reduit, longueur),
+                        ExtraitSource.extraireDuTexteReduit(TexteSource.debut(reduit, longueur + 1), longueur),
+                        "« " + reduit + " », longueur " + longueur);
+            }
+        }
+    }
+
     /** INV-4 : le texte réduit d'un avis plus long que l'entrée analysée se termine par la suspension. */
     @Test
     void inv4TexteLuEnPartieTermineParLaSuspension() {

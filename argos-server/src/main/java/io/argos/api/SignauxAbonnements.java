@@ -54,15 +54,24 @@ public class SignauxAbonnements {
     @Inject
     ImpactsDUnProjet impactsDuProjet;
 
-    /** Signaux retenus par les abonnements donnés, pour l'appelant. */
+    /** Signaux retenus par les abonnements donnés, pour l'appelant, avec leur résumé. */
     public Correspondances pour(List<SubscriptionService.Subscription> abonnements, Caller caller) {
+        return pour(abonnements, caller, SignalQueries.Resume.COMPLET);
+    }
+
+    /**
+     * Signaux retenus par les abonnements donnés, pour l'appelant, avec ou sans leur résumé : « Ma veille » n'en garde
+     * que l'extrait du texte réduit et lit les signaux sans résumé (PRF-07-S4).
+     */
+    public Correspondances pour(List<SubscriptionService.Subscription> abonnements, Caller caller,
+            SignalQueries.Resume resume) {
         Map<UUID, SignalQueries.SignalView> trouves = new LinkedHashMap<>();
         Map<UUID, Set<UUID>> retenusPar = new LinkedHashMap<>();
         for (SubscriptionService.Subscription abonnement : abonnements) {
             CriteresRecherche criteres = new CriteresRecherche(new HashSet<>(), new HashSet<>(), new HashSet<>());
             for (SubscriptionRequest.Filter filtre : abonnement.filters()) {
                 if ("PROJECT".equals(filtre.type())) {
-                    signals.findAll(signauxDuProjet(filtre.value(), abonnement.id(), caller)).values()
+                    signals.findAll(signauxDuProjet(filtre.value(), abonnement.id(), caller), resume).values()
                             .forEach(signal -> retenir(signal, abonnement.id(), trouves, retenusPar));
                 } else {
                     criteres.ajouter(filtre);
@@ -71,7 +80,7 @@ public class SignauxAbonnements {
             if (criteres.vides()) {
                 continue;
             }
-            for (SignalQueries.SignalView signal : signals.search(criteres.enCriteres(), PAR_ABONNEMENT)) {
+            for (SignalQueries.SignalView signal : signals.search(criteres.enCriteres(), PAR_ABONNEMENT, resume)) {
                 retenir(signal, abonnement.id(), trouves, retenusPar);
             }
         }

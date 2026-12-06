@@ -28,8 +28,8 @@ import io.quarkus.test.junit.QuarkusTest;
 /**
  * Texte réduit du résumé d'un avis, calculé une fois et enregistré (PRF-07-S4, INV-4 de {@code fiabiliser-ma-veille}) :
  * le texte réduit enregistré à la création et à la mise à jour d'un signal, puis par la reprise des signaux enregistrés
- * sans lui, est celui que la lecture calculerait ({@link TexteSource#reduire}), et {@link SignalQueries#textesReduits}
- * le restitue.
+ * sans lui, est celui que la lecture calculerait ({@link TexteSource#reduire}), et
+ * {@link SignalQueries#debutsDesTextesReduits} n'en lit que le début utile à l'extrait.
  */
 @QuarkusTest
 class TexteReduitEnregistreTest {
@@ -37,6 +37,8 @@ class TexteReduitEnregistreTest {
     private static final String LONG = "## Impact\n\nUne **faille** dans `lib` ([détails](https://exemple.org/a)).\n\n"
             + "- point ".repeat(4_000);
     private static final String MODIFIE = "Résumé *corrigé* : <b>mettre à jour</b> en 2.0.";
+    /** Longueur de l'extrait de « Ma veille » ({@code argos.veille.faits.extrait-max}). */
+    private static final int EXTRAIT = 400;
 
     @Inject
     TestDb baseDeTest;
@@ -84,7 +86,8 @@ class TexteReduitEnregistreTest {
         assertEquals(AdvisorySink.Outcome.UPDATED, enregistrer(avis(MODIFIE, "2026-11-03T00:00:00Z", "b")));
         assertEquals(TexteSource.reduire(MODIFIE), texteEnregistre("GHSA-REDUIT-1"));
         UUID signal = baseDeTest.uuid("SELECT id FROM signal WHERE external_id = 'GHSA-REDUIT-1'");
-        assertEquals(Map.of(signal, "Résumé corrigé : <b>mettre à jour</b> en 2.0."), signaux.textesReduits(List.of(signal)));
+        assertEquals(Map.of(signal, "Résumé corrigé : <b>mettre à jour</b> en 2.0."),
+                signaux.debutsDesTextesReduits(List.of(signal), EXTRAIT));
     }
 
     /**
@@ -97,8 +100,7 @@ class TexteReduitEnregistreTest {
         jeu.avis("GHSA-REPRISE", new Rangs(1, nombre));
         baseDeTest.exec("UPDATE signal SET summary = ? WHERE external_id = 'GHSA-REPRISE-1'", LONG);
         baseDeTest.exec("UPDATE signal SET summary = NULL WHERE external_id = 'GHSA-REPRISE-2'");
-        UUID long1 = jeu.avisId("GHSA-REPRISE", 1);
-        assertEquals(Map.of(), signaux.textesReduits(List.of(long1)), "texte réduit absent avant la reprise");
+        assertNull(texteEnregistre("GHSA-REPRISE-1"), "texte réduit absent avant la reprise");
 
         assertEquals(nombre - 1, reprise.reprendre().resultats().size());
 
@@ -107,6 +109,27 @@ class TexteReduitEnregistreTest {
         assertEquals(nombre - 2, baseDeTest.count("SELECT count(*) FROM signal WHERE summary_reduit = ?",
                 TexteSource.reduire("Résumé")));
         assertEquals(0, reprise.reprendre().resultats().size(), "second passage : rien à reprendre");
+    }
+
+    /**
+     * Lecture bornée de « Ma veille » (PRF-07-S4) : d'un texte réduit enregistré, seul le début utile à un extrait de
+     * {@code EXTRAIT} caractères est lu ; un signal pas encore repris reçoit le texte réduit des premiers caractères
+     * analysés de son résumé ; la vue sans résumé ne porte pas le résumé, la vue complète le porte entier.
+     */
+    @Test
+    void debutsDesTextesReduitsBornesALExtrait() {
+        enregistrer(avis(LONG, "2026-11-02T00:00:00Z", "a"));
+        UUID repris = baseDeTest.uuid("SELECT id FROM signal WHERE external_id = 'GHSA-REDUIT-1'");
+        jeu.avis("GHSA-NON-REPRIS", new Rangs(1, 1));
+        baseDeTest.exec("UPDATE signal SET summary = ? WHERE external_id = 'GHSA-NON-REPRIS-1'", LONG);
+        UUID nonRepris = jeu.avisId("GHSA-NON-REPRIS", 1);
+
+        Map<UUID, String> debuts = signaux.debutsDesTextesReduits(List.of(repris, nonRepris), EXTRAIT);
+
+        assertEquals(TexteSource.debut(TexteSource.reduire(LONG), EXTRAIT + 1), debuts.get(repris), "début du texte enregistré");
+        assertEquals(TexteSource.reduire(LONG), debuts.get(nonRepris), "texte réduit des premiers caractères du résumé");
+        assertNull(signaux.findAll(List.of(repris), SignalQueries.Resume.OMIS).get(repris).summary(), "résumé omis");
+        assertEquals(LONG, signaux.findAll(List.of(repris)).get(repris).summary(), "résumé complet");
     }
 
     /**

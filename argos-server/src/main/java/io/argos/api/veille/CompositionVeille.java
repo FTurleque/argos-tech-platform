@@ -37,7 +37,6 @@ import io.argos.impact.ImpactQueries;
 import io.argos.regintel.FicheAnalyse;
 import io.argos.regintel.FichesReglementaires;
 import io.argos.signal.SignalQueries;
-import io.argos.signal.TexteSource;
 import io.argos.workspace.subscription.SubscriptionService;
 
 /**
@@ -170,7 +169,7 @@ class CompositionVeille {
         if (personnels.isEmpty()) {
             return new Abonnes(Map.of(), List.of());
         }
-        SignauxAbonnements.Correspondances retenus = signauxAbonnements.pour(personnels, caller);
+        SignauxAbonnements.Correspondances retenus = signauxAbonnements.pour(personnels, caller, SignalQueries.Resume.OMIS);
         List<UnionProfils.CandidatAbonnement<ElementVue>> candidats = new ArrayList<>();
         for (SignalQueries.SignalView signal : retenus.signaux().values()) {
             ElementVue element = esquisse(new AvisImpactants.Avis(signal.id(),
@@ -194,16 +193,17 @@ class CompositionVeille {
     }
 
     /**
-     * Contenu des éléments de la page. Avis : signaux et textes réduits lus en une requête chacun (jamais un signal par
-     * avis), puis projets concernés et paquets utilisés d'après leurs impacts actifs dans les espaces de l'appelant.
+     * Contenu des éléments de la page. Avis : signaux sans résumé et débuts des textes réduits, à la longueur de
+     * l'extrait, lus en une requête chacun (jamais un signal par avis), puis projets concernés et paquets utilisés
+     * d'après leurs impacts actifs dans les espaces de l'appelant.
      * Fiches réglementaires : fiches puis extraits de leurs textes officiels, lus ensemble ; une fiche qui n'est plus
      * validée ni visible entre le tri et la lecture est retirée de la page.
      */
     private List<ElementVue> completer(List<ElementVue> elements, Abonnes abonnes, Caller caller) {
         List<UUID> avis = elements.stream().filter(CompositionVeille::estAvis).map(ElementVue::id).toList();
         Map<UUID, SignalQueries.SignalView> lus = new LinkedHashMap<>(abonnes.signaux());
-        lus.putAll(signaux.findAll(avis.stream().filter(id -> !lus.containsKey(id)).toList()));
-        Map<UUID, String> textesReduits = signaux.textesReduits(avis);
+        lus.putAll(signaux.findAll(avis.stream().filter(id -> !lus.containsKey(id)).toList(), SignalQueries.Resume.OMIS));
+        Map<UUID, String> textesReduits = signaux.debutsDesTextesReduits(avis, bornes.extrait());
         Map<UUID, List<ImpactQueries.ImpactView>> impactsParAvis = impactsDesMembres(avis, caller);
         Map<UUID, FichesReglementaires.Fiche> fichesLues = fiches.designees(caller.accountId(),
                 elements.stream().filter(element -> !estAvis(element)).map(ElementVue::id).toList());
@@ -213,7 +213,7 @@ class CompositionVeille {
         for (ElementVue element : elements) {
             if (estAvis(element)) {
                 SignalQueries.SignalView signal = lus.get(element.id());
-                completes.add(completerAvis(element, signal, texteReduit(textesReduits, signal),
+                completes.add(completerAvis(element, signal, textesReduits.getOrDefault(element.id(), ""),
                         impactsParAvis.getOrDefault(element.id(), List.of())));
             } else {
                 ficheVisible(fichesLues.get(element.id()), caller)
@@ -222,12 +222,6 @@ class CompositionVeille {
             }
         }
         return completes;
-    }
-
-    /** Texte réduit enregistré du signal, calculé depuis son résumé tant que la reprise ne l'a pas encore écrit. */
-    private static String texteReduit(Map<UUID, String> textesReduits, SignalQueries.SignalView signal) {
-        String enregistre = textesReduits.get(signal.id());
-        return enregistre != null ? enregistre : TexteSource.reduire(signal.summary());
     }
 
     /** Fiche lue, si elle l'est encore et appartient à un espace dont l'appelant est membre. */

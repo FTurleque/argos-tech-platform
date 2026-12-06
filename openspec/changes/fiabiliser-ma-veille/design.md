@@ -39,7 +39,7 @@ Motivation : proposal.md.
 |---|---|---|---|
 | API & Security | Fusion des préfixes et total par décomptes en base ; page du calendrier | Lire toutes les fiches pour compter | modifié |
 | reg-intel | Préfixe trié et décompte des fiches validées visibles ; page et décompte du calendrier | Exposer une fiche non validée (ADR-0030) | modifié |
-| signal | Texte réduit du résumé calculé à l'enregistrement du signal (`TexteSource`, `SignalRecorder`), reprise des signaux existants (`RepriseTextesAvis`), lecture groupée (`SignalQueries.textesReduits`) | Interpréter le texte comme HTML (PRF-11-S4) | modifié |
+| signal | Texte réduit du résumé calculé à l'enregistrement du signal (`TexteSource`, `SignalRecorder`), reprise des signaux existants (`RepriseTextesAvis`), lecture groupée des débuts à la longueur de l'extrait (`SignalQueries.debutsDesTextesReduits`) et vues de signaux sans résumé (`SignalQueries.Resume`) | Interpréter le texte comme HTML (PRF-11-S4) | modifié |
 | mcp-server | Continue d'appeler `fiches(...)`, inchangé | — | existant |
 
 ## Modèle de domaine et invariants
