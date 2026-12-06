@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { focaliserVueOuverte } from './focus'
 import { isDesktop, surOuvertureAlerte } from './platform'
 import { arreterSuiviPoste, demarrerSuiviPoste, etatPoste, oublierCoupure } from './contenu/suivi-poste'
-import { etatSession, expirationSurPlace, oublierRefus, sessionOuverte, seDeconnecter } from './session/session'
+import { etatSession, expirationSurPlace, oublierRefus, sessionOuverte, sessionQuittee, seDeconnecter } from './session/session'
 
 const router = useRouter()
 const route = useRoute()
@@ -15,7 +16,11 @@ let desabonner: () => void = () => {}
 onMounted(() => {
   // Clic sur une notification d'alerte : la fenêtre affiche cette alerte (NOT-02).
   desabonner = surOuvertureAlerte((id) => {
-    if (UUID.test(id)) void router.push(`/alertes/${id}`)
+    if (!UUID.test(id)) return
+    // Session quittée : l'alerte est celle du compte déconnecté, la connexion ne la retient pas (ACC-08-S4). Un écran
+    // de connexion affiché garde l'adresse que la personne a ouverte (ACC-07-S1).
+    if (sessionQuittee() && route.name === 'connexion') return
+    void router.push(sessionQuittee() ? { name: 'connexion' } : `/alertes/${id}`)
   })
 })
 onUnmounted(() => desabonner())
@@ -46,6 +51,45 @@ watch(
     if (focalise?.isConnected === false) zoneSession.value?.querySelector('a')?.focus()
   },
 )
+
+/**
+ * Bandeau du suivi des alertes du poste ; un seul est affiché à la fois. Son nom vient de son propre texte
+ * (`aria-labelledby`) : un `output` n'est pas nommé par son contenu, et le focus qu'il reçoit doit dire son message.
+ */
+const bandeauPoste = ref<HTMLElement | null>(null)
+
+// Le focus que portait un bandeau du poste, ou son lien, passe au bandeau qui le remplace, sinon au titre de la vue
+// (RGAA). La fin de la session retire aussi ces bandeaux : le focus suit alors la règle de cette fin.
+watch(
+  [() => etatPoste.connexion, () => etatPoste.recuesPendantCoupure],
+  async () => {
+    const focalise = document.activeElement
+    if (!bandeauPoste.value?.contains(focalise)) return
+    await nextTick()
+    if (focalise?.isConnected !== false || !sessionOuverte()) return
+    if (bandeauPoste.value) bandeauPoste.value.focus()
+    else focaliserVueOuverte()
+  },
+)
+
+/** « Fermer » disparaît avec le bandeau de refus : le titre de la vue reçoit le focus (RGAA). */
+async function fermerRefus(): Promise<void> {
+  oublierRefus()
+  await nextTick()
+  focaliserVueOuverte()
+}
+
+/**
+ * « Voir les alertes » ouvre sa vue et disparaît avec son bandeau : le titre de la vue ouverte reçoit le focus (RGAA).
+ * Un clic que le routeur laisse au navigateur (Ctrl, Maj, Méta) n'ouvre rien : le bandeau et le focus restent.
+ */
+async function voirLesAlertes(naviguer: (clic: MouseEvent) => Promise<unknown>, clic: MouseEvent): Promise<void> {
+  await naviguer(clic)
+  if (!clic.defaultPrevented) return
+  await nextTick()
+  focaliserVueOuverte()
+  oublierCoupure()
+}
 </script>
 
 <template>
@@ -84,19 +128,42 @@ watch(
     <main class="content" :class="{ 'pleine-largeur': VUES_PLEINE_LARGEUR.has(route.name) }">
       <p v-if="etatSession.refus" class="status status-down" role="alert">
         {{ etatSession.refus }}
-        <button type="button" class="secondary" @click="oublierRefus">Fermer</button>
+        <button type="button" class="secondary" @click="fermerRefus">Fermer</button>
       </p>
-      <p v-if="isDesktop && etatPoste.connexion === 'HORS_LIGNE'" class="status status-down" role="status">
+      <output
+        v-if="isDesktop && etatPoste.connexion === 'HORS_LIGNE'"
+        id="bandeau-poste"
+        ref="bandeauPoste"
+        class="status status-down"
+        tabindex="-1"
+        aria-labelledby="bandeau-poste"
+      >
         Hors ligne : serveur ARGOS injoignable. Les alertes émises pendant la coupure seront présentées au retour de la connexion.
-      </p>
-      <p v-else-if="isDesktop && etatPoste.connexion === 'NON_AUTORISE'" class="status status-down" role="status">
+      </output>
+      <output
+        v-else-if="isDesktop && etatPoste.connexion === 'NON_AUTORISE'"
+        id="bandeau-poste"
+        ref="bandeauPoste"
+        class="status status-down"
+        tabindex="-1"
+        aria-labelledby="bandeau-poste"
+      >
         Connexion requise pour recevoir les alertes du poste.
-      </p>
-      <p v-else-if="isDesktop && etatPoste.recuesPendantCoupure > 0" class="status status-up" role="status">
+      </output>
+      <output
+        v-else-if="isDesktop && etatPoste.recuesPendantCoupure > 0"
+        id="bandeau-poste"
+        ref="bandeauPoste"
+        class="status status-up"
+        tabindex="-1"
+        aria-labelledby="bandeau-poste"
+      >
         Connexion rétablie : {{ etatPoste.recuesPendantCoupure }}
         {{ etatPoste.recuesPendantCoupure === 1 ? 'alerte émise' : 'alertes émises' }} pendant la coupure.
-        <RouterLink to="/alertes" @click="oublierCoupure()">Voir les alertes</RouterLink>
-      </p>
+        <RouterLink v-slot="{ href, navigate, isExactActive }" to="/alertes" custom>
+          <a :href="href" :aria-current="isExactActive ? 'page' : undefined" @click="voirLesAlertes(navigate, $event)">Voir les alertes</a>
+        </RouterLink>
+      </output>
       <RouterView />
     </main>
   </div>
