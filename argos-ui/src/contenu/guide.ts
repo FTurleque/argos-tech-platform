@@ -102,7 +102,8 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     reserve: 'DESKTOP',
     paragraphes: [
       'Les alertes reçues par ce poste. Un clic sur une notification ouvre l’alerte : projets concernés, sources et, ' +
-        'le cas échéant, un résumé marqué comme produit par l’IA, à vérifier sur les sources.',
+        'le cas échéant, un résumé marqué comme produit par l’IA, à vérifier sur les sources. Après une déconnexion, ' +
+        'ce clic mène à la connexion.',
       'Sous chaque signal : l’état de traitement des impacts, leur historique et les changements d’état que vos droits ' +
         'permettent.',
     ],

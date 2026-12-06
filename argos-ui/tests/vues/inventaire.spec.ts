@@ -3,10 +3,12 @@
 import { describe, expect, test } from 'vitest'
 import {
   appelsVers,
+  attendre,
   choisirFichiers,
   cliquer,
   erreurApi,
   monter,
+  retenirReponse,
   simulerApi,
   soumettre,
   texte,
@@ -243,5 +245,34 @@ describe('InventaireView : activité du projet', () => {
     const { wrapper } = await monter(`/inventaire/${PROJET_ID}`)
     await cliquer(wrapper, '[data-action="collecter"]')
     expect(texte(wrapper, '[data-erreur="collecte"]')).toBe('Rôle contributeur requis.')
+  })
+})
+
+describe('InventaireView : vue quittée avant l’issue d’une action', () => {
+  test('un projet créé n’y ramène pas', async () => {
+    simulerApi(creationAboutie())
+    const { wrapper, router } = await monter('/inventaire')
+    // La relecture de la liste, qui précède l'affichage du projet créé.
+    const liberer = retenirReponse('/api/v1/projects?page=0&size=200')
+    await wrapper.get('#creation-nom').setValue('Nouveau')
+    await soumettre(wrapper, '[data-formulaire="creation-projet"]')
+    await router.push('/a-propos')
+
+    await liberer()
+
+    expect(router.currentRoute.value.fullPath).toBe('/a-propos')
+  })
+
+  test('une collecte immédiate aboutie ne fait pas relire l’activité', async () => {
+    const appels = simulerApi({ ...lectures(), [`POST ${BASE_PROJET}/activite/collecte`]: { corps: { issue: 'COLLECTEE' } } })
+    const { wrapper, router } = await monter(`/inventaire/${PROJET_ID}`)
+    const liberer = retenirReponse('/activite/collecte')
+    await cliquer(wrapper, '[data-action="collecter"]')
+    await router.push('/a-propos')
+    await attendre()
+
+    await liberer()
+
+    expect(appelsVers(appels, 'GET', `${BASE_PROJET}/activite`)).toHaveLength(1)
   })
 })

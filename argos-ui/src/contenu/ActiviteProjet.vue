@@ -8,6 +8,7 @@ import { fetchActivite, fetchSyntheseActivite, JOURS_ACTIVITE, type SyntheseActi
 import { collecterActivite } from '../api/projets'
 import { libelleCollecte, messageEchec } from './alimentation'
 import { MENTION_IA } from './resume-ia'
+import { suivreDemontage } from './suivi-demontage'
 
 const props = defineProps<{ projetId: string }>()
 
@@ -26,6 +27,7 @@ const collecte = ref(false)
 const synthese = ref<SyntheseActivite | null>(null)
 const erreurSynthese = ref('')
 let annulation = new AbortController()
+const demonte = suivreDemontage()
 
 function date(iso: string | null): string {
   return iso ? new Date(iso).toLocaleString('fr-FR') : 'jamais'
@@ -36,6 +38,8 @@ function etatFraicheur(etat: string): string {
 }
 
 async function charger(): Promise<void> {
+  // Composant démonté : rien à lire, et plus rien n'annulerait un nouveau signal.
+  if (demonte()) return
   annulation.abort()
   annulation = new AbortController()
   const signal = annulation.signal

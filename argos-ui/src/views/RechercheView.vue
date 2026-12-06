@@ -2,7 +2,7 @@
 // Recherche dans la veille de l'utilisateur et vues enregistrées (RCH-01 à RCH-04), dans le portail
 // web comme dans le client desktop. L'IHM ne fait que saisir, appeler l'API et afficher : la
 // validation, les droits et la sémantique des filtres restent dans argos-server (arc42 §5.1).
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '../api/client'
 import {
@@ -36,6 +36,7 @@ import {
   type ProjetVise,
 } from '../api/recherche-criteres'
 import { urlSure } from '../contenu/liens'
+import { suivreDemontage } from '../contenu/suivi-demontage'
 import { libelleVecteurCvss } from '../contenu/veille-profils'
 import { suivreSession } from '../session/session'
 
@@ -71,6 +72,7 @@ const vueASupprimer = ref<VueEnregistree | null>(null)
  * dont la réponse tardive ne peut plus écraser l'écran.
  */
 let chargementCourant: AbortController | null = null
+const demontee = suivreDemontage()
 
 function nouveauChargement(): AbortSignal {
   chargementCourant?.abort()
@@ -186,11 +188,12 @@ async function enregistrer(): Promise<void> {
   const sessionClose = suivreSession()
   try {
     const vue = await enregistrerVue(nomVue.value, criteresDuFormulaire(formulaire.value))
+    if (demontee()) return
     nomVue.value = ''
     annonceVues.value = `Vue « ${vue.nom} » enregistrée.`
     await chargerVues()
     // Session close entre-temps : la personne qui se connectera n'est pas connue, la vue créée ne devient pas son adresse.
-    if (!sessionClose()) await router.push(`/recherche/vues/${vue.id}`)
+    if (!sessionClose() && !demontee()) await router.push(`/recherche/vues/${vue.id}`)
   } catch (echec) {
     erreurEnregistrement.value = texteErreur('enregistrement', echec)
   }
@@ -218,6 +221,7 @@ async function confirmerSuppression(): Promise<void> {
   if (!vue) return
   try {
     await supprimerVue(vue.id)
+    if (demontee()) return
     annonceVues.value = `Vue « ${vue.nom} » supprimée.`
     const affichee = idVue.value === vue.id || (source.value?.nature === 'vue' && source.value.id === vue.id)
     if (affichee) viderResultats()
@@ -260,6 +264,8 @@ watch(
 )
 
 onMounted(chargerVues)
+// La vue quittée n'affiche plus rien : le chargement en cours est abandonné, et les résultats ne sont pas demandés.
+onBeforeUnmount(() => chargementCourant?.abort())
 </script>
 
 <template>
