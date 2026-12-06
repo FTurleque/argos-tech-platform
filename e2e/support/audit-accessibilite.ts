@@ -1,10 +1,11 @@
-// Audit d'accessibilité d'une zone d'un écran réel (AUD-TST-23 ; RGAA 4.1.2 critères 3.2, 3.3, 10.7, 10.11, 12.8 ;
-// WCAG 1.4.3, 1.4.10, 1.4.11, 2.4.3, 2.4.7) : contraste de chaque texte rendu, parcours au clavier de chaque élément
-// focalisable dans l'ordre du document avec un focus visible et contrasté, nom accessible des commandes, lecture à
-// 320 px de large sans défilement horizontal. Mesures : support/mesures.ts.
+// Contrôles d'accessibilité d'une zone rendue (AUD-TST-23 ; RGAA 4.1.2 critères 3.2, 3.3, 10.7, 10.11, 12.8 ;
+// WCAG 1.4.3, 1.4.10, 1.4.11, 2.4.3, 2.4.7) : contraste de chaque texte rendu, parcours au clavier avec un focus
+// visible et contrasté, nom accessible des commandes, lecture à 320 px de large sans défilement horizontal.
+// auditerZone les enchaîne sur les écrans réels ; le banc des mises en page, celui de la barre du haut et la veille
+// réelle en appellent chacun une partie. Mesures : support/mesures.ts.
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixtures'
-import { etatFocus, LONGUEUR_NOM_MAX, mesurerContrastes } from './mesures'
+import { type EtatFocus, etatFocus, LONGUEUR_NOM_MAX, mesurerContrastes } from './mesures'
 
 /** Seuil de contraste du contour de focus sur son fond (WCAG 1.4.11). */
 const CONTRASTE_FOCUS_MIN = 3
@@ -32,9 +33,37 @@ export async function verifierContrastes(page: Page, selecteur: string, textesMi
 }
 
 /**
+ * RGAA 10.7, 3.3 : tabule depuis le point de focus courant et contrôle le contour de focus de chaque élément atteint
+ * dans la zone : visible, épais d'au moins 2 px et contrasté (3:1). Le parcours s'arrête à la sortie de la zone, ou
+ * après `tabulationsMax` tabulations ; avec `entreeImmediate`, la première tabulation doit déjà atteindre la zone.
+ * Rend les éléments atteints, dans l'ordre.
+ */
+export async function parcourirAuClavier(
+  page: Page,
+  selecteur: string,
+  tabulationsMax: number,
+  { entreeImmediate = false }: { entreeImmediate?: boolean } = {},
+): Promise<EtatFocus[]> {
+  const parcourus: EtatFocus[] = []
+  for (let tabulation = 0; tabulation < tabulationsMax; tabulation++) {
+    await page.keyboard.press('Tab')
+    const focus = await etatFocus(page, selecteur)
+    if (!focus?.dansZone) {
+      if (entreeImmediate || parcourus.length > 0) break
+      continue
+    }
+    parcourus.push(focus)
+    expect(focus.style, `contour de focus de « ${focus.nom} »`).not.toBe('none')
+    expect(focus.largeur, `épaisseur du contour de « ${focus.nom} »`).toBeGreaterThanOrEqual(CONTOUR_MIN)
+    expect(focus.contraste, `contraste du contour de « ${focus.nom} »`).toBeGreaterThanOrEqual(CONTRASTE_FOCUS_MIN)
+  }
+  return parcourus
+}
+
+/**
  * RGAA 12.8, 10.7, 3.3 : depuis le haut de la page, la tabulation parcourt les éléments focalisables de la zone dans
- * l'ordre du document, chacun avec un contour de focus visible, épais d'au moins 2 px et contrasté (3:1) ; chaque
- * commande porte un nom accessible.
+ * l'ordre du document, chacun avec un contour de focus conforme (parcourirAuClavier) ; chaque commande porte un nom
+ * accessible.
  */
 export async function verifierClavier(page: Page, selecteur: string): Promise<void> {
   const zone = page.locator(selecteur)
@@ -54,20 +83,8 @@ export async function verifierClavier(page: Page, selecteur: string): Promise<vo
     repere.focus()
     repere.remove()
   })
-  const parcourus: string[] = []
-  for (let tabulation = 0; tabulation < TABULATIONS_MAX + attendus.length; tabulation++) {
-    await page.keyboard.press('Tab')
-    const focus = await etatFocus(page, selecteur)
-    if (!focus?.dansZone) {
-      if (parcourus.length > 0) break
-      continue
-    }
-    parcourus.push(focus.nom)
-    expect(focus.style, `contour de focus de « ${focus.nom} »`).not.toBe('none')
-    expect(focus.largeur, `épaisseur du contour de « ${focus.nom} »`).toBeGreaterThanOrEqual(CONTOUR_MIN)
-    expect(focus.contraste, `contraste du contour de « ${focus.nom} »`).toBeGreaterThanOrEqual(CONTRASTE_FOCUS_MIN)
-  }
-  expect(parcourus).toEqual(attendus)
+  const parcourus = await parcourirAuClavier(page, selecteur, TABULATIONS_MAX + attendus.length)
+  expect(parcourus.map((focus) => focus.nom)).toEqual(attendus)
 }
 
 /** RGAA 10.11 (WCAG 1.4.10) : à 320 px de large, la page ne défile pas horizontalement. */
