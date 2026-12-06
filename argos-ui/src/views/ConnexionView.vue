@@ -3,6 +3,7 @@
 // Aucun mot de passe n'est saisi dans Argos : la connexion se fait chez le fournisseur d'identité.
 import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { focaliserVueOuverte } from '../focus'
 import { isDesktop } from '../platform'
 import { cheminInterne } from '../session/oidc'
 import { etatSession, focaliserTitreAnnonce, seConnecter } from '../session/session'
@@ -17,24 +18,12 @@ const titre = ref<HTMLElement | null>(null)
 // session expirée, l'état que sa description désigne (RGAA).
 focaliserTitreAnnonce('connexion', titre)
 
-/**
- * La vue ouverte après la connexion remplace le bouton qui avait le focus : son titre le reçoit (RGAA). Tant que ce titre
- * attend les données de la vue, la zone de contenu le reçoit : elle reste en place pendant la lecture.
- */
-function focaliserVueOuverte(): void {
-  const contenu = document.querySelector<HTMLElement>('main')
-  const cible = contenu?.querySelector<HTMLElement>('h1') ?? contenu
-  cible?.setAttribute('tabindex', '-1')
-  // La zone de contenu sert toutes les vues : elle n'est focalisable que tant qu'elle garde ce focus.
-  if (cible === contenu) cible?.addEventListener('blur', () => cible.removeAttribute('tabindex'), { once: true })
-  cible?.focus()
-}
-
 async function connecter(): Promise<void> {
   const vue = await seConnecter(retour.value)
   if (vue === null) return
   await router.replace(vue)
   await nextTick()
+  // La vue ouverte remplace le bouton qui avait le focus.
   focaliserVueOuverte()
 }
 </script>

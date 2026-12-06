@@ -6,21 +6,15 @@ import './pont-desktop-factice'
 import type { VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, test, vi as simulation } from 'vitest'
 import { createMemoryHistory, createWebHashHistory, type Router, type RouterHistory } from 'vue-router'
-import { appelerApi, fetchMoi } from '../../src/api/client'
+import { fetchMoi } from '../../src/api/client'
 import { etatPoste } from '../../src/contenu/suivi-poste'
 import { etatSession, seConnecter, seDeconnecter } from '../../src/session/session'
-import { COMPTE, LECTURES, monterApplication, repartirDeconnecte, simulerInstance, verifierFocusSurTitre } from './application'
+import {
+  appelerEtRetenir, COMPTE, LECTURES, monterApplication, ouvrirApplication, placerLeFocus, repartirDeconnecte, simulerInstance,
+  verifierFocusSurTitre,
+} from './application'
 import { EMETTEUR } from './fournisseur-factice'
-import { attendre, cliquer, erreurApi, retenirReponse, soumettre, type ReponseSimulee } from './support'
-
-/** Application montée, session ouverte sur la vue demandée. */
-async function ouvrirApplication(vue: string, historique?: RouterHistory): Promise<{ wrapper: VueWrapper; router: Router }> {
-  const { wrapper, router } = await monterApplication('/a-propos', historique)
-  const destination = await seConnecter(vue)
-  await router.replace(destination ?? '/a-propos')
-  await attendre()
-  return { wrapper, router }
-}
+import { attendre, cliquer, erreurApi, retenirReponse, soumettre } from './support'
 
 const REFUS_DE_COMPTE = erreurApi(403, 'Sur invitation.', 'INSCRIPTION_SUR_INVITATION')
 
@@ -30,13 +24,6 @@ async function ouvrirSurRefusDeCompte(): Promise<{ wrapper: VueWrapper; router: 
   const application = await ouvrirApplication('/veille')
   expect(application.router.currentRoute.value.name).toBe('compte-non-cree')
   return application
-}
-
-function placerLeFocus(wrapper: VueWrapper, selecteur: string): Element {
-  const element = wrapper.get(selecteur).element as HTMLElement
-  element.focus()
-  expect(document.activeElement).toBe(element)
-  return element
 }
 
 const seDeconnecterParLeBouton = (wrapper: VueWrapper): Promise<void> => cliquer(wrapper, '.session button')
@@ -216,11 +203,14 @@ describe('session expirée sur l’écran « aucun compte »', () => {
   })
 })
 
-/** Retour de coupure du poste, tel que le suivi des alertes le publie : son bandeau propose « Voir les alertes ». */
-async function signalerRetourDeCoupure(): Promise<void> {
-  Object.assign(etatPoste, { connexion: 'CONNECTE', recuesPendantCoupure: 1 })
+/** État du suivi des alertes du poste tel qu'il le publie : le cadre de l'application en tire ses bandeaux. */
+async function publierEtatPoste(etat: Partial<typeof etatPoste>): Promise<void> {
+  Object.assign(etatPoste, etat)
   await attendre()
 }
+
+/** Retour de coupure du poste : son bandeau propose « Voir les alertes ». */
+const signalerRetourDeCoupure = (): Promise<void> => publierEtatPoste({ connexion: 'CONNECTE', recuesPendantCoupure: 1 })
 
 /** Éléments focalisables que l'expiration retire d'une vue qui reste, et ce qui les affiche. */
 const ELEMENTS_RETIRES = [
@@ -232,7 +222,13 @@ const ELEMENTS_RETIRES = [
     adminPlateforme: false,
     afficher: () => appelerEtRetenir(erreurApi(403, 'Rôle insuffisant.'))(),
   },
-  { element: '« Voir les alertes »', selecteur: 'main [role="status"] a', adminPlateforme: false, afficher: signalerRetourDeCoupure },
+  { element: '« Voir les alertes »', selecteur: 'main > output a', adminPlateforme: false, afficher: signalerRetourDeCoupure },
+  {
+    element: 'bandeau « Hors ligne »',
+    selecteur: 'main > output',
+    adminPlateforme: false,
+    afficher: () => publierEtatPoste({ connexion: 'HORS_LIGNE' }),
+  },
 ]
 
 /** Message de la zone d'annonce de l'en-tête. */
@@ -350,17 +346,6 @@ describe('refus « sur invitation » en cours de session', () => {
     verifierTitreSansFocus(wrapper)
   })
 })
-
-/** Appel de la session ouverte dont la réponse est retenue ; la fonction rendue la délivre. */
-function appelerEtRetenir(reponse: ReponseSimulee): () => Promise<void> {
-  simulerInstance({ ...LECTURES, 'GET /api/v1/espaces': reponse })
-  const liberer = retenirReponse('/api/v1/espaces')
-  const echec = expect(appelerApi('/api/v1/espaces')).rejects.toThrow()
-  return async () => {
-    await liberer()
-    await echec
-  }
-}
 
 /** Déconnexion puis connexion suivante, sur une vue publique. */
 async function changerDeSession(): Promise<void> {
