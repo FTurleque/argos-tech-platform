@@ -100,7 +100,7 @@ Pour chacune des quatre mises en page : polices embarquées chargées et aucune 
 
 ## Audit d'accessibilité de la barre du haut
 
-La même commande exécute `accessibilite/barre.spec.ts` sur le banc `argos-ui/banc/barre.html?session=ouverte|fermee` : le cadre réel de l’application (`App.vue` et sa feuille de style), avec une session factice et des vues vides. Session ouverte (« Se déconnecter ») puis fermée (« Se connecter ») : contraste de chaque texte de la barre, au repos puis avec chaque lien et bouton survolé et focalisé (RGAA 3.2) ; bordure des boutons tracée et à 3:1 sur le fond de la barre, au repos, au survol et au focus (RGAA 3.3) ; ordre de tabulation et contour de focus (RGAA 10.7). La mesure des textes, partagée (`support/mesures.ts`), compose l’opacité héritée avec la couleur du texte, hors composants inactifs.
+La même commande exécute `accessibilite/barre.spec.ts` sur le banc `argos-ui/banc/barre.html?session=ouverte|fermee|expiree` : le cadre réel de l’application (`App.vue` et sa feuille de style), avec une session factice et des vues vides. Session ouverte (« Se déconnecter »), fermée (« Se connecter ») puis expirée sur « À propos » (« Session expirée » et « Se connecter ») : contraste de chaque texte de la barre, au repos puis avec chaque lien et bouton survolé et focalisé (RGAA 3.2) ; bordure des boutons tracée et à 3:1 sur le fond de la barre, au repos, au survol et au focus (RGAA 3.3) ; ordre de tabulation et contour de focus (RGAA 10.7). La mesure des textes, partagée (`support/mesures.ts`), compose l’opacité héritée avec la couleur du texte, hors composants inactifs.
 
 ## Campagne de performance
 
