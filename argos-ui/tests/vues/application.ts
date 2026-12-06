@@ -10,7 +10,7 @@ import { etatSession, installerSession, seDeconnecter } from '../../src/session/
 import { brancherPontConnexion, IDENTITE_SERVEUR, repondreFournisseur } from './fournisseur-factice'
 import { attendre, erreurApi, simulerApi, type TableApi } from './support'
 
-const COMPTE = {
+export const COMPTE = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
   nomAffiche: 'Alice',
   email: null,
