@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { onMounted, onUnmounted, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { isDesktop, surOuvertureAlerte } from './platform'
 import { arreterSuiviPoste, demarrerSuiviPoste, etatPoste, oublierCoupure } from './contenu/suivi-poste'
-import { etatSession, oublierRefus, sessionOuverte, sessionQuittee, seDeconnecter } from './session/session'
+import { etatSession, expirationSurPlace, oublierRefus, sessionOuverte, sessionQuittee, seDeconnecter } from './session/session'
 
 const router = useRouter()
 const route = useRoute()
@@ -16,7 +16,9 @@ onMounted(() => {
   // Clic sur une notification d'alerte : la fenêtre affiche cette alerte (NOT-02).
   desabonner = surOuvertureAlerte((id) => {
     if (!UUID.test(id)) return
-    // Session quittée : l'alerte est celle du compte déconnecté, la connexion ne la retient pas (ACC-08-S4).
+    // Session quittée : l'alerte est celle du compte déconnecté, la connexion ne la retient pas (ACC-08-S4). Un écran
+    // de connexion affiché garde l'adresse que la personne a ouverte (ACC-07-S1).
+    if (sessionQuittee() && route.name === 'connexion') return
     void router.push(sessionQuittee() ? { name: 'connexion' } : `/alertes/${id}`)
   })
 })
@@ -32,6 +34,18 @@ watch(
   },
   { immediate: true },
 )
+
+const zoneSession = ref<HTMLElement | null>(null)
+const boutonDeconnexion = ref<HTMLButtonElement | null>(null)
+const expirationADire = computed(() => expirationSurPlace(route))
+
+// Session expirée sur une vue qui reste : « Se connecter » remplace « Se déconnecter ». Le focus que le bouton avait suit
+// le lien (RGAA) ; il est lu avant la mise à jour qui retire le bouton.
+watch(expirationADire, async (expiree) => {
+  if (!expiree || document.activeElement !== boutonDeconnexion.value) return
+  await nextTick()
+  zoneSession.value?.querySelector('a')?.focus()
+})
 </script>
 
 <template>
@@ -54,12 +68,16 @@ watch(
         <RouterLink v-if="etatSession.compte?.adminPlateforme" to="/exploitation/integrite">Intégrité</RouterLink>
         <RouterLink to="/a-propos">À propos</RouterLink>
       </nav>
-      <div class="session">
+      <div ref="zoneSession" class="session">
+        <!-- Toujours en place : les aides techniques annoncent ce qui change dans la zone. -->
+        <output><strong v-if="expirationADire" id="session-expiree-entete">Session expirée</strong></output>
         <template v-if="etatSession.etat === 'CONNECTE'">
           <span v-if="etatSession.compte?.nomAffiche" class="muted">{{ etatSession.compte.nomAffiche }}</span>
-          <button type="button" class="secondary" @click="seDeconnecter">Se déconnecter</button>
+          <button ref="boutonDeconnexion" type="button" class="secondary" @click="seDeconnecter">Se déconnecter</button>
         </template>
-        <RouterLink v-else to="/connexion">Se connecter</RouterLink>
+        <RouterLink v-else to="/connexion" :aria-describedby="expirationADire ? 'session-expiree-entete' : undefined">
+          Se connecter
+        </RouterLink>
       </div>
       <span class="badge">{{ isDesktop ? 'Application desktop' : 'Portail web' }}</span>
     </header>

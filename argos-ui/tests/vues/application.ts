@@ -75,7 +75,7 @@ export async function repartirDeconnecte(): Promise<MockInstance<typeof window.o
   seDeconnecter()
   await attendre()
   // Aucune vue montée ne consomme l'annonce de cette déconnexion de remise à zéro.
-  etatSession.fermetureAAnnoncer = false
+  etatSession.ecranAAnnoncer = null
   finDeSession.mockClear()
   simulerInstance(LECTURES)
   return finDeSession

@@ -263,6 +263,20 @@ describe('InventaireView : vue quittée avant l’issue d’une action', () => {
     expect(router.currentRoute.value.fullPath).toBe('/a-propos')
   })
 
+  test('un projet créé ne remplace pas le projet choisi entre-temps', async () => {
+    simulerApi(creationAboutie())
+    const { wrapper, router } = await monter('/inventaire')
+    const liberer = retenirReponse('/api/v1/projects?page=0&size=200')
+    await wrapper.get('#creation-nom').setValue('Nouveau')
+    await soumettre(wrapper, '[data-formulaire="creation-projet"]')
+    await router.push(`/inventaire/${PROJET_ID}`)
+    await attendre()
+
+    await liberer()
+
+    expect(router.currentRoute.value.fullPath).toBe(`/inventaire/${PROJET_ID}`)
+  })
+
   test('une collecte immédiate aboutie ne fait pas relire l’activité', async () => {
     const appels = simulerApi({ ...lectures(), [`POST ${BASE_PROJET}/activite/collecte`]: { corps: { issue: 'COLLECTEE' } } })
     const { wrapper, router } = await monter(`/inventaire/${PROJET_ID}`)

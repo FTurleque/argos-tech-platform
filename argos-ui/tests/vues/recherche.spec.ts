@@ -72,6 +72,28 @@ describe('RechercheView : vue quittée avant l’issue d’une action', () => {
   })
 })
 
+describe('RechercheView : autre adresse ouverte pendant un enregistrement', () => {
+  test('la vue enregistrée ne la remplace pas', async () => {
+    const autre = `/recherche/vues/${VUE_ID}`
+    simulerApi({
+      'GET /api/v1/vues': { corps: [] },
+      'POST /api/v1/vues': { statut: 201, corps: { ...VUE, id: '44444444-4444-4444-8444-444444444444' } },
+      [`GET /api/v1/vues/${VUE_ID}`]: { corps: VUE },
+      [`GET /api/v1/vues/${VUE_ID}/resultats`]: { corps: { elements: [], page: 0, taille: 20, total: 0, message: null } },
+    })
+    const { wrapper, router } = await monter('/recherche')
+    const liberer = retenirReponse('/api/v1/vues')
+    await wrapper.get('#vue-nom').setValue('Suivi')
+    await soumettre(wrapper, 'form.enregistrement')
+    await router.push(autre)
+    await attendre()
+
+    await liberer()
+
+    expect(router.currentRoute.value.fullPath).toBe(autre)
+  })
+})
+
 describe('RechercheView : vue quittée pendant le rappel d’une vue', () => {
   test('ses résultats ne sont pas demandés', async () => {
     const appels = simulerApi({ 'GET /api/v1/vues': { corps: [] }, [`GET /api/v1/vues/${VUE_ID}`]: { corps: VUE } })

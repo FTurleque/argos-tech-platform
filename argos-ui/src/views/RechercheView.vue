@@ -186,6 +186,7 @@ async function enregistrer(): Promise<void> {
     return
   }
   const sessionClose = suivreSession()
+  const adresse = route.fullPath
   try {
     const vue = await enregistrerVue(nomVue.value, criteresDuFormulaire(formulaire.value))
     if (demontee()) return
@@ -193,7 +194,8 @@ async function enregistrer(): Promise<void> {
     annonceVues.value = `Vue « ${vue.nom} » enregistrée.`
     await chargerVues()
     // Session close entre-temps : la personne qui se connectera n'est pas connue, la vue créée ne devient pas son adresse.
-    if (!sessionClose() && !demontee()) await router.push(`/recherche/vues/${vue.id}`)
+    // La personne passée à une autre adresse y reste.
+    if (!sessionClose() && !demontee() && route.fullPath === adresse) await router.push(`/recherche/vues/${vue.id}`)
   } catch (echec) {
     erreurEnregistrement.value = texteErreur('enregistrement', echec)
   }

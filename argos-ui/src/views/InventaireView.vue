@@ -169,11 +169,12 @@ async function afficher(): Promise<void> {
   await aller(saisie.value.trim().toLowerCase())
 }
 
-/** Projet créé : la liste est relue et le nouveau projet affiché, si la session est ouverte et la vue encore affichée. */
+/** Projet créé : la liste est relue, puis le projet affiché si la session est ouverte et l'adresse toujours affichée. */
 async function surCreation(projet: ProjetCree): Promise<void> {
   const sessionClose = suivreSession()
+  const adresse = route.fullPath
   await chargerListe()
-  if (!sessionClose() && !demontee()) await aller(projet.id)
+  if (!sessionClose() && !demontee() && route.fullPath === adresse) await aller(projet.id)
 }
 
 watch(id, charger, { immediate: true })

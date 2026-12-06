@@ -3,14 +3,17 @@
 // l'utilisateur ni de sa session n'y est écrite.
 import type { Router, RouterHistory } from 'vue-router'
 
-/** Marque d'une entrée où une vue protégée s'est affichée. */
-const VUE_PROTEGEE = 'argosVueProtegee'
+/** Marque d'une entrée qui retient une vue de la session : vue protégée affichée, ou « session expirée » avec retour. */
+const VUE_RETENUE = 'argosVueRetenue'
 
 /** Marque de l'entrée que la déconnexion donne à l'écran de connexion. */
 const DECONNEXION = 'argosDeconnexion'
 
 /** État à donner à la navigation de la déconnexion. */
 export const ETAT_DECONNEXION = { [DECONNEXION]: true }
+
+/** État à donner à l'écran de connexion qui remplace ou suit la vue d'une session expirée. */
+export const ETAT_VUE_RETENUE = { [VUE_RETENUE]: true }
 
 /**
  * L'entrée courante est l'écran de connexion qu'une déconnexion a mis à la place d'une vue. La marque suit l'entrée quand
@@ -25,15 +28,15 @@ export function entreeDeDeconnexion(router: Router): boolean {
 export function marquerVuesProtegees(router: Router): void {
   router.afterEach((destination, _depart, echec) => {
     const historique = router.options.history
-    if (echec || destination.meta.public === true || historique.state[VUE_PROTEGEE]) return
-    historique.replace(historique.location, { ...historique.state, [VUE_PROTEGEE]: true })
+    if (echec || destination.meta.public === true || historique.state[VUE_RETENUE]) return
+    historique.replace(historique.location, { ...historique.state, ...ETAT_VUE_RETENUE })
   })
 }
 
 /**
- * La navigation retrouve une entrée où une vue protégée s'est affichée (retour, avance, rechargement) : l'historique est
- * déjà à la destination et l'entrée porte la marque. Une adresse que la personne ouvre n'a pas cette marque.
+ * La navigation retrouve une entrée qui retient une vue (retour, avance, rechargement) : l'historique est déjà à la
+ * destination et l'entrée porte la marque. Une adresse que la personne ouvre n'a pas cette marque.
  */
-export function retrouveUneVueProtegee(historique: RouterHistory, destination: string): boolean {
-  return historique.location === destination && historique.state[VUE_PROTEGEE] === true
+export function retrouveUneVueRetenue(historique: RouterHistory, destination: string): boolean {
+  return historique.location === destination && historique.state[VUE_RETENUE] === true
 }

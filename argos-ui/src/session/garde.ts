@@ -24,11 +24,18 @@ export function decisionGarde(parametres: {
   return { type: 'afficher' }
 }
 
+/** Devenir de la vue affichée quand la session expire ; sans `retour`, la connexion ne retient aucune vue. */
+export type DecisionExpiration = { type: 'afficher' } | { type: 'connexion'; retour?: string }
+
 /**
  * Vue à afficher quand la session expire pendant l'affichage d'une vue (renouvellement refusé,
  * réponse 401) : une vue protégée cède la place à l'écran de connexion, qui présente l'état
- * « session expirée » et garde la vue en retour (ACC-08-S3, ACC-09-S3) ; une vue publique reste.
+ * « session expirée » et garde la vue en retour (ACC-08-S3, ACC-09-S3). L'écran de refus d'un compte
+ * non créé, dont le refus appartient à la session close, y cède aussi, sans retour. Une autre vue
+ * publique reste.
  */
-export function decisionExpiration(parametres: { publique: boolean; chemin: string }): DecisionGarde {
-  return decisionGarde({ publique: parametres.publique, connecte: false, compteNonCree: false, chemin: parametres.chemin })
+export function decisionExpiration(parametres: { publique: boolean; refusDeCompte: boolean; chemin: string }): DecisionExpiration {
+  if (parametres.refusDeCompte) return { type: 'connexion' }
+  if (parametres.publique) return { type: 'afficher' }
+  return { type: 'connexion', retour: parametres.chemin }
 }
