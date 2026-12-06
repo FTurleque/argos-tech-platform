@@ -3,9 +3,9 @@
 // WCAG 1.4.11, 2.4.7). La zone est désignée par un sélecteur CSS (MISE_EN_PAGE pour la mise en page de la
 // veille). La page relève les styles calculés (fonctions « relever… », autonomes : sérialisées et exécutées
 // dans le navigateur) ; les couleurs se superposent dans Node, et le rapport de contraste et les seuils sont ceux
-// de argos-ui/src/mises-en-page/contraste.ts. Partagées par le banc d'essai (accessibilite/mises-en-page.spec.ts),
-// l'audit de la barre (accessibilite/barre.spec.ts), les parcours sur la veille réelle (tests/veille.spec.ts) et
-// l'audit des écrans (support/audit-accessibilite.ts).
+// de argos-ui/src/mises-en-page/contraste.ts. Les contrôles qui assoient leurs assertions sur ces mesures sont dans
+// support/audit-accessibilite.ts ; l'audit de la barre (accessibilite/barre.spec.ts) mesure aussi ses bordures par
+// contrasteSurFonds.
 import type { Page } from '@playwright/test'
 import { arrondiInferieur, rapportContraste, SEUILS } from '../../argos-ui/src/mises-en-page/contraste'
 
