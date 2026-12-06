@@ -26,12 +26,16 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -245,10 +249,10 @@ class ProfilArtisteTest {
         activer("hugo", "developpeur", "artiste");
         suivre("hugo", List.of("arts-visuels"), List.of("occitanie"));
         UUID hugo = Api.compte("hugo");
-        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(8);
+        ExecutorService pool = Executors.newFixedThreadPool(8);
         try {
-            java.util.concurrent.CountDownLatch depart = new java.util.concurrent.CountDownLatch(1);
-            List<java.util.concurrent.Future<SuivisProfil.Suivis>> resultats = new java.util.ArrayList<>();
+            CountDownLatch depart = new CountDownLatch(1);
+            List<Future<SuivisProfil.Suivis>> resultats = new ArrayList<>();
             for (int rang = 0; rang < 8; rang++) {
                 String discipline = rang % 2 == 0 ? "musique" : "arts-visuels";
                 resultats.add(pool.submit(() -> {
@@ -258,8 +262,8 @@ class ProfilArtisteTest {
                 }));
             }
             depart.countDown();
-            for (java.util.concurrent.Future<SuivisProfil.Suivis> resultat : resultats) {
-                assertEquals(List.of("france"), resultat.get(30, java.util.concurrent.TimeUnit.SECONDS).valeurs("territoire"));
+            for (Future<SuivisProfil.Suivis> resultat : resultats) {
+                assertEquals(List.of("france"), resultat.get(30, TimeUnit.SECONDS).valeurs("territoire"));
             }
         } finally {
             pool.shutdownNow();
@@ -421,7 +425,7 @@ class ProfilArtisteTest {
         String source = declarer("FLUX", StubServer.base() + "/organisme/" + nom, "appels-residences",
                 List.of("arts-visuels"), List.of("occitanie"));
         verifier(source);
-        baseDeTest.exec("UPDATE source_profil SET libelle = '" + libelle + "' WHERE id = '" + source + "'");
+        baseDeTest.exec("UPDATE source_profil SET libelle = ? WHERE id = ?::uuid", libelle, source);
         return source;
     }
 
@@ -452,9 +456,9 @@ class ProfilArtisteTest {
                     bilan.resultats().stream().map(CollecteOpportunites.Rapport::etat).toList());
             assertSame(imprevue, assertThrows(IllegalArgumentException.class, bilan::relancerErreurImprevue));
         }
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_profil WHERE id = '" + fautive + "'"
-                + " AND etat = 'EN_ERREUR' AND derniere_erreur = 'ERREUR_INTERNE : la collecte a été interrompue.'"));
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM opportunite WHERE source_id = '" + saine + "'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_profil WHERE id = ?::uuid"
+                + " AND etat = 'EN_ERREUR' AND derniere_erreur = 'ERREUR_INTERNE : la collecte a été interrompue.'", fautive));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM opportunite WHERE source_id = ?::uuid", saine));
 
         BilanPassage<CollecteOpportunites.Rapport> suivant = opportunites.collecter("artiste", Instant.now());
 
@@ -510,7 +514,7 @@ class ProfilArtisteTest {
                     bilan.resultats().stream().map(CollecteOpportunites.Rapport::etat).toList());
             assertEquals(List.of(), bilan.erreursImprevues());
         }
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM opportunite WHERE source_id = '" + saine + "'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM opportunite WHERE source_id = ?::uuid", saine));
     }
 
     // ------------------------------------------------------------------ place d'analyse partagée (R-19)

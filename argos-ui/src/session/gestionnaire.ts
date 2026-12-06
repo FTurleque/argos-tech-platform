@@ -26,7 +26,8 @@ import {
 
 /** Message affiché quand le portail est ouvert dans un contexte non sécurisé (ACC-16). */
 export const MESSAGE_ADRESSE_NON_SECURISEE =
-  'Connexion impossible depuis une adresse non sécurisée. Ouvrez le portail à son adresse https:// (ou depuis la machine qui héberge Argos).'
+  'Connexion impossible depuis une adresse non sécurisée. Ouvrez le portail à son adresse https:// ' +
+  '(ou depuis la machine qui héberge Argos).'
 
 /** États présentés par l'IHM. */
 export type EtatSession =

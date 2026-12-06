@@ -4,6 +4,7 @@
 // donnees/veille.sql. L'union, le dédoublonnage et les droits sont calculés par le serveur : les parcours
 // comparent ce que montre l'IHM à la réponse de l'API et vérifient qu'aucune mise en page n'en change les faits.
 import type { Page } from '@playwright/test'
+import { parcourirAuClavier, verifierContrastes } from '../support/audit-accessibilite'
 import { api, fixerPreferences, VEILLE, veilleDe } from '../support/donnees'
 import {
   article,
@@ -18,7 +19,12 @@ import {
   UNION_JULES,
 } from '../support/ecrans'
 import { expect, seConnecterDepuis, test } from '../support/fixtures'
-import { etatFocus, MISE_EN_PAGE, mesurerContrastes } from '../support/mesures'
+import { MISE_EN_PAGE } from '../support/mesures'
+
+/** Textes mesurés au moins sur la veille réelle : la mesure porte bien sur la mise en page rendue. */
+const TEXTES_MESURES_MIN = 21
+/** Tabulations au plus pour parcourir « Ma veille », navigation de l'application comprise. */
+const TABULATIONS_MAX = 80
 
 const choisirMiseEnPage = (page: Page, id: string) => choisirMiseEnPageDe(page, 'jules', id)
 
@@ -216,31 +222,14 @@ for (const id of MISES_EN_PAGE) {
     await page.evaluate(() => document.fonts.ready)
 
     // RGAA 3.2 : contraste de chaque texte rendu sur son fond effectif.
-    const mesures = await mesurerContrastes(page, MISE_EN_PAGE)
-    expect(mesures.length).toBeGreaterThan(20)
-    const ecarts = mesures.filter((mesure) => mesure.rapport < mesure.seuil)
-    expect(ecarts, JSON.stringify(ecarts, null, 1)).toEqual([])
-    test.info().annotations.push({ type: 'contraste minimal', description: String(Math.min(...mesures.map((mesure) => mesure.rapport))) })
+    await verifierContrastes(page, MISE_EN_PAGE, TEXTES_MESURES_MIN)
 
     // RGAA 12.8, 10.7, 3.3 : ordre de tabulation dans la mise en page = ordre du document ; focus visible et contrasté.
     const liens = await racine.locator('a[href]').evaluateAll((ancres) => ancres.map((ancre) => ancre.getAttribute('href')))
     expect(liens.length).toBeGreaterThan(0)
-    const parcourus: string[] = []
-    let contrasteFocus = Infinity
-    for (let tabulation = 0; tabulation < 80; tabulation++) {
-      await page.keyboard.press('Tab')
-      const focus = await etatFocus(page, MISE_EN_PAGE)
-      if (!focus?.dansZone) {
-        if (parcourus.length > 0) break
-        continue
-      }
-      parcourus.push(focus.href ?? '')
-      expect(focus.style, 'contour de focus').not.toBe('none')
-      expect(focus.largeur).toBeGreaterThanOrEqual(2)
-      expect(focus.contraste, `contraste du contour de focus (${focus.href})`).toBeGreaterThanOrEqual(3)
-      contrasteFocus = Math.min(contrasteFocus, focus.contraste)
-    }
-    expect(parcourus).toEqual(liens)
+    const parcourus = await parcourirAuClavier(page, MISE_EN_PAGE, TABULATIONS_MAX)
+    expect(parcourus.map((focus) => focus.href)).toEqual(liens)
+    const contrasteFocus = Math.min(...parcourus.map((focus) => focus.contraste))
     test.info().annotations.push({ type: 'contraste minimal du focus', description: contrasteFocus.toFixed(2) })
 
     // Noms accessibles : région nommée, un article par élément, nommé par son titre ; liens annoncés.

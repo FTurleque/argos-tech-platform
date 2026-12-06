@@ -223,6 +223,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | Q-8 | OTP obligatoire pour l'administrateur plateforme (AUD-SEC-29, « envisager ») ? | ouverte : hors du changement `rendre-portail-deployable` | porteur du projet |
 | Q-9 | La condition d'admission figure-t-elle dans ACC-02 et ACC-02-S1 de la spec de référence ? | répondue le 2026-12-05 : oui, le compte est créé quand le mode d'inscription l'admet ou pour l'administrateur plateforme initial [DÉCISION] | porteur du projet |
 | Q-10 | La déconnexion remplace-t-elle la vue affichée ? | répondue le 2026-12-05 : oui, l'écran de connexion remplace la vue affichée, publique ou protégée (ACC-08-S4) [DÉCISION] | porteur du projet |
+| Q-11 | Le portail web annonce-t-il la déconnexion aux aides techniques après le détour par le fournisseur ? | répondue le 2026-12-05 : non, le retour charge une page neuve et rien n'est écrit dans le stockage de session pour l'annoncer (ACC-08-S1) ; le focus sur le titre de la connexion vaut tant que l'IHM reste dans la même page, cas du client desktop [DÉCISION] | porteur du projet |
 
 ## Traçabilité
 

@@ -110,7 +110,7 @@ Non applicable — aucun contrat REST, MCP ou d'événement ne change ; `SignalC
 
 ## Persistance et intégrité
 
-- Migration additive (numéro à réserver, tâche 1.1) : `ALTER TABLE correlation_attente ADD COLUMN abandonne_le timestamptz` ; index partiel d'échéance `WHERE abandonne_le IS NULL` remplaçant `correlation_attente_echeance`, pour que `echus` et la jauge ne lisent pas les abandonnés [PROPOSITION — modèle de V30 pour `enrichissement_attente`].
+- Migration additive `V36__correlation_abandonnee.sql` (numéro réservé pour ce changement, tâche 1.1) : `ALTER TABLE correlation_attente ADD COLUMN abandonne_le timestamptz` ; index partiel d'échéance `WHERE abandonne_le IS NULL`, sous le nom `correlation_attente_echeance`, pour que `echus` ne lise pas les abandonnés (la jauge les compte à part) [PROPOSITION — modèle de V30 pour `enrichissement_attente`].
 - `demander` : `ON CONFLICT … DO UPDATE SET demande_le = excluded.demande_le, tentatives = 0, abandonne_le = NULL, prochain_essai_le = excluded.prochain_essai_le` (D3).
 - `reporter` et `abandonner` : `WHERE signal_id = ? AND demande_le = ?` ; même garde pour `FileEnrichissement.reporter` et `differer` (D4).
 - Aucune donnée transformée ; aucune RLS (table technique de `impact`, comme V30).
@@ -134,7 +134,7 @@ Non applicable — aucune donnée, aucun droit ni appel sortant nouveau ; les m�
 ## Observabilité
 
 - Jauge `argos_correlation_file{etat}` : états `echus`, `reportes`, `abandonnes` (comme `argos_enrichissement_file`).
-- Compteur `argos_correlation_abandons_total`, sans étiquette (aucun identifiant de signal en étiquette, arc42 §8.6) [PROPOSITION — nom à confirmer à l'implémentation].
+- Compteur `argos_correlation_abandons_total`, sans étiquette (aucun identifiant de signal en étiquette, arc42 §8.6), enregistré au démarrage.
 - Journal : abandon au niveau erreur avec l'identifiant du signal, le nombre de tentatives et le motif.
 - Aucune autre visibilité : ni contrôle de santé dégradé ni ligne sur la page « État » [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1 de proposal.md].
 
@@ -182,7 +182,7 @@ Une instruction SQL de plus dans la transaction de chaque enregistrement de sign
 - **Choix** : `reporter`, `abandonner` (corrélation) et `reporter`, `differer` (enrichissement) filtrent sur `demande_le` lue.
 - **Justification** : une modification arrivée pendant un traitement en échec n'est pas repoussée.
 - **Alternatives écartées** : verrou de ligne pendant le traitement — transaction longue contraire à ADR-0039.
-- **Compromis** : aucun.
+- **Compromis** : dans la file d'enrichissement, où une nouvelle demande garde les tentatives (COL-15), une tentative ratée n'est pas comptée si le signal a été demandé de nouveau pendant le passage : l'abandon d'un avis souvent modifié et toujours en échec est retardé. Conséquence consignée telle quelle dans COL-15, sans changer le comportement [DÉCISION — décision du porteur du projet, 2026-12-05].
 - **ADR** : non : décision locale.
 
 ## Risques

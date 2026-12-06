@@ -18,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
@@ -90,7 +91,7 @@ class EnrichmentTest {
         Fixtures.stubOsv(LOG4SHELL, "2025-10-22T19:37:02.616807Z", Fixtures.resource("osv/GHSA-jfh8-c2jp-5v3q.json"));
         synchronizer.synchronize("OSV");
         enrichissements.enrichirSignauxEchus(horloge.instant());
-        return baseDeTest.uuid("SELECT id FROM signal WHERE external_id = '" + LOG4SHELL + "'");
+        return baseDeTest.uuid("SELECT id FROM signal WHERE external_id = ?", LOG4SHELL);
     }
 
     /** Publie ou modifie un avis portant ces CVE, une seconde après la publication précédente. */
@@ -101,7 +102,7 @@ class EnrichmentTest {
         Fixtures.stubOsv(avis, modifie, Fixtures.osv(avis, modifie, "Maven", "org.exemple:" + paquet,
                 "pkg:maven/org.exemple/" + paquet, "0", corrige, cves));
         synchronizer.synchronize("OSV");
-        return baseDeTest.uuid("SELECT id FROM signal WHERE external_id = '" + avis + "'");
+        return baseDeTest.uuid("SELECT id FROM signal WHERE external_id = ?", avis);
     }
 
     /** Six signaux à une CVE chacun, de la demande la plus ancienne (CVE-2026-1001) à la plus récente (CVE-2026-1006). */
@@ -140,6 +141,12 @@ class EnrichmentTest {
     private long echuA(UUID signal, Instant instant) {
         return baseDeTest.count("SELECT count(*) FROM enrichissement_attente WHERE signal_id = ? AND prochain_essai_le = ?::timestamptz",
                 signal, instant.toString());
+    }
+
+    /** Ligne du signal échue à l'instant courant, sans tentative. */
+    private long echuSansTentative(UUID signal) {
+        return baseDeTest.count("SELECT count(*) FROM enrichissement_attente WHERE signal_id = ? AND tentatives = 0"
+                + " AND abandonne_le IS NULL AND prochain_essai_le <= ?::timestamptz", signal, horloge.instant().toString());
     }
 
     @Test
@@ -281,6 +288,60 @@ class EnrichmentTest {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM enrichissement_attente"
                 + " WHERE signal_id = ? AND tentatives = 0 AND abandonne_le IS NULL AND prochain_essai_le <= ?::timestamptz",
                 signal, horloge.instant().toString()));
+    }
+
+    /** COL-15 : une modification pendant un passage en échec ne reporte pas le signal (même garde que COR-16-S5). */
+    @Test
+    void signalModifiePendantUnPassageEnEchecResteEchu() {
+        UUID signal = publier("GHSA-PENDANT", "1.0.0", "CVE-2026-2101");
+        AtomicBoolean modifie = new AtomicBoolean();
+        QuarkusMock.installMockForType(new NvdSource() {
+            @Override
+            public Optional<Instant> reserver() {
+                return Optional.empty();
+            }
+
+            @Override
+            public List<EnrichmentSource.Finding> lookup(String cve) {
+                if (modifie.compareAndSet(false, true)) {
+                    publier("GHSA-PENDANT", "1.1.0", "CVE-2026-2101");
+                }
+                throw new IllegalStateException("erreur simulée");
+            }
+        }, NvdSource.class);
+
+        TraitementEnrichissements.Bilan bilan = enrichissements.enrichirSignauxEchus(horloge.instant());
+
+        assertTrue(modifie.get(), "avis modifié pendant le passage");
+        assertEquals(1, bilan.reportes());
+        assertEquals(1, echuSansTentative(signal), "demande arrivée pendant le passage : échu, sans délai de report");
+    }
+
+    /** COL-16 : une modification pendant un passage différé par le débit NVD ne diffère pas le signal (garde de COR-16-S5). */
+    @Test
+    void signalModifiePendantUnPassageDiffereResteEchu() {
+        UUID signal = publier("GHSA-DIFFERE", "1.0.0", "CVE-2026-2102");
+        AtomicBoolean modifie = new AtomicBoolean();
+        QuarkusMock.installMockForType(new NvdSource() {
+            @Override
+            public Optional<Instant> reserver() {
+                if (modifie.compareAndSet(false, true)) {
+                    publier("GHSA-DIFFERE", "1.1.0", "CVE-2026-2102");
+                }
+                return Optional.of(horloge.instant().plus(FENETRE_NVD));
+            }
+
+            @Override
+            public List<EnrichmentSource.Finding> lookup(String cve) {
+                return List.of();
+            }
+        }, NvdSource.class);
+
+        TraitementEnrichissements.Bilan bilan = enrichissements.enrichirSignauxEchus(horloge.instant());
+
+        assertTrue(modifie.get(), "avis modifié pendant le passage");
+        assertEquals(1, bilan.differes());
+        assertEquals(1, echuSansTentative(signal), "demande arrivée pendant le passage : échu, sans délai");
     }
 
     // ------------------------------------------------------------------ mise en file et ordre (COL-17)
