@@ -4,7 +4,8 @@
 // Aucune requête ne quitte le poste : toute requête vers un autre hôte que 127.0.0.1 fait échouer le test,
 // ce qui prouve aussi qu'aucune police n'est chargée depuis un service externe.
 import { expect, test, type Locator, type Page } from '@playwright/test'
-import { etatFocus, MISE_EN_PAGE, mesurerContrastes } from '../support/mesures'
+import { parcourirAuClavier, verifierContrastes } from '../support/audit-accessibilite'
+import { MISE_EN_PAGE } from '../support/mesures'
 
 const MISES_EN_PAGE = ['classique', 'journal', 'fantaisie', 'gazette'] as const
 const POLICES: Record<(typeof MISES_EN_PAGE)[number], string[]> = {
@@ -29,6 +30,9 @@ const LIGNES_D_EXTRAIT = 4
 
 /** Débord toléré, en pixels : arrondis et légère inclinaison des vignettes de « fantaisie ». */
 const DEBORD_TOLERE = 4
+
+/** Textes mesurés au moins sur le banc : la mesure des contrastes porte bien sur la mise en page rendue. */
+const TEXTES_MESURES_MIN = 31
 
 /** Extraits des textes d'un élément de veille qui dépassent à gauche ou à droite de leur vignette. */
 async function textesHorsVignette(page: Page): Promise<string[]> {
@@ -96,23 +100,6 @@ async function lignesVisibles(bloc: Locator): Promise<number> {
   })
 }
 
-/** Tabule dans la zone mise en page, contrôle chaque contour de focus et rend les liens atteints. */
-async function liensAtteintsAuClavier(page: Page, tabulationsMax: number): Promise<string[]> {
-  const parcourus: string[] = []
-  for (let tabulation = 0; tabulation < tabulationsMax; tabulation++) {
-    await page.keyboard.press('Tab')
-    const etat = await etatFocus(page, MISE_EN_PAGE)
-    const focus = etat?.dansZone ? etat : null
-    if (!focus) break
-    parcourus.push(focus.href ?? '')
-    // Contraste du contour de focus sur le fond effectif de l'élément (WCAG 1.4.11, RGAA 3.3).
-    expect(focus.style, 'contour de focus').not.toBe('none')
-    expect(focus.largeur).toBeGreaterThanOrEqual(2)
-    expect(focus.contraste, `contraste du contour de focus (${focus.href})`).toBeGreaterThanOrEqual(3)
-  }
-  return parcourus
-}
-
 /** Polices, contrastes et parcours au clavier d'une mise en page. */
 function eprouverRenduEtClavier(id: (typeof MISES_EN_PAGE)[number]): void {
   test('polices embarquées chargées, aucune requête hors du poste', async ({ page }) => {
@@ -129,14 +116,7 @@ function eprouverRenduEtClavier(id: (typeof MISES_EN_PAGE)[number]): void {
 
   test('RGAA 3.2 : contraste de chaque texte rendu (4,5:1, ou 3:1 au-delà de 24 px ou 18,66 px gras)', async ({ page }) => {
     await ouvrir(page, id)
-    const mesures = await mesurerContrastes(page, MISE_EN_PAGE)
-    expect(mesures.length).toBeGreaterThan(30)
-    const ecarts = mesures.filter((mesure) => mesure.rapport < mesure.seuil)
-    expect(ecarts, JSON.stringify(ecarts, null, 1)).toEqual([])
-    test.info().annotations.push({
-      type: 'contraste minimal',
-      description: String(Math.min(...mesures.map((mesure) => mesure.rapport))),
-    })
+    await verifierContrastes(page, MISE_EN_PAGE, TEXTES_MESURES_MIN)
   })
 
   test('RGAA 12.8, 10.7 : ordre de tabulation dans l’ordre du document, focus visible et contrasté (3:1)', async ({ page }) => {
@@ -144,7 +124,9 @@ function eprouverRenduEtClavier(id: (typeof MISES_EN_PAGE)[number]): void {
     const liens = await page.locator('[data-mise-en-page] a[href]')
       .evaluateAll((ancres) => ancres.map((ancre) => ancre.getAttribute('href')))
     expect(liens.length).toBeGreaterThan(0)
-    expect(await liensAtteintsAuClavier(page, liens.length + 1)).toEqual(liens)
+    // La page du banc commence par la mise en page ; la tabulation en plus révèle un élément après le dernier lien.
+    const parcourus = await parcourirAuClavier(page, MISE_EN_PAGE, liens.length + 1, { entreeImmediate: true })
+    expect(parcourus.map((focus) => focus.href)).toEqual(liens)
   })
 }
 
@@ -191,7 +173,7 @@ function eprouverLargeurs(id: (typeof MISES_EN_PAGE)[number]): void {
     await ouvrir(page, id)
     const gauches = await bordsGauches(page)
     expect(new Set(gauches).size, `positions horizontales : ${gauches.join(', ')}`).toBe(1)
-    await page.screenshot({ path: `resultats/accessibilite/${id}-telephone.png` })
+    await page.screenshot({ path: test.info().outputPath(`${id}-telephone.png`) })
   })
 }
 

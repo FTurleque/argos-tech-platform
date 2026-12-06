@@ -117,6 +117,24 @@ test('ACC-08-S4 : la déconnexion ferme la session de l’IHM et celle du fourni
   await expect(page.locator('#username')).toBeVisible()
 })
 
+test('ACC-08-S4 : après la déconnexion, le retour arrière ne retient aucune vue du compte', async ({ page }) => {
+  await seConnecterDepuis(page, '/recherche', 'alice')
+  await page.getByRole('link', { name: 'Inventaire', exact: true }).click()
+  await expect(page).toHaveURL(/#\/inventaire$/)
+
+  await page.getByRole('button', { name: 'Se déconnecter' }).click()
+  // Page neuve au retour du fournisseur : la racine mène à la connexion, avec « Ma veille » en retour.
+  await page.waitForURL(/#\/connexion\?retour=\/veille$/)
+  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible()
+
+  // L'écran de connexion de la déconnexion, puis la vue consultée avant elle.
+  await page.goBack()
+  await expect(page).toHaveURL(/#\/connexion$/)
+  await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible()
+  await page.goBack()
+  await expect(page).toHaveURL(/#\/connexion$/)
+})
+
 test('ACC-09-S4 : une personne sans invitation voit le refus dédié et aucune vue protégée', async ({ page }) => {
   // paul n'est invité dans aucun espace du jeu de données.
   await seConnecterDepuis(page, '/recherche', 'paul')
@@ -152,6 +170,10 @@ test('ACC-08-S3 : renouvellement refusé par le fournisseur, état « session ex
   await expect(page.getByText('Session expirée')).toBeVisible()
   await expect(page.getByRole('button', { name: 'Se connecter' })).toBeVisible()
   await expect(page).toHaveURL(/#\/connexion\?retour=\/recherche$/)
+  // Le titre prend le focus et sa description dit l'expiration (RGAA).
+  const titre = page.getByRole('heading', { name: 'Connexion' })
+  await expect(titre).toBeFocused()
+  await expect(titre).toHaveAccessibleDescription(/Session expirée/)
 
   // Reconnexion : retour sur la vue d'origine.
   await page.getByRole('button', { name: 'Se connecter' }).click()
