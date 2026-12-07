@@ -1,4 +1,4 @@
-package io.argos.execution;
+package io.argos.signal;
 
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicLong;
