@@ -34,7 +34,7 @@ Aucune — documentation des changements et archivage (`skip_specs: true` dans `
 
 ### Inclus
 
-- `openspec/changes/borner-imports-inventaire/`, `durcir-sante-et-sauvegardes/`, `restreindre-rattachement-depots/`, `securiser-publication-desktop/` (tous les documents).
+- `openspec/changes/durcir-sante-et-sauvegardes/` et `securiser-publication-desktop/`, et les dossiers archivés `openspec/changes/archive/2026-12-07-borner-imports-inventaire/` et `openspec/changes/archive/2026-12-07-restreindre-rattachement-depots/` (tous les documents).
 - `openspec/changes/suivre-des-sujets/`, `suivre-des-entites-cinema/`, `suivre-des-entites-musique/`, `barometres-emploi/`, `enrichir-ma-veille/` (`design.md`, `tasks.md` seulement).
 - Après archivage sur demande : fiches liées (`inventaire-sbom`, `exploitation-plateforme`, `activite-projets`, `veille-reglementaire`, `notifications-poste`), `/docs/specifications/README.md`.
 
@@ -58,7 +58,7 @@ Aucune — documentation des changements et archivage (`skip_specs: true` dans `
 | Élément | Statut | Source |
 |---|---|---|
 | Tâches non cochées des quatre changements | [EXISTANT] | `borner-imports-inventaire/tasks.md:21` (4.2) ; `durcir-sante-et-sauvegardes/tasks.md:18` (3.4), `:29` (5.2) ; `restreindre-rattachement-depots/tasks.md:28` (4.2) ; `securiser-publication-desktop/tasks.md:34` (4.3), `:48` (6.2) |
-| INV-18 cite INV-17, absente de la spec de référence | [EXISTANT] | `openspec/specs/inventaire-sbom/spec.md:324-325` ; INV-17 définie dans `openspec/changes/borner-imports-inventaire/specs/inventaire-sbom/spec.md:30` |
+| INV-18 cite INV-17, absente de la spec de référence | [EXISTANT] | `openspec/specs/inventaire-sbom/spec.md:324-325` ; INV-17 définie dans `openspec/changes/archive/2026-12-07-borner-imports-inventaire/specs/inventaire-sbom/spec.md:30` |
 | Tests annoncés dans des classes qui ne les portent pas | [EXISTANT] | `borner-imports-inventaire/tasks.md:9`, `:13`, `design.md:142-144` contre `api/inventaire/ImportManuelTest.java` (aucune occurrence d'INV-16, d'INV-17, de plafond ni de débit) et `chain/BornesImportsTest`, `inventory/PlafondsLectureTest` ; `restreindre-rattachement-depots/tasks.md:11-14`, `design.md:216-221` contre `chain/ProprietairesAdmisTest`, `chain/ForgesSansListeTest` (matrice `tasks.md:34-46`) |
 | Stratégies de vérification « à écrire » contre des matrices « passe » | [EXISTANT] | `borner-imports-inventaire/design.md:142-144` ; `durcir-sante-et-sauvegardes/design.md:190-195` ; `restreindre-rattachement-depots/design.md:216-221` ; `securiser-publication-desktop/design.md:205-212` |
 | Champ renommé, texte non suivi | [EXISTANT] | `borner-imports-inventaire/design.md:7`, `:45`, `:106` (`limiteurRelance`) contre `argos-server/src/main/java/io/argos/api/InventoryResource.java:104` (`limiteurImports`) |
