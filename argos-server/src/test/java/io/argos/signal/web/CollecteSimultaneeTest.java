@@ -228,6 +228,7 @@ class CollecteSimultaneeTest {
     @Test
     void demandeSansPlaceRefusee503SansEcriture() throws Exception {
         UUID autre = sourceAjoutee("/refusee");
+        EcheanceDesSources.rendreEchue(baseDeTest, autre);
         programmerPage("/jamais");
         long refusAvant = baseDeTest.count("SELECT count(*) FROM refus_acces");
         PlaceTenue placeTenue = new PlaceTenue();
@@ -244,6 +245,8 @@ class CollecteSimultaneeTest {
         assertEquals(refusAvant, baseDeTest.count("SELECT count(*) FROM refus_acces"), "pas un refus d'accès");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web"), "aucune source créée par l'ajout refusé");
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM actualite WHERE type = 'CHANGEMENT_PAGE'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ? AND etat = 'ACTIVE'"
+                + " AND prochaine_collecte_le <= now()", autre), "la source refusée garde son échéance");
         placeTenue.liberer();
         assertEquals("ACTIVE", Api.enTantQue("alice").when().post("/api/v1/veille-web/sources/" + autre + "/collectes")
                 .then().statusCode(200).extract().path("etat"), "de nouveau collectable");

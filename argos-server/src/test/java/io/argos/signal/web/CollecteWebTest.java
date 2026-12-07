@@ -2,10 +2,12 @@ package io.argos.signal.web;
 
 import static org.hamcrest.Matchers.equalTo;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -23,6 +25,7 @@ import javax.sql.DataSource;
 import jakarta.inject.Inject;
 
 import org.awaitility.Awaitility;
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -39,6 +42,7 @@ import io.restassured.http.ContentType;
 import io.argos.ingestion.web.LecteurPage;
 import io.argos.observabilite.BilanPassage;
 import io.argos.testsupport.DataSourceEnPanne;
+import io.argos.testsupport.DonneesIncompressibles;
 import io.argos.testsupport.Substitution;
 
 /**
@@ -51,8 +55,13 @@ import io.argos.testsupport.Substitution;
 class CollecteWebTest {
 
     private static final Duration ATTENTE_MAX = Duration.ofSeconds(5);
+    /** Octets aléatoires au-delà de la taille maximale : la forme compressée d'un gzip aléatoire reste au-dessus d'elle. */
+    private static final int MARGE_AU_DELA_DE_LA_BORNE_OCTETS = 1024 * 1024;
 
     static final String HTML = "text/html; charset=utf-8";
+
+    @ConfigProperty(name = "argos.veille-web.taille-max-octets")
+    long tailleMax;
 
     @Inject
     TestDb baseDeTest;
@@ -86,6 +95,70 @@ class CollecteWebTest {
 
     private void rendreEchue(UUID id) {
         EcheanceDesSources.rendreEchue(baseDeTest, id);
+    }
+
+    /** Gzip de données incompressibles dont la forme compressée dépasse la taille maximale de la veille web. */
+    private Stub gzipTropVolumineux() throws IOException {
+        byte[] compresse = DonneesIncompressibles.enGzip(
+                DonneesIncompressibles.octets(Math.toIntExact(tailleMax + MARGE_AU_DELA_DE_LA_BORNE_OCTETS)));
+        return new Stub(200, "", Map.of("Content-Type", "application/atom+xml", "Content-Encoding", "gzip"), false, compresse);
+    }
+
+    /** WEB-10-S1 : une source dont le contenu compressé dépasse la taille maximale passe EN_ERREUR, motif de taille. */
+    @Test
+    void collecteDUnContenuGzipTropVolumineuxLaissePasserLaSourceEnErreurDeTaille() throws Exception {
+        StubServer.programmer("/gros", new Stub(200, page("Avant"), Map.of("Content-Type", HTML)));
+        UUID id = ajouterPage("alice", "/gros");
+        StubServer.programmer("/gros", gzipTropVolumineux());
+
+        CollecteWeb.Rapport rapport = collecte.collecter(id);
+
+        assertEquals("EN_ERREUR", rapport.etat());
+        assertEquals("CONTENU_TROP_VOLUMINEUX : Le contenu dépasse la taille maximale acceptée.", rapport.erreur());
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ? AND etat = 'EN_ERREUR'"
+                + " AND derniere_erreur LIKE 'CONTENU_TROP_VOLUMINEUX%'", id));
+    }
+
+    /** WEB-10-S2 : l'ajout d'une adresse au contenu compressé trop volumineux est refusé, aucune source n'est créée. */
+    @Test
+    void ajoutDUnContenuGzipTropVolumineuxRefuseSansCreerDeSource() throws Exception {
+        StubServer.programmer("/gros-ajout", gzipTropVolumineux());
+
+        Api.enTantQue("alice").contentType(ContentType.JSON)
+                .body(Map.of("portee", "PERSONNELLE", "type", "FLUX", "adresse", StubServer.base() + "/gros-ajout"))
+                .when().post("/api/v1/veille-web/sources").then()
+                .statusCode(400).body("code", equalTo("CONTENU_TROP_VOLUMINEUX"));
+
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM source_web"));
+    }
+
+    /** Après un report sans place d'analyse, la source retrouve la prochaine collecte lue avant le report. */
+    @Test
+    void prochaineCollecteRetablieApresUnReport() {
+        StubServer.programmer("/report", new Stub(200, page("A"), Map.of("Content-Type", HTML)));
+        UUID id = ajouterPage("alice", "/report");
+        rendreEchue(id);
+        Instant avant = stock.prochaineCollecte(id).orElseThrow();
+        Instant reportee = stock.reporter(id, Duration.ofHours(1));
+
+        assertTrue(stock.retablir(id, avant, reportee));
+
+        assertEquals(avant, stock.prochaineCollecte(id).orElseThrow());
+    }
+
+    /** Une reprogrammation survenue entre le report et le rétablissement n'est pas écrasée. */
+    @Test
+    void prochaineCollecteReprogrammeeEntreTempsNEstPasEcrasee() {
+        StubServer.programmer("/reprogramme", new Stub(200, page("A"), Map.of("Content-Type", HTML)));
+        UUID id = ajouterPage("alice", "/reprogramme");
+        rendreEchue(id);
+        Instant avant = stock.prochaineCollecte(id).orElseThrow();
+        Instant reportee = stock.reporter(id, Duration.ofHours(1));
+        Instant reprogrammee = stock.reporter(id, Duration.ofHours(2));
+
+        assertFalse(stock.retablir(id, avant, reportee));
+
+        assertEquals(reprogrammee, stock.prochaineCollecte(id).orElseThrow());
     }
 
     // ------------------------------------------------------------------ course sur une même page

@@ -133,12 +133,12 @@ Non applicable — aucun schéma ni donnée nouveaux.
 
 - Refus par compte : aucune requête émise, aucune écriture.
 - Refus de récupération (motifs WEB-03, WEB-10) : source `EN_ERREUR` avec son motif et report, comme aujourd'hui.
-- Pas de place après la récupération : à la demande, 503 `ANALYSES_OCCUPEES` (le contenu reçu est abandonné, la source reste reportée d'une fréquence) ; au passage planifié, la source est remise sans passer `EN_ERREUR`, comme aujourd'hui [PROPOSITION : la prochaine collecte, déjà avancée, n'est pas rétablie — à confirmer en relecture, la fiche dit aujourd'hui « la source reste échue »].
+- Pas de place après la récupération : à la demande, 503 `ANALYSES_OCCUPEES` (le contenu reçu est abandonné, la prochaine collecte de la source est rétablie) ; au passage planifié, la source reste échue sans passer `EN_ERREUR`, comme aujourd'hui (la fiche dit « la source reste échue »).
 - Frontières d'erreur (arc42 §8.5) inchangées ; voir aussi le changement `unifier-frontieres-erreur` pour `CollecteWeb.collecterOuReporter` et `CollecteOpportunites.collecterOuMarquer` : les deux changements touchent ces méthodes et s'intègrent l'un après l'autre.
 
 ## Observabilité
 
-- Refus par compte inscrit au journal des refus comme `LIMITE_DEBIT` (fiche `veille-rss-web`) [PROPOSITION].
+- Refus par compte tracé au journal applicatif, non inscrit au journal des refus d'accès : ce n'est pas un refus d'accès, comme `ANALYSES_OCCUPEES` [PROPOSITION].
 - Aucune métrique nouvelle ; la mesure du tas est un artefact versionné (D4).
 
 ## Performance et stratégie de mesure
@@ -207,7 +207,7 @@ Aucune migration. Retour arrière par reversion du code ; le nouveau refus dispa
 | WEB-09-S1 | intégration (serveur local lent) | `signal/web/CollecteSimultaneeTest` : compte A en récupération lente, ajout de B servi sans 503 | à écrire (échoue avant D2) |
 | WEB-09-S2, S3 | intégration (REST) | test de `VeilleWebResource` : seconde demande de A refusée sans requête émise ; admise après la fin de la première | à écrire |
 | WEB-09-S4 | intégration | `signal/web/CollecteSimultaneeTest` : passage planifié pendant une récupération lente | à écrire |
-| WEB-10-S1 | intégration (transport) | `ingestion/web/TransportEpingleTest` : gzip de données aléatoires de plus de 8 Mio compressés → `CONTENU_TROP_VOLUMINEUX` | à écrire (échoue avant D3 avec `ERREUR_RESEAU`) |
+| WEB-10-S1 | intégration (transport) | `ingestion/web/ContenuVolumineuxTest` : gzip de données aléatoires de plus de 8 Mio compressés → `CONTENU_TROP_VOLUMINEUX` | à écrire (échoue avant D3 avec `ERREUR_RESEAU`) |
 | WEB-10-S2 | intégration | `signal/web/CollecteWebTest` ou test de l'ajout : refus 400 `CONTENU_TROP_VOLUMINEUX` | à écrire |
 | WEB-10-S3 | intégration (transport) | coupure de connexion sous la borne → `ERREUR_RESEAU` | existant à vérifier, sinon à écrire |
 | Critère mémoire | mesure | fichier daté sous `e2e/resultats/performance/`, résumé dans R-19 | à faire |
@@ -222,4 +222,14 @@ Aucune migration. Retour arrière par reversion du code ; le nouveau refus dispa
 
 ## Questions ouvertes
 
-Q-1, Q-3 et Q-4 sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05] : refus 409 `ANALYSE_EN_COURS` sans `Retry-After` (WEB-09-S2), places inchangées sauf hausse soumise au porteur si la mesure la permet, aucune borne globale des récupérations hors place tant que la mesure ne la justifie pas. Q-2 (borne par compte dans un passage planifié) reste ouverte : le porteur décide après la mesure de la tâche 3.3.
+Q-1 à Q-4 sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05] : refus 409 `ANALYSE_EN_COURS` sans `Retry-After` (WEB-09-S2), places inchangées sauf hausse soumise au porteur si la mesure la permet, aucune borne globale des récupérations hors place tant que la mesure ne la justifie pas. Q-2 (borne par compte dans un passage planifié) : pas de borne, confirmée par le porteur le 2026-12-07 au vu de la mesure de la tâche 3.3.
+
+## Écarts de réalisation
+
+- La borne par compte est `signal.analyse.DemandesParCompte`, à côté de `PlacesAnalyse`, et non dans `signal.web` : elle porte sur la capacité d'analyse, et les trois consommateurs (`CollecteWeb`, `SourcesWeb`, `CollecteOpportunites`) dépendent déjà de ce paquet. Elle est appelée par `SourcesWeb.creer` et par `CollecteWeb.collecter(source, compte)`.
+- Le refus par compte est une `RegleViolee` (409), comme `COLLECTE_EN_COURS` : il n'est pas inscrit au journal des refus d'accès, comme `ANALYSES_OCCUPEES` (ce n'est pas un refus d'accès) ; il est inscrit au journal applicatif. La proposition d'une inscription au journal des refus n'est pas retenue.
+- Le contenu d'un ajout est lu une seule fois, sous la place, avant l'insertion de la source ; `CollecteWeb.premiereCollecte` enregistre cette lecture. Aucune source n'existe donc pendant la lecture, et un contenu qui arrêterait le processus à la lecture n'a laissé aucune source à reprendre.
+- Une demande refusée faute de place après la récupération a déjà émis sa requête : le contenu reçu est abandonné (D2). La source, avancée d'une fréquence avant sa récupération pour la sûreté du processus (R-19), retrouve la prochaine collecte lue avant ce report (`StockActualites.prochaineCollecte`, `retablir`), sous la réservation de la source, à la demande comme au passage planifié : elle garde son rang et la fiche reste vraie.
+- Le passage planifié contrôle l'échéance d'une source avant sa récupération et non plus sous le verrou de collecte ; la réservation est locale au processus, comme la borne par compte. Avec deux instances du serveur, la même source pourrait être récupérée deux fois ; l'enregistrement reste sous le verrou de la source et l'empreinte évite tout doublon.
+- Le corps non compressé est lu dans un tableau de la taille annoncée par le tampon du transport, une seule fois ; un corps compressé grandit par doublement puis est copié à sa taille exacte (D4, compromis consigné).
+

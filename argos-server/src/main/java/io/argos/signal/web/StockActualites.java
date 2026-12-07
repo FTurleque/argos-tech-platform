@@ -5,7 +5,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.OffsetDateTime;
-import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -162,18 +162,37 @@ public class StockActualites {
                 Jdbc.parametres(sourceId, Conversions.utc(horloge.instant())), resultat -> resultat.getInt(1)).isPresent();
     }
 
-    /** Avance la prochaine collecte d'une fréquence, avant de collecter la source (R-19). */
+    /**
+     * Avance la prochaine collecte d'une fréquence, avant de collecter la source (R-19).
+     *
+     * @return la prochaine collecte posée, à la précision de la base
+     */
     @Transactional
-    public void reporter(UUID sourceId, Duration frequence) {
+    public Instant reporter(UUID sourceId, Duration frequence) {
+        Instant reportee = horloge.instant().plus(frequence).truncatedTo(ChronoUnit.MICROS);
         jdbc.modifier("UPDATE source_web SET prochaine_collecte_le = ? WHERE id = ?",
-                Jdbc.parametres(Conversions.utc(horloge.instant().plus(frequence)), sourceId));
+                Jdbc.parametres(Conversions.utc(reportee), sourceId));
+        return reportee;
     }
 
-    /** Remet la source échue : sa collecte planifiée n'a pas pu enregistrer son contenu, faute de place d'analyse. */
+    /** Prochaine collecte de la source, vide si elle n'existe plus. */
     @Transactional
-    public void remettre(UUID sourceId) {
-        jdbc.modifier("UPDATE source_web SET prochaine_collecte_le = ? WHERE id = ?",
-                Jdbc.parametres(Conversions.utc(horloge.instant()), sourceId));
+    public Optional<Instant> prochaineCollecte(UUID sourceId) {
+        return jdbc.unique("SELECT prochaine_collecte_le FROM source_web WHERE id = ?", Jdbc.parametres(sourceId),
+                resultat -> Conversions.instant(resultat, 1));
+    }
+
+    /**
+     * Rétablit la prochaine collecte lue avant son report : la collecte n'a pas pu lire son contenu, faute de place
+     * d'analyse, et la source garde son rang. Sans effet si la prochaine collecte n'est plus celle posée par le report :
+     * une collecte ou une reprogrammation concurrente l'a changée.
+     *
+     * @return vrai si la prochaine collecte a été rétablie
+     */
+    @Transactional
+    public boolean retablir(UUID sourceId, Instant prochaineCollecte, Instant reportee) {
+        return jdbc.modifier("UPDATE source_web SET prochaine_collecte_le = ? WHERE id = ? AND prochaine_collecte_le = ?",
+                Jdbc.parametres(Conversions.utc(prochaineCollecte), sourceId, Conversions.utc(reportee))) > 0;
     }
 
     /** Sources dont la prochaine collecte est échue, les plus anciennes d'abord. */

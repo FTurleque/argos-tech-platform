@@ -52,7 +52,7 @@ Utilisateur authentifié (ADR-0008, ADR-0027). Collecte déclenchée à l'ajout 
 | Actualité | type (`ARTICLE` ou `CHANGEMENT_PAGE`), titre, lien, date, contenu, sources citées | contenu en texte brut, marqué `CITATION_EXTERNE` et `fiable = false` (WEB-04) ; titre et texte peuvent contenir des caractères de balisage en clair (`<script>` issu d'entités doublement encodées) : l'IHM les affiche comme du texte, échappé, jamais comme du HTML | [EXISTANT] |
 | Détail d'une actualité | actualité, résumé extractif (`EXTRAIT_V1`), rapprochements | — | [EXISTANT] |
 
-Erreurs : 400 avec le code du motif (`ADRESSE_INVALIDE`, `ADRESSE_INTERDITE`, `REDIRECTION_INTERDITE`, `TROP_DE_REDIRECTIONS`, `DELAI_DEPASSE`, `CONTENU_TROP_VOLUMINEUX`, `REPONSE_HTTP`, `ERREUR_RESEAU`, `FLUX_INVALIDE`, `FLUX_TROP_LONG`, `FLUX_TROP_PROFOND`, `PAGE_INVALIDE`) et un message propre au motif, sans hôte ni adresse IP ; 503 `ANALYSES_OCCUPEES` avec `Retry-After` quand aucune place d'analyse ne se libère à temps ; 409 `LIMITE_SOURCES`, `SOURCE_EXISTANTE`, `COLLECTE_EN_COURS` ; 429 `LIMITE_DEBIT` avec `Retry-After: 60`.
+Erreurs : 400 avec le code du motif (`ADRESSE_INVALIDE`, `ADRESSE_INTERDITE`, `REDIRECTION_INTERDITE`, `TROP_DE_REDIRECTIONS`, `DELAI_DEPASSE`, `CONTENU_TROP_VOLUMINEUX`, `REPONSE_HTTP`, `ERREUR_RESEAU`, `FLUX_INVALIDE`, `FLUX_TROP_LONG`, `FLUX_TROP_PROFOND`, `PAGE_INVALIDE`) et un message propre au motif, sans hôte ni adresse IP ; 503 `ANALYSES_OCCUPEES` avec `Retry-After` quand aucune place d'analyse ne se libère à temps une fois le contenu reçu ; 409 `LIMITE_SOURCES`, `SOURCE_EXISTANTE`, `COLLECTE_EN_COURS`, `ANALYSE_EN_COURS` (sans `Retry-After`) ; 429 `LIMITE_DEBIT` avec `Retry-After: 60`.
 
 API : `POST|GET /api/v1/veille-web/sources`, `DELETE /api/v1/veille-web/sources/{id}`, `POST /api/v1/veille-web/sources/{id}/collectes`, `GET /api/v1/veille-web/actualites`, `GET /api/v1/veille-web/actualites/{id}`, `POST /api/v1/veille-web/actualites/{id}/resume-ia` ([`passerelle-ia`](passerelle-ia.md)).
 
@@ -71,8 +71,10 @@ API : `POST|GET /api/v1/veille-web/sources`, `DELETE /api/v1/veille-web/sources/
 | Le message d'un refus et le motif enregistré pour une source en erreur sont propres au motif : ni hôte, ni adresse IP, ni statut HTTP, ni destination de redirection ; le détail est écrit dans le journal applicatif | WEB-03 | constat de relecture ; arc42 §8.3 | [EXISTANT] |
 | La connexion de chaque récupération, et de chaque redirection, vise une adresse IP de la résolution contrôlée, sans nouvelle résolution du nom ; si l'hôte a plusieurs adresses autorisées, les suivantes ne sont essayées qu'après un échec de connexion, dans le délai de la récupération ; en HTTPS, le nom d'hôte d'origine porte l'indication SNI et l'en-tête `Host`, et le certificat est vérifié pour ce nom | WEB-07 | AUD-SEC-01 ; risque R-12 ; arc42 §8.3 | [PROPOSITION — `epingler-adresse-veille-web`] |
 | Une collecte en échec fait passer la source `EN_ERREUR` avec son motif ; la tentative suivante attend fréquence × 2^(échecs − 1), au plus × 8 ; un échec de la première collecte, après l'enregistrement de la source, laisse la source `EN_ERREUR` | WEB-03 | conception, gestion des erreurs | [EXISTANT] |
-| Un passage du planificateur collecte au plus 200 sources échues (`argos.veille-web.sources-par-passage`) et n'en commence plus après 4 minutes (`argos.veille-web.duree-max-passage`) ; la collecte d'une source est sérialisée : une collecte à la demande d'une source dont une collecte est en cours ou attend sa place d'analyse reçoit 409 `COLLECTE_EN_COURS` | WEB-01, WEB-02 | constat de relecture | [EXISTANT] |
-| Un seul contenu web à la fois est récupéré, lu et enregistré (`argos.veille-web.analyses-simultanees-max`), à l'ajout d'une source, à la collecte à la demande, au passage planifié et à la collecte des sources d'un profil ; une demande attend sa place au plus 20 s (`argos.veille-web.analyses-attente-max`), puis n'est pas commencée : 503 `ANALYSES_OCCUPEES` avec `Retry-After` à la demande ; au passage planifié, la source reste échue, sans passer `EN_ERREUR` | — | [DÉCISION — porteur du projet, 2026-12-04] ; risque R-19 ; arc42 §8.3 | [EXISTANT] |
+| Un passage du planificateur collecte au plus 200 sources échues (`argos.veille-web.sources-par-passage`) et n'en commence plus après 4 minutes (`argos.veille-web.duree-max-passage`) ; la collecte d'une source est sérialisée : une collecte à la demande d'une source dont une collecte est en cours, de sa récupération à son enregistrement, reçoit 409 `COLLECTE_EN_COURS` | WEB-01, WEB-02 | constat de relecture | [EXISTANT] |
+| Un seul contenu web à la fois est analysé, c'est-à-dire lu comme flux ou comme page (`argos.veille-web.analyses-simultanees-max`), à l'ajout d'une source, à la collecte à la demande, au passage planifié et à la collecte des sources d'un profil ; la récupération du contenu (résolution, connexion, redirections, corps) se fait hors de la place, et l'enregistrement sous le verrou de la source ; une demande attend sa place au plus 20 s (`argos.veille-web.analyses-attente-max`) une fois le contenu reçu, puis n'est pas continuée : 503 `ANALYSES_OCCUPEES` avec `Retry-After` à la demande, le contenu reçu abandonné et la prochaine collecte de la source rétablie ; au passage planifié, la source reste échue, sans passer `EN_ERREUR` | — | [DÉCISION — porteur du projet, 2026-12-04 et 2026-12-05] ; risque R-19 ; arc42 §8.3 | [EXISTANT] |
+| Un compte a au plus une demande d'ajout de source ou de collecte à la demande admise et non terminée : une seconde demande du même compte est refusée aussitôt par un 409 `ANALYSE_EN_COURS`, sans `Retry-After`, sans requête vers l'adresse ni écriture ; les demandes des autres comptes et le passage planifié ne sont pas touchés ; la borne vaut pour un processus du serveur | WEB-09 | AUD-SEC-41 ; [DÉCISION — porteur du projet, 2026-12-05] ; `CapaciteAnalyseParCompteTest`, `DemandesParCompteTest` | [EXISTANT] |
+| Un contenu dont le corps transmis dépasse la taille maximale (`argos.veille-web.taille-max-octets`, 8 Mio), compressé ou non, est refusé `CONTENU_TROP_VOLUMINEUX` avant tout décodage, comme un contenu dont la forme décompressée la dépasse ; une connexion coupée sous la borne reste `ERREUR_RESEAU` | WEB-10 | AUD-QUA-41 ; WEB-03 ; `ContenuVolumineuxTest` | [EXISTANT] |
 | Un flux de plus de 10 000 éléments `item` ou `entry` (`argos.veille-web.elements-analyses-max`) est refusé `FLUX_TROP_LONG` avant la construction de son arbre, à l'ajout comme à la collecte | — | [DÉCISION — porteur du projet, 2026-12-04] ; valeur reprise d'INV-16 ; risque R-19 | [EXISTANT] |
 | Un flux dont le balisage est imbriqué sur plus de 512 niveaux, la racine au niveau 1 (`argos.veille-web.profondeur-flux-max`), est refusé `FLUX_TROP_PROFOND` au premier niveau de trop, avant la construction de son arbre, à l'ajout comme à la collecte | — | [DÉCISION — porteur du projet, 2026-12-04] ; valeur reprise de la borne de l'analyseur HTML ; risque R-19 | [EXISTANT] |
 | Les éléments `category` d'un flux ne sont pas lus : ils sont retirés avec leur contenu avant la construction de son arbre, et le flux n'est pas refusé pour eux | — | [DÉCISION — porteur du projet, 2026-12-04] ; risque R-19 | [EXISTANT] |
@@ -99,7 +101,9 @@ Sources, actualités, citations et rapprochements enregistrés ; état et motif 
 
 [QUESTION] Aucune cible chiffrée de performance dans les sources. Bornes de sécurité : 10 s et 8 Mio de contenu par récupération, 32 Kio d'en-têtes par réponse, 5 réponses `100` ou `103` par requête, 5 redirections, ports 80 et 443, 10 requêtes de récupération par minute et par compte, 200 sources et 4 minutes par passage du planificateur.
 
-[DÉCISION — porteur du projet, 2026-12-04] Bornes de mémoire ([R-19](/docs/architecture/risks/register.md)) : un contenu web récupéré et analysé à la fois, 20 s d'attente d'une place au plus, 10 000 éléments et 512 niveaux d'imbrication par flux, catégories non lues.
+[DÉCISION — porteur du projet, 2026-12-04 et 2026-12-05] Bornes de mémoire ([R-19](/docs/architecture/risks/register.md)) : un contenu web analysé à la fois, 20 s d'attente d'une place au plus, 10 000 éléments et 512 niveaux d'imbrication par flux, catégories non lues.
+
+[EXISTANT] Mémoire d'une récupération de 8 Mio (AUD-PER-42), mesurée le 2026-12-07 par `MemoireRecuperationTest` ([`memoire-recuperation-web-2026-12-07.json`](/e2e/resultats/performance/memoire-recuperation-web-2026-12-07.json)) : le corps reçu reste dans le tampon du transport, rendu en flux sans copie ; le récupérateur en fait une seule copie, un tableau de la taille du contenu (8 097 520 octets alloués pour un flux de 8 085 850 octets, contre 24 873 896 avant) ; un corps compressé grandit par doublement avant d'être copié à sa taille exacte (25 434 936 octets alloués pour le même flux en gzip). L'analyse du flux de 8 Mio par `LecteurFlux` alloue environ 1,2 Gio en tout, mesure inchangée par ce changement.
 
 ## Diagrammes
 
@@ -123,9 +127,49 @@ flowchart TD
 
 Une adresse n'est acceptée que si elle mène à un serveur public et renvoie un contenu exploitable.
 
+### DF-WEB-2 — Ordre d'une collecte à la demande
+
+- **Question** : dans quel ordre une collecte à la demande prend-elle la borne du compte, la source, la place d'analyse et l'enregistrement ?
+- **Type** : diagramme de séquence
+- **Portée** : existant
+- **Exigences** : WEB-09
+
+```mermaid
+sequenceDiagram
+    actor Utilisateur
+    participant Api as VeilleWebResource
+    participant Collecte as CollecteWeb
+    participant Recup as RecuperateurWeb
+    participant Places as PlacesAnalyse
+    participant Stock as StockActualites
+    Utilisateur->>Api: POST collectes
+    Api->>Api: limite de débit du compte
+    Api->>Collecte: collecter(source, compte)
+    alt une demande du compte est déjà admise
+        Collecte-->>Api: 409 ANALYSE_EN_COURS, sans requête
+    else source déjà réservée ou verrouillée
+        Collecte-->>Api: 409 COLLECTE_EN_COURS
+    else demande admise
+        Collecte->>Stock: prochaine collecte avancée d'une fréquence
+        Collecte->>Recup: récupérer (10 s, 8 Mio), hors place, sans connexion tenue
+        Recup-->>Collecte: contenu reçu ou refus typé
+        Collecte->>Places: occuper(lecture du contenu)
+        alt aucune place en 20 s
+            Places-->>Api: 503 ANALYSES_OCCUPEES
+        else place obtenue
+            Places-->>Collecte: contenu lu, place rendue
+            Collecte->>Stock: verrou de la source, enregistrement, verrou rendu
+        end
+        Collecte-->>Api: rapport
+    end
+    Note over Collecte: la borne du compte est rendue en fin de demande, quelle que soit l'issue
+```
+
+La borne du compte est prise après la limite de débit, qui compte donc aussi un refus par compte, et rendue en fin de demande. La récupération ne tient ni place d'analyse ni connexion du pool ; la place ne couvre que la lecture du contenu. L'ajout d'une source suit le même ordre, sans verrou de source avant l'insertion. Le passage planifié et la collecte des sources d'un profil suivent le même ordre sans borne de compte.
+
 ## Critères d'acceptation
 
-Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/test/java/io/argos/chain/VeilleWebTest.java` et `ParcoursVeilleWebTest.java` ; constats de relecture couverts par `VeilleWebTest`, `LimiteDebitVeilleWebTest`, `io/argos/signal/web/CollecteWebTest.java`, `CollecteSimultaneeTest.java`, `io/argos/signal/analyse/PlacesAnalyseTest.java` et les tests unitaires de `io/argos/ingestion/web/`. Scénarios WEB-07-S1 à WEB-07-S4 de la [spec de référence](/openspec/specs/veille-rss-web/spec.md), couverts par `RecuperateurWebTest` et `TransportEpingleTest`.
+Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/test/java/io/argos/chain/VeilleWebTest.java` et `ParcoursVeilleWebTest.java` ; constats de relecture couverts par `VeilleWebTest`, `LimiteDebitVeilleWebTest`, `io/argos/signal/web/CollecteWebTest.java`, `CollecteSimultaneeTest.java`, `io/argos/signal/analyse/PlacesAnalyseTest.java`, `io/argos/signal/analyse/DemandesParCompteTest.java`, `io/argos/signal/web/CapaciteAnalyseParCompteTest.java` et les tests unitaires de `io/argos/ingestion/web/`. Scénarios WEB-07-S1 à WEB-07-S4 de la [spec de référence](/openspec/specs/veille-rss-web/spec.md), couverts par `RecuperateurWebTest` et `TransportEpingleTest`.
 
 ## Interprétations introduites par un changement
 
@@ -133,7 +177,7 @@ Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/
 - Résumé d'un article (WEB-04) : extrait déterministe des premières phrases, 280 caractères au plus, sans IA [PROPOSITION].
 - Nom de technologie (WEB-06) : portée d'un paquet npm à portée (`@angular/core` → `angular`), sinon nom du paquet, 3 caractères au moins, recherché comme mot entier [PROPOSITION].
 - Sources d'espace sans limite de nombre ; leur création est réservée aux administrateurs [PROPOSITION].
-- Les refus d'une demande de source réutilisent les erreurs communes du domaine : `DonneeInvalide` (HTTP 400, code du motif de refus ou `DONNEE_INVALIDE`, attribut en cause) et `RegleViolee` (HTTP 409, `LIMITE_SOURCES`, `SOURCE_EXISTANTE`, `COLLECTE_EN_COURS`) ; l'absence de place d'analyse est `AnalysesOccupees` (HTTP 503, `ANALYSES_OCCUPEES`) ; la RLS est appliquée par `ContexteBase` du noyau commun (`io.argos.commun`), seul point d'application du contexte de cloisonnement [PROPOSITION].
+- Les refus d'une demande de source réutilisent les erreurs communes du domaine : `DonneeInvalide` (HTTP 400, code du motif de refus ou `DONNEE_INVALIDE`, attribut en cause) et `RegleViolee` (HTTP 409, `LIMITE_SOURCES`, `SOURCE_EXISTANTE`, `COLLECTE_EN_COURS`) ; l'absence de place d'analyse est `AnalysesOccupees` (HTTP 503, `ANALYSES_OCCUPEES`) ; la seconde demande d'un compte est `RegleViolee` `ANALYSE_EN_COURS` (HTTP 409, non inscrite au journal des refus d'accès, journalisée au journal applicatif) ; la RLS est appliquée par `ContexteBase` du noyau commun (`io.argos.commun`), seul point d'application du contexte de cloisonnement [PROPOSITION].
 - Limite de débit : 10 requêtes par minute et par compte, commune à l'ajout et à la collecte à la demande, par le limiteur à fenêtre glissante `io.argos.commun.securite.LimiteurDebit` partagé avec le serveur MCP [PROPOSITION].
 - Un hôte introuvable est refusé comme un hôte interdit (`ADRESSE_INTERDITE`) ; Teredo, 100::/64 et 64:ff9b::/32 hors du préfixe NAT64 bien connu sont refusés quelle que soit l'IPv4 embarquée [PROPOSITION].
 - Dans un passage du planificateur, aucune source n'est commencée après 4 minutes, durée inférieure à la cadence de 5 minutes [PROPOSITION].
@@ -160,6 +204,8 @@ Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/
 | WEB-02 | WEB-02-S1 | DC-1 | 1.1, 3.1 | `VeilleWebTest.pageSurveilleeModifieeCreeUnElementDateAvecApercu` |
 | WEB-03 | WEB-03-S1, WEB-03-S2 | DC-1, DF-WEB-1 | 2.1 | `GardeAdressesTest`, `ingestion/web/RecuperateurWebTest#adressePriveeRefuseeSansAucuneRequete`, `ingestion/web/RecuperateurWebTest#redirectionVersLaBoucleLocaleInterrompue`, `chain/VeilleWebTest#refusSansIndiceReseau` ; `LimiteDebitVeilleWebTest` ; `CollecteWebTest` ; `TransportEpingleTest` : `enTetesVolumineuxLus`, `enTetesAuDelaDeLaBorneRefuses` ; `RecuperateurWebTest` : `borneDesEnTetesConfiguree`, `borneLivreeAccepteUnFluxVolumineux`, `borneDeContenuLivreeDeHuitMebioctets`, `redirectionPlusLongueQueLaBorneInterrompue`, `longueurDUneRedirectionRelativeBorneeSurLAdresseResolue` ; `hoteDUneRedirectionTronqueDansLeRefus` ; `LecteursTest` : `erreurDAnalyseDUnFluxTronquee`, `pageABlocsImbriquesLueSansCopierLeTexteAChaqueNiveau` ; `DefensesReponseTest` ; `TransportEpingleReponsesHostilesTest` |
 | R-19 | — | DC-1 | — | `PlacesAnalyseTest` ; `CollecteSimultaneeTest` ; `LecteursTest` : `fluxDePlusDeDixMilleElementsRefuse`, `fluxGeantRefuseSansConstruireSonArbre`, `fluxImbriqueSurPlusDe512NiveauxRefuse`, `fluxTropProfondRefuseSansLireLaSuite`, `categoriesEnCollisionIgnoreesALaLecture`, `fluxACategoriesLuAvecSesAutresChamps`, `espacesDeNomsDUneCategorieEcarteeNonReportes` ; `ProfilArtisteTest` : `r19CollecteDOpportunitesNonCommenceeTantQuUneAnalyseNEstPasFinie`, `r19SourceSansPlaceNonCollecteeEtEtatInchange` |
+| WEB-09 | WEB-09-S1 à WEB-09-S4 | DC-1 (`partager-analyse-veille-web`), DF-WEB-2 | 2.1 à 2.4 | `signal/web/CapaciteAnalyseParCompteTest` : `unCompteAuxSourcesLentesNePriveJamaisUnAutreCompteDeLaCapaciteDAnalyse` (S1), `secondeDemandeDuMemeCompteRefusee409SansRequeteNiEcriture` (S2), `demandeAdmiseUneFoisLaPrecedenteTerminee` (S3), `unPassagePlanifieNEstPasPriveDeLaCapaciteParUneRecuperationLente` (S4) ; `signal/analyse/DemandesParCompteTest` ; `signal/web/CollecteSimultaneeTest` |
+| WEB-10 | WEB-10-S1 à WEB-10-S3 | DC-2 (`partager-analyse-veille-web`) | 3.1, 3.2 | `ingestion/web/ContenuVolumineuxTest` : `gzipCompresseTropVolumineuxRefuse`, `gzipIncompressibleDontLaFormeCompresseeDepasseLaBorneRefuse`, `contenuTransmisTropVolumineuxRefuse`, `transportMarqueUnCorpsCoupe`, `transportNeMarquePasUnCorpsComplet`, `gzipCoupeParLeReseauSousLaBorneEstUneErreurReseau` (S3) ; `signal/web/CollecteWebTest` : `collecteDUnContenuGzipTropVolumineuxLaissePasserLaSourceEnErreurDeTaille` (S1), `ajoutDUnContenuGzipTropVolumineuxRefuseSansCreerDeSource` (S2) ; `ingestion/web/MemoireRecuperationTest` (critère mémoire du sprint 3) |
 | WEB-07 | WEB-07-S1 à WEB-07-S4 | design.md D1 à D3, DC-1 (`epingler-adresse-veille-web`) | 2.1 à 2.4 | `RecuperateurWebTest` : `rebindingVersLaBoucleLocaleSansEffet`, `rebindingApresRedirectionSansEffet`, `redirectionResolueVersUneAdressePriveeInterrompue`, `aucuneSecondeResolutionDuNom` ; `TransportEpingleTest` (serveurs HTTP et HTTPS locaux) |
 | WEB-04 | WEB-04-S1 | DC-1 | 3.3 | `VeilleWebTest.articlePiegeCiteCommeDonneeSansEffetSurLesImpacts` ; `LecteursTest.entitesDecodeesConserveesEnTexteBrutAEchapperALAffichage` |
 | WEB-05 | WEB-05-S1 | DC-1 | 3.2 | `signal/web/DeduplicationTest#memeArticleDansDeuxFluxAMemeEmpreinte`, `chain/ParcoursVeilleWebTest#parcoursVeilleWeb` (un article, ses deux sources), `chain/VeilleWebTest#contenuDUneSourcePersonnelleCloisonneParCompte` |

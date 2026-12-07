@@ -151,16 +151,15 @@ public class CollecteWeb {
      */
     private Optional<Rapport> collecterOuReporter(UUID id, ErreursImprevues imprevues) {
         return imprevues.isolerHorsTransactionAvecRepli(LOG, "collecte de la source web " + id,
-                () -> collecterSiEchueOuRemettre(id), erreur -> Optional.of(reporterApresEchec(id)));
+                () -> collecterSiEchueOuLaisser(id), erreur -> Optional.of(reporterApresEchec(id)));
     }
 
-    /** Collecte la source si elle est échue ; sans place d'analyse libre après sa récupération, elle est remise, sans échec. */
-    private Optional<Rapport> collecterSiEchueOuRemettre(UUID id) {
+    /** Collecte la source si elle est échue ; sans place d'analyse libre après sa récupération, elle reste échue, sans échec. */
+    private Optional<Rapport> collecterSiEchueOuLaisser(UUID id) {
         try {
             return collecterSiEchue(id);
         } catch (AnalysesOccupees occupees) {
-            LOG.infof(occupees, "collecte de la source web %s remise : aucune place d'analyse libre", id);
-            stock.remettre(id);
+            LOG.infof("collecte de la source web %s laissée échue : %s", id, occupees.getMessage());
             return Optional.empty();
         }
     }
@@ -189,6 +188,7 @@ public class CollecteWeb {
         if (!stock.echue(id)) {
             return Optional.empty();
         }
+        // L'échéance se contrôle avant la récupération : la réservation et la borne par compte valent pour un processus.
         try {
             return stock.source(id).map(this::collecterSource);
         } catch (RegleViolee | Introuvable abandon) {
@@ -246,14 +246,29 @@ public class CollecteWeb {
         return new RegleViolee("COLLECTE_EN_COURS", "Une collecte de cette source est déjà en cours.");
     }
 
-    /** Récupère le contenu hors place, le lit sous une place d'analyse, puis l'enregistre sous le verrou de la source. */
+    /**
+     * Récupère le contenu hors place, le lit sous une place d'analyse, puis l'enregistre sous le verrou de la source.
+     * Sans place d'analyse libre, la source retrouve la prochaine collecte qu'elle avait avant le report.
+     */
     private Rapport collecterSource(StockActualites.SourceACollecter source) {
         UUID sourceId = source.id();
         return consignerEchecs(sourceId, "collecte", () -> {
-            stock.reporter(sourceId, frequence);
+            Instant prochaineCollecte = stock.prochaineCollecte(sourceId)
+                    .orElseThrow(() -> new Introuvable("Source introuvable."));
+            Instant reportee = stock.reporter(sourceId, frequence);
             RecuperateurWeb.Contenu contenu = recuperateur.recuperer(URI.create(source.adresse()));
-            return enregistrerSousVerrou(sourceId, lireSousPlace(source.type(), contenu));
+            return enregistrerSousVerrou(sourceId, lireOuRetablir(source, contenu, prochaineCollecte, reportee));
         });
+    }
+
+    private Lecture lireOuRetablir(StockActualites.SourceACollecter source, RecuperateurWeb.Contenu contenu,
+            Instant prochaineCollecte, Instant reportee) {
+        try {
+            return lireSousPlace(source.type(), contenu);
+        } catch (AnalysesOccupees occupees) {
+            stock.retablir(source.id(), prochaineCollecte, reportee);
+            throw occupees;
+        }
     }
 
     /** Enregistre un contenu lu ; l'instantané d'une page est relu sous le verrou de la source. */

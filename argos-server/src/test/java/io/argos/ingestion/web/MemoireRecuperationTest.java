@@ -55,7 +55,10 @@ class MemoireRecuperationTest {
 
     /** Un corps non compressé est copié une fois, à la lecture du tableau de dimension exacte. */
     private static final double COPIES_MAX_NON_COMPRESSE = 1.1;
-    /** Un corps compressé grandit par doublement (tableaux successifs de deux fois son contenu au plus) puis est copié à la taille exacte. */
+    /**
+     * Un corps compressé grandit par doublement (tableaux successifs de deux fois son contenu au plus) puis est copié à
+     * la taille exacte.
+     */
     private static final double COPIES_MAX_COMPRESSE = 3.5;
 
     private static Vertx vertx;
