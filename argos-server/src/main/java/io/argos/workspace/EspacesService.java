@@ -23,6 +23,8 @@ import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Introuvable;
 import io.argos.commun.Jdbc;
 import io.argos.commun.MotifRefus;
+import io.argos.commun.Page;
+import io.argos.commun.Pagination;
 import io.argos.commun.RegleViolee;
 import io.argos.horloge.LectureHeure;
 
@@ -174,10 +176,20 @@ public class EspacesService {
         });
     }
 
-    public List<Invitation> invitations(Compte compte, UUID espaceId) {
+    /**
+     * Page des invitations de l'espace, tous états, de la plus ancienne à la plus récente (PERF-07, ADR-0040).
+     *
+     * @throws AccesRefuse sans le rôle administrateur de l'espace
+     */
+    public Page<Invitation> invitations(Compte compte, UUID espaceId, Pagination pagination) {
         exiger(compte, espaceId, Role.ADMINISTRATEUR);
-        return base.executer(new Contexte(compte.id(), null, espaceId),
-                connexion -> lireInvitations(connexion, LectureInvitations.PAR_ESPACE, espaceId));
+        return base.executer(new Contexte(compte.id(), null, espaceId), connexion -> {
+            long total = Jdbc.unique(connexion, "SELECT count(*) FROM invitation WHERE espace_id = ?",
+                    Jdbc.parametres(espaceId), resultat -> resultat.getLong(1)).orElse(0L);
+            List<Invitation> invitations = Jdbc.lister(connexion, LectureInvitations.PAR_ESPACE.sql + " LIMIT ? OFFSET ?",
+                    Jdbc.parametres(espaceId, pagination.taille(), pagination.decalage()), EspacesService::invitation);
+            return Page.depuis(invitations, pagination, total);
+        });
     }
 
     public void revoquerInvitation(Compte compte, UUID espaceId, UUID invitationId) {
