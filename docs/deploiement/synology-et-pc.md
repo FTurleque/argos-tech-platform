@@ -266,7 +266,7 @@ Le script [`scripts/sauvegarder-base.sh`](../../scripts/sauvegarder-base.sh) exp
 
 #### Clé de chiffrement
 
-age (licence BSD-3-Clause, gratuit) tourne dans le conteneur du service `age` de `compose.yaml` : image `argos-age` construite depuis [`deploiement/age/Dockerfile`](../../deploiement/age/Dockerfile), paquet `age` du dépôt Alpine (version 1.3.2 avec Alpine 3.24), sans réseau et jamais démarré par `docker compose up` (profil `outils`). Le script la construit au premier usage ; pour la construire à l'avance, ou la reconstruire après une mise à jour :
+age (licence BSD-3-Clause, gratuit) tourne dans le conteneur du service `age` de `compose.yaml` : image `argos-age` construite depuis [`deploiement/age/Dockerfile`](../../deploiement/age/Dockerfile), paquet `age` du dépôt Alpine (version 1.4.0 avec Alpine 3.25), sans réseau et jamais démarré par `docker compose up` (profil `outils`). Le script la construit au premier usage ; pour la construire à l'avance, ou la reconstruire après une mise à jour :
 
 ```bash
 sudo docker compose --profile outils build age
@@ -278,6 +278,8 @@ Générez la paire de clés une fois, **hors du NAS** (sur le poste de l'exploit
 docker compose run --rm -T --entrypoint age-keygen age > argos-sauvegardes.age-key
 grep '^# public key:' argos-sauvegardes.age-key    # clé publique « age1… »
 ```
+
+`age-keygen` 1.4.0 produit une paire post-quantique : la clé publique commence par « age1pq1… » et est bien plus longue qu'une clé X25519, ce que `ARGOS_BACKUP_CLE_PUBLIQUE` et le script de sauvegarde acceptent. Une clé X25519 « age1… » générée avec une version antérieure reste utilisable pour chiffrer et déchiffrer ; `age` écrit alors sur sa sortie d'erreur un avertissement sur le risque d'un déchiffrement futur par un ordinateur quantique, sans effet sur le code de sortie ni sur l'archive.
 
 - Copiez la clé publique dans `ARGOS_BACKUP_CLE_PUBLIQUE` du `.env` du NAS.
 - Gardez `argos-sauvegardes.age-key` (la clé privée) hors du NAS, en au moins deux exemplaires (gestionnaire de mots de passe, clé USB rangée à part) : **sans elle, aucune sauvegarde ne se restaure**. Ne la copiez ni dans le `.env`, ni dans `sauvegardes/`, ni dans la destination d'Hyper Backup.
