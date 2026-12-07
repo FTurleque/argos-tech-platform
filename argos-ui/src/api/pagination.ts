@@ -6,6 +6,6 @@
  * nulle, négative ou non numérique compte comme 1 ; un total négatif ou non numérique compte comme 0.
  */
 export function nombrePages(total: number, taille: number): number {
-  const elements = total > 0 ? total : 0
-  return Math.max(1, Math.ceil(elements / (taille >= 1 ? taille : 1)))
+  const elements = Math.max(0, total || 0)
+  return Math.max(1, Math.ceil(elements / Math.max(1, taille || 1)))
 }
