@@ -80,12 +80,8 @@ class ContratOutilsMcpTest {
     /** MCP-09 : le schéma de sortie de check_dependency publie le total des failles et l'indicateur de troncature. */
     @Test
     void verificationDeDependancePublieSaBorne() {
-        List<Map<String, Object>> outils = Mcp.lister("karim").path("result.tools");
-        Map<String, Object> verification = outils.stream().filter(outil -> "check_dependency".equals(outil.get("name")))
-                .findFirst().orElseThrow();
-        @SuppressWarnings("unchecked")
-        Map<String, Object> proprietes = (Map<String, Object>) ((Map<String, Object>) verification.get("outputSchema"))
-                .get("properties");
+        Map<String, Object> proprietes = Mcp.lister("karim")
+                .path("result.tools.find { it.name == 'check_dependency' }.outputSchema.properties");
         assertNotNull(proprietes, "propriétés du schéma de sortie");
         assertTrue(proprietes.containsKey("totalFailles"), proprietes.keySet().toString());
         assertTrue(proprietes.containsKey("tronquee"), proprietes.keySet().toString());

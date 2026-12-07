@@ -189,7 +189,8 @@ public class OutilsSecurite {
                     + " version d'abord, chacune par gravité décroissante ; totalFailles donne le nombre trouvé et tronquee"
                     + " indique qu'il en manque." + AVERTISSEMENT)
     public VerificationDependance checkDependency(
-            @ToolArg(name = "ecosystem", description = "Écosystème : Maven, npm, PyPI, crates.io, Go, NuGet, RubyGems, Packagist.", required = false) String ecosysteme,
+            @ToolArg(name = "ecosystem", required = false,
+                    description = "Écosystème : Maven, npm, PyPI, crates.io, Go, NuGet, RubyGems, Packagist.") String ecosysteme,
             @ToolArg(name = "name", description = "Nom du paquet (Maven : groupe:artefact) ou PURL sans version.") String nom,
             @ToolArg(name = "version", description = "Version utilisée ou envisagée.") String version) {
         Map<String, Object> arguments = parametres("ecosystem", ecosysteme, "name", nom, "version", version);
@@ -204,13 +205,8 @@ public class OutilsSecurite {
                 .sorted(ORDRE_FAILLES).toList();
         List<FailleTrouvee> rendues = trouvees.subList(0, Math.min(trouvees.size(), FAILLES_MAX));
         List<Faille> failles = failles(rendues);
-        List<StandardEspace> standards = referentiel.standards(cle, appelant.espacesMembre()).stream()
-                .filter(standard -> appelant.memberOf(standard.espaceId()))
-                .map(standard -> new StandardEspace(standard.espaceId(), standard.statut().name(), standard.versionRecommandee(),
-                        standard.justification()))
-                .toList();
-        List<String> recommandees = standards.stream().map(StandardEspace::versionRecommandee)
-                .filter(valeur -> valeur != null && !valeur.isBlank()).distinct().toList();
+        List<StandardEspace> standards = standardsVisibles(appelant, cle);
+        List<String> recommandees = versionsRecommandees(standards);
         String recommandee = recommandees.size() == 1 ? recommandees.get(0) : null;
         Optional<CalendrierSorties.Echeance> fin = calendrier.finDeSupport(cle, version, appelant.espacesMembre());
         boolean connue = !signauxDuPaquet.isEmpty() || !standards.isEmpty() || fin.isPresent();
@@ -221,7 +217,23 @@ public class OutilsSecurite {
                 fin.map(echeance -> new FinDeSupport(echeance.date().toString(), echeance.source())).orElse(null));
     }
 
-    /** Ordre de {@code check_dependency} : failles affectées puis à vérifier, chacune par gravité décroissante, identifiant, source puis signal. */
+    private List<StandardEspace> standardsVisibles(Caller appelant, String cle) {
+        return referentiel.standards(cle, appelant.espacesMembre()).stream()
+                .filter(standard -> appelant.memberOf(standard.espaceId()))
+                .map(standard -> new StandardEspace(standard.espaceId(), standard.statut().name(), standard.versionRecommandee(),
+                        standard.justification()))
+                .toList();
+    }
+
+    private static List<String> versionsRecommandees(List<StandardEspace> standards) {
+        return standards.stream().map(StandardEspace::versionRecommandee)
+                .filter(valeur -> valeur != null && !valeur.isBlank()).distinct().toList();
+    }
+
+    /**
+     * Ordre de {@code check_dependency} : failles affectées puis à vérifier, chacune par gravité décroissante,
+     * identifiant, source puis signal.
+     */
     private static final Comparator<FailleTrouvee> ORDRE_FAILLES = Comparator
             .comparing((FailleTrouvee faille) -> faille.correspondance())
             .thenComparing(faille -> -Gravite.rang(faille.signal().severity()))
