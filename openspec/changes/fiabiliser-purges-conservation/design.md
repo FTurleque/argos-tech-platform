@@ -146,7 +146,7 @@ Migration additive ; une application antérieure fonctionne avec les index. Reto
 |---|---|---|---|
 | EXP-17-S7 | unitaire (hors conteneur) | `conservation/PurgesConservationTest` : règle factice qui lève `IllegalStateException`, règle suivante purgée, échec compté, une seule pile journalisée, `relancer` lève | écrit, vert |
 | EXP-17-S8 | architecture (base migrée) | nouveau test des index de clés étrangères des tables purgées ; `architecture/IndexClesEtrangeresPurgeesTest` ; échoue avant V35 sur `signal_current_version_fk` et `actualite_impact_actualite_fk` | écrit, vert |
-| EXP-17-S8 (mesure) | mesure | `EXPLAIN (ANALYZE)` avant/après : `e2e/resultats/performance/cles-etrangeres-purge-2026-12-05.json` ; purge complète par l'application à rejouer | partiel |
+| EXP-17-S8 (mesure) | mesure | `EXPLAIN (ANALYZE)` avant/après : `e2e/resultats/performance/cles-etrangeres-purge-2026-12-05.json` ; purge complète par l'application non rejouée (décision du porteur du projet, 2026-12-07) | mesure SQL acceptée |
 
 ## Documentation durable impactée
 
