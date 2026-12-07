@@ -4,6 +4,7 @@
 // présentation, sans appel réseau ; les commandes ne sont proposées qu'à l'administrateur de l'espace.
 import { computed } from 'vue'
 import type { DecisionSuggestion, PageSuggestions, SuggestionReferentiel } from '../api/radar'
+import { nombrePages } from '../api/pagination'
 import PaginationListe from './PaginationListe.vue'
 import { MENTION_IA } from './resume-ia'
 
@@ -20,7 +21,7 @@ const emit = defineEmits<{
 }>()
 
 const affichees = computed(() => props.page.items.filter((suggestion) => suggestion.etat === 'EN_ATTENTE'))
-const pages = computed(() => Math.max(1, Math.ceil(props.page.enAttente / Math.max(1, props.page.size))))
+const pages = computed(() => nombrePages(props.page.enAttente, props.page.size))
 </script>
 
 <template>
@@ -55,6 +56,7 @@ const pages = computed(() => Math.max(1, Math.ceil(props.page.enAttente / Math.m
       :chargement="occupe"
       libelle="Pagination des suggestions en attente"
       champ="position-suggestions"
+      annonce
       @page="(numero) => emit('page', numero)"
     />
   </template>

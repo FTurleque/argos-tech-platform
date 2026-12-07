@@ -8,6 +8,7 @@
 import { computed } from 'vue'
 import { libellePage, syntheseComposants, type PageComposants } from './inventaire-listes.ts'
 import { libelleDepotsComposant } from './inventaire-depots.ts'
+import PaginationListe from './PaginationListe.vue'
 
 const props = defineProps<{
   page: PageComposants
@@ -23,13 +24,6 @@ const emit = defineEmits<{ page: [numero: number] }>()
 
 const synthese = computed(() => syntheseComposants(props.page))
 const position = computed(() => libellePage(props.page))
-const premiere = computed(() => props.page.page <= 0)
-const derniere = computed(() => props.page.page >= props.page.pages - 1)
-
-function aller(numero: number, bloque: boolean): void {
-  if (bloque || props.chargement) return
-  emit('page', numero)
-}
 </script>
 
 <template>
@@ -56,25 +50,15 @@ function aller(numero: number, bloque: boolean): void {
         </tr>
       </tbody>
     </table>
-    <nav v-if="page.pages > 1" class="pagination" aria-label="Pagination des composants inventoriés">
-      <button
-        type="button"
-        class="secondary"
-        :aria-disabled="premiere || chargement ? 'true' : undefined"
-        @click="aller(page.page - 1, premiere)"
-      >
-        Page précédente
-      </button>
-      <span data-champ="position-page">{{ position }}</span>
-      <button
-        type="button"
-        class="secondary"
-        :aria-disabled="derniere || chargement ? 'true' : undefined"
-        @click="aller(page.page + 1, derniere)"
-      >
-        Page suivante
-      </button>
-    </nav>
+    <PaginationListe
+      :page="page.page"
+      :pages="page.pages"
+      libelle="Pagination des composants inventoriés"
+      champ="position-page"
+      :position="position"
+      :chargement="chargement"
+      @page="(numero) => emit('page', numero)"
+    />
   </div>
 </template>
 
@@ -84,6 +68,4 @@ table:focus { outline: 2px solid var(--navy); outline-offset: 2px; }
 th, td { text-align: left; padding: 0.3rem 0.5rem; border-bottom: 1px solid var(--border); overflow-wrap: anywhere; }
 th { color: var(--navy); }
 .purl { font-family: ui-monospace, monospace; font-size: 0.85rem; }
-.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 0.5rem; }
-.pagination button[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
 </style>
