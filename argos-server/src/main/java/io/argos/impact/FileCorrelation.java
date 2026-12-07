@@ -9,8 +9,8 @@ import jakarta.transaction.Transactional;
 
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
-import io.argos.execution.FileAttente;
-import io.argos.execution.SignalEnAttente;
+import io.argos.signal.FileAttente;
+import io.argos.signal.SignalEnAttente;
 
 /**
  * File persistante des signaux à corréler (table {@code correlation_attente}, COR-14, COR-16, ADR-0039) : chaque

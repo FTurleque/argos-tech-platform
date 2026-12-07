@@ -1,4 +1,4 @@
-package io.argos.execution;
+package io.argos.signal;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
