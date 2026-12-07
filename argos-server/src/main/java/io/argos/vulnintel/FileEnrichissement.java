@@ -10,8 +10,8 @@ import jakarta.transaction.Transactional;
 
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
-import io.argos.execution.FileAttente;
-import io.argos.execution.SignalEnAttente;
+import io.argos.signal.FileAttente;
+import io.argos.signal.SignalEnAttente;
 import io.argos.signal.SignalQueries;
 
 /**

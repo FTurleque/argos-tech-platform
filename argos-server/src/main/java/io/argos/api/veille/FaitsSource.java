@@ -3,10 +3,7 @@ package io.argos.api.veille;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Optional;
-import java.util.Set;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import io.argos.api.veille.VeilleProfilsResource.FaitsVue;
@@ -15,70 +12,59 @@ import io.argos.api.veille.VeilleProfilsResource.PlageVue;
 import io.argos.api.veille.VeilleProfilsResource.PlagesVue;
 import io.argos.api.veille.VeilleProfilsResource.VersionsVue;
 import io.argos.catalog.PackageKey;
-import io.argos.impact.MatchRules;
+import io.argos.impact.ActionMiseAJour;
 import io.argos.signal.AffectedPackage;
 
 /**
- * Faits de la source d'un élément de veille (PRF-11) : uniquement ce que la source donne. L'action sur un paquet
- * n'existe que s'il est utilisé par un projet visible (PRF-11-S10) et que la source donne une version corrigée pour tout
- * ce qu'elle déclare touché (INV-4, PRF-11-S8). Elle demande la mise à jour quand une version utilisée est touchée ; à
- * défaut, la vérification de la version quand l'une est inconnue ou illisible (PRF-11-S11) ; rien quand toutes sont hors
- * d'atteinte.
+ * Faits de la source d'un élément de veille (PRF-11), tels qu'ils s'affichent : ce que la source donne, dans les bornes
+ * d'affichage. L'action sur un paquet utilisé par un projet visible est rédigée par {@link ActionMiseAJour}, qui porte
+ * la règle d'atteinte et de consigne (PRF-11-S8, S10, S11).
  */
 final class FaitsSource {
 
-    /** Plage exprimée en identifiants de révision : ce ne sont pas des versions. */
-    private static final String PLAGE_DE_REVISIONS = "GIT";
     /** Borne basse OSV qui désigne toute version. */
     private static final String DEPUIS_L_ORIGINE = "0";
-    /** Caractères d'un numéro de version : une valeur qui en sort n'est pas recopiée dans une consigne. */
-    private static final Pattern VERSION = Pattern.compile("[0-9A-Za-z._+~:!-]++");
 
     private FaitsSource() {
     }
 
-    /** Ce que la règle de corrélation (COR-01) dit des versions utilisées d'un paquet. */
-    private enum Atteinte { TOUCHEE, INDETERMINEE, HORS_D_ATTEINTE }
-
-    /** Ce que la source dit d'un paquet, avant les bornes d'affichage, et l'atteinte des versions utilisées. */
+    /** Ce que la source dit d'un paquet, avant les bornes d'affichage, et de quoi rédiger l'action. */
     private record Releve(String nom, String ecosysteme, List<PlageVue> plages, List<String> versions,
-            Atteinte atteinte) {
+            List<AffectedPackage> entrees, List<ActionMiseAJour.Utilisation> utilisations) {
 
         List<String> corrigees() {
-            return plages.stream().map(PlageVue::avant).filter(Objects::nonNull).distinct().toList();
+            return ActionMiseAJour.corrigees(entrees);
         }
 
         List<PlageVue> sansCorrectif() {
             return plages.stream().filter(plage -> plage.avant() == null).toList();
         }
 
-        /** Vrai si la source donne une version corrigée pour tous les intervalles et n'énumère rien en dehors. */
-        boolean entierementCorrige() {
-            List<String> corrigees = corrigees();
-            return !corrigees.isEmpty() && sansCorrectif().isEmpty() && versions.isEmpty()
-                    && corrigees.stream().allMatch(version -> VERSION.matcher(version).matches());
-        }
-
         PaquetVue vue(int borne) {
             return new PaquetVue(nom, ecosysteme, plagesBornees(plages, borne), versionsBornees(versions, borne),
                     versionsBornees(corrigees(), borne), plagesBornees(sansCorrectif(), borne));
+        }
+
+        Optional<String> consigne(int borne) {
+            return ActionMiseAJour.consigne(nom, entrees, utilisations, borne);
         }
     }
 
     /**
      * Faits d'un avis, dont {@code texteReduit} est le texte de la source déjà réduit
-     * ({@link io.argos.signal.TexteSource#reduire}). {@code versionsUtilisees} donne, pour chaque paquet qu'utilisent les
-     * projets visibles de l'appelant, leurs versions ; une version inconnue y figure vide. Les paquets détaillés sont ceux d'entre eux que
-     * l'avis touche, à défaut tous ceux de l'avis, dans l'ordre de la source et dans la limite des bornes.
+     * ({@link io.argos.signal.TexteSource#reduire}). {@code utilisations} donne, pour chaque paquet qu'utilisent les
+     * projets visibles de l'appelant, le niveau de leur impact et leur version ; une version inconnue y figure vide. Les
+     * paquets détaillés sont ceux d'entre eux que l'avis touche, à défaut tous ceux de l'avis, dans l'ordre de la source
+     * et dans la limite des bornes.
      */
-    static FaitsVue avis(String texteReduit, List<AffectedPackage> affected, Map<String, Set<String>> versionsUtilisees,
-            BornesFaits bornes) {
+    static FaitsVue avis(String texteReduit, List<AffectedPackage> affected,
+            Map<String, List<ActionMiseAJour.Utilisation>> utilisations, BornesFaits bornes) {
         Map<String, List<AffectedPackage>> parCle = affected.stream()
                 .collect(Collectors.groupingBy(AffectedPackage::packageKey, LinkedHashMap::new, Collectors.toList()));
-        List<String> utilises = parCle.keySet().stream().filter(versionsUtilisees::containsKey).toList();
+        List<String> utilises = parCle.keySet().stream().filter(utilisations::containsKey).toList();
         List<Releve> detailles = (utilises.isEmpty() ? List.copyOf(parCle.keySet()) : utilises).stream()
                 .limit(bornes.paquets())
-                .map(cle -> relever(cle, parCle.get(cle), versionsUtilisees.getOrDefault(cle, Set.of())))
+                .map(cle -> relever(cle, parCle.get(cle), utilisations.getOrDefault(cle, List.of())))
                 .toList();
         return new FaitsVue(ExtraitSource.extraireDuTexteReduit(texteReduit, bornes.extrait()).orElse(null),
                 detailles.stream().map(releve -> releve.vue(bornes.versions())).toList(),
@@ -91,7 +77,8 @@ final class FaitsSource {
         return new FaitsVue(ExtraitSource.extraireDuTexteBrut(texte, bornes.extrait()).orElse(null), List.of(), 0, null);
     }
 
-    private static Releve relever(String cle, List<AffectedPackage> entrees, Set<String> versionsUtilisees) {
+    private static Releve relever(String cle, List<AffectedPackage> entrees,
+            List<ActionMiseAJour.Utilisation> utilisations) {
         List<PlageVue> plages = entrees.stream()
                 .flatMap(entree -> intervalles(entree).stream())
                 .distinct()
@@ -102,23 +89,11 @@ final class FaitsSource {
                 .distinct()
                 .toList();
         AffectedPackage premiere = entrees.get(0);
-        return new Releve(nom(cle, premiere), premiere.ecosystem(), plages, versions,
-                atteinte(entrees, versionsUtilisees));
-    }
-
-    private static Atteinte atteinte(List<AffectedPackage> entrees, Set<String> versionsUtilisees) {
-        List<Optional<Boolean>> verdicts = versionsUtilisees.stream()
-                .flatMap(version -> entrees.stream().map(entree -> MatchRules.versionAffected(entree, version)))
-                .toList();
-        if (verdicts.contains(Optional.of(true))) {
-            return Atteinte.TOUCHEE;
-        }
-        return verdicts.contains(Optional.<Boolean>empty()) ? Atteinte.INDETERMINEE : Atteinte.HORS_D_ATTEINTE;
+        return new Releve(nom(cle, premiere), premiere.ecosystem(), plages, versions, entrees, utilisations);
     }
 
     private static List<PlageVue> intervalles(AffectedPackage entree) {
-        return entree.ranges().stream()
-                .filter(plage -> !PLAGE_DE_REVISIONS.equals(plage.type()))
+        return ActionMiseAJour.intervalles(entree).stream()
                 .map(plage -> new PlageVue(DEPUIS_L_ORIGINE.equals(plage.introduced()) ? null : plage.introduced(),
                         plage.fixed(), plage.lastAffected()))
                 .toList();
@@ -149,28 +124,8 @@ final class FaitsSource {
     }
 
     private static String action(List<Releve> paquets, int borne) {
-        String phrases = paquets.stream()
-                .filter(releve -> releve.entierementCorrige() && releve.atteinte() != Atteinte.HORS_D_ATTEINTE)
-                .map(releve -> consigne(releve, versionsBornees(releve.corrigees(), borne)))
+        String phrases = paquets.stream().flatMap(releve -> releve.consigne(borne).stream())
                 .collect(Collectors.joining(" "));
         return phrases.isEmpty() ? null : phrases;
-    }
-
-    private static String consigne(Releve releve, VersionsVue corrigees) {
-        boolean uneSeule = corrigees.montrees().size() == 1 && corrigees.autres() == 0;
-        String choix = String.join(" ou ", corrigees.montrees()) + autresCorrigees(corrigees.autres());
-        if (releve.atteinte() == Atteinte.INDETERMINEE) {
-            return "Vérifier la version de " + releve.nom() + " : corrigée en " + choix
-                    + (uneSeule ? "." : ", selon la branche.");
-        }
-        return "Mettre " + releve.nom()
-                + (uneSeule ? " à la version " + choix + "." : " à une version corrigée (" + choix + ", selon la branche).");
-    }
-
-    private static String autresCorrigees(int autres) {
-        if (autres == 0) {
-            return "";
-        }
-        return autres == 1 ? ", ou une autre" : ", ou l'une de " + autres + " autres";
     }
 }

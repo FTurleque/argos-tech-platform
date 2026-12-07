@@ -171,6 +171,22 @@ class VeilleFaitsTest {
         assertEquals("Mettre org.exemple:sansversion à la version 1.3.0.", faits(VERSION_INCONNUE).get("action"));
     }
 
+    /**
+     * RM-3 : l'avis est modifié (versions touchées désormais plus récentes que celle du projet) sans que la corrélation
+     * ne passe : le niveau affiché est celui de l'impact enregistré, et la consigne suit le même verdict.
+     */
+    @Test
+    void rm3AvisModifieSansRecorrelationConsigneCoherenteAvecLeNiveau() {
+        Fixtures.stubOsv(CORRIGE, "2026-11-12T00:00:00Z", Fixtures.osv(CORRIGE, "2026-11-12T00:00:00Z", "Maven",
+                "org.exemple:corrige", purl("corrige"), "1.5.0", "1.7.0"));
+        synchronizer.synchronize("OSV");
+
+        JsonPath veille = Api.enTantQue("ines").when().get("/api/v1/me/veille").then().statusCode(200).extract().jsonPath();
+        String avis = "items.find { it.identifiant == '" + CORRIGE + "' }.";
+        assertEquals(List.of("EXACT"), veille.getList(avis + "projets.niveau"));
+        assertEquals("Mettre org.exemple:corrige à la version 1.7.0.", veille.getString(avis + "faits.action"));
+    }
+
     private static Map<String, Object> decrireListeComplete(Object... montrees) {
         return Map.of("montrees", List.of(montrees), "autres", 0);
     }
