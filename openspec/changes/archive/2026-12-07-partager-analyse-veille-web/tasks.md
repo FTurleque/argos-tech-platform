@@ -27,9 +27,9 @@
 
 ## 4. Vérifications d'intégration
 
-- [ ] 4.1 Valider le changement — vérification : `openspec validate partager-analyse-veille-web --strict` réussit.
-- [ ] 4.2 Contrôles des fichiers modifiés et relectures — vérification : `node .claude/scripts/verifier-changements.mjs` et `mvn -B -f argos-server/pom.xml clean verify` réussissent ; relectures par les agents `relecteur-securite` et `relecteur-serveur`.
-- [ ] 4.3 Si `unifier-frontieres-erreur` est fusionné avant, rejouer ses tests d'EXP-24 sur `CollecteWeb` et `CollecteOpportunites` — vérification : `CollecteWebTest` et `chain/ProfilArtisteTest` passent.
+- [x] 4.1 Valider le changement — vérification : `openspec validate partager-analyse-veille-web --strict` réussit (2026-12-07).
+- [x] 4.2 Contrôles des fichiers modifiés et relectures — vérification : `node .claude/scripts/verifier-changements.mjs` et `mvn -B -f argos-server/pom.xml clean verify` réussissent ; relectures par les agents `relecteur-securite` et `relecteur-serveur`.
+- [x] 4.3 Si `unifier-frontieres-erreur` est fusionné avant, rejouer ses tests d'EXP-24 sur `CollecteWeb` et `CollecteOpportunites` — vérification : `CollecteWebTest` et `chain/ProfilArtisteTest` passent.
 
 ## Matrice de traçabilité
 
