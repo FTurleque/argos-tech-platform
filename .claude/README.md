@@ -59,7 +59,7 @@ Superviseur : `quiet_paths` désigne les fichiers dont la forme n'est pas écrit
 
 ## Règles par dossier ([`rules/`](rules/))
 
-Chargées quand Claude travaille sur les fichiers de leur motif `paths` : serveur Java, tests du serveur, migrations, IHM, desktop, documentation, déploiement, scripts et E2E.
+Chargées quand Claude lit ou écrit un fichier de leur motif `paths` : serveur Java, tests du serveur, migrations, IHM, desktop, documentation, déploiement, scripts et E2E, configuration de Claude. Chaque règle donne les consignes vérifiables du dossier, le test ou le script qui les impose et les commandes de vérification ; leur forme est décrite dans [`rules/configuration-claude.md`](rules/configuration-claude.md).
 
 ## Hooks ([`hooks/`](hooks/), déclarés dans [`settings.json`](settings.json))
 
