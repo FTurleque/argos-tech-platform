@@ -157,9 +157,9 @@ Voir proposal.md, « Écarts constatés ».
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| MCP-09-S1 | intégration | `mcp/OutilsConsultationMcpTest` : paquet avec 51 failles (une seule affectée, en dernier dans l'ordre des identifiants) | à écrire |
-| MCP-09-S4 | intégration | `mcp/OutilsConsultationMcpTest` : plus de 50 failles affectées et à vérifier de gravités différentes ; ordre affectées puis à vérifier, gravité décroissante puis identifiant | à écrire |
-| MCP-09-S2, S3 | intégration | `mcp/OutilsConsultationMcpTest` (cas existants complétés de `totalFailles` et `tronquee`) | à adapter |
+| MCP-09-S1 | intégration | `mcp/VerificationDependanceBorneeTest` : paquet avec 51 failles (une seule affectée, en dernier dans l'ordre des identifiants) | à écrire |
+| MCP-09-S4 | intégration | `mcp/VerificationDependanceBorneeTest` : plus de 50 failles affectées et à vérifier de gravités différentes ; ordre affectées puis à vérifier, gravité décroissante puis identifiant | à écrire |
+| MCP-09-S2, S3 | intégration | `mcp/VerificationDependanceBorneeTest` (paquet sous la borne, dépendance inconnue) | à adapter |
 | MCP-09 (contrat) | contrat | `mcp/ContratOutilsMcpTest` | à adapter |
 | PERF-08-S1 | intégration | comptage des requêtes à 5 puis 50 avis | à écrire |
 | PERF-07-S1, S2, S4 | intégration REST | `api/comptes/InvitationsTest` (cas ajoutés) ; `api/comptes/ContratOpenApiTest` ; `api/comptes/MatriceRolesTest` et `ParcoursComptesEtAccesTest` relus s'ils lisent le tableau | à écrire |

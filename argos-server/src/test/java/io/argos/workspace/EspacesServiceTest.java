@@ -15,6 +15,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.commun.AccesRefuse;
 import io.argos.commun.Introuvable;
 import io.argos.commun.MotifRefus;
+import io.argos.commun.Pagination;
 import io.argos.commun.RegleViolee;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.TestDb;
@@ -94,7 +95,7 @@ class EspacesServiceTest {
         rejoindre(bob, EMAIL_BOB, espace, Role.CONTRIBUTEUR);
 
         assertEquals(MotifRefus.ROLE_INSUFFISANT,
-                assertThrows(AccesRefuse.class, () -> espaces.invitations(bob, espace)).motif());
+                assertThrows(AccesRefuse.class, () -> espaces.invitations(bob, espace, Pagination.PREMIERE)).motif());
         assertEquals(MotifRefus.NON_MEMBRE, assertThrows(AccesRefuse.class, () -> espaces.obtenir(carla, espace)).motif());
         assertEquals(MotifRefus.NON_MEMBRE,
                 assertThrows(AccesRefuse.class, () -> espaces.membres(carla, UUID.randomUUID())).motif());
