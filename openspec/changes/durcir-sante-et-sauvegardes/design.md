@@ -7,7 +7,7 @@
 - [EXISTANT] `application.properties:432` : chemins publics `/q/health`, `/q/health/*` ; `:436-437` : `/q/metrics` sous la politique `admin-plateforme`.
 - [EXISTANT] Contrôles `@Readiness` porteurs de données : `ingestion.SanteSources` (`<source>.etat`, `<source>.derniere-synchronisation-reussie`), `alerting.SanteEnvoiAlertes` (`en-attente`, `en-echec-24h`), `aigateway.SantePasserelleIa` (`etat`, `fournisseur`), `observabilite.SanteTaches` (`etat`, `derniere-execution`, `derniere-issue`) ; contrôle de la base fourni par l'extension de santé de la source de données ; `alerting.EnvoiAlertes:71` déclare aussi un `@Readiness`. Seule la base renvoie `DOWN` (fiche `exploitation-plateforme`, l. 179).
 - [EXISTANT] Consommateurs anonymes de `/q/health/ready` : `HEALTHCHECK` du `Dockerfile:65` (code HTTP seul), `e2e/playwright.config.ts`, `e2e/compose.image.yaml`, `e2e/performance/mesurer-p95.mjs`.
-- [EXISTANT] Sauvegarde : `pg_dump --compress` dans le conteneur `postgres` (`docker compose exec`), sortie redirigée vers `$DEST/<base>-<horodatage>.sql.gz.partiel`, contrôle `archive_valide` (gzip intègre, fin d'export), renommage, rotation des seuls fichiers `*.sql.gz` (`scripts/sauvegarder-base.sh:71`) ; restauration par `gzip -dc` (`scripts/restaurer-base.sh:67`).
+- [EXISTANT] Sauvegarde : `pg_dump --compress` dans le conteneur `postgres` (`docker compose exec`), flux chiffré par age vers `$DEST/<base>-<horodatage>.sql.gz.age.partiel` et contrôlé en clair par `flux_valide` (gzip intègre, fin d'export), renommage, somme SHA-256, rotation des archives `*.sql.gz` et `*.sql.gz.age` ensemble (`scripts/sauvegarder-base.sh:75-113`) ; restauration par `lire_archive` puis `gzip -dc` (`scripts/restaurer-base.sh:96`, `:127`).
 - [EXISTANT] `Dockerfile:11` : `RUN npm ci --no-audit --no-fund`.
 
 ## Exigences couvertes
@@ -170,7 +170,7 @@ Non applicable : durée de chiffrement négligeable devant `pg_dump` ; non mesur
 
 - **Statut** : [DÉCISION — porteur du projet, 2026-11-29, Q-3] ; rotation commune aux deux formats : [PROPOSITION]
 - **Choix** : aucune réécriture des archives en clair ; la rotation d'une base compte ensemble `*.sql.gz` et `*.sql.gz.age`, ordonnés par l'horodatage du nom, et garde les `ARGOS_BACKUP_KEEP` plus récentes (14 par défaut) ; la restauration lit encore une archive `.sql.gz` en clair ; la procédure du guide de déploiement signale que des archives en clair subsistent jusqu'à ce retrait.
-- **Justification** : la rotation actuelle ne retient que `*.sql.gz` (`scripts/sauvegarder-base.sh:71`) : sans rotation commune, les archives chiffrées ne seraient jamais tournées et les archives en clair jamais retirées.
+- **Justification** : la rotation (`tourner`, `scripts/sauvegarder-base.sh:105-113`) compte les deux extensions ensemble : les archives chiffrées sont tournées et les archives en clair sortent des `ARGOS_BACKUP_KEEP` plus récentes au fil des sauvegardes chiffrées.
 - **Alternatives écartées** (porteur, 2026-11-29) : chiffrer après coup les anciennes archives — opération ponctuelle de plus, inutile au regard d'une rotation de 14 jours.
 - **Compromis** : des archives en clair restent sur le NAS jusqu'à 14 sauvegardes après la mise à jour.
 - **ADR** : non : décision locale.

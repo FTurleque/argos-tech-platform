@@ -47,6 +47,15 @@
 | EXP-20 | EXP-20-S5 | D5 / DC-2 | 3.3, 3.4 | `scripts/essai-sauvegarde-restauration.sh` (rotation commune, archive en clair restaurée) | réussi (2026-11-29, pile isolée) |
 | — (AUD-DEP-32) | — | D4 | 4.1 | `docker build .` | réussi (2026-11-29) |
 
+## Motif du maintien
+
+Changement livré et maintenu actif sur décision du porteur du projet (2026-12-07), faute de preuve d'exploitation (RS-3) :
+
+- tâche 3.4 : la restauration chiffrée est prouvée sur des bases d'essai (2026-11-29, `scripts/essai-sauvegarde-restauration.sh`) ; elle reste à rejouer sur l'installation complète et sur le NAS (recette R-6b de `/docs/deploiement/recette-poste.md`) ;
+- tâche 5.2 : la CI locale, avec le parcours e2e, n'est pas consignée pour ce changement.
+
+Preuve attendue : l'exercice R-6b consigné dans `/docs/deploiement/recette-poste.md` et la CI de 5.2, qui feront cocher 3.4 et 5.2. Le rétablissement et l'exécution continue de l'essai de sauvegarde relèvent de AUD-TST-34 et du changement [`prouver-sauvegarde-restauration`](/openspec/changes/prouver-sauvegarde-restauration/proposal.md).
+
 ## Workflow follow-up
 
 - Basculer dans les fiches durables les statuts [PROPOSITION] de ce changement en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues.
