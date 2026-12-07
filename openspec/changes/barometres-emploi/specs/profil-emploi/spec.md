@@ -3,13 +3,13 @@
 ## ADDED Requirements
 
 ### Requirement: EMP-01 Profil emploi au catalogue
-Le système DOIT (MUST) publier au catalogue un profil `emploi`, cumulable avec les autres (PRF-01, PRF-04), dont la rubrique « Marché du travail » restitue les baromètres suivis par l'utilisateur.
-Source : étude « Profil emploi » du 2026-11-29 ; décision DM-1 ; ADR-0024 (Accepté) ; ADR-0046 (Proposé). Statut : [PROPOSITION].
+Le système DOIT (MUST) publier au catalogue un profil `emploi`, cumulable avec les autres (PRF-01, PRF-04), dont la rubrique « Marché du travail » restitue les baromètres suivis par l'utilisateur dans le thème « Emploi » de la page « Actualités » (PRF-20), et non dans « Ma veille » (PRF-21).
+Source : étude « Profil emploi » du 2026-11-29 ; décision DM-1 ; ADR-0024 (Accepté) ; ADR-0046 (Proposé) ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [PROPOSITION].
 
 #### Scenario: EMP-01-S1 Activation au premier suivi
 - **GIVEN** `bea`, de profil `developpeur`, qui suit un baromètre pour la première fois
-- **WHEN** elle ouvre « Ma veille »
-- **THEN** la rubrique « Marché du travail » s'ajoute aux siennes
+- **WHEN** elle ouvre le sous-menu « Actualités »
+- **THEN** le thème « Emploi » s'y ajoute
 
 ### Requirement: EMP-02 Référentiel des métiers
 Le système DOIT (MUST) tenir une copie versionnée du Répertoire opérationnel des métiers et des emplois (ROME) publié par France Travail, avec ses codes, intitulés et appellations, et DOIT (MUST) permettre de chercher un métier par intitulé ou appellation.
@@ -61,12 +61,12 @@ Source : fiche de l'API Marché du travail sur data.gouv.fr (sept ressources, mi
 - **AND** chaque indicateur porte sa période et sa date de publication
 
 ### Requirement: EMP-05 Restitution d'un baromètre
-« Ma veille » DOIT (MUST) restituer, pour chaque baromètre suivi, un élément à chaque nouvelle publication, avec la dernière valeur de chaque indicateur, la valeur de la période précédente comparable, le métier, le territoire, la période, la date de publication et la mention « Source : France Travail », et NE DOIT PAS (MUST NOT) comparer deux périodes de durée ou de territoire différents.
-Source : étude « Profil emploi » (lire les chiffres sans les tordre). Statut : [PROPOSITION].
+La page « Actualités » DOIT (MUST) restituer, pour chaque baromètre suivi, un élément à chaque nouvelle publication, avec la dernière valeur de chaque indicateur, la valeur de la période précédente comparable, le métier, le territoire, la période, la date de publication et la mention « Source : France Travail », et NE DOIT PAS (MUST NOT) comparer deux périodes de durée ou de territoire différents.
+Source : étude « Profil emploi » (lire les chiffres sans les tordre) ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [PROPOSITION].
 
 #### Scenario: EMP-05-S1 Comparaison
 - **GIVEN** les difficultés de recrutement « fortes » au 2e trimestre et « très fortes » au 3e pour « développeur, Rhône »
-- **WHEN** `bea` ouvre « Ma veille » après la publication du 3e trimestre
+- **WHEN** `bea` ouvre « Actualités » après la publication du 3e trimestre
 - **THEN** l'élément indique « très fortes (2e trimestre : fortes) », le territoire, la période et la source
 
 #### Scenario: EMP-05-S2 Période précédente absente
@@ -91,8 +91,8 @@ Source : décision DM-4 du 2026-11-29 ; D-3 de l'étude des vignettes ; SUJ-06. 
 - **THEN** aucun nombre n'est affiché
 
 ### Requirement: EMP-08 Restitution dans l'application seulement
-Le système DOIT (MUST) restituer les éléments du profil `emploi` uniquement dans « Ma veille », et NE DOIT PAS (MUST NOT) les inclure dans un courriel, un digest ou une notification du poste.
-Source : décision DM-5 du 2026-11-29. Statut : [PROPOSITION].
+Le système DOIT (MUST) restituer les éléments du profil `emploi` uniquement dans l'application, dans la page « Actualités », et NE DOIT PAS (MUST NOT) les inclure dans un courriel, un digest ou une notification du poste.
+Source : décision DM-5 du 2026-11-29 ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [PROPOSITION].
 
 #### Scenario: EMP-08-S1 Digest
 - **GIVEN** `bea` qui reçoit un digest hebdomadaire par courriel et suit un baromètre publié dans la semaine
