@@ -29,7 +29,7 @@ function texte(valeur: unknown): string | null {
   return nettoye ? nettoye : null
 }
 
-function entierPositif(valeur: unknown): number {
+function entierNaturel(valeur: unknown): number {
   return typeof valeur === 'number' && Number.isInteger(valeur) && valeur >= 0 ? valeur : 0
 }
 
@@ -73,7 +73,7 @@ function option(projet: ProjetApi): OptionProjet | null {
 export function listeProjets(reponse: PageProjetsApi | null | undefined): ListeProjets {
   const items = Array.isArray(reponse?.items) ? reponse.items : []
   const options = items.map(option).filter((proposee): proposee is OptionProjet => proposee !== null)
-  const total = Math.max(entierPositif(reponse?.total), options.length)
+  const total = Math.max(entierNaturel(reponse?.total), options.length)
   return { options, total, tronquee: total > options.length }
 }
 
@@ -162,11 +162,11 @@ function composant(recu: ComposantApi, rang: number): ComposantAffiche {
 /** Conversion d'une page de l'API : composants dans l'ordre du serveur, total, page et nombre de pages. */
 export function pageComposants(reponse: PageComposantsApi | null | undefined): PageComposants {
   const items = Array.isArray(reponse?.items) ? reponse.items : []
-  const taille = Math.max(entierPositif(reponse?.size), 1)
-  const page = entierPositif(reponse?.page)
+  const taille = Math.max(entierNaturel(reponse?.size), 1)
+  const page = entierNaturel(reponse?.page)
   // Total jamais inférieur aux composants reçus ; une page vide n'en atteste aucun.
   const atteste = items.length > 0 ? page * taille + items.length : 0
-  const total = Math.max(entierPositif(reponse?.total), atteste)
+  const total = Math.max(entierNaturel(reponse?.total), atteste)
   return {
     composants: items.map((element, rang) => composant(element, rang)),
     page,
