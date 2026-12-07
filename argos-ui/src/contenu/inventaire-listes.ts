@@ -5,6 +5,7 @@
 //
 // Aucune règle métier ici (arc42 §5.1) : la visibilité des projets (RLS), le tri, le nombre total et les bornes
 // des pages sont établis par le serveur ; ce module les nomme et les met en forme.
+import { nombrePages } from '../api/pagination.ts'
 import { estUuid } from '../api/recherche-criteres.ts'
 import {
   type ComposantApi,
@@ -171,7 +172,7 @@ export function pageComposants(reponse: PageComposantsApi | null | undefined): P
     page,
     taille,
     total,
-    pages: Math.max(1, Math.ceil(total / taille)),
+    pages: nombrePages(total, taille),
   }
 }
 

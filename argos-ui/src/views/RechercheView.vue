@@ -29,12 +29,13 @@ import {
   libellePeriode,
   libelleType,
   messageErreur,
-  nombrePages,
   projetsConnus,
   type CriteresRecherche,
   type FormulaireRecherche,
   type ProjetVise,
 } from '../api/recherche-criteres'
+import { nombrePages } from '../api/pagination'
+import PaginationListe from '../contenu/PaginationListe.vue'
 import { urlSure } from '../contenu/liens'
 import { suivreDemontage } from '../contenu/suivi-demontage'
 import { libelleVecteurCvss } from '../contenu/veille-profils'
@@ -416,25 +417,14 @@ onBeforeUnmount(() => chargementCourant?.abort())
           </p>
         </li>
       </ol>
-      <nav v-if="pages > 1" class="pagination" aria-label="Pagination des résultats">
-        <button
-          type="button"
-          class="secondary"
-          :disabled="chargement || resultats.page === 0"
-          @click="changerPage(resultats.page - 1)"
-        >
-          Page précédente
-        </button>
-        <span>Page {{ resultats.page + 1 }} sur {{ pages }}</span>
-        <button
-          type="button"
-          class="secondary"
-          :disabled="chargement || resultats.page + 1 >= pages"
-          @click="changerPage(resultats.page + 1)"
-        >
-          Page suivante
-        </button>
-      </nav>
+      <PaginationListe
+        :page="resultats.page"
+        :pages="pages"
+        libelle="Pagination des résultats"
+        champ="position-resultats"
+        :chargement="chargement"
+        @page="changerPage"
+      />
     </template>
   </section>
 
@@ -495,7 +485,6 @@ input:focus-visible, select:focus-visible, a:focus-visible, h2:focus-visible { o
 .resultats { padding-left: 1.25rem; display: grid; gap: 0.75rem; }
 .resultat h3 { margin: 0; font-size: 1rem; }
 .resultat p { margin: 0.2rem 0; }
-.pagination { display: flex; align-items: center; gap: 0.75rem; margin-top: 1rem; }
 .enregistrement { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem; margin-bottom: 0.75rem; }
 .enregistrement p { flex-basis: 100%; margin: 0; }
 .erreur { color: var(--ko); margin: 0; }
