@@ -1,6 +1,8 @@
 package io.argos.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
+import static com.tngtech.archunit.core.domain.JavaCall.Predicates.target;
+import static com.tngtech.archunit.core.domain.properties.HasOwner.Predicates.With.owner;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -24,7 +26,10 @@ import com.tngtech.archunit.base.DescribedPredicate;
 import com.tngtech.archunit.core.domain.JavaClass;
 
 import io.argos.architecture.exemples.ClasseHorsModule;
+import io.argos.architecture.exemples.api.ApiAppelantLaRegleDeRapprochement;
 import io.argos.architecture.exemples.noyau.NoyauDependantDUnModule;
+import io.argos.architecture.exemples.transverse.TransverseLisantUneLigne;
+import io.argos.impact.MatchRules;
 
 /**
  * Frontières du monolithe modulaire (ADR-0001, arc42 §5, dossier v2.4 §B.5).
@@ -127,6 +132,54 @@ class ModuleBoundariesTest {
         JavaClasses exemple = new ClassFileImporter().importClasses(NoyauDependantDUnModule.class);
         assertThrows(AssertionError.class,
                 () -> regleNoyauSansModule("io.argos.architecture.exemples.noyau").check(exemple));
+    }
+
+    /** Règle RM-1 : seul le noyau commun lit le JDBC ; les autres modules transverses n'en portent aucune notion. */
+    static ArchRule regleTransversesSansJdbc(String... paquets) {
+        return noClasses().that().resideInAnyPackage(paquets)
+                .should().dependOnClassesThat().resideInAPackage("java.sql..")
+                .because("arc42 §5.6 : un module transverse autre que commun ne lit pas de ligne SQL, la lecture d'une"
+                        + " ligne revient au module qui possède la requête")
+                .allowEmptyShould(true);
+    }
+
+    @Test
+    void lesTransversesAutresQueCommunNeDependentPasDeJdbc() {
+        String[] paquets = TRANSVERSES.stream().filter(module -> !module.equals("commun"))
+                .map(module -> ROOT + "." + module + "..").toArray(String[]::new);
+        regleTransversesSansJdbc(paquets).check(classes);
+    }
+
+    /** La règle RM-1 refuse une classe de module transverse qui lit une ligne SQL. */
+    @Test
+    void laRegleRm1RefuseUneLectureDeLigneDansUnTransverse() {
+        JavaClasses exemple = new ClassFileImporter().importClasses(TransverseLisantUneLigne.class);
+        assertThrows(AssertionError.class,
+                () -> regleTransversesSansJdbc("io.argos.architecture.exemples.transverse..").check(exemple));
+    }
+
+    /**
+     * Règle RM-2 : la couche {@code api} n'appelle aucune méthode de la règle de rapprochement {@link MatchRules} ; le type
+     * {@link MatchRules.Level}, champ de vues, reste lisible.
+     */
+    static ArchRule regleApiSansRegleDeRapprochement(String paquetApi) {
+        return noClasses().that().resideInAPackage(paquetApi + "..")
+                .should().callMethodWhere(target(owner(JavaClass.Predicates.equivalentTo(MatchRules.class))))
+                .because("arc42 §5.6 : la règle d'atteinte des versions vit dans impact, l'API n'en porte que la présentation")
+                .allowEmptyShould(true);
+    }
+
+    @Test
+    void lApiNAppellePasLaRegleDeRapprochement() {
+        regleApiSansRegleDeRapprochement(ROOT + ".api").check(classes);
+    }
+
+    /** La règle RM-2 refuse une classe d'API qui appelle {@code MatchRules}. */
+    @Test
+    void laRegleRm2RefuseUnAppelDeLaRegleDeRapprochementDansApi() {
+        JavaClasses exemple = new ClassFileImporter().importClasses(ApiAppelantLaRegleDeRapprochement.class);
+        assertThrows(AssertionError.class,
+                () -> regleApiSansRegleDeRapprochement("io.argos.architecture.exemples.api").check(exemple));
     }
 
     @Test

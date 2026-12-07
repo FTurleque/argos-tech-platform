@@ -35,7 +35,7 @@ Aucune — refactoring entre modules sans changement de contrat (`skip_specs: tr
 
 ### Inclus
 
-- `argos-server/src/main/java/io/argos/execution/SignalEnAttente.java` (déplacé), `execution/package-info.java`, ses utilisateurs `impact/FileCorrelation.java`, `impact/TraitementCorrelations.java`, `vulnintel/FileEnrichissement.java`, `vulnintel/TraitementEnrichissements.java`.
+- `SignalEnAttente`, `FileAttente` et `JaugesFile` (paquet `io.argos.signal`), `execution/package-info.java`, ses utilisateurs `impact/FileCorrelation.java`, `impact/TraitementCorrelations.java`, `vulnintel/FileEnrichissement.java`, `vulnintel/TraitementEnrichissements.java`.
 - `argos-server/src/main/java/io/argos/api/veille/FaitsSource.java` et `CompositionVeille.java` ; nouveau contrat dans `io.argos.impact`.
 - `argos-server/src/test/java/io/argos/architecture/ModuleBoundariesTest.java` (ou une classe voisine) : deux règles ; tests de `FaitsSourceTest` répartis entre `api` et `impact`.
 - `/docs/architecture/arc42/05-vue-blocs.md` (§5.3, §5.6), `/docs/specifications/profils-veille.md` (règle de l'action).
@@ -58,7 +58,7 @@ Aucune — refactoring entre modules sans changement de contrat (`skip_specs: tr
 
 | Élément | Statut | Source |
 |---|---|---|
-| Enregistrement métier dans `execution` | [EXISTANT] | `argos-server/src/main/java/io/argos/execution/SignalEnAttente.java:11-16` (`record SignalEnAttente(UUID signalId, int tentatives, Instant demandeLe)`, `lire(ResultSet)`) |
+| Enregistrement métier dans `execution` | [EXISTANT] | `SignalEnAttente` du module `execution` (`record SignalEnAttente(UUID signalId, int tentatives, Instant demandeLe)`, `lire(ResultSet)`), constat AUD-ARC-27 |
 | Seuls utilisateurs : `impact` et `vulnintel`, qui dépendent déjà de `signal` | [EXISTANT] | `impact/FileCorrelation.java:13`, `impact/TraitementCorrelations.java:24`, `vulnintel/FileEnrichissement.java:13`, `vulnintel/TraitementEnrichissements.java:23` ; `ModuleBoundariesTest.java` table `ALLOWED` (`vulnintel` → `signal`, `impact` → `signal`) |
 | Seule dépendance d'`execution` vers `commun` | [EXISTANT] | `execution/SignalEnAttente.java:8` (`import io.argos.commun.Conversions`) ; aucun autre import `io.argos.commun` dans `execution` |
 | Seul usage de `java.sql` dans les modules transverses hors `commun` | [EXISTANT] | `grep -rl java.sql` sur `execution`, `observabilite`, `horloge`, `conservation` : `execution/SignalEnAttente.java` seulement |

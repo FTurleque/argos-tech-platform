@@ -18,10 +18,10 @@ import io.quarkus.scheduler.Scheduled;
 
 import io.argos.commun.ErreurBase;
 import io.argos.execution.DelaiCroissant;
-import io.argos.execution.JaugesFile;
-import io.argos.execution.SignalEnAttente;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
+import io.argos.signal.JaugesFile;
+import io.argos.signal.SignalEnAttente;
 
 /**
  * Traitement planifié de la file d'enrichissement (COL-04, COL-15 à COL-17, ADR-0039, ADR-0031).
