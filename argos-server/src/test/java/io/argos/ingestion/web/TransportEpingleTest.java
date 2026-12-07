@@ -92,6 +92,10 @@ class TransportEpingleTest {
     private static final int POLITIQUE_OCTETS = 7739;
     private static final int TEMOINS_OCTETS = 800;
     private static final int REDIRECTIONS_MAX = 5;
+    /** Graine fixe : les données « aléatoires » des tests sont les mêmes à chaque exécution. */
+    private static final long OCTETS_ALEATOIRES_GRAINE = 20_261_207L;
+    /** Octets laissés sous la taille maximale par le contenu incompressible dont le gzip la dépasse. */
+    private static final int GARDE_SOUS_LA_BORNE = 10;
     private static final RecuperateurWeb.Bornes BORNES =
             new RecuperateurWeb.Bornes(DELAI, REDIRECTIONS_MAX, TAILLE_MAX, EN_TETES_MAX);
     private static final int ESSAIS_PORT = 20;
@@ -352,6 +356,104 @@ class TransportEpingleTest {
         }
     }
 
+    /**
+     * WEB-10-S1 : un gzip de données aléatoires dont la forme compressée dépasse la taille maximale est refusé
+     * « contenu trop volumineux », et non comme une erreur réseau.
+     */
+    @Test
+    void gzipCompresseTropVolumineuxRefuse() throws IOException {
+        byte[] compresse = enGzip(donneesAleatoires((int) TAILLE_MAX * 20));
+        assertTrue(compresse.length > TAILLE_MAX, "le gzip aléatoire dépasse la borne une fois compressé");
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", annonceGzip(compresse)))) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperateurLocal(serveur)
+                    .recuperer("http://gzip.exemple.test:" + serveur.port() + "/"));
+            assertEquals(Motif.CONTENU_TROP_VOLUMINEUX, refus.motif());
+        }
+    }
+
+    /** WEB-10-S1 : un contenu non compressé dont la taille dépasse la borne reste refusé « contenu trop volumineux ». */
+    @Test
+    void contenuTransmisTropVolumineuxRefuse() throws IOException {
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", contenu("x".repeat((int) TAILLE_MAX * 3))))) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperateurLocal(serveur)
+                    .recuperer("http://gros.exemple.test:" + serveur.port() + "/"));
+            assertEquals(Motif.CONTENU_TROP_VOLUMINEUX, refus.motif());
+        }
+    }
+
+    /** WEB-10-S1 : le transport marque la réponse coupée à la taille maximale et rend les octets reçus. */
+    @Test
+    void transportMarqueUnCorpsCoupe() throws IOException, InterruptedException {
+        byte[] compresse = enGzip(donneesAleatoires((int) TAILLE_MAX * 20));
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", annonceGzip(compresse)));
+                TransportEpingle transport = new TransportEpingle(vertx, BORNES, Optional.empty())) {
+            DestinationControlee destination = new DestinationControlee(
+                    URI.create("http://gzip.exemple.test:" + serveur.port() + "/"),
+                    List.of(InetAddress.getByName(BONNE_ADRESSE)));
+            RecuperateurWeb.Reponse reponse = transport.envoyer(destination, DELAI);
+            assertTrue(reponse.tronquee());
+            assertEquals(TAILLE_MAX + 1, reponse.corps().readAllBytes().length);
+        }
+    }
+
+    /** WEB-10-S2 : un corps qui tient dans la borne n'est pas marqué coupé. */
+    @Test
+    void transportNeMarquePasUnCorpsComplet() throws IOException, InterruptedException {
+        byte[] compresse = enGzip(FLUX);
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", annonceGzip(compresse)));
+                TransportEpingle transport = new TransportEpingle(vertx, BORNES, Optional.empty())) {
+            DestinationControlee destination = new DestinationControlee(
+                    URI.create("http://gzip.exemple.test:" + serveur.port() + "/"),
+                    List.of(InetAddress.getByName(BONNE_ADRESSE)));
+            assertFalse(transport.envoyer(destination, DELAI).tronquee());
+        }
+    }
+
+    /**
+     * WEB-10-S3 : une connexion coupée avant la fin d'un gzip qui tient dans la borne reste une erreur réseau, pas un
+     * contenu trop volumineux.
+     */
+    @Test
+    void gzipCoupeParLeReseauSousLaBorneEstUneErreurReseau() throws IOException {
+        byte[] compresse = enGzip(donneesAleatoires(TEMOINS_OCTETS));
+        assertTrue(compresse.length < TAILLE_MAX, "le gzip tient dans la borne");
+        HttpHandler coupe = echange -> {
+            echange.getResponseHeaders().set("Content-Encoding", "gzip");
+            echange.getResponseHeaders().set("Content-Type", "application/atom+xml");
+            echange.sendResponseHeaders(STATUT_OK, compresse.length);
+            echange.getResponseBody().write(compresse, 0, compresse.length / 2);
+            echange.getResponseBody().flush();
+            echange.close();
+        };
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", coupe))) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperateurLocal(serveur)
+                    .recuperer("http://gzip.exemple.test:" + serveur.port() + "/"));
+            assertEquals(Motif.ERREUR_RESEAU, refus.motif());
+        }
+    }
+
+    /**
+     * WEB-10-S1 : le cas relevé par l'audit : un contenu incompressible de moins de la taille maximale dont l'en-tête et
+     * les blocs gzip portent la forme compressée au-delà. Coupé par le transport avant sa fin, le flux gzip n'a pas de
+     * fin : il ne doit pas être traduit en erreur réseau.
+     */
+    @Test
+    void gzipIncompressibleDontLaFormeCompresseeDepasseLaBorneRefuse() throws IOException {
+        byte[] compresse = enGzip(donneesAleatoires((int) TAILLE_MAX - GARDE_SOUS_LA_BORNE));
+        assertTrue(compresse.length > TAILLE_MAX, "la forme compressée dépasse la borne : " + compresse.length);
+        try (ServeurLocal serveur = http(BONNE_ADRESSE, 0, Map.of("/", annonceGzip(compresse)))) {
+            RecuperationRefusee refus = assertThrows(RecuperationRefusee.class, () -> recuperateurLocal(serveur)
+                    .recuperer("http://gzip.exemple.test:" + serveur.port() + "/"));
+            assertEquals(Motif.CONTENU_TROP_VOLUMINEUX, refus.motif());
+        }
+    }
+
+    private static byte[] donneesAleatoires(int octets) {
+        byte[] hasard = new byte[octets];
+        new java.util.Random(OCTETS_ALEATOIRES_GRAINE).nextBytes(hasard);
+        return hasard;
+    }
+
     /** Réponse annoncée gzip dont le corps ne l'est pas : refus typé, sans attendre l'échéance. */
     @Test
     void gzipIllisibleRefuse() throws IOException {
@@ -431,9 +533,13 @@ class TransportEpingleTest {
     }
 
     private static byte[] enGzip(String corps) throws IOException {
+        return enGzip(corps.getBytes(StandardCharsets.UTF_8));
+    }
+
+    private static byte[] enGzip(byte[] corps) throws IOException {
         ByteArrayOutputStream compresse = new ByteArrayOutputStream();
         try (GZIPOutputStream sortie = new GZIPOutputStream(compresse)) {
-            sortie.write(corps.getBytes(StandardCharsets.UTF_8));
+            sortie.write(corps);
         }
         return compresse.toByteArray();
     }

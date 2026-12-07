@@ -30,6 +30,7 @@ import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.argos.commun.RegleViolee;
 import io.argos.signal.analyse.AnalysesOccupees;
+import io.argos.signal.analyse.DemandesParCompte;
 import io.argos.signal.analyse.PlacesAnalyse;
 import io.quarkus.scheduler.Scheduled;
 
@@ -44,15 +45,16 @@ import io.quarkus.scheduler.Scheduled;
  * sources, une à une, et n'en commence plus après {@code argos.veille-web.duree-max-passage} ; les
  * sources restantes, toujours échues, sont reprises au passage suivant.
  *
- * <p>La collecte d'une source se fait sous son verrou de collecte ({@link StockActualites#verrouiller}) :
- * une collecte à la demande et le planificateur ne traitent jamais la même source en même temps, et
- * l'instantané d'une page est relu sous ce verrou.
+ * <p>Une collecte récupère le contenu hors de toute place d'analyse et de tout verrou, puis occupe une place d'analyse
+ * ({@link PlacesAnalyse}, R-19) pour la seule lecture du contenu reçu, puis enregistre sous le verrou de collecte de
+ * la source ({@link StockActualites#verrouiller}) : un serveur lent ne tient qu'une récupération. La source est
+ * réservée dès le début de la collecte, pour qu'une seconde collecte ne s'y ajoute pas ; une collecte qui trouve le
+ * verrou tenu à l'enregistrement (une autre instance) abandonne son contenu. L'instantané d'une page est relu sous
+ * ce verrou. La source est reportée d'une fréquence avant sa récupération, pour qu'un contenu qui arrête le
+ * processus ne soit pas repris au redémarrage ; le résultat de la collecte fixe ensuite son échéance. Sans place
+ * d'analyse libre après la récupération, la collecte planifiée remet la source échue, son état inchangé.
  *
- * <p>Une collecte occupe une place d'analyse ({@link PlacesAnalyse}, R-19), prise avant le verrou de la source ; la
- * source est réservée dès l'attente de la place, pour qu'une seconde collecte ne s'y ajoute pas. La
- * source est reportée d'une fréquence avant sa récupération, pour qu'un contenu qui arrête le processus ne soit pas
- * repris au redémarrage ; le résultat de la collecte fixe ensuite son échéance. Sans place, la collecte planifiée
- * laisse la source échue et son état inchangé.
+ * <p>Une collecte à la demande d'un compte est admise par {@link DemandesParCompte} : au plus une par compte.
  *
  * <p>La récupération se fait hors transaction ; seules les écritures sont transactionnelles. Le
  * motif enregistré pour un échec est le motif générique du refus ; le détail (hôte, adresse,
@@ -87,7 +89,10 @@ public class CollecteWeb {
     @Inject
     PlacesAnalyse places;
 
-    /** Sources dont une collecte de ce processus attend sa place d'analyse ou l'occupe. */
+    @Inject
+    DemandesParCompte demandes;
+
+    /** Sources dont une collecte de ce processus est en cours, de sa récupération à son enregistrement. */
     private final Set<UUID> reservees = ConcurrentHashMap.newKeySet();
 
     @ConfigProperty(name = "argos.veille-web.frequence", defaultValue = "PT1H")
@@ -146,46 +151,50 @@ public class CollecteWeb {
      */
     private Optional<Rapport> collecterOuReporter(UUID id, ErreursImprevues imprevues) {
         return imprevues.isolerHorsTransactionAvecRepli(LOG, "collecte de la source web " + id,
-                () -> collecterSiEchueOuRemettre(id), erreur -> Optional.of(reporterApresEchec(id)));
+                () -> collecterSiEchueOuLaisser(id), erreur -> Optional.of(reporterApresEchec(id)));
     }
 
-    /** Collecte la source si elle est échue ; sans place d'analyse libre, elle est remise, sans échec. */
-    private Optional<Rapport> collecterSiEchueOuRemettre(UUID id) {
+    /** Collecte la source si elle est échue ; sans place d'analyse libre après sa récupération, elle reste échue, sans échec. */
+    private Optional<Rapport> collecterSiEchueOuLaisser(UUID id) {
         try {
             return collecterSiEchue(id);
         } catch (AnalysesOccupees occupees) {
-            LOG.infof(occupees, "collecte de la source web %s remise : aucune place d'analyse libre", id);
+            LOG.infof("collecte de la source web %s laissée échue : %s", id, occupees.getMessage());
             return Optional.empty();
         }
     }
 
     private Optional<Rapport> collecterSiEchue(UUID id) {
-        return dansUnePlace(id, () -> collecterSiEchueEtLibre(id)).flatMap(Function.identity());
+        return reserver(id, () -> collecterSiEchueEtLibre(id)).flatMap(Function.identity());
     }
 
     /**
-     * Exécute {@code collecte} dans une place d'analyse. Rend vide, sans attendre de place, si une collecte de la source
-     * est en cours ou attend déjà la sienne.
+     * Exécute {@code collecte} sous la réservation de la source. Rend vide, sans attendre, si une collecte de la source
+     * est en cours.
      */
-    private <T> Optional<T> dansUnePlace(UUID id, Supplier<T> collecte) {
+    private <T> Optional<T> reserver(UUID id, Supplier<T> collecte) {
         if (!reservees.add(id)) {
             return Optional.empty();
         }
         try {
             // Le verrou voit aussi la collecte qui ne réserve pas : la première collecte d'une source, une autre instance.
-            return enCoursDeCollecte(id) ? Optional.empty() : Optional.of(places.occuper(collecte));
+            return enCoursDeCollecte(id) ? Optional.empty() : Optional.of(collecte.get());
         } finally {
             reservees.remove(id);
         }
     }
 
     private Optional<Rapport> collecterSiEchueEtLibre(UUID id) {
-        Optional<StockActualites.Verrou> verrou = stock.verrouiller(id);
-        if (verrou.isEmpty()) {
+        if (!stock.echue(id)) {
             return Optional.empty();
         }
-        try (StockActualites.Verrou verrouPose = verrou.get()) {
-            return stock.echue(id) ? stock.source(id).map(this::collecterSousVerrou) : Optional.empty();
+        // L'échéance se contrôle avant la récupération : la réservation et la borne par compte valent pour un processus.
+        try {
+            return stock.source(id).map(this::collecterSource);
+        } catch (RegleViolee | Introuvable abandon) {
+            // Verrou tenu ailleurs ou source supprimée pendant la récupération : rien à enregistrer, la source est laissée.
+            LOG.debugf(abandon, "collecte de la source web %s abandonnée avant son enregistrement", id);
+            return Optional.empty();
         }
     }
 
@@ -207,39 +216,73 @@ public class CollecteWeb {
     }
 
     /**
+     * Collecte une source à la demande d'un compte, qui n'a pas d'autre demande de veille web en cours.
+     *
+     * @throws RegleViolee {@code ANALYSE_EN_COURS} si le compte a déjà une demande en cours ; {@code COLLECTE_EN_COURS}
+     *         si une autre collecte de la source est en cours
+     * @throws AnalysesOccupees si aucune place d'analyse ne se libère à temps après la récupération
+     * @throws Introuvable si la source a été supprimée avant la collecte
+     */
+    public Rapport collecter(UUID sourceId, UUID compteId) {
+        return demandes.admettre(compteId, () -> collecter(sourceId));
+    }
+
+    /**
      * Collecte une source à la demande ; un échec la fait passer {@code EN_ERREUR} avec son motif.
      *
-     * @throws RegleViolee {@code COLLECTE_EN_COURS} si une autre collecte de la source est en cours ou attend sa place
-     * @throws AnalysesOccupees si aucune place d'analyse ne se libère à temps
+     * @throws RegleViolee {@code COLLECTE_EN_COURS} si une autre collecte de la source est en cours
+     * @throws AnalysesOccupees si aucune place d'analyse ne se libère à temps après la récupération
      * @throws Introuvable si la source a été supprimée avant la collecte
      */
     public Rapport collecter(UUID sourceId) {
-        return dansUnePlace(sourceId, () -> collecterSousSonVerrou(sourceId)).orElseThrow(CollecteWeb::collecteEnCours);
+        return reserver(sourceId, () -> collecterReservee(sourceId)).orElseThrow(CollecteWeb::collecteEnCours);
     }
 
-    private Rapport collecterSousSonVerrou(UUID sourceId) {
-        try (StockActualites.Verrou verrouPose = stock.verrouiller(sourceId).orElseThrow(CollecteWeb::collecteEnCours)) {
-            StockActualites.SourceACollecter source = stock.source(sourceId)
-                    .orElseThrow(() -> new Introuvable("Source introuvable."));
-            return collecterSousVerrou(source);
-        }
+    private Rapport collecterReservee(UUID sourceId) {
+        return collecterSource(stock.source(sourceId).orElseThrow(() -> new Introuvable("Source introuvable.")));
     }
 
     private static RegleViolee collecteEnCours() {
         return new RegleViolee("COLLECTE_EN_COURS", "Une collecte de cette source est déjà en cours.");
     }
 
-    private Rapport collecterSousVerrou(StockActualites.SourceACollecter source) {
+    /**
+     * Récupère le contenu hors place, le lit sous une place d'analyse, puis l'enregistre sous le verrou de la source.
+     * Sans place d'analyse libre, la source retrouve la prochaine collecte qu'elle avait avant le report.
+     */
+    private Rapport collecterSource(StockActualites.SourceACollecter source) {
         UUID sourceId = source.id();
         return consignerEchecs(sourceId, "collecte", () -> {
-            stock.reporter(sourceId, frequence);
-            return integrerAvecSucces(sourceId, source, recuperateur.recuperer(URI.create(source.adresse())));
+            Instant prochaineCollecte = stock.prochaineCollecte(sourceId)
+                    .orElseThrow(() -> new Introuvable("Source introuvable."));
+            Instant reportee = stock.reporter(sourceId, frequence);
+            RecuperateurWeb.Contenu contenu = recuperateur.recuperer(URI.create(source.adresse()));
+            return enregistrerSousVerrou(sourceId, lireOuRetablir(source, contenu, prochaineCollecte, reportee));
         });
     }
 
-    /** Intègre le contenu et marque la collecte de la source réussie. */
-    private Rapport integrerAvecSucces(UUID sourceId, StockActualites.SourceACollecter source, RecuperateurWeb.Contenu contenu) {
-        int nouvelles = integrer(source, contenu);
+    private Lecture lireOuRetablir(StockActualites.SourceACollecter source, RecuperateurWeb.Contenu contenu,
+            Instant prochaineCollecte, Instant reportee) {
+        try {
+            return lireSousPlace(source.type(), contenu);
+        } catch (AnalysesOccupees occupees) {
+            stock.retablir(source.id(), prochaineCollecte, reportee);
+            throw occupees;
+        }
+    }
+
+    /** Enregistre un contenu lu ; l'instantané d'une page est relu sous le verrou de la source. */
+    private Rapport enregistrerSousVerrou(UUID sourceId, Lecture lecture) {
+        try (StockActualites.Verrou verrouPose = stock.verrouiller(sourceId).orElseThrow(CollecteWeb::collecteEnCours)) {
+            StockActualites.SourceACollecter source = stock.source(sourceId)
+                    .orElseThrow(() -> new Introuvable("Source introuvable."));
+            return integrerAvecSucces(sourceId, source, lecture);
+        }
+    }
+
+    /** Enregistre la lecture et marque la collecte de la source réussie. */
+    private Rapport integrerAvecSucces(UUID sourceId, StockActualites.SourceACollecter source, Lecture lecture) {
+        int nouvelles = enregistrer(source, lecture);
         stock.succes(sourceId, frequence);
         return new Rapport(sourceId, "ACTIVE", nouvelles, null);
     }
@@ -260,26 +303,48 @@ public class CollecteWeb {
         }
     }
 
-    /** Enregistre un contenu déjà récupéré. */
-    int integrer(StockActualites.SourceACollecter source, RecuperateurWeb.Contenu contenu) {
-        if (SourceWeb.FLUX.equals(source.type())) {
-            List<LecteurFlux.ElementFlux> elements = lecteurFlux.lire(contenu.octets()).elements();
-            return stock.integrerFlux(source, elements.size() > elementsMax ? elements.subList(0, elementsMax) : elements);
-        }
-        LecteurPage.Instantane instantane = lecteurPage.lire(contenu.octets(), contenu.typeContenu(),
-                contenu.adresseFinale().toString());
-        return stock.integrerPage(source, instantane) ? 1 : 0;
+    /** Contenu lu : titre, éléments d'un flux (au plus {@code elementsMax}) ou instantané d'une page. */
+    record Lecture(String titre, List<LecteurFlux.ElementFlux> elements, LecteurPage.Instantane instantane) {
     }
 
     /**
-     * Première collecte d'une source tout juste créée, avec le contenu lu pour la valider ; l'appelant
-     * tient une place d'analyse et le verrou de collecte de la source. Un échec laisse la source {@code EN_ERREUR} avec son
-     * motif, reprise par le planificateur après l'attente d'un échec.
+     * Lit un contenu reçu sous une place d'analyse (R-19) : la place ne couvre que cette lecture. Un flux illisible ou
+     * trop long, ou une page, lève {@link RecuperationRefusee}.
+     *
+     * @throws AnalysesOccupees si aucune place d'analyse ne se libère à temps
      */
-    Rapport premiereCollecte(UUID sourceId, RecuperateurWeb.Contenu contenu) {
+    Lecture lireSousPlace(String type, RecuperateurWeb.Contenu contenu) {
+        return places.occuper(() -> lire(type, contenu));
+    }
+
+    private Lecture lire(String type, RecuperateurWeb.Contenu contenu) {
+        if (SourceWeb.FLUX.equals(type)) {
+            LecteurFlux.Flux flux = lecteurFlux.lire(contenu.octets());
+            List<LecteurFlux.ElementFlux> elements = flux.elements();
+            return new Lecture(flux.titre(), elements.size() > elementsMax ? elements.subList(0, elementsMax) : elements, null);
+        }
+        LecteurPage.Instantane instantane = lecteurPage.lire(contenu.octets(), contenu.typeContenu(),
+                contenu.adresseFinale().toString());
+        return new Lecture(instantane.titre(), List.of(), instantane);
+    }
+
+    /** Enregistre une lecture ; renvoie le nombre de nouvelles actualités. */
+    private int enregistrer(StockActualites.SourceACollecter source, Lecture lecture) {
+        if (SourceWeb.FLUX.equals(source.type())) {
+            return stock.integrerFlux(source, lecture.elements());
+        }
+        return stock.integrerPage(source, lecture.instantane()) ? 1 : 0;
+    }
+
+    /**
+     * Première collecte d'une source tout juste créée, avec le contenu déjà lu pour la valider ; l'appelant tient le
+     * verrou de collecte de la source. Un échec laisse la source {@code EN_ERREUR} avec son motif, reprise par le
+     * planificateur après l'attente d'un échec.
+     */
+    Rapport premiereCollecte(UUID sourceId, Lecture lecture) {
         return consignerEchecs(sourceId, "première collecte", () -> {
             stock.reporter(sourceId, frequence);
-            return integrerAvecSucces(sourceId, stock.source(sourceId).orElseThrow(), contenu);
+            return integrerAvecSucces(sourceId, stock.source(sourceId).orElseThrow(), lecture);
         });
     }
 

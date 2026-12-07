@@ -48,6 +48,9 @@ import io.argos.signal.web.SourcesWeb;
  * la requête reçoit 429 ({@code LIMITE_DEBIT}) et le refus est journalisé. La demande d'un résumé IA
  * ({@code POST /actualites/{id}/resume-ia}), qui sollicite le modèle par la passerelle IA, partage cette
  * limite.
+ *
+ * <p>Un compte a au plus une demande d'ajout ou de collecte à la demande en cours : une seconde reçoit 409
+ * ({@code ANALYSE_EN_COURS}) aussitôt, sans requête sortante.
  */
 @Path("/api/v1/veille-web")
 @Tag(name = "Veille web")
@@ -101,9 +104,11 @@ public class VeilleWebResource {
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Source d'espace demandée par un membre non administrateur")
     @APIResponse(responseCode = "404", description = "Espace inconnu ou dont l'appelant n'est pas membre")
-    @APIResponse(responseCode = "409", description = "Limite de sources personnelles atteinte ou adresse déjà suivie")
+    @APIResponse(responseCode = "409", description = "Limite de sources personnelles atteinte, adresse déjà suivie ou"
+            + " demande de veille web du compte déjà en cours (code ANALYSE_EN_COURS, sans Retry-After)")
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte")
-    @APIResponse(responseCode = "503", description = "Aucune place d'analyse libre ; réessayer après le délai de Retry-After")
+    @APIResponse(responseCode = "503", description = "Aucune place d'analyse libre une fois le contenu reçu ; réessayer après"
+            + " le délai de Retry-After")
     public RestResponse<SourceWeb> creer(NouvelleSource corps) {
         Caller caller = access.authenticated();
         limiter(caller);
@@ -133,14 +138,16 @@ public class VeilleWebResource {
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Source d'espace et appelant non administrateur")
     @APIResponse(responseCode = "404", description = "Source inconnue ou invisible pour l'appelant")
-    @APIResponse(responseCode = "409", description = "Collecte de cette source déjà en cours")
+    @APIResponse(responseCode = "409", description = "Collecte de cette source déjà en cours (COLLECTE_EN_COURS) ou"
+            + " demande de veille web du compte déjà en cours (code ANALYSE_EN_COURS, sans Retry-After)")
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte")
-    @APIResponse(responseCode = "503", description = "Aucune place d'analyse libre ; réessayer après le délai de Retry-After")
+    @APIResponse(responseCode = "503", description = "Aucune place d'analyse libre une fois le contenu reçu ; réessayer après"
+            + " le délai de Retry-After")
     public CollecteWeb.Rapport collecter(@PathParam("id") UUID id) {
         Caller caller = access.authenticated();
         limiter(caller);
         SourceWeb source = sourceGeree(caller, id);
-        return collecte.collecter(source.id());
+        return collecte.collecter(source.id(), caller.accountId());
     }
 
     @DELETE
