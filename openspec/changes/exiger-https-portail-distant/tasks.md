@@ -29,7 +29,7 @@ Aucune migration Flyway, aucun ADR rédigé (D1 candidate).
 
 ## 4. Vérifications d'intégration
 
-- [ ] 4.1 Valider le changement — vérification : `openspec validate exiger-https-portail-distant --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur
+- [x] 4.1 Valider le changement — vérification : `openspec validate exiger-https-portail-distant --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 4.2 Jouer la recette R-7 depuis un second poste du réseau (puis par le VPN si disponible), en suivant le seul guide : connexion au portail en HTTPS aboutie, vue « Ma veille » affichée ; puis ouverture de l'adresse HTTP depuis ce poste : message d'adresse non sécurisée, aucune requête vers Keycloak (onglet réseau) — couvre ACC-11-S2, ACC-16-S1, AUD-QUA-38 — vérification : constat daté (poste, navigateur, adresses) consigné dans R-7 et sous « Preuves »
 
 ## Matrice de traçabilité
