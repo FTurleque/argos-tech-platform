@@ -117,6 +117,7 @@ io/argos/mcp/OutilsConsultationMcpTest.java
 io/argos/mcp/RechercheMcpTest.java
 io/argos/mcp/ReglementaireMcpTest.java
 io/argos/mcp/ResumeIaTronqueMcpTest.java
+io/argos/mcp/VerificationDependanceBorneeTest.java
 io/argos/observabilite/BaseInjoignableTest.java
 io/argos/observabilite/JournauxJsonTest.java
 io/argos/observabilite/MetriquesEtSanteTest.java

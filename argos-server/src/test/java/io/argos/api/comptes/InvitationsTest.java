@@ -3,11 +3,17 @@ package io.argos.api.comptes;
 import static io.argos.testsupport.Api.enTantQue;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
 
 import jakarta.inject.Inject;
 
@@ -32,8 +38,8 @@ class InvitationsTest {
         String invitation = Api.inviter("alice", atelier, "Erin@Argos.test", "LECTEUR");
 
         enTantQue("alice").when().get("/api/v1/espaces/" + atelier + "/invitations").then().statusCode(200)
-                .body("find { it.id == '" + invitation + "' }.etat", equalTo("EN_ATTENTE"))
-                .body("find { it.id == '" + invitation + "' }.email", equalTo("erin@argos.test"));
+                .body("items.find { it.id == '" + invitation + "' }.etat", equalTo("EN_ATTENTE"))
+                .body("items.find { it.id == '" + invitation + "' }.email", equalTo("erin@argos.test"));
         enTantQue("erin").when().get("/api/v1/invitations").then().statusCode(200).body("id", hasItem(invitation));
 
         enTantQue("erin").when().post("/api/v1/invitations/" + invitation + "/acceptation")
@@ -53,7 +59,7 @@ class InvitationsTest {
         enTantQue("erin").when().post("/api/v1/invitations/" + invitation + "/acceptation").then().statusCode(409)
                 .body("code", equalTo("INVITATION_INACTIVE"));
         enTantQue("alice").when().get("/api/v1/espaces/" + atelier + "/invitations").then().statusCode(200)
-                .body("find { it.id == '" + invitation + "' }.etat", equalTo("ACCEPTEE"));
+                .body("items.find { it.id == '" + invitation + "' }.etat", equalTo("ACCEPTEE"));
     }
 
     /** ACC-05-S2 : la révocation s'applique dès la requête suivante et retire le membre. */
@@ -101,5 +107,74 @@ class InvitationsTest {
         enTantQue("erin").when().post("/api/v1/invitations/" + invitation + "/acceptation").then().statusCode(409)
                 .body("code", equalTo("INVITATION_INACTIVE"));
         enTantQue("erin").when().get("/api/v1/espaces/" + atelier).then().statusCode(404);
+    }
+
+    /** Soixante invitations de tous états, de la plus ancienne à la plus récente, sur l'espace donné. */
+    private void soixanteInvitations(String espace, String administrateur) {
+        baseDeTest.exec("""
+                INSERT INTO invitation (id, espace_id, email, role, etat, invite_par, cree_le, expire_le)
+                SELECT gen_random_uuid(), ?, 'historique' || n || '@argos.test', 'LECTEUR',
+                       (ARRAY['EN_ATTENTE', 'ACCEPTEE', 'REVOQUEE'])[1 + n % 3], ?,
+                       now() - (100 - n) * interval '1 minute', now() + interval '10 days'
+                FROM generate_series(1, 60) n
+                """, UUID.fromString(espace), UUID.fromString(Api.idCompte(administrateur)));
+    }
+
+    /** PERF-07-S1 : 60 invitations rendues par pages de 50 puis 10, sans invitation commune. */
+    @Test
+    void perf07S1InvitationsParPages() {
+        String atelier = Api.creerEspace("alice", "Atelier historique");
+        soixanteInvitations(atelier, "alice");
+
+        List<String> premiere = enTantQue("alice").when().get("/api/v1/espaces/" + atelier + "/invitations").then().statusCode(200)
+                .body("items", hasSize(50)).body("page", equalTo(0)).body("size", equalTo(50)).body("total", equalTo(60))
+                .extract().path("items.id");
+        List<String> seconde = enTantQue("alice").queryParam("page", 1).when().get("/api/v1/espaces/" + atelier + "/invitations")
+                .then().statusCode(200).body("items", hasSize(10)).body("page", equalTo(1)).body("total", equalTo(60))
+                .extract().path("items.id");
+
+        Set<String> communes = new HashSet<>(premiere);
+        communes.retainAll(seconde);
+        assertTrue(communes.isEmpty(), "invitations communes aux deux pages : " + communes);
+        assertEquals(60, new HashSet<>(premiere).size() + new HashSet<>(seconde).size());
+    }
+
+    /** PERF-07-S2 : une taille non entière est refusée avec le code DONNEE_INVALIDE et l'attribut size. */
+    @Test
+    void perf07S2ParametreNonEntierRefuse() {
+        String atelier = Api.creerEspace("alice", "Atelier paramètres");
+
+        enTantQue("alice").queryParam("size", "abc").when().get("/api/v1/espaces/" + atelier + "/invitations").then().statusCode(400)
+                .body("code", equalTo("DONNEE_INVALIDE")).body("attribut", equalTo("size"));
+    }
+
+    /** PERF-07-S4 : la réponse est un objet {items, page, size, total} et non un tableau. */
+    @Test
+    void perf07S4ReponseAuFormatPage() {
+        String atelier = Api.creerEspace("alice", "Atelier format");
+        Api.inviter("alice", atelier, "format@argos.test", "LECTEUR");
+
+        enTantQue("alice").when().get("/api/v1/espaces/" + atelier + "/invitations").then().statusCode(200)
+                .body("items", hasSize(1)).body("total", equalTo(1)).body("size", equalTo(50));
+    }
+
+    /** PERF-07 : la lecture d'une page filtre sur espace_id par l'index invitation_espace_idx quand le planificateur le peut. */
+    @Test
+    void perf07PlanDeLaPageEmployantLIndexDeLEspace() throws java.sql.SQLException {
+        String atelier = Api.creerEspace("alice", "Atelier plan");
+        soixanteInvitations(atelier, "alice");
+
+        try (java.sql.Connection connexion = baseDeTest.connexionProprietaire();
+                java.sql.Statement instruction = connexion.createStatement()) {
+            instruction.execute("SET enable_seqscan = off");
+            StringBuilder plan = new StringBuilder();
+            try (java.sql.ResultSet lignes = instruction.executeQuery("EXPLAIN SELECT i.id FROM invitation i"
+                    + " WHERE i.espace_id = '" + atelier + "' ORDER BY i.cree_le, i.id LIMIT 50 OFFSET 0")) {
+                while (lignes.next()) {
+                    plan.append(lignes.getString(1)).append(' ');
+                }
+            }
+            assertTrue(plan.toString().contains("invitation_espace_idx"), plan.toString());
+        }
     }
 }
