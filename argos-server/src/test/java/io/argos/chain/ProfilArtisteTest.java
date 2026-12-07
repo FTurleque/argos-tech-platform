@@ -60,12 +60,10 @@ import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 import io.argos.ingestion.web.LecteurFlux;
-import io.argos.ingestion.web.RecuperateurWeb;
 import io.argos.ingestion.web.LecteurFlux.Flux;
 import io.argos.observabilite.BilanPassage;
 import io.argos.signal.analyse.PlacesAnalyse;
 import io.argos.signal.opportunite.CollecteOpportunites;
-import io.argos.signal.web.CollecteWeb;
 import io.argos.testsupport.Substitution;
 
 /**
@@ -98,13 +96,7 @@ class ProfilArtisteTest {
     Jdbc jdbc;
 
     @Inject
-    CollecteWeb collecteWeb;
-
-    @Inject
     PlacesAnalyse places;
-
-    @Inject
-    RecuperateurWeb recuperateur;
 
     private LocalDate aujourdhui;
 
@@ -519,35 +511,37 @@ class ProfilArtisteTest {
 
     // ------------------------------------------------------------------ place d'analyse partagée (R-19)
 
-    /** R-19 : une collecte d'opportunités n'est pas commencée tant qu'une analyse de la veille web n'est pas finie. */
+    /** R-19 : la lecture d'une collecte d'opportunités attend la place d'analyse tenue, sa récupération ne l'attend pas. */
     @Test
-    void r19CollecteDOpportunitesNonCommenceeTantQuUneAnalyseNEstPasFinie() throws Exception {
+    void r19CollecteDOpportunitesRecupereSansPlaceEtNeLitPasTantQueLaPlaceEstTenue() throws Exception {
         fluxVerifie("attente", "A");
-        Map<String, String> html = Map.of("Content-Type", "text/html; charset=utf-8");
-        StubServer.programmer("/veille", new Stub(200, "<html><body><p>Notes</p></body></html>", html));
-        UUID pageSuivie = UUID.fromString(Api.enTantQue("alice").contentType(ContentType.JSON)
-                .body(Map.of("portee", "PERSONNELLE", "type", "PAGE", "adresse", StubServer.base() + "/veille"))
-                .when().post("/api/v1/veille-web/sources").then().statusCode(201).extract().path("id"));
-        StubServer.programmer("/veille", Stub.retenue(200, "<html><body><p>Notes 2</p></body></html>", html));
-        int avant = StubServer.received("/veille").size();
-        // La réponse retenue doit rester attendue pendant tout le test, au-delà du délai de récupération des tests.
-        try (Substitution delai = Substitution.remplacer(recuperateur, "delai", Duration.ofSeconds(30))) {
-            CompletableFuture<CollecteWeb.Rapport> bloquee = CompletableFuture.supplyAsync(() -> collecteWeb.collecter(pageSuivie));
-            Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> StubServer.received("/veille").size() > avant);
+        CountDownLatch occupee = new CountDownLatch(1);
+        CountDownLatch liberer = new CountDownLatch(1);
+        CompletableFuture<Boolean> autreAnalyse = CompletableFuture.supplyAsync(() -> places.occuper(() -> {
+            occupee.countDown();
+            try {
+                return liberer.await(15, TimeUnit.SECONDS);
+            } catch (InterruptedException interruption) {
+                Thread.currentThread().interrupt();
+                return false;
+            }
+        }));
+        assertTrue(occupee.await(5, TimeUnit.SECONDS));
+        int avant = StubServer.received("/organisme/attente").size();
 
-            CompletableFuture<BilanPassage<CollecteOpportunites.Rapport>> opportunitesEnAttente =
-                    CompletableFuture.supplyAsync(() -> opportunites.collecter("artiste", Instant.now()));
+        CompletableFuture<BilanPassage<CollecteOpportunites.Rapport>> opportunitesEnAttente =
+                CompletableFuture.supplyAsync(() -> opportunites.collecter("artiste", Instant.now()));
 
-            Awaitility.await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5))
-                    .until(() -> StubServer.received("/organisme/attente").isEmpty());
-            StubServer.liberer();
-            bloquee.get(15, TimeUnit.SECONDS);
-            assertEquals(List.of("ACTIVE"), opportunitesEnAttente.get(15, TimeUnit.SECONDS).resultats().stream()
-                    .map(CollecteOpportunites.Rapport::etat).toList());
-        }
+        Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> StubServer.received("/organisme/attente").size() > avant);
+        Awaitility.await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5))
+                .until(() -> !opportunitesEnAttente.isDone());
+        liberer.countDown();
+        assertTrue(autreAnalyse.get(15, TimeUnit.SECONDS));
+        assertEquals(List.of("ACTIVE"), opportunitesEnAttente.get(15, TimeUnit.SECONDS).resultats().stream()
+                .map(CollecteOpportunites.Rapport::etat).toList());
     }
 
-    /** R-19 : sans place dans le délai d'attente, la source n'est pas collectée, son état reste inchangé. */
+    /** R-19 : sans place dans le délai d'attente après la récupération, la source n'est pas collectée, son état reste inchangé. */
     @Test
     void r19SourceSansPlaceNonCollecteeEtEtatInchange() throws Exception {
         String source = fluxVerifie("sans-place", "A");
@@ -579,7 +573,7 @@ class ProfilArtisteTest {
         }
 
         autreAnalyse.get(15, TimeUnit.SECONDS);
-        assertTrue(StubServer.received("/organisme/sans-place").isEmpty());
+        assertEquals(1, StubServer.received("/organisme/sans-place").size(), "contenu récupéré hors place, puis abandonné");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_profil WHERE id = ? AND etat = ?"
                 + " AND derniere_collecte_le IS NULL AND derniere_erreur IS NULL", UUID.fromString(source), etatAvant));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM opportunite"));

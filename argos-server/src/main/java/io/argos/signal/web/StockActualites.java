@@ -169,6 +169,13 @@ public class StockActualites {
                 Jdbc.parametres(Conversions.utc(horloge.instant().plus(frequence)), sourceId));
     }
 
+    /** Remet la source échue : sa collecte planifiée n'a pas pu enregistrer son contenu, faute de place d'analyse. */
+    @Transactional
+    public void remettre(UUID sourceId) {
+        jdbc.modifier("UPDATE source_web SET prochaine_collecte_le = ? WHERE id = ?",
+                Jdbc.parametres(Conversions.utc(horloge.instant()), sourceId));
+    }
+
     /** Sources dont la prochaine collecte est échue, les plus anciennes d'abord. */
     @Transactional
     public List<UUID> echues(int limite) {

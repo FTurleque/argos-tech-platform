@@ -14,8 +14,6 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import io.argos.ingestion.web.GardeAdresses;
-import io.argos.ingestion.web.LecteurFlux;
-import io.argos.ingestion.web.LecteurPage;
 import io.argos.ingestion.web.RecuperateurWeb;
 import io.argos.ingestion.web.RecuperationRefusee;
 import io.argos.commun.ContexteBase;
@@ -26,7 +24,7 @@ import io.argos.commun.Jdbc;
 import io.argos.commun.RegleViolee;
 import io.argos.commun.ContexteBase.Contexte;
 import io.argos.signal.analyse.AnalysesOccupees;
-import io.argos.signal.analyse.PlacesAnalyse;
+import io.argos.signal.analyse.DemandesParCompte;
 
 /**
  * Sources de veille web d'un espace ou personnelles (WEB-01, WEB-02, WEB-03, Q-3).
@@ -42,11 +40,13 @@ import io.argos.signal.analyse.PlacesAnalyse;
  * sinon. L'adresse est enregistrée sous sa forme canonique (schéma et hôte en minuscules, port par
  * défaut et fragment retirés) : deux écritures d'une même adresse ne contournent pas l'unicité.
  *
- * <p>La source est insérée puis sa première collecte intégrée sous son verrou de collecte, pris
- * avant l'insertion : le planificateur ne la collecte pas en même temps. La récupération, la lecture et la
- * première collecte occupent ensemble une place d'analyse (R-19). Si l'intégration échoue,
- * la source reste enregistrée à l'état {@code EN_ERREUR} avec son motif et le planificateur la
- * reprend après l'attente d'un échec.
+ * <p>Le contenu est récupéré hors de toute place d'analyse, puis lu sous une place d'analyse (R-19), une seule fois :
+ * la lecture sert à valider l'adresse, à nommer la source et à sa première collecte. La source est ensuite insérée puis
+ * sa première collecte enregistrée sous son verrou de collecte, pris avant l'insertion : le planificateur ne la
+ * collecte pas en même temps. Si l'enregistrement échoue, la source reste enregistrée à l'état {@code EN_ERREUR} avec
+ * son motif et le planificateur la reprend après l'attente d'un échec.
+ *
+ * <p>Un compte a au plus un ajout ou une collecte à la demande en cours ({@link DemandesParCompte}).
  */
 @ApplicationScoped
 public class SourcesWeb {
@@ -70,46 +70,42 @@ public class SourcesWeb {
     RecuperateurWeb recuperateur;
 
     @Inject
-    LecteurFlux lecteurFlux;
-
-    @Inject
-    LecteurPage lecteurPage;
-
-    @Inject
     CollecteWeb collecte;
 
     @Inject
     StockActualites stock;
 
     @Inject
-    PlacesAnalyse places;
+    DemandesParCompte demandes;
 
     @ConfigProperty(name = "argos.veille-web.sources-personnelles-max", defaultValue = "50")
     int sourcesPersonnellesMax;
 
-    /** Contenu récupéré pour valider une adresse, avec le titre qui y est lu. */
-    private record Lecture(RecuperateurWeb.Contenu contenu, String titre) {
-    }
-
     /**
      * Valide l'adresse et son contenu, enregistre la source puis intègre sa première collecte.
      *
-     * @throws AnalysesOccupees si aucune place d'analyse ne se libère à temps ; aucune requête n'est émise
+     * @throws RegleViolee {@code ANALYSE_EN_COURS} si le compte a déjà une demande de veille web en cours ; aucune
+     *         requête n'est émise
+     * @throws AnalysesOccupees si aucune place d'analyse ne se libère à temps après la récupération
      */
     public SourceWeb creer(Demande demande, UUID compteId) {
+        return demandes.admettre(compteId, () -> creerAdmise(demande, compteId));
+    }
+
+    private SourceWeb creerAdmise(Demande demande, UUID compteId) {
         Demande demandeValidee = valider(demande);
         if (SourceWeb.PERSONNELLE.equals(demandeValidee.portee())) {
             verifierLimite(compteId);
         }
         String adresse = sansRefus(compteId, () -> normaliser(demandeValidee.adresse()));
-        UUID id = places.occuper(() -> enregistrer(demandeValidee, adresse, compteId));
+        UUID id = enregistrer(demandeValidee, adresse, compteId);
         return trouver(id, compteId).orElseThrow();
     }
 
-    /** Récupère et lit le contenu de l'adresse, insère la source et intègre sa première collecte. */
+    /** Récupère le contenu de l'adresse hors place, le lit sous une place, insère la source et intègre sa première collecte. */
     private UUID enregistrer(Demande demande, String adresse, UUID compteId) {
-        Lecture lecture = sansRefus(compteId, () -> lire(demande.type(), adresse));
-        RecuperateurWeb.Contenu contenu = lecture.contenu();
+        RecuperateurWeb.Contenu contenu = sansRefus(compteId, () -> recuperateur.recuperer(adresse));
+        CollecteWeb.Lecture lecture = sansRefus(compteId, () -> collecte.lireSousPlace(demande.type(), contenu));
         String libelle = demande.libelle() != null ? demande.libelle()
                 : !lecture.titre().isBlank() ? lecture.titre() : contenu.adresseFinale().getHost();
         boolean personnelle = SourceWeb.PERSONNELLE.equals(demande.portee());
@@ -118,16 +114,9 @@ public class SourcesWeb {
         try (StockActualites.Verrou verrou = stock.verrouiller(id).orElseThrow(
                 () -> new IllegalStateException("verrou de la source " + id + " indisponible"))) {
             inserer(demande, compteId, personnelle, adresse, libelle, id, espace);
-            collecte.premiereCollecte(id, contenu);
+            collecte.premiereCollecte(id, lecture);
         }
         return id;
-    }
-
-    private Lecture lire(String type, String adresse) {
-        RecuperateurWeb.Contenu contenu = recuperateur.recuperer(adresse);
-        String titre = SourceWeb.FLUX.equals(type) ? lecteurFlux.lire(contenu.octets()).titre()
-                : lecteurPage.lire(contenu.octets(), contenu.typeContenu(), contenu.adresseFinale().toString()).titre();
-        return new Lecture(contenu, titre);
     }
 
     /** Exécute une étape de la validation ; un refus de récupération ou de lecture devient une donnée invalide. */

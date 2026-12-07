@@ -6,8 +6,6 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.net.URI;
-import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -28,8 +26,7 @@ import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import io.argos.ingestion.web.RecuperateurWeb;
-import io.argos.ingestion.web.RecuperationRefusee;
+import io.argos.ingestion.web.LecteurFlux;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
@@ -107,7 +104,7 @@ class CollecteWebTest {
 
         int requetes = StubServer.received("/course").size();
         CompletableFuture<CollecteWeb.Rapport> premiere = CompletableFuture.supplyAsync(() -> collecte.collecter(id));
-        // La requête vers la page est émise sous le verrou : sa réception prouve que le verrou est pris.
+        // La requête vers la page est émise par la collecte réservée : sa réception prouve que la collecte est en cours.
         Awaitility.await().atMost(ATTENTE_MAX).until(() -> StubServer.received("/course").size() > requetes);
 
         RegleViolee refus = assertThrows(RegleViolee.class, () -> collecte.collecter(id));
@@ -198,7 +195,11 @@ class CollecteWebTest {
 
     // ------------------------------------------------------------------ première collecte
 
-    /** Une première collecte qui échoue après l'insertion laisse la source EN_ERREUR, motif générique. */
+    /**
+     * Une première collecte qui échoue à l'enregistrement, après l'insertion, laisse la source EN_ERREUR avec le motif
+     * générique. Un titre porteur du caractère nul est refusé par la base : la panne d'accès aux données est celle de
+     * l'enregistrement.
+     */
     @Test
     void premiereCollecteEnEchecLaisseLaSourceEnErreur() {
         UUID alice = Api.compte("alice");
@@ -207,19 +208,19 @@ class CollecteWebTest {
                 INSERT INTO source_web (id, portee, proprietaire_id, type, adresse, libelle, cree_par)
                 VALUES ('%1$s', 'PERSONNELLE', '%2$s', 'FLUX', 'https://exemple.test/flux', 'Flux', '%2$s')
                 """.formatted(id, alice));
-        RecuperateurWeb.Contenu pasUnFlux = new RecuperateurWeb.Contenu(URI.create("https://exemple.test/flux"),
-                "text/html", "<html><body>pas un flux</body></html>".getBytes(StandardCharsets.UTF_8));
+        CollecteWeb.Lecture illisibleParLaBase = new CollecteWeb.Lecture("Flux", List.of(new LecteurFlux.ElementFlux(
+                "urn:1", "titre nul", "https://exemple.test/1", "texte", Instant.parse("2026-11-24T08:00:00Z"))), null);
 
         CollecteWeb.Rapport rapport;
         try (StockActualites.Verrou verrou = stock.verrouiller(id).orElseThrow()) {
-            rapport = collecte.premiereCollecte(id, pasUnFlux);
+            rapport = collecte.premiereCollecte(id, illisibleParLaBase);
         }
 
         assertEquals("EN_ERREUR", rapport.etat());
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ? AND etat = 'EN_ERREUR'"
                 + " AND echecs_consecutifs = 1 AND derniere_erreur = ?"
                 + " AND prochaine_collecte_le = derniere_collecte_le + interval '1 hour'",
-                id, RecuperationRefusee.Motif.FLUX_INVALIDE.name() + " : " + RecuperationRefusee.Motif.FLUX_INVALIDE.message()));
+                id, "ERREUR_INTERNE : la collecte a été interrompue."));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM actualite"));
     }
 
