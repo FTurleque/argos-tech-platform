@@ -74,10 +74,10 @@ Source : documentation MusicBrainz (limitation de débit) ; ENT-10. Statut : [PR
 - **THEN** la collecte attend, reprend à l'entité interrompue et n'en saute aucune
 
 ### Requirement: ENT-18 Rubrique Parutions et presse musicale
-Le profil `culture` DOIT (MUST) comporter une rubrique « Parutions » où « Ma veille » restitue les parutions retenues par les artistes et labels suivis, chacune avec la mention de MusicBrainz, et les médias musicaux DOIVENT (MUST) être lus par flux RSS seulement, selon ENT-08 et ENT-09.
-Source : PRF-16 ; décision DE-3 du 2026-11-29 ; ENT-08. Statut : [PROPOSITION].
+Le profil `culture` DOIT (MUST) comporter une rubrique « Parutions » où la page « Actualités » (PRF-20) restitue, dans le thème « Musique », les parutions retenues par les artistes et labels suivis, chacune avec la mention de MusicBrainz, et les médias musicaux DOIVENT (MUST) être lus par flux RSS seulement, selon ENT-08 et ENT-09.
+Source : PRF-16 ; décision DE-3 du 2026-11-29 ; ENT-08 ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [PROPOSITION].
 
 #### Scenario: ENT-18-S1 Rubrique ajoutée
 - **GIVEN** `bea`, de profil `culture`, qui suit un artiste
-- **WHEN** elle ouvre « Ma veille »
+- **WHEN** elle ouvre « Actualités »
 - **THEN** la rubrique « Parutions » figure avec « Actualités », « Sorties » et « Disponibilités »

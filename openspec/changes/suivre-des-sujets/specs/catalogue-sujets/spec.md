@@ -138,7 +138,7 @@ Source : étude du 2026-11-29. Statut : [PROPOSITION].
 - **GIVEN** `bea` qui suit `kotlin`, puis une version d'Argos dont le catalogue ne contient plus `kotlin`
 - **WHEN** `bea` consulte ses abonnements
 - **THEN** l'abonnement au filtre `SUJET=kotlin` est listé comme portant sur un sujet retiré
-- **AND** « Ma veille » ne contient aucun élément issu de ce sujet
+- **AND** ni « Ma veille » ni « Actualités » ne contiennent d'élément issu de ce sujet
 
 ### Requirement: SUJ-09 Règle de sélection d'une source partagée
 Une fiche dont une source alimente d'autres sujets ou publie sur plusieurs produits DOIT (MUST) déclarer une règle de sélection et des exemples pertinents et hors sujet ; le système NE DOIT PAS (MUST NOT) rattacher au sujet une publication que la règle écarte, et le contrôle du catalogue DOIT (MUST) échouer sur un exemple mal classé.
@@ -172,7 +172,7 @@ Source : décision D-7 du porteur du projet, 2026-11-29 (catalogue fourni, « Pa
 - **THEN** il échoue en nommant la fiche et l'exemple
 
 ### Requirement: SUJ-10 Un élément, plusieurs motifs
-Le système DOIT (MUST) restituer une seule fois, dans « Ma veille » et dans le fil des abonnements, un élément retenu par plusieurs sujets ou abonnements de l'utilisateur, avec la liste de tous les sujets qui l'ont retenu.
+Le système DOIT (MUST) restituer une seule fois, dans la page où il paraît (« Ma veille » ou « Actualités », PRF-21) et dans le fil des abonnements, un élément retenu par plusieurs sujets ou abonnements de l'utilisateur, avec la liste de tous les sujets qui l'ont retenu.
 Source : décision D-7 du porteur du projet, 2026-11-29 (catalogue fourni : « conserver un seul élément et indiquer les sujets correspondants »). Statut : [PROPOSITION].
 
 #### Scenario: SUJ-10-S1 Deux sujets pour une même publication
