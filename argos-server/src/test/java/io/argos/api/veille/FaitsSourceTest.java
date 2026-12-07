@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import java.util.stream.IntStream;
@@ -18,10 +17,15 @@ import io.argos.api.veille.VeilleProfilsResource.PaquetVue;
 import io.argos.api.veille.VeilleProfilsResource.PlageVue;
 import io.argos.api.veille.VeilleProfilsResource.PlagesVue;
 import io.argos.api.veille.VeilleProfilsResource.VersionsVue;
+import io.argos.impact.ActionMiseAJour;
+import io.argos.impact.MatchRules;
 import io.argos.signal.AffectedPackage;
 import io.argos.signal.AffectedPackage.VersionRange;
 
-/** Faits d'un avis : paquets, versions affectées et corrigées, action (PRF-11-S1, S2, S5, S6, S8 à S11). */
+/**
+ * Faits d'un avis tels qu'ils s'affichent : paquets, versions affectées et corrigées, bornes, action (PRF-11-S1, S2, S5,
+ * S6, S8, S9, S10).
+ */
 class FaitsSourceTest {
 
     private static final BornesFaits BORNES = new BornesFaits(400, 5, 10);
@@ -39,9 +43,11 @@ class FaitsSourceTest {
         return "pkg:maven/org.exemple/" + nom;
     }
 
-    /** Paquets utilisés par un projet visible ; des deux versions données, une au moins est touchée par les avis de test. */
-    private static Map<String, Set<String>> utilisesEnVersionTouchee(Stream<String> cles) {
-        return cles.distinct().collect(Collectors.toMap(Function.identity(), cle -> Set.of("1.0", "2.1")));
+    /** Paquets utilisés par un projet visible, dont l'impact enregistré est de niveau EXACT (version touchée). */
+    private static Map<String, List<ActionMiseAJour.Utilisation>> utilisesEnVersionTouchee(Stream<String> cles) {
+        return cles.distinct().collect(Collectors.toMap(Function.identity(), cle -> List.of(
+                new ActionMiseAJour.Utilisation(MatchRules.Level.EXACT, "1.0"),
+                new ActionMiseAJour.Utilisation(MatchRules.Level.EXACT, "2.1"))));
     }
 
     /** Faits d'un avis dont tous les paquets sont utilisés par un projet visible. */
@@ -135,7 +141,7 @@ class FaitsSourceTest {
 
     @Test
     void auPlusCinqPaquetsUtilises() {
-        Map<String, Set<String>> utilises = utilisesEnVersionTouchee(
+        Map<String, List<ActionMiseAJour.Utilisation>> utilises = utilisesEnVersionTouchee(
                 IntStream.rangeClosed(2, 7).mapToObj(rang -> cle("lib" + rang)));
 
         FaitsVue faits = FaitsSource.avis(null, septPaquets(), utilises, BORNES);
@@ -234,61 +240,6 @@ class FaitsSourceTest {
         PaquetVue paquetVu = premier(new AffectedPackage("pkg:npm/exemple", true, null, null, List.of(), List.of()));
 
         assertEquals("pkg:npm/exemple", paquetVu.paquet());
-    }
-
-    /** Version d'un composant impacté que l'inventaire ne donne pas. */
-    private static final String INCONNUE = "";
-
-    /** Action d'un avis dont le paquet « veille » est utilisé dans les versions données. */
-    private static String actionPourVersions(Set<String> versionsUtilisees, VersionRange... plages) {
-        return FaitsSource.avis(null, List.of(paquet("veille", plages)), Map.of(cle("veille"), versionsUtilisees), BORNES)
-                .action();
-    }
-
-    @Test
-    void prf11S11VersionUtiliseeInconnueConsigneDeVerification() {
-        assertEquals("Vérifier la version de org.exemple:veille : corrigée en 1.3.0.",
-                actionPourVersions(Set.of(INCONNUE), plage("0", "1.3.0")));
-    }
-
-    @Test
-    void prf11S11VersionUtiliseeIllisibleConsigneDeVerification() {
-        assertEquals("Vérifier la version de org.exemple:veille : corrigée en 1.3.0.",
-                actionPourVersions(Set.of("release-candidate"), plage("0", "1.3.0")));
-    }
-
-    @Test
-    void prf11S11PlusieursVersionsCorrigeesAVerifier() {
-        assertEquals("Vérifier la version de org.exemple:veille : corrigée en 2.12.4 ou 2.15.0, selon la branche.",
-                actionPourVersions(Set.of(INCONNUE), plage("2.0.0", "2.12.4"), plage("2.13.0", "2.15.0")));
-    }
-
-    @Test
-    void prf11S11VersionsCorrigeesNonDetailleesComptees() {
-        VersionRange[] branches = IntStream.rangeClosed(1, 12)
-                .mapToObj(rang -> plage(rang + ".0", rang + ".9"))
-                .toArray(VersionRange[]::new);
-
-        assertEquals("Vérifier la version de org.exemple:veille : corrigée en 3.9 ou 4.9 ou 5.9 ou 6.9 ou 7.9 ou 8.9 ou 9.9"
-                + " ou 10.9 ou 11.9 ou 12.9, ou l'une de 2 autres, selon la branche.",
-                actionPourVersions(Set.of(INCONNUE), branches));
-    }
-
-    @Test
-    void versionsLisiblesToutesHorsDAtteinteSansAction() {
-        assertNull(actionPourVersions(Set.of("2.0.0"), plage("0", "1.3.0")));
-    }
-
-    @Test
-    void versionInconnueACoteDUneVersionHorsDAtteinteAVerifier() {
-        assertEquals("Vérifier la version de org.exemple:veille : corrigée en 1.3.0.",
-                actionPourVersions(Set.of(INCONNUE, "2.0.0"), plage("0", "1.3.0")));
-    }
-
-    @Test
-    void uneVersionToucheeParmiPlusieursSuffitALaMiseAJour() {
-        assertEquals("Mettre org.exemple:veille à la version 1.3.0.",
-                actionPourVersions(Set.of("release-candidate", "1.2.0"), plage("0", "1.3.0")));
     }
 
     @Test

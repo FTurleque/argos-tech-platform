@@ -20,10 +20,10 @@ import io.quarkus.scheduler.Scheduled;
 
 import io.argos.commun.ErreurBase;
 import io.argos.execution.DelaiCroissant;
-import io.argos.execution.JaugesFile;
-import io.argos.execution.SignalEnAttente;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
+import io.argos.signal.JaugesFile;
+import io.argos.signal.SignalEnAttente;
 
 /**
  * Corrélation différée des signaux enregistrés ou modifiés (COR-14, ADR-0039, ADR-0031) : la synchronisation n'attend

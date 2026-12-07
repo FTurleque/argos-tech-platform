@@ -4,7 +4,6 @@ import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,6 +31,7 @@ import io.argos.catalog.profil.Rubrique;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
+import io.argos.impact.ActionMiseAJour;
 import io.argos.impact.AvisImpactants;
 import io.argos.impact.ImpactQueries;
 import io.argos.regintel.FicheAnalyse;
@@ -254,18 +254,19 @@ class CompositionVeille {
         return new ElementVue(element.type(), element.id(), signal.source(), signal.externalId(), signal.title(), null,
                 signal.severity(), element.date(), null, null, element.profils(), element.rubriques(),
                 element.gardeFous(), null, projets, element.abonnements(), null, null,
-                FaitsSource.avis(texteReduit, signal.affected(), versionsUtilisees(impactsDeLAvis), bornes));
+                FaitsSource.avis(texteReduit, signal.affected(), utilisations(impactsDeLAvis), bornes));
     }
 
-    /** Paquets des composants impactés, chacun avec les versions de ces composants ; une version inconnue y est vide. */
-    private static Map<String, Set<String>> versionsUtilisees(List<ImpactQueries.ImpactView> impactsDeLAvis) {
-        Map<String, Set<String>> versions = new HashMap<>();
+    /** Paquets des composants impactés, chacun avec le niveau et la version de ces impacts ; une version inconnue y est vide. */
+    private static Map<String, List<ActionMiseAJour.Utilisation>> utilisations(
+            List<ImpactQueries.ImpactView> impactsDeLAvis) {
+        Map<String, List<ActionMiseAJour.Utilisation>> parPaquet = new HashMap<>();
         for (ImpactQueries.ImpactView impact : impactsDeLAvis) {
-            PackageKey.parse(impact.componentPurl()).map(PackageKey.Purl::key).ifPresent(cle -> versions
-                    .computeIfAbsent(cle, absente -> new HashSet<>())
-                    .add(Objects.toString(impact.componentVersion(), "")));
+            PackageKey.parse(impact.componentPurl()).map(PackageKey.Purl::key).ifPresent(cle -> parPaquet
+                    .computeIfAbsent(cle, absente -> new ArrayList<>())
+                    .add(new ActionMiseAJour.Utilisation(impact.level(), Objects.toString(impact.componentVersion(), ""))));
         }
-        return versions;
+        return parPaquet;
     }
 
     /**
