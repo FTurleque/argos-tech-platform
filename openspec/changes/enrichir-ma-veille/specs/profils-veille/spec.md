@@ -70,18 +70,18 @@ Source : demande du porteur (2026-12-03) ; ADR-0013 ; bornes et conditions de l'
 - **THEN** l'action demande de vérifier la version de ce paquet et donne la version corrigée
 - **AND** aucune consigne de mise à jour n'est donnée pour ce paquet
 
-### Requirement: PRF-12 Actualités dans « Ma veille »
-Le système DOIT (MUST) inclure dans « Ma veille » les actualités des sources web que l'utilisateur suit : ses sources personnelles et celles des espaces dont il est membre. Une actualité reçue de plusieurs sources paraît une fois, en les citant (WEB-05), et compte dans le total exact (PRF-10).
-Source : demande du porteur (2026-12-03) ; WEB-01-S1 ; PRF-02 ; PRF-10. Statut : [PROPOSITION].
+### Requirement: PRF-12 Actualités des sources web suivies
+Le système DOIT (MUST) inclure dans la page « Actualités » (PRF-20), et non dans « Ma veille », les actualités des sources web que l'utilisateur suit : ses sources personnelles et celles des espaces dont il est membre. Une actualité reçue de plusieurs sources paraît une fois, en les citant (WEB-05), et compte dans le total exact (PRF-10).
+Source : demande du porteur (2026-12-03) ; WEB-01-S1 ; PRF-02 ; PRF-10 ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [PROPOSITION].
 
 #### Scenario: PRF-12-S1 Source suivie
 - **GIVEN** un utilisateur qui suit un flux personnel ayant publié un article
-- **WHEN** il consulte « Ma veille »
+- **WHEN** il consulte « Actualités »
 - **THEN** l'article paraît comme actualité, avec sa source, sa date et son lien
 
 #### Scenario: PRF-12-S2 Source d'autrui
 - **GIVEN** un article reçu seulement par la source personnelle d'un autre compte
-- **WHEN** l'utilisateur consulte « Ma veille »
+- **WHEN** l'utilisateur consulte « Actualités »
 - **THEN** l'article n'est ni affiché ni compté
 
 #### Scenario: PRF-12-S3 Même article par deux sources
@@ -89,13 +89,13 @@ Source : demande du porteur (2026-12-03) ; WEB-01-S1 ; PRF-02 ; PRF-10. Statut :
 - **THEN** il paraît une seule fois et cite les deux sources
 
 ### Requirement: PRF-13 Présentation par thèmes
-Le système DOIT (MUST) présenter par défaut « Ma veille » en pages par thème, avec un menu donnant le nombre d'éléments de chacun. Un avis relève du thème « Sécurité », une fiche réglementaire du thème « Réglementaire », une actualité du thème de sa source, ou « Sans thème ». Chaque thème est paginé au format commun, par date décroissante.
-Source : demande du porteur (2026-12-03) ; PRF-09. Statut : [PROPOSITION].
+Le système DOIT (MUST) présenter la page « Actualités » (PRF-20) en pages par thème, avec un sous-menu donnant le nombre d'éléments de chacun. Une actualité relève du thème de sa source, ou « Sans thème » ; les sorties, disponibilités et parutions relèvent des thèmes « Cinéma et séries » et « Musique », les baromètres du thème « Emploi ». Chaque thème est paginé au format commun, par date décroissante.
+Source : demande du porteur (2026-12-03) ; PRF-09 ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [PROPOSITION].
 
 #### Scenario: PRF-13-S1 Menu des thèmes
-- **GIVEN** une veille avec des avis et des actualités de sources rangées dans « IA » et « Java »
-- **WHEN** l'utilisateur ouvre « Ma veille »
-- **THEN** le menu propose « Sécurité », « IA » et « Java » avec leurs totaux
+- **GIVEN** des actualités de sources rangées dans « IA » et « Java »
+- **WHEN** l'utilisateur ouvre le sous-menu « Actualités »
+- **THEN** il propose « IA » et « Java » avec leurs totaux
 - **AND** choisir « IA » n'affiche que les actualités de ce thème
 
 #### Scenario: PRF-13-S2 Thème vide ou disparu
@@ -112,9 +112,9 @@ Le système DOIT (MUST) permettre de présenter « Ma veille » mêlée par prio
 Source : demande et décision du porteur (2026-12-03) ; AFF-03. Statut : [PROPOSITION].
 
 #### Scenario: PRF-14-S1 Ordre de priorité
-- **GIVEN** une actualité du jour, une fiche réglementaire et un avis critique ancien qui impacte un projet visible
+- **GIVEN** une nouvelle version du jour, une fiche réglementaire et un avis critique ancien qui impacte un projet visible
 - **WHEN** l'utilisateur consulte sa veille par priorité
-- **THEN** l'avis précède la fiche, qui précède l'actualité
+- **THEN** l'avis précède la fiche, qui précède la nouvelle version
 
 #### Scenario: PRF-14-S2 Pages stables
 - **GIVEN** une veille de plus d'une page

@@ -8,7 +8,7 @@
 
 - Chaque élément de « Ma veille » porte les faits de sa source : extrait, paquets et versions touchés, version corrigée et geste à faire pour un avis.
 - Au choix de l'utilisateur, un résumé en français produit par l'IA s'ajoute aux faits.
-- Les actualités des sources web suivies entrent dans « Ma veille ».
+- Les actualités des sources web suivies paraissent dans la page « Actualités », séparée de « Ma veille » depuis la décision du porteur du 2026-12-07 (changement [`regrouper-navigation-et-actualites`](/openspec/changes/regrouper-navigation-et-actualites/proposal.md)).
 - L'utilisateur range chaque source web suivie dans un thème qu'il nomme.
 - Deux présentations au choix : des pages par thème avec un menu (défaut), ou toutes les natures mêlées par priorité, page après page.
 - La mise en page `gazette` adopte une composition de journal ; le bandeau d'avis de recherche reste réservé aux failles.
@@ -22,7 +22,7 @@ Non applicable — les capacités existantes portent ces comportements.
 
 ### Modified Capabilities — Capacités modifiées
 
-- `profils-veille` : ajoute PRF-11 (faits d'un élément), PRF-12 (actualités dans la veille), PRF-13 (présentation par thèmes), PRF-14 (présentation par priorité).
+- `profils-veille` : ajoute PRF-11 (faits d'un élément), PRF-12 (actualités des sources web, servies dans « Actualités »), PRF-13 (présentation de « Actualités » par thèmes), PRF-14 (présentation par priorité).
 - `veille-rss-web` : ajoute WEB-08 (thème d'une source).
 - `passerelle-ia` : ajoute IAG-06 (résumé en français d'un élément de veille).
 - `affichage-personnalise` : ajoute AFF-06 (décor propre à la nature) et AFF-07 (composition de la gazette).
@@ -64,7 +64,7 @@ Non applicable — les capacités existantes portent ces comportements.
 
 ## Écarts constatés
 
-- `veille-rss-web` WEB-01-S1 attend que les articles d'une source apparaissent dans la veille comme actualités ; « Ma veille » n'en compose aucun. PRF-12 comble l'écart.
+- `veille-rss-web` WEB-01-S1 attend que les articles d'une source apparaissent dans la veille comme actualités ; aucune vue ne les montre. PRF-12 comble l'écart, dans la page « Actualités ».
 - La décision du 2026-11-29 (Q-2 de `typer-contrat-ihm-openapi`) tient `/api/v1/veille-web` hors de l'IHM. La demande du 2026-12-03 la remplace pour l'affichage des actualités et le rangement des sources.
 
 ## Impact
