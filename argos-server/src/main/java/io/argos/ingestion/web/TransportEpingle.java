@@ -1,6 +1,5 @@
 package io.argos.ingestion.web;
 
-import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
@@ -18,6 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 
 import org.jboss.logging.Logger;
 
+import io.netty.buffer.ByteBufInputStream;
 import io.vertx.core.AsyncResult;
 import io.vertx.core.Vertx;
 import io.vertx.core.buffer.Buffer;
@@ -239,7 +239,10 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
         return new IOException("échec de la requête vers " + hote + " : " + bornee.getMessage(), bornee);
     }
 
-    /** Accumule le corps jusqu'à {@code tailleMax + 1} octets, puis rend la réponse. */
+    /**
+     * Accumule le corps jusqu'à {@code tailleMax + 1} octets, puis rend la réponse. Le corps est rendu en flux sur le
+     * tampon reçu, sans copie ; la réponse est marquée tronquée quand le corps dépasse la taille maximale.
+     */
     private void lireCorps(HttpClientResponse reponse, HttpClientRequest requete,
             CompletableFuture<RecuperateurWeb.Reponse> resultat) {
         long plafond = Math.min(Integer.MAX_VALUE, tailleMax + 1);
@@ -248,7 +251,7 @@ final class TransportEpingle implements RecuperateurWeb.Transport, AutoCloseable
                 Optional.ofNullable(reponse.getHeader(HttpHeaders.LOCATION)),
                 Optional.ofNullable(reponse.getHeader(HttpHeaders.CONTENT_TYPE)),
                 String.join(", ", reponse.headers().getAll(HttpHeaders.CONTENT_ENCODING)),
-                new ByteArrayInputStream(corps.getBytes())));
+                new ByteBufInputStream(corps.getByteBuf()), corps.length() > tailleMax));
         reponse.exceptionHandler(resultat::completeExceptionally);
         reponse.handler(morceau -> {
             if (resultat.isDone()) {
