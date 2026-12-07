@@ -170,3 +170,30 @@ describe('RechercheView : vue quittée avant l’issue d’une suppression', () 
     expect(appelsVers(appels, 'GET', '/api/v1/vues')).toHaveLength(1)
   })
 })
+
+describe('RechercheView : pagination des résultats', () => {
+  test('« Page précédente » reste focalisable à la page 1 : aria-disabled, jamais disabled, clic sans effet', async () => {
+    const element = (rang: number) => ({
+      type: 'AVIS_SECURITE', id: `0000000${rang}-0000-4000-8000-000000000000`, source: 'OSV', identifiant: `CVE-2026-000${rang}`,
+      titre: `Avis ${rang}`, extrait: null, gravite: null, date: null, lien: null, pertinence: 1, projets: [],
+    })
+    const appels = simulerApi({
+      'GET /api/v1/vues': { corps: [] },
+      'GET /api/v1/recherche': { corps: { elements: [element(1), element(2)], page: 0, taille: 20, total: 45, message: null } },
+    })
+    const { wrapper } = await monter('/recherche')
+    await wrapper.get('#recherche-texte').setValue('avis')
+    await wrapper.get('form[role="search"]').trigger('submit')
+    await attendre()
+
+    const precedente = wrapper.get('nav[aria-label="Pagination des résultats"] [data-page="precedente"]')
+    expect(precedente.attributes('aria-disabled')).toBe('true')
+    expect(precedente.attributes('disabled')).toBeUndefined()
+    expect(wrapper.get('[data-champ="position-resultats"]').text()).toBe('Page 1 sur 3')
+    const avant = appelsVers(appels, 'GET', '/api/v1/recherche').length
+    await precedente.trigger('click')
+    await attendre()
+    expect(appelsVers(appels, 'GET', '/api/v1/recherche')).toHaveLength(avant)
+    expect(wrapper.get('nav[aria-label="Pagination des résultats"] [data-page="suivante"]').attributes('aria-disabled')).toBeUndefined()
+  })
+})

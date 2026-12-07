@@ -11,6 +11,7 @@ import {
   STATUT_REQUETE_INVALIDE,
   STATUT_TROP_DE_DEMANDES,
 } from './statuts-http.ts'
+import { nombrePages } from './pagination.ts'
 
 /** Mots et filtres d'une recherche (schéma OpenAPI `CriteresRecherche`) ; attribut absent : filtre absent. */
 export interface CriteresRecherche {
@@ -170,12 +171,6 @@ export function libelleType(code: string): string {
 export function libelleGravite(code: string | null | undefined): string {
   if (!code) return 'non précisée'
   return GRAVITES.find((gravite) => gravite.code === code)?.libelle ?? code
-}
-
-/** Nombre de pages d'un total de résultats. */
-export function nombrePages(total: number, taille: number): number {
-  if (!(total > 0) || !(taille > 0)) return 0
-  return Math.ceil(total / taille)
 }
 
 /** Nombre de résultats en toutes lettres ; un total plafonné vaut « plus de » ce total. */
