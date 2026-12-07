@@ -7415,13 +7415,13 @@
             "description" : "Espace inconnu ou dont l'appelant n'est pas membre"
           },
           "409" : {
-            "description" : "Limite de sources personnelles atteinte ou adresse déjà suivie"
+            "description" : "Limite de sources personnelles atteinte, adresse déjà suivie ou demande de veille web du compte déjà en cours (code ANALYSE_EN_COURS, sans Retry-After)"
           },
           "429" : {
             "description" : "Limite de débit du compte atteinte"
           },
           "503" : {
-            "description" : "Aucune place d'analyse libre ; réessayer après le délai de Retry-After"
+            "description" : "Aucune place d'analyse libre une fois le contenu reçu ; réessayer après le délai de Retry-After"
           }
         },
         "summary" : "Ajoute un flux RSS/Atom ou une page surveillée, personnel ou d'un espace (administrateur)",
@@ -7487,13 +7487,13 @@
             "description" : "Source inconnue ou invisible pour l'appelant"
           },
           "409" : {
-            "description" : "Collecte de cette source déjà en cours"
+            "description" : "Collecte de cette source déjà en cours (COLLECTE_EN_COURS) ou demande de veille web du compte déjà en cours (code ANALYSE_EN_COURS, sans Retry-After)"
           },
           "429" : {
             "description" : "Limite de débit du compte atteinte"
           },
           "503" : {
-            "description" : "Aucune place d'analyse libre ; réessayer après le délai de Retry-After"
+            "description" : "Aucune place d'analyse libre une fois le contenu reçu ; réessayer après le délai de Retry-After"
           }
         },
         "summary" : "Collecte immédiatement une source (propriétaire ou administrateur de l'espace)",

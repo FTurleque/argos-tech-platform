@@ -128,6 +128,7 @@ io/argos/regintel/CollecteReglementaireTest.java
 io/argos/releaseradar/CalendrierCyclesDeVieTest.java
 io/argos/signal/ConservationVersionsAvisTest.java
 io/argos/signal/TexteReduitEnregistreTest.java
+io/argos/signal/web/CapaciteAnalyseParCompteTest.java
 io/argos/signal/web/CollecteSimultaneeTest.java
 io/argos/signal/web/CollecteWebTest.java
 io/argos/testsupport/NettoyageBaseTest.java

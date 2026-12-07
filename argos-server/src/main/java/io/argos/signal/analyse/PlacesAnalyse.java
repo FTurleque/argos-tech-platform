@@ -12,13 +12,14 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
  * Places d'analyse des contenus web (R-19) : le tas du serveur ne tient pas plusieurs analyses de contenus
- * volumineux à la fois. Un travail qui récupère, lit et enregistre un contenu web occupe une place du début à la
- * fin ; {@code argos.veille-web.analyses-simultanees-max} places (une par défaut) sont communes à l'ajout d'une
- * source, à la collecte de la veille web et à la collecte des sources d'un profil. Les demandes sont servies dans
- * leur ordre d'arrivée ; au-delà de {@code argos.veille-web.analyses-attente-max} sans place, le travail n'est pas
- * commencé et {@link AnalysesOccupees} est levée.
+ * volumineux à la fois. Seule l'analyse d'un contenu déjà reçu (lecture du flux ou de la page) occupe une place, du
+ * début à la fin de la lecture ; la récupération du contenu et son enregistrement n'en occupent pas.
+ * {@code argos.veille-web.analyses-simultanees-max} places (une par défaut) sont communes à l'ajout d'une source, à la
+ * collecte de la veille web et à la collecte des sources d'un profil. Les demandes sont servies dans leur ordre
+ * d'arrivée ; au-delà de {@code argos.veille-web.analyses-attente-max} sans place, le travail n'est pas commencé et
+ * {@link AnalysesOccupees} est levée.
  *
- * <p>Une place ne se prend pas depuis un travail qui en occupe déjà une. Elle se prend avant tout verrou de
+ * <p>Une place ne se prend pas depuis un travail qui en occupe déjà une. Elle ne se prend jamais sous le verrou de
  * collecte d'une source, qui tient une connexion du pool pendant toute sa durée.
  */
 @ApplicationScoped

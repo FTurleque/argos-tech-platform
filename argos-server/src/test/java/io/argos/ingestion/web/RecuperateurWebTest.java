@@ -86,11 +86,11 @@ class RecuperateurWebTest {
 
     private static RecuperateurWeb.Reponse succes(String corps) {
         return new RecuperateurWeb.Reponse(200, Optional.empty(), Optional.of("application/atom+xml"), "",
-                new ByteArrayInputStream(corps.getBytes(StandardCharsets.UTF_8)));
+                new ByteArrayInputStream(corps.getBytes(StandardCharsets.UTF_8)), false);
     }
 
     private static RecuperateurWeb.Reponse redirection(String location) {
-        return new RecuperateurWeb.Reponse(302, Optional.of(location), Optional.empty(), "", InputStream.nullInputStream());
+        return new RecuperateurWeb.Reponse(302, Optional.of(location), Optional.empty(), "", InputStream.nullInputStream(), false);
     }
 
     private static RecuperateurWeb recuperateur(TransportSimule transport, long tailleMax) {
@@ -308,13 +308,13 @@ class RecuperateurWebTest {
 
     private static RecuperateurWeb.Reponse enGzip(byte[] corps) {
         return new RecuperateurWeb.Reponse(200, Optional.empty(), Optional.of("application/atom+xml"), "gzip",
-                new ByteArrayInputStream(corps));
+                new ByteArrayInputStream(corps), false);
     }
 
     @Test
     void reponseHttpEnErreurRefusee() {
         TransportSimule absent = new TransportSimule(uri -> new RecuperateurWeb.Reponse(404, Optional.empty(),
-                Optional.empty(), "", InputStream.nullInputStream()));
+                Optional.empty(), "", InputStream.nullInputStream(), false));
         assertEquals(Motif.REPONSE_HTTP, assertThrows(RecuperationRefusee.class,
                 () -> recuperateur(absent, TAILLE_MAX).recuperer("https://flux.exemple.test/")).motif());
     }
@@ -344,7 +344,7 @@ class RecuperateurWebTest {
             }
         };
         TransportSimule silencieux = new TransportSimule(uri -> new RecuperateurWeb.Reponse(200, Optional.empty(),
-                Optional.of("application/atom+xml"), "", muet));
+                Optional.of("application/atom+xml"), "", muet, false));
         long debut = System.nanoTime();
         assertEquals(Motif.DELAI_DEPASSE, assertThrows(RecuperationRefusee.class,
                 () -> recuperateur(silencieux, TAILLE_MAX).recuperer("https://flux.exemple.test/")).motif());

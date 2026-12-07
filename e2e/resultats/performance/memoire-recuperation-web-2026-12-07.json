@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-07",
+  "constat": "AUD-PER-42",
+  "changement": "partager-analyse-veille-web",
+  "protocole": {
+    "classe": "argos-server/src/test/java/io/argos/ingestion/web/MemoireRecuperationTest.java",
+    "jvm": "OpenJDK 21.0.12 (Microsoft), collecteur par défaut, poste Windows",
+    "contenu": "flux Atom valide de 8 085 850 octets (8 000 éléments), non compressé puis gzip (70 448 octets transmis)",
+    "chemin": "serveur HTTP local, transport de production TransportEpingle, RecuperateurWeb puis LecteurFlux",
+    "mesure": [
+      "octets alloués (ThreadMXBean.getThreadAllocatedBytes) par le fil appelant et par tous les fils du processus",
+      "un passage d'amorçage, puis un passage mesuré après System.gc()"
+    ],
+    "lecture": [
+      "filAppelant : copies du contenu faites par le récupérateur en plus des octets reçus par le transport",
+      "processus : tous les fils, transport et serveur simulé compris"
+    ]
+  },
+  "avant": {
+    "flux-8-mio-gzip": {
+      "octetsContenu": 8085850,
+      "octetsTransmis": 70448,
+      "recuperation": {
+        "filAppelant": 24877184,
+        "processus": 25603024
+      },
+      "analyse": {
+        "filAppelant": 1048622816,
+        "processus": 1048644040
+      }
+    },
+    "flux-8-mio-non-compresse": {
+      "octetsContenu": 8085850,
+      "octetsTransmis": 8085850,
+      "recuperation": {
+        "filAppelant": 24873896,
+        "processus": 74327392
+      },
+      "analyse": {
+        "filAppelant": 1182345664,
+        "processus": 1182348568
+      }
+    }
+  },
+  "apres": {
+    "flux-8-mio-gzip": {
+      "octetsContenu": 8085850,
+      "octetsTransmis": 70448,
+      "recuperation": {
+        "filAppelant": 25434936,
+        "processus": 26090432
+      },
+      "analyse": {
+        "filAppelant": 1048751528,
+        "processus": 1048772960
+      }
+    },
+    "flux-8-mio-non-compresse": {
+      "octetsContenu": 8085850,
+      "octetsTransmis": 8085850,
+      "recuperation": {
+        "filAppelant": 8097520,
+        "processus": 49481472
+      },
+      "analyse": {
+        "filAppelant": 1183380568,
+        "processus": 1183384008
+      }
+    }
+  }
+}

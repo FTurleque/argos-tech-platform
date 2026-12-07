@@ -47,9 +47,9 @@ import io.quarkus.scheduler.Scheduled;
  *       collecte met à jour l'existante.</li>
  * </ul>
  *
- * <p>La récupération, la lecture et l'enregistrement d'une source occupent ensemble une place d'analyse
- * ({@link PlacesAnalyse}, R-19) ; sans place, la source n'est pas collectée, son état reste inchangé et le rapport
- * le dit.
+ * <p>Le contenu d'une source est récupéré hors de toute place d'analyse ; seule sa lecture occupe une place
+ * ({@link PlacesAnalyse}, R-19). Sans place après la récupération, la source n'est pas collectée, son état reste
+ * inchangé et le rapport le dit.
  *
  * <p>Le motif enregistré pour un échec est le motif générique du refus ; le détail n'est écrit que dans
  * le journal applicatif.
@@ -162,7 +162,7 @@ public class CollecteOpportunites {
             return new Rapport(source.id(), source.etat(), 0, 0, "Profil absent du catalogue : source non collectée.");
         }
         try {
-            return places.occuper(() -> recupererEtEnregistrer(source, profil, maintenant));
+            return recupererEtEnregistrer(source, profil, maintenant);
         } catch (AnalysesOccupees occupees) {
             LOG.warnf(occupees, "source %s non collectée : aucune place d'analyse libre", source.id());
             return new Rapport(source.id(), source.etat(), 0, 0, occupees.motifPublic());
@@ -187,7 +187,7 @@ public class CollecteOpportunites {
             throw new RecuperationRefusee(RecuperationRefusee.Motif.ADRESSE_INTERDITE, "hôte non admis");
         }
         RecuperateurWeb.Contenu contenu = recuperateur.recuperer(URI.create(source.adresse()));
-        List<OpportuniteLue> lus = lire(source, profil, contenu);
+        List<OpportuniteLue> lus = places.occuper(() -> lire(source, profil, contenu));
         int[] bilan = enregistrer(source, lus, maintenant);
         etat(source.id(), SourceProfil.ACTIVE, null, maintenant);
         return new Rapport(source.id(), SourceProfil.ACTIVE, bilan[0], bilan[1], null);
