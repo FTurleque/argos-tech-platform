@@ -110,16 +110,20 @@ export async function preparerInventaire(): Promise<void> {
 // donnees/radar.sql.
 
 export const ESPACE_RADAR = 'Espace E2E radar'
+/** Taille de page par défaut des listes paginées (ADR-0040). */
+const TAILLE_PAGE_DEFAUT = 50
+
 export const RADAR = {
-  /** Nombre de dettes et de suggestions en attente : deux pages au format commun (taille 50). */
-  elements: 51,
-  taillePage: 50,
+  /** Nombre de dettes et de suggestions en attente : une page pleine et un élément, donc deux pages. */
+  elements: TAILLE_PAGE_DEFAUT + 1,
+  taillePage: TAILLE_PAGE_DEFAUT,
 }
 
 /** Espace d'alice et jeu de données du radar paginé ; rend l'identifiant de l'espace. */
 export async function preparerRadar(): Promise<string> {
   await api('alice', '/api/v1/moi')
-  const espace = (await espacesDAlice()).find((candidat) => candidat.nom === ESPACE_RADAR) ?? (await api<{ id: string }>('alice', '/api/v1/espaces', {
+  const existant = (await espacesDAlice()).find((candidat) => candidat.nom === ESPACE_RADAR)
+  const espace = existant ?? (await api<{ id: string }>('alice', '/api/v1/espaces', {
     method: 'POST',
     body: JSON.stringify({ nom: ESPACE_RADAR }),
   }))
