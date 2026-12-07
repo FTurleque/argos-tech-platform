@@ -25,7 +25,7 @@
 ## 4. Vérifications d'intégration
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate restreindre-rattachement-depots --strict` réussit
-- [ ] 4.2 CI locale serveur, IHM et outils, et `archgate check` — vérification : tout est vert ; matrice des rôles inchangée
+- [x] 4.2 CI locale serveur, IHM et outils, et `archgate check` — vérification : tout est vert ; matrice des rôles inchangée
 
 ## Matrice de traçabilité
 
@@ -44,6 +44,13 @@
 | REG-10 | REG-10-S2 | D5 / DC-2 | 2.1, 2.5 | `chain/ProprietairesAdmisTest.reg10S2DemandeDUnDepotAdmis` | passe (2026-11-29) |
 | REG-10 | REG-10-S3 | D4, D5 / DC-2 | 2.1, 2.5 | `chain/DemandeEvolutionControleeTest.reg09S4ExpertAutorise` (configuration de test sans jeton), `scm/ProprietairesAdmisTest.forgeSansJetonExemptee` | passe (2026-11-29) |
 | REG-10 | REG-10-S4 | D5 / DC-2 | 2.5 | `chain/ProprietairesAdmisTest.reg10S4AppelantNonAutoriseEtDepotNonAdmis` | passe (2026-11-29) |
+
+## Preuves
+
+Relevées le 2026-12-07 sur `origin/main` (commit `e014235`, intégration continue verte, parcours e2e compris) augmenté des branches du sprint 4 :
+
+- tâche 4.2 : `mvn -B -f argos-server/pom.xml clean verify` : BUILD SUCCESS (tests, PMD, seuils JaCoCo) ; `npm --prefix argos-ui test`, `run typecheck` et `run build`, `npm --prefix e2e run typecheck` verts ; `node scripts/verifier-docs.mjs`, `verifier-nommage.mjs`, `verifier-configuration.mjs` et `archgate check` sans erreur.
+- La matrice des rôles est inchangée : `api/comptes/MatriceRolesTest` passe dans cette exécution du serveur.
 
 ## Workflow follow-up
 

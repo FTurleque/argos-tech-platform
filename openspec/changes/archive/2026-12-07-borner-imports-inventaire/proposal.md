@@ -49,7 +49,7 @@ Non applicable : les comportements complètent la capacité `inventaire-sbom`.
 
 | Élément | Statut | Source |
 |---|---|---|
-| Imports SBOM et manifestes sans limiteur ; relance limitée par compte | [EXISTANT] | `argos-server/src/main/java/io/argos/api/InventoryResource.java:180-183`, `:195-198` ; `:209-213` (`limiteurRelance`, `argos.forges.debit.requetes-par-minute=6`) |
+| Imports SBOM, manifestes et relances limités par un même compteur par compte | [EXISTANT] | `argos-server/src/main/java/io/argos/api/InventoryResource.java:186`, `:203`, `:217` (`admettreImport`), `:104-108` et `:241-245` (`limiteurImports`, `argos.forges.debit.requetes-par-minute=6`) |
 | Document lu entier en mémoire puis en arbre JSON | [EXISTANT] | `InventoryResource.java:180` (`byte[]`) ; `inventory/CycloneDxParser.java:57`, `inventory/ManifestParser.java:50` (`readTree`) |
 | Taille maximale 20 Mio, corps HTTP 24M | [EXISTANT] | `application.properties:97`, `:100` ; INV-13-S3 |
 | Aucun plafond du nombre de composants | [EXISTANT] | `inventory/EcritureComposants.java`, `inventory/InventoryStore.java` (seul plafond : `ParsedInventory.MAX_SIGNALED` des composants écartés signalés) |
