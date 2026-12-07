@@ -5,7 +5,8 @@
 | Préfixe d'exigences | `AFF` |
 | Spec de référence | [`/openspec/specs/affichage-personnalise/spec.md`](/openspec/specs/affichage-personnalise/spec.md) |
 | Changements archivés | [`2026-11-19-personnaliser-profils-et-affichage`](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/proposal.md) |
-| Changements en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (AFF-06, AFF-07, [PROPOSITION]) ; [`revoir-navigation-et-veille`](/openspec/changes/revoir-navigation-et-veille/proposal.md) (AFF-08, AFF-09, [PROPOSITION]) |
+| Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (AFF-08, AFF-09) |
+| Changements en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (AFF-06, AFF-07, [PROPOSITION]) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `workspace`, `catalog`, `API & Security`, IHM `argos-ui` (couches contenu et mise en page) |
 
@@ -43,7 +44,7 @@ Les maquettes se trouvent dans l'artefact « ARGOS desktop — maquettes des éc
 
 [EXISTANT] Les écrans « Ma veille » (`#/veille`) et « Mise en page » (`#/affichage`) occupent la largeur de la fenêtre, jusqu'à 120rem ; les autres écrans gardent une colonne de lecture de 860 px (largeurs : `argos-ui/src/assets/main.css` ; écrans concernés : `argos-ui/tests/vues/largeur.spec.ts`). Dans les quatre mises en page, les éléments se rangent en colonnes selon la largeur disponible, trois par ligne au plus (AFF-08), et un texte sans espace (identifiant, adresse) passe à la ligne dans sa vignette, à 320, 768, 1280 et 1920 px (`e2e/accessibilite/mises-en-page.spec.ts`).
 
-[PROPOSITION] — [`revoir-navigation-et-veille`](/openspec/changes/revoir-navigation-et-veille/proposal.md) ; implémentée : l'extrait de la source se montre sur quatre lignes au plus ; « Lire la suite » l'affiche en entier et « Réduire l’extrait » le replie, état annoncé aux aides techniques (AFF-09). Le texte reste entier dans le document ; paquets, versions, geste à faire et mentions ne se replient pas (`argos-ui/src/mises-en-page/ASavoir.vue`).
+[PROPOSITION] — [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) ; implémentée : l'extrait de la source se montre sur quatre lignes au plus ; « Lire la suite » l'affiche en entier et « Réduire l’extrait » le replie, état annoncé aux aides techniques (AFF-09). Le texte reste entier dans le document ; paquets, versions, geste à faire et mentions ne se replient pas (`argos-ui/src/mises-en-page/ASavoir.vue`).
 
 [EXISTANT] Un changement de page de « Ma veille », réussi ou en échec, ramène l'affichage et le focus sur le titre de l'écran ; une lecture abandonnée ne déplace rien (`argos-ui/tests/vues/veille.spec.ts`). La date de composition que montrent les mises en page est le jour du poste (`argos-ui/tests/selection.test.mjs`).
 
@@ -68,8 +69,8 @@ Utilisateur authentifié ; mise en page publiée au catalogue.
 | Préférence partagée web / desktop | AFF-03 | ADR-0023 ; ADR-0022 | [EXIGENCE] — implémentée : préférence serveur ; E2E web puis desktop (`e2e/desktop/affichage.spec.ts`, application Electron réelle) passe ; la connexion du desktop avec le navigateur réellement installé sur le poste reste à vérifier à la main (navigateur du système simulé dans l'E2E) |
 | `classique` par défaut et en repli | AFF-04 | ADR-0023 | [EXISTANT] — serveur (`ResolutionPreferences`) et IHM (`resolution.ts`) ; tests AFF-04-S1, AFF-04-S2 |
 | Accessibilité vérifiée avant publication | AFF-05 | ADR-0023 | [EXIGENCE] — partiellement implémentée : audit des quatre mises en page du 2026-11-17 ([rapport](../architecture/quality/audit-accessibilite-mises-en-page.md)) ; un couple de couleurs sous le seuil fait échouer les tests de l'IHM ; la publication au catalogue du serveur n'est pas bloquée par ce contrôle ([DÉCISION] du porteur du projet du 2026-11-19 : aucun contrôle côté serveur, voir « Qualités mesurables ») |
-| Trois éléments de veille par ligne au plus, une colonne sur un écran étroit | AFF-08 | porteur, 2026-12-05 ; AFF-05 | [PROPOSITION] — [`revoir-navigation-et-veille`](/openspec/changes/revoir-navigation-et-veille/proposal.md) ; implémentée |
-| Extrait de la source replié sur quatre lignes, avec « Lire la suite » | AFF-09 | porteur, 2026-12-05 ; AFF-02 ; AFF-05 | [PROPOSITION] — [`revoir-navigation-et-veille`](/openspec/changes/revoir-navigation-et-veille/proposal.md) ; implémentée |
+| Trois éléments de veille par ligne au plus, une colonne sur un écran étroit | AFF-08 | porteur, 2026-12-05 ; AFF-05 | [PROPOSITION] — [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) ; implémentée |
+| Extrait de la source replié sur quatre lignes, avec « Lire la suite » | AFF-09 | porteur, 2026-12-05 ; AFF-02 ; AFF-05 | [PROPOSITION] — [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) ; implémentée |
 
 ## Droits d'accès et restrictions
 

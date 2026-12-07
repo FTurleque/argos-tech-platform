@@ -90,12 +90,12 @@ Source : ADR-0016 ; arc42 §8.1. Statut : [EXIGENCE].
 - **AND** l'entrée ne contient aucune donnée de la ressource
 
 ### Requirement: ACC-07 Connexion à l'IHM
-L'IHM, portail web comme client desktop, DOIT (MUST) exiger une session pour toute vue autre que l'état du serveur et obtenir cette session auprès du fournisseur d'identité par le flux code d'autorisation avec PKCE S256, en vérifiant le state du retour ; aucun mot de passe n'est saisi dans Argos.
-Source : ADR-0027 ; ADR-0022 point 6 ; ADR-0033 ; demande du lot 7 (connecter-ihm-oidc). Statut : [EXIGENCE].
+L'IHM, portail web comme client desktop, DOIT (MUST) exiger une session pour toute vue autre que « À propos » et obtenir cette session auprès du fournisseur d'identité par le flux code d'autorisation avec PKCE S256, en vérifiant le state du retour ; aucun mot de passe n'est saisi dans Argos.
+Source : ADR-0027 ; ADR-0022 point 6 ; ADR-0033 ; demande du lot 7 (connecter-ihm-oidc) ; porteur du projet, 2026-12-05. Statut : [EXIGENCE].
 
 #### Scenario: ACC-07-S1 Vue protégée sans session
 - **GIVEN** une personne sans session dans l'IHM
-- **WHEN** elle ouvre une vue autre que l'état du serveur
+- **WHEN** elle ouvre une vue autre que « À propos »
 - **THEN** l'écran de connexion s'affiche à la place de la vue
 - **AND** aucune donnée de cette vue n'est demandée à l'API
 
@@ -119,8 +119,13 @@ Source : ADR-0027 ; ADR-0022 point 6 ; ADR-0033 ; demande du lot 7 (connecter-ih
 
 #### Scenario: ACC-07-S5 État du serveur public
 - **GIVEN** une personne sans session
-- **WHEN** elle ouvre la vue d'état du serveur
+- **WHEN** elle ouvre « À propos »
 - **THEN** la vue s'affiche et interroge l'identité du serveur sans jeton
+
+#### Scenario: ACC-07-S6 Ouverture de l'application
+- **GIVEN** une personne sans session
+- **WHEN** elle ouvre l'application à son adresse racine
+- **THEN** l'écran de connexion s'affiche, avec « Ma veille » comme vue de retour
 
 ### Requirement: ACC-08 Conservation et cycle de vie des jetons
 L'IHM NE DOIT PAS (MUST NOT) conserver les jetons ailleurs qu'en mémoire ni les placer dans une adresse ou un journal ; elle DOIT (MUST) renouveler le jeton d'accès avant son expiration, passer à l'état « session expirée » si le renouvellement échoue et oublier les jetons à la déconnexion.
