@@ -3,9 +3,9 @@
 | Élément | Valeur |
 |---|---|
 | Préfixe d'exigences | `APR` |
-| Spec de référence | [`/openspec/specs/a-propos-aide/spec.md`](/openspec/specs/a-propos-aide/spec.md) |
+| Spec de référence | [`a-propos-aide`](/openspec/specs/a-propos-aide/spec.md) |
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (APR-01, APR-02) |
-| Statut de la capacité | livrée |
+| Statut de la capacité | **livrée**, implémentée dans `argos-ui` et `argos-desktop` |
 | Composants (arc42 §5) | IHM `argos-ui` (couche contenu et vues), `argos-desktop` (version du client) |
 
 ## Objectif

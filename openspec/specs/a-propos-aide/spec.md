@@ -1,6 +1,7 @@
 # a-propos-aide Specification
 
 ## Purpose
+
 Dire à toute personne quelle application elle utilise, dans quel état et en quelle version, et comment s'en servir. Fiche : [/docs/specifications/a-propos-aide.md](/docs/specifications/a-propos-aide.md).
 
 ## Requirements

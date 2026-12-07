@@ -14,12 +14,12 @@ Aucune migration Flyway. À appliquer avant la tâche 3.4 de durcir-sante-et-sau
 
 ## 2. Exécution dans la CI et déclenchement local
 
-- [ ] 2.1 Ajouter au job `outils` de `.github/workflows/integration-continue.yml`, après « Garde de version de la base », l'étape « Sauvegarde et restauration (essai) » : `sh scripts/essai-sauvegarde-restauration.sh`, avec un commentaire qui cite EXP-01 à EXP-04, EXP-20 et AUD-TST-34 (design.md D3) — couvre AUD-TST-34, AUD-DEP-03 — vérification : étape verte sur la pull request du changement ; aucune permission ajoutée au workflow
+- [x] 2.1 Ajouter au job `outils` de `.github/workflows/integration-continue.yml`, après « Garde de version de la base », l'étape « Sauvegarde et restauration (essai) » : `sh scripts/essai-sauvegarde-restauration.sh`, avec un commentaire qui cite EXP-01 à EXP-04, EXP-20 et AUD-TST-34 (design.md D3) — couvre AUD-TST-34, AUD-DEP-03 — vérification : étape verte sur la pull request du changement ; aucune permission ajoutée au workflow
 - [x] 2.2 Ajouter le contrôle `sauvegarde` à `CONTROLES` de `.claude/scripts/verifier-changements.mjs` (chemins de design.md D3, commande `sh scripts/essai-sauvegarde-restauration.sh`), et ses cas au test « contrôles retenus selon les fichiers modifiés » de `.claude/hooks/hooks.test.mjs` (retenu pour `scripts/restaurer-base.sh`, `deploiement/age/Dockerfile`, `compose.yaml` ; non retenu pour `README.md`) — couvre AUD-TST-34 — vérification : le nouveau cas échoue avant l'ajout du contrôle, puis `node --test ".claude/hooks/*.test.mjs"` vert ; `node .claude/scripts/verifier-changements.mjs --liste` après modification de `scripts/restaurer-base.sh` montre `sauvegarde`
-- [ ] 2.3 Mesurer la durée de l'étape et du job `outils` sur la première exécution ; si le plafond de 15 minutes n'est pas tenu avec marge, déplacer l'essai dans un job dédié, à ajouter à la protection de `main` par le porteur (design.md, « Performance ») — couvre AUD-DEP-03 — vérification : durées consignées sous « Preuves » avec le lien de l'exécution
+- [x] 2.3 Mesurer la durée de l'étape et du job `outils` sur la première exécution ; si le plafond de 15 minutes n'est pas tenu avec marge, déplacer l'essai dans un job dédié, à ajouter à la protection de `main` par le porteur (design.md, « Performance ») — couvre AUD-DEP-03 — vérification : durées consignées sous « Preuves » avec le lien de l'exécution
 - [x] 2.4 Faire trancher Q-1 (exécution planifiée en plus des pull requests, fréquence) par le porteur — couvre AUD-DEP-03 — vérification : réponse datée dans proposal.md [DÉCISION — décision du porteur du projet, 2026-12-05 : chaque semaine sur `main`]
 - [x] 2.5 Documentation du groupe : arc42 §8.11 (`/docs/architecture/arc42/08-concepts-transverses.md`, ligne « Outils » du tableau « Intégration continue » : essais de la garde de version et de la sauvegarde ; ligne du workflow planifié hebdomadaire de la tâche 2.6) ; `.claude/README.md` (contrôles de `verifier-changements.mjs`, s'ils y sont listés) — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 2.6 Ajouter un workflow planifié dédié sous `.github/workflows/` (design.md D3) : déclencheurs `schedule` (une exécution par semaine, jour et heure fixes) et `workflow_dispatch`, exécution sur `main` seulement, `permissions: contents: read`, actions épinglées par empreinte comme les autres workflows, une seule étape métier `sh scripts/essai-sauvegarde-restauration.sh`, commentaire d'en-tête qui cite AUD-DEP-03, AUD-TST-34 et la décision du porteur du 2026-12-05 (Q-1) — couvre AUD-DEP-03 (exécution périodique), EXP-01 à EXP-04 et EXP-20 (preuve) — vérification : `node scripts/verifier-nommage.mjs` et `node scripts/verifier-configuration.mjs` sans erreur ; une exécution du workflow sur `main` (lancée par `workflow_dispatch` après la fusion, puis la première exécution planifiée) verte, liens consignés sous « Preuves »
+- [x] 2.6 Ajouter un workflow planifié dédié sous `.github/workflows/` (design.md D3) : déclencheurs `schedule` (une exécution par semaine, jour et heure fixes) et `workflow_dispatch`, exécution sur `main` seulement, `permissions: contents: read`, actions épinglées par empreinte comme les autres workflows, une seule étape métier `sh scripts/essai-sauvegarde-restauration.sh`, commentaire d'en-tête qui cite AUD-DEP-03, AUD-TST-34 et la décision du porteur du 2026-12-05 (Q-1) — couvre AUD-DEP-03 (exécution périodique), EXP-01 à EXP-04 et EXP-20 (preuve) — vérification : `node scripts/verifier-nommage.mjs` et `node scripts/verifier-configuration.mjs` sans erreur ; une exécution du workflow sur `main` (lancée par `workflow_dispatch` après la fusion, puis la première exécution planifiée) verte, liens consignés sous « Preuves »
 
 ## 3. Documentation des preuves de sauvegarde
 
@@ -28,8 +28,8 @@ Aucune migration Flyway. À appliquer avant la tâche 3.4 de durcir-sante-et-sau
 
 ## 4. Vérifications d'intégration
 
-- [ ] 4.1 Valider le changement — vérification : `openspec validate prouver-sauvegarde-restauration --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur ; `node --test ".claude/hooks/*.test.mjs"` vert
-- [ ] 4.2 CI complète verte sur la pull request, job `outils` compris — vérification : lien de l'exécution consigné
+- [x] 4.1 Valider le changement — vérification : `openspec validate prouver-sauvegarde-restauration --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur ; `node --test ".claude/hooks/*.test.mjs"` vert
+- [x] 4.2 CI complète verte sur la pull request, job `outils` compris — vérification : lien de l'exécution consigné
 
 ## Preuves
 
@@ -45,7 +45,9 @@ Portée de la preuve : les cas d'EXP-01 à EXP-04 et d'EXP-20 de l'essai, sauf E
 - Démon Docker : avec `DOCKER_HOST=tcp://192.0.2.1:2375` hérité, l'essai échouait sans message avant correction ; après correction, `DOCKER_HOST` et `DOCKER_CONTEXT` sont écartés et l'essai réussit sur le démon local. Contexte courant distant (`docker context use` dans un `DOCKER_CONFIG` jetable) : code 2, « Essai impossible : le contexte Docker courant ne désigne pas un démon local (« tcp://192.0.2.1:2375 ») ».
 - 1.3 : `verifier-version-donnees.sh` retiré de la copie jetable (modification temporaire non commitée) : code 1 immédiat, « ÉCHEC préparation : source montée absente : deploiement/postgres/verifier-version-donnees.sh ». Même retrait, contrôle des sources désactivé : code 1, état du conteneur affiché (`sh /usr/local/lib/a…`, redémarré, « health: starting ») ; journal du service vide, le point d'entrée s'arrêtant sans rien écrire.
 - 2.2 : cas ajouté à « contrôles retenus selon les fichiers modifiés » en échec avant l'ajout du contrôle (`AssertionError: scripts/restaurer-base.sh`), puis `node --test ".claude/hooks/*.test.mjs"` : 17 réussis ; `verifier-changements.mjs --liste` retient `sauvegarde`.
-- 2.1, 2.3, 2.6, 4.2 : à consigner sur la pull request (étape et durée du job `outils`), puis après la fusion (exécution manuelle et première exécution planifiée du workflow hebdomadaire).
+- 2.1, 2.3, 4.2 (pull request 162, exécution [47538847078](https://github.com/FTurleque/argos-tech-platform/actions/runs/47538847078), 2026-12-05) : toutes les vérifications vertes ; l'étape « Sauvegarde et restauration (essai) » réussit en 33 s ; le job « Scripts, documentation et e2e » dure 3 min 15 s (plafond de 15 minutes tenu avec marge), donc aucun job dédié. Une exécution antérieure de la même pull request ([47537182568](https://github.com/FTurleque/argos-tech-platform/actions/runs/47537182568)) était rouge ; la suivante est verte.
+- 2.6 : premier déclenchement planifié sur `main`, exécution [47753527105](https://github.com/FTurleque/argos-tech-platform/actions/runs/47753527105), 2026-12-07 05:03 UTC : réussi, 59 s ; déclenchement manuel (`workflow_dispatch`) sur `main`, exécution [47781898225](https://github.com/FTurleque/argos-tech-platform/actions/runs/47781898225), 2026-12-07 : réussi, 57 s.
+- 4.1 (2026-12-07) : `openspec validate prouver-sauvegarde-restauration --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur ; `node --test ".claude/hooks/*.test.mjs"` : 17 réussis, 1 sauté hors intégration continue (la branche principale est disponible dans l'intégration continue).
 
 ## Matrice de traçabilité
 
@@ -53,10 +55,10 @@ Portée de la preuve : les cas d'EXP-01 à EXP-04 et d'EXP-20 de l'essai, sauf E
 |---|---|---|---|---|---|
 | AUD-TST-34 (essai cassé) | EXP-01 à EXP-04, EXP-20 (inchangées, preuve rétablie ; EXP-03-S2 en root seulement) | design.md D1, DC-1 | 1.1, 1.2 | `sh scripts/essai-sauvegarde-restauration.sh` (rouge puis vert) | réalisée en local |
 | AUD-TST-34 (fichier monté oublié) | aucune (`skip_specs`) | design.md D2, DC-1, INV-1 | 1.3 | essai avec source retirée : échec nommant la source | réalisée en local |
-| AUD-TST-34 (CI) | aucune | design.md D3 | 2.1, 2.3 | étape du job `outils` | à exécuter sur la pull request |
+| AUD-TST-34 (CI) | aucune | design.md D3 | 2.1, 2.3 | étape du job `outils` | réalisée (« Preuves ») |
 | AUD-TST-34 (déclenchement local) | aucune | design.md D3 | 2.2 | `.claude/hooks/hooks.test.mjs` | réalisée |
-| AUD-DEP-03 (exécution périodique) | aucune | design.md D3, Q-1 et Q-2 (tranchées) | 2.1, 2.4, 2.6 | exécution à chaque pull request ; workflow planifié hebdomadaire sur `main` | à exécuter après la fusion |
-| AUD-DEP-03 (documentation) | aucune | « Documentation durable impactée » | 3.1, 3.2 | `node scripts/verifier-docs.mjs` | voir 4.1 |
+| AUD-DEP-03 (exécution périodique) | aucune | design.md D3, Q-1 et Q-2 (tranchées) | 2.1, 2.4, 2.6 | exécution à chaque pull request ; workflow planifié hebdomadaire sur `main` | réalisée (« Preuves ») |
+| AUD-DEP-03 (documentation) | aucune | « Documentation durable impactée » | 3.1, 3.2 | `node scripts/verifier-docs.mjs` | réalisée (4.1) |
 
 ## Workflow follow-up
 
