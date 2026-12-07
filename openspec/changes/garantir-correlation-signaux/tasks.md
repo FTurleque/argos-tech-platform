@@ -28,7 +28,7 @@
 ## 5. Vérifications d'intégration
 
 - [x] 5.1 Valider le changement — vérification : `openspec validate garantir-correlation-signaux --strict` réussit
-- [ ] 5.2 CI locale : `mvn -B -f argos-server/pom.xml clean verify`, `archgate check`, `node .claude/scripts/verifier-changements.mjs` — vérification : tout est vert
+- [x] 5.2 CI locale : `mvn -B -f argos-server/pom.xml clean verify`, `archgate check`, `node .claude/scripts/verifier-changements.mjs` — vérification : tout est vert — preuve (2026-12-07, `main` à 29008a7f) : `mvn clean verify` réussit (1 760 tests, 0 échec, 0 erreur, 1 ignoré ; 4 tests d'intégration ; PMD sans violation) ; `chain/CorrelationDiffereeTest` (11 tests, dont `cor14S4MiseEnFileImpossible` et COR-16-S1 à S5) et `chain/EnrichmentTest` (15 tests) verts ; `archgate check` sans violation ; aucun fichier de code modifié par la branche de preuve, donc aucun contrôle de `verifier-changements` à lancer
 
 ## Matrice de traçabilité
 

@@ -18,7 +18,7 @@
 ## 3. Vérifications d'intégration
 
 - [x] 3.1 Valider le changement — vérification : `openspec validate mentionner-ia-dans-mcp --strict` réussit
-- [ ] 3.2 CI locale : `mvn -B -f argos-server/pom.xml clean verify`, `archgate check`, `node .claude/scripts/verifier-changements.mjs` ; parcours protocolaire MCP de `/docs/specifications/serveur-mcp.md` rejoué si les tests de contrat ne le couvrent pas — vérification : tout est vert
+- [x] 3.2 CI locale : `mvn -B -f argos-server/pom.xml clean verify`, `archgate check`, `node .claude/scripts/verifier-changements.mjs` ; parcours protocolaire MCP de `/docs/specifications/serveur-mcp.md` rejoué si les tests de contrat ne le couvrent pas — vérification : tout est vert — preuve (2026-12-07, `main` à 29008a7f) : `mvn clean verify` réussit (1 760 tests, 0 échec, 0 erreur, 1 ignoré ; PMD sans violation) ; `mcp/ReglementaireMcpTest` (10 tests, dont l'IAG-05-S1 par MCP) et `mcp/ResumeIaTronqueMcpTest` verts, ce dernier parcourant le protocole MCP ; `archgate check` sans violation
 
 ## Matrice de traçabilité
 

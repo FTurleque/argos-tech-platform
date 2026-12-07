@@ -25,8 +25,8 @@
 
 ## 4. Vérifications d'intégration
 
-- [ ] 4.1 Valider le changement — vérification : `openspec validate unifier-frontieres-erreur --strict` réussit.
-- [ ] 4.2 Contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` et `mvn -B -f argos-server/pom.xml clean verify` réussissent ; relecture par l'agent `relecteur-serveur`.
+- [x] 4.1 Valider le changement — vérification : `openspec validate unifier-frontieres-erreur --strict` réussit. — preuve (2026-12-07) : « Change 'unifier-frontieres-erreur' is valid »
+- [x] 4.2 Contrôles des fichiers modifiés — vérification : `node .claude/scripts/verifier-changements.mjs` et `mvn -B -f argos-server/pom.xml clean verify` réussissent ; relecture par l'agent `relecteur-serveur`. — preuve (2026-12-07, `main` à 29008a7f) : `mvn clean verify` réussit (1 760 tests, 0 échec, 0 erreur, 1 ignoré ; PMD sans violation) ; `chain/VeilleReglementaireTest` (18), `signal/web/CollecteWebTest` (8), `chain/ProfilArtisteTest` (16), `chain/LancementSynchronisationTest` (3), `observabilite/JournauxJsonTest` (11) et `catalog/profil/CatalogueProfilsTest` (14) verts ; `archgate check` sans violation. Relecture : le changement est livré sur `main` avec sa relecture ; la branche de preuve ne modifie aucun code.
 
 ## Matrice de traçabilité
 
