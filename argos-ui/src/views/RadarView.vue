@@ -7,6 +7,7 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { fetchEspace, type EspaceDeCompte } from '../api/espaces'
+import { nombrePages } from '../api/pagination'
 import {
   deciderSuggestion,
   fetchDettes,
@@ -126,7 +127,7 @@ async function chargerSuggestions(page: number): Promise<void> {
 
 /** Affiche une page reçue ; au-delà de la dernière page qui porte des suggestions en attente, celle-ci est relue. */
 async function afficherSuggestions(recue: PageSuggestions): Promise<void> {
-  const derniere = Math.max(0, Math.ceil(recue.enAttente / recue.size) - 1)
+  const derniere = nombrePages(recue.enAttente, recue.size) - 1
   if (recue.page > derniere) await chargerSuggestions(derniere)
   else suggestions.value = recue
 }

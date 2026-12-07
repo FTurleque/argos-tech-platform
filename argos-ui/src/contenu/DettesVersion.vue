@@ -4,6 +4,7 @@
 // Valeurs issues des inventaires rendues comme texte, par interpolation.
 import { computed } from 'vue'
 import type { PageDettes } from '../api/radar'
+import { nombrePages } from '../api/pagination'
 import PaginationListe from './PaginationListe.vue'
 
 const props = defineProps<{
@@ -14,7 +15,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ page: [numero: number] }>()
 
-const pages = computed(() => Math.max(1, Math.ceil(props.page.total / Math.max(1, props.page.size))))
+const pages = computed(() => nombrePages(props.page.total, props.page.size))
 const synthese = computed(() => (props.page.total === 1 ? '1 dette de version.' : `${props.page.total} dettes de version.`))
 </script>
 
@@ -38,6 +39,7 @@ const synthese = computed(() => (props.page.total === 1 ? '1 dette de version.' 
       :chargement="chargement"
       libelle="Pagination des dettes de version"
       champ="position-dettes"
+      annonce
       @page="(numero) => emit('page', numero)"
     />
   </template>

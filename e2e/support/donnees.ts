@@ -104,6 +104,44 @@ export async function preparerInventaire(): Promise<void> {
   sql('inventaire.sql', { espace: espace.id })
 }
 
+// ------------------------------------------------------------------ Radar paginé
+// Parcours de l'écran « Radar » (AUD-TST-36 ; PERF-04-S5, PERF-06-S2) : espace propre d'alice, projet « Radar E2E »,
+// 51 dettes de version et 51 suggestions en attente (une page de 50, puis une page d'un élément). Données écrites par
+// donnees/radar.sql.
+
+export const ESPACE_RADAR = 'Espace E2E radar'
+/** Taille de page par défaut des listes paginées (ADR-0040). */
+const TAILLE_PAGE_DEFAUT = 50
+
+export const RADAR = {
+  /** Nombre de dettes et de suggestions en attente : une page pleine et un élément, donc deux pages. */
+  elements: TAILLE_PAGE_DEFAUT + 1,
+  taillePage: TAILLE_PAGE_DEFAUT,
+}
+
+/** Espace d'alice et jeu de données du radar paginé ; rend l'identifiant de l'espace. */
+export async function preparerRadar(): Promise<string> {
+  await api('alice', '/api/v1/moi')
+  const existant = (await espacesDAlice()).find((candidat) => candidat.nom === ESPACE_RADAR)
+  const espace = existant ?? (await api<{ id: string }>('alice', '/api/v1/espaces', {
+    method: 'POST',
+    body: JSON.stringify({ nom: ESPACE_RADAR }),
+  }))
+  sql('radar.sql', { espace: espace.id })
+  return espace.id
+}
+
+/** Identifiant de l'espace du radar paginé, créé par la préparation des données. */
+export async function identifiantEspaceRadar(): Promise<string> {
+  const espace = (await espacesDAlice()).find((candidat) => candidat.nom === ESPACE_RADAR)
+  if (!espace) throw new Error(`espace « ${ESPACE_RADAR} » absent : la préparation des données n'a pas été exécutée`)
+  return espace.id
+}
+
+function espacesDAlice(): Promise<{ id: string; nom: string }[]> {
+  return api<{ id: string; nom: string }[]>('alice', '/api/v1/espaces')
+}
+
 // ------------------------------------------------------------------ « Ma veille »
 // Parcours de personnaliser-profils-et-affichage (tâches 2.4, 2.6, 3.4, 3.9, 5.2) : deux espaces.
 // Espace A (ines, administratrice et experte « paie » ; jules, lecteur) ; espace B (karim). Les avis,

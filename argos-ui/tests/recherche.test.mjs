@@ -16,11 +16,11 @@ import {
   formulaireVide,
   libellePeriode,
   messageErreur,
-  nombrePages,
   parametresPage,
   parametresRecherche,
   projetsConnus,
 } from '../src/api/recherche-criteres.ts'
+import { nombrePages } from '../src/api/pagination.ts'
 
 const PROJET_A = '0b8e6c1a-2f4d-4c3e-9a1b-7d5e3f2a1c00'
 const PROJET_B = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d'
@@ -94,10 +94,11 @@ test('période : « 30 derniers jours » est proposée et correspond à horizon=
 
 test('pagination des vues rappelées et nombre de pages', () => {
   assert.equal(parametresPage(1).toString(), 'page=1&taille=20')
-  assert.equal(nombrePages(0, 20), 0)
+  // Règle partagée (RP-1) : au moins une page ; « aucun résultat » se décide sur le total (annonceResultats).
+  assert.equal(nombrePages(0, 20), 1)
   assert.equal(nombrePages(20, 20), 1)
   assert.equal(nombrePages(21, 20), 2)
-  assert.equal(nombrePages(5, 0), 0)
+  assert.equal(nombrePages(5, 0), 5)
 })
 
 test('annonce des résultats pour les technologies d’assistance', () => {

@@ -4,13 +4,16 @@
 // redistribution à 320 px (support/audit-accessibilite.ts). Aucune donnée n'est modifiée : les actions sont ouvertes,
 // puis annulées.
 import { auditerZone } from '../support/audit-accessibilite'
-import { INVENTAIRE, VEILLE } from '../support/donnees'
+import { identifiantEspaceRadar, INVENTAIRE, RADAR, VEILLE } from '../support/donnees'
 import { expect, seConnecterDepuis, test } from '../support/fixtures'
 
 /** Avis V1 du jeu de veille (donnees/veille.sql), qui touche « Paie E2E veille » de l'espace A, administré par ines. */
 const AVIS_ESPACE_A = '0e2e0000-0000-4000-8000-0000000001a1'
 const ZONE_ABONNEMENTS = 'section[aria-labelledby="titre-abonnements"]'
 const ZONE_IMPACTS = '[data-traitement-impacts]'
+const ZONE_INTEGRITE = 'section[aria-labelledby="titre-integrite"]'
+const ZONE_DETTES = 'section[aria-labelledby="titre-dettes"]'
+const ZONE_SUGGESTIONS = 'section[aria-labelledby="titre-suggestions"]'
 /** Textes mesurés au moins dans chaque zone : la mesure porte bien sur un écran rendu. */
 const TEXTES_INVENTAIRE_MIN = 20
 const TEXTES_ZONE_MIN = 3
@@ -53,4 +56,43 @@ test('traitement des impacts : état, historique, actions et formulaire de trans
   await auditerZone(page, ZONE_IMPACTS, TEXTES_ZONE_MIN)
   await impact.locator('form').getByRole('button', { name: 'Annuler' }).click()
   await expect(impact.locator('form')).toHaveCount(0)
+})
+
+test('« Intégrité des impacts » : rapport de l’exploitant, puis refus sans chiffre pour un compte sans ce droit', async ({ page }) => {
+  await seConnecterDepuis(page, '/exploitation/integrite', 'alice')
+  await expect(page.getByRole('heading', { name: 'Intégrité des impacts' })).toBeVisible()
+  await expect(page.locator('[data-champ="verdict"]')).toContainText(/\d+ impacts? contrôlés?/)
+  await expect(page.locator('[data-tableau="integrite"] [data-anomalie]')).toHaveCount(5)
+  await auditerZone(page, ZONE_INTEGRITE, TEXTES_ZONE_MIN)
+})
+
+test('« Intégrité des impacts » : un compte sans le droit d’exploitation voit son refus, sans aucun chiffre', async ({ page }) => {
+  await seConnecterDepuis(page, '/exploitation/integrite', 'jules')
+  await expect(page.locator('[data-erreur="integrite"]')).toBeVisible()
+  await expect(page.locator('[data-tableau="integrite"]')).toHaveCount(0)
+  await expect(page.locator('[data-champ="verdict"]')).toHaveText('')
+  await auditerZone(page, ZONE_INTEGRITE, TEXTES_ZONE_MIN)
+})
+
+test('radar : dettes de version et suggestions en attente paginées, avant et après « Page suivante »', async ({ page }) => {
+  const espace = await identifiantEspaceRadar()
+  await seConnecterDepuis(page, `/espaces/${espace}/radar`, 'alice')
+  await expect(page.getByRole('heading', { name: /^Radar de l’espace / })).toBeVisible()
+
+  const dettes = page.locator(ZONE_DETTES)
+  await expect(dettes.locator('[data-champ="total-dettes"]')).toHaveText(`${RADAR.elements} dettes de version.`)
+  await expect(dettes.locator('[data-liste="dettes"] > li')).toHaveCount(RADAR.taillePage)
+  await auditerZone(page, ZONE_DETTES, TEXTES_ZONE_MIN)
+  await dettes.getByRole('button', { name: 'Page suivante' }).click()
+  await expect(dettes.locator('[data-champ="position-dettes"]')).toHaveText('Page 2 sur 2')
+  await expect(dettes.locator('[data-liste="dettes"] > li')).toHaveCount(RADAR.elements - RADAR.taillePage)
+  await auditerZone(page, ZONE_DETTES, TEXTES_ZONE_MIN)
+
+  const suggestions = page.locator(ZONE_SUGGESTIONS)
+  await expect(suggestions.locator('[data-liste="suggestions"] > li')).toHaveCount(RADAR.taillePage)
+  await auditerZone(page, ZONE_SUGGESTIONS, TEXTES_ZONE_MIN)
+  await suggestions.getByRole('button', { name: 'Page suivante' }).click()
+  await expect(suggestions.locator('[data-champ="position-suggestions"]')).toHaveText('Page 2 sur 2')
+  await expect(suggestions.locator('[data-liste="suggestions"] > li')).toHaveCount(RADAR.elements - RADAR.taillePage)
+  await auditerZone(page, ZONE_SUGGESTIONS, TEXTES_ZONE_MIN)
 })
