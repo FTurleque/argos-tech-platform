@@ -3675,6 +3675,9 @@
             },
             "description" : "Page d'invitations"
           },
+          "400" : {
+            "description" : "Paramètre page ou size non entier"
+          },
           "401" : {
             "description" : "Non authentifié"
           },

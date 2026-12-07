@@ -221,11 +221,13 @@ public class OutilsSecurite {
                 fin.map(echeance -> new FinDeSupport(echeance.date().toString(), echeance.source())).orElse(null));
     }
 
-    /** Ordre de {@code check_dependency} : failles affectées puis à vérifier, chacune par gravité décroissante puis identifiant. */
+    /** Ordre de {@code check_dependency} : failles affectées puis à vérifier, chacune par gravité décroissante, identifiant, source puis signal. */
     private static final Comparator<FailleTrouvee> ORDRE_FAILLES = Comparator
             .comparing((FailleTrouvee faille) -> faille.correspondance())
             .thenComparing(faille -> -Gravite.rang(faille.signal().severity()))
-            .thenComparing(faille -> faille.signal().externalId());
+            .thenComparing(faille -> faille.signal().externalId())
+            .thenComparing(faille -> faille.signal().source())
+            .thenComparing(faille -> faille.signal().id());
 
     /** Failles rendues avec leurs références : enrichissements de toutes lus en une requête, exploitation avérée par KEV. */
     private List<Faille> failles(List<FailleTrouvee> rendues) {

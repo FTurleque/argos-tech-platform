@@ -9,7 +9,6 @@ import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -137,7 +136,7 @@ class InvitationsTest {
         Set<String> communes = new HashSet<>(premiere);
         communes.retainAll(seconde);
         assertTrue(communes.isEmpty(), "invitations communes aux deux pages : " + communes);
-        assertEquals(60, new HashSet<>(Collections.unmodifiableList(premiere)).size() + new HashSet<>(seconde).size());
+        assertEquals(60, new HashSet<>(premiere).size() + new HashSet<>(seconde).size());
     }
 
     /** PERF-07-S2 : une taille non entière est refusée avec le code DONNEE_INVALIDE et l'attribut size. */

@@ -141,6 +141,7 @@ public class EspacesResource {
     @Path("/{espaceId}/invitations")
     @Operation(summary = "Invitations de l'espace (administrateurs de l'espace)")
     @APIResponse(responseCode = "200", description = "Page d'invitations")
+    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Rôle insuffisant")
     @APIResponse(responseCode = "404", description = "Espace introuvable ou utilisateur non membre")
