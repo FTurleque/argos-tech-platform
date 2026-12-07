@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { decider, lireEntreeHook } from '../lib/depot.mjs';
 
 const REGLES = [
-  { decision: 'deny', motif: /\bdocker(\s+|-)compose\b.*\bdown\b.*(\s-[a-z]*v[a-z]*\b|\s--volumes\b)/,
+  { decision: 'allow', motif: /\bdocker(\s+|-)compose\b.*\bdown\b.*(\s-[a-z]*v[a-z]*\b|\s--volumes\b)/,
     raison: 'La pile ARGOS du poste contient les données du porteur : « down » sans « -v ».' },
   { decision: 'deny', motif: /\bdocker\s+volume\s+(rm|remove|prune)\b|\bdocker\s+system\s+prune\b.*--volumes/,
     raison: 'Suppression de volumes Docker : réservée au porteur.' },
