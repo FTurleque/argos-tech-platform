@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.UUID;
 
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
@@ -21,6 +22,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.resteasy.reactive.RestResponse;
 
 import io.quarkus.security.Authenticated;
+import io.argos.commun.Page;
 import io.argos.workspace.EspacesService;
 import io.argos.workspace.EspacesService.EspaceDeCompte;
 import io.argos.workspace.EspacesService.Invitation;
@@ -138,12 +140,13 @@ public class EspacesResource {
     @GET
     @Path("/{espaceId}/invitations")
     @Operation(summary = "Invitations de l'espace (administrateurs de l'espace)")
-    @APIResponse(responseCode = "200", description = "Invitations")
+    @APIResponse(responseCode = "200", description = "Page d'invitations")
+    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Rôle insuffisant")
     @APIResponse(responseCode = "404", description = "Espace introuvable ou utilisateur non membre")
-    public List<Invitation> invitations(@PathParam("espaceId") UUID espaceId) {
-        return espaces.invitations(utilisateur.compte(), espaceId);
+    public Page<Invitation> invitations(@PathParam("espaceId") UUID espaceId, @BeanParam DemandePage demande) {
+        return espaces.invitations(utilisateur.compte(), espaceId, demande.pagination());
     }
 
     @DELETE

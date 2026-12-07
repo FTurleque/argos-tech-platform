@@ -2,7 +2,10 @@ package io.argos.vulnintel;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -161,6 +164,26 @@ public class Enricher {
         return Jdbc.surConnexion(dataSource, "lecture des enrichissements impossible", connexion -> Jdbc.lister(connexion, sql,
                 Jdbc.parametres(signalId), resultat -> new EnrichmentView(resultat.getString(1), resultat.getString(2),
                         resultat.getString(3), Conversions.instant(resultat, 4))));
+    }
+
+    /**
+     * Enrichissements des signaux désignés, lus en une seule requête (PERF-08) : même contenu et même ordre que
+     * {@link #forSignal(UUID)} pour chaque signal ; un signal sans enrichissement est absent du résultat.
+     */
+    @Transactional
+    public Map<UUID, List<EnrichmentView>> forSignals(Collection<UUID> signalIds) {
+        Map<UUID, List<EnrichmentView>> parSignal = new LinkedHashMap<>();
+        if (signalIds.isEmpty()) {
+            return parSignal;
+        }
+        String sql = "SELECT signal_id, source, reference, data::text, fetched_at FROM enrichment WHERE signal_id = ANY (?)"
+                + " ORDER BY signal_id, source, reference";
+        Jdbc.surConnexion(dataSource, "lecture des enrichissements impossible", connexion -> Jdbc.lister(connexion, sql,
+                Jdbc.parametres(new Jdbc.Tableau("uuid", new LinkedHashSet<>(signalIds))), resultat -> Map.entry(
+                        resultat.getObject(1, UUID.class), new EnrichmentView(resultat.getString(2), resultat.getString(3),
+                                resultat.getString(4), Conversions.instant(resultat, 5)))))
+                .forEach(ligne -> parSignal.computeIfAbsent(ligne.getKey(), cle -> new ArrayList<>()).add(ligne.getValue()));
+        return parSignal;
     }
 
     /** Vrai si le catalogue CISA KEV signale l'exploitation avérée (COL-04-S1). */
