@@ -7,6 +7,7 @@
 // abonnements personnels, le dédoublonnage, les garde-fous et les droits sont calculés par le serveur.
 // Les mentions reçues (validation, garde-fous, « produit par l'IA », paternité de la source) sont toutes
 // transmises. Le catalogue des profils et la liste des abonnements ne servent qu'à nommer.
+import { nombrePages } from '../api/pagination.ts'
 import type { Abonnement, ElementVeilleProfils, ProfilCatalogue, VeilleProfils } from '../api/veille'
 import type {
   CodeGravite,
@@ -175,7 +176,7 @@ export interface PositionVeille {
 export function positionVeille(veille: VeilleProfils): PositionVeille {
   const total = Math.max(0, veille.total ?? 0)
   const taille = Math.max(1, veille.size ?? 1)
-  const pages = Math.max(1, Math.ceil(total / taille))
+  const pages = nombrePages(total, taille)
   const page = Math.min(Math.max(0, veille.page ?? 0), pages - 1)
   return {
     page,

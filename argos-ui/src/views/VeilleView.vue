@@ -20,6 +20,7 @@ import {
   type ProfilCatalogue,
   type VeilleProfils,
 } from '../api/veille'
+import PaginationListe from '../contenu/PaginationListe.vue'
 import { resoudreMiseEnPage } from '../contenu/resolution'
 import { positionVeille, veilleAffichee } from '../contenu/veille-affichee'
 import { libelleProfil, messageErreurVeille } from '../contenu/veille-profils'
@@ -39,8 +40,6 @@ const affichee = computed(() =>
   veille.value ? veilleAffichee(veille.value, catalogue.value, abonnements.value, composeeLe.value) : null,
 )
 const position = computed(() => (veille.value ? positionVeille(veille.value) : null))
-const premierePage = computed(() => !position.value || position.value.page <= 0)
-const dernierePage = computed(() => !position.value || position.value.page >= position.value.pages - 1)
 const changementDePage = ref(false)
 const profilsActifs = computed(() =>
   (veille.value?.profilsActifs ?? []).map((profil) => libelleProfil(profil, catalogue.value)).join(', '),
@@ -120,9 +119,9 @@ function revenirEnTete(): void {
   titreVeille.value?.scrollIntoView({ block: 'start' })
 }
 
-/** Passe à une autre page ; sans effet hors des bornes ou pendant un chargement. */
-async function allerPage(numero: number, bloque: boolean): Promise<void> {
-  if (bloque || changementDePage.value) return
+/** Passe à une autre page ; sans effet pendant un chargement (les bornes sont gardées par PaginationListe). */
+async function allerPage(numero: number): Promise<void> {
+  if (changementDePage.value) return
   changementDePage.value = true
   try {
     if (await lirePage(numero)) revenirEnTete()
@@ -159,25 +158,18 @@ onUnmounted(annulerLectures)
     :niveau-titre="2"
   />
 
-  <nav v-if="position && position.pages > 1" class="card pagination" aria-label="Pagination de ma veille">
-    <button
-      type="button"
-      class="secondary"
-      :aria-disabled="premierePage || changementDePage ? 'true' : undefined"
-      @click="allerPage(position.page - 1, premierePage)"
-    >
-      Page précédente
-    </button>
-    <output data-champ="position-veille" aria-live="polite">{{ position.libelle }}</output>
-    <button
-      type="button"
-      class="secondary"
-      :aria-disabled="dernierePage || changementDePage ? 'true' : undefined"
-      @click="allerPage(position.page + 1, dernierePage)"
-    >
-      Page suivante
-    </button>
-  </nav>
+  <PaginationListe
+    v-if="position"
+    class="card"
+    :page="position.page"
+    :pages="position.pages"
+    libelle="Pagination de ma veille"
+    champ="position-veille"
+    :position="position.libelle"
+    annonce
+    :chargement="changementDePage"
+    @page="allerPage"
+  />
 
 </template>
 
@@ -187,8 +179,6 @@ h1 { scroll-margin-top: 1rem; }
 .entete p + p { margin-top: 0.35rem; }
 /* Le titre, réservé aux aides techniques, reçoit le focus après un changement de page : l'en-tête le montre. */
 .entete:has(h1:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
-.pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-.pagination button[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }
 .vide {
   display: block;
   padding: 0.75rem 1rem;
