@@ -6,7 +6,7 @@
 # « docker compose run --rm -T age » : jamais démarré par « docker compose up » (profil « outils »).
 # Version d'Alpine suivie par Renovate ; reconstruire l'image après une mise à jour (docker compose --profile outils
 # build age). La version d'age installée est affichée à la construction.
-FROM alpine:3.24
+FROM alpine:3.25
 RUN apk add --no-cache age && age --version
 # Utilisateur sans privilège par défaut ; la restauration lance le conteneur sous l'utilisateur qui détient la clé.
 USER 65534:65534
