@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // Boutons de pagination d'une liste (ADR-0040). Composant de présentation : la vue lit la page demandée par
 // l'événement `page`. Les boutons restent focalisables à la première et à la dernière page (`aria-disabled`) : le
-// focus clavier n'est jamais perdu. Rien n'est rendu quand la liste tient sur une page.
+// focus clavier n'est jamais perdu. Rien n'est rendu quand la liste tient sur une page. La position (« Page N sur M »
+// par défaut) peut être fournie par la liste ; avec `annonce`, elle est rendue dans une région vivante.
 import { computed } from 'vue'
 
 const props = defineProps<{
@@ -15,12 +16,17 @@ const props = defineProps<{
   champ: string
   /** Vrai pendant la lecture d'une autre page : les boutons ne déclenchent rien. */
   chargement?: boolean
+  /** Texte de la position, à défaut « Page N sur M ». */
+  position?: string
+  /** Vrai : la position est rendue dans une région vivante (`output`, `aria-live="polite"`). */
+  annonce?: boolean
 }>()
 
 const emit = defineEmits<{ page: [numero: number] }>()
 
 const premiere = computed(() => props.page <= 0)
 const derniere = computed(() => props.page >= props.pages - 1)
+const libellePosition = computed(() => props.position ?? `Page ${props.page + 1} sur ${props.pages}`)
 
 function aller(numero: number, bloque: boolean): void {
   if (bloque || props.chargement) return
@@ -39,7 +45,8 @@ function aller(numero: number, bloque: boolean): void {
     >
       Page précédente
     </button>
-    <span :data-champ="champ">Page {{ page + 1 }} sur {{ pages }}</span>
+    <output v-if="annonce" :data-champ="champ" aria-live="polite">{{ libellePosition }}</output>
+    <span v-else :data-champ="champ">{{ libellePosition }}</span>
     <button
       type="button"
       class="secondary"

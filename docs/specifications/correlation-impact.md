@@ -283,4 +283,4 @@ Voir la matrice du changement : [`tasks.md`](/openspec/changes/archive/2026-11-2
 |---|---|---|---|---|
 | COR-07 | COR-07-S1 à S3 | `2026-11-27-accelerer-requetes-chaudes` D2 | 2.1 | `CorrelationTest.cor07S1CorrelationRejoueeSansDoublon`, `cor07S3NouvelleVersionDeLAvis` |
 | COR-13 | COR-13-S1, S2 | `2026-11-27-accelerer-requetes-chaudes` D3, DC-1 | 2.2, 2.3 | `RequetesConstantesTest.cor13S1CorrelationEnNombreFixeDInstructions` ; tests de corrélation existants (`CorrelationTest`, `EtatTraitementImpactTest`, `JeuReferenceCorrelationTest`, `RecorrelationImportTest`) |
-| COR-15 | COR-15-S1 à S3 | `appliquer-arbitrages-sprints-2-3` design.md D5 | 3.1 | `argos-ui/tests/vues/integrite.spec.ts` |
+| COR-15 | COR-15-S1 à S3 | `appliquer-arbitrages-sprints-2-3` design.md D5 | 3.1 | `argos-ui/tests/vues/integrite.spec.ts` ; `e2e/tests/accessibilite-ecrans.spec.ts` (rapport pour l'administratrice de la plateforme, refus sans chiffre pour un autre compte, audit d'accessibilité) |

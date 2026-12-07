@@ -168,11 +168,12 @@ test('sommaire du serveur : rubriques dans l’ordre reçu, avec leur nombre sur
   ])
 })
 
-test('module pur : imports de types, sauf les libellés de la couche contenu ; ni réseau ni Vue', () => {
+test('module pur : imports de types, sauf les libellés de la couche contenu et le nombre de pages partagé ; ni réseau ni Vue', () => {
   const source = readFileSync(new URL('../src/contenu/veille-affichee.ts', import.meta.url), 'utf8')
   const imports = [...source.matchAll(/^import[\s\S]*?from '([^']+)'/gm)]
   for (const [declaration, cible] of imports) {
-    if (cible === './veille-profils.ts') continue
+    // Fonction pure sans dépendance (RP-1, api/pagination.ts) : l'unique règle du nombre de pages.
+    if (cible === './veille-profils.ts' || cible === '../api/pagination.ts') continue
     assert.match(declaration, /^import type /, declaration)
   }
   assert.doesNotMatch(source, /\bfetch\s*\(|appelerApi|from 'vue'/)

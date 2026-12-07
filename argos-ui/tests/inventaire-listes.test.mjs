@@ -216,8 +216,8 @@ test('rendu : tableau à en-têtes de colonne, légende avec la page, valeurs é
   assert.match(html, /non renseignée<\/td>/)
   assert.match(html, /<nav[^>]*aria-label="Pagination des composants inventoriés"/)
   // Première page : « précédente » reste focalisable mais signalée inactive ; aucun attribut disabled.
-  assert.match(html, /<button type="button" class="secondary" aria-disabled="true"[^>]*> Page précédente <\/button>/)
-  assert.match(html, /<button type="button" class="secondary"(?![^>]*aria-disabled)[^>]*> Page suivante <\/button>/)
+  assert.match(html, /<button type="button" class="secondary" data-page="precedente" aria-disabled="true"[^>]*> Page précédente <\/button>/)
+  assert.match(html, /<button type="button" class="secondary" data-page="suivante"(?![^>]*aria-disabled)[^>]*> Page suivante <\/button>/)
   assert.doesNotMatch(html, /\sdisabled[\s=>]/)
   assert.match(html, /Page 1 sur 3/)
   assert.match(html, /5 composants inventoriés ; composants 1 à 2 affichés\./)
@@ -229,7 +229,7 @@ test('rendu : dernière page, page unique sans pagination et état vide sans tab
     projet: 'Paie',
   })
   assert.match(derniere, /aria-disabled="true"[^>]*> Page suivante/)
-  assert.match(derniere, /<button type="button" class="secondary"(?![^>]*aria-disabled)[^>]*> Page précédente/)
+  assert.match(derniere, /<button type="button" class="secondary" data-page="precedente"(?![^>]*aria-disabled)[^>]*> Page précédente/)
   const unique = await rendu.rendreComposant('/src/contenu/ComposantsInventories.vue', {
     page: pageComposants(pageApi(0, 20, 1, [composantApi(1)])),
     projet: 'Paie',

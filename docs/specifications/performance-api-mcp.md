@@ -136,9 +136,9 @@ Aucune : Q-PERF-3 (`explain_change` dans la campagne) est tranchée, voir « Éc
 | PERF-02 | PERF-02-S1, PERF-02-S2, PERF-02-S3 | design.md D8, DC-8 ; DF-PERF-1 | 3.6, 3.7 | `e2e/performance/mesure.test.mjs` (S1 à S3) ; rapport JSON du 2026-11-19 (`e2e/resultats/performance/rapport-2026-11-19.json`) |
 | PERF-02 (modifiée) | PERF-02-S4 | `2026-11-27-accelerer-requetes-chaudes` D10 | 7.1 | `e2e/performance/mesure.test.mjs` ; campagne du 2026-11-27 (révision `496add9`) : dix-sept opérations dans la cible, code de sortie 0 ; [rapport JSON](/e2e/resultats/performance/rapport-2026-11-27.json) |
 | PERF-03 | S1 à S5 | `2026-11-27-retenir-importer-et-paginer` design.md D6 | 1.1, 4.3, 6.1 à 6.4 | `api/ListesPagineesTest`, `commun/PaginationTest`, `chain/ProfilArtisteTest` |
-| PERF-04 | S1 à S5 | `paginer-listes-restantes` design.md D1, D2 | 2.1 à 2.4 | `api/DettesEtVeillePagineesTest` ; `argos-ui/tests/vues/radar.spec.ts` |
+| PERF-04 | S1 à S5 | `paginer-listes-restantes` design.md D1, D2 | 2.1 à 2.4 | `api/DettesEtVeillePagineesTest` ; `argos-ui/tests/vues/radar.spec.ts` ; `e2e/tests/accessibilite-ecrans.spec.ts` (PERF-04-S5 : 51 dettes en deux pages dans le radar, audit d'accessibilité) |
 | PERF-05 | S1 à S4 | `paginer-listes-restantes` design.md D3, D4 | 3.1 à 3.4 | `mcp/LecturesBorneesParProjetTest`, `mcp/CloisonnementMcpTest` |
-| PERF-06 | S1 à S4 | `appliquer-arbitrages-sprints-2-3` design.md D1 à D3 | 1.1, 1.2 | `api/ListesRadarPagineesTest`, `chain/RadarStandardsTest` ; `argos-ui/tests/vues/radar.spec.ts` |
+| PERF-06 | S1 à S4 | `appliquer-arbitrages-sprints-2-3` design.md D1 à D3 | 1.1, 1.2 | `api/ListesRadarPagineesTest`, `chain/RadarStandardsTest` ; `argos-ui/tests/vues/radar.spec.ts` ; `e2e/tests/accessibilite-ecrans.spec.ts` (PERF-06-S2 : 51 suggestions en attente en deux pages, audit d'accessibilité) |
 | PERF-07 | S1, S2, S4 (S3 inchangé) | `borner-listes-mcp-et-invitations` design.md D3 | 2.1, 2.2 | `api/comptes/InvitationsTest` ; `workspace/EspacesServiceTest` (S3) ; `api/comptes/ContratOpenApiTest` |
 | PERF-08 | S1 | `borner-listes-mcp-et-invitations` design.md D1, DC-1 | 1.1 | `mcp/VerificationDependanceBorneeTest` (`perf08S1LecturesIndependantesDuNombreDAvis`) |
 
