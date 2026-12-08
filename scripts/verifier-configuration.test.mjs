@@ -179,9 +179,13 @@ test('EXP-29-S2 : un réseau ia non interne ou ollama relié à un autre réseau
   const ouvert = COMPOSE_RESEAU_IA.replace('    internal: true', '    driver: bridge');
   assert.deepEqual(ecartsIsolementModeleIa(ouvert), ['réseau ia de compose.yaml : « internal: true » absent (EXP-29)']);
   const relie = COMPOSE_RESEAU_IA.replace('      - ia\n\nnetworks:', '      - ia\n      - default\n\nnetworks:');
-  assert.deepEqual(ecartsIsolementModeleIa(relie), ['service ollama de compose.yaml : seul réseau attendu « ia », trouvé « ia, default » (EXP-29)']);
+  assert.deepEqual(ecartsIsolementModeleIa(relie), [
+    'service ollama de compose.yaml : seul réseau attendu « ia », trouvé « ia, default » (EXP-29)',
+  ]);
   const sans = COMPOSE_RESEAU_IA.replace('    networks:\n      - ia\n\nnetworks', '\nnetworks');
-  assert.deepEqual(ecartsIsolementModeleIa(sans), ['service ollama de compose.yaml : seul réseau attendu « ia », trouvé «  » (EXP-29)']);
+  assert.deepEqual(ecartsIsolementModeleIa(sans), [
+    'service ollama de compose.yaml : seul réseau attendu « ia », trouvé «  » (EXP-29)',
+  ]);
 });
 
 const DOCKERFILE_KEYCLOAK = [
