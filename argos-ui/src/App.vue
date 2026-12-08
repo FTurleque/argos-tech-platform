@@ -3,6 +3,9 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { focaliserVueOuverte } from './focus'
 import { isDesktop, surOuvertureAlerte } from './platform'
+import { construireNavigation } from './contenu/navigation'
+import { etatThemesActualites, oublierThemesActualites, rafraichirThemesActualites } from './contenu/menu-actualites'
+import SousMenu from './contenu/SousMenu.vue'
 import { arreterSuiviPoste, demarrerSuiviPoste, etatPoste, oublierCoupure } from './contenu/suivi-poste'
 import { etatSession, expirationSurPlace, oublierRefus, sessionOuverte, sessionQuittee, seDeconnecter } from './session/session'
 
@@ -31,9 +34,23 @@ watch(
   [() => sessionOuverte() && etatSession.compteVerifie, () => etatSession.compte?.id],
   ([suivre, compteId]) => {
     arreterSuiviPoste()
-    if (suivre) demarrerSuiviPoste(compteId)
+    oublierThemesActualites()
+    if (suivre) {
+      demarrerSuiviPoste(compteId)
+      void rafraichirThemesActualites()
+    }
   },
   { immediate: true },
+)
+
+/** Entrées de la navigation, selon le client, le rôle et les thèmes d'« Actualités » (AFF-10). */
+const entrees = computed(() =>
+  construireNavigation({
+    desktop: isDesktop,
+    adminPlateforme: etatSession.compte?.adminPlateforme === true,
+    alertesOuvertes: etatPoste.ouvertes,
+    themesActualites: etatThemesActualites.themes,
+  }),
 )
 
 const zoneSession = ref<HTMLElement | null>(null)
@@ -99,18 +116,12 @@ async function voirLesAlertes(naviguer: (clic: MouseEvent) => Promise<unknown>, 
         <span class="brand-name">ARGOS</span>
       </div>
       <nav class="nav" aria-label="Navigation principale">
-        <RouterLink to="/veille">Ma veille</RouterLink>
-        <RouterLink to="/abonnements">Abonnements</RouterLink>
-        <RouterLink to="/recherche">Recherche</RouterLink>
-        <RouterLink to="/inventaire">Inventaire</RouterLink>
-        <RouterLink to="/profil">Profil</RouterLink>
-        <RouterLink to="/affichage">Mise en page</RouterLink>
-        <RouterLink v-if="isDesktop" to="/alertes">
-          Alertes<template v-if="etatPoste.ouvertes > 0"> ({{ etatPoste.ouvertes }})</template>
-        </RouterLink>
-        <RouterLink v-if="isDesktop" to="/poste">Poste</RouterLink>
-        <RouterLink v-if="etatSession.compte?.adminPlateforme" to="/exploitation/integrite">Intégrité</RouterLink>
-        <RouterLink to="/a-propos">À propos</RouterLink>
+        <template v-for="entree in entrees" :key="entree.libelle">
+          <SousMenu v-if="entree.liens" :groupe="entree" />
+          <RouterLink v-else :to="entree.adresse">
+            {{ entree.libelle }}<template v-if="entree.compteur !== null"> ({{ entree.compteur }})</template>
+          </RouterLink>
+        </template>
       </nav>
       <div ref="zoneSession" class="session">
         <!-- Toujours en place : les aides techniques annoncent ce qui change dans la zone. -->

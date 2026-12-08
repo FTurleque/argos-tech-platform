@@ -1848,6 +1848,29 @@
         },
         "type" : "object"
       },
+      "PageActualite" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Actualite"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageComponentView" : {
         "properties" : {
           "items" : {
@@ -3225,6 +3248,18 @@
         },
         "type" : "object"
       },
+      "ThemeActualites" : {
+        "properties" : {
+          "theme" : {
+            "type" : "string"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "TransitionFiche" : {
         "properties" : {
           "etat" : {
@@ -4268,6 +4303,97 @@
         } ],
         "summary" : "Accepter une invitation et rejoindre l'espace",
         "tags" : [ "Comptes et accès" ]
+      }
+    },
+    "/api/v1/me/actualites" : {
+      "get" : {
+        "parameters" : [ {
+          "description" : "Numéro de page, à partir de 0 ; une valeur négative vaut 0 ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Thème à afficher ; absent ou blanc : toutes les actualités. Un thème sans actualité donne une page vide.",
+          "in" : "query",
+          "name" : "theme",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageActualite"
+                }
+              }
+            },
+            "description" : "Page d'actualités, contenu externe cité et marqué non fiable"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Paramètre page ou size non entier, ou thème de plus de 200 caractères (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Actualités de l'appelant par thème : articles des sources web qu'il suit, une seule fois chacun, du plus récent au plus ancien",
+        "tags" : [ "Veille" ]
+      }
+    },
+    "/api/v1/me/actualites/themes" : {
+      "get" : {
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/ThemeActualites"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Thèmes à proposer dans le sous-menu « Actualités » ; vide tant qu'aucune source n'a de thème"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Thèmes non vides des actualités de l'appelant, avec leur nombre d'actualités visibles",
+        "tags" : [ "Veille" ]
       }
     },
     "/api/v1/me/veille" : {

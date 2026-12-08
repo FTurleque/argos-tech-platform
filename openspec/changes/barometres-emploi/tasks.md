@@ -21,7 +21,7 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », compt
 
 - [ ] 3.1 `CollecteIndicateurs` hebdomadaire, une fois par couple, publications conservées — couvre EMP-04 — vérification : `CollecteIndicateursTest` passe
 - [ ] 3.2 `IndicateursMarche` : dernière publication, période précédente comparable, unité du salaire, « aucune donnée publiée » — couvre EMP-05, EMP-06 — vérification : `IndicateursMarcheTest` passe
-- [ ] 3.3 Rubrique « Marché du travail » dans « Ma veille », mention France Travail — couvre EMP-01, EMP-05 — vérification : `VeilleProfilsTest` passe
+- [ ] 3.3 Rubrique « Marché du travail » dans « Actualités », thème « Emploi », mention France Travail — couvre EMP-01, EMP-05 — vérification : `ActualitesParThemeTest` étendu passe
 - [ ] 3.4 Exclusion des éléments `BAROMETRE` des digests, alertes et notifications du poste — couvre EMP-08 — vérification : test des digests du module `alerting`
 - [ ] 3.5 Journaux sans code ROME ni territoire liés à un compte ; baromètres absents des vues d'administration — couvre EMP-09 — vérification : test de capture des journaux ; `SubscriptionTest`
 
@@ -34,11 +34,11 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », compt
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| EMP-01 | S1 | Composants / DC-7 | 2.1, 3.3 | `VeilleProfilsTest` | à écrire |
+| EMP-01 | S1 | Composants / DC-7 | 2.1, 3.3 | `ActualitesParThemeTest` étendu | à écrire |
 | EMP-02 | S1 | Modèle de domaine / DC-8 | 1.4, 1.5 | `ReferentielMetiersTest` | à écrire |
 | EMP-03 | S1 à S4 | Traitements ; Contrats d'interface | 2.2, 2.3, 4.1 | `BarometresResourceTest` | à écrire |
 | EMP-04 | S1 à S3 | Traitements ; Performance | 1.2, 3.1 | `CollecteIndicateursTest` | à écrire |
-| EMP-05 | S1, S2 | D8 / DC-8 | 3.2, 3.3 | `IndicateursMarcheTest` ; `VeilleProfilsTest` | à écrire |
+| EMP-05 | S1, S2 | D8 / DC-8 | 3.2, 3.3 | `IndicateursMarcheTest` ; `ActualitesParThemeTest` étendu | à écrire |
 | EMP-06 | S1 | D8 | 3.2 | `IndicateursMarcheTest` | à écrire |
 | EMP-07 | S1 | Sécurité et isolation | 2.4, 4.1 | `BarometresResourceTest` | à écrire |
 | EMP-08 | S1 | D9 | 3.4 | test des digests | à écrire |

@@ -1,0 +1,209 @@
+// Page « Actualités » (PRF-20, PRF-21) : actualités des sources web par thème, paginées, avec leur source, leur date et
+// leur lien ; états de chargement, d'erreur et vide. Les textes des sources sont rendus comme texte.
+import { describe, expect, test, vi as simulation } from 'vitest'
+import { appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, texte, textes } from './support'
+
+const CHEMIN = '/api/v1/me/actualites'
+
+function actualite(rang: number, extra: Record<string, unknown> = {}) {
+  return {
+    id: `00000000-0000-0000-0000-${String(rang).padStart(12, '0')}`,
+    type: 'ARTICLE',
+    titre: `Article ${rang}`,
+    lien: `https://exemple.test/article-${rang}`,
+    publieLe: '2026-11-20T10:00:00Z',
+    recuLe: '2026-11-20T11:00:00Z',
+    contenu: { texte: `Extrait ${rang}`, nature: 'CITATION_EXTERNE', fiable: false },
+    sources: [{ sourceId: 'source-1', libelle: 'Blog Java', portee: 'PERSONNELLE', lien: `https://exemple.test/article-${rang}` }],
+    ...extra,
+  }
+}
+
+function page(items: unknown[], total = items.length, numero = 0) {
+  return { corps: { items, page: numero, size: 20, total } }
+}
+
+describe('ActualitesView', () => {
+  test('PRF-20 : liste les actualités avec source, date, lien et extrait, sous un titre de niveau 1', async () => {
+    const appels = simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1), actualite(2)]) })
+    const { wrapper } = await monter('/actualites')
+
+    expect(texte(wrapper, 'h1')).toBe('Actualités')
+    expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1', 'Article 2'])
+    const premiere = wrapper.get('[data-actualite]')
+    expect(premiere.get('[data-champ="source"]').text()).toContain('Blog Java')
+    expect(premiere.get('time').attributes('datetime')).toBe('2026-11-20T10:00:00Z')
+    expect(premiere.get('[data-champ="extrait"]').text()).toBe('Extrait 1')
+    const lien = premiere.get('a[href="https://exemple.test/article-1"]')
+    expect(lien.attributes('rel')).toBe('noopener noreferrer')
+    expect(lien.attributes('target')).toBe('_blank')
+    expect(appelsVers(appels, 'GET', CHEMIN)[0].chemin).toBe(`${CHEMIN}?page=0&size=20`)
+    expect(texte(wrapper, '[data-champ="synthese-actualites"]')).toBe('2 actualités')
+  })
+
+  test('une actualité citée par deux sources les nomme toutes', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1, { sources: [
+        { sourceId: 'a', libelle: 'Blog Java', portee: 'PERSONNELLE', lien: null },
+        { sourceId: 'b', libelle: 'Flux IA', portee: 'ESPACE', lien: null },
+      ] })]),
+    })
+    const { wrapper } = await monter('/actualites')
+    expect(texte(wrapper, '[data-champ="source"]')).toBe('Sources : Blog Java, Flux IA')
+  })
+
+  test('un texte de source reste du texte : aucune balise n’est interprétée et un lien javascript n’est pas cliquable', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1, {
+        titre: '<img src=x onerror=alert(1)>',
+        lien: 'javascript:alert(1)',
+        contenu: { texte: '<b>gras</b>', nature: 'CITATION_EXTERNE', fiable: false },
+      })]),
+    })
+    const { wrapper } = await monter('/actualites')
+    const element = wrapper.get('[data-actualite]')
+    expect(element.get('h2').text()).toBe('<img src=x onerror=alert(1)>')
+    expect(element.find('img').exists()).toBe(false)
+    expect(element.get('[data-champ="extrait"]').text()).toBe('<b>gras</b>')
+    expect(element.find('b').exists()).toBe(false)
+    expect(element.find('a[href^="javascript"]').exists()).toBe(false)
+    expect(element.find('a').exists()).toBe(false)
+  })
+
+  test('PRF-20-S2 : la page d’un thème demande ce thème et le dit dans son titre', async () => {
+    const appels = simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]) })
+    const { wrapper } = await monter('/actualites?theme=Java')
+    expect(appelsVers(appels, 'GET', CHEMIN)[0].chemin).toBe(`${CHEMIN}?page=0&size=20&theme=Java`)
+    expect(texte(wrapper, 'h1')).toBe('Actualités : Java')
+  })
+
+  test('changer de thème relit la page du nouveau thème et revient à la première page', async () => {
+    const appels = simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)], 45) })
+    const { wrapper, router } = await monter('/actualites?theme=Java')
+    await cliquer(wrapper, '[data-page="suivante"]')
+    await router.push('/actualites?theme=IA')
+    await attendre()
+    expect(appelsVers(appels, 'GET', CHEMIN).map((appel) => appel.chemin)).toEqual([
+      `${CHEMIN}?page=0&size=20&theme=Java`,
+      `${CHEMIN}?page=1&size=20&theme=Java`,
+      `${CHEMIN}?page=0&size=20&theme=IA`,
+    ])
+    expect(texte(wrapper, 'h1')).toBe('Actualités : IA')
+  })
+
+  test('PRF-20 : la pagination lit la page demandée et garde le total', async () => {
+    const appels = simulerApi({
+      [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('page=1') ? page([actualite(21)], 45, 1) : page([actualite(1)], 45, 0)),
+    })
+    const { wrapper } = await monter('/actualites')
+    expect(texte(wrapper, '[data-champ="synthese-actualites"]')).toBe('45 actualités')
+    expect(texte(wrapper, '[data-champ="position-actualites"]')).toBe('Page 1 sur 3')
+    await cliquer(wrapper, '[data-page="suivante"]')
+    expect(appelsVers(appels, 'GET', CHEMIN)[1].chemin).toBe(`${CHEMIN}?page=1&size=20`)
+    expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 21'])
+    expect(texte(wrapper, '[data-champ="position-actualites"]')).toBe('Page 2 sur 3')
+  })
+
+  test('une page devenue vide au-delà de la dernière est remplacée par la dernière page', async () => {
+    const appels = simulerApi({
+      [`GET ${CHEMIN}`]: (appel) =>
+        appel.chemin.includes('page=1') ? { corps: { items: [], page: 1, size: 20, total: 20 } } : page([actualite(1)], 45, appel.chemin.includes('page=0') ? 0 : 0),
+    })
+    const { wrapper } = await monter('/actualites')
+    await cliquer(wrapper, '[data-page="suivante"]')
+    // Page 1 vide alors que 20 actualités subsistent : la dernière page est la page 0.
+    expect(appelsVers(appels, 'GET', CHEMIN).map((appel) => appel.chemin.split('?')[1])).toEqual([
+      'page=0&size=20',
+      'page=1&size=20',
+      'page=0&size=20',
+    ])
+    expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
+  })
+
+  test('PRF-20-S3 : rien à lire invite à choisir des sujets et propose « Gérer mes sujets »', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([]) })
+    const { wrapper } = await monter('/actualites')
+    const vide = wrapper.get('[data-champ="vide"]')
+    expect(vide.text()).toContain('Aucune actualité pour l’instant')
+    expect(vide.get('a').text()).toBe('Gérer mes sujets')
+    expect(vide.get('a').attributes('href')).toBe('/abonnements')
+    expect(wrapper.find('[data-actualite]').exists()).toBe(false)
+  })
+
+  test('PRF-13-S2 : un thème sans élément le dit et ramène à toutes les actualités', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([]) })
+    const { wrapper } = await monter('/actualites?theme=Cin%C3%A9ma')
+    const vide = wrapper.get('[data-champ="vide"]')
+    expect(vide.text()).toContain('Aucune actualité dans le thème « Cinéma »')
+    expect(vide.get('a').text()).toBe('Toutes les actualités')
+    expect(vide.get('a').attributes('href')).toBe('/actualites')
+  })
+
+  test('chargement annoncé tant que le serveur n’a pas répondu', async () => {
+    simulation.stubGlobal('fetch', () => new Promise<Response>(() => {}))
+    const { wrapper } = await monter('/actualites')
+    expect(texte(wrapper, '[data-champ="chargement"]')).toBe('Chargement des actualités…')
+    expect(wrapper.find('[data-champ="vide"]').exists()).toBe(false)
+  })
+
+  test('échec de la lecture : message du serveur et « Réessayer » qui relit', async () => {
+    let echec = true
+    const appels = simulerApi({ [`GET ${CHEMIN}`]: () => (echec ? erreurApi(503, 'Base indisponible.') : page([actualite(1)])) })
+    const { wrapper } = await monter('/actualites')
+    expect(texte(wrapper, '[role="alert"]')).toContain('Base indisponible.')
+    expect(wrapper.find('[data-champ="vide"]').exists()).toBe(false)
+    echec = false
+    await wrapper.get('[role="alert"] button').trigger('click')
+    await attendre()
+    expect(appelsVers(appels, 'GET', CHEMIN)).toHaveLength(2)
+    expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  test('un échec en page 2 puis « Réessayer » relit la page 2 et rend le focus à la vue', async () => {
+    let echec = false
+    const appels = simulerApi({
+      [`GET ${CHEMIN}`]: (appel) => {
+        if (!appel.chemin.includes('page=1')) return page([actualite(1)], 45, 0)
+        return echec ? erreurApi(503, 'Base indisponible.') : page([actualite(21)], 45, 1)
+      },
+    })
+    const { wrapper } = await monter('/actualites')
+    echec = true
+    await cliquer(wrapper, '[data-page="suivante"]')
+    expect(texte(wrapper, '[role="alert"]')).toContain('Base indisponible.')
+    echec = false
+    await wrapper.get('[role="alert"] button').trigger('click')
+    await attendre()
+    expect(appelsVers(appels, 'GET', CHEMIN).map((appel) => appel.chemin.split('?')[1])).toEqual([
+      'page=0&size=20',
+      'page=1&size=20',
+      'page=1&size=20',
+    ])
+    expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 21'])
+    expect(document.activeElement).toBe(wrapper.get('h1').element)
+  })
+
+  test('changer de thème n’affiche pas la liste de l’ancien thème pendant la lecture du nouveau', async () => {
+    let liberer: (reponse: Response) => void = () => {}
+    const { wrapper, router } = await (async () => {
+      simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]) })
+      return monter('/actualites?theme=Java')
+    })()
+    simulation.stubGlobal('fetch', () => new Promise<Response>((resolve) => { liberer = resolve }))
+    await router.push('/actualites?theme=IA')
+    await attendre()
+    expect(texte(wrapper, 'h1')).toBe('Actualités : IA')
+    expect(wrapper.find('[data-actualite]').exists()).toBe(false)
+    expect(wrapper.find('[data-champ="synthese-actualites"]').exists()).toBe(false)
+    liberer(new Response(JSON.stringify({ items: [], page: 0, size: 20, total: 0 }), { status: 200 }))
+  })
+
+  test('le titre porte tabindex=-1 : il reçoit le focus à l’ouverture de la vue et au changement de page', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)], 45) })
+    const { wrapper } = await monter('/actualites')
+    expect(wrapper.get('h1').attributes('tabindex')).toBe('-1')
+    await cliquer(wrapper, '[data-page="suivante"]')
+    expect(document.activeElement).toBe(wrapper.get('h1').element)
+  })
+})

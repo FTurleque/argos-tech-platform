@@ -19,7 +19,7 @@
 - [x] 3.1 Filtre `SUJET` accepté par `SubscriptionService` pour un sujet connu, refus 400 sinon — couvre ABO-10-S2 — vérification : `SubscriptionTest` passe — preuve : `SubscriptionTest`, `SubscriptionServiceTest` (port `SujetsConnus`, implémenté par `api.SujetsConnusDuCatalogue` : aucune arête de module nouvelle)
 - [x] 3.2 `SignauxAbonnements` : dépliage de `SUJET` en technologies, paquets et sources de la fiche courante ; sujet absent sans effet — couvre ABO-10-S1, S3, S4, SUJ-08 — vérification : `VeilleAbonnementsPersonnelsTest` passe — preuve : `VeilleAbonnementsPersonnelsTest` (fiche courante, équivalence avec `TECHNOLOGY`, sujet retiré, règle de sélection sur fiches de test injectées) ; le volet calendrier d'ABO-10-S1 relève de 6.1
 - [x] 3.3 Unicité d'un abonnement personnel par sujet et par compte (index partiel ou contrôle sous verrou, conception « Persistance ») — couvre INV-2, SUJ-03-S2 — vérification : test de concurrence passe — preuve : `UniciteSuiviSujetTest` ; contrôle applicatif sous verrou consultatif de transaction (`SubscriptionService.suivreSujet`, `create`), sans migration
-- [x] 3.4 Regroupement des éléments par identifiant avec leurs motifs dans `SignauxAbonnements` et « Ma veille » ; champ `motifs` des réponses — couvre SUJ-10 — vérification : `VeilleProfilsTest` et `VeilleAbonnementsPersonnelsTest` passent — preuve : `VeilleProfilsTest`, `VeilleAbonnementsPersonnelsTest` ; champ `motifs` ajouté (le champ `abonnements` est conservé), `openapi.json` régénéré, `ContratClientIhmTest` et `npm --prefix argos-ui test` passent
+- [ ] 3.4 Regroupement des éléments par identifiant avec leurs motifs dans `SignauxAbonnements`, « Ma veille » et « Actualités » (PRF-21) ; champ `motifs` des réponses — couvre SUJ-10 — vérification : `VeilleProfilsTest`, `VeilleAbonnementsPersonnelsTest` et `ActualitesParThemeTest` étendu passent — avancement (« Ma veille » et abonnements faits, « Actualités » à faire) : `VeilleProfilsTest`, `VeilleAbonnementsPersonnelsTest` ; champ `motifs` ajouté (le champ `abonnements` est conservé), `openapi.json` régénéré, `ContratClientIhmTest` et `npm --prefix argos-ui test` passent
 
 ## 4. API
 
@@ -94,7 +94,7 @@
 | SUJ-09 | SUJ-09-S3 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S4 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S5 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
-| SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsTest` | passé (2026-12-08) |
+| SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsTest` ; `ActualitesParThemeTest` étendu | passé pour « Ma veille » (2026-12-08) ; « Actualités » à écrire |
 | SUJ-11 | SUJ-11-S1 | D3 | 6.1 | `VeilleProfilsTest` | passé (2026-12-08) |
 
 ## Workflow follow-up

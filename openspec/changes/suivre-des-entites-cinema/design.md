@@ -46,12 +46,12 @@
 ```mermaid
 flowchart LR
     UI["IHM : Découvrir, vignette d'entité, options"] -->|"recherche, suivi"| API["api : EntitesResource"]
-    UI -->|"GET /api/v1/me/veille"| VEILLE["api : VeilleProfilsResource"]
+    UI -->|"GET /api/v1/me/actualites"| ACTU["api : ActualitesResource"]
     API --> REG["entites : RegistreEntites"]
     API --> SUB["workspace : SubscriptionService"]
     REG --> TMDB["ingestion : ClientTmdb"]
     REG --> CAT["catalog : univers et médias"]
-    VEILLE --> SA["api : SignauxAbonnements"]
+    ACTU --> SA["api : SignauxAbonnements"]
     SA --> EVT["entites : EvenementsEntites"]
     TACHE["tâche planifiée"] --> COL["entites : CollecteEntites"]
     COL --> TMDB
@@ -68,7 +68,7 @@ flowchart LR
 | `entites` — `EvenementsEntites` | lire les événements et articles d'une entité selon des options | — | nouveau |
 | `workspace` — `SubscriptionService` | accepter le filtre `ENTITE` et ses options dans un abonnement personnel ; le refuser pour une équipe | interpréter une entité | modifié |
 | `api` — `EntitesResource` | recherche, détail, suivre, ne plus suivre, signalement (exploitant) | — | nouveau |
-| `api` — `SignauxAbonnements`, `VeilleProfilsResource` | déplier `ENTITE` ; restituer les rubriques du profil `culture` avec motifs | — | modifié |
+| `api` — `SignauxAbonnements`, `ActualitesResource` | déplier `ENTITE` ; restituer dans « Actualités », thème « Cinéma et séries », les rubriques du profil `culture` avec motifs (question Q-3) | restituer un de ces éléments dans « Ma veille » (PRF-21) | modifié |
 | IHM | recherche, vignette d'entité, panneau d'options, mentions TMDB et JustWatch | charger une image externe | nouveau |
 
 Nouvelles arêtes dans `ModuleBoundariesTest` : `entites → catalog`, `entites → ingestion`, `api → entites`. Le module `entites` ne dépend pas de `workspace` : il reçoit les entités suivies et leurs options en paramètre.
@@ -169,7 +169,7 @@ stateDiagram-v2
 | `POST /api/v1/entites/signalements` | `{element, entite, motif}` | 201 | 401 ; 403 sans rôle d'exploitant |
 | `POST /api/v1/subscriptions` | filtre `{"type":"ENTITE","value":"<source>:<id>","options":{…}}` | inchangé | 400 identifiant mal formé ou abonnement d'équipe |
 
-Les éléments de « Ma veille » portent `motifs`, `attribution` (`TMDB`, `JustWatch`) et, pour un article, `rapportePar`. Contrat ajouté à `argos-ui/src/api/openapi.json`.
+Les éléments d'« Actualités » (`GET /api/v1/me/actualites`) portent `motifs`, `attribution` (`TMDB`, `JustWatch`) et, pour un article, `rapportePar`. Contrat ajouté à `argos-ui/src/api/openapi.json`.
 
 ## Persistance et intégrité
 
@@ -209,7 +209,7 @@ Les éléments de « Ma veille » portent `motifs`, `attribution` (`TMDB`, `Just
 
 - Collecte bornée par le nombre d'entités distinctes suivies, pas par le nombre d'abonnés (ENT-10-S1).
 - Recherche : un appel TMDB par recherche, résultats mis en cache 10 minutes par texte.
-- « Ma veille » : une requête de plus pour les événements des entités suivies ; cible PRF-07 inchangée, mesurée par le test existant.
+- « Actualités » : une requête de plus pour les événements des entités suivies ; « Ma veille », que ces éléments ne composent pas, garde la cible PRF-07, mesurée par le test existant.
 
 ## Compatibilité, migration et retour arrière
 
@@ -261,7 +261,7 @@ Un seul nom confond les homonymes (ENT-09-S2). Deux indices réduisent les faux 
 | ENT-10-S2 | E2E | entites.spec.ts (à créer) | à écrire |
 | ENT-11-S1, S2 | intégration | `EntitesResourceTest` (seuil en base) | à écrire |
 | ABO-11-S1 à S3 | intégration | `SubscriptionTest` ; `VeilleAbonnementsPersonnelsTest` | à écrire |
-| PRF-16-S1 à S4 | intégration | `VeilleProfilsTest` | à écrire |
+| PRF-16-S1 à S4 | intégration, composant | `ActualitesParThemeTest` étendu et test de la vue « Actualités » | à écrire |
 
 ## Documentation durable impactée
 
@@ -274,4 +274,4 @@ Un seul nom confond les homonymes (ENT-09-S2). Deux indices réduisent les faux 
 
 ## Questions ouvertes
 
-- Q-1 et Q-2 de la proposition (titres de presse de départ, liens de bandes-annonces).
+- Q-1 à Q-3 de la proposition (titres de presse de départ, liens de bandes-annonces, présentation des rubriques du profil `culture` dans « Actualités »).

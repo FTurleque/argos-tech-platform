@@ -1,6 +1,6 @@
-// Guide d'utilisation (APR-02), livré avec l'IHM : une rubrique par entrée de la navigation principale, dans l'ordre
-// du menu. Texte seul, sans ressource extérieure ni mise en forme à interpréter. tests/vues/a-propos-desktop.spec.ts
-// exige la même liste d'entrées que la navigation.
+// Guide d'utilisation (APR-02), livré avec l'IHM : une rubrique par page de la navigation principale, dans l'ordre du
+// menu, avec le sous-menu qui la contient (« Suivre » ou les paramètres). Texte seul, sans ressource extérieure ni mise
+// en forme à interpréter. tests/vues/a-propos-desktop.spec.ts exige les mêmes pages que la navigation.
 
 /** Public auquel une entrée de menu est réservée. */
 export type Reserve = 'DESKTOP' | 'ADMINISTRATEUR'
@@ -9,6 +9,8 @@ export interface RubriqueGuide {
   /** Libellé de l'entrée de navigation. */
   readonly menu: string
   readonly adresse: string
+  /** Libellé du sous-menu qui contient l'entrée, `null` pour une entrée de premier niveau. */
+  readonly sousMenu: string | null
   readonly reserve: Reserve | null
   readonly paragraphes: readonly string[]
 }
@@ -20,15 +22,19 @@ export const LIBELLES_RESERVE: Readonly<Record<Reserve, string>> = {
 
 export const INTRODUCTION_GUIDE =
   'Toutes les pages sauf « À propos » demandent une connexion (« Se connecter »). Elle se fait auprès du fournisseur ' +
-  'd’identité : ARGOS ne vous demande jamais votre mot de passe lui-même.'
+  'd’identité : ARGOS ne vous demande jamais votre mot de passe lui-même. Les menus « Actualités » et « Suivre » et ' +
+  'l’icône des paramètres s’ouvrent d’un clic ou de la touche Entrée ; Échap les referme. Le menu qui contient la ' +
+  'page affichée est souligné.'
 
 export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
   {
     menu: 'Ma veille',
     adresse: '/veille',
+    sousMenu: null,
     reserve: null,
     paragraphes: [
-      'Les éléments de vos profils actifs et de vos abonnements personnels, chacun une seule fois, dans la limite de ' +
+      'Ce qui peut demander une action : avis de sécurité, nouvelles versions, correctifs, fins de support et fiches ' +
+        'réglementaires. Les éléments de vos profils actifs et de vos abonnements personnels, chacun une seule fois, dans la limite de ' +
         'vos droits. En tête : vos profils actifs et le nombre d’éléments. Le sommaire compte toute la veille par ' +
         'rubrique. Un avis retenu seulement par un abonnement n’a pas de rubrique : il compte dans le total, pas dans ' +
         'le sommaire.',
@@ -40,8 +46,24 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     ],
   },
   {
+    menu: 'Actualités',
+    adresse: '/actualites',
+    sousMenu: null,
+    reserve: null,
+    paragraphes: [
+      'Ce qui informe sur les sujets que vous suivez : les articles des sources web, et plus tard les sorties de films ' +
+        'et de séries, les parutions musicales et les baromètres de l’emploi. Un élément paraît dans « Ma veille » ou ' +
+        'dans « Actualités », jamais dans les deux : un avis de sécurité, une nouvelle version ou une fin de support ' +
+        'restent dans « Ma veille », l’article qui en parle est dans « Actualités ».',
+      'Le menu « Actualités » propose « Toutes les actualités », puis chaque thème qui compte au moins une actualité, ' +
+        'avec son nombre, et « Gérer mes sujets ». Chaque page est lue du plus récent au plus ancien ; le lien ' +
+        '« Lire l’article » ouvre l’article dans une nouvelle fenêtre.',
+    ],
+  },
+  {
     menu: 'Abonnements',
     adresse: '/abonnements',
+    sousMenu: 'Suivre',
     reserve: null,
     paragraphes: [
       'La liste de vos abonnements, avec leurs critères et leur état : actif ou suspendu.',
@@ -53,6 +75,7 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
   {
     menu: 'Recherche',
     adresse: '/recherche',
+    sousMenu: 'Suivre',
     reserve: null,
     paragraphes: [
       'Cherche dans votre veille par mots ("expression exacte", or, -exclusion), période, gravité minimale, ' +
@@ -64,6 +87,7 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
   {
     menu: 'Inventaire',
     adresse: '/inventaire',
+    sousMenu: null,
     reserve: null,
     paragraphes: [
       'Ce qu’utilise un projet : inventaire de référence, dépôts et dernier import de chacun, composants inventoriés, ' +
@@ -75,8 +99,22 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     ],
   },
   {
+    menu: 'Alertes',
+    adresse: '/alertes',
+    sousMenu: null,
+    reserve: 'DESKTOP',
+    paragraphes: [
+      'Les alertes reçues par ce poste. Un clic sur une notification ouvre l’alerte : projets concernés, sources et, ' +
+        'le cas échéant, un résumé marqué comme produit par l’IA, à vérifier sur les sources. Après une déconnexion, ' +
+        'ce clic mène à la connexion.',
+      'Sous chaque signal : l’état de traitement des impacts, leur historique et les changements d’état que vos droits ' +
+        'permettent.',
+    ],
+  },
+  {
     menu: 'Profil',
     adresse: '/profil',
+    sousMenu: 'Paramètres',
     reserve: null,
     paragraphes: [
       'Choisissez vos profils de veille : ils décident de ce qu’ARGOS surveille pour vous, sans changer vos droits. ' +
@@ -89,6 +127,7 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
   {
     menu: 'Mise en page',
     adresse: '/affichage',
+    sousMenu: 'Paramètres',
     reserve: null,
     paragraphes: [
       'Choisissez la présentation de votre veille, avec un aperçu sur des données d’exemple : classique, journal, ' +
@@ -97,20 +136,9 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     ],
   },
   {
-    menu: 'Alertes',
-    adresse: '/alertes',
-    reserve: 'DESKTOP',
-    paragraphes: [
-      'Les alertes reçues par ce poste. Un clic sur une notification ouvre l’alerte : projets concernés, sources et, ' +
-        'le cas échéant, un résumé marqué comme produit par l’IA, à vérifier sur les sources. Après une déconnexion, ' +
-        'ce clic mène à la connexion.',
-      'Sous chaque signal : l’état de traitement des impacts, leur historique et les changements d’état que vos droits ' +
-        'permettent.',
-    ],
-  },
-  {
     menu: 'Poste',
     adresse: '/poste',
+    sousMenu: 'Paramètres',
     reserve: 'DESKTOP',
     paragraphes: [
       'Les réglages de ce poste : notifications et démarrage avec la session (indisponible sous Linux).',
@@ -121,6 +149,7 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
   {
     menu: 'Intégrité',
     adresse: '/exploitation/integrite',
+    sousMenu: 'Paramètres',
     reserve: 'ADMINISTRATEUR',
     paragraphes: [
       'Contrôle que chaque impact a un avis, un projet, un composant tant qu’il est actif, une méthode et une ' +
@@ -130,6 +159,7 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
   {
     menu: 'À propos',
     adresse: '/a-propos',
+    sousMenu: 'Paramètres',
     reserve: null,
     paragraphes: [
       'L’état de la connexion au serveur, les versions installées, ce guide et la présentation d’ARGOS. La page se lit ' +

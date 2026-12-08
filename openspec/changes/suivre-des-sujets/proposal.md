@@ -79,7 +79,7 @@ Pour suivre une technologie hors des projets de son équipe, une personne doit a
 
 ## Impact
 
-- **Composants** (noms de arc42 §5) : Vue.js 3 SPA (page « Découvrir », vignette) ; Client desktop Electron (même page, sans code propre) ; Quarkus Backend : `catalog` (fiches de sujets), `workspace` (abonnements), `release-radar` (synchronisation et lecture par produit), `api` (catalogue, suivi, « Ma veille »).
+- **Composants** (noms de arc42 §5) : Vue.js 3 SPA (page « Découvrir », vignette) ; Client desktop Electron (même page, sans code propre) ; Quarkus Backend : `catalog` (fiches de sujets), `workspace` (abonnements), `release-radar` (synchronisation et lecture par produit), `api` (catalogue, suivi, « Ma veille » pour les versions et fins de support de PRF-15, « Actualités » pour les articles, PRF-21).
 - **Contrats d'interface** : trois opérations REST nouvelles ; type de filtre `SUJET` accepté par `POST /api/v1/subscriptions`.
 - **Données et persistance** : aucune table pour les fiches (fichiers du dépôt) ; une table de statistiques des sujets (activité, nombre de personnes), recalculée par une tâche planifiée ; une migration Flyway.
 - **Sécurité, confidentialité, droits** : suivre n'accorde aucun droit (ABO-05) ; le nombre de personnes est un agrégat sur l'instance, masqué sous 5 ; aucune image externe ; contenu des sources toujours non fiable (WEB-04).

@@ -1,6 +1,7 @@
 import type { Component } from 'vue'
 import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
 import AbonnementsView from './views/AbonnementsView.vue'
+import ActualitesView from './views/ActualitesView.vue'
 import AProposView from './views/AProposView.vue'
 import AffichageView from './views/AffichageView.vue'
 import AlertesView from './views/AlertesView.vue'
@@ -35,6 +36,7 @@ const VUES_PUBLIQUES: readonly VueAdressee[] = [
 /** Vues qui exigent une session. */
 const VUES_PROTEGEES: readonly VueAdressee[] = [
   [AbonnementsView, { abonnements: '/abonnements' }],
+  [ActualitesView, { actualites: '/actualites' }],
   [AffichageView, { affichage: '/affichage' }],
   [AlertesView, { alertes: '/alertes', alerte: '/alertes/:id' }],
   [IntegriteImpactsView, { 'integrite-impacts': '/exploitation/integrite' }],

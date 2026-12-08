@@ -1,6 +1,6 @@
 # Conception : suivre des sujets depuis un catalogue en vignettes
 
-**Niveau de conception** : complète — nouvelle capacité ; nouveau filtre interprété par la restitution des abonnements et de « Ma veille » ; lecture du calendrier des sorties hors référentiel d'espace ; statistique agrégée entre comptes sous RLS.
+**Niveau de conception** : complète — nouvelle capacité ; nouveau filtre interprété par la restitution des abonnements, de « Ma veille » et d'« Actualités » ; lecture du calendrier des sorties hors référentiel d'espace ; statistique agrégée entre comptes sous RLS.
 
 ## Contexte technique
 
@@ -160,7 +160,7 @@ sequenceDiagram
 
 - État « inclus » (SUJ-05) : calculé par `SujetsResource` à partir des abonnements `TEAM` actifs visibles de l'appelant (RLS) dont un filtre est `SUJET=<id>`, moins ses renoncements ; aucun bouton n'est restitué.
 - Restitution (ABO-10) : `SignauxAbonnements` remplace un filtre `SUJET` par les technologies, paquets et sources de la fiche courante, puis applique sa règle de sélection aux éléments venus d'une source partagée (SUJ-09) ; un sujet absent ne retient rien (SUJ-08).
-- Motifs (SUJ-10) : la restitution regroupe les éléments par identifiant et réunit leurs motifs (sujets, abonnements) au lieu de répéter l'élément ; le regroupement s'applique après l'union des profils de « Ma veille ».
+- Motifs (SUJ-10) : la restitution regroupe les éléments par identifiant et réunit leurs motifs (sujets, abonnements) au lieu de répéter l'élément ; le regroupement s'applique après l'union des profils de « Ma veille » et sur les éléments d'« Actualités », un élément paraissant dans l'une ou l'autre page (PRF-21).
 - « Ma veille » (PRF-15) : `VeilleProfilsResource` réunit les produits du calendrier des sujets suivis (abonnements personnels et d'équipe actifs) et demande leurs échéances sur la fenêtre de restitution à `CalendrierSorties.echeancesProduits` ; chaque échéance devient un candidat de catégorie `versions` (sortie, correctif) ou `fins-de-support`, qui nomme son produit (par exemple la distribution du JDK) et n'est rattaché qu'aux sujets dont la fiche contient ce produit (SUJ-11).
 
 ## États et transitions
@@ -296,7 +296,7 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 | ABO-10-S1 à S4 | intégration | `VeilleAbonnementsPersonnelsTest` étendu ; `SubscriptionTest` | à écrire |
 | PRF-15-S1 à S4 | intégration | `VeilleProfilsTest` étendu | passé |
 | SUJ-09-S1 à S5 | unitaire | `ReglesSelectionSujetsTest` (exemples de chaque fiche rejoués) | passé |
-| SUJ-10-S1 | intégration | `VeilleProfilsTest` (élément unique, motifs) | passé |
+| SUJ-10-S1 | intégration | `VeilleProfilsTest` (élément unique, motifs) ; `ActualitesParThemeTest` étendu pour « Actualités » | « Ma veille » passé, « Actualités » à écrire |
 | SUJ-11-S1 | intégration | `VeilleProfilsTest` (distribution nommée) | passé |
 
 ## Documentation durable impactée

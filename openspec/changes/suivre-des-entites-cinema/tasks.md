@@ -19,7 +19,7 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-0
 ## 2. Profil culture
 
 - [ ] 2.1 Manifeste `catalog/profils/culture.json` : rubriques `actualites`, `sorties`, `disponibilites` — couvre PRF-16 — vérification : `ValidateurManifeste` accepte le manifeste
-- [ ] 2.2 Rubriques du profil dans « Ma veille », attribution TMDB et JustWatch — couvre PRF-16-S1 à S4 — vérification : `VeilleProfilsTest` passe
+- [ ] 2.2 Rubriques du profil dans « Actualités », thème « Cinéma et séries », en trois sections (question Q-3, décision du porteur du 2026-12-08), attribution TMDB et JustWatch — couvre PRF-16-S1 à S4 — vérification : `ActualitesParThemeTest` étendu et test de la vue passent
 - [ ] 2.3 Activation du profil `culture` au premier suivi d'une entité — couvre ENT-03-S1 — vérification : `EntitesResourceTest` passe
 
 ## 3. Connecteur TMDB
@@ -28,7 +28,7 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-0
 - [ ] 3.2 Collecte planifiée une fois par entité suivie ; événements par pays et type, historique des reports, états — couvre ENT-05, ENT-10-S1 — vérification : `CollecteEntitesTest` passe
 - [ ] 3.3 Disponibilités « repéré le » à la première observation, attribution JustWatch — couvre ENT-06 — vérification : `CollecteEntitesTest` passe
 - [ ] 3.4 Filtre par fonction sur les crédits combinés — couvre ENT-07 — vérification : `EvenementsEntitesTest` passe
-- [ ] 3.5 Liens de bandes-annonces : vérifier ce que TMDB fournit et trancher Q-2 avec le porteur du projet — vérification : décision notée dans la proposition
+- [ ] 3.5 Liens de bandes-annonces : vérifier ce que TMDB fournit ; décision du porteur du 2026-12-08 (Q-2) : simple lien externe — vérification : décision notée dans la proposition
 
 ## 4. Univers et médias de départ
 
@@ -61,7 +61,7 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-0
 | ENT-10 | S1, S2 | Performance ; Sécurité | 1.10, 3.2, 5.3 | `CollecteEntitesTest` ; E2E | à écrire |
 | ENT-11 | S1, S2 | Sécurité et isolation | 1.10 | `EntitesResourceTest` | à écrire |
 | ABO-11 | S1 à S3 | D1 / DC-3 | 1.4, 1.5 | `SubscriptionTest` ; `VeilleAbonnementsPersonnelsTest` | à écrire |
-| PRF-16 | S1 à S4 | Composants / DC-1 | 2.1, 2.2 | `VeilleProfilsTest` | à écrire |
+| PRF-16 | S1 à S4 | Composants / DC-1 | 2.1, 2.2 | `ActualitesParThemeTest` étendu ; test de la vue « Actualités » | à écrire |
 
 ## Workflow follow-up
 

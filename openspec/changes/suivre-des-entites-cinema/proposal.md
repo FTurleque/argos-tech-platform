@@ -14,7 +14,7 @@ Le lot 1 (changement [`suivre-des-sujets`](/openspec/changes/suivre-des-sujets/p
 - La disponibilité sur les plateformes s'affiche « repéré le », avec l'attribution JustWatch obligatoire.
 - La presse spécialisée est lue par flux RSS seulement, en titre, extrait court et lien ; une information non confirmée garde la mention « rapporté par ».
 - Un article est rattaché à une entité par deux indices au moins ; le motif affiché cite l'indice retenu. Le signalement « hors sujet » est réservé à l'exploitant.
-- Un profil de veille `culture`, activé au premier suivi d'une entité, avec les rubriques « Actualités », « Sorties » et « Disponibilités ».
+- Un profil de veille `culture`, activé au premier suivi d'une entité, avec les rubriques « Actualités », « Sorties » et « Disponibilités », restituées dans la page « Actualités », thème « Cinéma et séries », et non dans « Ma veille » (PRF-16, PRF-21 ; question Q-3).
 
 ## Capabilities — Capacités
 
@@ -79,8 +79,8 @@ Le lot 1 (changement [`suivre-des-sujets`](/openspec/changes/suivre-des-sujets/p
 
 ## Impact
 
-- **Composants** (noms de arc42 §5) : Vue.js 3 SPA (recherche d'entités, vignette d'entité, options) ; Client desktop Electron (sans code propre) ; Quarkus Backend : `catalog` (univers, médias), `ingestion` (connecteur TMDB, flux des médias), un module d'entités suivies (copie locale, événements), `workspace` (abonnements), `api` (recherche, suivi, « Ma veille »).
-- **Contrats d'interface** : recherche, détail, suivi et fin de suivi d'une entité ; filtre `ENTITE` accepté par `POST /api/v1/subscriptions`.
+- **Composants** (noms de arc42 §5) : Vue.js 3 SPA (recherche d'entités, vignette d'entité, options) ; Client desktop Electron (sans code propre) ; Quarkus Backend : `catalog` (univers, médias), `ingestion` (connecteur TMDB, flux des médias), un module d'entités suivies (copie locale, événements), `workspace` (abonnements), `api` (recherche, suivi, lecture d'« Actualités »).
+- **Contrats d'interface** : recherche, détail, suivi et fin de suivi d'une entité ; filtre `ENTITE` accepté par `POST /api/v1/subscriptions` ; éléments des entités restitués par `GET /api/v1/me/actualites` (changement `regrouper-navigation-et-actualites`), `GET /api/v1/me/veille` n'en reçoit aucun.
 - **Données et persistance** : tables des entités, de leurs événements datés et de l'historique des événements ; migration Flyway.
 - **Sécurité, confidentialité, droits** : abonnements `PERSONAL` sous RLS ; aucun compteur sur une personne réelle ; aucune image externe ; contenu non fiable (WEB-04) ; clé d'API TMDB en secret de configuration.
 - **Exploitation et observabilité** : santé du connecteur TMDB et des flux de médias dans l'état des sources ; quotas visibles.
@@ -95,5 +95,6 @@ complète — nouvelle capacité, nouveau connecteur externe soumis à condition
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | Titres de presse de départ : liste proposée parmi les médias cinéma qui publient un flux RSS, à valider avant activation | non : tâche 4.1 | porteur du projet |
-| Q-2 | Liens de bandes-annonces fournis par TMDB : restitués comme simple lien ou écartés | non : tâche 3.5 | porteur du projet |
+| Q-1 | Titres de presse de départ : liste proposée parmi les médias cinéma qui publient un flux RSS, à valider avant activation | répondue le 2026-12-08 : liste proposée au porteur, à valider avant activation (tâche 4.1) | porteur du projet |
+| Q-2 | Liens de bandes-annonces fournis par TMDB : restitués comme simple lien ou écartés | répondue le 2026-12-08 : simple lien externe (tâche 3.5) | porteur du projet |
+| Q-3 | La page « Actualités » (PRF-20) se présente par thèmes : comment paraissent dans l'interface les rubriques « Actualités », « Sorties » et « Disponibilités » du profil `culture` (sections du thème « Cinéma et séries », ou autre présentation) ? | répondue le 2026-12-08 : trois sections du thème « Cinéma et séries » | porteur du projet |

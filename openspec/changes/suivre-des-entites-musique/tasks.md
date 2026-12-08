@@ -19,7 +19,7 @@ Prérequis : section 1 des tâches du changement `suivre-des-entites-cinema` (so
 ## 3. Profil, presse et IHM
 
 - [ ] 3.1 Proposer au porteur du projet une liste de médias musicaux qui publient un flux RSS, vérifié un par un ; fiches des médias retenus (question Q-1) — vérification : liste validée, collecte sans erreur
-- [ ] 3.2 Rubrique `parutions` du manifeste `culture` et restitution dans « Ma veille » avec mention MusicBrainz — couvre ENT-18 — vérification : `VeilleProfilsTest` passe
+- [ ] 3.2 Rubrique `parutions` du manifeste `culture` et restitution dans « Actualités », thème « Musique », avec mention MusicBrainz — couvre ENT-18 — vérification : `ActualitesParThemeTest` étendu et test de la vue passent
 - [ ] 3.3 Options propres aux artistes et labels dans le panneau d'options, dans les quatre mises en page — couvre ENT-14, ENT-15 — vérification : test unitaire IHM
 - [ ] 3.4 Mention MusicBrainz, section musique de la fiche entites-suivies.md (à créer), guide d'exploitation — vérification : `node scripts/verifier-docs.mjs` passe
 
@@ -33,7 +33,7 @@ Prérequis : section 1 des tâches du changement `suivre-des-entites-cinema` (so
 | ENT-15 | S1 | Traitements / DC-6 | 2.4, 3.3 | `CollecteMusiqueTest` | à écrire |
 | ENT-16 | S1 | D6 | 2.5 | `CollecteMusiqueTest` | à écrire |
 | ENT-17 | S1, S2 | D7 / DC-6 | 1.1, 1.2 | `ClientMusicBrainzTest` | à écrire |
-| ENT-18 | S1 | Composants | 3.2 | `VeilleProfilsTest` | à écrire |
+| ENT-18 | S1 | Composants | 3.2 | `ActualitesParThemeTest` étendu ; test de la vue « Actualités » | à écrire |
 
 ## Workflow follow-up
 
