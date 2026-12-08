@@ -15,6 +15,7 @@ io/argos/api/CalculStatistiquesSujetsTest.java
 io/argos/api/CompressionReponsesTest.java
 io/argos/api/ContratClientIhmTest.java
 io/argos/api/DettesEtVeillePagineesTest.java
+io/argos/api/LimiteDebitSujetsTest.java
 io/argos/api/ListesPagineesTest.java
 io/argos/api/ListesRadarPagineesTest.java
 io/argos/api/OpenApiContractTest.java
@@ -139,6 +140,7 @@ io/argos/signal/web/CollecteSimultaneeTest.java
 io/argos/signal/web/CollecteWebTest.java
 io/argos/testsupport/NettoyageBaseTest.java
 io/argos/vulnintel/RattrapageEnrichissementTest.java
+io/argos/workspace/ActivationProfilAtomiqueTest.java
 io/argos/workspace/EspacesServiceTest.java
 io/argos/workspace/PreferencesServiceTest.java
 io/argos/workspace/subscription/UniciteSuiviSujetTest.java

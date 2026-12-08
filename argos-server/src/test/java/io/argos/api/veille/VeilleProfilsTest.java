@@ -401,6 +401,28 @@ class VeilleProfilsTest {
     }
 
     /**
+     * PRF-15-S3 : un produit d'un sujet suivi que la synchronisation n'a jamais enregistré (fiche récente) n'a pas de ligne
+     * de calendrier ; son état est restitué explicitement, avec celui des produits connus, sans échéance.
+     */
+    @Test
+    void prf15S3ProduitJamaisSynchronise() {
+        synchroniser("python-sujet", cycle("3.9", jour(-700), jour(12), null, null));
+        activer("jules", "developpeur");
+        suivre("jules", "python");
+        suivre("jules", "postgresql");
+        try (Substitution catalogue = Substitution.remplacer(echeancesDesSujets, "sujets",
+                sujets(Map.of("python", List.of("python-sujet"), "postgresql", List.of("produit-recent"))))) {
+            JsonPath veille = veille("jules");
+
+            assertEquals(List.of("produit-recent", "python-sujet"), veille.getList("calendrier.produit"), veille.prettify());
+            assertEquals(List.of("JAMAIS_SYNCHRONISE", "A_JOUR"), veille.getList("calendrier.etat"));
+            assertNull(veille.getString("calendrier.find { it.produit == 'produit-recent' }.dernierSucces"));
+            assertNull(veille.getString("calendrier.find { it.produit == 'produit-recent' }.derniereErreur"));
+            assertEquals(1, echeances(veille).size(), "seul le produit connu a une échéance");
+        }
+    }
+
+    /**
      * PRF-15-S4 : le correctif d'un produit d'un sujet que l'équipe suit par un abonnement d'équipe actif figure dans la
      * rubrique « Versions », avec sa source, son produit et le sujet qui l'a retenu.
      */

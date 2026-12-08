@@ -2,7 +2,6 @@ package io.argos.api;
 
 import java.util.ArrayList;
 import java.util.HashSet;
-import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -129,14 +128,12 @@ public class SuiviDesSujets {
         }
     }
 
-    /** Active le profil du sujet en gardant les profils actifs de l'utilisateur ; sans effet s'il l'est déjà (PRF-01). */
+    /**
+     * Active le profil du sujet en gardant les profils actifs de l'utilisateur ; sans effet s'il l'est déjà (PRF-01). L'ajout
+     * est atomique : deux suivis simultanés de sujets de profils différents gardent chacun leur profil.
+     */
     private void activerLeProfil(UUID compteId, String profil) {
-        List<String> actifs = resolution.resoudre(preferences.lire(compteId)).profilsActifs();
-        if (!actifs.contains(profil)) {
-            Set<String> profils = new LinkedHashSet<>(actifs);
-            profils.add(profil);
-            preferences.remplacerProfils(compteId, profils);
-        }
+        preferences.activerProfil(compteId, profil, enregistrees -> resolution.resoudre(enregistrees).profilsActifs());
     }
 
     /** Sujets suivis personnellement et sujets inclus par l'équipe, lus en une requête. */

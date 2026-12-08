@@ -113,10 +113,12 @@ public class SujetsResource {
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, en-tête Retry-After",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public Page<SujetVue> catalogue(@BeanParam DemandeSujets demande) {
+        // La limite de débit compte la requête avant la validation de ses paramètres : une requête invalide la consomme.
+        Caller caller = appelant();
         Pagination pagination = demande.pagination();
         boolean suivisSeulement = demande.suivisSeulement();
         String texte = demande.texteCherche();
-        return suivi.catalogue(appelant(), demande.categorie, texte, suivisSeulement, pagination);
+        return suivi.catalogue(caller, demande.categorie, texte, suivisSeulement, pagination);
     }
 
     @POST

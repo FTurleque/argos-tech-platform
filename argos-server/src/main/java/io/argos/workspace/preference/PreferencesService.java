@@ -1,9 +1,11 @@
 package io.argos.workspace.preference;
 
 import java.util.Collection;
+import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -46,6 +48,18 @@ public class PreferencesService {
         }
         repository.enregistrerProfils(compte, profilsActifs);
         return repository.lire(compte);
+    }
+
+    /**
+     * Ajoute un profil aux profils actifs de façon atomique : deux ajouts simultanés pour le même compte gardent chacun le
+     * leur. Sans effet si le profil est déjà effectif. Comme {@link #remplacerProfils}, aucun profil n'est retiré.
+     *
+     * @param profilsEffectifs profils actifs que l'appelant applique aux préférences enregistrées, défauts compris
+     *                         (INV-2 : la confrontation au catalogue est celle de l'appelant)
+     */
+    public void activerProfil(UUID compte, String profil, Function<PreferencesUtilisateur, List<String>> profilsEffectifs) {
+        repository.activerProfil(Objects.requireNonNull(compte), Objects.requireNonNull(profil),
+                Objects.requireNonNull(profilsEffectifs));
     }
 
     /**

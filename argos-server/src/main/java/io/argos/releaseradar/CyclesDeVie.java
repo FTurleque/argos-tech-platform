@@ -38,9 +38,17 @@ public class CyclesDeVie {
     /** Longueur maximale du motif d'un échec de synchronisation. */
     private static final int MOTIF_MAX = 1000;
 
+    /** État d'un produit que la synchronisation n'a jamais enregistré : aucune ligne de calendrier ne le décrit. */
+    public static final String JAMAIS_SYNCHRONISE = "JAMAIS_SYNCHRONISE";
+
     /** Fraîcheur d'un produit suivi. */
     public record EtatProduit(String produit, String etat, Instant derniereSynchro, Instant dernierSucces,
             String derniereErreur) {
+
+        /** État d'un produit demandé que la synchronisation n'a jamais enregistré (fiche récente) : ni date ni motif. */
+        public static EtatProduit jamaisSynchronise(String produit) {
+            return new EtatProduit(produit, JAMAIS_SYNCHRONISE, null, null, null);
+        }
     }
 
     @Inject

@@ -63,11 +63,6 @@ public final class UnionProfils {
             abonnements = Set.copyOf(abonnements);
             motifs = List.copyOf(motifs);
         }
-
-        /** Candidat retenu par ces abonnements, sans motif détaillé. */
-        public CandidatAbonnement(Candidat<T> candidat, Set<UUID> abonnements) {
-            this(candidat, abonnements, List.of());
-        }
     }
 
     /** Rubrique d'un profil portée par un élément retenu. */

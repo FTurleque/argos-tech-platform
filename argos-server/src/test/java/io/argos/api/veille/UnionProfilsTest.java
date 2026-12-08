@@ -143,7 +143,7 @@ class UnionProfilsTest {
 
     private static CandidatAbonnement<String> parAbonnement(String cle, boolean valide, Set<UUID> abonnements,
             String... categories) {
-        return new CandidatAbonnement<>(candidat(cle, valide, categories), abonnements);
+        return new CandidatAbonnement<>(candidat(cle, valide, categories), abonnements, List.of());
     }
 
     /**

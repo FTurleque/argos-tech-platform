@@ -1,12 +1,14 @@
 package io.argos.catalog.sujet;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.InputStream;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
 
-import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+
+import io.argos.catalog.LectureCatalogue;
 
 /**
  * Noms des icônes que peut désigner une fiche de sujet (SUJ-01-S3, SUJ-07).
@@ -24,12 +26,10 @@ final class IconesSujets {
 
     /** Noms d'icônes connus ; {@link FicheInvalideException} si la ressource est absente ou illisible. */
     static Set<String> lire(ObjectMapper mapper) {
-        ClassLoader chargeur = Thread.currentThread().getContextClassLoader();
-        try (InputStream flux = chargeur.getResourceAsStream(RESSOURCE)) {
-            if (flux == null) {
-                throw new FicheInvalideException(List.of(RESSOURCE + " : ressource absente"));
-            }
-            return Set.copyOf(mapper.readValue(flux, new TypeReference<List<String>>() { }));
+        try {
+            return Set.copyOf(Arrays.asList(LectureCatalogue.ressource(mapper, RESSOURCE, String[].class)));
+        } catch (FileNotFoundException absente) {
+            throw new FicheInvalideException(List.of(RESSOURCE + " : ressource absente"), absente);
         } catch (IOException erreur) {
             throw new FicheInvalideException(List.of(RESSOURCE + " : lecture impossible : " + erreur.getMessage()),
                     erreur);

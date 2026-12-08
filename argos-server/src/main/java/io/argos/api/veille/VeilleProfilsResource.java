@@ -177,8 +177,8 @@ public class VeilleProfilsResource {
                     + " d'aucune.")
             List<RubriqueComptee> sommaire,
             @Schema(description = "État de fraîcheur du calendrier des produits des sujets suivis (PRF-15-S3) : un produit"
-                    + " dont la dernière synchronisation a échoué est EN_ERREUR et garde ses échéances connues ; vide sans"
-                    + " sujet suivi qui désigne un produit.")
+                    + " dont la dernière synchronisation a échoué est EN_ERREUR et garde ses échéances connues, un produit"
+                    + " jamais synchronisé est JAMAIS_SYNCHRONISE sans échéance ; vide sans sujet suivi qui désigne un produit.")
             List<CyclesDeVie.EtatProduit> calendrier) {
 
         Veille(CompositionVeille.Composee composee, List<String> profilsActifs) {

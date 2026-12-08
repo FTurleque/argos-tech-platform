@@ -98,7 +98,18 @@ class EcheancesDesSujets {
                 aujourdhui.plusDays(CalendrierSorties.HORIZON_COURT_JOURS))) {
             candidats.add(candidat(echeance, suivis));
         }
-        return new Echeances(candidats, cycles.etats(produits));
+        return new Echeances(candidats, etatsDesProduits(produits));
+    }
+
+    /**
+     * État de fraîcheur de chaque produit demandé, dans l'ordre donné. Un produit que la synchronisation n'a jamais
+     * enregistré (fiche récente) reçoit l'état {@value CyclesDeVie#JAMAIS_SYNCHRONISE}, sans échéance.
+     */
+    private List<CyclesDeVie.EtatProduit> etatsDesProduits(List<String> produits) {
+        Map<String, CyclesDeVie.EtatProduit> connus = new LinkedHashMap<>();
+        cycles.etats(produits).forEach(etat -> connus.put(etat.produit(), etat));
+        return produits.stream().map(produit -> connus.getOrDefault(produit, CyclesDeVie.EtatProduit.jamaisSynchronise(produit)))
+                .toList();
     }
 
     /** Sujets publiés que désignent les filtres {@code SUJET} des abonnements, dans l'ordre des abonnements. */
