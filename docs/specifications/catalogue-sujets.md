@@ -138,7 +138,7 @@ flowchart TD
     I --> K["Motifs : sujets et abonnements qui ont retenu l'élément"]
 ```
 
-La fiche est relue à chaque restitution : une fiche corrigée s'applique à tous ses abonnés sans migration (ABO-10-S1). Les critères des signaux se comportent comme les filtres `TECHNOLOGY`, `PACKAGE` et `SOURCE` (ABO-10-S3), dans la limite de 100 signaux par recherche (Q-9).
+La fiche est relue à chaque restitution : une fiche corrigée s'applique à tous ses abonnés sans migration (ABO-10-S1). Les critères des signaux se comportent comme les filtres `TECHNOLOGY`, `PACKAGE` et `SOURCE` (ABO-10-S3), dans la limite de 100 signaux par recherche, la règle de sélection s'appliquant après cette limite (Q-9).
 
 ## Critères d'acceptation
 
@@ -160,8 +160,8 @@ La fiche est relue à chaque restitution : une fiche corrigée s'applique à tou
 - **Fil des abonnements** : `GET /api/v1/me/watch` restitue ses motifs (SUJ-10) mais n'a pas de client dans l'IHM (`API_SEULE` de `argos-ui/tests/contrat-api.test.mjs`) : ils ne s'affichent que dans « Ma veille ».
 - **Preuve de bout en bout** : SUJ-07-S1 et l'E2E de SUJ-03-S1 et SUJ-04-S1 n'ont pas été exécutés (`e2e/tests/sujets.spec.ts` écrit, tâche 7.4 non cochée).
 - **Sources non qualifiées** : aucune des dix fiches ne déclare de source éditoriale (`criteres.sources` vide) ; les conditions de réutilisation des sources candidates restent inconnues (Q-2) et le critère `sources` n'identifie pas encore une source de catalogue (Q-3). `openjdk` ne retient aucun signal : ses seuls critères sont deux produits du calendrier. `java`, `python` et `node-js` retiennent les signaux de tout leur écosystème (Q-4). La première synchronisation réelle contre endoflife.date n'a pas été exécutée (tâche 2.2).
-- **Limite de débit** : `SujetsResource` porte son propre limiteur (60 requêtes par minute et par compte, `argos.sujets.debit.requetes-par-minute`, `argos-server/src/main/resources/application.properties:302`) alors que la conception ([`design.md`](/openspec/changes/suivre-des-sujets/design.md)) parle de la limite existante ; `%test.argos.sujets.debit.requetes-par-minute` est relevé à 100000 et aucun test ne vérifie le 429 de ces routes (Q-14).
-- **Indicateurs** : `elements30j` vient d'une lecture bornée à 100 signaux par recherche et peut être sous-estimé (Q-9) ; le nombre exact de comptes est restitué au-delà de 5, ce qui laisse un compte déduire les variations des autres (Q-10).
+- **Limite de débit** : `SujetsResource` porte son propre limiteur (60 requêtes par minute et par compte, `argos.sujets.debit.requetes-par-minute`, `argos-server/src/main/resources/application.properties:302`) alors que la conception ([`design.md`](/openspec/changes/suivre-des-sujets/design.md)) parle de la limite existante ; `%test.argos.sujets.debit.requetes-par-minute` est relevé à 100000 ; `LimiteDebitSujetsTest` abaisse la limite et vérifie le 429 du catalogue, y compris pour une requête à paramètre invalide (Q-14).
+- **Indicateurs** : `elements30j` vient d'une lecture bornée à 100 signaux par recherche et peut être sous-estimé ; la règle de sélection d'une fiche s'applique après cette borne, et les signaux conformes au-delà des 100 plus récents de la source sont perdus (latent, aucune fiche ne déclare de règle) (Q-9) ; la date d'un signal est celle de sa publication, à défaut de sa modification (Q-17) ; le nombre exact de comptes est restitué au-delà de 5, ce qui laisse un compte déduire les variations des autres (Q-10).
 - **Retrait d'une fiche** : `compose.yaml` ne transmet pas `argos.catalogue.sujets.retires` au conteneur ; la propriété se règle dans `application.properties`, donc dans l'image (Q-13).
 - **Motifs d'abonnement** : la mention « Sujets suivis » ne porte que les motifs de type `SUJET` ; les abonnements qui ont retenu un élément restent nommés par « Origine », d'après le champ `abonnements` conservé pour les clients installés (Q-12). Le libellé d'un motif d'abonnement du serveur (`TYPE=valeur`, Q-6) n'est pas affiché.
 
@@ -177,12 +177,13 @@ La fiche est relue à chaque restitution : une fiche corrigée s'applique à tou
 | Q-6 | Libellé du motif d'un abonnement | `TYPE=valeur` en attendant | porteur du projet |
 | Q-7 | Fenêtre des échéances restituées par « Ma veille » | 30 jours avant et après en attendant | porteur du projet |
 | Q-8 | Canal et fréquence de l'abonnement créé par un suivi | `in_app` et `daily` en attendant | porteur du projet |
-| Q-9 | Plafond de 100 signaux pour `elements30j` | nombre sous-estimé | porteur du projet |
+| Q-9 | Plafond de 100 signaux pour `elements30j` et pour la règle de sélection d'une fiche | nombre sous-estimé ; signaux conformes à la règle perdus au-delà de 100 | porteur du projet |
 | Q-10 | Arrondi du nombre de comptes (« 10+ ») | déduction possible des variations | porteur du projet |
 | Q-13 | Retirer un sujet sans reconstruire l'image : exposer `argos.catalogue.sujets.retires` par une variable de `compose.yaml` et de `.env.example` ? | procédure d'exploitation | porteur du projet |
 | Q-14 | Valeur de la limite de débit de `/api/v1/sujets` et cible de latence du catalogue | aucune source ne les fixe | porteur du projet |
 | Q-15 | Libellés et ordre des onglets des catégories à venir (cinéma, musique, autres) | seul « Développement » existe | porteur du projet |
 | Q-16 | Écran tactile et lecteur d'écran : « Suivi » ne montre jamais « Ne plus suivre » et l'appui supprime l'abonnement sans avertissement ; libellé permanent, `aria-pressed` ou « Annuler » (SUJ-02-S5) | suppression sans avertissement | porteur du projet |
+| Q-17 | Date retenue pour compter un élément sur 30 jours (SUJ-06) : publication, à défaut modification | un avis publié il y a 60 jours et modifié il y a 2 jours n'est pas compté | porteur du projet |
 
 Q-11 est tranchée ([DÉCISION] du porteur, 2026-12-08) : motifs dans « Ma veille » seulement. Q-12 est tranchée ([DÉCISION] de la tranche IHM du 2026-12-08, à confirmer par le porteur, tâche 7.5 de `suivre-des-sujets`) : « Ma veille » affiche les sujets suivis et nomme chaque échéance de produit par sa nature, son produit, sa version, sa date et sa source ; la page « Abonnements » signale un sujet retiré.
 

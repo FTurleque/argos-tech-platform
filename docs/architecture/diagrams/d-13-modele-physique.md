@@ -641,7 +641,7 @@ erDiagram
     subscription }o..o| sujet_statistique : "comptés par la fonction de recalcul"
 ```
 
-`sujet_statistique` compte une ligne par sujet publié du catalogue : les éléments des 30 derniers jours et le nombre de comptes qui suivent le sujet par un abonnement personnel actif à filtre unique `SUJET`, remplacés à chaque recalcul. La table est une donnée de référence globale, sans RLS, lue par `argos_app` seul ; la fonction `SECURITY DEFINER` `argos_recalculer_statistiques_sujets`, exécutable par `argos_technique` seul, la remplit et écrit `comptes = 0` sous le seuil de 5 (SUJ-06). Le lien avec `subscription` est une référence logique, sans clé étrangère : le filtre `SUJET` vit dans le champ `filters`.
+`sujet_statistique` compte une ligne par sujet publié du catalogue : les éléments des 30 derniers jours et le nombre de comptes qui suivent le sujet par un abonnement personnel actif à filtre unique `SUJET`, remplacés à chaque recalcul. La table est une donnée de référence globale, sans RLS, lue par `argos_app` seul ; la fonction `SECURITY DEFINER` `argos_recalculer_statistiques_sujets`, exécutable par `argos_technique` seul, la remplit et écrit `comptes = 0` sous le seuil de 5 (SUJ-06). Le lien avec `subscription` est une référence logique, sans clé étrangère : le filtre `SUJET` vit dans le champ `filters`. L'index unique partiel `subscription_suivi_sujet_uk` (compte et sujet, abonnements personnels à filtre unique `SUJET`, tous états) garantit en base un seul suivi par compte et par sujet (INV-2).
 
 ## Cloisonnement
 
