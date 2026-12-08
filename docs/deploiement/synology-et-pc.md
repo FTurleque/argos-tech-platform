@@ -525,6 +525,7 @@ Expressions cron Quartz au fuseau `ARGOS_ALERTES_FUSEAU` ; la valeur `off` désa
 | `ARGOS_RESUME_QUOTIDIEN_CRON` / `ARGOS_RESUME_HEBDOMADAIRE_CRON` | `0 0 8 * * ?` / `0 0 8 ? * MON` | résumés quotidien et hebdomadaire |
 | `ARGOS_RADAR_CRON` | `0 0 6 * * ?` | radar des standards |
 | `ARGOS_ACTIVITE_PURGE_CRON` | `0 30 4 * * ?` | purge de l'historique d'activité des projets, conservé 13 mois |
+| `ARGOS_SUJETS_STATISTIQUES_CRON` | `0 30 5 * * ?` | recalcul des indicateurs des sujets suivables (éléments des 30 derniers jours, nombre de comptes) ; `off` désactive la tâche |
 | `ARGOS_CONSERVATION_CRON` | `0 45 4 * * ?` | purge des données journalisées ([ADR-0041](../architecture/adr/0041-conservation-des-donnees-journalisees.md)) |
 | `ARGOS_ARTISTE_COLLECTE_CRON` / `ARGOS_ARTISTE_RAPPELS_CRON` | `0 0 5 * * ?` / `0 0 7 * * ?` | collecte et rappels du profil artiste |
 | `ARGOS_REGLEMENTAIRE_COLLECTE_CRON` / `ARGOS_REGLEMENTAIRE_RAPPELS_CRON` | `0 30 6 * * ?` / `0 15 7 * * ?` | collecte et rappels de la veille réglementaire |

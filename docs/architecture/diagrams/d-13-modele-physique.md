@@ -1,6 +1,6 @@
 # D-13 — Modèle physique
 
-Modèle physique de la base PostgreSQL d'Argos tel que le produisent les migrations Flyway `V1__socle.sql` à `V28__recherche_bornee.sql`, puis `V30__files_enrichissement_et_correlation.sql`, `V31__index_purges_conservation.sql`, `V33__vues_publiees_lectures_etrangeres.sql`, `V34__index_avis_impactants.sql`, `V35__index_cles_etrangeres_purgees.sql`, `V36__correlation_abandonnee.sql` et `V37__texte_reduit_des_avis.sql` (V21, V27, V34 et V35 n'ajoutent ou ne retirent que des index, V31 des index et la vue `impact_version_citee_public`, V33 des vues publiées de lecture, V22 que des rôles, des droits, des politiques et la fonction `argos_hors_contexte_utilisateur`, V24 que des droits, une politique et la reprise qui efface les adresses non vérifiées de `compte.email`, V23 la vue `compte_nom_public`, V28 une fonction de recherche, V36 la colonne `abandonne_le` de `correlation_attente` et son index partiel, V37 la colonne `signal.summary_reduit` et un index partiel) ([`argos-server/src/main/resources/db/migration/`](/argos-server/src/main/resources/db/migration/)). Chaque entité porte ses clés et ses colonnes significatives ; la définition complète (types exacts, contraintes `CHECK`, index, fonctions, politiques RLS) reste celle des migrations. Le modèle métier conceptuel est D-05 (arc42 [§5.7](../arc42/05-vue-blocs.md)).
+Modèle physique de la base PostgreSQL d'Argos tel que le produisent les migrations Flyway `V1__socle.sql` à `V28__recherche_bornee.sql`, puis `V30__files_enrichissement_et_correlation.sql`, `V31__index_purges_conservation.sql`, `V33__vues_publiees_lectures_etrangeres.sql`, `V34__index_avis_impactants.sql`, `V35__index_cles_etrangeres_purgees.sql`, `V36__correlation_abandonnee.sql`, `V37__texte_reduit_des_avis.sql` et `V38__statistiques_des_sujets.sql` (V21, V27, V34 et V35 n'ajoutent ou ne retirent que des index, V31 des index et la vue `impact_version_citee_public`, V33 des vues publiées de lecture, V22 que des rôles, des droits, des politiques et la fonction `argos_hors_contexte_utilisateur`, V24 que des droits, une politique et la reprise qui efface les adresses non vérifiées de `compte.email`, V23 la vue `compte_nom_public`, V28 une fonction de recherche, V36 la colonne `abandonne_le` de `correlation_attente` et son index partiel, V37 la colonne `signal.summary_reduit` et un index partiel, V38 la table `sujet_statistique` et sa fonction de recalcul) ([`argos-server/src/main/resources/db/migration/`](/argos-server/src/main/resources/db/migration/)). Chaque entité porte ses clés et ses colonnes significatives ; la définition complète (types exacts, contraintes `CHECK`, index, fonctions, politiques RLS) reste celle des migrations. Le modèle métier conceptuel est D-05 (arc42 [§5.7](../arc42/05-vue-blocs.md)).
 
 Conventions : `PK` clé primaire, `FK` clé étrangère, `UK` unicité ; un type suffixé `_arr` est un tableau PostgreSQL (`varchar(64)[]`, `integer[]`). Une ligne pointillée relie deux tables par une référence logique, sans clé étrangère. Les entités d'un autre bloc (`compte`, `espace`, `project`, `component`, `signal`) n'y sont répétées qu'avec leur clé.
 
@@ -625,8 +625,26 @@ erDiagram
     fiche_reglementaire ||--o{ fiche_historique : "historise"
 ```
 
+## D-13.6 — Statistiques des sujets suivables (V38)
+
+```mermaid
+erDiagram
+    sujet_statistique {
+        text sujet PK
+        integer elements_30j
+        integer comptes "0 ou au moins 5"
+        timestamptz calcule_le
+    }
+    subscription {
+        uuid id PK
+    }
+    subscription }o..o| sujet_statistique : "comptés par la fonction de recalcul"
+```
+
+`sujet_statistique` compte une ligne par sujet publié du catalogue : les éléments des 30 derniers jours et le nombre de comptes qui suivent le sujet par un abonnement personnel actif à filtre unique `SUJET`, remplacés à chaque recalcul. La table est une donnée de référence globale, sans RLS, lue par `argos_app` seul ; la fonction `SECURITY DEFINER` `argos_recalculer_statistiques_sujets`, exécutable par `argos_technique` seul, la remplit et écrit `comptes = 0` sous le seuil de 5 (SUJ-06). Le lien avec `subscription` est une référence logique, sans clé étrangère : le filtre `SUJET` vit dans le champ `filters`.
+
 ## Cloisonnement
 
 Les politiques RLS, appliquées sous le rôle `argos_app` (ADR-0016, migration V2), couvrent les tables : `compte`, `espace`, `appartenance`, `invitation` (V2) ; `project`, `inventory`, `component`, `inventory_import_failure` (V4) ; `project_impact` (V5), `project_impact_transition` (V20) ; `subscription`, `subscription_opt_out` (V6) ; `workspace_preference_utilisateur` (V7) ; `alerte`, `resume_element` (V8) ; `source_web`, `actualite`, `actualite_source`, `actualite_impact` (V10) ; `workspace_vue` (V11) ; `standard_technologie`, `standard_historique`, `standard_suggestion`, `radar_parametres`, `dette_version` (V12) ; `activite_compteur`, `activite_jalon`, `activite_collecte` (V14) ; `suivi_profil`, `suivi_rappels` (V15) ; `domaine_metier`, `expert_domaine`, `regle_dictionnaire`, `reg_parametres`, `fiche_reglementaire`, `fiche_domaine`, `fiche_historique` (V16) ; `project_repository`, `repository_inventory`, `component_occurrence` (V19).
 
-Les tables de la collecte des avis (`source`, `sync_*`, `ingestion_failure`, `ops_event`, `signal*`, `enrichment`, `enrichissement_attente`, `correlation_attente`), du calendrier des produits (`cycle_vie*`), des sources du profil artiste (`source_profil`, `opportunite`) et de la collecte réglementaire (`texte_officiel`, `reg_source`, `reg_collecte_jour`) sont communes à tous les espaces. `refus_acces`, `mcp_appel`, `ia_prompt`, `ia_appel` et `ia_quota_jour` sont des journaux et compteurs internes, écrits sous l'utilisateur de connexion, sur lesquels `argos_app` n'a aucun droit.
+Les tables de la collecte des avis (`source`, `sync_*`, `ingestion_failure`, `ops_event`, `signal*`, `enrichment`, `enrichissement_attente`, `correlation_attente`), du calendrier des produits (`cycle_vie*`), des statistiques des sujets (`sujet_statistique`), des sources du profil artiste (`source_profil`, `opportunite`) et de la collecte réglementaire (`texte_officiel`, `reg_source`, `reg_collecte_jour`) sont communes à tous les espaces. `refus_acces`, `mcp_appel`, `ia_prompt`, `ia_appel` et `ia_quota_jour` sont des journaux et compteurs internes, écrits sous l'utilisateur de connexion, sur lesquels `argos_app` n'a aucun droit.

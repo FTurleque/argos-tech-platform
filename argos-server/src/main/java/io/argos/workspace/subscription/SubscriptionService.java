@@ -60,11 +60,14 @@ public class SubscriptionService {
     private static final TypeReference<List<SubscriptionRequest.Filter>> FILTERS = new TypeReference<>() {
     };
 
-    /** Abonnement enregistré. */
+    /**
+     * Abonnement enregistré. {@code sujetsRetires} nomme les sujets de ses filtres {@code SUJET} que le catalogue ne
+     * publie plus : l'abonnement porte alors sur un sujet retiré et ne retient aucun élément (SUJ-08) ; vide sinon.
+     */
     public record Subscription(UUID id, String scope, @JsonProperty("ownerWorkspaceId") UUID espaceProprietaireId,
             UUID ownerUserId,
             List<SubscriptionRequest.Filter> filters, String channel, String frequency, boolean mandatory, String state,
-            Instant createdAt) {
+            Instant createdAt, List<String> sujetsRetires) {
     }
 
     /**
@@ -263,7 +266,8 @@ public class SubscriptionService {
         jdbc.lister(sql, Jdbc.parametres(new Jdbc.Tableau(TYPE_UUID, comptes), new Jdbc.Tableau(TYPE_UUID, espaces),
                 new Jdbc.Tableau(TYPE_UUID, espacesParCompte.keySet())),
                 rows -> Map.entry(rows.getObject(1, UUID.class), subscription(rows, 2)))
-                .forEach(ligne -> parCompte.computeIfAbsent(ligne.getKey(), compte -> new ArrayList<>()).add(ligne.getValue()));
+                .forEach(ligne -> parCompte.computeIfAbsent(ligne.getKey(), compte -> new ArrayList<>())
+                        .add(avecSujetsRetires(ligne.getValue())));
         return parCompte;
     }
 
@@ -449,7 +453,19 @@ public class SubscriptionService {
                 rows.getObject(premiere + 2, UUID.class), rows.getObject(premiere + 3, UUID.class),
                 filtresLus(rows.getString(premiere + 4)), rows.getString(premiere + 5),
                 rows.getString(premiere + 6), rows.getBoolean(premiere + 7), rows.getString(premiere + 8),
-                rows.getObject(premiere + 9, OffsetDateTime.class).toInstant());
+                rows.getObject(premiere + 9, OffsetDateTime.class).toInstant(), List.of());
+    }
+
+    /** Même abonnement, avec les sujets de ses filtres que le catalogue ne publie plus (SUJ-08). */
+    private Subscription avecSujetsRetires(Subscription abonnement) {
+        List<String> retires = abonnement.filters().stream().filter(filtre -> FILTRE_SUJET.equals(filtre.type()))
+                .map(SubscriptionRequest.Filter::value).filter(sujet -> !sujetsConnus.connu(sujet)).toList();
+        if (retires.isEmpty()) {
+            return abonnement;
+        }
+        return new Subscription(abonnement.id(), abonnement.scope(), abonnement.espaceProprietaireId(),
+                abonnement.ownerUserId(), abonnement.filters(), abonnement.channel(), abonnement.frequency(),
+                abonnement.mandatory(), abonnement.state(), abonnement.createdAt(), retires);
     }
 
     private static List<SubscriptionRequest.Filter> filtresLus(String document) {
@@ -466,7 +482,8 @@ public class SubscriptionService {
                 .map(param -> param instanceof Set<?> ensemble ? new Jdbc.Tableau(TYPE_UUID, ensemble) : param)
                 .toArray();
         return sousLeCompte(accountId, "lecture des abonnements impossible",
-                connexion -> Jdbc.lister(connexion, sql, Jdbc.parametres(valeurs), rows -> subscription(rows, 1)));
+                connexion -> Jdbc.lister(connexion, sql, Jdbc.parametres(valeurs), rows -> subscription(rows, 1))).stream()
+                .map(this::avecSujetsRetires).toList();
     }
 
     private static boolean blank(String value) {

@@ -22,6 +22,7 @@ public class ProfilObservabilite implements QuarkusTestProfile {
             "argos.inventory.import.cron", "argos.alerting.resume-quotidien.cron",
             "argos.alerting.resume-hebdomadaire.cron", "argos.alerting.envoi.intervalle", "argos.veille-web.cadence",
             "argos.radar.tache.cron", "argos.activite.cadence", "argos.activite.purge.cron",
+            "argos.sujets.statistiques.cron",
             "argos.profil-artiste.collecte.cron", "argos.profil-artiste.rappels.cron",
             "argos.reglementaire.collecte.cron", "argos.reglementaire.rappels.cron");
 

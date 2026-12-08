@@ -174,6 +174,7 @@ Non applicable — le suivi est un abonnement existant (actif, suspendu, supprim
 | `GET /api/v1/sujets` | `categorie`, `q`, `suivis` (booléen), `page`, `size` | `{items, page, size, total}` ; un item : `id`, `libelle`, `description`, `categorie`, `icone`, `etatSuivi` (`SUIVI`, `INCLUS`, `NON_SUIVI`), `elements30j`, `comptes` (absent sous 5) | 401 ; 400 paramètre invalide |
 | `POST /api/v1/sujets/{id}/suivi` | — | 201 à la création, 200 si déjà suivi ; corps : l'item du sujet | 401 ; 404 sujet inconnu ; 409 sujet inclus par l'équipe |
 | `DELETE /api/v1/sujets/{id}/suivi` | — | 204, y compris sans suivi existant | 401 ; 404 sujet inconnu |
+| `GET /api/v1/subscriptions` | inchangée | chaque abonnement porte en plus `sujetsRetires` (liste d'identifiants de sujets absents du catalogue, vide sinon) ; champ optionnel ajouté (SUJ-08-S1) | inchangées |
 | `POST /api/v1/subscriptions` | filtre `{"type":"SUJET","value":"<id>"}` désormais accepté | inchangé | 400 sujet inconnu (ABO-10-S2) |
 
 Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent un champ `motifs` (liste d'objets `{type, id, libelle}`, type `SUJET` ou `ABONNEMENT`) qui remplace la répétition d'un même élément (SUJ-10). Le contrat est ajouté à `argos-ui/src/api/openapi.json` et vérifié par le test de contrat du client.
@@ -183,6 +184,8 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 - Fiches : fichiers `argos-server/src/main/resources/catalog/sujets/*.json`, sans table.
 - Migration Flyway : table `sujet_statistique (sujet text PRIMARY KEY, elements_30j integer NOT NULL, comptes integer NOT NULL, calcule_le timestamptz NOT NULL)`, lisible par `argos_app`, écrite par la seule fonction de recalcul.
 - [DÉCISION] Unicité d'un abonnement personnel à filtre unique `SUJET` (INV-2) : contrôle applicatif sous verrou consultatif de transaction (`pg_advisory_xact_lock` sur le couple compte et sujet) dans `SubscriptionService.suivreSujet` et `create`, sans index partiel : la migration V38 est réservée à la table de statistiques. Un suivi simultané attend le verrou puis lit l'abonnement créé par l'autre ; `create` refuse un doublon par un 400 `ABONNEMENT_INVALIDE`. Preuve : `UniciteSuiviSujetTest`.
+- [DÉCISION] Seuil de 5 comptes (SUJ-06) appliqué en base en deux endroits : la fonction `argos_recalculer_statistiques_sujets` écrit `comptes = 0` sous le seuil et la contrainte `sujet_statistique_comptes_ck` refuse toute valeur de 1 à 4 ; `0` signifie « aucun nombre à restituer » et l'API ne restitue `comptes` qu'au-delà de 0. Le nombre de comptes compte les comptes distincts dont un abonnement personnel actif a pour unique filtre `SUJET` ; le nombre d'éléments sur 30 jours est calculé par `api.CalculStatistiquesSujets` (signaux de `SignauxAbonnements.signauxDuSujet` et échéances du calendrier) et passé à la fonction. La tâche `argos-statistiques-sujets` (cron `argos.sujets.statistiques.cron`, 05:30) recalcule l'ensemble. Preuve : `StatistiquesSujetsTest`, `CalculStatistiquesSujetsTest`.
+- La définition d'un suivi (abonnement personnel actif à filtre unique `SUJET`) figure en deux endroits : `SubscriptionService.suivreSujet` et la fonction de recalcul, qui lit `subscription` malgré la propriété du module `workspace` (`ProprieteTablesTest` ne lit que le SQL des classes Java) ; `StatistiquesSujetsTest` (`seulsLesAbonnementsPersonnelsActifsAFiltreUniqueComptent`) et `UniciteSuiviSujetTest` fixent les deux.
 - Conservation : la statistique est un agrégat sans donnée personnelle ; elle est remplacée à chaque recalcul.
 
 ## Transactions, concurrence et idempotence
@@ -283,18 +286,18 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
 | SUJ-01-S1 à S5 | unitaire | `ValidateurSujetsTest` ; `CatalogueSujetsTest` (fiches réelles) | passé |
-| SUJ-02-S1, S2, S4 | intégration | `SujetsResourceTest` | à écrire |
+| SUJ-02-S1, S2, S4 | intégration | `SujetsResourceTest`, `SujetsRequetesConstantesTest` | passé |
 | SUJ-02-S3, S5 | unitaire IHM | decouvrir.spec.ts (à créer) (quatre mises en page) | à écrire |
-| SUJ-03-S1 à S3, SUJ-04-S1, S2 | intégration | `SujetsResourceTest` ; test de concurrence (deux suivis simultanés) | à écrire |
-| SUJ-05-S1 | intégration | `SujetsResourceTest` | à écrire |
-| SUJ-06-S1, S2 | intégration | `StatistiquesSujetsTest` (seuil appliqué en base) | à écrire |
+| SUJ-03-S1 à S3, SUJ-04-S1, S2 | intégration | `SujetsResourceTest` ; `UniciteSuiviSujetTest` (deux suivis simultanés) | passé |
+| SUJ-05-S1 | intégration | `SujetsResourceTest` | passé |
+| SUJ-06-S1, S2 | intégration | `StatistiquesSujetsTest` (seuil appliqué en base), `CalculStatistiquesSujetsTest`, `SujetsResourceTest` | passé |
 | SUJ-07-S1 | E2E | decouvrir.spec.ts (à créer) (aucune requête d'image externe) | à écrire |
-| SUJ-08-S1 | intégration | `SujetsResourceTest` (fiche retirée) | à écrire |
+| SUJ-08-S1 | intégration | `SujetsResourceTest` (fiche retirée) ; `VeilleAbonnementsPersonnelsTest` | passé |
 | ABO-10-S1 à S4 | intégration | `VeilleAbonnementsPersonnelsTest` étendu ; `SubscriptionTest` | à écrire |
-| PRF-15-S1 à S4 | intégration | `VeilleProfilsTest` étendu | à écrire |
+| PRF-15-S1 à S4 | intégration | `VeilleProfilsTest` étendu | passé |
 | SUJ-09-S1 à S5 | unitaire | `ReglesSelectionSujetsTest` (exemples de chaque fiche rejoués) | passé |
-| SUJ-10-S1 | intégration | `VeilleProfilsTest` (élément unique, motifs) | à écrire |
-| SUJ-11-S1 | intégration | `VeilleProfilsTest` (distribution nommée) | à écrire |
+| SUJ-10-S1 | intégration | `VeilleProfilsTest` (élément unique, motifs) | passé |
+| SUJ-11-S1 | intégration | `VeilleProfilsTest` (distribution nommée) | passé |
 
 ## Documentation durable impactée
 
@@ -309,3 +312,8 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 - Q-1 et Q-2 de la proposition (identifiants endoflife.date, flux RSS officiels).
 - [QUESTION] Q-5 : un signal ne porte pas de rubrique de source ; `SignauxAbonnements` applique la règle de sélection d'une fiche à la source du signal comme rubrique. À confirmer avec le porteur quand les journaux de changements et blogs multi-produits (sources partagées) seront collectés : rubrique propre à chaque publication.
 - [QUESTION] Q-6 : le libellé du motif d'un abonnement (`motifs`, type `ABONNEMENT`) énumère ses filtres autres que `SUJET`, sous la forme `TYPE=valeur` ; le porteur n'a pas défini d'autre libellé.
+- [QUESTION] Q-7 : la fenêtre des échéances de produits restituées par « Ma veille » pour les sujets suivis est celle du calendrier du radar, 30 jours avant et après la date du jour (`CalendrierSorties.HORIZON_COURT_JOURS`) ; aucune source ne fixe une autre fenêtre. À confirmer avec le porteur.
+- [QUESTION] Q-8 : le canal (`in_app`) et la fréquence (`daily`) de l'abonnement créé par un suivi ne sont fixés par aucune source ; l'IHM ne les demande pas. À confirmer avec le porteur.
+- [QUESTION] Q-9 : `elements30j` vient de la lecture bornée de `SignauxAbonnements` (au plus 100 signaux par recherche, les plus récemment modifiés, sans filtre de date en base) : un sujet de plus de 100 signaux sur 30 jours, ou dont des avis anciens ont été modifiés récemment, affiche un nombre sous-estimé. Un comptage borné par date dans `signal` lèverait cette limite ; à décider avec le porteur.
+- [QUESTION] Q-10 : au-delà du seuil de 5, le nombre exact de comptes est restitué, avec un décalage d'au plus un jour (SUJ-06) ; un compte qui suit puis cesse de suivre peut déduire les variations des autres. Un arrondi (« 10+ ») est possible ; le porteur n'a pas tranché.
+

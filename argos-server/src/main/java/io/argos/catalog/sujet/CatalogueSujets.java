@@ -2,11 +2,15 @@ package io.argos.catalog.sujet;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.text.Collator;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -70,6 +74,31 @@ public class CatalogueSujets {
     /** Sujet publié de cet identifiant ; vide pour un sujet inconnu ou retiré (SUJ-08). */
     public Optional<FicheSujet> trouver(String identifiant) {
         return publies().stream().filter(fiche -> fiche.identifiant().equals(identifiant)).findFirst();
+    }
+
+    /**
+     * Sujets publiés de la catégorie donnée dont le libellé, la description ou un mot-clé contient le texte (sans tenir
+     * compte de la casse ni des accents), triés par libellé puis identifiant (SUJ-02). Une catégorie ou un texte absent
+     * ne restreint pas.
+     *
+     * @param categorie catégorie du catalogue, ou {@code null}
+     * @param texte     texte cherché, ou {@code null}
+     */
+    public List<FicheSujet> rechercher(String categorie, String texte) {
+        String categorieCherchee = categorie == null || categorie.isBlank() ? null : RegleSelection.normaliser(categorie);
+        String texteCherche = texte == null || texte.isBlank() ? null : RegleSelection.normaliser(texte);
+        Collator ordre = Collator.getInstance(Locale.FRENCH);
+        return publies().stream()
+                .filter(fiche -> categorieCherchee == null
+                        || categorieCherchee.equals(RegleSelection.normaliser(fiche.categorie())))
+                .filter(fiche -> texteCherche == null || contient(fiche, texteCherche))
+                .sorted(Comparator.comparing(FicheSujet::libelle, ordre).thenComparing(FicheSujet::identifiant))
+                .toList();
+    }
+
+    private static boolean contient(FicheSujet fiche, String texteNormalise) {
+        return Stream.concat(Stream.of(fiche.libelle(), fiche.description()), fiche.motsCles().stream())
+                .anyMatch(champ -> RegleSelection.normaliser(champ).contains(texteNormalise));
     }
 
     /**

@@ -164,7 +164,7 @@ tables et ne lit que ses tables ou une vue publiée ; les préférences d'un uti
 | Module propriétaire | Tables et vues |
 |---|---|
 | workspace | `compte`, `espace`, `appartenance`, `invitation`, `subscription`, `subscription_opt_out`, `suivi_profil`, `suivi_rappels`, `workspace_preference_utilisateur`, `workspace_vue`, vues `compte_nom_public`, `appartenance_public`, `compte_courriel_public`, `espace_nom_public` |
-| catalog | `domaine_metier`, `expert_domaine`, `regle_dictionnaire`, `standard_technologie`, `standard_suggestion`, `standard_historique` |
+| catalog | `domaine_metier`, `expert_domaine`, `regle_dictionnaire`, `standard_technologie`, `standard_suggestion`, `standard_historique`, `sujet_statistique` |
 | inventory | `project`, `project_repository`, `inventory`, `repository_inventory`, `component`, `component_occurrence`, `inventory_import_failure`, vues `projet_public`, `composant_public` |
 | signal | `signal`, `signal_alias`, `signal_package`, `signal_version`, `actualite`, `actualite_source`, `source_web`, `source_profil`, `opportunite`, vues `signal_public`, `signal_paquet_public`, `signal_version_public`, `actualite_public` |
 | vulnintel | `enrichment`, `enrichissement_attente` |

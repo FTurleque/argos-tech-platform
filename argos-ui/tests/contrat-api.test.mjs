@@ -26,6 +26,8 @@ const API_SEULE = {
     '/api/v1/me/watch',
     '/api/v1/ops/sources',
     '/api/v1/reglementaire',
+    // Catalogue des sujets : l'IHM l'appelle à la tâche 7.1 de suivre-des-sujets, qui retire cette ligne.
+    '/api/v1/sujets',
     '/api/v1/veille-web',
   ],
   operations: [

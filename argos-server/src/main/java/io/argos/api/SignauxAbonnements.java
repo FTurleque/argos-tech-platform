@@ -133,9 +133,9 @@ public class SignauxAbonnements {
      * Signaux publics que retiennent les critères de la fiche. Sans règle de sélection, les technologies, paquets et
      * sources forment une seule recherche, comme les filtres correspondants d'un abonnement (ABO-10-S3). Avec une
      * règle, les signaux venus des seules sources de la fiche passent par elle (SUJ-09) ; ceux que retiennent ses
-     * technologies et ses paquets sont gardés tels quels.
+     * technologies et ses paquets sont gardés tels quels. Au plus {@value #PAR_ABONNEMENT} signaux par recherche.
      */
-    private List<SignalQueries.SignalView> signauxDuSujet(FicheSujet fiche, SignalQueries.Resume resume) {
+    public List<SignalQueries.SignalView> signauxDuSujet(FicheSujet fiche, SignalQueries.Resume resume) {
         CriteresSujet criteres = fiche.criteres();
         RegleSelection regle = fiche.regleSelection();
         if (regle == null) {

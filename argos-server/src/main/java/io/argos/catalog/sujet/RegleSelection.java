@@ -61,7 +61,7 @@ public record RegleSelection(List<String> rubriquesSource, List<String> termesIn
                 .matcher(texteNormalise).find();
     }
 
-    private static String normaliser(String texte) {
+    static String normaliser(String texte) {
         String decompose = Normalizer.normalize(texte == null ? "" : texte, Normalizer.Form.NFD);
         return DIACRITIQUES.matcher(decompose).replaceAll("").toLowerCase(Locale.ROOT).strip();
     }

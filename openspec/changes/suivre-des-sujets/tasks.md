@@ -23,19 +23,19 @@
 
 ## 4. API
 
-- [ ] 4.1 `SujetsResource` : `GET /api/v1/sujets` paginé (catégorie, texte, suivis), état de suivi `SUIVI` / `INCLUS` / `NON_SUIVI` — couvre SUJ-02-S1, S2, S4, SUJ-05 — vérification : `SujetsResourceTest` passe
-- [ ] 4.2 `POST` et `DELETE /api/v1/sujets/{id}/suivi`, activation du profil du sujet, 409 pour un sujet inclus — couvre SUJ-03, SUJ-04 — vérification : `SujetsResourceTest` passe
-- [ ] 4.3 Nombre de requêtes fixe pour `GET /api/v1/sujets` — vérification : test de comptage des requêtes passe
-- [ ] 4.4 Contrat OpenAPI mis à jour (`argos-ui/src/api/openapi.json`) — vérification : `ContratClientIhmTest` passe
+- [x] 4.1 `SujetsResource` : `GET /api/v1/sujets` paginé (catégorie, texte, suivis), état de suivi `SUIVI` / `INCLUS` / `NON_SUIVI` — couvre SUJ-02-S1, S2, S4, SUJ-05 — vérification : `SujetsResourceTest` passe — preuve : `SujetsResourceTest` (onglet Développement, recherche, pagination, filtre « suivis », états `SUIVI` / `INCLUS` / `NON_SUIVI`, paramètres invalides) ; indicateurs `elements30j` et `comptes` restitués par `SujetsResourceTest`
+- [x] 4.2 `POST` et `DELETE /api/v1/sujets/{id}/suivi`, activation du profil du sujet, 409 pour un sujet inclus — couvre SUJ-03, SUJ-04 — vérification : `SujetsResourceTest` passe — preuve : `SujetsResourceTest` (premier suivi 201 et profil activé, suivi répété 200, abonnement suspendu repris, 404 sujet inconnu, 401 sans jeton, fin du suivi sans désactiver le profil, 409 `SUJET_INCLUS`, suivi d'un autre compte intact) ; matrices `matrice-roles.tsv` et `matrice-isolation.tsv` (`MatriceRolesTest`, `IsolationObjetsTest` passent)
+- [x] 4.3 Nombre de requêtes fixe pour `GET /api/v1/sujets` — vérification : test de comptage des requêtes passe — preuve : `SujetsRequetesConstantesTest` (même nombre d'instructions SQL sans suivi et avec 5 sujets suivis et 3 inclus)
+- [x] 4.4 Contrat OpenAPI mis à jour (`argos-ui/src/api/openapi.json`) — vérification : `ContratClientIhmTest` passe — preuve : `openapi.json` régénéré par `mvn -f argos-server/pom.xml clean test -Dtest=ContratClientIhmTest -Dargos.contrat.regenerer=true` (ajouts seulement : `/api/v1/sujets`, `/api/v1/sujets/{id}/suivi`, champ `sujetsRetires`, `calendrier` et `echeance` de « Ma veille »), `ContratClientIhmTest` et `npm --prefix argos-ui test` passent ; `/api/v1/sujets` figure dans `API_SEULE` de `contrat-api.test.mjs` jusqu'à la tâche 7.1
 
 ## 5. Statistiques
 
-- [ ] 5.1 Migration Flyway : table `sujet_statistique` et fonction `SECURITY DEFINER` de recalcul appliquant le seuil de 5 — couvre SUJ-06 — vérification : `StatistiquesSujetsTest` passe
-- [ ] 5.2 Tâche planifiée quotidienne : activité sur 30 jours (signaux et échéances que retiendrait un abonnement au sujet) et nombre de comptes ; valeurs précédentes conservées en cas d'échec — couvre SUJ-06-S1, S2 — vérification : `StatistiquesSujetsTest` passe ; classement de la table dans `ConservationCompleteTest`
+- [x] 5.1 Migration Flyway : table `sujet_statistique` et fonction `SECURITY DEFINER` de recalcul appliquant le seuil de 5 — couvre SUJ-06 — vérification : `StatistiquesSujetsTest` passe — preuve : `StatistiquesSujetsTest` (11 tests : seuil en base, contrainte, droits `argos_app` et `argos_technique`, remplacement, validation des entrées, liste vide refusée, calcul plus ancien sans effet) ; migration V38 ; `ProprieteTablesTest`, `ConservationCompleteTest`, `CouvertureRlsTest`, `NettoyageBaseTest` passent ; relecture `relecteur-donnees` faite : aucun constat bloquant ; liste vide, ordre des calculs et bornes de date corrigés, plafond de 100 signaux consigné en Q-9 et arrondi du nombre de comptes en Q-10 de `design.md`
+- [x] 5.2 Tâche planifiée quotidienne : activité sur 30 jours (signaux et échéances que retiendrait un abonnement au sujet) et nombre de comptes ; valeurs précédentes conservées en cas d'échec — couvre SUJ-06-S1, S2 — vérification : `StatistiquesSujetsTest` passe ; classement de la table dans `ConservationCompleteTest` — preuve : `CalculStatistiquesSujetsTest` (éléments des 30 derniers jours, nombre de comptes, valeurs précédentes conservées en cas d'échec) ; tâche `argos-statistiques-sujets` (`argos.sujets.statistiques.cron`, 05:30), `TachesObserveesTest` et `MethodesAtteintesEnProductionTest` passent
 
 ## 6. « Ma veille »
 
-- [ ] 6.1 `VeilleProfilsResource` : candidats `versions` et `fins-de-support` pour les produits des sujets suivis (abonnements personnels et d'équipe actifs), avec source, produit et sujets — couvre PRF-15-S1, S2, S4, SUJ-11 — vérification : `VeilleProfilsTest` passe ; cible de latence PRF-07 tenue
+- [x] 6.1 `VeilleProfilsResource` : candidats `versions` et `fins-de-support` pour les produits des sujets suivis (abonnements personnels et d'équipe actifs), avec source, produit et sujets — couvre PRF-15-S1, S2, S4, SUJ-11 — vérification : `VeilleProfilsTest` passe ; cible de latence PRF-07 tenue — preuve : `VeilleProfilsTest` (PRF-15-S1 à S4, SUJ-11-S1, 14 tests) ; `VeilleRequetesConstantesTest` ; la cible de latence PRF-07 n'est pas remesurée par ce changement
 
 ## 7. IHM
 
@@ -66,36 +66,36 @@
 | SUJ-01 | SUJ-01-S3 | D1 | 1.2, 1.3 | `ValidateurSujetsTest` | passé (2026-12-08) |
 | SUJ-01 | SUJ-01-S4 | Modèle de domaine / DC-3 | 1.1, 1.2 | `ValidateurSujetsTest` | passé (2026-12-08) |
 | SUJ-01 | SUJ-01-S5 | D1 ; D5 | 1.2, 1.4 | `ValidateurSujetsTest` | passé (2026-12-08) |
-| SUJ-02 | SUJ-02-S1 | Contrats d'interface / DC-1 | 4.1, 7.2 | `SujetsResourceTest` ; `decouvrir.spec.ts` | à écrire |
-| SUJ-02 | SUJ-02-S2 | Contrats d'interface | 4.1, 7.2 | `SujetsResourceTest` | à écrire |
+| SUJ-02 | SUJ-02-S1 | Contrats d'interface / DC-1 | 4.1, 7.2 | `SujetsResourceTest` ; `decouvrir.spec.ts` | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; `decouvrir.spec.ts` à écrire (7.2) |
+| SUJ-02 | SUJ-02-S2 | Contrats d'interface | 4.1, 7.2 | `SujetsResourceTest` | passé (2026-12-08) |
 | SUJ-02 | SUJ-02-S3 | Composants | 7.3 | `decouvrir.spec.ts` | à écrire |
-| SUJ-02 | SUJ-02-S4 | Contrats d'interface | 4.1, 7.2 | `SujetsResourceTest` | à écrire |
+| SUJ-02 | SUJ-02-S4 | Contrats d'interface | 4.1, 7.2 | `SujetsResourceTest` | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; `decouvrir.spec.ts` à écrire (7.2) |
 | SUJ-02 | SUJ-02-S5 | Composants | 7.3 | `decouvrir.spec.ts` | à écrire |
-| SUJ-03 | SUJ-03-S1 | Traitements / DC-2 | 4.2, 7.4 | `SujetsResourceTest` ; E2E | à écrire |
-| SUJ-03 | SUJ-03-S2 | Transactions | 3.3, 4.2 | test de concurrence | passé (2026-12-08) pour l'unicité ; le 200 de `POST /api/v1/sujets/{id}/suivi` reste à écrire (4.2) |
-| SUJ-03 | SUJ-03-S3 | Contrats d'interface | 4.2 | `SujetsResourceTest` | à écrire |
-| SUJ-04 | SUJ-04-S1 | Traitements / DC-2 | 4.2, 7.4 | `SujetsResourceTest` ; E2E | à écrire |
-| SUJ-04 | SUJ-04-S2 | Transactions | 4.2 | `SujetsResourceTest` | à écrire |
-| SUJ-05 | SUJ-05-S1 | Traitements / DC-2 | 4.1, 7.3 | `SujetsResourceTest` | à écrire |
-| SUJ-06 | SUJ-06-S1 | Persistance ; D4 | 5.1, 5.2 | `StatistiquesSujetsTest` | à écrire |
-| SUJ-06 | SUJ-06-S2 | Sécurité et isolation ; D4 | 5.1 | `StatistiquesSujetsTest` | à écrire |
+| SUJ-03 | SUJ-03-S1 | Traitements / DC-2 | 4.2, 7.4 | `SujetsResourceTest` ; E2E | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; E2E à écrire (7.4) |
+| SUJ-03 | SUJ-03-S2 | Transactions | 3.3, 4.2 | test de concurrence | passé (2026-12-08) : unicité (`UniciteSuiviSujetTest`) et 200 de `POST /api/v1/sujets/{id}/suivi` (`SujetsResourceTest`) |
+| SUJ-03 | SUJ-03-S3 | Contrats d'interface | 4.2 | `SujetsResourceTest` | passé (2026-12-08) |
+| SUJ-04 | SUJ-04-S1 | Traitements / DC-2 | 4.2, 7.4 | `SujetsResourceTest` ; E2E | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; E2E à écrire (7.4) |
+| SUJ-04 | SUJ-04-S2 | Transactions | 4.2 | `SujetsResourceTest` | passé (2026-12-08) |
+| SUJ-05 | SUJ-05-S1 | Traitements / DC-2 | 4.1, 7.3 | `SujetsResourceTest` | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; bouton à trois états à écrire (7.3) |
+| SUJ-06 | SUJ-06-S1 | Persistance ; D4 | 5.1, 5.2 | `StatistiquesSujetsTest` ; `CalculStatistiquesSujetsTest` ; `SujetsResourceTest` | passé (2026-12-08) |
+| SUJ-06 | SUJ-06-S2 | Sécurité et isolation ; D4 | 5.1 | `StatistiquesSujetsTest` | passé (2026-12-08) |
 | SUJ-07 | SUJ-07-S1 | Sécurité et isolation | 1.3, 7.4 | E2E | à écrire |
-| SUJ-08 | SUJ-08-S1 | Gestion des erreurs | 3.2 | `SujetsResourceTest` | partiel : aucun élément tiré d'un sujet retiré, passé (2026-12-08) ; abonnement listé comme « sujet retiré » à écrire |
-| ABO-10 | ABO-10-S1 | D2 / DC-1 | 3.2 | `VeilleAbonnementsPersonnelsTest` | partiel : fiche courante pour les signaux, passé (2026-12-08) ; versions et fins de support du produit ajouté, à écrire (6.1) |
+| SUJ-08 | SUJ-08-S1 | Gestion des erreurs | 3.2, 4.2 | `SujetsResourceTest` ; `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
+| ABO-10 | ABO-10-S1 | D2 / DC-1 | 3.2 | `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
 | ABO-10 | ABO-10-S2 | Contrats d'interface | 3.1 | `SubscriptionTest` | passé (2026-12-08) |
 | ABO-10 | ABO-10-S3 | D2 | 3.2 | `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
 | ABO-10 | ABO-10-S4 | Gestion des erreurs | 3.2 | `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
-| PRF-15 | PRF-15-S1 | D3 / DC-1 | 2.4, 6.1 | `VeilleProfilsTest` | partiel : `echeancesProduits` (2.4) passé (2026-12-08) ; restitution dans « Ma veille » à écrire (6.1) |
-| PRF-15 | PRF-15-S2 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
-| PRF-15 | PRF-15-S3 | Gestion des erreurs | 2.3 | `VeilleProfilsTest` | partiel : synchronisation, échéances conservées et état de fraîcheur passés (2026-12-08) ; restitution dans « Ma veille » à écrire (6.1) |
-| PRF-15 | PRF-15-S4 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
+| PRF-15 | PRF-15-S1 | D3 / DC-1 | 2.4, 6.1 | `VeilleProfilsTest` | passé (2026-12-08) |
+| PRF-15 | PRF-15-S2 | D3 | 6.1 | `VeilleProfilsTest` | passé (2026-12-08) |
+| PRF-15 | PRF-15-S3 | Gestion des erreurs | 2.3 | `VeilleProfilsTest` | passé (2026-12-08) |
+| PRF-15 | PRF-15-S4 | D3 | 6.1 | `VeilleProfilsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S1 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S2 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S3 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S4 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S5 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsTest` | passé (2026-12-08) |
-| SUJ-11 | SUJ-11-S1 | D3 | 6.1 | `VeilleProfilsTest` | partiel : échéances nommant leur produit (2.4), passé (2026-12-08) ; restitution dans « Ma veille » à écrire (6.1) |
+| SUJ-11 | SUJ-11-S1 | D3 | 6.1 | `VeilleProfilsTest` | passé (2026-12-08) |
 
 ## Workflow follow-up
 

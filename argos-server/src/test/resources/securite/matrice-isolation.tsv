@@ -107,3 +107,5 @@ GET /api/v1/ops/sources/{id}/rejected	EXCLUE	exploitation : source globale rése
 POST /api/v1/ops/sources/{id}/synchronizations	EXCLUE	exploitation : source globale réservée à l'administrateur plateforme
 PUT /api/v1/profils/artiste/sources/{id}/conditions-usage	EXCLUE	exploitation : registre global réservé à l'administrateur plateforme
 GET /api/v1/profils/artiste/opportunites/{id}/resume	EXCLUE	public : opportunité sans espace ni propriétaire
+POST /api/v1/sujets/{id}/suivi	EXCLUE	catalogue public : fiche de sujet sans espace ni propriétaire ; l'abonnement créé ou supprimé est celui de l'appelant seul (SujetsResourceTest)
+DELETE /api/v1/sujets/{id}/suivi	EXCLUE	catalogue public : fiche de sujet sans espace ni propriétaire ; l'abonnement créé ou supprimé est celui de l'appelant seul (SujetsResourceTest)
