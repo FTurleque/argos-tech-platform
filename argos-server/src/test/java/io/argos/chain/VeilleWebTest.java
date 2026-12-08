@@ -14,6 +14,7 @@ import java.nio.charset.StandardCharsets;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Clock;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -23,6 +24,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.observabilite.BilanPassage;
 import io.argos.commun.ErreurBase;
 import io.argos.impact.RapprochementActualites;
 import io.argos.inventory.InventoryService;
@@ -56,6 +58,13 @@ class VeilleWebTest {
 
     @Inject
     CollecteWeb collecte;
+
+    @Inject
+    Clock horlogeDuServeur;
+
+    private BilanPassage<CollecteWeb.Rapport> collecterMaintenant() {
+        return collecte.collecterSourcesEchues(horlogeDuServeur.instant());
+    }
 
     @Inject
     ContexteBase base;
@@ -292,9 +301,9 @@ class VeilleWebTest {
         StubServer.programmer("/plan.xml", contenu(ATOM, atom("Plan", entree("Premier", "https://exemple.test/1", "1"),
                 entree("Second", "https://exemple.test/2", "2"))));
 
-        assertEquals(0, collecte.collecterSourcesEchues().resultats().size(), "prochaine collecte dans une heure");
+        assertEquals(0, collecterMaintenant().resultats().size(), "prochaine collecte dans une heure");
         baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '1 minute' WHERE id = '" + id + "'");
-        List<CollecteWeb.Rapport> rapports = collecte.collecterSourcesEchues().resultats();
+        List<CollecteWeb.Rapport> rapports = collecterMaintenant().resultats();
         assertEquals(1, rapports.size());
         assertEquals(1, rapports.get(0).nouvelles());
         actualites("alice").body("", hasSize(2));

@@ -70,6 +70,13 @@ class CollecteWebTest {
     CollecteWeb collecte;
 
     @Inject
+    Clock horlogeDuServeur;
+
+    private BilanPassage<CollecteWeb.Rapport> collecterMaintenant() {
+        return collecte.collecterSourcesEchues(horlogeDuServeur.instant());
+    }
+
+    @Inject
     StockActualites stock;
 
     @Inject
@@ -185,7 +192,7 @@ class CollecteWebTest {
         Api.enTantQue("alice").when().post("/api/v1/veille-web/sources/" + id + "/collectes").then()
                 .statusCode(409).body("code", equalTo("COLLECTE_EN_COURS"));
         rendreEchue(id);
-        assertEquals(List.of(), collecte.collecterSourcesEchues().resultats(), "source en cours ignorée par le planificateur");
+        assertEquals(List.of(), collecterMaintenant().resultats(), "source en cours ignorée par le planificateur");
 
         StubServer.liberer();
         CollecteWeb.Rapport rapport = premiere.get(10, TimeUnit.SECONDS);
@@ -201,10 +208,10 @@ class CollecteWebTest {
     void planificateurNeCollecteQueLesSourcesEchues() {
         StubServer.programmer("/echeance", new Stub(200, page("A"), Map.of("Content-Type", HTML)));
         UUID id = ajouterPage("alice", "/echeance");
-        assertEquals(List.of(), collecte.collecterSourcesEchues().resultats());
+        assertEquals(List.of(), collecterMaintenant().resultats());
         rendreEchue(id);
-        assertEquals(1, collecte.collecterSourcesEchues().resultats().size());
-        assertEquals(List.of(), collecte.collecterSourcesEchues().resultats(), "prochaine collecte repoussée d'une heure");
+        assertEquals(1, collecterMaintenant().resultats().size());
+        assertEquals(List.of(), collecterMaintenant().resultats(), "prochaine collecte repoussée d'une heure");
     }
 
     /** Horloge qui avance d'un pas à chaque lecture : le passage voit le temps s'écouler sans attente réelle. */
@@ -249,20 +256,43 @@ class CollecteWebTest {
         Clock horloge = instance.horloge;
         try {
             instance.sourcesParPassage = 2;
-            assertEquals(2, collecte.collecterSourcesEchues().resultats().size(), "au plus sources-par-passage sources");
+            assertEquals(2, collecterMaintenant().resultats().size(), "au plus sources-par-passage sources");
 
             instance.sourcesParPassage = 200;
             instance.dureeMaxPassage = Duration.ofMinutes(4);
             // Chaque lecture de l'horloge avance de 3 minutes : la deuxième source dépasserait la durée.
             instance.horloge = new HorlogeQuiAvance(Instant.parse("2026-11-24T08:00:00Z"), Duration.ofMinutes(3));
             baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '1 minute'");
-            assertEquals(1, collecte.collecterSourcesEchues().resultats().size(), "aucune source commencée après la durée maximale");
+            // L'instant de début est la première lecture de cette horloge.
+            assertEquals(1, collecte.collecterSourcesEchues(instance.horloge.instant()).resultats().size(),
+                    "aucune source commencée après la durée maximale");
             assertEquals(2, baseDeTest.count("SELECT count(*) FROM source_web WHERE prochaine_collecte_le <= now()"),
                     "sources restantes toujours échues, reprises au passage suivant");
         } finally {
             instance.sourcesParPassage = sourcesParPassage;
             instance.dureeMaxPassage = dureeMax;
             instance.horloge = horloge;
+        }
+    }
+
+    /** La fin d'un passage se calcule depuis l'instant de début reçu, non depuis la lecture de l'horloge. */
+    @Test
+    void finDePassageCalculeeDepuisLInstantRecu() {
+        StubServer.programmer("/instant", new Stub(200, page("Instant"), Map.of("Content-Type", HTML)));
+        rendreEchue(ajouterPage("alice", "/instant"));
+        CollecteWeb instance = ClientProxy.unwrap(collecte);
+        Clock horlogeInitiale = instance.horloge;
+        Instant maintenant = Instant.parse("2026-12-08T10:00:00Z");
+        try {
+            instance.horloge = Clock.fixed(maintenant, ZoneOffset.UTC);
+
+            assertEquals(List.of(),
+                    collecte.collecterSourcesEchues(maintenant.minus(instance.dureeMaxPassage).minusSeconds(1)).resultats(),
+                    "durée maximale écoulée depuis l'instant reçu : aucune source commencée");
+            assertEquals(1, collecte.collecterSourcesEchues(maintenant).resultats().size(),
+                    "durée maximale non écoulée depuis l'instant reçu : la source échue est collectée");
+        } finally {
+            instance.horloge = horlogeInitiale;
         }
     }
 
@@ -341,13 +371,13 @@ class CollecteWebTest {
         };
 
         try (Substitution substitution = Substitution.remplacer(collecte, "lecteurPage", doublure)) {
-            BilanPassage<CollecteWeb.Rapport> bilan = collecte.collecterSourcesEchues();
+            BilanPassage<CollecteWeb.Rapport> bilan = collecterMaintenant();
 
             assertEquals(List.of("EN_ERREUR", "ACTIVE"), bilan.resultats().stream().map(CollecteWeb.Rapport::etat).toList());
             assertSame(imprevue, assertThrows(IllegalArgumentException.class, bilan::relancerErreurImprevue));
             int requetes = StubServer.received("/fautive").size();
             rendreEchue(saine);
-            assertEquals(List.of(saine), collecte.collecterSourcesEchues().resultats().stream()
+            assertEquals(List.of(saine), collecterMaintenant().resultats().stream()
                     .map(CollecteWeb.Rapport::sourceId).toList(), "source fautive non reprise avant la fin de son report");
             assertEquals(requetes, StubServer.received("/fautive").size());
         }
@@ -373,7 +403,7 @@ class CollecteWebTest {
 
         try (Substitution substitution = Substitution.remplacer(stock, "dataSource",
                 DataSourceEnPanne.premiereConnexionEnPanne(sourceDeDonnees))) {
-            BilanPassage<CollecteWeb.Rapport> bilan = collecte.collecterSourcesEchues();
+            BilanPassage<CollecteWeb.Rapport> bilan = collecterMaintenant();
 
             assertEquals(List.of("EN_ERREUR", "ACTIVE"), bilan.resultats().stream().map(CollecteWeb.Rapport::etat).toList());
             assertEquals(List.of(), bilan.erreursImprevues());
