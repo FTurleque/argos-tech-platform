@@ -6,8 +6,8 @@
 
 ## Contexte technique
 
-- `OutilsSecurite.verifier` obtient les identifiants des avis du paquet (`SignalQueries.signalsAffecting`, sans borne), puis pour chacun lit l'avis (`signaux.find`), applique la règle de rapprochement et, si l'avis touche la version, lit ses enrichissements et son indicateur d'exploitation (`enrichissements.forSignal`, `enrichissements.exploited`) : 1 + jusqu'à 3 requêtes par avis [EXISTANT — `mcp/OutilsSecurite.java:186-205`, `:246-254`]. Une lecture groupée des avis existe (`SignalQueries.findAll`, `signal/SignalQueries.java:110`) ; l'indicateur d'exploitation n'a qu'une lecture par avis (`vulnintel/Enricher.java:167`) [EXISTANT].
-- `EspacesService.invitations` exige le rôle administrateur puis lit toutes les invitations de l'espace, triées par date de création puis identifiant [EXISTANT — `workspace/EspacesService.java:177-180`, `:268-276`]. La pagination commune existe : `commun.Pagination`, `commun.Page<T>`, `api.ParametresPagination.pagination` [EXIGENCE — ADR-0040]. Index `invitation_espace_idx` sur `invitation(espace_id)` [EXISTANT — `db/migration/V2__comptes_et_acces.sql:60`].
+- `OutilsSecurite.verifier` obtient les identifiants des avis du paquet (`SignalQueries.signalsAffecting`, sans borne), lit les avis par une lecture groupée (`SignalQueries.findAll`), applique la règle de rapprochement, trie les failles, en rend au plus `FAILLES_MAX` et lit les enrichissements des failles rendues en une requête (`enrichissements.forSignals`) [EXISTANT — `mcp/OutilsSecurite.java` : `verifier`, `failles`]. Les autres lectures (rapprochement avec les standards et le calendrier de fin de support) sont inchangées.
+- `EspacesService.invitations` exige le rôle administrateur puis lit une page des invitations de l'espace (`LIMIT ? OFFSET ?`), triées par date de création puis identifiant [EXISTANT — `workspace/EspacesService.java` : `invitations`, `LectureInvitations.PAR_ESPACE`]. La pagination commune est `commun.Pagination`, `commun.Page<T>`, `api.ParametresPagination.pagination` [EXIGENCE — ADR-0040]. Index `invitation_espace_idx` sur `invitation(espace_id)` [EXISTANT — `db/migration/V2__comptes_et_acces.sql`].
 
 Motivation : proposal.md.
 
@@ -157,13 +157,13 @@ Voir proposal.md, « Écarts constatés ».
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| MCP-09-S1 | intégration | `mcp/VerificationDependanceBorneeTest` : paquet avec 51 failles (une seule affectée, en dernier dans l'ordre des identifiants) | à écrire |
-| MCP-09-S4 | intégration | `mcp/VerificationDependanceBorneeTest` : plus de 50 failles affectées et à vérifier de gravités différentes ; ordre affectées puis à vérifier, gravité décroissante puis identifiant | à écrire |
-| MCP-09-S2, S3 | intégration | `mcp/VerificationDependanceBorneeTest` (paquet sous la borne, dépendance inconnue) | à adapter |
-| MCP-09 (contrat) | contrat | `mcp/ContratOutilsMcpTest` | à adapter |
-| PERF-08-S1 | intégration | comptage des requêtes à 5 puis 50 avis | à écrire |
-| PERF-07-S1, S2, S4 | intégration REST | `api/comptes/InvitationsTest` (cas ajoutés) ; `api/comptes/ContratOpenApiTest` ; `api/comptes/MatriceRolesTest` et `ParcoursComptesEtAccesTest` relus s'ils lisent le tableau | à écrire |
-| PERF-07-S3 | unitaire | `workspace/EspacesServiceTest` (cas existant `:97`, adapté à la page) | à adapter |
+| MCP-09-S1 | intégration | `mcp/VerificationDependanceBorneeTest` : paquet avec 51 failles (une seule affectée, en dernier dans l'ordre des identifiants) | prouvé (tâche 1.2, 2026-12-07) |
+| MCP-09-S4 | intégration | `mcp/VerificationDependanceBorneeTest` : plus de 50 failles affectées et à vérifier de gravités différentes ; ordre affectées puis à vérifier, gravité décroissante puis identifiant | prouvé (tâche 1.2, 2026-12-07) |
+| MCP-09-S2, S3 | intégration | `mcp/VerificationDependanceBorneeTest` (paquet sous la borne, dépendance inconnue) | prouvé (tâche 1.2, 2026-12-07) |
+| MCP-09 (contrat) | contrat | `mcp/ContratOutilsMcpTest` | prouvé (tâche 1.2, 2026-12-07) |
+| PERF-08-S1 | intégration | comptage des requêtes à 5 puis 50 avis | prouvé (tâche 1.1, 2026-12-07) |
+| PERF-07-S1, S2, S4 | intégration REST | `api/comptes/InvitationsTest` (cas ajoutés) ; `api/comptes/ContratOpenApiTest` ; `api/comptes/MatriceRolesTest` et `ParcoursComptesEtAccesTest` relus s'ils lisent le tableau | prouvé (tâche 2.1, 2.2, 2026-12-07) |
+| PERF-07-S3 | unitaire | `workspace/EspacesServiceTest` (cas existant `:97`, adapté à la page) | prouvé (tâche 2.1, 2026-12-07) |
 
 ## Documentation durable impactée
 

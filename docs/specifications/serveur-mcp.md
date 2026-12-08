@@ -31,7 +31,7 @@ Exclus :
 
 - Tout outil d'écriture.
 - Les prompts MCP partagés : ajout ultérieur.
-- Les ressources MCP : le référentiel des standards se consulte par l'outil `get_technology_standard` [PROPOSITION].
+- Les ressources MCP : le référentiel des standards se consulte par l'outil `get_technology_standard` [EXISTANT — `argos-server/src/main/java/io/argos/mcp/OutilsReferentiel.java`, `ContratOutilsMcpTest` ; aucune ressource MCP (`@Resource`) dans `io.argos.mcp`].
 
 ## Préconditions et déclencheurs
 

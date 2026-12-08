@@ -23,7 +23,7 @@ Aucune migration Flyway. À appliquer avant la tâche 3.4 de durcir-sante-et-sau
 
 ## 3. Documentation des preuves de sauvegarde
 
-- [x] 3.1 arc42 §7.6 (`/docs/architecture/arc42/07-vue-deploiement.md:115`) et registre des risques R-10 (`/docs/architecture/risks/register.md:16`) : essai automatisé exécuté par l'intégration continue à chaque pull request et chaque semaine sur `main` ; périodicité de l'exercice de bout en bout renvoyée à Q-4 de la fiche `/docs/specifications/exploitation-plateforme.md` au lieu du changement archivé — couvre AUD-DEP-03 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 3.1 arc42 §7.6 (`/docs/architecture/arc42/07-vue-deploiement.md`, §7.6 « Preuves ») et registre des risques R-10 (`/docs/architecture/risks/register.md`) : essai automatisé exécuté par l'intégration continue à chaque pull request et chaque semaine sur `main` ; périodicité de l'exercice de bout en bout renvoyée à Q-4 de la fiche `/docs/specifications/exploitation-plateforme.md` au lieu du changement archivé — couvre AUD-DEP-03 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [x] 3.2 Vérifier que la règle « un changement de sauvegarde ou de restauration se prouve par `scripts/essai-sauvegarde-restauration.sh` » (`.claude/rules/deploiement-configuration.md`) reste exacte, et y ajouter que l'essai tourne aussi en CI, à chaque pull request et chaque semaine sur `main` — couvre AUD-TST-34 — vérification : relecture
 
 ## 4. Vérifications d'intégration
@@ -59,6 +59,10 @@ Portée de la preuve : les cas d'EXP-01 à EXP-04 et d'EXP-20 de l'essai, sauf E
 | AUD-TST-34 (déclenchement local) | aucune | design.md D3 | 2.2 | `.claude/hooks/hooks.test.mjs` | réalisée |
 | AUD-DEP-03 (exécution périodique) | aucune | design.md D3, Q-1 et Q-2 (tranchées) | 2.1, 2.4, 2.6 | exécution à chaque pull request ; workflow planifié hebdomadaire sur `main` | réalisée (« Preuves ») |
 | AUD-DEP-03 (documentation) | aucune | « Documentation durable impactée » | 3.1, 3.2 | `node scripts/verifier-docs.mjs` | réalisée (4.1) |
+
+## Motif du maintien
+
+Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées ci-dessus (étape du job `outils`, workflow `essai-sauvegarde-hebdomadaire.yml` exécuté sur `main`).
 
 ## Workflow follow-up
 

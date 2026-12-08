@@ -66,8 +66,8 @@ Chargées quand Claude travaille sur les fichiers de leur motif `paths` : serveu
 | Hook | Quand | Effet |
 |---|---|---|
 | `contexte-session.mjs` | début de session | branche, worktrees, changements actifs, numéros d'ADR et de migration libres |
-| `garde-ecriture.mjs` | avant une écriture | refuse : `.env`, migration fusionnée, `openapi.json` à la main ; demande : ADR accepté, licence, seuils, test désactivé |
-| `garde-commande.mjs` | avant une commande | refuse : volumes Docker, `--no-verify`, push forcé de `main`, lecture de `.env`, Maven sans `clean` ; demande : fusion, release, push de `main`, `reset --hard`, restauration |
+| `garde-ecriture.mjs` | avant une écriture | refuse : `.env` et `sauvegardes/`, migration fusionnée, `openapi.json` à la main ; demande : ADR accepté, licence, seuils, test désactivé |
+| `garde-commande.mjs` | avant une commande | refuse : volumes Docker, `--no-verify` et `git commit -n`, push forcé de `main`, lecture de `.env`, Maven sans `clean` ; demande : fusion, release, étiquette `desktop-v*`, push de `main`, `reset --hard`, restauration |
 | `controle-apres-ecriture.mjs` | après une écriture | remet à Claude les écarts de nommage et d'invariants |
 
 Les fonctions communes aux hooks et aux scripts sont dans [`lib/depot.mjs`](lib/depot.mjs).

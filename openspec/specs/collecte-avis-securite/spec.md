@@ -7,7 +7,7 @@ Collecter les avis de vulnérabilité publiés par les sources externes, les nor
 
 ### Requirement: COL-01 Collecte des avis depuis la source principale
 Le système DOIT (MUST) collecter les avis de vulnérabilité publiés par OSV, source principale, et enregistrer chaque avis collecté sous la forme d'un signal de sécurité normalisé, indépendant du format OSV.
-Source : ADR-0010 ; ADR-0003 ; baseline v2.3 §4. Statut : [PROPOSITION].
+Source : ADR-0010 ; ADR-0003 ; baseline v2.3 §4. Statut : [EXIGENCE].
 
 #### Scenario: COL-01-S1 Nouvel avis collecté
 - **GIVEN** un avis OSV publié et inconnu d'ARGOS
@@ -23,7 +23,7 @@ Source : ADR-0010 ; ADR-0003 ; baseline v2.3 §4. Statut : [PROPOSITION].
 
 ### Requirement: COL-02 Provenance de chaque signal
 Le système DOIT (MUST) conserver pour chaque signal de sécurité la source, l'identifiant externe de l'avis, la date de collecte et le contenu brut reçu ou une référence d'audit vers ce contenu.
-Source : arc42 §4.2 (P3) ; arc42 §10.2 Q-01. Statut : [PROPOSITION].
+Source : arc42 §4.2 (P3) ; arc42 §10.2 Q-01. Statut : [EXIGENCE].
 
 #### Scenario: COL-02-S1 Consultation de la provenance
 - **GIVEN** un signal de sécurité issu d'un avis OSV
@@ -38,7 +38,7 @@ Source : arc42 §4.2 (P3) ; arc42 §10.2 Q-01. Statut : [PROPOSITION].
 
 ### Requirement: COL-03 Idempotence sur source et identifiant externe
 Le système DOIT (MUST) garantir qu'un même avis, identifié par sa source et son identifiant externe, ne produit qu'un seul signal logique, quel que soit le nombre de collectes ; une modification publiée par la source DOIT (MUST) être historisée sur ce même signal.
-Source : arc42 §6.1 (invariants) ; baseline v2.3 §4 ; arc42 §10.2 Q-03. Statut : [PROPOSITION].
+Source : arc42 §6.1 (invariants) ; baseline v2.3 §4 ; arc42 §10.2 Q-03. Statut : [EXIGENCE].
 
 #### Scenario: COL-03-S1 Rejeu d'un avis inchangé
 - **GIVEN** un avis déjà enregistré comme signal
@@ -59,7 +59,7 @@ Source : arc42 §6.1 (invariants) ; baseline v2.3 §4 ; arc42 §10.2 Q-03. Statu
 
 ### Requirement: COL-04 Enrichissement par les sources secondaires
 Le système DOIT (MUST) enrichir un signal avec les données NVD, CISA KEV, FIRST EPSS et CERT-FR lorsque ses identifiants le permettent, sans créer de second signal pour une même vulnérabilité ; l'indisponibilité d'une source secondaire NE DOIT PAS (MUST NOT) empêcher ni retarder l'enregistrement du signal, et l'enrichissement manquant DOIT (MUST) être retenté automatiquement.
-Source : ADR-0010 ; AUD-PER-02 ; ADR-0039 (Accepté). Statut : [PROPOSITION].
+Source : ADR-0010 ; AUD-PER-02 ; ADR-0039 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: COL-04-S1 Enrichissement par un identifiant CVE
 - **GIVEN** un signal issu d'OSV qui référence un identifiant CVE
@@ -85,7 +85,7 @@ Source : ADR-0010 ; AUD-PER-02 ; ADR-0039 (Accepté). Statut : [PROPOSITION].
 
 ### Requirement: COL-05 Curseur de synchronisation durable
 Le système DOIT (MUST) n'avancer le curseur de synchronisation d'une source qu'après l'enregistrement durable des avis reçus jusqu'à ce curseur.
-Source : arc42 §6.3 (règles proposées) ; arc42 §10.2 Q-03 ; QS-03, QS-07. Statut : [PROPOSITION].
+Source : arc42 §6.3 (règles proposées) ; arc42 §10.2 Q-03 ; QS-03, QS-07. Statut : [EXIGENCE].
 
 #### Scenario: COL-05-S1 Échec après réception partielle
 - **GIVEN** une synchronisation qui a reçu une partie des avis disponibles
@@ -101,7 +101,7 @@ Source : arc42 §6.3 (règles proposées) ; arc42 §10.2 Q-03 ; QS-03, QS-07. St
 
 ### Requirement: COL-06 Nouvelles tentatives bornées
 Le système DOIT (MUST) distinguer les erreurs transitoires des erreurs permanentes d'une source, retenter les erreurs transitoires avec un délai croissant et un nombre maximal de tentatives configuré, 5 par synchronisation par défaut, et respecter le délai `Retry-After` indiqué par la source.
-Source : arc42 §6.3 ; arc42 §8.5 ; QS-03 ; décision du 2026-11-16 (question Q-4). Statut : [PROPOSITION].
+Source : arc42 §6.3 ; arc42 §8.5 ; QS-03 ; décision du 2026-11-16 (question Q-4). Statut : [EXIGENCE].
 
 #### Scenario: COL-06-S1 Limitation de débit avec Retry-After
 - **GIVEN** une source qui répond 429 avec un en-tête `Retry-After`
@@ -123,7 +123,7 @@ Source : arc42 §6.3 ; arc42 §8.5 ; QS-03 ; décision du 2026-11-16 (question Q
 
 ### Requirement: COL-07 Source dégradée visible
 Le système DOIT (MUST) placer une source en état `DEGRADED` lorsque son seuil d'échec configuré est atteint, 3 synchronisations consécutives en échec par défaut, créer un événement d'exploitation et exposer cet état à l'exploitant.
-Source : arc42 §6.3 ; arc42 §8.6 ; décision du 2026-11-16 (question Q-4). Statut : [PROPOSITION].
+Source : arc42 §6.3 ; arc42 §8.6 ; décision du 2026-11-16 (question Q-4). Statut : [EXIGENCE].
 
 #### Scenario: COL-07-S1 Seuil d'échec atteint
 - **GIVEN** une source dont les synchronisations échouent
@@ -139,7 +139,7 @@ Source : arc42 §6.3 ; arc42 §8.6 ; décision du 2026-11-16 (question Q-4). Sta
 
 ### Requirement: COL-08 Mise à l'écart des avis non conformes
 Le système DOIT (MUST) mettre à l'écart, avec le motif du rejet, tout avis qui ne peut pas être normalisé, et poursuivre le traitement des autres avis de la même synchronisation.
-Source : arc42 §8.3 (validation des entrées externes) ; arc42 §8.5 (table d'échec) ; arc42 §11.2 (pas de suppression silencieuse d'erreur). Statut : [PROPOSITION].
+Source : arc42 §8.3 (validation des entrées externes) ; arc42 §8.5 (table d'échec) ; arc42 §11.2 (pas de suppression silencieuse d'erreur). Statut : [EXIGENCE].
 
 #### Scenario: COL-08-S1 Avis malformé au milieu d'un lot
 - **GIVEN** une synchronisation qui reçoit trois avis dont le deuxième est malformé
@@ -150,7 +150,7 @@ Source : arc42 §8.3 (validation des entrées externes) ; arc42 §8.5 (table d'�
 
 ### Requirement: COL-09 Synchronisation planifiée des sources d'avis
 Le système DOIT (MUST) synchroniser chaque source d'avis et rafraîchir chaque source d'enrichissement à une cadence configurable, une heure par défaut, depuis le curseur persisté ; il NE DOIT PAS (MUST NOT) démarrer une synchronisation planifiée pour une source déjà en cours de synchronisation. Le lancement par l'exploitant reste possible.
-Source : décision J1 du porteur du projet (2026-11-19, Q-COL-1) ; ADR-0031 (Accepté) ; COL-05. Statut : [PROPOSITION].
+Source : décision J1 du porteur du projet (2026-11-19, Q-COL-1) ; ADR-0031 (Accepté) ; COL-05. Statut : [EXIGENCE].
 
 #### Scenario: COL-09-S1 Cadence atteinte
 - **GIVEN** la source OSV configurée, en état `NOMINAL`, avec un curseur persisté, et la cadence par défaut d'une heure
@@ -183,7 +183,7 @@ Source : décision J1 du porteur du projet (2026-11-19, Q-COL-1) ; ADR-0031 (Acc
 
 ### Requirement: COL-10 Avis inchangé jugé sur l'empreinte du contenu normalisé
 Le système DOIT (MUST) juger un avis déjà connu inchangé lorsque l'empreinte de son contenu normalisé est identique à celle de la version courante du signal, et le mettre à jour en historisant une nouvelle version dans le cas contraire ; une différence de présentation du contenu brut NE DOIT PAS (MUST NOT) créer de version.
-Source : décision J2 du porteur du projet (2026-11-19, Q-COL-2) ; COL-03. Statut : [PROPOSITION].
+Source : décision J2 du porteur du projet (2026-11-19, Q-COL-2) ; COL-03. Statut : [EXIGENCE].
 
 #### Scenario: COL-10-S1 Contenu brut réorganisé, contenu normalisé identique
 - **GIVEN** un signal enregistré pour un avis OSV
@@ -211,7 +211,7 @@ Source : décision J2 du porteur du projet (2026-11-19, Q-COL-2) ; COL-03. Statu
 
 ### Requirement: COL-11 Erreur d'une source isolée
 Le système DOIT (MUST) terminer en échec visible la synchronisation d'une source qu'interrompt une erreur imprévue, y compris due à un avis mal formé, et poursuivre la synchronisation des autres sources du même passage ; il NE DOIT PAS (MUST NOT) laisser cette synchronisation en cours.
-Source : AUD-QUA-20 ; COL-07 ; COL-08 ; arc42 §8.5. Statut : [PROPOSITION].
+Source : AUD-QUA-20 ; COL-07 ; COL-08 ; arc42 §8.5. Statut : [EXIGENCE].
 
 #### Scenario: COL-11-S1 Avis au PURL mal encodé
 - **GIVEN** deux sources d'avis synchronisées dans le même passage planifié, la première recevant un avis dont un paquet porte le PURL `pkg:npm/%zz@1.0.0`
@@ -232,7 +232,7 @@ Source : AUD-QUA-20 ; COL-07 ; COL-08 ; arc42 §8.5. Statut : [PROPOSITION].
 
 ### Requirement: COL-12 Lancement d'une synchronisation par l'exploitant
 Le système DOIT (MUST) accepter le lancement d'une synchronisation par l'exploitant sans attendre sa fin, en renvoyant l'identifiant du traitement démarré, et NE DOIT PAS (MUST NOT) démarrer un second traitement pour une source dont un traitement est en cours, y compris pendant l'attente d'une nouvelle tentative.
-Source : AUD-PER-01 ; AUD-PER-27 ; COL-06 ; COL-09 ; décision du porteur du projet (2026-11-26 : 409 pour un traitement en cours). Statut : [PROPOSITION].
+Source : AUD-PER-01 ; AUD-PER-27 ; COL-06 ; COL-09 ; décision du porteur du projet (2026-11-26 : 409 pour un traitement en cours). Statut : [EXIGENCE].
 
 #### Scenario: COL-12-S1 Lancement accepté
 - **GIVEN** la source OSV sans traitement en cours
@@ -254,7 +254,7 @@ Source : AUD-PER-01 ; AUD-PER-27 ; COL-06 ; COL-09 ; décision du porteur du pro
 
 ### Requirement: COL-15 Signal en erreur reporté puis abandonné
 Le système DOIT (MUST) compter une tentative et reporter, avec les réglages de report existants de l'enrichissement, un signal dont l'enrichissement échoue sur une erreur, l'abandonner au nombre maximal de tentatives et enrichir les autres signaux du passage. Un signal abandonné DOIT (MUST) rester abandonné jusqu'à la prochaine modification de l'avis.
-Source : AUD-QUA-24 ; COL-04 ; arc42 §8.5 ; porteur, 2026-11-29, Q-1, Q-2. Statut : [PROPOSITION] ; réglages, abandon persistant : [DÉCISION].
+Source : AUD-QUA-24 ; COL-04 ; arc42 §8.5 ; porteur, 2026-11-29, Q-1, Q-2. Statut : [EXIGENCE] ; réglages, abandon persistant : [DÉCISION].
 
 #### Scenario: COL-15-S1 Erreur imprévue sur un signal
 - **GIVEN** six signaux à CVE en attente d'enrichissement, dont le plus récemment demandé échoue sur une erreur imprévue
@@ -266,7 +266,7 @@ Source : AUD-QUA-24 ; COL-04 ; arc42 §8.5 ; porteur, 2026-11-29, Q-1, Q-2. Stat
 #### Scenario: COL-15-S2 Panne d'accès aux données sur un signal
 - **GIVEN** un signal dont l'enregistrement de l'enrichissement échoue sur une panne d'accès aux données, la file restant accessible
 - **WHEN** un passage de l'enrichissement s'exécute
-- **THEN** le signal a une tentative de plus et une prochaine échéance postérieure au passage, selon le délai croissant de COL-15 (5 minutes doublées à chaque tentative, au plus 6 heures)
+- **THEN** le signal a une tentative de plus et une prochaine échéance postérieure au passage, selon les réglages de report de l'enrichissement (`argos.enrichissement.delai-initial=PT5M` doublé à chaque tentative, au plus `argos.enrichissement.delai-max=PT6H`)
 - **AND** les autres signaux du passage sont traités
 
 #### Scenario: COL-15-S3 Erreur persistante jusqu'à l'abandon
@@ -282,7 +282,7 @@ Source : AUD-QUA-24 ; COL-04 ; arc42 §8.5 ; porteur, 2026-11-29, Q-1, Q-2. Stat
 
 ### Requirement: COL-16 Débit vers NVD borné par requête
 Le système NE DOIT PAS (MUST NOT) adresser à NVD plus de 5 requêtes par fenêtre glissante de 30 secondes sans clé d'API, ni plus de 50 avec une clé facultative ; une requête au-delà DOIT (MUST) être différée sans tentative comptée ni NVD déclarée indisponible. La clé NE DOIT PAS (MUST NOT) apparaître dans les journaux.
-Source : limite publique de NVD ; AUD-PER-31, AUD-PER-02 ; porteur, 2026-11-29, Q-5. Statut : [PROPOSITION] ; clé facultative : [DÉCISION].
+Source : limite publique de NVD ; AUD-PER-31, AUD-PER-02 ; porteur, 2026-11-29, Q-5. Statut : [EXIGENCE] ; clé facultative : [DÉCISION].
 
 #### Scenario: COL-16-S1 Signaux à plusieurs CVE
 - **GIVEN** des signaux en attente portant ensemble douze identifiants CVE, sans clé d'API NVD
@@ -303,7 +303,7 @@ Source : limite publique de NVD ; AUD-PER-31, AUD-PER-02 ; porteur, 2026-11-29, 
 
 ### Requirement: COL-17 File réservée aux signaux à CVE, récents d'abord
 Le système DOIT (MUST) ne soumettre à l'enrichissement que les signaux porteurs d'un identifiant CVE, et servir les signaux échus par date de dernière demande (enregistrement ou modification du signal) décroissante, sans part réservée à l'arriéré.
-Source : AUD-PER-31 ; critère de sortie du sprint 3 ; porteur, 2026-11-29, Q-3. Statut : [PROPOSITION] ; critère d'ordre : [DÉCISION].
+Source : AUD-PER-31 ; critère de sortie du sprint 3 ; porteur, 2026-11-29, Q-3. Statut : [EXIGENCE] ; critère d'ordre : [DÉCISION].
 
 #### Scenario: COL-17-S1 Signal sans CVE
 - **GIVEN** un avis OSV sans identifiant CVE
@@ -329,7 +329,7 @@ Source : AUD-PER-31 ; critère de sortie du sprint 3 ; porteur, 2026-11-29, Q-3.
 
 ### Requirement: COL-13 Fichiers d'amorçage sur disque et supprimés
 Le système DOIT (MUST) écrire les archives téléchargées par une synchronisation dans l'emplacement disque configuré, les y garder jusqu'à la fin de la lecture et les supprimer alors, qu'elle réussisse ou échoue ; il DOIT (MUST) supprimer avant tout nouveau téléchargement une archive laissée par une synchronisation interrompue.
-Source : AUD-PER-30 (/docs/audit/2026-11-28/findings.md) ; EXP-18 ; porteur du projet, 2026-11-29, Q-3. Statut : [PROPOSITION].
+Source : AUD-PER-30 (/docs/audit/2026-11-28/findings.md) ; EXP-18 ; porteur du projet, 2026-11-29, Q-3. Statut : [EXIGENCE].
 
 #### Scenario: COL-13-S1 Amorçage réussi
 - **GIVEN** la source OSV sans curseur et trois écosystèmes au-delà du seuil de lecture par archive
@@ -351,7 +351,7 @@ Source : AUD-PER-30 (/docs/audit/2026-11-28/findings.md) ; EXP-18 ; porteur du p
 
 ### Requirement: COL-14 Traitement tenu pendant les lectures longues et écritures du seul propriétaire
 Le système DOIT (MUST) rafraîchir à intervalle configuré, plus court que l'expiration, un traitement de synchronisation pendant la lecture des index et le téléchargement des archives, et NE DOIT PAS (MUST NOT) avancer le curseur ni marquer réussi ou en échec un traitement qui n'est plus en cours ; le fil qui l'a perdu s'arrête sans le modifier.
-Source : AUD-PER-32 (/docs/audit/2026-11-28/findings.md) ; COL-05 ; COL-09 ; COL-12 ; porteur du projet, 2026-11-29, Q-4. Statut : [PROPOSITION].
+Source : AUD-PER-32 (/docs/audit/2026-11-28/findings.md) ; COL-05 ; COL-09 ; COL-12 ; porteur du projet, 2026-11-29, Q-4. Statut : [EXIGENCE].
 
 #### Scenario: COL-14-S1 Téléchargement plus long que l'expiration
 - **GIVEN** une expiration d'un traitement en cours de 30 minutes, un rafraîchissement toutes les 5 minutes et une synchronisation OSV dont le téléchargement d'archive dure plus de 30 minutes en recevant des octets

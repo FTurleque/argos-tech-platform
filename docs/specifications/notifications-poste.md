@@ -11,7 +11,7 @@
 
 ## Objectif
 
-[PROPOSITION — `notifier-sur-le-poste`] Faire apparaître sur le poste les alertes immédiates de l'utilisateur, même fenêtre masquée, et y accéder en un clic.
+[EXIGENCE — `notifier-sur-le-poste` (archivé), NOT-01 à NOT-06] Faire apparaître sur le poste les alertes immédiates de l'utilisateur, même fenêtre masquée, et y accéder en un clic.
 
 [PROPOSITION — `securiser-publication-desktop`] Faire du client de poste un client fiable de son serveur : il appelle le serveur et l'émetteur réglés pour le poste, quelle que soit la version installée ; il annonce les nouvelles versions sans jamais les installer à l'insu de l'utilisateur ; une version ne lui est proposée que si elle est issue de `main`, vérifiée et approuvée par le mainteneur.
 
@@ -135,7 +135,7 @@ Scénarios NOT-01-S1 à NOT-06-S1 du changement `notifier-sur-le-poste` ; NOT-07
 
 ## Interprétations introduites par un changement
 
-Interprétations du changement `notifier-sur-le-poste`, à faire valider [PROPOSITION] :
+Interprétations du changement `notifier-sur-le-poste` (archivé), à faire valider [PROPOSITION] (aucune décision datée du porteur ; la spec de référence porte NOT-05 sans ces précisions ; observés dans le code : le titre fixe de la notification, `argos-desktop/src/notifications.js` ; la lecture toutes les 30 s des alertes `DESKTOP` `EN_ATTENTE`, `argos-ui/src/contenu/alertes-poste.ts` ; le démarrage avec la session sous Windows et macOS seulement, `argos-desktop/src/main.js`) :
 
 - contenu minimal pour l'écran verrouillé (NOT-05) : le « titre » de NOT-05-S1 est celui de la notification, fixe (« Nouvelle alerte ARGOS ») ; le titre public du signal, qui nomme souvent le composant touché, n'est affiché que dans l'application ;
 - lecture périodique (30 s) du contrat existant `GET /api/v1/alertes` puis confirmation de remise, à la place d'un flux Server-Sent Events : l'état `EN_ATTENTE` tient lieu de curseur de reprise, sans modification du serveur ;

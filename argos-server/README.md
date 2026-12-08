@@ -18,7 +18,7 @@ Origine de la révision : la décision F3 désignait `license-maven-plugin` comm
 
 [DÉCISION — porteur du projet, 2026-11-19 (G3)] EPL-2.0 est admise pour les neuf API Jakarta nommées que Quarkus embarque (`jakarta.annotation-api`, `jakarta.el-api`, `jakarta.interceptor-api`, `jakarta.json-api`, `jakarta.resource-api`, `jakarta.transaction-api`, `jakarta.ws.rs-api`, `parsson`, `expressly`), et pour elles seules : toute autre dépendance sous EPL fait échouer le contrôle. Ces archives sont livrées sans modification ; l'EPL-2.0 est un copyleft faible au niveau du fichier. La décision s'applique dans le cadre d'ADR-0021 point 4 (copyleft sur décision explicite), sans modifier cet ADR.
 
-[DÉCISION — porteur du projet, 2026-11-19 (H1)] L'image Docker du serveur livre aussi les textes des licences MIT, BSD (variantes présentes) et EPL-2.0 des dépendances du serveur, dans `/opt/argos/licenses` (propriété root, mode 0444, comme les avis existants) ; les avis npm de l'IHM ne sont pas ajoutés.
+[DÉCISION — porteur du projet, 2026-11-19 (H1)] L'image Docker du serveur livre aussi les textes des licences MIT, BSD (variantes présentes) et EPL-2.0 des dépendances du serveur, dans `/opt/argos/licenses` (propriété root, mode 0444, comme les avis existants). La décision du porteur du 2026-11-27 ([guide de déploiement](../docs/deploiement/synology-et-pc.md#avis-de-licence-de-limage), [ADR-0042](../docs/architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md)) y ajoute l'avis des dépendances npm de l'IHM (`THIRD-PARTY-npm.txt`).
 
 [DÉCISION — porteur du projet, 2026-11-19 (H2)] Les images de base Docker restent épinglées par tag, sans empreinte (digest) : voir le guide [`docs/deploiement/synology-et-pc.md`](../docs/deploiement/synology-et-pc.md#images-de-base).
 
@@ -70,6 +70,7 @@ L'image d'exécution contient, dans `/opt/argos/licenses/` :
 | `THIRD-PARTY.txt` | liste générée au build de l'image : dépendances livrées, licences, avis NOTICE de leurs archives, titulaires des droits et adresses du code source EPL-2.0 |
 | `Apache-2.0.txt` | texte de l'Apache License 2.0, cité par `NOTICE` |
 | `MIT.txt`, `MIT-0.txt`, `BSD-2-Clause.txt`, `BSD-3-Clause.txt`, `EPL-2.0.txt`, `JDOM.txt` | textes des autres licences retenues (décision H1 ; `JDOM.txt` : décision du porteur du projet, 2026-11-19), copiés depuis `argos-server/licenses/` par le contrôle des licences |
+| `THIRD-PARTY-npm.txt` | liste générée au build de l'image par `scripts/verifier-licences-npm.mjs` : dépendances npm de l'IHM servie, leurs versions, leurs licences et leurs textes de licence (décision du porteur du projet, 2026-11-27) |
 
 Le dossier (mode 0755) et chaque fichier (mode 0444) appartiennent à root. Seuls les textes des licences effectivement retenues entrent dans l'image : une licence qui disparaît des dépendances retire son texte au build suivant.
 

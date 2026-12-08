@@ -43,7 +43,7 @@ ARGOS est une plateforme de **Technology Intelligence** et **Project Intelligenc
 | 4 | **Fiabilité** | ingestion idempotente, rejouable et tolérante aux erreurs externes |
 | 5 | **Maîtrise des coûts** | composants gratuits et auto-hébergés ; appels IA plafonnés par jour, par espace et par compte |
 
-Les seuils mesurables sont détaillés dans `10-exigences-qualite.md` et `../quality/scenarios.md`.
+Les seuils mesurables sont détaillés dans [`10-exigences-qualite.md`](10-exigences-qualite.md) et [`../quality/scenarios.md`](../quality/scenarios.md).
 
 ## 1.5 Périmètre
 

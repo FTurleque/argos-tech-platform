@@ -62,6 +62,7 @@ Un utilisateur hérite du socle de veille de son espace et peut ajouter des tech
 - [Audit d’accessibilité des mises en page](quality/audit-accessibilite-mises-en-page.md)
 - [Mesure de la corrélation sur le jeu de référence annoté](quality/mesure-correlation-jeu-reference.md)
 - [Mesure de la latence de l’API et du serveur MCP](quality/mesure-performance-api-mcp.md)
+- [Mesure de la recherche de veille (QS-13)](quality/mesure-qs13-recherche.md)
 - [Registre des risques](risks/register.md) (registre unique)
 - [Inventaire des diagrammes](diagrams/README.md)
 - [Spécifications fonctionnelles et couverture des exigences](../specifications/README.md)

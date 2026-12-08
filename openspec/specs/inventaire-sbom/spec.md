@@ -7,7 +7,7 @@ Maintenir pour chaque projet suivi un inventaire de ses composants, directs et t
 
 ### Requirement: INV-01 SBOM CycloneDX de la branche principale comme référence
 Le système DOIT (MUST) constituer l'inventaire de référence d'un projet à partir de la dernière SBOM CycloneDX produite par la CI de sa branche principale, chaque composant étant identifié par son PURL et sa version. Les SBOM acceptées sont au format JSON, schéma CycloneDX 1.5 ou 1.6. Un composant sans PURL exploitable est écarté et signalé avec l'import.
-Source : ADR-0011 ; baseline v2.3 §4 ; décisions du 2026-11-16 (Q-7) et D6 du 2026-11-18. Statut : [PROPOSITION].
+Source : ADR-0011 ; baseline v2.3 §4 ; décisions du 2026-11-16 (Q-7) et D6 du 2026-11-18. Statut : [EXIGENCE].
 
 #### Scenario: INV-01-S1 Import d'une SBOM valide
 - **GIVEN** un projet suivi dont la CI de la branche principale a produit une SBOM CycloneDX valide
@@ -29,7 +29,7 @@ Source : ADR-0011 ; baseline v2.3 §4 ; décisions du 2026-11-16 (Q-7) et D6 du 
 
 ### Requirement: INV-02 Dépendances transitives
 Le système DOIT (MUST) inclure dans l'inventaire les dépendances transitives déclarées par la SBOM et permettre de distinguer une dépendance directe d'une dépendance transitive.
-Source : ADR-0011 (critère 2) ; baseline v2.3 §4 et §6 critère 2. Statut : [PROPOSITION].
+Source : ADR-0011 (critère 2) ; baseline v2.3 §4 et §6 critère 2. Statut : [EXIGENCE].
 
 #### Scenario: INV-02-S1 Dépendance transitive consultable
 - **GIVEN** une SBOM importée dans laquelle le composant B n'est atteint que par le composant direct A
@@ -39,7 +39,7 @@ Source : ADR-0011 (critère 2) ; baseline v2.3 §4 et §6 critère 2. Statut : [
 
 ### Requirement: INV-03 Âge de l'inventaire visible
 Le système DOIT (MUST) afficher pour chaque projet l'âge de la SBOM à l'origine de son inventaire, signaler une SBOM obsolète, c'est-à-dire générée depuis plus de 30 jours, et signaler un projet suivi qui ne dispose d'aucune SBOM.
-Source : ADR-0011 (conséquences neutres) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (question Q-3). Statut : [PROPOSITION].
+Source : ADR-0011 (conséquences neutres) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (question Q-3). Statut : [EXIGENCE].
 
 #### Scenario: INV-03-S1 Projet avec SBOM
 - **GIVEN** un projet dont l'inventaire provient d'une SBOM produite à une date connue
@@ -58,7 +58,7 @@ Source : ADR-0011 (conséquences neutres) ; baseline v2.3 §6 critère 2 ; déci
 
 ### Requirement: INV-04 Repli sur les manifestes
 Le système DOIT (MUST), lorsqu'aucune SBOM n'est disponible pour un projet, constituer un inventaire de repli à partir de la lecture de ses manifestes de dépendances, et indiquer que l'inventaire provient de ce repli.
-Source : ADR-0011. Statut : [PROPOSITION].
+Source : ADR-0011. Statut : [EXIGENCE].
 
 #### Scenario: INV-04-S1 Projet sans SBOM avec manifeste
 - **GIVEN** un projet suivi sans SBOM dont le dépôt contient un manifeste de dépendances lisible
@@ -73,7 +73,7 @@ Source : ADR-0011. Statut : [PROPOSITION].
 
 ### Requirement: INV-05 Rejet d'une SBOM non conforme
 Le système DOIT (MUST) refuser l'import d'une SBOM qui n'est pas un document CycloneDX exploitable et rendre l'échec visible avec son motif.
-Source : arc42 §8.3 (validation des entrées externes) ; arc42 §11.2 (pas de suppression silencieuse d'erreur). Statut : [PROPOSITION].
+Source : arc42 §8.3 (validation des entrées externes) ; arc42 §11.2 (pas de suppression silencieuse d'erreur). Statut : [EXIGENCE].
 
 #### Scenario: INV-05-S1 Fichier non conforme
 - **GIVEN** un projet suivi et un fichier SBOM qui n'est pas un document CycloneDX valide
@@ -83,7 +83,7 @@ Source : arc42 §8.3 (validation des entrées externes) ; arc42 §11.2 (pas de s
 
 ### Requirement: INV-06 Consultation de l'inventaire par projet
 Le système DOIT (MUST) proposer le choix du projet parmi ceux des espaces de l'utilisateur, fournir la synthèse de l'inventaire de référence sans la liste des composants et lister les composants inventoriés du projet par pages de taille bornée, dans un ordre stable par nom puis version.
-Source : décisions F1, F5 et G5 du porteur du projet, 2026-11-19 ; ADR-0016 ; arc42 §8.10. Statut : [PROPOSITION].
+Source : décisions F1, F5 et G5 du porteur du projet, 2026-11-19 ; ADR-0016 ; arc42 §8.10. Statut : [EXIGENCE].
 
 #### Scenario: INV-06-S1 Projets visibles limités aux espaces de l'utilisateur
 - **GIVEN** un utilisateur membre de l'espace A, des projets dans l'espace A et un projet dans l'espace B dont il n'est pas membre
@@ -111,7 +111,7 @@ Source : décisions F1, F5 et G5 du porteur du projet, 2026-11-19 ; ADR-0016 ; a
 
 ### Requirement: INV-07 Import périodique depuis les dépôts configurés
 Le système DOIT (MUST) importer, à une cadence configurable, quotidienne par défaut, l'inventaire de chaque dépôt GitHub ou GitLab configuré d'un projet, en interrogeant la forge en lecture seule selon INV-01, INV-04 et INV-05 ; il NE DOIT PAS (MUST NOT) exposer de point d'entrée entrant (webhook) pour déclencher un import.
-Source : décision J3 du porteur du projet (2026-11-19, Q-INV-1) ; ADR-0031 (Accepté) ; ADR-0011. Statut : [PROPOSITION].
+Source : décision J3 du porteur du projet (2026-11-19, Q-INV-1) ; ADR-0031 (Accepté) ; ADR-0011. Statut : [EXIGENCE].
 
 #### Scenario: INV-07-S1 Passage quotidien
 - **GIVEN** deux projets dont les dépôts GitLab et GitHub publient chacun une SBOM CycloneDX JSON 1.6 sur leur branche principale
@@ -137,7 +137,7 @@ Source : décision J3 du porteur du projet (2026-11-19, Q-INV-1) ; ADR-0031 (Acc
 
 ### Requirement: INV-08 Import manuel conservé et imports sérialisés
 Le système DOIT (MUST) conserver l'import manuel existant d'une SBOM ou de manifestes pour un projet et sérialiser les imports d'un même projet, qu'ils soient planifiés ou manuels, de sorte que l'inventaire de référence résulte toujours d'un import complet.
-Source : décision J3 du porteur du projet (2026-11-19) ; INV-01 ; arc42 §6.1 (invariants). Statut : [PROPOSITION].
+Source : décision J3 du porteur du projet (2026-11-19) ; INV-01 ; arc42 §6.1 (invariants). Statut : [EXIGENCE].
 
 #### Scenario: INV-08-S1 Import manuel après l'introduction de l'import périodique
 - **GIVEN** un projet dont l'inventaire a été importé par le passage quotidien
@@ -153,7 +153,7 @@ Source : décision J3 du porteur du projet (2026-11-19) ; INV-01 ; arc42 §6.1 (
 
 ### Requirement: INV-09 Recorrélation à chaque import
 Le système DOIT (MUST), après chaque import réussi de l'inventaire d'un projet, recorréler pour ce projet les signaux de sécurité déjà connus : les impacts nouvellement vérifiés sont créés et les impacts qui ne sont plus vérifiés sont traités selon COR-11.
-Source : décision J4 du porteur du projet (2026-11-19, Q-INV-2) ; baseline v2.3 §3. Statut : [PROPOSITION].
+Source : décision J4 du porteur du projet (2026-11-19, Q-INV-2) ; baseline v2.3 §3. Statut : [EXIGENCE].
 
 #### Scenario: INV-09-S1 Nouveau composant affecté
 - **GIVEN** un signal connu qui affecte `pkg:npm/exemple@<2.0.0` et un projet dont l'inventaire ne contient pas ce paquet
@@ -179,7 +179,7 @@ Source : décision J4 du porteur du projet (2026-11-19, Q-INV-2) ; baseline v2.3
 
 ### Requirement: INV-10 Projet à plusieurs dépôts
 Le système DOIT (MUST) permettre de rattacher un ou plusieurs dépôts à un projet et constituer l'inventaire du projet comme l'union des inventaires de ses dépôts, chaque composant indiquant les dépôts qui le contiennent.
-Source : décision J6 du porteur du projet (2026-11-19, glossaire « projet ») ; glossaire « Repository ». Statut : [PROPOSITION].
+Source : décision J6 du porteur du projet (2026-11-19, glossaire « projet ») ; glossaire « Repository ». Statut : [EXIGENCE].
 
 #### Scenario: INV-10-S1 Union de deux dépôts
 - **GIVEN** un projet rattaché à un dépôt `front` dont l'inventaire contient `pkg:npm/a@1.0.0` et `pkg:npm/b@2.0.0`, et à un dépôt `back` dont l'inventaire contient `pkg:npm/b@2.0.0` et `pkg:maven/org.exemple/c@3.0.0`
@@ -206,7 +206,7 @@ Source : décision J6 du porteur du projet (2026-11-19, glossaire « projet ») 
 
 ### Requirement: INV-11 Erreur d'un projet isolée
 Le système DOIT (MUST), lors de l'import planifié, limiter à son projet l'effet d'une SBOM fautive ou d'une erreur imprévue : les projets suivants du passage sont importés, le projet en échec est compté au bilan du passage et l'erreur est journalisée avec sa cause.
-Source : AUD-QUA-20 ; INV-05 ; INV-07-S2 ; arc42 §8.5. Statut : [PROPOSITION].
+Source : AUD-QUA-20 ; INV-05 ; INV-07-S2 ; arc42 §8.5. Statut : [EXIGENCE].
 
 #### Scenario: INV-11-S1 SBOM portant un PURL mal encodé
 - **GIVEN** deux projets dont le premier publie une SBOM CycloneDX dont un composant porte le PURL `pkg:npm/%zz@1.0.0`
@@ -222,7 +222,7 @@ Source : AUD-QUA-20 ; INV-05 ; INV-07-S2 ; arc42 §8.5. Statut : [PROPOSITION].
 
 ### Requirement: INV-12 Administration des projets et de leurs dépôts
 Le système DOIT (MUST) permettre à l'administrateur d'un espace, par l'API et l'IHM, de créer un projet dans cet espace, de lui rattacher un dépôt GitHub ou GitLab et de détacher un dépôt ; il NE DOIT PAS (MUST NOT) l'autoriser à un autre rôle ni hors de l'espace de l'appelant.
-Source : AUD-QUA-01 ; INV-10 ; ADR-0016 (Accepté) ; décision du porteur du projet, 2026-11-26. Statut : [PROPOSITION].
+Source : AUD-QUA-01 ; INV-10 ; ADR-0016 (Accepté) ; décision du porteur du projet, 2026-11-26. Statut : [EXIGENCE].
 
 #### Scenario: INV-12-S1 Création d'un projet avec son premier dépôt
 - **GIVEN** un administrateur de l'espace E
@@ -258,7 +258,7 @@ Source : AUD-QUA-01 ; INV-10 ; ADR-0016 (Accepté) ; décision du porteur du pro
 
 ### Requirement: INV-13 Import manuel par l'API et l'IHM
 Le système DOIT (MUST) permettre à un contributeur ou à un administrateur de l'espace d'un projet d'importer une SBOM CycloneDX JSON, d'importer des manifestes de dépendances et de relancer l'import depuis les dépôts du projet, par l'API et l'IHM, avec les mêmes règles que l'import planifié (INV-01, INV-05, INV-08, INV-09).
-Source : AUD-QUA-01 ; INV-08 ; décision du porteur du projet, 2026-11-26. Statut : [PROPOSITION].
+Source : AUD-QUA-01 ; INV-08 ; décision du porteur du projet, 2026-11-26. Statut : [EXIGENCE].
 
 #### Scenario: INV-13-S1 Import d'une SBOM conforme
 - **GIVEN** un projet de l'espace E et un contributeur de E
@@ -295,7 +295,7 @@ Source : AUD-QUA-01 ; INV-08 ; décision du porteur du projet, 2026-11-26. Statu
 
 ### Requirement: INV-14 Document inchangé conservé et écriture par lot
 Le système DOIT (MUST) conserver sans écriture l'inventaire d'un dépôt lorsque le document lu sur sa forge (SBOM ou manifestes) est identique à celui de son dernier import réussi. Un import DOIT (MUST) écrire ses composants en un nombre d'instructions indépendant de leur nombre, et NE DOIT PAS (MUST NOT) réécrire un composant inchangé.
-Source : /docs/audit/2026-11-21/findings.md, AUD-PER-19 et AUD-PER-20 (actions). Statut : [PROPOSITION].
+Source : /docs/audit/2026-11-21/findings.md, AUD-PER-19 et AUD-PER-20 (actions). Statut : [EXIGENCE].
 
 #### Scenario: INV-14-S1 Passage nocturne sans changement
 - **GIVEN** un dépôt importé dont la SBOM n'a pas changé sur la forge
@@ -322,7 +322,7 @@ Source : /docs/audit/2026-11-21/findings.md, AUD-PER-19 et AUD-PER-20 (actions).
 
 ### Requirement: INV-18 Refus d'un document trop riche avant son analyse complète
 Le système DOIT (MUST) refuser une SBOM ou un `package.json` qui dépasse le plafond de composants d'INV-17 dès que la lecture atteint le composant de trop. Le reste du document NE DOIT PAS (MUST NOT) être analysé : la mémoire d'un refus reste bornée par la taille maximale du document.
-Source : AUD-PER-38 (/docs/audit/2026-11-30/findings.md) ; INV-17. Statut : [PROPOSITION].
+Source : AUD-PER-38 (/docs/audit/2026-11-30/findings.md) ; INV-17. Statut : [EXIGENCE].
 
 #### Scenario: INV-18-S1 SBOM au-delà du plafond refusée sans lecture complète
 - **GIVEN** un plafond de 10 000 composants
@@ -352,7 +352,7 @@ Source : AUD-PER-38 (/docs/audit/2026-11-30/findings.md) ; INV-17. Statut : [PRO
 
 ### Requirement: INV-16 Débit des imports manuels limité par compte
 Le système DOIT (MUST) limiter, par compte et sur une fenêtre glissante d'une minute, les imports manuels de SBOM et de manifestes par le débit configuré qui limite aussi la relance d'import des forges, un même compteur couvrant les deux ; au-delà, il NE DOIT PAS (MUST NOT) analyser ni importer le document.
-Source : AUD-SEC-35 (/docs/audit/2026-11-28/findings.md) ; sprints.md « Sprint 1 » ; porteur du projet, 2026-11-29, Q-1. Statut : [PROPOSITION].
+Source : AUD-SEC-35 (/docs/audit/2026-11-28/findings.md) ; sprints.md « Sprint 1 » ; porteur du projet, 2026-11-29, Q-1. Statut : [EXIGENCE].
 
 #### Scenario: INV-16-S1 Débit dépassé
 - **GIVEN** un débit réglé à 6 par minute et un contributeur qui a fait 6 imports manuels dans la minute
@@ -377,7 +377,7 @@ Source : AUD-SEC-35 (/docs/audit/2026-11-28/findings.md) ; sprints.md « Sprint 
 
 ### Requirement: INV-17 Plafond de composants et de profondeur des documents importés
 Le système DOIT (MUST) refuser, pour tout import manuel ou depuis une forge, un document dont le nombre de composants ou la profondeur d'imbrication dépasse le plafond configuré ; l'import est `REJECTED` avec son motif et l'inventaire en place est conservé.
-Source : AUD-SEC-35 (/docs/audit/2026-11-28/findings.md) ; INV-05 ; INV-11 ; porteur du projet, 2026-11-29, Q-2 et Q-3. Statut : [PROPOSITION].
+Source : AUD-SEC-35 (/docs/audit/2026-11-28/findings.md) ; INV-05 ; INV-11 ; porteur du projet, 2026-11-29, Q-2 et Q-3. Statut : [EXIGENCE].
 
 #### Scenario: INV-17-S1 SBOM au-delà du plafond de composants
 - **GIVEN** un projet doté d'un inventaire et un plafond de 10 000 composants
@@ -408,7 +408,7 @@ Source : AUD-SEC-35 (/docs/audit/2026-11-28/findings.md) ; INV-05 ; INV-11 ; por
 
 ### Requirement: INV-15 Dépôts limités aux propriétaires admis
 Pour une forge dotée d'un jeton du serveur, le système DOIT (MUST) refuser le rattachement d'un dépôt dont le propriétaire n'est pas admis par l'exploitant pour cette forge, et NE DOIT PAS (MUST NOT) interroger la forge pour importer un dépôt rattaché non admis, qui reste rattaché.
-Source : AUD-SEC-34 (/docs/audit/2026-11-28/findings.md) ; sprints.md « Sprint 1 » ; porteur du projet, 2026-11-29, Q-1 à Q-3. Statut : [PROPOSITION].
+Source : AUD-SEC-34 (/docs/audit/2026-11-28/findings.md) ; sprints.md « Sprint 1 » ; porteur du projet, 2026-11-29, Q-1 à Q-3. Statut : [EXIGENCE].
 
 #### Scenario: INV-15-S1 Propriétaire admis
 - **GIVEN** un administrateur de l'espace E, un jeton GitHub configuré et l'organisation GitHub `org` parmi les propriétaires admis de GitHub

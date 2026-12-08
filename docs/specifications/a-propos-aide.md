@@ -10,7 +10,7 @@
 
 ## Objectif
 
-[PROPOSITION] Dire à toute personne quelle application elle utilise, dans quel état et en quelle version, et comment s'en servir.
+[EXIGENCE — APR-01, APR-02] Dire à toute personne quelle application elle utilise, dans quel état et en quelle version, et comment s'en servir.
 
 ## Acteurs
 
@@ -32,15 +32,15 @@ La page s'ouvre par son menu ; elle n'exige pas de session.
 | Entrée / sortie | Contenu | Validation ou contrainte | Statut |
 |---|---|---|---|
 | Identité du serveur | nom, version, version d'API | `GET /api/v1/system/info`, public | [EXISTANT] — `argos-ui/src/api/client.ts` |
-| Version du client | version de l'application desktop | champ `version` de la vue des réglages (`argos-desktop/src/main.js`) ; ligne absente quand le poste ne la donne pas | [PROPOSITION] — implémentée |
-| Guide | une rubrique par entrée de la navigation | texte livré avec l'IHM (`argos-ui/src/contenu/guide.ts`), rendu comme texte | [PROPOSITION] — implémentée |
+| Version du client | version de l'application desktop | champ `version` de la vue des réglages (`argos-desktop/src/main.js`) ; ligne absente quand le poste ne la donne pas | [EXIGENCE] — APR-01 ; implémentée |
+| Guide | une rubrique par entrée de la navigation | texte livré avec l'IHM (`argos-ui/src/contenu/guide.ts`), rendu comme texte | [EXIGENCE] — APR-02 ; implémentée |
 
 ## Règles métier
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| État, versions, présentation et licence lisibles sans session | APR-01 | porteur, 2026-12-05 | [PROPOSITION] — implémentée (`argos-ui/src/views/AProposView.vue`) |
-| Guide complet, sans ressource extérieure | APR-02 | porteur, 2026-12-05 ; arc42 §5.4.1 | [PROPOSITION] — implémentée |
+| État, versions, présentation et licence lisibles sans session | APR-01 | porteur, 2026-12-05 | [EXIGENCE] — implémentée (`argos-ui/src/views/AProposView.vue`) |
+| Guide complet, sans ressource extérieure | APR-02 | porteur, 2026-12-05 ; arc42 §5.4.1 | [EXIGENCE] — implémentée |
 
 ## Droits d'accès et restrictions
 
@@ -72,8 +72,7 @@ Aucun.
 
 ## Questions ouvertes
 
-| ID | Question | Impact | Destinataire |
-|---|---|---|---|
+Non applicable — aucune question ouverte dans les sources de la capacité.
 
 ## Traçabilité
 

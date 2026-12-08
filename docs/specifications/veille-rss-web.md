@@ -12,7 +12,7 @@
 
 ## Objectif
 
-[PROPOSITION — `collecter-veille-rss-web`] Suivre blogs, notes de version et pages choisis par chacun, sans exposer Argos aux adresses et contenus malveillants.
+[EXIGENCE — `collecter-veille-rss-web` (archivé), WEB-03, WEB-04] Suivre blogs, notes de version et pages choisis par chacun, sans exposer Argos aux adresses et contenus malveillants.
 
 ## Acteurs
 
@@ -51,7 +51,7 @@ Utilisateur authentifié (ADR-0008, ADR-0027). Collecte déclenchée à l'ajout 
 | Source | état `ACTIVE` ou `EN_ERREUR`, échecs consécutifs, motif du dernier échec, prochaine collecte | — | [EXISTANT] |
 | Actualité | type (`ARTICLE` ou `CHANGEMENT_PAGE`), titre, lien, date, contenu, sources citées | contenu en texte brut, marqué `CITATION_EXTERNE` et `fiable = false` (WEB-04) ; titre et texte peuvent contenir des caractères de balisage en clair (`<script>` issu d'entités doublement encodées) : l'IHM les affiche comme du texte, échappé, jamais comme du HTML | [EXISTANT] |
 | Détail d'une actualité | actualité, résumé extractif (`EXTRAIT_V1`), rapprochements | — | [EXISTANT] |
-| Résumé IA d'une actualité (`POST /actualites/{id}/resume-ia`) | `etat`, `methode` (`IA_V<version>` ou `EXTRAIT_V1`), `texte`, `mention` (« produit par l'IA », absente pour l'extrait), `sources` | actualité visible de l'appelant (404 sinon) ; limite de débit du compte (429) ; sans résultat IA, extrait déterministe sans mention ; contrat de la passerelle dans [`passerelle-ia`](passerelle-ia.md) | [EXISTANT] — `ResumesIaActualites`, `chain/ParcoursIaTest` |
+| Résumé IA d'une actualité (`POST /actualites/{id}/resume-ia`) | `etat`, `methode` (`IA_V<version>` ou `EXTRAIT_V1`), `texte`, `mention` (« produit par l'IA », absente pour l'extrait), `sources` | actualité visible de l'appelant (404 sinon) ; limite de débit du compte (429), la même de 10 par minute que l'ajout d'une source et la collecte à la demande ; sans résultat IA, extrait déterministe sans mention ; contrat de la passerelle dans [`passerelle-ia`](passerelle-ia.md) | [EXISTANT] — `ResumesIaActualites`, `chain/ParcoursIaTest` |
 
 Erreurs : 400 avec le code du motif (`ADRESSE_INVALIDE`, `ADRESSE_INTERDITE`, `REDIRECTION_INTERDITE`, `TROP_DE_REDIRECTIONS`, `DELAI_DEPASSE`, `CONTENU_TROP_VOLUMINEUX`, `REPONSE_HTTP`, `ERREUR_RESEAU`, `FLUX_INVALIDE`, `FLUX_TROP_LONG`, `FLUX_TROP_PROFOND`, `PAGE_INVALIDE`) et un message propre au motif, sans hôte ni adresse IP ; 503 `ANALYSES_OCCUPEES` avec `Retry-After` quand aucune place d'analyse ne se libère à temps une fois le contenu reçu ; 409 `LIMITE_SOURCES`, `SOURCE_EXISTANTE`, `COLLECTE_EN_COURS`, `ANALYSE_EN_COURS` (sans `Retry-After`) ; 429 `LIMITE_DEBIT` avec `Retry-After: 60`.
 
@@ -85,9 +85,9 @@ API : `POST|GET /api/v1/veille-web/sources`, `DELETE /api/v1/veille-web/sources/
 | Un article reçu par plusieurs sources a une seule empreinte (lien normalisé, à défaut identifiant, à défaut titre et texte) et est restitué une fois avec toutes ses sources visibles | WEB-05 | arc42 §6.1 | [EXISTANT] |
 | La déduplication se fait dans le périmètre de la source : le propriétaire pour une source personnelle, l'espace pour une source d'espace ; une source ne fixe ni ne révèle le contenu vu dans un autre périmètre ; un article présent dans plusieurs périmètres visibles est restitué une fois (ligne d'un espace de préférence, puis la plus ancienne) avec les citations de tous ces périmètres | WEB-05 | constat de relecture ; ADR-0016 | [EXISTANT] |
 | Une actualité citée par une source d'espace est rapprochée des projets de cet espace dont un composant porte le nom de technologie mentionné ; niveau `A_VERIFIER` seulement, aucun impact projet, aucune alerte | WEB-06 | ADR-0013 ; ALR-02 | [EXISTANT] |
-| Une source personnelle ne produit aucun rapprochement | WEB-06 | [PROPOSITION] : rien de la veille personnelle n'est révélé aux autres membres | [EXISTANT] |
+| Une source personnelle ne produit aucun rapprochement | WEB-06 | interprétation de `collecter-veille-rss-web`, à faire valider : rien de la veille personnelle n'est révélé aux autres membres | [EXISTANT] — `VeilleWebTest#sourcePersonnelleNeRapprocheAucunProjet`, `sourcePersonnelleNInjecteRienDansUnEspace` |
 | 50 sources personnelles par utilisateur au plus (`argos.veille-web.sources-personnelles-max`) ; une adresse n'est suivie qu'une fois par propriétaire ou par espace, comparée sous sa forme canonique (schéma et hôte en minuscules, port par défaut et fragment retirés) | — | Q-3 | [EXISTANT] |
-| Ajout d'une source (réussi ou refusé) et collecte à la demande limités ensemble à 10 requêtes par minute et par compte (`argos.veille-web.debit.requetes-par-minute`) ; au-delà, 429 `LIMITE_DEBIT`, refus inscrit au journal des refus | — | constat de relecture ; arc42 §8.3 | [EXISTANT] |
+| Ajout d'une source (réussi ou refusé), collecte à la demande et demande de résumé IA d'une actualité (`POST /actualites/{id}/resume-ia`) limités ensemble à 10 requêtes par minute et par compte (`argos.veille-web.debit.requetes-par-minute`) ; au-delà, 429 `LIMITE_DEBIT`, refus inscrit au journal des refus | — | constat de relecture ; arc42 §8.3 ; [`passerelle-ia`](passerelle-ia.md) | [EXISTANT] — `argos-server/src/main/java/io/argos/api/VeilleWebResource.java` (`limiter`, appelée par l'ajout, la collecte et `resumeIa`), `chain/LimiteDebitVeilleWebTest` (ajout et collecte ; aucun test ne couvre le partage du compteur avec le résumé IA) |
 | Les sources et actualités personnelles sont supprimées avec le compte de leur propriétaire, comme les préférences et les alertes | — | constat de relecture | [EXISTANT] |
 
 ## Droits d'accès et restrictions
@@ -100,7 +100,7 @@ Sources, actualités, citations et rapprochements enregistrés ; état et motif 
 
 ## Qualités mesurables
 
-[QUESTION] Aucune cible chiffrée de performance dans les sources. Bornes de sécurité : 10 s et 8 Mio de contenu par récupération, 32 Kio d'en-têtes par réponse, 5 réponses `100` ou `103` par requête, 5 redirections, ports 80 et 443, 10 requêtes de récupération par minute et par compte, 200 sources et 4 minutes par passage du planificateur.
+[QUESTION] Aucune cible chiffrée de performance dans les sources. Bornes de sécurité : 10 s et 8 Mio de contenu par récupération, 32 Kio d'en-têtes par réponse, 5 réponses `100` ou `103` par requête, 5 redirections, ports 80 et 443, 10 requêtes par minute et par compte (récupération externe et résumé IA, même limite), 200 sources et 4 minutes par passage du planificateur.
 
 [DÉCISION — porteur du projet, 2026-12-04 et 2026-12-05] Bornes de mémoire ([R-19](/docs/architecture/risks/register.md)) : un contenu web analysé à la fois, 20 s d'attente d'une place au plus, 10 000 éléments et 512 niveaux d'imbrication par flux, catégories non lues.
 
@@ -174,14 +174,14 @@ Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/
 
 ## Interprétations introduites par un changement
 
-- Aperçu de la modification d'une page (WEB-02) : blocs de texte ajoutés (« Ajouté : … »), à défaut retirés, 500 caractères au plus [PROPOSITION].
-- Résumé d'un article (WEB-04) : extrait déterministe des premières phrases, 280 caractères au plus, sans IA [PROPOSITION].
-- Nom de technologie (WEB-06) : portée d'un paquet npm à portée (`@angular/core` → `angular`), sinon nom du paquet, 3 caractères au moins, recherché comme mot entier [PROPOSITION].
-- Sources d'espace sans limite de nombre ; leur création est réservée aux administrateurs [PROPOSITION].
-- Les refus d'une demande de source réutilisent les erreurs communes du domaine : `DonneeInvalide` (HTTP 400, code du motif de refus ou `DONNEE_INVALIDE`, attribut en cause) et `RegleViolee` (HTTP 409, `LIMITE_SOURCES`, `SOURCE_EXISTANTE`, `COLLECTE_EN_COURS`) ; l'absence de place d'analyse est `AnalysesOccupees` (HTTP 503, `ANALYSES_OCCUPEES`) ; la seconde demande d'un compte est `RegleViolee` `ANALYSE_EN_COURS` (HTTP 409, non inscrite au journal des refus d'accès, journalisée au journal applicatif) ; la RLS est appliquée par `ContexteBase` du noyau commun (`io.argos.commun`), seul point d'application du contexte de cloisonnement [PROPOSITION].
-- Limite de débit : 10 requêtes par minute et par compte, commune à l'ajout et à la collecte à la demande, par le limiteur à fenêtre glissante `io.argos.commun.securite.LimiteurDebit` partagé avec le serveur MCP [PROPOSITION].
-- Un hôte introuvable est refusé comme un hôte interdit (`ADRESSE_INTERDITE`) ; Teredo, 100::/64 et 64:ff9b::/32 hors du préfixe NAT64 bien connu sont refusés quelle que soit l'IPv4 embarquée [PROPOSITION].
-- Dans un passage du planificateur, aucune source n'est commencée après 4 minutes, durée inférieure à la cadence de 5 minutes [PROPOSITION].
+- Aperçu de la modification d'une page (WEB-02) : blocs de texte ajoutés (« Ajouté : … »), à défaut retirés, 500 caractères au plus [EXISTANT — `argos-server/src/main/java/io/argos/ingestion/web/LecteurPage.java` (`apercu`, `APERCU_MAX`), `VeilleWebTest#pageSurveilleeModifieeCreeUnElementDateAvecApercu`].
+- Résumé d'un article (WEB-04) : extrait déterministe des premières phrases, 280 caractères au plus, sans IA [EXISTANT — `argos-server/src/main/java/io/argos/signal/web/ActualitesWeb.java` (`extrait`, `RESUME_MAX`, méthode `EXTRAIT_V1`)].
+- Nom de technologie (WEB-06) : portée d'un paquet npm à portée (`@angular/core` → `angular`), sinon nom du paquet, 3 caractères au moins, recherché comme mot entier [EXISTANT — `argos-server/src/main/java/io/argos/impact/RapprochementActualites.java` (`terme`, `TERME_MIN`, `mentionne`)].
+- Sources d'espace sans limite de nombre ; leur création est réservée aux administrateurs [EXISTANT — `argos-server/src/main/java/io/argos/signal/web/SourcesWeb.java`, `VeilleWebTest#sourceEspaceReserveeAuxAdministrateursEtRefusJournalise`].
+- Les refus d'une demande de source réutilisent les erreurs communes du domaine : `DonneeInvalide` (HTTP 400, code du motif de refus ou `DONNEE_INVALIDE`, attribut en cause) et `RegleViolee` (HTTP 409, `LIMITE_SOURCES`, `SOURCE_EXISTANTE`, `COLLECTE_EN_COURS`) ; l'absence de place d'analyse est `AnalysesOccupees` (HTTP 503, `ANALYSES_OCCUPEES`) ; la seconde demande d'un compte est `RegleViolee` `ANALYSE_EN_COURS` (HTTP 409, non inscrite au journal des refus d'accès, journalisée au journal applicatif) ; la RLS est appliquée par `ContexteBase` du noyau commun (`io.argos.commun`), seul point d'application du contexte de cloisonnement [EXISTANT — `SourcesWeb`, `CollecteWeb`, `argos-server/src/main/java/io/argos/api/GestionErreurs.java` (`AnalysesOccupees`), `CapaciteAnalyseParCompteTest`, `VeilleWebTest#cloisonnementEnBaseSousLeRoleApplicatif`].
+- Limite de débit : 10 requêtes par minute et par compte, commune à l'ajout, à la collecte à la demande et à la demande de résumé IA d'une actualité, par le limiteur à fenêtre glissante `io.argos.commun.securite.LimiteurDebit` partagé avec le serveur MCP [EXISTANT — `argos-server/src/main/java/io/argos/api/VeilleWebResource.java` (`limiter`), `argos-server/src/main/java/io/argos/commun/securite/LimiteurDebit.java`, `LimiteDebitVeilleWebTest` (ajout et collecte ; aucun test ne couvre le partage du compteur avec le résumé IA)].
+- Un hôte introuvable est refusé comme un hôte interdit (`ADRESSE_INTERDITE`) ; Teredo, 100::/64 et 64:ff9b::/32 hors du préfixe NAT64 bien connu sont refusés quelle que soit l'IPv4 embarquée [EXISTANT — `argos-server/src/main/java/io/argos/ingestion/web/GardeAdresses.java`, `GardeAdressesTest#hoteIntrouvableIndiscernableDUnHoteInterdit`, `PlagesAdressesTest`].
+- Dans un passage du planificateur, aucune source n'est commencée après 4 minutes, durée inférieure à la cadence de 5 minutes [EXISTANT — `argos-server/src/main/java/io/argos/signal/web/CollecteWeb.java` (`argos.veille-web.duree-max-passage`, `PT4M`), `CollecteWebTest`].
 
 ## Écarts constatés
 

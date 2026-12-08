@@ -86,4 +86,4 @@ Ces éléments guident la conception sans être des contraintes imposées :
 
 - `README.md`
 - `compose.yaml`, `Dockerfile`, `.env.example`
-- `adr/0019-stack-java17-quarkus-vue3-postgresql.md`, `adr/0025-produit-ouvert-projet-personnel.md`, `adr/0026-hebergement-synology.md`
+- `docs/architecture/adr/0019-stack-java17-quarkus-vue3-postgresql.md`, `docs/architecture/adr/0025-produit-ouvert-projet-personnel.md`, `docs/architecture/adr/0026-hebergement-synology.md`

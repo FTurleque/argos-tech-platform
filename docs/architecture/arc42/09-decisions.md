@@ -11,7 +11,7 @@ La colonne « Date » reprend la ligne « Date » de l’en-tête de chaque ADR 
 | ID | Titre | Statut | Date | Remplace |
 |---|---|---|---|---|
 | ADR-0001 | Adopter un monolithe modulaire pour la première version | Accepté | 2026-11-24 | — |
-| ADR-0002 | Utiliser PostgreSQL comme stockage principal | Accepté | 2026-09-24 | — |
+| ADR-0002 | Utiliser PostgreSQL comme stockage principal | Accepté | 2026-09-27 | — |
 | ADR-0003 | Introduire un modèle canonique d’événements | Accepté | 2026-11-24 | — |
 | ADR-0004 | Encapsuler Claude derrière un AI Gateway | Remplacé par ADR-0029 | 2026-09-24 | — |
 | ADR-0005 | Utiliser Mermaid comme source des diagrammes d’architecture | Accepté | 2026-09-24 | — |
@@ -59,7 +59,7 @@ La colonne « Date » reprend la ligne « Date » de l’en-tête de chaque ADR 
 | ADR-0048 | Annoncer les nouvelles versions du client desktop sans les télécharger ni les installer | Accepté | 2026-11-29 | ADR-0042 décisions 2 et 3 |
 | ADR-0049 | Isoler chaque règle de purge de conservation, erreur imprévue comprise | Accepté | 2026-12-05 | ADR-0041, 4ᵉ puce de la décision (précise ADR-0039) |
 
-Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en cours de rédaction sur la branche non fusionnée `claude/inscription-premiere-connexion`.
+Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en cours de rédaction dans le worktree local `inscription-premiere-connexion.local`, en fichier non suivi par Git : aucun commit ni aucune branche ne le porte [EXISTANT, vérifié par `git ls-tree` et `git log --all` le 2026-12-08].
 
 ## 9.2 Règles de gouvernance
 
@@ -85,17 +85,17 @@ Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en co
 
 Les questions ouvertes transverses sont tenues au [§8.13](08-concepts-transverses.md#813-questions-ouvertes).
 
-Le frontend n’est plus une question ouverte : **Vue.js 3 est retenu**. Le backend/API est **Quarkus sur Java 17 minimum**.
+Le frontend est **Vue.js 3** et le backend/API **Quarkus sur Java 17 minimum** (ADR-0019, Accepté).
 
 ## 9.4 Preuves
 
 - les ADR listés sont versionnés dans `docs/architecture/adr/` ;
-- ADR-0002 et ADR-0019 matérialisent les choix de stack désormais acceptés ;
-- [DÉCISION] ADR-0023, ADR-0024 et ADR-0026 à ADR-0033 sont acceptés par le porteur du projet le 2026-11-18 ; ADR-0029 remplace ADR-0004 ;
+- ADR-0002 et ADR-0019 matérialisent les choix de stack, acceptés ;
+- [DÉCISION] ADR-0023 à ADR-0033 sont acceptés par le porteur du projet le 2026-11-18, ADR-0025 compris (date d'acceptation d'ADR-0025 arbitrée par le porteur du projet, 2026-12-05) ; ADR-0029 remplace ADR-0004 ;
 - [DÉCISION] ADR-0049 est accepté par le porteur du projet le 2026-12-05 ;
-- [DÉCISION] ADR-0025 est accepté par le porteur du projet le 2026-11-18, avec ADR-0023, ADR-0024 et ADR-0026 à ADR-0033 — porteur du projet, 2026-12-05 ;
 - [DÉCISION] ADR-0006 est remplacé par ADR-0028 pour la veille RSS/Atom et web, le reste de sa portée étant inchangé, et ADR-0018 est remplacé par ADR-0030 — porteur du projet, 2026-11-19 ;
-- [DÉCISION] ADR-0034, 0035, 0038, 0040 et 0041 sont acceptés par le porteur du projet le 2026-11-29 ; ADR-0039 le 2026-12-01 ;
+- [DÉCISION] ADR-0036 et ADR-0037 sont acceptés par le porteur du projet le 2026-11-25, ADR-0042 le 2026-11-27 ;
+- [DÉCISION] ADR-0034, 0035, 0038, 0040, 0041, 0047 et 0048 sont acceptés par le porteur du projet le 2026-11-29 ; ADR-0039 le 2026-12-01 ;
 - ADR-0017 documente la stratégie POC local puis VM ;
 - [DÉCISION] ADR-0001, 0003, 0008, 0010, 0011, 0013, 0014, 0015, 0016, 0020, 0021 et 0022 sont acceptés par le porteur du projet le 2026-11-24, après relecture de leur preuve dans le code ; ADR-0007 et ADR-0012 restent à confirmer par une preuve du POC.
 

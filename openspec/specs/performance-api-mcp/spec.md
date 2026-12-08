@@ -7,7 +7,7 @@ Garantir et prouver que les consultations de l'API REST et les outils du serveur
 
 ### Requirement: PERF-01 Latence p95 des consultations API et MCP
 Le système DOIT (MUST) répondre aux opérations de consultation de l'API REST et aux appels des outils du serveur MCP avec un 95e centile de latence inférieur à 500 ms, mesuré sur la pile de test locale avec le jeu de données de référence de la campagne, hors opérations qui appellent une source externe ou un modèle d'IA.
-Source : décision J8 du porteur du projet (2026-11-19) ; arc42 §8 (cibles initiales) ; arc42 §10.2 Q-05 ; QS-06, QS-13. Statut : [PROPOSITION].
+Source : décision J8 du porteur du projet (2026-11-19) ; arc42 §8 (cibles initiales) ; arc42 §10.2 Q-05 ; QS-06, QS-13. Statut : [EXIGENCE].
 
 #### Scenario: PERF-01-S1 Campagne dans la cible
 - **GIVEN** la pile de test locale démarrée avec le jeu de données de référence de la campagne
@@ -29,7 +29,7 @@ Source : décision J8 du porteur du projet (2026-11-19) ; arc42 §8 (cibles init
 
 ### Requirement: PERF-02 Campagne de mesure automatisée, gratuite et versionnée
 Le dépôt DOIT (MUST) fournir une commande dédiée, hors build par défaut, qui exécute la campagne de PERF-01 avec des outils gratuits sous licence permissive, sans requête hors du poste, sur un jeu à plusieurs espaces de tailles différentes (PERF-02-S4), et produit un rapport daté (révision, environnement, jeu de données, concurrence, mesures par opération).
-Source : décision J8 du porteur du projet (2026-11-19) ; ADR-0021 ; critère de sortie du sprint 10. Statut : [PROPOSITION].
+Source : décision J8 du porteur du projet (2026-11-19) ; ADR-0021 ; critère de sortie du sprint 10. Statut : [EXIGENCE].
 
 #### Scenario: PERF-02-S1 Rapport produit
 - **GIVEN** la pile de test locale disponible
@@ -55,7 +55,7 @@ Source : décision J8 du porteur du projet (2026-11-19) ; ADR-0021 ; critère de
 
 ### Requirement: PERF-03 Listes paginées au format commun
 Le système DOIT (MUST) renvoyer toute liste de l'API REST dont la taille croît avec les données collectées, importées ou journalisées sous forme de page : paramètres `page` (à partir de 0) et `size` (50 par défaut, de 1 à 200), réponse portant `items`, `page`, `size` et `total`, avec un tri stable.
-Source : /docs/audit/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 §8.10 ; ADR-0040. Statut : [PROPOSITION].
+Source : /docs/audit/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 §8.10 ; ADR-0040. Statut : [EXIGENCE].
 
 #### Scenario: PERF-03-S1 Page par défaut
 - **GIVEN** 120 événements d'exploitation pour une source
@@ -84,7 +84,7 @@ Source : /docs/audit/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 �
 
 ### Requirement: PERF-04 Dettes de version et veille par abonnements paginées
 Le système DOIT (MUST) restituer les dettes de version d'un espace et la veille par abonnements de l'appelant (`GET /api/v1/me/watch`) par pages au format commun (PERF-03), triées de façon stable, sans changer les éléments restitués.
-Source : AUD-PER-33 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ADR-0040 ; pagination et rupture de contrat : DÉCISION — porteur du projet, 2026-11-29, Q-1. Statut : [PROPOSITION].
+Source : AUD-PER-33 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ADR-0040 ; pagination et rupture de contrat : DÉCISION — porteur du projet, 2026-11-29, Q-1. Statut : [EXIGENCE].
 
 #### Scenario: PERF-04-S1 Dettes d'un espace par pages
 - **GIVEN** un espace dont les projets portent 70 dettes de version
@@ -116,7 +116,7 @@ Source : AUD-PER-33 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ADR-0040 ;
 
 ### Requirement: PERF-05 Lectures d'impacts par projet bornées
 Le système DOIT (MUST) produire le décompte par niveau et les alertes MCP d'un projet sans lire plus de lignes d'impact que le résultat restitué ; un filtre `PROJECT` d'abonnement NE DOIT PAS (MUST NOT) retenir plus de signaux que les autres critères.
-Source : AUD-PER-33, réserve d'AUD-PER-10 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ordre des alertes d'un projet : DÉCISION — porteur du projet, 2026-11-29, Q-2. Statut : [PROPOSITION].
+Source : AUD-PER-33, réserve d'AUD-PER-10 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ordre des alertes d'un projet : DÉCISION — porteur du projet, 2026-11-29, Q-2. Statut : [EXIGENCE].
 
 #### Scenario: PERF-05-S1 Décompte par niveau inchangé
 - **GIVEN** un projet visible de l'appelant avec 1 000 impacts actifs répartis entre les niveaux `EXACT`, `PROBABLE` et `A_VERIFIER`, et des impacts `résolu` et `écarté`
@@ -144,7 +144,7 @@ Source : AUD-PER-33, réserve d'AUD-PER-10 (/docs/audit/2026-11-28/findings.md) 
 
 ### Requirement: PERF-06 Historique des standards et suggestions paginés
 Le système DOIT (MUST) restituer l'historique d'une technologie du référentiel et les suggestions de l'IA d'un espace par pages au format commun (PERF-03), triées de façon stable, sans changer les éléments restitués. La page des suggestions DOIT (MUST) porter le nombre de suggestions en attente de l'espace.
-Source : ADR-0040 ; DÉCISION — porteur du projet, 2026-12-01.
+Source : ADR-0040 ; DÉCISION — porteur du projet, 2026-12-01. Statut : [EXIGENCE].
 
 #### Scenario: PERF-06-S1 Historique par pages
 - **GIVEN** une technologie du référentiel qui porte trois valeurs successives

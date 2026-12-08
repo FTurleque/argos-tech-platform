@@ -40,14 +40,14 @@ Voir [ADR-0019](docs/architecture/adr/0019-stack-java17-quarkus-vue3-postgresql.
 | [`e2e/`](e2e/README.md) | Tests de bout en bout (Playwright) du portail web, du client desktop et du serveur MCP, et campagne de performance |
 | [`compose.yaml`](compose.yaml) | PostgreSQL 18 et Argos ; Keycloak avec le profil `idp-local`, Ollama avec le profil `ia` ; outil `age` de chiffrement des sauvegardes (profil `outils`) ; sur le PC comme sur le Synology |
 | [`Dockerfile`](Dockerfile) | image unique IHM + API (x86-64) |
-| [`deploiement/`](deploiement/) | image Keycloak optimisée et royaume livré (`deploiement/keycloak/`), création des comptes et des bases PostgreSQL (`deploiement/postgres/`) |
+| [`deploiement/`](deploiement/) | image Keycloak optimisée et royaume livré (`deploiement/keycloak/`), création des comptes et des bases PostgreSQL et garde de version des données (`deploiement/postgres/`), image de l'outil `age` de chiffrement des sauvegardes (`deploiement/age/`) |
 | [`scripts/`](scripts/) | sauvegarde et restauration des bases, contrôles exécutés par l'intégration continue |
 | [`docs/`](docs/deploiement/synology-et-pc.md) | guide de déploiement (`docs/deploiement/`), architecture (`docs/architecture/`), fiches fonctionnelles (`docs/specifications/`) |
 | [`openspec/`](openspec/config.yaml) | spécifications principales et changements OpenSpec |
 
 ## Démarrage local
 
-Prérequis : JDK 17 ou plus, Maven, Node.js 22.18 ou plus (`^22.18.0 || >=23.6.0`), Docker démarré. Docker sert à la base de données et au Keycloak de développement que `mvn quarkus:dev` démarre lui-même (Dev Services), ainsi qu'aux tests du serveur.
+Prérequis : JDK 17 ou plus, Maven, Node.js 22.18 ou plus (`^22.18.0 || >=23.6.0`), Docker démarré. Docker sert à la base de données de développement (service `postgres` de `compose.yaml`, étape 1), au Keycloak de développement que `mvn quarkus:dev` démarre lui-même (Dev Services) et aux tests du serveur (base et Keycloak jetables).
 
 ```bash
 # 1. Base de données : .env copié de .env.example, avec les quatre mots de passe de base
@@ -71,7 +71,7 @@ cd argos-desktop
 npm install
 npm run start            # construit l'IHM puis ouvre le desktop
 npm run dev              # variante : recharge à chaud, avec « npm run dev » lancé dans argos-ui
-npm run dist             # installeurs (Windows NSIS, Linux AppImage) dans argos-desktop/release/ (publication : ADR-0042)
+npm run dist             # installeurs (Windows NSIS, Linux AppImage ; la cible macOS `dmg` est déclarée mais jamais publiée) dans argos-desktop/release/ (publication : ADR-0042)
 ```
 
 **Connexion en développement.** Le royaume de test ([`argos-server/src/test/resources/keycloak/argos-realm.json`](argos-server/src/test/resources/keycloak/argos-realm.json)) déclare des comptes dont le mot de passe est égal à l'identifiant : `alice` est l'administratrice plateforme (`alice@argos.test`) ; `bob`, `carla` et les autres n'entrent dans un espace qu'après une invitation. « Se connecter » dans le portail ou le desktop ouvre la page de Keycloak.

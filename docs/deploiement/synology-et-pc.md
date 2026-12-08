@@ -11,7 +11,7 @@ Argos exige un fournisseur d'identité OIDC, Keycloak ([ADR-0027](../architectur
 | `keycloak` | avec le profil `idp-local` | fournisseur d'identité, sur le port 8180 | 768 Mio |
 | `ollama` | avec le profil `ia` | modèle d'IA local, facultatif ([ADR-0029](../architecture/adr/0029-passerelle-ia-ollama-local.md)) | 2,5 Gio |
 
-Chaque conteneur déclare un contrôle de santé et borne ses journaux ([Santé et journaux des conteneurs](#santé-et-journaux-des-conteneurs)) ; les plafonds tiennent dans la mémoire du NAS ([Dimensionnement du NAS](#dimensionnement-du-nas)).
+Chaque service de la pile durable déclare un contrôle de santé et borne ses journaux ([Santé et journaux des conteneurs](#santé-et-journaux-des-conteneurs)) ; l'outil `age`, conteneur éphémère du profil `outils` lancé par les scripts de sauvegarde et de restauration, borne ses journaux et n'a pas de contrôle de santé ; les plafonds tiennent dans la mémoire du NAS ([Dimensionnement du NAS](#dimensionnement-du-nas)).
 
 Chaque application a son compte PostgreSQL, ni superutilisateur ni propriétaire d'une autre base ([ADR-0035](../architecture/adr/0035-comptes-et-isolation-des-bases.md)) :
 
@@ -33,7 +33,7 @@ L'image `argos` est construite à partir du [`Dockerfile`](../../Dockerfile) : e
 | Aucun Keycloak disponible (machine vierge) | Keycloak fourni par `compose.yaml`, profil `idp-local` | `COMPOSE_PROFILES=idp-local` et le bloc [Keycloak fourni](#keycloak-fourni-profil-idp-local) |
 | Un Keycloak existe déjà | royaume existant | le bloc [Keycloak existant](#keycloak-existant) |
 
-`COMPOSE_PROFILES=idp-local`, écrit dans `.env`, active le profil pour toutes les commandes `docker compose` lancées dans le dossier, y compris la mise à jour et la restauration : il n'est plus nécessaire d'ajouter `--profile idp-local`.
+`COMPOSE_PROFILES=idp-local`, écrit dans `.env`, active le profil pour toutes les commandes `docker compose` lancées dans le dossier, y compris la mise à jour et la restauration : il est inutile d'ajouter `--profile idp-local`.
 
 ### Keycloak fourni (profil `idp-local`)
 
@@ -320,17 +320,17 @@ Les migrations de base s'appliquent au démarrage d'Argos. Faites une sauvegarde
 
 La version majeure de PostgreSQL est épinglée dans `compose.yaml` (`postgres:18`) : une mise à jour ne la change pas. Si le service `postgres` reste arrêté avec le message « Démarrage refusé : le volume contient des données PostgreSQL… », l'image ne correspond plus aux données du volume : suivez [Monter de version majeure de PostgreSQL](#monter-de-version-majeure-de-postgresql), ou revenez à l'image nommée par le message.
 
-Notes de version à lire avant la mise à jour :
+Points d'attention de la mise à jour :
 
 - **Première purge** : au premier passage de la purge de conservation (`ARGOS_CONSERVATION_CRON`, 04:45), les versions d'avis anciennes et les impacts résolus par le système depuis plus d'un an, ainsi que les résumés et les alertes annulées de plus de six mois, sont supprimés par lots. Seule une sauvegarde les restitue. Mesure du 2026-12-01 sur 520 150 impacts dont 450 000 résolus par le système depuis plus d'un an : 450 000 impacts supprimés en 8,0 s, 3 000 versions d'avis en 7,8 s, 15,9 s au total ; les impacts écartés par un utilisateur (50 000) sont conservés ([rapport](../../e2e/resultats/performance/premiere-purge-2026-12-01.json)).
-- **Contrat de l'API** : `GET /api/v1/radar/espaces/{espaceId}/dettes`, `…/standards/historique`, `…/suggestions` (et la réponse d'une décision sur une suggestion) ainsi que `GET /api/v1/me/watch` et `GET /api/v1/reglementaire/calendrier` (paramètres `page` et `size`, 50 par défaut, 200 au plus) rendent une page `{items, page, size, total}` et non un tableau ; ni l'IHM ni le client desktop n'appellent le calendrier réglementaire. Un client tiers de ces opérations lit `items` et parcourt les pages par `page` et `size`. La création d'un abonnement d'équipe répond 404 à un non-membre de l'espace.
-- **Invitations d'un espace** : `GET /api/v1/espaces/{espaceId}/invitations` rend une page `{items, page, size, total}` (50 par défaut, 200 au plus) et non un tableau, comme les autres listes ; ni l'IHM ni le client desktop ne lisent cette liste. Un client tiers lit `items` et parcourt les pages par `page` et `size`. L'outil MCP `check_dependency` rend au plus 50 failles et ajoute à sa réponse `totalFailles` et `tronquee` ; un client qui ignore les champs inconnus n'est pas touché.
+- **Contrat de l'API** : `GET /api/v1/radar/espaces/{espaceId}/dettes`, `…/standards/historique`, `…/suggestions` (et la réponse d'une décision sur une suggestion) ainsi que `GET /api/v1/me/watch` et `GET /api/v1/reglementaire/calendrier` (paramètres `page` et `size`, 50 par défaut, 200 au plus) rendent une page `{items, page, size, total}`, jamais un tableau ; ni l'IHM ni le client desktop n'appellent le calendrier réglementaire. Un client tiers de ces opérations lit `items` et parcourt les pages par `page` et `size`. La création d'un abonnement d'équipe répond 404 à un non-membre de l'espace.
+- **Invitations d'un espace** : `GET /api/v1/espaces/{espaceId}/invitations` rend une page `{items, page, size, total}` (50 par défaut, 200 au plus), comme les autres listes ; ni l'IHM ni le client desktop ne lisent cette liste. Un client tiers lit `items` et parcourt les pages par `page` et `size`. L'outil MCP `check_dependency` rend au plus 50 failles et ajoute à sa réponse `totalFailles` et `tronquee` ; un client qui ignore les champs inconnus n'est pas touché.
 - **Texte réduit des avis** (migration V37) : au premier passage de la tâche `signal-reprise-textes` (toutes les heures), le texte de la source de chaque avis déjà collecté est analysé une fois et enregistré, par lots de 500. « Ma veille » reste complète pendant la reprise : un avis pas encore repris est analysé à la consultation.
-- **Client desktop** : la version 0.2.1 est la première publiée qui lit ces pages. Avec un client 0.1.0, la vue radar ne s'affiche pas ; installer la version 0.2.1 en même temps que le serveur.
-- **Corrélation différée** (migration V30) : la version à corrélation différée garde les signaux à corréler dans une
-  file persistante. La version précédente corrèle pendant la synchronisation, sans file : un signal dont la corrélation
-  est en cours à l'arrêt de cette version n'est corrélé qu'à sa prochaine modification. Mettre à jour en dehors d'une
-  synchronisation réduit ce risque.
+- **Client desktop** : les versions publiées sont la 0.1.0 et la 0.2.1. La 0.2.1 lit les pages `{items, page, size, total}` ; la 0.1.0 ne les lit pas, et sa vue radar ne s'affiche pas. Installer la version 0.2.1 en même temps que le serveur.
+- **Corrélation différée** (migration V30) : le serveur garde les signaux à corréler dans une file persistante. Une
+  version du serveur antérieure à la migration V30 corrèle pendant la synchronisation, sans file : un signal dont la
+  corrélation est en cours à l'arrêt de cette version n'est corrélé qu'à sa prochaine modification. Arrêter cette version
+  en dehors d'une synchronisation réduit ce risque.
 
 ## Lire les journaux et les métriques
 
@@ -430,7 +430,7 @@ L'installateur est écrit dans `argos-desktop/release/` ; `"ARGOS-Setup-<version
 
 ### Distribution et mise à jour
 
-Décisions du porteur du projet du 2026-11-27 ([ADR-0042](../architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md)), dont la partie mise à jour est remplacée par celles du 2026-11-29 ([ADR-0048](../architecture/adr/0048-annonce-des-versions-du-client-desktop.md)) :
+Décisions du porteur du projet du 2026-11-27 ([ADR-0042](../architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md)), dont les décisions sur la signature et sur la mise à jour sont remplacées par celles du 2026-11-29 ([ADR-0048](../architecture/adr/0048-annonce-des-versions-du-client-desktop.md)) :
 
 - une étiquette `desktop-v<version>`, égale à la version de `argos-desktop/package.json` et posée sur un commit de `main`, déclenche le workflow « Publication du client desktop ». Il rejoue les vérifications du desktop et de l'IHM et `npm audit` au seuil de l'intégration continue, construit sans droit d'écriture l'installeur Windows (`ARGOS-Setup-<version>.exe`) et l'AppImage Linux (`ARGOS-<version>.AppImage`), puis, après approbation du mainteneur dans l'environnement GitHub `publication-desktop`, dépose dans une release de même étiquette les installeurs, leurs fichiers `latest.yml` et `latest-linux.yml`, leurs empreintes SHA-256 (`SHA256SUMS-*.txt`) et une attestation de provenance, et la publie comme dernière version. Une étiquette hors de `main`, une vérification en échec ou une approbation refusée n'en publie aucune ;
 - le client installé cherche une version plus récente au démarrage, sous Windows et Linux. Il ne la télécharge ni ne l'installe : il l'annonce par une notification qui ouvre la page de la release dans le navigateur. `ARGOS_MISE_A_JOUR=off` désactive la recherche ; sous macOS, aucune version n'est recherchée ;
@@ -561,7 +561,7 @@ Facultative et désactivée par défaut : sans elle, Argos fonctionne en mode d�
 
 Sans jeton, `/q/health/ready` et `/q/health/live` ne disent que `UP` ou `DOWN` (disponibilité : connexions à la base). Le détail d'exploitation — état et dernière synchronisation des sources d'avis, file d'envoi des alertes, fournisseur IA, retard des tâches planifiées — est servi par `/q/health/group/exploitation`, réservé, comme `/q/metrics`, au compte administrateur plateforme (jeton OIDC) ; un anonyme reçoit 401, un autre compte 403.
 
-Chaque conteneur a un contrôle de santé, dont Container Manager affiche l'état (`healthy`, `unhealthy`) :
+Chaque conteneur de la pile durable a un contrôle de santé, dont Container Manager affiche l'état (`healthy`, `unhealthy`) ; `age`, éphémère, n'en a pas :
 
 | Conteneur | Contrôle |
 |---|---|
@@ -572,7 +572,7 @@ Chaque conteneur a un contrôle de santé, dont Container Manager affiche l'éta
 
 Les journaux de chaque conteneur tournent : trois fichiers de 10 Mio au plus (`docker compose logs <conteneur>` lit le plus récent). Une saturation du tas arrête le serveur (`Terminating due to java.lang.OutOfMemoryError` dans son journal) ; la politique `restart: unless-stopped` le relance.
 
-Tous les conteneurs sont durcis (EXP-12, EXP-16) : système de fichiers racine en lecture seule, aucune capacité système, élévation de privilèges interdite. Seuls restent inscriptibles :
+Tous les conteneurs, l'outil `age` compris, sont durcis (EXP-12, EXP-16) : système de fichiers racine en lecture seule, aucune capacité système, élévation de privilèges interdite. Seuls restent inscriptibles :
 
 | Conteneur | Utilisateur | Emplacements inscriptibles |
 |---|---|---|
@@ -580,6 +580,7 @@ Tous les conteneurs sont durcis (EXP-12, EXP-16) : système de fichiers racine e
 | `postgres` | `postgres` (999) | volume `argos-pgdata`, `/tmp` et `/var/run/postgresql` (en mémoire) |
 | `keycloak` | `keycloak` (1000), image optimisée | `/tmp` et `/opt/keycloak/data` (en mémoire) ; données dans la base `keycloak` |
 | `ollama` | `root`, sans capacité | volume `argos-ollama`, `/tmp` (en mémoire) |
+| `age` (profil `outils`) | `nobody` (65534), ou l'utilisateur qui détient la clé lors d'une restauration | aucun : conteneur éphémère, sans réseau (`network_mode: none`), lancé par `docker compose run --rm` |
 
 Les emplacements en mémoire sont vidés à chaque redémarrage. Le `/tmp` d'`argos` est compté dans son plafond mémoire : il est borné à 128 Mio, et une écriture au-delà échoue (`No space left on device`) sans arrêter le conteneur. Les archives OSV de l'amorçage (`<écosystème>/all.zip`, 1 Gio au plus chacune, jusqu'à trois ensemble au plus fort) sont écrites sur disque dans le volume `argos-sync`, puis supprimées à la fin de la lecture ; mesuré au plus fort d'un amorçage complet (Maven, npm et PyPI, 267 603 avis, 2026-12-01) : 259 Mio sur le volume, 571 Mio de mémoire pour le conteneur et 1 Mio de `/tmp`, la base grossissant d'environ 1,9 Go. Prévoir 1 Gio libre sur le volume Docker pour les archives d'aujourd'hui et 3 Gio au pire (trois archives de 1 Gio, plafond `argos.sources.osv.archive-taille-max-octets`), plus de la place pour la base. Une archive laissée par un arrêt brutal est supprimée au début de la synchronisation OSV suivante. Un volume `argos-pgdata` créé par l'image `postgres` lui appartient déjà. Si ses fichiers appartiennent à un autre utilisateur (copie manuelle), `postgres` s'arrête sur `Permission denied` ; rendez-les à l'utilisateur 999 avant de redémarrer :
 

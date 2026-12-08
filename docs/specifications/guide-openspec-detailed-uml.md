@@ -21,7 +21,7 @@ flowchart LR
     S --> T["tasks.md<br/>tâches + matrice de traçabilité"]
     D --> T
     T --> A["apply<br/>implémentation"]
-    S -.->|met à jour| F["/docs/specifications/&lt;capacité&gt;.md<br/>fiche durable + diagrammes métier"]
+    T -.->|prévoit| F["/docs/specifications/&lt;capacité&gt;.md<br/>fiche durable + diagrammes métier"]
     T -.->|prévoit| R["/docs/architecture/<br/>arc42, diagrammes, ADR"]
 ```
 

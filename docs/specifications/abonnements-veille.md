@@ -11,7 +11,7 @@
 | Composants (arc42 §5) | `workspace`, `API & Security`, `alerting` (canal et fréquence) |
 | Autres changements archivés | [`2026-12-01-appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) (ABO-09, archivé) |
 
-Les exigences de cette fiche viennent du changement `formaliser-chaine-securite-poc` et portent le statut [PROPOSITION] dans la spec de référence ; la capacité est livrée, et chaque ligne porte son classement et sa preuve.
+Les exigences ABO-01 à ABO-09 et ABO-13 de cette fiche portent le statut [EXIGENCE] dans la spec de référence ; ABO-01 à ABO-06 viennent du changement `formaliser-chaine-securite-poc`. ABO-10, ABO-11 et ABO-12 n'ont pas de ligne dans la spec de référence : leurs changements `suivre-des-sujets`, `suivre-des-entites-cinema` et `barometres-emploi` sont actifs et leurs lignes restent [PROPOSITION]. La capacité est livrée, et chaque ligne porte son classement et sa preuve.
 
 ## Objectif
 
@@ -21,8 +21,8 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 
 | Acteur | Interaction | Statut |
 |---|---|---|
-| Utilisateur (développeur) | hérite du socle ; crée sa veille personnelle | [PROPOSITION] — baseline v2.4 §4 |
-| Administrateur d'espace (rôle `ADMINISTRATEUR`) | seul à créer un abonnement `TEAM` (ABO-06) ; seul à le suspendre, le réactiver ou le supprimer (ABO-07, ABO-08) | [DÉCISION] — Q-5, 2026-11-16 ; gestion de l'état : [PROPOSITION] P-8 du changement `automatiser-chaine-veille` |
+| Utilisateur (développeur) | hérite du socle ; crée sa veille personnelle | [EXIGENCE] — ABO-03, ABO-04 ; baseline v2.4 §4 |
+| Administrateur d'espace (rôle `ADMINISTRATEUR`) | seul à créer un abonnement `TEAM` (ABO-06) ; seul à le suspendre, le réactiver ou le supprimer (ABO-07, ABO-08) | [DÉCISION] — Q-5, 2026-11-16 ; gestion de l'état : [EXIGENCE] — ABO-07, ABO-08 (P-8 du changement `automatiser-chaine-veille`) |
 
 ## Périmètre et exclusions
 
@@ -39,26 +39,26 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 
 | Entrée / sortie | Contenu | Validation ou contrainte | Statut |
 |---|---|---|---|
-| Entrée : demande d'abonnement | portée, propriétaire, filtres, canal, fréquence, obligatoire/facultatif | tous obligatoires (ABO-01, ABO-02) | [PROPOSITION] |
-| Sortie : abonnement | attributs, date de création, état | état `actif` ou `suspendu` [DÉCISION — porteur du projet, 2026-11-19 ; J7, Q-ABO-1] (ABO-07) ; dans le code `ACTIVE` / `SUSPENDED` [EXISTANT — `V18__automatisation_collecte_et_abonnements.sql`, les anciens `INACTIVE` y deviennent `SUSPENDED`] | [PROPOSITION] |
-| Sortie : veille de l'utilisateur | éléments filtrés par ses abonnements et par ses droits | ABO-05 | [PROPOSITION] |
-| Page de la veille par abonnements (`GET /api/v1/me/watch?page=&size=`) | `{items, page, size, total}` : avis retenus triés par date de modification décroissante puis identifiant, avec les abonnements qui les ont retenus et les impacts visibles | 50 par défaut, de 1 à 200 ; valeur non entière : 400 `DONNEE_INVALIDE` (PERF-04) | [PROPOSITION] — `paginer-listes-restantes` |
-| Signaux retenus par abonnement | les critères `TECHNOLOGY`, `PACKAGE` et `SOURCE` d'un abonnement retiennent ensemble au plus 100 signaux ; chaque filtre `PROJECT` en retient au plus 100, les plus récemment modifiés parmi ceux qui impactent activement le projet | un projet hors des espaces de l'appelant ne retient rien (PERF-05) | [PROPOSITION] — `paginer-listes-restantes` |
+| Entrée : demande d'abonnement | portée, propriétaire, filtres, canal, fréquence, obligatoire/facultatif | tous obligatoires (ABO-01, ABO-02) | [EXIGENCE] — ABO-01, ABO-02 |
+| Sortie : abonnement | attributs, date de création, état | état `actif` ou `suspendu` [DÉCISION — porteur du projet, 2026-11-19 ; J7, Q-ABO-1] (ABO-07) ; dans le code `ACTIVE` / `SUSPENDED` [EXISTANT — `V18__automatisation_collecte_et_abonnements.sql`, les anciens `INACTIVE` y deviennent `SUSPENDED`] | [EXIGENCE] — ABO-07 |
+| Sortie : veille de l'utilisateur | éléments filtrés par ses abonnements et par ses droits | ABO-05 | [EXIGENCE] — ABO-05 |
+| Page de la veille par abonnements (`GET /api/v1/me/watch?page=&size=`) | `{items, page, size, total}` : avis retenus triés par date de modification décroissante puis identifiant, avec les abonnements qui les ont retenus et les impacts visibles | 50 par défaut, de 1 à 200 ; valeur non entière : 400 `DONNEE_INVALIDE` (PERF-04) | [EXIGENCE] — PERF-04 ; `paginer-listes-restantes` |
+| Signaux retenus par abonnement | les critères `TECHNOLOGY`, `PACKAGE` et `SOURCE` d'un abonnement retiennent ensemble au plus 100 signaux ; chaque filtre `PROJECT` en retient au plus 100, les plus récemment modifiés parmi ceux qui impactent activement le projet | un projet hors des espaces de l'appelant ne retient rien (PERF-05) | [EXIGENCE] — PERF-05 ; `paginer-listes-restantes` |
 
 ## Règles métier
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Portée unique `TEAM` ou `PERSONAL` | ABO-01 | baseline v2.4 §4 ; arc42 §8.2 | [PROPOSITION] |
-| Attributs minimaux obligatoires | ABO-02 | arc42 §8.2 | [PROPOSITION] |
-| Le socle d'équipe s'applique sans action | ABO-03 | baseline v2.4 §4 | [PROPOSITION] |
-| Seul un administrateur de l'espace crée un `TEAM` ; un `TEAM` obligatoire ne peut pas être quitté, un `TEAM` facultatif peut l'être | ABO-06 | décision du 2026-11-16 (Q-5) | [PROPOSITION] |
-| Veille personnelle libre de lien avec l'équipe | ABO-04 | baseline v2.4 §4 ; arc42 §8.2 (exemple RH / Rust) | [PROPOSITION] |
-| Un abonnement n'accorde aucun droit | ABO-05 | baseline v2.4 §4 ; arc42 §5.5 règle 6 | [PROPOSITION] |
-| Un abonnement est actif ou suspendu ; suspendre conserve les critères et arrête les notifications ; réactiver les rétablit sans rejouer la période de suspension ; propriétaire d'un `PERSONAL`, administrateur de l'espace d'un `TEAM` | ABO-07 | décision J7 du porteur du projet, 2026-11-19 ; droits et absence de rejeu : propositions P-4, P-8 du changement | [PROPOSITION] — `automatiser-chaine-veille` ; implémentée et vérifiée le 2026-11-19 (`SubscriptionTest`) |
-| La suppression est distincte de la suspension : définitive, critères et retraits compris | ABO-08 | décision J7 du porteur du projet, 2026-11-19 | [PROPOSITION] — `automatiser-chaine-veille` ; implémentée et vérifiée le 2026-11-19 (`SubscriptionTest`) |
-| La création d'un abonnement `TEAM` répond 404 à un non-membre de l'espace, que l'espace existe ou non, et 403 à un membre non administrateur ; refus journalisé, rien n'est créé | ABO-09 | convention des refus (`comptes-acces`) ; [DÉCISION — porteur du projet, 2026-12-01] | [PROPOSITION] — [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) |
-| La page « Abonnements » (`#/abonnements`) liste les abonnements avec leur état et les actions permises ; « Ma veille » n'en montre aucune liste ; la suppression se confirme dans la page ; l'IHM ne crée pas d'abonnement | ABO-13 | porteur, 2026-12-05 ; ABO-07 ; ABO-08 | [PROPOSITION] — [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) ; implémentée (`argos-ui/src/views/AbonnementsView.vue`) |
+| Portée unique `TEAM` ou `PERSONAL` | ABO-01 | baseline v2.4 §4 ; arc42 §8.2 | [EXIGENCE] |
+| Attributs minimaux obligatoires | ABO-02 | arc42 §8.2 | [EXIGENCE] |
+| Le socle d'équipe s'applique sans action | ABO-03 | baseline v2.4 §4 | [EXIGENCE] |
+| Seul un administrateur de l'espace crée un `TEAM` ; un `TEAM` obligatoire ne peut pas être quitté, un `TEAM` facultatif peut l'être | ABO-06 | décision du 2026-11-16 (Q-5) | [EXIGENCE] |
+| Veille personnelle libre de lien avec l'équipe | ABO-04 | baseline v2.4 §4 ; arc42 §8.2 (exemple RH / Rust) | [EXIGENCE] |
+| Un abonnement n'accorde aucun droit | ABO-05 | baseline v2.4 §4 ; arc42 §5.5 règle 6 | [EXIGENCE] |
+| Un abonnement est actif ou suspendu ; suspendre conserve les critères et arrête les notifications ; réactiver les rétablit sans rejouer la période de suspension ; propriétaire d'un `PERSONAL`, administrateur de l'espace d'un `TEAM` | ABO-07 | décision J7 du porteur du projet, 2026-11-19 ; droits et absence de rejeu : ABO-07-S2, ABO-07-S3 | [EXIGENCE] — `automatiser-chaine-veille` ; implémentée et vérifiée le 2026-11-19 (`SubscriptionTest`) |
+| La suppression est distincte de la suspension : définitive, critères et retraits compris | ABO-08 | décision J7 du porteur du projet, 2026-11-19 | [EXIGENCE] — `automatiser-chaine-veille` ; implémentée et vérifiée le 2026-11-19 (`SubscriptionTest`) |
+| La création d'un abonnement `TEAM` répond 404 à un non-membre de l'espace, que l'espace existe ou non, et 403 à un membre non administrateur ; refus journalisé, rien n'est créé | ABO-09 | convention des refus (`comptes-acces`) ; [DÉCISION — porteur du projet, 2026-12-01] | [EXIGENCE] — [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) |
+| La page « Abonnements » (`#/abonnements`) liste les abonnements avec leur état et les actions permises ; « Ma veille » n'en montre aucune liste ; la suppression se confirme dans la page ; l'IHM ne crée pas d'abonnement | ABO-13 | porteur, 2026-12-05 ; ABO-07 ; ABO-08 | [EXIGENCE] — [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) ; implémentée (`argos-ui/src/views/AbonnementsView.vue`) |
 
 ## Droits d'accès et restrictions
 
@@ -156,12 +156,14 @@ stateDiagram-v2
     Suspendu --> [*]: suppression définitive
 ```
 
-Un abonnement suspendu garde ses critères, son canal et sa fréquence, et ne produit plus de notification (J7) ; il ne contribue plus non plus à « Ma veille » et sa réactivation ne rejoue pas la période de suspension (proposition P-4 du changement) [PROPOSITION]. La suppression n'est pas un état : l'abonnement et ses retraits disparaissent (ABO-08). Suspendre, réactiver et supprimer relèvent du propriétaire d'un `PERSONAL` et d'un administrateur de l'espace d'un `TEAM` (proposition P-8) [PROPOSITION] ; l'API répond 403 journalisé à un membre non administrateur et 404 à qui ne voit pas l'abonnement, et les politiques RLS `subscription_mise_a_jour` et `subscription_suppression` (V18) appliquent la même règle sous `argos_app` [EXISTANT]. Le retrait (`/leave`) d'un `PERSONAL` est une suspension (P-8). `GET /api/v1/subscriptions` restitue les abonnements actifs et suspendus, chacun avec son état ; seuls les actifs alimentent les alertes, les résumés et la veille (`activeFor`). La page « Abonnements » (`#/abonnements`) affiche l'état et propose suspendre, réactiver et supprimer (avec confirmation) sur les abonnements personnels ; les abonnements d'équipe y sont affichés sans action (`argos-ui/src/contenu/abonnements.ts`, `actionsAbonnement`) [EXISTANT]. « Ma veille » ne liste aucun abonnement (ABO-13).
+Un abonnement suspendu garde ses critères, son canal et sa fréquence, et ne produit plus de notification (J7) ; sa réactivation ne rejoue pas la période de suspension (ABO-07-S2) [EXIGENCE]. Il ne contribue plus non plus à « Ma veille » : `SubscriptionService#activeFor` ne lit que l'état `ACTIVE` [EXISTANT]. La suppression n'est pas un état : l'abonnement et ses retraits disparaissent (ABO-08). Suspendre, réactiver et supprimer relèvent du propriétaire d'un `PERSONAL` et d'un administrateur de l'espace d'un `TEAM` (ABO-07, ABO-08) [EXIGENCE] ; l'API répond 403 journalisé à un membre non administrateur et 404 à qui ne voit pas l'abonnement, et les politiques RLS `subscription_mise_a_jour` et `subscription_suppression` (V18) appliquent la même règle sous `argos_app` [EXISTANT]. Le retrait (`/leave`) d'un `PERSONAL` est une suspension (P-8 du changement) [EXISTANT — `SubscriptionService#leave`, `SubscriptionTest`]. `GET /api/v1/subscriptions` restitue les abonnements actifs et suspendus, chacun avec son état ; seuls les actifs alimentent les alertes, les résumés et la veille (`activeFor`). La page « Abonnements » (`#/abonnements`) affiche l'état et propose suspendre, réactiver et supprimer (avec confirmation) sur les abonnements personnels ; les abonnements d'équipe y sont affichés sans action (`argos-ui/src/contenu/abonnements.ts`, `actionsAbonnement`) [EXISTANT]. « Ma veille » ne liste aucun abonnement (ABO-13).
 
 ## Critères d'acceptation
 
 - Scénarios `ABO-01-S1` à `ABO-06-S3` de la spec.
+- Scénarios `ABO-07-S1` à `ABO-07-S4` (suspension et réactivation) et `ABO-08-S1` à `ABO-08-S3` (suppression) du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/specs/abonnements-veille/spec.md), vérifiés par `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` et `argos-server/src/test/java/io/argos/chain/MigrationV18Test.java`.
 - Scénarios `ABO-09-S1` et `ABO-09-S2` de [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/specs/abonnements-veille/spec.md).
+- Scénarios `ABO-13-S1` à `ABO-13-S4` (vue « Abonnements ») du changement [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md), vérifiés par `argos-ui/tests/vues/abonnements.spec.ts`.
 - Test automatisé inter-espaces demandé par ADR-0016 (méthode de validation).
 
 ## Interprétations introduites par un changement

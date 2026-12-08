@@ -72,7 +72,7 @@ Source : ADR-0013 ; ALR-02. Statut : [EXIGENCE].
 
 ### Requirement: WEB-07 Connexion à l'adresse validée
 Le système DOIT (MUST) se connecter, pour chaque récupération et après chaque redirection, à une adresse IP issue de la résolution contrôlée selon WEB-03, sans nouvelle résolution du nom ; en HTTPS, le certificat reste vérifié pour le nom d'hôte.
-Source : AUD-SEC-01 ; ADR-0028 (Accepté) ; R-12 ; arc42 §8.3. Statut : [PROPOSITION].
+Source : AUD-SEC-01 ; ADR-0028 (Accepté) ; R-12 ; arc42 §8.3. Statut : [EXIGENCE].
 
 #### Scenario: WEB-07-S1 Résolution qui change entre le contrôle et la connexion
 - **GIVEN** une source dont l'hôte est résolu une première fois vers une adresse publique autorisée, puis vers 127.0.0.1 à toute résolution suivante
@@ -100,7 +100,7 @@ Source : AUD-SEC-01 ; ADR-0028 (Accepté) ; R-12 ; arc42 §8.3. Statut : [PROPOS
 
 ### Requirement: WEB-09 Capacité d'analyse partagée entre les comptes
 Le système DOIT (MUST) admettre au plus une demande d'ajout de source ou de collecte à la demande en attente ou en cours par compte, et refuser sans attente toute autre demande de ce compte. La récupération réseau d'un contenu NE DOIT PAS (MUST NOT) occuper la capacité d'analyse : seule l'analyse du contenu reçu l'occupe.
-Source : AUD-SEC-41 (/docs/audit/2026-12-05/README.md) ; risque R-19 ; décision du porteur du projet, 2026-12-05. Statut : [PROPOSITION] ; règle : [DÉCISION].
+Source : AUD-SEC-41 (/docs/audit/2026-12-05/README.md) ; risque R-19 ; décision du porteur du projet, 2026-12-05. Statut : [EXIGENCE] ; règle : [DÉCISION].
 
 #### Scenario: WEB-09-S1 Compte aux sources lentes
 - **GIVEN** une source personnelle du compte A dont le serveur distille son contenu jusqu'à l'échéance de la récupération (10 s), et une collecte à la demande de cette source en cours
@@ -127,7 +127,7 @@ Source : AUD-SEC-41 (/docs/audit/2026-12-05/README.md) ; risque R-19 ; décision
 
 ### Requirement: WEB-10 Contenu transmis trop volumineux
 Le système DOIT (MUST) refuser avec le motif `CONTENU_TROP_VOLUMINEUX` un contenu dont le corps transmis, compressé ou non, ou la forme décompressée dépasse la taille maximale d'une récupération ; il NE DOIT PAS (MUST NOT) le signaler comme une erreur réseau.
-Source : AUD-QUA-41 (/docs/audit/2026-12-05/README.md) ; WEB-03 ; /docs/audit/2026-12-05/sprints.md « Sprint 3 ». Statut : [PROPOSITION].
+Source : AUD-QUA-41 (/docs/audit/2026-12-05/README.md) ; WEB-03 ; /docs/audit/2026-12-05/sprints.md « Sprint 3 ». Statut : [EXIGENCE].
 
 #### Scenario: WEB-10-S1 Contenu gzip peu compressible au-delà de la borne
 - **GIVEN** une source dont le serveur répond par un contenu gzip de données peu compressibles dont la forme compressée dépasse 8 Mio (`argos.veille-web.taille-max-octets=8388608`)

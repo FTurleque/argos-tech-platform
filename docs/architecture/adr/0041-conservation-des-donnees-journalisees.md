@@ -18,7 +18,7 @@ rules: false
 
 - Les journaux (refus d'accès, appels MCP, appels IA), les échecs (avis mis à l'écart, imports refusés), les traces d'exploitation (synchronisations, tentatives, événements) et une partie du contenu collecté (versions d'avis, actualités, opportunités) grossissent sans limite. Seul l'historique d'activité des projets est purgé (`PurgeActivite`). Constats AUD-SEC-03 et AUD-PER-18 de l'audit du 2026-11-21.
 - Les journaux conservent des sujets OIDC sans limite de durée, contraire à la minimisation des données.
-- Chaque table a un module propriétaire (arc42 §5.2.1). Le noyau commun ne nomme aucune table (ADR-0037).
+- Chaque table a un module propriétaire (arc42 §5.3.1). Le noyau commun ne nomme aucune table (ADR-0037).
 - Le NAS a un stockage et une mémoire limités (ADR-0026).
 
 ## Critères de décision

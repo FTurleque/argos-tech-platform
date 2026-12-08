@@ -137,9 +137,9 @@ Voir proposal.md, « Écarts constatés » (ligne du guide, état de la tâche 6
 
 | Constat | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| AUD-DEP-36 | empaquetage local | `npm --prefix argos-desktop run dist` avec le `package-lock.json` actuel : installeur produit, journal consigné | à exécuter |
-| AUD-DEP-36 | CI | pull request du changement qui touche `argos-desktop/package.json` (ou commit d'essai) : étape d'empaquetage exécutée et verte ; pull request sans changement des manifestes : étape sautée | à exécuter |
-| AUD-DEP-37 | publication | réponse datée du porteur (Q-1, tranchée) ; nouvelle exécution approuvée par le porteur, release 0.2.1 visible et dernière (`gh release list`) ; note du guide qui la nomme | non réalisée |
+| AUD-DEP-36 | empaquetage local | `npm --prefix argos-desktop run dist` avec le `package-lock.json` actuel : installeur produit, journal consigné | réalisé sous Windows (`tasks.md`, « Preuves » 1.1, 2026-12-05) |
+| AUD-DEP-36 | CI | pull request du changement qui touche `argos-desktop/package.json` (ou commit d'essai) : étape d'empaquetage exécutée et verte ; pull request sans changement des manifestes : étape sautée | réalisé : exécution 47559817741 (étape verte) et exécution 47776027460 sur `main` (étape sautée) (`tasks.md`, « Preuves » 2.2) |
+| AUD-DEP-37 | publication | réponse datée du porteur (Q-1, tranchée) ; nouvelle exécution approuvée par le porteur, release 0.2.1 visible et dernière (`gh release list`) ; note du guide qui la nomme | réalisé : release 0.2.1 publiée après approbation du porteur, note du guide à jour (`tasks.md`, « Preuves » 3.2, 3.3, 2026-12-07) |
 
 ## Documentation durable impactée
 
