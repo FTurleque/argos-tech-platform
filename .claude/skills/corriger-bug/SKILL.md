@@ -1,12 +1,13 @@
 ---
 name: corriger-bug
 description: Corriger un défaut d'ARGOS avec un test de non-régression écrit avant la correction et la recherche des occurrences voisines. À utiliser pour tout bug, test en échec, CI rouge, remontée SonarCloud ou du superviseur, ou comportement inattendu, même quand la correction paraît évidente.
+argument-hint: "[symptôme | test en échec | numéro de PR]"
 ---
 
 # Corriger un bug
 
 1. **Qualifier** : comportement attendu (scénario OpenSpec, ADR, arc42) et observé. Si aucune source ne dit l'attendu, demande au porteur.
-2. **Reproduire par un test** qui échoue pour la bonne raison, au niveau le plus bas qui exhibe le défaut. Montre l'échec. Cause obscure : agent `diagnostiqueur`.
+2. **Reproduire par un test** qui échoue pour la bonne raison, au niveau le plus bas qui exhibe le défaut. Montre l'échec. Cause obscure : agent `diagnostiqueur`. Test délicat à écrire : agent `redacteur-tests`, qui rend le test en échec sans toucher au code de production.
 3. **Remonter à la cause racine.** Une garde ajoutée à l'endroit du symptôme ne suffit pas si la donnée fautive naît plus haut.
 4. **Corriger au plus juste.** Pas de refonte dans la même pull request. Les capteurs restent précis (arc42 §8.5).
 5. **Chercher le même motif** ailleurs (`Grep`) : corrige les occurrences du même défaut, liste les autres.

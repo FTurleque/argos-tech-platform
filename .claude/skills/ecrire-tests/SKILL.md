@@ -25,6 +25,7 @@ cd argos-ui && node node_modules/vitest/vitest.mjs run tests/vues/alertes.spec.t
 cd argos-ui && node --test tests/liens.test.mjs
 node --test argos-desktop/test/canaux.test.js
 node --test scripts/verifier-docs.test.mjs
+node --test ".claude/hooks/*.test.mjs"
 npm --prefix e2e test -- -g recherche
 ```
 
@@ -39,3 +40,7 @@ npm --prefix e2e test -- -g recherche
 ## E2E
 
 La pile prend les ports 55432, 8090, 8099, 5173 et 8180 ; le Keycloak du poste installé peut tenir 8180. Ne l'arrête pas sans accord.
+
+`npm --prefix e2e run test:accessibilite` ne démarre que Vite, sur `127.0.0.1:5174`, avec le banc `argos-ui/banc/` (sans serveur, base ni Keycloak).
+
+Un test serveur qui exige Docker (`@QuarkusTest`, Testcontainers) est inscrit dans `argos-server/src/test/tests-docker.txt` (liste tenue par `ListeTestsDockerTest`), sinon le profil `sans-docker` le lance et il échoue faute de conteneur.
