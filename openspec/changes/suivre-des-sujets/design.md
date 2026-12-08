@@ -192,6 +192,8 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 
 - Suivre : la vérification d'existence et la création s'exécutent dans une transaction ; deux demandes simultanées ne créent qu'un abonnement (INV-2), la seconde reçoit 200.
 - Suivre et ne plus suivre ne partagent aucun verrou pour un même compte : un suivi et une fin de suivi simultanés du même sujet s'appliquent dans l'ordre d'arrivée des écritures, sans fuite ni abonnement dupliqué (le verrou de `suivreSujet` et l'index `subscription_suivi_sujet_uk` l'interdisent) ; l'issue se rejoue, chaque opération étant idempotente.
+- Suivre active le profil du sujet par `PreferencesService.activerProfil`, qui lit et écrit sous le verrou de la ligne de préférences du compte : deux suivis simultanés de sujets de profils différents gardent chacun leur profil (`ActivationProfilAtomiqueTest`). L'abonnement et le profil s'écrivent dans deux transactions : un échec entre les deux laisse un abonnement dont le profil n'est pas activé ; rejouer le suivi (idempotent) active le profil.
+- « Ma veille » restitue, pour tout produit que désigne un sujet suivi, un état de fraîcheur : `A_JOUR` ou `EN_ERREUR` d'après la synchronisation, `JAMAIS_SYNCHRONISE` pour un produit sans ligne de calendrier (fiche récente), sans échéance (`VeilleProfilsTest`). La valeur s'ajoute à celles de `EtatProduit.etat` (champ texte du contrat) ; le radar des espaces ne l'emploie pas.
 - Ne plus suivre : idempotent (204 même sans abonnement).
 - Activation du profil : idempotente (PRF-01).
 
