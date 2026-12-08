@@ -2,6 +2,7 @@ package io.argos.workspace.subscription;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -22,6 +23,7 @@ import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.StubServer;
@@ -153,5 +155,40 @@ class UniciteSuiviSujetTest {
 
         assertEquals("filters", assertThrows(SubscriptionRejectedException.class,
                 () -> subscriptions.suivreSujet(deuxFiltres, alice)).attribute());
+    }
+
+    private static final String INSERTION_SUIVI = """
+            INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at)
+            VALUES (gen_random_uuid(), 'PERSONAL', ?, ?::jsonb, 'IN_APP', 'DAILY', false, 'ACTIVE', now())""";
+
+    private void inserer(UUID compte, String filtres) {
+        Jdbc.surConnexion(dataSource, "insertion du suivi de test impossible", connexion -> Jdbc.modifier(connexion,
+                INSERTION_SUIVI, Jdbc.parametres(compte, filtres)));
+    }
+
+    /**
+     * INV-2, défense en profondeur du verrou : la base refuse un second abonnement personnel dont l'unique filtre est le
+     * même sujet pour le même compte, même suspendu ; un autre compte, un autre sujet, un abonnement à plusieurs filtres
+     * ou d'un autre type ne sont pas concernés.
+     */
+    @Test
+    void inv2LaBaseRefuseUnDoublonDeSuivi() {
+        UUID marc = Api.compte("marc");
+        String python = "[{\"type\":\"SUJET\",\"value\":\"python\"}]";
+        inserer(alice, python);
+
+        ErreurBase doublon = assertThrows(ErreurBase.class, () -> inserer(alice, python));
+        assertTrue(doublon.violationUnicite(), doublon.getMessage());
+
+        baseDeTest.exec("UPDATE subscription SET state = 'SUSPENDED'");
+        assertTrue(assertThrows(ErreurBase.class, () -> inserer(alice, python)).violationUnicite(),
+                "un suivi suspendu occupe toujours la place");
+
+        inserer(marc, python);
+        inserer(alice, "[{\"type\":\"SUJET\",\"value\":\"kotlin\"}]");
+        inserer(alice, "[{\"type\":\"SUJET\",\"value\":\"python\"},{\"type\":\"TECHNOLOGY\",\"value\":\"java\"}]");
+        inserer(alice, "[{\"type\":\"TECHNOLOGY\",\"value\":\"python\"}]");
+        assertEquals(1, baseDeTest.count(COMPTES_DU_SUJET + " AND jsonb_array_length(filters) = 1", alice, "python"));
+        assertEquals(5, baseDeTest.count("SELECT count(*) FROM subscription"));
     }
 }

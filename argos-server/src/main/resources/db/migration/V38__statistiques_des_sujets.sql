@@ -1,6 +1,7 @@
 -- Statistiques des sujets suivables (changement OpenSpec suivre-des-sujets, tâche 5.1). Exigences : SUJ-06 (indicateurs
 -- d'une vignette : éléments des 30 derniers jours, nombre de comptes seulement s'il atteint 5, aucun compte révélé),
--- INV-3. Conception : design.md, D4 et « Sécurité et isolation » ; ADR-0016 et ADR-0035 (fonction SECURITY DEFINER).
+-- INV-2 (index d'unicité du suivi), INV-3. Conception : design.md, D4 et « Sécurité et isolation » ; ADR-0016 et ADR-0035
+-- (fonction SECURITY DEFINER).
 --
 -- sujet_statistique porte une ligne par sujet publié du catalogue : le nombre d'éléments rapprochés sur 30 jours, que
 -- Java calcule, et le nombre de comptes qui suivent le sujet par un abonnement personnel actif à filtre unique SUJET,
@@ -18,18 +19,25 @@
 -- argos_technique sur la table sont retirés. La fonction reçoit les nombres d'éléments déjà calculés : elle ne lit que
 -- subscription. Elle remplace l'ensemble des lignes (un sujet retiré du catalogue disparaît) par un DELETE et un
 -- INSERT … ON CONFLICT, dans la transaction de l'appelant : un échec laisse les valeurs précédentes. Une liste vide est
--- refusée (elle viendrait d'un chargement défaillant du catalogue et viderait la table). Une ligne n'est remplacée que
--- par un calcul de date égale ou postérieure : un calcul plus ancien, terminé après un plus récent, ne l'écrase pas.
--- La date du calcul est un paramètre (instant Java).
+-- refusée (elle viendrait d'un chargement défaillant du catalogue et viderait la table). Une ligne n'est remplacée ni
+-- supprimée que par un calcul de date égale ou postérieure : un calcul plus ancien, terminé après un plus récent, ne
+-- l'écrase pas et ne retire pas les lignes que celui-ci a écrites. La date du calcul est un paramètre (instant Java).
 --
--- Lecture de subscription : un parcours des abonnements personnels une fois par jour (le filtre n'est pas indexé :
--- subscription_owner_user ne sert pas un filtre sur le contenu de filters, et la table compte au plus un abonnement par
--- compte et par sujet suivi). La lecture de sujet_statistique est une lecture complète d'une table de la taille du
--- catalogue.
+-- subscription_suivi_sujet_uk : un compte a au plus un abonnement personnel dont l'unique filtre est un sujet donné, quel
+-- que soit son état (INV-2). SubscriptionService.suivreSujet le garantit déjà par un verrou consultatif de transaction ;
+-- l'index est la défense en profondeur de la base. Aucune ligne existante ne le viole : le filtre SUJET naît avec ce
+-- changement, qui n'est pas fusionné ; la table des abonnements est petite, la création de l'index est brève.
 --
--- Retour arrière (arc42 §8.7) : DROP FUNCTION argos_recalculer_statistiques_sujets(text[], integer[], timestamptz) ;
--- DROP TABLE sujet_statistique ; retrait de la ligne V38 de flyway_schema_history. Aucune donnée source n'est touchée ;
--- sans la table, l'API ne restitue aucun indicateur.
+-- Lecture de subscription : un parcours des abonnements personnels une fois par jour (le filtre sur le contenu de filters
+-- est celui de l'index partiel subscription_suivi_sujet_uk, qui peut le servir ; subscription_owner_user ne le sert pas, et
+-- la table compte au plus un abonnement par compte et par sujet suivi). La lecture de sujet_statistique est une lecture
+-- complète d'une table de la taille du catalogue.
+--
+-- Retour arrière (arc42 §8.7) : DROP INDEX subscription_suivi_sujet_uk ; DROP FUNCTION
+-- argos_recalculer_statistiques_sujets(text[], integer[], timestamptz) ; DROP TABLE sujet_statistique ; retrait de la ligne
+-- V38 de flyway_schema_history. Aucune donnée source n'est touchée ; sans la table, l'API ne restitue aucun indicateur. Les
+-- abonnements à un sujet (filtre SUJET) restent en base après le DROP : le serveur précédent les ignore, ils ne retiennent
+-- plus aucun élément.
 CREATE TABLE sujet_statistique (
     sujet        text         PRIMARY KEY,
     elements_30j integer      NOT NULL,
@@ -39,6 +47,9 @@ CREATE TABLE sujet_statistique (
     CONSTRAINT sujet_statistique_elements_ck CHECK (elements_30j >= 0),
     CONSTRAINT sujet_statistique_comptes_ck CHECK (comptes = 0 OR comptes >= 5)
 );
+
+CREATE UNIQUE INDEX subscription_suivi_sujet_uk ON subscription (owner_user_id, (filters -> 0 ->> 'value'))
+    WHERE scope = 'PERSONAL' AND jsonb_array_length(filters) = 1 AND filters -> 0 ->> 'type' = 'SUJET';
 
 GRANT SELECT ON sujet_statistique TO argos_app;
 REVOKE INSERT, UPDATE, DELETE ON sujet_statistique FROM argos_technique;
@@ -66,7 +77,7 @@ BEGIN
         RAISE EXCEPTION 'statistiques de sujets invalides : sujet répété' USING ERRCODE = '22023';
     END IF;
 
-    DELETE FROM sujet_statistique WHERE sujet <> ALL (p_sujets);
+    DELETE FROM sujet_statistique WHERE sujet <> ALL (p_sujets) AND calcule_le <= p_calcule_le;
 
     INSERT INTO sujet_statistique (sujet, elements_30j, comptes, calcule_le)
     SELECT e.sujet, e.elements,

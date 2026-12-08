@@ -115,8 +115,10 @@ class StatistiquesSujetsTest {
     }
 
     /**
-     * Seuls comptent les abonnements personnels actifs dont le filtre unique est le sujet, une fois par compte : un
-     * abonnement suspendu, un abonnement à plusieurs filtres et un doublon du même compte ne comptent pas en plus.
+     * Seuls comptent les abonnements personnels actifs dont le filtre unique est le sujet : un abonnement suspendu et un
+     * abonnement à plusieurs filtres ne comptent pas en plus. Un doublon du même compte est refusé par la base
+     * (index {@code subscription_suivi_sujet_uk}, {@code UniciteSuiviSujetTest}) : le comptage par compte distinct reste une
+     * garde de la fonction.
      */
     @Test
     void seulsLesAbonnementsPersonnelsActifsAFiltreUniqueComptent() {
@@ -125,13 +127,10 @@ class StatistiquesSujetsTest {
         baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at)"
                 + " SELECT gen_random_uuid(), 'PERSONAL', owner_user_id, filters || '[{\"type\":\"TECHNOLOGY\",\"value\":\"x\"}]'::jsonb,"
                 + " 'IN_APP', 'DAILY', false, 'ACTIVE', now() FROM subscription WHERE state = 'ACTIVE'");
-        baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at)"
-                + " SELECT gen_random_uuid(), 'PERSONAL', owner_user_id, filters, 'IN_APP', 'DAILY', false, 'ACTIVE', now()"
-                + " FROM subscription WHERE state = 'ACTIVE' AND jsonb_array_length(filters) = 1");
 
         statistiques.recalculer(elements("python", 0), CALCUL);
 
-        assertEquals(5, lire().get("python").comptes(), "5 comptes actifs sur 6, le doublon ne compte pas");
+        assertEquals(5, lire().get("python").comptes(), "5 comptes actifs sur 6, le suspendu et le multi-filtre ne comptent pas");
     }
 
     /** Un recalcul remplace tout : un sujet retiré du catalogue disparaît, un sujet de plus apparaît. */
@@ -144,6 +143,22 @@ class StatistiquesSujetsTest {
         assertEquals(java.util.Set.of("python", "docker"), lues.keySet());
         assertEquals(4, lues.get("python").elements30j());
         assertEquals(CALCUL.plusSeconds(60), lues.get("docker").calculeLe());
+    }
+
+    /** Un recalcul plus ancien, terminé après un plus récent, ne supprime pas non plus les lignes que celui-ci a écrites. */
+    @Test
+    void unRecalculPlusAncienNeSupprimePasLesLignesDUnPlusRecent() {
+        statistiques.recalculer(elements("python", 8, "kotlin", 2), CALCUL.plusSeconds(60));
+
+        statistiques.recalculer(elements("python", 3), CALCUL);
+
+        Map<String, Statistique> lues = lire();
+        assertEquals(java.util.Set.of("python", "kotlin"), lues.keySet(), "kotlin vient d'un calcul plus récent");
+        assertEquals(8, lues.get("python").elements30j());
+
+        statistiques.recalculer(elements("python", 4), CALCUL.plusSeconds(120));
+
+        assertEquals(java.util.Set.of("python"), lire().keySet(), "un calcul plus récent retire kotlin");
     }
 
     /** Un recalcul refusé garde les valeurs précédentes. */

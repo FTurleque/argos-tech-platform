@@ -2,9 +2,12 @@ package io.argos.api;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 import jakarta.inject.Inject;
@@ -13,10 +16,12 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.catalog.sujet.CataloguesDeTest;
+import io.argos.catalog.sujet.FicheSujet;
 import io.argos.catalog.sujet.StatistiquesSujets;
 import io.argos.commun.ErreurBase;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.releaseradar.CyclesDeVie;
+import io.argos.signal.SignalQueries;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.RadarFixtures;
@@ -47,6 +52,9 @@ class CalculStatistiquesSujetsTest {
 
     @Inject
     StatistiquesSujets statistiques;
+
+    @Inject
+    SignauxAbonnements signauxAbonnements;
 
     @Inject
     SourceSynchronizer synchronizer;
@@ -104,6 +112,23 @@ class CalculStatistiquesSujetsTest {
         assertEquals(0, lues.get("calendrier").elements30j());
     }
 
+    /**
+     * Un signal est daté de sa publication, à défaut de sa modification, comme dans « Ma veille » ([QUESTION] Q-17 de
+     * {@code suivre-des-sujets}) : un avis publié il y a 61 jours et modifié il y a 2 jours ne compte pas.
+     */
+    @Test
+    void unSignalEstDateDeSaPublicationEtNonDeSaModification() {
+        Fixtures.stubOsv("GHSA-STAT-2", "2026-03-01T00:00:00Z",
+                Fixtures.osv("GHSA-STAT-2", "2026-03-01T00:00:00Z", "Maven", "org.exemple:statistique", PAQUET, "0", "2.0.0"));
+        synchronizer.synchronize("OSV");
+
+        try (Substitution catalogue = catalogue()) {
+            calcul.calculer(Instant.parse("2026-03-03T06:00:00Z"));
+        }
+
+        assertEquals(0, lire().get("avis").elements30j(), "publié le 2026-01-01, modifié le 2026-03-01");
+    }
+
     /** Un échec d'accès aux données est journalisé : les valeurs précédentes et leur date restent. */
     @Test
     void unEchecGardeLesValeursPrecedentes() {
@@ -122,5 +147,55 @@ class CalculStatistiquesSujetsTest {
 
         assertEquals(JOUR_DE_L_AVIS, lire().get("avis").calculeLe());
         assertEquals(1, lire().get("avis").elements30j());
+    }
+
+    /**
+     * Un sujet dont la recherche lève une erreur imprévue n'arrête pas le recalcul des autres : sa valeur précédente
+     * est conservée, les autres sont recalculées, et l'erreur est relancée en fin de passe (arc42 §8.5).
+     */
+    @Test
+    void unSujetEnErreurImprevueNEmpechePasLesAutres() {
+        IllegalStateException illisible = new IllegalStateException("paquets affectés illisibles");
+        SignauxAbonnements enErreur = new SignauxAbonnements() {
+            @Override
+            public List<SignalQueries.SignalView> signauxDuSujet(FicheSujet fiche, SignalQueries.Resume resume) {
+                if ("avis".equals(fiche.identifiant())) {
+                    throw illisible;
+                }
+                return signauxAbonnements.signauxDuSujet(fiche, resume);
+            }
+        };
+        try (Substitution catalogue = catalogue()) {
+            calcul.calculer(JOUR_DE_L_AVIS);
+            assertEquals(1, lire().get("calendrier").elements30j());
+            try (Substitution erreur = Substitution.remplacer(calcul, "signauxAbonnements", enErreur)) {
+                assertSame(illisible, assertThrows(IllegalStateException.class, () -> calcul.calculer(BIEN_APRES)));
+            }
+        }
+
+        Map<String, StatistiquesSujets.Statistique> lues = lire();
+        assertEquals(1, lues.get("avis").elements30j(), "valeur précédente du sujet en erreur");
+        assertEquals(0, lues.get("calendrier").elements30j(), "recalculé malgré l'erreur d'un autre sujet");
+        assertEquals(BIEN_APRES, lues.get("calendrier").calculeLe());
+        assertEquals(java.util.Set.of("avis", "calendrier", "vide"), lues.keySet(), "aucun sujet n'est retiré");
+    }
+
+    /** Sans valeur précédente, un sujet en erreur reste absent ; les autres sont écrits et l'erreur est relancée. */
+    @Test
+    void unSujetEnErreurSansValeurPrecedenteResteAbsent() {
+        SignauxAbonnements enErreur = new SignauxAbonnements() {
+            @Override
+            public List<SignalQueries.SignalView> signauxDuSujet(FicheSujet fiche, SignalQueries.Resume resume) {
+                if ("avis".equals(fiche.identifiant())) {
+                    throw new IllegalStateException("paquets affectés illisibles");
+                }
+                return signauxAbonnements.signauxDuSujet(fiche, resume);
+            }
+        };
+        try (Substitution catalogue = catalogue(); Substitution erreur = Substitution.remplacer(calcul, "signauxAbonnements", enErreur)) {
+            assertThrows(IllegalStateException.class, () -> calcul.calculer(JOUR_DE_L_AVIS));
+        }
+
+        assertEquals(java.util.Set.of("calendrier", "vide"), lire().keySet());
     }
 }

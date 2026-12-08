@@ -58,6 +58,17 @@ public class StatistiquesSujets {
         return parSujet;
     }
 
+    /**
+     * Nombre d'éléments des 30 derniers jours enregistré pour chaque sujet recalculé, lu hors contexte utilisateur ; sert à
+     * reporter la valeur précédente d'un sujet dont le recalcul échoue.
+     */
+    public Map<String, Integer> elementsEnregistres() {
+        Map<String, Integer> parSujet = new HashMap<>();
+        jdbc.lister("SELECT sujet, elements_30j FROM sujet_statistique", Jdbc.sansParametre(),
+                resultat -> parSujet.put(resultat.getString(1), resultat.getInt(2)));
+        return parSujet;
+    }
+
     /** La base écrit 0 sous le seuil : aucun nombre n'est alors restitué. */
     private static Integer nombreRestitue(int comptes) {
         return comptes > 0 ? comptes : null;
