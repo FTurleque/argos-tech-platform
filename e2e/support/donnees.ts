@@ -378,6 +378,40 @@ export async function preparerMcp(): Promise<void> {
   sql('mcp.sql', { espace: espace.id, voisin: voisin.id })
 }
 
+// ------------------------------------------------------------------ Suivre des sujets
+// Parcours de suivre-des-sujets (tâche 7.4) : hugo, compte créé sur invitation dont le profil developpeur est inactif,
+// suit puis ne suit plus le sujet « python » depuis la page « Découvrir ».
+
+export const COMPTE_SUJETS = 'hugo'
+
+/** Abonnement tel que le restitue `GET /api/v1/subscriptions` (champs lus par le parcours). */
+export interface AbonnementDeSujet {
+  id: string
+  scope: string
+  filters: { type: string; value: string }[]
+}
+
+const estFiltreSujet = (filtre: { type: string; value: string }): boolean => filtre.type === 'SUJET'
+
+/** Abonnements personnels de l'utilisateur dont un filtre est `SUJET=<sujet>`. */
+export async function abonnementsDuSujet(utilisateur: string, sujet: string): Promise<AbonnementDeSujet[]> {
+  const abonnements = await api<AbonnementDeSujet[]>(utilisateur, '/api/v1/subscriptions')
+  return abonnements.filter(
+    (abonnement) => abonnement.scope === 'PERSONAL' && abonnement.filters.some((filtre) => estFiltreSujet(filtre) && filtre.value === sujet),
+  )
+}
+
+/** Compte de hugo, sans suivi de sujet, profil developpeur inactif et mise en page « classique » : état initial rejouable. */
+export async function preparerSujets(): Promise<void> {
+  await api('alice', '/api/v1/moi')
+  await assurerCompte(COMPTE_SUJETS)
+  const abonnements = await api<AbonnementDeSujet[]>(COMPTE_SUJETS, '/api/v1/subscriptions')
+  for (const abonnement of abonnements.filter((candidat) => candidat.filters.some(estFiltreSujet))) {
+    await api(COMPTE_SUJETS, `/api/v1/subscriptions/${abonnement.id}`, { method: 'DELETE' })
+  }
+  await fixerPreferences(COMPTE_SUJETS, ['expert-metier'], 'classique')
+}
+
 /**
  * Valeur unique renvoyée par une requête SQL dans la base de test (lecture du journal des appels). Les
  * valeurs variables sont passées en variables psql (`-v nom=valeur`) et citées dans la requête par

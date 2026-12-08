@@ -1,6 +1,6 @@
 // Page « Actualités » et navigation regroupée sur la pile réelle (AFF-10, PRF-20-S3) : le menu « Actualités » ouvre la page,
 // lue sur l'API réelle (`GET /api/v1/me/actualites`) ; un compte sans source suivie voit l'invitation à choisir des sujets,
-// et « Gérer mes sujets » mène à la page d'abonnements. Aucune donnée n'est modifiée.
+// et « Gérer mes sujets » mène à la page « Découvrir ». Aucune donnée n'est modifiée.
 import { ouvrirParLaNavigation } from '../support/ecrans'
 import { expect, seConnecterDepuis, test } from '../support/fixtures'
 
@@ -21,7 +21,8 @@ test('AFF-10, PRF-20-S3 : « Actualités » ouverte par son menu, sans source su
   await expect(parent).toHaveAttribute('aria-expanded', 'false')
 
   await ouvrirParLaNavigation(page, 'Actualités', 'Gérer mes sujets')
-  await expect(page).toHaveURL(/#\/abonnements$/)
+  await expect(page).toHaveURL(/#\/decouvrir$/)
+  await expect(page.getByRole('heading', { name: 'Découvrir', level: 1 })).toBeVisible()
   await expect(navigation.getByRole('button', { name: 'Actualités' })).not.toHaveAttribute('aria-current', 'true')
   await expect(navigation.getByRole('button', { name: 'Suivre' })).toHaveAttribute('aria-current', 'true')
 })
