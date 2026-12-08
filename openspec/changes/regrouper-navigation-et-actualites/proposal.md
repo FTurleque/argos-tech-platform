@@ -81,4 +81,6 @@ Allégée : changement d'IHM et une lecture d'API dérivée de celle de « Ma ve
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | « Alertes » (desktop) reste une entrée visible avec son nombre, plutôt que sous l'icône de paramètres : à confirmer | non | porteur du projet |
+| Q-1 | « Alertes » (desktop) reste-t-elle une entrée visible avec son nombre, plutôt que sous l'icône de paramètres ? | répondue le 2026-12-08 : « Alertes » reste au premier niveau sur le desktop | porteur du projet |
+| Q-2 | Un changement de page (`CHANGEMENT_PAGE`) s'affiche-t-il autrement qu'un article dans « Actualités » ? | non | porteur du projet |
+| Q-3 | « Découvrir » rejoint « Suivre » avec sa page des vignettes ; d'ici là, « Gérer mes sujets » mène à `#/abonnements` | non | porteur du projet |

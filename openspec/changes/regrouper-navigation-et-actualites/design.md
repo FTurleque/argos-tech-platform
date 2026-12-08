@@ -72,6 +72,8 @@ Retenue sur maquette. Le survol se ferme au moindre écart, ne fonctionne pas au
 
 Les sous-menus mènent à des pages : un bouton `aria-expanded` qui montre une liste de liens suffit. Le rôle ARIA `menu`, fait pour les commandes d'une application, imposerait une navigation aux flèches que les lecteurs d'écran n'attendent pas dans une barre de navigation.
 
+[DÉCISION] Porteur du projet, 2026-12-08 : le choix d'une entrée referme le sous-menu et rend le focus au bouton du sous-menu, comme Échap.
+
 ### D3 — « Actualités » sur la lecture existante
 
 La page s'appuie sur `ActualitesWeb` et sur les règles de visibilité de « Ma veille ». Tant que WEB-08 n'est pas livré, toutes les actualités tombent dans « Sans thème » et le sous-menu ne propose que « Toutes les actualités » et « Gérer mes sujets ».
