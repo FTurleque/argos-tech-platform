@@ -26,6 +26,9 @@ const MAVEN = 'mvn -B -f argos-server/pom.xml';
 export const CONTROLES = [
   { nom: 'nommage', concerne: (chemin) => /\.(java|ts|vue|js|mjs)$/.test(chemin),
     commandes: ['node scripts/verifier-nommage.mjs'] },
+  // Signale sans échouer (AUD-QUA-18) : la longueur d'un fichier est une alerte de lecture.
+  { nom: 'fichiers-longs', concerne: (chemin) => /^argos-server\/src\/main\/java\/.*\.java$/.test(chemin),
+    commandes: ['node scripts/signaler-fichiers-longs.mjs'] },
   { nom: 'configuration', concerne: (chemin) => /(application\.properties|compose\.yaml|\.env\.example|docs\/deploiement\/)/.test(chemin),
     commandes: ['node scripts/verifier-configuration.mjs'] },
   { nom: 'version-base', concerne: (chemin) => /^(compose\.yaml|deploiement\/postgres\/|scripts\/essai-garde-version-base\.sh)/.test(chemin),

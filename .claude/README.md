@@ -12,6 +12,8 @@ Les instructions communes sont dans [`CLAUDE.md`](../CLAUDE.md).
 | `/auditer <axe> [module]` | audit ciblé en lecture seule |
 | `/livrer [titre]` | vérification, revue, commit, push, puis `pr-autopilot` jusqu'à la fusion automatique ; lancée par l'utilisateur seulement |
 
+`/etat`, `/verifier` et `/relire` déclarent dans `allowed-tools` les commandes de lecture et de contrôle qu'elles lancent sans confirmation.
+
 ## Skills, chargés quand la demande les concerne
 
 `nouvelle-fonctionnalite`, `corriger-bug`, `refactorer`, `migration-flyway`, `point-api`, `source-externe`, `ecrire-tests`, `maintenance-dependances` ([`skills/`](skills/)).
@@ -26,7 +28,9 @@ Les instructions communes sont dans [`CLAUDE.md`](../CLAUDE.md).
 | `relecteur-ihm-desktop` | Vue.js, Electron, accessibilité | non |
 | `relecteur-non-regression` | ce qui marchait et peut casser | non |
 | `diagnostiqueur` | cause racine prouvée | non |
-| `redacteur-tests` | tests seulement | oui |
+| `redacteur-tests` | tests seulement (skill `ecrire-tests` préchargé) | oui |
+
+Les relecteurs n'emploient Bash qu'en lecture et finissent leur rapport par une ligne `Verdict : à corriger avant livraison` ou `Verdict : rien de bloquant` ; `relecteur-donnees` précharge le skill `migration-flyway`.
 
 La conformité aux ADR reste portée par `archgate`, la relecture automatique de fin de tour par le plugin `code-supervisor`.
 
@@ -66,9 +70,9 @@ Chargées quand Claude travaille sur les fichiers de leur motif `paths` : serveu
 | Hook | Quand | Effet |
 |---|---|---|
 | `contexte-session.mjs` | début de session | branche, worktrees, changements actifs, numéros d'ADR et de migration libres |
-| `garde-ecriture.mjs` | avant une écriture | refuse : `.env` et `sauvegardes/`, migration fusionnée, `openapi.json` à la main ; demande : ADR accepté, licence, seuils, test désactivé |
-| `garde-commande.mjs` | avant une commande | refuse : volumes Docker, `--no-verify` et `git commit -n`, push forcé de `main`, lecture de `.env`, Maven sans `clean` ; demande : fusion, release, étiquette `desktop-v*`, push de `main`, `reset --hard`, restauration |
-| `controle-apres-ecriture.mjs` | après une écriture | remet à Claude les écarts de nommage et d'invariants |
+| `garde-ecriture.mjs` | avant une écriture | refuse : `.env` et ses variantes du poste (hors `.env.example`), `sauvegardes/`, migration fusionnée, `openapi.json` à la main ; demande : migration dont la fusion ne peut pas être vérifiée, ADR accepté, licence, seuils, test désactivé |
+| `garde-commande.mjs` | avant une commande | refuse : volumes Docker, `--no-verify` et `git commit -n`, push forcé de `main`, lecture de `.env` et de ses variantes (hors `.env.example`), Maven sans `clean` ; demande : fusion, release, étiquette `desktop-v*`, push de `main`, `reset --hard`, restauration |
+| `controle-apres-ecriture.mjs` | après une écriture | remet à Claude les écarts de nommage et d'invariants (serveur : horloge, client HTTP, transactions, RLS, captures, montants ; IHM : `v-html`, stockage, statuts HTTP en dur, réseau dans une mise en page, console dans `session/` et `api/` ; Electron ; `@ts-ignore`) |
 
 Les fonctions communes aux hooks et aux scripts sont dans [`lib/depot.mjs`](lib/depot.mjs).
 
