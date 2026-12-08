@@ -397,7 +397,8 @@ const estFiltreSujet = (filtre: { type: string; value: string }): boolean => fil
 export async function abonnementsDuSujet(utilisateur: string, sujet: string): Promise<AbonnementDeSujet[]> {
   const abonnements = await api<AbonnementDeSujet[]>(utilisateur, '/api/v1/subscriptions')
   return abonnements.filter(
-    (abonnement) => abonnement.scope === 'PERSONAL' && abonnement.filters.some((filtre) => estFiltreSujet(filtre) && filtre.value === sujet),
+    (abonnement) =>
+      abonnement.scope === 'PERSONAL' && abonnement.filters.some((filtre) => estFiltreSujet(filtre) && filtre.value === sujet),
   )
 }
 

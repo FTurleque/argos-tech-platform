@@ -316,7 +316,8 @@ test('SUJ-10-S1 : un élément retenu par deux sujets porte les deux sujets, une
 })
 
 test('SUJ-10 : l’origine nomme toujours les abonnements personnels, les sujets viennent en plus', () => {
-  const retenu = avis('motifs', { abonnements: [ABO], motifs: [MOTIF_QUARKUS, { type: 'ABONNEMENT', id: ABO, libelle: 'TECHNOLOGY=rust' }] })
+  const motifAbonnement = { type: 'ABONNEMENT', id: ABO, libelle: 'TECHNOLOGY=rust' }
+  const retenu = avis('motifs', { abonnements: [ABO], motifs: [MOTIF_QUARKUS, motifAbonnement] })
   const element = elementAffiche(retenu, CATALOGUE, ABONNEMENTS)
   assert.deepEqual(element.mentions.origines, ['Profil Développeur', 'Abonnement personnel (technologie : rust)'])
   assert.deepEqual(element.mentions.sujets, ['Quarkus'], 'le motif d’abonnement n’est pas répété parmi les sujets')
@@ -330,7 +331,9 @@ test('SUJ-10 : sans motif ou avec un serveur antérieur, aucun sujet n’est aff
 })
 
 test('SUJ-10 : un sujet sans libellé garde son identifiant, un type de motif inconnu n’est pas pris pour un sujet', () => {
-  const retenu = avis('motifs-bizarres', { motifs: [{ type: 'SUJET', id: 'rust', libelle: '  ' }, { type: 'NOUVEAU', id: 'x', libelle: 'Autre' }] })
+  const motifSansLibelle = { type: 'SUJET', id: 'rust', libelle: '  ' }
+  const motifDeTypeInconnu = { type: 'NOUVEAU', id: 'x', libelle: 'Autre' }
+  const retenu = avis('motifs-bizarres', { motifs: [motifSansLibelle, motifDeTypeInconnu] })
   assert.deepEqual(elementAffiche(retenu).mentions.sujets, ['rust'])
 })
 
@@ -366,9 +369,11 @@ test('PRF-15 : une échéance de produit nomme sa nature, son produit, sa versio
 })
 
 test('SUJ-11-S1 : chaque échéance nomme son produit, même quand le titre reçu ne le porte pas', () => {
-  const temurin = elementAffiche(echeance('FIN_DE_SUPPORT', { titre: null, echeance: { produit: 'eclipse-temurin', version: '17', nature: 'FIN_DE_SUPPORT' } }))
+  const echeanceTemurin = { produit: 'eclipse-temurin', version: '17', nature: 'FIN_DE_SUPPORT' }
+  const temurin = elementAffiche(echeance('FIN_DE_SUPPORT', { titre: null, echeance: echeanceTemurin }))
   assert.equal(temurin.titre, 'eclipse-temurin 17')
-  const oracle = elementAffiche(echeance('FIN_DE_SUPPORT', { titre: '17', echeance: { produit: 'openjdk-builds-from-oracle', version: '17', nature: 'FIN_DE_SUPPORT' } }))
+  const echeanceOracle = { produit: 'openjdk-builds-from-oracle', version: '17', nature: 'FIN_DE_SUPPORT' }
+  const oracle = elementAffiche(echeance('FIN_DE_SUPPORT', { titre: '17', echeance: echeanceOracle }))
   assert.equal(oracle.titre, 'openjdk-builds-from-oracle 17')
 })
 

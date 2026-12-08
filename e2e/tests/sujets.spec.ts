@@ -19,7 +19,7 @@ test.beforeAll(async () => {
   await preparerSujets()
 })
 
-test('SUJ-02-S1, SUJ-03-S1, SUJ-04-S1, SUJ-07-S1 : suivre « Python » depuis « Découvrir », puis ne plus le suivre, sans image externe', async ({
+test('SUJ-02-S1, SUJ-03-S1, SUJ-04-S1, SUJ-07-S1 : suivre « Python » depuis « Découvrir » puis ne plus le suivre, sans image', async ({
   page,
 }) => {
   const images: string[] = []

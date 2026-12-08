@@ -86,7 +86,11 @@ describe('AbonnementsView : sujets retirés', () => {
     filters: [{ type: 'SUJET', value: 'kotlin' }],
     sujetsRetires: ['kotlin'],
   }
-  const SUJET_PRESENT = { ...abonnement('77777777-7777-4777-8777-777777777777', 'quarkus', 'ACTIVE'), filters: [{ type: 'SUJET', value: 'quarkus' }], sujetsRetires: [] }
+  const SUJET_PRESENT = {
+    ...abonnement('77777777-7777-4777-8777-777777777777', 'quarkus', 'ACTIVE'),
+    filters: [{ type: 'SUJET', value: 'quarkus' }],
+    sujetsRetires: [],
+  }
 
   test('SUJ-08-S1 : un abonnement à un sujet retiré est listé comme portant sur un sujet retiré, avec ses actions', async () => {
     simulerApi(repondreAvecAbonnements([SUJET_RETIRE, SUJET_PRESENT, ACTIF]))

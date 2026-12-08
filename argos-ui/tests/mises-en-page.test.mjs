@@ -190,7 +190,7 @@ const ECHEANCE_RECUE = {
   echeance: { produit: 'eclipse-temurin', version: '17', nature: 'FIN_DE_SUPPORT' },
 }
 
-test('PRF-15, SUJ-10 : une échéance de produit nomme sa nature, son produit, sa date et ses sujets dans les quatre mises en page', async () => {
+test('PRF-15, SUJ-10 : une échéance de produit nomme nature, produit, date et sujets dans les quatre mises en page', async () => {
   const veille = veilleAffichee({ profilsActifs: ['developpeur'], items: [ECHEANCE_RECUE], page: 0, size: 50, total: 1 })
   const pages = {}
   for (const id of IDENTIFIANTS) pages[id] = await rendu.rendre(id, veille)
