@@ -41,8 +41,8 @@ import io.quarkus.security.Authenticated;
 @Produces(MediaType.APPLICATION_JSON)
 public class ActualitesResource {
 
-    /** Longueur maximale du nom d'un thème demandé. */
-    static final int THEME_LONGUEUR_MAX = 200;
+    /** Longueur maximale du nom d'un thème demandé (décision du porteur du 2026-12-08, question Q-3 de `enrichir-ma-veille`). */
+    static final int THEME_LONGUEUR_MAX = 40;
 
     @Inject
     Access access;
@@ -54,7 +54,7 @@ public class ActualitesResource {
     @Operation(summary = "Actualités de l'appelant par thème : articles des sources web qu'il suit, une seule fois chacun,"
             + " du plus récent au plus ancien")
     @APIResponse(responseCode = "200", description = "Page d'actualités, contenu externe cité et marqué non fiable")
-    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier, ou thème de plus de 200"
+    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier, ou thème de plus de 40"
             + " caractères (DONNEE_INVALIDE)", content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "401", description = "Non authentifié")
     public Page<ActualitesWeb.Actualite> actualites(@BeanParam DemandePage demande,
