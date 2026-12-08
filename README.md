@@ -84,7 +84,7 @@ Liste des dépendances tierces du serveur, de leurs licences et de leurs avis NO
 
 ### Vérifications locales
 
-L'intégration continue ([workflow](.github/workflows/integration-continue.yml), [arc42 §8.11](docs/architecture/arc42/08-concepts-transverses.md#intégration-continue)) exécute ces commandes à chaque pull request et à chaque push sur `main`, sur JDK 17. Elle ajoute la garde des migrations fusionnées, le contrôle des licences du serveur quand `argos-server/pom.xml` ou `scripts/verifier-licences-serveur.mjs` change, et le job « E2E et accessibilité sur l'image construite » : image du `Dockerfile`, campagne de bout en bout contre elle et audit d'accessibilité des mises en page ([`e2e/README.md`](e2e/README.md#sur-limage-construite)). Les mêmes commandes se rejouent sur le poste :
+L'intégration continue ([workflow](.github/workflows/integration-continue.yml), [arc42 §8.11](docs/architecture/arc42/08-concepts-transverses.md#intégration-continue)) exécute ces commandes à chaque pull request et à chaque push sur `main`, sur JDK 17. Elle ajoute la garde des migrations fusionnées, la construction de l'installeur Linux du desktop (AppImage, sans publication ni signature) et le contrôle des adresses locales figées dans l'IHM quand les manifestes npm du desktop changent, le contrôle des licences du serveur quand `argos-server/pom.xml` ou `scripts/verifier-licences-serveur.mjs` change, et le job « E2E et accessibilité sur l'image construite » : image du `Dockerfile`, campagne de bout en bout contre elle et audit d'accessibilité des mises en page ([`e2e/README.md`](e2e/README.md#sur-limage-construite)). Les mêmes commandes se rejouent sur le poste :
 
 ```bash
 mvn -B -f argos-server/pom.xml clean verify                 # tests du serveur, seuil de couverture (Docker requis)
@@ -100,6 +100,7 @@ node scripts/verifier-nommage.mjs                           # aucun identifiant 
 node scripts/verifier-configuration.mjs                     # variables : application.properties, compose.yaml, .env.example, guide ; versions d'image citées
 node scripts/signaler-fichiers-longs.mjs                    # fichiers Java de plus de 300 lignes, signalés sans faire échouer
 sh scripts/essai-garde-version-base.sh                      # garde de version des données PostgreSQL (Docker requis)
+sh scripts/essai-sauvegarde-restauration.sh                 # sauvegarde chiffrée, rotation et restauration sur une pile PostgreSQL jetable (Docker requis)
 node scripts/verifier-royaume.mjs                           # réglages de sécurité du royaume Keycloak livré
 npm --prefix argos-ui audit --audit-level=high              # de même pour argos-desktop et e2e
 ```

@@ -22,7 +22,7 @@
 | Administrateur de l'espace | définit les domaines, les règles de rattachement, les experts et les jours de rappel | [EXISTANT] — `ReglementaireResource` |
 | Expert métier | membre CONTRIBUTEUR ou ADMINISTRATEUR désigné pour un domaine ; voit, corrige, valide ou rejette les fiches de ses domaines, fait avancer le suivi | [EXISTANT] — `ExpertiseFiches` ; ADR-0030 (Accepté) |
 | Membre de l'espace | consulte les fiches validées et le calendrier ; reçoit les rappels si son profil `expert-metier` est actif | [EXISTANT] — PRF-06 |
-| Administrateur plateforme | consulte l'état de la source et rejoue la collecte d'un jour | [EXISTANT] |
+| Administrateur plateforme | consulte l'état de la source et rejoue la collecte d'un jour | [EXISTANT] — `ReglementaireResource` (`GET /api/v1/reglementaire/collecte`, `POST /api/v1/reglementaire/collectes`) |
 | DILA (jeux de données JORF) | publie les archives quotidiennes du Journal officiel sous Licence Ouverte | [DÉCISION] — Q-1 ; [EXISTANT] — `ArchivesJorf` |
 | GitHub, GitLab | hébergent la demande d'évolution associée à un texte | [DÉCISION] — Q-3 ; [EXISTANT] — `DemandesEvolution` |
 
@@ -87,7 +87,7 @@ Textes et fiches enregistrés ; jours collectés, en échec et abandonnés, et �
 
 ## Qualités mesurables
 
-[QUESTION] Aucune cible chiffrée dans les sources (durée d'une collecte réelle sur le NAS à mesurer).
+[QUESTION] Aucune cible chiffrée propre à la capacité dans les sources (durée d'une collecte réelle sur le NAS à mesurer). L'outil MCP `get_regulatory_changes` est mesuré par la campagne du 2026-12-01 (p95 = 21,4 ms, cible générale de 500 ms ; [rapport](../architecture/quality/mesure-performance-api-mcp.md)).
 
 ## Diagrammes
 
@@ -153,7 +153,7 @@ Les contrôles de la fiche (REG-09) puis du propriétaire du dépôt de la deman
 
 ## Critères d'acceptation
 
-Scénarios REG-01-S1 à REG-08-S1 du changement, tous couverts par un test qui passe (voir la traçabilité).
+Scénarios REG-01-S1 à REG-11-S4 de la [spec de référence](/openspec/specs/veille-reglementaire/spec.md) : REG-01 à REG-08 du changement `suivre-veille-reglementaire`, REG-09 de `durcir-autorisations-et-debits`, REG-10 de `restreindre-rattachement-depots`, REG-11 de `fiabiliser-ma-veille` ; chacun est couvert par un test (voir la traçabilité).
 
 ## Interprétations introduites par un changement
 
@@ -169,7 +169,7 @@ Scénarios REG-01-S1 à REG-08-S1 du changement, tous couverts par un test qui p
 
 - ADR-0018 nomme les MKP et les modules RH d'un éditeur ; ADR-0030 (Accepté) le remplace (expert métier, domaines par espace, données ouvertes JORF).
 - Le connecteur lit les seules archives JORF de la DILA, sans l'API PISTE (Q-1) ; le titre de la tâche 2.1 le précise.
-- L'IHM (`argos-ui`) n'a pas d'écran réglementaire : fiches, validation et calendrier passent par l'API REST.
+- L'IHM (`argos-ui`) n'a pas d'écran réglementaire : validation, correction, calendrier et demande d'évolution passent par l'API REST ; les fiches validées des espaces de l'utilisateur apparaissent dans « Ma veille » quand son profil `expert-metier` est actif ([`profils-veille`](profils-veille.md), `GET /api/v1/me/veille`) et par le serveur MCP (`get_regulatory_changes`).
 
 ## Questions ouvertes
 
@@ -193,7 +193,7 @@ Scénarios REG-01-S1 à REG-08-S1 du changement, tous couverts par un test qui p
 | REG-07 | REG-07-S1 | DC-1 | 3.4 | `VeilleReglementaireTest.reg07S1RappelAvantEcheanceEtCalendrier` |
 | REG-08 | REG-08-S1 | DC-2 | 3.4 | `VeilleReglementaireTest.reg06Reg08S1…`, `DemandesEvolutionTest` |
 | REG-09 | REG-09-S1 à REG-09-S4 | `durcir-autorisations-et-debits` D1, D5 ; DF-REG-2 | 1.1, 1.2, 5.1 | `DemandeEvolutionControleeTest` (serveur de forge simulé qui compte les requêtes) ; `MatriceRolesTest` ; `VeilleReglementaireTest.reg06Reg08S1…` |
-| REG-10 | REG-10-S1 à REG-10-S4 | `restreindre-rattachement-depots` D5, DC-2 | 2.1, 2.5 | `chain/ProprietairesAdmisTest` (`reg10S1…`, `reg10S2…`, `reg10S4…`, serveur de forge simulé qui compte les requêtes) ; S3 (forge sans jeton) : `DemandeEvolutionControleeTest.reg09S4ExpertAutorise`, sous la configuration de test sans jeton ; `scm/ProprietairesAdmisTest` |
+| REG-10 | REG-10-S1 à REG-10-S4 | `restreindre-rattachement-depots` D5, DC-2 | 2.1, 2.5 | `chain/ProprietairesAdmisTest` (`reg10S1…`, `reg10S2…`, `reg10S4…`, serveur de forge simulé qui compte les requêtes) ; S3 (forge sans jeton) : `DemandeEvolutionControleeTest.reg09S4ExpertAutorise`, sous la configuration de test sans jeton ; `scm/ProprietairesAdmisTest` (`forgeSansJetonExemptee`) |
 | REG-11 | REG-11-S1 à REG-11-S4 | `fiabiliser-ma-veille` D2 | 4.1, 4.2 | `chain/VeilleReglementaireTest` (`reg11S1EtS3CalendrierAuDelaDe200Fiches`, `reg11S2PremierePageParDefaut`, `reg11S4ParametreDePageInvalide`) |
 
 Parcours de bout en bout (tâche 5.2) : `ParcoursReglementaireTest`. Code : `argos-server/src/main/java/io/argos/regintel/`, `ingestion/legi/`, `catalog/dictionnaire/`, `api/reglementaire/` ; migration `V16__veille_reglementaire.sql`.

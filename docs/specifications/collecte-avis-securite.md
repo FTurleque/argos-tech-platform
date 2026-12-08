@@ -9,7 +9,7 @@
 | Composants (arc42 §5) | `source-ingestion`, `signal`, `vuln-intel`, `audit`, adaptateur PostgreSQL |
 | Autres changements archivés | [`2026-12-02-debloquer-file-enrichissement`](/openspec/changes/archive/2026-12-02-debloquer-file-enrichissement/proposal.md) (COL-15 à COL-17, archivé) ; [`2026-12-02-fiabiliser-amorcage-osv`](/openspec/changes/archive/2026-12-02-fiabiliser-amorcage-osv/proposal.md) (COL-13, COL-14, archivé) |
 
-Tout le contenu de cette fiche porte le statut [PROPOSITION] (changement `formaliser-chaine-securite-poc`) sauf mention contraire.
+Les exigences de cette fiche viennent du changement `formaliser-chaine-securite-poc` et portent le statut [PROPOSITION] dans la spec de référence ; la capacité est livrée, et chaque ligne porte son classement et sa preuve.
 
 ## Objectif
 

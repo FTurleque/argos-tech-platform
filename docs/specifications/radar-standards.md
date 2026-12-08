@@ -30,7 +30,7 @@ Inclus :
 - référentiel par espace et son historique, suggestions de l'IA en attente, annonces de changement de standard ;
 - radar par horizon (30 jours, 6 mois, 1 an), rappels J-30, J-7 et J0 paramétrables par espace, dette de version ;
 - production planifiée des suggestions de l'IA sur les versions recommandées arrivées en fin de support (RAD-08) ;
-- vue radar de l'espace dans `argos-ui`, web et desktop (RAD-09).
+- vue radar de l'espace dans l'IHM `argos-ui` (RAD-09).
 
 Exclus :
 
@@ -121,7 +121,7 @@ Les statuts suivent le principe d'un radar technologique ; chaque changement est
 
 ## Critères d'acceptation
 
-Scénarios RAD-01-S1 à RAD-06-S1 du changement archivé ; RAD-07-S1 à RAD-07-S3 du changement `isoler-erreurs-aux-frontieres`, RAD-07 modifiée (S3, S4) par `rendre-ingestion-asynchrone` ; RAD-08-S1 à RAD-08-S4, RAD-09-S1 et RAD-09-S2 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/radar-standards/spec.md) ; aucun scénario qualité transverse supplémentaire.
+Scénarios RAD-01-S1 à RAD-06-S1 du changement archivé ; RAD-07-S1 à RAD-07-S3 du changement `isoler-erreurs-aux-frontieres`, RAD-07 modifiée (S3, S4) par `rendre-ingestion-asynchrone` ; RAD-08-S1 à RAD-08-S4, RAD-09-S1 et RAD-09-S2 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/radar-standards/spec.md) ; RAD-10-S1 et RAD-10-S2 du changement [`accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/specs/radar-standards/spec.md) ; aucun scénario qualité transverse supplémentaire.
 
 ## Interprétations introduites par un changement
 

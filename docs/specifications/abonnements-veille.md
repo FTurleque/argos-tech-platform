@@ -11,7 +11,7 @@
 | Composants (arc42 §5) | `workspace`, `API & Security`, `alerting` (canal et fréquence) |
 | Autres changements archivés | [`2026-12-01-appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) (ABO-09, archivé) |
 
-Tout le contenu de cette fiche porte le statut [PROPOSITION] (changement `formaliser-chaine-securite-poc`) sauf mention contraire.
+Les exigences de cette fiche viennent du changement `formaliser-chaine-securite-poc` et portent le statut [PROPOSITION] dans la spec de référence ; la capacité est livrée, et chaque ligne porte son classement et sa preuve.
 
 ## Objectif
 
@@ -156,7 +156,7 @@ stateDiagram-v2
     Suspendu --> [*]: suppression définitive
 ```
 
-Un abonnement suspendu garde ses critères, son canal et sa fréquence, et ne produit plus de notification (J7) ; il ne contribue plus non plus à « Ma veille » et sa réactivation ne rejoue pas la période de suspension (proposition P-4 du changement) [PROPOSITION]. La suppression n'est pas un état : l'abonnement et ses retraits disparaissent (ABO-08). Suspendre, réactiver et supprimer relèvent du propriétaire d'un `PERSONAL` et d'un administrateur de l'espace d'un `TEAM` (proposition P-8) [PROPOSITION] ; l'API répond 403 journalisé à un membre non administrateur et 404 à qui ne voit pas l'abonnement, et les politiques RLS `subscription_mise_a_jour` et `subscription_suppression` (V18) appliquent la même règle sous `argos_app` [EXISTANT]. Le retrait (`/leave`) d'un `PERSONAL` est une suspension (P-8). `GET /api/v1/subscriptions` restitue les abonnements actifs et suspendus, chacun avec son état ; seuls les actifs alimentent les alertes, les résumés et la veille (`activeFor`). L'IHM « Ma veille » affiche l'état et propose suspendre, réactiver et supprimer (avec confirmation) sur les abonnements personnels ; les abonnements d'équipe y sont affichés sans action (proposition PA-1 du volet A) [PROPOSITION].
+Un abonnement suspendu garde ses critères, son canal et sa fréquence, et ne produit plus de notification (J7) ; il ne contribue plus non plus à « Ma veille » et sa réactivation ne rejoue pas la période de suspension (proposition P-4 du changement) [PROPOSITION]. La suppression n'est pas un état : l'abonnement et ses retraits disparaissent (ABO-08). Suspendre, réactiver et supprimer relèvent du propriétaire d'un `PERSONAL` et d'un administrateur de l'espace d'un `TEAM` (proposition P-8) [PROPOSITION] ; l'API répond 403 journalisé à un membre non administrateur et 404 à qui ne voit pas l'abonnement, et les politiques RLS `subscription_mise_a_jour` et `subscription_suppression` (V18) appliquent la même règle sous `argos_app` [EXISTANT]. Le retrait (`/leave`) d'un `PERSONAL` est une suspension (P-8). `GET /api/v1/subscriptions` restitue les abonnements actifs et suspendus, chacun avec son état ; seuls les actifs alimentent les alertes, les résumés et la veille (`activeFor`). La page « Abonnements » (`#/abonnements`) affiche l'état et propose suspendre, réactiver et supprimer (avec confirmation) sur les abonnements personnels ; les abonnements d'équipe y sont affichés sans action (`argos-ui/src/contenu/abonnements.ts`, `actionsAbonnement`) [EXISTANT]. « Ma veille » ne liste aucun abonnement (ABO-13).
 
 ## Critères d'acceptation
 
