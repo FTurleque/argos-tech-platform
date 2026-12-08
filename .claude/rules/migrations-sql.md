@@ -4,16 +4,51 @@ paths:
   - "deploiement/postgres/**"
 ---
 
-# Migrations Flyway et base
+# Migrations Flyway et base PostgreSQL
 
-Références : ADR-0032, ADR-0016, ADR-0035, [arc42 §8.7](../../docs/architecture/arc42/08-concepts-transverses.md#87-persistance). Procédure complète : skill `migration-flyway`.
+S'applique aux migrations du schéma et aux scripts d'initialisation de PostgreSQL. Références : ADR-0032 (Flyway), ADR-0016 (RLS), ADR-0035 (comptes et bases), [arc42 §8.7](../../docs/architecture/arc42/08-concepts-transverses.md#87-persistance), modèle physique [D-13](../../docs/architecture/diagrams/d-13-modele-physique.md). Procédure complète : skill `migration-flyway` ; relecture : agent `relecteur-donnees`.
 
-- Une migration fusionnée est immuable : la correction passe par une nouvelle migration. L'intégration continue refuse tout autre changement qu'un ajout dans ce dossier.
-- Le numéro `V<n>` est libre dans toutes les branches et tous les worktrees ouverts, pas seulement sur `main` : `node .claude/scripts/numeros-libres.mjs`.
-- Aucune migration répétable (`R__`), d'annulation (`U__`) ni Java.
-- Table portant un identifiant d'espace : clé étrangère vers `espace(id)`, `ENABLE ROW LEVEL SECURITY`, droits minimaux à `argos_app` (colonnes modifiables comprises), politiques sur `argos_espace_autorise` (gestion) ou `argos_espace_lisible` (veille).
-- Toute table sous RLS reçoit sa politique `<table>_technique` dans la même migration (`RolesBaseTest`).
-- Fonction `SECURITY DEFINER` : `search_path` fixé, droit d'exécution limité aux rôles qui l'emploient.
-- Index pour chaque clé étrangère et chaque filtre de requête chaude ou de purge.
-- Une migration qui transforme des données a un test qui part de l'état précédent (modèle : `chain/MigrationV18Test`).
-- Dans la même pull request : ligne dans le tableau des migrations d'arc42 §8.7 avec le retour arrière, modèle physique D-13, `ProprieteTablesTest` et arc42 §5.3.1, purge dans `ConservationCompleteTest`.
+## Fichier
+
+- Nom : `V<n>__<sujet_en_snake_case>.sql`, sans zéro devant (`V35__index_cles_etrangeres_purgees.sql`). Ni migration répétable (`R__`), ni d'annulation (`U__`), ni migration Java.
+- `<n>` : `node .claude/scripts/numeros-libres.mjs` (plus grand numéro de toutes les branches et worktrees, plus un), réservé avant le développement et consigné dans arc42 §8.7. Flyway refuse l'ordre désordonné : jamais de numéro pris dans un trou.
+- Une migration fusionnée sur `main` est immuable : la correction passe par une nouvelle migration. Le hook `garde-ecriture` refuse l'écriture ; le job `changements` de la CI refuse tout statut autre qu'un ajout dans ce dossier.
+- En-tête de commentaires `--` : changement OpenSpec, identifiants d'exigences, ADR, et retour arrière.
+
+## Écriture SQL
+
+- Mots-clés en majuscules, identifiants en `snake_case` minuscule.
+- Noms : contrainte d'unicité `<table>_<colonnes>_uk`, contrainte de validation `<table>_<objet>_ck`, index `<table>_<objet>`, politique `<table>_<action>` (`_lecture`, `_creation`, `_modification`, `_suppression`) et `<table>_technique`.
+- Types natifs PostgreSQL ; `varchar` ou `text` plutôt que `char(n)` (ADR-0032).
+- La base visée est remplie : colonne `NOT NULL` avec défaut ou reprise des lignes existantes, contrainte d'unicité vérifiée sur l'existant, aucun verrou long ; index partiel quand le filtre est sélectif.
+- Comparaison de date : l'instant est passé en paramètre par Java, pas `now()` (sauf horodatage pur `cree_le`, `updated_at`).
+
+## Cloisonnement et droits (ADR-0016, ADR-0035)
+
+- Table qui porte un identifiant d'espace : clé étrangère vers `espace (id)`, `ALTER TABLE … ENABLE ROW LEVEL SECURITY`, politiques `FOR <commande> TO argos_app` sur `argos_espace_autorise(…)` (gestion : espace courant et membre) ou `argos_espace_lisible(…)` (veille : membre). Donnée personnelle : `proprietaire_id = argos_compte_courant()`. Rôle : `argos_role_dans(…) = 'ADMINISTRATEUR'`.
+- Droits minimaux à `argos_app`, accordés table par table (`GRANT SELECT, INSERT …`), colonnes modifiables comprises (`GRANT UPDATE (nom) ON …`) ; aucun droit par défaut pour `argos_app`.
+- Toute table sous RLS reçoit dans la même migration sa politique `<table>_technique` pour `argos_technique`, `USING` et `WITH CHECK` sur `argos_hors_contexte_utilisateur()` (`RolesBaseTest` ; modèle : la boucle de `V22`). `CouvertureRlsTest` refuse une table lisible par `argos_app` hors RLS.
+- Fonction `SECURITY DEFINER` : `SET search_path = public`, `REVOKE EXECUTE … FROM PUBLIC`, `GRANT EXECUTE` aux seuls rôles applicatifs qui l'emploient.
+- Un rôle se crée de façon idempotente (`DO $$ … IF NOT EXISTS … CREATE ROLE … NOLOGIN NOSUPERUSER NOBYPASSRLS`). En production les rôles et les bases sont créés par `deploiement/postgres/initialiser-bases.sh` ; Flyway tourne sous le propriétaire, le serveur se connecte sous un rôle ni superutilisateur, ni propriétaire, ni `BYPASSRLS`.
+- Lecture par un autre module : vue `security_invoker` publiée par le module propriétaire.
+
+## Index, purge, performance
+
+- Index pour chaque clé étrangère et chaque filtre de requête chaude ou de purge. `IndexClesEtrangeresPurgeesTest` ne contrôle que les clés vers une table purgée : les autres se vérifient par `EXPLAIN`.
+- La RLS se paie à chaque ligne lue : une requête nouvelle sur une grande table se mesure sous `argos_app`.
+- Toute table nouvelle est classée dans `ConservationCompleteTest` (purge par une `RegleConservation`, exclusion motivée ou donnée de référence) ; un lot de purge lit par index (`PlansDesPurgesTest`).
+
+## Dans la même pull request
+
+- Propriétaire de la table dans `PROPRIETAIRES` de `ProprieteTablesTest` et dans arc42 §5.3.1.
+- Ligne de la migration dans le tableau d'arc42 §8.7 et son retour arrière dans le paragraphe prévu (contrôle RI-2 de `verifier-docs`).
+- Modèle physique D-13 à jour (liste des migrations et tables).
+- Table de données de référence ajoutée à `TABLES_CONSERVEES` de `TestDb` si elle ne doit pas être vidée (`NettoyageBaseTest`).
+- Migration qui transforme des données : test qui part de l'état précédent par `BaseJetable.migrer("<n-1>")` puis `migrer("<n>")` (modèles : `chain/MigrationV18Test`, `chain/MigrationV30Test`).
+
+## Vérifier
+
+- `mvn -B -f argos-server/pom.xml clean verify` (Docker) : chaîne complète sur base vide et tests d'architecture.
+- `node scripts/verifier-docs.mjs`.
+- Changement de `deploiement/postgres/` : `sh scripts/essai-garde-version-base.sh` et `sh scripts/essai-sauvegarde-restauration.sh` (Docker).
+- Ne jamais lancer une migration d'essai contre la pile installée du poste (profil `idp-local`) : ses volumes portent des données réelles.
