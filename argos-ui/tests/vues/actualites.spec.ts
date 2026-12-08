@@ -126,7 +126,7 @@ describe('ActualitesView', () => {
     const vide = wrapper.get('[data-champ="vide"]')
     expect(vide.text()).toContain('Aucune actualité pour l’instant')
     expect(vide.get('a').text()).toBe('Gérer mes sujets')
-    expect(vide.get('a').attributes('href')).toBe('/abonnements')
+    expect(vide.get('a').attributes('href')).toBe('/decouvrir')
     expect(wrapper.find('[data-actualite]').exists()).toBe(false)
   })
 
