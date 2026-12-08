@@ -62,7 +62,7 @@ Le profil de veille `artiste` (changement `ajouter-profil-artiste`) n'ajoute auc
 
 La veille réglementaire (changement `suivre-veille-reglementaire`, ADR-0030 accepté) ajoute D-19 ; ses composants sont décrits par le tableau de `arc42/05-vue-blocs.md` §5.4.3, DF-REG-1 ([`veille-reglementaire`](../../specifications/veille-reglementaire.md#df-reg-1--parcours-dun-texte-officiel)), DC-1 et DC-2 du changement décrivent le parcours d'un texte et le cycle de vie de son suivi.
 
-La navigation regroupée et la page « Actualités » (changement `regrouper-navigation-et-actualites`, non archivé) n'ajoutent aucun diagramme d'architecture : leurs composants sont décrits par le texte de `arc42/05-vue-blocs.md` §5.4.1 et DC-1 du changement décrit ce que montre la barre.
+La navigation regroupée et la page « Actualités » (changement `regrouper-navigation-et-actualites`, archivé le 2026-12-08) n'ajoutent aucun diagramme d'architecture : leurs composants sont décrits par le texte de `arc42/05-vue-blocs.md` §5.4.1 et DC-1 du changement décrit ce que montre la barre.
 
 Les diagrammes métier par capacité (`DF-*`) sont inventoriés dans [`../../specifications/README.md`](../../specifications/README.md#inventaire-des-diagrammes-métier) ; les diagrammes de conception propres à un changement OpenSpec (`DC-*`) restent dans son `design.md`.
 

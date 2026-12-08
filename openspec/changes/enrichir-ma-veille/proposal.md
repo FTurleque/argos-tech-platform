@@ -8,9 +8,9 @@
 
 - Chaque élément de « Ma veille » porte les faits de sa source : extrait, paquets et versions touchés, version corrigée et geste à faire pour un avis.
 - Au choix de l'utilisateur, un résumé en français produit par l'IA s'ajoute aux faits.
-- Les actualités des sources web suivies paraissent dans la page « Actualités », séparée de « Ma veille » depuis la décision du porteur du 2026-12-07 (changement [`regrouper-navigation-et-actualites`](/openspec/changes/regrouper-navigation-et-actualites/proposal.md)).
+- Les actualités des sources web suivies paraissent dans la page « Actualités », séparée de « Ma veille » depuis la décision du porteur du 2026-12-07 (changement [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md)).
 - L'utilisateur range chaque source web suivie dans un thème qu'il nomme.
-- « Actualités » se présente en pages par thème avec un menu (PRF-13) ; « Ma veille » peut aussi se présenter mêlée par priorité, page après page (PRF-14, question Q-10).
+- « Actualités » se présente en pages par thème avec un menu (PRF-13) ; « Ma veille » peut aussi se présenter mêlée par priorité, page après page (PRF-14, question Q-10 répondue : ordre par date par défaut, priorité en option).
 - La mise en page `gazette` adopte une composition de journal ; le bandeau d'avis de recherche reste réservé aux failles.
 - Les valeurs ajoutées à l'API le sont en champs et paramètres nouveaux : **aucune rupture de contrat**. Un client desktop déjà publié ne reçoit aucune actualité dans « Ma veille ».
 
@@ -86,14 +86,14 @@ complète — données nouvelles, composition de la veille modifiée et mesure d
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
 | Q-1 | Longueur maximale de l'extrait de la source affiché sur une vignette ? | répondue le 2026-12-04 : 400 caractères [DÉCISION] | porteur |
-| Q-2 | Activer l'IA sur l'installation du poste (Ollama, modèle local `qwen2.5:1.5b`) ? Sans elle, le choix « faits et résumé » affiche les faits seuls. | non | porteur |
-| Q-3 | Longueur maximale d'un nom de thème ? [PROPOSITION] 40 caractères. | non | porteur |
+| Q-2 | Activer l'IA sur l'installation du poste (Ollama, modèle local `qwen2.5:1.5b`) ? Sans elle, le choix « faits et résumé » affiche les faits seuls. | répondue le 2026-12-08 : oui, l'IA est activée sur l'installation du poste | porteur |
+| Q-3 | Longueur maximale d'un nom de thème ? | répondue le 2026-12-08 : 40 caractères | porteur |
 | Q-4 | Quels paquets détailler pour un avis qui en touche beaucoup ? | répondue le 2026-12-04 : ceux des projets visibles, à défaut ceux de l'avis, 5 au plus, les autres comptés [DÉCISION] | porteur |
 | Q-5 | Que montrer quand la source donne des versions sans intervalle ? | répondue le 2026-12-04 : les 10 dernières de la liste, les autres comptées [DÉCISION] | porteur |
 | Q-6 | Quelle action quand une branche a un correctif et une autre non ? | répondue le 2026-12-04 : aucune pour ce paquet, l'absence de correctif est dite [DÉCISION] | porteur |
 | Q-7 | Quelle borne pour les intervalles et les versions corrigées d'un paquet ? | répondue le 2026-12-04 : les 10 derniers, les autres comptés [DÉCISION] | porteur |
 | Q-8 | Une action pour un avis dont aucun projet visible n'utilise un paquet ? | répondue le 2026-12-04 : aucune [DÉCISION] | porteur |
 | Q-9 | Comment tirer le texte d'un avis Markdown sans altérer de fait ? | répondue le 2026-12-04 : analyseur CommonMark (`commonmark`, BSD-2-Clause), le HTML reste écrit tel quel [DÉCISION] | porteur |
-| Q-10 | La préférence `presentation` valait `THEMES` (défaut) ou `PRIORITE` ; les thèmes relevant d'« Actualités », quelles valeurs et quel défaut pour la présentation de « Ma veille » (ordre par date, PRF-09, ou par priorité, PRF-14) ? | non | porteur |
-| Q-11 | AFF-06 : la page « Actualités » est une liste de cartes, hors des quatre mises en page de « Ma veille » ; l'actualité y porte-t-elle un décor propre ou seulement l'intertitre de sa nature ? | non | porteur |
-| Q-12 | AFF-07 : le « sommaire par thème » de la gazette porte-t-il sur les rubriques des profils de « Ma veille » ou sur les thèmes relevant d'« Actualités » ? | non | porteur |
+| Q-10 | La préférence `presentation` valait `THEMES` (défaut) ou `PRIORITE` ; les thèmes relevant d'« Actualités », quelles valeurs et quel défaut pour la présentation de « Ma veille » (ordre par date, PRF-09, ou par priorité, PRF-14) ? | répondue le 2026-12-08 : valeurs `DATE` (défaut, PRF-09) et `PRIORITE` (PRF-14) | porteur |
+| Q-11 | AFF-06 : la page « Actualités » est une liste de cartes, hors des quatre mises en page de « Ma veille » ; l'actualité y porte-t-elle un décor propre ou seulement l'intertitre de sa nature ? | répondue le 2026-12-08 : l'intertitre de la nature seul, sans décor propre | porteur |
+| Q-12 | AFF-07 : le « sommaire par thème » de la gazette porte-t-il sur les rubriques des profils de « Ma veille » ou sur les thèmes relevant d'« Actualités » ? | répondue le 2026-12-08 : les rubriques des profils de « Ma veille » ; « Actualités » a son propre menu de thèmes | porteur |
