@@ -7,7 +7,7 @@ Audit ciblé d'ARGOS : $ARGUMENTS
 
 Un audit complet du dépôt relève du plugin `audit-application` ; propose-le plutôt que de le refaire ici.
 
-1. Lis le dernier audit daté de `docs/audit/` (`etat.md`, `findings.json`) : ne redéclare pas un constat connu, vérifie s'il est toujours vrai et cite son identifiant `AUD-*`.
+1. Lis le dernier audit daté de `docs/audit/<date>/` (`etat.md`, puis `findings.json` par recherche : il pèse plusieurs centaines de kilo-octets) : ne redéclare pas un constat connu, vérifie s'il est toujours vrai et cite son identifiant `AUD-*`.
 2. Mène l'axe demandé :
    - `securite` : agent `relecteur-securite` sur le module ;
    - `donnees`, `performance` : agent `relecteur-donnees`, puis arc42 §8.10 et `e2e/performance` ;
