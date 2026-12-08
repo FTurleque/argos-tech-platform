@@ -34,7 +34,7 @@ La colonne « Date » reprend la ligne « Date » de l’en-tête de chaque ADR 
 | ADR-0022 | Client desktop Electron réutilisant l'IHM Vue.js 3 | Accepté ; décision 3 remplacée par ADR-0047 pour le client desktop | 2026-11-24 | — |
 | ADR-0023 | Mises en page sélectionnables par utilisateur | Accepté | 2026-11-18 | — |
 | ADR-0024 | Profils de veille extensibles et cumulables | Accepté | 2026-11-18 | — |
-| ADR-0025 | Produit ouvert à tous les publics, porté à titre personnel | Accepté | 2026-11-16 | — |
+| ADR-0025 | Produit ouvert à tous les publics, porté à titre personnel | Accepté | 2026-11-18 | — |
 | ADR-0026 | Hébergement sur le serveur Synology du porteur | Accepté | 2026-11-18 | ADR-0017 (cible VM) |
 | ADR-0027 | Authentifier les utilisateurs avec un Keycloak auto-hébergé | Accepté | 2026-11-18 | — (complète ADR-0008) |
 | ADR-0028 | Collecter les flux RSS/Atom et les pages surveillées dans le serveur Argos | Accepté | 2026-11-18 | ADR-0006 pour la veille RSS/Atom et web |
@@ -93,7 +93,7 @@ Le frontend n’est plus une question ouverte : **Vue.js 3 est retenu**. Le back
 - ADR-0002 et ADR-0019 matérialisent les choix de stack désormais acceptés ;
 - [DÉCISION] ADR-0023, ADR-0024 et ADR-0026 à ADR-0033 sont acceptés par le porteur du projet le 2026-11-18 ; ADR-0029 remplace ADR-0004 ;
 - [DÉCISION] ADR-0049 est accepté par le porteur du projet le 2026-12-05 ;
-- [DÉCISION] ADR-0025 est accepté à la date de son en-tête, le 2026-11-16 — porteur du projet, 2026-12-05 ;
+- [DÉCISION] ADR-0025 est accepté par le porteur du projet le 2026-11-18, avec ADR-0023, ADR-0024 et ADR-0026 à ADR-0033 — porteur du projet, 2026-12-05 ;
 - [DÉCISION] ADR-0006 est remplacé par ADR-0028 pour la veille RSS/Atom et web, le reste de sa portée étant inchangé, et ADR-0018 est remplacé par ADR-0030 — porteur du projet, 2026-11-19 ;
 - [DÉCISION] ADR-0034, 0035, 0038, 0040 et 0041 sont acceptés par le porteur du projet le 2026-11-29 ; ADR-0039 le 2026-12-01 ;
 - ADR-0017 documente la stratégie POC local puis VM ;
