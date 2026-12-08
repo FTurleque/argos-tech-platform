@@ -1,0 +1,26 @@
+{
+  "formatFiche": 1,
+  "identifiant": "vue-js",
+  "libelle": "Vue.js",
+  "description": "Versions du framework et évolutions de la réactivité.",
+  "categorie": "developpement",
+  "profil": "developpeur",
+  "icone": "framework",
+  "motsCles": [
+    "vue",
+    "vuejs",
+    "javascript",
+    "réactivité",
+    "front"
+  ],
+  "criteres": {
+    "technologies": [],
+    "paquets": [
+      "pkg:npm/vue"
+    ],
+    "sources": [],
+    "produitsCalendrier": [
+      "vue"
+    ]
+  }
+}

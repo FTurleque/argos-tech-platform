@@ -1,0 +1,26 @@
+{
+  "formatFiche": 1,
+  "identifiant": "openjdk",
+  "libelle": "OpenJDK",
+  "description": "Distributions du JDK, correctifs et échéances de support.",
+  "categorie": "developpement",
+  "profil": "developpeur",
+  "icone": "langage",
+  "motsCles": [
+    "jdk",
+    "jvm",
+    "java",
+    "distribution",
+    "support",
+    "temurin"
+  ],
+  "criteres": {
+    "technologies": [],
+    "paquets": [],
+    "sources": [],
+    "produitsCalendrier": [
+      "eclipse-temurin",
+      "openjdk-builds-from-oracle"
+    ]
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "formatFiche": 1,
+  "identifiant": "quarkus",
+  "libelle": "Quarkus",
+  "description": "Versions de la plateforme, extensions et migrations.",
+  "categorie": "developpement",
+  "profil": "developpeur",
+  "icone": "framework",
+  "motsCles": [
+    "java",
+    "jvm",
+    "extension",
+    "migration",
+    "native"
+  ],
+  "criteres": {
+    "technologies": [],
+    "paquets": [
+      "pkg:maven/io.quarkus/quarkus-core"
+    ],
+    "sources": [],
+    "produitsCalendrier": [
+      "quarkus-framework"
+    ]
+  }
+}

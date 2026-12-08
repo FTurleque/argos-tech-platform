@@ -1,0 +1,127 @@
+package io.argos.catalog.sujet;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.util.List;
+import java.util.Optional;
+import java.util.Properties;
+import java.util.Set;
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Test;
+
+import io.argos.catalog.profil.CatalogueProfils;
+
+/** Chargement des fiches réelles du catalogue et refus d'une fiche invalide (SUJ-01, SUJ-09, D1). */
+class CatalogueSujetsTest {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+
+    private static final List<String> SUJETS_DE_DEPART = List.of("openjdk", "java", "python", "node-js", "kotlin",
+            "spring-boot", "quarkus", "vue-js", "postgresql", "docker");
+
+    private static List<String> configurees(String propriete) throws IOException {
+        Properties proprietes = new Properties();
+        try (InputStream flux = CatalogueSujetsTest.class.getClassLoader().getResourceAsStream("application.properties")) {
+            proprietes.load(flux);
+        }
+        return List.of(proprietes.getProperty(propriete).split("\\s*,\\s*"));
+    }
+
+    private static CatalogueProfils profils() throws IOException {
+        return new CatalogueProfils(MAPPER, configurees("argos.catalogue.profils.manifestes"), Optional.empty());
+    }
+
+    private static CatalogueSujets catalogueReel() throws IOException {
+        return new CatalogueSujets(MAPPER, profils(), configurees("argos.catalogue.sujets.fiches"), Optional.empty());
+    }
+
+    /** SUJ-01-S1, SUJ-02-S1 : les dix fiches de départ se chargent, dans l'ordre de la configuration. */
+    @Test
+    void lesDixFichesDeDepartSeChargent() throws IOException {
+        List<FicheSujet> publies = catalogueReel().publies();
+
+        assertEquals(SUJETS_DE_DEPART, publies.stream().map(FicheSujet::identifiant).toList());
+        assertTrue(publies.stream().allMatch(fiche -> "developpement".equals(fiche.categorie())));
+        assertTrue(publies.stream().allMatch(fiche -> "developpeur".equals(fiche.profil())));
+    }
+
+    /** SUJ-01-S1 : la fiche openjdk regroupe les distributions du JDK par produit (SUJ-11). */
+    @Test
+    void laFicheOpenjdkRegroupeLesDistributionsDuJdk() throws IOException {
+        FicheSujet openjdk = catalogueReel().publies().get(0);
+
+        assertEquals("langage", openjdk.icone());
+        assertTrue(openjdk.criteres().produitsCalendrier().containsAll(List.of("eclipse-temurin",
+                "openjdk-builds-from-oracle")));
+    }
+
+    /** Chaque fiche de départ porte un critère et les identifiants uniques exigés par le validateur. */
+    @Test
+    void chaqueFicheDeDepartPorteAuMoinsUnCritere() throws IOException {
+        for (FicheSujet fiche : catalogueReel().publies()) {
+            CriteresSujet criteres = fiche.criteres();
+            assertFalse(criteres.technologies().isEmpty() && criteres.paquets().isEmpty() && criteres.sources().isEmpty()
+                    && criteres.produitsCalendrier().isEmpty(), fiche.identifiant());
+        }
+    }
+
+    /** SUJ-09 : les exemples de chaque fiche du catalogue réel sont rejoués, y compris ceux d'une règle à venir. */
+    @Test
+    void lesExemplesDeChaqueFicheDuCatalogueReelSontRejoues() throws IOException {
+        for (FicheSujet fiche : catalogueReel().publies()) {
+            RegleSelection regle = fiche.regleSelection();
+            if (regle == null) {
+                continue;
+            }
+            regle.exemplesPertinents().forEach(exemple -> assertTrue(regle.retient(exemple.rubrique(), exemple.titre()),
+                    fiche.identifiant() + " : " + exemple));
+            regle.exemplesHorsSujet().forEach(exemple -> assertFalse(regle.retient(exemple.rubrique(), exemple.titre()),
+                    fiche.identifiant() + " : " + exemple));
+        }
+    }
+
+    /** SUJ-09 : une source partagée entre deux fiches du catalogue réel serait refusée sans règle. */
+    @Test
+    void laValidationDuCatalogueReelNeSignaleRien() throws IOException {
+        CatalogueSujets catalogue = catalogueReel();
+        Set<String> profils = Set.of("developpeur");
+
+        assertEquals(List.of(), ValidateurSujets.erreurs(catalogue.publies(), profils, IconesSujets.lire(MAPPER)));
+    }
+
+    /** SUJ-01-S3 : le démarrage échoue sur un profil absent du catalogue des profils. */
+    @Test
+    void uneFicheDontLeProfilEstAbsentDuCatalogueDesProfilsEmpecheLeChargement() throws IOException {
+        CatalogueProfils sansDeveloppeur = new CatalogueProfils(MAPPER, List.of("expert-metier"), Optional.empty());
+
+        FicheInvalideException refus = assertThrows(FicheInvalideException.class,
+                () -> new CatalogueSujets(MAPPER, sansDeveloppeur, List.of("python"), Optional.empty()));
+
+        assertTrue(refus.getMessage().contains("catalog/sujets/python.json"), refus.getMessage());
+        assertTrue(refus.getMessage().contains("developpeur"), refus.getMessage());
+    }
+
+    @Test
+    void uneFicheAbsenteOuDeNomDifferentEmpecheLeChargement() throws IOException {
+        CatalogueProfils profils = profils();
+
+        FicheInvalideException absente = assertThrows(FicheInvalideException.class,
+                () -> new CatalogueSujets(MAPPER, profils, List.of("inexistant"), Optional.empty()));
+
+        assertTrue(absente.getMessage().contains("catalog/sujets/inexistant.json"), absente.getMessage());
+    }
+
+    @Test
+    void unSujetRetireNEstPlusPublie() throws IOException {
+        CatalogueSujets catalogue = new CatalogueSujets(MAPPER, profils(), List.of("python", "kotlin"),
+                Optional.of(Set.of("kotlin")));
+
+        assertEquals(List.of("python"), catalogue.publies().stream().map(FicheSujet::identifiant).toList());
+    }
+}

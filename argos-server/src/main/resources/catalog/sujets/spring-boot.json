@@ -1,0 +1,25 @@
+{
+  "formatFiche": 1,
+  "identifiant": "spring-boot",
+  "libelle": "Spring Boot",
+  "description": "Versions maintenues et migrations entre générations.",
+  "categorie": "developpement",
+  "profil": "developpeur",
+  "icone": "framework",
+  "motsCles": [
+    "spring",
+    "java",
+    "jvm",
+    "migration"
+  ],
+  "criteres": {
+    "technologies": [],
+    "paquets": [
+      "pkg:maven/org.springframework.boot/spring-boot"
+    ],
+    "sources": [],
+    "produitsCalendrier": [
+      "spring-boot"
+    ]
+  }
+}

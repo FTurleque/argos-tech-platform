@@ -1,0 +1,25 @@
+{
+  "formatFiche": 1,
+  "identifiant": "kotlin",
+  "libelle": "Kotlin",
+  "description": "Nouveautés du compilateur et compatibilité du langage.",
+  "categorie": "developpement",
+  "profil": "developpeur",
+  "icone": "langage",
+  "motsCles": [
+    "jvm",
+    "compilateur",
+    "jetbrains",
+    "langage"
+  ],
+  "criteres": {
+    "technologies": [],
+    "paquets": [
+      "pkg:maven/org.jetbrains.kotlin/kotlin-stdlib"
+    ],
+    "sources": [],
+    "produitsCalendrier": [
+      "kotlin"
+    ]
+  }
+}
