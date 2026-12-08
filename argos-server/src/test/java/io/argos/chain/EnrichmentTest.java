@@ -216,8 +216,8 @@ class EnrichmentTest {
         synchronizer.synchronize("OSV");
         baseDeTest.exec("DELETE FROM enrichissement_attente");
 
-        assertEquals(1, enricher.retryMissing(10));
-        assertEquals(0, enricher.retryMissing(10), "déjà en file");
+        assertEquals(1, enricher.retryMissing(horloge.instant(), 10));
+        assertEquals(0, enricher.retryMissing(horloge.instant(), 10), "déjà en file");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM enrichissement_attente"));
     }
 
@@ -279,7 +279,7 @@ class EnrichmentTest {
 
         horlogeDeTest.avancer(Duration.ofHours(7));
         TraitementEnrichissements.Bilan apresAbandon = enrichissements.enrichirSignauxEchus(horloge.instant());
-        assertEquals(0, enricher.retryMissing(10), "le rattrapage ignore un signal abandonné");
+        assertEquals(0, enricher.retryMissing(horloge.instant(), 10), "le rattrapage ignore un signal abandonné");
         assertEquals(0, apresAbandon.enrichis() + apresAbandon.reportes() + apresAbandon.abandonnes());
         assertEquals(8, interrogees.size());
 

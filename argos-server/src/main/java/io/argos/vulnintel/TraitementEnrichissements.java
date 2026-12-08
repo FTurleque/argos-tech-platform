@@ -111,7 +111,7 @@ public class TraitementEnrichissements {
     @Scheduled(identity = "vulnintel-rattrapage", every = "{argos.enrichissement.rattrapage.cadence}",
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void rattrapagePlanifie() {
-        int replaces = enricher.retryMissing(lotRattrapage);
+        int replaces = enricher.retryMissing(horloge.instant(), lotRattrapage);
         if (replaces > 0) {
             LOG.infof("%d signal(aux) sans enrichissement replacé(s) en file", replaces);
         }

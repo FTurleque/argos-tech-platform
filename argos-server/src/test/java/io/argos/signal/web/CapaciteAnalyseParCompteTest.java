@@ -5,6 +5,7 @@ import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.observabilite.BilanPassage;
 import io.argos.ingestion.web.RecuperateurWeb;
 import io.argos.signal.analyse.PlacesAnalyse;
 import io.argos.testsupport.Api;
@@ -52,6 +54,13 @@ class CapaciteAnalyseParCompteTest {
 
     @Inject
     CollecteWeb collecte;
+
+    @Inject
+    Clock horlogeDuServeur;
+
+    private BilanPassage<CollecteWeb.Rapport> collecterMaintenant() {
+        return collecte.collecterSourcesEchues(horlogeDuServeur.instant());
+    }
 
     @Inject
     PlacesAnalyse places;
@@ -129,7 +138,7 @@ class CapaciteAnalyseParCompteTest {
         CompletableFuture<Integer> collecteDeAlice = collecteLente("alice", lente, "/lente-planifiee");
         EcheanceDesSources.rendreEchue(baseDeTest, echue);
 
-        List<CollecteWeb.Rapport> rapports = collecte.collecterSourcesEchues().resultats();
+        List<CollecteWeb.Rapport> rapports = collecterMaintenant().resultats();
 
         assertEquals(List.of(echue), rapports.stream().map(CollecteWeb.Rapport::sourceId).toList());
         assertEquals("ACTIVE", rapports.get(0).etat());

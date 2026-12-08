@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -59,6 +60,13 @@ class CollecteSimultaneeTest {
 
     @Inject
     CollecteWeb collecte;
+
+    @Inject
+    Clock horlogeDuServeur;
+
+    private BilanPassage<CollecteWeb.Rapport> collecterMaintenant() {
+        return collecte.collecterSourcesEchues(horlogeDuServeur.instant());
+    }
 
     @Inject
     LecteurPage lecteurPage;
@@ -216,7 +224,7 @@ class CollecteSimultaneeTest {
         int avant = requetes("/reportee");
 
         CompletableFuture<Integer> passage = CompletableFuture.supplyAsync(
-                () -> collecte.collecterSourcesEchues().resultats().size());
+                () -> collecterMaintenant().resultats().size());
         Awaitility.await().atMost(ATTENTE_MAX).until(() -> requetes("/reportee") > avant);
 
         assertEquals(1, sourcesReportees(id), "reportée dès avant la réponse du serveur");
@@ -260,7 +268,7 @@ class CollecteSimultaneeTest {
         PlaceTenue placeTenue = new PlaceTenue();
 
         try (Substitution attente = Substitution.remplacer(places, "attenteMax", Duration.ofMillis(100))) {
-            BilanPassage<CollecteWeb.Rapport> bilan = collecte.collecterSourcesEchues();
+            BilanPassage<CollecteWeb.Rapport> bilan = collecterMaintenant();
 
             assertEquals(List.of(), bilan.resultats());
             bilan.relancerErreurImprevue();
@@ -269,7 +277,7 @@ class CollecteSimultaneeTest {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ?"
                 + " AND etat = 'ACTIVE' AND echecs_consecutifs = 0 AND prochaine_collecte_le <= now()", remise));
         placeTenue.liberer();
-        assertEquals(List.of(remise), collecte.collecterSourcesEchues().resultats().stream()
+        assertEquals(List.of(remise), collecterMaintenant().resultats().stream()
                 .map(CollecteWeb.Rapport::sourceId).toList(), "reprise au passage suivant");
     }
 
@@ -299,6 +307,6 @@ class CollecteSimultaneeTest {
         assertEquals(1, lectures.get(), "un seul passage de lecture");
         assertEquals(0, sourcesALAnalyse.get(), "aucune source insérée pendant la lecture");
         assertEquals(1, sourcesReportees(baseDeTest.uuid("SELECT id FROM source_web")), "créée reportée d'une fréquence");
-        assertEquals(List.of(), collecte.collecterSourcesEchues().resultats());
+        assertEquals(List.of(), collecterMaintenant().resultats());
     }
 }
