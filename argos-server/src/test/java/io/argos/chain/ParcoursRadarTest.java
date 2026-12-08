@@ -15,10 +15,14 @@ import java.util.UUID;
 
 import jakarta.inject.Inject;
 
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.alerting.RappelsRadar;
+import io.argos.catalog.sujet.CataloguesDeTest;
 import io.argos.horloge.LectureHeure;
+import io.argos.impact.RadarProjets;
 import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
@@ -26,6 +30,7 @@ import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.RadarFixtures;
 import io.argos.testsupport.RadarFixtures.Cycle;
 import io.argos.testsupport.StubServer;
+import io.argos.testsupport.Substitution;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -57,6 +62,22 @@ class ParcoursRadarTest {
 
     @Inject
     Clock horloge;
+
+    @Inject
+    RadarProjets radar;
+
+    private Substitution sansSujets;
+
+    /** Le parcours porte sur le référentiel de l'espace : les produits des fiches de sujets n'y sont pas synchronisés. */
+    @BeforeEach
+    void ecarterLesSujets() {
+        sansSujets = Substitution.remplacer(radar, "sujets", CataloguesDeTest.vide());
+    }
+
+    @AfterEach
+    void retablirLesSujets() {
+        sansSujets.close();
+    }
 
     @Test
     void referentielInventaireDetteRappelEtRadar() {

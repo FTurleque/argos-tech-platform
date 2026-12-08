@@ -67,6 +67,20 @@ public class CatalogueSujets {
         return declarees.stream().filter(fiche -> !retires.contains(fiche.identifiant())).toList();
     }
 
+    /** Sujet publié de cet identifiant ; vide pour un sujet inconnu ou retiré (SUJ-08). */
+    public Optional<FicheSujet> trouver(String identifiant) {
+        return publies().stream().filter(fiche -> fiche.identifiant().equals(identifiant)).findFirst();
+    }
+
+    /**
+     * Produits du calendrier des sorties que désignent les sujets publiés, sans doublon, par ordre alphabétique : ceux que
+     * la synchronisation quotidienne d'endoflife.date doit tenir à jour (PRF-15-S3).
+     */
+    public List<String> produitsCalendrier() {
+        return publies().stream().flatMap(fiche -> fiche.criteres().produitsCalendrier().stream()).distinct().sorted()
+                .toList();
+    }
+
     static List<FicheSujet> lire(ObjectMapper mapper, List<String> identifiants) {
         List<FicheSujet> fiches = new ArrayList<>();
         ClassLoader chargeur = Thread.currentThread().getContextClassLoader();

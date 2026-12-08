@@ -23,6 +23,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.argos.api.Erreur;
 import io.argos.api.DemandePage;
+import io.argos.api.MotifVeille;
 import io.argos.api.preference.ResolutionPreferences;
 import io.argos.api.security.Access;
 import io.argos.commun.Page;
@@ -137,6 +138,9 @@ public class VeilleProfilsResource {
             @Schema(description = "Abonnements PERSONAL de l'appelant qui ont retenu l'élément (décision Q-3) ; vide"
                     + " si l'élément ne vient que de ses profils actifs. Un élément sans profil vient seulement de"
                     + " ces abonnements.") List<UUID> abonnements,
+            @Schema(description = "Sujets suivis et abonnements pour lesquels l'élément est restitué, une seule fois"
+                    + " chacun (SUJ-10) ; vide si l'élément ne vient que des profils actifs. Le champ abonnements est"
+                    + " conservé pour les clients installés.") List<MotifVeille> motifs,
             @Schema(description = "Mention « produit par l'IA » quand le résumé vient du modèle (ADR-0023) ; absente"
                     + " sinon.") String mentionIa,
             @Schema(description = "Mention de la source, de sa licence et de la date de dernière mise à jour des"

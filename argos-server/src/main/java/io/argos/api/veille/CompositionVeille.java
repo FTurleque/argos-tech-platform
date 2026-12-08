@@ -147,7 +147,7 @@ class CompositionVeille {
     /** Élément réduit à son type, son identité et sa date ; son contenu n'est lu que s'il est dans la page. */
     private static ElementVue esquisse(String type, UUID id, Instant date) {
         return new ElementVue(type, id, null, null, null, null, null, date, null, null, List.of(), List.of(), List.of(),
-                null, List.of(), List.of(), null, null, null);
+                null, List.of(), List.of(), List.of(), null, null, null);
     }
 
     private static UnionProfils.Candidat<ElementVue> candidatAvis(ElementVue element) {
@@ -175,7 +175,8 @@ class CompositionVeille {
             ElementVue element = esquisse(new AvisImpactants.Avis(signal.id(),
                     signal.publishedAt() != null ? signal.publishedAt() : signal.modifiedAt()));
             candidats.add(new UnionProfils.CandidatAbonnement<>(candidatAvis(element),
-                    retenus.retenusPar().getOrDefault(signal.id(), Set.of())));
+                    retenus.retenusPar().getOrDefault(signal.id(), Set.of()),
+                    retenus.motifs().getOrDefault(signal.id(), List.of())));
         }
         return new Abonnes(retenus.signaux(), candidats);
     }
@@ -189,7 +190,7 @@ class CompositionVeille {
         return new ElementVue(element.type(), element.id(), element.source(), element.identifiant(), element.titre(),
                 element.resume(), element.gravite(), element.date(), element.dateEffet(), element.lien(),
                 retenu.profils(), rubriques, retenu.gardeFous(), element.mentionValidation(), element.projets(),
-                retenu.abonnements(), element.mentionIa(), element.mentionSource(), element.faits());
+                retenu.abonnements(), retenu.motifs(), element.mentionIa(), element.mentionSource(), element.faits());
     }
 
     /**
@@ -234,7 +235,7 @@ class CompositionVeille {
         return new ElementVue(element.type(), element.id(), fiche.source(), fiche.referenceOfficielle(),
                 fiche.titreOfficiel(), fiche.resume(), null, element.date(), fiche.effet(),
                 lienHttp(fiche.lienOfficiel()).orElse(null), element.profils(), element.rubriques(), element.gardeFous(),
-                FicheAnalyse.MENTION_VALIDEE, List.of(), element.abonnements(),
+                FicheAnalyse.MENTION_VALIDEE, List.of(), element.abonnements(), element.motifs(),
                 fiche.resume() == null ? null : fiche.mentionIa(), fiche.mentionSource(),
                 FaitsSource.texte(texteOfficiel, bornes));
     }
@@ -253,7 +254,7 @@ class CompositionVeille {
                 .toList();
         return new ElementVue(element.type(), element.id(), signal.source(), signal.externalId(), signal.title(), null,
                 signal.severity(), element.date(), null, null, element.profils(), element.rubriques(),
-                element.gardeFous(), null, projets, element.abonnements(), null, null,
+                element.gardeFous(), null, projets, element.abonnements(), element.motifs(), null, null,
                 FaitsSource.avis(texteReduit, signal.affected(), utilisations(impactsDeLAvis), bornes));
     }
 

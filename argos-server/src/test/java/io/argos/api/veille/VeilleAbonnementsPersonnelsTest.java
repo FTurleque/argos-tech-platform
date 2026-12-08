@@ -18,6 +18,11 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.api.SignauxAbonnements;
+import io.argos.catalog.sujet.CatalogueSujets;
+import io.argos.catalog.sujet.CataloguesDeTest;
+import io.argos.catalog.sujet.ExempleSelection;
+import io.argos.catalog.sujet.RegleSelection;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
@@ -26,6 +31,7 @@ import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.ReglementaireFixtures;
 import io.argos.testsupport.StubServer;
+import io.argos.testsupport.Substitution;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -65,6 +71,9 @@ class VeilleAbonnementsPersonnelsTest {
 
     @Inject
     PassageCorrelation passageCorrelation;
+
+    @Inject
+    SignauxAbonnements signauxAbonnements;
 
     private UUID espaceA;
     private UUID projetA;
@@ -229,5 +238,130 @@ class VeilleAbonnementsPersonnelsTest {
         assertTrue(identifiants(veille("jules")).contains(AVIS_B));
         Api.enTantQue("jules").when().post("/api/v1/subscriptions/" + rust + "/leave").then().statusCode(204);
         assertEquals(List.of(VALIDEE), identifiants(veille("jules")));
+    }
+
+    // ------------------------------------------------------------------ filtre SUJET (ABO-10, SUJ-08, SUJ-09, SUJ-10)
+
+    /** Catalogue de test d'un sujet dont les critères sont donnés : technologies, paquets, sources. */
+    private static CatalogueSujets sujet(String identifiant, List<String> technologies, List<String> paquets,
+            List<String> sources, RegleSelection regle) {
+        return CataloguesDeTest.avec(CataloguesDeTest.fiche(identifiant,
+                CataloguesDeTest.criteres(technologies, paquets, sources, null), regle));
+    }
+
+    private static List<String> externalIds(String utilisateur) {
+        return Api.enTantQue(utilisateur).when().get("/api/v1/me/watch").then().statusCode(200).extract().jsonPath()
+                .getList("items.externalId");
+    }
+
+    /**
+     * ABO-10-S1 (signaux) : l'abonnement ne stocke que l'identifiant du sujet ; la fiche courante fait foi à chaque
+     * restitution, sans migration de l'abonnement. (Les produits du calendrier de la fiche relèvent de PRF-15.)
+     */
+    @Test
+    void abo10S1LaFicheCouranteFaitFoi() {
+        activer("jules", "expert-metier");
+        personnel("jules", "SUJET", "python");
+
+        try (Substitution fiche = Substitution.remplacer(signauxAbonnements, "sujets",
+                sujet("python", null, List.of(LIB), null, null))) {
+            assertEquals(List.of(VALIDEE, AVIS_A), identifiants(veille("jules")), "paquet de la fiche : avis A");
+        }
+        try (Substitution fichePlusRecente = Substitution.remplacer(signauxAbonnements, "sujets",
+                sujet("python", List.of("rust"), null, null, null))) {
+            assertEquals(List.of(VALIDEE, AVIS_B), identifiants(veille("jules")), "fiche corrigée : avis B, même abonnement");
+        }
+    }
+
+    /** ABO-10-S3 : un sujet dont la seule technologie est rust retient les mêmes signaux que TECHNOLOGY=rust. */
+    @Test
+    void abo10S3CriteresEquivalentsAUnFiltreTechnologie() {
+        String sujet = personnel("jules", "SUJET", "python");
+        List<String> parSujet;
+        try (Substitution fiche = Substitution.remplacer(signauxAbonnements, "sujets",
+                sujet("python", List.of("rust"), null, null, null))) {
+            parSujet = externalIds("jules");
+        }
+        Api.enTantQue("jules").when().delete("/api/v1/subscriptions/" + sujet).then().statusCode(204);
+        personnel("jules", "TECHNOLOGY", "rust");
+
+        assertEquals(List.of(AVIS_B), externalIds("jules"));
+        assertEquals(externalIds("jules"), parSujet);
+    }
+
+    /**
+     * ABO-10-S4, SUJ-08 : un abonnement à un sujet que le catalogue ne publie plus est conservé et ne retient aucun
+     * élément, sans erreur.
+     */
+    @Test
+    void abo10S4SujetRetireNeRetientRien() {
+        activer("jules", "expert-metier");
+        String abonnement = personnel("jules", "SUJET", "kotlin");
+        try (Substitution fiche = Substitution.remplacer(signauxAbonnements, "sujets",
+                sujet("kotlin", null, List.of(LIB), null, null))) {
+            assertEquals(List.of(AVIS_A), externalIds("jules"), "sujet présent : l'avis de son paquet");
+        }
+
+        try (Substitution sansKotlin = Substitution.remplacer(signauxAbonnements, "sujets", CataloguesDeTest.vide())) {
+            assertEquals(List.of(), externalIds("jules"));
+            assertEquals(List.of(VALIDEE), identifiants(veille("jules")), "seule la veille du profil reste");
+        }
+        assertTrue(Api.enTantQue("jules").when().get("/api/v1/subscriptions").then().statusCode(200).extract().jsonPath()
+                .getList("id").contains(abonnement), "abonnement conservé");
+    }
+
+    /**
+     * SUJ-09, D5 : sur une source partagée, la règle de la fiche écarte les publications hors sujet. Les deux avis
+     * viennent de la même source OSV ; la règle ne retient que l'avis B. Sans règle, la source donne les deux.
+     */
+    @Test
+    void suj09LaRegleDeSelectionTriLesSignauxDUneSourcePartagee() {
+        personnel("jules", "SUJET", "python");
+        RegleSelection regle = new RegleSelection(List.of("osv"), List.of("GHSA-ABO-B"), List.of(),
+                List.of(new ExempleSelection("osv", "Vulnérabilité de test GHSA-ABO-B"),
+                        new ExempleSelection("osv", "Alerte GHSA-ABO-B")),
+                List.of(new ExempleSelection("osv", "Vulnérabilité de test GHSA-ABO-A"),
+                        new ExempleSelection("osv", "Alerte GHSA-ABO-A")));
+
+        try (Substitution sansRegle = Substitution.remplacer(signauxAbonnements, "sujets",
+                sujet("python", null, null, List.of("OSV"), null))) {
+            assertEquals(List.of(AVIS_A, AVIS_B), externalIds("jules").stream().sorted().toList(), "sans règle");
+        }
+        try (Substitution avecRegle = Substitution.remplacer(signauxAbonnements, "sujets",
+                sujet("python", null, null, List.of("OSV"), regle))) {
+            assertEquals(List.of(AVIS_B), externalIds("jules"), "règle : la rubrique osv et le terme GHSA-ABO-B");
+        }
+    }
+
+    /**
+     * SUJ-10 : un avis que retiennent deux sujets et un abonnement personnel est restitué une fois, avec ses trois
+     * motifs ; le champ abonnements des clients installés reste renseigné.
+     */
+    @Test
+    void suj10UnAvisPlusieursMotifs() {
+        activer("jules", "expert-metier");
+        String premier = personnel("jules", "SUJET", "python");
+        String second = personnel("jules", "SUJET", "quarkus");
+        String technologie = personnel("jules", "TECHNOLOGY", "java");
+        CatalogueSujets deuxSujets = CataloguesDeTest.avec(
+                CataloguesDeTest.fiche("python", CataloguesDeTest.criteres(null, List.of(LIB), null, null), null),
+                CataloguesDeTest.fiche("quarkus", CataloguesDeTest.criteres(null, List.of(LIB), null, null), null));
+
+        try (Substitution fiches = Substitution.remplacer(signauxAbonnements, "sujets", deuxSujets)) {
+            JsonPath veille = veille("jules");
+            assertEquals(List.of(VALIDEE, AVIS_A), identifiants(veille), "l'avis A n'est restitué qu'une fois");
+            assertEquals(List.of("SUJET", "SUJET", "ABONNEMENT"), veille.getList(element(AVIS_A) + "motifs.type"));
+            assertEquals(List.of("python", "quarkus", technologie), veille.getList(element(AVIS_A) + "motifs.id"));
+            assertEquals(List.of("Sujet python", "Sujet quarkus", "TECHNOLOGY=java"),
+                    veille.getList(element(AVIS_A) + "motifs.libelle"));
+            assertEquals(List.of(premier, second, technologie).stream().sorted().toList(),
+                    veille.getList(element(AVIS_A) + "abonnements"), "champ conservé pour les clients installés");
+            assertEquals(List.of(), veille.getList(element(VALIDEE) + "motifs"), "fiche du profil : aucun motif");
+
+            JsonPath suivi = Api.enTantQue("jules").when().get("/api/v1/me/watch").then().statusCode(200).extract().jsonPath();
+            String avis = "items.find { it.externalId == '" + AVIS_A + "' }.";
+            assertEquals(List.of("python", "quarkus", technologie), suivi.getList(avis + "motifs.id"));
+            assertEquals(3, suivi.getList(avis + "subscriptions").size());
+        }
     }
 }

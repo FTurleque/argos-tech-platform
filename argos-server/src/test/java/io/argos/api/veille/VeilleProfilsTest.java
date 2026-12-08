@@ -20,6 +20,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.aigateway.ReponseIa;
+import io.argos.api.SignauxAbonnements;
+import io.argos.catalog.sujet.CataloguesDeTest;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
@@ -30,6 +32,7 @@ import io.argos.testsupport.Mcp;
 import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.ReglementaireFixtures;
 import io.argos.testsupport.StubServer;
+import io.argos.testsupport.Substitution;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
@@ -70,6 +73,9 @@ class VeilleProfilsTest {
 
     @Inject
     PassageCorrelation passageCorrelation;
+
+    @Inject
+    SignauxAbonnements signauxAbonnements;
 
     private UUID projet;
     private UUID ficheEnAttente;
@@ -152,6 +158,32 @@ class VeilleProfilsTest {
         assertEquals("2027-01-01", veille.getString(fiche + "dateEffet"));
         assertTrue(veille.getString(fiche + "lien").startsWith("http"));
         assertTrue(veille.getList(fiche + "gardeFous", String.class).stream().anyMatch(gardeFou -> gardeFou.contains("avis juridique")));
+    }
+
+    /**
+     * SUJ-10-S1 : un avis que retiennent deux sujets suivis, et le profil developpeur, apparaît une seule fois, avec ses
+     * deux sujets pour motifs ; l'élément d'un profil seul n'a aucun motif.
+     */
+    @Test
+    void suj10S1UneSeulePublicationPourDeuxSujets() {
+        activer("jules", "developpeur", "expert-metier");
+        for (String sujet : List.of("quarkus", "postgresql")) {
+            Api.enTantQue("jules").contentType(ContentType.JSON).body("{\"scope\":\"PERSONAL\",\"filters\":"
+                    + "[{\"type\":\"SUJET\",\"value\":\"" + sujet + "\"}],\"channel\":\"in_app\",\"frequency\":\"daily\","
+                    + "\"mandatory\":false}").when().post("/api/v1/subscriptions").then().statusCode(201);
+        }
+        try (Substitution fiches = Substitution.remplacer(signauxAbonnements, "sujets", CataloguesDeTest.avec(
+                CataloguesDeTest.fiche("quarkus", CataloguesDeTest.criteres(null, List.of(LIB), null, null), null),
+                CataloguesDeTest.fiche("postgresql", CataloguesDeTest.criteres(null, List.of(LIB), null, null), null)))) {
+            JsonPath veille = veille("jules");
+
+            assertEquals(List.of(VALIDEE, AVIS), identifiants(veille), "l'avis n'apparaît qu'une fois");
+            String avis = "items.find { it.identifiant == '" + AVIS + "' }.";
+            assertEquals(List.of("SUJET", "SUJET"), veille.getList(avis + "motifs.type"));
+            assertEquals(List.of("quarkus", "postgresql"), veille.getList(avis + "motifs.id"));
+            assertEquals(List.of("developpeur"), veille.getList(avis + "profils"), "le profil le range aussi");
+            assertEquals(List.of(), veille.getList("items.find { it.identifiant == '" + VALIDEE + "' }.motifs"));
+        }
     }
 
     /** Le sommaire suit les profils actifs puis leurs manifestes, fiches validées et avis comptés, rubriques vides comprises. */

@@ -9,6 +9,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import io.argos.api.MotifVeille;
 import io.argos.catalog.profil.GardeFou;
 import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.catalog.profil.Rubrique;
@@ -55,10 +56,17 @@ public final class UnionProfils {
      *
      * @param candidat    élément, identifié par sa clé comme un candidat des profils
      * @param abonnements abonnements {@code PERSONAL} qui l'ont retenu
+     * @param motifs      sujets et abonnements pour lesquels l'élément est retenu (SUJ-10)
      */
-    public record CandidatAbonnement<T>(Candidat<T> candidat, Set<UUID> abonnements) {
+    public record CandidatAbonnement<T>(Candidat<T> candidat, Set<UUID> abonnements, List<MotifVeille> motifs) {
         public CandidatAbonnement {
             abonnements = Set.copyOf(abonnements);
+            motifs = List.copyOf(motifs);
+        }
+
+        /** Candidat retenu par ces abonnements, sans motif détaillé. */
+        public CandidatAbonnement(Candidat<T> candidat, Set<UUID> abonnements) {
+            this(candidat, abonnements, List.of());
         }
     }
 
@@ -76,9 +84,11 @@ public final class UnionProfils {
      * @param gardeFous   textes des garde-fous des profils actifs qui rangent l'élément, à restituer avec lui
      * @param abonnements abonnements {@code PERSONAL} qui ont retenu l'élément, triés par leur forme textuelle ; vide s'il ne vient que
      *                    des profils
+     * @param motifs      sujets et abonnements pour lesquels l'élément est retenu, sans doublon (SUJ-10) ; vide s'il ne
+     *                    vient que des profils
      */
     public record Retenu<T>(String cle, T contenu, List<String> profils, List<RubriqueRetenue> rubriques,
-            List<String> gardeFous, List<UUID> abonnements) {
+            List<String> gardeFous, List<UUID> abonnements, List<MotifVeille> motifs) {
     }
 
     private UnionProfils() {
@@ -117,7 +127,7 @@ public final class UnionProfils {
             }
             if (!bloque && !profils.isEmpty()) {
                 retenus.add(new Retenu<>(candidat.cle(), candidat.contenu(), List.copyOf(profils), List.copyOf(rubriques),
-                        List.copyOf(gardeFous), List.of()));
+                        List.copyOf(gardeFous), List.of(), List.of()));
             }
         }
         return retenus;
@@ -143,10 +153,12 @@ public final class UnionProfils {
             List<CandidatAbonnement<T>> candidatsAbonnements) {
         Map<String, Candidat<T>> parCle = new LinkedHashMap<>();
         Map<String, Set<UUID>> abonnementsParCle = new LinkedHashMap<>();
+        Map<String, Set<MotifVeille>> motifsParCle = new LinkedHashMap<>();
         for (CandidatAbonnement<T> candidatAbonnement : candidatsAbonnements) {
             Candidat<T> candidat = candidatAbonnement.candidat();
             parCle.merge(candidat.cle(), candidat, UnionProfils::fusionner);
             abonnementsParCle.computeIfAbsent(candidat.cle(), cle -> new LinkedHashSet<>()).addAll(candidatAbonnement.abonnements());
+            motifsParCle.computeIfAbsent(candidat.cle(), cle -> new LinkedHashSet<>()).addAll(candidatAbonnement.motifs());
         }
         Map<String, Retenu<T>> retenus = new LinkedHashMap<>();
         for (Retenu<T> retenu : unir(actifs, candidatsProfils)) {
@@ -156,6 +168,7 @@ public final class UnionProfils {
             Candidat<T> candidat = entree.getValue();
             List<UUID> abonnements = abonnementsParCle.get(entree.getKey()).stream()
                     .sorted(Comparator.comparing(UUID::toString)).toList();
+            List<MotifVeille> motifs = List.copyOf(motifsParCle.get(entree.getKey()));
             Set<String> gardeFous = new LinkedHashSet<>();
             boolean bloque = false;
             for (ManifesteProfil profil : actifs) {
@@ -174,10 +187,10 @@ public final class UnionProfils {
                 retenus.remove(candidat.cle());
             } else if (parUnProfil != null) {
                 retenus.put(candidat.cle(), new Retenu<>(parUnProfil.cle(), parUnProfil.contenu(), parUnProfil.profils(),
-                        parUnProfil.rubriques(), parUnProfil.gardeFous(), abonnements));
+                        parUnProfil.rubriques(), parUnProfil.gardeFous(), abonnements, motifs));
             } else {
                 retenus.put(candidat.cle(), new Retenu<>(candidat.cle(), candidat.contenu(), List.of(), List.of(), List.copyOf(gardeFous),
-                        abonnements));
+                        abonnements, motifs));
             }
         }
         return List.copyOf(retenus.values());

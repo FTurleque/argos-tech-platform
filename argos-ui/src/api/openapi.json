@@ -867,6 +867,13 @@
           "mentionValidation" : {
             "type" : "string"
           },
+          "motifs" : {
+            "description" : "Sujets suivis et abonnements pour lesquels l'élément est restitué, une seule fois chacun (SUJ-10) ; vide si l'élément ne vient que des profils actifs. Le champ abonnements est conservé pour les clients installés.",
+            "items" : {
+              "$ref" : "#/components/schemas/MotifVeille"
+            },
+            "type" : "array"
+          },
           "profils" : {
             "items" : {
               "type" : "string"
@@ -1619,6 +1626,21 @@
           },
           "parDefaut" : {
             "type" : "boolean"
+          }
+        },
+        "type" : "object"
+      },
+      "MotifVeille" : {
+        "description" : "Sujet ou abonnement pour lequel un élément est restitué (SUJ-10)",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "libelle" : {
+            "type" : "string"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/TypeMotifVeille"
           }
         },
         "type" : "object"
@@ -3154,6 +3176,10 @@
         },
         "type" : "object"
       },
+      "TypeMotifVeille" : {
+        "enum" : [ "SUJET", "ABONNEMENT" ],
+        "type" : "string"
+      },
       "TypeRegle" : {
         "enum" : [ "NATURE", "MINISTERE", "NOR", "CODE", "MOT_CLE" ],
         "type" : "string"
@@ -3341,6 +3367,13 @@
           },
           "modifiedAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "motifs" : {
+            "description" : "Sujets suivis et abonnements pour lesquels le signal est restitué, une seule fois chacun (SUJ-10)",
+            "items" : {
+              "$ref" : "#/components/schemas/MotifVeille"
+            },
+            "type" : "array"
           },
           "severity" : {
             "type" : "string"

@@ -47,10 +47,11 @@ public class SubscriptionService {
 
     /**
      * Types de critères acceptés. {@code SEVERITY} porte la gravité minimale d'une règle d'alerte
-     * immédiate (ALR-01, changement {@code diffuser-alertes-et-digests}).
+     * immédiate (ALR-01, changement {@code diffuser-alertes-et-digests}) ; {@code SUJET} désigne un sujet du catalogue
+     * des sujets (ABO-10, changement {@code suivre-des-sujets}), vérifié par {@link SujetsConnus}.
      */
     public static final Set<String> FILTER_TYPES = Set.of("TECHNOLOGY", "PACKAGE", "VENDOR", "THEME", "DOMAIN",
-            "SOURCE", "PROJECT", "SEVERITY");
+            "SOURCE", "PROJECT", "SEVERITY", "SUJET");
 
     /** Valeurs acceptées pour un critère {@code SEVERITY}. */
     public static final Set<String> SEVERITIES = Set.of("LOW", "MODERATE", "MEDIUM", "HIGH", "CRITICAL");
@@ -66,6 +67,13 @@ public class SubscriptionService {
             Instant createdAt) {
     }
 
+    /**
+     * Résultat d'un suivi de sujet : l'abonnement personnel au sujet, et vrai s'il vient d'être créé, faux s'il existait
+     * (SUJ-03-S2).
+     */
+    public record Suivi(Subscription abonnement, boolean cree) {
+    }
+
     /** Issue d'une demande de retrait (ABO-06). */
     public enum LeaveOutcome { LEFT, MANDATORY, NOT_FOUND }
 
@@ -75,10 +83,88 @@ public class SubscriptionService {
     @Inject
     Jdbc jdbc;
 
-    /** Valide puis enregistre la demande ; lève {@link SubscriptionRejectedException} si un attribut manque. */
+    @Inject
+    SujetsConnus sujetsConnus;
+
+    /**
+     * Valide puis enregistre la demande ; lève {@link SubscriptionRejectedException} si un attribut manque, si un
+     * filtre {@code SUJET} désigne un sujet inconnu ou si le compte suit déjà ce sujet par un abonnement personnel
+     * (INV-2).
+     */
     @Transactional
     public Subscription create(SubscriptionRequest request, UUID accountId) {
         Validated validated = validate(request);
+        verifierSujets(validated.filters(), sujetsConnus);
+        Optional<String> sujet = sujetSeul(validated);
+        if (sujet.isEmpty()) {
+            return enregistrer(request, validated, accountId);
+        }
+        Suivi suivi = suivreSujet(request, accountId);
+        if (!suivi.cree()) {
+            throw new SubscriptionRejectedException("filters", "sujet déjà suivi : " + sujet.get());
+        }
+        return suivi.abonnement();
+    }
+
+    /**
+     * Suit un sujet : crée l'abonnement personnel dont l'unique filtre est {@code SUJET}, ou renvoie celui qui existe
+     * (SUJ-03-S2). Des suivis simultanés du même sujet par le même compte sont sérialisés par un verrou consultatif
+     * de la transaction, posé avant la lecture de l'existant : un seul crée l'abonnement (INV-2).
+     */
+    @Transactional
+    public Suivi suivreSujet(SubscriptionRequest request, UUID accountId) {
+        Validated validated = validate(request);
+        verifierSujets(validated.filters(), sujetsConnus);
+        String sujet = sujetSeul(validated).orElseThrow(() -> new SubscriptionRejectedException("filters",
+                "le suivi d'un sujet est un abonnement PERSONAL dont l'unique filtre est SUJET"));
+        Optional<Subscription> existant = abonnementAuSujetSousVerrou(request.ownerUserId(), sujet, accountId);
+        if (existant.isPresent()) {
+            return new Suivi(existant.get(), false);
+        }
+        return new Suivi(enregistrer(request, validated, accountId), true);
+    }
+
+    /** Sujet visé par une demande personnelle dont l'unique filtre est {@code SUJET} ; vide pour toute autre demande. */
+    private static Optional<String> sujetSeul(Validated validated) {
+        if (!PORTEE_PERSONNELLE.equals(validated.scope()) || validated.filters().size() != 1
+                || !FILTRE_SUJET.equals(validated.filters().get(0).type())) {
+            return Optional.empty();
+        }
+        return Optional.of(validated.filters().get(0).value());
+    }
+
+    /**
+     * Abonnement personnel existant du propriétaire à ce sujet, lu après avoir pris le verrou consultatif du couple
+     * propriétaire et sujet, tenu jusqu'à la fin de la transaction.
+     */
+    private Optional<Subscription> abonnementAuSujetSousVerrou(UUID proprietaire, String sujet, UUID accountId) {
+        Optional<UUID> existant = sousLeCompte(accountId, "lecture du suivi du sujet impossible", connexion -> {
+            Jdbc.lister(connexion, "SELECT pg_advisory_xact_lock(hashtext(?::text))",
+                    Jdbc.parametres(cleVerrouSuivi(proprietaire, sujet)), resultat -> 1);
+            return Jdbc.unique(connexion, """
+                    SELECT id FROM subscription WHERE scope = 'PERSONAL' AND owner_user_id = ?
+                      AND jsonb_array_length(filters) = 1 AND filters->0->>'type' = 'SUJET' AND filters->0->>'value' = ?
+                    ORDER BY created_at, id LIMIT 1
+                    """, Jdbc.parametres(proprietaire, sujet), resultat -> resultat.getObject(1, UUID.class));
+        });
+        return existant.flatMap(id -> find(id, accountId));
+    }
+
+    /** Clé du verrou consultatif du couple propriétaire et sujet, haché par {@code hashtext} côté base. */
+    static String cleVerrouSuivi(UUID proprietaire, String sujet) {
+        return "suivi_sujet:" + proprietaire + ":" + sujet;
+    }
+
+    /** Refuse un filtre {@code SUJET} dont le sujet n'est pas publié au catalogue (ABO-10-S2). */
+    static void verifierSujets(List<SubscriptionRequest.Filter> filtres, SujetsConnus catalogue) {
+        for (SubscriptionRequest.Filter filtre : filtres) {
+            if (FILTRE_SUJET.equals(filtre.type()) && !catalogue.connu(filtre.value())) {
+                throw new SubscriptionRejectedException("filters", "sujet inconnu : " + filtre.value());
+            }
+        }
+    }
+
+    private Subscription enregistrer(SubscriptionRequest request, Validated validated, UUID accountId) {
         UUID id = UUID.randomUUID();
         String sql = """
                 INSERT INTO subscription(id, scope, owner_workspace_id, owner_user_id, filters, channel, frequency,
@@ -270,9 +356,10 @@ public class SubscriptionService {
     private static final String PORTEE_EQUIPE = "TEAM";
     private static final String PORTEE_PERSONNELLE = "PERSONAL";
     private static final String FILTRE_GRAVITE = "SEVERITY";
+    private static final String FILTRE_SUJET = "SUJET";
     private static final String TYPE_UUID = "uuid";
 
-    private record Validated(String scope, List<SubscriptionRequest.Filter> filters, String channel, String frequency) {
+    record Validated(String scope, List<SubscriptionRequest.Filter> filters, String channel, String frequency) {
     }
 
     /** Contrôle des attributs obligatoires, dans l'ordre de la spec (ABO-02). */

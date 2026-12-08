@@ -14,6 +14,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
@@ -37,6 +38,7 @@ import io.argos.observabilite.ErreursImprevues;
 import io.argos.catalog.standard.ReferentielStandardsEnBase;
 import io.argos.catalog.standard.ReferentielStandardsEnBase.TechnologieSuivie;
 import io.argos.catalog.standard.StandardModifie;
+import io.argos.catalog.sujet.CatalogueSujets;
 import io.argos.inventory.InventoryQueries;
 import io.argos.releaseradar.CalendrierEndoflife;
 import io.argos.releaseradar.CalendrierSorties;
@@ -47,7 +49,8 @@ import io.argos.releaseradar.CyclesDeVie;
  * dans les inventaires, sans IA (ADR-0013).
  *
  * <ul>
- *   <li>{@link #actualiser} synchronise les produits suivis puis crée les impacts « dette de version »
+ *   <li>{@link #actualiser} synchronise les produits suivis (référentiels des espaces et fiches du catalogue des
+ *       sujets) puis crée les impacts « dette de version »
  *       (RAD-05) : composant d'un projet dont la version a atteint sa fin de support, avec la version
  *       standard de l'espace ;</li>
  *   <li>{@link #echeancesTouchant} donne les échéances des jours de rappel qui touchent au moins un projet
@@ -100,6 +103,9 @@ public class RadarProjets {
     ReferentielStandardsEnBase referentiel;
 
     @Inject
+    CatalogueSujets sujets;
+
+    @Inject
     CalendrierSorties calendrier;
 
     @Inject
@@ -122,10 +128,21 @@ public class RadarProjets {
         ErreursImprevues imprevues = new ErreursImprevues();
         // Synchronisation en échec : la dette se calcule sur le calendrier déjà connu.
         Map<String, String> produits = imprevues.isolerHorsTransaction(LOG, "synchronisation du calendrier",
-                () -> cycles.synchroniser(referentiel.produitsSuivis(), maintenant), Map.of());
+                () -> cycles.synchroniser(produitsASynchroniser(), maintenant), Map.of());
         Bilan bilan = new Bilan(produits, enregistrerDettes(aujourdhui, maintenant));
         imprevues.relancer();
         return bilan;
+    }
+
+    /**
+     * Produits à synchroniser : ceux que relient les référentiels des espaces et ceux que désignent les fiches du
+     * catalogue des sujets (PRF-15-S3), sans doublon. Leur fraîcheur rejoint celle des autres produits
+     * ({@link CyclesDeVie#etats}).
+     */
+    List<String> produitsASynchroniser() {
+        Set<String> produits = new TreeSet<>(referentiel.produitsSuivis());
+        produits.addAll(sujets.produitsCalendrier());
+        return List.copyOf(produits);
     }
 
     /**

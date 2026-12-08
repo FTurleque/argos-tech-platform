@@ -124,4 +124,29 @@ class CatalogueSujetsTest {
 
         assertEquals(List.of("python"), catalogue.publies().stream().map(FicheSujet::identifiant).toList());
     }
+
+    /** ABO-10, SUJ-08 : un sujet se résout par son identifiant ; un sujet retiré ou inconnu est absent. */
+    @Test
+    void unSujetSeResoutParSonIdentifiantSaufRetireOuInconnu() throws IOException {
+        CatalogueSujets catalogue = new CatalogueSujets(MAPPER, profils(), List.of("python", "kotlin"),
+                Optional.of(Set.of("kotlin")));
+
+        assertEquals("Python", catalogue.trouver("python").orElseThrow().libelle());
+        assertEquals(Optional.empty(), catalogue.trouver("kotlin"), "sujet retiré");
+        assertEquals(Optional.empty(), catalogue.trouver("inexistant"));
+        assertEquals(Optional.empty(), catalogue.trouver(null));
+    }
+
+    /** PRF-15-S3 : les produits du calendrier des sujets publiés, sans doublon, dans l'ordre alphabétique. */
+    @Test
+    void lesProduitsDuCalendrierDesSujetsPublies() throws IOException {
+        CatalogueSujets catalogue = new CatalogueSujets(MAPPER, profils(), List.of("openjdk", "python", "kotlin"),
+                Optional.of(Set.of("kotlin")));
+
+        List<String> produits = catalogue.produitsCalendrier();
+
+        assertTrue(produits.containsAll(List.of("eclipse-temurin", "openjdk-builds-from-oracle", "python")), produits.toString());
+        assertEquals(produits.stream().sorted().distinct().toList(), produits);
+        assertFalse(produits.contains("kotlin"), "sujet retiré : ses produits ne sont plus synchronisés");
+    }
 }

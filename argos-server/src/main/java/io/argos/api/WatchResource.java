@@ -45,9 +45,15 @@ public class WatchResource {
     public record WatchImpact(UUID impactId, UUID projectId, String projectName, MatchRules.Level level) {
     }
 
-    /** Élément de veille : un signal, les abonnements qui l'ont retenu et les impacts visibles. */
+    /**
+     * Élément de veille : un signal, les abonnements qui l'ont retenu, les motifs pour lesquels il est restitué (SUJ-10)
+     * et les impacts visibles.
+     */
     public record WatchItem(UUID signalId, String source, String externalId, String title, String severity,
-            Instant modifiedAt, Set<UUID> subscriptions, List<WatchImpact> impacts) {
+            Instant modifiedAt, Set<UUID> subscriptions,
+            @Schema(description = "Sujets suivis et abonnements pour lesquels le signal est restitué, une seule fois chacun"
+                    + " (SUJ-10)") List<MotifVeille> motifs,
+            List<WatchImpact> impacts) {
     }
 
     @Inject
@@ -87,7 +93,7 @@ public class WatchResource {
                 page.items().stream().map(SignalQueries.SignalView::id).toList(), caller.accountId(), scope);
         return page.convertir(signal -> new WatchItem(signal.id(), signal.source(), signal.externalId(), signal.title(),
                 signal.severity(), signal.modifiedAt(), retenus.retenusPar().get(signal.id()),
-                visibles.getOrDefault(signal.id(), List.of())));
+                retenus.motifs().getOrDefault(signal.id(), List.of()), visibles.getOrDefault(signal.id(), List.of())));
     }
 
     /** Impacts actifs visibles des signaux donnés, limités aux espaces dont l'appelant est membre. */

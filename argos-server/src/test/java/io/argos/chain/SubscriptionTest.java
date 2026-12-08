@@ -129,6 +129,19 @@ class SubscriptionTest {
                 .body("createdAt", notNullValue());
     }
 
+    /** ABO-10-S2 : un filtre SUJET désigne un sujet du catalogue ; un sujet inconnu est refusé par un 400 nommant le filtre. */
+    @Test
+    void abo10S2FiltreSujetAccepteSiLeSujetEstConnu() {
+        as("alice").body(personal("[{\"type\":\"SUJET\",\"value\":\"inexistant\"}]"))
+                .when().post("/api/v1/subscriptions")
+                .then().statusCode(400).body("attribut", equalTo("filters")).body("message", equalTo("sujet inconnu : inexistant"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+
+        as("alice").body(personal("[{\"type\":\"SUJET\",\"value\":\"python\"}]"))
+                .when().post("/api/v1/subscriptions")
+                .then().statusCode(201).body("filters[0].type", equalTo("SUJET")).body("filters[0].value", equalTo("python"));
+    }
+
     @Test
     void abo06SeulLAdministrateurDeLEspaceCreeUnAbonnementTeam() {
         membre("jules", espaceRh);
