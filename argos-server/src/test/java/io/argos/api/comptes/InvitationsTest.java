@@ -164,14 +164,18 @@ class InvitationsTest {
         String atelier = Api.creerEspace("alice", "Atelier plan");
         soixanteInvitations(atelier, "alice");
 
-        try (java.sql.Connection connexion = baseDeTest.connexionProprietaire();
-                java.sql.Statement instruction = connexion.createStatement()) {
-            instruction.execute("SET enable_seqscan = off");
+        try (java.sql.Connection connexion = baseDeTest.connexionProprietaire()) {
+            try (java.sql.Statement instruction = connexion.createStatement()) {
+                instruction.execute("SET enable_seqscan = off");
+            }
             StringBuilder plan = new StringBuilder();
-            try (java.sql.ResultSet lignes = instruction.executeQuery("EXPLAIN SELECT i.id FROM invitation i"
-                    + " WHERE i.espace_id = '" + atelier + "' ORDER BY i.cree_le, i.id LIMIT 50 OFFSET 0")) {
-                while (lignes.next()) {
-                    plan.append(lignes.getString(1)).append(' ');
+            try (java.sql.PreparedStatement requete = connexion.prepareStatement("EXPLAIN SELECT i.id FROM invitation i"
+                    + " WHERE i.espace_id = ?::uuid ORDER BY i.cree_le, i.id LIMIT 50 OFFSET 0")) {
+                requete.setString(1, atelier);
+                try (java.sql.ResultSet lignes = requete.executeQuery()) {
+                    while (lignes.next()) {
+                        plan.append(lignes.getString(1)).append(' ');
+                    }
                 }
             }
             assertTrue(plan.toString().contains("invitation_espace_idx"), plan.toString());

@@ -46,7 +46,7 @@ interface ErreurAppel {
   motif?: string
 }
 
-function entierPositif(valeur: unknown): number | null {
+function entierNaturel(valeur: unknown): number | null {
   return typeof valeur === 'number' && Number.isInteger(valeur) && valeur >= 0 ? valeur : null
 }
 
@@ -60,9 +60,9 @@ export function resumeInventaire(reponse: SyntheseInventaireProjetApi | null | u
     origine,
     dateSource: synthese.sourceDate ?? null,
     importeLe: synthese.importedAt ?? null,
-    ageJours: entierPositif(synthese.ageDays),
+    ageJours: entierNaturel(synthese.ageDays),
     obsolete: synthese.obsolete === true,
-    composants: entierPositif(synthese.componentCount) ?? 0,
+    composants: entierNaturel(synthese.componentCount) ?? 0,
   }
 }
 

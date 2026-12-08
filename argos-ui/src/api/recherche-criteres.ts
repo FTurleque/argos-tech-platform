@@ -1,6 +1,6 @@
 // Mise en forme des mots et filtres de la recherche de veille pour l'API (RCH-01, RCH-02, RCH-04).
-// Module pur, sans autre import que les statuts HTTP partagés : testé directement par `node --test`. Aucune règle métier ici
-// (arc42 §5.1) : la validation, les droits et la sémantique des filtres restent dans argos-server
+// Module pur, sans autre import que les statuts HTTP et la pagination partagés : testé directement par `node --test`.
+// Aucune règle métier ici (arc42 §5.1) : la validation, les droits et la sémantique des filtres restent dans argos-server
 // (`TraductionCriteres`, `RechercheVeille`).
 
 import {
