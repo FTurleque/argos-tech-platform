@@ -4350,7 +4350,7 @@
                 }
               }
             },
-            "description" : "Paramètre page ou size non entier, ou thème de plus de 200 caractères (DONNEE_INVALIDE)"
+            "description" : "Paramètre page ou size non entier, ou thème de plus de 40 caractères (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Non authentifié"

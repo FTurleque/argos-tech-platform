@@ -100,25 +100,29 @@ Source : porteur du projet, 2026-12-05 ; AFF-02 ; AFF-05. Statut : [EXIGENCE].
 - **THEN** aucun bouton n'est affiché
 
 ### Requirement: AFF-10 Navigation regroupée
-La navigation principale DOIT (MUST) présenter, dans cet ordre : « Ma veille », « Actualités » (sous-menu), « Suivre » (sous-menu : Découvrir quand la page existe, Abonnements, Recherche), « Inventaire », « Alertes » sur le client desktop, puis une icône de paramètres (sous-menu : Profil, Mise en page, Poste sur le client desktop, Intégrité pour un administrateur plateforme, À propos). Un sous-menu DOIT (MUST) s'ouvrir et se fermer au clic ou au clavier sur un bouton qui annonce son état (`aria-expanded`), se fermer par Échap en rendant le focus au bouton, et se fermer quand on choisit une entrée ou qu'on clique ailleurs. L'icône de paramètres DOIT (MUST) porter un nom accessible. L'entrée de premier niveau qui contient la page courante DOIT (MUST) en porter le repère. La navigation DOIT (MUST) être la même dans les quatre mises en page et rester utilisable sans défilement horizontal à 320 px.
-Source : porteur du projet, 2026-12-07, sur maquette ; AFF-02 ; AFF-05 ; ADR-0023 (Accepté). Statut : [EXIGENCE].
+La navigation principale DOIT (MUST) présenter dans cet ordre « Ma veille », « Actualités » et « Suivre » (sous-menus), « Inventaire », « Alertes » (desktop) et l'icône de paramètres (sous-menu). Un sous-menu DOIT (MUST) s'ouvrir par un bouton `aria-expanded`. L'entrée qui contient la page courante DOIT (MUST) porter un repère. La navigation DOIT (MUST) être identique dans les quatre mises en page.
+Source : porteur du projet, 2026-12-07 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
 
 #### Scenario: AFF-10-S1 Ordre et regroupement
 - **GIVEN** un utilisateur connecté sur le portail web, sans rôle d'administration
 - **WHEN** il affiche n'importe quelle page
 - **THEN** la navigation montre « Ma veille », « Actualités », « Suivre », « Inventaire » et l'icône de paramètres
+- **AND** l'icône de paramètres porte un nom accessible
 - **AND** ni « Alertes », ni « Poste », ni « Intégrité » n'y figurent
+- **AND** à 320 px de large, la navigation tient sans défilement horizontal dans les quatre mises en page
 
 #### Scenario: AFF-10-S2 Entrées conditionnelles
 - **GIVEN** un administrateur plateforme sur le client desktop
 - **WHEN** il ouvre le sous-menu des paramètres
 - **THEN** il y trouve Profil, Mise en page, Poste, Intégrité et À propos
+- **AND** « Suivre » contient Abonnements et Recherche, auxquels s'ajoute Découvrir quand sa page existe
 - **AND** « Alertes » est visible au premier niveau avec le nombre d'alertes ouvertes
 
 #### Scenario: AFF-10-S3 Clavier
 - **WHEN** l'utilisateur atteint « Suivre » par Tab et appuie sur Entrée
 - **THEN** le bouton annonce `aria-expanded="true"` et Tab parcourt les liens du sous-menu
 - **AND** Échap referme le sous-menu et rend le focus au bouton « Suivre »
+- **AND** le choix d'une entrée ou un clic ailleurs referme aussi le sous-menu
 
 #### Scenario: AFF-10-S4 Repère de page
 - **WHEN** l'utilisateur ouvre « Abonnements » depuis « Suivre »

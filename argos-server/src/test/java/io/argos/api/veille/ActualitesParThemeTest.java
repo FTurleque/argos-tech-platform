@@ -170,11 +170,21 @@ class ActualitesParThemeTest {
         Api.enTantQue("lina").queryParam("theme", " ").when().get(ACTUALITES).then().statusCode(200).body("total", equalTo(3));
     }
 
-    /** Un nom de thème trop long est refusé sans lecture en base. */
+    /** Un nom de thème de plus de 40 caractères est refusé sans lecture en base. */
     @Test
     void themeTropLongRefuse() {
-        Api.enTantQue("lina").queryParam("theme", "x".repeat(201)).when().get(ACTUALITES).then().statusCode(400)
+        Api.enTantQue("lina").queryParam("theme", "x".repeat(41)).when().get(ACTUALITES).then().statusCode(400)
                 .body("code", equalTo("DONNEE_INVALIDE"));
+    }
+
+    /** La borne est de 40 caractères, comptés sans les espaces de bord. */
+    @Test
+    void themeDeQuaranteCaracteresAccepte() {
+        troisArticles();
+        Api.enTantQue("lina").queryParam("theme", "x".repeat(40)).when().get(ACTUALITES).then().statusCode(200)
+                .body("total", equalTo(0));
+        Api.enTantQue("lina").queryParam("theme", " " + "x".repeat(40) + " ").when().get(ACTUALITES).then().statusCode(200)
+                .body("total", equalTo(0));
     }
 
     @Test
