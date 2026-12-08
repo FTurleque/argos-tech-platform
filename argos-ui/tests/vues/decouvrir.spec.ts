@@ -1,7 +1,7 @@
 // Page « Découvrir » (SUJ-02, SUJ-03, SUJ-04, SUJ-05, SUJ-07) : catalogue des sujets en vignettes, onglet de catégorie,
 // recherche, filtre « Suivis », pagination, bouton à trois états et son geste au survol et au clavier ; états de
 // chargement, vide et d'erreur ; mêmes informations dans les quatre mises en page.
-import { describe, expect, test } from 'vitest'
+import { describe, expect, test, vi } from 'vitest'
 import {
   appelsVers,
   attendre,
@@ -157,7 +157,7 @@ describe('DecouvrirView', () => {
 
     expect(texte(wrapper, '[data-champ="vide"]')).toContain('Aucun sujet ne correspond.')
     expect(wrapper.find('[data-sujet]').exists()).toBe(false)
-    expect(wrapper.find('[data-champ="synthese"]').exists()).toBe(false)
+    expect(texte(wrapper, '[data-champ="synthese"]')).toBe('')
   })
 
   test('erreur : le message du serveur s’affiche avec « Réessayer », qui relit la page', async () => {
@@ -322,6 +322,270 @@ describe('DecouvrirView, suivre et ne plus suivre', () => {
 
     expect(wrapper.find(vignette('python')).exists()).toBe(true)
     expect(appelsVers(appels, 'GET', CHEMIN)).toHaveLength(2)
+  })
+})
+
+describe('DecouvrirView, échecs du suivi', () => {
+  function tableEchec(statut: number, message: string, apres: unknown[] = [KOTLIN]): TableApi {
+    let lectures = 0
+    return {
+      [`GET ${CHEMIN}`]: () => page(lectures++ === 0 ? [KOTLIN] : apres),
+      [`POST ${CHEMIN}/kotlin/suivi`]: erreurApi(statut, message),
+    }
+  }
+
+  test('404 : un sujet retiré du catalogue est annoncé et la page est relue sans lui', async () => {
+    const appels = simulerApi(tableEchec(404, 'Sujet inconnu', []))
+    const { wrapper } = await monter('/decouvrir')
+
+    await cliquer(wrapper, `${vignette('kotlin')} button`)
+
+    expect(texte(wrapper, '[role="alert"]')).toBe('« Kotlin » n’existe plus dans le catalogue.')
+    expect(appelsVers(appels, 'GET', CHEMIN)).toHaveLength(2)
+    expect(wrapper.find(vignette('kotlin')).exists()).toBe(false)
+  })
+
+  test('403 : le refus du serveur s’affiche, la vignette garde son état et la page n’est pas relue', async () => {
+    const appels = simulerApi(tableEchec(403, 'Accès refusé.'))
+    const { wrapper } = await monter('/decouvrir')
+
+    await cliquer(wrapper, `${vignette('kotlin')} button`)
+
+    expect(texte(wrapper, '[role="alert"]')).toBe('Accès refusé.')
+    expect(wrapper.get(`${vignette('kotlin')} button`).attributes('data-etat')).toBe('NON_SUIVI')
+    expect(appelsVers(appels, 'GET', CHEMIN)).toHaveLength(1)
+  })
+
+  test('429 : le message du serveur s’affiche, la vignette garde son état et la page n’est pas relue', async () => {
+    const appels = simulerApi(tableEchec(429, 'Trop de demandes, réessayez dans une minute.'))
+    const { wrapper } = await monter('/decouvrir')
+
+    await cliquer(wrapper, `${vignette('kotlin')} button`)
+
+    expect(texte(wrapper, '[role="alert"]')).toBe('Trop de demandes, réessayez dans une minute.')
+    expect(wrapper.get(`${vignette('kotlin')} button`).attributes('data-etat')).toBe('NON_SUIVI')
+    expect(appelsVers(appels, 'GET', CHEMIN)).toHaveLength(1)
+  })
+
+  test.each([
+    [409, { ...KOTLIN, etatSuivi: 'INCLUS' }],
+    [404, null],
+  ])('focus : le bouton disparu après un %i cède le focus au message d’échec', async (statut, apres) => {
+    simulerApi(tableEchec(statut, 'Échec.', apres === null ? [] : [apres]))
+    const { wrapper } = await monter('/decouvrir')
+    ;(wrapper.get(`${vignette('kotlin')} button`).element as HTMLElement).focus()
+
+    await cliquer(wrapper, `${vignette('kotlin')} button`)
+
+    const alerte = wrapper.get('[role="alert"]').element
+    expect(document.activeElement).toBe(alerte)
+    expect(alerte.getAttribute('tabindex')).toBe('-1')
+  })
+
+  test('focus : un échec qui laisse le bouton en place ne déplace pas le focus', async () => {
+    simulerApi(tableEchec(503, 'Indisponible.'))
+    const { wrapper } = await monter('/decouvrir')
+    const bouton = wrapper.get(`${vignette('kotlin')} button`).element as HTMLElement
+    bouton.focus()
+
+    await cliquer(wrapper, `${vignette('kotlin')} button`)
+
+    expect(document.activeElement).toBe(wrapper.get(`${vignette('kotlin')} button`).element)
+  })
+})
+
+describe('DecouvrirView, focus après une relecture', () => {
+  test('« Effacer la recherche et les filtres » redonne le focus au champ de recherche', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([]) })
+    const { wrapper } = await monter('/decouvrir')
+    await wrapper.get('input[type="search"]').setValue('zzz')
+    await soumettre(wrapper, 'form[role="search"]')
+    ;(wrapper.get('[data-champ="vide"] button').element as HTMLElement).focus()
+
+    await cliquer(wrapper, '[data-champ="vide"] button')
+
+    expect(document.activeElement).toBe(wrapper.get('input[type="search"]').element)
+    expect(wrapper.get('input[type="search"]').element).toHaveProperty('value', '')
+  })
+
+  test('« Réessayer » qui aboutit redonne le focus au titre de la vue', async () => {
+    let echec = true
+    simulerApi({ [`GET ${CHEMIN}`]: () => (echec ? erreurApi(503, 'Catalogue indisponible.') : page([KOTLIN])) })
+    const { wrapper } = await monter('/decouvrir')
+    ;(wrapper.get('[role="alert"] button').element as HTMLElement).focus()
+    echec = false
+
+    await cliquer(wrapper, '[role="alert"] button')
+
+    const titre = wrapper.get('h1').element
+    expect(document.activeElement).toBe(titre)
+    expect(titre.getAttribute('tabindex')).toBe('-1')
+  })
+
+  test('« Réessayer » qui échoue de nouveau redonne le focus au message d’erreur', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: erreurApi(503, 'Catalogue indisponible.') })
+    const { wrapper } = await monter('/decouvrir')
+    ;(wrapper.get('[role="alert"] button').element as HTMLElement).focus()
+
+    await cliquer(wrapper, '[role="alert"] button')
+
+    const alerte = wrapper.get('[role="alert"]').element
+    expect(document.activeElement).toBe(alerte)
+    expect(alerte.getAttribute('tabindex')).toBe('-1')
+  })
+})
+
+describe('DecouvrirView, messages et résultats', () => {
+  const deuxPages: TableApi = {
+    [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('page=1') ? page([PYTHON], 14, 1) : page([KOTLIN], 14, 0)),
+    [`POST ${CHEMIN}/kotlin/suivi`]: { statut: 201, corps: { ...KOTLIN, etatSuivi: 'SUIVI' } },
+  }
+
+  test('changer de page efface l’annonce du dernier suivi', async () => {
+    simulerApi(deuxPages)
+    const { wrapper } = await monter('/decouvrir')
+    await cliquer(wrapper, `${vignette('kotlin')} button`)
+    expect(texte(wrapper, '[data-champ="annonce"]')).toBe('Vous suivez « Kotlin ».')
+
+    await cliquer(wrapper, '[data-page="suivante"]')
+
+    expect(texte(wrapper, '[data-champ="annonce"]')).toBe('')
+  })
+
+  test('changer de page efface le message d’échec du dernier suivi', async () => {
+    simulerApi({ ...deuxPages, [`POST ${CHEMIN}/kotlin/suivi`]: erreurApi(503, 'Abonnements indisponibles.') })
+    const { wrapper } = await monter('/decouvrir')
+    await cliquer(wrapper, `${vignette('kotlin')} button`)
+    expect(texte(wrapper, '[role="alert"]')).toBe('Abonnements indisponibles.')
+
+    await cliquer(wrapper, '[data-page="suivante"]')
+
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+  })
+
+  test('les résultats sont annoncés par des régions de statut toujours présentes dont le texte change', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('q=zzz') ? page([]) : page([KOTLIN, PYTHON])) })
+    const { wrapper } = await monter('/decouvrir')
+    const synthese = wrapper.get('[data-champ="synthese"]').element
+    const vide = wrapper.get('[data-champ="vide"]').element
+    expect(synthese.tagName).toBe('OUTPUT')
+    expect(vide.tagName).toBe('OUTPUT')
+    expect(synthese.textContent?.trim()).toBe('2 sujets')
+    expect(vide.textContent?.trim()).toBe('')
+
+    await wrapper.get('input[type="search"]').setValue('zzz')
+    await soumettre(wrapper, 'form[role="search"]')
+
+    expect(wrapper.get('[data-champ="synthese"]').element).toBe(synthese)
+    expect(wrapper.get('[data-champ="vide"]').element).toBe(vide)
+    expect(synthese.textContent?.trim()).toBe('')
+    expect(vide.textContent).toContain('Aucun sujet ne correspond.')
+  })
+
+  test('une lecture de page déjà partie n’écrase pas un suivi qui vient d’aboutir', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('page=1') ? page([KOTLIN], 14, 1) : page([KOTLIN], 14, 0)),
+      [`POST ${CHEMIN}/kotlin/suivi`]: { statut: 201, corps: { ...KOTLIN, etatSuivi: 'SUIVI' } },
+    })
+    const libererLecture = retenirReponse(`${CHEMIN}?categorie=developpement&page=1&size=12`)
+    const { wrapper } = await monter('/decouvrir')
+    const libererSuivi = retenirReponse(`${CHEMIN}/kotlin/suivi`)
+
+    await wrapper.get(`${vignette('kotlin')} button`).trigger('click')
+    await wrapper.get('[data-page="suivante"]').trigger('click')
+    await libererSuivi()
+    expect(wrapper.get(`${vignette('kotlin')} button`).attributes('data-etat')).toBe('SUIVI')
+    await libererLecture()
+
+    expect(wrapper.get(`${vignette('kotlin')} button`).attributes('data-etat')).toBe('SUIVI')
+    expect(texte(wrapper, '[data-champ="position-sujets"]')).toBe('Page 2 sur 2')
+  })
+
+  test('après « Ne plus suivre », le nombre de personnes qui suivent, devenu inexact, n’est plus affiché', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([PYTHON]), [`DELETE ${CHEMIN}/python/suivi`]: { statut: 204 } })
+    const { wrapper } = await monter('/decouvrir')
+    expect(wrapper.find(`${vignette('python')} [data-champ="suiveurs"]`).exists()).toBe(true)
+
+    await cliquer(wrapper, `${vignette('python')} button`)
+
+    expect(wrapper.get(`${vignette('python')} button`).attributes('data-etat')).toBe('NON_SUIVI')
+    expect(wrapper.find(`${vignette('python')} [data-champ="suiveurs"]`).exists()).toBe(false)
+  })
+})
+
+describe('DecouvrirView, onglets et panneau', () => {
+  test('chaque onglet désigne un panneau qui contient la recherche, la liste et la pagination', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([KOTLIN, PYTHON], 14) })
+    const { wrapper } = await monter('/decouvrir')
+
+    for (const onglet of wrapper.findAll('[role="tab"]')) {
+      const panneau = wrapper.get(`#${onglet.attributes('aria-controls')}`)
+      expect(panneau.attributes('role')).toBe('tabpanel')
+      expect(panneau.find('form[role="search"]').exists()).toBe(true)
+      expect(panneau.find('[data-liste-sujets]').exists()).toBe(true)
+      expect(panneau.find('nav[aria-label="Pagination des sujets"]').exists()).toBe(true)
+    }
+    const selectionne = wrapper.get('[role="tab"][aria-selected="true"]')
+    expect(wrapper.get('[role="tabpanel"]').attributes('aria-labelledby')).toBe(selectionne.attributes('id'))
+  })
+})
+
+describe('DecouvrirView, lectures concurrentes', () => {
+  test('une lecture tardive, abandonnée au profit d’une plus récente, n’écrase pas la liste', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('q=jvm') ? page([KOTLIN]) : page([PYTHON])) })
+    const libererPremiere = retenirReponse(`${CHEMIN}?categorie=developpement&page=0&size=12`)
+    const { wrapper } = await monter('/decouvrir')
+
+    await wrapper.get('input[type="search"]').setValue('jvm')
+    await soumettre(wrapper, 'form[role="search"]')
+    expect(textes(wrapper, '[data-sujet] h2')).toEqual(['Kotlin'])
+    await libererPremiere()
+
+    expect(textes(wrapper, '[data-sujet] h2')).toEqual(['Kotlin'])
+    expect(wrapper.find('[data-champ="chargement"]').exists()).toBe(false)
+  })
+
+  test('une page vide au-delà de la dernière est remplacée par la dernière page existante', async () => {
+    let premiereLue = false
+    const appels = simulerApi({
+      [`GET ${CHEMIN}`]: (appel) => {
+        if (appel.chemin.includes('page=1')) return page([], 12, 1)
+        const reponse = premiereLue ? page([KOTLIN], 12, 0) : page([PYTHON], 14, 0)
+        premiereLue = true
+        return reponse
+      },
+    })
+    const { wrapper } = await monter('/decouvrir')
+
+    await cliquer(wrapper, '[data-page="suivante"]')
+
+    expect(appelsVers(appels, 'GET', CHEMIN).map((appel) => appel.chemin)).toEqual([
+      `${CHEMIN}?categorie=developpement&page=0&size=12`,
+      `${CHEMIN}?categorie=developpement&page=1&size=12`,
+      `${CHEMIN}?categorie=developpement&page=0&size=12`,
+    ])
+    expect(textes(wrapper, '[data-sujet] h2')).toEqual(['Kotlin'])
+    expect(texte(wrapper, '[data-champ="synthese"]')).toBe('12 sujets')
+  })
+
+  test('démonter la vue pendant la lecture abandonne l’appel en cours', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([KOTLIN]) })
+    const liberer = retenirReponse(`${CHEMIN}?categorie=developpement&page=0&size=12`)
+    const signaux: Array<AbortSignal | null | undefined> = []
+    const retenant = globalThis.fetch
+    vi.stubGlobal('fetch', (adresse: string, init?: RequestInit) => {
+      if (String(adresse).includes(CHEMIN)) signaux.push(init?.signal)
+      return retenant(adresse, init)
+    })
+    const { wrapper } = await monter('/decouvrir')
+    expect(signaux.length).toBeGreaterThan(0)
+    expect(signaux.every((signal) => signal?.aborted === false)).toBe(true)
+
+    wrapper.unmount()
+    expect(signaux.every((signal) => signal?.aborted === true)).toBe(true)
+    await liberer()
+
+    expect(document.body.querySelector('[data-sujet]')).toBeNull()
   })
 })
 
