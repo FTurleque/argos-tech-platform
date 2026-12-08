@@ -1,11 +1,11 @@
 package io.argos.catalog.sujet;
 
 import java.text.Normalizer;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 import java.util.regex.Pattern;
+
+import io.argos.catalog.LectureCatalogue;
 
 /**
  * Règle qui choisit, parmi les publications d'une source partagée, celles que retient un sujet (SUJ-09, D5).
@@ -27,11 +27,11 @@ public record RegleSelection(List<String> rubriquesSource, List<String> termesIn
     private static final Pattern DIACRITIQUES = Pattern.compile("\\p{M}+");
 
     public RegleSelection {
-        rubriquesSource = copie(rubriquesSource);
-        termesInclus = copie(termesInclus);
-        termesExclus = copie(termesExclus);
-        exemplesPertinents = copie(exemplesPertinents);
-        exemplesHorsSujet = copie(exemplesHorsSujet);
+        rubriquesSource = LectureCatalogue.copie(rubriquesSource);
+        termesInclus = LectureCatalogue.copie(termesInclus);
+        termesExclus = LectureCatalogue.copie(termesExclus);
+        exemplesPertinents = LectureCatalogue.copie(exemplesPertinents);
+        exemplesHorsSujet = LectureCatalogue.copie(exemplesHorsSujet);
     }
 
     /**
@@ -64,10 +64,5 @@ public record RegleSelection(List<String> rubriquesSource, List<String> termesIn
     static String normaliser(String texte) {
         String decompose = Normalizer.normalize(texte == null ? "" : texte, Normalizer.Form.NFD);
         return DIACRITIQUES.matcher(decompose).replaceAll("").toLowerCase(Locale.ROOT).strip();
-    }
-
-    private static <T> List<T> copie(List<T> valeurs) {
-        // List.copyOf refuse les éléments null : le validateur doit pouvoir les signaler.
-        return valeurs == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(valeurs));
     }
 }

@@ -1,8 +1,8 @@
 package io.argos.catalog.sujet;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
+
+import io.argos.catalog.LectureCatalogue;
 
 /**
  * Critères qu'un sujet déplie à la restitution (SUJ-01, ABO-10).
@@ -19,14 +19,9 @@ public record CriteresSujet(List<String> technologies, List<String> paquets, Lis
         List<String> produitsCalendrier) {
 
     public CriteresSujet {
-        technologies = copie(technologies);
-        paquets = copie(paquets);
-        sources = copie(sources);
-        produitsCalendrier = copie(produitsCalendrier);
-    }
-
-    private static List<String> copie(List<String> valeurs) {
-        // List.copyOf refuse les éléments null : le validateur doit pouvoir les signaler.
-        return valeurs == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(valeurs));
+        technologies = LectureCatalogue.copie(technologies);
+        paquets = LectureCatalogue.copie(paquets);
+        sources = LectureCatalogue.copie(sources);
+        produitsCalendrier = LectureCatalogue.copie(produitsCalendrier);
     }
 }

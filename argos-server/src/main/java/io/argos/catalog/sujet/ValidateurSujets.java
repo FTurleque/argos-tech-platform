@@ -78,8 +78,9 @@ public final class ValidateurSujets {
         if (!identifiantValide(fiche.categorie())) {
             ajouter(erreurs, fiche, "categorie", "absente ou mal formée : " + fiche.categorie());
         }
-        exigerConnu(erreurs, fiche, "profil", fiche.profil(), profilsConnus, "absent du catalogue des profils");
-        exigerConnu(erreurs, fiche, "icone", fiche.icone(), iconesConnues, "absente du jeu d'icônes");
+        exigerConnu(erreurs, fiche,
+                new Reference("profil", fiche.profil(), profilsConnus, "absent du catalogue des profils"));
+        exigerConnu(erreurs, fiche, new Reference("icone", fiche.icone(), iconesConnues, "absente du jeu d'icônes"));
     }
 
     /** Au moins un critère, chaque valeur lisible. */
@@ -211,12 +212,22 @@ public final class ValidateurSujets {
         }
     }
 
-    private static void exigerConnu(List<String> erreurs, FicheSujet fiche, String champ, String valeur,
-            Set<String> connues, String motif) {
-        if (estVide(valeur)) {
-            ajouter(erreurs, fiche, champ, "absent");
-        } else if (!connues.contains(valeur)) {
-            ajouter(erreurs, fiche, champ, valeur + " " + motif);
+    /**
+     * Champ de la fiche qui désigne un élément d'un autre catalogue.
+     *
+     * @param champ   nom du champ dans la fiche
+     * @param valeur  identifiant désigné
+     * @param connues identifiants que l'autre catalogue publie
+     * @param motif   fin du message quand l'identifiant n'y figure pas
+     */
+    private record Reference(String champ, String valeur, Set<String> connues, String motif) {
+    }
+
+    private static void exigerConnu(List<String> erreurs, FicheSujet fiche, Reference reference) {
+        if (estVide(reference.valeur())) {
+            ajouter(erreurs, fiche, reference.champ(), "absent");
+        } else if (!reference.connues().contains(reference.valeur())) {
+            ajouter(erreurs, fiche, reference.champ(), reference.valeur() + " " + reference.motif());
         }
     }
 

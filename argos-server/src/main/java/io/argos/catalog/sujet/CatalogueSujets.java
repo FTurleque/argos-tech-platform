@@ -1,7 +1,7 @@
 package io.argos.catalog.sujet;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.InputStream;
 import java.text.Collator;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -21,6 +21,7 @@ import io.quarkus.runtime.Startup;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.catalog.LectureCatalogue;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.catalog.profil.ManifesteProfil;
 
@@ -112,19 +113,17 @@ public class CatalogueSujets {
 
     static List<FicheSujet> lire(ObjectMapper mapper, List<String> identifiants) {
         List<FicheSujet> fiches = new ArrayList<>();
-        ClassLoader chargeur = Thread.currentThread().getContextClassLoader();
         for (String identifiant : identifiants) {
             String ressource = DOSSIER + identifiant + ".json";
-            try (InputStream flux = chargeur.getResourceAsStream(ressource)) {
-                if (flux == null) {
-                    throw new FicheInvalideException(List.of(ressource + " : ressource absente"));
-                }
-                FicheSujet fiche = mapper.readValue(flux, FicheSujet.class);
+            try {
+                FicheSujet fiche = LectureCatalogue.ressource(mapper, ressource, FicheSujet.class);
                 if (!identifiant.equals(fiche.identifiant())) {
                     throw new FicheInvalideException(List.of(ressource + " : champ « identifiant » : "
                             + fiche.identifiant() + " diffère du nom du fichier"));
                 }
                 fiches.add(fiche);
+            } catch (FileNotFoundException absente) {
+                throw new FicheInvalideException(List.of(ressource + " : ressource absente"));
             } catch (IOException erreur) {
                 throw new FicheInvalideException(List.of(ressource + " : lecture impossible : " + erreur.getMessage()),
                         erreur);

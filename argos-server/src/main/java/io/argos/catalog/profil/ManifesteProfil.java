@@ -1,9 +1,9 @@
 package io.argos.catalog.profil;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+
+import io.argos.catalog.LectureCatalogue;
 
 /**
  * Manifeste d'un profil de veille : pack déclaratif publié au catalogue
@@ -45,13 +45,13 @@ public record ManifesteProfil(
     public static final int FORMAT_COURANT = 1;
 
     public ManifesteProfil {
-        categoriesSources = copie(categoriesSources);
-        connecteurs = copie(connecteurs);
-        rubriques = copie(rubriques);
-        typesObjetsSuivis = copie(typesObjetsSuivis);
-        strategies = copie(strategies);
-        gardeFous = copie(gardeFous);
-        listes = copie(listes);
+        categoriesSources = LectureCatalogue.copie(categoriesSources);
+        connecteurs = LectureCatalogue.copie(connecteurs);
+        rubriques = LectureCatalogue.copie(rubriques);
+        typesObjetsSuivis = LectureCatalogue.copie(typesObjetsSuivis);
+        strategies = LectureCatalogue.copie(strategies);
+        gardeFous = LectureCatalogue.copie(gardeFous);
+        listes = LectureCatalogue.copie(listes);
     }
 
     /** Manifeste sans liste de valeurs suivies. */
@@ -81,10 +81,5 @@ public record ManifesteProfil(
      */
     public boolean diffusable(boolean valideParUnExpert) {
         return valideParUnExpert || !impose(TypeGardeFou.VALIDATION_HUMAINE);
-    }
-
-    private static <T> List<T> copie(List<T> valeurs) {
-        // List.copyOf refuse les éléments null : le validateur doit pouvoir les signaler.
-        return valeurs == null ? List.of() : Collections.unmodifiableList(new ArrayList<>(valeurs));
     }
 }

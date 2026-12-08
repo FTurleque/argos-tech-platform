@@ -221,6 +221,13 @@ class CompositionVeille {
      * validée ni visible entre le tri et la lecture est retirée de la page.
      */
     private List<ElementVue> completer(List<ElementVue> elements, Abonnes abonnes, Caller caller) {
+        Lectures lectures = lire(elements, abonnes, caller);
+        return elements.stream().map(element -> completerElement(element, lectures, caller))
+                .flatMap(Optional::stream).toList();
+    }
+
+    /** Contenus lus en une fois pour tous les éléments de la page. */
+    private Lectures lire(List<ElementVue> elements, Abonnes abonnes, Caller caller) {
         List<UUID> avis = elements.stream().filter(CompositionVeille::estAvis).map(ElementVue::id).toList();
         Map<UUID, SignalQueries.SignalView> lus = new LinkedHashMap<>(abonnes.signaux());
         lus.putAll(signaux.findAll(avis.stream().filter(id -> !lus.containsKey(id)).toList(), SignalQueries.Resume.OMIS));
@@ -230,21 +237,35 @@ class CompositionVeille {
                 elements.stream().filter(CompositionVeille::estFiche).map(ElementVue::id).toList());
         Map<String, String> extraits = fiches.extraitsDesTextes(
                 fichesLues.values().stream().map(FichesReglementaires.Fiche::referenceOfficielle).toList());
-        List<ElementVue> completes = new ArrayList<>();
-        for (ElementVue element : elements) {
-            if (estAvis(element)) {
-                SignalQueries.SignalView signal = lus.get(element.id());
-                completes.add(completerAvis(element, signal, textesReduits.getOrDefault(element.id(), ""),
-                        impactsParAvis.getOrDefault(element.id(), List.of())));
-            } else if (estEcheance(element)) {
-                completes.add(element);
-            } else {
-                ficheVisible(fichesLues.get(element.id()), caller)
-                        .map(fiche -> completerFiche(element, fiche, extraits.get(fiche.referenceOfficielle())))
-                        .ifPresent(completes::add);
-            }
+        return new Lectures(lus, textesReduits, impactsParAvis, fichesLues, extraits);
+    }
+
+    /** Élément complété avec ce qui a été lu ; vide pour une fiche qui n'est plus visible de l'appelant. */
+    private Optional<ElementVue> completerElement(ElementVue element, Lectures lectures, Caller caller) {
+        if (estAvis(element)) {
+            return Optional.of(completerAvis(element, lectures.signaux().get(element.id()),
+                    lectures.textesReduits().getOrDefault(element.id(), ""),
+                    lectures.impactsParAvis().getOrDefault(element.id(), List.of())));
         }
-        return completes;
+        if (estEcheance(element)) {
+            return Optional.of(element);
+        }
+        return ficheVisible(lectures.fichesLues().get(element.id()), caller)
+                .map(fiche -> completerFiche(element, fiche, lectures.extraits().get(fiche.referenceOfficielle())));
+    }
+
+    /**
+     * Ce que la page lit pour se compléter.
+     *
+     * @param signaux        signaux des avis, sans résumé
+     * @param textesReduits  débuts des textes des avis, par avis
+     * @param impactsParAvis impacts actifs des avis dans les espaces de l'appelant
+     * @param fichesLues     fiches réglementaires désignées par la page
+     * @param extraits       extraits des textes officiels, par référence officielle
+     */
+    private record Lectures(Map<UUID, SignalQueries.SignalView> signaux, Map<UUID, String> textesReduits,
+            Map<UUID, List<ImpactQueries.ImpactView>> impactsParAvis, Map<UUID, FichesReglementaires.Fiche> fichesLues,
+            Map<String, String> extraits) {
     }
 
     /** Fiche lue, si elle l'est encore et appartient à un espace dont l'appelant est membre. */

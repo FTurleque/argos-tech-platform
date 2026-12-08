@@ -9,6 +9,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 
@@ -105,19 +106,25 @@ class EcheancesDesSujets {
         Map<String, SujetSuivi> suivis = new LinkedHashMap<>();
         for (SubscriptionService.Subscription abonnement : abonnements) {
             boolean personnel = PORTEE_PERSONNELLE.equals(abonnement.scope()) && compteId.equals(abonnement.ownerUserId());
-            for (SubscriptionRequest.Filter filtre : abonnement.filters()) {
-                if (FILTRE_SUJET.equals(filtre.type())) {
-                    sujets.trouver(filtre.value()).ifPresent(fiche -> {
-                        SujetSuivi suivi = suivis.computeIfAbsent(fiche.identifiant(),
-                                identifiant -> new SujetSuivi(fiche, new LinkedHashSet<>()));
-                        if (personnel) {
-                            suivi.abonnementsPersonnels().add(abonnement.id());
-                        }
-                    });
-                }
-            }
+            valeursSujet(abonnement).stream().map(sujets::trouver).flatMap(Optional::stream)
+                    .forEach(fiche -> suivre(suivis, fiche, personnel ? abonnement.id() : null));
         }
         return suivis;
+    }
+
+    /** Valeurs des filtres {@code SUJET} d'un abonnement. */
+    private static List<String> valeursSujet(SubscriptionService.Subscription abonnement) {
+        return abonnement.filters().stream().filter(filtre -> FILTRE_SUJET.equals(filtre.type()))
+                .map(SubscriptionRequest.Filter::value).toList();
+    }
+
+    /** Note le sujet comme suivi ; l'abonnement n'est retenu que s'il est personnel (absent sinon). */
+    private static void suivre(Map<String, SujetSuivi> suivis, FicheSujet fiche, UUID abonnementPersonnel) {
+        SujetSuivi suivi = suivis.computeIfAbsent(fiche.identifiant(),
+                identifiant -> new SujetSuivi(fiche, new LinkedHashSet<>()));
+        if (abonnementPersonnel != null) {
+            suivi.abonnementsPersonnels().add(abonnementPersonnel);
+        }
     }
 
     /** Candidat d'une échéance, rattaché aux seuls sujets suivis dont la fiche contient son produit (SUJ-11). */

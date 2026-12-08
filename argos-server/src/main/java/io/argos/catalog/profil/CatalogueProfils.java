@@ -1,7 +1,7 @@
 package io.argos.catalog.profil;
 
+import java.io.FileNotFoundException;
 import java.io.IOException;
-import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -15,6 +15,8 @@ import jakarta.inject.Inject;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+
+import io.argos.catalog.LectureCatalogue;
 
 /**
  * Catalogue des profils de veille (ADR-0024 point 1, exigences PRF-03 et PRF-04).
@@ -80,19 +82,17 @@ public class CatalogueProfils {
 
     static List<ManifesteProfil> lire(ObjectMapper mapper, List<String> identifiants) {
         List<ManifesteProfil> manifestes = new ArrayList<>();
-        ClassLoader chargeur = Thread.currentThread().getContextClassLoader();
         for (String identifiant : identifiants) {
             String ressource = DOSSIER + identifiant + ".json";
-            try (InputStream flux = chargeur.getResourceAsStream(ressource)) {
-                if (flux == null) {
-                    throw new ManifesteInvalideException(identifiant, List.of("ressource absente : " + ressource));
-                }
-                ManifesteProfil manifeste = mapper.readValue(flux, ManifesteProfil.class);
+            try {
+                ManifesteProfil manifeste = LectureCatalogue.ressource(mapper, ressource, ManifesteProfil.class);
                 if (!identifiant.equals(manifeste.identifiant())) {
                     throw new ManifesteInvalideException(identifiant,
                             List.of("l'identifiant du manifeste (" + manifeste.identifiant() + ") diffère du nom du fichier"));
                 }
                 manifestes.add(manifeste);
+            } catch (FileNotFoundException absente) {
+                throw new ManifesteInvalideException(identifiant, List.of("ressource absente : " + ressource));
             } catch (IOException erreur) {
                 throw new ManifesteInvalideException(identifiant, List.of("lecture impossible : " + erreur.getMessage()), erreur);
             }

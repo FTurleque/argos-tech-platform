@@ -86,7 +86,7 @@ public class SuiviDesSujets {
         Etats etats = etats(caller);
         Map<String, StatistiquesSujets.Statistique> indicateurs = statistiques.lire(caller.accountId());
         List<SujetVue> retenus = catalogue.rechercher(categorie, texte).stream()
-                .map(fiche -> vue(fiche, etats.de(fiche.identifiant()), indicateurs.get(fiche.identifiant())))
+                .map(fiche -> vue(fiche, etats.etatDe(fiche.identifiant()), indicateurs.get(fiche.identifiant())))
                 .filter(sujet -> !suivisSeulement || sujet.etatSuivi() != EtatSuivi.NON_SUIVI)
                 .toList();
         return Page.extraire(retenus, pagination);
@@ -101,7 +101,7 @@ public class SuiviDesSujets {
      */
     public Suivi suivre(Caller caller, String identifiant) {
         FicheSujet fiche = catalogue.trouver(identifiant).orElseThrow(NotFoundException::new);
-        if (etats(caller).de(identifiant) == EtatSuivi.INCLUS) {
+        if (etats(caller).etatDe(identifiant) == EtatSuivi.INCLUS) {
             throw new SujetInclus(identifiant);
         }
         SubscriptionService.Suivi suivi = subscriptions.suivreSujet(new SubscriptionRequest(PORTEE_PERSONNELLE, null,
@@ -177,7 +177,7 @@ public class SuiviDesSujets {
     /** Sujets suivis personnellement et sujets inclus par l'équipe ; l'inclusion l'emporte (SUJ-05). */
     private record Etats(Set<String> suivis, Set<String> inclus) {
 
-        EtatSuivi de(String identifiant) {
+        EtatSuivi etatDe(String identifiant) {
             if (inclus.contains(identifiant)) {
                 return EtatSuivi.INCLUS;
             }
