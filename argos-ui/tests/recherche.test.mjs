@@ -184,7 +184,12 @@ test('les appels de recherche passent par le point d’appel commun du client RE
 
 test('écran de recherche : routes, lien de navigation, aucun v-html, liens sources filtrés, annonces', () => {
   assert.deepEqual(route('recherche'), { path: '/recherche', name: 'recherche', composant: 'RechercheView', publique: false })
-  assert.deepEqual(route('vue-recherche'), { path: '/recherche/vues/:id', name: 'vue-recherche', composant: 'RechercheView', publique: false })
+  assert.deepEqual(route('vue-recherche'), {
+    path: '/recherche/vues/:id',
+    name: 'vue-recherche',
+    composant: 'RechercheView',
+    publique: false,
+  })
   for (const desktop of [false, true]) assert.ok(adressesDeNavigation(desktop).includes('/recherche'), `desktop=${desktop}`)
   const vue = source('../src/views/RechercheView.vue')
   assert.doesNotMatch(vue, /v-html/)
