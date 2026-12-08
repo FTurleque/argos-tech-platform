@@ -87,4 +87,4 @@ complète — nouvelle capacité, nouveau connecteur externe avec authentificati
 |---|---|---|---|
 | Q-1 | Conditions de réutilisation du ROME et de l'API Marché du travail (licence, mentions) : à confirmer sur francetravail.io lors de la demande d'accès | non : tâche 1.1 | exploitant |
 | Q-2 | Niveaux territoriaux réellement servis par l'API (département, région, bassin d'emploi) : à vérifier contre la documentation | non : tâche 1.2 | exploitant |
-| Q-3 | « Uniquement dans l'application » exclut-il aussi les notifications du poste émises par le client desktop ? Interprété comme oui (EMP-08) | non | porteur du projet |
+| Q-3 | « Uniquement dans l'application » exclut-il aussi les notifications du poste émises par le client desktop ? Interprété comme oui (EMP-08) | répondue le 2026-12-08 : oui, aucune notification du poste (EMP-08) | porteur du projet |

@@ -79,5 +79,5 @@ complète — nouveau connecteur externe soumis à une limite de débit stricte,
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | Titres de presse musicale de départ : liste proposée parmi les médias qui publient un flux RSS, à valider avant activation | non : tâche 3.1 | porteur du projet |
+| Q-1 | Titres de presse musicale de départ : liste proposée parmi les médias qui publient un flux RSS, à valider avant activation | répondue le 2026-12-08 : liste proposée au porteur, à valider avant activation (tâche 3.1) | porteur du projet |
 | Q-2 | Adresse de contact à placer dans le User-Agent MusicBrainz | non : tâche 1.1 | exploitant |

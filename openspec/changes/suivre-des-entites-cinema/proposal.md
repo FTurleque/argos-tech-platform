@@ -95,6 +95,6 @@ complète — nouvelle capacité, nouveau connecteur externe soumis à condition
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | Titres de presse de départ : liste proposée parmi les médias cinéma qui publient un flux RSS, à valider avant activation | non : tâche 4.1 | porteur du projet |
-| Q-2 | Liens de bandes-annonces fournis par TMDB : restitués comme simple lien ou écartés | non : tâche 3.5 | porteur du projet |
+| Q-1 | Titres de presse de départ : liste proposée parmi les médias cinéma qui publient un flux RSS, à valider avant activation | répondue le 2026-12-08 : liste proposée au porteur, à valider avant activation (tâche 4.1) | porteur du projet |
+| Q-2 | Liens de bandes-annonces fournis par TMDB : restitués comme simple lien ou écartés | répondue le 2026-12-08 : simple lien externe (tâche 3.5) | porteur du projet |
 | Q-3 | La page « Actualités » (PRF-20) se présente par thèmes : comment paraissent dans l'interface les rubriques « Actualités », « Sorties » et « Disponibilités » du profil `culture` (sections du thème « Cinéma et séries », ou autre présentation) ? | répondue le 2026-12-08 : trois sections du thème « Cinéma et séries » | porteur du projet |
