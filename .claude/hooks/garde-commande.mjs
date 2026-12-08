@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 // Hook PreToolUse des outils de commande : refuse ou soumet à confirmation les commandes qui détruisent des données du
-// poste, contournent un contrôle ou publient. Garde-fou contre les erreurs, pas une frontière de sécurité.
+// poste, contournent un contrôle, publient ou changent la branche de la copie principale du dépôt. Garde-fou contre les
+// erreurs, pas une frontière de sécurité.
 // Ne renvoie jamais « allow » et ne réécrit jamais la commande.
 
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { decider, lireEntreeHook } from '../lib/depot.mjs';
+import { copiePrincipale, decider, lireEntreeHook } from '../lib/depot.mjs';
 
 const REGLES = [
   { decision: 'deny', motif: /\bdocker(\s+|-)compose\b.*\bdown\b.*(\s-[a-z]*v[a-z]*\b|\s--volumes\b)/,
@@ -58,17 +59,71 @@ function neutraliser(...arguments_) {
   return /\s/.test(zones.contenu) ? ' "…" ' : zones.contenu;
 }
 
+/** Sous-commandes avec leurs options globales de Git : les lignes continuées sont recollées, les données neutralisées. */
+function partiesBrutes(commande) {
+  return commande
+    .replace(/[\\`]\r?\n/g, ' ')
+    .replace(ZONES, neutraliser)
+    .split(/&&|\|\||[;|\n]/)
+    .map((partie) => partie.trim().replace(/^(rtk\s+(proxy\s+)?)/, ''))
+    .filter(Boolean);
+}
+
 /**
  * Sépare les sous-commandes. Les lignes continuées sont recollées ; les heredocs, commentaires et chaînes à plusieurs
  * mots sont des données ; les options globales de Git (« -C dossier ») sont retirées.
  */
 export function sousCommandes(commande) {
-  return commande
-    .replace(/[\\`]\r?\n/g, ' ')
-    .replace(ZONES, neutraliser)
-    .split(/&&|\|\||[;|\n]/)
-    .map((partie) => partie.trim().replace(/^(rtk\s+(proxy\s+)?)/, '').replace(OPTIONS_GLOBALES_GIT, 'git'))
-    .filter(Boolean);
+  return partiesBrutes(commande).map((partie) => partie.replace(OPTIONS_GLOBALES_GIT, 'git'));
+}
+
+const OPTIONS_QUI_CREENT_OU_DETACHENT = new Set(['-b', '-B', '-c', '-C', '-d', '-f', '--detach', '--orphan', '--force']);
+
+/**
+ * Vrai pour « git checkout » ou « git switch » qui quitte `main` : branche créée, HEAD détaché ou autre branche visée.
+ * Revenir sur `main` et restaurer des fichiers (« -- ») restent permis.
+ */
+export function quitteMain(partie) {
+  const mots = partie.split(/\s+/);
+  if (mots[0] !== 'git' || !['checkout', 'switch'].includes(mots[1])) return false;
+  const arguments_ = mots.slice(2);
+  if (arguments_.includes('--')) return false;
+  if (arguments_.some((mot) => OPTIONS_QUI_CREENT_OU_DETACHENT.has(mot))) return true;
+  const references = arguments_.filter((mot) => !mot.startsWith('-'));
+  return references.length > 0 && references.some((reference) => reference !== 'main');
+}
+
+const DOSSIER_INCONNU = Symbol('dossier inconnu');
+
+/** Dossier désigné par « cd <dossier> » ou « git -C <dossier> » ; `DOSSIER_INCONNU` pour un nom à espaces ou une variable. */
+function dossierVise(dossier, argument) {
+  if (!argument || /["'$`%]/.test(argument) || argument === '…') return DOSSIER_INCONNU;
+  return resolve(dossier, argument);
+}
+
+/**
+ * Refus d'un changement de branche dans la copie principale du dépôt : elle reste sur `main`, les sessions travaillent
+ * dans un worktree. Le dossier suit les « cd » et les « git -C » de la commande ; un dossier inconnu n'est pas jugé.
+ */
+export function jugerCopiePrincipale(commande, dossierDepart, estCopiePrincipale = copiePrincipale) {
+  let dossier = dossierDepart;
+  for (const partie of partiesBrutes(commande)) {
+    const changement = /^(?:cd|Set-Location|sl)\s+(?:-Path\s+)?(\S+)/i.exec(partie);
+    if (changement) {
+      dossier = dossier === DOSSIER_INCONNU ? dossier : dossierVise(dossier, changement[1]);
+      continue;
+    }
+    const cible = /\bgit(?:\.exe)?\s+-C\s+(\S+)/.exec(partie);
+    const dossierGit = cible && dossier !== DOSSIER_INCONNU ? dossierVise(dossier, cible[1]) : dossier;
+    const visee = partie.replace(OPTIONS_GLOBALES_GIT, 'git');
+    if (dossierGit !== DOSSIER_INCONNU && dossierGit && quitteMain(visee) && estCopiePrincipale(dossierGit)) {
+      return {
+        decision: 'deny',
+        raison: 'La copie principale du dépôt reste sur main : travailler dans un worktree sous .claude/worktrees/ (git -C <worktree>).',
+      };
+    }
+  }
+  return undefined;
 }
 
 /** Vrai pour un build Maven qui compile sans « clean » (README : le build du serveur se lance toujours avec clean). */
@@ -92,10 +147,12 @@ export function juger(commande) {
 }
 
 function principal() {
-  const saisie = lireEntreeHook().tool_input ?? {};
+  const entree = lireEntreeHook();
+  const saisie = entree.tool_input ?? {};
   const commande = saisie.command ?? saisie.input;
   if (typeof commande !== 'string') return;
-  const verdict = juger(commande);
+  const verdicts = [juger(commande), jugerCopiePrincipale(commande, entree.cwd ?? process.cwd())].filter(Boolean);
+  const verdict = verdicts.find((candidat) => candidat.decision === 'deny') ?? verdicts[0];
   if (verdict) decider(verdict.decision, verdict.raison);
 }
 
