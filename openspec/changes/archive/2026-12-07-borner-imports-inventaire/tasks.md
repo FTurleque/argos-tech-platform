@@ -18,7 +18,7 @@
 ## 4. Vérifications d'intégration
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate borner-imports-inventaire --strict` réussit
-- [ ] 4.2 CI locale serveur et outils, et `archgate check` — vérification : tout est vert
+- [x] 4.2 CI locale serveur et outils, et `archgate check` — vérification : tout est vert
 
 ## Matrice de traçabilité
 
@@ -33,6 +33,13 @@
 | INV-17 | INV-17-S3 | D2 | 3.1 | `inventory/PlafondsLectureTest.inv17S3ImbricationExcessive` | passe (2026-11-29) |
 | INV-17 | INV-17-S4 | D3 | 3.2 | `chain/BornesImportsTest.inv17S4ImportPlanifieDUnDepotAuDelaDuPlafond` | passe (2026-11-29) |
 | INV-17 | INV-17-S5 | D2 | 3.1 | `inventory/PlafondsLectureTest.inv17S5DocumentAuPlafond`, `chain/BornesImportsTest.inv17S5DocumentAuPlafond` | passe (2026-11-29) |
+
+## Preuves
+
+Relevées le 2026-12-07 sur `origin/main` (commit `e014235`, intégration continue verte, parcours e2e compris) augmenté des branches du sprint 4 :
+
+- tâche 4.2 : `mvn -B -f argos-server/pom.xml clean verify` : BUILD SUCCESS (tests, PMD, seuils JaCoCo) ; `npm --prefix argos-ui test`, `run typecheck` et `run build`, `npm --prefix e2e run typecheck` verts ; `node scripts/verifier-docs.mjs`, `verifier-nommage.mjs`, `verifier-configuration.mjs` et `archgate check` sans erreur.
+- Les tests de plafonds de lecture et de débit des imports (`chain/BornesImportsTest`, `inventory/PlafondsLectureTest`) sont dans cette exécution du serveur.
 
 ## Workflow follow-up
 

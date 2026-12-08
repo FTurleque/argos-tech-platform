@@ -6,3 +6,4 @@
 - [Superviseur](feedback_superviseur.md) — corriger ses remontées : captures précises, pas de null JS interne, BigDecimal pour les montants
 - [Installation poste](project_installation_poste.md) — pile Docker idp-local sur 8088, desktop installé, recette R-1 à R-5
 - [Numérotation ADR et Q-n](project_numerotation_adr.md) — numéro libre dans toutes les branches et worktrees ouverts, pas seulement main
+- [Mémoire poussée](feedback_memoire_poussee.md) — la mémoire de l'agent est versionnée : la pousser avec les PR du lot

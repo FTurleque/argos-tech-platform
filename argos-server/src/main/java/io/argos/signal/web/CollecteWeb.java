@@ -119,18 +119,19 @@ public class CollecteWeb {
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void planifier() {
         if (planificationActive) {
-            collecterSourcesEchues().relancerErreurImprevue();
+            collecterSourcesEchues(horloge.instant()).relancerErreurImprevue();
         }
     }
 
     /**
      * Collecte les sources dont l'échéance est passée, dans la limite du nombre de sources et de la
-     * durée d'un passage. Une source en cours de collecte ailleurs, ou qui n'est plus échue une fois
-     * son verrou pris, est laissée de côté. Le bilan porte les erreurs imprévues retenues, une source
-     * fautive n'empêchant pas la collecte des suivantes.
+     * durée d'un passage qui commence à {@code debut}. Une source en cours de collecte ailleurs, ou qui
+     * n'est plus échue une fois son verrou pris, est laissée de côté. Le bilan porte les erreurs
+     * imprévues retenues, une source fautive n'empêchant pas la collecte des suivantes. L'horloge n'est
+     * relue que pour borner la durée du passage, qui s'écoule pendant la boucle.
      */
-    public BilanPassage<Rapport> collecterSourcesEchues() {
-        Instant fin = horloge.instant().plus(dureeMaxPassage);
+    public BilanPassage<Rapport> collecterSourcesEchues(Instant debut) {
+        Instant fin = debut.plus(dureeMaxPassage);
         List<Rapport> rapports = new ArrayList<>();
         ErreursImprevues imprevues = new ErreursImprevues();
         for (UUID id : stock.echues(sourcesParPassage)) {
