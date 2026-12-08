@@ -182,6 +182,7 @@ La fiche est relue à chaque restitution : une fiche corrigée s'applique à tou
 | Q-13 | Retirer un sujet sans reconstruire l'image : exposer `argos.catalogue.sujets.retires` par une variable de `compose.yaml` et de `.env.example` ? | procédure d'exploitation | porteur du projet |
 | Q-14 | Valeur de la limite de débit de `/api/v1/sujets` et cible de latence du catalogue | aucune source ne les fixe | porteur du projet |
 | Q-15 | Libellés et ordre des onglets des catégories à venir (cinéma, musique, autres) | seul « Développement » existe | porteur du projet |
+| Q-16 | Écran tactile et lecteur d'écran : « Suivi » ne montre jamais « Ne plus suivre » et l'appui supprime l'abonnement sans avertissement ; libellé permanent, `aria-pressed` ou « Annuler » (SUJ-02-S5) | suppression sans avertissement | porteur du projet |
 
 Q-11 est tranchée ([DÉCISION] du porteur, 2026-12-08) : motifs dans « Ma veille » seulement. Q-12 est tranchée ([DÉCISION] de la tranche IHM du 2026-12-08, à confirmer par le porteur, tâche 7.5 de `suivre-des-sujets`) : « Ma veille » affiche les sujets suivis et nomme chaque échéance de produit par sa nature, son produit, sa version, sa date et sa source ; la page « Abonnements » signale un sujet retiré.
 

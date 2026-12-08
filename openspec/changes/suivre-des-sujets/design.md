@@ -323,5 +323,6 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 - [QUESTION] Q-13 : `compose.yaml` ne transmet pas `argos.catalogue.sujets.retires` ; retirer un sujet passe aujourd'hui par une nouvelle image. Faut-il l'exposer par une variable `ARGOS_*` (compose, `.env.example`, guide) ? À décider avec le porteur.
 - [QUESTION] Q-14 : la limite de débit de `GET /api/v1/sujets` et des routes de suivi (60 par minute et par compte) et la cible de latence du catalogue ne sont fixées par aucune source ; à confirmer avec le porteur.
 - [QUESTION] Q-15 : libellés et ordre des onglets des catégories à venir (cinéma, musique, autres) : seul « Développement » existe ; à décider avec le lot qui ajoute leurs fiches.
+- [QUESTION] Q-16 : sur écran tactile et en lecteur d'écran, « Suivi » ne montre jamais « Ne plus suivre » et l'appui supprime l'abonnement sans avertissement ; envisager un libellé permanent, `aria-pressed` ou un « Annuler » (SUJ-02-S5) — porteur du projet
 
 - [DÉCISION] Q-11 (porteur du projet, 2026-12-08) : les motifs ne sont restitués que dans « Ma veille ». « Actualités » ne lit que les articles des sources web (`ActualitesWeb`) et n'en porte aucun ; aucune règle de rapprochement d'un article à un sujet n'existe.
