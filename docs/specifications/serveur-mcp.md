@@ -5,7 +5,8 @@
 | Préfixe d'exigences | `MCP` |
 | Spec de référence | [`/openspec/specs/serveur-mcp/spec.md`](/openspec/specs/serveur-mcp/spec.md) |
 | Changements archivés | [`2026-11-20-exposer-serveur-mcp`](/openspec/changes/archive/2026-11-20-exposer-serveur-mcp/proposal.md) (MCP-01 à MCP-07) ; [`2026-11-25-isoler-erreurs-aux-frontieres`](/openspec/changes/archive/2026-11-25-isoler-erreurs-aux-frontieres/proposal.md) (MCP-08) |
-| Changements en cours | [`borner-listes-mcp-et-invitations`](/openspec/changes/borner-listes-mcp-et-invitations/proposal.md) (MCP-09 ; code livré, toutes les tâches cochées, non archivé) ; [`mentionner-ia-dans-mcp`](/openspec/changes/mentionner-ia-dans-mcp/proposal.md) (MCP-05 modifiée ; code livré, toutes les tâches cochées, non archivé) |
+| Changement archivé du 2026-12-08 | [`borner-listes-mcp-et-invitations`](/openspec/changes/archive/2026-12-08-borner-listes-mcp-et-invitations/proposal.md) (MCP-09) |
+| Changement en cours | [`mentionner-ia-dans-mcp`](/openspec/changes/mentionner-ia-dans-mcp/proposal.md) (MCP-05 modifiée ; code livré, toutes les tâches cochées, non archivé) |
 | Statut de la capacité | livrée ; implémentation et tests dans `argos-server` |
 | Composants (arc42 §5) | `mcp-server`, `API & Security`, `audit`, modules métier en lecture |
 
@@ -53,7 +54,7 @@ L'utilisateur a un compte Argos et un jeton d'accès Keycloak délivré au clien
 |---|---|---|---|
 | Huit outils de consultation, annotés `readOnlyHint`, aucun outil d'écriture | MCP-01 | ADR-0014 | [EXISTANT] — `ContratOutilsMcpTest` |
 | `check_dependency` : failles qui affectent la version (même règle de plage que la corrélation, COR-01), sources avec leur lien public, standards des espaces de l'utilisateur, version recommandée, fin de support ; composant inconnu signalé sans rien inventer | MCP-02 | ADR-0014 | [EXISTANT] — `OutilsConsultationMcpTest`, `LienSourceTest`, `e2e/mcp/parcours-mcp.spec.ts` |
-| `check_dependency` rend au plus 50 failles (`OutilsSecurite.FAILLES_MAX`, citée dans la description de l'outil), celles qui affectent la version puis celles à vérifier, chacune par gravité décroissante puis identifiant ; la réponse porte `totalFailles` et `tronquee`, et la phrase de constat compte toutes les failles trouvées ; les avis du paquet sont lus en une requête, les enrichissements des seules failles rendues en une requête | MCP-09 | AUD-PER-40 ; MCP-02 ; décision du porteur du projet, 2026-12-05 (borne et ordre) | [EXISTANT] — `VerificationDependanceBorneeTest#mcp09S1PaquetTouchePlusQueLaBorne`, `#mcp09S4OrdreDUneReponseTronquee`, `#perf08S1LecturesIndependantesDuNombreDAvis` ; changement non archivé [`borner-listes-mcp-et-invitations`](/openspec/changes/borner-listes-mcp-et-invitations/proposal.md), toutes les tâches cochées |
+| `check_dependency` rend au plus 50 failles (`OutilsSecurite.FAILLES_MAX`, citée dans la description de l'outil), celles qui affectent la version puis celles à vérifier, chacune par gravité décroissante puis identifiant ; la réponse porte `totalFailles` et `tronquee`, et la phrase de constat compte toutes les failles trouvées ; les avis du paquet sont lus en une requête, les enrichissements des seules failles rendues en une requête | MCP-09 | AUD-PER-40 ; MCP-02 ; décision du porteur du projet, 2026-12-05 (borne et ordre) | [EXISTANT] — `VerificationDependanceBorneeTest#mcp09S1PaquetTouchePlusQueLaBorne`, `#mcp09S4OrdreDUneReponseTronquee`, `#perf08S1LecturesIndependantesDuNombreDAvis` ; changement archivé le 2026-12-08, [`borner-listes-mcp-et-invitations`](/openspec/changes/archive/2026-12-08-borner-listes-mcp-et-invitations/proposal.md) |
 | Appel sans jeton valide refusé avant l'outil (401) ; personne sans compte refusée (`NON_AUTORISE`) et journalisée | MCP-03 | ADR-0014 ; ACC-01 | [EXISTANT] — `AuthentificationMcpTest` |
 | Ressource d'un autre espace : `INTROUVABLE`, rien sur la ressource, refus journalisé ; requêtes sous RLS du rôle `argos_app` | MCP-04 | ACC-04 ; ADR-0016 | [EXISTANT] — `CloisonnementMcpTest` |
 | `get_security_alerts` rend les impacts actifs les plus récemment mis à jour (date décroissante puis identifiant), avec ou sans `project_id`, et ne lit pas plus d'impacts que le nombre demandé ; le décompte par niveau de `get_project_context` est agrégé par la base | PERF-05 | AUD-PER-33 ; ordre : décision du porteur du projet, 2026-11-29 | [EXISTANT] — `mcp/LecturesBorneesParProjetTest#perf05S1DecompteParNiveauInchange`, `#perf05S2AlertesDUnProjetLimiteesALaLecture` ; changement archivé [`paginer-listes-restantes`](/openspec/changes/archive/2026-12-01-paginer-listes-restantes/proposal.md) |
@@ -107,7 +108,7 @@ L'assistant s'appuie sur des faits d'Argos plutôt que sur ses connaissances dat
 
 ## Critères d'acceptation
 
-Scénarios MCP-01-S1 à MCP-07-S1 du changement, MCP-08-S1, MCP-08-S2 d'`isoler-erreurs-aux-frontieres` et MCP-09-S1 à MCP-09-S4 de `borner-listes-mcp-et-invitations`, couverts par les tests de `argos-server/src/test/java/io/argos/mcp/` ; l'injection et le cloisonnement par `ContenuExterneMcpTest` et `CloisonnementMcpTest`.
+Scénarios MCP-01-S1 à MCP-07-S1 du changement, MCP-08-S1, MCP-08-S2 d'`isoler-erreurs-aux-frontieres` et MCP-09-S1 à MCP-09-S4 de `borner-listes-mcp-et-invitations` (archivé), couverts par les tests de `argos-server/src/test/java/io/argos/mcp/` ; l'injection et le cloisonnement par `ContenuExterneMcpTest` et `CloisonnementMcpTest`.
 
 ## Parcours avec un assistant configuré par `.mcp.json`
 
