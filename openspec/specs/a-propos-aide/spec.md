@@ -28,8 +28,8 @@ Source : porteur du projet, 2026-12-05. Statut : [EXIGENCE].
 - **AND** la présentation et le guide restent lisibles
 
 ### Requirement: APR-02 Guide d'utilisation dans l'application
-Le système DOIT (MUST) présenter dans « À propos » un guide en français qui décrit, pour chaque page de la navigation principale et de ses sous-menus, à quoi elle sert, ses actions principales et le menu qui y mène. Le guide DOIT (MUST) décrire l'ouverture et la fermeture des sous-menus et la règle qui répartit les éléments entre « Ma veille » et « Actualités ». Le guide DOIT (MUST) être livré avec l'application et NE DOIT PAS (MUST NOT) demander une ressource extérieure.
-Source : porteur du projet, 2026-12-05 ; porteur du projet, 2026-12-07 (navigation regroupée) ; arc42 §5.4.1 ; AFF-10 ; PRF-21. Statut : [EXIGENCE].
+Le système DOIT (MUST) présenter dans « À propos » un guide en français qui décrit chaque page de la navigation et de ses sous-menus : son rôle, ses actions principales et le menu qui y mène. Il DOIT (MUST) aussi décrire l'ouverture des sous-menus et la répartition entre « Ma veille » et « Actualités ». Il DOIT (MUST) être livré avec l'application, sans ressource extérieure.
+Source : porteur du projet, 2026-12-05 et 2026-12-07 ; AFF-10 ; PRF-21. Statut : [EXIGENCE].
 
 #### Scenario: APR-02-S1 Chaque menu est décrit
 - **WHEN** le guide est affiché
