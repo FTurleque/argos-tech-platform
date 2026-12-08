@@ -1,7 +1,7 @@
 // Page « Découvrir » (SUJ-02, SUJ-03, SUJ-04, SUJ-05, SUJ-07) : catalogue des sujets en vignettes, onglet de catégorie,
 // recherche, filtre « Suivis », pagination, bouton à trois états et son geste au survol et au clavier ; états de
 // chargement, vide et d'erreur ; mêmes informations dans les quatre mises en page.
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test, vi as simulation } from 'vitest'
 import {
   appelsVers,
   attendre,
@@ -573,7 +573,7 @@ describe('DecouvrirView, lectures concurrentes', () => {
     const liberer = retenirReponse(`${CHEMIN}?categorie=developpement&page=0&size=12`)
     const signaux: Array<AbortSignal | null | undefined> = []
     const retenant = globalThis.fetch
-    vi.stubGlobal('fetch', (adresse: string, init?: RequestInit) => {
+    simulation.stubGlobal('fetch', (adresse: string, init?: RequestInit) => {
       if (String(adresse).includes(CHEMIN)) signaux.push(init?.signal)
       return retenant(adresse, init)
     })
