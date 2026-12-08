@@ -43,7 +43,7 @@ CREATE TABLE sujet_statistique (
     elements_30j integer      NOT NULL,
     comptes      integer      NOT NULL,
     calcule_le   timestamptz  NOT NULL,
-    CONSTRAINT sujet_statistique_sujet_ck CHECK (sujet <> ''),
+    CONSTRAINT sujet_statistique_sujet_ck CHECK (char_length(sujet) > 0),
     CONSTRAINT sujet_statistique_elements_ck CHECK (elements_30j >= 0),
     CONSTRAINT sujet_statistique_comptes_ck CHECK (comptes = 0 OR comptes >= 5)
 );

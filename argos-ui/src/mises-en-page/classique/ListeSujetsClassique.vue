@@ -22,7 +22,7 @@ const niveau = computed(() => bornerNiveauTitre(props.niveauTitre))
 </script>
 
 <template>
-  <ul role="list" class="liste" :style="jetons" data-liste-sujets="classique">
+  <ul class="liste" :style="jetons" data-liste-sujets="classique">
     <li v-for="(sujet, rang) in sujets" :key="sujet.identifiant">
       <article class="vignette" :aria-labelledby="`${id}-s${rang}`" :data-sujet="sujet.identifiant">
         <div class="tete">
@@ -45,7 +45,8 @@ const niveau = computed(() => bornerNiveauTitre(props.niveauTitre))
 <style scoped>
 .liste {
   container-type: inline-size;
-  list-style: none;
+  /* Un marqueur de largeur nulle garde la sémantique de liste dans Safari, que la valeur « none » du style de liste retire. */
+  list-style-type: "\200B";
   margin: 0;
   padding: 0;
   display: grid;

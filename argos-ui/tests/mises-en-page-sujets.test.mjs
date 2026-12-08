@@ -3,6 +3,7 @@
 // décoratives dessinées sur place. Le HTML est produit par vue/server-renderer (tests/support/rendu-ssr.mjs).
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { ouvrirRendu } from './support/rendu-ssr.mjs'
 
 const IDENTIFIANTS = ['classique', 'journal', 'fantaisie', 'gazette']
@@ -118,10 +119,19 @@ test('RGAA 9.1 : titres des vignettes au niveau demandé, sans autre titre', asy
   }
 })
 
+test('RGAA 9.1 : la liste sans puce garde sa sémantique dans Safari par un marqueur de largeur nulle', () => {
+  const noms = { classique: 'Classique', journal: 'Journal', fantaisie: 'Fantaisie', gazette: 'Gazette' }
+  for (const id of IDENTIFIANTS) {
+    const source = readFileSync(new URL(`../src/mises-en-page/${id}/ListeSujets${noms[id]}.vue`, import.meta.url), 'utf8')
+    assert.match(source, /list-style-type:\s*"\\200B"/, `${id} : marqueur de largeur nulle`)
+    assert.doesNotMatch(source, /list-style:\s*none/, `${id} : list-style: none retire la sémantique de liste dans Safari`)
+  }
+})
+
 test('RGAA 9.2, 9.3 : liste de vignettes, chaque article nommé par son titre, identifiants uniques', () => {
   for (const id of IDENTIFIANTS) {
     const page = html[id]
-    assert.match(/^<ul\b[^>]*>/.exec(page)?.[0] ?? '', /role="list"/, `${id} : la racine est une liste restituée comme telle`)
+    assert.match(page, /^<ul\b(?![^>]*role=)/, `${id} : la racine est une liste native, sans rôle redondant`)
     assert.match(page, /^<ul\b[^>]*data-liste-sujets="/, id)
     assert.equal(page.match(/<li\b[^>]*>(?:<!--\[-->)?<article\b/g)?.length, SUJETS.length, id)
     const titres = new Set([...page.matchAll(/<h[1-6]\b[^>]*\bid="([^"]+)"/g)].map((correspondance) => correspondance[1]))
