@@ -2,15 +2,15 @@
 
 ## 1. Catalogue des sujets
 
-- [ ] 1.1 Format des fiches `catalog/sujets/*.json` (`formatFiche`, `identifiant`, `libelle`, `description`, `categorie`, `profil`, `icone`, `motsCles`, `criteres` : `technologies`, `paquets`, `sources`, `produitsCalendrier`) et `CatalogueSujets` chargé au démarrage — couvre SUJ-01 — vérification : `ValidateurSujetsTest` passe
-- [ ] 1.2 Validateur : champs obligatoires, au moins un critère, profil connu du catalogue des profils, icône connue du jeu d'icônes, identifiants uniques ; message nommant le fichier et le champ — couvre SUJ-01-S2, S3 — vérification : `ValidateurSujetsTest` passe
-- [ ] 1.3 Jeu d'icônes neutres (langage, framework, base de données, outil, film, musique) dans `argos-ui`, liste des noms partagée avec le validateur — couvre SUJ-07 — vérification : test du jeu d'icônes dans `argos-ui/tests/`
-- [ ] 1.4 Règle de sélection (`regleSelection` : rubriques, termes inclus et exclus) et exemples pertinents et hors sujet ; contrôle du catalogue qui rejoue les exemples de chaque fiche — couvre SUJ-09 — vérification : `ReglesSelectionSujetsTest` passe
+- [x] 1.1 Format des fiches `catalog/sujets/*.json` (`formatFiche`, `identifiant`, `libelle`, `description`, `categorie`, `profil`, `icone`, `motsCles`, `criteres` : `technologies`, `paquets`, `sources`, `produitsCalendrier`) et `CatalogueSujets` chargé au démarrage — couvre SUJ-01 — vérification : `ValidateurSujetsTest` passe
+- [x] 1.2 Validateur : champs obligatoires, au moins un critère, profil connu du catalogue des profils, icône connue du jeu d'icônes, identifiants uniques ; message nommant le fichier et le champ — couvre SUJ-01-S2, S3 — vérification : `ValidateurSujetsTest` passe
+- [ ] 1.3 Jeu d'icônes neutres (langage, framework, base de données, outil, film, musique) dans `argos-ui`, liste des noms partagée avec le validateur — couvre SUJ-07 — vérification : test du jeu d'icônes dans `argos-ui/tests/` — avancement : la liste des noms (`langage`, `framework`, `base-de-donnees`, `outil`, `film`, `musique`, ressource `argos-server/src/main/resources/catalog/icones-sujets.json`) est partagée avec le validateur ; reste le jeu d'icônes SVG et son test côté `argos-ui`
+- [x] 1.4 Règle de sélection (`regleSelection` : rubriques, termes inclus et exclus) et exemples pertinents et hors sujet ; contrôle du catalogue qui rejoue les exemples de chaque fiche — couvre SUJ-09 — vérification : `ReglesSelectionSujetsTest` passe
 
 ## 2. Sujets de départ et calendrier
 
-- [ ] 2.1 Dix fiches Développement aux identifiants du catalogue : `openjdk` (support par distribution), `java` (propositions JEP), `python`, `node-js`, `kotlin`, `spring-boot`, `quarkus`, `vue-js`, `postgresql`, `docker` ; sources candidates de la réserve — décisions D-2 et D-7 — vérification : Argos démarre avec les dix sujets
-- [ ] 2.2 Qualifier la source de chaque fiche : identifiants endoflife.date, mode de collecte (flux, page surveillée, API), conditions de réutilisation, quelques correspondances réelles (questions Q-1, Q-2) ; statut reporté dans la réserve — vérification : première synchronisation sans produit `EN_ERREUR`
+- [x] 2.1 Dix fiches Développement aux identifiants du catalogue : `openjdk` (support par distribution), `java` (propositions JEP), `python`, `node-js`, `kotlin`, `spring-boot`, `quarkus`, `vue-js`, `postgresql`, `docker` ; sources candidates de la réserve — décisions D-2 et D-7 — vérification : Argos démarre avec les dix sujets
+- [ ] 2.2 Qualifier la source de chaque fiche : identifiants endoflife.date, mode de collecte (flux, page surveillée, API), conditions de réutilisation, quelques correspondances réelles (questions Q-1, Q-2) ; statut reporté dans la réserve — vérification : première synchronisation sans produit `EN_ERREUR` — avancement : identifiants endoflife.date vérifiés contre l'API, mode de collecte constaté et statut reportés dans la réserve ; reste les conditions de réutilisation (Q-2), Q-1, Q-3 et Q-4, et la première synchronisation (tâche 2.3)
 - [ ] 2.3 Synchronisation quotidienne étendue aux produits des fiches (`CyclesDeVie.synchroniser`) — couvre PRF-15-S3 — vérification : état de fraîcheur des produits des sujets restitué
 - [ ] 2.4 `CalendrierSorties.echeancesProduits(produits, depuis, jusqua)` et son implémentation dans `CalendrierEndoflife`, sans référentiel d'espace — couvre PRF-15 — vérification : test unitaire du calendrier passe
 
@@ -61,11 +61,11 @@
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| SUJ-01 | SUJ-01-S1 | Modèle de domaine / DC-3 | 1.1, 2.1 | `ValidateurSujetsTest` | à écrire |
-| SUJ-01 | SUJ-01-S2 | D1 | 1.2 | `ValidateurSujetsTest` | à écrire |
-| SUJ-01 | SUJ-01-S3 | D1 | 1.2, 1.3 | `ValidateurSujetsTest` | à écrire |
-| SUJ-01 | SUJ-01-S4 | Modèle de domaine / DC-3 | 1.1, 1.2 | `ValidateurSujetsTest` | à écrire |
-| SUJ-01 | SUJ-01-S5 | D1 ; D5 | 1.2, 1.4 | `ValidateurSujetsTest` | à écrire |
+| SUJ-01 | SUJ-01-S1 | Modèle de domaine / DC-3 | 1.1, 2.1 | `ValidateurSujetsTest` | passé (2026-12-08) |
+| SUJ-01 | SUJ-01-S2 | D1 | 1.2 | `ValidateurSujetsTest` | passé (2026-12-08) |
+| SUJ-01 | SUJ-01-S3 | D1 | 1.2, 1.3 | `ValidateurSujetsTest` | passé (2026-12-08) |
+| SUJ-01 | SUJ-01-S4 | Modèle de domaine / DC-3 | 1.1, 1.2 | `ValidateurSujetsTest` | passé (2026-12-08) |
+| SUJ-01 | SUJ-01-S5 | D1 ; D5 | 1.2, 1.4 | `ValidateurSujetsTest` | passé (2026-12-08) |
 | SUJ-02 | SUJ-02-S1 | Contrats d'interface / DC-1 | 4.1, 7.2 | `SujetsResourceTest` ; `decouvrir.spec.ts` | à écrire |
 | SUJ-02 | SUJ-02-S2 | Contrats d'interface | 4.1, 7.2 | `SujetsResourceTest` | à écrire |
 | SUJ-02 | SUJ-02-S3 | Composants | 7.3 | `decouvrir.spec.ts` | à écrire |
@@ -89,11 +89,11 @@
 | PRF-15 | PRF-15-S2 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
 | PRF-15 | PRF-15-S3 | Gestion des erreurs | 2.3 | `VeilleProfilsTest` | à écrire |
 | PRF-15 | PRF-15-S4 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
-| SUJ-09 | SUJ-09-S1 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
-| SUJ-09 | SUJ-09-S2 | D5 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
-| SUJ-09 | SUJ-09-S3 | D5 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
-| SUJ-09 | SUJ-09-S4 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
-| SUJ-09 | SUJ-09-S5 | D5 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
+| SUJ-09 | SUJ-09-S1 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
+| SUJ-09 | SUJ-09-S2 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
+| SUJ-09 | SUJ-09-S3 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
+| SUJ-09 | SUJ-09-S4 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
+| SUJ-09 | SUJ-09-S5 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsTest` | à écrire |
 | SUJ-11 | SUJ-11-S1 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
 

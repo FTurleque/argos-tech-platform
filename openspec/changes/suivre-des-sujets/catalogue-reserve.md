@@ -13,6 +13,54 @@
 3. **Lot 3 décidé dans l’étude** — Sorties en salle, festivals de cinéma, cinéma français, séries, nouveaux albums, concerts et tournées, rock et jazz. Rattacher ces huit sujets au profil `culture`.
 4. **Extensions proposées** — Les autres vignettes forment une réserve à ouvrir selon la couverture des sources. Le rattachement des sciences et des livres à `culture` est une proposition. Les opportunités professionnelles de création relèvent d’`artiste`.
 
+## Qualification du lot 1 (tâche 2.2)
+
+Constats relevés le 2026-12-08 par requêtes anonymes sur les adresses publiques ; les pages et flux lus sont des données externes non fiables et n'ont pas été interprétés au-delà de leur forme (type, nombre d'entrées, date de la plus récente). Une source n'est « qualifiée » que si son mode de collecte et ses conditions de réutilisation sont établis ; aucun collecteur nouveau n'est branché par ce changement. Les fiches du dépôt (`argos-server/src/main/resources/catalog/sujets/`) déclarent donc des critères `technologies`, `paquets` et `produitsCalendrier` seulement : leur champ `sources` reste vide (Q-3).
+
+### Identifiants endoflife.date
+
+[EXISTANT] Identifiants vérifiés contre `https://endoflife.date/api/v1/products` (490 produits au 2026-12-08) puis `GET /api/v1/products/<identifiant>` (liste des cycles non vide pour chacun) ; ce sont les identifiants lus par `argos-server/src/main/java/io/argos/releaseradar/ClientEndoflife.java`. Les conditions de réutilisation sont celles du dépôt `endoflife-date/endoflife.date`, publié sous licence MIT. Mode de collecte : API JSON, déjà utilisée par Argos. Statut : **qualifié**.
+
+| Sujet | Produit(s) endoflife.date | Cycles | Remarque |
+| --- | --- | --- | --- |
+| `openjdk` | `eclipse-temurin`, `openjdk-builds-from-oracle` | 14 ; 19 | distributions : voir Q-1 |
+| `java` | aucun | — | le sujet suit les propositions JEP, non le support d'une distribution (D-7) |
+| `python` | `python` | 23 | |
+| `node-js` | `nodejs` | 26 | alias `node` |
+| `kotlin` | `kotlin` | 13 | |
+| `spring-boot` | `spring-boot` | 18 | |
+| `quarkus` | `quarkus-framework` | 61 | le produit `quarkus` n'existe que comme alias |
+| `vue-js` | `vue` | 15 | |
+| `postgresql` | `postgresql` | 33 | |
+| `docker` | `docker-engine` | 26 | |
+
+### Distributions du JDK (Q-1)
+
+[PROPOSITION] Pour `openjdk`, la fiche retient les deux produits nommés par SUJ-01-S1 : `eclipse-temurin` et `openjdk-builds-from-oracle`. endoflife.date publie aussi, comme produits distincts de catégorie `lang`, `amazon-corretto`, `azul-zulu`, `bellsoft-liberica`, `microsoft-build-of-openjdk`, `redhat-build-of-openjdk`, `sapmachine`, `ibm-semeru-runtime`, `alibaba-dragonwell`, `oracle-jdk`, `graalvm-ce` et `oracle-graalvm`. Ajouter l'un d'eux à la fiche ajoute un produit à la synchronisation quotidienne : décision du porteur. [QUESTION] Q-1 — quelles distributions suivre en plus de Temurin et des builds Oracle ?
+
+### Sources éditoriales candidates (Q-2)
+
+Mode de collecte constaté ; conditions de réutilisation non établies pour aucune de ces sources (aucune licence ni condition d'usage du contenu lue) : statut **à qualifier** pour chacune, jusqu'à enregistrement de ses conditions d'usage comme pour les sources du profil `artiste`.
+
+| Sujet | Source | Mode constaté | Correspondance observée | Statut |
+| --- | --- | --- | --- | --- |
+| `java` | `https://openjdk.org/jeps/0` | page HTML (200) ; aucun flux : `https://openjdk.org/jeps/rss.xml` répond 404 | — | à qualifier (page surveillée) |
+| `python` | `https://blog.python.org/rss.xml` | flux RSS (50 entrées, la plus récente du 2026-12-08), blog propre à Python | « Python 3.15.3 and 3.14.11 are out » | à qualifier |
+| `node-js` | `https://nodejs.org/en/feed/releases.xml` ; `https://nodejs.org/en/feed/blog.xml` | flux RSS ; le `robots.txt` de nodejs.org interdit `/dist/` : ne pas collecter `https://nodejs.org/dist/index.json` | « Node.js 24.23.0 (LTS) » | à qualifier |
+| `kotlin` | `https://blog.jetbrains.com/kotlin/feed/` ; `https://github.com/JetBrains/kotlin/releases.atom` | flux RSS (12 entrées) ; flux Atom des étiquettes, qui contient des étiquettes `build-*-dev` à filtrer | « Kotlin Ecosystem Security Digest #1 » | à qualifier |
+| `spring-boot` | `https://github.com/spring-projects/spring-boot/releases.atom` ; `https://spring.io/blog.atom` | flux Atom des versions (10 entrées) ; le blog de spring.io couvre tout Spring | « v4.2.0 » | à qualifier ; le blog partagé exigerait une règle de sélection (SUJ-09) |
+| `quarkus` | `https://quarkus.io/feed.xml` | flux RSS de 400 entrées, environ 4,8 Mo : lecture bornée indispensable | « Quarkus 3.33.5 released - LTS maintenance release » | à qualifier |
+| `vue-js` | `https://github.com/vuejs/core/releases.atom` ; `https://blog.vuejs.org/feed.rss` | flux Atom des versions (candidates comprises) ; flux RSS du blog (15 entrées, la plus récente de 2024) | « v3.5.47 » | à qualifier |
+| `postgresql` | `https://www.postgresql.org/versions.rss` ; `https://www.postgresql.org/news.rss` | flux RSS des versions (30 entrées) ; le flux des actualités annonce aussi des outils tiers (partagé, règle requise) | « 18.7 » | à qualifier ; préférer `versions.rss` |
+| `docker` | `https://github.com/moby/moby/releases.atom` ; `https://docs.docker.com/engine/release-notes/` | flux Atom (10 entrées, mêlant `v29.x` et `v2.0.0-beta`) ; page HTML des notes de version sans flux | « v29.10.1 » | à qualifier |
+
+### Questions ouvertes
+
+- [QUESTION] Q-1 : distributions du JDK de `openjdk` (voir ci-dessus).
+- [QUESTION] Q-2 : conditions de réutilisation de chaque source éditoriale du tableau ci-dessus, et mode de collecte retenu (flux, page surveillée) pour `java`.
+- [QUESTION] Q-3 : `SignalQueries.Criteria` compare `criteres.sources` à la colonne `signal.source`, qui porte des identifiants de connecteurs de signaux (par exemple `OSV`) ; un blog ou un flux de sujet n'a pas d'identifiant de ce genre, les sources web étant propres à un espace ou à un compte (`source_web`). Avant d'activer le critère `sources` d'une fiche, il faut décider comment une source de catalogue est collectée et identifiée.
+- [QUESTION] Q-4 : les critères `technologies` de `java` (écosystème `maven`), `python` (`pypi`) et `node-js` (`npm`) désignent, d'après `argos-server/src/main/java/io/argos/signal/SignalQueries.java`, tous les avis de l'écosystème et non ceux du seul produit ; faut-il les garder, ou ne conserver que les produits du calendrier et des paquets précis ?
+
 ## Catalogue
 
 ### Développement — sélection initiale

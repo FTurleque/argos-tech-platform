@@ -97,3 +97,5 @@ complète — nouvelle capacité, nouveau filtre interprété dans la restitutio
 |---|---|---|---|
 | Q-1 | Distributions retenues pour `openjdk` et identifiants endoflife.date des autres sujets (par exemple `eclipse-temurin`, `openjdk-builds-from-oracle`) : à confirmer à l'implémentation contre `https://endoflife.date/api/v1/products` | non : tâche 2.2 | exploitant |
 | Q-2 | Mode de collecte de chaque source candidate du catalogue (flux RSS ou Atom, page surveillée, API) et conditions de réutilisation : à qualifier avant d'activer la vignette | non : tâche 2.2 | exploitant |
+| Q-3 | Identification d'une source de catalogue dans `criteres.sources` : `SignalQueries` compare ce champ aux identifiants de connecteurs de signaux, qu'un blog ou un flux de sujet n'a pas (détail dans [catalogue-reserve.md](catalogue-reserve.md)) | non : les fiches de départ laissent `sources` vide | porteur du projet |
+| Q-4 | Portée des critères `technologies` de `java`, `python` et `node-js` (écosystème entier d'après `SignalQueries`) | non : fiches modifiables sans migration | porteur du projet |

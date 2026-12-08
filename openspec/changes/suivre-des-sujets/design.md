@@ -279,7 +279,7 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| SUJ-01-S1 à S5 | unitaire | `ValidateurSujetsTest` | à écrire |
+| SUJ-01-S1 à S5 | unitaire | `ValidateurSujetsTest` ; `CatalogueSujetsTest` (fiches réelles) | passé |
 | SUJ-02-S1, S2, S4 | intégration | `SujetsResourceTest` | à écrire |
 | SUJ-02-S3, S5 | unitaire IHM | decouvrir.spec.ts (à créer) (quatre mises en page) | à écrire |
 | SUJ-03-S1 à S3, SUJ-04-S1, S2 | intégration | `SujetsResourceTest` ; test de concurrence (deux suivis simultanés) | à écrire |
@@ -289,7 +289,7 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 | SUJ-08-S1 | intégration | `SujetsResourceTest` (fiche retirée) | à écrire |
 | ABO-10-S1 à S4 | intégration | `VeilleAbonnementsPersonnelsTest` étendu ; `SubscriptionTest` | à écrire |
 | PRF-15-S1 à S4 | intégration | `VeilleProfilsTest` étendu | à écrire |
-| SUJ-09-S1 à S5 | unitaire | `ReglesSelectionSujetsTest` (exemples de chaque fiche rejoués) | à écrire |
+| SUJ-09-S1 à S5 | unitaire | `ReglesSelectionSujetsTest` (exemples de chaque fiche rejoués) | passé |
 | SUJ-10-S1 | intégration | `VeilleProfilsTest` (élément unique, motifs) | à écrire |
 | SUJ-11-S1 | intégration | `VeilleProfilsTest` (distribution nommée) | à écrire |
 
