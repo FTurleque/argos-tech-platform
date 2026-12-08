@@ -1,6 +1,6 @@
 # Conception : suivre des sujets depuis un catalogue en vignettes
 
-**Niveau de conception** : complète — nouvelle capacité ; nouveau filtre interprété par la restitution des abonnements, de « Ma veille » et d'« Actualités » ; lecture du calendrier des sorties hors référentiel d'espace ; statistique agrégée entre comptes sous RLS.
+**Niveau de conception** : complète — nouvelle capacité ; nouveau filtre interprété par la restitution des abonnements et de « Ma veille » ; lecture du calendrier des sorties hors référentiel d'espace ; statistique agrégée entre comptes sous RLS.
 
 ## Contexte technique
 
@@ -160,7 +160,7 @@ sequenceDiagram
 
 - État « inclus » (SUJ-05) : calculé par `SujetsResource` à partir des abonnements `TEAM` actifs visibles de l'appelant (RLS) dont un filtre est `SUJET=<id>`, moins ses renoncements ; aucun bouton n'est restitué.
 - Restitution (ABO-10) : `SignauxAbonnements` remplace un filtre `SUJET` par les technologies, paquets et sources de la fiche courante, puis applique sa règle de sélection aux éléments venus d'une source partagée (SUJ-09) ; un sujet absent ne retient rien (SUJ-08).
-- Motifs (SUJ-10) : la restitution regroupe les éléments par identifiant et réunit leurs motifs (sujets, abonnements) au lieu de répéter l'élément ; le regroupement s'applique après l'union des profils de « Ma veille » et sur les éléments d'« Actualités », un élément paraissant dans l'une ou l'autre page (PRF-21).
+- Motifs (SUJ-10) : la restitution regroupe les éléments par identifiant et réunit leurs motifs (sujets, abonnements) au lieu de répéter l'élément ; le regroupement s'applique après l'union des profils de « Ma veille ». « Actualités » (PRF-21) ne porte aucun motif (décision du porteur, Q-11).
 - « Ma veille » (PRF-15) : `VeilleProfilsResource` réunit les produits du calendrier des sujets suivis (abonnements personnels et d'équipe actifs) et demande leurs échéances sur la fenêtre de restitution à `CalendrierSorties.echeancesProduits` ; chaque échéance devient un candidat de catégorie `versions` (sortie, correctif) ou `fins-de-support`, qui nomme son produit (par exemple la distribution du JDK) et n'est rattaché qu'aux sujets dont la fiche contient ce produit (SUJ-11).
 
 ## États et transitions
@@ -296,7 +296,7 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 | ABO-10-S1 à S4 | intégration | `VeilleAbonnementsPersonnelsTest` étendu ; `SubscriptionTest` | à écrire |
 | PRF-15-S1 à S4 | intégration | `VeilleProfilsTest` étendu | passé |
 | SUJ-09-S1 à S5 | unitaire | `ReglesSelectionSujetsTest` (exemples de chaque fiche rejoués) | passé |
-| SUJ-10-S1 | intégration | `VeilleProfilsTest` (élément unique, motifs) ; `ActualitesParThemeTest` étendu pour « Actualités » | « Ma veille » passé, « Actualités » bloqué par Q-11 |
+| SUJ-10-S1 | intégration | `VeilleProfilsTest` (élément unique, motifs) | passé |
 | SUJ-11-S1 | intégration | `VeilleProfilsTest` (distribution nommée) | passé |
 
 ## Documentation durable impactée
@@ -317,4 +317,4 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 - [QUESTION] Q-9 : `elements30j` vient de la lecture bornée de `SignauxAbonnements` (au plus 100 signaux par recherche, les plus récemment modifiés, sans filtre de date en base) : un sujet de plus de 100 signaux sur 30 jours, ou dont des avis anciens ont été modifiés récemment, affiche un nombre sous-estimé. Un comptage borné par date dans `signal` lèverait cette limite ; à décider avec le porteur.
 - [QUESTION] Q-10 : au-delà du seuil de 5, le nombre exact de comptes est restitué, avec un décalage d'au plus un jour (SUJ-06) ; un compte qui suit puis cesse de suivre peut déduire les variations des autres. Un arrondi (« 10+ ») est possible ; le porteur n'a pas tranché.
 
-- [QUESTION] Q-11 : « Actualités » ne lit que les articles des sources web (`ActualitesWeb`) ; aucune source ne dit quand un sujet ou un abonnement retient un article (les critères d'une fiche désignent des signaux publics, un article n'est rattaché qu'à des sources web et, par rapprochement de nom, à des projets d'espace). Sans règle, un article n'a pas de motif et le regroupement des motifs d'« Actualités » (SUJ-10, PRF-21) n'a rien à regrouper. À trancher avec le porteur : rapprocher le titre ou le texte de l'article des technologies de la fiche, rattacher une source web à un sujet, ou ne restituer de motifs que dans « Ma veille » ; le code n'est pas écrit tant que la règle manque.
+- [DÉCISION] Q-11 (porteur du projet, 2026-12-08) : les motifs ne sont restitués que dans « Ma veille ». « Actualités » ne lit que les articles des sources web (`ActualitesWeb`) et n'en porte aucun ; aucune règle de rapprochement d'un article à un sujet n'existe.

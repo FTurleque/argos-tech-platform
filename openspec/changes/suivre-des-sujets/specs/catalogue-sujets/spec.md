@@ -172,8 +172,8 @@ Source : décision D-7 du porteur du projet, 2026-11-29 (catalogue fourni, « Pa
 - **THEN** il échoue en nommant la fiche et l'exemple
 
 ### Requirement: SUJ-10 Un élément, plusieurs motifs
-Le système DOIT (MUST) restituer une seule fois, dans la page où il paraît (« Ma veille » ou « Actualités », PRF-21) et dans le fil des abonnements, un élément retenu par plusieurs sujets ou abonnements de l'utilisateur, avec la liste de tous les sujets qui l'ont retenu.
-Source : décision D-7 du porteur du projet, 2026-11-29 (catalogue fourni : « conserver un seul élément et indiquer les sujets correspondants »). Statut : [PROPOSITION].
+Le système DOIT (MUST) restituer une seule fois, dans « Ma veille » et dans le fil des abonnements, un élément retenu par plusieurs sujets ou abonnements de l'utilisateur, avec la liste de tous les sujets qui l'ont retenu.
+Source : décision D-7 du porteur du projet, 2026-11-29 (catalogue fourni : « conserver un seul élément et indiquer les sujets correspondants ») ; décision du porteur du 2026-12-08 (Q-11) : « Actualités » ne porte aucun motif. Statut : [PROPOSITION].
 
 #### Scenario: SUJ-10-S1 Deux sujets pour une même publication
 - **GIVEN** `bea`, qui suit `quarkus` et `postgresql`, et une publication retenue par les deux sujets
