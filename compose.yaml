@@ -5,7 +5,11 @@
 #   docker compose up -d --build      # Argos complet : http://localhost:8080
 #                                     (fournisseur d'identité requis : profil « idp-local » ou Keycloak existant)
 #   docker compose --profile ia up -d # Argos avec le modèle local Ollama (facultatif, ADR-0029)
-#   docker compose exec ollama ollama pull qwen2.5:1.5b   # une fois : télécharge le modèle par défaut
+#   Téléchargement (ou mise à jour) du modèle, EXP-29 : le conteneur « ollama » n'a aucun accès au réseau extérieur,
+#   un service ponctuel télécharge le modèle dans son volume, conteneur « ollama » arrêté :
+#     docker compose --profile ia stop ollama
+#     docker compose --profile outils run --rm ollama-telechargement            # modèle ARGOS_IA_MODELE
+#     docker compose --profile ia up -d
 #
 # Réglages dans un fichier .env à côté de ce fichier (modèle : .env.example). Les quatre mots de passe de base
 # (administration, propriétaire et connexion d'Argos, Keycloak) sont obligatoires : sans eux, Compose refuse de démarrer.
@@ -271,10 +275,14 @@ services:
       - /tmp:size=128m
     volumes:
       - argos-sync:/var/lib/argos/osv
+    # Réseau par défaut (sources, fournisseur d'identité, base) et réseau interne du modèle d'IA (EXP-29).
+    networks:
+      - default
+      - ia
 
   # Modèle d'IA local (image officielle ollama/ollama, licence MIT), désactivé par défaut : il ne
-  # démarre qu'avec le profil « ia ». Aucun port publié : seul Argos l'appelle, par le réseau du
-  # projet. qwen2.5:1.5b tient dans environ 2 Gio sur le processeur du DS1522+ (pas de GPU) ; un
+  # démarre qu'avec le profil « ia ». Aucun port publié : seul Argos l'appelle, par le réseau interne « ia », qui n'a
+  # pas de passerelle vers l'extérieur (EXP-29) ; le modèle se télécharge par le service ollama-telechargement. qwen2.5:1.5b tient dans environ 2 Gio sur le processeur du DS1522+ (pas de GPU) ; un
   # modèle plus gros dépasse vite la mémoire du NAS (ADR-0029) et demande de relever ARGOS_OLLAMA_MEM_LIMIT.
   ollama:
     <<: *durcissement
@@ -292,6 +300,9 @@ services:
       OLLAMA_KEEP_ALIVE: ${ARGOS_OLLAMA_KEEP_ALIVE:-10m}
     volumes:
       - argos-ollama:/root/.ollama
+    # Seul réseau : le réseau interne partagé avec Argos, sans accès à l'extérieur (EXP-29).
+    networks:
+      - ia
     mem_limit: ${ARGOS_OLLAMA_MEM_LIMIT:-2560m}
     logging: *journaux
     # Sain quand le serveur local répond (la commande interroge son API).
@@ -301,6 +312,34 @@ services:
       timeout: 5s
       retries: 5
       start_period: 20s
+
+  # Téléchargement du modèle d'IA local (EXP-29) : service ponctuel, même image et même volume qu'ollama, relié au seul
+  # réseau par défaut (sortie vers l'extérieur) ; il démarre un serveur Ollama le temps de « ollama pull » puis
+  # s'arrête. Lancé par « docker compose --profile outils run --rm ollama-telechargement » avec le conteneur
+  # « ollama » arrêté (une seule écriture à la fois dans le volume) ; jamais démarré par « docker compose up ».
+  ollama-telechargement:
+    <<: *durcissement
+    image: ollama/ollama:${ARGOS_OLLAMA_VERSION:-0.40.21}
+    profiles: ["outils"]
+    tmpfs:
+      - /tmp
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        ollama serve > /tmp/ollama.log 2>&1 &
+        serveur=$$!
+        until ollama list > /dev/null 2>&1; do sleep 1; done
+        ollama pull "$$ARGOS_IA_MODELE"
+        statut=$$?
+        kill "$$serveur"
+        wait "$$serveur" 2> /dev/null
+        exit "$$statut"
+    environment:
+      ARGOS_IA_MODELE: ${ARGOS_IA_MODELE:-qwen2.5:1.5b}
+    volumes:
+      - argos-ollama:/root/.ollama
+    mem_limit: ${ARGOS_OLLAMA_MEM_LIMIT:-2560m}
+    logging: *journaux
 
   # Chiffrement des sauvegardes par age (EXP-20, image construite depuis deploiement/age, licence BSD-3-Clause) :
   # outil lancé par scripts/sauvegarder-base.sh et scripts/restaurer-base.sh (« docker compose run --rm -T age »),
@@ -313,6 +352,11 @@ services:
     network_mode: none
     logging: *journaux
     <<: *durcissement
+
+# Réseau interne du modèle d'IA local (EXP-29) : relie ollama et argos, sans passerelle vers l'extérieur.
+networks:
+  ia:
+    internal: true
 
 volumes:
   argos-pgdata:

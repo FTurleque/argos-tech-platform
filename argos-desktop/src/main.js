@@ -10,7 +10,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const systemeFichiers = require('node:fs');
 const {
-  app, BrowserWindow, Menu, Notification, Tray, ipcMain, nativeImage, net, protocol, session, shell,
+  app, BrowserWindow, Menu, Notification, Tray, dialog, ipcMain, nativeImage, net, protocol, session, shell,
 } = require('electron');
 const { SCHEME, ORIGIN, contentSecurityPolicy, resolveUiFile, mimeType } = require('./ui-protocol');
 const { libelleCompteur } = require('./notifications');
@@ -19,7 +19,10 @@ const { creerPoste } = require('./poste');
 const canaux = require('./canaux');
 const { creerConnexion } = require('./connexion');
 const { resoudreReglages } = require('./reglages-emballes');
-const { optionsFenetre, gestionnaireNavigation, gestionnaireOuverture, gestionnairePermissions } = require('./fenetre');
+const {
+  optionsFenetre, gestionnaireNavigation, gestionnaireOuverture, gestionnairePermissions,
+  adresseExterneAutorisee, decrireAdresse, contenuLienRefuse, contenuEmetteurRefuse,
+} = require('./fenetre');
 const { creerMiseAJour } = require('./mise-a-jour');
 const http = require('node:http');
 
@@ -110,12 +113,72 @@ function messageErreur(erreur) {
   return erreur instanceof Error ? erreur.message : String(erreur);
 }
 
+/** Vrai tant qu'une boîte de refus est à l'écran : un refus de plus s'écrit au journal sans en empiler une autre. */
+let boiteRefusOuverte = false;
+
 /**
- * Ouvre une URL web dans le navigateur du système.
+ * Signale un refus à l'utilisateur par une boîte de message sans fenêtre parente (ni modale, ni liée à une fenêtre
+ * masquée ou détruite), une seule à la fois (NOT-10-S7), et l'écrit au journal sans la requête complète : schéma et
+ * hôte seulement.
+ * @param {string} url adresse refusée
+ * @param {import('./fenetre').ContenuRefus} contenu texte affiché
+ */
+async function signalerRefus(url, { message, detail }) {
+  console.error(`Adresse non ouverte (${decrireAdresse(url)}).`);
+  if (boiteRefusOuverte) return;
+  boiteRefusOuverte = true;
+  /** @type {import('electron').MessageBoxOptions} */
+  const options = { type: 'warning', title: 'ARGOS', message, detail, buttons: ['OK'], defaultId: 0, cancelId: 0 };
+  try {
+    await dialog.showMessageBox(options);
+  } catch (error) {
+    console.error('Message de refus non affiché :', messageErreur(error));
+  } finally {
+    boiteRefusOuverte = false;
+  }
+}
+
+/** Refus d'un lien de la page. @param {string} url */
+function refuserLien(url) {
+  signalerRefus(url, contenuLienRefuse());
+}
+
+/**
+ * Ouvre une adresse dans le navigateur du système si `adresseExterneAutorisee` l'admet ; sinon la refuse et le signale.
+ * Seul appelant de `shell.openExternal`.
+ * @param {string} url
+ * @param {(url: string) => void} refuser signalement du refus
+ * @returns {Promise<boolean>} vrai si l'adresse est ouverte
+ */
+async function ouvrirSiAutorisee(url, refuser) {
+  if (!adresseExterneAutorisee(url)) {
+    refuser(url);
+    return false;
+  }
+  await shell.openExternal(url);
+  return true;
+}
+
+/**
+ * Ouvre un lien web dans le navigateur du système (NOT-10).
  * @param {string} url
  */
-function ouvrirExterne(url) {
-  return shell.openExternal(url);
+async function ouvrirExterne(url) {
+  try {
+    await ouvrirSiAutorisee(url, refuserLien);
+  } catch (error) {
+    console.error('Adresse non ouverte :', messageErreur(error));
+  }
+}
+
+/**
+ * Ouvre la page d'autorisation de l'émetteur (NOT-10-S6) ; un refus est une erreur, que la connexion traite comme
+ * un échec : aucune session n'est ouverte.
+ * @param {string} url
+ */
+async function ouvrirAutorisation(url) {
+  const ouverte = await ouvrirSiAutorisee(url, (adresse) => signalerRefus(adresse, contenuEmetteurRefuse(adresse)));
+  if (!ouverte) throw new Error('Adresse d’autorisation non autorisée');
 }
 
 function creerFenetre() {
@@ -131,9 +194,9 @@ function creerFenetre() {
   });
 
   // Les liens externes s'ouvrent dans le navigateur du système, jamais dans l'application.
-  fenetre.webContents.setWindowOpenHandler(gestionnaireOuverture(ouvrirExterne));
+  fenetre.webContents.setWindowOpenHandler(gestionnaireOuverture(ouvrirExterne, refuserLien));
   fenetre.webContents.on('will-navigate', gestionnaireNavigation({
-    dev: DEV, devUrl: DEV_URL, origine: ORIGIN, ouvrirExterne,
+    dev: DEV, devUrl: DEV_URL, origine: ORIGIN, ouvrirExterne, refuserExterne: refuserLien,
   }));
 
   fenetre.on('close', (event) => {
@@ -266,7 +329,7 @@ function creerServices() {
   // Connexion OIDC : navigateur du système et redirection vers 127.0.0.1 (RFC 8252, ADR-0022 point 6).
   connexion = creerConnexion({
     http,
-    ouvrirNavigateur: (url) => shell.openExternal(url),
+    ouvrirNavigateur: ouvrirAutorisation,
     emetteur: OIDC_URL,
     afficherFenetre: afficherFenetrePrincipale,
   });
