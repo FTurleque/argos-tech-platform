@@ -13,7 +13,7 @@ Le nom **ARGOS** assume une double référence : **Argos Panoptès**, gardien au
 Le dépôt contient l'application et sa documentation :
 
 - un serveur Quarkus (monolithe modulaire, API REST et serveur MCP en lecture seule), une IHM Vue.js 3 servie par le serveur et un client desktop Electron qui l'emballe ;
-- les capacités spécifiées dans OpenSpec : 19 spécifications principales dans `openspec/specs/`, dont la collecte des avis de sécurité, l'inventaire SBOM, la corrélation, les abonnements, alertes et résumés, la veille RSS et web, la veille réglementaire, le radar des standards, la recherche, les comptes et accès, le serveur MCP et l'exploitation ; l'état de chaque capacité est tenu dans le [registre des spécifications](docs/specifications/README.md) ;
+- les capacités spécifiées dans OpenSpec : 20 spécifications principales dans `openspec/specs/`, dont la collecte des avis de sécurité, l'inventaire SBOM, la corrélation, les abonnements, alertes et résumés, la veille RSS et web, la veille réglementaire, le radar des standards, la recherche, les comptes et accès, le serveur MCP et l'exploitation ; l'état de chaque capacité est tenu dans le [registre des spécifications](docs/specifications/README.md) ;
 - un déploiement Docker Compose pour le PC et le serveur Synology du porteur ([ADR-0026](docs/architecture/adr/0026-hebergement-synology.md)), avec Keycloak auto-hébergé ([ADR-0027](docs/architecture/adr/0027-keycloak-idp-auto-heberge.md)) et un modèle d'IA local facultatif ([ADR-0029](docs/architecture/adr/0029-passerelle-ia-ollama-local.md)).
 
 ## Stack retenue

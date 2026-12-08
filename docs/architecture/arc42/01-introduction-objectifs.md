@@ -12,7 +12,7 @@ ARGOS est une plateforme de **Technology Intelligence** et **Project Intelligenc
 - des résumés et explications produits par un modèle d’IA local, facultatif, derrière une passerelle ([ADR-0029](../adr/0029-passerelle-ia-ollama-local.md)) ;
 - la restitution par le portail web, le client desktop, la recherche, les alertes et résumés, et un serveur MCP en lecture seule.
 
-**État : [EXISTANT].** Ces capacités sont implémentées et spécifiées par 19 spécifications principales OpenSpec ; l’état de chacune est tenu dans le [registre des spécifications](../../specifications/README.md).
+**État : [EXISTANT].** Ces capacités sont implémentées et spécifiées par 20 spécifications principales OpenSpec ; l’état de chacune est tenu dans le [registre des spécifications](../../specifications/README.md).
 
 ## 1.2 Objectifs métier
 
