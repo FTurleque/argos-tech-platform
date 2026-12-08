@@ -13,7 +13,7 @@ Le porteur du projet a tranché la divergence : les règles suivantes s'exécute
 
 - Migration `V35__index_cles_etrangeres_purgees.sql` : index sur `signal (current_version_id)` et sur toute autre clé étrangère sans index qui référence une table purgée, révélée par le test ci-dessous (EXP-17-S8) [PROPOSITION — action d'AUD-PER-39].
 - Test d'architecture : toute clé étrangère dont la table référencée est purgée par une règle de conservation (ou par cascade d'une règle) a un index dont les premières colonnes sont celles de la clé (EXP-17-S8) [PROPOSITION — action d'AUD-PER-39].
-- Nouvelle mesure de la première purge sur le même jeu que `premiere-purge-2026-12-01.json`, versée dans `e2e/resultats/performance/` [PROPOSITION — action d'AUD-PER-39].
+- Nouvelle mesure en instruction SQL, sur le même jeu que `premiere-purge-2026-12-01.json`, versée dans `e2e/resultats/performance/cles-etrangeres-purge-2026-12-05.json` ; la purge complète par l'application n'est pas rejouée [PROPOSITION — action d'AUD-PER-39] [DÉCISION — décision du porteur du projet, 2026-12-07].
 - La purge isole chaque règle : une erreur imprévue d'une règle est journalisée une fois avec sa pile, comptée dans la métrique des purges en échec, les règles suivantes s'exécutent, puis l'exécution finit en échec visible (EXP-17 modifiée, scénario S7 ; EXP-24, EXP-25 inchangées) [DÉCISION — décision du porteur du projet, 2026-12-05].
 - Rédaction de l'ADR-0049 qui remplace le point « Toute autre erreur remonte au planificateur » d'ADR-0041 ; arc42 §8.5 inscrit la purge dans l'inventaire des frontières d'erreur [DÉCISION — décision du porteur du projet, 2026-12-05].
 

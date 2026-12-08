@@ -54,7 +54,7 @@ Source : risque R-14 ; arc42 §6.3. Statut : [EXIGENCE].
 
 ### Requirement: PIN-06 Collecte immédiate de l'activité d'un projet
 Le système DOIT (MUST) permettre à un contributeur ou à un administrateur de l'espace d'un projet de lancer, par l'API et l'IHM, la collecte immédiate de l'activité de ce projet, avec les mêmes règles de lecture seule et de quotas que la collecte planifiée (PIN-05).
-Source : AUD-QUA-17 ; PIN-05. Statut : [PROPOSITION].
+Source : AUD-QUA-17 ; PIN-05. Statut : [EXIGENCE].
 
 #### Scenario: PIN-06-S1 Collecte d'un projet doté d'un dépôt
 - **GIVEN** un projet rattaché à un dépôt dont la forge répond
@@ -73,7 +73,7 @@ Source : AUD-QUA-17 ; PIN-05. Statut : [PROPOSITION].
 
 ### Requirement: PIN-07 Activité lue pour les seuls propriétaires admis
 Le système NE DOIT PAS (MUST NOT) interroger une forge dotée d'un jeton du serveur pour collecter, en planifié ou immédiatement, l'activité d'un dépôt dont le propriétaire n'est pas admis par l'exploitant pour cette forge ; il DOIT (MUST) alors conserver les indicateurs existants du projet.
-Source : AUD-SEC-34 (/docs/audit/2026-11-28/findings.md) ; PIN-05 ; INV-15 ; porteur du projet, 2026-11-29, Q-1 à Q-3. Statut : [PROPOSITION].
+Source : AUD-SEC-34 (/docs/audit/2026-11-28/findings.md) ; PIN-05 ; INV-15 ; porteur du projet, 2026-11-29, Q-1 à Q-3. Statut : [EXIGENCE].
 
 #### Scenario: PIN-07-S1 Collecte immédiate d'un dépôt non admis
 - **GIVEN** un projet dont le dépôt principal a un propriétaire absent des propriétaires admis d'une forge dotée d'un jeton

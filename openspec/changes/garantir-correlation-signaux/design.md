@@ -5,12 +5,12 @@
 ## Contexte technique
 
 - [DÉCISION — décision du porteur du projet, 2026-12-05] Mise en file dans la transaction du signal ; un signal qui épuise ses tentatives est marqué « corrélation abandonnée », compté, visible de l'exploitant, repris à une nouvelle demande ; report gardé par date de demande dans les deux files ; tentatives remises à zéro à une nouvelle demande.
-- [EXISTANT] `SignalRecorder.record` est `@Transactional(MANDATORY)` et émet `SignalChanged` dans la transaction de l'enregistrement (`argos-server/src/main/java/io/argos/signal/SignalRecorder.java:64`, `:84`, `:123`).
-- [EXISTANT] `CorrelationEngine.onSignalChanged` observe `SignalChanged` en `AFTER_SUCCESS` et appelle `FileCorrelation.demander` dans une nouvelle transaction ; une erreur n'est que journalisée (`impact/CorrelationEngine.java:93-99`).
-- [EXISTANT] `FileCorrelation` : `demander` (insertion ou mise à jour de `demande_le`, tentatives conservées, `:33-45`), `echus` (`:47-55`), `terminer` (suppression gardée par `demande_le`, `:57-67`), `reporter` (sans garde, `:69-76`), `profondeur` (échus, reportés, `:78-86`).
-- [EXISTANT] `TraitementCorrelations.reporterErreur` supprime la ligne à la `tentatives-max`-ième erreur (`:150-167`) ; jauge `argos.correlation.file` à deux états (`:94-98`).
-- [EXISTANT] `FileEnrichissement` porte déjà le modèle cible : `abandonne_le`, `abandonner` gardé par `demande_le`, réactivation à zéro tentative par `demander`, jauge à trois états (`vulnintel/FileEnrichissement.java:45-63`, `:104-128`) ; mais `reporter` et `differer` ne sont pas gardés par `demande_le` (`:88-102`).
-- [EXISTANT] Table `correlation_attente` (V30:14-21) : `signal_id` PK, `demande_le`, `tentatives`, `prochain_essai_le`, `derniere_erreur` ; index `correlation_attente_echeance (prochain_essai_le)`.
+- [EXISTANT] `SignalRecorder.record` est `@Transactional(MANDATORY)` et émet `SignalChanged` dans la transaction de l'enregistrement (`argos-server/src/main/java/io/argos/signal/SignalRecorder.java`, méthode `record`).
+- [EXISTANT] `CorrelationEngine.onSignalChanged` observe `SignalChanged` de façon synchrone (`@Observes`) et appelle `FileCorrelation.demander` dans la transaction de l'enregistrement ; une erreur n'est pas capturée (`impact/CorrelationEngine.java`).
+- [EXISTANT] `FileCorrelation` : `demander` (insertion ou mise à jour, tentatives et abandon remis à zéro), `echus` (non abandonnés), `terminer` (suppression gardée par `demande_le`), `profondeur` (échus, reportés, abandonnés) (`impact/FileCorrelation.java`) ; `reporter` et `abandonner`, gardés par `demande_le`, viennent de `signal/FileAttente.java`.
+- [EXISTANT] `TraitementCorrelations.reporterErreur` abandonne le signal à la `tentatives-max`-ième erreur (ligne gardée, `abandonne_le` posé, journal au niveau erreur, compteur `argos_correlation_abandons_total`) ; jauge `argos.correlation.file` à trois états (`impact/TraitementCorrelations.java`).
+- [EXISTANT] `FileEnrichissement` : `abandonne_le`, `abandonner` gardé par `demande_le`, réactivation à zéro tentative par `demander`, jauge à trois états ; `reporter` et `differer` gardés par `demande_le` (`vulnintel/FileEnrichissement.java`).
+- [EXISTANT] Table `correlation_attente` (`V30__files_enrichissement_et_correlation.sql`, complétée par `V36__correlation_abandonnee.sql`) : `signal_id` PK, `demande_le`, `tentatives`, `prochain_essai_le`, `derniere_erreur`, `abandonne_le` ; index partiel `correlation_attente_echeance (prochain_essai_le) WHERE abandonne_le IS NULL`.
 
 Motivation : proposal.md.
 
@@ -200,13 +200,13 @@ Une instruction SQL de plus dans la transaction de chaque enregistrement de sign
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| COR-14-S1 à S3 | intégration | `chain/CorrelationDiffereeTest` existant | existant, à relancer |
-| COR-14-S4 | intégration | base qui refuse l'insertion dans `correlation_attente` (déclencheur de test) : signal absent après la synchronisation | à écrire |
-| COR-16-S1 | intégration | huit échecs : ligne gardée et abandonnée, compteur +1, jauge `abandonnes` = 1 | à écrire |
-| COR-16-S2 | intégration | passages successifs sans demande : aucune tentative comptée | à écrire |
-| COR-16-S3, S4 | intégration | modification après abandon ou à sept tentatives : tentatives à zéro, corrélé | à écrire |
-| COR-16-S5 | intégration | demande pendant un passage en échec : ligne échue, non reportée ; même cas pour `FileEnrichissement` | à écrire |
-| INV-1 | architecture | `ObservateursEvenementsTest` (liste fermée mise à jour) | à adapter |
+| COR-14-S1 à S3 | intégration | `chain/CorrelationDiffereeTest` existant | prouvé : vert (tâche 5.2, 2026-12-07) |
+| COR-14-S4 | intégration | base qui refuse l'insertion dans `correlation_attente` (déclencheur de test) : signal absent après la synchronisation | prouvé : `cor14S4MiseEnFileImpossible` (tâche 5.2, 2026-12-07) |
+| COR-16-S1 | intégration | huit échecs : ligne gardée et abandonnée, compteur +1, jauge `abandonnes` = 1 | prouvé (tâche 5.2, 2026-12-07) |
+| COR-16-S2 | intégration | passages successifs sans demande : aucune tentative comptée | prouvé (tâche 5.2, 2026-12-07) |
+| COR-16-S3, S4 | intégration | modification après abandon ou à sept tentatives : tentatives à zéro, corrélé | prouvé (tâche 5.2, 2026-12-07) |
+| COR-16-S5 | intégration | demande pendant un passage en échec : ligne échue, non reportée ; même cas pour `FileEnrichissement` | prouvé : `chain/CorrelationDiffereeTest` et `chain/EnrichmentTest` (tâche 5.2, 2026-12-07) |
+| INV-1 | architecture | `ObservateursEvenementsTest` (liste fermée mise à jour) | prouvé : `mvn clean verify` vert (tâches 2.3 et 5.2, 2026-12-07) |
 
 ## Documentation durable impactée
 

@@ -41,6 +41,10 @@ Constats : /docs/audit/2026-12-05/findings.md.
 - Parcours E2E d'intégrité et de radar : non exécutés localement (le port 8180 de la pile `quarkus:dev` est pris par un autre processus du poste) ; leur preuve est celle du job `e2e` de la CI.
 - 2026-12-08 : le job « E2E et accessibilité sur l'image construite » est vert sur la tête de la PR #204 (d0258053), ainsi que tous les autres jobs de l'intégration continue ; les parcours d'intégrité et de radar n'ont donc révélé aucun écart d'accessibilité (2.3) et le contrôle complet est vert (3.2). `e2e/support/audit-accessibilite.ts` n'a pas changé.
 
+## Motif du maintien
+
+Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées ci-dessus (tests de pagination de l'IHM, parcours `e2e/tests/accessibilite-ecrans.spec.ts` vert dans le job `e2e` de la CI le 2026-12-08).
+
 ## Workflow follow-up
 
 - Mettre à jour le statut d'AUD-QUA-35 et d'AUD-TST-36 dans le prochain état d'audit.

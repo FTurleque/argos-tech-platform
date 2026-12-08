@@ -8,7 +8,7 @@ rules: false
 # ADR-0002 — Utiliser PostgreSQL comme stockage principal
 
 - **Statut** : Accepté
-- **Date** : 2026-09-24
+- **Date** : 2026-09-27 (acceptation, commit `228ace5e` ; proposition du 2026-09-24)
 - **Décideurs** : cadrage ARGOS v2.4
 - **Remplace** : —
 

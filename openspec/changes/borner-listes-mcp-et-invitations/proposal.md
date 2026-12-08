@@ -4,10 +4,10 @@
 
 ## Why — Pourquoi
 
-Deux réponses grossissent sans limite avec les données [EXISTANT — `/docs/audit/2026-12-05/README.md`, constats AUD-PER-40 et AUD-PER-41, sprint 4].
+Deux réponses croissent avec les données et sont bornées ou paginées [EXISTANT — `/docs/audit/2026-12-05/README.md`, constats AUD-PER-40 et AUD-PER-41, sprint 4 ; preuves sous « Preuves » de `tasks.md`].
 
-- L'outil MCP `check_dependency` rend toutes les failles d'un paquet, lit chaque avis par une requête, puis ses enrichissements et son indicateur d'exploitation par deux requêtes de plus : pour un paquet très touché, la réponse est volumineuse pour l'assistant et le coût croît avec le nombre d'avis (AUD-PER-40).
-- `GET /api/v1/espaces/{espaceId}/invitations` rend tout l'historique des invitations (acceptées, révoquées, expirées), sans page ni purge, alors qu'ADR-0040 (Accepté) impose la pagination de toute liste qui croît avec les données et n'exempte pas celle-ci (AUD-PER-41).
+- L'outil MCP `check_dependency` rend au plus 50 failles ; il lit les avis du paquet par une lecture groupée (`SignalQueries.findAll`) et les enrichissements des failles rendues par une seule lecture : le coût en requêtes ne dépend pas du nombre d'avis (AUD-PER-40, MCP-09, PERF-08).
+- `GET /api/v1/espaces/{espaceId}/invitations` rend une page de l'historique des invitations (acceptées, révoquées, expirées), au format de pagination d'ADR-0040 (Accepté), qui s'applique à toute liste qui croît avec les données et n'exempte pas celle-ci (AUD-PER-41, PERF-07).
 
 Le critère de sortie du sprint 4 demande que « check_dependency et la liste des invitations sont bornés ou paginés » [EXISTANT — `/docs/audit/2026-12-05/sprints.md`, « Sprint 4 »].
 
@@ -15,7 +15,7 @@ Le critère de sortie du sprint 4 demande que « check_dependency et la liste de
 
 - `check_dependency` lit les avis d'un paquet, leurs enrichissements et leur indicateur d'exploitation par lectures groupées, en un nombre de requêtes indépendant du nombre d'avis [PROPOSITION — action d'AUD-PER-40].
 - `check_dependency` rend au plus 50 failles, borne fixe de l'outil ; en cas de troncature, celles qui affectent la version passent d'abord, puis celles à vérifier, chacune par gravité décroissante puis identifiant [DÉCISION — décision du porteur du projet, 2026-12-05 ; Q-1, Q-2]. La réponse porte le nombre total de failles et un indicateur de troncature, et la phrase de constat compte toutes les failles [PROPOSITION — action d'AUD-PER-40].
-- `GET /api/v1/espaces/{espaceId}/invitations` devient une liste paginée au format commun d'ADR-0040 (`page`, `size` 50 par défaut et 200 au plus, `{items, page, size, total}`), au tri actuel (date de création puis identifiant) [EXIGENCE — ADR-0040 (Accepté), PERF-03]. **BREAKING** : la réponse devient un objet au lieu d'un tableau ; aucun client de l'IHM, du desktop ni des E2E ne lit cette liste (seuls des `POST` sur ce chemin, `e2e/support/donnees.ts:160`, `:173`, `e2e/performance/mesurer-p95.mjs:189`).
+- `GET /api/v1/espaces/{espaceId}/invitations` devient une liste paginée au format commun d'ADR-0040 (`page`, `size` 50 par défaut et 200 au plus, `{items, page, size, total}`), au tri actuel (date de création puis identifiant) [EXIGENCE — ADR-0040 (Accepté), PERF-03]. **BREAKING** : la réponse devient un objet au lieu d'un tableau ; aucun client de l'IHM, du desktop ni des E2E ne lit cette liste (seuls des `POST` sur ce chemin, dans `e2e/support/donnees.ts` et `e2e/performance/mesurer-p95.mjs`).
 - Alternative écartée pour les invitations : borner la liste aux invitations en attente — elle retire de la réponse l'historique que l'administrateur lit aujourd'hui (changement de contenu, non demandé) et ne borne pas le nombre d'invitations en attente (design.md D3).
 - Aucune migration Flyway ; aucune purge d'invitations ajoutée (hors périmètre, voir « Exclu »).
 
@@ -58,23 +58,23 @@ Aucune.
 
 | Élément | Statut | Source |
 |---|---|---|
-| Lecture d'un avis par identifiant, dans une boucle | [EXISTANT] | `mcp/OutilsSecurite.java:188-191` (`signaux.find(id)` pour chaque signal de `signalsAffecting`) |
-| Enrichissements et exploitation lus par faille | [EXISTANT] | `mcp/OutilsSecurite.java:249-252` (`enrichissements.forSignal`, `enrichissements.exploited`) |
-| Identifiants des avis d'un paquet, sans borne | [EXISTANT] | `signal/SignalQueries.java:147-154` (`SELECT DISTINCT signal_id … WHERE package_key = ANY (?)`, sans `LIMIT`) |
-| Phrase de constat calculée sur les failles rendues | [EXISTANT] | `mcp/OutilsSecurite.java:207-229` (`constat`) |
-| Autres outils bornés par `limit` | [EXISTANT] | `mcp/OutilsSecurite.java:273` (`search_signals` : 1 à 50, 20 par défaut), `:383` (`get_security_alerts` : 1 à 200, 50 par défaut) |
-| Liste des invitations sans borne, tous états | [EXISTANT] | `workspace/EspacesService.java:177-180` (`invitations`) et `:268-276` (`PAR_ESPACE`, `ORDER BY i.cree_le, i.id`, sans `LIMIT`) |
-| Réservée à l'administrateur de l'espace | [EXISTANT] | `workspace/EspacesService.java:178` (`exiger(compte, espaceId, Role.ADMINISTRATEUR)`) ; `EspacesServiceTest.java:97` |
-| Format commun de pagination, toute liste qui croît avec les données | [EXIGENCE] | ADR-0040 (Accepté) ; PERF-03 (`openspec/specs/performance-api-mcp/spec.md:56`) |
+| Lecture groupée des avis d'un paquet | [EXISTANT] | `mcp/OutilsSecurite.java` (`verifier` : `signaux.findAll` sur les identifiants du paquet) |
+| Enrichissements des failles rendues lus en une requête | [EXISTANT] | `mcp/OutilsSecurite.java` (`failles` : `enrichissements.forSignals`) |
+| Identifiants des avis d'un paquet, sans borne | [EXISTANT] | `signal/SignalQueries.java` (`signalsAffecting` : `SELECT DISTINCT signal_id … WHERE package_key = ANY (?)`, sans `LIMIT`) |
+| Phrase de constat calculée sur toutes les failles trouvées | [EXISTANT] | `mcp/OutilsSecurite.java` (`verifier` et `constat` : `trouvees.size()`) |
+| Autres outils bornés par `limit` | [EXISTANT] | `mcp/OutilsSecurite.java` (`search_signals` : 1 à 50, 20 par défaut ; `get_security_alerts` : 1 à 200, 50 par défaut) |
+| Liste des invitations paginée, tous états | [EXISTANT] | `workspace/EspacesService.java` (`invitations` : `LectureInvitations.PAR_ESPACE.sql + " LIMIT ? OFFSET ?"`, `ORDER BY i.cree_le, i.id`) |
+| Réservée à l'administrateur de l'espace | [EXISTANT] | `workspace/EspacesService.java` (`invitations` : `exiger(compte, espaceId, Role.ADMINISTRATEUR)`) ; `workspace/EspacesServiceTest` |
+| Format commun de pagination, toute liste qui croît avec les données | [EXIGENCE] | ADR-0040 (Accepté) ; PERF-03 (`openspec/specs/performance-api-mcp/spec.md`, exigence « PERF-03 Listes paginées au format commun ») |
 | Aucune règle de conservation ne purge les invitations | [EXISTANT] | constat AUD-PER-41 ; `architecture/ConservationCompleteTest` (table `invitation` absente des tables purgées) |
-| Aucun client de l'IHM pour les invitations | [EXISTANT] | `grep -rl invitations argos-ui/src` : seul `api/openapi.json` ; `/docs/specifications/comptes-acces.md:40` |
+| Aucun client de l'IHM pour les invitations | [EXISTANT] | `grep -rl invitations argos-ui/src` : seul `api/openapi.json` ; `/docs/specifications/comptes-acces.md` (décision sur `/api/v1/invitations`) |
 | Borne de `check_dependency` (50 failles) et ordre en cas de troncature | [DÉCISION] | décision du porteur du projet, 2026-12-05 (Q-1, Q-2) ; ADR-0040 ne vise que l'API REST |
 
 ## Écarts constatés
 
-- **Preuves revérifiées au HEAD 8ec6271** : tiennent ; lignes déplacées : `EspacesService.java:177-180` et `:268-276` (l'audit cite `:172-176` et `:269-275`), enrichissements par faille aux lignes `OutilsSecurite.java:249-252` (l'audit cite `:252`).
+- **Preuves** : les lectures citées ci-dessus sont désignées par leur symbole ; les numéros de ligne ne sont pas repris.
 - **Constat sur une liste partielle** : si la réponse est bornée sans adapter `constat`, la phrase « N faille(s) connue(s) » compterait les seules failles rendues ; MCP-09-S1 l'interdit.
-- **Fiche `comptes-acces`** (`:61`) cite le chemin des invitations sans préciser sa forme ; elle n'annonce aucune pagination.
+- **Fiche `comptes-acces`** : la ligne « Invitation » du modèle renvoie à PERF-07 pour la forme paginée de la liste ; la question Q-16 consigne la conservation des invitations closes.
 
 ## Impact
 

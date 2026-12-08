@@ -18,13 +18,9 @@ Commencer avec un seul déploiement backend Quarkus, mais des modules métier s�
 
 Aucune logique métier ne doit dépendre directement des payloads GitHub, GitLab, RSS/Atom ou des pages surveillées.
 
-Les adapters traduisent les événements externes vers des concepts internes stables :
+[DÉCISION] Les adapters transforment les formats externes en modèles normalisés propres au domaine (ADR-0003, Accepté). [EXISTANT] Le modèle normalisé de l'ingestion des avis est `NormalizedAdvisory` (`io.argos.ingestion`), produit par l'adaptateur `OsvNormalizer`.
 
-- `IntelligenceItem` ;
-- `ProjectActivity` ;
-- `SecuritySignal` ;
-- `ReleaseSignal` ;
-- `ProjectImpact`.
+[PROPOSITION] Le modèle conceptuel D-05 ([§5.7](05-vue-blocs.md#57-modèle-métier-conceptuel-d-05)) nomme cinq concepts de modélisation : `IntelligenceItem`, `ProjectActivity`, `SecuritySignal`, `ReleaseSignal` et `ProjectImpact`. Ce sont des noms de modélisation absents du code (`argos-server`, `argos-ui`, `argos-desktop`), qui ne sont ni des identifiants stables ni des classes. [EXISTANT] Leur correspondance dans le code : un avis normalisé est enregistré comme `signal` (`signal_version`), une actualité web comme `actualite`, l'activité d'un projet comme `activite_collecte`, `activite_compteur` et `activite_jalon`, un impact comme `project_impact`. `ReleaseSignal` n'a pas de correspondance directe établie : le calendrier des sorties est tenu par `cycle_vie` et `cycle_vie_produit`.
 
 ### P3 — Données sources traçables
 
@@ -48,7 +44,7 @@ Chaque utilisateur hérite du **socle d’équipe** et peut ajouter une **veille
 
 ## 4.3 Technologies structurantes
 
-| Domaine | Proposition | Statut | Validation attendue |
+| Domaine | Choix | Statut | Validation attendue |
 |---|---|---|---|
 | JDK | Java 17 minimum | Accepté | ADR-0019 |
 | Backend/API | Quarkus | Accepté | ADR-0019 + POC |
@@ -57,7 +53,7 @@ Chaque utilisateur hérite du **socle d’équipe** et peut ajouter une **veille
 | Migrations | Flyway, migrations SQL appliquées au démarrage | Accepté | ADR-0032 |
 | Recherche | PostgreSQL FTS en première intention | Accepté | ADR-0015 |
 | Similarité | pgvector si cas d’usage démontré | Accepté (différé) | ADR-0015 |
-| API | REST + OpenAPI | Accepté dans la stack cible | ADR-0019 |
+| API | REST + OpenAPI | Accepté | ADR-0019 |
 | Frontend | Vue.js 3 en SPA | Accepté | ADR-0019 |
 | MCP | serveur MCP en lecture seule, Streamable HTTP | Accepté | ADR-0014 |
 | IA | modèle local Ollama via la passerelle IA | Décision acceptée | ADR-0029 (remplace ADR-0004) |
@@ -69,7 +65,9 @@ Chaque utilisateur hérite du **socle d’équipe** et peut ajouter une **veille
 
 ## 4.4 Mécanismes par objectif qualité
 
-| Objectif | Mécanismes proposés |
+Orientations de conception de la stratégie ; l'état réel de chaque mécanisme est décrit au §8 (concepts transverses) et au §10 (exigences qualité).
+
+| Objectif | Mécanismes |
 |---|---|
 | Traçabilité | IDs externes, payload source, provenance, audit, version de prompt/modèle |
 | Confidentialité | classification des données, filtrage avant LLM, RBAC, RLS, chiffrement, secrets externes |

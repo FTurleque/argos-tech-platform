@@ -69,7 +69,7 @@ Source : dossier v2.4 §8.2 (type STANDARD). Statut : [EXIGENCE].
 
 ### Requirement: RAD-07 Enregistrement d'un standard sans erreur différée
 Le système DOIT (MUST) refuser par une erreur de saisie (400) une clé de technologie mal encodée, sans rien modifier, et DOIT (MUST) confirmer une modification enregistrée du référentiel sans attendre son annonce (RAD-06) ; un échec de l'annonce NE DOIT PAS (MUST NOT) changer la réponse et est journalisé avec sa cause.
-Source : AUD-QUA-20 ; AUD-ARC-09 ; RAD-01-S2 ; RAD-06 ; arc42 §8.5 ; ADR-0039 (Accepté). Statut : [PROPOSITION].
+Source : AUD-QUA-20 ; AUD-ARC-09 ; RAD-01-S2 ; RAD-06 ; arc42 §8.5 ; ADR-0039 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: RAD-07-S1 Clé mal encodée
 - **GIVEN** un administrateur de l'espace
@@ -97,7 +97,7 @@ Source : AUD-QUA-20 ; AUD-ARC-09 ; RAD-01-S2 ; RAD-06 ; arc42 §8.5 ; ADR-0039 (
 
 ### Requirement: RAD-08 Suggestions de l'IA produites après la synchronisation des cycles de vie
 Le système DOIT (MUST), après chaque synchronisation des cycles de vie, demander à la passerelle IA une suggestion de passage à `HOLD` pour chaque standard d'espace dont la version recommandée a atteint sa fin de support, et l'enregistrer en attente sans modifier le référentiel ; il NE DOIT PAS (MUST NOT) dupliquer une suggestion encore en attente.
-Source : AUD-QUA-17 ; RAD-02-S2 ; ADR-0029 ; décision du porteur du projet, 2026-11-26. Statut : [PROPOSITION].
+Source : AUD-QUA-17 ; RAD-02-S2 ; ADR-0029 ; décision du porteur du projet, 2026-11-26. Statut : [EXIGENCE].
 
 #### Scenario: RAD-08-S1 Version recommandée en fin de support
 - **GIVEN** l'espace E recommande PostgreSQL 14 dans son référentiel et le cycle de vie de PostgreSQL 14 est échu
@@ -122,7 +122,7 @@ Source : AUD-QUA-17 ; RAD-02-S2 ; ADR-0029 ; décision du porteur du projet, 202
 
 ### Requirement: RAD-09 Vue radar de l'espace
 Le système DOIT (MUST) offrir dans l'IHM, à tout membre d'un espace, une vue radar de cet espace : échéances par horizon, dettes de version, référentiel et suggestions en attente, la décision sur une suggestion étant proposée au seul administrateur de l'espace.
-Source : AUD-QUA-17 ; AUD-ARC-22 ; RAD-02, RAD-03 ; ADR-0016 (Accepté). Statut : [PROPOSITION].
+Source : AUD-QUA-17 ; AUD-ARC-22 ; RAD-02, RAD-03 ; ADR-0016 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: RAD-09-S1 Consultation par un membre
 - **GIVEN** un lecteur de l'espace E
@@ -136,7 +136,7 @@ Source : AUD-QUA-17 ; AUD-ARC-22 ; RAD-02, RAD-03 ; ADR-0016 (Accepté). Statut 
 
 ### Requirement: RAD-10 Radar en un nombre fixe de requêtes par espace
 Le système DOIT (MUST) calculer les dettes de version et les échéances de rappel d'un espace en un nombre de requêtes indépendant du nombre de composants de ses projets, des composants des autres espaces et du nombre de jours de rappel, sans changer les dettes ni les rappels produits (RAD-04, RAD-05).
-Source : AUD-PER-05 ; critère de sortie du sprint 10. Statut : [PROPOSITION].
+Source : AUD-PER-05 ; critère de sortie du sprint 10. Statut : [EXIGENCE].
 
 #### Scenario: RAD-10-S1 Composants d'autres espaces ignorés en base
 - **GIVEN** deux espaces qui suivent la même technologie, l'un avec 3 composants concernés, l'autre avec 30

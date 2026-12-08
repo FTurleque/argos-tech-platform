@@ -70,7 +70,7 @@ Source : ADR-0024 point 7. Statut : [EXIGENCE].
 
 ### Requirement: ART-07 Vues de l'IHM du profil artiste
 Le système DOIT (MUST) offrir dans l'IHM, web et desktop, dans la page « Profil », le choix des disciplines et territoires suivis, les opportunités rapprochées, le résumé d'une opportunité, les sources vérifiées et les rubriques de veille de l'utilisateur, à une adresse stable par opportunité.
-Source : AUD-ARC-15 ; ART-02, ART-03, ART-05 ; AUD-ARC-22 ; porteur du projet, 2026-12-05. Statut : [PROPOSITION].
+Source : AUD-ARC-15 ; ART-02, ART-03, ART-05 ; AUD-ARC-22 ; porteur du projet, 2026-12-05. Statut : [EXIGENCE].
 
 #### Scenario: ART-07-S1 Choix des suivis
 - **GIVEN** un utilisateur connecté sans suivi, profil artiste actif
@@ -89,7 +89,7 @@ Source : AUD-ARC-15 ; ART-02, ART-03, ART-05 ; AUD-ARC-22 ; porteur du projet, 2
 
 ### Requirement: ART-08 Âge maximal d'une opportunité sans date limite
 Le système DOIT (MUST) restituer une opportunité sans date limite seulement tant que sa première collecte date de moins que l'âge maximal réglé. Au-delà, elle NE DOIT PAS (MUST NOT) être présentée comme une opportunité ouverte.
-Source : /docs/audit/2026-11-21/findings.md, AUD-PER-18 (action) ; ART-03. Statut : [PROPOSITION].
+Source : /docs/audit/2026-11-21/findings.md, AUD-PER-18 (action) ; ART-03. Statut : [EXIGENCE].
 
 #### Scenario: ART-08-S1 Élément de flux récent
 - **GIVEN** un âge maximal de 90 jours et un élément de flux RSS correspondant aux suivis, sans date limite, collecté pour la première fois il y a 10 jours

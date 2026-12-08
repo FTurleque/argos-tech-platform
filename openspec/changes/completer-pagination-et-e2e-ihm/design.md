@@ -124,12 +124,12 @@ Voir proposal.md, « Écarts constatés ».
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| RP-1 | unitaire | test de la fonction partagée ; `argos-ui/tests/recherche.test.mjs`, `inventaire-listes.test.mjs`, `veille-affichee.test.mjs` | à écrire / à adapter |
-| RP-2, D1 | unitaire (composant) | test de `PaginationListe` (position fournie, annonce, `aria-disabled`) ; `argos-ui/tests/vues/radar.spec.ts` ; tests des vues inventaire, veille, recherche | à écrire / existant, à relancer |
+| RP-1 | unitaire | test de la fonction partagée ; `argos-ui/tests/recherche.test.mjs`, `inventaire-listes.test.mjs`, `veille-affichee.test.mjs` | prouvée (tâche 1.1, `tests/pagination.test.mjs`) |
+| RP-2, D1 | unitaire (composant) | test de `PaginationListe` (position fournie, annonce, `aria-disabled`) ; `argos-ui/tests/vues/radar.spec.ts` ; tests des vues inventaire, veille, recherche | prouvée (tâches 1.2 et 1.3, `tests/vues/pagination-liste.spec.ts`) |
 | RP-2 (recherche) | vue (Vitest) | `argos-ui/tests/vues/recherche.spec.ts` : bouton « Page précédente » focalisable à la page 1, `aria-disabled`, clic sans effet (le jeu E2E de la recherche ne dépasse pas 20 résultats) | prouvée |
-| COR-15 (écran d'intégrité) | E2E accessibilité | `e2e/tests/accessibilite-ecrans.spec.ts`, test « intégrité des impacts » | à écrire |
-| PERF-04-S5, PERF-06-S2 (radar paginé) | E2E accessibilité | `e2e/tests/accessibilite-ecrans.spec.ts`, test « radar » | à écrire |
-| Non-régression inventaire et veille | E2E | `e2e/tests/inventaire.spec.ts:89-112`, `e2e/tests/veille.spec.ts` | existant, à relancer |
+| COR-15 (écran d'intégrité) | E2E accessibilité | `e2e/tests/accessibilite-ecrans.spec.ts`, test « intégrité des impacts » | prouvée par le job `e2e` de la CI (2026-12-08, `tasks.md` « Preuves ») |
+| PERF-04-S5, PERF-06-S2 (radar paginé) | E2E accessibilité | `e2e/tests/accessibilite-ecrans.spec.ts`, test « radar » | prouvée par le job `e2e` de la CI (2026-12-08, `tasks.md` « Preuves ») |
+| Non-régression inventaire et veille | E2E | `e2e/tests/inventaire.spec.ts:89-112`, `e2e/tests/veille.spec.ts` | prouvée par le job `e2e` de la CI (tâche 3.2, 2026-12-08) |
 
 ## Documentation durable impactée
 

@@ -58,7 +58,7 @@ Source : arc42 §10.2 Q-05 ; QS-13. Statut : [EXIGENCE].
 
 ### Requirement: RCH-06 Limite de débit de la recherche
 Le système DOIT (MUST) limiter par compte et par minute le nombre de recherches plein texte, lecture des résultats d'une vue enregistrée comprise ; au-delà de la limite configurée, il refuse la recherche avec une erreur de limite qui indique quand réessayer, journalise le refus et n'affecte pas les autres comptes.
-Source : AUD-SEC-09 (/docs/audit/2026-11-21/findings.md) ; ACC-06 ; MCP-06 (limite existante du serveur MCP) ; valeur : décision du porteur, 2026-11-24. Statut : [PROPOSITION].
+Source : AUD-SEC-09 (/docs/audit/2026-11-21/findings.md) ; ACC-06 ; MCP-06 (limite existante du serveur MCP) ; valeur : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
 
 #### Scenario: RCH-06-S1 Limite atteinte
 - **GIVEN** un compte qui a lancé 60 recherches plein texte ou lectures de résultats de vue dans la dernière minute, avec la limite par défaut
@@ -78,7 +78,7 @@ Source : AUD-SEC-09 (/docs/audit/2026-11-21/findings.md) ; ACC-06 ; MCP-06 (limi
 
 ### Requirement: RCH-07 Seule la page demandée est classée
 Le système DOIT (MUST) classer et restituer une page de résultats sans classer ni matérialiser toute la sélection : le classement par pertinence porte au plus sur les 1 000 éléments les plus récents qui correspondent, et le total restitué est plafonné à 1 000 avec un indicateur de plafond.
-Source : AUD-PER-07 ; décision du porteur du projet (2026-11-26, total plafonné) ; RCH-05. Statut : [PROPOSITION].
+Source : AUD-PER-07 ; décision du porteur du projet (2026-11-26, total plafonné) ; RCH-05. Statut : [EXIGENCE].
 
 #### Scenario: RCH-07-S1 Sélection plus grande que le plafond
 - **GIVEN** plus de 1 000 avis qui contiennent le mot recherché

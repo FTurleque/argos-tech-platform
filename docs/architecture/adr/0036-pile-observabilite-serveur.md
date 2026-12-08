@@ -16,7 +16,7 @@ rules: false
 ## Contexte
 
 - Constat AUD-DEP-07 de l'audit du 2026-11-21 (révision `b142695`) : le serveur n'a ni journaux structurés, ni métriques, ni traçage ; `/q/health` ne reflète que la base de données. arc42 §8.6 prévoit « logs structurés, métriques et traces lorsque pertinent ».
-- Les sprints 8 à 10 de l'audit déplacent la chaîne d'ingestion vers un traitement asynchrone : sans mesure préalable des exécutions planifiées et de l'état des sources, une régression ne se verrait pas.
+- Le sprint 8 de l'audit du 2026-11-21 (« Ingestion asynchrone », [`sprints.md`](/docs/audit/2026-11-21/sprints.md)) déplace la chaîne d'ingestion vers un traitement asynchrone : sans mesure préalable des exécutions planifiées et de l'état des sources, une régression ne se verrait pas.
 - Argos s'exploite sur le Synology du porteur ([ADR-0026](0026-hebergement-synology.md)) avec Docker Compose ; aucun collecteur de métriques ni de traces n'y tourne.
 - Les traitements périodiques sont des méthodes `@Scheduled` du serveur ([ADR-0031](0031-planification-quarkus-scheduler.md)) ; un conteneur dont le contrôle de santé échoue est redémarré (changement `completer-configuration-conteneurs`).
 - Dépendances sous licences permissives ([ADR-0021](0021-double-licence.md)).
@@ -88,7 +88,7 @@ Option A :
 ## Traçabilité
 
 - **Exigences** : EXP-13, EXP-14, EXP-15, EXP-19 (fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md)).
-- **Scénarios qualité** : PERF-01 (absence de régression).
+- **Scénarios qualité** : QS-06 (absence de régression de la latence ; exigence PERF-01 de la fiche [`performance-api-mcp`](/docs/specifications/performance-api-mcp.md)) ; QS-09 (aucun jeton dans les journaux : filtre `masquage-jetons`, EXP-13-S4, `FiltreJetonsTest`).
 - **Diagrammes** : DF-EXP-3 ; DC-1 et DC-2 du changement `instrumenter-observabilite`.
 - **Tickets/PR** : constats AUD-DEP-07 et AUD-SEC-36 ; changements `instrumenter-observabilite` et `durcir-sante-et-sauvegardes`.
 - **Fichiers source** : `argos-server/src/main/java/io/argos/observabilite/`, `argos-server/src/main/java/io/argos/api/security/PolitiqueAdminPlateforme.java`, groupe `observabilite.SanteDetaillee`, contrôles `Sante*` des modules `ingestion`, `alerting` et `aigateway`, section « Observabilité » d'`application.properties`.

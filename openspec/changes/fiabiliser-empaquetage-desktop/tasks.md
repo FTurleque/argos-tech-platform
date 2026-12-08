@@ -21,7 +21,7 @@ Aucune migration Flyway. Ne modifie pas publication-desktop.yml (changement secu
 
 - [x] 3.1 Faire trancher Q-1 par le porteur (design.md D3 : approuver l'exécution 46705899615, écrire la consigne au guide, ou relancer une publication après 1.1) — couvre AUD-DEP-37 — vérification : réponse datée consignée dans proposal.md (« Questions ouvertes ») ; aucune approbation donnée par un agent [DÉCISION — décision du porteur du projet, 2026-12-05 : 46705899615 non approuvée, nouvelle exécution sur une nouvelle étiquette avec l'override `tar` 8]
 - [x] 3.2 Après 1.1 (et 1.2 si besoin) : monter `version` de `argos-desktop/package.json` de 0.2.0 à 0.2.1 et le verrou `argos-desktop/package-lock.json` (champ `version` de la racine et du paquet `""`) à 0.2.1, sans autre changement fonctionnel (Q-2 tranchée, décision du porteur du projet, 2026-12-05), dans une pull request fusionnée sur `main` (montée faite dans la pull request de ce changement : `git diff` limité aux trois champs `version`) ; poser l'étiquette `desktop-v0.2.1` sur ce commit de `main` ; la nouvelle exécution de `publication-desktop.yml` construit les installeurs avec l'override `tar` 8 et attend l'approbation du porteur ; l'exécution 46705899615 reste non approuvée (rejetée ou annulée par le porteur) — couvre AUD-DEP-37, AUD-DEP-36 (design.md D3) — vérification : jobs « verifications » et « construction » verts, `tar` 8 relevé dans le journal ou par `npm ls tar` sur le commit étiqueté ; `git diff` de la montée limité aux champs `version` ; job « verifications » qui accepte `desktop-v0.2.1` (étiquette égale à la version) ; après approbation par le porteur, release 0.2.1 visible et dernière (`gh release list`) ; aucune approbation ni aucun rejet donnés par un agent ; preuves d'attestation et de recette R-8 renvoyées à la tâche 6.2 de `securiser-publication-desktop`, sans les dupliquer ici
-- [x] 3.3 Mettre à jour `/docs/deploiement/synology-et-pc.md:306` (note « Client desktop » de « 6. Mettre à jour ») : la version 0.2.1 publiée par 3.2 est la première publiée qui lit les listes paginées et s'installe en même temps que le serveur — couvre AUD-DEP-37 — vérification : la note nomme la 0.2.1, visible dans `gh release list` ; `node scripts/verifier-docs.mjs` sans erreur
+- [x] 3.3 Mettre à jour `/docs/deploiement/synology-et-pc.md` (note « Client desktop » de « 6. Mettre à jour ») : la version 0.2.1 publiée par 3.2 est la première publiée qui lit les listes paginées et s'installe en même temps que le serveur — couvre AUD-DEP-37 — vérification : la note nomme la 0.2.1, visible dans `gh release list` ; `node scripts/verifier-docs.mjs` sans erreur
 
 ## 4. Vérifications d'intégration
 
@@ -42,8 +42,12 @@ Aucune migration Flyway. Ne modifie pas publication-desktop.yml (changement secu
 | Constat | Exigence / scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | AUD-DEP-36 (override jamais exercé) | aucune (`skip_specs`) | design.md « Stratégie de vérification » | 1.1, 1.2 | empaquetage Windows local (« Preuves ») | réalisée (Windows) ; Linux par la CI |
-| AUD-DEP-36 (empaquetage en CI) | aucune | design.md D1, D2, DC-1, INV-1, INV-2 | 2.1, 2.2, 2.3 | étape d'empaquetage du job `desktop` | étape écrite, exécution sur GitHub Actions non réalisée |
+| AUD-DEP-36 (empaquetage en CI) | aucune | design.md D1, D2, DC-1, INV-1, INV-2 | 2.1, 2.2, 2.3 | étape d'empaquetage du job `desktop` | réalisée (« Preuves », 2.2 : exécution 47559817741 verte, étape sautée sur `main` à manifestes inchangés) |
 | AUD-DEP-37 (0.2.0 non publiée) | aucune | design.md D3 | 3.1, 3.2, 3.3 | décision du porteur (Q-1, tranchée) ; nouvelle exécution approuvée, `gh release list` ; note du guide | réalisée (« Preuves », 3.2 et 3.3) |
+
+## Motif du maintien
+
+Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées ci-dessus (étape d'empaquetage du job `desktop`, release 0.2.1 publiée). L'attestation de provenance et la recette R-8 relèvent de la tâche 6.2 de `securiser-publication-desktop`, qui reste active.
 
 ## Workflow follow-up
 

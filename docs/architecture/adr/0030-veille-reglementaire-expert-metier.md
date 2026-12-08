@@ -16,7 +16,7 @@ rules: false
 ## Contexte
 
 - [ADR-0018](0018-veille-reglementaire-mkp.md) intégrait la veille réglementaire dans un module `reg-intel` avec une validation obligatoire par un « MKP » et des domaines métier d'un éditeur de logiciels RH.
-- Depuis [ADR-0025](0025-produit-ouvert-projet-personnel.md) (Accepté), Argos est un produit ouvert à tous les publics : le rôle s'appelle « expert métier » et les domaines ne sont plus ceux d'un éditeur.
+- Depuis [ADR-0025](0025-produit-ouvert-projet-personnel.md) (Accepté), Argos est un produit ouvert à tous les publics : le rôle s'appelle « expert métier » et les domaines ne sont pas ceux d'un éditeur.
 - Le porteur a tranché le 2026-11-17 (changement [`suivre-veille-reglementaire`](/openspec/changes/archive/2026-11-17-suivre-veille-reglementaire/proposal.md)) : source principale = jeux de données LEGI et JORF de la DILA sous Licence Ouverte, sans l'API PISTE de Légifrance (Q-1) ; rappels J-90, J-30 et J-7 paramétrables (Q-2) ; suivi externe GitHub et GitLab par les adapters `scm`, sans Jira (Q-3) ; aucun dictionnaire type (Q-4).
 - [ADR-0021](0021-double-licence.md) impose des composants gratuits sous licence permissive ; [ADR-0029](0029-passerelle-ia-ollama-local.md) (Accepté) rend l'IA facultative.
 
@@ -92,4 +92,4 @@ Le texte d'ADR-0018 reste inchangé.
 
 ## Notes
 
-Remplacement d'ADR-0018 effectif à l'acceptation du présent ADR (2026-11-18) ; ADR-0018 porte le statut **Remplacé**.
+Le remplacement d'ADR-0018 est décidé par le porteur du projet le 2026-11-19, après l'acceptation du présent ADR (2026-11-18) ; ADR-0018 porte le statut **Remplacé** (commit `faf96638`, « marquer ADR-0006 et ADR-0018 remplacés »).

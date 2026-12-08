@@ -34,13 +34,17 @@
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| COR-14 | COR-14-S1 à S3 | inchangés | 2.3 | `chain/CorrelationDiffereeTest` | existant, à relancer |
-| COR-14 | COR-14-S4 | D1 / DC-1, INV-1 | 2.1, 2.3 | `chain/CorrelationDiffereeTest` (insertion refusée) ; `architecture/ObservateursEvenementsTest` | à écrire |
-| COR-16 | COR-16-S1 | D2 / DC-1, DC-2, INV-2 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (huit échecs, compteur, jauge) | à écrire |
-| COR-16 | COR-16-S2 | D2 / DC-2, INV-3 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (passages sans demande) | à écrire |
-| COR-16 | COR-16-S3 | D3 / DC-2, INV-3 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (modification après abandon) | à écrire |
-| COR-16 | COR-16-S4 | D3 / DC-2 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (modification à sept tentatives) | à écrire |
-| COR-16 | COR-16-S5 | D4, INV-4 | 2.1, 2.4, 3.1, 3.2 | `chain/CorrelationDiffereeTest`, `chain/EnrichmentTest` (demande pendant un passage en échec) | à écrire |
+| COR-14 | COR-14-S1 à S3 | inchangés | 2.3 | `chain/CorrelationDiffereeTest` | prouvée : verte (5.2, 2026-12-07) |
+| COR-14 | COR-14-S4 | D1 / DC-1, INV-1 | 2.1, 2.3 | `chain/CorrelationDiffereeTest` (insertion refusée) ; `architecture/ObservateursEvenementsTest` | prouvée (5.2, 2026-12-07) |
+| COR-16 | COR-16-S1 | D2 / DC-1, DC-2, INV-2 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (huit échecs, compteur, jauge) | prouvée (5.2, 2026-12-07) |
+| COR-16 | COR-16-S2 | D2 / DC-2, INV-3 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (passages sans demande) | prouvée (5.2, 2026-12-07) |
+| COR-16 | COR-16-S3 | D3 / DC-2, INV-3 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (modification après abandon) | prouvée (5.2, 2026-12-07) |
+| COR-16 | COR-16-S4 | D3 / DC-2 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (modification à sept tentatives) | prouvée (5.2, 2026-12-07) |
+| COR-16 | COR-16-S5 | D4, INV-4 | 2.1, 2.4, 3.1, 3.2 | `chain/CorrelationDiffereeTest`, `chain/EnrichmentTest` (demande pendant un passage en échec) | prouvée (5.2, 2026-12-07) |
+
+## Motif du maintien
+
+Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées sous la tâche 5.2 (migration V36, `chain/CorrelationDiffereeTest` et `chain/EnrichmentTest` verts).
 
 ## Workflow follow-up
 

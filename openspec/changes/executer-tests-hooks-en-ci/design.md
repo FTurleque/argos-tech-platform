@@ -6,8 +6,8 @@
 
 ## Contexte technique
 
-- Le job `outils` extrait le dépôt sans option (`actions/checkout`, profondeur 1, référence de la pull request seulement), puis exécute `node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"` [EXISTANT — `.github/workflows/integration-continue.yml:125`, `:131-132`].
-- `branchePrincipale()` renvoie `origin/main` ou `main` s'ils existent ; deux tests de `hooks.test.mjs` sont sautés sinon [EXISTANT — `.claude/lib/depot.mjs:56-58` ; `.claude/hooks/hooks.test.mjs:179`, `:235`].
+- Le job `outils` extrait le dépôt sans option (`actions/checkout`, profondeur 1, référence de la pull request seulement), puis exécute `node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"`, récupère `origin/main` et exécute `node --test ".claude/hooks/*.test.mjs"` [EXISTANT — `.github/workflows/integration-continue.yml`, job `outils`].
+- `branchePrincipale()` renvoie `origin/main` ou `main` s'ils existent ; deux tests de `hooks.test.mjs` sont sautés sinon [EXISTANT — `branchePrincipale` de `.claude/lib/depot.mjs` ; tests « migration présente sur la branche principale : refusée par le hook réel » et « AUD-SEC-40 : la garde des migrations ne lance pas Git dans un dépôt étranger » de `.claude/hooks/hooks.test.mjs`].
 - GitHub Actions positionne `CI=true` dans chaque job [EXISTANT — documentation GitHub Actions, variables par défaut].
 
 Motivation : proposal.md.
@@ -104,8 +104,8 @@ Voir proposal.md, « Écarts constatés » (deux tests conditionnels au lieu d'u
 
 | Constat | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| AUD-TST-35 | CI | étape « Tests des hooks de l'assistant » verte, journal montrant les tests `:179` et `:235` exécutés (aucun `# SKIP`) | à exécuter |
-| AUD-TST-35 (INV-1) | unitaire | `CI=true node --test ".claude/hooks/*.test.mjs"` dans un clone sans `main` ni `origin/main` : échec du test de D2 | à exécuter |
+| AUD-TST-35 | CI | étape « Tests des hooks de l'assistant » verte, journal montrant les deux tests dépendant de la branche principale exécutés (aucun `# SKIP`) | réalisé le 2026-12-05 : `# tests 18`, `# pass 18`, `# skipped 0` (`tasks.md`, « Preuves » 2.1, exécution 47559817741) |
+| AUD-TST-35 (INV-1) | unitaire | `CI=true node --test ".claude/hooks/*.test.mjs"` dans un clone sans `main` ni `origin/main` : échec du test de D2 | réalisé : test écrit, échec prouvé en local sans branche principale (`tasks.md`, matrice) ; branche d'essai rouge en CI (« Preuves » 2.2, exécution 47781754751) |
 
 ## Documentation durable impactée
 

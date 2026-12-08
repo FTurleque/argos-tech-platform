@@ -71,7 +71,7 @@ Jdbi est écarté : nouvelle dépendance livrée, deuxième style d'accès penda
 ## Conséquences négatives
 
 - Code d'utilitaire JDBC à maintenir et à tester.
-- Les modules qui n'emploient pas encore `Jdbc` écrivent leur JDBC directement, sous la même règle de transaction JTA.
+- Chaque module écrit son SQL explicitement et le passe à `Jdbc` : `AccesJdbcCommunTest` échoue pour toute classe hors de `io.argos.commun` qui appelle `prepareStatement` ou `prepareCall` sur une connexion.
 
 ## Conséquences neutres / compromis
 

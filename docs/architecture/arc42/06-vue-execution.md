@@ -6,7 +6,7 @@ Les vues métier des fiches de [`docs/specifications/`](../../specifications/REA
 
 ## 6.1 Scénario nominal — signal technologique vers impact projet
 
-**Type : UML sequence diagram. Portée : traitement d’un `IntelligenceItem`.**
+**Type : UML sequence diagram. Portée : traitement d’un avis normalisé (`NormalizedAdvisory`, enregistré comme `signal`) jusqu’aux impacts (`project_impact`) ; `IntelligenceItem` et `ProjectImpact` du modèle conceptuel D-05 ([§5.7](05-vue-blocs.md#57-modèle-métier-conceptuel-d-05)) sont des noms de modélisation absents du code.**
 
 ```mermaid
 sequenceDiagram
@@ -21,7 +21,7 @@ sequenceDiagram
     participant Persist as PostgreSQL
     participant Alert as alerting
 
-    Ingestion->>Signal: enregistrer l’IntelligenceItem normalisé
+    Ingestion->>Signal: enregistrer l’avis normalisé
     Signal->>Persist: signal, version, alias et paquets
     Signal->>Vuln: SignalChanged, après validation
     Vuln->>Persist: placer le signal dans la file d’enrichissement
@@ -34,7 +34,7 @@ sequenceDiagram
     Persist-->>Core: retourner projets concernés
     Core-->>Corr: retourner contexte projet
     Corr->>Corr: calculer les impacts par règles déterministes, sans LLM
-    Corr->>Persist: enregistrer ProjectImpact et provenance
+    Corr->>Persist: enregistrer les impacts (project_impact) et leur provenance
     Corr--)Alert: publier les impacts (asynchrone, ADR-0039)
 
     opt analyse complémentaire activée et budget disponible
@@ -57,8 +57,8 @@ sequenceDiagram
 - la politique de confidentialité doit être évaluée avant l’appel à `ai-gateway` ;
 - l’opération doit être idempotente sur la source + l’identifiant externe.
 - l’enrichissement par les sources secondaires et l’évaluation des alertes ne s’exécutent ni dans une transaction ouverte ni dans le fil d’une requête (file d’enrichissement, observateur asynchrone : ADR-0039, arc42 §8).
-- la synchronisation d’une source n’attend ni l’enrichissement ni la corrélation d’un signal : chacun passe par une file persistante, relue après un échec ou un redémarrage ([PROPOSITION] COR-14) ; l’inscription dans la file de corrélation est validée avec l’enregistrement du signal, ou l’enregistrement échoue avec elle ;
-- un signal dont la corrélation épuise ses tentatives reste en file, marqué « corrélation abandonnée », journalisé et compté (`argos_correlation_abandons_total`, jauge `argos_correlation_file{etat="abandonnes"}`), jusqu’à la prochaine modification de l’avis, qui le rend échu, tentatives à zéro ([PROPOSITION] COR-16).
+- la synchronisation d’une source n’attend ni l’enrichissement ni la corrélation d’un signal : chacun passe par une file persistante, relue après un échec ou un redémarrage ([EXIGENCE] COR-14, archivée dans la spec de référence `correlation-impact` ; `chain/CorrelationDiffereeTest`) ; l’inscription dans la file de corrélation est validée avec l’enregistrement du signal, ou l’enregistrement échoue avec elle ([PROPOSITION] COR-14 modifiée par le changement actif `garantir-correlation-signaux`) ;
+- un signal dont la corrélation épuise ses tentatives reste en file, marqué « corrélation abandonnée », journalisé et compté (`argos_correlation_abandons_total`, jauge `argos_correlation_file{etat="abandonnes"}`), jusqu’à la prochaine modification de l’avis, qui le rend échu, tentatives à zéro ([PROPOSITION] COR-16, changement actif `garantir-correlation-signaux` ; `chain/CorrelationDiffereeTest`).
 
 ### 6.1.1 Alerte immédiate et résumé périodique
 
@@ -223,7 +223,7 @@ sequenceDiagram
 - ne pas boucler indéfiniment ;
 - rendre visible la source dégradée dans l’observabilité ;
 - à chaque échéance planifiée, rafraîchir les index d’enrichissement (CERT-FR, KEV) sans bloquer la synchronisation, retenter une source `DEGRADED` et ne jamais lancer une seconde synchronisation d’une source déjà en cours (COL-09) ;
-- garder le traitement vivant pendant les lectures longues (marque de vie toutes les `argos.ingestion.heartbeat-interval`, plus courte que `argos.ingestion.running-expiry`) et n’accepter l’avance du curseur et la clôture que du traitement encore `RUNNING`, un traitement expiré étant clos et remplacé ([PROPOSITION] COL-14).
+- garder le traitement vivant pendant les lectures longues (marque de vie toutes les `argos.ingestion.heartbeat-interval`, plus courte que `argos.ingestion.running-expiry`) et n’accepter l’avance du curseur et la clôture que du traitement encore `RUNNING`, un traitement expiré étant clos et remplacé ([EXIGENCE] COL-14, archivée dans la spec de référence `collecte-avis-securite` ; `chain/TraitementTenuTest`).
 
 ## 6.4 Scénario d’exploitation — redémarrage/reprise
 
@@ -318,7 +318,7 @@ sequenceDiagram
     end
     Expert->>API: corrige puis valide la fiche
     API->>Reg: expert d’un des domaines
-    Reg->>Persist: sous argos_app (RLS) : fiche VALIDEE, texte EN_ANALYSE, historique
+    Reg->>Persist: sous argos_app (RLS) : fiche VALIDEE, suivi EN_ANALYSE, historique
     Alert->>Alert: tâche planifiée 07:15 : rappels J-90, J-30, J-7
     Alert->>Reg: échéances des fiches validées
     Alert->>Persist: rappel par destinataire, clé d’idempotence
@@ -364,7 +364,7 @@ Aucun flux n'entre depuis une forge ou une CI : seule la tâche planifiée, ou u
 
 ## 6.8 Scénario nominal — import manuel d'une SBOM par l'API
 
-**Type : UML sequence diagram. Portée : import manuel d'une SBOM CycloneDX JSON depuis la vue d'inventaire de l'IHM (INV-13, changement `alimenter-inventaire-et-completer-ihm`, DC-1 de sa conception ; décision du porteur du projet, 2026-11-26).**
+**Type : UML sequence diagram. Portée : import manuel d'une SBOM CycloneDX JSON depuis la vue d'inventaire de l'IHM, du contrôle de rôle à la limite de débit (INV-13, INV-16, changement `alimenter-inventaire-et-completer-ihm`, DC-1 de sa conception ; décision du porteur du projet, 2026-11-26).**
 
 ```mermaid
 sequenceDiagram
@@ -383,21 +383,26 @@ sequenceDiagram
     else lecteur
         API-->>UI: 403 (refus journalisé ROLE_INSUFFISANT)
     else autorisé
-        API->>Core: importSbom(projet, document, "import manuel")
-        Core->>Core: contrôle CycloneDX 1.5 ou 1.6, taille (20 Mio)
-        alt document refusé
-            Core->>Persist: échec enregistré, inventaire en place conservé
-            Core-->>API: REJECTED et motif
-        else document conforme
-            Core->>Persist: verrou du projet, inventaire du dépôt principal remplacé
-            Core->>Impact: InventoryReplaced (après validation, même fil)
-            Core-->>API: IMPORTED, origine SBOM, nombre de composants
+        API->>API: débit du compte dans la limite (INV-16) ?
+        alt débit dépassé
+            API-->>UI: 429 LIMITE_DEBIT et Retry-After (rien n'est analysé ni importé)
+        else dans la limite
+            API->>Core: importSbom(projet, document, "import manuel")
+            Core->>Core: contrôle CycloneDX 1.5 ou 1.6, taille (20 Mio)
+            alt document refusé
+                Core->>Persist: échec enregistré, inventaire en place conservé
+                Core-->>API: REJECTED et motif
+            else document conforme
+                Core->>Persist: verrou du projet, inventaire du dépôt principal remplacé
+                Core->>Impact: InventoryReplaced (après validation, même fil)
+                Core-->>API: IMPORTED, origine SBOM, nombre de composants
+            end
+            API-->>UI: 200 et issue de l'import
         end
-        API-->>UI: 200 et issue de l'import
     end
 ```
 
-L'API contrôle le rôle, le module `inventory` écrit : le traitement est celui de l'import planifié (§6.7), avec le même verrou par projet et la même recorrélation après validation (INV-08, INV-09). Un refus de rôle n'écrit rien. L'import de manifestes (`…/inventory/manifests`), la relance depuis les dépôts (`…/inventory/refresh`, 409 `PROJET_SANS_DEPOT` sans dépôt) et la collecte immédiate de l'activité (`…/activite/collecte`) suivent la même séquence de contrôle ; la création d'un projet et le rattachement ou le détachement d'un dépôt exigent le rôle d'administrateur de l'espace (INV-12). Un corps HTTP au-delà de 24 Mio (`quarkus.http.limits.max-body-size`) est refusé par le serveur HTTP (413) avant l'API.
+L'API contrôle le rôle, le module `inventory` écrit : le traitement est celui de l'import planifié (§6.7), avec le même verrou par projet et la même recorrélation après validation (INV-08, INV-09). Un refus de rôle n'écrit rien. La limite de débit s'applique après le contrôle de rôle : un lecteur refusé ne la consomme pas, et un même compteur par compte (`argos.forges.debit.requetes-par-minute`, 6 par minute) couvre les imports de SBOM, les imports de manifestes et les relances (INV-16). L'import de manifestes (`…/inventory/manifests`) et la relance depuis les dépôts (`…/inventory/refresh`, 409 `PROJET_SANS_DEPOT` sans dépôt) suivent la même séquence de contrôle ; la collecte immédiate de l'activité (`…/activite/collecte`) a son propre compteur par compte, de même valeur (`ActiviteResource`) ; la création d'un projet et le rattachement ou le détachement d'un dépôt exigent le rôle d'administrateur de l'espace (INV-12). Un corps HTTP au-delà de 24 Mio (`quarkus.http.limits.max-body-size`) est refusé par le serveur HTTP (413) avant l'API.
 
 ## 6.9 Scénario nominal — suggestions de l'IA sur le référentiel des standards
 

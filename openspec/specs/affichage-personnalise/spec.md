@@ -74,7 +74,7 @@ Source : ADR-0023 (Accepté) point 6 ; référentiel RGAA 4.1.2 (décision Q-4 d
 
 ### Requirement: AFF-08 Trois éléments par ligne au plus
 Chaque mise en page DOIT (MUST) ranger au plus trois éléments de veille par ligne, quelle que soit la largeur de la fenêtre, et NE DOIT PAS (MUST NOT) provoquer de défilement horizontal sur un écran étroit.
-Source : porteur du projet, 2026-12-05 ; AFF-05. Statut : [PROPOSITION].
+Source : porteur du projet, 2026-12-05 ; AFF-05. Statut : [EXIGENCE].
 
 #### Scenario: AFF-08-S1 Grand écran
 - **GIVEN** une veille de plus de sept éléments
@@ -87,7 +87,7 @@ Source : porteur du projet, 2026-12-05 ; AFF-05. Statut : [PROPOSITION].
 
 ### Requirement: AFF-09 Extrait de la source replié
 Chaque mise en page DOIT (MUST) montrer l'extrait de la source sur quatre lignes au plus et, quand il en dépasse, offrir « Lire la suite » pour l'afficher en entier puis le replier. L'extrait reste entier dans le document, et les paquets, versions, geste à faire et mentions NE DOIVENT PAS (MUST NOT) être repliés.
-Source : porteur du projet, 2026-12-05 ; AFF-02 ; AFF-05. Statut : [PROPOSITION].
+Source : porteur du projet, 2026-12-05 ; AFF-02 ; AFF-05. Statut : [EXIGENCE].
 
 #### Scenario: AFF-09-S1 Extrait long
 - **GIVEN** un élément dont l'extrait dépasse quatre lignes

@@ -4,9 +4,9 @@
 
 ## Why — Pourquoi
 
-Les hooks de l'assistant de codage gardent des règles non négociables du projet : refus de `docker compose down -v` et de la lecture de `.env`, refus de modifier une migration fusionnée, contrôles après écriture. Leurs tests (`.claude/hooks/hooks.test.mjs`) ne sont exécutés que sur le poste : aucun job de la CI ne les lance, alors que les pull requests fusionnent automatiquement quand la CI est verte [EXISTANT — `/docs/audit/2026-12-05/README.md`, AUD-TST-35, Faible ; `CLAUDE.md`, « Pull request pour tout changement de `main` … fusion automatique »]. Une modification qui désarme une garde peut donc atteindre `main` sans signal.
+Les hooks de l'assistant de codage gardent des règles non négociables du projet : refus de `docker compose down -v` et de la lecture de `.env`, refus de modifier une migration fusionnée, contrôles après écriture. Leurs tests (`.claude/hooks/hooks.test.mjs`) s'exécutent sur le poste et dans le job `outils` de la CI, étape « Tests des hooks de l'assistant » [EXISTANT — `.github/workflows/integration-continue.yml`], parce que les pull requests fusionnent automatiquement quand la CI est verte [EXIGENCE — `CLAUDE.md`, « Pull request pour tout changement de `main` … fusion automatique » ; AUD-TST-35, `/docs/audit/2026-12-05/README.md`, Faible]. Une modification qui désarme une garde fait échouer ce job (exécution 47781754751 consignée sous « Preuves » de `tasks.md`), donc ne se fusionne pas avec une CI verte.
 
-Deux tests ne s'exécutent que si une référence `main` ou `origin/main` existe ; le dépôt extrait par la CI pour une pull request n'en porte pas par défaut, et ces tests seraient sautés en silence [EXISTANT — AUD-TST-35 ; `.claude/hooks/hooks.test.mjs:179`, `:235` ; `.claude/lib/depot.mjs:56-58`].
+Deux tests ne s'exécutent que si une référence `main` ou `origin/main` existe ; le dépôt extrait par la CI pour une pull request n'en porte pas par défaut, l'étape « Récupération de origin/main » la fournit et le test « la branche principale est disponible dans l'intégration continue » échoue si elle manque [EXISTANT — AUD-TST-35 ; `.claude/hooks/hooks.test.mjs` (tests « migration présente sur la branche principale : refusée par le hook réel » et « AUD-SEC-40 : la garde des migrations ne lance pas Git dans un dépôt étranger ») ; `branchePrincipale` de `.claude/lib/depot.mjs`].
 
 ## What Changes — Changements
 
@@ -35,7 +35,7 @@ Aucune — outillage de l'assistant et intégration continue, sans comportement 
 ### Exclu
 
 - Le contenu des hooks et de leurs règles : inchangé.
-- L'ajout du job à la protection de `main` : le job `outils` y figure déjà [DÉCISION — porteur du projet, 2026-12-01, `/docs/architecture/arc42/08-concepts-transverses.md:395`].
+- L'ajout du job à la protection de `main` : le job `outils` y figure déjà [DÉCISION — porteur du projet, 2026-12-01, `/docs/architecture/arc42/08-concepts-transverses.md`, §8.11 « Intégration continue », puce « Protection de `main` »].
 - Les tests de `scripts/*.test.mjs` : déjà exécutés par le job `outils`.
 
 ## Acteurs et parties prenantes
@@ -49,18 +49,18 @@ Aucune — outillage de l'assistant et intégration continue, sans comportement 
 
 | Élément | Statut | Source |
 |---|---|---|
-| `node --test` de la CI limité à `scripts/*.test.mjs` et `e2e/performance/*.test.mjs` | [EXISTANT] | `.github/workflows/integration-continue.yml:131-132` |
-| Aucune occurrence de `.claude` dans les workflows | [EXISTANT] | `grep -rn ".claude" .github/workflows` vide (AUD-TST-35, revérifié à HEAD `8ec6271`) |
-| Lancement local seulement | [EXISTANT] | `.claude/README.md:80` ; `.claude/scripts/verifier-changements.mjs:36-38` (contrôle `outils-claude`) |
-| Tests sautés sans branche principale | [EXISTANT] | `.claude/hooks/hooks.test.mjs:179` (`skip: !branchePrincipale()`), `:235` (`sansBranchePrincipale`) ; `.claude/lib/depot.mjs:56-58` (`origin/main` puis `main`) |
-| Extraction de la CI sans option de profondeur ni de références | [EXISTANT] | `.github/workflows/integration-continue.yml:125` (`actions/checkout` sans `with:` dans le job `outils`) |
-| 13 tests sur 13 réussis en local pendant l'audit | [EXISTANT] | AUD-TST-35 ; non rejoué ici |
+| Le job `outils` lance les tests des scripts (`scripts/*.test.mjs`, `e2e/performance/*.test.mjs`) puis ceux des hooks (`.claude/hooks/*.test.mjs`) | [EXISTANT] | `.github/workflows/integration-continue.yml`, job `outils`, étapes « Tests des scripts et de la campagne de performance » et « Tests des hooks de l'assistant » |
+| Les workflows citent `.claude/hooks` | [EXISTANT] | `grep -rn ".claude" .github/workflows` : étape « Tests des hooks de l'assistant » et son commentaire |
+| Lancement local aussi | [EXISTANT] | `.claude/README.md` (puce « Tests » de « Maintenir cette configuration ») ; `.claude/scripts/verifier-changements.mjs` (contrôle `outils-claude` de `CONTROLES`) |
+| Tests sautés sans branche principale | [EXISTANT] | `.claude/hooks/hooks.test.mjs` (`skip: !branchePrincipale()` et `sansBranchePrincipale`) ; `branchePrincipale` de `.claude/lib/depot.mjs` (`origin/main` puis `main`) |
+| Extraction de la CI sans option de profondeur ni de références, complétée par l'étape « Récupération de origin/main » | [EXISTANT] | `.github/workflows/integration-continue.yml`, job `outils` (`actions/checkout` sans `with:`, puis `git fetch … origin +refs/heads/main:refs/remotes/origin/main`) |
+| 18 tests sur 18 réussis, 0 sauté, dans le journal de la CI | [EXISTANT] | `tasks.md`, « Preuves » 2.1 (exécution 47559817741, pull request 161) |
 | Fusion automatique sur CI verte | [EXIGENCE] | `CLAUDE.md` (« Règles non négociables ») |
 
 ## Écarts constatés
 
-- L'audit cite le test conditionnel à `hooks.test.mjs:169` ; à HEAD `8ec6271`, deux tests en dépendent : `:179` (garde réelle des migrations) et `:235` (AUD-SEC-40, dépôt étranger).
-- L'audit cite `verifier-changements.mjs:36` ; le contrôle `outils-claude` occupe `:36-38`. Les autres preuves tiennent.
+- L'audit cite un seul test conditionnel de `hooks.test.mjs` ; deux tests dépendent de la branche principale : « migration présente sur la branche principale : refusée par le hook réel » (garde réelle des migrations) et « AUD-SEC-40 : la garde des migrations ne lance pas Git dans un dépôt étranger » (dépôt étranger).
+- Le contrôle `outils-claude` de `verifier-changements.mjs` lance les tests des hooks sur le poste. Les autres preuves de l'audit tiennent.
 
 ## Impact
 

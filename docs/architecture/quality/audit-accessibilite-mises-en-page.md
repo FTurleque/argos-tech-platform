@@ -10,9 +10,9 @@ Rapport de la tâche 2.6 du changement [`personnaliser-profils-et-affichage`](/o
 | Écran de référence | une mise en page affichant le jeu d'exemple `argos-ui/src/contenu/apercu.ts` : six éléments fictifs, chaque nature et chaque gravité de l'échelle, un élément sans gravité, sans projet, sans lien ou sans date, deux résumés produits par l'IA, une validation humaine avec garde-fou et mention de licence, un élément rangé dans deux rubriques, un élément sans rubrique retenu par un abonnement personnel. Le même jeu sert à l'aperçu de l'écran « Mise en page » et au banc d'essai `argos-ui/banc/index.html` |
 | Composants audités | `argos-ui/src/mises-en-page/*/MiseEnPage*.vue`, `MiseEnPage.vue`, `Titre.vue`, `argos-ui/src/contenu/MentionsObligatoires.vue` |
 | Écran complémentaire | « Ma veille » (`#/veille`) du portail web : veille réelle restituée par `GET /api/v1/me/veille` à un utilisateur de test (deux avis de sécurité, deux fiches réglementaires validées dont une au résumé produit par l'IA), affichée dans chacune des quatre mises en page |
-| Hors périmètre | écrans de l'application autres que les mises en page (connexion, recherche, alertes), y compris l'en-tête et la navigation qui entourent « Ma veille » |
+| Hors périmètre | écrans de l'application autres que les mises en page (connexion, recherche, alertes), y compris l'en-tête et la navigation qui entourent « Ma veille » ; ce périmètre est celui du relevé du 2026-11-17. D'autres relevés couvrent des écrans que celui-ci laisse de côté : la barre du haut (`e2e/accessibilite/barre.spec.ts`) et les écrans de gestion (`e2e/tests/accessibilite-ecrans.spec.ts`, AUD-TST-23 ; arc42 §8.11) |
 | Date | 2026-11-17 |
-| Moyens | contrôles scriptés sans axe-core (licence MPL-2.0 écartée, ADR-0021) : `node --test` et Playwright 1.61.1 (Chromium révision 1228), relevés du 2026-11-17 ; revue manuelle des rendus et des sources |
+| Moyens | contrôles scriptés sans axe-core (licence MPL-2.0 écartée, ADR-0021) : `node --test` et Playwright 1.61.1 (Chromium révision 1228), versions du relevé du 2026-11-17 (`e2e/package.json` épingle 1.65.2) ; revue manuelle des rendus et des sources |
 
 ## Méthode
 
