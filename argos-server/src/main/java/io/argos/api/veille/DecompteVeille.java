@@ -24,7 +24,8 @@ import io.argos.regintel.FichesReglementaires;
 /**
  * Décomptes de toute la veille (PRF-10), quelle que soit la page : nombre d'éléments de l'union et, par rubrique des
  * profils actifs, nombre de ceux qui en relèvent. Les avis impactants et les fiches validées sont comptés par la base ;
- * les avis des abonnements {@code PERSONAL}, bornés par abonnement, sont comptés dans l'union lue.
+ * les avis des abonnements {@code PERSONAL}, bornés par abonnement, et les échéances des produits des sujets suivis,
+ * bornées par la fenêtre de restitution, sont comptés dans l'union lue.
  */
 @ApplicationScoped
 class DecompteVeille {
@@ -71,7 +72,9 @@ class DecompteVeille {
             compter(parRubrique, retenu.rubriques(), nombre);
             return nombre;
         }).orElse(0L);
-        return new Decompte(abonnes + avis + textes, sommaire(actifs, parRubrique));
+        List<ElementVue> echeances = lus.tries().stream().filter(CompositionVeille::estEcheance).toList();
+        echeances.forEach(echeance -> compter(parRubrique, echeance.rubriques(), 1));
+        return new Decompte(abonnes + avis + textes + echeances.size(), sommaire(actifs, parRubrique));
     }
 
     /** Premier élément retenu par l'union parmi ceux lus d'une source, avis ou fiches. */

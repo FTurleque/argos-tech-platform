@@ -26,10 +26,13 @@ import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.regintel.FicheAnalyse;
+import io.argos.releaseradar.CyclesDeVie;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.Mcp;
 import io.argos.testsupport.PassageCorrelation;
+import io.argos.testsupport.RadarFixtures;
+import io.argos.testsupport.RadarFixtures.Cycle;
 import io.argos.testsupport.ReglementaireFixtures;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.Substitution;
@@ -77,6 +80,13 @@ class VeilleProfilsTest {
     @Inject
     SignauxAbonnements signauxAbonnements;
 
+    @Inject
+    EcheancesDesSujets echeancesDesSujets;
+
+    @Inject
+    CyclesDeVie cyclesDeVie;
+
+    private UUID espace;
     private UUID projet;
     private UUID ficheEnAttente;
     private UUID ficheValidee;
@@ -87,7 +97,7 @@ class VeilleProfilsTest {
         for (String utilisateur : List.of("ines", "jules", "oscar")) {
             baseDeTest.exec("DELETE FROM workspace_preference_utilisateur WHERE compte_id = '" + Api.compte(utilisateur) + "'");
         }
-        UUID espace = Api.nouvelEspace("ines", "Veille des profils");
+        espace = Api.nouvelEspace("ines", "Veille des profils");
         Api.ajouterMembre("ines", espace.toString(), "jules", "LECTEUR");
         Api.ajouterMembre("ines", espace.toString(), "oscar", "CONTRIBUTEUR");
 
@@ -279,6 +289,162 @@ class VeilleProfilsTest {
         Map<String, Object> outil = outils.stream().filter(candidat -> "get_regulatory_changes".equals(candidat.get("name")))
                 .findFirst().orElseThrow();
         assertTrue(String.valueOf(outil.get("outputSchema")).contains("mentionValidation"), String.valueOf(outil));
+    }
+
+    // ------------------------------------------------------------------ échéances des produits des sujets (PRF-15)
+
+    private static LocalDate jour(int decalage) {
+        return LocalDate.now().plusDays(decalage);
+    }
+
+    /** Publie les cycles du produit chez le simulateur d'endoflife.date puis les synchronise. */
+    private void synchroniser(String produit, Cycle... cycles) {
+        RadarFixtures.publier(produit, RadarFixtures.reponse(produit, cycles));
+        cyclesDeVie.synchroniser(List.of(produit), Instant.now());
+    }
+
+    private static Cycle cycle(String nom, LocalDate sortie, LocalDate finSupport, String derniere, LocalDate derniereLe) {
+        return new Cycle(nom, sortie, finSupport, false, derniere, derniereLe);
+    }
+
+    /** Catalogue de test dont chaque sujet désigne les produits donnés, aux identifiants des sujets réels. */
+    private static io.argos.catalog.sujet.CatalogueSujets sujets(Map<String, List<String>> produitsParSujet) {
+        return CataloguesDeTest.avec(produitsParSujet.entrySet().stream().map(entree -> CataloguesDeTest.fiche(entree.getKey(),
+                CataloguesDeTest.criteres(null, null, null, entree.getValue()), null)).toArray(
+                io.argos.catalog.sujet.FicheSujet[]::new));
+    }
+
+    private static String suivre(String utilisateur, String sujet) {
+        return Api.enTantQue(utilisateur).contentType(ContentType.JSON).body("{\"scope\":\"PERSONAL\",\"filters\":"
+                + "[{\"type\":\"SUJET\",\"value\":\"" + sujet + "\"}],\"channel\":\"in_app\",\"frequency\":\"daily\","
+                + "\"mandatory\":false}").when().post("/api/v1/subscriptions").then().statusCode(201).extract().path("id");
+    }
+
+    private static List<Map<String, Object>> echeances(JsonPath veille) {
+        return veille.getList("items.findAll { it.type == 'ECHEANCE_PRODUIT' }");
+    }
+
+    private static String echeance(String produit, String nature) {
+        return "items.find { it.type == 'ECHEANCE_PRODUIT' && it.echeance.produit == '" + produit
+                + "' && it.echeance.nature == '" + nature + "' }.";
+    }
+
+    /**
+     * PRF-15-S1 : une fin de support d'un produit d'un sujet suivi, dans la fenêtre, figure dans la rubrique « Fins de
+     * support », avec la source endoflife.date, le produit et le sujet ; une échéance hors de la fenêtre n'est pas
+     * restituée ; le sommaire compte la rubrique.
+     */
+    @Test
+    void prf15S1FinDeSupportDUnProduitSuivi() {
+        synchroniser("python-sujet", cycle("3.9", jour(-700), jour(12), null, null),
+                cycle("2.7", jour(-4000), jour(-3000), null, null), cycle("4.0", jour(500), jour(900), null, null));
+        activer("jules", "developpeur");
+        suivre("jules", "python");
+        try (Substitution catalogue = Substitution.remplacer(echeancesDesSujets, "sujets",
+                sujets(Map.of("python", List.of("python-sujet"))))) {
+            JsonPath veille = veille("jules");
+
+            assertEquals(1, echeances(veille).size(), "la sortie et la fin de support hors fenêtre ne sont pas restituées : "
+                    + veille.prettify());
+            String fin = echeance("python-sujet", "FIN_DE_SUPPORT");
+            assertEquals("endoflife.date", veille.getString(fin + "source"));
+            assertEquals("3.9", veille.getString(fin + "echeance.version"));
+            assertEquals(jour(12).toString(), veille.getString(fin + "dateEffet"));
+            assertEquals(List.of("fins-de-support"), veille.getList(fin + "rubriques.identifiant"));
+            assertEquals(List.of("developpeur"), veille.getList(fin + "profils"));
+            assertEquals(List.of("SUJET"), veille.getList(fin + "motifs.type"));
+            assertEquals(List.of("python"), veille.getList(fin + "motifs.id"));
+            assertEquals(List.of(0, 1), veille.getList("sommaire.findAll { it.identifiant in ['versions', 'fins-de-support'] }"
+                    + ".nombre", Integer.class));
+        }
+    }
+
+    /** PRF-15-S2 : aucune échéance d'un produit que ni l'utilisateur ni son équipe ne suit. */
+    @Test
+    void prf15S2ProduitNonSuivi() {
+        synchroniser("python-sujet", cycle("3.9", jour(-700), jour(12), null, null));
+        synchroniser("node-sujet", cycle("18", jour(-700), jour(8), null, null));
+        activer("jules", "developpeur");
+        suivre("jules", "python");
+        try (Substitution catalogue = Substitution.remplacer(echeancesDesSujets, "sujets",
+                sujets(Map.of("python", List.of("python-sujet"), "node-js", List.of("node-sujet"))))) {
+            JsonPath veille = veille("jules");
+
+            assertEquals(List.of("python-sujet"), echeances(veille).stream()
+                    .map(element -> ((Map<?, ?>) element.get("echeance")).get("produit")).toList(), veille.prettify());
+        }
+    }
+
+    /**
+     * PRF-15-S3 : la dernière synchronisation du produit a échoué ; ses échéances connues restent restituées et son état
+     * de fraîcheur, avec celui des autres produits suivis, est consultable.
+     */
+    @Test
+    void prf15S3SynchronisationEnEchec() {
+        synchroniser("python-sujet", cycle("3.9", jour(-700), jour(12), null, null));
+        synchroniser("postgres-sujet", cycle("16", jour(-300), jour(300), null, null));
+        io.argos.testsupport.StubServer.programmer("/endoflife/api/v1/products/python-sujet",
+                io.argos.testsupport.StubServer.Stub.status(503));
+        cyclesDeVie.synchroniser(List.of("python-sujet"), Instant.now());
+        activer("jules", "developpeur");
+        suivre("jules", "python");
+        suivre("jules", "postgresql");
+        try (Substitution catalogue = Substitution.remplacer(echeancesDesSujets, "sujets",
+                sujets(Map.of("python", List.of("python-sujet"), "postgresql", List.of("postgres-sujet"))))) {
+            JsonPath veille = veille("jules");
+
+            assertEquals(1, echeances(veille).size(), "échéance connue conservée : " + veille.prettify());
+            assertEquals(List.of("postgres-sujet", "python-sujet"), veille.getList("calendrier.produit"));
+            assertEquals(List.of("A_JOUR", "EN_ERREUR"), veille.getList("calendrier.etat"));
+            assertEquals("réponse HTTP 503", veille.getString("calendrier.find { it.produit == 'python-sujet' }.derniereErreur"));
+        }
+    }
+
+    /**
+     * PRF-15-S4 : le correctif d'un produit d'un sujet que l'équipe suit par un abonnement d'équipe actif figure dans la
+     * rubrique « Versions », avec sa source, son produit et le sujet qui l'a retenu.
+     */
+    @Test
+    void prf15S4CorrectifDUnSujetSuiviParLEquipe() {
+        synchroniser("postgres-sujet", cycle("16", jour(-300), jour(300), "16.4", jour(-6)));
+        activer("jules", "developpeur");
+        Api.enTantQue("ines").contentType(ContentType.JSON).body("{\"scope\":\"TEAM\",\"teamWorkspaceId\":\""
+                + espace + "\",\"filters\":[{\"type\":\"SUJET\",\"value\":\"postgresql\"}],"
+                + "\"channel\":\"in_app\",\"frequency\":\"daily\",\"mandatory\":false}")
+                .when().post("/api/v1/subscriptions").then().statusCode(201);
+        try (Substitution catalogue = Substitution.remplacer(echeancesDesSujets, "sujets",
+                sujets(Map.of("postgresql", List.of("postgres-sujet"))))) {
+            JsonPath veille = veille("jules");
+
+            String correctif = echeance("postgres-sujet", "CORRECTIF");
+            assertEquals("16.4", veille.getString(correctif + "echeance.version"));
+            assertEquals("endoflife.date", veille.getString(correctif + "source"));
+            assertEquals(List.of("versions"), veille.getList(correctif + "rubriques.identifiant"));
+            assertEquals(List.of("postgresql"), veille.getList(correctif + "motifs.id"));
+            assertEquals(List.of(), veille.getList(correctif + "abonnements"), "aucun abonnement personnel");
+        }
+    }
+
+    /**
+     * SUJ-11-S1 : un sujet qui regroupe deux distributions : la fin de support d'une seule est restituée avec le nom de
+     * sa distribution, aucune pour l'autre ; l'échéance n'est rattachée qu'aux sujets dont la fiche contient le produit.
+     */
+    @Test
+    void suj11S1FinDeSupportDUneDistribution() {
+        synchroniser("distribution-a", cycle("17", jour(-900), jour(-900), null, null));
+        synchroniser("distribution-b", cycle("8", jour(-2000), jour(9), null, null));
+        activer("jules", "developpeur");
+        suivre("jules", "openjdk");
+        suivre("jules", "kotlin");
+        try (Substitution catalogue = Substitution.remplacer(echeancesDesSujets, "sujets",
+                sujets(Map.of("openjdk", List.of("distribution-a", "distribution-b"), "kotlin", List.of("kotlin-sujet"))))) {
+            JsonPath veille = veille("jules");
+
+            assertEquals(1, echeances(veille).size(), veille.prettify());
+            String fin = echeance("distribution-b", "FIN_DE_SUPPORT");
+            assertEquals("distribution-b", veille.getString(fin + "echeance.produit"));
+            assertEquals(List.of("openjdk"), veille.getList(fin + "motifs.id"), "pas le sujet kotlin");
+        }
     }
 
     /** Sans compte authentifié, la veille est refusée. */

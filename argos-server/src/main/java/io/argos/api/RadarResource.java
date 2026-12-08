@@ -49,9 +49,6 @@ import io.argos.commun.Pagination;
 @Produces(MediaType.APPLICATION_JSON)
 public class RadarResource {
 
-    /** Horizon court du radar (« 30j »), en jours. */
-    private static final int HORIZON_30_JOURS = 30;
-
     /** Corps d'une décision sur une suggestion : {@code ACCEPTER} ou {@code REJETER}. */
     public record CorpsDecision(String decision, String responsable, String dateRevue) {
     }
@@ -189,7 +186,7 @@ public class RadarResource {
         Caller caller = access.member(espaceId);
         LocalDate depuis = LectureHeure.jour(horloge);
         LocalDate jusqua = switch (horizon.strip().toLowerCase(Locale.ROOT)) {
-            case "30j" -> depuis.plusDays(HORIZON_30_JOURS);
+            case "30j" -> depuis.plusDays(CalendrierSorties.HORIZON_COURT_JOURS);
             case "6m" -> depuis.plusMonths(6);
             case "1a" -> depuis.plusYears(1);
             default -> throw new DonneeInvalide("DONNEE_INVALIDE", "Horizon attendu : 30j, 6m ou 1a.", "horizon");

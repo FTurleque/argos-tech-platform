@@ -19,6 +19,9 @@ import java.util.UUID;
  */
 public interface CalendrierSorties {
 
+    /** Horizon court d'une lecture du calendrier, en jours : celui du radar (« 30j ») et la fenêtre de « Ma veille ». */
+    int HORIZON_COURT_JOURS = 30;
+
     /** Nature d'une échéance. */
     enum Nature { SORTIE, CORRECTIF, FIN_DE_SUPPORT }
 
