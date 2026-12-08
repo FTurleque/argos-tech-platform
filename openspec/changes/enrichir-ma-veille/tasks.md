@@ -11,9 +11,9 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 
 ## 2. Actualités
 
-- [ ] 2.1 Faits de source des actualités dans « Actualités » (et non dans « Ma veille »), total exact, matrice d'isolation ; la lecture `GET /api/v1/me/actualites` est livrée par `regrouper-navigation-et-actualites` — couvre PRF-12, PRF-11-S3 — vérification : tests Quarkus, matrice d'isolation
-- [ ] 2.2 Intertitre de la nature, sans décor propre dans « Actualités » (décision du porteur du 2026-12-08, question Q-11 de la proposition ; le scénario AFF-06-S1 s'aligne sur cette décision) — couvre AFF-06-S1 — vérification : tests de l'IHM
-- [ ] 2.3 Fiches et diagrammes — vérification : `node scripts/verifier-docs.mjs`
+- [x] 2.1 Faits de source des actualités dans « Actualités » (et non dans « Ma veille »), total exact, matrice d'isolation ; la lecture `GET /api/v1/me/actualites` est livrée par `regrouper-navigation-et-actualites` — couvre PRF-12, PRF-11-S3 — vérification : tests Quarkus, matrice d'isolation
+- [x] 2.2 Intertitre de la nature, sans décor propre dans « Actualités » (décision du porteur du 2026-12-08, question Q-11 de la proposition ; le scénario AFF-06-S1 s'aligne sur cette décision) — couvre AFF-06-S1 — vérification : tests de l'IHM
+- [x] 2.3 Fiches et diagrammes — vérification : `node scripts/verifier-docs.mjs`
 
 ## 3. Thèmes et priorité
 
@@ -44,14 +44,14 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | PRF-11 | PRF-11-S1, -S2, -S4 à -S10 | design.md D3, D4, DC-1 | 1.1, 1.2 | tests Quarkus et IHM | réussie le 2026-12-04 : `mvn clean verify` (1675 tests, aucun échec), `npm --prefix argos-ui test`, banc d'accessibilité (37 sur 37) |
-| PRF-11 | PRF-11-S3 | design.md | 2.1 | tests Quarkus | à écrire |
+| PRF-11 | PRF-11-S3 | design.md | 2.1 | `ActualitesFaitsTest`, `argos-ui/tests/vues/actualites.spec.ts` | réussie le 2026-12-09 : tests Quarkus ciblés et `npm --prefix argos-ui test` (324 tests vitest) |
 | PRF-11 | PRF-11-S11 | design.md INV-4 | 1.4 | `VeilleFaitsTest`, `FaitsSourceTest`, `veille-affichee.test.mjs` | réussie le 2026-12-04 : `mvn clean verify` (1709 tests, aucun échec), `npm --prefix argos-ui test` |
-| PRF-12 | PRF-12-S1 à -S3 | design.md, DC-1 | 2.1 | tests Quarkus | à écrire |
+| PRF-12 | PRF-12-S1 à -S3 | design.md, DC-1 | 2.1 | `ActualitesParThemeTest` (S2, S3 : une fois, deux sources ; isolation), `ActualitesFaitsTest` | réussie le 2026-12-09 : tests Quarkus ciblés |
 | PRF-13 | PRF-13-S1 à -S3 | design.md « Contrats » | 3.2, 3.3 | tests Quarkus, E2E | à écrire |
 | PRF-14 | PRF-14-S1 à -S3 | design.md D2 | 3.2, 3.3 | tests Quarkus, E2E | à écrire |
 | WEB-08 | WEB-08-S1 à -S4 | design.md « Sécurité » | 3.1 | tests Quarkus | à écrire |
 | IAG-06 | IAG-06-S1 à -S5 | design.md D1, DC-1 | 4.1, 4.2 | tests Quarkus, vitest | à écrire |
-| AFF-06 | AFF-06-S1 | design.md « Composants » | 2.2 | tests de l'IHM | à écrire |
+| AFF-06 | AFF-06-S1 | design.md « Composants » | 2.2 | `argos-ui/tests/vues/actualites.spec.ts` | réussie le 2026-12-09 : `npm --prefix argos-ui test` |
 | AFF-07 | AFF-07-S1 à -S3 | design.md « Composants » | 5.1, 5.2 | banc d'accessibilité | à écrire |
 
 ## Workflow follow-up

@@ -14,6 +14,7 @@ function actualite(rang: number, extra: Record<string, unknown> = {}) {
     publieLe: '2026-11-20T10:00:00Z',
     recuLe: '2026-11-20T11:00:00Z',
     contenu: { texte: `Extrait ${rang}`, nature: 'CITATION_EXTERNE', fiable: false },
+    faits: { extrait: `Extrait ${rang}`, paquets: [], autresPaquets: 0, action: null },
     sources: [{ sourceId: 'source-1', libelle: 'Blog Java', portee: 'PERSONNELLE', lien: `https://exemple.test/article-${rang}` }],
     ...extra,
   }
@@ -58,6 +59,7 @@ describe('ActualitesView', () => {
         titre: '<img src=x onerror=alert(1)>',
         lien: 'javascript:alert(1)',
         contenu: { texte: '<b>gras</b>', nature: 'CITATION_EXTERNE', fiable: false },
+        faits: { extrait: '<b>gras</b>', paquets: [], autresPaquets: 0, action: null },
       })]),
     })
     const { wrapper } = await monter('/actualites')
@@ -68,6 +70,58 @@ describe('ActualitesView', () => {
     expect(element.find('b').exists()).toBe(false)
     expect(element.find('a[href^="javascript"]').exists()).toBe(false)
     expect(element.find('a').exists()).toBe(false)
+  })
+
+  test('PRF-11 : les faits d’une actualité sont la rubrique « À savoir », extrait en texte', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]) })
+    const { wrapper } = await monter('/actualites')
+    const faits = wrapper.get('[data-actualite] [data-a-savoir]')
+    expect(faits.get('.a-savoir-titre').text()).toBe('À savoir')
+    expect(faits.get('[data-champ="extrait"]').text()).toBe('Extrait 1')
+    expect(faits.find('[data-champ="precision"]').exists()).toBe(false)
+  })
+
+  test('PRF-11-S3 : une source qui ne donne que le titre le dit, sans extrait fabriqué', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1, {
+        contenu: { texte: '', nature: 'CITATION_EXTERNE', fiable: false },
+        faits: { extrait: null, paquets: [], autresPaquets: 0, action: null },
+      })]),
+    })
+    const { wrapper } = await monter('/actualites')
+    const element = wrapper.get('[data-actualite]')
+    expect(element.get('[data-champ="precision"]').text()).toBe('La source ne donne que le titre.')
+    expect(element.find('[data-champ="extrait"]').exists()).toBe(false)
+  })
+
+  test('PRF-11 : un serveur sans faits garde l’extrait du contenu cité', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1, { faits: undefined })]) })
+    const { wrapper } = await monter('/actualites')
+    expect(wrapper.get('[data-actualite] [data-champ="extrait"]').text()).toBe('Extrait 1')
+  })
+
+  test('PRF-11 : des faits nuls, un extrait de blancs ou un contenu absent donnent « La source ne donne que le titre »', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([
+        actualite(1, { faits: null, contenu: null }),
+        actualite(2, { faits: { extrait: '   ', paquets: [], autresPaquets: 0, action: null } }),
+        actualite(3, { faits: null }),
+      ]),
+    })
+    const { wrapper } = await monter('/actualites')
+    const elements = wrapper.findAll('[data-actualite]')
+    expect(elements[0].get('[data-champ="precision"]').text()).toBe('La source ne donne que le titre.')
+    expect(elements[1].get('[data-champ="precision"]').text()).toBe('La source ne donne que le titre.')
+    expect(elements[2].get('[data-champ="extrait"]').text()).toBe('Extrait 3')
+  })
+
+  test('AFF-06-S1 : l’actualité porte l’intertitre de sa nature, sans décor d’avis de recherche, de signalement ni d’alerte', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1), actualite(2, { type: 'CHANGEMENT_PAGE' }), actualite(3, { type: 'AUTRE' })]),
+    })
+    const { wrapper } = await monter('/actualites')
+    expect(textes(wrapper, '[data-actualite] [data-champ="nature"]')).toEqual(['Article', 'Page modifiée', 'Actualité'])
+    expect(wrapper.text()).not.toMatch(/Avis de recherche|Signalement|Alerte/)
   })
 
   test('PRF-20-S2 : la page d’un thème demande ce thème et le dit dans son titre', async () => {

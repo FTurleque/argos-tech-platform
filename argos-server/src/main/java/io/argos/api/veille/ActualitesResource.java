@@ -1,6 +1,8 @@
 package io.argos.api.veille;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.UUID;
 
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
@@ -20,6 +22,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import io.argos.api.DemandePage;
 import io.argos.api.Erreur;
 import io.argos.api.security.Access;
+import io.argos.api.veille.VeilleProfilsResource.FaitsVue;
 import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Page;
 import io.argos.commun.securite.Caller;
@@ -44,8 +47,28 @@ public class ActualitesResource {
     /** Longueur maximale du nom d'un thème demandé (décision du porteur du 2026-12-08, question Q-3 de `enrichir-ma-veille`). */
     static final int THEME_LONGUEUR_MAX = 40;
 
+    /**
+     * Actualité de la page : les champs de {@link ActualitesWeb.Actualite} et les faits de sa source (PRF-11-S3). Le
+     * titre, le contenu et l'extrait viennent de la source : données externes, à rendre comme texte.
+     */
+    @Schema(name = "ActualiteAffichee")
+    public record ActualiteVue(UUID id, String type, String titre, String lien, Instant publieLe, Instant recuLe,
+            ActualitesWeb.ContenuExterne contenu, List<ActualitesWeb.Citation> sources,
+            @Schema(description = "Faits de la source : extrait en texte brut, absent quand la source ne donne que le"
+                    + " titre ; jamais de paquet ni d'action pour une actualité.") FaitsVue faits) {
+
+        static ActualiteVue depuis(ActualitesWeb.Actualite actualite, BornesFaits bornes) {
+            return new ActualiteVue(actualite.id(), actualite.type(), actualite.titre(), actualite.lien(),
+                    actualite.publieLe(), actualite.recuLe(), actualite.contenu(), actualite.sources(),
+                    FaitsSource.texte(actualite.contenu().texte(), bornes));
+        }
+    }
+
     @Inject
     Access access;
+
+    @Inject
+    BornesFaits bornes;
 
     @Inject
     ActualitesWeb actualites;
@@ -57,7 +80,7 @@ public class ActualitesResource {
     @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier, ou thème de plus de 40"
             + " caractères (DONNEE_INVALIDE)", content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "401", description = "Non authentifié")
-    public Page<ActualitesWeb.Actualite> actualites(@BeanParam DemandePage demande,
+    public Page<ActualiteVue> actualites(@BeanParam DemandePage demande,
             @Parameter(description = "Thème à afficher ; absent ou blanc : toutes les actualités. Un thème sans actualité"
                     + " donne une page vide.") @QueryParam("theme") String theme) {
         var pagination = demande.pagination();
@@ -66,7 +89,8 @@ public class ActualitesResource {
             throw new DonneeInvalide("Le thème ne doit pas dépasser " + THEME_LONGUEUR_MAX + " caractères.");
         }
         Caller caller = access.authenticated();
-        return actualites.page(caller.accountId(), themeDemande, pagination);
+        return actualites.page(caller.accountId(), themeDemande, pagination)
+                .convertir(actualite -> ActualiteVue.depuis(actualite, bornes));
     }
 
     @GET

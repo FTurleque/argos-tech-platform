@@ -2,6 +2,7 @@
 // commun `appelerApi`. Aucune règle métier ici (arc42 §5.1) : la visibilité, le dédoublonnage, le thème et le tri sont
 // ceux du serveur. Titre, extrait et lien viennent des sources : données externes, rendues comme texte.
 import { appelerApi } from './client'
+import type { FaitsElementVeille } from './veille'
 
 /** Taille de page de la page « Actualités », dans les bornes du serveur (ADR-0040). */
 export const TAILLE_PAGE_ACTUALITES = 20
@@ -21,7 +22,7 @@ export interface CitationActualite {
   lien: string | null
 }
 
-/** Actualité d'une source web, restituée une seule fois avec toutes ses sources visibles (schéma `Actualite`). */
+/** Actualité d'une source web, restituée une seule fois avec toutes ses sources visibles (schéma `ActualiteAffichee`). */
 export interface ActualiteWeb {
   id: string
   type: string
@@ -31,9 +32,11 @@ export interface ActualiteWeb {
   recuLe: string | null
   contenu: ContenuExterne | null
   sources: CitationActualite[]
+  /** Faits de la source (PRF-11) : l'extrait seulement ; absents d'un serveur antérieur. */
+  faits?: FaitsElementVeille | null
 }
 
-/** Page des actualités de l'appelant (schéma `PageActualite`), au format des listes paginées (ADR-0040). */
+/** Page des actualités de l'appelant (schéma `PageActualiteVue`), au format des listes paginées (ADR-0040). */
 export interface PageActualites {
   items: ActualiteWeb[]
   /** Numéro de page, à partir de 0. */
