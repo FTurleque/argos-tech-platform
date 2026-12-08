@@ -182,44 +182,40 @@ test('versions recopiées : le script relève la documentation et les NOTICE, pa
 });
 
 
-test('ancres de méthode : le script résout les classes citées dans les sources du serveur', () => {
+const CHEMIN_CLASSE_RESILIENCE = 'argos-server/src/test/java/io/argos/chain/ResilienceTest.java';
+
+// Sortie du contrôle sur un dépôt jetable dont la seule source Java est chain/ResilienceTest (méthode `reprise`) et
+// dont docs/note.md porte la note donnée.
+function controlerNote(note) {
   const depot = mkdtempSync(join(tmpdir(), 'argos-ancres-'));
   try {
     const paquet = join(depot, 'argos-server', 'src', 'test', 'java', 'io', 'argos', 'chain');
     for (const dossier of [paquet, join(depot, 'docs')]) mkdirSync(dossier, { recursive: true });
     copierControle(depot);
     writeFileSync(join(paquet, 'ResilienceTest.java'), 'class ResilienceTest {\n  void reprise() {\n  }\n}\n');
-    writeFileSync(join(depot, 'docs', 'note.md'),
-      '# Note\n\n`chain/ResilienceTest#reprise`,\n`#disparue` et `AbsenteTest#x`\n');
-    const { stdout } = spawnSync(process.execPath, [join(depot, 'scripts', 'verifier-docs.mjs')], { encoding: 'utf8' });
-    assert.match(stdout, /docs\/note\.md:4 méthode introuvable : chain\/ResilienceTest#disparue/);
-    assert.match(stdout, /docs\/note\.md:4 classe introuvable : AbsenteTest#x/);
-    assert.doesNotMatch(stdout, /#reprise/);
+    writeFileSync(join(depot, 'docs', 'note.md'), note);
+    return spawnSync(process.execPath, [join(depot, 'scripts', 'verifier-docs.mjs')], { encoding: 'utf8' }).stdout;
   } finally {
     rmSync(depot, { recursive: true, force: true });
   }
+}
+
+test('ancres de méthode : le script résout les classes citées dans les sources du serveur', () => {
+  const stdout = controlerNote('# Note\n\n`chain/ResilienceTest#reprise`,\n`#disparue` et `AbsenteTest#x`\n');
+  assert.match(stdout, /docs\/note\.md:4 méthode introuvable : chain\/ResilienceTest#disparue/);
+  assert.match(stdout, /docs\/note\.md:4 classe introuvable : AbsenteTest#x/);
+  assert.doesNotMatch(stdout, /#reprise/);
 });
 
 test('ancres de méthode : une méthode inexistante est refusée sous les trois formes de citation', () => {
-  const depot = mkdtempSync(join(tmpdir(), 'argos-ancres-formes-'));
-  try {
-    const paquet = join(depot, 'argos-server', 'src', 'test', 'java', 'io', 'argos', 'chain');
-    for (const dossier of [paquet, join(depot, 'docs')]) mkdirSync(dossier, { recursive: true });
-    copierControle(depot);
-    writeFileSync(join(paquet, 'ResilienceTest.java'), 'class ResilienceTest {\n  void reprise() {\n  }\n}\n');
-    const chemin = 'argos-server/src/test/java/io/argos/chain/ResilienceTest.java';
-    writeFileSync(join(depot, 'docs', 'note.md'), [
-      '# Note', '',
-      `- chemin : \`${chemin}#reprise\` et \`${chemin}#absenteParChemin\``,
-      '- classe : `ResilienceTest#reprise` et `ResilienceTest#absenteParClasse`',
-      '- paquet : `chain/ResilienceTest#reprise` et `chain/ResilienceTest#absenteParPaquet`', '',
-    ].join('\n'));
-    const { stdout } = spawnSync(process.execPath, [join(depot, 'scripts', 'verifier-docs.mjs')], { encoding: 'utf8' });
-    assert.match(stdout, /docs\/note\.md:3 méthode introuvable : .*ResilienceTest\.java#absenteParChemin/);
-    assert.match(stdout, /docs\/note\.md:4 méthode introuvable : ResilienceTest#absenteParClasse/);
-    assert.match(stdout, /docs\/note\.md:5 méthode introuvable : chain\/ResilienceTest#absenteParPaquet/);
-    assert.doesNotMatch(stdout, /#reprise/);
-  } finally {
-    rmSync(depot, { recursive: true, force: true });
-  }
+  const stdout = controlerNote([
+    '# Note', '',
+    `- chemin : \`${CHEMIN_CLASSE_RESILIENCE}#reprise\` et \`${CHEMIN_CLASSE_RESILIENCE}#absenteParChemin\``,
+    '- classe : `ResilienceTest#reprise` et `ResilienceTest#absenteParClasse`',
+    '- paquet : `chain/ResilienceTest#reprise` et `chain/ResilienceTest#absenteParPaquet`', '',
+  ].join('\n'));
+  assert.match(stdout, /docs\/note\.md:3 méthode introuvable : .*ResilienceTest\.java#absenteParChemin/);
+  assert.match(stdout, /docs\/note\.md:4 méthode introuvable : ResilienceTest#absenteParClasse/);
+  assert.match(stdout, /docs\/note\.md:5 méthode introuvable : chain\/ResilienceTest#absenteParPaquet/);
+  assert.doesNotMatch(stdout, /#reprise/);
 });
