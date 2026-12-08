@@ -4,7 +4,7 @@
 
 - [x] 1.1 Format des fiches `catalog/sujets/*.json` (`formatFiche`, `identifiant`, `libelle`, `description`, `categorie`, `profil`, `icone`, `motsCles`, `criteres` : `technologies`, `paquets`, `sources`, `produitsCalendrier`) et `CatalogueSujets` chargé au démarrage — couvre SUJ-01 — vérification : `ValidateurSujetsTest` passe
 - [x] 1.2 Validateur : champs obligatoires, au moins un critère, profil connu du catalogue des profils, icône connue du jeu d'icônes, identifiants uniques ; message nommant le fichier et le champ — couvre SUJ-01-S2, S3 — vérification : `ValidateurSujetsTest` passe
-- [ ] 1.3 Jeu d'icônes neutres (langage, framework, base de données, outil, film, musique) dans `argos-ui`, liste des noms partagée avec le validateur — couvre SUJ-07 — vérification : test du jeu d'icônes dans `argos-ui/tests/` — avancement : la liste des noms (`langage`, `framework`, `base-de-donnees`, `outil`, `film`, `musique`, ressource `argos-server/src/main/resources/catalog/icones-sujets.json`) est partagée avec le validateur ; reste le jeu d'icônes SVG et son test côté `argos-ui`
+- [x] 1.3 Jeu d'icônes neutres (langage, framework, base de données, outil, film, musique) dans `argos-ui`, liste des noms partagée avec le validateur — couvre SUJ-07 — vérification : test du jeu d'icônes dans `argos-ui/tests/` — preuve : `argos-ui/src/mises-en-page/icones-sujets.ts` (six tracés SVG locaux, repli `outil`) et `argos-ui/tests/icones-sujets.test.mjs` passent ; le test égale les noms à ceux de `argos-server/src/main/resources/catalog/icones-sujets.json` (`langage`, `framework`, `base-de-donnees`, `outil`, `film`, `musique`)
 - [x] 1.4 Règle de sélection (`regleSelection` : rubriques, termes inclus et exclus) et exemples pertinents et hors sujet ; contrôle du catalogue qui rejoue les exemples de chaque fiche — couvre SUJ-09 — vérification : `ReglesSelectionSujetsTest` passe
 
 ## 2. Sujets de départ et calendrier
@@ -39,9 +39,9 @@
 
 ## 7. IHM
 
-- [ ] 7.1 Couche contenu : client `api/sujets.ts`, modèle de vignette, libellés d'état — couvre SUJ-02 — vérification : tests `node --test` de la couche contenu passent
-- [ ] 7.2 Page « Découvrir » (onglets, recherche, filtre « Suivis », pagination) et entrée de navigation — couvre SUJ-02-S1, S2, S4 — vérification : `tests/vues/decouvrir.spec.ts` passe
-- [ ] 7.3 Vignette dans les quatre mises en page, mêmes informations, bouton à trois états avec « Ne plus suivre » au survol et au clavier — couvre SUJ-02-S3, S5, SUJ-05 — vérification : `tests/vues/decouvrir.spec.ts` et tests de contraste passent
+- [x] 7.1 Couche contenu : client `api/sujets.ts`, modèle de vignette, libellés d'état — couvre SUJ-02 — vérification : tests `node --test` de la couche contenu passent — preuve : `argos-ui/tests/sujets.test.mjs` (11 tests : requête, vignette, libellés d'état, messages d'échec) et `contrat-api.test.mjs` passent, `/api/v1/sujets` ayant quitté `API_SEULE`
+- [x] 7.2 Page « Découvrir » (onglets, recherche, filtre « Suivis », pagination) et entrée de navigation — couvre SUJ-02-S1, S2, S4 — vérification : `tests/vues/decouvrir.spec.ts` passe — preuve : `decouvrir.spec.ts` (25 tests : onglet, recherche, filtre « Suivis », pagination, états de chargement, vide et erreur), `navigation-entrees.test.mjs`, `garde.test.mjs` et `npm --prefix argos-ui run build` passent ; entrée « Découvrir » du groupe « Suivre », route `/decouvrir`, lien « Gérer mes sujets » vers cette page
+- [x] 7.3 Vignette dans les quatre mises en page, mêmes informations, bouton à trois états avec « Ne plus suivre » au survol et au clavier — couvre SUJ-02-S3, S5, SUJ-05 — vérification : `tests/vues/decouvrir.spec.ts` et tests de contraste passent — preuve : `decouvrir.spec.ts` (bouton à trois états, « Ne plus suivre » au survol et au clavier, `INCLUS` sans bouton), `mises-en-page-sujets.test.mjs` (quatre mises en page, mêmes informations) et `contrastes.test.mjs` (styles de la liste) passent
 - [ ] 7.4 Parcours E2E : suivre puis ne plus suivre un sujet, aucune image externe — couvre SUJ-03-S1, SUJ-04-S1, SUJ-07-S1 — vérification : `npm --prefix e2e test` passe
 
 ## 8. Documentation durable et décisions
@@ -66,20 +66,20 @@
 | SUJ-01 | SUJ-01-S3 | D1 | 1.2, 1.3 | `ValidateurSujetsTest` | passé (2026-12-08) |
 | SUJ-01 | SUJ-01-S4 | Modèle de domaine / DC-3 | 1.1, 1.2 | `ValidateurSujetsTest` | passé (2026-12-08) |
 | SUJ-01 | SUJ-01-S5 | D1 ; D5 | 1.2, 1.4 | `ValidateurSujetsTest` | passé (2026-12-08) |
-| SUJ-02 | SUJ-02-S1 | Contrats d'interface / DC-1 | 4.1, 7.2 | `SujetsResourceTest` ; `decouvrir.spec.ts` | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; `decouvrir.spec.ts` à écrire (7.2) |
+| SUJ-02 | SUJ-02-S1 | Contrats d'interface / DC-1 | 4.1, 7.2 | `SujetsResourceTest` ; `decouvrir.spec.ts` | passé (2026-12-08) : serveur (`SujetsResourceTest`) et IHM (`decouvrir.spec.ts`) |
 | SUJ-02 | SUJ-02-S2 | Contrats d'interface | 4.1, 7.2 | `SujetsResourceTest` | passé (2026-12-08) |
-| SUJ-02 | SUJ-02-S3 | Composants | 7.3 | `decouvrir.spec.ts` | à écrire |
-| SUJ-02 | SUJ-02-S4 | Contrats d'interface | 4.1, 7.2 | `SujetsResourceTest` | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; `decouvrir.spec.ts` à écrire (7.2) |
-| SUJ-02 | SUJ-02-S5 | Composants | 7.3 | `decouvrir.spec.ts` | à écrire |
-| SUJ-03 | SUJ-03-S1 | Traitements / DC-2 | 4.2, 7.4 | `SujetsResourceTest` ; E2E | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; E2E à écrire (7.4) |
+| SUJ-02 | SUJ-02-S3 | Composants | 7.3 | `decouvrir.spec.ts` ; `mises-en-page-sujets.test.mjs` | passé (2026-12-08) |
+| SUJ-02 | SUJ-02-S4 | Contrats d'interface | 4.1, 7.2 | `SujetsResourceTest` ; `decouvrir.spec.ts` | passé (2026-12-08) : serveur (`SujetsResourceTest`) et IHM (`decouvrir.spec.ts`) |
+| SUJ-02 | SUJ-02-S5 | Composants | 7.3 | `decouvrir.spec.ts` | passé (2026-12-08) |
+| SUJ-03 | SUJ-03-S1 | Traitements / DC-2 | 4.2, 7.4 | `SujetsResourceTest` ; E2E | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; E2E `sujets.spec.ts` écrit, non exécuté (7.4) |
 | SUJ-03 | SUJ-03-S2 | Transactions | 3.3, 4.2 | test de concurrence | passé (2026-12-08) : unicité (`UniciteSuiviSujetTest`) et 200 de `POST /api/v1/sujets/{id}/suivi` (`SujetsResourceTest`) |
 | SUJ-03 | SUJ-03-S3 | Contrats d'interface | 4.2 | `SujetsResourceTest` | passé (2026-12-08) |
-| SUJ-04 | SUJ-04-S1 | Traitements / DC-2 | 4.2, 7.4 | `SujetsResourceTest` ; E2E | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; E2E à écrire (7.4) |
+| SUJ-04 | SUJ-04-S1 | Traitements / DC-2 | 4.2, 7.4 | `SujetsResourceTest` ; E2E | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; E2E `sujets.spec.ts` écrit, non exécuté (7.4) |
 | SUJ-04 | SUJ-04-S2 | Transactions | 4.2 | `SujetsResourceTest` | passé (2026-12-08) |
-| SUJ-05 | SUJ-05-S1 | Traitements / DC-2 | 4.1, 7.3 | `SujetsResourceTest` | passé (2026-12-08) côté serveur (`SujetsResourceTest`) ; bouton à trois états à écrire (7.3) |
+| SUJ-05 | SUJ-05-S1 | Traitements / DC-2 | 4.1, 7.3 | `SujetsResourceTest` | passé (2026-12-08) : serveur (`SujetsResourceTest`) et bouton à trois états (`decouvrir.spec.ts`) |
 | SUJ-06 | SUJ-06-S1 | Persistance ; D4 | 5.1, 5.2 | `StatistiquesSujetsTest` ; `CalculStatistiquesSujetsTest` ; `SujetsResourceTest` | passé (2026-12-08) |
 | SUJ-06 | SUJ-06-S2 | Sécurité et isolation ; D4 | 5.1 | `StatistiquesSujetsTest` | passé (2026-12-08) |
-| SUJ-07 | SUJ-07-S1 | Sécurité et isolation | 1.3, 7.4 | E2E | à écrire |
+| SUJ-07 | SUJ-07-S1 | Sécurité et isolation | 1.3, 7.4 | `icones-sujets.test.mjs` ; E2E `sujets.spec.ts` | icônes locales passées (2026-12-08) ; E2E écrit, non exécuté (7.4) |
 | SUJ-08 | SUJ-08-S1 | Gestion des erreurs | 3.2, 4.2 | `SujetsResourceTest` ; `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
 | ABO-10 | ABO-10-S1 | D2 / DC-1 | 3.2 | `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
 | ABO-10 | ABO-10-S2 | Contrats d'interface | 3.1 | `SubscriptionTest` | passé (2026-12-08) |

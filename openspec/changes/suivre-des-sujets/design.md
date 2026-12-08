@@ -286,12 +286,12 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
 | SUJ-01-S1 à S5 | unitaire | `ValidateurSujetsTest` ; `CatalogueSujetsTest` (fiches réelles) | passé |
-| SUJ-02-S1, S2, S4 | intégration | `SujetsResourceTest`, `SujetsRequetesConstantesTest` | passé |
-| SUJ-02-S3, S5 | unitaire IHM | decouvrir.spec.ts (à créer) (quatre mises en page) | à écrire |
+| SUJ-02-S1, S2, S4 | intégration | `SujetsResourceTest`, `SujetsRequetesConstantesTest` ; `decouvrir.spec.ts` (page) | passé |
+| SUJ-02-S3, S5 | unitaire IHM | `decouvrir.spec.ts`, `mises-en-page-sujets.test.mjs` (quatre mises en page) | passé |
 | SUJ-03-S1 à S3, SUJ-04-S1, S2 | intégration | `SujetsResourceTest` ; `UniciteSuiviSujetTest` (deux suivis simultanés) | passé |
-| SUJ-05-S1 | intégration | `SujetsResourceTest` | passé |
+| SUJ-05-S1 | intégration | `SujetsResourceTest` ; `decouvrir.spec.ts` (bouton à trois états) | passé |
 | SUJ-06-S1, S2 | intégration | `StatistiquesSujetsTest` (seuil appliqué en base), `CalculStatistiquesSujetsTest`, `SujetsResourceTest` | passé |
-| SUJ-07-S1 | E2E | decouvrir.spec.ts (à créer) (aucune requête d'image externe) | à écrire |
+| SUJ-07-S1 | unitaire, E2E | `icones-sujets.test.mjs` ; `sujets.spec.ts` (aucune requête d'image externe) | icônes passées ; E2E écrit, non exécuté |
 | SUJ-08-S1 | intégration | `SujetsResourceTest` (fiche retirée) ; `VeilleAbonnementsPersonnelsTest` | passé |
 | ABO-10-S1 à S4 | intégration | `VeilleAbonnementsPersonnelsTest` étendu ; `SubscriptionTest` | à écrire |
 | PRF-15-S1 à S4 | intégration | `VeilleProfilsTest` étendu | passé |
