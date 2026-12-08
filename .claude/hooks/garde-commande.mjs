@@ -19,9 +19,11 @@ const REGLES = [
   { decision: 'deny', motif: /\bgit\s+push\b(?=.*(\s--force(-with-lease)?\b|\s-f\b))(?=.*\s(\S+:)?main\b)/,
     raison: 'Réécriture forcée de main.' },
   { decision: 'deny', motif: /\bgit\s+push\b.*\s\+(\S+:)?(refs\/heads\/)?main\b/, raison: 'Réécriture forcée de main.' },
-  { decision: 'deny', motif: /(\b(cat|type|head|tail|less|more|gc|get-content|read)\b|\bselect-string\b)[^<>]*(\s|\/|\\)\.env(\.local)?(\s|$)/i,
+  // .env et ses variantes du poste (.env.local, .env.production…), hors modèles .env.example.
+  { decision: 'deny', motif: /(\b(cat|type|head|tail|less|more|gc|get-content|read)\b|\bselect-string\b)[^<>]*(\s|\/|\\)\.env(\.(?!example(?![\w.-]))[\w-]+)*(\s|$)/i,
     raison: 'Le fichier .env porte les secrets du poste : lire .env.example ou demander la valeur utile.' },
-  { decision: 'deny', motif: /\b(grep|rg)\b.*\s\S+\s+(\S*[\\/])?\.env(\.local)?$/,
+  // Dernier argument : un chemin, quelle que soit la forme de ses dossiers ($HOME, $(pwd)…), sauf un motif ancré (« ^\.env »).
+  { decision: 'deny', motif: /\b(grep|rg)\b.*\s\S+\s+(?!\^)(\S*[\\/])?\.env(\.(?!example(?![\w.-]))[\w-]+)*$/,
     raison: 'Le fichier .env porte les secrets du poste : chercher dans .env.example.' },
   { decision: 'ask', motif: /\bgit\s+push\b.*(\s--force(-with-lease)?\b|\s-f\b|\s\+\S)/,
     raison: 'Push forcé : confirmer la branche réécrite.' },

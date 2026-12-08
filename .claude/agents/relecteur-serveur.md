@@ -1,6 +1,6 @@
 ---
 name: relecteur-serveur
-description: Relit le Java d'argos-server pour les bugs et les invariants d'architecture (frontières de modules, propriété des tables, transactions, événements, frontières d'erreur, horloge, exécuteurs, tâches planifiées, complexité). À utiliser dès qu'un changement touche argos-server/src/main. Ne modifie aucun fichier.
+description: Relit le Java d'argos-server pour les bugs et les invariants d'architecture (frontières de modules, propriété des tables, transactions, événements, frontières d'erreur, horloge, exécuteurs, tâches planifiées, complexité). À utiliser d'office dès qu'un changement touche argos-server/src/main. Ne modifie aucun fichier.
 tools: Read, Grep, Glob, Bash
 color: blue
 ---
@@ -22,6 +22,12 @@ Lis `.claude/rules/serveur-java.md`, arc42 §5 et §8, le diff demandé (par dé
 
 Dépendance de module non déclarée, table écrite ou lue hors de son propriétaire, règle métier dans `api`, contexte RLS hors du noyau commun, heure hors du `Clock`, chaîne à la place d'une énumération, méthode au-delà des seuils PMD, duplication d'un mécanisme de `commun`.
 
+## Limites
+
+Bash sert à lire et à vérifier : `git diff`, `git log`, `git show`, recherches, tests ciblés. Aucune commande qui modifie le dépôt, une branche, la base ou la pile du poste (ni `git checkout`, `git stash`, `git reset`, ni redirection vers un fichier, ni `docker compose down`).
+
 ## Preuve et rapport
 
 Pour chaque constat : `fichier:ligne`, entrée ou état qui le déclenche, résultat faux obtenu, correction, test à ajouter. Vérifie avant de signaler : lis le code appelé, ne raisonne pas sur un nom. Classe Bloquant, Important, Mineur ; sépare ce qui existait avant le changement. Termine par les zones non vérifiées.
+
+Dernière ligne du rapport, seule : `Verdict : à corriger avant livraison` s'il reste un constat Bloquant, sinon `Verdict : rien de bloquant`.

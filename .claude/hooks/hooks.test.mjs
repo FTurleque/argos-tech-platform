@@ -88,6 +88,26 @@ test('formes détournées par mégarde : commentaire, ligne continuée, options 
   }
 });
 
+test('fichiers de secrets du poste : toute variante locale protégée, les modèles restent lisibles', () => {
+  for (const commande of ['cat .env.avant-maj.local', 'Get-Content .\\.env.production', 'grep CLE C:\\depot\\.env',
+    'grep X $HOME/.env', 'grep X ${HOME}/.env', 'grep X $(pwd)/.env', 'grep X dossier+x/.env', 'grep X @a/.env',
+    'cat .env.example.local']) {
+    assert.equal(decisionCommande(commande), 'deny', commande);
+  }
+  for (const commande of ["ls -a | grep -i '^\\.env'", 'cat argos-ui/.env.example', 'rg -n "env\\." docs']) {
+    assert.equal(jugerCommande(commande), undefined, commande);
+  }
+  for (const relatif of ['.env.avant-maj.local', '.env.production', 'deploiement/.env']) {
+    assert.equal(decisionEcriture(relatif), 'deny', relatif);
+  }
+  assert.equal(decisionEcriture('argos-ui/.env.example'), undefined);
+});
+
+test('migration dont la fusion ne peut pas être vérifiée (Git ou branche principale absents) : confirmation demandée', () => {
+  const migration = 'argos-server/src/main/resources/db/migration/V1__socle.sql';
+  assert.equal(decisionEcriture(migration, {}, { estFusionne: () => undefined }), 'ask');
+});
+
 test('build Maven sans clean : refusé', () => {
   assert.ok(mavenSansClean('mvn -B -f argos-server/pom.xml verify'));
   assert.ok(mavenSansClean('mvn test -Dtest=ContratClientIhmTest'));
@@ -132,6 +152,18 @@ test('invariants signalés après écriture, commentaires ignorés', () => {
   assert.equal(ecarts('argos-ui/src/views/A.vue', 'localStorage.setItem(cle, jeton)').length, 1);
 });
 
+test('invariants de l’IHM signalés après écriture : statut HTTP en dur, réseau dans une mise en page, console dans la session', () => {
+  assert.equal(ecarts('argos-ui/src/views/A.vue', 'if (erreur.status === 404) {').length, 1);
+  assert.equal(ecarts('argos-ui/src/contenu/a.ts', 'case 409:').length, 1);
+  assert.equal(ecarts('argos-ui/src/api/statuts-http.ts', 'export const introuvable = 404;').length, 0);
+  assert.equal(ecarts('argos-ui/src/views/A.vue', 'if (erreur.status === STATUTS.introuvable) {').length, 0);
+  assert.equal(ecarts('argos-ui/src/mises-en-page/journal/MiseEnPageJournal.vue', 'const reponse = await fetch(adresse);').length, 1);
+  assert.equal(ecarts('argos-ui/src/views/A.vue', 'const reponse = await fetch(adresse);').length, 0);
+  assert.equal(ecarts('argos-ui/src/session/oidc.ts', 'console.log(jeton);').length, 1);
+  assert.equal(ecarts('argos-ui/src/api/client.ts', 'console.warn(erreur);').length, 1);
+  assert.equal(ecarts('argos-ui/src/views/A.vue', 'console.warn(erreur);').length, 0);
+});
+
 test('numéros d’ADR et de migration', () => {
   const adr = numerosPortes(['docs/architecture/adr/0001-a.md', 'docs/architecture/adr/0003-c.md', 'docs/architecture/adr/template.md'],
     /(?:^|\/)(\d{4})-[^/]+\.md$/);
@@ -151,6 +183,8 @@ test('contrôles retenus selon les fichiers modifiés', () => {
   }
   assert.deepEqual(noms(['argos-ui/src/router.ts']), ['nommage', 'ihm']);
   assert.ok(noms(['argos-server/pom.xml']).includes('licences-serveur'));
+  assert.deepEqual(noms(['argos-server/src/main/java/io/argos/Exemple.java']), ['nommage', 'fichiers-longs', 'serveur']);
+  assert.ok(!noms(['argos-server/src/test/java/io/argos/ExempleTest.java']).includes('fichiers-longs'));
   assert.deepEqual(noms([]), []);
   const rapide = controlesPour(['argos-server/src/main/java/A.java'], { rapide: true }).find((controle) => controle.nom === 'serveur');
   assert.match(rapide.commandes[0], /sans-docker clean test/);

@@ -10,7 +10,8 @@ import { branchePrincipale, cheminRelatif, decider, git, lireEntreeHook, racineD
 const MIGRATIONS = 'argos-server/src/main/resources/db/migration/';
 const ADR = /^docs\/architecture\/adr\/\d{4}-[^/]+\.md$/;
 const ADR_ACCEPTE = /^-\s*\*\*Statut\*\*\s*:\s*\*{0,2}Accepté/m;
-const SECRETS = /(^|\/)\.env(\.local)?$|^sauvegardes\//;
+// .env et ses variantes du poste (.env.local, .env.production, .env.avant-maj.local…), hors modèles .env.example.
+const SECRETS = /(^|\/)\.env(\.(?!example$)[\w.-]+)?$|^sauvegardes\//;
 const TEST = /(^|\/)(src\/test|tests?|e2e)\/|\.(test|spec)\.[a-z]+$/;
 const TEST_AFFAIBLI = /@Disabled\b|\b(it|test|describe)\.(only|skip)\s*\(|\bassumeTrue\s*\(\s*false\s*\)/;
 
@@ -34,9 +35,11 @@ function contenuRemplace(saisie) {
 }
 
 // Les références sont communes aux worktrees : ce dépôt répond pour toutes ses copies de travail.
+// `undefined` quand la fusion ne peut pas être établie (Git absent, aucune branche principale).
 function fusionnee(relatif) {
   const base = branchePrincipale();
-  return Boolean(base) && git(['cat-file', '-e', `${base}:${relatif}`]) !== undefined;
+  if (!base) return undefined;
+  return git(['cat-file', '-e', `${base}:${relatif}`]) !== undefined;
 }
 
 function lireSiPresent(chemin) {
@@ -51,7 +54,8 @@ function toucheSeuilCouverture(saisie, actuel) {
 
 /**
  * Décision pour une écriture : `{ decision, raison }`, ou `undefined` sans objection.
- * `contexte` fournit le chemin relatif, le contenu actuel du fichier et sa présence sur la branche principale.
+ * `contexte` fournit le chemin relatif, le contenu actuel du fichier et sa présence sur la branche principale
+ * (`estFusionne` : vrai, faux, ou `undefined` quand elle ne peut pas être établie).
  */
 export function juger(saisie, { relatif, actuel, estFusionne }) {
   const ajoute = contenuEcrit(saisie);
@@ -59,9 +63,14 @@ export function juger(saisie, { relatif, actuel, estFusionne }) {
     return { decision: 'deny', raison: `${relatif} porte des secrets ou des sauvegardes : modification réservée au porteur. `
       + 'Documenter la variable dans .env.example.' };
   }
-  if (relatif.startsWith(MIGRATIONS) && estFusionne()) {
+  const fusion = relatif.startsWith(MIGRATIONS) ? estFusionne() : false;
+  if (fusion === true) {
     return { decision: 'deny', raison: `${relatif} est fusionnée : une migration fusionnée est immuable (ADR-0032). `
       + 'Créer une nouvelle migration au numéro donné par « node .claude/scripts/numeros-libres.mjs ».' };
+  }
+  if (fusion === undefined) {
+    return { decision: 'ask', raison: `${relatif} : impossible de vérifier si la migration est fusionnée (Git ou branche `
+      + 'principale introuvable). Une migration fusionnée est immuable (ADR-0032) : confirmer qu’elle ne l’est pas.' };
   }
   if (relatif === 'argos-ui/src/api/openapi.json') {
     return { decision: 'deny', raison: 'openapi.json est l’instantané du contrat servi : le régénérer par '
