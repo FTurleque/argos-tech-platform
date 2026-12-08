@@ -29,10 +29,6 @@
 | MCP-05 | MCP-05-S1 | inchangé | — | `ContenuExterneMcpTest` | prouvée : verte (3.2, 2026-12-07) |
 | MCP-05 | MCP-05-S2 | D2, INV-2 | 2.5, 2.6 | `mcp/ReglementaireMcpTest`, `mcp/ResumeIaTronqueMcpTest`, `chain/ParcoursReglementaireTest` | vert en local |
 
-## Motif du maintien
-
-Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées sous les tâches 1.1 à 3.2 (`mcp/ReglementaireMcpTest`, `mcp/ResumeIaTronqueMcpTest`).
-
 ## Workflow follow-up
 
 - Basculer dans les fiches durables les statuts selon les preuves obtenues.
