@@ -143,7 +143,7 @@ Retour arrière d'un archivage : `git revert` du commit d'archivage (dossier et 
 | `securiser-publication-desktop` | `specs/notifications-poste/spec.md:7` | ADR-0047 et ADR-0048 « Accepté » (`/docs/architecture/adr/0047-adresses-du-client-desktop-resolues-a-l-execution.md`, `/docs/architecture/adr/0048-annonce-des-versions-du-client-desktop.md`, ligne 10) |
 | `securiser-publication-desktop` | `proposal.md:36`, `:94`, `design.md:166`, `:224` | question tranchée : deux ADR distincts (`tasks.md:74`) |
 | `securiser-publication-desktop` | `design.md:21` | renvoi à DC-1 ou DC-2 (aucun DC-3) |
-| `securiser-publication-desktop` | `design.md:135`, `proposal.md:7` | étiquettes `desktop-v0.1.0` (2026-11-29) et `desktop-v0.2.0` (2026-12-01) existent ; section de compatibilité revue (`tasks.md:82`) |
+| `securiser-publication-desktop` | `design.md:135`, `proposal.md:7` | releases publiées `desktop-v0.1.0` (2026-11-29) et `desktop-v0.2.1` (2026-12-07) ; `desktop-v0.2.0` sans release (publication rejetée) ; section de compatibilité alignée (`tasks.md`, tâche 6.2) |
 | `securiser-publication-desktop` | `design.md:205-212` | stratégie alignée sur la matrice (`tasks.md:54-64`) |
 
 ## Risques
@@ -159,11 +159,11 @@ Voir proposal.md, « Écarts constatés », et le tableau DOC-50.
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| RS-1 | revue et commande | relecture ; `grep -n "à écrire\|à adapter\|à exécuter"` sur les `design.md` des quatre changements, comparé à leurs matrices | à exécuter |
-| RS-2 | commande | pour chaque classe citée « étendue » ou « cas ajoutés » : fichier présent sous `argos-server/src/test/java` (ou « à créer ») | à exécuter |
-| RS-3 | revue | section « Motif du maintien » présente dans chaque changement livré resté actif | à exécuter |
-| INV-17 dans la spec de référence | commande | `grep -n "INV-17" openspec/specs/inventaire-sbom/spec.md` montre l'exigence après archivage | à exécuter, sur demande |
-| Documents valides | commande | `openspec validate <changement> --strict` pour les neuf changements ; `node scripts/verifier-docs.mjs` | à exécuter |
+| RS-1 | revue et commande | relecture ; `grep -n "à écrire\|à adapter\|à exécuter"` sur les `design.md` des quatre changements, comparé à leurs matrices | réalisé (tâches 1.1 à 1.4 et 2.2, `tasks.md`) |
+| RS-2 | commande | pour chaque classe citée « étendue » ou « cas ajoutés » : fichier présent sous `argos-server/src/test/java` (ou « à créer ») | réalisé (tâches 1.1, 1.3 et 2.1, `tasks.md`, « Preuves » du 2026-12-08) |
+| RS-3 | revue | section « Motif du maintien » présente dans chaque changement livré resté actif | réalisé (tâche 3.4 ; `grep -c "## Motif du maintien" openspec/changes/*/tasks.md`) |
+| INV-17 dans la spec de référence | commande | `grep -n "INV-17" openspec/specs/inventaire-sbom/spec.md` montre l'exigence après archivage | réalisé (tâche 4.1, `tasks.md`, « Preuves » du 2026-12-07) |
+| Documents valides | commande | `openspec validate <changement> --strict` pour les neuf changements ; `node scripts/verifier-docs.mjs` | réalisé (tâches 1.1 à 2.2 et 5.2, `tasks.md`) |
 
 ## Documentation durable impactée
 

@@ -36,7 +36,7 @@ flowchart LR
 - navigation, tableaux de bord, recherche et préférences ;
 - socle de veille d’équipe + veille personnelle ;
 - aucune logique métier critique dans l’IHM ;
-- session OIDC (exigences ACC-07 à ACC-10 de la capacité [`comptes-acces`](../../specifications/comptes-acces.md), livrées ; ADR-0033, Accepté) : code d’autorisation + PKCE S256 auprès de Keycloak, jetons en mémoire seulement, jeton porteur joint aux appels de `/api/v1` sauf l’identité du serveur ; toute vue sauf « À propos » exige une session.
+- session OIDC (exigences ACC-07 à ACC-10 de la capacité [`comptes-acces`](../../specifications/comptes-acces.md), livrées ; ADR-0033, Accepté) : code d’autorisation + PKCE S256 auprès de Keycloak, jetons en mémoire seulement, jeton porteur joint aux appels de `/api/v1` sauf l’identité du serveur ; trois vues sont publiques (« À propos », « Connexion » à `/connexion` et « Compte non créé » à `/compte-non-cree`, ACC-07 ; `argos-ui/src/router.ts`) ; toute autre vue exige une session.
 
 ### Client desktop Electron (ADR-0022)
 
@@ -88,32 +88,32 @@ flowchart TB
 
     API --> WORK
     API --> SIGNAL
-    INGEST --> SIGNAL
-    SIGNAL --> VULN
-    INVENTORY --> IMPACT
-    VULN --> IMPACT
-    RELEASE --> IMPACT
-    IMPACT --> ALERT
-    IMPACT --> MCP
+    SIGNAL --> INGEST
+    VULN --> SIGNAL
+    IMPACT --> SIGNAL
+    IMPACT --> INVENTORY
+    IMPACT --> RELEASE
+    ALERT --> IMPACT
+    MCP --> IMPACT
     REG --> AI
-    INGEST --> REG
-    SCM --> REG
-    CATALOG --> REG
-    REG --> ALERT
-    REG --> MCP
+    REG --> INGEST
+    REG --> SCM
+    REG --> CATALOG
+    ALERT --> REG
+    MCP --> REG
     REG --> DB
     IMPACT --> AI
     ALERT --> AI
     SIGNAL --> AI
     AI --> AUDIT
-    SCM --> INVENTORY
-    SCM --> PROJ
-    INVENTORY --> PROJ
+    INVENTORY --> SCM
+    PROJ --> SCM
+    PROJ --> INVENTORY
     API --> PROJ
     PROJ --> DB
     PROJ -.->|SyntheseIa, adaptateur non livré| AI
-    WORK --> ALERT
-    WORK --> MCP
+    ALERT --> WORK
+    MCP --> WORK
     WORK --> DB
     SIGNAL --> DB
     INVENTORY --> DB
@@ -128,7 +128,7 @@ flowchart TB
     COMMUN --> DB
 ```
 
-Tous les modules métier dépendent de `commun` (ADR-0037) ; seules quelques arêtes sont tracées.
+**Légende.** Une flèche `A --> B` se lit « A dépend de B » : appel Java dans le processus unique du serveur, sans protocole réseau, et lecture ou écriture SQL pour `PostgreSQL` ; elle suit le sens de la table `ALLOWED` de §5.6 (`ModuleBoundariesTest`), non celui du flux des données (un avis va de `source-ingestion` à `signal`, et `signal` dépend de `source-ingestion`). La flèche en pointillé n'est pas une dépendance : `SyntheseIa` est un point d'extension de `project-intel` sans adaptateur. Le diagramme trace les dépendances principales ; la table de §5.6 est la liste complète, et tous les modules métier dépendent de `commun` (ADR-0037), dont seules quelques arêtes sont tracées.
 
 ## 5.3 Responsabilités et frontières
 
@@ -137,6 +137,8 @@ Tous les modules métier dépendent de `commun` (ADR-0037) ; seules quelques ar�
 | API & Security | REST/OpenAPI, authn/authz, validation ; contrôle du rôle avant toute écriture demandée (`Access.administrator`, `Access.contributor`) ; contrat servi sur `/q/openapi`, dont l'instantané `argos-ui/src/api/openapi.json` est vérifié par `ContratClientIhmTest` ; les chemins, les méthodes et la forme des corps utilisés par l'IHM sont vérifiés contre cet instantané (§8.4) | contenir les règles métier ; écrire en base sans passer par le module propriétaire |
 | commun | contexte RLS (`ContexteBase`), frontière transactionnelle JTA, utilitaire JDBC (`Jdbc`, `Conversions`, `ErreurBase`), erreurs du domaine partagées ; `commun.securite` : appelant (`Caller`, `CallerResolver`) et limiteur de débit (`LimiteurDebit`) ; `commun.http` : fabrique des clients HTTP sortants et lecture bornée des réponses (`ClientsHttp`, `LectureBornee`, ADR-0039) (`io.argos.commun`, ADR-0037) | dépendre d'un module ; contenir une règle métier ; citer une table |
 | workspace | équipes, rôles, abonnements TEAM/PERSONAL, vues ; lectures publiées pour les autres modules (`LectureMembres`, `PreferencesService`, vue `compte_nom_public`) | confondre préférence de veille et autorisation |
+| signal | avis de sécurité normalisés : enregistrement idempotent par source et identifiant externe, versions, alias et paquets touchés, événement `SignalChanged` (`SignalRecorder`) ; tâche horaire `signal-synchronisation-sources` (`SynchronisationPlanifiee`) ; files de traitement différé et leur jauge (`SignalEnAttente`, `FileAttente`, `JaugesFile`) ; actualités web : collecte, déduplication, résumé IA par `ai-gateway` (`signal.web`) ; recherche plein texte et filtres (`signal.recherche`) ; opportunités et sources du profil `artiste` (`signal.opportunite`) ; places d'analyse et demandes par compte (`signal.analyse`) ; vues publiées de lecture (§5.3.1) | dépendre de `impact`, de `vulnintel` ou de `api` (table §5.6) ; appeler le fournisseur d'IA autrement que par `ai-gateway` |
+| audit | journaux de l'IA, des appels MCP et des refus d'accès, dans trois tables : appels du modèle d'IA (`ia_appel`, `JournalAppelsIa`, écrit par `ai-gateway`), appels MCP (`mcp_appel`, `JournalAppelsMcp`, écrit par `mcp`) et refus d'accès (`refus_acces`, `JournalRefus`, écrit par `api` et `mcp`) ; purge selon les règles de conservation (`ConservationJournaux`) | dépendre d'un autre module (table §5.6) ; recopier la donnée d'une ressource refusée |
 | source-ingestion | collecte, idempotence, normalisation ; synchronisation lancée par l'exploitant poursuivie en tâche de fond (`LancementSynchronisation`, ADR-0039) ; lecture OSV par archive d'écosystème au-delà d'un seuil, archives écrites sur disque dans `argos.sources.osv.repertoire-archives` (volume `argos-sync`) | connaître la présentation UI ; appeler une source dans une transaction |
 | catalog | technologies, standards, domaines métier | dépendre d’un fournisseur externe |
 | inventory | projets, dépôts (un ou plusieurs par projet, inventaire = union des dépôts), SBOM, PURL ; import quotidien planifié des inventaires depuis les forges, sérialisé avec l'import manuel par projet (`ImportPlanifie`, changement `automatiser-chaine-veille`) ; création de projet, rattachement et détachement de dépôt, imports manuels demandés par `api` après son contrôle de rôle, par les mêmes traitements (`ProjectDirectory`, `InventoryService`, INV-12, INV-13) | calculer seul l’impact sécurité ; dépendre d'`impact-engine` (la recorrélation passe par l'événement `InventoryReplaced`) ; exposer un point d'entrée entrant (webhook) |
@@ -211,7 +213,7 @@ Un utilisateur choisit sa **mise en page** et un ou plusieurs **profils de veill
 | IHM — couche contenu | appeler l’API et construire les modèles de vue avec leurs mentions obligatoires | dépendre d’une mise en page | `argos-ui/src/contenu`, `argos-ui/src/views` |
 | IHM — couche mise en page | présenter les modèles de vue selon le style choisi | appeler l’API, filtrer un élément ou omettre une mention | `argos-ui/src/mises-en-page` |
 
-Les préférences ne sont lues que par `api`, `mcp` et `alerting` (destinataires d'un profil, par `PreferencesService` ; `PreferencesIsolationTest`) ; une mise en page n’importe ni le client API ni le reste de la couche contenu (`argos-ui/tests/architecture.test.mjs`). Les quatre mises en page reçoivent le même modèle de données (`argos-ui/src/mises-en-page/modele.ts`) ; le composant affiché est choisi par `MiseEnPage.vue` d’après la préférence. Leurs couleurs sont des jetons dont les contrastes sont contrôlés par les tests de l’IHM, leurs polices sont embarquées (ADR-0023 point 5) ; audit d’accessibilité : [rapport](../quality/audit-accessibilite-mises-en-page.md).
+Les préférences ne sont lues, par `PreferencesService`, que par `api` et `alerting` (destinataires d'un profil) ; `PreferencesIsolationTest` autorise aussi `mcp`, dont aucune classe ne les lit ; une mise en page n’importe ni le client API ni le reste de la couche contenu (`argos-ui/tests/architecture.test.mjs`). Les quatre mises en page reçoivent le même modèle de données (`argos-ui/src/mises-en-page/modele.ts`) ; le composant affiché est choisi par `MiseEnPage.vue` d’après la préférence. Leurs couleurs sont des jetons dont les contrastes sont contrôlés par les tests de l’IHM, leurs polices sont embarquées (ADR-0023 point 5) ; audit d’accessibilité : [rapport](../quality/audit-accessibilite-mises-en-page.md).
 
 L’IHM a une entrée de navigation par écran (`argos-ui/src/App.vue`, `router.ts`) : « Ma veille », vue d’ouverture, « Abonnements », « Recherche », « Inventaire », « Profil », « Mise en page », « Alertes » et « Poste » (client desktop), « Intégrité » (administrateur de la plateforme) et « À propos », seule entrée lisible sans session. `#/`, `#/veille/profils` et `#/profils/artiste` redirigent ; l’adresse d’une opportunité (`#/profils/artiste/opportunites/{id}`), envoyée par les rappels, affiche la page « Profil ». « À propos » n’appelle que l’identité publique du serveur ; son guide est un texte livré avec l’IHM (`src/contenu/guide.ts`), avec une rubrique par entrée de navigation (`tests/vues/a-propos-desktop.spec.ts`), et la version du client desktop lui vient de la vue des réglages du poste.
 
@@ -251,7 +253,7 @@ Le profil `artiste` est un pack du catalogue (changement `ajouter-profil-artiste
 | alerting | rappels de date limite aux jours de rappel du compte | accorder un droit | `io.argos.alerting.RappelsOpportunites` |
 | API & Security | vérifier que le profil est actif, confronter les suivis aux listes du pack, réserver le registre des sources à l'administrateur plateforme | appliquer la stratégie | `io.argos.api.artiste`, `io.argos.api.preference.RubriquesResource` |
 
-Le paquet `workspace.suivi` ne dépend d'aucune classe de `workspace` hors de lui-même, utilise le contexte RLS du noyau commun (`ContexteBase`) et ne lit aucune donnée d'autorisation (`SuiviIsolationTest`). Aucune dépendance de module n'est ajoutée à §5.6.
+Le paquet `workspace.suivi` ne dépend d'aucune classe de `workspace` hors de lui-même, utilise le contexte RLS du noyau commun (`ContexteBase`) et ne lit aucune donnée d'autorisation (`SuiviIsolationTest`). Ses classes ne dépendent que des modules déjà listés en §5.6.
 
 ### 5.4.3 Veille réglementaire (ADR-0030 — accepté)
 
@@ -266,7 +268,7 @@ La veille réglementaire du profil `expert-metier` (changement `suivre-veille-re
 | alerting | rappels J-90, J-30, J-7 (réglables par espace) aux experts et aux membres au profil `expert-metier` actif | accorder un droit | `io.argos.alerting.RappelsReglementaires` |
 | API & Security | réserver la configuration aux administrateurs de l'espace et l'expertise aux experts du domaine ; état et rejeu de la collecte pour l'administrateur plateforme | appliquer les règles de rattachement | `io.argos.api.reglementaire` |
 
-Dépendances de module ajoutées (règles de `ModuleBoundariesTest`) : `regintel` → `ingestion`, `scm` ; `alerting` → `regintel` ; `catalog` → `workspace` (`LectureMembres`).
+Dépendances de module de la veille réglementaire (table §5.6, règles de `ModuleBoundariesTest`) : `regintel` → `ingestion`, `scm` ; `alerting` → `regintel` ; `catalog` → `workspace` (`LectureMembres`).
 
 ## 5.5 Règles de dépendance
 
@@ -307,7 +309,7 @@ Les paquets `ingestion`, `signal`, `vulnintel`, `scm`, `inventory`, `impact`, `w
 
 ## 5.7 Modèle métier conceptuel (D-05)
 
-**Type : UML classDiagram. Portée : concepts du domaine nommés en §4.2 (P2), §5.4 et au glossaire (§12). Statut : Hypothèse à valider.**
+**Type : UML classDiagram. Portée : concepts du domaine nommés en §4.2 (P2), §5.4 et au glossaire (§12). Statut : [PROPOSITION], modèle conceptuel dont `IntelligenceItem`, `SecuritySignal`, `ReleaseSignal`, `ProjectActivity` et `ProjectImpact` sont des noms de modélisation absents du code.**
 
 ```mermaid
 classDiagram
@@ -335,7 +337,7 @@ classDiagram
     ProjectImpact "0..*" --> "1" Project : projet affecté
 ```
 
-Le diagramme ne représente que les concepts et relations écrits dans la documentation. Un projet regroupe les dépôts qui lui sont rattachés ([DÉCISION] J6, [glossaire](12-glossaire.md)). [EXISTANT] Les sources d'avis (table `source`, migration V3) sont globales ; une source de veille web (`source_web`, migration V10) appartient à un espace (`espace_id`) ou à une personne (`proprietaire_id`). Points non établis, à valider :
+Le diagramme ne représente que les concepts et relations écrits dans la documentation. [EXISTANT] Aucun de ces cinq noms n'est une classe ni une table de `argos-server`, `argos-ui` ou `argos-desktop` ; leur correspondance avec les tables (`signal`, `actualite`, `activite_*`, `project_impact`) est donnée en [§4.2](04-strategie-solution.md#42-principes) (P2). Un projet regroupe les dépôts qui lui sont rattachés ([DÉCISION] J6, [glossaire](12-glossaire.md)). [EXISTANT] Les sources d'avis (table `source`, migration V3) sont globales ; une source de veille web (`source_web`, migration V10) appartient à un espace (`espace_id`) ou à une personne (`proprietaire_id`). Points non établis, à valider :
 
 - spécialisation `SecuritySignal` / `ReleaseSignal` de `IntelligenceItem` : §4.2 les cite comme concepts distincts, la généralisation est une hypothèse de modélisation ;
 - `Subscription` n’est reliée à aucune entité d’autorisation (§5.4) ; son propriétaire (équipe ou utilisateur) est détaillé dans la fiche [`abonnements-veille`](../../specifications/abonnements-veille.md).

@@ -14,7 +14,7 @@ rules: false
 
 ## Contexte
 
-ARGOS doit couvrir ingestion, veille, Project Intelligence, corrélation, recherche, IA et alertes. Le dépôt ne contient encore aucun code. Distribuer immédiatement ces responsabilités en microservices augmenterait le coût de développement, de test, de déploiement et d’observabilité sans preuve de besoin.
+ARGOS doit couvrir ingestion, veille, Project Intelligence, corrélation, recherche, IA et alertes. À la proposition (2026-09-24), le dépôt ne contenait encore aucun code. Distribuer immédiatement ces responsabilités en microservices augmenterait le coût de développement, de test, de déploiement et d’observabilité sans preuve de besoin.
 
 ## Critères
 

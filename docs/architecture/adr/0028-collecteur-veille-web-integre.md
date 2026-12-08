@@ -75,7 +75,7 @@ rules: false
 
 ## Conséquences neutres / compromis
 
-- ADR-0006 reste versionné ; il passe à « Remplacé » si le présent ADR est accepté.
+- ADR-0006 reste versionné ; il porte le statut « Remplacé » pour la veille RSS/Atom et web.
 - La passerelle IA (changement `encadrer-appels-ia`) devra transmettre le contenu collecté comme donnée encadrée ; aucune IA n'est appelée par la collecte.
 
 ## Méthode de validation

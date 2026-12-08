@@ -42,7 +42,7 @@ rules: false
 
 ## Décision
 
-Décision proposée : **option B**.
+Décision : **option B**, acceptée par le porteur du projet le 2026-12-05.
 
 - Chaque règle de conservation est une unité isolée de la tâche `argos-purge-conservation`, au sens de la règle 2 des frontières d'erreur d'arc42 §8.5 : la tâche l'applique par `ErreursImprevues.isolerHorsTransaction`.
 - Une panne d'accès à la base (`commun.ErreurBase`) comme une erreur imprévue est journalisée au niveau erreur avec sa cause et comptée dans `argos_purges_echecs_total{regle}` ; le bilan de la règle est en échec et la règle suivante s'exécute.

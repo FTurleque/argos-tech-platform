@@ -132,7 +132,7 @@ Non applicable — aucune cible de performance ; le temps du workflow augmente d
 
 ## Compatibilité, migration et retour arrière
 
-- Postes existants : les versions publiées, `desktop-v0.1.0` (2026-11-29) et `desktop-v0.2.0` (2026-12-01), contiennent ce changement ; aucun installeur antérieur à lui n'a été publié. Les clients emballés localement gardent leur champ `argos`, recopié dans le réglage du poste au premier démarrage d'une version publiée.
+- Postes existants : les versions publiées, `desktop-v0.1.0` (2026-11-29) et `desktop-v0.2.1` (2026-12-07), contiennent ce changement ; la publication de `desktop-v0.2.0` (2026-12-01) est rejetée et n'a pas de release ; aucun installeur antérieur à lui n'a été publié [EXISTANT — `gh release list`, 2026-12-08 ; `tasks.md`, tâche 6.2]. Les clients emballés localement gardent leur champ `argos`, recopié dans le réglage du poste au premier démarrage d'une version publiée.
 - SPA web et image Docker : inchangées (le pont n'existe pas dans le navigateur).
 - Retour arrière : revenir au workflow précédent suffit ; aucune donnée à migrer. Ne poser aucune étiquette tant que le retour arrière n'est pas lui-même gardé.
 

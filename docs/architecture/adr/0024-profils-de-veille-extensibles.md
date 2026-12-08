@@ -30,7 +30,7 @@ Le porteur du projet demande que chaque utilisateur puisse choisir **un ou plusi
 | Comédien (exemple) | castings, convention collective, intermittence, formations | spécialités, région, agenda |
 | Politique (exemple) | agenda des assemblées, textes déposés, Journal officiel, rapports publics | thèmes, commissions, territoires |
 
-Argos est désormais un produit ouvert à tous les publics, porté à titre personnel (ADR-0025, accepté) : ces profils futurs sont donc dans la cible du produit.
+Argos est un produit ouvert à tous les publics, porté à titre personnel (ADR-0025, accepté) : ces profils futurs sont donc dans la cible du produit.
 
 ## Critères de décision
 

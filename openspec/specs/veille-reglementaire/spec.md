@@ -103,7 +103,7 @@ Source : ADR-0018 (Remplacé par ADR-0030). Statut : [EXIGENCE].
 
 ### Requirement: REG-09 Demande d'évolution contrôlée avant tout appel à la forge
 Le système DOIT (MUST) vérifier que la fiche est visible de l'appelant, qu'il en est l'expert et qu'elle est à l'état « impact produit » avant d'interroger une forge sur une demande d'évolution ; pour un appelant non autorisé, la réponse NE DOIT PAS (MUST NOT) dépendre de l'existence de la demande sur la forge.
-Source : AUD-SEC-22 (/docs/audit/2026-11-21/findings.md) ; REG-08 ; ADR-0030 (Accepté) ; ACC-03 ; ACC-04. Statut : [PROPOSITION].
+Source : AUD-SEC-22 (/docs/audit/2026-11-21/findings.md) ; REG-08 ; ADR-0030 (Accepté) ; ACC-03 ; ACC-04. Statut : [EXIGENCE].
 
 #### Scenario: REG-09-S1 Appelant non membre de l'espace de la fiche
 - **GIVEN** une fiche « impact produit » d'un espace dont l'appelant n'est pas membre
@@ -131,7 +131,7 @@ Source : AUD-SEC-22 (/docs/audit/2026-11-21/findings.md) ; REG-08 ; ADR-0030 (Ac
 
 ### Requirement: REG-11 Calendrier des entrées en vigueur paginé, total exact
 Le système DOIT (MUST) restituer le calendrier des entrées en vigueur (`GET /api/v1/reglementaire/calendrier`) par pages au format commun des listes, dans l'ordre chronologique des dates d'effet puis de la référence du texte, avec dans `total` le nombre exact de fiches validées visibles de la période ; il NE DOIT PAS (MUST NOT) omettre une fiche au-delà d'un nombre fixe de fiches lues.
-Source : AUD-PER-37 ; REG-07 ; ADR-0040 (Accepté) ; PERF-03. Statut : [PROPOSITION].
+Source : AUD-PER-37 ; REG-07 ; ADR-0040 (Accepté) ; PERF-03. Statut : [EXIGENCE].
 
 #### Scenario: REG-11-S1 Plus de 200 entrées en vigueur
 - **GIVEN** un membre d'un espace qui compte 260 fiches validées entrant en vigueur dans les douze mois à venir
@@ -156,7 +156,7 @@ Source : AUD-PER-37 ; REG-07 ; ADR-0040 (Accepté) ; PERF-03. Statut : [PROPOSIT
 
 ### Requirement: REG-10 Demande d'évolution lue pour les seuls propriétaires admis
 Le système NE DOIT PAS (MUST NOT) interroger une forge dotée d'un jeton du serveur sur une demande d'évolution dont le dépôt a un propriétaire non admis par l'exploitant pour cette forge ; il DOIT (MUST) alors refuser l'association, après les contrôles de REG-09, sans modifier la fiche.
-Source : AUD-SEC-34 (/docs/audit/2026-11-28/findings.md) ; REG-09 ; INV-15 ; porteur du projet, 2026-11-29, Q-4. Statut : [PROPOSITION].
+Source : AUD-SEC-34 (/docs/audit/2026-11-28/findings.md) ; REG-09 ; INV-15 ; porteur du projet, 2026-11-29, Q-4. Statut : [EXIGENCE].
 
 #### Scenario: REG-10-S1 Demande d'un dépôt non admis
 - **GIVEN** une fiche « impact produit » visible de son expert, un jeton GitHub configuré et l'organisation `autre` absente des propriétaires admis de GitHub

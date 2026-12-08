@@ -16,8 +16,8 @@ Constats : /docs/audit/2026-12-05/findings.md.
 
 ## 2. Classes de test des changements de spécification (AUD-DOC-52)
 
-- [ ] 2.1 `suivre-des-sujets` (`design.md:290-294`, `tasks.md:19-22`, `:38`, `:80-90`), `suivre-des-entites-cinema` (`design.md:254`, `:263-264`, `tasks.md:10-11`, `:22`, `:55`, `:63-64`), `suivre-des-entites-musique` (`design.md:179`, `tasks.md:22`, `:36`), `barometres-emploi` (`design.md:188`, `:192`, `:196-197`, `tasks.md:16`, `:24`, `:26`, `:37`, `:41`, `:45-46`) : remplacer `SignauxAbonnementsTest`, `SubscriptionResourceTest` et `VeilleProfilsResourceTest` par la classe existante qui teste l'opération visée, ou « à créer » (design.md D3), après lecture de l'état courant de chaque changement — couvre AUD-DOC-52, RS-2 — vérification : `grep -rn "SignauxAbonnementsTest\|SubscriptionResourceTest\|VeilleProfilsResourceTest" openspec/changes --include=*.md` ne relève que les archives et ce changement ; `openspec validate <changement> --strict` réussit pour les quatre
-- [ ] 2.2 `enrichir-ma-veille/design.md:170` : ligne PRF-11 alignée sur la matrice (`tasks.md:46-48`, `api/veille/VeilleFaitsTest`, `FaitsSourceTest`, `ExtraitSourceTest`), PRF-12 à PRF-14 laissées à leur état — couvre AUD-DOC-52, RS-1 — vérification : relecture ; `openspec validate enrichir-ma-veille --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur
+- [x] 2.1 `suivre-des-sujets` (`design.md:290-294`, `tasks.md:19-22`, `:38`, `:80-90`), `suivre-des-entites-cinema` (`design.md:254`, `:263-264`, `tasks.md:10-11`, `:22`, `:55`, `:63-64`), `suivre-des-entites-musique` (`design.md:179`, `tasks.md:22`, `:36`), `barometres-emploi` (`design.md:188`, `:192`, `:196-197`, `tasks.md:16`, `:24`, `:26`, `:37`, `:41`, `:45-46`) : remplacer `SignauxAbonnementsTest`, `SubscriptionResourceTest` et `VeilleProfilsResourceTest` par la classe existante qui teste l'opération visée, ou « à créer » (design.md D3), après lecture de l'état courant de chaque changement — couvre AUD-DOC-52, RS-2 — vérification : `grep -rn "SignauxAbonnementsTest\|SubscriptionResourceTest\|VeilleProfilsResourceTest" openspec/changes --include=*.md` ne relève que les archives et ce changement ; `openspec validate <changement> --strict` réussit pour les quatre
+- [x] 2.2 `enrichir-ma-veille/design.md:170` : ligne PRF-11 alignée sur la matrice (`tasks.md:46-48`, `api/veille/VeilleFaitsTest`, `FaitsSourceTest`, `ExtraitSourceTest`), PRF-12 à PRF-14 laissées à leur état — couvre AUD-DOC-52, RS-1 — vérification : relecture ; `openspec validate enrichir-ma-veille --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur
 
 ## 3. Tâches restantes ou motif du maintien (AUD-DEP-33)
 
@@ -44,8 +44,8 @@ Constats : /docs/audit/2026-12-05/findings.md.
 | AUD-DOC-50 (`durcir-sante-et-sauvegardes`) | RS-1 | D1, tableau DOC-50 | 1.2 | relecture, validation Mermaid, `openspec validate --strict` | réalisée |
 | AUD-DOC-50 (`restreindre-rattachement-depots`) | RS-1, RS-2 | D1, tableau DOC-50 | 1.3 | `grep` des méthodes, `openspec validate --strict` | réalisée |
 | AUD-DOC-50 (`securiser-publication-desktop`) | RS-1 | D1, tableau DOC-50 | 1.4 | `grep`, `openspec validate --strict` | réalisée |
-| AUD-DOC-52 (quatre changements de spécification) | RS-2 | D3 | 2.1 | `grep` des classes, `openspec validate --strict` | non réalisée |
-| AUD-DOC-52 (`enrichir-ma-veille`) | RS-1 | D1 | 2.2 | relecture contre la matrice | non réalisée |
+| AUD-DOC-52 (quatre changements de spécification) | RS-2 | D3 | 2.1 | `grep` des classes, `openspec validate --strict` | réalisée : 2026-12-08 |
+| AUD-DOC-52 (`enrichir-ma-veille`) | RS-1 | D1 | 2.2 | relecture contre la matrice | réalisée : 2026-12-08 |
 | AUD-DEP-33 (tâches restantes) | RS-3 | D2, DC-1 | 3.1, 3.2, 3.3 | preuves datées ou motifs écrits | réalisée : CI locale consignée, motifs du maintien écrits (2026-12-07) |
 | AUD-DEP-33 (INV-17, archivage) | — | D2, DC-1 | 4.1, 4.2 | `grep INV-17`, `openspec validate --specs`, `verifier-docs` | réalisée : deux changements archivés sur réponse du porteur (2026-12-07) |
 
@@ -55,6 +55,11 @@ Constats : /docs/audit/2026-12-05/findings.md.
 - 2026-12-07 : CI locale consignée sous « Preuves » de `borner-imports-inventaire` et de `restreindre-rattachement-depots` (3.1). Sections « Motif du maintien » écrites dans `durcir-sante-et-sauvegardes` (3.2) et `securiser-publication-desktop` (3.3).
 - 2026-12-07, décision du porteur du projet par questions à choix : archiver `borner-imports-inventaire` puis `restreindre-rattachement-depots` (un à la fois, `openspec validate --specs` : 20 spécifications valides après chacun ; INV-17 figure dans `openspec/specs/inventaire-sbom/spec.md`) ; maintenir `durcir-sante-et-sauvegardes` et `securiser-publication-desktop`.
 - 2026-12-07 : `node scripts/verifier-docs.mjs` sans erreur après le repointage des fiches et du registre.
+- 2026-12-08 : `grep -rn "SignauxAbonnementsTest\|SubscriptionResourceTest\|VeilleProfilsResourceTest" openspec/changes --include=*.md` ne relève que ce changement. Les classes citées comme existantes par `suivre-des-sujets`, `suivre-des-entites-cinema`, `suivre-des-entites-musique`, `barometres-emploi` et `enrichir-ma-veille` (`SubscriptionTest`, `VeilleAbonnementsPersonnelsTest`, `VeilleProfilsTest`, `VeilleFaitsTest`, `FaitsSourceTest`, `ExtraitSourceTest`) existent sous `argos-server/src/test/java/io/argos/` ; les autres classes de leurs matrices sont à créer (état « à écrire », tâches décochées). La ligne PRF-11 de `enrichir-ma-veille/design.md` reprend l'état de sa matrice (`réussie le 2026-12-04`).
+
+## Motif du maintien
+
+Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées ci-dessus.
 
 ## Workflow follow-up
 

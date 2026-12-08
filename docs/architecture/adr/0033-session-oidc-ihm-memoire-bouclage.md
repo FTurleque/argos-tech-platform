@@ -45,7 +45,7 @@ rules: false
 - avantages : aucune dépendance ; transport du retour injecté (web ou desktop) ; fonctions pures testées par `node:test` ;
 - inconvénients : code de sécurité à maintenir ; pas de validation de signature de l'`id_token` côté client (utilisé seulement comme `id_token_hint`) ;
 - risques : erreur d'implémentation, réduite par les tests et le parcours réel contre Keycloak (`ClientIhmOidcTest`) ;
-- coûts/complexité : environ 800 lignes commentaires compris.
+- coûts/complexité : environ 800 lignes commentaires compris (estimation de la proposition, non mesurée ; `argos-ui/src/session/` compte 1 136 lignes au 2026-12-08, `configuration.ts` d'ADR-0038 compris).
 
 ### Option C — Desktop : redirection `app://argos/` interceptée dans la fenêtre
 

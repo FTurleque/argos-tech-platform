@@ -9,7 +9,7 @@ Client desktop Electron d'ARGOS ([ADR-0022](../docs/architecture/adr/0022-client
 | `npm ci` | dépendances (le binaire d'Electron est téléchargé par le script d'installation du paquet `electron`) |
 | `npm run check` | syntaxe, vérification des types JSDoc par `tsc`, tests (`node --test`, sans Electron) |
 | `npm start` | construit l'IHM puis lance le client |
-| `npm run dev` | lance le client sur le serveur de développement de l'IHM (`npm --prefix ../argos-ui run dev`) |
+| `npm run dev` | lance le client sur le serveur de développement de l'IHM, qui doit déjà tourner (`npm --prefix ../argos-ui run dev`) : le client charge `http://localhost:5173`, ou l'adresse de `ARGOS_UI_DEV_URL` |
 | `npm run dist` | construit l'IHM, l'avis des licences npm, puis l'installeur dans `release/` |
 
 ## Adresse du serveur et émetteur

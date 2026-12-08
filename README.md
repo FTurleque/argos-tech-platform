@@ -13,7 +13,7 @@ Le nom **ARGOS** assume une double référence : **Argos Panoptès**, gardien au
 Le dépôt contient l'application et sa documentation :
 
 - un serveur Quarkus (monolithe modulaire, API REST et serveur MCP en lecture seule), une IHM Vue.js 3 servie par le serveur et un client desktop Electron qui l'emballe ;
-- les capacités spécifiées dans OpenSpec : 19 spécifications principales dans `openspec/specs/`, dont la collecte des avis de sécurité, l'inventaire SBOM, la corrélation, les abonnements, alertes et résumés, la veille RSS et web, la veille réglementaire, le radar des standards, la recherche, les comptes et accès, le serveur MCP et l'exploitation ; l'état de chaque capacité est tenu dans le [registre des spécifications](docs/specifications/README.md) ;
+- les capacités spécifiées dans OpenSpec : 20 spécifications principales dans `openspec/specs/`, dont la collecte des avis de sécurité, l'inventaire SBOM, la corrélation, les abonnements, alertes et résumés, la veille RSS et web, la veille réglementaire, le radar des standards, la recherche, les comptes et accès, le serveur MCP et l'exploitation ; l'état de chaque capacité est tenu dans le [registre des spécifications](docs/specifications/README.md) ;
 - un déploiement Docker Compose pour le PC et le serveur Synology du porteur ([ADR-0026](docs/architecture/adr/0026-hebergement-synology.md)), avec Keycloak auto-hébergé ([ADR-0027](docs/architecture/adr/0027-keycloak-idp-auto-heberge.md)) et un modèle d'IA local facultatif ([ADR-0029](docs/architecture/adr/0029-passerelle-ia-ollama-local.md)).
 
 ## Stack retenue
@@ -40,14 +40,14 @@ Voir [ADR-0019](docs/architecture/adr/0019-stack-java17-quarkus-vue3-postgresql.
 | [`e2e/`](e2e/README.md) | Tests de bout en bout (Playwright) du portail web, du client desktop et du serveur MCP, et campagne de performance |
 | [`compose.yaml`](compose.yaml) | PostgreSQL 18 et Argos ; Keycloak avec le profil `idp-local`, Ollama avec le profil `ia` ; outil `age` de chiffrement des sauvegardes (profil `outils`) ; sur le PC comme sur le Synology |
 | [`Dockerfile`](Dockerfile) | image unique IHM + API (x86-64) |
-| [`deploiement/`](deploiement/) | image Keycloak optimisée et royaume livré (`deploiement/keycloak/`), création des comptes et des bases PostgreSQL (`deploiement/postgres/`) |
+| [`deploiement/`](deploiement/) | image Keycloak optimisée et royaume livré (`deploiement/keycloak/`), création des comptes et des bases PostgreSQL et garde de version des données (`deploiement/postgres/`), image de l'outil `age` de chiffrement des sauvegardes (`deploiement/age/`) |
 | [`scripts/`](scripts/) | sauvegarde et restauration des bases, contrôles exécutés par l'intégration continue |
 | [`docs/`](docs/deploiement/synology-et-pc.md) | guide de déploiement (`docs/deploiement/`), architecture (`docs/architecture/`), fiches fonctionnelles (`docs/specifications/`) |
 | [`openspec/`](openspec/config.yaml) | spécifications principales et changements OpenSpec |
 
 ## Démarrage local
 
-Prérequis : JDK 17 ou plus, Maven, Node.js 22.18 ou plus (`^22.18.0 || >=23.6.0`), Docker démarré. Docker sert à la base de données et au Keycloak de développement que `mvn quarkus:dev` démarre lui-même (Dev Services), ainsi qu'aux tests du serveur.
+Prérequis : JDK 17 ou plus, Maven, Node.js 22.18 ou plus (`^22.18.0 || >=23.6.0`), Docker démarré. Docker sert à la base de données de développement (service `postgres` de `compose.yaml`, étape 1), au Keycloak de développement que `mvn quarkus:dev` démarre lui-même (Dev Services) et aux tests du serveur (base et Keycloak jetables).
 
 ```bash
 # 1. Base de données : .env copié de .env.example, avec les quatre mots de passe de base
@@ -71,7 +71,7 @@ cd argos-desktop
 npm install
 npm run start            # construit l'IHM puis ouvre le desktop
 npm run dev              # variante : recharge à chaud, avec « npm run dev » lancé dans argos-ui
-npm run dist             # installeurs (Windows NSIS, Linux AppImage) dans argos-desktop/release/ (publication : ADR-0042)
+npm run dist             # installeurs (Windows NSIS, Linux AppImage ; la cible macOS `dmg` est déclarée mais jamais publiée) dans argos-desktop/release/ (publication : ADR-0042)
 ```
 
 **Connexion en développement.** Le royaume de test ([`argos-server/src/test/resources/keycloak/argos-realm.json`](argos-server/src/test/resources/keycloak/argos-realm.json)) déclare des comptes dont le mot de passe est égal à l'identifiant : `alice` est l'administratrice plateforme (`alice@argos.test`) ; `bob`, `carla` et les autres n'entrent dans un espace qu'après une invitation. « Se connecter » dans le portail ou le desktop ouvre la page de Keycloak.
@@ -84,7 +84,7 @@ Liste des dépendances tierces du serveur, de leurs licences et de leurs avis NO
 
 ### Vérifications locales
 
-L'intégration continue ([workflow](.github/workflows/integration-continue.yml), [arc42 §8.11](docs/architecture/arc42/08-concepts-transverses.md#intégration-continue)) exécute ces commandes à chaque pull request et à chaque push sur `main`, sur JDK 17. Elle ajoute la garde des migrations fusionnées, le contrôle des licences du serveur quand `argos-server/pom.xml` ou `scripts/verifier-licences-serveur.mjs` change, et le job « E2E et accessibilité sur l'image construite » : image du `Dockerfile`, campagne de bout en bout contre elle et audit d'accessibilité des mises en page ([`e2e/README.md`](e2e/README.md#sur-limage-construite)). Les mêmes commandes se rejouent sur le poste :
+L'intégration continue ([workflow](.github/workflows/integration-continue.yml), [arc42 §8.11](docs/architecture/arc42/08-concepts-transverses.md#intégration-continue)) exécute ces commandes à chaque pull request et à chaque push sur `main`, sur JDK 17. Elle ajoute la garde des migrations fusionnées, la construction de l'installeur Linux du desktop (AppImage, sans publication ni signature) et le contrôle des adresses locales figées dans l'IHM quand les manifestes npm du desktop changent, le contrôle des licences du serveur quand `argos-server/pom.xml` ou `scripts/verifier-licences-serveur.mjs` change, et le job « E2E et accessibilité sur l'image construite » : image du `Dockerfile`, campagne de bout en bout contre elle et audit d'accessibilité des mises en page ([`e2e/README.md`](e2e/README.md#sur-limage-construite)). Les mêmes commandes se rejouent sur le poste :
 
 ```bash
 mvn -B -f argos-server/pom.xml clean verify                 # tests du serveur, seuil de couverture (Docker requis)
@@ -100,6 +100,7 @@ node scripts/verifier-nommage.mjs                           # aucun identifiant 
 node scripts/verifier-configuration.mjs                     # variables : application.properties, compose.yaml, .env.example, guide ; versions d'image citées
 node scripts/signaler-fichiers-longs.mjs                    # fichiers Java de plus de 300 lignes, signalés sans faire échouer
 sh scripts/essai-garde-version-base.sh                      # garde de version des données PostgreSQL (Docker requis)
+sh scripts/essai-sauvegarde-restauration.sh                 # sauvegarde chiffrée, rotation et restauration sur une pile PostgreSQL jetable (Docker requis)
 node scripts/verifier-royaume.mjs                           # réglages de sécurité du royaume Keycloak livré
 npm --prefix argos-ui audit --audit-level=high              # de même pour argos-desktop et e2e
 ```

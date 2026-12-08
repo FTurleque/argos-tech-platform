@@ -107,7 +107,7 @@ Source : ADR-0024 (Accepté) point 7 ; ADR-0018 (Remplacé par ADR-0030). Statut
 
 ### Requirement: PRF-07 Restitution de « Ma veille » dans la cible de latence
 Le système DOIT (MUST) restituer `GET /api/v1/me/veille` avec un p95 inférieur à 500 ms, mesuré par la campagne de performance, y compris pour le membre d'un petit espace dans une table d'impacts volumineuse et avec des abonnements `PERSONAL`, sans modifier le contenu restitué (PRF-02, PRF-05).
-Source : décisions K2 et K3 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-05 ; PERF-01 ; AUD-PER-06, AUD-PER-26, AUD-PER-43 ; porteur, 2026-12-05 (Q-1). Statut : [PROPOSITION].
+Source : décisions K2 et K3 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-05 ; PERF-01 ; AUD-PER-06, AUD-PER-26, AUD-PER-43 ; porteur, 2026-12-05 (Q-1). Statut : [EXIGENCE].
 
 #### Scenario: PRF-07-S1 Ma veille dans la cible avec le jeu de référence
 - **GIVEN** la pile de test locale chargée du jeu de référence : un espace de 20 projets de 100 composants, 1 000 avis et 20 000 impacts
@@ -132,12 +132,12 @@ Source : décisions K2 et K3 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-
 - **GIVEN** le jeu de référence de PRF-07-S1, dont chaque avis impactant porte un texte de source de plus de 20 000 caractères en Markdown
 - **WHEN** la campagne de performance appelle `GET /api/v1/me/veille` en page 0 puis en page profonde, de taille 50 et de taille 200
 - **THEN** le rapport indique pour chaque opération un p95 inférieur à 500 ms
-- **AND** chaque élément porte l'extrait de PRF-11-S7, identique à celui d'un texte court de même début
+- **AND** chaque élément porte l'extrait du début de son texte, identique à celui d'un texte court de même début
 - **AND** l'extrait est coupé dans le texte réduit enregistré avec l'avis, sans analyse du texte de la source à la consultation
 
 ### Requirement: PRF-08 Limite de débit de « Ma veille »
 Le système DOIT (MUST) limiter par compte et par minute le nombre de restitutions de « Ma veille » ; au-delà de la limite configurée, il refuse la demande avec une erreur de limite qui indique quand réessayer, journalise le refus et n'affecte pas les autres comptes.
-Source : AUD-SEC-09 (/docs/audit/2026-11-21/findings.md) ; ACC-06 ; PRF-07 ; valeur : décision du porteur, 2026-11-24. Statut : [PROPOSITION].
+Source : AUD-SEC-09 (/docs/audit/2026-11-21/findings.md) ; ACC-06 ; PRF-07 ; valeur : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
 
 #### Scenario: PRF-08-S1 Limite atteinte
 - **GIVEN** un compte qui a consulté « Ma veille » 60 fois dans la dernière minute, avec la limite par défaut
@@ -157,7 +157,7 @@ Source : AUD-SEC-09 (/docs/audit/2026-11-21/findings.md) ; ACC-06 ; PRF-07 ; val
 
 ### Requirement: PRF-09 Ma veille paginée au format commun
 Le système DOIT (MUST) restituer la veille d'un utilisateur (`GET /api/v1/me/veille`) par pages au format commun des listes, découpées dans l'union de PRF-02 triée par date décroissante, puis type et identifiant ; l'interface affiche le total et passe d'une page à l'autre.
-Source : AUD-PER-06 ; ADR-0040 ; PERF-03 ; décisions du porteur du projet (2026-11-27). Statut : [PROPOSITION].
+Source : AUD-PER-06 ; ADR-0040 ; PERF-03 ; décisions du porteur du projet (2026-11-27). Statut : [EXIGENCE].
 
 #### Scenario: PRF-09-S1 Première page par défaut
 - **GIVEN** un utilisateur dont la veille compte 60 éléments
@@ -181,7 +181,7 @@ Source : AUD-PER-06 ; ADR-0040 ; PERF-03 ; décisions du porteur du projet (2026
 
 ### Requirement: PRF-10 Total exact de « Ma veille », sans troncature silencieuse
 Le système DOIT (MUST) rendre dans `total` de « Ma veille » le nombre exact d'éléments de l'union (PRF-02, abonnements `PERSONAL`) et rendre chacun atteignable par pagination ; il NE DOIT PAS (MUST NOT) omettre un avis ou une fiche réglementaire au-delà d'un nombre fixe d'impacts ou de fiches lus.
-Source : AUD-PER-37 (audits du 2026-11-28 et du 2026-12-05) ; PRF-09 ; ADR-0040 ; sans profondeur maximale : porteur, 2026-11-29, Q-3. Statut : [PROPOSITION].
+Source : AUD-PER-37 (audits du 2026-11-28 et du 2026-12-05) ; PRF-09 ; ADR-0040 ; sans profondeur maximale : porteur, 2026-11-29, Q-3. Statut : [EXIGENCE].
 
 #### Scenario: PRF-10-S1 Plus de 200 impacts actifs
 - **GIVEN** un utilisateur au profil actif `developpeur`, membre d'un espace dont 260 avis distincts impactent des projets par 450 impacts `ouvert` ou `confirmé`
@@ -214,8 +214,8 @@ Source : AUD-PER-37 (audits du 2026-11-28 et du 2026-12-05) ; PRF-09 ; ADR-0040 
 - **AND** les 260 fiches validées sont restituées, chacune une seule fois, dans l'ordre de PRF-09, et aucune fiche en attente
 
 ### Requirement: PRF-17 Page de « Ma veille » en un nombre fixe de lectures
-Le système DOIT (MUST) composer une page de « Ma veille » en un nombre de requêtes à la base qui ne dépend ni du nombre d'avis ni du nombre de fiches réglementaires de la page, ni du nombre d'impacts, de paquets ou de projets de chacun, sans changer les éléments restitués (PRF-02, PRF-10, PRF-11).
-Source : AUD-TST-39 (/docs/audit/2026-12-05/README.md) ; COR-13 ; PRF-07. Statut : [PROPOSITION].
+Le système DOIT (MUST) composer une page de « Ma veille » en un nombre de requêtes à la base qui ne dépend ni du nombre d'avis ni du nombre de fiches réglementaires de la page, ni du nombre d'impacts, de paquets ou de projets de chacun, sans changer les éléments restitués (PRF-02, PRF-10).
+Source : AUD-TST-39 (/docs/audit/2026-12-05/README.md) ; COR-13 ; PRF-07. Statut : [EXIGENCE].
 
 #### Scenario: PRF-17-S1 Une page d'un élément et une page de plusieurs
 - **GIVEN** deux utilisateurs aux profils actifs `developpeur` et `expert-metier`, l'un avec une veille d'un avis impactant et d'une fiche validée, l'autre avec 30 avis impactants touchant chacun plusieurs projets et paquets et 20 fiches validées
@@ -229,7 +229,7 @@ Source : AUD-TST-39 (/docs/audit/2026-12-05/README.md) ; COR-13 ; PRF-07. Statut
 
 ### Requirement: PRF-18 En-tête de « Ma veille » réduit
 L'IHM DOIT (MUST) montrer en tête de « Ma veille » les profils actifs et le nombre d'éléments, sans titre visible, texte de présentation ni lien ; le titre « Ma veille » reste annoncé aux aides techniques. Les messages de chargement, d'échec, de veille vide et de mise en page indisponible DOIVENT (MUST) rester affichés.
-Source : porteur du projet, 2026-12-05 ; PRF-09 ; AFF-04. Statut : [PROPOSITION].
+Source : porteur du projet, 2026-12-05 ; PRF-09 ; AFF-04. Statut : [EXIGENCE].
 
 #### Scenario: PRF-18-S1 Veille affichée
 - **GIVEN** un utilisateur du profil « Développeur » dont la veille compte 393 éléments
@@ -244,7 +244,7 @@ Source : porteur du projet, 2026-12-05 ; PRF-09 ; AFF-04. Statut : [PROPOSITION]
 
 ### Requirement: PRF-19 Page « Profil »
 L'IHM DOIT (MUST) offrir un menu « Profil » où l'utilisateur choisit ses profils actifs ; les sections du profil artiste n'y paraissent que lorsque ce profil est actif ou qu'une adresse d'opportunité est ouverte. Les adresses `#/veille/profils` et `#/profils/artiste` DOIVENT (MUST) mener à cette page.
-Source : porteur du projet, 2026-12-05 ; PRF-01 ; ART-07. Statut : [PROPOSITION].
+Source : porteur du projet, 2026-12-05 ; PRF-01 ; ART-07. Statut : [EXIGENCE].
 
 #### Scenario: PRF-19-S1 Profil artiste inactif
 - **GIVEN** un utilisateur dont seul le profil « Développeur » est actif

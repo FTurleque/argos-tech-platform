@@ -145,10 +145,10 @@ Voir proposal.md, « Écarts constatés » (ligne citée décalée, preuve d'AUD
 
 | Constat | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| AUD-TST-34 | essai (Docker) | `sh scripts/essai-sauvegarde-restauration.sh` en échec sur la base actuelle (état constaté avant correction), puis réussi après D1 ; essai rejoué après suppression volontaire de `verifier-version-donnees.sh` de la copie : échec nommant la source (D2) | à exécuter |
-| AUD-TST-34, AUD-DEP-03 | CI | étape du job `outils` verte sur la pull request ; durée consignée | à exécuter |
-| AUD-DEP-03 | CI planifiée | workflow hebdomadaire sur `main` vert (exécution manuelle puis première exécution planifiée) | à exécuter |
-| AUD-TST-34 | unitaire (script) | `node --test ".claude/hooks/*.test.mjs"` : `controlesPour` retient `sauvegarde` pour les chemins de D3, pas pour `README.md` | à écrire |
+| AUD-TST-34 | essai (Docker) | `sh scripts/essai-sauvegarde-restauration.sh` en échec sur la base actuelle (état constaté avant correction), puis réussi après D1 ; essai rejoué après suppression volontaire de `verifier-version-donnees.sh` de la copie : échec nommant la source (D2) | réalisé en local (`tasks.md`, « Preuves » 1.1 à 1.3, 2026-12-05) |
+| AUD-TST-34, AUD-DEP-03 | CI | étape du job `outils` verte sur la pull request ; durée consignée | réalisé : exécution 47538847078, étape de 33 s, job de 3 min 15 s (`tasks.md`, « Preuves » 2.1, 2.3, 4.2) |
+| AUD-DEP-03 | CI planifiée | workflow hebdomadaire sur `main` vert (exécution manuelle puis première exécution planifiée) | réalisé : exécutions 47753527105 (planifiée) et 47781898225 (manuelle), 2026-12-07 (`tasks.md`, « Preuves » 2.6) |
+| AUD-TST-34 | unitaire (script) | `node --test ".claude/hooks/*.test.mjs"` : `controlesPour` retient `sauvegarde` pour les chemins de D3, pas pour `README.md` | réalisé : 17 tests réussis (`tasks.md`, « Preuves » 2.2) |
 
 ## Documentation durable impactée
 

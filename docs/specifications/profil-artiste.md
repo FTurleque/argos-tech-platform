@@ -6,18 +6,18 @@
 | Spec de référence | [`/openspec/specs/profil-artiste/spec.md`](/openspec/specs/profil-artiste/spec.md) |
 | Changements archivés | [`2026-11-17-ajouter-profil-artiste`](/openspec/changes/archive/2026-11-17-ajouter-profil-artiste/proposal.md) ; [`2026-11-26-alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) (ART-07) ; [`2026-11-27-retenir-importer-et-paginer`](/openspec/changes/archive/2026-11-27-retenir-importer-et-paginer/proposal.md) (ART-08) |
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (ART-07 modifiée) |
-| Statut de la capacité | livrée ; vue du profil artiste dans `argos-ui` (ART-07, [PROPOSITION]) |
+| Statut de la capacité | livrée ; vue du profil artiste dans `argos-ui` (ART-07, [EXIGENCE]) |
 | Composants (arc42 §5) | `catalog` (pack), `workspace` (suivis sous RLS), `signal` (registre des sources et opportunités), `impact-engine` (stratégie), `source-ingestion`, `alerting`, `API & Security`, IHM `argos-ui` |
 
 ## Objectif
 
-[PROPOSITION — `ajouter-profil-artiste`] Montrer qu'Argos sert d'autres publics que les équipes techniques, en offrant aux artistes une veille des opportunités adaptées à leur discipline et à leur territoire.
+[EXIGENCE — `ajouter-profil-artiste` ; but de la spec de référence] Montrer qu'Argos sert d'autres publics que les équipes techniques, en offrant aux artistes une veille des opportunités adaptées à leur discipline et à leur territoire.
 
 ## Acteurs
 
 | Acteur | Interaction | Statut |
 |---|---|---|
-| Artiste | active le profil, choisit ses disciplines, ses territoires et ses jours de rappel ; consulte dans l'IHM ses suivis, les opportunités rapprochées, leur résumé et les rubriques de sa veille | [EXISTANT] — ART-02 ; [PROPOSITION] — ART-07 pour l'IHM |
+| Artiste | active le profil, choisit ses disciplines, ses territoires et ses jours de rappel ; consulte dans l'IHM ses suivis, les opportunités rapprochées, leur résumé et les rubriques de sa veille | [EXISTANT] — ART-02 ; [EXIGENCE] — ART-07 pour l'IHM |
 | Administrateur plateforme | déclare les sources du pack, enregistre leurs conditions d'usage, lance une collecte | [EXISTANT] — ART-05 |
 | data.culture.gouv.fr | publie des jeux de données sous Licence Ouverte Etalab, lus par l'API Opendatasoft « explore v2.1 » | [DÉCISION] — Q-1 |
 | Organismes publics et sociétés de gestion | publient appels, aides et informations par des flux RSS/Atom publics | [DÉCISION] — Q-1 |
@@ -81,8 +81,8 @@ API REST `/api/v1/profils/artiste/` : `listes` (GET), `suivis` (GET, PUT), `oppo
 | Rappel aux jours de rappel du compte (J-30, J-7, J-1 par défaut), avec la date limite, le lien officiel et la mention « aucun avis d'éligibilité » ; aucun rappel pour une date à confirmer | ART-04 | ALR-04 ; Q-4 | [EXISTANT] |
 | Aucune requête vers une source dont les conditions d'usage ne sont pas enregistrées ; état « conditions d'usage à vérifier » | ART-05 | ADR-0024 point 8 ; ADR-0025 | [EXISTANT] |
 | Résumé composé sans IA : critères tels qu'énoncés, date limite, lien vers le texte officiel, mention fixe ; aucun champ ni aucune formule sur l'éligibilité | ART-06 | ADR-0024 point 7 | [EXISTANT] |
-| Page « Profil » de l'IHM, web et desktop : choix des disciplines et territoires suivis, opportunités rapprochées, résumé d'une opportunité (marqué « produit par l'IA » lorsqu'il l'est), sources vérifiées et rubriques de la veille, à une adresse stable par opportunité ; sans suivi, message « suivis requis » sans liste | ART-07 | AUD-ARC-15 ; ART-02, ART-03, ART-05 ; AUD-ARC-22 | [PROPOSITION] — [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) ; vérifiée par `argos-ui/tests/vues/profil-artiste.spec.ts` ; place dans la page « Profil » : [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) |
-| Une opportunité sans date limite (élément de flux) n'est restituée que tant que sa première collecte date de moins de `argos.profil-artiste.opportunites.age-max` (90 jours par défaut) ; la liste des opportunités est paginée (PERF-03) | ART-08 | AUD-PER-18 | [PROPOSITION — `2026-11-27-retenir-importer-et-paginer`] |
+| Page « Profil » de l'IHM, web et desktop : choix des disciplines et territoires suivis, opportunités rapprochées, résumé d'une opportunité (marqué « produit par l'IA » lorsqu'il l'est), sources vérifiées et rubriques de la veille, à une adresse stable par opportunité ; sans suivi, message « suivis requis » sans liste | ART-07 | AUD-ARC-15 ; ART-02, ART-03, ART-05 ; AUD-ARC-22 | [EXIGENCE] — ART-07 ; [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) ; vérifiée par `argos-ui/tests/vues/profil-artiste.spec.ts` ; place dans la page « Profil » : [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) |
+| Une opportunité sans date limite (élément de flux) n'est restituée que tant que sa première collecte date de moins de `argos.profil-artiste.opportunites.age-max` (90 jours par défaut) ; la liste des opportunités est paginée (PERF-03) | ART-08 | AUD-PER-18 | [EXIGENCE — ART-08 ; `2026-11-27-retenir-importer-et-paginer`] |
 
 ## Droits d'accès et restrictions
 
@@ -135,16 +135,16 @@ Trois critères structurés suffisent à décider, sans IA ; le résumé ne juge
 
 ## Critères d'acceptation
 
-Scénarios ART-01-S1 à ART-06-S1 du changement ; ART-07-S1 à ART-07-S3 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/profil-artiste/spec.md) [PROPOSITION] ; aucun scénario qualité transverse supplémentaire.
+Scénarios ART-01-S1 à ART-06-S1 du changement ; ART-07-S1 à ART-07-S3 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/profil-artiste/spec.md) [EXIGENCE] ; aucun scénario qualité transverse supplémentaire.
 
 ## Interprétations introduites par un changement
 
-- [PROPOSITION] Un appel à date limite passée n'est pas présenté comme opportunité (ART-03-S2) ; le jour de la date limite reste ouvert.
-- [PROPOSITION] Un appel sans date limite lisible est restitué « date à confirmer » et ne produit aucun rappel.
-- [PROPOSITION] Un appel dont le territoire est « France entière » correspond à tout territoire suivi.
-- [PROPOSITION] Les jours de rappel sont réglables par chaque utilisateur dans ses suivis (Q-4 « paramétrables »).
-- [PROPOSITION] Rubriques du pack reprises de l'exemple de la fiche `profils-veille`.
-- [PROPOSITION] Noms des champs d'un jeu de données data.culture.gouv.fr fixés par configuration (`argos.profil-artiste.data-culture.champ.*`) : chaque jeu a les siens.
+- Un appel à date limite passée n'est pas présenté comme opportunité (ART-03-S2) [EXIGENCE] ; le jour de la date limite reste ouvert [EXISTANT — `StrategieDisciplineTerritoire`, `StrategieDisciplineTerritoireTest#leJourDeLaDateLimiteResteOuvert`].
+- [EXISTANT] Un appel sans date limite lisible est restitué « date à confirmer » (`StrategieDisciplineTerritoire`, `StrategieDisciplineTerritoireTest#sansDateLimiteLAppelEstRestitueDateAConfirmer`) et ne produit aucun rappel (`RappelsOpportunites`, qui ignore une restitution sans date limite) ; ART-08-S1 [EXIGENCE] pose « date à confirmer » pour un élément de flux.
+- [EXISTANT] Un appel dont le territoire est « France entière » correspond à tout territoire suivi (`StrategieDisciplineTerritoire`, territoire `france` ; `StrategieDisciplineTerritoireTest#unAppelNationalVautPourTousLesTerritoires`).
+- Les jours de rappel sont réglables par chaque utilisateur dans ses suivis : Q-4 « paramétrables » [DÉCISION] du 2026-11-16 ; [EXISTANT] — `RappelsOpportunites`, `RappelsOpportunitesTest#lesJoursDeRappelSontParametrables`.
+- [EXIGENCE] Rubriques du pack reprises de l'exemple de la fiche `profils-veille` : ART-01 de la spec de référence en fixe la liste.
+- [EXISTANT] Noms des champs d'un jeu de données data.culture.gouv.fr fixés par configuration (`argos.profil-artiste.data-culture.champ.*` de `application.properties`) : chaque jeu a les siens.
 
 ## Écarts constatés
 

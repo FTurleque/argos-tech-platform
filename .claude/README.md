@@ -70,13 +70,13 @@ Chargées quand Claude lit ou écrit un fichier de leur motif `paths` : serveur 
 | Hook | Quand | Effet |
 |---|---|---|
 | `contexte-session.mjs` | début de session | branche, worktrees, changements actifs, numéros d'ADR et de migration libres |
-| `garde-ecriture.mjs` | avant une écriture | refuse : `.env` et ses variantes du poste (hors `.env.example`), migration fusionnée, `openapi.json` à la main ; demande : migration dont la fusion ne peut pas être vérifiée, ADR accepté, licence, seuils, test désactivé |
-| `garde-commande.mjs` | avant une commande | refuse : volumes Docker, `--no-verify`, push forcé de `main`, lecture de `.env` et de ses variantes (hors `.env.example`), Maven sans `clean` ; demande : fusion, release, push de `main`, `reset --hard`, restauration |
+| `garde-ecriture.mjs` | avant une écriture | refuse : `.env` et ses variantes du poste (hors `.env.example`), `sauvegardes/`, migration fusionnée, `openapi.json` à la main ; demande : migration dont la fusion ne peut pas être vérifiée, ADR accepté, licence, seuils, test désactivé |
+| `garde-commande.mjs` | avant une commande | refuse : volumes Docker, `--no-verify` et `git commit -n`, push forcé de `main`, lecture de `.env` et de ses variantes (hors `.env.example`), Maven sans `clean` ; demande : fusion, release, étiquette `desktop-v*`, push forcé d'une autre branche que `main`, push de `main`, `reset --hard`, `git clean -f` ou `-x`, `git worktree remove --force`, restauration |
 | `controle-apres-ecriture.mjs` | après une écriture | remet à Claude les écarts de nommage et d'invariants (serveur : horloge, client HTTP, transactions, RLS, captures, montants ; IHM : `v-html`, stockage, statuts HTTP en dur, réseau dans une mise en page, console dans `session/` et `api/` ; Electron ; `@ts-ignore`) |
 
 Les fonctions communes aux hooks et aux scripts sont dans [`lib/depot.mjs`](lib/depot.mjs).
 
-Les hooks ne donnent jamais d'autorisation et ne réécrivent aucune commande. Ils préviennent les erreurs ; ils ne remplacent ni les permissions, ni les tests, ni la CI.
+Les hooks de ce dépôt ne donnent jamais d'autorisation et ne réécrivent aucune commande. Ils préviennent les erreurs ; ils ne remplacent ni les permissions, ni les tests, ni la CI.
 
 Un fichier écrit peut appartenir à un dépôt tiers (clone, archive extraite) : les hooks n'exécutent rien depuis son dossier. Le contrôle de nommage est celui de la copie qui porte le hook, appliqué à toute copie de travail qui contient `scripts/verifier-nommage.mjs`, et Git se lance dans cette même copie.
 

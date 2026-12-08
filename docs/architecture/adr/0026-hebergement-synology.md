@@ -17,7 +17,7 @@ rules: false
 
 ## Contexte
 
-ADR-0017 prévoyait un POC local sous Docker Compose, puis une VM Linux interne de Ciril. Argos est désormais un produit ouvert porté à titre personnel (ADR-0025) : la VM interne n'est plus la cible.
+ADR-0017 prévoyait un POC local sous Docker Compose, puis une VM Linux interne de Ciril. Argos est un produit ouvert porté à titre personnel (ADR-0025) : la VM interne n'est pas la cible.
 
 Le porteur du projet a décidé le 2026-11-16 de déployer Argos **sur son serveur Synology**. Une version en ligne hébergée viendra plus tard.
 

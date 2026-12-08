@@ -14,6 +14,10 @@ Les vues utilisent des stéréotypes explicites dans les libellés :
 - `«adapter»`
 - `«node»`
 - `«database»`
+- `«Application»` (client installé sur un poste)
+- `«volume»` (volume nommé de conteneurs)
+- `«dossier»` (répertoire du serveur)
+- `«artifact»` (fichier ou secret conservé hors du système décrit)
 
 Chaque relation doit porter une action et le protocole lorsqu’il est architecturalement significatif.
 
@@ -33,7 +37,7 @@ Chaque relation doit porter une action et le protocole lorsqu’il est architect
 | D-10 | UML-style deployment | deux vues : poste de développement, serveur Synology (ADR-0026) | `arc42/07-vue-deploiement.md` §7.2 et §7.3 |
 | D-11 | UML-style deployment | cible Synology (ADR-0026) : conteneurs de `compose.yaml` (Keycloak du profil `idp-local` compris), plafonds, santé et durcissement, comptes de base, accès, identité, messagerie, sauvegarde et restauration des deux bases | [`d-11-deploiement-cible.md`](d-11-deploiement-cible.md), cité en `arc42/07-vue-deploiement.md` §7.3 |
 | D-12 | UML-style trust boundaries | zones de confiance, franchissements et contrôles, comptes de base d'Argos et de Keycloak (ADR-0035) | [`d-12-frontieres-confiance.md`](d-12-frontieres-confiance.md), cité en `arc42/08-concepts-transverses.md` §8.3 |
-| D-13 | Mermaid erDiagram | modèle physique produit par les migrations V1 à V36 présentes dans le dépôt, en cinq blocs (D-13.1 à D-13.5) | [`d-13-modele-physique.md`](d-13-modele-physique.md), cité en `arc42/08-concepts-transverses.md` §8.7 |
+| D-13 | Mermaid erDiagram | modèle physique produit par les migrations V1 à V37 du dépôt (V29 et V32 n'existent pas), en cinq blocs (D-13.1 à D-13.5) | [`d-13-modele-physique.md`](d-13-modele-physique.md), cité en `arc42/08-concepts-transverses.md` §8.7 |
 | D-14 | UML sequenceDiagram | authentification OIDC, autorisation et cloisonnement d’une requête | `arc42/08-concepts-transverses.md` §8.1 |
 | D-15 | C4 Component | préférences d’affichage et de veille, couches contenu et mise en page de l’IHM | `arc42/05-vue-blocs.md` §5.4.1 |
 | D-16 | UML sequenceDiagram | impact → alerte immédiate ou résumé périodique, e-mail et client desktop | `arc42/06-vue-execution.md` §6.1.1 |
@@ -41,7 +45,7 @@ Chaque relation doit porter une action et le protocole lorsqu’il est architect
 | D-18 | UML sequenceDiagram | tâche quotidienne du radar : calendrier endoflife.date, dette de version, rappels | `arc42/08-concepts-transverses.md` §8.15 |
 | D-19 | UML sequenceDiagram | texte officiel JORF → qualification, fiche, validation par l'expert, rappel ; source indisponible | `arc42/06-vue-execution.md` §6.6 |
 | D-20 | flowchart | adresses de l'instance : adresse publique d'Argos, émetteur public, adresse interne du royaume, publication des ports | `arc42/07-vue-deploiement.md` §7.3 |
-| D-21 | UML sequenceDiagram | import manuel d'une SBOM par l'API : contrôle de rôle, import par `inventory`, recorrélation | `arc42/06-vue-execution.md` §6.8 |
+| D-21 | UML sequenceDiagram | import manuel d'une SBOM par l'API : contrôle de rôle, limite de débit par compte, import par `inventory`, recorrélation | `arc42/06-vue-execution.md` §6.8 |
 | D-22 | UML sequenceDiagram | suggestions de l'IA sur le référentiel des standards par la tâche quotidienne du radar | `arc42/06-vue-execution.md` §6.9 |
 | D-23 | UML classDiagram | hiérarchie des erreurs reconnues aux frontières : panne d'accès aux données et erreur imprévue | `arc42/08-concepts-transverses.md` §8.5 |
 | D-24 | UML sequenceDiagram | import quotidien des inventaires depuis les forges et recorrélation | `arc42/06-vue-execution.md` §6.7 |
@@ -60,24 +64,20 @@ La veille réglementaire (changement `suivre-veille-reglementaire`, ADR-0030 acc
 
 Les diagrammes métier par capacité (`DF-*`) sont inventoriés dans [`../../specifications/README.md`](../../specifications/README.md#inventaire-des-diagrammes-métier) ; les diagrammes de conception propres à un changement OpenSpec (`DC-*`) restent dans son `design.md`.
 
-## Diagrammes à ajouter lorsque l’implémentation existe
+## Diagrammes absents de l’inventaire
 
-- C4 Component focalisé `Ingestion` si le module devient complexe ;
+[PROPOSITION] Diagrammes qu'aucun fichier du dépôt ne porte et qui restent à écrire si le besoin se confirme :
+
+- C4 Component focalisé `Ingestion`, si le module devient complexe ;
 - C4 Component focalisé `AI Gateway` ;
-- `stateDiagram-v2` du cycle de vie `IntelligenceItem` ;
-- `stateDiagram-v2` du cycle de vie `ProjectImpact` ;
-- pipeline CI/CD réel ;
-- déploiement réel issu des manifests IaC ;
-- niveau C4 Code uniquement pour des zones critiques justifiées.
+- pipeline CI/CD (le workflow est `.github/workflows/integration-continue.yml`, sans diagramme) ;
+- niveau C4 Code, pour des zones critiques justifiées.
 
-## Validation CI recommandée
+[EXISTANT] L'état de traitement d'un impact est le `stateDiagram-v2` DF-COR-4 de [`correlation-impact`](../../specifications/correlation-impact.md#df-cor-4--état-de-traitement-dun-impact) ; le déploiement issu de `compose.yaml` est D-11. `IntelligenceItem` et `ProjectImpact` sont des noms du diagramme conceptuel D-05, qui n'existent pas dans le code (`argos-server/src/main`) : le cycle de vie d'un signal n'a pas de diagramme d'états, faute de colonne d'état dans la table `signal` (migrations).
 
-1. extraire tous les blocs `mermaid` ;
-2. les rendre avec Mermaid CLI ;
-3. échouer le pipeline sur erreur de syntaxe ;
-4. vérifier les liens Markdown ;
-5. interdire `.puml` si Mermaid reste la règle du projet ;
-6. ne pas exiger de couleur pour comprendre un diagramme.
+## Validation CI
+
+[EXISTANT] `node scripts/verifier-docs.mjs --rendu` (`.github/workflows/integration-continue.yml`, étape « Contrôle documentaire ») rend chaque bloc `mermaid` avec Mermaid CLI et échoue sur une erreur de rendu, vérifie les liens et les ancres Markdown, et refuse les blocs `plantuml` et `puml` (`scripts/verifier-docs.mjs`). Sans `--rendu`, le script ne rend rien. Un diagramme ne doit pas exiger la couleur pour être compris : convention de relecture, sans contrôle automatique.
 
 ## Preuve
 

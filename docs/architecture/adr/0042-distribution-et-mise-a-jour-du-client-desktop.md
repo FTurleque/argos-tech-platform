@@ -12,6 +12,7 @@ rules: false
 - **Décideurs** : porteur du projet
 - **Remplace** : —
 - **Remplacé par** : [ADR-0048](0048-annonce-des-versions-du-client-desktop.md) pour les décisions 2 (signature) et 3 (mise à jour) (acceptation du porteur du projet, 2026-11-29)
+- **Note du 2026-12-08** (suivi) : les conséquences « un poste reçoit les correctifs sans intervention », « une mise à jour altérée est refusée par le client (empreinte SHA-512) » et « l'adoption d'un certificat (option C) ne demande que les deux secrets », et la validation par la mise à jour d'un poste depuis la version précédente, sont celles des décisions 2 et 3 d'origine ; le client actuel annonce les versions sans les télécharger ni les installer et le workflow ne détient aucun secret de signature (décisions d'[ADR-0048](0048-annonce-des-versions-du-client-desktop.md), Accepté).
 
 ## Contexte
 

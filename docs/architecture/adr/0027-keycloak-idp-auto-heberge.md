@@ -68,6 +68,7 @@ rules: false
 
 ## Conséquences neutres / compromis
 
+- [EXISTANT] écart de configuration : `ComptesService` lit `argos.comptes.inscription` (`argos-server/src/main/resources/application.properties`, défaut `invitation`, valeur conforme à la décision) et accepte aussi `ouverte`, qui crée le compte de toute personne authentifiée ; ce mode n'est pas une décision d'ADR-0027 et reste hors de la décision tant qu'aucun ADR ne l'adopte.
 - ADR-0008 reste la référence pour le protocole ; le présent ADR fixe le fournisseur.
 - Sur le PC et le NAS, Keycloak est le service du profil `idp-local` de `compose.yaml` ([guide de déploiement](/docs/deploiement/synology-et-pc.md)). Il s'exécute depuis une image optimisée construite localement ([`deploiement/keycloak/Dockerfile`](/deploiement/keycloak/Dockerfile), `kc.sh build` puis `start --optimized`), seule forme compatible avec un système de fichiers racine en lecture seule (EXP-16, décision du porteur du 2026-11-24 sur Q-1 du changement `durcir-conteneurs-de-service`). Argos lit l'URL du royaume dans `ARGOS_OIDC_URL`.
 

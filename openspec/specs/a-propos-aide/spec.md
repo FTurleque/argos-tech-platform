@@ -8,7 +8,7 @@ Dire à toute personne quelle application elle utilise, dans quel état et en qu
 
 ### Requirement: APR-01 Page « À propos »
 Le système DOIT (MUST) offrir un menu « À propos », lisible sans session, qui montre l'état de la connexion au serveur, la version du serveur et de l'API, la version du client desktop quand il est utilisé, la présentation d'ARGOS et sa licence.
-Source : porteur du projet, 2026-12-05. Statut : [PROPOSITION].
+Source : porteur du projet, 2026-12-05. Statut : [EXIGENCE].
 
 #### Scenario: APR-01-S1 Portail web
 - **GIVEN** une personne sans session dans le portail web et un serveur joignable
@@ -29,7 +29,7 @@ Source : porteur du projet, 2026-12-05. Statut : [PROPOSITION].
 
 ### Requirement: APR-02 Guide d'utilisation dans l'application
 Le système DOIT (MUST) présenter dans « À propos » un guide en français qui décrit, pour chaque entrée de la navigation principale, à quoi elle sert et ses actions principales. Le guide DOIT (MUST) être livré avec l'application et NE DOIT PAS (MUST NOT) demander une ressource extérieure.
-Source : porteur du projet, 2026-12-05 ; arc42 §5.4.1. Statut : [PROPOSITION].
+Source : porteur du projet, 2026-12-05 ; arc42 §5.4.1. Statut : [EXIGENCE].
 
 #### Scenario: APR-02-S1 Chaque menu est décrit
 - **WHEN** le guide est affiché

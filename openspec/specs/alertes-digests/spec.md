@@ -80,7 +80,7 @@ Source : ADR-0022 ; ACC-04. Statut : [EXIGENCE].
 
 ### Requirement: ALR-07 Aucune alerte pour un impact écarté ou résolu
 Le système NE DOIT PAS (MUST NOT) émettre d'alerte immédiate ni citer dans un résumé périodique un impact à l'état `écarté` ou `résolu` (COR-09) ; un impact qui repasse `ouvert` redevient éligible selon ALR-01 à ALR-03.
-Source : décision J5 du porteur du projet (2026-11-19) ; COR-09, COR-11. Statut : [PROPOSITION].
+Source : décision J5 du porteur du projet (2026-11-19) ; COR-09, COR-11. Statut : [EXIGENCE].
 
 #### Scenario: ALR-07-S1 Impact écarté avant l'envoi
 - **GIVEN** un impact `exact` qui satisfait une règle d'alerte immédiate de `jules`, en attente d'envoi
@@ -95,7 +95,7 @@ Source : décision J5 du porteur du projet (2026-11-19) ; COR-09, COR-11. Statut
 
 ### Requirement: ALR-08 E-mail seulement vers une adresse vérifiée
 Le système DOIT (MUST) n'envoyer d'alerte, de résumé ou de rappel par e-mail qu'à l'adresse que le fournisseur d'identité déclare vérifiée pour le compte, tenue à jour à chaque connexion ; sans adresse vérifiée connue, il NE DOIT PAS (MUST NOT) envoyer d'e-mail et laisse l'élément visible dans Argos et sur le poste.
-Source : AUD-SEC-04 (/docs/audit/2026-11-21/findings.md) ; ALR-06 ; ADR-0027 (Accepté) ; comptes existants : décision du porteur, 2026-11-24. Statut : [PROPOSITION].
+Source : AUD-SEC-04 (/docs/audit/2026-11-21/findings.md) ; ALR-06 ; ADR-0027 (Accepté) ; comptes existants : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
 
 #### Scenario: ALR-08-S1 Adresse non vérifiée
 - **GIVEN** un compte dont le jeton porte une adresse e-mail que le fournisseur ne déclare pas vérifiée
@@ -115,15 +115,15 @@ Source : AUD-SEC-04 (/docs/audit/2026-11-21/findings.md) ; ALR-06 ; ADR-0027 (Ac
 - **THEN** l'e-mail est envoyé à la nouvelle adresse vérifiée
 - **AND** plus aucun e-mail ne part vers l'ancienne adresse
 
-#### Scenario: ALR-08-S4 Compte existant avant la mise en place de la règle
-- **GIVEN** un compte créé avant la mise en place de la règle, dont une adresse e-mail est enregistrée
-- **WHEN** la mise à jour est déployée puis qu'une alerte au canal e-mail doit lui être diffusée avant sa prochaine connexion
+#### Scenario: ALR-08-S4 Compte sans adresse vérifiée connue avant sa reconnexion
+- **GIVEN** un compte dont aucune adresse vérifiée n'est connue (adresse enregistrée effacée, compte non reconnecté depuis)
+- **WHEN** une alerte au canal e-mail doit lui être diffusée avant sa prochaine connexion
 - **THEN** aucun e-mail n'est envoyé
 - **AND** après sa reconnexion avec un jeton qui déclare son adresse vérifiée, les e-mails suivants partent à cette adresse
 
 ### Requirement: ALR-09 Liens des alertes vers des vues de l'IHM
 Le système DOIT (MUST) construire chaque lien d'une alerte, d'un résumé ou d'un rappel à partir de l'adresse publique de la plateforme, au format d'adresse de l'IHM, vers une vue existante : le signal, le radar de l'espace ou l'opportunité concernés ; un lien NE DOIT PAS (MUST NOT) viser un chemin que l'IHM ne sert pas.
-Source : AUD-ARC-22 ; ALR-06 ; ADR-0038. Statut : [PROPOSITION].
+Source : AUD-ARC-22 ; ALR-06 ; ADR-0038. Statut : [EXIGENCE].
 
 #### Scenario: ALR-09-S1 Lien d'un signal
 - **GIVEN** l'adresse publique `https://argos.example` et une alerte sur le signal S
@@ -143,7 +143,7 @@ Source : AUD-ARC-22 ; ALR-06 ; ADR-0038. Statut : [PROPOSITION].
 
 ### Requirement: ALR-10 Évaluation des alertes en un nombre fixe de requêtes
 Le système DOIT (MUST) évaluer les règles d'alerte des impacts publiés d'un signal en un nombre de requêtes indépendant du nombre de membres des espaces touchés et de leurs canaux, et DOIT (MUST) laisser la diffusion des alertes créées à la tâche planifiée d'envoi, sans changer les alertes ni les résumés produits (ALR-01 à ALR-08).
-Source : AUD-PER-04 ; critère de sortie du sprint 10 ; décision du porteur du projet (2026-11-26, lecture technique filtrée par appartenance). Statut : [PROPOSITION].
+Source : AUD-PER-04 ; critère de sortie du sprint 10 ; décision du porteur du projet (2026-11-26, lecture technique filtrée par appartenance). Statut : [EXIGENCE].
 
 #### Scenario: ALR-10-S1 Nombre de requêtes constant
 - **GIVEN** deux espaces touchés par un signal, l'un de 2 membres, l'autre de 11 membres, chacun avec des abonnements immédiats et périodiques sur deux canaux

@@ -2,7 +2,7 @@
 
 ## Why — Pourquoi
 
-Un signal de sécurité peut quitter la file de corrélation sans avoir été corrélé, avec le journal pour seule trace : la mise en file suit la validation de l'enregistrement et son échec n'est que journalisé, aucun rattrapage ne la refait, et un signal qui épuise ses huit tentatives est supprimé de la file sur un simple avertissement [EXISTANT — `/docs/audit/2026-12-05/README.md`, AUD-QUA-31]. COR-14 exige pourtant que chaque signal soit gardé et corrélé « même après un échec ou un redémarrage » [PROPOSITION — `/openspec/specs/correlation-impact/spec.md`, COR-14]. L'avis concerné ne produit alors ni impact ni alerte tant qu'il n'est pas modifié, sans que l'exploitant puisse le repérer. Le porteur du projet a tranché le sort d'un tel signal le 2026-12-05 [DÉCISION — décision du porteur du projet, 2026-12-05].
+Un signal de sécurité enregistré ou modifié reste dans la file de corrélation tant qu'il n'a pas été corrélé : la mise en file s'inscrit dans la transaction de l'enregistrement, et un signal qui épuise ses huit tentatives garde sa ligne, marquée « corrélation abandonnée », avec un compteur et un message au niveau erreur [EXISTANT — `CorrelationEngine`, `FileCorrelation`, `TraitementCorrelations` ; `tasks.md`, tâche 5.2 ; AUD-QUA-31, `/docs/audit/2026-12-05/README.md`]. COR-14 exige que chaque signal soit gardé et corrélé « même après un échec ou un redémarrage » [PROPOSITION — `/openspec/specs/correlation-impact/spec.md`, COR-14]. Un avis dont la corrélation est abandonnée ne produit ni impact ni alerte tant qu'il n'est pas modifié ; l'exploitant le repère par la jauge et le compteur. Le porteur du projet a tranché le sort d'un tel signal le 2026-12-05 [DÉCISION — décision du porteur du projet, 2026-12-05].
 
 ## What Changes — Changements
 
@@ -53,13 +53,13 @@ Non applicable — le comportement complète la capacité `correlation-impact`.
 
 | Élément | Statut | Source |
 |---|---|---|
-| Mise en file après validation, échec seulement journalisé (« elle attend sa prochaine modification ») | [EXISTANT] | `argos-server/src/main/java/io/argos/impact/CorrelationEngine.java:93-99` |
-| Abandon à la huitième tentative : ligne supprimée, simple `WARN` | [EXISTANT] | `argos-server/src/main/java/io/argos/impact/TraitementCorrelations.java:156-159` |
-| Jauge `argos_correlation_file` limitée à `echus` et `reportes` | [EXISTANT] | `TraitementCorrelations.java:94-98` ; `/docs/architecture/arc42/08-concepts-transverses.md` (tableau des métriques) |
-| Nouvelle demande : tentatives conservées | [EXISTANT] | `argos-server/src/main/java/io/argos/impact/FileCorrelation.java:33-45` |
-| Report sans garde par date de demande | [EXISTANT] | `FileCorrelation.java:69-76` ; `argos-server/src/main/java/io/argos/vulnintel/FileEnrichissement.java:88-102` (`reporter`, `differer`) |
-| Abandon marqué et repris, tentatives remises à zéro, dans la file d'enrichissement | [EXISTANT] | `FileEnrichissement.java:45-63`, `:104-115` ; COL-15-S4 (`/openspec/specs/collecte-avis-securite/spec.md`) |
-| Table `correlation_attente` sans colonne d'abandon | [EXISTANT] | `argos-server/src/main/resources/db/migration/V30__files_enrichissement_et_correlation.sql:14-21` |
+| Mise en file dans la transaction de l'enregistrement, sans capture de l'erreur | [EXISTANT] | `argos-server/src/main/java/io/argos/impact/CorrelationEngine.java` (`onSignalChanged`, `@Observes SignalChanged` synchrone) |
+| Abandon à la huitième tentative : ligne gardée et marquée, journal au niveau erreur, compteur | [EXISTANT] | `argos-server/src/main/java/io/argos/impact/TraitementCorrelations.java` (`reporterErreur`, `abandonner`) |
+| Jauge `argos_correlation_file` à trois états (`echus`, `reportes`, `abandonnes`) et compteur `argos_correlation_abandons_total` | [EXISTANT] | `TraitementCorrelations.java` (`JAUGE_FILE`, `COMPTEUR_ABANDONS`) ; `/docs/architecture/arc42/08-concepts-transverses.md` (tableau des métriques) |
+| Nouvelle demande : tentatives et abandon remis à zéro | [EXISTANT] | `argos-server/src/main/java/io/argos/impact/FileCorrelation.java` (`demander`) |
+| Report et abandon gardés par date de demande | [EXISTANT] | `argos-server/src/main/java/io/argos/signal/FileAttente.java` (`reporter`, `abandonner`) ; `argos-server/src/main/java/io/argos/vulnintel/FileEnrichissement.java` (`reporter`, `differer`) |
+| Abandon marqué et repris, tentatives remises à zéro, dans la file d'enrichissement | [EXISTANT] | `FileEnrichissement.java` (`abandonner`, `demander`) ; COL-15-S4 (`/openspec/specs/collecte-avis-securite/spec.md`) |
+| Table `correlation_attente` avec la colonne `abandonne_le` et un index partiel d'échéance des lignes non abandonnées | [EXISTANT] | `argos-server/src/main/resources/db/migration/V36__correlation_abandonnee.sql` |
 | Signal gardé et corrélé même après un échec ou un redémarrage | [PROPOSITION] | COR-14 (`/openspec/specs/correlation-impact/spec.md`) ; invariant INV-5 de `/openspec/changes/archive/2026-12-02-debloquer-file-enrichissement/design.md` |
 | Observateur synchrone : travail court et local dont l'émetteur a besoin, liste fermée vérifiée par un test | [EXIGENCE] | ADR-0039 (Accepté), décision 3 ; `argos-server/src/test/java/io/argos/architecture/ObservateursEvenementsTest.java` |
 | Mise en file dans la transaction du signal ; abandon marqué « corrélation abandonnée », compté, visible de l'exploitant, repris à nouvelle demande ; report gardé par date de demande dans les deux files ; tentatives remises à zéro à une nouvelle demande | [DÉCISION] | décision du porteur du projet, 2026-12-05 |

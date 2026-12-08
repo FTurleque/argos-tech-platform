@@ -6,8 +6,8 @@
 
 ## Contexte technique
 
-Faits et lignes : proposal.md, « Sources et preuves ». Contrôles utiles :
-- `scripts/citations-docs.mjs` résout les ancres de méthode vers une méthode déclarée d'une classe unique ; une classe homonyme non qualifiée est refusée [EXISTANT — `scripts/citations-docs.mjs:83-130`].
+Faits et sources : proposal.md, « Sources et preuves ». Contrôles utiles :
+- `scripts/citations-docs.mjs` résout les ancres de méthode vers une méthode déclarée d'une classe unique ; une classe homonyme non qualifiée est refusée [EXISTANT — `scripts/citations-docs.mjs`].
 - `scripts/inventaires-docs.mjs` (RI-1) compare le statut de chaque ADR entre son fichier, l'index et arc42 §9.1 [EXISTANT].
 
 ## Exigences couvertes
@@ -87,7 +87,7 @@ Aucune rupture. Retour arrière : `git revert`.
 ### D1 — Renovate borné à la 3.40 LTS
 
 - **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-05 ; ADR-0034 (Accepté).
-- **Choix** : `"allowedVersions": "<3.41.0"` dans la règle Quarkus (`renovate.json:55-58`), dont la description le dit. La note d'ADR-0034 (`:16`) est remplacée par une note datée qui décrit la règle.
+- **Choix** : `"allowedVersions": "<3.41.0"` dans la règle Quarkus de `renovate.json`, dont la description le dit. La note d'écart d'ADR-0034 est remplacée par une note datée qui décrit la règle.
 - **Alternatives écartées** : refuser à la main les mineures — contrôle répété, contraire à la décision.
 - **Compromis** : passer à une LTS suivante demande de modifier la règle.
 - **ADR** : non.
@@ -95,14 +95,14 @@ Aucune rupture. Retour arrière : `git revert`.
 ### D2 — Date d'ADR-0025
 
 - **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-05.
-- **Choix** : l'en-tête (`:11`), la ligne du tableau d'arc42 §9.1 (`09-decisions.md:37`) et la décision consignée (`:94`) passent au 2026-11-18. La ligne `:94` est réécrite et cite la décision du 2026-12-05 qui retient le 2026-11-18.
+- **Choix** : l'en-tête, la ligne du tableau d'arc42 §9.1 (`09-decisions.md`) et la décision consignée en arc42 §9 disent le 2026-11-18. La décision consignée est réécrite et cite la décision du 2026-12-05 qui retient le 2026-11-18.
 - **Alternatives écartées** : garder les deux dates — contraire à RD-3.
 - **ADR** : non (statut et décision inchangés).
 
 ### D3 — Règle d'ADR-0031 dans `CollecteWeb` et `Enricher`
 
-- **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-05 ; ADR-0031 (Accepté, `:77`).
-- **Choix** : la méthode `@Scheduled`, et pour `Enricher` l'observateur de `SignalChanged`, lit l'instant une fois et le passe à une méthode qui le reçoit. Lectures concernées : `CollecteWeb.java:128`, `:132`, `Enricher.java:92`, `:155`. La fin d'un passage de `CollecteWeb` dépend du temps qui s'écoule : la méthode reçoit l'instant de début et garde l'horloge injectée pour ce seul contrôle de durée, ce que la note d'ADR-0031 dit. Les tests existants restent verts sans modification ; un test par méthode déléguée l'appelle avec un instant fixé.
+- **Statut** : [DÉCISION] — décision du porteur du projet, 2026-12-05 ; ADR-0031 (Accepté).
+- **Choix** : la méthode `@Scheduled`, et pour `Enricher` l'observateur de `SignalChanged`, lit l'instant une fois et le passe à une méthode qui le reçoit. Lectures concernées : `CollecteWeb.collecterSourcesEchues` et `Enricher.retryMissing`. La fin d'un passage de `CollecteWeb` dépend du temps qui s'écoule : la méthode reçoit l'instant de début et garde l'horloge injectée pour ce seul contrôle de durée, ce que la note d'ADR-0031 dit. Les tests existants restent verts sans modification ; un test par méthode déléguée l'appelle avec un instant fixé.
 - **Alternatives écartées** : note seule — écartée par la décision ; passer un fournisseur d'instants — plus large que la règle.
 - **Compromis** : une lecture d'horloge reste dans la boucle de `CollecteWeb`, justifiée.
 - **ADR** : non.
@@ -135,12 +135,12 @@ Voir proposal.md, « Écarts constatés ».
 
 | Élément | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| D1 | contrôle | `npx --yes --package renovate -- renovate-config-validator renovate.json` | à faire |
-| D2 | contrôle | `node scripts/inventaires-docs.mjs` ; `git grep -n "2026-11-16" -- docs/architecture/adr/0025-produit-ouvert-projet-personnel.md docs/architecture/arc42/09-decisions.md` sans ligne d'ADR-0025 | à faire |
-| D3 | unitaire, intégration | `signal/web/CollecteWebTest`, `vulnintel/EnricherTest`, `vulnintel/RattrapageEnrichissementTest`, `chain/EnrichissementCleNvdTest` inchangés et verts ; tests des méthodes déléguées | à écrire |
-| D4 | contrôle | `node scripts/verifier-docs.mjs` ; recherche des formes anciennes vide (tâche 4.1) | à faire |
-| ACC-02-S3, S4 | intégration (existant) | `api/comptes/PremiereConnexionTest#inscriptionSansInvitationRefusee`, `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` (absence d'espace à ajouter) | partielle |
-| ACC-02-S5 | intégration | test du mode `ouverte` (tâche 5.2) | à écrire |
+| D1 | contrôle | `npx --yes --package renovate -- renovate-config-validator renovate.json` | règle présente (tâches 1.1 et 1.2) ; validateur non rejoué |
+| D2 | contrôle | `node scripts/inventaires-docs.mjs` ; `git grep -n "2026-11-16" -- docs/architecture/adr/0025-produit-ouvert-projet-personnel.md docs/architecture/arc42/09-decisions.md` sans ligne d'ADR-0025 | réalisé (tâche 2.1) : en-tête, tableau et décision au 2026-11-18 ; la seule occurrence restante de 2026-11-16 est la date de la précision du porteur, hors acceptation |
+| D3 | unitaire, intégration | `signal/web/CollecteWebTest`, `vulnintel/EnricherTest`, `vulnintel/RattrapageEnrichissementTest`, `chain/EnrichissementCleNvdTest` inchangés et verts ; tests des méthodes déléguées | réalisé (tâches 3.1 et 3.2, commit 387a153d) ; `mvn clean verify` non rejoué ici |
+| D4 | contrôle | `node scripts/verifier-docs.mjs` ; recherche des formes anciennes vide (tâche 4.1) | ouvert : 14 fiches portent encore des formes à réécrire |
+| ACC-02-S3, S4 | intégration (existant) | `api/comptes/PremiereConnexionTest#inscriptionSansInvitationRefusee`, `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` (absence d'espace à ajouter) | partielle : fiche sans S3 à S5 (tâche 5.1) |
+| ACC-02-S5 | intégration | test du mode `ouverte` (tâche 5.2) | à écrire : aucun test ne règle `argos.comptes.inscription` |
 
 ## Documentation durable impactée
 

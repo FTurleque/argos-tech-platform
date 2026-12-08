@@ -155,11 +155,11 @@ Voir proposal.md, « Écarts constatés » (lignes déplacées, versions tirées
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| RM-1 (AUD-ARC-27) | architecture | règle ArchUnit nouvelle, prouvée contre une classe factice (`architecture/exemples`) | à écrire |
-| D1 comportement des files inchangé | intégration | tests existants des files de corrélation et d'enrichissement (`chain/CorrelationTest`, tests de `vulnintel`) | existant, à relancer |
-| RM-2 (AUD-ARC-29) | architecture | règle ArchUnit nouvelle, prouvée contre une classe factice | à écrire |
-| PRF-11-S8, S10, S11 inchangés | unitaire et intégration | `api/veille/FaitsSourceTest` (cas d'atteinte et de consigne repris dans un test d'`impact`), `api/veille/VeilleFaitsTest` | existant, à adapter |
-| RM-3 cohérence consigne/niveau | unitaire et intégration | test du contrat d'`impact` (un cas par niveau) et test d'intégration : avis modifié, corrélation non encore exécutée, consigne cohérente avec le niveau affiché | à écrire |
+| RM-1 (AUD-ARC-27) | architecture | règle ArchUnit nouvelle, prouvée contre une classe factice (`architecture/exemples`) | réalisé : `architecture/ModuleBoundariesTest` (tâche 1.1, matrice de `tasks.md`) |
+| D1 comportement des files inchangé | intégration | tests existants des files de corrélation et d'enrichissement (`chain/CorrelationTest`, tests de `vulnintel`) | réalisé : relancés, verts (matrice de `tasks.md`, 2026-12-07) |
+| RM-2 (AUD-ARC-29) | architecture | règle ArchUnit nouvelle, prouvée contre une classe factice | réalisé : `architecture/ModuleBoundariesTest` (tâche 2.2, matrice de `tasks.md`) |
+| PRF-11-S8, S10, S11 inchangés | unitaire et intégration | `api/veille/FaitsSourceTest` (cas d'atteinte et de consigne repris dans un test d'`impact`), `api/veille/VeilleFaitsTest` | réalisé : verts sans modification d'assertion sur les consignes (matrice de `tasks.md`) |
+| RM-3 cohérence consigne/niveau | unitaire et intégration | test du contrat d'`impact` (un cas par niveau) et test d'intégration : avis modifié, corrélation non encore exécutée, consigne cohérente avec le niveau affiché | réalisé (tâche 2.3, matrice de `tasks.md`) |
 
 ## Documentation durable impactée
 

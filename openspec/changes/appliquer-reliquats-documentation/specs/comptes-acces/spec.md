@@ -4,7 +4,7 @@
 
 ### Requirement: ACC-02 Création du compte à la première connexion
 Le système DOIT (MUST) créer le compte d'un utilisateur à sa première connexion OIDC réussie quand son inscription est admise par le mode d'inscription configuré (`invitation` par défaut, ou `ouverte`) ou qu'il est l'administrateur plateforme initial, sans lui donner accès à aucun espace existant.
-Source : ADR-0025 (Accepté) ; ADR-0016 ; décision du porteur du projet (2026-12-05) ; scénarios S3 à S5 : AUD-DOC-41, décision du porteur du projet, 2026-12-05. Statut : [EXIGENCE].
+Source : ADR-0025 (Accepté) ; ADR-0016 ; décision du porteur du projet (2026-12-05) ; scénarios S3 à S5 : AUD-DOC-41, décision du porteur du projet, 2026-12-05. Statut : [PROPOSITION].
 
 #### Scenario: ACC-02-S1 Première connexion
 - **GIVEN** une personne sans compte Argos dont l'inscription est admise

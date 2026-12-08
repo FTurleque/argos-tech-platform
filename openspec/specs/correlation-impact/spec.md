@@ -7,7 +7,7 @@ Relier de façon déterministe, explicable et traçable un signal de sécurité 
 
 ### Requirement: COR-01 Rapprochement par PURL et plage de versions
 Le système DOIT (MUST) créer un impact projet lorsqu'un composant de l'inventaire d'un projet a le même PURL qu'un paquet affecté par un signal de sécurité et une version comprise dans la plage affectée, et NE DOIT PAS (MUST NOT) en créer pour les autres projets. Toute comparaison de versions Maven suit `ComparableVersion` (`maven-artifact`).
-Source : ADR-0013 ; ADR-0011 ; baseline v2.3 §4 ; décision D5 du 2026-11-18 (Q-COR-3) ; décision E3 du 2026-11-19. Statut : [PROPOSITION].
+Source : ADR-0013 ; ADR-0011 ; baseline v2.3 §4 ; décision D5 du 2026-11-18 (Q-COR-3) ; décision E3 du 2026-11-19. Statut : [EXIGENCE].
 
 #### Scenario: COR-01-S1 Version dans la plage affectée
 - **GIVEN** un projet dont l'inventaire contient `pkg:maven/org.exemple/lib@1.2.0`
@@ -41,7 +41,7 @@ Source : ADR-0013 ; ADR-0011 ; baseline v2.3 §4 ; décision D5 du 2026-11-18 (Q
 
 ### Requirement: COR-02 Niveau de chaque impact
 Le système DOIT (MUST) attribuer à chaque impact exactement un niveau, affiché avec l'impact : `exact` (PURL déclaré et version dans la plage, SBOM non obsolète), `probable` (même correspondance, inventaire de repli ou SBOM obsolète) ou `à vérifier` (correspondance sans PURL, version inconnue ou plage non interprétable).
-Source : ADR-0013 ; décision du porteur du projet du 2026-11-16 (question Q-2). Statut : [PROPOSITION].
+Source : ADR-0013 ; décision du porteur du projet du 2026-11-16 (question Q-2). Statut : [EXIGENCE].
 
 #### Scenario: COR-02-S1 Correspondance PURL et version établie
 - **GIVEN** un impact créé selon COR-01 à partir d'une SBOM CycloneDX non obsolète
@@ -61,7 +61,7 @@ Source : ADR-0013 ; décision du porteur du projet du 2026-11-16 (question Q-2).
 
 ### Requirement: COR-03 Provenance de chaque impact
 Le système DOIT (MUST) associer à chaque impact le signal source, le projet, le composant rapproché, l'inventaire utilisé avec sa date, la méthode d'analyse et sa provenance ; aucun impact NE DOIT (MUST NOT) exister sans cette provenance.
-Source : arc42 §10.2 Q-01 ; QS-01 ; arc42 §1.4. Statut : [PROPOSITION].
+Source : arc42 §10.2 Q-01 ; QS-01 ; arc42 §1.4. Statut : [EXIGENCE].
 
 #### Scenario: COR-03-S1 Consultation d'un impact
 - **GIVEN** un impact créé par la corrélation
@@ -75,7 +75,7 @@ Source : arc42 §10.2 Q-01 ; QS-01 ; arc42 §1.4. Statut : [PROPOSITION].
 
 ### Requirement: COR-04 Aucune alerte critique sur la seule suggestion de l'IA
 Le système NE DOIT PAS (MUST NOT) déclencher une alerte critique à partir d'une suggestion produite par un modèle d'IA en l'absence de rapprochement déterministe.
-Source : ADR-0013 ; arc42 §4.2 (P4). Statut : [PROPOSITION].
+Source : ADR-0013 ; arc42 §4.2 (P4). Statut : [EXIGENCE].
 
 #### Scenario: COR-04-S1 Suggestion IA sans correspondance déterministe
 - **GIVEN** une analyse IA qui suggère qu'un projet est concerné par un signal
@@ -85,7 +85,7 @@ Source : ADR-0013 ; arc42 §4.2 (P4). Statut : [PROPOSITION].
 
 ### Requirement: COR-05 Corrélation sans fournisseur d'IA
 Le système DOIT (MUST) calculer et enregistrer les impacts déterministes lorsque le fournisseur d'IA est indisponible ou que le plafond budgétaire d'IA est atteint.
-Source : baseline v2.3 §6 critère 6 ; QS-10 ; ADR-0013. Statut : [PROPOSITION].
+Source : baseline v2.3 §6 critère 6 ; QS-10 ; ADR-0013. Statut : [EXIGENCE].
 
 #### Scenario: COR-05-S1 Fournisseur d'IA indisponible
 - **GIVEN** un signal qui satisfait COR-01 pour un projet et le fournisseur d'IA indisponible
@@ -100,7 +100,7 @@ Source : baseline v2.3 §6 critère 6 ; QS-10 ; ADR-0013. Statut : [PROPOSITION]
 
 ### Requirement: COR-06 Confiance réduite sans SBOM à jour
 Le système DOIT (MUST) attribuer un niveau autre que `exact` à un impact calculé à partir d'un inventaire de repli ou d'une SBOM obsolète. Une SBOM est obsolète 30 jours après sa date de génération.
-Source : ADR-0011 (conséquences neutres) ; décision du 2026-11-16 (question Q-3). Statut : [PROPOSITION].
+Source : ADR-0011 (conséquences neutres) ; décision du 2026-11-16 (question Q-3). Statut : [EXIGENCE].
 
 #### Scenario: COR-06-S1 Inventaire issu des manifestes
 - **GIVEN** un projet dont l'inventaire provient du repli sur les manifestes
@@ -110,7 +110,7 @@ Source : ADR-0011 (conséquences neutres) ; décision du 2026-11-16 (question Q-
 
 ### Requirement: COR-07 Idempotence de la corrélation
 Le système DOIT (MUST) garantir qu'une nouvelle exécution de la corrélation pour un même signal, un même projet et un même composant ne crée pas de second impact, et NE DOIT PAS (MUST NOT) modifier un impact existant, ni sa date de mise à jour, lorsque aucune de ses valeurs ne change.
-Source : arc42 §6.1 (invariants) ; QS-04 ; AUD-PER-25. Statut : [PROPOSITION].
+Source : arc42 §6.1 (invariants) ; QS-04 ; AUD-PER-25. Statut : [EXIGENCE].
 
 #### Scenario: COR-07-S1 Corrélation rejouée
 - **GIVEN** un impact existant pour un signal, un projet et un composant
@@ -131,7 +131,7 @@ Source : arc42 §6.1 (invariants) ; QS-04 ; AUD-PER-25. Statut : [PROPOSITION].
 
 ### Requirement: COR-08 Visibilité des impacts limitée au périmètre autorisé
 Le système DOIT (MUST) ne restituer à un utilisateur que les impacts des projets de son périmètre autorisé, et journaliser toute tentative d'accès à un impact hors de ce périmètre.
-Source : ADR-0016 ; arc42 §6.1 ; arc42 §8.1. Statut : [PROPOSITION].
+Source : ADR-0016 ; arc42 §6.1 ; arc42 §8.1. Statut : [EXIGENCE].
 
 #### Scenario: COR-08-S1 Liste des impacts filtrée
 - **GIVEN** un signal qui impacte un projet de l'espace A et un projet de l'espace B
@@ -147,7 +147,7 @@ Source : ADR-0016 ; arc42 §6.1 ; arc42 §8.1. Statut : [PROPOSITION].
 
 ### Requirement: COR-09 Niveau de confiance et état de traitement distincts
 Le système DOIT (MUST) porter pour chaque impact, d'une part son niveau de confiance (`exact`, `probable`, `à vérifier`, COR-02), d'autre part son état de traitement (`ouvert`, `confirmé`, `écarté`, `résolu`) ; un impact créé DOIT (MUST) être `ouvert`, et un changement de l'un des deux axes NE DOIT PAS (MUST NOT) modifier l'autre.
-Source : décision J5 du porteur du projet (2026-11-19, Q-COR-2) ; ADR-0013. Statut : [PROPOSITION].
+Source : décision J5 du porteur du projet (2026-11-19, Q-COR-2) ; ADR-0013. Statut : [EXIGENCE].
 
 #### Scenario: COR-09-S1 Impact créé
 - **GIVEN** un signal qui satisfait COR-01 pour un composant d'un projet
@@ -167,7 +167,7 @@ Source : décision J5 du porteur du projet (2026-11-19, Q-COR-2) ; ADR-0013. Sta
 
 ### Requirement: COR-10 Transitions d'état par un utilisateur autorisé
 Le système DOIT (MUST) n'accepter que les transitions `ouvert`→`confirmé`, `ouvert`→`écarté`, `ouvert`→`résolu`, `confirmé`→`résolu`, `confirmé`→`écarté`, `écarté`→`ouvert` et `résolu`→`ouvert`, demandées par un membre `CONTRIBUTEUR` ou `ADMINISTRATEUR` de l'espace du projet ; passer à `écarté` DOIT (MUST) être motivé. Toute autre demande est refusée sans effet.
-Source : décision J5 du porteur du projet (2026-11-19) ; ADR-0016 ; rôles de `comptes-acces`. Statut : [PROPOSITION].
+Source : décision J5 du porteur du projet (2026-11-19) ; ADR-0016 ; rôles de `comptes-acces`. Statut : [EXIGENCE].
 
 #### Scenario: COR-10-S1 Confirmation par un contributeur
 - **GIVEN** un impact `ouvert` d'un projet de l'espace A et un membre `CONTRIBUTEUR` de l'espace A
@@ -201,7 +201,7 @@ Source : décision J5 du porteur du projet (2026-11-19) ; ADR-0016 ; rôles de `
 
 ### Requirement: COR-11 Résolution automatique d'un impact devenu sans objet
 Le système DOIT (MUST) passer à `résolu`, avec l'auteur « système » et un motif, un impact `ouvert` ou `confirmé` qu'une nouvelle corrélation ne vérifie plus, et le conserver consultable pendant la durée de conservation des impacts résolus (EXP-26) ; il NE DOIT PAS (MUST NOT) modifier l'état d'un impact `écarté`. Un impact `résolu` de nouveau vérifié DOIT (MUST) repasser `ouvert`.
-Source : J4, J5 ; arc42 §4.2 ; AUD-PER-35 ; Q-3 (porteur, 2026-11-29). Statut : [PROPOSITION].
+Source : J4, J5 ; arc42 §4.2 ; AUD-PER-35 ; Q-3 (porteur, 2026-11-29). Statut : [EXIGENCE].
 
 #### Scenario: COR-11-S1 Composant retiré de l'inventaire
 - **GIVEN** un impact `confirmé` sur `pkg:npm/exemple@1.5.0` d'un projet
@@ -234,7 +234,7 @@ Source : J4, J5 ; arc42 §4.2 ; AUD-PER-35 ; Q-3 (porteur, 2026-11-29). Statut :
 
 ### Requirement: COR-12 Historique et filtre par état
 Le système DOIT (MUST) restituer avec un impact son état courant et l'historique complet de ses transitions, et permettre de filtrer les impacts consultables par état, dans le périmètre autorisé de l'utilisateur (COR-08).
-Source : décision J5 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-01. Statut : [PROPOSITION].
+Source : décision J5 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-01. Statut : [EXIGENCE].
 
 #### Scenario: COR-12-S1 Historique consulté
 - **GIVEN** un impact créé `ouvert`, confirmé par un contributeur puis résolu par le système
@@ -249,7 +249,7 @@ Source : décision J5 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-01. Sta
 
 ### Requirement: COR-13 Corrélation en un nombre fixe d'instructions par lot
 Le système DOIT (MUST) corréler un projet par lots de signaux, chaque lot s'exécutant en un nombre d'instructions SQL indépendant du nombre de signaux du lot et du nombre de composants correspondants, sans changer les impacts obtenus (COR-01 à COR-11).
-Source : AUD-PER-03 ; critère de sortie du sprint 10 (`/docs/audit/2026-11-21/sprints.md`). Statut : [PROPOSITION].
+Source : AUD-PER-03 ; critère de sortie du sprint 10 (`/docs/audit/2026-11-21/sprints.md`). Statut : [EXIGENCE].
 
 #### Scenario: COR-13-S1 Nombre d'instructions constant
 - **GIVEN** deux projets dont l'un a dix fois plus de signaux et de composants correspondants que l'autre, chacun tenant en un lot
@@ -263,7 +263,7 @@ Source : AUD-PER-03 ; critère de sortie du sprint 10 (`/docs/audit/2026-11-21/s
 
 ### Requirement: COR-15 Contrôle d'intégrité des impacts à l'écran
 L'IHM DOIT (MUST) présenter à l'administrateur plateforme le résultat du contrôle d'intégrité des impacts : nombre d'impacts contrôlés, verdict, et nombre d'impacts par anomalie. Elle NE DOIT PAS (MUST NOT) proposer cet écran aux autres comptes ; le serveur reste seul juge du droit.
-Source : DÉCISION — porteur du projet, 2026-12-01.
+Source : DÉCISION — porteur du projet, 2026-12-01. Statut : [EXIGENCE].
 
 #### Scenario: COR-15-S1 Données intactes
 - **GIVEN** un administrateur plateforme et des impacts sans anomalie
@@ -282,7 +282,7 @@ Source : DÉCISION — porteur du projet, 2026-12-01.
 
 ### Requirement: COR-14 Corrélation hors du fil de synchronisation
 La synchronisation d'une source d'avis NE DOIT PAS (MUST NOT) attendre la corrélation des signaux qu'elle enregistre ou modifie ; chacun DOIT (MUST) être gardé dans une file persistante et corrélé par une tâche planifiée toutes les 30 s, par lots de `argos.correlation.taille-lot`, même après un échec ou un redémarrage (COR-01 à COR-11).
-Source : AUD-PER-02 ; ADR-0039 ; porteur, 2026-11-29, Q-4. Statut : [PROPOSITION] ; mécanisme, cadence, lot : [DÉCISION].
+Source : AUD-PER-02 ; ADR-0039 ; porteur, 2026-11-29, Q-4. Statut : [EXIGENCE] ; mécanisme, cadence, lot : [DÉCISION].
 
 #### Scenario: COR-14-S1 Synchronisation sans attente de la corrélation
 - **GIVEN** une corrélation qui tarde à se terminer
