@@ -138,9 +138,9 @@ async function signalerRefus(url, { message, detail }) {
   }
 }
 
-/** Refus d'un lien de la page. @param {string} url */
+/** Refus d'un lien de la page ; `signalerRefus` ne rejette jamais, son résultat est donc ignoré. @param {string} url */
 function refuserLien(url) {
-  signalerRefus(url, contenuLienRefuse());
+  void signalerRefus(url, contenuLienRefuse());
 }
 
 /**
