@@ -8,7 +8,7 @@ rules: false
 # ADR-0025 — Faire d'Argos un produit ouvert à tous les publics, porté à titre personnel
 
 - **Statut** : Accepté
-- **Date** : 2026-11-16
+- **Date** : 2026-11-18
 - **Décideurs** : porteur du projet
 - **Remplace** : —
 - **Remplacé par** : —
