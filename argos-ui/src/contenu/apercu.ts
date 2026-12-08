@@ -6,7 +6,7 @@
 // Le jeu couvre chaque nature d'élément et chaque gravité de l'échelle (hors `non-classee`), un résumé
 // produit par l'IA, une validation humaine avec garde-fou et mention de licence, un élément sans gravité,
 // sans projet ou sans lien, un élément rangé dans deux rubriques et un élément sans rubrique, retenu par
-// un seul abonnement personnel.
+// un seul abonnement personnel et par deux sujets suivis.
 import type { MentionsElement, RubriqueAffichee, VeilleAffichee } from '../mises-en-page/modele'
 
 /** Mentions réduites à la source et à la date de publication (null si la source n'en donne pas) ; les autres sont vides. */
@@ -20,6 +20,7 @@ function mentionsDeSourceSeule(source: MentionsElement['source'], publieLe: stri
     validation: null,
     gardeFous: [],
     origines: [],
+    sujets: [],
   }
 }
 
@@ -61,6 +62,7 @@ export const VEILLE_APERCU: VeilleAffichee = {
         validation: null,
         gardeFous: [],
         origines: [],
+        sujets: [],
       },
     },
     {
@@ -97,6 +99,7 @@ export const VEILLE_APERCU: VeilleAffichee = {
         validation: 'validée par l’expert métier (exemple)',
         gardeFous: ['Les fiches informent ; elles ne constituent pas un avis juridique (exemple).'],
         origines: ['Profil Expert métier (exemple)'],
+        sujets: [],
       },
     },
     {
@@ -142,6 +145,7 @@ export const VEILLE_APERCU: VeilleAffichee = {
           '2026-11-08T11:00:00Z',
         ),
         origines: ['Abonnement personnel (exemple)'],
+        sujets: ['Sujet A (exemple)', 'Sujet B (exemple)'],
       },
     },
   ],

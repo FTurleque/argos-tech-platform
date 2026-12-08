@@ -10,6 +10,7 @@ import {
   confirmationSuppression,
   libelleAction,
   libelleEtat,
+  mentionSujetsRetires,
   messageErreurAbonnement,
   nomAbonnement,
   remplacerAbonnement,
@@ -107,4 +108,27 @@ test('module de contenu pur et écran sans règle de droits ni rendu HTML', () =
   assert.match(vue, /libelleEtat\(abonnement\.state\)/)
   assert.match(vue, /actionsAbonnement\(abonnement\)/)
   assert.doesNotMatch(vue, /adminOf|ADMINISTRATEUR|ownerUserId\s*===/, 'aucune règle de droits dans l’IHM')
+})
+
+test('SUJ-08-S1 : un abonnement à un sujet retiré est signalé avec le nom du sujet, et reste sans autre signalement sinon', () => {
+  const retire = { ...abonnement('a1', 'PERSONAL', 'ACTIVE', [{ type: 'SUJET', value: 'kotlin' }]), sujetsRetires: ['kotlin'] }
+  assert.equal(
+    mentionSujetsRetires(retire),
+    'Sujet retiré du catalogue : kotlin. L’abonnement est conservé, mais ce sujet ne retient plus aucun élément.',
+  )
+  const deux = { ...retire, sujetsRetires: ['kotlin', 'java'] }
+  assert.equal(
+    mentionSujetsRetires(deux),
+    'Sujets retirés du catalogue : kotlin, java. L’abonnement est conservé, mais ces sujets ne retiennent plus aucun élément.',
+  )
+  assert.equal(mentionSujetsRetires(abonnement('a2', 'PERSONAL', 'ACTIVE')), null)
+  assert.equal(mentionSujetsRetires({ ...retire, sujetsRetires: [] }), null)
+  // Un serveur antérieur ne transmet pas le champ : aucun signalement inventé.
+  assert.equal(mentionSujetsRetires({ ...retire, sujetsRetires: undefined }), null)
+})
+
+test('SUJ-08-S1 : un abonnement à un sujet retiré garde ses actions et son nom par critère', () => {
+  const retire = { ...abonnement('a1', 'PERSONAL', 'ACTIVE', [{ type: 'SUJET', value: 'kotlin' }]), sujetsRetires: ['kotlin'] }
+  assert.equal(nomAbonnement(retire), 'Abonnement personnel — sujet : kotlin')
+  assert.deepEqual(actionsAbonnement(retire), ['SUSPENDRE', 'SUPPRIMER'])
 })

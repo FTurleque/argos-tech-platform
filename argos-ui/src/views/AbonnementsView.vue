@@ -2,7 +2,8 @@
 // « Abonnements » (ABO-13) : abonnements de l'utilisateur avec leur état (actif ou suspendu), suspension,
 // réactivation et suppression d'un abonnement personnel (ABO-07, ABO-08). La suppression, définitive, est confirmée
 // dans la page avant l'appel. Le serveur décide des droits et renvoie l'état affiché. Une action remplace ou retire
-// le bouton utilisé : le focus passe à celui qui lui succède, sinon au titre.
+// le bouton utilisé : le focus passe à celui qui lui succède, sinon au titre. Un abonnement à un sujet que le catalogue
+// ne contient plus est listé avec une phrase qui le dit (SUJ-08) ; il garde ses actions.
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { ApiError } from '../api/client'
 import { STATUT_INTROUVABLE } from '../api/statuts-http'
@@ -19,6 +20,7 @@ import {
   libelleAction,
   libelleEtat,
   messageErreurAbonnement,
+  mentionSujetsRetires,
   messageErreurLectureAbonnements,
   nomAbonnement,
   remplacerAbonnement,
@@ -185,6 +187,9 @@ onUnmounted(() => annulation.abort())
             {{ libelleAction(action) }}
           </button>
         </span>
+        <p v-if="mentionSujetsRetires(abonnement)" class="sujets-retires muted" data-sujets-retires>
+          {{ mentionSujetsRetires(abonnement) }}
+        </p>
       </li>
     </ul>
   </section>
@@ -210,6 +215,10 @@ onUnmounted(() => annulation.abort())
 }
 .etat {
   font-weight: 600;
+}
+.sujets-retires {
+  flex: 1 0 100%;
+  margin: 0;
 }
 .etat.suspendu {
   font-style: italic;

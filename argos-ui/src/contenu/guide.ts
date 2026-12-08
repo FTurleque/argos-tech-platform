@@ -40,7 +40,11 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
         'le sommaire.',
       'Chaque élément donne son type, sa gravité quand elle est connue, les projets concernés, le geste à faire quand ' +
         'il est connu et sa source. « À savoir » reprend les faits publiés par la source ; « Lire la suite » affiche ' +
-        'l’extrait en entier.',
+        'l’extrait en entier. « Sujets suivis » nomme les sujets pour lesquels l’élément figure : un élément retenu par ' +
+        'deux sujets n’apparaît qu’une fois, avec les deux.',
+      'Une sortie, un correctif ou une fin de support d’un produit de vos sujets suivis porte pour type sa nature ' +
+        '(« Sortie », « Correctif », « Fin de support »), pour titre le produit et sa version, pour date celle de ' +
+        'l’échéance, et sa source.',
       'Quand la source donne une adresse, son nom ouvre la page d’origine dans une nouvelle fenêtre. « Page ' +
         'précédente » et « Page suivante » parcourent la veille.',
     ],
@@ -82,7 +86,9 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     sousMenu: 'Suivre',
     reserve: null,
     paragraphes: [
-      'La liste de vos abonnements, avec leurs critères et leur état : actif ou suspendu.',
+      'La liste de vos abonnements, avec leurs critères et leur état : actif ou suspendu. Un abonnement à un sujet ' +
+        'que le catalogue ne contient plus est signalé : il est conservé, mais ne retient plus aucun élément ; vous ' +
+        'pouvez le supprimer.',
       '« Suspendre » arrête les notifications en gardant les critères, « Réactiver » les reprend. « Supprimer » est ' +
         'définitif et se confirme dans la page. Un abonnement d’équipe s’affiche sans action. Pour suivre un ' +
         'sujet, utilisez « Découvrir ».',

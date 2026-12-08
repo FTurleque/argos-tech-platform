@@ -2,6 +2,7 @@
 // requête du catalogue, messages d'échec du suivi. Module pur, sans navigateur.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { TAILLE_PAGE_SUJETS, requeteSujets } from '../src/api/sujets-criteres.ts'
 import {
   CATEGORIE_PAR_DEFAUT,
@@ -112,4 +113,10 @@ test('seuls un sujet retiré ou inclus rendent la page périmée : un refus du s
   assert.equal(echecDeCatalogue({ status: 503, message: 'x' }), false)
   assert.equal(echecDeCatalogue(new Error('Serveur ARGOS injoignable')), false)
   assert.equal(echecDeCatalogue(undefined), false)
+})
+
+test('la question des noms de catégories à venir est citée sous son numéro, Q-15 de suivre-des-sujets', () => {
+  const contenu = readFileSync(new URL('../src/contenu/sujets.ts', import.meta.url), 'utf8')
+  assert.match(contenu, /question Q-15 de `suivre-des-sujets` : noms des catégories à venir/)
+  assert.doesNotMatch(contenu, /Q-11/)
 })

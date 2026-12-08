@@ -53,6 +53,21 @@ export function nomAbonnement(abonnement: Abonnement): string {
 }
 
 /**
+ * Signalement d'un abonnement qui porte sur un ou plusieurs sujets que le catalogue ne contient plus (SUJ-08) : les
+ * sujets sont nommés par leur identifiant (la fiche n'existe plus), et la phrase dit que l'abonnement est conservé mais
+ * ne retient plus rien. Null quand aucun sujet n'est retiré, ou quand le serveur ne transmet pas le champ.
+ */
+export function mentionSujetsRetires(abonnement: Abonnement): string | null {
+  const retires = abonnement.sujetsRetires ?? []
+  if (retires.length === 0) return null
+  const pluriel = retires.length > 1
+  return (
+    `${pluriel ? 'Sujets retirés' : 'Sujet retiré'} du catalogue : ${retires.join(', ')}. ` +
+    `L’abonnement est conservé, mais ${pluriel ? 'ces sujets ne retiennent' : 'ce sujet ne retient'} plus aucun élément.`
+  )
+}
+
+/**
  * Actions proposées : suspendre un abonnement personnel actif, réactiver un abonnement personnel suspendu,
  * supprimer un abonnement personnel dans les deux cas (ABO-07, ABO-08). Aucune action sur un abonnement
  * d'équipe ni sur un état inconnu.

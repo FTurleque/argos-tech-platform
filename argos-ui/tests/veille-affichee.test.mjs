@@ -304,3 +304,81 @@ test('PRF-11 : rien n’est affirmé que la source ou le serveur ne donne', () =
     extrait: null, paquets: [], precision: 'Aucun paquet touché identifié : voir la source.',
   })
 })
+
+const MOTIF_QUARKUS = { type: 'SUJET', id: 'quarkus', libelle: 'Quarkus' }
+const MOTIF_POSTGRESQL = { type: 'SUJET', id: 'postgresql', libelle: 'PostgreSQL' }
+
+test('SUJ-10-S1 : un élément retenu par deux sujets porte les deux sujets, une seule fois', () => {
+  const retenu = avis('deux-sujets', { profils: [], rubriques: [], abonnements: [ABO], motifs: [MOTIF_QUARKUS, MOTIF_POSTGRESQL] })
+  const veille = veilleAffichee({ profilsActifs: ['developpeur'], items: [retenu], page: 0, size: 50, total: 1 }, CATALOGUE, ABONNEMENTS)
+  assert.equal(veille.elements.length, 1)
+  assert.deepEqual(veille.elements[0].mentions.sujets, ['Quarkus', 'PostgreSQL'])
+})
+
+test('SUJ-10 : l’origine nomme toujours les abonnements personnels, les sujets viennent en plus', () => {
+  const retenu = avis('motifs', { abonnements: [ABO], motifs: [MOTIF_QUARKUS, { type: 'ABONNEMENT', id: ABO, libelle: 'TECHNOLOGY=rust' }] })
+  const element = elementAffiche(retenu, CATALOGUE, ABONNEMENTS)
+  assert.deepEqual(element.mentions.origines, ['Profil Développeur', 'Abonnement personnel (technologie : rust)'])
+  assert.deepEqual(element.mentions.sujets, ['Quarkus'], 'le motif d’abonnement n’est pas répété parmi les sujets')
+})
+
+test('SUJ-10 : sans motif ou avec un serveur antérieur, aucun sujet n’est affiché', () => {
+  assert.deepEqual(elementAffiche(avis('profil-seul', { motifs: [] })).mentions.sujets, [])
+  const ancien = avis('ancien', { abonnements: [ABO] })
+  assert.equal('motifs' in ancien, false)
+  assert.deepEqual(elementAffiche(ancien, CATALOGUE, ABONNEMENTS).mentions.sujets, [])
+})
+
+test('SUJ-10 : un sujet sans libellé garde son identifiant, un type de motif inconnu n’est pas pris pour un sujet', () => {
+  const retenu = avis('motifs-bizarres', { motifs: [{ type: 'SUJET', id: 'rust', libelle: '  ' }, { type: 'NOUVEAU', id: 'x', libelle: 'Autre' }] })
+  assert.deepEqual(elementAffiche(retenu).mentions.sujets, ['rust'])
+})
+
+/** Échéance d'un produit d'un sujet suivi, telle que `GET /api/v1/me/veille` la restitue (PRF-15). */
+function echeance(nature, extra = {}) {
+  return {
+    type: 'ECHEANCE_PRODUIT', id: `e-${nature}`, source: 'endoflife.date', identifiant: 'python', titre: 'python 3.12',
+    resume: 'Fin de la maintenance de sécurité.', gravite: null, date: '2027-10-31T00:00:00Z', dateEffet: '2027-10-31', lien: null,
+    profils: ['developpeur'], rubriques: [{ profil: 'developpeur', identifiant: 'fins-de-support', libelle: 'Fins de support' }],
+    gardeFous: [], mentionValidation: null, projets: [], abonnements: [ABO],
+    motifs: [{ type: 'SUJET', id: 'python', libelle: 'Python' }],
+    echeance: { produit: 'python', version: '3.12', nature },
+    ...extra,
+  }
+}
+
+test('PRF-15 : une échéance de produit nomme sa nature, son produit, sa version, sa date et sa source', () => {
+  const natures = [
+    ['FIN_DE_SUPPORT', { code: 'fin-de-support', libelle: 'Fin de support' }],
+    ['SORTIE', { code: 'nouvelle-version', libelle: 'Sortie' }],
+    ['CORRECTIF', { code: 'nouvelle-version', libelle: 'Correctif' }],
+  ]
+  for (const [valeur, attendue] of natures) {
+    const element = elementAffiche(echeance(valeur), CATALOGUE, ABONNEMENTS)
+    assert.deepEqual(element.type, attendue, valeur)
+    assert.notEqual(element.type.libelle, 'ECHEANCE_PRODUIT')
+    assert.equal(element.titre, 'python 3.12')
+    assert.equal(element.mentions.source.nom, 'endoflife.date')
+    assert.equal(element.mentions.publieLe, '2027-10-31T00:00:00Z')
+    assert.equal(element.resume, 'Fin de la maintenance de sécurité.')
+    assert.deepEqual(element.mentions.sujets, ['Python'])
+  }
+})
+
+test('SUJ-11-S1 : chaque échéance nomme son produit, même quand le titre reçu ne le porte pas', () => {
+  const temurin = elementAffiche(echeance('FIN_DE_SUPPORT', { titre: null, echeance: { produit: 'eclipse-temurin', version: '17', nature: 'FIN_DE_SUPPORT' } }))
+  assert.equal(temurin.titre, 'eclipse-temurin 17')
+  const oracle = elementAffiche(echeance('FIN_DE_SUPPORT', { titre: '17', echeance: { produit: 'openjdk-builds-from-oracle', version: '17', nature: 'FIN_DE_SUPPORT' } }))
+  assert.equal(oracle.titre, 'openjdk-builds-from-oracle 17')
+})
+
+test('PRF-15 : une nature inconnue ou une échéance sans détail ne laisse jamais le type brut', () => {
+  const inconnue = elementAffiche(echeance('NOUVELLE_NATURE'))
+  assert.deepEqual(inconnue.type, { code: 'echeance', libelle: 'Échéance de produit' })
+  const sansDetail = elementAffiche(echeance('SORTIE', { echeance: null }))
+  assert.deepEqual(sansDetail.type, { code: 'echeance', libelle: 'Échéance de produit' })
+  assert.equal(sansDetail.titre, 'python 3.12', 'le titre reçu est repris sans détail')
+  assert.deepEqual(nature('ECHEANCE_PRODUIT'), { code: 'echeance', libelle: 'Échéance de produit' })
+  const sansVersion = elementAffiche(echeance('SORTIE', { titre: null, echeance: { produit: 'node-js', version: '', nature: 'SORTIE' } }))
+  assert.equal(sansVersion.titre, 'node-js')
+})

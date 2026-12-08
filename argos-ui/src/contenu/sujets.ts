@@ -13,7 +13,7 @@ export interface OngletSujets {
 
 /**
  * Catégories proposées en onglets. Seule « Développement » a des fiches ; les autres catégories rejoindront cette liste
- * avec leurs fiches (question Q-11 de `suivre-des-sujets` : noms des catégories à venir).
+ * avec leurs fiches (question Q-15 de `suivre-des-sujets` : noms des catégories à venir).
  */
 export const ONGLETS_SUJETS: readonly OngletSujets[] = [{ categorie: 'developpement', libelle: 'Développement' }]
 

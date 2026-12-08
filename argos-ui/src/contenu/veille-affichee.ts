@@ -8,7 +8,13 @@
 // Les mentions reçues (validation, garde-fous, « produit par l'IA », paternité de la source) sont toutes
 // transmises. Le catalogue des profils et la liste des abonnements ne servent qu'à nommer.
 import { nombrePages } from '../api/pagination.ts'
-import type { Abonnement, ElementVeilleProfils, ProfilCatalogue, VeilleProfils } from '../api/veille'
+import type {
+  Abonnement,
+  EcheanceProduitVeille,
+  ElementVeilleProfils,
+  ProfilCatalogue,
+  VeilleProfils,
+} from '../api/veille'
 import type {
   CodeGravite,
   CodeNature,
@@ -19,15 +25,43 @@ import type {
   RubriqueSommaire,
   VeilleAffichee,
 } from '../mises-en-page/modele'
-import { entree, faitsAffiches, libelleGravite, libelleType, originesElement } from './veille-profils.ts'
+import {
+  entree,
+  faitsAffiches,
+  libelleGravite,
+  libelleNatureEcheance,
+  libelleType,
+  originesElement,
+  sujetsElement,
+  titreEcheance,
+} from './veille-profils.ts'
 
 const NATURES: Readonly<Record<string, CodeNature>> = {
   AVIS_SECURITE: 'avis-securite',
   FICHE_REGLEMENTAIRE: 'fiche-reglementaire',
 }
 
-/** Nature affichée d'un type d'élément du serveur ; un type inconnu garde son libellé, sous la nature `actualite`. */
-export function nature(type: string): Libelle<CodeNature> {
+const NATURES_ECHEANCE: Readonly<Record<string, CodeNature>> = {
+  SORTIE: 'nouvelle-version',
+  CORRECTIF: 'nouvelle-version',
+  FIN_DE_SUPPORT: 'fin-de-support',
+}
+
+const TYPE_ECHEANCE_PRODUIT = 'ECHEANCE_PRODUIT'
+
+/** Nature d'une échéance de produit : sa sortie, son correctif ou sa fin de support ; `echeance` si le serveur ne la dit pas. */
+function natureEcheance(echeance: EcheanceProduitVeille | null | undefined): Libelle<CodeNature> {
+  const libelle = libelleNatureEcheance(echeance?.nature)
+  if (!libelle || !echeance) return { code: 'echeance', libelle: libelleType(TYPE_ECHEANCE_PRODUIT) }
+  return { code: entree(NATURES_ECHEANCE, echeance.nature) ?? 'echeance', libelle }
+}
+
+/**
+ * Nature affichée d'un type d'élément du serveur ; un type inconnu garde son libellé, sous la nature `actualite`.
+ * Une échéance de produit prend la nature de son détail (`echeance`).
+ */
+export function nature(type: string, echeance?: EcheanceProduitVeille | null): Libelle<CodeNature> {
+  if (type === TYPE_ECHEANCE_PRODUIT) return natureEcheance(echeance)
   return { code: entree(NATURES, type) ?? 'actualite', libelle: libelleType(type) }
 }
 
@@ -87,10 +121,10 @@ export function elementAffiche(
   const resume = texte(element.resume)
   return {
     identifiant: `${element.type}:${element.id}`,
-    titre: element.titre ?? element.identifiant ?? element.id,
+    titre: titreEcheance(element.echeance) ?? element.titre ?? element.identifiant ?? element.id,
     resume,
     faits: faitsAffiches(element),
-    type: nature(element.type),
+    type: nature(element.type, element.echeance),
     gravite: gravite(element.gravite),
     rubriques: rubriquesDe(element),
     projets: (element.projets ?? []).map(projet),
@@ -104,6 +138,7 @@ export function elementAffiche(
       validation: texte(element.mentionValidation),
       gardeFous: [...(element.gardeFous ?? [])],
       origines: originesElement(element, catalogue, abonnements),
+      sujets: sujetsElement(element),
     },
   }
 }

@@ -54,6 +54,11 @@ export interface MentionsElement {
    * (décision Q-3), sous forme de libellés prêts à afficher ; vide pour un jeu d'exemple sans origine.
    */
   readonly origines: readonly string[]
+  /**
+   * Sujets suivis pour lesquels l'élément est restitué (SUJ-10), par le libellé de leur fiche ; un élément retenu par
+   * deux sujets les porte tous les deux. Vide si aucun sujet ne l'a retenu.
+   */
+  readonly sujets: readonly string[]
 }
 
 /** Rubrique d'un profil actif (PRF-02). */
