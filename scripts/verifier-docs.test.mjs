@@ -199,3 +199,27 @@ test('ancres de méthode : le script résout les classes citées dans les source
     rmSync(depot, { recursive: true, force: true });
   }
 });
+
+test('ancres de méthode : une méthode inexistante est refusée sous les trois formes de citation', () => {
+  const depot = mkdtempSync(join(tmpdir(), 'argos-ancres-formes-'));
+  try {
+    const paquet = join(depot, 'argos-server', 'src', 'test', 'java', 'io', 'argos', 'chain');
+    for (const dossier of [paquet, join(depot, 'docs')]) mkdirSync(dossier, { recursive: true });
+    copierControle(depot);
+    writeFileSync(join(paquet, 'ResilienceTest.java'), 'class ResilienceTest {\n  void reprise() {\n  }\n}\n');
+    const chemin = 'argos-server/src/test/java/io/argos/chain/ResilienceTest.java';
+    writeFileSync(join(depot, 'docs', 'note.md'), [
+      '# Note', '',
+      `- chemin : \`${chemin}#reprise\` et \`${chemin}#absenteParChemin\``,
+      '- classe : `ResilienceTest#reprise` et `ResilienceTest#absenteParClasse`',
+      '- paquet : `chain/ResilienceTest#reprise` et `chain/ResilienceTest#absenteParPaquet`', '',
+    ].join('\n'));
+    const { stdout } = spawnSync(process.execPath, [join(depot, 'scripts', 'verifier-docs.mjs')], { encoding: 'utf8' });
+    assert.match(stdout, /docs\/note\.md:3 méthode introuvable : .*ResilienceTest\.java#absenteParChemin/);
+    assert.match(stdout, /docs\/note\.md:4 méthode introuvable : ResilienceTest#absenteParClasse/);
+    assert.match(stdout, /docs\/note\.md:5 méthode introuvable : chain\/ResilienceTest#absenteParPaquet/);
+    assert.doesNotMatch(stdout, /#reprise/);
+  } finally {
+    rmSync(depot, { recursive: true, force: true });
+  }
+});
