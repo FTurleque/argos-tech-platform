@@ -58,7 +58,7 @@ Le système DOIT (MUST) envoyer une alerte même lorsque son résumé IA est ind
 Source : baseline v2.3 §6 ; QS-10 ; COR-05. Statut : [EXIGENCE].
 
 #### Scenario: ALR-05-S1 Plafond IA atteint
-- **GIVEN** le plafond mensuel des appels IA est atteint
+- **GIVEN** le plafond journalier des appels IA, de l'instance ou de l'espace, est atteint
 - **WHEN** une faille critique touche un projet suivi
 - **THEN** l'alerte est envoyée sans résumé IA
 - **AND** elle indique que le résumé n'est pas disponible

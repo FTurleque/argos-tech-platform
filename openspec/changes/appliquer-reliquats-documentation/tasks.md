@@ -60,7 +60,7 @@ Points 1 à 3 : preuves de chaque tâche cochée ci-dessus. À consigner à l'ap
 
 ## Workflow follow-up
 
-- Basculer la ligne Source d'ACC-02 du delta `specs/comptes-acces/spec.md` et ACC-02-S3 à S5 de la fiche `comptes-acces` de [PROPOSITION] à [EXIGENCE] quand 5.1 et 5.2 sont prouvées et que le changement est archivé (décision du porteur, sprint 6 : une exigence d'un changement actif reste [PROPOSITION]).
+- Basculer la ligne Source d'ACC-02 du delta `specs/comptes-acces/spec.md` et ACC-02-S3 à S5 de la fiche `comptes-acces` de [PROPOSITION] à [EXIGENCE] quand 5.1 et 5.2 sont prouvées et que le changement est archivé : le statut est posé pour l'exigence entière et non par scénario (décision du porteur du projet, 2026-12-08), et une exigence d'un changement actif reste [PROPOSITION] (décision du porteur, sprint 6).
 - Archiver uniquement sur demande explicite (`openspec archive appliquer-reliquats-documentation`).
 - Après archivage, repointer les liens de la fiche vers la spec principale, puis exécuter `node scripts/verifier-docs.mjs`.
 - Mettre à jour le statut d'AUD-DOC-45, AUD-DOC-48 et AUD-DOC-41 dans le prochain état d'audit.

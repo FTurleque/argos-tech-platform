@@ -35,7 +35,7 @@ rules: false
 
 - avantages : intégré à l'hébergeur ; protection de branche native par statut ; exécuteurs `ubuntu-latest` avec Docker ; Renovate lit les valeurs par défaut des variables d'image de `compose.yaml` par un gestionnaire `regex` ;
 - inconvénients : dépendance à un service externe pour la barrière ; application Renovate à installer sur le dépôt ;
-- risques : quota d'exécution d'un dépôt privé [QUESTION — la visibilité du dépôt n'est consignée dans aucune source versionnée : le quota s'applique-t-il, et le dépôt est-il public ? porteur du projet] ;
+- risques : aucun quota d'exécution à craindre, le dépôt étant public [DÉCISION — porteur du projet, 2026-12-08 ; vérifié par `gh repo view`] et les exécuteurs standard d'un dépôt public étant gratuits (documentation de GitHub, « GitHub Actions billing », consultée le 2026-12-08) ;
 - coûts/complexité : un fichier de workflow et un `renovate.json`.
 
 ### Option B — GitHub Actions et Dependabot

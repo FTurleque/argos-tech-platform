@@ -232,6 +232,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | Q-14 | À l’expiration sur une vue publique qui reste affichée, où va le focus d’un élément retiré autre que « Se déconnecter » (« Intégrité », « Fermer » d’un refus, « Voir les alertes ») ? | répondue le 2026-12-06 : à « Se connecter », comme celui de « Se déconnecter » (Q-12) ; la règle vaut pour tout élément focalisé que l’expiration retire [DÉCISION] | porteur du projet |
 | Q-15 | Où va le focus quand « Fermer » retire le bandeau d’un refus (403) ? | répondue le 2026-12-06 : au titre de la vue affichée, ou à la zone de contenu tant que ce titre attend les données [DÉCISION] | porteur du projet |
 | Q-16 | Combien de temps conserver les invitations acceptées, révoquées ou expirées d'un espace, qu'aucune purge ne supprime ? | [QUESTION] ouverte : la durée est absente des sources ; le porteur du projet l'a renvoyée à plus tard le 2026-12-05, hors de `borner-listes-mcp-et-invitations` (la liste est paginée, PERF-07) [DÉCISION] | porteur du projet |
+| Q-17 | Le statut d'ACC-02 se pose-t-il par scénario ou pour l'exigence entière ? | répondue le 2026-12-08 : pour l'exigence entière ; ACC-02 reste [PROPOSITION] tant qu'ACC-02-S5 n'a pas de test [DÉCISION] | porteur du projet |
 
 ## Traçabilité
 

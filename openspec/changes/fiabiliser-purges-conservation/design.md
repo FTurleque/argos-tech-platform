@@ -102,7 +102,7 @@ Métriques existantes `argos_purges_lignes_total{regle}` et `argos_purges_echecs
 
 ## Performance et stratégie de mesure
 
-- Méthode : mesurer en instruction SQL, après V35, sur le même jeu que `premiere-purge-2026-12-01.json` (`e2e/performance/donnees-performance.sql` et `vieillissement-purge.sql`), la clé étrangère `signal_current_version_fk` et le lot de `versions-avis` ; consigner le résultat dans `e2e/resultats/performance/cles-etrangeres-purge-2026-12-05.json`. La purge complète par l'application sur pile isolée (conteneur à 1 Go) n'est pas rejouée [DÉCISION — décision du porteur du projet, 2026-12-07].
+- Méthode : mesurer en instruction SQL, après V35, sur le même jeu que `premiere-purge-2026-12-01.json` (`e2e/performance/donnees-performance.sql` et `vieillissement-purge.sql`), la clé étrangère `signal_current_version_fk` et le lot de `versions-avis` ; consigner le résultat dans `e2e/resultats/performance/cles-etrangeres-purge-2026-12-05.json`. La purge complète par l'application sur pile isolée (conteneur à 1 Go) n'est pas rejouée [DÉCISION — décision du porteur du projet, 2026-12-07, confirmée le 2026-12-08].
 - Preuve du mécanisme : `EXPLAIN (ANALYZE)` d'une suppression d'un lot de `signal_version` avant et après V35, déclencheurs de clés étrangères compris (temps par déclencheur `RI_ConstraintTrigger`).
 - Cible : aucune ; la mesure est consignée sans seuil, une cible se fixera sur les premières mesures réelles [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1 de la proposition].
 
@@ -146,7 +146,7 @@ Migration additive ; une application antérieure fonctionne avec les index. Reto
 |---|---|---|---|
 | EXP-17-S7 | unitaire (hors conteneur) | `conservation/PurgesConservationTest` : règle factice qui lève `IllegalStateException`, règle suivante purgée, échec compté, une seule pile journalisée, `relancer` lève | écrit, vert |
 | EXP-17-S8 | architecture (base migrée) | nouveau test des index de clés étrangères des tables purgées ; `architecture/IndexClesEtrangeresPurgeesTest` ; échoue avant V35 sur `signal_current_version_fk` et `actualite_impact_actualite_fk` | écrit, vert |
-| EXP-17-S8 (mesure) | mesure | `EXPLAIN (ANALYZE)` avant/après : `e2e/resultats/performance/cles-etrangeres-purge-2026-12-05.json` ; purge complète par l'application non rejouée (décision du porteur du projet, 2026-12-07) | mesure SQL acceptée |
+| EXP-17-S8 (mesure) | mesure | `EXPLAIN (ANALYZE)` avant/après : `e2e/resultats/performance/cles-etrangeres-purge-2026-12-05.json` ; purge complète par l'application non rejouée (décision du porteur du projet, 2026-12-07, confirmée le 2026-12-08) | mesure SQL acceptée |
 
 ## Documentation durable impactée
 
