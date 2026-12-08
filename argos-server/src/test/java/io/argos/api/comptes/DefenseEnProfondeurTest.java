@@ -159,22 +159,22 @@ class DefenseEnProfondeurTest {
         Api.inviter("alice", espace.toString(), "invite-acc19-b@argos.test", "LECTEUR");
         Compte alice = compte("alice");
         UUID gina = Api.compte("gina");
-        String pasLeSien = "SELECT count(*) FROM invitation WHERE espace_id = '" + espace + "' AND lower(email) <> ";
+        String invitations = "SELECT count(*) FROM invitation WHERE espace_id = ?";
+        String pasLeSien = invitations + " AND lower(email) <> ?";
 
         Contexte contributeur = new Contexte(Api.compte("carla"), null, "carla@argos.test", espace);
-        assertEquals(0L, lire(contributeur, pasLeSien + "'carla@argos.test'"),
+        assertEquals(0L, lire(contributeur, pasLeSien, espace, "carla@argos.test"),
                 "ACC-19-S1 : un contributeur ne lit pas les invitations des autres");
-        assertEquals(4L, lire(new Contexte(alice.id(), null, "alice@argos.test", espace),
-                "SELECT count(*) FROM invitation WHERE espace_id = '" + espace + "'"),
+        assertEquals(4L, lire(new Contexte(alice.id(), null, "alice@argos.test", espace), invitations, espace),
                 "ACC-19-S2 : l'administrateur lit toutes les invitations de l'espace");
         Contexte destinataire = new Contexte(null, null, "invite-acc19-a@argos.test", null);
-        assertEquals(1L, lire(destinataire, "SELECT count(*) FROM invitation WHERE espace_id = '" + espace + "'"),
+        assertEquals(1L, lire(destinataire, invitations, espace),
                 "ACC-19-S3 : le destinataire, non membre, lit la sienne seule");
 
         Contexte administrateur = new Contexte(gina, null, "gina@argos.test", espace);
-        assertEquals(4L, lire(administrateur, "SELECT count(*) FROM invitation WHERE espace_id = '" + espace + "'"));
+        assertEquals(4L, lire(administrateur, invitations, espace));
         espaces.changerRole(alice, espace, gina, Role.LECTEUR);
-        assertEquals(0L, lire(administrateur, pasLeSien + "'gina@argos.test'"),
+        assertEquals(0L, lire(administrateur, pasLeSien, espace, "gina@argos.test"),
                 "ACC-19-S4 : le rôle retiré s'applique à la requête suivante");
     }
 
@@ -216,18 +216,18 @@ class DefenseEnProfondeurTest {
         assertEquals(0L, baseDeTest.count("SELECT count(*) FROM appartenance moi JOIN appartenance autre"
                 + " ON autre.espace_id = moi.espace_id WHERE moi.compte_id = ? AND autre.compte_id = ?", nina, paul),
                 "précondition : aucun espace commun entre le contributeur et l'auteur");
-        String auteur = "SELECT count(*) FROM compte WHERE id = '" + paul + "'";
+        String auteur = "SELECT count(*) FROM compte WHERE id = ?";
 
-        assertEquals(0L, lire(new Contexte(nina, null, "nina@argos.test", espace), auteur),
+        assertEquals(0L, lire(new Contexte(nina, null, "nina@argos.test", espace), auteur, paul),
                 "un contributeur ne voit pas l'auteur d'une invitation de l'espace");
-        assertEquals(1L, lire(new Contexte(null, null, "invite-acc19-c@argos.test", null), auteur),
+        assertEquals(1L, lire(new Contexte(null, null, "invite-acc19-c@argos.test", null), auteur, paul),
                 "le destinataire voit l'auteur de l'invitation");
-        assertEquals(1L, lire(new Contexte(compte("alice").id(), null, "alice@argos.test", espace), auteur),
+        assertEquals(1L, lire(new Contexte(compte("alice").id(), null, "alice@argos.test", espace), auteur, paul),
                 "un administrateur de l'espace voit l'auteur de l'invitation");
     }
 
-    private long lire(Contexte contexte, String sql) {
-        return base.executer(contexte, connexion -> compter(connexion, sql));
+    private long lire(Contexte contexte, String sql, Object... parametres) {
+        return base.executer(contexte, connexion -> compter(connexion, sql, parametres));
     }
 
     /** INV-1 en concurrence : un retrait de rôle attend la fin d'un autre changement dans le même espace. */
@@ -264,10 +264,15 @@ class DefenseEnProfondeurTest {
                 + "' AND role = 'ADMINISTRATEUR'"));
     }
 
-    private static long compter(Connection connexion, String sql) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(sql); ResultSet resultat = requete.executeQuery()) {
-            resultat.next();
-            return resultat.getLong(1);
+    private static long compter(Connection connexion, String sql, Object... parametres) throws SQLException {
+        try (PreparedStatement requete = connexion.prepareStatement(sql)) {
+            for (int rang = 0; rang < parametres.length; rang++) {
+                requete.setObject(rang + 1, parametres[rang]);
+            }
+            try (ResultSet resultat = requete.executeQuery()) {
+                resultat.next();
+                return resultat.getLong(1);
+            }
         }
     }
 }
