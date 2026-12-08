@@ -49,7 +49,7 @@ Source : ABO-02 (canal) ; ADR-0022. Statut : [EXIGENCE].
 
 ### Requirement: NOT-05 Contenu minimal affiché
 Le client desktop NE DOIT PAS (MUST NOT) afficher dans une notification autre chose que le titre, la gravité et le nombre de projets concernés.
-Source : interprétation du changement archivé `notifier-sur-le-poste` (écran verrouillé), non validée par le porteur ; ACC-04. Statut : [EXIGENCE] au titre de la règle du sprint 6 (changement archivé, test `NOT-05-S1`), la source restant à faire valider.
+Source : interprétation du changement archivé `notifier-sur-le-poste` (écran verrouillé), validée par le porteur du projet [DÉCISION — 2026-12-08] ; ACC-04. Statut : [EXIGENCE] (changement archivé, test `NOT-05-S1`).
 
 #### Scenario: NOT-05-S1 Alerte sur trois projets
 - **WHEN** une notification est affichée pour une alerte touchant trois projets
