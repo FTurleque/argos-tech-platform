@@ -12,14 +12,14 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 ## 2. Actualités
 
 - [ ] 2.1 Faits de source des actualités dans « Actualités » (et non dans « Ma veille »), total exact, matrice d'isolation ; la lecture `GET /api/v1/me/actualites` est livrée par `regrouper-navigation-et-actualites` — couvre PRF-12, PRF-11-S3 — vérification : tests Quarkus, matrice d'isolation
-- [ ] 2.2 Décor propre à la nature — couvre AFF-06-S1 (question Q-11 de la proposition) — vérification : tests de l'IHM
+- [ ] 2.2 Intertitre de la nature, sans décor propre dans « Actualités » (décision du porteur du 2026-12-08, question Q-11 de la proposition ; le scénario AFF-06-S1 s'aligne sur cette décision) — couvre AFF-06-S1 — vérification : tests de l'IHM
 - [ ] 2.3 Fiches et diagrammes — vérification : `node scripts/verifier-docs.mjs`
 
 ## 3. Thèmes et priorité
 
 - [ ] 3.1 Migration et thème d'une source — couvre WEB-08 — vérification : tests Quarkus, matrices de rôles et d'isolation
 - [ ] 3.2 Thème d'une source servi par `GET /api/v1/me/actualites` et ses totaux par thème, paramètre `ordre` de « Ma veille » — couvre PRF-13, PRF-14-S1, -S2 — vérification : tests Quarkus
-- [ ] 3.3 Préférence de présentation de « Ma veille » (question Q-10), rangement des sources ; le menu des thèmes d'« Actualités » est livré par `regrouper-navigation-et-actualites` — couvre PRF-13-S1, PRF-14-S3 — vérification : vitest et E2E web puis desktop
+- [ ] 3.3 Préférence de présentation de « Ma veille » (question Q-10 : valeurs `DATE` par défaut et `PRIORITE`), rangement des sources ; le menu des thèmes d'« Actualités » est livré par `regrouper-navigation-et-actualites` — couvre PRF-13-S1, PRF-14-S3 — vérification : vitest et E2E web puis desktop
 - [ ] 3.4 Mesure de performance — couvre PRF-07 — vérification : campagne consignée
 - [ ] 3.5 Fiches, arc42 et diagrammes — vérification : `node scripts/verifier-docs.mjs`
 

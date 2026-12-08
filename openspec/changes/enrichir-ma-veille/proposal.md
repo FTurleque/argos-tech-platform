@@ -10,7 +10,7 @@
 - Au choix de l'utilisateur, un résumé en français produit par l'IA s'ajoute aux faits.
 - Les actualités des sources web suivies paraissent dans la page « Actualités », séparée de « Ma veille » depuis la décision du porteur du 2026-12-07 (changement [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md)).
 - L'utilisateur range chaque source web suivie dans un thème qu'il nomme.
-- « Actualités » se présente en pages par thème avec un menu (PRF-13) ; « Ma veille » peut aussi se présenter mêlée par priorité, page après page (PRF-14, question Q-10).
+- « Actualités » se présente en pages par thème avec un menu (PRF-13) ; « Ma veille » peut aussi se présenter mêlée par priorité, page après page (PRF-14, question Q-10 répondue : ordre par date par défaut, priorité en option).
 - La mise en page `gazette` adopte une composition de journal ; le bandeau d'avis de recherche reste réservé aux failles.
 - Les valeurs ajoutées à l'API le sont en champs et paramètres nouveaux : **aucune rupture de contrat**. Un client desktop déjà publié ne reçoit aucune actualité dans « Ma veille ».
 
@@ -94,6 +94,6 @@ complète — données nouvelles, composition de la veille modifiée et mesure d
 | Q-7 | Quelle borne pour les intervalles et les versions corrigées d'un paquet ? | répondue le 2026-12-04 : les 10 derniers, les autres comptés [DÉCISION] | porteur |
 | Q-8 | Une action pour un avis dont aucun projet visible n'utilise un paquet ? | répondue le 2026-12-04 : aucune [DÉCISION] | porteur |
 | Q-9 | Comment tirer le texte d'un avis Markdown sans altérer de fait ? | répondue le 2026-12-04 : analyseur CommonMark (`commonmark`, BSD-2-Clause), le HTML reste écrit tel quel [DÉCISION] | porteur |
-| Q-10 | La préférence `presentation` valait `THEMES` (défaut) ou `PRIORITE` ; les thèmes relevant d'« Actualités », quelles valeurs et quel défaut pour la présentation de « Ma veille » (ordre par date, PRF-09, ou par priorité, PRF-14) ? | non | porteur |
-| Q-11 | AFF-06 : la page « Actualités » est une liste de cartes, hors des quatre mises en page de « Ma veille » ; l'actualité y porte-t-elle un décor propre ou seulement l'intertitre de sa nature ? | non | porteur |
-| Q-12 | AFF-07 : le « sommaire par thème » de la gazette porte-t-il sur les rubriques des profils de « Ma veille » ou sur les thèmes relevant d'« Actualités » ? | non | porteur |
+| Q-10 | La préférence `presentation` valait `THEMES` (défaut) ou `PRIORITE` ; les thèmes relevant d'« Actualités », quelles valeurs et quel défaut pour la présentation de « Ma veille » (ordre par date, PRF-09, ou par priorité, PRF-14) ? | répondue le 2026-12-08 : valeurs `DATE` (défaut, PRF-09) et `PRIORITE` (PRF-14) | porteur |
+| Q-11 | AFF-06 : la page « Actualités » est une liste de cartes, hors des quatre mises en page de « Ma veille » ; l'actualité y porte-t-elle un décor propre ou seulement l'intertitre de sa nature ? | répondue le 2026-12-08 : l'intertitre de la nature seul, sans décor propre | porteur |
+| Q-12 | AFF-07 : le « sommaire par thème » de la gazette porte-t-il sur les rubriques des profils de « Ma veille » ou sur les thèmes relevant d'« Actualités » ? | répondue le 2026-12-08 : les rubriques des profils de « Ma veille » ; « Actualités » a son propre menu de thèmes | porteur |

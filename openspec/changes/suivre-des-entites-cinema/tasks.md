@@ -19,7 +19,7 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-0
 ## 2. Profil culture
 
 - [ ] 2.1 Manifeste `catalog/profils/culture.json` : rubriques `actualites`, `sorties`, `disponibilites` — couvre PRF-16 — vérification : `ValidateurManifeste` accepte le manifeste
-- [ ] 2.2 Rubriques du profil dans « Actualités », thème « Cinéma et séries » (question Q-3), attribution TMDB et JustWatch — couvre PRF-16-S1 à S4 — vérification : `ActualitesParThemeTest` étendu et test de la vue passent
+- [ ] 2.2 Rubriques du profil dans « Actualités », thème « Cinéma et séries », en trois sections (question Q-3, décision du porteur du 2026-12-08), attribution TMDB et JustWatch — couvre PRF-16-S1 à S4 — vérification : `ActualitesParThemeTest` étendu et test de la vue passent
 - [ ] 2.3 Activation du profil `culture` au premier suivi d'une entité — couvre ENT-03-S1 — vérification : `EntitesResourceTest` passe
 
 ## 3. Connecteur TMDB
