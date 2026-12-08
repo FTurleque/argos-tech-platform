@@ -8,7 +8,7 @@
 
 - Chaque élément de « Ma veille » porte les faits de sa source : extrait, paquets et versions touchés, version corrigée et geste à faire pour un avis.
 - Au choix de l'utilisateur, un résumé en français produit par l'IA s'ajoute aux faits.
-- Les actualités des sources web suivies paraissent dans la page « Actualités », séparée de « Ma veille » depuis la décision du porteur du 2026-12-07 (changement [`regrouper-navigation-et-actualites`](/openspec/changes/regrouper-navigation-et-actualites/proposal.md)).
+- Les actualités des sources web suivies paraissent dans la page « Actualités », séparée de « Ma veille » depuis la décision du porteur du 2026-12-07 (changement [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md)).
 - L'utilisateur range chaque source web suivie dans un thème qu'il nomme.
 - « Actualités » se présente en pages par thème avec un menu (PRF-13) ; « Ma veille » peut aussi se présenter mêlée par priorité, page après page (PRF-14, question Q-10).
 - La mise en page `gazette` adopte une composition de journal ; le bandeau d'avis de recherche reste réservé aux failles.

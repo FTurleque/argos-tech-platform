@@ -5,7 +5,7 @@
 | Préfixe d'exigences | `APR` |
 | Spec de référence | [`a-propos-aide`](/openspec/specs/a-propos-aide/spec.md) |
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (APR-01, APR-02) |
-| Changement en cours | [`regrouper-navigation-et-actualites`](/openspec/changes/regrouper-navigation-et-actualites/proposal.md) (delta APR-02 : une rubrique par page de la navigation et de ses sous-menus, avec le menu qui y mène, et la répartition « Ma veille » / « Actualités » ; [PROPOSITION], non archivé) |
+| Changement archivé du 2026-12-08 | [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md) (APR-02 modifiée : une rubrique par page de la navigation et de ses sous-menus, avec le menu qui y mène, et la répartition « Ma veille » / « Actualités ») |
 | Statut de la capacité | **livrée**, implémentée dans `argos-ui` et `argos-desktop` |
 | Composants (arc42 §5) | IHM `argos-ui` (couche contenu et vues), `argos-desktop` (version du client) |
 
@@ -45,7 +45,7 @@ La page s'ouvre par son menu ; elle n'exige pas de session.
 
 ## Contenu du guide
 
-[EXISTANT — `argos-ui/src/contenu/guide.ts`, `argos-ui/tests/vues/a-propos-desktop.spec.ts` ; changement [`regrouper-navigation-et-actualites`](/openspec/changes/regrouper-navigation-et-actualites/proposal.md), non archivé, qui porte AFF-10, PRF-20 et PRF-21] Le guide compte 11 rubriques, dans l'ordre de la barre de navigation (AFF-10). Chacune indique le sous-menu qui la contient et, pour une entrée réservée, qu'elle l'est.
+[EXISTANT — `argos-ui/src/contenu/guide.ts`, `argos-ui/tests/vues/a-propos-desktop.spec.ts` ; changement [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md), archivé le 2026-12-08, qui porte AFF-10, PRF-20 et PRF-21] Le guide compte 11 rubriques, dans l'ordre de la barre de navigation (AFF-10). Chacune indique le sous-menu qui la contient et, pour une entrée réservée, qu'elle l'est.
 
 | Rubrique | Position dans la navigation | Réserve |
 |---|---|---|
@@ -100,4 +100,4 @@ Non applicable — aucune question ouverte dans les sources de la capacité.
 | Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
 | APR-01 | APR-01-S1 à -S3 | `revoir-navigation-et-veille`, D3, D4 | 3.1, 3.2 | `argos-ui/tests/vues/a-propos.spec.ts`, `a-propos-desktop.spec.ts` ; `argos-desktop/test/main.test.js` (version du client) ; E2E `e2e/tests/connexion.spec.ts` (APR-01-S1) et `accessibilite-ecrans.spec.ts` |
-| APR-02 | APR-02-S1, -S2 | `revoir-navigation-et-veille`, D5 ; [`regrouper-navigation-et-actualites`](/openspec/changes/regrouper-navigation-et-actualites/design.md) D4 (risque : article cherché dans « Ma veille ») | 3.3 | `argos-ui/tests/vues/a-propos-desktop.spec.ts` (une rubrique par entrée de navigation et de sous-menu, guide lisible serveur injoignable ; aucun test ne contrôle le texte de la répartition « Ma veille » et « Actualités ») |
+| APR-02 | APR-02-S1, -S2 | `revoir-navigation-et-veille`, D5 ; [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/design.md) D4 (risque : article cherché dans « Ma veille ») | 3.3 | `argos-ui/tests/vues/a-propos-desktop.spec.ts` (une rubrique par entrée de navigation et de sous-menu, guide lisible serveur injoignable ; aucun test ne contrôle le texte de la répartition « Ma veille » et « Actualités ») |
