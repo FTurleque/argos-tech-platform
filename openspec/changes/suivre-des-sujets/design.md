@@ -73,6 +73,9 @@ flowchart LR
 
 Le module `catalog` reste sans dépendance vers `workspace`. Les dépendances utilisées existent déjà dans la table de `ModuleBoundariesTest` : `api → catalog`, `api → releaseradar` et `releaseradar → catalog` (lecture des produits du catalogue) ; aucune arête nouvelle.
 
+- [DÉCISION] `workspace` ne dépend pas de `catalog` (`ModuleBoundariesTest` : `workspace` n'a aucune dépendance et `catalog → workspace` existe) : `SubscriptionService` vérifie un filtre `SUJET` par le port `workspace.subscription.SujetsConnus`, que la couche `api` implémente avec `CatalogueSujets` (`SujetsConnusDuCatalogue`) ; aucune arête nouvelle, et `workspace.subscription` reste isolé (`SubscriptionIsolationTest`).
+- [DÉCISION] Les produits des fiches rejoignent la synchronisation quotidienne dans `RadarProjets.actualiser` (module `impact`, dépendances `catalog` et `releaseradar` existantes) ; `releaseradar` n'a pas besoin de lire `catalog`.
+
 ## Modèle de domaine et invariants
 
 **DC-3 — Type : UML, diagramme de classes. Question : que contient une fiche de sujet et comment se rattache-t-elle à un abonnement ? Statut : cible. Exigences : SUJ-01, ABO-10.**
@@ -179,7 +182,7 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 
 - Fiches : fichiers `argos-server/src/main/resources/catalog/sujets/*.json`, sans table.
 - Migration Flyway : table `sujet_statistique (sujet text PRIMARY KEY, elements_30j integer NOT NULL, comptes integer NOT NULL, calcule_le timestamptz NOT NULL)`, lisible par `argos_app`, écrite par la seule fonction de recalcul.
-- Index d'unicité partiel sur `subscription (owner_user_id, (filters->0->>'value'))` pour les abonnements `PERSONAL` à filtre unique `SUJET` (INV-2), ou contrôle applicatif sous verrou si l'index s'avère inadapté — à trancher à l'implémentation, test de concurrence à l'appui.
+- [DÉCISION] Unicité d'un abonnement personnel à filtre unique `SUJET` (INV-2) : contrôle applicatif sous verrou consultatif de transaction (`pg_advisory_xact_lock` sur le couple compte et sujet) dans `SubscriptionService.suivreSujet` et `create`, sans index partiel : la migration V38 est réservée à la table de statistiques. Un suivi simultané attend le verrou puis lit l'abonnement créé par l'autre ; `create` refuse un doublon par un 400 `ABONNEMENT_INVALIDE`. Preuve : `UniciteSuiviSujetTest`.
 - Conservation : la statistique est un agrégat sans donnée personnelle ; elle est remplacée à chaque recalcul.
 
 ## Transactions, concurrence et idempotence
@@ -304,3 +307,5 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 ## Questions ouvertes
 
 - Q-1 et Q-2 de la proposition (identifiants endoflife.date, flux RSS officiels).
+- [QUESTION] Q-5 : un signal ne porte pas de rubrique de source ; `SignauxAbonnements` applique la règle de sélection d'une fiche à la source du signal comme rubrique. À confirmer avec le porteur quand les journaux de changements et blogs multi-produits (sources partagées) seront collectés : rubrique propre à chaque publication.
+- [QUESTION] Q-6 : le libellé du motif d'un abonnement (`motifs`, type `ABONNEMENT`) énumère ses filtres autres que `SUJET`, sous la forme `TYPE=valeur` ; le porteur n'a pas défini d'autre libellé.

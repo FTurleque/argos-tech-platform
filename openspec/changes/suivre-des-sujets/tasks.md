@@ -11,15 +11,15 @@
 
 - [x] 2.1 Dix fiches Développement aux identifiants du catalogue : `openjdk` (support par distribution), `java` (propositions JEP), `python`, `node-js`, `kotlin`, `spring-boot`, `quarkus`, `vue-js`, `postgresql`, `docker` ; sources candidates de la réserve — décisions D-2 et D-7 — vérification : Argos démarre avec les dix sujets
 - [ ] 2.2 Qualifier la source de chaque fiche : identifiants endoflife.date, mode de collecte (flux, page surveillée, API), conditions de réutilisation, quelques correspondances réelles (questions Q-1, Q-2) ; statut reporté dans la réserve — vérification : première synchronisation sans produit `EN_ERREUR` — avancement : identifiants endoflife.date vérifiés contre l'API, mode de collecte constaté et statut reportés dans la réserve ; reste les conditions de réutilisation (Q-2), Q-1, Q-3 et Q-4, et la première synchronisation (tâche 2.3)
-- [ ] 2.3 Synchronisation quotidienne étendue aux produits des fiches (`CyclesDeVie.synchroniser`) — couvre PRF-15-S3 — vérification : état de fraîcheur des produits des sujets restitué
-- [ ] 2.4 `CalendrierSorties.echeancesProduits(produits, depuis, jusqua)` et son implémentation dans `CalendrierEndoflife`, sans référentiel d'espace — couvre PRF-15 — vérification : test unitaire du calendrier passe
+- [x] 2.3 Synchronisation quotidienne étendue aux produits des fiches (`CyclesDeVie.synchroniser`) — couvre PRF-15-S3 — vérification : état de fraîcheur des produits des sujets restitué — preuve : `SynchronisationProduitsDesSujetsTest` (produit d'une fiche synchronisé sans référentiel d'espace, échec : échéances conservées et état `EN_ERREUR` restitué par `CyclesDeVie.etats`), `RadarProjetsEnErreurTest` (union des produits des référentiels et des fiches) ; la première synchronisation réelle contre endoflife.date n'est pas exécutée (tâche 2.2)
+- [x] 2.4 `CalendrierSorties.echeancesProduits(produits, depuis, jusqua)` et son implémentation dans `CalendrierEndoflife`, sans référentiel d'espace — couvre PRF-15 — vérification : test unitaire du calendrier passe — preuve : `CalendrierCyclesDeVieTest` (échéances `EcheanceProduit` nommant leur produit ; les chemins par référentiel d'espace sont inchangés)
 
 ## 3. Abonnements
 
-- [ ] 3.1 Filtre `SUJET` accepté par `SubscriptionService` pour un sujet connu, refus 400 sinon — couvre ABO-10-S2 — vérification : `SubscriptionTest` passe
-- [ ] 3.2 `SignauxAbonnements` : dépliage de `SUJET` en technologies, paquets et sources de la fiche courante ; sujet absent sans effet — couvre ABO-10-S1, S3, S4, SUJ-08 — vérification : `VeilleAbonnementsPersonnelsTest` passe
-- [ ] 3.3 Unicité d'un abonnement personnel par sujet et par compte (index partiel ou contrôle sous verrou, conception « Persistance ») — couvre INV-2, SUJ-03-S2 — vérification : test de concurrence passe
-- [ ] 3.4 Regroupement des éléments par identifiant avec leurs motifs dans `SignauxAbonnements` et « Ma veille » ; champ `motifs` des réponses — couvre SUJ-10 — vérification : `VeilleProfilsTest` et `VeilleAbonnementsPersonnelsTest` passent
+- [x] 3.1 Filtre `SUJET` accepté par `SubscriptionService` pour un sujet connu, refus 400 sinon — couvre ABO-10-S2 — vérification : `SubscriptionTest` passe — preuve : `SubscriptionTest`, `SubscriptionServiceTest` (port `SujetsConnus`, implémenté par `api.SujetsConnusDuCatalogue` : aucune arête de module nouvelle)
+- [x] 3.2 `SignauxAbonnements` : dépliage de `SUJET` en technologies, paquets et sources de la fiche courante ; sujet absent sans effet — couvre ABO-10-S1, S3, S4, SUJ-08 — vérification : `VeilleAbonnementsPersonnelsTest` passe — preuve : `VeilleAbonnementsPersonnelsTest` (fiche courante, équivalence avec `TECHNOLOGY`, sujet retiré, règle de sélection sur fiches de test injectées) ; le volet calendrier d'ABO-10-S1 relève de 6.1
+- [x] 3.3 Unicité d'un abonnement personnel par sujet et par compte (index partiel ou contrôle sous verrou, conception « Persistance ») — couvre INV-2, SUJ-03-S2 — vérification : test de concurrence passe — preuve : `UniciteSuiviSujetTest` ; contrôle applicatif sous verrou consultatif de transaction (`SubscriptionService.suivreSujet`, `create`), sans migration
+- [x] 3.4 Regroupement des éléments par identifiant avec leurs motifs dans `SignauxAbonnements` et « Ma veille » ; champ `motifs` des réponses — couvre SUJ-10 — vérification : `VeilleProfilsTest` et `VeilleAbonnementsPersonnelsTest` passent — preuve : `VeilleProfilsTest`, `VeilleAbonnementsPersonnelsTest` ; champ `motifs` ajouté (le champ `abonnements` est conservé), `openapi.json` régénéré, `ContratClientIhmTest` et `npm --prefix argos-ui test` passent
 
 ## 4. API
 
@@ -72,7 +72,7 @@
 | SUJ-02 | SUJ-02-S4 | Contrats d'interface | 4.1, 7.2 | `SujetsResourceTest` | à écrire |
 | SUJ-02 | SUJ-02-S5 | Composants | 7.3 | `decouvrir.spec.ts` | à écrire |
 | SUJ-03 | SUJ-03-S1 | Traitements / DC-2 | 4.2, 7.4 | `SujetsResourceTest` ; E2E | à écrire |
-| SUJ-03 | SUJ-03-S2 | Transactions | 3.3, 4.2 | test de concurrence | à écrire |
+| SUJ-03 | SUJ-03-S2 | Transactions | 3.3, 4.2 | test de concurrence | passé (2026-12-08) pour l'unicité ; le 200 de `POST /api/v1/sujets/{id}/suivi` reste à écrire (4.2) |
 | SUJ-03 | SUJ-03-S3 | Contrats d'interface | 4.2 | `SujetsResourceTest` | à écrire |
 | SUJ-04 | SUJ-04-S1 | Traitements / DC-2 | 4.2, 7.4 | `SujetsResourceTest` ; E2E | à écrire |
 | SUJ-04 | SUJ-04-S2 | Transactions | 4.2 | `SujetsResourceTest` | à écrire |
@@ -80,22 +80,22 @@
 | SUJ-06 | SUJ-06-S1 | Persistance ; D4 | 5.1, 5.2 | `StatistiquesSujetsTest` | à écrire |
 | SUJ-06 | SUJ-06-S2 | Sécurité et isolation ; D4 | 5.1 | `StatistiquesSujetsTest` | à écrire |
 | SUJ-07 | SUJ-07-S1 | Sécurité et isolation | 1.3, 7.4 | E2E | à écrire |
-| SUJ-08 | SUJ-08-S1 | Gestion des erreurs | 3.2 | `SujetsResourceTest` | à écrire |
-| ABO-10 | ABO-10-S1 | D2 / DC-1 | 3.2 | `VeilleAbonnementsPersonnelsTest` | à écrire |
-| ABO-10 | ABO-10-S2 | Contrats d'interface | 3.1 | `SubscriptionTest` | à écrire |
-| ABO-10 | ABO-10-S3 | D2 | 3.2 | `VeilleAbonnementsPersonnelsTest` | à écrire |
-| ABO-10 | ABO-10-S4 | Gestion des erreurs | 3.2 | `VeilleAbonnementsPersonnelsTest` | à écrire |
-| PRF-15 | PRF-15-S1 | D3 / DC-1 | 2.4, 6.1 | `VeilleProfilsTest` | à écrire |
+| SUJ-08 | SUJ-08-S1 | Gestion des erreurs | 3.2 | `SujetsResourceTest` | partiel : aucun élément tiré d'un sujet retiré, passé (2026-12-08) ; abonnement listé comme « sujet retiré » à écrire |
+| ABO-10 | ABO-10-S1 | D2 / DC-1 | 3.2 | `VeilleAbonnementsPersonnelsTest` | partiel : fiche courante pour les signaux, passé (2026-12-08) ; versions et fins de support du produit ajouté, à écrire (6.1) |
+| ABO-10 | ABO-10-S2 | Contrats d'interface | 3.1 | `SubscriptionTest` | passé (2026-12-08) |
+| ABO-10 | ABO-10-S3 | D2 | 3.2 | `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
+| ABO-10 | ABO-10-S4 | Gestion des erreurs | 3.2 | `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
+| PRF-15 | PRF-15-S1 | D3 / DC-1 | 2.4, 6.1 | `VeilleProfilsTest` | partiel : `echeancesProduits` (2.4) passé (2026-12-08) ; restitution dans « Ma veille » à écrire (6.1) |
 | PRF-15 | PRF-15-S2 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
-| PRF-15 | PRF-15-S3 | Gestion des erreurs | 2.3 | `VeilleProfilsTest` | à écrire |
+| PRF-15 | PRF-15-S3 | Gestion des erreurs | 2.3 | `VeilleProfilsTest` | partiel : synchronisation, échéances conservées et état de fraîcheur passés (2026-12-08) ; restitution dans « Ma veille » à écrire (6.1) |
 | PRF-15 | PRF-15-S4 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
 | SUJ-09 | SUJ-09-S1 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S2 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S3 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S4 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S5 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
-| SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsTest` | à écrire |
-| SUJ-11 | SUJ-11-S1 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
+| SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsTest` | passé (2026-12-08) |
+| SUJ-11 | SUJ-11-S1 | D3 | 6.1 | `VeilleProfilsTest` | partiel : échéances nommant leur produit (2.4), passé (2026-12-08) ; restitution dans « Ma veille » à écrire (6.1) |
 
 ## Workflow follow-up
 
