@@ -181,7 +181,7 @@ Voir `proposal.md`, « Écarts constatés ».
 
 ## Complément de la règle d'action
 
-L'action de PRF-11 est rédigée par `impact.ActionMiseAJour`. Tant qu'un avis modifié attend sa recorrélation, la consigne suit l'impact enregistré, de sorte qu'elle reste cohérente avec le niveau affiché ; l'exigence de PRF-11 n'est pas modifiée [DÉCISION — porteur du projet, 2026-12-05 ; Q-1 de [`ranger-regles-dans-modules-metier`](/openspec/changes/ranger-regles-dans-modules-metier/proposal.md)].
+L'action de PRF-11 est rédigée par `impact.ActionMiseAJour`. Tant qu'un avis modifié attend sa recorrélation, la consigne suit l'impact enregistré, de sorte qu'elle reste cohérente avec le niveau affiché ; l'exigence de PRF-11 n'est pas modifiée [DÉCISION — porteur du projet, 2026-12-05 ; Q-1 de [`ranger-regles-dans-modules-metier`](/openspec/changes/archive/2026-12-09-ranger-regles-dans-modules-metier/proposal.md)].
 
 ## Questions ouvertes
 
