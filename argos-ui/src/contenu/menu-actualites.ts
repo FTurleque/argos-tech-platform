@@ -18,8 +18,8 @@ export async function rafraichirThemesActualites(): Promise<void> {
   try {
     const themes = await lireThemesActualites()
     if (estLaDerniere()) etatThemesActualites.themes = themes
-  } catch (echec) {
-    if (!(echec instanceof ApiError)) throw echec
+  } catch (error_) {
+    if (!(error_ instanceof ApiError)) throw error_
   }
 }
 

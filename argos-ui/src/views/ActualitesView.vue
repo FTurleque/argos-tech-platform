@@ -54,10 +54,10 @@ async function charger(numero: number): Promise<boolean> {
     const page = await lirePage(numero, controleur.signal)
     if (controleur.signal.aborted) return false
     lue.value = page
-  } catch (echec) {
+  } catch (error_) {
     if (controleur.signal.aborted) return false
     lue.value = null
-    erreur.value = message(echec)
+    erreur.value = message(error_)
   }
   chargement.value = false
   return true
@@ -95,7 +95,7 @@ function jour(iso: string | null): string {
   <section class="card" aria-labelledby="titre-actualites">
     <h1 id="titre-actualites" ref="titre" tabindex="-1">{{ titrePage }}</h1>
     <p v-if="lue && lue.total > 0" class="muted" data-champ="synthese-actualites">{{ synthese }}</p>
-    <p v-if="chargement" class="muted" role="status" data-champ="chargement">Chargement des actualités…</p>
+    <output v-if="chargement" class="muted" data-champ="chargement">Chargement des actualités…</output>
     <p v-if="erreur" class="status status-down" role="alert">
       {{ erreur }}
       <button type="button" class="secondary" @click="allerPage(pageDemandee)">Réessayer</button>

@@ -64,7 +64,7 @@ export async function ouvrirParLaNavigation(page: Page | Locator, sousMenu: stri
 }
 
 /** Nom accessible de chaque entrée de premier niveau de la navigation principale, dans l'ordre (AFF-10). */
-export async function entreesDeNavigation(page: Page): Promise<string[]> {
+export function entreesDeNavigation(page: Page): Promise<string[]> {
   const navigation = page.getByRole('navigation', { name: 'Navigation principale' })
   return navigation.locator('> a, .sous-menu-bouton').evaluateAll((entrees) =>
     entrees.map((entree) => entree.getAttribute('aria-label') ?? (entree.textContent ?? '').replace('▾', '').replace(/\s+/g, ' ').trim()),
