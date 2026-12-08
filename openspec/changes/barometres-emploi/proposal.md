@@ -11,9 +11,9 @@ Le catalogue étendu fourni par le porteur du projet le 2026-11-29 propose, pour
 - Des vignettes « Suivre le marché » dans la page « Découvrir » : on choisit un métier et un territoire de France (France entière, région, département).
 - Suivre un baromètre crée un abonnement personnel au nouveau filtre `BAROMETRE`.
 - Un connecteur vers l'API Marché du travail de France Travail : sept indicateurs par métier et territoire, collectés une fois par couple suivi.
-- « Ma veille » restitue chaque nouvelle publication avec la période précédente comparable, la période, le territoire et la source.
+- La page « Actualités » restitue, dans le thème « Emploi », chaque nouvelle publication avec la période précédente comparable, la période, le territoire et la source (EMP-05, PRF-21).
 - Le nombre de personnes qui suivent un baromètre s'affiche à partir de 5.
-- Les éléments du profil `emploi` restent dans « Ma veille » : ni courriel, ni digest, ni notification du poste.
+- Les éléments du profil `emploi` restent dans l'application, dans « Actualités » : ni courriel, ni digest, ni notification du poste (EMP-08).
 
 ## Capabilities — Capacités
 
@@ -69,8 +69,8 @@ Le catalogue étendu fourni par le porteur du projet le 2026-11-29 propose, pour
 
 ## Impact
 
-- **Composants** (noms de arc42 §5) : Vue.js 3 SPA (vignettes et choix du baromètre) ; Quarkus Backend : `ingestion` (connecteur Marché du travail), nouveau module `emploi` (référentiel ROME, indicateurs), `catalog` (manifeste du profil), `workspace` (filtre `BAROMETRE`), `api` (recherche de métiers, suivi, « Ma veille »), `alerting` (exclusion du profil des digests).
-- **Contrats d'interface** : recherche de métiers ; suivi et fin de suivi d'un baromètre ; filtre `BAROMETRE` accepté par `POST /api/v1/subscriptions`.
+- **Composants** (noms de arc42 §5) : Vue.js 3 SPA (vignettes et choix du baromètre) ; Quarkus Backend : `ingestion` (connecteur Marché du travail), nouveau module `emploi` (référentiel ROME, indicateurs), `catalog` (manifeste du profil), `workspace` (filtre `BAROMETRE`), `api` (recherche de métiers, suivi, lecture d'« Actualités »), `alerting` (exclusion du profil des digests).
+- **Contrats d'interface** : recherche de métiers ; suivi et fin de suivi d'un baromètre ; filtre `BAROMETRE` accepté par `POST /api/v1/subscriptions` ; publications restituées par `GET /api/v1/me/actualites` (changement `regrouper-navigation-et-actualites`), `GET /api/v1/me/veille` n'en reçoit aucune.
 - **Données et persistance** : tables du référentiel ROME et des indicateurs ; migration Flyway.
 - **Sécurité, confidentialité, droits** : abonnements `PERSONAL` ; aucun terme de suivi journalisé ; identifiants de l'API en secret de configuration ; aucune donnée personnelle de demandeur d'emploi.
 - **Exploitation et observabilité** : santé du connecteur dans l'état des sources ; fraîcheur des indicateurs.

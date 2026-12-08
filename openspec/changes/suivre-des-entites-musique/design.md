@@ -95,7 +95,7 @@ flowchart TD
 
 - Restitution : `EvenementsEntites` filtre par les options (parutions, rééditions, formats, participations) puis le socle regroupe par élément avec ses motifs.
 - Label : les parutions retenues sont celles dont une édition porte le MBID du label suivi ; une relation de sous-label datée n'est suivie que si elle couvre la date de l'édition (ENT-16).
-- Première collecte d'une entité : les parutions existantes sont enregistrées sans être restituées, pour ne pas inonder la veille d'un nouvel abonné.
+- Première collecte d'une entité : les parutions existantes sont enregistrées sans être restituées, pour ne pas inonder « Actualités » d'un nouvel abonné.
 
 ## États et transitions
 
@@ -108,7 +108,7 @@ Non applicable — les événements de parution n'ont pas de report ; une date c
 | `GET /api/v1/entites` | inchangée ; restitue aussi `mb-artiste` et `mb-label` | item enrichi de `pays`, `annees`, `desambiguisation` | inchangées |
 | `POST /api/v1/entites/{id}/suivi` | `evenements` parmi `parutions`, `reeditions`, `participations` ; `formats` parmi `vinyle`, `cd`, `cassette`, `numerique` | inchangée | 400 option inconnue pour le type |
 
-Les éléments de « Ma veille » portent `attribution: MusicBrainz` et, pour une édition, `format` et `label`.
+Les éléments d'« Actualités » (`GET /api/v1/me/actualites`) portent `attribution: MusicBrainz` et, pour une édition, `format` et `label`.
 
 ## Persistance et intégrité
 
@@ -176,7 +176,7 @@ Le débit de MusicBrainz est fixé par adresse IP : une seule file pour l'instan
 | ENT-15-S1 | intégration | `CollecteMusiqueTest` | à écrire |
 | ENT-16-S1 | intégration | `CollecteMusiqueTest` | à écrire |
 | ENT-17-S1, S2 | unitaire | `ClientMusicBrainzTest` (horloge simulée, 503 simulé) | à écrire |
-| ENT-18-S1 | intégration | `VeilleProfilsTest` | à écrire |
+| ENT-18-S1 | intégration, composant | `ActualitesParThemeTest` étendu et test de la vue « Actualités » | à écrire |
 
 ## Documentation durable impactée
 

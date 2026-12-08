@@ -146,6 +146,14 @@ public class JeuRecherche {
 
     /** Actualité reçue par une source (périmètre de la source), citée par elle. */
     public UUID actualite(UUID source, String titre, String texte, String lien, Instant publieLe) {
+        return actualiteDEmpreinte(source, null, titre, texte, lien, publieLe);
+    }
+
+    /**
+     * Actualité d'empreinte donnée : deux sources qui reçoivent le même article (même empreinte) en créent chacune une
+     * ligne, restituée une seule fois. Sans empreinte (nulle), chaque article a la sienne.
+     */
+    public UUID actualiteDEmpreinte(UUID source, String empreinte, String titre, String texte, String lien, Instant publieLe) {
         UUID id = UUID.randomUUID();
         transaction(connexion -> {
             try (PreparedStatement requete = connexion.prepareStatement("""
@@ -154,7 +162,7 @@ public class JeuRecherche {
                     FROM source_web s WHERE s.id = ?
                     """)) {
                 requete.setObject(1, id);
-                requete.setString(2, id.toString());
+                requete.setString(2, empreinte == null ? id.toString() : empreinte);
                 requete.setString(3, titre);
                 requete.setString(4, lien);
                 requete.setString(5, texte);

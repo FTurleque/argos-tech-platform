@@ -28,8 +28,8 @@
 
 | Composant | Responsabilité dans ce changement | Ne doit pas | Statut |
 |---|---|---|---|
-| `API & Security` (veille) | joindre faits, actualités, thèmes et ordre demandé | écrire les tables d'autrui ; appeler le modèle dans la requête | modifié |
-| `signal` (web) | thème d'une source ; lecture paginée des actualités pour la veille | décider d'un impact | modifié |
+| `API & Security` (veille) | joindre les faits et l'ordre demandé à « Ma veille » ; lire les actualités par thème pour « Actualités » (`ActualitesResource`, livré par `regrouper-navigation-et-actualites`) | écrire les tables d'autrui ; appeler le modèle dans la requête ; mêler une actualité à « Ma veille » | modifié |
+| `signal` (web) | thème d'une source ; lecture paginée des actualités pour « Actualités » | décider d'un impact | modifié |
 | `ai` | produire et conserver les résumés en arrière-plan | recevoir une donnée `CONFIDENTIAL` ou `RESTRICTED` | modifié |
 | `workspace` | préférences de contenu et de présentation | accorder un droit | modifié |
 | `argos-ui`, couche contenu | construire les faits, le menu et les mentions | calculer un impact | modifié |
@@ -37,7 +37,7 @@
 
 ## Modèle de domaine et invariants
 
-- INV-1 : un élément paraît une fois dans la veille, et dans un seul thème.
+- INV-1 : un élément paraît dans « Ma veille » ou dans « Actualités », jamais dans les deux (PRF-21), et une fois, dans un seul thème d'« Actualités ».
 - INV-2 : le total d'un thème est le nombre d'éléments atteignables par ses pages ; le total par priorité est celui de PRF-10.
 - INV-3 : un résumé IA ne remplace jamais un fait.
 - INV-4 : une action sur un paquet n'existe que si un projet visible l'utilise et si la source donne une version corrigée pour tout ce qu'elle en déclare touché. Elle demande la mise à jour si la règle de corrélation établit qu'une version utilisée est touchée ; à défaut, la vérification de la version si cette règle ne peut pas conclure pour l'une d'elles ; aucune action si toutes les versions utilisées sont hors d'atteinte.
@@ -54,7 +54,7 @@ sequenceDiagram
     participant API as API veille
     participant BD as PostgreSQL
     participant IA as module ai
-    IHM->>API: GET /api/v1/me/veille (theme ou ordre, page)
+    IHM->>API: GET /api/v1/me/veille ou GET /api/v1/me/actualites (ordre ou theme, page)
     API->>BD: éléments de la page, faits, résumés déjà produits
     API-->>IHM: page, thèmes et totaux
     alt résumé demandé et absent
@@ -74,9 +74,10 @@ Non applicable — aucun cycle de vie nouveau : un résumé existe ou n'existe p
 
 | Élément | Valeur |
 |---|---|
-| `GET /api/v1/me/veille` | paramètres facultatifs `theme` et `ordre` (`date`, défaut ; `priorite`) ; réponse enrichie de `themes` et, par élément, `theme`, `faits`, `resume`, `mentionIa` |
-| Types d'élément | `ACTUALITE` s'ajoute à `AVIS_SECURITE` et `FICHE_REGLEMENTAIRE` |
-| `PUT /api/v1/preferences/veille` | `contenu` : `FAITS` (défaut) ou `FAITS_ET_RESUME` ; `presentation` : `THEMES` (défaut) ou `PRIORITE` |
+| `GET /api/v1/me/veille` | paramètre facultatif `ordre` (`date`, défaut ; `priorite`) ; réponse enrichie, par élément, de `faits`, `resume`, `mentionIa` |
+| `GET /api/v1/me/actualites` et `GET /api/v1/me/actualites/themes` | paramètre `theme` ; livrés par `regrouper-navigation-et-actualites` (PRF-20) ; `faits`, `resume` et `mentionIa` des actualités s'y ajoutent |
+| Types d'élément | `ACTUALITE` ne s'ajoute pas à `AVIS_SECURITE` et `FICHE_REGLEMENTAIRE` dans `GET /api/v1/me/veille` : une actualité relève d'« Actualités » (PRF-21) |
+| `PUT /api/v1/preferences/veille` | `contenu` : `FAITS` (défaut) ou `FAITS_ET_RESUME` ; `presentation` : valeurs et défaut à confirmer (question Q-10 de la proposition, `THEMES` n'ayant plus d'objet pour « Ma veille ») |
 | `PATCH /api/v1/veille-web/sources/{id}` | `theme` ; 400, 403, 404 selon WEB-08 |
 | Compatibilité | sans paramètre, ordre et pagination de PRF-09 ; champs ajoutés seulement |
 
@@ -109,11 +110,11 @@ Appels tracés par la passerelle (IAG-01) ; compteurs des résumés produits, re
 
 ## Performance et stratégie de mesure
 
-La cible est celle de PRF-07. Elle est mesurée de nouveau avec actualités, ordre par priorité et totaux par thème, sur le jeu de référence : l'ordre par gravité demande une lecture que la composition par date ne fait pas, et la politique RLS se paie par ligne lue.
+La cible est celle de PRF-07. Elle est mesurée de nouveau, sur le jeu de référence, pour « Ma veille » avec ordre par priorité et pour « Actualités » avec lecture par thème et totaux par thème : l'ordre par gravité demande une lecture que la composition par date ne fait pas, et la politique RLS se paie par ligne lue.
 
 ## Compatibilité, migration et retour arrière
 
-Migrations additives. Un retour à l'image précédente ignore les colonnes et la table ajoutées. Le client desktop publié embarque son IHM : il reçoit les actualités et les affiche sous le libellé de type brut jusqu'à sa mise à jour.
+Migrations additives. Un retour à l'image précédente ignore les colonnes et la table ajoutées. Le client desktop publié embarque son IHM : il ne reçoit aucune actualité dans `GET /api/v1/me/veille` et n'a pas la page « Actualités » avant sa mise à jour.
 
 ## Décisions, alternatives et compromis
 
@@ -129,7 +130,7 @@ Migrations additives. Un retour à l'image précédente ignore les colonnes et l
 ### D2 — Ordre par défaut de l'API inchangé
 
 - **Statut** : [PROPOSITION]
-- **Choix** : la présentation choisie est traduite par l'IHM en paramètres `theme` ou `ordre`.
+- **Choix** : la présentation choisie pour « Ma veille » est traduite par l'IHM en paramètre `ordre` ; le thème d'« Actualités » vient de l'adresse de la page (`?theme=`).
 - **Justification** : aucun client existant ne change de comportement.
 - **Alternatives écartées** : le serveur applique la préférence en silence — contrat implicite.
 - **Compromis** : l'IHM lit la préférence avant la page.
@@ -168,7 +169,7 @@ Voir `proposal.md`, « Écarts constatés ».
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
 | PRF-11 (hors PRF-11-S3) | intégration, IHM | `VeilleFaitsTest`, `FaitsSourceTest`, `ExtraitSourceTest`, tests d'`argos-ui` | réussie le 2026-12-04 (matrice de `tasks.md`) |
-| PRF-11-S3, PRF-12 à PRF-14 | intégration, IHM, E2E | tests Quarkus, vitest, `e2e/tests/veille.spec.ts` | à écrire |
+| PRF-11-S3, PRF-12 à PRF-14 | intégration, IHM, E2E | tests Quarkus, vitest, `e2e/tests/veille.spec.ts` (« Ma veille »), `e2e/tests/actualites.spec.ts` (« Actualités ») ; PRF-12-S2 et PRF-13-S2 déjà couverts par `ActualitesParThemeTest` (livré par `regrouper-navigation-et-actualites`) | à écrire |
 | WEB-08 | intégration, matrices de rôles et d'isolation | tests Quarkus | à écrire |
 | IAG-06 | intégration avec modèle simulé | tests Quarkus | à écrire |
 | AFF-06, AFF-07 | IHM, banc d'accessibilité | `mises-en-page.test.mjs`, `e2e/accessibilite/` | à écrire |

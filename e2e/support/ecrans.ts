@@ -52,9 +52,28 @@ export async function capture(page: Page, nom: string): Promise<void> {
   await page.screenshot({ path: `resultats/${nom}.jpg`, type: 'jpeg', quality: 60 })
 }
 
+/**
+ * Ouvre une page par la navigation principale (AFF-10) : une entrée de premier niveau se clique directement
+ * (`sousMenu` nul) ; une entrée d'un sous-menu (« Suivre », « Actualités », « Paramètres ») s'atteint par son bouton.
+ * Le sous-menu se referme au choix de l'entrée.
+ */
+export async function ouvrirParLaNavigation(page: Page | Locator, sousMenu: string | null, entree: string): Promise<void> {
+  const navigation = page.getByRole('navigation', { name: 'Navigation principale' })
+  if (sousMenu !== null) await navigation.getByRole('button', { name: sousMenu }).click()
+  await navigation.getByRole('link', { name: entree, exact: true }).click()
+}
+
+/** Nom accessible de chaque entrée de premier niveau de la navigation principale, dans l'ordre (AFF-10). */
+export async function entreesDeNavigation(page: Page): Promise<string[]> {
+  const navigation = page.getByRole('navigation', { name: 'Navigation principale' })
+  return navigation.locator('> a, .sous-menu-bouton').evaluateAll((entrees) =>
+    entrees.map((entree) => entree.getAttribute('aria-label') ?? (entree.textContent ?? '').replace('▾', '').replace(/\s+/g, ' ').trim()),
+  )
+}
+
 /** Choisit une mise en page dans `#/affichage` par la navigation et attend son enregistrement sur le serveur. */
 export async function choisirMiseEnPage(page: Page, utilisateur: string, id: string): Promise<void> {
-  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Mise en page' }).click()
+  await ouvrirParLaNavigation(page, 'Paramètres', 'Mise en page')
   const radio = page.getByRole('radiogroup', { name: 'Mises en page disponibles' }).getByRole('radio', { name: new RegExp(id, 'i') })
   await radio.click()
   await expect(radio).toHaveAttribute('aria-checked', 'true')

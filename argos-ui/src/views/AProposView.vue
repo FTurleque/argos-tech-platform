@@ -97,6 +97,7 @@ onMounted(() => {
     <p>{{ INTRODUCTION_GUIDE }}</p>
     <div v-for="rubrique in RUBRIQUES_GUIDE" :key="rubrique.adresse" data-rubrique-guide :data-adresse="rubrique.adresse">
       <h3>{{ rubrique.menu }}</h3>
+      <p v-if="rubrique.sousMenu" class="muted" data-sous-menu-guide>Menu « {{ rubrique.sousMenu }} »</p>
       <p v-if="rubrique.reserve" class="muted" data-reserve>{{ LIBELLES_RESERVE[rubrique.reserve] }}</p>
       <p v-for="paragraphe in rubrique.paragraphes" :key="paragraphe">{{ paragraphe }}</p>
     </div>

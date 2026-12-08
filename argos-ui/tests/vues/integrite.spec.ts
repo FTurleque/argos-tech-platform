@@ -28,13 +28,14 @@ function anomalieAuSecondControle(): TableApi {
   return { [`GET ${CHEMIN}`]: () => ({ corps: reponses.shift() ?? anomalie }) }
 }
 
-/** Liens de la navigation principale, pour le compte en session. */
+/** Liens du sous-menu des paramètres, pour le compte en session. */
 async function liens(adminPlateforme: boolean): Promise<string> {
   etatSession.compte = { ...COMPTE, adminPlateforme }
   const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })
   const wrapper = mount(App, { global: { plugins: [router], stubs: { RouterView: true } } })
   await flushPromises()
-  return wrapper.find('nav[aria-label="Navigation principale"]').text()
+  await wrapper.get('nav[aria-label="Navigation principale"] button[data-sous-menu="parametres"]').trigger('click')
+  return wrapper.get('[data-liste-sous-menu="parametres"]').text()
 }
 
 afterEach(() => {
@@ -73,7 +74,7 @@ describe('IntegriteImpactsView (COR-15)', () => {
     expect(wrapper.find('[data-tableau="integrite"]').exists()).toBe(false)
   })
 
-  test('la navigation ne propose l’écran qu’à l’administrateur plateforme', async () => {
+  test('AFF-10-S2 : l’écran n’est proposé, sous les paramètres, qu’à l’administrateur plateforme', async () => {
     simulerApi({})
     expect(await liens(true)).toContain('Intégrité')
     expect(await liens(false)).not.toContain('Intégrité')

@@ -153,8 +153,8 @@ Source : étude « Entités suivies » ; décision DE-6 du 2026-11-29. Statut : 
 - **THEN** le signalement est accepté et complète les exemples hors sujet de la règle de sélection du média (SUJ-09)
 
 ### Requirement: ENT-10 Collecte mutualisée et attribution des sources
-Le système DOIT (MUST) collecter une entité une seule fois pour toute l'instance, quel que soit le nombre de personnes qui la suivent, DOIT (MUST) afficher la mention et le logo de TMDB dans la page « Découvrir » et dans « Ma veille », et NE DOIT PAS (MUST NOT) charger d'image externe (affiche, photo de personne, logo de plateforme).
-Source : conditions de l'API TMDB ; D-6 de l'étude des vignettes ; CSP `img-src 'self' data:`. Statut : [PROPOSITION].
+Le système DOIT (MUST) collecter une entité une seule fois pour toute l'instance, quel que soit le nombre de personnes qui la suivent, DOIT (MUST) afficher la mention et le logo de TMDB dans la page « Découvrir » et dans « Actualités », et NE DOIT PAS (MUST NOT) charger d'image externe (affiche, photo de personne, logo de plateforme).
+Source : conditions de l'API TMDB ; D-6 de l'étude des vignettes ; CSP `img-src 'self' data:` ; PRF-21. Statut : [PROPOSITION].
 
 #### Scenario: ENT-10-S1 Deux abonnés
 - **GIVEN** `bea` et `paul` qui suivent le même film

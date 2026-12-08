@@ -12,13 +12,32 @@ import { erreurApi, monter, simulerApi, texte, textes } from './support'
 
 const ADMIN_PLATEFORME = { id: 'moi', nomAffiche: null, email: null, adminPlateforme: true, creeLe: '2026-01-01T00:00:00Z' }
 
-/** Entrées de la navigation principale : libellé (sans compteur) et adresse. */
-async function entreesDeNavigation(): Promise<{ menu: string; adresse: string }[]> {
+/**
+ * Pages de la navigation principale, sous-menus ouverts : libellé du guide, adresse et sous-menu qui la contient. Le
+ * menu « Actualités » mène à une seule page ; ses thèmes et « Gérer mes sujets » ne sont pas des pages de plus.
+ */
+async function pagesDeNavigation(): Promise<{ menu: string; adresse: string; sousMenu: string | null }[]> {
   const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })
   await router.push('/a-propos')
-  const wrapper = mount(App, { global: { plugins: [router], stubs: { RouterView: true } } })
+  const wrapper = mount(App, { global: { plugins: [router], stubs: { RouterView: true } }, attachTo: document.body })
   await flushPromises()
-  return wrapper.findAll('nav.nav a').map((lien) => ({ menu: lien.text(), adresse: lien.attributes('href') ?? '' }))
+  const pages: { menu: string; adresse: string; sousMenu: string | null }[] = []
+  for (const entree of wrapper.findAll('nav.nav > a, nav.nav .sous-menu-bouton')) {
+    if (entree.element.tagName === 'A') {
+      pages.push({ menu: entree.text().replace(/\s*\(\d+\)$/, ''), adresse: entree.attributes('href') ?? '', sousMenu: null })
+      continue
+    }
+    await entree.trigger('click')
+    const nom = entree.attributes('aria-label') ?? entree.text().replace('▾', '').trim()
+    const liens = wrapper.findAll(`[data-liste-sous-menu="${entree.attributes('data-sous-menu')}"] a`)
+    const retenus = nom === 'Actualités' ? liens.slice(0, 1) : liens
+    for (const lien of retenus) {
+      const menu = nom === 'Actualités' ? nom : lien.text()
+      pages.push({ menu, adresse: lien.attributes('href') ?? '', sousMenu: nom === 'Actualités' ? null : nom })
+    }
+  }
+  wrapper.unmount()
+  return pages
 }
 
 afterEach(() => {
@@ -36,14 +55,19 @@ describe('AProposView, client desktop', () => {
   test('APR-02-S1 : une rubrique par entrée de la navigation, les entrées réservées signalées', async () => {
     etatSession.compte = ADMIN_PLATEFORME
     simulerApi({ 'GET /api/v1/system/info': { corps: { application: 'ARGOS', version: '1.2.3', apiVersion: 'v1' } } })
-    const entrees = await entreesDeNavigation()
+    const entrees = await pagesDeNavigation()
     const { wrapper } = await monter('/a-propos')
 
     expect(entrees.map((entree) => entree.menu)).toEqual([
-      'Ma veille', 'Abonnements', 'Recherche', 'Inventaire', 'Profil', 'Mise en page', 'Alertes', 'Poste', 'Intégrité',
-      'À propos',
+      'Ma veille', 'Actualités', 'Abonnements', 'Recherche', 'Inventaire', 'Alertes', 'Profil', 'Mise en page', 'Poste',
+      'Intégrité', 'À propos',
     ])
     expect(textes(wrapper, '[data-rubrique-guide] h3')).toEqual(entrees.map((entree) => entree.menu))
+    // Chaque rubrique dit le sous-menu qui contient sa page.
+    expect(wrapper.findAll('[data-rubrique-guide]').map((rubrique) =>
+      rubrique.find('[data-sous-menu-guide]').exists() ? rubrique.get('[data-sous-menu-guide]').text() : null)).toEqual(
+      entrees.map((entree) => (entree.sousMenu === null ? null : `Menu « ${entree.sousMenu} »`)),
+    )
     expect(wrapper.findAll('[data-rubrique-guide]').map((rubrique) => rubrique.attributes('data-adresse'))).toEqual(
       entrees.map((entree) => entree.adresse),
     )
@@ -64,7 +88,7 @@ describe('AProposView, client desktop', () => {
     const { wrapper } = await monter('/a-propos')
 
     const rubriques = wrapper.findAll('[data-rubrique-guide]')
-    expect(rubriques).toHaveLength(10)
+    expect(rubriques).toHaveLength(11)
     for (const rubrique of rubriques) expect(rubrique.findAll('p').length).toBeGreaterThan(0)
     expect(wrapper.find('[data-guide] [src], [data-guide] a[href^="http"]').exists()).toBe(false)
     expect(appels.map((appel) => appel.chemin)).toEqual(['/api/v1/system/info'])

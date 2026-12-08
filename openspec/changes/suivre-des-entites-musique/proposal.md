@@ -11,7 +11,7 @@ Le catalogue étendu fourni par le porteur du projet le 2026-11-29 demande de su
 - Options du suivi d'un artiste : nouvelles parutions (par défaut), rééditions, formats, participations et crédits.
 - Le suivi d'un label restitue les parutions publiées sous ce label, sans les déduire de la maison mère.
 - Un connecteur MusicBrainz qui respecte une requête par seconde pour l'instance, avec User-Agent et cache par MBID.
-- Une rubrique « Parutions » dans le profil `culture` ; des médias musicaux lus par flux RSS seulement.
+- Une rubrique « Parutions » dans le profil `culture`, restituée dans la page « Actualités », thème « Musique », et non dans « Ma veille » (ENT-18, PRF-21 ; présentation des rubriques : question Q-3 du changement `suivre-des-entites-cinema`) ; des médias musicaux lus par flux RSS seulement.
 
 ## Capabilities — Capacités
 
@@ -64,7 +64,7 @@ Le catalogue étendu fourni par le porteur du projet le 2026-11-29 demande de su
 ## Impact
 
 - **Composants** (noms de arc42 §5) : Vue.js 3 SPA (options propres à la musique) ; Quarkus Backend : `ingestion` (connecteur MusicBrainz), `entites` (collecte des parutions), `catalog` (manifeste du profil `culture`, médias musicaux).
-- **Contrats d'interface** : options supplémentaires dans `POST /api/v1/entites/{id}/suivi` ; aucun point d'entrée nouveau.
+- **Contrats d'interface** : options supplémentaires dans `POST /api/v1/entites/{id}/suivi` ; aucun point d'entrée nouveau ; les parutions sont restituées par `GET /api/v1/me/actualites` (changement `regrouper-navigation-et-actualites`).
 - **Données et persistance** : événements de parution dans les tables du socle (`entite_evenement`), type d'événement et format en plus ; migration Flyway additive.
 - **Sécurité, confidentialité, droits** : inchangés par rapport au socle (ENT-10, ENT-11) ; contact du User-Agent en configuration.
 - **Exploitation et observabilité** : file de collecte MusicBrainz et réponses 503 visibles dans la santé des sources.

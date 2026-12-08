@@ -5,7 +5,7 @@
 ## Contexte technique
 
 - [EXISTANT] Navigation à plat dans `argos-ui/src/App.vue` (dix entrées, dont « Alertes » et « Poste » sur le desktop et « Intégrité » pour l'administrateur plateforme), routes en historique « hash » dans `argos-ui/src/router.ts`.
-- [EXISTANT] Les actualités des sources web sont collectées et conservées (`signal/web/ActualitesWeb`, table `actualite`) et lues par `GET /api/v1/veille-web/actualites`, qu'aucune vue de l'IHM n'affiche.
+- [EXISTANT] Les actualités des sources web sont collectées et conservées (`signal/web/ActualitesWeb`, table `actualite`) et lues par `GET /api/v1/veille-web/actualites`.
 - [PROPOSITION] Le thème d'une source (WEB-08) et la présentation par thèmes (PRF-13) viennent du changement `enrichir-ma-veille`, non implémentés.
 
 ## Exigences couvertes
@@ -88,11 +88,11 @@ Décision du porteur : une nouvelle version ou une fin de support peut demander 
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| AFF-10-S1, S2 | composant | test de la navigation selon le rôle et le client | à écrire |
-| AFF-10-S3, S4 | E2E | banc `e2e/accessibilite` (clavier, Échap, `aria-current`) dans les quatre mises en page | à écrire |
-| AFF-10-S5 | composant | test des routes | à écrire |
-| PRF-20-S1 à S3 | intégration et composant | test de `GET /api/v1/me/actualites` et de la vue | à écrire |
-| PRF-21-S1 à S3 | intégration | tests de « Ma veille » et d'« Actualités » sur les mêmes données | à écrire |
+| AFF-10-S1, S2 | composant | test de la navigation selon le rôle et le client | preuve livrée : `argos-ui/tests/navigation-entrees.test.mjs`, `argos-ui/tests/vues/navigation.spec.ts` |
+| AFF-10-S3, S4 | E2E | banc `e2e/accessibilite` (clavier, Échap, `aria-current`) dans les quatre mises en page | preuve livrée : `e2e/accessibilite/barre.spec.ts` (banc), `argos-ui/tests/vues/sous-menu.spec.ts`, `e2e/tests/veille.spec.ts` (quatre mises en page) |
+| AFF-10-S5 | composant | test des routes | preuve livrée : `argos-ui/tests/vues/navigation.spec.ts` (anciennes adresses) |
+| PRF-20-S1 à S3 | intégration et composant | test de `GET /api/v1/me/actualites` et de la vue | preuve livrée : `argos-server/src/test/java/io/argos/api/veille/ActualitesParThemeTest.java`, `argos-ui/tests/vues/actualites.spec.ts`, `e2e/tests/actualites.spec.ts` ; thème réel en attente de WEB-08 |
+| PRF-21-S1 à S3 | intégration | tests de « Ma veille » et d'« Actualités » sur les mêmes données | S2 livrée : `ActualitesParThemeTest#prf21S2UnElementNeParaitPasDansLesDeuxPages` ; S1 (PRF-15) et S3 (`barometres-emploi`) à écrire avec ces changements |
 
 ## Documentation durable impactée
 

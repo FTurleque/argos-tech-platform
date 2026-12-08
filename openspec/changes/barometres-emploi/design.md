@@ -40,10 +40,10 @@
 ```mermaid
 flowchart LR
     UI["IHM : Découvrir, vignette de baromètre"] -->|"métiers, suivi"| API["api : BarometresResource"]
-    UI -->|"GET /api/v1/me/veille"| VEILLE["api : VeilleProfilsResource"]
+    UI -->|"GET /api/v1/me/actualites"| ACTU["api : ActualitesResource"]
     API --> ROME["emploi : ReferentielMetiers"]
     API --> SUB["workspace : SubscriptionService"]
-    VEILLE --> SA["api : SignauxAbonnements"]
+    ACTU --> SA["api : SignauxAbonnements"]
     SA --> IND["emploi : IndicateursMarche"]
     TACHE["tâche planifiée"] --> COL["emploi : CollecteIndicateurs"]
     COL --> FT["ingestion : ClientMarcheTravail"]
@@ -59,7 +59,7 @@ flowchart LR
 | `emploi` — `IndicateursMarche` | dernière publication et période précédente comparable | calculer une statistique propre | nouveau |
 | `workspace` — `SubscriptionService` | accepter `BAROMETRE` dans un abonnement personnel ; refus pour une équipe | interpréter un baromètre | modifié |
 | `api` — `BarometresResource` | recherche de métiers, vignettes, suivre, ne plus suivre | — | nouveau |
-| `api` — `SignauxAbonnements`, `VeilleProfilsResource` | déplier `BAROMETRE`, rubrique « Marché du travail » | — | modifié |
+| `api` — `SignauxAbonnements`, `ActualitesResource` | déplier `BAROMETRE` ; restituer la rubrique « Marché du travail » dans « Actualités », thème « Emploi » | restituer un baromètre dans « Ma veille » (PRF-21) | modifié |
 | `alerting` | exclure les éléments du profil `emploi` des digests et alertes | — | modifié |
 | IHM | choix du métier et du territoire, vignette, mention France Travail | — | nouveau |
 
@@ -121,7 +121,7 @@ Non applicable — une publication n'évolue pas ; une correction de France Trav
 | `DELETE /api/v1/emploi/barometres/{codeRome}:{territoire}` | — | 204, y compris sans suivi | 401 |
 | `POST /api/v1/subscriptions` | filtre `{"type":"BAROMETRE","value":"<code>:<territoire>"}` | inchangé | 400 (ABO-12) |
 
-Les éléments de « Ma veille » portent `indicateurs` (valeur, unité, période, valeur précédente) et `attribution: France Travail`. Contrat ajouté à `argos-ui/src/api/openapi.json`.
+Les éléments d'« Actualités » (`GET /api/v1/me/actualites`) portent `indicateurs` (valeur, unité, période, valeur précédente) et `attribution: France Travail`. Contrat ajouté à `argos-ui/src/api/openapi.json`.
 
 ## Persistance et intégrité
 
@@ -155,7 +155,7 @@ Les éléments de « Ma veille » portent `indicateurs` (valeur, unité, périod
 ## Performance et stratégie de mesure
 
 - Sept appels par couple suivi et par passage, sous la limite de 10 appels par seconde ; pour 300 couples, environ 3,5 minutes par semaine.
-- « Ma veille » : une requête de plus pour les publications des baromètres suivis ; cible PRF-07 inchangée.
+- « Actualités » : une requête de plus pour les publications des baromètres suivis ; « Ma veille », que ces éléments ne composent pas, garde la cible PRF-07.
 
 ## Compatibilité, migration et retour arrière
 
@@ -170,7 +170,7 @@ Argos ne collecte pas d'offres dans ce lot ; tout chiffre restitué vient de Fra
 
 ### D9 — Exclusion des canaux de diffusion
 
-Décision DM-5 : un courriel ou une notification système peut être vu par un tiers (messagerie professionnelle, écran partagé). Le profil `emploi` reste donc dans « Ma veille ». L'exclusion est portée par le motif de l'élément, pour qu'un élément aussi retenu par un autre abonnement ne fuie pas par lui.
+Décision DM-5 : un courriel ou une notification système peut être vu par un tiers (messagerie professionnelle, écran partagé). Le profil `emploi` reste donc dans l'application, dans « Actualités » (thème « Emploi », PRF-21). L'exclusion est portée par le motif de l'élément, pour qu'un élément aussi retenu par un autre abonnement ne fuie pas par lui.
 
 ## Risques
 
@@ -185,11 +185,11 @@ Décision DM-5 : un courriel ou une notification système peut être vu par un t
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| EMP-01-S1 | intégration | `VeilleProfilsTest` | à écrire |
+| EMP-01-S1 | intégration, composant | `ActualitesParThemeTest` étendu et test du sous-menu « Actualités » | à écrire |
 | EMP-02-S1 | intégration | `ReferentielMetiersTest` | à écrire |
 | EMP-03-S1 à S4 | intégration | `BarometresResourceTest` | à écrire |
 | EMP-04-S1 à S3 | intégration | `CollecteIndicateursTest` (API simulée, comptage des appels) | à écrire |
-| EMP-05-S1, S2 | intégration | `IndicateursMarcheTest` ; `VeilleProfilsTest` | à écrire |
+| EMP-05-S1, S2 | intégration | `IndicateursMarcheTest` ; `ActualitesParThemeTest` étendu | à écrire |
 | EMP-06-S1 | intégration | `IndicateursMarcheTest` | à écrire |
 | EMP-07-S1 | intégration | `BarometresResourceTest` (seuil en base) | à écrire |
 | EMP-08-S1 | intégration | test des digests du module `alerting` | à écrire |

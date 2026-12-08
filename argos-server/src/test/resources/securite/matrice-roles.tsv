@@ -25,6 +25,8 @@ GET /api/v1/impacts/{id}	401	404	404	404	404	404
 POST /api/v1/impacts/{id}/transitions	401	404	404	404	404	404
 GET /api/v1/invitations	401	200	200	200	200	200
 POST /api/v1/invitations/{invitationId}/acceptation	401	404	404	404	404	404
+GET /api/v1/me/actualites	401	200	200	200	200	200
+GET /api/v1/me/actualites/themes	401	200	200	200	200	200
 GET /api/v1/me/veille	401	200	200	200	200	200
 GET /api/v1/me/watch	401	200	200	200	200	200
 GET /api/v1/moi	401	200	200	200	200	200

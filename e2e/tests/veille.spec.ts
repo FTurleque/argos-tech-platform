@@ -11,6 +11,7 @@ import {
   articles,
   capture,
   choisirMiseEnPage as choisirMiseEnPageDe,
+  entreesDeNavigation,
   DEUX_PROFILS,
   JAMAIS_POUR_JULES,
   miseEnPage,
@@ -170,6 +171,8 @@ test('2.4 (AFF-02-S1, AFF-02-S2) : la même veille réelle dans les quatre mises
     await ouvrirMaVeille(page, id)
     expect(await titres(page), id).toEqual(reponse.items.map((element) => element.titre))
     parMiseEnPage[id] = await faits(page)
+    // AFF-10 : la navigation est la même dans les quatre mises en page, sur le portail web d'un compte sans rôle d'exploitation.
+    expect(await entreesDeNavigation(page), id).toEqual(['Ma veille', 'Actualités', 'Suivre', 'Inventaire', 'Paramètres'])
     // AFF-01 : la veille réelle n'est jamais annoncée comme un exemple.
     await expect(miseEnPage(page).locator('[data-exemple]')).toHaveCount(0)
     // ADR-0023 : la fiche au résumé produit par l'IA porte la mention dans chaque mise en page.

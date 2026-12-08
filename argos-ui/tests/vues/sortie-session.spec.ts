@@ -214,8 +214,17 @@ const signalerRetourDeCoupure = (): Promise<void> => publierEtatPoste({ connexio
 
 /** Éléments focalisables que l'expiration retire d'une vue qui reste, et ce qui les affiche. */
 const ELEMENTS_RETIRES = [
-  { element: '« Se déconnecter »', selecteur: '.session button', adminPlateforme: false, afficher: attendre },
-  { element: '« Intégrité »', selecteur: 'nav a[href="/exploitation/integrite"]', adminPlateforme: true, afficher: attendre },
+  { element: '« Se déconnecter »', selecteur: '.session button', adminPlateforme: false, afficher: async () => attendre() },
+  {
+    element: '« Intégrité »',
+    selecteur: 'nav a[href="/exploitation/integrite"]',
+    adminPlateforme: true,
+    // « Intégrité » est dans le sous-menu des paramètres : il faut l'ouvrir pour la focaliser.
+    afficher: async (wrapper: VueWrapper) => {
+      await attendre()
+      await wrapper.get('button[data-sous-menu="parametres"]').trigger('click')
+    },
+  },
   {
     element: '« Fermer » du refus',
     selecteur: 'main [role="alert"] button',
@@ -268,7 +277,7 @@ describe('focus à l’expiration sur une vue qui reste affichée', () => {
     async ({ selecteur, adminPlateforme, afficher }) => {
       simulerInstance({ ...LECTURES, 'GET /api/v1/moi': { corps: { ...COMPTE, adminPlateforme } } })
       const { wrapper } = await ouvrirApplication('/a-propos')
-      await afficher()
+      await afficher(wrapper)
       placerLeFocus(wrapper, selecteur)
 
       await expirerLaSession()

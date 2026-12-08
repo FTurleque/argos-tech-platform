@@ -6,6 +6,7 @@
 // Données : support/donnees.ts (preparerInventaire), donnees/inventaire.sql, donnees/veille.sql.
 import type { Locator, Page } from '@playwright/test'
 import { INVENTAIRE } from '../support/donnees'
+import { ouvrirParLaNavigation } from '../support/ecrans'
 import { expect, seConnecterDepuis, test } from '../support/fixtures'
 
 /** Adresses des appels de l'inventaire émis par la page (synthèse, composants et inventaire complet). */
@@ -20,7 +21,7 @@ function suivreAppelsInventaire(page: Page): string[] {
 /** Liste « Projet » ouverte depuis l'entrée « Inventaire » de la navigation, limitée aux espaces d'alice. */
 async function ouvrirDepuisLaNavigation(page: Page): Promise<Locator> {
   const navigation = page.getByRole('navigation', { name: 'Navigation principale' })
-  await navigation.getByRole('link', { name: 'À propos' }).click()
+  await ouvrirParLaNavigation(page, 'Paramètres', 'À propos')
   const reponseProjets = page.waitForResponse((reponse) => reponse.url().includes('/api/v1/projects?'))
   await navigation.getByRole('link', { name: 'Inventaire' }).click()
   expect((await reponseProjets).status()).toBe(200)

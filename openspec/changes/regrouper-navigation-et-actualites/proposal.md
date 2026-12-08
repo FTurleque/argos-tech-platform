@@ -23,6 +23,7 @@
 ### Modified Capabilities — Capacités modifiées
 
 - `affichage-personnalise` : ajoute AFF-10 (navigation regroupée).
+- `a-propos-aide` : modifie APR-02 (le guide décrit chaque page de la navigation et de ses sous-menus, et la répartition entre « Ma veille » et « Actualités »).
 - `profils-veille` : ajoute PRF-20 (page « Actualités ») et PRF-21 (répartition entre « Ma veille » et « Actualités »).
 
 ## Périmètre

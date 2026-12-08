@@ -2,6 +2,7 @@
 // auprès du Keycloak de test, retour sur la vue demandée, adresse nettoyée, jetons hors du stockage,
 // jeton porteur, déconnexion, compte non créé faute d'invitation, session expirée.
 import type { Page, Request } from '@playwright/test'
+import { ouvrirParLaNavigation } from '../support/ecrans'
 import { URL_API, URL_IHM } from '../support/environnement'
 import { expect, saisirIdentifiants, seConnecterDepuis, test } from '../support/fixtures'
 
@@ -69,7 +70,7 @@ test('ACC-07-S2, ACC-08-S1, ACC-09-S1/S2 : connexion réelle, retour sur la vue,
   expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual([])
 
   // Jeton porteur sur /api/v1 sauf l'identité du serveur, jamais dans l'adresse (ACC-09-S1, S2).
-  await page.getByRole('link', { name: 'À propos' }).click()
+  await ouvrirParLaNavigation(page, 'Paramètres', 'À propos')
   await expect(page.getByText('Serveur argos-server', { exact: true })).toBeVisible()
   await expect(page.locator('[data-version-serveur]')).toHaveText(/\S/)
   const protegees = appels.filter((requete) => !requete.url().endsWith('/api/v1/system/info'))
@@ -144,7 +145,7 @@ test('ACC-09-S4 : une personne sans invitation voit le refus dédié et aucune v
   await expect(page.getByText(/inviter/i).filter({ has: page.locator('button') })).toHaveCount(0)
 
   // Les vues protégées restent inaccessibles.
-  await page.getByRole('link', { name: 'Recherche' }).click()
+  await ouvrirParLaNavigation(page, 'Suivre', 'Recherche')
   await expect(page).toHaveURL(/#\/compte-non-cree$/)
   await expect(page.getByRole('heading', { name: 'Accès refusé : aucun compte ARGOS' })).toBeVisible()
 })
