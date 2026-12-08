@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.time.Instant;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -71,15 +72,15 @@ class CalculStatistiquesSujetsTest {
         synchronizer.synchronize("OSV");
         RadarFixtures.publier("produit-stat", RadarFixtures.reponse("produit-stat",
                 new Cycle("3", LocalDate.of(2026, 1, 10), LocalDate.of(2030, 1, 1), false, null, null)));
-        cyclesDeVie.synchroniser(java.util.List.of("produit-stat"), JOUR_DE_L_AVIS);
+        cyclesDeVie.synchroniser(List.of("produit-stat"), JOUR_DE_L_AVIS);
     }
 
     private Substitution catalogue() {
         return Substitution.remplacer(calcul, "sujets", CataloguesDeTest.avec(
-                CataloguesDeTest.fiche("avis", CataloguesDeTest.criteres(null, java.util.List.of(PAQUET), null, null), null),
+                CataloguesDeTest.fiche("avis", CataloguesDeTest.criteres(null, List.of(PAQUET), null, null), null),
                 CataloguesDeTest.fiche("calendrier",
-                        CataloguesDeTest.criteres(null, null, null, java.util.List.of("produit-stat")), null),
-                CataloguesDeTest.fiche("vide", CataloguesDeTest.criteres(java.util.List.of("rien"), null, null, null), null)));
+                        CataloguesDeTest.criteres(null, null, null, List.of("produit-stat")), null),
+                CataloguesDeTest.fiche("vide", CataloguesDeTest.criteres(List.of("rien"), null, null, null), null)));
     }
 
     private Map<String, StatistiquesSujets.Statistique> lire() {
@@ -138,7 +139,7 @@ class CalculStatistiquesSujetsTest {
             StatistiquesSujets enPanne = new StatistiquesSujets() {
                 @Override
                 public int recalculer(Map<String, Integer> elementsParSujet, Instant calculeLe) {
-                    throw new ErreurBase("base injoignable", new java.sql.SQLException("panne simulée"));
+                    throw new ErreurBase("base injoignable", new SQLException("panne simulée"));
                 }
             };
             try (Substitution panne = Substitution.remplacer(calcul, "statistiques", enPanne)) {
