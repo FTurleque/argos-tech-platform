@@ -7,13 +7,62 @@ paths:
 
 # Documentation, ADR et OpenSpec
 
-- Rangement : `docs/architecture/` (arc42, C4, ADR, diagrammes), `docs/specifications/` (fiches par capacité), `docs/deploiement/`, `docs/audit/<date>/` (audits datés, jamais réécrits), `docs/rapport-supervisor/`.
-- Français. Les marqueurs OpenSpec restent en anglais (`## Why`, `### Requirement:`, `#### Scenario:`, `MUST`/`SHALL`).
-- Chaque fait est classé `[EXIGENCE]`, `[EXISTANT]`, `[DÉCISION]`, `[PROPOSITION]` ou `[QUESTION]`, avec sa source. Rien n'est `[EXISTANT]` sans preuve versionnée. Une valeur absente des sources devient une `[QUESTION]`.
-- La prose décrit l'état présent, sans raconter le changement.
-- ADR : numéro libre dans toutes les branches ouvertes (`node .claude/scripts/numeros-libres.mjs`), en-tête YAML, statut `Proposé` tant que le porteur n'a pas accepté. Un ADR appliqué passe en `Accepté`, ou son écart est consigné, à la fusion du changement qui l'applique. Un ADR accepté ne change pas de décision : un nouvel ADR le remplace. Index `adr/README.md` et `arc42/09-decisions.md` synchronisés.
-- Diagrammes : Mermaid uniquement (ADR-0005), versionnés avec le Markdown qui les explique, inventaire `diagrams/README.md`.
-- Dans un `sequenceDiagram`, un message ne contient pas de « ; » (Mermaid y lit une fin d'instruction). Sans `mmdc` sur le poste, un diagramme nouveau ou modifié se valide avant de pousser (outil de validation Mermaid) : la CI le rend avec `--rendu`.
-- Ne pas adapter une exigence pour la rendre conforme au code : consigner l'écart.
-- N'archiver un changement OpenSpec que sur demande explicite.
-- Contrôle : `node scripts/verifier-docs.mjs` (ajouter `--rendu` quand un diagramme change et que `mmdc` est installé).
+S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [registre des spécifications](../../docs/specifications/README.md), [index des ADR](../../docs/architecture/adr/README.md), [`openspec/config.yaml`](../../openspec/config.yaml), ADR-0005.
+
+## Où ranger
+
+| Contenu | Emplacement |
+|---|---|
+| arc42 (12 sections) | `docs/architecture/arc42/` |
+| ADR | `docs/architecture/adr/NNNN-titre-en-kebab.md`, modèle `template.md` |
+| Diagrammes d'architecture `D-nn` et leur inventaire | `docs/architecture/diagrams/` (`README.md`) |
+| Qualité, risques, baselines | `docs/architecture/quality/`, `docs/architecture/risks/`, `docs/architecture/baseline-v*.md` |
+| Fiche durable d'une capacité, diagrammes métier `DF-*` | `docs/specifications/<capacité>.md`, modèle `_modele-fiche-capacite.md`, inventaire dans `docs/specifications/README.md` |
+| Exigences normatives | `openspec/specs/<capacité>/spec.md` |
+| Changement en cours (diagrammes `DC-*` dans son `design.md`) | `openspec/changes/<nom>/` |
+| Guide d'exploitation | `docs/deploiement/` |
+| Audit daté | `docs/audit/<AAAA-MM-JJ>/`, jamais réécrit après sa date |
+
+`docs/rapport-supervisor/` reçoit les rapports du superviseur : ignoré par Git, rien à y versionner.
+
+## Rédaction
+
+- Français ; les marqueurs OpenSpec restent en anglais : `## Why`, `## What Changes`, `## Capabilities`, `## Purpose`, `## ADDED/MODIFIED/REMOVED/RENAMED Requirements`, `### Requirement:`, `#### Scenario:`, `GIVEN/WHEN/THEN/AND`, `MUST`/`SHALL`, `**Reason**`, `**Migration**`, `FROM/TO`.
+- Dans une fiche de capacité et dans OpenSpec, chaque fait porte son statut et sa source : `[EXIGENCE]` (exigence validée ou ADR accepté), `[EXISTANT]` (preuve versionnée citée : `chemin:ligne`, test), `[DÉCISION]`, `[PROPOSITION]` (y compris un ADR `Proposé` ou un contenu d'un changement non archivé, avec l'identifiant du changement), `[QUESTION]`.
+- Une valeur absente des sources (seuil, délai, volumétrie, libellé) devient une `[QUESTION]` numérotée `Q-n`, jamais une valeur inventée.
+- La prose décrit l'état présent. Pas de « désormais », « auparavant », « a été déplacé », ni de récit du changement : le commit le porte.
+- Une exigence normative n'est écrite qu'une fois, dans OpenSpec ; une fiche ou arc42 la cite par identifiant (`PRÉFIXE-NN`).
+- Le code fait foi sur ce qui existe, l'exigence sur ce qui est attendu : ne jamais réécrire une exigence pour la rendre conforme au code, consigner l'écart (section « Écarts constatés »).
+- Liens écrits depuis `openspec/` : depuis la racine (`/docs/...`). Ailleurs, relatifs ou depuis la racine ; ancres au format GitHub. Un chemin du dépôt cité entre accents graves doit exister (contrôlé pour `docs`, `openspec`, `argos-*`, `e2e`, `scripts`, `deploiement`, `.github`, `.archgate`).
+- Une version de composant ou d'image recopiée dans la documentation suit `compose.yaml`, les `pom.xml` et `package.json` (contrôles RI-4, RI-11 à RI-13) ; un ADR, une baseline ou un changement actif garde les versions de sa date.
+
+## ADR
+
+- Numéro : `node .claude/scripts/numeros-libres.mjs`, qui parcourt toutes les branches et worktrees ; un numéro réservé dans `adr/README.md` n'est pas libre.
+- En-tête YAML exigé par Archgate : `id: ADR-NNNN`, `title: "…"` (sans le numéro), `domain: architecture`, `rules: false`. Le statut n'est pas dans l'en-tête mais sur la ligne `- **Statut** :`.
+- Fiche d'identité : `# ADR-NNNN — Titre`, puis `Statut`, `Date`, `Décideurs`, `Remplace`, `Remplacé par` (et `Précise` si besoin). Sections du modèle : Contexte, Critères de décision, Options considérées, Décision, Conséquences (positives, négatives, neutres), Méthode de validation, Traçabilité.
+- Statuts : `Proposé`, `Accepté`, `Déprécié`, `Remplacé`, `Rejeté`. Un nouvel ADR reste `Proposé` jusqu'à l'accord du porteur ; il passe `Accepté`, ou son écart est consigné, à la fusion du changement qui l'applique.
+- Un ADR accepté ne change pas de décision : un nouvel ADR le remplace et les deux se citent (`Remplace` / `Remplacé par`). Seuls une clarification, un lien ou un changement de statut le touchent (le hook `garde-ecriture` demande confirmation).
+- Jamais de suppression ni de renumérotation d'un ADR versionné.
+- Toute création ou bascule de statut met à jour, dans le même commit, `adr/README.md` et le tableau de `arc42/09-decisions.md` (RI-1). Un ADR accepté n'écrit pas sa décision comme « Proposition » (RI-8).
+- Pour savoir s'il faut un ADR : skill `adr-author`.
+
+## OpenSpec et fiches
+
+- Changement : `.openspec.yaml`, `proposal.md`, `design.md`, `tasks.md`, `specs/<capacité>/spec.md` ; gabarits dans `openspec/schemas/detailed-uml/templates/`.
+- Exigence : `### Requirement: PRÉFIXE-NN titre` avec `MUST` ou `SHALL`, une ligne `Source :` et `Statut :` ; scénario `#### Scenario: PRÉFIXE-NN-Sn` en `GIVEN/WHEN/THEN`. Préfixe déclaré dans le registre `docs/specifications/README.md`, jamais réattribué ; un identifiant retiré n'est jamais réutilisé.
+- `tasks.md` porte la matrice de traçabilité (une ligne `| ID |` par exigence du changement) et les tâches de mise à jour des fiches, d'arc42, des diagrammes et de leur inventaire : l'archivage ne met rien de cela à jour.
+- Une fiche cite dans son en-tête chaque changement qui porte un delta sur sa capacité (RI-10) ; toute spec principale a sa fiche.
+- Archiver un changement seulement sur demande explicite du porteur ; ensuite, lien vers la fiche dans `## Purpose`, statuts de la fiche selon les preuves, liens repointés vers les specs principales.
+
+## Diagrammes
+
+- Mermaid uniquement (ADR-0005) ; un bloc `plantuml` est refusé. Le diagramme vit dans le Markdown qui l'explique, avec un titre `D-nn`, `DF-<PRÉFIXE>-n` ou `DC-n` et une explication après le bloc.
+- Dans un `sequenceDiagram`, ni message ni note ne contient « ; » (Mermaid y lit une fin d'instruction).
+- Inventaire tenu à la main (aucun contrôle) : `D-*` dans `docs/architecture/diagrams/README.md`, `DF-*` dans `docs/specifications/README.md`.
+- Sans `mmdc` sur le poste, valider un diagramme nouveau ou modifié avec l'outil de validation Mermaid avant de pousser : la CI le rend avec `--rendu`.
+
+## Vérifier
+
+- `node scripts/verifier-docs.mjs` : liens et ancres, chemins cités, blocs de code, « ; » des séquences, identifiants d'exigences, matrices de traçabilité, cohérence des statuts d'ADR, des migrations (§8.7), des tâches planifiées (§8.5), des versions et du registre. Ajouter `--rendu` quand un diagramme change et que `mmdc` est installé.
+- Hors de son périmètre : `docs/audit/`, `docs/rapport-supervisor/`, `openspec/changes/archive/` (blocs seulement) et tout `.claude/` ; les en-têtes d'ADR, les marqueurs `[...]` et les inventaires de diagrammes se relisent à la main.
