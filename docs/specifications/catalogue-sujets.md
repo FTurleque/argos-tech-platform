@@ -1,0 +1,205 @@
+# Fiche capacité : `catalogue-sujets`
+
+| Élément | Valeur |
+|---|---|
+| Préfixe d'exigences | `SUJ` |
+| Spec de référence | aucune : `catalogue-sujets` n'a pas de spec principale tant que `suivre-des-sujets` n'est pas archivé ; exigences du changement : [`specs/catalogue-sujets/spec.md`](/openspec/changes/suivre-des-sujets/specs/catalogue-sujets/spec.md) |
+| Changements en cours | [`suivre-des-sujets`](/openspec/changes/suivre-des-sujets/proposal.md) (SUJ-01 à SUJ-11, [PROPOSITION]) ; lots suivants de l'étude du 2026-11-29 (propositions « Pour vous », profil `culture`) : aucun changement ouvert |
+| Statut de la capacité | livrée partiellement : serveur, page « Découvrir » et dix fiches de la catégorie Développement existent ; l'E2E (tâche 7.4), la qualification des sources (tâche 2.2) et l'affichage des échéances, des motifs et des sujets retirés dans l'IHM (Q-12) restent à faire |
+| Composants (arc42 §5) | `catalog`, `workspace` (abonnements), `release-radar`, `impact-engine`, `API & Security`, IHM `argos-ui` (couches contenu et mise en page), client desktop (même page) ; détail en [§5.4.4](../architecture/arc42/05-vue-blocs.md#544-sujets-suivables-adr-0044--proposé) |
+
+Les exigences SUJ-01 à SUJ-11 n'ont pas de ligne dans une spec de référence : leur changement est actif, leurs lignes restent [PROPOSITION]. Chaque ligne ci-dessous porte en plus son classement de l'existant ([EXISTANT]) et sa preuve. [DÉCISION] du porteur du projet (2026-11-29) : D-1 à D-7 de la [proposition](/openspec/changes/suivre-des-sujets/proposal.md#sources-et-preuves). ADR-0044 est [PROPOSITION] : il reste `Proposé` jusqu'à l'accord du porteur.
+
+## Objectif
+
+[PROPOSITION — `suivre-des-sujets`] Permettre à une personne de suivre une technologie en un clic, sans composer elle-même un abonnement personnel (ABO-04), à partir d'un catalogue de sujets que tient l'exploitant. Chaque sujet est une vignette avec un bouton « Suivre » ; suivre crée un abonnement personnel au filtre `SUJET` (ABO-10) et active le profil de veille du sujet, ne plus suivre le supprime (SUJ-03, SUJ-04). Source : demande du porteur du projet, 2026-11-29, sur le modèle de la place de marché des extensions JetBrains.
+
+## Acteurs
+
+| Acteur | Interaction | Statut |
+|---|---|---|
+| Utilisateur connecté | parcourt le catalogue, suit et ne suit plus des sujets | [EXISTANT] — `argos-server/src/main/java/io/argos/api/SujetsResource.java` (`@Authenticated`) ; `SujetsResourceTest` ; exigence [PROPOSITION] (SUJ-02 à SUJ-04) |
+| Exploitant | rédige, vérifie et publie les fiches (D-1) | [EXISTANT] — fiches versionnées dans `argos-server/src/main/resources/catalog/sujets/`, liste publiée par `argos.catalogue.sujets.fiches` (`argos-server/src/main/resources/application.properties:385`) ; procédure : [guide d'exploitation](../deploiement/fiches-de-sujets.md) |
+| Administrateur d'espace | ses abonnements d'équipe au filtre `SUJET` rendent le sujet « Inclus » pour les membres | [EXISTANT] — `SujetsResourceTest#suj05S1SujetInclusParLEquipe` ; ABO-03, ABO-06 |
+
+## Périmètre et exclusions
+
+- **Inclus** : fiches et validateur, dix sujets de la catégorie Développement, catalogue paginé, suivi et fin de suivi, état « Inclus », indicateurs de vignette (éléments sur 30 jours, nombre de personnes à partir de 5), règle de sélection d'une source partagée, élément unique avec ses motifs, échéances par produit, page « Découvrir » dans les quatre mises en page.
+- **Exclu** : propositions « Pour vous » (lot 2), profil `culture` et sources cinéma et musique (lot 3), saisie ou proposition de sujets par les utilisateurs (D-1), outil MCP du catalogue, logos de marques et images externes. Les 112 autres vignettes de la [réserve](/openspec/changes/suivre-des-sujets/catalogue-reserve.md) ne sont pas publiées.
+- Les entités suivies par identifiant externe (ADR-0045, [PROPOSITION]) et le profil emploi (ADR-0046, [PROPOSITION]) relèvent d'autres changements.
+
+## Préconditions et déclencheurs
+
+- Utilisateur authentifié (401 sans jeton) ; aucun rôle d'espace n'est requis.
+- Déclencheurs : ouverture de « Découvrir » (`#/decouvrir`) ou de « Gérer mes sujets » du sous-menu « Actualités » ; clic sur « Suivre » ou « Ne plus suivre » ; démarrage du serveur (chargement des fiches) ; tâche quotidienne `argos-statistiques-sujets` (05:30) ; tâche quotidienne du radar (synchronisation des produits des fiches).
+
+## Entrées, sorties et validations
+
+| Entrée / sortie | Contenu | Validation ou contrainte | Statut |
+|---|---|---|---|
+| Fiche de sujet `catalog/sujets/<identifiant>.json` | `formatFiche` (1), `identifiant`, `libelle`, `description`, `categorie`, `profil`, `icone`, `motsCles`, `criteres` (`technologies`, `paquets`, `sources`, `produitsCalendrier`), `regleSelection` facultative | validée au démarrage par `ValidateurSujets` : identifiant unique, en minuscules et tirets, égal au nom du fichier ; textes présents ; profil publié au catalogue des profils ; icône du jeu connu ; au moins un critère ; paquet en PURL lisible ; une source partagée entre deux fiches impose une règle de sélection à chacune ; message nommant fichier et champ ; une fiche invalide empêche le démarrage (SUJ-01) | [EXISTANT] — `argos-server/src/main/java/io/argos/catalog/sujet/ValidateurSujets.java`, `CatalogueSujets` ; `ValidateurSujetsTest`, `CatalogueSujetsTest` |
+| Règle de sélection `regleSelection` | `rubriquesSource`, `termesInclus`, `termesExclus`, `exemplesPertinents`, `exemplesHorsSujet` (rubrique et titre) | au moins deux exemples de chaque sorte ; chaque exemple est rejoué à chaque chargement : un pertinent écarté ou un hors sujet retenu échoue en nommant fiche et exemple ; comparaison sans casse ni accents, sur des mots entiers (SUJ-09) | [EXISTANT] — `argos-server/src/main/java/io/argos/catalog/sujet/RegleSelection.java` ; `ReglesSelectionSujetsTest`, `ValidateurSujetsTest#suj09S2UnExempleHorsSujetRetenuEstRefuse`. Aucune des dix fiches publiées n'en déclare : leurs `sources` sont vides |
+| Jeu d'icônes | `langage`, `framework`, `base-de-donnees`, `outil`, `film`, `musique` : liste partagée par le validateur et l'IHM | une fiche ne désigne qu'un nom du jeu ; l'IHM dessine un tracé SVG local et retombe sur `outil` pour un nom inconnu (SUJ-07) | [EXISTANT] — `argos-server/src/main/resources/catalog/icones-sujets.json:1`, `argos-ui/src/mises-en-page/icones-sujets.ts`, `argos-ui/tests/icones-sujets.test.mjs` (égalité des deux listes) |
+| Publication | `argos.catalogue.sujets.fiches` (identifiants, un fichier chacun), `argos.catalogue.sujets.retires` (identifiants à ne plus publier) | identifiant listé sans fichier : démarrage refusé ; sujet retiré : ni listé, ni suivable, ni restitué | [EXISTANT] — `CatalogueSujetsTest#unSujetRetireNEstPlusPublie`, `#uneFicheAbsenteOuDeNomDifferentEmpecheLeChargement` |
+| Catalogue `GET /api/v1/sujets?categorie=&q=&suivis=&page=&size=` | page `{items, page, size, total}` ; item `SujetVue` : `id`, `libelle`, `description`, `categorie`, `icone`, `etatSuivi` (`SUIVI`, `INCLUS`, `NON_SUIVI`), `elements30j`, `comptes` | triée par libellé (ordre français) puis identifiant ; `q` cherche sans casse ni accents dans libellé, description et mots-clés, 100 caractères au plus ; `suivis=true` garde les sujets suivis ou inclus ; paramètre invalide : 400 `DONNEE_INVALIDE` ; 401 sans jeton ; 429 au-delà de la limite de débit ; `elements30j` absent avant le premier recalcul, `comptes` absent sous 5 (SUJ-02, SUJ-06) | [EXISTANT] — `SujetsResource`, `SuiviDesSujets` ; `SujetsResourceTest` (`suj02S1OngletDeveloppement`, `suj02S2Recherche`, `suj02S4SujetsSuivisSeulement`, `paginationAuFormatCommun`, `parametresInvalides`) ; contrat dans `argos-ui/src/api/openapi.json` (`ContratClientIhmTest`) |
+| Suivre `POST /api/v1/sujets/{id}/suivi` | sans corps ; sortie : `SujetVue` | 201 à la création, 200 si déjà suivi (un abonnement suspendu est réactivé), 404 sujet inconnu ou retiré, 409 `SUJET_INCLUS` si l'équipe inclut le sujet, 401 ; crée un abonnement `PERSONAL` actif au seul filtre `SUJET`, canal `in_app`, fréquence `daily` (Q-8), et ajoute le profil du sujet aux profils actifs sans retirer les autres (SUJ-03) | [EXISTANT] — `SujetsResourceTest#suj03S1PremierSuivi`, `#suj03S2SuiviRepete`, `#unSuiviSuspenduEstReactive`, `#suj03S3SujetInconnuEtSansJeton`, `#suj05S1SujetInclusParLEquipe` ; `UniciteSuiviSujetTest` (INV-2) |
+| Ne plus suivre `DELETE /api/v1/sujets/{id}/suivi` | sans corps | 204, y compris sans suivi existant ; supprime l'abonnement personnel de l'appelant au seul filtre `SUJET=<id>` ; le profil reste actif, les abonnements d'équipe et d'un autre compte sont intacts ; 404 sujet inconnu ou retiré (SUJ-04) | [EXISTANT] — `SujetsResourceTest#suj04S1FinDuSuivi`, `#suj04S2SujetNonSuivi`, `#neplusSuivreNAtteintQueLesAbonnementsDeLAppelant` |
+| Filtre `SUJET` d'un abonnement `POST /api/v1/subscriptions` | `{"type":"SUJET","value":"<id>"}` ; `GET /api/v1/subscriptions` ajoute `sujetsRetires` à chaque abonnement | 400 pour un sujet absent du catalogue (ABO-10-S2) ; `sujetsRetires` liste les sujets de ses filtres que le catalogue ne publie plus (SUJ-08) | [EXISTANT] — `argos-server/src/main/java/io/argos/workspace/subscription/SubscriptionService.java` (`verifierSujets`), `SubscriptionTest#abo10S2FiltreSujetAccepteSiLeSujetEstConnu`, `SujetsResourceTest#suj08S1SujetRetire` ; fiche [`abonnements-veille`](abonnements-veille.md) |
+| Statistiques `sujet_statistique` | `sujet`, `elements_30j`, `comptes`, `calcule_le` | `comptes` vaut 0 sous 5, jamais 1 à 4 (fonction et contrainte en base) ; remplacée à chaque recalcul ; écrite par la seule fonction `argos_recalculer_statistiques_sujets` (`SECURITY DEFINER`, exécutable par `argos_technique`) ; `argos_app` lit seulement (SUJ-06) | [EXISTANT] — `argos-server/src/main/resources/db/migration/V38__statistiques_des_sujets.sql:46`, `StatistiquesSujetsTest` (11 scénarios dont `suj06S1SeuilAtteint`, `suj06S2SeuilNonAtteint`), `CalculStatistiquesSujetsTest` |
+| Vignette de l'IHM | icône, libellé, description, état, une phrase d'activité sur 30 jours, « N personnes suivent » si `comptes` est présent, bouton à trois états | bouton « Suivre », « Suivi » devenant « Ne plus suivre » au survol et au clavier, aucun bouton pour « Inclus » ; mêmes informations dans `classique`, `journal`, `fantaisie` et `gazette` ; aucune image externe (SUJ-02, SUJ-05, SUJ-07) | [EXISTANT] — `argos-ui/src/views/DecouvrirView.vue`, `argos-ui/src/contenu/sujets.ts`, `argos-ui/src/mises-en-page/ListeSujets.vue` ; `argos-ui/tests/vues/decouvrir.spec.ts`, `argos-ui/tests/mises-en-page-sujets.test.mjs`, `argos-ui/tests/sujets.test.mjs` |
+
+## Règles métier
+
+Les énoncés normatifs sont ceux de la [spec du changement](/openspec/changes/suivre-des-sujets/specs/catalogue-sujets/spec.md) ; la colonne « Statut » dit ce que le code fait aujourd'hui.
+
+| Règle | Exigence(s) | Source | Statut |
+|---|---|---|---|
+| Fiches chargées et validées au démarrage, démarrage refusé sur une fiche invalide | SUJ-01 | D-1, D-7 ; ADR-0024 (Accepté) ; ADR-0044 (Proposé) | [EXISTANT] — `ValidateurSujetsTest` (S1 à S5), `CatalogueSujetsTest` ; exigence [PROPOSITION] |
+| Catalogue paginé, filtrable, état de suivi de l'appelant ; vignette identique dans les quatre mises en page | SUJ-02 | demande du 2026-11-29 ; ADR-0040 (Accepté) ; AFF-02 | [EXISTANT] — `SujetsResourceTest`, `SujetsRequetesConstantesTest` (nombre d'instructions SQL indépendant du nombre de sujets), `decouvrir.spec.ts`, `mises-en-page-sujets.test.mjs` ; exigence [PROPOSITION] |
+| Suivre crée un abonnement personnel unique par compte et par sujet, active le profil | SUJ-03 | demande du 2026-11-29 ; ABO-04 ; PRF-01 | [EXISTANT] — `SujetsResourceTest`, `UniciteSuiviSujetTest` (verrou consultatif de transaction sur le couple compte et sujet, sans index partiel) ; exigence [PROPOSITION] |
+| Ne plus suivre supprime l'abonnement, garde le profil | SUJ-04 | D-4 ; ABO-08 | [EXISTANT] — `SujetsResourceTest` ; exigence [PROPOSITION] |
+| Un sujet couvert par un abonnement d'équipe actif est « Inclus », sans bouton | SUJ-05 | ABO-03, ABO-06 | [EXISTANT] — `SujetsResourceTest#suj05S1SujetInclusParLEquipe`, `#unAbonnementDEquipeNInclutPasLesNonMembres`, `decouvrir.spec.ts` ; exigence [PROPOSITION] |
+| Éléments sur 30 jours et nombre de comptes à partir de 5, recalculés chaque jour, aucun compte nommé | SUJ-06 | D-3 | [EXISTANT] — `StatistiquesSujetsTest`, `CalculStatistiquesSujetsTest`, tâche `argos-statistiques-sujets` ; exigence [PROPOSITION] |
+| Icônes servies par Argos, aucune image externe | SUJ-07 | étude du 2026-11-29 ; CSP du portail (`img-src 'self' data:`) | [EXISTANT] pour les icônes locales (`icones-sujets.test.mjs`) ; l'absence de requête d'image externe est prouvée par l'E2E `e2e/tests/sujets.spec.ts`, écrit et non exécuté (tâche 7.4) ; exigence [PROPOSITION] |
+| Sujet retiré : abonnement conservé, listé comme sujet retiré, aucun élément tiré | SUJ-08 | étude du 2026-11-29 | [EXISTANT] côté serveur (`SujetsResourceTest#suj08S1SujetRetire`, `VeilleAbonnementsPersonnelsTest#abo10S4SujetRetireNeRetientRien`) ; non affiché dans l'IHM (Q-12) ; exigence [PROPOSITION] |
+| Source partagée : règle de sélection testée sur des exemples | SUJ-09 | D-7 | [EXISTANT] — `ReglesSelectionSujetsTest`, `ValidateurSujetsTest` ; la règle s'applique à la source du signal prise comme rubrique (Q-5) ; exigence [PROPOSITION] |
+| Un élément retenu par plusieurs sujets ou abonnements paraît une fois, avec ses motifs | SUJ-10 | D-7 ; Q-11 : « Ma veille » seule | [EXISTANT] côté serveur (`VeilleProfilsTest#suj10S1UneSeulePublicationPourDeuxSujets`, `VeilleAbonnementsPersonnelsTest#suj10UnAvisPlusieursMotifs`) ; champ `motifs` non affiché dans l'IHM (Q-12) ; exigence [PROPOSITION] |
+| Échéances d'un sujet à plusieurs produits restituées produit par produit | SUJ-11 | D-7 | [EXISTANT] côté serveur (`VeilleProfilsTest#suj11S1FinDeSupportDUneDistribution`, `argos-server/src/main/java/io/argos/api/veille/EcheancesDesSujets.java`) ; exigence [PROPOSITION] |
+
+## Droits d'accès et restrictions
+
+- Suivre un sujet n'accorde aucun droit (ABO-05) : les signaux restitués restent publics, les impacts restent sous la RLS de l'espace. [EXISTANT] — `SujetsResource` ne lit aucun rôle d'espace ; `matrice-roles.tsv` (`argos-server/src/test/resources/securite/matrice-roles.tsv:102`, lignes 102 à 104 : 401 sans jeton, 200 ou 404 pour tout rôle) ; `matrice-isolation.tsv` (`argos-server/src/test/resources/securite/matrice-isolation.tsv:110`, ressource « catalogue public ») ; `MatriceRolesTest`, `IsolationObjetsTest`.
+- Le nombre de personnes est un agrégat calculé en base par une fonction `SECURITY DEFINER` qui applique elle-même le seuil de 5 ; l'application ne peut pas compter les abonnements d'autres comptes autrement (ADR-0016, ADR-0035). [EXISTANT] — `StatistiquesSujetsTest#leRoleApplicatifNeFaitQueLire`, `#leRoleTechniqueNEcritQueParLaFonction`.
+- Une fiche est un contenu de confiance (dépôt, exploitant) ; les éléments restitués restent du contenu externe non fiable (WEB-04) et sont rendus comme du texte. [EXISTANT] — `argos-ui/src/views/DecouvrirView.vue` (texte échappé, aucune image).
+
+## Effets de bord observables
+
+- Suivre : un abonnement `PERSONAL` apparaît dans « Abonnements » (`#/abonnements`) ; le profil du sujet s'ajoute aux profils actifs ; « Ma veille » restitue les signaux et les échéances du sujet (ABO-10, PRF-15).
+- Ne plus suivre : l'abonnement disparaît ; les éléments qu'il seul retenait quittent « Ma veille ».
+- Un abonnement `TEAM` créé ou supprimé change l'état « Inclus » des membres à leur prochaine lecture.
+- Un sujet retiré de `argos.catalogue.sujets.fiches` ou ajouté à `argos.catalogue.sujets.retires` (après redémarrage) laisse les abonnements inertes, signalés par `sujetsRetires`.
+- Les produits des fiches (`produitsCalendrier`) rejoignent la synchronisation quotidienne d'endoflife.date et son état de fraîcheur. [EXISTANT] — `argos-server/src/main/java/io/argos/impact/RadarProjets.java` (`produitsASynchroniser`), `SynchronisationProduitsDesSujetsTest`, `RadarProjetsEnErreurTest`.
+
+## Qualités mesurables
+
+- [EXISTANT] `GET /api/v1/sujets` exécute un nombre fixe d'instructions SQL, que l'appelant suive 0 ou plusieurs sujets : `SujetsRequetesConstantesTest#suj02LeNombreDInstructionsNeDependPasDesSujetsSuivis`. Aucune cible de latence n'est écrite dans une source : [QUESTION] Q-14.
+- [EXISTANT] « Ma veille » lit les échéances et leur fraîcheur en deux requêtes au plus, quel que soit le nombre de sujets suivis (`EcheancesDesSujets`, `VeilleRequetesConstantesTest`) ; la cible PRF-07 (p95 < 500 ms) n'a pas été remesurée avec ce changement.
+- [DÉCISION] D-3 : indicateurs recalculés au moins une fois par jour, donc en retard d'un jour au plus.
+
+## Diagrammes
+
+### DF-SUJ-1 — État d'un sujet pour l'appelant et effet du bouton
+
+- **Question** : comment l'état d'une vignette est-il décidé, et que fait chaque action ?
+- **Type** : organigramme
+- **Portée** : existant vérifié (`SuiviDesSujets` ; `SujetsResourceTest`)
+- **Exigences** : SUJ-03, SUJ-04, SUJ-05
+
+```mermaid
+flowchart TD
+    A["Sujet du catalogue"] --> B{"Abonnement TEAM actif de l'appelant\navec un filtre SUJET pour ce sujet ?"}
+    B -- oui --> C["INCLUS : aucun bouton"]
+    C --> C1["POST suivi : 409 SUJET_INCLUS"]
+    C --> C2["DELETE suivi : supprime seulement l'abonnement personnel s'il existe"]
+    B -- non --> D{"Abonnement PERSONAL actif de l'appelant\ndont l'unique filtre est SUJET pour ce sujet ?"}
+    D -- oui --> E["SUIVI : bouton Suivi, Ne plus suivre au survol et au clavier"]
+    E --> E1["POST suivi : 200, aucun second abonnement"]
+    E --> E2["DELETE suivi : 204, abonnement supprimé, profil conservé"]
+    D -- non --> F["NON_SUIVI : bouton Suivre"]
+    F --> F1["POST suivi : 201, abonnement créé, profil du sujet activé"]
+    F --> F2["POST suivi sur un abonnement suspendu : 200, abonnement réactivé"]
+    F --> F3["DELETE suivi : 204 sans effet"]
+```
+
+L'inclusion l'emporte sur le suivi personnel (`SuiviDesSujets`, classe interne `Etats`). Un abonnement suspendu n'est pas « actif » : le sujet paraît `NON_SUIVI` jusqu'à ce que « Suivre » réactive l'abonnement existant (`SujetsResourceTest#unSuiviSuspenduEstReactive`). Le sujet inconnu ou retiré répond 404 à toute action.
+
+### DF-SUJ-2 — Du filtre `SUJET` aux éléments de « Ma veille »
+
+- **Question** : que devient un abonnement `SUJET=<id>` à chaque restitution ?
+- **Type** : organigramme
+- **Portée** : existant vérifié (`SignauxAbonnements`, `EcheancesDesSujets` ; `VeilleAbonnementsPersonnelsTest`, `VeilleProfilsTest`)
+- **Exigences** : ABO-10, PRF-15, SUJ-08, SUJ-09, SUJ-10, SUJ-11
+
+```mermaid
+flowchart TD
+    A["Abonnement actif au filtre SUJET=id"] --> B{"Fiche publiée pour id ?"}
+    B -- non --> Z["Aucun élément (SUJ-08), abonnement conservé, sujetsRetires le signale"]
+    B -- oui --> C["Fiche courante lue au catalogue"]
+    C --> D{"Fiche avec règle de sélection ?"}
+    D -- non --> E["Technologies, paquets et sources de la fiche : une recherche de signaux publics"]
+    D -- oui --> F["Technologies et paquets : signaux gardés tels quels"]
+    D -- oui --> G["Sources : seuls les signaux que la règle retient, la source du signal tenant lieu de rubrique"]
+    C --> H["Produits du calendrier de la fiche : échéances sur 30 jours avant et après la date du jour"]
+    E --> I["Union des profils, un élément une seule fois"]
+    F --> I
+    G --> I
+    H --> J["Rubriques versions ou fins-de-support, produit nommé, rattachées aux seuls sujets dont la fiche contient ce produit"]
+    J --> I
+    I --> K["Motifs : sujets et abonnements qui ont retenu l'élément"]
+```
+
+La fiche est relue à chaque restitution : une fiche corrigée s'applique à tous ses abonnés sans migration (ABO-10-S1). Les critères des signaux se comportent comme les filtres `TECHNOLOGY`, `PACKAGE` et `SOURCE` (ABO-10-S3), dans la limite de 100 signaux par recherche (Q-9).
+
+## Critères d'acceptation
+
+- Scénarios `SUJ-01-S1` à `SUJ-11-S1` de la [spec du changement](/openspec/changes/suivre-des-sujets/specs/catalogue-sujets/spec.md), prouvés par les tests de la traçabilité ci-dessous ; SUJ-03-S1, SUJ-04-S1 et SUJ-07-S1 de bout en bout attendent l'exécution de l'E2E `e2e/tests/sujets.spec.ts` (tâche 7.4).
+- Scénarios ABO-10-S1 à S4 et PRF-15-S1 à S4, décrits dans les fiches [`abonnements-veille`](abonnements-veille.md) et [`profils-veille`](profils-veille.md).
+
+## Interprétations introduites par un changement
+
+À faire valider par le porteur ; elles complètent une règle que les sources ne précisent pas (`suivre-des-sujets`, [PROPOSITION]).
+
+- Un suivi crée l'abonnement avec le canal `in_app` et la fréquence `daily` (Q-8).
+- La fenêtre des échéances restituées par « Ma veille » est celle du calendrier du radar, 30 jours avant et après la date du jour (Q-7).
+- Le libellé du motif d'un abonnement énumère ses filtres autres que `SUJET`, sous la forme `TYPE=valeur` (Q-6).
+- La règle de sélection prend la source du signal pour rubrique (Q-5).
+- « Actualités » ne porte aucun motif ([DÉCISION] du porteur, 2026-12-08, Q-11).
+
+## Écarts constatés
+
+- **IHM et API** : l'API restitue `sujetsRetires` (SUJ-08-S1), le champ `motifs` (SUJ-10-S1) et des éléments `ECHEANCE_PRODUIT` avec leur champ `echeance` (PRF-15, SUJ-11-S1), mais aucun code d'`argos-ui/src` ne lit ces champs : la page « Abonnements » ne signale pas un sujet retiré, « Ma veille » n'affiche pas les motifs, et une échéance de produit paraît avec son type brut sous la nature `actualite` (`argos-ui/src/contenu/veille-affichee.ts`, `nature`, `libelleType`). Aucune tâche du changement ne couvre ces affichages (Q-12). Les scénarios SUJ-08-S1 et SUJ-10-S1 sont prouvés côté serveur seulement.
+- **Preuve de bout en bout** : SUJ-07-S1 et l'E2E de SUJ-03-S1 et SUJ-04-S1 n'ont pas été exécutés (`e2e/tests/sujets.spec.ts` écrit, tâche 7.4 non cochée).
+- **Sources non qualifiées** : aucune des dix fiches ne déclare de source éditoriale (`criteres.sources` vide) ; les conditions de réutilisation des sources candidates restent inconnues (Q-2) et le critère `sources` n'identifie pas encore une source de catalogue (Q-3). `openjdk` ne retient aucun signal : ses seuls critères sont deux produits du calendrier. `java`, `python` et `node-js` retiennent les signaux de tout leur écosystème (Q-4). La première synchronisation réelle contre endoflife.date n'a pas été exécutée (tâche 2.2).
+- **Limite de débit** : `SujetsResource` porte son propre limiteur (60 requêtes par minute et par compte, `argos.sujets.debit.requetes-par-minute`, `argos-server/src/main/resources/application.properties:302`) alors que la conception ([`design.md`](/openspec/changes/suivre-des-sujets/design.md)) parle de la limite existante ; `%test.argos.sujets.debit.requetes-par-minute` est relevé à 100000 et aucun test ne vérifie le 429 de ces routes (Q-14).
+- **Indicateurs** : `elements30j` vient d'une lecture bornée à 100 signaux par recherche et peut être sous-estimé (Q-9) ; le nombre exact de comptes est restitué au-delà de 5, ce qui laisse un compte déduire les variations des autres (Q-10).
+- **Retrait d'une fiche** : `compose.yaml` ne transmet pas `argos.catalogue.sujets.retires` au conteneur ; la propriété se règle dans `application.properties`, donc dans l'image (Q-13).
+- **Référence de question** : le commentaire d'`argos-ui/src/contenu/sujets.ts` cite « Q-11 » pour les noms des catégories à venir, alors que Q-11 du changement est la décision sur les motifs ; la question des catégories à venir est Q-15 ci-dessous.
+
+## Questions ouvertes
+
+| ID | Question | Impact | Destinataire |
+|---|---|---|---|
+| Q-1 | Distributions du JDK de `openjdk` au-delà de `eclipse-temurin` et `openjdk-builds-from-oracle` | fiche modifiable sans migration ; [réserve](/openspec/changes/suivre-des-sujets/catalogue-reserve.md) | exploitant |
+| Q-2 | Conditions de réutilisation et mode de collecte de chaque source éditoriale candidate | aucune source n'est activée ; tâche 2.2 | exploitant |
+| Q-3 | Comment une source de catalogue (blog, flux) est-elle collectée et identifiée dans `criteres.sources` ? | le critère `sources` des fiches reste vide | porteur du projet |
+| Q-4 | Portée des critères `technologies` de `java`, `python`, `node-js` (écosystème entier) | signaux hors produit | porteur du projet |
+| Q-5 | Rubrique d'un signal pour la règle de sélection : aujourd'hui sa source | à confirmer à la collecte des sources partagées | porteur du projet |
+| Q-6 | Libellé du motif d'un abonnement | `TYPE=valeur` en attendant | porteur du projet |
+| Q-7 | Fenêtre des échéances restituées par « Ma veille » | 30 jours avant et après en attendant | porteur du projet |
+| Q-8 | Canal et fréquence de l'abonnement créé par un suivi | `in_app` et `daily` en attendant | porteur du projet |
+| Q-9 | Plafond de 100 signaux pour `elements30j` | nombre sous-estimé | porteur du projet |
+| Q-10 | Arrondi du nombre de comptes (« 10+ ») | déduction possible des variations | porteur du projet |
+| Q-12 | Affichage dans l'IHM des échéances de produits, des motifs et des sujets retirés | écarts SUJ-08-S1, SUJ-10-S1, PRF-15 côté IHM | porteur du projet |
+| Q-13 | Retirer un sujet sans reconstruire l'image : exposer `argos.catalogue.sujets.retires` par une variable de `compose.yaml` et de `.env.example` ? | procédure d'exploitation | porteur du projet |
+| Q-14 | Valeur de la limite de débit de `/api/v1/sujets` et cible de latence du catalogue | aucune source ne les fixe | porteur du projet |
+| Q-15 | Libellés et ordre des onglets des catégories à venir (cinéma, musique, autres) | seul « Développement » existe | porteur du projet |
+
+Q-11 est tranchée ([DÉCISION] du porteur, 2026-12-08) : motifs dans « Ma veille » seulement.
+
+## Traçabilité
+
+| Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
+|---|---|---|---|---|
+| SUJ-01 | SUJ-01-S1 à S5 | D1, DC-3 ; DF-SUJ-2 | 1.1, 1.2, 1.3, 2.1 | `ValidateurSujetsTest`, `CatalogueSujetsTest` |
+| SUJ-02 | SUJ-02-S1 à S5 | DC-1 ; DF-SUJ-1 | 4.1, 4.3, 7.1 à 7.3 | `SujetsResourceTest`, `SujetsRequetesConstantesTest`, `decouvrir.spec.ts`, `mises-en-page-sujets.test.mjs`, `sujets.test.mjs` |
+| SUJ-03 | SUJ-03-S1 à S3 | DC-2 ; DF-SUJ-1 | 3.3, 4.2, 7.4 | `SujetsResourceTest`, `UniciteSuiviSujetTest` ; E2E `sujets.spec.ts` non exécuté |
+| SUJ-04 | SUJ-04-S1, S2 | DC-2 ; DF-SUJ-1 | 4.2, 7.4 | `SujetsResourceTest` ; E2E non exécuté |
+| SUJ-05 | SUJ-05-S1 | DC-2 ; DF-SUJ-1 | 4.1, 7.3 | `SujetsResourceTest`, `decouvrir.spec.ts` |
+| SUJ-06 | SUJ-06-S1, S2 | D4, DC-1 | 5.1, 5.2 | `StatistiquesSujetsTest`, `CalculStatistiquesSujetsTest`, `SujetsResourceTest` |
+| SUJ-07 | SUJ-07-S1 | Sécurité et isolation | 1.3, 7.4 | `icones-sujets.test.mjs` ; E2E non exécuté |
+| SUJ-08 | SUJ-08-S1 | Gestion des erreurs ; DF-SUJ-2 | 3.2, 4.2 | `SujetsResourceTest`, `VeilleAbonnementsPersonnelsTest` ; IHM : Q-12 |
+| SUJ-09 | SUJ-09-S1 à S5 | D5, DC-3 ; DF-SUJ-2 | 1.4 | `ReglesSelectionSujetsTest`, `ValidateurSujetsTest` |
+| SUJ-10 | SUJ-10-S1 | DF-SUJ-2 | 3.4 | `VeilleProfilsTest`, `VeilleAbonnementsPersonnelsTest` ; IHM : Q-12 |
+| SUJ-11 | SUJ-11-S1 | D3 ; DF-SUJ-2 | 6.1 | `VeilleProfilsTest` |
+
+Matrice complète, avec les états de preuve : [`tasks.md`](/openspec/changes/suivre-des-sujets/tasks.md#matrice-de-traçabilité). Décision d'architecture : [ADR-0044](../architecture/adr/0044-catalogue-de-sujets-suivables.md) (Proposé).

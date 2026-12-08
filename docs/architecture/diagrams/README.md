@@ -64,6 +64,8 @@ La veille réglementaire (changement `suivre-veille-reglementaire`, ADR-0030 acc
 
 La navigation regroupée et la page « Actualités » (changement `regrouper-navigation-et-actualites`, archivé le 2026-12-08) n'ajoutent aucun diagramme d'architecture : leurs composants sont décrits par le texte de `arc42/05-vue-blocs.md` §5.4.1 et DC-1 du changement décrit ce que montre la barre.
 
+Les sujets suivables (changement `suivre-des-sujets`, ADR-0044 `Proposé`) n'ajoutent aucun diagramme d'architecture : leurs composants sont décrits par le tableau de `arc42/05-vue-blocs.md` §5.4.4, DF-SUJ-1 et DF-SUJ-2 ([`catalogue-sujets`](../../specifications/catalogue-sujets.md#df-suj-1--état-dun-sujet-pour-lappelant-et-effet-du-bouton)) décrivent l'état d'une vignette et le dépliage du filtre `SUJET`, et DC-1 à DC-3 restent dans la [conception du changement](/openspec/changes/suivre-des-sujets/design.md).
+
 Les diagrammes métier par capacité (`DF-*`) sont inventoriés dans [`../../specifications/README.md`](../../specifications/README.md#inventaire-des-diagrammes-métier) ; les diagrammes de conception propres à un changement OpenSpec (`DC-*`) restent dans son `design.md`.
 
 ## Diagrammes absents de l’inventaire
