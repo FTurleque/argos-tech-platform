@@ -71,7 +71,7 @@ flowchart LR
 | `release-radar` — `CalendrierSorties`, `CyclesDeVie` | lire les échéances par produit ; synchroniser aussi les produits du catalogue | relier une technologie d'un espace à un produit par une fiche de sujet | modifié |
 | IHM — page « Découvrir », vignette | onglets, recherche, filtre « Suivis », bouton à trois états, icônes embarquées | décider d'un état ; charger une image externe | nouveau |
 
-Le module `catalog` reste sans dépendance vers `workspace`. Les dépendances utilisées existent déjà dans la table de `ModuleBoundariesTest` : `api → catalog`, `api → releaseradar` et `releaseradar → catalog` (lecture des produits du catalogue) ; aucune arête nouvelle.
+Le paquet `catalog.sujet` n'importe aucune classe de `workspace` (le module `catalog` peut en dépendre : `catalog → workspace` figure dans `ALLOWED` de `ModuleBoundariesTest`, pour `LectureMembres`). Les dépendances utilisées existent déjà dans cette table : `api → catalog`, `api → workspace`, `api → releaseradar`, `impact → catalog` et `impact → releaseradar` (synchronisation des produits des fiches) ; `releaseradar` ne lit pas le catalogue des sujets ; aucune arête nouvelle.
 
 - [DÉCISION] `workspace` ne dépend pas de `catalog` (`ModuleBoundariesTest` : `workspace` n'a aucune dépendance et `catalog → workspace` existe) : `SubscriptionService` vérifie un filtre `SUJET` par le port `workspace.subscription.SujetsConnus`, que la couche `api` implémente avec `CatalogueSujets` (`SujetsConnusDuCatalogue`) ; aucune arête nouvelle, et `workspace.subscription` reste isolé (`SubscriptionIsolationTest`).
 - [DÉCISION] Les produits des fiches rejoignent la synchronisation quotidienne dans `RadarProjets.actualiser` (module `impact`, dépendances `catalog` et `releaseradar` existantes) ; `releaseradar` n'a pas besoin de lire `catalog`.
@@ -280,6 +280,8 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 ## Écarts code / tests / specs / documentation
 
 - Rubriques `versions` et `fins-de-support` du profil `developpeur` non remplies par « Ma veille » : comblé pour les sujets suivis (PRF-15), ouvert pour les composants des projets.
+- L'IHM ne lit ni `sujetsRetires` (SUJ-08-S1), ni `motifs` (SUJ-10-S1), ni le champ `echeance` des éléments `ECHEANCE_PRODUIT` (PRF-15) : aucune tâche ne les affiche ; SUJ-08-S1 et SUJ-10-S1 sont prouvés côté serveur seulement (Q-12).
+- `SujetsResource` porte un limiteur de débit propre (`argos.sujets.debit.requetes-par-minute`, 60) que la conception décrit comme la limite existante ; aucun test ne vérifie son 429 (Q-14).
 
 ## Stratégie de vérification
 
@@ -293,7 +295,7 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 | SUJ-06-S1, S2 | intégration | `StatistiquesSujetsTest` (seuil appliqué en base), `CalculStatistiquesSujetsTest`, `SujetsResourceTest` | passé |
 | SUJ-07-S1 | unitaire, E2E | `icones-sujets.test.mjs` ; `sujets.spec.ts` (aucune requête d'image externe) | icônes passées ; E2E écrit, non exécuté |
 | SUJ-08-S1 | intégration | `SujetsResourceTest` (fiche retirée) ; `VeilleAbonnementsPersonnelsTest` | passé |
-| ABO-10-S1 à S4 | intégration | `VeilleAbonnementsPersonnelsTest` étendu ; `SubscriptionTest` | à écrire |
+| ABO-10-S1 à S4 | intégration | `VeilleAbonnementsPersonnelsTest` étendu ; `SubscriptionTest` | passé |
 | PRF-15-S1 à S4 | intégration | `VeilleProfilsTest` étendu | passé |
 | SUJ-09-S1 à S5 | unitaire | `ReglesSelectionSujetsTest` (exemples de chaque fiche rejoués) | passé |
 | SUJ-10-S1 | intégration | `VeilleProfilsTest` (élément unique, motifs) | passé |
@@ -301,7 +303,7 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 
 ## Documentation durable impactée
 
-- Nouvelle fiche catalogue-sujets.md (à créer) ; registre des capacités de `/docs/specifications/README.md`.
+- Nouvelle fiche [`catalogue-sujets.md`](/docs/specifications/catalogue-sujets.md) ; registre des capacités de `/docs/specifications/README.md`.
 - `/docs/specifications/abonnements-veille.md` (filtre `SUJET`) et `/docs/specifications/profils-veille.md` (PRF-15).
 - `/docs/architecture/arc42/05-vue-blocs.md` (§5.3 responsabilités, §5.4 personnalisation) ; `/docs/architecture/diagrams/README.md` (DC-1 à DC-3).
 - Guide d'exploitation : rédiger et publier une fiche de sujet.
@@ -316,5 +318,10 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 - [QUESTION] Q-8 : le canal (`in_app`) et la fréquence (`daily`) de l'abonnement créé par un suivi ne sont fixés par aucune source ; l'IHM ne les demande pas. À confirmer avec le porteur.
 - [QUESTION] Q-9 : `elements30j` vient de la lecture bornée de `SignauxAbonnements` (au plus 100 signaux par recherche, les plus récemment modifiés, sans filtre de date en base) : un sujet de plus de 100 signaux sur 30 jours, ou dont des avis anciens ont été modifiés récemment, affiche un nombre sous-estimé. Un comptage borné par date dans `signal` lèverait cette limite ; à décider avec le porteur.
 - [QUESTION] Q-10 : au-delà du seuil de 5, le nombre exact de comptes est restitué, avec un décalage d'au plus un jour (SUJ-06) ; un compte qui suit puis cesse de suivre peut déduire les variations des autres. Un arrondi (« 10+ ») est possible ; le porteur n'a pas tranché.
+
+- [QUESTION] Q-12 : afficher dans l'IHM les sujets retirés de la page « Abonnements » (SUJ-08-S1), les motifs d'un élément de « Ma veille » (SUJ-10-S1) et les échéances de produits avec leur produit et leur nature (PRF-15) ? Le serveur les restitue, aucune tâche du lot 1 ne les affiche ; à décider avec le porteur.
+- [QUESTION] Q-13 : `compose.yaml` ne transmet pas `argos.catalogue.sujets.retires` ; retirer un sujet passe aujourd'hui par une nouvelle image. Faut-il l'exposer par une variable `ARGOS_*` (compose, `.env.example`, guide) ? À décider avec le porteur.
+- [QUESTION] Q-14 : la limite de débit de `GET /api/v1/sujets` et des routes de suivi (60 par minute et par compte) et la cible de latence du catalogue ne sont fixées par aucune source ; à confirmer avec le porteur.
+- [QUESTION] Q-15 : libellés et ordre des onglets des catégories à venir (cinéma, musique, autres) : seul « Développement » existe ; à décider avec le lot qui ajoute leurs fiches.
 
 - [DÉCISION] Q-11 (porteur du projet, 2026-12-08) : les motifs ne sont restitués que dans « Ma veille ». « Actualités » ne lit que les articles des sources web (`ActualitesWeb`) et n'en porte aucun ; aucune règle de rapprochement d'un article à un sujet n'existe.

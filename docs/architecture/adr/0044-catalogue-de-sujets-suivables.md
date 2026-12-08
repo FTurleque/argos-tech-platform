@@ -83,9 +83,12 @@ rules: false
 - **Exigences** : SUJ-01 à SUJ-11, ABO-10, PRF-15 ([changement `suivre-des-sujets`](/openspec/changes/suivre-des-sujets/specs/catalogue-sujets/spec.md))
 - **Scénarios qualité** : PRF-07 (latence de « Ma veille ») inchangé
 - **Diagrammes** : DC-1 à DC-3 ([conception du changement](/openspec/changes/suivre-des-sujets/design.md))
+- **Fiche et guide** : fiche [`catalogue-sujets`](../../specifications/catalogue-sujets.md), [guide d'exploitation des fiches](../../deploiement/fiches-de-sujets.md) ; arc42 [§5.4.4](../arc42/05-vue-blocs.md#544-sujets-suivables-adr-0044--proposé)
 - **Tickets/PR** : Non déterminé
 - **Fichiers source** : `argos-server/src/main/resources/catalog/`, `argos-server/src/main/java/io/argos/api/SignauxAbonnements.java`, `argos-server/src/main/java/io/argos/releaseradar/CalendrierSorties.java`
 
 ## Notes
 
 Les propositions « Pour vous » et le profil `culture` (sources cinéma et musique) relèvent de changements ultérieurs, sur la base de cette décision.
+
+Mise en œuvre du lot 1 au 2026-12-08 : le code existe (catalogue, suivi, statistiques, échéances, page « Découvrir ») et la fiche `catalogue-sujets` en donne les preuves. Écarts connus de cette décision : l'IHM ne signale pas encore un sujet retiré ni les motifs d'un élément (Q-12 de la fiche), et la bascule de l'ADR en `Accepté` attend l'accord du porteur du projet.
