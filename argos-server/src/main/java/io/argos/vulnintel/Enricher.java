@@ -40,7 +40,7 @@ import io.argos.signal.SignalQueries;
  * <p>L'enregistrement d'un signal à CVE le place dans la file d'enrichissement ({@link FileEnrichissement}) : la
  * synchronisation n'attend aucune source secondaire (COL-04-S4). La tâche {@link TraitementEnrichissements} appelle
  * {@link #enrich(UUID, Instant)} hors de toute transaction ; un signal dont une source n'a pas répondu reste en file et
- * est repris (COL-04-S3), et {@link #retryMissing(int)} replace en file les signaux à CVE restés sans enrichissement.
+ * est repris (COL-04-S3), et {@link #retryMissing(Instant, int)} replace en file les signaux à CVE restés sans enrichissement.
  * Les données sont rattachées au signal existant ; aucune source secondaire ne crée de signal (COL-04-S2).
  *
  * <p>Une source à débit borné ({@link SourceADebitBorne}) peut différer une requête (COL-16). Les CVE qui ont obtenu
@@ -91,11 +91,16 @@ public class Enricher {
 
     /** Place le signal créé ou modifié dans la file, après la validation de son enregistrement. */
     void onSignalChanged(@Observes(during = TransactionPhase.AFTER_SUCCESS) SignalChanged event) {
+        mettreEnFile(event.signalId(), horloge.instant());
+    }
+
+    /** Place le signal en file, échu à {@code maintenant} ; un échec est journalisé et le rattrapage reprend le signal. */
+    void mettreEnFile(UUID signalId, Instant maintenant) {
         try {
-            file.demander(event.signalId(), horloge.instant());
+            file.demander(signalId, maintenant);
         } catch (ErreurBase | QuarkusTransactionException erreur) {
             LOG.errorf(erreur, "mise en file de l'enrichissement du signal %s en échec ; le rattrapage la reprendra",
-                    event.signalId());
+                    signalId);
         }
     }
 
@@ -153,9 +158,9 @@ public class Enricher {
         }
     }
 
-    /** Replace en file au plus {@code limit} signaux à CVE sans aucun enrichissement ; renvoie leur nombre. */
-    public int retryMissing(int limit) {
-        return file.rattraper(horloge.instant(), limit);
+    /** Replace en file, échus à {@code maintenant}, au plus {@code limit} signaux à CVE sans aucun enrichissement ; renvoie leur nombre. */
+    public int retryMissing(Instant maintenant, int limit) {
+        return file.rattraper(maintenant, limit);
     }
 
     @Transactional

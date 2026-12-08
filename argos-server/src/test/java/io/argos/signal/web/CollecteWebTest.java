@@ -266,6 +266,27 @@ class CollecteWebTest {
         }
     }
 
+    /** La fin d'un passage se calcule depuis l'instant de début reçu, non depuis la lecture de l'horloge. */
+    @Test
+    void finDePassageCalculeeDepuisLInstantRecu() {
+        StubServer.programmer("/instant", new Stub(200, page("Instant"), Map.of("Content-Type", HTML)));
+        rendreEchue(ajouterPage("alice", "/instant"));
+        CollecteWeb instance = ClientProxy.unwrap(collecte);
+        Clock horlogeInitiale = instance.horloge;
+        Instant maintenant = Instant.parse("2026-12-08T10:00:00Z");
+        try {
+            instance.horloge = Clock.fixed(maintenant, ZoneOffset.UTC);
+
+            assertEquals(List.of(),
+                    collecte.collecterSourcesEchues(maintenant.minus(instance.dureeMaxPassage).minusSeconds(1)).resultats(),
+                    "durée maximale écoulée depuis l'instant reçu : aucune source commencée");
+            assertEquals(1, collecte.collecterSourcesEchues(maintenant).resultats().size(),
+                    "durée maximale non écoulée depuis l'instant reçu : la source échue est collectée");
+        } finally {
+            instance.horloge = horlogeInitiale;
+        }
+    }
+
     // ------------------------------------------------------------------ première collecte
 
     /**
