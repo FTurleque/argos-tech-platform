@@ -23,10 +23,10 @@ Aucune migration Flyway, aucun ADR nouveau, aucune décision d'ADR modifiée.
 
 ## 4. Forme unique des preuves des fiches
 
-- [ ] 4.1 Réécrire sous la forme `paquet/Classe#méthode` (classe seule : `paquet/Classe` ; méthode disparue : « preuve manquante ») toutes les preuves de test Java des fiches de `docs/specifications/`, selon design.md D4. Recensement du 2026-12-08, sur le HEAD de cette branche : 14 fiches portent encore des citations hors de la forme retenue, ventilées par lignes ainsi :
-  - `activite-projets` 14, `affichage-personnalise` 3, `alertes-digests` 6, `collecte-avis-securite` 2, `comptes-acces` 2, `correlation-impact` 3, `inventaire-sbom` 3 ;
-  - `profil-artiste` 6, `profils-veille` 7, `radar-standards` 22, `recherche-veille` 10, `serveur-mcp` 10, `veille-reglementaire` 10, `veille-rss-web` 3 ;
-  - compte par lignes, obtenu par ``grep -cE '`[A-Z][A-Za-z0-9]*Test(\.[a-z]|\s:\s[a-z]|#[a-z])|`[a-z0-9_]+(\.[a-z0-9_]+)*\.[A-Z][A-Za-z0-9]*#[a-z]|\.java#[a-z]' docs/specifications/*.md`` ;
+- [ ] 4.1 Réécrire sous la forme `paquet/Classe#méthode` (classe seule : `paquet/Classe` ; méthode disparue : « preuve manquante ») toutes les preuves de test Java des fiches de `docs/specifications/`, selon design.md D4. Recensement du 2026-12-08 au commit 0a34569e : 14 fiches portent des citations hors de la forme retenue, ventilées par lignes ainsi :
+  - `activite-projets` 16, `affichage-personnalise` 3, `alertes-digests` 6, `collecte-avis-securite` 3, `comptes-acces` 2, `correlation-impact` 3, `inventaire-sbom` 25 ;
+  - `profil-artiste` 10, `profils-veille` 12, `radar-standards` 23, `recherche-veille` 11, `serveur-mcp` 10, `veille-reglementaire` 11, `veille-rss-web` 8 ;
+  - compte par lignes, obtenu par ``git grep -cE '`[A-Z][A-Za-z0-9]*Test(\.[a-z]|\s:\s[a-z]|#[a-z])|`[a-z0-9_]+(\.[a-z0-9_]+)*\.[A-Z][A-Za-z0-9]*#[a-z]|\.java#[a-z]' 0a34569e -- 'docs/specifications/*.md'`` ; les fiches modifiées depuis ce commit se recomptent par `grep -cE` sur la copie de travail ;
   - y ajouter les classes de test citées seules, sans paquet.
 
   Couvre AUD-DOC-48 et AUD-TST-37 (RD-2). Vérification : `node scripts/verifier-docs.mjs` sans erreur (chaque ancre résolue) ; la recherche ci-dessus rend 0 pour chaque fiche ; les colonnes de preuve ne citent plus de classe `…Test` sans paquet
@@ -60,7 +60,7 @@ Points 1 à 3 : preuves de chaque tâche cochée ci-dessus. À consigner à l'ap
 
 ## Workflow follow-up
 
-- Basculer ACC-02-S3 à S5 de [PROPOSITION] à [EXIGENCE] dans la fiche `comptes-acces` quand 5.1 et 5.2 sont prouvées.
+- Basculer la ligne Source d'ACC-02 du delta `specs/comptes-acces/spec.md` et ACC-02-S3 à S5 de la fiche `comptes-acces` de [PROPOSITION] à [EXIGENCE] quand 5.1 et 5.2 sont prouvées et que le changement est archivé (décision du porteur, sprint 6 : une exigence d'un changement actif reste [PROPOSITION]).
 - Archiver uniquement sur demande explicite (`openspec archive appliquer-reliquats-documentation`).
 - Après archivage, repointer les liens de la fiche vers la spec principale, puis exécuter `node scripts/verifier-docs.mjs`.
 - Mettre à jour le statut d'AUD-DOC-45, AUD-DOC-48 et AUD-DOC-41 dans le prochain état d'audit.

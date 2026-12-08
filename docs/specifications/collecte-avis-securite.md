@@ -164,7 +164,7 @@ Le curseur n'avance qu'en fin de lot, après l'enregistrement durable des signau
 
 - **Question** : quelle décision le système prend-il pour chaque avis reçu ?
 - **Type** : organigramme (flowchart), pas un diagramme UML
-- **Portée** : cible proposée
+- **Portée** : existant vérifié (`io.argos.ingestion.SourceSynchronizer`, `EmpreinteNormalisee` ; `chain/CollecteTest#col03S1EtS2RejeuIdempotentEtModificationHistorisee`, `#col08S1EtCol02S2AvisMalformeMisALEcartSansBloquerLeLot`, `#col10ContenuRevenuAUneVersionAnterieure`)
 - **Exigences** : COL-02, COL-03, COL-08
 
 ```mermaid
@@ -188,7 +188,7 @@ Un avis rejeté n'interrompt pas le lot (COL-08-S1). [DÉCISION — porteur du p
 
 - **Question** : comment une source passe-t-elle en état dégradé et en sort-elle ?
 - **Type** : UML états (stateDiagram-v2)
-- **Portée** : cible proposée ; seul l'état `DEGRADED` est nommé par les sources (arc42 §6.3) — les noms `Nominale` et `En échec` sont proposés par ce changement
+- **Portée** : existant vérifié (`io.argos.ingestion.SyncStore`, `SanteSources` ; `chain/ResilienceTest#col07S1EtS2SourceDegradeePuisRetourALaNormale`) ; seul l'état `DEGRADED` est nommé par les sources (arc42 §6.3) ; `Nominale` et `En échec` sont les libellés du diagramme pour `NOMINAL` et `FAILING`
 - **Exigences** : COL-06, COL-07
 
 ```mermaid
@@ -205,7 +205,7 @@ stateDiagram-v2
     Degraded --> Nominale: synchronisation réussie (COL-07-S2)
 ```
 
-Seuils décidés le 2026-11-16 (Q-4) [DÉCISION] : 5 tentatives par synchronisation avec attente exponentielle ; `DEGRADED` après 3 synchronisations consécutives en échec. Ce sont les valeurs par défaut de `argos.ingestion.max-attempts` et `argos.ingestion.degraded-threshold`. Le retour de `DEGRADED` à `Nominale` sur succès est une interprétation de ce changement. Dans le code, `Nominale` vaut `NOMINAL` et `En échec` vaut `FAILING`.
+Seuils décidés le 2026-11-16 (Q-4) [DÉCISION] : 5 tentatives par synchronisation avec attente exponentielle ; `DEGRADED` après 3 synchronisations consécutives en échec. Ce sont les valeurs par défaut de `argos.ingestion.max-attempts` et `argos.ingestion.degraded-threshold`. Le retour de `DEGRADED` à `Nominale` sur succès est une interprétation validée par le porteur du projet le 2026-11-16 [DÉCISION] (COL-07-S2, voir « Interprétations introduites par un changement »). Dans le code, `Nominale` vaut `NOMINAL` et `En échec` vaut `FAILING`.
 
 ### DF-COL-4 — Cycle de vie d'un signal dans la file d'enrichissement
 

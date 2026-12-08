@@ -100,7 +100,7 @@ La campagne ne mesure que des opérations sans appel externe ni IA : les autres 
 
 ## Critères d'acceptation
 
-- Scénarios `PERF-01-S1` à `PERF-02-S3` de la spec.
+- Scénarios `PERF-01-S1` à `PERF-06-S4` de la spec de référence (PERF-02-S4, PERF-03-S5 et PERF-04-S5 compris) ; PERF-07 et PERF-08 : changement [`borner-listes-mcp-et-invitations`](/openspec/changes/borner-listes-mcp-et-invitations/proposal.md).
 - QS-06 (« API p95 < 500 ms ») du registre `/docs/architecture/quality/scenarios.md`.
 
 ## Interprétations introduites par un changement

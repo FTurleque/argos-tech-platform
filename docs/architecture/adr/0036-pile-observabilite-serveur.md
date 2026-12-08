@@ -88,7 +88,7 @@ Option A :
 ## Traçabilité
 
 - **Exigences** : EXP-13, EXP-14, EXP-15, EXP-19 (fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md)).
-- **Scénarios qualité** : QS-06 (absence de régression de la latence ; exigence PERF-01 de la fiche [`performance-api-mcp`](/docs/specifications/performance-api-mcp.md)).
+- **Scénarios qualité** : QS-06 (absence de régression de la latence ; exigence PERF-01 de la fiche [`performance-api-mcp`](/docs/specifications/performance-api-mcp.md)) ; QS-09 (aucun jeton dans les journaux : filtre `masquage-jetons`, EXP-13-S4, `FiltreJetonsTest`).
 - **Diagrammes** : DF-EXP-3 ; DC-1 et DC-2 du changement `instrumenter-observabilite`.
 - **Tickets/PR** : constats AUD-DEP-07 et AUD-SEC-36 ; changements `instrumenter-observabilite` et `durcir-sante-et-sauvegardes`.
 - **Fichiers source** : `argos-server/src/main/java/io/argos/observabilite/`, `argos-server/src/main/java/io/argos/api/security/PolitiqueAdminPlateforme.java`, groupe `observabilite.SanteDetaillee`, contrôles `Sante*` des modules `ingestion`, `alerting` et `aigateway`, section « Observabilité » d'`application.properties`.

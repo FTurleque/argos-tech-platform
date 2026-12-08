@@ -85,7 +85,7 @@ Source : ADR-0010 ; AUD-PER-02 ; ADR-0039 (Accepté). Statut : [EXIGENCE].
 
 ### Requirement: COL-05 Curseur de synchronisation durable
 Le système DOIT (MUST) n'avancer le curseur de synchronisation d'une source qu'après l'enregistrement durable des avis reçus jusqu'à ce curseur.
-Source : arc42 §6.3 (règles proposées) ; arc42 §10.2 Q-03 ; QS-03, QS-07. Statut : [EXIGENCE].
+Source : arc42 §6.3 (règles appliquées) ; arc42 §10.2 Q-03 ; QS-03, QS-07. Statut : [EXIGENCE].
 
 #### Scenario: COL-05-S1 Échec après réception partielle
 - **GIVEN** une synchronisation qui a reçu une partie des avis disponibles

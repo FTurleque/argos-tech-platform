@@ -105,12 +105,12 @@ Source : AUD-PER-33 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ADR-0040 ;
 #### Scenario: PERF-04-S4 Espace d'un autre utilisateur
 - **GIVEN** un utilisateur qui n'est pas membre de l'espace E
 - **WHEN** il demande les dettes de E
-- **THEN** la réponse est 404, comme avant la pagination
+- **THEN** la réponse est 404
 - **AND** aucune dette de E n'est restituée
 
 #### Scenario: PERF-04-S5 Réponse au format page, sans tableau
-- **GIVEN** un client qui appelait `GET /api/v1/me/watch` ou les dettes d'un espace et lisait un tableau
-- **WHEN** il appelle l'une de ces opérations après ce changement
+- **GIVEN** un client qui lit comme un tableau la réponse de `GET /api/v1/me/watch` ou des dettes d'un espace
+- **WHEN** il appelle l'une de ces opérations
 - **THEN** la réponse est un objet `{items, page, size, total}` et non un tableau
 - **AND** la vue radar de l'IHM affiche les dettes par pages avec leur total
 
@@ -139,7 +139,7 @@ Source : AUD-PER-33, réserve d'AUD-PER-10 (/docs/audit/2026-11-28/findings.md) 
 #### Scenario: PERF-05-S4 Projet hors périmètre
 - **GIVEN** un projet d'un espace dont l'appelant n'est pas membre
 - **WHEN** son assistant appelle `get_project_context` ou `get_security_alerts` pour ce projet
-- **THEN** le projet est signalé comme introuvable, comme avant ce changement
+- **THEN** le projet est signalé comme introuvable
 - **AND** aucun décompte ni aucun impact n'est restitué
 
 ### Requirement: PERF-06 Historique des standards et suggestions paginés

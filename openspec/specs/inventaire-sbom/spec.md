@@ -348,7 +348,7 @@ Source : AUD-PER-38 (/docs/audit/2026-11-30/findings.md) ; INV-17. Statut : [EXI
 #### Scenario: INV-18-S5 Document au plafond inchangé
 - **GIVEN** un plafond de 10 000 composants
 - **WHEN** un contributeur importe une SBOM qui déclare exactement 10 000 composants
-- **THEN** le statut est `IMPORTED` et l'inventaire obtenu est le même qu'avant ce changement
+- **THEN** le statut est `IMPORTED` et l'inventaire obtenu contient les 10 000 composants déclarés
 
 ### Requirement: INV-16 Débit des imports manuels limité par compte
 Le système DOIT (MUST) limiter, par compte et sur une fenêtre glissante d'une minute, les imports manuels de SBOM et de manifestes par le débit configuré qui limite aussi la relance d'import des forges, un même compteur couvrant les deux ; au-delà, il NE DOIT PAS (MUST NOT) analyser ni importer le document.

@@ -110,7 +110,7 @@ Scénarios RCH-01-S1 à RCH-05-S1 du changement ; QS-13 (recherche). Scénarios 
 
 - Vues strictement personnelles, sans partage (RCH-04) : à faire valider.
 - `search_signals` ne restitue que les signaux de sécurité : les actualités web restent hors du serveur MCP tant que leurs champs n'ont pas été réexaminés au regard de MCP-05 [EXISTANT — `OutilsSecurite#criteres`, `RechercheMcpTest`].
-- `search_signals` combine tous ses critères par ET et trie par pertinence puis par date de publication (à défaut de modification), comme l'API REST ; `technologies`, `packages` et `sources` ne se combinent pas par OU [EXISTANT — `argos-server/src/main/resources/db/migration/V28__recherche_bornee.sql`, `RechercheVeille` (`ORDER BY rang DESC, date_ref DESC`)].
+- `search_signals` combine tous ses critères par ET et trie par pertinence puis par date de publication (à défaut de modification), comme l'API REST ; `technologies`, `packages` et `sources` ne se combinent pas par OU [EXISTANT — `argos-server/src/main/resources/db/migration/V28__recherche_bornee.sql`, `RechercheVeille` (`ORDER BY rang DESC, date_ref DESC NULLS LAST, id`)].
 
 ## Écarts constatés
 

@@ -96,7 +96,7 @@ Les signaux sont globaux mais les impacts appartiennent à l'espace du projet (A
 
 - **Question** : quels concepts la corrélation relie-t-elle, et avec quelles cardinalités ?
 - **Type** : UML classes (modèle conceptuel, pas un schéma de base)
-- **Portée** : cible proposée
+- **Portée** : existant vérifié (tables `project_impact`, `inventory` et `component`, migrations `V4__projets_et_inventaires.sql` et `V20__etat_traitement_impacts.sql` ; `chain/CorrelationTest`)
 - **Exigences** : COR-01, COR-02, COR-03, COR-07
 
 ```mermaid
@@ -132,13 +132,13 @@ classDiagram
     ProjectImpact "0..*" --> "1" Composant : composant rapproché
 ```
 
-Un impact est identifié par le triplet signal + projet + composant (COR-07). `SecuritySignal`, `ProjectImpact`, `Project` et `Workspace` sont des termes d'arc42 (§4.2, §12) ; `Inventaire` et `Composant` sont introduits par ce changement. Le rattachement d'un projet à un seul espace est porté par `project.workspace_id NOT NULL` [EXISTANT] — migration `V4__projets_et_inventaires.sql`.
+Un impact est identifié par le triplet signal + projet + composant (COR-07). `SecuritySignal`, `ProjectImpact`, `Project` et `Workspace` sont des termes d'arc42 (§4.2, §12) ; `Inventaire` et `Composant` sont les termes de la fiche pour l'inventaire d'un projet et ses composants. Le rattachement d'un projet à un seul espace est porté par `project.workspace_id NOT NULL` [EXISTANT] — migration `V4__projets_et_inventaires.sql`.
 
 ### DF-COR-2 — Corrélation d'un signal, avec et sans IA
 
 - **Question** : comment un signal produit-il des impacts, et que devient la chaîne quand l'IA est indisponible ?
 - **Type** : UML séquence
-- **Portée** : cible proposée ; reprend arc42 §6.1 avec les composants de §5
+- **Portée** : existant vérifié (`io.argos.impact.CorrelationEngine`, `TraitementCorrelations`, `AnalyseComplementaireIa` ; `chain/CorrelationTest`, `chain/CorrelationDiffereeTest`) ; reprend arc42 §6.1 avec les composants de §5
 - **Exigences** : COR-01, COR-03, COR-04, COR-05, COR-07, COR-14, COR-16
 
 ```mermaid
@@ -193,7 +193,7 @@ La corrélation d'un signal est différée : la synchronisation n'exécute qu'un
 
 - **Question** : quel niveau porte un impact selon la qualité de l'inventaire ?
 - **Type** : organigramme (flowchart)
-- **Portée** : cible proposée ; règles décidées le 2026-11-16 (Q-2, Q-3) et implémentées par `io.argos.impact.MatchRules`
+- **Portée** : existant vérifié (`io.argos.impact.MatchRules`, `chain/MatchRulesTest`) ; règles décidées le 2026-11-16 (Q-2, Q-3)
 - **Exigences** : COR-02, COR-06
 
 ```mermaid
@@ -211,7 +211,7 @@ Une SBOM est obsolète 30 jours après sa date de génération (Q-3). Le niveau 
 
 - **Question** : quels états de traitement un impact traverse-t-il, et qui fait chaque transition ?
 - **Type** : UML états (stateDiagram-v2)
-- **Portée** : cible proposée (changement `automatiser-chaine-veille`, décision J5 du 2026-11-19) ; implémentée (`EtatImpact`, `TraitementImpacts`, V20) et intégrée le 2026-11-19
+- **Portée** : existant vérifié (`io.argos.impact.EtatImpact`, `TraitementImpacts`, migration V20 ; `chain/EtatTraitementImpactTest`) ; décision J5 du 2026-11-19 (changement `automatiser-chaine-veille`)
 - **Exigences** : COR-09, COR-10, COR-11, COR-12
 
 ```mermaid
@@ -282,6 +282,6 @@ Voir la matrice du changement : [`tasks.md`](/openspec/changes/archive/2026-11-2
 
 | Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| COR-07 | COR-07-S1 à S3 | `2026-11-27-accelerer-requetes-chaudes` D2 | 2.1 | `CorrelationTest.cor07S1CorrelationRejoueeSansDoublon`, `cor07S3NouvelleVersionDeLAvis` |
+| COR-07 | COR-07-S1 à S3 | `2026-11-27-accelerer-requetes-chaudes` D2 | 2.1 | `CorrelationTest.cor07S1CorrelationRejoueeSansDoublon` (S1, et S2 : la recorrélation du projet laisse l'impact inchangé et sa date de mise à jour intacte ; aucune méthode ne porte S2 dans son nom), `cor07S3NouvelleVersionDeLAvis` |
 | COR-13 | COR-13-S1, S2 | `2026-11-27-accelerer-requetes-chaudes` D3, DC-1 | 2.2, 2.3 | `RequetesConstantesTest.cor13S1CorrelationEnNombreFixeDInstructions` ; tests de corrélation existants (`CorrelationTest`, `EtatTraitementImpactTest`, `JeuReferenceCorrelationTest`, `RecorrelationImportTest`) |
 | COR-15 | COR-15-S1 à S3 | `appliquer-arbitrages-sprints-2-3` design.md D5 | 3.1 | `argos-ui/tests/vues/integrite.spec.ts` ; `e2e/tests/accessibilite-ecrans.spec.ts` (rapport pour l'administratrice de la plateforme, refus sans chiffre pour un autre compte, audit d'accessibilité) |

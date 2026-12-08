@@ -104,7 +104,7 @@ Voir proposal.md, « Écarts constatés » (deux tests conditionnels au lieu d'u
 
 | Constat | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| AUD-TST-35 | CI | étape « Tests des hooks de l'assistant » verte, journal montrant les deux tests dépendant de la branche principale exécutés (aucun `# SKIP`) | réalisé : `# tests 18`, `# pass 18`, `# skipped 0` (`tasks.md`, « Preuves » 2.1, exécution 47559817741) |
+| AUD-TST-35 | CI | étape « Tests des hooks de l'assistant » verte, journal montrant les deux tests dépendant de la branche principale exécutés (aucun `# SKIP`) | réalisé le 2026-12-05 : `# tests 18`, `# pass 18`, `# skipped 0` (`tasks.md`, « Preuves » 2.1, exécution 47559817741) |
 | AUD-TST-35 (INV-1) | unitaire | `CI=true node --test ".claude/hooks/*.test.mjs"` dans un clone sans `main` ni `origin/main` : échec du test de D2 | réalisé : test écrit, échec prouvé en local sans branche principale (`tasks.md`, matrice) ; branche d'essai rouge en CI (« Preuves » 2.2, exécution 47781754751) |
 
 ## Documentation durable impactée

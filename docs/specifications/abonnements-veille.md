@@ -40,7 +40,7 @@ Donner à chaque utilisateur la veille utile à son équipe et lui permettre d'�
 | Entrée / sortie | Contenu | Validation ou contrainte | Statut |
 |---|---|---|---|
 | Entrée : demande d'abonnement | portée, propriétaire, filtres, canal, fréquence, obligatoire/facultatif | tous obligatoires (ABO-01, ABO-02) | [EXIGENCE] — ABO-01, ABO-02 |
-| Sortie : abonnement | attributs, date de création, état | état `actif` ou `suspendu` [DÉCISION — porteur du projet, 2026-11-19 ; J7, Q-ABO-1] (ABO-07) ; dans le code `ACTIVE` / `SUSPENDED` [EXISTANT — `V18__automatisation_collecte_et_abonnements.sql`, les anciens `INACTIVE` y deviennent `SUSPENDED`] | [EXIGENCE] — ABO-07 |
+| Sortie : abonnement | attributs, date de création, état | état `actif` ou `suspendu` [DÉCISION — porteur du projet, 2026-11-19 ; J7, Q-ABO-1] (ABO-07) ; dans le code `ACTIVE` / `SUSPENDED` [EXISTANT — `V18__automatisation_collecte_et_abonnements.sql`, contrainte `subscription_state_check`] | [EXIGENCE] — ABO-07 |
 | Sortie : veille de l'utilisateur | éléments filtrés par ses abonnements et par ses droits | ABO-05 | [EXIGENCE] — ABO-05 |
 | Page de la veille par abonnements (`GET /api/v1/me/watch?page=&size=`) | `{items, page, size, total}` : avis retenus triés par date de modification décroissante puis identifiant, avec les abonnements qui les ont retenus et les impacts visibles | 50 par défaut, de 1 à 200 ; valeur non entière : 400 `DONNEE_INVALIDE` (PERF-04) | [EXIGENCE] — PERF-04 ; `paginer-listes-restantes` |
 | Signaux retenus par abonnement | les critères `TECHNOLOGY`, `PACKAGE` et `SOURCE` d'un abonnement retiennent ensemble au plus 100 signaux ; chaque filtre `PROJECT` en retient au plus 100, les plus récemment modifiés parmi ceux qui impactent activement le projet | un projet hors des espaces de l'appelant ne retient rien (PERF-05) | [EXIGENCE] — PERF-05 ; `paginer-listes-restantes` |
@@ -81,7 +81,7 @@ Non applicable — aucune cible chiffrée n'est documentée pour cette capacité
 
 - **Question** : comment les abonnements se rattachent-ils aux équipes et aux utilisateurs, et pourquoi n'influencent-ils pas l'autorisation ?
 - **Type** : UML classes (modèle conceptuel)
-- **Portée** : cible proposée
+- **Portée** : existant vérifié (`io.argos.workspace.subscription.SubscriptionService` ; `chain/SubscriptionTest`, `architecture/SubscriptionIsolationTest`)
 - **Exigences** : ABO-01, ABO-02, ABO-03, ABO-05
 
 ```mermaid
@@ -114,7 +114,7 @@ Aucune relation ne relie `Subscription` à `Role` : c'est la traduction structur
 
 - **Question** : dans quel ordre les droits et les abonnements s'appliquent-ils quand un utilisateur consulte sa veille ?
 - **Type** : UML séquence
-- **Portée** : cible proposée
+- **Portée** : existant vérifié (`io.argos.workspace.subscription.SubscriptionService` ; `chain/SubscriptionTest#abo05S1EtS2AucunDroitAccordeParUnAbonnement`)
 - **Exigences** : ABO-03, ABO-04, ABO-05, COR-08
 
 ```mermaid
@@ -192,7 +192,7 @@ Interprétations validées par le porteur du projet le 2026-11-16 [DÉCISION].
 
 ## Traçabilité
 
-Voir la matrice du changement : [`tasks.md`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md#matrice-de-traçabilité). Les scénarios ABO-01-S1 à ABO-06-S3 sont vérifiés par `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` ; l'invariant INV-D7 par `argos-server/src/test/java/io/argos/architecture/SubscriptionIsolationTest.java`. Dans le code, une équipe est un espace (ADR-0016, « espace d'équipe ») et l'état d'un abonnement vaut `ACTIVE` ou `SUSPENDED` depuis la migration V18 (décision J7 du 2026-11-19, Q-ABO-1 levée ; Q-ABO-2 levée). ABO-07 et ABO-08 : matrice du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité) ; vérifiés le 2026-11-19 par `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` (ABO-07-S1 à S4, ABO-08-S1 à S3, RLS sous `argos_app`), `architecture/SubscriptionIsolationTest.java`, `chain/MigrationV18Test.java` et `argos-ui/tests/abonnements.test.mjs`.
+Les scénarios ABO-01-S1 à ABO-06-S3 de la [spec de référence](/openspec/specs/abonnements-veille/spec.md) sont vérifiés par `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` ; l'invariant INV-D7 par `argos-server/src/test/java/io/argos/architecture/SubscriptionIsolationTest.java`. Dans le code, une équipe est un espace (ADR-0016, « espace d'équipe ») et l'état d'un abonnement vaut `ACTIVE` ou `SUSPENDED` depuis la migration V18 (décision J7 du 2026-11-19, Q-ABO-1 levée ; Q-ABO-2 levée). ABO-07 et ABO-08 : matrice du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/tasks.md#matrice-de-traçabilité) ; vérifiés le 2026-11-19 par `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` (ABO-07-S1 à S4, ABO-08-S1 à S3, RLS sous `argos_app`), `architecture/SubscriptionIsolationTest.java`, `chain/MigrationV18Test.java` et `argos-ui/tests/abonnements.test.mjs`.
 
 ABO-09 : `argos-server/src/test/java/io/argos/chain/SubscriptionTest.java` (non-membre et membre non administrateur) et `argos-server/src/test/resources/securite/matrice-isolation.tsv`.
 

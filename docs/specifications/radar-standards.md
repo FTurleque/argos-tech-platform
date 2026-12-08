@@ -106,7 +106,7 @@ Une version appartient à la branche la plus longue dont elle est égale ou qu'e
 
 - **Question** : que signifie chaque statut d'une technologie ?
 - **Type** : organigramme
-- **Portée** : cible proposée
+- **Portée** : existant ; les quatre statuts et leur signification sont ceux de `ReferentielStandards.Statut` (RAD-01), les flèches figurent l'ordre habituel d'un radar et le serveur n'impose aucune transition entre statuts
 - **Exigences** : RAD-01, RAD-02
 
 ```mermaid

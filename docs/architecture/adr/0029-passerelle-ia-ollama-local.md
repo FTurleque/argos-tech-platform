@@ -79,7 +79,7 @@ Le présent ADR remplace ADR-0004, dont le texte reste inchangé.
 ## Traçabilité
 
 - **Exigences** : IAG-01 à IAG-05 ([fiche `passerelle-ia`](../../specifications/passerelle-ia.md))
-- **Scénarios qualité** : QS-02, QS-08, QS-09, QS-10, QS-15
+- **Scénarios qualité** : QS-02, QS-08, QS-09 (refus des secrets en entrée, IAG-02 ; le masquage des jetons dans les journaux relève d'[ADR-0036](0036-pile-observabilite-serveur.md)), QS-10, QS-15
 - **Diagrammes** : DC-1 du changement `encadrer-appels-ia` ; DF-IAG-1
 - **Tickets/PR** : Non déterminé
 - **Fichiers source** : `argos-server/src/main/java/io/argos/aigateway/`, `compose.yaml` (service `ollama`)

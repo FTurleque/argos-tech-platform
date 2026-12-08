@@ -16,8 +16,8 @@
 
 | Acteur | Interaction | Statut |
 |---|---|---|
-| Personne sans session | lit l'état, les versions, le guide et la présentation | [DÉCISION] porteur, 2026-12-05 |
-| Utilisateur du client desktop | lit aussi la version installée du client | [DÉCISION] porteur, 2026-12-05 |
+| Personne sans session | lit l'état, les versions, le guide et la présentation | [EXIGENCE] — APR-01, APR-02 (porteur, 2026-12-05) |
+| Utilisateur du client desktop | lit aussi la version installée du client | [EXIGENCE] — APR-01 (porteur, 2026-12-05) |
 
 ## Périmètre et exclusions
 

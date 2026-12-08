@@ -9,7 +9,7 @@ Aucune migration Flyway.
 ## 1. Décisions du porteur et préparation
 
 - [x] 1.1 Faire trancher Q-1 (authenticité de la mise à jour), Q-2 (forme de l'amendement d'ADR-0022 décision 3) et Q-3 (environnement GitHub avec approbation) par le porteur — tranchées le 2026-11-29 : option B, pas de certificat, nouvelle version annoncée et jamais téléchargée ni installée automatiquement, renvoi à la release vérifiable par attestation, restriction d'usage (client non signé, avertissement SmartScreen documenté), options A, C et D écartées (design.md, D3) ; nouvel ADR « adresse du serveur et émetteur résolus à l'exécution » (ADR-0047, Accepté) remplaçant partiellement le point 3 d'ADR-0022, révision datée écartée (D1) ; publication soumise à un environnement à approbation obligatoire du mainteneur en plus de la protection des étiquettes, protection seule écartée (D5) — couvre AUD-SEC-33, AUD-DEP-15, AUD-DEP-29, AUD-DEP-30, NOT-07 à NOT-09 — vérification : réponses datées dans proposal.md
-- [x] 1.3 Rappeler au porteur la mesure conservatoire (aucune étiquette `desktop-v*` avant la tâche 6.2) et élargir l'objectif de `/docs/specifications/notifications-poste.md` au client de poste (distribution, adresse, mise à jour), contenu marqué [PROPOSITION] `securiser-publication-desktop` — couvre NOT-07 à NOT-09 — vérification : `git tag -l "desktop-v*"` vide ; `node scripts/verifier-docs.mjs` sans erreur
+- [x] 1.2 Rappeler au porteur la mesure conservatoire (aucune étiquette `desktop-v*` avant la tâche 6.2) et élargir l'objectif de `/docs/specifications/notifications-poste.md` au client de poste (distribution, adresse, mise à jour), contenu marqué [PROPOSITION] `securiser-publication-desktop` — couvre NOT-07 à NOT-09 — vérification : `git tag -l "desktop-v*"` vide ; `node scripts/verifier-docs.mjs` sans erreur
 
 ## 2. Adresse du serveur fournie à l'IHM
 
@@ -67,7 +67,7 @@ Aucune migration Flyway.
 
 Relevées le 2026-11-29 sur la branche `claude/sprint2-publication-desktop-79f578` :
 
-- 1.3 : `git tag -l "desktop-v*"` et `git ls-remote --tags origin "desktop-v*"` vides ; mesure conservatoire rappelée au porteur dans la pull request.
+- 1.2 : `git tag -l "desktop-v*"` et `git ls-remote --tags origin "desktop-v*"` vides ; mesure conservatoire rappelée au porteur dans la pull request.
 - 2.1 à 2.3, 3.1 à 3.3 : `npm --prefix argos-desktop test` (tests de `reglages-emballes`, `preferences`, `preload`, `fenetre`, `main`, `mise-a-jour`) et `npm --prefix argos-ui test` puis `npm --prefix argos-ui run typecheck` verts.
 - 2.4 : `argos-ui/tests/bundle.test.mjs` vert ; le même contrôle (`node scripts/verifier-adresses-figees.mjs`) sur un build de l'IHM avec la version précédente de `argos-ui/src/api/client.ts` trouve `localhost:8080` et échoue (code 1).
 - 4.1, 4.2 : `.github/workflows/publication-desktop.yml` : `contents: write`, `id-token: write` et `attestations: write` déclarés dans le seul job `publication`, rattaché à l'environnement `publication-desktop` ; actions épinglées par empreinte (`actions/download-artifact` v8.0.2 ajoutée). Emballage Windows local par `electron-builder --win --publish never` : `release/latest.yml` produit, IHM embarquée (`resources/ui`) sans adresse locale figée, `package.json` emballé sans champ `argos` ni bloc `build`.
