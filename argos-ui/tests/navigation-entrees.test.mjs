@@ -107,6 +107,7 @@ test('une page enfant garde repérée l’entrée qui la contient, mais pas le l
   const route = { path: '/recherche/vues/abc', query: {} }
   const suivre = entrees.find((entree) => entree.libelle === 'Suivre')
   assert.equal(groupeCourant(suivre, route), true)
+  assert.equal(suivre.liens.some((lien) => estCourant(lien, route)), false)
 })
 
 test('la page Actualités distingue « Toutes » d’un thème par la requête', () => {
