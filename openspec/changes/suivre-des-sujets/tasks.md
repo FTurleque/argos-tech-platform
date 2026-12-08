@@ -43,6 +43,7 @@
 - [x] 7.2 Page « Découvrir » (onglets, recherche, filtre « Suivis », pagination) et entrée de navigation — couvre SUJ-02-S1, S2, S4 — vérification : `tests/vues/decouvrir.spec.ts` passe — preuve : `decouvrir.spec.ts` (25 tests : onglet, recherche, filtre « Suivis », pagination, états de chargement, vide et erreur), `navigation-entrees.test.mjs`, `garde.test.mjs` et `npm --prefix argos-ui run build` passent ; entrée « Découvrir » du groupe « Suivre », route `/decouvrir`, lien « Gérer mes sujets » vers cette page
 - [x] 7.3 Vignette dans les quatre mises en page, mêmes informations, bouton à trois états avec « Ne plus suivre » au survol et au clavier — couvre SUJ-02-S3, S5, SUJ-05 — vérification : `tests/vues/decouvrir.spec.ts` et tests de contraste passent — preuve : `decouvrir.spec.ts` (bouton à trois états, « Ne plus suivre » au survol et au clavier, `INCLUS` sans bouton), `mises-en-page-sujets.test.mjs` (quatre mises en page, mêmes informations) et `contrastes.test.mjs` (styles de la liste) passent
 - [ ] 7.4 Parcours E2E : suivre puis ne plus suivre un sujet, aucune image externe — couvre SUJ-03-S1, SUJ-04-S1, SUJ-07-S1 — vérification : `npm --prefix e2e test` passe
+- [x] 7.5 Affichage des motifs, des échéances et des sujets retirés : mention « Sujets suivis » des éléments de « Ma veille » dans les quatre mises en page, échéance de produit nommée par sa nature (sortie, correctif, fin de support), son produit, sa version, sa date et sa source à la place du type brut, signalement d'un abonnement à un sujet retiré dans la page « Abonnements », commentaire de `sujets.ts` rapporté à Q-15 — couvre SUJ-08-S1, SUJ-10-S1, SUJ-11-S1, PRF-15 (Q-12) — vérification : tests `node --test` et Vitest des vues passent — preuve : `argos-ui/tests/veille-affichee.test.mjs` (motifs d'un élément retenu par deux sujets, échéance nommée par sa nature, son produit, sa version, sa date et sa source, produit d'une distribution, nature inconnue), `mises-en-page.test.mjs` (échéance et sujets identiques dans les quatre mises en page, type brut absent), `tests/vues/veille.spec.ts` (« Ma veille » dans chacune des quatre mises en page), `abonnements.test.mjs` et `tests/vues/abonnements.spec.ts` (sujet retiré signalé, actions conservées, aucun signalement sans le champ), `sujets.test.mjs` (Q-15) ; `npm --prefix argos-ui test` (node --test : 340 réussis ; Vitest : 355 réussis), `npm --prefix argos-ui run typecheck` et `npm --prefix argos-ui run build` passent ; le fil des abonnements (`GET /api/v1/me/watch`) reste servi sans client de l'IHM (`API_SEULE` de `contrat-api.test.mjs`) : ses motifs ne s'affichent pas dans l'IHM
 
 ## 8. Documentation durable et décisions
 
@@ -80,22 +81,22 @@
 | SUJ-06 | SUJ-06-S1 | Persistance ; D4 | 5.1, 5.2 | `StatistiquesSujetsTest` ; `CalculStatistiquesSujetsTest` ; `SujetsResourceTest` | passé (2026-12-08) |
 | SUJ-06 | SUJ-06-S2 | Sécurité et isolation ; D4 | 5.1 | `StatistiquesSujetsTest` | passé (2026-12-08) |
 | SUJ-07 | SUJ-07-S1 | Sécurité et isolation | 1.3, 7.4 | `icones-sujets.test.mjs` ; E2E `sujets.spec.ts` | icônes locales passées (2026-12-08) ; E2E écrit, non exécuté (7.4) |
-| SUJ-08 | SUJ-08-S1 | Gestion des erreurs | 3.2, 4.2 | `SujetsResourceTest` ; `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
+| SUJ-08 | SUJ-08-S1 | Gestion des erreurs | 3.2, 4.2, 7.5 | `SujetsResourceTest` ; `VeilleAbonnementsPersonnelsTest` ; `abonnements.test.mjs` ; `abonnements.spec.ts` | passé (2026-12-08) : serveur (`SujetsResourceTest`) et IHM (`abonnements.spec.ts`) |
 | ABO-10 | ABO-10-S1 | D2 / DC-1 | 3.2 | `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
 | ABO-10 | ABO-10-S2 | Contrats d'interface | 3.1 | `SubscriptionTest` | passé (2026-12-08) |
 | ABO-10 | ABO-10-S3 | D2 | 3.2 | `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
 | ABO-10 | ABO-10-S4 | Gestion des erreurs | 3.2 | `VeilleAbonnementsPersonnelsTest` | passé (2026-12-08) |
-| PRF-15 | PRF-15-S1 | D3 / DC-1 | 2.4, 6.1 | `VeilleProfilsTest` | passé (2026-12-08) |
+| PRF-15 | PRF-15-S1 | D3 / DC-1 | 2.4, 6.1, 7.5 | `VeilleProfilsTest` ; `veille-affichee.test.mjs` ; `veille.spec.ts` | passé (2026-12-08) : serveur (`VeilleProfilsTest`) et IHM (`veille.spec.ts`, source, produit, nature, sujet) |
 | PRF-15 | PRF-15-S2 | D3 | 6.1 | `VeilleProfilsTest` | passé (2026-12-08) |
 | PRF-15 | PRF-15-S3 | Gestion des erreurs | 2.3 | `VeilleProfilsTest` | passé (2026-12-08) |
-| PRF-15 | PRF-15-S4 | D3 | 6.1 | `VeilleProfilsTest` | passé (2026-12-08) |
+| PRF-15 | PRF-15-S4 | D3 | 6.1, 7.5 | `VeilleProfilsTest` ; `veille-affichee.test.mjs` | passé (2026-12-08) : serveur (`VeilleProfilsTest`) et IHM (`veille-affichee.test.mjs`, tous les sujets d'une échéance) |
 | SUJ-09 | SUJ-09-S1 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S2 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S3 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S4 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-09 | SUJ-09-S5 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
-| SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsTest` | passé (2026-12-08) |
-| SUJ-11 | SUJ-11-S1 | D3 | 6.1 | `VeilleProfilsTest` | passé (2026-12-08) |
+| SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4, 7.5 | `VeilleProfilsTest` ; `veille-affichee.test.mjs` ; `mises-en-page.test.mjs` | passé (2026-12-08) : serveur (`VeilleProfilsTest`) et IHM (`veille-affichee.test.mjs`, `mises-en-page.test.mjs`) |
+| SUJ-11 | SUJ-11-S1 | D3 | 6.1, 7.5 | `VeilleProfilsTest` ; `veille-affichee.test.mjs` | passé (2026-12-08) : serveur (`VeilleProfilsTest`) et IHM (`veille-affichee.test.mjs`, produit nommé) |
 
 ## Workflow follow-up
 

@@ -91,4 +91,4 @@ rules: false
 
 Les propositions « Pour vous » et le profil `culture` (sources cinéma et musique) relèvent de changements ultérieurs, sur la base de cette décision.
 
-Mise en œuvre du lot 1 au 2026-12-08 : le code existe (catalogue, suivi, statistiques, échéances, page « Découvrir ») et la fiche `catalogue-sujets` en donne les preuves. Écarts connus de cette décision : l'IHM ne signale pas encore un sujet retiré ni les motifs d'un élément (Q-12 de la fiche), et la bascule de l'ADR en `Accepté` attend l'accord du porteur du projet.
+Mise en œuvre du lot 1 au 2026-12-08 : le code existe (catalogue, suivi, statistiques, échéances, page « Découvrir ») et la fiche `catalogue-sujets` en donne les preuves. Écarts connus de cette décision : le fil des abonnements n'a pas de client dans l'IHM, et la bascule de l'ADR en `Accepté` attend l'accord du porteur du projet.
