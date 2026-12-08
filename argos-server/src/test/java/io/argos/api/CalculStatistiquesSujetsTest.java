@@ -9,6 +9,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import jakarta.inject.Inject;
 
@@ -156,15 +157,7 @@ class CalculStatistiquesSujetsTest {
     @Test
     void unSujetEnErreurImprevueNEmpechePasLesAutres() {
         IllegalStateException illisible = new IllegalStateException("paquets affectés illisibles");
-        SignauxAbonnements enErreur = new SignauxAbonnements() {
-            @Override
-            public List<SignalQueries.SignalView> signauxDuSujet(FicheSujet fiche, SignalQueries.Resume resume) {
-                if ("avis".equals(fiche.identifiant())) {
-                    throw illisible;
-                }
-                return signauxAbonnements.signauxDuSujet(fiche, resume);
-            }
-        };
+        SignauxAbonnements enErreur = signauxEnErreurPour("avis", illisible);
         try (Substitution catalogue = catalogue()) {
             calcul.calculer(JOUR_DE_L_AVIS);
             assertEquals(1, lire().get("calendrier").elements30j());
@@ -177,25 +170,30 @@ class CalculStatistiquesSujetsTest {
         assertEquals(1, lues.get("avis").elements30j(), "valeur précédente du sujet en erreur");
         assertEquals(0, lues.get("calendrier").elements30j(), "recalculé malgré l'erreur d'un autre sujet");
         assertEquals(BIEN_APRES, lues.get("calendrier").calculeLe());
-        assertEquals(java.util.Set.of("avis", "calendrier", "vide"), lues.keySet(), "aucun sujet n'est retiré");
+        assertEquals(Set.of("avis", "calendrier", "vide"), lues.keySet(), "aucun sujet n'est retiré");
+    }
+
+    /** Une recherche de signaux qui lève `erreur` pour la fiche `identifiant` et délègue pour les autres. */
+    private SignauxAbonnements signauxEnErreurPour(String identifiant, RuntimeException erreur) {
+        return new SignauxAbonnements() {
+            @Override
+            public List<SignalQueries.SignalView> signauxDuSujet(FicheSujet fiche, SignalQueries.Resume resume) {
+                if (identifiant.equals(fiche.identifiant())) {
+                    throw erreur;
+                }
+                return signauxAbonnements.signauxDuSujet(fiche, resume);
+            }
+        };
     }
 
     /** Sans valeur précédente, un sujet en erreur reste absent ; les autres sont écrits et l'erreur est relancée. */
     @Test
     void unSujetEnErreurSansValeurPrecedenteResteAbsent() {
-        SignauxAbonnements enErreur = new SignauxAbonnements() {
-            @Override
-            public List<SignalQueries.SignalView> signauxDuSujet(FicheSujet fiche, SignalQueries.Resume resume) {
-                if ("avis".equals(fiche.identifiant())) {
-                    throw new IllegalStateException("paquets affectés illisibles");
-                }
-                return signauxAbonnements.signauxDuSujet(fiche, resume);
-            }
-        };
+        SignauxAbonnements enErreur = signauxEnErreurPour("avis", new IllegalStateException("paquets affectés illisibles"));
         try (Substitution catalogue = catalogue(); Substitution erreur = Substitution.remplacer(calcul, "signauxAbonnements", enErreur)) {
             assertThrows(IllegalStateException.class, () -> calcul.calculer(JOUR_DE_L_AVIS));
         }
 
-        assertEquals(java.util.Set.of("calendrier", "vide"), lire().keySet());
+        assertEquals(Set.of("calendrier", "vide"), lire().keySet());
     }
 }
