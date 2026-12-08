@@ -124,14 +124,6 @@ public class CollecteWeb {
     }
 
     /**
-     * Collecte les sources échues à l'instant courant de l'horloge injectée : point d'entrée des tests, la tâche
-     * planifiée appelant {@link #collecterSourcesEchues(Instant)}.
-     */
-    public BilanPassage<Rapport> collecterSourcesEchues() {
-        return collecterSourcesEchues(horloge.instant());
-    }
-
-    /**
      * Collecte les sources dont l'échéance est passée, dans la limite du nombre de sources et de la
      * durée d'un passage qui commence à {@code debut}. Une source en cours de collecte ailleurs, ou qui
      * n'est plus échue une fois son verrou pris, est laissée de côté. Le bilan porte les erreurs
