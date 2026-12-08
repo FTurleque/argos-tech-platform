@@ -1,0 +1,273 @@
+<script setup lang="ts">
+// « Découvrir » (SUJ-02 à SUJ-05, SUJ-07) : le catalogue des sujets en vignettes, avec un onglet par catégorie, la recherche
+// et le filtre « Suivis ». Vue de la couche contenu : elle lit l'API page par page, transpose chaque sujet vers le modèle
+// de vignette (`contenu/sujets.ts`) et le transmet au sélecteur central des mises en page, qui reçoit aussi le bouton de
+// suivi (une mise en page ne porte aucune commande). L'état de suivi, « inclus » compris, les indicateurs et le seuil du
+// nombre de comptes sont ceux du serveur ; seule la dernière lecture lancée est retenue. Titres et descriptions viennent
+// du catalogue : texte échappé, aucune image, les icônes sont celles de l'IHM.
+import { computed, nextTick, onUnmounted, reactive, ref } from 'vue'
+import { ApiError } from '../api/client'
+import { nombrePages } from '../api/pagination'
+import { lireSujets, nePlusSuivreSujet, suivreSujet, TAILLE_PAGE_SUJETS, type PageSujets } from '../api/sujets'
+import { lirePreferences } from '../api/veille'
+import BoutonSuivi from '../contenu/BoutonSuivi.vue'
+import PaginationListe from '../contenu/PaginationListe.vue'
+import { resoudreMiseEnPage, MISE_EN_PAGE_PAR_DEFAUT } from '../contenu/resolution'
+import { CATEGORIE_PAR_DEFAUT, echecDeCatalogue, messageEchecSuivi, ONGLETS_SUJETS, vignetteSujet } from '../contenu/sujets'
+import type { VignetteSujet } from '../mises-en-page/modele'
+import ListeSujets from '../mises-en-page/ListeSujets.vue'
+import { IDENTIFIANTS_MISES_EN_PAGE } from '../mises-en-page/registre'
+
+const categorie = ref(CATEGORIE_PAR_DEFAUT)
+const texteSaisi = ref('')
+const texteApplique = ref('')
+const suivis = ref(false)
+const lue = ref<PageSujets | null>(null)
+const chargement = ref(false)
+const erreur = ref('')
+const echecSuivi = ref('')
+const annonce = ref('')
+const pageDemandee = ref(0)
+const miseEnPage = ref(MISE_EN_PAGE_PAR_DEFAUT)
+const occupes = reactive(new Set<string>())
+const titre = ref<HTMLHeadingElement | null>(null)
+let lectureCourante: AbortController | null = null
+let preferenceLue = false
+
+const vignettes = computed(() => (lue.value?.items ?? []).map(vignetteSujet))
+const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size ?? TAILLE_PAGE_SUJETS))
+const filtresActifs = computed(() => texteApplique.value !== '' || suivis.value)
+const synthese = computed(() => {
+  const total = lue.value?.total ?? 0
+  return `${total.toLocaleString('fr-FR')} ${total > 1 ? 'sujets' : 'sujet'}`
+})
+
+function message(echec: unknown): string {
+  return echec instanceof ApiError ? echec.message : 'Erreur inattendue.'
+}
+
+/** La mise en page vient de la préférence, lue une fois ; une préférence illisible laisse « classique » (AFF-04). */
+async function lirePreferenceUneFois(signal: AbortSignal): Promise<void> {
+  if (preferenceLue) return
+  try {
+    miseEnPage.value = resoudreMiseEnPage(await lirePreferences(signal), IDENTIFIANTS_MISES_EN_PAGE).identifiant
+    preferenceLue = true
+  } catch {
+    // Préférence illisible : « classique » reste affichée ; une lecture abandonnée sera refaite par la suivante.
+    preferenceLue = !signal.aborted
+  }
+}
+
+/** Lit la page demandée ; une page vide au-delà de la dernière (liste réduite entre deux lectures) est remplacée par la dernière. */
+async function lirePage(numero: number, signal: AbortSignal): Promise<PageSujets> {
+  const criteres = { categorie: categorie.value, texte: texteApplique.value, suivis: suivis.value }
+  const demandee = await lireSujets({ ...criteres, page: numero }, signal)
+  if (demandee.items.length === 0 && demandee.page > 0 && demandee.total > 0) {
+    return lireSujets({ ...criteres, page: nombrePages(demandee.total, demandee.size) - 1 }, signal)
+  }
+  return demandee
+}
+
+/** Rend faux quand la lecture est abandonnée au profit d'une plus récente ; `vider` retire la liste de l'ancien choix. */
+async function charger(numero: number, vider = false): Promise<boolean> {
+  lectureCourante?.abort()
+  const controleur = new AbortController()
+  lectureCourante = controleur
+  pageDemandee.value = numero
+  chargement.value = true
+  erreur.value = ''
+  if (vider) lue.value = null
+  try {
+    const [page] = await Promise.all([lirePage(numero, controleur.signal), lirePreferenceUneFois(controleur.signal)])
+    if (controleur.signal.aborted) return false
+    lue.value = page
+  } catch (echec) {
+    if (controleur.signal.aborted) return false
+    lue.value = null
+    erreur.value = message(echec)
+  }
+  chargement.value = false
+  return true
+}
+
+/** Un autre choix (onglet, recherche, filtre) relit la première page ; le message d'un suivi précédent n'a plus lieu d'être. */
+function recharger(): void {
+  echecSuivi.value = ''
+  annonce.value = ''
+  void charger(0, true)
+}
+
+function choisirOnglet(choisie: string): void {
+  if (choisie === categorie.value) return
+  categorie.value = choisie
+  recharger()
+}
+
+function chercher(): void {
+  texteApplique.value = texteSaisi.value.trim()
+  recharger()
+}
+
+function effacerFiltres(): void {
+  texteSaisi.value = ''
+  texteApplique.value = ''
+  suivis.value = false
+  recharger()
+}
+
+/** Change de page : le focus revient au titre de la vue, au-dessus de la page lue. */
+async function allerPage(numero: number): Promise<void> {
+  if (!(await charger(numero))) return
+  await nextTick()
+  titre.value?.focus({ preventScroll: true })
+  titre.value?.scrollIntoView({ block: 'start' })
+}
+
+const TOUCHES_ONGLETS = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+
+/** Flèches, début et fin parcourent les onglets (modèle WAI-ARIA) : l'onglet atteint s'ouvre et prend le focus. */
+async function parcourirOnglets(evenement: KeyboardEvent, rang: number): Promise<void> {
+  if (!TOUCHES_ONGLETS.includes(evenement.key)) return
+  evenement.preventDefault()
+  const dernier = ONGLETS_SUJETS.length - 1
+  const cibles: Record<string, number> = {
+    ArrowLeft: rang <= 0 ? dernier : rang - 1,
+    ArrowRight: rang >= dernier ? 0 : rang + 1,
+    Home: 0,
+    End: dernier,
+  }
+  const cible = ONGLETS_SUJETS[cibles[evenement.key] as number]
+  choisirOnglet(cible.categorie)
+  await nextTick()
+  document.getElementById(`onglet-${cible.categorie}`)?.focus()
+}
+
+/** Remplace dans la page lue le sujet dont le suivi vient de changer ; la vignette garde sa place et le focus du bouton. */
+function remplacerSujet(identifiant: string, etatSuivi: 'SUIVI' | 'NON_SUIVI', recu?: PageSujets['items'][number]): void {
+  if (lue.value === null) return
+  lue.value = {
+    ...lue.value,
+    items: lue.value.items.map((sujet) => (sujet.id === identifiant ? { ...(recu ?? sujet), etatSuivi } : sujet)),
+  }
+}
+
+/** Suit ou ne suit plus un sujet (SUJ-03, SUJ-04), puis annonce le résultat ; un catalogue périmé est relu. */
+async function changerSuivi(sujet: VignetteSujet, suivre: boolean): Promise<void> {
+  if (occupes.has(sujet.identifiant)) return
+  occupes.add(sujet.identifiant)
+  echecSuivi.value = ''
+  annonce.value = ''
+  try {
+    if (suivre) remplacerSujet(sujet.identifiant, 'SUIVI', await suivreSujet(sujet.identifiant))
+    else {
+      await nePlusSuivreSujet(sujet.identifiant)
+      remplacerSujet(sujet.identifiant, 'NON_SUIVI')
+    }
+    annonce.value = suivre ? `Vous suivez « ${sujet.libelle} ».` : `Vous ne suivez plus « ${sujet.libelle} ».`
+  } catch (echec) {
+    echecSuivi.value = messageEchecSuivi(echec, sujet.libelle)
+    if (echecDeCatalogue(echec)) await charger(pageDemandee.value)
+  } finally {
+    occupes.delete(sujet.identifiant)
+  }
+}
+
+void charger(0)
+onUnmounted(() => lectureCourante?.abort())
+</script>
+
+<template>
+  <section class="card" aria-labelledby="titre-decouvrir">
+    <h1 id="titre-decouvrir" ref="titre" tabindex="-1">Découvrir</h1>
+    <p class="muted">
+      Suivez un sujet pour recevoir ses avis, ses versions et ses actualités dans « Ma veille » et « Actualités ».
+    </p>
+    <div class="onglets" role="tablist" aria-label="Catégories de sujets">
+      <button
+        v-for="(onglet, rang) in ONGLETS_SUJETS"
+        :id="`onglet-${onglet.categorie}`"
+        :key="onglet.categorie"
+        type="button"
+        role="tab"
+        class="onglet"
+        :class="{ secondary: onglet.categorie !== categorie }"
+        :aria-selected="onglet.categorie === categorie ? 'true' : 'false'"
+        aria-controls="panneau-sujets"
+        :tabindex="onglet.categorie === categorie ? 0 : -1"
+        @click="choisirOnglet(onglet.categorie)"
+        @keydown="parcourirOnglets($event, rang)"
+      >
+        {{ onglet.libelle }}
+      </button>
+    </div>
+    <div id="panneau-sujets" role="tabpanel" :aria-labelledby="`onglet-${categorie}`">
+      <form class="recherche" role="search" @submit.prevent="chercher">
+        <label for="recherche-sujets">Rechercher un sujet</label>
+        <input id="recherche-sujets" v-model="texteSaisi" type="search" maxlength="100" autocomplete="off" />
+        <button type="submit">Rechercher</button>
+        <span class="filtre">
+          <input id="filtre-suivis" v-model="suivis" type="checkbox" data-filtre="suivis" @change="recharger" />
+          <label for="filtre-suivis">Suivis</label>
+        </span>
+      </form>
+      <p v-if="lue && lue.total > 0" class="muted" data-champ="synthese">{{ synthese }}</p>
+      <output v-if="chargement" class="muted" data-champ="chargement">Chargement des sujets…</output>
+      <output class="muted" data-champ="annonce">{{ annonce }}</output>
+      <p v-if="echecSuivi" class="status status-down" role="alert">{{ echecSuivi }}</p>
+      <p v-if="erreur" class="status status-down" role="alert">
+        {{ erreur }}
+        <button type="button" class="secondary" @click="charger(pageDemandee)">Réessayer</button>
+      </p>
+      <output v-if="lue && !chargement && lue.total === 0" class="vide" data-champ="vide">
+        Aucun sujet ne correspond.
+        <button v-if="filtresActifs" type="button" class="secondary" @click="effacerFiltres">
+          Effacer la recherche et les filtres
+        </button>
+      </output>
+    </div>
+  </section>
+  <ListeSujets v-if="vignettes.length > 0" :identifiant="miseEnPage" :sujets="vignettes" :niveau-titre="2">
+    <template #action="{ sujet }">
+      <BoutonSuivi
+        :sujet="sujet"
+        :occupe="occupes.has(sujet.identifiant)"
+        @suivre="changerSuivi(sujet, true)"
+        @ne-plus-suivre="changerSuivi(sujet, false)"
+      />
+    </template>
+  </ListeSujets>
+  <PaginationListe
+    v-if="lue"
+    :page="lue.page"
+    :pages="pages"
+    libelle="Pagination des sujets"
+    champ="position-sujets"
+    :chargement="chargement"
+    @page="allerPage"
+  />
+</template>
+
+<style scoped>
+.onglets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
+.recherche {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+.recherche input[type='search'] {
+  flex: 1 1 14rem;
+  min-width: 0;
+  padding: 0.4rem 0.6rem;
+}
+.filtre {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+</style>

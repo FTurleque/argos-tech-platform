@@ -52,7 +52,7 @@ describe('SousMenu', () => {
     await bouton(wrapper, 'suivre').trigger('click')
     expect(bouton(wrapper, 'suivre').attributes('aria-expanded')).toBe('true')
     expect(wrapper.get('#liste-sous-menu-suivre').element.tagName).toBe('UL')
-    expect(liens(wrapper, 'suivre')).toEqual(['Abonnements', 'Recherche'])
+    expect(liens(wrapper, 'suivre')).toEqual(['Découvrir', 'Abonnements', 'Recherche'])
   })
 
   test('AFF-10-S3 : Échap referme le sous-menu et rend le focus au bouton', async () => {

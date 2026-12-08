@@ -1,0 +1,135 @@
+<script setup lang="ts">
+// Vignettes des sujets (SUJ-02) dans la mise en page « gazette » : annonces encadrées en petites capitales sur papier
+// ancien (ADR-0023). Couche mise en page : aucun appel réseau, aucun filtrage, aucun tri ; le bouton de suivi est celui
+// de la couche contenu, reçu dans le créneau `action` (une mise en page ne porte aucune commande).
+import '@fontsource/alfa-slab-one/latin-400.css'
+import '@fontsource/playfair-display-sc/latin-400.css'
+import '@fontsource/playfair-display-sc/latin-700.css'
+import '@fontsource/im-fell-english/latin-400.css'
+import '@fontsource/im-fell-english/latin-400-italic.css'
+import { computed, useId } from 'vue'
+import { variablesCss } from '../contraste'
+import IconeSujet from '../IconeSujet.vue'
+import type { ProprietesListeSujets, VignetteSujet } from '../modele'
+import { bornerNiveauTitre } from '../selection'
+import Titre from '../Titre.vue'
+import { COULEURS } from './palette'
+
+const props = defineProps<ProprietesListeSujets>()
+defineSlots<{ action?(portee: { sujet: VignetteSujet }): unknown }>()
+const id = useId()
+const jetons = variablesCss(COULEURS)
+const niveau = computed(() => bornerNiveauTitre(props.niveauTitre))
+</script>
+
+<template>
+  <ul role="list" class="liste" :style="jetons" data-liste-sujets="gazette">
+    <li v-for="(sujet, rang) in sujets" :key="sujet.identifiant">
+      <article class="vignette" :aria-labelledby="`${id}-s${rang}`" :data-sujet="sujet.identifiant">
+        <div class="tete">
+          <span class="icone"><IconeSujet :nom="sujet.icone" /></span>
+          <Titre :id="`${id}-s${rang}`" :niveau="niveau" class="titre" data-champ="libelle">{{ sujet.libelle }}</Titre>
+        </div>
+        <p class="description" data-champ="description">{{ sujet.description }}</p>
+        <p class="indicateur" data-champ="activite">{{ sujet.activite }}</p>
+        <p v-if="sujet.suiveurs" class="indicateur" data-champ="suiveurs">{{ sujet.suiveurs }}</p>
+        <p v-if="sujet.etat.code === 'INCLUS'" class="etat">
+          <span class="etiquette" data-champ="inclus">{{ sujet.etat.libelle }}</span>
+        </p>
+        <p v-if="sujet.precision" class="indicateur" data-champ="precision">{{ sujet.precision }}</p>
+        <div v-if="$slots.action" class="action"><slot name="action" :sujet="sujet" /></div>
+      </article>
+    </li>
+  </ul>
+</template>
+
+<style scoped>
+.liste {
+  container-type: inline-size;
+  list-style: none;
+  margin: 0;
+  padding: 0.9rem;
+  display: grid;
+  /* Deux colonnes au plus : une colonne mesure au moins la moitié de la largeur, gouttières déduites. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(18rem, calc((100% - 2.8rem) / 2))), 1fr));
+  gap: 1.2rem;
+  background: var(--papier);
+  font-family: 'IM Fell English', Georgia, serif;
+  line-height: 1.5;
+}
+.vignette {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  height: 100%;
+  box-sizing: border-box;
+  padding: 0.9rem 1rem;
+  background: var(--papierClair);
+  color: var(--encre);
+  border: 3px double var(--encre);
+}
+.tete {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+.icone {
+  display: inline-flex;
+  color: var(--rouge);
+}
+.titre {
+  margin: 0;
+  font-family: 'Playfair Display SC', serif;
+  font-weight: 700;
+  font-size: 1.3rem;
+  letter-spacing: 0.04em;
+  overflow-wrap: anywhere;
+}
+.description {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.indicateur {
+  margin: 0;
+  font-size: 0.9rem;
+  font-style: italic;
+  color: var(--discret);
+}
+.etat {
+  margin: 0;
+}
+.etiquette {
+  display: inline-block;
+  padding: 0.05rem 0.6rem;
+  border: 1px solid var(--rouge);
+  color: var(--rouge);
+  font-family: 'Playfair Display SC', serif;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+.action {
+  margin-top: auto;
+  padding-top: 0.35rem;
+}
+.liste :deep(.bouton-suivi) {
+  font: inherit;
+  font-family: 'Alfa Slab One', serif;
+  padding: 0.35rem 0.95rem;
+  border: 2px solid var(--encre);
+  border-radius: 0;
+  background: var(--encre);
+  color: var(--papier);
+  cursor: pointer;
+}
+.liste :deep(.bouton-suivi[data-etat='SUIVI']) {
+  background: var(--papierClair);
+  color: var(--encre);
+}
+.liste :deep(.bouton-suivi[aria-disabled='true']) {
+  cursor: progress;
+}
+.liste :deep(.bouton-suivi:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+</style>

@@ -61,6 +61,22 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     ],
   },
   {
+    menu: 'Découvrir',
+    adresse: '/decouvrir',
+    sousMenu: 'Suivre',
+    reserve: null,
+    paragraphes: [
+      'Le catalogue des sujets que vous pouvez suivre, en vignettes, avec un onglet par catégorie (pour l’instant ' +
+        '« Développement »). « Rechercher » filtre par mot, « Suivis » ne garde que les sujets que vous suivez ou que ' +
+        'votre équipe inclut. Chaque vignette donne l’icône du sujet, son nom, une phrase, le nombre d’éléments des ' +
+        '30 derniers jours et, à partir de 5 personnes, le nombre de personnes qui le suivent.',
+      '« Suivre » ajoute le sujet à vos abonnements personnels et active le profil de veille qui lui correspond ; ' +
+        '« Suivi » signale un sujet suivi, et il devient « Ne plus suivre » quand vous le survolez ou que le clavier ' +
+        'l’atteint. Ne plus suivre un sujet garde votre profil actif. « Inclus » signale un sujet que l’abonnement ' +
+        'de votre équipe couvre déjà : il n’a pas de bouton.',
+    ],
+  },
+  {
     menu: 'Abonnements',
     adresse: '/abonnements',
     sousMenu: 'Suivre',
@@ -68,8 +84,8 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     paragraphes: [
       'La liste de vos abonnements, avec leurs critères et leur état : actif ou suspendu.',
       '« Suspendre » arrête les notifications en gardant les critères, « Réactiver » les reprend. « Supprimer » est ' +
-        'définitif et se confirme dans la page. Un abonnement d’équipe s’affiche sans action. L’application ne propose ' +
-        'pas de créer un abonnement.',
+        'définitif et se confirme dans la page. Un abonnement d’équipe s’affiche sans action. Pour suivre un ' +
+        'sujet, utilisez « Découvrir ».',
     ],
   },
   {

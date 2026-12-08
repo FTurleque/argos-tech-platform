@@ -8,9 +8,13 @@
 // tests/contrastes.test.mjs, polices embarquées enregistrées dans argos-ui/NOTICE) et une entrée
 // ici, puis la publier au catalogue du serveur après l'audit d'accessibilité (AFF-05).
 import type { Component } from 'vue'
+import ListeSujetsClassique from './classique/ListeSujetsClassique.vue'
 import MiseEnPageClassique from './classique/MiseEnPageClassique.vue'
+import ListeSujetsFantaisie from './fantaisie/ListeSujetsFantaisie.vue'
 import MiseEnPageFantaisie from './fantaisie/MiseEnPageFantaisie.vue'
+import ListeSujetsGazette from './gazette/ListeSujetsGazette.vue'
 import MiseEnPageGazette from './gazette/MiseEnPageGazette.vue'
+import ListeSujetsJournal from './journal/ListeSujetsJournal.vue'
 import MiseEnPageJournal from './journal/MiseEnPageJournal.vue'
 
 export const MISES_EN_PAGE: Readonly<Record<string, Component>> = {
@@ -18,6 +22,17 @@ export const MISES_EN_PAGE: Readonly<Record<string, Component>> = {
   journal: MiseEnPageJournal,
   fantaisie: MiseEnPageFantaisie,
   gazette: MiseEnPageGazette,
+}
+
+/**
+ * Liste de vignettes de sujets (page « Découvrir », SUJ-02) de chaque mise en page : mêmes identifiants que
+ * `MISES_EN_PAGE`, mêmes propriétés (`ProprietesListeSujets`), bouton de suivi reçu de la couche contenu.
+ */
+export const LISTES_SUJETS: Readonly<Record<string, Component>> = {
+  classique: ListeSujetsClassique,
+  journal: ListeSujetsJournal,
+  fantaisie: ListeSujetsFantaisie,
+  gazette: ListeSujetsGazette,
 }
 
 export const IDENTIFIANTS_MISES_EN_PAGE: readonly string[] = Object.keys(MISES_EN_PAGE)

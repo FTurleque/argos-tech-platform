@@ -22,9 +22,18 @@ export async function ouvrirRendu() {
     appType: 'custom',
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   })
-  const { MISES_EN_PAGE } = await vite.ssrLoadModule('/src/mises-en-page/registre.ts')
+  const { MISES_EN_PAGE, LISTES_SUJETS } = await vite.ssrLoadModule('/src/mises-en-page/registre.ts')
   const { VEILLE_APERCU } = await vite.ssrLoadModule('/src/contenu/apercu.ts')
   const { default: MiseEnPage } = await vite.ssrLoadModule('/src/mises-en-page/MiseEnPage.vue')
+  const { default: ListeSujets } = await vite.ssrLoadModule('/src/mises-en-page/ListeSujets.vue')
+
+  /** Créneau `action` de la couche contenu : un bouton pour chaque sujet qui n'est pas inclus par l'équipe. */
+  const creneauAction = {
+    action: ({ sujet }) =>
+      sujet.etat.code === 'INCLUS'
+        ? []
+        : creerNoeud('button', { type: 'button', 'data-action-suivi': '' }, `Suivre ${sujet.libelle}`),
+  }
 
   return {
     misesEnPage: MISES_EN_PAGE,
@@ -37,6 +46,15 @@ export async function ouvrirRendu() {
     /** HTML du sélecteur central pour un identifiant quelconque. */
     rendreSelecteur(identifiant, veille = VEILLE_APERCU) {
       return renderToString(createSSRApp({ render: () => creerNoeud(MiseEnPage, { identifiant, veille, niveauTitre: 2 }) }))
+    },
+    /** HTML de la liste de vignettes de sujets d'une mise en page du registre. */
+    rendreSujets(identifiant, sujets, niveauTitre = 2) {
+      const composant = LISTES_SUJETS[identifiant]
+      return renderToString(createSSRApp({ render: () => creerNoeud(composant, { sujets, niveauTitre }, creneauAction) }))
+    },
+    /** HTML du sélecteur central des vignettes de sujets pour un identifiant quelconque. */
+    rendreSelecteurSujets(identifiant, sujets) {
+      return renderToString(createSSRApp({ render: () => creerNoeud(ListeSujets, { identifiant, sujets }, creneauAction) }))
     },
     /** HTML d'un composant Vue de `src/` (chemin depuis la racine de argos-ui, par exemple `/src/contenu/X.vue`). */
     async rendreComposant(chemin, props = {}) {

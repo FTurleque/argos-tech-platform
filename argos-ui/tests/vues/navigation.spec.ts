@@ -55,10 +55,10 @@ describe('navigation principale', () => {
     expect(wrapper.find('ul.sous-menu-liste').exists()).toBe(false)
   })
 
-  test('AFF-10 : « Suivre » regroupe Abonnements et Recherche, les paramètres Profil, Mise en page et À propos', async () => {
+  test('AFF-10 : « Suivre » regroupe Découvrir, Abonnements et Recherche, les paramètres Profil, Mise en page et À propos', async () => {
     const wrapper = await monterBarre('/veille')
 
-    expect(await ouvrir(wrapper, 'suivre')).toEqual(['Abonnements', 'Recherche'])
+    expect(await ouvrir(wrapper, 'suivre')).toEqual(['Découvrir', 'Abonnements', 'Recherche'])
     expect(await ouvrir(wrapper, 'parametres')).toEqual(['Profil', 'Mise en page', 'À propos'])
     // Un seul sous-menu reste ouvert.
     expect(wrapper.findAll('ul.sous-menu-liste')).toHaveLength(1)
@@ -133,7 +133,23 @@ describe('navigation principale', () => {
     ])
   })
 
-  test.each(['/abonnements', '/profil', '/affichage', '/a-propos', '/recherche', '/veille'])(
+  test('AFF-10-S4 : sur « Découvrir », « Suivre » porte le repère de page courante, pas « Actualités »', async () => {
+    const wrapper = await monterBarre('/decouvrir')
+
+    expect(wrapper.get('button[data-sous-menu="suivre"]').attributes('aria-current')).toBe('true')
+    expect(wrapper.get('button[data-sous-menu="actualites"]').attributes('aria-current')).toBeUndefined()
+  })
+
+  test('« Gérer mes sujets » du menu « Actualités » mène à « Découvrir »', async () => {
+    const wrapper = await monterBarre('/veille')
+
+    await ouvrir(wrapper, 'actualites')
+    const liens = wrapper.findAll('[data-liste-sous-menu="actualites"] a')
+    expect(liens.at(-1)?.text()).toBe('Gérer mes sujets')
+    expect(liens.at(-1)?.attributes('href')).toBe('/decouvrir')
+  })
+
+  test.each(['/decouvrir', '/abonnements', '/profil', '/affichage', '/a-propos', '/recherche', '/veille'])(
     'AFF-10-S5 : l’adresse %s s’affiche sans redirection',
     async (adresse) => {
       const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })

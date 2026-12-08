@@ -29,5 +29,6 @@ export const PAIRES: readonly PaireCouleurs[] = [
   { premierPlan: 'encre', fond: 'encart', usage: 'texte', role: 'encart « Rubriques »' },
   { premierPlan: 'gris', fond: 'encart', usage: 'texte', role: 'nombre d’éléments par rubrique' },
   { premierPlan: 'rouge', fond: 'encart', usage: 'texte', role: 'bandeau « données d’exemple »' },
+  { premierPlan: 'papier', fond: 'encre', usage: 'texte', role: 'bouton « Suivre » des vignettes de sujets' },
   { premierPlan: 'focus', fond: 'papier', usage: 'composant', role: 'contour de focus' },
 ]

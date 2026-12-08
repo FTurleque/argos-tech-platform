@@ -15,7 +15,7 @@ test('AFF-10-S1 : le portail web montre cinq entrées, sans Alertes, Poste ni In
   assert.deepEqual(resume(construireNavigation(PORTAIL)), [
     'Ma veille',
     'Actualités [Toutes les actualités | Gérer mes sujets]',
-    'Suivre [Abonnements | Recherche]',
+    'Suivre [Découvrir | Abonnements | Recherche]',
     'Inventaire',
     'Paramètres [Profil | Mise en page | À propos]',
   ])
@@ -26,7 +26,7 @@ test('AFF-10-S2 : un administrateur plateforme sur le desktop trouve Poste et In
   assert.deepEqual(resume(entrees), [
     'Ma veille',
     'Actualités [Toutes les actualités | Gérer mes sujets]',
-    'Suivre [Abonnements | Recherche]',
+    'Suivre [Découvrir | Abonnements | Recherche]',
     'Inventaire',
     'Alertes',
     'Paramètres [Profil | Mise en page | Poste | Intégrité | À propos]',
@@ -61,7 +61,7 @@ test('PRF-20-S1 : le sous-menu Actualités liste les thèmes avec leur nombre, e
       ['Toutes les actualités', '/actualites', null],
       ['IA', '/actualites?theme=IA', 4],
       ['Java', '/actualites?theme=Java', 12],
-      ['Gérer mes sujets', '/abonnements', null],
+      ['Gérer mes sujets', '/decouvrir', null],
     ],
   )
 })
@@ -83,16 +83,17 @@ test('AFF-10-S4 : la page courante est repérée dans son lien et dans l’entr�
   const route = { path: '/abonnements', query: {} }
   const suivre = entrees.find((entree) => entree.libelle === 'Suivre')
   assert.equal(groupeCourant(suivre, route), true)
-  assert.equal(estCourant(suivre.liens[0], route), true)
-  assert.equal(estCourant(suivre.liens[1], route), false)
+  assert.equal(estCourant(suivre.liens[0], route), false)
+  assert.equal(estCourant(suivre.liens[1], route), true)
+  assert.equal(estCourant(suivre.liens[2], route), false)
   assert.equal(groupeCourant(entrees.find((entree) => entree.libelle === 'Actualités'), route), false)
 })
 
-test('« Gérer mes sujets » mène à la page d’« Abonnements » sans jamais porter le repère : « Suivre » seul le porte', () => {
+test('« Gérer mes sujets » mène à « Découvrir » sans jamais porter le repère : « Suivre » seul le porte', () => {
   const entrees = construireNavigation(PORTAIL)
-  const route = { path: '/abonnements', query: {} }
+  const route = { path: '/decouvrir', query: {} }
   const reperes = entrees.flatMap((entree) => entree.liens ?? []).filter((lien) => estCourant(lien, route))
-  assert.deepEqual(reperes.map((lien) => lien.libelle), ['Abonnements'])
+  assert.deepEqual(reperes.map((lien) => lien.libelle), ['Découvrir'])
   const groupes = entrees.filter((entree) => entree.liens)
   assert.equal(groupes.filter((entree) => groupeCourant(entree, route)).map((entree) => entree.libelle).join(), 'Suivre')
 })

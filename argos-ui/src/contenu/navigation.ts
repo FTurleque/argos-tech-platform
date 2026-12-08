@@ -47,6 +47,7 @@ export interface PositionNavigation {
 }
 
 const PAGE_ACTUALITES = '/actualites'
+const PAGE_DECOUVRIR = '/decouvrir'
 const PAGE_ABONNEMENTS = '/abonnements'
 
 function lien(libelle: string, adresse: string, compteur: number | null = null, repere = true): LienNavigation {
@@ -61,8 +62,8 @@ function liensActualites(themes: readonly ThemeActualites[]): LienNavigation[] {
   const parThemes = themes
     .filter((entree) => entree.total > 0)
     .map((entree) => lien(entree.theme, `${PAGE_ACTUALITES}?theme=${encodeURIComponent(entree.theme)}`, entree.total))
-  // « Gérer mes sujets » mène à « Découvrir » dès que cette page existe ; en attendant, à « Abonnements ».
-  return [lien('Toutes les actualités', PAGE_ACTUALITES), ...parThemes, lien('Gérer mes sujets', PAGE_ABONNEMENTS, null, false)]
+  // « Gérer mes sujets » mène à « Découvrir » (AFF-10).
+  return [lien('Toutes les actualités', PAGE_ACTUALITES), ...parThemes, lien('Gérer mes sujets', PAGE_DECOUVRIR, null, false)]
 }
 
 function liensParametres(contexte: ContexteNavigation): LienNavigation[] {
@@ -76,14 +77,18 @@ function liensParametres(contexte: ContexteNavigation): LienNavigation[] {
 }
 
 /**
- * Entrées de premier niveau, dans l'ordre de la navigation : Ma veille, Actualités, Suivre, Inventaire, Alertes sur le
- * client desktop, puis l'icône de paramètres (AFF-10).
+ * Entrées de premier niveau, dans l'ordre de la navigation : Ma veille, Actualités, Suivre (Découvrir, Abonnements,
+ * Recherche), Inventaire, Alertes sur le client desktop, puis l'icône de paramètres (AFF-10).
  */
 export function construireNavigation(contexte: ContexteNavigation): EntreeNavigation[] {
   return [
     lien('Ma veille', '/veille'),
     groupe('actualites', 'Actualités', liensActualites(contexte.themesActualites)),
-    groupe('suivre', 'Suivre', [lien('Abonnements', PAGE_ABONNEMENTS), lien('Recherche', '/recherche')]),
+    groupe('suivre', 'Suivre', [
+      lien('Découvrir', PAGE_DECOUVRIR),
+      lien('Abonnements', PAGE_ABONNEMENTS),
+      lien('Recherche', '/recherche'),
+    ]),
     lien('Inventaire', '/inventaire'),
     ...(contexte.desktop ? [lien('Alertes', '/alertes', contexte.alertesOuvertes > 0 ? contexte.alertesOuvertes : null)] : []),
     groupe('parametres', 'Paramètres', liensParametres(contexte), true),
