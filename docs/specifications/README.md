@@ -112,7 +112,7 @@ Les diagrammes d'architecture sont inventoriés dans [`/docs/architecture/diagra
 
 ## Bilan de couverture
 
-État au 2026-12-08.
+État au 2026-12-09.
 
 ### Inventaire OpenSpec
 
