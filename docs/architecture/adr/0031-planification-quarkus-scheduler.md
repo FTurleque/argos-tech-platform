@@ -13,7 +13,7 @@ rules: false
 - **Remplace** : —
 - **Remplacé par** : —
 - **Note du 2026-12-05** (suivi) : la synchronisation des sources d'avis (`signal-synchronisation-sources`) et l'import des inventaires depuis les dépôts (`inventory-import-quotidien`) sont planifiés, et restent déclenchables à la demande. La liste des tâches planifiées est tenue en arc42 [§8.5](../arc42/08-concepts-transverses.md#tâches-planifiées) ; le tableau, le compte de onze méthodes et les mentions d'une synchronisation non planifiée et d'un rafraîchissement sans déclencheur sont ceux de la date de la décision.
-- **Note du 2026-12-05** (suivi) : écart à la règle « délègue à une méthode testable qui reçoit l'instant courant » : `collecte-veille-web` (`CollecteWeb.collecterSourcesEchues()`) et `vulnintel-rattrapage` (`Enricher.retryMissing(int)`) délèguent à des méthodes qui lisent l'heure par le `Clock` injecté du serveur, remplaçable en test, au lieu de la recevoir ; `argos-activite-purge` transmet le jour courant et non l'instant.
+- **Note du 2026-12-08** (suivi) : `collecte-veille-web` (`CollecteWeb.collecterSourcesEchues(Instant)`) et `vulnintel-rattrapage` (`Enricher.retryMissing(Instant, int)`) délèguent à une méthode qui reçoit l'instant lu par la tâche. Dans `CollecteWeb`, cet instant fixe la borne de durée d'un passage, que la boucle contrôle contre le `Clock` injecté du serveur, remplaçable en test, parce que ce temps s'écoule pendant le passage ; les échéances des sources sont lues par `StockActualites` sur ce même `Clock`. `argos-activite-purge` transmet le jour courant et non l'instant, hors du périmètre du changement `appliquer-reliquats-documentation` (décision D3 du porteur du projet, 2026-12-05).
 
 ## Contexte
 
