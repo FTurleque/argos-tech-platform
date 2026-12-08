@@ -32,6 +32,8 @@ const router = createRouter({
 
 // La route affichée est celle d'un lien de la barre : l'état « page courante » est audité aussi.
 // Session expirée : la barre dit l'état sur une vue qui reste affichée, « À propos ».
+// `page=/abonnements` affiche la barre sur une autre page, pour auditer le repère de page courante d'un sous-menu.
 const adresses: Record<string, string> = { ouverte: '/veille', expiree: '/a-propos' }
-await router.push(adresses[session ?? ''] ?? '/connexion')
+const pageDemandee = new URLSearchParams(window.location.search).get('page')
+await router.push(pageDemandee?.startsWith('/') ? pageDemandee : (adresses[session ?? ''] ?? '/connexion'))
 createApp(App).use(router).mount('#app')

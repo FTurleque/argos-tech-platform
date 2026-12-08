@@ -21,6 +21,7 @@ import {
   projetsConnus,
 } from '../src/api/recherche-criteres.ts'
 import { nombrePages } from '../src/api/pagination.ts'
+import { construireNavigation } from '../src/contenu/navigation.ts'
 
 const PROJET_A = '0b8e6c1a-2f4d-4c3e-9a1b-7d5e3f2a1c00'
 const PROJET_B = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d'
@@ -184,8 +185,7 @@ test('les appels de recherche passent par le point d’appel commun du client RE
 test('écran de recherche : routes, lien de navigation, aucun v-html, liens sources filtrés, annonces', () => {
   assert.deepEqual(route('recherche'), { path: '/recherche', name: 'recherche', composant: 'RechercheView', publique: false })
   assert.deepEqual(route('vue-recherche'), { path: '/recherche/vues/:id', name: 'vue-recherche', composant: 'RechercheView', publique: false })
-  const app = source('../src/App.vue')
-  assert.match(app, /<RouterLink to="\/recherche">Recherche<\/RouterLink>/)
+  for (const desktop of [false, true]) assert.ok(adressesDeNavigation(desktop).includes('/recherche'), `desktop=${desktop}`)
   const vue = source('../src/views/RechercheView.vue')
   assert.doesNotMatch(vue, /v-html/)
   assert.doesNotMatch(vue, /:href="element\.lien"/)
@@ -217,3 +217,9 @@ test('recherche : délai propre aux recherches, annulation des chargements dépa
   assert.doesNotMatch(vue, /window\.(confirm|alert|prompt)/)
   assert.match(vue, /role="alertdialog"/)
 })
+
+/** Adresses des entrées de la navigation, sous-menus compris, pour un client sans rôle d'exploitation. */
+function adressesDeNavigation(desktop) {
+  const entrees = construireNavigation({ desktop, adminPlateforme: false, alertesOuvertes: 0, themesActualites: [] })
+  return entrees.flatMap((entree) => (entree.liens ? entree.liens.map((lien) => lien.adresse) : [entree.adresse]))
+}

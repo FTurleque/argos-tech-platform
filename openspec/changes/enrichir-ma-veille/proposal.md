@@ -10,9 +10,9 @@
 - Au choix de l'utilisateur, un résumé en français produit par l'IA s'ajoute aux faits.
 - Les actualités des sources web suivies paraissent dans la page « Actualités », séparée de « Ma veille » depuis la décision du porteur du 2026-12-07 (changement [`regrouper-navigation-et-actualites`](/openspec/changes/regrouper-navigation-et-actualites/proposal.md)).
 - L'utilisateur range chaque source web suivie dans un thème qu'il nomme.
-- Deux présentations au choix : des pages par thème avec un menu (défaut), ou toutes les natures mêlées par priorité, page après page.
+- « Actualités » se présente en pages par thème avec un menu (PRF-13) ; « Ma veille » peut aussi se présenter mêlée par priorité, page après page (PRF-14, question Q-10).
 - La mise en page `gazette` adopte une composition de journal ; le bandeau d'avis de recherche reste réservé aux failles.
-- Les valeurs ajoutées à l'API le sont en champs et paramètres nouveaux : **aucune rupture de contrat**. Un client desktop déjà publié affiche les actualités sous leur libellé brut de type.
+- Les valeurs ajoutées à l'API le sont en champs et paramètres nouveaux : **aucune rupture de contrat**. Un client desktop déjà publié ne reçoit aucune actualité dans « Ma veille ».
 
 ## Capabilities — Capacités
 
@@ -54,9 +54,9 @@ Non applicable — les capacités existantes portent ces comportements.
 | Élément | Statut | Source |
 |---|---|---|
 | Contenu paramétrable : faits de la source, ou faits et résumé IA en français | [DÉCISION] | porteur, 2026-12-03 |
-| Pages par thème avec menu par défaut, ou mélange par priorité | [DÉCISION] | porteur, 2026-12-03 |
+| Pages par thème avec menu pour « Actualités » ; mélange par priorité au choix pour « Ma veille » | [DÉCISION] | porteur, 2026-12-03 ; page « Actualités » séparée de « Ma veille » : porteur, 2026-12-07 (PRF-21) |
 | Un thème par source, nommé par l'utilisateur | [DÉCISION] | porteur, 2026-12-03 |
-| Priorité : failles touchant ses projets (les plus graves d'abord), réglementaire, actualités récentes | [DÉCISION] | porteur, 2026-12-03 |
+| Priorité de « Ma veille » : failles touchant ses projets (les plus graves d'abord), réglementaire, puis les autres éléments de « Ma veille » ; les actualités n'y figurent plus | [DÉCISION] | porteur, 2026-12-03 ; actualités retirées de « Ma veille » : porteur, 2026-12-07 (PRF-21) |
 | Gazette : composition inspirée des photos ; avis de recherche réservé aux failles | [DÉCISION] | porteur, 2026-12-03 |
 | La veille ne compose que des avis de sécurité et des fiches réglementaires ; le résumé d'un avis y est absent | [EXISTANT] | `argos-server/src/main/java/io/argos/api/veille/CompositionVeille.java` |
 | Les actualités se lisent par `/api/v1/veille-web`, résumé à la demande compris | [EXISTANT] | `argos-server/src/main/java/io/argos/api/VeilleWebResource.java` |
@@ -70,7 +70,7 @@ Non applicable — les capacités existantes portent ces comportements.
 ## Impact
 
 - **Composants** (arc42 §5) : `API & Security` (composition de la veille), `signal` (web), `ai`, `workspace` (préférences), `argos-ui`.
-- **Contrats d'interface** : `GET /api/v1/me/veille` (champs et paramètres ajoutés), `/api/v1/preferences`, `/api/v1/veille-web/sources` (thème).
+- **Contrats d'interface** : `GET /api/v1/me/veille` (champs `faits`, `resume`, `mentionIa` et paramètre `ordre` ajoutés ; aucune actualité), `GET /api/v1/me/actualites` et `GET /api/v1/me/actualites/themes` (livrés par `regrouper-navigation-et-actualites`), `/api/v1/preferences`, `/api/v1/veille-web/sources` (thème).
 - **Données et persistance** : thème d'une source, deux préférences, résumés produits par l'IA ; migrations Flyway.
 - **Sécurité, confidentialité, droits** : actualités personnelles visibles de leur seul propriétaire ; contenu externe traité comme donnée (WEB-04).
 - **Exploitation et observabilité** : appels au modèle plus nombreux, bornés par les quotas d'IAG-03.
@@ -94,3 +94,6 @@ complète — données nouvelles, composition de la veille modifiée et mesure d
 | Q-7 | Quelle borne pour les intervalles et les versions corrigées d'un paquet ? | répondue le 2026-12-04 : les 10 derniers, les autres comptés [DÉCISION] | porteur |
 | Q-8 | Une action pour un avis dont aucun projet visible n'utilise un paquet ? | répondue le 2026-12-04 : aucune [DÉCISION] | porteur |
 | Q-9 | Comment tirer le texte d'un avis Markdown sans altérer de fait ? | répondue le 2026-12-04 : analyseur CommonMark (`commonmark`, BSD-2-Clause), le HTML reste écrit tel quel [DÉCISION] | porteur |
+| Q-10 | La préférence `presentation` valait `THEMES` (défaut) ou `PRIORITE` ; les thèmes relevant d'« Actualités », quelles valeurs et quel défaut pour la présentation de « Ma veille » (ordre par date, PRF-09, ou par priorité, PRF-14) ? | non | porteur |
+| Q-11 | AFF-06 : la page « Actualités » est une liste de cartes, hors des quatre mises en page de « Ma veille » ; l'actualité y porte-t-elle un décor propre ou seulement l'intertitre de sa nature ? | non | porteur |
+| Q-12 | AFF-07 : le « sommaire par thème » de la gazette porte-t-il sur les rubriques des profils de « Ma veille » ou sur les thèmes relevant d'« Actualités » ? | non | porteur |

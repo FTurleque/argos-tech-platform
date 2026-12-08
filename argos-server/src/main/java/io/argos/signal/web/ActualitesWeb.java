@@ -17,6 +17,8 @@ import io.argos.commun.ContexteBase;
 import io.argos.commun.ContexteBase.Contexte;
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
+import io.argos.commun.Page;
+import io.argos.commun.Pagination;
 
 /**
  * Restitution des actualités web (WEB-01-S1, WEB-04, WEB-05) sous le rôle {@code argos_app} avec le
@@ -67,21 +69,60 @@ public class ActualitesWeb {
     @Inject
     ContexteBase base;
 
+    /** Thème d'« Actualités » (PRF-20) et nombre de ses actualités visibles. */
+    public record ThemeActualites(String theme, long total) {
+    }
+
+    /**
+     * Actualités visibles : une ligne par empreinte, celle d'un espace de préférence puis la plus ancienne reçue. Le
+     * paramètre est le filtre du périmètre, posé sur la table {@code actualite} aliasée {@code a}.
+     */
+    private static final String VISIBLES_DEDOUBLONNEES = """
+            SELECT r.id, r.type, r.titre, r.lien, r.publie_le, r.recu_le, r.texte, r.empreinte FROM (
+                SELECT DISTINCT ON (a.empreinte) a.id, a.type, a.titre, a.lien, a.publie_le, a.recu_le, a.texte,
+                       a.empreinte
+                FROM actualite a WHERE %s
+                ORDER BY a.empreinte, (a.espace_id IS NULL), a.recu_le, a.id) r
+            ORDER BY coalesce(r.publie_le, r.recu_le) DESC, r.id""";
+
     /** Actualités visibles du compte, les plus récentes d'abord ; filtrées sur un espace s'il est donné. */
     public List<Actualite> lister(UUID compteId, UUID espaceId, int limite) {
         int limiteBornee = Math.min(Math.max(limite, 1), 200);
-        return base.executer(new Contexte(compteId, null, null), connexion -> completer(connexion, lire(connexion, """
-                SELECT r.id, r.type, r.titre, r.lien, r.publie_le, r.recu_le, r.texte, r.empreinte FROM (
-                    SELECT DISTINCT ON (a.empreinte) a.id, a.type, a.titre, a.lien, a.publie_le, a.recu_le, a.texte,
-                           a.empreinte
-                    FROM actualite a WHERE (?::uuid IS NULL OR a.espace_id = ?::uuid)
-                    ORDER BY a.empreinte, (a.espace_id IS NULL), a.recu_le, a.id) r
-                ORDER BY coalesce(r.publie_le, r.recu_le) DESC, r.id LIMIT ?
-                """, requete -> {
-                    requete.setObject(1, espaceId, Types.OTHER);
-                    requete.setObject(2, espaceId, Types.OTHER);
-                    requete.setInt(3, limiteBornee);
-                })));
+        String sql = VISIBLES_DEDOUBLONNEES.formatted("(?::uuid IS NULL OR a.espace_id = ?::uuid)") + " LIMIT ?";
+        return base.executer(new Contexte(compteId, null, null), connexion -> completer(connexion, lire(connexion, sql, requete -> {
+            requete.setObject(1, espaceId, Types.OTHER);
+            requete.setObject(2, espaceId, Types.OTHER);
+            requete.setInt(3, limiteBornee);
+        })));
+    }
+
+    /**
+     * Page des actualités visibles du compte, les plus récentes d'abord (page « Actualités », PRF-20) : toutes ses
+     * sources, personnelles et d'espaces. {@code theme} nul : toutes les actualités. Aucune source n'a de thème tant que
+     * WEB-08 n'est pas livré : un thème demandé n'a alors aucune actualité.
+     */
+    public Page<Actualite> page(UUID compteId, String theme, Pagination pagination) {
+        if (theme != null) {
+            return Page.depuis(List.of(), pagination, 0);
+        }
+        String sql = VISIBLES_DEDOUBLONNEES.formatted("TRUE") + " LIMIT ? OFFSET ?";
+        return base.executer(new Contexte(compteId, null, null), connexion -> {
+            long total = Jdbc.unique(connexion, "SELECT count(DISTINCT a.empreinte) FROM actualite a", Jdbc.sansParametre(),
+                    resultat -> resultat.getLong(1)).orElse(0L);
+            List<Actualite> actualites = completer(connexion, lire(connexion, sql, requete -> {
+                requete.setInt(1, pagination.taille());
+                requete.setLong(2, pagination.decalage());
+            }));
+            return Page.depuis(actualites, pagination, total);
+        });
+    }
+
+    /**
+     * Thèmes non vides des actualités visibles du compte, avec leur nombre (sous-menu « Actualités », PRF-20). Aucune
+     * source n'a de thème tant que WEB-08 n'est pas livré : la liste est vide.
+     */
+    public List<ThemeActualites> themes(UUID compteId) {
+        return List.of();
     }
 
     public Optional<Detail> detail(UUID id, UUID compteId) {

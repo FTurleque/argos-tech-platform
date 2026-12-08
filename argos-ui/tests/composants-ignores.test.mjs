@@ -18,6 +18,7 @@ import {
 } from '../src/contenu/composants-ignores.ts'
 import { route } from './support/routes.mjs'
 import { ouvrirRendu } from './support/rendu-ssr.mjs'
+import { construireNavigation } from '../src/contenu/navigation.ts'
 
 const source = (chemin) => readFileSync(new URL(chemin, import.meta.url), 'utf8')
 const PROJET = '3f2504e0-4f89-41d3-9a0c-0305e82c3301'
@@ -161,5 +162,11 @@ test('sécurité de l’écran : appel par appelerApi, aucun v-html, liste ratta
   assert.deepEqual(route('inventaire-projet'),
     { path: '/inventaire/:id', name: 'inventaire-projet', composant: 'InventaireView', publique: false })
   // Entrée de navigation commune au portail web et au client desktop (sans condition isDesktop).
-  assert.match(source('../src/App.vue'), /\n\s*<RouterLink to="\/inventaire">Inventaire<\/RouterLink>/)
+  for (const desktop of [false, true]) assert.ok(adressesDeNavigation(desktop).includes('/inventaire'), `desktop=${desktop}`)
 })
+
+/** Adresses des entrées de la navigation, sous-menus compris, pour un client sans rôle d'exploitation. */
+function adressesDeNavigation(desktop) {
+  const entrees = construireNavigation({ desktop, adminPlateforme: false, alertesOuvertes: 0, themesActualites: [] })
+  return entrees.flatMap((entree) => (entree.liens ? entree.liens.map((lien) => lien.adresse) : [entree.adresse]))
+}

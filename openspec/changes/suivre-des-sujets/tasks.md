@@ -19,7 +19,7 @@
 - [ ] 3.1 Filtre `SUJET` accepté par `SubscriptionService` pour un sujet connu, refus 400 sinon — couvre ABO-10-S2 — vérification : `SubscriptionTest` passe
 - [ ] 3.2 `SignauxAbonnements` : dépliage de `SUJET` en technologies, paquets et sources de la fiche courante ; sujet absent sans effet — couvre ABO-10-S1, S3, S4, SUJ-08 — vérification : `VeilleAbonnementsPersonnelsTest` passe
 - [ ] 3.3 Unicité d'un abonnement personnel par sujet et par compte (index partiel ou contrôle sous verrou, conception « Persistance ») — couvre INV-2, SUJ-03-S2 — vérification : test de concurrence passe
-- [ ] 3.4 Regroupement des éléments par identifiant avec leurs motifs dans `SignauxAbonnements` et « Ma veille » ; champ `motifs` des réponses — couvre SUJ-10 — vérification : `VeilleProfilsTest` et `VeilleAbonnementsPersonnelsTest` passent
+- [ ] 3.4 Regroupement des éléments par identifiant avec leurs motifs dans `SignauxAbonnements`, « Ma veille » et « Actualités » (PRF-21) ; champ `motifs` des réponses — couvre SUJ-10 — vérification : `VeilleProfilsTest`, `VeilleAbonnementsPersonnelsTest` et `ActualitesParThemeTest` étendu passent
 
 ## 4. API
 
@@ -94,7 +94,7 @@
 | SUJ-09 | SUJ-09-S3 | D5 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
 | SUJ-09 | SUJ-09-S4 | D5 / DC-3 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
 | SUJ-09 | SUJ-09-S5 | D5 | 1.4 | `ReglesSelectionSujetsTest` | à écrire |
-| SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsTest` | à écrire |
+| SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4 | `VeilleProfilsTest` ; `ActualitesParThemeTest` étendu | à écrire |
 | SUJ-11 | SUJ-11-S1 | D3 | 6.1 | `VeilleProfilsTest` | à écrire |
 
 ## Workflow follow-up

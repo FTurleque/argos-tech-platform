@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: PRF-11 Faits d'un élément de veille
-Le système DOIT (MUST) rendre avec chaque élément de « Ma veille » les faits de sa source : un extrait en texte brut ; pour un avis, les paquets touchés, leurs versions affectées et la version corrigée connue ; pour une actualité, un extrait de son texte. Il NE DOIT PAS (MUST NOT) inventer un fait absent de la source.
+Le système DOIT (MUST) rendre avec chaque élément de « Ma veille » et d'« Actualités » les faits de sa source : un extrait en texte brut ; pour un avis, les paquets touchés, leurs versions affectées et la version corrigée connue ; pour une actualité, un extrait. Il NE DOIT PAS (MUST NOT) inventer un fait absent de la source.
 Source : demande du porteur (2026-12-03) ; ADR-0013 ; bornes et conditions de l'action (PRF-11-S5 à S11) : [DÉCISION] porteur, 2026-12-04. Statut : [PROPOSITION].
 
 #### Scenario: PRF-11-S1 Avis avec version corrigée
@@ -20,7 +20,7 @@ Source : demande du porteur (2026-12-03) ; ADR-0013 ; bornes et conditions de l'
 
 #### Scenario: PRF-11-S3 Source sans texte
 - **GIVEN** une actualité dont la source ne donne que le titre
-- **WHEN** elle est affichée
+- **WHEN** l'utilisateur ouvre « Actualités »
 - **THEN** l'élément indique que la source ne donne que le titre
 - **AND** aucun extrait n'est fabriqué
 
@@ -108,7 +108,7 @@ Source : demande du porteur (2026-12-03) ; PRF-09 ; décision du porteur du proj
 - **THEN** il paraît dans le seul thème de la source qui l'a reçu la première
 
 ### Requirement: PRF-14 Présentation par priorité
-Le système DOIT (MUST) permettre de présenter « Ma veille » mêlée par priorité, en pages successives : d'abord les avis qui impactent un projet visible, du plus grave au moins grave, puis les fiches réglementaires, puis les autres éléments ; à rang égal, le plus récent d'abord. Le choix de présentation est une préférence de l'utilisateur, partagée entre web et desktop.
+Le système DOIT (MUST) permettre de présenter « Ma veille » mêlée par priorité, en pages successives : d'abord les avis qui impactent un projet visible, du plus grave au moins grave, puis les fiches réglementaires, puis les autres éléments de « Ma veille » ; à rang égal, le plus récent d'abord. Le choix de présentation est une préférence de l'utilisateur, partagée entre web et desktop.
 Source : demande et décision du porteur (2026-12-03) ; AFF-03. Statut : [PROPOSITION].
 
 #### Scenario: PRF-14-S1 Ordre de priorité

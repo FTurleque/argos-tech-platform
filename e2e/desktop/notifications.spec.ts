@@ -15,6 +15,7 @@
 // les réglages du système (NOT-01-S2) et le clic réel sur la bulle.
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { ouvrirParLaNavigation } from '../support/ecrans'
 import { URL_API } from '../support/environnement'
 import {
   COMPTE_POSTE, emettreAlertePoste, etatAlerte, preparerAlertesPoste, type AlerteDeTest,
@@ -148,7 +149,7 @@ test('NOT-04-S1 (partie poste) : notifications du poste coupées, alerte compté
   await connecter(navigateur)
 
   // Réglage « Notifications du poste » coupé depuis la vue « Poste » de l'IHM, gardé sur le poste.
-  await fenetre.getByRole('link', { name: 'Poste' }).click()
+  await ouvrirParLaNavigation(fenetre, 'Paramètres', 'Poste')
   const reglage = fenetre.getByRole('checkbox', { name: 'Notifications du poste' })
   await expect(reglage).toBeChecked()
   await reglage.uncheck()

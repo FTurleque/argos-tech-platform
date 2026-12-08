@@ -3,12 +3,12 @@
 ## ADDED Requirements
 
 ### Requirement: AFF-06 Décor propre à la nature d'un élément
-Le système DOIT (MUST) réserver le décor d'avis de recherche, d'alerte ou de signalement aux avis de sécurité. Une actualité et une fiche réglementaire portent un décor et des intertitres qui nomment leur nature.
+Le système DOIT (MUST) réserver le décor d'avis de recherche, d'alerte ou de signalement aux avis de sécurité. Une fiche réglementaire dans « Ma veille » et une actualité dans « Actualités » portent un décor et des intertitres qui nomment leur nature.
 Source : demande du porteur (2026-12-03) ; ADR-0023. Statut : [PROPOSITION].
 
 #### Scenario: AFF-06-S1 Actualité
-- **GIVEN** une veille avec un avis de sécurité et une actualité
-- **WHEN** elle est affichée dans chacune des quatre mises en page
+- **GIVEN** un avis de sécurité dans « Ma veille » et une actualité dans « Actualités »
+- **WHEN** l'utilisateur ouvre « Actualités »
 - **THEN** l'actualité ne porte ni « Avis de recherche », ni « Signalement », ni « Alerte »
 
 ### Requirement: AFF-07 Composition de la gazette

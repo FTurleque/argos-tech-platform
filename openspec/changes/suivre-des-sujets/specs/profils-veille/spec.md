@@ -4,7 +4,7 @@
 
 ### Requirement: PRF-15 Versions et fins de support des sujets suivis
 « Ma veille » DOIT (MUST) restituer dans les rubriques `versions` et `fins-de-support` du profil `developpeur` les sorties, correctifs et fins de support des produits des sujets suivis, sur sa fenêtre de restitution, chacun citant sa source, son produit et ses sujets (SUJ-10, SUJ-11).
-Source : demande du porteur du projet, 2026-11-29 ; manifeste du profil `developpeur` (rubriques `versions` et `fins-de-support`) ; ABO-10 ; décision D-7 du 2026-11-29. Statut : [PROPOSITION].
+Source : demande du porteur du projet, 2026-11-29 ; manifeste du profil `developpeur` (rubriques `versions` et `fins-de-support`) ; ABO-10 ; décision D-7 du 2026-11-29 ; PRF-21. Statut : [PROPOSITION].
 
 #### Scenario: PRF-15-S1 Fin de support d'un produit suivi
 - **GIVEN** `bea`, qui suit `python`, et une fin de support d'une branche de Python dans la fenêtre de « Ma veille »

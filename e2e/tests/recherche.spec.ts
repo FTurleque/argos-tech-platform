@@ -2,7 +2,7 @@
 // recherche « Oracle » filtrée sur le projet « Paie » et 30 jours, enregistrée en vue, rappelée dans
 // la même session puis dans une nouvelle session. Données : support/donnees.ts, donnees/recherche.sql.
 import { SIGNAL_ATTENDU } from '../support/donnees'
-import { resultats, verifierCriteresRappeles, verifierResultatUnique } from '../support/ecrans'
+import { ouvrirParLaNavigation, resultats, verifierCriteresRappeles, verifierResultatUnique } from '../support/ecrans'
 import { expect, seConnecterDepuis, test } from '../support/fixtures'
 
 const NOM_VUE = `Oracle Paie 30 jours ${Date.now()}`
@@ -40,7 +40,7 @@ test('RCH-01, RCH-02-S1, RCH-04-S1 : recherche « Oracle », projet Paie, 30 jou
   const adresseVue = new URL(page.url()).hash
 
   // 4. Rappel dans la même session : retour à une recherche vierge, puis clic sur la vue.
-  await page.getByRole('navigation', { name: 'Navigation principale' }).getByRole('link', { name: 'Recherche' }).click()
+  await ouvrirParLaNavigation(page, 'Suivre', 'Recherche')
   await expect(page).toHaveURL(/#\/recherche$/)
   await page.getByRole('button', { name: 'Effacer les filtres' }).click()
   await expect(page.getByLabel('Mots recherchés')).toHaveValue('')

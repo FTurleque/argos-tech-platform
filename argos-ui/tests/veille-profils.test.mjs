@@ -5,6 +5,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { route } from './support/routes.mjs'
+import { construireNavigation } from '../src/contenu/navigation.ts'
 import {
   basculerProfil,
   dateLisible,
@@ -167,7 +168,7 @@ test('module API de la veille : appels par appelerApi, points d’accès existan
 test('écrans : routes, lien de navigation, aucun v-html, « Ma veille » dans la mise en page choisie', () => {
   assert.deepEqual(route('veille'), { path: '/veille', name: 'veille', composant: 'VeilleView', publique: false })
   assert.deepEqual(route('profil'), { path: '/profil', name: 'profil', composant: 'ProfilView', publique: false })
-  assert.match(source('../src/App.vue'), /<RouterLink to="\/veille">Ma veille<\/RouterLink>/)
+  for (const desktop of [false, true]) assert.ok(adressesDeNavigation(desktop).includes('/veille'), `desktop=${desktop}`)
   for (const fichier of ['../src/views/VeilleView.vue', '../src/views/ProfilView.vue', '../src/views/profil/ChoixProfils.vue']) {
     const vue = source(fichier)
     assert.doesNotMatch(vue, /v-html/, fichier)
@@ -187,3 +188,9 @@ test('écrans : routes, lien de navigation, aucun v-html, « Ma veille » dans l
   assert.match(profils, /aria-live="polite"/)
   assert.doesNotMatch(profils, /length\s*===\s*1/, 'aucune règle « au moins un profil » dans l’IHM')
 })
+
+/** Adresses des entrées de la navigation, sous-menus compris, pour un client sans rôle d'exploitation. */
+function adressesDeNavigation(desktop) {
+  const entrees = construireNavigation({ desktop, adminPlateforme: false, alertesOuvertes: 0, themesActualites: [] })
+  return entrees.flatMap((entree) => (entree.liens ? entree.liens.map((lien) => lien.adresse) : [entree.adresse]))
+}
