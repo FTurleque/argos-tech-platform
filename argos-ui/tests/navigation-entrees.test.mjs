@@ -8,7 +8,11 @@ const PORTAIL = { desktop: false, adminPlateforme: false, alertesOuvertes: 0, th
 
 /** Libellés de premier niveau, suivis de ceux du sous-menu entre crochets. */
 function resume(entrees) {
-  return entrees.map((entree) => (entree.liens ? `${entree.libelle} [${entree.liens.map((lien) => lien.libelle).join(' | ')}]` : entree.libelle))
+  return entrees.map((entree) => {
+    if (!entree.liens) return entree.libelle
+    const libellesDuSousMenu = entree.liens.map((lien) => lien.libelle).join(' | ')
+    return `${entree.libelle} [${libellesDuSousMenu}]`
+  })
 }
 
 test('AFF-10-S1 : le portail web montre cinq entrées, sans Alertes, Poste ni Intégrité', () => {
@@ -114,5 +118,6 @@ test('la page Actualités distingue « Toutes » d’un thème par la requête',
   assert.equal(estCourant(java, { path: '/actualites', query: {} }), false)
   assert.equal(estCourant(toutes, { path: '/actualites', query: { theme: 'Java' } }), false)
   assert.equal(estCourant(java, { path: '/actualites', query: { theme: 'Java' } }), true)
-  assert.equal(groupeCourant(entrees.find((entree) => entree.libelle === 'Actualités'), { path: '/actualites', query: { theme: 'Java' } }), true)
+  const groupeActualites = entrees.find((entree) => entree.libelle === 'Actualités')
+  assert.equal(groupeCourant(groupeActualites, { path: '/actualites', query: { theme: 'Java' } }), true)
 })

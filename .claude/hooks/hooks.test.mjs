@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
-import { RACINE, branchePrincipale, git } from '../lib/depot.mjs';
-import { juger as jugerCommande, mavenSansClean, sousCommandes } from './garde-commande.mjs';
+import { dirname, join, resolve } from 'node:path';
+import { RACINE, branchePrincipale, copiePrincipale, git } from '../lib/depot.mjs';
+import { juger as jugerCommande, jugerCopiePrincipale, mavenSansClean, quitteMain, sousCommandes } from './garde-commande.mjs';
 import { juger as jugerEcriture } from './garde-ecriture.mjs';
 import { ecarts } from './controle-apres-ecriture.mjs';
 import { resume } from './contexte-session.mjs';
@@ -85,6 +85,46 @@ test('formes détournées par mégarde : commentaire, ligne continuée, options 
   }
   for (const commande of ['git commit -am "note"', 'git commit --amend --no-edit', 'git -C . status', 'grep -rn ".env" docs']) {
     assert.equal(jugerCommande(commande), undefined, commande);
+  }
+});
+
+test('changement de branche : refusé dans la copie principale, permis dans un worktree et pour revenir sur main', () => {
+  const copiePrincipaleFictive = (dossier) => dossier === resolve('/depot');
+  const verdict = (commande, dossier = '/depot') => jugerCopiePrincipale(commande, resolve(dossier), copiePrincipaleFictive)?.decision;
+  for (const commande of ['git checkout feature', 'git switch feature', 'git switch -c essai', 'git checkout -b essai',
+    'git checkout --detach origin/main', 'git switch --detach HEAD~1', 'git checkout -B essai origin/main']) {
+    assert.equal(verdict(commande), 'deny', commande);
+  }
+  for (const commande of ['git -C /depot switch feature', 'cd /depot && git checkout claude/essai',
+    'cd /autre && git -C /depot checkout feature']) {
+    assert.equal(verdict(commande, '/ailleurs'), 'deny', commande);
+  }
+  for (const commande of ['git switch main', 'git checkout main', 'git checkout -- fichier.md', 'git checkout origin/main -- docs',
+    'git status', 'git pull --ff-only', 'git fetch origin', 'git branch -D ancienne', 'git worktree list', 'git log -3']) {
+    assert.equal(verdict(commande), undefined, commande);
+  }
+  for (const commande of ['git switch feature', 'git -C /worktree checkout feature', 'cd /worktree && git switch -c essai']) {
+    assert.equal(verdict(commande, '/worktree'), undefined, commande);
+  }
+  assert.equal(verdict('cd "/dossier avec espaces" && git switch feature'), undefined, 'dossier inconnu : non jugé');
+  assert.equal(quitteMain('git checkout main'), false);
+  assert.equal(quitteMain('git switch -c essai'), true);
+});
+
+test('copie principale : « .git » dossier, pas fichier de worktree ni dossier hors dépôt', () => {
+  const base = mkdtempSync(join(tmpdir(), 'argos-copie-'));
+  try {
+    mkdirSync(join(base, 'principale', '.git'), { recursive: true });
+    mkdirSync(join(base, 'principale', 'sous', 'dossier'), { recursive: true });
+    mkdirSync(join(base, 'worktree'), { recursive: true });
+    writeFileSync(join(base, 'worktree', '.git'), 'gitdir: ../principale/.git/worktrees/worktree\n');
+    mkdirSync(join(base, 'hors-depot'), { recursive: true });
+    assert.equal(copiePrincipale(join(base, 'principale')), true);
+    assert.equal(copiePrincipale(join(base, 'principale', 'sous', 'dossier')), true);
+    assert.equal(copiePrincipale(join(base, 'worktree')), false);
+    assert.equal(copiePrincipale(join(base, 'hors-depot')), false);
+  } finally {
+    rmSync(base, { recursive: true, force: true });
   }
 });
 

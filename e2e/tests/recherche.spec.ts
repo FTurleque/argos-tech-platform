@@ -4,14 +4,12 @@
 import { SIGNAL_ATTENDU } from '../support/donnees'
 import { ouvrirParLaNavigation, resultats, verifierCriteresRappeles, verifierResultatUnique } from '../support/ecrans'
 import { expect, seConnecterDepuis, test } from '../support/fixtures'
+import type { Locator, Page } from '@playwright/test'
 
 const NOM_VUE = `Oracle Paie 30 jours ${Date.now()}`
 
-test('RCH-01, RCH-02-S1, RCH-04-S1 : recherche « Oracle », projet Paie, 30 jours, vue enregistrée puis rappelée', async ({ page }) => {
-  await seConnecterDepuis(page, '/recherche', 'alice')
-  await expect(page.getByRole('heading', { name: 'Recherche', exact: true })).toBeVisible()
-
-  // 1. Mots et période : les signaux « Oracle » des 30 derniers jours, tous projets.
+/** Étape 1 — mots et période : les signaux « Oracle » des 30 derniers jours, tous projets. */
+async function rechercherOracleSurTrenteJours(page: Page): Promise<void> {
   await page.getByLabel('Mots recherchés').fill('Oracle')
   await page.getByLabel('Période').selectOption({ label: '30 derniers jours' })
   const reponse = page.waitForResponse((candidate) => candidate.url().includes('/api/v1/recherche?'))
@@ -23,23 +21,29 @@ test('RCH-01, RCH-02-S1, RCH-04-S1 : recherche « Oracle », projet Paie, 30 jou
   await expect(resultats(page).filter({ hasText: SIGNAL_ATTENDU })).toHaveCount(1)
   await expect(resultats(page).filter({ hasText: 'Oracle Java : faille' })).toHaveCount(1)
   await expect(page.getByText('Oracle Database : faille ancienne', { exact: true })).toHaveCount(0)
+}
 
-  // 2. Filtre projet : les projets cités par les résultats sont proposés.
+/** Étape 2 — filtre projet : les projets cités par les résultats sont proposés. */
+async function filtrerSurLeProjetPaie(page: Page): Promise<void> {
   await page.getByRole('group', { name: 'Projets' }).getByLabel('Paie').check()
   await page.getByRole('button', { name: 'Rechercher' }).click()
   await verifierResultatUnique(page)
   await page.screenshot({ path: 'resultats/recherche-oracle-paie-30j.png', fullPage: true })
+}
 
-  // 3. Enregistrement de la vue.
+/** Étape 3 — enregistrement de la vue ; rend le lien de la vue et son adresse. */
+async function enregistrerLaVue(page: Page): Promise<{ lienVue: Locator; adresseVue: string }> {
   await page.getByLabel('Nom de la vue').fill(NOM_VUE)
   await page.getByRole('button', { name: 'Enregistrer la recherche' }).click()
   const lienVue = page.getByRole('link', { name: NOM_VUE })
   await expect(lienVue).toBeVisible()
   // L'écran passe sur l'adresse de la vue enregistrée.
   await expect(page).toHaveURL(/#\/recherche\/vues\/[0-9a-f-]{36}$/)
-  const adresseVue = new URL(page.url()).hash
+  return { lienVue, adresseVue: new URL(page.url()).hash }
+}
 
-  // 4. Rappel dans la même session : retour à une recherche vierge, puis clic sur la vue.
+/** Étape 4 — rappel dans la même session : retour à une recherche vierge, puis clic sur la vue. */
+async function rappelerDansLaMemeSession(page: Page, lienVue: Locator, adresseVue: string): Promise<void> {
   await ouvrirParLaNavigation(page, 'Suivre', 'Recherche')
   await expect(page).toHaveURL(/#\/recherche$/)
   await page.getByRole('button', { name: 'Effacer les filtres' }).click()
@@ -49,8 +53,10 @@ test('RCH-01, RCH-02-S1, RCH-04-S1 : recherche « Oracle », projet Paie, 30 jou
   await expect(page).toHaveURL(/#\/recherche\/vues\/[0-9a-f-]{36}$/)
   await verifierCriteresRappeles(page, NOM_VUE)
   await verifierResultatUnique(page)
+}
 
-  // 5. Rappel dans une nouvelle session (page rechargée : jetons oubliés, vue lue sur le serveur).
+/** Étape 5 — rappel dans une nouvelle session : page rechargée, jetons oubliés, vue lue sur le serveur. */
+async function rappelerDansUneNouvelleSession(page: Page, adresseVue: string): Promise<void> {
   await page.reload()
   await expect(page.getByRole('heading', { name: 'Connexion' })).toBeVisible()
   await page.getByRole('button', { name: 'Se connecter' }).click()
@@ -58,4 +64,15 @@ test('RCH-01, RCH-02-S1, RCH-04-S1 : recherche « Oracle », projet Paie, 30 jou
   await expect(page).toHaveURL((url) => url.hash === adresseVue)
   await expect(page.getByText(`Vue rappelée : ${NOM_VUE}`)).toBeVisible()
   await verifierResultatUnique(page)
+}
+
+test('RCH-01, RCH-02-S1, RCH-04-S1 : recherche « Oracle », projet Paie, 30 jours, vue enregistrée puis rappelée', async ({ page }) => {
+  await seConnecterDepuis(page, '/recherche', 'alice')
+  await expect(page.getByRole('heading', { name: 'Recherche', exact: true })).toBeVisible()
+
+  await rechercherOracleSurTrenteJours(page)
+  await filtrerSurLeProjetPaie(page)
+  const { lienVue, adresseVue } = await enregistrerLaVue(page)
+  await rappelerDansLaMemeSession(page, lienVue, adresseVue)
+  await rappelerDansUneNouvelleSession(page, adresseVue)
 })

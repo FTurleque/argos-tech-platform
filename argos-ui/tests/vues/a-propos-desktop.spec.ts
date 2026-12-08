@@ -2,7 +2,7 @@
 // plateforme : toutes les entrées de la navigation y sont. Le pont desktop est posé avant le chargement des modules.
 // Premier import : le pont desktop doit exister avant le chargement des modules de l'IHM.
 import './pont-desktop-factice'
-import { flushPromises, mount } from '@vue/test-utils'
+import { flushPromises, mount, type DOMWrapper, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, test } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../../src/App.vue'
@@ -40,6 +40,18 @@ async function pagesDeNavigation(): Promise<{ menu: string; adresse: string; sou
   return pages
 }
 
+/** Sous-menu que la rubrique du guide indique, `null` pour une entrée de premier niveau. */
+function sousMenuIndique(rubrique: DOMWrapper<Element>): string | null {
+  const indication = rubrique.find('[data-sous-menu-guide]')
+  return indication.exists() ? indication.text() : null
+}
+
+/** Mention de réserve de chaque rubrique qui en porte une, par libellé de rubrique. */
+function reservesIndiquees(wrapper: VueWrapper): Record<string, string> {
+  const avecReserve = wrapper.findAll('[data-rubrique-guide]').filter((rubrique) => rubrique.find('[data-reserve]').exists())
+  return Object.fromEntries(avecReserve.map((rubrique) => [rubrique.get('h3').text(), rubrique.get('[data-reserve]').text()]))
+}
+
 afterEach(() => {
   etatSession.compte = null
 })
@@ -58,25 +70,18 @@ describe('AProposView, client desktop', () => {
     const entrees = await pagesDeNavigation()
     const { wrapper } = await monter('/a-propos')
 
+    const rubriques = wrapper.findAll('[data-rubrique-guide]')
+    const sousMenusAttendus = entrees.map((entree) => (entree.sousMenu === null ? null : `Menu « ${entree.sousMenu} »`))
+
     expect(entrees.map((entree) => entree.menu)).toEqual([
       'Ma veille', 'Actualités', 'Découvrir', 'Abonnements', 'Recherche', 'Inventaire', 'Alertes', 'Profil', 'Mise en page',
       'Poste', 'Intégrité', 'À propos',
     ])
     expect(textes(wrapper, '[data-rubrique-guide] h3')).toEqual(entrees.map((entree) => entree.menu))
     // Chaque rubrique dit le sous-menu qui contient sa page.
-    expect(wrapper.findAll('[data-rubrique-guide]').map((rubrique) =>
-      rubrique.find('[data-sous-menu-guide]').exists() ? rubrique.get('[data-sous-menu-guide]').text() : null)).toEqual(
-      entrees.map((entree) => (entree.sousMenu === null ? null : `Menu « ${entree.sousMenu} »`)),
-    )
-    expect(wrapper.findAll('[data-rubrique-guide]').map((rubrique) => rubrique.attributes('data-adresse'))).toEqual(
-      entrees.map((entree) => entree.adresse),
-    )
-    const reservees = Object.fromEntries(
-      wrapper.findAll('[data-rubrique-guide]')
-        .filter((rubrique) => rubrique.find('[data-reserve]').exists())
-        .map((rubrique) => [rubrique.get('h3').text(), rubrique.get('[data-reserve]').text()]),
-    )
-    expect(reservees).toEqual({
+    expect(rubriques.map(sousMenuIndique)).toEqual(sousMenusAttendus)
+    expect(rubriques.map((rubrique) => rubrique.attributes('data-adresse'))).toEqual(entrees.map((entree) => entree.adresse))
+    expect(reservesIndiquees(wrapper)).toEqual({
       Alertes: 'Application desktop seulement',
       Poste: 'Application desktop seulement',
       'Intégrité': 'Administrateur de la plateforme seulement',
