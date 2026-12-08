@@ -23,7 +23,7 @@ function page(items: unknown[], total = items.length, numero = 0) {
   return { corps: { items, page: numero, size: 20, total } }
 }
 
-describe('ActualitesView', () => {
+describe('ActualitesView : contenu', () => {
   test('PRF-20 : liste les actualités avec source, date, lien et extrait, sous un titre de niveau 1', async () => {
     const appels = simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1), actualite(2)]) })
     const { wrapper } = await monter('/actualites')
@@ -70,6 +70,9 @@ describe('ActualitesView', () => {
     expect(element.find('a').exists()).toBe(false)
   })
 
+})
+
+describe('ActualitesView : thèmes et pagination', () => {
   test('PRF-20-S2 : la page d’un thème demande ce thème et le dit dans son titre', async () => {
     const appels = simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]) })
     const { wrapper } = await monter('/actualites?theme=Java')
@@ -93,7 +96,7 @@ describe('ActualitesView', () => {
 
   test('PRF-20 : la pagination lit la page demandée et garde le total', async () => {
     const appels = simulerApi({
-      [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('page=1') ? page([actualite(21)], 45, 1) : page([actualite(1)], 45, 0)),
+      [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('page=1') ? page([actualite(21)], 45, 1) : page([actualite(1)], 45)),
     })
     const { wrapper } = await monter('/actualites')
     expect(texte(wrapper, '[data-champ="synthese-actualites"]')).toBe('45 actualités')
@@ -105,9 +108,9 @@ describe('ActualitesView', () => {
   })
 
   test('une page devenue vide au-delà de la dernière est remplacée par la dernière page', async () => {
+    const pageVideAuDelaDeLaDerniere = { corps: { items: [], page: 1, size: 20, total: 20 } }
     const appels = simulerApi({
-      [`GET ${CHEMIN}`]: (appel) =>
-        appel.chemin.includes('page=1') ? { corps: { items: [], page: 1, size: 20, total: 20 } } : page([actualite(1)], 45, appel.chemin.includes('page=0') ? 0 : 0),
+      [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('page=1') ? pageVideAuDelaDeLaDerniere : page([actualite(1)], 45)),
     })
     const { wrapper } = await monter('/actualites')
     await cliquer(wrapper, '[data-page="suivante"]')
@@ -139,6 +142,9 @@ describe('ActualitesView', () => {
     expect(vide.get('a').attributes('href')).toBe('/actualites')
   })
 
+})
+
+describe('ActualitesView : états et focus', () => {
   test('chargement annoncé tant que le serveur n’a pas répondu', async () => {
     simulation.stubGlobal('fetch', () => new Promise<Response>(() => {}))
     const { wrapper } = await monter('/actualites')
