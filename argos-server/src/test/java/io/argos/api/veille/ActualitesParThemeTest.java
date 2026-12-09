@@ -17,6 +17,7 @@ import java.util.UUID;
 
 import jakarta.inject.Inject;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -52,6 +53,12 @@ class ActualitesParThemeTest {
 
     private UUID lina;
     private UUID source;
+
+    /** Les préférences sont conservées d'un test à l'autre : le profil culture de « lina » fausserait les thèmes des classes suivantes. */
+    @AfterEach
+    void retirerLesPreferences() {
+        baseDeTest.exec("DELETE FROM workspace_preference_utilisateur");
+    }
 
     @BeforeEach
     void preparer() {

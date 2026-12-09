@@ -18,6 +18,7 @@ import java.util.concurrent.CompletableFuture;
 
 import jakarta.inject.Inject;
 
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -54,6 +55,12 @@ class EntitesResourceTest {
     CollecteEntites collecte;
 
     private UUID article;
+
+    /** Les préférences sont conservées d'un test à l'autre : un profil culture resterait actif pour les classes suivantes. */
+    @AfterEach
+    void retirerLesPreferences() {
+        baseDeTest.exec("DELETE FROM workspace_preference_utilisateur");
+    }
 
     @BeforeEach
     void preparer() {
@@ -219,7 +226,7 @@ class EntitesResourceTest {
     private static final String FILM = "tmdb-film:348";
     private static final String SERIE = "tmdb-serie:1399";
     private static final String UNIVERS = "univers:star-wars";
-    private static final List<String> UTILISATEURS = List.of("ines", "jules", "karim", "lina", "oscar", "paul", "bob");
+    private static final List<String> UTILISATEURS = List.of("ines", "jules", "karim", "lina", "oscar", "paul", "marc");
 
     @Inject
     RechercheExterneDeTest rechercheExterne;
@@ -513,7 +520,7 @@ class EntitesResourceTest {
     void ent11S2LeNombreDeComptesDUnUnivers() {
         entiteLocale(UNIVERS, "UNIVERS", "Star Wars");
         entiteLocale("univers:alien", "UNIVERS", "Alien (univers)");
-        List<String> comptes = List.of("ines", "jules", "karim", "lina", "oscar", "paul", "bob", "carla", "dave", "erin",
+        List<String> comptes = List.of("ines", "jules", "karim", "lina", "oscar", "paul", "marc", "carla", "nina", "erin",
                 "frank", "gina");
         comptes.forEach(compte -> suivreParSql(compte, UNIVERS));
         comptes.subList(0, 4).forEach(compte -> suivreParSql(compte, "univers:alien"));

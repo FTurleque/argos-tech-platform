@@ -25,8 +25,8 @@ import io.quarkus.test.junit.QuarkusTest;
 @QuarkusTest
 class EntitesSuivieesTest {
 
-    private static final List<String> UTILISATEURS = List.of("ines", "jules", "karim", "lina", "oscar", "paul", "bob", "carla",
-            "dave", "erin", "frank", "gina");
+    private static final List<String> UTILISATEURS = List.of("ines", "jules", "karim", "lina", "oscar", "paul", "marc", "carla",
+            "nina", "erin", "frank", "gina");
     private static final String FILM = "tmdb-film:348";
     private static final String PERSONNE = "tmdb-personne:101";
     private static final String UNIVERS = "univers:star-wars";
