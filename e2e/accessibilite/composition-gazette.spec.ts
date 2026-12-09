@@ -39,6 +39,9 @@ interface Boite {
   haut: number
   gauche: number
   largeur: number
+  hauteur: number
+  /** Épaisseur du filet vertical à gauche de la colonne, en pixels. */
+  filet: number
 }
 
 async function ouvrirGazette(page: Page, largeur: number, variante = '&jeu=double'): Promise<void> {
@@ -52,7 +55,13 @@ async function ouvrirGazette(page: Page, largeur: number, variante = '&jeu=doubl
 async function boitesDesColonnes(page: Page): Promise<Boite[]> {
   return page.locator(COLONNES).evaluateAll((colonnes) => colonnes.map((colonne) => {
     const boite = colonne.getBoundingClientRect()
-    return { haut: Math.round(boite.top + window.scrollY), gauche: boite.left, largeur: boite.width }
+    return {
+      haut: Math.round(boite.top + window.scrollY),
+      gauche: boite.left,
+      largeur: boite.width,
+      hauteur: boite.height,
+      filet: Number.parseFloat(getComputedStyle(colonne).borderLeftWidth),
+    }
   }))
 }
 
@@ -216,31 +225,23 @@ for (const largeur of LARGEURS_DE_FINITION) {
   test.describe(`gazette à ${largeur} px : finitions décidées par le porteur`, () => {
     test('chaque colonne garde sa hauteur : les colonnes d’une ligne ne s’étirent pas à la plus haute', async ({ page }) => {
       await ouvrirGazette(page, largeur)
-      const [, ...colonnes] = await page.locator(COLONNES).evaluateAll((elements) => elements.map((element) => ({
-        haut: Math.round(element.getBoundingClientRect().top + window.scrollY),
-        hauteur: element.getBoundingClientRect().height,
-      })))
-      const lignes = new Map<number, number[]>()
-      for (const colonne of colonnes) lignes.set(colonne.haut, [...(lignes.get(colonne.haut) ?? []), colonne.hauteur])
-      const inegales = [...lignes.values()].filter((hauteurs) => hauteurs.length >= 2
-        && Math.max(...hauteurs) - Math.min(...hauteurs) > TOLERANCE)
+      const [, ...colonnes] = await boitesDesColonnes(page)
+      const inegales = rangerParLigne(colonnes).filter((ligne) => {
+        const hauteurs = ligne.map((boite) => boite.hauteur)
+        return ligne.length >= 2 && Math.max(...hauteurs) - Math.min(...hauteurs) > TOLERANCE
+      })
       expect(inegales.length, 'lignes dont les colonnes ont des hauteurs différentes').toBeGreaterThan(0)
     })
 
     test('le filet vertical sépare deux colonnes voisines : la première colonne de chaque ligne n’en a pas', async ({ page }) => {
       await ouvrirGazette(page, largeur)
-      const [, ...colonnes] = await page.locator(COLONNES).evaluateAll((elements) => elements.map((element) => ({
-        haut: Math.round(element.getBoundingClientRect().top + window.scrollY),
-        gauche: element.getBoundingClientRect().left,
-        filet: Number.parseFloat(getComputedStyle(element).borderLeftWidth),
-      })))
-      const gaucheDesLignes = new Map<number, number>()
-      for (const colonne of colonnes) {
-        gaucheDesLignes.set(colonne.haut, Math.min(gaucheDesLignes.get(colonne.haut) ?? Infinity, colonne.gauche))
-      }
-      for (const colonne of colonnes) {
-        const premiere = colonne.gauche === gaucheDesLignes.get(colonne.haut)
-        expect(colonne.filet > 0, `filet de la colonne à ${Math.round(colonne.gauche)} px, ligne à ${colonne.haut} px`).toBe(!premiere)
+      const [, ...colonnes] = await boitesDesColonnes(page)
+      for (const ligne of rangerParLigne(colonnes)) {
+        const gaucheDeLaLigne = Math.min(...ligne.map((boite) => boite.gauche))
+        for (const colonne of ligne) {
+          const premiere = colonne.gauche === gaucheDeLaLigne
+          expect(colonne.filet > 0, `filet de la colonne à ${Math.round(colonne.gauche)} px, ligne à ${colonne.haut} px`).toBe(!premiere)
+        }
       }
     })
 
