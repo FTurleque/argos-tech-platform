@@ -60,9 +60,9 @@ class DepliageEntites {
 
     private static Optional<OptionsSuivi> options(IdentifiantEntite suivie, SubscriptionRequest.Options choisies) {
         try {
-            return Optional.of(choisies == null ? OptionsSuivi.lire(suivie.source().type(), null, null, null)
+            return Optional.of(choisies == null ? OptionsSuivi.lire(suivie.source().type(), null, null, null, null)
                     : OptionsSuivi.lire(suivie.source().type(), choisies.evenements(), choisies.territoire(),
-                            choisies.fonctions()));
+                            choisies.fonctions(), choisies.formats()));
         } catch (OptionInvalideException illisibles) {
             LOG.warnf(illisibles, "filtre ENTITE %s : options illisibles, aucun élément retenu", suivie.texte());
             return Optional.empty();

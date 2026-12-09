@@ -33,8 +33,9 @@ public record SubscriptionRequest(String scope, UUID espaceProprietaireId, UUID 
      * @param evenements types d'événements retenus
      * @param territoire code pays ISO 3166-1 alpha-2
      * @param fonctions  fonctions retenues d'une personne
+     * @param formats    formats d'édition suivis d'un artiste ou d'un label ; absent pour les autres entités
      */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record Options(List<String> evenements, String territoire, List<String> fonctions) {
+    public record Options(List<String> evenements, String territoire, List<String> fonctions, List<String> formats) {
     }
 }

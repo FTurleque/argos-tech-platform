@@ -55,7 +55,8 @@ class EvenementsEntitesTest {
     }
 
     private static OptionsSuivi options(Set<FamilleEvenement> familles, String territoire) {
-        return new OptionsSuivi(familles, territoire, EnumSet.noneOf(FonctionPersonne.class));
+        return new OptionsSuivi(familles, territoire, EnumSet.noneOf(FonctionPersonne.class),
+                EnumSet.noneOf(FormatEdition.class));
     }
 
     /** Une liste d'entités se lit en un appel : les événements du territoire, par date puis identifiant. */
@@ -166,7 +167,8 @@ class EvenementsEntitesTest {
     }
 
     private List<String> sortiesDeLaPersonne(Set<FonctionPersonne> fonctions) {
-        OptionsSuivi options = new OptionsSuivi(EnumSet.of(FamilleEvenement.SORTIES), "FR", fonctions);
+        OptionsSuivi options = new OptionsSuivi(EnumSet.of(FamilleEvenement.SORTIES), "FR", fonctions,
+                EnumSet.noneOf(FormatEdition.class));
         IdentifiantEntite personne = IdentifiantEntite.analyser("tmdb-personne:303").orElseThrow();
         return evenements.lire(registre.deplier(personne, fonctions), options).stream().map(ElementEntite::nom).toList();
     }

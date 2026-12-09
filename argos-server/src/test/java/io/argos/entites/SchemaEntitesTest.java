@@ -88,6 +88,70 @@ class SchemaEntitesTest {
         assertEquals(3, baseDeTest.count("SELECT count(*) FROM entite_evenement"));
     }
 
+    private static final String MBID_GROUPE = "a0000000-0000-4000-8000-000000000001";
+    private static final String MBID_AUTRE = "a0000000-0000-4000-8000-000000000002";
+    private static final String PARUTION = """
+            INSERT INTO entite_evenement (id, entite, pays, type_sortie, date_sortie, statut, observe_le, type_evenement,
+                                          reference, titre, role, precision_date)
+            VALUES (?, 'tmdb-film:348', ?, ?, '2026-03-12', 'ANNONCE', now(), ?, ?, 'Titre', ?, ?)
+            """;
+
+    private void parution(String pays, String type, String nature, String reference, String role, String precision) {
+        baseDeTest.exec(PARUTION, UUID.randomUUID(), pays, type, nature, reference, role, precision);
+    }
+
+    /**
+     * INV-5, INV-6 : une parution est unique par entité, nature, MBID, rôle, pays et type ; un autre MBID, un autre rôle ou une
+     * autre nature reste possible, et une sortie du cinéma garde son unicité par pays et type.
+     */
+    @Test
+    void inv5EtInv6UneParutionEstUniqueParEntiteNatureMbidEtRole() {
+        parution("XW", "ALBUM", "PARUTION", MBID_GROUPE, "", "JOUR");
+        parution("XW", "ALBUM", "PARUTION", MBID_AUTRE, "", "JOUR");
+        parution("XW", "ALBUM", "PARTICIPATION", MBID_GROUPE, "INVITE", "MOIS");
+        parution("XW", "ALBUM", "PARTICIPATION", MBID_GROUPE, "PRODUCTION", "ANNEE");
+        parution("FR", "EDITION", "EDITION", MBID_GROUPE, "", "JOUR");
+
+        IllegalStateException parution = assertThrows(IllegalStateException.class,
+                () -> parution("XW", "ALBUM", "PARUTION", MBID_GROUPE, "", "JOUR"));
+        IllegalStateException participation = assertThrows(IllegalStateException.class,
+                () -> parution("XW", "ALBUM", "PARTICIPATION", MBID_GROUPE, "INVITE", "JOUR"));
+
+        assertEquals(ETAT_UNICITE, etatSql(parution));
+        assertEquals(ETAT_UNICITE, etatSql(participation));
+        assertEquals(5, baseDeTest.count("SELECT count(*) FROM entite_evenement"));
+        assertEquals("SORTIE", baseDeTest.string("SELECT column_default FROM information_schema.columns"
+                + " WHERE table_name = 'entite_evenement' AND column_name = 'type_evenement'").replace("'", "")
+                .replace("::text", ""));
+    }
+
+    /** Un MBID mal formé, une sortie avec MBID, une parution sans MBID ou un rôle incohérent sont refusés par la base. */
+    @Test
+    void uneParutionIncoherenteEstRefusee() {
+        List<Runnable> refus = List.of(
+                () -> parution("XW", "ALBUM", "PARUTION", "pas-un-mbid", "", "JOUR"),
+                () -> parution("XW", "ALBUM", "PARUTION", "", "", "JOUR"),
+                () -> parution("XW", "ALBUM", "SORTIE", MBID_GROUPE, "", "JOUR"),
+                () -> parution("XW", "ALBUM", "SPECTACLE", MBID_GROUPE, "", "JOUR"),
+                () -> parution("XW", "ALBUM", "PARUTION", MBID_GROUPE, "INVITE", "JOUR"),
+                () -> parution("XW", "ALBUM", "PARTICIPATION", MBID_GROUPE, "", "JOUR"),
+                () -> parution("XW", "ALBUM", "PARTICIPATION", MBID_GROUPE, "CHANTEUR", "JOUR"),
+                () -> parution("XW", "ALBUM", "PARUTION", MBID_GROUPE, "", "SIECLE"));
+        for (Runnable ecriture : refus) {
+            assertEquals(ETAT_VERIFICATION, etatSql(assertThrows(IllegalStateException.class, ecriture::run)));
+        }
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM entite_evenement"));
+    }
+
+    /** Une parution est restituée par défaut ; la première collecte d'une entité n'a pas encore eu lieu. */
+    @Test
+    void uneParutionEstRestitueeParDefautEtUneEntiteNAPasEncoreEteCollectee() {
+        parution("XW", "ALBUM", "PARUTION", MBID_GROUPE, "", "JOUR");
+
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM entite_evenement WHERE restitue"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM entite WHERE parutions_collectees_le IS NULL"));
+    }
+
     @Test
     void unPaysSeLitEnDeuxLettresMajuscules() {
         IllegalStateException refus = assertThrows(IllegalStateException.class,

@@ -12,7 +12,7 @@ public class OptionInvalideException extends RuntimeException {
         this.option = option;
     }
 
-    /** Nom de l'option refusée : {@code evenements}, {@code territoire} ou {@code fonctions}. */
+    /** Nom de l'option refusée : {@code evenements}, {@code territoire}, {@code fonctions} ou {@code formats}. */
     public String option() {
         return option;
     }

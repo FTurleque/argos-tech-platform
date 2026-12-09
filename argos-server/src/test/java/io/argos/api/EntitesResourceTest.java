@@ -545,4 +545,97 @@ class EntitesResourceTest {
         lecteur("hugo").when().get(ENTITES + "/" + PERSONNE).then().statusCode(200)
                 .body("containsKey('comptes')", equalTo(false));
     }
+
+    // --- Artistes et labels de MusicBrainz (ENT-12, ENT-14, ENT-15) ---
+
+    private static final String RACINE_MUSICBRAINZ = "/musicbrainz/ws/2";
+    private static final String MBID_LABEL = "44444444-4444-4444-8444-444444444444";
+    private static final String MBID_ARTISTE = "11111111-1111-4111-8111-111111111111";
+
+    private static void programmerMusicBrainz(String chemin, String fixture) {
+        try {
+            StubServer.programmer(RACINE_MUSICBRAINZ + chemin, io.argos.testsupport.StubServer.Stub.succes(
+                    java.nio.file.Files.readString(java.nio.file.Path.of("src/test/resources/fixtures/musicbrainz", fixture),
+                            java.nio.charset.StandardCharsets.UTF_8)));
+        } catch (java.io.IOException illisible) {
+            throw new IllegalStateException(fixture, illisible);
+        }
+    }
+
+    /**
+     * ENT-12-S1, ENT-12-S3 : deux groupes nommés « Nirvana » sont restitués, chacun avec son type, son pays, ses années
+     * d'activité et sa mention de désambiguïsation.
+     */
+    @Test
+    void ent12S1LesHomonymesMusicauxSontRestituesAvecLeurIndice() {
+        rechercheExterne.remettreAZero();
+        programmerMusicBrainz("/artist", "recherche-artistes.json");
+
+        lecteur("ines").queryParam("q", "Nirvana").queryParam("type", "ARTISTE").when().get(ENTITES).then().statusCode(200)
+                .body("items.id", org.hamcrest.Matchers.contains("mb-artiste:" + MBID_ARTISTE,
+                        "mb-artiste:22222222-2222-4222-8222-222222222222", "mb-artiste:33333333-3333-4333-8333-333333333333"))
+                .body("items[0].type", equalTo("ARTISTE"))
+                .body("items[0].indice", equalTo("groupe · US · 1987–1994 · 90s US grunge band"))
+                .body("items[1].indice", equalTo("groupe · GB · 1965–1972 · 60s UK psychedelic pop band"))
+                .body("items[0].externeIndisponible", equalTo(false));
+    }
+
+    /** ENT-12-S2 : suivre un label crée l'abonnement personnel, avec les options musicales par défaut, et active culture. */
+    @Test
+    void ent12S2SuiviDUnLabel() {
+        programmerMusicBrainz("/label/" + MBID_LABEL, "identite-label.json");
+
+        lecteur("ines").when().post(ENTITES + "/mb-label:" + MBID_LABEL + "/suivi").then().statusCode(201)
+                .body("type", equalTo("LABEL")).body("nom", equalTo("Disques Factices"))
+                .body("etatSuivi", equalTo("SUIVI"))
+                .body("options.evenements", org.hamcrest.Matchers.contains("ACTUALITES", "PARUTIONS", "REEDITIONS"))
+                .body("options.evenementsParDefaut", org.hamcrest.Matchers.contains("ACTUALITES", "PARUTIONS"))
+                .body("options.formats", org.hamcrest.Matchers.contains("VINYLE", "CD", "CASSETTE", "NUMERIQUE"))
+                .body("options.fonctions", org.hamcrest.Matchers.empty())
+                .body("optionsChoisies.formats", org.hamcrest.Matchers.empty());
+
+        assertEquals(1, abonnements("ines", "mb-label:" + MBID_LABEL));
+        assertEquals("PERSONAL", baseDeTest.string("SELECT scope FROM subscription"));
+        assertEquals("ACTUALITES,PARUTIONS", baseDeTest.string(
+                "SELECT string_agg(e, ',' ORDER BY e) FROM subscription, jsonb_array_elements_text(filters -> 0 -> 'options'"
+                        + " -> 'evenements') e"));
+        lecteur("ines").when().get("/api/v1/preferences").then().statusCode(200)
+                .body("profilsActifs", org.hamcrest.Matchers.hasItems("developpeur", "culture"));
+    }
+
+    /** ENT-14, ENT-15 : les options propres aux artistes se choisissent et se relisent ; un artiste propose les participations. */
+    @Test
+    void lesOptionsDUnArtisteSontChoisiesEtRelues() {
+        programmerMusicBrainz("/artist/" + MBID_ARTISTE, "identite-artiste.json");
+        Map<String, Object> options = new HashMap<>();
+        options.put("evenements", List.of("parutions", "reeditions", "participations"));
+        options.put("formats", List.of("vinyle"));
+        options.put("territoire", "be");
+
+        lecteur("ines").body(options).when().post(ENTITES + "/mb-artiste:" + MBID_ARTISTE + "/suivi").then().statusCode(201)
+                .body("options.evenements", org.hamcrest.Matchers.contains("ACTUALITES", "PARUTIONS", "REEDITIONS",
+                        "PARTICIPATIONS"));
+
+        lecteur("ines").when().get(ENTITES + "/mb-artiste:" + MBID_ARTISTE).then().statusCode(200)
+                .body("optionsChoisies.evenements", org.hamcrest.Matchers.contains("PARUTIONS", "REEDITIONS", "PARTICIPATIONS"))
+                .body("optionsChoisies.formats", org.hamcrest.Matchers.contains("VINYLE"))
+                .body("optionsChoisies.territoire", equalTo("BE"));
+    }
+
+    /** ENT-14, ENT-15 : une option qui ne concerne pas le type de l'entité est refusée par un 400 qui la nomme. */
+    @Test
+    void uneOptionMusicaleInconnuePourLeTypeEstRefusee() {
+        programmerMusicBrainz("/label/" + MBID_LABEL, "identite-label.json");
+        String label = ENTITES + "/mb-label:" + MBID_LABEL + "/suivi";
+
+        lecteur("ines").body(Map.of("evenements", List.of("PARTICIPATIONS"))).when().post(label).then().statusCode(400)
+                .body("code", equalTo("DONNEE_INVALIDE")).body("attribut", equalTo("evenements"));
+        lecteur("ines").body(Map.of("formats", List.of("MINIDISC"))).when().post(label).then().statusCode(400)
+                .body("attribut", equalTo("formats"));
+        lecteur("ines").body(Map.of("formats", List.of("VINYLE"))).when().post(ENTITES + "/" + FILM + "/suivi").then()
+                .statusCode(400).body("attribut", equalTo("formats"));
+        lecteur("ines").body(Map.of("evenements", List.of("REEDITIONS"))).when().post(ENTITES + "/" + FILM + "/suivi").then()
+                .statusCode(400).body("attribut", equalTo("evenements"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
 }

@@ -29,7 +29,7 @@ public class ControleEntitesDuModule implements ControleEntites {
         }
         try {
             OptionsSuivi.lire(identifiant.get().source().type(), options.evenements(), options.territoire(),
-                    options.fonctions());
+                    options.fonctions(), options.formats());
             return Optional.empty();
         } catch (OptionInvalideException refus) {
             return Optional.of("option " + refus.option() + " : " + refus.getMessage());

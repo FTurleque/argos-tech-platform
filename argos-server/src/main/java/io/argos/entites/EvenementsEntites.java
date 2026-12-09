@@ -63,6 +63,7 @@ public class EvenementsEntites {
                 SELECT e.id, e.entite, n.nom, e.pays, e.date_sortie, e.statut, e.observe_le
                 FROM entite_evenement e JOIN entite n ON n.identifiant = e.entite
                 WHERE e.entite = ANY (?) AND e.pays = ? AND e.statut <> 'RETIRE'
+                  AND e.type_evenement = 'SORTIE'
                   AND (e.type_sortie IN ('SALLE_LIMITEE', 'SALLE')
                        OR (e.type_sortie = 'TELEVISION' AND e.entite LIKE 'tmdb-serie:%'))
                 ORDER BY (e.statut = 'PASSE'),
@@ -81,6 +82,21 @@ public class EvenementsEntites {
             FROM entite_disponibilite d JOIN entite n ON n.identifiant = d.entite
             WHERE d.entite = ANY (?) AND d.pays = ?
             ORDER BY d.repere_le DESC, d.id LIMIT ?
+            """;
+
+    /**
+     * Parutions musicales des entités : nouveaux groupes de parutions et participations des types choisis, nouvelles éditions
+     * si les rééditions sont cochées ou si leur format l'est, dans le territoire choisi ou dans le monde ({@code XW}). Une
+     * parution enregistrée par la première collecte de son entité n'est pas restituée. La plus récente d'abord. Paramètres :
+     * entités, natures, rééditions, formats, territoire, borne.
+     */
+    static final String SQL_PARUTIONS = """
+            SELECT e.id, e.entite, n.nom, e.pays, e.date_sortie, e.statut, e.observe_le, e.type_evenement, e.titre,
+                   e.type_sortie, e.format, e.label, e.role, e.precision_date
+            FROM entite_evenement e JOIN entite n ON n.identifiant = e.entite
+            WHERE e.entite = ANY (?) AND e.restitue AND e.type_evenement = ANY (?)
+              AND (e.type_evenement <> 'EDITION' OR ((?::boolean OR e.format = ANY (?)) AND e.pays IN (?, 'XW')))
+            ORDER BY e.date_sortie DESC, e.id LIMIT ?
             """;
 
     @Inject
@@ -106,17 +122,53 @@ public class EvenementsEntites {
         if (options.familles().contains(FamilleEvenement.BANDES_ANNONCES)) {
             elements.addAll(bandesAnnonces(textes));
         }
+        elements.addAll(parutions(textes, options));
         if (options.familles().contains(FamilleEvenement.ACTUALITES)) {
             elements.addAll(articles(entites, textes));
         }
         return elements;
     }
 
+    /**
+     * Parutions musicales des entités selon les options : les nouveaux groupes de parutions ({@link FamilleEvenement#PARUTIONS}),
+     * les participations ({@link FamilleEvenement#PARTICIPATIONS}) et les nouvelles éditions d'un groupe connu, avec
+     * {@link FamilleEvenement#REEDITIONS} ou dans l'un des formats choisis (ENT-13 à ENT-15).
+     */
+    private List<ElementEntite> parutions(Jdbc.Tableau entites, OptionsSuivi options) {
+        boolean reeditions = options.familles().contains(FamilleEvenement.REEDITIONS);
+        List<String> natures = new ArrayList<>();
+        if (options.familles().contains(FamilleEvenement.PARUTIONS)) {
+            natures.add(ElementEntite.Parution.Nature.PARUTION.name());
+        }
+        if (options.familles().contains(FamilleEvenement.PARTICIPATIONS)) {
+            natures.add(ElementEntite.Parution.Nature.PARTICIPATION.name());
+        }
+        if (reeditions || !options.formats().isEmpty()) {
+            natures.add(ElementEntite.Parution.Nature.EDITION.name());
+        }
+        if (natures.isEmpty()) {
+            return List.of();
+        }
+        List<String> formats = options.formats().stream().map(Enum::name).toList();
+        return jdbc.lister(SQL_PARUTIONS, Jdbc.parametres(entites, new Jdbc.Tableau("text", natures), reeditions,
+                new Jdbc.Tableau("text", formats), options.territoire(), LIMITE), EvenementsEntites::parution);
+    }
+
+    private static ElementEntite parution(ResultSet ligne) throws SQLException {
+        ElementEntite.Parution.Nature nature = ElementEntite.Parution.Nature.valueOf(ligne.getString(8));
+        String role = ligne.getString(13);
+        return new ElementEntite(ElementEntite.Type.PARUTION, ligne.getObject(1, UUID.class), identifiant(ligne.getString(2)),
+                ligne.getString(3), ligne.getString(4), ligne.getObject(5, LocalDate.class), ligne.getString(6), List.of(),
+                Conversions.instant(ligne, 7), null, null, new ElementEntite.Parution(nature, ligne.getString(9),
+                        ligne.getString(10), ligne.getString(11), ligne.getString(12), role.isEmpty() ? null : role,
+                        ligne.getString(14)));
+    }
+
     private List<ElementEntite> sorties(Jdbc.Tableau entites, String territoire) {
         return jdbc.lister(SQL_SORTIES, Jdbc.parametres(entites, territoire, LIMITE), ligne -> new ElementEntite(
                 ElementEntite.Type.EVENEMENT, ligne.getObject(1, UUID.class), identifiant(ligne.getString(2)), ligne.getString(3),
                 ligne.getString(4), ligne.getObject(5, LocalDate.class), ligne.getString(6), List.of(),
-                Conversions.instant(ligne, 7), null, null));
+                Conversions.instant(ligne, 7), null, null, null));
     }
 
     /** Offres de visionnage du territoire, de la plus récemment repérée à la plus ancienne ; jamais de lien profond. */
@@ -124,7 +176,7 @@ public class EvenementsEntites {
         return jdbc.lister(SQL_DISPONIBILITES, Jdbc.parametres(entites, territoire, LIMITE), ligne -> new ElementEntite(
                 ElementEntite.Type.DISPONIBILITE, ligne.getObject(1, UUID.class), identifiant(ligne.getString(2)),
                 ligne.getString(3), ligne.getString(4), ligne.getObject(5, LocalDate.class), ligne.getString(6), List.of(),
-                Conversions.instant(ligne, 7), null, new ElementEntite.Complement(ligne.getString(8), ligne.getString(9))));
+                Conversions.instant(ligne, 7), null, new ElementEntite.Complement(ligne.getString(8), ligne.getString(9)), null));
     }
 
     /** Bandes-annonces des entités : liens externes, la plus récemment publiée d'abord. */
@@ -136,7 +188,8 @@ public class EvenementsEntites {
                 ORDER BY v.publie_le DESC NULLS LAST, v.id LIMIT ?
                 """, Jdbc.parametres(entites, LIMITE), ligne -> new ElementEntite(ElementEntite.Type.BANDE_ANNONCE,
                 ligne.getObject(1, UUID.class), identifiant(ligne.getString(2)), ligne.getString(3), null, null, null,
-                List.of(), instantOu(ligne, 4, 5), null, new ElementEntite.Complement(ligne.getString(6), ligne.getString(7))));
+                List.of(), instantOu(ligne, 4, 5), null, new ElementEntite.Complement(ligne.getString(6), ligne.getString(7)),
+                null));
     }
 
     private static Instant instantOu(ResultSet ligne, int principal, int repli) throws SQLException {
@@ -154,7 +207,7 @@ public class EvenementsEntites {
         return jdbc.lister(SQL_ARTICLES, Jdbc.parametres(textes, LIMITE, medias, LIMITE, LIMITE),
                 ligne -> new ElementEntite(ElementEntite.Type.ARTICLE, ligne.getObject(1, UUID.class),
                         identifiant(ligne.getString(2)), ligne.getString(3), null, null, null,
-                        List.of((String[]) ligne.getArray(4).getArray()), Conversions.instant(ligne, 5), contenu(ligne), null));
+                        List.of((String[]) ligne.getArray(4).getArray()), Conversions.instant(ligne, 5), contenu(ligne), null, null));
     }
 
     private static ElementEntite.ContenuArticle contenu(ResultSet ligne) throws SQLException {

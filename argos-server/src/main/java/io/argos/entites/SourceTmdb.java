@@ -31,8 +31,13 @@ class SourceTmdb implements RechercheExterne, ResolutionEntites {
     ClientTmdb client;
 
     @Override
+    public boolean concerne(TypeEntite type) {
+        return type == null || recherchable(type);
+    }
+
+    @Override
     public List<CandidatExterne> chercher(String texte, TypeEntite type) throws RechercheExterneIndisponibleException {
-        if (type != null && !recherchable(type)) {
+        if (!concerne(type)) {
             return List.of();
         }
         try {
@@ -83,7 +88,7 @@ class SourceTmdb implements RechercheExterne, ResolutionEntites {
             case TMDB_PERSONNE -> Optional.of(TypeTmdb.PERSONNE);
             case TMDB_COLLECTION -> Optional.of(TypeTmdb.COLLECTION);
             case TMDB_SOCIETE -> Optional.of(TypeTmdb.SOCIETE);
-            case TMDB_FOURNISSEUR, UNIVERS, MEDIA -> Optional.empty();
+            case TMDB_FOURNISSEUR, UNIVERS, MEDIA, MB_ARTISTE, MB_LABEL -> Optional.empty();
         };
     }
 }

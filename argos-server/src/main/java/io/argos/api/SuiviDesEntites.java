@@ -6,6 +6,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -23,6 +24,7 @@ import io.argos.commun.securite.Caller;
 import io.argos.entites.Entite;
 import io.argos.entites.FamilleEvenement;
 import io.argos.entites.FonctionPersonne;
+import io.argos.entites.FormatEdition;
 import io.argos.entites.IdentifiantEntite;
 import io.argos.entites.OptionInvalideException;
 import io.argos.entites.OptionsSuivi;
@@ -90,9 +92,9 @@ public class SuiviDesEntites {
     }
 
     /**
-     * Suit l'entité : crée l'abonnement personnel avec les options choisies ou, par défaut, le territoire {@code FR}, tous les
-     * types d'événements et, pour une personne, toutes les fonctions ; renvoie celui qui existe, inchangé et réactivé s'il
-     * était suspendu ; active le profil {@code culture} s'il ne l'est pas (ENT-03).
+     * Suit l'entité : crée l'abonnement personnel avec les options choisies ou, par défaut, le territoire {@code FR}, les
+     * types d'événements cochés par défaut de son type et, pour une personne, toutes les fonctions ; renvoie celui qui
+     * existe, inchangé et réactivé s'il était suspendu ; active le profil {@code culture} s'il ne l'est pas (ENT-03).
      *
      * @throws NotFoundException si ni la copie ni aucune source ne connaît l'identifiant
      * @throws DonneeInvalide    si une option est inconnue (le champ nomme l'option)
@@ -131,11 +133,11 @@ public class SuiviDesEntites {
     }
 
     /** Demande de suivi : options facultatives, lues comme celles d'un abonnement (ABO-11). */
-    public record DemandeSuivi(List<String> evenements, String territoire, List<String> fonctions) {
+    public record DemandeSuivi(List<String> evenements, String territoire, List<String> fonctions, List<String> formats) {
 
         /** Demande sans option : toutes les valeurs par défaut. */
         public static DemandeSuivi parDefaut() {
-            return new DemandeSuivi(null, null, null);
+            return new DemandeSuivi(null, null, null, null);
         }
     }
 
@@ -144,19 +146,22 @@ public class SuiviDesEntites {
         OptionsSuivi lues;
         try {
             lues = OptionsSuivi.lire(identifiant.source().type(), demande.evenements(), demande.territoire(),
-                    demande.fonctions());
+                    demande.fonctions(), demande.formats());
         } catch (OptionInvalideException refus) {
             throw new DonneeInvalide("DONNEE_INVALIDE", refus.getMessage(), refus.option());
         }
-        List<String> fonctions = identifiant.source().type() == TypeEntite.PERSONNE
-                ? lues.fonctions().stream().map(Enum::name).toList() : null;
-        return new SubscriptionRequest.Options(lues.familles().stream().map(Enum::name).toList(), lues.territoire(), fonctions);
+        TypeEntite type = identifiant.source().type();
+        List<String> fonctions = type == TypeEntite.PERSONNE ? lues.fonctions().stream().map(Enum::name).toList() : null;
+        List<String> formats = type.musical() ? lues.formats().stream().map(Enum::name).toList() : null;
+        return new SubscriptionRequest.Options(lues.familles().stream().map(Enum::name).toList(), lues.territoire(), fonctions,
+                formats);
     }
 
     private static EntiteVue.Detail detail(Entite entite, SubscriptionRequest.Filter suivi, Integer comptes) {
         TypeEntite type = entite.identifiant().source().type();
         OptionsChoisies choisies = suivi == null || suivi.options() == null ? null : new OptionsChoisies(
-                suivi.options().evenements(), suivi.options().territoire(), suivi.options().fonctions());
+                suivi.options().evenements(), suivi.options().territoire(), suivi.options().fonctions(),
+                suivi.options().formats());
         return new EntiteVue.Detail(entite.identifiant().texte(), type, entite.nom(),
                 RechercheEntites.indiceLocal(type, entite.alias()), entite.alias(),
                 suivi == null ? EtatSuivi.NON_SUIVI : EtatSuivi.SUIVI, comptes, disponibles(type), choisies);
@@ -170,8 +175,14 @@ public class SuiviDesEntites {
     private static OptionsDisponibles disponibles(TypeEntite type) {
         List<String> fonctions = type == TypeEntite.PERSONNE
                 ? Arrays.stream(FonctionPersonne.values()).map(Enum::name).toList() : List.of();
-        return new OptionsDisponibles(Arrays.stream(FamilleEvenement.values()).map(Enum::name).toList(),
-                OptionsSuivi.TERRITOIRE_PAR_DEFAUT, fonctions);
+        List<String> formats = type.musical() ? Arrays.stream(FormatEdition.values()).map(Enum::name).toList() : List.of();
+        return new OptionsDisponibles(noms(FamilleEvenement.proposees(type)), OptionsSuivi.TERRITOIRE_PAR_DEFAUT, fonctions,
+                formats, noms(FamilleEvenement.parDefaut(type)));
+    }
+
+    /** Noms des types d'événements, dans l'ordre de déclaration. */
+    private static List<String> noms(Set<FamilleEvenement> familles) {
+        return familles.stream().sorted().map(Enum::name).toList();
     }
 
     private static EtatSuivi etat(Map<String, SubscriptionRequest.Filter> suivies, IdentifiantEntite identifiant) {

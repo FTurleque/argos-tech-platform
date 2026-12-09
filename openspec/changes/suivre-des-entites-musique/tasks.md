@@ -6,7 +6,7 @@ Prérequis : section 1 des tâches du changement `suivre-des-entites-cinema` (so
 
 - [x] 1.1 `ClientMusicBrainz` : file séquentielle unique, une requête par seconde, User-Agent (nom, version, contact de configuration — question Q-2), reprise sur 503 — couvre ENT-17 — vérification : `ClientMusicBrainzTest` passe
 - [x] 1.2 Cache `cache_musicbrainz` par MBID et ressource, purge à 30 jours ; migration Flyway — couvre ENT-17 — vérification : `ClientMusicBrainzTest` passe
-- [ ] 1.3 Recherche d'artistes et de labels dans `RegistreEntites`, indice de désambiguïsation — couvre ENT-12 — vérification : `EntitesResourceTest` passe
+- [x] 1.3 Recherche d'artistes et de labels dans `RegistreEntites`, indice de désambiguïsation — couvre ENT-12 — vérification : `EntitesResourceTest` passe
 
 ## 2. Collecte et événements
 
@@ -27,7 +27,7 @@ Prérequis : section 1 des tâches du changement `suivre-des-entites-cinema` (so
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| ENT-12 | S1 à S3 | Contrats d'interface / DC-5 | 1.3 | `EntitesResourceTest` | à écrire |
+| ENT-12 | S1 à S3 | Contrats d'interface / DC-5 | 1.3 | `EntitesResourceTest` ; `SourceMusicBrainzTest` | prouvée : 1.3 (S1 : deux « Nirvana » avec type, pays, années et mention ; S2 : suivi d'un label, abonnement `mb-label:<MBID>` et profil `culture` actif ; S3 : indice ; 400 pour une option hors type), `mvn clean test -Dtest=SourceMusicBrainzTest,EntitesResourceTest,OptionsSuiviTest,IdentifiantEntiteTest,SchemaEntitesTest` du 2026-12-09, réponses factices sans appel réseau |
 | ENT-13 | S1, S2 | D5 / DC-6 | 2.2 | `CollecteMusiqueTest` | à écrire |
 | ENT-14 | S1 | D5 / DC-6 | 2.3, 3.3 | `CollecteMusiqueTest` ; `EvenementsEntitesTest` | à écrire |
 | ENT-15 | S1 | Traitements / DC-6 | 2.4, 3.3 | `CollecteMusiqueTest` | à écrire |

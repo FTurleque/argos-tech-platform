@@ -126,7 +126,7 @@ public class RegistreEntites {
             case UNIVERS -> membresEtOeuvres(identifiant);
             case TMDB_PERSONNE -> liens.enfants(List.of(identifiant), fonctions.stream().map(Enum::name).toList());
             case TMDB_COLLECTION, TMDB_SOCIETE -> liens.enfants(List.of(identifiant), List.of(""));
-            case TMDB_FILM, TMDB_SERIE, TMDB_FOURNISSEUR, MEDIA -> List.of();
+            case TMDB_FILM, TMDB_SERIE, TMDB_FOURNISSEUR, MEDIA, MB_ARTISTE, MB_LABEL -> List.of();
         };
     }
 
