@@ -91,6 +91,13 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
         '« Cinéma et séries » ou « Musique » (parutions et articles de la presse musicale). Quand la recherche externe ' +
         'ne répond pas, seules les fiches locales sont proposées, avec la mention. Les données viennent de TMDB, les ' +
         'disponibilités de JustWatch et les parutions de MusicBrainz.',
+      'Le bouton « Suivre le marché » ouvre la recherche d’un métier par son intitulé ou par une appellation (deux ' +
+        'caractères au moins) et le choix d’un territoire de France : la France entière, une région ou un département. ' +
+        'Chaque métier trouvé s’affiche comme le baromètre de ce métier sur le territoire choisi ; « Suivre » l’ajoute à ' +
+        'vos abonnements personnels, que ni votre équipe ni ses administrateurs ne voient, et « Ne plus suivre » le ' +
+        'retire. La liste « Mes baromètres » reprend ceux que vous suivez ; à partir de 5 personnes, la vignette dit ' +
+        'combien le suivent, sinon aucun nombre n’est écrit. Les indicateurs paraissent dans « Actualités », thème ' +
+        '« Emploi » ; leur source est France Travail.',
     ],
   },
   {
