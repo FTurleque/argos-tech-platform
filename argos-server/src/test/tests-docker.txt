@@ -76,6 +76,7 @@ io/argos/artefact/ArtefactEmpaqueteIT.java
 io/argos/audit/JournauxAuditTest.java
 io/argos/catalog/sujet/StatistiquesSujetsTest.java
 io/argos/chain/BornesImportsTest.java
+io/argos/chain/CheminDeRechercheDesFonctionsTest.java
 io/argos/chain/CollecteTest.java
 io/argos/chain/ConsultationInventaireTest.java
 io/argos/chain/CorrelationDiffereeTest.java
