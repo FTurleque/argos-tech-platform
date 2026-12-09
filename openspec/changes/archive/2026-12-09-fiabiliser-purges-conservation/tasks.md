@@ -37,10 +37,6 @@
 | EXP-17 | EXP-17-S8 | design.md D1, « Persistance et intégrité » | 1.1, 1.3 | `architecture/IndexClesEtrangeresPurgeesTest` | écrit, vert |
 | EXP-17 | EXP-17-S8 (mesure) | design.md « Performance et stratégie de mesure » | 1.2, 1.4 | `e2e/resultats/performance/cles-etrangeres-purge-2026-12-05.json` (instruction en base) ; purge complète par l'application non rejouée (décision du porteur du projet, 2026-12-07, confirmée le 2026-12-08) | mesure SQL acceptée |
 
-## Motif du maintien
-
-Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées ci-dessus (migration V35, `architecture/IndexClesEtrangeresPurgeesTest`, `conservation/PurgesConservationTest`, ADR-0049 Accepté). La tâche 1.4 est cochée sur la mesure en instruction SQL (`cles-etrangeres-purge-2026-12-05.json`) ; la purge complète par l'application sur une pile isolée n'est pas rejouée et son fichier `premiere-purge-<date>.json` n'existe pas (décision du porteur du projet, 2026-12-07, confirmée le 2026-12-08).
-
 ## Workflow follow-up
 
 - Basculer dans la fiche `exploitation-plateforme` les statuts [PROPOSITION] de ce changement en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues.

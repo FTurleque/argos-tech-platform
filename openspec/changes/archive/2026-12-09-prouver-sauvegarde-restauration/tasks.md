@@ -60,10 +60,6 @@ Portée de la preuve : les cas d'EXP-01 à EXP-04 et d'EXP-20 de l'essai, sauf E
 | AUD-DEP-03 (exécution périodique) | aucune | design.md D3, Q-1 et Q-2 (tranchées) | 2.1, 2.4, 2.6 | exécution à chaque pull request ; workflow planifié hebdomadaire sur `main` | réalisée (« Preuves ») |
 | AUD-DEP-03 (documentation) | aucune | « Documentation durable impactée » | 3.1, 3.2 | `node scripts/verifier-docs.mjs` | réalisée (4.1) |
 
-## Motif du maintien
-
-Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées ci-dessus (étape du job `outils`, workflow `essai-sauvegarde-hebdomadaire.yml` exécuté sur `main`).
-
 ## Workflow follow-up
 
 - Mettre à jour le statut d'AUD-TST-34 et d'AUD-DEP-03 dans le prochain état d'audit.
