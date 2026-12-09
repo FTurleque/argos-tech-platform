@@ -100,7 +100,7 @@ complète — données nouvelles, composition de la veille modifiée et mesure d
 | Q-13 | IAG-06 : combien de temps garder un résumé produit (`ia_resume`) ? | répondue le 2026-12-09 : 365 jours [DÉCISION] | porteur |
 | Q-14 | IAG-06 : les résumés de veille partagent-ils le quota d'espace sans borne propre ? | répondue le 2026-12-09 : non, un sous-budget de résumés de veille borne ces résumés (`argos.ia.resumes.quota-jour`, 50 par jour et par espace, une portée commune sans espace) [DÉCISION] | porteur |
 | Q-15 | IAG-06 : délai avant de redemander une clé en échec et taille de la file ? | répondue le 2026-12-09 : 15 minutes et 64 demandes, inchangés [DÉCISION] | porteur |
-| Q-16 | IAG-06 : un avis révisé par sa source garde-t-il son ancien résumé ? | répondue le 2026-12-09 : non, l'empreinte du contenu résumé est conservée (`ia_resume.empreinte`, V52) et un contenu révisé est résumé de nouveau [DÉCISION] | porteur |
+| Q-16 | IAG-06 : un avis révisé par sa source garde-t-il son ancien résumé ? | répondue le 2026-12-09 : oui, pas d'empreinte du contenu dans la clé ; le résumé reste servi jusqu'à sa purge à 365 jours [DÉCISION] | porteur |
 | Q-17 | IAG-06-S3 : une demande reçue IA désactivée est-elle tracée dans `ia_appel` ? | répondue le 2026-12-09 : oui, issue `DESACTIVEE` (V53), une fois par clé jusqu'au délai de reprise [DÉCISION] | porteur |
 | Q-18 | IAG-06-S2 : « Résumé non disponible pour le moment » s'affiche-t-il pour tout élément ? | répondue le 2026-12-09 : non, pour les seuls éléments résumables, c'est-à-dire porteurs d'un texte [DÉCISION] | porteur |
 | Q-19 | IAG-06 : les faits précèdent-ils le résumé dans les quatre mises en page ? | répondue le 2026-12-09 : oui, pour tous les éléments (INV-3) [DÉCISION] | porteur |

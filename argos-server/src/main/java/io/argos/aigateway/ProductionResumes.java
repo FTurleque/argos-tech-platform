@@ -23,7 +23,7 @@ import io.micrometer.core.instrument.MeterRegistry;
  * Production asynchrone des résumés IA des éléments de veille (IAG-06, design D1) : la consultation d'une page ne fait
  * jamais d'appel au modèle, elle demande ici un résumé qui paraîtra à une consultation suivante.
  *
- * <p>Une demande est idempotente par sa clé (nature, élément, version du prompt, empreinte du contenu) : une clé en
+ * <p>Une demande est idempotente par sa clé (nature, élément, version du prompt) : une clé en
  * cours de production n'est pas redemandée, et la conservation ({@link ResumesConserves#conserver}) garde au plus un
  * résumé par clé, même entre deux instances. Le travail passe par {@link PasserelleIa} : quotas de l'espace et de
  * l'instance, validation de la sortie, journal des appels (IAG-01) ; un refus ou une panne laisse l'élément sans
@@ -63,8 +63,8 @@ public class ProductionResumes {
     private sealed interface CleEchec permits Cle, CleDesactivee, CleEspace {
     }
 
-    /** Clé d'un résumé : nature, élément, version du prompt et empreinte du contenu à résumer. */
-    private record Cle(NatureResume nature, UUID element, int version, String empreinte) implements CleEchec {
+    /** Clé d'un résumé : nature, élément et version du prompt. */
+    private record Cle(NatureResume nature, UUID element, int version) implements CleEchec {
     }
 
     /** Clé d'une demande reçue IA désactivée : tracée une fois par clé jusqu'au délai de reprise. */
@@ -115,7 +115,7 @@ public class ProductionResumes {
 
     /** Demande le résumé sans attendre le modèle ; la demande est sans effet si la clé est en cours ou récemment échouée. */
     public Declenchement demander(DemandeResume demande) {
-        Cle cle = new Cle(demande.nature(), demande.elementId(), version(demande.tache()), demande.empreinte());
+        Cle cle = new Cle(demande.nature(), demande.elementId(), version(demande.tache()));
         if (!passerelle.active()) {
             compter(demande.nature(), "DESACTIVEE");
             tracerDesactivee(demande, cle);
@@ -183,7 +183,7 @@ public class ProductionResumes {
     }
 
     private void produire(DemandeResume demande, Cle cle) {
-        if (conserves.existe(cle.nature(), cle.element(), cle.version(), cle.empreinte())) {
+        if (conserves.existe(cle.nature(), cle.element(), cle.version())) {
             compter(cle.nature(), "DEJA_CONSERVE");
             return;
         }
@@ -196,8 +196,8 @@ public class ProductionResumes {
         ReponseIa reponse = passerelle.demander(new DemandeIa(demande.tache(), espace, demande.entrees(),
                 demande.sources(), null, DemandeIa.SousBudget.RESUMES_VEILLE));
         if (reponse.produit()) {
-            boolean conserve = conserves.conserver(cle.nature(), cle.element(), cle.version(), cle.empreinte(),
-                    reponse.champ("resume"), reponse.modele(), horloge.instant());
+            boolean conserve = conserves.conserver(cle.nature(), cle.element(), cle.version(), reponse.champ("resume"),
+                    reponse.modele(), horloge.instant());
             compter(cle.nature(), conserve ? "PRODUIT" : "DEJA_CONSERVE");
         } else {
             memoriserEchec(reponse.plafondAtteint() ? refusPossible : cle);

@@ -36,8 +36,8 @@ import io.quarkus.test.junit.QuarkusTest;
 
 /**
  * Production asynchrone des résumés d'éléments de veille (IAG-06-S2, -S3, -S5, design D1) avec le modèle simulé : la
- * demande rend la main sans attendre le modèle, elle est idempotente par sa clé (nature, élément, version du prompt,
- * empreinte du contenu), le résumé produit est conservé, un refus de quota ou une panne laissent les faits seuls avec une
+ * demande rend la main sans attendre le modèle, elle est idempotente par sa clé (nature, élément, version du prompt),
+ * le résumé produit est conservé, un refus de quota ou une panne laissent les faits seuls avec une
  * issue journalisée et une nouvelle demande à une consultation ultérieure, et un contenu piégé ne modifie aucune donnée
  * d'impact, de droit ni de préférence.
  */
@@ -163,11 +163,9 @@ class ProductionResumesTest {
     @Test
     void resumeDejaConserveParUneAutreInstance() {
         UUID element = UUID.randomUUID();
-        String empreinte = demande(element, null, "Texte.").empreinte();
-        assertTrue(conserves.conserver(NatureResume.ACTUALITE, element, 1, empreinte, "Résumé antérieur.", "qwen2.5:1.5b",
-                horloge.instant()));
-        assertFalse(conserves.conserver(NatureResume.ACTUALITE, element, 1, empreinte, "Autre résumé.", "qwen2.5:1.5b",
-                horloge.instant()), "la clé (nature, élément, version, empreinte) n'est conservée qu'une fois");
+        assertTrue(conserves.conserver(NatureResume.ACTUALITE, element, 1, "Résumé antérieur.", "qwen2.5:1.5b", horloge.instant()));
+        assertFalse(conserves.conserver(NatureResume.ACTUALITE, element, 1, "Autre résumé.", "qwen2.5:1.5b", horloge.instant()),
+                "la clé (nature, élément, version) n'est conservée qu'une fois");
         StubServer.programmer(CHAT, resumeProduit());
 
         production.demander(demande(element, null, "Texte."));
@@ -175,28 +173,6 @@ class ProductionResumesTest {
 
         assertTrue(StubServer.received(CHAT).isEmpty());
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_resume WHERE resume = 'Résumé antérieur.'"));
-    }
-
-    /** Un contenu révisé n'est pas servi avec son ancien résumé : il est résumé de nouveau et remplace le périmé. */
-    @Test
-    void contenuReviseResumeDeNouveauEtRemplaceLeResumePerime() {
-        UUID element = UUID.randomUUID();
-        StubServer.programmer(CHAT, resumeProduit());
-        production.demander(demande(element, null, "Texte initial."));
-        attendreLaFin();
-        assertEquals(1, resumesConserves());
-        String empreinteInitiale = demande(element, null, "Texte initial.").empreinte();
-        assertTrue(conserves.existe(NatureResume.ACTUALITE, element, 1, empreinteInitiale));
-        String empreinteRevisee = demande(element, null, "Texte révisé par la source.").empreinte();
-        assertFalse(conserves.existe(NatureResume.ACTUALITE, element, 1, empreinteRevisee),
-                "l'ancien résumé ne vaut pas pour le contenu révisé");
-
-        assertEquals(Declenchement.DEMANDEE, production.demander(demande(element, null, "Texte révisé par la source.")));
-        attendreLaFin();
-
-        assertEquals(2, StubServer.received(CHAT).size(), "le contenu révisé est résumé de nouveau");
-        assertEquals(1, resumesConserves(), "une seule ligne par clé : le résumé périmé est remplacé");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_resume WHERE empreinte = ?", empreinteRevisee));
     }
 
     /** Sous-budget : les résumés de veille s'arrêtent à leur part du quota d'espace sans priver les autres tâches. */

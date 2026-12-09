@@ -29,8 +29,6 @@ import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
-import io.argos.aigateway.DemandeResume;
-import io.argos.aigateway.EntreeIa;
 import io.argos.aigateway.ExecuteurResumesIa;
 import io.argos.aigateway.NatureResume;
 import io.argos.aigateway.ProductionResumes;
@@ -218,15 +216,13 @@ class ResumesVeilleTest {
     void resumeLuSeulementParUnCompteQuiVoitLActualite() {
         UUID actualite = jeu.actualite(source, "Quarkus 3.40", "Le texte de la source.", null, JOUR);
         int version = production.version(RegistrePrompts.RESUME_ACTUALITE);
-        String empreinte = DemandeResume.empreinte(List.of(EntreeIa.publique("titre", "Quarkus 3.40"),
-                EntreeIa.publique("texte", "Le texte de la source.")));
-        assertTrue(conserves.conserver(NatureResume.ACTUALITE, actualite, version, empreinte, RESUME, "qwen2.5:1.5b", JOUR));
+        assertTrue(conserves.conserver(NatureResume.ACTUALITE, actualite, version, RESUME, "qwen2.5:1.5b", JOUR));
         Api.assurerCompte("jules");
         contenu("jules", "FAITS_ET_RESUME");
 
         assertEquals(Map.of(actualite, RESUME),
-                conserves.lire(NatureResume.ACTUALITE, Map.of(actualite, empreinte), version, Api.compte("lina")));
-        assertEquals(Map.of(), conserves.lire(NatureResume.ACTUALITE, Map.of(actualite, empreinte), version, Api.compte("jules")),
+                conserves.lire(NatureResume.ACTUALITE, List.of(actualite), version, Api.compte("lina")));
+        assertEquals(Map.of(), conserves.lire(NatureResume.ACTUALITE, List.of(actualite), version, Api.compte("jules")),
                 "un compte qui ne voit pas l'actualité ne lit pas son résumé");
         Api.enTantQue("jules").when().get(ACTUALITES).then().statusCode(200).body("items", hasSize(0));
         assertTrue(StubServer.received(CHAT).isEmpty());
@@ -281,34 +277,6 @@ class ResumesVeilleTest {
         assertEquals(1, StubServer.received(CHAT).size());
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE tache = 'resume-avis' AND issue = 'PRODUIT'"
                 + " AND espace_id = '" + espace + "'"));
-    }
-
-    /** Un avis révisé par sa source n'est pas servi avec son ancien résumé : il est résumé de nouveau. */
-    @Test
-    void avisReviseResumeDeNouveau() {
-        UUID espace = Api.nouvelEspace("ines", "Résumés des avis révisés");
-        UUID projet = jeu.projet(espace, "paie-app");
-        UUID avis = jeu.signal("GHSA-RESUME-2", "Faille dans la bibliothèque lib", "Une faille permet l'exécution de code.",
-                "HIGH", JOUR, "pkg:maven/org.exemple/lib");
-        jeu.impact(avis, projet);
-        baseDeTest.exec("UPDATE signal SET summary_reduit = summary WHERE id = ?", avis);
-        contenu("ines", "FAITS_ET_RESUME");
-        StubServer.programmer(CHAT, resumeProduit());
-
-        Api.enTantQue("ines").when().get(VEILLE).then().statusCode(200).body("items[0].resume", nullValue());
-        attendreLaFin();
-        Api.enTantQue("ines").when().get(VEILLE).then().statusCode(200).body("items[0].resume", equalTo(RESUME));
-
-        baseDeTest.exec("UPDATE signal SET summary_reduit = 'La source a corrigé la gravité et le correctif.' WHERE id = ?",
-                avis);
-        Api.enTantQue("ines").when().get(VEILLE).then().statusCode(200)
-                .body("items[0].resume", nullValue())
-                .body("items[0].mentionIa", nullValue());
-        attendreLaFin();
-
-        Api.enTantQue("ines").when().get(VEILLE).then().statusCode(200).body("items[0].resume", equalTo(RESUME));
-        assertEquals(2, StubServer.received(CHAT).size(), "l'avis révisé est résumé de nouveau");
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_resume WHERE nature = 'AVIS_SECURITE'"));
     }
 
     /** IAG-06-S4 pour « Ma veille » : faits seuls, ni résumé ni appel. */
