@@ -62,7 +62,7 @@ class ConservationTest {
         Map<String, PurgesConservation.Bilan> bilans = purger();
         assertEquals(List.of("actualites", "alertes", "appels-ia", "appels-mcp", "articles-medias",
                 "avis-mis-a-l-ecart", "cache-musicbrainz", "echecs-import", "entites-non-suivies", "evenements-exploitation", "impacts-resolus", "opportunites", "quotas-ia", "refus-acces",
-                "synchronisations", "versions-avis"),
+                "resumes-ia", "synchronisations", "versions-avis"),
                 bilans.keySet().stream().sorted().toList());
         assertTrue(bilans.values().stream().allMatch(PurgesConservation.Bilan::reussie));
         assertEquals(MAINTENANT.minus(Duration.ofDays(180)), bilans.get("refus-acces").limite());
@@ -110,6 +110,20 @@ class ConservationTest {
 
         assertEquals(1, purger().get("quotas-ia").supprimees());
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_quota_jour WHERE jour = ?", aujourdhui));
+    }
+
+    @Test
+    void resumesIaDesElementsDeVeille() {
+        UUID ancien = UUID.randomUUID();
+        UUID recent = UUID.randomUUID();
+        String insertion = "INSERT INTO ia_resume (nature, element_id, version_prompt, resume, modele, cree_le)"
+                + " VALUES ('ACTUALITE', ?, 1, 'Résumé.', 'qwen2.5:1.5b', ?)";
+        baseDeTest.exec(insertion, ancien, ilYA(TRES_ANCIEN_JOURS));
+        baseDeTest.exec(insertion, recent, ilYA(RECENT_JOURS));
+
+        assertEquals(1, purger().get("resumes-ia").supprimees());
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_resume WHERE element_id = ?", recent));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM ia_resume WHERE element_id = ?", ancien));
     }
 
     /** EXP-17-S3 : une synchronisation en cours, à reprendre ou citée par un avis mis à l'écart est conservée. */

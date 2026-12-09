@@ -10,6 +10,7 @@
 import { nombrePages } from '../api/pagination.ts'
 import type {
   Abonnement,
+  ContenuVeille,
   EcheanceProduitVeille,
   ElementVeilleProfils,
   ProfilCatalogue,
@@ -109,20 +110,27 @@ function rubriquesDe(element: ElementVeilleProfils): RubriqueAffichee[] {
   ))
 }
 
+/** Type des éléments dont le serveur produit le résumé en arrière-plan (IAG-06) : les avis de sécurité. */
+const TYPE_AVEC_RESUME_IA = 'AVIS_SECURITE'
+
 /**
  * Élément affiché correspondant à un élément de la veille. Les faits reçus sont repris ; un vecteur CVSS seul et les
- * « package URL » des abonnements sont nommés par leur libellé d'usage.
+ * « package URL » des abonnements sont nommés par leur libellé d'usage. Avec le contenu `FAITS_ET_RESUME`, un avis sans
+ * résumé est marqué `resumeAttendu` : la mise en page annonce que le résumé n'est pas disponible (IAG-06-S2).
  */
 export function elementAffiche(
   element: ElementVeilleProfils,
   catalogue: readonly ProfilCatalogue[] = [],
   abonnements: readonly Abonnement[] = [],
+  contenu: ContenuVeille = 'FAITS',
 ): ElementAffiche {
   const resume = texte(element.resume)
+  const resumeAttendu = contenu === 'FAITS_ET_RESUME' && resume === null && element.type === TYPE_AVEC_RESUME_IA
   return {
     identifiant: `${element.type}:${element.id}`,
     titre: titreEcheance(element.echeance) ?? element.titre ?? element.identifiant ?? element.id,
     resume,
+    ...(resumeAttendu ? { resumeAttendu } : {}),
     faits: faitsAffiches(element),
     type: nature(element.type, element.echeance),
     gravite: gravite(element.gravite),
@@ -187,12 +195,13 @@ export function veilleAffichee(
   catalogue: readonly ProfilCatalogue[] = [],
   abonnements: readonly Abonnement[] = [],
   composeeLe: string | null = null,
+  contenu: ContenuVeille = 'FAITS',
 ): VeilleAffichee {
   return {
     exemple: false,
     composeeLe,
     rubriques: rubriquesDuSommaire(veille, catalogue),
-    elements: (veille.items ?? []).map((element) => elementAffiche(element, catalogue, abonnements)),
+    elements: (veille.items ?? []).map((element) => elementAffiche(element, catalogue, abonnements, contenu)),
   }
 }
 

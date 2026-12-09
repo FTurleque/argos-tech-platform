@@ -22,9 +22,6 @@ import io.argos.aigateway.EntreeIa;
 import io.argos.aigateway.PasserelleIa;
 import io.argos.aigateway.RegistrePrompts;
 import io.argos.aigateway.ReponseIa;
-import io.argos.commun.ContexteBase;
-import io.argos.commun.ContexteBase.Contexte;
-import io.argos.commun.Jdbc;
 
 /**
  * Résumé IA d'une actualité de la veille web, demandé explicitement par l'utilisateur (tâche
@@ -65,9 +62,6 @@ public class ResumesIaActualites {
     ActualitesWeb actualites;
 
     @Inject
-    ContexteBase base;
-
-    @Inject
     PasserelleIa passerelle;
 
     @Inject
@@ -99,7 +93,7 @@ public class ResumesIaActualites {
             EnCache entree = connu.get();
             return Optional.of(new ResumeIaActualite("DISPONIBLE", entree.methode(), entree.texte(), entree.mention(), sources));
         }
-        UUID espace = espaceImpute(actualiteId, compteId);
+        UUID espace = actualites.espaceImpute(actualiteId, compteId).orElse(null);
         ReponseIa reponse = passerelle.demander(new DemandeIa(RegistrePrompts.RESUME_ACTUALITE, espace,
                 List.of(EntreeIa.publique("titre", actualite.titre()),
                         EntreeIa.publique("texte", actualite.contenu().texte())),
@@ -149,13 +143,8 @@ public class ResumesIaActualites {
         }
     }
 
-    private UUID espaceImpute(UUID actualiteId, UUID compteId) {
-        return base.executer(new Contexte(compteId, null, null), connexion -> Jdbc.unique(connexion,
-                "SELECT espace_id FROM actualite WHERE id = ?", Jdbc.parametres(actualiteId),
-                resultat -> resultat.getObject(1, UUID.class)).orElse(null));
-    }
-
-    private static List<String> sources(ActualitesWeb.Actualite actualite) {
+    /** Adresses de l'actualité et des sources visibles qui l'ont citée, sans doublon. */
+    static List<String> sources(ActualitesWeb.Actualite actualite) {
         Set<String> liens = new LinkedHashSet<>();
         if (actualite.lien() != null) {
             liens.add(actualite.lien());

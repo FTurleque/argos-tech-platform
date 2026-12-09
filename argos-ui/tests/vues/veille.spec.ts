@@ -10,6 +10,7 @@ import {
   type AppelApi,
   type Repondeur,
   type ReponseSimulee,
+  retenirReponse,
   type TableApi,
 } from './support'
 
@@ -297,6 +298,164 @@ describe('VeilleView : présentation par date ou par priorité (PRF-14-S3)', () 
 
     expect(wrapper.find('[data-champ="presentation-veille"]').exists()).toBe(false)
     expect(wrapper.text()).toContain('Avis premier')
+    wrapper.unmount()
+  })
+})
+
+describe('VeilleView : contenu « faits seuls » ou « faits et résumé » (IAG-06)', () => {
+  const FAITS_DE_L_AVIS = { extrait: 'Une faille permet de lire des fichiers.', paquets: [], autresPaquets: 0, action: null }
+  const AVIS_RESUME = {
+    ...avis('resume'),
+    resume: 'Une faille de lecture de fichiers touche une bibliothèque Java.',
+    mentionIa: 'produit par l’IA',
+    faits: FAITS_DE_L_AVIS,
+  }
+  const AVIS_SANS_RESUME = { ...avis('attente'), faits: FAITS_DE_L_AVIS }
+
+  function preferencesContenu(miseEnPage: string, contenu: 'FAITS' | 'FAITS_ET_RESUME') {
+    return { ...preferencesDe(miseEnPage), contenu, contenuChoisi: contenu === 'FAITS' ? null : contenu }
+  }
+
+  function boutonRadio(wrapper: VueWrapper, valeur: string) {
+    return wrapper.get(`[data-champ="contenu-veille"] input[value="${valeur}"]`)
+  }
+
+  function article(wrapper: VueWrapper, titre: string) {
+    const trouve = wrapper.findAll('[data-element]').find((candidat) => candidat.text().includes(titre))
+    if (!trouve) throw new Error(`Élément absent : ${titre}`)
+    return trouve
+  }
+
+  test.each(['classique', 'journal', 'fantaisie', 'gazette'])(
+    'IAG-06-S1, S2 (%s) : le résumé vient avec sa mention et sa source sous les faits, son absence est annoncée',
+    async (miseEnPage) => {
+      simulerApi({
+        ...lectures({ corps: { profilsActifs: ['securite'], items: [AVIS_RESUME, AVIS_SANS_RESUME], page: 0, size: 50, total: 2 } }),
+        'GET /api/v1/preferences': { corps: preferencesContenu(miseEnPage, 'FAITS_ET_RESUME') },
+      })
+      const { wrapper } = await monter('/veille')
+      expect(wrapper.find(`[data-mise-en-page="${miseEnPage}"]`).exists()).toBe(true)
+
+      const avecResume = article(wrapper, 'Avis resume')
+      expect(avecResume.get('[data-champ="resume"]').text()).toBe('Une faille de lecture de fichiers touche une bibliothèque Java.')
+      expect(avecResume.get('[data-mention="ia"]').text()).toContain('produit par l\'IA')
+      expect(avecResume.get('[data-mention="source"]').text()).toBe('OSV')
+      expect(avecResume.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
+      const html = avecResume.html()
+      expect(html.indexOf('Une faille permet de lire des fichiers.')).toBeLessThan(html.indexOf('Une faille de lecture de fichiers touche'))
+
+      const sansResume = article(wrapper, 'Avis attente')
+      expect(sansResume.get('[data-champ="resume-indisponible"]').text()).toBe('Résumé non disponible pour le moment.')
+      expect(sansResume.text()).toContain('Une faille permet de lire des fichiers.')
+      expect(sansResume.find('[data-mention="ia"]').exists()).toBe(false)
+      wrapper.unmount()
+    },
+  )
+
+  test.each(['classique', 'journal', 'fantaisie', 'gazette'])(
+    'IAG-06-S4 (%s) : avec les faits seuls, aucun résumé ni aucun avis d’attente n’est affiché',
+    async (miseEnPage) => {
+      simulerApi({
+        ...lectures({ corps: { profilsActifs: ['securite'], items: [AVIS_SANS_RESUME], page: 0, size: 50, total: 1 } }),
+        'GET /api/v1/preferences': { corps: preferencesContenu(miseEnPage, 'FAITS') },
+      })
+      const { wrapper } = await monter('/veille')
+
+      const element = article(wrapper, 'Avis attente')
+      expect(element.find('[data-champ="resume"]').exists()).toBe(false)
+      expect(element.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
+      expect(element.text()).toContain('Une faille permet de lire des fichiers.')
+      wrapper.unmount()
+    },
+  )
+
+  test('propose les deux contenus et coche celui de la préférence', async () => {
+    simulerApi({ ...lectures(deuxPages), 'GET /api/v1/preferences': { corps: preferencesContenu('classique', 'FAITS_ET_RESUME') } })
+    const { wrapper } = await monter('/veille')
+
+    expect(wrapper.get('[data-champ="contenu-veille"] legend').text()).toBe('Contenu de votre veille')
+    expect((boutonRadio(wrapper, 'FAITS_ET_RESUME').element as HTMLInputElement).checked).toBe(true)
+    expect((boutonRadio(wrapper, 'FAITS').element as HTMLInputElement).checked).toBe(false)
+    wrapper.unmount()
+  })
+
+  test('choisir le résumé l’enregistre côté serveur puis relit la veille depuis la première page', async () => {
+    let enregistre: 'FAITS' | 'FAITS_ET_RESUME' = 'FAITS'
+    const appels = simulerApi({
+      ...lectures(deuxPages),
+      'GET /api/v1/preferences': () => ({ corps: preferencesContenu('classique', enregistre) }),
+      'PUT /api/v1/preferences/contenu': (appel) => {
+        enregistre = (appel.corps as { contenu: 'FAITS' | 'FAITS_ET_RESUME' }).contenu
+        return { corps: preferencesContenu('classique', enregistre) }
+      },
+    })
+    const { wrapper } = await monter('/veille')
+    await cliquer(wrapper, 'Page suivante')
+
+    await boutonRadio(wrapper, 'FAITS_ET_RESUME').setValue(true)
+    await attendre()
+
+    expect(appelsVers(appels, 'PUT', '/api/v1/preferences/contenu').map((appel) => appel.corps)).toEqual([
+      { contenu: 'FAITS_ET_RESUME' },
+    ])
+    expect((boutonRadio(wrapper, 'FAITS_ET_RESUME').element as HTMLInputElement).checked).toBe(true)
+    expect(wrapper.get('[data-champ="position-veille"]').text()).toBe('Page 1 sur 2')
+    expect(appelsVers(appels, 'GET', '/api/v1/me/veille').map((appel) => appel.chemin).at(-1)).toBe('/api/v1/me/veille?page=0&size=50')
+    wrapper.unmount()
+  })
+
+  test('un refus du serveur est signalé et laisse le contenu affiché', async () => {
+    simulerApi({
+      ...lectures(deuxPages),
+      'GET /api/v1/preferences': { corps: preferencesContenu('classique', 'FAITS') },
+      'PUT /api/v1/preferences/contenu': erreurApi(400, 'Le contenu doit valoir FAITS ou FAITS_ET_RESUME.', 'CONTENU_INCONNU'),
+    })
+    const { wrapper } = await monter('/veille')
+
+    await boutonRadio(wrapper, 'FAITS_ET_RESUME').setValue(true)
+    await attendre()
+
+    expect(wrapper.get('[role="alert"]').text()).toContain('Le contenu doit valoir FAITS ou FAITS_ET_RESUME.')
+    expect((boutonRadio(wrapper, 'FAITS').element as HTMLInputElement).checked).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('un serveur qui ne connaît pas le contenu n’en propose pas le choix', async () => {
+    simulerApi({ ...lectures(deuxPages), 'GET /api/v1/preferences': { corps: preferencesDe('classique') } })
+    const { wrapper } = await monter('/veille')
+
+    expect(wrapper.find('[data-champ="presentation-veille"]').exists()).toBe(true)
+    expect(wrapper.find('[data-champ="contenu-veille"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  test('l’avis « résumé non disponible » attend la page relue après le choix du contenu', async () => {
+    let enregistre: 'FAITS' | 'FAITS_ET_RESUME' = 'FAITS'
+    simulerApi({
+      ...lectures({ corps: { profilsActifs: ['securite'], items: [AVIS_SANS_RESUME], page: 0, size: 50, total: 1 } }),
+      'GET /api/v1/preferences': () => ({ corps: preferencesContenu('classique', enregistre) }),
+      'PUT /api/v1/preferences/contenu': () => {
+        enregistre = 'FAITS_ET_RESUME'
+        return { corps: preferencesContenu('classique', enregistre) }
+      },
+    })
+    const { wrapper } = await monter('/veille')
+    const liberer = retenirReponse('/api/v1/me/veille?page=0&size=50')
+
+    await boutonRadio(wrapper, 'FAITS_ET_RESUME').setValue(true)
+    await attendre()
+    expect(wrapper.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
+
+    await liberer()
+    expect(wrapper.find('[data-champ="resume-indisponible"]').exists()).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('sans préférences lisibles, aucun choix de contenu n’est proposé', async () => {
+    simulerApi(lectures(deuxPages))
+    const { wrapper } = await monter('/veille')
+
+    expect(wrapper.find('[data-champ="contenu-veille"]').exists()).toBe(false)
     wrapper.unmount()
   })
 })

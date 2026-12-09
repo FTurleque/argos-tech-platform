@@ -160,6 +160,16 @@ public class ActualitesWeb {
                 resultat -> new ThemeActualites(resultat.getString(1), resultat.getLong(2))));
     }
 
+    /**
+     * Espace de l'actualité visible du compte, auquel un appel à l'IA est imputé ; vide pour une actualité personnelle
+     * (au seul plafond de l'instance) ou invisible du compte.
+     */
+    public Optional<UUID> espaceImpute(UUID id, UUID compteId) {
+        return base.executer(new Contexte(compteId, null, null), connexion -> Jdbc.unique(connexion,
+                "SELECT espace_id FROM actualite WHERE id = ?", Jdbc.parametres(id),
+                resultat -> Optional.ofNullable(resultat.getObject(1, UUID.class))).flatMap(espace -> espace));
+    }
+
     public Optional<Detail> detail(UUID id, UUID compteId) {
         return base.executer(new Contexte(compteId, null, null), connexion -> completer(connexion, lire(connexion,
                 "SELECT a.id, a.type, a.titre, a.lien, a.publie_le, a.recu_le, a.texte, a.empreinte FROM actualite a WHERE a.id = ?",

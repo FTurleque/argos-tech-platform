@@ -7,7 +7,7 @@
 | Changements archivés | [`2026-11-19-personnaliser-profils-et-affichage`](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/proposal.md) |
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (AFF-08, AFF-09) |
 | Changement archivé du 2026-12-08 | [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md) (AFF-10) |
-| Changement en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (AFF-06 et AFF-07, [PROPOSITION] ; livré : AFF-06-S1, tâche 2.2 ; en attente : AFF-07, tâches 5.1 et 5.2) |
+| Changement en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (AFF-06 et AFF-07, [PROPOSITION] ; livré : AFF-06-S1, tâche 2.2, et AFF-07, tâches 5.1 et 5.2 ; AFF-07 reste [PROPOSITION] jusqu'à l'archivage) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `workspace`, `catalog`, `API & Security`, IHM `argos-ui` (couches contenu et mise en page) |
 

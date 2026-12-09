@@ -40,7 +40,7 @@ class PasserelleIaTest {
     private static final int QUOTA_ESPACE = 100;
     private static final int QUOTA_COMPTE = 20;
     private static final int PLAFOND_INSTANCE = 1000;
-    private static final int PROMPTS_PUBLIES = 6;
+    private static final int PROMPTS_PUBLIES = 7;
 
     @Inject
     TestDb baseDeTest;

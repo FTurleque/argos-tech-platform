@@ -45,6 +45,10 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
       'Une sortie, un correctif ou une fin de support d’un produit de vos sujets suivis porte pour type sa nature ' +
         '(« Sortie », « Correctif », « Fin de support »), pour titre le produit et sa version, pour date celle de ' +
         'l’échéance, et sa source.',
+      '« Contenu de votre veille » choisit les faits seuls, par défaut, ou les faits et un résumé en français produit ' +
+        'par l’IA : le résumé paraît sous les faits, avec la mention « produit par l’IA, à vérifier à la source » et la ' +
+        'source de l’élément. Tant qu’il n’est pas produit, l’élément montre ses faits et « Résumé non disponible pour ' +
+        'le moment » : le résumé paraît à une consultation suivante, jamais en retardant la page.',
       'Quand la source donne une adresse, son nom ouvre la page d’origine dans une nouvelle fenêtre. « Page ' +
         'précédente » et « Page suivante » parcourent la veille.',
     ],
