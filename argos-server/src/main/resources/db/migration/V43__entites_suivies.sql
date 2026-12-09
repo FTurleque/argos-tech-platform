@@ -17,7 +17,8 @@
 -- entité. element_id désigne l'article collecté ; il n'a pas de clé étrangère, l'article appartenant à un autre module.
 --
 -- entite_signalement : signalement « hors sujet » de l'exploitant (ENT-09-S4), sans compte : seule la date est gardée ;
--- le titre de l'article signalé complète les exemples hors sujet de la règle de son média (SUJ-09).
+-- le titre de l'article signalé complète les exemples hors sujet de la règle de son média (SUJ-09) ; un rattachement
+-- ne se signale qu'une fois.
 --
 -- media_article : article d'un média spécialisé collecté par son flux RSS ou Atom (ENT-08) : titre, extrait de 300
 -- caractères au plus (ENT-08-S3), lien http(s), nom du média qui rapporte l'information (ENT-08-S2). Unique par média
@@ -30,16 +31,16 @@
 -- (droits par défaut de V22), comme signal : aucune donnée de compte n'y est lue ou écrite.
 --
 -- Index : chaque clé étrangère est servie par l'index d'unicité ou de clé primaire qui la commence, ou par un index
--- dédié (entite_article_entite, entite_signalement_entite) ; entite_signalement_element sert la recherche des titres
--- signalés d'un média (SignalementsEntites). Purge : aucune règle de conservation n'existe encore ;
+-- dédié (entite_article_entite, entite_signalement_entite) ; l'unicité (element_id, entite) de entite_signalement sert aussi
+-- la recherche des titres signalés d'un média (SignalementsEntites). Purge : aucune règle de conservation n'existe encore ;
 -- ConservationCompleteTest renvoie à la règle des entités non suivies et des articles de médias (tâche 1.10) ;
 -- media_article_collecte sert la purge par date.
 --
 -- Retour arrière (arc42 §8.7) : DROP TABLE media_article, entite_signalement, entite_article,
--- entite_evenement_historique, entite_evenement, entite ; retrait de la ligne V43 de flyway_schema_history. Aucune donnée source n'est touchée. Avant de
--- revenir au serveur antérieur, supprimer les abonnements dont un filtre est de type ENTITE (subscription.filters) : ce
--- serveur refuse la propriété « options » qu'il ne connaît pas et la lecture de tous les abonnements échouerait
--- (arc42 §8.7). Cette suppression est irréversible.
+-- entite_evenement_historique, entite_evenement, entite ; retrait de la ligne V43 de flyway_schema_history. Aucune
+-- donnée source n'est touchée. Avant de revenir au serveur antérieur, supprimer les abonnements dont un filtre est de
+-- type ENTITE (subscription.filters) : ce serveur refuse la propriété « options » qu'il ne connaît pas et la lecture de
+-- tous les abonnements échouerait (arc42 §8.7). Cette suppression est irréversible.
 CREATE TABLE entite (
     identifiant           text         PRIMARY KEY,
     source                text         NOT NULL,
@@ -99,11 +100,11 @@ CREATE TABLE entite_signalement (
     entite      text         NOT NULL REFERENCES entite (identifiant) ON DELETE CASCADE,
     motif       text         NOT NULL,
     signale_le  timestamptz  NOT NULL,
+    CONSTRAINT entite_signalement_element_entite_uk UNIQUE (element_id, entite),
     CONSTRAINT entite_signalement_motif_ck CHECK (char_length(motif) BETWEEN 1 AND 200)
 );
 
 CREATE INDEX entite_signalement_entite ON entite_signalement (entite);
-CREATE INDEX entite_signalement_element ON entite_signalement (element_id);
 
 CREATE TABLE media_article (
     id            uuid         PRIMARY KEY,
@@ -120,7 +121,7 @@ CREATE TABLE media_article (
     CONSTRAINT media_article_cle_ck CHECK (char_length(cle) BETWEEN 1 AND 128),
     CONSTRAINT media_article_titre_ck CHECK (char_length(titre) BETWEEN 1 AND 1000),
     CONSTRAINT media_article_extrait_ck CHECK (char_length(extrait) <= 300),
-    CONSTRAINT media_article_lien_ck CHECK (lien IS NULL OR (lien ~ '^https?://.' AND char_length(lien) <= 2000)),
+    CONSTRAINT media_article_lien_ck CHECK (lien IS NULL OR (lien ~* '^https?://[^[:space:]]' AND char_length(lien) <= 2000)),
     CONSTRAINT media_article_rapporte_par_ck CHECK (rapporte_par IS NULL OR char_length(rapporte_par) > 0)
 );
 

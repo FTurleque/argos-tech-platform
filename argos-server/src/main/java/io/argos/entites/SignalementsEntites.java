@@ -43,9 +43,9 @@ public class SignalementsEntites {
                 SELECT ?, a.element_id, a.entite, ?, ?
                 FROM entite_article a
                 WHERE a.element_id = ? AND a.entite = ?
-                  AND NOT EXISTS (SELECT 1 FROM entite_signalement s WHERE s.element_id = a.element_id AND s.entite = a.entite)
+                ON CONFLICT (element_id, entite) DO NOTHING
                 """, Jdbc.parametres(UUID.randomUUID(), motif, Conversions.utc(horloge.instant()), article, entite.texte()));
-        return jdbc.unique("SELECT id FROM entite_signalement WHERE element_id = ? AND entite = ? ORDER BY signale_le, id LIMIT 1",
+        return jdbc.unique("SELECT id FROM entite_signalement WHERE element_id = ? AND entite = ?",
                 Jdbc.parametres(article, entite.texte()), ligne -> ligne.getObject(1, UUID.class));
     }
 

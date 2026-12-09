@@ -214,12 +214,27 @@ class SchemaEntitesTest {
         }
         String sql = "INSERT INTO media_article (id, media, cle, titre, extrait, lien, collecte_le)"
                 + " VALUES (?, 'mad-movies', ?, 'Titre', '', ?, now())";
-        for (String lien : List.of("javascript:alert(1)", "ftp://exemple.invalid/a", "")) {
+        for (String lien : List.of("javascript:alert(1)", "ftp://exemple.invalid/a", "", "http://", "https:// espace")) {
             IllegalStateException refus = assertThrows(IllegalStateException.class,
                     () -> baseDeTest.exec(sql, UUID.randomUUID(), "cle-" + lien.length(), lien), lien);
             assertEquals(ETAT_VERIFICATION, etatSql(refus), lien);
         }
         baseDeTest.exec(sql, UUID.randomUUID(), "cle-sans-lien", null);
+        baseDeTest.exec(sql, UUID.randomUUID(), "cle-majuscules", "HTTPS://Exemple.invalid/A");
+    }
+
+    /** Un rattachement d'article à une entité ne se signale qu'une fois : la base l'impose. */
+    @Test
+    void unRattachementNEstSignaleQuUneFois() {
+        UUID article = UUID.randomUUID();
+        String sql = "INSERT INTO entite_signalement (id, element_id, entite, motif, signale_le)"
+                + " VALUES (?, ?, 'tmdb-film:348', 'HORS_SUJET', now())";
+        baseDeTest.exec(sql, UUID.randomUUID(), article);
+
+        IllegalStateException doublon = assertThrows(IllegalStateException.class,
+                () -> baseDeTest.exec(sql, UUID.randomUUID(), article));
+
+        assertEquals(ETAT_UNICITE, etatSql(doublon));
     }
 
     /** Un titre vide est refusé : l'article ne pourrait pas se restituer. */

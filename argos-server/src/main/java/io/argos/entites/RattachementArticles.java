@@ -10,6 +10,9 @@ import jakarta.enterprise.inject.Any;
 import jakarta.enterprise.inject.Instance;
 import jakarta.inject.Inject;
 
+import org.jboss.logging.Logger;
+
+import io.argos.catalog.TexteComparable;
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
 
@@ -28,6 +31,8 @@ class RattachementArticles {
     /** Entités candidates lues au plus, bornant la comparaison faite pour chaque article d'un passage. */
     static final int CANDIDATS_MAX = 10_000;
 
+    private static final Logger LOG = Logger.getLogger(RattachementArticles.class);
+
     @Inject
     Jdbc jdbc;
 
@@ -40,7 +45,7 @@ class RattachementArticles {
 
     /** Entités candidates avec leurs œuvres, lues une fois pour tout un passage de collecte. */
     List<IndicesRattachement.CandidatEntite> candidats() {
-        return jdbc.lister("""
+        List<IndicesRattachement.CandidatEntite> candidats = jdbc.lister("""
                 SELECT identifiant, nom, alias FROM entite
                 WHERE source NOT IN ('media', 'univers') ORDER BY identifiant LIMIT ?
                 """, Jdbc.parametres(CANDIDATS_MAX), ligne -> {
@@ -50,6 +55,11 @@ class RattachementArticles {
                     return new IndicesRattachement.CandidatEntite(identifiant, ligne.getString(2),
                             List.of((String[]) ligne.getArray(3).getArray()), oeuvres(identifiant));
                 });
+        if (candidats.size() >= CANDIDATS_MAX) {
+            LOG.warnf("rattachement des articles : %d entités candidates au plus, les suivantes ne sont pas rattachées",
+                    CANDIDATS_MAX);
+        }
+        return candidats;
     }
 
     /**
@@ -58,10 +68,10 @@ class RattachementArticles {
      * @return nombre de rattachements écrits par cet appel
      */
     int rattacher(UUID article, String titre, String extrait, List<IndicesRattachement.CandidatEntite> candidats) {
-        String texte = titre + "\n" + extrait;
+        String texte = TexteComparable.normaliser(titre + "\n" + extrait);
         int ecrits = 0;
         for (IndicesRattachement.CandidatEntite candidat : candidats) {
-            List<String> indices = IndicesRattachement.indices(candidat, texte);
+            List<String> indices = IndicesRattachement.indicesDansTexteNormalise(candidat, texte);
             if (indices.size() >= IndicesRattachement.INDICES_MINIMUM) {
                 ecrits += ecrire(article, candidat.identifiant(), indices);
             }
@@ -71,10 +81,11 @@ class RattachementArticles {
 
     private int ecrire(UUID article, IdentifiantEntite entite, List<String> indices) {
         return jdbc.modifier("""
-                INSERT INTO entite_article (element_id, entite, indices, rattache_le) VALUES (?, ?, ?, ?)
+                INSERT INTO entite_article (element_id, entite, indices, rattache_le)
+                SELECT ?, identifiant, ?, ? FROM entite WHERE identifiant = ?
                 ON CONFLICT (element_id, entite) DO NOTHING
-                """, Jdbc.parametres(article, entite.texte(), new Jdbc.Tableau("text", indices),
-                Conversions.utc(horloge.instant())));
+                """, Jdbc.parametres(article, new Jdbc.Tableau("text", indices), Conversions.utc(horloge.instant()),
+                entite.texte()));
     }
 
     private List<String> oeuvres(IdentifiantEntite entite) {

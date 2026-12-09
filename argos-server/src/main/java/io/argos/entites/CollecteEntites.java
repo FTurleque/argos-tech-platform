@@ -5,6 +5,7 @@ import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -30,14 +31,14 @@ import io.quarkus.scheduler.Scheduled;
 
 /**
  * Collecte des entités suivies (ENT-08, ADR-0045) : lit le flux RSS ou Atom de chaque média publié, et garde chaque
- * article que la règle du média retient et que l'exploitant n'a pas signalé hors sujet (ENT-09-S4), avec un extrait de {@value #EXTRAIT_MAX} caractères au plus, son lien et le nom
- * du média qui le rapporte. Un média n'est lu que par son flux : aucune page du site n'est parcourue.
+ * article que la règle du média retient et que l'exploitant n'a pas signalé hors sujet (ENT-09-S4), avec un extrait de
+ * {@value #EXTRAIT_MAX} caractères au plus, son lien et le nom du média qui le rapporte. Un média n'est lu que par son flux : aucune page du site n'est parcourue.
  *
  * <p>La récupération du flux passe par le collecteur web ({@link RecuperateurWeb}) : adresse contrôlée avant toute
  * requête, redirections vérifiées une à une, délai et taille bornés. Le contenu est réduit à du texte brut par
  * {@link LecteurFlux} (WEB-04), dans une place d'analyse commune à la veille web ({@link PlacesAnalyse}, R-19) : sans
- * place libre à temps, le média est reporté à la collecte suivante. Aucune transaction n'est ouverte autour d'un appel réseau ; chaque écriture d'article est
- * idempotente, une collecte rejouée n'écrit rien.
+ * place libre à temps, le média est reporté à la collecte suivante. Aucune transaction n'est ouverte autour d'un appel
+ * réseau ; chaque écriture d'article est idempotente, une collecte rejouée n'écrit rien.
  *
  * <p>Les médias se lisent l'un après l'autre : un média refusé ou en erreur laisse ses articles déjà collectés et
  * n'empêche pas les suivants.
@@ -50,6 +51,9 @@ public class CollecteEntites {
 
     /** Erreur enregistrée pour une collecte interrompue : aucun détail interne n'est rendu. */
     static final String ERREUR_INTERNE = "ERREUR_INTERNE : la collecte a été interrompue.";
+
+    /** Même condition que la contrainte {@code media_article_lien_ck} : schéma sans casse, puis un caractère non blanc. */
+    private static final Pattern LIEN = Pattern.compile("(?is)https?://\\S.*");
 
     private static final Logger LOG = Logger.getLogger(CollecteEntites.class);
 
@@ -158,7 +162,12 @@ public class CollecteEntites {
 
     private static StockArticlesMedias.ArticleCollecte article(FicheMedia media, LecteurFlux.ElementFlux element) {
         return new StockArticlesMedias.ArticleCollecte(cle(element), element.titre(),
-                Conversions.couper(element.texte(), EXTRAIT_MAX), element.lien(), element.publieLe(), media.libelle());
+                Conversions.couper(element.texte(), EXTRAIT_MAX), lienGardable(element.lien()), element.publieLe(), media.libelle());
+    }
+
+    /** Le lien tel que la table l'accepte (adresse http ou https suivie d'un caractère visible) ; sinon aucun lien. */
+    private static String lienGardable(String lien) {
+        return lien != null && LIEN.matcher(lien).matches() ? lien : null;
     }
 
     /** Empreinte de ce qui désigne l'élément : son identifiant, à défaut son lien, à défaut son titre et son texte. */

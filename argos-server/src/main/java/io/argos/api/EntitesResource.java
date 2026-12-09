@@ -97,8 +97,9 @@ public class EntitesResource {
             return SignalementsEntites.MOTIF_PAR_DEFAUT;
         }
         String motif = demande.motif().strip();
-        if (motif.isEmpty() || motif.length() > MOTIF_MAX) {
-            throw new DonneeInvalide("DONNEE_INVALIDE", "Le motif compte de 1 à " + MOTIF_MAX + " caractères.", "motif");
+        if (motif.isEmpty() || motif.length() > MOTIF_MAX || motif.chars().anyMatch(Character::isISOControl)) {
+            throw new DonneeInvalide("DONNEE_INVALIDE",
+                    "Le motif compte de 1 à " + MOTIF_MAX + " caractères, sans caractère de contrôle.", "motif");
         }
         return motif;
     }

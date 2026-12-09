@@ -113,6 +113,21 @@ class CollecteEntitesTest {
         assertFalse(extrait.contains("<") || extrait.contains("alert"), extrait);
     }
 
+    /** Un schéma en majuscules ou un lien vide ne bloque pas le média : tous les articles du flux sont gardés. */
+    @Test
+    void unLienAuSchemaEnMajusculesNeBloquePasLeFlux() {
+        servir("/flux/mad-movies", flux(
+                "<item><title>Premier</title><guid>g-1</guid><link>HTTPS://Media.exemple.invalid/A</link></item>",
+                "<item><title>Second</title><guid>g-2</guid><link>http://</link></item>",
+                item("Troisième", "g-3", "Texte")));
+
+        CollecteEntites.RapportMedia rapport = collecte.collecterMedia(media());
+
+        assertNull(rapport.erreur());
+        assertEquals(3, articles());
+        assertEquals("HTTPS://Media.exemple.invalid/A", baseDeTest.string("SELECT lien FROM media_article WHERE titre = 'Premier'"));
+    }
+
     /** Un lien qui n'est pas une adresse http(s) n'est jamais gardé. */
     @Test
     void unLienAutreQueHttpEstEcarte() {

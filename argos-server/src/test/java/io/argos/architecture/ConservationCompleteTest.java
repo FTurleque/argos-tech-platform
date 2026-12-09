@@ -56,7 +56,8 @@ class ConservationCompleteTest {
                     + " (tâche 1.10 de suivre-des-entites-cinema)"),
             Map.entry("entite_evenement", EXCLUE + "supprimé avec son entité"),
             Map.entry("entite_evenement_historique", EXCLUE + "historique métier supprimé avec son événement"),
-            Map.entry("entite_article", EXCLUE + "supprimé avec son entité"),
+            Map.entry("entite_article", EXCLUE + "supprimé avec son entité ; les rattachements d'articles purgés"
+                    + " relèvent de la tâche 1.10"),
             Map.entry("entite_signalement", EXCLUE + "supprimé avec son entité"),
             Map.entry("media_article", EXCLUE + "purgé par la règle des articles de médias (tâche 1.10 de"
                     + " suivre-des-entites-cinema)"));

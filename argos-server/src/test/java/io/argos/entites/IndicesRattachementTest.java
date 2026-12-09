@@ -109,6 +109,33 @@ class IndicesRattachementTest {
                 IndicesRattachement.indices(scott, "Le réalisateur Ridley Scott évoque Blade Runner"));
     }
 
+    /** Une fonction ou des œuvres, communes à beaucoup de personnes, ne désignent pas une personne sans que son nom soit cité. */
+    @Test
+    void sansLeNomUnePersonneNAAucunIndice() {
+        IndicesRattachement.CandidatEntite scott = personne("Ridley Scott", List.of(), List.of("Blade Runner", "Alien"));
+
+        assertTrue(IndicesRattachement.indices(scott, "Le réalisateur de Blade Runner et d'Alien parle de son acteur").isEmpty());
+    }
+
+    /** Plusieurs fonctions citées ne font qu'un indice : « acteur et réalisateur » ne suffit pas, avec le nom il en fait un. */
+    @Test
+    void plusieursFonctionsNeFontQuUnIndice() {
+        IndicesRattachement.CandidatEntite scott = personne("Ridley Scott", List.of(), List.of());
+
+        assertEquals(List.of("Ridley Scott", "acteur"),
+                IndicesRattachement.indices(scott, "Ridley Scott, acteur, réalisateur et scénariste"));
+    }
+
+    /** Pour une œuvre, une saga ou une société, le nom n'est pas obligatoire : deux œuvres citées suffisent. */
+    @Test
+    void uneSagaSeRattacheParSesOeuvres() {
+        IndicesRattachement.CandidatEntite saga = new IndicesRattachement.CandidatEntite(
+                IdentifiantEntite.analyser("tmdb-collection:8091").orElseThrow(), "Saga Alien", List.of(),
+                List.of("Aliens", "Alien 3"));
+
+        assertEquals(List.of("Aliens", "Alien 3"), IndicesRattachement.indices(saga, "Aliens et Alien 3 ressortent en salle"));
+    }
+
     @Test
     void unArticleSansRienDeCiteNAAucunIndice() {
         assertTrue(IndicesRattachement.indices(personne("Ridley Scott", List.of(), List.of("Blade Runner")),

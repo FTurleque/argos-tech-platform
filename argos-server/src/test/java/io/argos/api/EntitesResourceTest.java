@@ -13,6 +13,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 
 import jakarta.inject.Inject;
 
@@ -119,6 +120,18 @@ class EntitesResourceTest {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM entite_signalement"));
     }
 
+    /** Deux signalements simultanés du même rattachement ne laissent qu'une ligne. */
+    @Test
+    void deuxSignalementsSimultanesNeLaissentQuUneLigne() throws Exception {
+        CompletableFuture<String> premier = CompletableFuture.supplyAsync(
+                () -> enTantQue("alice").body(demande()).when().post(CHEMIN).then().statusCode(201).extract().path("id"));
+        CompletableFuture<String> second = CompletableFuture.supplyAsync(
+                () -> enTantQue("alice").body(demande()).when().post(CHEMIN).then().statusCode(201).extract().path("id"));
+
+        assertEquals(premier.get(), second.get());
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM entite_signalement"));
+    }
+
     /** ENT-09-S4 : le titre signalé complète les exemples hors sujet : un article de même titre n'est plus gardé. */
     @Test
     void ent09S4LeTitreSignaleCompleteLesExemplesHorsSujet() {
@@ -166,7 +179,8 @@ class EntitesResourceTest {
                 Map.<String, Object>of("entite", "n'importe quoi", "element", article.toString()),
                 Map.<String, Object>of("entite", PERSONNE, "element", "pas-un-uuid"),
                 Map.<String, Object>of("entite", PERSONNE, "element", article.toString(), "motif", " "),
-                Map.<String, Object>of("entite", PERSONNE, "element", article.toString(), "motif", "m".repeat(201)))) {
+                Map.<String, Object>of("entite", PERSONNE, "element", article.toString(), "motif", "m".repeat(201)),
+                Map.<String, Object>of("entite", PERSONNE, "element", article.toString(), "motif", "nul "))) {
             enTantQue("alice").body(corps).when().post(CHEMIN).then().statusCode(400);
         }
         enTantQue("alice").when().post(CHEMIN).then().statusCode(400);

@@ -1,6 +1,7 @@
 package io.argos.entites;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Optional;
 
@@ -8,7 +9,8 @@ import io.argos.catalog.TexteComparable;
 
 /**
  * Indices qui rattachent un article à une entité suivie (ENT-09) : le nom ou un alias de l'entité (un seul indice, même si
- * le nom et un alias sont cités), une œuvre de l'entité, et pour une personne une fonction. Un article se rattache à
+ * le nom et un alias sont cités), une œuvre de l'entité, et pour une personne une fonction (un seul indice, même si
+ * plusieurs sont citées). Un article se rattache à
  * partir de {@value #INDICES_MINIMUM} indices. Les termes se comparent sans casse ni accents, par mots entiers ; l'indice
  * rendu garde la graphie de l'entité.
  */
@@ -33,12 +35,25 @@ final class IndicesRattachement {
 
     /** Indices de l'entité cités dans le texte, dans l'ordre nom, œuvres, fonction. */
     static List<String> indices(CandidatEntite candidat, String texte) {
-        String normalise = TexteComparable.normaliser(texte);
+        return indicesDansTexteNormalise(candidat, TexteComparable.normaliser(texte));
+    }
+
+    /**
+     * Indices de l'entité cités dans un texte déjà passé par {@link TexteComparable#normaliser}. Une personne n'a aucun
+     * indice si son nom ou un alias n'est pas cité : ses œuvres et sa fonction sont communes à beaucoup d'autres
+     * personnes ; pour elle, plusieurs fonctions citées ne font qu'un indice.
+     */
+    static List<String> indicesDansTexteNormalise(CandidatEntite candidat, String normalise) {
+        Optional<String> nom = nom(candidat, normalise);
+        boolean personne = candidat.identifiant().source() == SourceEntite.TMDB_PERSONNE;
+        if (personne && nom.isEmpty()) {
+            return List.of();
+        }
         List<String> indices = new ArrayList<>();
-        nom(candidat, normalise).ifPresent(indices::add);
+        nom.ifPresent(indices::add);
         indices.addAll(oeuvres(candidat, normalise));
-        if (candidat.identifiant().source() == SourceEntite.TMDB_PERSONNE) {
-            indices.addAll(fonctions(normalise));
+        if (personne) {
+            fonction(normalise).ifPresent(indices::add);
         }
         return indices;
     }
@@ -62,12 +77,10 @@ final class IndicesRattachement {
                 .distinct().toList();
     }
 
-    private static List<String> fonctions(String texte) {
-        List<String> indices = new ArrayList<>();
-        for (FonctionPersonne fonction : FonctionPersonne.values()) {
-            fonction.termes().stream().filter(terme -> cite(texte, terme)).findFirst().ifPresent(indices::add);
-        }
-        return indices;
+    /** Premier terme de fonction cité, dans l'ordre des fonctions puis de leurs termes. */
+    private static Optional<String> fonction(String texte) {
+        return Arrays.stream(FonctionPersonne.values()).flatMap(fonction -> fonction.termes().stream())
+                .filter(terme -> cite(texte, terme)).findFirst();
     }
 
     private static boolean cite(String texteNormalise, String terme) {

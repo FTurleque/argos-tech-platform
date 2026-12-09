@@ -30,9 +30,25 @@ public final class TexteComparable {
      * @param termeNormalise terme déjà passé par {@link #normaliser}
      */
     public static boolean contientMot(String texteNormalise, String termeNormalise) {
-        return !termeNormalise.isEmpty() && Pattern
-                .compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(termeNormalise) + "(?![\\p{L}\\p{N}])")
-                .matcher(texteNormalise).find();
+        if (termeNormalise.isEmpty()) {
+            return false;
+        }
+        for (int debut = texteNormalise.indexOf(termeNormalise); debut >= 0;
+                debut = texteNormalise.indexOf(termeNormalise, debut + 1)) {
+            int fin = debut + termeNormalise.length();
+            if (!lettreOuChiffreAvant(texteNormalise, debut) && !lettreOuChiffreApres(texteNormalise, fin)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean lettreOuChiffreAvant(String texte, int position) {
+        return position > 0 && Character.isLetterOrDigit(texte.codePointBefore(position));
+    }
+
+    private static boolean lettreOuChiffreApres(String texte, int position) {
+        return position < texte.length() && Character.isLetterOrDigit(texte.codePointAt(position));
     }
 
     /**
