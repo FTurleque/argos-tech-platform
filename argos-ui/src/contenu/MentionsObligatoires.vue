@@ -56,6 +56,10 @@ function formater(iso: string | null): string {
       <dt>Origine</dt>
       <dd data-mention="origine">{{ mentions.origines.join(' · ') }}</dd>
     </div>
+    <div v-if="mentions.sujets.length" class="mentions-ligne">
+      <dt>Sujets suivis</dt>
+      <dd data-mention="sujets">{{ mentions.sujets.join(' · ') }}</dd>
+    </div>
     <div v-if="mentions.attribution" class="mentions-ligne mentions-pleine">
       <dt>Licence</dt>
       <dd data-mention="attribution">{{ mentions.attribution }}</dd>

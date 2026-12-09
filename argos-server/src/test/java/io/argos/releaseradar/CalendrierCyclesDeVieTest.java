@@ -18,6 +18,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.releaseradar.CalendrierSorties.Echeance;
+import io.argos.releaseradar.CalendrierSorties.EcheanceProduit;
 import io.argos.releaseradar.CalendrierSorties.Nature;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Pannes;
@@ -165,6 +166,39 @@ class CalendrierCyclesDeVieTest {
         assertEquals(Optional.empty(), calendrier.finDeSupport(CLE, " ", Set.of(espace)));
         assertEquals(Optional.empty(), calendrier.finDeSupport(null, "14", Set.of(espace)));
         assertEquals(Optional.empty(), calendrier.finDeSupport(CLE, null, Set.of(espace)));
+    }
+
+    /**
+     * PRF-15, SUJ-11 : les échéances de produits désignés se lisent sans référentiel d'espace, produit par produit ;
+     * un produit sans cycle connu n'en donne aucune.
+     */
+    @Test
+    void echeancesDeProduitsDesignesSansReferentielDEspace() {
+        RadarFixtures.publier("distribution-a", RadarFixtures.reponse("distribution-a",
+                new Cycle("21", LocalDate.parse("2023-09-01"), LocalDate.parse("2029-12-01"), false, "21.0.5",
+                        LocalDate.parse("2026-10-15")),
+                new Cycle("8", LocalDate.parse("2014-03-01"), null, false, null, null)));
+        RadarFixtures.publier("distribution-b", RadarFixtures.reponse("distribution-b",
+                new Cycle("17", LocalDate.parse("2021-09-01"), LocalDate.parse("2027-09-01"), false, null, null)));
+        cyclesDeVie.synchroniser(List.of("distribution-a", "distribution-b"), MAINTENANT);
+
+        List<EcheanceProduit> echeances = calendrier.echeancesProduits(
+                List.of("distribution-b", "distribution-a", "inconnue"), DEBUT, FIN);
+
+        assertEquals(List.of(
+                new EcheanceProduit("distribution-a", "21", Nature.SORTIE, LocalDate.parse("2023-09-01"), "endoflife.date", null),
+                new EcheanceProduit("distribution-a", "21.0.5", Nature.CORRECTIF, LocalDate.parse("2026-10-15"),
+                        "endoflife.date", "Dernière version de la branche 21"),
+                new EcheanceProduit("distribution-b", "17", Nature.FIN_DE_SUPPORT, LocalDate.parse("2027-09-01"),
+                        "endoflife.date", null),
+                new EcheanceProduit("distribution-a", "21", Nature.FIN_DE_SUPPORT, LocalDate.parse("2029-12-01"),
+                        "endoflife.date", null)),
+                echeances.stream().filter(echeance -> echeance.date().isAfter(LocalDate.parse("2022-12-31"))).toList());
+        assertEquals(List.of(), calendrier.echeancesProduits(List.of(), DEBUT, FIN));
+        assertEquals(List.of(), calendrier.echeancesProduits(List.of("inconnue"), DEBUT, FIN));
+        assertEquals(List.of("distribution-a"), calendrier.echeancesProduits(List.of("distribution-a"),
+                LocalDate.parse("2010-01-01"), LocalDate.parse("2015-01-01")).stream().map(EcheanceProduit::produit).distinct().toList(),
+                "borné à la fenêtre : seule la sortie du cycle 8 y figure");
     }
 
     private static Cycle cycle(String nom) {

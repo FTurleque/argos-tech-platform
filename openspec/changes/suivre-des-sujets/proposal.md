@@ -79,12 +79,12 @@ Pour suivre une technologie hors des projets de son équipe, une personne doit a
 
 ## Impact
 
-- **Composants** (noms de arc42 §5) : Vue.js 3 SPA (page « Découvrir », vignette) ; Client desktop Electron (même page, sans code propre) ; Quarkus Backend : `catalog` (fiches de sujets), `workspace` (abonnements), `release-radar` (synchronisation et lecture par produit), `api` (catalogue, suivi, « Ma veille » pour les versions et fins de support de PRF-15, « Actualités » pour les articles, PRF-21).
+- **Composants** (noms de arc42 §5) : Vue.js 3 SPA (page « Découvrir », vignette) ; Client desktop Electron (même page, sans code propre) ; Quarkus Backend : `catalog` (fiches de sujets), `workspace` (abonnements), `release-radar` (synchronisation et lecture par produit), `api` (catalogue, suivi, « Ma veille » pour les versions et fins de support de PRF-15).
 - **Contrats d'interface** : trois opérations REST nouvelles ; type de filtre `SUJET` accepté par `POST /api/v1/subscriptions`.
 - **Données et persistance** : aucune table pour les fiches (fichiers du dépôt) ; une table de statistiques des sujets (activité, nombre de personnes), recalculée par une tâche planifiée ; une migration Flyway.
 - **Sécurité, confidentialité, droits** : suivre n'accorde aucun droit (ABO-05) ; le nombre de personnes est un agrégat sur l'instance, masqué sous 5 ; aucune image externe ; contenu des sources toujours non fiable (WEB-04).
 - **Exploitation et observabilité** : dix produits de plus dans la synchronisation quotidienne d'endoflife.date ; fraîcheur visible avec celle des autres produits.
-- **Documentation durable à mettre à jour** : nouvelle fiche catalogue-sujets.md (à créer) et registre des capacités ; fiches `abonnements-veille` et `profils-veille` ; arc42 §5 ; inventaire des diagrammes ; guide d'exploitation (rédiger une fiche de sujet).
+- **Documentation durable à mettre à jour** : nouvelle fiche [`catalogue-sujets.md`](/docs/specifications/catalogue-sujets.md) et registre des capacités ; fiches `abonnements-veille` et `profils-veille` ; arc42 §5 ; inventaire des diagrammes ; guide d'exploitation (rédiger une fiche de sujet).
 - **ADR** : [ADR-0044](/docs/architecture/adr/0044-catalogue-de-sujets-suivables.md) (Proposé), qui précise ADR-0024 (profils de veille).
 
 ## Conception requise
@@ -97,3 +97,5 @@ complète — nouvelle capacité, nouveau filtre interprété dans la restitutio
 |---|---|---|---|
 | Q-1 | Distributions retenues pour `openjdk` et identifiants endoflife.date des autres sujets (par exemple `eclipse-temurin`, `openjdk-builds-from-oracle`) : à confirmer à l'implémentation contre `https://endoflife.date/api/v1/products` | non : tâche 2.2 | exploitant |
 | Q-2 | Mode de collecte de chaque source candidate du catalogue (flux RSS ou Atom, page surveillée, API) et conditions de réutilisation : à qualifier avant d'activer la vignette | non : tâche 2.2 | exploitant |
+| Q-3 | Identification d'une source de catalogue dans `criteres.sources` : `SignalQueries` compare ce champ aux identifiants de connecteurs de signaux, qu'un blog ou un flux de sujet n'a pas (détail dans [catalogue-reserve.md](catalogue-reserve.md)) | non : les fiches de départ laissent `sources` vide | porteur du projet |
+| Q-4 | Portée des critères `technologies` de `java`, `python` et `node-js` (écosystème entier d'après `SignalQueries`) | non : fiches modifiables sans migration | porteur du projet |

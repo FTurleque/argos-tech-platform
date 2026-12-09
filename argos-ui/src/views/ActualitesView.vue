@@ -105,7 +105,7 @@ function jour(iso: string | null): string {
     <output v-if="lue && !chargement && lue.total === 0" class="vide" data-champ="vide">
       <template v-if="theme === null">
         Aucune actualité pour l’instant. Choisissez des sujets à suivre pour en recevoir.
-        <RouterLink to="/abonnements">Gérer mes sujets</RouterLink>
+        <RouterLink to="/decouvrir">Gérer mes sujets</RouterLink>
       </template>
       <template v-else>
         Aucune actualité dans le thème « {{ theme }} ».

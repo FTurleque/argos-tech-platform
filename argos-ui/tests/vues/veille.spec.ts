@@ -102,6 +102,50 @@ describe('VeilleView : en-tête', () => {
   })
 })
 
+/** Fin de support d'un produit retenue par deux sujets suivis (schéma `ElementVeilleProfils`, PRF-15 et SUJ-10). */
+const FIN_DE_SUPPORT = {
+  type: 'ECHEANCE_PRODUIT', id: 'echeance-temurin', source: 'endoflife.date', identifiant: 'eclipse-temurin',
+  titre: 'eclipse-temurin 17', resume: 'Fin des mises à jour publiques.', gravite: null, date: '2027-09-30T00:00:00Z',
+  dateEffet: '2027-09-30', lien: null, profils: ['developpeur'],
+  rubriques: [{ profil: 'developpeur', identifiant: 'fins-de-support', libelle: 'Fins de support' }],
+  gardeFous: [], mentionValidation: null, projets: [], abonnements: [ABONNEMENT.id], mentionIa: null, mentionSource: null,
+  motifs: [{ type: 'SUJET', id: 'openjdk', libelle: 'OpenJDK' }, { type: 'SUJET', id: 'java', libelle: 'Java' }],
+  echeance: { produit: 'eclipse-temurin', version: '17', nature: 'FIN_DE_SUPPORT' },
+}
+
+function preferencesDe(miseEnPage: string) {
+  return {
+    miseEnPage, miseEnPageChoisie: miseEnPage, miseEnPageIndisponible: false, message: null,
+    profilsActifs: ['developpeur'], profilsParDefaut: false, profilsIndisponibles: [],
+  }
+}
+
+describe('VeilleView : motifs et échéances de produits dans les quatre mises en page', () => {
+  test.each(['classique', 'journal', 'fantaisie', 'gazette'])(
+    'PRF-15, SUJ-10 (%s) : l’échéance nomme sa nature, son produit, sa date, sa source et ses sujets',
+    async (miseEnPage) => {
+      simulerApi({
+        ...lectures({ corps: { profilsActifs: ['developpeur'], items: [FIN_DE_SUPPORT, avis('premier')], page: 0, size: 50, total: 2 } }),
+        'GET /api/v1/preferences': { corps: preferencesDe(miseEnPage) },
+      })
+      const { wrapper } = await monter('/veille')
+      expect(wrapper.find(`[data-mise-en-page="${miseEnPage}"]`).exists()).toBe(true)
+
+      const echeance = wrapper.findAll('[data-element]').find((article) => article.text().includes('eclipse-temurin 17'))
+      if (!echeance) throw new Error('Échéance absente')
+      expect(echeance.get('[data-champ="type"]').text()).toBe('Fin de support')
+      expect(echeance.get('[data-champ="titre"]').text()).toBe('eclipse-temurin 17')
+      expect(echeance.get('[data-mention="source"]').text()).toBe('endoflife.date')
+      expect(echeance.get('[data-mention="date"]').text()).toBe('30 septembre 2027')
+      expect(echeance.get('[data-mention="sujets"]').text()).toBe('OpenJDK · Java')
+      expect(echeance.text()).not.toContain('ECHEANCE_PRODUIT')
+
+      const sansSujet = wrapper.findAll('[data-element]').find((article) => article.text().includes('Avis premier'))
+      expect(sansSujet?.find('[data-mention="sujets"]').exists()).toBe(false)
+    },
+  )
+})
+
 describe('VeilleView : retour en tête de page', () => {
   test('après un changement de page, revient en tête de « Ma veille »', async () => {
     const defilement = simulation.spyOn(Element.prototype, 'scrollIntoView')

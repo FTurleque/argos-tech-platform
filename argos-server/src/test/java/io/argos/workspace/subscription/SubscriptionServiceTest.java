@@ -43,4 +43,28 @@ class SubscriptionServiceTest {
         assertEquals("filters", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice,
                 List.of(new SubscriptionRequest.Filter("SEVERITY", "URGENTE")), "email", "immediate", false)));
     }
+
+    /** ABO-10 : le type SUJET est un type de filtre accepté, sa valeur est conservée telle quelle. */
+    @Test
+    void abo10LeFiltreSujetEstUnTypeConnu() {
+        SubscriptionService.Validated valide = SubscriptionService.validate(new SubscriptionRequest("PERSONAL", null, alice,
+                List.of(new SubscriptionRequest.Filter("sujet", " python ")), "in_app", "daily", false));
+
+        assertEquals(List.of(new SubscriptionRequest.Filter("SUJET", "python")), valide.filters());
+    }
+
+    /** ABO-10-S2 : un sujet que le catalogue ne connaît pas est refusé, en nommant le filtre et le sujet. */
+    @Test
+    void abo10S2SujetInconnuRefuse() {
+        SujetsConnus catalogue = identifiant -> "python".equals(identifiant);
+
+        SubscriptionService.verifierSujets(List.of(new SubscriptionRequest.Filter("SUJET", "python"),
+                new SubscriptionRequest.Filter("TECHNOLOGY", "inexistant")), catalogue);
+        SubscriptionRejectedException refus = assertThrows(SubscriptionRejectedException.class,
+                () -> SubscriptionService.verifierSujets(List.of(new SubscriptionRequest.Filter("SUJET", "inexistant")),
+                        catalogue));
+
+        assertEquals("filters", refus.attribute());
+        assertEquals("sujet inconnu : inexistant", refus.getMessage());
+    }
 }

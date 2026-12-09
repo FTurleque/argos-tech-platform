@@ -94,6 +94,7 @@ function mentionsFacultativesAttendues(mentions) {
   if (mentions.resumeProduitParIA) attendues['mention:ia'] = ["produit par l'IA, à vérifier à la source"]
   if (mentions.validation) attendues['mention:validation'] = [mentions.validation]
   if (mentions.origines.length) attendues['mention:origine'] = [mentions.origines.join(' · ')]
+  if (mentions.sujets.length) attendues['mention:sujets'] = [mentions.sujets.join(' · ')]
   if (mentions.attribution) attendues['mention:attribution'] = [mentions.attribution]
   if (mentions.gardeFous.length) attendues['mention:garde-fou'] = [...mentions.gardeFous]
   return attendues
@@ -178,6 +179,33 @@ function verifierContenuExterne(page, id) {
   }
   assert.doesNotMatch(page, /href="javascript:/, `${id} : lien non http refusé`)
 }
+
+/** Échéance de produit retenue par deux sujets suivis (PRF-15, SUJ-10, SUJ-11), détail et motifs du serveur. */
+const ECHEANCE_RECUE = {
+  type: 'ECHEANCE_PRODUIT', id: 'e1', source: 'endoflife.date', identifiant: 'eclipse-temurin', titre: 'eclipse-temurin 17',
+  resume: 'Fin des mises à jour publiques.', gravite: null, date: '2027-09-30T00:00:00Z', dateEffet: '2027-09-30', lien: null,
+  profils: ['developpeur'], rubriques: [{ profil: 'developpeur', identifiant: 'fins-de-support', libelle: 'Fins de support' }],
+  gardeFous: [], mentionValidation: null, projets: [], abonnements: ['abo'],
+  motifs: [{ type: 'SUJET', id: 'openjdk', libelle: 'OpenJDK' }, { type: 'SUJET', id: 'java', libelle: 'Java' }],
+  echeance: { produit: 'eclipse-temurin', version: '17', nature: 'FIN_DE_SUPPORT' },
+}
+
+test('PRF-15, SUJ-10 : une échéance de produit nomme nature, produit, date et sujets dans les quatre mises en page', async () => {
+  const veille = veilleAffichee({ profilsActifs: ['developpeur'], items: [ECHEANCE_RECUE], page: 0, size: 50, total: 1 })
+  const pages = {}
+  for (const id of IDENTIFIANTS) pages[id] = await rendu.rendre(id, veille)
+  const reference = articles(pages.classique).map(faits)
+  verifierFaitsAttendus(veille.elements, reference)
+  assert.deepEqual(reference[0]['champ:type'], ['Fin de support'])
+  assert.deepEqual(reference[0]['champ:titre'], ['eclipse-temurin 17'])
+  assert.deepEqual(reference[0]['mention:source'], ['endoflife.date'])
+  assert.deepEqual(reference[0]['mention:date'], ['30 septembre 2027'])
+  assert.deepEqual(reference[0]['mention:sujets'], ['OpenJDK · Java'])
+  for (const id of IDENTIFIANTS) {
+    assert.deepEqual(articles(pages[id]).map(faits), reference, `${id} diffère de classique`)
+    assert.doesNotMatch(texte(pages[id]), /ECHEANCE_PRODUIT/, `${id} : le type brut n’est pas affiché`)
+  }
+})
 
 test('AFF-02 : la veille réelle de /me/veille, transposée, garde ses faits et ses mentions dans les quatre mises en page', async () => {
   const items = [FICHE_RECUE, AVIS_RECU]

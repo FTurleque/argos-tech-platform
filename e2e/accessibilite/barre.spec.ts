@@ -67,7 +67,7 @@ for (const { session, commande, role, textesMin } of SESSIONS) {
 /** Sous-menus de la barre d'un administrateur plateforme sur le portail web (banc, session ouverte) et leurs liens (AFF-10). */
 const SOUS_MENUS = [
   { nom: 'Actualités', liens: ['Toutes les actualités', 'Gérer mes sujets'] },
-  { nom: 'Suivre', liens: ['Abonnements', 'Recherche'] },
+  { nom: 'Suivre', liens: ['Découvrir', 'Abonnements', 'Recherche'] },
   { nom: 'Paramètres', liens: ['Profil', 'Mise en page', 'Intégrité', 'À propos'] },
 ] as const
 
@@ -104,6 +104,8 @@ test('barre, AFF-10-S3 : Entrée ouvre le sous-menu, Tab parcourt ses liens, Éc
   await expect(bouton).toHaveAttribute('aria-expanded', 'false')
   await page.keyboard.press('Enter')
   await expect(bouton).toHaveAttribute('aria-expanded', 'true')
+  await page.keyboard.press('Tab')
+  await expect(barre.getByRole('link', { name: 'Découvrir' })).toBeFocused()
   await page.keyboard.press('Tab')
   await expect(barre.getByRole('link', { name: 'Abonnements' })).toBeFocused()
   await page.keyboard.press('Tab')

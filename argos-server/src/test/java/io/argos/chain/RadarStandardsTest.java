@@ -25,12 +25,14 @@ import java.util.concurrent.CountDownLatch;
 import jakarta.inject.Inject;
 
 import org.awaitility.Awaitility;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.alerting.EnvoiAlertes;
 import io.argos.alerting.RappelsRadar;
 import io.argos.catalog.standard.ReferentielEspace;
+import io.argos.catalog.sujet.CataloguesDeTest;
 import io.argos.commun.ErreurBase;
 import io.argos.horloge.LectureHeure;
 import io.argos.impact.RadarProjets;
@@ -124,14 +126,23 @@ class RadarStandardsTest {
     private UUID compteLecteur;
     private UUID compteExterieur;
 
+    private Substitution sansSujets;
+
     @BeforeEach
     void preparer() {
+        // Ces scénarios portent sur le référentiel de l'espace : les produits des fiches de sujets n'y sont pas synchronisés.
+        sansSujets = Substitution.remplacer(radar, "sujets", CataloguesDeTest.vide());
         baseDeTest.reset();
         espace = Api.nouvelEspace("nina", "Radar de Nina");
         Api.ajouterMembre("nina", espace.toString(), "paul", "LECTEUR");
         compteAdmin = Api.compte("nina");
         compteLecteur = Api.compte("paul");
         compteExterieur = Api.compte("marc");
+    }
+
+    @AfterEach
+    void retablirLesSujets() {
+        sansSujets.close();
     }
 
     // ------------------------------------------------------------------ RAD-01

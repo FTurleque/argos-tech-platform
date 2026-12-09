@@ -45,12 +45,13 @@ La page s'ouvre par son menu ; elle n'exige pas de session.
 
 ## Contenu du guide
 
-[EXISTANT — `argos-ui/src/contenu/guide.ts`, `argos-ui/tests/vues/a-propos-desktop.spec.ts` ; changement [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md), archivé le 2026-12-08, qui porte AFF-10, PRF-20 et PRF-21] Le guide compte 11 rubriques, dans l'ordre de la barre de navigation (AFF-10). Chacune indique le sous-menu qui la contient et, pour une entrée réservée, qu'elle l'est.
+[EXISTANT — `argos-ui/src/contenu/guide.ts`, `argos-ui/tests/vues/a-propos-desktop.spec.ts` ; changement [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md), archivé le 2026-12-08, qui porte AFF-10, PRF-20 et PRF-21] Le guide compte 12 rubriques, dans l'ordre de la barre de navigation (AFF-10). Chacune indique le sous-menu qui la contient et, pour une entrée réservée, qu'elle l'est.
 
 | Rubrique | Position dans la navigation | Réserve |
 |---|---|---|
 | Ma veille | premier niveau | aucune |
 | Actualités | premier niveau, avec son sous-menu (« Toutes les actualités », thèmes non vides, « Gérer mes sujets ») | aucune |
+| Découvrir | sous-menu « Suivre » | aucune |
 | Abonnements | sous-menu « Suivre » | aucune |
 | Recherche | sous-menu « Suivre » | aucune |
 | Inventaire | premier niveau | aucune |
@@ -61,7 +62,7 @@ La page s'ouvre par son menu ; elle n'exige pas de session.
 | Intégrité | sous-menu « Paramètres » | administrateur de la plateforme seulement |
 | À propos | sous-menu « Paramètres » | aucune |
 
-L'introduction du guide décrit l'ouverture des menus « Actualités » et « Suivre » et de l'icône des paramètres (un clic ou Entrée), leur fermeture par Échap et le souligné du menu qui contient la page affichée. La rubrique « Ma veille » décrit ce qui peut demander une action (avis de sécurité, nouvelles versions, correctifs, fins de support, fiches réglementaires) ; la rubrique « Actualités » décrit ce qui informe (articles des sources web, puis sorties, parutions musicales et baromètres de l'emploi quand ils existent) et la règle qu'un élément paraît dans l'une ou l'autre page, jamais dans les deux (PRF-21). Elle donne l'exemple d'un avis ou d'une fin de support qui reste dans « Ma veille », l'article qui en parle étant dans « Actualités ». Le test `a-propos-desktop.spec.ts` vérifie les 11 rubriques et leurs adresses contre la navigation affichée ; il ne contrôle ni l'introduction ni le texte de la répartition, et son exécution n'est pas consignée dans cette fiche. « Suivre » n'a pas de rubrique propre : « Découvrir » n'existe pas encore.
+L'introduction du guide décrit l'ouverture des menus « Actualités » et « Suivre » et de l'icône des paramètres (un clic ou Entrée), leur fermeture par Échap et le souligné du menu qui contient la page affichée. La rubrique « Ma veille » décrit ce qui peut demander une action (avis de sécurité, nouvelles versions, correctifs, fins de support, fiches réglementaires) ; la rubrique « Actualités » décrit ce qui informe (articles des sources web, puis sorties, parutions musicales et baromètres de l'emploi quand ils existent) et la règle qu'un élément paraît dans l'une ou l'autre page, jamais dans les deux (PRF-21). Elle donne l'exemple d'un avis ou d'une fin de support qui reste dans « Ma veille », l'article qui en parle étant dans « Actualités ». Le test `a-propos-desktop.spec.ts` vérifie les 12 rubriques et leurs adresses contre la navigation affichée ; il ne contrôle ni l'introduction ni le texte de la répartition, et son exécution n'est pas consignée dans cette fiche. « Suivre » n'a pas de rubrique propre : ses trois entrées, Découvrir (`#/decouvrir`, changement `suivre-des-sujets`), Abonnements et Recherche, ont chacune la leur.
 
 ## Droits d'accès et restrictions
 

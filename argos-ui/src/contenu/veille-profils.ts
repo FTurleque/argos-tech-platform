@@ -7,6 +7,7 @@
 // sans en retirer ni en ajouter.
 import type {
   Abonnement,
+  EcheanceProduitVeille,
   ElementVeilleProfils,
   FaitsElementVeille,
   FiltreAbonnement,
@@ -44,6 +45,7 @@ const TYPES_FILTRE: Readonly<Record<string, string>> = {
   DOMAIN: 'domaine',
   SOURCE: 'source',
   PROJECT: 'projet',
+  SUJET: 'sujet',
   SEVERITY: 'gravité minimale',
 }
 
@@ -110,6 +112,19 @@ export function libelleAbonnement(abonnement: Abonnement | undefined): string {
   return `Abonnement personnel (${libelleCriteres(abonnement.filters)})`
 }
 
+const MOTIF_SUJET = 'SUJET'
+
+/**
+ * Sujets suivis pour lesquels le serveur restitue l'élément (motifs de type `SUJET`, SUJ-10), par le libellé de leur
+ * fiche (leur identifiant à défaut), dans l'ordre reçu. Les motifs de type `ABONNEMENT` ne s'y ajoutent pas : l'origine
+ * nomme déjà les abonnements personnels qui ont retenu l'élément, par leurs critères.
+ */
+export function sujetsElement(element: ElementVeilleProfils): string[] {
+  return (element.motifs ?? [])
+    .filter((motif) => motif.type === MOTIF_SUJET)
+    .map((motif) => motif.libelle?.trim() || motif.id)
+}
+
 /**
  * Origine d'un élément, telle que le serveur la restitue : les profils actifs dont il relève, puis les
  * abonnements PERSONAL qui l'ont retenu. Un abonnement inconnu de la liste fournie est nommé sans critère.
@@ -129,6 +144,27 @@ export function originesElement(
 const TYPES_ELEMENT: Readonly<Record<string, string>> = {
   AVIS_SECURITE: 'Avis de sécurité',
   FICHE_REGLEMENTAIRE: 'Fiche réglementaire',
+  ECHEANCE_PRODUIT: 'Échéance de produit',
+}
+
+/** Nature d'une échéance de produit (PRF-15) : sortie d'une version, correctif ou fin de support. */
+const NATURES_ECHEANCE: Readonly<Record<string, string>> = {
+  SORTIE: 'Sortie',
+  CORRECTIF: 'Correctif',
+  FIN_DE_SUPPORT: 'Fin de support',
+}
+
+/** Libellé de la nature d'une échéance de produit ; undefined si le serveur n'en donne pas ou si elle est inconnue. */
+export function libelleNatureEcheance(nature: string | null | undefined): string | undefined {
+  return nature ? entree(NATURES_ECHEANCE, nature) : undefined
+}
+
+/** Titre d'une échéance : produit puis version, d'après le détail du serveur ; null sans produit. */
+export function titreEcheance(echeance: EcheanceProduitVeille | null | undefined): string | null {
+  const produit = echeance?.produit?.trim()
+  if (!produit) return null
+  const version = echeance?.version?.trim()
+  return version ? `${produit} ${version}` : produit
 }
 
 /** Libellé du type d'un élément ; un type inconnu est affiché tel quel. */

@@ -758,6 +758,20 @@
         },
         "type" : "object"
       },
+      "EcheanceProduitVeille" : {
+        "properties" : {
+          "nature" : {
+            "type" : "string"
+          },
+          "produit" : {
+            "type" : "string"
+          },
+          "version" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "EcheanceRadar" : {
         "properties" : {
           "cle" : {
@@ -872,6 +886,11 @@
           "dateEffet" : {
             "$ref" : "#/components/schemas/LocalDate"
           },
+          "echeance" : {
+            "$ref" : "#/components/schemas/EcheanceProduitVeille",
+            "description" : "Produit, branche et nature d'une échéance du calendrier des sorties (type ECHEANCE_PRODUIT, PRF-15) ; absent pour les autres éléments.",
+            "type" : "object"
+          },
           "faits" : {
             "$ref" : "#/components/schemas/FaitsElementVeille"
           },
@@ -903,6 +922,13 @@
           },
           "mentionValidation" : {
             "type" : "string"
+          },
+          "motifs" : {
+            "description" : "Sujets suivis et abonnements pour lesquels l'élément est restitué, une seule fois chacun (SUJ-10) ; vide si l'élément ne vient que des profils actifs. Le champ abonnements est conservé pour les clients installés.",
+            "items" : {
+              "$ref" : "#/components/schemas/MotifVeille"
+            },
+            "type" : "array"
           },
           "profils" : {
             "items" : {
@@ -1047,6 +1073,10 @@
           }
         },
         "type" : "object"
+      },
+      "EtatSuivi" : {
+        "enum" : [ "SUIVI", "INCLUS", "NON_SUIVI" ],
+        "type" : "string"
       },
       "EvenementHistorique" : {
         "properties" : {
@@ -1660,6 +1690,21 @@
         },
         "type" : "object"
       },
+      "MotifVeille" : {
+        "description" : "Sujet ou abonnement pour lequel un élément est restitué (SUJ-10)",
+        "properties" : {
+          "id" : {
+            "type" : "string"
+          },
+          "libelle" : {
+            "type" : "string"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/TypeMotifVeille"
+          }
+        },
+        "type" : "object"
+      },
       "NouveauProjet" : {
         "properties" : {
           "depot" : {
@@ -2033,6 +2078,29 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/Suggestion"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageSujetVue" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/SujetVue"
             },
             "type" : "array"
           },
@@ -3030,6 +3098,12 @@
           },
           "state" : {
             "type" : "string"
+          },
+          "sujetsRetires" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
           }
         },
         "type" : "object"
@@ -3095,6 +3169,40 @@
               "type" : "string"
             },
             "type" : "array"
+          }
+        },
+        "type" : "object"
+      },
+      "SujetVue" : {
+        "description" : "Sujet du catalogue avec l'état de suivi de l'appelant et ses indicateurs",
+        "properties" : {
+          "categorie" : {
+            "type" : "string"
+          },
+          "comptes" : {
+            "description" : "Nombre de comptes qui suivent le sujet ; absent sous le seuil de 5 (SUJ-06)",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "description" : {
+            "type" : "string"
+          },
+          "elements30j" : {
+            "description" : "Éléments rapprochés sur les 30 derniers jours ; absent avant le premier recalcul",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "etatSuivi" : {
+            "$ref" : "#/components/schemas/EtatSuivi"
+          },
+          "icone" : {
+            "type" : "string"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "libelle" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -3240,6 +3348,10 @@
         },
         "type" : "object"
       },
+      "TypeMotifVeille" : {
+        "enum" : [ "SUJET", "ABONNEMENT" ],
+        "type" : "string"
+      },
       "TypeRegle" : {
         "enum" : [ "NATURE", "MINISTERE", "NOR", "CODE", "MOT_CLE" ],
         "type" : "string"
@@ -3262,6 +3374,13 @@
       },
       "VeilleProfils" : {
         "properties" : {
+          "calendrier" : {
+            "description" : "État de fraîcheur du calendrier des produits des sujets suivis (PRF-15-S3) : un produit dont la dernière synchronisation a échoué est EN_ERREUR et garde ses échéances connues, un produit jamais synchronisé est JAMAIS_SYNCHRONISE sans échéance ; vide sans sujet suivi qui désigne un produit.",
+            "items" : {
+              "$ref" : "#/components/schemas/EtatProduit"
+            },
+            "type" : "array"
+          },
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/ElementVeilleProfils"
@@ -3427,6 +3546,13 @@
           },
           "modifiedAt" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "motifs" : {
+            "description" : "Sujets suivis et abonnements pour lesquels le signal est restitué, une seule fois chacun (SUJ-10)",
+            "items" : {
+              "$ref" : "#/components/schemas/MotifVeille"
+            },
+            "type" : "array"
           },
           "severity" : {
             "type" : "string"
@@ -7411,6 +7537,198 @@
         "tags" : [ "Veille" ]
       }
     },
+    "/api/v1/sujets" : {
+      "get" : {
+        "parameters" : [ {
+          "description" : "Catégorie du catalogue, par exemple developpement",
+          "in" : "query",
+          "name" : "categorie",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Numéro de page, à partir de 0 ; une valeur négative vaut 0 ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Texte cherché dans le libellé, la description et les mots-clés (sans casse ni accent), au plus 100 caractères",
+          "in" : "query",
+          "name" : "q",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "true : seulement les sujets que l'appelant suit ou que son équipe inclut",
+          "in" : "query",
+          "name" : "suivis",
+          "schema" : {
+            "type" : "boolean"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageSujetVue"
+                }
+              }
+            },
+            "description" : "Page du catalogue au format commun des listes"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Paramètre invalide (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Catalogue des sujets suivables, avec l'état de suivi de l'appelant (SUIVI, INCLUS, NON_SUIVI) et les indicateurs de chaque sujet, trié par libellé puis identifiant",
+        "tags" : [ "Sujets" ]
+      }
+    },
+    "/api/v1/sujets/{id}/suivi" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Suivi supprimé, ou aucun suivi"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "404" : {
+            "description" : "Sujet inconnu du catalogue"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Ne plus suivre le sujet : supprime l'abonnement personnel au sujet, sans désactiver le profil",
+        "tags" : [ "Sujets" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SujetVue"
+                }
+              }
+            },
+            "description" : "Sujet déjà suivi ; corps : le sujet"
+          },
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SujetVue"
+                }
+              }
+            },
+            "description" : "Suivi créé ; corps : le sujet"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "404" : {
+            "description" : "Sujet inconnu du catalogue"
+          },
+          "409" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Sujet inclus par un abonnement d'équipe (SUJET_INCLUS)"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Suit le sujet : abonnement personnel dont l'unique filtre est le sujet, profil du sujet activé",
+        "tags" : [ "Sujets" ]
+      }
+    },
     "/api/v1/system/info" : {
       "get" : {
         "responses" : {
@@ -7926,6 +8244,8 @@
     "name" : "Recherche"
   }, {
     "name" : "Signaux de sécurité"
+  }, {
+    "name" : "Sujets"
   }, {
     "name" : "Système"
   }, {

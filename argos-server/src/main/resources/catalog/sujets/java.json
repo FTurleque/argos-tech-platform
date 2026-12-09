@@ -1,0 +1,23 @@
+{
+  "formatFiche": 1,
+  "identifiant": "java",
+  "libelle": "Java",
+  "description": "Évolution du langage et de la JVM à travers les propositions JEP.",
+  "categorie": "developpement",
+  "profil": "developpeur",
+  "icone": "langage",
+  "motsCles": [
+    "jvm",
+    "jep",
+    "jdk",
+    "langage"
+  ],
+  "criteres": {
+    "technologies": [
+      "java"
+    ],
+    "paquets": [],
+    "sources": [],
+    "produitsCalendrier": []
+  }
+}

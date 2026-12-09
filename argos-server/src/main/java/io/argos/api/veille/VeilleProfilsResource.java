@@ -23,6 +23,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.argos.api.Erreur;
 import io.argos.api.DemandePage;
+import io.argos.api.MotifVeille;
 import io.argos.api.preference.ResolutionPreferences;
 import io.argos.api.security.Access;
 import io.argos.commun.Page;
@@ -33,6 +34,7 @@ import io.argos.commun.securite.Caller;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.impact.MatchRules;
+import io.argos.releaseradar.CyclesDeVie;
 import io.argos.workspace.preference.PreferencesService;
 import io.quarkus.security.Authenticated;
 
@@ -55,6 +57,11 @@ import io.quarkus.security.Authenticated;
  * union, dans la limite de ses droits (décision Q-3 de {@code profils-veille}, ABO-04) : un même avis est restitué
  * une fois, avec ses rubriques de profil et les abonnements qui l'ont retenu ; un avis que seul un abonnement
  * retient n'a pas de rubrique. Les projets concernés restent limités aux espaces de l'appelant.
+ *
+ * <p>Les sorties, correctifs et fins de support des produits des sujets suivis (abonnements personnels et d'équipe actifs)
+ * s'ajoutent à cette union, dans les rubriques {@code versions} et {@code fins-de-support} du profil {@code developpeur}
+ * ({@link EcheancesDesSujets}, PRF-15) : chaque échéance nomme son produit et n'est rattachée qu'aux sujets dont la fiche
+ * le contient.
  *
  * <p>La veille est restituée par pages au format commun des listes (PRF-09, ADR-0040), triée ({@link #ORDRE}).
  * {@code total} est le nombre exact d'éléments de l'union et chaque élément est atteignable par pagination, sans
@@ -82,6 +89,15 @@ public class VeilleProfilsResource {
     /** Rubrique d'un profil actif et nombre d'éléments de toute la veille qui en relèvent. */
     @Schema(name = "RubriqueDeSommaire")
     public record RubriqueComptee(String profil, String identifiant, String libelle, long nombre) {
+    }
+
+    /**
+     * Échéance d'un produit du calendrier des sorties que retient un sujet suivi (PRF-15) : {@code nature} vaut
+     * {@code SORTIE}, {@code CORRECTIF} ou {@code FIN_DE_SUPPORT}. {@code version} vient de la source externe : donnée non
+     * fiable, à rendre comme texte.
+     */
+    @Schema(name = "EcheanceProduitVeille")
+    public record EcheanceVue(String produit, String version, String nature) {
     }
 
     @Schema(name = "ProjetConcerne")
@@ -137,12 +153,17 @@ public class VeilleProfilsResource {
             @Schema(description = "Abonnements PERSONAL de l'appelant qui ont retenu l'élément (décision Q-3) ; vide"
                     + " si l'élément ne vient que de ses profils actifs. Un élément sans profil vient seulement de"
                     + " ces abonnements.") List<UUID> abonnements,
+            @Schema(description = "Sujets suivis et abonnements pour lesquels l'élément est restitué, une seule fois"
+                    + " chacun (SUJ-10) ; vide si l'élément ne vient que des profils actifs. Le champ abonnements est"
+                    + " conservé pour les clients installés.") List<MotifVeille> motifs,
             @Schema(description = "Mention « produit par l'IA » quand le résumé vient du modèle (ADR-0023) ; absente"
                     + " sinon.") String mentionIa,
             @Schema(description = "Mention de la source, de sa licence et de la date de dernière mise à jour des"
                     + " données, quand la source l'exige (Licence Ouverte des textes officiels) ; absente sinon.")
             String mentionSource,
-            FaitsVue faits) {
+            FaitsVue faits,
+            @Schema(description = "Produit, branche et nature d'une échéance du calendrier des sorties (type"
+                    + " ECHEANCE_PRODUIT, PRF-15) ; absent pour les autres éléments.") EcheanceVue echeance) {
     }
 
     /**
@@ -154,11 +175,15 @@ public class VeilleProfilsResource {
             @Schema(description = "Chaque rubrique des profils actifs avec le nombre d'éléments de toute la veille qui en"
                     + " relèvent, quelle que soit la page ; un élément que seuls des abonnements retiennent ne relève"
                     + " d'aucune.")
-            List<RubriqueComptee> sommaire) {
+            List<RubriqueComptee> sommaire,
+            @Schema(description = "État de fraîcheur du calendrier des produits des sujets suivis (PRF-15-S3) : un produit"
+                    + " dont la dernière synchronisation a échoué est EN_ERREUR et garde ses échéances connues, un produit"
+                    + " jamais synchronisé est JAMAIS_SYNCHRONISE sans échéance ; vide sans sujet suivi qui désigne un produit.")
+            List<CyclesDeVie.EtatProduit> calendrier) {
 
         Veille(CompositionVeille.Composee composee, List<String> profilsActifs) {
             this(composee.page().items(), composee.page().page(), composee.page().size(), composee.page().total(),
-                    profilsActifs, composee.sommaire());
+                    profilsActifs, composee.sommaire(), composee.calendrier());
         }
     }
 

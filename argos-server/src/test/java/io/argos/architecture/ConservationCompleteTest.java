@@ -56,7 +56,8 @@ class ConservationCompleteTest {
     /**
      * Données de référence, de configuration ou de travail : leur taille ne croît pas avec l'historique seul. Les files
      * {@code enrichissement_attente} et {@code correlation_attente} tiennent au plus une ligne par signal, supprimée avec
-     * lui.
+     * lui. {@code sujet_statistique} tient une ligne par sujet publié, remplacée à chaque recalcul quotidien : un agrégat
+     * dont la taille est celle du catalogue.
      */
     static final Set<String> DONNEES_DE_REFERENCE = Set.of("flyway_schema_history", "compte", "espace", "appartenance",
             "invitation", "source", "sync_cursor", "signal", "signal_alias", "signal_package", "enrichment",
@@ -65,7 +66,8 @@ class ConservationCompleteTest {
             "workspace_preference_utilisateur", "workspace_vue", "source_web", "standard_technologie",
             "standard_suggestion", "radar_parametres", "cycle_vie_produit", "cycle_vie", "dette_version", "ia_prompt",
             "activite_collecte", "suivi_profil", "suivi_rappels", "source_profil", "domaine_metier", "expert_domaine",
-            "regle_dictionnaire", "reg_parametres", "texte_officiel", "reg_source", "fiche_reglementaire", "fiche_domaine");
+            "regle_dictionnaire", "reg_parametres", "texte_officiel", "reg_source", "fiche_reglementaire", "fiche_domaine",
+            "sujet_statistique");
 
     @Inject
     TestDb baseDeTest;

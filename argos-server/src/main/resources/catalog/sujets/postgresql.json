@@ -1,0 +1,25 @@
+{
+  "formatFiche": 1,
+  "identifiant": "postgresql",
+  "libelle": "PostgreSQL",
+  "description": "Versions mineures, correctifs et nouvelles versions majeures.",
+  "categorie": "developpement",
+  "profil": "developpeur",
+  "icone": "base-de-donnees",
+  "motsCles": [
+    "postgres",
+    "sql",
+    "base de données",
+    "pg"
+  ],
+  "criteres": {
+    "technologies": [
+      "postgresql"
+    ],
+    "paquets": [],
+    "sources": [],
+    "produitsCalendrier": [
+      "postgresql"
+    ]
+  }
+}

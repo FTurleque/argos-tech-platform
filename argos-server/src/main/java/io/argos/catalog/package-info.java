@@ -3,6 +3,7 @@
  *
  * <p>Technologies, versions, standards internes (radar), domaines métier et modules produits ;
  * catalogue des profils de veille ({@code profil}) et des mises en page ({@code miseenpage}) ;
+ * catalogue des sujets suivables, fiches versionnées et règles de sélection ({@code sujet}) ;
  * domaines métier, dictionnaire et experts de chaque espace ({@code dictionnaire}).
  *
  * <p>Dépendances autorisées : {@code workspace} (rôle d'un compte dans un espace,

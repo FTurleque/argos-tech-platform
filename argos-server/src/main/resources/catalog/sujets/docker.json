@@ -1,0 +1,25 @@
+{
+  "formatFiche": 1,
+  "identifiant": "docker",
+  "libelle": "Docker",
+  "description": "Changements du moteur et compatibilité des déploiements.",
+  "categorie": "developpement",
+  "profil": "developpeur",
+  "icone": "outil",
+  "motsCles": [
+    "conteneur",
+    "container",
+    "moteur",
+    "engine"
+  ],
+  "criteres": {
+    "technologies": [
+      "docker"
+    ],
+    "paquets": [],
+    "sources": [],
+    "produitsCalendrier": [
+      "docker-engine"
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "formatFiche": 1,
+  "identifiant": "node-js",
+  "libelle": "Node.js",
+  "description": "Passages en LTS et calendrier de maintenance.",
+  "categorie": "developpement",
+  "profil": "developpeur",
+  "icone": "langage",
+  "motsCles": [
+    "nodejs",
+    "npm",
+    "javascript",
+    "lts"
+  ],
+  "criteres": {
+    "technologies": [
+      "node"
+    ],
+    "paquets": [],
+    "sources": [],
+    "produitsCalendrier": [
+      "nodejs"
+    ]
+  }
+}

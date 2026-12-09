@@ -24,7 +24,8 @@ import io.argos.commun.Jdbc;
 /**
  * Calendrier des sorties issu de la copie locale d'endoflife.date ({@link CyclesDeVie}). Une
  * technologie (clé PURL) est reliée à un produit endoflife.date par le référentiel des espaces
- * demandés, et seulement par eux.
+ * demandés, et seulement par eux ; un produit désigné directement (fiche de sujet) se lit sans référentiel
+ * ({@link #echeancesProduits}).
  *
  * <p>Échéances produites pour chaque cycle : {@code SORTIE} (date de sortie de la branche),
  * {@code CORRECTIF} (date de la dernière version publiée) et {@code FIN_DE_SUPPORT}. Une version
@@ -55,17 +56,28 @@ public class CalendrierEndoflife implements CalendrierSorties {
         produitsParCle.forEach((cle, produits) -> {
             for (String produit : produits) {
                 for (LigneCycle ligne : cycles.getOrDefault(produit, List.of())) {
-                    ajouter(echeances, cle, ligne.cycle(), Nature.SORTIE, ligne.sortie(), null, depuis, jusqua);
-                    if (ligne.derniereVersion() != null) {
-                        ajouter(echeances, cle, ligne.derniereVersion(), Nature.CORRECTIF, ligne.derniereVersionLe(),
-                                "Dernière version de la branche " + ligne.cycle(), depuis, jusqua);
-                    }
-                    ajouter(echeances, cle, ligne.cycle(), Nature.FIN_DE_SUPPORT, ligne.finSupport(), null, depuis, jusqua);
+                    echeancesDuCycle(ligne, depuis, jusqua).forEach(echeance -> echeances.add(
+                            new Echeance(cle, echeance.version(), echeance.nature(), echeance.date(), SOURCE, echeance.note())));
                 }
             }
         });
         return echeances.stream().sorted(Comparator.comparing(Echeance::date).thenComparing(Echeance::cle)
                 .thenComparing(Echeance::version)).toList();
+    }
+
+    @Override
+    public List<EcheanceProduit> echeancesProduits(Collection<String> produits, LocalDate depuis, LocalDate jusqua) {
+        Set<String> demandes = new LinkedHashSet<>(produits);
+        Set<EcheanceProduit> echeances = new LinkedHashSet<>();
+        Map<String, List<LigneCycle>> cycles = cycles(demandes);
+        for (String produit : demandes) {
+            for (LigneCycle ligne : cycles.getOrDefault(produit, List.of())) {
+                echeancesDuCycle(ligne, depuis, jusqua).forEach(echeance -> echeances.add(new EcheanceProduit(produit,
+                        echeance.version(), echeance.nature(), echeance.date(), SOURCE, echeance.note())));
+            }
+        }
+        return echeances.stream().sorted(Comparator.comparing(EcheanceProduit::date).thenComparing(EcheanceProduit::produit)
+                .thenComparing(EcheanceProduit::version).thenComparing(EcheanceProduit::nature)).toList();
     }
 
     @Override
@@ -116,10 +128,25 @@ public class CalendrierEndoflife implements CalendrierSorties {
         return versionNettoyee.equals(cycle) || versionNettoyee.startsWith(cycle + ".") || versionNettoyee.startsWith(cycle + "-");
     }
 
-    private static void ajouter(Set<Echeance> echeances, String cle, String version, Nature nature, LocalDate date,
-            String note, LocalDate depuis, LocalDate jusqua) {
-        if (date != null && !date.isBefore(depuis) && !date.isAfter(jusqua)) {
-            echeances.add(new Echeance(cle, version, nature, date, SOURCE, note));
+    /** Échéance d'un cycle, avant rattachement à une clé ou à un produit. */
+    private record EcheanceCycle(String version, Nature nature, LocalDate date, String note) {
+    }
+
+    /** Sortie, dernier correctif et fin de support d'un cycle, bornés à la fenêtre {@code depuis} à {@code jusqua}. */
+    private static List<EcheanceCycle> echeancesDuCycle(LigneCycle ligne, LocalDate depuis, LocalDate jusqua) {
+        List<EcheanceCycle> echeances = new ArrayList<>();
+        ajouter(echeances, new EcheanceCycle(ligne.cycle(), Nature.SORTIE, ligne.sortie(), null), depuis, jusqua);
+        if (ligne.derniereVersion() != null) {
+            ajouter(echeances, new EcheanceCycle(ligne.derniereVersion(), Nature.CORRECTIF, ligne.derniereVersionLe(),
+                    "Dernière version de la branche " + ligne.cycle()), depuis, jusqua);
+        }
+        ajouter(echeances, new EcheanceCycle(ligne.cycle(), Nature.FIN_DE_SUPPORT, ligne.finSupport(), null), depuis, jusqua);
+        return echeances;
+    }
+
+    private static void ajouter(List<EcheanceCycle> echeances, EcheanceCycle echeance, LocalDate depuis, LocalDate jusqua) {
+        if (echeance.date() != null && !echeance.date().isBefore(depuis) && !echeance.date().isAfter(jusqua)) {
+            echeances.add(echeance);
         }
     }
 

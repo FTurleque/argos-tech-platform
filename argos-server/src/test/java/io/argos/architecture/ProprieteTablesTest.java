@@ -43,7 +43,7 @@ class ProprieteTablesTest {
                     "workspace_vue", "compte_nom_public", "appartenance_public", "compte_courriel_public",
                     "espace_nom_public")),
             Map.entry("catalog", Set.of("domaine_metier", "expert_domaine", "regle_dictionnaire", "standard_historique",
-                    "standard_suggestion", "standard_technologie")),
+                    "standard_suggestion", "standard_technologie", "sujet_statistique")),
             Map.entry("inventory", Set.of("component", "component_occurrence", "inventory", "inventory_import_failure",
                     "project", "project_repository", "repository_inventory", "projet_public", "composant_public")),
             Map.entry("signal", Set.of("actualite", "actualite_source", "opportunite", "signal", "signal_alias",

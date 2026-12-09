@@ -15,6 +15,7 @@ import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
 import io.argos.catalog.standard.ReferentielStandardsEnBase;
+import io.argos.catalog.sujet.CataloguesDeTest;
 import io.argos.releaseradar.CyclesDeVie;
 
 /**
@@ -32,6 +33,7 @@ class RadarProjetsEnErreurTest {
         List<UUID> espacesTraites = new ArrayList<>();
         UUID espace = UUID.randomUUID();
         RadarProjets radar = new RadarProjets();
+        radar.sujets = CataloguesDeTest.vide();
         radar.referentiel = referentiel(List.of(espace), espacesTraites, null, imprevue);
         radar.cycles = new CyclesDeVie() {
             @Override
@@ -42,6 +44,32 @@ class RadarProjetsEnErreurTest {
 
         assertSame(imprevue, assertThrows(IllegalArgumentException.class, () -> radar.actualiser(JOUR, MAINTENANT)));
         assertEquals(List.of(espace), espacesTraites, "les dettes sont calculées sur le calendrier déjà connu");
+    }
+
+    /**
+     * PRF-15-S3 : la synchronisation quotidienne porte sur les produits des référentiels d'espaces et sur ceux des
+     * fiches de sujets, sans doublon.
+     */
+    @Test
+    void synchroniseLesProduitsDesReferentielsEtDesFichesDesSujets() {
+        List<String> synchronises = new ArrayList<>();
+        RadarProjets radar = new RadarProjets();
+        radar.referentiel = referentiel(List.of(), new ArrayList<>(), null, null);
+        radar.sujets = CataloguesDeTest.avec(
+                CataloguesDeTest.fiche("sujet-a", CataloguesDeTest.criteres(null, null, null, List.of("biblio", "produit-a")),
+                        null),
+                CataloguesDeTest.fiche("sujet-b", CataloguesDeTest.criteres(null, null, null, List.of("produit-b")), null));
+        radar.cycles = new CyclesDeVie() {
+            @Override
+            public Map<String, String> synchroniser(Collection<String> produits, Instant maintenant) {
+                synchronises.addAll(produits);
+                return Map.of();
+            }
+        };
+
+        radar.actualiser(JOUR, MAINTENANT);
+
+        assertEquals(List.of("biblio", "produit-a", "produit-b"), synchronises);
     }
 
     @Test

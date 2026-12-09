@@ -54,6 +54,11 @@ export interface MentionsElement {
    * (décision Q-3), sous forme de libellés prêts à afficher ; vide pour un jeu d'exemple sans origine.
    */
   readonly origines: readonly string[]
+  /**
+   * Sujets suivis pour lesquels l'élément est restitué (SUJ-10), par le libellé de leur fiche ; un élément retenu par
+   * deux sujets les porte tous les deux. Vide si aucun sujet ne l'a retenu.
+   */
+  readonly sujets: readonly string[]
 }
 
 /** Rubrique d'un profil actif (PRF-02). */
@@ -129,5 +134,31 @@ export interface ProprietesMiseEnPage {
    * Niveau du titre principal de la mise en page (1 à 5) ; les titres des éléments sont au niveau
    * suivant. Permet d'insérer la mise en page dans un écran qui a déjà ses propres titres.
    */
+  readonly niveauTitre?: number
+}
+
+/** État de suivi d'un sujet pour l'utilisateur : suivi par lui, inclus par l'abonnement de son équipe, ou non suivi. */
+export type CodeEtatSujet = 'NON_SUIVI' | 'SUIVI' | 'INCLUS'
+
+/** Sujet du catalogue prêt à afficher en vignette (SUJ-02) : même modèle pour toutes les mises en page. */
+export interface VignetteSujet {
+  readonly identifiant: string
+  readonly libelle: string
+  readonly description: string
+  /** Nom de l'icône du jeu embarqué (`icones-sujets.ts`). */
+  readonly icone: string
+  readonly etat: Libelle<CodeEtatSujet>
+  /** Phrase qui complète l'état (« Votre équipe suit ce sujet. » pour un sujet inclus), ou null. */
+  readonly precision: string | null
+  /** Éléments rapprochés sur les 30 derniers jours. */
+  readonly activite: string
+  /** Nombre de personnes qui suivent le sujet, ou null quand le serveur ne le restitue pas (SUJ-06). */
+  readonly suiveurs: string | null
+}
+
+/** Propriétés communes aux listes de vignettes des quatre mises en page ; le bouton est celui du créneau `action`. */
+export interface ProprietesListeSujets {
+  readonly sujets: readonly VignetteSujet[]
+  /** Niveau des titres des vignettes (1 à 6) ; 2 par défaut, sous le titre de la page. */
   readonly niveauTitre?: number
 }

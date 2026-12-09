@@ -74,8 +74,8 @@ describe('AProposView, client desktop', () => {
     const sousMenusAttendus = entrees.map((entree) => (entree.sousMenu === null ? null : `Menu « ${entree.sousMenu} »`))
 
     expect(entrees.map((entree) => entree.menu)).toEqual([
-      'Ma veille', 'Actualités', 'Abonnements', 'Recherche', 'Inventaire', 'Alertes', 'Profil', 'Mise en page', 'Poste',
-      'Intégrité', 'À propos',
+      'Ma veille', 'Actualités', 'Découvrir', 'Abonnements', 'Recherche', 'Inventaire', 'Alertes', 'Profil', 'Mise en page',
+      'Poste', 'Intégrité', 'À propos',
     ])
     expect(textes(wrapper, '[data-rubrique-guide] h3')).toEqual(entrees.map((entree) => entree.menu))
     // Chaque rubrique dit le sous-menu qui contient sa page.
@@ -93,7 +93,7 @@ describe('AProposView, client desktop', () => {
     const { wrapper } = await monter('/a-propos')
 
     const rubriques = wrapper.findAll('[data-rubrique-guide]')
-    expect(rubriques).toHaveLength(11)
+    expect(rubriques).toHaveLength(12)
     for (const rubrique of rubriques) expect(rubrique.findAll('p').length).toBeGreaterThan(0)
     expect(wrapper.find('[data-guide] [src], [data-guide] a[href^="http"]').exists()).toBe(false)
     expect(appels.map((appel) => appel.chemin)).toEqual(['/api/v1/system/info'])

@@ -45,10 +45,11 @@ class CouvertureRlsTest {
     /**
      * Données de référence partagées par tous les espaces, lisibles par tout compte : avis publics,
      * calendrier des cycles de vie, textes officiels publiés, opportunités publiques. Aucune ne porte
-     * d'espace ni de compte.
+     * d'espace ni de compte ; {@code sujet_statistique} agrège par sujet, avec un nombre de comptes plafonné par la base
+     * (seuil de 5), sans identifier aucun compte.
      */
     static final Set<String> REFERENCE_GLOBALE = Set.of(
-            "signal", "cycle_vie_produit", "cycle_vie", "texte_officiel", "opportunite");
+            "signal", "cycle_vie_produit", "cycle_vie", "texte_officiel", "opportunite", "sujet_statistique");
 
     /**
      * Colonnes qui rattachent une ligne à un espace ou à un compte ; toute clé étrangère vers

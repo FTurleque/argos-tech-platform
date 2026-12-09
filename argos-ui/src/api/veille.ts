@@ -31,6 +31,24 @@ export interface ProjetConcerne {
   niveau: string | null
 }
 
+/** Motif d'un élément : sujet suivi ou abonnement pour lequel il est restitué (schéma `MotifVeille`, SUJ-10). */
+export interface MotifVeille {
+  /** `SUJET` ou `ABONNEMENT` (schéma `TypeMotifVeille`) ; une autre valeur reste affichable. */
+  type: string
+  /** Identifiant du sujet, ou de l'abonnement. */
+  id: string
+  /** Libellé de la fiche d'un sujet ; pour un abonnement, ses filtres sous forme de texte (`TECHNOLOGY=rust`). */
+  libelle: string
+}
+
+/** Produit, version et nature d'une échéance du calendrier des sorties (schéma `EcheanceProduitVeille`, PRF-15). */
+export interface EcheanceProduitVeille {
+  produit: string
+  version: string
+  /** `SORTIE`, `CORRECTIF` ou `FIN_DE_SUPPORT` ; une autre valeur reste affichable. */
+  nature: string
+}
+
 /**
  * Élément de la veille, restitué une seule fois (schéma `ElementVeilleProfils`). Titre, résumé et lien
  * viennent de la source : données externes, rendues comme texte ; le lien n'est cliquable qu'après `urlSure`.
@@ -55,6 +73,10 @@ export interface ElementVeilleProfils {
   projets: ProjetConcerne[]
   /** Abonnements PERSONAL de l'appelant qui ont retenu l'élément (décision Q-3). */
   abonnements?: string[]
+  /** Sujets suivis et abonnements pour lesquels l'élément est restitué (SUJ-10) ; absent d'un serveur antérieur. */
+  motifs?: MotifVeille[]
+  /** Détail d'une échéance de produit (type `ECHEANCE_PRODUIT`, PRF-15) ; absent pour les autres éléments. */
+  echeance?: EcheanceProduitVeille | null
   /** Mention « produit par l'IA » quand le résumé vient du modèle (ADR-0023) ; absente sinon. */
   mentionIa?: string | null
   /** Mention de la source, de sa licence et de la date de mise à jour des données, si la source l'exige. */
@@ -165,6 +187,8 @@ export interface Abonnement {
   /** `ACTIVE` ou `SUSPENDED` (ABO-07) ; seul un abonnement actif produit des notifications. */
   state: string
   createdAt: string
+  /** Sujets des filtres `SUJET` que le catalogue ne contient plus (SUJ-08) ; absent d'un serveur antérieur. */
+  sujetsRetires?: string[]
 }
 
 /** Choix de la mise en page (schéma `ChoixMiseEnPage`). */

@@ -28,6 +28,7 @@ export function avecValeursLongues(veille: VeilleAffichee): VeilleAffichee {
         source: { ...element.mentions.source, nom: ADRESSE_LONGUE },
         attribution: ADRESSE_LONGUE,
         origines: [`Abonnement personnel (paquets : ${PAQUET_LONG} (Maven))`],
+        sujets: [PAQUET_LONG],
       },
     })),
   }

@@ -1,0 +1,24 @@
+{
+  "formatFiche": 1,
+  "identifiant": "python",
+  "libelle": "Python",
+  "description": "Versions de CPython et changements annoncés pour les mises à niveau.",
+  "categorie": "developpement",
+  "profil": "developpeur",
+  "icone": "langage",
+  "motsCles": [
+    "cpython",
+    "pypi",
+    "langage"
+  ],
+  "criteres": {
+    "technologies": [
+      "python"
+    ],
+    "paquets": [],
+    "sources": [],
+    "produitsCalendrier": [
+      "python"
+    ]
+  }
+}

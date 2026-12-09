@@ -40,7 +40,11 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
         'le sommaire.',
       'Chaque élément donne son type, sa gravité quand elle est connue, les projets concernés, le geste à faire quand ' +
         'il est connu et sa source. « À savoir » reprend les faits publiés par la source ; « Lire la suite » affiche ' +
-        'l’extrait en entier.',
+        'l’extrait en entier. « Sujets suivis » nomme les sujets pour lesquels l’élément figure : un élément retenu par ' +
+        'deux sujets n’apparaît qu’une fois, avec les deux.',
+      'Une sortie, un correctif ou une fin de support d’un produit de vos sujets suivis porte pour type sa nature ' +
+        '(« Sortie », « Correctif », « Fin de support »), pour titre le produit et sa version, pour date celle de ' +
+        'l’échéance, et sa source.',
       'Quand la source donne une adresse, son nom ouvre la page d’origine dans une nouvelle fenêtre. « Page ' +
         'précédente » et « Page suivante » parcourent la veille.',
     ],
@@ -63,15 +67,33 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     ],
   },
   {
+    menu: 'Découvrir',
+    adresse: '/decouvrir',
+    sousMenu: 'Suivre',
+    reserve: null,
+    paragraphes: [
+      'Le catalogue des sujets que vous pouvez suivre, en vignettes, avec un onglet par catégorie (pour l’instant ' +
+        '« Développement »). « Rechercher » filtre par mot, « Suivis » ne garde que les sujets que vous suivez ou que ' +
+        'votre équipe inclut. Chaque vignette donne l’icône du sujet, son nom, une phrase, le nombre d’éléments des ' +
+        '30 derniers jours et, à partir de 5 personnes, le nombre de personnes qui le suivent.',
+      '« Suivre » ajoute le sujet à vos abonnements personnels et active le profil de veille qui lui correspond ; ' +
+        '« Suivi » signale un sujet suivi, et il devient « Ne plus suivre » quand vous le survolez ou que le clavier ' +
+        'l’atteint. Ne plus suivre un sujet garde votre profil actif. « Inclus » signale un sujet que l’abonnement ' +
+        'de votre équipe couvre déjà : il n’a pas de bouton.',
+    ],
+  },
+  {
     menu: 'Abonnements',
     adresse: '/abonnements',
     sousMenu: 'Suivre',
     reserve: null,
     paragraphes: [
-      'La liste de vos abonnements, avec leurs critères et leur état : actif ou suspendu.',
+      'La liste de vos abonnements, avec leurs critères et leur état : actif ou suspendu. Un abonnement à un sujet ' +
+        'que le catalogue ne contient plus est signalé : il est conservé, mais ne retient plus aucun élément ; vous ' +
+        'pouvez le supprimer.',
       '« Suspendre » arrête les notifications en gardant les critères, « Réactiver » les reprend. « Supprimer » est ' +
-        'définitif et se confirme dans la page. Un abonnement d’équipe s’affiche sans action. L’application ne propose ' +
-        'pas de créer un abonnement.',
+        'définitif et se confirme dans la page. Un abonnement d’équipe s’affiche sans action. Pour suivre un ' +
+        'sujet, utilisez « Découvrir ».',
     ],
   },
   {

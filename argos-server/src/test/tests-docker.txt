@@ -11,13 +11,17 @@ io/argos/alerting/EchecSmtpTest.java
 io/argos/alerting/EnvoiAlertesEtapesTest.java
 io/argos/alerting/RappelsOpportunitesTest.java
 io/argos/alerting/RelaisMuetTest.java
+io/argos/api/CalculStatistiquesSujetsTest.java
 io/argos/api/CompressionReponsesTest.java
 io/argos/api/ContratClientIhmTest.java
 io/argos/api/DettesEtVeillePagineesTest.java
+io/argos/api/LimiteDebitSujetsTest.java
 io/argos/api/ListesPagineesTest.java
 io/argos/api/ListesRadarPagineesTest.java
 io/argos/api/OpenApiContractTest.java
 io/argos/api/ParametresPaginationTest.java
+io/argos/api/SujetsRequetesConstantesTest.java
+io/argos/api/SujetsResourceTest.java
 io/argos/api/SystemInfoResourceTest.java
 io/argos/api/catalogue/CatalogueResourceTest.java
 io/argos/api/catalogue/ProfilDemonstrationTest.java
@@ -62,6 +66,7 @@ io/argos/architecture/ConservationCompleteTest.java
 io/argos/architecture/IndexClesEtrangeresPurgeesTest.java
 io/argos/artefact/ArtefactEmpaqueteIT.java
 io/argos/audit/JournauxAuditTest.java
+io/argos/catalog/sujet/StatistiquesSujetsTest.java
 io/argos/chain/BornesImportsTest.java
 io/argos/chain/CollecteTest.java
 io/argos/chain/ConsultationInventaireTest.java
@@ -110,6 +115,7 @@ io/argos/conservation/PlansDesPurgesTest.java
 io/argos/impact/AvisImpactantsTest.java
 io/argos/impact/ConservationImpactsResolusTest.java
 io/argos/impact/SuggestionsRadarTest.java
+io/argos/impact/SynchronisationProduitsDesSujetsTest.java
 io/argos/mcp/AuthentificationMcpTest.java
 io/argos/mcp/CloisonnementMcpTest.java
 io/argos/mcp/ContenuExterneMcpTest.java
@@ -139,5 +145,7 @@ io/argos/signal/web/CollecteSimultaneeTest.java
 io/argos/signal/web/CollecteWebTest.java
 io/argos/testsupport/NettoyageBaseTest.java
 io/argos/vulnintel/RattrapageEnrichissementTest.java
+io/argos/workspace/ActivationProfilAtomiqueTest.java
 io/argos/workspace/EspacesServiceTest.java
 io/argos/workspace/PreferencesServiceTest.java
+io/argos/workspace/subscription/UniciteSuiviSujetTest.java

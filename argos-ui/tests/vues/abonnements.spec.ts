@@ -79,6 +79,54 @@ describe('AbonnementsView : liste et lecture', () => {
   })
 })
 
+describe('AbonnementsView : sujets retirés', () => {
+  const SUJET_RETIRE_ID = '66666666-6666-4666-8666-666666666666'
+  const SUJET_RETIRE = {
+    ...abonnement(SUJET_RETIRE_ID, 'kotlin', 'ACTIVE'),
+    filters: [{ type: 'SUJET', value: 'kotlin' }],
+    sujetsRetires: ['kotlin'],
+  }
+  const SUJET_PRESENT = {
+    ...abonnement('77777777-7777-4777-8777-777777777777', 'quarkus', 'ACTIVE'),
+    filters: [{ type: 'SUJET', value: 'quarkus' }],
+    sujetsRetires: [],
+  }
+
+  test('SUJ-08-S1 : un abonnement à un sujet retiré est listé comme portant sur un sujet retiré, avec ses actions', async () => {
+    simulerApi(repondreAvecAbonnements([SUJET_RETIRE, SUJET_PRESENT, ACTIF]))
+    const { wrapper } = await monter('/abonnements')
+
+    const lignes = wrapper.findAll('.abonnement')
+    expect(lignes).toHaveLength(3)
+    const signalement = lignes[0].get('[data-sujets-retires]')
+    expect(signalement.text()).toBe(
+      'Sujet retiré du catalogue : kotlin. L’abonnement est conservé, mais ce sujet ne retient plus aucun élément.',
+    )
+    expect(lignes[0].text()).toContain('sujet : kotlin')
+    expect(lignes[0].findAll('button').map((bouton) => bouton.text())).toEqual(['Suspendre', 'Supprimer'])
+    expect(lignes[1].find('[data-sujets-retires]').exists()).toBe(false)
+    expect(lignes[2].find('[data-sujets-retires]').exists()).toBe(false)
+  })
+
+  test('SUJ-08-S1 : le signalement est du texte, lu avec l’abonnement, et suit le focus de la ligne', async () => {
+    simulerApi(repondreAvecAbonnements([SUJET_RETIRE]))
+    const { wrapper } = await monter('/abonnements')
+    const ligne = wrapper.get('.abonnement')
+    const signalement = ligne.get('[data-sujets-retires]')
+
+    expect(signalement.element.parentElement).toBe(ligne.element)
+    expect(signalement.attributes('tabindex')).toBeUndefined()
+    expect(signalement.attributes('aria-hidden')).toBeUndefined()
+  })
+
+  test('un serveur antérieur, sans le champ, n’affiche aucun signalement', async () => {
+    simulerApi(repondreAvecAbonnements([ACTIF]))
+    const { wrapper } = await monter('/abonnements')
+
+    expect(wrapper.find('[data-sujets-retires]').exists()).toBe(false)
+  })
+})
+
 describe('AbonnementsView : actions sur un abonnement', () => {
   test('suspend un abonnement et annonce son nouvel état', async () => {
     const appels = simulerApi({

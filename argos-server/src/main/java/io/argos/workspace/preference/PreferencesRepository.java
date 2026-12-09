@@ -3,6 +3,7 @@ package io.argos.workspace.preference;
 import java.sql.Array;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashSet;
@@ -10,6 +11,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 
 import javax.sql.DataSource;
 
@@ -24,12 +26,16 @@ import io.argos.commun.Jdbc;
  * Accès à la table {@code workspace_preference_utilisateur}, clé : identifiant du compte Argos.
  *
  * <p>Chaque écriture remplace la valeur précédente : l'opération est idempotente et la
- * dernière écriture l'emporte (conception, « Transactions, concurrence et idempotence »).
+ * dernière écriture l'emporte (conception, « Transactions, concurrence et idempotence »), sauf
+ * {@link #activerProfil}, qui lit et écrit sous le verrou de la ligne.
  * Chaque transaction s'exécute sous le rôle {@code argos_app} avec le compte concerné comme compte
  * courant (protocole de la migration V2) : la RLS n'expose que ses propres préférences.
  */
 @ApplicationScoped
 public class PreferencesRepository {
+
+    private static final String LIRE =
+            "SELECT mise_en_page, profils_actifs FROM workspace_preference_utilisateur WHERE compte_id = ?";
 
     private final DataSource dataSource;
     private final Jdbc jdbc;
@@ -43,10 +49,9 @@ public class PreferencesRepository {
     /** Préférences enregistrées ; {@link PreferencesUtilisateur#aucune} si rien n'est enregistré. */
     @Transactional
     public PreferencesUtilisateur lire(UUID compte) {
-        String sql = "SELECT mise_en_page, profils_actifs FROM workspace_preference_utilisateur WHERE compte_id = ?";
         return Jdbc.surConnexion(dataSource, "Lecture des préférences impossible", connexion -> {
             ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(compte));
-            return Jdbc.unique(connexion, sql, Jdbc.parametres(compte), resultat -> preferences(compte, resultat))
+            return Jdbc.unique(connexion, LIRE, Jdbc.parametres(compte), resultat -> preferences(compte, resultat))
                     .orElseGet(() -> PreferencesUtilisateur.aucune(compte));
         });
     }
@@ -73,6 +78,34 @@ public class PreferencesRepository {
     @Transactional
     public void enregistrerProfils(UUID compte, Set<String> profilsActifs) {
         enregistrerProfils(compte, profilsActifs, true);
+    }
+
+    /**
+     * Ajoute un profil aux profils actifs du compte, sans perdre un profil qu'une autre transaction ajoute en même temps :
+     * la ligne du compte est verrouillée (créée vide si elle manque), puis lue, et le profil est ajouté aux profils
+     * effectifs que {@code profilsEffectifs} déduit des préférences lues sous ce verrou. Sans effet si le profil est déjà
+     * effectif.
+     *
+     * @param profilsEffectifs profils actifs que l'appelant applique aux préférences enregistrées (défauts compris)
+     */
+    @Transactional
+    public void activerProfil(UUID compte, String profil, Function<PreferencesUtilisateur, List<String>> profilsEffectifs) {
+        Jdbc.surConnexion(dataSource, "Activation du profil impossible", connexion -> {
+            ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(compte));
+            Jdbc.modifier(connexion, "INSERT INTO workspace_preference_utilisateur (compte_id) VALUES (?)"
+                    + " ON CONFLICT (compte_id) DO NOTHING", Jdbc.parametres(compte));
+            PreferencesUtilisateur enregistrees = Jdbc.unique(connexion, LIRE + " FOR UPDATE", Jdbc.parametres(compte),
+                    resultat -> preferences(compte, resultat)).orElseThrow();
+            List<String> effectifs = profilsEffectifs.apply(enregistrees);
+            if (effectifs.contains(profil)) {
+                return 0;
+            }
+            List<String> profils = new ArrayList<>(effectifs);
+            profils.add(profil);
+            return Jdbc.modifier(connexion, "UPDATE workspace_preference_utilisateur SET profils_actifs = ?,"
+                    + " modifie_le = now() WHERE compte_id = ?",
+                    Jdbc.parametres(new Jdbc.Tableau("varchar", profils.stream().sorted().toList()), compte));
+        });
     }
 
     /** Enregistre les profils actifs seulement si le compte n'en a encore enregistré aucun. */

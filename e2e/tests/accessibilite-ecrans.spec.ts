@@ -1,10 +1,12 @@
 // Audit d'accessibilité des écrans de gestion (AUD-TST-23) : vue d'inventaire, actions de la page « Abonnements »,
-// traitement des impacts d'un avis et page « À propos ». Chaque écran est audité sur la pile réelle, avec
-// le jeu de données des parcours (support/donnees.ts) : contrastes, parcours au clavier et focus, noms accessibles,
-// redistribution à 320 px (support/audit-accessibilite.ts). Aucune donnée n'est modifiée : les actions sont ouvertes,
-// puis annulées.
+// traitement des impacts d'un avis, page « À propos » et page « Découvrir » dans les quatre mises en page. Chaque écran
+// est audité sur la pile réelle, avec le jeu de données des parcours (support/donnees.ts) : contrastes, parcours au
+// clavier et focus, noms accessibles, redistribution à 320 px (support/audit-accessibilite.ts). Aucune donnée n'est
+// modifiée : les actions sont ouvertes, puis annulées ; seule la mise en page du compte de « Découvrir » change, puis
+// revient à « classique ».
 import { auditerZone } from '../support/audit-accessibilite'
-import { identifiantEspaceRadar, INVENTAIRE, RADAR, VEILLE } from '../support/donnees'
+import { COMPTE_SUJETS, fixerPreferences, identifiantEspaceRadar, INVENTAIRE, preparerSujets, RADAR, VEILLE } from '../support/donnees'
+import { MISES_EN_PAGE } from '../support/ecrans'
 import { expect, seConnecterDepuis, test } from '../support/fixtures'
 
 /** Avis V1 du jeu de veille (donnees/veille.sql), qui touche « Paie E2E veille » de l'espace A, administré par ines. */
@@ -18,6 +20,7 @@ const ZONE_SUGGESTIONS = 'section[aria-labelledby="titre-suggestions"]'
 const TEXTES_INVENTAIRE_MIN = 20
 const TEXTES_ZONE_MIN = 3
 const TEXTES_A_PROPOS_MIN = 30
+const TEXTES_DECOUVRIR_MIN = 20
 
 test('vue d’inventaire : synthèse, dépôts, composants paginés et écartés', async ({ page }) => {
   await seConnecterDepuis(page, `/inventaire/${INVENTAIRE.projet}`, 'alice')
@@ -95,4 +98,20 @@ test('radar : dettes de version et suggestions en attente paginées, avant et ap
   await expect(suggestions.locator('[data-champ="position-suggestions"]')).toHaveText('Page 2 sur 2')
   await expect(suggestions.locator('[data-liste="suggestions"] > li')).toHaveCount(RADAR.elements - RADAR.taillePage)
   await auditerZone(page, ZONE_SUGGESTIONS, TEXTES_ZONE_MIN)
+})
+
+test.describe('« Découvrir » : catalogue des sujets en vignettes, dans chaque mise en page', () => {
+  test.beforeAll(preparerSujets)
+  test.afterAll(() => fixerPreferences(COMPTE_SUJETS, ['expert-metier'], 'classique'))
+
+  for (const identifiant of MISES_EN_PAGE) {
+    test(`« ${identifiant} » : onglet, recherche, vignettes et boutons de suivi`, async ({ page }) => {
+      await fixerPreferences(COMPTE_SUJETS, ['expert-metier'], identifiant)
+      await seConnecterDepuis(page, '/decouvrir', COMPTE_SUJETS)
+      await expect(page.getByRole('heading', { name: 'Découvrir', level: 1 })).toBeVisible()
+      await expect(page.locator(`[data-liste-sujets="${identifiant}"]`)).toBeVisible()
+      await expect(page.locator('[data-sujet]').first()).toBeVisible()
+      await auditerZone(page, 'main', TEXTES_DECOUVRIR_MIN)
+    })
+  }
 })
