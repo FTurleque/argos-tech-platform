@@ -57,6 +57,9 @@ public class SubscriptionService {
     public static final Set<String> FILTER_TYPES = Set.of("TECHNOLOGY", "PACKAGE", "VENDOR", "THEME", "DOMAIN",
             "SOURCE", "PROJECT", "SEVERITY", "SUJET", "ENTITE", "BAROMETRE");
 
+    /** Nombre maximal de baromètres suivis par un compte (EMP-03-S5, décision du porteur du projet, 2026-12-09). */
+    public static final int BAROMETRES_PAR_COMPTE = 50;
+
     /** Valeurs acceptées pour un critère {@code SEVERITY}. */
     public static final Set<String> SEVERITIES = Set.of("LOW", "MODERATE", "MEDIUM", "HIGH", "CRITICAL");
 
@@ -169,7 +172,9 @@ public class SubscriptionService {
     /**
      * Suit un baromètre : crée l'abonnement personnel dont l'unique filtre est {@code BAROMETRE}, ou renvoie celui qui existe
      * (EMP-03). Des suivis simultanés du même baromètre par le même compte sont sérialisés par un verrou consultatif de la
-     * transaction, posé avant la lecture de l'existant : un seul crée l'abonnement.
+     * transaction, posé avant la lecture de l'existant : un seul crée l'abonnement. Au-delà de
+     * {@value #BAROMETRES_PAR_COMPTE} baromètres suivis par le propriétaire, la création est refusée (EMP-03-S5) ; un second
+     * verrou, propre au propriétaire, sérialise ce décompte entre baromètres différents.
      */
     @Transactional
     public Suivi suivreBarometre(SubscriptionRequest request, UUID accountId) {
@@ -181,7 +186,26 @@ public class SubscriptionService {
         if (existant.isPresent()) {
             return new Suivi(existant.get(), false);
         }
+        if (barometresSuivisSousVerrou(request.ownerUserId(), accountId) >= BAROMETRES_PAR_COMPTE) {
+            throw new SubscriptionRejectedException("filters",
+                    "un compte suit au plus " + BAROMETRES_PAR_COMPTE + " baromètres : ne plus en suivre un avant d'en ajouter");
+        }
         return new Suivi(enregistrer(request, validated, accountId), true);
+    }
+
+    /**
+     * Nombre d'abonnements personnels du propriétaire dont l'unique filtre est {@code BAROMETRE}, actifs ou suspendus, lu
+     * après avoir pris le verrou consultatif du plafond de ce propriétaire, tenu jusqu'à la fin de la transaction.
+     */
+    private long barometresSuivisSousVerrou(UUID proprietaire, UUID accountId) {
+        return sousLeCompte(accountId, "lecture des baromètres suivis impossible", connexion -> {
+            Jdbc.lister(connexion, "SELECT pg_advisory_xact_lock(hashtext(?::text))",
+                    Jdbc.parametres("plafond_barometre:" + proprietaire), resultat -> 1);
+            return Jdbc.unique(connexion, """
+                    SELECT count(*) FROM subscription WHERE scope = 'PERSONAL' AND owner_user_id = ?
+                      AND jsonb_array_length(filters) = 1 AND filters->0->>'type' = ?
+                    """, Jdbc.parametres(proprietaire, FILTRE_BAROMETRE), resultat -> resultat.getLong(1)).orElse(0L);
+        });
     }
 
     /** Sujet visé par une demande personnelle dont l'unique filtre est {@code SUJET} ; vide pour toute autre demande. */

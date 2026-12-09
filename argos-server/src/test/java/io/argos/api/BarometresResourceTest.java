@@ -20,6 +20,7 @@ import io.argos.emploi.ReferentielMetiers;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.TestDb;
 import io.argos.workspace.preference.PreferencesService;
+import io.argos.workspace.subscription.SubscriptionService;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.RestAssured;
 import io.restassured.http.ContentType;
@@ -34,6 +35,7 @@ class BarometresResourceTest {
 
     private static final String PREFIXE_COMPTES = "barometres-api-";
     private static final String BAROMETRES = "/api/v1/emploi/barometres";
+    private static final int PLAFOND_BAROMETRES = SubscriptionService.BAROMETRES_PAR_COMPTE;
 
     @Inject
     TestDb baseDeTest;
@@ -184,6 +186,28 @@ class BarometresResourceTest {
         assertEquals("France entière", liste.getString("items[0].territoireLibelle"));
         assertEquals(List.of(), Api.enTantQue("jules").when().get(BAROMETRES).then().statusCode(200).extract().jsonPath()
                 .getList("items"));
+    }
+
+    /**
+     * EMP-03-S5 : au-delà de 50 baromètres suivis par un compte, la demande est refusée par un 400 sans abonnement ; un
+     * baromètre déjà suivi reste accepté, et un autre compte n'est pas limité par le plafond du premier.
+     */
+    @Test
+    void emp03S5PlafondDeCinquanteBarometres() {
+        List<String> territoires = Api.enTantQue("ines").when().get("/api/v1/emploi/territoires").then().statusCode(200)
+                .extract().jsonPath().getList("code");
+        for (String territoire : territoires.subList(0, PLAFOND_BAROMETRES)) {
+            assertEquals(201, suivre("ines", "M1805", territoire));
+        }
+
+        String suivant = territoires.get(PLAFOND_BAROMETRES);
+        Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("codeRome", "M1805", "territoire", suivant)).when()
+                .post(BAROMETRES).then().statusCode(400)
+                .body("message", org.hamcrest.Matchers.containsString("50 baromètres"));
+
+        assertEquals(PLAFOND_BAROMETRES, baseDeTest.count("SELECT count(*) FROM subscription"));
+        assertEquals(200, suivre("ines", "M1805", territoires.get(0)));
+        assertEquals(201, suivre("jules", "M1805", suivant));
     }
 
     /** EMP-03-S4 : ne plus suivre supprime l'abonnement ; sans suivi, la réponse est la même ; une forme illisible est refusée. */

@@ -30,15 +30,21 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », compt
 - [x] 4.1 Vignettes « Suivre le marché » dans « Découvrir » : choix du métier et du territoire, nombre de personnes à partir de 5, dans les quatre mises en page — couvre EMP-03, EMP-07 — vérification : test unitaire IHM
 - [x] 4.2 Fiche profil-emploi.md (à créer), fiches `abonnements-veille` et `alertes-digests`, arc42 §5, inventaire des diagrammes, guide d'exploitation — vérification : `node scripts/verifier-docs.mjs` passe
 
+## 5. Décisions du porteur du 2026-12-09
+
+- [x] 5.1 Plafond de 50 baromètres par compte, refus en 400 au-delà, décompte sérialisé par compte (G-Q78) — couvre EMP-03-S5 — vérification : `BarometresResourceTest` (`emp03S5PlafondDeCinquanteBarometres`) passe
+- [x] 5.2 Thème « Emploi » refusé à une source web, sans distinction de casse, avec invitation à choisir un autre nom ; guide de « Sources » et de « Découvrir » complété (G-Q79) — couvre EMP-01-S2 — vérification : `ThemeSourceWebTest` (`emp01S2ThemeEmploiReserve`) passe
+- [x] 5.3 EMP-05 amendée : un élément par baromètre suivi, qui présente sa dernière publication (G-Q75) — vérification : `node scripts/verifier-docs.mjs` passe ; comportement déjà couvert par `IndicateursMarcheTest` et `ActualitesEmploiTest`
+
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| EMP-01 | S1 | Composants / DC-7 | 2.1, 3.3 | `ManifesteEmploiTest` ; `ActualitesEmploiTest` (EMP-01-S1) | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-01 | S1, S2 | Composants / DC-7 | 2.1, 3.3, 5.2 | `ManifesteEmploiTest` ; `ActualitesEmploiTest` (EMP-01-S1) ; `ThemeSourceWebTest` (EMP-01-S2) | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
 | EMP-02 | S1 | Modèle de domaine / DC-8 | 1.4, 1.5 | `ReferentielMetiersTest`, `ImportReferentielMetiersTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
-| EMP-03 | S1 à S4 | Traitements ; Contrats d'interface | 2.2, 2.3, 4.1 | `BarometresResourceTest`, `SubscriptionTest`, Vitest `marche.spec.ts` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-03 | S1 à S5 | Traitements ; Contrats d'interface | 2.2, 2.3, 4.1, 5.1 | `BarometresResourceTest`, `SubscriptionTest`, Vitest `marche.spec.ts` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
 | EMP-04 | S1 à S3 | Traitements ; Performance | 1.2, 3.1 | `CollecteIndicateursTest`, `ClientMarcheTravailTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
-| EMP-05 | S1, S2 | D8 / DC-8 | 3.2, 3.3 | `IndicateursMarcheTest`, `ActualitesEmploiTest`, Vitest `actualites.spec.ts` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-05 | S1, S2 | D8 / DC-8 | 3.2, 3.3, 5.3 | `IndicateursMarcheTest`, `ActualitesEmploiTest`, Vitest `actualites.spec.ts` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
 | EMP-06 | S1 | D8 | 3.2 | `IndicateursMarcheTest`, `ActualitesEmploiTest` (EMP-06-S1) | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
 | EMP-07 | S1 | Sécurité et isolation | 2.4, 4.1 | `BarometresResourceTest`, `SchemaEmploiTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
 | EMP-08 | S1 | D9 | 3.4 | `BarometresHorsSignauxTest`, `BarometresHorsDigestsTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
