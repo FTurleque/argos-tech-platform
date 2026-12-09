@@ -7,8 +7,8 @@ import {
   STATUT_NON_AUTHENTIFIE,
   STATUT_REQUETE_INVALIDE,
   STATUT_TROP_DE_DEMANDES,
-} from '../api/statuts-http'
-import type { SourceWebLue } from '../api/sources-web'
+} from '../api/statuts-http.ts'
+import type { SourceWebLue } from '../api/sources-web.ts'
 
 const PORTEES: Readonly<Record<string, string>> = { PERSONNELLE: 'Personnelle', ESPACE: 'Espace' }
 const ETATS: Readonly<Record<string, string>> = { ACTIVE: 'Active', EN_ERREUR: 'En erreur' }
