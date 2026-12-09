@@ -30,6 +30,8 @@ const TOLERANCE = 2
 const COLONNES_AU_PLUS = 3
 /** Largeur à partir de laquelle les éléments se rangent sur plusieurs colonnes. */
 const LARGEUR_MULTI_COLONNES = 1280
+/** Hauteur, en pixels, que la bordure, le remplissage et les écarts d'un encadré ajoutent à son contenu. */
+const ENCADRE_MARGE_MAX = 60
 /** Éléments du jeu répété : la une et onze colonnes. */
 const ELEMENTS_DU_JEU = 12
 
@@ -204,5 +206,57 @@ for (const { fenetre, colonnes, sens, seuil } of AUTOUR_DES_SEUILS) {
     expect(sens === 'sous' ? conteneur < seuil : conteneur >= seuil, `conteneur de ${conteneur} px`).toBe(true)
     const [, ...suivantes] = await boitesDesColonnes(page)
     expect(Math.max(...rangerParLigne(suivantes).map((ligne) => ligne.length))).toBe(colonnes)
+  })
+}
+
+/** Largeurs de décision du porteur du 2026-12-09 : trois colonnes, deux colonnes. */
+const LARGEURS_DE_FINITION = [768, 1280, 1920] as const
+
+for (const largeur of LARGEURS_DE_FINITION) {
+  test.describe(`gazette à ${largeur} px : finitions décidées par le porteur`, () => {
+    test('chaque colonne garde sa hauteur : les colonnes d’une ligne ne s’étirent pas à la plus haute', async ({ page }) => {
+      await ouvrirGazette(page, largeur)
+      const [, ...colonnes] = await page.locator(COLONNES).evaluateAll((elements) => elements.map((element) => ({
+        haut: Math.round(element.getBoundingClientRect().top + window.scrollY),
+        hauteur: element.getBoundingClientRect().height,
+      })))
+      const lignes = new Map<number, number[]>()
+      for (const colonne of colonnes) lignes.set(colonne.haut, [...(lignes.get(colonne.haut) ?? []), colonne.hauteur])
+      const inegales = [...lignes.values()].filter((hauteurs) => hauteurs.length >= 2
+        && Math.max(...hauteurs) - Math.min(...hauteurs) > TOLERANCE)
+      expect(inegales.length, 'lignes dont les colonnes ont des hauteurs différentes').toBeGreaterThan(0)
+    })
+
+    test('le filet vertical sépare deux colonnes voisines : la première colonne de chaque ligne n’en a pas', async ({ page }) => {
+      await ouvrirGazette(page, largeur)
+      const [, ...colonnes] = await page.locator(COLONNES).evaluateAll((elements) => elements.map((element) => ({
+        haut: Math.round(element.getBoundingClientRect().top + window.scrollY),
+        gauche: element.getBoundingClientRect().left,
+        filet: Number.parseFloat(getComputedStyle(element).borderLeftWidth),
+      })))
+      const gaucheDesLignes = new Map<number, number>()
+      for (const colonne of colonnes) {
+        gaucheDesLignes.set(colonne.haut, Math.min(gaucheDesLignes.get(colonne.haut) ?? Infinity, colonne.gauche))
+      }
+      for (const colonne of colonnes) {
+        const premiere = colonne.gauche === gaucheDesLignes.get(colonne.haut)
+        expect(colonne.filet > 0, `filet de la colonne à ${Math.round(colonne.gauche)} px, ligne à ${colonne.haut} px`).toBe(!premiere)
+      }
+    })
+
+    test('l’encadré de la une prend la hauteur de son contenu, non celle du texte voisin', async ({ page }) => {
+      await ouvrirGazette(page, largeur)
+      const une = page.locator(COLONNES).first()
+      const hauteurs = await une.evaluate((element) => ({
+        encadre: element.querySelector('.signalement')!.getBoundingClientRect().height,
+        contenu: [...element.querySelector('.signalement')!.children]
+          .reduce((somme, enfant) => somme + enfant.getBoundingClientRect().height, 0),
+        voisin: element.querySelector('.recit')!.getBoundingClientRect().height,
+      }))
+      // Le texte voisin est plus haut que l'encadré : si l'encadré s'étirait, il le rejoindrait.
+      expect(hauteurs.voisin).toBeGreaterThan(hauteurs.encadre + TOLERANCE)
+      // Aux bordures, remplissage et écarts près, l'encadré n'est pas plus haut que son contenu.
+      expect(hauteurs.encadre - hauteurs.contenu).toBeLessThan(ENCADRE_MARGE_MAX)
+    })
   })
 }

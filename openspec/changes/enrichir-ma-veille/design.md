@@ -154,6 +154,15 @@ Migrations additives. Un retour à l'image précédente ignore les colonnes et l
 - **Compromis** : une dépendance de plus (BSD-2-Clause) ; un avis rédigé en HTML montre ses balises ; hors code, ce que CommonMark lit comme mise en forme disparaît, comme à la source.
 - **ADR** : non : décision locale
 
+### D5 — Finitions de la composition de la gazette
+
+- **Statut** : [DÉCISION] porteur, 2026-12-09
+- **Choix** : chaque colonne garde la hauteur de son contenu ; la première colonne de chaque ligne n'a pas de filet vertical et s'aligne sur la une ; l'encadré de la une prend la hauteur de son contenu. Colonnes de largeurs 1,6 / 1 / 1 dès 64 rem de conteneur, 1,4 / 1 dès 36 rem, une colonne en dessous (captures approuvées le 2026-12-09).
+- **Justification** : une page de journal n'étire pas ses colonnes ; pas de grand blanc sous un élément court.
+- **Alternatives écartées** : lignes de hauteur égale ; filet sur toutes les colonnes ; encadré étiré à la hauteur du texte voisin.
+- **Compromis** : le filet d'une colonne s'arrête avec son contenu.
+- **ADR** : non : décision locale
+
 ## Risques
 
 - [Quotas : 100 résumés par espace et par jour, 1 000 pour l'instance (IAG-03)] → faits toujours affichés.
