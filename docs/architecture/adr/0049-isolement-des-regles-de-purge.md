@@ -72,6 +72,6 @@ Décision : **option B**, acceptée par le porteur du projet le 2026-12-05.
 
 - **Exigences** : EXP-17 (S4, S7), EXP-24, EXP-25
 - **Scénarios qualité** : arc42 §10
-- **Diagrammes** : `openspec/changes/fiabiliser-purges-conservation/design.md` (DC-1)
+- **Diagrammes** : `openspec/changes/archive/2026-12-09-fiabiliser-purges-conservation/design.md` (DC-1)
 - **Tickets/PR** : changement OpenSpec `fiabiliser-purges-conservation` ; constat AUD-QUA-32
 - **Fichiers source** : `argos-server/src/main/java/io/argos/conservation/PurgesConservation.java`

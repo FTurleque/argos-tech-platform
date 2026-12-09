@@ -45,10 +45,6 @@ Aucune migration Flyway. Ne modifie pas publication-desktop.yml (changement secu
 | AUD-DEP-36 (empaquetage en CI) | aucune | design.md D1, D2, DC-1, INV-1, INV-2 | 2.1, 2.2, 2.3 | étape d'empaquetage du job `desktop` | réalisée (« Preuves », 2.2 : exécution 47559817741 verte, étape sautée sur `main` à manifestes inchangés) |
 | AUD-DEP-37 (0.2.0 non publiée) | aucune | design.md D3 | 3.1, 3.2, 3.3 | décision du porteur (Q-1, tranchée) ; nouvelle exécution approuvée, `gh release list` ; note du guide | réalisée (« Preuves », 3.2 et 3.3) |
 
-## Motif du maintien
-
-Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées ci-dessus (étape d'empaquetage du job `desktop`, release 0.2.1 publiée). L'attestation de provenance et la recette R-8 relèvent de la tâche 6.2 de `securiser-publication-desktop`, qui reste active.
-
 ## Workflow follow-up
 
 - Mettre à jour le statut d'AUD-DEP-36 et d'AUD-DEP-37 dans le prochain état d'audit ; retirer l'override `tar` dès qu'electron-builder admet `tar` 8 (Renovate).
