@@ -24,13 +24,13 @@ Migration : prochain numéro libre vérifié sur toutes les branches, réservé 
 
 - [x] 3.1 Écrire d'abord dans `argos-desktop/test/fenetre.test.js` les cas de NOT-10 sur la fonction de filtrage et les deux gestionnaires : `https` ouvert ; `http://exemple.test/` refusé ; `http://localhost:8180/`, `http://127.0.0.1:8180/`, `http://[::1]:8180/` ouverts ; `http://localhost.exemple.test/` et `http://127.0.0.1.exemple.test/` refusés ; `file:`, `mailto:`, `javascript:` refusés ; aucune fenêtre secondaire ; dans `argos-desktop/test/main.test.js`, avec un double de `dialog` : chaque refus affiche un message explicite (« Lien non ouvert : seules les adresses https sont autorisées », exemple du porteur) et écrit une entrée au journal, une adresse ouverte n'affiche rien [DÉCISION — décision du porteur du projet, 2026-12-05, Q-1] — couvre NOT-10-S1 à S5, NOT-10-S7 (INV-3) — vérification : `npm --prefix argos-desktop test` échoue sur les cas `http` distants et sur le message avant 3.2
 - [x] 3.2 Implémenter design.md D3 dans `argos-desktop/src/fenetre.js` (`:14`, `:72-78`) et `src/main.js` (`:117-118`, `:268`) : toute adresse passe par la fonction de filtrage avant `shell.openExternal`, refus journalisé sans la requête complète et signalé par le message de design.md D4 (`dialog.showMessageBox`, non modal, rattaché à la fenêtre principale) — couvre NOT-10-S1 à S7 — vérification : `npm --prefix argos-desktop run check` vert
-- [ ] 3.3 Écrire le test d'un émetteur `http` hors bouclage (`http://nas.exemple.test:8180/realms/argos`) : la page d'autorisation n'est pas ouverte, aucune session n'est ouverte et le message de refus de l'émetteur est affiché ; un émetteur `http://localhost:8180/realms/argos` reste admis (pile E2E) — couvre NOT-10-S6 — vérification : `npm --prefix argos-desktop test` vert ; `npm --prefix e2e test` (projet desktop, `e2e/desktop/connexion.spec.ts`) vert
+- [x] 3.3 Écrire le test d'un émetteur `http` hors bouclage (`http://nas.exemple.test:8180/realms/argos`) : la page d'autorisation n'est pas ouverte, aucune session n'est ouverte et le message de refus de l'émetteur est affiché ; un émetteur `http://localhost:8180/realms/argos` reste admis (pile E2E) — couvre NOT-10-S6 — vérification : `npm --prefix argos-desktop test` vert ; `npm --prefix e2e test` (projet desktop, `e2e/desktop/connexion.spec.ts`) vert
 - [x] 3.4 Mettre à jour `.claude/rules/desktop-electron.md:14` (règle appliquée par le code, bouclage précisé), ADR-0022 (note datée qui précise la Décision 4, `:77`), `argos-desktop/README.md` (rupture pour un émetteur `http` du réseau local, message de refus) et la fiche `/docs/specifications/notifications-poste.md` (règle, effets de bord, traçabilité NOT-10 [PROPOSITION — `durcir-ia-invitations-et-liens-desktop`]) — couvre NOT-10 — vérification : `node scripts/inventaires-docs.mjs` et `node scripts/verifier-docs.mjs` sans erreur
 
 ## 4. Vérifications d'intégration
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate durcir-ia-invitations-et-liens-desktop --strict` réussit ; `node scripts/verifier-docs.mjs`, `node scripts/inventaires-docs.mjs`, `node scripts/verifier-configuration.mjs` sans erreur
-- [ ] 4.2 Rejouer les contrôles de non-régression — vérification : `mvn -B -f argos-server/pom.xml clean verify`, `npm --prefix argos-desktop run check` et `npm --prefix e2e test` verts ; revue `relecteur-securite`
+- [x] 4.2 Rejouer les contrôles de non-régression — vérification : `mvn -B -f argos-server/pom.xml clean verify`, `npm --prefix argos-desktop run check` et `npm --prefix e2e test` verts ; revue `relecteur-securite`
 
 ## Matrice de traçabilité
 
@@ -50,7 +50,7 @@ Migration : prochain numéro libre vérifié sur toutes les branches, réservé 
 | NOT-10 | NOT-10-S3 | D3 ; DC-2 | 3.1, 3.2 | `argos-desktop/test/fenetre.test.js`, `argos-desktop/test/main.test.js` | réalisée |
 | NOT-10 | NOT-10-S4 | D3 ; DC-2 | 3.1, 3.2 | `argos-desktop/test/fenetre.test.js`, `argos-desktop/test/main.test.js` | réalisée |
 | NOT-10 | NOT-10-S5 | D3 ; DC-2 | 3.1, 3.2 | `argos-desktop/test/fenetre.test.js`, `argos-desktop/test/main.test.js` | réalisée |
-| NOT-10 | NOT-10-S6 | D3, D4 ; DC-2 | 3.2, 3.3 | `argos-desktop/test/main.test.js` ; `e2e/desktop/connexion.spec.ts` (intégration continue) | unitaire réalisée ; E2E en intégration continue |
+| NOT-10 | NOT-10-S6 | D3, D4 ; DC-2 | 3.2, 3.3 | `argos-desktop/test/main.test.js` ; `e2e/desktop/connexion.spec.ts` (intégration continue) | réalisée |
 | NOT-10 | NOT-10-S7 | D4 ; DC-2 | 3.1, 3.2 | `argos-desktop/test/main.test.js` (double de `dialog`) | réalisée |
 
 ## Preuves
@@ -60,7 +60,8 @@ Migration : prochain numéro libre vérifié sur toutes les branches, réservé 
 - **1.1 (contrôle permanent)** : `ecartsIsolementModeleIa` dans `scripts/verifier-configuration.mjs` (réseau `ia` `internal: true`, `ollama` seul sur ce réseau), testé par `node --test scripts/verifier-configuration.test.mjs` (29 tests, 0 échec).
 - **3.1 à 3.3 (unitaire)** : `npm --prefix argos-desktop run check` : 128 tests, 0 échec, `tsc` strict sans erreur.
 - **1.3, 2.5, 3.4, 4.1** : `node scripts/verifier-docs.mjs`, `node scripts/inventaires-docs.mjs`, `node scripts/verifier-configuration.mjs`, `node scripts/verifier-nommage.mjs`, `openspec validate durcir-ia-invitations-et-liens-desktop --strict`, `archgate check` sans erreur ; D-11 validé par l'outil Mermaid.
-- **Non exécutés sur le poste** : `npm --prefix e2e test` (pile complète), `mvn clean verify` complet (JDK local plus récent que le JDK 17 de la CI), recette R-8 sur le NAS. Les tâches 3.3 et 4.2 restent ouvertes tant que l'intégration continue ne les a pas jouées.
+- **3.3 (E2E) et 4.2** : intégration continue de la pull request #228, [exécution 48189510576](https://github.com/FTurleque/argos-tech-platform/actions/runs/48189510576) : `Serveur (JDK 17, mvn clean verify)`, `E2E et accessibilité sur l'image construite` (projet `desktop` compris), `Client desktop argos-desktop`, `IHM argos-ui` et `Scripts, documentation et e2e` verts, revue `relecteur-securite` faite.
+- **Non exécutés sur le poste** : `npm --prefix e2e test` (pile complète), `mvn clean verify` complet (JDK local plus récent que le JDK 17 de la CI), recette R-8 sur le NAS (à jouer).
 
 ## Workflow follow-up
 
