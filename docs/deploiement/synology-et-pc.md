@@ -573,6 +573,19 @@ Le service télécharge le modèle `ARGOS_IA_MODELE` (`qwen2.5:1.5b` par défaut
 | `ARGOS_IA_ANALYSE_CORRELATION` | `false` | analyse complémentaire de la corrélation (noms de projets transmis au modèle) |
 | `ARGOS_OLLAMA_VERSION` / `ARGOS_OLLAMA_KEEP_ALIVE` | version nommée par `compose.yaml` / `10m` | version de l'image `ollama` et durée de maintien du modèle en mémoire |
 
+### Résumé en français dans « Ma veille » et « Actualités » (IAG-06)
+
+[PROPOSITION — `enrichir-ma-veille`] Chaque utilisateur choisit le contenu de sa veille, dans « Ma veille » (« Contenu de votre veille ») : « Faits seuls » par défaut, ou « Faits et résumé produit par l'IA ». Le choix se garde pour le compte, sur le web et sur le desktop. Avec les faits seuls, ni lecture de résumé ni appel au modèle. Avec « faits et résumé », la page paraît toujours sans attendre le modèle : un élément sans résumé affiche ses faits et « Résumé non disponible pour le moment », le serveur en demande le résumé en arrière-plan (un fil, 64 demandes en file au plus), et le résumé paraît à la consultation suivante, avec la mention « produit par l'IA » et les sources de l'élément. Les actualités des sources web et les avis de sécurité de « Ma veille » reçoivent un résumé ; les fiches réglementaires gardent le résumé de leur préparation.
+
+Activer l'IA sur l'installation du poste (décision du porteur du 2026-12-08, Q-2 de `enrichir-ma-veille` : Ollama, modèle local `qwen2.5:1.5b`) :
+
+1. Dans `.env`, que le porteur édite lui-même : `COMPOSE_PROFILES=idp-local,ia` et `ARGOS_IA_ACTIVE=true` ; `ARGOS_IA_MODELE` ne se règle que pour un autre modèle que `qwen2.5:1.5b`.
+2. Télécharger le modèle et démarrer `ollama`, par les trois commandes ci-dessus (`stop ollama`, `run --rm ollama-telechargement`, `up -d`), puis recréer le conteneur `argos` pour qu'il lise `ARGOS_IA_ACTIVE` (`docker compose up -d argos`).
+3. Contrôler : `docker compose exec ollama ollama list` nomme le modèle ; `docker compose ps` montre `ollama` en bonne santé ; dans « Ma veille », choisir « Faits et résumé produit par l'IA », relire la page après quelques dizaines de secondes (la première réponse d'un petit modèle sur processeur peut durer jusqu'à `ARGOS_IA_DELAI`), puis constater le résumé et sa mention. La recette R-9 de [`recette-poste.md`](recette-poste.md) consigne cette vérification.
+4. Revenir en arrière : `ARGOS_IA_ACTIVE=false` et recréer `argos`. Les choix de contenu sont gardés ; sans IA, « faits et résumé » affiche les faits et « Résumé non disponible pour le moment ».
+
+Limites : au plus 100 appels par jour et par espace, partagés avec les résumés d'alerte et de fiche, et 1 000 par jour pour l'instance (`ARGOS_IA_QUOTA_ESPACE_JOUR`, `ARGOS_IA_PLAFOND_JOUR`), sans plafond par compte pour les résumés de la veille ; une clé refusée ou en échec n'est redemandée qu'après quinze minutes ; les résumés produits se conservent 365 jours dans la table `ia_resume`. Le journal `ia_appel` garde l'issue de chaque appel, `argos_ia_resumes_total{nature, issue}` (`/q/metrics`) compte les demandes par issue. Aucun contenu `CONFIDENTIAL` ni `RESTRICTED` n'est transmis au modèle, et un résumé ne modifie jamais un impact, un droit ni une préférence.
+
 ### Dimensionnement et sauvegardes
 
 | Variable | Défaut | Rôle |

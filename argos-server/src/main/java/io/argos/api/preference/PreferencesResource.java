@@ -18,6 +18,7 @@ import io.argos.api.UtilisateurCourant;
 import io.argos.catalog.miseenpage.CatalogueMisesEnPage;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.workspace.preference.AucunProfilActifException;
+import io.argos.workspace.preference.ContenuVeille;
 import io.argos.workspace.preference.PreferencesService;
 import io.argos.workspace.preference.PresentationVeille;
 import io.quarkus.security.Authenticated;
@@ -53,6 +54,11 @@ public class PreferencesResource {
     public record ChoixPresentation(String presentation) {
     }
 
+    @Schema(name = "ChoixContenu")
+    public record ChoixContenu(String contenu) {
+    }
+
+    static final String CONTENU_INCONNU = "CONTENU_INCONNU";
     static final String PRESENTATION_INCONNUE = "PRESENTATION_INCONNUE";
     static final String MISE_EN_PAGE_INCONNUE = "MISE_EN_PAGE_INCONNUE";
     static final String PROFIL_INCONNU = "PROFIL_INCONNU";
@@ -108,6 +114,20 @@ public class PreferencesResource {
         PresentationVeille presentation = PresentationVeille.reconnue(demandee).orElseThrow(
                 () -> Erreur.demandeRefusee(PRESENTATION_INCONNUE, "La présentation doit valoir DATE ou PRIORITE."));
         return resolution.resoudre(preferences.choisirPresentation(compte(), presentation));
+    }
+
+    @PUT
+    @Path("/contenu")
+    @Operation(summary = "Choisir le contenu des éléments de veille : les faits seuls, ou les faits et un résumé produit par l'IA")
+    @APIResponse(responseCode = "200", description = "Contenu enregistré, restitué à tous les clients du compte",
+            content = @Content(schema = @Schema(implementation = PreferencesEffectives.class)))
+    @APIResponse(responseCode = "400", description = "Contenu autre que FAITS ou FAITS_ET_RESUME (CONTENU_INCONNU)",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    public PreferencesEffectives choisirContenu(ChoixContenu choix) {
+        String demande = choix == null ? null : choix.contenu();
+        ContenuVeille contenu = ContenuVeille.reconnu(demande).orElseThrow(
+                () -> Erreur.demandeRefusee(CONTENU_INCONNU, "Le contenu doit valoir FAITS ou FAITS_ET_RESUME."));
+        return resolution.resoudre(preferences.choisirContenu(compte(), contenu));
     }
 
     @PUT

@@ -41,6 +41,10 @@ export interface ActualiteWeb {
   sources: CitationActualite[]
   /** Faits de la source (PRF-11) : l'extrait seulement ; absents d'un serveur antérieur. */
   faits?: FaitsElementVeille | null
+  /** Résumé en français produit par l'IA, présent seulement avec le contenu `FAITS_ET_RESUME` et s'il est produit (IAG-06). */
+  resume?: string | null
+  /** Mention « produit par l'IA » qui accompagne `resume` (IAG-05) ; absente sans résumé. */
+  mentionIa?: string | null
   /** Section d'un thème d'entités : `ACTUALITES`, `SORTIES`, `DISPONIBILITES` ou `PARUTIONS` ; absente sinon. */
   section?: string | null
   /** Entités suivies qui retiennent l'élément ; absents d'une actualité de source web. */

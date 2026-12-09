@@ -35,6 +35,8 @@ public class RegistrePrompts {
     public static final String RESUME_ALERTE = "resume-alerte";
     /** Résumé d'une actualité de la veille web ({@code signal.web}). */
     public static final String RESUME_ACTUALITE = "resume-actualite";
+    /** Résumé d'un avis de sécurité de « Ma veille » à partir de son titre et de l'extrait de son texte ({@code signal}, IAG-06). */
+    public static final String RESUME_AVIS = "resume-avis";
     /** Suggestions de projets concernés après la corrélation déterministe ({@code impact}). */
     public static final String ANALYSE_CORRELATION = "analyse-correlation";
     /** Fiche d'un texte réglementaire : résumé et date d'effet proposée ({@code regintel}, REG-04). */
@@ -82,6 +84,12 @@ public class RegistrePrompts {
         publier(new PromptIa(RESUME_ACTUALITE, 1, """
                 Tu es l'assistant de veille d'Argos. Résume en trois phrases au plus l'actualité décrite par les données
                 (titre et texte collecté sur une source web publique).
+                Schéma de la réponse : {"resume": "texte"}.
+                """ + REGLES_COMMUNES, List.of(new ChampSortie("resume", TypeChamp.TEXTE, true, LONGUEUR_RESUME_TROIS_PHRASES))));
+        publier(new PromptIa(RESUME_AVIS, 1, """
+                Tu es l'assistant de veille d'Argos. Résume en trois phrases au plus l'avis de sécurité décrit par les
+                données (titre et extrait du texte de la source), pour un développeur qui décidera lui-même s'il est
+                concerné : dis ce qui est touché et ce que la source recommande, sans évaluer la gravité ni l'impact.
                 Schéma de la réponse : {"resume": "texte"}.
                 """ + REGLES_COMMUNES, List.of(new ChampSortie("resume", TypeChamp.TEXTE, true, LONGUEUR_RESUME_TROIS_PHRASES))));
         publier(new PromptIa(ANALYSE_CORRELATION, 1, """

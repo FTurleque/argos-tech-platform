@@ -11,12 +11,14 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ApiError } from '../api/client'
 import {
+  choisirContenu,
   choisirPresentation,
   lireAbonnements,
   lireCatalogueProfils,
   lirePreferences,
   lireVeille,
   type Abonnement,
+  type ContenuVeille,
   type PreferencesEffectives,
   type PresentationVeille,
   type ProfilCatalogue,
@@ -39,7 +41,7 @@ const erreur = ref('')
 
 const miseEnPage = computed(() => resoudreMiseEnPage(preferences.value, IDENTIFIANTS_MISES_EN_PAGE))
 const affichee = computed(() =>
-  veille.value ? veilleAffichee(veille.value, catalogue.value, abonnements.value, composeeLe.value) : null,
+  veille.value ? veilleAffichee(veille.value, catalogue.value, abonnements.value, composeeLe.value, contenuLu.value) : null,
 )
 const position = computed(() => (veille.value ? positionVeille(veille.value) : null))
 const changementDePage = ref(false)
@@ -48,6 +50,15 @@ const choixDePresentation = ref(false)
 /** Bouton coché : la présentation enregistrée, ou celle qu'on vient de choisir tant que le serveur n'a pas répondu. */
 const presentationCochee = ref<PresentationVeille>('DATE')
 watch(presentation, (enregistree) => (presentationCochee.value = enregistree), { immediate: true })
+const contenu = computed<ContenuVeille>(() => preferences.value?.contenu ?? 'FAITS')
+const choixDeContenu = ref(false)
+/** Un seul enregistrement de préférence à la fois : deux réponses croisées ne recouvrent pas la plus récente. */
+const choixEnCours = computed(() => choixDePresentation.value || choixDeContenu.value)
+/** Contenu de la page lue : l'avis « résumé non disponible » suit la page affichée, pas la préférence en cours d'envoi. */
+const contenuLu = ref<ContenuVeille>('FAITS')
+/** Bouton coché : le contenu enregistré, ou celui qu'on vient de choisir tant que le serveur n'a pas répondu. */
+const contenuCoche = ref<ContenuVeille>('FAITS')
+watch(contenu, (enregistre) => (contenuCoche.value = enregistre), { immediate: true })
 const profilsActifs = computed(() =>
   (veille.value?.profilsActifs ?? []).map((profil) => libelleProfil(profil, catalogue.value)).join(', '),
 )
@@ -83,6 +94,7 @@ async function charger(): Promise<void> {
   preferences.value = resultatPreferences.status === 'fulfilled' ? resultatPreferences.value : null
   if (resultatVeille.status === 'fulfilled') {
     veille.value = resultatVeille.value
+    contenuLu.value = contenu.value
     composeeLe.value = new Date().toISOString()
   } else {
     veille.value = null
@@ -108,6 +120,7 @@ async function lirePage(numero: number): Promise<boolean> {
     }
     if (controleur.signal.aborted) return false
     veille.value = lue
+    contenuLu.value = contenu.value
     composeeLe.value = new Date().toISOString()
     erreur.value = ''
   } catch (echec) {
@@ -142,7 +155,7 @@ async function allerPage(numero: number): Promise<void> {
  * la préférence à toute lecture sans paramètre. Un refus laisse la présentation affichée et le signale.
  */
 async function changerPresentation(choisie: PresentationVeille): Promise<void> {
-  if (choixDePresentation.value || choisie === presentation.value) return
+  if (choixEnCours.value || choisie === presentation.value) return
   choixDePresentation.value = true
   try {
     preferences.value = await choisirPresentation(choisie)
@@ -157,6 +170,27 @@ async function changerPresentation(choisie: PresentationVeille): Promise<void> {
   }
 }
 
+/**
+ * Enregistre le contenu choisi (IAG-06-S4), puis relit la veille depuis sa première page : le serveur n'ajoute un résumé
+ * qu'avec « faits et résumé » et le demande alors en arrière-plan, sans attendre le modèle. Un refus laisse le contenu
+ * affiché et le signale.
+ */
+async function changerContenu(choisi: ContenuVeille): Promise<void> {
+  if (choixEnCours.value || choisi === contenu.value) return
+  choixDeContenu.value = true
+  try {
+    preferences.value = await choisirContenu(choisi)
+    erreur.value = ''
+    await lirePage(0)
+  } catch (error_) {
+    contenuCoche.value = contenu.value
+    erreur.value =
+      error_ instanceof ApiError ? messageErreurVeille('contenu', error_.status, error_.message) : 'Erreur inattendue.'
+  } finally {
+    choixDeContenu.value = false
+  }
+}
+
 onMounted(charger)
 onUnmounted(annulerLectures)
 </script>
@@ -166,7 +200,7 @@ onUnmounted(annulerLectures)
     <h1 id="titre-veille" ref="titreVeille" class="sr-only" tabindex="-1">Ma veille</h1>
     <p v-if="veille" class="muted">Profils actifs : {{ profilsActifs }}</p>
     <p v-if="veille && position && veille.total > 0" class="muted" data-champ="synthese-veille">{{ position.synthese }}</p>
-    <fieldset v-if="preferences" class="presentation" data-champ="presentation-veille" :disabled="choixDePresentation">
+    <fieldset v-if="preferences" class="presentation" data-champ="presentation-veille" :disabled="choixEnCours">
       <legend>Présentation de votre veille</legend>
       <label>
         <input
@@ -187,6 +221,34 @@ onUnmounted(annulerLectures)
           @change="changerPresentation('PRIORITE')"
         />
         Par priorité
+      </label>
+    </fieldset>
+    <fieldset
+      v-if="preferences && preferences.contenu !== undefined"
+      class="presentation"
+      data-champ="contenu-veille"
+      :disabled="choixEnCours"
+    >
+      <legend>Contenu de votre veille</legend>
+      <label>
+        <input
+          type="radio"
+          name="contenu-veille"
+          v-model="contenuCoche"
+          value="FAITS"
+          @change="changerContenu('FAITS')"
+        />
+        Faits seuls
+      </label>
+      <label>
+        <input
+          type="radio"
+          name="contenu-veille"
+          v-model="contenuCoche"
+          value="FAITS_ET_RESUME"
+          @change="changerContenu('FAITS_ET_RESUME')"
+        />
+        Faits et résumé produit par l’IA
       </label>
     </fieldset>
     <p v-if="miseEnPage.message" class="status status-down" role="status">{{ miseEnPage.message }}</p>

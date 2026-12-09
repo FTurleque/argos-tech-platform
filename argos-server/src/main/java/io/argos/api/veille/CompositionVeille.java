@@ -3,6 +3,7 @@ package io.argos.api.veille;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
@@ -35,6 +36,8 @@ import io.argos.regintel.FicheAnalyse;
 import io.argos.regintel.FichesReglementaires;
 import io.argos.releaseradar.CyclesDeVie;
 import io.argos.signal.SignalQueries;
+import io.argos.signal.web.ResumesVeille;
+import io.argos.workspace.preference.ContenuVeille;
 import io.argos.workspace.subscription.SubscriptionService;
 
 /**
@@ -79,6 +82,9 @@ class CompositionVeille {
     @Inject
     BornesFaits bornes;
 
+    @Inject
+    ResumesVeille resumesVeille;
+
     /** Avis des abonnements {@code PERSONAL} : signaux lus et candidats à l'union. */
     private record Abonnes(Map<UUID, SignalQueries.SignalView> signaux,
             List<UnionProfils.CandidatAbonnement<ElementVue>> candidats) {
@@ -89,8 +95,12 @@ class CompositionVeille {
             List<CyclesDeVie.EtatProduit> calendrier) {
     }
 
-    /** Page de la veille de l'appelant pour ses profils actifs. */
-    Composee page(List<ManifesteProfil> actifs, Caller caller, Pagination pagination, OrdreVeille ordre) {
+    /**
+     * Page de la veille de l'appelant pour ses profils actifs. Avec le contenu {@code FAITS_ET_RESUME}, les avis de la page
+     * portent leur résumé conservé et les absents sont demandés en arrière-plan ; avec les faits seuls, rien n'est lu ni demandé.
+     */
+    Composee page(List<ManifesteProfil> actifs, Caller caller, Pagination pagination, OrdreVeille ordre,
+            ContenuVeille contenu) {
         Set<String> categories = categories(actifs);
         List<AvisImpactants.Avis> premiers = categories.contains(VeilleProfilsResource.CATEGORIE_AVIS)
                 ? avisImpactants.premiers(caller.accountId(), caller.espacesMembre(),
@@ -117,7 +127,7 @@ class CompositionVeille {
         DecompteVeille.Decompte decompte = decomptes.decompter(actifs,
                 new DecompteVeille.Lus(tries, premiers, premieresFiches, abonnes.signaux().keySet()), caller);
         return new Composee(
-                Page.depuis(completer(tranche.items(), abonnes, caller), pagination, decompte.total()),
+                Page.depuis(completer(tranche.items(), abonnes, caller, contenu), pagination, decompte.total()),
                 decompte.sommaire(), echeances.etats());
     }
 
@@ -204,10 +214,41 @@ class CompositionVeille {
      * Fiches réglementaires : fiches puis extraits de leurs textes officiels, lus ensemble ; une fiche qui n'est plus
      * validée ni visible entre le tri et la lecture est retirée de la page.
      */
-    private List<ElementVue> completer(List<ElementVue> elements, Abonnes abonnes, Caller caller) {
+    private List<ElementVue> completer(List<ElementVue> elements, Abonnes abonnes, Caller caller, ContenuVeille contenu) {
         Lectures lectures = lire(elements, abonnes, caller);
-        return elements.stream().map(element -> completerElement(element, lectures, caller))
+        List<ElementVue> completes = elements.stream().map(element -> completerElement(element, lectures, caller))
                 .flatMap(Optional::stream).toList();
+        return contenu == ContenuVeille.FAITS_ET_RESUME ? avecResumes(completes, lectures, caller) : completes;
+    }
+
+    /**
+     * Résumés IA conservés des avis de la page, en une lecture, et demande des absents en arrière-plan (IAG-06) : jamais
+     * d'appel au modèle ici. L'appel est imputé au premier espace de l'appelant touché par l'avis, à défaut à l'instance.
+     */
+    private List<ElementVue> avecResumes(List<ElementVue> elements, Lectures lectures, Caller caller) {
+        List<ResumesVeille.AvisAResumer> avis = elements.stream().filter(CompositionVeille::estAvis)
+                .map(element -> new ResumesVeille.AvisAResumer(element.id(), element.titre(),
+                        element.faits() == null ? null : element.faits().extrait(),
+                        espaceImpute(lectures.impactsParAvis().getOrDefault(element.id(), List.of()))))
+                .toList();
+        Map<UUID, String> resumes = resumesVeille.pourAvis(avis, caller.accountId());
+        return elements.stream().map(element -> estAvis(element) && resumes.containsKey(element.id())
+                ? avecResume(element, resumes.get(element.id())) : element).toList();
+    }
+
+    /** Espace imputé à l'appel d'un avis : le premier, dans l'ordre des identifiants, des espaces de ses impacts ; sinon aucun. */
+    private static UUID espaceImpute(List<ImpactQueries.ImpactView> impactsDeLAvis) {
+        return impactsDeLAvis.stream().map(ImpactQueries.ImpactView::espaceId).filter(Objects::nonNull)
+                .min(Comparator.comparing(UUID::toString)).orElse(null);
+    }
+
+    /** Élément avec le résumé IA conservé et sa mention (ADR-0023) ; les faits restent inchangés (INV-3). */
+    private static ElementVue avecResume(ElementVue element, String resume) {
+        return new ElementVue(element.type(), element.id(), element.source(), element.identifiant(), element.titre(),
+                resume, element.gravite(), element.date(), element.dateEffet(), element.lien(), element.profils(),
+                element.rubriques(), element.gardeFous(), element.mentionValidation(), element.projets(),
+                element.abonnements(), element.motifs(), ResumesVeille.MENTION, element.mentionSource(), element.faits(),
+                element.echeance());
     }
 
     /** Contenus lus en une fois pour tous les éléments de la page. */

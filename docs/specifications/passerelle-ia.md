@@ -5,9 +5,9 @@
 | Préfixe d'exigences | `IAG` |
 | Spec de référence | [`/openspec/specs/passerelle-ia/spec.md`](/openspec/specs/passerelle-ia/spec.md) |
 | Changements archivés | [`2026-11-17-encadrer-appels-ia`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/proposal.md) |
-| Changements en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (IAG-06, [PROPOSITION]) |
+| Changements en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (IAG-06, [PROPOSITION] ; livré : IAG-06-S1 à S5, tâches 4.1 à 4.3) |
 | Statut de la capacité | livrée |
-| Composants (arc42 §5) | `ai-gateway` (`io.argos.aigateway`), `audit` (`JournalAppelsIa`), modules appelants `alerting`, `signal.web`, `impact`, `regintel` |
+| Composants (arc42 §5) | `ai-gateway` (`io.argos.aigateway`), `audit` (`JournalAppelsIa`), modules appelants `alerting`, `signal.web`, `impact`, `regintel`, `api` (« Ma veille » et « Actualités », par `signal.web`) |
 
 ## Objectif
 
@@ -19,6 +19,7 @@
 |---|---|---|
 | Module `alerting` | demande le résumé d'un avis public pour une alerte (`ResumeIaPasserelle`, tâche `resume-alerte`) | [EXISTANT] — `chain/ParcoursIaTest#iag01S1EtIag05S1AlerteAvecResumeIaTraceMentionEtSources` |
 | Module `signal.web` | demande le résumé d'une actualité web à la demande de l'utilisateur (tâche `resume-actualite`) | [EXISTANT] — `chain/ParcoursIaTest#iag05S1ResumeIaDUneActualiteWebAvecMentionEtSources` |
+| Module `signal.web` | à la lecture de « Ma veille » et d'« Actualités » par un utilisateur qui a choisi « faits et résumé », demande en arrière-plan le résumé des actualités et des avis de sécurité qui n'en ont pas (tâches `resume-actualite` et `resume-avis`, `ResumesVeille`, `ProductionResumes`) | [PROPOSITION] — `enrichir-ma-veille` ; `aigateway/ProductionResumesTest`, `api/veille/ResumesVeilleTest` |
 | Module `impact` | demande des suggestions de projets après la corrélation (tâche `analyse-correlation`), désactivé par défaut | [EXISTANT] — `chain/ParcoursIaTest#analyseDeCorrelationNeTransmetQueLesProjetsDeLEspaceEtNeCreeAucunImpact` |
 | Module `impact` | à la tâche quotidienne du radar, demande s'il faut suggérer de passer à `HOLD` une version recommandée arrivée en fin de support (tâche `suggestion-standard`, [radar-standards](radar-standards.md)) | [EXISTANT] — `impact/SuggestionsRadarTest#rad08S1VersionRecommandeeEnFinDeSupport`, `#rad08S3PasserelleIndisponibleOuAvisContraire` |
 | Module `regintel` | à la collecte réglementaire, propose le domaine d'un texte officiel que les règles ne rattachent pas (tâche `domaine-reglementaire`) et le résumé et la date d'effet d'une fiche (tâche `fiche-reglementaire`) | [EXISTANT] — `chain/VeilleReglementaireTest#reg02S1Reg02S2Reg04S1QualificationPuisFichesPrepareesParLIa` |
@@ -38,7 +39,7 @@ Exclus :
 
 ## Préconditions et déclencheurs
 
-[EXISTANT] Aucune clé d'API. L'IA est désactivée par défaut (`argos.ia.active=false`, variable `ARGOS_IA_ACTIVE`), comme le service `ollama` de `compose.yaml` (profil `ia`) ; activée, elle appelle `argos.ia.ollama.url` (variable `ARGOS_OLLAMA_URL`, défaut `http://localhost:11434` ; `http://ollama:11434` dans `compose.yaml`). Désactivée, aucune demande n'est tracée ni comptée. Activée sans Ollama joignable, chaque demande est refusée comme indisponible et tracée, sa réservation de quota est rendue, et Argos fonctionne en mode déterministe. Déclencheurs : création d'une alerte immédiate, `POST /api/v1/veille-web/actualites/{id}/resume-ia`, corrélation d'un signal (si `argos.ia.analyse-correlation.active=true`), préparation des fiches à la collecte réglementaire, tâche quotidienne du radar.
+[EXISTANT] Aucune clé d'API. L'IA est désactivée par défaut (`argos.ia.active=false`, variable `ARGOS_IA_ACTIVE`), comme le service `ollama` de `compose.yaml` (profil `ia`) ; activée, elle appelle `argos.ia.ollama.url` (variable `ARGOS_OLLAMA_URL`, défaut `http://localhost:11434` ; `http://ollama:11434` dans `compose.yaml`). Désactivée, aucune demande n'est tracée ni comptée. Activée sans Ollama joignable, chaque demande est refusée comme indisponible et tracée, sa réservation de quota est rendue, et Argos fonctionne en mode déterministe. Déclencheurs : création d'une alerte immédiate, `POST /api/v1/veille-web/actualites/{id}/resume-ia`, lecture de « Ma veille » ou d'« Actualités » avec le contenu « faits et résumé » (IAG-06), corrélation d'un signal (si `argos.ia.analyse-correlation.active=true`), préparation des fiches à la collecte réglementaire, tâche quotidienne du radar.
 
 ## Entrées, sorties et validations
 
@@ -48,6 +49,7 @@ Exclus :
 | Message au modèle | consignes système du prompt versionné ; entrées entre balises `<donnees>` dans le message utilisateur, chevrons neutralisés | le contenu externe ne peut ni fermer sa balise ni rejoindre les consignes (R-11) | [EXISTANT] |
 | Réponse (`ReponseIa`) | issue, champs validés, mention « produit par l'IA », sources, modèle, version du prompt | objet JSON conforme au schéma de la tâche, champs hors schéma ignorés (IAG-04) | [EXISTANT] |
 | Résumé d'actualité (API) | `etat`, `methode` (`IA_V1` ou `EXTRAIT_V1`), `texte`, `mention`, `sources` | sans résultat IA : extrait déterministe, sans mention | [EXISTANT] |
+| Résumé d'un élément de veille (IAG-06, API) | `resume` et `mentionIa` de chaque actualité de `GET /api/v1/me/actualites` et de chaque avis de sécurité de `GET /api/v1/me/veille`, présents seulement avec le contenu `FAITS_ET_RESUME` et si le résumé est produit ; contenu choisi par `PUT /api/v1/preferences/contenu` (`FAITS` par défaut, `FAITS_ET_RESUME`), relu par `GET /api/v1/preferences` (`contenu`, `contenuChoisi`) ; valeur inconnue : 400 `CONTENU_INCONNU` | [PROPOSITION] — `enrichir-ma-veille` ; `api/preference/PreferencesContenuTest`, `api/veille/ResumesVeilleTest` |
 | Contenu d'alerte (API, e-mail, IHM) | `resumeIa`, `etatResumeIa`, `mentionResumeIa` et les sources des éléments ; l'e-mail écrit « Résumé (produit par l'IA, à vérifier sur les sources) » à partir de `mentionResumeIa` | mention présente dès qu'un résumé l'est (IAG-05) | [EXISTANT] |
 
 ## Règles métier
@@ -60,15 +62,20 @@ Exclus :
 | Modèle `qwen2.5:1.5b` par défaut, remplaçable par tâche (`argos.ia.modeles.<tâche>`) | IAG-01 | Q-3, répondue le 2026-11-16 | [EXISTANT] — `aigateway/PasserelleIaUnitaireTest#modeleRemplacableParTache` ; défaut : `application.properties` (`argos.ia.modele`) |
 | Sortie validée par schéma, rejetée et journalisée sinon | IAG-04 | ADR-0029 (Accepté, remplace ADR-0004) ; QS-15 | [EXISTANT] — `aigateway/PasserelleIaUnitaireTest#iag04S1FicheSansDateDEffetRejeteeEtJournalisee`, `#qs15SortiesNonConformesRejetees` |
 | Mention « produit par l'IA » et sources avec tout contenu produit | IAG-05 | ADR-0029 (Accepté, remplace ADR-0004) ; AFF-02 | [EXISTANT], sauf la justification d'une suggestion de standard servie par MCP (écart ci-dessous) — `chain/ParcoursIaTest#iag01S1EtIag05S1AlerteAvecResumeIaTraceMentionEtSources`, `#iag05S1ResumeIaDUneActualiteWebAvecMentionEtSources`, `mcp/ReglementaireMcpTest#iag05S1ResumeIaParMcpPorteLaMentionEtSesSources`, `argos-ui/tests/resume-ia.test.mjs` |
+| Résumé d'un élément de veille : la lecture de la page ne fait jamais d'appel au modèle ; elle ne fait que demander le résumé, produit en arrière-plan par un exécuteur borné (un fil, 64 demandes en file), idempotent par sa clé (nature, élément, version du prompt), conservé dans `ia_resume` tant que la règle `resumes-ia` le permet (365 jours) ; un refus, un quota épuisé, une panne ou une file pleine laissent les faits seuls, la clé en échec n'est redemandée qu'après `argos.ia.resumes.nouvel-essai` (15 min), et un refus de quota ou de plafond ne retarde que l'espace imputé | IAG-06 | `enrichir-ma-veille` D1 ; décision du porteur du 2026-12-03 | [PROPOSITION] — `enrichir-ma-veille` ; `aigateway/ProductionResumesTest#iag06S2DemandeRendueSansAttendreLeModele`, `#demandeIdempotenteParSaCle`, `#resumeDejaConserveParUneAutreInstance`, `#iag06S3QuotaDEspaceEpuise`, `#iag06S3ModeleEnPanneNouvelEssaiApresLeDelai`, `#quotaEpuiseDUnEspaceNeBloquePasLesAutresEspaces`, `#filePleineRefuseSansBloquerLAppelant`, `#erreurImprevueCompteeSansPropagationNiResumeConserve` ; `api/veille/ResumesVeilleTest#iag06S2ResumeAbsentPuisS1ResumeDisponible`, `#iag06S3PlafondDeLInstanceAtteint`, `#iag06S3ModeleEnPanneFaitsSeuls` |
+| Avec « faits seuls » (défaut), aucun résumé n'est lu ni demandé ; la préférence ne se lit qu'une fois par requête et le résumé d'une page se lit en une requête sous RLS, jamais par élément | IAG-06 | décision du porteur du 2026-12-03 ; mesure 3.4 de `enrichir-ma-veille` | [PROPOSITION] — `enrichir-ma-veille` ; `api/veille/ResumesVeilleTest#iag06S4FaitsSeulsAucuneLectureNiAppel`, `api/preference/PreferencesContenuTest#iag06S4ChoixRetrouveParTousLesClients` |
+| Un contenu piégé dans un article ne modifie aucune donnée d'impact, de droit ni de préférence : le modèle ne reçoit que des entrées publiques entre balises et le résumé est conservé comme texte | IAG-06 | WEB-04 | [PROPOSITION] — `enrichir-ma-veille` ; `aigateway/ProductionResumesTest#iag06S5ContenuPiegeNeModifieAucuneDonneeMetier` |
 | Prompt modifié sans nouvelle version : démarrage refusé | IAG-01 | décision locale | [EXISTANT] — `aigateway/RegistrePrompts.java` (`verifier`, refus au démarrage) ; `aigateway/PasserelleIaTest#registreDesPromptsVersionnesInscritAuDemarrage` prouve l'inscription des empreintes, aucun test ne prouve le refus (voir « Écarts constatés ») |
 
 ## Droits d'accès et restrictions
 
 [EXISTANT] Seuls les modules d'Argos appellent la passerelle, par son contrat (`PasserelleIa`, `DemandeIa`, `ReponseIa`) ; l'adaptateur Ollama et les quotas restent internes (règle ArchUnit `seuleLaPasserelleConnaitLeFournisseur`). Le résumé d'une actualité n'est produit que pour une actualité visible de l'appelant sous le rôle `argos_app` (404 et refus journalisé sinon), partage la limite de débit de la veille web et est imputé au quota journalier du compte demandeur (`argos.ia.quota-compte-jour`, 20 par défaut) ; un résumé produit est gardé en mémoire (500 au plus, 24 h) pour la même actualité, le même contenu, la même version de prompt et le même modèle, et sert sans nouvel appel tout compte qui voit l'actualité. Les tables `ia_appel`, `ia_quota_jour` et `ia_prompt` ne sont accessibles qu'à l'utilisateur de connexion : `argos_app` n'y a aucun droit (vérifié par `aigateway/PasserelleIaTest#roleApplicatifSansAucunDroitSurLesTablesDeLaPasserelle`).
 
+[PROPOSITION — `enrichir-ma-veille`] La table `ia_resume`, propriétaire `aigateway`, n'est écrite que par l'utilisateur de connexion (la production se fait hors requête) ; `argos_app` la lit sous une politique alignée sur l'élément : le résumé d'une actualité n'est lisible que par un compte qui voit l'actualité, celui d'un avis de sécurité l'est comme l'avis, donnée publique (`chain/MigrationV49Test`, `api/veille/ResumesVeilleTest#resumeLuSeulementParUnCompteQuiVoitLActualite`). Le résumé n'est jamais imputé au quota du compte qui consulte : il l'est au quota de l'espace de l'élément (le premier espace concerné pour un avis) et au plafond de l'instance, une actualité personnelle au seul plafond de l'instance.
+
 ## Effets de bord observables
 
-[EXISTANT] Appels HTTP au serveur Ollama configuré (aucune redirection suivie, aucun mandataire, réponse bornée à 1 Mio et au délai `argos.ia.delai`) ; lignes du journal `ia_appel` ; compteurs journaliers `ia_quota_jour` ; empreintes des prompts dans `ia_prompt`.
+[EXISTANT] Appels HTTP au serveur Ollama configuré (aucune redirection suivie, aucun mandataire, réponse bornée à 1 Mio et au délai `argos.ia.delai`) ; lignes du journal `ia_appel` ; compteurs journaliers `ia_quota_jour` ; empreintes des prompts dans `ia_prompt` ; [PROPOSITION — `enrichir-ma-veille`] lignes de `ia_resume` et compteurs `argos_ia_resumes_total{nature, issue}` (`PRODUIT`, `REFUSE`, `ECHEC`, `DIFFEREE`, `FILE_PLEINE`, `DEJA_CONSERVE`, `DESACTIVEE`).
 
 ## Qualités mesurables
 
@@ -76,6 +83,7 @@ Exclus :
 - [EXISTANT] QS-09 : aucune entrée CONFIDENTIAL, RESTRICTED ou contenant un secret ne parvient au fournisseur simulé (`aigateway/PasserelleIaUnitaireTest#iag02S1DonneeConfidentielleRefuseeSansEnvoiEtJournalisee`, `#secretsRefusesEtDonneesPersonnellesMasquees`).
 - [EXISTANT] QS-15 : sorties non JSON, hors schéma, vides, trop longues ou de date non ISO rejetées (`aigateway/PasserelleIaUnitaireTest#qs15SortiesNonConformesRejetees`).
 - [QUESTION] Latence et mémoire de `qwen2.5:1.5b` sur le DS1522+ : non mesurées (ADR-0029, méthode de validation).
+- [PROPOSITION — `enrichir-ma-veille`] Lecture d'« Actualités » et de « Ma veille » : une lecture de préférence par requête, et avec « faits et résumé » une seule lecture groupée de `ia_resume`, bornée par la taille de page ; aucune lecture par actualité sur le chemin de la politique RLS d'`actualite` (mesure 3.4 : la cible de 500 ms est dépassée au-delà d'environ 4 000 actualités visibles).
 
 ## Diagrammes
 
@@ -100,9 +108,31 @@ flowchart TD
 
 À chaque refus, l'élément est diffusé sans résumé : l'IA n'est jamais bloquante.
 
+### DF-IAG-2 — Un résumé d'élément de veille paraît-il sur la page ?
+
+- **Question** : que voit l'utilisateur d'un élément de « Ma veille » ou d'« Actualités », et quand le résumé est-il produit ?
+- **Type** : organigramme
+- **Portée** : comportement implémenté (changement `enrichir-ma-veille`, non archivé)
+- **Exigences** : IAG-06, IAG-03, IAG-05
+
+```mermaid
+flowchart TD
+    A["Page de la veille lue"] --> B{"Contenu choisi :<br/>faits et résumé ?"}
+    B -- "non, faits seuls" --> F["Faits seuls<br/>aucune lecture ni demande de résumé"]
+    B -- "oui" --> C{"Résumé déjà<br/>conservé ?"}
+    C -- "oui" --> D["Faits, puis résumé<br/>marqué IA, avec ses sources"]
+    C -- "non" --> E["Faits et avis<br/>résumé non disponible"]
+    E --> G["Demande asynchrone idempotente<br/>sans attendre le modèle"]
+    G --> H{"IA active, quotas disponibles,<br/>modèle joignable, sortie conforme ?"}
+    H -- "oui" --> I["Résumé conservé<br/>visible à la consultation suivante"]
+    H -- "non" --> J["Issue journalisée<br/>nouvel essai après le délai de reprise"]
+```
+
+La page part toujours avant l'appel au modèle ; le résumé produit paraît à la consultation suivante, et à chaque refus les faits restent affichés.
+
 ## Critères d'acceptation
 
-Scénarios IAG-01-S1 à IAG-05-S1 du changement ; QS-08, QS-09, QS-15. Preuves : matrice de [`tasks.md`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/tasks.md#matrice-de-traçabilité).
+Scénarios IAG-01-S1 à IAG-05-S1 du changement ; IAG-06-S1 à S5 du changement `enrichir-ma-veille` ; QS-08, QS-09, QS-15. Preuves : matrice de [`tasks.md`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/tasks.md#matrice-de-traçabilité).
 
 ## Interprétations introduites par un changement
 
@@ -110,7 +140,7 @@ Scénarios IAG-01-S1 à IAG-05-S1 du changement ; QS-08, QS-09, QS-15. Preuves :
 - Le résumé d'une alerte est imputé au premier espace concerné dont le quota n'est pas épuisé ; une actualité personnelle n'est imputée qu'au plafond de l'instance. [EXISTANT — `alerting/ResumeIaPasserelle.java` (`resumer`), `signal/web/ResumesIaActualites.java` ; aucun test ne vise le choix du premier espace]
 - [EXISTANT] Les secrets font refuser toute la demande ; les données personnelles (adresses électroniques, numéros de téléphone, IBAN) sont masquées, leur nombre seul étant tracé — `aigateway/PasserelleIaUnitaireTest#secretsRefusesEtDonneesPersonnellesMasquees`.
 - L'analyse complémentaire de la corrélation, qui transmet des noms de projets (INTERNAL), est désactivée par défaut ; elle ne mêle jamais deux espaces dans un appel. [EXISTANT — `chain/ParcoursIaTest#analyseDeCorrelationNeTransmetQueLesProjetsDeLEspaceEtNeCreeAucunImpact`, `application.properties` (`argos.ia.analyse-correlation.active`)]
-- [EXISTANT] Aucun nouvel essai automatique après une panne du modèle : l'élément reste sans résumé — `aigateway/PasserelleIaUnitaireTest#fournisseurIndisponibleOuTropLentDonneUnRefusSansException`.
+- [EXISTANT] Aucun nouvel essai automatique après une panne du modèle : l'élément reste sans résumé (le résumé d'un élément de veille, IAG-06, est redemandé à une consultation ultérieure après `argos.ia.resumes.nouvel-essai`) — `aigateway/PasserelleIaUnitaireTest#fournisseurIndisponibleOuTropLentDonneUnRefusSansException`.
 - [EXISTANT] L'IA est désactivée par défaut (`application.properties`, `argos.ia.active`), comme le service `ollama` ; une réservation est rendue quand le fournisseur n'a pas pu être joint (connexion refusée ou impossible, adresse introuvable), pas quand il a répondu en erreur ou trop tard — `aigateway/PasserelleIaUnitaireTest#reservationRendueQuandLeFournisseurNEstPasJoint`.
 - [EXISTANT] Une demande explicite d'un utilisateur (résumé d'une actualité) est aussi imputée à un quota journalier par compte (20 par défaut, issue `QUOTA_COMPTE`), et un résumé d'actualité produit est gardé en mémoire : un compte ne peut pas épuiser seul le plafond de l'instance — `aigateway/PasserelleIaUnitaireTest#quotaDuCompteDemandeurEpuiseRefuseSansAppel`, `chain/ParcoursIaTest#resumeIaDUneActualiteSansIaOuAuDelaDuQuotaDuCompte`.
 - [EXISTANT] L'empreinte des entrées est calculée après filtrage : deux entrées qui ne diffèrent que par une donnée personnelle masquée ont la même empreinte — `aigateway/PasserelleIaUnitaireTest#empreinteCalculeeApresFiltrageSansDonneePersonnelleBrute`.
@@ -123,4 +153,10 @@ Scénarios IAG-01-S1 à IAG-05-S1 du changement ; QS-08, QS-09, QS-15. Preuves :
 - La justification d'une suggestion de standard rédigée par le modèle, une fois la suggestion acceptée par un administrateur, devient la justification de l'entrée du référentiel (`catalog/standard/ReferentielEspace#decider`) : `get_technology_standard` et `check_dependency` la restituent sans la mention « produit par l'IA » ni ses sources (IAG-05).
 - Les suggestions de l'analyse complémentaire de la corrélation ne sont restituées ni par l'API ni par l'IHM, et ne portent pas la mention IAG-05 : activée, l'analyse consomme les quotas des espaces sans résultat visible. Ses appels se font à la suite, un par espace, dans le fil de la corrélation, chacun borné par `argos.ia.delai`.
 - L'alerte attend son résumé au plus `argos.alerting.resume-ia.delai-max` (10 s), alors qu'un appel à Ollama peut durer `argos.ia.delai` (60 s) et que le service traite une requête à la fois : sur un NAS, un résumé tardif est abandonné (état `INDISPONIBLE`) alors que l'appel, qui se poursuit, est compté et peut être tracé `PRODUIT`. La mesure sur le DS1522+ prévue par ADR-0029 fixera ces délais.
+- [PROPOSITION — `enrichir-ma-veille`] Avec l'IA désactivée, la demande d'un résumé d'élément s'arrête avant la passerelle : elle n'est que comptée (`argos_ia_resumes_total`, issue `DESACTIVEE`), aucune ligne n'est tracée dans `ia_appel` (comportement de `PasserelleIa` pour une IA désactivée), alors que IAG-06-S3 demande de journaliser l'issue.
+- [PROPOSITION — `enrichir-ma-veille`] Un avis dont le texte est vide n'est pas résumé : aucune demande n'est faite, l'élément garde l'avis « résumé non disponible » (`api/veille/ResumesVeilleTest#elementSansTexteAucuneDemande`).
+- [PROPOSITION — `enrichir-ma-veille`] Les résumés produits en arrière-plan sont imputés à l'espace de l'élément et à l'instance, jamais au compte qui consulte : un utilisateur en « faits et résumé » qui parcourt des pages consomme le quota d'espace que partagent les résumés d'alerte et de fiche, et aucun plafond ne limite un compte seul (scénario d'une personne qui multiplie les sources personnelles : question au porteur sur un budget par compte).
+- [PROPOSITION — `enrichir-ma-veille`] La clé d'un résumé (nature, élément, version du prompt) ne contient pas l'empreinte du contenu : le résumé d'un avis révisé par sa source reste servi jusqu'à sa purge à 365 jours, avec la mention « produit par l'IA, à vérifier à la source ».
+- [PROPOSITION — `enrichir-ma-veille`] Dans les quatre mises en page, les faits (« À savoir ») précèdent le résumé de tout élément, fiches réglementaires et échéances comprises (INV-3 : un résumé IA ne remplace jamais un fait).
+- [PROPOSITION — `enrichir-ma-veille`] Les fiches réglementaires de « Ma veille » ne reçoivent pas de résumé par ce mécanisme : leur résumé vient de la préparation des fiches (`fiche-reglementaire`) et se restitue quel que soit le contenu choisi.
 - Les motifs de secrets (`token|secret|jeton` suivis de `:` ou `=`), de téléphone et d'IBAN peuvent refuser ou masquer un contenu public légitime ; le traitement continue alors sans IA.
