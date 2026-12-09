@@ -11,9 +11,9 @@ import { parcourirAuClavier } from '../support/audit-accessibilite'
 import { expect, test } from '../support/fixtures'
 import { MISE_EN_PAGE } from '../support/mesures'
 
-/** Largeurs de la recette : téléphone étroit, tablette, portable, grand écran. */
 /** Largeur d'un téléphone étroit, celle de la règle de redistribution (RGAA 10.11). */
 const LARGEUR_ETROITE = 320
+/** Largeurs de la recette : téléphone étroit, tablette, portable, grand écran. */
 const LARGEURS = [LARGEUR_ETROITE, 768, 1280, 1920] as const
 /** Hauteur de la fenêtre : 256 px à 320 px de large, dimensions de la règle de redistribution (RGAA 10.11). */
 const HAUTEUR = 1000
@@ -136,7 +136,7 @@ for (const largeur of LARGEURS) {
       await expect(sommaire).toBeVisible()
       expect(await sommaire.locator('[data-rubrique]').count()).toBeGreaterThan(0)
 
-      const une = page.locator(`${COLONNES}`).first()
+      const une = page.locator(COLONNES).first()
       const lettrine = await une.locator('.resume').evaluate((resume) => {
         const style = getComputedStyle(resume, '::first-letter')
         return { flottante: style.float, bordure: style.borderTopStyle }
