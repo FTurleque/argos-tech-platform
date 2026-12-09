@@ -70,6 +70,7 @@ const SANS_COLLECTE_EXTERNE = {
   ARGOS_RADAR_CRON: 'off',
   ARGOS_ACTIVITE_CADENCE: 'off',
   ARGOS_VEILLE_WEB_CADENCE: 'off',
+  ARGOS_ENTITES_MEDIAS_CADENCE: 'off',
   // Synchronisation horaire des sources d'avis (J1) et import quotidien des inventaires (J3).
   ARGOS_INGESTION_PLANIFICATION_CADENCE: 'off',
   ARGOS_INVENTORY_IMPORT_CRON: 'off',

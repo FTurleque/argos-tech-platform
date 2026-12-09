@@ -32,10 +32,10 @@ import io.argos.workspace.subscription.SubscriptionService;
  * Éléments des thèmes « Cinéma et séries » et « Musique » de la page « Actualités » (PRF-16, ENT-18) : articles, sorties et
  * parutions que retiennent les entités suivies par l'appelant, rangés en sections (Actualités, Sorties, Disponibilités,
  * Parutions). Un élément d'un artiste ou d'un label suivi, ou d'un média de la famille musique, relève du thème
- * « Musique » (décision F-Q60), tout autre du thème « Cinéma et séries ». Les articles viennent en premier, du plus récent au plus ancien, puis les sorties, de la plus proche à la plus
- * lointaine, les parutions, de la plus récente à la plus ancienne, et les bandes-annonces (liens externes, section
- * « Sorties »), puis les disponibilités, de la plus récemment repérée à la plus ancienne. Ces éléments ne sont pas des
- * signaux : « Ma veille » ne les restitue pas (PRF-21).
+ * « Musique » (décision F-Q60), tout autre du thème « Cinéma et séries ». Les articles viennent en premier, du plus
+ * récent au plus ancien, puis les sorties, de la plus proche à la plus lointaine, les parutions, de la plus récente à la
+ * plus ancienne, et les bandes-annonces (liens externes, section « Sorties »), puis les disponibilités, de la plus
+ * récemment repérée à la plus ancienne. Ces éléments ne sont pas des signaux : « Ma veille » ne les restitue pas (PRF-21).
  *
  * <p>Titres, extraits, noms de médias et de plateformes viennent des flux, de TMDB, de JustWatch et de MusicBrainz :
  * données externes, restituées comme citations non fiables. La sortie et la bande-annonce portent l'attribution
@@ -113,7 +113,8 @@ class ElementsCulture {
 
     /**
      * Thèmes à proposer : « Cinéma et séries » dès que le profil culture est actif ou qu'un élément du cinéma existe ;
-     * « Musique » dès que l'appelant suit un artiste ou un label, ou qu'un élément musical existe.
+     * « Musique » dès que l'appelant suit un artiste, un label ou un média de la famille musique, ou qu'un élément
+     * musical existe.
      */
     List<ActualitesWeb.ThemeActualites> themes(Caller caller, BornesFaits bornes) {
         List<SubscriptionService.Subscription> abonnements = abonnements(caller);
@@ -146,7 +147,7 @@ class ElementsCulture {
 
     /** Vrai si l'entité relève du thème « Musique » : artiste, label, ou média de la famille musique (F-Q60). */
     private boolean musicale(IdentifiantEntite entite) {
-        return entite.source().musicale() || entite.source() == SourceEntite.MEDIA && medias.musical(entite.valeur());
+        return entite.source().musicale() || (entite.source() == SourceEntite.MEDIA && medias.musical(entite.valeur()));
     }
 
     /** Éléments d'un thème, rangés par nature : articles, sorties, parutions, bandes-annonces, disponibilités. */

@@ -54,12 +54,12 @@ Mode de collecte constaté le 2026-12-08 ; conditions de réutilisation lues le 
 | `postgresql` | `https://www.postgresql.org/versions.rss` ; `https://www.postgresql.org/news.rss` | flux RSS des versions (30 entrées) ; actualités partagées avec des outils tiers | https://www.postgresql.org/about/licence/ : licence du logiciel et de sa documentation, rien pour le texte du site ni des flux | écartée (ambiguë) |
 | `docker` | `https://github.com/moby/moby/releases.atom` ; `https://docs.docker.com/engine/release-notes/` | flux Atom (10 entrées) ; page HTML sans flux | GitHub : ambigu | écartée |
 
-Aucune source n'est activée : une source de catalogue n'a ni collecteur ni identifiant (Q-3). Les trois sources compatibles (`python`, `node-js`, `quarkus`) attendent la réponse à Q-3.
+Aucune source n'est activée : une source de catalogue n'a ni collecteur ni identifiant (Q-3). Les sources compatibles (`python`, `quarkus`, et `node-js` compatible sous réserve d'une relecture des conditions de l'OpenJS Foundation) attendent la réponse à Q-3.
 
 ### Questions ouvertes
 
 - [QUESTION] Q-1 : distributions du JDK de `openjdk` (voir ci-dessus).
-- Q-2 : répondue le 2026-12-09 (tableau ci-dessus) : `python`, `node-js` et `quarkus` compatibles, les autres écartées ; `java` n'a pas de flux et ses conditions sont ambiguës : aucun mode de collecte retenu.
+- Q-2 : répondue le 2026-12-09 (tableau ci-dessus) : `python` et `quarkus` compatibles, `node-js` compatible sous réserve d'une relecture des conditions de l'OpenJS Foundation, les autres écartées ; `java` n'a pas de flux et ses conditions sont ambiguës : aucun mode de collecte retenu.
 - [QUESTION] Q-3 : `SignalQueries.Criteria` compare `criteres.sources` à la colonne `signal.source`, qui porte des identifiants de connecteurs de signaux (par exemple `OSV`) ; un blog ou un flux de sujet n'a pas d'identifiant de ce genre, les sources web étant propres à un espace ou à un compte (`source_web`). Avant d'activer le critère `sources` d'une fiche, il faut décider comment une source de catalogue est collectée et identifiée.
 - [QUESTION] Q-4 : les critères `technologies` de `java` (écosystème `maven`), `python` (`pypi`) et `node-js` (`npm`) désignent, d'après `argos-server/src/main/java/io/argos/signal/SignalQueries.java`, tous les avis de l'écosystème et non ceux du seul produit ; faut-il les garder, ou ne conserver que les produits du calendrier et des paquets précis ?
 

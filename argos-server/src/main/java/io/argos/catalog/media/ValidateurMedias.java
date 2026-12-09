@@ -40,7 +40,7 @@ public final class ValidateurMedias {
 
     /** Valeurs admises du champ {@code famille}, telles qu'une fiche les écrit. */
     private static final String FAMILLES = Arrays.stream(FamilleMedia.values())
-            .map(famille -> famille.name().toLowerCase(Locale.ROOT)).collect(Collectors.joining(", "));
+            .map(FamilleMedia::valeur).collect(Collectors.joining(", "));
 
     private ValidateurMedias() {
     }

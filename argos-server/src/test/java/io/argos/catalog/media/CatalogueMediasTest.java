@@ -102,7 +102,7 @@ class CatalogueMediasTest {
                 refus.getMessage());
     }
 
-    /** F-Q60 : seul un média publié de la famille musique est musical. */
+    /** F-Q60 : un média de la famille musique est musical, même retiré, pour que ses articles restent sous « Musique ». */
     @Test
     void unMediaEstMusicalSelonSaFamille() {
         CatalogueMedias catalogue = new CatalogueMedias(MAPPER,
@@ -113,7 +113,7 @@ class CatalogueMediasTest {
         assertTrue(catalogue.musical("media-factice-musique"));
         assertFalse(catalogue.musical("media-factice-complet"));
         assertFalse(catalogue.musical("inconnu"));
-        assertFalse(sansLaMusique.musical("media-factice-musique"));
+        assertTrue(sansLaMusique.musical("media-factice-musique"));
     }
 
     /** Les fiches livrées (tâches 4.1 du cinéma et 3.1 de la musique) sont valides, chacune de sa famille. */
