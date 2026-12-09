@@ -259,16 +259,30 @@ const BANDEAUX: Readonly<Record<CodeNature, string>> = {
   flex: 1;
   border-bottom: 1px dotted var(--encre);
 }
+/*
+ * Colonnes de largeurs inégales (AFF-07), au plus trois par ligne (AFF-08) : la première colonne de chaque ligne est la
+ * plus large. Les éléments se rangent ligne après ligne dans l'ordre reçu, sans réordonnancement : l'ordre de
+ * tabulation est celui de la lecture. Une colonne sur un téléphone ; deux colonnes dès 36 rem de large ; trois dès 64 rem.
+ */
 .colonnes {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  /* Trois colonnes au plus (AFF-08) : une colonne mesure au moins le tiers de la largeur, gouttières déduites. */
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(18rem, calc((100% - 1rem) / 3))), 1fr));
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem 0;
   border-top: 3px double var(--encre);
   padding-top: 0.75rem;
+}
+@container (min-width: 36rem) {
+  .colonnes {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+}
+@container (min-width: 64rem) {
+  .colonnes {
+    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
 }
 .une {
   grid-column: 1 / -1;
@@ -415,7 +429,7 @@ article :deep(.mentions a) {
   outline-offset: 2px;
 }
 /* Colonnes empilées (téléphone) : filet horizontal au lieu du filet vertical. */
-@container (max-width: 30rem) {
+@container not (min-width: 36rem) {
   .colonne {
     padding: 0.75rem 0 0;
     border-left: 0;
