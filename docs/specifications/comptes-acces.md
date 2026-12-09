@@ -7,7 +7,8 @@
 | Changements archivés | [`2026-11-17-gerer-comptes-et-acces`](/openspec/changes/archive/2026-11-17-gerer-comptes-et-acces/proposal.md) (ACC-01 à ACC-06) ; [`2026-11-18-connecter-ihm-oidc`](/openspec/changes/archive/2026-11-18-connecter-ihm-oidc/proposal.md) (ACC-07 à ACC-10) |
 | Changements archivés, suite | [`rendre-portail-deployable`](/openspec/changes/archive/2026-11-25-rendre-portail-deployable/proposal.md) (ACC-11 à ACC-13) ; [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (ACC-14) ; [`2026-11-27-retenir-importer-et-paginer`](/openspec/changes/archive/2026-11-27-retenir-importer-et-paginer/proposal.md) (ACC-15) |
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (ACC-07 modifiée) |
-| Changements en cours | [`exiger-https-portail-distant`](/openspec/changes/exiger-https-portail-distant/proposal.md) (ACC-11 modifiée, ACC-16 ; code livré, non archivé : la recette R-7 depuis un second poste, tâche 4.2, reste à jouer) ; [`appliquer-reliquats-documentation`](/openspec/changes/appliquer-reliquats-documentation/proposal.md) (ACC-02 modifiée : S3 à S5, [PROPOSITION]) ; [`durcir-ia-invitations-et-liens-desktop`](/openspec/changes/durcir-ia-invitations-et-liens-desktop/proposal.md) (ACC-19, [PROPOSITION] ; implémenté : migration `V40__lecture_invitations_reservee_aux_administrateurs.sql`, tests `api/comptes/DefenseEnProfondeurTest`) |
+| Changement archivé du 2026-12-09 | [`appliquer-reliquats-documentation`](/openspec/changes/archive/2026-12-09-appliquer-reliquats-documentation/proposal.md) (ACC-02 modifiée : S3 à S5) |
+| Changements en cours | [`exiger-https-portail-distant`](/openspec/changes/exiger-https-portail-distant/proposal.md) (ACC-11 modifiée, ACC-16 ; code livré, non archivé : la recette R-7 depuis un second poste, tâche 4.2, reste à jouer) ; [`durcir-ia-invitations-et-liens-desktop`](/openspec/changes/durcir-ia-invitations-et-liens-desktop/proposal.md) (ACC-19, [PROPOSITION] ; implémenté : migration `V40__lecture_invitations_reservee_aux_administrateurs.sql`, tests `api/comptes/DefenseEnProfondeurTest`) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `API & Security`, `workspace`, `audit` ; `Vue.js 3 SPA` et `Client desktop Electron` (ACC-07 à ACC-10) |
 
@@ -182,7 +183,7 @@ L'écoute se ferme à la première des deux issues : le retour au bon state ou l
 
 Scénarios ACC-01-S1 à ACC-06-S1 du changement, couverts par les tests de `argos-server/src/test/java/io/argos/api/comptes/`.
 
-Scénarios ACC-02-S3 à ACC-02-S5 [PROPOSITION — `appliquer-reliquats-documentation`] : refus sans invitation (403 `INSCRIPTION_SUR_INVITATION`, aucun compte), administrateur plateforme initial (compte avec l'administration de la plateforme, sans autre espace que les siens) et mode `ouverte` (compte sans administration ni espace), prouvés par `api/comptes/PremiereConnexionTest#inscriptionSansInvitationRefusee`, `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` et `api/comptes/InscriptionOuverteTest#inscriptionOuverteCreeLeCompteSansInvitationNiEspace` (profil de test `argos.comptes.inscription=ouverte`).
+Scénarios ACC-02-S3 à ACC-02-S5 [EXISTANT — `appliquer-reliquats-documentation`] : refus sans invitation (403 `INSCRIPTION_SUR_INVITATION`, aucun compte), administrateur plateforme initial (compte avec l'administration de la plateforme, sans autre espace que les siens) et mode `ouverte` (compte sans administration ni espace), prouvés par `api/comptes/PremiereConnexionTest#inscriptionSansInvitationRefusee`, `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` et `api/comptes/InscriptionOuverteTest#inscriptionOuverteCreeLeCompteSansInvitationNiEspace` (profil de test `argos.comptes.inscription=ouverte`).
 
 Scénarios ACC-14-S1 et ACC-14-S2 : `argos-desktop/test/connexion.test.js`.
 
@@ -237,7 +238,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | Q-14 | À l’expiration sur une vue publique qui reste affichée, où va le focus d’un élément retiré autre que « Se déconnecter » (« Intégrité », « Fermer » d’un refus, « Voir les alertes ») ? | répondue le 2026-12-06 : à « Se connecter », comme celui de « Se déconnecter » (Q-12) ; la règle vaut pour tout élément focalisé que l’expiration retire [DÉCISION] | porteur du projet |
 | Q-15 | Où va le focus quand « Fermer » retire le bandeau d’un refus (403) ? | répondue le 2026-12-06 : au titre de la vue affichée, ou à la zone de contenu tant que ce titre attend les données [DÉCISION] | porteur du projet |
 | Q-16 | Combien de temps conserver les invitations acceptées, révoquées ou expirées d'un espace, qu'aucune purge ne supprime ? | [QUESTION] ouverte : la durée est absente des sources ; le porteur du projet l'a renvoyée à plus tard le 2026-12-05, hors de `borner-listes-mcp-et-invitations` (la liste est paginée, PERF-07) [DÉCISION] | porteur du projet |
-| Q-17 | Le statut d'ACC-02 se pose-t-il par scénario ou pour l'exigence entière ? | répondue le 2026-12-08 : pour l'exigence entière ; ACC-02 reste [PROPOSITION] tant qu'ACC-02-S5 n'a pas de test [DÉCISION] | porteur du projet |
+| Q-17 | Le statut d'ACC-02 se pose-t-il par scénario ou pour l'exigence entière ? | répondue le 2026-12-08 : pour l'exigence entière ; ACC-02 est [EXIGENCE] depuis le test d'ACC-02-S5 (2026-12-09) [DÉCISION] | porteur du projet |
 
 ## Traçabilité
 
@@ -246,9 +247,9 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | ACC-01 | ACC-01-S1, ACC-01-S2 | DC-1 | 1.1, 2.1 | `api/comptes/AuthentificationTest` |
 | ACC-02 | ACC-02-S1 | DC-1 | 1.1, 1.2, 2.2 | `api/comptes/PremiereConnexionTest#premiereConnexionCreeLeCompteSansEspace` |
 | ACC-02 | ACC-02-S2 | DC-1 | 1.1, 1.2, 2.2 | `api/comptes/PremiereConnexionTest#connexionRefuseeParLeFournisseur` |
-| ACC-02 | ACC-02-S3 | `appliquer-reliquats-documentation` D5 ; DF-ACC-1 | 5.1 | [PROPOSITION — `appliquer-reliquats-documentation`] `api/comptes/PremiereConnexionTest#inscriptionSansInvitationRefusee` |
-| ACC-02 | ACC-02-S4 | `appliquer-reliquats-documentation` D5 ; DF-ACC-1 | 5.1, 5.2 | [PROPOSITION — `appliquer-reliquats-documentation`] `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` |
-| ACC-02 | ACC-02-S5 | `appliquer-reliquats-documentation` D5 ; DF-ACC-1 | 5.1, 5.2 | [PROPOSITION — `appliquer-reliquats-documentation`] `api/comptes/InscriptionOuverteTest#inscriptionOuverteCreeLeCompteSansInvitationNiEspace` |
+| ACC-02 | ACC-02-S3 | `appliquer-reliquats-documentation` D5 ; DF-ACC-1 | 5.1 | [EXISTANT] `api/comptes/PremiereConnexionTest#inscriptionSansInvitationRefusee` |
+| ACC-02 | ACC-02-S4 | `appliquer-reliquats-documentation` D5 ; DF-ACC-1 | 5.1, 5.2 | [EXISTANT] `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` |
+| ACC-02 | ACC-02-S5 | `appliquer-reliquats-documentation` D5 ; DF-ACC-1 | 5.1, 5.2 | [EXISTANT] `api/comptes/InscriptionOuverteTest#inscriptionOuverteCreeLeCompteSansInvitationNiEspace` |
 | ACC-03 | ACC-03-S1, ACC-03-S2 | DC-1 | 3.1, 3.2 | `api/comptes/EspacesEtRolesTest`, `api/comptes/ContratOpenApiTest` |
 | ACC-04 | ACC-04-S1, ACC-04-S2 | DC-1, DC-2 ; `prouver-isolation-entre-espaces` D1, D3 | 3.3 | `api/comptes/CloisonnementTest`, `api/comptes/CouvertureRlsTest` ; `api/comptes/IsolationObjetsTest` et `securite/matrice-isolation.tsv` : chaque opération sur objet refusée aux rôles étrangers, sans donnée, et sans effet pour une opération à effet (ACC-04, sans exigence propre : [DÉCISION] du porteur du projet, 2026-11-29, Q-2) ; RCH-04-S2 et ABO-08-S2 pour les objets personnels |
 | ACC-05 | ACC-05-S1, ACC-05-S2 | DC-1 | 3.1, 3.2 | `api/comptes/InvitationsTest`, `api/comptes/ContratOpenApiTest` |
