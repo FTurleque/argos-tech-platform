@@ -6,12 +6,14 @@ io/argos/aigateway/PasserelleIaTest.java
 io/argos/alerting/AdresseVerifieeTest.java
 io/argos/alerting/AlertesImpactsTraitesTest.java
 io/argos/alerting/AlertesTest.java
+io/argos/alerting/BarometresHorsDigestsTest.java
 io/argos/alerting/ConservationAlertesTest.java
 io/argos/alerting/EchecSmtpTest.java
 io/argos/alerting/EnvoiAlertesEtapesTest.java
 io/argos/alerting/RappelsOpportunitesTest.java
 io/argos/alerting/RelaisMuetTest.java
 io/argos/api/BarometresHorsSignauxTest.java
+io/argos/api/BarometresJournauxTest.java
 io/argos/api/BarometresResourceTest.java
 io/argos/api/CalculStatistiquesSujetsTest.java
 io/argos/api/CompressionReponsesTest.java
