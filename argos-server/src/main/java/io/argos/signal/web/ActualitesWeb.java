@@ -97,13 +97,42 @@ public class ActualitesWeb {
     }
 
     /**
+     * Thème de chaque actualité visible, par empreinte : celui de la source visible qui l'a citée la première, une
+     * actualité reçue par deux sources de thèmes différents relevant du seul thème de la première (PRF-13-S3). L'ordre
+     * des citations est celui de {@link #completer}. Le thème est nul quand cette source n'en a pas.
+     */
+    private static final String THEMES_DES_ACTUALITES = """
+            WITH thematisees AS (
+                SELECT DISTINCT ON (a.empreinte) a.empreinte, w.theme
+                FROM actualite a
+                JOIN actualite_source x ON x.actualite_id = a.id
+                JOIN source_web w ON w.id = x.source_id
+                ORDER BY a.empreinte, x.recu_le, w.id)
+            """;
+
+    private static final String FILTRE_THEME = "a.empreinte IN (SELECT t.empreinte FROM thematisees t"
+            + " WHERE lower(t.theme) = lower(?))";
+
+    /**
      * Page des actualités visibles du compte, les plus récentes d'abord (page « Actualités », PRF-20) : toutes ses
-     * sources, personnelles et d'espaces. {@code theme} nul : toutes les actualités. Aucune source n'a de thème tant que
-     * WEB-08 n'est pas livré : un thème demandé n'a alors aucune actualité.
+     * sources, personnelles et d'espaces. {@code theme} nul : toutes les actualités ; sinon celles dont le thème est
+     * {@code theme}, sans distinction de casse (PRF-13). Une actualité d'une source sans thème ne relève d'aucun thème.
      */
     public Page<Actualite> page(UUID compteId, String theme, Pagination pagination) {
         if (theme != null) {
-            return Page.depuis(List.of(), pagination, 0);
+            return base.executer(new Contexte(compteId, null, null), connexion -> {
+                long total = Jdbc.unique(connexion, THEMES_DES_ACTUALITES
+                        + "SELECT count(*) FROM thematisees t WHERE lower(t.theme) = lower(?)", Jdbc.parametres(theme),
+                        resultat -> resultat.getLong(1)).orElse(0L);
+                List<Actualite> actualites = completer(connexion, lire(connexion,
+                        THEMES_DES_ACTUALITES + VISIBLES_DEDOUBLONNEES.formatted(FILTRE_THEME) + " LIMIT ? OFFSET ?",
+                        requete -> {
+                            requete.setString(1, theme);
+                            requete.setInt(2, pagination.taille());
+                            requete.setLong(3, pagination.decalage());
+                        }));
+                return Page.depuis(actualites, pagination, total);
+            });
         }
         String sql = VISIBLES_DEDOUBLONNEES.formatted("TRUE") + " LIMIT ? OFFSET ?";
         return base.executer(new Contexte(compteId, null, null), connexion -> {
@@ -118,11 +147,17 @@ public class ActualitesWeb {
     }
 
     /**
-     * Thèmes non vides des actualités visibles du compte, avec leur nombre (sous-menu « Actualités », PRF-20). Aucune
-     * source n'a de thème tant que WEB-08 n'est pas livré : la liste est vide.
+     * Thèmes non vides des actualités visibles du compte, avec leur nombre (sous-menu « Actualités », PRF-20, PRF-13) :
+     * deux écritures d'un thème qui ne diffèrent que par la casse sont un seul thème, affiché sous l'écriture la plus
+     * petite dans l'ordre des codes de caractères (majuscules avant minuscules), indépendante de la locale de la base.
+     * Une actualité sans thème n'y figure
+     * pas : « Toutes les actualités » la porte.
      */
     public List<ThemeActualites> themes(UUID compteId) {
-        return List.of();
+        return base.executer(new Contexte(compteId, null, null), connexion -> Jdbc.lister(connexion, THEMES_DES_ACTUALITES
+                + "SELECT min(t.theme COLLATE \"C\"), count(*) FROM thematisees t WHERE t.theme IS NOT NULL"
+                + " GROUP BY lower(t.theme) ORDER BY lower(t.theme)", Jdbc.sansParametre(),
+                resultat -> new ThemeActualites(resultat.getString(1), resultat.getLong(2))));
     }
 
     public Optional<Detail> detail(UUID id, UUID compteId) {
