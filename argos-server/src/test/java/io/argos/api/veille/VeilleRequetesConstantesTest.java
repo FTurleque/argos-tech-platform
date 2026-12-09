@@ -74,9 +74,9 @@ class VeilleRequetesConstantesTest {
         Caller appelant = new Caller(Api.compte(utilisateur), Set.of(espace), Set.of(espace), false, Set.of());
         List<ManifesteProfil> actifs = catalogue.publies().stream()
                 .filter(manifeste -> PROFILS.contains(manifeste.identifiant())).toList();
-        composition.page(actifs, appelant, Pagination.PREMIERE);
+        composition.page(actifs, appelant, Pagination.PREMIERE, OrdreVeille.DATE);
         try (CompteurInstructions compteur = CompteurInstructions.demarrer()) {
-            int elements = composition.page(actifs, appelant, Pagination.PREMIERE).page().items().size();
+            int elements = composition.page(actifs, appelant, Pagination.PREMIERE, OrdreVeille.DATE).page().items().size();
             assertTrue(elements > 0, "la page n'est pas vide");
             return compteur.nombre();
         }

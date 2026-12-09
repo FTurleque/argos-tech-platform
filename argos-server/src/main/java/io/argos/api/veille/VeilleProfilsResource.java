@@ -11,6 +11,7 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.Path;
+import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.core.MediaType;
 
@@ -18,6 +19,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
+import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
@@ -221,13 +223,18 @@ public class VeilleProfilsResource {
     @GET
     @Operation(summary = "Veille de l'appelant : union sans doublon des éléments de ses profils actifs et de ses"
             + " abonnements PERSONAL, avec rubriques et garde-fous")
-    @APIResponse(responseCode = "200", description = "Page de la veille, triée par date décroissante, puis type et identifiant")
-    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier (DONNEE_INVALIDE)",
+    @APIResponse(responseCode = "200", description = "Page de la veille, triée par date décroissante (DATE, par défaut) ou"
+            + " par priorité (PRIORITE : avis impactants du plus grave au moins grave, fiches, puis le reste), puis type et"
+            + " identifiant")
+    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier, ou ordre autre que DATE ou PRIORITE"
+            + " (DONNEE_INVALIDE)",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, en-tête Retry-After",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
-    public Veille veille(@BeanParam DemandePage demande) {
+    public Veille veille(@BeanParam DemandePage demande,
+            @Parameter(description = "Ordre : DATE (par défaut) ou PRIORITE") @QueryParam("ordre") String ordre) {
         Pagination pagination = demande.pagination();
+        OrdreVeille ordreDemande = OrdreVeille.demande(ordre);
         Caller caller = access.authenticated();
         if (!limiteur.admettre(caller.accountId())) {
             throw new LimiteDebitAtteinte();
@@ -235,7 +242,7 @@ public class VeilleProfilsResource {
         List<String> profilsActifs = resolution.resoudre(preferences.lire(caller.accountId())).profilsActifs();
         List<ManifesteProfil> actifs = catalogue.publies().stream()
                 .filter(manifeste -> profilsActifs.contains(manifeste.identifiant())).toList();
-        return new Veille(composition.page(actifs, caller, pagination),
+        return new Veille(composition.page(actifs, caller, pagination, ordreDemande),
                 actifs.stream().map(ManifesteProfil::identifiant).toList());
     }
 }

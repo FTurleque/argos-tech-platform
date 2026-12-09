@@ -90,11 +90,11 @@ class CompositionVeille {
     }
 
     /** Page de la veille de l'appelant pour ses profils actifs. */
-    Composee page(List<ManifesteProfil> actifs, Caller caller, Pagination pagination) {
+    Composee page(List<ManifesteProfil> actifs, Caller caller, Pagination pagination, OrdreVeille ordre) {
         Set<String> categories = categories(actifs);
         List<AvisImpactants.Avis> premiers = categories.contains(VeilleProfilsResource.CATEGORIE_AVIS)
                 ? avisImpactants.premiers(caller.accountId(), caller.espacesMembre(),
-                        pagination.decalage() + pagination.taille())
+                        pagination.decalage() + pagination.taille(), ordre.triDesAvis())
                 : List.of();
         List<FichesReglementaires.FicheDatee> premieresFiches = categories.contains(VeilleProfilsResource.CATEGORIE_TEXTES)
                 ? fiches.premieres(caller.accountId(), caller.espacesMembre(), pagination.decalage() + pagination.taille())
@@ -111,7 +111,7 @@ class CompositionVeille {
         candidatsAbonnements.addAll(echeances.candidats());
         List<ElementVue> tries = UnionProfils.unir(actifs, candidats, candidatsAbonnements).stream()
                 .map(CompositionVeille::habiller)
-                .sorted(VeilleProfilsResource.ORDRE)
+                .sorted(ordre.comparateur(premiers))
                 .toList();
         Page<ElementVue> tranche = Page.extraire(tries, pagination);
         DecompteVeille.Decompte decompte = decomptes.decompter(actifs,
@@ -176,7 +176,7 @@ class CompositionVeille {
         List<UnionProfils.CandidatAbonnement<ElementVue>> candidats = new ArrayList<>();
         for (SignalQueries.SignalView signal : retenus.signaux().values()) {
             ElementVue element = esquisse(new AvisImpactants.Avis(signal.id(),
-                    signal.publishedAt() != null ? signal.publishedAt() : signal.modifiedAt()));
+                    signal.publishedAt() != null ? signal.publishedAt() : signal.modifiedAt(), 0));
             candidats.add(new UnionProfils.CandidatAbonnement<>(candidatAvis(element),
                     retenus.retenusPar().getOrDefault(signal.id(), Set.of()),
                     retenus.motifs().getOrDefault(signal.id(), List.of())));

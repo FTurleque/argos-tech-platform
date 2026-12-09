@@ -159,7 +159,7 @@ class CloisonnementMcpTest {
         assertTrue(impactsDuProjet.recents(projetP, lina, Set.of(espaceB), 50).isEmpty());
         assertTrue(impactsDuProjet.decompteParNiveau(projetP, lina, Set.of(espaceB)).isEmpty());
         assertTrue(impactsDuProjet.signauxImpactant(projetP, lina, Set.of(espaceB), 50).isEmpty());
-        assertTrue(avisImpactants.premiers(lina, Set.of(espaceB), 50).isEmpty());
+        assertTrue(avisImpactants.premiers(lina, Set.of(espaceB), 50, AvisImpactants.Tri.DATE).isEmpty());
         assertEquals(new AvisImpactants.Nombres(0, 0), avisImpactants.compter(lina, Set.of(espaceB), Set.of()));
         assertFalse(ProjetsVisibles.duCompte(lina, inventaireQueries).anyMatch(projet -> projet.id().equals(projetP)));
         assertTrue(inventaireQueries.inventory(projetP, lina, Pagination.PREMIERE).isEmpty());
@@ -170,7 +170,7 @@ class CloisonnementMcpTest {
         assertEquals(1, impacts.pourEspaces(marc, Set.of(espaceB), 50).size());
         assertEquals(1, impactsDuProjet.recents(projetP, marc, Set.of(espaceB), 50).size());
         assertEquals(List.of(signal), impactsDuProjet.signauxImpactant(projetP, marc, Set.of(espaceB), 50));
-        assertEquals(List.of(signal), avisImpactants.premiers(marc, Set.of(espaceB), 50).stream()
+        assertEquals(List.of(signal), avisImpactants.premiers(marc, Set.of(espaceB), 50, AvisImpactants.Tri.DATE).stream()
                 .map(AvisImpactants.Avis::signalId).toList());
         assertEquals(new AvisImpactants.Nombres(1, 0), avisImpactants.compter(marc, Set.of(espaceB), Set.of(signal)));
         assertTrue(ProjetsVisibles.duCompte(marc, inventaireQueries).anyMatch(projet -> projet.id().equals(projetP)));
