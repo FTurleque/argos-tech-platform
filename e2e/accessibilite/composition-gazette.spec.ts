@@ -164,7 +164,7 @@ for (const largeur of LARGEURS) {
     }
 
     if (largeur === 768) {
-      test('AFF-07 : à 768 px, les colonnes restent au plus trois et de largeurs inégales', async ({ page }) => {
+      test('AFF-07 : à 768 px, deux colonnes de largeurs inégales', async ({ page }) => {
         await ouvrirGazette(page, largeur)
         const { colonnesParLigne } = await verifierColonnesInegales(page)
         expect(colonnesParLigne, 'colonnes d’une ligne').toBe(2)
