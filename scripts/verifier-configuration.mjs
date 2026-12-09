@@ -15,6 +15,9 @@
 //     security_opt qui le contrediraient ;
 //   - chaque option de construction KC_* du Dockerfile de l'image Keycloak a la même valeur dans le bloc environment
 //     du service keycloak (« start --optimized » refuse ou signale une option d'exécution qui la contredit).
+// Isolement du modèle d'IA local (EXP-29, changement durcir-ia-invitations-et-liens-desktop) :
+//   - le réseau ia de compose.yaml est « internal: true » et ollama n'est relié qu'à lui ;
+//   - ollama-telechargement n'est relié qu'au réseau telechargement, non interne, que nul autre service n'utilise.
 // Version majeure de la base (EXP-27, changement encadrer-montee-majeure-postgres) :
 //   - l'image postgres du service postgres de compose.yaml, celle de e2e/compose.yaml et celle des Dev Services de test
 //     (quarkus.datasource.devservices.image-name) déclarent la même version majeure.
