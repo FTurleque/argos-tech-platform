@@ -267,3 +267,78 @@ describe('ActualitesView : états et focus', () => {
     expect(document.activeElement).toBe(wrapper.get('h1').element)
   })
 })
+
+const THEME_CULTURE = 'Cinéma et séries'
+const CHEMIN_CULTURE = `${CHEMIN}?page=0&size=20&${new URLSearchParams({ theme: THEME_CULTURE })}`
+
+function elementCulture(rang: number, section: 'ACTUALITES' | 'SORTIES', extra: Record<string, unknown> = {}) {
+  const sortie = section === 'SORTIES'
+  return actualite(rang, {
+    type: sortie ? 'SORTIE' : 'ARTICLE',
+    titre: sortie ? 'Alien' : 'Alien : le retour',
+    lien: sortie ? null : 'https://exemple.test/alien',
+    section,
+    motifs: [{ type: 'ENTITE', id: 'tmdb-film:348', libelle: 'Alien : « Alien », « Mad Movies »' }],
+    attribution: sortie ? 'TMDB' : undefined,
+    rapportePar: sortie ? undefined : 'Mad Movies',
+    sources: [{ sourceId: null, libelle: sortie ? 'TMDB' : 'Mad Movies', portee: sortie ? 'TMDB' : 'MEDIA', lien: null }],
+    ...extra,
+  })
+}
+
+describe('ActualitesView : thème « Cinéma et séries » (PRF-16)', () => {
+  test('PRF-16-S4 : trois sections, les articles dans « Actualités » et les sorties dans « Sorties »', async () => {
+    const appels = simulerApi({
+      [`GET ${CHEMIN}`]: page([elementCulture(1, 'ACTUALITES'), elementCulture(2, 'SORTIES')]),
+    })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
+
+    expect(appelsVers(appels, 'GET', CHEMIN)[0].chemin).toBe(CHEMIN_CULTURE)
+    expect(texte(wrapper, 'h1')).toBe(`Actualités : ${THEME_CULTURE}`)
+    expect(textes(wrapper, 'section[data-section] > h2')).toEqual(['Actualités', 'Sorties', 'Disponibilités'])
+    expect(textes(wrapper, '[data-section="ACTUALITES"] [data-actualite] h3')).toEqual(['Alien : le retour'])
+    expect(textes(wrapper, '[data-section="SORTIES"] [data-actualite] h3')).toEqual(['Alien'])
+    expect(wrapper.findAll('[data-section="DISPONIBILITES"] [data-actualite]')).toHaveLength(0)
+  })
+
+  test('PRF-16-S3 : chaque élément porte sa source, ses motifs, le média qui le rapporte et l’attribution de TMDB', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([elementCulture(1, 'ACTUALITES'), elementCulture(2, 'SORTIES')]) })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
+
+    const article = wrapper.get('[data-section="ACTUALITES"] [data-actualite]')
+    expect(article.get('[data-champ="source"]').text()).toContain('Mad Movies')
+    expect(article.get('[data-champ="motifs"]').text()).toBe('Suivi pour : Alien : « Alien », « Mad Movies »')
+    expect(article.get('[data-champ="rapporte-par"]').text()).toBe('Rapporté par : Mad Movies')
+    expect(article.find('[data-champ="attribution"]').exists()).toBe(false)
+    const sortie = wrapper.get('[data-section="SORTIES"] [data-actualite]')
+    expect(sortie.get('[data-champ="attribution"]').text()).toBe('Données : TMDB')
+    expect(sortie.find('a').exists()).toBe(false)
+  })
+
+  test('ENT-10 : les mentions de TMDB et de JustWatch sont du texte, sans image ni lien externe', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([elementCulture(1, 'SORTIES')]) })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
+
+    expect(texte(wrapper, '[data-champ="attributions-cinema"]')).toContain('TMDB')
+    expect(texte(wrapper, '[data-champ="attributions-cinema"]')).toContain('JustWatch')
+    expect(wrapper.find('img').exists()).toBe(false)
+  })
+
+  test('PRF-16-S2 : sans entité suivie, les trois sections sont vides et proposent d’ouvrir « Découvrir »', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([]) })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
+
+    expect(textes(wrapper, 'section[data-section] > h2')).toEqual(['Actualités', 'Sorties', 'Disponibilités'])
+    expect(wrapper.findAll('[data-champ="section-vide"]')).toHaveLength(3)
+    expect(wrapper.get('[data-champ="section-vide"] a').attributes('href')).toBe('/decouvrir')
+    expect(wrapper.find('[data-champ="vide"]').exists()).toBe(false)
+  })
+
+  test('les autres thèmes gardent la liste simple, sans section', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]) })
+    const { wrapper } = await monter('/actualites?theme=Java')
+
+    expect(wrapper.find('section[data-section]').exists()).toBe(false)
+    expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
+  })
+})

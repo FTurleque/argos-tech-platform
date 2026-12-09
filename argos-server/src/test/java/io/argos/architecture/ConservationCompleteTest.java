@@ -51,7 +51,16 @@ class ConservationCompleteTest {
             Map.entry("project_impact_transition", EXCLUE + "historique métier supprimé avec son impact"),
             Map.entry("standard_historique", EXCLUE + "historique métier supprimé avec son standard"),
             Map.entry("fiche_historique", EXCLUE + "historique métier supprimé avec sa fiche"),
-            Map.entry("reg_collecte_jour", EXCLUE + "état de collecte d'un jour, rejouable par l'administrateur"));
+            Map.entry("reg_collecte_jour", EXCLUE + "état de collecte d'un jour, rejouable par l'administrateur"),
+            Map.entry("entite", "entites-non-suivies"),
+            Map.entry("entite_evenement", EXCLUE + "supprimé avec son entité"),
+            Map.entry("entite_evenement_historique", EXCLUE + "historique métier supprimé avec son événement"),
+            Map.entry("entite_article", "articles-medias"),
+            Map.entry("entite_signalement", EXCLUE + "supprimé avec son entité ; garde le titre de l'article signalé"),
+            Map.entry("media_article", "articles-medias"),
+            Map.entry("entite_lien", EXCLUE + "supprimé avec son entité, parent ou enfant"),
+            Map.entry("entite_disponibilite", EXCLUE + "supprimé avec son entité ; une offre disparue est retirée par la collecte"),
+            Map.entry("entite_video", EXCLUE + "supprimé avec son entité"));
 
     /**
      * Données de référence, de configuration ou de travail : leur taille ne croît pas avec l'historique seul. Les files

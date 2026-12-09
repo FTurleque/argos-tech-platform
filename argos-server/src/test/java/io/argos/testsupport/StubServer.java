@@ -9,7 +9,7 @@ import io.quarkus.test.common.QuarkusTestResourceLifecycleManager;
 
 /**
  * Serveur HTTP local qui simule toutes les sources externes (OSV, NVD, KEV, EPSS, CERT-FR,
- * GitLab, GitHub, endoflife.date) et l'API Ollama de la passerelle IA pour les tests {@code @QuarkusTest} : aucun test
+ * GitLab, GitHub, endoflife.date, TMDB) et l'API Ollama de la passerelle IA pour les tests {@code @QuarkusTest} : aucun test
  * n'appelle de service externe ni de modèle réel. Ressource de test Quarkus qui tient une instance de
  * {@link ServeurHttpSimule}, partagée par l'application de test démarrée, et en injecte les adresses dans la
  * configuration. Un test unitaire, sans Quarkus, démarre sa propre instance de {@link ServeurHttpSimule}.
@@ -86,7 +86,11 @@ public class StubServer implements QuarkusTestResourceLifecycleManager {
                 Map.entry("argos.ia.delai", "PT2S"),
                 // Veille réglementaire : archives JORF enregistrées servies sous /jorf, aucun accès à la DILA.
                 Map.entry("argos.reglementaire.jorf.url", base + "/jorf"),
-                Map.entry("argos.reglementaire.jorf.delai", "PT2S"));
+                Map.entry("argos.reglementaire.jorf.delai", "PT2S"),
+                // TMDB : réponses factices servies sous /tmdb/3, clé factice de test, aucun accès au service réel.
+                Map.entry("argos.entites.tmdb.url", base + "/tmdb/3"),
+                Map.entry("argos.entites.tmdb.cle", "cle-factice-de-test"),
+                Map.entry("argos.entites.tmdb.delai", "PT1S"));
     }
 
     @Override

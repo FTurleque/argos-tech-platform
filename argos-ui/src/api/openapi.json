@@ -35,6 +35,10 @@
       },
       "ActualiteAffichee" : {
         "properties" : {
+          "attribution" : {
+            "description" : "Source de l'information datée à attribuer : TMDB ; JustWatch pour une disponibilité.",
+            "type" : "string"
+          },
           "contenu" : {
             "$ref" : "#/components/schemas/ContenuExterne"
           },
@@ -49,11 +53,26 @@
           "lien" : {
             "type" : "string"
           },
+          "motifs" : {
+            "description" : "Entités suivies qui retiennent l'élément ; absent d'une actualité de source web.",
+            "items" : {
+              "$ref" : "#/components/schemas/MotifVeille"
+            },
+            "type" : "array"
+          },
           "publieLe" : {
             "$ref" : "#/components/schemas/Instant"
           },
+          "rapportePar" : {
+            "description" : "Média qui rapporte l'information d'un article ; absent s'il est confirmé par une source de référence.",
+            "type" : "string"
+          },
           "recuLe" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "section" : {
+            "description" : "Section du thème « Cinéma et séries » : ACTUALITES, SORTIES ou DISPONIBILITES ; absent d'une actualité de source web.",
+            "type" : "string"
           },
           "sources" : {
             "items" : {
@@ -597,6 +616,40 @@
         },
         "type" : "object"
       },
+      "DemandeSignalement" : {
+        "properties" : {
+          "element" : {
+            "type" : "string"
+          },
+          "entite" : {
+            "type" : "string"
+          },
+          "motif" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DemandeSuivi" : {
+        "properties" : {
+          "evenements" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "fonctions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "territoire" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "DemandeTransitionImpact" : {
         "description" : "Transition d'état demandée pour un impact",
         "properties" : {
@@ -980,6 +1033,73 @@
         },
         "type" : "object"
       },
+      "EntiteDetail" : {
+        "description" : "Entité avec les options de suivi de son type",
+        "properties" : {
+          "alias" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "comptes" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "etatSuivi" : {
+            "$ref" : "#/components/schemas/EtatSuivi"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "indice" : {
+            "type" : "string"
+          },
+          "nom" : {
+            "type" : "string"
+          },
+          "options" : {
+            "$ref" : "#/components/schemas/OptionsDisponibles"
+          },
+          "optionsChoisies" : {
+            "$ref" : "#/components/schemas/OptionsChoisies"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/TypeEntite"
+          }
+        },
+        "type" : "object"
+      },
+      "EntiteVue" : {
+        "description" : "Entité suivable avec l'état de suivi de l'appelant",
+        "properties" : {
+          "comptes" : {
+            "description" : "Nombre de comptes qui suivent l'univers ou le média ; absent sous 5 et pour toute autre entité",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "etatSuivi" : {
+            "$ref" : "#/components/schemas/EtatSuivi"
+          },
+          "externeIndisponible" : {
+            "description" : "Vrai si la recherche externe n'a pas répondu : fiches locales seules",
+            "type" : "boolean"
+          },
+          "id" : {
+            "type" : "string"
+          },
+          "indice" : {
+            "type" : "string"
+          },
+          "nom" : {
+            "type" : "string"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/TypeEntite"
+          }
+        },
+        "type" : "object"
+      },
       "EntreeReferentiel" : {
         "properties" : {
           "cle" : {
@@ -1229,6 +1349,9 @@
       },
       "Filter" : {
         "properties" : {
+          "options" : {
+            "$ref" : "#/components/schemas/Options"
+          },
           "type" : {
             "type" : "string"
           },
@@ -1862,6 +1985,66 @@
         },
         "type" : "object"
       },
+      "Options" : {
+        "properties" : {
+          "evenements" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "fonctions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "territoire" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OptionsChoisies" : {
+        "properties" : {
+          "evenements" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "fonctions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "territoire" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "OptionsDisponibles" : {
+        "properties" : {
+          "evenements" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "fonctions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "territoireParDefaut" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Page" : {
         "properties" : {
           "items" : {
@@ -1936,6 +2119,29 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/DetteVersion"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageEntiteVue" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/EntiteVue"
             },
             "type" : "array"
           },
@@ -3348,8 +3554,12 @@
         },
         "type" : "object"
       },
+      "TypeEntite" : {
+        "enum" : [ "PERSONNE", "FILM", "COLLECTION", "SERIE", "SOCIETE", "PLATEFORME", "UNIVERS", "MEDIA" ],
+        "type" : "string"
+      },
       "TypeMotifVeille" : {
-        "enum" : [ "SUJET", "ABONNEMENT" ],
+        "enum" : [ "SUJET", "ABONNEMENT", "ENTITE" ],
         "type" : "string"
       },
       "TypeRegle" : {
@@ -3749,6 +3959,286 @@
         } ],
         "summary" : "Profils de veille publiés au catalogue",
         "tags" : [ "Catalogue" ]
+      }
+    },
+    "/api/v1/entites" : {
+      "get" : {
+        "parameters" : [ {
+          "description" : "Numéro de page, à partir de 0 ; une valeur négative vaut 0 ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Texte cherché dans le nom et les alias (sans casse ni accent), de 2 à 100 caractères",
+          "in" : "query",
+          "name" : "q",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Type d'entité : PERSONNE, FILM, COLLECTION, SERIE, SOCIETE, PLATEFORME, UNIVERS ou MEDIA",
+          "in" : "query",
+          "name" : "type",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageEntiteVue"
+                }
+              }
+            },
+            "description" : "Page de résultats au format commun des listes ; sans réponse de la source externe, fiches locales seules et externeIndisponible vrai"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Texte absent ou hors de 2 à 100 caractères, type inconnu ou page invalide (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Recherche d'entités par leur nom : fiches locales et source externe, avec l'état de suivi de l'appelant",
+        "tags" : [ "Entités suivies" ]
+      }
+    },
+    "/api/v1/entites/signalements" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DemandeSignalement"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Signalement enregistré : son identifiant (le même si le rattachement était déjà signalé)"
+          },
+          "400" : {
+            "description" : "Entité, article ou motif mal formé"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Rôle d'exploitation requis"
+          },
+          "404" : {
+            "description" : "L'article n'est pas rattaché à cette entité"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Signale hors sujet le rattachement d'un article à une entité (exploitant)",
+        "tags" : [ "Entités suivies" ]
+      }
+    },
+    "/api/v1/entites/{id}" : {
+      "get" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntiteDetail"
+                }
+              }
+            },
+            "description" : "Entité, options disponibles et, si l'appelant la suit, ses options"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "404" : {
+            "description" : "Identifiant mal formé ou entité inconnue"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Détail d'une entité avec les options de suivi de son type",
+        "tags" : [ "Entités suivies" ]
+      }
+    },
+    "/api/v1/entites/{id}/suivi" : {
+      "delete" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Suivi supprimé, ou aucun suivi"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "404" : {
+            "description" : "Identifiant mal formé ou entité inconnue sans suivi"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Ne plus suivre l'entité : supprime l'abonnement personnel à l'entité, sans désactiver le profil",
+        "tags" : [ "Entités suivies" ]
+      },
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DemandeSuivi"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntiteDetail"
+                }
+              }
+            },
+            "description" : "Entité déjà suivie, options inchangées ; corps : le détail"
+          },
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EntiteDetail"
+                }
+              }
+            },
+            "description" : "Suivi créé ; corps : le détail de l'entité"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Option inconnue, nommée par le champ (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "404" : {
+            "description" : "Identifiant mal formé ou entité inconnue"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Suit l'entité : abonnement personnel dont l'unique filtre est l'entité, avec ses options, profil culture activé",
+        "tags" : [ "Entités suivies" ]
       }
     },
     "/api/v1/espaces" : {
@@ -4431,7 +4921,7 @@
                 }
               }
             },
-            "description" : "Thèmes à proposer dans le sous-menu « Actualités », un par nom sans distinction de casse ; vide tant qu'aucune source n'a de thème"
+            "description" : "Thèmes à proposer dans le sous-menu « Actualités », un par nom sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; vide tant qu'aucune source n'a de thème"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -8228,6 +8718,8 @@
     "name" : "Catalogue"
   }, {
     "name" : "Comptes et accès"
+  }, {
+    "name" : "Entités suivies"
   }, {
     "name" : "Exploitation"
   }, {

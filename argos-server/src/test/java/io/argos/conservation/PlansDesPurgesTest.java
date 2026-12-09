@@ -58,7 +58,9 @@ class PlansDesPurgesTest {
             Map.entry("opportunites", Set.of("opportunite")),
             Map.entry("versions-avis", Set.of("signal_version", "project_impact")),
             Map.entry("alertes", Set.of("alerte", "resume_element")),
-            Map.entry("impacts-resolus", Set.of("project_impact", "project_impact_transition")));
+            Map.entry("impacts-resolus", Set.of("project_impact", "project_impact_transition")),
+            Map.entry("entites-non-suivies", Set.of("entite")),
+            Map.entry("articles-medias", Set.of("media_article", "entite_article")));
 
     /** Règle → index mené par la colonne comparée à la limite, que ses plans doivent employer. */
     private static final Map<String, Set<String>> INDEX_DE_LA_LIMITE = Map.ofEntries(
@@ -74,7 +76,8 @@ class PlansDesPurgesTest {
             Map.entry("opportunites", Set.of("opportunite_date_limite", "opportunite_recue_sans_limite")),
             Map.entry("versions-avis", Set.of("signal_version_collectee")),
             Map.entry("alertes", Set.of("alerte_purgeable")),
-            Map.entry("impacts-resolus", Set.of("project_impact_resolus")));
+            Map.entry("impacts-resolus", Set.of("project_impact_resolus")),
+            Map.entry("articles-medias", Set.of("media_article_collecte")));
 
     /**
      * Index composites des tables d'échec et d'événement : PostgreSQL 18 les lit par saut, et par index seul puisqu'ils

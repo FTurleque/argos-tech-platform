@@ -22,6 +22,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import io.argos.catalog.LectureCatalogue;
+import io.argos.catalog.TexteComparable;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.catalog.profil.ManifesteProfil;
 
@@ -86,12 +87,12 @@ public class CatalogueSujets {
      * @param texte     texte cherché, ou {@code null}
      */
     public List<FicheSujet> rechercher(String categorie, String texte) {
-        String categorieCherchee = categorie == null || categorie.isBlank() ? null : RegleSelection.normaliser(categorie);
-        String texteCherche = texte == null || texte.isBlank() ? null : RegleSelection.normaliser(texte);
+        String categorieCherchee = categorie == null || categorie.isBlank() ? null : TexteComparable.normaliser(categorie);
+        String texteCherche = texte == null || texte.isBlank() ? null : TexteComparable.normaliser(texte);
         Collator ordre = Collator.getInstance(Locale.FRENCH);
         return publies().stream()
                 .filter(fiche -> categorieCherchee == null
-                        || categorieCherchee.equals(RegleSelection.normaliser(fiche.categorie())))
+                        || categorieCherchee.equals(TexteComparable.normaliser(fiche.categorie())))
                 .filter(fiche -> texteCherche == null || contient(fiche, texteCherche))
                 .sorted(Comparator.comparing(FicheSujet::libelle, ordre).thenComparing(FicheSujet::identifiant))
                 .toList();
@@ -99,7 +100,7 @@ public class CatalogueSujets {
 
     private static boolean contient(FicheSujet fiche, String texteNormalise) {
         return Stream.concat(Stream.of(fiche.libelle(), fiche.description()), fiche.motsCles().stream())
-                .anyMatch(champ -> RegleSelection.normaliser(champ).contains(texteNormalise));
+                .anyMatch(champ -> TexteComparable.normaliser(champ).contains(texteNormalise));
     }
 
     /**

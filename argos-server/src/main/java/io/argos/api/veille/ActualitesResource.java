@@ -1,6 +1,7 @@
 package io.argos.api.veille;
 
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
@@ -12,6 +13,8 @@ import jakarta.ws.rs.Produces;
 import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -21,6 +24,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.argos.api.DemandePage;
 import io.argos.api.Erreur;
+import io.argos.api.MotifVeille;
 import io.argos.api.security.Access;
 import io.argos.api.veille.VeilleProfilsResource.FaitsVue;
 import io.argos.commun.DonneeInvalide;
@@ -53,7 +57,25 @@ public class ActualitesResource {
     public record ActualiteVue(UUID id, String type, String titre, String lien, Instant publieLe, Instant recuLe,
             ActualitesWeb.ContenuExterne contenu, List<ActualitesWeb.Citation> sources,
             @Schema(description = "Faits de la source : extrait en texte brut, absent quand la source ne donne que le"
-                    + " titre ; jamais de paquet ni d'action pour une actualité.") FaitsVue faits) {
+                    + " titre ; jamais de paquet ni d'action pour une actualité.") FaitsVue faits,
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(description = "Section du thème « Cinéma et séries » : ACTUALITES, SORTIES ou DISPONIBILITES ; absent"
+                    + " d'une actualité de source web.") String section,
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(description = "Entités suivies qui retiennent l'élément ; absent d'une actualité de source web.")
+            List<MotifVeille> motifs,
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(description = "Source de l'information datée à attribuer : TMDB ; JustWatch pour une disponibilité.")
+            String attribution,
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(description = "Média qui rapporte l'information d'un article ; absent s'il est confirmé par une source"
+                    + " de référence.") String rapportePar) {
+
+        /** Actualité d'une source web : ni section, ni motif, ni attribution. */
+        public ActualiteVue(UUID id, String type, String titre, String lien, Instant publieLe, Instant recuLe,
+                ActualitesWeb.ContenuExterne contenu, List<ActualitesWeb.Citation> sources, FaitsVue faits) {
+            this(id, type, titre, lien, publieLe, recuLe, contenu, sources, faits, null, null, null, null);
+        }
 
         static ActualiteVue depuis(ActualitesWeb.Actualite actualite, BornesFaits bornes) {
             return new ActualiteVue(actualite.id(), actualite.type(), actualite.titre(), actualite.lien(),
@@ -71,6 +93,9 @@ public class ActualitesResource {
     @Inject
     ActualitesWeb actualites;
 
+    @Inject
+    ElementsCulture culture;
+
     @GET
     @Operation(summary = "Actualités de l'appelant par thème : articles des sources web qu'il suit, une seule fois chacun,"
             + " du plus récent au plus ancien")
@@ -87,6 +112,9 @@ public class ActualitesResource {
             throw new DonneeInvalide("Le thème ne doit pas dépasser " + SourcesWeb.THEME_LONGUEUR_MAX + " caractères.");
         }
         Caller caller = access.authenticated();
+        if (ElementsCulture.THEME.equals(themeDemande)) {
+            return Page.extraire(culture.elements(caller, bornes), pagination);
+        }
         return actualites.page(caller.accountId(), themeDemande, pagination)
                 .convertir(actualite -> ActualiteVue.depuis(actualite, bornes));
     }
@@ -95,9 +123,17 @@ public class ActualitesResource {
     @Path("/themes")
     @Operation(summary = "Thèmes non vides des actualités de l'appelant, avec leur nombre d'actualités visibles")
     @APIResponse(responseCode = "200", description = "Thèmes à proposer dans le sous-menu « Actualités », un par nom"
-            + " sans distinction de casse ; vide tant qu'aucune source n'a de thème")
+            + " sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité"
+            + " suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; vide tant qu'aucune source n'a de"
+            + " thème")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     public List<ActualitesWeb.ThemeActualites> themes() {
-        return actualites.themes(access.authenticated().accountId());
+        Caller caller = access.authenticated();
+        List<ActualitesWeb.ThemeActualites> themes = new ArrayList<>(actualites.themes(caller.accountId()));
+        List<ActualiteVue> elements = culture.elements(caller, bornes);
+        if (culture.profilActif(caller.accountId()) || !elements.isEmpty()) {
+            themes.add(new ActualitesWeb.ThemeActualites(ElementsCulture.THEME, elements.size()));
+        }
+        return themes;
     }
 }

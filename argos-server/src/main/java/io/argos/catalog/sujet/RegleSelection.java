@@ -1,11 +1,9 @@
 package io.argos.catalog.sujet;
 
-import java.text.Normalizer;
 import java.util.List;
-import java.util.Locale;
-import java.util.regex.Pattern;
 
 import io.argos.catalog.LectureCatalogue;
+import io.argos.catalog.TexteComparable;
 
 /**
  * Règle qui choisit, parmi les publications d'une source partagée, celles que retient un sujet (SUJ-09, D5).
@@ -23,8 +21,6 @@ import io.argos.catalog.LectureCatalogue;
  */
 public record RegleSelection(List<String> rubriquesSource, List<String> termesInclus, List<String> termesExclus,
         List<ExempleSelection> exemplesPertinents, List<ExempleSelection> exemplesHorsSujet) {
-
-    private static final Pattern DIACRITIQUES = Pattern.compile("\\p{M}+");
 
     public RegleSelection {
         rubriquesSource = LectureCatalogue.copie(rubriquesSource);
@@ -44,25 +40,11 @@ public record RegleSelection(List<String> rubriquesSource, List<String> termesIn
         if (rubrique == null || titre == null) {
             return false;
         }
-        String rubriqueNormalisee = normaliser(rubrique);
-        boolean rubriqueLue = rubriquesSource.stream().anyMatch(lue -> rubriqueNormalisee.equals(normaliser(lue)));
-        String titreNormalise = normaliser(titre);
-        return rubriqueLue && contientUn(titreNormalise, termesInclus) && !contientUn(titreNormalise, termesExclus);
-    }
-
-    private static boolean contientUn(String texteNormalise, List<String> termes) {
-        return termes.stream().anyMatch(terme -> contientMot(texteNormalise, normaliser(terme)));
-    }
-
-    /** Vrai si le terme figure dans le texte comme mot entier (ni lettre ni chiffre de part et d'autre). */
-    private static boolean contientMot(String texteNormalise, String termeNormalise) {
-        return !termeNormalise.isEmpty() && Pattern
-                .compile("(?<![\\p{L}\\p{N}])" + Pattern.quote(termeNormalise) + "(?![\\p{L}\\p{N}])")
-                .matcher(texteNormalise).find();
-    }
-
-    static String normaliser(String texte) {
-        String decompose = Normalizer.normalize(texte == null ? "" : texte, Normalizer.Form.NFD);
-        return DIACRITIQUES.matcher(decompose).replaceAll("").toLowerCase(Locale.ROOT).strip();
+        String rubriqueNormalisee = TexteComparable.normaliser(rubrique);
+        boolean rubriqueLue = rubriquesSource.stream()
+                .anyMatch(lue -> rubriqueNormalisee.equals(TexteComparable.normaliser(lue)));
+        String titreNormalise = TexteComparable.normaliser(titre);
+        return rubriqueLue && TexteComparable.contientUnTerme(titreNormalise, termesInclus)
+                && !TexteComparable.contientUnTerme(titreNormalise, termesExclus);
     }
 }

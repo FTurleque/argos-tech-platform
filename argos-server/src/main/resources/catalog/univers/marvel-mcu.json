@@ -1,0 +1,9 @@
+{
+  "formatFiche": 1,
+  "identifiant": "marvel-mcu",
+  "libelle": "Marvel (MCU)",
+  "alias": ["Marvel Cinematic Universe", "Univers cinématographique Marvel", "MCU"],
+  "membres": [
+    { "source": "tmdb-societe", "id": "420", "libelle": "Marvel Studios" }
+  ]
+}

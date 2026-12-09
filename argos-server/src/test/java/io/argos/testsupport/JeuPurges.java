@@ -40,6 +40,7 @@ public class JeuPurges {
         veille(espace);
         impactsEtVersions(espace);
         alertes(comptes);
+        entites();
         baseDeTest.exec("DROP SCHEMA jeu_purges CASCADE");
         baseDeTest.exec("VACUUM");
         baseDeTest.exec("ANALYZE");
@@ -105,6 +106,24 @@ public class JeuPurges {
                 INSERT INTO inventory_import_failure (id, project_id, reason, received_at)
                 SELECT gen_random_uuid(), ?, 'motif', instant FROM jeu_purges.rang WHERE n <= ?
                 """, projet, LIGNES);
+    }
+
+    /** Cinquante médias suivis, leurs articles collectés, tous rattachés à leur média. */
+    private void entites() {
+        baseDeTest.exec("""
+                INSERT INTO entite (identifiant, source, type, nom, mis_a_jour_le, suivie_le)
+                SELECT 'media:m-' || n, 'media', 'MEDIA', 'Média ' || n, timestamptz '2026-06-01', timestamptz '2026-06-01'
+                FROM generate_series(1, 50) n
+                """);
+        baseDeTest.exec("""
+                INSERT INTO media_article (id, media, cle, titre, collecte_le)
+                SELECT gen_random_uuid(), 'm-' || (n % 50 + 1), 'c-' || n, 'titre', instant
+                FROM jeu_purges.rang WHERE n <= ?
+                """, LIGNES);
+        baseDeTest.exec("""
+                INSERT INTO entite_article (element_id, entite, indices, rattache_le)
+                SELECT id, 'media:' || media, '{a,b}', collecte_le FROM media_article
+                """);
     }
 
     private void veille(UUID espace) {

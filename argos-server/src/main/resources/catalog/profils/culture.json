@@ -1,0 +1,21 @@
+{
+  "formatManifeste": 1,
+  "identifiant": "culture",
+  "version": "1.0.0",
+  "libelle": "Culture",
+  "description": "Actualités, sorties et disponibilités des films, séries, personnes, univers et médias cinéma que vous suivez.",
+  "categoriesSources": ["donnees-ouvertes-cinema", "flux-medias-cinema"],
+  "connecteurs": ["tmdb", "flux-rss"],
+  "rubriques": [
+    { "identifiant": "actualites", "libelle": "Actualités" },
+    { "identifiant": "sorties", "libelle": "Sorties" },
+    { "identifiant": "disponibilites", "libelle": "Disponibilités" }
+  ],
+  "typesObjetsSuivis": ["personne", "film", "collection", "serie", "societe", "plateforme", "univers", "media"],
+  "strategies": [
+    { "identifiant": "entite-suivie-indices", "deterministe": true }
+  ],
+  "gardeFous": [
+    { "type": "IA_SANS_DECISION", "description": "Le rattachement d'un article à une entité compare deux indices au moins (nom, alias, œuvre) ; aucune IA ne décide de la pertinence d'un article (ADR-0013)." }
+  ]
+}

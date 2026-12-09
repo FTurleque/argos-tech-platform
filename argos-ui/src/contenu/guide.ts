@@ -80,6 +80,14 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
         '« Suivi » signale un sujet suivi, et il devient « Ne plus suivre » quand vous le survolez ou que le clavier ' +
         'l’atteint. Ne plus suivre un sujet garde votre profil actif. « Inclus » signale un sujet que l’abonnement ' +
         'de votre équipe couvre déjà : il n’a pas de bouton.',
+      'Le bouton « Entités du cinéma et des séries » ouvre la recherche d’une personne, d’un film, d’une collection, ' +
+        'd’une série, d’une société, d’une plateforme, d’un univers (Marvel, Star Wars…) ou d’un média : deux caractères ' +
+        'au moins, et un type au choix. Chaque résultat porte son type et un indice qui distingue les homonymes. ' +
+        '« Suivre » suit l’entité avec les options par défaut (actualités, bandes-annonces, sorties, France) ; ' +
+        '« Options » ouvre le choix des types, du territoire et, pour une personne, des fonctions. Changer les options ' +
+        'd’une entité suivie remplace son suivi. Les éléments paraissent dans « Actualités », thème « Cinéma et séries ». ' +
+        'Quand la recherche externe ne répond pas, seules les fiches locales sont proposées, avec la mention. Les ' +
+        'données viennent de TMDB, et les disponibilités de JustWatch.',
     ],
   },
   {

@@ -22,10 +22,11 @@ export async function ouvrirRendu() {
     appType: 'custom',
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   })
-  const { MISES_EN_PAGE, LISTES_SUJETS } = await vite.ssrLoadModule('/src/mises-en-page/registre.ts')
+  const { MISES_EN_PAGE, LISTES_SUJETS, LISTES_ENTITES } = await vite.ssrLoadModule('/src/mises-en-page/registre.ts')
   const { VEILLE_APERCU } = await vite.ssrLoadModule('/src/contenu/apercu.ts')
   const { default: MiseEnPage } = await vite.ssrLoadModule('/src/mises-en-page/MiseEnPage.vue')
   const { default: ListeSujets } = await vite.ssrLoadModule('/src/mises-en-page/ListeSujets.vue')
+  const { default: ListeEntites } = await vite.ssrLoadModule('/src/mises-en-page/ListeEntites.vue')
 
   /** Créneau `action` de la couche contenu : un bouton pour chaque sujet qui n'est pas inclus par l'équipe. */
   const creneauAction = {
@@ -33,6 +34,15 @@ export async function ouvrirRendu() {
       sujet.etat.code === 'INCLUS'
         ? []
         : creerNoeud('button', { type: 'button', 'data-action-suivi': '' }, `Suivre ${sujet.libelle}`),
+  }
+
+  /** Créneaux de la couche contenu pour une entité : un bouton de suivi et un bouton d'ouverture des options. */
+  const creneauxEntite = {
+    action: ({ entite }) => [
+      creerNoeud('button', { type: 'button', 'data-action-suivi': '' }, `Suivre ${entite.libelle}`),
+      creerNoeud('button', { type: 'button', 'data-action-options': '' }, `Options ${entite.libelle}`),
+    ],
+    options: ({ entite }) => creerNoeud('div', { 'data-panneau-options': entite.identifiant }, 'Panneau'),
   }
 
   return {
@@ -55,6 +65,15 @@ export async function ouvrirRendu() {
     /** HTML du sélecteur central des vignettes de sujets pour un identifiant quelconque. */
     rendreSelecteurSujets(identifiant, sujets) {
       return renderToString(createSSRApp({ render: () => creerNoeud(ListeSujets, { identifiant, sujets }, creneauAction) }))
+    },
+    /** HTML de la liste de vignettes d'entités d'une mise en page du registre. */
+    rendreEntites(identifiant, entites, niveauTitre = 3) {
+      const composant = LISTES_ENTITES[identifiant]
+      return renderToString(createSSRApp({ render: () => creerNoeud(composant, { entites, niveauTitre }, creneauxEntite) }))
+    },
+    /** HTML du sélecteur central des vignettes d'entités pour un identifiant quelconque. */
+    rendreSelecteurEntites(identifiant, entites) {
+      return renderToString(createSSRApp({ render: () => creerNoeud(ListeEntites, { identifiant, entites }, creneauxEntite) }))
     },
     /** HTML d'un composant Vue de `src/` (chemin depuis la racine de argos-ui, par exemple `/src/contenu/X.vue`). */
     async rendreComposant(chemin, props = {}) {

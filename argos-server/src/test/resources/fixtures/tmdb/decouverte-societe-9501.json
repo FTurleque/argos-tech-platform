@@ -1,0 +1,8 @@
+{
+  "page": 1,
+  "results": [
+    { "id": 9101, "title": "Le Film Factice", "release_date": "2026-03-12" },
+    { "id": 9106, "title": "Film du studio factice", "release_date": "2025-11-05" }
+  ],
+  "total_pages": 1
+}

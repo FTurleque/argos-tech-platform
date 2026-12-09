@@ -1,6 +1,6 @@
 <script setup lang="ts">
-// « Découvrir » (SUJ-02 à SUJ-05, SUJ-07) : le catalogue des sujets en vignettes, avec un onglet par catégorie, la recherche
-// et le filtre « Suivis ». Vue de la couche contenu : elle lit l'API page par page, transpose chaque sujet vers le modèle
+// « Découvrir » (SUJ-02 à SUJ-05, SUJ-07, ENT-02) : le catalogue des sujets en vignettes, avec un onglet par catégorie, la
+// recherche et le filtre « Suivis » ; la famille des entités (`RechercheEntites.vue`) s'ouvre par un second bouton. Vue de la couche contenu : elle lit l'API page par page, transpose chaque sujet vers le modèle
 // de vignette (`contenu/sujets.ts`) et le transmet au sélecteur central des mises en page, qui reçoit aussi le bouton de
 // suivi (une mise en page ne porte aucune commande). L'état de suivi, « inclus » compris, les indicateurs et le seuil du
 // nombre de comptes sont ceux du serveur ; seule la dernière lecture lancée est retenue, et un suivi qui aboutit pendant
@@ -22,12 +22,16 @@ import {
 import { lirePreferences } from '../api/veille'
 import BoutonSuivi from '../contenu/BoutonSuivi.vue'
 import PaginationListe from '../contenu/PaginationListe.vue'
+import RechercheEntites from './RechercheEntites.vue'
 import { resoudreMiseEnPage, MISE_EN_PAGE_PAR_DEFAUT } from '../contenu/resolution'
 import { CATEGORIE_PAR_DEFAUT, echecDeCatalogue, messageEchecSuivi, ONGLETS_SUJETS, vignetteSujet } from '../contenu/sujets'
 import type { VignetteSujet } from '../mises-en-page/modele'
 import ListeSujets from '../mises-en-page/ListeSujets.vue'
 import { IDENTIFIANTS_MISES_EN_PAGE } from '../mises-en-page/registre'
 
+type FamilleCatalogue = 'sujets' | 'entites'
+
+const famille = ref<FamilleCatalogue>('sujets')
 const categorie = ref(CATEGORIE_PAR_DEFAUT)
 const texteSaisi = ref('')
 const texteApplique = ref('')
@@ -149,6 +153,26 @@ function recharger(): void {
   void charger(0, true)
 }
 
+/** Passe d'une famille à l'autre : les sujets se relisent au retour, la lecture en cours est abandonnée au départ. */
+function choisirFamille(choisie: FamilleCatalogue): void {
+  if (choisie === famille.value) return
+  famille.value = choisie
+  if (choisie === 'entites') {
+    lectureCourante?.abort()
+    chargement.value = false
+    effacerMessagesSuivi()
+  } else {
+    recharger()
+  }
+}
+
+/** Une page d'entités change : le focus revient au titre de la vue. */
+async function entitesChangeesDePage(): Promise<void> {
+  await nextTick()
+  titre.value?.focus({ preventScroll: true })
+  titre.value?.scrollIntoView({ block: 'start' })
+}
+
 function choisirOnglet(choisie: string): void {
   if (choisie === categorie.value) return
   categorie.value = choisie
@@ -237,10 +261,34 @@ onUnmounted(() => lectureCourante?.abort())
 <template>
   <section class="card" aria-labelledby="titre-decouvrir">
     <h1 id="titre-decouvrir" ref="titre" tabindex="-1">Découvrir</h1>
-    <p class="muted">
+    <p v-if="famille === 'sujets'" class="muted">
       Suivez un sujet pour recevoir ses avis, ses versions et ses actualités dans « Ma veille » et « Actualités ».
     </p>
-    <div class="onglets" role="tablist" aria-label="Catégories de sujets">
+    <p v-else class="muted">
+      Suivez une personne, une œuvre, un univers ou un média du cinéma et des séries pour recevoir ses actualités, ses
+      sorties et ses disponibilités dans « Actualités ».
+    </p>
+    <div class="familles" role="group" aria-label="Famille du catalogue">
+      <button
+        type="button"
+        data-famille="sujets"
+        :class="{ secondary: famille !== 'sujets' }"
+        :aria-pressed="famille === 'sujets' ? 'true' : 'false'"
+        @click="choisirFamille('sujets')"
+      >
+        Sujets
+      </button>
+      <button
+        type="button"
+        data-famille="entites"
+        :class="{ secondary: famille !== 'entites' }"
+        :aria-pressed="famille === 'entites' ? 'true' : 'false'"
+        @click="choisirFamille('entites')"
+      >
+        Entités du cinéma et des séries
+      </button>
+    </div>
+    <div v-if="famille === 'sujets'" class="onglets" role="tablist" aria-label="Catégories de sujets">
       <button
         v-for="(onglet, rang) in ONGLETS_SUJETS"
         :id="`onglet-${onglet.categorie}`"
@@ -259,7 +307,8 @@ onUnmounted(() => lectureCourante?.abort())
       </button>
     </div>
   </section>
-  <div id="panneau-sujets" role="tabpanel" :aria-labelledby="`onglet-${categorie}`">
+  <RechercheEntites v-if="famille === 'entites'" :mise-en-page="miseEnPage" @page-changee="entitesChangeesDePage" />
+  <div v-else id="panneau-sujets" role="tabpanel" :aria-labelledby="`onglet-${categorie}`">
     <div class="card">
       <form class="recherche" role="search" @submit.prevent="chercher">
         <label for="recherche-sujets">Rechercher un sujet</label>
@@ -310,6 +359,12 @@ onUnmounted(() => lectureCourante?.abort())
 </template>
 
 <style scoped>
+.familles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+}
 .onglets {
   display: flex;
   flex-wrap: wrap;

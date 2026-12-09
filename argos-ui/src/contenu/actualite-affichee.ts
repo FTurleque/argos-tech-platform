@@ -5,7 +5,26 @@ import type { FaitsElement } from '../mises-en-page/modele'
 
 const NATURES: Readonly<Record<string, string>> = {
   ARTICLE: 'Article',
+  SORTIE: 'Sortie',
+  DISPONIBILITE: 'Disponibilité',
+  BANDE_ANNONCE: 'Bande-annonce',
   CHANGEMENT_PAGE: 'Page modifiée',
+}
+
+/** Sections du thème « Cinéma et séries », dans l'ordre de la page (rubriques du profil culture, PRF-16). */
+export const SECTIONS_CINEMA: readonly { code: string; titre: string }[] = [
+  { code: 'ACTUALITES', titre: 'Actualités' },
+  { code: 'SORTIES', titre: 'Sorties' },
+  { code: 'DISPONIBILITES', titre: 'Disponibilités' },
+]
+
+/** Mentions que les données de TMDB et de JustWatch imposent, en texte (ENT-10). */
+export const ATTRIBUTIONS_CINEMA =
+  'Ce produit utilise l’API de TMDB mais n’est ni approuvé ni certifié par TMDB. Les disponibilités sont fournies par JustWatch.'
+
+/** Motifs d'un élément en une phrase : les entités suivies qui le retiennent. */
+export function motifsActualite(actualite: ActualiteWeb): string {
+  return (actualite.motifs ?? []).map((motif) => motif.libelle).join(' ; ')
 }
 
 /** Précision donnée quand la source ne fournit aucun texte : aucun extrait n'est fabriqué (PRF-11-S3). */

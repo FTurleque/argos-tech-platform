@@ -9,6 +9,7 @@ flowchart LR
         A["«Software System» Assistant IA\nclient MCP"]
         S["«Software System» Sources publiques\navis, flux, pages, JORF, endoflife.date,\ndata.culture.gouv.fr"]
         F["«Software System» GitLab / GitHub"]
+        T["«Software System» TMDB\nAPI v3, disponibilités JustWatch"]
         V["«Software System» GitHub Releases\nversions du client desktop"]
     end
 
@@ -19,7 +20,7 @@ flowchart LR
     subgraph Z2["Zone 2 — Processus Argos : fiable"]
         API["«Component» api\nREST et /mcp"]
         SEC["«Component» Contrôle d'accès\napi.security : Access, OidcCallerResolver\ncommun.securite : CallerResolver, LimiteurDebit\naudit : JournalRefus"]
-        ADP["«adapter» source-ingestion, vuln-intel,\nscm-connector, radar, reg-intel"]
+        ADP["«adapter» source-ingestion, vuln-intel,\nscm-connector, radar, reg-intel, entites"]
         DOM["«Component» Domaine\nsignal, inventory, impact-engine, workspace,\nalerting, catalog"]
         AIG["«Component» ai-gateway"]
     end
@@ -52,6 +53,7 @@ flowchart LR
     KC -->|"B11 compte keycloak"| KCB
     ADP -->|"B6 GET HTTPS, délais et tailles bornés"| S
     ADP -->|"B7 GET HTTPS, jeton de lecture,\naucune redirection suivie"| F
+    ADP -->|"B13 GET HTTPS, clé en en-tête,\ndébit borné, aucune redirection"| T
     ADP -->|"contenu validé, marqué non fiable"| DOM
     DOM -->|"B8 entrées classées, secrets refusés,\ndonnées personnelles masquées"| AIG
     AIG -->|"HTTP, réseau interne ia"| OLL
@@ -67,8 +69,9 @@ flowchart LR
 | B3 jeton → appelant | usurpation, escalade de rôle | signature, émetteur et audience validés par `quarkus-oidc` ; compte et appartenances relus en base par `CallerResolver` ; rôle vérifié par `Access` ; refus journalisés dans `refus_acces` (`JournalRefus`) ; débit borné par `LimiteurDebit` (MCP : 60 appels par minute et par utilisateur) | tests `io.argos.api`, `io.argos.mcp` |
 | B4 Argos → Keycloak | faux fournisseur d'identité | URL du royaume fixée par `ARGOS_OIDC_URL` (en HTTP sur le réseau du projet avec le profil `idp-local`) ; Argos refuse de démarrer sans elle | `application.properties` |
 | B5 Argos → base, chemin d'un appelant | fuite entre espaces malgré une erreur applicative | chaque transaction d'un appelant bascule sur `argos_app` par `SET LOCAL ROLE` avec le compte en contexte ; les politiques RLS filtrent les tables cloisonnées | tests RLS sous `argos_app` (`chain/CorrelationTest#rlsAppliqueeSurLeCheminApplicatif`) |
-| B6 Argos → sources publiques | contenu malveillant, SSRF, épuisement | adresses proposées par un utilisateur contrôlées contre les plages internes à chaque collecte et à chaque redirection, connexion à l'adresse IP contrôlée sans nouvelle résolution du nom ; délais et tailles bornés ; XML sans DOCTYPE ; contenu restitué comme citation non fiable | arc42 §8.3, fiche [`veille-rss-web`](../../specifications/veille-rss-web.md) |
+| B6 Argos → sources publiques | contenu malveillant, SSRF, épuisement | adresses proposées par un utilisateur contrôlées contre les plages internes à chaque collecte et à chaque redirection, connexion à l'adresse IP contrôlée sans nouvelle résolution du nom ; délais et tailles bornés ; XML sans DOCTYPE ; contenu restitué comme citation non fiable ; les flux des médias spécialisés, fixés par les fiches `catalog/medias` du dépôt (ENT-08, `CollecteEntites`), passent par le même contrôle | arc42 §8.3, fiche [`veille-rss-web`](../../specifications/veille-rss-web.md) |
 | B7 Argos → forges | fuite du jeton, chemin hors du dépôt, quota | requêtes `GET` seulement ; aucune redirection suivie ; segments `.` et `..` retirés des chemins ; dépôt GitHub `owner/repo` validé ; réponse bornée (`argos.inventory.max-document-bytes`) ; jeton absent des messages ; jeton refusé (`AccesRefuse`) et dépôt introuvable (`DepotIntrouvable`) distingués d'un fichier absent ; quota épuisé signalé (`QuotaEpuise`) ; délai borné (`argos.sources.http-timeout`) | `chain/ScmContractTest`, `chain/ScmContratEnregistreTest` (réponses GitHub et GitLab enregistrées), `scm/RepositoryFilesTest#contratGitLabEtGitHub` |
+| B13 Argos → TMDB | fuite de la clé, contenu externe hostile, débit, dépendance à un tiers | requêtes `GET` seulement vers l'adresse de base configurée (`argos.entites.tmdb.url`) ; clé d'API lue de la configuration d'environnement, transmise dans l'en-tête `Authorization`, jamais dans l'adresse, un message ou le journal ; aucune redirection suivie ; délai, taille de la réponse et débit local bornés ; identifiants numériques seulement ; texte réduit à du texte brut borné ; lien de bande-annonce construit par Argos d'après l'hébergeur (YouTube, Vimeo) et une clé contrôlée, adresse de plateforme gardée si elle est de `www.themoviedb.org` ; aucune image externe ; sans clé, aucun appel | `ClientTmdbTest`, `CollecteSortiesTest`, `SchemaEntitesTest` |
 | B8 domaine → IA | fuite de données, injection de consignes | entrées `CONFIDENTIAL` et `RESTRICTED` refusées, secrets refusés, données personnelles masquées, données séparées des consignes, sortie validée par schéma ; données transmises au seul modèle local (`ARGOS_OLLAMA_URL`, service `ollama` par défaut) ; le conteneur `ollama` n'est relié qu'au réseau interne `ia` (`internal: true`), sans passerelle vers l'extérieur, et le modèle se télécharge par le service ponctuel `ollama-telechargement` (EXP-29) | arc42 §8.8, fiche [`passerelle-ia`](../../specifications/passerelle-ia.md) |
 | B9 Argos → messagerie | interception | relais SMTP du Synology, STARTTLS paramétrable (`ARGOS_SMTP_STARTTLS`) | fiche [`alertes-digests`](../../specifications/alertes-digests.md) |
 | B10 Argos → schéma | modification du schéma par une requête injectée | le rôle de connexion n'est ni propriétaire ni superutilisateur : aucun droit de DDL ; migrations sous le propriétaire, avec ses propres identifiants | `RolesBaseTest` (EXP-05-S4, S5) |

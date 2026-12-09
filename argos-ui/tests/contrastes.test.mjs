@@ -108,18 +108,28 @@ for (const [id, palette] of Object.entries(PALETTES)) {
   })
 }
 
-// Vignettes des sujets (SUJ-02, SUJ-07 ; AFF-05) : mêmes contrôles que les mises en page, sur la feuille de style de la
-// liste de vignettes de chaque mise en page (`ListeSujets<Nom>.vue`), y compris le bouton de suivi qu'elle habille.
+// Vignettes des sujets (SUJ-02, SUJ-07 ; AFF-05) et des entités (ENT-02, ENT-03) : mêmes contrôles que les mises en page,
+// sur la feuille de style de la liste de vignettes de chaque mise en page (`ListeSujets<Nom>.vue`, `ListeEntites<Nom>.vue`),
+// y compris le bouton de suivi qu'elle habille.
 const LISTES_SUJETS = {
   classique: 'classique/ListeSujetsClassique.vue',
   journal: 'journal/ListeSujetsJournal.vue',
   fantaisie: 'fantaisie/ListeSujetsFantaisie.vue',
   gazette: 'gazette/ListeSujetsGazette.vue',
 }
-const styleSujets = (id) => {
-  const source = readFileSync(join(RACINE, 'src', 'mises-en-page', LISTES_SUJETS[id]), 'utf8')
+const LISTES_ENTITES = {
+  classique: 'classique/ListeEntitesClassique.vue',
+  journal: 'journal/ListeEntitesJournal.vue',
+  fantaisie: 'fantaisie/ListeEntitesFantaisie.vue',
+  gazette: 'gazette/ListeEntitesGazette.vue',
+}
+const FAMILLES_LISTES = { sujets: LISTES_SUJETS, entites: LISTES_ENTITES }
+const styleListe = (famille, id) => {
+  const source = readFileSync(join(RACINE, 'src', 'mises-en-page', FAMILLES_LISTES[famille][id]), 'utf8')
   return /<style scoped>([\s\S]*?)<\/style>/.exec(source)[1].replace(/\/\*[\s\S]*?\*\//g, '')
 }
+
+const FAMILLES = Object.keys(FAMILLES_LISTES)
 
 /** Blocs `sélecteur { déclarations }` d'une feuille de style sans imbrication. */
 const blocs = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((correspondance) => ({
@@ -129,9 +139,9 @@ const blocs = (css) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((correspon
 const jeton = (declarations, propriete) =>
   new RegExp(String.raw`(?:^|[\s;])${propriete}\s*:\s*var\(--([\w-]+)\)`).exec(declarations)?.[1]
 
-for (const [id, palette] of Object.entries(PALETTES)) {
-  test(`${id} : vignettes de sujets, toute couleur est un jeton de la palette`, () => {
-    const css = styleSujets(id)
+for (const [famille, [id, palette]] of FAMILLES.flatMap((nom) => Object.entries(PALETTES).map((entree) => [nom, entree]))) {
+  test(`${id} : vignettes de ${famille}, toute couleur est un jeton de la palette`, () => {
+    const css = styleListe(famille, id)
     assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b/i, 'couleur hexadécimale en dur')
     assert.doesNotMatch(css, /\b(rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\(/i, 'couleur fonctionnelle en dur')
     const jetons = new Set(Object.keys(palette.COULEURS))
@@ -139,11 +149,11 @@ for (const [id, palette] of Object.entries(PALETTES)) {
     assert.deepEqual(inconnus, [], 'variable absente de la palette')
   })
 
-  test(`${id} : vignettes de sujets, chaque couple texte et fond d'un même bloc est déclaré et conforme`, () => {
+  test(`${id} : vignettes de ${famille}, chaque couple texte et fond d'un même bloc est déclaré et conforme`, () => {
     const declares = new Set(
       palette.PAIRES.filter((paire) => paire.usage === 'texte').map((paire) => `${paire.premierPlan} sur ${paire.fond}`),
     )
-    const couples = blocs(styleSujets(id))
+    const couples = blocs(styleListe(famille, id))
       .map((bloc) => [jeton(bloc.declarations, 'color'), jeton(bloc.declarations, 'background')])
       .filter(([texteJeton, fondJeton]) => texteJeton && fondJeton)
     assert.ok(couples.length >= 3, 'couples du bouton et de l’étiquette introuvables')
@@ -153,20 +163,20 @@ for (const [id, palette] of Object.entries(PALETTES)) {
     assert.deepEqual(controles, [])
   })
 
-  test(`${id} : vignettes de sujets, chaque jeton employé en texte ou en fond figure dans un couple contrôlé`, () => {
+  test(`${id} : vignettes de ${famille}, chaque jeton employé en texte ou en fond figure dans un couple contrôlé`, () => {
     const couverts = new Set([...palette.PAIRES.flatMap((paire) => [paire.premierPlan, paire.fond]), ...(palette.FONDS_SANS_TEXTE ?? [])])
-    const employes = [...styleSujets(id).matchAll(/(?:^|[\s;{])(?:color|background(?:-color)?)\s*:\s*var\(--([\w-]+)\)/gm)]
+    const employes = [...styleListe(famille, id).matchAll(/(?:^|[\s;{])(?:color|background(?:-color)?)\s*:\s*var\(--([\w-]+)\)/gm)]
       .map((correspondance) => correspondance[1])
     assert.deepEqual([...new Set(employes)].filter((nom) => !couverts.has(nom)), [])
   })
 
-  test(`${id} : vignettes de sujets, animations et transitions seulement sans préférence de mouvement réduit (RGAA 13.8)`, () => {
-    const css = styleSujets(id)
+  test(`${id} : vignettes de ${famille}, animations et transitions seulement sans préférence de mouvement réduit (RGAA 13.8)`, () => {
+    const css = styleListe(famille, id)
     assert.doesNotMatch(css, /\b(transition|animation)\s*:|@keyframes|scroll-behavior\s*:\s*smooth/)
   })
 
-  test(`${id} : vignettes de sujets, contour de focus visible sur le bouton de suivi, et ses deux états ont un fond`, () => {
-    const css = styleSujets(id)
+  test(`${id} : vignettes de ${famille}, contour de focus visible sur le bouton de suivi, et ses deux états ont un fond`, () => {
+    const css = styleListe(famille, id)
     assert.match(css, /:deep\(\.bouton-suivi:focus-visible\)\s*\{[^}]*outline:\s*3px solid var\(--focusBouton\)/)
     assert.match(css, /:deep\(\.bouton-suivi\)\s*\{[^}]*background:\s*var\(--[\w-]+\)/)
     assert.match(css, /:deep\(\.bouton-suivi\[data-etat='SUIVI'\]\)\s*\{[^}]*background:\s*var\(--[\w-]+\)/)
@@ -177,9 +187,9 @@ for (const [id, palette] of Object.entries(PALETTES)) {
 // Contour de focus du bouton de suivi (WCAG 1.4.11, RGAA 10.7). Le bouton plein (« Suivre ») est entouré de la
 // vignette, et l'audit navigateur (e2e/support/mesures.ts) mesure le contour sur le fond du bouton lui-même : un seul
 // jeton doit donc atteindre 3:1 sur le fond des deux états du bouton et sur celui de chaque vignette.
-for (const [id, palette] of Object.entries(PALETTES)) {
-  test(`${id} : contour de focus du bouton de suivi, 3:1 sur le fond du bouton et sur celui de la vignette`, () => {
-    const regles = blocs(styleSujets(id))
+for (const [famille, [id, palette]] of FAMILLES.flatMap((nom) => Object.entries(PALETTES).map((entree) => [nom, entree]))) {
+  test(`${id} : ${famille}, contour de focus du bouton de suivi, 3:1 sur le fond du bouton et sur celui de la vignette`, () => {
+    const regles = blocs(styleListe(famille, id))
     const contour = regles.find((regle) => regle.selecteur.endsWith('.bouton-suivi:focus-visible)'))
     const jetonContour = /outline:\s*3px solid var\(--([\w-]+)\)/.exec(contour?.declarations ?? '')?.[1]
     assert.ok(jetonContour, 'contour de focus du bouton introuvable')
@@ -194,5 +204,17 @@ for (const [id, palette] of Object.entries(PALETTES)) {
       .filter(({ fond, rapport }) => rapport < SEUILS.composant || !declares.has(`${jetonContour} sur ${fond}`))
       .map(({ fond, rapport }) => `${jetonContour} sur ${fond} : ${arrondiInferieur(rapport)}:1`)
     assert.deepEqual(ecarts, [])
+  })
+}
+
+// Panneau d'options d'une entité (ENT-03) : les champs que la couche contenu y place (cases, liste de territoires) portent
+// le même contour de focus que le bouton, de contraste 3:1 sur le fond de la vignette (WCAG 1.4.11, RGAA 10.7).
+for (const [id, palette] of Object.entries(PALETTES)) {
+  test(`${id} : panneau d'options des entités, contour de focus des cases et de la liste de territoires`, () => {
+    const regles = blocs(styleListe('entites', id))
+    const contour = regles.find((regle) => /\.panneau-options.*input:focus-visible/.test(regle.selecteur) && /select:focus-visible/.test(regle.selecteur))
+    assert.ok(contour, 'contour de focus des champs du panneau introuvable')
+    assert.match(contour.declarations, /outline:\s*3px solid var\(--focusBouton\)/)
+    assert.ok(palette.PAIRES.some((paire) => paire.premierPlan === 'focusBouton' && paire.usage === 'composant'))
   })
 }

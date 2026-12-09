@@ -3,17 +3,17 @@
 // restitue ce qui peut demander une action (PRF-21). Vue de la couche contenu : elle lit l'API page par page et
 // affiche ce que le serveur renvoie (visibilité, dédoublonnage, thème et tri sont les siens) ; seule la dernière
 // lecture lancée est retenue. Titres, extraits et liens viennent des sources : texte échappé, liens `http` et `https`
-// seulement. Le thème est celui de la requête `?theme=` : le sous-menu « Actualités » y mène.
+// seulement. Le thème est celui de la requête `?theme=` : le sous-menu « Actualités » y mène. Le thème « Cinéma et
+// séries » range les éléments des entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16).
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { lireActualites, TAILLE_PAGE_ACTUALITES, type PageActualites } from '../api/actualites'
+import { lireActualites, TAILLE_PAGE_ACTUALITES, THEME_CINEMA, type PageActualites } from '../api/actualites'
 import { ApiError } from '../api/client'
 import PaginationListe from '../contenu/PaginationListe.vue'
-import { urlSure } from '../contenu/liens'
 import { nombrePages } from '../api/pagination'
 import { rafraichirThemesActualites } from '../contenu/menu-actualites'
-import { faitsActualite, natureActualite } from '../contenu/actualite-affichee'
-import ASavoir from '../mises-en-page/ASavoir.vue'
+import { ATTRIBUTIONS_CINEMA, SECTIONS_CINEMA } from '../contenu/actualite-affichee'
+import ElementActualite from '../contenu/ElementActualite.vue'
 
 const route = useRoute()
 const lue = ref<PageActualites | null>(null)
@@ -25,6 +25,7 @@ let lectureCourante: AbortController | null = null
 
 const theme = computed(() => (typeof route.query.theme === 'string' && route.query.theme !== '' ? route.query.theme : null))
 const titrePage = computed(() => (theme.value === null ? 'Actualités' : `Actualités : ${theme.value}`))
+const cinema = computed(() => theme.value === THEME_CINEMA)
 const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size ?? TAILLE_PAGE_ACTUALITES))
 const synthese = computed(() => {
   const total = lue.value?.total ?? 0
@@ -84,12 +85,9 @@ watch(
 )
 onUnmounted(() => lectureCourante?.abort())
 
-function sources(actualite: PageActualites['items'][number]): string {
-  return actualite.sources.map((source) => source.libelle ?? 'Source sans nom').join(', ')
-}
-
-function jour(iso: string | null): string {
-  return iso === null ? '' : new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
+/** Éléments de la page lue qui appartiennent à une section du thème « Cinéma et séries ». */
+function dansSection(code: string): PageActualites['items'] {
+  return (lue.value?.items ?? []).filter((actualite) => actualite.section === code)
 }
 </script>
 
@@ -102,7 +100,7 @@ function jour(iso: string | null): string {
       {{ erreur }}
       <button type="button" class="secondary" @click="allerPage(pageDemandee)">Réessayer</button>
     </p>
-    <output v-if="lue && !chargement && lue.total === 0" class="vide" data-champ="vide">
+    <output v-if="lue && !chargement && lue.total === 0 && !cinema" class="vide" data-champ="vide">
       <template v-if="theme === null">
         Aucune actualité pour l’instant. Choisissez des sujets à suivre pour en recevoir.
         <RouterLink to="/decouvrir">Gérer mes sujets</RouterLink>
@@ -112,22 +110,22 @@ function jour(iso: string | null): string {
         <RouterLink to="/actualites">Toutes les actualités</RouterLink>
       </template>
     </output>
+    <p v-if="cinema" class="muted" data-champ="attributions-cinema">{{ ATTRIBUTIONS_CINEMA }}</p>
   </section>
-  <ul v-if="lue && lue.items.length > 0" class="liste-actualites" aria-label="Actualités">
-    <li v-for="actualite in lue.items" :key="actualite.id" class="card" data-actualite>
-      <p class="actualite-nature" data-champ="nature">{{ natureActualite(actualite.type) }}</p>
-      <h2>{{ actualite.titre }}</h2>
-      <p class="muted">
-        <time v-if="actualite.publieLe" :datetime="actualite.publieLe">{{ jour(actualite.publieLe) }}</time>
-        <span data-champ="source" class="actualite-source">{{ actualite.sources.length > 1 ? 'Sources' : 'Source' }} : {{ sources(actualite) }}</span>
+  <template v-if="cinema && lue && !chargement">
+    <section v-for="section in SECTIONS_CINEMA" :key="section.code" class="card" :data-section="section.code" :aria-labelledby="`titre-${section.code}`">
+      <h2 :id="`titre-${section.code}`">{{ section.titre }}</h2>
+      <ul v-if="dansSection(section.code).length > 0" class="liste-actualites" :aria-label="section.titre">
+        <ElementActualite v-for="actualite in dansSection(section.code)" :key="actualite.id" :actualite="actualite" niveau-titre="h3" />
+      </ul>
+      <p v-else class="vide" data-champ="section-vide">
+        Aucun élément pour l’instant. Suivez des films, des séries ou des personnes pour en recevoir.
+        <RouterLink to="/decouvrir">Découvrir</RouterLink>
       </p>
-      <ASavoir :faits="faitsActualite(actualite)" />
-      <p v-if="urlSure(actualite.lien)">
-        <a :href="urlSure(actualite.lien) ?? undefined" target="_blank" rel="noopener noreferrer">
-          Lire l’article<span class="sr-only"> « {{ actualite.titre }} » (nouvelle fenêtre)</span>
-        </a>
-      </p>
-    </li>
+    </section>
+  </template>
+  <ul v-else-if="lue && lue.items.length > 0" class="liste-actualites" aria-label="Actualités">
+    <ElementActualite v-for="actualite in lue.items" :key="actualite.id" :actualite="actualite" niveau-titre="h2" />
   </ul>
   <PaginationListe
     v-if="lue"

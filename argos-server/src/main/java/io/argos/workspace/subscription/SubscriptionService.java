@@ -48,10 +48,12 @@ public class SubscriptionService {
     /**
      * Types de critères acceptés. {@code SEVERITY} porte la gravité minimale d'une règle d'alerte
      * immédiate (ALR-01, changement {@code diffuser-alertes-et-digests}) ; {@code SUJET} désigne un sujet du catalogue
-     * des sujets (ABO-10, changement {@code suivre-des-sujets}), vérifié par {@link SujetsConnus}.
+     * des sujets (ABO-10, changement {@code suivre-des-sujets}), vérifié par {@link SujetsConnus} ; {@code ENTITE}
+     * désigne une entité par {@code <source>:<identifiant>}, avec des options, dans un abonnement personnel seulement
+     * (ABO-11, changement {@code suivre-des-entites-cinema}), vérifié par {@link ControleEntites}.
      */
     public static final Set<String> FILTER_TYPES = Set.of("TECHNOLOGY", "PACKAGE", "VENDOR", "THEME", "DOMAIN",
-            "SOURCE", "PROJECT", "SEVERITY", "SUJET");
+            "SOURCE", "PROJECT", "SEVERITY", "SUJET", "ENTITE");
 
     /** Valeurs acceptées pour un critère {@code SEVERITY}. */
     public static final Set<String> SEVERITIES = Set.of("LOW", "MODERATE", "MEDIUM", "HIGH", "CRITICAL");
@@ -89,15 +91,19 @@ public class SubscriptionService {
     @Inject
     SujetsConnus sujetsConnus;
 
+    @Inject
+    ControleEntites controleEntites;
+
     /**
      * Valide puis enregistre la demande ; lève {@link SubscriptionRejectedException} si un attribut manque, si un
-     * filtre {@code SUJET} désigne un sujet inconnu ou si le compte suit déjà ce sujet par un abonnement personnel
-     * (INV-2).
+     * filtre {@code SUJET} désigne un sujet inconnu, si un filtre {@code ENTITE} est mal formé ou demandé par une
+     * équipe, ou si le compte suit déjà ce sujet par un abonnement personnel (INV-2).
      */
     @Transactional
     public Subscription create(SubscriptionRequest request, UUID accountId) {
         Validated validated = validate(request);
         verifierSujets(validated.filters(), sujetsConnus);
+        verifierEntites(validated.scope(), validated.filters(), controleEntites);
         Optional<String> sujet = sujetSeul(validated);
         if (sujet.isEmpty()) {
             return enregistrer(request, validated, accountId);
@@ -127,10 +133,34 @@ public class SubscriptionService {
         return new Suivi(enregistrer(request, validated, accountId), true);
     }
 
+    /**
+     * Suit une entité : crée l'abonnement personnel dont l'unique filtre est {@code ENTITE}, ou renvoie celui qui existe
+     * (ENT-03). Des suivis simultanés de la même entité par le même compte sont sérialisés par un verrou consultatif de la
+     * transaction, posé avant la lecture de l'existant : un seul crée l'abonnement. Les options de l'abonnement existant ne
+     * changent pas.
+     */
+    @Transactional
+    public Suivi suivreEntite(SubscriptionRequest request, UUID accountId) {
+        Validated validated = validate(request);
+        verifierEntites(validated.scope(), validated.filters(), controleEntites);
+        String entite = filtreSeul(validated, FILTRE_ENTITE).orElseThrow(() -> new SubscriptionRejectedException("filters",
+                "le suivi d'une entité est un abonnement PERSONAL dont l'unique filtre est ENTITE"));
+        Optional<Subscription> existant = abonnementUniqueSousVerrou(FILTRE_ENTITE, request.ownerUserId(), entite, accountId);
+        if (existant.isPresent()) {
+            return new Suivi(existant.get(), false);
+        }
+        return new Suivi(enregistrer(request, validated, accountId), true);
+    }
+
     /** Sujet visé par une demande personnelle dont l'unique filtre est {@code SUJET} ; vide pour toute autre demande. */
     private static Optional<String> sujetSeul(Validated validated) {
+        return filtreSeul(validated, FILTRE_SUJET);
+    }
+
+    /** Valeur du filtre d'une demande personnelle dont l'unique filtre est de ce type ; vide pour toute autre demande. */
+    private static Optional<String> filtreSeul(Validated validated, String type) {
         if (!PORTEE_PERSONNELLE.equals(validated.scope()) || validated.filters().size() != 1
-                || !FILTRE_SUJET.equals(validated.filters().get(0).type())) {
+                || !type.equals(validated.filters().get(0).type())) {
             return Optional.empty();
         }
         return Optional.of(validated.filters().get(0).value());
@@ -141,21 +171,34 @@ public class SubscriptionService {
      * propriétaire et sujet, tenu jusqu'à la fin de la transaction.
      */
     private Optional<Subscription> abonnementAuSujetSousVerrou(UUID proprietaire, String sujet, UUID accountId) {
-        Optional<UUID> existant = sousLeCompte(accountId, "lecture du suivi du sujet impossible", connexion -> {
+        return abonnementUniqueSousVerrou(FILTRE_SUJET, proprietaire, sujet, accountId);
+    }
+
+    /**
+     * Abonnement personnel existant du propriétaire dont l'unique filtre est de ce type et de cette valeur, lu après avoir
+     * pris le verrou consultatif du triplet propriétaire, type et valeur, tenu jusqu'à la fin de la transaction.
+     */
+    private Optional<Subscription> abonnementUniqueSousVerrou(String type, UUID proprietaire, String valeur, UUID accountId) {
+        Optional<UUID> existant = sousLeCompte(accountId, "lecture du suivi impossible", connexion -> {
             Jdbc.lister(connexion, "SELECT pg_advisory_xact_lock(hashtext(?::text))",
-                    Jdbc.parametres(cleVerrouSuivi(proprietaire, sujet)), resultat -> 1);
+                    Jdbc.parametres(cleVerrouSuivi(type, proprietaire, valeur)), resultat -> 1);
             return Jdbc.unique(connexion, """
                     SELECT id FROM subscription WHERE scope = 'PERSONAL' AND owner_user_id = ?
-                      AND jsonb_array_length(filters) = 1 AND filters->0->>'type' = 'SUJET' AND filters->0->>'value' = ?
+                      AND jsonb_array_length(filters) = 1 AND filters->0->>'type' = ? AND filters->0->>'value' = ?
                     ORDER BY created_at, id LIMIT 1
-                    """, Jdbc.parametres(proprietaire, sujet), resultat -> resultat.getObject(1, UUID.class));
+                    """, Jdbc.parametres(proprietaire, type, valeur), resultat -> resultat.getObject(1, UUID.class));
         });
         return existant.flatMap(id -> find(id, accountId));
     }
 
     /** Clé du verrou consultatif du couple propriétaire et sujet, haché par {@code hashtext} côté base. */
     static String cleVerrouSuivi(UUID proprietaire, String sujet) {
-        return "suivi_sujet:" + proprietaire + ":" + sujet;
+        return cleVerrouSuivi(FILTRE_SUJET, proprietaire, sujet);
+    }
+
+    /** Clé du verrou consultatif du triplet propriétaire, type de filtre et valeur, haché par {@code hashtext} côté base. */
+    static String cleVerrouSuivi(String type, UUID proprietaire, String valeur) {
+        return "suivi_" + type.toLowerCase(Locale.ROOT) + ":" + proprietaire + ":" + valeur;
     }
 
     /** Refuse un filtre {@code SUJET} dont le sujet n'est pas publié au catalogue (ABO-10-S2). */
@@ -164,6 +207,24 @@ public class SubscriptionService {
             if (FILTRE_SUJET.equals(filtre.type()) && !catalogue.connu(filtre.value())) {
                 throw new SubscriptionRejectedException("filters", "sujet inconnu : " + filtre.value());
             }
+        }
+    }
+
+    /**
+     * Refuse un filtre {@code ENTITE} dans un abonnement d'équipe (ABO-11-S2), puis tout filtre {@code ENTITE} que le
+     * contrôle des entités juge mal formé ou aux options inacceptables (ABO-11-S3).
+     */
+    static void verifierEntites(String scope, List<SubscriptionRequest.Filter> filtres, ControleEntites controle) {
+        for (SubscriptionRequest.Filter filtre : filtres) {
+            if (!FILTRE_ENTITE.equals(filtre.type())) {
+                continue;
+            }
+            if (PORTEE_EQUIPE.equals(scope)) {
+                throw new SubscriptionRejectedException("filters", "le filtre ENTITE est réservé aux abonnements personnels");
+            }
+            controle.refus(filtre).ifPresent(refus -> {
+                throw new SubscriptionRejectedException("filters", "filtre ENTITE : " + refus);
+            });
         }
     }
 
@@ -361,6 +422,7 @@ public class SubscriptionService {
     private static final String PORTEE_PERSONNELLE = "PERSONAL";
     private static final String FILTRE_GRAVITE = "SEVERITY";
     private static final String FILTRE_SUJET = "SUJET";
+    private static final String FILTRE_ENTITE = "ENTITE";
     private static final String TYPE_UUID = "uuid";
 
     record Validated(String scope, List<SubscriptionRequest.Filter> filters, String channel, String frequency) {
@@ -440,7 +502,10 @@ public class SubscriptionService {
                 throw new SubscriptionRejectedException("filters", "gravité inconnue : " + filter.value());
             }
         }
-        return new SubscriptionRequest.Filter(type, value);
+        if (filter.options() != null && !type.equals(FILTRE_ENTITE)) {
+            throw new SubscriptionRejectedException("filters", "options réservées au filtre ENTITE : " + type);
+        }
+        return new SubscriptionRequest.Filter(type, value, filter.options());
     }
 
     private static final String COLUMNS = """

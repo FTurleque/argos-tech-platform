@@ -142,6 +142,68 @@ class SubscriptionTest {
                 .then().statusCode(201).body("filters[0].type", equalTo("SUJET")).body("filters[0].value", equalTo("python"));
     }
 
+    /** ABO-11 : un filtre ENTITE et ses options sont enregistrés tels quels et restitués. */
+    @Test
+    void abo11FiltreEntiteAvecSesOptions() {
+        as("alice").body(personal("[{\"type\":\"ENTITE\",\"value\":\"tmdb-film:348\","
+                + "\"options\":{\"evenements\":[\"SORTIES\"],\"territoire\":\"FR\"}}]"))
+                .when().post("/api/v1/subscriptions")
+                .then().statusCode(201)
+                .body("filters[0].type", equalTo("ENTITE"))
+                .body("filters[0].value", equalTo("tmdb-film:348"))
+                .body("filters[0].options.evenements", hasItem("SORTIES"))
+                .body("filters[0].options.territoire", equalTo("FR"));
+
+        as("alice").when().get("/api/v1/subscriptions")
+                .then().statusCode(200).body("[0].filters[0].options.territoire", equalTo("FR"));
+        as("alice").body(personal(RUST)).when().post("/api/v1/subscriptions")
+                .then().statusCode(201).body("filters[0].options", org.hamcrest.Matchers.nullValue());
+    }
+
+    /** ENT-01 : suivre une entité garde sa copie locale ; une entité qu'aucune source ne connaît est suivie sans copie. */
+    @Test
+    void abo11LeSuiviGardeLaCopieLocaleDeLEntite() {
+        as("alice").body(personal("[{\"type\":\"ENTITE\",\"value\":\"tmdb-film:348\"}]"))
+                .when().post("/api/v1/subscriptions").then().statusCode(201);
+        as("alice").body(personal("[{\"type\":\"ENTITE\",\"value\":\"tmdb-film:999999\"}]"))
+                .when().post("/api/v1/subscriptions").then().statusCode(201);
+
+        assertEquals(List.of("tmdb-film:348"), baseDeTest.strings("SELECT identifiant FROM entite"));
+        assertEquals("Alien", baseDeTest.string("SELECT nom FROM entite"));
+    }
+
+    /** ABO-11-S2 : un abonnement d'équipe au filtre ENTITE est refusé par un 400 nommant le filtre. */
+    @Test
+    void abo11S2AbonnementDEquipeRefuse() {
+        as("karim").body(team(espaceRh, "[{\"type\":\"ENTITE\",\"value\":\"tmdb-film:348\"}]", false))
+                .when().post("/api/v1/subscriptions")
+                .then().statusCode(400).body("attribut", equalTo("filters"))
+                .body("message", org.hamcrest.Matchers.containsString("ENTITE"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
+    /** ABO-11-S3 : un identifiant mal formé est refusé par un 400 nommant le filtre. */
+    @Test
+    void abo11S3IdentifiantMalFormeRefuse() {
+        as("alice").body(personal("[{\"type\":\"ENTITE\",\"value\":\"star-wars\"}]"))
+                .when().post("/api/v1/subscriptions")
+                .then().statusCode(400).body("attribut", equalTo("filters"))
+                .body("message", org.hamcrest.Matchers.containsString("ENTITE"))
+                .body("message", org.hamcrest.Matchers.containsString("star-wars"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
+    /** ENT-03-S3 : une option inconnue est refusée par un 400 qui la nomme. */
+    @Test
+    void abo11OptionInconnueRefusee() {
+        as("alice").body(personal("[{\"type\":\"ENTITE\",\"value\":\"tmdb-serie:1399\","
+                + "\"options\":{\"evenements\":[\"TOURNEES\"]}}]"))
+                .when().post("/api/v1/subscriptions")
+                .then().statusCode(400).body("attribut", equalTo("filters"))
+                .body("message", org.hamcrest.Matchers.containsString("TOURNEES"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
     @Test
     void abo06SeulLAdministrateurDeLEspaceCreeUnAbonnementTeam() {
         membre("jules", espaceRh);

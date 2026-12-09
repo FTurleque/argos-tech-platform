@@ -1,0 +1,15 @@
+{
+  "id": 9301,
+  "cast": [
+    { "media_type": "movie", "id": 9101, "title": "Le Film Factice", "character": "Rôle principal" },
+    { "media_type": "tv", "id": 9201, "name": "La Série Factice", "character": "Invitée" },
+    { "media_type": "movie", "id": 9101, "title": "Le Film Factice", "character": "Le Chat (voice)" }
+  ],
+  "crew": [
+    { "media_type": "movie", "id": 9102, "title": "Autre Film Factice", "job": "Director", "department": "Directing" },
+    { "media_type": "movie", "id": 9102, "title": "Autre Film Factice", "job": "Screenplay", "department": "Writing" },
+    { "media_type": "movie", "id": 9103, "title": "Film Musical Factice", "job": "Original Music Composer", "department": "Sound" },
+    { "media_type": "movie", "id": 9104, "title": "Film sans fonction connue", "job": "Catering", "department": "Crew" },
+    { "media_type": "person", "id": 9999, "name": "Type inattendu", "job": "Director" }
+  ]
+}

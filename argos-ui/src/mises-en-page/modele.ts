@@ -162,3 +162,26 @@ export interface ProprietesListeSujets {
   /** Niveau des titres des vignettes (1 à 6) ; 2 par défaut, sous le titre de la page. */
   readonly niveauTitre?: number
 }
+
+/** Entité trouvée par la recherche, prête à afficher en vignette (ENT-02) : même modèle pour toutes les mises en page. */
+export interface VignetteEntite {
+  readonly identifiant: string
+  /** Nom de l'entité, texte d'une source externe (donnée non fiable, rendu échappé). */
+  readonly libelle: string
+  /** Type en toutes lettres (« Personne », « Film », « Univers »…). */
+  readonly type: string
+  /** Nom de l'icône du jeu embarqué (`icones-sujets.ts`). */
+  readonly icone: string
+  /** Indice de désambiguïsation : métier, œuvre connue, années ou nature de la fiche locale (ENT-02-S3). */
+  readonly indice: string
+  readonly etat: Libelle<CodeEtatSujet>
+  /** Nombre de personnes qui suivent l'entité, ou null quand le serveur ne le restitue pas (ENT-11). */
+  readonly suiveurs: string | null
+}
+
+/** Propriétés communes aux listes de vignettes d'entités ; le bouton et le panneau d'options sont ceux des créneaux. */
+export interface ProprietesListeEntites {
+  readonly entites: readonly VignetteEntite[]
+  /** Niveau des titres des vignettes (1 à 6) ; 2 par défaut, sous le titre de la page. */
+  readonly niveauTitre?: number
+}

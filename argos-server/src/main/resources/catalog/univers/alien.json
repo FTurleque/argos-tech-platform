@@ -1,0 +1,10 @@
+{
+  "formatFiche": 1,
+  "identifiant": "alien",
+  "libelle": "Alien",
+  "alias": ["Alien (franchise)"],
+  "membres": [
+    { "source": "tmdb-collection", "id": "8091", "libelle": "Alien (saga)" },
+    { "source": "tmdb-film", "id": "348", "libelle": "Alien" }
+  ]
+}
