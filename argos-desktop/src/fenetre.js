@@ -11,7 +11,10 @@ const FENETRE_HAUTEUR_MIN = 560;
 const TITRE_FENETRE = 'ARGOS';
 // Seule permission que la page peut obtenir : les notifications système des alertes.
 const PERMISSIONS_ACCEPTEES = new Set(['notifications']);
-const SCHEMAS_WEB = new Set(['https:', 'http:']);
+const SCHEMA_SECURISE = 'https:';
+const SCHEMA_CLAIR = 'http:';
+// Hôtes de l'interface de bouclage, lus dans `URL.hostname` (l'adresse IPv6 garde ses crochets) : seuls admis en `http`.
+const HOTES_BOUCLAGE = new Set(['localhost', '127.0.0.1', '[::1]']);
 const ACTION_REFUS = 'deny';
 // Arguments ajoutés au processus de la page, lus par le preload sandboxé (process.argv) pour exposer à l'IHM, de façon
 // synchrone, les adresses résolues par le processus principal (NOT-07, design.md D1). Le preload ne pouvant charger
@@ -66,14 +69,68 @@ function permissionAccordee(permission) {
 }
 
 /**
- * Vrai pour une URL http(s) bien formée, à ouvrir dans le navigateur du système.
- * @param {string} url
+ * Vrai si `url` peut être remise au navigateur du système (NOT-10) : adresse `https`, ou `http` dont l'hôte est
+ * exactement `localhost`, `127.0.0.1` ou `[::1]`. Seul point de décision de `shell.openExternal` (liens de la page,
+ * autorisation de l'émetteur, annonce de version).
+ * @param {unknown} url
  */
-function isExternalWebUrl(url) {
+function adresseExterneAutorisee(url) {
+  if (typeof url !== 'string') return false;
   try {
-    return SCHEMAS_WEB.has(new URL(url).protocol);
+    const adresse = new URL(url);
+    if (adresse.protocol === SCHEMA_SECURISE) return true;
+    return adresse.protocol === SCHEMA_CLAIR && HOTES_BOUCLAGE.has(adresse.hostname);
   } catch {
     return false;
+  }
+}
+
+/** Précision ajoutée à chaque message de refus : la seule exception à `https`. */
+const PRECISION_BOUCLAGE = 'http n’est admis que pour localhost, 127.0.0.1 et [::1].';
+
+/** Contenu d'une boîte de message de refus : phrase courte et précision. @typedef {{message: string, detail: string}} ContenuRefus */
+
+/**
+ * Contenu affiché quand un lien de la page n'est pas ouvert (NOT-10-S7).
+ * @returns {ContenuRefus}
+ */
+function contenuLienRefuse() {
+  return { message: 'Lien non ouvert : seules les adresses https sont autorisées.', detail: PRECISION_BOUCLAGE };
+}
+
+/**
+ * Contenu affiché quand la page d'autorisation de l'émetteur configuré n'est pas ouverte (NOT-10-S6) : l'origine de
+ * l'émetteur, sans chemin ni paramètres.
+ * @param {unknown} url adresse d'autorisation refusée
+ * @returns {ContenuRefus}
+ */
+function contenuEmetteurRefuse(url) {
+  let origine = 'illisible';
+  try {
+    origine = new URL(String(url)).origin;
+  } catch {
+    // adresse illisible : le message le dit
+  }
+  return {
+    message: 'Connexion impossible : l’adresse de l’émetteur d’identité n’est pas autorisée.',
+    detail: `Émetteur : ${origine}. Seules les adresses https sont autorisées ; ${PRECISION_BOUCLAGE}`,
+  };
+}
+
+/** Longueur maximale d'un nom d'hôte DNS : l'hôte écrit au journal n'est pas plus long. */
+const LONGUEUR_MAX_HOTE_JOURNAL = 253;
+
+/**
+ * Schéma et hôte d'une adresse, sans chemin, paramètres ni identifiants : seule description écrite au journal.
+ * @param {unknown} url
+ */
+function decrireAdresse(url) {
+  try {
+    const adresse = new URL(String(url));
+    const hote = adresse.hostname.slice(0, LONGUEUR_MAX_HOTE_JOURNAL);
+    return `schéma ${adresse.protocol}, hôte ${hote || 'vide'}`;
+  } catch {
+    return 'adresse illisible';
   }
 }
 
@@ -88,28 +145,34 @@ function navigationAutorisee(url, { dev, devUrl, origine }) {
 }
 
 /**
- * Gestionnaire de `will-navigate` : bloque toute navigation hors de l'IHM et ouvre les liens web
- * externes dans le navigateur du système.
- * @param {{dev: boolean, devUrl: string, origine: string, ouvrirExterne: (url: string) => unknown}} contexte
+ * Gestionnaire de `will-navigate` : bloque toute navigation hors de l'IHM, ouvre dans le navigateur du système les
+ * adresses autorisées (NOT-10) et signale les autres par `refuserExterne`.
+ * @param {{
+ *   dev: boolean, devUrl: string, origine: string,
+ *   ouvrirExterne: (url: string) => unknown, refuserExterne: (url: string) => unknown,
+ * }} contexte
  * @returns {(event: {preventDefault: () => void}, url: string) => void}
  */
 function gestionnaireNavigation(contexte) {
   return (event, url) => {
     if (navigationAutorisee(url, contexte)) return;
     event.preventDefault();
-    if (isExternalWebUrl(url)) contexte.ouvrirExterne(url);
+    if (adresseExterneAutorisee(url)) contexte.ouvrirExterne(url);
+    else contexte.refuserExterne(url);
   };
 }
 
 /**
- * Gestionnaire de `setWindowOpenHandler` : aucune fenêtre secondaire, les liens web externes
- * s'ouvrent dans le navigateur du système.
+ * Gestionnaire de `setWindowOpenHandler` : aucune fenêtre secondaire ; les adresses autorisées (NOT-10) s'ouvrent dans
+ * le navigateur du système, les autres sont signalées par `refuserExterne`.
  * @param {(url: string) => unknown} ouvrirExterne
+ * @param {(url: string) => unknown} refuserExterne
  * @returns {(details: {url: string}) => {action: 'deny'}}
  */
-function gestionnaireOuverture(ouvrirExterne) {
+function gestionnaireOuverture(ouvrirExterne, refuserExterne) {
   return ({ url }) => {
-    if (isExternalWebUrl(url)) ouvrirExterne(url);
+    if (adresseExterneAutorisee(url)) ouvrirExterne(url);
+    else refuserExterne(url);
     return { action: ACTION_REFUS };
   };
 }
@@ -135,7 +198,10 @@ module.exports = {
   argumentsAdresses,
   optionsFenetre,
   permissionAccordee,
-  isExternalWebUrl,
+  adresseExterneAutorisee,
+  decrireAdresse,
+  contenuLienRefuse,
+  contenuEmetteurRefuse,
   navigationAutorisee,
   gestionnaireNavigation,
   gestionnaireOuverture,

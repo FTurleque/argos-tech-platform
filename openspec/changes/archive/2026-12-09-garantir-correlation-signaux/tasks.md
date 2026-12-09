@@ -42,10 +42,6 @@
 | COR-16 | COR-16-S4 | D3 / DC-2 | 2.1, 2.4 | `chain/CorrelationDiffereeTest` (modification à sept tentatives) | prouvée (5.2, 2026-12-07) |
 | COR-16 | COR-16-S5 | D4, INV-4 | 2.1, 2.4, 3.1, 3.2 | `chain/CorrelationDiffereeTest`, `chain/EnrichmentTest` (demande pendant un passage en échec) | prouvée (5.2, 2026-12-07) |
 
-## Motif du maintien
-
-Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées sous la tâche 5.2 (migration V36, `chain/CorrelationDiffereeTest` et `chain/EnrichmentTest` verts).
-
 ## Workflow follow-up
 
 - Basculer dans les fiches durables les statuts [PROPOSITION] de ce changement en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues.

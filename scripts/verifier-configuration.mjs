@@ -220,6 +220,57 @@ export function structureFragment(compose, nom) {
   return cles;
 }
 
+/** Réseaux déclarés (liste « networks: ») par un service de compose.yaml. */
+export function reseauxService(compose, service) {
+  const reseaux = [];
+  let dansService = false;
+  let dansReseaux = false;
+  for (const ligne of blocPremierNiveau(compose, 'services')) {
+    const decalage = indentation(ligne);
+    const contenu = ligne.trim();
+    if (decalage === INDENTATION_SERVICE) {
+      dansService = contenu === `${service}:`;
+      dansReseaux = false;
+    } else if (!dansService) {
+      continue;
+    } else if (decalage === INDENTATION_CLE_SERVICE) {
+      dansReseaux = contenu === 'networks:';
+    } else if (dansReseaux && contenu.startsWith('- ')) {
+      reseaux.push(sansGuillemets(contenu.slice(2)));
+    }
+  }
+  return reseaux;
+}
+
+/** Vrai si le réseau de premier niveau `nom` de compose.yaml déclare « internal: true ». */
+export function reseauInterne(compose, nom) {
+  let dansReseau = false;
+  for (const ligne of blocPremierNiveau(compose, 'networks')) {
+    if (indentation(ligne) === INDENTATION_SERVICE) {
+      dansReseau = ligne.trim() === `${nom}:`;
+    } else if (dansReseau && ligne.trim() === 'internal: true') {
+      return true;
+    }
+  }
+  return false;
+}
+
+/** Réseau du modèle d'IA local (EXP-29) : interne, et seul réseau d'ollama. */
+export const RESEAU_MODELE_IA = 'ia';
+
+/** Écarts d'isolement du modèle d'IA local (EXP-29-S2) : réseau non interne, ou ollama relié à un autre réseau. */
+export function ecartsIsolementModeleIa(compose) {
+  const ecarts = [];
+  if (!reseauInterne(compose, RESEAU_MODELE_IA)) {
+    ecarts.push(`réseau ${RESEAU_MODELE_IA} de compose.yaml : « internal: true » absent (EXP-29)`);
+  }
+  const reseaux = reseauxService(compose, 'ollama');
+  if (reseaux.length !== 1 || reseaux[0] !== RESEAU_MODELE_IA) {
+    ecarts.push(`service ollama de compose.yaml : seul réseau attendu « ${RESEAU_MODELE_IA} », trouvé « ${reseaux.join(', ')} » (EXP-29)`);
+  }
+  return ecarts;
+}
+
 /** Écarts de durcissement, triés : fragment incomplet, service sans fusion, clé qui contredit le fragment. */
 export function ecartsDurcissement(compose) {
   const ecarts = [];
@@ -401,6 +452,7 @@ export function ecartsDepot(racine = RACINE) {
     ...ecartsVersionsCitees(guide, versions, FICHIER_GUIDE),
     ...ecartsVersionsCitees(modele, versions, FICHIER_MODELE),
     ...ecartsDurcissement(compose),
+    ...ecartsIsolementModeleIa(compose),
     ...ecartsOptionsKeycloak(lire(FICHIER_IMAGE_KEYCLOAK), compose),
     ...ecartsVersionBase({ compose, composeE2e: lire(FICHIER_COMPOSE_E2E), proprietes }),
   ];

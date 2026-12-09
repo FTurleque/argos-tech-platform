@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  clesServices, ecartsDepot, ecartsDurcissement, ecartsGuide, ecartsOptionsKeycloak, ecartsParite, ecartsSecrets,
+  clesServices, ecartsDepot, ecartsDurcissement, ecartsGuide, ecartsIsolementModeleIa, ecartsOptionsKeycloak, ecartsParite, ecartsSecrets,
   ecartsVersionBase, ecartsVersionsCitees, optionsConstructionKeycloak, variablesGuide, versionMajeureBase,
   versionsImagesCompose,
   variablesInterpolees, variablesProduction, variablesService,
@@ -149,6 +149,42 @@ test('EXP-16-S1 : read_only à false ou ALL hors de cap_drop ne passent pas le c
   assert.deepEqual(ecartsDurcissement(compose), [
     'x-durcissement de compose.yaml : « cap_drop: [ALL] » absent',
     'x-durcissement de compose.yaml : « read_only: true » absent',
+  ]);
+});
+
+const COMPOSE_RESEAU_IA = [
+  'services:',
+  '  argos:',
+  '    networks:',
+  '      - default',
+  '      - ia',
+  '  ollama:',
+  '    image: ollama/ollama:0.12.6',
+  '    networks:',
+  '      - ia',
+  '',
+  'networks:',
+  '  ia:',
+  '    internal: true',
+  '',
+  'volumes:',
+  '  donnees:',
+].join('\n');
+
+test('EXP-29-S2 : ollama seul sur un réseau interne ne produit aucun écart', () => {
+  assert.deepEqual(ecartsIsolementModeleIa(COMPOSE_RESEAU_IA), []);
+});
+
+test('EXP-29-S2 : un réseau ia non interne ou ollama relié à un autre réseau est nommé', () => {
+  const ouvert = COMPOSE_RESEAU_IA.replace('    internal: true', '    driver: bridge');
+  assert.deepEqual(ecartsIsolementModeleIa(ouvert), ['réseau ia de compose.yaml : « internal: true » absent (EXP-29)']);
+  const relie = COMPOSE_RESEAU_IA.replace('      - ia\n\nnetworks:', '      - ia\n      - default\n\nnetworks:');
+  assert.deepEqual(ecartsIsolementModeleIa(relie), [
+    'service ollama de compose.yaml : seul réseau attendu « ia », trouvé « ia, default » (EXP-29)',
+  ]);
+  const sans = COMPOSE_RESEAU_IA.replace('    networks:\n      - ia\n\nnetworks', '\nnetworks');
+  assert.deepEqual(ecartsIsolementModeleIa(sans), [
+    'service ollama de compose.yaml : seul réseau attendu « ia », trouvé «  » (EXP-29)',
   ]);
 });
 

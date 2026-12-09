@@ -42,10 +42,6 @@ Constats : /docs/audit/2026-12-05/findings.md.
 - 2026-12-07 : `openspec validate borner-listes-mcp-et-invitations --strict` réussit ; MCP-09, PERF-07 et PERF-08 ne figurent dans aucun autre changement actif.
 - 2026-12-07 : `node scripts/verifier-docs.mjs`, `verifier-nommage.mjs`, `verifier-configuration.mjs` et `archgate check` sans erreur.
 
-## Motif du maintien
-
-Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées ci-dessus (tests `mcp/VerificationDependanceBorneeTest` et `api/comptes/InvitationsTest` présents sur `main`, borne `FAILLES_MAX` dans `OutilsSecurite`).
-
 ## Workflow follow-up
 
 - Basculer dans les fiches durables les statuts [PROPOSITION] de ce changement en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues.
