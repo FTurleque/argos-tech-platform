@@ -29,6 +29,7 @@ io/argos/api/comptes/ContratOpenApiTest.java
 io/argos/api/comptes/CouvertureRlsTest.java
 io/argos/api/comptes/DefenseEnProfondeurTest.java
 io/argos/api/comptes/EspacesEtRolesTest.java
+io/argos/api/comptes/InscriptionOuverteTest.java
 io/argos/api/comptes/InvitationsTest.java
 io/argos/api/comptes/IsolationObjetsTest.java
 io/argos/api/comptes/JournalRefusTest.java
