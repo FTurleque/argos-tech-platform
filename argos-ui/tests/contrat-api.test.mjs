@@ -26,7 +26,6 @@ const API_SEULE = {
     '/api/v1/me/watch',
     '/api/v1/ops/sources',
     '/api/v1/reglementaire',
-    '/api/v1/veille-web',
   ],
   operations: [
     // Signalement « hors sujet » du rattachement d'un article à une entité, réservé à l'exploitant (ENT-09-S3, S4) :

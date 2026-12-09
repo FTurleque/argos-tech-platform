@@ -228,3 +228,75 @@ describe('VeilleView : pagination', () => {
     expect(chemins).toEqual(['/api/v1/me/veille?page=0&size=50', '/api/v1/me/veille?page=1&size=50'])
   })
 })
+
+describe('VeilleView : présentation par date ou par priorité (PRF-14-S3)', () => {
+  /** Préférences effectives avec la présentation donnée. */
+  function preferencesPresentation(presentation: 'DATE' | 'PRIORITE') {
+    return { ...preferencesDe('classique'), presentation, presentationChoisie: presentation === 'DATE' ? null : presentation }
+  }
+
+  function boutonRadio(wrapper: VueWrapper, valeur: string) {
+    return wrapper.get(`[data-champ="presentation-veille"] input[value="${valeur}"]`)
+  }
+
+  test('propose les deux présentations et coche celle de la préférence', async () => {
+    simulerApi({ ...lectures(deuxPages), 'GET /api/v1/preferences': { corps: preferencesPresentation('PRIORITE') } })
+    const { wrapper } = await monter('/veille')
+
+    expect(wrapper.get('[data-champ="presentation-veille"] legend').text()).toBe('Présentation de votre veille')
+    expect((boutonRadio(wrapper, 'PRIORITE').element as HTMLInputElement).checked).toBe(true)
+    expect((boutonRadio(wrapper, 'DATE').element as HTMLInputElement).checked).toBe(false)
+    wrapper.unmount()
+  })
+
+  test('choisir la priorité l’enregistre côté serveur puis relit la veille depuis la première page', async () => {
+    let enregistree: 'DATE' | 'PRIORITE' = 'DATE'
+    const appels = simulerApi({
+      ...lectures(deuxPages),
+      'GET /api/v1/preferences': () => ({ corps: preferencesPresentation(enregistree) }),
+      'PUT /api/v1/preferences/presentation': (appel) => {
+        enregistree = (appel.corps as { presentation: 'DATE' | 'PRIORITE' }).presentation
+        return { corps: preferencesPresentation(enregistree) }
+      },
+    })
+    const { wrapper } = await monter('/veille')
+    await cliquer(wrapper, 'Page suivante')
+
+    await boutonRadio(wrapper, 'PRIORITE').setValue(true)
+    await attendre()
+
+    expect(appelsVers(appels, 'PUT', '/api/v1/preferences/presentation').map((appel) => appel.corps)).toEqual([
+      { presentation: 'PRIORITE' },
+    ])
+    expect((boutonRadio(wrapper, 'PRIORITE').element as HTMLInputElement).checked).toBe(true)
+    expect(wrapper.get('[data-champ="position-veille"]').text()).toBe('Page 1 sur 2')
+    const cheminsLus = appelsVers(appels, 'GET', '/api/v1/me/veille').map((appel) => appel.chemin)
+    expect(cheminsLus.at(-1)).toBe('/api/v1/me/veille?page=0&size=50')
+    wrapper.unmount()
+  })
+
+  test('un refus du serveur est signalé et laisse la présentation affichée', async () => {
+    simulerApi({
+      ...lectures(deuxPages),
+      'GET /api/v1/preferences': { corps: preferencesPresentation('DATE') },
+      'PUT /api/v1/preferences/presentation': erreurApi(400, 'La présentation doit valoir DATE ou PRIORITE.', 'PRESENTATION_INCONNUE'),
+    })
+    const { wrapper } = await monter('/veille')
+
+    await boutonRadio(wrapper, 'PRIORITE').setValue(true)
+    await attendre()
+
+    expect(wrapper.get('[role="alert"]').text()).toContain('La présentation doit valoir DATE ou PRIORITE.')
+    expect((boutonRadio(wrapper, 'DATE').element as HTMLInputElement).checked).toBe(true)
+    wrapper.unmount()
+  })
+
+  test('sans préférences lisibles, aucun choix n’est proposé et la veille reste affichée', async () => {
+    simulerApi(lectures(deuxPages))
+    const { wrapper } = await monter('/veille')
+
+    expect(wrapper.find('[data-champ="presentation-veille"]').exists()).toBe(false)
+    expect(wrapper.text()).toContain('Avis premier')
+    wrapper.unmount()
+  })
+})

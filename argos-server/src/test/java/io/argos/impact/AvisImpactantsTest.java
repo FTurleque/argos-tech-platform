@@ -83,13 +83,13 @@ class AvisImpactantsTest {
         jeu.impacts(etranger, 1, PREFIXE, new Rangs(7, 7), "OUVERT");
         Set<UUID> espaces = Set.of(premierEspace, secondEspace, espaceEtranger);
 
-        assertEquals(avis(1, 4), identifiants(avisImpactants.premiers(ines, espaces, TOUS)));
-        assertEquals(avis(1, 2), identifiants(avisImpactants.premiers(ines, espaces, 2)));
+        assertEquals(avis(1, 4), identifiants(avisImpactants.premiers(ines, espaces, TOUS, AvisImpactants.Tri.DATE)));
+        assertEquals(avis(1, 2), identifiants(avisImpactants.premiers(ines, espaces, 2, AvisImpactants.Tri.DATE)));
         assertEquals(4, avisImpactants.compter(ines, espaces, Set.of()).horsExclus());
         assertEquals(new AvisImpactants.Nombres(4, 2), avisImpactants.compter(ines, espaces,
                 Set.of(jeu.avisId(PREFIXE, 1), jeu.avisId(PREFIXE, 3), jeu.avisId(PREFIXE, 7))));
-        assertEquals(avis(2, 4), identifiants(avisImpactants.premiers(ines, Set.of(secondEspace), TOUS)));
-        assertEquals(List.of(), avisImpactants.premiers(ines, Set.of(), TOUS));
+        assertEquals(avis(2, 4), identifiants(avisImpactants.premiers(ines, Set.of(secondEspace), TOUS, AvisImpactants.Tri.DATE)));
+        assertEquals(List.of(), avisImpactants.premiers(ines, Set.of(), TOUS, AvisImpactants.Tri.DATE));
         assertEquals(new AvisImpactants.Nombres(0, 0), avisImpactants.compter(ines, Set.of(), Set.of()));
     }
 
@@ -109,11 +109,13 @@ class AvisImpactantsTest {
         int couples = 2 * AVIS;
 
         assertEquals(AVIS, avisImpactants.compter(ines, espaces, Set.of()).horsExclus());
-        long pourLesPremiers = impactsExamines(AvisImpactants.PREMIERS, espaces, (long) TOUS);
+        long pourLesPremiers = impactsExamines(AvisImpactants.PREMIERS_PAR_DATE, espaces, (long) TOUS);
+        long pourLesPlusGraves = impactsExamines(AvisImpactants.PREMIERS_PAR_GRAVITE, espaces, (long) TOUS);
         long pourLeNombre = impactsExamines(AvisImpactants.NOMBRES, espaces,
                 new Jdbc.Tableau("uuid", Set.of()));
 
         assertTrue(pourLesPremiers <= couples, "impacts examinés pour les premiers avis : " + pourLesPremiers);
+        assertTrue(pourLesPlusGraves <= couples, "impacts examinés pour les avis les plus graves : " + pourLesPlusGraves);
         assertTrue(pourLeNombre <= couples, "impacts examinés pour le nombre d'avis : " + pourLeNombre);
     }
 

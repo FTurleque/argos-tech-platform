@@ -115,6 +115,8 @@ flowchart TD
 
 La préférence est lue sur le serveur : le portail web et le desktop suivent le même chemin et affichent donc la même mise en page.
 
+La présentation de « Ma veille », par date ou par priorité, est une seconde préférence du même compte, enregistrée et lue de la même façon (`PUT /api/v1/preferences/presentation`, colonne `presentation_veille`, [`profils-veille`](profils-veille.md), PRF-14-S3) : le choix fait sur le web est retrouvé sur le desktop.
+
 ## Critères d'acceptation
 
 Scénarios AFF-01-S1 à AFF-05-S1 et AFF-10-S1 à AFF-10-S5 de la [spec de référence](/openspec/specs/affichage-personnalise/spec.md) (AFF-10 : [delta de `regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/specs/affichage-personnalise/spec.md)).

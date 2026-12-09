@@ -14,6 +14,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param profilsActifs          profils à appliquer, tous publiés, jamais vide (INV-1)
  * @param profilsParDefaut       vrai si les profils appliqués sont ceux par défaut de la plateforme
  * @param profilsIndisponibles   profils enregistrés mais retirés du catalogue, ignorés
+ * @param presentation           présentation de « Ma veille » à appliquer : {@code DATE} (défaut) ou {@code PRIORITE}
+ * @param presentationChoisie    présentation enregistrée, absente si jamais choisie
  */
 @Schema(name = "PreferencesEffectives")
 public record PreferencesEffectives(
@@ -23,5 +25,7 @@ public record PreferencesEffectives(
         String message,
         List<String> profilsActifs,
         boolean profilsParDefaut,
-        List<String> profilsIndisponibles) {
+        List<String> profilsIndisponibles,
+        String presentation,
+        String presentationChoisie) {
 }

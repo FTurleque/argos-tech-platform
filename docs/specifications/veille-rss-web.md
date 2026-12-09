@@ -189,7 +189,7 @@ Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/
 
 - Le scénario WEB-04-S1 est vérifié sur le résumé extractif (`chain/VeilleWebTest#articlePiegeCiteCommeDonneeSansEffetSurLesImpacts`). Sur le résumé de la passerelle IA ([`passerelle-ia`](passerelle-ia.md)), l'article piégé est rejoué avec un fournisseur simulé (`chain/ParcoursIaTest#iag05S1ResumeIaDUneActualiteWebAvecMentionEtSources`, le piège partant au modèle comme donnée balisée) ; ce test ne contrôle pas les impacts, et le comportement d'un modèle réel face à la consigne n'est pas vérifié.
 - Le filtrage de sortie des plages privées reste hors du code d'Argos ; c'est le risque résiduel qu'ADR-0028 retient (note du 2026-11-24, WEB-07).
-- Aucun écran ne présente ni ne gère les sources web, qui passent par l'API ; les actualités web figurent dans les résultats de l'écran Recherche (types « Article » et « Changement de page surveillée », [recherche-veille](recherche-veille.md)).
+- [EXISTANT — `enrichir-ma-veille`, tâche 3.3] La page « Sources » (`#/sources`, sous « Suivre » ; `argos-ui/src/views/SourcesWebView.vue`) liste les sources visibles avec leur portée, leur état et leur thème, et range chacune dans un thème (`PATCH /api/v1/veille-web/sources/{id}`, thème vide : retrait) ; le serveur décide des droits et valide le thème, la page affiche sa réponse ou son refus. L'ajout, la collecte à la demande et la suppression d'une source restent à l'API ; les actualités web figurent dans les résultats de l'écran Recherche (types « Article » et « Changement de page surveillée », [recherche-veille](recherche-veille.md)).
 
 ## Questions ouvertes
 

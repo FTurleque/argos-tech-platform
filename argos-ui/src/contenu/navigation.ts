@@ -46,6 +46,7 @@ export interface PositionNavigation {
 const PAGE_ACTUALITES = '/actualites'
 const PAGE_DECOUVRIR = '/decouvrir'
 const PAGE_ABONNEMENTS = '/abonnements'
+const PAGE_SOURCES = '/sources'
 
 function lien(libelle: string, adresse: string, compteur: number | null = null, repere = true): LienNavigation {
   return { libelle, adresse, compteur, repere }
@@ -75,7 +76,7 @@ function liensParametres(contexte: ContexteNavigation): LienNavigation[] {
 
 /**
  * Entrées de premier niveau, dans l'ordre de la navigation : Ma veille, Actualités, Suivre (Découvrir, Abonnements,
- * Recherche), Inventaire, Alertes sur le client desktop, puis l'icône de paramètres (AFF-10).
+ * Sources, Recherche), Inventaire, Alertes sur le client desktop, puis l'icône de paramètres (AFF-10).
  */
 export function construireNavigation(contexte: ContexteNavigation): EntreeNavigation[] {
   return [
@@ -84,6 +85,7 @@ export function construireNavigation(contexte: ContexteNavigation): EntreeNaviga
     groupe('suivre', 'Suivre', [
       lien('Découvrir', PAGE_DECOUVRIR),
       lien('Abonnements', PAGE_ABONNEMENTS),
+      lien('Sources', PAGE_SOURCES),
       lien('Recherche', '/recherche'),
     ]),
     lien('Inventaire', '/inventaire'),

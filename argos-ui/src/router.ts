@@ -15,6 +15,7 @@ import ReglagesPosteView from './views/ReglagesPosteView.vue'
 import ProfilView from './views/ProfilView.vue'
 import RadarView from './views/RadarView.vue'
 import SignalView from './views/SignalView.vue'
+import SourcesWebView from './views/SourcesWebView.vue'
 import VeilleView from './views/VeilleView.vue'
 
 declare module 'vue-router' {
@@ -47,6 +48,7 @@ const VUES_PROTEGEES: readonly VueAdressee[] = [
   [RechercheView, { recherche: '/recherche', 'vue-recherche': '/recherche/vues/:id' }],
   [VeilleView, { veille: '/veille' }],
   [SignalView, { signal: '/signaux/:id' }],
+  [SourcesWebView, { sources: '/sources' }],
   [RadarView, { 'radar-espace': '/espaces/:id/radar' }],
   [ProfilView, { profil: '/profil', opportunite: '/profils/artiste/opportunites/:id' }],
 ]
