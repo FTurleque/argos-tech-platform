@@ -23,7 +23,7 @@ S'applique au client Electron qui embarque l'IHM (`argos-ui/dist`) et à sa publ
 - CSP posée par `ui-protocol.js` : seuls le serveur et l'émetteur résolus à l'exécution sont ajoutés, et la même valeur sert aux appels et à la CSP ; `object-src`, `base-uri` et `frame-ancestors` à `'none'`.
 - Navigation et nouvelles fenêtres bloquées ; seule la permission « notifications » est accordée.
 - `shell.openExternal` ne reçoit que :
-  - une adresse `https`, ou `http` dont l'hôte est exactement `localhost`, `127.0.0.1` ou `[::1]` : `adresseExterneAutorisee` (`src/fenetre.js`) est l'unique décideur, appliqué par `ouvrirSiAutorisee` (`src/main.js`), seul appelant de `shell.openExternal` (NOT-10) ;
+  - une adresse `https`, ou `http` sans identifiants dont l'hôte est exactement `localhost`, `127.0.0.1` ou `[::1]` : `adresseExterneAutorisee` (`src/fenetre.js`) est l'unique décideur, appliqué par `ouvrirSiAutorisee` (`src/main.js`), seul appelant de `shell.openExternal` (NOT-10) ;
   - un lien ouvert par la page (navigation ou nouvelle fenêtre), s'il passe ce filtre ;
   - l'adresse d'autorisation OIDC reconstruite depuis l'émetteur configuré, PKCE S256, `state` et redirection locale contrôlés (`urlAutorisationSure`, `src/connexion.js`), s'il passe ce filtre : un émetteur `http` hors bouclage n'ouvre pas la page d'autorisation ;
   - l'adresse `https` de la release annoncée (`adresseRelease`, `src/mise-a-jour.js`).
