@@ -1,7 +1,8 @@
 // Recherche et suivi d'entités de la page « Découvrir » (ENT-02, ENT-03, ENT-10, ENT-11) : modèle de vignette, libellés
 // des types, des événements et des fonctions, options proposées, messages d'échec et mentions de source. Conversion de
 // forme et libellés seulement : la recherche, l'état de suivi, les options par type et le seuil du nombre de comptes sont
-// ceux du serveur (arc42 §5.1). Module pur, sans dépendance au framework (seul import exécuté : `statuts-http.ts`) : testé par `node --test`.
+// ceux du serveur (arc42 §5.1). Module pur, sans dépendance au framework (seul import exécuté : `statuts-http.ts`) :
+// testé par `node --test`.
 import type { DemandeSuivi, EntiteVue, OptionsChoisies, OptionsDisponibles } from '../api/entites.ts'
 import { STATUT_INTROUVABLE, STATUT_TROP_DE_DEMANDES } from '../api/statuts-http.ts'
 import type { VignetteEntite } from '../mises-en-page/modele.ts'
