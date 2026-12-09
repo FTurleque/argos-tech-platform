@@ -21,7 +21,7 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 - [x] 3.2 Thème d'une source servi par `GET /api/v1/me/actualites` et ses totaux par thème, paramètre `ordre` de « Ma veille » — couvre PRF-13, PRF-14-S1, -S2 — vérification : tests Quarkus
 - [x] 3.3 Préférence de présentation de « Ma veille » (question Q-10 : valeurs `DATE` par défaut et `PRIORITE`), rangement des sources ; le menu des thèmes d'« Actualités » est livré par `regrouper-navigation-et-actualites` — couvre PRF-13-S1, PRF-14-S3 — vérification : vitest et E2E web puis desktop
 - [x] 3.4 Mesure de performance — couvre PRF-07 — vérification : campagne consignée dans `docs/architecture/quality/mesure-performance-api-mcp.md` (toutes les opérations dans la cible, jeu de 2 000 actualités) ; « Ma veille » par priorité p95 160 ms, aucun index sur `project_impact` justifié ; les politiques de lecture des actualités (V48) calculent espaces et sources lisibles une fois par requête : la lecture tient la cible jusqu'à 50 000 actualités visibles, la plus grande mesure (courbe dans `mesure-actualites-volume.md`)
-- [ ] 3.5 Fiches, arc42 et diagrammes — vérification : `node scripts/verifier-docs.mjs`
+- [x] 3.5 Fiches, arc42 et diagrammes — vérification : `node scripts/verifier-docs.mjs` (fiches `profils-veille`, `veille-rss-web`, `passerelle-ia` et `affichage-personnalise` à jour ; arc42 §6.10 et diagramme D-25 du résumé en français, inventaire des diagrammes jusqu'à V50)
 
 ## 4. Résumé en français
 
