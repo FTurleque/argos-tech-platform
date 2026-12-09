@@ -2,6 +2,7 @@ package io.argos.api.preference;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -9,6 +10,7 @@ import jakarta.inject.Inject;
 import io.argos.catalog.miseenpage.CatalogueMisesEnPage;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.workspace.preference.PreferencesUtilisateur;
+import io.argos.workspace.preference.PresentationVeille;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
@@ -49,6 +51,7 @@ public class ResolutionPreferences {
                 ? MESSAGE_MISE_EN_PAGE_RETIREE.formatted(choisie, CatalogueMisesEnPage.PAR_DEFAUT)
                 : null;
 
+        Optional<PresentationVeille> presentation = enregistrees.presentation().flatMap(PresentationVeille::reconnue);
         List<String> publies = new ArrayList<>();
         List<String> ignores = new ArrayList<>();
         for (String profil : enregistrees.profilsActifs()) {
@@ -56,6 +59,7 @@ public class ResolutionPreferences {
         }
         boolean parDefaut = publies.isEmpty();
         return new PreferencesEffectives(appliquee, choisie, indisponible, message,
-                parDefaut ? profilsParDefaut : List.copyOf(publies), parDefaut, List.copyOf(ignores));
+                parDefaut ? profilsParDefaut : List.copyOf(publies), parDefaut, List.copyOf(ignores),
+                presentation.orElse(PresentationVeille.PAR_DEFAUT).name(), presentation.map(Enum::name).orElse(null));
     }
 }

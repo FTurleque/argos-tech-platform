@@ -138,6 +138,24 @@ class VeilleParPrioriteTest {
         assertNotEquals(ORDRE_DE_PRIORITE, parDate);
     }
 
+    /**
+     * PRF-14-S3 : sans paramètre, la présentation enregistrée du compte s'applique, pour tout client ; `ordre` la
+     * remplace pour une lecture ; le choix d'un compte ne touche pas celui d'un autre.
+     */
+    @Test
+    void prf14S3PreferenceAppliqueeSansParametre() {
+        jeuDePriorite();
+        Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("presentation", "PRIORITE"))
+                .when().put("/api/v1/preferences/presentation").then().statusCode(200);
+
+        assertEquals(ORDRE_DE_PRIORITE, identifiants(null, 0, TAILLE_COMPLETE));
+        assertEquals(ABONNES + "-0", identifiants("DATE", 0, TAILLE_COMPLETE).get(0));
+        assertEquals(ORDRE_DE_PRIORITE, identifiants("PRIORITE", 0, TAILLE_COMPLETE));
+        Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("presentation", "DATE"))
+                .when().put("/api/v1/preferences/presentation").then().statusCode(200);
+        assertEquals(ABONNES + "-0", identifiants(null, 0, TAILLE_COMPLETE).get(0));
+    }
+
     /** PRF-14 : une valeur inconnue de `ordre` est refusée (400), le choix n'est jamais deviné. */
     @Test
     void ordreInconnuRefuse() {

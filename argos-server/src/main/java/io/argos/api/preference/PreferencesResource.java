@@ -19,6 +19,7 @@ import io.argos.catalog.miseenpage.CatalogueMisesEnPage;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.workspace.preference.AucunProfilActifException;
 import io.argos.workspace.preference.PreferencesService;
+import io.argos.workspace.preference.PresentationVeille;
 import io.quarkus.security.Authenticated;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
@@ -48,6 +49,11 @@ public class PreferencesResource {
     public record ChoixProfils(List<String> profilsActifs) {
     }
 
+    @Schema(name = "ChoixPresentation")
+    public record ChoixPresentation(String presentation) {
+    }
+
+    static final String PRESENTATION_INCONNUE = "PRESENTATION_INCONNUE";
     static final String MISE_EN_PAGE_INCONNUE = "MISE_EN_PAGE_INCONNUE";
     static final String PROFIL_INCONNU = "PROFIL_INCONNU";
     static final String AU_MOINS_UN_PROFIL = "AU_MOINS_UN_PROFIL";
@@ -88,6 +94,20 @@ public class PreferencesResource {
                     "La mise en page « " + demandee + " » n'existe pas dans le catalogue.");
         }
         return resolution.resoudre(preferences.choisirMiseEnPage(compte(), demandee));
+    }
+
+    @PUT
+    @Path("/presentation")
+    @Operation(summary = "Choisir la présentation de « Ma veille » : par date ou par priorité")
+    @APIResponse(responseCode = "200", description = "Présentation enregistrée, restituée à tous les clients du compte",
+            content = @Content(schema = @Schema(implementation = PreferencesEffectives.class)))
+    @APIResponse(responseCode = "400", description = "Présentation autre que DATE ou PRIORITE (PRESENTATION_INCONNUE)",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    public PreferencesEffectives choisirPresentation(ChoixPresentation choix) {
+        String demandee = choix == null ? null : choix.presentation();
+        PresentationVeille presentation = PresentationVeille.reconnue(demandee).orElseThrow(
+                () -> Erreur.demandeRefusee(PRESENTATION_INCONNUE, "La présentation doit valoir DATE ou PRIORITE."));
+        return resolution.resoudre(preferences.choisirPresentation(compte(), presentation));
     }
 
     @PUT

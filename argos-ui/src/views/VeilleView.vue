@@ -8,15 +8,17 @@
 // de page ; la mise en page reçoit les éléments de la page affichée ; seule la dernière lecture lancée est
 // retenue. L'en-tête montre les profils actifs et le nombre d'éléments (PRF-18) ; les abonnements ne sont lus que
 // pour nommer l'origine des éléments, leur gestion est dans AbonnementsView.
-import { computed, onMounted, onUnmounted, ref } from 'vue'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { ApiError } from '../api/client'
 import {
+  choisirPresentation,
   lireAbonnements,
   lireCatalogueProfils,
   lirePreferences,
   lireVeille,
   type Abonnement,
   type PreferencesEffectives,
+  type PresentationVeille,
   type ProfilCatalogue,
   type VeilleProfils,
 } from '../api/veille'
@@ -41,6 +43,11 @@ const affichee = computed(() =>
 )
 const position = computed(() => (veille.value ? positionVeille(veille.value) : null))
 const changementDePage = ref(false)
+const presentation = computed<PresentationVeille>(() => preferences.value?.presentation ?? 'DATE')
+const choixDePresentation = ref(false)
+/** Bouton coché : la présentation enregistrée, ou celle qu'on vient de choisir tant que le serveur n'a pas répondu. */
+const presentationCochee = ref<PresentationVeille>('DATE')
+watch(presentation, (enregistree) => (presentationCochee.value = enregistree), { immediate: true })
 const profilsActifs = computed(() =>
   (veille.value?.profilsActifs ?? []).map((profil) => libelleProfil(profil, catalogue.value)).join(', '),
 )
@@ -130,6 +137,26 @@ async function allerPage(numero: number): Promise<void> {
   }
 }
 
+/**
+ * Enregistre la présentation choisie (PRF-14-S3), puis relit la veille depuis sa première page : le serveur applique
+ * la préférence à toute lecture sans paramètre. Un refus laisse la présentation affichée et le signale.
+ */
+async function changerPresentation(choisie: PresentationVeille): Promise<void> {
+  if (choixDePresentation.value || choisie === presentation.value) return
+  choixDePresentation.value = true
+  try {
+    preferences.value = await choisirPresentation(choisie)
+    erreur.value = ''
+    await lirePage(0)
+  } catch (echec) {
+    presentationCochee.value = presentation.value
+    erreur.value =
+      echec instanceof ApiError ? messageErreurVeille('presentation', echec.status, echec.message) : 'Erreur inattendue.'
+  } finally {
+    choixDePresentation.value = false
+  }
+}
+
 onMounted(charger)
 onUnmounted(annulerLectures)
 </script>
@@ -139,6 +166,29 @@ onUnmounted(annulerLectures)
     <h1 id="titre-veille" ref="titreVeille" class="sr-only" tabindex="-1">Ma veille</h1>
     <p v-if="veille" class="muted">Profils actifs : {{ profilsActifs }}</p>
     <p v-if="veille && position && veille.total > 0" class="muted" data-champ="synthese-veille">{{ position.synthese }}</p>
+    <fieldset v-if="preferences" class="presentation" data-champ="presentation-veille" :disabled="choixDePresentation">
+      <legend>Présentation de votre veille</legend>
+      <label>
+        <input
+          type="radio"
+          name="presentation-veille"
+          v-model="presentationCochee"
+          value="DATE"
+          @change="changerPresentation('DATE')"
+        />
+        Par date
+      </label>
+      <label>
+        <input
+          type="radio"
+          name="presentation-veille"
+          v-model="presentationCochee"
+          value="PRIORITE"
+          @change="changerPresentation('PRIORITE')"
+        />
+        Par priorité
+      </label>
+    </fieldset>
     <p v-if="miseEnPage.message" class="status status-down" role="status">{{ miseEnPage.message }}</p>
     <p v-if="chargement" class="muted" role="status">Chargement de votre veille…</p>
     <p v-if="erreur" class="status status-down" role="alert">
@@ -179,6 +229,9 @@ h1 { scroll-margin-top: 1rem; }
 .entete p + p { margin-top: 0.35rem; }
 /* Le titre, réservé aux aides techniques, reçoit le focus après un changement de page : l'en-tête le montre. */
 .entete:has(h1:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.presentation { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.5rem 0 0; padding: 0; border: 0; }
+.presentation legend { padding: 0; margin-bottom: 0.25rem; }
+.presentation label { display: inline-flex; align-items: center; gap: 0.35rem; }
 .vide {
   display: block;
   padding: 0.75rem 1rem;
