@@ -61,7 +61,8 @@ class ConservationCompleteTest {
             Map.entry("media_article", "articles-medias"),
             Map.entry("entite_lien", EXCLUE + "supprimé avec son entité, parent ou enfant"),
             Map.entry("entite_disponibilite", EXCLUE + "supprimé avec son entité ; une offre disparue est retirée par la collecte"),
-            Map.entry("entite_video", EXCLUE + "supprimé avec son entité"));
+            Map.entry("entite_video", EXCLUE + "supprimé avec son entité"),
+            Map.entry("emploi_publication", "publications-emploi"));
 
     /**
      * Données de référence, de configuration ou de travail : leur taille ne croît pas avec l'historique seul. Les files
@@ -77,7 +78,7 @@ class ConservationCompleteTest {
             "standard_suggestion", "radar_parametres", "cycle_vie_produit", "cycle_vie", "dette_version", "ia_prompt",
             "activite_collecte", "suivi_profil", "suivi_rappels", "source_profil", "domaine_metier", "expert_domaine",
             "regle_dictionnaire", "reg_parametres", "texte_officiel", "reg_source", "fiche_reglementaire", "fiche_domaine",
-            "sujet_statistique");
+            "sujet_statistique", "rome_metier", "rome_appellation");
 
     @Inject
     TestDb baseDeTest;

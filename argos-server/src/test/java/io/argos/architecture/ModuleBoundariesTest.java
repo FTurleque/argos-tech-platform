@@ -73,8 +73,12 @@ class ModuleBoundariesTest {
             // SECURITY DEFINER de V43 (entités à collecter, comptes qui suivent). Il prend une place d'analyse de
             // signal.analyse.PlacesAnalyse pour lire un flux reçu (R-19) : une seule analyse de contenu web à la fois.
             Map.entry("entites", Set.of("catalog", "ingestion", "signal")),
+            // emploi lit les territoires de France du catalogue et interroge l'API Marché du travail d'ingestion
+            // (barometres-emploi, ADR-0046) ; il ne lit aucun abonnement hors des fonctions SECURITY DEFINER de V45
+            // (couples à collecter, nombre de comptes qui suivent).
+            Map.entry("emploi", Set.of("catalog", "ingestion")),
             Map.entry("api", Set.of("workspace", "catalog", "inventory", "signal", "vulnintel", "releaseradar",
-                    "regintel", "impact", "alerting", "projectintel", "audit", "entites")),
+                    "regintel", "impact", "alerting", "projectintel", "audit", "entites", "emploi")),
             Map.entry("mcp", Set.of("workspace", "catalog", "inventory", "signal", "vulnintel", "releaseradar",
                     "regintel", "impact", "alerting", "audit")),
             Map.entry("projectintel", Set.of("inventory", "scm")),

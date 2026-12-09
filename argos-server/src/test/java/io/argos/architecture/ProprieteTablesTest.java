@@ -51,6 +51,7 @@ class ProprieteTablesTest {
                     "signal_paquet_public", "signal_version_public", "actualite_public")),
             Map.entry("entites", Set.of("entite", "entite_article", "entite_evenement", "entite_evenement_historique",
                     "entite_signalement", "media_article", "entite_lien", "entite_disponibilite", "entite_video")),
+            Map.entry("emploi", Set.of("rome_metier", "rome_appellation", "emploi_publication")),
             Map.entry("vulnintel", Set.of("enrichment", "enrichissement_attente")),
             Map.entry("releaseradar", Set.of("cycle_vie", "cycle_vie_produit")),
             Map.entry("regintel", Set.of("fiche_domaine", "fiche_historique", "fiche_reglementaire", "reg_collecte_jour",

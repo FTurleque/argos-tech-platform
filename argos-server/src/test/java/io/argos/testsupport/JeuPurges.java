@@ -89,6 +89,13 @@ public class JeuPurges {
                 SELECT gen_random_uuid(), md5('mbid-' || n)::uuid::text, 'identite-artist', '{}', instant
                 FROM jeu_purges.rang WHERE n <= ?
                 """, LIGNES);
+        baseDeTest.exec("""
+                INSERT INTO emploi_publication (id, code_rome, territoire, indicateur, periode_debut, periode_fin,
+                                                valeur_nombre, collecte_le)
+                SELECT gen_random_uuid(), 'M' || lpad((n % 10000)::text, 4, '0'), 'FR', 'DEMANDEURS_INSCRITS',
+                       date '2026-01-01' + n / 10000, date '2026-01-01' + n / 10000, n, instant
+                FROM jeu_purges.rang WHERE n <= ?
+                """, LIGNES);
     }
 
     private void collecte(UUID espace) {

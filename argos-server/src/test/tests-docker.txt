@@ -116,6 +116,8 @@ io/argos/commun/ContexteBaseTransactionTest.java
 io/argos/commun/JdbcTest.java
 io/argos/conservation/ConservationTest.java
 io/argos/conservation/PlansDesPurgesTest.java
+io/argos/emploi/ReferentielMetiersTest.java
+io/argos/emploi/SchemaEmploiTest.java
 io/argos/entites/CollecteEntitesTest.java
 io/argos/entites/CollecteMusiqueTest.java
 io/argos/entites/CollecteSortiesTest.java
