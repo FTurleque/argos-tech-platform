@@ -89,7 +89,6 @@ describe('DecouvrirView, contenu des vignettes', () => {
     expect(docker.get('[data-champ="precision"]').text()).toBe('Votre équipe suit ce sujet.')
     expect(docker.find('button').exists()).toBe(false)
   })
-
 })
 
 describe('DecouvrirView, familles du catalogue', () => {
