@@ -18,10 +18,10 @@ Prérequis : section 1 des tâches du changement `suivre-des-entites-cinema` (so
 
 ## 3. Profil, presse et IHM
 
-- [ ] 3.1 Proposer au porteur du projet une liste de médias musicaux qui publient un flux RSS, vérifié un par un ; fiches des médias retenus (question Q-1) — vérification : liste validée, collecte sans erreur
+- [ ] 3.1 Proposer au porteur du projet une liste de médias musicaux qui publient un flux RSS, vérifié un par un ; fiches des médias retenus (question Q-1) — vérification : liste validée, collecte sans erreur (liste de cinq flux vérifiés proposée dans `docs/specifications/entites-suivies.md`, section « Musique » ; case laissée ouverte : aucune fiche publiée avant la validation du porteur)
 - [x] 3.2 Rubrique `parutions` du manifeste `culture` et restitution dans « Actualités », thème « Musique », avec mention MusicBrainz — couvre ENT-18 — vérification : `ActualitesParThemeTest` étendu et test de la vue passent
 - [x] 3.3 Options propres aux artistes et labels dans le panneau d'options, dans les quatre mises en page — couvre ENT-14, ENT-15 — vérification : test unitaire IHM
-- [ ] 3.4 Mention MusicBrainz, section musique de la fiche entites-suivies.md (à créer), guide d'exploitation — vérification : `node scripts/verifier-docs.mjs` passe
+- [x] 3.4 Mention MusicBrainz, section musique de la fiche entites-suivies.md (à créer), guide d'exploitation — vérification : `node scripts/verifier-docs.mjs` passe (exécuté : « aucune erreur », 180 fichiers ; diagrammes D-12 et D-13.7 modifiés validés par l'outil de validation Mermaid, `mmdc` absent ; arc42 §5, §8.5 (22 tâches), §8.7, D-12 B14, D-13 V44, fiche, questions F-Q47 à F-Q57 ; contact du `User-Agent` déjà dans `compose.yaml` et `docs/deploiement/synology-et-pc.md`)
 
 ## Matrice de traçabilité
 

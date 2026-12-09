@@ -4,8 +4,8 @@
 |---|---|
 | Préfixe d'exigences | `ENT` |
 | Spec de référence | aucune : `entites-suivies` n'a pas de spec principale tant qu'aucun changement n'est archivé ; exigences du changement : [`specs/entites-suivies/spec.md`](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md) (ENT-01 à ENT-11) |
-| Changements en cours | [`suivre-des-entites-cinema`](/openspec/changes/suivre-des-entites-cinema/proposal.md) (ENT-01 à ENT-11, ABO-11, PRF-16, [PROPOSITION]) ; [`suivre-des-entites-musique`](/openspec/changes/suivre-des-entites-musique/proposal.md) (ENT-12 à ENT-18, [PROPOSITION], hors de cette fiche) |
-| Statut de la capacité | livrée partiellement : socle, connecteur TMDB, collecte des sorties et des disponibilités, univers, profil `culture`, page « Découvrir » et mentions existent et sont prouvés par des tests contre des réponses enregistrées ; les médias de départ (tâche 4.1) attendent la validation du porteur, le parcours E2E (tâche 5.3) est écrit mais n'a pas tourné, et aucun appel à l'API réelle de TMDB n'a été fait |
+| Changements en cours | [`suivre-des-entites-cinema`](/openspec/changes/suivre-des-entites-cinema/proposal.md) (ENT-01 à ENT-11, ABO-11, PRF-16, [PROPOSITION]) ; [`suivre-des-entites-musique`](/openspec/changes/suivre-des-entites-musique/proposal.md) (ENT-12 à ENT-18, [PROPOSITION], décrits dans la section « Musique ») |
+| Statut de la capacité | livrée partiellement : socle, connecteur TMDB, collecte des sorties et des disponibilités, univers, profil `culture`, page « Découvrir » et mentions existent et sont prouvés par des tests contre des réponses enregistrées ; les médias de départ (tâche 4.1) attendent la validation du porteur, le parcours E2E (tâche 5.3) est écrit mais n'a pas tourné, et aucun appel à l'API réelle de TMDB n'a été fait ; musique : connecteur MusicBrainz, artistes et labels suivis, collecte planifiée, thème « Musique » et options propres existent et sont prouvés contre des réponses enregistrées, la liste de médias musicaux attend la validation du porteur (tâche 3.1) et aucun appel à l'API réelle de MusicBrainz n'a été fait |
 | Composants (arc42 §5) | `entites`, `catalog` (univers, médias), `ingestion` (`ClientTmdb`, flux des médias), `workspace` (abonnements), `api` (`EntitesResource`, `SignauxAbonnements`, `ActualitesResource`), IHM `argos-ui` (couches contenu et mise en page), client desktop (même page) ; détail en [§5.4.5](../architecture/arc42/05-vue-blocs.md#545-entités-suivies-adr-0045--proposé) |
 
 Les exigences ENT-01 à ENT-11 n'ont pas de ligne dans une spec de référence : leur changement est actif, leurs lignes restent [PROPOSITION]. Chaque ligne ci-dessous porte en plus son classement de l'existant ([EXISTANT]) et sa preuve. [DÉCISION] du porteur du projet (2026-11-29) : DE-1 à DE-6 de l'[étude « Entités suivies »](/openspec/changes/suivre-des-entites-cinema/proposal.md#sources-et-preuves) ; (2026-12-08) : Q-2 (bande-annonce en simple lien), Q-3 (trois sections du thème « Cinéma et séries »). [ADR-0045](../architecture/adr/0045-entites-suivies-par-identifiant-externe.md) est `Proposé` : il le reste jusqu'à l'accord du porteur.
@@ -27,12 +27,14 @@ Les exigences ENT-01 à ENT-11 n'ont pas de ligne dans une spec de référence :
 ## Périmètre et exclusions
 
 - **Inclus** : fiche locale et identifiant `<source>:<identifiant>`, recherche, suivi avec options, filtre `ENTITE`, univers, événements de sortie par pays et type avec historique, disponibilités « repéré le », crédits filtrés par fonction, presse par flux RSS, rattachement des articles et motifs, signalement par l'exploitant, profil `culture`, mentions de TMDB et de JustWatch, conservation.
-- **Exclu** : musique (changement `suivre-des-entites-musique`), agendas, salles, festivals et concerts (lot E3), moissonnage de pages sans flux (DE-3), images (affiches, photos, logos), signalement par les utilisateurs (DE-6), bandes-annonces hébergées : seul le lien est restitué (Q-2).
+- **Inclus (musique)** : artistes et labels de MusicBrainz suivis par MBID, nouveaux groupes de parutions, éditions par format et rééditions, participations et crédits, sous-labels, cache de 30 jours, thème « Musique » de « Actualités » (section « Parutions »), mention de MusicBrainz en texte.
+- **Exclu** : écoute et extraits audio, troupes et compagnies sans enregistrement (lot E3), agendas, salles, festivals et concerts (lot E3), moissonnage de pages sans flux (DE-3), images (affiches, photos, logos), signalement par les utilisateurs (DE-6), bandes-annonces hébergées : seul le lien est restitué (Q-2).
 
 ## Préconditions et déclencheurs
 
 - Utilisateur authentifié (401 sans jeton) ; aucun rôle d'espace n'est requis, un rôle d'exploitation pour les signalements seulement.
 - Sans clé TMDB, aucune requête externe ne part : la recherche rend les fiches locales avec « Recherche externe indisponible » et la collecte des sorties est inactive.
+- Sans contact d'exploitant (`ARGOS_ENTITES_MUSICBRAINZ_CONTACT`), aucune requête ne part vers MusicBrainz : la recherche d'artistes et de labels ne rend que les fiches locales et la collecte des parutions est inactive.
 - Déclencheurs : ouverture de « Découvrir » puis bouton « Entités du cinéma et des séries » ; clic sur « Suivre », « Options » ou « Ne plus suivre » ; tâche `entites-collecte-sorties` (toutes les 6 heures) ; tâche `entites-collecte-medias` (toutes les heures) ; règle de conservation quotidienne.
 
 ## Entrées, sorties et validations
@@ -169,7 +171,52 @@ flowchart TD
 
 Les œuvres d'une entité viennent du port `ReferentielOeuvres` ; tant qu'il n'a pas d'implémentation de production, l'indice « œuvre » ne joue que pour les univers (B-Q8).
 
+## Musique (`suivre-des-entites-musique`)
+
+[PROPOSITION — `suivre-des-entites-musique`] Les exigences ENT-12 à ENT-18 sont celles de la [spec du changement](/openspec/changes/suivre-des-entites-musique/specs/entites-suivies/spec.md) ; la colonne « Statut » dit ce que le code fait. Le changement réutilise le socle des entités : table `entite`, filtre `ENTITE`, profil `culture`, rattachement des articles.
+
+### Entrées, sorties et validations
+
+| Entrée / sortie | Contenu | Validation ou contrainte | Statut |
+|---|---|---|---|
+| Identifiant d'entité musicale | `mb-artiste:<MBID>` ou `mb-label:<MBID>` | MBID en UUID de 36 caractères en minuscules ; un identifiant mal formé désigne une entité inconnue (404) ; deux homonymes ont deux MBID (ENT-12) | [EXISTANT] — `IdentifiantEntite`, `IdentifiantEntiteTest` |
+| Recherche `GET /api/v1/entites?q=&type=` | types `ARTISTE` et `LABEL` en plus de ceux du cinéma ; indice : type, pays, années et mention de désambiguïsation | sans type, une requête par source ; le texte est échappé ; sans contact d'exploitant, fiches locales seules et `externeIndisponible` (ENT-12, ENT-17) | [EXISTANT] — `SourceMusicBrainzTest`, `EntitesResourceTest` |
+| Suivre `POST /api/v1/entites/{id}/suivi` | `evenements` parmi `ACTUALITES`, `PARUTIONS`, `REEDITIONS`, `PARTICIPATIONS` (artiste), sans `PARTICIPATIONS` (label) ; `formats` parmi `VINYLE`, `CD`, `CASSETTE`, `NUMERIQUE` ; `territoire` | par défaut `ACTUALITES` et `PARUTIONS` seulement, aucun format ; 400 option inconnue ou hors du type, nommée (ENT-12, ENT-14, ENT-15) | [EXISTANT] — `OptionsSuiviTest`, `EntitesResourceTest` ; défauts à confirmer (F-Q47) |
+| Détail `GET /api/v1/entites/{id}` | `options` : `evenements`, `evenementsParDefaut`, `formats`, `territoireParDefaut` ; `optionsChoisies` : `formats` | contrat régénéré (`argos-ui/src/api/openapi.json`) | [EXISTANT] — `EntitesResourceTest`, `ContratClientIhmTest` |
+| Parution restituée | élément d'« Actualités » de type `PARUTION`, section `PARUTIONS`, attribution `MusicBrainz`, texte : nature, entité, date à sa précision (jour, mois ou année), statut, format et label d'une édition, rôle d'une participation | citation non fiable ; aucun lien, aucune image ; aucun élément dans « Ma veille » (PRF-21) | [EXISTANT] — `ActualitesParThemeTest`, `argos-ui/tests/vues/actualites.spec.ts` ; format et label dans le texte seulement (F-Q55) |
+| Événement de parution | ligne d'`entite_evenement` : `type_evenement` `PARUTION`, `EDITION` ou `PARTICIPATION`, `reference` (MBID), `titre`, `format`, `label`, `role`, `precision_date`, `restitue` | unicité par entité, type, référence, rôle, pays et type de sortie ; contraintes de valeurs (V44) | [EXISTANT] — `SchemaEntitesTest`, `EvenementsEntitesTest` |
+| Cache `cache_musicbrainz` | réponse par MBID et ressource | remplacée à chaque lecture, purgée à 30 jours (`argos.conservation.cache-musicbrainz`) | [EXISTANT] — `CacheMusicBrainzTest`, `ConservationCompleteTest` |
+
+### Règles métier
+
+| Règle | Exigence(s) | Source | Statut |
+|---|---|---|---|
+| Artistes et labels de MusicBrainz trouvés et suivis par MBID ; un label suivi active le profil `culture` | ENT-12 | catalogue du 2026-11-29 ; DE-1 | [EXISTANT] — `EntitesResourceTest`, `SourceMusicBrainzTest` |
+| Nouveau groupe de parutions d'un artiste principal : un événement, restitué avec l'option « parutions » ; première collecte d'une entité enregistrée sans restitution ; date partielle complétée au premier jour avec sa précision ; date absente : jour d'observation | ENT-13, INV-5 | documentation MusicBrainz ; F-Q49, F-Q51 | [EXISTANT] — `CollecteMusiqueTest`, `DatesMusiqueTest`, `EvenementsEntitesTest` |
+| Édition d'un groupe connu : restituée avec « rééditions » ou pour un format coché, dans le territoire choisi ou dans le monde (`XW`) | ENT-14, INV-6 | F-Q50 | [EXISTANT] — `CollecteMusiqueTest`, `EvenementsEntitesTest` |
+| Participation ou crédit avec son rôle (invité, production, composition, arrangement) ; autres relations non suivies | ENT-15 | catalogue du 2026-11-29 | [EXISTANT] — `CollecteMusiqueTest` |
+| Label : parutions dont une édition porte son MBID ; sous-label seulement par relation datée couvrant la date de l'édition ; date de la parution : la plus ancienne édition sous le label | ENT-16 | F-Q52 | [EXISTANT] — `CollecteMusiqueTest` |
+| Une requête par seconde pour toute l'instance, `User-Agent` avec contact, reprise sur 503 et 429, cache de 30 jours, un passage borné (10 pages de 100, 50 éditions créditées, 5 sous-labels) | ENT-17, INV-7 | limite de MusicBrainz ; F-Q48, F-Q53 | [EXISTANT] — `ClientMusicBrainzTest`, `CacheMusicBrainzTest`, `CollecteMusiqueTest` ; jamais exécuté contre MusicBrainz réel |
+| Rubrique « Parutions » du profil `culture`, thème « Musique » de « Actualités » avec la mention de MusicBrainz en texte | ENT-18, PRF-16, PRF-21 | DE-3 ; décision du 2026-12-07 | [EXISTANT] — `ManifesteCultureTest`, `ActualitesParThemeTest`, `argos-ui/tests/vues/actualites.spec.ts` |
+| Médias musicaux lus par flux RSS seulement | ENT-18, ENT-08 | DE-3 | [PROPOSITION] — mécanisme [EXISTANT] ; aucune fiche publiée, liste proposée au porteur (Q-1) |
+
+### Liste de médias musicaux proposée (Q-1, tâche 3.1)
+
+Cinq flux ont répondu le 2026-12-09 par un document qui se lit comme du RSS 2.0 (inspection, sans validateur formel), avec des éléments datés de moins de deux jours ; aucun ne porte de condition de réutilisation (pas de balise `copyright` ni de mention de licence au niveau du flux). Aucune fiche n'est publiée : les conditions d'utilisation de chaque site restent à lire et à consigner par l'exploitant avant toute activation (F-Q53, E-Q35).
+
+| Média | Flux vérifié | Remarque |
+|---|---|---|
+| Consequence | `https://consequence.net/feed/` | 15 éléments ; chaque élément cite son auteur |
+| Stereogum | `https://www.stereogum.com/feed/` | 40 éléments |
+| The Quietus | `https://thequietus.com/feed` | 32 éléments |
+| BrooklynVegan | `https://www.brooklynvegan.com/feed/` | au moins 9 éléments, flux volumineux |
+| Mowno | `https://www.mowno.com/feed/` | 20 éléments, presse française ; le titre du canal reprend celui du dernier article |
+
+Essayés et non retenus : Pitchfork et Les Inrocks (lecture refusée à l'outil de vérification, flux non vérifié), NME (HTTP 403), Rolling Stone (redirigé vers un service de contrôle d'accès des robots).
+
 ## Critères d'acceptation
+
+ENT-12-S1 à S3, ENT-13-S1, S2, ENT-14-S1, ENT-15-S1, ENT-16-S1, ENT-17-S1, S2, ENT-18-S1 : scénarios de la [spec du changement musique](/openspec/changes/suivre-des-entites-musique/specs/entites-suivies/spec.md) ; preuves et état dans la matrice de [`tasks.md`](/openspec/changes/suivre-des-entites-musique/tasks.md#matrice-de-traçabilité).
 
 ENT-01-S1 à S3, ENT-02-S1 à S3, ENT-03-S1 à S4, ENT-04-S1 à S3, ENT-05-S1 à S3, ENT-06-S1, ENT-07-S1, ENT-08-S1 à S3, ENT-09-S1 à S4, ENT-10-S1, S2, ENT-11-S1, S2, ABO-11-S1 à S3, PRF-16-S1 à S4 : scénarios de la [spec du changement](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md). Preuves et état de chaque exigence : matrice de [`tasks.md`](/openspec/changes/suivre-des-entites-cinema/tasks.md#matrice-de-traçabilité).
 
@@ -185,6 +232,9 @@ ENT-01-S1 à S3, ENT-02-S1 à S3, ENT-03-S1 à S4, ENT-04-S1 à S3, ENT-05-S1 à
 
 ## Écarts constatés
 
+- Musique : l'élément de « Actualités » ne porte pas de champs `format` et `label` : ils figurent dans son texte (conception du changement, « Contrats d'interface » ; F-Q55).
+- Musique : un MBID de l'abonnement disparu ou introuvable chez MusicBrainz n'est pas signalé « entité indisponible » : l'entité est relue à chaque passage et compte comme échec du passage (conception, « Gestion des erreurs » ; F-Q56).
+- Musique : la cadence de la collecte est de 6 heures, la conception estimait un passage par jour (F-Q57).
 - Aucune fiche de média n'est publiée : sans média, aucun article n'est collecté ni restitué (tâche 4.1, liste proposée au porteur).
 - Le contrat ne permet pas de modifier les options d'un suivi (E-Q36).
 - Le contrat porte `externeIndisponible` sur chaque résultat : une recherche externe indisponible sans aucun résultat local n'affiche pas la mention (E-Q37).
@@ -211,7 +261,19 @@ ENT-01-S1 à S3, ENT-02-S1 à S3, ENT-03-S1 à S4, ENT-04-S1 à S3, ENT-05-S1 à
 | D-Q27 | composition des sept univers et identifiants TMDB provisoires | `ValidateurUniversTest` ne prouve pas l'exactitude des identifiants | porteur du projet |
 | C-Q16 | `PUT` des options d'un suivi | voir E-Q36 | porteur du projet |
 | C-Q21 | nombre exact de comptes au-dessus de 5 (attaque par différence de 4 à 5) : arrondir par palier | à soumettre à ENT-11 | porteur du projet |
-| — | `ARGOS_ENTITES_TMDB_CLE` et `ARGOS_SUJETS_STATISTIQUES_CRON` à déclarer dans `.env.example`, la clé à renseigner sur l'instance | `.env.example` n'a pas été modifié ; `scripts/verifier-configuration.mjs` signale ces deux variables ; sans clé, la collecte est inactive | porteur du projet |
+| Q-1 (musique) | médias musicaux de départ : valider la liste de cinq flux vérifiés (Consequence, Stereogum, The Quietus, BrooklynVegan, Mowno) ou en fournir une autre | aucune fiche publiée, donc aucun article musical collecté ; conditions de réutilisation de chaque site à lire (F-Q53, E-Q35) | porteur du projet |
+| F-Q47 | options par défaut d'un artiste ou d'un label : actualités et nouvelles parutions cochées, rééditions, formats et participations décochés (ENT-14, ENT-15), alors qu'ENT-03-S4 dit « tous les types » : garder les défauts par type et amender ENT-03-S4 (recommandé), ou tout cocher | un nouvel abonné reçoit moins, ou beaucoup plus, d'éléments de musique que de cinéma | porteur du projet |
+| F-Q48 | plafonds d'un passage : 10 pages de 100 groupes de parutions (`argos.entites.musicbrainz.pages-max`), 50 éditions créditées, 5 sous-labels : garder, ajustables par configuration (recommandé) | un artiste très prolifique est lu en partie ; chaque requête coûte une seconde | porteur du projet |
+| F-Q49 | date de MusicBrainz absente : jour d'observation à l'insertion, conservé ensuite ; date partielle complétée au premier jour avec sa précision (mois ou année) : conserver (recommandé) | une parution sans date paraît datée du jour où elle est vue ; une date en 2026 seul paraît au 1er janvier avec la mention « en 2026 » | porteur du projet |
+| F-Q50 | territoire d'une édition : celui choisi ou le monde (`XW`), la zone Europe (`XE`) non incluse ; un groupe de parutions porte `XW` : conserver, ajouter `XE` sur demande (recommandé) | une édition sortie pour l'Europe seule n'est pas restituée à un territoire d'Europe | porteur du projet |
+| F-Q51 | première collecte d'une entité enregistrée sans restitution (D5) : conserver (recommandé) | un nouvel abonné ne voit rien du passé de l'artiste dans « Actualités » | porteur du projet |
+| F-Q52 | date d'une parution de label : la plus ancienne édition sous ce label : conserver (recommandé) | une réédition tardive ne fait pas remonter la parution | porteur du projet |
+| F-Q53 | cache de 30 jours ; adresse de base de MusicBrainz non imposée en https (renvoi D-Q34, E-Q43) ; contact du `User-Agent` à fournir par l'exploitant (Q-2) ; conditions de réutilisation des flux musicaux à lire : conserver le cache, laisser le porteur fournir le contact (recommandé) | sans contact aucune requête ne part ; un contact absent est signalé par la santé de la source | porteur du projet, exploitant |
+| F-Q54 | recherche sans type : deux requêtes à MusicBrainz, environ une seconde d'attente en plus (recherche d'artiste puis de label) : accepter (recommandé), ou imposer un type | latence de la recherche d'entités quand MusicBrainz est sollicité | porteur du projet |
+| F-Q55 | élément de « Actualités » d'une parution : `format` et `label` dans le texte (actuel), ou deux champs du contrat comme le prévoit la conception (recommandé si l'IHM doit les mettre en forme) | changement d'API additif si les champs sont ajoutés | porteur du projet |
+| F-Q56 | passage de collecte : il s'arrête sur une limite de débit, un refus ou un contact absent, et continue sur une entité introuvable, un délai ou une panne réseau ; une entité introuvable est relue à chaque passage (pas de signalement « entité indisponible ») ; une édition d'un groupe inconnu n'est jamais restituée : conserver, ajouter le signalement sur demande (recommandé) | une entité supprimée chez MusicBrainz coûte une requête par passage tant que l'abonnement existe | porteur du projet |
+| F-Q57 | cadence de la collecte musicale : 6 heures (`argos.entites.musicbrainz.cadence`), la conception estimait un passage par jour : garder 6 heures, la lecture la moins récente d'abord (recommandé) | environ une seconde par requête : un passage de 500 artistes dure plusieurs minutes | porteur du projet |
+| — | `ARGOS_ENTITES_TMDB_CLE`, `ARGOS_ENTITES_MUSICBRAINZ_CONTACT` et `ARGOS_SUJETS_STATISTIQUES_CRON` à déclarer dans `.env.example`, la clé et le contact à renseigner sur l'instance | `.env.example` n'a pas été modifié ; `scripts/verifier-configuration.mjs` signale ces variables ; sans clé, la collecte des sorties est inactive, sans contact celle des parutions aussi ; la variable du contact figure déjà dans `compose.yaml` et dans le guide d'exploitation | porteur du projet |
 
 Les autres questions du lot (A-Q1 à A-Q3, B-Q1 à B-Q10, C-Q11 à C-Q21, D-Q22 à D-Q34) sont consignées dans le compte rendu de la session ; celles qui changent un comportement décrit ci-dessus sont citées par leur identifiant.
 
@@ -230,3 +292,10 @@ Les autres questions du lot (A-Q1 à A-Q3, B-Q1 à B-Q10, C-Q11 à C-Q21, D-Q22 
 | ENT-09 | S1 à S4 | DC-1, DF-ENT-3 | 1.5, 1.8, 1.9 | `RattachementArticlesTest`, `EntitesResourceTest` |
 | ENT-10 | S1, S2 | DC-1 | 1.10, 3.2, 5.3 | `CollecteSortiesTest`, `argos-ui/tests/vues/entites.spec.ts`, `e2e/tests/entites.spec.ts` (non exécuté) |
 | ENT-11 | S1, S2 | — | 1.10 | `EntitesResourceTest`, `SchemaEntitesTest` |
+| ENT-12 | S1 à S3 | DC-5 | 1.3 | `EntitesResourceTest`, `SourceMusicBrainzTest` |
+| ENT-13 | S1, S2 | DC-5, DC-6 | 2.2 | `CollecteMusiqueTest`, `DatesMusiqueTest` |
+| ENT-14 | S1 | DC-6 | 2.3, 3.3 | `CollecteMusiqueTest`, `EvenementsEntitesTest`, `argos-ui/tests/vues/entites.spec.ts` |
+| ENT-15 | S1 | DC-6 | 2.4, 3.3 | `CollecteMusiqueTest`, `argos-ui/tests/vues/entites.spec.ts` |
+| ENT-16 | S1 | — | 2.5 | `CollecteMusiqueTest` |
+| ENT-17 | S1, S2 | DC-6 | 1.1, 1.2, 2.2 | `ClientMusicBrainzTest`, `CacheMusicBrainzTest`, `CollecteMusiqueTest` |
+| ENT-18 | S1 | — | 3.1, 3.2 | `ManifesteCultureTest`, `ActualitesParThemeTest`, `argos-ui/tests/vues/actualites.spec.ts` |
