@@ -10,11 +10,11 @@ Prérequis : section 1 des tâches du changement `suivre-des-entites-cinema` (so
 
 ## 2. Collecte et événements
 
-- [ ] 2.1 Colonnes `type_evenement`, `format`, `role` et unicité ; migration Flyway — couvre INV-5, INV-6 — vérification : migration appliquée par les tests d'intégration
-- [ ] 2.2 Détection des nouveaux groupes de parutions ; première collecte enregistrée sans restitution — couvre ENT-13 — vérification : `CollecteMusiqueTest` passe
-- [ ] 2.3 Éditions, formats et rééditions selon les options — couvre ENT-14 — vérification : `CollecteMusiqueTest` et `EvenementsEntitesTest` passent
-- [ ] 2.4 Participations et crédits avec rôle — couvre ENT-15 — vérification : `CollecteMusiqueTest` passe
-- [ ] 2.5 Parutions d'un label, sous-labels par relation datée seulement — couvre ENT-16 — vérification : `CollecteMusiqueTest` passe
+- [x] 2.1 Colonnes `type_evenement`, `format`, `role` et unicité ; migration Flyway — couvre INV-5, INV-6 — vérification : migration appliquée par les tests d'intégration
+- [x] 2.2 Détection des nouveaux groupes de parutions ; première collecte enregistrée sans restitution — couvre ENT-13 — vérification : `CollecteMusiqueTest` passe
+- [x] 2.3 Éditions, formats et rééditions selon les options — couvre ENT-14 — vérification : `CollecteMusiqueTest` et `EvenementsEntitesTest` passent
+- [x] 2.4 Participations et crédits avec rôle — couvre ENT-15 — vérification : `CollecteMusiqueTest` passe
+- [x] 2.5 Parutions d'un label, sous-labels par relation datée seulement — couvre ENT-16 — vérification : `CollecteMusiqueTest` passe
 
 ## 3. Profil, presse et IHM
 
@@ -28,11 +28,11 @@ Prérequis : section 1 des tâches du changement `suivre-des-entites-cinema` (so
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | ENT-12 | S1 à S3 | Contrats d'interface / DC-5 | 1.3 | `EntitesResourceTest` ; `SourceMusicBrainzTest` | prouvée : 1.3 (S1 : deux « Nirvana » avec type, pays, années et mention ; S2 : suivi d'un label, abonnement `mb-label:<MBID>` et profil `culture` actif ; S3 : indice ; 400 pour une option hors type), `mvn clean test -Dtest=SourceMusicBrainzTest,EntitesResourceTest,OptionsSuiviTest,IdentifiantEntiteTest,SchemaEntitesTest` du 2026-12-09, réponses factices sans appel réseau |
-| ENT-13 | S1, S2 | D5 / DC-6 | 2.2 | `CollecteMusiqueTest` | à écrire |
-| ENT-14 | S1 | D5 / DC-6 | 2.3, 3.3 | `CollecteMusiqueTest` ; `EvenementsEntitesTest` | à écrire |
-| ENT-15 | S1 | Traitements / DC-6 | 2.4, 3.3 | `CollecteMusiqueTest` | à écrire |
-| ENT-16 | S1 | D6 | 2.5 | `CollecteMusiqueTest` | à écrire |
-| ENT-17 | S1, S2 | D7 / DC-6 | 1.1, 1.2 | `ClientMusicBrainzTest` ; `CacheMusicBrainzTest` ; `SanteMusicBrainzTest` | prouvée : 1.1 et 1.2 (S1 : 120 requêtes espacées d'une seconde au moins ; S2 : reprise sur 503 sans perte), `mvn test -Dtest=ClientMusicBrainzTest,CacheMusicBrainzTest,SanteMusicBrainzTest` du 2026-12-09, réponses factices sans appel réseau |
+| ENT-13 | S1, S2 | D5 / DC-6 | 2.2 | `CollecteMusiqueTest` | prouvée : 2.2 (S1 : nouvel album restitué après une première collecte sans restitution, dates partielles complétées ; S2 : édition seule non restituée par défaut), `mvn clean test -Dtest=CollecteMusiqueTest,DatesMusiqueTest` du 2026-12-09, réponses factices sans appel réseau |
+| ENT-14 | S1 | D5 / DC-6 | 2.3, 3.3 | `CollecteMusiqueTest` ; `EvenementsEntitesTest` | prouvée : 2.3 (S1 : format vinyle, rééditions, territoire et monde ; un nouveau groupe n'a pas de réédition), `mvn clean test -Dtest=CollecteMusiqueTest,EvenementsEntitesTest` du 2026-12-09 ; 3.3 à faire |
+| ENT-15 | S1 | Traitements / DC-6 | 2.4, 3.3 | `CollecteMusiqueTest` | prouvée : 2.4 (S1 : crédit de production avec son rôle ; invité ; relation autre non suivie), `mvn clean test -Dtest=CollecteMusiqueTest` du 2026-12-09 ; 3.3 à faire |
+| ENT-16 | S1 | D6 | 2.5 | `CollecteMusiqueTest` | prouvée : 2.5 (S1 : sous-label hors période ou sans relation datée sans parution), `mvn clean test -Dtest=CollecteMusiqueTest` du 2026-12-09 |
+| ENT-17 | S1, S2 | D7 / DC-6 | 1.1, 1.2, 2.2 | `ClientMusicBrainzTest` ; `CacheMusicBrainzTest` ; `SanteMusicBrainzTest` ; `CollecteMusiqueTest` | prouvée : 1.1 et 1.2 (S1 : 120 requêtes espacées d'une seconde au moins ; S2 : reprise sur 503 sans perte), `mvn test -Dtest=ClientMusicBrainzTest,CacheMusicBrainzTest,SanteMusicBrainzTest` du 2026-12-09 ; collecte (2.2) : une lecture par entité pour deux abonnés, 120 artistes lus une fois chacun, 503 passager puis durable puis reprise sans entité sautée, `mvn clean test -Dtest=CollecteMusiqueTest` ; réponses factices sans appel réseau |
 | ENT-18 | S1 | Composants | 3.2 | `ActualitesParThemeTest` étendu ; test de la vue « Actualités » | à écrire |
 
 ## Workflow follow-up

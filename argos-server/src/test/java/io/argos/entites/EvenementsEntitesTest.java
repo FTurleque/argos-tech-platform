@@ -236,4 +236,101 @@ class EvenementsEntitesTest {
         assertEquals(java.time.Instant.parse("2026-01-10T15:00:03Z"), lues.get(0).instant());
         assertTrue(evenements.lire(List.of(FILM), options(EnumSet.of(FamilleEvenement.SORTIES), "US")).isEmpty());
     }
+
+    // --- Parutions musicales (ENT-13 à ENT-15) ---
+
+    private static final IdentifiantEntite ARTISTE = IdentifiantEntite.analyser(
+            "mb-artiste:11111111-1111-4111-8111-111111111111").orElseThrow();
+    private static final String MBID_PARUTION = "a0000000-0000-4000-8000-0000000000";
+
+    private int numero;
+
+    private UUID parution(String nature, String pays, String genre, String format, String role, boolean restituee) {
+        UUID id = UUID.randomUUID();
+        numero++;
+        baseDeTest.exec("""
+                INSERT INTO entite (identifiant, source, type, nom, mis_a_jour_le)
+                VALUES (?, 'mb-artiste', 'ARTISTE', 'Nirvana', now()) ON CONFLICT (identifiant) DO NOTHING
+                """, ARTISTE.texte());
+        baseDeTest.exec("""
+                INSERT INTO entite_evenement (id, entite, pays, type_sortie, date_sortie, statut, observe_le, type_evenement,
+                                              reference, titre, format, role, restitue)
+                VALUES (?, ?, ?, ?, '2026-05-01', 'PASSE', now(), ?, ?, ?, ?, ?, ?)
+                """, id, ARTISTE.texte(), pays, genre, nature, MBID_PARUTION + String.format("%02d", numero),
+                "Titre " + numero, format, role, restituee);
+        return id;
+    }
+
+    private List<UUID> lues(Set<FamilleEvenement> familles, Set<FormatEdition> formats, String territoire) {
+        OptionsSuivi options = new OptionsSuivi(familles, territoire, EnumSet.noneOf(FonctionPersonne.class), formats);
+        return evenements.lire(List.of(ARTISTE), options).stream()
+                .filter(element -> element.type() == ElementEntite.Type.PARUTION).map(ElementEntite::id).toList();
+    }
+
+    private static Set<FormatEdition> aucunFormat() {
+        return EnumSet.noneOf(FormatEdition.class);
+    }
+
+    /** Chaque nature de parution se lit avec son option ; une parution non restituée (première collecte) n'est jamais lue. */
+    @Test
+    void chaqueNatureDeParutionSeLitAvecSonOption() {
+        UUID album = parution("PARUTION", "XW", "ALBUM", null, "", true);
+        UUID invite = parution("PARTICIPATION", "XW", "ALBUM", null, "INVITE", true);
+        UUID reedition = parution("EDITION", "FR", "EDITION", "CD", "", true);
+        parution("PARUTION", "XW", "SINGLE", null, "", false);
+
+        assertEquals(List.of(), lues(EnumSet.of(FamilleEvenement.ACTUALITES), aucunFormat(), "FR"));
+        assertEquals(List.of(album), lues(EnumSet.of(FamilleEvenement.PARUTIONS), aucunFormat(), "FR"));
+        assertEquals(List.of(invite), lues(EnumSet.of(FamilleEvenement.PARTICIPATIONS), aucunFormat(), "FR"));
+        assertEquals(List.of(reedition), lues(EnumSet.of(FamilleEvenement.REEDITIONS), aucunFormat(), "FR"));
+    }
+
+    /** ENT-14 : un format coché restitue les nouvelles éditions de ce format seulement, sans cocher « Rééditions ». */
+    @Test
+    void unFormatChoisiNeRestitueQueLesEditionsDeCeFormat() {
+        UUID vinyle = parution("EDITION", "FR", "EDITION", "VINYLE", "", true);
+        parution("EDITION", "FR", "EDITION", "CD", "", true);
+
+        assertEquals(List.of(vinyle), lues(EnumSet.of(FamilleEvenement.ACTUALITES), EnumSet.of(FormatEdition.VINYLE), "FR"));
+    }
+
+    /** Une édition se restitue pour le territoire choisi ou pour le monde ; une parution ne dépend pas du territoire. */
+    @Test
+    void leTerritoireBorneLesEditionsSeulement() {
+        UUID francaise = parution("EDITION", "FR", "EDITION", "CD", "", true);
+        UUID mondiale = parution("EDITION", "XW", "EDITION", "CD", "", true);
+        parution("EDITION", "US", "EDITION", "CD", "", true);
+        parution("EDITION", "XE", "EDITION", "CD", "", true);
+        UUID album = parution("PARUTION", "XW", "ALBUM", null, "", true);
+
+        List<UUID> editions = lues(EnumSet.of(FamilleEvenement.REEDITIONS), aucunFormat(), "FR");
+
+        assertEquals(2, editions.size());
+        assertTrue(editions.containsAll(List.of(francaise, mondiale)));
+        assertEquals(List.of(album), lues(EnumSet.of(FamilleEvenement.PARUTIONS), aucunFormat(), "BE"));
+    }
+
+    /** Une parution se lit avec son détail ; un rôle absent est lu comme absent. */
+    @Test
+    void uneParutionEstRestitueeAvecSonDetail() {
+        parution("PARUTION", "XW", "EP", null, "", true);
+
+        ElementEntite lue = evenements.lire(List.of(ARTISTE), options(EnumSet.of(FamilleEvenement.PARUTIONS), "FR")).get(0);
+
+        assertEquals(ElementEntite.Type.PARUTION, lue.type());
+        assertEquals("Nirvana", lue.nom());
+        assertEquals(new ElementEntite.Parution(ElementEntite.Parution.Nature.PARUTION, "Titre 1", "EP", null, null, null,
+                "JOUR"), lue.parution());
+        assertEquals(java.time.LocalDate.of(2026, 5, 1), lue.date());
+    }
+
+    /** Les sorties du cinéma ne lisent jamais une parution musicale, ni l'inverse. */
+    @Test
+    void lesSortiesDuCinemaEtLesParutionsNeSeMelentPas() {
+        parution("PARUTION", "FR", "ALBUM", null, "", true);
+        evenement("tmdb-film:348", "FR", "SALLE", "2026-03-12", "ANNONCE");
+
+        assertEquals(1, evenements.lire(List.of(FILM, ARTISTE), options(EnumSet.of(FamilleEvenement.SORTIES), "FR")).size());
+        assertEquals(1, evenements.lire(List.of(FILM, ARTISTE), options(EnumSet.of(FamilleEvenement.PARUTIONS), "FR")).size());
+    }
 }
