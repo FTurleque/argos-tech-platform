@@ -13,14 +13,14 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-0
 - [x] 1.7 Collecte des flux des médias, extrait borné à 300 caractères, mention « rapporté par » — couvre ENT-08-S2, S3 — vérification : `CollecteEntitesTest` passe
 - [x] 1.8 Rattachement des articles par deux indices, motifs listant les indices — couvre ENT-09-S1, S2 — vérification : `RattachementArticlesTest` passe
 - [x] 1.9 Signalement « hors sujet » réservé à l'exploitant ; signalements versés aux exemples hors sujet de la règle du média — couvre ENT-09-S3, S4 — vérification : `EntitesResourceTest` passe
-- [ ] 1.10 Fonction privilégiée des entités à collecter et comptage des univers et médias avec seuil de 5 ; règle de conservation des entités non suivies depuis 90 jours (ADR-0041) et des rattachements d'articles disparus, classement des six tables de V43 (dont `media_article`, collectée par la tâche 1.7) dans `ConservationCompleteTest` — couvre ENT-10, ENT-11 — vérification : `EntitesResourceTest` et `PlansDesPurgesTest` passent
-- [ ] 1.11 `EntitesResource` : recherche, détail, suivre, ne plus suivre ; contrat OpenAPI — couvre ENT-02, ENT-03 — vérification : `EntitesResourceTest` et `ContratClientIhmTest` passent
+- [x] 1.10 Fonction privilégiée des entités à collecter et comptage des univers et médias avec seuil de 5 ; règle de conservation des entités non suivies depuis 90 jours (ADR-0041) et des rattachements d'articles disparus, classement des six tables de V43 (dont `media_article`, collectée par la tâche 1.7) dans `ConservationCompleteTest` — couvre ENT-10, ENT-11 — vérification : `EntitesResourceTest` et `PlansDesPurgesTest` passent — preuve : `mvn clean test` du 2026-12-09 : `EntitesSuivieesTest` (fonctions, seuil de 5 comptes), `ConservationEntitesTest`, `PlansEntitesTest` (EXPLAIN de la requête des articles et des purges, index `media_article_media_collecte`), `PlansDesPurgesTest`, `ConservationCompleteTest`, `SchemaEntitesTest` (droits et chemin de recherche des fonctions). Limites : la fonction des entités à collecter n'a pas encore d'appelant de production (tâche 3.2) ; l'EXPLAIN du lot d'`entites-non-suivies` ne voit que l'appel de la fonction ; plans mesurés sur un seul média (questions Q-11 à Q-14 du rapport)
+- [x] 1.11 `EntitesResource` : recherche, détail, suivre, ne plus suivre ; contrat OpenAPI — couvre ENT-02, ENT-03 — vérification : `EntitesResourceTest` et `ContratClientIhmTest` passent — preuve : `EntitesResourceTest`, `LimiteDebitEntitesTest`, matrices `MatriceRolesTest` et `IsolationObjetsTest`, `ContratClientIhmTest` (instantané `openapi.json` régénéré), `npm --prefix argos-ui run typecheck`
 
 ## 2. Profil culture
 
-- [ ] 2.1 Manifeste `catalog/profils/culture.json` : rubriques `actualites`, `sorties`, `disponibilites` — couvre PRF-16 — vérification : `ValidateurManifeste` accepte le manifeste
-- [ ] 2.2 Rubriques du profil dans « Actualités », thème « Cinéma et séries », en trois sections (question Q-3, décision du porteur du 2026-12-08), attribution TMDB et JustWatch — couvre PRF-16-S1 à S4 — vérification : `ActualitesParThemeTest` étendu et test de la vue passent
-- [ ] 2.3 Activation du profil `culture` au premier suivi d'une entité — couvre ENT-03-S1 — vérification : `EntitesResourceTest` passe
+- [x] 2.1 Manifeste `catalog/profils/culture.json` : rubriques `actualites`, `sorties`, `disponibilites` — couvre PRF-16 — vérification : `ValidateurManifeste` accepte le manifeste — preuve : `ManifesteCultureTest` (le manifeste est accepté par `ValidateurManifeste`)
+- [x] 2.2 Rubriques du profil dans « Actualités », thème « Cinéma et séries », en trois sections (question Q-3, décision du porteur du 2026-12-08), attribution TMDB et JustWatch — couvre PRF-16-S1 à S4 — vérification : `ActualitesParThemeTest` étendu et test de la vue passent — preuve : `ActualitesParThemeTest` étendu et `tests/vues/actualites.spec.ts` ; sections Actualités et Sorties alimentées, Disponibilités vide jusqu'à la tâche 3.3 ; mention de TMDB et de JustWatch en texte, sans logo (question Q-17)
+- [x] 2.3 Activation du profil `culture` au premier suivi d'une entité — couvre ENT-03-S1 — vérification : `EntitesResourceTest` passe — preuve : `EntitesResourceTest.ent03S1SuiviAvecLesOptionsParDefaut` et `ent03S2NePlusSuivre`
 
 ## 3. Connecteur TMDB
 
@@ -50,18 +50,18 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-0
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | ENT-01 | S1 à S3 | Modèle de domaine / DC-2 ; D1 | 1.2, 1.3 | `RegistreEntitesTest`, `SchemaEntitesTest` | prouvée : 1.2 et 1.3 (S1 à S3), `mvn clean test` du 2026-12-09 |
-| ENT-02 | S1 à S3 | Contrats d'interface ; Gestion des erreurs | 1.11, 3.1, 5.1 | `EntitesResourceTest` | à écrire |
-| ENT-03 | S1 à S4 | Traitements / DC-3 | 1.11, 2.3, 5.2 | `EntitesResourceTest` | à écrire |
+| ENT-02 | S1 à S3 | Contrats d'interface ; Gestion des erreurs | 1.11, 3.1, 5.1 | `EntitesResourceTest` | partielle : 1.11 prouvée (S1 à S3 avec une source externe de test), `mvn clean test` du 2026-12-09 ; le connecteur TMDB (3.1) et l'IHM (5.1) restent à faire |
+| ENT-03 | S1 à S4 | Traitements / DC-3 | 1.11, 2.3, 5.2 | `EntitesResourceTest` | partielle : 1.11 et 2.3 prouvées (S1 à S3 et S4 côté serveur), `mvn clean test` du 2026-12-09 ; l'IHM (5.2) reste à faire |
 | ENT-04 | S1 à S3 | D2 / DC-2 | 4.2, 1.5 | `ValidateurUniversTest` ; `VeilleAbonnementsPersonnelsTest` | partielle : 1.5 prouvée (un filtre ENTITE n'ajoute rien à « Ma veille »), 4.2 à écrire |
 | ENT-05 | S1 à S3 | États / DC-4 | 3.2 | `CollecteEntitesTest` | à écrire |
 | ENT-06 | S1 | Traitements | 3.3 | `CollecteEntitesTest` | à écrire |
 | ENT-07 | S1 | Traitements | 3.4 | `EvenementsEntitesTest` | à écrire |
 | ENT-08 | S1 à S3 | D3 | 1.6, 1.7 | `ValidateurMediasTest` ; `CollecteEntitesTest` | prouvée : 1.6 (S1) et 1.7 (S2, S3), `mvn clean test` du 2026-12-09 ; fiches d'essai seulement, aucune fiche réelle (tâche 4.1) |
 | ENT-09 | S1 à S4 | D4 | 1.5, 1.8, 1.9 | `RattachementArticlesTest` ; `EntitesResourceTest` | partielle : S1 prouvée pour le dépliage (1.5) et pour le motif de la personne et le média suivi (1.8, `RattachementArticlesTest`), le motif d'univers attend 4.2 ; S2 (1.8), S3 et S4 (1.9) prouvées, `mvn clean test` du 2026-12-09 |
-| ENT-10 | S1, S2 | Performance ; Sécurité | 1.10, 3.2, 5.3 | `CollecteEntitesTest` ; E2E | à écrire |
-| ENT-11 | S1, S2 | Sécurité et isolation | 1.10 | `EntitesResourceTest` | à écrire |
+| ENT-10 | S1, S2 | Performance ; Sécurité | 1.10, 3.2, 5.3 | `CollecteEntitesTest` ; E2E | partielle : 1.10 prouvée (S1, une entité à collecter par la fonction, quel que soit le nombre de comptes), 3.2 et 5.3 à écrire |
+| ENT-11 | S1, S2 | Sécurité et isolation | 1.10 | `EntitesResourceTest` | prouvée : S1 et S2 (seuil de 5 appliqué en base), `mvn clean test` du 2026-12-09 |
 | ABO-11 | S1 à S3 | D1 / DC-3 | 1.4, 1.5 | `SubscriptionTest` ; `VeilleAbonnementsPersonnelsTest` ; `ElementsEntitesAbonnementsTest` | prouvée : 1.4 et 1.5 (S1 à S3), `mvn clean test` du 2026-12-09 |
-| PRF-16 | S1 à S4 | Composants / DC-1 | 2.1, 2.2 | `ActualitesParThemeTest` étendu ; test de la vue « Actualités » | à écrire |
+| PRF-16 | S1 à S4 | Composants / DC-1 | 2.1, 2.2 | `ActualitesParThemeTest` étendu ; test de la vue « Actualités » | prouvée : S1 à S4, `mvn clean test` et vitest du 2026-12-09 ; section Disponibilités vide jusqu'à 3.3 |
 
 ## Workflow follow-up
 

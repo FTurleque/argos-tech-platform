@@ -655,6 +655,7 @@ erDiagram
         text_arr alias
         jsonb identifiants_externes
         timestamptz mis_a_jour_le
+        timestamptz suivie_le "dernier passage d'un abonnement, conservation 90 jours"
     }
     entite_evenement {
         uuid id PK
@@ -682,6 +683,8 @@ erDiagram
         uuid id PK
         uuid element_id
         text entite FK
+        text media "média de l'article signalé"
+        text titre "titre signalé, gardé après la purge de l'article"
         text motif "1 à 200 caractères"
         timestamptz signale_le
     }
@@ -702,7 +705,7 @@ erDiagram
     entite ||--o{ entite_signalement : "signalée"
 ```
 
-`entite` porte la copie locale minimale d'une entité suivie, identifiée par `<source>:<identifiant>` (INV-1) ; la source et le type sont des codes que Java valide, sans liste fermée en base. `entite_evenement` est unique par entité, pays et type de sortie (INV-2) : un report modifie la ligne et ajoute une ligne d'historique. `media_article` garde l'article d'un média collecté par son flux (ENT-08) : unique par média et clé, extrait borné à 300 caractères, lien http(s), nom du média qui le rapporte. `entite_article.element_id` désigne l'article collecté (`media_article.id`), sans clé étrangère : l'article peut être purgé avant son rattachement. Les six tables ne portent ni espace ni compte : elles sont hors RLS, et `argos_app` n'a aucun droit sur elles ; le module `entites` les lit et les écrit sous le rôle technique.
+`entite` porte la copie locale minimale d'une entité suivie, identifiée par `<source>:<identifiant>` (INV-1) ; la source et le type sont des codes que Java valide, sans liste fermée en base. `entite_evenement` est unique par entité, pays et type de sortie (INV-2) : un report modifie la ligne et ajoute une ligne d'historique. `media_article` garde l'article d'un média collecté par son flux (ENT-08) : unique par média et clé, extrait borné à 300 caractères, lien http(s), nom du média qui le rapporte. `entite_article.element_id` désigne l'article collecté (`media_article.id`), sans clé étrangère : l'article peut être purgé avant son rattachement. `entite.suivie_le` date le dernier passage d'un abonnement, actif ou suspendu (fonction `argos_marquer_entites_suivies`) ; la règle `entites-non-suivies` supprime la copie d'une entité sans abonnement depuis 90 jours. `entite_signalement` copie le média et le titre de l'article signalé : la liste des titres signalés d'un média survit à la purge de l'article (`articles-medias`, 90 jours). Quatre fonctions SECURITY DEFINER lisent les abonnements sans rendre aucun compte : `argos_entites_a_collecter`, `argos_suiveurs_entites` (seuil de 5 comptes distincts, univers et médias seulement), `argos_marquer_entites_suivies` et `argos_entites_non_suivies`, exécutables par le seul rôle technique. L'index `media_article_media_collecte` sert la lecture des articles d'un média. Les six tables ne portent ni espace ni compte : elles sont hors RLS, et `argos_app` n'a aucun droit sur elles ; le module `entites` les lit et les écrit sous le rôle technique.
 
 ## Cloisonnement
 
