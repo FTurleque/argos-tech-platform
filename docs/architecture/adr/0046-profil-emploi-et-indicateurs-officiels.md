@@ -7,7 +7,7 @@ rules: false
 
 # ADR-0046 — Profil emploi : indicateurs officiels du marché du travail, suivis en toute discrétion
 
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Date** : 2026-11-29
 - **Décideurs** : porteur du projet (décisions DM-1 à DM-6 du 2026-11-29 ; acceptation de l'ADR à venir)
 - **Précise** : [ADR-0024](0024-profils-de-veille-extensibles.md) (profils de veille) et [ADR-0044](0044-catalogue-de-sujets-suivables.md) (catalogue de sujets suivables)

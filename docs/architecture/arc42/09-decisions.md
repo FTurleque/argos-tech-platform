@@ -54,7 +54,7 @@ La colonne « Date » reprend la ligne « Date » de l’en-tête de chaque ADR 
 | ADR-0042 | Distribuer le client desktop par GitHub Releases, mis à jour par electron-updater, sans certificat payant | Accepté ; décisions 2 et 3 remplacées par ADR-0048 | 2026-11-27 | — (précise ADR-0022) |
 | ADR-0044 | Proposer des sujets à suivre depuis un catalogue tenu par l'exploitant | Accepté | 2026-11-29 | — (précise ADR-0024) |
 | ADR-0045 | Suivre des entités culturelles par leur identifiant dans une source ouverte | Accepté | 2026-11-29 | — (précise ADR-0044) |
-| ADR-0046 | Profil emploi : indicateurs officiels du marché du travail, suivis en toute discrétion | Proposé | 2026-11-29 | — (précise ADR-0024, ADR-0044) |
+| ADR-0046 | Profil emploi : indicateurs officiels du marché du travail, suivis en toute discrétion | Accepté | 2026-11-29 | — (précise ADR-0024, ADR-0044) |
 | ADR-0047 | Résoudre à l'exécution l'adresse du serveur et l'émetteur du client desktop | Accepté | 2026-11-29 | ADR-0022 décision 3 pour l'IHM du desktop |
 | ADR-0048 | Annoncer les nouvelles versions du client desktop sans les télécharger ni les installer | Accepté | 2026-11-29 | ADR-0042 décisions 2 et 3 |
 | ADR-0049 | Isoler chaque règle de purge de conservation, erreur imprévue comprise | Accepté | 2026-12-05 | ADR-0041, 4ᵉ puce de la décision (précise ADR-0039) |

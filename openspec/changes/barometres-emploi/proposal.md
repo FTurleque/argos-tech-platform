@@ -75,7 +75,7 @@ Le catalogue étendu fourni par le porteur du projet le 2026-11-29 propose, pour
 - **Sécurité, confidentialité, droits** : abonnements `PERSONAL` ; aucun terme de suivi journalisé ; identifiants de l'API en secret de configuration ; aucune donnée personnelle de demandeur d'emploi.
 - **Exploitation et observabilité** : santé du connecteur dans l'état des sources ; fraîcheur des indicateurs.
 - **Documentation durable à mettre à jour** : nouvelle fiche profil-emploi.md (à créer) et registre des capacités ; fiche `abonnements-veille` ; arc42 §5 ; guide d'exploitation (accès francetravail.io) ; mention de France Travail.
-- **ADR** : [ADR-0046](/docs/architecture/adr/0046-profil-emploi-et-indicateurs-officiels.md) (Proposé), qui précise ADR-0024 et ADR-0044.
+- **ADR** : [ADR-0046](/docs/architecture/adr/0046-profil-emploi-et-indicateurs-officiels.md) (Accepté), qui précise ADR-0024 et ADR-0044.
 
 ## Conception requise
 

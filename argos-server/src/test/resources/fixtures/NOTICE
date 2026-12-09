@@ -116,7 +116,7 @@ musicbrainz/*.json
 
 emploi/*.json, emploi/rome-test.csv
   Réponses factices composées à la main pour les tests du client de l'API « Marché du travail » de France Travail
-  (barometres-emploi, ADR-0046 Proposé) et de l'import du ROME, le 2026-12-09. Aucune réponse n'a été enregistrée auprès du
+  (barometres-emploi, ADR-0046 Accepté) et de l'import du ROME, le 2026-12-09. Aucune réponse n'a été enregistrée auprès du
   service réel et aucune API n'a été contactée : l'accès à l'API se demande sur francetravail.io et sa documentation (chemins des
   ressources, forme des réponses, niveaux territoriaux) n'est pas publique ; la forme utilisée ({"periodes": [{debut, fin, valeur,
   unite, publieLe}]}) est provisoire, décrite par la question G-Q68 du changement. Le jeton OAuth2, les identifiants, les valeurs

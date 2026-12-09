@@ -1,6 +1,6 @@
 -- Baromètres du marché du travail (changement OpenSpec barometres-emploi, tâches 1.4 et 2.4). Exigences : EMP-02 (référentiel
 -- des métiers), EMP-04 (collecte des indicateurs), EMP-05 (comparaison de périodes), EMP-07 (nombre de personnes avec seuil),
--- INV-8. Conception : design.md, « Persistance et intégrité » ; ADR-0046 (Proposé), ADR-0016 et ADR-0035 (droits), ADR-0041
+-- INV-8. Conception : design.md, « Persistance et intégrité » ; ADR-0046 (Accepté), ADR-0016 et ADR-0035 (droits), ADR-0041
 -- (conservation).
 --
 -- rome_metier, rome_appellation : copie versionnée du Répertoire opérationnel des métiers et des emplois (ROME) de France

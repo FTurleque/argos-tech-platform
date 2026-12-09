@@ -4,7 +4,7 @@
 
 ### Requirement: EMP-01 Profil emploi au catalogue
 Le système DOIT (MUST) publier au catalogue un profil `emploi`, cumulable avec les autres (PRF-01, PRF-04), dont la rubrique « Marché du travail » restitue les baromètres suivis par l'utilisateur dans le thème « Emploi » de la page « Actualités » (PRF-20), et non dans « Ma veille » (PRF-21), et DOIT (MUST) refuser « Emploi », sans distinction de casse, comme thème d'une source web (WEB-08).
-Source : étude « Profil emploi » du 2026-11-29 ; décision DM-1 ; ADR-0024 (Accepté) ; ADR-0046 (Proposé) ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`) ; décision du porteur du projet, 2026-12-09 (G-Q79, nom de thème réservé). Statut : [PROPOSITION].
+Source : étude « Profil emploi » du 2026-11-29 ; décision DM-1 ; ADR-0024 (Accepté) ; ADR-0046 (Accepté) ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`) ; décision du porteur du projet, 2026-12-09 (G-Q79, nom de thème réservé). Statut : [PROPOSITION].
 
 #### Scenario: EMP-01-S1 Activation au premier suivi
 - **GIVEN** `bea`, de profil `developpeur`, qui suit un baromètre pour la première fois

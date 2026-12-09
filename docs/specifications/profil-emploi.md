@@ -5,7 +5,7 @@
 | Préfixe d'exigences | `EMP` |
 | Spec de référence | absente tant qu'aucun changement n'est archivé |
 | Changements en cours | [`barometres-emploi`](/openspec/changes/barometres-emploi/proposal.md) (EMP-01 à EMP-09, ABO-12) |
-| Décision d'architecture | [ADR-0046](../architecture/adr/0046-profil-emploi-et-indicateurs-officiels.md), `Proposé` |
+| Décision d'architecture | [ADR-0046](../architecture/adr/0046-profil-emploi-et-indicateurs-officiels.md), `Accepté` |
 | Statut de la capacité | livrée partiellement ; code livré sur la branche du changement, preuves exécutées en tests du serveur et de l'IHM, sans recette sur l'API réelle |
 | Composants (arc42 §5) | `emploi` (référentiel des métiers, collecte, lecture des indicateurs), `ingestion` (client de l'API Marché du travail), `catalog` (territoires de France, manifeste du profil), `workspace` (abonnements sous RLS), `api` (routes et page « Actualités »), IHM `argos-ui` |
 
