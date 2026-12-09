@@ -111,6 +111,9 @@ function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, i
     protocoles: new Map(),
     gestionnairePermissions: null,
     ouverturesExternes: [],
+    messages: [],
+    reponseMessage: async () => ({ response: 0 }),
+    echecOuverture: undefined,
     canauxIpc: [],
     gestionnairesIpc: new Map(),
     notifications: [],
@@ -132,6 +135,11 @@ function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, i
         journal.gestionnairesIpc.set(canal, gestionnaire);
       },
     },
+    dialog: {
+      // Boîte de message sans fenêtre parente : l'appel est retenu ; `reponseMessage` (réaffectable par un test)
+      // rend la réponse, immédiate par défaut.
+      showMessageBox: (options) => { journal.messages.push({ options }); return journal.reponseMessage(); },
+    },
     nativeImage: { createFromPath: (chemin) => ({ chemin }) },
     net: { fetch: async (url) => lireFichier(url) },
     protocol: {
@@ -143,7 +151,12 @@ function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, i
         setPermissionRequestHandler(gestionnaire) { journal.gestionnairePermissions = gestionnaire; },
       },
     },
-    shell: { openExternal: async (url) => { journal.ouverturesExternes.push(url); } },
+    shell: {
+      openExternal: async (url) => {
+        if (journal.echecOuverture) throw journal.echecOuverture;
+        journal.ouverturesExternes.push(url);
+      },
+    },
   };
   return { electron, journal };
 }
