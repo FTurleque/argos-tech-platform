@@ -69,8 +69,8 @@ function permissionAccordee(permission) {
 }
 
 /**
- * Vrai si `url` peut être remise au navigateur du système (NOT-10) : adresse `https`, ou `http` dont l'hôte est
- * exactement `localhost`, `127.0.0.1` ou `[::1]`. Seul point de décision de `shell.openExternal` (liens de la page,
+ * Vrai si `url` peut être remise au navigateur du système (NOT-10) : adresse `https`, ou `http` sans identifiants
+ * dont l'hôte est exactement `localhost`, `127.0.0.1` ou `[::1]`. Seul point de décision de `shell.openExternal` (liens de la page,
  * autorisation de l'émetteur, annonce de version).
  * @param {unknown} url
  */
@@ -79,14 +79,15 @@ function adresseExterneAutorisee(url) {
   try {
     const adresse = new URL(url);
     if (adresse.protocol === SCHEMA_SECURISE) return true;
-    return adresse.protocol === SCHEMA_CLAIR && HOTES_BOUCLAGE.has(adresse.hostname);
+    const sansIdentifiants = adresse.username === '' && adresse.password === '';
+    return adresse.protocol === SCHEMA_CLAIR && HOTES_BOUCLAGE.has(adresse.hostname) && sansIdentifiants;
   } catch {
     return false;
   }
 }
 
 /** Précision ajoutée à chaque message de refus : la seule exception à `https`. */
-const PRECISION_BOUCLAGE = 'http n’est admis que pour localhost, 127.0.0.1 et [::1].';
+const PRECISION_BOUCLAGE = 'http n’est admis que pour localhost, 127.0.0.1 et [::1], sans identifiants.';
 
 /** Contenu d'une boîte de message de refus : phrase courte et précision. @typedef {{message: string, detail: string}} ContenuRefus */
 

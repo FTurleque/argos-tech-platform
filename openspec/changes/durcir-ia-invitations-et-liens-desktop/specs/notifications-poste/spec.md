@@ -3,7 +3,7 @@
 ## ADDED Requirements
 
 ### Requirement: NOT-10 Liens ouverts dans le navigateur du système
-Le client desktop DOIT (MUST) n'ouvrir dans le navigateur du système qu'une adresse `https`, ou `http` d'hôte exactement `localhost`, `127.0.0.1` ou `[::1]` ; toute autre adresse (lien de la page, page d'autorisation de l'émetteur) NE DOIT PAS (MUST NOT) être ouverte, et son refus DOIT (MUST) être signalé à l'utilisateur par un message explicite.
+Le client desktop DOIT (MUST) n'ouvrir dans le navigateur du système qu'une adresse `https`, ou `http` sans identifiants d'hôte exactement `localhost`, `127.0.0.1` ou `[::1]` ; toute autre adresse (lien, autorisation de l'émetteur) NE DOIT PAS (MUST NOT) être ouverte, et son refus DOIT (MUST) être signalé par un message explicite.
 Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 2026-12-05 (Q-3 ; Q-1) ; ADR-0022 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: NOT-10-S1 Lien https ouvert
@@ -42,3 +42,10 @@ Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 202
 - **THEN** un message explicite informe l'utilisateur que le lien n'est pas ouvert et que seules les adresses `https` (ou de bouclage) sont autorisées
 - **AND** le refus est écrit dans le journal du processus principal
 - **AND** aucun message n'est affiché pour une adresse ouverte (NOT-10-S1, NOT-10-S3)
+
+#### Scenario: NOT-10-S8 Adresse http de bouclage avec identifiants
+- **GIVEN** le client desktop connecté
+- **WHEN** l'IHM demande l'ouverture de `http://jean:secret@localhost:8180/`
+- **THEN** rien ne s'ouvre dans le navigateur du système
+- **AND** le refus est signalé comme les autres et le journal n'écrit ni les identifiants, ni le chemin
+- **AND** une adresse `http` de bouclage sans identifiants, avec ou sans port, reste ouverte (NOT-10-S3)
