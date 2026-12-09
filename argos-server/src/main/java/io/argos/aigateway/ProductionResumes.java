@@ -23,8 +23,8 @@ import io.micrometer.core.instrument.MeterRegistry;
  * Production asynchrone des résumés IA des éléments de veille (IAG-06, design D1) : la consultation d'une page ne fait
  * jamais d'appel au modèle, elle demande ici un résumé qui paraîtra à une consultation suivante.
  *
- * <p>Une demande est idempotente par sa clé (nature, élément, version du prompt) : une clé en cours de production n'est
- * pas redemandée, et la conservation ({@link ResumesConserves#conserver}) garde au plus un résumé par clé, même entre
+ * <p>Une demande est idempotente par sa clé (nature, élément, version du prompt, empreinte du contenu) : une clé en
+ * cours de production n'est pas redemandée, et la conservation ({@link ResumesConserves#conserver}) garde au plus un résumé par clé, même entre
  * deux instances. Le travail passe par {@link PasserelleIa} : quotas de l'espace et de l'instance, validation de la
  * sortie, journal des appels (IAG-01) ; un refus ou une panne laisse l'élément sans résumé. Une clé en échec n'est pas
  * redemandée avant {@code argos.ia.resumes.nouvel-essai} : une consultation ultérieure la redemande sans qu'un modèle en
@@ -58,16 +58,20 @@ public class ProductionResumes {
     static final String TRAITEMENT = "resume-ia";
     private static final int ECHECS_MEMORISES_MAX = 1000;
 
+    /** Clé d'un échec mémorisé jusqu'au délai de reprise. */
+    private sealed interface CleEchec permits Cle, CleDesactivee, CleEspace {
+    }
+
     /** Clé d'un résumé : nature, élément, version du prompt et empreinte du contenu à résumer. */
-    private record Cle(NatureResume nature, UUID element, int version, String empreinte) {
+    private record Cle(NatureResume nature, UUID element, int version, String empreinte) implements CleEchec {
     }
 
     /** Clé d'une demande reçue IA désactivée : tracée une fois par clé jusqu'au délai de reprise. */
-    private record CleDesactivee(Cle cle) {
+    private record CleDesactivee(Cle cle) implements CleEchec {
     }
 
     /** Clé d'un refus de quota : la même clé de résumé, pour l'espace imputé (nul pour une actualité personnelle). */
-    private record CleEspace(Cle cle, UUID espace) {
+    private record CleEspace(Cle cle, UUID espace) implements CleEchec {
     }
 
     @Inject
@@ -96,9 +100,9 @@ public class ProductionResumes {
 
     private final Set<Cle> enCours = ConcurrentHashMap.newKeySet();
 
-    private final Map<Object, Instant> dernierEchec = new LinkedHashMap<>(16, 0.75f, true) {
+    private final Map<CleEchec, Instant> dernierEchec = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<Object, Instant> plusAncien) {
+        protected boolean removeEldestEntry(Map.Entry<CleEchec, Instant> plusAncien) {
             return size() > ECHECS_MEMORISES_MAX;
         }
     };
@@ -123,7 +127,7 @@ public class ProductionResumes {
         if (!enCours.add(cle)) {
             return Declenchement.DEJA_EN_COURS;
         }
-        if (!executeur.lancer(() -> isoler(cle, () -> produire(demande, cle)))) {
+        if (!executeur.lancer(() -> isoler(cle, cle, () -> produire(demande, cle)))) {
             enCours.remove(cle);
             compter(demande.nature(), "FILE_PLEINE");
             return Declenchement.FILE_PLEINE;
@@ -138,18 +142,18 @@ public class ProductionResumes {
             return;
         }
         memoriserEchec(cleDesactivee);
-        if (!executeur.lancer(() -> isoler(cle, () -> passerelle.tracerDesactivee(demande.tache())))) {
+        if (!executeur.lancer(() -> isoler(cle, cleDesactivee, () -> passerelle.tracerDesactivee(demande.tache())))) {
             oublierEchec(cleDesactivee);
             enCours.remove(cle);
         }
     }
 
     /** File pleine : la trace n'a pas été confiée, la prochaine demande de la clé la redemande. */
-    private synchronized void oublierEchec(Object cle) {
+    private synchronized void oublierEchec(CleEchec cle) {
         dernierEchec.remove(cle);
     }
 
-    private synchronized boolean differee(Object cle) {
+    private synchronized boolean differee(CleEchec cle) {
         Instant echec = dernierEchec.get(cle);
         if (echec != null && echec.plus(nouvelEssai).isAfter(horloge.instant())) {
             return true;
@@ -158,16 +162,16 @@ public class ProductionResumes {
         return false;
     }
 
-    private synchronized void memoriserEchec(Object cle) {
+    private synchronized void memoriserEchec(CleEchec cle) {
         dernierEchec.put(cle, horloge.instant());
     }
 
     /** Travail de fond d'une clé (production ou trace) : frontière d'erreur d'un traitement sans appelant (arc42 §8.5). */
-    private void isoler(Cle cle, Runnable travail) {
+    private void isoler(Cle cle, CleEchec cleEchec, Runnable travail) {
         try {
             travail.run();
         } catch (RuntimeException imprevue) {
-            memoriserEchec(cle);
+            memoriserEchec(cleEchec);
             compter(cle.nature(), "ECHEC");
             ErreursImprevues.journaliser(LOG, imprevue, "résumé %s de l'élément %s interrompu par une erreur imprévue",
                     cle.nature(), cle.element());

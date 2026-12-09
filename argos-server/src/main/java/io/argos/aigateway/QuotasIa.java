@@ -23,8 +23,8 @@ import io.argos.horloge.LectureHeure;
  * Plafond journalier de l'instance (Q-1 : 1 000 appels), quota journalier par espace (Q-2 : 100
  * appels), quota journalier par compte pour les demandes explicites d'un utilisateur (20 appels) et
  * sous-budget des résumés de veille, part du quota d'espace réservée aux résumés produits en arrière-plan
- * (50 appels par espace, et par jour pour l'ensemble des éléments sans espace), paramétrables (IAG-03, IAG-06). Le jour est celui du fuseau commun d'Argos ({@code argos.ia.fuseau},
- * par défaut celui des alertes).
+ * (50 appels par espace, et par jour pour l'ensemble des éléments sans espace), paramétrables (IAG-03, IAG-06).
+ * Le jour est celui du fuseau commun d'Argos ({@code argos.ia.fuseau}, par défaut celui des alertes).
  *
  * <p>Une réservation incrémente atomiquement, dans une seule transaction, le compteur de l'instance
  * et ceux de l'espace et du compte imputés, chacun seulement s'il est sous sa limite : deux demandes

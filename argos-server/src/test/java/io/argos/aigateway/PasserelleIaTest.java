@@ -128,8 +128,9 @@ class PasserelleIaTest {
         quota(QuotasIa.porteeCompte(compte), 2);
         quotas.liberer(espace, compte, DemandeIa.SousBudget.AUCUN);
         assertEquals(4, baseDeTest.count("SELECT appels FROM ia_quota_jour WHERE portee = 'INSTANCE'"));
-        assertEquals(2, baseDeTest.count("SELECT appels FROM ia_quota_jour WHERE portee = '" + espace + "'"));
-        assertEquals(1, baseDeTest.count("SELECT appels FROM ia_quota_jour WHERE portee = '" + QuotasIa.porteeCompte(compte) + "'"));
+        assertEquals(2, baseDeTest.count("SELECT appels FROM ia_quota_jour WHERE portee = ?", espace.toString()));
+        assertEquals(1, baseDeTest.count("SELECT appels FROM ia_quota_jour WHERE portee = ?",
+                QuotasIa.porteeCompte(compte)));
     }
 
     // ------------------------------------------------------------------ RLS (ADR-0016)
