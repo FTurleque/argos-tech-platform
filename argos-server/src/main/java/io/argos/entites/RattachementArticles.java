@@ -1,0 +1,85 @@
+package io.argos.entites;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Any;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+
+import io.argos.commun.Conversions;
+import io.argos.commun.Jdbc;
+
+/**
+ * Rattachement d'un article collecté aux entités suivies (ENT-09, ADR-0045) : l'article se rattache à une entité quand son
+ * titre ou son extrait cite au moins {@value IndicesRattachement#INDICES_MINIMUM} indices ({@link IndicesRattachement}) ;
+ * les indices retenus sont gardés comme motif. Un nom seul ne suffit pas.
+ *
+ * <p>Les candidats sont les entités qui ont une copie locale, hors médias et univers dont les articles relèvent d'un
+ * dépliage propre. Le rattachement est idempotent : un article ne se rattache qu'une fois à une entité, et un
+ * rattachement déjà écrit n'est pas modifié.
+ */
+@ApplicationScoped
+class RattachementArticles {
+
+    /** Entités candidates lues au plus, bornant la comparaison faite pour chaque article d'un passage. */
+    static final int CANDIDATS_MAX = 10_000;
+
+    @Inject
+    Jdbc jdbc;
+
+    @Inject
+    Clock horloge;
+
+    @Inject
+    @Any
+    Instance<ReferentielOeuvres> referentiels;
+
+    /** Entités candidates avec leurs œuvres, lues une fois pour tout un passage de collecte. */
+    List<IndicesRattachement.CandidatEntite> candidats() {
+        return jdbc.lister("""
+                SELECT identifiant, nom, alias FROM entite
+                WHERE source NOT IN ('media', 'univers') ORDER BY identifiant LIMIT ?
+                """, Jdbc.parametres(CANDIDATS_MAX), ligne -> {
+                    String texte = ligne.getString(1);
+                    IdentifiantEntite identifiant = IdentifiantEntite.analyser(texte).orElseThrow(
+                            () -> new IllegalStateException("identifiant d'entité illisible en base : " + texte));
+                    return new IndicesRattachement.CandidatEntite(identifiant, ligne.getString(2),
+                            List.of((String[]) ligne.getArray(3).getArray()), oeuvres(identifiant));
+                });
+    }
+
+    /**
+     * Rattache l'article à chaque candidat qui compte assez d'indices.
+     *
+     * @return nombre de rattachements écrits par cet appel
+     */
+    int rattacher(UUID article, String titre, String extrait, List<IndicesRattachement.CandidatEntite> candidats) {
+        String texte = titre + "\n" + extrait;
+        int ecrits = 0;
+        for (IndicesRattachement.CandidatEntite candidat : candidats) {
+            List<String> indices = IndicesRattachement.indices(candidat, texte);
+            if (indices.size() >= IndicesRattachement.INDICES_MINIMUM) {
+                ecrits += ecrire(article, candidat.identifiant(), indices);
+            }
+        }
+        return ecrits;
+    }
+
+    private int ecrire(UUID article, IdentifiantEntite entite, List<String> indices) {
+        return jdbc.modifier("""
+                INSERT INTO entite_article (element_id, entite, indices, rattache_le) VALUES (?, ?, ?, ?)
+                ON CONFLICT (element_id, entite) DO NOTHING
+                """, Jdbc.parametres(article, entite.texte(), new Jdbc.Tableau("text", indices),
+                Conversions.utc(horloge.instant())));
+    }
+
+    private List<String> oeuvres(IdentifiantEntite entite) {
+        List<String> oeuvres = new ArrayList<>();
+        referentiels.forEach(referentiel -> oeuvres.addAll(referentiel.oeuvres(entite)));
+        return oeuvres;
+    }
+}

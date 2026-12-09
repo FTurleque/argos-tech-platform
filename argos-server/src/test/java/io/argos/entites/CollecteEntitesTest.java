@@ -6,6 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static io.argos.entites.FluxMedias.NOM;
+import static io.argos.entites.FluxMedias.flux;
+import static io.argos.entites.FluxMedias.item;
+import static io.argos.entites.FluxMedias.media;
+import static io.argos.entites.FluxMedias.servir;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -39,10 +44,7 @@ import io.quarkus.test.junit.QuarkusTest;
 @QuarkusTestResource(StubServer.class)
 class CollecteEntitesTest {
 
-    private static final String CONDITIONS = "https://exemple.invalid/conditions";
-    private static final String NOM = "Mad Movies (test)";
     private static final int EXTRAIT_MAX = 300;
-    private static final String TYPE_FLUX = "application/rss+xml; charset=utf-8";
 
     @Inject
     TestDb baseDeTest;
@@ -54,29 +56,6 @@ class CollecteEntitesTest {
     void preparer() {
         baseDeTest.reset();
         StubServer.reset();
-    }
-
-    private static FicheMedia media(String identifiant, String chemin, RegleMedia regle) {
-        return new FicheMedia(FicheMedia.FORMAT_COURANT, identifiant, NOM, StubServer.base() + chemin, CONDITIONS, regle);
-    }
-
-    private static FicheMedia media() {
-        return media("mad-movies-test", "/flux/mad-movies", null);
-    }
-
-    private static String item(String titre, String guid, String description) {
-        return "<item><title>" + titre + "</title><link>https://media.exemple.invalid/" + guid + "</link><guid>" + guid
-                + "</guid><description><![CDATA[" + description + "]]></description></item>";
-    }
-
-    private static String flux(String... items) {
-        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel><title>" + NOM
-                + "</title><link>https://media.exemple.invalid/</link><description>Flux de test</description>"
-                + String.join("", items) + "</channel></rss>";
-    }
-
-    private static void servir(String chemin, String contenu) {
-        StubServer.programmer(chemin, new Stub(200, contenu, Map.of("Content-Type", TYPE_FLUX)));
     }
 
     /** Motif enregistré pour un refus : son code, puis son message générique, sans hôte ni adresse. */
@@ -231,7 +210,7 @@ class CollecteEntitesTest {
     /** SSRF : un flux qui désigne une adresse locale non exemptée est refusé avant toute requête (R-12). */
     @Test
     void unFluxVersUneAdresseLocaleEstRefuse() {
-        FicheMedia interne = new FicheMedia(1, "interne", NOM, "http://127.0.0.1:9/flux", CONDITIONS, null);
+        FicheMedia interne = new FicheMedia(1, "interne", NOM, "http://127.0.0.1:9/flux", "https://exemple.invalid/conditions", null);
 
         CollecteEntites.RapportMedia rapport = collecte.collecterMedia(interne);
 

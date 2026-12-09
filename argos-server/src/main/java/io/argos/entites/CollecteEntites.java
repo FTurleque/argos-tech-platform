@@ -70,6 +70,9 @@ public class CollecteEntites {
     @Inject
     StockArticlesMedias stock;
 
+    @Inject
+    RattachementArticles rattachement;
+
     /** Horloge commune du serveur (producteur {@code io.argos.horloge}), remplaçable par les tests. */
     @Inject
     Clock horloge;
@@ -115,22 +118,30 @@ public class CollecteEntites {
         }
     }
 
-    /** Garde les premiers éléments du flux que la règle du média retient. */
+    /**
+     * Garde les premiers éléments du flux que la règle du média retient, puis rattache chacun, nouveau ou déjà gardé, aux
+     * entités suivies : une entité suivie après la collecte reçoit ainsi les articles encore présents dans le flux.
+     */
     private RapportMedia integrer(FicheMedia media, LecteurFlux.Flux flux) {
+        List<IndicesRattachement.CandidatEntite> candidats = rattachement.candidats();
         int nouveaux = 0;
+        int rattaches = 0;
         List<LecteurFlux.ElementFlux> lus = flux.elements();
         for (LecteurFlux.ElementFlux element : lus.subList(0, Math.min(lus.size(), elementsMax))) {
-            if (media.retient(element.titre()) && enregistrer(media, element).nouveau()) {
-                nouveaux++;
+            if (!media.retient(element.titre())) {
+                continue;
             }
+            StockArticlesMedias.ArticleCollecte article = article(media, element);
+            StockArticlesMedias.Enregistre enregistre = stock.enregistrer(media.identifiant(), article, horloge.instant());
+            nouveaux += enregistre.nouveau() ? 1 : 0;
+            rattaches += rattachement.rattacher(enregistre.id(), article.titre(), article.extrait(), candidats);
         }
-        return new RapportMedia(media.identifiant(), nouveaux, 0, null);
+        return new RapportMedia(media.identifiant(), nouveaux, rattaches, null);
     }
 
-    private StockArticlesMedias.Enregistre enregistrer(FicheMedia media, LecteurFlux.ElementFlux element) {
-        StockArticlesMedias.ArticleCollecte article = new StockArticlesMedias.ArticleCollecte(cle(element), element.titre(),
+    private static StockArticlesMedias.ArticleCollecte article(FicheMedia media, LecteurFlux.ElementFlux element) {
+        return new StockArticlesMedias.ArticleCollecte(cle(element), element.titre(),
                 Conversions.couper(element.texte(), EXTRAIT_MAX), element.lien(), element.publieLe(), media.libelle());
-        return stock.enregistrer(media.identifiant(), article, horloge.instant());
     }
 
     /** Empreinte de ce qui désigne l'élément : son identifiant, à défaut son lien, à défaut son titre et son texte. */

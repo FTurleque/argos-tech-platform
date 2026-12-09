@@ -1,0 +1,47 @@
+package io.argos.entites;
+
+import java.util.Map;
+
+import io.argos.catalog.media.FicheMedia;
+import io.argos.catalog.media.RegleMedia;
+import io.argos.testsupport.StubServer;
+import io.argos.testsupport.StubServer.Stub;
+
+/** Flux RSS et fiches de médias fictifs des tests de collecte : le serveur de flux est simulé, aucun média réel n'est joint. */
+final class FluxMedias {
+
+    static final String NOM = "Mad Movies (test)";
+    static final String IDENTIFIANT = "mad-movies-test";
+    static final String CHEMIN = "/flux/mad-movies";
+
+    private static final String CONDITIONS = "https://exemple.invalid/conditions";
+    private static final String TYPE_FLUX = "application/rss+xml; charset=utf-8";
+
+    private FluxMedias() {
+    }
+
+    /** Fiche d'un média dont le flux est servi par le serveur simulé, à l'adresse {@code chemin}. */
+    static FicheMedia media(String identifiant, String chemin, RegleMedia regle) {
+        return new FicheMedia(FicheMedia.FORMAT_COURANT, identifiant, NOM, StubServer.base() + chemin, CONDITIONS, regle);
+    }
+
+    static FicheMedia media() {
+        return media(IDENTIFIANT, CHEMIN, null);
+    }
+
+    static String item(String titre, String guid, String description) {
+        return "<item><title>" + titre + "</title><link>https://media.exemple.invalid/" + guid + "</link><guid>" + guid
+                + "</guid><description><![CDATA[" + description + "]]></description></item>";
+    }
+
+    static String flux(String... items) {
+        return "<?xml version=\"1.0\" encoding=\"UTF-8\"?><rss version=\"2.0\"><channel><title>" + NOM
+                + "</title><link>https://media.exemple.invalid/</link><description>Flux de test</description>"
+                + String.join("", items) + "</channel></rss>";
+    }
+
+    /** Fait servir ce flux à ce chemin par le serveur simulé. */
+    static void servir(String chemin, String contenu) {
+        StubServer.programmer(chemin, new Stub(200, contenu, Map.of("Content-Type", TYPE_FLUX)));
+    }
+}

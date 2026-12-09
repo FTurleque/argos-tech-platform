@@ -1,5 +1,7 @@
 package io.argos.entites;
 
+import java.sql.ResultSet;
+import java.sql.SQLException;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -42,7 +44,7 @@ public class EvenementsEntites {
             elements.addAll(sorties(textes, options.territoire()));
         }
         if (options.familles().contains(FamilleEvenement.ACTUALITES)) {
-            elements.addAll(articles(textes));
+            elements.addAll(articles(entites, textes));
         }
         return elements;
     }
@@ -55,18 +57,37 @@ public class EvenementsEntites {
                 ORDER BY e.date_sortie, e.id LIMIT ?
                 """, Jdbc.parametres(entites, territoire, LIMITE), ligne -> new ElementEntite(ElementEntite.Type.EVENEMENT,
                 ligne.getObject(1, UUID.class), identifiant(ligne.getString(2)), ligne.getString(3), ligne.getString(4),
-                ligne.getObject(5, LocalDate.class), ligne.getString(6), List.of(), Conversions.instant(ligne, 7)));
+                ligne.getObject(5, LocalDate.class), ligne.getString(6), List.of(), Conversions.instant(ligne, 7), null));
     }
 
-    private List<ElementEntite> articles(Jdbc.Tableau entites) {
+    /**
+     * Articles rattachés aux entités données, et articles collectés des médias qui en font partie : un média suivi
+     * restitue tous ses articles, sans indice, son nom étant le motif.
+     */
+    private List<ElementEntite> articles(Collection<IdentifiantEntite> entites, Jdbc.Tableau textes) {
+        Jdbc.Tableau medias = new Jdbc.Tableau("text", entites.stream()
+                .filter(entite -> entite.source() == SourceEntite.MEDIA).map(IdentifiantEntite::valeur).toList());
         return jdbc.lister("""
-                SELECT a.element_id, a.entite, n.nom, a.indices, a.rattache_le
-                FROM entite_article a JOIN entite n ON n.identifiant = a.entite
-                WHERE a.entite = ANY (?)
-                ORDER BY a.rattache_le DESC, a.element_id, a.entite LIMIT ?
-                """, Jdbc.parametres(entites, LIMITE), ligne -> new ElementEntite(ElementEntite.Type.ARTICLE,
+                SELECT t.id, t.entite, t.nom, t.indices, t.instant, m.titre, m.extrait, m.lien, m.rapporte_par
+                FROM (
+                    SELECT a.element_id AS id, a.entite, n.nom, a.indices, a.rattache_le AS instant
+                    FROM entite_article a JOIN entite n ON n.identifiant = a.entite
+                    WHERE a.entite = ANY (?)
+                  UNION ALL
+                    SELECT d.id, 'media:' || d.media, n.nom, ARRAY[]::text[], d.collecte_le
+                    FROM media_article d JOIN entite n ON n.identifiant = 'media:' || d.media
+                    WHERE d.media = ANY (?)
+                ) t LEFT JOIN media_article m ON m.id = t.id
+                ORDER BY t.instant DESC, t.id, t.entite LIMIT ?
+                """, Jdbc.parametres(textes, medias, LIMITE), ligne -> new ElementEntite(ElementEntite.Type.ARTICLE,
                 ligne.getObject(1, UUID.class), identifiant(ligne.getString(2)), ligne.getString(3), null, null, null,
-                List.of((String[]) ligne.getArray(4).getArray()), Conversions.instant(ligne, 5)));
+                List.of((String[]) ligne.getArray(4).getArray()), Conversions.instant(ligne, 5), contenu(ligne)));
+    }
+
+    private static ElementEntite.ContenuArticle contenu(ResultSet ligne) throws SQLException {
+        String titre = ligne.getString(6);
+        return titre == null ? null
+                : new ElementEntite.ContenuArticle(titre, ligne.getString(7), ligne.getString(8), ligne.getString(9));
     }
 
     private static IdentifiantEntite identifiant(String texte) {
