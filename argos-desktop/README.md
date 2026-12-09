@@ -27,7 +27,7 @@ Le journal du client indique au démarrage l'adresse retenue et sa source. Déta
 
 ## Liens ouverts dans le navigateur du système
 
-Le client n'ouvre dans le navigateur du système qu'une adresse `https`, ou `http` d'hôte exactement `localhost`, `127.0.0.1` ou `[::1]` (NOT-10). Un lien `http` distant de la page, une adresse `file:`, `mailto:` ou `javascript:` n'ouvre rien : le refus est écrit au journal du processus principal (schéma et hôte seulement) et signalé par une boîte de message, une seule à la fois (« Lien non ouvert : seules les adresses https sont autorisées. », avec la précision sur le bouclage).
+Le client n'ouvre dans le navigateur du système qu'une adresse `https`, ou `http` sans identifiants d'hôte exactement `localhost`, `127.0.0.1` ou `[::1]` (NOT-10). Un lien `http` distant de la page, une adresse `file:`, `mailto:` ou `javascript:` n'ouvre rien : le refus est écrit au journal du processus principal (schéma et hôte seulement) et signalé par une boîte de message, une seule à la fois (« Lien non ouvert : seules les adresses https sont autorisées. », avec la précision sur le bouclage).
 
 La page d'autorisation de la connexion suit la même règle : un émetteur `http` hors bouclage (par exemple `http://nas:8180/realms/argos` sur le réseau local) n'ouvre pas la page et un message nomme l'adresse refusée. Publier l'émetteur en HTTPS ([guide de déploiement](../docs/deploiement/synology-et-pc.md#https-derrière-le-reverse-proxy)) ; le poste de développement, où l'émetteur est `http://localhost:8180/realms/argos`, n'est pas concerné.
 
