@@ -47,11 +47,31 @@ const TYPES_FILTRE: Readonly<Record<string, string>> = {
   PROJECT: 'projet',
   SUJET: 'sujet',
   ENTITE: 'entité',
+  BAROMETRE: 'baromètre',
   SEVERITY: 'gravité minimale',
 }
 
 const FILTRE_PAQUET = 'PACKAGE'
 const FILTRE_GRAVITE = 'SEVERITY'
+const FILTRE_BAROMETRE = 'BAROMETRE'
+
+const TERRITOIRE_FRANCE = 'FR'
+
+/** Niveaux de territoire du serveur, nommés d'après le préfixe du code (`REG-84`, `DEP-69`). */
+const NIVEAUX_TERRITOIRE: Readonly<Record<string, string>> = { REG: 'région', DEP: 'département' }
+
+/**
+ * Valeur d'un filtre `BAROMETRE`, `<code ROME>:<territoire>`, en « métier M1805, département 69 » : le libellé du métier et
+ * du territoire n'est connu que du serveur, aucun appel n'est fait ici. La valeur mal formée reste telle que reçue.
+ */
+function nomBarometre(valeur: string): string {
+  const [, codeRome, territoire] = /^([A-Z]\d{4}):(.+)$/.exec(valeur) ?? []
+  if (!codeRome) return valeur
+  if (territoire === TERRITOIRE_FRANCE) return `métier ${codeRome}, France entière`
+  const [, niveau, code] = /^([A-Z]+)-(.+)$/.exec(territoire) ?? []
+  const nomNiveau = niveau ? entree(NIVEAUX_TERRITOIRE, niveau) : undefined
+  return nomNiveau ? `métier ${codeRome}, ${nomNiveau} ${code}` : valeur
+}
 
 /** Nom d'usage de chaque écosystème d'une « package URL ». */
 const ECOSYSTEMES: Readonly<Record<string, string>> = {
@@ -90,6 +110,7 @@ function nomPaquet(valeur: string): string {
 function valeurFiltre(filtre: FiltreAbonnement): string {
   if (filtre.type === FILTRE_PAQUET) return nomPaquet(filtre.value)
   if (filtre.type === FILTRE_GRAVITE) return libelleGravite(filtre.value) ?? filtre.value
+  if (filtre.type === FILTRE_BAROMETRE) return nomBarometre(filtre.value)
   return filtre.value
 }
 

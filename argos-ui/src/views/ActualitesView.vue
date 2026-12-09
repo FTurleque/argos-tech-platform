@@ -5,10 +5,18 @@
 // lecture lancée est retenue. Titres, extraits et liens viennent des sources : texte échappé, liens `http` et `https`
 // seulement. Le thème est celui de la requête `?theme=` : le sous-menu « Actualités » y mène. Le thème « Cinéma et
 // séries » range les éléments des entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16) ;
-// le thème « Musique » les range en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18).
+// le thème « Musique » les range en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18) ; le
+// thème « Emploi » range les baromètres suivis en une section, « Marché du travail », avec la mention de France Travail (EMP-06).
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { lireActualites, TAILLE_PAGE_ACTUALITES, THEME_CINEMA, THEME_MUSIQUE, type PageActualites } from '../api/actualites'
+import {
+  lireActualites,
+  TAILLE_PAGE_ACTUALITES,
+  THEME_CINEMA,
+  THEME_EMPLOI,
+  THEME_MUSIQUE,
+  type PageActualites,
+} from '../api/actualites'
 import { ApiError } from '../api/client'
 import PaginationListe from '../contenu/PaginationListe.vue'
 import { nombrePages } from '../api/pagination'
@@ -17,9 +25,11 @@ import {
   ATTRIBUTIONS_CINEMA,
   ATTRIBUTIONS_MUSIQUE,
   SECTIONS_CINEMA,
+  SECTIONS_EMPLOI,
   SECTIONS_MUSIQUE,
 } from '../contenu/actualite-affichee'
 import ElementActualite from '../contenu/ElementActualite.vue'
+import { MENTION_SOURCE_EMPLOI } from '../contenu/marche'
 
 const route = useRoute()
 const lue = ref<PageActualites | null>(null)
@@ -36,20 +46,27 @@ interface ThemeEntites {
   readonly sections: readonly { code: string; titre: string }[]
   readonly mention: string
   readonly champMention: string
-  readonly invitation: string
+  /** Phrase d'invitation, coupée autour du lien vers « Découvrir » : le lien clôt la phrase ou s'y trouve. */
+  readonly invitation: { readonly avant: string; readonly apres: string }
 }
 const THEMES_ENTITES: Readonly<Record<string, ThemeEntites>> = {
   [THEME_CINEMA]: {
     sections: SECTIONS_CINEMA,
     mention: ATTRIBUTIONS_CINEMA,
     champMention: 'attributions-cinema',
-    invitation: 'Suivez des films, des séries ou des personnes pour en recevoir.',
+    invitation: { avant: 'Suivez des films, des séries ou des personnes pour en recevoir. ', apres: '' },
   },
   [THEME_MUSIQUE]: {
     sections: SECTIONS_MUSIQUE,
     mention: ATTRIBUTIONS_MUSIQUE,
     champMention: 'attributions-musique',
-    invitation: 'Suivez des artistes ou des labels pour en recevoir.',
+    invitation: { avant: 'Suivez des artistes ou des labels pour en recevoir. ', apres: '' },
+  },
+  [THEME_EMPLOI]: {
+    sections: SECTIONS_EMPLOI,
+    mention: MENTION_SOURCE_EMPLOI,
+    champMention: 'attributions-emploi',
+    invitation: { avant: 'Suivez un métier dans ', apres: ', famille « Suivre le marché ».' },
   },
 }
 const themeEntites = computed(() =>
@@ -148,8 +165,8 @@ function dansSection(code: string): PageActualites['items'] {
         <ElementActualite v-for="actualite in dansSection(section.code)" :key="actualite.id" :actualite="actualite" niveau-titre="h3" />
       </ul>
       <p v-else class="vide" data-champ="section-vide">
-        Aucun élément pour l’instant. {{ themeEntites.invitation }}
-        <RouterLink to="/decouvrir">Découvrir</RouterLink>
+        Aucun élément pour l’instant. {{ themeEntites.invitation.avant
+        }}<RouterLink to="/decouvrir">Découvrir</RouterLink>{{ themeEntites.invitation.apres }}
       </p>
     </section>
   </template>

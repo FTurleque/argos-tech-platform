@@ -442,3 +442,76 @@ describe('DecouvrirView, baromètres dans les quatre mises en page', () => {
     expect(wrapper.get(boutonSuivi('suivis', 'M1805:DEP-69')).text()).toBe(`Suivi ${INTITULE}, Rhône`)
   })
 })
+
+describe('DecouvrirView, recherche de métiers : accessibilité et messages', () => {
+  test('une saisie refusée marque le champ invalide, le relie à l’aide et à l’erreur et lui rend le focus', async () => {
+    const { wrapper } = await chercherMetier(table([DEVELOPPEUR]), 'a')
+
+    const champ = wrapper.get(CHAMP)
+    const erreurSaisie = wrapper.get('[data-champ="erreur-saisie"]')
+    expect(erreurSaisie.attributes('id')).toBeTruthy()
+    expect(champ.attributes('aria-invalid')).toBe('true')
+    const reliees = (champ.attributes('aria-describedby') ?? '').split(' ')
+    expect(reliees).toContain('aide-metiers')
+    expect(reliees).toContain(erreurSaisie.attributes('id'))
+    expect(document.activeElement).toBe(champ.element)
+  })
+
+  test('une saisie corrigée retire l’invalidité et l’erreur du champ', async () => {
+    const { wrapper } = await chercherMetier(table([DEVELOPPEUR]), 'a')
+    await wrapper.get(CHAMP).setValue('développeur')
+    await soumettre(wrapper, FORMULAIRE)
+
+    expect(wrapper.find('[data-champ="erreur-saisie"]').exists()).toBe(false)
+    expect(wrapper.get(CHAMP).attributes('aria-invalid')).toBeUndefined()
+    expect(wrapper.get(CHAMP).attributes('aria-describedby')).toBe('aide-metiers')
+  })
+
+  test('changer de territoire remplace l’annonce de suivi par « Résultats pour <territoire> »', async () => {
+    const { wrapper } = await chercherMetier(
+      table([DEVELOPPEUR], [], { [`POST ${CHEMIN_BAROMETRES}`]: { statut: 201, corps: DEVELOPPEUR_FRANCE } }),
+    )
+    await cliquer(wrapper, boutonSuivi('resultats', 'M1805:FR'))
+    expect(texte(wrapper, '[data-champ="annonce-marche"]')).toBe(`Vous suivez « ${INTITULE}, France ».`)
+
+    await wrapper.get(TERRITOIRE).setValue('DEP-69')
+    await attendre()
+
+    expect(texte(wrapper, '[data-champ="annonce-marche"]')).toBe('Résultats pour Rhône.')
+  })
+
+  test('changer de territoire sans résultat affiché n’annonce rien', async () => {
+    const { wrapper } = await ouvrirMarche(table([DEVELOPPEUR]))
+    await wrapper.get(TERRITOIRE).setValue('DEP-69')
+    await attendre()
+
+    expect(wrapper.get('[data-champ="annonce-marche"]').text()).toBe('')
+  })
+
+  test('territoires en échec : « Métiers trouvés » dit pourquoi aucun résultat ne s’affiche', async () => {
+    const { wrapper } = await chercherMetier(
+      table([DEVELOPPEUR], [], { [`GET ${CHEMIN_TERRITOIRES}`]: erreurApi(503, 'Territoires indisponibles.') }),
+    )
+
+    expect(wrapper.find(`${zone('resultats')} [data-barometre]`).exists()).toBe(false)
+    const raison = texte(wrapper, `${zone('resultats')} [data-champ="resultats-indisponibles"]`)
+    expect(raison).toContain('territoires')
+    expect(raison).toContain('ne s’affichent pas')
+  })
+
+  test('baromètres suivis en échec : « Métiers trouvés » dit pourquoi aucun résultat ne s’affiche', async () => {
+    const { wrapper } = await chercherMetier(
+      table([DEVELOPPEUR], [], { [`GET ${CHEMIN_BAROMETRES}`]: erreurApi(503, 'Baromètres indisponibles.') }),
+    )
+
+    const raison = texte(wrapper, `${zone('resultats')} [data-champ="resultats-indisponibles"]`)
+    expect(raison).toContain('baromètres suivis')
+    expect(raison).toContain('ne s’affichent pas')
+  })
+
+  test('sans échec de lecture, aucune explication n’est affichée', async () => {
+    const { wrapper } = await chercherMetier(table([DEVELOPPEUR]))
+
+    expect(wrapper.find('[data-champ="resultats-indisponibles"]').exists()).toBe(false)
+  })
+})

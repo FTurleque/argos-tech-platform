@@ -7,7 +7,7 @@
 // bouton de suivi (une mise en page ne porte aucune commande). Métiers et territoires viennent de référentiels externes :
 // texte échappé, aucune image. Aucun code de métier ni territoire n'est écrit dans un journal du client. Seule la dernière
 // lecture lancée est retenue ; un élément qui porte le focus et disparaît le cède à un titre.
-import { computed, nextTick, onUnmounted, reactive, ref, type Ref } from 'vue'
+import { computed, nextTick, onUnmounted, reactive, ref, watch, type Ref } from 'vue'
 import {
   lireBarometresSuivis,
   lireTerritoires,
@@ -33,6 +33,10 @@ import {
 import PaginationListe from '../contenu/PaginationListe.vue'
 import ListeBarometres from '../mises-en-page/ListeBarometres.vue'
 import type { VignetteBarometre } from '../mises-en-page/modele'
+
+/** Identifiant du message d'erreur de saisie, que le champ de recherche désigne par `aria-describedby`. */
+const IDENTIFIANT_ERREUR_SAISIE = 'erreur-saisie-metiers'
+const RESULTATS_MASQUES = 'Les résultats ne s’affichent pas :'
 
 const props = defineProps<{ miseEnPage: string }>()
 const emit = defineEmits<{ pageChangee: [] }>()
@@ -94,6 +98,19 @@ const syntheseSuivis = computed(() => {
 })
 const aucunResultat = computed(() => lue.value !== null && !chargement.value && lue.value.total === 0)
 const aucunSuivi = computed(() => suivisLus.value && suivis.value.length === 0)
+/**
+ * Les métiers trouvés ne s'affichent qu'avec le territoire et la liste des suivis : quand l'une de ces lectures a échoué, la
+ * section dit pourquoi aucun résultat n'apparaît, le message d'échec et « Réessayer » étant plus haut dans la page.
+ */
+const raisonResultatsMasques = computed(() => {
+  const territoiresEnEchec = erreurTerritoires.value !== ''
+  const suivisEnEchec = erreurSuivis.value !== ''
+  if (territoiresEnEchec && suivisEnEchec) {
+    return `${RESULTATS_MASQUES} ni la liste des territoires ni vos baromètres suivis n’ont pu être lus.`
+  }
+  if (territoiresEnEchec) return `${RESULTATS_MASQUES} la liste des territoires n’a pas pu être lue.`
+  return suivisEnEchec ? `${RESULTATS_MASQUES} vos baromètres suivis n’ont pas pu être lus.` : ''
+})
 
 /** Rend le focus à `cible` quand l'élément qui le portait a disparu de la page. */
 async function redonnerFocusSiPerdu(cible: Ref<HTMLElement | null>): Promise<void> {
@@ -173,6 +190,7 @@ function chercher(): void {
       texte.length < TEXTE_MIN_METIERS
         ? `Saisissez au moins ${TEXTE_MIN_METIERS} caractères.`
         : `Saisissez ${TEXTE_MAX_METIERS} caractères au plus.`
+    champRecherche.value?.focus({ preventScroll: true })
     return
   }
   erreurSaisie.value = ''
@@ -239,6 +257,15 @@ async function changerSuivi(vignette: VignetteBarometre, suivre: boolean): Promi
   }
 }
 
+/**
+ * Un autre territoire change le baromètre de chaque métier trouvé : l'annonce du dernier suivi ne vaut plus, elle cède la
+ * place au territoire des résultats affichés, ou à rien quand aucun résultat n'est affiché.
+ */
+watch(territoireChoisi, () => {
+  const libelle = territoireActif.value?.libelle
+  annonce.value = lue.value !== null && libelle !== undefined ? `Résultats pour ${libelle}.` : ''
+})
+
 void chargerTerritoires()
 void chargerSuivis()
 onUnmounted(() => {
@@ -261,7 +288,8 @@ onUnmounted(() => {
           type="search"
           :maxlength="TEXTE_MAX_METIERS"
           autocomplete="off"
-          aria-describedby="aide-metiers"
+          :aria-invalid="erreurSaisie ? 'true' : undefined"
+          :aria-describedby="erreurSaisie ? `aide-metiers ${IDENTIFIANT_ERREUR_SAISIE}` : 'aide-metiers'"
         />
         <label for="territoire-marche">Territoire</label>
         <select id="territoire-marche" ref="champTerritoire" v-model="territoireChoisi" :disabled="territoires.length === 0">
@@ -278,7 +306,9 @@ onUnmounted(() => {
         Un intitulé ou une appellation de métier : {{ TEXTE_MIN_METIERS }} caractères au moins. Choisissez ensuite le territoire :
         la France entière, une région ou un département. Votre suivi reste personnel.
       </p>
-      <p v-if="erreurSaisie" class="status status-down" role="alert" data-champ="erreur-saisie">{{ erreurSaisie }}</p>
+      <p v-if="erreurSaisie" :id="IDENTIFIANT_ERREUR_SAISIE" class="status status-down" role="alert" data-champ="erreur-saisie">
+        {{ erreurSaisie }}
+      </p>
       <output class="muted" data-champ="synthese-metiers">{{ syntheseMetiers }}</output>
       <output v-if="chargement" class="muted" data-champ="chargement-metiers">Recherche en cours…</output>
       <output v-if="chargementTerritoires" class="muted" data-champ="chargement-territoires">Chargement des territoires…</output>
@@ -303,6 +333,7 @@ onUnmounted(() => {
     </div>
     <section v-if="lue" class="zone" data-zone="resultats" aria-labelledby="titre-metiers-trouves">
       <h2 id="titre-metiers-trouves">Métiers trouvés</h2>
+      <p v-if="raisonResultatsMasques" class="muted" data-champ="resultats-indisponibles">{{ raisonResultatsMasques }}</p>
       <ListeBarometres
         v-if="vignettesTrouvees.length > 0"
         :identifiant="props.miseEnPage"

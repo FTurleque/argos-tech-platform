@@ -422,3 +422,181 @@ describe('ActualitesView : thème « Musique » (ENT-18)', () => {
     expect(wrapper.get('[data-champ="section-vide"] a').attributes('href')).toBe('/decouvrir')
   })
 })
+
+const THEME_EMPLOI = 'Emploi'
+const CHEMIN_EMPLOI = `${CHEMIN}?page=0&size=20&${new URLSearchParams({ theme: THEME_EMPLOI })}`
+
+function normaliser(valeur: string): string {
+  return valeur.replace(/[  ]/g, ' ').replace(/\s+/g, ' ').trim()
+}
+
+function valeurMarche(periode: string, extra: Record<string, unknown> = {}) {
+  return { periode, debut: '2026-01-01', fin: '2026-03-31', publieLe: '2026-04-15', ...extra }
+}
+
+function salaire(periode: string, nombre: number) {
+  return valeurMarche(periode, { nombre, unite: 'EUR_MOIS', uniteLibelle: 'euros par mois' })
+}
+
+/** Sept indicateurs d'un baromètre : nombres, texte, salaires avec leur unité, avec et sans période précédente. */
+function indicateursMarche() {
+  return [
+    { indicateur: 'OFFRES', libelle: 'Offres d’emploi', derniere: valeurMarche('T1 2026', { nombre: 12345 }),
+      precedente: valeurMarche('T4 2025', { nombre: 11800 }) },
+    { indicateur: 'DEMANDEURS', libelle: 'Demandeurs d’emploi', derniere: valeurMarche('T1 2026', { nombre: 987654 }) },
+    { indicateur: 'TENSION', libelle: 'Tension du marché', derniere: valeurMarche('2026', { texte: 'Forte' }),
+      precedente: valeurMarche('2025', { texte: 'Moyenne' }) },
+    { indicateur: 'SALAIRE_DEBUTANT', libelle: 'Salaire débutant', derniere: salaire('2025', 1850.5) },
+    { indicateur: 'SALAIRE_MEDIAN', libelle: 'Salaire médian', derniere: salaire('2025', 2400), precedente: salaire('2024', 2300) },
+    { indicateur: 'SALAIRE_EXPERIMENTE', libelle: 'Salaire expérimenté', derniere: salaire('2025', 3100) },
+    { indicateur: 'EMBAUCHES', libelle: 'Projets de recrutement', derniere: valeurMarche('2026', { nombre: 0 }) },
+  ]
+}
+
+function elementBarometre(rang: number, marche: Record<string, unknown>, extra: Record<string, unknown> = {}) {
+  return actualite(rang, {
+    type: 'BAROMETRE',
+    titre: 'Études et développement informatique : France',
+    lien: null,
+    section: 'MARCHE',
+    attribution: 'France Travail',
+    contenu: { texte: 'Offres d’emploi : 12345\nDemandeurs d’emploi : 987654', nature: 'texte', fiable: false },
+    faits: null,
+    motifs: [{ type: 'BAROMETRE', id: 'M1805:FR', libelle: 'Baromètre : Études et développement informatique' }],
+    sources: [{ sourceId: null, libelle: 'France Travail', portee: 'FRANCE_TRAVAIL', lien: null }],
+    marche: {
+      codeRome: 'M1805', intitule: 'Études et développement informatique', territoire: 'FR', territoireLibelle: 'France',
+      aucuneDonnee: false, indicateurs: indicateursMarche(), ...marche,
+    },
+    ...extra,
+  })
+}
+
+const adresseEmploi = `/actualites?theme=${encodeURIComponent(THEME_EMPLOI)}`
+
+describe('ActualitesView : thème « Emploi » (EMP-06)', () => {
+  test('un baromètre à sept indicateurs donne sept lignes distinctes, sans extrait tronqué ni « Extrait de la source »', async () => {
+    const appels = simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, {})]) })
+    const { wrapper } = await monter(adresseEmploi)
+
+    expect(appelsVers(appels, 'GET', CHEMIN)[0].chemin).toBe(CHEMIN_EMPLOI)
+    const element = wrapper.get('[data-actualite]')
+    expect(element.find('[data-a-savoir]').exists()).toBe(false)
+    expect(element.text()).not.toContain('Extrait de la source')
+    const lignes = element.findAll('ul[data-champ="marche"] > li[data-indicateur]')
+    expect(lignes).toHaveLength(7)
+    expect(lignes.map((ligne) => ligne.attributes('data-indicateur'))).toEqual([
+      'OFFRES', 'DEMANDEURS', 'TENSION', 'SALAIRE_DEBUTANT', 'SALAIRE_MEDIAN', 'SALAIRE_EXPERIMENTE', 'EMBAUCHES',
+    ])
+    expect(new Set(lignes.map((ligne) => ligne.text())).size).toBe(7)
+    expect(textes(wrapper, '[data-indicateur] [data-champ="libelle"]')).toEqual([
+      'Offres d’emploi', 'Demandeurs d’emploi', 'Tension du marché', 'Salaire débutant', 'Salaire médian',
+      'Salaire expérimenté', 'Projets de recrutement',
+    ])
+  })
+
+  test('chaque ligne porte la dernière valeur en notation française, l’unité entre parenthèses, la période et la précédente', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, {})]) })
+    const { wrapper } = await monter(adresseEmploi)
+
+    const ligne = (code: string) => wrapper.get(`[data-indicateur="${code}"]`)
+    const champ = (code: string, nom: string) => normaliser(ligne(code).get(`[data-champ="${nom}"]`).text())
+    expect(champ('OFFRES', 'valeur')).toBe('12 345')
+    expect(champ('OFFRES', 'periode')).toBe('T1 2026')
+    expect(champ('OFFRES', 'precedente')).toBe('période précédente : T4 2025 : 11 800')
+    expect(champ('DEMANDEURS', 'valeur')).toBe('987 654')
+    expect(ligne('DEMANDEURS').find('[data-champ="precedente"]').exists()).toBe(false)
+    expect(champ('TENSION', 'valeur')).toBe('Forte')
+    expect(champ('TENSION', 'precedente')).toBe('période précédente : 2025 : Moyenne')
+    expect(champ('SALAIRE_DEBUTANT', 'valeur')).toBe('1 850,5 (euros par mois)')
+    expect(champ('SALAIRE_MEDIAN', 'precedente')).toBe('période précédente : 2024 : 2 300 (euros par mois)')
+    expect(champ('EMBAUCHES', 'valeur')).toBe('0')
+    expect(normaliser(ligne('SALAIRE_MEDIAN').text())).toBe(
+      'Salaire médian : 2 400 (euros par mois), période 2025 ; période précédente : 2024 : 2 300 (euros par mois)',
+    )
+  })
+
+  test('l’élément porte la nature « Baromètre », la mention « Source : France Travail » en texte et aucun motif répété', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, {})]) })
+    const { wrapper } = await monter(adresseEmploi)
+
+    const element = wrapper.get('[data-actualite]')
+    expect(element.get('[data-champ="nature"]').text()).toBe('Baromètre')
+    expect(element.get('h3').text()).toBe('Études et développement informatique : France')
+    expect(element.get('[data-champ="marche-source"]').text()).toBe('Source : France Travail')
+    expect(element.find('[data-champ="motifs"]').exists()).toBe(false)
+    expect(element.text()).not.toContain('Suivi pour')
+    expect(element.find('img, a').exists()).toBe(false)
+  })
+
+  test('sans donnée publiée, l’élément le dit sans « Extrait de la source » ni ligne d’indicateur', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, { aucuneDonnee: true, indicateurs: [] })]) })
+    const { wrapper } = await monter(adresseEmploi)
+
+    const element = wrapper.get('[data-actualite]')
+    expect(element.get('[data-champ="marche-vide"]').text()).toBe('Aucune donnée publiée pour ce territoire.')
+    expect(element.find('[data-indicateur]').exists()).toBe(false)
+    expect(element.find('ul').exists()).toBe(false)
+    expect(element.text()).not.toContain('Extrait de la source')
+    expect(element.get('[data-champ="marche-source"]').text()).toBe('Source : France Travail')
+  })
+
+  test('un libellé, une valeur ou une période hostiles restent du texte : aucune balise, aucune image', async () => {
+    const piege = '<img src=x onerror=alert(1)>'
+    const indicateurs = [
+      { indicateur: 'OFFRES', libelle: piege, derniere: valeurMarche('<b>T1</b>', { texte: '<script>alert(1)</script>' }),
+        precedente: valeurMarche('<i>T4</i>', { texte: '<u>avant</u>' }) },
+    ]
+    simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, { indicateurs }, { titre: piege })]) })
+    const { wrapper } = await monter(adresseEmploi)
+
+    const element = wrapper.get('[data-actualite]')
+    expect(element.get('[data-champ="libelle"]').text()).toBe(piege)
+    expect(element.get('[data-champ="valeur"]').text()).toBe('<script>alert(1)</script>')
+    expect(element.get('[data-champ="periode"]').text()).toBe('<b>T1</b>')
+    expect(element.get('[data-champ="precedente"]').text()).toContain('<i>T4</i>')
+    expect(element.find('img, b, i, u, script').exists()).toBe(false)
+    expect(wrapper.html()).not.toMatch(/<img/)
+  })
+
+  test('un élément sans composant « marche » garde ses motifs et sa rubrique « À savoir »', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([elementBarometre(1, {}, {
+        marche: null,
+        faits: { extrait: 'Extrait 1', paquets: [], autresPaquets: 0, action: null },
+      })]),
+    })
+    const { wrapper } = await monter(adresseEmploi)
+
+    const element = wrapper.get('[data-actualite]')
+    expect(element.find('[data-champ="marche"]').exists()).toBe(false)
+    expect(element.get('[data-a-savoir]').text()).toContain('Extrait de la source')
+    expect(element.get('[data-champ="motifs"]').text()).toContain('Baromètre : Études et développement informatique')
+  })
+
+  test('la section « Marché du travail » range les baromètres sous la mention de France Travail', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, {}), elementBarometre(2, {}, { titre: 'Soins infirmiers : Rhône' })]) })
+    const { wrapper } = await monter(adresseEmploi)
+
+    expect(texte(wrapper, 'h1')).toBe('Actualités : Emploi')
+    expect(textes(wrapper, 'section[data-section] > h2')).toEqual(['Marché du travail'])
+    expect(textes(wrapper, '[data-section="MARCHE"] [data-actualite] h3')).toEqual([
+      'Études et développement informatique : France', 'Soins infirmiers : Rhône',
+    ])
+    expect(texte(wrapper, '[data-champ="attributions-emploi"]')).toContain('Source : France Travail')
+    expect(wrapper.find('[data-champ="attributions-cinema"]').exists()).toBe(false)
+    expect(wrapper.find('img').exists()).toBe(false)
+  })
+
+  test('sans baromètre suivi, la section dit de suivre un métier dans « Découvrir » et y mène', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([]) })
+    const { wrapper } = await monter(adresseEmploi)
+
+    expect(textes(wrapper, 'section[data-section] > h2')).toEqual(['Marché du travail'])
+    const vide = wrapper.get('[data-champ="section-vide"]')
+    expect(normaliser(vide.text())).toContain('Suivez un métier dans Découvrir, famille « Suivre le marché ».')
+    expect(vide.get('a').text()).toBe('Découvrir')
+    expect(vide.get('a').attributes('href')).toBe('/decouvrir')
+    expect(wrapper.find('[data-champ="vide"]').exists()).toBe(false)
+  })
+})
