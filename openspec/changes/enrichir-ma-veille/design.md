@@ -174,7 +174,7 @@ Voir `proposal.md`, « Écarts constatés ».
 | WEB-08 | intégration, matrices de rôles et d'isolation | tests Quarkus | à écrire |
 | IAG-06 | intégration avec modèle simulé | tests Quarkus | à écrire |
 | AFF-06 | IHM | `argos-ui/tests/vues/actualites.spec.ts` | réussie le 2026-12-09 |
-| AFF-07 | IHM, banc d'accessibilité | `mises-en-page.test.mjs`, `e2e/accessibilite/` | à écrire |
+| AFF-07 | IHM, banc d'accessibilité | `mises-en-page.test.mjs`, `e2e/accessibilite/composition-gazette.spec.ts` | réussie le 2026-12-09 pour le banc (matrice de `tasks.md`) ; captures approuvées par le porteur le 2026-12-09 |
 
 ## Documentation durable impactée
 
