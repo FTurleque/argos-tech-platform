@@ -60,7 +60,8 @@ const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size 
 const filtresActifs = computed(() => texteApplique.value !== '' || suivis.value)
 const synthese = computed(() => {
   const total = lue.value?.total ?? 0
-  return total === 0 ? '' : `${total.toLocaleString('fr-FR')} ${total > 1 ? 'sujets' : 'sujet'}`
+  const nom = total > 1 ? 'sujets' : 'sujet'
+  return total === 0 ? '' : `${total.toLocaleString('fr-FR')} ${nom}`
 })
 const aucunResultat = computed(() => lue.value !== null && !chargement.value && lue.value.total === 0)
 
@@ -183,11 +184,11 @@ async function allerPage(numero: number): Promise<void> {
   titre.value?.scrollIntoView({ block: 'start' })
 }
 
-const TOUCHES_ONGLETS = ['ArrowLeft', 'ArrowRight', 'Home', 'End']
+const TOUCHES_ONGLETS = new Set(['ArrowLeft', 'ArrowRight', 'Home', 'End'])
 
 /** Flèches, début et fin parcourent les onglets (modèle WAI-ARIA) : l'onglet atteint s'ouvre et prend le focus. */
 async function parcourirOnglets(evenement: KeyboardEvent, rang: number): Promise<void> {
-  if (!TOUCHES_ONGLETS.includes(evenement.key)) return
+  if (!TOUCHES_ONGLETS.has(evenement.key)) return
   evenement.preventDefault()
   const dernier = ONGLETS_SUJETS.length - 1
   const cibles: Record<string, number> = {

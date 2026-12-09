@@ -23,9 +23,21 @@ test.beforeAll(async () => {
 const SUIVRE_PYTHON = { name: 'Suivre Python', exact: true } as const
 const SUIVI_PYTHON = { name: 'Suivi Python', exact: true } as const
 
-async function ouvrirDecouvrir(page: Page): Promise<void> {
+async function seConnecter(page: Page): Promise<void> {
   await seConnecterDepuis(page, '/veille', COMPTE_SUJETS)
   await expect(page.getByRole('heading', { name: 'Ma veille', level: 1 })).toBeVisible()
+}
+
+/** Adresses des images demandées dès l'appel : à appeler une fois connecté, la page de connexion de l'émetteur OIDC a les siennes. */
+function enregistrerImages(page: Page): string[] {
+  const images: string[] = []
+  page.on('request', (requete) => {
+    if (requete.resourceType() === 'image') images.push(requete.url())
+  })
+  return images
+}
+
+async function ouvrirDecouvrir(page: Page): Promise<void> {
   await ouvrirParLaNavigation(page, 'Suivre', 'Découvrir')
   await expect(page).toHaveURL(/#\/decouvrir$/)
   await expect(page.getByRole('heading', { name: 'Découvrir', level: 1 })).toBeVisible()
@@ -67,10 +79,8 @@ async function nePlusSuivrePythonAuClavier(page: Page): Promise<void> {
 test('SUJ-02-S1, SUJ-03-S1, SUJ-04-S1, SUJ-07-S1 : suivre « Python » depuis « Découvrir » puis ne plus le suivre, sans image', async ({
   page,
 }) => {
-  const images: string[] = []
-  page.on('request', (requete) => {
-    if (requete.resourceType() === 'image') images.push(requete.url())
-  })
+  await test.step('connexion de hugo, avant l’écoute des images', () => seConnecter(page))
+  const images = enregistrerImages(page)
 
   await test.step('« Découvrir » s’ouvre par le sous-menu « Suivre » et montre les dix sujets de départ', () =>
     ouvrirDecouvrir(page))

@@ -11,6 +11,7 @@ export const COULEURS = {
   rouge: '#8e1b12',
   discret: '#4f4636',
   focus: '#8e1b12',
+  focusBouton: '#ea1506',
   ombre: '#00000080',
 } as const
 
@@ -27,4 +28,6 @@ export const PAIRES: readonly PaireCouleurs[] = [
   { premierPlan: 'discret', fond: 'papierClair', usage: 'texte', role: 'mentions dans le signalement' },
   { premierPlan: 'focus', fond: 'papier', usage: 'composant', role: 'contour de focus' },
   { premierPlan: 'focus', fond: 'papierClair', usage: 'composant', role: 'contour de focus dans le signalement' },
+  { premierPlan: 'focusBouton', fond: 'encre', usage: 'composant', role: 'contour de focus du bouton « Suivre »' },
+  { premierPlan: 'focusBouton', fond: 'papierClair', usage: 'composant', role: 'contour de focus du bouton « Suivi » et de la vignette' },
 ]

@@ -1,7 +1,7 @@
 // Accès au dépôt partagé par les hooks et les scripts de .claude : racine, chemins relatifs et appels à Git.
 // Git est appelé par un chemin fixe (ou ARGOS_GIT), sans recherche dans le PATH, comme dans scripts/verifier-nommage.mjs.
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,6 +31,17 @@ export function racineDe(chemin, parDefaut = RACINE) {
     courant = dirname(courant);
   }
   return parDefaut;
+}
+
+/**
+ * Vrai quand un dossier appartient à la copie de travail principale du dépôt : son « .git » est un dossier, alors que
+ * celui d'un worktree est un fichier. Faux pour un dossier hors de tout dépôt.
+ */
+export function copiePrincipale(dossier) {
+  // racineDe part du dossier parent de son argument : un fichier fictif place le départ dans le dossier lui-même.
+  const racine = racineDe(join(dossier, 'fichier'), dossier);
+  const marqueur = join(racine, '.git');
+  return existsSync(marqueur) && statSync(marqueur).isDirectory();
 }
 
 /**

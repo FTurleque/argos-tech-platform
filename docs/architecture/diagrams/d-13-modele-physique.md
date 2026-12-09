@@ -1,6 +1,6 @@
 # D-13 — Modèle physique
 
-Modèle physique de la base PostgreSQL d'Argos tel que le produisent les migrations Flyway `V1__socle.sql` à `V28__recherche_bornee.sql`, puis `V30__files_enrichissement_et_correlation.sql`, `V31__index_purges_conservation.sql`, `V33__vues_publiees_lectures_etrangeres.sql`, `V34__index_avis_impactants.sql`, `V35__index_cles_etrangeres_purgees.sql`, `V36__correlation_abandonnee.sql`, `V37__texte_reduit_des_avis.sql`, `V38__statistiques_des_sujets.sql` et `V39__entites_suivies.sql` (V21, V27, V34 et V35 n'ajoutent ou ne retirent que des index, V31 des index et la vue `impact_version_citee_public`, V33 des vues publiées de lecture, V22 que des rôles, des droits, des politiques et la fonction `argos_hors_contexte_utilisateur`, V24 que des droits, une politique et la reprise qui efface les adresses non vérifiées de `compte.email`, V23 la vue `compte_nom_public`, V28 une fonction de recherche, V36 la colonne `abandonne_le` de `correlation_attente` et son index partiel, V37 la colonne `signal.summary_reduit` et un index partiel, V38 la table `sujet_statistique` et sa fonction de recalcul, V39 les cinq tables des entités suivies) ([`argos-server/src/main/resources/db/migration/`](/argos-server/src/main/resources/db/migration/)). Chaque entité porte ses clés et ses colonnes significatives ; la définition complète (types exacts, contraintes `CHECK`, index, fonctions, politiques RLS) reste celle des migrations. Le modèle métier conceptuel est D-05 (arc42 [§5.7](../arc42/05-vue-blocs.md)).
+Modèle physique de la base PostgreSQL d'Argos tel que le produisent les migrations Flyway `V1__socle.sql` à `V28__recherche_bornee.sql`, puis `V30__files_enrichissement_et_correlation.sql`, `V31__index_purges_conservation.sql`, `V33__vues_publiees_lectures_etrangeres.sql`, `V34__index_avis_impactants.sql`, `V35__index_cles_etrangeres_purgees.sql`, `V36__correlation_abandonnee.sql`, `V37__texte_reduit_des_avis.sql`, `V40__lecture_invitations_reservee_aux_administrateurs.sql`, `V42__statistiques_des_sujets.sql` et `V43__entites_suivies.sql` (V40 ne change que la politique `invitation_lecture` et la fonction `argos_compte_visible` ; V21, V27, V34 et V35 n'ajoutent ou ne retirent que des index, V31 des index et la vue `impact_version_citee_public`, V33 des vues publiées de lecture, V22 que des rôles, des droits, des politiques et la fonction `argos_hors_contexte_utilisateur`, V24 que des droits, une politique et la reprise qui efface les adresses non vérifiées de `compte.email`, V23 la vue `compte_nom_public`, V28 une fonction de recherche, V36 la colonne `abandonne_le` de `correlation_attente` et son index partiel, V37 la colonne `signal.summary_reduit` et un index partiel, V42 la table `sujet_statistique` et sa fonction de recalcul, V43 les cinq tables des entités suivies) ([`argos-server/src/main/resources/db/migration/`](/argos-server/src/main/resources/db/migration/)). Chaque entité porte ses clés et ses colonnes significatives ; la définition complète (types exacts, contraintes `CHECK`, index, fonctions, politiques RLS) reste celle des migrations. Le modèle métier conceptuel est D-05 (arc42 [§5.7](../arc42/05-vue-blocs.md)).
 
 Conventions : `PK` clé primaire, `FK` clé étrangère, `UK` unicité ; un type suffixé `_arr` est un tableau PostgreSQL (`varchar(64)[]`, `integer[]`). Une ligne pointillée relie deux tables par une référence logique, sans clé étrangère. Les entités d'un autre bloc (`compte`, `espace`, `project`, `component`, `signal`) n'y sont répétées qu'avec leur clé.
 
@@ -625,7 +625,7 @@ erDiagram
     fiche_reglementaire ||--o{ fiche_historique : "historise"
 ```
 
-## D-13.6 — Statistiques des sujets suivables (V38)
+## D-13.6 — Statistiques des sujets suivables (V42)
 
 ```mermaid
 erDiagram
@@ -643,7 +643,7 @@ erDiagram
 
 `sujet_statistique` compte une ligne par sujet publié du catalogue : les éléments des 30 derniers jours et le nombre de comptes qui suivent le sujet par un abonnement personnel actif à filtre unique `SUJET`, remplacés à chaque recalcul. La table est une donnée de référence globale, sans RLS, lue par `argos_app` seul ; la fonction `SECURITY DEFINER` `argos_recalculer_statistiques_sujets`, exécutable par `argos_technique` seul, la remplit et écrit `comptes = 0` sous le seuil de 5 (SUJ-06). Le lien avec `subscription` est une référence logique, sans clé étrangère : le filtre `SUJET` vit dans le champ `filters`. L'index unique partiel `subscription_suivi_sujet_uk` (compte et sujet, abonnements personnels à filtre unique `SUJET`, tous états) garantit en base un seul suivi par compte et par sujet (INV-2).
 
-## D-13.7 — Entités suivies (V39)
+## D-13.7 — Entités suivies (V43)
 
 ```mermaid
 erDiagram

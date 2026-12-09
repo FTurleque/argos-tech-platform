@@ -37,10 +37,10 @@ afterEach(() => {
   etatSession.compte = null
   etatSession.compteVerifie = false
   oublierThemesActualites()
-  document.body.innerHTML = ''
+  document.body.replaceChildren()
 })
 
-describe('navigation principale', () => {
+describe('navigation principale : entrées', () => {
   test('AFF-10-S1 : le portail web montre cinq entrées dans l’ordre, sans Alertes, Poste ni Intégrité', async () => {
     const wrapper = await monterBarre('/veille')
 
@@ -79,6 +79,9 @@ describe('navigation principale', () => {
     expect(wrapper.get('nav.nav > a[href="/veille"]').attributes('aria-current')).toBeUndefined()
   })
 
+})
+
+describe('navigation principale : thèmes d’« Actualités »', () => {
   test('PRF-20-S1 : session ouverte, le sous-menu « Actualités » liste les thèmes non vides avec leur nombre', async () => {
     const appels = simulerApi({
       [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }, { theme: 'Java', total: 12 }] },
@@ -148,7 +151,9 @@ describe('navigation principale', () => {
     expect(liens.at(-1)?.text()).toBe('Gérer mes sujets')
     expect(liens.at(-1)?.attributes('href')).toBe('/decouvrir')
   })
+})
 
+describe('navigation principale : anciennes adresses', () => {
   test.each(['/decouvrir', '/abonnements', '/profil', '/affichage', '/a-propos', '/recherche', '/veille'])(
     'AFF-10-S5 : l’adresse %s s’affiche sans redirection',
     async (adresse) => {

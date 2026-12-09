@@ -13,7 +13,7 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-0
 - [ ] 1.7 Collecte des flux des médias, extrait borné à 300 caractères, mention « rapporté par » — couvre ENT-08-S2, S3 — vérification : `CollecteEntitesTest` passe
 - [ ] 1.8 Rattachement des articles par deux indices, motifs listant les indices — couvre ENT-09-S1, S2 — vérification : `RattachementArticlesTest` passe
 - [ ] 1.9 Signalement « hors sujet » réservé à l'exploitant ; signalements versés aux exemples hors sujet de la règle du média — couvre ENT-09-S3, S4 — vérification : `EntitesResourceTest` passe
-- [ ] 1.10 Fonction privilégiée des entités à collecter et comptage des univers et médias avec seuil de 5 ; règle de conservation des entités non suivies depuis 90 jours (ADR-0041) et des rattachements d'articles disparus, classement des cinq tables de V39 dans `ConservationCompleteTest` — couvre ENT-10, ENT-11 — vérification : `EntitesResourceTest` et `PlansDesPurgesTest` passent
+- [ ] 1.10 Fonction privilégiée des entités à collecter et comptage des univers et médias avec seuil de 5 ; règle de conservation des entités non suivies depuis 90 jours (ADR-0041) et des rattachements d'articles disparus, classement des cinq tables de V43 dans `ConservationCompleteTest` — couvre ENT-10, ENT-11 — vérification : `EntitesResourceTest` et `PlansDesPurgesTest` passent
 - [ ] 1.11 `EntitesResource` : recherche, détail, suivre, ne plus suivre ; contrat OpenAPI — couvre ENT-02, ENT-03 — vérification : `EntitesResourceTest` et `ContratClientIhmTest` passent
 
 ## 2. Profil culture

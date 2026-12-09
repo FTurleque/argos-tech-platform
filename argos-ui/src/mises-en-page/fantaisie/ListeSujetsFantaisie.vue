@@ -137,7 +137,7 @@ const niveau = computed(() => bornerNiveauTitre(props.niveauTitre))
   cursor: progress;
 }
 .liste :deep(.bouton-suivi:focus-visible) {
-  outline: 3px solid var(--focus);
+  outline: 3px solid var(--focusBouton);
   outline-offset: 3px;
 }
 </style>

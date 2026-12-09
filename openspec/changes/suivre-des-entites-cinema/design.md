@@ -174,7 +174,7 @@ Les éléments d'« Actualités » (`GET /api/v1/me/actualites`) portent `motifs
 ## Persistance et intégrité
 
 - Migration Flyway : tables `entite` (identifiant, type, nom, alias, identifiants externes, mis à jour le), `entite_evenement` (entité, pays, type de sortie, date, statut, observé le ; unicité INV-2), `entite_evenement_historique`, `entite_article` (identifiant d'élément, entité, indices) et `entite_signalement`.
-- Les tables d'entités et d'événements ne contiennent aucune donnée de compte : elles sont hors RLS et sans aucun droit pour `argos_app` : le module `entites` les lit et les écrit sous le rôle technique (droits par défaut de V22, migration V39) ; seuls les abonnements sont sous RLS.
+- Les tables d'entités et d'événements ne contiennent aucune donnée de compte : elles sont hors RLS et sans aucun droit pour `argos_app` : le module `entites` les lit et les écrit sous le rôle technique (droits par défaut de V22, migration V43) ; seuls les abonnements sont sous RLS.
 - Fiches `catalog/univers/*.json` et `catalog/medias/*.json` : fichiers du dépôt, sans table.
 - Conservation : une entité qui n'est plus suivie depuis 90 jours et ses événements sont purgés par une règle de conservation du module (ADR-0041, Accepté), tâche 1.10. La règle lit les abonnements, sous RLS, par une fonction `SECURITY DEFINER` (modèle V38) ; elle retire aussi les rattachements dont l'article a été purgé par son module.
 

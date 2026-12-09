@@ -14,7 +14,11 @@ const GROUPES = construireNavigation(CONTEXTE).filter((entree): entree is Groupe
 const Barre = defineComponent({
   components: { SousMenu },
   setup: () => ({ groupes: GROUPES }),
-  template: '<nav aria-label="Navigation principale"><SousMenu v-for="groupe in groupes" :key="groupe.id" :groupe="groupe" /></nav><RouterView />',
+  template: `
+    <nav aria-label="Navigation principale">
+      <SousMenu v-for="groupe in groupes" :key="groupe.id" :groupe="groupe" />
+    </nav>
+    <RouterView />`,
 })
 
 /** Les pages ne sont pas l'objet de ce test : une vue vide tient lieu de chacune. */
@@ -36,10 +40,10 @@ const liens = (wrapper: VueWrapper, nom: string) => wrapper.findAll(`[data-liste
 afterEach(() => {
   monte?.unmount()
   monte = null
-  document.body.innerHTML = ''
+  document.body.replaceChildren()
 })
 
-describe('SousMenu', () => {
+describe('SousMenu : ouverture et clavier', () => {
   test('fermé au départ : le bouton annonce aria-expanded=false et aucun lien n’est rendu', async () => {
     const wrapper = await monter('/veille')
     expect(bouton(wrapper, 'suivre').attributes('aria-expanded')).toBe('false')
@@ -85,6 +89,9 @@ describe('SousMenu', () => {
     expect(bouton(wrapper, 'suivre').attributes('aria-expanded')).toBe('false')
   })
 
+})
+
+describe('SousMenu : fermeture', () => {
   test('un second clic sur le bouton referme le sous-menu', async () => {
     const wrapper = await monter('/veille')
     await bouton(wrapper, 'suivre').trigger('click')
@@ -133,6 +140,9 @@ describe('SousMenu', () => {
     expect(bouton(wrapper, 'suivre').attributes('aria-expanded')).toBe('true')
   })
 
+})
+
+describe('SousMenu : repères et noms accessibles', () => {
   test('AFF-10-S4 : sur « Abonnements », « Suivre » porte le repère et le lien aria-current=page', async () => {
     const wrapper = await monter('/abonnements')
     expect(bouton(wrapper, 'suivre').attributes('aria-current')).toBe('true')

@@ -167,9 +167,32 @@ for (const [id, palette] of Object.entries(PALETTES)) {
 
   test(`${id} : vignettes de sujets, contour de focus visible sur le bouton de suivi, et ses deux états ont un fond`, () => {
     const css = styleSujets(id)
-    assert.match(css, /:deep\(\.bouton-suivi:focus-visible\)\s*\{[^}]*outline:\s*3px solid var\(--focus\)/)
+    assert.match(css, /:deep\(\.bouton-suivi:focus-visible\)\s*\{[^}]*outline:\s*3px solid var\(--focusBouton\)/)
     assert.match(css, /:deep\(\.bouton-suivi\)\s*\{[^}]*background:\s*var\(--[\w-]+\)/)
     assert.match(css, /:deep\(\.bouton-suivi\[data-etat='SUIVI'\]\)\s*\{[^}]*background:\s*var\(--[\w-]+\)/)
-    assert.ok(palette.PAIRES.some((paire) => paire.premierPlan === 'focus' && paire.usage === 'composant'))
+    assert.ok(palette.PAIRES.some((paire) => paire.premierPlan === 'focusBouton' && paire.usage === 'composant'))
+  })
+}
+
+// Contour de focus du bouton de suivi (WCAG 1.4.11, RGAA 10.7). Le bouton plein (« Suivre ») est entouré de la
+// vignette, et l'audit navigateur (e2e/support/mesures.ts) mesure le contour sur le fond du bouton lui-même : un seul
+// jeton doit donc atteindre 3:1 sur le fond des deux états du bouton et sur celui de chaque vignette.
+for (const [id, palette] of Object.entries(PALETTES)) {
+  test(`${id} : contour de focus du bouton de suivi, 3:1 sur le fond du bouton et sur celui de la vignette`, () => {
+    const regles = blocs(styleSujets(id))
+    const contour = regles.find((regle) => regle.selecteur.endsWith('.bouton-suivi:focus-visible)'))
+    const jetonContour = /outline:\s*3px solid var\(--([\w-]+)\)/.exec(contour?.declarations ?? '')?.[1]
+    assert.ok(jetonContour, 'contour de focus du bouton introuvable')
+    const fonds = [...new Set(regles
+      .filter((regle) => /\.bouton-suivi(?![\w-])|\.vignette(?![\w-])/.test(regle.selecteur))
+      .map((regle) => jeton(regle.declarations, 'background'))
+      .filter(Boolean))]
+    assert.ok(fonds.length >= 2, 'fonds du bouton et de la vignette introuvables')
+    const declares = new Set(palette.PAIRES.filter((paire) => paire.usage === 'composant')
+      .map((paire) => `${paire.premierPlan} sur ${paire.fond}`))
+    const ecarts = fonds.map((fond) => ({ fond, rapport: rapportContraste(palette.COULEURS[jetonContour], palette.COULEURS[fond]) }))
+      .filter(({ fond, rapport }) => rapport < SEUILS.composant || !declares.has(`${jetonContour} sur ${fond}`))
+      .map(({ fond, rapport }) => `${jetonContour} sur ${fond} : ${arrondiInferieur(rapport)}:1`)
+    assert.deepEqual(ecarts, [])
   })
 }

@@ -18,6 +18,7 @@ export const COULEURS = {
   menthe: '#d4ebe8',
   or: '#e8b931',
   focus: '#a8341f',
+  focusBouton: '#dc3918',
 } as const
 
 export const PAIRES: readonly PaireCouleurs[] = [
@@ -50,4 +51,9 @@ export const PAIRES: readonly PaireCouleurs[] = [
   { premierPlan: 'focus', fond: 'jaune', usage: 'composant', role: 'contour de focus (carte jaune)' },
   { premierPlan: 'focus', fond: 'rose', usage: 'composant', role: 'contour de focus (carte rose)' },
   { premierPlan: 'focus', fond: 'lavande', usage: 'composant', role: 'contour de focus (carte lavande)' },
+  { premierPlan: 'focusBouton', fond: 'encre', usage: 'composant', role: 'contour de focus du bouton « Suivre »' },
+  { premierPlan: 'focusBouton', fond: 'carte', usage: 'composant', role: 'contour de focus du bouton « Suivi » (carte blanche)' },
+  { premierPlan: 'focusBouton', fond: 'menthe', usage: 'composant', role: 'contour de focus du bouton (carte menthe)' },
+  { premierPlan: 'focusBouton', fond: 'jaune', usage: 'composant', role: 'contour de focus du bouton (carte jaune)' },
+  { premierPlan: 'focusBouton', fond: 'rose', usage: 'composant', role: 'contour de focus du bouton (carte rose)' },
 ]

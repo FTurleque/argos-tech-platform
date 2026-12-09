@@ -27,7 +27,7 @@
 -- ConservationCompleteTest renvoie à la règle des entités non suivies (tâche 1.10).
 --
 -- Retour arrière (arc42 §8.7) : DROP TABLE entite_signalement, entite_article, entite_evenement_historique,
--- entite_evenement, entite ; retrait de la ligne V39 de flyway_schema_history. Aucune donnée source n'est touchée. Avant de
+-- entite_evenement, entite ; retrait de la ligne V43 de flyway_schema_history. Aucune donnée source n'est touchée. Avant de
 -- revenir au serveur antérieur, supprimer les abonnements dont un filtre est de type ENTITE (subscription.filters) : ce
 -- serveur refuse la propriété « options » qu'il ne connaît pas et la lecture de tous les abonnements échouerait
 -- (arc42 §8.7). Cette suppression est irréversible.

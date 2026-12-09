@@ -18,7 +18,8 @@ flowchart TB
             ARGOS["«Container» argos\nimage unique : IHM Vue.js 3 + API Quarkus + MCP\nJRE 17, utilisateur 1001, lecture seule · port 8080 lié à 127.0.0.1 par défaut\nmem_limit 1g · santé /q/health/ready"]
             PG["«database» postgres:18 · bases argos et keycloak\nun compte par usage, aucun superutilisateur applicatif\nport 5432 lié à 127.0.0.1 · mem_limit 512m · max_connections 40\nutilisateur postgres, lecture seule"]
             KCC["«Container» keycloak\nprofil « idp-local » seulement\nport 8180 lié à 127.0.0.1 · mem_limit 768m · pool de 10\nimage optimisée construite localement, lecture seule"]
-            OLL["«Container» ollama/ollama\nprofil « ia » seulement, aucun port publié\nmem_limit 2560m · lecture seule"]
+            OLL["«Container» ollama/ollama\nprofil « ia » seulement, aucun port publié\nréseau interne « ia » seul, sans accès à l'extérieur\nmem_limit 2560m · lecture seule"]
+            DLM["«Container» ollama-telechargement\nprofil « outils » seulement, ponctuel\nmême image et même volume qu'ollama, réseau par défaut"]
             AGE["«Container» age, outil de chiffrement\nprofil « outils » seulement, aucun réseau\nimage argos-age construite depuis deploiement/age"]
         end
         VOLPG[("«volume» argos-pgdata")]
@@ -40,7 +41,8 @@ flowchart TB
     VPN --> RP
     RP -->|HTTP local, localhost:8080| ARGOS
     ARGOS -->|JDBC, réseau du projet| PG
-    ARGOS -->|HTTP, réseau du projet, ollama:11434| OLL
+    ARGOS -->|HTTP, réseau interne ia, ollama:11434| OLL
+    DLM -->|HTTPS, téléchargement du modèle| EXT
     ARGOS -->|SMTP, STARTTLS| SMTP
     ARGOS -->|"découverte OIDC et clés JWKS, à l'adresse ARGOS_OIDC_URL"| KC
     DESK -->|"HTTPS, recherche d'une nouvelle version"| VERSIONS
@@ -49,6 +51,7 @@ flowchart TB
     ARGOS -->|HTTPS GET, jeton de lecture| FORGES
     PG --- VOLPG
     OLL --- VOLOL
+    DLM --- VOLOL
     ARGOS --- VOLSYNC
     KCC -->|JDBC, compte keycloak, base keycloak| PG
     KCC -.->|profil idp-local| KC
@@ -65,7 +68,7 @@ flowchart TB
 | Élément | Fait observé | Source |
 |---|---|---|
 | Image | image unique x86-64 (DS1522+ et PC) : IHM construite puis servie par Quarkus, JRE 17, utilisateur non privilégié d'UID 1001 ; licences des dépendances du serveur contrôlées à la construction (profil Maven `licences`), avis `NOTICE`, `THIRD-PARTY.txt` et textes des licences retenues (Apache-2.0, MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, EPL-2.0, JDOM) dans `/opt/argos/licenses/` ; images de base épinglées par tag | [`Dockerfile`](/Dockerfile) |
-| Conteneurs | `argos`, `postgres` (image `postgres:18`), `keycloak` (profil `idp-local`), `ollama` (profil `ia`, désactivé par défaut) dans le projet compose `argos` ; outil `age` (profil `outils`, sans réseau), lancé le temps d'une sauvegarde ou d'une restauration | `compose.yaml` |
+| Conteneurs | `argos`, `postgres` (image `postgres:18`), `keycloak` (profil `idp-local`), `ollama` (profil `ia`, désactivé par défaut, réseau interne `ia` sans accès à l'extérieur) dans le projet compose `argos` ; outil `age` (profil `outils`, sans réseau), lancé le temps d'une sauvegarde ou d'une restauration ; `ollama-telechargement` (profil `outils`, réseau par défaut), lancé le temps du téléchargement d'un modèle (EXP-29) | `compose.yaml` |
 | Comptes de base | superutilisateur d'administration (initialisation, sauvegarde, restauration) ; propriétaire de la base `argos` (migrations) ; rôle de connexion d'Argos, ni propriétaire ni BYPASSRLS ; compte `keycloak` propriétaire de sa seule base ; mots de passe obligatoires | [ADR-0035](../adr/0035-comptes-et-isolation-des-bases.md) (Accepté), [`initialiser-bases.sh`](/deploiement/postgres/initialiser-bases.sh) |
 | Exploitation | contrôle de santé sur chaque service (hors l'outil `age`), journaux bornés (trois fichiers de 10 Mio) ; plafonds cumulés de 4,75 Gio avec les deux profils ; pools d'Argos et de Keycloak (10 chacun) sous `max_connections` (40) ; chaque conteneur en lecture seule, `cap_drop: [ALL]` sans réajout, `no-new-privileges` (`argos` : EXP-12 ; `postgres`, `keycloak`, `ollama` : EXP-16) ; toute variable lue en production transmise au conteneur | `compose.yaml`, fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md) (EXP-07 à EXP-12, EXP-16) |
 | Volumes | `argos-pgdata` (base), `argos-ollama` (modèle), `argos-sync` (archives OSV de l'amorçage, hors du `/tmp` en mémoire d'`argos`) | `compose.yaml`, arc42 [§7.3](../arc42/07-vue-deploiement.md#73-serveur-synology-adr-0026) |
