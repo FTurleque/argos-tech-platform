@@ -33,7 +33,7 @@
 -- seuil appliqué ici). Elles ne sont exécutables que par argos_technique. Aucune fonction ne rend un compte.
 --
 -- Retour arrière (arc42 §8.7) : DROP FUNCTION argos_suiveurs_barometres(text[]), argos_barometres_a_collecter() ; DROP TABLE
--- emploi_publication, rome_appellation, rome_metier ; retrait de la ligne V45 de flyway_schema_history. Aucune donnée source
+-- emploi_publication, rome_appellation, rome_metier ; retrait de la ligne V51 de flyway_schema_history. Aucune donnée source
 -- n'est touchée ; le référentiel se réimporte et les publications se recollectent. Un serveur antérieur ne
 -- connaît pas le type BAROMETRE : il refuse d'en créer et ne le déplie pas ; sa lecture d'un abonnement qui en porte un n'est
 -- pas éprouvée. Avant de revenir au serveur antérieur, supprimer les abonnements dont un filtre est de type BAROMETRE

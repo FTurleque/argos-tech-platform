@@ -74,7 +74,7 @@ Exclus :
 
 - Toute route exige un compte authentifié (401 sinon) ; aucun rôle d'espace n'est requis, un suivi est personnel : matrice `matrice-roles.tsv`, ligne de suppression dans `matrice-isolation.tsv`.
 - Les tables `rome_metier`, `rome_appellation` et `emploi_publication` n'ont ni compte ni espace, sont hors RLS et sans droit pour le rôle `argos_app` ; le module `emploi` les lit et les écrit sous le rôle technique.
-- Deux fonctions `SECURITY DEFINER` (migration V45) lisent les abonnements malgré la RLS : couples à collecter et nombre de comptes d'un baromètre à partir de 5. Aucune ne rend un compte.
+- Deux fonctions `SECURITY DEFINER` (migration V51) lisent les abonnements malgré la RLS : couples à collecter et nombre de comptes d'un baromètre à partir de 5. Aucune ne rend un compte.
 - Un administrateur d'espace ne voit pas les baromètres de ses membres (EMP-09-S1).
 
 ## Effets de bord observables

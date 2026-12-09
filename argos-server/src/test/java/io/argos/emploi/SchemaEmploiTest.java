@@ -19,7 +19,7 @@ import io.argos.testsupport.TestDb;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
- * Tables et fonctions des baromètres (V45, INV-8, EMP-04, EMP-07) : unicité d'une publication par métier, territoire, indicateur
+ * Tables et fonctions des baromètres (V51, INV-8, EMP-04, EMP-07) : unicité d'une publication par métier, territoire, indicateur
  * et période, contraintes de forme, droits de chaque rôle, couples à collecter et seuil de 5 appliqués en base.
  */
 @QuarkusTest

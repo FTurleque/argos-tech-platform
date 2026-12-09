@@ -319,7 +319,7 @@ Dépendances de module : voir §5.6 (`entites → catalog`, `entites → ingesti
 | API & Security | recherche de métiers, territoires, suivre, ne plus suivre, liste des suivis ; éléments du thème « Emploi » de « Actualités » ; exclusion des baromètres des signaux | tirer un droit d'un suivi ; ranger un baromètre dans « Ma veille » | `io.argos.api` (`BarometresResource`, `SuiviDesBarometres`, `ControleBarometresDuModule`), `io.argos.api.veille` (`ElementsEmploi`, `MarcheVue`) |
 | IHM | vignettes « Suivre le marché » dans « Découvrir », quatre mises en page, mention « Source : France Travail » en texte | appeler un autre point que `/api/v1/emploi` ; porter une commande dans une mise en page | `argos-ui/src/views/SuiviMarche.vue`, `argos-ui/src/mises-en-page/ListeBarometres.vue` |
 
-Dépendances de module : voir §5.6 (`emploi → catalog`, `emploi → ingestion`, `api → emploi`). Propriété des tables : §5.3.1. Tâche planifiée `emploi-collecte-indicateurs` et frontière `CollecteIndicateurs.collecter` : §8.5 ; migration V45 : §8.7.
+Dépendances de module : voir §5.6 (`emploi → catalog`, `emploi → ingestion`, `api → emploi`). Propriété des tables : §5.3.1. Tâche planifiée `emploi-collecte-indicateurs` et frontière `CollecteIndicateurs.collecter` : §8.5 ; migration V51 : §8.7.
 
 ## 5.5 Règles de dépendance
 
@@ -349,7 +349,7 @@ Le socle `argos-server/` matérialise chaque composant de §5.2 par un paquet Ja
 | `releaseradar` | `catalog` |
 | `catalog` | `workspace` (`LectureMembres`) |
 | `entites` | `catalog` (fiches de médias), `ingestion` (récupération et lecture des flux), `signal` (place d'analyse `PlacesAnalyse`, R-19 ; arête à remplacer si la place passe dans un module technique) ; l'arête `catalog` sert les fiches d'univers (`catalog.univers`) ; le transport de TMDB est `ingestion.tmdb` (`ClientTmdb`) et celui de MusicBrainz `ingestion.musicbrainz` (`ClientMusicBrainz`) ; les adaptateurs des ports `RechercheExterne` et `ResolutionEntites` sont `entites.SourceTmdb` et `entites.SourceMusicBrainz` |
-| `emploi` | `catalog` (territoires de France, lus par `CatalogueTerritoires`), `ingestion` (client de l'API Marché du travail, `ClientMarcheTravail`) ; aucune lecture des abonnements hors des fonctions `SECURITY DEFINER` de V45 |
+| `emploi` | `catalog` (territoires de France, lus par `CatalogueTerritoires`), `ingestion` (client de l'API Marché du travail, `ClientMarcheTravail`) ; aucune lecture des abonnements hors des fonctions `SECURITY DEFINER` de V51 |
 | `aigateway` | `audit` |
 | `workspace`, `ingestion`, `scm`, `audit` | aucun module |
 | `observabilite`, `horloge`, `execution`, `conservation`, `commun` (techniques, transverses) | aucun module métier ; tout module peut en dépendre ; `commun` ne dépend d'aucun module |
