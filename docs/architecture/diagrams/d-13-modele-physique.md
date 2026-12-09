@@ -1,6 +1,6 @@
 # D-13 — Modèle physique
 
-Modèle physique de la base PostgreSQL d'Argos tel que le produisent les migrations Flyway `V1__socle.sql` à `V28__recherche_bornee.sql`, puis `V30__files_enrichissement_et_correlation.sql`, `V31__index_purges_conservation.sql`, `V33__vues_publiees_lectures_etrangeres.sql`, `V34__index_avis_impactants.sql`, `V35__index_cles_etrangeres_purgees.sql`, `V36__correlation_abandonnee.sql`, `V37__texte_reduit_des_avis.sql`, `V40__lecture_invitations_reservee_aux_administrateurs.sql`, `V41__theme_source_web.sql`, `V42__statistiques_des_sujets.sql`, `V43__entites_suivies.sql` et `V44__entites_musique.sql` (V40 ne change que la politique `invitation_lecture` et la fonction `argos_compte_visible` ; V21, V27, V34 et V35 n'ajoutent ou ne retirent que des index, V31 des index et la vue `impact_version_citee_public`, V33 des vues publiées de lecture, V22 que des rôles, des droits, des politiques et la fonction `argos_hors_contexte_utilisateur`, V24 que des droits, une politique et la reprise qui efface les adresses non vérifiées de `compte.email`, V23 la vue `compte_nom_public`, V28 une fonction de recherche, V36 la colonne `abandonne_le` de `correlation_attente` et son index partiel, V37 la colonne `signal.summary_reduit` et un index partiel, V41 la colonne `source_web.theme`, son droit de colonne et sa politique de modification, V42 la table `sujet_statistique` et sa fonction de recalcul, V43 les cinq tables des entités suivies) ([`argos-server/src/main/resources/db/migration/`](/argos-server/src/main/resources/db/migration/)). Chaque entité porte ses clés et ses colonnes significatives ; la définition complète (types exacts, contraintes `CHECK`, index, fonctions, politiques RLS) reste celle des migrations. Le modèle métier conceptuel est D-05 (arc42 [§5.7](../arc42/05-vue-blocs.md)).
+Modèle physique de la base PostgreSQL d'Argos tel que le produisent les migrations Flyway `V1__socle.sql` à `V28__recherche_bornee.sql`, puis `V30__files_enrichissement_et_correlation.sql`, `V31__index_purges_conservation.sql`, `V33__vues_publiees_lectures_etrangeres.sql`, `V34__index_avis_impactants.sql`, `V35__index_cles_etrangeres_purgees.sql`, `V36__correlation_abandonnee.sql`, `V37__texte_reduit_des_avis.sql`, `V40__lecture_invitations_reservee_aux_administrateurs.sql`, `V41__theme_source_web.sql`, `V42__statistiques_des_sujets.sql`, `V43__entites_suivies.sql`, `V44__entites_musique.sql`, `V46__gravite_dans_signal_public.sql`, `V47__presentation_de_ma_veille.sql`, `V49__resumes_ia_des_elements_de_veille.sql` et `V50__contenu_de_ma_veille.sql` (V40 ne change que la politique `invitation_lecture` et la fonction `argos_compte_visible` ; V21, V27, V34 et V35 n'ajoutent ou ne retirent que des index, V31 des index et la vue `impact_version_citee_public`, V33 des vues publiées de lecture, V22 que des rôles, des droits, des politiques et la fonction `argos_hors_contexte_utilisateur`, V24 que des droits, une politique et la reprise qui efface les adresses non vérifiées de `compte.email`, V23 la vue `compte_nom_public`, V28 une fonction de recherche, V36 la colonne `abandonne_le` de `correlation_attente` et son index partiel, V37 la colonne `signal.summary_reduit` et un index partiel, V41 la colonne `source_web.theme`, son droit de colonne et sa politique de modification, V42 la table `sujet_statistique` et sa fonction de recalcul, V43 les cinq tables des entités suivies, V46 la colonne `gravite_rang` de la vue `signal_public`, V47 la colonne `presentation_veille`, V49 la table `ia_resume`, V50 la colonne `contenu_veille`) ([`argos-server/src/main/resources/db/migration/`](/argos-server/src/main/resources/db/migration/)). Chaque entité porte ses clés et ses colonnes significatives ; la définition complète (types exacts, contraintes `CHECK`, index, fonctions, politiques RLS) reste celle des migrations. Le modèle métier conceptuel est D-05 (arc42 [§5.7](../arc42/05-vue-blocs.md)).
 
 Conventions : `PK` clé primaire, `FK` clé étrangère, `UK` unicité ; un type suffixé `_arr` est un tableau PostgreSQL (`varchar(64)[]`, `integer[]`). Une ligne pointillée relie deux tables par une référence logique, sans clé étrangère. Les entités d'un autre bloc (`compte`, `espace`, `project`, `component`, `signal`) n'y sont répétées qu'avec leur clé.
 
@@ -51,6 +51,7 @@ erDiagram
         varchar mise_en_page
         varchar_arr profils_actifs
         varchar presentation_veille
+        varchar contenu_veille
     }
     workspace_vue {
         uuid id PK
@@ -317,7 +318,7 @@ erDiagram
 
 `signal.current_version_id` référence la version courante dans `signal_version` (contrainte `signal_current_version_fk`, différée).
 
-## D-13.3 — Alertes, journaux d'appels et passerelle IA (V8, V9, V12, V13, V20)
+## D-13.3 — Alertes, journaux d'appels et passerelle IA (V8, V9, V12, V13, V20, V49)
 
 ```mermaid
 erDiagram
@@ -373,6 +374,14 @@ erDiagram
         date jour PK
         varchar portee PK
         integer appels
+    }
+    ia_resume {
+        varchar nature PK
+        uuid element_id PK "sans clé étrangère"
+        integer version_prompt PK
+        text resume
+        varchar modele
+        timestamptz cree_le
     }
 
     compte ||--o{ alerte : "destinataire"
@@ -758,6 +767,6 @@ erDiagram
 
 ## Cloisonnement
 
-Les politiques RLS, appliquées sous le rôle `argos_app` (ADR-0016, migration V2), couvrent les tables : `compte`, `espace`, `appartenance`, `invitation` (V2) ; `project`, `inventory`, `component`, `inventory_import_failure` (V4) ; `project_impact` (V5), `project_impact_transition` (V20) ; `subscription`, `subscription_opt_out` (V6) ; `workspace_preference_utilisateur` (V7) ; `alerte`, `resume_element` (V8) ; `source_web`, `actualite`, `actualite_source`, `actualite_impact` (V10) ; `workspace_vue` (V11) ; `standard_technologie`, `standard_historique`, `standard_suggestion`, `radar_parametres`, `dette_version` (V12) ; `activite_compteur`, `activite_jalon`, `activite_collecte` (V14) ; `suivi_profil`, `suivi_rappels` (V15) ; `domaine_metier`, `expert_domaine`, `regle_dictionnaire`, `reg_parametres`, `fiche_reglementaire`, `fiche_domaine`, `fiche_historique` (V16) ; `project_repository`, `repository_inventory`, `component_occurrence` (V19).
+Les politiques RLS, appliquées sous le rôle `argos_app` (ADR-0016, migration V2), couvrent les tables : `compte`, `espace`, `appartenance`, `invitation` (V2) ; `project`, `inventory`, `component`, `inventory_import_failure` (V4) ; `project_impact` (V5), `project_impact_transition` (V20) ; `subscription`, `subscription_opt_out` (V6) ; `workspace_preference_utilisateur` (V7) ; `alerte`, `resume_element` (V8) ; `source_web`, `actualite`, `actualite_source`, `actualite_impact` (V10) ; `workspace_vue` (V11) ; `standard_technologie`, `standard_historique`, `standard_suggestion`, `radar_parametres`, `dette_version` (V12) ; `activite_compteur`, `activite_jalon`, `activite_collecte` (V14) ; `suivi_profil`, `suivi_rappels` (V15) ; `domaine_metier`, `expert_domaine`, `regle_dictionnaire`, `reg_parametres`, `fiche_reglementaire`, `fiche_domaine`, `fiche_historique` (V16) ; `project_repository`, `repository_inventory`, `component_occurrence` (V19) ; `ia_resume` (V49, lecture seule pour `argos_app`, alignée sur l'actualité visible ou l'avis public).
 
 Les tables de la collecte des avis (`source`, `sync_*`, `ingestion_failure`, `ops_event`, `signal*`, `enrichment`, `enrichissement_attente`, `correlation_attente`), du calendrier des produits (`cycle_vie*`), des statistiques des sujets (`sujet_statistique`), des entités suivies (`entite*`, sans aucun droit pour `argos_app`), des sources du profil artiste (`source_profil`, `opportunite`) et de la collecte réglementaire (`texte_officiel`, `reg_source`, `reg_collecte_jour`) sont communes à tous les espaces. `refus_acces`, `mcp_appel`, `ia_prompt`, `ia_appel` et `ia_quota_jour` sont des journaux et compteurs internes, écrits sous l'utilisateur de connexion, sur lesquels `argos_app` n'a aucun droit.

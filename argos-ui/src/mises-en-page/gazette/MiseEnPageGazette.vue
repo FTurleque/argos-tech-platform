@@ -13,6 +13,7 @@ import '@fontsource/im-fell-english/latin-400-italic.css'
 import { computed, useId } from 'vue'
 import MentionsObligatoires from '../../contenu/MentionsObligatoires.vue'
 import ASavoir from '../ASavoir.vue'
+import ResumeAbsent from '../ResumeAbsent.vue'
 import { variablesCss } from '../contraste'
 import type { CodeNature, ProprietesMiseEnPage } from '../modele'
 import { cleRubrique, dateLongue, niveauSuivant, nombreElements, sommaire } from '../presentation'
@@ -100,9 +101,10 @@ const BANDEAUX: Readonly<Record<CodeNature, string>> = {
               element.titre
             }}</Titre>
             <div class="texte">
-              <div v-if="element.resume || element.faits" class="recit">
-                <p v-if="element.resume" class="resume" data-champ="resume">{{ element.resume }}</p>
+              <div v-if="element.resume || element.faits || element.resumeAttendu" class="recit">
                 <ASavoir v-if="element.faits" :faits="element.faits" />
+                <p v-if="element.resume" class="resume" data-champ="resume">{{ element.resume }}</p>
+                <ResumeAbsent v-if="element.resumeAttendu" />
               </div>
               <div class="signalement">
                 <p class="signalement-titre" aria-hidden="true">Signalement</p>

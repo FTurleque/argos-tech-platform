@@ -19,10 +19,17 @@ export interface PreferencesEffectives {
   presentation?: PresentationVeille
   /** Présentation enregistrée, nulle si jamais choisie. */
   presentationChoisie?: PresentationVeille | null
+  /** Contenu des éléments à restituer : `FAITS` (défaut) ou `FAITS_ET_RESUME` (IAG-06) ; absent d'un serveur antérieur. */
+  contenu?: ContenuVeille
+  /** Contenu enregistré, nul si jamais choisi. */
+  contenuChoisi?: ContenuVeille | null
 }
 
 /** Présentation de « Ma veille » : par date ou par priorité (PRF-14). */
 export type PresentationVeille = 'DATE' | 'PRIORITE'
+
+/** Contenu des éléments de veille : les faits seuls, ou les faits et un résumé produit par l'IA (IAG-06). */
+export type ContenuVeille = 'FAITS' | 'FAITS_ET_RESUME'
 
 /** Rubrique d'un profil actif portée par un élément (schéma `RubriqueElementVeille`). */
 export interface RubriqueElementVeille {
@@ -84,7 +91,7 @@ export interface ElementVeilleProfils {
   motifs?: MotifVeille[]
   /** Détail d'une échéance de produit (type `ECHEANCE_PRODUIT`, PRF-15) ; absent pour les autres éléments. */
   echeance?: EcheanceProduitVeille | null
-  /** Mention « produit par l'IA » quand le résumé vient du modèle (ADR-0023) ; absente sinon. */
+  /** Mention « produit par l'IA » quand le résumé vient du modèle (ADR-0023, IAG-05, IAG-06) ; absente sinon. */
   mentionIa?: string | null
   /** Mention de la source, de sa licence et de la date de mise à jour des données, si la source l'exige. */
   mentionSource?: string | null
@@ -208,6 +215,11 @@ export interface ChoixPresentation {
   presentation: PresentationVeille
 }
 
+/** Choix du contenu des éléments de veille (schéma `ChoixContenu`). */
+export interface ChoixContenu {
+  contenu: ContenuVeille
+}
+
 /** Ensemble des profils actifs choisis (schéma `ChoixProfils`). */
 export interface ChoixProfils {
   profilsActifs: string[]
@@ -248,6 +260,18 @@ export function choisirMiseEnPage(miseEnPage: string): Promise<PreferencesEffect
 export function choisirPresentation(presentation: PresentationVeille): Promise<PreferencesEffectives> {
   const choix: ChoixPresentation = { presentation }
   return appelerApi<PreferencesEffectives>('/api/v1/preferences/presentation', {
+    methode: 'PUT',
+    corps: choix,
+  })
+}
+
+/**
+ * Enregistre le contenu des éléments de veille (IAG-06-S4) : le serveur le garde pour le compte et n'ajoute un résumé
+ * qu'avec `FAITS_ET_RESUME`, sur le web comme sur le desktop. Refus : 400 `CONTENU_INCONNU`.
+ */
+export function choisirContenu(contenu: ContenuVeille): Promise<PreferencesEffectives> {
+  const choix: ChoixContenu = { contenu }
+  return appelerApi<PreferencesEffectives>('/api/v1/preferences/contenu', {
     methode: 'PUT',
     corps: choix,
   })

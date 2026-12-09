@@ -101,6 +101,7 @@ Identifiants réservés : les numéros 17 et 18 du préfixe `ACC` et les numéro
 | DF-NOT-2 | organigramme | que fait le client quand une version plus récente est publiée ? | [notifications-poste](notifications-poste.md#df-not-2--nouvelle-version-disponible) |
 | DF-MCP-1 | organigramme | comment une question du développeur devient-elle une réponse sourcée ? | [serveur-mcp](serveur-mcp.md#df-mcp-1--une-question-posée-à-lassistant) |
 | DF-IAG-1 | organigramme | dans quels cas un élément reçoit-il un résumé produit par l'IA ? | [passerelle-ia](passerelle-ia.md#df-iag-1--un-résumé-est-il-produit-) |
+| DF-IAG-2 | organigramme | que voit l'utilisateur d'un élément de veille avec « faits et résumé », et quand le résumé est-il produit ? | [passerelle-ia](passerelle-ia.md#df-iag-2--un-résumé-délément-de-veille-paraît-il-sur-la-page-) |
 | DF-REG-1 | organigramme | quelles étapes un texte suit-il avant d'être diffusé ? | [veille-reglementaire](veille-reglementaire.md#df-reg-1--parcours-dun-texte-officiel) |
 | DF-REG-2 | séquence | dans quel ordre les contrôles et l'appel à la forge s'enchaînent-ils pour une demande d'évolution ? | [veille-reglementaire](veille-reglementaire.md#df-reg-2--association-dune-demande-dévolution) |
 | DF-RAD-1 | organigramme | que signifie chaque statut d'une technologie ? | [radar-standards](radar-standards.md#df-rad-1--statuts-du-référentiel) |

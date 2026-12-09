@@ -3,6 +3,7 @@
 # Fichier d'exclusion de Surefire du profil Maven « sans-docker » (AUD-TST-03) ; tenu à jour par
 # io.argos.architecture.ListeTestsDockerTest, qui échoue en affichant les entrées attendues.
 io/argos/aigateway/PasserelleIaTest.java
+io/argos/aigateway/ProductionResumesTest.java
 io/argos/alerting/AdresseVerifieeTest.java
 io/argos/alerting/AlertesImpactsTraitesTest.java
 io/argos/alerting/AlertesTest.java
@@ -48,6 +49,7 @@ io/argos/api/comptes/RoyaumeLivreTest.java
 io/argos/api/comptes/VueNomCompteTest.java
 io/argos/api/inventaire/AdministrationProjetsTest.java
 io/argos/api/inventaire/ImportManuelTest.java
+io/argos/api/preference/PreferencesContenuTest.java
 io/argos/api/preference/PreferencesPresentationTest.java
 io/argos/api/preference/PreferencesResourceTest.java
 io/argos/api/recherche/LimiteDebitRechercheVeilleTest.java
@@ -58,6 +60,7 @@ io/argos/api/security/EnTetesSecuriteTest.java
 io/argos/api/veille/ActualitesFaitsTest.java
 io/argos/api/veille/ActualitesParThemeTest.java
 io/argos/api/veille/ActualitesThemesTest.java
+io/argos/api/veille/ResumesVeilleTest.java
 io/argos/api/veille/ThemeSourceWebTest.java
 io/argos/api/veille/VeilleAbonnementsPersonnelsTest.java
 io/argos/api/veille/VeilleFaitsTest.java
@@ -96,6 +99,8 @@ io/argos/chain/MigrationV41Test.java
 io/argos/chain/MigrationV44Test.java
 io/argos/chain/MigrationV46Test.java
 io/argos/chain/MigrationV47Test.java
+io/argos/chain/MigrationV49Test.java
+io/argos/chain/MigrationV50Test.java
 io/argos/chain/ParcoursArtisteTest.java
 io/argos/chain/ParcoursIaTest.java
 io/argos/chain/ParcoursRadarTest.java

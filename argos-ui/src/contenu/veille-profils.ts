@@ -219,11 +219,12 @@ const MESSAGES_NON_AUTHENTIFIE = {
   profils: 'Connectez-vous pour choisir vos profils.',
   choix: 'Connectez-vous pour choisir vos profils.',
   presentation: 'Connectez-vous pour choisir la présentation de votre veille.',
+  contenu: 'Connectez-vous pour choisir le contenu de votre veille.',
 } as const
 
-/** Message affiché pour un échec d'appel de la veille, des profils ou de la présentation. */
+/** Message affiché pour un échec d'appel de la veille, des profils, de la présentation ou du contenu. */
 export function messageErreurVeille(
-  operation: 'veille' | 'profils' | 'choix' | 'presentation',
+  operation: 'veille' | 'profils' | 'choix' | 'presentation' | 'contenu',
   status: number | undefined,
   message: string,
 ): string {

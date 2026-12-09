@@ -13,6 +13,7 @@ import '@fontsource/literata/latin-700.css'
 import { computed, useId } from 'vue'
 import MentionsObligatoires from '../../contenu/MentionsObligatoires.vue'
 import ASavoir from '../ASavoir.vue'
+import ResumeAbsent from '../ResumeAbsent.vue'
 import { variablesCss } from '../contraste'
 import type { CodeNature, ProprietesMiseEnPage } from '../modele'
 import { cleRubrique, dateLongue, niveauSuivant, nombreElements, sommaire } from '../presentation'
@@ -97,8 +98,9 @@ const TEINTES = ['carte', 'menthe', 'jaune', 'rose', 'lavande'] as const
             <Titre :id="`${id}-e${index}`" :niveau="niveauElement" class="article-titre" data-champ="titre">{{
               element.titre
             }}</Titre>
-            <p v-if="element.resume" class="resume" data-champ="resume">{{ element.resume }}</p>
             <ASavoir v-if="element.faits" :faits="element.faits" />
+            <p v-if="element.resume" class="resume" data-champ="resume">{{ element.resume }}</p>
+            <ResumeAbsent v-if="element.resumeAttendu" />
             <div class="projets">
               <span class="libelle">Qui est concerné ?</span>
               <ul v-if="element.projets.length" role="list" class="etiquettes">

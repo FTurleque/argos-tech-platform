@@ -102,6 +102,11 @@ export interface ElementAffiche {
   /** Titre venu de la source : donnée externe, toujours rendue comme texte. */
   readonly titre: string
   readonly resume: string | null
+  /**
+   * Vrai quand l'utilisateur a choisi « faits et résumé » (IAG-06) et que le résumé de cet élément n'est pas produit :
+   * la mise en page l'annonce sous les faits, qui restent affichés. Absent ou faux sinon.
+   */
+  readonly resumeAttendu?: boolean
   /** Faits de la source, ou null s'il n'y en a aucun. */
   readonly faits: FaitsElement | null
   readonly type: Libelle<CodeNature>

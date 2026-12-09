@@ -25,6 +25,7 @@ import io.argos.testsupport.JeuImpacts.Rangs;
 import io.argos.testsupport.ReglementaireFixtures;
 import io.argos.testsupport.ReglementaireFixtures.Serie;
 import io.argos.testsupport.TestDb;
+import io.argos.workspace.preference.ContenuVeille;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
 
@@ -74,9 +75,9 @@ class VeilleRequetesConstantesTest {
         Caller appelant = new Caller(Api.compte(utilisateur), Set.of(espace), Set.of(espace), false, Set.of());
         List<ManifesteProfil> actifs = catalogue.publies().stream()
                 .filter(manifeste -> PROFILS.contains(manifeste.identifiant())).toList();
-        composition.page(actifs, appelant, Pagination.PREMIERE, OrdreVeille.DATE);
+        composition.page(actifs, appelant, Pagination.PREMIERE, OrdreVeille.DATE, ContenuVeille.FAITS);
         try (CompteurInstructions compteur = CompteurInstructions.demarrer()) {
-            int elements = composition.page(actifs, appelant, Pagination.PREMIERE, OrdreVeille.DATE).page().items().size();
+            int elements = composition.page(actifs, appelant, Pagination.PREMIERE, OrdreVeille.DATE, ContenuVeille.FAITS).page().items().size();
             assertTrue(elements > 0, "la page n'est pas vide");
             return compteur.nombre();
         }

@@ -59,7 +59,7 @@ class ProprieteTablesTest {
                     "project_impact_transition", "impact_version_citee_public", "impact_etat_public")),
             Map.entry("alerting", Set.of("alerte", "radar_parametres", "resume_element")),
             Map.entry("projectintel", Set.of("activite_collecte", "activite_compteur", "activite_jalon")),
-            Map.entry("aigateway", Set.of("ia_prompt", "ia_quota_jour")),
+            Map.entry("aigateway", Set.of("ia_prompt", "ia_quota_jour", "ia_resume")),
             Map.entry("audit", Set.of("ia_appel", "mcp_appel", "refus_acces")),
             Map.entry("ingestion", Set.of("cache_musicbrainz", "ingestion_failure", "ops_event", "source", "sync_attempt",
                     "sync_cursor", "sync_run")));

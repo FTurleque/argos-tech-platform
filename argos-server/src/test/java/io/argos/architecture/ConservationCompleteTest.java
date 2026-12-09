@@ -33,6 +33,7 @@ class ConservationCompleteTest {
             Map.entry("mcp_appel", "appels-mcp"),
             Map.entry("ia_appel", "appels-ia"),
             Map.entry("ia_quota_jour", "quotas-ia"),
+            Map.entry("ia_resume", "resumes-ia"),
             Map.entry("sync_run", "synchronisations"),
             Map.entry("sync_attempt", "synchronisations"),
             Map.entry("ingestion_failure", "avis-mis-a-l-ecart"),

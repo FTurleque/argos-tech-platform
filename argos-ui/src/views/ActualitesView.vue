@@ -10,6 +10,7 @@ import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { lireActualites, TAILLE_PAGE_ACTUALITES, THEME_CINEMA, THEME_MUSIQUE, type PageActualites } from '../api/actualites'
 import { ApiError } from '../api/client'
+import { lirePreferences } from '../api/veille'
 import PaginationListe from '../contenu/PaginationListe.vue'
 import { nombrePages } from '../api/pagination'
 import { rafraichirThemesActualites } from '../contenu/menu-actualites'
@@ -26,6 +27,8 @@ const lue = ref<PageActualites | null>(null)
 const chargement = ref(false)
 const erreur = ref('')
 const pageDemandee = ref(0)
+/** Vrai avec le contenu « faits et résumé » (IAG-06) : les actualités sans résumé l'annoncent. */
+const resumeAttendu = ref(false)
 const titre = ref<HTMLHeadingElement | null>(null)
 let lectureCourante: AbortController | null = null
 
@@ -112,7 +115,16 @@ watch(
   },
   { immediate: true },
 )
-onUnmounted(() => lectureCourante?.abort())
+// Le contenu choisi ne sert qu'à annoncer un résumé absent : sa lecture échouée laisse les faits seuls (IAG-06-S4).
+const lectureContenu = new AbortController()
+lirePreferences(lectureContenu.signal).then(
+  (preferences) => (resumeAttendu.value = preferences.contenu === 'FAITS_ET_RESUME'),
+  () => (resumeAttendu.value = false),
+)
+onUnmounted(() => {
+  lectureCourante?.abort()
+  lectureContenu.abort()
+})
 
 /** Éléments de la page lue qui appartiennent à une section du thème d'entités. */
 function dansSection(code: string): PageActualites['items'] {
@@ -145,7 +157,7 @@ function dansSection(code: string): PageActualites['items'] {
     <section v-for="section in themeEntites.sections" :key="section.code" class="card" :data-section="section.code" :aria-labelledby="`titre-${section.code}`">
       <h2 :id="`titre-${section.code}`">{{ section.titre }}</h2>
       <ul v-if="dansSection(section.code).length > 0" class="liste-actualites" :aria-label="section.titre">
-        <ElementActualite v-for="actualite in dansSection(section.code)" :key="actualite.id" :actualite="actualite" niveau-titre="h3" />
+        <ElementActualite v-for="actualite in dansSection(section.code)" :key="actualite.id" :actualite="actualite" niveau-titre="h3" :resume-attendu="resumeAttendu" />
       </ul>
       <p v-else class="vide" data-champ="section-vide">
         Aucun élément pour l’instant. {{ themeEntites.invitation }}
@@ -154,7 +166,7 @@ function dansSection(code: string): PageActualites['items'] {
     </section>
   </template>
   <ul v-else-if="lue && lue.items.length > 0" class="liste-actualites" aria-label="Actualités">
-    <ElementActualite v-for="actualite in lue.items" :key="actualite.id" :actualite="actualite" niveau-titre="h2" />
+    <ElementActualite v-for="actualite in lue.items" :key="actualite.id" :actualite="actualite" niveau-titre="h2" :resume-attendu="resumeAttendu" />
   </ul>
   <PaginationListe
     v-if="lue"

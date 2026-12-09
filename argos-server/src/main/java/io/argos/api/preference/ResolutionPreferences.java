@@ -9,6 +9,7 @@ import jakarta.inject.Inject;
 
 import io.argos.catalog.miseenpage.CatalogueMisesEnPage;
 import io.argos.catalog.profil.CatalogueProfils;
+import io.argos.workspace.preference.ContenuVeille;
 import io.argos.workspace.preference.PreferencesUtilisateur;
 import io.argos.workspace.preference.PresentationVeille;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
@@ -52,6 +53,7 @@ public class ResolutionPreferences {
                 : null;
 
         Optional<PresentationVeille> presentation = enregistrees.presentation().flatMap(PresentationVeille::reconnue);
+        Optional<ContenuVeille> contenu = enregistrees.contenu().flatMap(ContenuVeille::reconnu);
         List<String> publies = new ArrayList<>();
         List<String> ignores = new ArrayList<>();
         for (String profil : enregistrees.profilsActifs()) {
@@ -60,6 +62,7 @@ public class ResolutionPreferences {
         boolean parDefaut = publies.isEmpty();
         return new PreferencesEffectives(appliquee, choisie, indisponible, message,
                 parDefaut ? profilsParDefaut : List.copyOf(publies), parDefaut, List.copyOf(ignores),
-                presentation.orElse(PresentationVeille.PAR_DEFAUT).name(), presentation.map(Enum::name).orElse(null));
+                presentation.orElse(PresentationVeille.PAR_DEFAUT).name(), presentation.map(Enum::name).orElse(null),
+                contenu.orElse(ContenuVeille.PAR_DEFAUT).name(), contenu.map(Enum::name).orElse(null));
     }
 }
