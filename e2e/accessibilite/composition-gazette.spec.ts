@@ -12,7 +12,9 @@ import { expect, test } from '../support/fixtures'
 import { MISE_EN_PAGE } from '../support/mesures'
 
 /** Largeurs de la recette : téléphone étroit, tablette, portable, grand écran. */
-const LARGEURS = [320, 768, 1280, 1920] as const
+/** Largeur d'un téléphone étroit, celle de la règle de redistribution (RGAA 10.11). */
+const LARGEUR_ETROITE = 320
+const LARGEURS = [LARGEUR_ETROITE, 768, 1280, 1920] as const
 /** Hauteur de la fenêtre : 256 px à 320 px de large, dimensions de la règle de redistribution (RGAA 10.11). */
 const HAUTEUR = 1000
 const HAUTEUR_ETROITE = 256
@@ -38,7 +40,7 @@ interface Boite {
 }
 
 async function ouvrirGazette(page: Page, largeur: number, variante = '&jeu=double'): Promise<void> {
-  await page.setViewportSize({ width: largeur, height: largeur === 320 ? HAUTEUR_ETROITE : HAUTEUR })
+  await page.setViewportSize({ width: largeur, height: largeur === LARGEUR_ETROITE ? HAUTEUR_ETROITE : HAUTEUR })
   await page.goto(`/banc/index.html?mise-en-page=gazette${variante}`)
   await expect(page.locator(GAZETTE)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
@@ -172,7 +174,7 @@ for (const largeur of LARGEURS) {
       })
     }
 
-    if (largeur === 320) {
+    if (largeur === LARGEUR_ETROITE) {
       test('AFF-07-S2 : à 320 px, les éléments s’empilent sur une seule colonne', async ({ page }) => {
         await ouvrirGazette(page, largeur)
         const boites = await boitesDesColonnes(page)
