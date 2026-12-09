@@ -101,6 +101,9 @@ public class ReferentielMetiers {
         }
         List<String> motifs = Arrays.stream(TexteComparable.normaliser(cherche).split("\\s+")).filter(mot -> !mot.isEmpty())
                 .map(mot -> "%" + mot.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%").toList();
+        if (motifs.isEmpty()) {
+            throw new IllegalArgumentException("texte cherché : au moins une lettre ou un chiffre");
+        }
         Jdbc.Tableau tableau = new Jdbc.Tableau(TEXTE_TYPE, motifs);
         long total = jdbc.unique(TROUVES + "SELECT count(*) FROM trouves", Jdbc.parametres(tableau, tableau, tableau),
                 ligne -> ligne.getLong(1)).orElse(0L);

@@ -96,7 +96,7 @@ public class BarometresResource {
             @Parameter(description = "Texte cherché dans l'intitulé et les appellations, de 2 à 100 caractères")
             @QueryParam("q") String texte) {
         // La limite de débit compte la requête avant la validation de ses paramètres : une requête invalide la consomme.
-        Caller caller = appelant();
+        appelant();
         return suivi.chercherMetiers(texte, demande.pagination());
     }
 

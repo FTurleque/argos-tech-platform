@@ -155,6 +155,18 @@ class ActualitesEmploiTest {
                 .body("items[0].marche.indicateurs[0].indicateur", equalTo("DEMANDEURS_INSCRITS"));
     }
 
+    /** La date de l'élément est celle de la dernière publication de France Travail, non la fin de la période. */
+    @Test
+    void lElementPorteLaDateDePublicationDeFranceTravail() {
+        suivre("lina", "DEP-69");
+        baseDeTest.exec("INSERT INTO emploi_publication (id, code_rome, territoire, indicateur, periode_debut, periode_fin,"
+                + " valeur_texte, publie_le, collecte_le) VALUES (?, 'M1805', 'DEP-69', 'DIFFICULTES_RECRUTEMENT',"
+                + " DATE '2026-07-01', DATE '2026-09-30', 'très fortes', DATE '2026-10-20', now())", UUID.randomUUID());
+
+        Api.enTantQue("lina").queryParam("theme", THEME_EMPLOI).when().get(ACTUALITES).then().statusCode(200)
+                .body("items[0].publieLe", equalTo("2026-10-20T00:00:00Z"));
+    }
+
     /** Un baromètre sans publication dit « aucune donnée publiée pour ce territoire » et n'affiche aucun zéro. */
     @Test
     void unBarometreSansPublicationNAfficheAucunZero() {

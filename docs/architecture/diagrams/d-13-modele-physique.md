@@ -1,6 +1,6 @@
 # D-13 — Modèle physique
 
-Modèle physique de la base PostgreSQL d'Argos tel que le produisent les migrations Flyway `V1__socle.sql` à `V28__recherche_bornee.sql`, puis `V30__files_enrichissement_et_correlation.sql`, `V31__index_purges_conservation.sql`, `V33__vues_publiees_lectures_etrangeres.sql`, `V34__index_avis_impactants.sql`, `V35__index_cles_etrangeres_purgees.sql`, `V36__correlation_abandonnee.sql`, `V37__texte_reduit_des_avis.sql`, `V40__lecture_invitations_reservee_aux_administrateurs.sql`, `V41__theme_source_web.sql`, `V42__statistiques_des_sujets.sql`, `V43__entites_suivies.sql` et `V44__entites_musique.sql` (V40 ne change que la politique `invitation_lecture` et la fonction `argos_compte_visible` ; V21, V27, V34 et V35 n'ajoutent ou ne retirent que des index, V31 des index et la vue `impact_version_citee_public`, V33 des vues publiées de lecture, V22 que des rôles, des droits, des politiques et la fonction `argos_hors_contexte_utilisateur`, V24 que des droits, une politique et la reprise qui efface les adresses non vérifiées de `compte.email`, V23 la vue `compte_nom_public`, V28 une fonction de recherche, V36 la colonne `abandonne_le` de `correlation_attente` et son index partiel, V37 la colonne `signal.summary_reduit` et un index partiel, V41 la colonne `source_web.theme`, son droit de colonne et sa politique de modification, V42 la table `sujet_statistique` et sa fonction de recalcul, V43 les cinq tables des entités suivies) ([`argos-server/src/main/resources/db/migration/`](/argos-server/src/main/resources/db/migration/)). Chaque entité porte ses clés et ses colonnes significatives ; la définition complète (types exacts, contraintes `CHECK`, index, fonctions, politiques RLS) reste celle des migrations. Le modèle métier conceptuel est D-05 (arc42 [§5.7](../arc42/05-vue-blocs.md)).
+Modèle physique de la base PostgreSQL d'Argos tel que le produisent les migrations Flyway `V1__socle.sql` à `V28__recherche_bornee.sql`, puis `V30__files_enrichissement_et_correlation.sql`, `V31__index_purges_conservation.sql`, `V33__vues_publiees_lectures_etrangeres.sql`, `V34__index_avis_impactants.sql`, `V35__index_cles_etrangeres_purgees.sql`, `V36__correlation_abandonnee.sql`, `V37__texte_reduit_des_avis.sql`, `V40__lecture_invitations_reservee_aux_administrateurs.sql`, `V41__theme_source_web.sql`, `V42__statistiques_des_sujets.sql`, `V43__entites_suivies.sql`, `V44__entites_musique.sql` et `V45__barometres_emploi.sql` (V40 ne change que la politique `invitation_lecture` et la fonction `argos_compte_visible` ; V21, V27, V34 et V35 n'ajoutent ou ne retirent que des index, V31 des index et la vue `impact_version_citee_public`, V33 des vues publiées de lecture, V22 que des rôles, des droits, des politiques et la fonction `argos_hors_contexte_utilisateur`, V24 que des droits, une politique et la reprise qui efface les adresses non vérifiées de `compte.email`, V23 la vue `compte_nom_public`, V28 une fonction de recherche, V36 la colonne `abandonne_le` de `correlation_attente` et son index partiel, V37 la colonne `signal.summary_reduit` et un index partiel, V41 la colonne `source_web.theme`, son droit de colonne et sa politique de modification, V42 la table `sujet_statistique` et sa fonction de recalcul, V43 les cinq tables des entités suivies, V45 les trois tables des baromètres de l'emploi) ([`argos-server/src/main/resources/db/migration/`](/argos-server/src/main/resources/db/migration/)). Chaque entité porte ses clés et ses colonnes significatives ; la définition complète (types exacts, contraintes `CHECK`, index, fonctions, politiques RLS) reste celle des migrations. Le modèle métier conceptuel est D-05 (arc42 [§5.7](../arc42/05-vue-blocs.md)).
 
 Conventions : `PK` clé primaire, `FK` clé étrangère, `UK` unicité ; un type suffixé `_arr` est un tableau PostgreSQL (`varchar(64)[]`, `integer[]`). Une ligne pointillée relie deux tables par une référence logique, sans clé étrangère. Les entités d'un autre bloc (`compte`, `espace`, `project`, `component`, `signal`) n'y sont répétées qu'avec leur clé.
 
@@ -754,6 +754,42 @@ erDiagram
 ```
 
 `entite` porte la copie locale minimale d'une entité suivie, identifiée par `<source>:<identifiant>` (INV-1) ; la source et le type sont des codes que Java valide, sans liste fermée en base. `entite_evenement` est unique par entité, type d'événement, référence, rôle, pays et type de sortie (INV-2, INV-5, INV-6) : un report modifie la ligne et ajoute une ligne d'historique. La table porte aussi (V44) les parutions de la musique (`PARUTION`, `EDITION`, `PARTICIPATION`) à côté des sorties du cinéma (`SORTIE`, référence vide) ; `restitue` est faux pour ce que la première collecte d'une entité enregistre, et `precision_date` dit si la date de MusicBrainz était complète. `cache_musicbrainz` garde la réponse de MusicBrainz par identifiant et par ressource, remplacée à chaque lecture et purgée à 30 jours (ENT-17) ; elle ne porte aucun lien avec les autres tables et appartient à `ingestion`. `entite_lien` relie une collection, une société ou une personne à ses œuvres observées chez TMDB (index `entite_lien_enfant` pour le sens inverse), une ligne par fonction (ENT-07) ; `entite_disponibilite` garde chaque offre de visionnage par pays, fournisseur et offre avec sa première observation `repere_le` (ENT-06) ; `entite_video` garde les liens externes de bandes-annonces, que la base limite à YouTube et Vimeo. `media_article` garde l'article d'un média collecté par son flux (ENT-08) : unique par média et clé, extrait borné à 300 caractères, lien http(s), nom du média qui le rapporte. `entite_article.element_id` désigne l'article collecté (`media_article.id`), sans clé étrangère : l'article peut être purgé avant son rattachement. `entite.suivie_le` date le dernier passage d'un abonnement, actif ou suspendu (fonction `argos_marquer_entites_suivies`) ; la règle `entites-non-suivies` supprime la copie d'une entité sans abonnement depuis 90 jours. `entite_signalement` copie le média et le titre de l'article signalé : la liste des titres signalés d'un média survit à la purge de l'article (`articles-medias`, 90 jours). Quatre fonctions SECURITY DEFINER lisent les abonnements sans rendre aucun compte : `argos_entites_a_collecter`, `argos_suiveurs_entites` (seuil de 5 comptes distincts, univers et médias seulement), `argos_marquer_entites_suivies` et `argos_entites_non_suivies`, exécutables par le seul rôle technique. L'index `media_article_media_collecte` sert la lecture des articles d'un média. Les neuf tables d'entités ne portent ni espace ni compte : elles sont hors RLS, et `argos_app` n'a aucun droit sur elles ; le module `entites` les lit et les écrit sous le rôle technique.
+
+## D-13.8 — Baromètres du marché du travail (V45)
+
+```mermaid
+erDiagram
+    rome_metier ||--o{ rome_appellation : "code_rome"
+    rome_metier {
+        text code_rome PK "une lettre et quatre chiffres"
+        text intitule
+        text intitule_recherche "sans accent ni majuscule"
+        text version "version du fichier importé"
+    }
+    rome_appellation {
+        bigint id PK
+        text code_rome FK
+        text appellation
+        text appellation_recherche
+        text version
+    }
+    emploi_publication {
+        uuid id PK
+        text code_rome "unique avec territoire, indicateur et période"
+        text territoire "FR, REG-code ou DEP-code"
+        text indicateur "sept indicateurs publiés"
+        date periode_debut
+        date periode_fin
+        numeric valeur_nombre "ou valeur_texte"
+        text valeur_texte
+        text unite "salaire seulement"
+        date publie_le
+        timestamptz corrige_le
+        timestamptz collecte_le "dernière lecture, conservation"
+    }
+```
+
+`rome_metier` et `rome_appellation` portent la copie versionnée du ROME, remplacée en une transaction à chaque import (EMP-02). `emploi_publication` garde un indicateur publié par France Travail pour un couple métier-territoire et une période : une nouvelle période ajoute une ligne, une correction de la source remplace la valeur de la même période et date `corrige_le` (INV-8, EMP-04) ; `collecte_le` est l'instant de la dernière lecture et sert la conservation de deux ans (G-Q73). Aucune clé étrangère ne relie une publication au référentiel, pour qu'un métier retiré du ROME garde ses publications. Deux fonctions SECURITY DEFINER lisent les abonnements sans rendre aucun compte : `argos_barometres_a_collecter` (couples désignés par un abonnement personnel actif) et `argos_suiveurs_barometres` (seuil de 5 comptes distincts, EMP-07), exécutables par le seul rôle technique. Les trois tables ne portent ni espace ni compte : elles sont hors RLS, `argos_app` n'a aucun droit sur elles et le module `emploi` les lit et les écrit sous le rôle technique.
 
 ## Cloisonnement
 

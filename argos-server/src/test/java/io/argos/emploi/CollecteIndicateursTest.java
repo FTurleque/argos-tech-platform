@@ -13,6 +13,7 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -141,6 +142,11 @@ class CollecteIndicateursTest {
         return baseDeTest.count("SELECT count(*) FROM emploi_publication");
     }
 
+    private long publicationsDuCouple(String metier, String territoire) {
+        return baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE code_rome = '" + metier + "' AND territoire = '"
+                + territoire + "'");
+    }
+
     private int appels(String ressource, String metier, String territoire) {
         return serveur.received("/api/m/" + ressource + "/" + metier + "/" + territoire).size();
     }
@@ -186,9 +192,12 @@ class CollecteIndicateursTest {
                 + METIER + "' AND territoire = '" + TERRITOIRE + "'"));
     }
 
-    /** INV-8 : un passage rejoué n'écrit rien et ne marque aucune correction. */
+    /**
+     * INV-8 : un passage rejoué ne change aucune valeur et ne marque aucune correction ; il date la lecture, ce qui prolonge la
+     * conservation d'une publication que l'API publie encore.
+     */
     @Test
-    void unPassageRejoueNEcritRien() {
+    void unPassageRejoueNeChangeAucuneValeurEtDateLaLecture() {
         suivre("ines", BAROMETRE);
         programmerTout(METIER, TERRITOIRE);
         collecte.collecter();
@@ -201,7 +210,8 @@ class CollecteIndicateursTest {
         assertEquals(0, second.corrigees());
         assertEquals(PUBLICATIONS_PAR_COUPLE, publications());
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE corrige_le IS NOT NULL"));
-        assertEquals(0, baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE collecte_le = '" + collecteLe + "'"));
+        assertEquals(PUBLICATIONS_PAR_COUPLE, baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE collecte_le = '"
+                + collecteLe + "'"));
     }
 
     /** EMP-04-S2 : le 4e trimestre s'ajoute sans effacer ni modifier le 2e et le 3e. */
@@ -286,7 +296,7 @@ class CollecteIndicateursTest {
         assertEquals(2 * PUBLICATIONS_PAR_COUPLE - 2, publications());
     }
 
-    /** Un refus d'accès arrête le passage sans rien perdre : les publications connues restent, le reste attend le suivant. */
+    /** Un refus d'accès arrête le passage sans rien perdre : les publications connues restent, le reste attend le suivant. Le couple jamais lu passe d'abord. */
     @Test
     void unRefusDAccesArreteLePassageEtGardeLesPublications() {
         suivre("ines", BAROMETRE);
@@ -294,13 +304,13 @@ class CollecteIndicateursTest {
         collecte.collecter();
         suivre("jules", AUTRE_BAROMETRE);
         programmerTout("M1810", "FR");
-        serveur.programmer("/api/m/demandeurs/" + METIER + "/" + TERRITOIRE, Stub.status(403));
+        serveur.programmer("/api/m/demandeurs/M1810/FR", Stub.status(403));
 
         CollecteIndicateurs.Rapport rapport = collecte.collecter();
 
         assertEquals("REFUSEE", rapport.interruption());
         assertEquals(PUBLICATIONS_PAR_COUPLE, publications());
-        assertEquals(0, appels("demandeurs", "M1810", "FR"));
+        assertEquals(1, appels("demandeurs", METIER, TERRITOIRE));
     }
 
     /** Sans configuration de la source, aucune requête ne part et le passage le dit. */
@@ -351,19 +361,41 @@ class CollecteIndicateursTest {
         assertNull(rapport.interruption());
     }
 
-    /** Le nombre de couples collectés par passage est borné : les suivants attendent le passage suivant. */
+    /** Le nombre de couples collectés par passage est borné ; le passage suivant prend les couples lus le moins récemment. */
     @Test
-    void lePassageEstBorneParLeNombreDeCouples() {
+    void lePassageEstBorneEtLesCouplesTournent() {
         suivre("ines", BAROMETRE);
         suivre("jules", AUTRE_BAROMETRE);
         programmerTout(METIER, TERRITOIRE);
         programmerTout("M1810", "FR");
         substitutions.add(Substitution.remplacer(collecte, "couplesMax", 1));
 
+        CollecteIndicateurs.Rapport premier = collecte.collecter();
+        assertEquals(1, premier.couples());
+        assertEquals(PUBLICATIONS_PAR_COUPLE, publications());
+        assertEquals(PUBLICATIONS_PAR_COUPLE, publicationsDuCouple(METIER, TERRITOIRE));
+
+        horloge.regler(DEPART.plus(7, ChronoUnit.DAYS));
+        collecte.collecter();
+        assertEquals(PUBLICATIONS_PAR_COUPLE, publicationsDuCouple("M1810", "FR"));
+
+        horloge.regler(DEPART.plus(14, ChronoUnit.DAYS));
+        collecte.collecter();
+        assertEquals(2, appels("demandeurs", METIER, TERRITOIRE));
+        assertEquals(1, appels("demandeurs", "M1810", "FR"));
+    }
+
+    /** Une réponse non vide dont aucune ligne n'est lisible est un échec, pas une absence de publication. */
+    @Test
+    void uneReponseEntierementIllisibleEstUnEchec() {
+        suivre("ines", BAROMETRE);
+        programmerTout(METIER, TERRITOIRE);
+        programmer("demandeurs", METIER, TERRITOIRE, "{\"periodes\":[{\"debut\":\"hier\"},{\"fin\":\"demain\"}]}");
+
         CollecteIndicateurs.Rapport rapport = collecte.collecter();
 
-        assertEquals(1, rapport.couples());
-        assertEquals(PUBLICATIONS_PAR_COUPLE, publications());
+        assertEquals(1, rapport.echecs());
+        assertEquals(3, rapport.ecartees(), "deux lignes illisibles et la ligne de salaire d'une unité inconnue");
     }
 
     /**

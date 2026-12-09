@@ -13,7 +13,7 @@ public record SubscriptionRequest(String scope, UUID espaceProprietaireId, UUID 
         String channel, String frequency, Boolean mandatory) {
 
     /**
-     * Critère de veille. Types : TECHNOLOGY, PACKAGE, VENDOR, THEME, DOMAIN, SOURCE, PROJECT, SEVERITY, SUJET, ENTITE.
+     * Critère de veille. Types : TECHNOLOGY, PACKAGE, VENDOR, THEME, DOMAIN, SOURCE, PROJECT, SEVERITY, SUJET, ENTITE, BAROMETRE.
      * Un critère désigne ce qui intéresse l'utilisateur, jamais ce qu'il a le droit de voir (ABO-05).
      *
      * @param options choix de suivi d'un filtre {@code ENTITE} (ABO-11) ; absent pour tout autre type

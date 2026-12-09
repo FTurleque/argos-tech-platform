@@ -60,7 +60,6 @@ io/argos/api/recherche/RechercheVeilleTest.java
 io/argos/api/security/EnTetesSecuriteTest.java
 io/argos/api/veille/ActualitesFaitsTest.java
 io/argos/api/veille/ActualitesEmploiTest.java
-io/argos/api/veille/ActualitesEmploiTest.java
 io/argos/api/veille/ActualitesParThemeTest.java
 io/argos/api/veille/ActualitesThemesTest.java
 io/argos/api/veille/ThemeSourceWebTest.java
@@ -124,7 +123,6 @@ io/argos/conservation/ConservationTest.java
 io/argos/conservation/PlansDesPurgesTest.java
 io/argos/emploi/CollecteIndicateursTest.java
 io/argos/emploi/ImportReferentielMetiersTest.java
-io/argos/emploi/IndicateursMarcheTest.java
 io/argos/emploi/IndicateursMarcheTest.java
 io/argos/emploi/ReferentielMetiersTest.java
 io/argos/emploi/SchemaEmploiTest.java

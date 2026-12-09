@@ -110,6 +110,12 @@ class ReferentielMetiersTest {
                 () -> referentiel.chercher("x".repeat(ReferentielMetiers.TEXTE_MAX + 1), Pagination.PREMIERE));
     }
 
+    /** Un texte fait de signes combinants seuls se normalise en rien : il est refusé, il ne retient pas tout le référentiel. */
+    @Test
+    void unTexteSansLettreApresNormalisationEstRefuse() {
+        assertThrows(IllegalArgumentException.class, () -> referentiel.chercher("́́", Pagination.PREMIERE));
+    }
+
     @Test
     void unMetierConnuLeResteSeulementDansLeReferentiel() {
         assertTrue(referentiel.connu("M1805"));

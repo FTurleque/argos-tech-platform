@@ -14,7 +14,8 @@
 -- sans effacer les précédentes ; une correction de la source remplace la valeur de la même période et date la correction
 -- (corrige_le). La valeur est un nombre (valeur_nombre) ou un niveau publié en toutes lettres (valeur_texte) ; l'unité n'est
 -- renseignée que pour un salaire (EMP-06). publie_le est la date de publication donnée par la source, vide si elle n'en donne
--- pas ; collecte_le est l'instant de la première collecte et sert la conservation. Aucune ligne ne désigne un compte : seuls
+-- pas ; collecte_le est l'instant de la dernière lecture de la publication par la collecte (une publication inchangée est datée
+-- de nouveau) et sert la conservation. Aucune ligne ne désigne un compte : seuls
 -- les abonnements, sous RLS, disent qui suit quoi.
 --
 -- Les tables ne portent ni espace ni compte : elles sont hors RLS (CouvertureRlsTest) et sans aucun droit pour argos_app. Le
@@ -33,9 +34,10 @@
 --
 -- Retour arrière (arc42 §8.7) : DROP FUNCTION argos_suiveurs_barometres(text[]), argos_barometres_a_collecter() ; DROP TABLE
 -- emploi_publication, rome_appellation, rome_metier ; retrait de la ligne V45 de flyway_schema_history. Aucune donnée source
--- n'est touchée ; le référentiel se réimporte et les publications se recollectent. Avant de revenir au serveur antérieur,
--- supprimer les abonnements dont un filtre est de type BAROMETRE (subscription.filters) : ce serveur refuse le type qu'il ne
--- connaît pas et la lecture de tous les abonnements échouerait (arc42 §8.7). Cette suppression est irréversible.
+-- n'est touchée ; le référentiel se réimporte et les publications se recollectent. Un serveur antérieur ne
+-- connaît pas le type BAROMETRE : il refuse d'en créer et ne le déplie pas ; sa lecture d'un abonnement qui en porte un n'est
+-- pas éprouvée. Avant de revenir au serveur antérieur, supprimer les abonnements dont un filtre est de type BAROMETRE
+-- (subscription.filters) est la précaution à prendre (arc42 §8.7) ; cette suppression est irréversible.
 CREATE TABLE rome_metier (
     code_rome          text  PRIMARY KEY,
     intitule           text  NOT NULL,

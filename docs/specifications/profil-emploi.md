@@ -80,7 +80,7 @@ Exclus :
 ## Effets de bord observables
 
 - Suivre active le profil `emploi` du compte s'il ne l'est pas ; ne plus suivre ne le désactive pas.
-- La collecte écrit des lignes `emploi_publication` ; la conservation supprime celles collectées il y a plus de deux ans (G-Q73).
+- La collecte écrit des lignes `emploi_publication` ; la conservation supprime celles dont la dernière lecture date de plus de deux ans (G-Q73).
 - Un passage de collecte journalise ses totaux et le motif d'une interruption, jamais un métier ni un territoire.
 
 ## Sécurité
@@ -126,7 +126,8 @@ Scénarios EMP-01-S1, EMP-02-S1, EMP-03-S1 à S4, EMP-04-S1 à S3, EMP-05-S1 et 
 
 - Un élément par baromètre suivi, dont l'identifiant change à chaque nouvelle publication, à la place d'un élément par publication (G-Q75).
 - Un suivi unique par compte et par baromètre, sous verrou consultatif.
-- Les publications inchangées ne sont pas réécrites : la date de première collecte sert la conservation.
+- Une publication inchangée ne change aucune valeur et date seulement sa lecture : la conservation compte à partir de la dernière lecture, et une période que l'API ne publie plus est supprimée deux ans après sa dernière lecture.
+- La collecte prend en tête de passage les couples lus le moins récemment, ce qui fait tourner les couples quand `argos.emploi.collecte.couples-max` ou une interruption les borne.
 
 ## Écarts constatés
 
@@ -148,6 +149,10 @@ Scénarios EMP-01-S1, EMP-02-S1, EMP-03-S1 à S4, EMP-04-S1 à S3, EMP-05-S1 et 
 | G-Q75 | EMP-05 demande un élément à chaque nouvelle publication ; le code restitue un élément par baromètre dont l'identifiant change à chaque publication, sans historique des éléments passés. Options : A, garder et amender EMP-05 (recommandée, la page « Actualités » ne garde qu'un état courant) ; B, un élément par publication conservé | écart à une exigence validée : à décider avant l'archivage ; recommandation A | porteur du projet |
 | G-Q76 | La liste des territoires n'est pas paginée (catalogue fixe de 120 entrées) et la liste « Mes baromètres » est lue par pages de 200 sans pagination à l'écran, hors ADR-0040. Options : A, garder avec une dérogation consignée (recommandée) ; B, paginer les deux | volumétrie bornée par le catalogue et par l'usage ; recommandation A | porteur du projet |
 | G-Q77 | Données du parcours E2E : l'extrait du ROME du jeu de test (`e2e/donnees/emploi.sql`) porte des libellés de test, pas ceux du ROME officiel. Options : A, garder des libellés de test (recommandée) ; B, importer un extrait officiel une fois la licence relevée (G-Q69) | portée de la recette automatisée ; recommandation A | porteur du projet |
+| G-Q78 | Plafond de baromètres suivis par compte : aucun n'est fixé, un compte peut suivre autant de couples que la limite de débit le permet (60 requêtes par minute), ce qui charge `argos.emploi.collecte.couples-max` et la lecture du thème « Emploi ». Options : A, plafond de 50 par compte, refusé en 400 au-delà (recommandée) ; B, aucun plafond, la rotation des couples de la collecte borne l'effet | disponibilité de la collecte pour les autres comptes, quota de France Travail ; recommandation A | porteur du projet |
+| G-Q79 | Un thème libre « Emploi » d'une source web existante est masqué par le thème des baromètres pour `?theme=Emploi`, comme « Musique » et « Cinéma et séries » pour leurs thèmes. Options : A, garder et réserver le nom « Emploi » (recommandée) ; B, renommer le thème des baromètres | un thème de source web qui porterait ce nom ne s'ouvre plus | porteur du projet |
+| G-Q80 | Le nombre de personnes d'un baromètre est exact dès 5 (EMP-07) : un compte qui suit et ne suit plus un baromètre peut en déduire un effectif de 4 ou 5. Options : A, garder le nombre exact, au risque d'un agrégat sans identité (recommandée, la décision DM-4 le retient) ; B, restituer des tranches (« 5 et plus », « 10 et plus ») | fuite d'agrégat sans compte désigné ; recommandation A | porteur du projet |
+| G-Q81 | Les couples dont l'API ne publie rien n'ont aucune ligne de publication : ils passent en tête de chaque passage de la collecte, au détriment des autres au-delà de `couples-max` couples. Options : A, garder, le plafond de 1000 couples étant loin d'être atteint (recommandée) ; B, une table de lecture par couple qui ne désigne aucun compte | équité de la collecte à grande échelle ; recommandation A | porteur du projet |
 
 ## Traçabilité
 

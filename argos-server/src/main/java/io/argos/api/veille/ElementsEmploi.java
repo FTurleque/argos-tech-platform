@@ -10,6 +10,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -132,15 +133,17 @@ class ElementsEmploi {
         String intitule = intitules.getOrDefault(identifiant.codeRome(), identifiant.codeRome());
         String territoire = territoires.trouver(identifiant.territoire()).map(Territoire::libelle).orElse(identifiant.territoire());
         List<IndicateurVue> vues = publies.indicateurs().stream().map(ElementsEmploi::indicateur).toList();
-        LocalDate recent = publies.indicateurs().stream().map(indicateur -> indicateur.derniere().fin()).max(Comparator.naturalOrder())
-                .orElse(null);
+        LocalDate recent = publies.indicateurs().stream().map(indicateur -> indicateur.derniere().fin())
+                .max(Comparator.naturalOrder()).orElse(null);
+        LocalDate publieLe = publies.indicateurs().stream().map(indicateur -> indicateur.derniere().publieLe())
+                .filter(Objects::nonNull).max(Comparator.naturalOrder()).orElse(recent);
         String texte = vues.isEmpty() ? TEXTE_SANS_DONNEE : texte(vues);
         ActualitesWeb.ContenuExterne contenu = new ActualitesWeb.ContenuExterne(texte, ActualitesWeb.NATURE, false);
         String titre = intitule + " : " + territoire;
         MarcheVue marche = new MarcheVue(identifiant.codeRome(), intitule, identifiant.territoire(), territoire, vues.isEmpty(),
                 vues);
         ActualiteVue vue = new ActualiteVue(identifiantElement(identifiant, recent), TYPE_ELEMENT, titre, null,
-                recent == null ? null : recent.atStartOfDay().toInstant(ZoneOffset.UTC), null, contenu,
+                publieLe == null ? null : publieLe.atStartOfDay().toInstant(ZoneOffset.UTC), null, contenu,
                 List.of(new ActualitesWeb.Citation(null, ATTRIBUTION, "FRANCE_TRAVAIL", null)),
                 FaitsSource.texte(texte, bornes), SECTION,
                 List.of(MotifVeille.abonnement(suivi.abonnementId(), "Baromètre : " + titre)), ATTRIBUTION, null, marche);

@@ -55,6 +55,23 @@ class ParametresMarcheTravailTest {
         }
     }
 
+    /** Le secret du client part dans le corps de la demande de jeton : http n'est admis que vers la machine locale. */
+    @Test
+    void httpNEstAdmisQueVersLaMachineLocale() {
+        for (String adresse : new String[] {"http://auth.exemple.test/jeton", "http://10.0.0.5/jeton"}) {
+            assertThrows(IllegalArgumentException.class, () -> new ParametresMarcheTravail(Optional.of(adresse), Optional.of(BASE),
+                    Optional.empty(), Optional.of("identifiant"), Optional.of("secret"), Optional.empty(),
+                    Duration.ofSeconds(5), 1024, 8), adresse);
+            assertThrows(IllegalArgumentException.class, () -> new ParametresMarcheTravail(Optional.of(JETON), Optional.of(adresse),
+                    Optional.empty(), Optional.of("identifiant"), Optional.of("secret"), Optional.empty(),
+                    Duration.ofSeconds(5), 1024, 8), adresse);
+        }
+        for (String adresse : new String[] {"http://localhost:8080/jeton", "http://127.0.0.1:9000/jeton"}) {
+            assertTrue(new ParametresMarcheTravail(Optional.of(adresse), Optional.of(BASE), Optional.empty(),
+                    Optional.of("identifiant"), Optional.of("secret"), Optional.empty(), Duration.ofSeconds(5), 1024, 8).configure());
+        }
+    }
+
     @Test
     void uneListeDeRessourcesInvalideEstRefusee() {
         for (String liste : new String[] {"EMBAUCHES", "INCONNU=/x", "EMBAUCHES=http://ailleurs.test/x", "EMBAUCHES=x/{rome}",

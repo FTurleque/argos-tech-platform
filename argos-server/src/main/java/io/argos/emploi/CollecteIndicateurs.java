@@ -47,17 +47,28 @@ public class CollecteIndicateurs {
     private static final Logger LOG = Logger.getLogger(CollecteIndicateurs.class);
     private static final String UNITE = "collecte des indicateurs d'un baromètre";
 
+    /** Couples désignés par un abonnement, ceux dont la dernière lecture est la plus ancienne (jamais lus d'abord) en tête. */
+    private static final String A_COLLECTER = """
+            SELECT c.code_rome || ':' || c.territoire
+            FROM argos_barometres_a_collecter() c
+            LEFT JOIN (SELECT code_rome, territoire, max(collecte_le) AS derniere FROM emploi_publication GROUP BY 1, 2) lue
+                   ON lue.code_rome = c.code_rome AND lue.territoire = c.territoire
+            ORDER BY lue.derniere NULLS FIRST, c.code_rome, c.territoire
+            LIMIT ?
+            """;
+
     /**
      * Résultat d'un passage.
      *
      * @param couples      couples métier-territoire pris en charge
      * @param nouvelles    publications écrites pour la première fois
      * @param corrigees    publications dont France Travail a corrigé la valeur
-     * @param echecs       appels ou couples que l'API n'a pas pu donner
+     * @param echecs       appels ou couples que l'API n'a pas pu donner, dont les réponses non vides sans aucune ligne lisible
+     * @param ecartees     lignes de réponse écartées parce qu'illisibles
      * @param interruption motif de l'arrêt du passage ({@code NON_CONFIGUREE}, {@code JETON_REFUSE}, {@code REFUSEE},
      *                     {@code LIMITEE}, {@code DEBIT_LOCAL}) ; {@code null} si le passage est allé au bout
      */
-    public record Rapport(int couples, int nouvelles, int corrigees, int echecs, String interruption) {
+    public record Rapport(int couples, int nouvelles, int corrigees, int echecs, int ecartees, String interruption) {
     }
 
     /** Passage en cours : compteurs et motif d'arrêt. */
@@ -66,6 +77,7 @@ public class CollecteIndicateurs {
         private int nouvelles;
         private int corrigees;
         private int echecs;
+        private int ecartees;
         private String interruption;
 
         boolean interrompu() {
@@ -73,7 +85,7 @@ public class CollecteIndicateurs {
         }
 
         Rapport rapport() {
-            return new Rapport(couples, nouvelles, corrigees, echecs, interruption);
+            return new Rapport(couples, nouvelles, corrigees, echecs, ecartees, interruption);
         }
     }
 
@@ -90,7 +102,7 @@ public class CollecteIndicateurs {
     @Inject
     Clock horloge;
 
-    /** Nombre de couples pris en charge au plus par passage ; les suivants attendent le passage suivant (question G-Q71). */
+    /** Nombre de couples pris en charge au plus par passage ; les suivants sont pris en tête du passage suivant (question G-Q71). */
     @ConfigProperty(name = "argos.emploi.collecte.couples-max", defaultValue = "1000")
     int couplesMax;
 
@@ -103,8 +115,8 @@ public class CollecteIndicateurs {
         BilanPassage<Rapport> bilan = collecterAvecBilan();
         Rapport rapport = bilan.resultats().get(0);
         LOG.infof("collecte des indicateurs de l'emploi : %d couples, %d publications nouvelles, %d corrigées, %d échecs,"
-                + " interruption %s", rapport.couples(), rapport.nouvelles(), rapport.corrigees(), rapport.echecs(),
-                rapport.interruption());
+                + " %d lignes écartées, interruption %s", rapport.couples(), rapport.nouvelles(), rapport.corrigees(),
+                rapport.echecs(), rapport.ecartees(), rapport.interruption());
         bilan.relancerErreurImprevue();
     }
 
@@ -122,7 +134,7 @@ public class CollecteIndicateurs {
     /** Collecte comme {@link #collecter()}, sans relancer les erreurs imprévues : elles sont dans le bilan. */
     BilanPassage<Rapport> collecterAvecBilan() {
         if (!client.configure()) {
-            return new BilanPassage<>(List.of(new Rapport(0, 0, 0, 0, ErreurMarcheTravail.Motif.NON_CONFIGUREE.name())), List.of());
+            return new BilanPassage<>(List.of(new Rapport(0, 0, 0, 0, 0, ErreurMarcheTravail.Motif.NON_CONFIGUREE.name())), List.of());
         }
         Passage passage = new Passage();
         ErreursImprevues imprevues = new ErreursImprevues();
@@ -139,9 +151,8 @@ public class CollecteIndicateurs {
     }
 
     private List<IdentifiantBarometre> aCollecter() {
-        return jdbc.lister("SELECT code_rome || ':' || territoire FROM argos_barometres_a_collecter() ORDER BY 1 LIMIT ?",
-                Jdbc.parametres(couplesMax), ligne -> IdentifiantBarometre.analyser(ligne.getString(1))).stream()
-                .flatMap(Optional::stream).toList();
+        return jdbc.lister(A_COLLECTER, Jdbc.parametres(couplesMax), ligne -> IdentifiantBarometre.analyser(ligne.getString(1)))
+                .stream().flatMap(Optional::stream).toList();
     }
 
     private void collecter(IdentifiantBarometre couple, Passage passage) {
@@ -152,6 +163,10 @@ public class CollecteIndicateurs {
             try {
                 DonneesMarcheTravail.Reponse reponse = appeler(indicateur, couple);
                 reponse.publications().forEach(publication -> enregistrer(couple, publication, passage));
+                passage.ecartees += reponse.ecartees();
+                if (reponse.publications().isEmpty() && reponse.ecartees() > 0) {
+                    passage.echecs++;
+                }
             } catch (ErreurMarcheTravail erreur) {
                 signaler(erreur, passage);
             }
