@@ -117,7 +117,7 @@ Source : demande du porteur (2026-12-03) ; PRF-09 ; décision du porteur du proj
 #### Scenario: PRF-13-S5 Actualités sans thème
 - **GIVEN** des actualités de sources sans thème et d'une source rangée dans « IA »
 - **WHEN** l'utilisateur ouvre le sous-menu « Actualités »
-- **THEN** il propose « Sans thème » après « IA », avec le total des actualités des sources sans thème
+- **THEN** il propose « Sans thème » en dernier, après « IA », avec le total des actualités des sources sans thème
 - **AND** choisir « Sans thème » n'affiche que ces actualités
 - **AND** le nom « Sans thème » est refusé à une source (décision du porteur du 2026-12-09)
 

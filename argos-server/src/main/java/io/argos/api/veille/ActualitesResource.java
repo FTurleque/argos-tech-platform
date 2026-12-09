@@ -32,8 +32,8 @@ import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Page;
 import io.argos.commun.securite.Caller;
 import io.argos.signal.web.ActualitesWeb;
+import io.argos.signal.web.NomsDeTheme;
 import io.argos.signal.web.ResumesVeille;
-import io.argos.signal.web.SourcesWeb;
 import io.argos.workspace.preference.ContenuVeille;
 import io.argos.workspace.preference.PreferencesService;
 import io.quarkus.security.Authenticated;
@@ -137,9 +137,9 @@ public class ActualitesResource {
                     + " égard à la casse : celles des sources sans thème. Un thème sans actualité donne une page vide.")
             @QueryParam("theme") String theme) {
         var pagination = demande.pagination();
-        String themeDemande = SourcesWeb.themeDemande(theme);
-        if (themeDemande != null && themeDemande.codePointCount(0, themeDemande.length()) > SourcesWeb.THEME_LONGUEUR_MAX) {
-            throw new DonneeInvalide("Le thème ne doit pas dépasser " + SourcesWeb.THEME_LONGUEUR_MAX + " caractères.");
+        String themeDemande = NomsDeTheme.demande(theme);
+        if (themeDemande != null && themeDemande.codePointCount(0, themeDemande.length()) > NomsDeTheme.LONGUEUR_MAX) {
+            throw new DonneeInvalide("Le thème ne doit pas dépasser " + NomsDeTheme.LONGUEUR_MAX + " caractères.");
         }
         Caller caller = access.authenticated();
         if (ElementsCulture.estUnTheme(themeDemande)) {
@@ -163,14 +163,16 @@ public class ActualitesResource {
     @APIResponse(responseCode = "200", description = "Thèmes à proposer dans le sous-menu « Actualités », un par nom"
             + " sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité"
             + " suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; « Musique » dès qu'un artiste ou un"
-            + " label est suivi ou qu'un élément musical existe (ENT-18) ; « Sans thème », après les thèmes des sources,"
-            + " compte les actualités des sources sans thème dès qu'une source a un thème (PRF-13-S5) ; vide tant"
-            + " qu'aucune source n'a de thème")
+            + " label est suivi ou qu'un élément musical existe (ENT-18) ; « Sans thème », en dernier, compte les"
+            + " actualités des sources sans thème dès qu'une source a un thème (PRF-13-S5) ; vide tant qu'aucune source"
+            + " n'a de thème")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     public List<ActualitesWeb.ThemeActualites> themes() {
         Caller caller = access.authenticated();
-        List<ActualitesWeb.ThemeActualites> themes = new ArrayList<>(actualites.themes(caller.accountId()));
+        ActualitesWeb.ThemesDesSources desSources = actualites.themes(caller.accountId());
+        List<ActualitesWeb.ThemeActualites> themes = new ArrayList<>(desSources.nommes());
         themes.addAll(culture.themes(caller, bornes));
+        desSources.sansTheme().ifPresent(themes::add);
         return themes;
     }
 }

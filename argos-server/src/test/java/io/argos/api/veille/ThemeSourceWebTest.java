@@ -115,6 +115,8 @@ class ThemeSourceWebTest {
         ranger("lina", sourcePersonnelle, "Sans thème").statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
         ranger("lina", sourcePersonnelle, " SANS THÈME ").statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
         ranger("lina", sourcePersonnelle, "sans thème").statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
+        ranger("lina", sourcePersonnelle, "Sans thème").statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
+        ranger("lina", sourcePersonnelle, "Sans  thème").statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
         assertEquals("IA", themeLu("lina", sourcePersonnelle));
         ranger("lina", sourcePersonnelle, "Sans thèmes").statusCode(200).body("theme", equalTo("Sans thèmes"));
     }

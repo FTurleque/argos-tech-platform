@@ -233,6 +233,19 @@ class ActualitesThemesTest {
         assertEquals(List.of("Seule"), titres(ACTUALITES, Map.of("theme", "Sans thème")));
     }
 
+    /** INV-2 : le total de « Sans thème » est le nombre d'éléments atteignables par ses pages. */
+    @Test
+    void inv2TotalDeSansThemeEgalAuxElementsDeSesPages() {
+        UUID sourceThemee = jeu.sourcePersonnelle(lina);
+        ranger("lina", sourceThemee, "IA");
+        jeu.actualite(sourceThemee, "Rangée", "texte", null, JOUR);
+        troisArticles();
+        Api.enTantQue("lina").queryParam("theme", "Sans thème").queryParam("size", 2).when().get(ACTUALITES).then()
+                .statusCode(200).body("total", equalTo(3)).body("items.titre", contains("Récent", "Milieu"));
+        Api.enTantQue("lina").queryParam("theme", "Sans thème").queryParam("size", 2).queryParam("page", 1).when()
+                .get(ACTUALITES).then().statusCode(200).body("total", equalTo(3)).body("items.titre", contains("Ancien"));
+    }
+
     /** PRF-13-S2 : « Sans thème » vide n'est pas au menu ; le demander donne une page vide, sans erreur. */
     @Test
     void prf13S2SansThemeVide() {
@@ -252,12 +265,28 @@ class ActualitesThemesTest {
         UUID sourceRangee = jeu.sourcePersonnelle(lina);
         UUID sourceThemee = jeu.sourcePersonnelle(lina);
         ranger("lina", sourceThemee, "IA");
-        baseDeTest.exec("UPDATE source_web SET theme = 'sans thème' WHERE id = ?", sourceRangee);
+        baseDeTest.exec("UPDATE source_web SET theme = 'SANS THÈME' WHERE id = ?", sourceRangee);
         jeu.actualite(sourceRangee, "Rangée sous le nom réservé", "texte", null, JOUR);
         jeu.actualite(source, "Sans thème", "texte", null, JOUR.minusSeconds(1));
         jeu.actualite(sourceThemee, "Avec thème", "texte", null, JOUR.minusSeconds(2));
 
         assertEquals(List.of(Map.of("theme", "IA", "total", 1), Map.of("theme", "Sans thème", "total", 2)), menu("lina"));
         assertEquals(List.of("Rangée sous le nom réservé", "Sans thème"), titres(ACTUALITES, Map.of("theme", "Sans thème")));
+    }
+
+    /**
+     * PRF-13-S5 : un thème proche du nom réservé, rangé en base avant la réservation (deux espaces), reste un thème
+     * nommé : son entrée du menu et sa page désignent ses seules actualités, distinctes de « Sans thème ».
+     */
+    @Test
+    void prf13S5ThemeProcheDuNomReserveResteUnThemeNomme() {
+        UUID sourceProche = jeu.sourcePersonnelle(lina);
+        baseDeTest.exec("UPDATE source_web SET theme = 'Sans  thème' WHERE id = ?", sourceProche);
+        jeu.actualite(sourceProche, "Rangée sous un nom proche", "texte", null, JOUR);
+        jeu.actualite(source, "Sans thème", "texte", null, JOUR.minusSeconds(1));
+
+        assertEquals(List.of(Map.of("theme", "Sans  thème", "total", 1), Map.of("theme", "Sans thème", "total", 1)), menu("lina"));
+        assertEquals(List.of("Rangée sous un nom proche"), titres(ACTUALITES, Map.of("theme", "Sans  thème")));
+        assertEquals(List.of("Sans thème"), titres(ACTUALITES, Map.of("theme", "Sans thème")));
     }
 }

@@ -6,7 +6,6 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
-import java.util.regex.Pattern;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -59,16 +58,6 @@ public class SourcesWeb {
     private static final Logger LOG = Logger.getLogger(SourcesWeb.class);
 
     private static final int LIBELLE_MAX = 200;
-
-    /** Longueur maximale du nom d'un thème, en caractères (décision du porteur du 2026-12-08, question Q-3). */
-    public static final int THEME_LONGUEUR_MAX = 40;
-
-    /**
-     * Entrée du menu d'« Actualités » et valeur du filtre qui désignent les actualités des sources sans thème (PRF-13-S5) :
-     * nom réservé, refusé à une source, et qui vaut l'absence de thème, sans égard à la casse.
-     */
-    public static final String SANS_THEME = "Sans thème";
-    private static final Pattern BLANCS_DE_BORD = Pattern.compile("^[\\p{Z}\\p{Cf}\\s]+|[\\p{Z}\\p{Cf}\\s]+$");
 
     private static final String COLONNES = """
             id, portee, espace_id, proprietaire_id, type, adresse, libelle, etat, echecs_consecutifs, derniere_erreur,
@@ -187,58 +176,13 @@ public class SourcesWeb {
      * Range une source dans un thème, ou l'en retire (thème nul) ; renvoie faux si la politique RLS a refusé la
      * modification. Le contrôle du rôle est celui de la couche d'exposition.
      *
-     * @throws DonneeInvalide si le nom est refusé (voir {@link #nomDeTheme})
+     * @throws DonneeInvalide si le nom est refusé (voir {@link NomsDeTheme#valide})
      */
     public boolean changerTheme(SourceWeb source, String theme, UUID compteId) {
-        String nom = nomDeTheme(theme);
+        String nom = theme == null ? null : NomsDeTheme.valide(theme);
         return base.executer(new Contexte(compteId, null, source.espaceId()),
                 connexion -> Jdbc.modifier(connexion, "UPDATE source_web SET theme = ? WHERE id = ?",
                         Jdbc.parametres(nom, source.id())) == 1);
-    }
-
-    /**
-     * Thème demandé en lecture, normalisé comme à l'écriture ({@link #nomDeTheme}) pour retrouver le thème rangé ; nul
-     * (aucun filtre) s'il est absent ou ne contient que des blancs.
-     */
-    public static String themeDemande(String theme) {
-        String nom = theme == null ? "" : sansBlancsDeBord(theme);
-        return nom.isEmpty() ? null : nom;
-    }
-
-    /** Vrai si le thème, normalisé par {@link #themeDemande} ou {@link #nomDeTheme}, est le nom réservé {@link #SANS_THEME}. */
-    public static boolean estSansTheme(String theme) {
-        return theme != null && theme.toLowerCase(Locale.ROOT).equals(SANS_THEME.toLowerCase(Locale.ROOT));
-    }
-
-    private static String sansBlancsDeBord(String theme) {
-        return BLANCS_DE_BORD.matcher(theme).replaceAll("");
-    }
-
-    /**
-     * Nom de thème nettoyé de ses blancs de bord (espaces, espaces insécables, caractères de largeur nulle) ; nul reste nul
-     * (retrait du thème). Un nom vide, de plus de {@value #THEME_LONGUEUR_MAX} caractères ou qui contient un caractère de
-     * contrôle (retour à la ligne, tabulation, caractère nul) est refusé, comme le nom réservé {@link #SANS_THEME}.
-     */
-    static String nomDeTheme(String theme) {
-        if (theme == null) {
-            return null;
-        }
-        String nom = sansBlancsDeBord(theme);
-        if (nom.isEmpty()) {
-            throw new DonneeInvalide("DONNEE_INVALIDE", "Le thème ne doit pas être vide.", "theme");
-        }
-        if (nom.codePointCount(0, nom.length()) > THEME_LONGUEUR_MAX) {
-            throw new DonneeInvalide("DONNEE_INVALIDE",
-                    "Le thème ne doit pas dépasser " + THEME_LONGUEUR_MAX + " caractères.", "theme");
-        }
-        if (nom.codePoints().anyMatch(Character::isISOControl)) {
-            throw new DonneeInvalide("DONNEE_INVALIDE", "Le thème ne doit contenir aucun caractère de contrôle.", "theme");
-        }
-        if (estSansTheme(nom)) {
-            throw new DonneeInvalide("DONNEE_INVALIDE",
-                    "« " + SANS_THEME + " » est réservé aux sources sans thème : retirez le thème de la source.", "theme");
-        }
-        return nom;
     }
 
     private void verifierLimite(UUID compteId) {

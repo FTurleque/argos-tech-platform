@@ -16,9 +16,12 @@ export const THEME_MUSIQUE = 'Musique'
  */
 export const THEME_SANS = 'Sans thème'
 
-/** Vrai si le thème demandé est l'entrée réservée « Sans thème ». */
+/** Blancs de bord que le serveur retire d'un thème demandé : espaces, espaces insécables, caractères de largeur nulle. */
+const BLANCS_DE_BORD = /^[\p{Z}\p{Cf}\s]+|[\p{Z}\p{Cf}\s]+$/gu
+
+/** Vrai si le thème demandé est l'entrée réservée « Sans thème », blancs de bord retirés comme par le serveur. */
 export function estSansTheme(theme: string | null): boolean {
-  return theme !== null && theme.toLowerCase() === THEME_SANS.toLowerCase()
+  return theme !== null && theme.replace(BLANCS_DE_BORD, '').toLowerCase() === THEME_SANS.toLowerCase()
 }
 
 /** Taille de page de la page « Actualités », dans les bornes du serveur (ADR-0040). */

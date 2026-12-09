@@ -38,6 +38,7 @@ import io.argos.commun.securite.LimiteurDebit;
 import io.argos.impact.RapprochementActualites;
 import io.argos.signal.web.ActualitesWeb;
 import io.argos.signal.web.CollecteWeb;
+import io.argos.signal.web.NomsDeTheme;
 import io.argos.signal.web.ResumesIaActualites;
 import io.argos.signal.web.SourceWeb;
 import io.argos.signal.web.SourcesWeb;
@@ -71,9 +72,9 @@ public class VeilleWebResource {
      * Corps du rangement d'une source dans un thème (WEB-08). La clé {@code theme} est obligatoire : {@code null} la
      * retire, un nom la fixe ; un corps sans cette clé est refusé, pour qu'un oubli du client n'efface pas un thème.
      */
-    public record ThemeSource(@Schema(description = "Nom du thème, de 1 à 40 caractères, autre que « Sans thème » (réservé, PRF-13-S5) ; nul"
-            + " pour retirer le thème.",
-            maxLength = SourcesWeb.THEME_LONGUEUR_MAX, required = true) String theme) {
+    public record ThemeSource(@Schema(description = "Nom du thème, de 1 à 40 caractères, autre que « Sans thème »"
+            + " (réservé, PRF-13-S5) ; nul pour retirer le thème.", maxLength = NomsDeTheme.LONGUEUR_MAX, required = true)
+            String theme) {
     }
 
     /** Actualité détaillée : résumé et rapprochements visibles. */

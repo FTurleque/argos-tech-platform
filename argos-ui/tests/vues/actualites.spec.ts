@@ -126,7 +126,7 @@ describe('ActualitesView : contenu', () => {
 
 })
 
-describe('ActualitesView : thèmes et pagination', () => {
+describe('ActualitesView : thèmes', () => {
   test('PRF-20-S2 : la page d’un thème demande ce thème et le dit dans son titre', async () => {
     const appels = simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]) })
     const { wrapper } = await monter('/actualites?theme=Java')
@@ -148,6 +148,9 @@ describe('ActualitesView : thèmes et pagination', () => {
     expect(texte(wrapper, 'h1')).toBe('Actualités : IA')
   })
 
+})
+
+describe('ActualitesView : pagination et pages vides', () => {
   test('PRF-20 : la pagination lit la page demandée et garde le total', async () => {
     const appels = simulerApi({
       [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('page=1') ? page([actualite(21)], 45, 1) : page([actualite(1)], 45)),
@@ -196,6 +199,9 @@ describe('ActualitesView : thèmes et pagination', () => {
     expect(vide.get('a').attributes('href')).toBe('/actualites')
   })
 
+})
+
+describe('ActualitesView : entrée « Sans thème » (PRF-13-S5)', () => {
   test('PRF-13-S5 : « Sans thème » demande les actualités des sources sans thème au serveur', async () => {
     const appels = simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]) })
     const { wrapper } = await monter('/actualites?theme=Sans%20th%C3%A8me')
@@ -206,7 +212,7 @@ describe('ActualitesView : thèmes et pagination', () => {
 
   test('PRF-13-S5 : « Sans thème » vide dit que toutes les sources sont rangées, sans le présenter comme un thème', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([]) })
-    const { wrapper } = await monter('/actualites?theme=sans%20TH%C3%88ME')
+    const { wrapper } = await monter('/actualites?theme=%E2%80%8B%20sans%20TH%C3%88ME')
     const vide = wrapper.get('[data-champ="vide"]')
     expect(vide.text()).toContain('Aucune actualité sans thème : toutes vos sources sont rangées.')
     expect(vide.text()).not.toContain('dans le thème')
