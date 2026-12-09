@@ -72,7 +72,7 @@ public class VeilleWebResource {
      * retire, un nom la fixe ; un corps sans cette clé est refusé, pour qu'un oubli du client n'efface pas un thème.
      */
     public record ThemeSource(@Schema(description = "Nom du thème, de 1 à 40 caractères ; nul pour retirer le thème.",
-            maxLength = SourcesWeb.THEME_LONGUEUR_MAX, nullable = true, required = true) String theme) {
+            maxLength = SourcesWeb.THEME_LONGUEUR_MAX, required = true) String theme) {
     }
 
     /** Actualité détaillée : résumé et rapprochements visibles. */

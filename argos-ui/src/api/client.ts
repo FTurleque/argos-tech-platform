@@ -65,7 +65,7 @@ interface ErreurApi {
 
 /** Options d'un appel à l'API ARGOS. */
 export interface OptionsAppel {
-  methode?: 'GET' | 'POST' | 'PUT' | 'DELETE'
+  methode?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   /** Corps JSON de la demande ; absent : aucun corps. */
   corps?: unknown
   delaiMs?: number

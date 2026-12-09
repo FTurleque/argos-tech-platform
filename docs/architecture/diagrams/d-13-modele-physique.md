@@ -50,6 +50,7 @@ erDiagram
         uuid compte_id PK, FK
         varchar mise_en_page
         varchar_arr profils_actifs
+        varchar presentation_veille
     }
     workspace_vue {
         uuid id PK

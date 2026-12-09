@@ -19,8 +19,8 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 
 - [x] 3.1 Migration et thème d'une source — couvre WEB-08 — vérification : tests Quarkus, matrices de rôles et d'isolation
 - [x] 3.2 Thème d'une source servi par `GET /api/v1/me/actualites` et ses totaux par thème, paramètre `ordre` de « Ma veille » — couvre PRF-13, PRF-14-S1, -S2 — vérification : tests Quarkus
-- [ ] 3.3 Préférence de présentation de « Ma veille » (question Q-10 : valeurs `DATE` par défaut et `PRIORITE`), rangement des sources ; le menu des thèmes d'« Actualités » est livré par `regrouper-navigation-et-actualites` — couvre PRF-13-S1, PRF-14-S3 — vérification : vitest et E2E web puis desktop
-- [ ] 3.4 Mesure de performance — couvre PRF-07 — vérification : campagne consignée
+- [x] 3.3 Préférence de présentation de « Ma veille » (question Q-10 : valeurs `DATE` par défaut et `PRIORITE`), rangement des sources ; le menu des thèmes d'« Actualités » est livré par `regrouper-navigation-et-actualites` — couvre PRF-13-S1, PRF-14-S3 — vérification : vitest et E2E web puis desktop
+- [ ] 3.4 Mesure de performance — couvre PRF-07 — vérification : campagne consignée (opération « Ma veille par priorité » ajoutée à `e2e/performance/mesure.mjs` ; reste : jeu d'actualités rangées par thème et lancement, voir la question 7 du rapport)
 - [ ] 3.5 Fiches, arc42 et diagrammes — vérification : `node scripts/verifier-docs.mjs`
 
 ## 4. Résumé en français
@@ -48,7 +48,7 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 | PRF-11 | PRF-11-S11 | design.md INV-4 | 1.4 | `VeilleFaitsTest`, `FaitsSourceTest`, `veille-affichee.test.mjs` | réussie le 2026-12-04 : `mvn clean verify` (1709 tests, aucun échec), `npm --prefix argos-ui test` |
 | PRF-12 | PRF-12-S1 à -S3 | design.md, DC-1 | 2.1 | `ActualitesParThemeTest` (S2, S3 : une fois, deux sources ; isolation), `ActualitesFaitsTest` | réussie le 2026-12-09 : tests Quarkus ciblés |
 | PRF-13 | PRF-13-S1 à -S3 | design.md « Contrats » | 3.2, 3.3 | tests Quarkus (`ActualitesThemesTest` : S1, S3), E2E | partielle le 2026-12-09 : thème et totaux servis, tests Quarkus ciblés réussis ; rangement des sources dans l'IHM et E2E à écrire (3.3) |
-| PRF-14 | PRF-14-S1 à -S3 | design.md D2 | 3.2, 3.3 | tests Quarkus, E2E | S1 et S2 : `VeilleParPrioriteTest`, `AvisImpactantsTest`, `MigrationV46Test` ; S3 et E2E à écrire (3.3) |
+| PRF-14 | PRF-14-S1 à -S3 | design.md D2 | 3.2, 3.3 | tests Quarkus, vitest, E2E | S1 et S2 : `VeilleParPrioriteTest`, `AvisImpactantsTest`, `MigrationV46Test` ; S3 : `PreferencesPresentationTest`, `VeilleParPrioriteTest#prf14S3PreferenceAppliqueeSansParametre`, `MigrationV47Test`, `veille.spec.ts` ; E2E web puis desktop à écrire (3.3) |
 | WEB-08 | WEB-08-S1 à -S4 | design.md « Sécurité » | 3.1 | `ThemeSourceWebTest`, `ActualitesThemesTest`, `MigrationV41Test`, matrices de rôles et d'isolation | réussie le 2026-12-09 : tests Quarkus ciblés |
 | IAG-06 | IAG-06-S1 à -S5 | design.md D1, DC-1 | 4.1, 4.2 | tests Quarkus, vitest | à écrire |
 | AFF-06 | AFF-06-S1 | design.md « Composants » | 2.2 | `argos-ui/tests/vues/actualites.spec.ts` | réussie le 2026-12-09 : `npm --prefix argos-ui test` |

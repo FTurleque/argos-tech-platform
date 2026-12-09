@@ -26,6 +26,7 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import io.argos.api.Erreur;
 import io.argos.api.DemandePage;
 import io.argos.api.MotifVeille;
+import io.argos.api.preference.PreferencesEffectives;
 import io.argos.api.preference.ResolutionPreferences;
 import io.argos.api.security.Access;
 import io.argos.commun.Page;
@@ -232,14 +233,16 @@ public class VeilleProfilsResource {
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, en-tête Retry-After",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public Veille veille(@BeanParam DemandePage demande,
-            @Parameter(description = "Ordre : DATE (par défaut) ou PRIORITE") @QueryParam("ordre") String ordre) {
+            @Parameter(description = "Ordre : DATE ou PRIORITE ; par défaut, la présentation enregistrée du compte (DATE sinon)") @QueryParam("ordre") String ordre) {
         Pagination pagination = demande.pagination();
-        OrdreVeille ordreDemande = OrdreVeille.demande(ordre);
         Caller caller = access.authenticated();
         if (!limiteur.admettre(caller.accountId())) {
             throw new LimiteDebitAtteinte();
         }
-        List<String> profilsActifs = resolution.resoudre(preferences.lire(caller.accountId())).profilsActifs();
+        PreferencesEffectives effectives = resolution.resoudre(preferences.lire(caller.accountId()));
+        // Sans `ordre`, la présentation enregistrée du compte s'applique (PRF-14-S3), pour tout client.
+        OrdreVeille ordreDemande = OrdreVeille.demande(ordre == null || ordre.isBlank() ? effectives.presentation() : ordre);
+        List<String> profilsActifs = effectives.profilsActifs();
         List<ManifesteProfil> actifs = catalogue.publies().stream()
                 .filter(manifeste -> profilsActifs.contains(manifeste.identifiant())).toList();
         return new Veille(composition.page(actifs, caller, pagination, ordreDemande),
