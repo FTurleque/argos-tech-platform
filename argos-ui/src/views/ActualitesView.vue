@@ -117,10 +117,15 @@ watch(
 )
 // Le contenu choisi ne sert qu'à annoncer un résumé absent : sa lecture échouée laisse les faits seuls (IAG-06-S4).
 const lectureContenu = new AbortController()
-lirePreferences(lectureContenu.signal).then(
-  (preferences) => (resumeAttendu.value = preferences.contenu === 'FAITS_ET_RESUME'),
-  () => (resumeAttendu.value = false),
-)
+async function lireContenu(): Promise<void> {
+  try {
+    const preferences = await lirePreferences(lectureContenu.signal)
+    resumeAttendu.value = preferences.contenu === 'FAITS_ET_RESUME'
+  } catch {
+    resumeAttendu.value = false
+  }
+}
+void lireContenu()
 onUnmounted(() => {
   lectureCourante?.abort()
   lectureContenu.abort()
