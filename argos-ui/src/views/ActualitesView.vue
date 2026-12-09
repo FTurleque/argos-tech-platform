@@ -6,7 +6,7 @@
 // seulement. Le thème est celui de la requête `?theme=` : le sous-menu « Actualités » y mène. Le thème « Cinéma et
 // séries » range les éléments des entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16) ;
 // le thème « Musique » les range en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18).
-import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { lireActualites, TAILLE_PAGE_ACTUALITES, THEME_CINEMA, THEME_MUSIQUE, type PageActualites } from '../api/actualites'
 import { ApiError } from '../api/client'
@@ -117,15 +117,14 @@ watch(
 )
 // Le contenu choisi ne sert qu'à annoncer un résumé absent : sa lecture échouée laisse les faits seuls (IAG-06-S4).
 const lectureContenu = new AbortController()
-async function lireContenu(): Promise<void> {
+onMounted(async () => {
   try {
     const preferences = await lirePreferences(lectureContenu.signal)
     resumeAttendu.value = preferences.contenu === 'FAITS_ET_RESUME'
   } catch {
     resumeAttendu.value = false
   }
-}
-void lireContenu()
+})
 onUnmounted(() => {
   lectureCourante?.abort()
   lectureContenu.abort()
