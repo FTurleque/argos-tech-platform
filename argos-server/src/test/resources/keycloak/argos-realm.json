@@ -342,6 +342,21 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "quentin",
+      "enabled": true,
+      "email": "quentin@argos.test",
+      "emailVerified": true,
+      "firstName": "Quentin",
+      "lastName": "Roux",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "quentin",
+          "temporary": false
+        }
+      ]
     }
   ]
 }
