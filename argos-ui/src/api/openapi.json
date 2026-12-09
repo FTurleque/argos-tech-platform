@@ -58,6 +58,10 @@
             "description" : "Indicateurs publiés par France Travail pour un baromètre de l'emploi : valeurs, périodes, unité d'un salaire ; absent d'un autre élément.",
             "type" : "object"
           },
+          "mentionIa" : {
+            "description" : "Mention « produit par l'IA » qui accompagne le résumé ; absente sans résumé.",
+            "type" : "string"
+          },
           "motifs" : {
             "description" : "Entités suivies qui retiennent l'élément ; absent d'une actualité de source web.",
             "items" : {
@@ -74,6 +78,10 @@
           },
           "recuLe" : {
             "$ref" : "#/components/schemas/Instant"
+          },
+          "resume" : {
+            "description" : "Résumé en français produit par l'IA, pour l'utilisateur qui a choisi « faits et résumé » (IAG-06) : texte produit à partir du contenu de la source, qui ne remplace jamais ses faits ; absent quand le contenu choisi est « faits seuls » ou que le résumé n'est pas encore produit.",
+            "type" : "string"
           },
           "section" : {
             "description" : "Section d'un thème « Cinéma et séries », « Musique »  ou « Emploi » : ACTUALITES, SORTIES, DISPONIBILITES, PARUTIONS ou MARCHE ; absent d'une actualité de source web.",
@@ -206,6 +214,14 @@
         "properties" : {
           "role" : {
             "$ref" : "#/components/schemas/Role"
+          }
+        },
+        "type" : "object"
+      },
+      "ChoixContenu" : {
+        "properties" : {
+          "contenu" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -2641,6 +2657,12 @@
       },
       "PreferencesEffectives" : {
         "properties" : {
+          "contenu" : {
+            "type" : "string"
+          },
+          "contenuChoisi" : {
+            "type" : "string"
+          },
           "message" : {
             "type" : "string"
           },
@@ -5808,6 +5830,53 @@
           "SecurityScheme" : [ ]
         } ],
         "summary" : "Préférences appliquées à l'utilisateur courant",
+        "tags" : [ "Préférences" ]
+      }
+    },
+    "/api/v1/preferences/contenu" : {
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChoixContenu"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreferencesEffectives"
+                }
+              }
+            },
+            "description" : "Contenu enregistré, restitué à tous les clients du compte"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Contenu autre que FAITS ou FAITS_ET_RESUME (CONTENU_INCONNU)"
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Choisir le contenu des éléments de veille : les faits seuls, ou les faits et un résumé produit par l'IA",
         "tags" : [ "Préférences" ]
       }
     },

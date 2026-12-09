@@ -3,6 +3,7 @@ package io.argos.api.veille;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.inject.Inject;
@@ -31,7 +32,10 @@ import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Page;
 import io.argos.commun.securite.Caller;
 import io.argos.signal.web.ActualitesWeb;
+import io.argos.signal.web.ResumesVeille;
 import io.argos.signal.web.SourcesWeb;
+import io.argos.workspace.preference.ContenuVeille;
+import io.argos.workspace.preference.PreferencesService;
 import io.quarkus.security.Authenticated;
 
 /**
@@ -73,18 +77,35 @@ public class ActualitesResource {
                     + " de référence.") String rapportePar,
             @JsonInclude(JsonInclude.Include.NON_NULL)
             @Schema(description = "Indicateurs publiés par France Travail pour un baromètre de l'emploi : valeurs, périodes,"
-                    + " unité d'un salaire ; absent d'un autre élément.") MarcheVue marche) {
+                    + " unité d'un salaire ; absent d'un autre élément.") MarcheVue marche,
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(description = "Résumé en français produit par l'IA, pour l'utilisateur qui a choisi « faits et résumé »"
+                    + " (IAG-06) : texte produit à partir du contenu de la source, qui ne remplace jamais ses faits ; absent"
+                    + " quand le contenu choisi est « faits seuls » ou que le résumé n'est pas encore produit.")
+            String resume,
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(description = "Mention « produit par l'IA » qui accompagne le résumé ; absente sans résumé.")
+            String mentionIa) {
 
         /** Actualité d'une source web : ni section, ni motif, ni attribution. */
         public ActualiteVue(UUID id, String type, String titre, String lien, Instant publieLe, Instant recuLe,
                 ActualitesWeb.ContenuExterne contenu, List<ActualitesWeb.Citation> sources, FaitsVue faits) {
-            this(id, type, titre, lien, publieLe, recuLe, contenu, sources, faits, null, null, null, null, null);
+            this(id, type, titre, lien, publieLe, recuLe, contenu, sources, faits, null, null, null, null, null, null, null);
         }
 
-        static ActualiteVue depuis(ActualitesWeb.Actualite actualite, BornesFaits bornes) {
+        /** Élément sans résumé : ceux de la page « Actualités » qui ne viennent pas d'une source web. */
+        public ActualiteVue(UUID id, String type, String titre, String lien, Instant publieLe, Instant recuLe,
+                ActualitesWeb.ContenuExterne contenu, List<ActualitesWeb.Citation> sources, FaitsVue faits, String section,
+                List<MotifVeille> motifs, String attribution, String rapportePar, MarcheVue marche) {
+            this(id, type, titre, lien, publieLe, recuLe, contenu, sources, faits, section, motifs, attribution, rapportePar,
+                    marche, null, null);
+        }
+
+        static ActualiteVue depuis(ActualitesWeb.Actualite actualite, BornesFaits bornes, String resume) {
             return new ActualiteVue(actualite.id(), actualite.type(), actualite.titre(), actualite.lien(),
                     actualite.publieLe(), actualite.recuLe(), actualite.contenu(), actualite.sources(),
-                    FaitsSource.texte(actualite.contenu().texte(), bornes));
+                    FaitsSource.texte(actualite.contenu().texte(), bornes), null, null, null, null, null,
+                    resume, resume == null ? null : ResumesVeille.MENTION);
         }
     }
 
@@ -102,6 +123,12 @@ public class ActualitesResource {
 
     @Inject
     ElementsEmploi emploi;
+
+    @Inject
+    PreferencesService preferences;
+
+    @Inject
+    ResumesVeille resumes;
 
     @GET
     @Operation(summary = "Actualités de l'appelant par thème : articles des sources web qu'il suit, une seule fois chacun,"
@@ -125,8 +152,16 @@ public class ActualitesResource {
         if (ElementsEmploi.estUnTheme(themeDemande)) {
             return Page.extraire(emploi.elements(caller, bornes), pagination);
         }
-        return actualites.page(caller.accountId(), themeDemande, pagination)
-                .convertir(actualite -> ActualiteVue.depuis(actualite, bornes));
+        Page<ActualitesWeb.Actualite> page = actualites.page(caller.accountId(), themeDemande, pagination);
+        // Une lecture des préférences par page, jamais par actualité ; sans « faits et résumé », ni lecture ni demande (IAG-06-S4).
+        Map<UUID, String> resumesDisponibles = avecResume(caller.accountId())
+                ? resumes.pourActualites(page.items(), caller.accountId()) : Map.of();
+        return page.convertir(actualite -> ActualiteVue.depuis(actualite, bornes, resumesDisponibles.get(actualite.id())));
+    }
+
+    private boolean avecResume(UUID compte) {
+        return preferences.lire(compte).contenu().flatMap(ContenuVeille::reconnu)
+                .filter(contenu -> contenu == ContenuVeille.FAITS_ET_RESUME).isPresent();
     }
 
     @GET

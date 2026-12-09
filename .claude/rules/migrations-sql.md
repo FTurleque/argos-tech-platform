@@ -42,6 +42,7 @@ S'applique aux migrations du schéma et aux scripts d'initialisation de PostgreS
 
 - Propriétaire de la table dans `PROPRIETAIRES` de `ProprieteTablesTest` et dans arc42 §5.3.1.
 - Ligne de la migration dans le tableau d'arc42 §8.7 et son retour arrière dans le paragraphe prévu (contrôle RI-2 de `verifier-docs`).
+- Table purgée par une nouvelle `RegleConservation` : la règle entre dans la liste exacte de `ConservationTest`, ses tables dans `TABLES` et son index de la limite dans `INDEX_DE_LA_LIMITE` de `PlansDesPurgesTest`, et `JeuPurges` la peuple.
 - Modèle physique D-13 à jour (liste des migrations et tables).
 - Table de données de référence ajoutée à `TABLES_CONSERVEES` de `TestDb` si elle ne doit pas être vidée (`NettoyageBaseTest`).
 - Migration qui transforme des données : test qui part de l'état précédent par `BaseJetable.migrer("<n-1>")` puis `migrer("<n>")` (modèles : `chain/MigrationV18Test`, `chain/MigrationV30Test`).

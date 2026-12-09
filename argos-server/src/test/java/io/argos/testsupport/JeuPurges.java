@@ -81,6 +81,11 @@ public class JeuPurges {
                 SELECT instant::date, 'portee-' || n, 1 FROM jeu_purges.rang WHERE n <= ?
                 """, LIGNES);
         baseDeTest.exec("""
+                INSERT INTO ia_resume (nature, element_id, version_prompt, resume, modele, cree_le)
+                SELECT 'ACTUALITE', md5('resume-' || n)::uuid, 1, 'Résumé.', 'modele', instant
+                FROM jeu_purges.rang WHERE n <= ?
+                """, LIGNES);
+        baseDeTest.exec("""
                 INSERT INTO ops_event (id, kind, source_id, detail, occurred_at)
                 SELECT gen_random_uuid(), 'K', 'OSV', 'd', instant FROM jeu_purges.rang WHERE n <= ?
                 """, LIGNES);

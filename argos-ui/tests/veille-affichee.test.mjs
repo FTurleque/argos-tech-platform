@@ -108,6 +108,23 @@ test('mention IA : seulement si le serveur la donne et qu’un résumé est affi
   assert.equal(elementAffiche(ancien).mentions.attribution, null)
 })
 
+test('IAG-06 : « faits et résumé » annonce le résumé attendu d’un avis sans résumé, jamais avec les faits seuls', () => {
+  const sansResume = avis('sans-resume')
+  assert.equal(elementAffiche(sansResume, CATALOGUE, ABONNEMENTS, 'FAITS_ET_RESUME').resumeAttendu, true)
+  assert.equal('resumeAttendu' in elementAffiche(sansResume, CATALOGUE, ABONNEMENTS, 'FAITS'), false)
+  assert.equal('resumeAttendu' in elementAffiche(sansResume), false)
+  const avecResume = avis('avec-resume', { resume: 'Une faille de lecture.', mentionIa: 'produit par l’IA' })
+  const affiche = elementAffiche(avecResume, CATALOGUE, ABONNEMENTS, 'FAITS_ET_RESUME')
+  assert.equal('resumeAttendu' in affiche, false)
+  assert.equal(affiche.resume, 'Une faille de lecture.')
+  assert.equal(affiche.mentions.resumeProduitParIA, true)
+  // Une fiche réglementaire garde son résumé d'expert ou son absence : le serveur ne produit pas de résumé pour elle.
+  assert.equal('resumeAttendu' in elementAffiche({ ...FICHE, resume: null }, CATALOGUE, ABONNEMENTS, 'FAITS_ET_RESUME'), false)
+  const recue = { profilsActifs: ['securite'], items: [sansResume], page: 0, size: 50, total: 1 }
+  const veille = veilleAffichee(recue, CATALOGUE, ABONNEMENTS, null, 'FAITS_ET_RESUME')
+  assert.equal(veille.elements[0].resumeAttendu, true)
+})
+
 test('élément retenu par un abonnement personnel seul : sans rubrique, origine nommée par ses critères', () => {
   const element = elementAffiche(VEILLE.items[1], CATALOGUE, ABONNEMENTS)
   assert.deepEqual(element.rubriques, [])

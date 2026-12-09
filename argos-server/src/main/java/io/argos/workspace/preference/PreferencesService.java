@@ -42,6 +42,12 @@ public class PreferencesService {
         return repository.lire(compte);
     }
 
+    /** Remplace le contenu des éléments de veille de l'utilisateur (IAG-06). */
+    public PreferencesUtilisateur choisirContenu(UUID compte, ContenuVeille contenu) {
+        repository.enregistrerContenu(Objects.requireNonNull(compte), Objects.requireNonNull(contenu));
+        return repository.lire(compte);
+    }
+
     /**
      * Remplace l'ensemble des profils actifs.
      *

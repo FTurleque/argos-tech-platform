@@ -172,9 +172,9 @@ Voir `proposal.md`, « Écarts constatés ».
 | PRF-11-S3, PRF-12 | intégration, IHM | `ActualitesFaitsTest`, `ActualitesParThemeTest`, vitest | réussie le 2026-12-09 (matrice de `tasks.md`) |
 | PRF-13, PRF-14 | intégration, IHM, E2E | tests Quarkus, vitest, `e2e/tests/veille.spec.ts` (« Ma veille »), `e2e/tests/actualites.spec.ts` (« Actualités ») ; PRF-13-S2 déjà couvert par `ActualitesParThemeTest` (livré par `regrouper-navigation-et-actualites`) | à écrire |
 | WEB-08 | intégration, matrices de rôles et d'isolation | tests Quarkus | à écrire |
-| IAG-06 | intégration avec modèle simulé | tests Quarkus | à écrire |
+| IAG-06 | intégration avec modèle simulé, IHM | `ProductionResumesTest`, `ResumesVeilleTest`, vitest | réussie le 2026-12-09 (matrice de `tasks.md`) |
 | AFF-06 | IHM | `argos-ui/tests/vues/actualites.spec.ts` | réussie le 2026-12-09 |
-| AFF-07 | IHM, banc d'accessibilité | `mises-en-page.test.mjs`, `e2e/accessibilite/` | à écrire |
+| AFF-07 | IHM, banc d'accessibilité | `mises-en-page.test.mjs`, `e2e/accessibilite/composition-gazette.spec.ts` | réussie le 2026-12-09 pour le banc (matrice de `tasks.md`) ; captures approuvées par le porteur le 2026-12-09 |
 
 ## Documentation durable impactée
 

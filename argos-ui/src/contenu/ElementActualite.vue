@@ -4,6 +4,7 @@
 // externes : texte échappé, lien `http` ou `https` seulement. Le niveau du titre dépend de la place de l'élément. Un
 // baromètre de l'emploi (EMP-06) n'a pas d'extrait : ses indicateurs sont une liste, une ligne chacun, que ni le repli ni
 // la longueur ne tronquent ; les valeurs de France Travail restent du texte, sans image ni lien.
+import { computed } from 'vue'
 import type { ActualiteWeb } from '../api/actualites'
 import {
   faitsActualite,
@@ -16,12 +17,18 @@ import {
 } from './actualite-affichee'
 import { urlSure } from './liens'
 import ASavoir from '../mises-en-page/ASavoir.vue'
+import ResumeAbsent from '../mises-en-page/ResumeAbsent.vue'
 
-defineProps<{
+const props = defineProps<{
   actualite: ActualiteWeb
   /** Niveau du titre : `h2` dans la liste, `h3` sous le titre d'une section. */
   niveauTitre: 'h2' | 'h3'
+  /** Vrai avec le contenu « faits et résumé » (IAG-06) : une actualité de source web sans résumé l'annonce. */
+  resumeAttendu?: boolean
 }>()
+
+/** Le résumé du modèle n'est produit que pour une actualité de source web, pas pour un élément d'entité suivie. */
+const resumeAnnonce = computed(() => props.resumeAttendu === true && !props.actualite.resume && !props.actualite.section)
 
 function sources(actualite: ActualiteWeb): string {
   return actualite.sources.map((source) => source.libelle ?? 'Source sans nom').join(', ')
@@ -58,6 +65,11 @@ function jour(iso: string | null): string {
       <p class="muted" data-champ="marche-source">{{ sourceBarometre(actualite) }}</p>
     </template>
     <ASavoir v-else :faits="faitsActualite(actualite)" />
+    <template v-if="actualite.resume">
+      <p class="actualite-resume" data-champ="resume">{{ actualite.resume }}</p>
+      <p class="muted" data-champ="mention-ia">{{ actualite.mentionIa ?? 'produit par l’IA' }}, à vérifier à la source.</p>
+    </template>
+    <ResumeAbsent v-if="resumeAnnonce" />
     <p v-if="urlSure(actualite.lien)">
       <a :href="urlSure(actualite.lien) ?? undefined" target="_blank" rel="noopener noreferrer">
         Lire l’article<span class="sr-only"> « {{ actualite.titre }} » (nouvelle fenêtre)</span>

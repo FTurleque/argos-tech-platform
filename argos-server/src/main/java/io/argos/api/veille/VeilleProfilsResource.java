@@ -38,6 +38,7 @@ import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.impact.MatchRules;
 import io.argos.releaseradar.CyclesDeVie;
+import io.argos.workspace.preference.ContenuVeille;
 import io.argos.workspace.preference.PreferencesService;
 import io.quarkus.security.Authenticated;
 
@@ -245,7 +246,8 @@ public class VeilleProfilsResource {
         List<String> profilsActifs = effectives.profilsActifs();
         List<ManifesteProfil> actifs = catalogue.publies().stream()
                 .filter(manifeste -> profilsActifs.contains(manifeste.identifiant())).toList();
-        return new Veille(composition.page(actifs, caller, pagination, ordreDemande),
+        ContenuVeille contenu = ContenuVeille.reconnu(effectives.contenu()).orElse(ContenuVeille.PAR_DEFAUT);
+        return new Veille(composition.page(actifs, caller, pagination, ordreDemande, contenu),
                 actifs.stream().map(ManifesteProfil::identifiant).toList());
     }
 }
