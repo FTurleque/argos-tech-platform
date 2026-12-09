@@ -106,6 +106,7 @@ io/argos/chain/ParcoursIaTest.java
 io/argos/chain/ParcoursRadarTest.java
 io/argos/chain/ParcoursReglementaireTest.java
 io/argos/chain/ParcoursVeilleWebTest.java
+io/argos/chain/PolitiqueActualitesTest.java
 io/argos/chain/ProfilArtisteTest.java
 io/argos/chain/ProfilsDeVeilleTest.java
 io/argos/chain/ProjetMultiDepotsTest.java
