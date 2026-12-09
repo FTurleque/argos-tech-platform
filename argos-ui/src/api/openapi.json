@@ -3575,7 +3575,7 @@
       "ThemeSource" : {
         "properties" : {
           "theme" : {
-            "description" : "Nom du thème, de 1 à 40 caractères ; nul pour retirer le thème.",
+            "description" : "Nom du thème, de 1 à 40 caractères, autre que « Sans thème » (réservé, PRF-13-S5) ; nul pour retirer le thème.",
             "maxLength" : 40,
             "type" : "string"
           }
@@ -4931,7 +4931,7 @@
             "type" : "integer"
           }
         }, {
-          "description" : "Thème à afficher ; absent ou blanc : toutes les actualités. Un thème sans actualité donne une page vide.",
+          "description" : "Thème à afficher ; absent ou blanc : toutes les actualités ; « Sans thème », sans égard à la casse : celles des sources sans thème. Un thème sans actualité donne une page vide.",
           "in" : "query",
           "name" : "theme",
           "schema" : {
@@ -4987,7 +4987,7 @@
                 }
               }
             },
-            "description" : "Thèmes à proposer dans le sous-menu « Actualités », un par nom sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; « Musique » dès qu'un artiste ou un label est suivi ou qu'un élément musical existe (ENT-18) ; vide tant qu'aucune source n'a de thème"
+            "description" : "Thèmes à proposer dans le sous-menu « Actualités », un par nom sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; « Musique » dès qu'un artiste ou un label est suivi ou qu'un élément musical existe (ENT-18) ; « Sans thème », après les thèmes des sources, compte les actualités des sources sans thème dès qu'une source a un thème (PRF-13-S5) ; vide tant qu'aucune source n'a de thème"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -8645,7 +8645,7 @@
                 }
               }
             },
-            "description" : "Corps sans clé theme, thème vide, de plus de 40 caractères ou avec un caractère de contrôle (DONNEE_INVALIDE)"
+            "description" : "Corps sans clé theme, thème vide, de plus de 40 caractères, avec un caractère de contrôle ou nommé « Sans thème » (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Non authentifié"

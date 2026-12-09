@@ -196,6 +196,23 @@ describe('ActualitesView : thèmes et pagination', () => {
     expect(vide.get('a').attributes('href')).toBe('/actualites')
   })
 
+  test('PRF-13-S5 : « Sans thème » demande les actualités des sources sans thème au serveur', async () => {
+    const appels = simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]) })
+    const { wrapper } = await monter('/actualites?theme=Sans%20th%C3%A8me')
+    expect(appelsVers(appels, 'GET', CHEMIN)[0].chemin).toBe(`${CHEMIN}?page=0&size=20&theme=Sans+th%C3%A8me`)
+    expect(texte(wrapper, 'h1')).toBe('Actualités : Sans thème')
+    expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
+  })
+
+  test('PRF-13-S5 : « Sans thème » vide dit que toutes les sources sont rangées, sans le présenter comme un thème', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([]) })
+    const { wrapper } = await monter('/actualites?theme=sans%20TH%C3%88ME')
+    const vide = wrapper.get('[data-champ="vide"]')
+    expect(vide.text()).toContain('Aucune actualité sans thème : toutes vos sources sont rangées.')
+    expect(vide.text()).not.toContain('dans le thème')
+    expect(vide.get('a').attributes('href')).toBe('/actualites')
+  })
+
 })
 
 describe('ActualitesView : états et focus', () => {

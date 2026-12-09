@@ -64,7 +64,8 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
         'dans « Actualités », jamais dans les deux : un avis de sécurité, une nouvelle version ou une fin de support ' +
         'restent dans « Ma veille », l’article qui en parle est dans « Actualités ».',
       'Le menu « Actualités » propose « Toutes les actualités », puis chaque thème qui compte au moins une actualité, ' +
-        'avec son nombre, et « Gérer mes sujets ». Chaque page est lue du plus récent au plus ancien ; chaque ' +
+        'avec son nombre, « Sans thème » pour les articles des sources que vous n’avez pas rangées, dès qu’une autre ' +
+        'source a un thème, et « Gérer mes sujets ». Chaque page est lue du plus récent au plus ancien ; chaque ' +
         'actualité porte l’intertitre de sa nature (« Article », « Page modifiée ») et une rubrique « À savoir » : l’extrait de ' +
         'la source, ou la mention que la source ne donne que le titre. Le lien « Lire l’article » ouvre l’article dans une ' +
         'nouvelle fenêtre.',
@@ -119,7 +120,8 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     paragraphes: [
       'Les sources web que vous voyez, les vôtres et celles de vos espaces, avec leur état : active ou en erreur. ' +
         'Saisissez un thème pour une source et choisissez « Ranger » : « Actualités » propose ce thème dans son menu et ' +
-        'regroupe les articles de ses sources. Un thème vide retire la source de son thème. Dans un espace, seul un ' +
+        'regroupe les articles de ses sources. Un thème vide retire la source de son thème ; « Sans thème » est réservé ' +
+        'aux sources non rangées. Dans un espace, seul un ' +
         'administrateur range ses sources.',
     ],
   },

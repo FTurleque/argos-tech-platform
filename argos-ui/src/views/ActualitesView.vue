@@ -8,7 +8,14 @@
 // le thème « Musique » les range en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18).
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { lireActualites, TAILLE_PAGE_ACTUALITES, THEME_CINEMA, THEME_MUSIQUE, type PageActualites } from '../api/actualites'
+import {
+  estSansTheme,
+  lireActualites,
+  TAILLE_PAGE_ACTUALITES,
+  THEME_CINEMA,
+  THEME_MUSIQUE,
+  type PageActualites,
+} from '../api/actualites'
 import { ApiError } from '../api/client'
 import { lirePreferences } from '../api/veille'
 import PaginationListe from '../contenu/PaginationListe.vue'
@@ -149,6 +156,10 @@ function dansSection(code: string): PageActualites['items'] {
       <template v-if="theme === null">
         Aucune actualité pour l’instant. Choisissez des sujets à suivre pour en recevoir.
         <RouterLink to="/decouvrir">Gérer mes sujets</RouterLink>
+      </template>
+      <template v-else-if="estSansTheme(theme)">
+        Aucune actualité sans thème : toutes vos sources sont rangées.
+        <RouterLink to="/actualites">Toutes les actualités</RouterLink>
       </template>
       <template v-else>
         Aucune actualité dans le thème « {{ theme }} ».

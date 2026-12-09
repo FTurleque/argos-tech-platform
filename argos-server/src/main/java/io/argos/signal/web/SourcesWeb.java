@@ -62,6 +62,12 @@ public class SourcesWeb {
 
     /** Longueur maximale du nom d'un thème, en caractères (décision du porteur du 2026-12-08, question Q-3). */
     public static final int THEME_LONGUEUR_MAX = 40;
+
+    /**
+     * Entrée du menu d'« Actualités » et valeur du filtre qui désignent les actualités des sources sans thème (PRF-13-S5) :
+     * nom réservé, refusé à une source, et qui vaut l'absence de thème, sans égard à la casse.
+     */
+    public static final String SANS_THEME = "Sans thème";
     private static final Pattern BLANCS_DE_BORD = Pattern.compile("^[\\p{Z}\\p{Cf}\\s]+|[\\p{Z}\\p{Cf}\\s]+$");
 
     private static final String COLONNES = """
@@ -199,6 +205,11 @@ public class SourcesWeb {
         return nom.isEmpty() ? null : nom;
     }
 
+    /** Vrai si le thème, normalisé par {@link #themeDemande} ou {@link #nomDeTheme}, est le nom réservé {@link #SANS_THEME}. */
+    public static boolean estSansTheme(String theme) {
+        return theme != null && theme.toLowerCase(Locale.ROOT).equals(SANS_THEME.toLowerCase(Locale.ROOT));
+    }
+
     private static String sansBlancsDeBord(String theme) {
         return BLANCS_DE_BORD.matcher(theme).replaceAll("");
     }
@@ -206,7 +217,7 @@ public class SourcesWeb {
     /**
      * Nom de thème nettoyé de ses blancs de bord (espaces, espaces insécables, caractères de largeur nulle) ; nul reste nul
      * (retrait du thème). Un nom vide, de plus de {@value #THEME_LONGUEUR_MAX} caractères ou qui contient un caractère de
-     * contrôle (retour à la ligne, tabulation, caractère nul) est refusé.
+     * contrôle (retour à la ligne, tabulation, caractère nul) est refusé, comme le nom réservé {@link #SANS_THEME}.
      */
     static String nomDeTheme(String theme) {
         if (theme == null) {
@@ -222,6 +233,10 @@ public class SourcesWeb {
         }
         if (nom.codePoints().anyMatch(Character::isISOControl)) {
             throw new DonneeInvalide("DONNEE_INVALIDE", "Le thème ne doit contenir aucun caractère de contrôle.", "theme");
+        }
+        if (estSansTheme(nom)) {
+            throw new DonneeInvalide("DONNEE_INVALIDE",
+                    "« " + SANS_THEME + " » est réservé aux sources sans thème : retirez le thème de la source.", "theme");
         }
         return nom;
     }

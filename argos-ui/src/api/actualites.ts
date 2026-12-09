@@ -10,6 +10,17 @@ export const THEME_CINEMA = 'Cinéma et séries'
 /** Thème qui restitue les parutions des artistes et labels suivis, avec les articles de la presse musicale (ENT-18). */
 export const THEME_MUSIQUE = 'Musique'
 
+/**
+ * Entrée du menu et valeur du filtre que le serveur réserve aux actualités des sources sans thème, sans égard à la casse
+ * (PRF-13-S5) ; une source ne peut pas porter ce nom.
+ */
+export const THEME_SANS = 'Sans thème'
+
+/** Vrai si le thème demandé est l'entrée réservée « Sans thème ». */
+export function estSansTheme(theme: string | null): boolean {
+  return theme !== null && theme.toLowerCase() === THEME_SANS.toLowerCase()
+}
+
 /** Taille de page de la page « Actualités », dans les bornes du serveur (ADR-0040). */
 export const TAILLE_PAGE_ACTUALITES = 20
 

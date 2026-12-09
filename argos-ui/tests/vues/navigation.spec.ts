@@ -97,6 +97,19 @@ describe('navigation principale : thèmes d’« Actualités »', () => {
     expect(wrapper.get('[data-liste-sous-menu="actualites"] a[href="/actualites?theme=Java"]').text()).toBe('Java (12)')
   })
 
+  test('PRF-13-S5 : « Sans thème », tel que le serveur le donne après les thèmes nommés, mène à son filtre', async () => {
+    simulerApi({ [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }, { theme: 'Sans thème', total: 3 }] } })
+    etatSession.etat = 'CONNECTE'
+    etatSession.compte = COMPTE
+    etatSession.compteVerifie = true
+    const wrapper = await monterBarre('/veille')
+    await attendre()
+
+    expect(await ouvrir(wrapper, 'actualites')).toEqual(['Toutes les actualités', 'IA (4)', 'Sans thème (3)', 'Gérer mes sujets'])
+    expect(wrapper.get('[data-liste-sous-menu="actualites"] a[href="/actualites?theme=Sans%20th%C3%A8me"]').text())
+      .toBe('Sans thème (3)')
+  })
+
   test('sans session, les thèmes ne sont pas demandés et le sous-menu propose « Toutes » et « Gérer mes sujets »', async () => {
     const appels = simulerApi({ [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }] } })
     const wrapper = await monterBarre('/a-propos')

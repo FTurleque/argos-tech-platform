@@ -45,7 +45,8 @@ import io.quarkus.security.Authenticated;
  *
  * <p>Mêmes règles de visibilité que « Ma veille » : lectures sous la RLS avec le compte de l'appelant, sources
  * personnelles et sources des espaces dont il est membre. Le serveur ne porte aucune règle propre à un thème : il
- * filtre sur le thème de la source qui a reçu l'actualité la première (WEB-08, PRF-13).
+ * filtre sur le thème de la source qui a reçu l'actualité la première (WEB-08, PRF-13), ou sur son absence pour
+ * « Sans thème » (PRF-13-S5).
  */
 @Path("/api/v1/me/actualites")
 @Tag(name = "Veille")
@@ -132,8 +133,9 @@ public class ActualitesResource {
             + " caractères (DONNEE_INVALIDE)", content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "401", description = "Non authentifié")
     public Page<ActualiteVue> actualites(@BeanParam DemandePage demande,
-            @Parameter(description = "Thème à afficher ; absent ou blanc : toutes les actualités. Un thème sans actualité"
-                    + " donne une page vide.") @QueryParam("theme") String theme) {
+            @Parameter(description = "Thème à afficher ; absent ou blanc : toutes les actualités ; « Sans thème », sans"
+                    + " égard à la casse : celles des sources sans thème. Un thème sans actualité donne une page vide.")
+            @QueryParam("theme") String theme) {
         var pagination = demande.pagination();
         String themeDemande = SourcesWeb.themeDemande(theme);
         if (themeDemande != null && themeDemande.codePointCount(0, themeDemande.length()) > SourcesWeb.THEME_LONGUEUR_MAX) {
@@ -161,7 +163,9 @@ public class ActualitesResource {
     @APIResponse(responseCode = "200", description = "Thèmes à proposer dans le sous-menu « Actualités », un par nom"
             + " sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité"
             + " suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; « Musique » dès qu'un artiste ou un"
-            + " label est suivi ou qu'un élément musical existe (ENT-18) ; vide tant qu'aucune source n'a de thème")
+            + " label est suivi ou qu'un élément musical existe (ENT-18) ; « Sans thème », après les thèmes des sources,"
+            + " compte les actualités des sources sans thème dès qu'une source a un thème (PRF-13-S5) ; vide tant"
+            + " qu'aucune source n'a de thème")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     public List<ActualitesWeb.ThemeActualites> themes() {
         Caller caller = access.authenticated();

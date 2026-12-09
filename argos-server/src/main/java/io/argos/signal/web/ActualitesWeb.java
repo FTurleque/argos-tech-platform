@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -99,40 +100,36 @@ public class ActualitesWeb {
     /**
      * Thème de chaque actualité visible, par empreinte : celui de la source visible qui l'a citée la première, une
      * actualité reçue par deux sources de thèmes différents relevant du seul thème de la première (PRF-13-S3). L'ordre
-     * des citations est celui de {@link #completer}. Le thème est nul quand cette source n'en a pas.
+     * des citations est celui de {@link #completer}. Le thème est nul quand cette source n'en a pas, ou qu'elle porte le
+     * nom réservé {@link SourcesWeb#SANS_THEME} (premier paramètre de la requête), qui vaut l'absence de thème.
      */
     private static final String THEMES_DES_ACTUALITES = """
             WITH thematisees AS (
-                SELECT DISTINCT ON (a.empreinte) a.empreinte, w.theme
+                SELECT DISTINCT ON (a.empreinte) a.empreinte,
+                       CASE WHEN lower(w.theme) = lower(?) THEN NULL ELSE w.theme END AS theme
                 FROM actualite a
                 JOIN actualite_source x ON x.actualite_id = a.id
                 JOIN source_web w ON w.id = x.source_id
                 ORDER BY a.empreinte, x.recu_le, w.id)
             """;
 
-    private static final String FILTRE_THEME = "a.empreinte IN (SELECT t.empreinte FROM thematisees t"
-            + " WHERE lower(t.theme) = lower(?))";
+    /** Actualités d'un thème nommé, sans distinction de casse (second paramètre). */
+    private static final String FILTRE_THEME = "lower(t.theme) = lower(?)";
+
+    /** Actualités des sources sans thème (PRF-13-S5). */
+    private static final String FILTRE_SANS_THEME = "t.theme IS NULL";
+
+    private static final String ACTUALITES_DU_FILTRE = "a.empreinte IN (SELECT t.empreinte FROM thematisees t WHERE %s)";
 
     /**
      * Page des actualités visibles du compte, les plus récentes d'abord (page « Actualités », PRF-20) : toutes ses
      * sources, personnelles et d'espaces. {@code theme} nul : toutes les actualités ; sinon celles dont le thème est
-     * {@code theme}, sans distinction de casse (PRF-13). Une actualité d'une source sans thème ne relève d'aucun thème.
+     * {@code theme}, sans distinction de casse (PRF-13) ; {@link SourcesWeb#SANS_THEME} : celles des sources sans thème
+     * (PRF-13-S5).
      */
     public Page<Actualite> page(UUID compteId, String theme, Pagination pagination) {
         if (theme != null) {
-            return base.executer(new Contexte(compteId, null, null), connexion -> {
-                long total = Jdbc.unique(connexion, THEMES_DES_ACTUALITES
-                        + "SELECT count(*) FROM thematisees t WHERE lower(t.theme) = lower(?)", Jdbc.parametres(theme),
-                        resultat -> resultat.getLong(1)).orElse(0L);
-                List<Actualite> actualites = completer(connexion, lire(connexion,
-                        THEMES_DES_ACTUALITES + VISIBLES_DEDOUBLONNEES.formatted(FILTRE_THEME) + " LIMIT ? OFFSET ?",
-                        requete -> {
-                            requete.setString(1, theme);
-                            requete.setInt(2, pagination.taille());
-                            requete.setLong(3, pagination.decalage());
-                        }));
-                return Page.depuis(actualites, pagination, total);
-            });
+            return pageDuTheme(compteId, theme, pagination);
         }
         String sql = VISIBLES_DEDOUBLONNEES.formatted("TRUE") + " LIMIT ? OFFSET ?";
         return base.executer(new Contexte(compteId, null, null), connexion -> {
@@ -146,18 +143,46 @@ public class ActualitesWeb {
         });
     }
 
+    private Page<Actualite> pageDuTheme(UUID compteId, String theme, Pagination pagination) {
+        boolean sansTheme = SourcesWeb.estSansTheme(theme);
+        String filtre = sansTheme ? FILTRE_SANS_THEME : FILTRE_THEME;
+        return base.executer(new Contexte(compteId, null, null), connexion -> {
+            long total = Jdbc.unique(connexion, THEMES_DES_ACTUALITES + "SELECT count(*) FROM thematisees t WHERE " + filtre,
+                    sansTheme ? Jdbc.parametres(SourcesWeb.SANS_THEME) : Jdbc.parametres(SourcesWeb.SANS_THEME, theme),
+                    resultat -> resultat.getLong(1)).orElse(0L);
+            List<Actualite> actualites = completer(connexion, lire(connexion, THEMES_DES_ACTUALITES
+                    + VISIBLES_DEDOUBLONNEES.formatted(ACTUALITES_DU_FILTRE.formatted(filtre)) + " LIMIT ? OFFSET ?",
+                    requete -> {
+                        int position = 1;
+                        requete.setString(position++, SourcesWeb.SANS_THEME);
+                        if (!sansTheme) {
+                            requete.setString(position++, theme);
+                        }
+                        requete.setInt(position++, pagination.taille());
+                        requete.setLong(position, pagination.decalage());
+                    }));
+            return Page.depuis(actualites, pagination, total);
+        });
+    }
+
     /**
      * Thèmes non vides des actualités visibles du compte, avec leur nombre (sous-menu « Actualités », PRF-20, PRF-13) :
      * deux écritures d'un thème qui ne diffèrent que par la casse sont un seul thème, affiché sous l'écriture la plus
      * petite dans l'ordre des codes de caractères (majuscules avant minuscules), indépendante de la locale de la base.
-     * Une actualité sans thème n'y figure
-     * pas : « Toutes les actualités » la porte.
+     * Les actualités sans thème forment, après les thèmes nommés, l'entrée {@link SourcesWeb#SANS_THEME} (PRF-13-S5),
+     * absente sans thème nommé : elle vaudrait alors « Toutes les actualités ».
      */
     public List<ThemeActualites> themes(UUID compteId) {
-        return base.executer(new Contexte(compteId, null, null), connexion -> Jdbc.lister(connexion, THEMES_DES_ACTUALITES
-                + "SELECT min(t.theme COLLATE \"C\"), count(*) FROM thematisees t WHERE t.theme IS NOT NULL"
-                + " GROUP BY lower(t.theme) ORDER BY lower(t.theme)", Jdbc.sansParametre(),
-                resultat -> new ThemeActualites(resultat.getString(1), resultat.getLong(2))));
+        List<ThemeActualites> lus = base.executer(new Contexte(compteId, null, null), connexion -> Jdbc.lister(connexion,
+                THEMES_DES_ACTUALITES + "SELECT min(t.theme COLLATE \"C\"), count(*) FROM thematisees t"
+                        + " GROUP BY lower(t.theme) ORDER BY lower(t.theme) NULLS LAST",
+                Jdbc.parametres(SourcesWeb.SANS_THEME), resultat -> new ThemeActualites(resultat.getString(1), resultat.getLong(2))));
+        List<ThemeActualites> nommes = lus.stream().filter(theme -> theme.theme() != null).toList();
+        long sansTheme = lus.stream().filter(theme -> theme.theme() == null).mapToLong(ThemeActualites::total).sum();
+        if (nommes.isEmpty() || sansTheme == 0) {
+            return nommes;
+        }
+        return Stream.concat(nommes.stream(), Stream.of(new ThemeActualites(SourcesWeb.SANS_THEME, sansTheme))).toList();
     }
 
     /**

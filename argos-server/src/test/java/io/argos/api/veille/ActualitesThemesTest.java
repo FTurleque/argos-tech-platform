@@ -2,6 +2,7 @@ package io.argos.api.veille;
 
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.equalTo;
+import static org.hamcrest.Matchers.hasSize;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.time.Instant;
@@ -199,14 +200,64 @@ class ActualitesThemesTest {
         assertEquals(List.of(Map.of("theme", "Secret", "total", 1)), menu("ines"));
     }
 
-    /** Une actualité sans thème reste dans « toutes » et ne compte dans aucun thème du menu. */
+    /**
+     * PRF-13-S5 : à côté d'un thème nommé, le menu propose « Sans thème » en dernier, avec le total des actualités
+     * visibles des sources sans thème ; ce filtre, sans égard à la casse, n'affiche qu'elles, et « toutes » les garde.
+     * Les actualités sans thème d'un autre compte ne comptent pas (RLS).
+     */
     @Test
-    void actualiteSansThemeHorsDesThemes() {
+    void prf13S5SansThemeDansLeMenuEtFiltre() {
         UUID sourceThemee = jeu.sourcePersonnelle(lina);
         ranger("lina", sourceThemee, "IA");
-        jeu.actualite(source, "Sans thème", "texte", null, JOUR);
+        jeu.actualite(source, "Sans thème récente", "texte", null, JOUR);
+        jeu.actualite(source, "Sans thème ancienne", "texte", null, JOUR.minusSeconds(86_400));
         jeu.actualite(sourceThemee, "Avec thème", "texte", null, JOUR.minusSeconds(1));
+        jeu.actualite(jeu.sourcePersonnelle(Api.compte("ines")), "Chez ines", "texte", null, JOUR);
+
+        assertEquals(List.of(Map.of("theme", "IA", "total", 1), Map.of("theme", "Sans thème", "total", 2)), menu("lina"));
+        Api.enTantQue("lina").queryParam("theme", "Sans thème").when().get(ACTUALITES).then().statusCode(200)
+                .body("items.titre", contains("Sans thème récente", "Sans thème ancienne")).body("total", equalTo(2));
+        assertEquals(List.of("Sans thème récente", "Sans thème ancienne"),
+                titres(ACTUALITES, Map.of("theme", " SANS THÈME ")));
+        assertEquals(List.of("Sans thème récente", "Avec thème", "Sans thème ancienne"), titres(ACTUALITES, Map.of()));
+    }
+
+    /**
+     * PRF-13-S5 : sans aucun thème nommé, « Sans thème » vaudrait « Toutes les actualités » : le menu ne le propose
+     * pas ; le demander donne tout de même les actualités des sources sans thème.
+     */
+    @Test
+    void prf13S5SansThemeAbsentDuMenuSansThemeNomme() {
+        jeu.actualite(source, "Seule", "texte", null, JOUR);
+        assertEquals(List.of(), menu("lina"));
+        assertEquals(List.of("Seule"), titres(ACTUALITES, Map.of("theme", "Sans thème")));
+    }
+
+    /** PRF-13-S2 : « Sans thème » vide n'est pas au menu ; le demander donne une page vide, sans erreur. */
+    @Test
+    void prf13S2SansThemeVide() {
+        ranger("lina", source, "IA");
+        jeu.actualite(source, "Rangée", "texte", null, JOUR);
         assertEquals(List.of(Map.of("theme", "IA", "total", 1)), menu("lina"));
-        assertEquals(List.of("Sans thème", "Avec thème"), titres(ACTUALITES, Map.of()));
+        Api.enTantQue("lina").queryParam("theme", "Sans thème").when().get(ACTUALITES).then().statusCode(200)
+                .body("items", hasSize(0)).body("total", equalTo(0));
+    }
+
+    /**
+     * PRF-13-S5 : un thème « Sans thème » présent en base, que l'API refuse, vaut l'absence de thème : il n'est pas un
+     * thème nommé du menu et ses actualités relèvent de « Sans thème ».
+     */
+    @Test
+    void prf13S5ThemeRangeSousLeNomReserveValantSansTheme() {
+        UUID sourceRangee = jeu.sourcePersonnelle(lina);
+        UUID sourceThemee = jeu.sourcePersonnelle(lina);
+        ranger("lina", sourceThemee, "IA");
+        baseDeTest.exec("UPDATE source_web SET theme = 'sans thème' WHERE id = ?", sourceRangee);
+        jeu.actualite(sourceRangee, "Rangée sous le nom réservé", "texte", null, JOUR);
+        jeu.actualite(source, "Sans thème", "texte", null, JOUR.minusSeconds(1));
+        jeu.actualite(sourceThemee, "Avec thème", "texte", null, JOUR.minusSeconds(2));
+
+        assertEquals(List.of(Map.of("theme", "IA", "total", 1), Map.of("theme", "Sans thème", "total", 2)), menu("lina"));
+        assertEquals(List.of("Rangée sous le nom réservé", "Sans thème"), titres(ACTUALITES, Map.of("theme", "Sans thème")));
     }
 }
