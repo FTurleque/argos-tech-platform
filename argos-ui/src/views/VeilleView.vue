@@ -148,10 +148,10 @@ async function changerPresentation(choisie: PresentationVeille): Promise<void> {
     preferences.value = await choisirPresentation(choisie)
     erreur.value = ''
     await lirePage(0)
-  } catch (echec) {
+  } catch (error_) {
     presentationCochee.value = presentation.value
     erreur.value =
-      echec instanceof ApiError ? messageErreurVeille('presentation', echec.status, echec.message) : 'Erreur inattendue.'
+      error_ instanceof ApiError ? messageErreurVeille('presentation', error_.status, error_.message) : 'Erreur inattendue.'
   } finally {
     choixDePresentation.value = false
   }

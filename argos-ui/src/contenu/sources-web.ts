@@ -26,7 +26,7 @@ export function libelleEtatSource(etat: string): string {
 /** Nom affiché d'une source : son libellé, à défaut son adresse. */
 export function nomSource(source: SourceWebLue): string {
   const libelle = source.libelle?.trim()
-  return libelle ? libelle : source.adresse
+  return libelle || source.adresse
 }
 
 /** Thème envoyé pour une saisie : la saisie sans blancs de bord, ou `null` (retrait du thème) si elle est vide. */

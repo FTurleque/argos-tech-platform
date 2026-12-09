@@ -43,10 +43,10 @@ async function charger(): Promise<void> {
     const lues = await lireSourcesWeb(annulation.signal)
     sources.value = lues
     initialiserSaisies(lues)
-  } catch (echec) {
+  } catch (error_) {
     if (annulation.signal.aborted) return
     sources.value = null
-    erreurLecture.value = message(echec)
+    erreurLecture.value = message(error_)
   } finally {
     chargement.value = false
   }
@@ -61,9 +61,9 @@ async function ranger(source: SourceWebLue): Promise<void> {
     sources.value = remplacerSource(sources.value ?? [], modifiee)
     saisies.value = { ...saisies.value, [modifiee.id]: modifiee.theme ?? '' }
     annonce.value = annonceRangement(modifiee)
-  } catch (echec) {
-    erreurAction.value = message(echec)
-    if (echec instanceof ApiError && echec.status === STATUT_INTROUVABLE) await charger()
+  } catch (error_) {
+    erreurAction.value = message(error_)
+    if (error_ instanceof ApiError && error_.status === STATUT_INTROUVABLE) await charger()
   } finally {
     rangementEnCours.value = null
   }
