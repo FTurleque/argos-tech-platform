@@ -62,6 +62,7 @@ io/argos/api/veille/VeilleAbonnementsPersonnelsTest.java
 io/argos/api/veille/VeilleFaitsTest.java
 io/argos/api/veille/VeilleLectureGroupeeTest.java
 io/argos/api/veille/VeillePagineeTest.java
+io/argos/api/veille/VeilleParPrioriteTest.java
 io/argos/api/veille/VeilleProfilsTest.java
 io/argos/api/veille/VeilleRequetesConstantesTest.java
 io/argos/api/veille/VeilleTotalExactTest.java
@@ -92,6 +93,7 @@ io/argos/chain/MigrationV18Test.java
 io/argos/chain/MigrationV30Test.java
 io/argos/chain/MigrationV41Test.java
 io/argos/chain/MigrationV44Test.java
+io/argos/chain/MigrationV46Test.java
 io/argos/chain/ParcoursArtisteTest.java
 io/argos/chain/ParcoursIaTest.java
 io/argos/chain/ParcoursRadarTest.java
