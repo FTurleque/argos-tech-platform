@@ -178,7 +178,7 @@ Les traitements périodiques sont des méthodes `@Scheduled` de `quarkus-schedul
 | `rappels-profil-artiste` | `alerting` | `argos.profil-artiste.rappels.cron` | 07:00 |
 | `vulnintel-enrichissement` | `vulnintel` | `argos.enrichissement.cadence` | toutes les 30 secondes, 5 signaux par passage, dernière demande d'abord ; débit vers NVD borné par requête : 5 par fenêtre de 30 s, 50 avec une clé d'API ([EXISTANT] COL-16, changement `debloquer-file-enrichissement` archivé ; `EnrichissementCleNvdTest`) |
 | `vulnintel-rattrapage` | `vulnintel` | `argos.enrichissement.rattrapage.cadence` | toutes les 6 heures |
->>>>>>> origin/claude/sujets-a-suivre-04a3c0
+| `impact-correlation` | `impact` | `argos.correlation.cadence` | toutes les 30 secondes, `argos.correlation.taille-lot` (500) signaux par passage ([EXIGENCE] COR-14, modifiée par le changement `garantir-correlation-signaux`, archivé le 2026-12-09) |
 | `entites-collecte-medias` | `entites` | `argos.entites.medias.cadence` | toutes les heures (`1h`, `off` la désactive) : lit le flux de chaque média publié, un média en erreur laisse ses articles déjà collectés ([PROPOSITION] changement actif `suivre-des-entites-cinema`, ENT-08 ; `CollecteEntitesTest`) |
 | `argos-statistiques-sujets` | `api` | `argos.sujets.statistiques.cron` | 05:30, valeurs précédentes conservées en cas d'échec ([PROPOSITION] changement actif `suivre-des-sujets`, SUJ-06 ; `CalculStatistiquesSujetsTest`) |
 
