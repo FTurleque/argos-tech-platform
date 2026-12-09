@@ -2,6 +2,7 @@
   "formatFiche": 1,
   "identifiant": "autre-nom",
   "libelle": "Média factice dont l'identifiant diffère du nom du fichier",
+  "famille": "cinema",
   "flux": "https://flux.exemple.invalid/media-factice-identifiant-different.xml",
   "conditions": "https://exemple.invalid/conditions-media-factice-identifiant-different"
 }

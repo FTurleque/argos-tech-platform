@@ -61,6 +61,11 @@ public class CatalogueMedias {
         return publies().stream().filter(fiche -> fiche.identifiant().equals(identifiant)).findFirst();
     }
 
+    /** Vrai si le média publié de cet identifiant est de la famille musique ; faux pour un média inconnu ou retiré. */
+    public boolean musical(String identifiant) {
+        return trouver(identifiant).filter(fiche -> fiche.famille() == FamilleMedia.MUSIQUE).isPresent();
+    }
+
     private static List<FicheMedia> valides(List<FicheMedia> fiches) {
         List<String> erreurs = ValidateurMedias.erreurs(fiches);
         if (!erreurs.isEmpty()) {

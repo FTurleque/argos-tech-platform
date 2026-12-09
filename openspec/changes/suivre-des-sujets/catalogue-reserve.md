@@ -40,24 +40,26 @@ Constats relevés le 2026-12-08 par requêtes anonymes sur les adresses publique
 
 ### Sources éditoriales candidates (Q-2)
 
-Mode de collecte constaté ; conditions de réutilisation non établies pour aucune de ces sources (aucune licence ni condition d'usage du contenu lue) : statut **à qualifier** pour chacune, jusqu'à enregistrement de ses conditions d'usage comme pour les sources du profil `artiste`.
+Mode de collecte constaté le 2026-12-08 ; conditions de réutilisation lues le 2026-12-09, après la [DÉCISION] du porteur du projet du même jour : une source n'est retenue que si un texte lu permet de reprendre le titre, le lien et un court extrait, sans image (licence ouverte du contenu ou autorisation explicite). Des conditions introuvables, ambiguës ou contraires l'écartent. Les flux GitHub `releases.atom` relèvent des conditions de GitHub, qui n'accordent aux autres utilisateurs que la consultation et la copie dans GitHub, et la licence du dépôt ne dit pas couvrir le texte des notes de version : ils sont ambigus.
 
-| Sujet | Source | Mode constaté | Correspondance observée | Statut |
+| Sujet | Source | Mode constaté | Conditions lues | Statut |
 | --- | --- | --- | --- | --- |
-| `java` | `https://openjdk.org/jeps/0` | page HTML (200) ; aucun flux : `https://openjdk.org/jeps/rss.xml` répond 404 | — | à qualifier (page surveillée) |
-| `python` | `https://blog.python.org/rss.xml` | flux RSS (50 entrées, la plus récente du 2026-12-08), blog propre à Python | « Python 3.15.3 and 3.14.11 are out » | à qualifier |
-| `node-js` | `https://nodejs.org/en/feed/releases.xml` ; `https://nodejs.org/en/feed/blog.xml` | flux RSS ; le `robots.txt` de nodejs.org interdit `/dist/` : ne pas collecter `https://nodejs.org/dist/index.json` | « Node.js 24.23.0 (LTS) » | à qualifier |
-| `kotlin` | `https://blog.jetbrains.com/kotlin/feed/` ; `https://github.com/JetBrains/kotlin/releases.atom` | flux RSS (12 entrées) ; flux Atom des étiquettes, qui contient des étiquettes `build-*-dev` à filtrer | « Kotlin Ecosystem Security Digest #1 » | à qualifier |
-| `spring-boot` | `https://github.com/spring-projects/spring-boot/releases.atom` ; `https://spring.io/blog.atom` | flux Atom des versions (10 entrées) ; le blog de spring.io couvre tout Spring | « v4.2.0 » | à qualifier ; le blog partagé exigerait une règle de sélection (SUJ-09) |
-| `quarkus` | `https://quarkus.io/feed.xml` | flux RSS de 400 entrées, environ 4,8 Mo : lecture bornée indispensable | « Quarkus 3.33.5 released - LTS maintenance release » | à qualifier |
-| `vue-js` | `https://github.com/vuejs/core/releases.atom` ; `https://blog.vuejs.org/feed.rss` | flux Atom des versions (candidates comprises) ; flux RSS du blog (15 entrées, la plus récente de 2024) | « v3.5.47 » | à qualifier |
-| `postgresql` | `https://www.postgresql.org/versions.rss` ; `https://www.postgresql.org/news.rss` | flux RSS des versions (30 entrées) ; le flux des actualités annonce aussi des outils tiers (partagé, règle requise) | « 18.7 » | à qualifier ; préférer `versions.rss` |
-| `docker` | `https://github.com/moby/moby/releases.atom` ; `https://docs.docker.com/engine/release-notes/` | flux Atom (10 entrées, mêlant `v29.x` et `v2.0.0-beta`) ; page HTML des notes de version sans flux | « v29.10.1 » | à qualifier |
+| `java` | `https://openjdk.org/jeps/0` | page HTML (200) ; aucun flux : `https://openjdk.org/jeps/rss.xml` répond 404 | https://openjdk.org/legal/tou/terms : droits non accordés réservés ; la licence GPLv2 du pied de page vise le code | écartée (ambiguë, aucun flux) |
+| `python` | `https://blog.python.org/rss.xml` | flux RSS (50 entrées, la plus récente du 2026-12-08), blog propre à Python | pied de page de https://blog.python.org/ : contenu sous CC BY-NC-SA 3.0 (attribution, usage non commercial) | compatible : citer la Python Software Foundation et la licence |
+| `node-js` | `https://nodejs.org/en/feed/releases.xml` ; `https://nodejs.org/en/feed/blog.xml` | flux RSS, titre, lien et date sans extrait ; le `robots.txt` de nodejs.org interdit `/dist/` : ne pas collecter `https://nodejs.org/dist/index.json` | https://terms-of-use.openjsf.org/ (conditions de l'OpenJS Foundation, liées depuis nodejs.org) : contenu des sites sous CC BY 4.0 sauf mention contraire, d'après un relevé non recoupé | compatible sous réserve de relecture : citer l'OpenJS Foundation ; `releases.xml` |
+| `kotlin` | `https://blog.jetbrains.com/kotlin/feed/` ; `https://github.com/JetBrains/kotlin/releases.atom` | flux RSS (12 entrées) ; flux Atom des étiquettes `build-*-dev` | https://www.jetbrains.com/legal/docs/company/useterms/ : consultation seulement, copie et republication interdites ; GitHub : ambigu | écartée |
+| `spring-boot` | `https://github.com/spring-projects/spring-boot/releases.atom` ; `https://spring.io/blog.atom` | flux Atom des versions (10 entrées) ; blog de tout Spring | https://www.broadcom.com/company/legal/terms-of-use : usage personnel, reproduction et diffusion interdites ; GitHub : ambigu | écartée |
+| `quarkus` | `https://quarkus.io/feed.xml` | flux RSS de 400 entrées, environ 4,8 Mo, HTML complet avec images : lecture bornée et texte brut indispensables | pied de page de https://quarkus.io/blog/ et README du dépôt `quarkusio/quarkusio.github.io` : site sous CC BY 3.0 | compatible : citer Quarkus et la licence |
+| `vue-js` | `https://github.com/vuejs/core/releases.atom` ; `https://blog.vuejs.org/feed.rss` | flux Atom des versions ; flux RSS du blog (15 entrées, la plus récente de 2024) | élément `copyright` du flux du blog, sans licence ; GitHub : ambigu | écartée (introuvable) |
+| `postgresql` | `https://www.postgresql.org/versions.rss` ; `https://www.postgresql.org/news.rss` | flux RSS des versions (30 entrées) ; actualités partagées avec des outils tiers | https://www.postgresql.org/about/licence/ : licence du logiciel et de sa documentation, rien pour le texte du site ni des flux | écartée (ambiguë) |
+| `docker` | `https://github.com/moby/moby/releases.atom` ; `https://docs.docker.com/engine/release-notes/` | flux Atom (10 entrées) ; page HTML sans flux | GitHub : ambigu | écartée |
+
+Aucune source n'est activée : une source de catalogue n'a ni collecteur ni identifiant (Q-3). Les trois sources compatibles (`python`, `node-js`, `quarkus`) attendent la réponse à Q-3.
 
 ### Questions ouvertes
 
 - [QUESTION] Q-1 : distributions du JDK de `openjdk` (voir ci-dessus).
-- [QUESTION] Q-2 : conditions de réutilisation de chaque source éditoriale du tableau ci-dessus, et mode de collecte retenu (flux, page surveillée) pour `java`.
+- Q-2 : répondue le 2026-12-09 (tableau ci-dessus) : `python`, `node-js` et `quarkus` compatibles, les autres écartées ; `java` n'a pas de flux et ses conditions sont ambiguës : aucun mode de collecte retenu.
 - [QUESTION] Q-3 : `SignalQueries.Criteria` compare `criteres.sources` à la colonne `signal.source`, qui porte des identifiants de connecteurs de signaux (par exemple `OSV`) ; un blog ou un flux de sujet n'a pas d'identifiant de ce genre, les sources web étant propres à un espace ou à un compte (`source_web`). Avant d'activer le critère `sources` d'une fiche, il faut décider comment une source de catalogue est collectée et identifiée.
 - [QUESTION] Q-4 : les critères `technologies` de `java` (écosystème `maven`), `python` (`pypi`) et `node-js` (`npm`) désignent, d'après `argos-server/src/main/java/io/argos/signal/SignalQueries.java`, tous les avis de l'écosystème et non ceux du seul produit ; faut-il les garder, ou ne conserver que les produits du calendrier et des paquets précis ?
 

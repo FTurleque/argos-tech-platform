@@ -15,7 +15,8 @@ class ValidateurMediasTest {
     private static final String CONDITIONS = "https://exemple.invalid/conditions";
 
     private static FicheMedia fiche(String identifiant, String flux) {
-        return new FicheMedia(FicheMedia.FORMAT_COURANT, identifiant, "Libellé " + identifiant, flux, CONDITIONS, null);
+        return new FicheMedia(FicheMedia.FORMAT_COURANT, identifiant, "Libellé " + identifiant, FamilleMedia.CINEMA, flux, CONDITIONS,
+                null);
     }
 
     private static RegleMedia regleCinema() {
@@ -36,7 +37,7 @@ class ValidateurMediasTest {
     /** Une fiche complète, avec ou sans règle de sélection, est acceptée. */
     @Test
     void uneFicheCompleteEstAcceptee() {
-        FicheMedia avecRegle = new FicheMedia(1, "avec-regle", "Média", FLUX, CONDITIONS, regleCinema());
+        FicheMedia avecRegle = new FicheMedia(1, "avec-regle", "Média", FamilleMedia.CINEMA, FLUX, CONDITIONS, regleCinema());
 
         assertEquals(List.of(), erreurs(fiche("sans-regle", FLUX), avecRegle));
     }
@@ -69,8 +70,8 @@ class ValidateurMediasTest {
     /** Les conditions d'utilisation du flux sont consignées dans la fiche, sous forme d'adresse. */
     @Test
     void lesConditionsDuFluxSontExigees() {
-        FicheMedia sansConditions = new FicheMedia(1, "mad-movies", "Média", FLUX, null, null);
-        FicheMedia malFormees = new FicheMedia(1, "mad-movies", "Média", FLUX, "voir le site", null);
+        FicheMedia sansConditions = new FicheMedia(1, "mad-movies", "Média", FamilleMedia.CINEMA, FLUX, null, null);
+        FicheMedia malFormees = new FicheMedia(1, "mad-movies", "Média", FamilleMedia.CINEMA, FLUX, "voir le site", null);
 
         assertErreur(erreurs(sansConditions), "catalog/medias/mad-movies.json", "« conditions »", "absent");
         assertErreur(erreurs(malFormees), "catalog/medias/mad-movies.json", "« conditions »", "mal formé");
@@ -78,7 +79,7 @@ class ValidateurMediasTest {
 
     @Test
     void unFormatDeFicheInconnuEstRefuse() {
-        FicheMedia futur = new FicheMedia(2, "mad-movies", "Média", FLUX, CONDITIONS, null);
+        FicheMedia futur = new FicheMedia(2, "mad-movies", "Média", FamilleMedia.CINEMA, FLUX, CONDITIONS, null);
 
         assertErreur(erreurs(futur), "catalog/medias/mad-movies.json", "formatFiche", "2");
     }
@@ -91,9 +92,17 @@ class ValidateurMediasTest {
 
     @Test
     void unLibelleVideEstRefuse() {
-        FicheMedia sansNom = new FicheMedia(1, "mad-movies", " ", FLUX, CONDITIONS, null);
+        FicheMedia sansNom = new FicheMedia(1, "mad-movies", " ", FamilleMedia.CINEMA, FLUX, CONDITIONS, null);
 
         assertErreur(erreurs(sansNom), "catalog/medias/mad-movies.json", "libelle", "absent");
+    }
+
+    /** La famille range les articles d'un média suivi dans un thème (F-Q60) : une fiche sans famille est refusée. */
+    @Test
+    void uneFicheSansFamilleEstRefusee() {
+        FicheMedia sansFamille = new FicheMedia(1, "mad-movies", "Média", null, FLUX, CONDITIONS, null);
+
+        assertErreur(erreurs(sansFamille), "catalog/medias/mad-movies.json", "famille", "absent");
     }
 
     @Test
@@ -108,7 +117,7 @@ class ValidateurMediasTest {
         RegleMedia sansTerme = new RegleMedia(List.of(), List.of(), regleCinema().exemplesPertinents(),
                 regleCinema().exemplesHorsSujet());
 
-        assertErreur(erreurs(new FicheMedia(1, "mad-movies", "Média", FLUX, CONDITIONS, sansTerme)),
+        assertErreur(erreurs(new FicheMedia(1, "mad-movies", "Média", FamilleMedia.CINEMA, FLUX, CONDITIONS, sansTerme)),
                 "catalog/medias/mad-movies.json", "regleSelection.termesInclus", "aucun terme à inclure");
     }
 
@@ -118,7 +127,7 @@ class ValidateurMediasTest {
         RegleMedia peuDExemples = new RegleMedia(List.of("cinéma"), List.of(), List.of("Cinéma : le film du mois"),
                 List.of("Recette de saison", " "));
 
-        List<String> erreurs = erreurs(new FicheMedia(1, "mad-movies", "Média", FLUX, CONDITIONS, peuDExemples));
+        List<String> erreurs = erreurs(new FicheMedia(1, "mad-movies", "Média", FamilleMedia.CINEMA, FLUX, CONDITIONS, peuDExemples));
 
         assertErreur(erreurs, "regleSelection.exemplesPertinents", "au moins 2 exemples attendus, 1 déclarés");
         assertErreur(erreurs, "regleSelection.exemplesHorsSujet", "exemple sans titre");
@@ -130,7 +139,7 @@ class ValidateurMediasTest {
         RegleMedia incoherente = new RegleMedia(List.of("cinéma"), List.of(),
                 List.of("Cinéma : le film du mois", "Une série très attendue"), regleCinema().exemplesHorsSujet());
 
-        assertErreur(erreurs(new FicheMedia(1, "mad-movies", "Média", FLUX, CONDITIONS, incoherente)),
+        assertErreur(erreurs(new FicheMedia(1, "mad-movies", "Média", FamilleMedia.CINEMA, FLUX, CONDITIONS, incoherente)),
                 "catalog/medias/mad-movies.json", "regleSelection.exemplesPertinents", "Une série très attendue",
                 "écarté par la règle");
     }
@@ -141,7 +150,7 @@ class ValidateurMediasTest {
         RegleMedia incoherente = new RegleMedia(List.of("cinéma"), List.of(), regleCinema().exemplesPertinents(),
                 List.of("Recette de saison", "Cinéma d'auteur à la maison"));
 
-        assertErreur(erreurs(new FicheMedia(1, "mad-movies", "Média", FLUX, CONDITIONS, incoherente)),
+        assertErreur(erreurs(new FicheMedia(1, "mad-movies", "Média", FamilleMedia.CINEMA, FLUX, CONDITIONS, incoherente)),
                 "catalog/medias/mad-movies.json", "regleSelection.exemplesHorsSujet", "Cinéma d'auteur à la maison",
                 "retenu par la règle");
     }
@@ -159,7 +168,9 @@ class ValidateurMediasTest {
 
     @Test
     void uneFicheSansRegleRetientTout() {
+        FicheMedia avecRegle = new FicheMedia(1, "avec-regle", "Média", FamilleMedia.CINEMA, FLUX, CONDITIONS, regleCinema());
+
         assertTrue(fiche("mad-movies", FLUX).retient("N'importe quel titre"));
-        assertFalse(new FicheMedia(1, "avec-regle", "Média", FLUX, CONDITIONS, regleCinema()).retient("Recette de saison"));
+        assertFalse(avecRegle.retient("Recette de saison"));
     }
 }

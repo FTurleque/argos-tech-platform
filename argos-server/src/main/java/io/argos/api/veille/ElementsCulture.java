@@ -19,9 +19,11 @@ import io.argos.api.SignauxAbonnements;
 import io.argos.api.SignauxAbonnements.ElementRetenu;
 import io.argos.api.preference.ResolutionPreferences;
 import io.argos.api.veille.ActualitesResource.ActualiteVue;
+import io.argos.catalog.media.CatalogueMedias;
 import io.argos.commun.securite.Caller;
 import io.argos.entites.ElementEntite;
 import io.argos.entites.IdentifiantEntite;
+import io.argos.entites.SourceEntite;
 import io.argos.signal.web.ActualitesWeb;
 import io.argos.workspace.preference.PreferencesService;
 import io.argos.workspace.subscription.SubscriptionService;
@@ -29,8 +31,8 @@ import io.argos.workspace.subscription.SubscriptionService;
 /**
  * Éléments des thèmes « Cinéma et séries » et « Musique » de la page « Actualités » (PRF-16, ENT-18) : articles, sorties et
  * parutions que retiennent les entités suivies par l'appelant, rangés en sections (Actualités, Sorties, Disponibilités,
- * Parutions). Un élément d'un artiste ou d'un label suivi relève du thème « Musique », tout autre du thème « Cinéma et
- * séries ». Les articles viennent en premier, du plus récent au plus ancien, puis les sorties, de la plus proche à la plus
+ * Parutions). Un élément d'un artiste ou d'un label suivi, ou d'un média de la famille musique, relève du thème
+ * « Musique » (décision F-Q60), tout autre du thème « Cinéma et séries ». Les articles viennent en premier, du plus récent au plus ancien, puis les sorties, de la plus proche à la plus
  * lointaine, les parutions, de la plus récente à la plus ancienne, et les bandes-annonces (liens externes, section
  * « Sorties »), puis les disponibilités, de la plus récemment repérée à la plus ancienne. Ces éléments ne sont pas des
  * signaux : « Ma veille » ne les restitue pas (PRF-21).
@@ -91,6 +93,9 @@ class ElementsCulture {
     @Inject
     ResolutionPreferences resolution;
 
+    @Inject
+    CatalogueMedias medias;
+
     /** Vrai si le thème demandé est l'un de ceux que cette classe restitue. */
     static boolean estUnTheme(String theme) {
         return THEME_CINEMA.equals(theme) || THEME_MUSIQUE.equals(theme);
@@ -133,17 +138,21 @@ class ElementsCulture {
         return signauxAbonnements.entitesPour(abonnements);
     }
 
-    private static boolean suitUneEntiteMusicale(List<SubscriptionService.Subscription> abonnements) {
+    private boolean suitUneEntiteMusicale(List<SubscriptionService.Subscription> abonnements) {
         return abonnements.stream().flatMap(abonnement -> abonnement.filters().stream())
                 .filter(filtre -> "ENTITE".equals(filtre.type()))
-                .anyMatch(filtre -> IdentifiantEntite.analyser(filtre.value()).filter(entite -> entite.source().musicale())
-                        .isPresent());
+                .anyMatch(filtre -> IdentifiantEntite.analyser(filtre.value()).filter(this::musicale).isPresent());
+    }
+
+    /** Vrai si l'entité relève du thème « Musique » : artiste, label, ou média de la famille musique (F-Q60). */
+    private boolean musicale(IdentifiantEntite entite) {
+        return entite.source().musicale() || entite.source() == SourceEntite.MEDIA && medias.musical(entite.valeur());
     }
 
     /** Éléments d'un thème, rangés par nature : articles, sorties, parutions, bandes-annonces, disponibilités. */
-    private static List<ActualiteVue> vues(List<ElementRetenu> retenus, BornesFaits bornes, boolean musique) {
+    private List<ActualiteVue> vues(List<ElementRetenu> retenus, BornesFaits bornes, boolean musique) {
         List<ElementRetenu> duTheme = retenus.stream()
-                .filter(retenu -> retenu.element().entite().source().musicale() == musique)
+                .filter(retenu -> musicale(retenu.element().entite()) == musique)
                 .filter(retenu -> retenu.element().type() != ElementEntite.Type.ARTICLE || retenu.element().article() != null)
                 .toList();
         Comparator<ElementEntite> recents = Comparator.comparing(ElementEntite::instant).reversed();

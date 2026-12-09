@@ -15,9 +15,9 @@ import org.junit.jupiter.api.Test;
 import io.argos.catalog.sujet.FicheInvalideException;
 
 /**
- * Chargement des fiches de médias (ENT-08-S1) : les fiches de test se chargent et se publient, une fiche sans flux
- * empêche le démarrage en nommant le fichier et le champ. Le produit ne livre aucune fiche : les médias retenus sont une
- * décision du porteur du projet (question Q-1).
+ * Chargement des fiches de médias (ENT-08-S1) : les fiches de test et de production se chargent et se publient, une fiche
+ * sans flux ou d'une famille inconnue empêche le démarrage en nommant le fichier. La famille range les articles d'un média
+ * suivi dans un thème (F-Q60).
  */
 class CatalogueMediasTest {
 
@@ -90,5 +90,40 @@ class CatalogueMediasTest {
 
         assertTrue(refus.getMessage().contains("catalog/medias/media-factice-identifiant-different.json"), refus.getMessage());
         assertTrue(refus.getMessage().contains("diffère du nom du fichier"), refus.getMessage());
+    }
+
+    /** Une famille inconnue (la valeur attendue est en minuscules) empêche le démarrage ; le message nomme le fichier. */
+    @Test
+    void uneFamilleInconnueEmpecheLeDemarrage() {
+        FicheInvalideException refus = assertThrows(FicheInvalideException.class,
+                () -> catalogue("media-factice-famille-inconnue"));
+
+        assertTrue(refus.getMessage().contains("catalog/medias/media-factice-famille-inconnue.json : lecture impossible"),
+                refus.getMessage());
+    }
+
+    /** F-Q60 : seul un média publié de la famille musique est musical. */
+    @Test
+    void unMediaEstMusicalSelonSaFamille() {
+        CatalogueMedias catalogue = new CatalogueMedias(MAPPER,
+                Optional.of(List.of("media-factice-complet", "media-factice-musique")), Optional.empty());
+        CatalogueMedias sansLaMusique = new CatalogueMedias(MAPPER,
+                Optional.of(List.of("media-factice-complet", "media-factice-musique")), Optional.of(Set.of("media-factice-musique")));
+
+        assertTrue(catalogue.musical("media-factice-musique"));
+        assertFalse(catalogue.musical("media-factice-complet"));
+        assertFalse(catalogue.musical("inconnu"));
+        assertFalse(sansLaMusique.musical("media-factice-musique"));
+    }
+
+    /** Les fiches livrées (tâches 4.1 du cinéma et 3.1 de la musique) sont valides, chacune de sa famille. */
+    @Test
+    void lesFichesLivreesSontValides() {
+        CatalogueMedias catalogue = catalogue("critikat", "consequence");
+
+        assertEquals(FamilleMedia.CINEMA, catalogue.trouver("critikat").orElseThrow().famille());
+        assertEquals(FamilleMedia.MUSIQUE, catalogue.trouver("consequence").orElseThrow().famille());
+        assertEquals("https://www.critikat.com/feed/", catalogue.trouver("critikat").orElseThrow().flux());
+        assertEquals("https://consequence.net/feed/", catalogue.trouver("consequence").orElseThrow().flux());
     }
 }
