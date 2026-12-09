@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import jakarta.inject.Inject;
@@ -13,10 +14,26 @@ import org.junit.jupiter.api.Test;
 
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.junit.QuarkusTest;
+import io.quarkus.test.junit.QuarkusTestProfile;
+import io.quarkus.test.junit.TestProfile;
 
-/** Résolution d'un média suivi par sa fiche du catalogue : le nom est son libellé, et seul un média publié se résout. */
+/**
+ * Résolution d'un média suivi par sa fiche du catalogue : le nom est son libellé, et seul un média publié se résout.
+ * Les fiches de test sont déclarées par le profil du test : l'artefact empaqueté, lancé sous le profil {@code test}
+ * sans les ressources de test, ne les réclame pas.
+ */
 @QuarkusTest
+@TestProfile(ResolutionMediasTest.FichesFactices.class)
 class ResolutionMediasTest {
+
+    /** Publie deux fiches factices du dossier des ressources de test. */
+    public static class FichesFactices implements QuarkusTestProfile {
+
+        @Override
+        public Map<String, String> getConfigOverrides() {
+            return Map.of("argos.catalogue.medias.fiches", "media-factice-complet,media-factice-simple");
+        }
+    }
 
     @Inject
     TestDb baseDeTest;
