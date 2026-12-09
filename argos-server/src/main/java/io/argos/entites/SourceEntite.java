@@ -43,7 +43,7 @@ public enum SourceEntite {
     }
 
     /** Vrai pour une source de MusicBrainz, dont l'identifiant est un MBID (UUID en minuscules). */
-    boolean musicale() {
+    public boolean musicale() {
         return this == MB_ARTISTE || this == MB_LABEL;
     }
 

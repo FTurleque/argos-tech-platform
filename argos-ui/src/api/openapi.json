@@ -36,7 +36,7 @@
       "ActualiteAffichee" : {
         "properties" : {
           "attribution" : {
-            "description" : "Source de l'information datée à attribuer : TMDB ; JustWatch pour une disponibilité.",
+            "description" : "Source de l'information datée à attribuer : TMDB ; JustWatch pour une disponibilité ; MusicBrainz pour une parution.",
             "type" : "string"
           },
           "contenu" : {
@@ -71,7 +71,7 @@
             "$ref" : "#/components/schemas/Instant"
           },
           "section" : {
-            "description" : "Section du thème « Cinéma et séries » : ACTUALITES, SORTIES ou DISPONIBILITES ; absent d'une actualité de source web.",
+            "description" : "Section d'un thème « Cinéma et séries » ou « Musique » : ACTUALITES, SORTIES, DISPONIBILITES ou PARUTIONS ; absent d'une actualité de source web.",
             "type" : "string"
           },
           "sources" : {
@@ -639,6 +639,12 @@
             "type" : "array"
           },
           "fonctions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "formats" : {
             "items" : {
               "type" : "string"
             },
@@ -1999,6 +2005,12 @@
             },
             "type" : "array"
           },
+          "formats" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "territoire" : {
             "type" : "string"
           }
@@ -2019,6 +2031,12 @@
             },
             "type" : "array"
           },
+          "formats" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "territoire" : {
             "type" : "string"
           }
@@ -2033,7 +2051,19 @@
             },
             "type" : "array"
           },
+          "evenementsParDefaut" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
           "fonctions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "formats" : {
             "items" : {
               "type" : "string"
             },
@@ -3555,7 +3585,7 @@
         "type" : "object"
       },
       "TypeEntite" : {
-        "enum" : [ "PERSONNE", "FILM", "COLLECTION", "SERIE", "SOCIETE", "PLATEFORME", "UNIVERS", "MEDIA" ],
+        "enum" : [ "PERSONNE", "FILM", "COLLECTION", "SERIE", "SOCIETE", "PLATEFORME", "UNIVERS", "MEDIA", "ARTISTE", "LABEL" ],
         "type" : "string"
       },
       "TypeMotifVeille" : {

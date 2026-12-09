@@ -3,44 +3,54 @@ package io.argos.api.veille;
 import java.time.LocalDate;
 import java.time.ZoneOffset;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import io.argos.api.MotifVeille;
 import io.argos.api.SignauxAbonnements;
+import io.argos.api.SignauxAbonnements.ElementRetenu;
 import io.argos.api.preference.ResolutionPreferences;
 import io.argos.api.veille.ActualitesResource.ActualiteVue;
 import io.argos.commun.securite.Caller;
 import io.argos.entites.ElementEntite;
+import io.argos.entites.IdentifiantEntite;
 import io.argos.signal.web.ActualitesWeb;
 import io.argos.workspace.preference.PreferencesService;
 import io.argos.workspace.subscription.SubscriptionService;
 
 /**
- * Éléments du thème « Cinéma et séries » de la page « Actualités » (PRF-16) : articles et sorties que retiennent les
- * entités suivies par l'appelant, rangés en trois sections (Actualités, Sorties, Disponibilités). Les articles viennent en
- * premier, du plus récent au plus ancien, puis les sorties, de la plus proche à la plus lointaine, et les bandes-annonces
- * (liens externes, section « Sorties »), puis les disponibilités, de la plus récemment repérée à la plus ancienne. Ces
- * éléments ne sont pas des signaux : « Ma veille » ne les restitue pas (PRF-21).
+ * Éléments des thèmes « Cinéma et séries » et « Musique » de la page « Actualités » (PRF-16, ENT-18) : articles, sorties et
+ * parutions que retiennent les entités suivies par l'appelant, rangés en sections (Actualités, Sorties, Disponibilités,
+ * Parutions). Un élément d'un artiste ou d'un label suivi relève du thème « Musique », tout autre du thème « Cinéma et
+ * séries ». Les articles viennent en premier, du plus récent au plus ancien, puis les sorties, de la plus proche à la plus
+ * lointaine, les parutions, de la plus récente à la plus ancienne, et les bandes-annonces (liens externes, section
+ * « Sorties »), puis les disponibilités, de la plus récemment repérée à la plus ancienne. Ces éléments ne sont pas des
+ * signaux : « Ma veille » ne les restitue pas (PRF-21).
  *
- * <p>Titres, extraits, noms de médias et de plateformes viennent des flux, de TMDB et de JustWatch : données externes,
- * restituées comme citations non fiables. La sortie et la bande-annonce portent l'attribution {@code TMDB} (ENT-10) ; la
- * disponibilité, {@code JustWatch}, avec la mention « repéré le » (ENT-06), la mention « sort le » restant réservée aux
- * dates annoncées par la source.
+ * <p>Titres, extraits, noms de médias et de plateformes viennent des flux, de TMDB, de JustWatch et de MusicBrainz :
+ * données externes, restituées comme citations non fiables. La sortie et la bande-annonce portent l'attribution
+ * {@code TMDB} (ENT-10) ; la disponibilité, {@code JustWatch}, avec la mention « repéré le » (ENT-06), la mention « sort le »
+ * restant réservée aux dates annoncées par la source ; la parution, {@code MusicBrainz}, dont les données de base sont sous
+ * licence CC0 (ENT-18).
  */
 @ApplicationScoped
 class ElementsCulture {
 
-    /** Thème de la page « Actualités » qui restitue les éléments des entités suivies. */
-    static final String THEME = "Cinéma et séries";
+    /** Thème de la page « Actualités » qui restitue les éléments du cinéma et des séries. */
+    static final String THEME_CINEMA = "Cinéma et séries";
 
-    /** Profil dont la page « Actualités » propose le thème même sans entité suivie (PRF-16-S2). */
+    /** Thème de la page « Actualités » qui restitue les éléments des artistes et des labels (ENT-18). */
+    static final String THEME_MUSIQUE = "Musique";
+
+    /** Profil dont la page « Actualités » propose le thème du cinéma même sans entité suivie (PRF-16-S2). */
     static final String PROFIL = "culture";
 
     /** Attribution des événements datés. */
@@ -49,13 +59,25 @@ class ElementsCulture {
     /** Attribution des disponibilités (conditions de l'API TMDB, ENT-06). */
     static final String ATTRIBUTION_JUSTWATCH = "JustWatch";
 
+    /** Attribution des parutions (ENT-18). */
+    static final String ATTRIBUTION_MUSICBRAINZ = "MusicBrainz";
+
     /** Section de la page « Actualités » : la rubrique du profil qui range l'élément. */
-    enum Section { ACTUALITES, SORTIES, DISPONIBILITES }
+    enum Section { ACTUALITES, SORTIES, DISPONIBILITES, PARUTIONS }
 
     private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.FRENCH);
+    private static final DateTimeFormatter MOIS = DateTimeFormatter.ofPattern("MMMM uuuu", Locale.FRENCH);
     private static final Map<String, String> STATUTS = Map.of("ANNONCE", "annoncée", "REPORTE", "reportée", "PASSE", "sortie");
-    private static final Map<String, String> OFFRES = Map.of("FLATRATE", "abonnement", "ADS", "avec publicités", "RENT",
+    private static final Map<String, String> STATUTS_PARUTION = Map.of("ANNONCE", "annoncée", "REPORTE", "reportée", "PASSE",
+            "parue");
+    private static final Map<String, String> OFFRES =Map.of("FLATRATE", "abonnement", "ADS", "avec publicités", "RENT",
             "location", "BUY", "achat");
+    private static final Map<String, String> PARUTIONS = Map.of("ALBUM", "Nouvel album", "EP", "Nouvel EP", "SINGLE",
+            "Nouveau single");
+    private static final Map<String, String> FORMATS = Map.of("VINYLE", "vinyle", "CD", "CD", "CASSETTE", "cassette",
+            "NUMERIQUE", "numérique", "AUTRE", "autre format");
+    private static final Map<String, String> ROLES = Map.of("INVITE", "invité", "PRODUCTION", "production", "COMPOSITION",
+            "composition", "ARRANGEMENT", "arrangement");
 
     @Inject
     SubscriptionService subscriptions;
@@ -69,35 +91,88 @@ class ElementsCulture {
     @Inject
     ResolutionPreferences resolution;
 
+    /** Vrai si le thème demandé est l'un de ceux que cette classe restitue. */
+    static boolean estUnTheme(String theme) {
+        return THEME_CINEMA.equals(theme) || THEME_MUSIQUE.equals(theme);
+    }
+
     /** Vrai si le profil culture est actif pour l'appelant. */
     boolean profilActif(UUID compteId) {
         return resolution.resoudre(preferences.lire(compteId)).profilsActifs().contains(PROFIL);
     }
 
-    /** Éléments retenus par les entités que l'appelant suit, articles puis sorties. */
-    List<ActualiteVue> elements(Caller caller, BornesFaits bornes) {
-        List<SignauxAbonnements.ElementRetenu> retenus = signauxAbonnements.entitesPour(
-                subscriptions.activeFor(caller.accountId(), caller.espacesMembre()));
-        List<ActualiteVue> articles = retenus.stream().filter(retenu -> retenu.element().type() == ElementEntite.Type.ARTICLE
-                && retenu.element().article() != null)
-                .sorted(Comparator.comparing((SignauxAbonnements.ElementRetenu retenu) -> retenu.element().instant())
-                        .reversed().thenComparing(retenu -> retenu.element().id()))
-                .map(retenu -> article(retenu.element(), retenu.motifs(), bornes)).toList();
-        List<ActualiteVue> sorties = retenus.stream().filter(retenu -> retenu.element().type() == ElementEntite.Type.EVENEMENT)
-                .sorted(Comparator.comparing((SignauxAbonnements.ElementRetenu retenu) -> retenu.element().date())
-                        .thenComparing(retenu -> retenu.element().id()))
-                .map(retenu -> sortie(retenu.element(), retenu.motifs(), bornes)).toList();
-        List<ActualiteVue> bandesAnnonces = retenus.stream()
-                .filter(retenu -> retenu.element().type() == ElementEntite.Type.BANDE_ANNONCE)
-                .sorted(Comparator.comparing((SignauxAbonnements.ElementRetenu retenu) -> retenu.element().instant()).reversed()
-                        .thenComparing(retenu -> retenu.element().id()))
-                .map(retenu -> bandeAnnonce(retenu.element(), retenu.motifs(), bornes)).toList();
-        List<ActualiteVue> disponibilites = retenus.stream()
-                .filter(retenu -> retenu.element().type() == ElementEntite.Type.DISPONIBILITE)
-                .sorted(Comparator.comparing((SignauxAbonnements.ElementRetenu retenu) -> retenu.element().date()).reversed()
-                        .thenComparing(retenu -> retenu.element().id()))
-                .map(retenu -> disponibilite(retenu.element(), retenu.motifs(), bornes)).toList();
-        return java.util.stream.Stream.of(articles, sorties, bandesAnnonces, disponibilites).flatMap(List::stream).toList();
+    /** Éléments du thème demandé retenus par les entités que l'appelant suit. */
+    List<ActualiteVue> elements(Caller caller, BornesFaits bornes, String theme) {
+        return vues(retenus(abonnements(caller)), bornes, THEME_MUSIQUE.equals(theme));
+    }
+
+    /**
+     * Thèmes à proposer : « Cinéma et séries » dès que le profil culture est actif ou qu'un élément du cinéma existe ;
+     * « Musique » dès que l'appelant suit un artiste ou un label, ou qu'un élément musical existe.
+     */
+    List<ActualitesWeb.ThemeActualites> themes(Caller caller, BornesFaits bornes) {
+        List<SubscriptionService.Subscription> abonnements = abonnements(caller);
+        List<ElementRetenu> retenus = retenus(abonnements);
+        List<ActualiteVue> cinema = vues(retenus, bornes, false);
+        List<ActualiteVue> musique = vues(retenus, bornes, true);
+        List<ActualitesWeb.ThemeActualites> themes = new ArrayList<>();
+        if (profilActif(caller.accountId()) || !cinema.isEmpty()) {
+            themes.add(new ActualitesWeb.ThemeActualites(THEME_CINEMA, cinema.size()));
+        }
+        if (suitUneEntiteMusicale(abonnements) || !musique.isEmpty()) {
+            themes.add(new ActualitesWeb.ThemeActualites(THEME_MUSIQUE, musique.size()));
+        }
+        return themes;
+    }
+
+    private List<SubscriptionService.Subscription> abonnements(Caller caller) {
+        return subscriptions.activeFor(caller.accountId(), caller.espacesMembre());
+    }
+
+    private List<ElementRetenu> retenus(List<SubscriptionService.Subscription> abonnements) {
+        return signauxAbonnements.entitesPour(abonnements);
+    }
+
+    private static boolean suitUneEntiteMusicale(List<SubscriptionService.Subscription> abonnements) {
+        return abonnements.stream().flatMap(abonnement -> abonnement.filters().stream())
+                .filter(filtre -> "ENTITE".equals(filtre.type()))
+                .anyMatch(filtre -> IdentifiantEntite.analyser(filtre.value()).filter(entite -> entite.source().musicale())
+                        .isPresent());
+    }
+
+    /** Éléments d'un thème, rangés par nature : articles, sorties, parutions, bandes-annonces, disponibilités. */
+    private static List<ActualiteVue> vues(List<ElementRetenu> retenus, BornesFaits bornes, boolean musique) {
+        List<ElementRetenu> duTheme = retenus.stream()
+                .filter(retenu -> retenu.element().entite().source().musicale() == musique)
+                .filter(retenu -> retenu.element().type() != ElementEntite.Type.ARTICLE || retenu.element().article() != null)
+                .toList();
+        Comparator<ElementEntite> recents = Comparator.comparing(ElementEntite::instant).reversed();
+        Comparator<ElementEntite> prochains = Comparator.comparing(ElementEntite::date);
+        Comparator<ElementEntite> dateRecente = Comparator.comparing(ElementEntite::date).reversed();
+        return Stream.of(
+                triees(duTheme, ElementEntite.Type.ARTICLE, recents, (element, motifs) -> article(element, motifs, bornes)),
+                triees(duTheme, ElementEntite.Type.EVENEMENT, prochains, (element, motifs) -> sortie(element, motifs, bornes)),
+                triees(duTheme, ElementEntite.Type.PARUTION, dateRecente, (element, motifs) -> parution(element, motifs, bornes)),
+                triees(duTheme, ElementEntite.Type.BANDE_ANNONCE, recents,
+                        (element, motifs) -> bandeAnnonce(element, motifs, bornes)),
+                triees(duTheme, ElementEntite.Type.DISPONIBILITE, dateRecente,
+                        (element, motifs) -> disponibilite(element, motifs, bornes)))
+                .flatMap(List::stream).toList();
+    }
+
+    /** Éléments de la nature donnée, dans l'ordre donné puis par identifiant, rendus par la fonction. */
+    private static List<ActualiteVue> triees(List<ElementRetenu> retenus, ElementEntite.Type type,
+            Comparator<ElementEntite> ordre, VueElement vue) {
+        Comparator<ElementEntite> ordreStable = ordre.thenComparing(ElementEntite::id);
+        return retenus.stream().filter(retenu -> retenu.element().type() == type)
+                .sorted(Comparator.comparing(ElementRetenu::element, ordreStable))
+                .map(retenu -> vue.rendre(retenu.element(), retenu.motifs())).toList();
+    }
+
+    /** Rendu d'un élément retenu et de ses motifs en actualité. */
+    @FunctionalInterface
+    private interface VueElement {
+        ActualiteVue rendre(ElementEntite element, List<MotifVeille> motifs);
     }
 
     private static ActualiteVue bandeAnnonce(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {
@@ -135,6 +210,44 @@ class ElementsCulture {
         return new ActualiteVue(element.id(), "SORTIE", element.nom(), null, date.atStartOfDay().toInstant(ZoneOffset.UTC),
                 element.instant(), externe(texte), List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_TMDB, "TMDB", null)),
                 FaitsSource.texte(texte, bornes), Section.SORTIES.name(), motifs, ATTRIBUTION_TMDB, null);
+    }
+
+    /**
+     * Parution d'un artiste ou d'un label : le titre est celui du groupe de parutions ou de l'édition ; le texte dit la nature,
+     * l'entité, la date à la précision de MusicBrainz et le statut, et cite MusicBrainz (ENT-18).
+     */
+    private static ActualiteVue parution(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {
+        ElementEntite.Parution parution = element.parution();
+        String texte = intitule(parution) + " — " + element.nom() + " : sortie " + datation(element.date(), parution.precision())
+                + ", " + STATUTS_PARUTION.getOrDefault(element.statut(), "annoncée") + ". Données : " + ATTRIBUTION_MUSICBRAINZ
+                + ".";
+        return new ActualiteVue(element.id(), "PARUTION", parution.titre(), null,
+                element.date().atStartOfDay().toInstant(ZoneOffset.UTC), element.instant(), externe(texte),
+                List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_MUSICBRAINZ, "MUSICBRAINZ", null)),
+                FaitsSource.texte(texte, bornes), Section.PARUTIONS.name(), motifs, ATTRIBUTION_MUSICBRAINZ, null);
+    }
+
+    private static String intitule(ElementEntite.Parution parution) {
+        return switch (parution.nature()) {
+            case PARUTION -> libelle(PARUTIONS, parution.genre(), "Nouvelle parution");
+            case EDITION -> "Nouvelle édition " + libelle(FORMATS, parution.format(), "")
+                    + (parution.label() == null ? "" : " (" + parution.label() + ")");
+            case PARTICIPATION -> "Participation (" + libelle(ROLES, parution.role(), "crédit") + ")";
+        };
+    }
+
+    /** Libellé d'un code, le libellé par défaut si le code est absent ou inconnu (les tables immuables refusent {@code null}). */
+    private static String libelle(Map<String, String> libelles, String code, String parDefaut) {
+        return code == null ? parDefaut : libelles.getOrDefault(code, parDefaut);
+    }
+
+    /** Date à la précision de MusicBrainz : « le 17 avril 2026 », « en novembre 2026 » ou « en 2026 ». */
+    private static String datation(LocalDate date, String precision) {
+        return switch (precision) {
+            case "ANNEE" -> "en " + date.getYear();
+            case "MOIS" -> "en " + MOIS.format(date);
+            default -> "le " + JOUR.format(date);
+        };
     }
 
     private static ActualitesWeb.ContenuExterne externe(String texte) {

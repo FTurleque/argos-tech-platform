@@ -59,13 +59,14 @@ public class ActualitesResource {
             @Schema(description = "Faits de la source : extrait en texte brut, absent quand la source ne donne que le"
                     + " titre ; jamais de paquet ni d'action pour une actualité.") FaitsVue faits,
             @JsonInclude(JsonInclude.Include.NON_NULL)
-            @Schema(description = "Section du thème « Cinéma et séries » : ACTUALITES, SORTIES ou DISPONIBILITES ; absent"
-                    + " d'une actualité de source web.") String section,
+            @Schema(description = "Section d'un thème « Cinéma et séries » ou « Musique » : ACTUALITES, SORTIES,"
+                    + " DISPONIBILITES ou PARUTIONS ; absent d'une actualité de source web.") String section,
             @JsonInclude(JsonInclude.Include.NON_NULL)
             @Schema(description = "Entités suivies qui retiennent l'élément ; absent d'une actualité de source web.")
             List<MotifVeille> motifs,
             @JsonInclude(JsonInclude.Include.NON_NULL)
-            @Schema(description = "Source de l'information datée à attribuer : TMDB ; JustWatch pour une disponibilité.")
+            @Schema(description = "Source de l'information datée à attribuer : TMDB ; JustWatch pour une disponibilité ;"
+                    + " MusicBrainz pour une parution.")
             String attribution,
             @JsonInclude(JsonInclude.Include.NON_NULL)
             @Schema(description = "Média qui rapporte l'information d'un article ; absent s'il est confirmé par une source"
@@ -112,8 +113,8 @@ public class ActualitesResource {
             throw new DonneeInvalide("Le thème ne doit pas dépasser " + SourcesWeb.THEME_LONGUEUR_MAX + " caractères.");
         }
         Caller caller = access.authenticated();
-        if (ElementsCulture.THEME.equals(themeDemande)) {
-            return Page.extraire(culture.elements(caller, bornes), pagination);
+        if (ElementsCulture.estUnTheme(themeDemande)) {
+            return Page.extraire(culture.elements(caller, bornes, themeDemande), pagination);
         }
         return actualites.page(caller.accountId(), themeDemande, pagination)
                 .convertir(actualite -> ActualiteVue.depuis(actualite, bornes));
@@ -130,10 +131,7 @@ public class ActualitesResource {
     public List<ActualitesWeb.ThemeActualites> themes() {
         Caller caller = access.authenticated();
         List<ActualitesWeb.ThemeActualites> themes = new ArrayList<>(actualites.themes(caller.accountId()));
-        List<ActualiteVue> elements = culture.elements(caller, bornes);
-        if (culture.profilActif(caller.accountId()) || !elements.isEmpty()) {
-            themes.add(new ActualitesWeb.ThemeActualites(ElementsCulture.THEME, elements.size()));
-        }
+        themes.addAll(culture.themes(caller, bornes));
         return themes;
     }
 }
