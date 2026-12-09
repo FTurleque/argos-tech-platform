@@ -35,7 +35,7 @@
 --
 -- Retour arrière (arc42 §8.7) : DROP INDEX subscription_suivi_sujet_uk ; DROP FUNCTION
 -- argos_recalculer_statistiques_sujets(text[], integer[], timestamptz) ; DROP TABLE sujet_statistique ; retrait de la ligne
--- V38 de flyway_schema_history. Aucune donnée source n'est touchée ; sans la table, l'API ne restitue aucun indicateur. Les
+-- V42 de flyway_schema_history. Aucune donnée source n'est touchée ; sans la table, l'API ne restitue aucun indicateur. Les
 -- abonnements à un sujet (filtre SUJET) restent en base après le DROP : le serveur précédent les ignore, ils ne retiennent
 -- plus aucun élément.
 CREATE TABLE sujet_statistique (

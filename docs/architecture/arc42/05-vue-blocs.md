@@ -276,7 +276,7 @@ Dépendances de module de la veille réglementaire (table §5.6, règles de `Mod
 
 | Composant | Responsabilité | Ne doit pas | Code |
 |---|---|---|---|
-| catalog | charger et valider au démarrage les fiches `catalog/sujets/*.json` (format 1, règle de sélection, icônes) ; résoudre un identifiant de sujet ; lire et recalculer les indicateurs (`sujet_statistique`, V38) | lire les abonnements ; nommer un compte | `io.argos.catalog.sujet` (`CatalogueSujets`, `ValidateurSujets`, `RegleSelection`, `StatistiquesSujets`) |
+| catalog | charger et valider au démarrage les fiches `catalog/sujets/*.json` (format 1, règle de sélection, icônes) ; résoudre un identifiant de sujet ; lire et recalculer les indicateurs (`sujet_statistique`, V42) | lire les abonnements ; nommer un compte | `io.argos.catalog.sujet` (`CatalogueSujets`, `ValidateurSujets`, `RegleSelection`, `StatistiquesSujets`) |
 | workspace | accepter le filtre `SUJET` par le port `SujetsConnus`, créer le suivi sans doublon sous verrou consultatif de transaction, le supprimer ; conserver l'abonnement d'un sujet retiré | interpréter les critères d'un sujet ; dépendre de `catalog` | `io.argos.workspace.subscription` (`SubscriptionService`, `SujetsConnus`) |
 | release-radar | lire les échéances des produits désignés par les fiches, sans référentiel d'espace | lire une fiche de sujet ; relier une technologie d'un espace à un produit par une fiche | `io.argos.releaseradar` (`CalendrierSorties.echeancesProduits`, `CalendrierEndoflife`) |
 | impact-engine | synchroniser chaque jour les produits des référentiels d'espace et ceux des fiches | décider d'un sujet | `io.argos.impact.RadarProjets` (`produitsASynchroniser`) |
