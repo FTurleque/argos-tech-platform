@@ -283,7 +283,8 @@ class ActiviteProjetsTest {
         assertEquals(0, baseDeTest.count("""
                 SELECT count(*) FROM information_schema.columns
                 WHERE table_name IN ('activite_compteur', 'activite_jalon', 'activite_collecte')
-                  AND column_name ~* '(auteur|author|user|login|assign|review|contribut|personne|person|mail|compte|account|membre|owner|par$|_by$)'"""));
+                  AND column_name ~* ('(auteur|author|user|login|assign|review|contribut|personne|person|mail|compte|account|membre'
+                       || '|owner|par$|_by$)')"""));
         assertEquals(20, baseDeTest.count("""
                 SELECT count(*) FROM information_schema.columns
                 WHERE table_name IN ('activite_compteur', 'activite_jalon', 'activite_collecte')"""),

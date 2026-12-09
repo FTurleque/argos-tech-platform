@@ -156,8 +156,9 @@ class ProductionResumesTest {
     @Test
     void resumeDejaConserveParUneAutreInstance() {
         UUID element = UUID.randomUUID();
-        assertTrue(conserves.conserver(NatureResume.ACTUALITE, element, 1, "Résumé antérieur.", "qwen2.5:1.5b", horloge.instant()));
-        assertFalse(conserves.conserver(NatureResume.ACTUALITE, element, 1, "Autre résumé.", "qwen2.5:1.5b", horloge.instant()),
+        CleResume cle = new CleResume(NatureResume.ACTUALITE, element, 1);
+        assertTrue(conserves.conserver(cle, "Résumé antérieur.", "qwen2.5:1.5b", horloge.instant()));
+        assertFalse(conserves.conserver(cle, "Autre résumé.", "qwen2.5:1.5b", horloge.instant()),
                 "la clé (nature, élément, version) n'est conservée qu'une fois");
         StubServer.programmer(CHAT, resumeProduit());
 
@@ -209,6 +210,30 @@ class ProductionResumesTest {
 
         assertEquals(1, resumesConserves(), "l'espace dont le quota est disponible obtient le résumé");
         assertEquals(1, StubServer.received(CHAT).size());
+    }
+
+    /**
+     * Le plafond de l'instance vaut pour tous les espaces : son refus diffère la clé pour chacun d'eux, sans qu'un autre
+     * espace rejoue le refus et journalise une ligne {@code PLAFOND_INSTANCE} de plus (IAG-01, IAG-03).
+     */
+    @Test
+    void plafondDeLInstanceDiffereLaCleSansRejouerLeRefusPourUnAutreEspace() {
+        UUID element = UUID.randomUUID();
+        UUID premierEspace = Api.nouvelEspace("alice", "Premier espace");
+        UUID secondEspace = Api.nouvelEspace("carla", "Second espace");
+        baseDeTest.exec("INSERT INTO ia_quota_jour (jour, portee, appels) VALUES (?, 'INSTANCE', 1000)",
+                LocalDate.now(fuseau));
+        StubServer.programmer(CHAT, resumeProduit());
+
+        production.demander(demande(element, premierEspace, "Texte."));
+        attendreLaFin();
+
+        assertEquals(Declenchement.DIFFEREE, production.demander(demande(element, secondEspace, "Texte.")),
+                "le plafond de l'instance n'est pas propre à l'espace imputé");
+        attendreLaFin();
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE tache = 'resume-actualite'"
+                + " AND issue = 'PLAFOND_INSTANCE'"), "le refus de l'instance n'est journalisé qu'une fois");
+        assertTrue(StubServer.received(CHAT).isEmpty());
     }
 
     /** IAG-06-S3 : modèle en panne, issue journalisée, pas de nouvel appel avant le délai, puis nouvelle demande. */

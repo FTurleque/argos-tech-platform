@@ -37,7 +37,6 @@ import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
-import io.argos.commun.securite.LimiteDebitAtteinte;
 import io.argos.commun.securite.LimiteurDebit;
 import io.argos.entites.IdentifiantEntite;
 import io.argos.entites.RechercheEntites;
@@ -128,9 +127,7 @@ public class EntitesResource {
     /** Appelant connecté ; la limite de débit compte la requête avant la validation de ses paramètres. */
     private Caller appelant() {
         Caller caller = access.authenticated();
-        if (!limiteur.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
+        limiteur.exiger(caller.accountId());
         return caller;
     }
 

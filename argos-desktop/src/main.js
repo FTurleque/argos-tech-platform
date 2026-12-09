@@ -9,6 +9,7 @@
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const systemeFichiers = require('node:fs');
+const http = require('node:http');
 const {
   app, BrowserWindow, Menu, Notification, Tray, dialog, ipcMain, nativeImage, net, protocol, session, shell,
 } = require('electron');
@@ -24,7 +25,6 @@ const {
   adresseExterneAutorisee, decrireAdresse, contenuLienRefuse, contenuEmetteurRefuse,
 } = require('./fenetre');
 const { creerMiseAJour } = require('./mise-a-jour');
-const http = require('node:http');
 
 const APP_ID = 'io.argos.desktop';
 const DEV = process.argv.includes('--dev');

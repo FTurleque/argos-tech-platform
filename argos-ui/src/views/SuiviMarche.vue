@@ -31,6 +31,7 @@ import {
   vignetteMetier,
 } from '../contenu/marche'
 import PaginationListe from '../contenu/PaginationListe.vue'
+import { syntheseListe } from '../contenu/synthese-liste'
 import ListeBarometres from '../mises-en-page/ListeBarometres.vue'
 import type { VignetteBarometre } from '../mises-en-page/modele'
 
@@ -88,14 +89,8 @@ const vignettesTrouvees = computed(() => {
   return (lue.value?.items ?? []).map((metier) => vignetteMetier(metier, territoire, suivisParIdentifiant.value))
 })
 const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size ?? TAILLE_PAGE_METIERS))
-const syntheseMetiers = computed(() => {
-  const total = lue.value?.total ?? 0
-  return total === 0 ? '' : `${total.toLocaleString('fr-FR')} ${total > 1 ? 'métiers' : 'métier'}`
-})
-const syntheseSuivis = computed(() => {
-  const total = suivis.value.length
-  return total === 0 ? '' : `${total.toLocaleString('fr-FR')} ${total > 1 ? 'baromètres suivis' : 'baromètre suivi'}`
-})
+const syntheseMetiers = computed(() => syntheseListe(lue.value?.total ?? 0, 'métier', 'métiers'))
+const syntheseSuivis = computed(() => syntheseListe(suivis.value.length, 'baromètre suivi', 'baromètres suivis'))
 const aucunResultat = computed(() => lue.value !== null && !chargement.value && lue.value.total === 0)
 const aucunSuivi = computed(() => suivisLus.value && suivis.value.length === 0)
 /**

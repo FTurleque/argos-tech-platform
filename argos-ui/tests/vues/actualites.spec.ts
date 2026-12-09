@@ -71,7 +71,9 @@ describe('ActualitesView : contenu', () => {
     expect(element.find('a[href^="javascript"]').exists()).toBe(false)
     expect(element.find('a').exists()).toBe(false)
   })
+})
 
+describe('ActualitesView : faits « À savoir » et nature de l’actualité (PRF-11, AFF-06)', () => {
   test('PRF-11 : les faits d’une actualité sont la rubrique « À savoir », extrait en texte', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]) })
     const { wrapper } = await monter('/actualites')
@@ -115,15 +117,17 @@ describe('ActualitesView : contenu', () => {
     expect(elements[2].get('[data-champ="extrait"]').text()).toBe('Extrait 3')
   })
 
-  test('AFF-06-S1 : l’actualité porte l’intertitre de sa nature, sans décor d’avis de recherche, de signalement ni d’alerte', async () => {
-    simulerApi({
-      [`GET ${CHEMIN}`]: page([actualite(1), actualite(2, { type: 'CHANGEMENT_PAGE' }), actualite(3, { type: 'AUTRE' })]),
-    })
-    const { wrapper } = await monter('/actualites')
-    expect(textes(wrapper, '[data-actualite] [data-champ="nature"]')).toEqual(['Article', 'Page modifiée', 'Actualité'])
-    expect(wrapper.text()).not.toMatch(/Avis de recherche|Signalement|Alerte/)
-  })
-
+  test(
+    'AFF-06-S1 : l’actualité porte l’intertitre de sa nature, sans décor d’avis de recherche, de signalement ni d’alerte',
+    async () => {
+      simulerApi({
+        [`GET ${CHEMIN}`]: page([actualite(1), actualite(2, { type: 'CHANGEMENT_PAGE' }), actualite(3, { type: 'AUTRE' })]),
+      })
+      const { wrapper } = await monter('/actualites')
+      expect(textes(wrapper, '[data-actualite] [data-champ="nature"]')).toEqual(['Article', 'Page modifiée', 'Actualité'])
+      expect(wrapper.text()).not.toMatch(/Avis de recherche|Signalement|Alerte/)
+    },
+  )
 })
 
 describe('ActualitesView : thèmes et pagination', () => {
@@ -474,7 +478,7 @@ function elementBarometre(rang: number, marche: Record<string, unknown>, extra: 
 
 const adresseEmploi = `/actualites?theme=${encodeURIComponent(THEME_EMPLOI)}`
 
-describe('ActualitesView : thème « Emploi » (EMP-06)', () => {
+describe('ActualitesView : thème « Emploi », lignes d’indicateurs du baromètre (EMP-06)', () => {
   test('un baromètre à sept indicateurs donne sept lignes distinctes, sans extrait tronqué ni « Extrait de la source »', async () => {
     const appels = simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, {})]) })
     const { wrapper } = await monter(adresseEmploi)
@@ -495,39 +499,47 @@ describe('ActualitesView : thème « Emploi » (EMP-06)', () => {
     ])
   })
 
-  test('chaque ligne porte la dernière valeur en notation française, l’unité entre parenthèses, la période et la précédente', async () => {
-    simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, {})]) })
-    const { wrapper } = await monter(adresseEmploi)
+  test(
+    'chaque ligne porte la dernière valeur en notation française, l’unité entre parenthèses, la période et la précédente',
+    async () => {
+      simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, {})]) })
+      const { wrapper } = await monter(adresseEmploi)
 
-    const ligne = (code: string) => wrapper.get(`[data-indicateur="${code}"]`)
-    const champ = (code: string, nom: string) => normaliser(ligne(code).get(`[data-champ="${nom}"]`).text())
-    expect(champ('OFFRES', 'valeur')).toBe('12 345')
-    expect(champ('OFFRES', 'periode')).toBe('T1 2026')
-    expect(champ('OFFRES', 'precedente')).toBe('période précédente : T4 2025 : 11 800')
-    expect(champ('DEMANDEURS', 'valeur')).toBe('987 654')
-    expect(ligne('DEMANDEURS').find('[data-champ="precedente"]').exists()).toBe(false)
-    expect(champ('TENSION', 'valeur')).toBe('Forte')
-    expect(champ('TENSION', 'precedente')).toBe('période précédente : 2025 : Moyenne')
-    expect(champ('SALAIRE_DEBUTANT', 'valeur')).toBe('1 850,5 (euros par mois)')
-    expect(champ('SALAIRE_MEDIAN', 'precedente')).toBe('période précédente : 2024 : 2 300 (euros par mois)')
-    expect(champ('EMBAUCHES', 'valeur')).toBe('0')
-    expect(normaliser(ligne('SALAIRE_MEDIAN').text())).toBe(
-      'Salaire médian : 2 400 (euros par mois), période 2025 ; période précédente : 2024 : 2 300 (euros par mois)',
-    )
-  })
+      const ligne = (code: string) => wrapper.get(`[data-indicateur="${code}"]`)
+      const champ = (code: string, nom: string) => normaliser(ligne(code).get(`[data-champ="${nom}"]`).text())
+      expect(champ('OFFRES', 'valeur')).toBe('12 345')
+      expect(champ('OFFRES', 'periode')).toBe('T1 2026')
+      expect(champ('OFFRES', 'precedente')).toBe('période précédente : T4 2025 : 11 800')
+      expect(champ('DEMANDEURS', 'valeur')).toBe('987 654')
+      expect(ligne('DEMANDEURS').find('[data-champ="precedente"]').exists()).toBe(false)
+      expect(champ('TENSION', 'valeur')).toBe('Forte')
+      expect(champ('TENSION', 'precedente')).toBe('période précédente : 2025 : Moyenne')
+      expect(champ('SALAIRE_DEBUTANT', 'valeur')).toBe('1 850,5 (euros par mois)')
+      expect(champ('SALAIRE_MEDIAN', 'precedente')).toBe('période précédente : 2024 : 2 300 (euros par mois)')
+      expect(champ('EMBAUCHES', 'valeur')).toBe('0')
+      expect(normaliser(ligne('SALAIRE_MEDIAN').text())).toBe(
+        'Salaire médian : 2 400 (euros par mois), période 2025 ; période précédente : 2024 : 2 300 (euros par mois)',
+      )
+    },
+  )
+})
 
-  test('l’élément porte la nature « Baromètre », la mention « Source : France Travail » en texte et aucun motif répété', async () => {
-    simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, {})]) })
-    const { wrapper } = await monter(adresseEmploi)
+describe('ActualitesView : thème « Emploi », mentions, absence de donnée et texte hostile (EMP-06)', () => {
+  test(
+    'l’élément porte la nature « Baromètre », la mention « Source : France Travail » en texte et aucun motif répété',
+    async () => {
+      simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, {})]) })
+      const { wrapper } = await monter(adresseEmploi)
 
-    const element = wrapper.get('[data-actualite]')
-    expect(element.get('[data-champ="nature"]').text()).toBe('Baromètre')
-    expect(element.get('h3').text()).toBe('Études et développement informatique : France')
-    expect(element.get('[data-champ="marche-source"]').text()).toBe('Source : France Travail')
-    expect(element.find('[data-champ="motifs"]').exists()).toBe(false)
-    expect(element.text()).not.toContain('Suivi pour')
-    expect(element.find('img, a').exists()).toBe(false)
-  })
+      const element = wrapper.get('[data-actualite]')
+      expect(element.get('[data-champ="nature"]').text()).toBe('Baromètre')
+      expect(element.get('h3').text()).toBe('Études et développement informatique : France')
+      expect(element.get('[data-champ="marche-source"]').text()).toBe('Source : France Travail')
+      expect(element.find('[data-champ="motifs"]').exists()).toBe(false)
+      expect(element.text()).not.toContain('Suivi pour')
+      expect(element.find('img, a').exists()).toBe(false)
+    },
+  )
 
   test('sans donnée publiée, l’élément le dit sans « Extrait de la source » ni ligne d’indicateur', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([elementBarometre(1, { aucuneDonnee: true, indicateurs: [] })]) })
@@ -558,7 +570,9 @@ describe('ActualitesView : thème « Emploi » (EMP-06)', () => {
     expect(element.find('img, b, i, u, script').exists()).toBe(false)
     expect(wrapper.html()).not.toMatch(/<img/)
   })
+})
 
+describe('ActualitesView : thème « Emploi », élément sans marché et section « Marché du travail » (EMP-06)', () => {
   test('un élément sans composant « marche » garde ses motifs et sa rubrique « À savoir »', async () => {
     simulerApi({
       [`GET ${CHEMIN}`]: page([elementBarometre(1, {}, {
@@ -613,21 +627,24 @@ describe('ActualitesView : contenu « faits seuls » ou « faits et résumé » 
     }
   }
 
-  test('IAG-06-S1 : le résumé paraît sous les faits, avec la mention « produit par l’IA » et les sources de l’actualité', async () => {
-    simulerApi({
-      [`GET ${CHEMIN}`]: page([actualite(1, { resume: 'Quarkus 3.40 corrige plusieurs défauts.', mentionIa: 'produit par l\'IA' })]),
-      [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME'),
-    })
-    const { wrapper } = await monter('/actualites')
+  test(
+    'IAG-06-S1 : le résumé paraît sous les faits, avec la mention « produit par l’IA » et les sources de l’actualité',
+    async () => {
+      simulerApi({
+        [`GET ${CHEMIN}`]: page([actualite(1, { resume: 'Quarkus 3.40 corrige plusieurs défauts.', mentionIa: 'produit par l\'IA' })]),
+        [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME'),
+      })
+      const { wrapper } = await monter('/actualites')
 
-    const element = wrapper.get('[data-actualite]')
-    expect(element.get('[data-champ="resume"]').text()).toBe('Quarkus 3.40 corrige plusieurs défauts.')
-    expect(element.get('[data-champ="mention-ia"]').text()).toBe('produit par l\'IA, à vérifier à la source.')
-    expect(element.get('[data-champ="source"]').text()).toContain('Blog Java')
-    expect(element.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
-    const html = element.html()
-    expect(html.indexOf('Extrait 1')).toBeLessThan(html.indexOf('Quarkus 3.40 corrige'))
-  })
+      const element = wrapper.get('[data-actualite]')
+      expect(element.get('[data-champ="resume"]').text()).toBe('Quarkus 3.40 corrige plusieurs défauts.')
+      expect(element.get('[data-champ="mention-ia"]').text()).toBe('produit par l\'IA, à vérifier à la source.')
+      expect(element.get('[data-champ="source"]').text()).toContain('Blog Java')
+      expect(element.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
+      const html = element.html()
+      expect(html.indexOf('Extrait 1')).toBeLessThan(html.indexOf('Quarkus 3.40 corrige'))
+    },
+  )
 
   test('IAG-06-S2 : sans résumé produit, les faits restent et la page dit que le résumé n’est pas disponible', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]), [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME') })

@@ -26,7 +26,6 @@ import io.argos.ingestion.musicbrainz.DonneesMusicBrainz.Tranche;
 import io.argos.ingestion.musicbrainz.ErreurMusicBrainz;
 import io.argos.ingestion.musicbrainz.ParametresMusicBrainz;
 import io.argos.observabilite.BilanPassage;
-import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.quarkus.scheduler.Scheduled;
 
@@ -68,18 +67,11 @@ public class CollecteMusique {
     public record Rapport(int entites, int echecs, String interruption) {
     }
 
-    /** Passage en cours : compteurs et motif d'arrêt. */
-    private static final class Passage {
-        private int entites;
-        private int echecs;
-        private String interruption;
-
-        boolean interrompu() {
-            return interruption != null;
-        }
+    /** Passage en cours : artistes et labels collectés, échecs et motif d'arrêt. */
+    private static final class Passage extends PassageCollecte {
 
         Rapport rapport() {
-            return new Rapport(entites, echecs, interruption);
+            return new Rapport(collectes, echecs, interruption);
         }
     }
 
@@ -127,16 +119,8 @@ public class CollecteMusique {
             return new BilanPassage<>(List.of(new Rapport(0, 0, ErreurMusicBrainz.Motif.CONTACT_ABSENT.name())), List.of());
         }
         Passage passage = new Passage();
-        ErreursImprevues imprevues = new ErreursImprevues();
-        for (IdentifiantEntite suivie : suivies()) {
-            if (passage.interrompu()) {
-                break;
-            }
-            if (!imprevues.isolerHorsTransaction(LOG, "collecte de " + suivie.texte(), () -> collecter(suivie, passage))) {
-                passage.echecs++;
-            }
-        }
-        return new BilanPassage<>(List.of(passage.rapport()), imprevues.retenues());
+        List<RuntimeException> imprevues = passage.parcourir(LOG, suivies(), suivie -> collecter(suivie, passage));
+        return new BilanPassage<>(List.of(passage.rapport()), imprevues);
     }
 
     /** Artistes et labels suivis, jamais lus d'abord, puis le moins récemment lu. */
@@ -156,7 +140,7 @@ public class CollecteMusique {
             List<StockMusique.Ligne> lignes = genre == Genre.ARTISTE ? lignesDeLArtiste(identite.mbid())
                     : lignesDuLabel(identite.mbid());
             stock.enregistrer(entite, identite, lignes, horloge.instant());
-            passage.entites++;
+            passage.collectes++;
         } catch (ErreurMusicBrainz erreur) {
             signaler(entite, erreur, passage);
         }

@@ -25,6 +25,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.http.ClientsHttp;
+import io.argos.commun.http.DelaiReessai;
 import io.argos.commun.http.LectureBornee;
 import io.argos.commun.http.ReponseTropVolumineuse;
 import io.argos.ingestion.francetravail.DonneesMarcheTravail.Reponse;
@@ -235,19 +236,11 @@ public class ClientMarcheTravail {
             throw new ErreurMarcheTravail(motifRefus, message);
         }
         if (statut == HTTP_LIMITE) {
-            Duration attente = reponse.headers().firstValue("Retry-After").map(ClientMarcheTravail::secondes).orElse(null);
+            Duration attente = DelaiReessai.lire(reponse.headers()).orElse(null);
             throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.LIMITEE, message, null, attente);
         }
         throw new ErreurMarcheTravail(statut >= HTTP_ERREUR_SERVEUR ? ErreurMarcheTravail.Motif.ERREUR_SERVEUR
                 : ErreurMarcheTravail.Motif.REPONSE_INVALIDE, message);
-    }
-
-    private static Duration secondes(String valeur) {
-        try {
-            return Duration.ofSeconds(Math.max(0, Long.parseLong(valeur.strip())));
-        } catch (NumberFormatException illisible) {
-            return null;
-        }
     }
 
     private static String encoder(String texte) {

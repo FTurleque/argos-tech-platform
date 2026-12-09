@@ -48,21 +48,20 @@ public class ResumesConserves {
     }
 
     /** Vrai si un résumé est conservé pour cette clé, quel que soit le compte (lecture technique). */
-    boolean existe(NatureResume nature, UUID element, int versionPrompt) {
+    boolean existe(CleResume cle) {
         return Jdbc.surConnexion(dataSource, "Lecture d'un résumé IA impossible", connexion -> Jdbc.unique(connexion,
                 "SELECT 1 FROM ia_resume WHERE nature = ? AND element_id = ? AND version_prompt = ?",
-                Jdbc.parametres(nature.name(), element, versionPrompt), resultat -> 1).isPresent());
+                Jdbc.parametres(cle.nature().name(), cle.element(), cle.versionPrompt()), resultat -> 1).isPresent());
     }
 
     /**
      * Conserve le résumé de la clé ; faux si la clé est déjà conservée, ce qui laisse le résumé existant intact : deux
      * productions simultanées conservent au plus un résumé.
      */
-    public boolean conserver(NatureResume nature, UUID element, int versionPrompt, String resume, String modele,
-            Instant instant) {
+    public boolean conserver(CleResume cle, String resume, String modele, Instant instant) {
         return Jdbc.surConnexion(dataSource, "Conservation d'un résumé IA impossible", connexion -> Jdbc.modifier(connexion,
                 "INSERT INTO ia_resume (nature, element_id, version_prompt, resume, modele, cree_le) VALUES (?, ?, ?, ?, ?, ?)"
-                        + " ON CONFLICT DO NOTHING", Jdbc.parametres(nature.name(), element, versionPrompt, resume,
-                        modele, Timestamp.from(instant))) > 0);
+                        + " ON CONFLICT DO NOTHING", Jdbc.parametres(cle.nature().name(), cle.element(), cle.versionPrompt(),
+                        resume, modele, Timestamp.from(instant))) > 0);
     }
 }

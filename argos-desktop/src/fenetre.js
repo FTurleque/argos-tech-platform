@@ -99,27 +99,35 @@ function contenuLienRefuse() {
   return { message: 'Lien non ouvert : seules les adresses https sont autorisées.', detail: PRECISION_BOUCLAGE };
 }
 
+/** Valeur de `URL.origin` d'une adresse sans origine (schémas non standard, `file:`, `data:`). */
+const ORIGINE_OPAQUE = 'null';
+
 /**
- * Contenu affiché quand la page d'autorisation de l'émetteur configuré n'est pas ouverte (NOT-10-S6) : l'origine de
- * l'émetteur, sans chemin ni paramètres.
+ * Émetteur tel qu'il est montré à la personne : son origine, sans chemin ni paramètres ; son seul schéma quand son
+ * origine est opaque (`file:`, `data:`, `javascript:`) ; « illisible » quand l'adresse ne s'analyse pas.
+ * @param {unknown} url adresse d'autorisation refusée
+ * @returns {string}
+ */
+function emetteurAffiche(url) {
+  try {
+    const { origin, protocol } = new URL(String(url));
+    return origin === ORIGINE_OPAQUE ? `schéma ${protocol}` : origin;
+  } catch {
+    return 'illisible';
+  }
+}
+
+/**
+ * Contenu affiché quand la page d'autorisation de l'émetteur configuré n'est pas ouverte (NOT-10-S6).
  * @param {unknown} url adresse d'autorisation refusée
  * @returns {ContenuRefus}
  */
 function contenuEmetteurRefuse(url) {
-  let origine = 'illisible';
-  try {
-    origine = new URL(String(url)).origin;
-  } catch {
-    // adresse illisible : le message le dit
-  }
   return {
     message: 'Connexion impossible : l’adresse de l’émetteur d’identité n’est pas autorisée.',
-    detail: `Émetteur : ${origine}. Seules les adresses https sont autorisées ; ${PRECISION_BOUCLAGE}`,
+    detail: `Émetteur : ${emetteurAffiche(url)}. Seules les adresses https sont autorisées ; ${PRECISION_BOUCLAGE}`,
   };
 }
-
-/** Valeur de `URL.origin` d'une adresse sans origine (schémas non standard, `file:`, `data:`). */
-const ORIGINE_OPAQUE = 'null';
 
 /** Longueur maximale d'un nom d'hôte DNS : l'hôte écrit au journal n'est pas plus long. */
 const LONGUEUR_MAX_HOTE_JOURNAL = 253;

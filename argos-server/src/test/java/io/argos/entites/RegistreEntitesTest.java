@@ -56,7 +56,10 @@ class RegistreEntitesTest {
         assertEquals(2, baseDeTest.count("SELECT count(*) FROM entite WHERE nom = 'Sigourney Weaver'"));
     }
 
-    /** ENT-01-S2 : la copie locale ne garde que le nom, le type, les identifiants, les alias, la date de mise à jour et celle du dernier suivi. */
+    /**
+     * ENT-01-S2 : la copie locale ne garde que le nom, le type, les identifiants, les alias, la date de mise à jour et celle
+     * du dernier suivi.
+     */
     @Test
     void ent01S2CopieMinimale() {
         try (Substitution horloge = Substitution.remplacer(registre, "horloge",

@@ -26,7 +26,6 @@ import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
-import io.argos.commun.securite.LimiteDebitAtteinte;
 import io.argos.commun.securite.LimiteurDebit;
 import io.quarkus.security.Authenticated;
 
@@ -97,9 +96,7 @@ public class SujetsResource {
 
     private Caller appelant() {
         Caller caller = access.authenticated();
-        if (!limiteur.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
+        limiteur.exiger(caller.accountId());
         return caller;
     }
 

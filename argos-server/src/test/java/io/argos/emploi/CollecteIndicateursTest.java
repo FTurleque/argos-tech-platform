@@ -296,7 +296,10 @@ class CollecteIndicateursTest {
         assertEquals(2 * PUBLICATIONS_PAR_COUPLE - 2, publications());
     }
 
-    /** Un refus d'accès arrête le passage sans rien perdre : les publications connues restent, le reste attend le suivant. Le couple jamais lu passe d'abord. */
+    /**
+     * Un refus d'accès arrête le passage sans rien perdre : les publications connues restent, le reste attend le suivant.
+     * Le couple jamais lu passe d'abord.
+     */
     @Test
     void unRefusDAccesArreteLePassageEtGardeLesPublications() {
         suivre("ines", BAROMETRE);

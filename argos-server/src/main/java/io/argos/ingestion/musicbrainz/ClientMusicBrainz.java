@@ -29,6 +29,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.http.ClientsHttp;
+import io.argos.commun.http.DelaiReessai;
 import io.argos.commun.http.LectureBornee;
 import io.argos.commun.http.ReponseTropVolumineuse;
 import io.argos.ingestion.RetryPolicy;
@@ -367,7 +368,7 @@ public class ClientMusicBrainz {
                 String texte = statut == HTTP_OK
                         ? new String(LectureBornee.octets(corps, parametres.tailleMax()), StandardCharsets.UTF_8) : "";
                 return new Retour(statut, texte, reponse.headers().firstValue("Location").orElse(null),
-                        reponse.headers().firstValue("Retry-After").map(ClientMusicBrainz::secondes).orElse(null));
+                        DelaiReessai.lire(reponse.headers()).orElse(null));
             }
         } catch (ReponseTropVolumineuse depassement) {
             throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REPONSE_TROP_VOLUMINEUSE,
@@ -406,14 +407,6 @@ public class ClientMusicBrainz {
         } catch (JsonProcessingException illisible) {
             throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REPONSE_INVALIDE, "MusicBrainz : réponse illisible", illisible,
                     null);
-        }
-    }
-
-    private static Duration secondes(String valeur) {
-        try {
-            return Duration.ofSeconds(Math.max(0, Long.parseLong(valeur.strip())));
-        } catch (NumberFormatException illisible) {
-            return null;
         }
     }
 

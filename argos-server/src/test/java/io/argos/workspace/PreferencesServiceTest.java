@@ -82,7 +82,8 @@ class PreferencesServiceTest {
 
         preferences.activerSiAucun(compte, Set.of("developpeur"));
         PreferencesUtilisateur apres = preferences.choisirMiseEnPage(compte, "detaillee");
-        assertEquals(new PreferencesUtilisateur(compte, Optional.of("detaillee"), List.of("developpeur"), Optional.empty(), Optional.empty()),
+        assertEquals(new PreferencesUtilisateur(compte, Optional.of("detaillee"), List.of("developpeur"), Optional.empty(),
+                Optional.empty()),
                 apres);
     }
 
