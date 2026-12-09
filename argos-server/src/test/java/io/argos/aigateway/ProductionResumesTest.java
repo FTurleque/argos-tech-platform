@@ -37,9 +37,9 @@ import io.quarkus.test.junit.QuarkusTest;
 /**
  * Production asynchrone des résumés d'éléments de veille (IAG-06-S2, -S3, -S5, design D1) avec le modèle simulé : la
  * demande rend la main sans attendre le modèle, elle est idempotente par sa clé (nature, élément, version du prompt,
- * empreinte du contenu), le résumé produit est conservé, un refus de quota ou une panne laissent les faits seuls avec une issue journalisée et
- * une nouvelle demande à une consultation ultérieure, et un contenu piégé ne modifie aucune donnée d'impact, de droit ni
- * de préférence.
+ * empreinte du contenu), le résumé produit est conservé, un refus de quota ou une panne laissent les faits seuls avec une
+ * issue journalisée et une nouvelle demande à une consultation ultérieure, et un contenu piégé ne modifie aucune donnée
+ * d'impact, de droit ni de préférence.
  */
 @QuarkusTest
 @QuarkusTestResource(StubServer.class)

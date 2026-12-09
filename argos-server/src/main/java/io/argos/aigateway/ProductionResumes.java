@@ -24,12 +24,13 @@ import io.micrometer.core.instrument.MeterRegistry;
  * jamais d'appel au modèle, elle demande ici un résumé qui paraîtra à une consultation suivante.
  *
  * <p>Une demande est idempotente par sa clé (nature, élément, version du prompt, empreinte du contenu) : une clé en
- * cours de production n'est pas redemandée, et la conservation ({@link ResumesConserves#conserver}) garde au plus un résumé par clé, même entre
- * deux instances. Le travail passe par {@link PasserelleIa} : quotas de l'espace et de l'instance, validation de la
- * sortie, journal des appels (IAG-01) ; un refus ou une panne laisse l'élément sans résumé. Une clé en échec n'est pas
- * redemandée avant {@code argos.ia.resumes.nouvel-essai} : une consultation ultérieure la redemande sans qu'un modèle en
- * panne soit sollicité à chaque page. Un refus de quota ou de plafond ne retarde que l'espace imputé : le résumé d'un avis,
- * commun à tous les espaces, reste demandable par un espace dont le quota n'est pas épuisé.
+ * cours de production n'est pas redemandée, et la conservation ({@link ResumesConserves#conserver}) garde au plus un
+ * résumé par clé, même entre deux instances. Le travail passe par {@link PasserelleIa} : quotas de l'espace et de
+ * l'instance, validation de la sortie, journal des appels (IAG-01) ; un refus ou une panne laisse l'élément sans
+ * résumé. Une clé en échec n'est pas redemandée avant {@code argos.ia.resumes.nouvel-essai} : une consultation
+ * ultérieure la redemande sans qu'un modèle en panne soit sollicité à chaque page. Un refus de quota ou de plafond ne
+ * retarde que l'espace imputé : le résumé d'un avis, commun à tous les espaces, reste demandable par un espace dont le
+ * quota n'est pas épuisé.
  *
  * <p>Le modèle ne décide de rien et ne reçoit que des entrées classées publiques ; le résumé produit est un texte
  * conservé tel quel, rendu comme texte par les clients, qui n'écrit aucune donnée d'impact, de droit ni de préférence.
