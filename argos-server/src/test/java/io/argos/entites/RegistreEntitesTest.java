@@ -55,7 +55,7 @@ class RegistreEntitesTest {
         assertEquals(2, baseDeTest.count("SELECT count(*) FROM entite WHERE nom = 'Sigourney Weaver'"));
     }
 
-    /** ENT-01-S2 : la copie locale ne garde que le nom, le type, les identifiants, les alias et la date de mise à jour. */
+    /** ENT-01-S2 : la copie locale ne garde que le nom, le type, les identifiants, les alias, la date de mise à jour et celle du dernier suivi. */
     @Test
     void ent01S2CopieMinimale() {
         try (Substitution horloge = Substitution.remplacer(registre, "horloge",
@@ -69,7 +69,7 @@ class RegistreEntitesTest {
         assertEquals(Map.of("imdb", "nm0000244"), copie.identifiantsExternes());
         assertEquals(MAINTENANT, copie.misAJourLe());
         assertEquals("PERSONNE", baseDeTest.string("SELECT type FROM entite"));
-        assertEquals(List.of("alias", "identifiant", "identifiants_externes", "mis_a_jour_le", "nom", "source", "type"),
+        assertEquals(List.of("alias", "identifiant", "identifiants_externes", "mis_a_jour_le", "nom", "source", "suivie_le", "type"),
                 baseDeTest.strings("""
                         SELECT column_name FROM information_schema.columns
                         WHERE table_schema = 'public' AND table_name = 'entite' ORDER BY column_name

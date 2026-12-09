@@ -210,6 +210,29 @@ class ElementsEntitesAbonnementsTest {
         assertEquals(Set.of(UUID.fromString(premier), UUID.fromString(second)), retenus.entites().get(0).retenusPar());
     }
 
+    /**
+     * Décision provisoire (Q-6, à confirmer par le porteur) : un rattachement signalé hors sujet par l'exploitant n'est plus
+     * restitué ; les autres rattachements du même article le sont toujours.
+     */
+    @Test
+    void unRattachementSignaleNEstPlusRestitue() {
+        UUID article = UUID.randomUUID();
+        article(article, PERSONNE, "{Sigourney Weaver,Alien}");
+        article(article, FILM, "{Alien,Mad Movies}");
+        baseDeTest.exec("""
+                INSERT INTO entite_signalement (id, element_id, entite, media, titre, motif, signale_le)
+                VALUES (?, ?, ?, 'mad-movies', 'Titre', 'HORS_SUJET', now())
+                """, UUID.randomUUID(), article, PERSONNE);
+        suivre(PERSONNE, null);
+        assertEquals(List.of(), identifiants(retenus()));
+
+        suivre(FILM, null);
+
+        SignauxAbonnements.Correspondances retenus = retenus();
+        assertEquals(List.of(article), identifiants(retenus));
+        assertEquals(List.of(FILM), retenus.entites().get(0).motifs().stream().map(MotifVeille::id).toList());
+    }
+
     /** Un abonnement suspendu ne retient rien. */
     @Test
     void unAbonnementSuspenduNeRetientRien() {

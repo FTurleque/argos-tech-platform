@@ -150,8 +150,8 @@ class SchemaEntitesTest {
                 VALUES (?, 'tmdb-film:348', '{Alien,Weaver}', now())
                 """, UUID.randomUUID());
         baseDeTest.exec("""
-                INSERT INTO entite_signalement (id, element_id, entite, motif, signale_le)
-                VALUES (?, ?, 'tmdb-film:348', 'hors sujet', now())
+                INSERT INTO entite_signalement (id, element_id, entite, media, titre, motif, signale_le)
+                VALUES (?, ?, 'tmdb-film:348', 'mad-movies', 'Titre', 'hors sujet', now())
                 """, UUID.randomUUID(), UUID.randomUUID());
 
         baseDeTest.exec("DELETE FROM entite WHERE identifiant = 'tmdb-film:348'");
@@ -227,8 +227,8 @@ class SchemaEntitesTest {
     @Test
     void unRattachementNEstSignaleQuUneFois() {
         UUID article = UUID.randomUUID();
-        String sql = "INSERT INTO entite_signalement (id, element_id, entite, motif, signale_le)"
-                + " VALUES (?, ?, 'tmdb-film:348', 'HORS_SUJET', now())";
+        String sql = "INSERT INTO entite_signalement (id, element_id, entite, media, titre, motif, signale_le)"
+                + " VALUES (?, ?, 'tmdb-film:348', 'mad-movies', 'Titre', 'HORS_SUJET', now())";
         baseDeTest.exec(sql, UUID.randomUUID(), article);
 
         IllegalStateException doublon = assertThrows(IllegalStateException.class,
@@ -253,5 +253,49 @@ class SchemaEntitesTest {
     void lArticleDUnMediaNEstAccessibleQuAuRoleTechnique() {
         assertFalse(droit("argos_app", "media_article"));
         assertTrue(droit("argos_technique", "media_article"));
+    }
+
+    /** Un signalement garde le média et le titre de l'article signalé : sans eux il serait refusé. */
+    @Test
+    void unSignalementSansTitreEstRefuse() {
+        IllegalStateException refus = assertThrows(IllegalStateException.class, () -> baseDeTest.exec("""
+                INSERT INTO entite_signalement (id, element_id, entite, media, titre, motif, signale_le)
+                VALUES (?, ?, 'tmdb-film:348', 'mad-movies', '', 'HORS_SUJET', now())
+                """, UUID.randomUUID(), UUID.randomUUID()));
+
+        assertEquals(ETAT_VERIFICATION, etatSql(refus));
+    }
+
+    /**
+     * Les fonctions qui lisent les abonnements malgré la RLS (ENT-10, ENT-11) ne s'exécutent que sous le rôle technique : le
+     * rôle applicatif d'une requête d'utilisateur ne peut pas les appeler, ni lister les entités suivies par d'autres.
+     */
+    @Test
+    void lesFonctionsPrivilegieesNeSontExecutablesQueParLeRoleTechnique() {
+        for (String fonction : List.of("argos_entites_a_collecter()", "argos_suiveurs_entites(text[])",
+                "argos_marquer_entites_suivies(timestamptz)", "argos_entites_non_suivies(timestamptz, integer)")) {
+            assertEquals(1, baseDeTest.count("SELECT CASE WHEN has_function_privilege('argos_technique', ?, 'EXECUTE')"
+                    + " AND NOT has_function_privilege('argos_app', ?, 'EXECUTE') AND NOT has_function_privilege('public', ?,"
+                    + " 'EXECUTE') THEN 1 ELSE 0 END", fonction, fonction, fonction), fonction);
+        }
+    }
+
+    /** Les fonctions privilégiées figent leur chemin de recherche, pg_temp en dernier : une table temporaire ne masque rien. */
+    @Test
+    void lesFonctionsPrivilegieesFigentLeCheminDeRecherche() {
+        assertEquals(4, baseDeTest.count("SELECT count(*) FROM pg_proc WHERE proname IN ('argos_entites_a_collecter',"
+                + " 'argos_suiveurs_entites', 'argos_marquer_entites_suivies', 'argos_entites_non_suivies')"
+                + " AND prosecdef AND proconfig = ARRAY['search_path=public, pg_temp']"));
+    }
+
+    /** Un lot nul, négatif ou une limite absente est refusé : il ne supprimerait pas « tout » en un seul lot. */
+    @Test
+    void unLotInvalideEstRefuse() {
+        for (String appel : List.of("argos_entites_non_suivies(now(), 0)", "argos_entites_non_suivies(now(), NULL)",
+                "argos_entites_non_suivies(NULL, 10)")) {
+            IllegalStateException refuse = assertThrows(IllegalStateException.class,
+                    () -> baseDeTest.exec("SELECT * FROM " + appel), appel);
+            assertTrue(String.valueOf(refuse.getCause()).contains("lot positif"), appel + " : " + refuse.getCause());
+        }
     }
 }

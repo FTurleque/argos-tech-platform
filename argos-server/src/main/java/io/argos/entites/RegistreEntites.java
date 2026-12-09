@@ -3,6 +3,7 @@ package io.argos.entites;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
@@ -38,6 +39,9 @@ public class RegistreEntites {
     private static final ObjectMapper MAPPER = new ObjectMapper();
     private static final TypeReference<Map<String, String>> IDENTIFIANTS = new TypeReference<>() {
     };
+
+    /** Nombre de comptes à partir duquel un nombre se restitue ; appliqué par la base (INV-3). */
+    static final int SEUIL_COMPTES = 5;
 
     private static final String COLONNES = "identifiant, nom, alias, identifiants_externes::text, mis_a_jour_le";
 
@@ -101,15 +105,45 @@ public class RegistreEntites {
         return List.of(identifiant);
     }
 
+    /**
+     * Nombre de comptes qui suivent chaque univers ou média de la liste, seulement à partir de {@value #SEUIL_COMPTES}
+     * (ENT-11) : la base applique le seuil et ne rend aucune ligne sous lui, ni pour une personne, une œuvre ou une société.
+     * Une entité absente du résultat n'a pas de nombre à restituer.
+     */
+    public Map<IdentifiantEntite, Integer> nombreDeSuiveurs(Collection<IdentifiantEntite> identifiants) {
+        Map<IdentifiantEntite, Integer> nombres = new LinkedHashMap<>();
+        if (identifiants.isEmpty()) {
+            return nombres;
+        }
+        Map<String, Integer> parTexte = new HashMap<>();
+        jdbc.lister("SELECT identifiant, comptes FROM argos_suiveurs_entites(?)", Jdbc.parametres(new Jdbc.Tableau("text",
+                identifiants.stream().map(IdentifiantEntite::texte).toList())),
+                ligne -> parTexte.put(ligne.getString(1), ligne.getInt(2)));
+        identifiants.stream().filter(identifiant -> parTexte.containsKey(identifiant.texte()))
+                .forEach(identifiant -> nombres.put(identifiant, parTexte.get(identifiant.texte())));
+        return nombres;
+    }
+
+    /**
+     * Date du passage des entités qu'un abonnement désigne, actif ou suspendu : le délai de conservation d'une entité
+     * court depuis le dernier passage qui l'a vue suivie.
+     *
+     * @return nombre d'entités datées
+     */
+    public int rafraichirSuivies(Instant instant) {
+        return jdbc.unique("SELECT argos_marquer_entites_suivies(?)", Jdbc.parametres(Conversions.utc(instant)),
+                ligne -> ligne.getInt(1)).orElse(0);
+    }
+
     /** Écrit la copie ; deux premières résolutions simultanées donnent la même copie, la première écrite. */
     private Entite copier(IdentifiantEntite identifiant, FicheEntite fiche) {
         jdbc.modifier("""
-                INSERT INTO entite (identifiant, source, type, nom, alias, identifiants_externes, mis_a_jour_le)
-                VALUES (?, ?, ?, ?, ?, ?::jsonb, ?)
+                INSERT INTO entite (identifiant, source, type, nom, alias, identifiants_externes, mis_a_jour_le, suivie_le)
+                VALUES (?, ?, ?, ?, ?, ?::jsonb, ?, ?)
                 ON CONFLICT (identifiant) DO NOTHING
                 """, Jdbc.parametres(identifiant.texte(), identifiant.source().code(), identifiant.source().type().name(),
                 fiche.nom(), new Jdbc.Tableau("text", fiche.alias()), serialiser(fiche.identifiantsExternes()),
-                Conversions.utc(horloge.instant())));
+                Conversions.utc(horloge.instant()), Conversions.utc(horloge.instant())));
         return trouver(identifiant).orElseThrow(() -> new IllegalStateException("copie de l'entité absente après écriture : "
                 + identifiant.texte()));
     }

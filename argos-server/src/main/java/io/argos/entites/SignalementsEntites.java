@@ -14,7 +14,8 @@ import io.argos.commun.Jdbc;
 /**
  * Signalements « hors sujet » de l'exploitant (ENT-09-S4) : un rattachement d'article à une entité jugé sans rapport. Le
  * titre de l'article signalé complète les exemples hors sujet de la règle de son média : la collecte ne garde plus un
- * article de même titre (SUJ-09). Le signalement ne porte aucune donnée de compte, l'exploitant n'y est pas nommé.
+ * article de même titre (SUJ-09) ; le média et le titre sont copiés dans le signalement. Le signalement ne porte aucune
+ * donnée de compte, l'exploitant n'y est pas nommé.
  */
 @ApplicationScoped
 public class SignalementsEntites {
@@ -39,9 +40,9 @@ public class SignalementsEntites {
      */
     public Optional<UUID> signaler(IdentifiantEntite entite, UUID article, String motif) {
         jdbc.modifier("""
-                INSERT INTO entite_signalement (id, element_id, entite, motif, signale_le)
-                SELECT ?, a.element_id, a.entite, ?, ?
-                FROM entite_article a
+                INSERT INTO entite_signalement (id, element_id, entite, media, titre, motif, signale_le)
+                SELECT ?, a.element_id, a.entite, m.media, m.titre, ?, ?
+                FROM entite_article a JOIN media_article m ON m.id = a.element_id
                 WHERE a.element_id = ? AND a.entite = ?
                 ON CONFLICT (element_id, entite) DO NOTHING
                 """, Jdbc.parametres(UUID.randomUUID(), motif, Conversions.utc(horloge.instant()), article, entite.texte()));
@@ -49,11 +50,14 @@ public class SignalementsEntites {
                 Jdbc.parametres(article, entite.texte()), ligne -> ligne.getObject(1, UUID.class));
     }
 
-    /** Titres des articles de ce média que l'exploitant a signalés hors sujet, du plus récent signalement au plus ancien. */
+    /**
+     * Titres des articles de ce média que l'exploitant a signalés hors sujet, du plus récent signalement au plus ancien. Le
+     * titre vient du signalement, qui le garde après la suppression de l'article.
+     */
     List<String> titresSignales(String media) {
         return jdbc.lister("""
-                SELECT m.titre FROM media_article m JOIN entite_signalement s ON s.element_id = m.id
-                WHERE m.media = ? GROUP BY m.titre ORDER BY max(s.signale_le) DESC, m.titre LIMIT ?
+                SELECT titre FROM entite_signalement WHERE media = ?
+                GROUP BY titre ORDER BY max(signale_le) DESC, titre LIMIT ?
                 """, Jdbc.parametres(media, TITRES_MAX), ligne -> ligne.getString(1));
     }
 }

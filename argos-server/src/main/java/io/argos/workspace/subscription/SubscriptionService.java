@@ -133,10 +133,34 @@ public class SubscriptionService {
         return new Suivi(enregistrer(request, validated, accountId), true);
     }
 
+    /**
+     * Suit une entité : crée l'abonnement personnel dont l'unique filtre est {@code ENTITE}, ou renvoie celui qui existe
+     * (ENT-03). Des suivis simultanés de la même entité par le même compte sont sérialisés par un verrou consultatif de la
+     * transaction, posé avant la lecture de l'existant : un seul crée l'abonnement. Les options de l'abonnement existant ne
+     * changent pas.
+     */
+    @Transactional
+    public Suivi suivreEntite(SubscriptionRequest request, UUID accountId) {
+        Validated validated = validate(request);
+        verifierEntites(validated.scope(), validated.filters(), controleEntites);
+        String entite = filtreSeul(validated, FILTRE_ENTITE).orElseThrow(() -> new SubscriptionRejectedException("filters",
+                "le suivi d'une entité est un abonnement PERSONAL dont l'unique filtre est ENTITE"));
+        Optional<Subscription> existant = abonnementUniqueSousVerrou(FILTRE_ENTITE, request.ownerUserId(), entite, accountId);
+        if (existant.isPresent()) {
+            return new Suivi(existant.get(), false);
+        }
+        return new Suivi(enregistrer(request, validated, accountId), true);
+    }
+
     /** Sujet visé par une demande personnelle dont l'unique filtre est {@code SUJET} ; vide pour toute autre demande. */
     private static Optional<String> sujetSeul(Validated validated) {
+        return filtreSeul(validated, FILTRE_SUJET);
+    }
+
+    /** Valeur du filtre d'une demande personnelle dont l'unique filtre est de ce type ; vide pour toute autre demande. */
+    private static Optional<String> filtreSeul(Validated validated, String type) {
         if (!PORTEE_PERSONNELLE.equals(validated.scope()) || validated.filters().size() != 1
-                || !FILTRE_SUJET.equals(validated.filters().get(0).type())) {
+                || !type.equals(validated.filters().get(0).type())) {
             return Optional.empty();
         }
         return Optional.of(validated.filters().get(0).value());
@@ -147,21 +171,34 @@ public class SubscriptionService {
      * propriétaire et sujet, tenu jusqu'à la fin de la transaction.
      */
     private Optional<Subscription> abonnementAuSujetSousVerrou(UUID proprietaire, String sujet, UUID accountId) {
-        Optional<UUID> existant = sousLeCompte(accountId, "lecture du suivi du sujet impossible", connexion -> {
+        return abonnementUniqueSousVerrou(FILTRE_SUJET, proprietaire, sujet, accountId);
+    }
+
+    /**
+     * Abonnement personnel existant du propriétaire dont l'unique filtre est de ce type et de cette valeur, lu après avoir
+     * pris le verrou consultatif du triplet propriétaire, type et valeur, tenu jusqu'à la fin de la transaction.
+     */
+    private Optional<Subscription> abonnementUniqueSousVerrou(String type, UUID proprietaire, String valeur, UUID accountId) {
+        Optional<UUID> existant = sousLeCompte(accountId, "lecture du suivi impossible", connexion -> {
             Jdbc.lister(connexion, "SELECT pg_advisory_xact_lock(hashtext(?::text))",
-                    Jdbc.parametres(cleVerrouSuivi(proprietaire, sujet)), resultat -> 1);
+                    Jdbc.parametres(cleVerrouSuivi(type, proprietaire, valeur)), resultat -> 1);
             return Jdbc.unique(connexion, """
                     SELECT id FROM subscription WHERE scope = 'PERSONAL' AND owner_user_id = ?
-                      AND jsonb_array_length(filters) = 1 AND filters->0->>'type' = 'SUJET' AND filters->0->>'value' = ?
+                      AND jsonb_array_length(filters) = 1 AND filters->0->>'type' = ? AND filters->0->>'value' = ?
                     ORDER BY created_at, id LIMIT 1
-                    """, Jdbc.parametres(proprietaire, sujet), resultat -> resultat.getObject(1, UUID.class));
+                    """, Jdbc.parametres(proprietaire, type, valeur), resultat -> resultat.getObject(1, UUID.class));
         });
         return existant.flatMap(id -> find(id, accountId));
     }
 
     /** Clé du verrou consultatif du couple propriétaire et sujet, haché par {@code hashtext} côté base. */
     static String cleVerrouSuivi(UUID proprietaire, String sujet) {
-        return "suivi_sujet:" + proprietaire + ":" + sujet;
+        return cleVerrouSuivi(FILTRE_SUJET, proprietaire, sujet);
+    }
+
+    /** Clé du verrou consultatif du triplet propriétaire, type de filtre et valeur, haché par {@code hashtext} côté base. */
+    static String cleVerrouSuivi(String type, UUID proprietaire, String valeur) {
+        return "suivi_" + type.toLowerCase(Locale.ROOT) + ":" + proprietaire + ":" + valeur;
     }
 
     /** Refuse un filtre {@code SUJET} dont le sujet n'est pas publié au catalogue (ABO-10-S2). */

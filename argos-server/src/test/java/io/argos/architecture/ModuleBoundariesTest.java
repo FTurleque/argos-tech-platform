@@ -69,7 +69,8 @@ class ModuleBoundariesTest {
             // et rappelle les entrées en vigueur réglementaires (suivre-veille-reglementaire).
             Map.entry("alerting", Set.of("impact", "workspace", "aigateway", "regintel")),
             // entites lit les univers et les médias du catalogue, et interroge les sources externes d'ingestion
-            // (suivre-des-entites-cinema, ADR-0045) ; il ne lit aucun abonnement. Il prend une place d'analyse de
+            // (suivre-des-entites-cinema, ADR-0045) ; il ne lit aucun abonnement hors des fonctions
+            // SECURITY DEFINER de V43 (entités à collecter, comptes qui suivent). Il prend une place d'analyse de
             // signal.analyse.PlacesAnalyse pour lire un flux reçu (R-19) : une seule analyse de contenu web à la fois.
             Map.entry("entites", Set.of("catalog", "ingestion", "signal")),
             Map.entry("api", Set.of("workspace", "catalog", "inventory", "signal", "vulnintel", "releaseradar",

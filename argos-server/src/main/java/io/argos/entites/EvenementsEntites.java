@@ -26,6 +26,30 @@ public class EvenementsEntites {
     /** Nombre maximal d'éléments lus de chaque nature par appel. */
     static final int LIMITE = 100;
 
+    /**
+     * Articles rattachés aux entités données puis articles des médias suivis, du plus récent au plus ancien. Chaque branche
+     * est triée et bornée avant l'union : les articles d'un média se lisent par l'index {@code (media, collecte_le)}, les
+     * rattachements d'une entité par {@code (entite, rattache_le)}. Un rattachement signalé hors sujet par l'exploitant
+     * n'est pas restitué ; ses autres rattachements le sont (décision provisoire Q-6). Paramètres : entités, borne,
+     * médias, borne, borne.
+     */
+    static final String SQL_ARTICLES = """
+            SELECT t.id, t.entite, t.nom, t.indices, t.instant, m.titre, m.extrait, m.lien, m.rapporte_par
+            FROM (
+                (SELECT a.element_id AS id, a.entite, n.nom, a.indices, a.rattache_le AS instant
+                 FROM entite_article a JOIN entite n ON n.identifiant = a.entite
+                 WHERE a.entite = ANY (?)
+                   AND NOT EXISTS (SELECT 1 FROM entite_signalement s WHERE s.element_id = a.element_id AND s.entite = a.entite)
+                 ORDER BY a.rattache_le DESC, a.element_id, a.entite LIMIT ?)
+              UNION ALL
+                (SELECT d.id, 'media:' || d.media, n.nom, ARRAY[]::text[], d.collecte_le
+                 FROM media_article d JOIN entite n ON n.identifiant = 'media:' || d.media
+                 WHERE d.media = ANY (?)
+                 ORDER BY d.collecte_le DESC, d.id LIMIT ?)
+            ) t LEFT JOIN media_article m ON m.id = t.id
+            ORDER BY t.instant DESC, t.id, t.entite LIMIT ?
+            """;
+
     @Inject
     Jdbc jdbc;
 
@@ -67,21 +91,10 @@ public class EvenementsEntites {
     private List<ElementEntite> articles(Collection<IdentifiantEntite> entites, Jdbc.Tableau textes) {
         Jdbc.Tableau medias = new Jdbc.Tableau("text", entites.stream()
                 .filter(entite -> entite.source() == SourceEntite.MEDIA).map(IdentifiantEntite::valeur).toList());
-        return jdbc.lister("""
-                SELECT t.id, t.entite, t.nom, t.indices, t.instant, m.titre, m.extrait, m.lien, m.rapporte_par
-                FROM (
-                    SELECT a.element_id AS id, a.entite, n.nom, a.indices, a.rattache_le AS instant
-                    FROM entite_article a JOIN entite n ON n.identifiant = a.entite
-                    WHERE a.entite = ANY (?)
-                  UNION ALL
-                    SELECT d.id, 'media:' || d.media, n.nom, ARRAY[]::text[], d.collecte_le
-                    FROM media_article d JOIN entite n ON n.identifiant = 'media:' || d.media
-                    WHERE d.media = ANY (?)
-                ) t LEFT JOIN media_article m ON m.id = t.id
-                ORDER BY t.instant DESC, t.id, t.entite LIMIT ?
-                """, Jdbc.parametres(textes, medias, LIMITE), ligne -> new ElementEntite(ElementEntite.Type.ARTICLE,
-                ligne.getObject(1, UUID.class), identifiant(ligne.getString(2)), ligne.getString(3), null, null, null,
-                List.of((String[]) ligne.getArray(4).getArray()), Conversions.instant(ligne, 5), contenu(ligne)));
+        return jdbc.lister(SQL_ARTICLES, Jdbc.parametres(textes, LIMITE, medias, LIMITE, LIMITE),
+                ligne -> new ElementEntite(ElementEntite.Type.ARTICLE, ligne.getObject(1, UUID.class),
+                        identifiant(ligne.getString(2)), ligne.getString(3), null, null, null,
+                        List.of((String[]) ligne.getArray(4).getArray()), Conversions.instant(ligne, 5), contenu(ligne)));
     }
 
     private static ElementEntite.ContenuArticle contenu(ResultSet ligne) throws SQLException {

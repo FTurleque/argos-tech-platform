@@ -60,8 +60,8 @@ class ConservationTest {
     @Test
     void chaqueRegleDeclareeEstAppliqueeAvecSucces() {
         Map<String, PurgesConservation.Bilan> bilans = purger();
-        assertEquals(List.of("actualites", "alertes", "appels-ia", "appels-mcp", "avis-mis-a-l-ecart", "echecs-import",
-                "evenements-exploitation", "impacts-resolus", "opportunites", "quotas-ia", "refus-acces",
+        assertEquals(List.of("actualites", "alertes", "appels-ia", "appels-mcp", "articles-medias",
+                "avis-mis-a-l-ecart", "echecs-import", "entites-non-suivies", "evenements-exploitation", "impacts-resolus", "opportunites", "quotas-ia", "refus-acces",
                 "synchronisations", "versions-avis"),
                 bilans.keySet().stream().sorted().toList());
         assertTrue(bilans.values().stream().allMatch(PurgesConservation.Bilan::reussie));

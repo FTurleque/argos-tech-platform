@@ -18,6 +18,7 @@ public class SourceEntitesDeTest implements ResolutionEntites {
             "tmdb-personne:101", new FicheEntite("Sigourney Weaver", List.of("Susan Weaver"), Map.of("imdb", "nm0000244")),
             "tmdb-personne:202", new FicheEntite("Sigourney Weaver", List.of(), Map.of()),
             "tmdb-film:348", new FicheEntite("Alien", List.of("Alien, le huitième passager"), Map.of("imdb", "tt0078748")),
+            "tmdb-serie:1399", new FicheEntite("Game of Thrones", List.of(), Map.of()),
             "tmdb-collection:8091", new FicheEntite("Alien (saga)", List.of(), Map.of()));
 
     private final AtomicInteger appels = new AtomicInteger();
