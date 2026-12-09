@@ -4,6 +4,8 @@ import java.net.URI;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -11,6 +13,7 @@ import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.catalog.TexteComparable;
 import io.argos.catalog.media.CatalogueMedias;
 import io.argos.catalog.media.FicheMedia;
 import io.argos.commun.Conversions;
@@ -21,16 +24,19 @@ import io.argos.ingestion.web.RecuperationRefusee;
 import io.argos.observabilite.BilanPassage;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
+import io.argos.signal.analyse.AnalysesOccupees;
+import io.argos.signal.analyse.PlacesAnalyse;
 import io.quarkus.scheduler.Scheduled;
 
 /**
  * Collecte des entités suivies (ENT-08, ADR-0045) : lit le flux RSS ou Atom de chaque média publié, et garde chaque
- * article que la règle du média retient, avec un extrait de {@value #EXTRAIT_MAX} caractères au plus, son lien et le nom
+ * article que la règle du média retient et que l'exploitant n'a pas signalé hors sujet (ENT-09-S4), avec un extrait de {@value #EXTRAIT_MAX} caractères au plus, son lien et le nom
  * du média qui le rapporte. Un média n'est lu que par son flux : aucune page du site n'est parcourue.
  *
  * <p>La récupération du flux passe par le collecteur web ({@link RecuperateurWeb}) : adresse contrôlée avant toute
  * requête, redirections vérifiées une à une, délai et taille bornés. Le contenu est réduit à du texte brut par
- * {@link LecteurFlux} (WEB-04). Aucune transaction n'est ouverte autour d'un appel réseau ; chaque écriture d'article est
+ * {@link LecteurFlux} (WEB-04), dans une place d'analyse commune à la veille web ({@link PlacesAnalyse}, R-19) : sans
+ * place libre à temps, le média est reporté à la collecte suivante. Aucune transaction n'est ouverte autour d'un appel réseau ; chaque écriture d'article est
  * idempotente, une collecte rejouée n'écrit rien.
  *
  * <p>Les médias se lisent l'un après l'autre : un média refusé ou en erreur laisse ses articles déjà collectés et
@@ -68,10 +74,16 @@ public class CollecteEntites {
     LecteurFlux lecteurFlux;
 
     @Inject
+    PlacesAnalyse places;
+
+    @Inject
     StockArticlesMedias stock;
 
     @Inject
     RattachementArticles rattachement;
+
+    @Inject
+    SignalementsEntites signalements;
 
     /** Horloge commune du serveur (producteur {@code io.argos.horloge}), remplaçable par les tests. */
     @Inject
@@ -110,8 +122,11 @@ public class CollecteEntites {
     public RapportMedia collecterMedia(FicheMedia media) {
         try {
             RecuperateurWeb.Contenu contenu = recuperateur.recuperer(URI.create(media.flux()));
-            LecteurFlux.Flux flux = lecteurFlux.lire(contenu.octets());
+            LecteurFlux.Flux flux = places.occuper(() -> lecteurFlux.lire(contenu.octets()));
             return integrer(media, flux);
+        } catch (AnalysesOccupees occupees) {
+            LOG.infof("collecte du média %s reportée : %s", media.identifiant(), occupees.getMessage());
+            return new RapportMedia(media.identifiant(), 0, 0, occupees.motifPublic());
         } catch (RecuperationRefusee refus) {
             LOG.warnf(refus, "collecte du média %s refusée : %s (%s)", media.identifiant(), refus.motif(), refus.getMessage());
             return new RapportMedia(media.identifiant(), 0, 0, refus.motifPublic());
@@ -124,11 +139,13 @@ public class CollecteEntites {
      */
     private RapportMedia integrer(FicheMedia media, LecteurFlux.Flux flux) {
         List<IndicesRattachement.CandidatEntite> candidats = rattachement.candidats();
+        Set<String> signales = signalements.titresSignales(media.identifiant()).stream()
+                .map(TexteComparable::normaliser).collect(Collectors.toSet());
         int nouveaux = 0;
         int rattaches = 0;
         List<LecteurFlux.ElementFlux> lus = flux.elements();
         for (LecteurFlux.ElementFlux element : lus.subList(0, Math.min(lus.size(), elementsMax))) {
-            if (!media.retient(element.titre())) {
+            if (!media.retient(element.titre()) || signales.contains(TexteComparable.normaliser(element.titre()))) {
                 continue;
             }
             StockArticlesMedias.ArticleCollecte article = article(media, element);

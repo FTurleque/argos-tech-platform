@@ -682,8 +682,19 @@ erDiagram
         uuid id PK
         uuid element_id
         text entite FK
-        text motif
+        text motif "1 à 200 caractères"
         timestamptz signale_le
+    }
+    media_article {
+        uuid id PK
+        text media "identifiant de la fiche locale, UK avec cle"
+        text cle "empreinte de l'élément du flux"
+        text titre
+        text extrait "300 caractères au plus"
+        text lien "http(s)"
+        timestamptz publie_le
+        text rapporte_par "nom du média"
+        timestamptz collecte_le
     }
     entite ||--o{ entite_evenement : "date"
     entite_evenement ||--o{ entite_evenement_historique : "historise"
@@ -691,7 +702,7 @@ erDiagram
     entite ||--o{ entite_signalement : "signalée"
 ```
 
-`entite` porte la copie locale minimale d'une entité suivie, identifiée par `<source>:<identifiant>` (INV-1) ; la source et le type sont des codes que Java valide, sans liste fermée en base. `entite_evenement` est unique par entité, pays et type de sortie (INV-2) : un report modifie la ligne et ajoute une ligne d'historique. `entite_article.element_id` désigne l'article collecté, sans clé étrangère : l'article appartient à un autre module. Les cinq tables ne portent ni espace ni compte : elles sont hors RLS, et `argos_app` n'a aucun droit sur elles ; le module `entites` les lit et les écrit sous le rôle technique.
+`entite` porte la copie locale minimale d'une entité suivie, identifiée par `<source>:<identifiant>` (INV-1) ; la source et le type sont des codes que Java valide, sans liste fermée en base. `entite_evenement` est unique par entité, pays et type de sortie (INV-2) : un report modifie la ligne et ajoute une ligne d'historique. `media_article` garde l'article d'un média collecté par son flux (ENT-08) : unique par média et clé, extrait borné à 300 caractères, lien http(s), nom du média qui le rapporte. `entite_article.element_id` désigne l'article collecté (`media_article.id`), sans clé étrangère : l'article peut être purgé avant son rattachement. Les six tables ne portent ni espace ni compte : elles sont hors RLS, et `argos_app` n'a aucun droit sur elles ; le module `entites` les lit et les écrit sous le rôle technique.
 
 ## Cloisonnement
 

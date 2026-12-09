@@ -1,11 +1,11 @@
 package io.argos.entites;
 
-import static io.argos.entites.FluxMedias.IDENTIFIANT;
-import static io.argos.entites.FluxMedias.NOM;
-import static io.argos.entites.FluxMedias.flux;
-import static io.argos.entites.FluxMedias.item;
-import static io.argos.entites.FluxMedias.media;
-import static io.argos.entites.FluxMedias.servir;
+import static io.argos.testsupport.FluxMedias.IDENTIFIANT;
+import static io.argos.testsupport.FluxMedias.NOM;
+import static io.argos.testsupport.FluxMedias.flux;
+import static io.argos.testsupport.FluxMedias.item;
+import static io.argos.testsupport.FluxMedias.media;
+import static io.argos.testsupport.FluxMedias.servir;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -20,6 +20,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.testsupport.FluxMedias;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;

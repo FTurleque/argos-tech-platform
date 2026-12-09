@@ -560,6 +560,20 @@
         },
         "type" : "object"
       },
+      "DemandeSignalement" : {
+        "properties" : {
+          "element" : {
+            "type" : "string"
+          },
+          "entite" : {
+            "type" : "string"
+          },
+          "motif" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "DemandeTransitionImpact" : {
         "description" : "Transition d'état demandée pour un impact",
         "properties" : {
@@ -3721,6 +3735,39 @@
         } ],
         "summary" : "Profils de veille publiés au catalogue",
         "tags" : [ "Catalogue" ]
+      }
+    },
+    "/api/v1/entites/signalements" : {
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DemandeSignalement"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "description" : "Signalement enregistré : son identifiant (le même si le rattachement était déjà signalé)"
+          },
+          "400" : {
+            "description" : "Entité, article ou motif mal formé"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Rôle d'exploitation requis"
+          },
+          "404" : {
+            "description" : "L'article n'est pas rattaché à cette entité"
+          }
+        },
+        "summary" : "Signale hors sujet le rattachement d'un article à une entité (exploitant)",
+        "tags" : [ "Entités suivies" ]
       }
     },
     "/api/v1/espaces" : {
@@ -8147,6 +8194,8 @@
     "name" : "Catalogue"
   }, {
     "name" : "Comptes et accès"
+  }, {
+    "name" : "Entités suivies"
   }, {
     "name" : "Exploitation"
   }, {

@@ -105,6 +105,7 @@ DELETE /api/v1/veille-web/sources/{id}	source personnelle	/api/v1/veille-web/sou
 GET /api/v1/ops/sources/{id}/events	EXCLUE	exploitation : source globale réservée à l'administrateur plateforme
 GET /api/v1/ops/sources/{id}/rejected	EXCLUE	exploitation : source globale réservée à l'administrateur plateforme
 POST /api/v1/ops/sources/{id}/synchronizations	EXCLUE	exploitation : source globale réservée à l'administrateur plateforme
+POST /api/v1/entites/signalements	EXCLUE	exploitation : entités et articles collectés d'instance, sans espace ni propriétaire, signalement réservé à l'administrateur plateforme (EntitesResourceTest)
 PUT /api/v1/profils/artiste/sources/{id}/conditions-usage	EXCLUE	exploitation : registre global réservé à l'administrateur plateforme
 GET /api/v1/profils/artiste/opportunites/{id}/resume	EXCLUE	public : opportunité sans espace ni propriétaire
 POST /api/v1/sujets/{id}/suivi	EXCLUE	catalogue public : fiche de sujet sans espace ni propriétaire ; l'abonnement créé ou supprimé est celui de l'appelant seul (SujetsResourceTest)

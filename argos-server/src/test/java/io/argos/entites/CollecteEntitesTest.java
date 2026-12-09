@@ -6,15 +6,18 @@ import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static io.argos.entites.FluxMedias.NOM;
-import static io.argos.entites.FluxMedias.flux;
-import static io.argos.entites.FluxMedias.item;
-import static io.argos.entites.FluxMedias.media;
-import static io.argos.entites.FluxMedias.servir;
+import static io.argos.testsupport.FluxMedias.NOM;
+import static io.argos.testsupport.FluxMedias.flux;
+import static io.argos.testsupport.FluxMedias.item;
+import static io.argos.testsupport.FluxMedias.media;
+import static io.argos.testsupport.FluxMedias.servir;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.time.Duration;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 
@@ -28,6 +31,8 @@ import io.argos.catalog.media.RegleMedia;
 import io.argos.ingestion.web.LecteurFlux;
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
 import io.argos.observabilite.BilanPassage;
+import io.argos.signal.analyse.AnalysesOccupees;
+import io.argos.signal.analyse.PlacesAnalyse;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.Substitution;
@@ -51,6 +56,9 @@ class CollecteEntitesTest {
 
     @Inject
     CollecteEntites collecte;
+
+    @Inject
+    PlacesAnalyse places;
 
     @BeforeEach
     void preparer() {
@@ -289,5 +297,40 @@ class CollecteEntitesTest {
             assertEquals(List.of("media-b"), baseDeTest.strings("SELECT media FROM media_article"));
             assertThrows(IllegalStateException.class, bilan::relancerErreurImprevue);
         }
+    }
+
+    /**
+     * R-19 : la lecture d'un flux occupe une place d'analyse commune à la veille web. Sans place libre à temps, le média
+     * n'est pas collecté, aucun article n'est écrit et le motif est celui des analyses occupées ; la collecte suivante
+     * aboutit.
+     */
+    @Test
+    void sansPlaceDAnalyseLeMediaEstReporte() throws Exception {
+        servir("/flux/mad-movies", flux(item("Premier", "g-1", "Texte")));
+        CountDownLatch placePrise = new CountDownLatch(1);
+        CountDownLatch liberer = new CountDownLatch(1);
+        CompletableFuture<Void> occupant = CompletableFuture.runAsync(() -> places.occuper(() -> {
+            placePrise.countDown();
+            try {
+                liberer.await();
+            } catch (InterruptedException interruption) {
+                Thread.currentThread().interrupt();
+            }
+            return null;
+        }));
+        try {
+            placePrise.await();
+            try (Substitution attente = Substitution.remplacer(places, "attenteMax", Duration.ofMillis(100))) {
+                CollecteEntites.RapportMedia rapport = collecte.collecterMedia(media());
+
+                assertTrue(rapport.erreur().startsWith(AnalysesOccupees.CODE), rapport.erreur());
+                assertEquals(0, articles());
+            }
+        } finally {
+            liberer.countDown();
+            occupant.get();
+        }
+
+        assertEquals(1, collecte.collecterMedia(media()).nouveaux());
     }
 }
