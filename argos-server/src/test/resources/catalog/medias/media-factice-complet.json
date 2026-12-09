@@ -1,0 +1,13 @@
+{
+  "formatFiche": 1,
+  "identifiant": "media-factice-complet",
+  "libelle": "Média factice complet",
+  "flux": "https://flux.exemple.invalid/media-factice-complet.xml",
+  "conditions": "https://exemple.invalid/conditions-media-factice-complet",
+  "regleSelection": {
+    "termesInclus": ["cinéma", "série"],
+    "termesExclus": ["jeu vidéo"],
+    "exemplesPertinents": ["Cinéma : la sortie du mois", "Une série très attendue"],
+    "exemplesHorsSujet": ["Jeu vidéo : le test du mois", "Recette de saison"]
+  }
+}

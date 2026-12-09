@@ -18,16 +18,23 @@
 --
 -- entite_signalement : signalement « hors sujet » de l'exploitant (ENT-09-S4), sans compte : seule la date est gardée.
 --
+-- media_article : article d'un média spécialisé collecté par son flux RSS ou Atom (ENT-08) : titre, extrait de 300
+-- caractères au plus (ENT-08-S3), lien http(s), nom du média qui rapporte l'information (ENT-08-S2). Unique par média
+-- (identifiant de la fiche locale catalog/medias) et clé de l'article ; la clé est une empreinte de l'identifiant, du lien
+-- ou du contenu de l'élément du flux, pour qu'une collecte rejouée n'écrive rien. entite_article.element_id désigne
+-- media_article.id sans clé étrangère : le rattachement d'un article à une entité se garde tant que l'entité existe.
+--
 -- Les tables ne portent ni espace ni compte : elles sont hors RLS (CouvertureRlsTest) et sans aucun droit pour
 -- argos_app, le rôle applicatif d'une requête d'utilisateur. Le module entites lit et écrit sous le rôle technique
 -- (droits par défaut de V22), comme signal : aucune donnée de compte n'y est lue ou écrite.
 --
 -- Index : chaque clé étrangère est servie par l'index d'unicité ou de clé primaire qui la commence, ou par un index
 -- dédié (entite_article_entite, entite_signalement_entite). Purge : aucune règle de conservation n'existe encore ;
--- ConservationCompleteTest renvoie à la règle des entités non suivies (tâche 1.10).
+-- ConservationCompleteTest renvoie à la règle des entités non suivies et des articles de médias (tâche 1.10) ;
+-- media_article_collecte sert la purge par date.
 --
--- Retour arrière (arc42 §8.7) : DROP TABLE entite_signalement, entite_article, entite_evenement_historique,
--- entite_evenement, entite ; retrait de la ligne V43 de flyway_schema_history. Aucune donnée source n'est touchée. Avant de
+-- Retour arrière (arc42 §8.7) : DROP TABLE media_article, entite_signalement, entite_article,
+-- entite_evenement_historique, entite_evenement, entite ; retrait de la ligne V43 de flyway_schema_history. Aucune donnée source n'est touchée. Avant de
 -- revenir au serveur antérieur, supprimer les abonnements dont un filtre est de type ENTITE (subscription.filters) : ce
 -- serveur refuse la propriété « options » qu'il ne connaît pas et la lecture de tous les abonnements échouerait
 -- (arc42 §8.7). Cette suppression est irréversible.
@@ -94,3 +101,24 @@ CREATE TABLE entite_signalement (
 );
 
 CREATE INDEX entite_signalement_entite ON entite_signalement (entite);
+
+CREATE TABLE media_article (
+    id            uuid         PRIMARY KEY,
+    media         text         NOT NULL,
+    cle           text         NOT NULL,
+    titre         text         NOT NULL,
+    extrait       text         NOT NULL DEFAULT '',
+    lien          text,
+    publie_le     timestamptz,
+    rapporte_par  text,
+    collecte_le   timestamptz  NOT NULL,
+    CONSTRAINT media_article_media_cle_uk UNIQUE (media, cle),
+    CONSTRAINT media_article_media_ck CHECK (media ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
+    CONSTRAINT media_article_cle_ck CHECK (char_length(cle) BETWEEN 1 AND 128),
+    CONSTRAINT media_article_titre_ck CHECK (char_length(titre) BETWEEN 1 AND 1000),
+    CONSTRAINT media_article_extrait_ck CHECK (char_length(extrait) <= 300),
+    CONSTRAINT media_article_lien_ck CHECK (lien IS NULL OR (lien ~ '^https?://.' AND char_length(lien) <= 2000)),
+    CONSTRAINT media_article_rapporte_par_ck CHECK (rapporte_par IS NULL OR char_length(rapporte_par) > 0)
+);
+
+CREATE INDEX media_article_collecte ON media_article (collecte_le);

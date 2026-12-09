@@ -52,6 +52,13 @@ class SchemaEntitesTest {
                 """, id, pays, type, date);
     }
 
+    private void article(String media, String cle, String extrait) {
+        baseDeTest.exec("""
+                INSERT INTO media_article (id, media, cle, titre, extrait, lien, publie_le, rapporte_par, collecte_le)
+                VALUES (?, ?, ?, 'Titre', ?, 'https://media.exemple.invalid/a', now(), 'Média', now())
+                """, UUID.randomUUID(), media, cle, extrait);
+    }
+
     @Test
     void lesCinqTablesExistent() {
         assertEquals(TABLES, baseDeTest.tablesDuSchema().stream().filter(table -> table.startsWith("entite")).sorted(
@@ -171,5 +178,65 @@ class SchemaEntitesTest {
                 SELECT CASE WHEN has_any_column_privilege(?, ?::regclass, 'SELECT, INSERT, UPDATE')
                              OR has_table_privilege(?, ?::regclass, 'SELECT, INSERT, UPDATE, DELETE, TRUNCATE') THEN 1 ELSE 0 END
                 """, role, table, role, table) == 1;
+    }
+
+    /** ENT-08 : un article d'un média est unique par média et clé ; la même clé reste possible pour un autre média. */
+    @Test
+    void ent08UnArticleEstUniqueParMediaEtCle() {
+        article("mad-movies", "cle-1", "Extrait");
+        article("autre-media", "cle-1", "Extrait");
+
+        IllegalStateException doublon = assertThrows(IllegalStateException.class,
+                () -> article("mad-movies", "cle-1", "Autre extrait"));
+
+        assertEquals(ETAT_UNICITE, etatSql(doublon));
+        assertEquals(2, baseDeTest.count("SELECT count(*) FROM media_article"));
+    }
+
+    /** ENT-08-S3 : la base refuse un extrait de plus de 300 caractères et accepte 300 caractères. */
+    @Test
+    void ent08S3UnExtraitNeDepassePasTroisCentsCaracteres() {
+        article("mad-movies", "cle-300", "a".repeat(300));
+
+        IllegalStateException refus = assertThrows(IllegalStateException.class,
+                () -> article("mad-movies", "cle-301", "a".repeat(301)));
+
+        assertEquals(ETAT_VERIFICATION, etatSql(refus));
+    }
+
+    /** Le média se désigne comme l'identifiant d'une fiche locale, et un lien n'est qu'une adresse http(s). */
+    @Test
+    void unMediaEtUnLienSontControles() {
+        for (String media : List.of("Mad Movies", "mad_movies", "", "-mad")) {
+            IllegalStateException refus = assertThrows(IllegalStateException.class, () -> article(media, "cle", "Extrait"),
+                    media);
+            assertEquals(ETAT_VERIFICATION, etatSql(refus), media);
+        }
+        String sql = "INSERT INTO media_article (id, media, cle, titre, extrait, lien, collecte_le)"
+                + " VALUES (?, 'mad-movies', ?, 'Titre', '', ?, now())";
+        for (String lien : List.of("javascript:alert(1)", "ftp://exemple.invalid/a", "")) {
+            IllegalStateException refus = assertThrows(IllegalStateException.class,
+                    () -> baseDeTest.exec(sql, UUID.randomUUID(), "cle-" + lien.length(), lien), lien);
+            assertEquals(ETAT_VERIFICATION, etatSql(refus), lien);
+        }
+        baseDeTest.exec(sql, UUID.randomUUID(), "cle-sans-lien", null);
+    }
+
+    /** Un titre vide est refusé : l'article ne pourrait pas se restituer. */
+    @Test
+    void unTitreVideEstRefuse() {
+        IllegalStateException refus = assertThrows(IllegalStateException.class, () -> baseDeTest.exec("""
+                INSERT INTO media_article (id, media, cle, titre, extrait, collecte_le)
+                VALUES (?, 'mad-movies', 'cle', '', '', now())
+                """, UUID.randomUUID()));
+
+        assertEquals(ETAT_VERIFICATION, etatSql(refus));
+    }
+
+    /** Comme les autres tables d'entités : aucun droit pour le rôle applicatif, tous ceux de la collecte pour le technique. */
+    @Test
+    void lArticleDUnMediaNEstAccessibleQuAuRoleTechnique() {
+        assertFalse(droit("argos_app", "media_article"));
+        assertTrue(droit("argos_technique", "media_article"));
     }
 }

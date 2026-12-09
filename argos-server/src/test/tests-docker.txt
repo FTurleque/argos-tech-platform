@@ -108,6 +108,7 @@ io/argos/commun/ContexteBaseTransactionTest.java
 io/argos/commun/JdbcTest.java
 io/argos/conservation/ConservationTest.java
 io/argos/conservation/PlansDesPurgesTest.java
+io/argos/entites/CollecteEntitesTest.java
 io/argos/entites/EvenementsEntitesTest.java
 io/argos/entites/RegistreEntitesTest.java
 io/argos/entites/SchemaEntitesTest.java
