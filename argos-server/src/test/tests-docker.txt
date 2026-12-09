@@ -132,6 +132,7 @@ io/argos/impact/AvisImpactantsTest.java
 io/argos/impact/ConservationImpactsResolusTest.java
 io/argos/impact/SuggestionsRadarTest.java
 io/argos/impact/SynchronisationProduitsDesSujetsTest.java
+io/argos/ingestion/musicbrainz/CacheMusicBrainzTest.java
 io/argos/mcp/AuthentificationMcpTest.java
 io/argos/mcp/CloisonnementMcpTest.java
 io/argos/mcp/ContenuExterneMcpTest.java

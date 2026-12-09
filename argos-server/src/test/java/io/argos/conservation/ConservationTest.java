@@ -61,7 +61,7 @@ class ConservationTest {
     void chaqueRegleDeclareeEstAppliqueeAvecSucces() {
         Map<String, PurgesConservation.Bilan> bilans = purger();
         assertEquals(List.of("actualites", "alertes", "appels-ia", "appels-mcp", "articles-medias",
-                "avis-mis-a-l-ecart", "echecs-import", "entites-non-suivies", "evenements-exploitation", "impacts-resolus", "opportunites", "quotas-ia", "refus-acces",
+                "avis-mis-a-l-ecart", "cache-musicbrainz", "echecs-import", "entites-non-suivies", "evenements-exploitation", "impacts-resolus", "opportunites", "quotas-ia", "refus-acces",
                 "synchronisations", "versions-avis"),
                 bilans.keySet().stream().sorted().toList());
         assertTrue(bilans.values().stream().allMatch(PurgesConservation.Bilan::reussie));
@@ -87,6 +87,19 @@ class ConservationTest {
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM refus_acces"));
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM mcp_appel"));
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel"));
+    }
+
+    /** ENT-17 : une réponse de MusicBrainz lue avant la limite (30 jours) est purgée, une récente est conservée. */
+    @Test
+    void cacheMusicBrainz() {
+        for (int jours : new int[] {TRES_ANCIEN_JOURS, RECENT_JOURS}) {
+            baseDeTest.exec("INSERT INTO cache_musicbrainz (id, mbid, ressource, reponse, lu_le)"
+                    + " VALUES (?, ?, 'identite-artist', '{}', ?)", UUID.randomUUID(),
+                    "00000000-0000-4000-8000-0000000000" + (jours == RECENT_JOURS ? "01" : "02"), ilYA(jours));
+        }
+
+        assertEquals(1, purger().get("cache-musicbrainz").supprimees());
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM cache_musicbrainz"));
     }
 
     @Test

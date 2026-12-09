@@ -4,8 +4,8 @@ Prérequis : section 1 des tâches du changement `suivre-des-entites-cinema` (so
 
 ## 1. Connecteur MusicBrainz
 
-- [ ] 1.1 `ClientMusicBrainz` : file séquentielle unique, une requête par seconde, User-Agent (nom, version, contact de configuration — question Q-2), reprise sur 503 — couvre ENT-17 — vérification : `ClientMusicBrainzTest` passe
-- [ ] 1.2 Cache `cache_musicbrainz` par MBID et ressource, purge à 30 jours ; migration Flyway — couvre ENT-17 — vérification : `ClientMusicBrainzTest` passe
+- [x] 1.1 `ClientMusicBrainz` : file séquentielle unique, une requête par seconde, User-Agent (nom, version, contact de configuration — question Q-2), reprise sur 503 — couvre ENT-17 — vérification : `ClientMusicBrainzTest` passe
+- [x] 1.2 Cache `cache_musicbrainz` par MBID et ressource, purge à 30 jours ; migration Flyway — couvre ENT-17 — vérification : `ClientMusicBrainzTest` passe
 - [ ] 1.3 Recherche d'artistes et de labels dans `RegistreEntites`, indice de désambiguïsation — couvre ENT-12 — vérification : `EntitesResourceTest` passe
 
 ## 2. Collecte et événements
@@ -32,7 +32,7 @@ Prérequis : section 1 des tâches du changement `suivre-des-entites-cinema` (so
 | ENT-14 | S1 | D5 / DC-6 | 2.3, 3.3 | `CollecteMusiqueTest` ; `EvenementsEntitesTest` | à écrire |
 | ENT-15 | S1 | Traitements / DC-6 | 2.4, 3.3 | `CollecteMusiqueTest` | à écrire |
 | ENT-16 | S1 | D6 | 2.5 | `CollecteMusiqueTest` | à écrire |
-| ENT-17 | S1, S2 | D7 / DC-6 | 1.1, 1.2 | `ClientMusicBrainzTest` | à écrire |
+| ENT-17 | S1, S2 | D7 / DC-6 | 1.1, 1.2 | `ClientMusicBrainzTest` ; `CacheMusicBrainzTest` ; `SanteMusicBrainzTest` | prouvée : 1.1 et 1.2 (S1 : 120 requêtes espacées d'une seconde au moins ; S2 : reprise sur 503 sans perte), `mvn test -Dtest=ClientMusicBrainzTest,CacheMusicBrainzTest,SanteMusicBrainzTest` du 2026-12-09, réponses factices sans appel réseau |
 | ENT-18 | S1 | Composants | 3.2 | `ActualitesParThemeTest` étendu ; test de la vue « Actualités » | à écrire |
 
 ## Workflow follow-up

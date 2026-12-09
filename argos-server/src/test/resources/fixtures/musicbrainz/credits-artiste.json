@@ -1,0 +1,16 @@
+{
+  "id": "77777777-7777-4777-8777-777777777777",
+  "name": "Producteur Factice",
+  "relations": [
+    { "type": "producer", "type-id": "x", "direction": "forward", "target-type": "release", "attributes": [],
+      "release": { "id": "e0000000-0000-4000-8000-000000000001", "title": "Album d'un Autre Factice" } },
+    { "type": "arranger", "direction": "forward", "target-type": "release", "attributes": [],
+      "release": { "id": "e0000000-0000-4000-8000-000000000002", "title": "Autre Album Factice" } },
+    { "type": "composer", "direction": "forward", "target-type": "release", "attributes": [],
+      "release": { "id": "e0000000-0000-4000-8000-000000000003", "title": "Musique de Film Factice" } },
+    { "type": "member of band", "direction": "forward", "target-type": "artist", "attributes": [],
+      "artist": { "id": "66666666-6666-4666-8666-666666666666", "name": "Autre Artiste" } },
+    { "type": "photographer", "direction": "forward", "target-type": "release", "attributes": [],
+      "release": { "id": "e0000000-0000-4000-8000-000000000004", "title": "Pochette Factice" } }
+  ]
+}

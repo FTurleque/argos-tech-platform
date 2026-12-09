@@ -541,6 +541,14 @@ Expressions cron Quartz au fuseau `ARGOS_ALERTES_FUSEAU` ; la valeur `off` désa
 
 La clé ne se met jamais dans le dépôt ni dans une image ; elle s'écrit dans `.env` ([`.env.example`](../../.env.example) ne la porte pas encore) et le conteneur du serveur est redémarré pour la lire. Les fiches d'univers et de médias, la cadence de collecte et le débit vers TMDB sont décrits dans [Univers et médias du cinéma et des séries](fiches-univers-et-medias.md).
 
+### Musique (MusicBrainz)
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `ARGOS_ENTITES_MUSICBRAINZ_CONTACT` | vide | contact de l'exploitant, adresse électronique ou adresse web sans parenthèse, repris dans le `User-Agent` `Argos/<version> ( contact )` que MusicBrainz exige ; vide, la recherche d'artistes et de labels ne rend que les fiches locales avec la mention « Recherche externe indisponible » et la collecte des parutions est inactive |
+
+MusicBrainz n'a pas de clé d'API : ses données de base sont sous licence CC0 et son service public limite à une requête par seconde et par adresse IP. Argos espace ses requêtes d'au moins une seconde pour toute l'instance ; la collecte des parutions lit une entité par passage, toutes les 6 heures par défaut (`ARGOS_ENTITES_MUSICBRAINZ_CADENCE`, `off` la désactive). Le contact s'écrit dans `.env` ([`.env.example`](../../.env.example) ne le porte pas encore) et le conteneur du serveur est redémarré pour le lire. Les réponses de MusicBrainz sont gardées 30 jours en cache (`ARGOS_CONSERVATION_CACHE_MUSICBRAINZ`).
+
 ### Passerelle IA (profil `ia`)
 
 Facultative et désactivée par défaut : sans elle, Argos fonctionne en mode déterministe. `docker compose --profile ia up -d` (ou `COMPOSE_PROFILES=idp-local,ia`) démarre `ollama`, relié au seul réseau `ia`, interne : ce réseau n'a pas de passerelle vers l'extérieur, le conteneur ne joint donc aucune adresse hors du projet, et Argos, relié à ce réseau et au réseau par défaut, garde son accès aux sources (EXP-29).

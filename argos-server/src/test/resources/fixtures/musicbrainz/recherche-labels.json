@@ -1,0 +1,25 @@
+{
+  "created": "2026-12-09T10:00:00.000Z",
+  "count": 2,
+  "offset": 0,
+  "labels": [
+    {
+      "id": "44444444-4444-4444-8444-444444444444",
+      "type": "Original Production",
+      "score": "100",
+      "name": "Disques Factices",
+      "sort-name": "Disques Factices",
+      "country": "FR",
+      "life-span": { "begin": "1998", "ended": null }
+    },
+    {
+      "id": "55555555-5555-4555-8555-555555555555",
+      "type": "Imprint",
+      "score": "90",
+      "name": "Disques Factices Jazz",
+      "sort-name": "Disques Factices Jazz",
+      "disambiguation": "sous-label jazz",
+      "life-span": { "begin": "2005", "end": "2012", "ended": true }
+    }
+  ]
+}

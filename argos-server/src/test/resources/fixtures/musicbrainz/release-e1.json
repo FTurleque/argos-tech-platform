@@ -1,0 +1,11 @@
+{
+  "id": "e0000000-0000-4000-8000-000000000001",
+  "title": "Album d'un Autre Factice",
+  "date": "2026-04-10",
+  "release-group": {
+    "id": "f0000000-0000-4000-8000-000000000001",
+    "title": "Album d'un Autre Factice",
+    "primary-type": "Album",
+    "first-release-date": "2026-04-10"
+  }
+}

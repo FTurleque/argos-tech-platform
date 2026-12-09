@@ -1,0 +1,48 @@
+{
+  "release-count": 3,
+  "release-offset": 0,
+  "releases": [
+    {
+      "id": "b0000000-0000-4000-8000-000000000001",
+      "title": "Premier Album Factice",
+      "date": "1991-09-24",
+      "country": "US",
+      "release-group": {
+        "id": "a0000000-0000-4000-8000-000000000001",
+        "title": "Premier Album Factice",
+        "primary-type": "Album",
+        "first-release-date": "1991-09-24"
+      },
+      "label-info": [ { "catalog-number": "DF-1", "label": { "id": "44444444-4444-4444-8444-444444444444", "name": "Disques Factices" } } ],
+      "media": [ { "position": 1, "format": "CD", "track-count": 12 } ]
+    },
+    {
+      "id": "b0000000-0000-4000-8000-000000000002",
+      "title": "Premier Album Factice",
+      "date": "2026-06-01",
+      "country": "XW",
+      "release-group": {
+        "id": "a0000000-0000-4000-8000-000000000001",
+        "title": "Premier Album Factice",
+        "primary-type": "Album",
+        "first-release-date": "1991-09-24"
+      },
+      "label-info": [ { "label": { "id": "44444444-4444-4444-8444-444444444444", "name": "Disques Factices" } } ],
+      "media": [ { "position": 1, "format": "12\" Vinyl", "track-count": 12 } ]
+    },
+    {
+      "id": "b0000000-0000-4000-8000-000000000003",
+      "title": "Mini Album Factice",
+      "date": "1992-11",
+      "country": "FR",
+      "release-group": {
+        "id": "a0000000-0000-4000-8000-000000000002",
+        "title": "Mini Album Factice",
+        "primary-type": "EP",
+        "first-release-date": "1992-11"
+      },
+      "label-info": [],
+      "media": [ { "position": 1, "format": "Cassette", "track-count": 5 } ]
+    }
+  ]
+}

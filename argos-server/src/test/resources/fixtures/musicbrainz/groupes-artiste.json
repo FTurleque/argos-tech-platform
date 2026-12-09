@@ -1,0 +1,47 @@
+{
+  "release-group-count": 4,
+  "release-group-offset": 0,
+  "release-groups": [
+    {
+      "id": "a0000000-0000-4000-8000-000000000001",
+      "title": "Premier Album Factice",
+      "primary-type": "Album",
+      "secondary-types": [],
+      "first-release-date": "1991-09-24",
+      "artist-credit": [
+        { "name": "Nirvana", "joinphrase": "", "artist": { "id": "11111111-1111-4111-8111-111111111111", "name": "Nirvana" } }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000002",
+      "title": "Mini Album Factice",
+      "primary-type": "EP",
+      "secondary-types": [],
+      "first-release-date": "1992-11",
+      "artist-credit": [
+        { "name": "Nirvana", "joinphrase": "", "artist": { "id": "11111111-1111-4111-8111-111111111111", "name": "Nirvana" } }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000003",
+      "title": "Titre Seul Factice",
+      "primary-type": "Single",
+      "secondary-types": [],
+      "first-release-date": "",
+      "artist-credit": [
+        { "name": "Nirvana", "joinphrase": "", "artist": { "id": "11111111-1111-4111-8111-111111111111", "name": "Nirvana" } }
+      ]
+    },
+    {
+      "id": "a0000000-0000-4000-8000-000000000004",
+      "title": "Album Invité Factice",
+      "primary-type": "Album",
+      "secondary-types": ["Compilation"],
+      "first-release-date": "2026-03-20",
+      "artist-credit": [
+        { "name": "Autre Artiste", "joinphrase": " feat. ", "artist": { "id": "66666666-6666-4666-8666-666666666666", "name": "Autre Artiste" } },
+        { "name": "Nirvana", "joinphrase": "", "artist": { "id": "11111111-1111-4111-8111-111111111111", "name": "Nirvana" } }
+      ]
+    }
+  ]
+}
