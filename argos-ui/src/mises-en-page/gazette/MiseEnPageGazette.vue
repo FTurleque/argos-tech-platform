@@ -270,18 +270,33 @@ const BANDEAUX: Readonly<Record<CodeNature, string>> = {
   padding: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  /* Chaque colonne garde la hauteur de son contenu : pas de grand blanc sous un élément court. */
+  align-items: start;
   gap: 1.25rem 0;
   border-top: 3px double var(--encre);
   padding-top: 0.75rem;
 }
-@container (min-width: 36rem) {
+/*
+ * Le filet vertical sépare deux colonnes voisines : la première colonne de chaque ligne n'en porte pas et s'aligne sur
+ * la une. La une est le premier enfant de la liste : avec deux colonnes, les premières colonnes sont les enfants pairs ;
+ * avec trois, les enfants de rang 3n + 2.
+ */
+@container (min-width: 36rem) and (not (min-width: 64rem)) {
   .colonnes {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  }
+  .colonne:nth-child(2n) {
+    padding-left: 0;
+    border-left: 0;
   }
 }
 @container (min-width: 64rem) {
   .colonnes {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
+  }
+  .colonne:nth-child(3n + 2) {
+    padding-left: 0;
+    border-left: 0;
   }
 }
 .une {
@@ -371,6 +386,7 @@ article {
   gap: 0.4rem;
 }
 .une .signalement {
+  align-self: flex-start; /* l'encadré prend la hauteur de son contenu, non celle du texte voisin */
   border: 6px double var(--encre);
   background: var(--papierClair);
   padding: 0.6rem 0.9rem;
