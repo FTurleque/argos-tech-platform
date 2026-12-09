@@ -50,10 +50,12 @@ public class SubscriptionService {
      * immédiate (ALR-01, changement {@code diffuser-alertes-et-digests}) ; {@code SUJET} désigne un sujet du catalogue
      * des sujets (ABO-10, changement {@code suivre-des-sujets}), vérifié par {@link SujetsConnus} ; {@code ENTITE}
      * désigne une entité par {@code <source>:<identifiant>}, avec des options, dans un abonnement personnel seulement
-     * (ABO-11, changement {@code suivre-des-entites-cinema}), vérifié par {@link ControleEntites}.
+     * (ABO-11, changement {@code suivre-des-entites-cinema}), vérifié par {@link ControleEntites} ; {@code BAROMETRE}
+     * désigne un métier et un territoire de France par {@code <code ROME>:<territoire>}, seul filtre d'un abonnement
+     * personnel (ABO-12, changement {@code barometres-emploi}), vérifié par {@link ControleBarometres}.
      */
     public static final Set<String> FILTER_TYPES = Set.of("TECHNOLOGY", "PACKAGE", "VENDOR", "THEME", "DOMAIN",
-            "SOURCE", "PROJECT", "SEVERITY", "SUJET", "ENTITE");
+            "SOURCE", "PROJECT", "SEVERITY", "SUJET", "ENTITE", "BAROMETRE");
 
     /** Valeurs acceptées pour un critère {@code SEVERITY}. */
     public static final Set<String> SEVERITIES = Set.of("LOW", "MODERATE", "MEDIUM", "HIGH", "CRITICAL");
@@ -94,25 +96,37 @@ public class SubscriptionService {
     @Inject
     ControleEntites controleEntites;
 
+    @Inject
+    ControleBarometres controleBarometres;
+
     /**
      * Valide puis enregistre la demande ; lève {@link SubscriptionRejectedException} si un attribut manque, si un
      * filtre {@code SUJET} désigne un sujet inconnu, si un filtre {@code ENTITE} est mal formé ou demandé par une
-     * équipe, ou si le compte suit déjà ce sujet par un abonnement personnel (INV-2).
+     * équipe, si un filtre {@code BAROMETRE} est refusé (ABO-12), ou si le compte suit déjà ce sujet ou ce baromètre par
+     * un abonnement personnel (INV-2).
      */
     @Transactional
     public Subscription create(SubscriptionRequest request, UUID accountId) {
         Validated validated = validate(request);
         verifierSujets(validated.filters(), sujetsConnus);
         verifierEntites(validated.scope(), validated.filters(), controleEntites);
+        verifierBarometres(validated.scope(), validated.filters(), controleBarometres);
         Optional<String> sujet = sujetSeul(validated);
-        if (sujet.isEmpty()) {
-            return enregistrer(request, validated, accountId);
+        if (sujet.isPresent()) {
+            Suivi suivi = suivreSujet(request, accountId);
+            if (!suivi.cree()) {
+                throw new SubscriptionRejectedException("filters", "sujet déjà suivi : " + sujet.get());
+            }
+            return suivi.abonnement();
         }
-        Suivi suivi = suivreSujet(request, accountId);
-        if (!suivi.cree()) {
-            throw new SubscriptionRejectedException("filters", "sujet déjà suivi : " + sujet.get());
+        if (filtreSeul(validated, FILTRE_BAROMETRE).isPresent()) {
+            Suivi suivi = suivreBarometre(request, accountId);
+            if (!suivi.cree()) {
+                throw new SubscriptionRejectedException("filters", "baromètre déjà suivi");
+            }
+            return suivi.abonnement();
         }
-        return suivi.abonnement();
+        return enregistrer(request, validated, accountId);
     }
 
     /**
@@ -146,6 +160,24 @@ public class SubscriptionService {
         String entite = filtreSeul(validated, FILTRE_ENTITE).orElseThrow(() -> new SubscriptionRejectedException("filters",
                 "le suivi d'une entité est un abonnement PERSONAL dont l'unique filtre est ENTITE"));
         Optional<Subscription> existant = abonnementUniqueSousVerrou(FILTRE_ENTITE, request.ownerUserId(), entite, accountId);
+        if (existant.isPresent()) {
+            return new Suivi(existant.get(), false);
+        }
+        return new Suivi(enregistrer(request, validated, accountId), true);
+    }
+
+    /**
+     * Suit un baromètre : crée l'abonnement personnel dont l'unique filtre est {@code BAROMETRE}, ou renvoie celui qui existe
+     * (EMP-03). Des suivis simultanés du même baromètre par le même compte sont sérialisés par un verrou consultatif de la
+     * transaction, posé avant la lecture de l'existant : un seul crée l'abonnement.
+     */
+    @Transactional
+    public Suivi suivreBarometre(SubscriptionRequest request, UUID accountId) {
+        Validated validated = validate(request);
+        verifierBarometres(validated.scope(), validated.filters(), controleBarometres);
+        String barometre = filtreSeul(validated, FILTRE_BAROMETRE).orElseThrow(() -> new SubscriptionRejectedException("filters",
+                "le suivi d'un baromètre est un abonnement PERSONAL dont l'unique filtre est BAROMETRE"));
+        Optional<Subscription> existant = abonnementUniqueSousVerrou(FILTRE_BAROMETRE, request.ownerUserId(), barometre, accountId);
         if (existant.isPresent()) {
             return new Suivi(existant.get(), false);
         }
@@ -224,6 +256,27 @@ public class SubscriptionService {
             }
             controle.refus(filtre).ifPresent(refus -> {
                 throw new SubscriptionRejectedException("filters", "filtre ENTITE : " + refus);
+            });
+        }
+    }
+
+    /**
+     * Refuse un filtre {@code BAROMETRE} dans un abonnement d'équipe (ABO-12-S2) ou combiné à un autre filtre, puis tout
+     * filtre que le contrôle des baromètres juge mal formé, de métier ou de territoire inconnu (ABO-12-S1, S4, EMP-03-S2).
+     */
+    static void verifierBarometres(String scope, List<SubscriptionRequest.Filter> filtres, ControleBarometres controle) {
+        for (SubscriptionRequest.Filter filtre : filtres) {
+            if (!FILTRE_BAROMETRE.equals(filtre.type())) {
+                continue;
+            }
+            if (PORTEE_EQUIPE.equals(scope)) {
+                throw new SubscriptionRejectedException("filters", "le filtre BAROMETRE est réservé aux abonnements personnels");
+            }
+            if (filtres.size() != 1) {
+                throw new SubscriptionRejectedException("filters", "le filtre BAROMETRE est l'unique filtre de l'abonnement");
+            }
+            controle.refus(filtre).ifPresent(refus -> {
+                throw new SubscriptionRejectedException("filters", "filtre BAROMETRE : " + refus);
             });
         }
     }
@@ -423,6 +476,7 @@ public class SubscriptionService {
     private static final String FILTRE_GRAVITE = "SEVERITY";
     private static final String FILTRE_SUJET = "SUJET";
     private static final String FILTRE_ENTITE = "ENTITE";
+    private static final String FILTRE_BAROMETRE = "BAROMETRE";
     private static final String TYPE_UUID = "uuid";
 
     record Validated(String scope, List<SubscriptionRequest.Filter> filters, String channel, String frequency) {
