@@ -70,7 +70,8 @@ class RegistreEntitesTest {
         assertEquals(Map.of("imdb", "nm0000244"), copie.identifiantsExternes());
         assertEquals(MAINTENANT, copie.misAJourLe());
         assertEquals("PERSONNE", baseDeTest.string("SELECT type FROM entite"));
-        assertEquals(List.of("alias", "identifiant", "identifiants_externes", "mis_a_jour_le", "nom", "source", "suivie_le", "type"),
+        assertEquals(List.of("alias", "identifiant", "identifiants_externes", "mis_a_jour_le", "nom",
+                "parutions_collectees_le", "source", "suivie_le", "type"),
                 baseDeTest.strings("""
                         SELECT column_name FROM information_schema.columns
                         WHERE table_schema = 'public' AND table_name = 'entite' ORDER BY column_name

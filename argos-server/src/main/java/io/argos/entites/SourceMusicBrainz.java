@@ -74,7 +74,7 @@ class SourceMusicBrainz implements RechercheExterne, ResolutionEntites {
         }
         Genre genre = identifiant.source() == SourceEntite.MB_ARTISTE ? Genre.ARTISTE : Genre.LABEL;
         try {
-            DonneesMusicBrainz.Identite identite = client.identite(genre, identifiant.valeur());
+            DonneesMusicBrainz.Identite identite = client.identiteEnLigne(genre, identifiant.valeur());
             return Optional.of(new FicheEntite(identite.nom(), identite.alias(), Map.of(CLE_EXTERNE, identite.mbid())));
         } catch (ErreurMusicBrainz indisponible) {
             LOG.infof("résolution de %s : MusicBrainz sans fiche (%s)", identifiant.texte(), indisponible.motif());

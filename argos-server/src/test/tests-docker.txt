@@ -91,6 +91,7 @@ io/argos/chain/MigrationDepotsTest.java
 io/argos/chain/MigrationV18Test.java
 io/argos/chain/MigrationV30Test.java
 io/argos/chain/MigrationV41Test.java
+io/argos/chain/MigrationV44Test.java
 io/argos/chain/ParcoursArtisteTest.java
 io/argos/chain/ParcoursIaTest.java
 io/argos/chain/ParcoursRadarTest.java

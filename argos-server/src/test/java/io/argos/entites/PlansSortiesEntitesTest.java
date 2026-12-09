@@ -124,7 +124,7 @@ class PlansSortiesEntitesTest {
         Plan disponibilites = plan(EvenementsEntites.SQL_DISPONIBILITES, films(20), "FR", EvenementsEntites.LIMITE);
 
         assertEquals(Set.of(), sorties.parcoursVolumineux(), sorties.explication());
-        assertTrue(sorties.index().contains("entite_evenement_entite_pays_type_uk"), sorties.index().toString());
+        assertTrue(sorties.index().contains("entite_evenement_cle_uk"), sorties.index().toString());
         assertEquals(Set.of(), disponibilites.parcoursVolumineux(), disponibilites.explication());
         assertTrue(disponibilites.index().contains("entite_disponibilite_cle_uk"), disponibilites.index().toString());
     }

@@ -125,8 +125,8 @@ public class ActualitesResource {
     @Operation(summary = "Thèmes non vides des actualités de l'appelant, avec leur nombre d'actualités visibles")
     @APIResponse(responseCode = "200", description = "Thèmes à proposer dans le sous-menu « Actualités », un par nom"
             + " sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité"
-            + " suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; vide tant qu'aucune source n'a de"
-            + " thème")
+            + " suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; « Musique » dès qu'un artiste ou un"
+            + " label est suivi ou qu'un élément musical existe (ENT-18) ; vide tant qu'aucune source n'a de thème")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     public List<ActualitesWeb.ThemeActualites> themes() {
         Caller caller = access.authenticated();

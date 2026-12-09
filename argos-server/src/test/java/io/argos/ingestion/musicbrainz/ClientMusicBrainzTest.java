@@ -270,6 +270,33 @@ class ClientMusicBrainzTest {
         assertEquals(List.of(), serveur.received("/ws/2/artist"));
     }
 
+    /** Une résolution demandée par un utilisateur ne reprend pas sur un 503 : elle échoue tout de suite. */
+    @Test
+    void uneResolutionEnLigneNeReprendPasSurUn503() {
+        serveur.programmer("/ws/2/artist/" + ARTISTE, Stub.status(503));
+
+        ErreurMusicBrainz erreur = assertThrows(ErreurMusicBrainz.class,
+                () -> client().identiteEnLigne(Genre.ARTISTE, ARTISTE));
+
+        assertEquals(ErreurMusicBrainz.Motif.LIMITEE, erreur.motif());
+        assertEquals(1, serveur.received("/ws/2/artist/" + ARTISTE).size());
+    }
+
+    /** Une résolution demandée par un utilisateur renonce, sans requête, quand la file ne se libère pas dans le délai. */
+    @Test
+    void uneResolutionEnLigneRenonceQuandLaFileEstTropLongue() {
+        programmer("/release-group", "groupes-artiste.json");
+        programmer("/artist/" + ARTISTE, "identite-artiste.json");
+        ClientMusicBrainz client = client(Optional.of(CONTACT), INTERVALLE, Duration.ofMillis(200), 1_048_576);
+        client.groupes(ARTISTE, 0);
+
+        ErreurMusicBrainz erreur = assertThrows(ErreurMusicBrainz.class,
+                () -> client.identiteEnLigne(Genre.ARTISTE, ARTISTE));
+
+        assertEquals(ErreurMusicBrainz.Motif.FILE_PLEINE, erreur.motif());
+        assertEquals(List.of(), serveur.received("/ws/2/artist/" + ARTISTE));
+    }
+
     /** ENT-17 : l'identité se met en cache par identifiant ; la seconde lecture ne part pas à MusicBrainz. */
     @Test
     void lIdentiteEstMiseEnCacheParIdentifiant() {

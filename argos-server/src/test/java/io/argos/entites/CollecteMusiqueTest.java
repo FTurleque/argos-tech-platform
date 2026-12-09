@@ -495,6 +495,43 @@ class CollecteMusiqueTest {
                 "une relation autre que production, composition ou arrangement n'est pas suivie");
     }
 
+    /** Des crédits illisibles ne privent pas l'artiste de ses parutions : elles sont écrites, les crédits sont ignorés. */
+    @Test
+    void desCreditsIllisiblesNEmpechentPasLEcritureDesParutions() {
+        suivreArtiste(ARTISTE, "Nirvana");
+        programmerArtisteConnu();
+        collecte.collecter();
+        programmerArtisteAvecNouveautes();
+        StubServer.programmer(adresse("/artist/" + ARTISTE, "inc=release-rels"), Stub.succes("[]"));
+        passerAuLendemain();
+
+        CollecteMusique.Rapport rapport = collecte.collecter();
+
+        assertEquals(1, rapport.entites());
+        assertEquals(0, rapport.echecs());
+        assertEquals(List.of("PARUTION Nouvel Album Factice 2026-04-17 null null null"),
+                resume(parutionsRestituees("mb-artiste:" + ARTISTE, parDefaut())));
+    }
+
+    /** Un groupe sans titre est écarté de la page : le parcours n'attend pas pour autant une page que la source n'a pas. */
+    @Test
+    void unePageDontUnElementEstEcarteNeDecalePasLeParcours() {
+        suivreArtiste(ARTISTE, "Nirvana");
+        programmerIdentite("artist", ARTISTE, "Nirvana");
+        StubServer.programmer(adresse("/release-group", "artist=" + ARTISTE + "&inc=artist-credits&limit=100&offset=0"),
+                Stub.succes("{\"release-group-count\":2,\"release-group-offset\":0,\"release-groups\":["
+                        + groupe(ALBUM, "Premier Album Factice", "Album", "1991-09-24", ARTISTE)
+                        + ",{\"id\":\"" + SINGLE + "\",\"primary-type\":\"Single\"}]}"));
+        programmerEditions("artist", ARTISTE);
+        programmerCredits(ARTISTE);
+
+        CollecteMusique.Rapport rapport = collecte.collecter();
+
+        assertEquals(1, rapport.entites());
+        assertEquals(0, rapport.echecs());
+        assertEquals(1, StubServer.received(RACINE + "/release-group").size(), "une seule page lue");
+    }
+
     /** Une participation en tant qu'invité d'un album qu'un autre artiste signe : restituée avec le rôle « invité ». */
     @Test
     void unAlbumOuLArtisteEstInviteEstUneParticipation() {

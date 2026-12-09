@@ -66,7 +66,8 @@ public class ClientMusicBrainz {
     private static final Logger LOG = Logger.getLogger(ClientMusicBrainz.class);
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Duration DUREE_CACHE = Duration.ofDays(30);
-    private static final int TAILLE_PAGE = LecteurMusicBrainz.ELEMENTS_MAX;
+    /** Éléments demandés par page d'un parcours ; le parcours avance de cette taille, quel que soit le nombre d'éléments gardés. */
+    public static final int TAILLE_PAGE = LecteurMusicBrainz.ELEMENTS_MAX;
     private static final int RESULTATS_RECHERCHE = 25;
     private static final int HTTP_OK = 200;
     private static final int HTTP_NON_AUTORISE = 401;
@@ -141,7 +142,19 @@ public class ClientMusicBrainz {
 
     /** Identité courante d'un artiste ou d'un label ; un identifiant fusionné rend celui de l'entité qui l'a absorbé. */
     public Identite identite(Genre genre, String mbid) {
-        Appel appel = consultation("/" + genre.chemin() + "/", mbid, "inc=aliases");
+        return lireIdentite(genre, mbid, false);
+    }
+
+    /**
+     * Identité demandée par un utilisateur : comme une recherche, elle n'attend son tour que le temps accordé et ne reprend pas
+     * sur un 503 ou un 429, pour ne pas retenir la requête HTTP derrière la collecte.
+     */
+    public Identite identiteEnLigne(Genre genre, String mbid) {
+        return lireIdentite(genre, mbid, true);
+    }
+
+    private Identite lireIdentite(Genre genre, String mbid, boolean interactif) {
+        Appel appel = consultation("/" + genre.chemin() + "/", mbid, "inc=aliases", interactif);
         return lire(appel, "identite-" + genre.chemin(), racine -> LecteurMusicBrainz.identite(racine, mbid));
     }
 
@@ -179,7 +192,11 @@ public class ClientMusicBrainz {
     }
 
     private Appel consultation(String prefixe, String mbid, String parametresDeConsultation) {
-        return new Appel(prefixe + exigerMbid(mbid), parametresDeConsultation, false, mbid);
+        return consultation(prefixe, mbid, parametresDeConsultation, false);
+    }
+
+    private Appel consultation(String prefixe, String mbid, String parametresDeConsultation, boolean interactif) {
+        return new Appel(prefixe + exigerMbid(mbid), parametresDeConsultation, interactif, mbid);
     }
 
     private Appel parcours(String chemin, String filtre, int decalage) {

@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.function.IntFunction;
+import java.util.function.Supplier;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -178,12 +179,13 @@ public class CollecteMusique {
     private List<StockMusique.Ligne> lignesDeLArtiste(String artiste) {
         List<Groupe> groupes = parcourir(decalage -> client.groupes(artiste, decalage));
         List<Edition> editions = parcourir(decalage -> client.editionsDe(Genre.ARTISTE, artiste, decalage));
-        return LignesMusique.artiste(artiste, groupes, LignesMusique.sansDoublon(editions), credits(artiste));
+        return LignesMusique.artiste(artiste, groupes, LignesMusique.sansDoublon(editions),
+                facultatif("crédits", List.of(), () -> credits(artiste)));
     }
 
     private List<StockMusique.Ligne> lignesDuLabel(String label) {
         List<Edition> editions = new ArrayList<>(parcourir(decalage -> client.editionsDe(Genre.LABEL, label, decalage)));
-        List<SousLabel> sousLabels = client.sousLabels(label);
+        List<SousLabel> sousLabels = facultatif("sous-labels", List.of(), () -> client.sousLabels(label));
         if (sousLabels.size() > SOUS_LABELS_MAX) {
             LOG.warnf("collecte du label : %d sous-labels, les %d premiers sont lus", sousLabels.size(), SOUS_LABELS_MAX);
         }
@@ -215,6 +217,23 @@ public class CollecteMusique {
         return credites;
     }
 
+    /**
+     * Lit une partie accessoire de la collecte : une réponse illisible ou trop volumineuse la laisse vide au lieu de priver
+     * l'entité de ses parutions ; les autres erreurs (débit, refus, délai) interrompent la collecte de l'entité.
+     */
+    private static <T> T facultatif(String partie, T vide, Supplier<T> lecture) {
+        try {
+            return lecture.get();
+        } catch (ErreurMusicBrainz erreur) {
+            if (erreur.motif() != ErreurMusicBrainz.Motif.REPONSE_INVALIDE
+                    && erreur.motif() != ErreurMusicBrainz.Motif.REPONSE_TROP_VOLUMINEUSE) {
+                throw erreur;
+            }
+            LOG.warnf("collecte de MusicBrainz : %s ignorés (%s)", partie, erreur.motif());
+            return vide;
+        }
+    }
+
     private Optional<Groupe> groupeDeLEdition(String edition) {
         try {
             return client.groupeDeLEdition(edition);
@@ -234,9 +253,9 @@ public class CollecteMusique {
         for (int numero = 1; numero <= parametres.pagesMax(); numero++) {
             Tranche<T> tranche = page.apply(decalage);
             elements.addAll(tranche.elements());
-            decalage += tranche.elements().size();
+            decalage += ClientMusicBrainz.TAILLE_PAGE;
             total = tranche.total();
-            if (tranche.elements().isEmpty() || decalage >= total) {
+            if (decalage >= total) {
                 return elements;
             }
         }
