@@ -60,15 +60,6 @@ describe('DecouvrirView, contenu des vignettes', () => {
     expect(texte(wrapper, '[data-champ="synthese"]')).toBe('3 sujets')
   })
 
-  test('les boutons de famille sont groupés sous le nom « Famille du catalogue » (fieldset et légende)', async () => {
-    simulerApi({ [`GET ${CHEMIN}`]: page([DOCKER]) })
-    const { wrapper } = await monter('/decouvrir')
-
-    const groupe = wrapper.get('fieldset.familles')
-    expect(groupe.get('legend').text()).toBe('Famille du catalogue')
-    expect(groupe.findAll('button[data-famille]').length).toBeGreaterThanOrEqual(2)
-  })
-
   test('SUJ-02-S5 : une vignette porte l’icône, le libellé, la description et les indicateurs, ' +
     'et reflète l’état de suivi', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([PYTHON, DOCKER, KOTLIN]) })
@@ -99,6 +90,17 @@ describe('DecouvrirView, contenu des vignettes', () => {
     expect(docker.find('button').exists()).toBe(false)
   })
 
+})
+
+describe('DecouvrirView, familles du catalogue', () => {
+  test('les boutons de famille sont groupés sous le nom « Famille du catalogue » (fieldset et légende)', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([DOCKER]) })
+    const { wrapper } = await monter('/decouvrir')
+
+    const groupe = wrapper.get('fieldset.familles')
+    expect(groupe.get('legend').text()).toBe('Famille du catalogue')
+    expect(groupe.findAll('button[data-famille]').length).toBeGreaterThanOrEqual(2)
+  })
 })
 
 describe('DecouvrirView, texte et icônes des vignettes', () => {
