@@ -49,6 +49,8 @@ io/argos/api/recherche/RechercheVeilleTest.java
 io/argos/api/security/EnTetesSecuriteTest.java
 io/argos/api/veille/ActualitesFaitsTest.java
 io/argos/api/veille/ActualitesParThemeTest.java
+io/argos/api/veille/ActualitesThemesTest.java
+io/argos/api/veille/ThemeSourceWebTest.java
 io/argos/api/veille/VeilleAbonnementsPersonnelsTest.java
 io/argos/api/veille/VeilleFaitsTest.java
 io/argos/api/veille/VeilleLectureGroupeeTest.java
@@ -80,6 +82,7 @@ io/argos/chain/LimiteDebitVeilleWebTest.java
 io/argos/chain/MigrationDepotsTest.java
 io/argos/chain/MigrationV18Test.java
 io/argos/chain/MigrationV30Test.java
+io/argos/chain/MigrationV41Test.java
 io/argos/chain/ParcoursArtisteTest.java
 io/argos/chain/ParcoursIaTest.java
 io/argos/chain/ParcoursRadarTest.java

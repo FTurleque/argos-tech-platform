@@ -106,6 +106,7 @@ POST /api/v1/veille-web/actualites/{id}/resume-ia	401	404	404	404	404	404
 GET /api/v1/veille-web/sources	401	200	200	200	200	200
 POST /api/v1/veille-web/sources	401	400	400	400	400	400
 DELETE /api/v1/veille-web/sources/{id}	401	404	404	404	404	404
+PATCH /api/v1/veille-web/sources/{id}	401	404	404	404	404	404
 POST /api/v1/veille-web/sources/{id}/collectes	401	404	404	404	404	404
 GET /api/v1/vues	401	200	200	200	200	200
 POST /api/v1/vues	401	400	400	400	400	400

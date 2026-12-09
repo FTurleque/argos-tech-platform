@@ -28,8 +28,9 @@ import io.restassured.http.ContentType;
 /**
  * Page « Actualités » (PRF-20) et répartition avec « Ma veille » (PRF-21) : {@code GET /api/v1/me/actualites} et
  * {@code GET /api/v1/me/actualites/themes}, lus sous la RLS avec le compte de l'appelant, au format commun des listes
- * (ADR-0040). Aucune source n'a encore de thème (WEB-08) : tout est « sans thème », le sous-menu ne propose aucun thème
- * et un thème demandé donne une page vide.
+ * (ADR-0040). Une actualité relève du thème de la source qui l'a reçue la première (WEB-08, PRF-13) ; sans source
+ * rangée dans un thème, tout est « sans thème », le sous-menu ne propose aucun thème et un thème demandé donne une page
+ * vide.
  */
 @QuarkusTest
 class ActualitesParThemeTest {
@@ -148,7 +149,7 @@ class ActualitesParThemeTest {
         Api.enTantQue("ines").when().get(ACTUALITES).then().statusCode(200).body("total", equalTo(0));
     }
 
-    /** PRF-20-S1 : aucun thème n'existe avant WEB-08, le sous-menu ne propose donc aucun thème, vide ou non. */
+    /** PRF-20-S1 : aucune source n'est rangée dans un thème, le sous-menu ne propose donc aucun thème. */
     @Test
     void prf20S1AucunThemeTantQueLesSourcesNEnOntPas() {
         troisArticles();
