@@ -107,7 +107,7 @@ public class ActualitesResource {
             @Parameter(description = "Thème à afficher ; absent ou blanc : toutes les actualités. Un thème sans actualité"
                     + " donne une page vide.") @QueryParam("theme") String theme) {
         var pagination = demande.pagination();
-        String themeDemande = theme == null || theme.isBlank() ? null : theme.strip();
+        String themeDemande = SourcesWeb.themeDemande(theme);
         if (themeDemande != null && themeDemande.codePointCount(0, themeDemande.length()) > SourcesWeb.THEME_LONGUEUR_MAX) {
             throw new DonneeInvalide("Le thème ne doit pas dépasser " + SourcesWeb.THEME_LONGUEUR_MAX + " caractères.");
         }
