@@ -19,7 +19,7 @@ test('AFF-10-S1 : le portail web montre cinq entrées, sans Alertes, Poste ni In
   assert.deepEqual(resume(construireNavigation(PORTAIL)), [
     'Ma veille',
     'Actualités [Toutes les actualités | Gérer mes sujets]',
-    'Suivre [Découvrir | Abonnements | Recherche]',
+    'Suivre [Découvrir | Abonnements | Sources | Recherche]',
     'Inventaire',
     'Paramètres [Profil | Mise en page | À propos]',
   ])
@@ -30,7 +30,7 @@ test('AFF-10-S2 : un administrateur plateforme sur le desktop trouve Poste et In
   assert.deepEqual(resume(entrees), [
     'Ma veille',
     'Actualités [Toutes les actualités | Gérer mes sujets]',
-    'Suivre [Découvrir | Abonnements | Recherche]',
+    'Suivre [Découvrir | Abonnements | Sources | Recherche]',
     'Inventaire',
     'Alertes',
     'Paramètres [Profil | Mise en page | Poste | Intégrité | À propos]',

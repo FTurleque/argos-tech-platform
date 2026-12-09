@@ -17,6 +17,7 @@ import {
   rapportMarkdown,
   resumerOperation,
   UTILISATEUR_PETIT_ESPACE,
+  UTILISATEUR_REFERENCE,
   espacesDuJeu,
   verdictGlobal,
   verifierHoteLocal,
@@ -95,6 +96,9 @@ test('opérations : consultations REST et huit outils MCP moins explain_change, 
     'consultation sans IA que la campagne ne mesure pas encore')
   assert.ok(OPERATIONS_EXCLUES.some((exclue) => exclue.id.includes('synchronizations')))
   assert.ok(OPERATIONS_EXCLUES.every((exclue) => exclue.motif.length > 0))
+  const parPriorite = rest.find((operation) => operation.id === 'GET /api/v1/me/veille?ordre=PRIORITE')
+  assert.equal(parPriorite?.chemin, '/api/v1/me/veille?ordre=PRIORITE', 'Ma veille par priorité (PRF-14) mesurée')
+  assert.equal(parPriorite?.utilisateur, UTILISATEUR_REFERENCE)
   const petitEspace = rest.find((operation) => operation.id === 'GET /api/v1/me/veille (petit espace)')
   assert.equal(petitEspace?.utilisateur, UTILISATEUR_PETIT_ESPACE, 'Ma veille mesurée pour le membre du petit espace')
 })

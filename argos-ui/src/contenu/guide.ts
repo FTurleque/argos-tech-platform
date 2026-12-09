@@ -115,6 +115,18 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
     ],
   },
   {
+    menu: 'Sources',
+    adresse: '/sources',
+    sousMenu: 'Suivre',
+    reserve: null,
+    paragraphes: [
+      'Les sources web que vous voyez, les vôtres et celles de vos espaces, avec leur état : active ou en erreur. ' +
+        'Saisissez un thème pour une source et choisissez « Ranger » : « Actualités » propose ce thème dans son menu et ' +
+        'regroupe les articles de ses sources. Un thème vide retire la source de son thème. Dans un espace, seul un ' +
+        'administrateur range ses sources.',
+    ],
+  },
+  {
     menu: 'Recherche',
     adresse: '/recherche',
     sousMenu: 'Suivre',

@@ -218,6 +218,14 @@
         },
         "type" : "object"
       },
+      "ChoixPresentation" : {
+        "properties" : {
+          "presentation" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ChoixProfils" : {
         "properties" : {
           "profilsActifs" : {
@@ -2645,6 +2653,12 @@
           "miseEnPageIndisponible" : {
             "type" : "boolean"
           },
+          "presentation" : {
+            "type" : "string"
+          },
+          "presentationChoisie" : {
+            "type" : "string"
+          },
           "profilsActifs" : {
             "items" : {
               "type" : "string"
@@ -3709,7 +3723,7 @@
           "theme" : {
             "description" : "Nom du thème, de 1 à 40 caractères ; nul pour retirer le thème.",
             "maxLength" : 40,
-            "type" : [ "string", "null" ]
+            "type" : "string"
           }
         },
         "required" : [ "theme" ],
@@ -5479,7 +5493,7 @@
     "/api/v1/me/veille" : {
       "get" : {
         "parameters" : [ {
-          "description" : "Ordre : DATE (par défaut) ou PRIORITE",
+          "description" : "Ordre : DATE ou PRIORITE ; par défaut, la présentation enregistrée du compte (DATE sinon)",
           "in" : "query",
           "name" : "ordre",
           "schema" : {
@@ -5841,6 +5855,53 @@
           "SecurityScheme" : [ ]
         } ],
         "summary" : "Choisir sa mise en page parmi celles publiées au catalogue",
+        "tags" : [ "Préférences" ]
+      }
+    },
+    "/api/v1/preferences/presentation" : {
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChoixPresentation"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreferencesEffectives"
+                }
+              }
+            },
+            "description" : "Présentation enregistrée, restituée à tous les clients du compte"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Présentation autre que DATE ou PRIORITE (PRESENTATION_INCONNUE)"
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Choisir la présentation de « Ma veille » : par date ou par priorité",
         "tags" : [ "Préférences" ]
       }
     },

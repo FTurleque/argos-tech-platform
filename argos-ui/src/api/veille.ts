@@ -15,7 +15,14 @@ export interface PreferencesEffectives {
   profilsActifs: string[]
   profilsParDefaut: boolean
   profilsIndisponibles: string[]
+  /** Présentation de « Ma veille » à appliquer : `DATE` (défaut) ou `PRIORITE` (PRF-14) ; absente d'un serveur antérieur. */
+  presentation?: PresentationVeille
+  /** Présentation enregistrée, nulle si jamais choisie. */
+  presentationChoisie?: PresentationVeille | null
 }
+
+/** Présentation de « Ma veille » : par date ou par priorité (PRF-14). */
+export type PresentationVeille = 'DATE' | 'PRIORITE'
 
 /** Rubrique d'un profil actif portée par un élément (schéma `RubriqueElementVeille`). */
 export interface RubriqueElementVeille {
@@ -196,6 +203,11 @@ export interface ChoixMiseEnPage {
   miseEnPage: string
 }
 
+/** Choix de la présentation de « Ma veille » (schéma `ChoixPresentation`). */
+export interface ChoixPresentation {
+  presentation: PresentationVeille
+}
+
 /** Ensemble des profils actifs choisis (schéma `ChoixProfils`). */
 export interface ChoixProfils {
   profilsActifs: string[]
@@ -224,6 +236,18 @@ export function lirePreferences(signal?: AbortSignal): Promise<PreferencesEffect
 export function choisirMiseEnPage(miseEnPage: string): Promise<PreferencesEffectives> {
   const choix: ChoixMiseEnPage = { miseEnPage }
   return appelerApi<PreferencesEffectives>('/api/v1/preferences/mise-en-page', {
+    methode: 'PUT',
+    corps: choix,
+  })
+}
+
+/**
+ * Enregistre la présentation de « Ma veille » (PRF-14-S3) : le serveur la garde pour le compte et l'applique à toute
+ * lecture de la veille sans paramètre `ordre`, sur le web comme sur le desktop. Refus : 400 `PRESENTATION_INCONNUE`.
+ */
+export function choisirPresentation(presentation: PresentationVeille): Promise<PreferencesEffectives> {
+  const choix: ChoixPresentation = { presentation }
+  return appelerApi<PreferencesEffectives>('/api/v1/preferences/presentation', {
     methode: 'PUT',
     corps: choix,
   })

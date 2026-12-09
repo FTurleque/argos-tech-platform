@@ -36,6 +36,12 @@ public class PreferencesService {
         return repository.lire(compte);
     }
 
+    /** Remplace la présentation de « Ma veille » de l'utilisateur (PRF-14-S3). */
+    public PreferencesUtilisateur choisirPresentation(UUID compte, PresentationVeille presentation) {
+        repository.enregistrerPresentation(Objects.requireNonNull(compte), Objects.requireNonNull(presentation));
+        return repository.lire(compte);
+    }
+
     /**
      * Remplace l'ensemble des profils actifs.
      *

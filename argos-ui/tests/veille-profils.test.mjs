@@ -164,6 +164,8 @@ test('messages d’erreur : refus du serveur affiché tel quel, autres statuts t
   assert.equal(messageErreurVeille('choix', 400, 'Au moins un profil doit rester actif.'), 'Au moins un profil doit rester actif.')
   assert.equal(messageErreurVeille('veille', 401, 'x'), 'Connectez-vous pour consulter votre veille.')
   assert.equal(messageErreurVeille('choix', 401, 'x'), 'Connectez-vous pour choisir vos profils.')
+  assert.equal(messageErreurVeille('presentation', 401, 'x'), 'Connectez-vous pour choisir la présentation de votre veille.')
+  assert.equal(messageErreurVeille('presentation', 400, 'La présentation doit valoir DATE ou PRIORITE.'), 'La présentation doit valoir DATE ou PRIORITE.')
   assert.match(messageErreurVeille('veille', 403, 'x'), /Accès refusé/)
   assert.equal(messageErreurVeille('veille', 500, 'x'), 'Le serveur a répondu 500.')
   assert.equal(messageErreurVeille('veille', undefined, 'Serveur ARGOS injoignable'), 'Serveur ARGOS injoignable')

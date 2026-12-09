@@ -35,7 +35,8 @@ import io.argos.commun.Jdbc;
 public class PreferencesRepository {
 
     private static final String LIRE =
-            "SELECT mise_en_page, profils_actifs FROM workspace_preference_utilisateur WHERE compte_id = ?";
+            "SELECT mise_en_page, profils_actifs, presentation_veille FROM workspace_preference_utilisateur"
+                    + " WHERE compte_id = ?";
 
     private final DataSource dataSource;
     private final Jdbc jdbc;
@@ -59,7 +60,8 @@ public class PreferencesRepository {
     private static PreferencesUtilisateur preferences(UUID compte, ResultSet resultat) throws SQLException {
         Array profils = resultat.getArray("profils_actifs");
         List<String> actifs = profils == null ? List.of() : Arrays.asList((String[]) profils.getArray());
-        return new PreferencesUtilisateur(compte, Optional.ofNullable(resultat.getString("mise_en_page")), actifs);
+        return new PreferencesUtilisateur(compte, Optional.ofNullable(resultat.getString("mise_en_page")), actifs,
+                Optional.ofNullable(resultat.getString("presentation_veille")));
     }
 
     /** Remplace la mise en page enregistrée. */
@@ -72,6 +74,18 @@ public class PreferencesRepository {
                 DO UPDATE SET mise_en_page = EXCLUDED.mise_en_page, modifie_le = now()
                 """;
         ecrire(compte, "Enregistrement de la mise en page impossible", sql, Jdbc.parametres(compte, miseEnPage));
+    }
+
+    /** Remplace la présentation de « Ma veille » enregistrée. */
+    @Transactional
+    public void enregistrerPresentation(UUID compte, PresentationVeille presentation) {
+        String sql = """
+                INSERT INTO workspace_preference_utilisateur (compte_id, presentation_veille, modifie_le)
+                VALUES (?, ?, now())
+                ON CONFLICT (compte_id)
+                DO UPDATE SET presentation_veille = EXCLUDED.presentation_veille, modifie_le = now()
+                """;
+        ecrire(compte, "Enregistrement de la présentation impossible", sql, Jdbc.parametres(compte, presentation.name()));
     }
 
     /** Remplace l'ensemble des profils actifs ; l'ensemble ne peut pas être vide (contrainte en base). */

@@ -234,15 +234,23 @@ export function basculerProfil(actifs: readonly string[], identifiant: string): 
   return actifs.includes(identifiant) ? actifs.filter((profil) => profil !== identifiant) : [...actifs, identifiant]
 }
 
-/** Message affiché pour un échec d'appel de la veille ou des profils. */
+/** Message d'une session absente ou expirée, selon l'opération. */
+const MESSAGES_NON_AUTHENTIFIE = {
+  veille: 'Connectez-vous pour consulter votre veille.',
+  profils: 'Connectez-vous pour choisir vos profils.',
+  choix: 'Connectez-vous pour choisir vos profils.',
+  presentation: 'Connectez-vous pour choisir la présentation de votre veille.',
+} as const
+
+/** Message affiché pour un échec d'appel de la veille, des profils ou de la présentation. */
 export function messageErreurVeille(
-  operation: 'veille' | 'profils' | 'choix',
+  operation: 'veille' | 'profils' | 'choix' | 'presentation',
   status: number | undefined,
   message: string,
 ): string {
   if (status === undefined) return message
   if (status === STATUT_NON_AUTHENTIFIE) {
-    return operation === 'veille' ? 'Connectez-vous pour consulter votre veille.' : 'Connectez-vous pour choisir vos profils.'
+    return MESSAGES_NON_AUTHENTIFIE[operation]
   }
   // Refus métier du serveur (profil inconnu, au moins un profil actif) : son message est affiché tel quel.
   if (status === STATUT_REQUETE_INVALIDE) return message
