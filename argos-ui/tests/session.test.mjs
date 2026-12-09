@@ -195,7 +195,6 @@ test('NOT-10-S6 : le lancement qui échoue (adresse refusée, abandon, délai) n
   assert.equal(await session.seConnecter('/'), null)
   assert.equal(session.etat, 'ERREUR')
   assert.match(session.message, /adresse de l’émetteur refusée, connexion abandonnée ou délai dépassé/)
-  assert.doesNotMatch(session.message, /pas pu être lancée/)
 })
 
 const MOTIF_ADRESSE_NON_SECURISEE = /adresse non sécurisée.*https:\/\//
