@@ -173,6 +173,29 @@ class VeilleAbonnementsPersonnelsTest {
     }
 
     /**
+     * ABO-11, PRF-21 : un abonnement au filtre ENTITE retient des événements d'entités, qui ne sont pas des éléments de
+     * « Ma veille » : elle garde la veille du profil et ne restitue aucun d'eux.
+     */
+    @Test
+    void abo11PrfUnFiltreEntiteNAjouteRienAMaVeille() {
+        activer("jules", "expert-metier");
+        baseDeTest.exec("""
+                INSERT INTO entite (identifiant, source, type, nom, mis_a_jour_le)
+                VALUES ('tmdb-film:348', 'tmdb-film', 'FILM', 'Alien', now())
+                """);
+        baseDeTest.exec("""
+                INSERT INTO entite_evenement (id, entite, pays, type_sortie, date_sortie, statut, observe_le)
+                VALUES (gen_random_uuid(), 'tmdb-film:348', 'FR', 'SALLE', current_date, 'ANNONCE', now())
+                """);
+        personnel("jules", "ENTITE", "tmdb-film:348");
+
+        JsonPath veille = veille("jules");
+
+        assertEquals(List.of(VALIDEE), identifiants(veille), "seule la veille du profil reste");
+        assertEquals(1, veille.getInt("total"));
+    }
+
+    /**
      * Dédoublonnage : un avis retenu par le profil developpeur et par deux abonnements PERSONAL est restitué une
      * fois, avec sa rubrique de profil, ses projets et les deux abonnements.
      */

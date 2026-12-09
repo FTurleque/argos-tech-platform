@@ -5,7 +5,7 @@
  *
  * <p>Dépendances autorisées : {@code workspace}, {@code catalog}, {@code inventory}, {@code signal},
  * {@code vulnintel}, {@code releaseradar},
- * {@code regintel}, {@code impact}, {@code alerting}, {@code projectintel}, {@code audit}.
+ * {@code regintel}, {@code impact}, {@code alerting}, {@code projectintel}, {@code audit}, {@code entites}.
  * Vérifiées par {@code ModuleBoundariesTest}.
  */
 package io.argos.api;

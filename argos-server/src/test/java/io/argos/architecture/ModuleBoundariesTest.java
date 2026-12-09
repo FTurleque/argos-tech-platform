@@ -68,8 +68,11 @@ class ModuleBoundariesTest {
             // alerting demande le résumé IA d'une alerte par le contrat de la passerelle (encadrer-appels-ia)
             // et rappelle les entrées en vigueur réglementaires (suivre-veille-reglementaire).
             Map.entry("alerting", Set.of("impact", "workspace", "aigateway", "regintel")),
+            // entites lit les univers et les médias du catalogue, et interroge les sources externes d'ingestion
+            // (suivre-des-entites-cinema, ADR-0045) ; il ne lit aucun abonnement.
+            Map.entry("entites", Set.of("catalog", "ingestion")),
             Map.entry("api", Set.of("workspace", "catalog", "inventory", "signal", "vulnintel", "releaseradar",
-                    "regintel", "impact", "alerting", "projectintel", "audit")),
+                    "regintel", "impact", "alerting", "projectintel", "audit", "entites")),
             Map.entry("mcp", Set.of("workspace", "catalog", "inventory", "signal", "vulnintel", "releaseradar",
                     "regintel", "impact", "alerting", "audit")),
             Map.entry("projectintel", Set.of("inventory", "scm")),

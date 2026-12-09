@@ -48,10 +48,12 @@ public class SubscriptionService {
     /**
      * Types de critères acceptés. {@code SEVERITY} porte la gravité minimale d'une règle d'alerte
      * immédiate (ALR-01, changement {@code diffuser-alertes-et-digests}) ; {@code SUJET} désigne un sujet du catalogue
-     * des sujets (ABO-10, changement {@code suivre-des-sujets}), vérifié par {@link SujetsConnus}.
+     * des sujets (ABO-10, changement {@code suivre-des-sujets}), vérifié par {@link SujetsConnus} ; {@code ENTITE}
+     * désigne une entité par {@code <source>:<identifiant>}, avec des options, dans un abonnement personnel seulement
+     * (ABO-11, changement {@code suivre-des-entites-cinema}), vérifié par {@link ControleEntites}.
      */
     public static final Set<String> FILTER_TYPES = Set.of("TECHNOLOGY", "PACKAGE", "VENDOR", "THEME", "DOMAIN",
-            "SOURCE", "PROJECT", "SEVERITY", "SUJET");
+            "SOURCE", "PROJECT", "SEVERITY", "SUJET", "ENTITE");
 
     /** Valeurs acceptées pour un critère {@code SEVERITY}. */
     public static final Set<String> SEVERITIES = Set.of("LOW", "MODERATE", "MEDIUM", "HIGH", "CRITICAL");
@@ -89,15 +91,19 @@ public class SubscriptionService {
     @Inject
     SujetsConnus sujetsConnus;
 
+    @Inject
+    ControleEntites controleEntites;
+
     /**
      * Valide puis enregistre la demande ; lève {@link SubscriptionRejectedException} si un attribut manque, si un
-     * filtre {@code SUJET} désigne un sujet inconnu ou si le compte suit déjà ce sujet par un abonnement personnel
-     * (INV-2).
+     * filtre {@code SUJET} désigne un sujet inconnu, si un filtre {@code ENTITE} est mal formé ou demandé par une
+     * équipe, ou si le compte suit déjà ce sujet par un abonnement personnel (INV-2).
      */
     @Transactional
     public Subscription create(SubscriptionRequest request, UUID accountId) {
         Validated validated = validate(request);
         verifierSujets(validated.filters(), sujetsConnus);
+        verifierEntites(validated.scope(), validated.filters(), controleEntites);
         Optional<String> sujet = sujetSeul(validated);
         if (sujet.isEmpty()) {
             return enregistrer(request, validated, accountId);
@@ -164,6 +170,24 @@ public class SubscriptionService {
             if (FILTRE_SUJET.equals(filtre.type()) && !catalogue.connu(filtre.value())) {
                 throw new SubscriptionRejectedException("filters", "sujet inconnu : " + filtre.value());
             }
+        }
+    }
+
+    /**
+     * Refuse un filtre {@code ENTITE} dans un abonnement d'équipe (ABO-11-S2), puis tout filtre {@code ENTITE} que le
+     * contrôle des entités juge mal formé ou aux options inacceptables (ABO-11-S3).
+     */
+    static void verifierEntites(String scope, List<SubscriptionRequest.Filter> filtres, ControleEntites controle) {
+        for (SubscriptionRequest.Filter filtre : filtres) {
+            if (!FILTRE_ENTITE.equals(filtre.type())) {
+                continue;
+            }
+            if (PORTEE_EQUIPE.equals(scope)) {
+                throw new SubscriptionRejectedException("filters", "le filtre ENTITE est réservé aux abonnements personnels");
+            }
+            controle.refus(filtre).ifPresent(refus -> {
+                throw new SubscriptionRejectedException("filters", "filtre ENTITE : " + refus);
+            });
         }
     }
 
@@ -361,6 +385,7 @@ public class SubscriptionService {
     private static final String PORTEE_PERSONNELLE = "PERSONAL";
     private static final String FILTRE_GRAVITE = "SEVERITY";
     private static final String FILTRE_SUJET = "SUJET";
+    private static final String FILTRE_ENTITE = "ENTITE";
     private static final String TYPE_UUID = "uuid";
 
     record Validated(String scope, List<SubscriptionRequest.Filter> filters, String channel, String frequency) {
@@ -440,7 +465,10 @@ public class SubscriptionService {
                 throw new SubscriptionRejectedException("filters", "gravité inconnue : " + filter.value());
             }
         }
-        return new SubscriptionRequest.Filter(type, value);
+        if (filter.options() != null && !type.equals(FILTRE_ENTITE)) {
+            throw new SubscriptionRejectedException("filters", "options réservées au filtre ENTITE : " + type);
+        }
+        return new SubscriptionRequest.Filter(type, value, filter.options());
     }
 
     private static final String COLUMNS = """

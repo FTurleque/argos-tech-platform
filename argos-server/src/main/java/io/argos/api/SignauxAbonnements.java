@@ -22,6 +22,7 @@ import io.argos.catalog.sujet.CriteresSujet;
 import io.argos.catalog.sujet.FicheSujet;
 import io.argos.catalog.sujet.RegleSelection;
 import io.argos.commun.securite.Caller;
+import io.argos.entites.ElementEntite;
 import io.argos.impact.ImpactsDUnProjet;
 import io.argos.signal.SignalQueries;
 import io.argos.workspace.subscription.SubscriptionRequest;
@@ -44,6 +45,11 @@ import io.argos.workspace.subscription.SubscriptionService;
  * triés par cette règle (SUJ-09). Un sujet absent du catalogue ne retient rien (SUJ-08, ABO-10-S4). Chaque signal
  * est restitué une fois, avec ses motifs : les sujets qui l'ont retenu et les abonnements dont un autre filtre l'a
  * retenu (SUJ-10).
+ *
+ * <p>Un critère {@code ENTITE} est déplié, à chaque restitution, en événements et articles de l'entité suivie qui
+ * respectent ses options (ABO-11, {@link DepliageEntites}). Ces éléments ne sont pas des signaux : ils forment une liste
+ * à part ({@link Correspondances#entites()}) que {@code GET /api/v1/me/watch} et {@code GET /api/v1/me/veille} ne
+ * restituent pas (PRF-21).
  */
 @ApplicationScoped
 public class SignauxAbonnements {
@@ -59,9 +65,22 @@ public class SignauxAbonnements {
      * @param signaux    signaux publics retenus, par identifiant
      * @param retenusPar abonnements qui ont retenu chaque signal, dans l'ordre des abonnements
      * @param motifs     motifs de chaque signal, sans doublon, dans l'ordre de première correspondance (SUJ-10)
+     * @param entites    éléments retenus par les filtres {@code ENTITE} (ABO-11), dans l'ordre de première correspondance ;
+     *                   ce ne sont pas des signaux : « Ma veille » et {@code GET /api/v1/me/watch} ne les restituent pas
      */
     public record Correspondances(Map<UUID, SignalQueries.SignalView> signaux, Map<UUID, Set<UUID>> retenusPar,
-            Map<UUID, List<MotifVeille>> motifs) {
+            Map<UUID, List<MotifVeille>> motifs, List<ElementRetenu> entites) {
+    }
+
+    /**
+     * Élément d'une entité retenu par des abonnements : l'événement ou l'article, les abonnements qui l'ont retenu et
+     * ses motifs, sans doublon (ENT-09, SUJ-10).
+     *
+     * @param element    élément rattaché à une entité
+     * @param retenusPar abonnements qui l'ont retenu, dans l'ordre des abonnements
+     * @param motifs     entités suivies qui l'ont retenu, dans l'ordre de première correspondance
+     */
+    public record ElementRetenu(ElementEntite element, Set<UUID> retenusPar, List<MotifVeille> motifs) {
     }
 
     @Inject
@@ -72,6 +91,9 @@ public class SignauxAbonnements {
 
     @Inject
     ImpactsDUnProjet impactsDuProjet;
+
+    @Inject
+    DepliageEntites depliageEntites;
 
     /** Signaux retenus par les abonnements donnés, pour l'appelant, avec leur résumé. */
     public Correspondances pour(List<SubscriptionService.Subscription> abonnements, Caller caller) {
@@ -102,6 +124,9 @@ public class SignauxAbonnements {
                         .forEach(signal -> collecte.retenir(signal, abonnement.id(), motifAbonnement));
             } else if ("SUJET".equals(filtre.type())) {
                 retenirSujet(filtre.value(), abonnement.id(), resume, collecte);
+            } else if ("ENTITE".equals(filtre.type())) {
+                depliageEntites.deplier(filtre)
+                        .forEach(retenu -> collecte.retenirEntite(retenu.element(), abonnement.id(), retenu.motif()));
             } else {
                 criteres.ajouter(filtre);
             }
@@ -113,9 +138,13 @@ public class SignauxAbonnements {
         }
     }
 
-    /** Libellé du motif d'un abonnement : ses filtres autres que {@code SUJET}, sous la forme {@code TYPE=valeur}. */
+    /**
+     * Libellé du motif d'un abonnement : ses filtres autres que {@code SUJET} et {@code ENTITE}, qui ont leurs propres
+     * motifs, sous la forme {@code TYPE=valeur}.
+     */
     private static String libelle(SubscriptionService.Subscription abonnement) {
-        return abonnement.filters().stream().filter(filtre -> !"SUJET".equals(filtre.type()))
+        return abonnement.filters().stream()
+                .filter(filtre -> !"SUJET".equals(filtre.type()) && !"ENTITE".equals(filtre.type()))
                 .map(filtre -> filtre.type() + "=" + filtre.value()).collect(Collectors.joining(", "));
     }
 
@@ -173,6 +202,17 @@ public class SignauxAbonnements {
         private final Map<UUID, SignalQueries.SignalView> trouves = new LinkedHashMap<>();
         private final Map<UUID, Set<UUID>> retenusPar = new LinkedHashMap<>();
         private final Map<UUID, Map<String, MotifVeille>> motifs = new LinkedHashMap<>();
+        private final Map<String, ElementEntite> elements = new LinkedHashMap<>();
+        private final Map<String, Set<UUID>> elementsRetenusPar = new LinkedHashMap<>();
+        private final Map<String, Map<String, MotifVeille>> elementsMotifs = new LinkedHashMap<>();
+
+        /** Retient l'élément d'entité pour l'abonnement, avec son motif ; un élément n'est gardé qu'une fois. */
+        void retenirEntite(ElementEntite element, UUID abonnementId, MotifVeille motif) {
+            String cle = element.type() + ":" + element.id();
+            elements.putIfAbsent(cle, element);
+            elementsRetenusPar.computeIfAbsent(cle, nouvelle -> new LinkedHashSet<>()).add(abonnementId);
+            elementsMotifs.computeIfAbsent(cle, nouvelle -> new LinkedHashMap<>()).putIfAbsent(motif.type() + ":" + motif.id(), motif);
+        }
 
         /** Retient le signal pour l'abonnement, avec son motif. */
         void retenir(SignalQueries.SignalView signal, UUID abonnementId, MotifVeille motif) {
@@ -184,7 +224,10 @@ public class SignauxAbonnements {
         Correspondances correspondances() {
             Map<UUID, List<MotifVeille>> parSignal = new LinkedHashMap<>();
             motifs.forEach((signalId, motifsDuSignal) -> parSignal.put(signalId, List.copyOf(motifsDuSignal.values())));
-            return new Correspondances(trouves, retenusPar, parSignal);
+            List<ElementRetenu> retenusEntites = new ArrayList<>();
+            elements.forEach((cle, element) -> retenusEntites.add(new ElementRetenu(element, elementsRetenusPar.get(cle),
+                    List.copyOf(elementsMotifs.get(cle).values()))));
+            return new Correspondances(trouves, retenusPar, parSignal, retenusEntites);
         }
     }
 

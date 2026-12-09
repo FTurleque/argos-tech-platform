@@ -1,0 +1,141 @@
+package io.argos.entites;
+
+import java.sql.ResultSet;
+import java.sql.SQLException;
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.enterprise.inject.Any;
+import jakarta.enterprise.inject.Instance;
+import jakarta.inject.Inject;
+
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import io.argos.commun.Conversions;
+import io.argos.commun.Jdbc;
+
+/**
+ * Registre des entités suivies (ENT-01, ADR-0045) : tient la copie locale minimale de chaque entité désignée par un
+ * identifiant {@code <source>:<identifiant>}, et la crée à la première résolution auprès des sources branchées
+ * ({@link ResolutionEntites}).
+ *
+ * <p>La copie ne porte aucune donnée de compte : elle se lit et s'écrit sous le rôle technique, sans contexte
+ * utilisateur. Aucune transaction n'est ouverte autour de l'interrogation d'une source externe.
+ */
+@ApplicationScoped
+public class RegistreEntites {
+
+    private static final ObjectMapper MAPPER = new ObjectMapper();
+    private static final TypeReference<Map<String, String>> IDENTIFIANTS = new TypeReference<>() {
+    };
+
+    private static final String COLONNES = "identifiant, nom, alias, identifiants_externes::text, mis_a_jour_le";
+
+    @Inject
+    Jdbc jdbc;
+
+    @Inject
+    Clock horloge;
+
+    @Inject
+    @Any
+    Instance<ResolutionEntites> sources;
+
+    /** Copie locale de l'entité, vide si elle n'a jamais été résolue sur l'instance. */
+    public Optional<Entite> trouver(IdentifiantEntite identifiant) {
+        return jdbc.unique("SELECT " + COLONNES + " FROM entite WHERE identifiant = ?",
+                Jdbc.parametres(identifiant.texte()), RegistreEntites::lire);
+    }
+
+    /**
+     * Copie locale de l'entité ; à défaut, la fiche donnée par la première source branchée qui la connaît, copiée
+     * localement avec la date de mise à jour de l'horloge. Vide si ni la copie ni aucune source ne la connaît.
+     */
+    public Optional<Entite> resoudre(IdentifiantEntite identifiant) {
+        Optional<Entite> locale = trouver(identifiant);
+        if (locale.isPresent()) {
+            return locale;
+        }
+        for (ResolutionEntites source : sources) {
+            Optional<FicheEntite> fiche = source.resoudre(identifiant);
+            if (fiche.isPresent()) {
+                return Optional.of(copier(identifiant, fiche.get()));
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Nom de chaque entité de la liste qui a une copie locale, lus en une requête ; une entité sans copie est absente.
+     */
+    public Map<IdentifiantEntite, String> noms(Collection<IdentifiantEntite> identifiants) {
+        Map<IdentifiantEntite, String> noms = new LinkedHashMap<>();
+        if (identifiants.isEmpty()) {
+            return noms;
+        }
+        List<String> textes = identifiants.stream().map(IdentifiantEntite::texte).toList();
+        Map<String, String> parTexte = new HashMap<>();
+        jdbc.lister("SELECT identifiant, nom FROM entite WHERE identifiant = ANY (?)",
+                Jdbc.parametres(new Jdbc.Tableau("text", textes)),
+                ligne -> parTexte.put(ligne.getString(1), ligne.getString(2)));
+        identifiants.stream().filter(identifiant -> parTexte.containsKey(identifiant.texte()))
+                .forEach(identifiant -> noms.put(identifiant, parTexte.get(identifiant.texte())));
+        return noms;
+    }
+
+    /**
+     * Entités que désigne l'identifiant d'un suivi : l'entité elle-même. Les membres d'un univers et les articles d'un
+     * média relèvent de leurs listes éditoriales, que ce registre ne lit pas encore.
+     */
+    public List<IdentifiantEntite> deplier(IdentifiantEntite identifiant) {
+        return List.of(identifiant);
+    }
+
+    /** Écrit la copie ; deux premières résolutions simultanées donnent la même copie, la première écrite. */
+    private Entite copier(IdentifiantEntite identifiant, FicheEntite fiche) {
+        jdbc.modifier("""
+                INSERT INTO entite (identifiant, source, type, nom, alias, identifiants_externes, mis_a_jour_le)
+                VALUES (?, ?, ?, ?, ?, ?::jsonb, ?)
+                ON CONFLICT (identifiant) DO NOTHING
+                """, Jdbc.parametres(identifiant.texte(), identifiant.source().code(), identifiant.source().type().name(),
+                fiche.nom(), new Jdbc.Tableau("text", fiche.alias()), serialiser(fiche.identifiantsExternes()),
+                Conversions.utc(horloge.instant())));
+        return trouver(identifiant).orElseThrow(() -> new IllegalStateException("copie de l'entité absente après écriture : "
+                + identifiant.texte()));
+    }
+
+    private static Entite lire(ResultSet ligne) throws SQLException {
+        String texte = ligne.getString(1);
+        IdentifiantEntite identifiant = IdentifiantEntite.analyser(texte).orElseThrow(
+                () -> new IllegalStateException("identifiant d'entité illisible en base : " + texte));
+        List<String> alias = new ArrayList<>(Arrays.asList((String[]) ligne.getArray(3).getArray()));
+        return new Entite(identifiant, ligne.getString(2), List.copyOf(alias), deserialiser(ligne.getString(4)),
+                Conversions.instant(ligne, 5));
+    }
+
+    private static String serialiser(Map<String, String> identifiants) {
+        try {
+            return MAPPER.writeValueAsString(identifiants);
+        } catch (JsonProcessingException erreur) {
+            throw new IllegalStateException("sérialisation des identifiants externes impossible", erreur);
+        }
+    }
+
+    private static Map<String, String> deserialiser(String document) {
+        try {
+            return Map.copyOf(MAPPER.readValue(document, IDENTIFIANTS));
+        } catch (JsonProcessingException erreur) {
+            throw new IllegalStateException("identifiants externes illisibles en base", erreur);
+        }
+    }
+}

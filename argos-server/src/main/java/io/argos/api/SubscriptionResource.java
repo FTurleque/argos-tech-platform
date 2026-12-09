@@ -2,6 +2,7 @@ package io.argos.api;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.UUID;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
@@ -26,6 +27,8 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.argos.api.security.Access;
 import io.argos.commun.securite.Caller;
+import io.argos.entites.IdentifiantEntite;
+import io.argos.entites.RegistreEntites;
 import io.argos.workspace.subscription.SubscriptionRequest;
 import io.argos.workspace.subscription.SubscriptionService;
 
@@ -52,6 +55,9 @@ public class SubscriptionResource {
     @Inject
     SubscriptionService subscriptions;
 
+    @Inject
+    RegistreEntites registre;
+
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
     @Operation(summary = "Crée un abonnement TEAM (administrateur de l'espace) ou PERSONAL (appelant)")
@@ -71,7 +77,19 @@ public class SubscriptionResource {
         }
         SubscriptionRequest request = new SubscriptionRequest(payload.scope(), team ? payload.espaceEquipeId() : null,
                 team ? null : caller.accountId(), payload.filters(), payload.channel(), payload.frequency(), payload.mandatory());
-        return Response.status(Response.Status.CREATED).entity(subscriptions.create(request, caller.accountId())).build();
+        SubscriptionService.Subscription creee = subscriptions.create(request, caller.accountId());
+        copierLesEntitesSuivies(creee);
+        return Response.status(Response.Status.CREATED).entity(creee).build();
+    }
+
+    /**
+     * Garde une copie locale de chaque entité que l'abonnement suit (ENT-01) : la copie nomme l'entité dans les motifs de
+     * la restitution. Une entité qu'aucune source ne connaît n'a pas de copie ; l'abonnement n'en est pas refusé.
+     */
+    private void copierLesEntitesSuivies(SubscriptionService.Subscription abonnement) {
+        abonnement.filters().stream().filter(filtre -> "ENTITE".equals(filtre.type()))
+                .map(filtre -> IdentifiantEntite.analyser(filtre.value()))
+                .flatMap(Optional::stream).forEach(registre::resoudre);
     }
 
     @GET

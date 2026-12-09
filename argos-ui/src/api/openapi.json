@@ -1192,6 +1192,9 @@
       },
       "Filter" : {
         "properties" : {
+          "options" : {
+            "$ref" : "#/components/schemas/Options"
+          },
           "type" : {
             "type" : "string"
           },
@@ -1821,6 +1824,26 @@
           "total" : {
             "format" : "int64",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "Options" : {
+        "properties" : {
+          "evenements" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "fonctions" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "territoire" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -3298,7 +3321,7 @@
         "type" : "object"
       },
       "TypeMotifVeille" : {
-        "enum" : [ "SUJET", "ABONNEMENT" ],
+        "enum" : [ "SUJET", "ABONNEMENT", "ENTITE" ],
         "type" : "string"
       },
       "TypeRegle" : {

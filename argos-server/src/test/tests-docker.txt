@@ -15,6 +15,7 @@ io/argos/api/CalculStatistiquesSujetsTest.java
 io/argos/api/CompressionReponsesTest.java
 io/argos/api/ContratClientIhmTest.java
 io/argos/api/DettesEtVeillePagineesTest.java
+io/argos/api/ElementsEntitesAbonnementsTest.java
 io/argos/api/LimiteDebitSujetsTest.java
 io/argos/api/ListesPagineesTest.java
 io/argos/api/ListesRadarPagineesTest.java
@@ -107,6 +108,9 @@ io/argos/commun/ContexteBaseTransactionTest.java
 io/argos/commun/JdbcTest.java
 io/argos/conservation/ConservationTest.java
 io/argos/conservation/PlansDesPurgesTest.java
+io/argos/entites/EvenementsEntitesTest.java
+io/argos/entites/RegistreEntitesTest.java
+io/argos/entites/SchemaEntitesTest.java
 io/argos/impact/AvisImpactantsTest.java
 io/argos/impact/ConservationImpactsResolusTest.java
 io/argos/impact/SuggestionsRadarTest.java
