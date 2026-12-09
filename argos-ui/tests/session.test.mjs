@@ -184,6 +184,19 @@ test('un retour sans demande en cours est refusé', async () => {
   assert.equal(session.etat, 'ERREUR')
 })
 
+test('NOT-10-S6 : le lancement qui échoue (adresse refusée, abandon, délai) nomme ces trois causes, sans les départager', async () => {
+  const { session } = installer({
+    transport: {
+      preparer: async () => 'http://127.0.0.1:41000/',
+      lancer: async () => { throw new Error('connexion abandonnée ou expirée') },
+      reprendre: () => null, retourApresDeconnexion: () => null, deconnecter: () => {},
+    },
+  })
+  assert.equal(await session.seConnecter('/'), null)
+  assert.equal(session.etat, 'ERREUR')
+  assert.match(session.message, /adresse de l’émetteur refusée, connexion abandonnée ou délai dépassé/)
+})
+
 const MOTIF_ADRESSE_NON_SECURISEE = /adresse non sécurisée.*https:\/\//
 
 test('ACC-16-S2 : fournisseur injoignable en contexte sécurisé → message du fournisseur, aucune redirection lancée', async () => {
