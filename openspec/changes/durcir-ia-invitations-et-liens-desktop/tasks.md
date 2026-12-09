@@ -32,6 +32,12 @@ Migration : prochain numéro libre vérifié sur toutes les branches, réservé 
 - [x] 4.1 Valider le changement — vérification : `openspec validate durcir-ia-invitations-et-liens-desktop --strict` réussit ; `node scripts/verifier-docs.mjs`, `node scripts/inventaires-docs.mjs`, `node scripts/verifier-configuration.mjs` sans erreur
 - [x] 4.2 Rejouer les contrôles de non-régression — vérification : `mvn -B -f argos-server/pom.xml clean verify`, `npm --prefix argos-desktop run check` et `npm --prefix e2e test` verts ; revue `relecteur-securite`
 
+## 5. Décisions du porteur du 2026-12-09
+
+- [x] 5.1 Écrire d'abord les cas de `scripts/verifier-configuration.test.mjs` (réseau du service de téléchargement : seul réseau `telechargement`, non interne, jamais partagé), puis relier `ollama-telechargement` à un réseau `telechargement` dans `compose.yaml` et l'imposer dans `ecartsIsolementModeleIa` — couvre EXP-29-S5 (D1) — vérification : `node --test scripts/verifier-configuration.test.mjs` vert ; `node scripts/verifier-configuration.mjs` sans erreur ; `docker compose --profile ia --profile outils config` valide
+- [x] 5.2 Écrire d'abord dans `argos-desktop/test/fenetre.test.js` le refus de `http://jean:secret@localhost:8180/`, `http://jean@127.0.0.1/` et `http://:secret@[::1]:8180/`, puis refuser les identifiants dans `adresseExterneAutorisee` — couvre NOT-10-S8 (D3) — vérification : `npm --prefix argos-desktop run check` vert
+- [x] 5.3 Aligner `compose.yaml`, `docs/deploiement/synology-et-pc.md`, la fiche `exploitation-plateforme`, D-11, arc42 §7, `.claude/rules/desktop-electron.md`, `argos-desktop/README.md`, ADR-0022 et la fiche `notifications-poste` — vérification : `node scripts/verifier-docs.mjs` sans erreur
+
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
@@ -40,6 +46,7 @@ Migration : prochain numéro libre vérifié sur toutes les branches, réservé 
 | EXP-29 | EXP-29-S2 | D1 ; DC-1 ; INV-1 | 1.1, 1.2, 1.4 | `docker network inspect` (poste ; NAS R-8 à jouer) | réalisée sur le poste ; NAS à jouer |
 | EXP-29 | EXP-29-S3 | D1 | 1.1, 1.2, 1.3 | procédure rejouée sur un projet jetable neuf | réalisée |
 | EXP-29 | EXP-29-S4 | D1 | 1.2 | `up -d --force-recreate ollama` : modèle conservé | réalisée |
+| EXP-29 | EXP-29-S5 | D1 | 5.1, 5.3 | `scripts/verifier-configuration.test.mjs` ; `docker compose config` | réalisée |
 | ACC-19 | ACC-19-S1 | D2 ; INV-2 | 2.1, 2.3 | `api/comptes/DefenseEnProfondeurTest#lectureDesInvitationsReserveeAuxAdministrateursEtAuDestinataire` | réalisée |
 | ACC-19 | ACC-19-S2 | D2 | 2.4 | `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule` | réalisée |
 | ACC-19 | ACC-19-S3 | D2 | 2.1, 2.4 | `api/comptes/DefenseEnProfondeurTest#lectureDesInvitationsReserveeAuxAdministrateursEtAuDestinataire`, `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule` | réalisée |
@@ -52,6 +59,7 @@ Migration : prochain numéro libre vérifié sur toutes les branches, réservé 
 | NOT-10 | NOT-10-S5 | D3 ; DC-2 | 3.1, 3.2 | `argos-desktop/test/fenetre.test.js`, `argos-desktop/test/main.test.js` | réalisée |
 | NOT-10 | NOT-10-S6 | D3, D4 ; DC-2 | 3.2, 3.3 | `argos-desktop/test/main.test.js` ; `e2e/desktop/connexion.spec.ts` (intégration continue) | réalisée |
 | NOT-10 | NOT-10-S7 | D4 ; DC-2 | 3.1, 3.2 | `argos-desktop/test/main.test.js` (double de `dialog`) | réalisée |
+| NOT-10 | NOT-10-S8 | D3 ; DC-2 | 5.2, 5.3 | `argos-desktop/test/fenetre.test.js` | réalisée |
 
 ## Preuves
 

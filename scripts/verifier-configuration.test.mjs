@@ -162,10 +162,16 @@ const COMPOSE_RESEAU_IA = [
   '    image: ollama/ollama:0.12.6',
   '    networks:',
   '      - ia',
+  '  ollama-telechargement:',
+  '    image: ollama/ollama:0.12.6',
+  '    networks:',
+  '      - telechargement',
   '',
   'networks:',
   '  ia:',
   '    internal: true',
+  '  telechargement:',
+  '    driver: bridge',
   '',
   'volumes:',
   '  donnees:',
@@ -178,13 +184,35 @@ test('EXP-29-S2 : ollama seul sur un réseau interne ne produit aucun écart', (
 test('EXP-29-S2 : un réseau ia non interne ou ollama relié à un autre réseau est nommé', () => {
   const ouvert = COMPOSE_RESEAU_IA.replace('    internal: true', '    driver: bridge');
   assert.deepEqual(ecartsIsolementModeleIa(ouvert), ['réseau ia de compose.yaml : « internal: true » absent (EXP-29)']);
-  const relie = COMPOSE_RESEAU_IA.replace('      - ia\n\nnetworks:', '      - ia\n      - default\n\nnetworks:');
+  const relie = COMPOSE_RESEAU_IA.replace('      - ia\n  ollama-telechargement:', '      - ia\n      - default\n  ollama-telechargement:');
   assert.deepEqual(ecartsIsolementModeleIa(relie), [
     'service ollama de compose.yaml : seul réseau attendu « ia », trouvé « ia, default » (EXP-29)',
   ]);
-  const sans = COMPOSE_RESEAU_IA.replace('    networks:\n      - ia\n\nnetworks', '\nnetworks');
+  const sans = COMPOSE_RESEAU_IA.replace('    networks:\n      - ia\n  ollama-telechargement:', '  ollama-telechargement:');
   assert.deepEqual(ecartsIsolementModeleIa(sans), [
     'service ollama de compose.yaml : seul réseau attendu « ia », trouvé «  » (EXP-29)',
+  ]);
+});
+
+test('EXP-29-S5 : le téléchargement du modèle hors de son réseau, ou ce réseau interne, est nommé', () => {
+  const partage = COMPOSE_RESEAU_IA.replace('      - telechargement', '      - default');
+  assert.deepEqual(ecartsIsolementModeleIa(partage), [
+    'service ollama-telechargement de compose.yaml : seul réseau attendu « telechargement », trouvé « default » (EXP-29)',
+  ]);
+  const interne = COMPOSE_RESEAU_IA.replace('    driver: bridge', '    internal: true');
+  assert.deepEqual(ecartsIsolementModeleIa(interne), [
+    'réseau telechargement de compose.yaml : « internal: true » interdit, le téléchargement du modèle doit pouvoir sortir (EXP-29)',
+  ]);
+  const sans = COMPOSE_RESEAU_IA.replace('    networks:\n      - telechargement\n', '');
+  assert.deepEqual(ecartsIsolementModeleIa(sans), [
+    'service ollama-telechargement de compose.yaml : seul réseau attendu « telechargement », trouvé «  » (EXP-29)',
+  ]);
+});
+
+test('EXP-29-S5 : un autre service sur le réseau de téléchargement est nommé', () => {
+  const partage = COMPOSE_RESEAU_IA.replace('      - default', '      - default' + '\n      - telechargement');
+  assert.deepEqual(ecartsIsolementModeleIa(partage), [
+    'réseau telechargement de compose.yaml : partagé avec le service argos, réservé à ollama-telechargement (EXP-29)',
   ]);
 });
 

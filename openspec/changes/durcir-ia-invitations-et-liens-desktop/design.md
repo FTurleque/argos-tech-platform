@@ -139,7 +139,7 @@ Non applicable — aucune cible de performance concernée.
 ### D1 — Réseau interne pour Ollama, téléchargement par un service ponctuel
 
 - **Statut** : [PROPOSITION] — met en œuvre la décision du porteur du projet du 2026-12-05 (Q-1).
-- **Choix** : réseau `ia` déclaré `internal: true` dans `compose.yaml`, auquel sont reliés `ollama` (seul réseau) et `argos` (en plus du réseau par défaut) ; service ponctuel de téléchargement (profil `outils`, même image `ollama/ollama`, même volume `argos-ollama`, réseau par défaut, `ollama serve` puis `ollama pull <modèle>` puis arrêt), lancé par `docker compose run --rm`, à conteneur `ollama` arrêté pour éviter deux écritures concurrentes dans le volume.
+- **Choix** : réseau `ia` déclaré `internal: true` dans `compose.yaml`, auquel sont reliés `ollama` (seul réseau) et `argos` (en plus du réseau par défaut) ; service ponctuel de téléchargement (profil `outils`, même image `ollama/ollama`, même volume `argos-ollama`, relié au seul réseau `telechargement`, non interne et réservé à ce service, sans `postgres`, `argos` ni `keycloak`, `ollama serve` puis `ollama pull <modèle>` puis arrêt), lancé par `docker compose run --rm`, à conteneur `ollama` arrêté pour éviter deux écritures concurrentes dans le volume.
 - **Justification** : l'isolement est déclaratif et vérifiable par `docker inspect` (EXP-29-S2) ; aucune commande manuelle sur le réseau ne reste à défaire.
 - **Alternatives écartées** : `docker network connect` puis `disconnect` du conteneur de service — étape manuelle qu'un oubli laisse ouverte ; `network_mode: none` — le serveur ne joindrait plus le modèle ; téléchargement hors du NAS puis copie du volume — procédure plus lourde sur Container Manager.
 - **Compromis** : la mise à jour d'un modèle impose un arrêt bref du service `ollama`.
@@ -157,7 +157,7 @@ Non applicable — aucune cible de performance concernée.
 ### D3 — Filtre unique des adresses externes du desktop
 
 - **Statut** : [PROPOSITION] — met en œuvre la décision du porteur du projet du 2026-12-05 (Q-3) et `.claude/rules/desktop-electron.md:14`.
-- **Choix** : une fonction pure (`fenetre.js`, remplaçant `isExternalWebUrl`) admet `https:` et `http:` d'hôte `localhost`, `127.0.0.1` ou `[::1]` ; `main.js` passe toute ouverture, y compris `ouvrirNavigateur` de la connexion, par une fonction qui l'applique avant `shell.openExternal`.
+- **Choix** : une fonction pure (`fenetre.js`, remplaçant `isExternalWebUrl`) admet `https:` et `http:` sans identifiants d'hôte `localhost`, `127.0.0.1` ou `[::1]` ; `main.js` passe toute ouverture, y compris `ouvrirNavigateur` de la connexion, par une fonction qui l'applique avant `shell.openExternal`.
 - **Justification** : un seul point de décision testable sans Electron (doubles de `test/electron-factice.js`).
 - **Alternatives écartées** : filtrer dans chaque appelant — trois copies de la règle ; refuser l'émetteur `http` dès la lecture des réglages — refus plus tôt, mais sans régler les liens de la page (peut compléter D3).
 - **Compromis** : rupture pour un émetteur `http` du réseau local (**BREAKING**).
@@ -187,12 +187,14 @@ Voir proposal.md, « Écarts constatés ».
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
 | EXP-29-S1, S2 | exploitation | `docker inspect` des réseaux ; requête sortante depuis le conteneur `ollama` qui échoue ; appel du modèle par Argos ; poste puis NAS (R-8) | à faire |
+| EXP-29-S5 | contrôle permanent | `scripts/verifier-configuration.test.mjs` (`ecartsIsolementModeleIa`) ; `docker compose config` | réalisée |
 | EXP-29-S3, S4 | exploitation | procédure de téléchargement rejouée sur une installation neuve, recréation du conteneur | à faire |
 | ACC-19-S1, S4 | intégration (base) | test de défense en profondeur sous `argos_app` (`api/comptes/DefenseEnProfondeurTest`) | à écrire |
 | ACC-19-S2, S3 | intégration (API) | `api/comptes/InvitationsTest` existant, rejoué ; cas S3 ajouté s'il manque | à vérifier |
 | NOT-10-S1 à S5 | unitaire | `argos-desktop/test/fenetre.test.js` | à écrire |
 | NOT-10-S6 | unitaire | `argos-desktop/test/main.test.js` ou `connexion.test.js` | à écrire |
 | NOT-10-S7 | unitaire | `argos-desktop/test/main.test.js` (double de `dialog` et du journal) | à écrire |
+| NOT-10-S8 | unitaire | `argos-desktop/test/fenetre.test.js` | réalisée |
 | ACC-19-S5 | intégration (base) | `api/comptes/DefenseEnProfondeurTest` (méthode à écrire), à côté de `#moindrePrivilegeSurLesComptesEtLeJournal` | à écrire |
 
 ## Documentation durable impactée
@@ -203,4 +205,4 @@ Voir proposal.md, « Écarts constatés ».
 
 ## Questions ouvertes
 
-Aucune : Q-1 et Q-2 de proposal.md sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05] ; Q-1 donne NOT-10-S7 et D4, Q-2 ACC-19-S5 et la fonction de D2.
+Aucune : Q-1 et Q-2 de proposal.md sont tranchées [DÉCISION — décision du porteur du projet, 2026-12-05] ; Q-1 donne NOT-10-S7 et D4, Q-2 ACC-19-S5 et la fonction de D2. Le 2026-12-09, le porteur a de plus décidé [DÉCISION — décision du porteur du projet, 2026-12-09] : réseau dédié au service de téléchargement (EXP-29-S5, D1), refus des identifiants dans les adresses `http` de bouclage (NOT-10-S8, D3), une seule boîte de refus à la fois (D4), aucun délai ni contrôle de santé ajouté à l'attente du téléchargement ; l'harmonisation du double message IHM et desktop pour un émetteur refusé (`argos-ui/src/session/session.ts`) est renvoyée à un lot séparé.

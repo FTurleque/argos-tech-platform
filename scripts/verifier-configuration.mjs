@@ -258,16 +258,46 @@ export function reseauInterne(compose, nom) {
 /** Réseau du modèle d'IA local (EXP-29) : interne, et seul réseau d'ollama. */
 export const RESEAU_MODELE_IA = 'ia';
 
-/** Écarts d'isolement du modèle d'IA local (EXP-29-S2) : réseau non interne, ou ollama relié à un autre réseau. */
+/** Réseau du téléchargement du modèle (EXP-29-S5) : non interne, réservé à ollama-telechargement. */
+export const RESEAU_TELECHARGEMENT_MODELE = 'telechargement';
+const SERVICE_TELECHARGEMENT_MODELE = 'ollama-telechargement';
+
+/** Écarts du seul réseau d'un service : la liste de ses réseaux doit être exactement `attendu`. */
+function ecartsReseauUnique(compose, service, attendu) {
+  const reseaux = reseauxService(compose, service);
+  if (reseaux.length === 1 && reseaux[0] === attendu) return [];
+  return [`service ${service} de compose.yaml : seul réseau attendu « ${attendu} », trouvé « ${reseaux.join(', ')} » (EXP-29)`];
+}
+
+/** Écarts du réseau de téléchargement (EXP-29-S5) : interne, ou partagé avec un autre service. */
+function ecartsReseauTelechargement(compose) {
+  const ecarts = [];
+  if (reseauInterne(compose, RESEAU_TELECHARGEMENT_MODELE)) {
+    ecarts.push(`réseau ${RESEAU_TELECHARGEMENT_MODELE} de compose.yaml : « internal: true » interdit, `
+      + 'le téléchargement du modèle doit pouvoir sortir (EXP-29)');
+  }
+  for (const service of clesServices(compose).keys()) {
+    if (service !== SERVICE_TELECHARGEMENT_MODELE
+      && reseauxService(compose, service).includes(RESEAU_TELECHARGEMENT_MODELE)) {
+      ecarts.push(`réseau ${RESEAU_TELECHARGEMENT_MODELE} de compose.yaml : partagé avec le service ${service}, `
+        + `réservé à ${SERVICE_TELECHARGEMENT_MODELE} (EXP-29)`);
+    }
+  }
+  return ecarts;
+}
+
+/**
+ * Écarts d'isolement du modèle d'IA local (EXP-29-S2, S5) : réseau ia non interne, ollama relié à un autre réseau,
+ * téléchargement du modèle sur un autre réseau que le sien ou sur un réseau interne.
+ */
 export function ecartsIsolementModeleIa(compose) {
   const ecarts = [];
   if (!reseauInterne(compose, RESEAU_MODELE_IA)) {
     ecarts.push(`réseau ${RESEAU_MODELE_IA} de compose.yaml : « internal: true » absent (EXP-29)`);
   }
-  const reseaux = reseauxService(compose, 'ollama');
-  if (reseaux.length !== 1 || reseaux[0] !== RESEAU_MODELE_IA) {
-    ecarts.push(`service ollama de compose.yaml : seul réseau attendu « ${RESEAU_MODELE_IA} », trouvé « ${reseaux.join(', ')} » (EXP-29)`);
-  }
+  ecarts.push(...ecartsReseauUnique(compose, 'ollama', RESEAU_MODELE_IA));
+  ecarts.push(...ecartsReseauUnique(compose, SERVICE_TELECHARGEMENT_MODELE, RESEAU_TELECHARGEMENT_MODELE));
+  ecarts.push(...ecartsReseauTelechargement(compose));
   return ecarts;
 }
 
