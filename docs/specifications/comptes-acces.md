@@ -263,7 +263,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | ACC-13 | ACC-13-S1 à ACC-13-S4 | `rendre-portail-deployable` D5 | 3.1 à 3.3 | `api/comptes/RoyaumeLivreTest` ; `scripts/verifier-royaume.test.mjs` |
 | ACC-14 | ACC-14-S1, ACC-14-S2 | `durcir-autorisations-et-debits` D4 ; DF-ACC-3 | 4.1, 4.2 | `argos-desktop/test/connexion.test.js` |
 | ACC-15 | S1, S2 | `2026-11-27-retenir-importer-et-paginer` design.md D7 | 3.1 | `audit/JournalRefusTest` |
-| ACC-16 | ACC-16-S1, ACC-16-S2 | `exiger-https-portail-distant` D2, DC-1 ; DF-ACC-2 | 2.1 à 2.4, 4.2 | `argos-ui/tests/session.test.mjs`, `argos-ui/tests/vues/connexion.spec.ts` ; recette R-7 depuis un second poste (non jouée) |
+| ACC-16 | ACC-16-S1, ACC-16-S2 | `exiger-https-portail-distant` D2, DC-1 ; DF-ACC-2 | 2.1 à 2.4, 4.2 | `argos-ui/tests/session.test.mjs`, `argos-ui/tests/vues/connexion.spec.ts` ; recette R-7 depuis un second poste (changement `recetter-deploiement-nas-et-postes`, tâche 2.1) |
 | ACC-19 | ACC-19-S1 à ACC-19-S5 | D2 ; INV-2, INV-2 bis (`durcir-ia-invitations-et-liens-desktop`) | 2.1 à 2.4 | `api/comptes/DefenseEnProfondeurTest` (`lectureDesInvitationsReserveeAuxAdministrateursEtAuDestinataire`, `auteurDUneInvitationInvisibleDUnMembreNonAdministrateur`), `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule` (S2, S3 par l'API) |
 
 Tests dans [`argos-server/src/test/java/io/argos/api/comptes/`](/argos-server/src/test/java/io/argos/api/comptes/) ; parcours de bout en bout : `api/comptes/ParcoursComptesEtAccesTest`. Les numéros de tâche des lignes ACC-07 à ACC-10 renvoient au [`tasks.md` de `connecter-ihm-oidc`](/openspec/changes/archive/2026-11-18-connecter-ihm-oidc/tasks.md#matrice-de-traçabilité).
