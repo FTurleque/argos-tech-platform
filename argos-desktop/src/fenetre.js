@@ -118,6 +118,9 @@ function contenuEmetteurRefuse(url) {
   };
 }
 
+/** Valeur de `URL.origin` d'une adresse sans origine (schémas non standard, `file:`, `data:`). */
+const ORIGINE_OPAQUE = 'null';
+
 /** Longueur maximale d'un nom d'hôte DNS : l'hôte écrit au journal n'est pas plus long. */
 const LONGUEUR_MAX_HOTE_JOURNAL = 253;
 
@@ -136,13 +139,30 @@ function decrireAdresse(url) {
 }
 
 /**
- * Vrai si la fenêtre peut naviguer vers `url` : l'origine de l'IHM emballée, ou l'URL du serveur de
- * développement en mode développement.
+ * Origine d'une adresse analysée (schéma, hôte et port, sans identifiants), ou `undefined` si l'adresse est illisible
+ * ou d'origine opaque (`file:`, `data:`…) : deux origines opaques ne s'identifient jamais.
+ * @param {string} url
+ * @returns {string | undefined}
+ */
+function origineAnalysee(url) {
+  try {
+    const { origin } = new URL(url);
+    return origin === ORIGINE_OPAQUE ? undefined : origin;
+  } catch {
+    return undefined;
+  }
+}
+
+/**
+ * Vrai si la fenêtre peut naviguer vers `url` : l'origine de l'IHM emballée, ou, en mode développement, l'origine
+ * analysée du serveur de développement (une adresse illisible est refusée, un préfixe de texte ne suffit pas).
  * @param {string} url destination demandée
  * @param {{dev: boolean, devUrl: string, origine: string}} contexte mode et origines admises
  */
 function navigationAutorisee(url, { dev, devUrl, origine }) {
-  return dev ? url.startsWith(devUrl) : url.startsWith(origine + '/');
+  if (!dev) return url.startsWith(origine + '/');
+  const origineDev = origineAnalysee(devUrl);
+  return origineDev !== undefined && origineDev === origineAnalysee(url);
 }
 
 /**
