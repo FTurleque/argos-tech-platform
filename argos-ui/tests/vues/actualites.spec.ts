@@ -210,11 +210,12 @@ describe('ActualitesView : entrée « Sans thème » (PRF-13-S5)', () => {
     expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
   })
 
-  test('PRF-13-S5 : « Sans thème » vide dit que toutes les sources sont rangées, sans le présenter comme un thème', async () => {
+  test('PRF-13-S5 : « Sans thème » vide le dit, sous son nom réservé, sans le présenter comme un thème', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([]) })
     const { wrapper } = await monter('/actualites?theme=%E2%80%8B%20sans%20TH%C3%88ME')
     const vide = wrapper.get('[data-champ="vide"]')
-    expect(vide.text()).toContain('Aucune actualité sans thème : toutes vos sources sont rangées.')
+    expect(texte(wrapper, 'h1')).toBe('Actualités : Sans thème')
+    expect(vide.text()).toContain('Aucune actualité des sources sans thème pour l’instant.')
     expect(vide.text()).not.toContain('dans le thème')
     expect(vide.get('a').attributes('href')).toBe('/actualites')
   })

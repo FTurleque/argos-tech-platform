@@ -10,6 +10,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   estSansTheme,
+  THEME_SANS,
   lireActualites,
   TAILLE_PAGE_ACTUALITES,
   THEME_CINEMA,
@@ -40,7 +41,10 @@ const titre = ref<HTMLHeadingElement | null>(null)
 let lectureCourante: AbortController | null = null
 
 const theme = computed(() => (typeof route.query.theme === 'string' && route.query.theme !== '' ? route.query.theme : null))
-const titrePage = computed(() => (theme.value === null ? 'Actualités' : `Actualités : ${theme.value}`))
+const titrePage = computed(() => {
+  if (theme.value === null) return 'Actualités'
+  return `Actualités : ${estSansTheme(theme.value) ? THEME_SANS : theme.value}`
+})
 /** Thème d'entités : ses sections, sa mention de source et l'invitation d'une section vide ; `null` pour un thème de sources web. */
 interface ThemeEntites {
   readonly sections: readonly { code: string; titre: string }[]
@@ -158,7 +162,7 @@ function dansSection(code: string): PageActualites['items'] {
         <RouterLink to="/decouvrir">Gérer mes sujets</RouterLink>
       </template>
       <template v-else-if="estSansTheme(theme)">
-        Aucune actualité sans thème : toutes vos sources sont rangées.
+        Aucune actualité des sources sans thème pour l’instant.
         <RouterLink to="/actualites">Toutes les actualités</RouterLink>
       </template>
       <template v-else>
