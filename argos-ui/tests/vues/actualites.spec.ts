@@ -422,3 +422,69 @@ describe('ActualitesView : thème « Musique » (ENT-18)', () => {
     expect(wrapper.get('[data-champ="section-vide"] a').attributes('href')).toBe('/decouvrir')
   })
 })
+
+describe('ActualitesView : contenu « faits seuls » ou « faits et résumé » (IAG-06)', () => {
+  const PREFERENCES = '/api/v1/preferences'
+
+  function preferences(contenu: 'FAITS' | 'FAITS_ET_RESUME') {
+    return {
+      corps: {
+        miseEnPage: 'classique', miseEnPageChoisie: null, miseEnPageIndisponible: false, message: null,
+        profilsActifs: ['developpeur'], profilsParDefaut: true, profilsIndisponibles: [], contenu,
+      },
+    }
+  }
+
+  test('IAG-06-S1 : le résumé paraît sous les faits, avec la mention « produit par l’IA » et les sources de l’actualité', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1, { resume: 'Quarkus 3.40 corrige plusieurs défauts.', mentionIa: 'produit par l\'IA' })]),
+      [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME'),
+    })
+    const { wrapper } = await monter('/actualites')
+
+    const element = wrapper.get('[data-actualite]')
+    expect(element.get('[data-champ="resume"]').text()).toBe('Quarkus 3.40 corrige plusieurs défauts.')
+    expect(element.get('[data-champ="mention-ia"]').text()).toBe('produit par l\'IA, à vérifier à la source.')
+    expect(element.get('[data-champ="source"]').text()).toContain('Blog Java')
+    expect(element.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
+    const html = element.html()
+    expect(html.indexOf('Extrait 1')).toBeLessThan(html.indexOf('Quarkus 3.40 corrige'))
+  })
+
+  test('IAG-06-S2 : sans résumé produit, les faits restent et la page dit que le résumé n’est pas disponible', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]), [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME') })
+    const { wrapper } = await monter('/actualites')
+
+    const element = wrapper.get('[data-actualite]')
+    expect(element.get('[data-champ="resume-indisponible"]').text()).toBe('Résumé non disponible pour le moment.')
+    expect(element.get('[data-champ="extrait"]').text()).toBe('Extrait 1')
+    expect(element.find('[data-champ="resume"]').exists()).toBe(false)
+  })
+
+  test('IAG-06-S4 : avec les faits seuls, ni résumé ni avis d’attente', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]), [`GET ${PREFERENCES}`]: preferences('FAITS') })
+    const { wrapper } = await monter('/actualites')
+
+    const element = wrapper.get('[data-actualite]')
+    expect(element.find('[data-champ="resume"]').exists()).toBe(false)
+    expect(element.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
+  })
+
+  test('des préférences illisibles laissent les faits seuls, sans avis d’attente', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]), [`GET ${PREFERENCES}`]: erreurApi(500, 'Préférences illisibles.') })
+    const { wrapper } = await monter('/actualites')
+
+    expect(wrapper.get('[data-actualite]').find('[data-champ="resume-indisponible"]').exists()).toBe(false)
+    expect(wrapper.get('[data-actualite] [data-champ="extrait"]').text()).toBe('Extrait 1')
+  })
+
+  test('un élément d’entité suivie n’annonce pas de résumé : le modèle n’en produit pas', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1, { section: 'SORTIES', type: 'SORTIE' })]),
+      [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME'),
+    })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
+
+    expect(wrapper.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
+  })
+})
