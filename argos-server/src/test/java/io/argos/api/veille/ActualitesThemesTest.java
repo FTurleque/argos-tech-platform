@@ -163,6 +163,18 @@ class ActualitesThemesTest {
         assertEquals(List.of("Clap"), titres(ACTUALITES, Map.of("theme", quarante)));
     }
 
+    /** WEB-08 : le thème demandé est normalisé comme à l'écriture (espaces insécables, largeur nulle) et retrouve le thème rangé. */
+    @Test
+    void themeDemandeAvecBlancsInvisiblesDeBordRetrouveLeThemeRange() {
+        UUID sourceSansTheme = jeu.sourcePersonnelle(lina);
+        ranger("lina", source, "Java");
+        jeu.actualite(source, "Clap", "texte", null, JOUR);
+        jeu.actualite(sourceSansTheme, "Sans thème", "texte", null, JOUR.minusSeconds(1));
+
+        assertEquals(List.of("Clap"), titres(ACTUALITES, Map.of("theme", "\u00A0Java\u200B")));
+        assertEquals(List.of("Clap", "Sans thème"), titres(ACTUALITES, Map.of("theme", "\u200B\u00A0\u200B")));
+    }
+
     /** INV-2 : le total d'un thème est le nombre d'éléments atteignables par ses pages. */
     @Test
     void inv2TotalDUnThemeEgalAuxElementsDeSesPages() {

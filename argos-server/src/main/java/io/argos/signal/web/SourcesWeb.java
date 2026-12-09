@@ -191,6 +191,19 @@ public class SourcesWeb {
     }
 
     /**
+     * Thème demandé en lecture, normalisé comme à l'écriture ({@link #nomDeTheme}) pour retrouver le thème rangé ; nul
+     * (aucun filtre) s'il est absent ou ne contient que des blancs.
+     */
+    public static String themeDemande(String theme) {
+        String nom = theme == null ? "" : sansBlancsDeBord(theme);
+        return nom.isEmpty() ? null : nom;
+    }
+
+    private static String sansBlancsDeBord(String theme) {
+        return BLANCS_DE_BORD.matcher(theme).replaceAll("");
+    }
+
+    /**
      * Nom de thème nettoyé de ses blancs de bord (espaces, espaces insécables, caractères de largeur nulle) ; nul reste nul
      * (retrait du thème). Un nom vide, de plus de {@value #THEME_LONGUEUR_MAX} caractères ou qui contient un caractère de
      * contrôle (retour à la ligne, tabulation, caractère nul) est refusé.
@@ -199,7 +212,7 @@ public class SourcesWeb {
         if (theme == null) {
             return null;
         }
-        String nom = BLANCS_DE_BORD.matcher(theme).replaceAll("");
+        String nom = sansBlancsDeBord(theme);
         if (nom.isEmpty()) {
             throw new DonneeInvalide("DONNEE_INVALIDE", "Le thème ne doit pas être vide.", "theme");
         }
