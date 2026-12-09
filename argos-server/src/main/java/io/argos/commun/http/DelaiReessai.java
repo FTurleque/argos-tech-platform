@@ -11,7 +11,7 @@ import java.util.Optional;
 public final class DelaiReessai {
 
     /** Nom de l'en-tête lu. */
-    public static final String EN_TETE = "Retry-After";
+    private static final String EN_TETE = "Retry-After";
 
     private DelaiReessai() {
     }
@@ -21,7 +21,7 @@ public final class DelaiReessai {
         return entetes.firstValue(EN_TETE).flatMap(DelaiReessai::secondes);
     }
 
-    static Optional<Duration> secondes(String valeur) {
+    private static Optional<Duration> secondes(String valeur) {
         try {
             return Optional.of(Duration.ofSeconds(Math.max(0, Long.parseLong(valeur.strip()))));
         } catch (NumberFormatException illisible) {
