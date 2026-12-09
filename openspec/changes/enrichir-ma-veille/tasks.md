@@ -20,7 +20,7 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 - [x] 3.1 Migration et thème d'une source — couvre WEB-08 — vérification : tests Quarkus, matrices de rôles et d'isolation
 - [x] 3.2 Thème d'une source servi par `GET /api/v1/me/actualites` et ses totaux par thème, paramètre `ordre` de « Ma veille » — couvre PRF-13, PRF-14-S1, -S2 — vérification : tests Quarkus
 - [x] 3.3 Préférence de présentation de « Ma veille » (question Q-10 : valeurs `DATE` par défaut et `PRIORITE`), rangement des sources ; le menu des thèmes d'« Actualités » est livré par `regrouper-navigation-et-actualites` — couvre PRF-13-S1, PRF-14-S3 — vérification : vitest et E2E web puis desktop
-- [ ] 3.4 Mesure de performance — couvre PRF-07 — vérification : campagne consignée
+- [ ] 3.4 Mesure de performance — couvre PRF-07 — vérification : campagne consignée (opération « Ma veille par priorité » ajoutée à `e2e/performance/mesure.mjs` ; reste : jeu d'actualités rangées par thème et lancement, voir la question 7 du rapport)
 - [ ] 3.5 Fiches, arc42 et diagrammes — vérification : `node scripts/verifier-docs.mjs`
 
 ## 4. Résumé en français

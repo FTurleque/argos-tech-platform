@@ -161,6 +161,8 @@ export function operationsRetenues(contexte) {
     rest('GET /api/v1/impacts/{id}', 'impact, provenance et historique', `/api/v1/impacts/${impact}`),
     rest('GET /api/v1/signals/{id}/impacts', 'impacts d’un signal', `/api/v1/signals/${signal}/impacts`),
     rest('GET /api/v1/me/veille', 'Ma veille', '/api/v1/me/veille'),
+    rest('GET /api/v1/me/veille?ordre=PRIORITE', 'Ma veille par priorité : avis impactants du plus grave au moins grave (PRF-14)',
+      '/api/v1/me/veille?ordre=PRIORITE'),
     rest('GET /api/v1/me/veille (petit espace)', 'Ma veille d’un membre d’un petit espace, table d’impacts volumineuse',
       '/api/v1/me/veille', UTILISATEUR_PETIT_ESPACE),
     rest('GET /api/v1/recherche', 'recherche plein texte « performance »', '/api/v1/recherche?q=performance'),
