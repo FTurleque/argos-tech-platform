@@ -23,9 +23,11 @@ S'applique au client Electron qui embarque l'IHM (`argos-ui/dist`) et à sa publ
 - CSP posée par `ui-protocol.js` : seuls le serveur et l'émetteur résolus à l'exécution sont ajoutés, et la même valeur sert aux appels et à la CSP ; `object-src`, `base-uri` et `frame-ancestors` à `'none'`.
 - Navigation et nouvelles fenêtres bloquées ; seule la permission « notifications » est accordée.
 - `shell.openExternal` ne reçoit que :
-  - un lien ouvert par la page (navigation ou nouvelle fenêtre) en `http` ou `https`, sans restriction d'hôte (`isExternalWebUrl`, `src/fenetre.js`) ;
-  - l'adresse d'autorisation OIDC reconstruite depuis l'émetteur configuré (schéma de l'émetteur, `http` admis), PKCE S256, `state` et redirection locale contrôlés (`urlAutorisationSure`, `src/connexion.js`) ;
+  - une adresse `https`, ou `http` dont l'hôte est exactement `localhost`, `127.0.0.1` ou `[::1]` : `adresseExterneAutorisee` (`src/fenetre.js`) est l'unique décideur, appliqué par `ouvrirSiAutorisee` (`src/main.js`), seul appelant de `shell.openExternal` (NOT-10) ;
+  - un lien ouvert par la page (navigation ou nouvelle fenêtre), s'il passe ce filtre ;
+  - l'adresse d'autorisation OIDC reconstruite depuis l'émetteur configuré, PKCE S256, `state` et redirection locale contrôlés (`urlAutorisationSure`, `src/connexion.js`), s'il passe ce filtre : un émetteur `http` hors bouclage n'ouvre pas la page d'autorisation ;
   - l'adresse `https` de la release annoncée (`adresseRelease`, `src/mise-a-jour.js`).
+- Chaque adresse refusée n'ouvre rien, s'écrit au journal du processus principal (schéma et hôte seulement) et s'affiche à l'utilisateur dans une boîte de message (`dialog.showMessageBox`) sans fenêtre parente, donc ni modale ni liée à une fenêtre masquée, une seule à la fois (les refus suivants ne s'écrivent qu'au journal), sans canal IPC.
 - Connexion (ADR-0033) : écoute sur `127.0.0.1`, port éphémère, ouverte 5 minutes au plus, `state` comparé ; jetons jamais dans un journal.
 
 ## Adresses et mise à jour

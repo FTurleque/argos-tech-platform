@@ -145,6 +145,91 @@ class DefenseEnProfondeurTest {
                 .substring(0, 1));
     }
 
+    /**
+     * ACC-19-S1, S3, S4 : sous {@code argos_app}, seuls les administrateurs de l'espace courant lisent ses invitations ;
+     * le destinataire lit la sienne ; un administrateur rétrogradé ne lit plus rien à la requête suivante. Un membre lit
+     * toujours l'invitation qui lui est adressée (sa propre adresse).
+     */
+    @Test
+    void lectureDesInvitationsReserveeAuxAdministrateursEtAuDestinataire() {
+        UUID espace = UUID.fromString(Api.creerEspace("alice", "Atelier lecture des invitations"));
+        Api.ajouterMembre("alice", espace.toString(), "carla", "CONTRIBUTEUR");
+        Api.ajouterMembre("alice", espace.toString(), "gina", "ADMINISTRATEUR");
+        Api.inviter("alice", espace.toString(), "invite-acc19-a@argos.test", "LECTEUR");
+        Api.inviter("alice", espace.toString(), "invite-acc19-b@argos.test", "LECTEUR");
+        Compte alice = compte("alice");
+        UUID gina = Api.compte("gina");
+        String invitations = "SELECT count(*) FROM invitation WHERE espace_id = ?";
+        String pasLeSien = invitations + " AND lower(email) <> ?";
+
+        Contexte contributeur = new Contexte(Api.compte("carla"), null, "carla@argos.test", espace);
+        assertEquals(0L, lire(contributeur, pasLeSien, espace, "carla@argos.test"),
+                "ACC-19-S1 : un contributeur ne lit pas les invitations des autres");
+        assertEquals(4L, lire(new Contexte(alice.id(), null, "alice@argos.test", espace), invitations, espace),
+                "ACC-19-S2 : l'administrateur lit toutes les invitations de l'espace");
+        Contexte destinataire = new Contexte(null, null, "invite-acc19-a@argos.test", null);
+        assertEquals(1L, lire(destinataire, invitations, espace),
+                "ACC-19-S3 : le destinataire, non membre, lit la sienne seule");
+
+        Contexte administrateur = new Contexte(gina, null, "gina@argos.test", espace);
+        assertEquals(4L, lire(administrateur, invitations, espace));
+        espaces.changerRole(alice, espace, gina, Role.LECTEUR);
+        assertEquals(0L, lire(administrateur, pasLeSien, espace, "gina@argos.test"),
+                "ACC-19-S4 : le rôle retiré s'applique à la requête suivante");
+    }
+
+    /** Les politiques techniques (V22) sont propres au rôle {@code argos_technique} : elles ne dépendent pas de la lecture applicative. */
+    @Test
+    void laLecturePourLesTraitementsTechniquesNEstPasCelleDeLApplication() {
+        assertEquals(java.util.List.of("invitation_lecture:{argos_app}", "invitation_technique:{argos_technique}"),
+                baseDeTest.strings("SELECT policyname || ':' || roles::text FROM pg_policies WHERE tablename = 'invitation'"
+                        + " AND cmd IN ('SELECT', 'ALL') ORDER BY policyname"));
+    }
+
+    /**
+     * La fonction de visibilité des comptes garde ses attributs et ses droits d'exécution après sa redéfinition :
+     * définie par son propriétaire, chemin de recherche fixé, exécutable par {@code argos_app} et non par PUBLIC.
+     */
+    @Test
+    void laFonctionDeVisibiliteDesComptesGardeSesDroitsEtSesAttributs() {
+        assertEquals(java.util.List.of("true|true|true|false"), baseDeTest.strings(
+                "SELECT has_function_privilege('argos_app', p.oid, 'EXECUTE')"
+                        + " || '|' || p.prosecdef"
+                        + " || '|' || ('search_path=public' = ANY (p.proconfig))"
+                        + " || '|' || EXISTS (SELECT 1 FROM aclexplode(p.proacl) droit WHERE droit.grantee = 0)"
+                        + " FROM pg_proc p WHERE p.proname = 'argos_compte_visible'"));
+    }
+
+    /**
+     * ACC-19-S5 : l'auteur d'une invitation qui a quitté l'espace n'est visible que du destinataire et des administrateurs
+     * de l'espace, non d'un membre non administrateur sans autre lien avec lui.
+     */
+    @Test
+    void auteurDUneInvitationInvisibleDUnMembreNonAdministrateur() {
+        UUID espace = UUID.fromString(Api.creerEspace("alice", "Atelier auteurs d'invitations"));
+        Api.ajouterMembre("alice", espace.toString(), "paul", "ADMINISTRATEUR");
+        Api.ajouterMembre("alice", espace.toString(), "nina", "CONTRIBUTEUR");
+        Api.inviter("paul", espace.toString(), "invite-acc19-c@argos.test", "LECTEUR");
+        UUID paul = Api.compte("paul");
+        UUID nina = Api.compte("nina");
+        baseDeTest.exec("DELETE FROM appartenance WHERE espace_id = ? AND compte_id = ?", espace, paul);
+        assertEquals(0L, baseDeTest.count("SELECT count(*) FROM appartenance moi JOIN appartenance autre"
+                + " ON autre.espace_id = moi.espace_id WHERE moi.compte_id = ? AND autre.compte_id = ?", nina, paul),
+                "précondition : aucun espace commun entre le contributeur et l'auteur");
+        String auteur = "SELECT count(*) FROM compte WHERE id = ?";
+
+        assertEquals(0L, lire(new Contexte(nina, null, "nina@argos.test", espace), auteur, paul),
+                "un contributeur ne voit pas l'auteur d'une invitation de l'espace");
+        assertEquals(1L, lire(new Contexte(null, null, "invite-acc19-c@argos.test", null), auteur, paul),
+                "le destinataire voit l'auteur de l'invitation");
+        assertEquals(1L, lire(new Contexte(compte("alice").id(), null, "alice@argos.test", espace), auteur, paul),
+                "un administrateur de l'espace voit l'auteur de l'invitation");
+    }
+
+    private long lire(Contexte contexte, String sql, Object... parametres) {
+        return base.executer(contexte, connexion -> compter(connexion, sql, parametres));
+    }
+
     /** INV-1 en concurrence : un retrait de rôle attend la fin d'un autre changement dans le même espace. */
     @Test
     void inv1SurEnConcurrence() throws Exception {
@@ -179,10 +264,15 @@ class DefenseEnProfondeurTest {
                 + "' AND role = 'ADMINISTRATEUR'"));
     }
 
-    private static long compter(Connection connexion, String sql) throws SQLException {
-        try (PreparedStatement requete = connexion.prepareStatement(sql); ResultSet resultat = requete.executeQuery()) {
-            resultat.next();
-            return resultat.getLong(1);
+    private static long compter(Connection connexion, String sql, Object... parametres) throws SQLException {
+        try (PreparedStatement requete = connexion.prepareStatement(sql)) {
+            for (int rang = 0; rang < parametres.length; rang++) {
+                requete.setObject(rang + 1, parametres[rang]);
+            }
+            try (ResultSet resultat = requete.executeQuery()) {
+                resultat.next();
+                return resultat.getLong(1);
+            }
         }
     }
 }

@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  optionsFenetre, permissionAccordee, isExternalWebUrl, navigationAutorisee,
+  optionsFenetre, permissionAccordee, adresseExterneAutorisee, decrireAdresse, navigationAutorisee,
   gestionnaireNavigation, gestionnaireOuverture, gestionnairePermissions,
   FENETRE_LARGEUR, FENETRE_HAUTEUR, FENETRE_LARGEUR_MIN, FENETRE_HAUTEUR_MIN, ARGUMENT_API_URL, ARGUMENT_OIDC_URL,
 } = require('../src/fenetre');
@@ -20,11 +20,24 @@ function evenement() {
   return { empeche: false, preventDefault() { this.empeche = true; } };
 }
 
-/** Ouverture externe factice qui retient les URL reçues. */
+/** Ouverture externe factice qui retient les URL ouvertes, et refus factice qui retient les URL refusées. */
 function ouvertures() {
   const urls = [];
-  return { urls, ouvrir: (url) => { urls.push(url); } };
+  const refus = [];
+  return { urls, refus, ouvrir: (url) => { urls.push(url); }, refuser: (url) => { refus.push(url); } };
 }
+
+const ADRESSES_OUVERTES = [
+  'https://exemple.test/avis', 'HTTPS://EXEMPLE.TEST/avis',
+  'http://localhost:8180/', 'http://127.0.0.1:8180/', 'http://[::1]:8180/', 'http://LOCALHOST/',
+  'http://127.1/', 'http://[0:0:0:0:0:0:0:1]/',
+];
+const ADRESSES_REFUSEES = [
+  'http://exemple.test/avis', 'http://nas.exemple.test:8180/realms/argos',
+  'http://localhost.exemple.test/', 'http://127.0.0.1.exemple.test/', 'http://exemple.test/?h=localhost',
+  'http://localhost@exemple.test/', 'http://localhost./', 'http://[::ffff:127.0.0.1]/', 'http://127.0.0.2:8180/', 'http://[::2]:8180/', 'http://0.0.0.0/',
+  'file:///etc/passwd', 'mailto:a@b.fr', 'javascript:alert(1)', 'app://argos/index.html', 'ftp://exemple.test/', 'pas une url', '',
+];
 
 test('la fenêtre isole la page : contexte isolé, sans Node, en bac à sable, avec le preload et les adresses', () => {
   const { webPreferences } = optionsFenetre(CHEMINS);
@@ -68,12 +81,21 @@ test('le gestionnaire de permissions répond par le rappel d’Electron', () => 
   assert.deepEqual(reponses, [true, false]);
 });
 
-test('isExternalWebUrl ne reconnaît que les URL http(s) bien formées', () => {
-  assert.equal(isExternalWebUrl('https://argos.exemple.fr/aide'), true);
-  assert.equal(isExternalWebUrl('http://localhost:8080'), true);
-  for (const url of ['file:///etc/passwd', 'app://argos/index.html', 'javascript:alert(1)', 'mailto:a@b.fr', 'pas une url', '']) {
-    assert.equal(isExternalWebUrl(url), false, url);
-  }
+test('NOT-10-S1, S3 : seules les adresses https et http de bouclage sont ouvertes dans le navigateur du système', () => {
+  for (const url of ADRESSES_OUVERTES) assert.equal(adresseExterneAutorisee(url), true, url);
+});
+
+test('NOT-10-S2, S4, S5 : toute autre adresse est refusée, y compris un hôte qui imite le bouclage', () => {
+  for (const url of ADRESSES_REFUSEES) assert.equal(adresseExterneAutorisee(url), false, url);
+  assert.equal(adresseExterneAutorisee(undefined), false);
+});
+
+test('la description d’une adresse refusée ne reprend ni chemin, ni paramètres, ni identifiants', () => {
+  assert.equal(decrireAdresse('http://jean:secret@exemple.test:8080/avis?jeton=abc#x'), 'schéma http:, hôte exemple.test');
+  assert.equal(decrireAdresse('mailto:a@b.fr'), 'schéma mailto:, hôte vide');
+  assert.equal(decrireAdresse('pas une url'), 'adresse illisible');
+  const hoteDemesure = `${'a'.repeat(300)}.test`;
+  assert.equal(decrireAdresse(`http://${hoteDemesure}/`), `schéma http:, hôte ${hoteDemesure.slice(0, 253)}`);
 });
 
 test('hors mode développement, seule l’origine de l’IHM emballée est une navigation autorisée', () => {
@@ -99,27 +121,46 @@ test('une navigation vers l’IHM n’est ni empêchée ni ouverte à l’extér
   assert.deepEqual(externes.urls, []);
 });
 
-test('une navigation vers un site web est empêchée et ouverte dans le navigateur du système', () => {
+test('une navigation vers un site https est empêchée et ouverte dans le navigateur du système', () => {
   const externes = ouvertures();
   const navigation = evenement();
-  gestionnaireNavigation({ ...CONTEXTE_EMBALLE, ouvrirExterne: externes.ouvrir })(navigation, 'https://exemple.fr/doc');
+  gestionnaireNavigation({ ...CONTEXTE_EMBALLE, ouvrirExterne: externes.ouvrir, refuserExterne: externes.refuser })(
+    navigation, 'https://exemple.fr/doc',
+  );
   assert.equal(navigation.empeche, true);
   assert.deepEqual(externes.urls, ['https://exemple.fr/doc']);
+  assert.deepEqual(externes.refus, []);
 });
 
-test('une navigation vers un schéma non web est empêchée sans rien ouvrir', () => {
+test('NOT-10-S2, S5 : une navigation vers une adresse refusée est empêchée, signalée et n’ouvre rien', () => {
+  for (const url of ['http://exemple.test/avis', 'http://localhost.exemple.test/', 'file:///etc/passwd', 'mailto:a@b.fr']) {
+    const externes = ouvertures();
+    const navigation = evenement();
+    gestionnaireNavigation({ ...CONTEXTE_EMBALLE, ouvrirExterne: externes.ouvrir, refuserExterne: externes.refuser })(navigation, url);
+    assert.equal(navigation.empeche, true, url);
+    assert.deepEqual(externes.urls, [], url);
+    assert.deepEqual(externes.refus, [url], url);
+  }
+});
+
+test('NOT-10-S3 : une navigation vers une adresse de bouclage est ouverte à l’extérieur', () => {
   const externes = ouvertures();
   const navigation = evenement();
-  gestionnaireNavigation({ ...CONTEXTE_EMBALLE, ouvrirExterne: externes.ouvrir })(navigation, 'file:///etc/passwd');
+  gestionnaireNavigation({ ...CONTEXTE_EMBALLE, ouvrirExterne: externes.ouvrir, refuserExterne: externes.refuser })(
+    navigation, 'http://127.0.0.1:8180/',
+  );
   assert.equal(navigation.empeche, true);
-  assert.deepEqual(externes.urls, []);
+  assert.deepEqual(externes.urls, ['http://127.0.0.1:8180/']);
 });
 
-test('toute ouverture de fenêtre est refusée ; un lien web part dans le navigateur du système', () => {
+test('toute ouverture de fenêtre est refusée ; seul un lien autorisé part dans le navigateur du système', () => {
   const externes = ouvertures();
-  const ouvrir = gestionnaireOuverture(externes.ouvrir);
+  const ouvrir = gestionnaireOuverture(externes.ouvrir, externes.refuser);
   assert.deepEqual(ouvrir({ url: 'https://exemple.fr' }), { action: 'deny' });
+  assert.deepEqual(ouvrir({ url: 'http://localhost:8180/' }), { action: 'deny' });
+  assert.deepEqual(ouvrir({ url: 'http://exemple.test/avis' }), { action: 'deny' });
   assert.deepEqual(ouvrir({ url: 'file:///etc/passwd' }), { action: 'deny' });
   assert.deepEqual(ouvrir({ url: 'app://argos/autre.html' }), { action: 'deny' });
-  assert.deepEqual(externes.urls, ['https://exemple.fr']);
+  assert.deepEqual(externes.urls, ['https://exemple.fr', 'http://localhost:8180/']);
+  assert.deepEqual(externes.refus, ['http://exemple.test/avis', 'file:///etc/passwd', 'app://argos/autre.html']);
 });

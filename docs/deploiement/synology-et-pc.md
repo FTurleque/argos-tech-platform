@@ -9,7 +9,7 @@ Argos exige un fournisseur d'identité OIDC, Keycloak ([ADR-0027](../architectur
 | `postgres` | toujours | base de données PostgreSQL 18, données dans le volume `argos-pgdata` (bases `argos` et `keycloak`) | 512 Mio |
 | `argos` | toujours | IHM web + API Quarkus, sur le port 8080 | 1 Gio |
 | `keycloak` | avec le profil `idp-local` | fournisseur d'identité, sur le port 8180 | 768 Mio |
-| `ollama` | avec le profil `ia` | modèle d'IA local, facultatif ([ADR-0029](../architecture/adr/0029-passerelle-ia-ollama-local.md)) | 2,5 Gio |
+| `ollama` | avec le profil `ia` | modèle d'IA local, facultatif ([ADR-0029](../architecture/adr/0029-passerelle-ia-ollama-local.md)), sur le réseau interne `ia`, sans accès à l'extérieur (EXP-29) | 2,5 Gio |
 
 Chaque service de la pile durable déclare un contrôle de santé et borne ses journaux ([Santé et journaux des conteneurs](#santé-et-journaux-des-conteneurs)) ; l'outil `age`, conteneur éphémère du profil `outils` lancé par les scripts de sauvegarde et de restauration, borne ses journaux et n'a pas de contrôle de santé ; les plafonds tiennent dans la mémoire du NAS ([Dimensionnement du NAS](#dimensionnement-du-nas)).
 
@@ -411,6 +411,8 @@ Le client desktop (ADR-0022) emballe l'IHM et se connecte à un serveur Argos. I
 
 Sans aucune de ces sources, le client vise `http://localhost:8080` et `http://localhost:8180/realms/argos`, les valeurs par défaut de Keycloak fourni sur le même poste ; c'est le cas d'un installeur publié installé tel quel. Une valeur qui n'est pas une URL `http` ou `https` est ignorée et signalée dans le journal du client, qui consigne au démarrage l'adresse retenue et sa source. Sur le poste, `ARGOS_OIDC_URL` désigne l'émetteur public, que le client joint depuis le poste : ce n'est pas l'adresse interne que le serveur reçoit sous le même nom.
 
+Le client n'ouvre dans le navigateur du système qu'une adresse `https`, ou `http` d'hôte exactement `localhost`, `127.0.0.1` ou `[::1]` (NOT-10) : un émetteur OIDC en `http` sur une autre adresse (un Keycloak du réseau local en clair, par exemple) ne permet pas la connexion du client, qui affiche un message de refus. Publier l'émetteur en `https` ([HTTPS derrière le reverse proxy](#https-derrière-le-reverse-proxy)).
+
 Les adresses d'un emballage sont recopiées dans `reglages-poste.json` (dossier des données de l'application) au premier démarrage : un poste emballé pour un serveur garde ce serveur après l'installation d'une version publiée, emballée sans adresse. La même adresse sert aux appels de l'IHM et à la politique de sécurité du contenu du client, qui n'autorise que ce serveur et cet émetteur. L'émetteur doit être exactement celui du serveur : l'IHM lit l'émetteur dans la réponse publique du serveur, et le client n'ouvre dans le navigateur du système que l'adresse d'autorisation de son émetteur. Un écart bloque la connexion.
 
 Pour un serveur sur une autre adresse que `http://localhost:8080`, par exemple le NAS publié en `https://argos.votre-domaine` (mêmes valeurs que dans [Se connecter depuis un autre poste](#se-connecter-depuis-un-autre-poste)), deux façons de faire :
@@ -533,7 +535,17 @@ Expressions cron Quartz au fuseau `ARGOS_ALERTES_FUSEAU` ; la valeur `off` désa
 
 ### Passerelle IA (profil `ia`)
 
-Facultative et désactivée par défaut : sans elle, Argos fonctionne en mode déterministe. `docker compose --profile ia up -d` (ou `COMPOSE_PROFILES=idp-local,ia`) démarre `ollama`, puis `docker compose exec ollama ollama pull qwen2.5:1.5b` télécharge le modèle une fois.
+Facultative et désactivée par défaut : sans elle, Argos fonctionne en mode déterministe. `docker compose --profile ia up -d` (ou `COMPOSE_PROFILES=idp-local,ia`) démarre `ollama`, relié au seul réseau `ia`, interne : ce réseau n'a pas de passerelle vers l'extérieur, le conteneur ne joint donc aucune adresse hors du projet, et Argos, relié à ce réseau et au réseau par défaut, garde son accès aux sources (EXP-29).
+
+Le modèle se télécharge, une première fois puis à chaque mise à jour, par le service ponctuel `ollama-telechargement` (profil `outils`, même image et même volume `argos-ollama`, réseau par défaut), conteneur `ollama` arrêté pour une seule écriture à la fois dans le volume :
+
+```bash
+docker compose --profile ia stop ollama
+docker compose --profile outils run --rm ollama-telechargement
+docker compose --profile ia up -d
+```
+
+Le service télécharge le modèle `ARGOS_IA_MODELE` (`qwen2.5:1.5b` par défaut), puis s'arrête ; une coupure se rattrape en relançant la commande. Le volume garde le modèle : recréer le conteneur `ollama` n'impose aucun nouveau téléchargement. Contrôler l'isolement : `docker network inspect argos_ia` indique `"Internal": true` et ne relie que `ollama` et `argos` ; une requête sortante depuis `ollama` (`docker compose exec ollama ollama pull qwen2.5:0.5b`) échoue. Sur le Synology, Container Manager doit respecter `internal: true` : contrôle à la recette R-8.
 
 | Variable | Défaut | Rôle |
 |---|---|---|
@@ -581,6 +593,7 @@ Tous les conteneurs, l'outil `age` compris, sont durcis (EXP-12, EXP-16) : syst�
 | `postgres` | `postgres` (999) | volume `argos-pgdata`, `/tmp` et `/var/run/postgresql` (en mémoire) |
 | `keycloak` | `keycloak` (1000), image optimisée | `/tmp` et `/opt/keycloak/data` (en mémoire) ; données dans la base `keycloak` |
 | `ollama` | `root`, sans capacité | volume `argos-ollama`, `/tmp` (en mémoire) |
+| `ollama-telechargement` (profil `outils`) | `root`, sans capacité | volume `argos-ollama`, `/tmp` (en mémoire) : conteneur éphémère lancé par `docker compose run --rm`, seul à joindre l'extérieur pour télécharger le modèle (EXP-29) |
 | `age` (profil `outils`) | `nobody` (65534), ou l'utilisateur qui détient la clé lors d'une restauration | aucun : conteneur éphémère, sans réseau (`network_mode: none`), lancé par `docker compose run --rm` |
 
 Les emplacements en mémoire sont vidés à chaque redémarrage. Le `/tmp` d'`argos` est compté dans son plafond mémoire : il est borné à 128 Mio, et une écriture au-delà échoue (`No space left on device`) sans arrêter le conteneur. Les archives OSV de l'amorçage (`<écosystème>/all.zip`, 1 Gio au plus chacune, jusqu'à trois ensemble au plus fort) sont écrites sur disque dans le volume `argos-sync`, puis supprimées à la fin de la lecture ; mesuré au plus fort d'un amorçage complet (Maven, npm et PyPI, 267 603 avis, 2026-12-01) : 259 Mio sur le volume, 571 Mio de mémoire pour le conteneur et 1 Mio de `/tmp`, la base grossissant d'environ 1,9 Go. Prévoir 1 Gio libre sur le volume Docker pour les archives d'aujourd'hui et 3 Gio au pire (trois archives de 1 Gio, plafond `argos.sources.osv.archive-taille-max-octets`), plus de la place pour la base. Une archive laissée par un arrêt brutal est supprimée au début de la synchronisation OSV suivante. Un volume `argos-pgdata` créé par l'image `postgres` lui appartient déjà. Si ses fichiers appartiennent à un autre utilisateur (copie manuelle), `postgres` s'arrête sur `Permission denied` ; rendez-les à l'utilisateur 999 avant de redémarrer :

@@ -129,15 +129,94 @@ test('le gestionnaire de permissions n’accorde que les notifications', async (
   }
 });
 
-test('toute ouverture de fenêtre est refusée ; un lien web part dans le navigateur du système', async () => {
+const MESSAGE_LIEN_REFUSE = 'Lien non ouvert : seules les adresses https sont autorisées.';
+
+/** Laisse la boîte de message affichée se refermer (sa promesse résolue et son indicateur remis à zéro). */
+function boiteFermee() {
+  return new Promise((resoudre) => setImmediate(resoudre));
+}
+
+/** Journal des erreurs du processus principal pendant le test. */
+function espionnerJournal(contexte) {
+  return contexte.mock.method(console, 'error', () => {});
+}
+
+test('toute ouverture de fenêtre est refusée ; un lien https part dans le navigateur du système sans message', async (contexte) => {
+  espionnerJournal(contexte);
   const journal = await chargerMain();
   const { gestionnaireOuverture } = journal.fenetres[0].webContents;
   assert.deepEqual(gestionnaireOuverture({ url: 'https://exemple.fr/doc' }), { action: 'deny' });
-  assert.deepEqual(gestionnaireOuverture({ url: 'file:///etc/passwd' }), { action: 'deny' });
-  assert.deepEqual(journal.ouverturesExternes, ['https://exemple.fr/doc']);
+  assert.deepEqual(gestionnaireOuverture({ url: 'http://localhost:8180/' }), { action: 'deny' });
+  assert.deepEqual(journal.ouverturesExternes, ['https://exemple.fr/doc', 'http://localhost:8180/']);
+  assert.deepEqual(journal.messages, []);
 });
 
-test('une navigation hors de l’origine de l’IHM est empêchée', async () => {
+test('NOT-10-S2, S5, S7 : un lien refusé n’ouvre rien, affiche un message explicite et s’écrit au journal sans la requête', async (contexte) => {
+  const erreurs = espionnerJournal(contexte);
+  const journal = await chargerMain();
+  const [fenetre] = journal.fenetres;
+  const refuses = ['http://exemple.test/avis?jeton=secret', 'file:///etc/passwd', 'javascript:alert(1)'];
+  for (const url of refuses) {
+    assert.deepEqual(fenetre.webContents.gestionnaireOuverture({ url }), { action: 'deny' }, url);
+    await boiteFermee();
+  }
+  assert.equal(naviguer(fenetre, 'http://exemple.test/doc'), true);
+  await boiteFermee();
+  assert.deepEqual(journal.ouverturesExternes, []);
+  assert.equal(journal.messages.length, refuses.length + 1, 'une boîte par refus quand chacune est fermée');
+  for (const { options } of journal.messages) {
+    assert.equal(options.message, MESSAGE_LIEN_REFUSE);
+    assert.match(options.detail, /localhost, 127\.0\.0\.1 et \[::1\]/);
+    assert.ok(!`${options.message}${options.detail}`.includes('jeton'), options.detail);
+  }
+  const ecrit = erreurs.mock.calls.map((appel) => appel.arguments.join(' ')).join(' | ');
+  assert.match(ecrit, /schéma http:, hôte exemple\.test/);
+  assert.match(ecrit, /schéma file:/);
+  assert.ok(!ecrit.includes('jeton') && !ecrit.includes('secret'), ecrit);
+});
+
+test('NOT-10-S7 : plusieurs refus pendant qu’une boîte est ouverte n’en empilent pas d’autre, tous sont journalisés', async (contexte) => {
+  const erreurs = espionnerJournal(contexte);
+  const journal = await chargerMain();
+  const { gestionnaireOuverture } = journal.fenetres[0].webContents;
+  let fermer = () => {};
+  journal.reponseMessage = () => new Promise((resoudre) => { fermer = () => resoudre({ response: 0 }); });
+  for (const url of ['http://a.exemple.test/', 'http://b.exemple.test/', 'http://c.exemple.test/']) gestionnaireOuverture({ url });
+  assert.equal(journal.messages.length, 1);
+  const refus = erreurs.mock.calls.filter((appel) => String(appel.arguments[0]).startsWith('Adresse non ouverte'));
+  assert.equal(refus.length, 3);
+  fermer();
+  await boiteFermee();
+  gestionnaireOuverture({ url: 'http://d.exemple.test/' });
+  assert.equal(journal.messages.length, 2, 'une nouvelle boîte s’ouvre une fois la précédente fermée');
+});
+
+test('NOT-10-S7 : une boîte de message qui échoue est journalisée et n’empêche pas la suivante', async (contexte) => {
+  const erreurs = espionnerJournal(contexte);
+  const journal = await chargerMain();
+  const { gestionnaireOuverture } = journal.fenetres[0].webContents;
+  journal.reponseMessage = async () => { throw new Error('affichage impossible'); };
+  gestionnaireOuverture({ url: 'http://a.exemple.test/' });
+  await boiteFermee();
+  const ecrit = erreurs.mock.calls.map((appel) => appel.arguments.join(' ')).join(' | ');
+  assert.match(ecrit, /Message de refus non affiché : affichage impossible/);
+  gestionnaireOuverture({ url: 'http://b.exemple.test/' });
+  assert.equal(journal.messages.length, 2);
+});
+
+test('NOT-10 : un navigateur du système qui n’ouvre pas l’adresse est journalisé sans rejet non géré', async (contexte) => {
+  const erreurs = espionnerJournal(contexte);
+  const journal = await chargerMain();
+  journal.echecOuverture = new Error('aucun navigateur');
+  journal.fenetres[0].webContents.gestionnaireOuverture({ url: 'https://exemple.fr/doc' });
+  await boiteFermee();
+  const ecrit = erreurs.mock.calls.map((appel) => appel.arguments.join(' ')).join(' | ');
+  assert.match(ecrit, /Adresse non ouverte : aucun navigateur/);
+  assert.deepEqual(journal.messages, []);
+});
+
+test('une navigation hors de l’origine de l’IHM est empêchée', async (contexte) => {
+  espionnerJournal(contexte);
   const journal = await chargerMain();
   const [fenetre] = journal.fenetres;
   assert.equal(naviguer(fenetre, `${ORIGIN}/projets`), false);
@@ -145,6 +224,7 @@ test('une navigation hors de l’origine de l’IHM est empêchée', async () =>
   assert.equal(naviguer(fenetre, `${DEV_URL}/`), true);
   assert.equal(naviguer(fenetre, 'file:///etc/passwd'), true);
   assert.deepEqual(journal.ouverturesExternes, ['https://exemple.fr', `${DEV_URL}/`]);
+  assert.equal(journal.messages.length, 1);
 });
 
 test('en mode développement, l’IHM vient du serveur de développement et le protocole interne n’est pas servi', async () => {
@@ -280,4 +360,46 @@ test('NOT-08 : la nouvelle version est annoncée par une notification portant l�
   assert.equal(notification.options.icon, ICONE_NOTIFICATION);
   assert.equal(notification.affichee, true);
   assert.equal(typeof notification.ecouteurs.click, 'function');
+});
+
+/** Demande de connexion de l'IHM : écoute locale, puis URL d'autorisation de l'émetteur configuré. */
+async function demanderConnexion(journal, emetteur) {
+  const { webContents } = journal.fenetres[0];
+  const redirection = await journal.gestionnairesIpc.get('argos:login-prepare')({ sender: webContents });
+  const url = new URL(`${emetteur}/protocol/openid-connect/auth`);
+  const parametres = {
+    response_type: 'code', client_id: 'argos-ui', redirect_uri: redirection, scope: 'openid', state: 'etat',
+    code_challenge: 'defi', code_challenge_method: 'S256',
+  };
+  for (const [nom, valeur] of Object.entries(parametres)) url.searchParams.set(nom, valeur);
+  return journal.gestionnairesIpc.get('argos:login-authorize')({ sender: webContents }, url.toString());
+}
+
+test('NOT-10-S6 : un émetteur http hors bouclage n’ouvre pas la page d’autorisation et le refus est signalé', async (contexte) => {
+  espionnerJournal(contexte);
+  const emetteur = 'http://nas.exemple.test:8180/realms/argos';
+  const journal = await chargerMain({ environnement: { ARGOS_OIDC_URL: emetteur } });
+  contexte.after(() => journal.evenementsApplication['before-quit']());
+  const retour = await demanderConnexion(journal, emetteur);
+  assert.equal(retour, null);
+  assert.deepEqual(journal.ouverturesExternes, []);
+  assert.equal(journal.messages.length, 1);
+  const { message, detail } = journal.messages[0].options;
+  assert.match(message, /adresse de l’émetteur d’identité/);
+  assert.ok(detail.includes('nas.exemple.test'), detail);
+  assert.ok(!`${message}${detail}`.includes('/realms'), detail);
+});
+
+test('NOT-10-S6 : un émetteur http de bouclage reste admis pour la connexion', async (contexte) => {
+  espionnerJournal(contexte);
+  const emetteur = 'http://localhost:8180/realms/argos';
+  const journal = await chargerMain({ environnement: { ARGOS_OIDC_URL: emetteur } });
+  contexte.after(() => journal.evenementsApplication['before-quit']());
+  const attente = demanderConnexion(journal, emetteur);
+  await boiteFermee();
+  assert.equal(journal.ouverturesExternes.length, 1);
+  assert.ok(journal.ouverturesExternes[0].startsWith(`${emetteur}/protocol/openid-connect/auth?`));
+  assert.deepEqual(journal.messages, []);
+  journal.evenementsApplication['before-quit']();
+  assert.equal(await attente, null);
 });
