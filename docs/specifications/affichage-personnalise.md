@@ -7,7 +7,7 @@
 | Changements archivés | [`2026-11-19-personnaliser-profils-et-affichage`](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/proposal.md) |
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (AFF-08, AFF-09) |
 | Changement archivé du 2026-12-08 | [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md) (AFF-10) |
-| Changement en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (AFF-06, AFF-07, [PROPOSITION]) |
+| Changement en cours | [`enrichir-ma-veille`](/openspec/changes/enrichir-ma-veille/proposal.md) (AFF-06 et AFF-07, [PROPOSITION] ; livré : AFF-06-S1, tâche 2.2 ; en attente : AFF-07, tâches 5.1 et 5.2) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `workspace`, `catalog`, `API & Security`, IHM `argos-ui` (couches contenu et mise en page) |
 
@@ -74,6 +74,7 @@ Utilisateur authentifié ; mise en page publiée au catalogue.
 | Accessibilité vérifiée avant publication | AFF-05 | ADR-0023 | [EXIGENCE] — partiellement implémentée : audit des quatre mises en page du 2026-11-17 ([rapport](../architecture/quality/audit-accessibilite-mises-en-page.md)) ; un couple de couleurs sous le seuil fait échouer les tests de l'IHM ; la publication au catalogue du serveur n'est pas bloquée par ce contrôle ([DÉCISION] du porteur du projet du 2026-11-19 : aucun contrôle côté serveur, voir « Qualités mesurables ») |
 | Trois éléments de veille par ligne au plus, une colonne sur un écran étroit | AFF-08 | porteur, 2026-12-05 ; AFF-05 | [EXIGENCE] — [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) ; implémentée |
 | Extrait de la source replié sur quatre lignes, avec « Lire la suite » | AFF-09 | porteur, 2026-12-05 ; AFF-02 ; AFF-05 | [EXIGENCE] — [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) ; implémentée |
+| Décor propre à la nature : une actualité porte l'intertitre de sa nature, jamais le décor d'un avis de sécurité | AFF-06 | porteur, 2026-12-03 et 2026-12-08 (Q-11) ; ADR-0023 | [EXISTANT] — AFF-06-S1 : `argos-ui/src/views/ActualitesView.vue`, `argos-ui/src/contenu/actualite-affichee.ts`, `argos-ui/tests/vues/actualites.spec.ts` ; « Actualités » est une liste de cartes hors des quatre mises en page de « Ma veille » |
 | Navigation regroupée : sous-menus « Actualités » et « Suivre », icône de paramètres, même barre dans les quatre mises en page | AFF-10 | porteur, 2026-12-07, sur maquette ; AFF-02 ; AFF-05 ; ADR-0023 | [EXISTANT] — `argos-ui/src/App.vue`, `argos-ui/src/contenu/navigation.ts`, `argos-ui/src/contenu/SousMenu.vue`, tests de la section « Navigation regroupée » ci-dessus ; l'exigence est [EXIGENCE] ([`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md), archivé le 2026-12-08) |
 
 ## Droits d'accès et restrictions
@@ -142,6 +143,7 @@ Aucun écart avec ADR-0022, ADR-0023 et le dossier v2.4 §A.3.
 | AFF-03 | AFF-03-S1 | DC-1, DF-AFF-1 | 2.5, 5.2 | `api/preference/PreferencesResourceTest` ; E2E web `e2e/tests/affichage.spec.ts` ; E2E web puis desktop `e2e/desktop/affichage.spec.ts` (« fantaisie » choisie sur le web, appliquée par l'application Electron ; « gazette » choisie sur le web, « Ma veille » en gazette sur le desktop) — passent |
 | AFF-04 | AFF-04-S1, AFF-04-S2 | DF-AFF-1 | 2.2 | `api/preference/PreferencesResourceTest`, `api/preference/PreferencesResourceUnitaireTest`, `argos-ui/tests/resolution.test.mjs` — passent |
 | AFF-05 | AFF-05-S1 | — | 1.4, 2.6 | [rapport d'audit](../architecture/quality/audit-accessibilite-mises-en-page.md) ; `argos-ui/tests/contrastes.test.mjs`, `e2e/accessibilite/mises-en-page.spec.ts` passent |
+| AFF-06 | AFF-06-S1 | `enrichir-ma-veille` « Composants » | 2.2 | `argos-ui/tests/vues/actualites.spec.ts` (intertitre de la nature, aucun « Avis de recherche », « Signalement » ni « Alerte ») |
 | AFF-08 | AFF-08-S1, -S2 | `revoir-navigation-et-veille`, D1 | 1.1 | banc `e2e/accessibilite/mises-en-page.spec.ts` (768 à 2560 px, 320 et 375 px) — passe (2026-12-05) |
 | AFF-09 | AFF-09-S1, -S2 | `revoir-navigation-et-veille`, D2 | 1.2 | `argos-ui/tests/vues/a-savoir.spec.ts` ; banc `e2e/accessibilite/mises-en-page.spec.ts` — passent (2026-12-05) |
 | AFF-10 | AFF-10-S1 à -S5 | [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/design.md) D1, D2, DC-1 | 1.1 à 1.3 | `argos-ui/tests/navigation-entrees.test.mjs`, `argos-ui/tests/vues/sous-menu.spec.ts`, `argos-ui/tests/vues/navigation.spec.ts` ; banc `e2e/accessibilite/barre.spec.ts` ; E2E `e2e/tests/veille.spec.ts` et `e2e/tests/actualites.spec.ts` — écrits, exécution à lire dans la CI de la pull request |

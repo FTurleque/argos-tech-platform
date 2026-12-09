@@ -83,6 +83,7 @@ body { margin: 0; }
 input, select, textarea { max-width: 100%; }
 
 .muted { color: var(--muted); font-size: 0.9rem; }
+.actualite-nature { margin: 0 0 0.15rem; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 /* Message d'état (rôle status implicite) affiché comme un paragraphe. */
 output { display: block; margin: 1em 0; }
 code { background: #eef1f5; padding: 0.05rem 0.3rem; border-radius: 4px; font-size: 0.85em; }
