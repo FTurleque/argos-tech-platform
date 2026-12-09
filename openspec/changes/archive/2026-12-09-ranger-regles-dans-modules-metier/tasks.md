@@ -49,10 +49,6 @@ Constats : /docs/audit/2026-12-05/findings.md.
 - 3.2 : `fiabiliser-ma-veille` est archivé (PR #191) ; la branche part d'`origin/main` du 2026-12-07.
 - 4.2 (2026-12-07) : `mvn -B -f argos-server/pom.xml clean verify` : BUILD SUCCESS, PMD sans violation, seuils JaCoCo tenus. `archgate check` sans erreur. `node scripts/verifier-docs.mjs` et `node scripts/verifier-nommage.mjs` sans erreur.
 
-## Motif du maintien
-
-Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées ci-dessus (règles RM-1 et RM-2 de `architecture/ModuleBoundariesTest`, `SignalEnAttente` dans `io.argos.signal`).
-
 ## Workflow follow-up
 
 - Mettre à jour le statut d'AUD-ARC-27 et d'AUD-ARC-29 dans le prochain état d'audit.
