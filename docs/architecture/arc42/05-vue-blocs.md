@@ -141,6 +141,7 @@ flowchart TB
 | audit | journaux de l'IA, des appels MCP et des refus d'accès, dans trois tables : appels du modèle d'IA (`ia_appel`, `JournalAppelsIa`, écrit par `ai-gateway`), appels MCP (`mcp_appel`, `JournalAppelsMcp`, écrit par `mcp`) et refus d'accès (`refus_acces`, `JournalRefus`, écrit par `api` et `mcp`) ; purge selon les règles de conservation (`ConservationJournaux`) | dépendre d'un autre module (table §5.6) ; recopier la donnée d'une ressource refusée |
 | source-ingestion | collecte, idempotence, normalisation ; synchronisation lancée par l'exploitant poursuivie en tâche de fond (`LancementSynchronisation`, ADR-0039) ; lecture OSV par archive d'écosystème au-delà d'un seuil, archives écrites sur disque dans `argos.sources.osv.repertoire-archives` (volume `argos-sync`) | connaître la présentation UI ; appeler une source dans une transaction |
 | catalog | technologies, standards, domaines métier ; catalogue des sujets suivables chargé et validé au démarrage, avec leurs indicateurs (`catalog.sujet` : `CatalogueSujets`, `ValidateurSujets`, `StatistiquesSujets`, [§5.4.4](#544-sujets-suivables-adr-0044--proposé), [PROPOSITION] changement `suivre-des-sujets`) | dépendre d’un fournisseur externe ; lire les abonnements ou les préférences d'un compte |
+| entites | entités culturelles suivies par un identifiant `<source>:<identifiant>` : copie locale minimale et résolution auprès des sources branchées (`RegistreEntites`, port `ResolutionEntites`), options d'un suivi (`OptionsSuivi`), lecture des événements et articles rattachés (`EvenementsEntites`) ; tables `entite*` (V39, [PROPOSITION] changement `suivre-des-entites-cinema`, ADR-0045 `Proposé`) | lire les abonnements ; nommer un compte ; dépendre de `workspace` |
 | inventory | projets, dépôts (un ou plusieurs par projet, inventaire = union des dépôts), SBOM, PURL ; import quotidien planifié des inventaires depuis les forges, sérialisé avec l'import manuel par projet (`ImportPlanifie`, changement `automatiser-chaine-veille`) ; création de projet, rattachement et détachement de dépôt, imports manuels demandés par `api` après son contrôle de rôle, par les mêmes traitements (`ProjectDirectory`, `InventoryService`, INV-12, INV-13) | calculer seul l’impact sécurité ; dépendre d'`impact-engine` (la recorrélation passe par l'événement `InventoryReplaced`) ; exposer un point d'entrée entrant (webhook) |
 | release-radar | calendrier public endoflife.date (copie locale, fraîcheur), échéances par technologie du référentiel (`io.argos.releaseradar`, fiche [`radar-standards`](../../specifications/radar-standards.md)) ; échéances des produits désignés par les fiches de sujets, sans référentiel d'espace (`CalendrierSorties.echeancesProduits`, [PROPOSITION] `suivre-des-sujets`, PRF-15) | décider d’un statut du référentiel ; utiliser la correspondance produit d’un autre espace ; lire une fiche de sujet |
 | impact-engine | corrélation déterministe, différée pour les signaux enregistrés ou modifiés par une file persistante (`TraitementCorrelations`, tâche `impact-correlation`, COR-14) ; état de traitement des impacts (`ouvert`, `confirmé`, `écarté`, `résolu`), transitions et historique, résolution système d'un impact devenu sans objet (`TraitementImpacts`, volet C de `automatiser-chaine-veille`) ; dette de version et projets touchés par une échéance ou un changement de standard (`RadarProjets`), dont la synchronisation quotidienne des produits des fiches de sujets ; suggestions de l'IA sur les versions recommandées arrivées en fin de support, demandées à `ai-gateway` et enregistrées en attente par `catalog` (`SuggestionsRadar`, RAD-08, §6.9) ; action de mise à jour d'un avis pour les paquets qu'utilisent les projets visibles (`ActionMiseAJour`, PRF-11), lue par `api` | modifier le référentiel des standards ; déléguer la décision au LLM ; contrôler le rôle d'un appelant (rôle résolu par `api`, garanti par la RLS) |
@@ -165,6 +166,7 @@ tables et ne lit que ses tables ou une vue publiée ; les préférences d'un uti
 |---|---|
 | workspace | `compte`, `espace`, `appartenance`, `invitation`, `subscription`, `subscription_opt_out`, `suivi_profil`, `suivi_rappels`, `workspace_preference_utilisateur`, `workspace_vue`, vues `compte_nom_public`, `appartenance_public`, `compte_courriel_public`, `espace_nom_public` |
 | catalog | `domaine_metier`, `expert_domaine`, `regle_dictionnaire`, `standard_technologie`, `standard_suggestion`, `standard_historique`, `sujet_statistique` |
+| entites | `entite`, `entite_evenement`, `entite_evenement_historique`, `entite_article`, `entite_signalement` |
 | inventory | `project`, `project_repository`, `inventory`, `repository_inventory`, `component`, `component_occurrence`, `inventory_import_failure`, vues `projet_public`, `composant_public` |
 | signal | `signal`, `signal_alias`, `signal_package`, `signal_version`, `actualite`, `actualite_source`, `source_web`, `source_profil`, `opportunite`, vues `signal_public`, `signal_paquet_public`, `signal_version_public`, `actualite_public` |
 | vulnintel | `enrichment`, `enrichissement_attente` |
@@ -302,7 +304,7 @@ Le socle `argos-server/` matérialise chaque composant de §5.2 par un paquet Ja
 
 | Module | Peut dépendre de |
 |---|---|
-| `api` | `workspace`, `catalog`, `inventory`, `signal`, `vulnintel`, `releaseradar`, `regintel`, `impact`, `alerting`, `projectintel`, `audit` |
+| `api` | `workspace`, `catalog`, `inventory`, `signal`, `vulnintel`, `releaseradar`, `regintel`, `impact`, `alerting`, `projectintel`, `audit`, `entites` |
 | `mcp` | `workspace`, `catalog`, `inventory`, `signal`, `vulnintel`, `releaseradar`, `regintel`, `impact`, `alerting`, `audit` |
 | `alerting` | `impact`, `workspace`, `aigateway`, `regintel` |
 | `impact` | `signal`, `releaseradar`, `inventory`, `aigateway`, `catalog` |
@@ -313,6 +315,7 @@ Le socle `argos-server/` matérialise chaque composant de §5.2 par un paquet Ja
 | `vulnintel` | `signal` |
 | `releaseradar` | `catalog` |
 | `catalog` | `workspace` (`LectureMembres`) |
+| `entites` | `catalog`, `ingestion` (arêtes réservées aux listes d'univers et de médias et au connecteur TMDB, que `entites` n'importe pas encore) |
 | `aigateway` | `audit` |
 | `workspace`, `ingestion`, `scm`, `audit` | aucun module |
 | `observabilite`, `horloge`, `execution`, `conservation`, `commun` (techniques, transverses) | aucun module métier ; tout module peut en dépendre ; `commun` ne dépend d'aucun module |
