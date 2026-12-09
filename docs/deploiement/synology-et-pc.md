@@ -411,7 +411,7 @@ Le client desktop (ADR-0022) emballe l'IHM et se connecte à un serveur Argos. I
 
 Sans aucune de ces sources, le client vise `http://localhost:8080` et `http://localhost:8180/realms/argos`, les valeurs par défaut de Keycloak fourni sur le même poste ; c'est le cas d'un installeur publié installé tel quel. Une valeur qui n'est pas une URL `http` ou `https` est ignorée et signalée dans le journal du client, qui consigne au démarrage l'adresse retenue et sa source. Sur le poste, `ARGOS_OIDC_URL` désigne l'émetteur public, que le client joint depuis le poste : ce n'est pas l'adresse interne que le serveur reçoit sous le même nom.
 
-Le client n'ouvre dans le navigateur du système qu'une adresse `https`, ou `http` d'hôte exactement `localhost`, `127.0.0.1` ou `[::1]` (NOT-10) : un émetteur OIDC en `http` sur une autre adresse (un Keycloak du réseau local en clair, par exemple) ne permet pas la connexion du client, qui affiche un message de refus. Publier l'émetteur en `https` ([HTTPS derrière le reverse proxy](#https-derrière-le-reverse-proxy)).
+Le client n'ouvre dans le navigateur du système qu'une adresse `https`, ou `http` sans identifiants d'hôte exactement `localhost`, `127.0.0.1` ou `[::1]` (NOT-10) : un émetteur OIDC en `http` sur une autre adresse (un Keycloak du réseau local en clair, par exemple) ne permet pas la connexion du client, qui affiche un message de refus. Publier l'émetteur en `https` ([HTTPS derrière le reverse proxy](#https-derrière-le-reverse-proxy)).
 
 Les adresses d'un emballage sont recopiées dans `reglages-poste.json` (dossier des données de l'application) au premier démarrage : un poste emballé pour un serveur garde ce serveur après l'installation d'une version publiée, emballée sans adresse. La même adresse sert aux appels de l'IHM et à la politique de sécurité du contenu du client, qui n'autorise que ce serveur et cet émetteur. L'émetteur doit être exactement celui du serveur : l'IHM lit l'émetteur dans la réponse publique du serveur, et le client n'ouvre dans le navigateur du système que l'adresse d'autorisation de son émetteur. Un écart bloque la connexion.
 
@@ -570,7 +570,7 @@ L'accès à l'API se demande sur francetravail.io, avec le compte du porteur du 
 
 Facultative et désactivée par défaut : sans elle, Argos fonctionne en mode déterministe. `docker compose --profile ia up -d` (ou `COMPOSE_PROFILES=idp-local,ia`) démarre `ollama`, relié au seul réseau `ia`, interne : ce réseau n'a pas de passerelle vers l'extérieur, le conteneur ne joint donc aucune adresse hors du projet, et Argos, relié à ce réseau et au réseau par défaut, garde son accès aux sources (EXP-29).
 
-Le modèle se télécharge, une première fois puis à chaque mise à jour, par le service ponctuel `ollama-telechargement` (profil `outils`, même image et même volume `argos-ollama`, réseau par défaut), conteneur `ollama` arrêté pour une seule écriture à la fois dans le volume :
+Le modèle se télécharge, une première fois puis à chaque mise à jour, par le service ponctuel `ollama-telechargement` (profil `outils`, même image et même volume `argos-ollama`, seul réseau `telechargement`, avec sortie vers l'extérieur et sans `postgres`, `argos` ni `keycloak`), conteneur `ollama` arrêté pour une seule écriture à la fois dans le volume :
 
 ```bash
 docker compose --profile ia stop ollama

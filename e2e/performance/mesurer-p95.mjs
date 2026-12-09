@@ -30,6 +30,7 @@ import {
   operationsRetenues,
   parametres,
   rapportMarkdown,
+  THEMES_ACTUALITES,
   resumerOperation,
   verdictGlobal,
   verifierHoteLocal,
@@ -235,6 +236,9 @@ export async function preparer(jetons, reglages) {
     '-v', `signaux=${reglages.signaux}`, '-v', `espace_petit=${petitEspace.id}`,
     '-v', `projets_volumineux=${reglages.projetsVolumineux}`, '-v', `impacts_petit=${reglages.impactsPetitEspace}`],
   readFileSync(join(ICI, 'donnees-performance.sql')))
+  psql(['-v', `espace=${espace.id}`, '-v', `sources_web=${reglages.sourcesWeb}`, '-v', `actualites=${reglages.actualites}`,
+    '-v', `themes=${THEMES_ACTUALITES}`],
+    readFileSync(join(ICI, 'donnees-actualites.sql')))
   await Promise.all(Object.entries(ABONNEMENTS).map(([utilisateur, filtres]) => abonner(jetons[utilisateur], filtres)))
   const token = jetons[UTILISATEUR_REFERENCE]
   const projets = await api(token, '/api/v1/projects?size=200')
@@ -350,6 +354,8 @@ function construireRapport(reglages, contexte, resultats, serveurReutilise) {
         + `${reglages.projets * reglages.signaux} impacts actifs (espace d’${UTILISATEUR_REFERENCE}) ; `
         + `${reglages.projetsVolumineux * reglages.signaux} impacts résolus ou écartés (espace volumineux) ; `
         + `${reglages.impactsPetitEspace} impacts actifs (petit espace de ${UTILISATEUR_PETIT_ESPACE}) ; `
+        + `${reglages.actualites} actualités de ${reglages.sourcesWeb} sources web rangées en ${THEMES_ACTUALITES} thèmes `
+        + `(espace d’${UTILISATEUR_REFERENCE}) ; `
         + 'abonnements PERSONAL par paquet et par technologie',
       espaces: contexte.espaces,
       projets: reglages.projets,

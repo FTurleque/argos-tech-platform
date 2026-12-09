@@ -335,7 +335,7 @@ services:
       start_period: 20s
 
   # Téléchargement du modèle d'IA local (EXP-29) : service ponctuel, même image et même volume qu'ollama, relié au seul
-  # réseau par défaut (sortie vers l'extérieur) ; il démarre un serveur Ollama le temps de « ollama pull » puis
+  # réseau « telechargement » (sortie vers l'extérieur, aucun autre service) ; il démarre un serveur Ollama le temps de « ollama pull » puis
   # s'arrête. Lancé par « docker compose --profile outils run --rm ollama-telechargement » avec le conteneur
   # « ollama » arrêté (une seule écriture à la fois dans le volume) ; jamais démarré par « docker compose up ».
   ollama-telechargement:
@@ -359,6 +359,9 @@ services:
       ARGOS_IA_MODELE: ${ARGOS_IA_MODELE:-qwen2.5:1.5b}
     volumes:
       - argos-ollama:/root/.ollama
+    # Seul réseau : un réseau à part, avec sortie vers l'extérieur, sans postgres, argos ni keycloak (EXP-29).
+    networks:
+      - telechargement
     mem_limit: ${ARGOS_OLLAMA_MEM_LIMIT:-2560m}
     logging: *journaux
 
@@ -378,6 +381,8 @@ services:
 networks:
   ia:
     internal: true
+  # Réseau du seul service ollama-telechargement (EXP-29) : non interne, pour joindre le registre des modèles.
+  telechargement:
 
 volumes:
   argos-pgdata:

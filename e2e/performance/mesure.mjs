@@ -9,6 +9,11 @@ export const SEUIL_P95_MS = 500
 /** Hôtes admis : la boucle locale seulement (PERF-02-S3). */
 export const HOTES_LOCAUX = new Set(['localhost', '127.0.0.1', '[::1]', '::1'])
 
+/** Actualités du jeu de référence et thèmes dans lesquels leurs sources se rangent (« Theme 1 » à « Theme 8 »). */
+const ACTUALITES_DU_JEU = 50_000
+export const THEMES_ACTUALITES = 8
+export const THEME_ACTUALITES_MESURE = 'Theme 1'
+
 /** Paramètres par défaut de la campagne (P-9, en attendant Q-PERF-1 et Q-PERF-2), surchargés par l'environnement. */
 export const PARAMETRES_PAR_DEFAUT = Object.freeze({
   projets: 20,
@@ -18,6 +23,9 @@ export const PARAMETRES_PAR_DEFAUT = Object.freeze({
   projetsVolumineux: 500,
   // Petit espace de bob : impacts actifs, moins de 200 (PRF-07-S3).
   impactsPetitEspace: 150,
+  // Actualités de l'espace d'alice, rangées par thème par les sources web qui les portent (PRF-13).
+  sourcesWeb: 20,
+  actualites: ACTUALITES_DU_JEU,
   appelsParOperation: 200,
   concurrence: 4,
   echauffement: 20,
@@ -30,6 +38,8 @@ const VARIABLES_PARAMETRES = Object.freeze({
   signaux: 'ARGOS_PERF_SIGNAUX',
   projetsVolumineux: 'ARGOS_PERF_PROJETS_VOLUMINEUX',
   impactsPetitEspace: 'ARGOS_PERF_IMPACTS_PETIT_ESPACE',
+  sourcesWeb: 'ARGOS_PERF_SOURCES_WEB',
+  actualites: 'ARGOS_PERF_ACTUALITES',
   appelsParOperation: 'ARGOS_PERF_APPELS',
   concurrence: 'ARGOS_PERF_CONCURRENCE',
   echauffement: 'ARGOS_PERF_ECHAUFFEMENT',
@@ -163,6 +173,10 @@ export function operationsRetenues(contexte) {
     rest('GET /api/v1/me/veille', 'Ma veille', '/api/v1/me/veille'),
     rest('GET /api/v1/me/veille?ordre=PRIORITE', 'Ma veille par priorité : avis impactants du plus grave au moins grave (PRF-14)',
       '/api/v1/me/veille?ordre=PRIORITE'),
+    rest('GET /api/v1/me/actualites', 'Actualités, toutes les sources (page 1)', '/api/v1/me/actualites'),
+    rest('GET /api/v1/me/actualites?theme=', 'Actualités d’un thème (page 1)',
+      `/api/v1/me/actualites?theme=${encodeURIComponent(THEME_ACTUALITES_MESURE)}`),
+    rest('GET /api/v1/me/actualites/themes', 'thèmes des actualités et totaux par thème', '/api/v1/me/actualites/themes'),
     rest('GET /api/v1/me/veille (petit espace)', 'Ma veille d’un membre d’un petit espace, table d’impacts volumineuse',
       '/api/v1/me/veille', UTILISATEUR_PETIT_ESPACE),
     rest('GET /api/v1/recherche', 'recherche plein texte « performance »', '/api/v1/recherche?q=performance'),
