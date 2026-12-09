@@ -7,6 +7,9 @@ import type { FaitsElementVeille, MotifVeille } from './veille'
 /** Thème qui restitue les éléments des entités suivies, en trois sections (PRF-16). */
 export const THEME_CINEMA = 'Cinéma et séries'
 
+/** Thème qui restitue les parutions des artistes et labels suivis, avec les articles de la presse musicale (ENT-18). */
+export const THEME_MUSIQUE = 'Musique'
+
 /** Taille de page de la page « Actualités », dans les bornes du serveur (ADR-0040). */
 export const TAILLE_PAGE_ACTUALITES = 20
 
@@ -38,11 +41,11 @@ export interface ActualiteWeb {
   sources: CitationActualite[]
   /** Faits de la source (PRF-11) : l'extrait seulement ; absents d'un serveur antérieur. */
   faits?: FaitsElementVeille | null
-  /** Section du thème « Cinéma et séries » : `ACTUALITES`, `SORTIES` ou `DISPONIBILITES` ; absente sinon. */
+  /** Section d'un thème d'entités : `ACTUALITES`, `SORTIES`, `DISPONIBILITES` ou `PARUTIONS` ; absente sinon. */
   section?: string | null
   /** Entités suivies qui retiennent l'élément ; absents d'une actualité de source web. */
   motifs?: MotifVeille[] | null
-  /** Source de l'information datée à attribuer : `TMDB` (ENT-10) ; `JustWatch` pour une disponibilité. */
+  /** Source de l'information datée à attribuer : `TMDB` (ENT-10) ; `JustWatch` pour une disponibilité ; `MusicBrainz` pour une parution. */
   attribution?: string | null
   /** Média qui rapporte l'information d'un article. */
   rapportePar?: string | null

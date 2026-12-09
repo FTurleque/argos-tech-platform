@@ -366,11 +366,11 @@ class ClientMusicBrainzTest {
         Tranche<Edition> tranche = client().editionsDe(Genre.ARTISTE, ARTISTE, 0);
 
         assertEquals(3, tranche.total());
-        Edition cd = tranche.elements().get(0);
-        assertEquals("CD", cd.format());
-        assertEquals("US", cd.pays());
-        assertEquals(List.of("Disques Factices"), cd.labels());
-        assertEquals("a0000000-0000-4000-8000-000000000001", cd.groupe().mbid());
+        Edition disqueCompact = tranche.elements().get(0);
+        assertEquals("CD", disqueCompact.format());
+        assertEquals("US", disqueCompact.pays());
+        assertEquals(List.of("Disques Factices"), disqueCompact.labels());
+        assertEquals("a0000000-0000-4000-8000-000000000001", disqueCompact.groupe().mbid());
         assertEquals("VINYLE", tranche.elements().get(1).format());
         assertEquals("XW", tranche.elements().get(1).pays());
         assertEquals("CASSETTE", tranche.elements().get(2).format());

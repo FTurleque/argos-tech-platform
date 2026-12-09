@@ -17,6 +17,8 @@ export const TYPES_ENTITE: readonly string[] = [
   'PLATEFORME',
   'UNIVERS',
   'MEDIA',
+  'ARTISTE',
+  'LABEL',
 ]
 
 const LIBELLES_TYPE: Readonly<Record<string, string>> = {
@@ -28,12 +30,24 @@ const LIBELLES_TYPE: Readonly<Record<string, string>> = {
   PLATEFORME: 'Plateforme',
   UNIVERS: 'Univers',
   MEDIA: 'Média',
+  ARTISTE: 'Artiste',
+  LABEL: 'Label',
 }
 
 const LIBELLES_EVENEMENT: Readonly<Record<string, string>> = {
   ACTUALITES: 'Actualités',
   BANDES_ANNONCES: 'Bandes-annonces',
   SORTIES: 'Sorties',
+  PARUTIONS: 'Nouvelles parutions',
+  REEDITIONS: 'Rééditions',
+  PARTICIPATIONS: 'Participations et crédits',
+}
+
+const LIBELLES_FORMAT: Readonly<Record<string, string>> = {
+  VINYLE: 'Vinyle',
+  CD: 'CD',
+  CASSETTE: 'Cassette',
+  NUMERIQUE: 'Numérique',
 }
 
 const LIBELLES_FONCTION: Readonly<Record<string, string>> = {
@@ -44,12 +58,21 @@ const LIBELLES_FONCTION: Readonly<Record<string, string>> = {
   DOUBLAGE: 'Doublage',
 }
 
-/** Icône du jeu embarqué de l'IHM : une seule, décorative ; le type est écrit en toutes lettres à côté. */
+/** Icônes du jeu embarqué de l'IHM, décoratives ; le type est écrit en toutes lettres à côté. */
 const ICONE_ENTITE = 'film'
+const ICONE_MUSIQUE = 'musique'
+const TYPES_MUSICAUX: readonly string[] = ['ARTISTE', 'LABEL']
 
 /** Mention imposée par TMDB et JustWatch, en texte et sans logo (ENT-10, question D-Q25 de `suivre-des-entites-cinema`). */
 export const MENTION_TMDB_JUSTWATCH =
   'Ce produit utilise l’API de TMDB mais n’est ni approuvé ni certifié par TMDB. Les disponibilités sont fournies par JustWatch.'
+
+/** Mention de MusicBrainz, en texte et sans logo : ses données de base sont sous licence CC0 (ENT-12, question F-Q53). */
+export const MENTION_MUSICBRAINZ =
+  'Les artistes, labels et parutions viennent de MusicBrainz, dont les données de base sont sous licence CC0.'
+
+/** Mentions de source de la page « Découvrir » : celle de chaque source des entités proposées, en un seul paragraphe. */
+export const MENTIONS_SOURCE = `${MENTION_TMDB_JUSTWATCH} ${MENTION_MUSICBRAINZ}`
 
 /** Territoires proposés dans les options, après celui par défaut (liste provisoire, question E-Q38). */
 const CODES_TERRITOIRES: readonly string[] = ['BE', 'CH', 'CA', 'LU', 'US', 'GB', 'DE', 'ES', 'IT']
@@ -71,6 +94,10 @@ export function libelleFonction(fonction: string): string {
   return libelleDe(LIBELLES_FONCTION, fonction)
 }
 
+export function libelleFormat(format: string): string {
+  return libelleDe(LIBELLES_FORMAT, format)
+}
+
 /** Phrase du nombre de comptes : le serveur ne le restitue que pour un univers ou un média, à partir de 5 (ENT-11). */
 function phraseSuiveurs(comptes: number | undefined): string | null {
   return comptes === undefined ? null : `${comptes.toLocaleString('fr-FR')} personnes suivent`
@@ -83,29 +110,39 @@ export function vignetteEntite(entite: EntiteVue): VignetteEntite {
     identifiant: entite.id,
     libelle: entite.nom,
     type: libelleType(entite.type),
-    icone: ICONE_ENTITE,
+    icone: TYPES_MUSICAUX.includes(entite.type) ? ICONE_MUSIQUE : ICONE_ENTITE,
     indice: entite.indice,
     etat: { code: entite.etatSuivi, libelle: suivie ? 'Suivi' : 'Non suivi' },
     suiveurs: phraseSuiveurs(entite.comptes),
   }
 }
 
-/** Options à cocher à l'ouverture du panneau : celles choisies pour une entité suivie, sinon celles par défaut (ENT-03-S4). */
+/**
+ * Options à cocher à l'ouverture du panneau : celles choisies pour une entité suivie, sinon celles par défaut du serveur
+ * (ENT-03-S4 : tous les types du cinéma ; ENT-14, ENT-15 : actualités et parutions seulement pour la musique, aucun format).
+ */
 export function optionsInitiales(disponibles: OptionsDisponibles, choisies: OptionsChoisies | undefined): Required<OptionsChoisies> {
   if (choisies !== undefined) {
-    return { evenements: [...choisies.evenements], territoire: choisies.territoire, fonctions: [...(choisies.fonctions ?? [])] }
+    return {
+      evenements: [...choisies.evenements],
+      territoire: choisies.territoire,
+      fonctions: [...(choisies.fonctions ?? [])],
+      formats: [...(choisies.formats ?? [])],
+    }
   }
   return {
-    evenements: [...disponibles.evenements],
+    evenements: [...(disponibles.evenementsParDefaut ?? disponibles.evenements)],
     territoire: disponibles.territoireParDefaut,
     fonctions: [...disponibles.fonctions],
+    formats: [],
   }
 }
 
-/** Demande de suivi pour les options cochées ; les fonctions ne sont envoyées que pour une entité qui en propose. */
+/** Demande de suivi pour les options cochées ; fonctions et formats ne sont envoyés que pour une entité qui en propose. */
 export function demandeSuivi(selection: Required<OptionsChoisies>, disponibles: OptionsDisponibles): DemandeSuivi {
   const demande: DemandeSuivi = { evenements: selection.evenements, territoire: selection.territoire }
   if (disponibles.fonctions.length > 0) demande.fonctions = selection.fonctions
+  if ((disponibles.formats ?? []).length > 0) demande.formats = selection.formats
   return demande
 }
 

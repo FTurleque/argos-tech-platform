@@ -7,6 +7,8 @@
 // `ENTITE=univers:star-wars` créé avec ces options, profil `culture` activé), puis ne le suit plus au clavier (abonnement
 // supprimé, profil conservé). Aucune requête d'image ne part vers une autre origine que celle d'Argos, et la page ne contient
 // aucune image. Données : support/donnees.ts, `preparerEntites`.
+// Second parcours (suivre-des-entites-musique, tâche 3.3 ; ENT-12, ENT-13) : le filtre de type propose « Artiste » et « Label » ;
+// la pile de test n'a aucun contact MusicBrainz, la recherche d'un artiste ne trouve rien. Non exécuté hors CI (Playwright).
 import type { Page } from '@playwright/test'
 import { abonnementsDeLEntite, api, COMPTE_ENTITES, preparerEntites } from '../support/donnees'
 import { ouvrirParLaNavigation } from '../support/ecrans'
@@ -59,6 +61,7 @@ async function verifierVignetteEtMentions(page: Page): Promise<void> {
   const mentions = page.locator('[data-champ="mentions-source"]')
   await expect(mentions).toContainText('TMDB')
   await expect(mentions).toContainText('JustWatch')
+  await expect(mentions).toContainText('MusicBrainz')
   await expect(mentions.locator('img, a')).toHaveCount(0)
 }
 
@@ -112,4 +115,27 @@ test('ENT-02-S2, ENT-02-S3, ENT-03-S1, ENT-03-S2, ENT-10-S2 : chercher, suivre p
 
   await expect(page.locator('img')).toHaveCount(0)
   expect(images.filter((adresse) => new URL(adresse).origin !== new URL(page.url()).origin)).toEqual([])
+})
+
+test('ENT-12, ENT-13 : le type « Artiste » est proposé ; la pile de test n’a aucun contact MusicBrainz, aucune entité n’est trouvée', async ({
+  page,
+}) => {
+  await test.step('connexion de hugo', () => seConnecter(page))
+  await test.step('ouverture des entités de « Découvrir »', async () => {
+    await ouvrirParLaNavigation(page, 'Suivre', 'Découvrir')
+    await page.getByRole('button', { name: 'Entités du cinéma et des séries' }).click()
+  })
+  await test.step('le filtre propose « Artiste » et « Label »', async () => {
+    const types = page.getByRole('combobox', { name: 'Type' })
+    await expect(types.getByRole('option', { name: 'Artiste', exact: true })).toHaveCount(1)
+    await expect(types.getByRole('option', { name: 'Label', exact: true })).toHaveCount(1)
+  })
+  await test.step('une recherche d’artiste, sans connecteur disponible, ne trouve rien et ne cite que du texte', async () => {
+    await page.getByRole('combobox', { name: 'Type' }).selectOption('ARTISTE')
+    await page.getByRole('searchbox', { name: 'Rechercher une entité' }).fill('Nirvana')
+    await page.getByRole('button', { name: 'Rechercher', exact: true }).click()
+    await expect(page.locator('[data-champ="vide-entites"]')).toHaveText('Aucune entité ne correspond.')
+    await expect(page.locator('[data-champ="mentions-source"]')).toContainText('MusicBrainz')
+    await expect(page.locator('img')).toHaveCount(0)
+  })
 })

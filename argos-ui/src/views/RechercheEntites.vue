@@ -26,7 +26,7 @@ import {
   demandeSuivi,
   echecEntiteDePeremption,
   libelleType,
-  MENTION_TMDB_JUSTWATCH,
+  MENTIONS_SOURCE,
   mentionRechercheExterne,
   messageEchecEntite,
   TYPES_ENTITE,
@@ -244,7 +244,8 @@ async function basculerOptions(entite: VignetteEntite): Promise<void> {
 
 /** Demande qui rétablit les options choisies d'un suivi. */
 function demandeDepuis(choisies: OptionsChoisies | undefined): DemandeSuivi {
-  return choisies === undefined ? {} : { evenements: choisies.evenements, territoire: choisies.territoire, fonctions: choisies.fonctions }
+  if (choisies === undefined) return {}
+  return { evenements: choisies.evenements, territoire: choisies.territoire, fonctions: choisies.fonctions, formats: choisies.formats }
 }
 
 /** Remplace le suivi par un suivi aux nouvelles options ; si celui-ci est refusé, l'ancien est rétabli puis le refus remonte, et si le rétablissement échoue aussi le suivi perdu est dit. */
@@ -314,7 +315,7 @@ onUnmounted(() => {
       </form>
       <p id="aide-entites" class="muted">
         Une personne, un film, une collection, une série, une société, une plateforme, un univers ou un média du cinéma
-        et des séries : deux caractères au moins.
+        et des séries, un artiste ou un label de la musique : deux caractères au moins.
       </p>
       <p v-if="erreurSaisie" class="status status-down" role="alert" data-champ="erreur-saisie">{{ erreurSaisie }}</p>
       <output class="muted" data-champ="synthese-entites">{{ synthese }}</output>
@@ -329,7 +330,7 @@ onUnmounted(() => {
       <output class="vide" data-champ="vide-entites">
         <template v-if="aucunResultat">Aucune entité ne correspond.</template>
       </output>
-      <p class="muted" data-champ="mentions-source">{{ MENTION_TMDB_JUSTWATCH }}</p>
+      <p class="muted" data-champ="mentions-source">{{ MENTIONS_SOURCE }}</p>
     </div>
     <ListeEntites v-if="entites.length > 0" :identifiant="props.miseEnPage" :entites="entites" :niveau-titre="2">
       <template #action="{ entite }">

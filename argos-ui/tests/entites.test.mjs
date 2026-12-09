@@ -4,12 +4,15 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { TAILLE_PAGE_ENTITES, TEXTE_MIN_ENTITES, requeteEntites, texteRecherchable } from '../src/api/entites-criteres.ts'
 import {
+  MENTION_MUSICBRAINZ,
   MENTION_TMDB_JUSTWATCH,
+  MENTIONS_SOURCE,
   TYPES_ENTITE,
   demandeSuivi,
   echecEntiteDePeremption,
   libelleEvenement,
   libelleFonction,
+  libelleFormat,
   libelleType,
   mentionRechercheExterne,
   messageEchecEntite,
@@ -69,7 +72,7 @@ test('ENT-11-S2 : le nombre de comptes d’un univers n’est écrit que s’il 
 test('ENT-02 : chaque type du serveur a un libellé français, un type inconnu garde son nom', () => {
   assert.deepEqual(
     TYPES_ENTITE.map((type) => libelleType(type)),
-    ['Personne', 'Film', 'Collection', 'Série', 'Société', 'Plateforme', 'Univers', 'Média'],
+    ['Personne', 'Film', 'Collection', 'Série', 'Société', 'Plateforme', 'Univers', 'Média', 'Artiste', 'Label'],
   )
   assert.equal(libelleType('NOUVEAU'), 'NOUVEAU')
 })
@@ -87,12 +90,74 @@ test('ENT-03-S4 : sans suivi, les options proposées sont celles par défaut : t
     evenements: ['ACTUALITES', 'BANDES_ANNONCES', 'SORTIES'],
     territoire: 'FR',
     fonctions: ['INTERPRETATION', 'REALISATION', 'SCENARIO', 'COMPOSITION', 'DOUBLAGE'],
+    formats: [],
   })
 })
 
 test('ENT-03 : pour une entité suivie, les options proposées sont celles que l’utilisateur a choisies', () => {
   const choisies = { evenements: ['SORTIES'], territoire: 'BE', fonctions: ['REALISATION'] }
-  assert.deepEqual(optionsInitiales(DISPONIBLES, choisies), choisies)
+  assert.deepEqual(optionsInitiales(DISPONIBLES, choisies), { ...choisies, formats: [] })
+})
+
+const DISPONIBLES_ARTISTE = {
+  evenements: ['ACTUALITES', 'PARUTIONS', 'REEDITIONS', 'PARTICIPATIONS'],
+  territoireParDefaut: 'FR',
+  fonctions: [],
+  formats: ['VINYLE', 'CD', 'CASSETTE', 'NUMERIQUE'],
+  evenementsParDefaut: ['ACTUALITES', 'PARUTIONS'],
+}
+
+test('ENT-14, ENT-15 : sans suivi, un artiste coche actualités et parutions, ni rééditions ni formats ni participations', () => {
+  assert.deepEqual(optionsInitiales(DISPONIBLES_ARTISTE, undefined), {
+    evenements: ['ACTUALITES', 'PARUTIONS'],
+    territoire: 'FR',
+    fonctions: [],
+    formats: [],
+  })
+})
+
+test('ENT-14 : pour un artiste suivi, les formats choisis sont ceux proposés ; un serveur antérieur n’en envoie aucun', () => {
+  const choisies = { evenements: ['PARUTIONS', 'REEDITIONS'], territoire: 'BE', formats: ['VINYLE'] }
+  assert.deepEqual(optionsInitiales(DISPONIBLES_ARTISTE, choisies), { ...choisies, fonctions: [] })
+})
+
+test('ENT-14 : la demande de suivi d’un artiste envoie les formats cochés, celle d’un film n’en envoie pas', () => {
+  const selection = { evenements: ['PARUTIONS'], territoire: 'FR', fonctions: [], formats: ['VINYLE', 'CD'] }
+  assert.deepEqual(demandeSuivi(selection, DISPONIBLES_ARTISTE), {
+    evenements: ['PARUTIONS'],
+    territoire: 'FR',
+    formats: ['VINYLE', 'CD'],
+  })
+  assert.deepEqual(demandeSuivi({ ...selection, formats: [] }, { ...DISPONIBLES, fonctions: [] }), {
+    evenements: ['PARUTIONS'],
+    territoire: 'FR',
+  })
+})
+
+test('ENT-14, ENT-15 : libellés des événements et des formats de la musique, icône musicale d’un artiste et d’un label', () => {
+  assert.equal(libelleEvenement('PARUTIONS'), 'Nouvelles parutions')
+  assert.equal(libelleEvenement('REEDITIONS'), 'Rééditions')
+  assert.equal(libelleEvenement('PARTICIPATIONS'), 'Participations et crédits')
+  assert.deepEqual(['VINYLE', 'CD', 'CASSETTE', 'NUMERIQUE', 'INCONNU'].map(libelleFormat), [
+    'Vinyle',
+    'CD',
+    'Cassette',
+    'Numérique',
+    'INCONNU',
+  ])
+  const artiste = { ...SIGOURNEY, id: 'mb-artiste:11111111-1111-4111-8111-111111111111', type: 'ARTISTE', nom: 'Nirvana' }
+  assert.equal(vignetteEntite(artiste).icone, 'musique')
+  assert.equal(vignetteEntite(artiste).type, 'Artiste')
+  assert.equal(vignetteEntite({ ...artiste, type: 'LABEL' }).icone, 'musique')
+  assert.equal(vignetteEntite(SIGOURNEY).icone, 'film')
+})
+
+test('ENT-12 : la mention de MusicBrainz est du texte, sans adresse ni image, et s’ajoute à celle de TMDB', () => {
+  assert.match(MENTION_MUSICBRAINZ, /MusicBrainz/)
+  assert.match(MENTION_MUSICBRAINZ, /CC0/)
+  assert.doesNotMatch(MENTION_MUSICBRAINZ, /https?:|<|\.png|\.svg/)
+  assert.ok(MENTIONS_SOURCE.includes(MENTION_TMDB_JUSTWATCH))
+  assert.ok(MENTIONS_SOURCE.includes(MENTION_MUSICBRAINZ))
 })
 
 test('ENT-03 : une entité qui n’est pas une personne n’a aucune fonction à cocher ni à envoyer', () => {
