@@ -1,0 +1,35 @@
+{
+  "created": "2026-12-09T10:00:00.000Z",
+  "count": 3,
+  "offset": 0,
+  "artists": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "type": "Group",
+      "score": "100",
+      "name": "Nirvana",
+      "sort-name": "Nirvana",
+      "country": "US",
+      "disambiguation": "90s US grunge band",
+      "life-span": { "begin": "1987", "end": "1994-04-05", "ended": true }
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "type": "Group",
+      "score": "100",
+      "name": "Nirvana",
+      "sort-name": "Nirvana",
+      "country": "GB",
+      "disambiguation": "60s UK psychedelic pop band",
+      "life-span": { "begin": "1965", "end": "1972", "ended": true }
+    },
+    {
+      "id": "33333333-3333-4333-8333-333333333333",
+      "type": "Person",
+      "score": "60",
+      "name": "Nirvana Savoury",
+      "sort-name": "Savoury, Nirvana",
+      "life-span": { "ended": null }
+    }
+  ]
+}

@@ -11,11 +11,14 @@ import org.junit.jupiter.api.Test;
 /** Format {@code <source>:<identifiant>} d'une entité (ENT-01, ABO-11-S3). */
 class IdentifiantEntiteTest {
 
-    /** ENT-01-S3 : les sources ouvertes de TMDB et les fiches locales de l'exploitant sont les seules sources. */
+    /**
+     * ENT-01-S3, ENT-12 : les sources ouvertes de TMDB et de MusicBrainz et les fiches locales de l'exploitant sont les
+     * seules sources.
+     */
     @Test
     void ent01S3SourcesDIdentifiant() {
         List<String> sources = List.of("tmdb-personne", "tmdb-film", "tmdb-collection", "tmdb-serie", "tmdb-societe",
-                "tmdb-fournisseur", "univers", "media");
+                "tmdb-fournisseur", "mb-artiste", "mb-label", "univers", "media");
 
         assertEquals(sources, java.util.Arrays.stream(SourceEntite.values()).map(SourceEntite::code).toList());
     }
@@ -29,8 +32,26 @@ class IdentifiantEntiteTest {
         assertEquals(TypeEntite.SERIE, SourceEntite.TMDB_SERIE.type());
         assertEquals(TypeEntite.SOCIETE, SourceEntite.TMDB_SOCIETE.type());
         assertEquals(TypeEntite.PLATEFORME, SourceEntite.TMDB_FOURNISSEUR.type());
+        assertEquals(TypeEntite.ARTISTE, SourceEntite.MB_ARTISTE.type());
+        assertEquals(TypeEntite.LABEL, SourceEntite.MB_LABEL.type());
         assertEquals(TypeEntite.UNIVERS, SourceEntite.UNIVERS.type());
         assertEquals(TypeEntite.MEDIA, SourceEntite.MEDIA.type());
+    }
+
+    /** ENT-12 : un artiste ou un label est désigné par son MBID, UUID de 36 caractères en minuscules. */
+    @Test
+    void ent12UnIdentifiantMusicalEstUnMbid() {
+        String mbid = "5b11f4ce-a62d-471e-81fc-a69a8278c7da";
+
+        assertEquals("mb-artiste:" + mbid, IdentifiantEntite.analyser("mb-artiste:" + mbid).orElseThrow().texte());
+        assertEquals(TypeEntite.LABEL, IdentifiantEntite.analyser("mb-label:" + mbid).orElseThrow().source().type());
+        for (String mauvais : List.of("mb-artiste:348", "mb-artiste:" + mbid.toUpperCase(java.util.Locale.ROOT),
+                "mb-artiste:" + mbid + "0", "mb-artiste:" + mbid.substring(1), "mb-label:nirvana",
+                "mb-label:../../etc/passwd", "mb-artiste:5b11f4ce-a62d-471e-81fc-a69a8278c7dg")) {
+            assertTrue(IdentifiantEntite.analyser(mauvais).isEmpty(), "« " + mauvais + " » devrait être refusé");
+        }
+        assertTrue(IdentifiantEntite.analyser("tmdb-film:" + mbid).isEmpty());
+        assertTrue(IdentifiantEntite.analyser("univers:" + mbid).isPresent(), "un nom local peut contenir des tirets et chiffres");
     }
 
     @Test

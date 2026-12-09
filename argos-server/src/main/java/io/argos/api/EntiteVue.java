@@ -35,9 +35,12 @@ public record EntiteVue(String id, TypeEntite type, String nom, String indice, E
      * @param evenements        types d'événements parmi lesquels choisir
      * @param territoireParDefaut territoire choisi sans autre précision
      * @param fonctions         fonctions parmi lesquelles choisir, pour une personne seulement
+     * @param formats           formats d'édition parmi lesquels choisir, pour un artiste ou un label seulement
+     * @param evenementsParDefaut types d'événements cochés sans autre précision
      */
     @Schema(name = "OptionsDisponibles")
-    public record OptionsDisponibles(List<String> evenements, String territoireParDefaut, List<String> fonctions) {
+    public record OptionsDisponibles(List<String> evenements, String territoireParDefaut, List<String> fonctions,
+            List<String> formats, List<String> evenementsParDefaut) {
     }
 
     /**
@@ -46,9 +49,10 @@ public record EntiteVue(String id, TypeEntite type, String nom, String indice, E
      * @param evenements types d'événements retenus
      * @param territoire code pays
      * @param fonctions  fonctions retenues, pour une personne
+     * @param formats    formats d'édition suivis, pour un artiste ou un label
      */
     @Schema(name = "OptionsChoisies")
-    public record OptionsChoisies(List<String> evenements, String territoire, List<String> fonctions) {
+    public record OptionsChoisies(List<String> evenements, String territoire, List<String> fonctions, List<String> formats) {
     }
 
     /**

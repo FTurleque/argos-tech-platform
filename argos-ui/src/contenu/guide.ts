@@ -81,13 +81,16 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
         'l’atteint. Ne plus suivre un sujet garde votre profil actif. « Inclus » signale un sujet que l’abonnement ' +
         'de votre équipe couvre déjà : il n’a pas de bouton.',
       'Le bouton « Entités du cinéma et des séries » ouvre la recherche d’une personne, d’un film, d’une collection, ' +
-        'd’une série, d’une société, d’une plateforme, d’un univers (Marvel, Star Wars…) ou d’un média : deux caractères ' +
-        'au moins, et un type au choix. Chaque résultat porte son type et un indice qui distingue les homonymes. ' +
-        '« Suivre » suit l’entité avec les options par défaut (actualités, bandes-annonces, sorties, France) ; ' +
-        '« Options » ouvre le choix des types, du territoire et, pour une personne, des fonctions. Changer les options ' +
-        'd’une entité suivie remplace son suivi. Les éléments paraissent dans « Actualités », thème « Cinéma et séries ». ' +
-        'Quand la recherche externe ne répond pas, seules les fiches locales sont proposées, avec la mention. Les ' +
-        'données viennent de TMDB, et les disponibilités de JustWatch.',
+        'd’une série, d’une société, d’une plateforme, d’un univers (Marvel, Star Wars…), d’un média, d’un artiste ou ' +
+        'd’un label : deux caractères au moins, et un type au choix. Chaque résultat porte son type et un indice qui ' +
+        'distingue les homonymes. « Suivre » suit l’entité avec les options par défaut (pour le cinéma : actualités, ' +
+        'bandes-annonces, sorties, France ; pour un artiste ou un label : actualités et nouvelles parutions) ; ' +
+        '« Options » ouvre le choix des types, du territoire, des fonctions d’une personne et, pour un artiste ou un ' +
+        'label, des formats d’édition (vinyle, CD, cassette, numérique), des rééditions et des participations. Changer ' +
+        'les options d’une entité suivie remplace son suivi. Les éléments paraissent dans « Actualités », thème ' +
+        '« Cinéma et séries » ou « Musique » (parutions et articles de la presse musicale). Quand la recherche externe ' +
+        'ne répond pas, seules les fiches locales sont proposées, avec la mention. Les données viennent de TMDB, les ' +
+        'disponibilités de JustWatch et les parutions de MusicBrainz.',
     ],
   },
   {

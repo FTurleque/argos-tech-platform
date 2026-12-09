@@ -25,7 +25,7 @@ class UniversEntitesTest {
 
     private static final IdentifiantEntite ALIEN = identifiant("univers:alien");
     private static final OptionsSuivi TOUT = new OptionsSuivi(EnumSet.allOf(FamilleEvenement.class), "FR",
-            EnumSet.noneOf(FonctionPersonne.class));
+            EnumSet.noneOf(FonctionPersonne.class), EnumSet.noneOf(FormatEdition.class));
 
     @Inject
     TestDb baseDeTest;

@@ -168,21 +168,26 @@ public class RechercheEntites {
     }
 
     /**
-     * Ajoute les résultats des sources externes ; rend vrai si aucune n'a répondu. Une source qui ne répond pas, ou qui
-     * échoue de façon imprévue, est écartée sans perdre les résultats déjà réunis ni celles qui suivent ; l'erreur imprévue
-     * est journalisée avec sa cause.
+     * Ajoute les résultats des sources externes qui cherchent le type demandé ; rend vrai si aucune de celles-ci n'a
+     * répondu. Une source qui ne répond pas, ou qui échoue de façon imprévue, est écartée sans perdre les résultats déjà
+     * réunis ni celles qui suivent ; l'erreur imprévue est journalisée avec sa cause.
      */
     private boolean ajouterExternes(String texte, TypeEntite type, Map<IdentifiantEntite, Resultat> trouves) {
         ErreursImprevues imprevues = new ErreursImprevues();
         boolean repondu = false;
+        boolean interrogee = false;
         for (RechercheExterne source : sources) {
+            if (!source.concerne(type)) {
+                continue;
+            }
+            interrogee = true;
             Optional<List<CandidatExterne>> candidats = imprevues.isolerAvecRepli(LOG,
                     "recherche d'entités : source " + source.getClass().getSimpleName(), () -> interroger(source, texte, type),
                     erreur -> Optional.empty());
             candidats.ifPresent(liste -> liste.forEach(candidat -> retenir(trouves, candidat)));
             repondu |= candidats.isPresent();
         }
-        return !repondu;
+        return interrogee && !repondu;
     }
 
     /** Candidats du type demandé, dans la limite de {@value #CANDIDATS_MAX} ; vide si la source ne répond pas. */

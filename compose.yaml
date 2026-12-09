@@ -262,6 +262,10 @@ services:
       # Cinéma et séries (suivre-des-entites-cinema) : jeton de lecture de l'API TMDB, secret facultatif. Sans lui, la
       # recherche d'entités ne rend que les fiches locales et la collecte des sorties est inactive.
       ARGOS_ENTITES_TMDB_CLE: ${ARGOS_ENTITES_TMDB_CLE:-}
+      # Musique (suivre-des-entites-musique) : contact de l'exploitant (adresse électronique ou web) repris dans le User-Agent
+      # que MusicBrainz exige, sans clé d'API. Sans lui, la recherche d'artistes et de labels ne rend que les fiches locales
+      # et la collecte des parutions est inactive.
+      ARGOS_ENTITES_MUSICBRAINZ_CONTACT: ${ARGOS_ENTITES_MUSICBRAINZ_CONTACT:-}
       TZ: ${TZ:-Europe/Paris}
     ports:
       # 127.0.0.1 : accès local ; le réseau local et le VPN passent par le reverse proxy en HTTPS. ARGOS_BIND=0.0.0.0

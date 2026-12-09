@@ -154,7 +154,7 @@ public class CollecteSorties {
                 case TMDB_PERSONNE -> collecterPersonne(entite, passage);
                 case TMDB_COLLECTION, TMDB_SOCIETE -> collecterRegroupement(entite, passage);
                 case UNIVERS -> collecterUnivers(entite, passage);
-                case TMDB_FOURNISSEUR, MEDIA -> { }
+                case TMDB_FOURNISSEUR, MEDIA, MB_ARTISTE, MB_LABEL -> { }
             }
         } catch (ErreurTmdb erreur) {
             signaler(entite, erreur, passage);

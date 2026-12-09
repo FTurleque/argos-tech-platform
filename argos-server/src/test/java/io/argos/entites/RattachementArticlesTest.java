@@ -40,7 +40,7 @@ class RattachementArticlesTest {
     private static final IdentifiantEntite EVANS = identifiant("tmdb-personne:303");
     private static final IdentifiantEntite MEDIA = identifiant("media:" + IDENTIFIANT);
     private static final OptionsSuivi TOUT = new OptionsSuivi(EnumSet.allOf(FamilleEvenement.class), "FR",
-            EnumSet.allOf(FonctionPersonne.class));
+            EnumSet.allOf(FonctionPersonne.class), EnumSet.noneOf(FormatEdition.class));
 
     @Inject
     TestDb baseDeTest;

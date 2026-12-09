@@ -4,15 +4,21 @@
 // affiche ce que le serveur renvoie (visibilité, dédoublonnage, thème et tri sont les siens) ; seule la dernière
 // lecture lancée est retenue. Titres, extraits et liens viennent des sources : texte échappé, liens `http` et `https`
 // seulement. Le thème est celui de la requête `?theme=` : le sous-menu « Actualités » y mène. Le thème « Cinéma et
-// séries » range les éléments des entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16).
+// séries » range les éléments des entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16) ;
+// le thème « Musique » les range en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18).
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
-import { lireActualites, TAILLE_PAGE_ACTUALITES, THEME_CINEMA, type PageActualites } from '../api/actualites'
+import { lireActualites, TAILLE_PAGE_ACTUALITES, THEME_CINEMA, THEME_MUSIQUE, type PageActualites } from '../api/actualites'
 import { ApiError } from '../api/client'
 import PaginationListe from '../contenu/PaginationListe.vue'
 import { nombrePages } from '../api/pagination'
 import { rafraichirThemesActualites } from '../contenu/menu-actualites'
-import { ATTRIBUTIONS_CINEMA, SECTIONS_CINEMA } from '../contenu/actualite-affichee'
+import {
+  ATTRIBUTIONS_CINEMA,
+  ATTRIBUTIONS_MUSIQUE,
+  SECTIONS_CINEMA,
+  SECTIONS_MUSIQUE,
+} from '../contenu/actualite-affichee'
 import ElementActualite from '../contenu/ElementActualite.vue'
 
 const route = useRoute()
@@ -25,7 +31,30 @@ let lectureCourante: AbortController | null = null
 
 const theme = computed(() => (typeof route.query.theme === 'string' && route.query.theme !== '' ? route.query.theme : null))
 const titrePage = computed(() => (theme.value === null ? 'Actualités' : `Actualités : ${theme.value}`))
-const cinema = computed(() => theme.value === THEME_CINEMA)
+/** Thème d'entités : ses sections, sa mention de source et l'invitation d'une section vide ; `null` pour un thème de sources web. */
+interface ThemeEntites {
+  readonly sections: readonly { code: string; titre: string }[]
+  readonly mention: string
+  readonly champMention: string
+  readonly invitation: string
+}
+const THEMES_ENTITES: Readonly<Record<string, ThemeEntites>> = {
+  [THEME_CINEMA]: {
+    sections: SECTIONS_CINEMA,
+    mention: ATTRIBUTIONS_CINEMA,
+    champMention: 'attributions-cinema',
+    invitation: 'Suivez des films, des séries ou des personnes pour en recevoir.',
+  },
+  [THEME_MUSIQUE]: {
+    sections: SECTIONS_MUSIQUE,
+    mention: ATTRIBUTIONS_MUSIQUE,
+    champMention: 'attributions-musique',
+    invitation: 'Suivez des artistes ou des labels pour en recevoir.',
+  },
+}
+const themeEntites = computed(() =>
+  theme.value !== null && Object.hasOwn(THEMES_ENTITES, theme.value) ? THEMES_ENTITES[theme.value] : null,
+)
 const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size ?? TAILLE_PAGE_ACTUALITES))
 const synthese = computed(() => {
   const total = lue.value?.total ?? 0
@@ -85,7 +114,7 @@ watch(
 )
 onUnmounted(() => lectureCourante?.abort())
 
-/** Éléments de la page lue qui appartiennent à une section du thème « Cinéma et séries ». */
+/** Éléments de la page lue qui appartiennent à une section du thème d'entités. */
 function dansSection(code: string): PageActualites['items'] {
   return (lue.value?.items ?? []).filter((actualite) => actualite.section === code)
 }
@@ -100,7 +129,7 @@ function dansSection(code: string): PageActualites['items'] {
       {{ erreur }}
       <button type="button" class="secondary" @click="allerPage(pageDemandee)">Réessayer</button>
     </p>
-    <output v-if="lue && !chargement && lue.total === 0 && !cinema" class="vide" data-champ="vide">
+    <output v-if="lue && !chargement && lue.total === 0 && themeEntites === null" class="vide" data-champ="vide">
       <template v-if="theme === null">
         Aucune actualité pour l’instant. Choisissez des sujets à suivre pour en recevoir.
         <RouterLink to="/decouvrir">Gérer mes sujets</RouterLink>
@@ -110,16 +139,16 @@ function dansSection(code: string): PageActualites['items'] {
         <RouterLink to="/actualites">Toutes les actualités</RouterLink>
       </template>
     </output>
-    <p v-if="cinema" class="muted" data-champ="attributions-cinema">{{ ATTRIBUTIONS_CINEMA }}</p>
+    <p v-if="themeEntites" class="muted" :data-champ="themeEntites.champMention">{{ themeEntites.mention }}</p>
   </section>
-  <template v-if="cinema && lue && !chargement">
-    <section v-for="section in SECTIONS_CINEMA" :key="section.code" class="card" :data-section="section.code" :aria-labelledby="`titre-${section.code}`">
+  <template v-if="themeEntites && lue && !chargement">
+    <section v-for="section in themeEntites.sections" :key="section.code" class="card" :data-section="section.code" :aria-labelledby="`titre-${section.code}`">
       <h2 :id="`titre-${section.code}`">{{ section.titre }}</h2>
       <ul v-if="dansSection(section.code).length > 0" class="liste-actualites" :aria-label="section.titre">
         <ElementActualite v-for="actualite in dansSection(section.code)" :key="actualite.id" :actualite="actualite" niveau-titre="h3" />
       </ul>
       <p v-else class="vide" data-champ="section-vide">
-        Aucun élément pour l’instant. Suivez des films, des séries ou des personnes pour en recevoir.
+        Aucun élément pour l’instant. {{ themeEntites.invitation }}
         <RouterLink to="/decouvrir">Découvrir</RouterLink>
       </p>
     </section>

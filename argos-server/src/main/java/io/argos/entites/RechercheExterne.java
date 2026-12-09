@@ -14,6 +14,14 @@ import java.util.List;
 public interface RechercheExterne {
 
     /**
+     * Vrai si la source cherche des entités du type demandé ({@code null} pour tous) : une source qui n'en cherche pas n'est
+     * pas interrogée et ne compte pas parmi celles qui ont répondu (ENT-02-S2). Par défaut, une source cherche tous les types.
+     */
+    default boolean concerne(TypeEntite type) {
+        return true;
+    }
+
+    /**
      * Entités de la source dont le nom correspond au texte.
      *
      * @param texte texte cherché, de 2 à {@value RechercheEntites#TEXTE_MAX} caractères

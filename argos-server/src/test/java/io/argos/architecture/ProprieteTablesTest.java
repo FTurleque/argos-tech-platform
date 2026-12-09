@@ -61,8 +61,8 @@ class ProprieteTablesTest {
             Map.entry("projectintel", Set.of("activite_collecte", "activite_compteur", "activite_jalon")),
             Map.entry("aigateway", Set.of("ia_prompt", "ia_quota_jour")),
             Map.entry("audit", Set.of("ia_appel", "mcp_appel", "refus_acces")),
-            Map.entry("ingestion", Set.of("ingestion_failure", "ops_event", "source", "sync_attempt", "sync_cursor",
-                    "sync_run")));
+            Map.entry("ingestion", Set.of("cache_musicbrainz", "ingestion_failure", "ops_event", "source", "sync_attempt",
+                    "sync_cursor", "sync_run")));
 
     /** Vues publiées par leur propriétaire, que tout module peut lire. */
     static final Set<String> VUES_PUBLIEES = Set.of("compte_nom_public", "impact_version_citee_public",

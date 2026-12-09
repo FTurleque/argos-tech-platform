@@ -1,0 +1,12 @@
+{
+  "id": "44444444-4444-4444-8444-444444444444",
+  "name": "Disques Factices",
+  "relations": [
+    { "type": "label ownership", "direction": "forward", "target-type": "label", "begin": "2005", "end": "2012", "ended": true,
+      "label": { "id": "55555555-5555-4555-8555-555555555555", "name": "Disques Factices Jazz" } },
+    { "type": "label ownership", "direction": "forward", "target-type": "label", "begin": null, "end": null, "ended": false,
+      "label": { "id": "88888888-8888-4888-8888-888888888888", "name": "Sous-label Sans Date" } },
+    { "type": "label ownership", "direction": "backward", "target-type": "label", "begin": "1998", "end": null, "ended": false,
+      "label": { "id": "99999999-9999-4999-8999-999999999999", "name": "Maison Mère Factice" } }
+  ]
+}

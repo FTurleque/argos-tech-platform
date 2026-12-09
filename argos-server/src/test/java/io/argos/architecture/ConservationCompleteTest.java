@@ -52,6 +52,7 @@ class ConservationCompleteTest {
             Map.entry("standard_historique", EXCLUE + "historique métier supprimé avec son standard"),
             Map.entry("fiche_historique", EXCLUE + "historique métier supprimé avec sa fiche"),
             Map.entry("reg_collecte_jour", EXCLUE + "état de collecte d'un jour, rejouable par l'administrateur"),
+            Map.entry("cache_musicbrainz", "cache-musicbrainz"),
             Map.entry("entite", "entites-non-suivies"),
             Map.entry("entite_evenement", EXCLUE + "supprimé avec son entité"),
             Map.entry("entite_evenement_historique", EXCLUE + "historique métier supprimé avec son événement"),

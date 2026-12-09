@@ -193,7 +193,8 @@ class CollecteSortiesTest {
                 baseDeTest.strings("SELECT date_avant || ' ' || date_apres FROM entite_evenement_historique"));
         String statut = evenements.lire(List.of(IdentifiantEntite.analyser(FILM).orElseThrow()),
                 new OptionsSuivi(java.util.EnumSet.of(FamilleEvenement.SORTIES), "FR",
-                        java.util.EnumSet.noneOf(FonctionPersonne.class))).get(0).statut();
+                        java.util.EnumSet.noneOf(FonctionPersonne.class), java.util.EnumSet.noneOf(FormatEdition.class)))
+                .get(0).statut();
         assertEquals("REPORTE", statut);
     }
 

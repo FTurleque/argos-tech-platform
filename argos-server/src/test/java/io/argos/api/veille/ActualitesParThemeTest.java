@@ -402,4 +402,163 @@ class ActualitesParThemeTest {
         Api.enTantQue("lina").queryParam("theme", THEME_CINEMA).when().get(ACTUALITES).then().statusCode(200)
                 .body("total", equalTo(0));
     }
+
+    // --- Thème « Musique » : parutions des artistes et labels suivis, section « Parutions » (ENT-18, PRF-16, PRF-21) ---
+
+    private static final String THEME_MUSIQUE = "Musique";
+    private static final String MBID_ARTISTE = "11111111-1111-4111-8111-111111111111";
+    private static final String ARTISTE = "mb-artiste:" + MBID_ARTISTE;
+    private static final String MBID_LABEL = "44444444-4444-4444-8444-444444444444";
+    private static final String LABEL = "mb-label:" + MBID_LABEL;
+
+    private void suivreUneEntiteMusicale(String utilisateur, String identifiant, String type, String nom) {
+        suivreUneEntiteMusicale(utilisateur, identifiant, type, nom, Map.of());
+    }
+
+    private void suivreUneEntiteMusicale(String utilisateur, String identifiant, String type, String nom,
+            Map<String, Object> options) {
+        baseDeTest.exec("""
+                INSERT INTO entite (identifiant, source, type, nom, mis_a_jour_le)
+                VALUES (?, split_part(?, ':', 1), ?, ?, now()) ON CONFLICT (identifiant) DO NOTHING
+                """, identifiant, identifiant, type, nom);
+        Api.enTantQue(utilisateur).contentType(ContentType.JSON).body(options).when()
+                .post("/api/v1/entites/" + identifiant + "/suivi").then().statusCode(201);
+    }
+
+    private void parution(String entite, String nature, String reference, String genre, String titre, String date,
+            String precision, String format, String label, String role) {
+        baseDeTest.exec("""
+                INSERT INTO entite_evenement (id, entite, pays, type_sortie, date_sortie, statut, observe_le, type_evenement,
+                                              reference, titre, format, label, role, precision_date, restitue)
+                VALUES (?, ?, ?, ?, ?::date, 'ANNONCE', now(), ?, ?, ?, ?, ?, ?, ?, true)
+                """, UUID.randomUUID(), entite, "EDITION".equals(nature) ? "FR" : "XW", genre, date, nature, reference, titre,
+                format, label, role, precision);
+    }
+
+    private UUID articleDeLArtiste() {
+        UUID article = UUID.randomUUID();
+        baseDeTest.exec("""
+                INSERT INTO media_article (id, media, cle, titre, extrait, lien, rapporte_par, collecte_le)
+                VALUES (?, 'rock-magazine', 'cle-2', 'Nirvana : le retour', 'Un extrait musical cité',
+                        'https://exemple.test/nirvana', 'Rock Magazine', now())
+                """, article);
+        baseDeTest.exec("""
+                INSERT INTO entite_article (element_id, entite, indices, rattache_le)
+                VALUES (?, ?, '{Nirvana,Nouvel Album Factice}', now())
+                """, article, ARTISTE);
+        return article;
+    }
+
+    /** ENT-18-S1 : suivre un artiste active le profil culture et propose le thème « Musique », avec ses parutions. */
+    @Test
+    void ent18S1LeThemeMusiqueEstProposeAuSuiviDUnArtiste() {
+        suivreUneEntiteMusicale("lina", ARTISTE, "ARTISTE", "Nirvana");
+        parution(ARTISTE, "PARUTION", "a0000000-0000-4000-8000-000000000001", "ALBUM", "Nouvel Album Factice", "2026-04-17",
+                "JOUR", null, null, "");
+
+        Api.enTantQue("lina").when().get(THEMES).then().statusCode(200)
+                .body("theme", contains(THEME_CINEMA, THEME_MUSIQUE)).body("total", contains(0, 1));
+    }
+
+    /** ENT-18 : sans entité musicale suivie, le thème « Musique » n'est pas proposé, même avec le profil culture. */
+    @Test
+    void ent18LeThemeMusiqueNEstPasProposeSansEntiteMusicale() {
+        suivreLeFilm("lina");
+
+        Api.enTantQue("lina").when().get(THEMES).then().statusCode(200).body("theme", contains(THEME_CINEMA));
+        Api.enTantQue("lina").queryParam("theme", THEME_MUSIQUE).when().get(ACTUALITES).then().statusCode(200)
+                .body("items", empty()).body("total", equalTo(0));
+    }
+
+    /**
+     * ENT-18-S1 : une parution, un article rattaché à l'artiste ; la parution est rangée dans la section « Parutions » avec la
+     * mention de MusicBrainz, l'article dans « Actualités » avec son média ; les articles d'abord.
+     */
+    @Test
+    void ent18LesParutionsSontRestitueesAvecLaMentionDeMusicBrainz() {
+        suivreUneEntiteMusicale("lina", ARTISTE, "ARTISTE", "Nirvana");
+        UUID article = articleDeLArtiste();
+        parution(ARTISTE, "PARUTION", "a0000000-0000-4000-8000-000000000001", "ALBUM", "Nouvel Album Factice", "2026-04-17",
+                "JOUR", null, null, "");
+
+        Api.enTantQue("lina").queryParam("theme", THEME_MUSIQUE).when().get(ACTUALITES).then().statusCode(200)
+                .body("total", equalTo(2))
+                .body("items.section", contains("ACTUALITES", "PARUTIONS"))
+                .body("items[0].id", equalTo(article.toString()))
+                .body("items[0].rapportePar", equalTo("Rock Magazine"))
+                .body("items[1].type", equalTo("PARUTION"))
+                .body("items[1].titre", equalTo("Nouvel Album Factice"))
+                .body("items[1].publieLe", equalTo("2026-04-17T00:00:00Z"))
+                .body("items[1].attribution", equalTo("MusicBrainz"))
+                .body("items[1].contenu.texte", containsString("Nouvel album"))
+                .body("items[1].contenu.texte", containsString("Nirvana"))
+                .body("items[1].contenu.texte", containsString("17 avril 2026"))
+                .body("items[1].contenu.texte", containsString("MusicBrainz"))
+                .body("items[1].contenu.fiable", equalTo(false))
+                .body("items[1].sources[0].libelle", equalTo("MusicBrainz"))
+                .body("items[1].motifs[0].type", equalTo("ENTITE"))
+                .body("items[1].motifs[0].id", equalTo(ARTISTE));
+        Api.enTantQue("lina").queryParam("theme", THEME_CINEMA).when().get(ACTUALITES).then().statusCode(200)
+                .body("total", equalTo(0));
+    }
+
+    /** Une date incomplète de MusicBrainz se lit avec sa précision : mois et année, jamais un jour inventé. */
+    @Test
+    void uneDateIncompleteSeLitAvecSaPrecision() {
+        suivreUneEntiteMusicale("lina", ARTISTE, "ARTISTE", "Nirvana");
+        parution(ARTISTE, "PARUTION", "a0000000-0000-4000-8000-000000000001", "EP", "Mini Album", "2026-11-01", "MOIS", null,
+                null, "");
+        parution(ARTISTE, "PARUTION", "a0000000-0000-4000-8000-000000000002", "SINGLE", "Titre Seul", "2026-01-01", "ANNEE",
+                null, null, "");
+
+        List<String> textes = Api.enTantQue("lina").queryParam("theme", THEME_MUSIQUE).when().get(ACTUALITES).then()
+                .statusCode(200).extract().jsonPath().getList("items.contenu.texte");
+
+        assertEquals(2, textes.size());
+        assertTrue(textes.get(0).contains("Nouvel EP") && textes.get(0).contains("novembre 2026")
+                && !textes.get(0).contains("1 novembre"), textes.get(0));
+        assertTrue(textes.get(1).contains("Nouveau single") && textes.get(1).contains("2026")
+                && !textes.get(1).contains("janvier"), textes.get(1));
+    }
+
+    /** Une édition se lit avec son format et son label ; une participation avec son rôle ; une parution la plus récente d'abord. */
+    @Test
+    void uneEditionEtUneParticipationSeLisentAvecLeurDetail() {
+        suivreUneEntiteMusicale("lina", LABEL, "LABEL", "Disques Factices",
+                Map.of("evenements", List.of("PARUTIONS", "REEDITIONS"), "territoire", "FR"));
+        parution(LABEL, "EDITION", "b0000000-0000-4000-8000-000000000001", "EDITION", "Réédition", "2026-05-22", "JOUR",
+                "VINYLE", "Disques Factices", "");
+
+        List<String> textes = Api.enTantQue("lina").queryParam("theme", THEME_MUSIQUE).when().get(ACTUALITES).then()
+                .statusCode(200).extract().jsonPath().getList("items.contenu.texte");
+
+        assertEquals(1, textes.size());
+        assertTrue(textes.get(0).contains("vinyle") && textes.get(0).contains("Disques Factices")
+                && textes.get(0).contains("22 mai 2026"), textes.get(0));
+    }
+
+    /** PRF-21 : aucun élément musical ne paraît dans « Ma veille » ni dans la liste de toutes les actualités. */
+    @Test
+    void prf21AucunElementMusicalDansMaVeilleNiDansToutesLesActualites() {
+        suivreUneEntiteMusicale("lina", ARTISTE, "ARTISTE", "Nirvana");
+        articleDeLArtiste();
+        parution(ARTISTE, "PARUTION", "a0000000-0000-4000-8000-000000000001", "ALBUM", "Nouvel Album Factice", "2026-04-17",
+                "JOUR", null, null, "");
+
+        Api.enTantQue("lina").when().get(VEILLE).then().statusCode(200).body("total", equalTo(0));
+        Api.enTantQue("lina").when().get(ACTUALITES).then().statusCode(200).body("total", equalTo(0));
+    }
+
+    /** Les éléments musicaux d'un compte ne sont restitués qu'à lui. */
+    @Test
+    void lesElementsMusicauxSontCeuxDeLAppelantSeul() {
+        suivreUneEntiteMusicale("lina", ARTISTE, "ARTISTE", "Nirvana");
+        parution(ARTISTE, "PARUTION", "a0000000-0000-4000-8000-000000000001", "ALBUM", "Nouvel Album Factice", "2026-04-17",
+                "JOUR", null, null, "");
+        Api.assurerCompte("ines");
+
+        Api.enTantQue("ines").queryParam("theme", THEME_MUSIQUE).when().get(ACTUALITES).then().statusCode(200)
+                .body("items", empty()).body("total", equalTo(0));
+        Api.enTantQue("ines").when().get(THEMES).then().statusCode(200).body("$", empty());
+    }
 }

@@ -1,17 +1,18 @@
 {
   "formatManifeste": 1,
   "identifiant": "culture",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "libelle": "Culture",
-  "description": "Actualités, sorties et disponibilités des films, séries, personnes, univers et médias cinéma que vous suivez.",
-  "categoriesSources": ["donnees-ouvertes-cinema", "flux-medias-cinema"],
-  "connecteurs": ["tmdb", "flux-rss"],
+  "description": "Actualités, sorties et disponibilités des films, séries, personnes, univers et médias cinéma, parutions des artistes et labels que vous suivez.",
+  "categoriesSources": ["donnees-ouvertes-cinema", "flux-medias-cinema", "donnees-ouvertes-musique", "flux-medias-musique"],
+  "connecteurs": ["tmdb", "musicbrainz", "flux-rss"],
   "rubriques": [
     { "identifiant": "actualites", "libelle": "Actualités" },
     { "identifiant": "sorties", "libelle": "Sorties" },
-    { "identifiant": "disponibilites", "libelle": "Disponibilités" }
+    { "identifiant": "disponibilites", "libelle": "Disponibilités" },
+    { "identifiant": "parutions", "libelle": "Parutions" }
   ],
-  "typesObjetsSuivis": ["personne", "film", "collection", "serie", "societe", "plateforme", "univers", "media"],
+  "typesObjetsSuivis": ["personne", "film", "collection", "serie", "societe", "plateforme", "univers", "media", "artiste", "label"],
   "strategies": [
     { "identifiant": "entite-suivie-indices", "deterministe": true }
   ],

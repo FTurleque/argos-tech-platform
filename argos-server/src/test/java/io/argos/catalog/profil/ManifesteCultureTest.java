@@ -26,15 +26,28 @@ class ManifesteCultureTest {
                 CatalogueProfils.lire(MAPPER, List.of("developpeur", "expert-metier", "artiste", "culture")), Set.of());
     }
 
-    /** PRF-16 : le profil est publié avec les rubriques « Actualités », « Sorties » et « Disponibilités », dans cet ordre. */
+    /**
+     * PRF-16, ENT-18-S1 : le profil est publié avec les rubriques « Actualités », « Sorties » et « Disponibilités » du cinéma,
+     * puis « Parutions » de la musique, dans cet ordre.
+     */
     @Test
-    void prf16LeProfilCultureEstPublieAvecSesTroisRubriques() {
+    void prf16EtEnt18LeProfilCultureEstPublieAvecSesQuatreRubriques() {
         ManifesteProfil culture = catalogue().trouver("culture").orElseThrow();
 
-        assertEquals(List.of("actualites", "sorties", "disponibilites"),
+        assertEquals(List.of("actualites", "sorties", "disponibilites", "parutions"),
                 culture.rubriques().stream().map(Rubrique::identifiant).toList());
-        assertEquals(List.of("Actualités", "Sorties", "Disponibilités"),
+        assertEquals(List.of("Actualités", "Sorties", "Disponibilités", "Parutions"),
                 culture.rubriques().stream().map(Rubrique::libelle).toList());
+    }
+
+    /** ENT-12, ENT-18 : MusicBrainz et les médias musicaux s'ajoutent aux sources du profil, sans retirer celles du cinéma. */
+    @Test
+    void ent18LesSourcesMusicalesSAjoutentAuxSourcesDuCinema() {
+        ManifesteProfil culture = catalogue().trouver("culture").orElseThrow();
+
+        assertEquals(List.of("donnees-ouvertes-cinema", "flux-medias-cinema", "donnees-ouvertes-musique",
+                "flux-medias-musique"), culture.categoriesSources());
+        assertEquals(List.of("tmdb", "musicbrainz", "flux-rss"), culture.connecteurs());
     }
 
     /** Le validateur accepte le manifeste : aucune erreur de forme (ADR-0024). */
@@ -60,7 +73,8 @@ class ManifesteCultureTest {
 
         assertTrue(culture.strategies().stream().allMatch(StrategieDeclaree::deterministe));
         assertTrue(culture.impose(TypeGardeFou.IA_SANS_DECISION));
-        assertEquals(List.of("personne", "film", "collection", "serie", "societe", "plateforme", "univers", "media"),
+        assertEquals(List.of("personne", "film", "collection", "serie", "societe", "plateforme", "univers", "media", "artiste",
+                "label"),
                 culture.typesObjetsSuivis());
     }
 

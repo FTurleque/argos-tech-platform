@@ -298,6 +298,90 @@ describe('DecouvrirView, panneau d’options', () => {
 
 })
 
+const IDENTIFIANT_ARTISTE = 'mb-artiste:11111111-1111-4111-8111-111111111111'
+const NIRVANA = entite(IDENTIFIANT_ARTISTE, 'ARTISTE', 'Nirvana', 'groupe, 1987')
+const OPTIONS_ARTISTE = {
+  evenements: ['ACTUALITES', 'PARUTIONS', 'REEDITIONS', 'PARTICIPATIONS'],
+  territoireParDefaut: 'FR',
+  fonctions: [],
+  formats: ['VINYLE', 'CD', 'CASSETTE', 'NUMERIQUE'],
+  evenementsParDefaut: ['ACTUALITES', 'PARUTIONS'],
+}
+
+const tableArtiste = (extra: TableApi = {}) =>
+  table([NIRVANA], { [`GET ${cheminDetail(IDENTIFIANT_ARTISTE)}`]: detail(NIRVANA, { options: OPTIONS_ARTISTE }), ...extra })
+
+describe('DecouvrirView, vignette et panneau d’un artiste (ENT-14, ENT-15)', () => {
+  test('ENT-14 : la vignette d’un artiste porte son type et l’icône musicale', async () => {
+    const { wrapper } = await chercherEntites(tableArtiste(), 'nirvana')
+
+    expect(wrapper.get(`${vignetteEntite(IDENTIFIANT_ARTISTE)} [data-champ="type"]`).text()).toBe('Artiste')
+    expect(wrapper.get(`${vignetteEntite(IDENTIFIANT_ARTISTE)} [data-icone]`).attributes('data-icone')).toBe('musique')
+  })
+
+  test('ENT-14, ENT-15 : le panneau d’un artiste propose ses événements et ses formats, seuls actualités et parutions cochés', async () => {
+    const { wrapper } = await chercherEntites(tableArtiste(), 'nirvana')
+    await cliquer(wrapper, boutonOptions(IDENTIFIANT_ARTISTE))
+
+    const panneau = wrapper.get('.panneau-options')
+    expect(panneau.findAll('fieldset legend').map((legende) => legende.text())).toEqual(['Types d’événements', 'Formats d’édition'])
+    expect(panneau.findAll('fieldset')[0].findAll('label').map((libelle) => libelle.text())).toEqual([
+      'Actualités', 'Nouvelles parutions', 'Rééditions', 'Participations et crédits',
+    ])
+    expect(panneau.findAll('fieldset')[1].findAll('label').map((libelle) => libelle.text())).toEqual([
+      'Vinyle', 'CD', 'Cassette', 'Numérique',
+    ])
+    const cochees = panneau.findAll('input[type="checkbox"]').filter((caseACocher) => (caseACocher.element as HTMLInputElement).checked)
+    expect(cochees.map((caseACocher) => caseACocher.attributes('value'))).toEqual(['ACTUALITES', 'PARUTIONS'])
+  })
+})
+
+describe('DecouvrirView, suivi d’un artiste avec formats (ENT-14, ENT-12)', () => {
+  test('ENT-14 : suivre avec des formats cochés envoie les formats, dans l’ordre proposé', async () => {
+    const { wrapper, appels } = await chercherEntites(
+      tableArtiste({
+        [`POST ${cheminSuiviEntite(IDENTIFIANT_ARTISTE)}`]: { statut: 201, ...detail({ ...NIRVANA, etatSuivi: 'SUIVI' }) },
+      }),
+      'nirvana',
+    )
+    await cliquer(wrapper, boutonOptions(IDENTIFIANT_ARTISTE))
+    await wrapper.get('.panneau-options input[value="CD"]').setValue(true)
+    await wrapper.get('.panneau-options input[value="VINYLE"]').setValue(true)
+    await wrapper.get('.panneau-options input[value="REEDITIONS"]').setValue(true)
+    await soumettre(wrapper, '.panneau-options')
+
+    expect(appelsVers(appels, 'POST', cheminSuiviEntite(IDENTIFIANT_ARTISTE))[0].corps).toEqual({
+      evenements: ['ACTUALITES', 'PARUTIONS', 'REEDITIONS'],
+      territoire: 'FR',
+      formats: ['VINYLE', 'CD'],
+    })
+  })
+
+  test('ENT-14 : pour un artiste suivi, le panneau reprend les formats choisis', async () => {
+    const suivi = { ...NIRVANA, etatSuivi: 'SUIVI' }
+    const choisies = { evenements: ['PARUTIONS'], territoire: 'BE', formats: ['CASSETTE'] }
+    const { wrapper } = await chercherEntites(
+      table([suivi], {
+        [`GET ${cheminDetail(IDENTIFIANT_ARTISTE)}`]: detail(suivi, { options: OPTIONS_ARTISTE, optionsChoisies: choisies }),
+      }),
+      'nirvana',
+    )
+    await cliquer(wrapper, boutonOptions(IDENTIFIANT_ARTISTE))
+
+    const cochees = wrapper.findAll('.panneau-options input[type="checkbox"]').filter((caseACocher) => (caseACocher.element as HTMLInputElement).checked)
+    expect(cochees.map((caseACocher) => caseACocher.attributes('value'))).toEqual(['PARUTIONS', 'CASSETTE'])
+  })
+
+  test('ENT-12 : la mention de MusicBrainz est écrite en texte avec celle de TMDB', async () => {
+    const { wrapper } = await chercherEntites(tableArtiste(), 'nirvana')
+
+    const mention = texte(wrapper, '[data-champ="mentions-source"]')
+    expect(mention).toContain('MusicBrainz')
+    expect(mention).toContain('CC0')
+    expect(mention).toContain('TMDB')
+  })
+})
+
 describe('DecouvrirView, remplacement des options d’un suivi', () => {
   test('ENT-03 : si le nouveau suivi est refusé après la fin de l’ancien, l’ancien est rétabli et le refus affiché', async () => {
     const suivie = { ...ALIEN, etatSuivi: 'SUIVI' }

@@ -32,7 +32,8 @@ import io.quarkus.scheduler.Scheduled;
 /**
  * Collecte des entités suivies (ENT-08, ADR-0045) : lit le flux RSS ou Atom de chaque média publié, et garde chaque
  * article que la règle du média retient et que l'exploitant n'a pas signalé hors sujet (ENT-09-S4), avec un extrait de
- * {@value #EXTRAIT_MAX} caractères au plus, son lien et le nom du média qui le rapporte. Un média n'est lu que par son flux : aucune page du site n'est parcourue.
+ * {@value #EXTRAIT_MAX} caractères au plus, son lien et le nom du média qui le rapporte. Un média n'est lu que par son
+ * flux : aucune page du site n'est parcourue.
  *
  * <p>La récupération du flux passe par le collecteur web ({@link RecuperateurWeb}) : adresse contrôlée avant toute
  * requête, redirections vérifiées une à une, délai et taille bornés. Le contenu est réduit à du texte brut par

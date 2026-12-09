@@ -90,7 +90,11 @@ public class StubServer implements QuarkusTestResourceLifecycleManager {
                 // TMDB : réponses factices servies sous /tmdb/3, clé factice de test, aucun accès au service réel.
                 Map.entry("argos.entites.tmdb.url", base + "/tmdb/3"),
                 Map.entry("argos.entites.tmdb.cle", "cle-factice-de-test"),
-                Map.entry("argos.entites.tmdb.delai", "PT1S"));
+                Map.entry("argos.entites.tmdb.delai", "PT1S"),
+                // MusicBrainz : réponses factices servies sous /musicbrainz/ws/2, contact factice, aucun accès au service réel.
+                Map.entry("argos.entites.musicbrainz.url", base + "/musicbrainz/ws/2"),
+                Map.entry("argos.entites.musicbrainz.contact", "exploitation@exemple.test"),
+                Map.entry("argos.entites.musicbrainz.delai", "PT1S"));
     }
 
     @Override

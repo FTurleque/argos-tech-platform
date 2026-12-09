@@ -8,6 +8,7 @@ const NATURES: Readonly<Record<string, string>> = {
   SORTIE: 'Sortie',
   DISPONIBILITE: 'Disponibilité',
   BANDE_ANNONCE: 'Bande-annonce',
+  PARUTION: 'Parution',
   CHANGEMENT_PAGE: 'Page modifiée',
 }
 
@@ -21,6 +22,16 @@ export const SECTIONS_CINEMA: readonly { code: string; titre: string }[] = [
 /** Mentions que les données de TMDB et de JustWatch imposent, en texte (ENT-10). */
 export const ATTRIBUTIONS_CINEMA =
   'Ce produit utilise l’API de TMDB mais n’est ni approuvé ni certifié par TMDB. Les disponibilités sont fournies par JustWatch.'
+
+/** Sections du thème « Musique » : les articles de la presse musicale, puis les parutions (rubriques du profil culture, ENT-18). */
+export const SECTIONS_MUSIQUE: readonly { code: string; titre: string }[] = [
+  { code: 'ACTUALITES', titre: 'Actualités' },
+  { code: 'PARUTIONS', titre: 'Parutions' },
+]
+
+/** Mention de MusicBrainz, en texte : ses données de base sont sous licence CC0 (ENT-18, question F-Q53). */
+export const ATTRIBUTIONS_MUSIQUE =
+  'Les parutions viennent de MusicBrainz, dont les données de base sont sous licence CC0. Les articles sont rapportés par les médias cités.'
 
 /** Motifs d'un élément en une phrase : les entités suivies qui le retiennent. */
 export function motifsActualite(actualite: ActualiteWeb): string {

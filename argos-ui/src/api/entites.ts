@@ -14,7 +14,7 @@ export type EtatSuiviEntite = 'NON_SUIVI' | 'SUIVI' | 'INCLUS'
 export interface EntiteVue {
   /** Identifiant `<source>:<identifiant>`. */
   id: string
-  /** Type : PERSONNE, FILM, COLLECTION, SERIE, SOCIETE, PLATEFORME, UNIVERS ou MEDIA. */
+  /** Type : PERSONNE, FILM, COLLECTION, SERIE, SOCIETE, PLATEFORME, UNIVERS, MEDIA, ARTISTE ou LABEL. */
   type: string
   nom: string
   /** Indice de désambiguïsation (métier, œuvre connue, années, nature de la fiche locale). */
@@ -41,6 +41,10 @@ export interface OptionsDisponibles {
   territoireParDefaut: string
   /** Fonctions à cocher ; vide hors d'une personne. */
   fonctions: string[]
+  /** Formats d'édition à cocher ; vide hors d'un artiste ou d'un label (absent d'un serveur antérieur). */
+  formats?: string[]
+  /** Types d'événements cochés sans autre précision ; absent d'un serveur antérieur : tous ceux proposés. */
+  evenementsParDefaut?: string[]
 }
 
 /** Options choisies par l'appelant pour une entité qu'il suit (schéma `OptionsChoisies`). */
@@ -48,6 +52,7 @@ export interface OptionsChoisies {
   evenements: string[]
   territoire: string
   fonctions?: string[]
+  formats?: string[]
 }
 
 /** Détail d'une entité avec les options de son type et, si elle est suivie, celles choisies (schéma `EntiteDetail`). */
@@ -68,6 +73,7 @@ export interface DemandeSuivi {
   evenements?: string[]
   territoire?: string
   fonctions?: string[]
+  formats?: string[]
 }
 
 /** Page des entités pour les critères choisis. */

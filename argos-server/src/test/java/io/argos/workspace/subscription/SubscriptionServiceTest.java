@@ -77,7 +77,7 @@ class SubscriptionServiceTest {
     /** ABO-11 : le type ENTITE est un type de filtre accepté, sa valeur et ses options sont conservées. */
     @Test
     void abo11LeFiltreEntiteEstUnTypeConnuAvecSesOptions() {
-        SubscriptionRequest.Options options = new SubscriptionRequest.Options(List.of("SORTIES"), "FR", null);
+        SubscriptionRequest.Options options = new SubscriptionRequest.Options(List.of("SORTIES"), "FR", null, null);
 
         SubscriptionService.Validated valide = SubscriptionService.validate(new SubscriptionRequest("PERSONAL", null, alice,
                 List.of(new SubscriptionRequest.Filter("entite", " tmdb-film:348 ", options)), "in_app", "daily", false));
@@ -88,7 +88,7 @@ class SubscriptionServiceTest {
     /** Les options n'appartiennent qu'au filtre ENTITE. */
     @Test
     void desOptionsSurUnAutreFiltreSontRefusees() {
-        SubscriptionRequest.Options options = new SubscriptionRequest.Options(null, "FR", null);
+        SubscriptionRequest.Options options = new SubscriptionRequest.Options(null, "FR", null, null);
 
         assertEquals("filters", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice,
                 List.of(new SubscriptionRequest.Filter("TECHNOLOGY", "rust", options)), "in_app", "daily", false)));

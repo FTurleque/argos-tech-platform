@@ -84,6 +84,11 @@ public class JeuPurges {
                 INSERT INTO ops_event (id, kind, source_id, detail, occurred_at)
                 SELECT gen_random_uuid(), 'K', 'OSV', 'd', instant FROM jeu_purges.rang WHERE n <= ?
                 """, LIGNES);
+        baseDeTest.exec("""
+                INSERT INTO cache_musicbrainz (id, mbid, ressource, reponse, lu_le)
+                SELECT gen_random_uuid(), md5('mbid-' || n)::uuid::text, 'identite-artist', '{}', instant
+                FROM jeu_purges.rang WHERE n <= ?
+                """, LIGNES);
     }
 
     private void collecte(UUID espace) {

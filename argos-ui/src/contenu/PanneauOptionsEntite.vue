@@ -1,11 +1,12 @@
 <script setup lang="ts">
-// Panneau d'options de suivi d'une entité (ENT-03, ENT-07) : types d'événements, territoire et, pour une personne, fonctions.
+// Panneau d'options de suivi d'une entité (ENT-03, ENT-07, ENT-14) : types d'événements, territoire, fonctions d'une personne
+// et formats d'édition d'un artiste ou d'un label.
 // Les options proposées sont celles que le serveur donne pour le type (`detail.options`) ; celles cochées sont les options
 // choisies si l'entité est suivie, sinon celles par défaut (ENT-03-S4). Le panneau ne parle pas au serveur : il rend la
 // sélection à la vue qui l'enregistre. Le style vient de la mise en page qui l'accueille (`.panneau-options`).
 import { computed, ref, useId, watch } from 'vue'
 import type { EntiteDetail } from '../api/entites'
-import { libelleEvenement, libelleFonction, optionsInitiales, territoiresProposes } from './entites'
+import { libelleEvenement, libelleFonction, libelleFormat, optionsInitiales, territoiresProposes } from './entites'
 
 const props = defineProps<{
   /** Nom de l'entité, qui nomme le formulaire. */
@@ -20,11 +21,15 @@ const props = defineProps<{
   /** Vrai tant qu'un enregistrement est en cours : le bouton reste focalisable et ignore le clic. */
   occupe: boolean
 }>()
-const emit = defineEmits<{ valider: [selection: { evenements: string[]; territoire: string; fonctions: string[] }]; fermer: [] }>()
+const emit = defineEmits<{
+  valider: [selection: { evenements: string[]; territoire: string; fonctions: string[]; formats: string[] }]
+  fermer: []
+}>()
 
 const prefixe = useId()
 const evenements = ref<string[]>([])
 const fonctions = ref<string[]>([])
+const formats = ref<string[]>([])
 const territoire = ref('')
 const manque = ref('')
 
@@ -34,6 +39,7 @@ const territoires = computed(() =>
     ? []
     : territoiresProposes(props.detail.options.territoireParDefaut, props.detail.optionsChoisies?.territoire),
 )
+const formatsProposes = computed(() => props.detail?.options.formats ?? [])
 const message = computed(() => manque.value || props.erreur)
 
 watch(
@@ -43,6 +49,7 @@ watch(
     const initiales = optionsInitiales(detail.options, detail.optionsChoisies)
     evenements.value = initiales.evenements
     fonctions.value = initiales.fonctions
+    formats.value = initiales.formats
     territoire.value = initiales.territoire
     manque.value = ''
   },
@@ -60,6 +67,7 @@ function valider(): void {
     evenements: dansLOrdre(props.detail.options.evenements, evenements.value),
     territoire: territoire.value,
     fonctions: dansLOrdre(props.detail.options.fonctions, fonctions.value),
+    formats: dansLOrdre(formatsProposes.value, formats.value),
   }
   if (selection.evenements.length === 0) {
     manque.value = 'Cochez au moins un type d’événement.'
@@ -95,6 +103,13 @@ function valider(): void {
         <label v-for="valeur in detail.options.fonctions" :key="valeur">
           <input v-model="fonctions" type="checkbox" :value="valeur" />
           {{ libelleFonction(valeur) }}
+        </label>
+      </fieldset>
+      <fieldset v-if="formatsProposes.length > 0">
+        <legend>Formats d’édition</legend>
+        <label v-for="valeur in formatsProposes" :key="valeur">
+          <input v-model="formats" type="checkbox" :value="valeur" />
+          {{ libelleFormat(valeur) }}
         </label>
       </fieldset>
     </template>

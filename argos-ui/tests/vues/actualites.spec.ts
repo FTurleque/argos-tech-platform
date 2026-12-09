@@ -342,3 +342,83 @@ describe('ActualitesView : thème « Cinéma et séries » (PRF-16)', () => {
     expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
   })
 })
+
+const THEME_MUSIQUE = 'Musique'
+const TEXTE_PARUTION = 'Nouvel album — Nirvana : sortie le 17 avril 2026, annoncée. Données : MusicBrainz.'
+const CHEMIN_MUSIQUE = `${CHEMIN}?page=0&size=20&${new URLSearchParams({ theme: THEME_MUSIQUE })}`
+
+function elementMusique(rang: number, section: 'ACTUALITES' | 'PARUTIONS') {
+  const parution = section === 'PARUTIONS'
+  return actualite(rang, {
+    type: parution ? 'PARUTION' : 'ARTICLE',
+    titre: parution ? 'Nouvel Album Factice' : 'Nirvana : le retour',
+    lien: parution ? null : 'https://exemple.test/nirvana',
+    section,
+    motifs: [{ type: 'ENTITE', id: 'mb-artiste:11111111-1111-4111-8111-111111111111', libelle: 'Nirvana' }],
+    attribution: parution ? 'MusicBrainz' : undefined,
+    rapportePar: parution ? undefined : 'Rock Magazine',
+    contenu: {
+      texte: parution ? TEXTE_PARUTION : 'Un extrait cité',
+      nature: 'texte',
+      fiable: false,
+    },
+    faits: { extrait: parution ? TEXTE_PARUTION : 'Un extrait cité', paquets: [], autresPaquets: 0, action: null },
+    sources: [
+      {
+        sourceId: null,
+        libelle: parution ? 'MusicBrainz' : 'Rock Magazine',
+        portee: parution ? 'MUSICBRAINZ' : 'MEDIA',
+        lien: null,
+      },
+    ],
+  })
+}
+
+describe('ActualitesView : thème « Musique » (ENT-18)', () => {
+  test('ENT-18-S1 : deux sections, les articles dans « Actualités » et les parutions dans « Parutions »', async () => {
+    const appels = simulerApi({
+      [`GET ${CHEMIN}`]: page([elementMusique(1, 'ACTUALITES'), elementMusique(2, 'PARUTIONS')]),
+    })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_MUSIQUE)}`)
+
+    expect(appelsVers(appels, 'GET', CHEMIN)[0].chemin).toBe(CHEMIN_MUSIQUE)
+    expect(texte(wrapper, 'h1')).toBe(`Actualités : ${THEME_MUSIQUE}`)
+    expect(textes(wrapper, 'section[data-section] > h2')).toEqual(['Actualités', 'Parutions'])
+    expect(textes(wrapper, '[data-section="ACTUALITES"] [data-actualite] h3')).toEqual(['Nirvana : le retour'])
+    expect(textes(wrapper, '[data-section="PARUTIONS"] [data-actualite] h3')).toEqual(['Nouvel Album Factice'])
+  })
+
+  test('ENT-18 : la parution porte sa nature, la mention de MusicBrainz et ses motifs, sans lien ni image', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([elementMusique(1, 'ACTUALITES'), elementMusique(2, 'PARUTIONS')]) })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_MUSIQUE)}`)
+
+    const parution = wrapper.get('[data-section="PARUTIONS"] [data-actualite]')
+    expect(parution.get('[data-champ="nature"]').text()).toBe('Parution')
+    expect(parution.get('[data-champ="attribution"]').text()).toBe('Données : MusicBrainz')
+    expect(parution.get('[data-champ="motifs"]').text()).toBe('Suivi pour : Nirvana')
+    expect(parution.text()).toContain('Nouvel album — Nirvana : sortie le 17 avril 2026')
+    expect(parution.find('a').exists()).toBe(false)
+    expect(wrapper.find('img').exists()).toBe(false)
+    const article = wrapper.get('[data-section="ACTUALITES"] [data-actualite]')
+    expect(article.get('[data-champ="rapporte-par"]').text()).toBe('Rapporté par : Rock Magazine')
+  })
+
+  test('ENT-18 : la mention de MusicBrainz est du texte, celle du cinéma n’est pas affichée', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([elementMusique(1, 'PARUTIONS')]) })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_MUSIQUE)}`)
+
+    expect(texte(wrapper, '[data-champ="attributions-musique"]')).toContain('MusicBrainz')
+    expect(texte(wrapper, '[data-champ="attributions-musique"]')).toContain('CC0')
+    expect(wrapper.find('[data-champ="attributions-cinema"]').exists()).toBe(false)
+  })
+
+  test('ENT-18 : sans élément, les deux sections sont vides et proposent d’ouvrir « Découvrir »', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([]) })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_MUSIQUE)}`)
+
+    expect(textes(wrapper, 'section[data-section] > h2')).toEqual(['Actualités', 'Parutions'])
+    expect(wrapper.findAll('[data-champ="section-vide"]')).toHaveLength(2)
+    expect(wrapper.get('[data-champ="section-vide"]').text()).toContain('artistes ou des labels')
+    expect(wrapper.get('[data-champ="section-vide"] a').attributes('href')).toBe('/decouvrir')
+  })
+})
