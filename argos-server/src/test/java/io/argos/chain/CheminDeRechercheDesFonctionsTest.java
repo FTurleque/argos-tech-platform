@@ -28,36 +28,48 @@ import io.quarkus.test.junit.QuarkusTest;
 @QuarkusTest
 class CheminDeRechercheDesFonctionsTest {
 
-    /** Fonctions privilégiées du schéma {@code public}, avec leurs arguments. */
-    private static final String FONCTIONS_PRIVILEGIEES = "FROM pg_proc p JOIN pg_namespace schema ON schema.oid = p.pronamespace"
-            + " WHERE p.prosecdef AND schema.nspname = 'public'";
+    /** Nombre de fonctions privilégiées du schéma {@code public}. */
+    private static final String NOMBRE_FONCTIONS_PRIVILEGIEES = """
+            SELECT count(*) FROM pg_proc p WHERE p.prosecdef AND p.pronamespace = 'public'::regnamespace""";
+
+    /** Fonctions privilégiées du schéma {@code public} dont les réglages ne sont pas exactement le chemin attendu. */
+    private static final String FONCTIONS_SANS_CHEMIN_FIGE = """
+            SELECT p.oid::regprocedure::text || ' : ' || coalesce(p.proconfig::text, 'aucun réglage')
+            FROM pg_proc p
+            WHERE p.prosecdef AND p.pronamespace = 'public'::regnamespace
+              AND p.proconfig IS DISTINCT FROM ARRAY['search_path=public, pg_temp']
+            ORDER BY 1""";
+
+    /** Fonctions privilégiées du schéma {@code public} exécutables par PUBLIC (droits par défaut ou accordés). */
+    private static final String FONCTIONS_EXECUTABLES_PAR_PUBLIC = """
+            SELECT p.oid::regprocedure::text
+            FROM pg_proc p
+            WHERE p.prosecdef AND p.pronamespace = 'public'::regnamespace
+              AND (p.proacl IS NULL OR EXISTS (SELECT 1 FROM aclexplode(p.proacl) droit WHERE droit.grantee = 0))
+            ORDER BY 1""";
 
     /**
      * Routines du schéma {@code public} : signature, mode privilégié, propriétaire, empreinte du corps, droits
      * d'exécution et, pour une routine non privilégiée, ses réglages.
      */
-    private static final String SIGNATURES_CORPS_ET_DROITS = "SELECT p.oid::regprocedure::text || '|' || p.prosecdef"
-            + " || '|' || pg_get_userbyid(p.proowner) || '|' || md5(p.prosrc) || '|' || coalesce(p.proacl::text, '')"
-            + " || '|' || CASE WHEN p.prosecdef THEN '' ELSE coalesce(p.proconfig::text, '') END"
-            + " FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace ORDER BY 1";
+    private static final String SIGNATURES_CORPS_ET_DROITS = """
+            SELECT p.oid::regprocedure::text || '|' || p.prosecdef || '|' || pg_get_userbyid(p.proowner)
+                   || '|' || md5(p.prosrc) || '|' || coalesce(p.proacl::text, '')
+                   || '|' || CASE WHEN p.prosecdef THEN '' ELSE coalesce(p.proconfig::text, '') END
+            FROM pg_proc p WHERE p.pronamespace = 'public'::regnamespace ORDER BY 1""";
 
     @Inject
     TestDb baseDeTest;
 
     @Test
     void chaqueFonctionPrivilegieeFigeLeCheminDeRechercheAvecLeSchemaTemporaireEnDernier() {
-        assertTrue(baseDeTest.count("SELECT count(*) " + FONCTIONS_PRIVILEGIEES) > 0,
-                "le schéma public doit porter des fonctions SECURITY DEFINER");
-        assertEquals(List.of(), baseDeTest.strings("SELECT p.proname || '(' || pg_get_function_identity_arguments(p.oid)"
-                + " || ') : ' || coalesce(p.proconfig::text, 'aucun réglage') " + FONCTIONS_PRIVILEGIEES
-                + " AND p.proconfig IS DISTINCT FROM ARRAY['search_path=public, pg_temp'] ORDER BY 1"));
+        assertTrue(baseDeTest.count(NOMBRE_FONCTIONS_PRIVILEGIEES) > 0, "le schéma public doit porter des fonctions SECURITY DEFINER");
+        assertEquals(List.of(), baseDeTest.strings(FONCTIONS_SANS_CHEMIN_FIGE));
     }
 
     @Test
     void aucuneFonctionPrivilegieeNEstExecutableParPublic() {
-        assertEquals(List.of(), baseDeTest.strings("SELECT p.proname || '(' || pg_get_function_identity_arguments(p.oid) || ')' "
-                + FONCTIONS_PRIVILEGIEES + " AND (p.proacl IS NULL"
-                + " OR EXISTS (SELECT 1 FROM aclexplode(p.proacl) droit WHERE droit.grantee = 0)) ORDER BY 1"));
+        assertEquals(List.of(), baseDeTest.strings(FONCTIONS_EXECUTABLES_PAR_PUBLIC));
     }
 
     /**
