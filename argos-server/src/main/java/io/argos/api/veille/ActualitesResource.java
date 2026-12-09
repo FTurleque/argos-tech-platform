@@ -59,8 +59,8 @@ public class ActualitesResource {
             @Schema(description = "Faits de la source : extrait en texte brut, absent quand la source ne donne que le"
                     + " titre ; jamais de paquet ni d'action pour une actualité.") FaitsVue faits,
             @JsonInclude(JsonInclude.Include.NON_NULL)
-            @Schema(description = "Section d'un thème « Cinéma et séries » ou « Musique » : ACTUALITES, SORTIES,"
-                    + " DISPONIBILITES ou PARUTIONS ; absent d'une actualité de source web.") String section,
+            @Schema(description = "Section d'un thème « Cinéma et séries », « Musique »  ou « Emploi » : ACTUALITES,"
+                    + " SORTIES, DISPONIBILITES, PARUTIONS ou MARCHE ; absent d'une actualité de source web.") String section,
             @JsonInclude(JsonInclude.Include.NON_NULL)
             @Schema(description = "Entités suivies qui retiennent l'élément ; absent d'une actualité de source web.")
             List<MotifVeille> motifs,
@@ -70,12 +70,15 @@ public class ActualitesResource {
             String attribution,
             @JsonInclude(JsonInclude.Include.NON_NULL)
             @Schema(description = "Média qui rapporte l'information d'un article ; absent s'il est confirmé par une source"
-                    + " de référence.") String rapportePar) {
+                    + " de référence.") String rapportePar,
+            @JsonInclude(JsonInclude.Include.NON_NULL)
+            @Schema(description = "Indicateurs publiés par France Travail pour un baromètre de l'emploi : valeurs, périodes,"
+                    + " unité d'un salaire ; absent d'un autre élément.") MarcheVue marche) {
 
         /** Actualité d'une source web : ni section, ni motif, ni attribution. */
         public ActualiteVue(UUID id, String type, String titre, String lien, Instant publieLe, Instant recuLe,
                 ActualitesWeb.ContenuExterne contenu, List<ActualitesWeb.Citation> sources, FaitsVue faits) {
-            this(id, type, titre, lien, publieLe, recuLe, contenu, sources, faits, null, null, null, null);
+            this(id, type, titre, lien, publieLe, recuLe, contenu, sources, faits, null, null, null, null, null);
         }
 
         static ActualiteVue depuis(ActualitesWeb.Actualite actualite, BornesFaits bornes) {
@@ -97,6 +100,9 @@ public class ActualitesResource {
     @Inject
     ElementsCulture culture;
 
+    @Inject
+    ElementsEmploi emploi;
+
     @GET
     @Operation(summary = "Actualités de l'appelant par thème : articles des sources web qu'il suit, une seule fois chacun,"
             + " du plus récent au plus ancien")
@@ -116,6 +122,9 @@ public class ActualitesResource {
         if (ElementsCulture.estUnTheme(themeDemande)) {
             return Page.extraire(culture.elements(caller, bornes, themeDemande), pagination);
         }
+        if (ElementsEmploi.estUnTheme(themeDemande)) {
+            return Page.extraire(emploi.elements(caller, bornes), pagination);
+        }
         return actualites.page(caller.accountId(), themeDemande, pagination)
                 .convertir(actualite -> ActualiteVue.depuis(actualite, bornes));
     }
@@ -126,12 +135,14 @@ public class ActualitesResource {
     @APIResponse(responseCode = "200", description = "Thèmes à proposer dans le sous-menu « Actualités », un par nom"
             + " sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité"
             + " suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; « Musique » dès qu'un artiste ou un"
-            + " label est suivi ou qu'un élément musical existe (ENT-18) ; vide tant qu'aucune source n'a de thème")
+            + " label est suivi ou qu'un élément musical existe (ENT-18) ; « Emploi » dès que le profil emploi est actif ou"
+            + " qu'un baromètre est suivi (EMP-01) ; vide tant qu'aucune source n'a de thème")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     public List<ActualitesWeb.ThemeActualites> themes() {
         Caller caller = access.authenticated();
         List<ActualitesWeb.ThemeActualites> themes = new ArrayList<>(actualites.themes(caller.accountId()));
         themes.addAll(culture.themes(caller, bornes));
+        emploi.theme(caller).ifPresent(themes::add);
         return themes;
     }
 }

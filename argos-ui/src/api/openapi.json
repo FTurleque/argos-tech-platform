@@ -53,6 +53,11 @@
           "lien" : {
             "type" : "string"
           },
+          "marche" : {
+            "$ref" : "#/components/schemas/MarcheVue",
+            "description" : "Indicateurs publiés par France Travail pour un baromètre de l'emploi : valeurs, périodes, unité d'un salaire ; absent d'un autre élément.",
+            "type" : "object"
+          },
           "motifs" : {
             "description" : "Entités suivies qui retiennent l'élément ; absent d'une actualité de source web.",
             "items" : {
@@ -71,7 +76,7 @@
             "$ref" : "#/components/schemas/Instant"
           },
           "section" : {
-            "description" : "Section d'un thème « Cinéma et séries » ou « Musique » : ACTUALITES, SORTIES, DISPONIBILITES ou PARUTIONS ; absent d'une actualité de source web.",
+            "description" : "Section d'un thème « Cinéma et séries », « Musique »  ou « Emploi » : ACTUALITES, SORTIES, DISPONIBILITES, PARUTIONS ou MARCHE ; absent d'une actualité de source web.",
             "type" : "string"
           },
           "sources" : {
@@ -170,6 +175,29 @@
           "total" : {
             "format" : "int32",
             "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "BarometreVue" : {
+        "description" : "Baromètre suivi : métier, territoire de France et nombre de personnes à partir de 5",
+        "properties" : {
+          "codeRome" : {
+            "type" : "string"
+          },
+          "comptes" : {
+            "description" : "Nombre de comptes qui suivent le baromètre ; absent sous le seuil de 5 (EMP-07)",
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "intitule" : {
+            "type" : "string"
+          },
+          "territoire" : {
+            "type" : "string"
+          },
+          "territoireLibelle" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -603,6 +631,22 @@
             "type" : "string"
           },
           "forge" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "DemandeBarometre" : {
+        "description" : "Métier du ROME et territoire de France à suivre",
+        "properties" : {
+          "codeRome" : {
+            "description" : "Code ROME du métier, une lettre majuscule et quatre chiffres",
+            "examples" : [ "M1805" ],
+            "type" : "string"
+          },
+          "territoire" : {
+            "description" : "Territoire de France : FR, REG-<code> ou DEP-<code>",
+            "examples" : [ "DEP-69" ],
             "type" : "string"
           }
         },
@@ -1546,6 +1590,26 @@
         },
         "type" : "object"
       },
+      "IndicateurMarcheVue" : {
+        "description" : "Indicateur publié, avec sa dernière valeur et la période précédente",
+        "properties" : {
+          "derniere" : {
+            "$ref" : "#/components/schemas/ValeurMarcheVue"
+          },
+          "indicateur" : {
+            "type" : "string"
+          },
+          "libelle" : {
+            "type" : "string"
+          },
+          "precedente" : {
+            "$ref" : "#/components/schemas/ValeurMarcheVue",
+            "description" : "Période précédente de même durée ; absente si aucune n'est connue (EMP-05-S2)",
+            "type" : "object"
+          }
+        },
+        "type" : "object"
+      },
       "Instant" : {
         "examples" : [ "2022-03-10T16:15:50Z" ],
         "format" : "date-time",
@@ -1785,6 +1849,33 @@
         "required" : [ "manifestes" ],
         "type" : "object"
       },
+      "MarcheVue" : {
+        "description" : "Indicateurs publiés par France Travail pour un métier et un territoire de France",
+        "properties" : {
+          "aucuneDonnee" : {
+            "type" : "boolean"
+          },
+          "codeRome" : {
+            "type" : "string"
+          },
+          "indicateurs" : {
+            "items" : {
+              "$ref" : "#/components/schemas/IndicateurMarcheVue"
+            },
+            "type" : "array"
+          },
+          "intitule" : {
+            "type" : "string"
+          },
+          "territoire" : {
+            "type" : "string"
+          },
+          "territoireLibelle" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Membre" : {
         "properties" : {
           "compteId" : {
@@ -1798,6 +1889,20 @@
           },
           "role" : {
             "$ref" : "#/components/schemas/Role"
+          }
+        },
+        "type" : "object"
+      },
+      "Metier" : {
+        "properties" : {
+          "appellation" : {
+            "type" : "string"
+          },
+          "codeRome" : {
+            "type" : "string"
+          },
+          "intitule" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -2121,6 +2226,29 @@
         },
         "type" : "object"
       },
+      "PageBarometreVue" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/BarometreVue"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
       "PageComponentView" : {
         "properties" : {
           "items" : {
@@ -2241,6 +2369,29 @@
           "items" : {
             "items" : {
               "$ref" : "#/components/schemas/Invitation"
+            },
+            "type" : "array"
+          },
+          "page" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "size" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "total" : {
+            "format" : "int64",
+            "type" : "integer"
+          }
+        },
+        "type" : "object"
+      },
+      "PageMetier" : {
+        "properties" : {
+          "items" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Metier"
             },
             "type" : "array"
           },
@@ -3486,6 +3637,23 @@
         },
         "type" : "object"
       },
+      "Territoire" : {
+        "properties" : {
+          "code" : {
+            "type" : "string"
+          },
+          "libelle" : {
+            "type" : "string"
+          },
+          "region" : {
+            "type" : "string"
+          },
+          "type" : {
+            "$ref" : "#/components/schemas/Type"
+          }
+        },
+        "type" : "object"
+      },
       "Texte" : {
         "properties" : {
           "codesModifies" : {
@@ -3584,6 +3752,10 @@
         },
         "type" : "object"
       },
+      "Type" : {
+        "enum" : [ "FRANCE", "REGION", "DEPARTEMENT" ],
+        "type" : "string"
+      },
       "TypeEntite" : {
         "enum" : [ "PERSONNE", "FILM", "COLLECTION", "SERIE", "SOCIETE", "PLATEFORME", "UNIVERS", "MEDIA", "ARTISTE", "LABEL" ],
         "type" : "string"
@@ -3607,6 +3779,36 @@
             "type" : "string"
           },
           "libelle" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ValeurMarcheVue" : {
+        "description" : "Valeur d'un indicateur pour une période, telle que publiée",
+        "properties" : {
+          "debut" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "fin" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "nombre" : {
+            "type" : "number"
+          },
+          "periode" : {
+            "type" : "string"
+          },
+          "publieLe" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "texte" : {
+            "type" : "string"
+          },
+          "unite" : {
+            "type" : "string"
+          },
+          "uniteLibelle" : {
             "type" : "string"
           }
         },
@@ -3989,6 +4191,313 @@
         } ],
         "summary" : "Profils de veille publiés au catalogue",
         "tags" : [ "Catalogue" ]
+      }
+    },
+    "/api/v1/emploi/barometres" : {
+      "get" : {
+        "parameters" : [ {
+          "description" : "Numéro de page, à partir de 0 ; une valeur négative vaut 0 ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageBarometreVue"
+                }
+              }
+            },
+            "description" : "Page de baromètres au format commun des listes ; le nombre de personnes n'y figure qu'à partir de 5"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Paramètre page ou size non entier (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Baromètres que l'appelant suit, triés par métier puis par niveau de territoire",
+        "tags" : [ "Emploi" ]
+      },
+      "post" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/DemandeBarometre"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BarometreVue"
+                }
+              }
+            },
+            "description" : "Baromètre déjà suivi ; corps : le baromètre"
+          },
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/BarometreVue"
+                }
+              }
+            },
+            "description" : "Suivi créé ; corps : le baromètre"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Métier ou territoire absent ou inconnu, ou territoire hors de France (DONNEE_INVALIDE, ABONNEMENT_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Suit un baromètre : abonnement personnel dont l'unique filtre est le couple métier-territoire, profil emploi activé",
+        "tags" : [ "Emploi" ]
+      }
+    },
+    "/api/v1/emploi/barometres/{barometre}" : {
+      "delete" : {
+        "parameters" : [ {
+          "description" : "Baromètre : code ROME, deux-points, territoire, par exemple M1805:DEP-69",
+          "in" : "path",
+          "name" : "barometre",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Suivi supprimé, ou aucun suivi"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Valeur qui n'a pas la forme <code ROME>:<territoire> (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Ne plus suivre le baromètre : supprime l'abonnement personnel, sans désactiver le profil",
+        "tags" : [ "Emploi" ]
+      }
+    },
+    "/api/v1/emploi/metiers" : {
+      "get" : {
+        "parameters" : [ {
+          "description" : "Numéro de page, à partir de 0 ; une valeur négative vaut 0 ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Texte cherché dans l'intitulé et les appellations, de 2 à 100 caractères",
+          "in" : "query",
+          "name" : "q",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
+          "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "type" : "integer"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PageMetier"
+                }
+              }
+            },
+            "description" : "Page de métiers au format commun des listes"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Texte absent, de moins de 2 ou de plus de 100 caractères (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Cherche un métier du ROME par intitulé ou appellation, sans tenir compte de la casse ni des accents, trié par code",
+        "tags" : [ "Emploi" ]
+      }
+    },
+    "/api/v1/emploi/territoires" : {
+      "get" : {
+        "parameters" : [ {
+          "description" : "Texte cherché dans le libellé et le code du territoire",
+          "in" : "query",
+          "name" : "q",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/Territoire"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Territoires dont le libellé ou le code contient le texte, la France d'abord ; catalogue fixe et borné, sans pagination"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Texte de plus de 100 caractères (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "429" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Limite de débit du compte atteinte, en-tête Retry-After"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Territoires de France d'un baromètre : la France entière, les régions et les départements",
+        "tags" : [ "Emploi" ]
       }
     },
     "/api/v1/entites" : {
@@ -4951,7 +5460,7 @@
                 }
               }
             },
-            "description" : "Thèmes à proposer dans le sous-menu « Actualités », un par nom sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; « Musique » dès qu'un artiste ou un label est suivi ou qu'un élément musical existe (ENT-18) ; vide tant qu'aucune source n'a de thème"
+            "description" : "Thèmes à proposer dans le sous-menu « Actualités », un par nom sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; « Musique » dès qu'un artiste ou un label est suivi ou qu'un élément musical existe (ENT-18) ; « Emploi » dès que le profil emploi est actif ou qu'un baromètre est suivi (EMP-01) ; vide tant qu'aucune source n'a de thème"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -8748,6 +9257,8 @@
     "name" : "Catalogue"
   }, {
     "name" : "Comptes et accès"
+  }, {
+    "name" : "Emploi"
   }, {
     "name" : "Entités suivies"
   }, {

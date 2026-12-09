@@ -107,6 +107,11 @@ POST /api/v1/subscriptions/{id}/suspension	401	404	404	404	404	404
 GET /api/v1/sujets	401	200	200	200	200	200
 POST /api/v1/sujets/{id}/suivi	401	404	404	404	404	404
 DELETE /api/v1/sujets/{id}/suivi	401	404	404	404	404	404
+GET /api/v1/emploi/metiers	401	400	400	400	400	400
+GET /api/v1/emploi/territoires	401	200	200	200	200	200
+GET /api/v1/emploi/barometres	401	200	200	200	200	200
+POST /api/v1/emploi/barometres	401	400	400	400	400	400
+DELETE /api/v1/emploi/barometres/{barometre}	401	204	204	204	204	204
 GET /api/v1/system/info	200	200	200	200	200	200
 GET /api/v1/veille-web/actualites	401	200	200	200	200	200
 GET /api/v1/veille-web/actualites/{id}	401	404	404	404	404	404
