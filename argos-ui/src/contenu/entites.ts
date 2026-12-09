@@ -164,7 +164,9 @@ export class SuiviPerdu extends Error {
 /** Phrase qui dit pourquoi un suivi, une fin de suivi ou une lecture d'options a échoué. */
 export function messageEchecEntite(echec: unknown, nom: string): string {
   if (echec instanceof SuiviPerdu) {
-    return `Le suivi de « ${nom} » a été supprimé : l’enregistrement des options a échoué (${messageEchecEntite(echec.refus, nom)}), puis son rétablissement aussi (${messageEchecEntite(echec.retablissement, nom)}). Suivez-le de nouveau.`
+    const refus = messageEchecEntite(echec.refus, nom)
+    const retablissement = messageEchecEntite(echec.retablissement, nom)
+    return `Le suivi de « ${nom} » a été supprimé : l’enregistrement des options a échoué (${refus}), puis son rétablissement aussi (${retablissement}). Suivez-le de nouveau.`
   }
   const lecture = lireEchec(echec)
   if (lecture === null) return 'Erreur inattendue.'

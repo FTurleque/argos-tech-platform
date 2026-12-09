@@ -296,6 +296,9 @@ describe('DecouvrirView, panneau d’options', () => {
     expect(wrapper.get(boutonSuiviEntite('tmdb-film:348')).attributes('data-etat')).toBe('SUIVI')
   })
 
+})
+
+describe('DecouvrirView, remplacement des options d’un suivi', () => {
   test('ENT-03 : si le nouveau suivi est refusé après la fin de l’ancien, l’ancien est rétabli et le refus affiché', async () => {
     const suivie = { ...ALIEN, etatSuivi: 'SUIVI' }
     const choisies = { evenements: ['SORTIES'], territoire: 'BE' }
