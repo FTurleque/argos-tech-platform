@@ -35,7 +35,8 @@ const ADRESSES_OUVERTES = [
 const ADRESSES_REFUSEES = [
   'http://exemple.test/avis', 'http://nas.exemple.test:8180/realms/argos',
   'http://localhost.exemple.test/', 'http://127.0.0.1.exemple.test/', 'http://exemple.test/?h=localhost',
-  'http://localhost@exemple.test/', 'http://localhost./', 'http://[::ffff:127.0.0.1]/', 'http://127.0.0.2:8180/', 'http://[::2]:8180/', 'http://0.0.0.0/',
+  'http://localhost@exemple.test/', 'http://localhost./', 'http://[::ffff:127.0.0.1]/',
+  'http://127.0.0.2:8180/', 'http://[::2]:8180/', 'http://0.0.0.0/',
   'http://jean:secret@localhost:8180/', 'http://jean@127.0.0.1/', 'http://:secret@[::1]:8180/',
   'file:///etc/passwd', 'mailto:a@b.fr', 'javascript:alert(1)', 'app://argos/index.html', 'ftp://exemple.test/', 'pas une url', '',
 ];
@@ -86,7 +87,7 @@ test('NOT-10-S1, S3 : seules les adresses https et http de bouclage sont ouverte
   for (const url of ADRESSES_OUVERTES) assert.equal(adresseExterneAutorisee(url), true, url);
 });
 
-test('NOT-10-S2, S4, S5, S8 : toute autre adresse est refusée, y compris un hôte qui imite le bouclage ou un bouclage avec identifiants', () => {
+test('NOT-10-S2, S4, S5, S8 : toute autre adresse est refusée, hôte imitant le bouclage et bouclage avec identifiants compris', () => {
   for (const url of ADRESSES_REFUSEES) assert.equal(adresseExterneAutorisee(url), false, url);
   assert.equal(adresseExterneAutorisee(undefined), false);
 });
