@@ -5,11 +5,12 @@ import java.util.UUID;
 
 /**
  * Source de veille web : flux RSS/Atom ou page surveillée, d'un espace ou personnelle (WEB-01,
- * WEB-02). L'état {@code EN_ERREUR} porte le motif du dernier échec (WEB-03-S2).
+ * WEB-02). L'état {@code EN_ERREUR} porte le motif du dernier échec (WEB-03-S2). {@code theme} est le thème que le
+ * propriétaire a donné à la source (WEB-08), nul si elle n'en a pas.
  */
 public record SourceWeb(UUID id, String portee, UUID espaceId, UUID proprietaireId, String type, String adresse,
         String libelle, String etat, int echecsConsecutifs, String derniereErreur, Instant derniereCollecteLe,
-        Instant dernierSuccesLe, Instant prochaineCollecteLe, Instant creeLe) {
+        Instant dernierSuccesLe, Instant prochaineCollecteLe, Instant creeLe, String theme) {
 
     public static final String ESPACE = "ESPACE";
     public static final String PERSONNELLE = "PERSONNELLE";

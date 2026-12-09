@@ -96,10 +96,12 @@ POST /api/v1/veille-web/sources	espace (corps)	/api/v1/veille-web/sources	{"port
 GET /api/v1/veille-web/actualites/{id}	actualité d'espace	/api/v1/veille-web/actualites/${actualiteEspace}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
 POST /api/v1/veille-web/actualites/{id}/resume-ia	actualité d'espace	/api/v1/veille-web/actualites/${actualiteEspace}/resume-ia	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
 POST /api/v1/veille-web/sources/{id}/collectes	source d'espace	/api/v1/veille-web/sources/${sourceEspace}/collectes	-	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+PATCH /api/v1/veille-web/sources/{id}	source d'espace	/api/v1/veille-web/sources/${sourceEspace}	{"theme":"IA"}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
 DELETE /api/v1/veille-web/sources/{id}	source d'espace	/api/v1/veille-web/sources/${sourceEspace}	-	ADMIN_ESPACE	204	EXPLOITANT,AUTRE_ESPACE	404
 GET /api/v1/veille-web/actualites/{id}	actualité personnelle	/api/v1/veille-web/actualites/${actualitePerso}	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 POST /api/v1/veille-web/actualites/{id}/resume-ia	actualité personnelle	/api/v1/veille-web/actualites/${actualitePerso}/resume-ia	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 POST /api/v1/veille-web/sources/{id}/collectes	source personnelle	/api/v1/veille-web/sources/${sourcePerso}/collectes	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+PATCH /api/v1/veille-web/sources/{id}	source personnelle	/api/v1/veille-web/sources/${sourcePerso}	{"theme":"IA"}	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 DELETE /api/v1/veille-web/sources/{id}	source personnelle	/api/v1/veille-web/sources/${sourcePerso}	-	LECTEUR	204	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 # Objets sans espace ni propriétaire : droits couverts par la matrice des rôles
 GET /api/v1/ops/sources/{id}/events	EXCLUE	exploitation : source globale réservée à l'administrateur plateforme

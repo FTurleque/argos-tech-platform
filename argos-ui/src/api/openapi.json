@@ -3253,6 +3253,9 @@
           "proprietaireId" : {
             "$ref" : "#/components/schemas/UUID"
           },
+          "theme" : {
+            "type" : "string"
+          },
           "type" : {
             "type" : "string"
           }
@@ -3501,6 +3504,17 @@
             "type" : "integer"
           }
         },
+        "type" : "object"
+      },
+      "ThemeSource" : {
+        "properties" : {
+          "theme" : {
+            "description" : "Nom du thème, de 1 à 40 caractères ; nul pour retirer le thème.",
+            "maxLength" : 40,
+            "type" : [ "string", "null" ]
+          }
+        },
+        "required" : [ "theme" ],
         "type" : "object"
       },
       "TransitionFiche" : {
@@ -4907,7 +4921,7 @@
                 }
               }
             },
-            "description" : "Thèmes à proposer dans le sous-menu « Actualités » ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; vide tant qu'aucune source n'a de thème"
+            "description" : "Thèmes à proposer dans le sous-menu « Actualités », un par nom sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; vide tant qu'aucune source n'a de thème"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -8424,6 +8438,59 @@
           }
         },
         "summary" : "Supprime une source (propriétaire ou administrateur de l'espace)",
+        "tags" : [ "Veille web" ]
+      },
+      "patch" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ThemeSource"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/SourceWeb"
+                }
+              }
+            },
+            "description" : "Source avec son nouveau thème"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Corps sans clé theme, thème vide, de plus de 40 caractères ou avec un caractère de contrôle (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Source d'espace et appelant non administrateur"
+          },
+          "404" : {
+            "description" : "Source inconnue ou invisible pour l'appelant"
+          }
+        },
+        "summary" : "Range une source dans un thème, le change ou le retire (propriétaire ou administrateur de l'espace)",
         "tags" : [ "Veille web" ]
       }
     },

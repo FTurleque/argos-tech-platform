@@ -139,10 +139,10 @@ Scénarios ART-01-S1 à ART-06-S1 du changement ; ART-07-S1 à ART-07-S3 du chan
 
 ## Interprétations introduites par un changement
 
-- Un appel à date limite passée n'est pas présenté comme opportunité (ART-03-S2) [EXIGENCE] ; le jour de la date limite reste ouvert [EXISTANT — `StrategieDisciplineTerritoire`, `StrategieDisciplineTerritoireTest#leJourDeLaDateLimiteResteOuvert`].
-- [EXISTANT] Un appel sans date limite lisible est restitué « date à confirmer » (`StrategieDisciplineTerritoire`, `StrategieDisciplineTerritoireTest#sansDateLimiteLAppelEstRestitueDateAConfirmer`) et ne produit aucun rappel (`RappelsOpportunites`, qui ignore une restitution sans date limite) ; ART-08-S1 [EXIGENCE] pose « date à confirmer » pour un élément de flux.
-- [EXISTANT] Un appel dont le territoire est « France entière » correspond à tout territoire suivi (`StrategieDisciplineTerritoire`, territoire `france` ; `StrategieDisciplineTerritoireTest#unAppelNationalVautPourTousLesTerritoires`).
-- Les jours de rappel sont réglables par chaque utilisateur dans ses suivis : Q-4 « paramétrables » [DÉCISION] du 2026-11-16 ; [EXISTANT] — `RappelsOpportunites`, `RappelsOpportunitesTest#lesJoursDeRappelSontParametrables`.
+- Un appel à date limite passée n'est pas présenté comme opportunité (ART-03-S2) [EXIGENCE] ; le jour de la date limite reste ouvert [EXISTANT — `StrategieDisciplineTerritoire`, `impact/StrategieDisciplineTerritoireTest#leJourDeLaDateLimiteResteOuvert`].
+- [EXISTANT] Un appel sans date limite lisible est restitué « date à confirmer » (`StrategieDisciplineTerritoire`, `impact/StrategieDisciplineTerritoireTest#sansDateLimiteLAppelEstRestitueDateAConfirmer`) et ne produit aucun rappel (`RappelsOpportunites`, qui ignore une restitution sans date limite) ; ART-08-S1 [EXIGENCE] pose « date à confirmer » pour un élément de flux.
+- [EXISTANT] Un appel dont le territoire est « France entière » correspond à tout territoire suivi (`StrategieDisciplineTerritoire`, territoire `france` ; `impact/StrategieDisciplineTerritoireTest#unAppelNationalVautPourTousLesTerritoires`).
+- Les jours de rappel sont réglables par chaque utilisateur dans ses suivis : Q-4 « paramétrables » [DÉCISION] du 2026-11-16 ; [EXISTANT] — `RappelsOpportunites`, `alerting/RappelsOpportunitesTest#lesJoursDeRappelSontParametrables`.
 - [EXIGENCE] Rubriques du pack reprises de l'exemple de la fiche `profils-veille` : ART-01 de la spec de référence en fixe la liste.
 - [EXISTANT] Noms des champs d'un jeu de données data.culture.gouv.fr fixés par configuration (`argos.profil-artiste.data-culture.champ.*` de `application.properties`) : chaque jeu a les siens.
 
@@ -150,7 +150,7 @@ Scénarios ART-01-S1 à ART-06-S1 du changement ; ART-07-S1 à ART-07-S3 du chan
 
 - [DÉCISION — porteur du projet, 2026-11-29, Q-1 de [`consigner-api-administration-artiste`](/openspec/changes/archive/2026-12-02-consigner-api-administration-artiste/design.md)] La déclaration d'une source, l'enregistrement de ses conditions d'usage et la collecte à la demande n'ont aucun écran : ces trois opérations sont réservées à l'exploitant par l'API (« Appel par l'exploitant »). C'est un écart voulu. Elles figurent dans la liste « API seule » de [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM les appelle.
 - Aucun jeu de données data.culture.gouv.fr n'est encore déclaré en exploitation : la correspondance des champs est à confirmer pour chaque jeu retenu par l'administrateur plateforme.
-- La tâche 5.2 du changement archivé est vérifiée par un parcours de bout en bout au niveau de l'API (`ParcoursArtisteTest`) ; les sections artiste de la page « Profil » le sont par des tests de composants (Vitest), sans parcours E2E.
+- La tâche 5.2 du changement archivé est vérifiée par un parcours de bout en bout au niveau de l'API (`chain/ParcoursArtisteTest`) ; les sections artiste de la page « Profil » le sont par des tests de composants (Vitest), sans parcours E2E.
 - ART-07 (sources vérifiées) : la section « Sources vérifiées » n'apparaît qu'à l'administrateur plateforme dont le profil artiste est actif, ou qui ouvre une opportunité (PRF-19), car `GET /api/v1/profils/artiste/sources` lui est réservé (`403` sinon) ; les autres utilisateurs ne voient pas les sources vérifiées.
 - ART-07-S3 (mention de l'IA) : le résumé d'une opportunité est un gabarit composé sans IA (ART-06) ; la vue sait afficher la mention « produit par l'IA », mais le serveur n'en produit jamais, si bien qu'elle n'apparaît pas.
 - Un flux RSS/Atom ne porte pas de date limite structurée : ses éléments sont restitués « date à confirmer », sans rappel.
@@ -172,12 +172,12 @@ Scénarios ART-01-S1 à ART-06-S1 du changement ; ART-07-S1 à ART-07-S3 du chan
 
 | Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| ART-01 | ART-01-S1 | Composants | 2.1 | `ManifesteArtisteTest`, `ProfilArtisteTest.art01S1ActivationAjouteLesCinqRubriquesArtiste` |
-| ART-02 | ART-02-S1, ART-02-S2 | Composants | 1.1, 2.2 | `ProfilArtisteTest.art02S1ChoixEnregistres`, `art02S2DisciplineHorsListeRefusee`, `lesSuivisSontCloisonnesParCompteSousArgosApp` |
-| ART-03 | ART-03-S1, ART-03-S2 | DC-1, DF-ART-1 | 2.3 | `StrategieDisciplineTerritoireTest`, `ProfilArtisteTest.art03RapprochementParDisciplineTerritoireEtDateLimite` |
-| ART-04 | ART-04-S1 | DC-1 | 2.4 | `RappelsOpportunitesTest.art04S1RappelALEcheanceAvecDateLimiteEtLienOfficiel`, `lesJoursDeRappelSontParametrables` |
-| ART-05 | ART-05-S1 | Composants | 1.1, 3.1 | `ProfilArtisteTest.art05S1SourceNonVerifieeNonCollectee`, `lesAdressesDesSourcesSontControlees` |
-| ART-06 | ART-06-S1 | Composants | 3.2 | `StrategieDisciplineTerritoireTest.art06LeGabaritDeResumeNeSePrononcePasSurLEligibilite` |
+| ART-01 | ART-01-S1 | Composants | 2.1 | `catalog/profil/ManifesteArtisteTest`, `chain/ProfilArtisteTest#art01S1ActivationAjouteLesCinqRubriquesArtiste` |
+| ART-02 | ART-02-S1, ART-02-S2 | Composants | 1.1, 2.2 | `chain/ProfilArtisteTest#art02S1ChoixEnregistres`, `art02S2DisciplineHorsListeRefusee`, `lesSuivisSontCloisonnesParCompteSousArgosApp` |
+| ART-03 | ART-03-S1, ART-03-S2 | DC-1, DF-ART-1 | 2.3 | `impact/StrategieDisciplineTerritoireTest`, `chain/ProfilArtisteTest#art03RapprochementParDisciplineTerritoireEtDateLimite` |
+| ART-04 | ART-04-S1 | DC-1 | 2.4 | `alerting/RappelsOpportunitesTest#art04S1RappelALEcheanceAvecDateLimiteEtLienOfficiel`, `lesJoursDeRappelSontParametrables` |
+| ART-05 | ART-05-S1 | Composants | 1.1, 3.1 | `chain/ProfilArtisteTest#art05S1SourceNonVerifieeNonCollectee`, `lesAdressesDesSourcesSontControlees` |
+| ART-06 | ART-06-S1 | Composants | 3.2 | `impact/StrategieDisciplineTerritoireTest#art06LeGabaritDeResumeNeSePrononcePasSurLEligibilite` |
 | ART-07 | ART-07-S1 à ART-07-S3 | `alimenter-inventaire-et-completer-ihm` design.md D6 ; `revoir-navigation-et-veille`, D3 | 3.1 ; 2.3 | `argos-ui/tests/vues/profil-artiste.spec.ts` (suivis, « suivis requis », opportunité de l'adresse, résumé sans mention de l'IA, sources réservées à l'administrateur plateforme) |
 | ART-08 | S1, S2 | `2026-11-27-retenir-importer-et-paginer` design.md D5 | 4.1, 4.3 | `chain/ProfilArtisteTest` (`art08*`, `art03*`) |
 | ART-05, constat AUD-ARC-15 (administration par l'API seule) | aucun | `consigner-api-administration-artiste` design.md D1, D2 | 2.1 à 2.3 | « Appel par l'exploitant » ; liste « API seule » de `argos-ui/tests/contrat-api.test.mjs` |

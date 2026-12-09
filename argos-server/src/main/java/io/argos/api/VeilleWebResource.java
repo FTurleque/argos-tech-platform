@@ -4,11 +4,14 @@ import java.net.URI;
 import java.util.List;
 import java.util.UUID;
 
+import com.fasterxml.jackson.databind.JsonNode;
+
 import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
+import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -19,13 +22,16 @@ import jakarta.ws.rs.core.MediaType;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.enums.SchemaType;
+import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
+import org.eclipse.microprofile.openapi.annotations.parameters.RequestBody;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 import org.jboss.resteasy.reactive.RestResponse;
 
 import io.argos.api.security.Access;
+import io.argos.commun.DonneeInvalide;
 import io.argos.commun.securite.Caller;
 import io.argos.commun.securite.LimiteDebitAtteinte;
 import io.argos.commun.securite.LimiteurDebit;
@@ -59,6 +65,14 @@ public class VeilleWebResource {
 
     /** Corps de création d'une source. */
     public record NouvelleSource(String portee, UUID espaceId, String type, String adresse, String libelle) {
+    }
+
+    /**
+     * Corps du rangement d'une source dans un thème (WEB-08). La clé {@code theme} est obligatoire : {@code null} la
+     * retire, un nom la fixe ; un corps sans cette clé est refusé, pour qu'un oubli du client n'efface pas un thème.
+     */
+    public record ThemeSource(@Schema(description = "Nom du thème, de 1 à 40 caractères ; nul pour retirer le thème.",
+            maxLength = SourcesWeb.THEME_LONGUEUR_MAX, nullable = true, required = true) String theme) {
     }
 
     /** Actualité détaillée : résumé et rapprochements visibles. */
@@ -129,6 +143,28 @@ public class VeilleWebResource {
     @APIResponse(responseCode = "401", description = "Non authentifié")
     public List<SourceWeb> lister() {
         return sources.visibles(access.authenticated().accountId());
+    }
+
+    @PATCH
+    @Path("/sources/{id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Range une source dans un thème, le change ou le retire (propriétaire ou administrateur de"
+            + " l'espace)")
+    @APIResponse(responseCode = "200", description = "Source avec son nouveau thème")
+    @RequestBody(required = true, content = @Content(schema = @Schema(implementation = ThemeSource.class)))
+    @APIResponse(responseCode = "400", description = "Corps sans clé theme, thème vide, de plus de 40 caractères ou avec"
+            + " un caractère de contrôle (DONNEE_INVALIDE)",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "401", description = "Non authentifié")
+    @APIResponse(responseCode = "403", description = "Source d'espace et appelant non administrateur")
+    @APIResponse(responseCode = "404", description = "Source inconnue ou invisible pour l'appelant")
+    public SourceWeb ranger(@PathParam("id") UUID id, JsonNode corps) {
+        Caller caller = access.authenticated();
+        SourceWeb source = sourceGeree(caller, id);
+        if (!sources.changerTheme(source, themeDuCorps(corps), caller.accountId())) {
+            throw access.forbidden();
+        }
+        return sources.trouver(id, caller.accountId()).orElseThrow(access::outOfScope);
     }
 
     @POST
@@ -223,6 +259,16 @@ public class VeilleWebResource {
         if (!caller.adminOf(espaceId)) {
             throw access.forbidden();
         }
+    }
+
+    /** Thème du corps : la clé {@code theme} est obligatoire, nulle (retrait) ou textuelle ; sinon 400. */
+    private static String themeDuCorps(JsonNode corps) {
+        JsonNode valeur = corps == null ? null : corps.get("theme");
+        if (valeur == null || !(valeur.isNull() || valeur.isTextual())) {
+            throw new DonneeInvalide("DONNEE_INVALIDE", "Le corps doit porter la clé theme, nulle pour retirer le thème.",
+                    "theme");
+        }
+        return valeur.isNull() ? null : valeur.asText();
     }
 
     /** Source visible que l'appelant peut gérer : la sienne, ou une source d'un espace qu'il administre. */

@@ -23,22 +23,22 @@ Aucune migration Flyway, aucun ADR nouveau, aucune décision d'ADR modifiée.
 
 ## 4. Forme unique des preuves des fiches
 
-- [ ] 4.1 Réécrire sous la forme `paquet/Classe#méthode` (classe seule : `paquet/Classe` ; méthode disparue : « preuve manquante ») toutes les preuves de test Java des fiches de `docs/specifications/`, selon design.md D4. Recensement du 2026-12-08 au commit 0a34569e : 14 fiches portent des citations hors de la forme retenue, ventilées par lignes ainsi :
+- [x] 4.1 Réécrire sous la forme `paquet/Classe#méthode` (classe seule : `paquet/Classe` ; méthode disparue : « preuve manquante ») toutes les preuves de test Java des fiches de `docs/specifications/`, selon design.md D4. Recensement du 2026-12-08 au commit 0a34569e : 14 fiches portent des citations hors de la forme retenue, ventilées par lignes ainsi :
   - `activite-projets` 16, `affichage-personnalise` 3, `alertes-digests` 6, `collecte-avis-securite` 3, `comptes-acces` 2, `correlation-impact` 3, `inventaire-sbom` 25 ;
   - `profil-artiste` 10, `profils-veille` 12, `radar-standards` 23, `recherche-veille` 11, `serveur-mcp` 10, `veille-reglementaire` 11, `veille-rss-web` 8 ;
   - compte par lignes, obtenu par ``git grep -cE '`[A-Z][A-Za-z0-9]*Test(\.[a-z]|\s:\s[a-z]|#[a-z])|`[a-z0-9_]+(\.[a-z0-9_]+)*\.[A-Z][A-Za-z0-9]*#[a-z]|\.java#[a-z]' 0a34569e -- 'docs/specifications/*.md'`` ; les fiches modifiées depuis ce commit se recomptent par `grep -cE` sur la copie de travail ;
   - y ajouter les classes de test citées seules, sans paquet.
 
-  Couvre AUD-DOC-48 et AUD-TST-37 (RD-2). Vérification : `node scripts/verifier-docs.mjs` sans erreur (chaque ancre résolue) ; la recherche ci-dessus rend 0 pour chaque fiche ; les colonnes de preuve ne citent plus de classe `…Test` sans paquet
+  Couvre AUD-DOC-48 et AUD-TST-37 (RD-2). Vérification : `node scripts/verifier-docs.mjs` sans erreur (chaque ancre résolue) ; la recherche ci-dessus rend 0 pour chaque fiche ; les colonnes de preuve ne citent plus de classe `…Test` sans paquet — preuve : la recherche rend 0 sur les 18 fiches de `docs/specifications/` hors `README.md` (dont les 14 recensées) ; la classe d'une preuve est écrite avec son paquet (`paquet/Classe#méthode`, `paquet/Classe` pour une classe seule), les noms tronqués (`alr02S1…`) sont remplacés par les méthodes déclarées qui commencent par eux, et les classes homonymes sont désambiguïsées par le contexte (`CorrelationTest` : `chain/` pour la corrélation, `observabilite/` pour EXP-13 ; `JournalRefusTest` : `api/comptes/` pour ACC-06 ; `SynchronisationPlanifieeTest` : `chain/` et `signal/`) ; `node scripts/verifier-docs.mjs` sans erreur. Les préfixes de méthodes tronqués cités entre parenthèses derrière une classe citée seule (par exemple `alr01S1EtAlr06S1…` après `alerting/AlertesTest`) ne sont pas réécrits : ils ne désignent pas une ancre
 
 ## 5. Scénarios ACC-02-S3 à S5
 
-- [ ] 5.1 Reporter le delta `specs/comptes-acces/spec.md` (ACC-02 : S3 refus sans invitation, S4 administrateur plateforme initial, S5 mode `ouverte`) dans la fiche `/docs/specifications/comptes-acces.md` : critères d'acceptation, règle d'ACC-02 alignée sur les trois cas admis, matrice de traçabilité avec une ligne par scénario sous la forme de D4, marquées [PROPOSITION — `appliquer-reliquats-documentation`] ; DF-ACC-1 relu contre les trois cas — couvre ACC-02-S3 à S5 (D5) — vérification : `openspec validate appliquer-reliquats-documentation --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur — état : aucune occurrence d'ACC-02-S3, S4 ni S5 dans la fiche `comptes-acces` (`grep -c` rend 0)
-- [ ] 5.2 Écrire le test d'ACC-02-S5 (profil de test Quarkus `argos.comptes.inscription=ouverte` : compte créé sans invitation, sans administration de la plateforme, sans espace) et compléter `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` par l'absence d'espace (ACC-02-S4) — couvre ACC-02-S4, S5 — vérification : les tests passent sur le code actuel (comportement livré, `ComptesService`, mode d'inscription) ; le test de S5 échoue si la condition `ouverte` est retirée de `creer` (essai consigné sous « Preuves », code restauré) ; `mvn -B -f argos-server/pom.xml clean verify` vert — état : aucun test du serveur ne règle `argos.comptes.inscription` (`git grep -n "argos.comptes.inscription" -- argos-server/src/test` est vide)
+- [x] 5.1 Reporter le delta `specs/comptes-acces/spec.md` (ACC-02 : S3 refus sans invitation, S4 administrateur plateforme initial, S5 mode `ouverte`) dans la fiche `/docs/specifications/comptes-acces.md` : critères d'acceptation, règle d'ACC-02 alignée sur les trois cas admis, matrice de traçabilité avec une ligne par scénario sous la forme de D4, marquées [PROPOSITION — `appliquer-reliquats-documentation`] ; DF-ACC-1 relu contre les trois cas — couvre ACC-02-S3 à S5 (D5) — vérification : `openspec validate appliquer-reliquats-documentation --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur — preuve : la fiche `comptes-acces` porte ACC-02-S3 à S5 (critères d'acceptation et une ligne de traçabilité par scénario de la forme `paquet/Classe#méthode`, marquées [PROPOSITION — `appliquer-reliquats-documentation`]), la règle d'inscription renvoie aux tests des trois cas et DF-ACC-1 nomme les trois cas admis ; `openspec validate appliquer-reliquats-documentation --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur
+- [x] 5.2 Écrire le test d'ACC-02-S5 (profil de test Quarkus `argos.comptes.inscription=ouverte` : compte créé sans invitation, sans administration de la plateforme, sans espace) et compléter `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` par l'absence d'espace (ACC-02-S4) — couvre ACC-02-S4, S5 — vérification : les tests passent sur le code actuel (comportement livré, `ComptesService`, mode d'inscription) ; le test de S5 échoue si la condition `ouverte` est retirée de `creer` (essai consigné sous « Preuves », code restauré) ; `mvn -B -f argos-server/pom.xml clean verify` vert — état : aucun test du serveur ne règle `argos.comptes.inscription` (`git grep -n "argos.comptes.inscription" -- argos-server/src/test` est vide) — preuve : `api/comptes/InscriptionOuverteTest#inscriptionOuverteCreeLeCompteSansInvitationNiEspace` (profil `ModeOuverte`, utilisateur de royaume `quentin` ajouté à `argos-server/src/test/resources/keycloak/argos-realm.json`, classe ajoutée à `src/test/tests-docker.txt`) et `PremiereConnexionTest#administrateurPlateformeInitial` complété passent (2026-12-09) ; essai de mutation consigné sous « Preuves » ; `mvn -B -f argos-server/pom.xml clean verify` vert (1822 tests, 0 échec, 1 ignoré)
 
 ## 6. Vérifications d'intégration
 
-- [ ] 6.1 Valider le changement — vérification : `openspec validate appliquer-reliquats-documentation --strict` réussit ; `node scripts/verifier-docs.mjs`, `node scripts/inventaires-docs.mjs`, `node --test scripts/*.test.mjs` sans erreur ; `mvn -B -f argos-server/pom.xml clean verify` vert
+- [x] 6.1 Valider le changement — vérification : `openspec validate appliquer-reliquats-documentation --strict` réussit ; `node scripts/verifier-docs.mjs`, `node scripts/inventaires-docs.mjs`, `node --test scripts/*.test.mjs` sans erreur ; `mvn -B -f argos-server/pom.xml clean verify` vert
 
 ## Matrice de traçabilité
 
@@ -47,20 +47,27 @@ Aucune migration Flyway, aucun ADR nouveau, aucune décision d'ADR modifiée.
 | AUD-DOC-45 (ADR-0034) | — | D1 | 1.1, 1.2 | `renovate.json` (règle Quarkus), note d'ADR-0034 ; `renovate-config-validator` non rejoué | réalisée (commit 1ee39c59) |
 | AUD-DOC-45 (ADR-0025) | — | D2, RD-3 | 2.1 | en-tête d'ADR-0025, arc42 §9.1 et §9 | réalisée (commit 1ee39c59) |
 | AUD-DOC-45 (ADR-0031) | — | D3, RD-1 | 3.1, 3.2, 3.3 | `signal/web/CollecteWebTest`, `vulnintel/EnricherTest` ; `vulnintel/RattrapageEnrichissementTest`, `chain/EnrichissementCleNvdTest` | réalisée (commit 387a153d) ; `mvn clean verify` non rejoué ici |
-| AUD-DOC-48, AUD-TST-37 | — | D4, RD-2 | 4.1 | `node scripts/verifier-docs.mjs` ; recherche de 4.1 | non réalisée : 14 fiches portent encore des formes à réécrire |
+| AUD-DOC-48, AUD-TST-37 | — | D4, RD-2 | 4.1 | `node scripts/verifier-docs.mjs` ; recherche de 4.1 | réalisée : recherche à 0 sur les fiches |
 | ACC-02 | ACC-02-S1 | D5 | 5.1 | `api/comptes/PremiereConnexionTest#premiereConnexionCreeLeCompteSansEspace` | test existant |
 | ACC-02 | ACC-02-S2 | D5 | 5.1 | `api/comptes/PremiereConnexionTest#connexionRefuseeParLeFournisseur` | test existant |
-| ACC-02 | ACC-02-S3 | D5 | 5.1 | `api/comptes/PremiereConnexionTest#inscriptionSansInvitationRefusee` | test existant ; fiche non mise à jour |
-| ACC-02 | ACC-02-S4 | D5 | 5.1, 5.2 | `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` (absence d'espace à ajouter) | partielle ; fiche non mise à jour |
-| ACC-02 | ACC-02-S5 | D5 | 5.1, 5.2 | test du mode `ouverte` | à écrire ; fiche non mise à jour |
+| ACC-02 | ACC-02-S3 | D5 | 5.1 | `api/comptes/PremiereConnexionTest#inscriptionSansInvitationRefusee` | réalisée : passe (2026-12-09) |
+| ACC-02 | ACC-02-S4 | D5 | 5.1, 5.2 | `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` (absence d'espace) | réalisée : passe (2026-12-09) |
+| ACC-02 | ACC-02-S5 | D5 | 5.1, 5.2 | `api/comptes/InscriptionOuverteTest#inscriptionOuverteCreeLeCompteSansInvitationNiEspace` | réalisée : passe, échoue sans la condition `ouverte` (2026-12-09) |
 
 ## Preuves
 
-Points 1 à 3 : preuves de chaque tâche cochée ci-dessus. À consigner à l'application des tâches 4.1, 5.1, 5.2 et 6.1.
+Points 1 à 3 : preuves de chaque tâche cochée ci-dessus.
+
+Tâches 4.1 à 6.1 (2026-12-09) :
+
+- Essai de mutation de 5.2 : la condition `"ouverte".equalsIgnoreCase(modeInscription)` retirée de `ComptesService.creer`, `InscriptionOuverteTest` échoue (`Expected status code <200> but was <403>`, 1 échec) ; le code est restauré (`git status` sans modification de `argos-server/src/main`).
+- `mvn -B -f argos-server/pom.xml clean verify` : BUILD SUCCESS, 1822 tests, 0 échec, 0 erreur, 1 ignoré ; `node scripts/verifier-couverture-modules.mjs` sans erreur.
+- `openspec validate appliquer-reliquats-documentation --strict` réussit ; `openspec validate --specs --strict` : 20 sur 20 ; `node scripts/verifier-docs.mjs`, `node scripts/inventaires-docs.mjs`, `node scripts/verifier-nommage.mjs` sans erreur ; `node --test scripts/*.test.mjs` : 179 tests verts ; `archgate check` sans violation.
+- `ACC-02` reste [PROPOSITION] jusqu'à l'archivage du changement (« Workflow follow-up »).
 
 ## Workflow follow-up
 
-- Basculer la ligne Source d'ACC-02 du delta `specs/comptes-acces/spec.md` et ACC-02-S3 à S5 de la fiche `comptes-acces` de [PROPOSITION] à [EXIGENCE] quand 5.1 et 5.2 sont prouvées et que le changement est archivé : le statut est posé pour l'exigence entière et non par scénario (décision du porteur du projet, 2026-12-08), et une exigence d'un changement actif reste [PROPOSITION] (décision du porteur, sprint 6).
+- Basculer la ligne Source d'ACC-02 du delta `specs/comptes-acces/spec.md` et ACC-02-S3 à S5 de la fiche `comptes-acces` de [PROPOSITION] à [EXIGENCE] maintenant que 5.1 et 5.2 sont prouvées, au moment où le changement est archivé : le statut est posé pour l'exigence entière et non par scénario (décision du porteur du projet, 2026-12-08), et une exigence d'un changement actif reste [PROPOSITION] (décision du porteur, sprint 6).
 - Archiver uniquement sur demande explicite (`openspec archive appliquer-reliquats-documentation`).
 - Après archivage, repointer les liens de la fiche vers la spec principale, puis exécuter `node scripts/verifier-docs.mjs`.
 - Mettre à jour le statut d'AUD-DOC-45, AUD-DOC-48 et AUD-DOC-41 dans le prochain état d'audit.

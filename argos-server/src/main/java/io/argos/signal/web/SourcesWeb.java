@@ -6,6 +6,7 @@ import java.util.Locale;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Supplier;
+import java.util.regex.Pattern;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -59,9 +60,13 @@ public class SourcesWeb {
 
     private static final int LIBELLE_MAX = 200;
 
+    /** Longueur maximale du nom d'un thème, en caractères (décision du porteur du 2026-12-08, question Q-3). */
+    public static final int THEME_LONGUEUR_MAX = 40;
+    private static final Pattern BLANCS_DE_BORD = Pattern.compile("^[\\p{Z}\\p{Cf}\\s]+|[\\p{Z}\\p{Cf}\\s]+$");
+
     private static final String COLONNES = """
             id, portee, espace_id, proprietaire_id, type, adresse, libelle, etat, echecs_consecutifs, derniere_erreur,
-            derniere_collecte_le, dernier_succes_le, prochaine_collecte_le, cree_le""";
+            derniere_collecte_le, dernier_succes_le, prochaine_collecte_le, cree_le, theme""";
 
     @Inject
     ContexteBase base;
@@ -172,6 +177,42 @@ public class SourcesWeb {
                 connexion -> Jdbc.modifier(connexion, "DELETE FROM source_web WHERE id = ?", Jdbc.parametres(source.id())) == 1);
     }
 
+    /**
+     * Range une source dans un thème, ou l'en retire (thème nul) ; renvoie faux si la politique RLS a refusé la
+     * modification. Le contrôle du rôle est celui de la couche d'exposition.
+     *
+     * @throws DonneeInvalide si le nom est refusé (voir {@link #nomDeTheme})
+     */
+    public boolean changerTheme(SourceWeb source, String theme, UUID compteId) {
+        String nom = nomDeTheme(theme);
+        return base.executer(new Contexte(compteId, null, source.espaceId()),
+                connexion -> Jdbc.modifier(connexion, "UPDATE source_web SET theme = ? WHERE id = ?",
+                        Jdbc.parametres(nom, source.id())) == 1);
+    }
+
+    /**
+     * Nom de thème nettoyé de ses blancs de bord (espaces, espaces insécables, caractères de largeur nulle) ; nul reste nul
+     * (retrait du thème). Un nom vide, de plus de {@value #THEME_LONGUEUR_MAX} caractères ou qui contient un caractère de
+     * contrôle (retour à la ligne, tabulation, caractère nul) est refusé.
+     */
+    static String nomDeTheme(String theme) {
+        if (theme == null) {
+            return null;
+        }
+        String nom = BLANCS_DE_BORD.matcher(theme).replaceAll("");
+        if (nom.isEmpty()) {
+            throw new DonneeInvalide("DONNEE_INVALIDE", "Le thème ne doit pas être vide.", "theme");
+        }
+        if (nom.codePointCount(0, nom.length()) > THEME_LONGUEUR_MAX) {
+            throw new DonneeInvalide("DONNEE_INVALIDE",
+                    "Le thème ne doit pas dépasser " + THEME_LONGUEUR_MAX + " caractères.", "theme");
+        }
+        if (nom.codePoints().anyMatch(Character::isISOControl)) {
+            throw new DonneeInvalide("DONNEE_INVALIDE", "Le thème ne doit contenir aucun caractère de contrôle.", "theme");
+        }
+        return nom;
+    }
+
     private void verifierLimite(UUID compteId) {
         long nombre = base.executer(new Contexte(compteId, null, null), SourcesWeb::compterPersonnelles);
         if (nombre >= sourcesPersonnellesMax) {
@@ -232,6 +273,6 @@ public class SourcesWeb {
                 resultat.getString(2), resultat.getObject(3, UUID.class), resultat.getObject(4, UUID.class), resultat.getString(5),
                 resultat.getString(6), resultat.getString(7), resultat.getString(8), resultat.getInt(9), resultat.getString(10),
                 Conversions.instant(resultat, 11), Conversions.instant(resultat, 12), Conversions.instant(resultat, 13),
-                Conversions.instant(resultat, 14)));
+                Conversions.instant(resultat, 14), resultat.getString(15)));
     }
 }

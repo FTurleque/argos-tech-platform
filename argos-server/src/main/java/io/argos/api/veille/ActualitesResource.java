@@ -31,6 +31,7 @@ import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Page;
 import io.argos.commun.securite.Caller;
 import io.argos.signal.web.ActualitesWeb;
+import io.argos.signal.web.SourcesWeb;
 import io.quarkus.security.Authenticated;
 
 /**
@@ -40,16 +41,13 @@ import io.quarkus.security.Authenticated;
  *
  * <p>Mêmes règles de visibilité que « Ma veille » : lectures sous la RLS avec le compte de l'appelant, sources
  * personnelles et sources des espaces dont il est membre. Le serveur ne porte aucune règle propre à un thème : il
- * filtre sur le thème de la source (WEB-08).
+ * filtre sur le thème de la source qui a reçu l'actualité la première (WEB-08, PRF-13).
  */
 @Path("/api/v1/me/actualites")
 @Tag(name = "Veille")
 @Authenticated
 @Produces(MediaType.APPLICATION_JSON)
 public class ActualitesResource {
-
-    /** Longueur maximale du nom d'un thème demandé (décision du porteur du 2026-12-08, question Q-3 de `enrichir-ma-veille`). */
-    static final int THEME_LONGUEUR_MAX = 40;
 
     /**
      * Actualité de la page : les champs de {@link ActualitesWeb.Actualite} et les faits de sa source (PRF-11-S3). Le
@@ -110,8 +108,8 @@ public class ActualitesResource {
                     + " donne une page vide.") @QueryParam("theme") String theme) {
         var pagination = demande.pagination();
         String themeDemande = theme == null || theme.isBlank() ? null : theme.strip();
-        if (themeDemande != null && themeDemande.length() > THEME_LONGUEUR_MAX) {
-            throw new DonneeInvalide("Le thème ne doit pas dépasser " + THEME_LONGUEUR_MAX + " caractères.");
+        if (themeDemande != null && themeDemande.codePointCount(0, themeDemande.length()) > SourcesWeb.THEME_LONGUEUR_MAX) {
+            throw new DonneeInvalide("Le thème ne doit pas dépasser " + SourcesWeb.THEME_LONGUEUR_MAX + " caractères.");
         }
         Caller caller = access.authenticated();
         if (ElementsCulture.THEME.equals(themeDemande)) {
@@ -124,9 +122,10 @@ public class ActualitesResource {
     @GET
     @Path("/themes")
     @Operation(summary = "Thèmes non vides des actualités de l'appelant, avec leur nombre d'actualités visibles")
-    @APIResponse(responseCode = "200", description = "Thèmes à proposer dans le sous-menu « Actualités » ; « Cinéma et"
-            + " séries » dès que le profil culture est actif ou qu'une entité suivie retient un élément, même s'il n'y"
-            + " en a aucun (PRF-16-S2) ; vide tant qu'aucune source n'a de thème")
+    @APIResponse(responseCode = "200", description = "Thèmes à proposer dans le sous-menu « Actualités », un par nom"
+            + " sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité"
+            + " suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; vide tant qu'aucune source n'a de"
+            + " thème")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     public List<ActualitesWeb.ThemeActualites> themes() {
         Caller caller = access.authenticated();
