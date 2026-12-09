@@ -98,10 +98,18 @@ class PremiereConnexionTest {
         assertEquals(0, comptesParEmail("dave@argos.test"));
     }
 
-    /** L'administrateur plateforme initial n'a besoin d'aucune invitation et n'obtient aucun espace (INV-3). */
+    /**
+     * ACC-02-S4 : l'administrateur plateforme initial n'a besoin d'aucune invitation et n'obtient aucun espace (INV-3).
+     * Les comptes sont conservés d'un test à l'autre et d'autres tests ajoutent alice à leurs espaces : l'absence d'espace
+     * se lit comme l'absence d'appartenance accordée à l'instant de la création du compte (dans la même transaction,
+     * {@code appartenance.depuis} égale {@code compte.cree_le}).
+     */
     @Test
-    void administrateurPlateformeInitial() {
+    void administrateurPlateformeInitial() throws Exception {
         moi("alice").statusCode(200).body("adminPlateforme", equalTo(true));
+
+        assertEquals(0, compter("SELECT count(*) FROM appartenance a JOIN compte c ON c.id = a.compte_id"
+                + " WHERE c.sujet_oidc = ? AND a.depuis <= c.cree_le", sujet("alice")));
     }
 
     private String sujet(String utilisateur) throws Exception {
