@@ -115,6 +115,33 @@ test('en mode développement, seule l’URL du serveur de développement est une
   assert.equal(navigationAutorisee('https://exemple.fr', CONTEXTE_DEV), false);
 });
 
+test('en mode développement, l’adresse exacte du serveur de développement et ses sous-chemins sont admis', () => {
+  assert.equal(navigationAutorisee(DEV_URL, CONTEXTE_DEV), true);
+  assert.equal(navigationAutorisee(`${DEV_URL}/`, CONTEXTE_DEV), true);
+  assert.equal(navigationAutorisee(`${DEV_URL}/projets/42?onglet=signaux#haut`, CONTEXTE_DEV), true);
+});
+
+test('en mode développement, une adresse dont seul le début ressemble au serveur de développement est refusée', () => {
+  assert.equal(navigationAutorisee('http://localhost:5173.exemple.test/', CONTEXTE_DEV), false);
+  assert.equal(navigationAutorisee('http://localhost:51730/', CONTEXTE_DEV), false);
+  assert.equal(navigationAutorisee('http://localhost:5173@exemple.test/', CONTEXTE_DEV), false);
+  assert.equal(navigationAutorisee('http://localhost:5173:motdepasse@exemple.test/', CONTEXTE_DEV), false);
+  assert.equal(navigationAutorisee('https://localhost:5173/', CONTEXTE_DEV), false);
+  assert.equal(navigationAutorisee('http://localhost:5174/', CONTEXTE_DEV), false);
+});
+
+test('en mode développement, une adresse illisible, ou un serveur de développement illisible, est refusé', () => {
+  assert.equal(navigationAutorisee('pas une url', CONTEXTE_DEV), false);
+  assert.equal(navigationAutorisee('', CONTEXTE_DEV), false);
+  assert.equal(navigationAutorisee(`${DEV_URL}/`, { ...CONTEXTE_DEV, devUrl: 'pas une url' }), false);
+});
+
+test('en mode développement, un serveur de développement d’origine opaque n’admet aucune adresse', () => {
+  const contexte = { ...CONTEXTE_DEV, devUrl: 'file:///tmp/ihm/index.html' };
+  assert.equal(navigationAutorisee('file:///tmp/ihm/index.html', contexte), false);
+  assert.equal(navigationAutorisee('data:text/html,x', contexte), false);
+});
+
 test('une navigation vers l’IHM n’est ni empêchée ni ouverte à l’extérieur', () => {
   const externes = ouvertures();
   const navigation = evenement();
