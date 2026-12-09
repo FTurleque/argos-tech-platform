@@ -106,7 +106,7 @@ function valider(): void {
         </label>
       </fieldset>
       <fieldset v-if="formatsProposes.length > 0">
-        <legend>Formats</legend>
+        <legend>Formats d’édition</legend>
         <label v-for="valeur in formatsProposes" :key="valeur">
           <input v-model="formats" type="checkbox" :value="valeur" />
           {{ libelleFormat(valeur) }}

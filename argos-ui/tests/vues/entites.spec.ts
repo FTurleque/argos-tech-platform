@@ -308,10 +308,10 @@ const OPTIONS_ARTISTE = {
   evenementsParDefaut: ['ACTUALITES', 'PARUTIONS'],
 }
 
-describe('DecouvrirView, artistes et labels (ENT-14, ENT-15)', () => {
-  const tableArtiste = (extra: TableApi = {}) =>
-    table([NIRVANA], { [`GET ${cheminDetail(IDENTIFIANT_ARTISTE)}`]: detail(NIRVANA, { options: OPTIONS_ARTISTE }), ...extra })
+const tableArtiste = (extra: TableApi = {}) =>
+  table([NIRVANA], { [`GET ${cheminDetail(IDENTIFIANT_ARTISTE)}`]: detail(NIRVANA, { options: OPTIONS_ARTISTE }), ...extra })
 
+describe('DecouvrirView, vignette et panneau d’un artiste (ENT-14, ENT-15)', () => {
   test('ENT-14 : la vignette d’un artiste porte son type et l’icône musicale', async () => {
     const { wrapper } = await chercherEntites(tableArtiste(), 'nirvana')
 
@@ -324,7 +324,7 @@ describe('DecouvrirView, artistes et labels (ENT-14, ENT-15)', () => {
     await cliquer(wrapper, boutonOptions(IDENTIFIANT_ARTISTE))
 
     const panneau = wrapper.get('.panneau-options')
-    expect(panneau.findAll('fieldset legend').map((legende) => legende.text())).toEqual(['Types d’événements', 'Formats'])
+    expect(panneau.findAll('fieldset legend').map((legende) => legende.text())).toEqual(['Types d’événements', 'Formats d’édition'])
     expect(panneau.findAll('fieldset')[0].findAll('label').map((libelle) => libelle.text())).toEqual([
       'Actualités', 'Nouvelles parutions', 'Rééditions', 'Participations et crédits',
     ])
@@ -334,7 +334,9 @@ describe('DecouvrirView, artistes et labels (ENT-14, ENT-15)', () => {
     const cochees = panneau.findAll('input[type="checkbox"]').filter((caseACocher) => (caseACocher.element as HTMLInputElement).checked)
     expect(cochees.map((caseACocher) => caseACocher.attributes('value'))).toEqual(['ACTUALITES', 'PARUTIONS'])
   })
+})
 
+describe('DecouvrirView, suivi d’un artiste avec formats (ENT-14, ENT-12)', () => {
   test('ENT-14 : suivre avec des formats cochés envoie les formats, dans l’ordre proposé', async () => {
     const { wrapper, appels } = await chercherEntites(
       tableArtiste({
