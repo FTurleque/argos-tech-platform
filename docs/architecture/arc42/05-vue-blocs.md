@@ -288,6 +288,22 @@ Dépendances de module de la veille réglementaire (table §5.6, règles de `Mod
 
 Dépendances de module (table §5.6) : aucune arête nouvelle. `api` → `catalog`, `workspace` et `releaseradar`, et `impact` → `catalog` et `releaseradar`, figurent déjà dans `ALLOWED` de `ModuleBoundariesTest`. `catalog` → `workspace` (`LectureMembres`) y figure aussi, mais `catalog.sujet` n'en importe aucune classe. `workspace` ne dépend d'aucun module : `SubscriptionService` vérifie un sujet par le port `SujetsConnus`, que `api` implémente avec `CatalogueSujets`, et `workspace.subscription` reste isolé (`SubscriptionIsolationTest`). `releaseradar` ne lit pas le catalogue des sujets : `impact` et `api` lui passent les produits. La liste des tables de `catalog` (§5.3.1) porte `sujet_statistique`.
 
+### 5.4.5 Entités suivies (ADR-0045 — proposé)
+
+[PROPOSITION] Statut : [ADR-0045](../adr/0045-entites-suivies-par-identifiant-externe.md) est `Proposé` et le changement `suivre-des-entites-cinema` est actif ; le code décrit ci-dessous existe (fiche [`entites-suivies`](../../specifications/entites-suivies.md), exigences ENT-01 à ENT-11, ABO-11, PRF-16). Une entité est désignée par un identifiant `<source>:<identifiant>` ; la suivre crée un abonnement personnel au filtre `ENTITE` avec ses options et active le profil `culture`. Les répartitions du module `entites` et ses arêtes de dépendance figurent aux tableaux des sections 5.2 et 5.6 ; cette section précise les rôles qui ne s'y lisent pas.
+
+| Composant | Responsabilité | Ne doit pas | Code |
+|---|---|---|---|
+| catalog | charger et valider au démarrage les fiches `catalog/univers/*.json` et `catalog/medias/*.json` | appeler une source externe ; lire les abonnements | `io.argos.catalog.univers` (`CatalogueUnivers`, `ValidateurUnivers`), `io.argos.catalog.media` (`CatalogueMedias`, `ValidateurMedias`) |
+| ingestion | appeler TMDB (recherche, détails, crédits, dates de sortie, offres, vidéos) avec la clé en secret et un débit borné ; lire les flux des médias | décider d'un rattachement ; journaliser la clé | `io.argos.ingestion.tmdb` (`ClientTmdb`, `LecteurTmdb`, `SanteTmdb`) |
+| entites | copie locale, résolution et recherche, options d'un suivi, collecte des sorties et des disponibilités, collecte des articles des médias, rattachement par deux indices, signalements, conservation | nommer un compte ; dépendre de `workspace` | `io.argos.entites` (`RegistreEntites`, `RechercheEntites`, `CollecteSorties`, `CollecteEntites`, `RattachementArticles`, `EvenementsEntites`, `SignalementsEntites`) |
+| workspace | accepter le filtre `ENTITE` et ses options dans un abonnement personnel, le refuser pour une équipe | interpréter une entité | `io.argos.workspace.subscription.SubscriptionService` |
+| API & Security | recherche, détail, suivre, ne plus suivre, signalement réservé à l'exploitant ; dépliage du filtre et motifs ; éléments de « Actualités » | tirer un droit d'un suivi | `io.argos.api` (`EntitesResource`, `SuiviDesEntites`, `DepliageEntites`, `SignauxAbonnements`) |
+| IHM — couche contenu | lire l'API, transposer une entité vers le modèle de vignette, porter les boutons « Suivre » et « Options » et le panneau d'options, afficher les mentions de TMDB et de JustWatch en texte | décider d'un état de suivi ou du seuil du nombre de personnes ; charger une image externe | `argos-ui/src/views/RechercheEntites.vue` (ouverte par le bouton « Entités du cinéma et des séries » de `DecouvrirView.vue`), `argos-ui/src/contenu/entites.ts`, `argos-ui/src/contenu/PanneauOptionsEntite.vue`, `argos-ui/src/api/entites.ts` |
+| IHM — couche mise en page | dessiner la vignette d'entité dans les quatre mises en page, avec les icônes embarquées et les créneaux `action` et `options` | appeler l'API ; porter une commande | `argos-ui/src/mises-en-page` (`ListeEntites.vue`, `<mise en page>/ListeEntites<Nom>.vue`) |
+
+Dépendances de module : voir §5.6 (`entites → catalog`, `entites → ingestion`, `entites → signal` pour la place d'analyse commune, `api → entites`). Le contrat n'offre aucune route pour modifier les options d'un suivi : l'IHM supprime puis recrée le suivi (fiche `entites-suivies`, E-Q36).
+
 ## 5.5 Règles de dépendance
 
 1. le domaine ne dépend pas des SDK externes ;

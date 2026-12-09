@@ -533,6 +533,14 @@ Expressions cron Quartz au fuseau `ARGOS_ALERTES_FUSEAU` ; la valeur `off` désa
 | `ARGOS_REGLEMENTAIRE_COLLECTE_CRON` / `ARGOS_REGLEMENTAIRE_RAPPELS_CRON` | `0 30 6 * * ?` / `0 15 7 * * ?` | collecte et rappels de la veille réglementaire |
 | `ARGOS_JORF_URL` | `https://echanges.dila.gouv.fr/OPENDATA/JORF` | archives JORF de la DILA (veille réglementaire) |
 
+### Cinéma et séries (TMDB)
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `ARGOS_ENTITES_TMDB_CLE` | vide | jeton de lecture de l'API TMDB (secret, à créer sur le compte TMDB du porteur du projet) ; vide, la recherche d'entités ne rend que les fiches locales avec la mention « Recherche externe indisponible » et la collecte des sorties est inactive |
+
+La clé ne se met jamais dans le dépôt ni dans une image ; elle s'écrit dans `.env` ([`.env.example`](../../.env.example) ne la porte pas encore) et le conteneur du serveur est redémarré pour la lire. Les fiches d'univers et de médias, la cadence de collecte et le débit vers TMDB sont décrits dans [Univers et médias du cinéma et des séries](fiches-univers-et-medias.md).
+
 ### Passerelle IA (profil `ia`)
 
 Facultative et désactivée par défaut : sans elle, Argos fonctionne en mode déterministe. `docker compose --profile ia up -d` (ou `COMPOSE_PROFILES=idp-local,ia`) démarre `ollama`, relié au seul réseau `ia`, interne : ce réseau n'a pas de passerelle vers l'extérieur, le conteneur ne joint donc aucune adresse hors du projet, et Argos, relié à ce réseau et au réseau par défaut, garde son accès aux sources (EXP-29).

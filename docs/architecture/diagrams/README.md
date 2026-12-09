@@ -66,6 +66,8 @@ La navigation regroupée et la page « Actualités » (changement `regrouper-nav
 
 Les sujets suivables (changement `suivre-des-sujets`, ADR-0044 `Proposé`) n'ajoutent aucun diagramme d'architecture : leurs composants sont décrits par le tableau de `arc42/05-vue-blocs.md` §5.4.4, DF-SUJ-1 et DF-SUJ-2 ([`catalogue-sujets`](../../specifications/catalogue-sujets.md#df-suj-1--état-dun-sujet-pour-lappelant-et-effet-du-bouton)) décrivent l'état d'une vignette et le dépliage du filtre `SUJET`, et DC-1 à DC-3 restent dans la [conception du changement](/openspec/changes/suivre-des-sujets/design.md).
 
+Les entités suivies du cinéma et des séries (changement `suivre-des-entites-cinema`, ADR-0045 `Proposé`) n'ajoutent aucun diagramme d'architecture : leurs composants sont décrits par le tableau de `arc42/05-vue-blocs.md` §5.4.5 et leurs tables par D-13 (migration V43) ; DF-ENT-1, DF-ENT-2 et DF-ENT-3 ([`entites-suivies`](../../specifications/entites-suivies.md#df-ent-1--suivre-une-entité-avec-ses-options)) décrivent le suivi, l'état d'un événement de sortie et le rattachement d'un article, et la frontière B13 vers TMDB figure dans D-12.
+
 Les diagrammes métier par capacité (`DF-*`) sont inventoriés dans [`../../specifications/README.md`](../../specifications/README.md#inventaire-des-diagrammes-métier) ; les diagrammes de conception propres à un changement OpenSpec (`DC-*`) restent dans son `design.md`.
 
 ## Diagrammes absents de l’inventaire

@@ -1,0 +1,225 @@
+# Fiche capacité : `entites-suivies`
+
+| Élément | Valeur |
+|---|---|
+| Préfixe d'exigences | `ENT` |
+| Spec de référence | aucune : `entites-suivies` n'a pas de spec principale tant qu'aucun changement n'est archivé ; exigences du changement : [`specs/entites-suivies/spec.md`](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md) (ENT-01 à ENT-11) |
+| Changements en cours | [`suivre-des-entites-cinema`](/openspec/changes/suivre-des-entites-cinema/proposal.md) (ENT-01 à ENT-11, ABO-11, PRF-16, [PROPOSITION]) ; [`suivre-des-entites-musique`](/openspec/changes/suivre-des-entites-musique/proposal.md) (ENT-12 à ENT-18, [PROPOSITION], hors de cette fiche) |
+| Statut de la capacité | livrée partiellement : socle, connecteur TMDB, collecte des sorties et des disponibilités, univers, profil `culture`, page « Découvrir » et mentions existent et sont prouvés par des tests contre des réponses enregistrées ; les médias de départ (tâche 4.1) attendent la validation du porteur, le parcours E2E (tâche 5.3) est écrit mais n'a pas tourné, et aucun appel à l'API réelle de TMDB n'a été fait |
+| Composants (arc42 §5) | `entites`, `catalog` (univers, médias), `ingestion` (`ClientTmdb`, flux des médias), `workspace` (abonnements), `api` (`EntitesResource`, `SignauxAbonnements`, `ActualitesResource`), IHM `argos-ui` (couches contenu et mise en page), client desktop (même page) ; détail en [§5.4.5](../architecture/arc42/05-vue-blocs.md#545-entités-suivies-adr-0045--proposé) |
+
+Les exigences ENT-01 à ENT-11 n'ont pas de ligne dans une spec de référence : leur changement est actif, leurs lignes restent [PROPOSITION]. Chaque ligne ci-dessous porte en plus son classement de l'existant ([EXISTANT]) et sa preuve. [DÉCISION] du porteur du projet (2026-11-29) : DE-1 à DE-6 de l'[étude « Entités suivies »](/openspec/changes/suivre-des-entites-cinema/proposal.md#sources-et-preuves) ; (2026-12-08) : Q-2 (bande-annonce en simple lien), Q-3 (trois sections du thème « Cinéma et séries »). [ADR-0045](../architecture/adr/0045-entites-suivies-par-identifiant-externe.md) est `Proposé` : il le reste jusqu'à l'accord du porteur.
+
+## Objectif
+
+[PROPOSITION — `suivre-des-entites-cinema`] Permettre à une personne de suivre, en un clic, une personne, un film, une collection, une série, une société, une plateforme, un univers (Marvel, Star Wars…) ou un média spécialisé du cinéma et des séries, avec des options (types d'événements, territoire, fonctions d'une personne). Suivre crée un abonnement personnel au filtre `ENTITE` (ABO-11) et active le profil `culture` (PRF-16) ; les actualités, les sorties datées et les disponibilités paraissent dans « Actualités », thème « Cinéma et séries ». Source : catalogue étendu fourni par le porteur du projet, 2026-11-29 ; D-6 de l'étude des vignettes.
+
+## Acteurs
+
+| Acteur | Interaction | Statut |
+|---|---|---|
+| Utilisateur connecté | cherche, suit et ne suit plus des entités ; choisit les options | [EXISTANT] — `argos-server/src/main/java/io/argos/api/EntitesResource.java` (`@Authenticated`) ; `EntitesResourceTest` ; IHM `argos-ui/src/views/RechercheEntites.vue` ; exigence [PROPOSITION] (ENT-02, ENT-03) |
+| Exploitant | tient les fiches d'univers et de médias ; signale un rattachement hors sujet | [EXISTANT] — fiches dans `argos-server/src/main/resources/catalog/univers/` (sept fiches) ; `POST /api/v1/entites/signalements` réservé au rôle d'exploitation (`EntitesResourceTest`) ; aucune fiche de média livrée (tâche 4.1) |
+| TMDB | source des identifiants, crédits, dates de sortie, offres de visionnage et vidéos | [EXISTANT] — `argos-server/src/main/java/io/argos/ingestion/tmdb/ClientTmdb.java`, `entites.SourceTmdb` ; testé contre des réponses enregistrées (`ClientTmdbTest`, `SourceTmdbTest`), jamais contre l'API réelle ; clé `ARGOS_ENTITES_TMDB_CLE` à fournir par le porteur |
+| JustWatch | fournisseur des offres de visionnage relayées par TMDB, à citer | [EXISTANT] — attribution en texte dans « Actualités » et « Découvrir » (`ActualitesParThemeTest`, `argos-ui/tests/vues/entites.spec.ts`) |
+| Média spécialisé | publie un flux RSS ou Atom lu par la collecte | [PROPOSITION] — mécanisme [EXISTANT] (`CollecteEntitesTest`), médias de départ non choisis |
+
+## Périmètre et exclusions
+
+- **Inclus** : fiche locale et identifiant `<source>:<identifiant>`, recherche, suivi avec options, filtre `ENTITE`, univers, événements de sortie par pays et type avec historique, disponibilités « repéré le », crédits filtrés par fonction, presse par flux RSS, rattachement des articles et motifs, signalement par l'exploitant, profil `culture`, mentions de TMDB et de JustWatch, conservation.
+- **Exclu** : musique (changement `suivre-des-entites-musique`), agendas, salles, festivals et concerts (lot E3), moissonnage de pages sans flux (DE-3), images (affiches, photos, logos), signalement par les utilisateurs (DE-6), bandes-annonces hébergées : seul le lien est restitué (Q-2).
+
+## Préconditions et déclencheurs
+
+- Utilisateur authentifié (401 sans jeton) ; aucun rôle d'espace n'est requis, un rôle d'exploitation pour les signalements seulement.
+- Sans clé TMDB, aucune requête externe ne part : la recherche rend les fiches locales avec « Recherche externe indisponible » et la collecte des sorties est inactive.
+- Déclencheurs : ouverture de « Découvrir » puis bouton « Entités du cinéma et des séries » ; clic sur « Suivre », « Options » ou « Ne plus suivre » ; tâche `entites-collecte-sorties` (toutes les 6 heures) ; tâche `entites-collecte-medias` (toutes les heures) ; règle de conservation quotidienne.
+
+## Entrées, sorties et validations
+
+| Entrée / sortie | Contenu | Validation ou contrainte | Statut |
+|---|---|---|---|
+| Identifiant d'entité | `<source>:<identifiant>` ; sources `tmdb-personne`, `tmdb-film`, `tmdb-collection`, `tmdb-serie`, `tmdb-societe`, `tmdb-fournisseur`, `univers`, `media` | identifiant TMDB de dix chiffres au plus ; partie locale en minuscules et tirets ; un identifiant mal formé désigne une entité inconnue (404) ; deux homonymes ont deux identifiants (ENT-01) | [EXISTANT] — `IdentifiantEntite`, `IdentifiantEntiteTest`, `RegistreEntitesTest` |
+| Copie locale | nom, type, identifiants externes, alias, date de mise à jour | aucune autre donnée personnelle ; créée à la première résolution (ENT-01-S2) | [EXISTANT] — `RegistreEntites`, `SchemaEntitesTest` ; table `entite` (V43) |
+| Fiche d'univers `catalog/univers/<identifiant>.json` | `formatFiche` (1), `identifiant`, `libelle`, `alias`, `membres` (`source`, `id`, `libelle`) | validée au démarrage par `ValidateurUnivers` : au moins un membre TMDB (film, collection, série, société), identifiants lisibles et sans doublon ; une fiche invalide empêche le démarrage en nommant fichier et champ (ENT-04-S2) | [EXISTANT] — `ValidateurUniversTest`, `CatalogueUniversTest`, `UniversEntitesTest` ; composition des sept univers à confirmer (D-Q27) |
+| Fiche de média `catalog/medias/<identifiant>.json` | `formatFiche` (1), `identifiant`, `libelle`, `flux`, `conditions`, `regleSelection` facultative | flux obligatoire, adresses http ou https lisibles, règle de sélection rejouée sur ses exemples ; une fiche sans flux empêche le démarrage (ENT-08-S1) | [EXISTANT] — `ValidateurMediasTest`, `CatalogueMedias` ; aucune fiche réelle publiée |
+| Recherche `GET /api/v1/entites?q=&type=&page=&size=` | page `{items, page, size, total}` ; item `EntiteVue` : `id`, `type`, `nom`, `indice`, `etatSuivi`, `comptes`, `externeIndisponible` | `q` de 2 à 100 caractères ; type d'entité connu ; 400 `DONNEE_INVALIDE`, 401, 429 au-delà de 60 requêtes par minute et par compte ; fiches locales et TMDB fusionnées, triées par nom (ENT-02) | [EXISTANT] — `EntitesResourceTest`, `LimiteDebitEntitesTest`, `RechercheEntites` |
+| Détail `GET /api/v1/entites/{id}` | `EntiteDetail` : alias, options disponibles par type, options choisies si suivie | 404 identifiant mal formé ou entité inconnue | [EXISTANT] — `EntitesResourceTest` |
+| Suivre `POST /api/v1/entites/{id}/suivi` | `{evenements, territoire, fonctions}` facultatifs ; sortie : `EntiteDetail` | 201 à la création, 200 si déjà suivie (options inchangées), 400 option inconnue nommée, 404, 401 ; territoire `FR` et tous les types par défaut ; crée un abonnement `PERSONAL` au seul filtre `ENTITE` et active le profil `culture` (ENT-03) | [EXISTANT] — `EntitesResourceTest` (`ent03S1SuiviAvecLesOptionsParDefaut`, `ent03S2NePlusSuivre`), `SubscriptionTest` |
+| Ne plus suivre `DELETE /api/v1/entites/{id}/suivi` | sans corps | 204, y compris sans suivi ; le profil reste actif | [EXISTANT] — `EntitesResourceTest` |
+| Modifier les options d'un suivi | — | le contrat n'a aucune route : l'IHM supprime puis recrée le suivi, et rétablit l'ancien si le nouveau est refusé | [QUESTION] — E-Q36 ; `argos-ui/tests/vues/entites.spec.ts` |
+| Signalement `POST /api/v1/entites/signalements` | `{element, entite, motif}` | 201 ; 403 sans rôle d'exploitation, vérifié avant la lecture du corps ; complète les exemples hors sujet de la règle du média (ENT-09-S3, S4) | [EXISTANT] — `EntitesResourceTest` ; aucune commande dans l'IHM |
+| Éléments dans « Actualités » | `GET /api/v1/me/actualites` : motifs, attribution `TMDB` ou `JustWatch`, `rapportePar` | trois sections du thème « Cinéma et séries » (PRF-16) ; aucun de ces éléments dans « Ma veille » (PRF-21) | [EXISTANT] — `ActualitesParThemeTest`, `argos-ui/tests/vues/actualites.spec.ts` |
+| Panneau d'options de l'IHM | cases des types d'événements, liste de territoires (France en tête puis neuf autres pays), cases des fonctions pour une personne | au moins un type coché ; options proposées par le serveur pour le type | [EXISTANT] — `argos-ui/src/contenu/PanneauOptionsEntite.vue`, `argos-ui/tests/vues/entites.spec.ts` ; liste de territoires provisoire (E-Q38) |
+
+## Règles métier
+
+Les énoncés normatifs sont ceux de la [spec du changement](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md) ; la colonne « Statut » dit ce que le code fait aujourd'hui.
+
+| Règle | Exigence(s) | Source | Statut |
+|---|---|---|---|
+| Identifiant unique `<source>:<identifiant>`, copie locale minimale | ENT-01 | DE-1 ; ADR-0045 (Proposé) | [EXISTANT] — `RegistreEntitesTest`, `SchemaEntitesTest` ; exigence [PROPOSITION] |
+| Recherche locale et externe, indice de désambiguïsation, mention d'indisponibilité de la source externe | ENT-02 | ADR-0040 (Accepté) | [EXISTANT] — `EntitesResourceTest`, `SourceTmdbTest`, `argos-ui/tests/vues/entites.spec.ts` ; la mention manque à une recherche sans aucun résultat (E-Q37) ; exigence [PROPOSITION] |
+| Suivi avec options, profil `culture` activé, fin de suivi | ENT-03 | catalogue du 2026-11-29 ; D-4 et D-6 | [EXISTANT] — `EntitesResourceTest`, `argos-ui/tests/mises-en-page-entites.test.mjs` (quatre mises en page), `argos-ui/tests/vues/entites.spec.ts` ; exigence [PROPOSITION] |
+| Univers tenus par l'exploitant, sept de départ | ENT-04 | DE-2 | [EXISTANT] — `ValidateurUniversTest`, `CatalogueUniversTest`, `UniversEntitesTest` ; identifiants TMDB provisoires (D-Q27) |
+| Sorties par pays et type TMDB, report conservé dans l'historique, sortie numérique jamais comptée en salle | ENT-05 | documentation TMDB (dates de sortie) | [EXISTANT] — `CollecteSortiesTest`, `EvenementsEntitesTest` ; collecte jamais exécutée contre TMDB réel |
+| Disponibilité « repéré le », attribution JustWatch | ENT-06 | DE-4 ; conditions de TMDB | [EXISTANT] — `CollecteSortiesTest`, `ActualitesParThemeTest` |
+| Crédits filtrés par fonction cochée | ENT-07 | catalogue du 2026-11-29 | [EXISTANT] — `EvenementsEntitesTest`, `UniversEntitesTest` |
+| Presse par flux seulement, extrait de 300 caractères, « rapporté par » | ENT-08 | DE-3 ; WEB-04 | [EXISTANT] — `ValidateurMediasTest`, `CollecteEntitesTest` ; aucun média réel branché |
+| Rattachement d'un article par deux indices, motifs, signalement par l'exploitant | ENT-09 | DE-6 ; SUJ-10 | [EXISTANT] — `RattachementArticlesTest`, `EntitesResourceTest` ; pour une personne, le nom ou un alias est obligatoire (écart à ENT-09, B-Q3) |
+| Collecte une fois par entité, mentions de TMDB et de JustWatch, aucune image externe | ENT-10 | conditions de TMDB ; CSP `img-src 'self' data:` | [EXISTANT] — `CollecteSortiesTest.ent10S1DeuxAbonnesUneSeuleRequeteDeDetail`, `argos-ui/tests/vues/entites.spec.ts` (aucune image, aucune requête hors du serveur) ; mention en texte et non logo (D-Q24, D-Q25) ; parcours E2E `e2e/tests/entites.spec.ts` écrit, non exécuté |
+| Suivis `PERSONAL`, nombre de personnes seulement pour un univers ou un média, à partir de 5 | ENT-11 | D-3 de l'étude des vignettes ; ABO-01 | [EXISTANT] — `EntitesResourceTest`, `SchemaEntitesTest`, `PlansDesPurgesTest` ; nombre exact au-dessus du seuil (C-Q21) |
+| Conservation : entités non suivies depuis 90 jours et articles de médias purgés | ENT-10, ENT-11 | ADR-0041 (Accepté) | [EXISTANT] — `ConservationEntitesTest`, `ConservationCompleteTest` ; durée provisoire (C-Q11) |
+
+## Droits d'accès et restrictions
+
+- Toute personne connectée cherche, suit et ne suit plus pour son compte ; un suivi n'accorde aucun droit (ABO-05) et ne peut pas être un abonnement d'équipe (ABO-11-S2).
+- Les abonnements `PERSONAL` sont sous RLS ; les tables d'entités, d'événements et d'articles ne contiennent aucune donnée de compte et sont hors RLS ; le module les lit sous le rôle technique et ne lit les abonnements que par des fonctions `SECURITY DEFINER` de V43.
+- Le signalement est réservé à l'exploitant ; aucune interface ne l'offre.
+- [EXISTANT] Limite de débit par compte : 60 requêtes par minute (`argos.entites.debit.requetes-par-minute`).
+
+## Effets de bord observables
+
+- Suivre active le profil `culture`, dont la page « Actualités » montre le thème « Cinéma et séries » ; ne plus suivre le laisse actif.
+- Un appel sortant vers TMDB par entité suivie et par passage ; une entité suivie par plusieurs comptes n'est lue qu'une fois (ENT-10-S1).
+- Les articles des médias publiés sont collectés toutes les heures et conservés avec leurs rattachements.
+
+## Qualités mesurables
+
+- [EXISTANT] Débit local vers TMDB : 20 requêtes par seconde, valeur provisoire (D-Q23) ; TMDB annonce environ 40 sans garantie.
+- [EXISTANT] Plans des lectures mesurés sur tables remplies : `PlansEntitesTest`, `PlansSortiesEntitesTest`, `PlansDesPurgesTest`.
+- [QUESTION] Aucune cible de latence de la recherche n'est fixée par une source : la recherche interroge TMDB en direct.
+
+## Diagrammes
+
+### DF-ENT-1 — Suivre une entité avec ses options
+
+- **Question** : que se passe-t-il quand une personne suit une entité, avec ou sans options ?
+- **Type** : UML séquence
+- **Portée** : existant vérifié (serveur et IHM)
+- **Exigences** : ENT-02, ENT-03, ABO-11
+
+```mermaid
+sequenceDiagram
+    actor U as Utilisateur
+    participant IHM as RechercheEntites
+    participant API as EntitesResource
+    participant REG as RegistreEntites
+    participant SUB as SubscriptionService
+    U->>IHM: texte de deux caractères au moins
+    IHM->>API: GET /api/v1/entites?q=
+    API-->>IHM: page d'entités, type, indice, externeIndisponible
+    U->>IHM: Suivre, ou Options puis Suivre avec ces options
+    opt options choisies
+        IHM->>API: GET /api/v1/entites/{id}
+        API-->>IHM: options disponibles et options choisies
+    end
+    IHM->>API: POST /api/v1/entites/{id}/suivi
+    API->>REG: résoudre l'identifiant
+    REG-->>API: entité, copie locale créée au besoin
+    API->>SUB: abonnement PERSONAL au filtre ENTITE et ses options
+    API->>API: activer le profil culture
+    API-->>IHM: 201, ou 200 si déjà suivie, options inchangées
+```
+
+Le suivi sans option envoie un corps vide : le serveur complète par le territoire `FR`, tous les types et, pour une personne, toutes les fonctions. Modifier les options d'une entité déjà suivie passe par `DELETE` puis `POST` (E-Q36).
+
+### DF-ENT-2 — État d'un événement de sortie
+
+- **Question** : comment évolue un événement de sortie ?
+- **Type** : UML états
+- **Portée** : existant vérifié (`CollecteSortiesTest`)
+- **Exigences** : ENT-05
+
+```mermaid
+stateDiagram-v2
+    [*] --> Annonce
+    Annonce --> Reporte : nouvelle date
+    Reporte --> Reporte : nouvelle date
+    Annonce --> Passe : date atteinte
+    Reporte --> Passe : date atteinte
+    Annonce --> Retire : disparaît de la source
+    Reporte --> Retire : disparaît de la source
+```
+
+Un report garde l'ancienne date dans l'historique ; une date avancée est aussi étiquetée « reportée » (D-Q32).
+
+### DF-ENT-3 — Un article est-il rattaché à une entité suivie ?
+
+- **Question** : dans quels cas un article d'un média est-il restitué pour une entité ?
+- **Type** : organigramme
+- **Portée** : existant vérifié (`RattachementArticlesTest`)
+- **Exigences** : ENT-08, ENT-09
+
+```mermaid
+flowchart TD
+    A["article d'un média collecté"] --> B{"le média est-il suivi ?"}
+    B -->|oui| C["restitué, motif : le nom du média"]
+    B -->|non| D{"deux indices au moins parmi nom ou alias, œuvre, fonction ?"}
+    D -->|non| E["non rattaché"]
+    D -->|oui| F{"entité de type personne ?"}
+    F -->|oui| G{"nom ou alias cité ?"}
+    F -->|non| H["rattaché, motif : les indices cités"]
+    G -->|non| E
+    G -->|oui| H
+    H --> I{"signalé hors sujet par l'exploitant ?"}
+    I -->|oui| E
+    I -->|non| J["restitué une fois, avec tous ses motifs"]
+```
+
+Les œuvres d'une entité viennent du port `ReferentielOeuvres` ; tant qu'il n'a pas d'implémentation de production, l'indice « œuvre » ne joue que pour les univers (B-Q8).
+
+## Critères d'acceptation
+
+ENT-01-S1 à S3, ENT-02-S1 à S3, ENT-03-S1 à S4, ENT-04-S1 à S3, ENT-05-S1 à S3, ENT-06-S1, ENT-07-S1, ENT-08-S1 à S3, ENT-09-S1 à S4, ENT-10-S1, S2, ENT-11-S1, S2, ABO-11-S1 à S3, PRF-16-S1 à S4 : scénarios de la [spec du changement](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md). Preuves et état de chaque exigence : matrice de [`tasks.md`](/openspec/changes/suivre-des-entites-cinema/tasks.md#matrice-de-traçabilité).
+
+## Interprétations introduites par un changement
+
+[PROPOSITION — `suivre-des-entites-cinema`] Comportements ajoutés pour compléter une règle, absents des sources, à faire valider :
+
+- Pour une personne, le nom ou un alias doit être cité, en plus d'un second indice (B-Q3).
+- Un univers est rattaché sur deux indices : son nom et une œuvre observée (D-Q28).
+- Un signalement masque le rattachement signalé ; le titre signalé survit à la purge de l'entité (B-Q6, C-Q11, C-Q12).
+- Les sorties numériques, physiques, télévisées et les avant-premières d'un film sont stockées mais non restituées (D-Q26).
+- Plafonds : 100 œuvres lues et 500 liens par entité suivie (D-Q29).
+
+## Écarts constatés
+
+- Aucune fiche de média n'est publiée : sans média, aucun article n'est collecté ni restitué (tâche 4.1, liste proposée au porteur).
+- Le contrat ne permet pas de modifier les options d'un suivi (E-Q36).
+- Le contrat porte `externeIndisponible` sur chaque résultat : une recherche externe indisponible sans aucun résultat local n'affiche pas la mention (E-Q37).
+- L'audit d'accessibilité navigateur de « Découvrir » (`e2e/tests/accessibilite-ecrans.spec.ts`) ne couvre que la famille des sujets (E-Q39) ; les contrastes de la famille des entités sont contrôlés sur les feuilles de style (`argos-ui/tests/contrastes.test.mjs`).
+
+## Questions ouvertes
+
+| ID | Question | Impact | Destinataire |
+|---|---|---|---|
+| Q-1 | titres de presse de départ | répondue le 2026-12-08 : liste proposée parmi les médias qui publient un flux, à valider ; voir E-Q35 | porteur du projet |
+| E-Q35 | conditions de réutilisation des flux de la liste proposée : seul Critikat les autorise explicitement ; Cineuropa, Télérama, Numerama et Journal du Geek restent à confirmer ; Écran Large et Culturopoing sont à confirmer, Le Monde n'autorise qu'un usage personnel | aucun média n'est activé tant que le porteur n'a pas validé | porteur du projet |
+| E-Q36 | modifier les options d'un suivi : garder la suppression suivie d'une recréation (actuel), ou ajouter `PUT /api/v1/entites/{id}/suivi` (recommandé) | une coupure entre les deux appels est rattrapée par le rétablissement de l'ancien suivi, mais non atomique | porteur du projet |
+| E-Q37 | porter `externeIndisponible` au niveau de la page plutôt que de chaque résultat | la mention d'une recherche externe indisponible sans résultat local n'est pas affichée | porteur du projet |
+| E-Q38 | liste des territoires du panneau : France, Belgique, Suisse, Canada, Luxembourg, États-Unis, Royaume-Uni, Allemagne, Espagne, Italie | valeur de présentation provisoire ; le serveur accepte tout code ISO 3166-1 | porteur du projet |
+| E-Q39 | étendre l'audit d'accessibilité navigateur aux vignettes d'entités dans les quatre mises en page | non exécutable hors de l'intégration continue | porteur du projet |
+| D-Q23, D-Q24, D-Q25 | débit local de 20 requêtes par seconde ; conditions d'usage de TMDB (non commercial, logo exigé, données gardées six mois au plus) ; mention en texte ou logo | texte seul tant que non tranché | porteur du projet |
+| D-Q27 | composition des sept univers et identifiants TMDB provisoires | `ValidateurUniversTest` ne prouve pas l'exactitude des identifiants | porteur du projet |
+| C-Q16 | `PUT` des options d'un suivi | voir E-Q36 | porteur du projet |
+| C-Q21 | nombre exact de comptes au-dessus de 5 (attaque par différence de 4 à 5) : arrondir par palier | à soumettre à ENT-11 | porteur du projet |
+| — | clé `ARGOS_ENTITES_TMDB_CLE` à ajouter à `.env.example` et à renseigner sur l'instance | accès refusé à l'agent ; sans clé, la collecte est inactive | porteur du projet |
+
+Les autres questions du lot (A-Q1 à A-Q3, B-Q1 à B-Q10, C-Q11 à C-Q21, D-Q22 à D-Q34) sont consignées dans le compte rendu de la session ; celles qui changent un comportement décrit ci-dessus sont citées par leur identifiant.
+
+## Traçabilité
+
+| Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
+|---|---|---|---|---|
+| ENT-01 | S1 à S3 | DC-2 | 1.2, 1.3 | `RegistreEntitesTest`, `SchemaEntitesTest` |
+| ENT-02 | S1 à S3 | DC-1, DF-ENT-1 | 1.11, 3.1, 5.1 | `EntitesResourceTest`, `ClientTmdbTest`, `SourceTmdbTest`, `argos-ui/tests/vues/entites.spec.ts` |
+| ENT-03 | S1 à S4 | DC-3, DF-ENT-1 | 1.11, 2.3, 5.2 | `EntitesResourceTest`, `argos-ui/tests/mises-en-page-entites.test.mjs`, `argos-ui/tests/vues/entites.spec.ts` |
+| ENT-04 | S1 à S3 | DC-2 | 4.2, 1.5 | `ValidateurUniversTest`, `CatalogueUniversTest`, `UniversEntitesTest` |
+| ENT-05 | S1 à S3 | DC-4, DF-ENT-2 | 3.2 | `CollecteSortiesTest`, `EvenementsEntitesTest` |
+| ENT-06 | S1 | DC-1 | 3.3 | `CollecteSortiesTest`, `ActualitesParThemeTest` |
+| ENT-07 | S1 | — | 3.4 | `EvenementsEntitesTest` |
+| ENT-08 | S1 à S3 | DC-1 | 1.6, 1.7, 4.1 | `ValidateurMediasTest`, `CollecteEntitesTest` |
+| ENT-09 | S1 à S4 | DC-1, DF-ENT-3 | 1.5, 1.8, 1.9 | `RattachementArticlesTest`, `EntitesResourceTest` |
+| ENT-10 | S1, S2 | DC-1 | 1.10, 3.2, 5.3 | `CollecteSortiesTest`, `argos-ui/tests/vues/entites.spec.ts`, `e2e/tests/entites.spec.ts` (non exécuté) |
+| ENT-11 | S1, S2 | — | 1.10 | `EntitesResourceTest`, `SchemaEntitesTest` |

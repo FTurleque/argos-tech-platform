@@ -259,6 +259,9 @@ services:
       ARGOS_IA_QUOTA_ESPACE_JOUR: ${ARGOS_IA_QUOTA_ESPACE_JOUR:-100}
       ARGOS_IA_QUOTA_COMPTE_JOUR: ${ARGOS_IA_QUOTA_COMPTE_JOUR:-20}
       ARGOS_IA_ANALYSE_CORRELATION: ${ARGOS_IA_ANALYSE_CORRELATION:-false}
+      # Cinéma et séries (suivre-des-entites-cinema) : jeton de lecture de l'API TMDB, secret facultatif. Sans lui, la
+      # recherche d'entités ne rend que les fiches locales et la collecte des sorties est inactive.
+      ARGOS_ENTITES_TMDB_CLE: ${ARGOS_ENTITES_TMDB_CLE:-}
       TZ: ${TZ:-Europe/Paris}
     ports:
       # 127.0.0.1 : accès local ; le réseau local et le VPN passent par le reverse proxy en HTTPS. ARGOS_BIND=0.0.0.0
