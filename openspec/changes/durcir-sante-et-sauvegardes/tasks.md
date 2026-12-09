@@ -52,7 +52,7 @@
 Changement livré et maintenu actif sur décision du porteur du projet (2026-12-07), faute de preuve d'exploitation (RS-3) :
 
 - tâches 3.4 et 5.2 cochées (2026-12-09) : la restauration chiffrée est prouvée sur une pile jetable (`scripts/essai-sauvegarde-restauration.sh`, 2026-11-29 puis 2026-12-09) et la CI locale est consignée en 5.2 ;
-- reste à jouer par le porteur : l'exercice R-6b de `/docs/deploiement/recette-poste.md` sur l'installation complète et sur le NAS (RS-3, preuve d'exploitation). Le rétablissement et l'exécution continue de l'essai de sauvegarde relèvent de AUD-TST-34 et du changement [`prouver-sauvegarde-restauration`](/openspec/changes/prouver-sauvegarde-restauration/proposal.md).
+- reste à jouer par le porteur : l'exercice R-6b de `/docs/deploiement/recette-poste.md` sur l'installation complète et sur le NAS (RS-3, preuve d'exploitation). Le rétablissement et l'exécution continue de l'essai de sauvegarde relèvent de AUD-TST-34 et du changement [`prouver-sauvegarde-restauration`](/openspec/changes/archive/2026-12-09-prouver-sauvegarde-restauration/proposal.md).
 
 ## Workflow follow-up
 
