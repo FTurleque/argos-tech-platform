@@ -1,5 +1,6 @@
 package io.argos.signal.web;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -69,6 +70,11 @@ public class ResumesVeille {
 
     /** Élément de la page : contenu à transmettre et imputation de l'appel. */
     private record ElementAResumer(UUID id, String titre, String texte, List<String> sources, Supplier<UUID> espace) {
+
+        /** Contenu transmis au modèle : titre et texte de la source, données externes. */
+        List<EntreeIa> entrees() {
+            return List.of(EntreeIa.publique("titre", titre), EntreeIa.publique("texte", texte));
+        }
     }
 
     private Map<UUID, String> resumes(NatureResume nature, String tache, List<ElementAResumer> elements, UUID compteId) {
@@ -76,13 +82,15 @@ public class ResumesVeille {
             return Map.of();
         }
         int version = production.version(tache);
-        Map<UUID, String> disponibles = conserves.lire(nature, elements.stream().map(ElementAResumer::id).toList(),
-                version, compteId);
-        for (ElementAResumer element : elements) {
-            if (!disponibles.containsKey(element.id()) && element.texte() != null && !element.texte().isBlank()) {
-                production.demander(new DemandeResume(nature, element.id(), tache,
-                        List.of(EntreeIa.publique("titre", element.titre()), EntreeIa.publique("texte", element.texte())),
-                        element.sources(), element.espace()));
+        List<ElementAResumer> resumables = elements.stream()
+                .filter(element -> element.texte() != null && !element.texte().isBlank()).toList();
+        Map<UUID, String> empreintes = new HashMap<>();
+        resumables.forEach(element -> empreintes.put(element.id(), DemandeResume.empreinte(element.entrees())));
+        Map<UUID, String> disponibles = conserves.lire(nature, empreintes, version, compteId);
+        for (ElementAResumer element : resumables) {
+            if (!disponibles.containsKey(element.id())) {
+                production.demander(new DemandeResume(nature, element.id(), tache, element.entrees(), element.sources(),
+                        element.espace()));
             }
         }
         return disponibles;

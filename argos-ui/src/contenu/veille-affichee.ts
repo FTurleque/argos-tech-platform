@@ -110,7 +110,7 @@ function rubriquesDe(element: ElementVeilleProfils): RubriqueAffichee[] {
   ))
 }
 
-/** Type des éléments dont le serveur produit le résumé en arrière-plan (IAG-06) : les avis de sécurité. */
+/** Type des éléments dont le serveur produit le résumé en arrière-plan (IAG-06) : les avis de sécurité qui portent un extrait. */
 const TYPE_AVEC_RESUME_IA = 'AVIS_SECURITE'
 
 /**
@@ -125,7 +125,11 @@ export function elementAffiche(
   contenu: ContenuVeille = 'FAITS',
 ): ElementAffiche {
   const resume = texte(element.resume)
-  const resumeAttendu = contenu === 'FAITS_ET_RESUME' && resume === null && element.type === TYPE_AVEC_RESUME_IA
+  const resumeAttendu =
+    contenu === 'FAITS_ET_RESUME' &&
+    resume === null &&
+    element.type === TYPE_AVEC_RESUME_IA &&
+    texte(element.faits?.extrait) !== null
   return {
     identifiant: `${element.type}:${element.id}`,
     titre: titreEcheance(element.echeance) ?? element.titre ?? element.identifiant ?? element.id,

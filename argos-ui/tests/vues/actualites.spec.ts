@@ -451,6 +451,16 @@ describe('ActualitesView : contenu « faits seuls » ou « faits et résumé » 
     expect(html.indexOf('Extrait 1')).toBeLessThan(html.indexOf('Quarkus 3.40 corrige'))
   })
 
+  test('IAG-06-S2 : une actualité sans texte, que le serveur ne résume pas, n’annonce aucun résumé attendu', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1, { contenu: { texte: null, nature: 'CITATION_EXTERNE', fiable: false }, faits: null })]),
+      [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME'),
+    })
+    const { wrapper } = await monter('/actualites')
+
+    expect(wrapper.get('[data-actualite]').find('[data-champ="resume-indisponible"]').exists()).toBe(false)
+  })
+
   test('IAG-06-S2 : sans résumé produit, les faits restent et la page dit que le résumé n’est pas disponible', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]), [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME') })
     const { wrapper } = await monter('/actualites')

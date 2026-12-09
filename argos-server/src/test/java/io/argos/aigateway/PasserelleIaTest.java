@@ -104,17 +104,17 @@ class PasserelleIaTest {
 
         assertFalse(quotas.disponible(epuise));
         assertTrue(quotas.disponible(libre));
-        assertEquals(QuotasIa.Reservation.QUOTA_ESPACE, quotas.reserver(epuise, null));
-        assertEquals(QuotasIa.Reservation.QUOTA_COMPTE, quotas.reserver(null, compte));
+        assertEquals(QuotasIa.Reservation.QUOTA_ESPACE, quotas.reserver(epuise, null, DemandeIa.SousBudget.AUCUN));
+        assertEquals(QuotasIa.Reservation.QUOTA_COMPTE, quotas.reserver(null, compte, DemandeIa.SousBudget.AUCUN));
         assertEquals(0, appelsDe(QuotasIa.INSTANCE), "la réservation de l'instance est annulée avec celle de l'espace ou du compte");
 
-        assertEquals(QuotasIa.Reservation.ACCORDEE, quotas.reserver(libre, null));
+        assertEquals(QuotasIa.Reservation.ACCORDEE, quotas.reserver(libre, null, DemandeIa.SousBudget.AUCUN));
         assertEquals(1, appelsDe(QuotasIa.INSTANCE));
         assertEquals(1, appelsDe(libre.toString()));
 
         quota(QuotasIa.INSTANCE, PLAFOND_INSTANCE);
         assertFalse(quotas.disponible(null));
-        assertEquals(QuotasIa.Reservation.PLAFOND_INSTANCE, quotas.reserver(null, null));
+        assertEquals(QuotasIa.Reservation.PLAFOND_INSTANCE, quotas.reserver(null, null, DemandeIa.SousBudget.AUCUN));
         assertEquals(PLAFOND_INSTANCE, appelsDe(QuotasIa.INSTANCE));
     }
 
@@ -126,7 +126,7 @@ class PasserelleIaTest {
         quota(QuotasIa.INSTANCE, 5);
         quota(espace.toString(), 3);
         quota(QuotasIa.porteeCompte(compte), 2);
-        quotas.liberer(espace, compte);
+        quotas.liberer(espace, compte, DemandeIa.SousBudget.AUCUN);
         assertEquals(4, baseDeTest.count("SELECT appels FROM ia_quota_jour WHERE portee = 'INSTANCE'"));
         assertEquals(2, baseDeTest.count("SELECT appels FROM ia_quota_jour WHERE portee = '" + espace + "'"));
         assertEquals(1, baseDeTest.count("SELECT appels FROM ia_quota_jour WHERE portee = '" + QuotasIa.porteeCompte(compte) + "'"));

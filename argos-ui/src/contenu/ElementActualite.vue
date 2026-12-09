@@ -17,8 +17,14 @@ const props = defineProps<{
   resumeAttendu?: boolean
 }>()
 
-/** Le résumé du modèle n'est produit que pour une actualité de source web, pas pour un élément d'entité suivie. */
-const resumeAnnonce = computed(() => props.resumeAttendu === true && !props.actualite.resume && !props.actualite.section)
+/** Le résumé du modèle n'est produit que pour une actualité de source web qui porte un texte, pas pour un élément d'entité suivie. */
+const resumeAnnonce = computed(
+  () =>
+    props.resumeAttendu === true &&
+    !props.actualite.resume &&
+    !props.actualite.section &&
+    (props.actualite.contenu?.texte?.trim() ?? '') !== '',
+)
 
 function sources(actualite: ActualiteWeb): string {
   return actualite.sources.map((source) => source.libelle ?? 'Source sans nom').join(', ')

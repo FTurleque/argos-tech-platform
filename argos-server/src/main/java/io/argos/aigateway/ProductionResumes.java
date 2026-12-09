@@ -58,8 +58,12 @@ public class ProductionResumes {
     static final String TRAITEMENT = "resume-ia";
     private static final int ECHECS_MEMORISES_MAX = 1000;
 
-    /** Clé d'un résumé : nature, élément et version du prompt. */
-    private record Cle(NatureResume nature, UUID element, int version) {
+    /** Clé d'un résumé : nature, élément, version du prompt et empreinte du contenu à résumer. */
+    private record Cle(NatureResume nature, UUID element, int version, String empreinte) {
+    }
+
+    /** Clé d'une demande reçue IA désactivée : tracée une fois par clé jusqu'au délai de reprise. */
+    private record CleDesactivee(Cle cle) {
     }
 
     /** Clé d'un refus de quota : la même clé de résumé, pour l'espace imputé (nul pour une actualité personnelle). */
@@ -106,11 +110,12 @@ public class ProductionResumes {
 
     /** Demande le résumé sans attendre le modèle ; la demande est sans effet si la clé est en cours ou récemment échouée. */
     public Declenchement demander(DemandeResume demande) {
+        Cle cle = new Cle(demande.nature(), demande.elementId(), version(demande.tache()), demande.empreinte());
         if (!passerelle.active()) {
             compter(demande.nature(), "DESACTIVEE");
+            tracerDesactivee(demande, cle);
             return Declenchement.INACTIVE;
         }
-        Cle cle = new Cle(demande.nature(), demande.elementId(), version(demande.tache()));
         if (differee(cle)) {
             compter(demande.nature(), "DIFFEREE");
             return Declenchement.DIFFEREE;
@@ -118,12 +123,30 @@ public class ProductionResumes {
         if (!enCours.add(cle)) {
             return Declenchement.DEJA_EN_COURS;
         }
-        if (!executeur.lancer(() -> produire(demande, cle))) {
+        if (!executeur.lancer(() -> isoler(cle, () -> produire(demande, cle)))) {
             enCours.remove(cle);
             compter(demande.nature(), "FILE_PLEINE");
             return Declenchement.FILE_PLEINE;
         }
         return Declenchement.DEMANDEE;
+    }
+
+    /** Fait tracer la demande reçue IA désactivée, en arrière-plan et une fois par clé jusqu'au délai de reprise (IAG-06-S3). */
+    private void tracerDesactivee(DemandeResume demande, Cle cle) {
+        CleDesactivee cleDesactivee = new CleDesactivee(cle);
+        if (differee(cleDesactivee) || !enCours.add(cle)) {
+            return;
+        }
+        memoriserEchec(cleDesactivee);
+        if (!executeur.lancer(() -> isoler(cle, () -> passerelle.tracerDesactivee(demande.tache())))) {
+            oublierEchec(cleDesactivee);
+            enCours.remove(cle);
+        }
+    }
+
+    /** File pleine : la trace n'a pas été confiée, la prochaine demande de la clé la redemande. */
+    private synchronized void oublierEchec(Object cle) {
+        dernierEchec.remove(cle);
     }
 
     private synchronized boolean differee(Object cle) {
@@ -139,30 +162,10 @@ public class ProductionResumes {
         dernierEchec.put(cle, horloge.instant());
     }
 
-    /** Travail de fond d'une clé : frontière d'erreur d'un traitement sans appelant (arc42 §8.5). */
-    private void produire(DemandeResume demande, Cle cle) {
+    /** Travail de fond d'une clé (production ou trace) : frontière d'erreur d'un traitement sans appelant (arc42 §8.5). */
+    private void isoler(Cle cle, Runnable travail) {
         try {
-            if (conserves.existe(cle.nature(), cle.element(), cle.version())) {
-                compter(cle.nature(), "DEJA_CONSERVE");
-                return;
-            }
-            UUID espace = demande.espaceImpute().get();
-            CleEspace refusPossible = new CleEspace(cle, espace);
-            if (differee(refusPossible)) {
-                compter(cle.nature(), "DIFFEREE");
-                return;
-            }
-            ReponseIa reponse = passerelle.demander(new DemandeIa(demande.tache(), espace, demande.entrees(),
-                    demande.sources()));
-            if (reponse.produit()) {
-                boolean conserve = conserves.conserver(cle.nature(), cle.element(), cle.version(), reponse.champ("resume"),
-                        reponse.modele(), horloge.instant());
-                compter(cle.nature(), conserve ? "PRODUIT" : "DEJA_CONSERVE");
-            } else {
-                memoriserEchec(reponse.plafondAtteint() ? refusPossible : cle);
-                compter(cle.nature(), "REFUSE");
-                LOG.debugf("résumé %s de l'élément %s non produit : %s", cle.nature(), cle.element(), reponse.issue());
-            }
+            travail.run();
         } catch (RuntimeException imprevue) {
             memoriserEchec(cle);
             compter(cle.nature(), "ECHEC");
@@ -171,6 +174,30 @@ public class ProductionResumes {
             echecs.compterTraitement(TRAITEMENT);
         } finally {
             enCours.remove(cle);
+        }
+    }
+
+    private void produire(DemandeResume demande, Cle cle) {
+        if (conserves.existe(cle.nature(), cle.element(), cle.version(), cle.empreinte())) {
+            compter(cle.nature(), "DEJA_CONSERVE");
+            return;
+        }
+        UUID espace = demande.espaceImpute().get();
+        CleEspace refusPossible = new CleEspace(cle, espace);
+        if (differee(refusPossible)) {
+            compter(cle.nature(), "DIFFEREE");
+            return;
+        }
+        ReponseIa reponse = passerelle.demander(new DemandeIa(demande.tache(), espace, demande.entrees(),
+                demande.sources(), null, DemandeIa.SousBudget.RESUMES_VEILLE));
+        if (reponse.produit()) {
+            boolean conserve = conserves.conserver(cle.nature(), cle.element(), cle.version(), cle.empreinte(),
+                    reponse.champ("resume"), reponse.modele(), horloge.instant());
+            compter(cle.nature(), conserve ? "PRODUIT" : "DEJA_CONSERVE");
+        } else {
+            memoriserEchec(reponse.plafondAtteint() ? refusPossible : cle);
+            compter(cle.nature(), "REFUSE");
+            LOG.debugf("résumé %s de l'élément %s non produit : %s", cle.nature(), cle.element(), reponse.issue());
         }
     }
 

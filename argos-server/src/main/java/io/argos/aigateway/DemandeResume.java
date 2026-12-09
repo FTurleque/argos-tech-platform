@@ -19,6 +19,20 @@ import java.util.function.Supplier;
 public record DemandeResume(NatureResume nature, UUID elementId, String tache, List<EntreeIa> entrees,
         List<String> sources, Supplier<UUID> espaceImpute) {
 
+    /** Empreinte du contenu transmis au modèle : change dès qu'un nom ou une valeur d'entrée change. */
+    public static String empreinte(List<EntreeIa> entrees) {
+        StringBuilder contenu = new StringBuilder();
+        for (EntreeIa entree : entrees) {
+            contenu.append(entree.nom()).append('\u0000').append(entree.valeur()).append('\u0001');
+        }
+        return PromptIa.sha256(contenu.toString());
+    }
+
+    /** Empreinte du contenu de cette demande ; clé de fraîcheur du résumé conservé. */
+    public String empreinte() {
+        return empreinte(entrees);
+    }
+
     public DemandeResume {
         Objects.requireNonNull(nature, "nature");
         Objects.requireNonNull(elementId, "elementId");

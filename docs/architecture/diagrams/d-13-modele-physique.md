@@ -318,7 +318,7 @@ erDiagram
 
 `signal.current_version_id` référence la version courante dans `signal_version` (contrainte `signal_current_version_fk`, différée).
 
-## D-13.3 — Alertes, journaux d'appels et passerelle IA (V8, V9, V12, V13, V20, V49)
+## D-13.3 — Alertes, journaux d'appels et passerelle IA (V8, V9, V12, V13, V20, V49, V52, V53)
 
 ```mermaid
 erDiagram
@@ -379,6 +379,7 @@ erDiagram
         varchar nature PK
         uuid element_id PK "sans clé étrangère"
         integer version_prompt PK
+        varchar empreinte "SHA-256 du contenu résumé"
         text resume
         varchar modele
         timestamptz cree_le
