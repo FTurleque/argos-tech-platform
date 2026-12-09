@@ -413,6 +413,42 @@ export async function preparerSujets(): Promise<void> {
   await fixerPreferences(COMPTE_SUJETS, ['expert-metier'], 'classique')
 }
 
+// ------------------------------------------------------------------ Suivre des entités du cinéma et des séries
+// Parcours de suivre-des-entites-cinema (tâche 5.3) : hugo suit l'univers « Star Wars », fiche locale de l'exploitant que la
+// recherche trouve sans TMDB (aucune clé n'est configurée dans la pile de test : la recherche externe est indisponible).
+
+/** Compte du parcours des entités : celui des sujets, sans suivi d'entité, profil culture inactif, mise en page « classique ». */
+export const COMPTE_ENTITES = COMPTE_SUJETS
+
+/** Abonnement tel que le restitue `GET /api/v1/subscriptions`, avec les options de son filtre d'entité. */
+export interface AbonnementDEntite {
+  id: string
+  scope: string
+  filters: { type: string; value: string; options?: { evenements?: string[]; territoire?: string; fonctions?: string[] } }[]
+}
+
+const estFiltreEntite = (filtre: { type: string }): boolean => filtre.type === 'ENTITE'
+
+/** Abonnements personnels de l'utilisateur dont un filtre est `ENTITE=<entité>`. */
+export async function abonnementsDeLEntite(utilisateur: string, entite: string): Promise<AbonnementDEntite[]> {
+  const abonnements = await api<AbonnementDEntite[]>(utilisateur, '/api/v1/subscriptions')
+  return abonnements.filter(
+    (abonnement) =>
+      abonnement.scope === 'PERSONAL' && abonnement.filters.some((filtre) => estFiltreEntite(filtre) && filtre.value === entite),
+  )
+}
+
+/** Compte de hugo sans suivi d'entité, profil culture inactif et mise en page « classique » : état initial rejouable. */
+export async function preparerEntites(): Promise<void> {
+  await api('alice', '/api/v1/moi')
+  await assurerCompte(COMPTE_ENTITES)
+  const abonnements = await api<AbonnementDEntite[]>(COMPTE_ENTITES, '/api/v1/subscriptions')
+  for (const abonnement of abonnements.filter((candidat) => candidat.filters.some(estFiltreEntite))) {
+    await api(COMPTE_ENTITES, `/api/v1/subscriptions/${abonnement.id}`, { method: 'DELETE' })
+  }
+  await fixerPreferences(COMPTE_ENTITES, ['expert-metier'], 'classique')
+}
+
 /**
  * Valeur unique renvoyée par une requête SQL dans la base de test (lecture du journal des appels). Les
  * valeurs variables sont passées en variables psql (`-v nom=valeur`) et citées dans la requête par

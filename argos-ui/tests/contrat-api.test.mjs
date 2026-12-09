@@ -22,10 +22,6 @@ import {
 /** Familles de chemins réservées à l'API, chacune consignée dans la fiche de sa capacité. */
 const API_SEULE = {
   prefixes: [
-    // Provisoire (suivre-des-entites-cinema, tâches 1.11 à 5.1, question Q-18 du lot 2, à confirmer par le porteur) : le
-    // serveur sert les entités avant que « Découvrir » les appelle ; ce préfixe sort de la liste avec la tâche 5.1, le
-    // test échouant alors tant qu'il y reste.
-    '/api/v1/entites',
     '/api/v1/invitations',
     '/api/v1/me/watch',
     '/api/v1/ops/sources',
@@ -33,6 +29,9 @@ const API_SEULE = {
     '/api/v1/veille-web',
   ],
   operations: [
+    // Signalement « hors sujet » du rattachement d'un article à une entité, réservé à l'exploitant (ENT-09-S3, S4) :
+    // l'IHM n'en propose pas la commande (changement suivre-des-entites-cinema).
+    'POST /api/v1/entites/signalements',
     // Administration des sources du profil artiste, réservée à l'exploitant (consigner-api-administration-artiste, Q-1) :
     // fiche docs/specifications/profil-artiste.md, « Appel par l'exploitant ».
     'POST /api/v1/profils/artiste/collectes',
