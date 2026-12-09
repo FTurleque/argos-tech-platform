@@ -36,7 +36,7 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 
 ## 6. Vérifications d'intégration
 
-- [ ] 6.1 `openspec validate enrichir-ma-veille --strict` réussit
+- [x] 6.1 `openspec validate enrichir-ma-veille --strict` réussit (exigences PRF-12 et PRF-13 raccourcies, thèmes propres de PRF-13 déplacés dans le scénario PRF-13-S4)
 - [ ] 6.2 Parcours E2E complet et recette sur l'installation du porteur
 
 ## Matrice de traçabilité
