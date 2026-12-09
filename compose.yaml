@@ -266,6 +266,15 @@ services:
       # que MusicBrainz exige, sans clé d'API. Sans lui, la recherche d'artistes et de labels ne rend que les fiches locales
       # et la collecte des parutions est inactive.
       ARGOS_ENTITES_MUSICBRAINZ_CONTACT: ${ARGOS_ENTITES_MUSICBRAINZ_CONTACT:-}
+      # Baromètres du marché du travail (barometres-emploi) : accès à l'API « Marché du travail » de France Travail ; adresses,
+      # portée, chemin des ressources, identifiant et secret du client OAuth2, tous facultatifs. Sans eux, aucune requête ne
+      # part : les baromètres suivis gardent leurs publications connues.
+      ARGOS_EMPLOI_FRANCETRAVAIL_URL_JETON: ${ARGOS_EMPLOI_FRANCETRAVAIL_URL_JETON:-}
+      ARGOS_EMPLOI_FRANCETRAVAIL_URL: ${ARGOS_EMPLOI_FRANCETRAVAIL_URL:-}
+      ARGOS_EMPLOI_FRANCETRAVAIL_PORTEE: ${ARGOS_EMPLOI_FRANCETRAVAIL_PORTEE:-}
+      ARGOS_EMPLOI_FRANCETRAVAIL_RESSOURCES: ${ARGOS_EMPLOI_FRANCETRAVAIL_RESSOURCES:-}
+      ARGOS_EMPLOI_FRANCETRAVAIL_IDENTIFIANT: ${ARGOS_EMPLOI_FRANCETRAVAIL_IDENTIFIANT:-}
+      ARGOS_EMPLOI_FRANCETRAVAIL_SECRET: ${ARGOS_EMPLOI_FRANCETRAVAIL_SECRET:-}
       TZ: ${TZ:-Europe/Paris}
     ports:
       # 127.0.0.1 : accès local ; le réseau local et le VPN passent par le reverse proxy en HTTPS. ARGOS_BIND=0.0.0.0

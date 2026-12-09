@@ -113,3 +113,14 @@ musicbrainz/*.json
   structure de la documentation publique (https://musicbrainz.org/doc/MusicBrainz_API) : artistes, labels, groupes de parutions,
   éditions et relations fictifs, identifiants (MBID) inventés. Aucune réponse n'a été capturée sur le service réel ; aucun appel
   réseau n'est fait par les tests. Les données de base de MusicBrainz sont sous licence CC0.
+
+emploi/*.json, emploi/rome-test.csv
+  Réponses factices composées à la main pour les tests du client de l'API « Marché du travail » de France Travail
+  (barometres-emploi, ADR-0046 Proposé) et de l'import du ROME, le 2026-12-09. Aucune réponse n'a été enregistrée auprès du
+  service réel et aucune API n'a été contactée : l'accès à l'API se demande sur francetravail.io et sa documentation (chemins des
+  ressources, forme des réponses, niveaux territoriaux) n'est pas publique ; la forme utilisée ({"periodes": [{debut, fin, valeur,
+  unite, publieLe}]}) est provisoire, décrite par la question G-Q68 du changement. Le jeton OAuth2, les identifiants, les valeurs
+  et les périodes sont inventés ; reponse-partielle.json contient volontairement des lignes illisibles. rome-test.csv reprend le
+  format d'import du référentiel (code_rome;intitule;appellation) avec quelques codes et intitulés du ROME à titre d'exemple
+  (le ROME est publié par France Travail sous Licence Ouverte, avec une licence propre du ROME à accepter pour la copie complète :
+  question G-Q69) ; aucune copie du ROME n'est versionnée.
