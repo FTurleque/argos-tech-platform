@@ -42,17 +42,15 @@
 | EXP-15 | EXP-15-S4 | INV-2 | 2.2 | `observabilite/BaseInjoignableTest` | passe (2026-11-29) |
 | EXP-20 | EXP-20-S1 | D2, D3 / DC-2 | 3.1, 3.2 | `scripts/essai-sauvegarde-restauration.sh` | réussi (2026-11-29, pile isolée) |
 | EXP-20 | EXP-20-S2 | D2 / DC-2 | 3.2 | `scripts/essai-sauvegarde-restauration.sh` | réussi (2026-11-29, pile isolée) |
-| EXP-20 | EXP-20-S3 | D2 | 3.4 | `scripts/essai-sauvegarde-restauration.sh` ; recette R-6b de `recette-poste.md` | réussi sur bases d'essai (2026-11-29) ; installation complète et NAS à rejouer |
+| EXP-20 | EXP-20-S3 | D2 | 3.4 | `scripts/essai-sauvegarde-restauration.sh` ; recette R-6b de `recette-poste.md` | réussi sur bases d'essai (2026-11-29) ; installation complète du NAS : `recetter-deploiement-nas-et-postes` (1.3) |
 | EXP-20 | EXP-20-S4 | D2 | 3.4 | `scripts/essai-sauvegarde-restauration.sh` (sans clé, autre clé) | réussi (2026-11-29, pile isolée) |
 | EXP-20 | EXP-20-S5 | D5 / DC-2 | 3.3, 3.4 | `scripts/essai-sauvegarde-restauration.sh` (rotation commune, archive en clair restaurée) | réussi (2026-11-29, pile isolée) |
 | — (AUD-DEP-32) | — | D4 | 4.1 | `docker build .` | réussi (2026-11-29) |
 
-## Motif du maintien
-
-Changement livré et maintenu actif sur décision du porteur du projet (2026-12-07), faute de preuve d'exploitation (RS-3) :
+## Recette sur le NAS
 
 - tâches 3.4 et 5.2 cochées (2026-12-09) : la restauration chiffrée est prouvée sur une pile jetable (`scripts/essai-sauvegarde-restauration.sh`, 2026-11-29 puis 2026-12-09) et la CI locale est consignée en 5.2 ;
-- reste à jouer par le porteur : l'exercice R-6b de `/docs/deploiement/recette-poste.md` sur l'installation complète et sur le NAS (RS-3, preuve d'exploitation). Le rétablissement et l'exécution continue de l'essai de sauvegarde relèvent de AUD-TST-34 et du changement [`prouver-sauvegarde-restauration`](/openspec/changes/archive/2026-12-09-prouver-sauvegarde-restauration/proposal.md).
+- l'exercice R-6b de `/docs/deploiement/recette-poste.md` sur l'installation complète du NAS est porté par le changement [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/tasks.md), tâche 1.3 [DÉCISION — décision du porteur du projet, 2026-12-09]. Le rétablissement et l'exécution continue de l'essai de sauvegarde relèvent de AUD-TST-34 et du changement [`prouver-sauvegarde-restauration`](/openspec/changes/archive/2026-12-09-prouver-sauvegarde-restauration/proposal.md).
 
 ## Workflow follow-up
 

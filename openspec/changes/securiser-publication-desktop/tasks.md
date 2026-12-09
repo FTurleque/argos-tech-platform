@@ -45,7 +45,7 @@ Aucune migration Flyway.
 ## 6. Vérifications d'intégration
 
 - [x] 6.1 Valider le changement — vérification : `openspec validate securiser-publication-desktop --strict` réussit et `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 6.2 Contrôler le critère de sortie du sprint 2 pour la part de ce changement, puis lever la mesure conservatoire : première étiquette `desktop-v*` posée et publication approuvée par le porteur, release avec installeurs, `latest*.yml`, empreintes et attestation vérifiée par `gh attestation verify` ; nouvelle version annoncée sur un poste existant sans téléchargement ; poste emballé pour une autre adresse mis à jour par l'utilisateur sans perdre son serveur (recette R-8) — couvre NOT-07-S3, NOT-08-S1, NOT-08-S2, NOT-09-S3 — vérification : liens vers l'exécution et constat du poste consignés
+- [x] 6.2 Contrôler le critère de sortie du sprint 2 pour la part de ce changement, puis lever la mesure conservatoire : première étiquette `desktop-v*` posée et publication approuvée par le porteur, release avec installeurs, `latest*.yml`, empreintes et attestation vérifiée par `gh attestation verify` — couvre NOT-09-S3 — vérification : liens vers l'exécution consignés sous « Preuves » ; les constats sur un poste installé (nouvelle version annoncée sans téléchargement, poste emballé pour une autre adresse mis à jour sans perdre son serveur, recette R-8 ; NOT-07-S3, NOT-08-S1, NOT-08-S2) sont portés par le changement [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/tasks.md), tâches 2.2 et 2.3 [DÉCISION — décision du porteur du projet, 2026-12-09]
 
 ## Matrice de traçabilité
 
@@ -53,10 +53,10 @@ Aucune migration Flyway.
 |---|---|---|---|---|---|
 | NOT-07 | NOT-07-S1 | D1, DC-1 | 2.2, 2.3 | `argos-desktop/test/preload.test.js` (`NOT-07-S1…`), `fenetre.test.js`, `main.test.js` (`NOT-07-S1…`) ; `argos-ui/tests/adresse-serveur.test.mjs` (`NOT-07-S1…`) | vert le 2026-11-29 (`npm --prefix argos-desktop test`, `npm --prefix argos-ui test`) |
 | NOT-07 | NOT-07-S2 | D2, DC-1 | 2.1, 2.2 | `argos-desktop/test/reglages-emballes.test.js` (`NOT-07-S2…`), `main.test.js` (`NOT-07-S2…`) | vert le 2026-11-29 |
-| NOT-07 | NOT-07-S3 | D2 | 2.1, 6.2 | `reglages-emballes.test.js`, `preferences.test.js`, `main.test.js` (`NOT-07-S3…`) ; recette R-8 | vert le 2026-11-29 ; preuve manquante (poste réel, tâche 6.2) |
+| NOT-07 | NOT-07-S3 | D2 | 2.1 | `reglages-emballes.test.js`, `preferences.test.js`, `main.test.js` (`NOT-07-S3…`) ; recette R-8 | vert le 2026-11-29 ; poste réel : `recetter-deploiement-nas-et-postes` (2.2) |
 | NOT-07 | NOT-07-S4 | D4 | 2.4, 4.2 | `argos-ui/tests/bundle.test.mjs` (`NOT-07-S4…`), `scripts/verifier-adresses-figees.test.mjs` ; étape « Aucune adresse locale figée » du job `construction` ; installeur Windows construit localement | vert le 2026-11-29 ; étape réussie sous Windows et Linux à la publication de la 0.1.0 ([run 46300640352](https://github.com/FTurleque/argos-tech-platform/actions/runs/46300640352)) |
-| NOT-08 | NOT-08-S1 | D3, DC-2, INV-3 | 3.1, 3.2, 6.2 | `argos-desktop/test/mise-a-jour.test.js` (`NOT-08-S1…`), `main.test.js` (`NOT-08-S1…`) ; constat sur un poste | vert le 2026-11-29 ; constat sur un poste manquant (tâche 6.2) |
-| NOT-08 | NOT-08-S2 | D3, DC-2 | 3.2, 3.4, 6.2 | `argos-desktop/test/mise-a-jour.test.js` (`NOT-08-S2…`) ; `gh attestation verify` sur la première release | vert le 2026-11-29 ; attestations de la 0.1.0 vérifiées (« Preuves », 6.2) ; annonce sur un poste à constater (tâche 6.2) |
+| NOT-08 | NOT-08-S1 | D3, DC-2, INV-3 | 3.1, 3.2 | `argos-desktop/test/mise-a-jour.test.js` (`NOT-08-S1…`), `main.test.js` (`NOT-08-S1…`) ; constat sur un poste | vert le 2026-11-29 ; constat sur un poste : `recetter-deploiement-nas-et-postes` (2.3) |
+| NOT-08 | NOT-08-S2 | D3, DC-2 | 3.2, 3.4, 6.2 | `argos-desktop/test/mise-a-jour.test.js` (`NOT-08-S2…`) ; `gh attestation verify` sur la première release | vert le 2026-11-29 ; attestations de la 0.1.0 vérifiées (« Preuves », 6.2) ; annonce sur un poste : `recetter-deploiement-nas-et-postes` (2.3) |
 | NOT-08 | NOT-08-S3 | DC-2 | 3.3 | `argos-desktop/test/mise-a-jour.test.js` (`NOT-08-S3…`) | vert le 2026-11-29 |
 | NOT-09 | NOT-09-S1 | D4, D5 | 4.1, 4.3, 4.4 | exécution du workflow sur étiquette hors `main` : [run 46300483896](https://github.com/FTurleque/argos-tech-platform/actions/runs/46300483896), [run 48422297620](https://github.com/FTurleque/argos-tech-platform/actions/runs/48422297620) | prouvé le 2026-11-29, rejoué le 2026-12-09 |
 | NOT-09 | NOT-09-S2 | D4 | 4.1, 4.3 | exécution du workflow avec un test du desktop cassé, sur une copie jetable du workflow dont seule la garde « présent sur main » est neutralisée : [run 48422489856](https://github.com/FTurleque/argos-tech-platform/actions/runs/48422489856) | prouvé le 2026-12-09 (test cassé) ; vulnérabilité au seuil non exercée |
@@ -91,11 +91,11 @@ Relevées le 2026-12-09 (tâche 4.3, approuvée par le porteur le 2026-12-09) ; 
 
 ## Motif du maintien
 
-Changement livré et maintenu actif sur décision du porteur du projet (2026-12-07), faute de preuve d'exploitation (RS-3) :
+Changement livré et maintenu actif sur décision du porteur du projet (2026-12-07) pour la seule tâche 4.3 : l'étiquette hors `main` est refusée avant construction (NOT-09-S1, exécution citée sous « Preuves ») ; le cas d'un test du desktop cassé (NOT-09-S2) reste à prouver.
 
 - tâche 6.2 : `desktop-v0.1.0` et `desktop-v0.2.1` ont une release publiée (la 0.2.1 est installée sur le poste du porteur) ; `desktop-v0.2.0`, dont la publication a été rejetée, n'en a pas ; l'annonce de la nouvelle version sur un poste en 0.1.0 et la recette R-8 ne sont pas constatées.
 
-Preuve attendue : le constat du poste (recette R-8 de `/docs/deploiement/recette-poste.md`). Elle dépend de AUD-DEP-37 et du changement [`fiabiliser-empaquetage-desktop`](/openspec/changes/archive/2026-12-09-fiabiliser-empaquetage-desktop/proposal.md).
+Les constats sur un poste installé de la tâche 6.2 (annonce d'une nouvelle version, recette R-8 de `/docs/deploiement/recette-poste.md`) sont portés par le changement [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/tasks.md), tâches 2.2 et 2.3 [DÉCISION — décision du porteur du projet, 2026-12-09]. Ils dépendent de AUD-DEP-37 et du changement [`fiabiliser-empaquetage-desktop`](/openspec/changes/archive/2026-12-09-fiabiliser-empaquetage-desktop/proposal.md).
 
 ## Workflow follow-up
 
