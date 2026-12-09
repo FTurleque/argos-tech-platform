@@ -11,16 +11,18 @@ Un test Quarkus jetable (PostgreSQL 18 en conteneur, base migrée à V47) rempli
 | Actualités visibles | Toutes (page 1) | Un thème (page 1) | Totaux par thème | Comptage hors RLS |
 |---|---|---|---|---|
 | 2 000 | 209 ms (p50, HTTP) | 320 ms (p50, HTTP) | 143 ms (p50, HTTP) | — |
-| 5 000 | 402 à 430 ms | 587 à 611 ms | 240 à 246 ms | 12 à 15 ms |
-| 10 000 | 804 à 811 ms | 1 167 à 1 200 ms | 515 à 521 ms | 16 à 18 ms |
-| 20 000 | 1 587 à 1 650 ms | 2 322 à 2 527 ms | 972 à 1 137 ms | 27 à 29 ms |
-| 50 000 | 4 060 à 4 171 ms | 6 123 ms | 2 548 à 2 687 ms | 63 à 77 ms |
+| 5 000 | 24 à 30 ms | 32 à 33 ms | 13 ms | 12 à 13 ms |
+| 10 000 | 43 à 49 ms | 56 à 58 ms | 24 à 25 ms | 17 ms |
+| 20 000 | 84 à 88 ms | 127 à 140 ms | 47 à 49 ms | 27 ms |
+| 50 000 | 234 à 241 ms | 345 à 351 ms | 139 à 149 ms | 64 à 74 ms |
 
-La première ligne vient de la campagne HTTP, les suivantes du test jetable.
+La première ligne vient de la campagne HTTP, les suivantes du test jetable (base migrée à V48) ; chaque cellule donne le plus petit et le plus grand de deux appels.
 
 ## Lecture
 
-- Le coût suit le nombre d'actualités visibles, à environ 80 µs par ligne lue : la requête déduplique les empreintes et compte le total exact, donc elle lit toutes les lignes du périmètre. Le plan montre un parcours séquentiel de `actualite` (2,1 s pour 50 000 lignes) puis un tri de 100 ms ; hors RLS, la même lecture coûte 1,5 µs par ligne.
-- Le coût par ligne vient de la politique `actualite_lecture` (V10) : `argos_espace_lisible` et `argos_actualite_lisible` sont des fonctions `SECURITY DEFINER` appelées pour chaque ligne.
-- Au-delà d'environ 4 000 actualités visibles, « Actualités » par thème sort de la cible ; au-delà d'environ 6 000, la lecture de toutes les actualités aussi. La conservation garde 365 jours d'actualités (ADR-0041) : 20 sources à dix articles par jour dépassent 70 000 lignes.
+- La lecture parcourt toutes les actualités visibles : elle déduplique les empreintes et compte le total exact. Le coût suit le nombre de lignes, à 5 µs par ligne pour toutes les actualités et 7 µs pour un thème (hors RLS, le comptage seul coûte 1,3 µs par ligne). La cible p95 < 500 ms tient jusqu'à 50 000 actualités visibles, la plus grande mesure.
+- Le jeu de 365 jours de conservation (ADR-0041) avec 20 sources à dix articles par jour compte plus de 70 000 lignes : la lecture d'un thème y approcherait 500 ms (extrapolation linéaire, non mesurée).
+- La politique de lecture évalue les espaces lisibles et les sources web lisibles du compte une seule fois par requête (V48 : `argos_espaces_lisibles`, `argos_sources_web_lisibles`, sous-requête scalaire du plan), puis compare chaque ligne à ces tableaux. Une politique qui appelle une fonction `SECURITY DEFINER` par ligne, que PostgreSQL n'intègre pas à la requête, coûte environ 80 µs par ligne lue : 4 s pour 50 000 actualités.
+- La condition de source de `actualite_lecture` s'écrit par `IN` : un `EXISTS` corrélé est facturé à chaque ligne par le planificateur (coût estimé de plusieurs millions pour 50 000 lignes) et déclenche une compilation JIT de plus de 100 ms par requête. `PolitiqueActualitesTest` garde le coût estimé du plan sous `jit_above_cost`.
+- Chaque requête qui évalue la politique construit une fois l'ensemble des citations des sources lisibles : une lecture d'une actualité par son identifiant paie ce coût fixe, 11 à 12 ms pour 50 000 citations visibles.
 - « Ma veille » par priorité (p95 160 ms) et par date (168 ms) reste dans la cible : le tri par gravité ne demande aucun index supplémentaire.
