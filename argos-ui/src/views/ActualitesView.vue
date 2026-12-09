@@ -12,6 +12,8 @@ import PaginationListe from '../contenu/PaginationListe.vue'
 import { urlSure } from '../contenu/liens'
 import { nombrePages } from '../api/pagination'
 import { rafraichirThemesActualites } from '../contenu/menu-actualites'
+import { faitsActualite, natureActualite } from '../contenu/actualite-affichee'
+import ASavoir from '../mises-en-page/ASavoir.vue'
 
 const route = useRoute()
 const lue = ref<PageActualites | null>(null)
@@ -113,12 +115,13 @@ function jour(iso: string | null): string {
   </section>
   <ul v-if="lue && lue.items.length > 0" class="liste-actualites" aria-label="Actualités">
     <li v-for="actualite in lue.items" :key="actualite.id" class="card" data-actualite>
+      <p class="actualite-nature" data-champ="nature">{{ natureActualite(actualite.type) }}</p>
       <h2>{{ actualite.titre }}</h2>
       <p class="muted">
         <time v-if="actualite.publieLe" :datetime="actualite.publieLe">{{ jour(actualite.publieLe) }}</time>
         <span data-champ="source" class="actualite-source">{{ actualite.sources.length > 1 ? 'Sources' : 'Source' }} : {{ sources(actualite) }}</span>
       </p>
-      <p v-if="actualite.contenu?.texte" data-champ="extrait">{{ actualite.contenu.texte }}</p>
+      <ASavoir :faits="faitsActualite(actualite)" />
       <p v-if="urlSure(actualite.lien)">
         <a :href="urlSure(actualite.lien) ?? undefined" target="_blank" rel="noopener noreferrer">
           Lire l’article<span class="sr-only"> « {{ actualite.titre }} » (nouvelle fenêtre)</span>

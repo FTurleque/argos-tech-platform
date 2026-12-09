@@ -169,10 +169,12 @@ Voir `proposal.md`, « Écarts constatés ».
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
 | PRF-11 (hors PRF-11-S3) | intégration, IHM | `VeilleFaitsTest`, `FaitsSourceTest`, `ExtraitSourceTest`, tests d'`argos-ui` | réussie le 2026-12-04 (matrice de `tasks.md`) |
-| PRF-11-S3, PRF-12 à PRF-14 | intégration, IHM, E2E | tests Quarkus, vitest, `e2e/tests/veille.spec.ts` (« Ma veille »), `e2e/tests/actualites.spec.ts` (« Actualités ») ; PRF-12-S2 et PRF-13-S2 déjà couverts par `ActualitesParThemeTest` (livré par `regrouper-navigation-et-actualites`) | à écrire |
+| PRF-11-S3, PRF-12 | intégration, IHM | `ActualitesFaitsTest`, `ActualitesParThemeTest`, vitest | réussie le 2026-12-09 (matrice de `tasks.md`) |
+| PRF-13, PRF-14 | intégration, IHM, E2E | tests Quarkus, vitest, `e2e/tests/veille.spec.ts` (« Ma veille »), `e2e/tests/actualites.spec.ts` (« Actualités ») ; PRF-13-S2 déjà couvert par `ActualitesParThemeTest` (livré par `regrouper-navigation-et-actualites`) | à écrire |
 | WEB-08 | intégration, matrices de rôles et d'isolation | tests Quarkus | à écrire |
 | IAG-06 | intégration avec modèle simulé | tests Quarkus | à écrire |
-| AFF-06, AFF-07 | IHM, banc d'accessibilité | `mises-en-page.test.mjs`, `e2e/accessibilite/` | à écrire |
+| AFF-06 | IHM | `argos-ui/tests/vues/actualites.spec.ts` | réussie le 2026-12-09 |
+| AFF-07 | IHM, banc d'accessibilité | `mises-en-page.test.mjs`, `e2e/accessibilite/` | à écrire |
 
 ## Documentation durable impactée
 
