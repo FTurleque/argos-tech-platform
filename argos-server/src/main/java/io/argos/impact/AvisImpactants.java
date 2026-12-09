@@ -22,8 +22,23 @@ import io.argos.commun.Jdbc;
 @ApplicationScoped
 public class AvisImpactants {
 
-    /** Avis impactant et date par laquelle la veille le trie : publication, à défaut modification. */
-    public record Avis(UUID signalId, Instant date) {
+    /**
+     * Avis impactant, date par laquelle la veille le trie (publication, à défaut modification) et rang de sa gravité
+     * (0 à 4, 0 si elle est absente ou non graduée).
+     */
+    public record Avis(UUID signalId, Instant date, int gravite) {
+    }
+
+    /** Ordre dans lequel les avis impactants sont lus : du plus récent, ou du plus grave. */
+    public enum Tri {
+        DATE("date_avis DESC, avis.id"),
+        GRAVITE("avis.gravite_rang DESC, date_avis DESC, avis.id");
+
+        private final String clause;
+
+        Tri(String clause) {
+            this.clause = clause;
+        }
     }
 
     /**
@@ -47,11 +62,16 @@ public class AvisImpactants {
             )
             """;
 
-    static final String PREMIERS = IMPACTANTS + """
-            SELECT avis.id, coalesce(avis.published_at, avis.modified_at) AS date_avis FROM signal_public avis
+    private static final String PREMIERS = IMPACTANTS + """
+            SELECT avis.id, coalesce(avis.published_at, avis.modified_at) AS date_avis, avis.gravite_rang
+            FROM signal_public avis
             WHERE avis.id IN (SELECT signal_id FROM impactant)
-            ORDER BY date_avis DESC, avis.id LIMIT ?
+            ORDER BY %s LIMIT ?
             """;
+
+    static final String PREMIERS_PAR_DATE = PREMIERS.formatted(Tri.DATE.clause);
+
+    static final String PREMIERS_PAR_GRAVITE = PREMIERS.formatted(Tri.GRAVITE.clause);
 
     static final String NOMBRES = IMPACTANTS + """
             SELECT count(*), count(*) FILTER (WHERE signal_id <> ALL (?))
@@ -66,13 +86,15 @@ public class AvisImpactants {
     ContexteBase contexteBase;
 
     /**
-     * Les {@code nombre} premiers avis impactants, par date décroissante puis identifiant (l'ordre des identifiants en
-     * base est celui de leur forme textuelle).
+     * Les {@code nombre} premiers avis impactants dans l'ordre demandé : par date décroissante, ou par gravité décroissante
+     * puis date décroissante ; l'identifiant départage toujours.
      */
-    public List<Avis> premiers(UUID accountId, Set<UUID> espaces, long nombre) {
-        return contexteBase.executer(ContexteBase.Contexte.duCompte(accountId), connexion -> Jdbc.lister(connexion, PREMIERS,
+    public List<Avis> premiers(UUID accountId, Set<UUID> espaces, long nombre, Tri tri) {
+        String requete = tri == Tri.GRAVITE ? PREMIERS_PAR_GRAVITE : PREMIERS_PAR_DATE;
+        return contexteBase.executer(ContexteBase.Contexte.duCompte(accountId), connexion -> Jdbc.lister(connexion, requete,
                 Jdbc.parametres(new Jdbc.Tableau("uuid", espaces), nombre),
-                resultat -> new Avis(resultat.getObject(1, UUID.class), Conversions.instant(resultat, 2))));
+                resultat -> new Avis(resultat.getObject(1, UUID.class), Conversions.instant(resultat, 2),
+                        resultat.getInt(3))));
     }
 
     /** Décomptes des avis impactants distincts, lus en une requête. */

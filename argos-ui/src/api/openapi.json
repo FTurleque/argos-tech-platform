@@ -5479,6 +5479,13 @@
     "/api/v1/me/veille" : {
       "get" : {
         "parameters" : [ {
+          "description" : "Ordre : DATE (par défaut) ou PRIORITE",
+          "in" : "query",
+          "name" : "ordre",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "description" : "Numéro de page, à partir de 0 ; une valeur négative vaut 0 ; une valeur non entière donne 400",
           "in" : "query",
           "name" : "page",
@@ -5504,7 +5511,7 @@
                 }
               }
             },
-            "description" : "Page de la veille, triée par date décroissante, puis type et identifiant"
+            "description" : "Page de la veille, triée par date décroissante (DATE, par défaut) ou par priorité (PRIORITE : avis impactants du plus grave au moins grave, fiches, puis le reste), puis type et identifiant"
           },
           "400" : {
             "content" : {
@@ -5514,7 +5521,7 @@
                 }
               }
             },
-            "description" : "Paramètre page ou size non entier (DONNEE_INVALIDE)"
+            "description" : "Paramètre page ou size non entier, ou ordre autre que DATE ou PRIORITE (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Not Authorized"
