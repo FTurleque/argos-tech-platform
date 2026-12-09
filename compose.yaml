@@ -275,6 +275,10 @@ services:
       ARGOS_EMPLOI_FRANCETRAVAIL_RESSOURCES: ${ARGOS_EMPLOI_FRANCETRAVAIL_RESSOURCES:-}
       ARGOS_EMPLOI_FRANCETRAVAIL_IDENTIFIANT: ${ARGOS_EMPLOI_FRANCETRAVAIL_IDENTIFIANT:-}
       ARGOS_EMPLOI_FRANCETRAVAIL_SECRET: ${ARGOS_EMPLOI_FRANCETRAVAIL_SECRET:-}
+      # Référentiel des métiers (ROME) : chemin, dans le conteneur, du fichier CSV et sa version ; importé au démarrage quand la
+      # version diffère de la copie en place. Facultatifs : sans eux, la recherche de métiers ne rend rien.
+      ARGOS_EMPLOI_ROME_FICHIER: ${ARGOS_EMPLOI_ROME_FICHIER:-}
+      ARGOS_EMPLOI_ROME_VERSION: ${ARGOS_EMPLOI_ROME_VERSION:-}
       TZ: ${TZ:-Europe/Paris}
     ports:
       # 127.0.0.1 : accès local ; le réseau local et le VPN passent par le reverse proxy en HTTPS. ARGOS_BIND=0.0.0.0
