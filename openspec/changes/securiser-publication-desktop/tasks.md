@@ -90,7 +90,7 @@ Changement livré et maintenu actif sur décision du porteur du projet (2026-12-
 - tâche 4.3 : l'étiquette hors `main` est refusée avant construction (NOT-09-S1, exécution citée sous « Preuves ») ; le cas d'un test du desktop cassé (NOT-09-S2) reste à prouver ;
 - tâche 6.2 : `desktop-v0.1.0` et `desktop-v0.2.1` ont une release publiée (la 0.2.1 est installée sur le poste du porteur) ; `desktop-v0.2.0`, dont la publication a été rejetée, n'en a pas ; l'annonce de la nouvelle version sur un poste en 0.1.0 et la recette R-8 ne sont pas constatées.
 
-Preuve attendue : les liens vers l'exécution du cas NOT-09-S2 et le constat du poste (recette R-8 de `/docs/deploiement/recette-poste.md`). Elles dépendent de AUD-DEP-37 et du changement [`fiabiliser-empaquetage-desktop`](/openspec/changes/fiabiliser-empaquetage-desktop/proposal.md).
+Preuve attendue : les liens vers l'exécution du cas NOT-09-S2 et le constat du poste (recette R-8 de `/docs/deploiement/recette-poste.md`). Elles dépendent de AUD-DEP-37 et du changement [`fiabiliser-empaquetage-desktop`](/openspec/changes/archive/2026-12-09-fiabiliser-empaquetage-desktop/proposal.md).
 
 ## Workflow follow-up
 

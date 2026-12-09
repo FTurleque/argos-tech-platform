@@ -41,10 +41,6 @@
 | EXP-28 | EXP-28-S3 | design.md D3 | 2.1, 2.3 | `observabilite/JournauxJsonTest` | écrit, exécuté localement |
 | — (arc42 §8.5) | cause gardée | design.md D4 | 2.4 | `catalog/profil/CatalogueProfilsTest` | écrit, exécuté localement |
 
-## Motif du maintien
-
-Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées sous les tâches 4.1 et 4.2 (tests de panne des frontières et de journalisation unique verts).
-
 ## Workflow follow-up
 
 - Basculer dans la fiche `exploitation-plateforme` les statuts [PROPOSITION] de ce changement en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues.

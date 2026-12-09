@@ -57,10 +57,6 @@ Constats : /docs/audit/2026-12-05/findings.md.
 - 2026-12-07 : `node scripts/verifier-docs.mjs` sans erreur après le repointage des fiches et du registre.
 - 2026-12-08 : `grep -rn "SignauxAbonnementsTest\|SubscriptionResourceTest\|VeilleProfilsResourceTest" openspec/changes --include=*.md` ne relève que ce changement. Les classes citées comme existantes par `suivre-des-sujets`, `suivre-des-entites-cinema`, `suivre-des-entites-musique`, `barometres-emploi` et `enrichir-ma-veille` (`SubscriptionTest`, `VeilleAbonnementsPersonnelsTest`, `VeilleProfilsTest`, `VeilleFaitsTest`, `FaitsSourceTest`, `ExtraitSourceTest`) existent sous `argos-server/src/test/java/io/argos/` ; les autres classes de leurs matrices sont à créer (état « à écrire », tâches décochées). La ligne PRF-11 de `enrichir-ma-veille/design.md` reprend l'état de sa matrice (`réussie le 2026-12-04`).
 
-## Motif du maintien
-
-Changement livré, maintenu actif jusqu'à la demande explicite d'archivage du porteur du projet (règle d'archivage d'OpenSpec) : toutes les tâches sont cochées et leurs preuves consignées ci-dessus.
-
 ## Workflow follow-up
 
 - Mettre à jour le statut d'AUD-DEP-33, d'AUD-DOC-50 et d'AUD-DOC-52 dans le prochain état d'audit.
