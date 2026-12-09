@@ -50,6 +50,7 @@ io/argos/api/recherche/MesurePerformanceRechercheTest.java
 io/argos/api/recherche/RechercheBorneeTest.java
 io/argos/api/recherche/RechercheVeilleTest.java
 io/argos/api/security/EnTetesSecuriteTest.java
+io/argos/api/veille/ActualitesFaitsTest.java
 io/argos/api/veille/ActualitesParThemeTest.java
 io/argos/api/veille/VeilleAbonnementsPersonnelsTest.java
 io/argos/api/veille/VeilleFaitsTest.java
