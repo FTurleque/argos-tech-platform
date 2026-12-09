@@ -113,7 +113,7 @@ Ces valeurs restent à valider.
 ## 7.6 Preuves
 
 - `compose.yaml` (PC et NAS), `Dockerfile` unique (IHM + API), `deploiement/` (image Keycloak, royaume livré, comptes PostgreSQL) ;
-- guide de déploiement rejoué sur un PC le 2026-11-27 ; NAS, machine vierge, second poste et client desktop emballé à rejouer (recette R-8 de [`recette-poste.md`](/docs/deploiement/recette-poste.md)) ;
+- guide de déploiement rejoué sur un PC le 2026-11-27 ; NAS, machine vierge, second poste et client desktop emballé : recette R-8 de [`recette-poste.md`](/docs/deploiement/recette-poste.md), portée par le changement [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/proposal.md) ;
 - backup/restore testé : [`scripts/essai-sauvegarde-restauration.sh`](/scripts/essai-sauvegarde-restauration.sh), exécuté par l'intégration continue à chaque pull request (tâche « Outils ») et chaque semaine sur `main` ([`essai-sauvegarde-hebdomadaire.yml`](/.github/workflows/essai-sauvegarde-hebdomadaire.yml), §8.11) ; exercice de bout en bout sur une instance vierge (recette R-6 de [`recette-poste.md`](/docs/deploiement/recette-poste.md)), à rejouer selon une périodicité à fixer (Q-4 de la fiche [`exploitation-plateforme.md`](/docs/specifications/exploitation-plateforme.md)).
 
 ## 7.7 Risques
