@@ -1,6 +1,9 @@
 package io.argos.entites;
 
+import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Port des œuvres d'une entité (crédits d'une personne, films d'une saga ou d'un univers), qui fournissent des indices de
@@ -13,4 +16,14 @@ public interface ReferentielOeuvres {
 
     /** Titres des œuvres de l'entité ; vide si cette source n'en connaît aucune. */
     List<String> oeuvres(IdentifiantEntite entite);
+
+    /**
+     * Titres des œuvres de chacune des entités. Une source qui lit en base surcharge cette méthode pour répondre en un
+     * nombre constant de requêtes ; la version par défaut interroge l'entité une à une.
+     */
+    default Map<IdentifiantEntite, List<String>> oeuvresDe(Collection<IdentifiantEntite> entites) {
+        Map<IdentifiantEntite, List<String>> oeuvres = new LinkedHashMap<>();
+        entites.forEach(entite -> oeuvres.put(entite, oeuvres(entite)));
+        return oeuvres;
+    }
 }

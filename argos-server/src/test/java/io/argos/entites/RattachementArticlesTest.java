@@ -210,4 +210,40 @@ class RattachementArticlesTest {
         }
         assertEquals(2, paires.size());
     }
+
+    /**
+     * ENT-09-S1 : le motif de l'univers cite son nom et une œuvre observée chez l'un de ses membres, et l'article est lu une
+     * fois pour l'univers, la personne et le média, chacun avec son motif. Le nom seul ne suffit pas à rattacher un article à
+     * l'univers : l'article cite aussi « Aliens ».
+     */
+    @Test
+    void ent09S1LeMotifDUniversCiteSonNomEtUneOeuvre() {
+        IdentifiantEntite univers = identifiant("univers:alien");
+        entite(univers, "Alien", "{\"Alien (franchise)\"}");
+        entite(identifiant("tmdb-collection:8091"), "Alien (saga)", "{}");
+        entite(identifiant("tmdb-film:679"), "Aliens", "{}");
+        baseDeTest.exec("INSERT INTO entite_lien (parent, enfant, fonction, observe_le) VALUES "
+                + "('tmdb-collection:8091', 'tmdb-film:679', '', now())");
+
+        CollecteEntites.RapportMedia rapport = collecter(
+                item("Entretien avec Sigourney Weaver sur Alien et Aliens", "entretien", "x"));
+
+        assertEquals(List.of("Alien | Aliens"), indices(univers));
+        assertEquals(List.of("Sigourney Weaver | Alien | Aliens"), indices(WEAVER));
+        assertEquals(2, rapport.rattaches());
+        List<ElementEntite> lus = evenements.lire(List.of(univers, WEAVER, MEDIA), TOUT);
+        assertEquals(3, lus.size());
+        assertEquals(1, lus.stream().map(ElementEntite::id).distinct().count());
+    }
+
+    /** Le nom d'un univers, seul, ne rattache pas un article : les œuvres de l'univers le distinguent d'un simple mot. */
+    @Test
+    void leNomSeulDUnUniversNeRattachePas() {
+        IdentifiantEntite univers = identifiant("univers:alien");
+        entite(univers, "Alien", "{}");
+
+        collecter(item("Un alien a été vu dans le ciel", "ovni", "x"));
+
+        assertEquals(List.of(), indices(univers));
+    }
 }

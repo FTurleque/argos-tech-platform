@@ -8,6 +8,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Any;
@@ -18,6 +19,7 @@ import org.jboss.logging.Logger;
 
 import io.argos.catalog.TexteComparable;
 import io.argos.catalog.media.CatalogueMedias;
+import io.argos.catalog.univers.CatalogueUnivers;
 import io.argos.commun.Jdbc;
 import io.argos.observabilite.ErreursImprevues;
 
@@ -69,6 +71,9 @@ public class RechercheEntites {
     CatalogueMedias medias;
 
     @Inject
+    CatalogueUnivers univers;
+
+    @Inject
     @Any
     Instance<RechercheExterne> sources;
 
@@ -83,6 +88,7 @@ public class RechercheEntites {
         Map<IdentifiantEntite, Resultat> trouves = new LinkedHashMap<>();
         copiesLocales(cherche, type).forEach(resultat -> trouves.put(resultat.identifiant(), resultat));
         fichesDeMedias(cherche, type).forEach(resultat -> trouves.putIfAbsent(resultat.identifiant(), resultat));
+        fichesDUnivers(cherche, type).forEach(resultat -> trouves.putIfAbsent(resultat.identifiant(), resultat));
         boolean externeIndisponible = ajouterExternes(texte, type, trouves);
         List<Resultat> tries = new ArrayList<>(trouves.values());
         tries.sort(Comparator.comparing((Resultat resultat) -> TexteComparable.normaliser(resultat.nom()))
@@ -144,6 +150,20 @@ public class RechercheEntites {
                 .map(fiche -> IdentifiantEntite.analyser(SourceEntite.MEDIA.code() + ":" + fiche.identifiant())
                         .map(identifiant -> new Resultat(identifiant, limiter(fiche.libelle()),
                                 indiceLocal(TypeEntite.MEDIA, List.of()))))
+                .flatMap(Optional::stream).toList();
+    }
+
+    /** Univers publiés dont le libellé, un alias ou l'identifiant contient le texte : trouvés sans source externe (ENT-02-S2). */
+    private List<Resultat> fichesDUnivers(String cherche, TypeEntite type) {
+        if (type != null && type != TypeEntite.UNIVERS) {
+            return List.of();
+        }
+        return univers.publies().stream()
+                .filter(fiche -> Stream.concat(Stream.of(fiche.libelle(), fiche.identifiant()), fiche.alias().stream())
+                        .anyMatch(nom -> TexteComparable.normaliser(nom).contains(cherche)))
+                .map(fiche -> IdentifiantEntite.analyser(SourceEntite.UNIVERS.code() + ":" + fiche.identifiant())
+                        .map(identifiant -> new Resultat(identifiant, limiter(fiche.libelle()),
+                                indiceLocal(TypeEntite.UNIVERS, List.of()))))
                 .flatMap(Optional::stream).toList();
     }
 

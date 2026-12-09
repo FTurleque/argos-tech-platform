@@ -2,7 +2,10 @@ package io.argos.entites;
 
 import java.time.Clock;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -21,9 +24,9 @@ import io.argos.commun.Jdbc;
  * titre ou son extrait cite au moins {@value IndicesRattachement#INDICES_MINIMUM} indices ({@link IndicesRattachement}) ;
  * les indices retenus sont gardés comme motif. Un nom seul ne suffit pas.
  *
- * <p>Les candidats sont les entités qui ont une copie locale, hors médias et univers dont les articles relèvent d'un
- * dépliage propre. Le rattachement est idempotent : un article ne se rattache qu'une fois à une entité, et un
- * rattachement déjà écrit n'est pas modifié.
+ * <p>Les candidats sont les entités qui ont une copie locale, hors médias dont les articles relèvent d'un dépliage
+ * propre. Le rattachement est idempotent : un article ne se rattache qu'une fois à une entité, et un rattachement déjà
+ * écrit n'est pas modifié.
  */
 @ApplicationScoped
 class RattachementArticles {
@@ -45,21 +48,25 @@ class RattachementArticles {
 
     /** Entités candidates avec leurs œuvres, lues une fois pour tout un passage de collecte. */
     List<IndicesRattachement.CandidatEntite> candidats() {
-        List<IndicesRattachement.CandidatEntite> candidats = jdbc.lister("""
+        List<IndicesRattachement.CandidatEntite> lues = jdbc.lister("""
                 SELECT identifiant, nom, alias FROM entite
-                WHERE source NOT IN ('media', 'univers') ORDER BY identifiant LIMIT ?
+                WHERE source <> 'media'
+                ORDER BY identifiant = ANY (ARRAY(SELECT * FROM argos_entites_a_collecter())) DESC, identifiant LIMIT ?
                 """, Jdbc.parametres(CANDIDATS_MAX), ligne -> {
                     String texte = ligne.getString(1);
                     IdentifiantEntite identifiant = IdentifiantEntite.analyser(texte).orElseThrow(
                             () -> new IllegalStateException("identifiant d'entité illisible en base : " + texte));
                     return new IndicesRattachement.CandidatEntite(identifiant, ligne.getString(2),
-                            List.of((String[]) ligne.getArray(3).getArray()), oeuvres(identifiant));
+                            List.of((String[]) ligne.getArray(3).getArray()), List.of());
                 });
-        if (candidats.size() >= CANDIDATS_MAX) {
-            LOG.warnf("rattachement des articles : %d entités candidates au plus, les suivantes ne sont pas rattachées",
-                    CANDIDATS_MAX);
+        if (lues.size() >= CANDIDATS_MAX) {
+            LOG.warnf("rattachement des articles : %d entités candidates au plus, les entités suivies d'abord, "
+                    + "les suivantes ne sont pas rattachées", CANDIDATS_MAX);
         }
-        return candidats;
+        Map<IdentifiantEntite, List<String>> oeuvres = oeuvres(lues.stream()
+                .map(IndicesRattachement.CandidatEntite::identifiant).toList());
+        return lues.stream().map(candidat -> new IndicesRattachement.CandidatEntite(candidat.identifiant(), candidat.nom(),
+                candidat.alias(), oeuvres.getOrDefault(candidat.identifiant(), List.of()))).toList();
     }
 
     /**
@@ -88,9 +95,11 @@ class RattachementArticles {
                 entite.texte()));
     }
 
-    private List<String> oeuvres(IdentifiantEntite entite) {
-        List<String> oeuvres = new ArrayList<>();
-        referentiels.forEach(referentiel -> oeuvres.addAll(referentiel.oeuvres(entite)));
+    /** Œuvres de chaque entité : les réponses de toutes les sources branchées s'ajoutent. */
+    private Map<IdentifiantEntite, List<String>> oeuvres(Collection<IdentifiantEntite> entites) {
+        Map<IdentifiantEntite, List<String>> oeuvres = new HashMap<>();
+        referentiels.forEach(referentiel -> referentiel.oeuvresDe(entites).forEach(
+                (entite, titres) -> oeuvres.computeIfAbsent(entite, cle -> new ArrayList<>()).addAll(titres)));
         return oeuvres;
     }
 }

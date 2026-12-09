@@ -1,0 +1,9 @@
+{
+  "id": 9401,
+  "name": "Saga factice",
+  "parts": [
+    { "id": 9101, "title": "Le Film Factice", "release_date": "2026-03-12" },
+    { "id": 9105, "title": "Le Film Factice 2", "release_date": "" },
+    { "id": "x", "title": "Identifiant illisible" }
+  ]
+}

@@ -28,6 +28,21 @@
 -- ou du contenu de l'élément du flux, pour qu'une collecte rejouée n'écrive rien. entite_article.element_id désigne
 -- media_article.id sans clé étrangère : le rattachement d'un article à une entité se garde tant que l'entité existe.
 --
+-- entite_lien : lien d'une entité vers une autre, tel que la collecte planifiée l'observe chez TMDB (tâche 3.2) : les films
+-- d'une collection ou d'une société, les œuvres créditées à une personne avec leur fonction (ENT-07 : INTERPRETATION,
+-- REALISATION, SCENARIO, COMPOSITION, DOUBLAGE ; chaîne vide pour un lien sans fonction). Le suivi d'une personne, d'une
+-- collection, d'une société ou d'un univers se déplie en ces œuvres (RegistreEntites.deplier) ; les œuvres d'un lien
+-- servent d'indices de rattachement d'un article (ENT-09). Unique par parent, enfant et fonction.
+--
+-- entite_disponibilite : disponibilité d'une œuvre chez une plateforme d'un pays, offre par offre (FLATRATE, ADS, RENT, BUY),
+-- fournie par JustWatch via TMDB (ENT-06) : repere_le garde la première observation, vu_le la dernière ; une offre qui
+-- disparaît de la réponse est supprimée, et sa réapparition est une nouvelle première observation. Aucun lien profond : lien
+-- est la page de TMDB pour le pays.
+--
+-- entite_video : lien externe vers une bande-annonce d'une œuvre (tâche 3.5, décision du porteur du 2026-12-08 : simple lien,
+-- jamais intégré, aucune image). Le lien est construit par le serveur à partir de l'hébergeur et de la clé que TMDB donne,
+-- jamais recopié d'une adresse reçue.
+--
 -- Les tables ne portent ni espace ni compte : elles sont hors RLS (CouvertureRlsTest) et sans aucun droit pour
 -- argos_app, le rôle applicatif d'une requête d'utilisateur. Le module entites lit et écrit sous le rôle technique
 -- (droits par défaut de V22), comme signal : aucune donnée de compte n'y est lue ou écrite.
@@ -39,7 +54,9 @@
 -- articles du média, PlansEntitesTest) ; media_article_collecte et entite_suivie_le servent la purge par date.
 --
 -- Conservation (ADR-0041) : la règle entites-non-suivies supprime, par lots, les entités dont le dernier passage date de plus
--- de 90 jours et qu'aucun abonnement ne désigne, avec leurs événements, rattachements et signalements (cascade) ; la règle
+-- de 90 jours et qu'aucun abonnement ne désigne, avec leurs événements, rattachements, signalements, liens, disponibilités et
+-- bandes-annonces (cascade) ; la collecte date le parent d'un lien comme ses œuvres, de sorte qu'un univers suivi garde ses
+-- membres ; la règle
 -- articles-medias supprime les articles de médias collectés avant la limite, après leurs rattachements. Les signalements
 -- gardent le titre signalé jusqu'à la suppression de leur entité. Durées provisoires, en attente du porteur (question Q-5).
 --
@@ -57,7 +74,8 @@
 --
 -- Retour arrière (arc42 §8.7) : DROP FUNCTION argos_entites_non_suivies(timestamptz, integer),
 -- argos_marquer_entites_suivies(timestamptz), argos_suiveurs_entites(text[]), argos_entites_a_collecter() ; DROP TABLE
--- media_article, entite_signalement, entite_article, entite_evenement_historique, entite_evenement, entite ; retrait de la ligne V43 de flyway_schema_history. Aucune
+-- media_article, entite_video, entite_disponibilite, entite_lien, entite_signalement, entite_article,
+-- entite_evenement_historique, entite_evenement, entite ; retrait de la ligne V43 de flyway_schema_history. Aucune
 -- donnée source n'est touchée. Avant de revenir au serveur antérieur, supprimer les abonnements dont un filtre est de
 -- type ENTITE (subscription.filters) : ce serveur refuse la propriété « options » qu'il ne connaît pas et la lecture de
 -- tous les abonnements échouerait (arc42 §8.7). Cette suppression est irréversible.
@@ -155,6 +173,53 @@ CREATE TABLE media_article (
 
 CREATE INDEX media_article_collecte ON media_article (collecte_le);
 CREATE INDEX media_article_media_collecte ON media_article (media, collecte_le DESC);
+
+CREATE TABLE entite_lien (
+    parent      text         NOT NULL REFERENCES entite (identifiant) ON DELETE CASCADE,
+    enfant      text         NOT NULL REFERENCES entite (identifiant) ON DELETE CASCADE,
+    fonction    text         NOT NULL DEFAULT '',
+    observe_le  timestamptz  NOT NULL,
+    PRIMARY KEY (parent, enfant, fonction),
+    CONSTRAINT entite_lien_fonction_ck CHECK (fonction ~ '^([A-Z]+(_[A-Z]+)*)?$'),
+    CONSTRAINT entite_lien_distincts_ck CHECK (parent <> enfant)
+);
+
+CREATE INDEX entite_lien_enfant ON entite_lien (enfant);
+
+CREATE TABLE entite_disponibilite (
+    id           uuid         PRIMARY KEY,
+    entite       text         NOT NULL REFERENCES entite (identifiant) ON DELETE CASCADE,
+    pays         text         NOT NULL,
+    fournisseur  integer      NOT NULL,
+    offre        text         NOT NULL,
+    plateforme   text         NOT NULL,
+    lien         text,
+    repere_le    timestamptz  NOT NULL,
+    vu_le        timestamptz  NOT NULL,
+    CONSTRAINT entite_disponibilite_cle_uk UNIQUE (entite, pays, fournisseur, offre),
+    CONSTRAINT entite_disponibilite_pays_ck CHECK (pays ~ '^[A-Z]{2}$'),
+    CONSTRAINT entite_disponibilite_offre_ck CHECK (offre IN ('FLATRATE', 'ADS', 'RENT', 'BUY')),
+    CONSTRAINT entite_disponibilite_plateforme_ck CHECK (char_length(plateforme) BETWEEN 1 AND 200),
+    CONSTRAINT entite_disponibilite_lien_ck CHECK (lien IS NULL
+        OR (lien ~ '^https://www\.themoviedb\.org/[^[:space:]]*$' AND char_length(lien) <= 2000))
+);
+
+CREATE TABLE entite_video (
+    id          uuid         PRIMARY KEY,
+    entite      text         NOT NULL REFERENCES entite (identifiant) ON DELETE CASCADE,
+    site        text         NOT NULL,
+    cle         text         NOT NULL,
+    nom         text         NOT NULL,
+    lien        text         NOT NULL,
+    publie_le   timestamptz,
+    observe_le  timestamptz  NOT NULL,
+    CONSTRAINT entite_video_site_cle_uk UNIQUE (entite, site, cle),
+    CONSTRAINT entite_video_site_ck CHECK (site IN ('YouTube', 'Vimeo')),
+    CONSTRAINT entite_video_cle_ck CHECK (cle ~ '^[A-Za-z0-9_-]{1,32}$'),
+    CONSTRAINT entite_video_nom_ck CHECK (char_length(nom) BETWEEN 1 AND 200),
+    CONSTRAINT entite_video_lien_ck CHECK (lien = CASE site WHEN 'Vimeo' THEN 'https://vimeo.com/'
+        ELSE 'https://www.youtube.com/watch?v=' END || cle)
+);
 
 -- Entités désignées par les abonnements. subscription est sous RLS et argos_technique n'a pas de contexte utilisateur : quatre
 -- fonctions SECURITY DEFINER (modèle de V42, propriété du propriétaire du schéma, search_path figé) lisent les filtres ENTITE

@@ -54,4 +54,17 @@ class IdentifiantEntiteTest {
         }
         assertTrue(IdentifiantEntite.analyser(null).isEmpty());
     }
+
+    /**
+     * Un identifiant de TMDB tient en dix chiffres : plus long, il déborderait la lecture numérique de la collecte et
+     * arrêterait le passage pour toutes les entités suivantes.
+     */
+    @Test
+    void unIdentifiantDeTmdbDeOnzeChiffresEstRefuse() {
+        assertTrue(IdentifiantEntite.analyser("tmdb-film:9999999999").isPresent());
+        for (String source : List.of("tmdb-film", "tmdb-serie", "tmdb-personne", "tmdb-collection", "tmdb-societe")) {
+            assertTrue(IdentifiantEntite.analyser(source + ":10000000000").isEmpty(), source);
+            assertTrue(IdentifiantEntite.analyser(source + ":99999999999999999999").isEmpty(), source);
+        }
+    }
 }

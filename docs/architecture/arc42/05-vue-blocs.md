@@ -166,7 +166,7 @@ tables et ne lit que ses tables ou une vue publiée ; les préférences d'un uti
 |---|---|
 | workspace | `compte`, `espace`, `appartenance`, `invitation`, `subscription`, `subscription_opt_out`, `suivi_profil`, `suivi_rappels`, `workspace_preference_utilisateur`, `workspace_vue`, vues `compte_nom_public`, `appartenance_public`, `compte_courriel_public`, `espace_nom_public` |
 | catalog | `domaine_metier`, `expert_domaine`, `regle_dictionnaire`, `standard_technologie`, `standard_suggestion`, `standard_historique`, `sujet_statistique` |
-| entites | `entite`, `entite_evenement`, `entite_evenement_historique`, `entite_article`, `entite_signalement`, `media_article` |
+| entites | `entite`, `entite_evenement`, `entite_evenement_historique`, `entite_article`, `entite_signalement`, `entite_lien`, `entite_disponibilite`, `entite_video`, `media_article` |
 | inventory | `project`, `project_repository`, `inventory`, `repository_inventory`, `component`, `component_occurrence`, `inventory_import_failure`, vues `projet_public`, `composant_public` |
 | signal | `signal`, `signal_alias`, `signal_package`, `signal_version`, `actualite`, `actualite_source`, `source_web`, `source_profil`, `opportunite`, vues `signal_public`, `signal_paquet_public`, `signal_version_public`, `actualite_public` |
 | vulnintel | `enrichment`, `enrichissement_attente` |
@@ -249,7 +249,7 @@ Le profil `artiste` est un pack du catalogue (changement `ajouter-profil-artiste
 |---|---|---|---|
 | catalog | publier le manifeste `artiste` : rubriques, listes de disciplines et de territoires, garde-fous `AUCUN_AVIS_ELIGIBILITE` et `SOURCES_VERIFIEES` | connaître les suivis d'un utilisateur | `io.argos.catalog.profil` (`artiste.json`) |
 | workspace | enregistrer les objets suivis et les jours de rappel de chaque compte, sous RLS | accorder un droit ; lire le catalogue | `io.argos.workspace.suivi` |
-| source-ingestion | lire une réponse de l'API data.culture.gouv.fr en texte brut ; récupérer par le collecteur de la veille web | récupérer une adresse lue dans un contenu | `io.argos.ingestion.culture`, `io.argos.ingestion.web` |
+| source-ingestion | lire une réponse de l'API data.culture.gouv.fr en texte brut ; lire les réponses de l'API TMDB (clé en en-tête, débit borné, texte brut, liens d'hébergeurs construits) ; récupérer par le collecteur de la veille web | récupérer une adresse lue dans un contenu | `io.argos.ingestion.culture`, `io.argos.ingestion.tmdb`, `io.argos.ingestion.web` |
 | signal | registre des sources du profil et de leurs conditions d'usage ; collecte des seules sources vérifiées ; opportunités | collecter une source non vérifiée | `io.argos.signal.opportunite` |
 | impact-engine | stratégie discipline + territoire + date limite ; gabarit de résumé sans avis d'éligibilité | décider par l'IA ; lire les préférences | `io.argos.impact` (`StrategieDisciplineTerritoire`, `RapprochementOpportunites`, `ResumeOpportunite`) |
 | alerting | rappels de date limite aux jours de rappel du compte | accorder un droit | `io.argos.alerting.RappelsOpportunites` |
@@ -315,7 +315,7 @@ Le socle `argos-server/` matérialise chaque composant de §5.2 par un paquet Ja
 | `vulnintel` | `signal` |
 | `releaseradar` | `catalog` |
 | `catalog` | `workspace` (`LectureMembres`) |
-| `entites` | `catalog` (fiches de médias), `ingestion` (récupération et lecture des flux), `signal` (place d'analyse `PlacesAnalyse`, R-19 ; arête à remplacer si la place passe dans un module technique) ; l'arête `catalog` pour les listes d'univers et la liaison avec le connecteur TMDB restent à venir |
+| `entites` | `catalog` (fiches de médias), `ingestion` (récupération et lecture des flux), `signal` (place d'analyse `PlacesAnalyse`, R-19 ; arête à remplacer si la place passe dans un module technique) ; l'arête `catalog` sert les fiches d'univers (`catalog.univers`) ; le transport de TMDB est `ingestion.tmdb` (`ClientTmdb`) et les adaptateurs des ports `RechercheExterne` et `ResolutionEntites` sont `entites.SourceTmdb` |
 | `aigateway` | `audit` |
 | `workspace`, `ingestion`, `scm`, `audit` | aucun module |
 | `observabilite`, `horloge`, `execution`, `conservation`, `commun` (techniques, transverses) | aucun module métier ; tout module peut en dépendre ; `commun` ne dépend d'aucun module |

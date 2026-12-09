@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.EnumSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -116,9 +117,10 @@ class RegistreEntitesTest {
         assertEquals(Map.of(identifiant("tmdb-film:348"), "Alien", identifiant("tmdb-personne:101"), "Sigourney Weaver"), noms);
     }
 
-    /** Une entité se déplie en elle-même tant qu'aucune liste d'univers ou de média ne la complète. */
+    /** Une entité sans lien observé se déplie en elle-même (les univers et les liens : {@code UniversEntitesTest}). */
     @Test
     void uneEntiteSeDepliePourElleMeme() {
-        assertEquals(List.of(identifiant("tmdb-film:348")), registre.deplier(identifiant("tmdb-film:348")));
+        assertEquals(List.of(identifiant("tmdb-film:348")),
+                registre.deplier(identifiant("tmdb-film:348"), EnumSet.noneOf(FonctionPersonne.class)));
     }
 }

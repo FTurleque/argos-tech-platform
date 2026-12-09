@@ -307,13 +307,16 @@ class EntitesResourceTest {
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM entite WHERE identifiant = 'tmdb-film:999999'"));
     }
 
-    /** Une fiche locale et le même identifiant de la source externe ne font qu'un résultat, sans casse ni accent. */
+    /**
+     * Une fiche locale et le même identifiant de la source externe ne font qu'un résultat, sans casse ni accent. Le type
+     * écarte l'univers « Alien » du catalogue, qui porte le même nom.
+     */
     @Test
     void uneEntiteLocaleEtExterneNeFaitQuUnResultat() {
         rechercheExterne.remettreAZero();
         entiteLocale(FILM, "FILM", "Alien");
 
-        lecteur("ines").queryParam("q", "ALIEN").when().get(ENTITES).then().statusCode(200)
+        lecteur("ines").queryParam("q", "ALIEN").queryParam("type", "FILM").when().get(ENTITES).then().statusCode(200)
                 .body("items.id", org.hamcrest.Matchers.contains(FILM)).body("total", equalTo(1));
     }
 

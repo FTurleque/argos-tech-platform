@@ -24,12 +24,15 @@ import io.argos.workspace.subscription.SubscriptionService;
 
 /**
  * Éléments du thème « Cinéma et séries » de la page « Actualités » (PRF-16) : articles et sorties que retiennent les
- * entités suivies par l'appelant, rangés en trois sections (Actualités, Sorties, Disponibilités ; les disponibilités
- * viendront avec ENT-06). Les articles viennent en premier, du plus récent au plus ancien, puis les sorties, de la plus
- * proche à la plus lointaine. Ces éléments ne sont pas des signaux : « Ma veille » ne les restitue pas (PRF-21).
+ * entités suivies par l'appelant, rangés en trois sections (Actualités, Sorties, Disponibilités). Les articles viennent en
+ * premier, du plus récent au plus ancien, puis les sorties, de la plus proche à la plus lointaine, et les bandes-annonces
+ * (liens externes, section « Sorties »), puis les disponibilités, de la plus récemment repérée à la plus ancienne. Ces
+ * éléments ne sont pas des signaux : « Ma veille » ne les restitue pas (PRF-21).
  *
- * <p>Titres, extraits et noms de médias viennent des flux et de TMDB : données externes, restituées comme citations non
- * fiables. La sortie porte l'attribution {@code TMDB} (ENT-10).
+ * <p>Titres, extraits, noms de médias et de plateformes viennent des flux, de TMDB et de JustWatch : données externes,
+ * restituées comme citations non fiables. La sortie et la bande-annonce portent l'attribution {@code TMDB} (ENT-10) ; la
+ * disponibilité, {@code JustWatch}, avec la mention « repéré le » (ENT-06), la mention « sort le » restant réservée aux
+ * dates annoncées par la source.
  */
 @ApplicationScoped
 class ElementsCulture {
@@ -43,11 +46,16 @@ class ElementsCulture {
     /** Attribution des événements datés. */
     static final String ATTRIBUTION_TMDB = "TMDB";
 
+    /** Attribution des disponibilités (conditions de l'API TMDB, ENT-06). */
+    static final String ATTRIBUTION_JUSTWATCH = "JustWatch";
+
     /** Section de la page « Actualités » : la rubrique du profil qui range l'élément. */
     enum Section { ACTUALITES, SORTIES, DISPONIBILITES }
 
     private static final DateTimeFormatter JOUR = DateTimeFormatter.ofPattern("d MMMM uuuu", Locale.FRENCH);
     private static final Map<String, String> STATUTS = Map.of("ANNONCE", "annoncée", "REPORTE", "reportée", "PASSE", "sortie");
+    private static final Map<String, String> OFFRES = Map.of("FLATRATE", "abonnement", "ADS", "avec publicités", "RENT",
+            "location", "BUY", "achat");
 
     @Inject
     SubscriptionService subscriptions;
@@ -79,7 +87,36 @@ class ElementsCulture {
                 .sorted(Comparator.comparing((SignauxAbonnements.ElementRetenu retenu) -> retenu.element().date())
                         .thenComparing(retenu -> retenu.element().id()))
                 .map(retenu -> sortie(retenu.element(), retenu.motifs(), bornes)).toList();
-        return java.util.stream.Stream.concat(articles.stream(), sorties.stream()).toList();
+        List<ActualiteVue> bandesAnnonces = retenus.stream()
+                .filter(retenu -> retenu.element().type() == ElementEntite.Type.BANDE_ANNONCE)
+                .sorted(Comparator.comparing((SignauxAbonnements.ElementRetenu retenu) -> retenu.element().instant()).reversed()
+                        .thenComparing(retenu -> retenu.element().id()))
+                .map(retenu -> bandeAnnonce(retenu.element(), retenu.motifs(), bornes)).toList();
+        List<ActualiteVue> disponibilites = retenus.stream()
+                .filter(retenu -> retenu.element().type() == ElementEntite.Type.DISPONIBILITE)
+                .sorted(Comparator.comparing((SignauxAbonnements.ElementRetenu retenu) -> retenu.element().date()).reversed()
+                        .thenComparing(retenu -> retenu.element().id()))
+                .map(retenu -> disponibilite(retenu.element(), retenu.motifs(), bornes)).toList();
+        return java.util.stream.Stream.of(articles, sorties, bandesAnnonces, disponibilites).flatMap(List::stream).toList();
+    }
+
+    private static ActualiteVue bandeAnnonce(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {
+        ElementEntite.Complement video = element.complement();
+        String texte = "Bande-annonce : " + video.libelle();
+        return new ActualiteVue(element.id(), "BANDE_ANNONCE", element.nom(), video.lien(), element.instant(), element.instant(),
+                externe(texte), List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_TMDB, "TMDB", video.lien())),
+                FaitsSource.texte(texte, bornes), Section.SORTIES.name(), motifs, ATTRIBUTION_TMDB, null);
+    }
+
+    private static ActualiteVue disponibilite(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {
+        ElementEntite.Complement offre = element.complement();
+        String texte = "Disponible sur " + offre.libelle() + " (" + OFFRES.getOrDefault(element.statut(), "offre") + ") en "
+                + element.pays() + ", repéré le " + JOUR.format(element.date()) + ". Données de disponibilité : "
+                + ATTRIBUTION_JUSTWATCH + ".";
+        return new ActualiteVue(element.id(), "DISPONIBILITE", element.nom(), offre.lien(),
+                element.date().atStartOfDay().toInstant(ZoneOffset.UTC), element.instant(), externe(texte),
+                List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_JUSTWATCH, "JUSTWATCH", offre.lien())),
+                FaitsSource.texte(texte, bornes), Section.DISPONIBILITES.name(), motifs, ATTRIBUTION_JUSTWATCH, null);
     }
 
     private static ActualiteVue article(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {

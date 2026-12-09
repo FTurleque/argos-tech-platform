@@ -1,0 +1,11 @@
+{
+  "formatFiche": 1,
+  "identifiant": "dc",
+  "libelle": "DC",
+  "alias": ["DC Comics", "DC Universe", "Univers DC"],
+  "membres": [
+    { "source": "tmdb-societe", "id": "9993", "libelle": "DC Entertainment" },
+    { "source": "tmdb-societe", "id": "429", "libelle": "DC Comics" },
+    { "source": "tmdb-societe", "id": "128064", "libelle": "DC Films" }
+  ]
+}

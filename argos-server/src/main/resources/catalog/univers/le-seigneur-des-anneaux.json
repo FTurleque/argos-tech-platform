@@ -1,0 +1,11 @@
+{
+  "formatFiche": 1,
+  "identifiant": "le-seigneur-des-anneaux",
+  "libelle": "Le Seigneur des anneaux",
+  "alias": ["The Lord of the Rings", "Terre du Milieu"],
+  "membres": [
+    { "source": "tmdb-collection", "id": "119", "libelle": "Le Seigneur des anneaux (trilogie)" },
+    { "source": "tmdb-collection", "id": "121938", "libelle": "Le Hobbit (trilogie)" },
+    { "source": "tmdb-serie", "id": "84773", "libelle": "Le Seigneur des anneaux : Les Anneaux de pouvoir" }
+  ]
+}

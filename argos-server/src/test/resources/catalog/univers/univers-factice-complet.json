@@ -1,0 +1,10 @@
+{
+  "formatFiche": 1,
+  "identifiant": "univers-factice-complet",
+  "libelle": "Univers factice complet",
+  "alias": ["Le monde factice"],
+  "membres": [
+    { "source": "tmdb-collection", "id": "9001", "libelle": "Collection factice" },
+    { "source": "tmdb-societe", "id": "9002", "libelle": "Société factice" }
+  ]
+}

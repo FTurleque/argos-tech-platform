@@ -1,0 +1,10 @@
+{
+  "formatFiche": 1,
+  "identifiant": "star-trek",
+  "libelle": "Star Trek",
+  "alias": [],
+  "membres": [
+    { "source": "tmdb-collection", "id": "151", "libelle": "Star Trek (saga)" },
+    { "source": "tmdb-serie", "id": "253", "libelle": "Star Trek" }
+  ]
+}

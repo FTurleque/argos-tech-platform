@@ -90,17 +90,17 @@ class ElementsEntitesAbonnementsTest {
         return retenus.entites().stream().map(retenu -> retenu.element().id()).toList();
     }
 
-    /** ABO-11-S1 : seules les sorties du territoire choisi sont retenues. */
+    /** ABO-11-S1 : seules les sorties en salle du territoire choisi sont retenues (ENT-05-S2 : pas la sortie numérique). */
     @Test
     void abo11S1OptionsAppliquees() {
         UUID sortieFrance = evenement(FILM, "FR", "SALLE", "2026-03-12", "ANNONCE");
-        UUID numeriqueFrance = evenement(FILM, "FR", "NUMERIQUE", "2026-06-01", "ANNONCE");
+        evenement(FILM, "FR", "NUMERIQUE", "2026-06-01", "ANNONCE");
         evenement(FILM, "US", "SALLE", "2026-03-12", "ANNONCE");
         suivre(FILM, "{\"evenements\":[\"SORTIES\"],\"territoire\":\"FR\"}");
 
         SignauxAbonnements.Correspondances retenus = retenus();
 
-        assertEquals(List.of(sortieFrance, numeriqueFrance), identifiants(retenus));
+        assertEquals(List.of(sortieFrance), identifiants(retenus));
         ElementEntite premier = retenus.entites().get(0).element();
         assertEquals(ElementEntite.Type.EVENEMENT, premier.type());
         assertEquals("tmdb-film:348", premier.entite().texte());

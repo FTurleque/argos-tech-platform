@@ -49,6 +49,7 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 | GitHub, GitLab | SBOM, manifestes et activité des dépôts | API REST en lecture seule, jetons facultatifs ; aucun webhook | [EXISTANT] |
 | OSV, NVD, CISA KEV, FIRST EPSS, CERT-FR | avis de sécurité et enrichissement | API HTTP et archives | [EXISTANT] (ADR-0010) |
 | endoflife.date | calendrier des fins de support | API HTTP | [EXISTANT] |
+| TMDB (et JustWatch par TMDB) | recherche d'entités, sorties, bandes-annonces en liens, crédits et disponibilités de visionnage des entités suivies | API HTTP v3, clé d'API en secret | [PROPOSITION] changement `suivre-des-entites-cinema` ; conditions d'usage : décision D5 de la [conception](/openspec/changes/suivre-des-entites-cinema/design.md) |
 | DILA (archives JORF) | textes officiels | archives HTTPS, Licence Ouverte | [EXISTANT] (ADR-0030) |
 | Sites publiés (RSS/Atom, pages) | veille web | HTTP(S), adresses contrôlées à chaque collecte | [EXISTANT] (ADR-0028) |
 | data.culture.gouv.fr | opportunités du profil `artiste` | API Opendatasoft « explore v2.1 », Licence Ouverte | [EXISTANT] (ADR-0024) |

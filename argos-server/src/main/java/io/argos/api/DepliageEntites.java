@@ -48,7 +48,7 @@ class DepliageEntites {
         if (options.isEmpty()) {
             return List.of();
         }
-        List<ElementEntite> elements = evenements.lire(registre.deplier(suivie.get()), options.get());
+        List<ElementEntite> elements = evenements.lire(registre.deplier(suivie.get(), options.get().fonctions()), options.get());
         if (elements.isEmpty()) {
             return List.of();
         }

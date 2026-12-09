@@ -97,3 +97,13 @@ scm/enregistrees/github/*.http, scm/enregistrees/gitlab/*.http
   et de GitLab et les en-têtes des réponses enregistrées ; le motif ${maintenant+N} y est
   remplacé à la lecture par l'instant présent plus N secondes. L'artefact SBOM GitLab servi en
   200 reprend scm/gitlab/gl-sbom-npm-npm.cdx.json (composé).
+
+tmdb/*.json
+  Réponses factices composées à la main d'après la structure documentée de l'API TMDB v3
+  (https://developer.themoviedb.org/reference), le 2026-12-09 : recherche multiple, détails d'un
+  film et d'une série avec append_to_response (release_dates, videos, watch/providers), crédits
+  combinés d'une personne, collection, découverte par société. Aucune réponse n'a été enregistrée
+  auprès du service réel : aucune API n'a été contactée pour les produire. Les titres, noms et
+  identifiants sont inventés (« factice »). Elles contiennent volontairement des champs mal formés
+  (identifiant illisible, type de média inattendu, hébergeur ou clé de vidéo hostile, lien de
+  plateforme hors du domaine de TMDB) pour vérifier la lecture défensive. Aucune clé d'API n'y figure.

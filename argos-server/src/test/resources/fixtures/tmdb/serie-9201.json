@@ -1,0 +1,11 @@
+{
+  "id": 9201,
+  "name": "La Série Factice",
+  "original_name": "The Fake Series",
+  "first_air_date": "2025-09-01",
+  "origin_country": [ "FR", "US", "xx", "" ],
+  "production_companies": [ { "id": 9501, "name": "Studio Factice" } ],
+  "videos": { "results": [ { "site": "YouTube", "key": "SerieTrailer1", "name": "Bande-annonce de la série", "type": "Trailer" } ] },
+  "watch/providers": { "results": { "FR": { "link": "https://www.themoviedb.org/tv/9201/watch?locale=FR",
+      "flatrate": [ { "provider_id": 8, "provider_name": "Plateforme Factice" } ] } } }
+}

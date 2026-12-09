@@ -1,0 +1,10 @@
+{
+  "formatFiche": 1,
+  "identifiant": "marvel-adaptations",
+  "libelle": "Marvel (toutes adaptations)",
+  "alias": ["Marvel Comics", "Adaptations Marvel"],
+  "membres": [
+    { "source": "tmdb-societe", "id": "420", "libelle": "Marvel Studios" },
+    { "source": "tmdb-societe", "id": "7505", "libelle": "Marvel Entertainment" }
+  ]
+}

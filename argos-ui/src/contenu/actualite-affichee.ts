@@ -7,6 +7,7 @@ const NATURES: Readonly<Record<string, string>> = {
   ARTICLE: 'Article',
   SORTIE: 'Sortie',
   DISPONIBILITE: 'Disponibilité',
+  BANDE_ANNONCE: 'Bande-annonce',
   CHANGEMENT_PAGE: 'Page modifiée',
 }
 

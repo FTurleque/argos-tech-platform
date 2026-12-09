@@ -1,0 +1,10 @@
+{
+  "formatFiche": 1,
+  "identifiant": "star-wars",
+  "libelle": "Star Wars",
+  "alias": ["La Guerre des étoiles"],
+  "membres": [
+    { "source": "tmdb-collection", "id": "10", "libelle": "Star Wars (saga)" },
+    { "source": "tmdb-societe", "id": "1", "libelle": "Lucasfilm Ltd." }
+  ]
+}

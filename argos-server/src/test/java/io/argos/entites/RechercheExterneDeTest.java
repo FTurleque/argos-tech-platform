@@ -9,7 +9,7 @@ import io.argos.catalog.TexteComparable;
 
 /**
  * Recherche externe des tests : des candidats fixes, dont deux homonymes (ENT-01-S1), ou une source qui ne répond pas
- * (ENT-02-S2). Elle tient lieu du connecteur TMDB, qui n'existe pas encore (tâche 3.1).
+ * (ENT-02-S2). Elle tient lieu de TMDB dans les tests qui ne simulent pas son API ({@code SourceTmdbTest} la simule).
  */
 @ApplicationScoped
 public class RechercheExterneDeTest implements RechercheExterne {
@@ -20,8 +20,8 @@ public class RechercheExterneDeTest implements RechercheExterne {
             new CandidatExterne(identifiant("tmdb-film:348"), "Alien", "film de 1979"),
             new CandidatExterne(identifiant("tmdb-serie:1399"), "Game of Thrones", "série de 2011"));
 
-    /** Texte qui rend tous les candidats, pour essayer la pagination. */
-    public static final String TOUT = "tout";
+    /** Texte qui rend tous les candidats, pour essayer la pagination ; aucune fiche d'univers ne le contient. */
+    public static final String TOUT = "zztout";
 
     private final AtomicBoolean indisponible = new AtomicBoolean();
     private final AtomicBoolean plantee = new AtomicBoolean();

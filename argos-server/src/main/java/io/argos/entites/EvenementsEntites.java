@@ -2,6 +2,7 @@ package io.argos.entites;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -50,13 +51,47 @@ public class EvenementsEntites {
             ORDER BY t.instant DESC, t.id, t.entite LIMIT ?
             """;
 
+    /**
+     * Sorties du territoire : en salle limitée et en salle d'une œuvre, ou diffusion d'une série ; jamais une sortie
+     * numérique, physique ou télévisée d'un film ni une avant-première (ENT-05-S2, S3). Une sortie retirée de la source
+     * (DC-4) n'est pas lue. La borne garde d'abord les sorties à venir, de la plus proche à la plus lointaine, puis les sorties
+     * passées, de la plus récente à la plus ancienne ; le résultat est rendu par date. Paramètres : entités, territoire,
+     * borne.
+     */
+    static final String SQL_SORTIES = """
+            SELECT * FROM (
+                SELECT e.id, e.entite, n.nom, e.pays, e.date_sortie, e.statut, e.observe_le
+                FROM entite_evenement e JOIN entite n ON n.identifiant = e.entite
+                WHERE e.entite = ANY (?) AND e.pays = ? AND e.statut <> 'RETIRE'
+                  AND (e.type_sortie IN ('SALLE_LIMITEE', 'SALLE')
+                       OR (e.type_sortie = 'TELEVISION' AND e.entite LIKE 'tmdb-serie:%'))
+                ORDER BY (e.statut = 'PASSE'),
+                         CASE WHEN e.statut = 'PASSE' THEN date '2200-01-01' - e.date_sortie
+                              ELSE e.date_sortie - date '1970-01-01' END,
+                         e.id LIMIT ?
+            ) retenues ORDER BY retenues.date_sortie, retenues.id
+            """;
+
+    /**
+     * Offres de visionnage du territoire, de la plus récemment repérée à la plus ancienne.
+     * Paramètres : entités, territoire, borne.
+     */
+    static final String SQL_DISPONIBILITES = """
+            SELECT d.id, d.entite, n.nom, d.pays, (d.repere_le AT TIME ZONE 'UTC')::date, d.offre, d.vu_le, d.plateforme, d.lien
+            FROM entite_disponibilite d JOIN entite n ON n.identifiant = d.entite
+            WHERE d.entite = ANY (?) AND d.pays = ?
+            ORDER BY d.repere_le DESC, d.id LIMIT ?
+            """;
+
     @Inject
     Jdbc jdbc;
 
     /**
-     * Événements du territoire (type {@link FamilleEvenement#SORTIES}), par date puis identifiant, puis articles rattachés
-     * (type {@link FamilleEvenement#ACTUALITES}), le plus récemment rattaché d'abord, des entités données. Au plus
-     * {@value #LIMITE} éléments de chaque nature.
+     * Sorties du territoire (type {@link FamilleEvenement#SORTIES}) : les sorties en salle limitée et en salle d'une œuvre,
+     * la diffusion d'une série, jamais une sortie numérique, physique, télévisée d'un film ou une avant-première (ENT-05-S2,
+     * S3), par date puis identifiant, avec les disponibilités du territoire (ENT-06) ; les bandes-annonces (type
+     * {@link FamilleEvenement#BANDES_ANNONCES}) ; puis les articles rattachés (type {@link FamilleEvenement#ACTUALITES}), le
+     * plus récemment rattaché d'abord, des entités données. Au plus {@value #LIMITE} éléments de chaque nature.
      */
     public List<ElementEntite> lire(Collection<IdentifiantEntite> entites, OptionsSuivi options) {
         List<ElementEntite> elements = new ArrayList<>();
@@ -66,6 +101,10 @@ public class EvenementsEntites {
         Jdbc.Tableau textes = new Jdbc.Tableau("text", entites.stream().map(IdentifiantEntite::texte).toList());
         if (options.familles().contains(FamilleEvenement.SORTIES)) {
             elements.addAll(sorties(textes, options.territoire()));
+            elements.addAll(disponibilites(textes, options.territoire()));
+        }
+        if (options.familles().contains(FamilleEvenement.BANDES_ANNONCES)) {
+            elements.addAll(bandesAnnonces(textes));
         }
         if (options.familles().contains(FamilleEvenement.ACTUALITES)) {
             elements.addAll(articles(entites, textes));
@@ -74,14 +113,35 @@ public class EvenementsEntites {
     }
 
     private List<ElementEntite> sorties(Jdbc.Tableau entites, String territoire) {
+        return jdbc.lister(SQL_SORTIES, Jdbc.parametres(entites, territoire, LIMITE), ligne -> new ElementEntite(
+                ElementEntite.Type.EVENEMENT, ligne.getObject(1, UUID.class), identifiant(ligne.getString(2)), ligne.getString(3),
+                ligne.getString(4), ligne.getObject(5, LocalDate.class), ligne.getString(6), List.of(),
+                Conversions.instant(ligne, 7), null, null));
+    }
+
+    /** Offres de visionnage du territoire, de la plus récemment repérée à la plus ancienne ; jamais de lien profond. */
+    private List<ElementEntite> disponibilites(Jdbc.Tableau entites, String territoire) {
+        return jdbc.lister(SQL_DISPONIBILITES, Jdbc.parametres(entites, territoire, LIMITE), ligne -> new ElementEntite(
+                ElementEntite.Type.DISPONIBILITE, ligne.getObject(1, UUID.class), identifiant(ligne.getString(2)),
+                ligne.getString(3), ligne.getString(4), ligne.getObject(5, LocalDate.class), ligne.getString(6), List.of(),
+                Conversions.instant(ligne, 7), null, new ElementEntite.Complement(ligne.getString(8), ligne.getString(9))));
+    }
+
+    /** Bandes-annonces des entités : liens externes, la plus récemment publiée d'abord. */
+    private List<ElementEntite> bandesAnnonces(Jdbc.Tableau entites) {
         return jdbc.lister("""
-                SELECT e.id, e.entite, n.nom, e.pays, e.date_sortie, e.statut, e.observe_le
-                FROM entite_evenement e JOIN entite n ON n.identifiant = e.entite
-                WHERE e.entite = ANY (?) AND e.pays = ? AND e.statut <> 'RETIRE'
-                ORDER BY e.date_sortie, e.id LIMIT ?
-                """, Jdbc.parametres(entites, territoire, LIMITE), ligne -> new ElementEntite(ElementEntite.Type.EVENEMENT,
-                ligne.getObject(1, UUID.class), identifiant(ligne.getString(2)), ligne.getString(3), ligne.getString(4),
-                ligne.getObject(5, LocalDate.class), ligne.getString(6), List.of(), Conversions.instant(ligne, 7), null));
+                SELECT v.id, v.entite, n.nom, v.publie_le, v.observe_le, v.nom, v.lien
+                FROM entite_video v JOIN entite n ON n.identifiant = v.entite
+                WHERE v.entite = ANY (?)
+                ORDER BY v.publie_le DESC NULLS LAST, v.id LIMIT ?
+                """, Jdbc.parametres(entites, LIMITE), ligne -> new ElementEntite(ElementEntite.Type.BANDE_ANNONCE,
+                ligne.getObject(1, UUID.class), identifiant(ligne.getString(2)), ligne.getString(3), null, null, null,
+                List.of(), instantOu(ligne, 4, 5), null, new ElementEntite.Complement(ligne.getString(6), ligne.getString(7))));
+    }
+
+    private static Instant instantOu(ResultSet ligne, int principal, int repli) throws SQLException {
+        Instant instant = Conversions.instant(ligne, principal);
+        return instant == null ? Conversions.instant(ligne, repli) : instant;
     }
 
     /**
@@ -94,7 +154,7 @@ public class EvenementsEntites {
         return jdbc.lister(SQL_ARTICLES, Jdbc.parametres(textes, LIMITE, medias, LIMITE, LIMITE),
                 ligne -> new ElementEntite(ElementEntite.Type.ARTICLE, ligne.getObject(1, UUID.class),
                         identifiant(ligne.getString(2)), ligne.getString(3), null, null, null,
-                        List.of((String[]) ligne.getArray(4).getArray()), Conversions.instant(ligne, 5), contenu(ligne)));
+                        List.of((String[]) ligne.getArray(4).getArray()), Conversions.instant(ligne, 5), contenu(ligne), null));
     }
 
     private static ElementEntite.ContenuArticle contenu(ResultSet ligne) throws SQLException {

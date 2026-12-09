@@ -1,6 +1,7 @@
 package io.argos.api.veille;
 
 import static org.hamcrest.Matchers.contains;
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.empty;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasSize;
@@ -307,6 +308,42 @@ class ActualitesParThemeTest {
                 .body("items[1].sources[0].libelle", equalTo("TMDB"));
         Api.enTantQue("lina").when().get(THEMES).then().statusCode(200)
                 .body("theme", contains(THEME_CINEMA)).body("total", contains(2));
+    }
+
+    /**
+     * ENT-06-S1 : la disponibilité repérée le 3 décembre indique « repéré le 3 décembre 2026 » et cite JustWatch ; elle prend la
+     * section « Disponibilités ». La bande-annonce est un lien externe de la section « Sorties », sans image.
+     */
+    @Test
+    void ent06S1DisponibiliteEtBandeAnnonce() {
+        suivreLeFilm("lina");
+        baseDeTest.exec("""
+                INSERT INTO entite_disponibilite (id, entite, pays, fournisseur, offre, plateforme, lien, repere_le, vu_le)
+                VALUES (?, ?, 'FR', 8, 'FLATRATE', 'Plateforme Factice', 'https://www.themoviedb.org/movie/348/watch?locale=FR',
+                        '2026-12-03T09:00:00Z', '2026-12-05T09:00:00Z')
+                """, UUID.randomUUID(), FILM);
+        baseDeTest.exec("""
+                INSERT INTO entite_video (id, entite, site, cle, nom, lien, publie_le, observe_le)
+                VALUES (?, ?, 'YouTube', 'AbC_123-xyz', 'Bande-annonce officielle',
+                        'https://www.youtube.com/watch?v=AbC_123-xyz', '2026-01-10T15:00:03Z', now())
+                """, UUID.randomUUID(), FILM);
+
+        Api.enTantQue("lina").queryParam("theme", THEME_CINEMA).when().get(ACTUALITES).then().statusCode(200)
+                .body("total", equalTo(2))
+                .body("items.section", contains("SORTIES", "DISPONIBILITES"))
+                .body("items[0].type", equalTo("BANDE_ANNONCE"))
+                .body("items[0].titre", equalTo("Alien"))
+                .body("items[0].lien", equalTo("https://www.youtube.com/watch?v=AbC_123-xyz"))
+                .body("items[0].contenu.texte", equalTo("Bande-annonce : Bande-annonce officielle"))
+                .body("items[0].attribution", equalTo("TMDB"))
+                .body("items[1].type", equalTo("DISPONIBILITE"))
+                .body("items[1].titre", equalTo("Alien"))
+                .body("items[1].contenu.texte", containsString("Plateforme Factice"))
+                .body("items[1].contenu.texte", containsString("repéré le 3 décembre 2026"))
+                .body("items[1].contenu.texte", containsString("Données de disponibilité : JustWatch"))
+                .body("items[1].attribution", equalTo("JustWatch"))
+                .body("items[1].sources[0].libelle", equalTo("JustWatch"))
+                .body("items[1].motifs[0].id", equalTo(FILM));
     }
 
     /** Le thème suit la pagination commune : une page de la taille demandée, le total de tous les éléments. */

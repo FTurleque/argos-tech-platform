@@ -24,16 +24,16 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-0
 
 ## 3. Connecteur TMDB
 
-- [ ] 3.1 `ClientTmdb` : recherche multiple, détails, crédits combinés, dates de sortie, fournisseurs de visionnage ; clé en secret ; débit borné ; santé de la source — couvre ENT-02 — vérification : test du client contre réponses enregistrées
-- [ ] 3.2 Collecte planifiée une fois par entité suivie ; événements par pays et type, historique des reports, états — couvre ENT-05, ENT-10-S1 — vérification : `CollecteEntitesTest` passe
-- [ ] 3.3 Disponibilités « repéré le » à la première observation, attribution JustWatch — couvre ENT-06 — vérification : `CollecteEntitesTest` passe
-- [ ] 3.4 Filtre par fonction sur les crédits combinés — couvre ENT-07 — vérification : `EvenementsEntitesTest` passe
-- [ ] 3.5 Liens de bandes-annonces : vérifier ce que TMDB fournit ; décision du porteur du 2026-12-08 (Q-2) : simple lien externe — vérification : décision notée dans la proposition
+- [x] 3.1 `ClientTmdb` : recherche multiple, détails, crédits combinés, dates de sortie, fournisseurs de visionnage ; clé en secret ; débit borné ; santé de la source — couvre ENT-02 — vérification : test du client contre réponses enregistrées — preuve : `ClientTmdbTest` (29, réponses enregistrées sous `fixtures/tmdb`, `NOTICE`), `SanteTmdbTest` (3), `SourceTmdbTest` (5), `ClientsHttpCommunsTest`, `mvn clean test` du 2026-12-09 ; aucune clé ni valeur de quota dans le dépôt (questions D-Q23, D-Q24)
+- [x] 3.2 Collecte planifiée une fois par entité suivie ; événements par pays et type, historique des reports, états — couvre ENT-05, ENT-10-S1 — vérification : `CollecteEntitesTest` passe — preuve : `CollecteSortiesTest` (21, la collecte des sorties est dans cette classe ; `CollecteEntitesTest` reste celle des flux de médias et passe), `PlansSortiesEntitesTest` (2, plans des lectures sur tables remplies, C-Q13), `TachesObserveesTest`, `mvn clean test` du 2026-12-09
+- [x] 3.3 Disponibilités « repéré le » à la première observation, attribution JustWatch — couvre ENT-06 — vérification : `CollecteEntitesTest` passe — preuve : `CollecteSortiesTest.ent06S1UneDisponibiliteEstRepereeLaPremiereFois`, `ActualitesParThemeTest` (attribution JustWatch dans la section Disponibilités), `SchemaEntitesTest`, `mvn clean test` du 2026-12-09
+- [x] 3.4 Filtre par fonction sur les crédits combinés — couvre ENT-07 — vérification : `EvenementsEntitesTest` passe — preuve : `EvenementsEntitesTest` (11), `RegistreEntitesTest`, `UniversEntitesTest` (7), `CollecteSortiesTest.lesCreditsSontEnregistresAvecLeurFonction`, `mvn clean test` du 2026-12-09
+- [x] 3.5 Liens de bandes-annonces : vérifier ce que TMDB fournit ; décision du porteur du 2026-12-08 (Q-2) : simple lien externe — vérification : décision notée dans la proposition — preuve : vérification de la documentation publique de TMDB et décision consignées dans la décision D5 de la conception et la question Q-2 de la proposition ; `CollecteSortiesTest.lesBandesAnnoncesSontDesLiensExternes`, `ClientTmdbTest`, `SchemaEntitesTest` (la base refuse tout lien qui n'est pas celui de l'hébergeur), `mvn clean test` du 2026-12-09
 
 ## 4. Univers et médias de départ
 
 - [ ] 4.1 Proposer au porteur du projet une liste de médias cinéma qui publient un flux RSS, vérifié un par un ; fiches des médias retenus (question Q-1) — vérification : liste validée, collecte sans erreur
-- [ ] 4.2 Fiches `catalog/univers/*.json` : Marvel (MCU), Marvel (toutes adaptations), DC, Star Wars, Star Trek, Alien, Le Seigneur des anneaux ; validateur — couvre ENT-04 — vérification : `ValidateurUniversTest` passe et Argos démarre avec les sept univers
+- [x] 4.2 Fiches `catalog/univers/*.json` : Marvel (MCU), Marvel (toutes adaptations), DC, Star Wars, Star Trek, Alien, Le Seigneur des anneaux ; validateur — couvre ENT-04 — vérification : `ValidateurUniversTest` passe et Argos démarre avec les sept univers — preuve : `ValidateurUniversTest` (12), `CatalogueUniversTest` (8, les sept fiches de production), `UniversEntitesTest` et `EntitesResourceTest` (démarrage Quarkus avec les sept univers), `mvn clean test` du 2026-12-09 ; composition des univers à confirmer par le porteur (question D-Q27)
 
 ## 5. IHM
 
@@ -50,18 +50,18 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », SUJ-0
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | ENT-01 | S1 à S3 | Modèle de domaine / DC-2 ; D1 | 1.2, 1.3 | `RegistreEntitesTest`, `SchemaEntitesTest` | prouvée : 1.2 et 1.3 (S1 à S3), `mvn clean test` du 2026-12-09 |
-| ENT-02 | S1 à S3 | Contrats d'interface ; Gestion des erreurs | 1.11, 3.1, 5.1 | `EntitesResourceTest` | partielle : 1.11 prouvée (S1 à S3 avec une source externe de test), `mvn clean test` du 2026-12-09 ; le connecteur TMDB (3.1) et l'IHM (5.1) restent à faire |
+| ENT-02 | S1 à S3 | Contrats d'interface ; Gestion des erreurs | 1.11, 3.1, 5.1 | `EntitesResourceTest` ; `ClientTmdbTest` ; `SourceTmdbTest` | partielle : 1.11 et 3.1 prouvées (S1 à S3, connecteur TMDB contre réponses enregistrées), `mvn clean test` du 2026-12-09 ; l'IHM (5.1) reste à faire |
 | ENT-03 | S1 à S4 | Traitements / DC-3 | 1.11, 2.3, 5.2 | `EntitesResourceTest` | partielle : 1.11 et 2.3 prouvées (S1 à S3 et S4 côté serveur), `mvn clean test` du 2026-12-09 ; l'IHM (5.2) reste à faire |
-| ENT-04 | S1 à S3 | D2 / DC-2 | 4.2, 1.5 | `ValidateurUniversTest` ; `VeilleAbonnementsPersonnelsTest` | partielle : 1.5 prouvée (un filtre ENTITE n'ajoute rien à « Ma veille »), 4.2 à écrire |
-| ENT-05 | S1 à S3 | États / DC-4 | 3.2 | `CollecteEntitesTest` | à écrire |
-| ENT-06 | S1 | Traitements | 3.3 | `CollecteEntitesTest` | à écrire |
-| ENT-07 | S1 | Traitements | 3.4 | `EvenementsEntitesTest` | à écrire |
+| ENT-04 | S1 à S3 | D2 / DC-2 | 4.2, 1.5 | `ValidateurUniversTest` ; `CatalogueUniversTest` ; `UniversEntitesTest` ; `VeilleAbonnementsPersonnelsTest` | prouvée : 1.5 et 4.2 (S1 à S3), `mvn clean test` du 2026-12-09 ; identifiants TMDB des fiches provisoires (question D-Q27) |
+| ENT-05 | S1 à S3 | États / DC-4 | 3.2 | `CollecteSortiesTest` ; `EvenementsEntitesTest` | prouvée : 3.2 (S1 report conservé dans l'historique, S2 sorties numériques non restituées, S3 sorties en salle et séries), `mvn clean test` du 2026-12-09 |
+| ENT-06 | S1 | Traitements | 3.3 | `CollecteSortiesTest` ; `ActualitesParThemeTest` | prouvée : 3.3 (S1), `mvn clean test` du 2026-12-09 |
+| ENT-07 | S1 | Traitements | 3.4 | `EvenementsEntitesTest` ; `CollecteSortiesTest` ; `UniversEntitesTest` | prouvée : 3.4 (S1), `mvn clean test` du 2026-12-09 |
 | ENT-08 | S1 à S3 | D3 | 1.6, 1.7 | `ValidateurMediasTest` ; `CollecteEntitesTest` | prouvée : 1.6 (S1) et 1.7 (S2, S3), `mvn clean test` du 2026-12-09 ; fiches d'essai seulement, aucune fiche réelle (tâche 4.1) |
 | ENT-09 | S1 à S4 | D4 | 1.5, 1.8, 1.9 | `RattachementArticlesTest` ; `EntitesResourceTest` | partielle : S1 prouvée pour le dépliage (1.5) et pour le motif de la personne et le média suivi (1.8, `RattachementArticlesTest`), le motif d'univers attend 4.2 ; S2 (1.8), S3 et S4 (1.9) prouvées, `mvn clean test` du 2026-12-09 |
-| ENT-10 | S1, S2 | Performance ; Sécurité | 1.10, 3.2, 5.3 | `CollecteEntitesTest` ; E2E | partielle : 1.10 prouvée (S1, une entité à collecter par la fonction, quel que soit le nombre de comptes), 3.2 et 5.3 à écrire |
+| ENT-10 | S1, S2 | Performance ; Sécurité | 1.10, 3.2, 5.3 | `CollecteSortiesTest` ; E2E | partielle : 1.10 et 3.2 prouvées (S1, une requête de détail pour deux abonnés, `CollecteSortiesTest.ent10S1DeuxAbonnesUneSeuleRequeteDeDetail`), `mvn clean test` du 2026-12-09 ; S2 (aucune image externe) côté serveur seulement, l'IHM (5.3) reste à faire |
 | ENT-11 | S1, S2 | Sécurité et isolation | 1.10 | `EntitesResourceTest` | prouvée : S1 et S2 (seuil de 5 appliqué en base), `mvn clean test` du 2026-12-09 |
 | ABO-11 | S1 à S3 | D1 / DC-3 | 1.4, 1.5 | `SubscriptionTest` ; `VeilleAbonnementsPersonnelsTest` ; `ElementsEntitesAbonnementsTest` | prouvée : 1.4 et 1.5 (S1 à S3), `mvn clean test` du 2026-12-09 |
-| PRF-16 | S1 à S4 | Composants / DC-1 | 2.1, 2.2 | `ActualitesParThemeTest` étendu ; test de la vue « Actualités » | prouvée : S1 à S4, `mvn clean test` et vitest du 2026-12-09 ; section Disponibilités vide jusqu'à 3.3 |
+| PRF-16 | S1 à S4 | Composants / DC-1 | 2.1, 2.2, 3.3, 3.5 | `ActualitesParThemeTest` étendu ; test de la vue « Actualités » | prouvée : S1 à S4, `mvn clean test` et vitest du 2026-12-09 ; sections Sorties et Disponibilités alimentées par la collecte (3.2, 3.3), bandes-annonces en liens (3.5) |
 
 ## Workflow follow-up
 

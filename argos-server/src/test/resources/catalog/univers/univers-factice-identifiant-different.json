@@ -1,0 +1,8 @@
+{
+  "formatFiche": 1,
+  "identifiant": "autre-identifiant",
+  "libelle": "Univers factice à l'identifiant différent",
+  "membres": [
+    { "source": "tmdb-film", "id": "9003", "libelle": "Film factice" }
+  ]
+}

@@ -57,7 +57,10 @@ class ConservationCompleteTest {
             Map.entry("entite_evenement_historique", EXCLUE + "historique métier supprimé avec son événement"),
             Map.entry("entite_article", "articles-medias"),
             Map.entry("entite_signalement", EXCLUE + "supprimé avec son entité ; garde le titre de l'article signalé"),
-            Map.entry("media_article", "articles-medias"));
+            Map.entry("media_article", "articles-medias"),
+            Map.entry("entite_lien", EXCLUE + "supprimé avec son entité, parent ou enfant"),
+            Map.entry("entite_disponibilite", EXCLUE + "supprimé avec son entité ; une offre disparue est retirée par la collecte"),
+            Map.entry("entite_video", EXCLUE + "supprimé avec son entité"));
 
     /**
      * Données de référence, de configuration ou de travail : leur taille ne croît pas avec l'historique seul. Les files

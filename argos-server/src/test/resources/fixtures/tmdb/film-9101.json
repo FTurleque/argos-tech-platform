@@ -1,0 +1,50 @@
+{
+  "id": 9101,
+  "title": "Le Film Factice",
+  "original_title": "The Fake Film",
+  "belongs_to_collection": { "id": 9401, "name": "Saga factice" },
+  "production_companies": [
+    { "id": 9501, "name": "Studio Factice" },
+    { "id": 9502, "name": "Autre Studio Factice" }
+  ],
+  "release_dates": {
+    "results": [
+      { "iso_3166_1": "FR", "release_dates": [
+        { "type": 2, "release_date": "2026-03-05T00:00:00.000Z", "certification": "" },
+        { "type": 3, "release_date": "2026-03-12T00:00:00.000Z", "certification": "" },
+        { "type": 4, "release_date": "2026-06-01T00:00:00.000Z", "certification": "" } ] },
+      { "iso_3166_1": "US", "release_dates": [
+        { "type": 3, "release_date": "2026-03-12T00:00:00.000Z", "certification": "PG" } ] },
+      { "iso_3166_1": "france", "release_dates": [ { "type": 3, "release_date": "2026-03-12T00:00:00.000Z" } ] },
+      { "iso_3166_1": "BE", "release_dates": [
+        { "type": 9, "release_date": "2026-03-12T00:00:00.000Z" },
+        { "type": 3, "release_date": "pas une date" } ] }
+    ]
+  },
+  "videos": {
+    "results": [
+      { "site": "YouTube", "key": "AbC_123-xyz", "name": "Bande-annonce officielle", "type": "Trailer",
+        "published_at": "2026-01-10T15:00:03.000Z" },
+      { "site": "Vimeo", "key": "123456789", "name": "Teaser", "type": "Teaser", "published_at": "2025-12-01T10:00:00.000Z" },
+      { "site": "Dailymotion", "key": "x8abc", "name": "Hébergeur non pris en charge", "type": "Trailer" },
+      { "site": "YouTube", "key": "../../hostile?v=1", "name": "Clé hostile", "type": "Trailer" },
+      { "site": "YouTube", "key": "ZZZ", "name": "Extrait", "type": "Clip" }
+    ]
+  },
+  "watch/providers": {
+    "results": {
+      "FR": {
+        "link": "https://www.themoviedb.org/movie/9101/watch?locale=FR",
+        "flatrate": [ { "provider_id": 8, "provider_name": "Plateforme Factice", "logo_path": "/logo.jpg" } ],
+        "rent": [ { "provider_id": 2, "provider_name": "Location Factice" } ],
+        "buy": [ { "provider_id": 2, "provider_name": "Location Factice" } ],
+        "free": [ { "provider_id": 3, "provider_name": "Gratuit non retenu" } ],
+        "ads": [ { "provider_id": 4, "provider_name": "Avec publicité Factice" } ]
+      },
+      "US": {
+        "link": "https://pirate.example.invalid/watch",
+        "flatrate": [ { "provider_id": 8, "provider_name": "Plateforme Factice" }, { "provider_id": "x", "provider_name": "Identifiant illisible" } ]
+      }
+    }
+  }
+}

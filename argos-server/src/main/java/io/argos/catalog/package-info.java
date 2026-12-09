@@ -5,6 +5,7 @@
  * catalogue des profils de veille ({@code profil}) et des mises en page ({@code miseenpage}) ;
  * catalogue des sujets suivables, fiches versionnées et règles de sélection ({@code sujet}) ;
  * catalogue des médias spécialisés, fiches versionnées, flux et règle de sélection ({@code media}) ;
+ * catalogue des univers suivables, listes éditoriales d'œuvres, collections, séries et sociétés TMDB ({@code univers}) ;
  * domaines métier, dictionnaire et experts de chaque espace ({@code dictionnaire}).
  *
  * <p>Dépendances autorisées : {@code workspace} (rôle d'un compte dans un espace,

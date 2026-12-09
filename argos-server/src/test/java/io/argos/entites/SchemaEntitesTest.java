@@ -19,13 +19,22 @@ import io.quarkus.test.junit.QuarkusTest;
 
 /**
  * Tables des entités (ENT-01, INV-1, INV-2) : unicité d'un événement par entité, pays et type de sortie, rattachement
- * d'un article par deux indices au moins, suppression en cascade avec l'entité, droits de chaque rôle.
+ * d'un article par deux indices au moins, liens entre entités, disponibilités par offre, bandes-annonces en liens
+ * externes, suppression en cascade avec l'entité, droits de chaque rôle.
  */
 @QuarkusTest
 class SchemaEntitesTest {
 
     private static final List<String> TABLES = List.of("entite", "entite_evenement", "entite_evenement_historique",
-            "entite_article", "entite_signalement");
+            "entite_article", "entite_signalement", "entite_lien", "entite_disponibilite", "entite_video");
+    private static final String DISPONIBILITE = """
+            INSERT INTO entite_disponibilite (id, entite, pays, fournisseur, offre, plateforme, repere_le, vu_le)
+            VALUES (?, 'tmdb-film:348', ?, ?, ?, 'Plateforme', now(), now())
+            """;
+    private static final String VIDEO = """
+            INSERT INTO entite_video (id, entite, site, cle, nom, lien, observe_le)
+            VALUES (?, 'tmdb-film:348', ?, ?, 'Bande-annonce', ?, now())
+            """;
     private static final String ETAT_UNICITE = "23505";
     private static final String ETAT_VERIFICATION = "23514";
 
@@ -60,7 +69,7 @@ class SchemaEntitesTest {
     }
 
     @Test
-    void lesCinqTablesExistent() {
+    void lesTablesDesEntitesExistent() {
         assertEquals(TABLES, baseDeTest.tablesDuSchema().stream().filter(table -> table.startsWith("entite")).sorted(
                 java.util.Comparator.comparingInt(TABLES::indexOf)).toList());
     }
@@ -136,7 +145,10 @@ class SchemaEntitesTest {
         baseDeTest.exec(sql, "tmdb_film:1", "tmdb_film");
     }
 
-    /** Supprimer une entité supprime ses événements, leur historique, ses articles et ses signalements. */
+    /**
+     * Supprimer une entité supprime ses événements, leur historique, ses articles, ses signalements, ses liens (comme
+     * parent ou comme enfant), ses disponibilités et ses bandes-annonces.
+     */
     @Test
     void supprimerUneEntiteSupprimeCeQuiEnDepend() {
         UUID evenement = UUID.randomUUID();
@@ -154,8 +166,19 @@ class SchemaEntitesTest {
                 VALUES (?, ?, 'tmdb-film:348', 'mad-movies', 'Titre', 'hors sujet', now())
                 """, UUID.randomUUID(), UUID.randomUUID());
 
+        baseDeTest.exec("""
+                INSERT INTO entite (identifiant, source, type, nom, mis_a_jour_le)
+                VALUES ('tmdb-personne:101', 'tmdb-personne', 'PERSONNE', 'Sigourney Weaver', now())
+                """);
+        baseDeTest.exec("INSERT INTO entite_lien (parent, enfant, fonction, observe_le)"
+                + " VALUES ('tmdb-personne:101', 'tmdb-film:348', 'INTERPRETATION', now())");
+        baseDeTest.exec(DISPONIBILITE, UUID.randomUUID(), "FR", 8, "FLATRATE");
+        baseDeTest.exec(VIDEO, UUID.randomUUID(), "YouTube", "AbC_123-xyz", "https://www.youtube.com/watch?v=AbC_123-xyz");
+
         baseDeTest.exec("DELETE FROM entite WHERE identifiant = 'tmdb-film:348'");
 
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM entite_lien"));
+        baseDeTest.exec("DELETE FROM entite WHERE identifiant = 'tmdb-personne:101'");
         for (String table : TABLES) {
             assertEquals(0, baseDeTest.count("SELECT count(*) FROM " + table), table);
         }
@@ -296,6 +319,79 @@ class SchemaEntitesTest {
             IllegalStateException refuse = assertThrows(IllegalStateException.class,
                     () -> baseDeTest.exec("SELECT * FROM " + appel), appel);
             assertTrue(String.valueOf(refuse.getCause()).contains("lot positif"), appel + " : " + refuse.getCause());
+        }
+    }
+
+    /** Un lien relie deux entités distinctes, une fois par fonction ; la fonction est un nom en majuscules, ou vide. */
+    @Test
+    void unLienRelieDeuxEntitesDistinctesUneFoisParFonction() {
+        baseDeTest.exec("INSERT INTO entite (identifiant, source, type, nom, mis_a_jour_le)"
+                + " VALUES ('tmdb-personne:101', 'tmdb-personne', 'PERSONNE', 'Sigourney Weaver', now())");
+        String sql = "INSERT INTO entite_lien (parent, enfant, fonction, observe_le) VALUES (?, ?, ?, now())";
+        baseDeTest.exec(sql, "tmdb-personne:101", "tmdb-film:348", "INTERPRETATION");
+        baseDeTest.exec(sql, "tmdb-personne:101", "tmdb-film:348", "REALISATION");
+        baseDeTest.exec(sql, "tmdb-personne:101", "tmdb-film:348", "");
+
+        assertEquals(ETAT_UNICITE, etatSql(assertThrows(IllegalStateException.class,
+                () -> baseDeTest.exec(sql, "tmdb-personne:101", "tmdb-film:348", "REALISATION"))));
+        assertEquals(ETAT_VERIFICATION, etatSql(assertThrows(IllegalStateException.class,
+                () -> baseDeTest.exec(sql, "tmdb-film:348", "tmdb-film:348", ""))));
+        for (String fonction : List.of("interpretation", "REALISATION;", "1")) {
+            assertEquals(ETAT_VERIFICATION, etatSql(assertThrows(IllegalStateException.class,
+                    () -> baseDeTest.exec(sql, "tmdb-personne:101", "tmdb-film:348", fonction), fonction)), fonction);
+        }
+    }
+
+    /** Une disponibilité est unique par entité, pays, fournisseur et offre ; le pays et l'offre sont contrôlés. */
+    @Test
+    void uneDisponibiliteEstUniqueParEntitePaysFournisseurEtOffre() {
+        baseDeTest.exec(DISPONIBILITE, UUID.randomUUID(), "FR", 8, "FLATRATE");
+        baseDeTest.exec(DISPONIBILITE, UUID.randomUUID(), "FR", 8, "RENT");
+        baseDeTest.exec(DISPONIBILITE, UUID.randomUUID(), "US", 8, "FLATRATE");
+
+        assertEquals(ETAT_UNICITE, etatSql(assertThrows(IllegalStateException.class,
+                () -> baseDeTest.exec(DISPONIBILITE, UUID.randomUUID(), "FR", 8, "FLATRATE"))));
+        assertEquals(ETAT_VERIFICATION, etatSql(assertThrows(IllegalStateException.class,
+                () -> baseDeTest.exec(DISPONIBILITE, UUID.randomUUID(), "fr", 9, "FLATRATE"))));
+        assertEquals(ETAT_VERIFICATION, etatSql(assertThrows(IllegalStateException.class,
+                () -> baseDeTest.exec(DISPONIBILITE, UUID.randomUUID(), "FR", 9, "FREE"))));
+    }
+
+    /** Une bande-annonce n'est qu'un lien YouTube ou Vimeo construit d'une clé simple : aucune autre adresse n'est admise. */
+    @Test
+    void uneBandeAnnonceNEstQuUnLienDeSonHebergeur() {
+        baseDeTest.exec(VIDEO, UUID.randomUUID(), "YouTube", "AbC_123-xyz", "https://www.youtube.com/watch?v=AbC_123-xyz");
+        baseDeTest.exec(VIDEO, UUID.randomUUID(), "Vimeo", "123456789", "https://vimeo.com/123456789");
+
+        assertEquals(ETAT_UNICITE, etatSql(assertThrows(IllegalStateException.class, () -> baseDeTest.exec(VIDEO,
+                UUID.randomUUID(), "YouTube", "AbC_123-xyz", "https://www.youtube.com/watch?v=AbC_123-xyz"))));
+        List<String[]> refus = List.of(new String[] {"Dailymotion", "x8abc", "https://www.dailymotion.com/video/x8abc"},
+                new String[] {"YouTube", "a/b", "https://www.youtube.com/watch?v=a/b"},
+                new String[] {"YouTube", "AbC", "http://www.youtube.com/watch?v=AbC"},
+                new String[] {"YouTube", "AbC", "https://pirate.example.invalid/watch?v=AbC"},
+                new String[] {"YouTube", "AbC", "javascript:alert(1)"},
+                new String[] {"YouTube", "AbC", "https://vimeo.com/AbC"},
+                new String[] {"Vimeo", "AbC", "https://www.youtube.com/watch?v=AbC"},
+                new String[] {"YouTube", "AbC", "https://www.youtube.com/watch?v=AbD"});
+        for (String[] ligne : refus) {
+            assertEquals(ETAT_VERIFICATION, etatSql(assertThrows(IllegalStateException.class,
+                    () -> baseDeTest.exec(VIDEO, UUID.randomUUID(), ligne[0], ligne[1], ligne[2]), ligne[2])), ligne[2]);
+        }
+    }
+
+    /** Le lien d'une offre est une page de TMDB en https : aucune autre adresse n'est admise, même bien formée. */
+    @Test
+    void leLienDUneOffreEstUnePageDeTmdb() {
+        String sql = """
+                INSERT INTO entite_disponibilite (id, entite, pays, fournisseur, offre, plateforme, lien, repere_le, vu_le)
+                VALUES (?, 'tmdb-film:348', 'FR', 8, 'FLATRATE', 'Plateforme', ?, now(), now())
+                """;
+        baseDeTest.exec(sql, UUID.randomUUID(), "https://www.themoviedb.org/movie/348/watch?locale=FR");
+        baseDeTest.exec("DELETE FROM entite_disponibilite");
+        for (String lien : List.of("http://www.themoviedb.org/movie/348", "https://www.themoviedb.org.pirate.example.invalid/x",
+                "https://pirate.example.invalid/movie/348", "javascript:alert(1)")) {
+            assertEquals(ETAT_VERIFICATION, etatSql(assertThrows(IllegalStateException.class,
+                    () -> baseDeTest.exec(sql, UUID.randomUUID(), lien), lien)), lien);
         }
     }
 }

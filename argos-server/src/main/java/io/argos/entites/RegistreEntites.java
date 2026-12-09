@@ -9,9 +9,11 @@ import java.util.Arrays;
 import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.inject.Any;
@@ -22,6 +24,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.catalog.univers.CatalogueUnivers;
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
 
@@ -54,6 +57,12 @@ public class RegistreEntites {
     @Inject
     @Any
     Instance<ResolutionEntites> sources;
+
+    @Inject
+    CatalogueUnivers catalogue;
+
+    @Inject
+    LiensEntites liens;
 
     /** Copie locale de l'entité, vide si elle n'a jamais été résolue sur l'instance. */
     public Optional<Entite> trouver(IdentifiantEntite identifiant) {
@@ -98,11 +107,36 @@ public class RegistreEntites {
     }
 
     /**
-     * Entités que désigne l'identifiant d'un suivi : l'entité elle-même. Les membres d'un univers et les articles d'un
-     * média relèvent de leurs listes éditoriales, que ce registre ne lit pas encore.
+     * Entités que désigne l'identifiant d'un suivi : l'entité elle-même, puis ce qu'elle regroupe. Un univers regroupe les
+     * membres de sa fiche et les œuvres observées de ces membres ; une collection ou une société, ses œuvres observées ; une
+     * personne, les œuvres où elle est créditée pour l'une des fonctions données (ENT-07). Un média, une œuvre, une série ou
+     * un fournisseur ne regroupe rien. Chaque appel relit la fiche : une liste corrigée s'applique à la lecture suivante.
+     *
+     * @param fonctions fonctions retenues pour une personne ; ignorées pour les autres entités
      */
-    public List<IdentifiantEntite> deplier(IdentifiantEntite identifiant) {
-        return List.of(identifiant);
+    public List<IdentifiantEntite> deplier(IdentifiantEntite identifiant, Set<FonctionPersonne> fonctions) {
+        Set<IdentifiantEntite> deplies = new LinkedHashSet<>();
+        deplies.add(identifiant);
+        deplies.addAll(regroupees(identifiant, fonctions));
+        return List.copyOf(deplies);
+    }
+
+    private List<IdentifiantEntite> regroupees(IdentifiantEntite identifiant, Set<FonctionPersonne> fonctions) {
+        return switch (identifiant.source()) {
+            case UNIVERS -> membresEtOeuvres(identifiant);
+            case TMDB_PERSONNE -> liens.enfants(List.of(identifiant), fonctions.stream().map(Enum::name).toList());
+            case TMDB_COLLECTION, TMDB_SOCIETE -> liens.enfants(List.of(identifiant), List.of(""));
+            case TMDB_FILM, TMDB_SERIE, TMDB_FOURNISSEUR, MEDIA -> List.of();
+        };
+    }
+
+    private List<IdentifiantEntite> membresEtOeuvres(IdentifiantEntite univers) {
+        List<IdentifiantEntite> membres = catalogue.trouver(univers.valeur()).stream()
+                .flatMap(fiche -> fiche.membres().stream())
+                .flatMap(membre -> IdentifiantEntite.analyser(membre.entite()).stream()).toList();
+        List<IdentifiantEntite> resultat = new ArrayList<>(membres);
+        resultat.addAll(liens.enfants(membres, List.of("")));
+        return resultat;
     }
 
     /**
