@@ -42,8 +42,8 @@ Migration : prochain numéro libre vérifié sur toutes les branches, réservé 
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| EXP-29 | EXP-29-S1 | D1 ; DC-1 | 1.1, 1.2, 1.4 | requête sortante depuis `ollama` (projet Compose jetable du poste, 2026-12-09 ; NAS R-8 à jouer) | réalisée sur le poste ; NAS à jouer |
-| EXP-29 | EXP-29-S2 | D1 ; DC-1 ; INV-1 | 1.1, 1.2, 1.4 | `docker network inspect` (poste ; NAS R-8 à jouer) | réalisée sur le poste ; NAS à jouer |
+| EXP-29 | EXP-29-S1 | D1 ; DC-1 | 1.1, 1.2, 1.4 | requête sortante depuis `ollama` (projet Compose jetable du poste, 2026-12-09) ; NAS : `recetter-deploiement-nas-et-postes` (1.2) | réalisée sur le poste |
+| EXP-29 | EXP-29-S2 | D1 ; DC-1 ; INV-1 | 1.1, 1.2, 1.4 | `docker network inspect` (poste) ; NAS : `recetter-deploiement-nas-et-postes` (1.2) | réalisée sur le poste |
 | EXP-29 | EXP-29-S3 | D1 | 1.1, 1.2, 1.3 | procédure rejouée sur un projet jetable neuf | réalisée |
 | EXP-29 | EXP-29-S4 | D1 | 1.2 | `up -d --force-recreate ollama` : modèle conservé | réalisée |
 | EXP-29 | EXP-29-S5 | D1 | 5.1, 5.3 | `scripts/verifier-configuration.test.mjs` ; `docker compose config` | réalisée |
@@ -69,7 +69,7 @@ Migration : prochain numéro libre vérifié sur toutes les branches, réservé 
 - **3.1 à 3.3 (unitaire)** : `npm --prefix argos-desktop run check` : 128 tests, 0 échec, `tsc` strict sans erreur.
 - **1.3, 2.5, 3.4, 4.1** : `node scripts/verifier-docs.mjs`, `node scripts/inventaires-docs.mjs`, `node scripts/verifier-configuration.mjs`, `node scripts/verifier-nommage.mjs`, `openspec validate durcir-ia-invitations-et-liens-desktop --strict`, `archgate check` sans erreur ; D-11 validé par l'outil Mermaid.
 - **3.3 (E2E) et 4.2** : intégration continue de la pull request #228, [exécution 48189510576](https://github.com/FTurleque/argos-tech-platform/actions/runs/48189510576) : `Serveur (JDK 17, mvn clean verify)`, `E2E et accessibilité sur l'image construite` (projet `desktop` compris), `Client desktop argos-desktop`, `IHM argos-ui` et `Scripts, documentation et e2e` verts, revue `relecteur-securite` faite.
-- **Non exécutés sur le poste** : `npm --prefix e2e test` (pile complète), `mvn clean verify` complet (JDK local plus récent que le JDK 17 de la CI), recette R-8 sur le NAS (à jouer).
+- **Non exécutés sur le poste** : `npm --prefix e2e test` (pile complète), `mvn clean verify` complet (JDK local plus récent que le JDK 17 de la CI), recette R-8 sur le NAS (portée par le changement `recetter-deploiement-nas-et-postes`, tâche 1.2).
 
 ## Workflow follow-up
 
