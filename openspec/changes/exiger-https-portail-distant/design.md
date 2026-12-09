@@ -140,7 +140,7 @@ Voir proposal.md, « Écarts constatés » (lignes du guide décalées d'une lig
 |---|---|---|---|
 | ACC-16-S1 | unitaire (IHM) | `argos-ui/tests/session.test.mjs` : source cryptographique sans `subtle` ⇒ message d'adresse non sécurisée, aucun appel de découverte ni de transport ; `argos-ui/tests/vues/connexion.spec.ts` : message complet dans l'alerte | existant |
 | ACC-16-S2 | unitaire (IHM) | test « fournisseur injoignable » de `session.test.mjs` complété : le message d'adresse non sécurisée n'apparaît pas | existant |
-| ACC-11-S2 | recette | R-7 jouée depuis un second poste en HTTPS (NAS ou PC), adresses du guide | non réalisée |
+| ACC-11-S2 | recette | R-7 jouée depuis un second poste en HTTPS (NAS ou PC), adresses du guide | portée par `recetter-deploiement-nas-et-postes` (tâche 2.1) |
 
 ## Documentation durable impactée
 
