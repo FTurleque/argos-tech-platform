@@ -14,6 +14,7 @@ import {
   mentionRechercheExterne,
   messageEchecEntite,
   optionsInitiales,
+  SuiviPerdu,
   territoiresProposes,
   vignetteEntite,
 } from '../src/contenu/entites.ts'
@@ -143,6 +144,17 @@ test('ENT-03-S3 : un refus du serveur est dit avec son message, une entité disp
   )
   assert.equal(messageEchecEntite(new Error('réseau'), 'Alien'), 'réseau')
   assert.equal(messageEchecEntite('x', 'Alien'), 'Erreur inattendue.')
+})
+
+test('un suivi supprimé sans pouvoir être rétabli est dit avec les deux causes', () => {
+  const message = messageEchecEntite(
+    new SuiviPerdu({ message: 'Territoire inconnu', status: 400 }, { message: 'Trop', status: 429 }),
+    'Alien',
+  )
+  assert.match(message, /Le suivi de « Alien » a été supprimé/)
+  assert.match(message, /Territoire inconnu/)
+  assert.match(message, /Trop de demandes en peu de temps/)
+  assert.match(message, /Suivez-le de nouveau/)
 })
 
 test('un échec 404 désigne une liste périmée, un autre refus non', () => {

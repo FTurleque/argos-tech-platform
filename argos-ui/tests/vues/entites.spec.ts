@@ -317,6 +317,58 @@ describe('DecouvrirView, panneau d’options', () => {
     expect(wrapper.get(boutonSuiviEntite('tmdb-film:348')).attributes('data-etat')).toBe('SUIVI')
   })
 
+  test('ENT-03 : un suivi créé ailleurs depuis la recherche est remplacé, non ignoré, quand on enregistre ses options', async () => {
+    const suivie = { ...ALIEN, etatSuivi: 'SUIVI' }
+    const { wrapper, appels } = await chercherEntites(
+      table([ALIEN], {
+        [`GET ${cheminDetail('tmdb-film:348')}`]: detail(suivie, { optionsChoisies: { evenements: ['SORTIES'], territoire: 'BE' } }),
+        [`DELETE ${cheminSuiviEntite('tmdb-film:348')}`]: { statut: 204 },
+        [`POST ${cheminSuiviEntite('tmdb-film:348')}`]: { statut: 201, ...detail(suivie) },
+      }),
+    )
+    await cliquer(wrapper, boutonOptions('tmdb-film:348'))
+    await wrapper.get('.panneau-options input[value="ACTUALITES"]').setValue(true)
+    await soumettre(wrapper, '.panneau-options')
+
+    const ordre = appels.filter((appel) => appel.chemin === cheminSuiviEntite('tmdb-film:348')).map((appel) => appel.methode)
+    expect(ordre).toEqual(['DELETE', 'POST'])
+    expect(appelsVers(appels, 'POST', cheminSuiviEntite('tmdb-film:348'))[0].corps).toEqual({
+      evenements: ['ACTUALITES', 'SORTIES'],
+      territoire: 'BE',
+    })
+  })
+
+  test('ENT-03 : si l’ancien suivi ne peut pas non plus être rétabli, la personne apprend qu’il est supprimé', async () => {
+    const suivie = { ...ALIEN, etatSuivi: 'SUIVI' }
+    const { wrapper } = await chercherEntites(
+      table([suivie], {
+        [`GET ${cheminDetail('tmdb-film:348')}`]: detail(suivie, { optionsChoisies: { evenements: ['SORTIES'], territoire: 'BE' } }),
+        [`DELETE ${cheminSuiviEntite('tmdb-film:348')}`]: { statut: 204 },
+        [`POST ${cheminSuiviEntite('tmdb-film:348')}`]: erreurApi(429, 'Trop de demandes'),
+      }),
+    )
+    await cliquer(wrapper, boutonOptions('tmdb-film:348'))
+    await wrapper.get('.panneau-options input[value="ACTUALITES"]').setValue(true)
+    await soumettre(wrapper, '.panneau-options')
+
+    const alertes = wrapper.findAll(ALERTE).map((alerte) => alerte.text())
+    expect(alertes.some((alerte) => alerte.includes('a été supprimé') && alerte.includes('Alien'))).toBe(true)
+    expect(alertes.some((alerte) => alerte.includes('Trop de demandes'))).toBe(true)
+  })
+
+  test('un refus de l’enregistrement des options est dit dans le panneau, à côté du bouton', async () => {
+    const { wrapper } = await chercherEntites(
+      table([ALIEN], {
+        [`GET ${cheminDetail('tmdb-film:348')}`]: detail(ALIEN),
+        [`POST ${cheminSuiviEntite('tmdb-film:348')}`]: erreurApi(400, 'Territoire inconnu : ZZ'),
+      }),
+    )
+    await cliquer(wrapper, boutonOptions('tmdb-film:348'))
+    await soumettre(wrapper, '.panneau-options')
+
+    expect(texte(wrapper, '.panneau-options [data-champ="erreur-options"]')).toBe('Territoire inconnu : ZZ')
+  })
+
   test('« Fermer » replie le panneau et rend le focus au bouton « Options »', async () => {
     const { wrapper } = await chercherEntites(table([ALIEN], { [`GET ${cheminDetail('tmdb-film:348')}`]: detail(ALIEN) }))
     await cliquer(wrapper, boutonOptions('tmdb-film:348'))

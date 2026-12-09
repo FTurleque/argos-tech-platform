@@ -149,8 +149,23 @@ function lireEchec(echec: unknown): EchecLu | null {
   return { message, status: typeof status === 'number' ? status : undefined }
 }
 
+/** Remplacement d'options qui a supprimé l'ancien suivi sans pouvoir le rétablir : le suivi n'existe plus. */
+export class SuiviPerdu extends Error {
+  readonly refus: unknown
+  readonly retablissement: unknown
+
+  constructor(refus: unknown, retablissement: unknown) {
+    super('Suivi supprimé et non rétabli.')
+    this.refus = refus
+    this.retablissement = retablissement
+  }
+}
+
 /** Phrase qui dit pourquoi un suivi, une fin de suivi ou une lecture d'options a échoué. */
 export function messageEchecEntite(echec: unknown, nom: string): string {
+  if (echec instanceof SuiviPerdu) {
+    return `Le suivi de « ${nom} » a été supprimé : l’enregistrement des options a échoué (${messageEchecEntite(echec.refus, nom)}), puis son rétablissement aussi (${messageEchecEntite(echec.retablissement, nom)}). Suivez-le de nouveau.`
+  }
   const lecture = lireEchec(echec)
   if (lecture === null) return 'Erreur inattendue.'
   if (lecture.status === STATUT_INTROUVABLE) return `« ${nom} » n’est plus disponible.`

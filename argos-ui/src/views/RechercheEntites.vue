@@ -30,6 +30,7 @@ import {
   mentionRechercheExterne,
   messageEchecEntite,
   TYPES_ENTITE,
+  SuiviPerdu,
   vignetteEntite,
 } from '../contenu/entites'
 import PaginationListe from '../contenu/PaginationListe.vue'
@@ -68,6 +69,8 @@ interface ChangementSuivi {
 const changements = new Map<string, ChangementSuivi>()
 let lectureCourante: AbortController | null = null
 let lectureOptions: AbortController | null = null
+/** Vrai quand le dernier échec de suivi vient d'une liste périmée : le message garde sa place et le focus. */
+let echecDePeremption = false
 
 const entites = computed(() => (lue.value?.items ?? []).map(vignetteEntite))
 const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size ?? TAILLE_PAGE_ENTITES))
@@ -167,7 +170,8 @@ function enregistrerSuivi(identifiant: string, changement: ChangementSuivi): voi
 /** Message d'un échec de suivi ; une entité disparue relit la recherche et le message prend le focus. */
 async function traiterEchec(echec: unknown, nom: string): Promise<void> {
   echecSuivi.value = messageEchecEntite(echec, nom)
-  if (echecEntiteDePeremption(echec) && (await charger(pageDemandee.value))) {
+  echecDePeremption = echecEntiteDePeremption(echec)
+  if (echecDePeremption && (await charger(pageDemandee.value))) {
     await nextTick()
     alerteSuivi.value?.focus({ preventScroll: true })
   }
@@ -243,13 +247,17 @@ function demandeDepuis(choisies: OptionsChoisies | undefined): DemandeSuivi {
   return choisies === undefined ? {} : { evenements: choisies.evenements, territoire: choisies.territoire, fonctions: choisies.fonctions }
 }
 
-/** Remplace le suivi par un suivi aux nouvelles options ; si celui-ci est refusé, l'ancien est rétabli puis le refus remonte. */
+/** Remplace le suivi par un suivi aux nouvelles options ; si celui-ci est refusé, l'ancien est rétabli puis le refus remonte, et si le rétablissement échoue aussi le suivi perdu est dit. */
 async function remplacerSuivi(identifiant: string, demande: DemandeSuivi, precedentes: OptionsChoisies | undefined): Promise<void> {
   await nePlusSuivreEntite(identifiant)
   try {
     await suivreEntite(identifiant, demande)
   } catch (refus) {
-    await suivreEntite(identifiant, demandeDepuis(precedentes))
+    try {
+      await suivreEntite(identifiant, demandeDepuis(precedentes))
+    } catch (retablissement) {
+      throw new SuiviPerdu(refus, retablissement)
+    }
     throw refus
   }
 }
@@ -259,15 +267,22 @@ async function enregistrerOptions(entite: VignetteEntite, selection: Required<Op
   const detail = detailOuvert.value
   if (detail === null) return
   const demande = demandeSuivi(selection, detail.options)
-  const suivi = entite.etat.code === 'SUIVI'
+  const suivi = detail.etatSuivi === 'SUIVI'
   const abouti = await enOccupant(entite, async () => {
     if (suivi) await remplacerSuivi(entite.identifiant, demande, detail.optionsChoisies)
     else await suivreEntite(entite.identifiant, demande)
     enregistrerSuivi(entite.identifiant, { etatSuivi: 'SUIVI' })
     return suivi ? `Options de « ${entite.libelle} » enregistrées.` : `Vous suivez « ${entite.libelle} ».`
   })
-  if (abouti) await fermerOptions(entite.identifiant)
-  else if (suivi) await charger(pageDemandee.value)
+  if (abouti) {
+    await fermerOptions(entite.identifiant)
+    return
+  }
+  if (!echecDePeremption && echecSuivi.value !== '') {
+    optionsErreur.value = echecSuivi.value
+    echecSuivi.value = ''
+  }
+  if (suivi) await charger(pageDemandee.value)
 }
 
 onUnmounted(() => {

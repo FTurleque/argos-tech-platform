@@ -105,6 +105,10 @@ test('origine lisible : type en majuscules, qualificatifs et tous les écosystè
   assert.equal(libelleFiltre({ type: 'SEVERITY', value: 'HIGH' }), 'gravité minimale : élevée')
 })
 
+test('ABO-11 : un filtre entité est nommé « entité » dans la liste des abonnements', () => {
+  assert.equal(libelleFiltre({ type: 'ENTITE', value: 'tmdb-film:348' }), 'entité : tmdb-film:348')
+})
+
 test('AFF-02 : seule une gravité faite uniquement de vecteurs CVSS est dite non graduée', () => {
   const vecteurs = 'CVSS_V3:CVSS:3.1/AV:N CVSS_V4:CVSS:4.0/AV:N'
   assert.equal(libelleGravite(vecteurs), 'non graduée (vecteur CVSS seul)')

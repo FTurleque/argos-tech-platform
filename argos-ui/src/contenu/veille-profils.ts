@@ -46,6 +46,7 @@ const TYPES_FILTRE: Readonly<Record<string, string>> = {
   SOURCE: 'source',
   PROJECT: 'projet',
   SUJET: 'sujet',
+  ENTITE: 'entité',
   SEVERITY: 'gravité minimale',
 }
 
