@@ -166,10 +166,10 @@ Non applicable — aucune cible de performance concernée.
 ### D4 — Message de refus affiché par le processus principal
 
 - **Statut** : [PROPOSITION] — met en œuvre la décision du porteur du projet du 2026-12-05 (Q-1, [DÉCISION — décision du porteur du projet, 2026-12-05]).
-- **Choix** : la fonction qui applique le filtre de D3 affiche, à chaque refus, une boîte de message Electron non modale rattachée à la fenêtre principale (`dialog.showMessageBox`), de texte « Lien non ouvert : seules les adresses https sont autorisées. » (exemple du porteur), complété pour la page d'autorisation par une mention de l'adresse de l'émetteur non autorisée ; le journal reçoit le schéma et l'hôte. Une adresse ouverte n'affiche rien.
+- **Choix** : la fonction qui applique le filtre de D3 affiche, à chaque refus, une boîte de message Electron sans fenêtre parente (`dialog.showMessageBox`), donc non modale, de texte « Lien non ouvert : seules les adresses https sont autorisées. » (exemple du porteur) et d'une précision sur le bouclage, complété pour la page d'autorisation par l'origine de l'émetteur non autorisé ; une seule boîte est ouverte à la fois ; le journal reçoit le schéma et l'hôte (tronqué à 253 caractères). Une adresse ouverte n'affiche rien.
 - **Justification** : le message ne dépend pas de l'IHM chargée (la page d'autorisation est refusée avant toute session) et n'ajoute aucun canal IPC.
 - **Alternatives écartées** : message affiché par l'IHM par un canal IPC — contrat IPC à étendre, et inopérant pour un refus avant connexion ; notification système — détournerait NOT-01 à NOT-05.
-- **Compromis** : une page qui demande de nombreux liens refusés produit autant de messages ; un regroupement est hors de cette décision.
+- **Compromis** : tant qu'une boîte est ouverte, un refus de plus s'écrit au journal sans afficher d'autre boîte ; l'utilisateur ne voit pas chaque lien refusé d'une rafale.
 - **ADR** : non : précision d'ADR-0022.
 
 ## Risques

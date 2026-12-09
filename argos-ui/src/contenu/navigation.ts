@@ -1,7 +1,10 @@
 // Entrées de la navigation principale (AFF-10, PRF-20) : liste construite selon le client (portail web ou desktop),
 // le rôle de la personne et les thèmes d'« Actualités » qu'elle voit, puis repère de la page courante. Module pur,
-// sans import : testé directement par `node --test`. Aucune règle de droits ici : « Intégrité » n'est montrée qu'à
-// l'administrateur plateforme que le serveur a désigné, et le serveur refuse l'accès à toute autre personne.
+// sans import à l'exécution (un seul import de type) : testé directement par `node --test`. Aucune règle de droits
+// ici : « Intégrité » n'est montrée qu'à l'administrateur plateforme que le serveur a désigné, et le serveur refuse
+// l'accès à toute autre personne.
+
+import type { ThemeActualitesLu } from '../api/actualites'
 
 /** Lien vers une page. */
 export interface LienNavigation {
@@ -26,18 +29,12 @@ export interface GroupeNavigation {
 /** Entrée de premier niveau : un lien, ou un groupe qui ouvre une liste de liens. */
 export type EntreeNavigation = (LienNavigation & { readonly liens?: undefined }) | (GroupeNavigation & { readonly adresse?: undefined })
 
-/** Thème d'« Actualités » et nombre de ses éléments dans la fenêtre de veille (PRF-20). */
-export interface ThemeActualites {
-  readonly theme: string
-  readonly total: number
-}
-
 /** Ce dont dépend la liste : le client, le rôle, le compteur d'alertes et les thèmes lus sur le serveur. */
 export interface ContexteNavigation {
   readonly desktop: boolean
   readonly adminPlateforme: boolean
   readonly alertesOuvertes: number
-  readonly themesActualites: readonly ThemeActualites[]
+  readonly themesActualites: readonly ThemeActualitesLu[]
 }
 
 /** Position de la page affichée : chemin et requête de la route. */
@@ -57,7 +54,7 @@ function groupe(id: string, libelle: string, liens: readonly LienNavigation[], i
   return { id, libelle, icone, liens }
 }
 
-function liensActualites(themes: readonly ThemeActualites[]): LienNavigation[] {
+function liensActualites(themes: readonly ThemeActualitesLu[]): LienNavigation[] {
   const parThemes = themes
     .filter((entree) => entree.total > 0)
     .map((entree) => lien(entree.theme, `${PAGE_ACTUALITES}?theme=${encodeURIComponent(entree.theme)}`, entree.total))
