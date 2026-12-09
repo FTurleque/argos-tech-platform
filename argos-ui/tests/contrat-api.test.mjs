@@ -22,6 +22,10 @@ import {
 /** Familles de chemins réservées à l'API, chacune consignée dans la fiche de sa capacité. */
 const API_SEULE = {
   prefixes: [
+    // Provisoire (suivre-des-entites-cinema, tâches 1.11 à 5.1, question Q-18 du lot 2, à confirmer par le porteur) : le
+    // serveur sert les entités avant que « Découvrir » les appelle ; ce préfixe sort de la liste avec la tâche 5.1, le
+    // test échouant alors tant qu'il y reste.
+    '/api/v1/entites',
     '/api/v1/invitations',
     '/api/v1/me/watch',
     '/api/v1/ops/sources',

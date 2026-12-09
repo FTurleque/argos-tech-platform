@@ -28,8 +28,9 @@ import io.restassured.http.ContentType;
 /**
  * Page « Actualités » (PRF-20) et répartition avec « Ma veille » (PRF-21) : {@code GET /api/v1/me/actualites} et
  * {@code GET /api/v1/me/actualites/themes}, lus sous la RLS avec le compte de l'appelant, au format commun des listes
- * (ADR-0040). Aucune source n'a encore de thème (WEB-08) : tout est « sans thème », le sous-menu ne propose aucun thème
- * et un thème demandé donne une page vide.
+ * (ADR-0040). Aucune source web n'a encore de thème (WEB-08) : le sous-menu ne propose aucun thème de source et un thème
+ * demandé donne une page vide. Le thème « Cinéma et séries » restitue les éléments des entités suivies par l'appelant en
+ * trois sections (PRF-16) ; ils ne paraissent pas dans « Ma veille » (PRF-21).
  */
 @QuarkusTest
 class ActualitesParThemeTest {
@@ -53,6 +54,8 @@ class ActualitesParThemeTest {
     @BeforeEach
     void preparer() {
         baseDeTest.reset();
+        // Les préférences sont conservées d'un test à l'autre : un profil activé plus tôt changerait les thèmes proposés.
+        baseDeTest.exec("DELETE FROM workspace_preference_utilisateur");
         lina = Api.compte("lina");
         source = jeu.sourcePersonnelle(lina);
     }
@@ -216,5 +219,142 @@ class ActualitesParThemeTest {
         assertEquals(List.of("Article sur la faille de la bibliothèque"), titresActualites);
         Api.enTantQue("lina").when().get(VEILLE).then().statusCode(200)
                 .body("items.type", not(org.hamcrest.Matchers.hasItem("ARTICLE")));
+    }
+
+    // --- Thème « Cinéma et séries » : éléments des entités suivies, en trois sections (PRF-16, PRF-21) ---
+
+    private static final String THEME_CINEMA = "Cinéma et séries";
+    private static final String FILM = "tmdb-film:348";
+
+    private void suivreLeFilm(String utilisateur) {
+        Api.enTantQue(utilisateur).contentType(ContentType.JSON).when().post("/api/v1/entites/" + FILM + "/suivi").then()
+                .statusCode(201);
+    }
+
+    private void sortieDuFilm() {
+        baseDeTest.exec("""
+                INSERT INTO entite_evenement (id, entite, pays, type_sortie, date_sortie, statut, observe_le)
+                VALUES (?, ?, 'FR', 'SALLE', '2026-03-12', 'ANNONCE', now())
+                """, UUID.randomUUID(), FILM);
+    }
+
+    private UUID articleDuFilm() {
+        UUID article = UUID.randomUUID();
+        baseDeTest.exec("""
+                INSERT INTO media_article (id, media, cle, titre, extrait, lien, rapporte_par, collecte_le)
+                VALUES (?, 'mad-movies', 'cle-1', 'Alien : le retour', 'Un extrait cité', 'https://exemple.test/alien',
+                        'Mad Movies', now())
+                """, article);
+        baseDeTest.exec("""
+                INSERT INTO entite_article (element_id, entite, indices, rattache_le)
+                VALUES (?, ?, '{Alien,Mad Movies}', now())
+                """, article, FILM);
+        return article;
+    }
+
+    /** PRF-16-S1 : le premier suivi d'un film active le profil culture ; le thème « Cinéma et séries » est proposé. */
+    @Test
+    void prf16S1LeThemeCinemaEstProposeAuPremierSuivi() {
+        Api.enTantQue("lina").when().get(THEMES).then().statusCode(200).body("$", empty());
+
+        suivreLeFilm("lina");
+
+        Api.enTantQue("lina").when().get(THEMES).then().statusCode(200)
+                .body("theme", contains(THEME_CINEMA)).body("total", contains(0));
+    }
+
+    /** PRF-16-S2 : profil culture sans entité suivie, les trois sections sont vides ; le thème reste proposé. */
+    @Test
+    void prf16S2AucuneEntiteSuivie() {
+        Api.enTantQue("lina").contentType(ContentType.JSON).body(Map.of("profilsActifs", List.of("culture"))).when()
+                .put("/api/v1/preferences/profils").then().statusCode(200);
+
+        Api.enTantQue("lina").when().get(THEMES).then().statusCode(200).body("theme", contains(THEME_CINEMA));
+        Api.enTantQue("lina").queryParam("theme", THEME_CINEMA).when().get(ACTUALITES).then().statusCode(200)
+                .body("items", empty()).body("total", equalTo(0));
+    }
+
+    /**
+     * PRF-16-S3, S4 : un article, une sortie et leurs motifs ; les articles d'abord, puis les sorties. Chaque élément porte sa
+     * source et ses motifs ; la sortie porte l'attribution TMDB, l'article le média qui le rapporte.
+     */
+    @Test
+    void prf16S3S4ContenuDesSections() {
+        suivreLeFilm("lina");
+        sortieDuFilm();
+        UUID article = articleDuFilm();
+
+        Api.enTantQue("lina").queryParam("theme", THEME_CINEMA).when().get(ACTUALITES).then().statusCode(200)
+                .body("total", equalTo(2))
+                .body("items.section", contains("ACTUALITES", "SORTIES"))
+                .body("items[0].id", equalTo(article.toString()))
+                .body("items[0].type", equalTo("ARTICLE"))
+                .body("items[0].titre", equalTo("Alien : le retour"))
+                .body("items[0].lien", equalTo("https://exemple.test/alien"))
+                .body("items[0].rapportePar", equalTo("Mad Movies"))
+                .body("items[0].contenu.texte", equalTo("Un extrait cité"))
+                .body("items[0].contenu.fiable", equalTo(false))
+                .body("items[0].motifs[0].type", equalTo("ENTITE"))
+                .body("items[0].motifs[0].id", equalTo(FILM))
+                .body("items[0].sources[0].libelle", equalTo("Mad Movies"))
+                .body("items[0].containsKey('attribution')", equalTo(false))
+                .body("items[1].type", equalTo("SORTIE"))
+                .body("items[1].titre", equalTo("Alien"))
+                .body("items[1].publieLe", equalTo("2026-03-12T00:00:00Z"))
+                .body("items[1].attribution", equalTo("TMDB"))
+                .body("items[1].motifs[0].id", equalTo(FILM))
+                .body("items[1].sources[0].libelle", equalTo("TMDB"));
+        Api.enTantQue("lina").when().get(THEMES).then().statusCode(200)
+                .body("theme", contains(THEME_CINEMA)).body("total", contains(2));
+    }
+
+    /** Le thème suit la pagination commune : une page de la taille demandée, le total de tous les éléments. */
+    @Test
+    void leThemeCinemaEstPagine() {
+        suivreLeFilm("lina");
+        sortieDuFilm();
+        articleDuFilm();
+
+        Api.enTantQue("lina").queryParam("theme", THEME_CINEMA).queryParam("size", 1).queryParam("page", 1).when()
+                .get(ACTUALITES).then().statusCode(200).body("items", hasSize(1)).body("items[0].section", equalTo("SORTIES"))
+                .body("page", equalTo(1)).body("size", equalTo(1)).body("total", equalTo(2));
+    }
+
+    /** PRF-21 : aucun de ces éléments ne paraît dans « Ma veille » ni dans la liste de toutes les actualités. */
+    @Test
+    void prf21AucunElementDansMaVeilleNiDansToutesLesActualites() {
+        suivreLeFilm("lina");
+        sortieDuFilm();
+        articleDuFilm();
+
+        Api.enTantQue("lina").when().get(VEILLE).then().statusCode(200).body("total", equalTo(0));
+        Api.enTantQue("lina").when().get(ACTUALITES).then().statusCode(200).body("total", equalTo(0));
+    }
+
+    /** Les éléments d'un compte ne sont restitués qu'à lui : un autre compte n'en voit aucun. */
+    @Test
+    void lesElementsSontCeuxDeLAppelantSeul() {
+        suivreLeFilm("lina");
+        sortieDuFilm();
+        articleDuFilm();
+        Api.assurerCompte("ines");
+
+        Api.enTantQue("ines").queryParam("theme", THEME_CINEMA).when().get(ACTUALITES).then().statusCode(200)
+                .body("items", empty()).body("total", equalTo(0));
+        Api.enTantQue("ines").when().get(THEMES).then().statusCode(200).body("$", empty());
+    }
+
+    /** Un rattachement signalé hors sujet n'est pas restitué (décision provisoire Q-6). */
+    @Test
+    void unRattachementSignaleNEstPasRestitue() {
+        suivreLeFilm("lina");
+        UUID article = articleDuFilm();
+        baseDeTest.exec("""
+                INSERT INTO entite_signalement (id, element_id, entite, media, titre, motif, signale_le)
+                VALUES (?, ?, ?, 'mad-movies', 'Alien : le retour', 'HORS_SUJET', now())
+                """, UUID.randomUUID(), article, FILM);
+
+        Api.enTantQue("lina").queryParam("theme", THEME_CINEMA).when().get(ACTUALITES).then().statusCode(200)
+                .body("total", equalTo(0));
     }
 }

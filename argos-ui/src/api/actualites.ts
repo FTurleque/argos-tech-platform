@@ -2,7 +2,10 @@
 // commun `appelerApi`. Aucune règle métier ici (arc42 §5.1) : la visibilité, le dédoublonnage, le thème et le tri sont
 // ceux du serveur. Titre, extrait et lien viennent des sources : données externes, rendues comme texte.
 import { appelerApi } from './client'
-import type { FaitsElementVeille } from './veille'
+import type { FaitsElementVeille, MotifVeille } from './veille'
+
+/** Thème qui restitue les éléments des entités suivies, en trois sections (PRF-16). */
+export const THEME_CINEMA = 'Cinéma et séries'
 
 /** Taille de page de la page « Actualités », dans les bornes du serveur (ADR-0040). */
 export const TAILLE_PAGE_ACTUALITES = 20
@@ -16,7 +19,8 @@ export interface ContenuExterne {
 
 /** Source qui a cité une actualité (schéma `Citation`). */
 export interface CitationActualite {
-  sourceId: string
+  /** Absent d'un média ou de TMDB, qui ne sont pas des sources de l'appelant. */
+  sourceId: string | null
   libelle: string | null
   portee: string | null
   lien: string | null
@@ -34,6 +38,14 @@ export interface ActualiteWeb {
   sources: CitationActualite[]
   /** Faits de la source (PRF-11) : l'extrait seulement ; absents d'un serveur antérieur. */
   faits?: FaitsElementVeille | null
+  /** Section du thème « Cinéma et séries » : `ACTUALITES`, `SORTIES` ou `DISPONIBILITES` ; absente sinon. */
+  section?: string | null
+  /** Entités suivies qui retiennent l'élément ; absents d'une actualité de source web. */
+  motifs?: MotifVeille[] | null
+  /** Source de l'information datée à attribuer : `TMDB` (ENT-10) ; `JustWatch` pour une disponibilité. */
+  attribution?: string | null
+  /** Média qui rapporte l'information d'un article. */
+  rapportePar?: string | null
 }
 
 /** Page des actualités de l'appelant (schéma `PageActualiteVue`), au format des listes paginées (ADR-0040). */

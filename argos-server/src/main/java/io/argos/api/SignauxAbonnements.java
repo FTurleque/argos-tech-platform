@@ -113,6 +113,23 @@ public class SignauxAbonnements {
         return collecte.correspondances();
     }
 
+    /**
+     * Éléments des seules entités que désignent les filtres {@code ENTITE} des abonnements donnés, chacun une fois avec ses
+     * motifs : ni signaux ni critères d'un autre type ne sont lus (page « Actualités », PRF-16).
+     */
+    public List<ElementRetenu> entitesPour(List<SubscriptionService.Subscription> abonnements) {
+        Collecte collecte = new Collecte();
+        for (SubscriptionService.Subscription abonnement : abonnements) {
+            for (SubscriptionRequest.Filter filtre : abonnement.filters()) {
+                if ("ENTITE".equals(filtre.type())) {
+                    depliageEntites.deplier(filtre)
+                            .forEach(retenu -> collecte.retenirEntite(retenu.element(), abonnement.id(), retenu.motif()));
+                }
+            }
+        }
+        return collecte.correspondances().entites();
+    }
+
     /** Signaux retenus par les filtres d'un abonnement. */
     private void retenirPour(SubscriptionService.Subscription abonnement, Caller caller, SignalQueries.Resume resume,
             Collecte collecte) {
