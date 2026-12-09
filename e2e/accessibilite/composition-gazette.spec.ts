@@ -11,8 +11,10 @@ import { parcourirAuClavier } from '../support/audit-accessibilite'
 import { expect, test } from '../support/fixtures'
 import { MISE_EN_PAGE } from '../support/mesures'
 
+/** Largeur d'un téléphone étroit, celle de la règle de redistribution (RGAA 10.11). */
+const LARGEUR_ETROITE = 320
 /** Largeurs de la recette : téléphone étroit, tablette, portable, grand écran. */
-const LARGEURS = [320, 768, 1280, 1920] as const
+const LARGEURS = [LARGEUR_ETROITE, 768, 1280, 1920] as const
 /** Hauteur de la fenêtre : 256 px à 320 px de large, dimensions de la règle de redistribution (RGAA 10.11). */
 const HAUTEUR = 1000
 const HAUTEUR_ETROITE = 256
@@ -38,7 +40,7 @@ interface Boite {
 }
 
 async function ouvrirGazette(page: Page, largeur: number, variante = '&jeu=double'): Promise<void> {
-  await page.setViewportSize({ width: largeur, height: largeur === 320 ? HAUTEUR_ETROITE : HAUTEUR })
+  await page.setViewportSize({ width: largeur, height: largeur === LARGEUR_ETROITE ? HAUTEUR_ETROITE : HAUTEUR })
   await page.goto(`/banc/index.html?mise-en-page=gazette${variante}`)
   await expect(page.locator(GAZETTE)).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
@@ -134,7 +136,7 @@ for (const largeur of LARGEURS) {
       await expect(sommaire).toBeVisible()
       expect(await sommaire.locator('[data-rubrique]').count()).toBeGreaterThan(0)
 
-      const une = page.locator(`${COLONNES}`).first()
+      const une = page.locator(COLONNES).first()
       const lettrine = await une.locator('.resume').evaluate((resume) => {
         const style = getComputedStyle(resume, '::first-letter')
         return { flottante: style.float, bordure: style.borderTopStyle }
@@ -164,7 +166,7 @@ for (const largeur of LARGEURS) {
     }
 
     if (largeur === 768) {
-      test('AFF-07 : à 768 px, les colonnes restent au plus trois et de largeurs inégales', async ({ page }) => {
+      test('AFF-07 : à 768 px, deux colonnes de largeurs inégales', async ({ page }) => {
         await ouvrirGazette(page, largeur)
         const { colonnesParLigne } = await verifierColonnesInegales(page)
         expect(colonnesParLigne, 'colonnes d’une ligne').toBe(2)
@@ -172,7 +174,7 @@ for (const largeur of LARGEURS) {
       })
     }
 
-    if (largeur === 320) {
+    if (largeur === LARGEUR_ETROITE) {
       test('AFF-07-S2 : à 320 px, les éléments s’empilent sur une seule colonne', async ({ page }) => {
         await ouvrirGazette(page, largeur)
         const boites = await boitesDesColonnes(page)
