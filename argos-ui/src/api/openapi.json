@@ -33,6 +33,43 @@
         },
         "type" : "object"
       },
+      "ActualiteAffichee" : {
+        "properties" : {
+          "contenu" : {
+            "$ref" : "#/components/schemas/ContenuExterne"
+          },
+          "faits" : {
+            "$ref" : "#/components/schemas/FaitsElementVeille",
+            "description" : "Faits de la source : extrait en texte brut, absent quand la source ne donne que le titre ; jamais de paquet ni d'action pour une actualité.",
+            "type" : "object"
+          },
+          "id" : {
+            "$ref" : "#/components/schemas/UUID"
+          },
+          "lien" : {
+            "type" : "string"
+          },
+          "publieLe" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "recuLe" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "sources" : {
+            "items" : {
+              "$ref" : "#/components/schemas/Citation"
+            },
+            "type" : "array"
+          },
+          "titre" : {
+            "type" : "string"
+          },
+          "type" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "AffectedPackage" : {
         "properties" : {
           "declaredPurl" : {
@@ -1885,11 +1922,11 @@
         },
         "type" : "object"
       },
-      "PageActualite" : {
+      "PageActualiteVue" : {
         "properties" : {
           "items" : {
             "items" : {
-              "$ref" : "#/components/schemas/Actualite"
+              "$ref" : "#/components/schemas/ActualiteAffichee"
             },
             "type" : "array"
           },
@@ -4406,7 +4443,7 @@
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "$ref" : "#/components/schemas/PageActualite"
+                  "$ref" : "#/components/schemas/PageActualiteVue"
                 }
               }
             },
