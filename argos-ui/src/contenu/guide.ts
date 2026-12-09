@@ -56,8 +56,10 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
         'dans « Actualités », jamais dans les deux : un avis de sécurité, une nouvelle version ou une fin de support ' +
         'restent dans « Ma veille », l’article qui en parle est dans « Actualités ».',
       'Le menu « Actualités » propose « Toutes les actualités », puis chaque thème qui compte au moins une actualité, ' +
-        'avec son nombre, et « Gérer mes sujets ». Chaque page est lue du plus récent au plus ancien ; le lien ' +
-        '« Lire l’article » ouvre l’article dans une nouvelle fenêtre.',
+        'avec son nombre, et « Gérer mes sujets ». Chaque page est lue du plus récent au plus ancien ; chaque ' +
+        'actualité porte l’intertitre de sa nature (« Article », « Page modifiée ») et une rubrique « À savoir » : l’extrait de ' +
+        'la source, ou la mention que la source ne donne que le titre. Le lien « Lire l’article » ouvre l’article dans une ' +
+        'nouvelle fenêtre.',
     ],
   },
   {

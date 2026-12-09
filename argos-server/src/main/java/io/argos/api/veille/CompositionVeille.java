@@ -14,11 +14,8 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
-import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 import io.argos.api.SignauxAbonnements;
 import io.argos.api.veille.VeilleProfilsResource.ElementVue;
@@ -74,21 +71,8 @@ class CompositionVeille {
     @Inject
     SignauxAbonnements signauxAbonnements;
 
-    @ConfigProperty(name = "argos.veille.faits.extrait-max", defaultValue = "400")
-    int extraitMax;
-
-    @ConfigProperty(name = "argos.veille.faits.paquets-max", defaultValue = "5")
-    int paquetsMax;
-
-    @ConfigProperty(name = "argos.veille.faits.versions-max", defaultValue = "10")
-    int versionsMax;
-
-    private BornesFaits bornes;
-
-    @PostConstruct
-    void initialiser() {
-        bornes = new BornesFaits(extraitMax, paquetsMax, versionsMax);
-    }
+    @Inject
+    BornesFaits bornes;
 
     /** Avis des abonnements {@code PERSONAL} : signaux lus et candidats à l'union. */
     private record Abonnes(Map<UUID, SignalQueries.SignalView> signaux,
