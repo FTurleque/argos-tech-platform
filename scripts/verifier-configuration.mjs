@@ -295,10 +295,12 @@ export function ecartsIsolementModeleIa(compose) {
   if (!reseauInterne(compose, RESEAU_MODELE_IA)) {
     ecarts.push(`réseau ${RESEAU_MODELE_IA} de compose.yaml : « internal: true » absent (EXP-29)`);
   }
-  ecarts.push(...ecartsReseauUnique(compose, 'ollama', RESEAU_MODELE_IA));
-  ecarts.push(...ecartsReseauUnique(compose, SERVICE_TELECHARGEMENT_MODELE, RESEAU_TELECHARGEMENT_MODELE));
-  ecarts.push(...ecartsReseauTelechargement(compose));
-  return ecarts;
+  return [
+    ...ecarts,
+    ...ecartsReseauUnique(compose, 'ollama', RESEAU_MODELE_IA),
+    ...ecartsReseauUnique(compose, SERVICE_TELECHARGEMENT_MODELE, RESEAU_TELECHARGEMENT_MODELE),
+    ...ecartsReseauTelechargement(compose),
+  ];
 }
 
 /** Écarts de durcissement, triés : fragment incomplet, service sans fusion, clé qui contredit le fragment. */
