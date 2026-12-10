@@ -3,11 +3,13 @@ package io.argos.catalog.media;
 import java.net.URI;
 import java.net.URISyntaxException;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
+import java.util.stream.Collectors;
 
 import io.argos.commun.Conversions;
 
@@ -36,6 +38,10 @@ public final class ValidateurMedias {
 
     private static final String CHAMP_REGLE = "regleSelection";
 
+    /** Valeurs admises du champ {@code famille}, telles qu'une fiche les écrit. */
+    private static final String FAMILLES = Arrays.stream(FamilleMedia.values())
+            .map(FamilleMedia::valeur).collect(Collectors.joining(", "));
+
     private ValidateurMedias() {
     }
 
@@ -59,7 +65,7 @@ public final class ValidateurMedias {
         return erreurs;
     }
 
-    /** Format, identifiant, libellé, flux et conditions d'utilisation. */
+    /** Format, identifiant, libellé, famille, flux et conditions d'utilisation. */
     private static void erreursEntete(List<String> erreurs, FicheMedia fiche) {
         if (fiche.formatFiche() != FicheMedia.FORMAT_COURANT) {
             ajouter(erreurs, fiche, "formatFiche", "format " + fiche.formatFiche() + " non pris en charge (attendu : "
@@ -70,6 +76,9 @@ public final class ValidateurMedias {
         }
         if (estVide(fiche.libelle())) {
             ajouter(erreurs, fiche, "libelle", "absent");
+        }
+        if (fiche.famille() == null) {
+            ajouter(erreurs, fiche, "famille", "absent (attendu : " + FAMILLES + ")");
         }
         erreurAdresse(erreurs, fiche, "flux", fiche.flux());
         erreurAdresse(erreurs, fiche, "conditions", fiche.conditions());

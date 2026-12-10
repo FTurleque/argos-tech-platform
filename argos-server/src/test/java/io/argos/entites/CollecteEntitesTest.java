@@ -26,6 +26,7 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.catalog.media.FamilleMedia;
 import io.argos.catalog.media.FicheMedia;
 import io.argos.catalog.media.RegleMedia;
 import io.argos.ingestion.web.LecteurFlux;
@@ -233,7 +234,8 @@ class CollecteEntitesTest {
     /** SSRF : un flux qui désigne une adresse locale non exemptée est refusé avant toute requête (R-12). */
     @Test
     void unFluxVersUneAdresseLocaleEstRefuse() {
-        FicheMedia interne = new FicheMedia(1, "interne", NOM, "http://127.0.0.1:9/flux", "https://exemple.invalid/conditions", null);
+        FicheMedia interne = new FicheMedia(1, "interne", NOM, FamilleMedia.CINEMA, "http://127.0.0.1:9/flux",
+                "https://exemple.invalid/conditions", null);
 
         CollecteEntites.RapportMedia rapport = collecte.collecterMedia(interne);
 

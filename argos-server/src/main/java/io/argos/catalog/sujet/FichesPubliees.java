@@ -50,4 +50,12 @@ public final class FichesPubliees<T> {
     public Optional<T> trouver(String identifiant) {
         return publies().stream().filter(fiche -> identifiantDe.apply(fiche).equals(identifiant)).findFirst();
     }
+
+    /**
+     * Fiche déclarée de cet identifiant, publiée ou retirée : ce qu'elle décrit vaut encore pour les données déjà
+     * collectées. Vide pour une fiche inconnue.
+     */
+    public Optional<T> declaree(String identifiant) {
+        return declarees.stream().filter(fiche -> identifiantDe.apply(fiche).equals(identifiant)).findFirst();
+    }
 }

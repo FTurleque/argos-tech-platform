@@ -1,0 +1,8 @@
+{
+  "formatFiche": 1,
+  "identifiant": "media-factice-musique",
+  "libelle": "Média factice musique",
+  "famille": "musique",
+  "flux": "https://flux.exemple.invalid/media-factice-musique.xml",
+  "conditions": "https://exemple.invalid/conditions-media-factice-musique"
+}

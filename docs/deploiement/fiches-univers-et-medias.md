@@ -27,15 +27,14 @@ Une fiche vit dans `argos-server/src/main/resources/catalog/univers/<identifiant
 
 ## Ajouter un média spécialisé
 
-Aucune fiche de média n'est livrée : la liste de départ est une proposition au porteur du projet (tâche 4.1, questions Q-1 et E-Q35 de la fiche) ; tant qu'il ne l'a pas validée, `argos.catalogue.medias.fiches` reste commenté et aucun article n'est collecté.
+Deux fiches sont livrées et publiées dans `argos.catalogue.medias.fiches` : `argos-server/src/main/resources/catalog/medias/critikat.json` (cinéma) et `argos-server/src/main/resources/catalog/medias/consequence.json` (musique). Un média ne s'ajoute qu'avec l'accord du porteur du projet et des conditions de réutilisation qui permettent de reprendre le titre, le lien et un court extrait (questions Q-1 et E-Q35 de la [fiche](../specifications/entites-suivies.md)).
 
-1. Vérifier que le média publie un flux RSS ou Atom ; une page sans flux n'est pas collectée (DE-3). Relever l'adresse du flux et celle des conditions de réutilisation du site.
-2. Écrire `argos-server/src/main/resources/catalog/medias/<identifiant>.json` selon `argos-server/src/test/resources/catalog/medias/media-factice-complet.json` : `formatFiche` (1), `identifiant`, `libelle`, `flux` et `conditions` (adresses http ou https, sans identifiants), et une `regleSelection` si le flux mélange plusieurs sujets (`termesInclus`, `termesExclus`, au moins deux `exemplesPertinents` et deux `exemplesHorsSujet`, rejoués au démarrage).
-3. Publier l'identifiant dans `argos.catalogue.medias.fiches`, valider (`mvn -B -f argos-server/pom.xml -P sans-docker clean test -Dtest=ValidateurMediasTest`), puis passer par une pull request comme pour une [fiche de sujet](fiches-de-sujets.md#publier).
+1. Vérifier que le média publie un flux RSS ou Atom ; une page sans flux n'est pas collectée (DE-3). Relever l'adresse du flux et celle des conditions de réutilisation du site ; des conditions introuvables, ambiguës ou contraires excluent le média.
+2. Écrire `argos-server/src/main/resources/catalog/medias/<identifiant>.json` selon `argos-server/src/test/resources/catalog/medias/media-factice-complet.json` : `formatFiche` (1), `identifiant`, `libelle`, `famille` (`cinema` ou `musique` : thème de « Actualités » où paraissent les articles d'un média suivi), `flux` et `conditions` (adresses http ou https, sans identifiants), et une `regleSelection` si le flux mélange plusieurs sujets (`termesInclus`, `termesExclus`, au moins deux `exemplesPertinents` et deux `exemplesHorsSujet`, rejoués au démarrage).
+3. Publier l'identifiant dans `argos.catalogue.medias.fiches`, valider (`mvn -B -f argos-server/pom.xml -P sans-docker clean test -Dtest=ValidateurMediasTest,CatalogueMediasTest`), puis passer par une pull request comme pour une [fiche de sujet](fiches-de-sujets.md#publier).
 4. Après la mise à jour, les articles du flux sont collectés à la cadence horaire, résumés à 300 caractères au plus avec la mention « rapporté par », rattachés aux entités suivies sur deux indices au moins et conservés 90 jours (`argos.conservation.articles-medias`). Un flux en erreur laisse les articles déjà collectés.
 5. Un rattachement hors sujet se signale par `POST /api/v1/entites/signalements` (rôle d'exploitation) ; le titre signalé complète les exemples hors sujet de la règle du média, à reporter dans la fiche.
 
-Les conditions de réutilisation d'un flux ne sont pas établies pour la liste proposée : aucune fiche n'est activée sans la validation du porteur.
 
 ## Vérifier
 
