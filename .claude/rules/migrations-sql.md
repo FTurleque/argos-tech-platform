@@ -28,7 +28,7 @@ S'applique aux migrations du schéma et aux scripts d'initialisation de PostgreS
 - Table qui porte un identifiant d'espace : clé étrangère vers `espace (id)`, `ALTER TABLE … ENABLE ROW LEVEL SECURITY`, politiques `FOR <commande> TO argos_app` sur `argos_espace_autorise(…)` (gestion : espace courant et membre) ou `argos_espace_lisible(…)` (veille : membre). Donnée personnelle : `proprietaire_id = argos_compte_courant()`. Rôle : `argos_role_dans(…) = 'ADMINISTRATEUR'`.
 - Droits minimaux à `argos_app`, accordés table par table (`GRANT SELECT, INSERT …`), colonnes modifiables comprises (`GRANT UPDATE (nom) ON …`) ; aucun droit par défaut pour `argos_app`.
 - Toute table sous RLS reçoit dans la même migration sa politique `<table>_technique` pour `argos_technique`, `USING` et `WITH CHECK` sur `argos_hors_contexte_utilisateur()` (`RolesBaseTest` ; modèle : la boucle de `V22`). `CouvertureRlsTest` refuse une table lisible par `argos_app` hors RLS.
-- Fonction `SECURITY DEFINER` : `SET search_path = public`, `REVOKE EXECUTE … FROM PUBLIC`, `GRANT EXECUTE` aux seuls rôles applicatifs qui l'emploient.
+- Fonction `SECURITY DEFINER` : `SET search_path = public, pg_temp` (schéma temporaire en dernier, `CheminDeRechercheDesFonctionsTest`), `REVOKE EXECUTE … FROM PUBLIC`, `GRANT EXECUTE` aux seuls rôles applicatifs qui l'emploient.
 - Un rôle se crée de façon idempotente (`DO $$ … IF NOT EXISTS … CREATE ROLE … NOLOGIN NOSUPERUSER NOBYPASSRLS`). En production les rôles et les bases sont créés par `deploiement/postgres/initialiser-bases.sh` ; Flyway tourne sous le propriétaire, le serveur se connecte sous un rôle ni superutilisateur, ni propriétaire, ni `BYPASSRLS`.
 - Lecture par un autre module : vue `security_invoker` publiée par le module propriétaire.
 
