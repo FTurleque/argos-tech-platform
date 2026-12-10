@@ -174,8 +174,8 @@ function navigationAutorisee(url, { dev, devUrl, origine }) {
 }
 
 /**
- * Gestionnaire de `will-navigate` : bloque toute navigation hors de l'IHM, ouvre dans le navigateur du système les
- * adresses autorisées (NOT-10) et signale les autres par `refuserExterne`.
+ * Gestionnaire de `will-navigate` et de `will-redirect` : bloque toute navigation ou redirection serveur hors de l'IHM,
+ * ouvre dans le navigateur du système les adresses autorisées (NOT-10) et signale les autres par `refuserExterne`.
  * @param {{
  *   dev: boolean, devUrl: string, origine: string,
  *   ouvrirExterne: (url: string) => unknown, refuserExterne: (url: string) => unknown,

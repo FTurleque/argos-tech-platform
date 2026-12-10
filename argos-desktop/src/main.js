@@ -195,9 +195,12 @@ function creerFenetre() {
 
   // Les liens externes s'ouvrent dans le navigateur du système, jamais dans l'application.
   fenetre.webContents.setWindowOpenHandler(gestionnaireOuverture(ouvrirExterne, refuserLien));
-  fenetre.webContents.on('will-navigate', gestionnaireNavigation({
+  // Une redirection serveur ne passe pas par will-navigate : elle suit la même règle que la navigation.
+  const gardeNavigation = gestionnaireNavigation({
     dev: DEV, devUrl: DEV_URL, origine: ORIGIN, ouvrirExterne, refuserExterne: refuserLien,
-  }));
+  });
+  fenetre.webContents.on('will-navigate', gardeNavigation);
+  fenetre.webContents.on('will-redirect', gardeNavigation);
 
   fenetre.on('close', (event) => {
     if (!quitting) {

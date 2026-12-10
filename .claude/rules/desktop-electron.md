@@ -21,7 +21,7 @@ S'applique au client Electron qui embarque l'IHM (`argos-ui/dist`) et à sa publ
 - Canaux IPC déclarés dans `src/canaux.js`. Le préchargement sandboxé ne peut pas l'importer : il recopie les noms en littéraux, dont `test/preload.test.js` vérifie l'égalité. Un canal ajouté se déclare aux deux endroits, dans `test/canaux.test.js` et dans le type `ArgosDesktopBridge` de `argos-ui/src/env.d.ts`.
 - Le processus principal traite tout argument reçu par IPC comme non fiable : émetteur égal à la fenêtre principale, type vérifié, longueur bornée, réglages filtrés par `preferences.fusionner`.
 - CSP posée par `ui-protocol.js` : seuls le serveur et l'émetteur résolus à l'exécution sont ajoutés, et la même valeur sert aux appels et à la CSP ; `object-src`, `base-uri` et `frame-ancestors` à `'none'`.
-- Navigation et nouvelles fenêtres bloquées ; seule la permission « notifications » est accordée.
+- Navigation (`will-navigate`), redirection serveur (`will-redirect`) et nouvelles fenêtres bloquées hors de l'IHM, par la même règle (`navigationAutorisee`, `src/fenetre.js`) ; seule la permission « notifications » est accordée.
 - `shell.openExternal` ne reçoit que :
   - une adresse `https`, ou `http` sans identifiants dont l'hôte est exactement `localhost`, `127.0.0.1` ou `[::1]` : `adresseExterneAutorisee` (`src/fenetre.js`) est l'unique décideur, appliqué par `ouvrirSiAutorisee` (`src/main.js`), seul appelant de `shell.openExternal` (NOT-10) ;
   - un lien ouvert par la page (navigation ou nouvelle fenêtre), s'il passe ce filtre ;
