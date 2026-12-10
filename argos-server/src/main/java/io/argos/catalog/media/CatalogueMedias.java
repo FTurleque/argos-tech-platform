@@ -57,4 +57,12 @@ public class CatalogueMedias {
     public Optional<FicheMedia> trouver(String identifiant) {
         return publiees.trouver(identifiant);
     }
+
+    /**
+     * Vrai si le média déclaré de cet identifiant est de la famille musique, qu'il soit publié ou retiré : la famille décrit
+     * le média, et les articles déjà collectés d'un média retiré restent sous « Musique » (F-Q60). Faux pour un média inconnu.
+     */
+    public boolean musical(String identifiant) {
+        return publiees.declaree(identifiant).filter(fiche -> fiche.famille() == FamilleMedia.MUSIQUE).isPresent();
+    }
 }

@@ -7,3 +7,4 @@
 - [Installation poste](project_installation_poste.md) — pile Docker idp-local sur 8088, desktop installé, recette R-1 à R-5
 - [Numérotation ADR et Q-n](project_numerotation_adr.md) — numéro libre dans toutes les branches et worktrees ouverts, pas seulement main
 - [Mémoire poussée](feedback_memoire_poussee.md) — la mémoire de l'agent est versionnée : la pousser avec les PR du lot
+- [Relance de la CI](feedback_relance_ci.md) — panne passagère : `gh run rerun --failed` une fois le run fini, jamais de commit vide ; 3e 429 → coordinateur

@@ -11,6 +11,7 @@ package io.argos.catalog.media;
  * @param formatFiche     version du format de fiche, {@value #FORMAT_COURANT} aujourd'hui
  * @param identifiant     identifiant stable du média, nom du fichier sans extension ; désigne l'entité {@code media:<identifiant>}
  * @param libelle         nom du média, cité par la mention « rapporté par »
+ * @param famille         famille du média, qui range les articles d'un média suivi dans un thème (obligatoire)
  * @param flux            adresse du flux RSS ou Atom (obligatoire)
  * @param conditions      adresse des conditions d'utilisation du flux, consignées par l'exploitant
  * @param regleSelection  règle de sélection des articles du flux (facultative : sans elle, tout article est retenu)
@@ -19,6 +20,7 @@ public record FicheMedia(
         int formatFiche,
         String identifiant,
         String libelle,
+        FamilleMedia famille,
         String flux,
         String conditions,
         RegleMedia regleSelection) {

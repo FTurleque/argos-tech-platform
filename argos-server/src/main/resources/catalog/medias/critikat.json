@@ -1,0 +1,8 @@
+{
+  "formatFiche": 1,
+  "identifiant": "critikat",
+  "libelle": "Critikat",
+  "famille": "cinema",
+  "flux": "https://www.critikat.com/feed/",
+  "conditions": "https://www.critikat.com/legal/"
+}
