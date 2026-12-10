@@ -76,14 +76,11 @@ function permissionAccordee(permission) {
  */
 function adresseExterneAutorisee(url) {
   if (typeof url !== 'string') return false;
-  try {
-    const adresse = new URL(url);
-    if (adresse.protocol === SCHEMA_SECURISE) return true;
-    const sansIdentifiants = adresse.username === '' && adresse.password === '';
-    return adresse.protocol === SCHEMA_CLAIR && HOTES_BOUCLAGE.has(adresse.hostname) && sansIdentifiants;
-  } catch {
-    return false;
-  }
+  const adresse = adresseAnalysee(url);
+  if (adresse === undefined) return false;
+  if (adresse.protocol === SCHEMA_SECURISE) return true;
+  const sansIdentifiants = adresse.username === '' && adresse.password === '';
+  return adresse.protocol === SCHEMA_CLAIR && HOTES_BOUCLAGE.has(adresse.hostname) && sansIdentifiants;
 }
 
 /** Précision ajoutée à chaque message de refus : la seule exception à `https`. */
@@ -103,18 +100,29 @@ function contenuLienRefuse() {
 const ORIGINE_OPAQUE = 'null';
 
 /**
+ * Adresse analysée, ou `undefined` si elle ne s'analyse pas : seule analyse d'URL de ce module (filtre d'ouverture,
+ * descriptions et comparaisons d'origine).
+ * @param {unknown} url
+ * @returns {URL | undefined}
+ */
+function adresseAnalysee(url) {
+  try {
+    return new URL(String(url));
+  } catch {
+    return undefined;
+  }
+}
+
+/**
  * Émetteur tel qu'il est montré à la personne : son origine, sans chemin ni paramètres ; son seul schéma quand son
  * origine est opaque (`file:`, `data:`, `javascript:`) ; « illisible » quand l'adresse ne s'analyse pas.
  * @param {unknown} url adresse d'autorisation refusée
  * @returns {string}
  */
 function emetteurAffiche(url) {
-  try {
-    const { origin, protocol } = new URL(String(url));
-    return origin === ORIGINE_OPAQUE ? `schéma ${protocol}` : origin;
-  } catch {
-    return 'illisible';
-  }
+  const adresse = adresseAnalysee(url);
+  if (adresse === undefined) return 'illisible';
+  return adresse.origin === ORIGINE_OPAQUE ? `schéma ${adresse.protocol}` : adresse.origin;
 }
 
 /**
@@ -137,13 +145,10 @@ const LONGUEUR_MAX_HOTE_JOURNAL = 253;
  * @param {unknown} url
  */
 function decrireAdresse(url) {
-  try {
-    const adresse = new URL(String(url));
-    const hote = adresse.hostname.slice(0, LONGUEUR_MAX_HOTE_JOURNAL);
-    return `schéma ${adresse.protocol}, hôte ${hote || 'vide'}`;
-  } catch {
-    return 'adresse illisible';
-  }
+  const adresse = adresseAnalysee(url);
+  if (adresse === undefined) return 'adresse illisible';
+  const hote = adresse.hostname.slice(0, LONGUEUR_MAX_HOTE_JOURNAL);
+  return `schéma ${adresse.protocol}, hôte ${hote || 'vide'}`;
 }
 
 /**
@@ -153,12 +158,8 @@ function decrireAdresse(url) {
  * @returns {string | undefined}
  */
 function origineAnalysee(url) {
-  try {
-    const { origin } = new URL(url);
-    return origin === ORIGINE_OPAQUE ? undefined : origin;
-  } catch {
-    return undefined;
-  }
+  const origine = adresseAnalysee(url)?.origin;
+  return origine === ORIGINE_OPAQUE ? undefined : origine;
 }
 
 /**
