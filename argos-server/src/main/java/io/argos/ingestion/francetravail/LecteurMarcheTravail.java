@@ -62,7 +62,9 @@ final class LecteurMarcheTravail {
             LocalDate fin = date(ligne.get("fin"));
             boolean publieLeDonnee = ligne.hasNonNull("publieLe");
             LocalDate publieLe = publieLeDonnee ? date(ligne.get("publieLe")) : null;
-            if (debut == null || fin == null || fin.isBefore(debut) || publieLeDonnee && publieLe == null) {
+            boolean periodeLisible = debut != null && fin != null && !fin.isBefore(debut);
+            boolean publicationLisible = !publieLeDonnee || publieLe != null;
+            if (!periodeLisible || !publicationLisible) {
                 return Optional.empty();
             }
             return valeur(indicateur, ligne, debut, fin, publieLe);

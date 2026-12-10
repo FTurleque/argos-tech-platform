@@ -26,6 +26,7 @@ import io.argos.entites.IdentifiantEntite;
 import io.argos.entites.SourceEntite;
 import io.argos.signal.web.ActualitesWeb;
 import io.argos.workspace.preference.PreferencesService;
+import io.argos.workspace.subscription.SubscriptionRequest;
 import io.argos.workspace.subscription.SubscriptionService;
 
 /**
@@ -141,7 +142,7 @@ class ElementsCulture {
 
     private boolean suitUneEntiteMusicale(List<SubscriptionService.Subscription> abonnements) {
         return abonnements.stream().flatMap(abonnement -> abonnement.filters().stream())
-                .filter(filtre -> "ENTITE".equals(filtre.type()))
+                .filter(filtre -> SubscriptionRequest.Filter.ENTITE.equals(filtre.type()))
                 .anyMatch(filtre -> IdentifiantEntite.analyser(filtre.value()).filter(this::musicale).isPresent());
     }
 

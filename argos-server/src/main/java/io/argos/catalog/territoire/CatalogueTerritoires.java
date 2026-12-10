@@ -96,41 +96,48 @@ public class CatalogueTerritoires {
     }
 
     private static Map<String, Territoire> construire(Fichier fichier) {
-        List<String> erreurs = new ArrayList<>();
-        Map<String, Territoire> parCode = new LinkedHashMap<>();
-        parCode.put(Territoire.FRANCE, new Territoire(Territoire.FRANCE, LIBELLE_FRANCE, Territoire.Type.FRANCE, null));
+        Construction construction = new Construction();
+        construction.parCode.put(Territoire.FRANCE, new Territoire(Territoire.FRANCE, LIBELLE_FRANCE, Territoire.Type.FRANCE,
+                null));
         Set<String> regions = new HashSet<>();
         for (Element region : elementsOuAucun(fichier.regions())) {
-            if (ajouter(parCode, erreurs, PREFIXE_REGION + region.code(), region, Territoire.Type.REGION, null)) {
+            if (construction.ajouter(PREFIXE_REGION + region.code(), region, Territoire.Type.REGION, null)) {
                 regions.add(region.code());
             }
         }
         for (Element departement : elementsOuAucun(fichier.departements())) {
             if (!regions.contains(departement.region())) {
-                erreurs.add("département d'une région inconnue : " + departement.code());
+                construction.erreurs.add("département d'une région inconnue : " + departement.code());
                 continue;
             }
-            ajouter(parCode, erreurs, PREFIXE_DEPARTEMENT + departement.code(), departement, Territoire.Type.DEPARTEMENT,
+            construction.ajouter(PREFIXE_DEPARTEMENT + departement.code(), departement, Territoire.Type.DEPARTEMENT,
                     departement.region());
         }
-        if (!erreurs.isEmpty()) {
-            throw new IllegalStateException("Catalogue des territoires invalide : " + String.join(" ; ", erreurs));
+        if (!construction.erreurs.isEmpty()) {
+            throw new IllegalStateException("Catalogue des territoires invalide : " + String.join(" ; ", construction.erreurs));
         }
-        return Collections.unmodifiableMap(parCode);
+        return Collections.unmodifiableMap(construction.parCode);
     }
 
-    private static boolean ajouter(Map<String, Territoire> parCode, List<String> erreurs, String code, Element element,
-            Territoire.Type type, String region) {
-        if (element.code() == null || element.code().isBlank() || element.libelle() == null || element.libelle().isBlank()) {
-            erreurs.add("code ou libellé absent : " + code);
-            return false;
+    /** Territoires retenus, par code, et erreurs relevées pendant la lecture du fichier. */
+    private static final class Construction {
+
+        private final Map<String, Territoire> parCode = new LinkedHashMap<>();
+        private final List<String> erreurs = new ArrayList<>();
+
+        /** Retient le territoire ; faux, avec une erreur relevée, si son code ou son libellé manque ou s'il est déjà déclaré. */
+        boolean ajouter(String code, Element element, Territoire.Type type, String region) {
+            if (element.code() == null || element.code().isBlank() || element.libelle() == null || element.libelle().isBlank()) {
+                erreurs.add("code ou libellé absent : " + code);
+                return false;
+            }
+            if (parCode.containsKey(code)) {
+                erreurs.add("territoire déclaré deux fois : " + code);
+                return false;
+            }
+            parCode.put(code, new Territoire(code, element.libelle(), type, region));
+            return true;
         }
-        if (parCode.containsKey(code)) {
-            erreurs.add("territoire déclaré deux fois : " + code);
-            return false;
-        }
-        parCode.put(code, new Territoire(code, element.libelle(), type, region));
-        return true;
     }
 
     private static List<Element> elementsOuAucun(List<Element> elements) {

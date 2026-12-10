@@ -21,6 +21,7 @@ import type {
   CodeNature,
   ElementAffiche,
   Libelle,
+  MentionsElement,
   ProjetConcerne,
   RubriqueAffichee,
   RubriqueSommaire,
@@ -125,11 +126,7 @@ export function elementAffiche(
   contenu: ContenuVeille = 'FAITS',
 ): ElementAffiche {
   const resume = texte(element.resume)
-  const resumeAttendu =
-    contenu === 'FAITS_ET_RESUME' &&
-    resume === null &&
-    element.type === TYPE_AVEC_RESUME_IA &&
-    texte(element.faits?.extrait) !== null
+  const resumeAttendu = resumeEstAttendu(element, resume, contenu)
   return {
     identifiant: `${element.type}:${element.id}`,
     titre: titreEcheance(element.echeance) ?? element.titre ?? element.identifiant ?? element.id,
@@ -141,17 +138,37 @@ export function elementAffiche(
     rubriques: rubriquesDe(element),
     projets: (element.projets ?? []).map(projet),
     action: texte(element.faits?.action),
-    mentions: {
-      source: { nom: element.source ?? 'source non précisée', url: element.lien },
-      publieLe: element.date,
-      niveauConfiance: null,
-      resumeProduitParIA: resume !== null && texte(element.mentionIa) !== null,
-      attribution: texte(element.mentionSource),
-      validation: texte(element.mentionValidation),
-      gardeFous: [...(element.gardeFous ?? [])],
-      origines: originesElement(element, catalogue, abonnements),
-      sujets: sujetsElement(element),
-    },
+    mentions: mentionsDe(element, resume, catalogue, abonnements),
+  }
+}
+
+/** Vrai si le contenu demande le résumé d'un avis qui porte un extrait mais n'a pas encore de résumé (IAG-06-S2). */
+function resumeEstAttendu(element: ElementVeilleProfils, resume: string | null, contenu: ContenuVeille): boolean {
+  return (
+    contenu === 'FAITS_ET_RESUME' &&
+    resume === null &&
+    element.type === TYPE_AVEC_RESUME_IA &&
+    texte(element.faits?.extrait) !== null
+  )
+}
+
+/** Mentions reçues de l'élément, toutes transmises ; « produit par l'IA » seulement avec un résumé affiché. */
+function mentionsDe(
+  element: ElementVeilleProfils,
+  resume: string | null,
+  catalogue: readonly ProfilCatalogue[],
+  abonnements: readonly Abonnement[],
+): MentionsElement {
+  return {
+    source: { nom: element.source ?? 'source non précisée', url: element.lien },
+    publieLe: element.date,
+    niveauConfiance: null,
+    resumeProduitParIA: resume !== null && texte(element.mentionIa) !== null,
+    attribution: texte(element.mentionSource),
+    validation: texte(element.mentionValidation),
+    gardeFous: [...(element.gardeFous ?? [])],
+    origines: originesElement(element, catalogue, abonnements),
+    sujets: sujetsElement(element),
   }
 }
 
