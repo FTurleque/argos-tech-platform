@@ -100,10 +100,10 @@ Option B.
 
 ## Traçabilité
 
-- **Exigences** : NOT-08 (`/openspec/changes/securiser-publication-desktop/specs/notifications-poste/spec.md`) ;
+- **Exigences** : NOT-08 (`/openspec/specs/notifications-poste/spec.md`) ;
   constats AUD-SEC-33 et AUD-DEP-15 de l'audit du 2026-11-28
 - **Scénarios qualité** : —
-- **Diagrammes** : DC-2 de `/openspec/changes/securiser-publication-desktop/design.md`
+- **Diagrammes** : DC-2 de `/openspec/changes/archive/2026-12-10-securiser-publication-desktop/design.md`
 - **Tickets/PR** : sprint 2 de l'audit du 2026-11-28
 - **Fichiers source** : `argos-desktop/src/mise-a-jour.js`, `argos-desktop/src/main.js`,
   `.github/workflows/publication-desktop.yml`

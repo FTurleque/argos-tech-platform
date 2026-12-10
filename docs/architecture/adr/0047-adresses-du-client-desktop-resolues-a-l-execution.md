@@ -101,10 +101,10 @@ Option A.
 
 ## Traçabilité
 
-- **Exigences** : NOT-07 (`/openspec/changes/securiser-publication-desktop/specs/notifications-poste/spec.md`) ;
+- **Exigences** : NOT-07 (`/openspec/specs/notifications-poste/spec.md`) ;
   constats AUD-DEP-29 et AUD-DOC-04 de l'audit du 2026-11-28
 - **Scénarios qualité** : —
-- **Diagrammes** : DC-1 de `/openspec/changes/securiser-publication-desktop/design.md`
+- **Diagrammes** : DC-1 de `/openspec/changes/archive/2026-12-10-securiser-publication-desktop/design.md`
 - **Tickets/PR** : sprint 2 de l'audit du 2026-11-28
 - **Fichiers source** : `argos-desktop/src/reglages-emballes.js`, `argos-desktop/src/preferences.js`,
   `argos-desktop/src/fenetre.js`, `argos-desktop/src/preload.js`, `argos-desktop/src/main.js`,

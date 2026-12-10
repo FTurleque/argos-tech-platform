@@ -3,8 +3,9 @@
 | Élément | Valeur |
 |---|---|
 | Préfixe d'exigences | `ENT` |
-| Spec de référence | aucune : `entites-suivies` n'a pas de spec principale tant qu'aucun changement n'est archivé ; exigences du changement : [`specs/entites-suivies/spec.md`](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md) (ENT-01 à ENT-11) |
-| Changements en cours | [`suivre-des-entites-cinema`](/openspec/changes/suivre-des-entites-cinema/proposal.md) (ENT-01 à ENT-11, ABO-11, PRF-16, [PROPOSITION]) ; [`suivre-des-entites-musique`](/openspec/changes/suivre-des-entites-musique/proposal.md) (ENT-12 à ENT-18, [PROPOSITION], décrits dans la section « Musique ») |
+| Spec de référence | [`/openspec/specs/entites-suivies/spec.md`](/openspec/specs/entites-suivies/spec.md) (ENT-12 à ENT-18) ; ENT-01 à ENT-11 restent dans la [spec du changement](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md) `suivre-des-entites-cinema` |
+| Changements archivés | [`2026-12-10-suivre-des-entites-musique`](/openspec/changes/archive/2026-12-10-suivre-des-entites-musique/proposal.md) (ENT-12 à ENT-18, décrits dans la section « Musique ») |
+| Changements en cours | [`suivre-des-entites-cinema`](/openspec/changes/suivre-des-entites-cinema/proposal.md) (ENT-01 à ENT-11, ABO-11, PRF-16, [PROPOSITION]) |
 | Statut de la capacité | livrée partiellement : socle, connecteur TMDB, collecte des sorties et des disponibilités, univers, profil `culture`, page « Découvrir » et mentions existent et sont prouvés par des tests contre des réponses enregistrées ; un média de départ est publié (Critikat, tâche 4.1), le parcours E2E (tâche 5.3) est écrit mais n'a pas tourné, et aucun appel à l'API réelle de TMDB n'a été fait ; musique : connecteur MusicBrainz, artistes et labels suivis, collecte planifiée, thème « Musique » et options propres existent et sont prouvés contre des réponses enregistrées, un média musical est publié (Consequence, tâche 3.1) et aucun appel à l'API réelle de MusicBrainz n'a été fait |
 | Composants (arc42 §5) | `entites`, `catalog` (univers, médias), `ingestion` (`ClientTmdb`, flux des médias), `workspace` (abonnements), `api` (`EntitesResource`, `SignauxAbonnements`, `ActualitesResource`), IHM `argos-ui` (couches contenu et mise en page), client desktop (même page) ; détail en [§5.4.5](../architecture/arc42/05-vue-blocs.md#545-entités-suivies-adr-0045--proposé) |
 
@@ -171,9 +172,9 @@ flowchart TD
 
 Les œuvres d'une entité viennent du port `ReferentielOeuvres` ; tant qu'il n'a pas d'implémentation de production, l'indice « œuvre » ne joue que pour les univers (B-Q8).
 
-## Musique (`suivre-des-entites-musique`)
+## Musique (`2026-12-10-suivre-des-entites-musique`, archivé)
 
-[PROPOSITION — `suivre-des-entites-musique`] Les exigences ENT-12 à ENT-18 sont celles de la [spec du changement](/openspec/changes/suivre-des-entites-musique/specs/entites-suivies/spec.md) ; la colonne « Statut » dit ce que le code fait. Le changement réutilise le socle des entités : table `entite`, filtre `ENTITE`, profil `culture`, rattachement des articles.
+[EXIGENCE — `suivre-des-entites-musique` (archivé), ENT-12 à ENT-18] Les exigences ENT-12 à ENT-18 sont celles de la [spec de référence](/openspec/specs/entites-suivies/spec.md) ; la colonne « Statut » dit ce que le code fait. Le changement réutilise le socle des entités : table `entite`, filtre `ENTITE`, profil `culture`, rattachement des articles.
 
 ### Entrées, sorties et validations
 
@@ -198,7 +199,7 @@ Les œuvres d'une entité viennent du port `ReferentielOeuvres` ; tant qu'il n'a
 | Label : parutions dont une édition porte son MBID ; sous-label seulement par relation datée couvrant la date de l'édition ; date de la parution : la plus ancienne édition sous le label | ENT-16 | F-Q52 | [EXISTANT] — `CollecteMusiqueTest` |
 | Une requête par seconde pour toute l'instance, `User-Agent` avec contact, reprise sur 503 et 429, cache de 30 jours, un passage borné (10 pages de 100, 50 éditions créditées, 5 sous-labels) | ENT-17, INV-7 | limite de MusicBrainz ; F-Q48, F-Q53 | [EXISTANT] — `ClientMusicBrainzTest`, `CacheMusicBrainzTest`, `CollecteMusiqueTest` ; jamais exécuté contre MusicBrainz réel |
 | Rubrique « Parutions » du profil `culture`, thème « Musique » de « Actualités » avec la mention de MusicBrainz en texte | ENT-18, PRF-16, PRF-21 | DE-3 ; décision du 2026-12-07 | [EXISTANT] — `ManifesteCultureTest`, `ActualitesParThemeTest`, `argos-ui/tests/vues/actualites.spec.ts` |
-| Médias musicaux lus par flux RSS seulement, articles d'un média musical suivi rangés sous « Musique » | ENT-18, ENT-08 | DE-3 ; F-Q60 | [EXISTANT] — fiche `consequence` (famille `musique`), `CatalogueMediasTest`, `ActualitesMediasMusicauxTest` ; exigence [PROPOSITION] |
+| Médias musicaux lus par flux RSS seulement, articles d'un média musical suivi rangés sous « Musique » | ENT-18, ENT-08 | DE-3 ; F-Q60 | [EXISTANT] — fiche `consequence` (famille `musique`), `CatalogueMediasTest`, `ActualitesMediasMusicauxTest` ; ENT-08 [PROPOSITION — `suivre-des-entites-cinema`] |
 
 ### Médias musicaux (Q-1, tâche 3.1)
 
@@ -216,7 +217,7 @@ Essayés et non retenus avant la décision : Pitchfork et Les Inrocks (lecture r
 
 ## Critères d'acceptation
 
-ENT-12-S1 à S3, ENT-13-S1, S2, ENT-14-S1, ENT-15-S1, ENT-16-S1, ENT-17-S1, S2, ENT-18-S1 : scénarios de la [spec du changement musique](/openspec/changes/suivre-des-entites-musique/specs/entites-suivies/spec.md) ; preuves et état dans la matrice de [`tasks.md`](/openspec/changes/suivre-des-entites-musique/tasks.md#matrice-de-traçabilité).
+ENT-12-S1 à S3, ENT-13-S1, S2, ENT-14-S1, ENT-15-S1, ENT-16-S1, ENT-17-S1, S2, ENT-18-S1, S2 : scénarios de la [spec de référence](/openspec/specs/entites-suivies/spec.md) ; preuves et état dans la matrice de [`tasks.md`](/openspec/changes/archive/2026-12-10-suivre-des-entites-musique/tasks.md#matrice-de-traçabilité).
 
 ENT-01-S1 à S3, ENT-02-S1 à S3, ENT-03-S1 à S4, ENT-04-S1 à S3, ENT-05-S1 à S3, ENT-06-S1, ENT-07-S1, ENT-08-S1 à S3, ENT-09-S1 à S4, ENT-10-S1, S2, ENT-11-S1, S2, ABO-11-S1 à S3, PRF-16-S1 à S4 : scénarios de la [spec du changement](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md). Preuves et état de chaque exigence : matrice de [`tasks.md`](/openspec/changes/suivre-des-entites-cinema/tasks.md#matrice-de-traçabilité).
 
@@ -306,4 +307,4 @@ Les autres questions du lot (A-Q1 à A-Q3, B-Q1 à B-Q10, C-Q11 à C-Q21, D-Q22 
 | ENT-15 | S1 | DC-6 | 2.4, 3.3 | `CollecteMusiqueTest`, `argos-ui/tests/vues/entites.spec.ts` |
 | ENT-16 | S1 | — | 2.5 | `CollecteMusiqueTest` |
 | ENT-17 | S1, S2 | DC-6 | 1.1, 1.2, 2.2 | `ClientMusicBrainzTest`, `CacheMusicBrainzTest`, `CollecteMusiqueTest` |
-| ENT-18 | S1 | — | 3.1, 3.2 | `ManifesteCultureTest`, `ActualitesParThemeTest`, `argos-ui/tests/vues/actualites.spec.ts` |
+| ENT-18 | S1, S2 | — | 3.1, 3.2 | `ManifesteCultureTest`, `ActualitesParThemeTest`, `argos-ui/tests/vues/actualites.spec.ts` |
