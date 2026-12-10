@@ -45,13 +45,7 @@ public class ResolutionPreferences {
     }
 
     public PreferencesEffectives resoudre(PreferencesUtilisateur enregistrees) {
-        String choisie = enregistrees.miseEnPage().orElse(null);
-        boolean indisponible = choisie != null && !misesEnPage.estPubliee(choisie);
-        String appliquee = choisie != null && !indisponible ? choisie : CatalogueMisesEnPage.PAR_DEFAUT;
-        String message = indisponible
-                ? MESSAGE_MISE_EN_PAGE_RETIREE.formatted(choisie, CatalogueMisesEnPage.PAR_DEFAUT)
-                : null;
-
+        MiseEnPageResolue miseEnPage = miseEnPage(enregistrees.miseEnPage().orElse(null));
         Optional<PresentationVeille> presentation = enregistrees.presentation().flatMap(PresentationVeille::reconnue);
         Optional<ContenuVeille> contenu = enregistrees.contenu().flatMap(ContenuVeille::reconnu);
         List<String> publies = new ArrayList<>();
@@ -60,9 +54,24 @@ public class ResolutionPreferences {
             (profils.estPublie(profil) ? publies : ignores).add(profil);
         }
         boolean parDefaut = publies.isEmpty();
-        return new PreferencesEffectives(appliquee, choisie, indisponible, message,
-                parDefaut ? profilsParDefaut : List.copyOf(publies), parDefaut, List.copyOf(ignores),
+        return new PreferencesEffectives(miseEnPage.appliquee(), miseEnPage.choisie(), miseEnPage.indisponible(),
+                miseEnPage.message(), parDefaut ? profilsParDefaut : List.copyOf(publies), parDefaut, List.copyOf(ignores),
                 presentation.orElse(PresentationVeille.PAR_DEFAUT).name(), presentation.map(Enum::name).orElse(null),
                 contenu.orElse(ContenuVeille.PAR_DEFAUT).name(), contenu.map(Enum::name).orElse(null));
+    }
+
+    /** Mise en page appliquée : celle choisie si elle est publiée, sinon celle par défaut avec un message. */
+    private record MiseEnPageResolue(String appliquee, String choisie, boolean indisponible, String message) {
+    }
+
+    private MiseEnPageResolue miseEnPage(String choisie) {
+        if (choisie == null) {
+            return new MiseEnPageResolue(CatalogueMisesEnPage.PAR_DEFAUT, null, false, null);
+        }
+        if (misesEnPage.estPubliee(choisie)) {
+            return new MiseEnPageResolue(choisie, choisie, false, null);
+        }
+        return new MiseEnPageResolue(CatalogueMisesEnPage.PAR_DEFAUT, choisie, true,
+                MESSAGE_MISE_EN_PAGE_RETIREE.formatted(choisie, CatalogueMisesEnPage.PAR_DEFAUT));
     }
 }

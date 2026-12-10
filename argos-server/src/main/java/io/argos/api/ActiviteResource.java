@@ -22,7 +22,6 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.argos.api.security.Access;
 import io.argos.commun.securite.Caller;
-import io.argos.commun.securite.LimiteDebitAtteinte;
 import io.argos.commun.securite.LimiteurDebit;
 import io.argos.inventory.InventoryQueries;
 import io.argos.projectintel.ActiviteQueries;
@@ -105,9 +104,7 @@ public class ActiviteResource {
             @QueryParam("jours") @DefaultValue("30") int jours) {
         Caller caller = autoriser(projectId);
         VueActivite vue = activites.activite(projectId, caller.accountId(), jours);
-        if (!limiteur.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
+        limiteur.exiger(caller.accountId());
         return syntheses.produire(vue);
     }
 
@@ -124,9 +121,7 @@ public class ActiviteResource {
     public Collecte collecter(@PathParam("projectId") UUID projectId) {
         access.authenticated();
         Caller caller = access.contributor(projets.espaceDe(projectId).orElseThrow(NotFoundException::new));
-        if (!limiteurCollecte.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
+        limiteurCollecte.exiger(caller.accountId());
         return new Collecte(collecte.collecterProjet(projectId, horloge.instant()));
     }
 

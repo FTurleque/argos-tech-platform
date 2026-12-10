@@ -55,14 +55,17 @@ describe('navigation principale : entrées', () => {
     expect(wrapper.find('ul.sous-menu-liste').exists()).toBe(false)
   })
 
-  test('AFF-10 : « Suivre » regroupe Découvrir, Abonnements, Sources et Recherche, les paramètres Profil, Mise en page et À propos', async () => {
-    const wrapper = await monterBarre('/veille')
+  test(
+    'AFF-10 : « Suivre » regroupe Découvrir, Abonnements, Sources et Recherche, les paramètres Profil, Mise en page et À propos',
+    async () => {
+      const wrapper = await monterBarre('/veille')
 
-    expect(await ouvrir(wrapper, 'suivre')).toEqual(['Découvrir', 'Abonnements', 'Sources', 'Recherche'])
-    expect(await ouvrir(wrapper, 'parametres')).toEqual(['Profil', 'Mise en page', 'À propos'])
-    // Un seul sous-menu reste ouvert.
-    expect(wrapper.findAll('ul.sous-menu-liste')).toHaveLength(1)
-  })
+      expect(await ouvrir(wrapper, 'suivre')).toEqual(['Découvrir', 'Abonnements', 'Sources', 'Recherche'])
+      expect(await ouvrir(wrapper, 'parametres')).toEqual(['Profil', 'Mise en page', 'À propos'])
+      // Un seul sous-menu reste ouvert.
+      expect(wrapper.findAll('ul.sous-menu-liste')).toHaveLength(1)
+    },
+  )
 
   test('AFF-10-S4 : sur « Abonnements », « Suivre » porte le repère de page courante', async () => {
     const wrapper = await monterBarre('/abonnements')

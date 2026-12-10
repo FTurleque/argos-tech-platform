@@ -143,8 +143,8 @@ class CollecteIndicateursTest {
     }
 
     private long publicationsDuCouple(String metier, String territoire) {
-        return baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE code_rome = '" + metier + "' AND territoire = '"
-                + territoire + "'");
+        return baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE code_rome = ? AND territoire = ?", metier,
+                territoire);
     }
 
     private int appels(String ressource, String metier, String territoire) {
@@ -188,8 +188,7 @@ class CollecteIndicateursTest {
                 + " 'SALAIRE_PROPOSE'"));
         assertEquals("2026-10-20", baseDeTest.string("SELECT publie_le::text FROM emploi_publication WHERE indicateur ="
                 + " 'DEMANDEURS_INSCRITS' AND periode_debut = DATE '2026-07-01'"));
-        assertEquals(PUBLICATIONS_PAR_COUPLE, baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE code_rome = '"
-                + METIER + "' AND territoire = '" + TERRITOIRE + "'"));
+        assertEquals(PUBLICATIONS_PAR_COUPLE, publicationsDuCouple(METIER, TERRITOIRE));
     }
 
     /**
@@ -210,8 +209,8 @@ class CollecteIndicateursTest {
         assertEquals(0, second.corrigees());
         assertEquals(PUBLICATIONS_PAR_COUPLE, publications());
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE corrige_le IS NOT NULL"));
-        assertEquals(PUBLICATIONS_PAR_COUPLE, baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE collecte_le = '"
-                + collecteLe + "'"));
+        assertEquals(PUBLICATIONS_PAR_COUPLE, baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE collecte_le = ?",
+                collecteLe.atOffset(ZoneOffset.UTC)));
     }
 
     /** EMP-04-S2 : le 4e trimestre s'ajoute sans effacer ni modifier le 2e et le 3e. */
@@ -258,7 +257,8 @@ class CollecteIndicateursTest {
         assertEquals(PUBLICATIONS_PAR_COUPLE, publications());
         assertEquals(1320.0, Double.parseDouble(baseDeTest.string("SELECT valeur_nombre::text FROM emploi_publication WHERE"
                 + " indicateur = 'DEMANDEURS_INSCRITS' AND periode_debut = DATE '2026-07-01'")));
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE corrige_le = '" + correction + "'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE corrige_le = ?",
+                correction.atOffset(ZoneOffset.UTC)));
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM emploi_publication WHERE corrige_le IS NOT NULL"));
     }
 
@@ -296,7 +296,10 @@ class CollecteIndicateursTest {
         assertEquals(2 * PUBLICATIONS_PAR_COUPLE - 2, publications());
     }
 
-    /** Un refus d'accès arrête le passage sans rien perdre : les publications connues restent, le reste attend le suivant. Le couple jamais lu passe d'abord. */
+    /**
+     * Un refus d'accès arrête le passage sans rien perdre : les publications connues restent, le reste attend le suivant.
+     * Le couple jamais lu passe d'abord.
+     */
     @Test
     void unRefusDAccesArreteLePassageEtGardeLesPublications() {
         suivre("ines", BAROMETRE);
