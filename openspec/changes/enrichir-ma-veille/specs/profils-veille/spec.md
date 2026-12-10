@@ -71,7 +71,7 @@ Source : demande du porteur (2026-12-03) ; ADR-0013 ; bornes et conditions de l'
 - **AND** aucune consigne de mise à jour n'est donnée pour ce paquet
 
 ### Requirement: PRF-12 Actualités des sources web suivies
-Le système DOIT (MUST) inclure dans la page « Actualités » (PRF-20), et non dans « Ma veille », les actualités des sources web que l'utilisateur suit : ses sources personnelles et celles des espaces dont il est membre. Une actualité reçue de plusieurs sources paraît une fois, en les citant (WEB-05), et compte dans le total exact (PRF-10).
+Le système DOIT (MUST) inclure dans la page « Actualités » (PRF-20), et non dans « Ma veille », les actualités des sources web que l'utilisateur suit : ses sources personnelles et celles des espaces dont il est membre.
 Source : demande du porteur (2026-12-03) ; WEB-01-S1 ; PRF-02 ; PRF-10 ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [PROPOSITION].
 
 #### Scenario: PRF-12-S1 Source suivie
@@ -86,10 +86,11 @@ Source : demande du porteur (2026-12-03) ; WEB-01-S1 ; PRF-02 ; PRF-10 ; décisi
 
 #### Scenario: PRF-12-S3 Même article par deux sources
 - **WHEN** un article arrive par deux sources suivies
-- **THEN** il paraît une seule fois et cite les deux sources
+- **THEN** il paraît une seule fois et cite les deux sources (WEB-05)
+- **AND** il compte une seule fois dans le total exact (PRF-10)
 
 ### Requirement: PRF-13 Présentation par thèmes
-Le système DOIT (MUST) présenter la page « Actualités » (PRF-20) en pages par thème, avec un sous-menu donnant le nombre d'éléments de chacun. Une actualité relève du thème de sa source, ou « Sans thème » ; les sorties, disponibilités et parutions relèvent des thèmes « Cinéma et séries » et « Musique », les baromètres du thème « Emploi ». Chaque thème est paginé au format commun, par date décroissante.
+Le système DOIT (MUST) présenter la page « Actualités » (PRF-20) en pages par thème, avec un sous-menu donnant le nombre d'éléments de chacun, chaque thème paginé au format commun, par date décroissante. Une actualité relève du thème de sa source, ou « Sans thème ».
 Source : demande du porteur (2026-12-03) ; PRF-09 ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [PROPOSITION].
 
 #### Scenario: PRF-13-S1 Menu des thèmes
@@ -106,6 +107,12 @@ Source : demande du porteur (2026-12-03) ; PRF-09 ; décision du porteur du proj
 - **GIVEN** un article reçu par deux sources de thèmes différents
 - **WHEN** l'utilisateur parcourt les thèmes
 - **THEN** il paraît dans le seul thème de la source qui l'a reçu la première
+
+#### Scenario: PRF-13-S4 Thèmes propres à certains éléments
+- **GIVEN** des sorties, disponibilités et parutions, et des baromètres d'emploi
+- **WHEN** l'utilisateur ouvre le sous-menu « Actualités »
+- **THEN** les sorties, disponibilités et parutions relèvent des thèmes « Cinéma et séries » et « Musique »
+- **AND** les baromètres relèvent du thème « Emploi »
 
 ### Requirement: PRF-14 Présentation par priorité
 Le système DOIT (MUST) permettre de présenter « Ma veille » mêlée par priorité, en pages successives : d'abord les avis qui impactent un projet visible, du plus grave au moins grave, puis les fiches réglementaires, puis les autres éléments de « Ma veille » ; à rang égal, le plus récent d'abord. Le choix de présentation est une préférence de l'utilisateur, partagée entre web et desktop.
