@@ -33,6 +33,8 @@ class ConservationTest {
     private static final String SOURCE = "OSV";
     private static final int TRES_ANCIEN_JOURS = 400;
     private static final int RECENT_JOURS = 2;
+    /** Au-delà des deux ans de conservation d'une publication d'indicateur du marché du travail. */
+    private static final int PUBLICATION_ANCIENNE_JOURS = 800;
 
     @Inject
     TestDb baseDeTest;
@@ -61,8 +63,9 @@ class ConservationTest {
     void chaqueRegleDeclareeEstAppliqueeAvecSucces() {
         Map<String, PurgesConservation.Bilan> bilans = purger();
         assertEquals(List.of("actualites", "alertes", "appels-ia", "appels-mcp", "articles-medias",
-                "avis-mis-a-l-ecart", "cache-musicbrainz", "echecs-import", "entites-non-suivies", "evenements-exploitation", "impacts-resolus", "opportunites", "quotas-ia", "refus-acces",
-                "resumes-ia", "synchronisations", "versions-avis"),
+                "avis-mis-a-l-ecart", "cache-musicbrainz", "echecs-import", "entites-non-suivies", "evenements-exploitation",
+                "impacts-resolus", "opportunites", "publications-emploi", "quotas-ia", "refus-acces", "resumes-ia",
+                "synchronisations", "versions-avis"),
                 bilans.keySet().stream().sorted().toList());
         assertTrue(bilans.values().stream().allMatch(PurgesConservation.Bilan::reussie));
         assertEquals(MAINTENANT.minus(Duration.ofDays(180)), bilans.get("refus-acces").limite());
@@ -100,6 +103,19 @@ class ConservationTest {
 
         assertEquals(1, purger().get("cache-musicbrainz").supprimees());
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM cache_musicbrainz"));
+    }
+
+    /** EMP-07 : une publication collectée avant la limite (2 ans) est purgée, une récente est conservée. */
+    @Test
+    void publicationsEmploi() {
+        for (int jours : new int[] {PUBLICATION_ANCIENNE_JOURS, RECENT_JOURS}) {
+            baseDeTest.exec("INSERT INTO emploi_publication (id, code_rome, territoire, indicateur, periode_debut,"
+                    + " periode_fin, valeur_nombre, collecte_le) VALUES (?, 'M1805', 'FR', 'DEMANDEURS_INSCRITS',"
+                    + " date '2025-01-01' + ?, date '2025-01-01' + ?, 120, ?)", UUID.randomUUID(), jours, jours, ilYA(jours));
+        }
+
+        assertEquals(1, purger().get("publications-emploi").supprimees());
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM emploi_publication"));
     }
 
     @Test

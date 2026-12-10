@@ -549,6 +549,23 @@ La clé ne se met jamais dans le dépôt ni dans une image ; elle s'écrit dans 
 
 MusicBrainz n'a pas de clé d'API : ses données de base sont sous licence CC0 et son service public limite à une requête par seconde et par adresse IP. Argos espace ses requêtes d'au moins une seconde pour toute l'instance ; la collecte des parutions lit une entité par passage, toutes les 6 heures par défaut (`ARGOS_ENTITES_MUSICBRAINZ_CADENCE`, `off` la désactive). Le contact s'écrit dans `.env` ([`.env.example`](../../.env.example) ne le porte pas encore) et le conteneur du serveur est redémarré pour le lire. Les réponses de MusicBrainz sont gardées 30 jours en cache (`ARGOS_CONSERVATION_CACHE_MUSICBRAINZ`).
 
+### Marché du travail (France Travail)
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `ARGOS_EMPLOI_FRANCETRAVAIL_URL_JETON` | vide | adresse du service d'authentification OAuth2 de France Travail (`client_credentials`) |
+| `ARGOS_EMPLOI_FRANCETRAVAIL_URL` | vide | adresse de base de l'API « Marché du travail » |
+| `ARGOS_EMPLOI_FRANCETRAVAIL_PORTEE` | vide | portée demandée avec le jeton, facultative |
+| `ARGOS_EMPLOI_FRANCETRAVAIL_RESSOURCES` | vide | chemin des sept ressources, `INDICATEUR=/chemin/{rome}/{territoire}` séparés par des points-virgules ; `{rome}` est remplacé par le code du métier, `{territoire}` par `FR`, `REG-<code>` ou `DEP-<code>` |
+| `ARGOS_EMPLOI_FRANCETRAVAIL_IDENTIFIANT` | vide | identifiant du client OAuth2 (secret) |
+| `ARGOS_EMPLOI_FRANCETRAVAIL_SECRET` | vide | secret du client OAuth2 (secret) |
+| `ARGOS_EMPLOI_ROME_FICHIER` | vide | chemin, dans le conteneur du serveur, du fichier CSV du ROME (UTF-8, séparateur `;`, en-tête `code_rome;intitule;appellation`) |
+| `ARGOS_EMPLOI_ROME_VERSION` | vide | version du fichier, par exemple son millésime ; le fichier est importé au démarrage quand elle diffère de la copie en place |
+
+Le référentiel des métiers (ROME) se place sur le serveur par un montage en lecture seule dans le conteneur `argos`, que l'exploitant ajoute à son déploiement ; son obtention et sa licence ne sont pas relevées (question G-Q69). Un fichier absent, illisible ou refusé ne bloque pas le démarrage : la copie en place est gardée et l'échec est journalisé sans le chemin du fichier. Sans copie, la recherche de métiers ne rend rien et aucun baromètre ne peut être suivi.
+
+L'accès à l'API se demande sur francetravail.io, avec le compte du porteur du projet : l'identifiant et le secret ne se mettent jamais dans le dépôt ni dans une image ; ils s'écrivent dans `.env` ([`.env.example`](../../.env.example) ne les porte pas encore) et le conteneur du serveur est redémarré pour les lire. Sans adresses, identifiants ni ressource, aucune requête ne part et les baromètres suivis gardent leurs publications connues. Les chemins des ressources et la forme des réponses se relèvent sur la documentation obtenue avec l'accès ; le client attend, tant qu'elle n'est pas relevée, la forme provisoire décrite dans `argos-server/src/test/resources/fixtures/NOTICE` (question G-Q68). Le débit local est de 8 appels par seconde, sous la limite de 10 de l'API.
+
 ### Passerelle IA (profil `ia`)
 
 Facultative et désactivée par défaut : sans elle, Argos fonctionne en mode déterministe. `docker compose --profile ia up -d` (ou `COMPOSE_PROFILES=idp-local,ia`) démarre `ollama`, relié au seul réseau `ia`, interne : ce réseau n'a pas de passerelle vers l'extérieur, le conteneur ne joint donc aucune adresse hors du projet, et Argos, relié à ce réseau et au réseau par défaut, garde son accès aux sources (EXP-29).
@@ -584,7 +601,7 @@ Activer l'IA sur l'installation du poste (décision du porteur du 2026-12-08, Q-
 3. Contrôler : `docker compose exec ollama ollama list` nomme le modèle ; `docker compose ps` montre `ollama` en bonne santé ; dans « Ma veille », choisir « Faits et résumé produit par l'IA », relire la page après quelques dizaines de secondes (la première réponse d'un petit modèle sur processeur peut durer jusqu'à `ARGOS_IA_DELAI`), puis constater le résumé et sa mention. La recette R-9 de [`recette-poste.md`](recette-poste.md) consigne cette vérification.
 4. Revenir en arrière : `ARGOS_IA_ACTIVE=false` et recréer `argos`. Les choix de contenu sont gardés ; sans IA, « faits et résumé » affiche les faits et « Résumé non disponible pour le moment ».
 
-Limites : au plus 100 appels par jour et par espace, partagés avec les résumés d'alerte et de fiche, et 1 000 par jour pour l'instance (`ARGOS_IA_QUOTA_ESPACE_JOUR`, `ARGOS_IA_PLAFOND_JOUR`), sans plafond par compte pour les résumés de la veille ; une clé refusée ou en échec n'est redemandée qu'après quinze minutes ; les résumés produits se conservent 365 jours dans la table `ia_resume`. Le journal `ia_appel` garde l'issue de chaque appel, `argos_ia_resumes_total{nature, issue}` (`/q/metrics`) compte les demandes par issue. Aucun contenu `CONFIDENTIAL` ni `RESTRICTED` n'est transmis au modèle, et un résumé ne modifie jamais un impact, un droit ni une préférence.
+Limites : au plus 100 appels par jour et par espace, partagés avec les résumés d'alerte et de fiche, et 1 000 par jour pour l'instance (`ARGOS_IA_QUOTA_ESPACE_JOUR`, `ARGOS_IA_PLAFOND_JOUR`), dont 50 par jour et par espace au plus pour les résumés de la veille (`argos.ia.resumes.quota-jour`, sous-budget : une consultation ne prive ni les alertes ni les fiches de leur quota), la même borne valant pour l'ensemble des éléments sans espace, sans plafond par compte ; une clé refusée ou en échec n'est redemandée qu'après quinze minutes ; les résumés produits se conservent 365 jours dans la table `ia_resume`. Le journal `ia_appel` garde l'issue de chaque appel, y compris `DESACTIVEE` quand l'IA est désactivée (une ligne par clé et par quart d'heure au plus), `argos_ia_resumes_total{nature, issue}` (`/q/metrics`) compte les demandes par issue. Aucun contenu `CONFIDENTIAL` ni `RESTRICTED` n'est transmis au modèle, et un résumé ne modifie jamais un impact, un droit ni une préférence.
 
 ### Dimensionnement et sauvegardes
 

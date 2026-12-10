@@ -7,7 +7,7 @@ rules: false
 
 # ADR-0045 — Suivre des entités culturelles par leur identifiant dans une source ouverte
 
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Date** : 2026-11-29
 - **Décideurs** : porteur du projet (décisions DE-1 à DE-6 du 2026-11-29 ; acceptation de l'ADR à venir)
 - **Précise** : [ADR-0044](0044-catalogue-de-sujets-suivables.md) (catalogue de sujets suivables)

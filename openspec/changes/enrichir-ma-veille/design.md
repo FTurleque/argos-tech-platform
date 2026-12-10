@@ -77,7 +77,7 @@ Non applicable — aucun cycle de vie nouveau : un résumé existe ou n'existe p
 | `GET /api/v1/me/veille` | paramètre facultatif `ordre` (`date`, défaut ; `priorite`) ; réponse enrichie, par élément, de `faits`, `resume`, `mentionIa` |
 | `GET /api/v1/me/actualites` et `GET /api/v1/me/actualites/themes` | paramètre `theme` ; livrés par `regrouper-navigation-et-actualites` (PRF-20) ; `faits`, `resume` et `mentionIa` des actualités s'y ajoutent |
 | Types d'élément | `ACTUALITE` ne s'ajoute pas à `AVIS_SECURITE` et `FICHE_REGLEMENTAIRE` dans `GET /api/v1/me/veille` : une actualité relève d'« Actualités » (PRF-21) |
-| `PUT /api/v1/preferences/veille` | `contenu` : `FAITS` (défaut) ou `FAITS_ET_RESUME` ; `presentation` : `DATE` (défaut, PRF-09) ou `PRIORITE` (PRF-14) ; [DÉCISION] porteur, 2026-12-08 (question Q-10 de la proposition, `THEMES` n'ayant plus d'objet pour « Ma veille ») |
+| `PUT /api/v1/preferences/contenu` (contenu) et `PUT /api/v1/preferences/presentation` (présentation) | `contenu` : `FAITS` (défaut) ou `FAITS_ET_RESUME` ; `presentation` : `DATE` (défaut, PRF-09) ou `PRIORITE` (PRF-14) ; [DÉCISION] porteur, 2026-12-08 (question Q-10 de la proposition, `THEMES` n'ayant plus d'objet pour « Ma veille ») |
 | `PATCH /api/v1/veille-web/sources/{id}` | `theme` ; 400, 403, 404 selon WEB-08 |
 | Compatibilité | sans paramètre, ordre et pagination de PRF-09 ; champs ajoutés seulement |
 
@@ -152,6 +152,15 @@ Migrations additives. Un retour à l'image précédente ignore les colonnes et l
 - **Justification** : un analyseur conforme à la norme ne prend pas la mention d'une balise pour du balisage ; tous les clients reçoivent le même texte, borné.
 - **Alternatives écartées** : réduction par motifs propre à ARGOS — elle altère des faits (nombres, charges d'attaque, mentions de balises) ; texte recopié tel quel — signes Markdown et adresses dans les vignettes ; rendu du balisage — contraire à PRF-11-S4.
 - **Compromis** : une dépendance de plus (BSD-2-Clause) ; un avis rédigé en HTML montre ses balises ; hors code, ce que CommonMark lit comme mise en forme disparaît, comme à la source.
+- **ADR** : non : décision locale
+
+### D5 — Finitions de la composition de la gazette
+
+- **Statut** : [DÉCISION] porteur, 2026-12-09
+- **Choix** : chaque colonne garde la hauteur de son contenu ; la première colonne de chaque ligne n'a pas de filet vertical et s'aligne sur la une ; l'encadré de la une prend la hauteur de son contenu. Colonnes de largeurs 1,6 / 1 / 1 dès 64 rem de conteneur, 1,4 / 1 dès 36 rem, une colonne en dessous (proportions et captures de la première composition approuvées le 2026-12-09 ; captures des finitions soumises au porteur, non encore approuvées). La lettrine de la une ouvre le résumé quand il est affiché, après les faits qui restent sans lettrine ; en contenu « faits seuls », la une n'a pas de lettrine.
+- **Justification** : une page de journal n'étire pas ses colonnes ; pas de grand blanc sous un élément court.
+- **Alternatives écartées** : lignes de hauteur égale ; filet sur toutes les colonnes ; encadré étiré à la hauteur du texte voisin.
+- **Compromis** : le filet d'une colonne s'arrête avec son contenu.
 - **ADR** : non : décision locale
 
 ## Risques

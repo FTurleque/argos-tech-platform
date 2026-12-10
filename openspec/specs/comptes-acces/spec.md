@@ -236,7 +236,7 @@ Source : ADR-0022 points 4 et 6 ; RFC 8252 §7.3 et §8.12 ; ADR-0033. Statut : 
 
 ### Requirement: ACC-11 Connexion au portail servi selon la configuration de l'instance
 Le portail web servi par le serveur Argos DOIT (MUST) mener la connexion auprès de l'émetteur OIDC et du client configurés pour l'instance, avec une adresse de retour égale à l'adresse publique configurée d'Argos ; il NE DOIT PAS (MUST NOT) dépendre d'un émetteur ou d'un port figés lors de la construction de l'image.
-Source : /docs/audit/2026-11-21/findings.md (AUD-DEP-21, AUD-DEP-25) ; ADR-0026 (Accepté) ; ADR-0027 (Accepté) ; ADR-0033 (Accepté) ; ACC-07. Statut : [PROPOSITION].
+Source : AUD-DEP-21, AUD-DEP-25, AUD-QUA-38 ; ADR-0026, 0027, 0033 (Acceptés) ; ACC-07 ; porteur, 2026-12-05. Statut : [PROPOSITION].
 
 #### Scenario: ACC-11-S1 Connexion depuis l'hôte avec les valeurs par défaut
 - **GIVEN** une installation selon le guide avec le profil Keycloak local et les valeurs par défaut du fichier d'exemple de configuration
@@ -245,9 +245,9 @@ Source : /docs/audit/2026-11-21/findings.md (AUD-DEP-21, AUD-DEP-25) ; ADR-0026 
 - **AND** le portail affiche la vue demandée avec une session ouverte
 
 #### Scenario: ACC-11-S2 Connexion depuis un autre poste
-- **GIVEN** une instance dont l'adresse d'écoute, l'adresse publique d'Argos et l'émetteur public sont réglés selon le guide pour le réseau local
-- **WHEN** une personne ouvre le portail depuis un autre poste du réseau et se connecte
-- **THEN** son navigateur est dirigé vers l'émetteur public configuré, jamais vers une adresse de bouclage
+- **GIVEN** une instance dont l'adresse publique d'Argos et l'émetteur public sont des adresses HTTPS servies par le proxy inversé selon le guide
+- **WHEN** une personne ouvre le portail depuis un autre poste du réseau à l'adresse publique HTTPS et se connecte
+- **THEN** son navigateur est dirigé vers l'émetteur public HTTPS configuré, jamais vers une adresse de bouclage
 - **AND** la connexion aboutit et le portail affiche la vue demandée
 
 #### Scenario: ACC-11-S3 Émetteur modifié sans reconstruction de l'image
@@ -346,3 +346,50 @@ Source : /docs/audit/2026-11-21/findings.md, AUD-SEC-03 (action) ; ACC-06. Statu
 - **GIVEN** un sujet qui a atteint la limite
 - **WHEN** un autre compte reçoit un refus dans la même minute
 - **THEN** le refus de cet autre compte est écrit au journal
+
+### Requirement: ACC-16 Contexte non sécurisé signalé avant la connexion du portail
+Le portail web ouvert dans un contexte que le navigateur ne tient pas pour sécurisé (adresse HTTP autre que l'hôte local) NE DOIT PAS (MUST NOT) lancer la connexion ; il DOIT (MUST) afficher un message qui nomme une adresse non sécurisée comme cause et invite à ouvrir le portail en HTTPS, distinct du message d'indisponibilité du fournisseur d'identité.
+Source : /docs/audit/2026-12-05/README.md (AUD-QUA-38) ; décision du porteur du projet, 2026-12-05 ; ACC-07. Statut : [PROPOSITION].
+
+#### Scenario: ACC-16-S1 Portail ouvert en HTTP depuis un autre poste
+- **GIVEN** le portail ouvert depuis un autre poste à une adresse HTTP de l'instance
+- **WHEN** la personne demande à se connecter
+- **THEN** le portail affiche le message d'adresse non sécurisée invitant à ouvrir le portail en HTTPS
+- **AND** aucune demande n'est envoyée au fournisseur d'identité et le message d'indisponibilité du fournisseur n'est pas affiché
+
+#### Scenario: ACC-16-S2 Fournisseur réellement injoignable en contexte sécurisé
+- **GIVEN** le portail ouvert en HTTPS, ou depuis l'hôte local, et un fournisseur d'identité qui ne répond pas
+- **WHEN** la personne demande à se connecter
+- **THEN** le portail affiche le message d'indisponibilité du fournisseur d'identité
+- **AND** le message d'adresse non sécurisée n'est pas affiché
+
+### Requirement: ACC-19 Lecture des invitations réservée en base
+La base DOIT (MUST) ne rendre les invitations d'un espace, et par elles le compte de leur auteur, qu'aux administrateurs de cet espace et au destinataire de chaque invitation, même pour une requête qui contourne le service ; un membre lecteur ou contributeur NE DOIT PAS (MUST NOT) les lire.
+Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 2026-12-05 (Q-1 ; Q-2) ; ADR-0016 ; ACC-04, ACC-05. Statut : [PROPOSITION].
+
+#### Scenario: ACC-19-S1 Contributeur sans accès en base
+- **GIVEN** l'espace « Atelier » avec une invitation en attente et un membre contributeur
+- **WHEN** une requête en base, exécutée sous le compte du contributeur avec « Atelier » pour espace courant, lit les invitations
+- **THEN** aucune invitation n'est rendue
+- **AND** aucune donnée n'est modifiée
+
+#### Scenario: ACC-19-S2 Administrateur de l'espace
+- **GIVEN** l'espace « Atelier » avec deux invitations et un administrateur
+- **WHEN** l'administrateur liste les invitations de l'espace
+- **THEN** les deux invitations sont rendues
+
+#### Scenario: ACC-19-S3 Destinataire de l'invitation
+- **GIVEN** une invitation en attente de l'espace « Atelier » adressée à l'adresse vérifiée d'une personne qui n'en est pas membre
+- **WHEN** cette personne liste ses invitations puis accepte celle-ci
+- **THEN** l'invitation est rendue et l'acceptation réussit (ACC-05)
+
+#### Scenario: ACC-19-S4 Rôle retiré
+- **GIVEN** un administrateur de « Atelier » rétrogradé lecteur
+- **WHEN** une requête en base suivante, sous son compte, lit les invitations de l'espace
+- **THEN** aucune invitation n'est rendue
+
+#### Scenario: ACC-19-S5 Auteur d'invitation invisible d'un membre non administrateur
+- **GIVEN** un compte qui a émis une invitation dans « Atelier » puis a quitté l'espace, sans autre espace commun avec un contributeur de « Atelier »
+- **WHEN** une requête en base, sous le compte du contributeur, lit les comptes
+- **THEN** le compte de l'auteur n'est pas rendu
+- **AND** il reste visible du destinataire de l'invitation et des administrateurs de « Atelier »

@@ -29,6 +29,11 @@ export const MESSAGE_ADRESSE_NON_SECURISEE =
   'Connexion impossible depuis une adresse non sécurisée. Ouvrez le portail à son adresse https:// ' +
   '(ou depuis la machine qui héberge Argos).'
 
+/** Message affiché quand le client desktop ne rend aucun retour : ses causes ne se distinguent pas à l'IHM (NOT-10-S6). */
+export const MESSAGE_LANCEMENT_ECHOUE =
+  'La connexion n’a pas abouti : adresse de l’émetteur refusée, connexion abandonnée ou délai dépassé. ' +
+  'Réessayez, ou vérifiez l’adresse de l’émetteur d’identité.'
+
 /** États présentés par l'IHM. */
 export type EtatSession =
   | 'ANONYME'
@@ -164,8 +169,10 @@ export class GestionnaireSession {
     try {
       recherche = await this.#dependances.transport.lancer(url, demande)
     } catch {
-      // Une connexion relancée entre-temps ferme l'écoute précédente : son échec n'est pas affiché.
-      if (!caduque()) this.#changer('ERREUR', 'La connexion n’a pas pu être lancée.')
+      // Une connexion relancée entre-temps ferme l'écoute précédente : son échec n'est pas affiché. Le client desktop ne
+      // distingue pas ses causes à l'IHM (adresse refusée, abandon, délai) : le message les nomme, et la boîte du desktop
+      // précise un refus d'adresse.
+      if (!caduque()) this.#changer('ERREUR', MESSAGE_LANCEMENT_ECHOUE)
       return null
     }
     if (recherche === null || caduque()) return null

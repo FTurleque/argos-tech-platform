@@ -21,9 +21,10 @@ import io.argos.horloge.LectureHeure;
 
 /**
  * Plafond journalier de l'instance (Q-1 : 1 000 appels), quota journalier par espace (Q-2 : 100
- * appels) et quota journalier par compte pour les demandes explicites d'un utilisateur (20 appels),
- * paramétrables (IAG-03). Le jour est celui du fuseau commun d'Argos ({@code argos.ia.fuseau},
- * par défaut celui des alertes).
+ * appels), quota journalier par compte pour les demandes explicites d'un utilisateur (20 appels) et
+ * sous-budget des résumés de veille, part du quota d'espace réservée aux résumés produits en arrière-plan
+ * (50 appels par espace, et par jour pour l'ensemble des éléments sans espace), paramétrables (IAG-03, IAG-06).
+ * Le jour est celui du fuseau commun d'Argos ({@code argos.ia.fuseau}, par défaut celui des alertes).
  *
  * <p>Une réservation incrémente atomiquement, dans une seule transaction, le compteur de l'instance
  * et ceux de l'espace et du compte imputés, chacun seulement s'il est sous sa limite : deux demandes
@@ -35,9 +36,12 @@ import io.argos.horloge.LectureHeure;
 public class QuotasIa {
 
     /** Résultat d'une réservation. */
-    enum Reservation { ACCORDEE, PLAFOND_INSTANCE, QUOTA_ESPACE, QUOTA_COMPTE }
+    enum Reservation { ACCORDEE, PLAFOND_INSTANCE, QUOTA_ESPACE, QUOTA_COMPTE, QUOTA_RESUMES_VEILLE }
 
     static final String INSTANCE = "INSTANCE";
+
+    /** Portée du sous-budget des résumés de veille des éléments sans espace (actualités personnelles). */
+    static final String RESUMES_VEILLE_SANS_ESPACE = "VEILLE_PERSO";
 
     @Inject
     Clock horloge;
@@ -53,6 +57,9 @@ public class QuotasIa {
 
     @ConfigProperty(name = "argos.ia.quota-compte-jour")
     int quotaCompte;
+
+    @ConfigProperty(name = "argos.ia.resumes.quota-jour")
+    int quotaResumesVeille;
 
     @ConfigProperty(name = "argos.ia.fuseau")
     ZoneId fuseau;
@@ -78,14 +85,14 @@ public class QuotasIa {
     }
 
     Reservation reserver(UUID espaceId) {
-        return reserver(espaceId, null);
+        return reserver(espaceId, null, DemandeIa.SousBudget.AUCUN);
     }
 
-    Reservation reserver(UUID espaceId, UUID compteId) {
+    Reservation reserver(UUID espaceId, UUID compteId, DemandeIa.SousBudget sousBudget) {
         LocalDate jour = aujourdhui();
         try {
             return QuarkusTransaction.requiringNew().call(() -> Jdbc.surConnexion(dataSource, "réservation d'un appel IA impossible",
-                    connexion -> reserver(connexion, jour, espaceId, compteId)));
+                    connexion -> reserver(connexion, jour, espaceId, compteId, sousBudget)));
         } catch (Refus refus) {
             // Issue prévue : Refus traverse la transaction pour l'annuler, et son motif est le résultat rendu à l'appelant.
             return refus.reservation;
@@ -93,7 +100,8 @@ public class QuotasIa {
     }
 
     /** Incrémente les compteurs imputés ; un compteur à sa limite annule la transaction par {@link Refus}. */
-    private Reservation reserver(Connection connexion, LocalDate jour, UUID espaceId, UUID compteId) {
+    private Reservation reserver(Connection connexion, LocalDate jour, UUID espaceId, UUID compteId,
+            DemandeIa.SousBudget sousBudget) {
         if (!incrementer(connexion, jour, INSTANCE, plafondInstance)) {
             throw new Refus(Reservation.PLAFOND_INSTANCE);
         }
@@ -102,6 +110,10 @@ public class QuotasIa {
         }
         if (compteId != null && !incrementer(connexion, jour, porteeCompte(compteId), quotaCompte)) {
             throw new Refus(Reservation.QUOTA_COMPTE);
+        }
+        if (sousBudget == DemandeIa.SousBudget.RESUMES_VEILLE
+                && !incrementer(connexion, jour, porteeResumesVeille(espaceId), quotaResumesVeille)) {
+            throw new Refus(Reservation.QUOTA_RESUMES_VEILLE);
         }
         return Reservation.ACCORDEE;
     }
@@ -120,14 +132,19 @@ public class QuotasIa {
     }
 
     /** Rend une réservation accordée dont l'appel n'a pas été transmis au fournisseur. */
-    void liberer(UUID espaceId, UUID compteId) {
+    void liberer(UUID espaceId, UUID compteId, DemandeIa.SousBudget sousBudget) {
         LocalDate jour = aujourdhui();
         Jdbc.surConnexion(dataSource, "restitution d'un appel IA impossible", connexion -> Jdbc.modifierParLot(connexion,
                 "UPDATE ia_quota_jour SET appels = appels - 1 WHERE jour = ? AND portee = ? AND appels > 0",
-                portees(espaceId, compteId), portee -> Jdbc.parametres(jour, portee)));
+                portees(espaceId, compteId, sousBudget), portee -> Jdbc.parametres(jour, portee)));
     }
 
-    private static List<String> portees(UUID espaceId, UUID compteId) {
+    /** Portée du sous-budget des résumés de veille : « V » et les 32 chiffres hexadécimaux de l'espace, ou la portée sans espace. */
+    static String porteeResumesVeille(UUID espaceId) {
+        return espaceId == null ? RESUMES_VEILLE_SANS_ESPACE : "V" + espaceId.toString().replace("-", "");
+    }
+
+    private static List<String> portees(UUID espaceId, UUID compteId, DemandeIa.SousBudget sousBudget) {
         List<String> portees = new ArrayList<>();
         portees.add(INSTANCE);
         if (espaceId != null) {
@@ -135,6 +152,9 @@ public class QuotasIa {
         }
         if (compteId != null) {
             portees.add(porteeCompte(compteId));
+        }
+        if (sousBudget == DemandeIa.SousBudget.RESUMES_VEILLE) {
+            portees.add(porteeResumesVeille(espaceId));
         }
         return portees;
     }

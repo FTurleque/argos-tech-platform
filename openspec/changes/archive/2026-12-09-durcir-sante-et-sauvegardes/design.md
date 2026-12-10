@@ -192,7 +192,7 @@ Voir proposal.md, « Écarts constatés ».
 | EXP-19-S2 | intégration | `observabilite/BaseInjoignableTest` | passe (2026-11-29) |
 | EXP-15-S1 à S3 | intégration | `observabilite/MetriquesEtSanteTest` (lecture du groupe détaillé par un administrateur plateforme) | passe (2026-11-29) |
 | EXP-20-S1, S2, S4 | commande | `scripts/essai-sauvegarde-restauration.sh` (paire de clés age de test générée, archive non lisible en clair, restauration sans clé ou avec une autre clé) | réussi (2026-11-29, pile isolée) |
-| EXP-20-S3 | commande et recette | `scripts/essai-sauvegarde-restauration.sh` ; recette R-6b de `recette-poste.md` | réussi sur bases d'essai (2026-11-29) ; installation complète et NAS à rejouer |
+| EXP-20-S3 | commande et recette | `scripts/essai-sauvegarde-restauration.sh` ; recette R-6b de `recette-poste.md` | réussi sur bases d'essai (2026-11-29) ; installation complète du NAS : `recetter-deploiement-nas-et-postes` (tâche 1.3) |
 | EXP-20-S5 | commande | `scripts/essai-sauvegarde-restauration.sh` (archives en clair préexistantes, rotation commune, restauration d'une archive en clair) | réussi (2026-11-29, pile isolée) |
 | AUD-DEP-32 | commande | `docker build .` ; ressources de l'IHM présentes dans l'application de l'image | réussi (2026-11-29) |
 

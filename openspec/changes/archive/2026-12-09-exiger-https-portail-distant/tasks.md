@@ -30,21 +30,21 @@ Aucune migration Flyway, aucun ADR rédigé (D1 candidate).
 ## 4. Vérifications d'intégration
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate exiger-https-portail-distant --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 4.2 Jouer la recette R-7 depuis un second poste du réseau (puis par le VPN si disponible), en suivant le seul guide : connexion au portail en HTTPS aboutie, vue « Ma veille » affichée ; puis ouverture de l'adresse HTTP depuis ce poste : message d'adresse non sécurisée, aucune requête vers Keycloak (onglet réseau) — couvre ACC-11-S2, ACC-16-S1, AUD-QUA-38 — vérification : constat daté (poste, navigateur, adresses) consigné dans R-7 et sous « Preuves »
+- [x] 4.2 Recette R-7 depuis un second poste du réseau (connexion HTTPS, page HTTP refusée) : portée par le changement [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/tasks.md), tâche 2.1 [DÉCISION — décision du porteur du projet, 2026-12-09] — couvre ACC-11-S2, ACC-16-S1, AUD-QUA-38 — vérification : tâche 2.1 présente dans ce changement
 
 ## Preuves
 
 - **4.1 (2026-12-07)** : `openspec validate exiger-https-portail-distant --strict` réussit ; `node scripts/verifier-docs.mjs` sans erreur.
-- **4.2 (reportée)** : la recette R-7 depuis un second poste n'est pas faisable pour l'instant (réponse du porteur du projet, 2026-12-07 : pas de second poste ni de proxy HTTPS disponibles). La tâche reste ouverte, ACC-11-S2 sans preuve de recette ; le test ACC-16-S1 (`argos-ui/tests/session.test.mjs`) couvre le message d'adresse non sécurisée.
+- **4.2 (2026-12-09)** : la recette R-7 depuis un second poste est portée par le changement `recetter-deploiement-nas-et-postes` (tâche 2.1), faute de second poste et de proxy HTTPS (réponse du porteur du projet, 2026-12-07) ; le test ACC-16-S1 (`argos-ui/tests/session.test.mjs`) couvre le message d'adresse non sécurisée.
 
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| ACC-16 | ACC-16-S1 | design.md D2, DC-1, INV-1 | 2.1, 2.2, 2.4, 4.2 | `argos-ui/tests/session.test.mjs` (source sans `subtle`), `argos-ui/tests/vues/connexion.spec.ts` ; recette R-7 (page HTTP) | tests existants ; recette non réalisée |
+| ACC-16 | ACC-16-S1 | design.md D2, DC-1, INV-1 | 2.1, 2.2, 2.4, 4.2 | `argos-ui/tests/session.test.mjs` (source sans `subtle`), `argos-ui/tests/vues/connexion.spec.ts` ; recette R-7 (page HTTP) | tests existants ; recette portée par `recetter-deploiement-nas-et-postes` (2.1) |
 | ACC-16 | ACC-16-S2 | design.md D2, DC-1, INV-2 | 2.3 | `argos-ui/tests/session.test.mjs` (« ACC-16-S2 : fournisseur injoignable en contexte sécurisé ») | existante |
 | ACC-11 | ACC-11-S1 | inchangé | — | `argos-ui/tests/session.test.mjs` ; recette R-7 (hôte, 2026-11-25) | existante |
-| ACC-11 | ACC-11-S2 | design.md D1, D3, DC-1 | 1.1, 3.1, 3.2, 3.3, 4.2 | recette R-7 depuis un second poste en HTTPS | preuve manquante (jamais jouée) |
+| ACC-11 | ACC-11-S2 | design.md D1, D3, DC-1 | 1.1, 3.1, 3.2, 3.3, 4.2 | recette R-7 depuis un second poste en HTTPS | recette portée par `recetter-deploiement-nas-et-postes` (2.1) |
 | ACC-11 | ACC-11-S3 | inchangé | — | `argos-ui/tests/bundle.test.mjs` | existante |
 | ACC-11 | ACC-11-S4 | inchangé | — | `RoyaumeLivreTest` | existante |
 

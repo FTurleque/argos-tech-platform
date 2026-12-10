@@ -1,11 +1,12 @@
 <script setup lang="ts">
 // « Découvrir » (SUJ-02 à SUJ-05, SUJ-07, ENT-02) : le catalogue des sujets en vignettes, avec un onglet par catégorie, la
-// recherche et le filtre « Suivis » ; la famille des entités (`RechercheEntites.vue`) s'ouvre par un second bouton. Vue de la couche contenu : elle lit l'API page par page, transpose chaque sujet vers le modèle
-// de vignette (`contenu/sujets.ts`) et le transmet au sélecteur central des mises en page, qui reçoit aussi le bouton de
-// suivi (une mise en page ne porte aucune commande). L'état de suivi, « inclus » compris, les indicateurs et le seuil du
-// nombre de comptes sont ceux du serveur ; seule la dernière lecture lancée est retenue, et un suivi qui aboutit pendant
-// une lecture reste affiché quand celle-ci arrive. Un élément qui porte le focus et disparaît le cède à un message ou au
-// champ de recherche. Titres et descriptions viennent du catalogue : texte échappé, aucune image, les icônes sont celles
+// recherche et le filtre « Suivis » ; la famille des entités (`RechercheEntites.vue`) et celle du marché du travail
+// (`SuiviMarche.vue`, EMP-03) s'ouvrent par un second et un troisième bouton. Vue de la couche contenu : elle lit l'API
+// page par page, transpose chaque sujet vers le modèle de vignette (`contenu/sujets.ts`) et le transmet au sélecteur
+// central des mises en page, qui reçoit aussi le bouton de suivi (une mise en page ne porte aucune commande). L'état de
+// suivi, « inclus » compris, les indicateurs et le seuil du nombre de comptes sont ceux du serveur ; seule la dernière
+// lecture lancée est retenue, et un suivi qui aboutit pendant une lecture reste affiché quand celle-ci arrive. Un élément
+// qui porte le focus et disparaît le cède à un message ou au champ de recherche. Titres et descriptions viennent du catalogue : texte échappé, aucune image, les icônes sont celles
 // de l'IHM.
 import { computed, nextTick, onUnmounted, reactive, ref, type Ref } from 'vue'
 import { ApiError } from '../api/client'
@@ -23,13 +24,14 @@ import { lirePreferences } from '../api/veille'
 import BoutonSuivi from '../contenu/BoutonSuivi.vue'
 import PaginationListe from '../contenu/PaginationListe.vue'
 import RechercheEntites from './RechercheEntites.vue'
+import SuiviMarche from './SuiviMarche.vue'
 import { resoudreMiseEnPage, MISE_EN_PAGE_PAR_DEFAUT } from '../contenu/resolution'
 import { CATEGORIE_PAR_DEFAUT, echecDeCatalogue, messageEchecSuivi, ONGLETS_SUJETS, vignetteSujet } from '../contenu/sujets'
 import type { VignetteSujet } from '../mises-en-page/modele'
 import ListeSujets from '../mises-en-page/ListeSujets.vue'
 import { IDENTIFIANTS_MISES_EN_PAGE } from '../mises-en-page/registre'
 
-type FamilleCatalogue = 'sujets' | 'entites'
+type FamilleCatalogue = 'sujets' | 'entites' | 'marche'
 
 const famille = ref<FamilleCatalogue>('sujets')
 const categorie = ref(CATEGORIE_PAR_DEFAUT)
@@ -157,7 +159,7 @@ function recharger(): void {
 function choisirFamille(choisie: FamilleCatalogue): void {
   if (choisie === famille.value) return
   famille.value = choisie
-  if (choisie === 'entites') {
+  if (choisie !== 'sujets') {
     lectureCourante?.abort()
     chargement.value = false
     effacerMessagesSuivi()
@@ -166,8 +168,8 @@ function choisirFamille(choisie: FamilleCatalogue): void {
   }
 }
 
-/** Une page d'entités change : le focus revient au titre de la vue. */
-async function entitesChangeesDePage(): Promise<void> {
+/** Une page d'entités ou de métiers change : le focus revient au titre de la vue. */
+async function pageDeFamilleChangee(): Promise<void> {
   await nextTick()
   titre.value?.focus({ preventScroll: true })
   titre.value?.scrollIntoView({ block: 'start' })
@@ -264,9 +266,13 @@ onUnmounted(() => lectureCourante?.abort())
     <p v-if="famille === 'sujets'" class="muted">
       Suivez un sujet pour recevoir ses avis, ses versions et ses actualités dans « Ma veille » et « Actualités ».
     </p>
-    <p v-else class="muted">
+    <p v-else-if="famille === 'entites'" class="muted">
       Suivez une personne, une œuvre, un univers ou un média du cinéma et des séries pour recevoir ses actualités, ses
       sorties et ses disponibilités dans « Actualités ».
+    </p>
+    <p v-else class="muted">
+      Suivez un métier sur un territoire de France pour lire dans « Actualités », thème « Emploi », les indicateurs du
+      marché du travail publiés par France Travail.
     </p>
     <div class="familles" role="group" aria-label="Famille du catalogue">
       <button
@@ -286,6 +292,15 @@ onUnmounted(() => lectureCourante?.abort())
         @click="choisirFamille('entites')"
       >
         Entités du cinéma et des séries
+      </button>
+      <button
+        type="button"
+        data-famille="marche"
+        :class="{ secondary: famille !== 'marche' }"
+        :aria-pressed="famille === 'marche' ? 'true' : 'false'"
+        @click="choisirFamille('marche')"
+      >
+        Suivre le marché
       </button>
     </div>
     <div v-if="famille === 'sujets'" class="onglets" role="tablist" aria-label="Catégories de sujets">
@@ -307,7 +322,8 @@ onUnmounted(() => lectureCourante?.abort())
       </button>
     </div>
   </section>
-  <RechercheEntites v-if="famille === 'entites'" :mise-en-page="miseEnPage" @page-changee="entitesChangeesDePage" />
+  <RechercheEntites v-if="famille === 'entites'" :mise-en-page="miseEnPage" @page-changee="pageDeFamilleChangee" />
+  <SuiviMarche v-else-if="famille === 'marche'" :mise-en-page="miseEnPage" @page-changee="pageDeFamilleChangee" />
   <div v-else id="panneau-sujets" role="tabpanel" :aria-labelledby="`onglet-${categorie}`">
     <div class="card">
       <form class="recherche" role="search" @submit.prevent="chercher">

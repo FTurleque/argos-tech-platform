@@ -449,6 +449,44 @@ export async function preparerEntites(): Promise<void> {
   await fixerPreferences(COMPTE_ENTITES, ['expert-metier'], 'classique')
 }
 
+// ------------------------------------------------------------------ Suivre le marché (baromètres emploi)
+// Parcours de barometres-emploi (tâche 4.1) : hugo suit le baromètre « Études et développement informatique, Rhône », puis ne
+// le suit plus. Le référentiel ROME de la pile de test est l'extrait de donnees/emploi.sql (aucun fichier n'est importé).
+
+/** Compte du parcours du marché : celui des sujets, sans baromètre suivi, profil emploi inactif, mise en page « classique ». */
+export const COMPTE_MARCHE = COMPTE_SUJETS
+
+/** Abonnement tel que le restitue `GET /api/v1/subscriptions`, avec le filtre de baromètre `<code ROME>:<territoire>`. */
+export interface AbonnementDeBarometre {
+  id: string
+  scope: string
+  filters: { type: string; value: string }[]
+}
+
+const estFiltreBarometre = (filtre: { type: string }): boolean => filtre.type === 'BAROMETRE'
+
+/** Abonnements personnels de l'utilisateur dont un filtre est `BAROMETRE=<code ROME>:<territoire>`. */
+export async function abonnementsDuBarometre(utilisateur: string, barometre: string): Promise<AbonnementDeBarometre[]> {
+  const abonnements = await api<AbonnementDeBarometre[]>(utilisateur, '/api/v1/subscriptions')
+  return abonnements.filter(
+    (abonnement) =>
+      abonnement.scope === 'PERSONAL' &&
+      abonnement.filters.some((filtre) => estFiltreBarometre(filtre) && filtre.value === barometre),
+  )
+}
+
+/** Compte de hugo sans baromètre suivi, profil emploi inactif et mise en page « classique », et extrait du ROME en base. */
+export async function preparerMarche(): Promise<void> {
+  await api('alice', '/api/v1/moi')
+  await assurerCompte(COMPTE_MARCHE)
+  const abonnements = await api<AbonnementDeBarometre[]>(COMPTE_MARCHE, '/api/v1/subscriptions')
+  for (const abonnement of abonnements.filter((candidat) => candidat.filters.some(estFiltreBarometre))) {
+    await api(COMPTE_MARCHE, `/api/v1/subscriptions/${abonnement.id}`, { method: 'DELETE' })
+  }
+  await fixerPreferences(COMPTE_MARCHE, ['expert-metier'], 'classique')
+  sql('emploi.sql', {})
+}
+
 /**
  * Valeur unique renvoyée par une requête SQL dans la base de test (lecture du journal des appels). Les
  * valeurs variables sont passées en variables psql (`-v nom=valeur`) et citées dans la requête par
