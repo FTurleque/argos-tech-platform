@@ -54,7 +54,7 @@ Les énoncés normatifs sont ceux de la [spec du changement](/openspec/changes/s
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Fiches chargées et validées au démarrage, démarrage refusé sur une fiche invalide | SUJ-01 | D-1, D-7 ; ADR-0024 (Accepté) ; ADR-0044 (Proposé) | [EXISTANT] — `ValidateurSujetsTest` (S1 à S5), `CatalogueSujetsTest` ; exigence [PROPOSITION] |
+| Fiches chargées et validées au démarrage, démarrage refusé sur une fiche invalide | SUJ-01 | D-1, D-7 ; ADR-0024 (Accepté) ; ADR-0044 (Accepté) | [EXISTANT] — `ValidateurSujetsTest` (S1 à S5), `CatalogueSujetsTest` ; exigence [PROPOSITION] |
 | Catalogue paginé, filtrable, état de suivi de l'appelant ; vignette identique dans les quatre mises en page | SUJ-02 | demande du 2026-11-29 ; ADR-0040 (Accepté) ; AFF-02 | [EXISTANT] — `SujetsResourceTest`, `SujetsRequetesConstantesTest` (nombre d'instructions SQL indépendant du nombre de sujets), `decouvrir.spec.ts`, `mises-en-page-sujets.test.mjs` ; exigence [PROPOSITION] |
 | Suivre crée un abonnement personnel unique par compte et par sujet, active le profil | SUJ-03 | demande du 2026-11-29 ; ABO-04 ; PRF-01 | [EXISTANT] — `SujetsResourceTest`, `UniciteSuiviSujetTest` (verrou consultatif de transaction sur le couple compte et sujet, sans index partiel) ; exigence [PROPOSITION] |
 | Ne plus suivre supprime l'abonnement, garde le profil | SUJ-04 | D-4 ; ABO-08 | [EXISTANT] — `SujetsResourceTest` ; exigence [PROPOSITION] |
@@ -203,4 +203,4 @@ Q-11 est tranchée ([DÉCISION] du porteur, 2026-12-08) : motifs dans « Ma veil
 | SUJ-10 | SUJ-10-S1 | DF-SUJ-2 | 3.4, 7.5 | `VeilleProfilsTest`, `VeilleAbonnementsPersonnelsTest`, `veille-affichee.test.mjs`, `mises-en-page.test.mjs`, `veille.spec.ts` |
 | SUJ-11 | SUJ-11-S1 | D3 ; DF-SUJ-2 | 6.1, 7.5 | `VeilleProfilsTest`, `veille-affichee.test.mjs` |
 
-Matrice complète, avec les états de preuve : [`tasks.md`](/openspec/changes/suivre-des-sujets/tasks.md#matrice-de-traçabilité). Décision d'architecture : [ADR-0044](../architecture/adr/0044-catalogue-de-sujets-suivables.md) (Proposé).
+Matrice complète, avec les états de preuve : [`tasks.md`](/openspec/changes/suivre-des-sujets/tasks.md#matrice-de-traçabilité). Décision d'architecture : [ADR-0044](../architecture/adr/0044-catalogue-de-sujets-suivables.md) (Accepté).

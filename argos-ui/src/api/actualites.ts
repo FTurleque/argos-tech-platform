@@ -10,6 +10,9 @@ export const THEME_CINEMA = 'Cinéma et séries'
 /** Thème qui restitue les parutions des artistes et labels suivis, avec les articles de la presse musicale (ENT-18). */
 export const THEME_MUSIQUE = 'Musique'
 
+/** Thème qui restitue les baromètres de l'emploi suivis, un élément par métier et territoire (EMP-06). */
+export const THEME_EMPLOI = 'Emploi'
+
 /** Taille de page de la page « Actualités », dans les bornes du serveur (ADR-0040). */
 export const TAILLE_PAGE_ACTUALITES = 20
 
@@ -18,6 +21,41 @@ export interface ContenuExterne {
   texte: string | null
   nature: string | null
   fiable: boolean
+}
+
+/** Valeur d'un indicateur pour une période, telle que publiée par France Travail (schéma `ValeurMarcheVue`). */
+export interface ValeurMarche {
+  /** Valeur chiffrée ; absente quand l'indicateur est un texte. */
+  nombre?: number | null
+  /** Valeur en texte ; absente quand l'indicateur est un nombre. */
+  texte?: string | null
+  unite?: string | null
+  /** Unité d'un salaire, en toutes lettres. */
+  uniteLibelle?: string | null
+  periode: string
+  debut: string
+  fin: string
+  publieLe?: string | null
+}
+
+/** Indicateur publié, avec sa dernière valeur et la période précédente (schéma `IndicateurMarcheVue`). */
+export interface IndicateurMarche {
+  indicateur: string
+  libelle: string
+  derniere: ValeurMarche
+  /** Période précédente de même durée ; absente si aucune n'est connue. */
+  precedente?: ValeurMarche | null
+}
+
+/** Indicateurs d'un baromètre de l'emploi : métier, territoire et valeurs publiées (schéma `MarcheVue`). */
+export interface MarcheVue {
+  codeRome: string
+  intitule: string
+  territoire: string
+  territoireLibelle: string
+  /** Vrai quand France Travail ne publie rien pour ce territoire. */
+  aucuneDonnee: boolean
+  indicateurs: IndicateurMarche[]
 }
 
 /** Source qui a cité une actualité (schéma `Citation`). */
@@ -45,7 +83,7 @@ export interface ActualiteWeb {
   resume?: string | null
   /** Mention « produit par l'IA » qui accompagne `resume` (IAG-05) ; absente sans résumé. */
   mentionIa?: string | null
-  /** Section d'un thème d'entités : `ACTUALITES`, `SORTIES`, `DISPONIBILITES` ou `PARUTIONS` ; absente sinon. */
+  /** Section d'un thème d'entités : `ACTUALITES`, `SORTIES`, `DISPONIBILITES`, `PARUTIONS` ou `MARCHE` ; absente sinon. */
   section?: string | null
   /** Entités suivies qui retiennent l'élément ; absents d'une actualité de source web. */
   motifs?: MotifVeille[] | null
@@ -53,6 +91,8 @@ export interface ActualiteWeb {
   attribution?: string | null
   /** Média qui rapporte l'information d'un article. */
   rapportePar?: string | null
+  /** Indicateurs d'un baromètre de l'emploi (EMP-06) ; absents d'un autre élément et d'un serveur antérieur. */
+  marche?: MarcheVue | null
 }
 
 /** Page des actualités de l'appelant (schéma `PageActualiteVue`), au format des listes paginées (ADR-0040). */

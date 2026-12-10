@@ -1,5 +1,7 @@
 package io.argos.api;
 
+import java.util.regex.Pattern;
+
 import jakarta.inject.Inject;
 import jakarta.ws.rs.container.ContainerRequestContext;
 import jakarta.ws.rs.core.Response.Status;
@@ -31,6 +33,9 @@ import io.argos.workspace.subscription.SubscriptionRejectedException;
  * </ul>
  */
 public class GestionErreurs {
+
+    /** Début du chemin de la suppression d'un baromètre, sans son identifiant (métier et territoire, éventuellement encodés). */
+    private static final Pattern BAROMETRE_DANS_LE_CHEMIN = Pattern.compile("(/?api/v1/emploi/barometres/)[^/]+");
 
     @Inject
     UtilisateurCourant utilisateur;
@@ -94,8 +99,15 @@ public class GestionErreurs {
                 .header("Retry-After", Long.toString(erreur.reessayerApresSecondes())).build();
     }
 
-    /** Méthode et chemin seulement : ni paramètre de requête ni corps (ACC-06). */
+    /**
+     * Méthode et chemin seulement : ni paramètre de requête ni corps (ACC-06). Le chemin de la suppression d'un baromètre porte
+     * son métier et son territoire : il est écrit sous la forme de son gabarit (EMP-09).
+     */
     private static String ressource(ContainerRequestContext requete) {
-        return requete.getMethod() + " " + requete.getUriInfo().getPath();
+        return ressource(requete.getMethod(), requete.getUriInfo().getPath());
+    }
+
+    static String ressource(String methode, String chemin) {
+        return methode + " " + BAROMETRE_DANS_LE_CHEMIN.matcher(chemin).replaceFirst("$1{barometre}");
     }
 }

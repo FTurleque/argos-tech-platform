@@ -109,6 +109,25 @@ test('ABO-11 : un filtre entité est nommé « entité » dans la liste des abon
   assert.equal(libelleFiltre({ type: 'ENTITE', value: 'tmdb-film:348' }), 'entité : tmdb-film:348')
 })
 
+test('EMP-08 : un filtre baromètre est nommé « baromètre » et sa valeur dit le métier et le territoire, sans appel réseau', () => {
+  const attendus = {
+    'M1805:FR': 'baromètre : métier M1805, France entière',
+    'M1805:REG-84': 'baromètre : métier M1805, région 84',
+    'J1506:DEP-69': 'baromètre : métier J1506, département 69',
+  }
+  for (const [value, libelle] of Object.entries(attendus)) {
+    assert.equal(libelleFiltre({ type: 'BAROMETRE', value }), libelle)
+  }
+  // Une valeur mal formée reste telle que reçue : aucune information perdue.
+  for (const value of ['M1805', 'M1805:ETRANGER', ':FR', 'constructor']) {
+    assert.equal(libelleFiltre({ type: 'BAROMETRE', value }), `baromètre : ${value}`)
+  }
+  assert.equal(
+    libelleAbonnement({ filters: [{ type: 'BAROMETRE', value: 'M1805:FR' }] }),
+    'Abonnement personnel (baromètre : métier M1805, France entière)',
+  )
+})
+
 test('AFF-02 : seule une gravité faite uniquement de vecteurs CVSS est dite non graduée', () => {
   const vecteurs = 'CVSS_V3:CVSS:3.1/AV:N CVSS_V4:CVSS:4.0/AV:N'
   assert.equal(libelleGravite(vecteurs), 'non graduée (vecteur CVSS seul)')
