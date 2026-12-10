@@ -115,6 +115,16 @@ public class PasserelleIa {
                 .orElse(modeleParDefaut);
     }
 
+    /**
+     * Trace dans le journal des appels et dans la métrique une demande reçue alors que l'IA est désactivée (IAG-06-S3) :
+     * aucun appel, aucun quota consommé.
+     */
+    public void tracerDesactivee(String tache) {
+        PromptIa prompt = registre.prompt(tache)
+                .orElseThrow(() -> new IllegalArgumentException("tâche IA inconnue : " + tache));
+        new Trace(prompt, modele(tache), null, System.nanoTime()).enregistrer(Issue.DESACTIVEE, null, 0);
+    }
+
     public ReponseIa demander(DemandeIa demande) {
         PromptIa prompt = registre.prompt(demande.tache())
                 .orElseThrow(() -> new IllegalArgumentException("tâche IA inconnue : " + demande.tache()));
@@ -134,12 +144,12 @@ public class PasserelleIa {
         trace.empreinte = empreinte(prompt, filtrage.entrees());
         QuotasIa.Reservation reservation;
         try {
-            reservation = quotas.reserver(demande.espaceId(), demande.compteId());
+            reservation = quotas.reserver(demande.espaceId(), demande.compteId(), demande.sousBudget());
         } catch (ErreurBase erreur) {
             LOG.warnf(erreur, "quotas IA indisponibles : %s", erreur.getMessage());
             return ReponseIa.refus(Issue.INDISPONIBLE, modele, prompt.version());
         }
-        Optional<Issue> refusQuota = refusDeQuota(reservation);
+        Optional<Issue> refusQuota = refusDeQuota(reservation, demande.espaceId());
         if (refusQuota.isPresent()) {
             return trace.refus(refusQuota.get(), filtrage.masquees());
         }
@@ -181,12 +191,13 @@ public class PasserelleIa {
     }
 
     /** Issue du refus correspondant à une réservation de quota refusée ; vide si la réservation est accordée. */
-    private static Optional<Issue> refusDeQuota(QuotasIa.Reservation reservation) {
+    private static Optional<Issue> refusDeQuota(QuotasIa.Reservation reservation, UUID espaceId) {
         return switch (reservation) {
             case PLAFOND_INSTANCE -> Optional.of(Issue.PLAFOND_INSTANCE);
             case QUOTA_ESPACE -> Optional.of(Issue.QUOTA_ESPACE);
             case QUOTA_COMPTE -> Optional.of(Issue.QUOTA_COMPTE);
-            default -> Optional.empty();
+            case QUOTA_RESUMES_VEILLE -> Optional.of(espaceId == null ? Issue.PLAFOND_INSTANCE : Issue.QUOTA_ESPACE);
+            case ACCORDEE -> Optional.empty();
         };
     }
 
@@ -221,7 +232,7 @@ public class PasserelleIa {
     private void rendreQuotaSiNonTransmis(DemandeIa demande, IOException erreur) {
         if (nonTransmis(erreur)) {
             try {
-                quotas.liberer(demande.espaceId(), demande.compteId());
+                quotas.liberer(demande.espaceId(), demande.compteId(), demande.sousBudget());
             } catch (ErreurBase erreurRestitution) {
                 LOG.warnf(erreurRestitution, "restitution du quota IA impossible : %s", erreurRestitution.getMessage());
             }

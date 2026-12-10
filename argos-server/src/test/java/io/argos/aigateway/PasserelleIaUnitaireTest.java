@@ -114,7 +114,7 @@ class PasserelleIaUnitaireTest {
         }
 
         @Override
-        Reservation reserver(UUID espaceId, UUID compteId) {
+        Reservation reserver(UUID espaceId, UUID compteId, DemandeIa.SousBudget sousBudget) {
             reservations++;
             if (instanceEpuisee) {
                 return Reservation.PLAFOND_INSTANCE;
@@ -129,7 +129,7 @@ class PasserelleIaUnitaireTest {
         }
 
         @Override
-        void liberer(UUID espaceId, UUID compteId) {
+        void liberer(UUID espaceId, UUID compteId, DemandeIa.SousBudget sousBudget) {
             restitutions++;
         }
     }

@@ -77,7 +77,7 @@ Non applicable — aucun cycle de vie nouveau : un résumé existe ou n'existe p
 | `GET /api/v1/me/veille` | paramètre facultatif `ordre` (`date`, défaut ; `priorite`) ; réponse enrichie, par élément, de `faits`, `resume`, `mentionIa` |
 | `GET /api/v1/me/actualites` et `GET /api/v1/me/actualites/themes` | paramètre `theme` ; livrés par `regrouper-navigation-et-actualites` (PRF-20) ; `faits`, `resume` et `mentionIa` des actualités s'y ajoutent |
 | Types d'élément | `ACTUALITE` ne s'ajoute pas à `AVIS_SECURITE` et `FICHE_REGLEMENTAIRE` dans `GET /api/v1/me/veille` : une actualité relève d'« Actualités » (PRF-21) |
-| `PUT /api/v1/preferences/veille` | `contenu` : `FAITS` (défaut) ou `FAITS_ET_RESUME` ; `presentation` : `DATE` (défaut, PRF-09) ou `PRIORITE` (PRF-14) ; [DÉCISION] porteur, 2026-12-08 (question Q-10 de la proposition, `THEMES` n'ayant plus d'objet pour « Ma veille ») |
+| `PUT /api/v1/preferences/contenu` (contenu) et `PUT /api/v1/preferences/presentation` (présentation) | `contenu` : `FAITS` (défaut) ou `FAITS_ET_RESUME` ; `presentation` : `DATE` (défaut, PRF-09) ou `PRIORITE` (PRF-14) ; [DÉCISION] porteur, 2026-12-08 (question Q-10 de la proposition, `THEMES` n'ayant plus d'objet pour « Ma veille ») |
 | `PATCH /api/v1/veille-web/sources/{id}` | `theme` ; 400, 403, 404 selon WEB-08 |
 | Compatibilité | sans paramètre, ordre et pagination de PRF-09 ; champs ajoutés seulement |
 
