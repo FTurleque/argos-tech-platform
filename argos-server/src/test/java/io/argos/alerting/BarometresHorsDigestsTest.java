@@ -135,7 +135,7 @@ class BarometresHorsDigestsTest {
         for (String interdit : List.of(CODE_ROME, TERRITOIRE, "Rhône", "France Travail", "recrutement", "Emploi")) {
             assertFalse(contenu.contains(interdit), interdit + " dans " + contenu);
         }
-        assertEquals(0, baseDeTest.count("SELECT count(*) FROM alerte WHERE contenu::text LIKE '%" + CODE_ROME + "%'"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM alerte WHERE contenu::text LIKE '%' || ? || '%'", CODE_ROME));
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM resume_element"));
     }
 }

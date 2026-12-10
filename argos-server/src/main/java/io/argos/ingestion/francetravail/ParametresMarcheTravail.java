@@ -139,12 +139,12 @@ public final class ParametresMarcheTravail {
         return adresse;
     }
 
-    private static Map<IndicateurMarche, String> lireRessources(String liste) {
+    private static Map<IndicateurMarche, String> lireRessources(String declarations) {
         Map<IndicateurMarche, String> lues = new EnumMap<>(IndicateurMarche.class);
-        if (liste.isEmpty()) {
+        if (declarations.isEmpty()) {
             return lues;
         }
-        for (String declaration : liste.split(SEPARATEUR_RESSOURCES)) {
+        for (String declaration : declarations.split(SEPARATEUR_RESSOURCES)) {
             String[] morceaux = declaration.strip().split("=", 2);
             if (morceaux.length != 2) {
                 throw new IllegalArgumentException("argos.emploi.francetravail.ressources : INDICATEUR=/chemin attendu");

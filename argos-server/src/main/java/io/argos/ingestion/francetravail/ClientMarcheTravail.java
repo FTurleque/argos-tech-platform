@@ -13,6 +13,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -23,11 +24,13 @@ import org.jboss.logging.Logger;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.MissingNode;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.DelaiReessai;
 import io.argos.commun.http.LectureBornee;
 import io.argos.commun.http.ReponseTropVolumineuse;
+import io.argos.commun.http.StatutsHttp;
 import io.argos.ingestion.francetravail.DonneesMarcheTravail.Reponse;
 import io.argos.ingestion.tmdb.LimiteurDebit;
 
@@ -51,12 +54,6 @@ public class ClientMarcheTravail {
     private static final Pattern CODE_ROME = Pattern.compile("[A-Z][0-9]{4}");
     private static final Pattern TERRITOIRE = Pattern.compile("FR|REG-[0-9A-Z]{2}|DEP-[0-9A-Z]{2,3}");
     private static final Duration MARGE_JETON = Duration.ofSeconds(60);
-    private static final int HTTP_REQUETE_INVALIDE = 400;
-    private static final int HTTP_NON_AUTORISE = 401;
-    private static final int HTTP_INTERDIT = 403;
-    private static final int HTTP_INTROUVABLE = 404;
-    private static final int HTTP_LIMITE = 429;
-    private static final int HTTP_ERREUR_SERVEUR = 500;
 
     private final ParametresMarcheTravail parametres;
     private final Clock horloge;
@@ -123,15 +120,12 @@ public class ClientMarcheTravail {
         HttpRequest requete = ClientsHttp.requete(URI.create(adresse), parametres.delai()).header("Accept", "application/json")
                 .header("Authorization", entete).build();
         try {
-            JsonNode racine = envoyer(requete, ErreurMarcheTravail.Motif.REFUSEE);
-            if (racine == null) {
+            Optional<JsonNode> racine = envoyer(requete, ErreurMarcheTravail.Motif.REFUSEE);
+            if (racine.isEmpty()) {
                 return new Reponse(List.of(), 0);
             }
-            Reponse reponse = LecteurMarcheTravail.publications(indicateur, racine);
-            if (reponse == null) {
-                throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.REPONSE_INVALIDE, "Marché du travail : réponse illisible");
-            }
-            return reponse;
+            return LecteurMarcheTravail.publications(indicateur, racine.get()).orElseThrow(() -> new ErreurMarcheTravail(
+                    ErreurMarcheTravail.Motif.REPONSE_INVALIDE, "Marché du travail : réponse illisible"));
         } catch (ErreurMarcheTravail erreur) {
             if (erreur.motif() == ErreurMarcheTravail.Motif.REFUSEE) {
                 oublierJeton();
@@ -156,16 +150,16 @@ public class ClientMarcheTravail {
                 .header("Accept", "application/json").header("Content-Type", "application/x-www-form-urlencoded")
                 .POST(HttpRequest.BodyPublishers.ofString(formulaireDeJeton())).build();
         try {
-            JsonNode racine = envoyer(requete, ErreurMarcheTravail.Motif.JETON_REFUSE);
-            return retenir(racine);
+            return retenir(envoyer(requete, ErreurMarcheTravail.Motif.JETON_REFUSE).orElseThrow(
+                    ClientMarcheTravail::jetonInexploitable));
         } catch (ErreurMarcheTravail erreur) {
             throw erreur.motif() == ErreurMarcheTravail.Motif.REPONSE_INVALIDE ? jetonInexploitable() : erreur;
         }
     }
 
     private String retenir(JsonNode racine) {
-        JsonNode valeur = racine == null ? null : racine.get("access_token");
-        JsonNode duree = racine == null ? null : racine.get("expires_in");
+        JsonNode valeur = racine.get("access_token");
+        JsonNode duree = racine.get("expires_in");
         if (valeur == null || !valeur.isTextual() || valeur.textValue().isBlank() || duree == null || !duree.canConvertToLong()
                 || duree.asLong() <= 0) {
             throw jetonInexploitable();
@@ -193,18 +187,20 @@ public class ClientMarcheTravail {
     }
 
     /**
-     * Envoie la requête et lit le corps JSON ; {@code null} pour une absence (404). {@code motifRefus} est le motif d'un
-     * refus d'accès (400, 401, 403).
+     * Envoie la requête et lit le corps JSON ; vide pour une absence (404) quand {@code motifRefus} est
+     * {@link ErreurMarcheTravail.Motif#REFUSEE}. Un corps vide se lit comme un nœud manquant. {@code motifRefus} est le
+     * motif d'un refus d'accès (400, 401, 403).
      */
-    private JsonNode envoyer(HttpRequest requete, ErreurMarcheTravail.Motif motifRefus) {
+    private Optional<JsonNode> envoyer(HttpRequest requete, ErreurMarcheTravail.Motif motifRefus) {
         try {
             HttpResponse<InputStream> reponse = client.send(requete, HttpResponse.BodyHandlers.ofInputStream());
             try (InputStream corps = reponse.body()) {
-                if (reponse.statusCode() == HTTP_INTROUVABLE && motifRefus == ErreurMarcheTravail.Motif.REFUSEE) {
-                    return null;
+                if (reponse.statusCode() == StatutsHttp.INTROUVABLE && motifRefus == ErreurMarcheTravail.Motif.REFUSEE) {
+                    return Optional.empty();
                 }
                 verifier(reponse, motifRefus);
-                return JSON.readTree(LectureBornee.octets(corps, parametres.tailleMax()));
+                JsonNode arbre = JSON.readTree(LectureBornee.octets(corps, parametres.tailleMax()));
+                return Optional.of(arbre == null ? MissingNode.getInstance() : arbre);
             }
         } catch (ReponseTropVolumineuse depassement) {
             throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.REPONSE_TROP_VOLUMINEUSE,
@@ -226,20 +222,20 @@ public class ClientMarcheTravail {
 
     private static void verifier(HttpResponse<?> reponse, ErreurMarcheTravail.Motif motifRefus) {
         int statut = reponse.statusCode();
-        if (statut == 200) {
+        if (statut == StatutsHttp.SUCCES) {
             return;
         }
         String message = "Marché du travail : HTTP " + statut;
-        boolean refus = statut == HTTP_NON_AUTORISE || statut == HTTP_INTERDIT
-                || statut == HTTP_REQUETE_INVALIDE && motifRefus == ErreurMarcheTravail.Motif.JETON_REFUSE;
+        boolean refus = statut == StatutsHttp.NON_AUTORISE || statut == StatutsHttp.INTERDIT
+                || statut == StatutsHttp.REQUETE_INVALIDE && motifRefus == ErreurMarcheTravail.Motif.JETON_REFUSE;
         if (refus) {
             throw new ErreurMarcheTravail(motifRefus, message);
         }
-        if (statut == HTTP_LIMITE) {
+        if (statut == StatutsHttp.LIMITE) {
             Duration attente = DelaiReessai.lire(reponse.headers()).orElse(null);
             throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.LIMITEE, message, null, attente);
         }
-        throw new ErreurMarcheTravail(statut >= HTTP_ERREUR_SERVEUR ? ErreurMarcheTravail.Motif.ERREUR_SERVEUR
+        throw new ErreurMarcheTravail(statut >= StatutsHttp.ERREUR_SERVEUR ? ErreurMarcheTravail.Motif.ERREUR_SERVEUR
                 : ErreurMarcheTravail.Motif.REPONSE_INVALIDE, message);
     }
 
