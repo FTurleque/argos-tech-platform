@@ -3,19 +3,28 @@
 ## ADDED Requirements
 
 ### Requirement: EMP-01 Profil emploi au catalogue
-Le système DOIT (MUST) publier au catalogue un profil `emploi`, cumulable avec les autres (PRF-01, PRF-04), dont la rubrique « Marché du travail » restitue les baromètres suivis par l'utilisateur dans le thème « Emploi » de la page « Actualités » (PRF-20), et non dans « Ma veille » (PRF-21), et DOIT (MUST) refuser « Emploi », sans distinction de casse, comme thème d'une source web (WEB-08).
-Source : étude « Profil emploi » du 2026-11-29 ; décision DM-1 ; ADR-0024 (Accepté) ; ADR-0046 (Accepté) ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`) ; décision du porteur du projet, 2026-12-09 (G-Q79, nom de thème réservé). Statut : [PROPOSITION].
+Le système DOIT (MUST) publier au catalogue un profil `emploi` dont la rubrique « Marché du travail » restitue les baromètres suivis par l'utilisateur dans le thème « Emploi » de la page « Actualités » (PRF-20).
+Source : étude « Profil emploi » du 2026-11-29 ; décision DM-1 ; ADR-0024 (Accepté) ; ADR-0046 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: EMP-01-S1 Activation au premier suivi
 - **GIVEN** `bea`, de profil `developpeur`, qui suit un baromètre pour la première fois
 - **WHEN** elle ouvre le sous-menu « Actualités »
-- **THEN** le thème « Emploi » s'y ajoute
+- **THEN** le thème « Emploi » s'y ajoute, le profil `emploi` se cumulant à `developpeur` (PRF-01, PRF-04)
 
 #### Scenario: EMP-01-S2 Nom de thème réservé
 - **GIVEN** `lina`, propriétaire d'une source web rangée dans le thème « IA »
 - **WHEN** elle range cette source dans le thème « emploi »
-- **THEN** la demande est refusée par une réponse 400 qui l'invite à choisir un autre nom
+- **THEN** la demande est refusée par une réponse 400 qui l'invite à choisir un autre nom, « Emploi » étant réservé sans distinction de casse (WEB-08)
 - **AND** la source reste dans le thème « IA »
+
+[DÉCISION] porteur du projet, 2026-12-09 (G-Q79) : « Emploi » est un nom de thème réservé.
+
+#### Scenario: EMP-01-S3 Absent de « Ma veille »
+- **GIVEN** `bea` qui suit un baromètre dont une publication est connue
+- **WHEN** elle ouvre « Ma veille »
+- **THEN** aucun élément du thème « Emploi » n'y paraît (PRF-21)
+
+[DÉCISION] porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`) : les baromètres paraissent dans « Actualités », jamais dans « Ma veille ».
 
 ### Requirement: EMP-02 Référentiel des métiers
 Le système DOIT (MUST) tenir une copie versionnée du Répertoire opérationnel des métiers et des emplois (ROME) publié par France Travail, avec ses codes, intitulés et appellations, et DOIT (MUST) permettre de chercher un métier par intitulé ou appellation.
@@ -26,8 +35,8 @@ Source : étude « Profil emploi ». Statut : [PROPOSITION].
 - **THEN** le métier ROME correspondant est restitué avec son code et son intitulé
 
 ### Requirement: EMP-03 Suivre un baromètre
-Le système DOIT (MUST) permettre à un utilisateur de suivre un baromètre, couple d'un métier ROME et d'un territoire de France, en créant un abonnement personnel au filtre `BAROMETRE` (ABO-12) et en activant son profil `emploi` s'il ne l'est pas, DOIT (MUST) supprimer l'abonnement quand il ne le suit plus, DOIT (MUST) refuser un territoire hors de France, DOIT (MUST) refuser un nouveau baromètre à un compte qui en suit déjà 50, DOIT (MUST) lister les baromètres suivis, actifs et suspendus, chacun avec son état, et DOIT (MUST) refuser un code ROME ou un code de territoire écrit en minuscules, sans le convertir.
-Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'étude des vignettes ; décision du porteur du projet, 2026-12-09 (G-Q78, plafond de 50 baromètres par compte) ; décisions du porteur du projet, 2026-12-10 (G-Q82, liste des suivis suspendus ; G-Q83, casse des codes). Statut : [PROPOSITION].
+Le système DOIT (MUST) permettre à un utilisateur de suivre un baromètre, couple d'un métier ROME et d'un territoire de France, en créant un abonnement personnel au filtre `BAROMETRE` (ABO-12) et en activant son profil `emploi` s'il ne l'est pas, et DOIT (MUST) supprimer l'abonnement quand il ne le suit plus.
+Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'étude des vignettes. Statut : [PROPOSITION].
 
 #### Scenario: EMP-03-S1 Suivi
 - **WHEN** `bea` suit le baromètre « développeur, Rhône »
@@ -51,6 +60,8 @@ Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'é
 - **WHEN** elle demande à suivre un 51e baromètre
 - **THEN** la demande est refusée par une réponse 400 qui indique le plafond de 50 baromètres
 - **AND** aucun abonnement n'est créé
+
+[DÉCISION] porteur du projet, 2026-12-09 (G-Q78) : plafond de 50 baromètres par compte.
 
 #### Scenario: EMP-03-S6 Suivi suspendu listé
 - **GIVEN** `bea` qui suit le baromètre « développeur, Rhône » et a suspendu son abonnement
@@ -88,7 +99,7 @@ Source : fiche de l'API Marché du travail sur data.gouv.fr (sept ressources, mi
 - **AND** chaque indicateur porte sa période et sa date de publication
 
 ### Requirement: EMP-05 Restitution d'un baromètre
-La page « Actualités » DOIT (MUST) restituer, pour chaque baromètre suivi, un seul élément qui présente sa dernière publication, renouvelé à chaque nouvelle publication, avec la dernière valeur de chaque indicateur, la valeur de la période précédente comparable, le métier, le territoire, la période, la date de publication et la mention « Source : France Travail », et NE DOIT PAS (MUST NOT) comparer deux périodes de durée ou de territoire différents.
+La page « Actualités » DOIT (MUST) restituer, pour chaque baromètre suivi, un seul élément qui présente sa dernière publication, et NE DOIT PAS (MUST NOT) comparer deux périodes de durée ou de territoire différents.
 Source : étude « Profil emploi » (lire les chiffres sans les tordre) ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`) ; décision du porteur du projet, 2026-12-09 (G-Q75, un élément par baromètre). Statut : [PROPOSITION].
 
 #### Scenario: EMP-05-S1 Comparaison
@@ -99,6 +110,12 @@ Source : étude « Profil emploi » (lire les chiffres sans les tordre) ; décis
 #### Scenario: EMP-05-S2 Période précédente absente
 - **WHEN** seul le 3e trimestre est connu
 - **THEN** l'élément restitue la valeur du 3e trimestre sans comparaison
+
+#### Scenario: EMP-05-S3 Contenu et renouvellement de l'élément
+- **GIVEN** `bea` qui suit le baromètre « développeur, Rhône », publié pour le 2e trimestre
+- **WHEN** France Travail publie le 3e trimestre
+- **THEN** « Actualités » restitue toujours un seul élément pour ce baromètre, qui présente le 3e trimestre
+- **AND** l'élément donne la dernière valeur de chaque indicateur, la valeur de la période précédente comparable, le métier, le territoire, la période, la date de publication et la mention « Source : France Travail »
 
 ### Requirement: EMP-06 Indicateurs officiels seulement
 Le système NE DOIT PAS (MUST NOT) présenter comme statistique du marché du travail un chiffre calculé par Argos ; ce changement ne restitue que les indicateurs publiés par France Travail, et un salaire restitué précise son unité (brut annuel, mensuel ou horaire) telle que publiée.
