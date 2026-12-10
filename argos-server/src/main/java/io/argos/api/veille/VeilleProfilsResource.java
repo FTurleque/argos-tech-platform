@@ -29,7 +29,6 @@ import io.argos.api.MotifVeille;
 import io.argos.api.preference.PreferencesEffectives;
 import io.argos.api.preference.ResolutionPreferences;
 import io.argos.api.security.Access;
-import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.LimiteurDebit;
 import io.argos.commun.securite.Caller;

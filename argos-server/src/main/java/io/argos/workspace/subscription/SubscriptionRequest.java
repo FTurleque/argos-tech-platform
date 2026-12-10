@@ -21,6 +21,15 @@ public record SubscriptionRequest(String scope, UUID espaceProprietaireId, UUID 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record Filter(String type, String value, Options options) {
 
+        /** Type du critère d'un sujet suivi. */
+        public static final String SUJET = "SUJET";
+
+        /** Type du critère d'une entité suivie. */
+        public static final String ENTITE = "ENTITE";
+
+        /** Type du critère d'un baromètre suivi. */
+        public static final String BAROMETRE = "BAROMETRE";
+
         /** Critère sans option. */
         public Filter(String type, String value) {
             this(type, value, null);
