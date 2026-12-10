@@ -108,6 +108,8 @@ class MatriceRolesTest {
     private static final String PREFIXE_SOURCES_OPS = "/api/v1/ops/sources/";
     private static final String SOURCE_INCONNUE = "INCONNUE";
     private static final String DOMAINE_INCONNU = "zz-inconnu";
+    /** Baromètre bien formé que personne ne suit : le retrait d'un suivi absent répond 204. */
+    private static final String BAROMETRE_INCONNU = "Z9999:FR";
     private static final String PROFIL_DE_DEPART = "developpeur";
 
     @Inject
@@ -287,6 +289,7 @@ class MatriceRolesTest {
                 .replace("{espaceId}", espace.toString())
                 .replace("{projectId}", projet.toString())
                 .replace("{code}", DOMAINE_INCONNU)
+                .replace("{barometre}", BAROMETRE_INCONNU)
                 .replace("{compteId}", RESSOURCE_INCONNUE.toString())
                 .replace("{invitationId}", RESSOURCE_INCONNUE.toString())
                 .replace("{suggestionId}", RESSOURCE_INCONNUE.toString())

@@ -4,7 +4,7 @@
 
 ### Requirement: ENT-01 Fiche locale d'une entité
 Le système DOIT (MUST) désigner chaque entité par un identifiant `<source>:<identifiant>` unique, où la source est une source ouverte ou une fiche locale de l'exploitant, deux entités homonymes ayant toujours deux identifiants distincts, et DOIT (MUST) conserver de chaque entité suivie une copie minimale : nom, type, identifiants externes, alias et date de mise à jour.
-Source : étude « Entités suivies » du 2026-11-29 ; ADR-0045 (Proposé). Statut : [PROPOSITION].
+Source : étude « Entités suivies » du 2026-11-29 ; ADR-0045 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: ENT-01-S1 Homonymes
 - **GIVEN** deux personnes de même nom, d'identifiants TMDB 101 et 202

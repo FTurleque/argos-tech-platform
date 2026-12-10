@@ -190,3 +190,32 @@ export interface ProprietesListeEntites {
   /** Niveau des titres des vignettes (1 à 6) ; 2 par défaut, sous le titre de la page. */
   readonly niveauTitre?: number
 }
+
+/** Baromètre du marché du travail prêt à afficher en vignette (EMP-03, EMP-07) : même modèle pour toutes les mises en page. */
+export interface VignetteBarometre {
+  /** Identifiant `<code ROME>:<territoire>` : celui d'un suivi, que le serveur retrouve dans l'adresse de sa suppression. */
+  readonly identifiant: string
+  readonly codeRome: string
+  /** Code du territoire : `FR`, `REG-<code>` ou `DEP-<code>`. */
+  readonly codeTerritoire: string
+  /** Intitulé du métier, texte du référentiel ROME (rendu échappé). */
+  readonly libelle: string
+  /** Métier et territoire en une expression (« Développeur, Rhône ») : nom accessible du bouton et texte des annonces. */
+  readonly nom: string
+  /** Territoire en toutes lettres, avec son intitulé (« Territoire : Rhône »). */
+  readonly territoire: string
+  /** Appellation qui a fait trouver le métier, avec son intitulé, ou null quand l'intitulé a suffi. */
+  readonly appellation: string | null
+  /** Nom de l'icône du jeu embarqué (`icones-sujets.ts`). */
+  readonly icone: string
+  readonly etat: Libelle<CodeEtatSujet>
+  /** Nombre de personnes qui suivent le baromètre, ou null quand le serveur ne le restitue pas, sous 5 (EMP-07). */
+  readonly suiveurs: string | null
+}
+
+/** Propriétés communes aux listes de vignettes de baromètres ; le bouton de suivi est celui du créneau `action`. */
+export interface ProprietesListeBarometres {
+  readonly barometres: readonly VignetteBarometre[]
+  /** Niveau des titres des vignettes (1 à 6) ; 2 par défaut, sous le titre de la page. */
+  readonly niveauTitre?: number
+}

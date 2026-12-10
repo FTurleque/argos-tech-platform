@@ -4,7 +4,7 @@
 
 ### Requirement: SUJ-01 Fiche de sujet au catalogue
 Le système DOIT (MUST) charger au démarrage les fiches de sujets publiées par l'exploitant, chacune portant identifiant unique, libellé, description d'une phrase, catégorie, profil qui la restitue, icône et au moins un critère, et DOIT (MUST) refuser de démarrer sur une fiche invalide en nommant fichier et champ fautifs.
-Source : décisions D-1 et D-7 du porteur du projet, 2026-11-29 ; étude du 2026-11-29 ; ADR-0024 (Accepté) ; ADR-0044 (Proposé). Statut : [PROPOSITION].
+Source : décisions D-1 et D-7 du porteur du projet, 2026-11-29 ; étude du 2026-11-29 ; ADR-0024 (Accepté) ; ADR-0044 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: SUJ-01-S1 Fiche complète
 - **GIVEN** une fiche `openjdk` de catégorie `developpement`, rattachée au profil `developpeur`, avec l'icône `langage` et les produits `eclipse-temurin` et `openjdk-builds-from-oracle`

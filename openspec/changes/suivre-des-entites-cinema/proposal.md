@@ -85,7 +85,7 @@ Le lot 1 (changement [`suivre-des-sujets`](/openspec/changes/suivre-des-sujets/p
 - **Sécurité, confidentialité, droits** : abonnements `PERSONAL` sous RLS ; aucun compteur sur une personne réelle ; aucune image externe ; contenu non fiable (WEB-04) ; clé d'API TMDB en secret de configuration.
 - **Exploitation et observabilité** : santé du connecteur TMDB et des flux de médias dans l'état des sources ; quotas visibles.
 - **Documentation durable à mettre à jour** : nouvelle fiche entites-suivies.md (à créer) et registre des capacités ; fiches `abonnements-veille` et `profils-veille` ; arc42 §5 ; guide d'exploitation (rédiger une liste d'univers, ajouter un média) ; mentions TMDB et JustWatch.
-- **ADR** : [ADR-0045](/docs/architecture/adr/0045-entites-suivies-par-identifiant-externe.md) (Proposé), qui précise ADR-0044.
+- **ADR** : [ADR-0045](/docs/architecture/adr/0045-entites-suivies-par-identifiant-externe.md) (Accepté), qui précise ADR-0044.
 
 ## Conception requise
 

@@ -32,6 +32,7 @@ Exclus :
 - les canaux de messagerie d'équipe (Teams, Slack, Matrix) : aucun pour l'instant [DÉCISION] du 2026-11-16 (Q-2) ;
 - le statut d'action d'un impact (corrigé, risque accepté) : relève de `correlation-impact` ;
 - la notification système du poste : relève de `notifications-poste`.
+- les baromètres du profil `emploi` : ni alerte, ni résumé, ni courriel, ni notification du poste (EMP-08, [PROPOSITION — `barometres-emploi`] ; `argos-server/src/test/java/io/argos/alerting/BarometresHorsDigestsTest.java`), leur abonnement ne portant aucun critère qui s'applique à un impact.
 
 ## Préconditions et déclencheurs
 

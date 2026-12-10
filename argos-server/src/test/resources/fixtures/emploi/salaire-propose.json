@@ -1,0 +1,6 @@
+{
+  "periodes": [
+    { "debut": "2026-07-01", "fin": "2026-09-30", "valeur": 3100, "unite": "BRUT_MENSUEL", "publieLe": "2026-10-20" },
+    { "debut": "2026-04-01", "fin": "2026-06-30", "valeur": 3050, "unite": "NET_HEBDOMADAIRE", "publieLe": "2026-07-20" }
+  ]
+}

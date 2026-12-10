@@ -56,6 +56,9 @@ public class SignauxAbonnements {
 
     private static final Logger LOG = Logger.getLogger(SignauxAbonnements.class);
 
+    /** Filtre d'un baromètre de l'emploi : lu par les indicateurs du marché du travail, jamais par les signaux. */
+    private static final String FILTRE_BAROMETRE = "BAROMETRE";
+
     /** Nombre maximal de signaux lus par abonnement. */
     static final int PAR_ABONNEMENT = 100;
 
@@ -144,7 +147,7 @@ public class SignauxAbonnements {
             } else if ("ENTITE".equals(filtre.type())) {
                 depliageEntites.deplier(filtre)
                         .forEach(retenu -> collecte.retenirEntite(retenu.element(), abonnement.id(), retenu.motif()));
-            } else {
+            } else if (!FILTRE_BAROMETRE.equals(filtre.type())) {
                 criteres.ajouter(filtre);
             }
         }
@@ -157,11 +160,12 @@ public class SignauxAbonnements {
 
     /**
      * Libellé du motif d'un abonnement : ses filtres autres que {@code SUJET} et {@code ENTITE}, qui ont leurs propres
-     * motifs, sous la forme {@code TYPE=valeur}.
+     * motifs, et que {@code BAROMETRE}, qui ne retient aucun signal (EMP-08), sous la forme {@code TYPE=valeur}.
      */
     private static String libelle(SubscriptionService.Subscription abonnement) {
         return abonnement.filters().stream()
-                .filter(filtre -> !"SUJET".equals(filtre.type()) && !"ENTITE".equals(filtre.type()))
+                .filter(filtre -> !"SUJET".equals(filtre.type()) && !"ENTITE".equals(filtre.type())
+                        && !FILTRE_BAROMETRE.equals(filtre.type()))
                 .map(filtre -> filtre.type() + "=" + filtre.value()).collect(Collectors.joining(", "));
     }
 
