@@ -69,7 +69,7 @@ Le catalogue étendu fourni par le porteur du projet le 2026-11-29 demande de su
 - **Sécurité, confidentialité, droits** : inchangés par rapport au socle (ENT-10, ENT-11) ; contact du User-Agent en configuration.
 - **Exploitation et observabilité** : file de collecte MusicBrainz et réponses 503 visibles dans la santé des sources.
 - **Documentation durable à mettre à jour** : fiche entites-suivies.md (à créer par le changement cinéma) ; mention MusicBrainz ; guide d'exploitation (contact du User-Agent).
-- **ADR** : [ADR-0045](/docs/architecture/adr/0045-entites-suivies-par-identifiant-externe.md) (Proposé).
+- **ADR** : [ADR-0045](/docs/architecture/adr/0045-entites-suivies-par-identifiant-externe.md) (Accepté).
 
 ## Conception requise
 

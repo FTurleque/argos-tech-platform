@@ -60,7 +60,7 @@ Les énoncés normatifs sont ceux de la [spec du changement](/openspec/changes/s
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Identifiant unique `<source>:<identifiant>`, copie locale minimale | ENT-01 | DE-1 ; ADR-0045 (Proposé) | [EXISTANT] — `RegistreEntitesTest`, `SchemaEntitesTest` ; exigence [PROPOSITION] |
+| Identifiant unique `<source>:<identifiant>`, copie locale minimale | ENT-01 | DE-1 ; ADR-0045 (Accepté) | [EXISTANT] — `RegistreEntitesTest`, `SchemaEntitesTest` ; exigence [PROPOSITION] |
 | Recherche locale et externe, indice de désambiguïsation, mention d'indisponibilité de la source externe | ENT-02 | ADR-0040 (Accepté) | [EXISTANT] — `EntitesResourceTest`, `SourceTmdbTest`, `argos-ui/tests/vues/entites.spec.ts` ; la mention manque à une recherche sans aucun résultat (E-Q37) ; exigence [PROPOSITION] |
 | Suivi avec options, profil `culture` activé, fin de suivi | ENT-03 | catalogue du 2026-11-29 ; D-4 et D-6 | [EXISTANT] — `EntitesResourceTest`, `argos-ui/tests/mises-en-page-entites.test.mjs` (quatre mises en page), `argos-ui/tests/vues/entites.spec.ts` ; exigence [PROPOSITION] |
 | Univers tenus par l'exploitant, sept de départ | ENT-04 | DE-2 | [EXISTANT] — `ValidateurUniversTest`, `CatalogueUniversTest`, `UniversEntitesTest` ; identifiants TMDB provisoires (D-Q27) |

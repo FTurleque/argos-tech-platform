@@ -190,7 +190,7 @@ class ElementsCulture {
         String texte = "Bande-annonce : " + video.libelle();
         return new ActualiteVue(element.id(), "BANDE_ANNONCE", element.nom(), video.lien(), element.instant(), element.instant(),
                 externe(texte), List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_TMDB, "TMDB", video.lien())),
-                FaitsSource.texte(texte, bornes), Section.SORTIES.name(), motifs, ATTRIBUTION_TMDB, null);
+                FaitsSource.texte(texte, bornes), Section.SORTIES.name(), motifs, ATTRIBUTION_TMDB, null, null);
     }
 
     private static ActualiteVue disponibilite(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {
@@ -201,7 +201,7 @@ class ElementsCulture {
         return new ActualiteVue(element.id(), "DISPONIBILITE", element.nom(), offre.lien(),
                 element.date().atStartOfDay().toInstant(ZoneOffset.UTC), element.instant(), externe(texte),
                 List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_JUSTWATCH, "JUSTWATCH", offre.lien())),
-                FaitsSource.texte(texte, bornes), Section.DISPONIBILITES.name(), motifs, ATTRIBUTION_JUSTWATCH, null);
+                FaitsSource.texte(texte, bornes), Section.DISPONIBILITES.name(), motifs, ATTRIBUTION_JUSTWATCH, null, null);
     }
 
     private static ActualiteVue article(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {
@@ -210,7 +210,7 @@ class ElementsCulture {
         return new ActualiteVue(element.id(), "ARTICLE", contenu.titre(), contenu.lien(), null, element.instant(),
                 externe(contenu.extrait()), List.of(new ActualitesWeb.Citation(null, media, "MEDIA", contenu.lien())),
                 FaitsSource.texte(contenu.extrait(), bornes), Section.ACTUALITES.name(), motifs, null,
-                contenu.rapportePar());
+                contenu.rapportePar(), null);
     }
 
     private static ActualiteVue sortie(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {
@@ -219,7 +219,7 @@ class ElementsCulture {
         String texte = "Sortie le " + JOUR.format(date) + " (" + element.pays() + "), " + statut + ".";
         return new ActualiteVue(element.id(), "SORTIE", element.nom(), null, date.atStartOfDay().toInstant(ZoneOffset.UTC),
                 element.instant(), externe(texte), List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_TMDB, "TMDB", null)),
-                FaitsSource.texte(texte, bornes), Section.SORTIES.name(), motifs, ATTRIBUTION_TMDB, null);
+                FaitsSource.texte(texte, bornes), Section.SORTIES.name(), motifs, ATTRIBUTION_TMDB, null, null);
     }
 
     /**
@@ -234,7 +234,7 @@ class ElementsCulture {
         return new ActualiteVue(element.id(), "PARUTION", parution.titre(), null,
                 element.date().atStartOfDay().toInstant(ZoneOffset.UTC), element.instant(), externe(texte),
                 List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_MUSICBRAINZ, "MUSICBRAINZ", null)),
-                FaitsSource.texte(texte, bornes), Section.PARUTIONS.name(), motifs, ATTRIBUTION_MUSICBRAINZ, null);
+                FaitsSource.texte(texte, bornes), Section.PARUTIONS.name(), motifs, ATTRIBUTION_MUSICBRAINZ, null, null);
     }
 
     private static String intitule(ElementEntite.Parution parution) {

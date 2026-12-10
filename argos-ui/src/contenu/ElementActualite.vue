@@ -1,10 +1,20 @@
 <script setup lang="ts">
 // Un élément de la page « Actualités » (PRF-20) : actualité d'une source web ou, dans le thème « Cinéma et séries »,
 // article ou sortie d'une entité suivie (PRF-16). Titres, extraits, noms de médias et liens viennent de sources
-// externes : texte échappé, lien `http` ou `https` seulement. Le niveau du titre dépend de la place de l'élément.
+// externes : texte échappé, lien `http` ou `https` seulement. Le niveau du titre dépend de la place de l'élément. Un
+// baromètre de l'emploi (EMP-06) n'a pas d'extrait : ses indicateurs sont une liste, une ligne chacun, que ni le repli ni
+// la longueur ne tronquent ; les valeurs de France Travail restent du texte, sans image ni lien.
 import { computed } from 'vue'
 import type { ActualiteWeb } from '../api/actualites'
-import { faitsActualite, motifsActualite, natureActualite } from './actualite-affichee'
+import {
+  faitsActualite,
+  MARCHE_SANS_DONNEE,
+  motifsActualite,
+  natureActualite,
+  precedenteMarche,
+  sourceBarometre,
+  valeurMarche,
+} from './actualite-affichee'
 import { urlSure } from './liens'
 import ASavoir from '../mises-en-page/ASavoir.vue'
 import ResumeAbsent from '../mises-en-page/ResumeAbsent.vue'
@@ -38,9 +48,23 @@ function jour(iso: string | null): string {
       <span data-champ="source" class="actualite-source">{{ actualite.sources.length > 1 ? 'Sources' : 'Source' }} : {{ sources(actualite) }}</span>
     </p>
     <p v-if="actualite.rapportePar" class="muted" data-champ="rapporte-par">Rapporté par : {{ actualite.rapportePar }}</p>
-    <p v-if="actualite.attribution" class="muted" data-champ="attribution">Données : {{ actualite.attribution }}</p>
+    <p v-if="actualite.attribution && !actualite.marche" class="muted" data-champ="attribution">Données : {{ actualite.attribution }}</p>
     <p v-if="motifsActualite(actualite)" class="muted" data-champ="motifs">Suivi pour : {{ motifsActualite(actualite) }}</p>
-    <ASavoir :faits="faitsActualite(actualite)" />
+    <template v-if="actualite.marche">
+      <p v-if="actualite.marche.aucuneDonnee" data-champ="marche-vide">{{ MARCHE_SANS_DONNEE }}</p>
+      <ul v-else class="marche-indicateurs" role="list" data-champ="marche">
+        <li v-for="indicateur in actualite.marche.indicateurs" :key="indicateur.indicateur" :data-indicateur="indicateur.indicateur">
+          <span class="marche-libelle" data-champ="libelle">{{ indicateur.libelle }}</span> :
+          <span data-champ="valeur">{{ valeurMarche(indicateur.derniere) }}</span>, période
+          <span data-champ="periode">{{ indicateur.derniere.periode }}</span>
+          <template v-if="indicateur.precedente">
+            ; <span data-champ="precedente">{{ precedenteMarche(indicateur.precedente) }}</span>
+          </template>
+        </li>
+      </ul>
+      <p class="muted" data-champ="marche-source">{{ sourceBarometre(actualite) }}</p>
+    </template>
+    <ASavoir v-else :faits="faitsActualite(actualite)" />
     <template v-if="actualite.resume">
       <p class="actualite-resume" data-champ="resume">{{ actualite.resume }}</p>
       <p class="muted" data-champ="mention-ia">{{ actualite.mentionIa ?? 'produit par l’IA' }}, à vérifier à la source.</p>

@@ -85,7 +85,7 @@ Pour suivre une technologie hors des projets de son équipe, une personne doit a
 - **Sécurité, confidentialité, droits** : suivre n'accorde aucun droit (ABO-05) ; le nombre de personnes est un agrégat sur l'instance, masqué sous 5 ; aucune image externe ; contenu des sources toujours non fiable (WEB-04).
 - **Exploitation et observabilité** : dix produits de plus dans la synchronisation quotidienne d'endoflife.date ; fraîcheur visible avec celle des autres produits.
 - **Documentation durable à mettre à jour** : nouvelle fiche [`catalogue-sujets.md`](/docs/specifications/catalogue-sujets.md) et registre des capacités ; fiches `abonnements-veille` et `profils-veille` ; arc42 §5 ; inventaire des diagrammes ; guide d'exploitation (rédiger une fiche de sujet).
-- **ADR** : [ADR-0044](/docs/architecture/adr/0044-catalogue-de-sujets-suivables.md) (Proposé), qui précise ADR-0024 (profils de veille).
+- **ADR** : [ADR-0044](/docs/architecture/adr/0044-catalogue-de-sujets-suivables.md) (Accepté), qui précise ADR-0024 (profils de veille).
 
 ## Conception requise
 

@@ -1,6 +1,6 @@
 # Rédiger, vérifier et publier une fiche de sujet
 
-Guide de l'exploitant pour le catalogue des sujets suivables ([fiche `catalogue-sujets`](../specifications/catalogue-sujets.md), exigences SUJ-01, SUJ-08 et SUJ-09, changement `suivre-des-sujets` actif, [ADR-0044](../architecture/adr/0044-catalogue-de-sujets-suivables.md) `Proposé`). Le catalogue est tenu par l'exploitant seul (décision D-1 du porteur du projet) : aucune interface ne crée un sujet, une fiche est un fichier du dépôt.
+Guide de l'exploitant pour le catalogue des sujets suivables ([fiche `catalogue-sujets`](../specifications/catalogue-sujets.md), exigences SUJ-01, SUJ-08 et SUJ-09, changement `suivre-des-sujets` actif, [ADR-0044](../architecture/adr/0044-catalogue-de-sujets-suivables.md) `Accepté`). Le catalogue est tenu par l'exploitant seul (décision D-1 du porteur du projet) : aucune interface ne crée un sujet, une fiche est un fichier du dépôt.
 
 ## Ce que fait une fiche
 

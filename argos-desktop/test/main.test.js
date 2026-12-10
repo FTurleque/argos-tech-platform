@@ -25,11 +25,21 @@ function repondre(journal, permission) {
   return reponse;
 }
 
-/** Simule une navigation de la fenêtre principale ; renvoie vrai si elle a été empêchée. */
-function naviguer(fenetre, url) {
+/**
+ * Simule une navigation de la fenêtre principale (`will-navigate`) ou une redirection serveur en cours de navigation
+ * (`will-redirect`) ; renvoie vrai si elle a été empêchée.
+ */
+function naviguer(fenetre, url, evenement = 'will-navigate') {
+  const ecouteur = fenetre.webContents.ecouteurs[evenement];
+  assert.equal(typeof ecouteur, 'function', `aucun écouteur ${evenement} sur la fenêtre principale`);
   let empechee = false;
-  fenetre.webContents.ecouteurs['will-navigate']({ preventDefault: () => { empechee = true; } }, url);
+  ecouteur({ url, preventDefault: () => { empechee = true; } }, url);
   return empechee;
+}
+
+/** Simule une redirection serveur pendant une navigation de la fenêtre principale. */
+function rediriger(fenetre, url) {
+  return naviguer(fenetre, url, 'will-redirect');
 }
 
 /** Dossier de données de l'application, supprimé à la fin du test. */
@@ -225,6 +235,28 @@ test('une navigation hors de l’origine de l’IHM est empêchée', async (cont
   assert.equal(naviguer(fenetre, 'file:///etc/passwd'), true);
   assert.deepEqual(journal.ouverturesExternes, ['https://exemple.fr', `${DEV_URL}/`]);
   assert.equal(journal.messages.length, 1);
+});
+
+test('une redirection serveur hors de l’origine de l’IHM est empêchée comme une navigation', async (contexte) => {
+  espionnerJournal(contexte);
+  const journal = await chargerMain();
+  const [fenetre] = journal.fenetres;
+  assert.equal(rediriger(fenetre, `${ORIGIN}/projets`), false);
+  assert.equal(rediriger(fenetre, 'https://exemple.fr/'), true);
+  assert.equal(rediriger(fenetre, 'http://exemple.test/'), true);
+  assert.equal(rediriger(fenetre, 'file:///etc/passwd'), true);
+  assert.deepEqual(journal.ouverturesExternes, ['https://exemple.fr/']);
+  assert.equal(journal.messages.length, 1);
+});
+
+test('en mode développement, une redirection hors du serveur de développement est empêchée', async (contexte) => {
+  espionnerJournal(contexte);
+  const journal = await chargerMain({ dev: true });
+  const [fenetre] = journal.fenetres;
+  assert.equal(rediriger(fenetre, `${DEV_URL}/projets`), false);
+  assert.equal(rediriger(fenetre, 'http://localhost:5173.exemple.test/'), true);
+  assert.equal(rediriger(fenetre, `${ORIGIN}/index.html`), true);
+  assert.deepEqual(journal.ouverturesExternes, []);
 });
 
 test('en mode développement, l’IHM vient du serveur de développement et le protocole interne n’est pas servi', async () => {
