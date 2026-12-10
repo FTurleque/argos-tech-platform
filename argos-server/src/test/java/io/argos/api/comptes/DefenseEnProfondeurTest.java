@@ -195,7 +195,7 @@ class DefenseEnProfondeurTest {
         assertEquals(java.util.List.of("true|true|true|false"), baseDeTest.strings(
                 "SELECT has_function_privilege('argos_app', p.oid, 'EXECUTE')"
                         + " || '|' || p.prosecdef"
-                        + " || '|' || ('search_path=public' = ANY (p.proconfig))"
+                        + " || '|' || ('search_path=public, pg_temp' = ANY (p.proconfig))"
                         + " || '|' || EXISTS (SELECT 1 FROM aclexplode(p.proacl) droit WHERE droit.grantee = 0)"
                         + " FROM pg_proc p WHERE p.proname = 'argos_compte_visible'"));
     }
