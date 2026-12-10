@@ -12,7 +12,7 @@ import java.util.Set;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
-import io.argos.catalog.sujet.FicheInvalideException;
+import io.argos.catalog.FicheInvalideException;
 
 /**
  * Chargement des fiches de médias (ENT-08-S1) : les fiches de test et de production se chargent et se publient, une fiche

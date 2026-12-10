@@ -106,7 +106,7 @@ public class SuiviDesSujets {
         SubscriptionService.Suivi suivi = subscriptions.suivreSujet(new SubscriptionRequest(PORTEE_PERSONNELLE, null,
                 caller.accountId(), List.of(new SubscriptionRequest.Filter(FILTRE_SUJET, identifiant)), CANAL_PAR_DEFAUT,
                 FREQUENCE_PAR_DEFAUT, false), caller.accountId());
-        if (!suivi.cree() && !"ACTIVE".equals(suivi.abonnement().state())) {
+        if (!suivi.cree() && !suivi.abonnement().actif()) {
             subscriptions.reactivate(suivi.abonnement().id(), caller.accountId());
         }
         activerLeProfil(caller.accountId(), fiche.profil());

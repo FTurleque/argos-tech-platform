@@ -51,9 +51,9 @@ Exclus :
 |---|---|---|---|
 | `GET /api/v1/emploi/metiers?q=` | page de métiers (`codeRome`, `intitule`, `appellation`) | texte de 2 à 100 caractères, sinon 400 ; limite de débit par compte, sinon 429 | [PROPOSITION — `barometres-emploi`] ; `BarometresResourceTest` |
 | `GET /api/v1/emploi/territoires?q=` | liste des territoires de France (code, libellé, niveau) | liste fixe du catalogue, non paginée | [PROPOSITION — `barometres-emploi`] ; G-Q76 |
-| `POST /api/v1/emploi/barometres` | `{codeRome, territoire}` ; 201 créé, 200 déjà suivi | métier connu, territoire de France (400 sinon, EMP-03-S2) ; au plus 50 baromètres par compte (400 au-delà, EMP-03-S5) ; profil `emploi` activé | [PROPOSITION — `barometres-emploi`] ; `BarometresResourceTest` |
+| `POST /api/v1/emploi/barometres` | `{codeRome, territoire}` ; 201 créé, 200 déjà suivi (réactivé s'il était suspendu) | métier connu, territoire de France (400 sinon, EMP-03-S2) ; codes en majuscules, une saisie en minuscules est refusée sans conversion (400, EMP-03-S7, G-Q83) ; au plus 50 baromètres par compte (400 au-delà, EMP-03-S5) ; profil `emploi` activé | [PROPOSITION — `barometres-emploi`] ; `BarometresResourceTest` |
 | `DELETE /api/v1/emploi/barometres/{barometre}` | 204 | forme `<code ROME>:<territoire>`, sinon 400 ; sans effet si non suivi | [PROPOSITION — `barometres-emploi`] ; `BarometresResourceTest` |
-| `GET /api/v1/emploi/barometres` | page des baromètres suivis, `comptes` à partir de 5 seulement | tri par métier puis niveau de territoire | [PROPOSITION — `barometres-emploi`] ; `BarometresResourceTest` |
+| `GET /api/v1/emploi/barometres` | page des baromètres suivis, actifs et suspendus, chacun avec son `etat` (`ACTIF` ou `SUSPENDU`, EMP-03-S6, G-Q82), `comptes` à partir de 5 seulement | tri par métier puis niveau de territoire | [PROPOSITION — `barometres-emploi`] ; `BarometresResourceTest` |
 | `GET /api/v1/me/actualites?theme=Emploi` | un élément par baromètre suivi, composant `marche` (valeurs, périodes, unité d'un salaire) et attribution « France Travail » | éléments de l'appelant seul ; contenu externe marqué non fiable | [PROPOSITION — `barometres-emploi`] ; `ActualitesEmploiTest` |
 
 ## Règles métier
@@ -118,7 +118,7 @@ L'abonnement désigne ce que le compte suit ; la collecte ne sait que les couple
 
 ## Critères d'acceptation
 
-Scénarios EMP-01-S1 et S2, EMP-02-S1, EMP-03-S1 à S5, EMP-04-S1 à S3, EMP-05-S1 et S2, EMP-06-S1, EMP-07-S1, EMP-08-S1, EMP-09-S1 et S2, ABO-12-S1 à S4 du changement `barometres-emploi`.
+Scénarios EMP-01-S1 et S2, EMP-02-S1, EMP-03-S1 à S7, EMP-04-S1 à S3, EMP-05-S1 et S2, EMP-06-S1, EMP-07-S1, EMP-08-S1, EMP-09-S1 et S2, ABO-12-S1 à S4 du changement `barometres-emploi`.
 
 ## Interprétations introduites par un changement
 
@@ -126,6 +126,7 @@ Scénarios EMP-01-S1 et S2, EMP-02-S1, EMP-03-S1 à S5, EMP-04-S1 à S3, EMP-05-
 
 - L'élément d'un baromètre change d'identifiant à chaque nouvelle publication ; les éléments passés ne sont pas conservés (EMP-05, G-Q75).
 - Le plafond de 50 baromètres compte les suivis actifs et suspendus ; un verrou consultatif propre au compte sérialise ce décompte (EMP-03-S5).
+- La liste « Mes baromètres » montre les mêmes suivis que le plafond compte, chacun avec son état ; seuls les suivis actifs donnent un élément dans le thème « Emploi » d'« Actualités » (EMP-03-S6, G-Q82).
 - Un suivi unique par compte et par baromètre, sous verrou consultatif.
 - Une publication inchangée ne change aucune valeur et date seulement sa lecture : la conservation compte à partir de la dernière lecture, et une période que l'API ne publie plus est supprimée deux ans après sa dernière lecture.
 - La collecte prend en tête de passage les couples lus le moins récemment, ce qui fait tourner les couples quand `argos.emploi.collecte.couples-max` ou une interruption les borne.
@@ -154,6 +155,8 @@ Scénarios EMP-01-S1 et S2, EMP-02-S1, EMP-03-S1 à S5, EMP-04-S1 à S3, EMP-05-
 | G-Q79 | Un thème libre « Emploi » d'une source web existante est masqué par le thème des baromètres pour `?theme=Emploi`, comme « Musique » et « Cinéma et séries » pour leurs thèmes. Options : A, garder et réserver le nom « Emploi » (recommandée) ; B, renommer le thème des baromètres | répondue le 2026-12-09 : A, « Emploi » refusé comme thème de source web, sans distinction de casse (EMP-01-S2) [DÉCISION] | porteur du projet |
 | G-Q80 | Le nombre de personnes d'un baromètre est exact dès 5 (EMP-07) : un compte qui suit et ne suit plus un baromètre peut en déduire un effectif de 4 ou 5. Options : A, garder le nombre exact, au risque d'un agrégat sans identité (recommandée, la décision DM-4 le retient) ; B, restituer des tranches (« 5 et plus », « 10 et plus ») | répondue le 2026-12-09 : A, nombre exact dès 5 selon DM-4 [DÉCISION] | porteur du projet |
 | G-Q81 | Les couples dont l'API ne publie rien n'ont aucune ligne de publication : ils passent en tête de chaque passage de la collecte, au détriment des autres au-delà de `couples-max` couples. Options : A, garder, le plafond de 1000 couples étant loin d'être atteint (recommandée) ; B, une table de lecture par couple qui ne désigne aucun compte | répondue le 2026-12-09 : A, garder [DÉCISION] | porteur du projet |
+| G-Q82 | La liste des baromètres suivis ne montre que les suivis actifs, alors que le plafond de 50 compte aussi les suivis suspendus : un compte refusé au-delà du plafond ne voit pas tous les suivis qui l'occupent. Options : A, lister aussi les suivis suspendus, avec leur état (recommandée) ; B, ne plus compter les suivis suspendus dans le plafond | répondue le 2026-12-10 : A, la liste et `SuiviDesBarometres.barometresSuivis` montrent les suivis suspendus avec leur état (EMP-03-S6) [DÉCISION] | porteur du projet |
+| G-Q83 | Un code ROME ou de territoire saisi en minuscules (« m1805 », « dep-69 ») est refusé. Options : A, garder le refus, sans conversion (recommandée) ; B, convertir en majuscules | répondue le 2026-12-10 : A, refus sans conversion (EMP-03-S7) [DÉCISION] | porteur du projet |
 
 ## Traçabilité
 
@@ -161,7 +164,7 @@ Scénarios EMP-01-S1 et S2, EMP-02-S1, EMP-03-S1 à S5, EMP-04-S1 à S3, EMP-05-
 |---|---|---|---|---|
 | EMP-01 | S1, S2 | DF-EMP-1 | 2.1, 3.3, 5.2 | `ManifesteEmploiTest`, `ActualitesEmploiTest`, `ThemeSourceWebTest` |
 | EMP-02 | S1 | DF-EMP-1 | 1.4, 1.5 | `ReferentielMetiersTest`, `ImportReferentielMetiersTest` |
-| EMP-03 | S1 à S5 | DF-EMP-1 | 2.2, 2.3, 4.1, 5.1 | `BarometresResourceTest`, `SubscriptionTest`, tests de l'IHM |
+| EMP-03 | S1 à S7 | DF-EMP-1 | 2.2, 2.3, 4.1, 5.1, 6.1, 6.2 | `BarometresResourceTest`, `SubscriptionTest`, tests de l'IHM |
 | EMP-04 | S1 à S3 | DF-EMP-1 | 1.2, 3.1 | `CollecteIndicateursTest`, `ClientMarcheTravailTest` |
 | EMP-05 | S1, S2 | DF-EMP-1 | 3.2, 3.3 | `IndicateursMarcheTest`, `ActualitesEmploiTest` |
 | EMP-06 | S1 | DF-EMP-1 | 3.2 | `IndicateursMarcheTest`, `ActualitesEmploiTest` |

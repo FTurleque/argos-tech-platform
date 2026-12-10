@@ -224,6 +224,15 @@ describe('ActualitesView : entrée « Sans thème » (PRF-13-S5)', () => {
     expect(vide.get('a').attributes('href')).toBe('/actualites')
   })
 
+  test.each(['Sans  thème', 'Sans the\u0300me', 'Sans\u200b thème', 'Sans\u00a0thème'])(
+    'PRF-13-S5 : « %s », qui se confond avec « Sans thème » comme pour le serveur, en prend le nom réservé',
+    async (forme) => {
+      simulerApi({ [`GET ${CHEMIN}`]: page([]) })
+      const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(forme)}`)
+      expect(texte(wrapper, 'h1')).toBe('Actualités : Sans thème')
+      expect(wrapper.get('[data-champ="vide"]').text()).toContain('Aucune actualité des sources sans thème pour l’instant.')
+    },
+  )
 })
 
 describe('ActualitesView : états et focus', () => {

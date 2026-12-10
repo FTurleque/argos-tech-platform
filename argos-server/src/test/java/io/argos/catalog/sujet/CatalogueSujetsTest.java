@@ -15,6 +15,7 @@ import java.util.Set;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
+import io.argos.catalog.FicheInvalideException;
 import io.argos.catalog.profil.CatalogueProfils;
 
 /** Chargement des fiches réelles du catalogue et refus d'une fiche invalide (SUJ-01, SUJ-09, D1). */

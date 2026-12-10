@@ -10,10 +10,9 @@ import jakarta.inject.Inject;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.Startup;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import org.jboss.logging.Logger;
 
-import io.argos.catalog.sujet.FichesPubliees;
-import io.argos.catalog.sujet.LectureFiches;
+import io.argos.catalog.FichesPubliees;
+import io.argos.catalog.LectureFiches;
 
 /**
  * Catalogue des univers suivables, listes éditoriales d'œuvres, collections, séries et sociétés TMDB (ENT-04, décision
@@ -35,17 +34,14 @@ public class CatalogueUnivers {
     private static final LectureFiches<FicheUnivers> LECTURE = new LectureFiches<>("univers", DOSSIER, FicheUnivers.class,
             FicheUnivers::identifiant);
 
-    private static final Logger LOG = Logger.getLogger(CatalogueUnivers.class);
-
     private final FichesPubliees<FicheUnivers> publiees;
 
     @Inject
     public CatalogueUnivers(ObjectMapper mapper,
             @ConfigProperty(name = "argos.catalogue.univers.fiches") Optional<List<String>> fiches,
             @ConfigProperty(name = "argos.catalogue.univers.retires") Optional<Set<String>> retires) {
-        this.publiees = FichesPubliees.validees(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()),
+        this.publiees = FichesPubliees.chargees(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()),
                 ValidateurUnivers::erreurs);
-        LOG.infof("Catalogue des univers : %d univers publié(s)", publies().size());
     }
 
     /** Univers publiés, dans l'ordre de déclaration. */

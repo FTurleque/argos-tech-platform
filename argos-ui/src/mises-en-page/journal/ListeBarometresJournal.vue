@@ -37,6 +37,7 @@ const niveau = computed(() => bornerNiveauTitre(props.niveauTitre))
         </p>
         <p v-if="barometre.appellation" class="description" data-champ="appellation">{{ barometre.appellation }}</p>
         <p v-if="barometre.suiveurs" class="indicateur" data-champ="suiveurs">{{ barometre.suiveurs }}</p>
+        <p v-if="barometre.precision" class="description" data-champ="precision">{{ barometre.precision }}</p>
         <div v-if="$slots.action" class="action"><slot name="action" :barometre="barometre" /></div>
       </article>
     </li>

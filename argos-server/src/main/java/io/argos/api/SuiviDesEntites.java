@@ -105,7 +105,7 @@ public class SuiviDesEntites {
         SubscriptionService.Suivi suivi = subscriptions.suivreEntite(new SubscriptionRequest(PORTEE_PERSONNELLE, null,
                 caller.accountId(), List.of(new SubscriptionRequest.Filter(FILTRE_ENTITE, identifiant.texte(), options)),
                 SuiviDesSujets.CANAL_PAR_DEFAUT, SuiviDesSujets.FREQUENCE_PAR_DEFAUT, false), caller.accountId());
-        if (!suivi.cree() && !"ACTIVE".equals(suivi.abonnement().state())) {
+        if (!suivi.cree() && !suivi.abonnement().actif()) {
             subscriptions.reactivate(suivi.abonnement().id(), caller.accountId());
         }
         preferences.activerProfil(caller.accountId(), PROFIL_CULTURE,

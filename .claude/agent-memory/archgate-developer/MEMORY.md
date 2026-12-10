@@ -8,3 +8,4 @@
 - [Numérotation ADR et Q-n](project_numerotation_adr.md) — numéro libre dans toutes les branches et worktrees ouverts, pas seulement main
 - [Mémoire poussée](feedback_memoire_poussee.md) — la mémoire de l'agent est versionnée : la pousser avec les PR du lot
 - [Relance de la CI](feedback_relance_ci.md) — panne passagère : `gh run rerun --failed` une fois le run fini, jamais de commit vide ; 3e 429 → coordinateur
+- [Un Maven par worktree](feedback_maven_partage.md) — aucun relecteur ni second Maven pendant un `mvn clean` : `target/` est partagé

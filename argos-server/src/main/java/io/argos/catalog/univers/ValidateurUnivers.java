@@ -1,10 +1,11 @@
 package io.argos.catalog.univers;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.regex.Pattern;
+
+import io.argos.catalog.ErreursFiches;
 
 /**
  * Contrôles du catalogue d'univers (ENT-04-S2).
@@ -14,9 +15,6 @@ import java.util.regex.Pattern;
  * d'une source admise, identifiants lisibles et sans doublon.
  */
 public final class ValidateurUnivers {
-
-    /** Identifiant d'univers : minuscules, chiffres et tirets, comme la partie locale d'un identifiant d'entité. */
-    static final Pattern IDENTIFIANT = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
 
     /** Identifiant TMDB : entier positif de dix chiffres au plus. */
     private static final Pattern IDENTIFIANT_TMDB = Pattern.compile("[1-9][0-9]{0,9}");
@@ -33,38 +31,24 @@ public final class ValidateurUnivers {
      * @param fiches fiches déclarées, dans l'ordre de la configuration
      */
     public static List<String> erreurs(List<FicheUnivers> fiches) {
-        List<String> erreurs = new ArrayList<>();
-        Set<String> identifiants = new HashSet<>();
-        for (FicheUnivers fiche : fiches) {
-            if (fiche.identifiant() != null && !identifiants.add(fiche.identifiant())) {
-                ajouter(erreurs, fiche, "identifiant", "univers déclaré deux fois");
-            }
-            erreursEntete(erreurs, fiche);
-            erreursMembres(erreurs, fiche);
-        }
-        return erreurs;
+        return ErreursFiches.controler(CatalogueUnivers.DOSSIER, FicheUnivers.FORMAT_COURANT, fiches, "univers déclaré deux fois",
+                (erreurs, fiche) -> {
+                    erreursAlias(erreurs, fiche);
+                    erreursMembres(erreurs, fiche);
+                });
     }
 
-    private static void erreursEntete(List<String> erreurs, FicheUnivers fiche) {
-        if (fiche.formatFiche() != FicheUnivers.FORMAT_COURANT) {
-            ajouter(erreurs, fiche, "formatFiche", "format " + fiche.formatFiche() + " non pris en charge (attendu : "
-                    + FicheUnivers.FORMAT_COURANT + ")");
-        }
-        if (fiche.identifiant() == null || !IDENTIFIANT.matcher(fiche.identifiant()).matches()) {
-            ajouter(erreurs, fiche, "identifiant", "absent ou mal formé : " + fiche.identifiant());
-        }
-        if (estVide(fiche.libelle())) {
-            ajouter(erreurs, fiche, "libelle", "absent");
-        }
-        if (fiche.alias().stream().anyMatch(ValidateurUnivers::estVide)) {
-            ajouter(erreurs, fiche, "alias", "valeur vide");
+    /** Alias non vides ; l'en-tête commun est contrôlé par {@link ErreursFiches#controler}. */
+    private static void erreursAlias(ErreursFiches erreurs, FicheUnivers fiche) {
+        if (fiche.alias().stream().anyMatch(ErreursFiches::estVide)) {
+            erreurs.ajouter(fiche, "alias", "valeur vide");
         }
     }
 
     /** Au moins un membre, chacun d'une source admise, d'un identifiant lisible et d'un libellé, sans doublon. */
-    private static void erreursMembres(List<String> erreurs, FicheUnivers fiche) {
+    private static void erreursMembres(ErreursFiches erreurs, FicheUnivers fiche) {
         if (fiche.membres().isEmpty()) {
-            ajouter(erreurs, fiche, "membres", "au moins un membre (œuvre, collection, série ou société TMDB) attendu");
+            erreurs.ajouter(fiche, "membres", "au moins un membre (œuvre, collection, série ou société TMDB) attendu");
             return;
         }
         Set<String> vus = new HashSet<>();
@@ -72,35 +56,26 @@ public final class ValidateurUnivers {
             FicheUnivers.Membre membre = fiche.membres().get(rang);
             String champ = "membres[" + rang + "]";
             if (membre == null) {
-                ajouter(erreurs, fiche, champ, "membre vide");
+                erreurs.ajouter(fiche, champ, "membre vide");
                 continue;
             }
             erreursMembre(erreurs, fiche, champ, membre);
             if (!vus.add(membre.entite())) {
-                ajouter(erreurs, fiche, champ, "membre déclaré deux fois : " + membre.entite());
+                erreurs.ajouter(fiche, champ, "membre déclaré deux fois : " + membre.entite());
             }
         }
     }
 
-    private static void erreursMembre(List<String> erreurs, FicheUnivers fiche, String champ, FicheUnivers.Membre membre) {
+    private static void erreursMembre(ErreursFiches erreurs, FicheUnivers fiche, String champ, FicheUnivers.Membre membre) {
         if (membre.source() == null || !SOURCES_ADMISES.contains(membre.source())) {
-            ajouter(erreurs, fiche, champ + ".source", "source absente ou non admise : " + membre.source()
+            erreurs.ajouter(fiche, champ + ".source", "source absente ou non admise : " + membre.source()
                     + " (admises : " + String.join(", ", SOURCES_ADMISES.stream().sorted().toList()) + ")");
         }
         if (membre.id() == null || !IDENTIFIANT_TMDB.matcher(membre.id()).matches()) {
-            ajouter(erreurs, fiche, champ + ".id", "identifiant TMDB absent ou mal formé : " + membre.id());
+            erreurs.ajouter(fiche, champ + ".id", "identifiant TMDB absent ou mal formé : " + membre.id());
         }
-        if (estVide(membre.libelle())) {
-            ajouter(erreurs, fiche, champ + ".libelle", "absent");
+        if (ErreursFiches.estVide(membre.libelle())) {
+            erreurs.ajouter(fiche, champ + ".libelle", "absent");
         }
-    }
-
-    private static boolean estVide(String valeur) {
-        return valeur == null || valeur.isBlank();
-    }
-
-    private static void ajouter(List<String> erreurs, FicheUnivers fiche, String champ, String message) {
-        String identifiant = estVide(fiche.identifiant()) ? "(sans identifiant)" : fiche.identifiant();
-        erreurs.add("catalog/univers/" + identifiant + ".json : champ « " + champ + " » : " + message);
     }
 }

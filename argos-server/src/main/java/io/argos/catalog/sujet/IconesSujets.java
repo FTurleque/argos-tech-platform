@@ -8,6 +8,7 @@ import java.util.Set;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.catalog.FicheInvalideException;
 import io.argos.catalog.LectureCatalogue;
 
 /**

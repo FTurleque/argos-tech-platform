@@ -30,7 +30,6 @@ public final class NomsDeTheme {
     private static final Pattern BLANCS_DE_BORD = Pattern.compile("^[\\p{Z}\\p{Cf}\\s]+|[\\p{Z}\\p{Cf}\\s]+$");
     private static final Pattern CARACTERES_DE_FORMAT = Pattern.compile("\\p{Cf}");
     private static final Pattern BLANCS_INTERIEURS = Pattern.compile("[\\p{Z}\\s]+");
-    private static final String SANS_THEME_MINUSCULES = SANS_THEME.toLowerCase(Locale.ROOT);
     private static final String SANS_THEME_CANONIQUE = canonique(SANS_THEME);
 
     private NomsDeTheme() {
@@ -46,11 +45,12 @@ public final class NomsDeTheme {
     }
 
     /**
-     * Vrai si le thème demandé est le nom réservé {@link #SANS_THEME}, sans égard à la casse : la comparaison est celle
-     * de la requête qui range les actualités, pour que l'entrée du menu et sa page désignent les mêmes actualités.
+     * Vrai si le thème, demandé ou rangé, se confond avec le nom réservé {@link #SANS_THEME} : la comparaison est celle du
+     * refus à l'écriture (casse, forme Unicode, caractères de largeur nulle, blancs entre les mots), pour qu'un filtre et
+     * un thème rangé qui s'affichent « Sans thème » désignent les actualités des sources sans thème.
      */
     public static boolean estSansTheme(String theme) {
-        return theme != null && theme.toLowerCase(Locale.ROOT).equals(SANS_THEME_MINUSCULES);
+        return theme != null && seConfondAvecSansTheme(theme);
     }
 
     /**
@@ -64,8 +64,8 @@ public final class NomsDeTheme {
     /**
      * Nom de thème nettoyé de ses blancs de bord (espaces, espaces insécables, caractères de largeur nulle). Un nom
      * vide, de plus de {@value #LONGUEUR_MAX} caractères, qui contient un caractère de contrôle (retour à la ligne,
-     * tabulation, caractère nul), qui se confond avec le nom réservé {@link #SANS_THEME} ou qui est, sans distinction de
-     * casse, le thème réservé aux baromètres de l'emploi est refusé.
+     * tabulation, caractère nul), ou qui se confond avec le nom réservé {@link #SANS_THEME} ou avec le thème réservé aux
+     * baromètres de l'emploi (même comparaison : casse, forme Unicode, caractères de largeur nulle, blancs) est refusé.
      */
     static String valide(String theme) {
         String nom = sansBlancsDeBord(theme);
@@ -81,7 +81,7 @@ public final class NomsDeTheme {
         if (seConfondAvecSansTheme(nom)) {
             throw refus("« " + SANS_THEME + " » est réservé aux sources sans thème : retirez le thème de la source.");
         }
-        if (THEME_RESERVE_EMPLOI.equals(nom.toLowerCase(Locale.ROOT))) {
+        if (THEME_RESERVE_EMPLOI.equals(canonique(nom))) {
             throw refus("Le thème « " + nom + " » est réservé aux baromètres de l'emploi : choisissez un autre nom.");
         }
         return nom;

@@ -1,5 +1,7 @@
 package io.argos.catalog.media;
 
+import io.argos.catalog.ErreursFiches;
+
 /**
  * Fiche d'un média spécialisé lu par son flux RSS ou Atom : publiée par l'exploitant dans
  * {@code catalog/medias/<identifiant>.json} (ENT-08, décision DE-3).
@@ -23,7 +25,7 @@ public record FicheMedia(
         FamilleMedia famille,
         String flux,
         String conditions,
-        RegleMedia regleSelection) {
+        RegleMedia regleSelection) implements ErreursFiches.FicheDeclaree {
 
     /** Seule version de format acceptée. */
     public static final int FORMAT_COURANT = 1;

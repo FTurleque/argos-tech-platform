@@ -18,6 +18,9 @@ import io.quarkus.runtime.Startup;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
+import io.argos.catalog.FicheInvalideException;
+import io.argos.catalog.FichesPubliees;
+import io.argos.catalog.LectureFiches;
 import io.argos.catalog.TexteComparable;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.catalog.profil.ManifesteProfil;

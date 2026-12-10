@@ -87,7 +87,7 @@ class CheminDeRechercheDesFonctionsTest {
             jetable.migrer("54");
             try (Connection connexion = jetable.connecter()) {
                 assertFalse(avant.isEmpty());
-                assertTrue(lignes(connexion, SIGNATURES_CORPS_ET_DROITS).containsAll(avant));
+                assertEquals(avant, lignes(connexion, SIGNATURES_CORPS_ET_DROITS));
             }
         }
     }

@@ -57,22 +57,25 @@ public class ProductionResumes {
     private static final Logger LOG = Logger.getLogger(ProductionResumes.class);
     /** Valeur de l'étiquette {@code traitement} des échecs comptés. */
     static final String TRAITEMENT = "resume-ia";
-    private static final int ECHECS_MEMORISES_MAX = 1000;
+    private static final int CLES_DIFFEREES_MAX = 1000;
 
-    /** Clé d'un échec mémorisé jusqu'au délai de reprise. */
-    private sealed interface CleEchec permits EchecProduction, CleDesactivee, CleEspace {
+    /**
+     * Clé différée jusqu'au délai de reprise : échec de production, trace d'une demande reçue IA désactivée, ou refus de
+     * quota d'un espace.
+     */
+    private sealed interface CleDifferee permits EchecProduction, CleDesactivee, CleEspace {
     }
 
     /** Échec de production du résumé d'une clé, valable pour tous les espaces. */
-    private record EchecProduction(CleResume cle) implements CleEchec {
+    private record EchecProduction(CleResume cle) implements CleDifferee {
     }
 
     /** Clé d'une demande reçue IA désactivée : tracée une fois par clé jusqu'au délai de reprise. */
-    private record CleDesactivee(CleResume cle) implements CleEchec {
+    private record CleDesactivee(CleResume cle) implements CleDifferee {
     }
 
     /** Clé d'un refus de quota : la même clé de résumé, pour l'espace imputé (nul pour une actualité personnelle). */
-    private record CleEspace(CleResume cle, UUID espace) implements CleEchec {
+    private record CleEspace(CleResume cle, UUID espace) implements CleDifferee {
     }
 
     @Inject
@@ -101,10 +104,11 @@ public class ProductionResumes {
 
     private final Set<CleResume> enCours = ConcurrentHashMap.newKeySet();
 
-    private final Map<CleEchec, Instant> dernierEchec = new LinkedHashMap<>(16, 0.75f, true) {
+    /** Instant où chaque clé a été différée, les moins récemment lues évincées au-delà de {@value #CLES_DIFFEREES_MAX}. */
+    private final Map<CleDifferee, Instant> differeesDepuis = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
-        protected boolean removeEldestEntry(Map.Entry<CleEchec, Instant> plusAncien) {
-            return size() > ECHECS_MEMORISES_MAX;
+        protected boolean removeEldestEntry(Map.Entry<CleDifferee, Instant> plusAncienne) {
+            return size() > CLES_DIFFEREES_MAX;
         }
     };
 
@@ -142,37 +146,38 @@ public class ProductionResumes {
         if (differee(cleDesactivee) || !enCours.add(cle)) {
             return;
         }
-        memoriserEchec(cleDesactivee);
+        differer(cleDesactivee);
         if (!executeur.lancer(() -> isoler(cle, cleDesactivee, () -> passerelle.tracerDesactivee(demande.tache())))) {
-            oublierEchec(cleDesactivee);
+            annulerReport(cleDesactivee);
             enCours.remove(cle);
         }
     }
 
     /** File pleine : la trace n'a pas été confiée, la prochaine demande de la clé la redemande. */
-    private synchronized void oublierEchec(CleEchec cle) {
-        dernierEchec.remove(cle);
+    private synchronized void annulerReport(CleDifferee cle) {
+        differeesDepuis.remove(cle);
     }
 
-    private synchronized boolean differee(CleEchec cle) {
-        Instant echec = dernierEchec.get(cle);
-        if (echec != null && echec.plus(nouvelEssai).isAfter(horloge.instant())) {
+    /** Vrai si la clé a été différée il y a moins du délai de reprise ; une clé dont le délai est passé est oubliée. */
+    private synchronized boolean differee(CleDifferee cle) {
+        Instant differeeLe = differeesDepuis.get(cle);
+        if (differeeLe != null && differeeLe.plus(nouvelEssai).isAfter(horloge.instant())) {
             return true;
         }
-        dernierEchec.remove(cle);
+        differeesDepuis.remove(cle);
         return false;
     }
 
-    private synchronized void memoriserEchec(CleEchec cle) {
-        dernierEchec.put(cle, horloge.instant());
+    private synchronized void differer(CleDifferee cle) {
+        differeesDepuis.put(cle, horloge.instant());
     }
 
     /** Travail de fond d'une clé (production ou trace) : frontière d'erreur d'un traitement sans appelant (arc42 §8.5). */
-    private void isoler(CleResume cle, CleEchec cleEchec, Runnable travail) {
+    private void isoler(CleResume cle, CleDifferee cleADifferer, Runnable travail) {
         try {
             travail.run();
         } catch (RuntimeException imprevue) {
-            memoriserEchec(cleEchec);
+            differer(cleADifferer);
             compter(cle.nature(), "ECHEC");
             ErreursImprevues.journaliser(LOG, imprevue, "résumé %s de l'élément %s interrompu par une erreur imprévue",
                     cle.nature(), cle.element());
@@ -199,7 +204,7 @@ public class ProductionResumes {
             boolean conserve = conserves.conserver(cle, reponse.champ("resume"), reponse.modele(), horloge.instant());
             compter(cle.nature(), conserve ? "PRODUIT" : "DEJA_CONSERVE");
         } else {
-            memoriserEchec(refusPropreALaPortee(reponse, espace) ? refusPossible : new EchecProduction(cle));
+            differer(refusPropreALaPortee(reponse, espace) ? refusPossible : new EchecProduction(cle));
             compter(cle.nature(), "REFUSE");
             LOG.debugf("résumé %s de l'élément %s non produit : %s", cle.nature(), cle.element(), reponse.issue());
         }

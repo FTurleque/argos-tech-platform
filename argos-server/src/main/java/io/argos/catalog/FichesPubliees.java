@@ -1,4 +1,4 @@
-package io.argos.catalog.sujet;
+package io.argos.catalog;
 
 import java.util.List;
 import java.util.Optional;
@@ -7,6 +7,7 @@ import java.util.function.Function;
 
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.jboss.logging.Logger;
 
 /**
  * Fiches déclarées d'un catalogue (sujets, médias, univers), moins celles que l'exploitant retire : une fiche retirée
@@ -15,6 +16,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
  * @param <T> type des fiches
  */
 public final class FichesPubliees<T> {
+
+    private static final Logger LOG = Logger.getLogger(FichesPubliees.class);
 
     private final List<T> declarees;
     private final Set<String> retires;
@@ -41,6 +44,17 @@ public final class FichesPubliees<T> {
         return new FichesPubliees<>(fiches, retires, lecture.identifiantDe());
     }
 
+    /**
+     * Fiches validées ({@link #validees}) d'un catalogue chargé au démarrage, dont le nombre de fiches publiées est
+     * journalisé : un catalogue sans fiche déclarée est vide.
+     */
+    public static <T> FichesPubliees<T> chargees(LectureFiches<T> lecture, ObjectMapper mapper, List<String> identifiants,
+            Set<String> retires, Function<List<T>, List<String>> validateur) {
+        FichesPubliees<T> publiees = validees(lecture, mapper, identifiants, retires, validateur);
+        LOG.infof("Catalogue des %s : %d fiche(s) publiée(s)", lecture.catalogue(), publiees.publies().size());
+        return publiees;
+    }
+
     /** Fiches publiées, dans l'ordre de déclaration. */
     public List<T> publies() {
         return declarees.stream().filter(fiche -> !retires.contains(identifiantDe.apply(fiche))).toList();
@@ -48,7 +62,7 @@ public final class FichesPubliees<T> {
 
     /** Fiche publiée de cet identifiant ; vide pour une fiche inconnue ou retirée. */
     public Optional<T> trouver(String identifiant) {
-        return publies().stream().filter(fiche -> identifiantDe.apply(fiche).equals(identifiant)).findFirst();
+        return declaree(identifiant).filter(fiche -> !retires.contains(identifiant));
     }
 
     /**
