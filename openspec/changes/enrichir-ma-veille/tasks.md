@@ -35,7 +35,7 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 ## 5. Composition de la gazette
 
 - [x] 5.1 Composition de journal responsive — couvre AFF-07 — vérification : banc d'accessibilité à 320, 768, 1280 et 1920 px (`e2e/accessibilite/composition-gazette.spec.ts`, colonnes de largeurs inégales dans `MiseEnPageGazette.vue`)
-- [x] 5.2 Captures soumises au porteur — vérification : accord du porteur (captures de la gazette à 320, 768, 1280 et 1920 px approuvées le 2026-12-09, ainsi que les proportions des colonnes)
+- [x] 5.2 Captures soumises au porteur — vérification : accord du porteur (captures de la gazette à 320, 768, 1280 et 1920 px approuvées le 2026-12-09, ainsi que les proportions des colonnes ; captures des finitions de D5, `gazette-320.png`, `gazette-768.png`, `gazette-1280.png` et `gazette-1920.png`, approuvées le 2026-12-09)
 
 ## 6. Vérifications d'intégration
 
@@ -55,7 +55,7 @@ Chaque groupe est une tranche livrable par sa propre pull request, dans cet ordr
 | WEB-08 | WEB-08-S1 à -S4 | design.md « Sécurité » | 3.1 | `ThemeSourceWebTest`, `ActualitesThemesTest`, `MigrationV41Test`, matrices de rôles et d'isolation | réussie le 2026-12-09 : tests Quarkus ciblés |
 | IAG-06 | IAG-06-S1 à -S5 | design.md D1, DC-1 | 4.1, 4.2, 4.3 | S2, S3, S5 : `ProductionResumesTest`, `ResumesVeilleTest` ; S1, S4 : `ResumesVeilleTest`, `PreferencesContenuTest`, `MigrationV49Test`, `MigrationV50Test`, `MigrationV53Test`, `argos-ui/tests/vues/veille.spec.ts`, `argos-ui/tests/vues/actualites.spec.ts`, `argos-ui/tests/veille-affichee.test.mjs` | réussie le 2026-12-09 : tests Quarkus ciblés, `npm --prefix argos-ui test` (412 tests `node --test`, 451 tests vitest) et `typecheck`, `node scripts/verifier-docs.mjs` ; recette R-9 sur l'installation du poste à faire |
 | AFF-06 | AFF-06-S1 | design.md « Composants » | 2.2 | `argos-ui/tests/vues/actualites.spec.ts` | réussie le 2026-12-09 : `npm --prefix argos-ui test` |
-| AFF-07 | AFF-07-S1 à -S3 | design.md « Composants » | 5.1, 5.2 | `e2e/accessibilite/composition-gazette.spec.ts` (S1, S2), `mises-en-page.spec.ts` (S3) | réussie le 2026-12-09 : banc d'accessibilité réussi à 320, 768, 1280 et 1920 px (75 tests) ; captures approuvées par le porteur (5.2) ; parcours sur la pile complète non exécuté (tâche 6.2) |
+| AFF-07 | AFF-07-S1 à -S3 | design.md « Composants » | 5.1, 5.2 | `e2e/accessibilite/composition-gazette.spec.ts` (S1, S2), `mises-en-page.spec.ts` (S3) | réussie le 2026-12-09 : banc d'accessibilité réussi à 320, 768, 1280 et 1920 px (75 tests) ; captures de la composition et de ses finitions (D5) approuvées par le porteur le 2026-12-09 (5.2) ; parcours sur la pile complète non exécuté (tâche 6.2) |
 
 ## Workflow follow-up
 

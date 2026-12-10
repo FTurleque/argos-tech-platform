@@ -2,7 +2,7 @@
 
 ## Why — Pourquoi
 
-Le lot 1 (changement [`suivre-des-sujets`](/openspec/changes/suivre-des-sujets/proposal.md)) propose des sujets fixes tenus par l'exploitant [PROPOSITION]. Le catalogue étendu fourni par le porteur du projet le 2026-11-29 demande davantage : suivre une personne, un film, une saga, une série, un studio, un univers comme Marvel ou Star Wars, une plateforme ou un média spécialisé, avec des options (actualités, bandes-annonces, sorties) et la France comme territoire par défaut [EXIGENCE]. L'étude « Entités suivies » du 2026-11-29 propose une seconde famille du catalogue, les entités, identifiées par une source ouverte ou par une fiche locale ; ses six questions ont été tranchées le même jour (décisions DE-1 à DE-6) [DÉCISION]. Ce changement couvre le lot E1 de l'étude et le socle commun aux entités, réutilisé par le lot E2 (changement [`suivre-des-entites-musique`](/openspec/changes/suivre-des-entites-musique/proposal.md)). Il reprend aussi ce que l'étude des vignettes réservait à un lot 3 pour le cinéma : le profil `culture` et le connecteur TMDB.
+Le lot 1 (changement [`suivre-des-sujets`](/openspec/changes/suivre-des-sujets/proposal.md)) propose des sujets fixes tenus par l'exploitant [PROPOSITION]. Le catalogue étendu fourni par le porteur du projet le 2026-11-29 demande davantage : suivre une personne, un film, une saga, une série, un studio, un univers comme Marvel ou Star Wars, une plateforme ou un média spécialisé, avec des options (actualités, bandes-annonces, sorties) et la France comme territoire par défaut [EXIGENCE]. L'étude « Entités suivies » du 2026-11-29 propose une seconde famille du catalogue, les entités, identifiées par une source ouverte ou par une fiche locale ; ses six questions ont été tranchées le même jour (décisions DE-1 à DE-6) [DÉCISION]. Ce changement couvre le lot E1 de l'étude et le socle commun aux entités, réutilisé par le lot E2 (changement [`suivre-des-entites-musique`](/openspec/changes/archive/2026-12-10-suivre-des-entites-musique/proposal.md)). Il reprend aussi ce que l'étude des vignettes réservait à un lot 3 pour le cinéma : le profil `culture` et le connecteur TMDB.
 
 ## What Changes — Changements
 
@@ -38,7 +38,7 @@ Le lot 1 (changement [`suivre-des-sujets`](/openspec/changes/suivre-des-sujets/p
 
 ### Exclu
 
-- Musique : lot E2, changement [`suivre-des-entites-musique`](/openspec/changes/suivre-des-entites-musique/proposal.md).
+- Musique : lot E2, changement [`suivre-des-entites-musique`](/openspec/changes/archive/2026-12-10-suivre-des-entites-musique/proposal.md).
 - Agendas, salles, festivals, concerts à proximité : lot E3.
 - Moissonnage de pages sans flux (DE-3).
 - Images : affiches, photos de personnes, logos.
