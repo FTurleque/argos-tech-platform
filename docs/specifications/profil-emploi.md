@@ -135,6 +135,7 @@ Scénarios EMP-01-S1 et S2, EMP-02-S1, EMP-03-S1 à S7, EMP-04-S1 à S3, EMP-05-
 
 - Le client de l'API suit la forme provisoire décrite dans `argos-server/src/test/resources/fixtures/NOTICE` : les chemins et les réponses réels ne sont pas relevés (G-Q68). Aucune recette contre l'API réelle n'a été exécutée ; la vérification « jeton obtenu en recette » de la tâche 1.1 reste à faire par l'exploitant.
 - La liste « Mes baromètres » de l'IHM lit tous les suivis par pages de 200 sans pagination à l'écran (G-Q76).
+- Le client desktop 0.3.0 publié ignore le champ `etat` : un baromètre suspendu y paraît « Suivi », et sa reprise passe par « Abonnements » ; la prochaine version du desktop embarque l'IHM à jour (G-Q84).
 
 ## Questions ouvertes
 
@@ -157,6 +158,8 @@ Scénarios EMP-01-S1 et S2, EMP-02-S1, EMP-03-S1 à S7, EMP-04-S1 à S3, EMP-05-
 | G-Q81 | Les couples dont l'API ne publie rien n'ont aucune ligne de publication : ils passent en tête de chaque passage de la collecte, au détriment des autres au-delà de `couples-max` couples. Options : A, garder, le plafond de 1000 couples étant loin d'être atteint (recommandée) ; B, une table de lecture par couple qui ne désigne aucun compte | répondue le 2026-12-09 : A, garder [DÉCISION] | porteur du projet |
 | G-Q82 | La liste des baromètres suivis ne montre que les suivis actifs, alors que le plafond de 50 compte aussi les suivis suspendus : un compte refusé au-delà du plafond ne voit pas tous les suivis qui l'occupent. Options : A, lister aussi les suivis suspendus, avec leur état (recommandée) ; B, ne plus compter les suivis suspendus dans le plafond | répondue le 2026-12-10 : A, la liste et `SuiviDesBarometres.barometresSuivis` montrent les suivis suspendus avec leur état (EMP-03-S6) [DÉCISION] | porteur du projet |
 | G-Q83 | Un code ROME ou de territoire saisi en minuscules (« m1805 », « dep-69 ») est refusé. Options : A, garder le refus, sans conversion (recommandée) ; B, convertir en majuscules | répondue le 2026-12-10 : A, refus sans conversion (EMP-03-S7) [DÉCISION] | porteur du projet |
+| G-Q84 | Le client desktop 0.3.0 publié ignore le champ `etat` de `BarometreVue` : un baromètre suspendu y paraît « Suivi », son bouton fait « Ne plus suivre », et sa reprise passe par « Abonnements ». Options : A, l'accepter sans code, la prochaine version du desktop embarquant l'IHM à jour (recommandée) ; B, publier un desktop 0.3.1 | répondue le 2026-12-10 : A, accepté sans code, la release 0.3.0 publiée reste inchangée et la prochaine version du desktop embarque l'IHM à jour [DÉCISION] | porteur du projet |
+| G-Q85 | La vignette d'un suivi suspendu n'a qu'un bouton, « Reprendre le suivi » : pour libérer une place sous le plafond de 50, il faut reprendre puis arrêter le suivi, ou passer par « Abonnements ». Options : A, garder un seul bouton (recommandée) ; B, ajouter « Ne plus suivre » à la vignette suspendue | répondue le 2026-12-10 : A, un seul bouton [DÉCISION] | porteur du projet |
 
 ## Traçabilité
 

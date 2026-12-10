@@ -180,6 +180,8 @@ Décision DM-5 : un courriel ou une notification système peut être vu par un t
 ## Écarts code / tests / specs / documentation
 
 - Aucun connecteur France Travail ni profil `emploi` n'existe.
+- Le client desktop 0.3.0 publié embarque une IHM qui ignore le champ `etat` de `BarometreVue` : un baromètre suspendu y paraît « Suivi », son bouton fait « Ne plus suivre », et sa reprise passe par « Abonnements ». Accepté sans code ; la prochaine version du desktop embarque l'IHM à jour (G-Q84). [DÉCISION] porteur du projet, 2026-12-10
+- La vignette d'un suivi suspendu n'a qu'un bouton, « Reprendre le suivi » : arrêter ce suivi passe par sa reprise ou par « Abonnements » (G-Q85). [DÉCISION] porteur du projet, 2026-12-10
 
 ## Stratégie de vérification
 
