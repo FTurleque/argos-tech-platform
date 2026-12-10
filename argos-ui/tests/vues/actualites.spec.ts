@@ -615,26 +615,30 @@ describe('ActualitesView : thème « Emploi », élément sans marché et sectio
   })
 })
 
-describe('ActualitesView : contenu « faits seuls » ou « faits et résumé » (IAG-06)', () => {
-  const PREFERENCES = '/api/v1/preferences'
+const PREFERENCES = '/api/v1/preferences'
 
-  function preferences(contenu: 'FAITS' | 'FAITS_ET_RESUME') {
-    return {
-      corps: {
-        miseEnPage: 'classique', miseEnPageChoisie: null, miseEnPageIndisponible: false, message: null,
-        profilsActifs: ['developpeur'], profilsParDefaut: true, profilsIndisponibles: [], contenu,
-      },
-    }
+/** Préférences lisibles avec ce contenu de la veille (IAG-06). */
+function preferences(contenu: 'FAITS' | 'FAITS_ET_RESUME') {
+  return {
+    corps: {
+      miseEnPage: 'classique', miseEnPageChoisie: null, miseEnPageIndisponible: false, message: null,
+      profilsActifs: ['developpeur'], profilsParDefaut: true, profilsIndisponibles: [], contenu,
+    },
   }
+}
 
+/** Monte la page des actualités avec ces éléments et ce contenu demandé dans les préférences. */
+function monterAvecContenu(elements: unknown[], contenu: 'FAITS' | 'FAITS_ET_RESUME', adresse = '/actualites') {
+  simulerApi({ [`GET ${CHEMIN}`]: page(elements), [`GET ${PREFERENCES}`]: preferences(contenu) })
+  return monter(adresse)
+}
+
+describe('ActualitesView : contenu « faits et résumé » (IAG-06-S1, IAG-06-S2)', () => {
   test(
     'IAG-06-S1 : le résumé paraît sous les faits, avec la mention « produit par l’IA » et les sources de l’actualité',
     async () => {
-      simulerApi({
-        [`GET ${CHEMIN}`]: page([actualite(1, { resume: 'Quarkus 3.40 corrige plusieurs défauts.', mentionIa: 'produit par l\'IA' })]),
-        [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME'),
-      })
-      const { wrapper } = await monter('/actualites')
+      const resume = { resume: 'Quarkus 3.40 corrige plusieurs défauts.', mentionIa: 'produit par l\'IA' }
+      const { wrapper } = await monterAvecContenu([actualite(1, resume)], 'FAITS_ET_RESUME')
 
       const element = wrapper.get('[data-actualite]')
       expect(element.get('[data-champ="resume"]').text()).toBe('Quarkus 3.40 corrige plusieurs défauts.')
@@ -647,28 +651,25 @@ describe('ActualitesView : contenu « faits seuls » ou « faits et résumé » 
   )
 
   test('IAG-06-S2 : une actualité sans texte, que le serveur ne résume pas, n’annonce aucun résumé attendu', async () => {
-    simulerApi({
-      [`GET ${CHEMIN}`]: page([actualite(1, { contenu: { texte: null, nature: 'CITATION_EXTERNE', fiable: false }, faits: null })]),
-      [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME'),
-    })
-    const { wrapper } = await monter('/actualites')
+    const sansTexte = { contenu: { texte: null, nature: 'CITATION_EXTERNE', fiable: false }, faits: null }
+    const { wrapper } = await monterAvecContenu([actualite(1, sansTexte)], 'FAITS_ET_RESUME')
 
     expect(wrapper.get('[data-actualite]').find('[data-champ="resume-indisponible"]').exists()).toBe(false)
   })
 
   test('IAG-06-S2 : sans résumé produit, les faits restent et la page dit que le résumé n’est pas disponible', async () => {
-    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]), [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME') })
-    const { wrapper } = await monter('/actualites')
+    const { wrapper } = await monterAvecContenu([actualite(1)], 'FAITS_ET_RESUME')
 
     const element = wrapper.get('[data-actualite]')
     expect(element.get('[data-champ="resume-indisponible"]').text()).toBe('Résumé non disponible pour le moment.')
     expect(element.get('[data-champ="extrait"]').text()).toBe('Extrait 1')
     expect(element.find('[data-champ="resume"]').exists()).toBe(false)
   })
+})
 
+describe('ActualitesView : faits seuls, sans avis d’attente du résumé (IAG-06-S4)', () => {
   test('IAG-06-S4 : avec les faits seuls, ni résumé ni avis d’attente', async () => {
-    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]), [`GET ${PREFERENCES}`]: preferences('FAITS') })
-    const { wrapper } = await monter('/actualites')
+    const { wrapper } = await monterAvecContenu([actualite(1)], 'FAITS')
 
     const element = wrapper.get('[data-actualite]')
     expect(element.find('[data-champ="resume"]').exists()).toBe(false)
@@ -684,11 +685,8 @@ describe('ActualitesView : contenu « faits seuls » ou « faits et résumé » 
   })
 
   test('un élément d’entité suivie n’annonce pas de résumé : le modèle n’en produit pas', async () => {
-    simulerApi({
-      [`GET ${CHEMIN}`]: page([actualite(1, { section: 'SORTIES', type: 'SORTIE' })]),
-      [`GET ${PREFERENCES}`]: preferences('FAITS_ET_RESUME'),
-    })
-    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
+    const sortie = actualite(1, { section: 'SORTIES', type: 'SORTIE' })
+    const { wrapper } = await monterAvecContenu([sortie], 'FAITS_ET_RESUME', `/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
 
     expect(wrapper.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
   })

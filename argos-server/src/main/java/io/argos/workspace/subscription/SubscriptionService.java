@@ -498,9 +498,9 @@ public class SubscriptionService {
     private static final String PORTEE_EQUIPE = "TEAM";
     private static final String PORTEE_PERSONNELLE = "PERSONAL";
     private static final String FILTRE_GRAVITE = "SEVERITY";
-    private static final String FILTRE_SUJET = "SUJET";
-    private static final String FILTRE_ENTITE = "ENTITE";
-    private static final String FILTRE_BAROMETRE = "BAROMETRE";
+    private static final String FILTRE_SUJET = SubscriptionRequest.Filter.SUJET;
+    private static final String FILTRE_ENTITE = SubscriptionRequest.Filter.ENTITE;
+    private static final String FILTRE_BAROMETRE = SubscriptionRequest.Filter.BAROMETRE;
     private static final String TYPE_UUID = "uuid";
 
     record Validated(String scope, List<SubscriptionRequest.Filter> filters, String channel, String frequency) {

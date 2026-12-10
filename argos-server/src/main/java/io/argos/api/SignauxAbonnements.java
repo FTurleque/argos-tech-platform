@@ -57,7 +57,9 @@ public class SignauxAbonnements {
     private static final Logger LOG = Logger.getLogger(SignauxAbonnements.class);
 
     /** Filtre d'un baromètre de l'emploi : lu par les indicateurs du marché du travail, jamais par les signaux. */
-    private static final String FILTRE_BAROMETRE = "BAROMETRE";
+    private static final String FILTRE_SUJET = SubscriptionRequest.Filter.SUJET;
+    private static final String FILTRE_ENTITE = SubscriptionRequest.Filter.ENTITE;
+    private static final String FILTRE_BAROMETRE = SubscriptionRequest.Filter.BAROMETRE;
 
     /** Nombre maximal de signaux lus par abonnement. */
     static final int PAR_ABONNEMENT = 100;
@@ -124,7 +126,7 @@ public class SignauxAbonnements {
         Collecte collecte = new Collecte();
         for (SubscriptionService.Subscription abonnement : abonnements) {
             for (SubscriptionRequest.Filter filtre : abonnement.filters()) {
-                if ("ENTITE".equals(filtre.type())) {
+                if (FILTRE_ENTITE.equals(filtre.type())) {
                     depliageEntites.deplier(filtre)
                             .forEach(retenu -> collecte.retenirEntite(retenu.element(), abonnement.id(), retenu.motif()));
                 }
@@ -142,9 +144,9 @@ public class SignauxAbonnements {
             if ("PROJECT".equals(filtre.type())) {
                 signals.findAll(signauxDuProjet(filtre.value(), abonnement.id(), caller), resume).values()
                         .forEach(signal -> collecte.retenir(signal, abonnement.id(), motifAbonnement));
-            } else if ("SUJET".equals(filtre.type())) {
+            } else if (FILTRE_SUJET.equals(filtre.type())) {
                 retenirSujet(filtre.value(), abonnement.id(), resume, collecte);
-            } else if ("ENTITE".equals(filtre.type())) {
+            } else if (FILTRE_ENTITE.equals(filtre.type())) {
                 depliageEntites.deplier(filtre)
                         .forEach(retenu -> collecte.retenirEntite(retenu.element(), abonnement.id(), retenu.motif()));
             } else if (!FILTRE_BAROMETRE.equals(filtre.type())) {
@@ -164,7 +166,7 @@ public class SignauxAbonnements {
      */
     private static String libelle(SubscriptionService.Subscription abonnement) {
         return abonnement.filters().stream()
-                .filter(filtre -> !"SUJET".equals(filtre.type()) && !"ENTITE".equals(filtre.type())
+                .filter(filtre -> !FILTRE_SUJET.equals(filtre.type()) && !FILTRE_ENTITE.equals(filtre.type())
                         && !FILTRE_BAROMETRE.equals(filtre.type()))
                 .map(filtre -> filtre.type() + "=" + filtre.value()).collect(Collectors.joining(", "));
     }

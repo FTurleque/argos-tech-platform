@@ -7,13 +7,12 @@ import java.util.Set;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.Startup;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
-import io.argos.catalog.sujet.FicheInvalideException;
+import io.argos.catalog.sujet.FichesPubliees;
 import io.argos.catalog.sujet.LectureFiches;
 
 /**
@@ -38,34 +37,23 @@ public class CatalogueUnivers {
 
     private static final Logger LOG = Logger.getLogger(CatalogueUnivers.class);
 
-    private final List<FicheUnivers> declarees;
-    private final Set<String> retires;
+    private final FichesPubliees<FicheUnivers> publiees;
 
     @Inject
     public CatalogueUnivers(ObjectMapper mapper,
             @ConfigProperty(name = "argos.catalogue.univers.fiches") Optional<List<String>> fiches,
             @ConfigProperty(name = "argos.catalogue.univers.retires") Optional<Set<String>> retires) {
-        this.declarees = List.copyOf(valides(LECTURE.lire(mapper.copy().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES),
-                fiches.orElse(List.of()))));
-        this.retires = Set.copyOf(retires.orElse(Set.of()));
+        this.publiees = FichesPubliees.validees(LECTURE, mapper, fiches, retires, ValidateurUnivers::erreurs);
         LOG.infof("Catalogue des univers : %d univers publié(s)", publies().size());
     }
 
     /** Univers publiés, dans l'ordre de déclaration. */
     public List<FicheUnivers> publies() {
-        return declarees.stream().filter(fiche -> !retires.contains(fiche.identifiant())).toList();
+        return publiees.publies();
     }
 
     /** Univers publié de cet identifiant ; vide pour un univers inconnu ou retiré. */
     public Optional<FicheUnivers> trouver(String identifiant) {
-        return publies().stream().filter(fiche -> fiche.identifiant().equals(identifiant)).findFirst();
-    }
-
-    private static List<FicheUnivers> valides(List<FicheUnivers> fiches) {
-        List<String> erreurs = ValidateurUnivers.erreurs(fiches);
-        if (!erreurs.isEmpty()) {
-            throw new FicheInvalideException("univers", erreurs, null);
-        }
-        return fiches;
+        return publiees.trouver(identifiant);
     }
 }
