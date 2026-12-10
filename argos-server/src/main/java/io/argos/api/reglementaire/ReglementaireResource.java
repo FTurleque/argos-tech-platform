@@ -38,7 +38,6 @@ import io.argos.api.security.Access;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
-import io.argos.commun.securite.LimiteDebitAtteinte;
 import io.argos.commun.securite.LimiteurDebit;
 import io.argos.catalog.dictionnaire.DictionnaireMetier;
 import io.argos.horloge.LectureHeure;
@@ -260,7 +259,8 @@ public class ReglementaireResource {
     @PUT
     @Path("/fiches/{id}")
     @Consumes(MediaType.APPLICATION_JSON)
-    @Operation(summary = "Corrige une fiche en attente : résumé, date d'effet, domaines (expert du domaine) ; chaque correction est historisée")
+    @Operation(summary = "Corrige une fiche en attente : résumé, date d'effet, domaines (expert du domaine) ;"
+            + " chaque correction est historisée")
     @APIResponse(responseCode = "403", description = "Réservé à un expert d'un des domaines de la fiche",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "409", description = "Fiche déjà validée ou rejetée",
@@ -322,9 +322,7 @@ public class ReglementaireResource {
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public FicheAnalyse associerDemande(@PathParam("id") UUID id, DemandeEvolution corps) {
         Caller caller = access.authenticated();
-        if (!limiteur.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
+        limiteur.exiger(caller.accountId());
         return expertise.associerDemande(caller.accountId(), id, corps == null ? null : corps.adresse(), horloge.instant());
     }
 
@@ -370,9 +368,7 @@ public class ReglementaireResource {
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public CollecteReglementaire.Rapport collecter(CollecteDemandee corps) {
         Caller caller = access.operator();
-        if (!limiteur.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
+        limiteur.exiger(caller.accountId());
         LocalDate aujourdhui = LectureHeure.jour(horloge);
         if (corps != null && corps.jour() != null) {
             if (corps.jour().isAfter(aujourdhui) || corps.jour().isBefore(aujourdhui.minusYears(1))) {

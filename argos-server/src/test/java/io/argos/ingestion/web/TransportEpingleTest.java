@@ -18,6 +18,8 @@ import java.net.ConnectException;
 import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.NoRouteToHostException;
+import java.net.ServerSocket;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
@@ -194,6 +196,45 @@ class TransportEpingleTest {
         throw new IllegalStateException("aucun port libre à la fois sur " + BONNE_ADRESSE + " et " + MAUVAISE_ADRESSE);
     }
 
+    /** Serveur sur la mauvaise adresse et, au même port de la bonne, une socket liée qui n'écoute pas. */
+    private record ServeurDerriereUnRefus(ServeurLocal serveur, Socket refus) implements AutoCloseable {
+        @Override
+        public void close() throws IOException {
+            try (Socket liee = refus) {
+                serveur.close();
+            }
+        }
+    }
+
+    /**
+     * Ouvre le serveur sur la mauvaise adresse, puis lie au même port de la bonne une socket sans écoute : la connexion
+     * y est refusée à coup sûr. Un port que la bonne adresse écoute déjà dans la JVM (le relais muet de
+     * {@code RelaisMuetTest} reste ouvert jusqu'à la fin des tests) fait échouer la liaison ; un autre port est essayé.
+     */
+    private static ServeurDerriereUnRefus derriereUnRefus(Map<String, HttpHandler> chemins) throws IOException {
+        for (int essai = 0; essai < ESSAIS_PORT; essai++) {
+            ServeurLocal serveur = http(MAUVAISE_ADRESSE, 0, chemins);
+            Optional<Socket> refus = refusSur(serveur.port());
+            if (refus.isPresent()) {
+                return new ServeurDerriereUnRefus(serveur, refus.get());
+            }
+            serveur.close();
+        }
+        throw new IllegalStateException("aucun port libre sur " + MAUVAISE_ADRESSE + " et sans écoute sur " + BONNE_ADRESSE);
+    }
+
+    /** Socket liée sans écoute au port donné de la bonne adresse ; vide si ce port y est déjà pris. */
+    private static Optional<Socket> refusSur(int port) throws IOException {
+        Socket refus = new Socket();
+        try {
+            refus.bind(ecoute(BONNE_ADRESSE, port));
+            return Optional.of(refus);
+        } catch (BindException portPris) {
+            refus.close();
+            return Optional.empty();
+        }
+    }
+
     private static HttpHandler contenu(String corps) {
         return echange -> repondre(echange, STATUT_OK, corps.getBytes(StandardCharsets.UTF_8));
     }
@@ -275,7 +316,8 @@ class TransportEpingleTest {
     /** Décision D3 : la première adresse refuse la connexion, la suivante de la même résolution est essayée. */
     @Test
     void premiereAdresseInjoignableSuivanteEssayee() throws IOException, InterruptedException {
-        try (ServeurLocal serveur = http(MAUVAISE_ADRESSE, 0, Map.of("/", contenu(FLUX)))) {
+        try (ServeurDerriereUnRefus derriereUnRefus = derriereUnRefus(Map.of("/", contenu(FLUX)))) {
+            ServeurLocal serveur = derriereUnRefus.serveur();
             DestinationControlee destination = new DestinationControlee(
                     URI.create("http://double.exemple.test:" + serveur.port() + "/"),
                     List.of(InetAddress.getByName(BONNE_ADRESSE), InetAddress.getByName(MAUVAISE_ADRESSE)));
@@ -283,6 +325,17 @@ class TransportEpingleTest {
                 assertEquals(STATUT_OK, transport.envoyer(destination, Duration.ofSeconds(10)).statut());
             }
             assertEquals(1, serveur.hotesRecus.size());
+        }
+    }
+
+    /**
+     * Un port que la bonne adresse écoute déjà n'est jamais retenu pour le refus : un serveur muet y accepterait la
+     * connexion sans répondre, et l'envoi s'arrêterait au délai au lieu d'essayer l'adresse suivante.
+     */
+    @Test
+    void portDejaEcouteSurLaBonneAdresseJamaisRetenuPourLeRefus() throws IOException {
+        try (ServerSocket muet = new ServerSocket(0, 1, InetAddress.getByName(BONNE_ADRESSE))) {
+            assertTrue(refusSur(muet.getLocalPort()).isEmpty());
         }
     }
 

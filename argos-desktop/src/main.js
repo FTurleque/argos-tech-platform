@@ -9,6 +9,7 @@
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const systemeFichiers = require('node:fs');
+const http = require('node:http');
 const {
   app, BrowserWindow, Menu, Notification, Tray, dialog, ipcMain, nativeImage, net, protocol, session, shell,
 } = require('electron');
@@ -24,7 +25,6 @@ const {
   adresseExterneAutorisee, decrireAdresse, contenuLienRefuse, contenuEmetteurRefuse,
 } = require('./fenetre');
 const { creerMiseAJour } = require('./mise-a-jour');
-const http = require('node:http');
 
 const APP_ID = 'io.argos.desktop';
 const DEV = process.argv.includes('--dev');
@@ -103,6 +103,20 @@ function enregistrerProtocoleIhm() {
  */
 function creerNotificationSysteme({ title, body }) {
   return new Notification({ title, body, icon: path.join(ASSETS, 'icon.png') });
+}
+
+/**
+ * Affiche une notification du système dont le clic appelle `surClic` ; rien quand le système ne les prend pas en charge.
+ * @param {{title: string, body: string}} contenu
+ * @param {() => void} surClic
+ * @returns {boolean} vrai si la notification est affichée
+ */
+function afficherNotificationSysteme({ title, body }, surClic) {
+  if (!Notification.isSupported()) return false;
+  const notification = creerNotificationSysteme({ title, body });
+  notification.on('click', surClic);
+  notification.show();
+  return true;
 }
 
 /**
@@ -342,13 +356,7 @@ function creerServices() {
     connexion,
     fenetre: () => mainWindow,
     poste,
-    notifier: ({ title, body }) => {
-      if (!Notification.isSupported()) return false;
-      const notification = creerNotificationSysteme({ title, body });
-      notification.on('click', afficherFenetrePrincipale);
-      notification.show();
-      return true;
-    },
+    notifier: (contenu) => afficherNotificationSysteme(contenu, afficherFenetrePrincipale),
     vueReglages,
   });
 
@@ -365,12 +373,7 @@ function creerAnnonceVersions() {
     plateforme: process.platform,
     env: process.env,
     chargerMiseAJour: () => require('electron-updater').autoUpdater,
-    notifier: ({ title, body }, surClic) => {
-      if (!Notification.isSupported()) return;
-      const notification = creerNotificationSysteme({ title, body });
-      notification.on('click', surClic);
-      notification.show();
-    },
+    notifier: afficherNotificationSysteme,
     ouvrirExterne,
     journal: {
       consignerErreur: (...valeurs) => console.error(...valeurs),

@@ -15,8 +15,9 @@ import { MISE_EN_PAGE } from '../support/mesures'
 const LARGEUR_ETROITE = 320
 /** Largeurs de la recette : téléphone étroit, tablette, portable, grand écran. */
 const LARGEURS = [LARGEUR_ETROITE, 768, 1280, 1920] as const
-/** Hauteur de la fenêtre : 256 px à 320 px de large, dimensions de la règle de redistribution (RGAA 10.11). */
+/** Hauteur de la fenêtre aux largeurs autres que 320 px. */
 const HAUTEUR = 1000
+/** Hauteur de la fenêtre à 320 px de large : 256 px, dimensions de la règle de redistribution (RGAA 10.11). */
 const HAUTEUR_ETROITE = 256
 /** Seuils des container queries de la mise en page, en pixels (36 rem et 64 rem à 16 px par rem). */
 const SEUIL_DEUX_COLONNES = 576
@@ -28,8 +29,8 @@ const COLONNES = `${GAZETTE} ul.colonnes > li`
 const TOLERANCE = 2
 /** Colonnes au plus d'une ligne (AFF-08). */
 const COLONNES_AU_PLUS = 3
-/** Largeur à partir de laquelle les éléments se rangent sur plusieurs colonnes. */
-const LARGEUR_MULTI_COLONNES = 1280
+/** Largeur de recette à partir de laquelle une ligne compte trois colonnes (AFF-07-S1). */
+const LARGEUR_TROIS_COLONNES = 1280
 /** Hauteur, en pixels, que la bordure, le remplissage et les écarts d'un encadré ajoutent à son contenu. */
 const ENCADRE_MARGE_MAX = 60
 /** Éléments du jeu répété : la une et onze colonnes. */
@@ -161,7 +162,7 @@ for (const largeur of LARGEURS) {
       expect(encadre.epaisseur).toBeGreaterThanOrEqual(3)
     })
 
-    if (largeur >= LARGEUR_MULTI_COLONNES) {
+    if (largeur >= LARGEUR_TROIS_COLONNES) {
       test(`AFF-07-S1 : la une sur plusieurs colonnes, les suivantes de largeurs inégales (${largeur} px)`, async ({ page }) => {
         await ouvrirGazette(page, largeur)
         const { une, lignes, colonnesParLigne } = await verifierColonnesInegales(page)
@@ -218,7 +219,7 @@ for (const { fenetre, colonnes, sens, seuil } of AUTOUR_DES_SEUILS) {
   })
 }
 
-/** Largeurs de décision du porteur du 2026-12-09 : trois colonnes, deux colonnes. */
+/** 768 px : deux colonnes ; 1280 et 1920 px : trois colonnes. */
 const LARGEURS_DE_FINITION = [768, 1280, 1920] as const
 
 for (const largeur of LARGEURS_DE_FINITION) {

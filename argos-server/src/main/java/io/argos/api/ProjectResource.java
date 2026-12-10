@@ -68,7 +68,8 @@ public class ProjectResource {
 
     @GET
     @Operation(summary = "Projets des espaces de l'appelant, triés par nom de projet, nom d'espace puis identifiant (liste paginée)")
-    @APIResponse(responseCode = "200", description = "Page de projets ; liste vide si l'appelant n'est membre d'aucun espace qui en contient")
+    @APIResponse(responseCode = "200", description = "Page de projets ; liste vide si l'appelant n'est membre d'aucun espace"
+            + " qui en contient")
     @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     public InventoryQueries.ProjectPage projects(

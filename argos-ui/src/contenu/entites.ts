@@ -61,7 +61,7 @@ const LIBELLES_FONCTION: Readonly<Record<string, string>> = {
 /** Icônes du jeu embarqué de l'IHM, décoratives ; le type est écrit en toutes lettres à côté. */
 const ICONE_ENTITE = 'film'
 const ICONE_MUSIQUE = 'musique'
-const TYPES_MUSICAUX: readonly string[] = ['ARTISTE', 'LABEL']
+const TYPES_MUSICAUX: ReadonlySet<string> = new Set(['ARTISTE', 'LABEL'])
 
 /** Mention imposée par TMDB et JustWatch, en texte et sans logo (ENT-10, question D-Q25 de `suivre-des-entites-cinema`). */
 export const MENTION_TMDB_JUSTWATCH =
@@ -110,7 +110,7 @@ export function vignetteEntite(entite: EntiteVue): VignetteEntite {
     identifiant: entite.id,
     libelle: entite.nom,
     type: libelleType(entite.type),
-    icone: TYPES_MUSICAUX.includes(entite.type) ? ICONE_MUSIQUE : ICONE_ENTITE,
+    icone: TYPES_MUSICAUX.has(entite.type) ? ICONE_MUSIQUE : ICONE_ENTITE,
     indice: entite.indice,
     etat: { code: entite.etatSuivi, libelle: suivie ? 'Suivi' : 'Non suivi' },
     suiveurs: phraseSuiveurs(entite.comptes),

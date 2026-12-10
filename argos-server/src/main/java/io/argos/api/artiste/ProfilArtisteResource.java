@@ -37,7 +37,6 @@ import io.argos.api.UtilisateurCourant;
 import io.argos.api.preference.ResolutionPreferences;
 import io.argos.api.security.Access;
 import io.argos.commun.securite.Caller;
-import io.argos.commun.securite.LimiteDebitAtteinte;
 import io.argos.commun.securite.LimiteurDebit;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.catalog.profil.ListeObjets;
@@ -309,9 +308,7 @@ public class ProfilArtisteResource {
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public List<CollecteOpportunites.Rapport> collecter() {
         Caller caller = access.operator();
-        if (!limiteur.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
+        limiteur.exiger(caller.accountId());
         BilanPassage<CollecteOpportunites.Rapport> bilan = collecte.collecter(PROFIL, horloge.instant());
         bilan.relancerErreurImprevue();
         return bilan.resultats();

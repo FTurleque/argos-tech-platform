@@ -42,6 +42,16 @@ class LimiteurDebitTest {
         assertEquals(1, limiteur.comptesSuivis());
     }
 
+    /** Exiger compte l'appel comme admettre, et refuse au-delà de la limite par l'erreur traduite en 429. */
+    @Test
+    void exigerRefuseAuDelaDeLaLimite() {
+        LimiteurDebit limiteur = new LimiteurDebit(1, () -> 0L);
+        UUID compte = UUID.randomUUID();
+        limiteur.exiger(compte);
+        assertThrows(LimiteDebitAtteinte.class, () -> limiteur.exiger(compte));
+        assertFalse(limiteur.admettre(compte));
+    }
+
     @Test
     void limiteNulleRefusee() {
         assertThrows(IllegalArgumentException.class, () -> new LimiteurDebit(0));

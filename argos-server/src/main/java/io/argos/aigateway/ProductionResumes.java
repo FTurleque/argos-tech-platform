@@ -28,9 +28,9 @@ import io.micrometer.core.instrument.MeterRegistry;
  * résumé par clé, même entre deux instances. Le travail passe par {@link PasserelleIa} : quotas de l'espace et de
  * l'instance, validation de la sortie, journal des appels (IAG-01) ; un refus ou une panne laisse l'élément sans
  * résumé. Une clé en échec n'est pas redemandée avant {@code argos.ia.resumes.nouvel-essai} : une consultation
- * ultérieure la redemande sans qu'un modèle en panne soit sollicité à chaque page. Un refus de quota ou de plafond ne
- * retarde que l'espace imputé : le résumé d'un avis, commun à tous les espaces, reste demandable par un espace dont le
- * quota n'est pas épuisé.
+ * ultérieure la redemande sans qu'un modèle en panne soit sollicité à chaque page. Un refus de quota ne retarde que
+ * l'espace imputé : le résumé d'un avis, commun à tous les espaces, reste demandable par un espace dont le quota n'est
+ * pas épuisé. Le plafond de l'instance, commun à tous les espaces, retarde la clé pour chacun d'eux.
  *
  * <p>Le modèle ne décide de rien et ne reçoit que des entrées classées publiques ; le résumé produit est un texte
  * conservé tel quel, rendu comme texte par les clients, qui n'écrit aucune donnée d'impact, de droit ni de préférence.
@@ -60,19 +60,19 @@ public class ProductionResumes {
     private static final int ECHECS_MEMORISES_MAX = 1000;
 
     /** Clé d'un échec mémorisé jusqu'au délai de reprise. */
-    private sealed interface CleEchec permits Cle, CleDesactivee, CleEspace {
+    private sealed interface CleEchec permits EchecProduction, CleDesactivee, CleEspace {
     }
 
-    /** Clé d'un résumé : nature, élément et version du prompt. */
-    private record Cle(NatureResume nature, UUID element, int version) implements CleEchec {
+    /** Échec de production du résumé d'une clé, valable pour tous les espaces. */
+    private record EchecProduction(CleResume cle) implements CleEchec {
     }
 
     /** Clé d'une demande reçue IA désactivée : tracée une fois par clé jusqu'au délai de reprise. */
-    private record CleDesactivee(Cle cle) implements CleEchec {
+    private record CleDesactivee(CleResume cle) implements CleEchec {
     }
 
     /** Clé d'un refus de quota : la même clé de résumé, pour l'espace imputé (nul pour une actualité personnelle). */
-    private record CleEspace(Cle cle, UUID espace) implements CleEchec {
+    private record CleEspace(CleResume cle, UUID espace) implements CleEchec {
     }
 
     @Inject
@@ -99,7 +99,7 @@ public class ProductionResumes {
     @ConfigProperty(name = "argos.ia.resumes.nouvel-essai")
     Duration nouvelEssai;
 
-    private final Set<Cle> enCours = ConcurrentHashMap.newKeySet();
+    private final Set<CleResume> enCours = ConcurrentHashMap.newKeySet();
 
     private final Map<CleEchec, Instant> dernierEchec = new LinkedHashMap<>(16, 0.75f, true) {
         @Override
@@ -115,20 +115,20 @@ public class ProductionResumes {
 
     /** Demande le résumé sans attendre le modèle ; la demande est sans effet si la clé est en cours ou récemment échouée. */
     public Declenchement demander(DemandeResume demande) {
-        Cle cle = new Cle(demande.nature(), demande.elementId(), version(demande.tache()));
+        CleResume cle = new CleResume(demande.nature(), demande.elementId(), version(demande.tache()));
         if (!passerelle.active()) {
             compter(demande.nature(), "DESACTIVEE");
             tracerDesactivee(demande, cle);
             return Declenchement.INACTIVE;
         }
-        if (differee(cle)) {
+        if (differee(new EchecProduction(cle))) {
             compter(demande.nature(), "DIFFEREE");
             return Declenchement.DIFFEREE;
         }
         if (!enCours.add(cle)) {
             return Declenchement.DEJA_EN_COURS;
         }
-        if (!executeur.lancer(() -> isoler(cle, cle, () -> produire(demande, cle)))) {
+        if (!executeur.lancer(() -> isoler(cle, new EchecProduction(cle), () -> produire(demande, cle)))) {
             enCours.remove(cle);
             compter(demande.nature(), "FILE_PLEINE");
             return Declenchement.FILE_PLEINE;
@@ -137,7 +137,7 @@ public class ProductionResumes {
     }
 
     /** Fait tracer la demande reçue IA désactivée, en arrière-plan et une fois par clé jusqu'au délai de reprise (IAG-06-S3). */
-    private void tracerDesactivee(DemandeResume demande, Cle cle) {
+    private void tracerDesactivee(DemandeResume demande, CleResume cle) {
         CleDesactivee cleDesactivee = new CleDesactivee(cle);
         if (differee(cleDesactivee) || !enCours.add(cle)) {
             return;
@@ -168,7 +168,7 @@ public class ProductionResumes {
     }
 
     /** Travail de fond d'une clé (production ou trace) : frontière d'erreur d'un traitement sans appelant (arc42 §8.5). */
-    private void isoler(Cle cle, CleEchec cleEchec, Runnable travail) {
+    private void isoler(CleResume cle, CleEchec cleEchec, Runnable travail) {
         try {
             travail.run();
         } catch (RuntimeException imprevue) {
@@ -182,8 +182,8 @@ public class ProductionResumes {
         }
     }
 
-    private void produire(DemandeResume demande, Cle cle) {
-        if (conserves.existe(cle.nature(), cle.element(), cle.version())) {
+    private void produire(DemandeResume demande, CleResume cle) {
+        if (conserves.existe(cle)) {
             compter(cle.nature(), "DEJA_CONSERVE");
             return;
         }
@@ -196,14 +196,26 @@ public class ProductionResumes {
         ReponseIa reponse = passerelle.demander(new DemandeIa(demande.tache(), espace, demande.entrees(),
                 demande.sources(), null, DemandeIa.SousBudget.RESUMES_VEILLE));
         if (reponse.produit()) {
-            boolean conserve = conserves.conserver(cle.nature(), cle.element(), cle.version(), reponse.champ("resume"),
-                    reponse.modele(), horloge.instant());
+            boolean conserve = conserves.conserver(cle, reponse.champ("resume"), reponse.modele(), horloge.instant());
             compter(cle.nature(), conserve ? "PRODUIT" : "DEJA_CONSERVE");
         } else {
-            memoriserEchec(reponse.plafondAtteint() ? refusPossible : cle);
+            memoriserEchec(refusPropreALaPortee(reponse, espace) ? refusPossible : new EchecProduction(cle));
             compter(cle.nature(), "REFUSE");
             LOG.debugf("résumé %s de l'élément %s non produit : %s", cle.nature(), cle.element(), reponse.issue());
         }
+    }
+
+    /**
+     * Vrai si le refus ne vaut que pour la portée imputée : quota de l'espace ou du compte, ou, sans espace, le sous-budget
+     * des éléments sans espace, rendu comme plafond de l'instance. Les autres espaces gardent la clé demandable. Le plafond
+     * de l'instance refusé à un espace, commun à tous, diffère la clé elle-même.
+     */
+    private static boolean refusPropreALaPortee(ReponseIa reponse, UUID espace) {
+        return switch (reponse.issue()) {
+            case QUOTA_ESPACE, QUOTA_COMPTE -> true;
+            case PLAFOND_INSTANCE -> espace == null;
+            case PRODUIT, REFUS_CLASSE, REFUS_DONNEE_SENSIBLE, SORTIE_INVALIDE, INDISPONIBLE, DESACTIVEE -> false;
+        };
     }
 
     private void compter(NatureResume nature, String issue) {

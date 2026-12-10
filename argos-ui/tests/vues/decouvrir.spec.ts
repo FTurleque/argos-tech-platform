@@ -89,7 +89,17 @@ describe('DecouvrirView, contenu des vignettes', () => {
     expect(docker.get('[data-champ="precision"]').text()).toBe('Votre équipe suit ce sujet.')
     expect(docker.find('button').exists()).toBe(false)
   })
+})
 
+describe('DecouvrirView, familles du catalogue', () => {
+  test('les boutons de famille sont groupés sous le nom « Famille du catalogue » (fieldset et légende)', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([DOCKER]) })
+    const { wrapper } = await monter('/decouvrir')
+
+    const groupe = wrapper.get('fieldset.familles')
+    expect(groupe.get('legend').text()).toBe('Famille du catalogue')
+    expect(groupe.findAll('button[data-famille]').length).toBeGreaterThanOrEqual(2)
+  })
 })
 
 describe('DecouvrirView, texte et icônes des vignettes', () => {

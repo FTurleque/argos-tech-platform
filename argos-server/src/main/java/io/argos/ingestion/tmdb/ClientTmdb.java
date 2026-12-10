@@ -25,8 +25,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.http.ClientsHttp;
+import io.argos.commun.http.DelaiReessai;
 import io.argos.commun.http.LectureBornee;
 import io.argos.commun.http.ReponseTropVolumineuse;
+import io.argos.commun.http.StatutsHttp;
 import io.argos.ingestion.tmdb.DonneesTmdb.Credit;
 import io.argos.ingestion.tmdb.DonneesTmdb.Nom;
 import io.argos.ingestion.tmdb.DonneesTmdb.Oeuvre;
@@ -51,11 +53,6 @@ public class ClientTmdb {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final String LANGUE = "fr-FR";
     private static final String AJOUTS = "release_dates,videos,watch/providers";
-    private static final int HTTP_NON_AUTORISE = 401;
-    private static final int HTTP_INTERDIT = 403;
-    private static final int HTTP_INTROUVABLE = 404;
-    private static final int HTTP_LIMITE = 429;
-    private static final int HTTP_ERREUR_SERVEUR = 500;
 
     private final String base;
     private final String cle;
@@ -197,30 +194,22 @@ public class ClientTmdb {
 
     private static void verifier(HttpResponse<?> reponse) {
         int statut = reponse.statusCode();
-        if (statut == 200) {
+        if (statut == StatutsHttp.SUCCES) {
             return;
         }
         String message = "TMDB : HTTP " + statut;
-        if (statut == HTTP_NON_AUTORISE || statut == HTTP_INTERDIT) {
+        if (statut == StatutsHttp.NON_AUTORISE || statut == StatutsHttp.INTERDIT) {
             throw new ErreurTmdb(ErreurTmdb.Motif.REFUSEE, message);
         }
-        if (statut == HTTP_INTROUVABLE) {
+        if (statut == StatutsHttp.INTROUVABLE) {
             throw new ErreurTmdb(ErreurTmdb.Motif.INTROUVABLE, message);
         }
-        if (statut == HTTP_LIMITE) {
-            Duration attente = reponse.headers().firstValue("Retry-After").map(ClientTmdb::secondes).orElse(null);
+        if (statut == StatutsHttp.LIMITE) {
+            Duration attente = DelaiReessai.lire(reponse.headers()).orElse(null);
             throw new ErreurTmdb(ErreurTmdb.Motif.LIMITEE, message, null, attente);
         }
-        throw new ErreurTmdb(statut >= HTTP_ERREUR_SERVEUR ? ErreurTmdb.Motif.ERREUR_SERVEUR : ErreurTmdb.Motif.REPONSE_INVALIDE,
+        throw new ErreurTmdb(statut >= StatutsHttp.ERREUR_SERVEUR ? ErreurTmdb.Motif.ERREUR_SERVEUR : ErreurTmdb.Motif.REPONSE_INVALIDE,
                 message);
-    }
-
-    private static Duration secondes(String valeur) {
-        try {
-            return Duration.ofSeconds(Math.max(0, Long.parseLong(valeur.strip())));
-        } catch (NumberFormatException illisible) {
-            return null;
-        }
     }
 
     private static String encoder(String texte) {

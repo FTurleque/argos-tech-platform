@@ -21,7 +21,6 @@ import io.argos.ingestion.tmdb.DonneesTmdb;
 import io.argos.ingestion.tmdb.ErreurTmdb;
 import io.argos.ingestion.tmdb.TypeTmdb;
 import io.argos.observabilite.BilanPassage;
-import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.quarkus.scheduler.Scheduled;
 
@@ -64,19 +63,12 @@ public class CollecteSorties {
     public record Rapport(int oeuvres, int echecs, String interruption) {
     }
 
-    /** Passage en cours : œuvres déjà lues, compteurs et motif d'arrêt. */
-    private static final class Passage {
+    /** Passage en cours : œuvres déjà lues, œuvres collectées, échecs et motif d'arrêt. */
+    private static final class Passage extends PassageCollecte {
         private final Set<IdentifiantEntite> lues = new LinkedHashSet<>();
-        private int oeuvres;
-        private int echecs;
-        private String interruption;
-
-        boolean interrompu() {
-            return interruption != null;
-        }
 
         Rapport rapport() {
-            return new Rapport(oeuvres, echecs, interruption);
+            return new Rapport(collectes, echecs, interruption);
         }
     }
 
@@ -127,16 +119,8 @@ public class CollecteSorties {
             return new BilanPassage<>(List.of(new Rapport(0, 0, ErreurTmdb.Motif.CLE_ABSENTE.name())), List.of());
         }
         Passage passage = new Passage();
-        ErreursImprevues imprevues = new ErreursImprevues();
-        for (IdentifiantEntite suivie : suivies()) {
-            if (passage.interrompu()) {
-                break;
-            }
-            if (!imprevues.isolerHorsTransaction(LOG, "collecte de " + suivie.texte(), () -> collecter(suivie, passage))) {
-                passage.echecs++;
-            }
-        }
-        return new BilanPassage<>(List.of(passage.rapport()), imprevues.retenues());
+        List<RuntimeException> imprevues = passage.parcourir(LOG, suivies(), suivie -> collecter(suivie, passage));
+        return new BilanPassage<>(List.of(passage.rapport()), imprevues);
     }
 
     private List<IdentifiantEntite> suivies() {
@@ -183,7 +167,7 @@ public class CollecteSorties {
         try {
             DonneesTmdb.Oeuvre oeuvre = client.oeuvre(type, Long.parseLong(entite.valeur()));
             stock.enregistrer(entite, oeuvre, maintenant());
-            passage.oeuvres++;
+            passage.collectes++;
         } catch (ErreurTmdb erreur) {
             signaler(entite, erreur, passage);
         }

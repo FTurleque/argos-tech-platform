@@ -1,9 +1,6 @@
 package io.argos.catalog.sujet;
 
-import java.io.FileNotFoundException;
-import java.io.IOException;
 import java.text.Collator;
-import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
@@ -21,7 +18,6 @@ import io.quarkus.runtime.Startup;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
-import io.argos.catalog.LectureCatalogue;
 import io.argos.catalog.TexteComparable;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.catalog.profil.ManifesteProfil;
@@ -43,6 +39,9 @@ public class CatalogueSujets {
 
     static final String DOSSIER = "catalog/sujets/";
 
+    private static final LectureFiches<FicheSujet> LECTURE = new LectureFiches<>("sujets", DOSSIER, FicheSujet.class,
+            FicheSujet::identifiant);
+
     private static final Logger LOG = Logger.getLogger(CatalogueSujets.class);
 
     private final List<FicheSujet> declarees;
@@ -52,7 +51,7 @@ public class CatalogueSujets {
     public CatalogueSujets(ObjectMapper mapper, CatalogueProfils profils,
             @ConfigProperty(name = "argos.catalogue.sujets.fiches") List<String> fiches,
             @ConfigProperty(name = "argos.catalogue.sujets.retires") Optional<Set<String>> retires) {
-        this(lire(mapper.copy().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES), fiches),
+        this(LECTURE.lire(mapper.copy().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES), fiches),
                 retires.orElse(Set.of()),
                 profils.publies().stream().map(ManifesteProfil::identifiant).collect(Collectors.toSet()),
                 IconesSujets.lire(mapper));
@@ -110,26 +109,5 @@ public class CatalogueSujets {
     public List<String> produitsCalendrier() {
         return publies().stream().flatMap(fiche -> fiche.criteres().produitsCalendrier().stream()).distinct().sorted()
                 .toList();
-    }
-
-    static List<FicheSujet> lire(ObjectMapper mapper, List<String> identifiants) {
-        List<FicheSujet> fiches = new ArrayList<>();
-        for (String identifiant : identifiants) {
-            String ressource = DOSSIER + identifiant + ".json";
-            try {
-                FicheSujet fiche = LectureCatalogue.ressource(mapper, ressource, FicheSujet.class);
-                if (!identifiant.equals(fiche.identifiant())) {
-                    throw new FicheInvalideException(List.of(ressource + " : champ « identifiant » : "
-                            + fiche.identifiant() + " diffère du nom du fichier"));
-                }
-                fiches.add(fiche);
-            } catch (FileNotFoundException absente) {
-                throw new FicheInvalideException(List.of(ressource + " : ressource absente"));
-            } catch (IOException erreur) {
-                throw new FicheInvalideException(List.of(ressource + " : lecture impossible : " + erreur.getMessage()),
-                        erreur);
-            }
-        }
-        return fiches;
     }
 }

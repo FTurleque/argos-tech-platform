@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
-  optionsFenetre, permissionAccordee, adresseExterneAutorisee, decrireAdresse, navigationAutorisee,
+  optionsFenetre, permissionAccordee, adresseExterneAutorisee, decrireAdresse, navigationAutorisee, contenuEmetteurRefuse,
   gestionnaireNavigation, gestionnaireOuverture, gestionnairePermissions,
   FENETRE_LARGEUR, FENETRE_HAUTEUR, FENETRE_LARGEUR_MIN, FENETRE_HAUTEUR_MIN, ARGUMENT_API_URL, ARGUMENT_OIDC_URL,
 } = require('../src/fenetre');
@@ -98,6 +98,19 @@ test('la description d’une adresse refusée ne reprend ni chemin, ni paramètr
   assert.equal(decrireAdresse('pas une url'), 'adresse illisible');
   const hoteDemesure = `${'a'.repeat(300)}.test`;
   assert.equal(decrireAdresse(`http://${hoteDemesure}/`), `schéma http:, hôte ${hoteDemesure.slice(0, 253)}`);
+});
+
+test('NOT-10-S6 : l’émetteur refusé est décrit par son origine, ou par son schéma quand son origine est opaque', () => {
+  assert.match(contenuEmetteurRefuse('http://idp.exemple.test:8180/realms/argos?x=1').detail,
+    /^Émetteur : http:\/\/idp\.exemple\.test:8180\. /);
+  for (const [url, schema] of [['file:///x', 'file:'], ['data:text/plain,x', 'data:'], ['javascript:alert(1)', 'javascript:']]) {
+    const { detail } = contenuEmetteurRefuse(url);
+    assert.ok(detail.startsWith(`Émetteur : schéma ${schema}. `), detail);
+    assert.ok(!detail.includes('null'), detail);
+  }
+  assert.ok(contenuEmetteurRefuse('pas une url').detail.startsWith('Émetteur : illisible. '));
+  const avecIdentifiants = contenuEmetteurRefuse('http://jean:secret@idp.exemple.test/realms/argos').detail;
+  assert.ok(!avecIdentifiants.includes('secret') && !avecIdentifiants.includes('jean'), avecIdentifiants);
 });
 
 test('hors mode développement, seule l’origine de l’IHM emballée est une navigation autorisée', () => {

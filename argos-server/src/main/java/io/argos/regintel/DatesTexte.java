@@ -27,7 +27,8 @@ public final class DatesTexte {
             Map.entry("decembre", 12));
 
     private static final String VIGUEUR = "(?:entre|entrent|entrera|entreront) en vigueur";
-    private static final String DATE = "(\\d{1,2})(?:er)? (janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre) (\\d{4})";
+    private static final String DATE = "(\\d{1,2})(?:er)? "
+            + "(janvier|fevrier|mars|avril|mai|juin|juillet|aout|septembre|octobre|novembre|decembre) (\\d{4})";
     private static final Pattern DATE_FIXE = Pattern.compile(VIGUEUR + " (?:le |au |a compter du |a partir du )" + DATE);
     private static final Pattern DATE_AVANT = Pattern.compile("(?:a compter du|a partir du) " + DATE + "[^.]{0,80}?" + VIGUEUR);
     private static final Pattern LENDEMAIN = Pattern.compile(VIGUEUR + " (?:le )?lendemain de (?:sa|leur) publication");
