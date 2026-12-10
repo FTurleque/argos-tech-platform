@@ -31,7 +31,6 @@ import io.argos.api.preference.ResolutionPreferences;
 import io.argos.api.security.Access;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
-import io.argos.commun.securite.LimiteDebitAtteinte;
 import io.argos.commun.securite.LimiteurDebit;
 import io.argos.commun.securite.Caller;
 import io.argos.catalog.profil.CatalogueProfils;
@@ -234,12 +233,11 @@ public class VeilleProfilsResource {
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, en-tête Retry-After",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public Veille veille(@BeanParam DemandePage demande,
-            @Parameter(description = "Ordre : DATE ou PRIORITE ; par défaut, la présentation enregistrée du compte (DATE sinon)") @QueryParam("ordre") String ordre) {
+            @Parameter(description = "Ordre : DATE ou PRIORITE ; par défaut, la présentation enregistrée du compte"
+                    + " (DATE sinon)") @QueryParam("ordre") String ordre) {
         Pagination pagination = demande.pagination();
         Caller caller = access.authenticated();
-        if (!limiteur.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
+        limiteur.exiger(caller.accountId());
         PreferencesEffectives effectives = resolution.resoudre(preferences.lire(caller.accountId()));
         // Sans `ordre`, la présentation enregistrée du compte s'applique (PRF-14-S3), pour tout client.
         OrdreVeille ordreDemande = OrdreVeille.demande(ordre == null || ordre.isBlank() ? effectives.presentation() : ordre);

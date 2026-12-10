@@ -242,7 +242,8 @@ class ConsultationInventaireTest {
     void syntheseSansComposantsEgaleALInventaireComplet() {
         UUID projet = projects.create(espaceA, "api", null, null);
         String sbom = "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.6\",\"version\":1,"
-                + "\"metadata\":{\"timestamp\":\"2026-11-18T00:00:00Z\",\"component\":{\"type\":\"application\",\"bom-ref\":\"root\",\"name\":\"api\"}},"
+                + "\"metadata\":{\"timestamp\":\"2026-11-18T00:00:00Z\","
+                + "\"component\":{\"type\":\"application\",\"bom-ref\":\"root\",\"name\":\"api\"}},"
                 + "\"components\":[{\"type\":\"library\",\"bom-ref\":\"a\",\"name\":\"a\",\"purl\":\"pkg:npm/a@1.0.0\"},"
                 + "{\"type\":\"library\",\"bom-ref\":\"b\",\"name\":\"b\",\"purl\":\"pkg:npm/b@2.0.0\"},"
                 + "{\"type\":\"library\",\"name\":\"outil-interne\",\"group\":\"fr.exemple\",\"version\":\"1.0\"}],"

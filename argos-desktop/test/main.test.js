@@ -161,45 +161,51 @@ test('toute ouverture de fenêtre est refusée ; un lien https part dans le navi
   assert.deepEqual(journal.messages, []);
 });
 
-test('NOT-10-S2, S5, S7 : un lien refusé n’ouvre rien, affiche un message explicite et s’écrit au journal sans la requête', async (contexte) => {
-  const erreurs = espionnerJournal(contexte);
-  const journal = await chargerMain();
-  const [fenetre] = journal.fenetres;
-  const refuses = ['http://exemple.test/avis?jeton=secret', 'file:///etc/passwd', 'javascript:alert(1)'];
-  for (const url of refuses) {
-    assert.deepEqual(fenetre.webContents.gestionnaireOuverture({ url }), { action: 'deny' }, url);
+test(
+  'NOT-10-S2, S5, S7 : un lien refusé n’ouvre rien, affiche un message explicite et s’écrit au journal sans la requête',
+  async (contexte) => {
+    const erreurs = espionnerJournal(contexte);
+    const journal = await chargerMain();
+    const [fenetre] = journal.fenetres;
+    const refuses = ['http://exemple.test/avis?jeton=secret', 'file:///etc/passwd', 'javascript:alert(1)'];
+    for (const url of refuses) {
+      assert.deepEqual(fenetre.webContents.gestionnaireOuverture({ url }), { action: 'deny' }, url);
+      await boiteFermee();
+    }
+    assert.equal(naviguer(fenetre, 'http://exemple.test/doc'), true);
     await boiteFermee();
-  }
-  assert.equal(naviguer(fenetre, 'http://exemple.test/doc'), true);
-  await boiteFermee();
-  assert.deepEqual(journal.ouverturesExternes, []);
-  assert.equal(journal.messages.length, refuses.length + 1, 'une boîte par refus quand chacune est fermée');
-  for (const { options } of journal.messages) {
-    assert.equal(options.message, MESSAGE_LIEN_REFUSE);
-    assert.match(options.detail, /localhost, 127\.0\.0\.1 et \[::1\]/);
-    assert.ok(!`${options.message}${options.detail}`.includes('jeton'), options.detail);
-  }
-  const ecrit = erreurs.mock.calls.map((appel) => appel.arguments.join(' ')).join(' | ');
-  assert.match(ecrit, /schéma http:, hôte exemple\.test/);
-  assert.match(ecrit, /schéma file:/);
-  assert.ok(!ecrit.includes('jeton') && !ecrit.includes('secret'), ecrit);
-});
+    assert.deepEqual(journal.ouverturesExternes, []);
+    assert.equal(journal.messages.length, refuses.length + 1, 'une boîte par refus quand chacune est fermée');
+    for (const { options } of journal.messages) {
+      assert.equal(options.message, MESSAGE_LIEN_REFUSE);
+      assert.match(options.detail, /localhost, 127\.0\.0\.1 et \[::1\]/);
+      assert.ok(!`${options.message}${options.detail}`.includes('jeton'), options.detail);
+    }
+    const ecrit = erreurs.mock.calls.map((appel) => appel.arguments.join(' ')).join(' | ');
+    assert.match(ecrit, /schéma http:, hôte exemple\.test/);
+    assert.match(ecrit, /schéma file:/);
+    assert.ok(!ecrit.includes('jeton') && !ecrit.includes('secret'), ecrit);
+  },
+);
 
-test('NOT-10-S7 : plusieurs refus pendant qu’une boîte est ouverte n’en empilent pas d’autre, tous sont journalisés', async (contexte) => {
-  const erreurs = espionnerJournal(contexte);
-  const journal = await chargerMain();
-  const { gestionnaireOuverture } = journal.fenetres[0].webContents;
-  let fermer = () => {};
-  journal.reponseMessage = () => new Promise((resoudre) => { fermer = () => resoudre({ response: 0 }); });
-  for (const url of ['http://a.exemple.test/', 'http://b.exemple.test/', 'http://c.exemple.test/']) gestionnaireOuverture({ url });
-  assert.equal(journal.messages.length, 1);
-  const refus = erreurs.mock.calls.filter((appel) => String(appel.arguments[0]).startsWith('Adresse non ouverte'));
-  assert.equal(refus.length, 3);
-  fermer();
-  await boiteFermee();
-  gestionnaireOuverture({ url: 'http://d.exemple.test/' });
-  assert.equal(journal.messages.length, 2, 'une nouvelle boîte s’ouvre une fois la précédente fermée');
-});
+test(
+  'NOT-10-S7 : plusieurs refus pendant qu’une boîte est ouverte n’en empilent pas d’autre, tous sont journalisés',
+  async (contexte) => {
+    const erreurs = espionnerJournal(contexte);
+    const journal = await chargerMain();
+    const { gestionnaireOuverture } = journal.fenetres[0].webContents;
+    let fermer = () => {};
+    journal.reponseMessage = () => new Promise((resoudre) => { fermer = () => resoudre({ response: 0 }); });
+    for (const url of ['http://a.exemple.test/', 'http://b.exemple.test/', 'http://c.exemple.test/']) gestionnaireOuverture({ url });
+    assert.equal(journal.messages.length, 1);
+    const refus = erreurs.mock.calls.filter((appel) => String(appel.arguments[0]).startsWith('Adresse non ouverte'));
+    assert.equal(refus.length, 3);
+    fermer();
+    await boiteFermee();
+    gestionnaireOuverture({ url: 'http://d.exemple.test/' });
+    assert.equal(journal.messages.length, 2, 'une nouvelle boîte s’ouvre une fois la précédente fermée');
+  },
+);
 
 test('NOT-10-S7 : une boîte de message qui échoue est journalisée et n’empêche pas la suivante', async (contexte) => {
   const erreurs = espionnerJournal(contexte);
@@ -303,18 +309,21 @@ test('NOT-07 : sans emballage, aucune adresse n’est écrite dans les réglages
   );
 });
 
-test('NOT-08-S1 : application empaquetée (Windows, Linux), version recherchée sans téléchargement ni installation', async (contexte) => {
-  for (const plateforme of ['win32', 'linux']) {
-    const dossierRessources = creerRessources(contexte);
-    const journal = await chargerMain({ empaquetee: true, dossierRessources, plateforme });
-    assert.equal(journal.miseAJour.recherches, 1, plateforme);
-    assert.equal(journal.miseAJour.autoDownload, false);
-    assert.equal(journal.miseAJour.autoInstallOnAppQuit, false);
-    journal.miseAJour.ecouteurs['update-available']({ version: '0.2.0' });
-    assert.equal(journal.miseAJour.telechargements, undefined);
-    assert.equal(journal.miseAJour.installations, undefined);
-  }
-});
+test(
+  'NOT-08-S1 : application empaquetée (Windows, Linux), version recherchée sans téléchargement ni installation',
+  async (contexte) => {
+    for (const plateforme of ['win32', 'linux']) {
+      const dossierRessources = creerRessources(contexte);
+      const journal = await chargerMain({ empaquetee: true, dossierRessources, plateforme });
+      assert.equal(journal.miseAJour.recherches, 1, plateforme);
+      assert.equal(journal.miseAJour.autoDownload, false);
+      assert.equal(journal.miseAJour.autoInstallOnAppQuit, false);
+      journal.miseAJour.ecouteurs['update-available']({ version: '0.2.0' });
+      assert.equal(journal.miseAJour.telechargements, undefined);
+      assert.equal(journal.miseAJour.installations, undefined);
+    }
+  },
+);
 
 test('AUD-DEP-15 : application empaquetée sous macOS, electron-updater n’est pas chargé', async (contexte) => {
   const dossierRessources = creerRessources(contexte);

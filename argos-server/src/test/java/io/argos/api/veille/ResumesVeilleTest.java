@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.aigateway.CleResume;
 import io.argos.aigateway.ExecuteurResumesIa;
 import io.argos.aigateway.NatureResume;
 import io.argos.aigateway.ProductionResumes;
@@ -216,7 +217,7 @@ class ResumesVeilleTest {
     void resumeLuSeulementParUnCompteQuiVoitLActualite() {
         UUID actualite = jeu.actualite(source, "Quarkus 3.40", "Le texte de la source.", null, JOUR);
         int version = production.version(RegistrePrompts.RESUME_ACTUALITE);
-        assertTrue(conserves.conserver(NatureResume.ACTUALITE, actualite, version, RESUME, "qwen2.5:1.5b", JOUR));
+        assertTrue(conserves.conserver(new CleResume(NatureResume.ACTUALITE, actualite, version), RESUME, "qwen2.5:1.5b", JOUR));
         Api.assurerCompte("jules");
         contenu("jules", "FAITS_ET_RESUME");
 

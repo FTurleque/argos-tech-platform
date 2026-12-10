@@ -95,15 +95,9 @@ function creerApplication(journal, { empaquetee, dossierUtilisateur, instanceRef
   };
 }
 
-/**
- * Electron factice et journal des appels reçus.
- * @param {{
- *   empaquetee: boolean, lireFichier: (url: string) => unknown, dossierUtilisateur: string, instanceRefusee: boolean,
- *   notificationsSupportees: boolean,
- * }} options
- */
-function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, instanceRefusee, notificationsSupportees }) {
-  const journal = {
+/** Journal vide des appels reçus par l'Electron factice, lu par les tests. */
+function creerJournal() {
+  return {
     pret: Promise.resolve(),
     fenetres: [],
     zones: [],
@@ -123,6 +117,17 @@ function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, i
     attentesPret: 0,
     identifiantApplication: null,
   };
+}
+
+/**
+ * Electron factice et journal des appels reçus.
+ * @param {{
+ *   empaquetee: boolean, lireFichier: (url: string) => unknown, dossierUtilisateur: string, instanceRefusee: boolean,
+ *   notificationsSupportees: boolean,
+ * }} options
+ */
+function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, instanceRefusee, notificationsSupportees }) {
+  const journal = creerJournal();
   const electron = {
     app: creerApplication(journal, { empaquetee, dossierUtilisateur, instanceRefusee }),
     BrowserWindow: fabriqueFenetres(journal),

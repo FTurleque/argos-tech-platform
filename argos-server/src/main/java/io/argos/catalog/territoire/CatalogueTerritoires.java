@@ -100,12 +100,12 @@ public class CatalogueTerritoires {
         Map<String, Territoire> parCode = new LinkedHashMap<>();
         parCode.put(Territoire.FRANCE, new Territoire(Territoire.FRANCE, LIBELLE_FRANCE, Territoire.Type.FRANCE, null));
         Set<String> regions = new HashSet<>();
-        for (Element region : liste(fichier.regions())) {
+        for (Element region : elementsOuAucun(fichier.regions())) {
             if (ajouter(parCode, erreurs, PREFIXE_REGION + region.code(), region, Territoire.Type.REGION, null)) {
                 regions.add(region.code());
             }
         }
-        for (Element departement : liste(fichier.departements())) {
+        for (Element departement : elementsOuAucun(fichier.departements())) {
             if (!regions.contains(departement.region())) {
                 erreurs.add("département d'une région inconnue : " + departement.code());
                 continue;
@@ -133,7 +133,7 @@ public class CatalogueTerritoires {
         return true;
     }
 
-    private static List<Element> liste(List<Element> elements) {
+    private static List<Element> elementsOuAucun(List<Element> elements) {
         return elements == null ? List.of() : elements;
     }
 }

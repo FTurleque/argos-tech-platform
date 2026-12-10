@@ -225,7 +225,7 @@ class ClientMarcheTravailTest {
 
     @Test
     void unJetonIllisibleOuSansValeurEstRefuse() {
-        for (String corps : List.of("pas du json", "{}", "{\"access_token\":\"\",\"expires_in\":100}",
+        for (String corps : List.of("", "pas du json", "{}", "{\"access_token\":\"\",\"expires_in\":100}",
                 "{\"access_token\":\"x\",\"expires_in\":\"jamais\"}")) {
             serveur.programmer("/jeton", Stub.succes(corps));
 
@@ -271,7 +271,7 @@ class ClientMarcheTravailTest {
 
     @Test
     void uneReponseIllisibleOuSansListeEstRefusee() {
-        for (String corps : List.of("pas du json", "[]", "{}", "{\"periodes\":\"non\"}")) {
+        for (String corps : List.of("", "pas du json", "[]", "{}", "{\"periodes\":\"non\"}")) {
             serveur.programmer(CHEMIN_DEMANDEURS, Stub.succes(corps));
 
             ErreurMarcheTravail erreur = assertThrows(ErreurMarcheTravail.class, () -> demandeurs(client()), corps);

@@ -35,6 +35,7 @@ import {
 } from '../contenu/entites'
 import PaginationListe from '../contenu/PaginationListe.vue'
 import PanneauOptionsEntite from '../contenu/PanneauOptionsEntite.vue'
+import { syntheseListe } from '../contenu/synthese-liste'
 import type { VignetteEntite } from '../mises-en-page/modele'
 import ListeEntites from '../mises-en-page/ListeEntites.vue'
 
@@ -74,10 +75,7 @@ let echecDePeremption = false
 
 const entites = computed(() => (lue.value?.items ?? []).map(vignetteEntite))
 const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size ?? TAILLE_PAGE_ENTITES))
-const synthese = computed(() => {
-  const total = lue.value?.total ?? 0
-  return total === 0 ? '' : `${total.toLocaleString('fr-FR')} ${total > 1 ? 'entités' : 'entité'}`
-})
+const synthese = computed(() => syntheseListe(lue.value?.total ?? 0, 'entité', 'entités'))
 const aucunResultat = computed(() => lue.value !== null && !chargement.value && lue.value.total === 0)
 const externeIndisponible = computed(() => mentionRechercheExterne(lue.value?.items ?? []))
 

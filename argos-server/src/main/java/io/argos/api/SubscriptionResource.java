@@ -147,7 +147,8 @@ public class SubscriptionResource {
         return switch (subscriptions.leave(id, caller.accountId(), caller.espacesMembre())) {
             case LEFT -> Response.noContent().build();
             case MANDATORY -> Response.status(Response.Status.CONFLICT)
-                    .entity(new Erreur("ABONNEMENT_OBLIGATOIRE", "abonnement TEAM obligatoire : il ne peut pas être quitté", "mandatory")).build();
+                    .entity(new Erreur("ABONNEMENT_OBLIGATOIRE", "abonnement TEAM obligatoire : il ne peut pas être quitté",
+                            "mandatory")).build();
             case NOT_FOUND -> throw new NotFoundException();
         };
     }
