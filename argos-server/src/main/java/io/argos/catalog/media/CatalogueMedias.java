@@ -7,13 +7,12 @@ import java.util.Set;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.Startup;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
-import io.argos.catalog.sujet.FicheInvalideException;
+import io.argos.catalog.sujet.FichesPubliees;
 import io.argos.catalog.sujet.LectureFiches;
 
 /**
@@ -38,34 +37,24 @@ public class CatalogueMedias {
 
     private static final Logger LOG = Logger.getLogger(CatalogueMedias.class);
 
-    private final List<FicheMedia> declarees;
-    private final Set<String> retires;
+    private final FichesPubliees<FicheMedia> publiees;
 
     @Inject
     public CatalogueMedias(ObjectMapper mapper,
             @ConfigProperty(name = "argos.catalogue.medias.fiches") Optional<List<String>> fiches,
             @ConfigProperty(name = "argos.catalogue.medias.retires") Optional<Set<String>> retires) {
-        this.declarees = List.copyOf(valides(LECTURE.lire(mapper.copy().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES),
-                fiches.orElse(List.of()))));
-        this.retires = Set.copyOf(retires.orElse(Set.of()));
+        this.publiees = FichesPubliees.validees(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()),
+                ValidateurMedias::erreurs);
         LOG.infof("Catalogue des médias : %d média(s) publié(s)", publies().size());
     }
 
     /** Médias publiés, dans l'ordre de déclaration. */
     public List<FicheMedia> publies() {
-        return declarees.stream().filter(fiche -> !retires.contains(fiche.identifiant())).toList();
+        return publiees.publies();
     }
 
     /** Média publié de cet identifiant ; vide pour un média inconnu ou retiré. */
     public Optional<FicheMedia> trouver(String identifiant) {
-        return publies().stream().filter(fiche -> fiche.identifiant().equals(identifiant)).findFirst();
-    }
-
-    private static List<FicheMedia> valides(List<FicheMedia> fiches) {
-        List<String> erreurs = ValidateurMedias.erreurs(fiches);
-        if (!erreurs.isEmpty()) {
-            throw new FicheInvalideException("médias", erreurs, null);
-        }
-        return fiches;
+        return publiees.trouver(identifiant);
     }
 }

@@ -87,7 +87,7 @@ public class SubscriptionResource {
      * la restitution. Une entité qu'aucune source ne connaît n'a pas de copie ; l'abonnement n'en est pas refusé.
      */
     private void copierLesEntitesSuivies(SubscriptionService.Subscription abonnement) {
-        abonnement.filters().stream().filter(filtre -> "ENTITE".equals(filtre.type()))
+        abonnement.filters().stream().filter(filtre -> SubscriptionRequest.Filter.ENTITE.equals(filtre.type()))
                 .map(filtre -> IdentifiantEntite.analyser(filtre.value()))
                 .flatMap(Optional::stream).forEach(registre::resoudre);
     }

@@ -1,6 +1,5 @@
 package io.argos.entites;
 
-import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -46,7 +45,7 @@ import io.quarkus.scheduler.Scheduled;
  * {@value #SOUS_LABELS_MAX} sous-labels (question F-Q48).
  */
 @ApplicationScoped
-public class CollecteMusique {
+public class CollecteMusique extends CollecteParPassage<CollecteMusique.Rapport> {
 
     /** Éditions créditées dont le groupe de parutions est cherché au plus pour un même artiste. */
     static final int CREDITS_MAX = 50;
@@ -76,9 +75,6 @@ public class CollecteMusique {
     }
 
     @Inject
-    Jdbc jdbc;
-
-    @Inject
     ClientMusicBrainz client;
 
     @Inject
@@ -87,33 +83,20 @@ public class CollecteMusique {
     @Inject
     StockMusique stock;
 
-    /** Horloge commune du serveur (producteur {@code io.argos.horloge}), remplaçable par les tests. */
-    @Inject
-    Clock horloge;
-
     @TacheObservee
     @Scheduled(identity = "entites-collecte-musique", every = "{argos.entites.musicbrainz.cadence}",
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void planifier() {
-        BilanPassage<Rapport> bilan = collecterAvecBilan();
-        Rapport rapport = bilan.resultats().get(0);
+        passagePlanifie();
+    }
+
+    @Override
+    void journaliser(Rapport rapport) {
         LOG.infof("collecte des parutions : %d entités, %d échecs, interruption %s", rapport.entites(), rapport.echecs(),
                 rapport.interruption());
-        bilan.relancerErreurImprevue();
     }
 
-    /**
-     * Collecte les artistes et les labels que désigne au moins un abonnement actif, une fois chacun. Une erreur imprévue sur
-     * une entité est journalisée et comptée en échec, les entités suivantes sont collectées, puis l'erreur est relancée en fin
-     * de passage (arc42 §8.5, règle 2).
-     */
-    Rapport collecter() {
-        BilanPassage<Rapport> bilan = collecterAvecBilan();
-        bilan.relancerErreurImprevue();
-        return bilan.resultats().get(0);
-    }
-
-    /** Collecte comme {@link #collecter()}, sans relancer les erreurs imprévues : elles sont dans le bilan. */
+    @Override
     BilanPassage<Rapport> collecterAvecBilan() {
         if (!client.configure()) {
             return new BilanPassage<>(List.of(new Rapport(0, 0, ErreurMusicBrainz.Motif.CONTACT_ABSENT.name())), List.of());

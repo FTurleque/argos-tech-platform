@@ -245,11 +245,11 @@ final class LecteurMusicBrainz {
     }
 
     private static JsonNode tableauExige(JsonNode racine, String champ) {
-        JsonNode tableau = racine.path(champ);
-        if (!tableau.isArray()) {
+        JsonNode valeurDuChamp = racine.path(champ);
+        if (!valeurDuChamp.isArray()) {
             throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REPONSE_INVALIDE, "MusicBrainz : liste « " + champ + " » absente");
         }
-        return tableau;
+        return valeurDuChamp;
     }
 
     private static int entier(JsonNode valeur) {

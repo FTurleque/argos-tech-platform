@@ -44,8 +44,7 @@ public class CatalogueSujets {
 
     private static final Logger LOG = Logger.getLogger(CatalogueSujets.class);
 
-    private final List<FicheSujet> declarees;
-    private final Set<String> retires;
+    private final FichesPubliees<FicheSujet> publiees;
 
     @Inject
     public CatalogueSujets(ObjectMapper mapper, CatalogueProfils profils,
@@ -63,18 +62,17 @@ public class CatalogueSujets {
         if (!erreurs.isEmpty()) {
             throw new FicheInvalideException(erreurs);
         }
-        this.declarees = List.copyOf(fiches);
-        this.retires = Set.copyOf(retires);
+        this.publiees = new FichesPubliees<>(fiches, retires, FicheSujet::identifiant);
     }
 
     /** Sujets publiés, dans l'ordre de déclaration. */
     public List<FicheSujet> publies() {
-        return declarees.stream().filter(fiche -> !retires.contains(fiche.identifiant())).toList();
+        return publiees.publies();
     }
 
     /** Sujet publié de cet identifiant ; vide pour un sujet inconnu ou retiré (SUJ-08). */
     public Optional<FicheSujet> trouver(String identifiant) {
-        return publies().stream().filter(fiche -> fiche.identifiant().equals(identifiant)).findFirst();
+        return publiees.trouver(identifiant);
     }
 
     /**

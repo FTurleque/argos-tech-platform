@@ -1,6 +1,5 @@
 package io.argos.entites;
 
-import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -37,7 +36,7 @@ import io.quarkus.scheduler.Scheduled;
  * Aucune transaction n'est ouverte autour d'un appel réseau : chaque écriture est idempotente ({@link StockOeuvres}).
  */
 @ApplicationScoped
-public class CollecteSorties {
+public class CollecteSorties extends CollecteParPassage<CollecteSorties.Rapport> {
 
     /** Œuvres lues au plus pour une même entité suivie. */
     static final int OEUVRES_MAX = 100;
@@ -73,9 +72,6 @@ public class CollecteSorties {
     }
 
     @Inject
-    Jdbc jdbc;
-
-    @Inject
     ClientTmdb client;
 
     @Inject
@@ -87,33 +83,20 @@ public class CollecteSorties {
     @Inject
     CatalogueUnivers univers;
 
-    /** Horloge commune du serveur (producteur {@code io.argos.horloge}), remplaçable par les tests. */
-    @Inject
-    Clock horloge;
-
     @TacheObservee
     @Scheduled(identity = "entites-collecte-sorties", every = "{argos.entites.tmdb.cadence}",
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
     void planifier() {
-        BilanPassage<Rapport> bilan = collecterAvecBilan();
-        Rapport rapport = bilan.resultats().get(0);
+        passagePlanifie();
+    }
+
+    @Override
+    void journaliser(Rapport rapport) {
         LOG.infof("collecte des sorties : %d œuvres, %d échecs, interruption %s", rapport.oeuvres(), rapport.echecs(),
                 rapport.interruption());
-        bilan.relancerErreurImprevue();
     }
 
-    /**
-     * Collecte les entités que désigne au moins un abonnement actif, une fois chacune. Une erreur imprévue sur une entité est
-     * journalisée et comptée en échec, les entités suivantes sont collectées, puis l'erreur est relancée en fin de passage
-     * (arc42 §8.5, règle 2).
-     */
-    Rapport collecter() {
-        BilanPassage<Rapport> bilan = collecterAvecBilan();
-        bilan.relancerErreurImprevue();
-        return bilan.resultats().get(0);
-    }
-
-    /** Collecte comme {@link #collecter()}, sans relancer les erreurs imprévues : elles sont dans le bilan. */
+    @Override
     BilanPassage<Rapport> collecterAvecBilan() {
         if (!client.configure()) {
             return new BilanPassage<>(List.of(new Rapport(0, 0, ErreurTmdb.Motif.CLE_ABSENTE.name())), List.of());
