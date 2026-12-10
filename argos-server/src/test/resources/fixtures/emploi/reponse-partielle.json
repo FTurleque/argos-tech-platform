@@ -1,0 +1,11 @@
+{
+  "periodes": [
+    { "debut": "2026-07-01", "fin": "2026-09-30", "valeur": 1310, "publieLe": "2026-10-20" },
+    { "debut": "2026-13-01", "fin": "2026-09-30", "valeur": 1, "publieLe": "2026-10-20" },
+    { "debut": "2026-07-01", "fin": "2026-06-30", "valeur": 2, "publieLe": "2026-10-20" },
+    { "debut": "2026-01-01", "fin": "2026-03-31", "valeur": "beaucoup", "publieLe": "2026-04-20" },
+    { "debut": "2025-10-01", "fin": "2025-12-31", "valeur": -5, "publieLe": "2026-01-20" },
+    { "fin": "2025-09-30", "valeur": 4 },
+    "pas un objet"
+  ]
+}

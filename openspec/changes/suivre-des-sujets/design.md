@@ -236,7 +236,7 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 - **Justification** : revue par le dépôt, aucune interface d'administration à construire, même mécanisme que les profils (ADR-0024).
 - **Alternatives écartées** : table éditable dans l'IHM — hors décision D-1 ; sujets saisis par les utilisateurs — idem.
 - **Compromis** : un nouveau sujet demande une nouvelle version d'Argos.
-- **ADR** : [ADR-0044](/docs/architecture/adr/0044-catalogue-de-sujets-suivables.md) (Proposé).
+- **ADR** : [ADR-0044](/docs/architecture/adr/0044-catalogue-de-sujets-suivables.md) (Accepté).
 
 ### D2 — Filtre `SUJET` résolu à la restitution
 

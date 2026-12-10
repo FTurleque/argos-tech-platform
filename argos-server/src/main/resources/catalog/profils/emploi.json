@@ -1,0 +1,19 @@
+{
+  "formatManifeste": 1,
+  "identifiant": "emploi",
+  "version": "1.0.0",
+  "libelle": "Emploi",
+  "description": "Indicateurs officiels du marché du travail publiés par France Travail pour les métiers et les territoires de France que vous suivez.",
+  "categoriesSources": ["donnees-ouvertes-emploi"],
+  "connecteurs": ["france-travail-marche-travail"],
+  "rubriques": [
+    { "identifiant": "marche", "libelle": "Marché du travail" }
+  ],
+  "typesObjetsSuivis": ["barometre"],
+  "strategies": [
+    { "identifiant": "barometre-indicateurs-publies", "deterministe": true }
+  ],
+  "gardeFous": [
+    { "type": "IA_SANS_DECISION", "description": "Argos ne restitue que les indicateurs publiés par France Travail, avec leur période et leur territoire ; aucun chiffre n'est calculé par Argos et aucune IA ne décide d'un indicateur (ADR-0013, ADR-0046)." }
+  ]
+}

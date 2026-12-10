@@ -8,15 +8,19 @@
 // tests/contrastes.test.mjs, polices embarquées enregistrées dans argos-ui/NOTICE) et une entrée
 // ici, puis la publier au catalogue du serveur après l'audit d'accessibilité (AFF-05).
 import type { Component } from 'vue'
+import ListeBarometresClassique from './classique/ListeBarometresClassique.vue'
 import ListeEntitesClassique from './classique/ListeEntitesClassique.vue'
 import ListeSujetsClassique from './classique/ListeSujetsClassique.vue'
 import MiseEnPageClassique from './classique/MiseEnPageClassique.vue'
+import ListeBarometresFantaisie from './fantaisie/ListeBarometresFantaisie.vue'
 import ListeEntitesFantaisie from './fantaisie/ListeEntitesFantaisie.vue'
 import ListeSujetsFantaisie from './fantaisie/ListeSujetsFantaisie.vue'
 import MiseEnPageFantaisie from './fantaisie/MiseEnPageFantaisie.vue'
+import ListeBarometresGazette from './gazette/ListeBarometresGazette.vue'
 import ListeEntitesGazette from './gazette/ListeEntitesGazette.vue'
 import ListeSujetsGazette from './gazette/ListeSujetsGazette.vue'
 import MiseEnPageGazette from './gazette/MiseEnPageGazette.vue'
+import ListeBarometresJournal from './journal/ListeBarometresJournal.vue'
 import ListeEntitesJournal from './journal/ListeEntitesJournal.vue'
 import ListeSujetsJournal from './journal/ListeSujetsJournal.vue'
 import MiseEnPageJournal from './journal/MiseEnPageJournal.vue'
@@ -48,6 +52,17 @@ export const LISTES_ENTITES: Readonly<Record<string, Component>> = {
   journal: ListeEntitesJournal,
   fantaisie: ListeEntitesFantaisie,
   gazette: ListeEntitesGazette,
+}
+
+/**
+ * Liste de vignettes de baromètres du marché du travail (page « Découvrir », EMP-03, EMP-07) de chaque mise en page : mêmes
+ * identifiants que `MISES_EN_PAGE`, mêmes propriétés (`ProprietesListeBarometres`), bouton de suivi reçu de la couche contenu.
+ */
+export const LISTES_BAROMETRES: Readonly<Record<string, Component>> = {
+  classique: ListeBarometresClassique,
+  journal: ListeBarometresJournal,
+  fantaisie: ListeBarometresFantaisie,
+  gazette: ListeBarometresGazette,
 }
 
 export const IDENTIFIANTS_MISES_EN_PAGE: readonly string[] = Object.keys(MISES_EN_PAGE)

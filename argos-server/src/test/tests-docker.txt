@@ -7,11 +7,15 @@ io/argos/aigateway/ProductionResumesTest.java
 io/argos/alerting/AdresseVerifieeTest.java
 io/argos/alerting/AlertesImpactsTraitesTest.java
 io/argos/alerting/AlertesTest.java
+io/argos/alerting/BarometresHorsDigestsTest.java
 io/argos/alerting/ConservationAlertesTest.java
 io/argos/alerting/EchecSmtpTest.java
 io/argos/alerting/EnvoiAlertesEtapesTest.java
 io/argos/alerting/RappelsOpportunitesTest.java
 io/argos/alerting/RelaisMuetTest.java
+io/argos/api/BarometresHorsSignauxTest.java
+io/argos/api/BarometresJournauxTest.java
+io/argos/api/BarometresResourceTest.java
 io/argos/api/CalculStatistiquesSujetsTest.java
 io/argos/api/CompressionReponsesTest.java
 io/argos/api/ContratClientIhmTest.java
@@ -58,6 +62,7 @@ io/argos/api/recherche/RechercheBorneeTest.java
 io/argos/api/recherche/RechercheVeilleTest.java
 io/argos/api/security/EnTetesSecuriteTest.java
 io/argos/api/veille/ActualitesFaitsTest.java
+io/argos/api/veille/ActualitesEmploiTest.java
 io/argos/api/veille/ActualitesParThemeTest.java
 io/argos/api/veille/ActualitesThemesTest.java
 io/argos/api/veille/ResumesVeilleTest.java
@@ -126,6 +131,11 @@ io/argos/commun/ContexteBaseTransactionTest.java
 io/argos/commun/JdbcTest.java
 io/argos/conservation/ConservationTest.java
 io/argos/conservation/PlansDesPurgesTest.java
+io/argos/emploi/CollecteIndicateursTest.java
+io/argos/emploi/ImportReferentielMetiersTest.java
+io/argos/emploi/IndicateursMarcheTest.java
+io/argos/emploi/ReferentielMetiersTest.java
+io/argos/emploi/SchemaEmploiTest.java
 io/argos/entites/CollecteEntitesTest.java
 io/argos/entites/CollecteMusiqueTest.java
 io/argos/entites/CollecteSortiesTest.java
