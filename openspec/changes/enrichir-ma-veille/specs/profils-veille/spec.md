@@ -114,6 +114,13 @@ Source : demande du porteur (2026-12-03) ; PRF-09 ; décision du porteur du proj
 - **THEN** les sorties, disponibilités et parutions relèvent des thèmes « Cinéma et séries » et « Musique »
 - **AND** les baromètres relèvent du thème « Emploi »
 
+#### Scenario: PRF-13-S5 Actualités sans thème
+- **GIVEN** des actualités de sources sans thème et d'une source rangée dans « IA »
+- **WHEN** l'utilisateur ouvre le sous-menu « Actualités »
+- **THEN** il propose « Sans thème » en dernier, après « IA », avec le total des actualités des sources sans thème
+- **AND** choisir « Sans thème » n'affiche que ces actualités
+- **AND** le nom « Sans thème » est refusé à une source (décision du porteur du 2026-12-09)
+
 ### Requirement: PRF-14 Présentation par priorité
 Le système DOIT (MUST) permettre de présenter « Ma veille » mêlée par priorité, en pages successives : d'abord les avis qui impactent un projet visible, du plus grave au moins grave, puis les fiches réglementaires, puis les autres éléments de « Ma veille » ; à rang égal, le plus récent d'abord. Le choix de présentation est une préférence de l'utilisateur, partagée entre web et desktop.
 Source : demande et décision du porteur (2026-12-03) ; AFF-03. Statut : [PROPOSITION].
