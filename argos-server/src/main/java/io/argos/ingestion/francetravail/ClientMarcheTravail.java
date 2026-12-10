@@ -160,8 +160,9 @@ public class ClientMarcheTravail {
     private String retenir(JsonNode racine) {
         JsonNode valeur = racine.get("access_token");
         JsonNode duree = racine.get("expires_in");
-        if (valeur == null || !valeur.isTextual() || valeur.textValue().isBlank() || duree == null || !duree.canConvertToLong()
-                || duree.asLong() <= 0) {
+        boolean valeurLisible = valeur != null && valeur.isTextual() && !valeur.textValue().isBlank();
+        boolean dureePositive = duree != null && duree.canConvertToLong() && duree.asLong() > 0;
+        if (!valeurLisible || !dureePositive) {
             throw jetonInexploitable();
         }
         Duration validite = Duration.ofSeconds(duree.asLong());
