@@ -74,13 +74,13 @@ rules: false
 
 - tests : registre et collecte des entités, filtres, rattachement des articles, seuils de comptage, débit MusicBrainz, absence d'image externe ;
 - revue sécurité : abonnements sous RLS, fonction privilégiée des entités à collecter, secret de la clé TMDB ;
-- critères d'acceptation : scénarios ENT et ABO-11 des changements [`suivre-des-entites-cinema`](/openspec/changes/suivre-des-entites-cinema/proposal.md) et [`suivre-des-entites-musique`](/openspec/changes/archive/2026-12-10-suivre-des-entites-musique/proposal.md).
+- critères d'acceptation : scénarios ENT et ABO-11 des changements [`suivre-des-entites-cinema`](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/proposal.md) et [`suivre-des-entites-musique`](/openspec/changes/archive/2026-12-10-suivre-des-entites-musique/proposal.md).
 
 ## Traçabilité
 
-- **Exigences** : ENT-01 à ENT-11, ABO-11, PRF-16 ([changement `suivre-des-entites-cinema`](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md)) ; ENT-12 à ENT-18 ([spec de référence](/openspec/specs/entites-suivies/spec.md), changement archivé `2026-12-10-suivre-des-entites-musique`)
+- **Exigences** : ENT-01 à ENT-18 ([spec de référence `entites-suivies`](/openspec/specs/entites-suivies/spec.md)), ABO-11 ([`abonnements-veille`](/openspec/specs/abonnements-veille/spec.md)), PRF-16 ([`profils-veille`](/openspec/specs/profils-veille/spec.md)) ; changements archivés `2026-12-10-suivre-des-entites-cinema` et `2026-12-10-suivre-des-entites-musique`
 - **Scénarios qualité** : PRF-07 (latence de « Ma veille ») inchangé
-- **Diagrammes** : DC-1 à DC-4 ([conception du changement cinéma](/openspec/changes/suivre-des-entites-cinema/design.md))
+- **Diagrammes** : DC-1 à DC-4 ([conception du changement cinéma](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/design.md))
 - **Tickets/PR** : Non déterminé
 - **Fichiers source** : à créer (module `entites`, connecteurs TMDB et MusicBrainz)
 

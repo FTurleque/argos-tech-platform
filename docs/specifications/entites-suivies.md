@@ -3,27 +3,27 @@
 | Élément | Valeur |
 |---|---|
 | Préfixe d'exigences | `ENT` |
-| Spec de référence | [`/openspec/specs/entites-suivies/spec.md`](/openspec/specs/entites-suivies/spec.md) (ENT-12 à ENT-18) ; ENT-01 à ENT-11 restent dans la [spec du changement](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md) `suivre-des-entites-cinema` |
+| Spec de référence | [`/openspec/specs/entites-suivies/spec.md`](/openspec/specs/entites-suivies/spec.md) (ENT-01 à ENT-18) |
 | Changements archivés | [`2026-12-10-suivre-des-entites-musique`](/openspec/changes/archive/2026-12-10-suivre-des-entites-musique/proposal.md) (ENT-12 à ENT-18, décrits dans la section « Musique ») |
-| Changements en cours | [`suivre-des-entites-cinema`](/openspec/changes/suivre-des-entites-cinema/proposal.md) (ENT-01 à ENT-11, ABO-11, PRF-16, [PROPOSITION]) |
-| Statut de la capacité | livrée partiellement : socle, connecteur TMDB, collecte des sorties et des disponibilités, univers, profil `culture`, page « Découvrir » et mentions existent et sont prouvés par des tests contre des réponses enregistrées ; un média de départ est publié (Critikat, tâche 4.1), le parcours E2E (tâche 5.3) est écrit mais n'a pas tourné, et aucun appel à l'API réelle de TMDB n'a été fait ; musique : connecteur MusicBrainz, artistes et labels suivis, collecte planifiée, thème « Musique » et options propres existent et sont prouvés contre des réponses enregistrées, un média musical est publié (Consequence, tâche 3.1) et aucun appel à l'API réelle de MusicBrainz n'a été fait |
-| Composants (arc42 §5) | `entites`, `catalog` (univers, médias), `ingestion` (`ClientTmdb`, flux des médias), `workspace` (abonnements), `api` (`EntitesResource`, `SignauxAbonnements`, `ActualitesResource`), IHM `argos-ui` (couches contenu et mise en page), client desktop (même page) ; détail en [§5.4.5](../architecture/arc42/05-vue-blocs.md#545-entités-suivies-adr-0045--proposé) |
+| Changement archivé du 2026-12-10 | [`suivre-des-entites-cinema`](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/proposal.md) (ENT-01 à ENT-11, ABO-11, PRF-16) |
+| Statut de la capacité | livrée : socle, connecteur TMDB, collecte des sorties et des disponibilités, univers, profil `culture`, page « Découvrir » et mentions existent et sont prouvés par des tests contre des réponses enregistrées ; un média de départ est publié (Critikat, tâche 4.1), le parcours E2E `e2e/tests/entites.spec.ts` réussit en intégration continue (tâche 5.3), et aucun appel à l'API réelle de TMDB n'a été fait ; musique : connecteur MusicBrainz, artistes et labels suivis, collecte planifiée, thème « Musique » et options propres existent et sont prouvés contre des réponses enregistrées, un média musical est publié (Consequence, tâche 3.1) et aucun appel à l'API réelle de MusicBrainz n'a été fait |
+| Composants (arc42 §5) | `entites`, `catalog` (univers, médias), `ingestion` (`ClientTmdb`, flux des médias), `workspace` (abonnements), `api` (`EntitesResource`, `SignauxAbonnements`, `ActualitesResource`), IHM `argos-ui` (couches contenu et mise en page), client desktop (même page) ; détail en [§5.4.5](../architecture/arc42/05-vue-blocs.md#545-entités-suivies-adr-0045--accepté) |
 
-Les exigences ENT-01 à ENT-11 n'ont pas de ligne dans une spec de référence : leur changement est actif, leurs lignes restent [PROPOSITION]. Chaque ligne ci-dessous porte en plus son classement de l'existant ([EXISTANT]) et sa preuve. [DÉCISION] du porteur du projet (2026-11-29) : DE-1 à DE-6 de l'[étude « Entités suivies »](/openspec/changes/suivre-des-entites-cinema/proposal.md#sources-et-preuves) ; (2026-12-08) : Q-2 (bande-annonce en simple lien), Q-3 (trois sections du thème « Cinéma et séries ») ; (2026-12-09) : Q-1, B-Q1 et E-Q35 (Critikat seul pour le cinéma), Q-1 musique (médias musicaux activés si leurs conditions le permettent), F-Q60 (articles d'un média musical sous « Musique »). [ADR-0045](../architecture/adr/0045-entites-suivies-par-identifiant-externe.md) est `Proposé` : il le reste jusqu'à l'accord du porteur.
+Les exigences ENT-01 à ENT-18 portent le statut [EXIGENCE] dans la spec de référence. Chaque ligne ci-dessous porte en plus son classement de l'existant ([EXISTANT]) et sa preuve. [DÉCISION] du porteur du projet (2026-11-29) : DE-1 à DE-6 de l'[étude « Entités suivies »](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/proposal.md#sources-et-preuves) ; (2026-12-08) : Q-2 (bande-annonce en simple lien), Q-3 (trois sections du thème « Cinéma et séries ») ; (2026-12-09) : Q-1, B-Q1 et E-Q35 (Critikat seul pour le cinéma), Q-1 musique (médias musicaux activés si leurs conditions le permettent), F-Q60 (articles d'un média musical sous « Musique »). [ADR-0045](../architecture/adr/0045-entites-suivies-par-identifiant-externe.md) est `Proposé` : il le reste jusqu'à l'accord du porteur.
 
 ## Objectif
 
-[PROPOSITION — `suivre-des-entites-cinema`] Permettre à une personne de suivre, en un clic, une personne, un film, une collection, une série, une société, une plateforme, un univers (Marvel, Star Wars…) ou un média spécialisé du cinéma et des séries, avec des options (types d'événements, territoire, fonctions d'une personne). Suivre crée un abonnement personnel au filtre `ENTITE` (ABO-11) et active le profil `culture` (PRF-16) ; les actualités, les sorties datées et les disponibilités paraissent dans « Actualités », thème « Cinéma et séries ». Source : catalogue étendu fourni par le porteur du projet, 2026-11-29 ; D-6 de l'étude des vignettes.
+[EXIGENCE — `suivre-des-entites-cinema` (archivé), ENT-01 à ENT-11, ABO-11, PRF-16] Permettre à une personne de suivre, en un clic, une personne, un film, une collection, une série, une société, une plateforme, un univers (Marvel, Star Wars…) ou un média spécialisé du cinéma et des séries, avec des options (types d'événements, territoire, fonctions d'une personne). Suivre crée un abonnement personnel au filtre `ENTITE` (ABO-11) et active le profil `culture` (PRF-16) ; les actualités, les sorties datées et les disponibilités paraissent dans « Actualités », thème « Cinéma et séries ». Source : catalogue étendu fourni par le porteur du projet, 2026-11-29 ; D-6 de l'étude des vignettes.
 
 ## Acteurs
 
 | Acteur | Interaction | Statut |
 |---|---|---|
-| Utilisateur connecté | cherche, suit et ne suit plus des entités ; choisit les options | [EXISTANT] — `argos-server/src/main/java/io/argos/api/EntitesResource.java` (`@Authenticated`) ; `EntitesResourceTest` ; IHM `argos-ui/src/views/RechercheEntites.vue` ; exigence [PROPOSITION] (ENT-02, ENT-03) |
+| Utilisateur connecté | cherche, suit et ne suit plus des entités ; choisit les options | [EXISTANT] — `argos-server/src/main/java/io/argos/api/EntitesResource.java` (`@Authenticated`) ; `EntitesResourceTest` ; IHM `argos-ui/src/views/RechercheEntites.vue` ; exigence [EXIGENCE] (ENT-02, ENT-03) |
 | Exploitant | tient les fiches d'univers et de médias ; signale un rattachement hors sujet | [EXISTANT] — fiches dans `argos-server/src/main/resources/catalog/univers/` (sept fiches) ; `POST /api/v1/entites/signalements` réservé au rôle d'exploitation (`EntitesResourceTest`) ; deux fiches de média livrées dans `argos-server/src/main/resources/catalog/medias/` (`critikat`, `consequence`) |
 | TMDB | source des identifiants, crédits, dates de sortie, offres de visionnage et vidéos | [EXISTANT] — `argos-server/src/main/java/io/argos/ingestion/tmdb/ClientTmdb.java`, `entites.SourceTmdb` ; testé contre des réponses enregistrées (`ClientTmdbTest`, `SourceTmdbTest`), jamais contre l'API réelle ; clé `ARGOS_ENTITES_TMDB_CLE` à fournir par le porteur |
 | JustWatch | fournisseur des offres de visionnage relayées par TMDB, à citer | [EXISTANT] — attribution en texte dans « Actualités » et « Découvrir » (`ActualitesParThemeTest`, `argos-ui/tests/vues/entites.spec.ts`) |
-| Média spécialisé | publie un flux RSS ou Atom lu par la collecte | [EXISTANT] — `CollecteEntitesTest` ; Critikat (cinéma) et Consequence (musique) publiés, conditions de réutilisation lues le 2026-12-09 (`CatalogueMediasTest`) ; exigence [PROPOSITION] (ENT-08) |
+| Média spécialisé | publie un flux RSS ou Atom lu par la collecte | [EXISTANT] — `CollecteEntitesTest` ; Critikat (cinéma) et Consequence (musique) publiés, conditions de réutilisation lues le 2026-12-09 (`CatalogueMediasTest`) ; exigence [EXIGENCE] (ENT-08) |
 
 ## Périmètre et exclusions
 
@@ -57,20 +57,20 @@ Les exigences ENT-01 à ENT-11 n'ont pas de ligne dans une spec de référence :
 
 ## Règles métier
 
-Les énoncés normatifs sont ceux de la [spec du changement](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md) ; la colonne « Statut » dit ce que le code fait aujourd'hui.
+Les énoncés normatifs sont ceux de la [spec du changement](/openspec/specs/entites-suivies/spec.md) ; la colonne « Statut » dit ce que le code fait aujourd'hui.
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Identifiant unique `<source>:<identifiant>`, copie locale minimale | ENT-01 | DE-1 ; ADR-0045 (Accepté) | [EXISTANT] — `RegistreEntitesTest`, `SchemaEntitesTest` ; exigence [PROPOSITION] |
-| Recherche locale et externe, indice de désambiguïsation, mention d'indisponibilité de la source externe | ENT-02 | ADR-0040 (Accepté) | [EXISTANT] — `EntitesResourceTest`, `SourceTmdbTest`, `argos-ui/tests/vues/entites.spec.ts` ; la mention manque à une recherche sans aucun résultat (E-Q37) ; exigence [PROPOSITION] |
-| Suivi avec options, profil `culture` activé, fin de suivi | ENT-03 | catalogue du 2026-11-29 ; D-4 et D-6 | [EXISTANT] — `EntitesResourceTest`, `argos-ui/tests/mises-en-page-entites.test.mjs` (quatre mises en page), `argos-ui/tests/vues/entites.spec.ts` ; exigence [PROPOSITION] |
+| Identifiant unique `<source>:<identifiant>`, copie locale minimale | ENT-01 | DE-1 ; ADR-0045 (Accepté) | [EXISTANT] — `RegistreEntitesTest`, `SchemaEntitesTest` ; exigence [EXIGENCE] |
+| Recherche locale et externe, indice de désambiguïsation, mention d'indisponibilité de la source externe | ENT-02 | ADR-0040 (Accepté) | [EXISTANT] — `EntitesResourceTest`, `SourceTmdbTest`, `argos-ui/tests/vues/entites.spec.ts` ; la mention manque à une recherche sans aucun résultat (E-Q37) ; exigence [EXIGENCE] |
+| Suivi avec options, profil `culture` activé, fin de suivi | ENT-03 | catalogue du 2026-11-29 ; D-4 et D-6 | [EXISTANT] — `EntitesResourceTest`, `argos-ui/tests/mises-en-page-entites.test.mjs` (quatre mises en page), `argos-ui/tests/vues/entites.spec.ts` ; exigence [EXIGENCE] |
 | Univers tenus par l'exploitant, sept de départ | ENT-04 | DE-2 | [EXISTANT] — `ValidateurUniversTest`, `CatalogueUniversTest`, `UniversEntitesTest` ; identifiants TMDB provisoires (D-Q27) |
 | Sorties par pays et type TMDB, report conservé dans l'historique, sortie numérique jamais comptée en salle | ENT-05 | documentation TMDB (dates de sortie) | [EXISTANT] — `CollecteSortiesTest`, `EvenementsEntitesTest` ; collecte jamais exécutée contre TMDB réel |
 | Disponibilité « repéré le », attribution JustWatch | ENT-06 | DE-4 ; conditions de TMDB | [EXISTANT] — `CollecteSortiesTest`, `ActualitesParThemeTest` |
 | Crédits filtrés par fonction cochée | ENT-07 | catalogue du 2026-11-29 | [EXISTANT] — `EvenementsEntitesTest`, `UniversEntitesTest` |
 | Presse par flux seulement, extrait de 300 caractères, « rapporté par » | ENT-08 | DE-3 ; WEB-04 | [EXISTANT] — `ValidateurMediasTest`, `CollecteEntitesTest` ; Critikat et Consequence branchés, flux réels relus par `LecteurFlux` le 2026-12-09 (tâche 4.1, tâche 3.1 de la musique) |
 | Rattachement d'un article par deux indices, motifs, signalement par l'exploitant | ENT-09 | DE-6 ; SUJ-10 | [EXISTANT] — `RattachementArticlesTest`, `EntitesResourceTest` ; pour une personne, le nom ou un alias est obligatoire (écart à ENT-09, B-Q3) |
-| Collecte une fois par entité, mentions de TMDB et de JustWatch, aucune image externe | ENT-10 | conditions de TMDB ; CSP `img-src 'self' data:` | [EXISTANT] — `CollecteSortiesTest.ent10S1DeuxAbonnesUneSeuleRequeteDeDetail`, `argos-ui/tests/vues/entites.spec.ts` (aucune image, aucune requête hors du serveur) ; mention en texte et non logo (D-Q24, D-Q25) ; parcours E2E `e2e/tests/entites.spec.ts` écrit, non exécuté |
+| Collecte une fois par entité, mentions de TMDB et de JustWatch, aucune image externe | ENT-10 | conditions de TMDB ; CSP `img-src 'self' data:` | [EXISTANT] — `CollecteSortiesTest.ent10S1DeuxAbonnesUneSeuleRequeteDeDetail`, `argos-ui/tests/vues/entites.spec.ts` (aucune image, aucune requête hors du serveur) ; mention en texte et non logo (D-Q24, D-Q25) ; parcours E2E `e2e/tests/entites.spec.ts` réussi en intégration continue ([run 48633885623](https://github.com/FTurleque/argos-tech-platform/actions/runs/48633885623), 2026-12-10) |
 | Suivis `PERSONAL`, nombre de personnes seulement pour un univers ou un média, à partir de 5 | ENT-11 | D-3 de l'étude des vignettes ; ABO-01 | [EXISTANT] — `EntitesResourceTest`, `SchemaEntitesTest`, `PlansDesPurgesTest` ; nombre exact au-dessus du seuil (C-Q21) |
 | Conservation : entités non suivies depuis 90 jours et articles de médias purgés | ENT-10, ENT-11 | ADR-0041 (Accepté) | [EXISTANT] — `ConservationEntitesTest`, `ConservationCompleteTest` ; durée provisoire (C-Q11) |
 
@@ -199,7 +199,7 @@ Les œuvres d'une entité viennent du port `ReferentielOeuvres` ; tant qu'il n'a
 | Label : parutions dont une édition porte son MBID ; sous-label seulement par relation datée couvrant la date de l'édition ; date de la parution : la plus ancienne édition sous le label | ENT-16 | F-Q52 | [EXISTANT] — `CollecteMusiqueTest` |
 | Une requête par seconde pour toute l'instance, `User-Agent` avec contact, reprise sur 503 et 429, cache de 30 jours, un passage borné (10 pages de 100, 50 éditions créditées, 5 sous-labels) | ENT-17, INV-7 | limite de MusicBrainz ; F-Q48, F-Q53 | [EXISTANT] — `ClientMusicBrainzTest`, `CacheMusicBrainzTest`, `CollecteMusiqueTest` ; jamais exécuté contre MusicBrainz réel |
 | Rubrique « Parutions » du profil `culture`, thème « Musique » de « Actualités » avec la mention de MusicBrainz en texte | ENT-18, PRF-16, PRF-21 | DE-3 ; décision du 2026-12-07 | [EXISTANT] — `ManifesteCultureTest`, `ActualitesParThemeTest`, `argos-ui/tests/vues/actualites.spec.ts` |
-| Médias musicaux lus par flux RSS seulement, articles d'un média musical suivi rangés sous « Musique » | ENT-18, ENT-08 | DE-3 ; F-Q60 | [EXISTANT] — fiche `consequence` (famille `musique`), `CatalogueMediasTest`, `ActualitesMediasMusicauxTest` ; ENT-08 [PROPOSITION — `suivre-des-entites-cinema`] |
+| Médias musicaux lus par flux RSS seulement, articles d'un média musical suivi rangés sous « Musique » | ENT-18, ENT-08 | DE-3 ; F-Q60 | [EXISTANT] — fiche `consequence` (famille `musique`), `CatalogueMediasTest`, `ActualitesMediasMusicauxTest` |
 
 ### Médias musicaux (Q-1, tâche 3.1)
 
@@ -219,11 +219,11 @@ Essayés et non retenus avant la décision : Pitchfork et Les Inrocks (lecture r
 
 ENT-12-S1 à S3, ENT-13-S1, S2, ENT-14-S1, ENT-15-S1, ENT-16-S1, ENT-17-S1, S2, ENT-18-S1, S2 : scénarios de la [spec de référence](/openspec/specs/entites-suivies/spec.md) ; preuves et état dans la matrice de [`tasks.md`](/openspec/changes/archive/2026-12-10-suivre-des-entites-musique/tasks.md#matrice-de-traçabilité).
 
-ENT-01-S1 à S3, ENT-02-S1 à S3, ENT-03-S1 à S4, ENT-04-S1 à S3, ENT-05-S1 à S3, ENT-06-S1, ENT-07-S1, ENT-08-S1 à S3, ENT-09-S1 à S4, ENT-10-S1, S2, ENT-11-S1, S2, ABO-11-S1 à S3, PRF-16-S1 à S4 : scénarios de la [spec du changement](/openspec/changes/suivre-des-entites-cinema/specs/entites-suivies/spec.md). Preuves et état de chaque exigence : matrice de [`tasks.md`](/openspec/changes/suivre-des-entites-cinema/tasks.md#matrice-de-traçabilité).
+ENT-01-S1 à S3, ENT-02-S1 à S3, ENT-03-S1 à S4, ENT-04-S1 à S3, ENT-05-S1 à S3, ENT-06-S1, ENT-07-S1, ENT-08-S1 à S3, ENT-09-S1 à S4, ENT-10-S1, S2, ENT-11-S1, S2, ABO-11-S1 à S3, PRF-16-S1 à S5 : scénarios des specs de référence [`entites-suivies`](/openspec/specs/entites-suivies/spec.md), [`abonnements-veille`](/openspec/specs/abonnements-veille/spec.md) et [`profils-veille`](/openspec/specs/profils-veille/spec.md). Preuves et état de chaque exigence : matrice de [`tasks.md`](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/tasks.md#matrice-de-traçabilité).
 
 ## Interprétations introduites par un changement
 
-[PROPOSITION — `suivre-des-entites-cinema`] Comportements ajoutés pour compléter une règle, absents des sources, à faire valider :
+[PROPOSITION — `suivre-des-entites-cinema` (archivé)] Comportements ajoutés pour compléter une règle, absents des sources, à faire valider :
 
 - Pour une personne, le nom ou un alias doit être cité, en plus d'un second indice (B-Q3).
 - Un univers est rattaché sur deux indices : son nom et une œuvre observée (D-Q28).
@@ -299,7 +299,7 @@ Les autres questions du lot (A-Q1 à A-Q3, B-Q1 à B-Q10, C-Q11 à C-Q21, D-Q22 
 | ENT-07 | S1 | — | 3.4 | `EvenementsEntitesTest` |
 | ENT-08 | S1 à S3 | DC-1 | 1.6, 1.7, 4.1 | `ValidateurMediasTest`, `CollecteEntitesTest` |
 | ENT-09 | S1 à S4 | DC-1, DF-ENT-3 | 1.5, 1.8, 1.9 | `RattachementArticlesTest`, `EntitesResourceTest` |
-| ENT-10 | S1, S2 | DC-1 | 1.10, 3.2, 5.3 | `CollecteSortiesTest`, `argos-ui/tests/vues/entites.spec.ts`, `e2e/tests/entites.spec.ts` (non exécuté) |
+| ENT-10 | S1, S2 | DC-1 | 1.10, 3.2, 5.3 | `CollecteSortiesTest`, `argos-ui/tests/vues/entites.spec.ts`, `e2e/tests/entites.spec.ts` (réussi en intégration continue le 2026-12-10) |
 | ENT-11 | S1, S2 | — | 1.10 | `EntitesResourceTest`, `SchemaEntitesTest` |
 | ENT-12 | S1 à S3 | DC-5 | 1.3 | `EntitesResourceTest`, `SourceMusicBrainzTest` |
 | ENT-13 | S1, S2 | DC-5, DC-6 | 2.2 | `CollecteMusiqueTest`, `DatesMusiqueTest` |
