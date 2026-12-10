@@ -30,9 +30,9 @@ Non applicable — `skip_specs: true` ; aucun comportement contractuel ne change
 | Recette | Scénarios | Changement d'origine |
 |---|---|---|
 | R-8 sur le NAS, installation complète | EXP-07 à EXP-12, EXP-16 | `completer-configuration-conteneurs` 5.1, `durcir-conteneurs-de-service` 5.2 (archivés) |
-| R-8 sur le NAS, isolement du modèle d'IA local | EXP-29-S1, EXP-29-S2, EXP-29-S5 | [`durcir-ia-invitations-et-liens-desktop`](/openspec/changes/durcir-ia-invitations-et-liens-desktop/tasks.md) 1.4 |
-| R-6b sur l'installation complète du NAS | EXP-20-S3 à EXP-20-S5 | [`durcir-sante-et-sauvegardes`](/openspec/changes/durcir-sante-et-sauvegardes/tasks.md) 3.4 |
-| R-7 depuis un second poste | ACC-11-S2, ACC-16-S1 ; AUD-QUA-38 | [`exiger-https-portail-distant`](/openspec/changes/exiger-https-portail-distant/tasks.md) 4.2 |
+| R-8 sur le NAS, isolement du modèle d'IA local | EXP-29-S1, EXP-29-S2, EXP-29-S5 | [`durcir-ia-invitations-et-liens-desktop`](/openspec/changes/archive/2026-12-09-durcir-ia-invitations-et-liens-desktop/tasks.md) 1.4 |
+| R-6b sur l'installation complète du NAS | EXP-20-S3 à EXP-20-S5 | [`durcir-sante-et-sauvegardes`](/openspec/changes/archive/2026-12-09-durcir-sante-et-sauvegardes/tasks.md) 3.4 |
+| R-7 depuis un second poste | ACC-11-S2, ACC-16-S1 ; AUD-QUA-38 | [`exiger-https-portail-distant`](/openspec/changes/archive/2026-12-09-exiger-https-portail-distant/tasks.md) 4.2 |
 | R-8 depuis un second poste, client desktop | ACC-10-S1, NOT-07-S3 | [`securiser-publication-desktop`](/openspec/changes/securiser-publication-desktop/tasks.md) 6.2 |
 | Annonce d'une nouvelle version sur un poste installé | NOT-08-S1, NOT-08-S2 | [`securiser-publication-desktop`](/openspec/changes/securiser-publication-desktop/tasks.md) 6.2 |
 
