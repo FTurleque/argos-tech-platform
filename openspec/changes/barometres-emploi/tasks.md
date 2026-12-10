@@ -5,6 +5,7 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », compt
 ## 1. Accès et référentiel
 
 - [ ] 1.1 Demander l'accès à l'API Marché du travail et au ROME sur francetravail.io ; relever licence et mentions (question Q-1) ; secrets de configuration — vérification : jeton obtenu en recette
+  - [DÉCISION] porteur du projet, 2026-12-10 : la tâche 1.1 reste en attente, sans échéance. La fonction livrée reste inerte tant que l'accès n'est pas demandé, et le changement `barometres-emploi` reste actif.
 - [x] 1.2 `ClientMarcheTravail` : jeton, sept ressources, débit sous 10 appels par seconde, santé de la source ; niveaux territoriaux servis (question Q-2) — couvre EMP-04 — vérification : test du client contre réponses enregistrées
 - [x] 1.3 Module `emploi` et arêtes `emploi → catalog`, `emploi → ingestion`, `api → emploi` dans `ModuleBoundariesTest` — vérification : `ModuleBoundariesTest` passe
 - [x] 1.4 Migration Flyway : `rome_metier`, `rome_appellation`, `emploi_publication` — couvre INV-8 — vérification : migration appliquée par les tests d'intégration
