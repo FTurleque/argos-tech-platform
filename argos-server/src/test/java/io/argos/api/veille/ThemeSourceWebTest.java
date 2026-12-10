@@ -1,5 +1,6 @@
 package io.argos.api.veille;
 
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.nullValue;
@@ -154,6 +155,21 @@ class ThemeSourceWebTest {
             ranger("lina", sourcePersonnelle, refuse).statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
         }
         ranger("lina", sourcePersonnelle, "\u00A0Java\u00A0").statusCode(200).body("theme", equalTo("Java"));
+    }
+
+    /**
+     * EMP-01-S2 : « Emploi », thème des baromètres de l'emploi, est refusé à une source web en toute casse, avec un message
+     * qui invite à choisir un autre nom ; le thème reste inchangé, et un nom qui ne fait que le contenir est admis.
+     */
+    @Test
+    void emp01S2ThemeEmploiReserve() {
+        ranger("lina", sourcePersonnelle, "IA").statusCode(200);
+        for (String reserve : new String[] {"Emploi", "emploi", " EMPLOI "}) {
+            ranger("lina", sourcePersonnelle, reserve).statusCode(400).body("code", equalTo("DONNEE_INVALIDE"))
+                    .body("message", containsString("autre nom"));
+        }
+        assertEquals("IA", themeLu("lina", sourcePersonnelle));
+        ranger("lina", sourcePersonnelle, "Emploi du temps").statusCode(200).body("theme", equalTo("Emploi du temps"));
     }
 
     /** WEB-08 : un corps sans la clé theme, vide ou absent est refusé sans effacer le thème ; seul null le retire. */

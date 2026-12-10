@@ -8,7 +8,7 @@ import io.argos.commun.DonneeInvalide;
 
 /**
  * Noms de thème des sources web (WEB-08) et du menu d'« Actualités » (PRF-13) : nettoyage, validation à l'écriture,
- * normalisation à la lecture et nom réservé {@link #SANS_THEME}.
+ * normalisation à la lecture et noms réservés ({@link #SANS_THEME} et le thème des baromètres de l'emploi).
  */
 public final class NomsDeTheme {
 
@@ -20,6 +20,12 @@ public final class NomsDeTheme {
      * nom réservé, refusé à une source, et qui vaut l'absence de thème (décision du porteur du 2026-12-09).
      */
     public static final String SANS_THEME = "Sans thème";
+
+    /**
+     * Thème que la page « Actualités » réserve aux baromètres de l'emploi (EMP-01-S2, décision du porteur du projet du
+     * 2026-12-09) : une source web rangée sous ce nom y serait masquée.
+     */
+    private static final String THEME_RESERVE_EMPLOI = "emploi";
 
     private static final Pattern BLANCS_DE_BORD = Pattern.compile("^[\\p{Z}\\p{Cf}\\s]+|[\\p{Z}\\p{Cf}\\s]+$");
     private static final Pattern CARACTERES_DE_FORMAT = Pattern.compile("\\p{Cf}");
@@ -58,7 +64,8 @@ public final class NomsDeTheme {
     /**
      * Nom de thème nettoyé de ses blancs de bord (espaces, espaces insécables, caractères de largeur nulle). Un nom
      * vide, de plus de {@value #LONGUEUR_MAX} caractères, qui contient un caractère de contrôle (retour à la ligne,
-     * tabulation, caractère nul) ou qui se confond avec le nom réservé {@link #SANS_THEME} est refusé.
+     * tabulation, caractère nul), qui se confond avec le nom réservé {@link #SANS_THEME} ou qui est, sans distinction de
+     * casse, le thème réservé aux baromètres de l'emploi est refusé.
      */
     static String valide(String theme) {
         String nom = sansBlancsDeBord(theme);
@@ -73,6 +80,9 @@ public final class NomsDeTheme {
         }
         if (seConfondAvecSansTheme(nom)) {
             throw refus("« " + SANS_THEME + " » est réservé aux sources sans thème : retirez le thème de la source.");
+        }
+        if (THEME_RESERVE_EMPLOI.equals(nom.toLowerCase(Locale.ROOT))) {
+            throw refus("Le thème « " + nom + " » est réservé aux baromètres de l'emploi : choisissez un autre nom.");
         }
         return nom;
     }

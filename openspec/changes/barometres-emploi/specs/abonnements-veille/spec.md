@@ -4,7 +4,7 @@
 
 ### Requirement: ABO-12 Filtre baromètre
 Le système DOIT (MUST) accepter dans un abonnement personnel un filtre `BAROMETRE` de valeur `<code ROME>:<territoire>`, DOIT (MUST) l'interpréter à chaque restitution comme les indicateurs publiés pour ce couple (EMP-05), et DOIT (MUST) le refuser dans un abonnement d'équipe ou pour un métier ou un territoire inconnu.
-Source : étude « Profil emploi » du 2026-11-29 ; EMP-03, EMP-09 ; ABO-04 ; ADR-0046 (Proposé). Statut : [PROPOSITION].
+Source : étude « Profil emploi » du 2026-11-29 ; EMP-03, EMP-09 ; ABO-04 ; ADR-0046 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: ABO-12-S1 Métier inconnu
 - **WHEN** un utilisateur crée un abonnement au filtre `BAROMETRE=Z9999:FR`

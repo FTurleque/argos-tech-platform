@@ -7,6 +7,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.notNullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -19,12 +20,14 @@ import jakarta.inject.Inject;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import io.argos.emploi.ReferentielMetiers;
 import io.argos.impact.CorrelationEngine;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.Fixtures;
+import io.argos.testsupport.JournalCapture;
 import io.argos.testsupport.PassageCorrelation;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.Asynchrone;
@@ -68,6 +71,9 @@ class SubscriptionTest {
 
     @Inject
     CorrelationEngine engine;
+
+    @Inject
+    ReferentielMetiers referentielMetiers;
 
     /** Espace administré par karim. */
     private UUID espaceRh;
@@ -202,6 +208,116 @@ class SubscriptionTest {
                 .then().statusCode(400).body("attribut", equalTo("filters"))
                 .body("message", org.hamcrest.Matchers.containsString("TOURNEES"));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
+    /** Copie du ROME des tests : M1805 « Études et développement informatique » et quelques autres métiers. */
+    private void importerLeReferentielDesMetiers() {
+        try (java.io.InputStream csv = getClass().getClassLoader().getResourceAsStream("fixtures/emploi/rome-test.csv")) {
+            referentielMetiers.importer(csv, "test-abonnements");
+        } catch (java.io.IOException illisible) {
+            throw new java.io.UncheckedIOException(illisible);
+        }
+    }
+
+    private static String barometre(String valeur) {
+        return personal("[{\"type\":\"BAROMETRE\",\"value\":\"" + valeur + "\"}]");
+    }
+
+    /** ABO-12-S3, EMP-03-S3 : la France entière, une région et un département connus sont acceptés pour un métier connu. */
+    @Test
+    void abo12S3NiveauxDeTerritoire() {
+        importerLeReferentielDesMetiers();
+
+        for (String territoire : List.of("FR", "REG-84", "DEP-69", "DEP-2A")) {
+            as("alice").body(barometre("M1805:" + territoire)).when().post("/api/v1/subscriptions")
+                    .then().statusCode(201).body("filters[0].type", equalTo("BAROMETRE"))
+                    .body("filters[0].value", equalTo("M1805:" + territoire)).body("scope", equalTo("PERSONAL"));
+        }
+        assertEquals(4, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
+    /** ABO-12-S1 : un métier inconnu du référentiel est refusé par un 400 nommant le filtre. */
+    @Test
+    void abo12S1MetierInconnuRefuse() {
+        importerLeReferentielDesMetiers();
+
+        as("alice").body(barometre("Z9999:FR")).when().post("/api/v1/subscriptions")
+                .then().statusCode(400).body("attribut", equalTo("filters"))
+                .body("message", org.hamcrest.Matchers.containsString("BAROMETRE"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
+    /** ABO-12-S4 : un territoire inconnu du catalogue est refusé par un 400 nommant le filtre. */
+    @Test
+    void abo12S4TerritoireInconnuRefuse() {
+        importerLeReferentielDesMetiers();
+
+        as("alice").body(barometre("M1805:DEP-999")).when().post("/api/v1/subscriptions")
+                .then().statusCode(400).body("attribut", equalTo("filters"))
+                .body("message", org.hamcrest.Matchers.containsString("BAROMETRE"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
+    /** EMP-03-S2 : un territoire étranger est refusé en disant que seuls les territoires de France sont disponibles. */
+    @Test
+    void emp03S2TerritoireEtrangerRefuse() {
+        importerLeReferentielDesMetiers();
+
+        as("alice").body(barometre("M1805:CH-VD")).when().post("/api/v1/subscriptions")
+                .then().statusCode(400).body("attribut", equalTo("filters"))
+                .body("message", org.hamcrest.Matchers.containsString("territoires de France"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
+    /** ABO-12-S2 : un abonnement d'équipe au filtre BAROMETRE est refusé par un 400 nommant le filtre. */
+    @Test
+    void abo12S2AbonnementDEquipeRefuse() {
+        importerLeReferentielDesMetiers();
+
+        as("karim").body(team(espaceRh, "[{\"type\":\"BAROMETRE\",\"value\":\"M1805:FR\"}]", false))
+                .when().post("/api/v1/subscriptions")
+                .then().statusCode(400).body("attribut", equalTo("filters"))
+                .body("message", org.hamcrest.Matchers.containsString("BAROMETRE"));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
+    /** Un second abonnement au même baromètre est refusé : un compte suit un baromètre une seule fois. */
+    @Test
+    void unBarometreNEstSuiviQuUneFoisParCompte() {
+        importerLeReferentielDesMetiers();
+        as("alice").body(barometre("M1805:FR")).when().post("/api/v1/subscriptions").then().statusCode(201);
+
+        as("alice").body(barometre("M1805:FR")).when().post("/api/v1/subscriptions")
+                .then().statusCode(400).body("attribut", equalTo("filters"));
+
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription"));
+    }
+
+    /** EMP-09-S1 : l'administrateur d'un espace ne voit pas le baromètre qu'un de ses membres suit. */
+    @Test
+    void emp09S1AdministrateurDEspace() {
+        importerLeReferentielDesMetiers();
+        membre("jules", espaceRh);
+        as("jules").body(barometre("M1805:DEP-69")).when().post("/api/v1/subscriptions").then().statusCode(201);
+
+        as("karim").when().get("/api/v1/subscriptions").then().statusCode(200).body("$", empty());
+        as("jules").when().get("/api/v1/subscriptions").then().statusCode(200).body("$", hasSize(1));
+    }
+
+    /** EMP-09-S2 : ni le suivi, ni son refus n'écrivent le code du métier ou du territoire dans le journal. */
+    @Test
+    void emp09S2JournalSansMetierNiTerritoire() {
+        importerLeReferentielDesMetiers();
+
+        try (JournalCapture journal = JournalCapture.demarrer()) {
+            as("alice").body(barometre("M1805:DEP-69")).when().post("/api/v1/subscriptions").then().statusCode(201);
+            as("alice").body(barometre("Z9999:DEP-69")).when().post("/api/v1/subscriptions").then().statusCode(400);
+            as("alice").body(barometre("M1805:CH-VD")).when().post("/api/v1/subscriptions").then().statusCode(400);
+
+            for (String interdit : List.of("M1805", "Z9999", "DEP-69", "CH-VD")) {
+                assertFalse(journal.contient(interdit), interdit + " dans le journal : " + journal.texte());
+            }
+        }
     }
 
     @Test

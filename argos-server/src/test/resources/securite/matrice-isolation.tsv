@@ -115,3 +115,4 @@ PUT /api/v1/profils/artiste/sources/{id}/conditions-usage	EXCLUE	exploitation : 
 GET /api/v1/profils/artiste/opportunites/{id}/resume	EXCLUE	public : opportunité sans espace ni propriétaire
 POST /api/v1/sujets/{id}/suivi	EXCLUE	catalogue public : fiche de sujet sans espace ni propriétaire ; l'abonnement créé ou supprimé est celui de l'appelant seul (SujetsResourceTest)
 DELETE /api/v1/sujets/{id}/suivi	EXCLUE	catalogue public : fiche de sujet sans espace ni propriétaire ; l'abonnement créé ou supprimé est celui de l'appelant seul (SujetsResourceTest)
+DELETE /api/v1/emploi/barometres/{barometre}	EXCLUE	baromètre propre à l'appelant : valeur <code ROME>:<territoire> sans espace ni propriétaire ; l'abonnement supprimé est celui de l'appelant seul (BarometresResourceTest)

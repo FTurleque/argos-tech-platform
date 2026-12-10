@@ -4,7 +4,7 @@
 
 ### Requirement: ENT-12 Entités musicales
 Le système DOIT (MUST) accepter comme entités les artistes (personnes, groupes, orchestres, compositeurs, producteurs) et les labels de MusicBrainz, désignés par `mb-artiste:<MBID>` et `mb-label:<MBID>`, et la recherche d'entités (ENT-02) DOIT (MUST) les restituer avec un indice de désambiguïsation.
-Source : catalogue étendu du 2026-11-29 ; étude « Entités suivies » ; ADR-0045 (Proposé). Statut : [PROPOSITION].
+Source : catalogue étendu du 2026-11-29 ; étude « Entités suivies » ; ADR-0045 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: ENT-12-S1 Homonymes musicaux
 - **GIVEN** deux groupes nommés « Nirvana » dans MusicBrainz

@@ -116,4 +116,54 @@ class SubscriptionServiceTest {
         assertEquals("filters", refus.attribute());
         assertEquals("filtre ENTITE : identifiant mal formé : star-wars", refus.getMessage());
     }
+
+    private static final SubscriptionRequest.Filter BAROMETRE = new SubscriptionRequest.Filter("BAROMETRE", "M1805:DEP-69");
+
+    /** Contrôle de baromètres qui ne connaît que le métier M1805 en France métropolitaine. */
+    private static final ControleBarometres METIER_CONNU = filtre -> filtre.value().startsWith("M1805:")
+            ? java.util.Optional.empty() : java.util.Optional.of("métier inconnu : " + filtre.value());
+
+    /** ABO-12 : le type BAROMETRE est un type de filtre accepté, sa valeur est conservée telle quelle. */
+    @Test
+    void abo12LeFiltreBarometreEstUnTypeConnu() {
+        SubscriptionService.Validated valide = SubscriptionService.validate(new SubscriptionRequest("PERSONAL", null, alice,
+                List.of(new SubscriptionRequest.Filter("barometre", " M1805:DEP-69 ")), "in_app", "daily", false));
+
+        assertEquals(List.of(BAROMETRE), valide.filters());
+    }
+
+    /** ABO-12-S2 : un abonnement d'équipe au filtre BAROMETRE est refusé en nommant le filtre. */
+    @Test
+    void abo12S2AbonnementDEquipeRefuse() {
+        SubscriptionRejectedException refus = assertThrows(SubscriptionRejectedException.class,
+                () -> SubscriptionService.verifierBarometres("TEAM", List.of(BAROMETRE), METIER_CONNU));
+
+        assertEquals("filters", refus.attribute());
+        assertEquals("le filtre BAROMETRE est réservé aux abonnements personnels", refus.getMessage());
+    }
+
+    /** ABO-12-S1 et S4 : un métier ou un territoire que le contrôle refuse est refusé en nommant le filtre. */
+    @Test
+    void abo12S1EtS4MetierOuTerritoireInconnuRefuse() {
+        SubscriptionService.verifierBarometres("PERSONAL", List.of(BAROMETRE), METIER_CONNU);
+        SubscriptionService.verifierBarometres("PERSONAL", List.of(new SubscriptionRequest.Filter("TECHNOLOGY", "rust")),
+                METIER_CONNU);
+        SubscriptionRejectedException refus = assertThrows(SubscriptionRejectedException.class,
+                () -> SubscriptionService.verifierBarometres("PERSONAL",
+                        List.of(new SubscriptionRequest.Filter("BAROMETRE", "Z9999:FR")), METIER_CONNU));
+
+        assertEquals("filters", refus.attribute());
+        assertEquals("filtre BAROMETRE : métier inconnu : Z9999:FR", refus.getMessage());
+    }
+
+    /** Un baromètre est l'unique filtre de son abonnement : un autre filtre ne se combine pas avec lui. */
+    @Test
+    void unBarometreEstLUniqueFiltreDeSonAbonnement() {
+        SubscriptionRejectedException refus = assertThrows(SubscriptionRejectedException.class,
+                () -> SubscriptionService.verifierBarometres("PERSONAL",
+                        List.of(BAROMETRE, new SubscriptionRequest.Filter("TECHNOLOGY", "rust")), METIER_CONNU));
+
+        assertEquals("filters", refus.attribute());
+        assertEquals("le filtre BAROMETRE est l'unique filtre de l'abonnement", refus.getMessage());
+    }
 }

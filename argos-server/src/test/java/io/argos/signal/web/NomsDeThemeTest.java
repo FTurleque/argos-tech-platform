@@ -49,6 +49,15 @@ class NomsDeThemeTest {
         assertEquals(nom, NomsDeTheme.valide(nom));
     }
 
+    /** EMP-01-S2 : le thème des baromètres de l'emploi est refusé à une source en toute casse ; un nom qui le contient est admis. */
+    @ParameterizedTest
+    @ValueSource(strings = {"Emploi", "emploi", " EMPLOI "})
+    void themeEmploiReserveRefuse(String nom) {
+        DonneeInvalide refus = assertThrows(DonneeInvalide.class, () -> NomsDeTheme.valide(nom));
+        assertEquals("DONNEE_INVALIDE", refus.code());
+        assertEquals("Emploi du temps", NomsDeTheme.valide("Emploi du temps"));
+    }
+
     @Test
     void absenceDeThemeNiReserveeNiRefusee() {
         assertFalse(NomsDeTheme.estSansTheme(null));

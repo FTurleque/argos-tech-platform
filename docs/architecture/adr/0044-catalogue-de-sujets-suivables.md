@@ -7,7 +7,7 @@ rules: false
 
 # ADR-0044 — Proposer des sujets à suivre depuis un catalogue tenu par l'exploitant
 
-- **Statut** : Proposé
+- **Statut** : Accepté
 - **Date** : 2026-11-29
 - **Décideurs** : porteur du projet (décisions D-1 à D-7 du 2026-11-29 ; acceptation de l'ADR à venir)
 - **Précise** : [ADR-0024](0024-profils-de-veille-extensibles.md) (profils de veille extensibles et cumulables)

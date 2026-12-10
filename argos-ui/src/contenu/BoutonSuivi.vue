@@ -1,13 +1,19 @@
 <script setup lang="ts">
-// Bouton de suivi d'une vignette de sujet ou d'entité (SUJ-02-S5, SUJ-05, ENT-03) : « Suivre », « Suivi » qui devient « Ne plus
-// suivre » au survol et au focus clavier, aucun bouton pour un sujet inclus par l'équipe. Le nom accessible est le libellé
-// affiché suivi du nom (le libellé visible fait partie du nom, RGAA 6.1). Une demande en cours (`occupe`) laisse le bouton focalisable et
-// ignore le clic : le focus n'est jamais perdu. Le style vient de la mise en page qui le reçoit (`.bouton-suivi`).
+// Bouton de suivi d'une vignette de sujet, d'entité ou de baromètre (SUJ-02-S5, SUJ-05, ENT-03, EMP-03) : « Suivre »,
+// « Suivi » qui devient « Ne plus suivre » au survol et au focus clavier, aucun bouton pour un sujet inclus par l'équipe.
+// Le nom accessible est le libellé affiché suivi du nom (le libellé visible fait partie du nom, RGAA 6.1). Une demande en
+// cours (`occupe`) laisse le bouton focalisable et ignore le clic : le focus n'est jamais perdu. Le style vient de la mise
+// en page qui le reçoit (`.bouton-suivi`). `nom`
+// remplace le libellé de la vignette dans le nom accessible quand celui-ci ne suffit pas (métier et territoire).
 import { computed, ref } from 'vue'
-import type { VignetteEntite, VignetteSujet } from '../mises-en-page/modele'
+import type { VignetteBarometre, VignetteEntite, VignetteSujet } from '../mises-en-page/modele'
 import { libelleBouton } from './sujets'
 
-const props = defineProps<{ sujet: Pick<VignetteSujet | VignetteEntite, 'etat' | 'libelle'>; occupe: boolean }>()
+const props = defineProps<{
+  sujet: Pick<VignetteSujet | VignetteEntite | VignetteBarometre, 'etat' | 'libelle'>
+  occupe: boolean
+  nom?: string
+}>()
 const emit = defineEmits<{ suivre: []; nePlusSuivre: [] }>()
 
 /** Vrai tant que le pointeur survole le bouton ou qu'il porte le focus. */
@@ -37,6 +43,6 @@ function agir(): void {
     @focus="actif = true"
     @blur="actif = false"
   >
-    {{ libelle }} <span class="sr-only">{{ sujet.libelle }}</span>
+    {{ libelle }} <span class="sr-only">{{ nom ?? sujet.libelle }}</span>
   </button>
 </template>
