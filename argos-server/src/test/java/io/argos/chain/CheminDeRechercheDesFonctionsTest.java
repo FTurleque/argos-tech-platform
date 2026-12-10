@@ -79,7 +79,7 @@ class CheminDeRechercheDesFonctionsTest {
     @Test
     void laMigrationNeChangeQueLeCheminDeRechercheDesRoutinesPrivilegiees() throws SQLException {
         try (BaseJetable jetable = BaseJetable.creer("argos_migration_v54")) {
-            jetable.migrer("50");
+            jetable.migrer("53");
             List<String> avant;
             try (Connection connexion = jetable.connecter()) {
                 avant = lignes(connexion, SIGNATURES_CORPS_ET_DROITS);
