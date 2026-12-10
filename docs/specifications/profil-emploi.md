@@ -118,7 +118,7 @@ L'abonnement désigne ce que le compte suit ; la collecte ne sait que les couple
 
 ## Critères d'acceptation
 
-Scénarios EMP-01-S1 et S2, EMP-02-S1, EMP-03-S1 à S7, EMP-04-S1 à S3, EMP-05-S1 et S2, EMP-06-S1, EMP-07-S1, EMP-08-S1, EMP-09-S1 et S2, ABO-12-S1 à S4 du changement `barometres-emploi`.
+Scénarios EMP-01-S1 à S3, EMP-02-S1, EMP-03-S1 à S7, EMP-04-S1 à S3, EMP-05-S1 à S3, EMP-06-S1, EMP-07-S1, EMP-08-S1, EMP-09-S1 et S2, ABO-12-S1 à S4 du changement `barometres-emploi`.
 
 ## Interprétations introduites par un changement
 
@@ -165,11 +165,11 @@ Scénarios EMP-01-S1 et S2, EMP-02-S1, EMP-03-S1 à S7, EMP-04-S1 à S3, EMP-05-
 
 | Exigence | Scénarios | Conception / diagramme | Tâche | Test ou preuve |
 |---|---|---|---|---|
-| EMP-01 | S1, S2 | DF-EMP-1 | 2.1, 3.3, 5.2 | `ManifesteEmploiTest`, `ActualitesEmploiTest`, `ThemeSourceWebTest` |
+| EMP-01 | S1 à S3 | DF-EMP-1 | 2.1, 3.3, 5.2 | `ManifesteEmploiTest`, `ActualitesEmploiTest`, `ThemeSourceWebTest` |
 | EMP-02 | S1 | DF-EMP-1 | 1.4, 1.5 | `ReferentielMetiersTest`, `ImportReferentielMetiersTest` |
 | EMP-03 | S1 à S7 | DF-EMP-1 | 2.2, 2.3, 4.1, 5.1, 6.1, 6.2 | `BarometresResourceTest`, `SubscriptionTest`, tests de l'IHM |
 | EMP-04 | S1 à S3 | DF-EMP-1 | 1.2, 3.1 | `CollecteIndicateursTest`, `ClientMarcheTravailTest` |
-| EMP-05 | S1, S2 | DF-EMP-1 | 3.2, 3.3 | `IndicateursMarcheTest`, `ActualitesEmploiTest` |
+| EMP-05 | S1 à S3 | DF-EMP-1 | 3.2, 3.3 | `IndicateursMarcheTest`, `ActualitesEmploiTest` |
 | EMP-06 | S1 | DF-EMP-1 | 3.2 | `IndicateursMarcheTest`, `ActualitesEmploiTest` |
 | EMP-07 | S1 | DF-EMP-1 | 2.4, 4.1 | `BarometresResourceTest` |
 | EMP-08 | S1 | DF-EMP-1 | 3.4 | `BarometresHorsSignauxTest`, `BarometresHorsDigestsTest` |
