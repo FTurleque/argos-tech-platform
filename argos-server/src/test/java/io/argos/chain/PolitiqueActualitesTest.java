@@ -274,7 +274,7 @@ class PolitiqueActualitesTest {
                 + " 'argos_source_web_lisible')"));
         assertEquals(List.of("argos_espaces_lisibles|true|true|false|true", "argos_sources_web_lisibles|true|true|false|true"),
                 baseDeTest.strings("SELECT p.proname || '|' || p.prosecdef"
-                        + " || '|' || ('search_path=public' = ANY (p.proconfig))"
+                        + " || '|' || ('search_path=public, pg_temp' = ANY (p.proconfig))"
                         + " || '|' || EXISTS (SELECT 1 FROM aclexplode(p.proacl) droit WHERE droit.grantee = 0)"
                         + " || '|' || has_function_privilege('argos_app', p.oid, 'EXECUTE')"
                         + " FROM pg_proc p WHERE p.proname IN ('argos_espaces_lisibles', 'argos_sources_web_lisibles')"
