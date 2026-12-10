@@ -77,7 +77,7 @@ test('EMP-03 : chaque mise en page restitue tous les baromètres, une fois chacu
   }
 })
 
-test('EMP-03 : mêmes faits dans les quatre mises en page, avec le métier, le territoire, l’appellation trouvée et la phrase d’un suivi suspendu', () => {
+test('EMP-03 : mêmes faits dans les quatre mises en page (métier, territoire, appellation, phrase d’un suivi suspendu)', () => {
   const reference = articles(html.classique).map(faits)
   assert.deepEqual(reference[0], [
     'M1805:DEP-69', 'icone=base-de-donnees', 'libelle=Études et développement informatique', 'territoire=Territoire : Rhône',
