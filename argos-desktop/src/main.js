@@ -106,6 +106,20 @@ function creerNotificationSysteme({ title, body }) {
 }
 
 /**
+ * Affiche une notification du système dont le clic appelle `surClic` ; rien quand le système ne les prend pas en charge.
+ * @param {{title: string, body: string}} contenu
+ * @param {() => void} surClic
+ * @returns {boolean} vrai si la notification est affichée
+ */
+function afficherNotificationSysteme({ title, body }, surClic) {
+  if (!Notification.isSupported()) return false;
+  const notification = creerNotificationSysteme({ title, body });
+  notification.on('click', surClic);
+  notification.show();
+  return true;
+}
+
+/**
  * Message d'une erreur, quelle que soit sa forme.
  * @param {unknown} erreur
  */
@@ -342,13 +356,7 @@ function creerServices() {
     connexion,
     fenetre: () => mainWindow,
     poste,
-    notifier: ({ title, body }) => {
-      if (!Notification.isSupported()) return false;
-      const notification = creerNotificationSysteme({ title, body });
-      notification.on('click', afficherFenetrePrincipale);
-      notification.show();
-      return true;
-    },
+    notifier: (contenu) => afficherNotificationSysteme(contenu, afficherFenetrePrincipale),
     vueReglages,
   });
 
@@ -365,12 +373,7 @@ function creerAnnonceVersions() {
     plateforme: process.platform,
     env: process.env,
     chargerMiseAJour: () => require('electron-updater').autoUpdater,
-    notifier: ({ title, body }, surClic) => {
-      if (!Notification.isSupported()) return;
-      const notification = creerNotificationSysteme({ title, body });
-      notification.on('click', surClic);
-      notification.show();
-    },
+    notifier: afficherNotificationSysteme,
     ouvrirExterne,
     journal: {
       consignerErreur: (...valeurs) => console.error(...valeurs),

@@ -2,7 +2,6 @@ package io.argos.api;
 
 import java.util.List;
 
-import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
@@ -24,11 +23,9 @@ import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-import io.argos.api.security.Access;
 import io.argos.catalog.territoire.Territoire;
 import io.argos.commun.Page;
 import io.argos.commun.securite.Caller;
-import io.argos.commun.securite.LimiteurDebit;
 import io.argos.emploi.ReferentielMetiers;
 import io.quarkus.security.Authenticated;
 
@@ -41,7 +38,7 @@ import io.quarkus.security.Authenticated;
 @Tag(name = "Emploi")
 @Authenticated
 @Produces(MediaType.APPLICATION_JSON)
-public class BarometresResource {
+public class BarometresResource extends RessourceLimiteeParCompte {
 
     /**
      * Baromètre à suivre.
@@ -58,25 +55,14 @@ public class BarometresResource {
     }
 
     @Inject
-    Access access;
-
-    @Inject
     SuiviDesBarometres suivi;
 
     @ConfigProperty(name = "argos.emploi.debit.requetes-par-minute", defaultValue = "60")
     int requetesParMinute;
 
-    private LimiteurDebit limiteur;
-
-    @PostConstruct
-    void initialiser() {
-        limiteur = new LimiteurDebit(requetesParMinute);
-    }
-
-    private Caller appelant() {
-        Caller caller = access.authenticated();
-        limiteur.exiger(caller.accountId());
-        return caller;
+    @Override
+    int debitParMinute() {
+        return requetesParMinute;
     }
 
     @GET
