@@ -22,11 +22,12 @@ export async function ouvrirRendu() {
     appType: 'custom',
     server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   })
-  const { MISES_EN_PAGE, LISTES_SUJETS, LISTES_ENTITES } = await vite.ssrLoadModule('/src/mises-en-page/registre.ts')
+  const { MISES_EN_PAGE, LISTES_SUJETS, LISTES_ENTITES, LISTES_BAROMETRES } = await vite.ssrLoadModule('/src/mises-en-page/registre.ts')
   const { VEILLE_APERCU } = await vite.ssrLoadModule('/src/contenu/apercu.ts')
   const { default: MiseEnPage } = await vite.ssrLoadModule('/src/mises-en-page/MiseEnPage.vue')
   const { default: ListeSujets } = await vite.ssrLoadModule('/src/mises-en-page/ListeSujets.vue')
   const { default: ListeEntites } = await vite.ssrLoadModule('/src/mises-en-page/ListeEntites.vue')
+  const { default: ListeBarometres } = await vite.ssrLoadModule('/src/mises-en-page/ListeBarometres.vue')
 
   /** Créneau `action` de la couche contenu : un bouton pour chaque sujet qui n'est pas inclus par l'équipe. */
   const creneauAction = {
@@ -43,6 +44,11 @@ export async function ouvrirRendu() {
       creerNoeud('button', { type: 'button', 'data-action-options': '' }, `Options ${entite.libelle}`),
     ],
     options: ({ entite }) => creerNoeud('div', { 'data-panneau-options': entite.identifiant }, 'Panneau'),
+  }
+
+  /** Créneau `action` de la couche contenu pour un baromètre : un bouton de suivi. */
+  const creneauBarometre = {
+    action: ({ barometre }) => creerNoeud('button', { type: 'button', 'data-action-suivi': '' }, `Suivre ${barometre.nom}`),
   }
 
   return {
@@ -74,6 +80,17 @@ export async function ouvrirRendu() {
     /** HTML du sélecteur central des vignettes d'entités pour un identifiant quelconque. */
     rendreSelecteurEntites(identifiant, entites) {
       return renderToString(createSSRApp({ render: () => creerNoeud(ListeEntites, { identifiant, entites }, creneauxEntite) }))
+    },
+    /** HTML de la liste de vignettes de baromètres d'une mise en page du registre. */
+    rendreBarometres(identifiant, barometres, niveauTitre = 3) {
+      const composant = LISTES_BAROMETRES[identifiant]
+      return renderToString(createSSRApp({ render: () => creerNoeud(composant, { barometres, niveauTitre }, creneauBarometre) }))
+    },
+    /** HTML du sélecteur central des vignettes de baromètres pour un identifiant quelconque. */
+    rendreSelecteurBarometres(identifiant, barometres) {
+      return renderToString(
+        createSSRApp({ render: () => creerNoeud(ListeBarometres, { identifiant, barometres }, creneauBarometre) }),
+      )
     },
     /** HTML d'un composant Vue de `src/` (chemin depuis la racine de argos-ui, par exemple `/src/contenu/X.vue`). */
     async rendreComposant(chemin, props = {}) {

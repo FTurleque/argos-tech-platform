@@ -62,6 +62,12 @@ public class SourcesWeb {
 
     /** Longueur maximale du nom d'un thème, en caractères (décision du porteur du 2026-12-08, question Q-3). */
     public static final int THEME_LONGUEUR_MAX = 40;
+
+    /**
+     * Thème que la page « Actualités » réserve aux baromètres de l'emploi (EMP-01-S2, décision du porteur du projet du
+     * 2026-12-09) : une source web rangée sous ce nom y serait masquée.
+     */
+    private static final String THEME_RESERVE_EMPLOI = "emploi";
     private static final Pattern BLANCS_DE_BORD = Pattern.compile("^[\\p{Z}\\p{Cf}\\s]+|[\\p{Z}\\p{Cf}\\s]+$");
 
     private static final String COLONNES = """
@@ -205,8 +211,9 @@ public class SourcesWeb {
 
     /**
      * Nom de thème nettoyé de ses blancs de bord (espaces, espaces insécables, caractères de largeur nulle) ; nul reste nul
-     * (retrait du thème). Un nom vide, de plus de {@value #THEME_LONGUEUR_MAX} caractères ou qui contient un caractère de
-     * contrôle (retour à la ligne, tabulation, caractère nul) est refusé.
+     * (retrait du thème). Un nom vide, de plus de {@value #THEME_LONGUEUR_MAX} caractères, qui contient un caractère de
+     * contrôle (retour à la ligne, tabulation, caractère nul) ou qui est, sans distinction de casse, le thème réservé aux
+     * baromètres de l'emploi est refusé.
      */
     static String nomDeTheme(String theme) {
         if (theme == null) {
@@ -222,6 +229,10 @@ public class SourcesWeb {
         }
         if (nom.codePoints().anyMatch(Character::isISOControl)) {
             throw new DonneeInvalide("DONNEE_INVALIDE", "Le thème ne doit contenir aucun caractère de contrôle.", "theme");
+        }
+        if (THEME_RESERVE_EMPLOI.equals(nom.toLowerCase(Locale.ROOT))) {
+            throw new DonneeInvalide("DONNEE_INVALIDE",
+                    "Le thème « " + nom + " » est réservé aux baromètres de l'emploi : choisissez un autre nom.", "theme");
         }
         return nom;
     }

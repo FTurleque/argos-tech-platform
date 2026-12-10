@@ -549,6 +549,23 @@ La clé ne se met jamais dans le dépôt ni dans une image ; elle s'écrit dans 
 
 MusicBrainz n'a pas de clé d'API : ses données de base sont sous licence CC0 et son service public limite à une requête par seconde et par adresse IP. Argos espace ses requêtes d'au moins une seconde pour toute l'instance ; la collecte des parutions lit une entité par passage, toutes les 6 heures par défaut (`ARGOS_ENTITES_MUSICBRAINZ_CADENCE`, `off` la désactive). Le contact s'écrit dans `.env` ([`.env.example`](../../.env.example) ne le porte pas encore) et le conteneur du serveur est redémarré pour le lire. Les réponses de MusicBrainz sont gardées 30 jours en cache (`ARGOS_CONSERVATION_CACHE_MUSICBRAINZ`).
 
+### Marché du travail (France Travail)
+
+| Variable | Défaut | Rôle |
+|---|---|---|
+| `ARGOS_EMPLOI_FRANCETRAVAIL_URL_JETON` | vide | adresse du service d'authentification OAuth2 de France Travail (`client_credentials`) |
+| `ARGOS_EMPLOI_FRANCETRAVAIL_URL` | vide | adresse de base de l'API « Marché du travail » |
+| `ARGOS_EMPLOI_FRANCETRAVAIL_PORTEE` | vide | portée demandée avec le jeton, facultative |
+| `ARGOS_EMPLOI_FRANCETRAVAIL_RESSOURCES` | vide | chemin des sept ressources, `INDICATEUR=/chemin/{rome}/{territoire}` séparés par des points-virgules ; `{rome}` est remplacé par le code du métier, `{territoire}` par `FR`, `REG-<code>` ou `DEP-<code>` |
+| `ARGOS_EMPLOI_FRANCETRAVAIL_IDENTIFIANT` | vide | identifiant du client OAuth2 (secret) |
+| `ARGOS_EMPLOI_FRANCETRAVAIL_SECRET` | vide | secret du client OAuth2 (secret) |
+| `ARGOS_EMPLOI_ROME_FICHIER` | vide | chemin, dans le conteneur du serveur, du fichier CSV du ROME (UTF-8, séparateur `;`, en-tête `code_rome;intitule;appellation`) |
+| `ARGOS_EMPLOI_ROME_VERSION` | vide | version du fichier, par exemple son millésime ; le fichier est importé au démarrage quand elle diffère de la copie en place |
+
+Le référentiel des métiers (ROME) se place sur le serveur par un montage en lecture seule dans le conteneur `argos`, que l'exploitant ajoute à son déploiement ; son obtention et sa licence ne sont pas relevées (question G-Q69). Un fichier absent, illisible ou refusé ne bloque pas le démarrage : la copie en place est gardée et l'échec est journalisé sans le chemin du fichier. Sans copie, la recherche de métiers ne rend rien et aucun baromètre ne peut être suivi.
+
+L'accès à l'API se demande sur francetravail.io, avec le compte du porteur du projet : l'identifiant et le secret ne se mettent jamais dans le dépôt ni dans une image ; ils s'écrivent dans `.env` ([`.env.example`](../../.env.example) ne les porte pas encore) et le conteneur du serveur est redémarré pour les lire. Sans adresses, identifiants ni ressource, aucune requête ne part et les baromètres suivis gardent leurs publications connues. Les chemins des ressources et la forme des réponses se relèvent sur la documentation obtenue avec l'accès ; le client attend, tant qu'elle n'est pas relevée, la forme provisoire décrite dans `argos-server/src/test/resources/fixtures/NOTICE` (question G-Q68). Le débit local est de 8 appels par seconde, sous la limite de 10 de l'API.
+
 ### Passerelle IA (profil `ia`)
 
 Facultative et désactivée par défaut : sans elle, Argos fonctionne en mode déterministe. `docker compose --profile ia up -d` (ou `COMPOSE_PROFILES=idp-local,ia`) démarre `ollama`, relié au seul réseau `ia`, interne : ce réseau n'a pas de passerelle vers l'extérieur, le conteneur ne joint donc aucune adresse hors du projet, et Argos, relié à ce réseau et au réseau par défaut, garde son accès aux sources (EXP-29).

@@ -3,13 +3,19 @@
 ## ADDED Requirements
 
 ### Requirement: EMP-01 Profil emploi au catalogue
-Le système DOIT (MUST) publier au catalogue un profil `emploi`, cumulable avec les autres (PRF-01, PRF-04), dont la rubrique « Marché du travail » restitue les baromètres suivis par l'utilisateur dans le thème « Emploi » de la page « Actualités » (PRF-20), et non dans « Ma veille » (PRF-21).
-Source : étude « Profil emploi » du 2026-11-29 ; décision DM-1 ; ADR-0024 (Accepté) ; ADR-0046 (Proposé) ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [PROPOSITION].
+Le système DOIT (MUST) publier au catalogue un profil `emploi`, cumulable avec les autres (PRF-01, PRF-04), dont la rubrique « Marché du travail » restitue les baromètres suivis par l'utilisateur dans le thème « Emploi » de la page « Actualités » (PRF-20), et non dans « Ma veille » (PRF-21), et DOIT (MUST) refuser « Emploi », sans distinction de casse, comme thème d'une source web (WEB-08).
+Source : étude « Profil emploi » du 2026-11-29 ; décision DM-1 ; ADR-0024 (Accepté) ; ADR-0046 (Accepté) ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`) ; décision du porteur du projet, 2026-12-09 (G-Q79, nom de thème réservé). Statut : [PROPOSITION].
 
 #### Scenario: EMP-01-S1 Activation au premier suivi
 - **GIVEN** `bea`, de profil `developpeur`, qui suit un baromètre pour la première fois
 - **WHEN** elle ouvre le sous-menu « Actualités »
 - **THEN** le thème « Emploi » s'y ajoute
+
+#### Scenario: EMP-01-S2 Nom de thème réservé
+- **GIVEN** `lina`, propriétaire d'une source web rangée dans le thème « IA »
+- **WHEN** elle range cette source dans le thème « emploi »
+- **THEN** la demande est refusée par une réponse 400 qui l'invite à choisir un autre nom
+- **AND** la source reste dans le thème « IA »
 
 ### Requirement: EMP-02 Référentiel des métiers
 Le système DOIT (MUST) tenir une copie versionnée du Répertoire opérationnel des métiers et des emplois (ROME) publié par France Travail, avec ses codes, intitulés et appellations, et DOIT (MUST) permettre de chercher un métier par intitulé ou appellation.
@@ -20,8 +26,8 @@ Source : étude « Profil emploi ». Statut : [PROPOSITION].
 - **THEN** le métier ROME correspondant est restitué avec son code et son intitulé
 
 ### Requirement: EMP-03 Suivre un baromètre
-Le système DOIT (MUST) permettre à un utilisateur de suivre un baromètre, couple d'un métier ROME et d'un territoire de France, en créant un abonnement personnel au filtre `BAROMETRE` (ABO-12) et en activant son profil `emploi` s'il ne l'est pas, DOIT (MUST) supprimer l'abonnement quand il ne le suit plus, et DOIT (MUST) refuser un territoire hors de France.
-Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'étude des vignettes. Statut : [PROPOSITION].
+Le système DOIT (MUST) permettre à un utilisateur de suivre un baromètre, couple d'un métier ROME et d'un territoire de France, en créant un abonnement personnel au filtre `BAROMETRE` (ABO-12) et en activant son profil `emploi` s'il ne l'est pas, DOIT (MUST) supprimer l'abonnement quand il ne le suit plus, DOIT (MUST) refuser un territoire hors de France, et DOIT (MUST) refuser un nouveau baromètre à un compte qui en suit déjà 50.
+Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'étude des vignettes ; décision du porteur du projet, 2026-12-09 (G-Q78, plafond de 50 baromètres par compte). Statut : [PROPOSITION].
 
 #### Scenario: EMP-03-S1 Suivi
 - **WHEN** `bea` suit le baromètre « développeur, Rhône »
@@ -39,6 +45,12 @@ Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'é
 - **GIVEN** `bea` qui suit le baromètre « développeur, Rhône »
 - **WHEN** elle ne le suit plus
 - **THEN** son abonnement `BAROMETRE` à ce métier et ce département est supprimé
+
+#### Scenario: EMP-03-S5 Plafond de baromètres
+- **GIVEN** `bea` qui suit 50 baromètres
+- **WHEN** elle demande à suivre un 51e baromètre
+- **THEN** la demande est refusée par une réponse 400 qui indique le plafond de 50 baromètres
+- **AND** aucun abonnement n'est créé
 
 ### Requirement: EMP-04 Collecte des indicateurs du marché du travail
 Le système DOIT (MUST) collecter auprès de l'API Marché du travail de France Travail, une seule fois par couple métier-territoire suivi sur l'instance, les indicateurs publiés avec leur période et leur date de publication, en respectant la limite d'appels de l'API.
@@ -61,8 +73,8 @@ Source : fiche de l'API Marché du travail sur data.gouv.fr (sept ressources, mi
 - **AND** chaque indicateur porte sa période et sa date de publication
 
 ### Requirement: EMP-05 Restitution d'un baromètre
-La page « Actualités » DOIT (MUST) restituer, pour chaque baromètre suivi, un élément à chaque nouvelle publication, avec la dernière valeur de chaque indicateur, la valeur de la période précédente comparable, le métier, le territoire, la période, la date de publication et la mention « Source : France Travail », et NE DOIT PAS (MUST NOT) comparer deux périodes de durée ou de territoire différents.
-Source : étude « Profil emploi » (lire les chiffres sans les tordre) ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [PROPOSITION].
+La page « Actualités » DOIT (MUST) restituer, pour chaque baromètre suivi, un seul élément qui présente sa dernière publication, renouvelé à chaque nouvelle publication, avec la dernière valeur de chaque indicateur, la valeur de la période précédente comparable, le métier, le territoire, la période, la date de publication et la mention « Source : France Travail », et NE DOIT PAS (MUST NOT) comparer deux périodes de durée ou de territoire différents.
+Source : étude « Profil emploi » (lire les chiffres sans les tordre) ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`) ; décision du porteur du projet, 2026-12-09 (G-Q75, un élément par baromètre). Statut : [PROPOSITION].
 
 #### Scenario: EMP-05-S1 Comparaison
 - **GIVEN** les difficultés de recrutement « fortes » au 2e trimestre et « très fortes » au 3e pour « développeur, Rhône »

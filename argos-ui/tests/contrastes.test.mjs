@@ -108,8 +108,9 @@ for (const [id, palette] of Object.entries(PALETTES)) {
   })
 }
 
-// Vignettes des sujets (SUJ-02, SUJ-07 ; AFF-05) et des entités (ENT-02, ENT-03) : mêmes contrôles que les mises en page,
-// sur la feuille de style de la liste de vignettes de chaque mise en page (`ListeSujets<Nom>.vue`, `ListeEntites<Nom>.vue`),
+// Vignettes des sujets (SUJ-02, SUJ-07 ; AFF-05), des entités (ENT-02, ENT-03) et des baromètres (EMP-03) : mêmes contrôles
+// que les mises en page, sur la feuille de style de la liste de vignettes de chaque mise en page (`ListeSujets<Nom>.vue`,
+// `ListeEntites<Nom>.vue`, `ListeBarometres<Nom>.vue`),
 // y compris le bouton de suivi qu'elle habille.
 const LISTES_SUJETS = {
   classique: 'classique/ListeSujetsClassique.vue',
@@ -123,7 +124,13 @@ const LISTES_ENTITES = {
   fantaisie: 'fantaisie/ListeEntitesFantaisie.vue',
   gazette: 'gazette/ListeEntitesGazette.vue',
 }
-const FAMILLES_LISTES = { sujets: LISTES_SUJETS, entites: LISTES_ENTITES }
+const LISTES_BAROMETRES = {
+  classique: 'classique/ListeBarometresClassique.vue',
+  journal: 'journal/ListeBarometresJournal.vue',
+  fantaisie: 'fantaisie/ListeBarometresFantaisie.vue',
+  gazette: 'gazette/ListeBarometresGazette.vue',
+}
+const FAMILLES_LISTES = { sujets: LISTES_SUJETS, entites: LISTES_ENTITES, barometres: LISTES_BAROMETRES }
 const styleListe = (famille, id) => {
   const source = readFileSync(join(RACINE, 'src', 'mises-en-page', FAMILLES_LISTES[famille][id]), 'utf8')
   return /<style scoped>([\s\S]*?)<\/style>/.exec(source)[1].replace(/\/\*[\s\S]*?\*\//g, '')
