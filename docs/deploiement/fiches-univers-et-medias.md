@@ -1,6 +1,6 @@
 # Univers et médias du cinéma et des séries
 
-Guide de l'exploitant pour les entités suivies du cinéma et des séries ([fiche `entites-suivies`](../specifications/entites-suivies.md), exigences ENT-04 et ENT-08, changement `suivre-des-entites-cinema` actif, [ADR-0045](../architecture/adr/0045-entites-suivies-par-identifiant-externe.md) `Accepté`). Les univers et les médias sont tenus par l'exploitant seul : aucune interface n'en crée, une fiche est un fichier du dépôt. Les films, séries, personnes, sociétés et plateformes viennent de TMDB et n'ont pas de fiche.
+Guide de l'exploitant pour les entités suivies du cinéma et des séries ([fiche `entites-suivies`](../specifications/entites-suivies.md), exigences ENT-04 et ENT-08, changement `2026-12-10-suivre-des-entites-cinema` archivé, [ADR-0045](../architecture/adr/0045-entites-suivies-par-identifiant-externe.md) `Accepté`). Les univers et les médias sont tenus par l'exploitant seul : aucune interface n'en crée, une fiche est un fichier du dépôt. Les films, séries, personnes, sociétés et plateformes viennent de TMDB et n'ont pas de fiche.
 
 ## Fournir la clé de TMDB
 
