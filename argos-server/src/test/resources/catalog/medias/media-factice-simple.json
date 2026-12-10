@@ -2,6 +2,7 @@
   "formatFiche": 1,
   "identifiant": "media-factice-simple",
   "libelle": "Média factice simple",
+  "famille": "cinema",
   "flux": "https://flux.exemple.invalid/media-factice-simple.xml",
   "conditions": "https://exemple.invalid/conditions-media-factice-simple"
 }

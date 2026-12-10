@@ -1,0 +1,25 @@
+{
+  "formatFiche": 1,
+  "identifiant": "consequence",
+  "libelle": "Consequence",
+  "famille": "musique",
+  "flux": "https://consequence.net/feed/",
+  "conditions": "https://consequence.net/copyright-information/",
+  "regleSelection": {
+    "termesInclus": ["album", "albums", "single", "song", "songs", "ep", "lp", "vinyl", "band", "bands", "tour", "tours",
+      "concert", "concerts", "festival", "fest", "lineup", "setlist", "playlist", "music", "musician", "singer", "rapper",
+      "drummer", "guitarist", "bassist", "rock", "metal", "punk", "jazz", "grammy", "grammys"],
+    "termesExclus": ["movie", "movies", "film", "trailer", "season", "episode", "series", "deals", "ticket", "tickets",
+      "comedy", "game"],
+    "exemplesPertinents": [
+      "Nicko McBrain Thinks Iron Maiden Are Done Making Albums",
+      "Drummer Deen Castronovo Officially Parts Ways with Journey",
+      "Jonny Greenwood Says He Can't Tour UK With Dudu Tassa Due to Protests"
+    ],
+    "exemplesHorsSujet": [
+      "Dune: Part Three Review: A Technical Masterpiece In Need of Some Heart",
+      "Spaceballs: The New One Goes Full Dune for First Trailer: Watch",
+      "Olivia Rodrigo at Oakland Arena: Set Times, Opener & Last-Minute Ticket Options"
+    ]
+  }
+}

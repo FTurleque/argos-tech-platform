@@ -2,6 +2,7 @@ package io.argos.testsupport;
 
 import java.util.Map;
 
+import io.argos.catalog.media.FamilleMedia;
 import io.argos.catalog.media.FicheMedia;
 import io.argos.catalog.media.RegleMedia;
 import io.argos.testsupport.StubServer.Stub;
@@ -21,7 +22,8 @@ public final class FluxMedias {
 
     /** Fiche d'un média dont le flux est servi par le serveur simulé, à l'adresse {@code chemin}. */
     public static FicheMedia media(String identifiant, String chemin, RegleMedia regle) {
-        return new FicheMedia(FicheMedia.FORMAT_COURANT, identifiant, NOM, StubServer.base() + chemin, CONDITIONS, regle);
+        return new FicheMedia(FicheMedia.FORMAT_COURANT, identifiant, NOM, FamilleMedia.CINEMA, StubServer.base() + chemin,
+                CONDITIONS, regle);
     }
 
     public static FicheMedia media() {
