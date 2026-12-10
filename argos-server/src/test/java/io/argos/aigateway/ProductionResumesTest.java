@@ -227,6 +227,31 @@ class ProductionResumesTest {
                 + " AND issue = 'PLAFOND_INSTANCE'"));
     }
 
+    /**
+     * Le sous-budget des éléments sans espace, rendu comme plafond de l'instance, ne diffère que les demandes sans espace :
+     * un espace dont le sous-budget reste libre obtient le résumé de la même clé.
+     */
+    @Test
+    void sousBudgetSansEspaceEpuiseNeDifferePasLaClePourUnEspace() {
+        UUID element = UUID.randomUUID();
+        UUID espaceLibre = Api.nouvelEspace("alice", "Espace libre");
+        baseDeTest.exec("INSERT INTO ia_quota_jour (jour, portee, appels) VALUES (?, ?, 50)", LocalDate.now(fuseau),
+                QuotasIa.RESUMES_VEILLE_SANS_ESPACE);
+        StubServer.programmer(CHAT, resumeProduit());
+
+        production.demander(demande(element, null, "Texte."));
+        attendreLaFin();
+
+        production.demander(demande(element, null, "Texte."));
+        attendreLaFin();
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE tache = 'resume-actualite'"
+                + " AND issue = 'PLAFOND_INSTANCE'"), "le refus du sous-budget sans espace n'est pas rejoué avant le délai");
+        assertEquals(Declenchement.DEMANDEE, production.demander(demande(element, espaceLibre, "Texte.")),
+                "le sous-budget sans espace n'est pas propre à l'espace imputé");
+        attendreLaFin();
+        assertEquals(1, resumesConserves(), "l'espace dont le sous-budget est libre obtient le résumé");
+    }
+
     /** IAG-06-S3 : IA désactivée, la demande est tracée dans le journal une fois par clé, sans appel ni quota. */
     @Test
     void iaDesactiveeTraceeUneFoisParCleDansLeJournal() {

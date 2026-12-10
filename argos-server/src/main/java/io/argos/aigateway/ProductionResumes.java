@@ -199,18 +199,23 @@ public class ProductionResumes {
             boolean conserve = conserves.conserver(cle, reponse.champ("resume"), reponse.modele(), horloge.instant());
             compter(cle.nature(), conserve ? "PRODUIT" : "DEJA_CONSERVE");
         } else {
-            memoriserEchec(refusPropreALEspace(reponse) ? refusPossible : new EchecProduction(cle));
+            memoriserEchec(refusPropreALaPortee(reponse, espace) ? refusPossible : new EchecProduction(cle));
             compter(cle.nature(), "REFUSE");
             LOG.debugf("résumé %s de l'élément %s non produit : %s", cle.nature(), cle.element(), reponse.issue());
         }
     }
 
     /**
-     * Vrai si le refus ne vaut que pour l'espace imputé (quota de l'espace ou du compte) : les autres espaces gardent la
-     * clé demandable. Le plafond de l'instance, commun à tous, diffère la clé elle-même.
+     * Vrai si le refus ne vaut que pour la portée imputée : quota de l'espace ou du compte, ou, sans espace, le sous-budget
+     * des éléments sans espace, rendu comme plafond de l'instance. Les autres espaces gardent la clé demandable. Le plafond
+     * de l'instance refusé à un espace, commun à tous, diffère la clé elle-même.
      */
-    private static boolean refusPropreALEspace(ReponseIa reponse) {
-        return reponse.issue() == ReponseIa.Issue.QUOTA_ESPACE || reponse.issue() == ReponseIa.Issue.QUOTA_COMPTE;
+    private static boolean refusPropreALaPortee(ReponseIa reponse, UUID espace) {
+        return switch (reponse.issue()) {
+            case QUOTA_ESPACE, QUOTA_COMPTE -> true;
+            case PLAFOND_INSTANCE -> espace == null;
+            case PRODUIT, REFUS_CLASSE, REFUS_DONNEE_SENSIBLE, SORTIE_INVALIDE, INDISPONIBLE, DESACTIVEE -> false;
+        };
     }
 
     private void compter(NatureResume nature, String issue) {
