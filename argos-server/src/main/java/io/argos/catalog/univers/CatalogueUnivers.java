@@ -43,7 +43,8 @@ public class CatalogueUnivers {
     public CatalogueUnivers(ObjectMapper mapper,
             @ConfigProperty(name = "argos.catalogue.univers.fiches") Optional<List<String>> fiches,
             @ConfigProperty(name = "argos.catalogue.univers.retires") Optional<Set<String>> retires) {
-        this.publiees = FichesPubliees.validees(LECTURE, mapper, fiches, retires, ValidateurUnivers::erreurs);
+        this.publiees = FichesPubliees.validees(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()),
+                ValidateurUnivers::erreurs);
         LOG.infof("Catalogue des univers : %d univers publié(s)", publies().size());
     }
 

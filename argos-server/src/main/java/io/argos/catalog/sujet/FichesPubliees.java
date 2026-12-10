@@ -32,14 +32,13 @@ public final class FichesPubliees<T> {
      * {@link FicheInvalideException} et empêche le serveur de démarrer.
      */
     public static <T> FichesPubliees<T> validees(LectureFiches<T> lecture, ObjectMapper mapper,
-            Optional<List<String>> identifiants, Optional<Set<String>> retires, Function<List<T>, List<String>> validateur) {
-        List<T> fiches = lecture.lire(mapper.copy().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES),
-                identifiants.orElse(List.of()));
+            List<String> identifiants, Set<String> retires, Function<List<T>, List<String>> validateur) {
+        List<T> fiches = lecture.lire(mapper.copy().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES), identifiants);
         List<String> erreurs = validateur.apply(fiches);
         if (!erreurs.isEmpty()) {
             throw new FicheInvalideException(lecture.catalogue(), erreurs, null);
         }
-        return new FichesPubliees<>(fiches, retires.orElse(Set.of()), lecture.identifiantDe());
+        return new FichesPubliees<>(fiches, retires, lecture.identifiantDe());
     }
 
     /** Fiches publiées, dans l'ordre de déclaration. */

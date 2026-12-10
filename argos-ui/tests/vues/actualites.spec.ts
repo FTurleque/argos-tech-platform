@@ -667,7 +667,7 @@ describe('ActualitesView : contenu « faits et résumé » (IAG-06-S1, IAG-06-S2
   })
 })
 
-describe('ActualitesView : faits seuls, sans avis d’attente du résumé (IAG-06-S4)', () => {
+describe('ActualitesView : aucun avis d’attente du résumé (IAG-06-S4 et cas limites)', () => {
   test('IAG-06-S4 : avec les faits seuls, ni résumé ni avis d’attente', async () => {
     const { wrapper } = await monterAvecContenu([actualite(1)], 'FAITS')
 

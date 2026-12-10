@@ -56,9 +56,10 @@ public class SignauxAbonnements {
 
     private static final Logger LOG = Logger.getLogger(SignauxAbonnements.class);
 
-    /** Filtre d'un baromètre de l'emploi : lu par les indicateurs du marché du travail, jamais par les signaux. */
     private static final String FILTRE_SUJET = SubscriptionRequest.Filter.SUJET;
     private static final String FILTRE_ENTITE = SubscriptionRequest.Filter.ENTITE;
+
+    /** Filtre d'un baromètre de l'emploi : lu par les indicateurs du marché du travail, jamais par les signaux. */
     private static final String FILTRE_BAROMETRE = SubscriptionRequest.Filter.BAROMETRE;
 
     /** Nombre maximal de signaux lus par abonnement. */

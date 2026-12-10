@@ -55,7 +55,8 @@ public class SubscriptionService {
      * personnel (ABO-12, changement {@code barometres-emploi}), vérifié par {@link ControleBarometres}.
      */
     public static final Set<String> FILTER_TYPES = Set.of("TECHNOLOGY", "PACKAGE", "VENDOR", "THEME", "DOMAIN",
-            "SOURCE", "PROJECT", "SEVERITY", "SUJET", "ENTITE", "BAROMETRE");
+            "SOURCE", "PROJECT", "SEVERITY", SubscriptionRequest.Filter.SUJET, SubscriptionRequest.Filter.ENTITE,
+            SubscriptionRequest.Filter.BAROMETRE);
 
     /** Nombre maximal de baromètres suivis par un compte (EMP-03-S5, décision du porteur du projet, 2026-12-09). */
     public static final int BAROMETRES_PAR_COMPTE = 50;

@@ -43,7 +43,8 @@ public class CatalogueMedias {
     public CatalogueMedias(ObjectMapper mapper,
             @ConfigProperty(name = "argos.catalogue.medias.fiches") Optional<List<String>> fiches,
             @ConfigProperty(name = "argos.catalogue.medias.retires") Optional<Set<String>> retires) {
-        this.publiees = FichesPubliees.validees(LECTURE, mapper, fiches, retires, ValidateurMedias::erreurs);
+        this.publiees = FichesPubliees.validees(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()),
+                ValidateurMedias::erreurs);
         LOG.infof("Catalogue des médias : %d média(s) publié(s)", publies().size());
     }
 
