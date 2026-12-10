@@ -166,10 +166,12 @@ test('messages d’erreur : refus du serveur affiché tel quel, autres statuts t
   assert.equal(messageErreurVeille('choix', 401, 'x'), 'Connectez-vous pour choisir vos profils.')
   assert.equal(messageErreurVeille('presentation', 401, 'x'), 'Connectez-vous pour choisir la présentation de votre veille.')
   assert.equal(messageErreurVeille('contenu', 401, 'x'), 'Connectez-vous pour choisir le contenu de votre veille.')
-  assert.equal(messageErreurVeille('contenu', 400, 'Le contenu doit valoir FAITS ou FAITS_ET_RESUME.'), 'Le contenu doit valoir FAITS ou FAITS_ET_RESUME.')
+  const refusContenu = 'Le contenu doit valoir FAITS ou FAITS_ET_RESUME.'
+  assert.equal(messageErreurVeille('contenu', 400, refusContenu), refusContenu)
   assert.equal(messageErreurVeille('contenu', 403, 'x'), 'Accès refusé : vos droits ne permettent pas cette opération.')
   assert.equal(messageErreurVeille('contenu', 500, 'x'), 'Le serveur a répondu 500.')
-  assert.equal(messageErreurVeille('presentation', 400, 'La présentation doit valoir DATE ou PRIORITE.'), 'La présentation doit valoir DATE ou PRIORITE.')
+  const refusPresentation = 'La présentation doit valoir DATE ou PRIORITE.'
+  assert.equal(messageErreurVeille('presentation', 400, refusPresentation), refusPresentation)
   assert.match(messageErreurVeille('veille', 403, 'x'), /Accès refusé/)
   assert.equal(messageErreurVeille('veille', 500, 'x'), 'Le serveur a répondu 500.')
   assert.equal(messageErreurVeille('veille', undefined, 'Serveur ARGOS injoignable'), 'Serveur ARGOS injoignable')

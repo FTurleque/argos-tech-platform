@@ -61,9 +61,9 @@ final class LecteurMusicBrainz {
 
     /** Résultats d'une recherche d'artistes ou de labels. */
     static List<Resultat> recherche(JsonNode racine, Genre genre) {
-        objet(racine);
+        exigerObjet(racine);
         List<Resultat> resultats = new ArrayList<>();
-        for (JsonNode element : liste(racine, genre == Genre.ARTISTE ? "artists" : "labels")) {
+        for (JsonNode element : tableauExige(racine, genre == Genre.ARTISTE ? "artists" : "labels")) {
             Optional<String> mbid = mbid(element.path("id"));
             String nom = texte(element.path("name"));
             if (mbid.isPresent() && !nom.isEmpty() && resultats.size() < ELEMENTS_MAX) {
@@ -77,7 +77,7 @@ final class LecteurMusicBrainz {
 
     /** Identité lue d'une consultation ; sans identifiant ni nom, la réponse est inexploitable. */
     static Identite identite(JsonNode racine, String demande) {
-        objet(racine);
+        exigerObjet(racine);
         Optional<String> mbid = mbid(racine.path("id"));
         String nom = texte(racine.path("name"));
         if (mbid.isEmpty() || nom.isEmpty()) {
@@ -95,33 +95,33 @@ final class LecteurMusicBrainz {
 
     /** Groupes de parutions d'une page ; un groupe sans identifiant ni titre est ignoré. */
     static Tranche<Groupe> groupes(JsonNode racine) {
-        objet(racine);
+        exigerObjet(racine);
         List<Groupe> groupes = new ArrayList<>();
-        for (JsonNode element : liste(racine, "release-groups")) {
-            groupe(element, true).ifPresent(trouve -> ajouter(groupes, trouve));
+        for (JsonNode element : tableauExige(racine, "release-groups")) {
+            groupe(element, true).ifPresent(trouve -> ajouterSousLePlafond(groupes, trouve));
         }
         return new Tranche<>(groupes, entier(racine.path("release-group-offset")), entier(racine.path("release-group-count")));
     }
 
     /** Éditions d'une page, chacune avec son groupe de parutions ; une édition sans groupe est ignorée. */
     static Tranche<Edition> editions(JsonNode racine) {
-        objet(racine);
+        exigerObjet(racine);
         List<Edition> editions = new ArrayList<>();
-        for (JsonNode element : liste(racine, "releases")) {
-            edition(element).ifPresent(trouvee -> ajouter(editions, trouvee));
+        for (JsonNode element : tableauExige(racine, "releases")) {
+            edition(element).ifPresent(trouvee -> ajouterSousLePlafond(editions, trouvee));
         }
         return new Tranche<>(editions, entier(racine.path("release-offset")), entier(racine.path("release-count")));
     }
 
     /** Groupe de parutions d'une consultation d'édition ; vide si la réponse n'en porte pas. */
     static Optional<Groupe> groupeDeLEdition(JsonNode racine) {
-        objet(racine);
+        exigerObjet(racine);
         return groupe(racine.path("release-group"), false);
     }
 
     /** Crédits de production, de composition ou d'arrangement d'un artiste sur des éditions. */
     static List<Credit> credits(JsonNode racine) {
-        objet(racine);
+        exigerObjet(racine);
         List<Credit> credits = new ArrayList<>();
         for (JsonNode relation : racine.path("relations")) {
             Optional<String> edition = mbid(relation.path("release").path("id"));
@@ -141,7 +141,7 @@ final class LecteurMusicBrainz {
      * retenue (ENT-16). Le label consulté est le propriétaire quand la direction de la relation est {@code forward}.
      */
     static List<SousLabel> sousLabels(JsonNode racine) {
-        objet(racine);
+        exigerObjet(racine);
         List<SousLabel> sousLabels = new ArrayList<>();
         for (JsonNode relation : racine.path("relations")) {
             Optional<String> mbid = mbid(relation.path("label").path("id"));
@@ -232,24 +232,24 @@ final class LecteurMusicBrainz {
         return COMPOSITEURS.contains(relation) ? Optional.of("COMPOSITION") : Optional.empty();
     }
 
-    private static <T> void ajouter(List<T> liste, T element) {
-        if (liste.size() < ELEMENTS_MAX) {
-            liste.add(element);
+    private static <T> void ajouterSousLePlafond(List<T> elements, T element) {
+        if (elements.size() < ELEMENTS_MAX) {
+            elements.add(element);
         }
     }
 
-    private static void objet(JsonNode racine) {
+    private static void exigerObjet(JsonNode racine) {
         if (racine == null || !racine.isObject()) {
             throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REPONSE_INVALIDE, "MusicBrainz : réponse qui n'est pas un objet");
         }
     }
 
-    private static JsonNode liste(JsonNode racine, String champ) {
-        JsonNode liste = racine.path(champ);
-        if (!liste.isArray()) {
+    private static JsonNode tableauExige(JsonNode racine, String champ) {
+        JsonNode tableau = racine.path(champ);
+        if (!tableau.isArray()) {
             throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REPONSE_INVALIDE, "MusicBrainz : liste « " + champ + " » absente");
         }
-        return liste;
+        return tableau;
     }
 
     private static int entier(JsonNode valeur) {

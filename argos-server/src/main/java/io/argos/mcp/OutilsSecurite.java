@@ -309,10 +309,13 @@ public class OutilsSecurite {
     public Signaux searchSignals(
             @ToolArg(name = "query", description = "Mots recherchés (500 caractères au plus).", required = false) String requete,
             @ToolArg(name = "technologies", description = "Technologies ou écosystèmes.", required = false) List<String> technologies,
-            @ToolArg(name = "packages", description = "Paquets, en PURL (pkg:maven/groupe/artefact).", required = false) List<String> paquets,
+            @ToolArg(name = "packages", description = "Paquets, en PURL (pkg:maven/groupe/artefact).", required = false)
+            List<String> paquets,
             @ToolArg(name = "sources", description = "Sources des signaux (OSV…).", required = false) List<String> sources,
-            @ToolArg(name = "project_ids", description = "Projets de l'utilisateur (UUID) concernés par un impact.", required = false) List<String> projets,
-            @ToolArg(name = "severity", description = "Gravité minimale : LOW, MODERATE, MEDIUM, HIGH, CRITICAL.", required = false) String gravite,
+            @ToolArg(name = "project_ids", description = "Projets de l'utilisateur (UUID) concernés par un impact.", required = false)
+            List<String> projets,
+            @ToolArg(name = "severity", description = "Gravité minimale : LOW, MODERATE, MEDIUM, HIGH, CRITICAL.", required = false)
+            String gravite,
             @ToolArg(name = "horizon_days", description = "Signaux des N derniers jours (1 à 3650).", required = false) Integer horizon,
             @ToolArg(name = "limit", description = "Nombre maximal de signaux (1 à 50, 20 par défaut).", required = false) Integer limite) {
         Map<String, Object> arguments = parametres("query", requete, "technologies", technologies, "packages", paquets,

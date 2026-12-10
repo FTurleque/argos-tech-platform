@@ -47,7 +47,8 @@ public class InvitationsResource {
     @APIResponse(responseCode = "200", description = "Espace rejoint, avec le rôle de l'invitation")
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "404", description = "Aucune invitation adressée à l'utilisateur avec cet identifiant (non journalisé)")
-    @APIResponse(responseCode = "409", description = "Invitation déjà acceptée ou révoquée (INVITATION_INACTIVE), expirée (INVITATION_EXPIREE), ou utilisateur déjà membre (DEJA_MEMBRE)")
+    @APIResponse(responseCode = "409", description = "Invitation déjà acceptée ou révoquée (INVITATION_INACTIVE),"
+            + " expirée (INVITATION_EXPIREE), ou utilisateur déjà membre (DEJA_MEMBRE)")
     public EspaceDeCompte accepter(@PathParam("invitationId") UUID invitationId) {
         return espaces.accepter(utilisateur.compte(), utilisateur.emailVerifie(), invitationId);
     }

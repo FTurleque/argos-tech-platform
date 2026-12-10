@@ -302,30 +302,31 @@ describe('VeilleView : présentation par date ou par priorité (PRF-14-S3)', () 
   })
 })
 
-describe('VeilleView : contenu « faits seuls » ou « faits et résumé » (IAG-06)', () => {
-  const FAITS_DE_L_AVIS = { extrait: 'Une faille permet de lire des fichiers.', paquets: [], autresPaquets: 0, action: null }
-  const AVIS_RESUME = {
-    ...avis('resume'),
-    resume: 'Une faille de lecture de fichiers touche une bibliothèque Java.',
-    mentionIa: 'produit par l’IA',
-    faits: FAITS_DE_L_AVIS,
-  }
-  const AVIS_SANS_RESUME = { ...avis('attente'), faits: FAITS_DE_L_AVIS }
+/** Avis de la veille avec et sans résumé, et préférences de contenu, partagés par les blocs IAG-06. */
+const FAITS_DE_L_AVIS = { extrait: 'Une faille permet de lire des fichiers.', paquets: [], autresPaquets: 0, action: null }
+const AVIS_RESUME = {
+  ...avis('resume'),
+  resume: 'Une faille de lecture de fichiers touche une bibliothèque Java.',
+  mentionIa: 'produit par l’IA',
+  faits: FAITS_DE_L_AVIS,
+}
+const AVIS_SANS_RESUME = { ...avis('attente'), faits: FAITS_DE_L_AVIS }
 
-  function preferencesContenu(miseEnPage: string, contenu: 'FAITS' | 'FAITS_ET_RESUME') {
-    return { ...preferencesDe(miseEnPage), contenu, contenuChoisi: contenu === 'FAITS' ? null : contenu }
-  }
+function preferencesContenu(miseEnPage: string, contenu: 'FAITS' | 'FAITS_ET_RESUME') {
+  return { ...preferencesDe(miseEnPage), contenu, contenuChoisi: contenu === 'FAITS' ? null : contenu }
+}
 
-  function boutonRadio(wrapper: VueWrapper, valeur: string) {
-    return wrapper.get(`[data-champ="contenu-veille"] input[value="${valeur}"]`)
-  }
+function boutonContenu(wrapper: VueWrapper, valeur: string) {
+  return wrapper.get(`[data-champ="contenu-veille"] input[value="${valeur}"]`)
+}
 
-  function article(wrapper: VueWrapper, titre: string) {
-    const trouve = wrapper.findAll('[data-element]').find((candidat) => candidat.text().includes(titre))
-    if (!trouve) throw new Error(`Élément absent : ${titre}`)
-    return trouve
-  }
+function article(wrapper: VueWrapper, titre: string) {
+  const trouve = wrapper.findAll('[data-element]').find((candidat) => candidat.text().includes(titre))
+  if (!trouve) throw new Error(`Élément absent : ${titre}`)
+  return trouve
+}
 
+describe('VeilleView : affichage du résumé dans les quatre mises en page (IAG-06)', () => {
   test.each(['classique', 'journal', 'fantaisie', 'gazette'])(
     'IAG-06-S1, S2 (%s) : le résumé vient avec sa mention et sa source sous les faits, son absence est annoncée',
     async (miseEnPage) => {
@@ -368,17 +369,38 @@ describe('VeilleView : contenu « faits seuls » ou « faits et résumé » (IAG
       wrapper.unmount()
     },
   )
+})
 
+describe('VeilleView : choix du contenu proposé selon les préférences (IAG-06)', () => {
   test('propose les deux contenus et coche celui de la préférence', async () => {
     simulerApi({ ...lectures(deuxPages), 'GET /api/v1/preferences': { corps: preferencesContenu('classique', 'FAITS_ET_RESUME') } })
     const { wrapper } = await monter('/veille')
 
     expect(wrapper.get('[data-champ="contenu-veille"] legend').text()).toBe('Contenu de votre veille')
-    expect((boutonRadio(wrapper, 'FAITS_ET_RESUME').element as HTMLInputElement).checked).toBe(true)
-    expect((boutonRadio(wrapper, 'FAITS').element as HTMLInputElement).checked).toBe(false)
+    expect((boutonContenu(wrapper, 'FAITS_ET_RESUME').element as HTMLInputElement).checked).toBe(true)
+    expect((boutonContenu(wrapper, 'FAITS').element as HTMLInputElement).checked).toBe(false)
     wrapper.unmount()
   })
 
+  test('un serveur qui ne connaît pas le contenu n’en propose pas le choix', async () => {
+    simulerApi({ ...lectures(deuxPages), 'GET /api/v1/preferences': { corps: preferencesDe('classique') } })
+    const { wrapper } = await monter('/veille')
+
+    expect(wrapper.find('[data-champ="presentation-veille"]').exists()).toBe(true)
+    expect(wrapper.find('[data-champ="contenu-veille"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+
+  test('sans préférences lisibles, aucun choix de contenu n’est proposé', async () => {
+    simulerApi(lectures(deuxPages))
+    const { wrapper } = await monter('/veille')
+
+    expect(wrapper.find('[data-champ="contenu-veille"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
+describe('VeilleView : enregistrement du contenu choisi (IAG-06)', () => {
   test('choisir le résumé l’enregistre côté serveur puis relit la veille depuis la première page', async () => {
     let enregistre: 'FAITS' | 'FAITS_ET_RESUME' = 'FAITS'
     const appels = simulerApi({
@@ -392,13 +414,13 @@ describe('VeilleView : contenu « faits seuls » ou « faits et résumé » (IAG
     const { wrapper } = await monter('/veille')
     await cliquer(wrapper, 'Page suivante')
 
-    await boutonRadio(wrapper, 'FAITS_ET_RESUME').setValue(true)
+    await boutonContenu(wrapper, 'FAITS_ET_RESUME').setValue(true)
     await attendre()
 
     expect(appelsVers(appels, 'PUT', '/api/v1/preferences/contenu').map((appel) => appel.corps)).toEqual([
       { contenu: 'FAITS_ET_RESUME' },
     ])
-    expect((boutonRadio(wrapper, 'FAITS_ET_RESUME').element as HTMLInputElement).checked).toBe(true)
+    expect((boutonContenu(wrapper, 'FAITS_ET_RESUME').element as HTMLInputElement).checked).toBe(true)
     expect(wrapper.get('[data-champ="position-veille"]').text()).toBe('Page 1 sur 2')
     expect(appelsVers(appels, 'GET', '/api/v1/me/veille').map((appel) => appel.chemin).at(-1)).toBe('/api/v1/me/veille?page=0&size=50')
     wrapper.unmount()
@@ -412,20 +434,11 @@ describe('VeilleView : contenu « faits seuls » ou « faits et résumé » (IAG
     })
     const { wrapper } = await monter('/veille')
 
-    await boutonRadio(wrapper, 'FAITS_ET_RESUME').setValue(true)
+    await boutonContenu(wrapper, 'FAITS_ET_RESUME').setValue(true)
     await attendre()
 
     expect(wrapper.get('[role="alert"]').text()).toContain('Le contenu doit valoir FAITS ou FAITS_ET_RESUME.')
-    expect((boutonRadio(wrapper, 'FAITS').element as HTMLInputElement).checked).toBe(true)
-    wrapper.unmount()
-  })
-
-  test('un serveur qui ne connaît pas le contenu n’en propose pas le choix', async () => {
-    simulerApi({ ...lectures(deuxPages), 'GET /api/v1/preferences': { corps: preferencesDe('classique') } })
-    const { wrapper } = await monter('/veille')
-
-    expect(wrapper.find('[data-champ="presentation-veille"]').exists()).toBe(true)
-    expect(wrapper.find('[data-champ="contenu-veille"]').exists()).toBe(false)
+    expect((boutonContenu(wrapper, 'FAITS').element as HTMLInputElement).checked).toBe(true)
     wrapper.unmount()
   })
 
@@ -442,7 +455,7 @@ describe('VeilleView : contenu « faits seuls » ou « faits et résumé » (IAG
     const { wrapper } = await monter('/veille')
     const liberer = retenirReponse('/api/v1/me/veille?page=0&size=50')
 
-    await boutonRadio(wrapper, 'FAITS_ET_RESUME').setValue(true)
+    await boutonContenu(wrapper, 'FAITS_ET_RESUME').setValue(true)
     await attendre()
     expect(wrapper.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
 
@@ -451,11 +464,4 @@ describe('VeilleView : contenu « faits seuls » ou « faits et résumé » (IAG
     wrapper.unmount()
   })
 
-  test('sans préférences lisibles, aucun choix de contenu n’est proposé', async () => {
-    simulerApi(lectures(deuxPages))
-    const { wrapper } = await monter('/veille')
-
-    expect(wrapper.find('[data-champ="contenu-veille"]').exists()).toBe(false)
-    wrapper.unmount()
-  })
 })

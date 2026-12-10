@@ -7,7 +7,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import io.argos.commun.securite.LimiteDebitAtteinte;
 import io.argos.commun.securite.LimiteurDebit;
 
 /**
@@ -30,8 +29,6 @@ public class LimiteRecherche {
 
     /** Compte l'appel du compte ; refus journalisé et 429 par la couche d'exposition si la limite est atteinte. */
     public void admettre(UUID compte) {
-        if (!limiteur.admettre(compte)) {
-            throw new LimiteDebitAtteinte();
-        }
+        limiteur.exiger(compte);
     }
 }

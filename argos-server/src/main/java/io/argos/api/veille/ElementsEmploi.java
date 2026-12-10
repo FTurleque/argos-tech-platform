@@ -182,20 +182,26 @@ class ElementsEmploi {
     /** « 3e trimestre 2026 », « septembre 2026 », « 2026 » ou « du 1 avril 2026 au 15 mai 2026 ». */
     static String periode(LocalDate debut, LocalDate fin, boolean avecAnnee) {
         Period duree = Period.between(debut, fin.plusDays(1)).normalized();
-        long mois = duree.toTotalMonths();
         boolean alignee = duree.getDays() == 0 && debut.getDayOfMonth() == 1;
-        String annee = avecAnnee ? " " + debut.getYear() : "";
-        if (alignee && mois == MOIS_TRIMESTRE && (debut.getMonthValue() - 1) % MOIS_TRIMESTRE == 0) {
-            int rang = (debut.getMonthValue() - 1) / MOIS_TRIMESTRE + 1;
-            return (rang == 1 ? "1er" : rang + "e") + " trimestre" + annee;
+        Optional<String> civile = alignee ? periodeCivile(debut, duree.toTotalMonths(), avecAnnee) : Optional.empty();
+        return civile.orElseGet(() -> "du " + JOUR.format(debut) + " au " + JOUR.format(fin));
+    }
+
+    /** Trimestre, mois ou année civils qui commencent le 1er jour du mois de {@code debut} et durent {@code mois} mois. */
+    private static Optional<String> periodeCivile(LocalDate debut, long mois, boolean avecAnnee) {
+        int moisDepuisJanvier = debut.getMonthValue() - 1;
+        if (mois == MOIS_TRIMESTRE && moisDepuisJanvier % MOIS_TRIMESTRE == 0) {
+            int rang = moisDepuisJanvier / MOIS_TRIMESTRE + 1;
+            String annee = avecAnnee ? " " + debut.getYear() : "";
+            return Optional.of((rang == 1 ? "1er" : rang + "e") + " trimestre" + annee);
         }
-        if (alignee && mois == 1) {
-            return avecAnnee ? MOIS.format(debut) : debut.getMonth().getDisplayName(TextStyle.FULL, Locale.FRENCH);
+        if (mois == 1) {
+            return Optional.of(avecAnnee ? MOIS.format(debut) : debut.getMonth().getDisplayName(TextStyle.FULL, Locale.FRENCH));
         }
-        if (alignee && mois == MOIS_ANNEE && debut.getMonthValue() == 1) {
-            return String.valueOf(debut.getYear());
+        if (mois == MOIS_ANNEE && moisDepuisJanvier == 0) {
+            return Optional.of(String.valueOf(debut.getYear()));
         }
-        return "du " + JOUR.format(debut) + " au " + JOUR.format(fin);
+        return Optional.empty();
     }
 
     /**

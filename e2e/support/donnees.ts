@@ -378,6 +378,16 @@ export async function preparerMcp(): Promise<void> {
   sql('mcp.sql', { espace: espace.id, voisin: voisin.id })
 }
 
+/**
+ * Supprime les abonnements de l'utilisateur dont un filtre vérifie `estFiltre`. Les suppressions partent ensemble :
+ * chacune vise un abonnement par son identifiant, sans ordre requis, et la route DELETE n'a pas de limiteur de débit.
+ */
+async function supprimerAbonnements(utilisateur: string, estFiltre: (filtre: { type: string; value: string }) => boolean): Promise<void> {
+  const abonnements = await api<{ id: string; filters: { type: string; value: string }[] }[]>(utilisateur, '/api/v1/subscriptions')
+  const vises = abonnements.filter((candidat) => candidat.filters.some(estFiltre))
+  await Promise.all(vises.map((abonnement) => api(utilisateur, `/api/v1/subscriptions/${abonnement.id}`, { method: 'DELETE' })))
+}
+
 // ------------------------------------------------------------------ Suivre des sujets
 // Parcours de suivre-des-sujets (tâche 7.4) : hugo, compte créé sur invitation dont le profil developpeur est inactif,
 // suit puis ne suit plus le sujet « python » depuis la page « Découvrir ».
@@ -406,10 +416,7 @@ export async function abonnementsDuSujet(utilisateur: string, sujet: string): Pr
 export async function preparerSujets(): Promise<void> {
   await api('alice', '/api/v1/moi')
   await assurerCompte(COMPTE_SUJETS)
-  const abonnements = await api<AbonnementDeSujet[]>(COMPTE_SUJETS, '/api/v1/subscriptions')
-  for (const abonnement of abonnements.filter((candidat) => candidat.filters.some(estFiltreSujet))) {
-    await api(COMPTE_SUJETS, `/api/v1/subscriptions/${abonnement.id}`, { method: 'DELETE' })
-  }
+  await supprimerAbonnements(COMPTE_SUJETS, estFiltreSujet)
   await fixerPreferences(COMPTE_SUJETS, ['expert-metier'], 'classique')
 }
 
@@ -442,10 +449,7 @@ export async function abonnementsDeLEntite(utilisateur: string, entite: string):
 export async function preparerEntites(): Promise<void> {
   await api('alice', '/api/v1/moi')
   await assurerCompte(COMPTE_ENTITES)
-  const abonnements = await api<AbonnementDEntite[]>(COMPTE_ENTITES, '/api/v1/subscriptions')
-  for (const abonnement of abonnements.filter((candidat) => candidat.filters.some(estFiltreEntite))) {
-    await api(COMPTE_ENTITES, `/api/v1/subscriptions/${abonnement.id}`, { method: 'DELETE' })
-  }
+  await supprimerAbonnements(COMPTE_ENTITES, estFiltreEntite)
   await fixerPreferences(COMPTE_ENTITES, ['expert-metier'], 'classique')
 }
 
@@ -479,10 +483,7 @@ export async function abonnementsDuBarometre(utilisateur: string, barometre: str
 export async function preparerMarche(): Promise<void> {
   await api('alice', '/api/v1/moi')
   await assurerCompte(COMPTE_MARCHE)
-  const abonnements = await api<AbonnementDeBarometre[]>(COMPTE_MARCHE, '/api/v1/subscriptions')
-  for (const abonnement of abonnements.filter((candidat) => candidat.filters.some(estFiltreBarometre))) {
-    await api(COMPTE_MARCHE, `/api/v1/subscriptions/${abonnement.id}`, { method: 'DELETE' })
-  }
+  await supprimerAbonnements(COMPTE_MARCHE, estFiltreBarometre)
   await fixerPreferences(COMPTE_MARCHE, ['expert-metier'], 'classique')
   sql('emploi.sql', {})
 }

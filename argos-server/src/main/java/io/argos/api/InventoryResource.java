@@ -239,9 +239,7 @@ public class InventoryResource {
      * @throws LimiteDebitAtteinte au-delà de {@code argos.forges.debit.requetes-par-minute} opérations par minute
      */
     private void admettreImport(Caller caller) {
-        if (!limiteurImports.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
+        limiteurImports.exiger(caller.accountId());
     }
 
     /** Manifestes de la demande, par chemin, contenus encodés en UTF-8. */

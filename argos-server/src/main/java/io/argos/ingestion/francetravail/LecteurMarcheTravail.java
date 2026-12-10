@@ -33,11 +33,11 @@ final class LecteurMarcheTravail {
     private LecteurMarcheTravail() {
     }
 
-    /** Publications de l'indicateur lues de la racine de la réponse ; {@code null} si la liste des périodes manque. */
-    static Reponse publications(IndicateurMarche indicateur, JsonNode racine) {
-        JsonNode periodes = racine == null ? null : racine.get("periodes");
+    /** Publications de l'indicateur lues de la racine de la réponse ; vide si la liste des périodes manque. */
+    static Optional<Reponse> publications(IndicateurMarche indicateur, JsonNode racine) {
+        JsonNode periodes = racine.get("periodes");
         if (periodes == null || !periodes.isArray()) {
-            return null;
+            return Optional.empty();
         }
         List<Publication> lues = new ArrayList<>();
         int ecartees = 0;
@@ -50,7 +50,7 @@ final class LecteurMarcheTravail {
                 ecartees++;
             }
         }
-        return new Reponse(lues, ecartees);
+        return Optional.of(new Reponse(lues, ecartees));
     }
 
     private static Optional<Publication> publication(IndicateurMarche indicateur, JsonNode ligne) {
