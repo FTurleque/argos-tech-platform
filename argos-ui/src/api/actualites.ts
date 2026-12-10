@@ -13,6 +13,30 @@ export const THEME_MUSIQUE = 'Musique'
 /** Thème qui restitue les baromètres de l'emploi suivis, un élément par métier et territoire (EMP-06). */
 export const THEME_EMPLOI = 'Emploi'
 
+/**
+ * Entrée du menu et valeur du filtre que le serveur réserve aux actualités des sources sans thème, sans égard à la casse
+ * (PRF-13-S5) ; une source ne peut pas porter ce nom.
+ */
+export const THEME_SANS = 'Sans thème'
+
+/** Blanc de bord que le serveur retire d'un thème demandé : espace, espace insécable, caractère de largeur nulle. */
+const BLANC_DE_BORD = /^[\p{Z}\p{Cf}\s]$/u
+
+/** Thème sans ses blancs de bord, parcouru caractère par caractère (temps linéaire). */
+function sansBlancsDeBord(theme: string): string {
+  const caracteres = Array.from(theme)
+  let debut = 0
+  let fin = caracteres.length
+  while (debut < fin && BLANC_DE_BORD.test(caracteres[debut])) debut++
+  while (fin > debut && BLANC_DE_BORD.test(caracteres[fin - 1])) fin--
+  return caracteres.slice(debut, fin).join('')
+}
+
+/** Vrai si le thème demandé est l'entrée réservée « Sans thème », blancs de bord retirés comme par le serveur. */
+export function estSansTheme(theme: string | null): boolean {
+  return theme !== null && sansBlancsDeBord(theme).toLowerCase() === THEME_SANS.toLowerCase()
+}
+
 /** Taille de page de la page « Actualités », dans les bornes du serveur (ADR-0040). */
 export const TAILLE_PAGE_ACTUALITES = 20
 

@@ -106,6 +106,22 @@ class ThemeSourceWebTest {
         assertEquals("IA", themeLu("lina", sourcePersonnelle));
     }
 
+    /**
+     * PRF-13-S5 : « Sans thème » désigne dans le menu les actualités des sources sans thème ; ce nom, quelle que soit sa
+     * casse et ses blancs de bord, est refusé à une source, dont le thème reste inchangé.
+     */
+    @Test
+    void prf13S5NomSansThemeReserveRefuse() {
+        ranger("lina", sourcePersonnelle, "IA").statusCode(200);
+        ranger("lina", sourcePersonnelle, "Sans thème").statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
+        ranger("lina", sourcePersonnelle, " SANS THÈME ").statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
+        ranger("lina", sourcePersonnelle, "sans thème").statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
+        ranger("lina", sourcePersonnelle, "Sans thème").statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
+        ranger("lina", sourcePersonnelle, "Sans  thème").statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
+        assertEquals("IA", themeLu("lina", sourcePersonnelle));
+        ranger("lina", sourcePersonnelle, "Sans thèmes").statusCode(200).body("theme", equalTo("Sans thèmes"));
+    }
+
     /** WEB-08-S4 : 40 caractères sont admis (décision Q-3), 41 sont refusés ; le thème reste inchangé. */
     @Test
     void web08S4NomTropLongRefuse() {

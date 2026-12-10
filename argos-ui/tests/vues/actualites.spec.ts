@@ -130,7 +130,7 @@ describe('ActualitesView : faits « À savoir » et nature de l’actualité (PR
   )
 })
 
-describe('ActualitesView : thèmes et pagination', () => {
+describe('ActualitesView : thèmes', () => {
   test('PRF-20-S2 : la page d’un thème demande ce thème et le dit dans son titre', async () => {
     const appels = simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]) })
     const { wrapper } = await monter('/actualites?theme=Java')
@@ -152,6 +152,9 @@ describe('ActualitesView : thèmes et pagination', () => {
     expect(texte(wrapper, 'h1')).toBe('Actualités : IA')
   })
 
+})
+
+describe('ActualitesView : pagination et pages vides', () => {
   test('PRF-20 : la pagination lit la page demandée et garde le total', async () => {
     const appels = simulerApi({
       [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('page=1') ? page([actualite(21)], 45, 1) : page([actualite(1)], 45)),
@@ -197,6 +200,27 @@ describe('ActualitesView : thèmes et pagination', () => {
     const vide = wrapper.get('[data-champ="vide"]')
     expect(vide.text()).toContain('Aucune actualité dans le thème « Cinéma »')
     expect(vide.get('a').text()).toBe('Toutes les actualités')
+    expect(vide.get('a').attributes('href')).toBe('/actualites')
+  })
+
+})
+
+describe('ActualitesView : entrée « Sans thème » (PRF-13-S5)', () => {
+  test('PRF-13-S5 : « Sans thème » demande les actualités des sources sans thème au serveur', async () => {
+    const appels = simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]) })
+    const { wrapper } = await monter('/actualites?theme=Sans%20th%C3%A8me')
+    expect(appelsVers(appels, 'GET', CHEMIN)[0].chemin).toBe(`${CHEMIN}?page=0&size=20&theme=Sans+th%C3%A8me`)
+    expect(texte(wrapper, 'h1')).toBe('Actualités : Sans thème')
+    expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
+  })
+
+  test('PRF-13-S5 : « Sans thème » vide le dit, sous son nom réservé, sans le présenter comme un thème', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([]) })
+    const { wrapper } = await monter('/actualites?theme=%E2%80%8B%20sans%20TH%C3%88ME')
+    const vide = wrapper.get('[data-champ="vide"]')
+    expect(texte(wrapper, 'h1')).toBe('Actualités : Sans thème')
+    expect(vide.text()).toContain('Aucune actualité des sources sans thème pour l’instant.')
+    expect(vide.text()).not.toContain('dans le thème')
     expect(vide.get('a').attributes('href')).toBe('/actualites')
   })
 

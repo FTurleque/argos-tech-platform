@@ -460,6 +460,20 @@ class ActualitesParThemeTest {
                 .body("theme", contains(THEME_CINEMA, THEME_MUSIQUE)).body("total", contains(0, 1));
     }
 
+    /** PRF-13-S5 : « Sans thème » vient en dernier du menu, après les thèmes des sources et ceux des entités suivies. */
+    @Test
+    void prf13S5SansThemeEnDernierApresLesThemesDesEntites() {
+        suivreUneEntiteMusicale("lina", ARTISTE, "ARTISTE", "Nirvana");
+        UUID sourceRangee = jeu.sourcePersonnelle(lina);
+        Api.enTantQue("lina").contentType(ContentType.JSON).body(Map.of("theme", "IA")).when()
+                .patch("/api/v1/veille-web/sources/" + sourceRangee).then().statusCode(200);
+        jeu.actualite(sourceRangee, "Rangée", "texte", null, JOUR);
+        jeu.actualite(source, "Non rangée", "texte", null, JOUR);
+
+        Api.enTantQue("lina").when().get(THEMES).then().statusCode(200)
+                .body("theme", contains("IA", THEME_CINEMA, THEME_MUSIQUE, "Sans thème")).body("total", contains(1, 0, 0, 1));
+    }
+
     /** ENT-18 : sans entité musicale suivie, le thème « Musique » n'est pas proposé, même avec le profil culture. */
     @Test
     void ent18LeThemeMusiqueNEstPasProposeSansEntiteMusicale() {

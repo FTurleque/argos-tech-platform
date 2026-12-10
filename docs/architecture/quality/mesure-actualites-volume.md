@@ -18,6 +18,8 @@ Un test Quarkus jetable (PostgreSQL 18 en conteneur, base migrée à V47) rempli
 
 La première ligne vient de la campagne HTTP, les suivantes du test jetable (base migrée à V48) ; chaque cellule donne le plus petit et le plus grand de deux appels.
 
+Entrée « Sans thème » (PRF-13-S5), même test jetable sur une base migrée à V50, 50 000 actualités visibles dont 7 500 de trois sources sans thème, trois appels par lecture : page 1 de « Sans thème » 326 à 353 ms, page 1 d'un thème 338 à 369 ms, toutes 181 à 194 ms, totaux par thème avec l'entrée « Sans thème » 140 à 159 ms. Lire « Sans thème » coûte comme lire un thème ; les totaux restent une seule requête.
+
 ## Lecture
 
 - La lecture parcourt toutes les actualités visibles : elle déduplique les empreintes et compte le total exact. Le coût suit le nombre de lignes, à 5 µs par ligne pour toutes les actualités et 7 µs pour un thème (hors RLS, le comptage seul coûte 1,3 µs par ligne). La cible p95 < 500 ms tient jusqu'à 50 000 actualités visibles, la plus grande mesure.
