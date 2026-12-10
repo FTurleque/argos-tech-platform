@@ -49,8 +49,9 @@ Chaque relation doit porter une action et le protocole lorsqu’il est architect
 | D-22 | UML sequenceDiagram | suggestions de l'IA sur le référentiel des standards par la tâche quotidienne du radar | `arc42/06-vue-execution.md` §6.9 |
 | D-23 | UML classDiagram | hiérarchie des erreurs reconnues aux frontières : panne d'accès aux données et erreur imprévue | `arc42/08-concepts-transverses.md` §8.5 |
 | D-24 | UML sequenceDiagram | import quotidien des inventaires depuis les forges et recorrélation | `arc42/06-vue-execution.md` §6.7 |
+| D-25 | UML sequenceDiagram | résumé en français d'un élément de veille : lecture de la page, demande idempotente, production en arrière-plan par la passerelle IA | `arc42/06-vue-execution.md` §6.10 |
 
-Les diagrammes de séquence de `arc42/06-vue-execution.md` (D-06 à D-09, D-16, D-17, D-19, D-21, D-22, D-24) nomment leurs participants comme les composants de la section 5.
+Les diagrammes de séquence de `arc42/06-vue-execution.md` (D-06 à D-09, D-16, D-17, D-19, D-21, D-22, D-24, D-25) nomment leurs participants comme les composants de la section 5.
 
 Le collecteur RSS/Atom et web intégré (ADR-0028) n'ajoute aucun diagramme d'architecture : DF-WEB-1 ([`veille-rss-web`](../../specifications/veille-rss-web.md#df-web-1--acceptation-dune-adresse)) et DC-1 du changement `collecter-veille-rss-web` décrivent l'acceptation d'une adresse et la collecte ; DF-WEB-2 ([`veille-rss-web`](../../specifications/veille-rss-web.md#df-web-2--ordre-dune-collecte-à-la-demande)) décrit l'ordre de la borne du compte, de la place d'analyse et de l'enregistrement.
 
@@ -67,6 +68,8 @@ La navigation regroupée et la page « Actualités » (changement `regrouper-nav
 Les sujets suivables (changement `suivre-des-sujets`, ADR-0044 `Accepté`) n'ajoutent aucun diagramme d'architecture : leurs composants sont décrits par le tableau de `arc42/05-vue-blocs.md` §5.4.4, DF-SUJ-1 et DF-SUJ-2 ([`catalogue-sujets`](../../specifications/catalogue-sujets.md#df-suj-1--état-dun-sujet-pour-lappelant-et-effet-du-bouton)) décrivent l'état d'une vignette et le dépliage du filtre `SUJET`, et DC-1 à DC-3 restent dans la [conception du changement](/openspec/changes/suivre-des-sujets/design.md).
 
 Les entités suivies du cinéma et des séries (changement `suivre-des-entites-cinema`, ADR-0045 `Accepté`) n'ajoutent aucun diagramme d'architecture : leurs composants sont décrits par le tableau de `arc42/05-vue-blocs.md` §5.4.5 et leurs tables par D-13 (migration V43) ; DF-ENT-1, DF-ENT-2 et DF-ENT-3 ([`entites-suivies`](../../specifications/entites-suivies.md#df-ent-1--suivre-une-entité-avec-ses-options)) décrivent le suivi, l'état d'un événement de sortie et le rattachement d'un article, et la frontière B13 vers TMDB figure dans D-12. Les entités de la musique (changement `suivre-des-entites-musique`) ajoutent la frontière B14 vers MusicBrainz à D-12 et la migration V44 à D-13.7 ; leurs diagrammes de conception DC-5 (classes) et DC-6 (activité de la collecte) restent dans le `design.md` du changement tant qu'il n'est pas archivé.
+
+L'enrichissement de « Ma veille » (changement `enrichir-ma-veille`) ajoute D-25 (production du résumé en français, `arc42/06-vue-execution.md` §6.10) ; ses migrations V47 à V50 figurent dans D-13 (D-13.3 pour `ia_resume`), les politiques de lecture des actualités (V48) dans la liste des politiques de D-13 et dans arc42 §8.7, et DF-IAG-2 ([`passerelle-ia`](../../specifications/passerelle-ia.md#df-iag-2--un-résumé-délément-de-veille-paraît-il-sur-la-page-)) décrit ce que l'utilisateur voit selon le contenu choisi.
 
 Les diagrammes métier par capacité (`DF-*`) sont inventoriés dans [`../../specifications/README.md`](../../specifications/README.md#inventaire-des-diagrammes-métier) ; les diagrammes de conception propres à un changement OpenSpec (`DC-*`) restent dans son `design.md`.
 

@@ -437,3 +437,42 @@ sequenceDiagram
 
 La suggestion est enregistrée `EN_ATTENTE` et n'a d'effet qu'acceptée par un administrateur de l'espace, depuis l'API ou la vue radar de l'IHM (RAD-02, RAD-09) ; le référentiel n'est jamais modifié par la tâche. Une erreur d'accès aux données d'un espace est journalisée et n'arrête que cet espace ; une erreur imprévue est retenue dans le bilan de la tâche et relancée en fin de passage (§8.5).
 
+
+## 6.10 Scénario nominal — résumé en français d'un élément de veille
+
+**Type : UML sequence diagram. Portée : lecture d'une page de « Ma veille » ou d'« Actualités » par un utilisateur qui a choisi « faits et résumé », et production du résumé en arrière-plan (IAG-06, changement `enrichir-ma-veille`, D1 de sa conception ; ADR-0029).**
+
+```mermaid
+sequenceDiagram
+    participant Ihm as argos-ui
+    participant Api as api (CompositionVeille, ActualitesResource)
+    participant Web as signal (ResumesVeille)
+    participant AI as ai-gateway (ProductionResumes)
+    participant Pass as ai-gateway (PasserelleIa)
+    participant Base as PostgreSQL (ia_resume)
+
+    Ihm->>Api: GET /api/v1/me/veille ou /me/actualites
+    Api->>Api: lire la préférence de contenu du compte (une fois par requête)
+    alt contenu « faits seuls » (défaut)
+        Api-->>Ihm: page de faits, sans lecture ni demande de résumé
+    else contenu « faits et résumé »
+        Api->>Web: résumés de la page
+        Web->>Base: lire les résumés des éléments de la page (une requête, RLS du compte)
+        loop élément sans résumé et avec texte à résumer
+            Web->>AI: demander(nature, élément, version du prompt)
+            AI-->>Web: demandée, déjà en cours, différée, file pleine ou IA inactive
+        end
+        Web-->>Api: résumés conservés
+        Api-->>Ihm: page de faits avec résumé et mention IA (éléments déjà résumés)
+    end
+    AI-)Pass: demander (tâche resume-actualite ou resume-avis, entrées publiques) en arrière-plan
+    alt sortie validée
+        Pass-->>AI: résumé et modèle
+        AI->>Base: conserver (clé nature, élément, version) sans doublon
+    else refus, quota ou plafond épuisé, panne, sortie refusée
+        Pass-->>AI: issue
+        AI->>AI: mémoriser l'échec jusqu'au délai de reprise, compter l'issue
+    end
+```
+
+La page part toujours avant l'appel au modèle : le résumé produit paraît à la consultation suivante et, à chaque refus, les faits restent affichés. Une demande est idempotente par sa clé (nature, élément, version du prompt) ; l'exécuteur est borné (un fil, 64 demandes en file), une clé en échec n'est redemandée qu'après `argos.ia.resumes.nouvel-essai` (15 minutes), et un refus de quota ou de plafond ne retarde que l'espace imputé. Le modèle ne reçoit que le titre et le texte de la source, entrées publiques ; le résumé est conservé comme texte (365 jours, règle `resumes-ia`, §8.7) et n'écrit aucune donnée d'impact, de droit ni de préférence. Une erreur imprévue de l'exécuteur est retenue par la frontière d'erreur du traitement `resume-ia` (§8.5).
