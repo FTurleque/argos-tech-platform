@@ -77,14 +77,14 @@ class StockMusique {
         jdbc.lister("""
                 SELECT type_evenement, reference, role, pays, type_sortie, id, date_sortie, precision_date
                 FROM entite_evenement WHERE entite = ? AND type_evenement <> 'SORTIE'
-                """, Jdbc.parametres(entite.texte()), ligne -> {
-                    existantes.put(new Cle(ligne.getString(1), ligne.getString(2), ligne.getString(3), ligne.getString(4),
-                            ligne.getString(5)), new Enregistree(ligne.getObject(6, UUID.class),
-                                    ligne.getObject(7, LocalDate.class), ligne.getString(8)));
-                    if (!ElementEntite.Parution.Nature.EDITION.name().equals(ligne.getString(1))) {
-                        groupesConnus.add(ligne.getString(2));
+                """, Jdbc.parametres(entite.texte()), ligne -> Map.entry(new Cle(ligne.getString(1), ligne.getString(2),
+                        ligne.getString(3), ligne.getString(4), ligne.getString(5)), new Enregistree(ligne.getObject(6, UUID.class),
+                        ligne.getObject(7, LocalDate.class), ligne.getString(8))))
+                .forEach(lue -> {
+                    existantes.put(lue.getKey(), lue.getValue());
+                    if (!ElementEntite.Parution.Nature.EDITION.name().equals(lue.getKey().nature())) {
+                        groupesConnus.add(lue.getKey().reference());
                     }
-                    return null;
                 });
         LocalDate aujourdhui = instant.atZone(ZoneOffset.UTC).toLocalDate();
         for (Ligne ligne : lignes) {

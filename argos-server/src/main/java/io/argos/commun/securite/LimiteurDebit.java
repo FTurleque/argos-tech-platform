@@ -12,9 +12,9 @@ import java.util.function.LongSupplier;
 
 /**
  * Limite le nombre de requêtes par compte sur une fenêtre glissante d'une minute. Mécanisme commun
- * au serveur MCP (MCP-06, {@code argos.mcp.debit.requetes-par-minute}) et aux requêtes de la veille
- * web qui déclenchent une récupération externe ({@code argos.veille-web.debit.requetes-par-minute}) ;
- * chaque usage tient sa propre instance, donc ses propres compteurs.
+ * au serveur MCP (MCP-06, {@code argos.mcp.debit.requetes-par-minute}) et aux routes de l'API qui
+ * limitent leur débit ({@code argos.*.debit.requetes-par-minute}) ; chaque usage tient sa propre
+ * instance, donc ses propres compteurs.
  *
  * <p>Le compteur est tenu en mémoire de l'instance : Argos est déployé en une seule instance
  * (ADR-0017, ADR-0026). Aucune donnée n'est conservée au-delà de la fenêtre.
@@ -46,6 +46,16 @@ public final class LimiteurDebit {
         }
         this.requetesParMinute = requetesParMinute;
         this.horloge = horloge;
+    }
+
+    /**
+     * Compte l'appel du compte ; {@link LimiteDebitAtteinte} si la limite est atteinte, que la couche d'exposition
+     * journalise et traduit en 429.
+     */
+    public void exiger(UUID compte) {
+        if (!admettre(compte)) {
+            throw new LimiteDebitAtteinte();
+        }
     }
 
     /** Vrai si l'appel est admis, et il est alors compté ; faux si la limite est atteinte. */

@@ -33,7 +33,6 @@ import org.jboss.resteasy.reactive.RestResponse;
 import io.argos.api.security.Access;
 import io.argos.commun.DonneeInvalide;
 import io.argos.commun.securite.Caller;
-import io.argos.commun.securite.LimiteDebitAtteinte;
 import io.argos.commun.securite.LimiteurDebit;
 import io.argos.impact.RapprochementActualites;
 import io.argos.signal.web.ActualitesWeb;
@@ -249,9 +248,7 @@ public class VeilleWebResource {
     }
 
     private void limiter(Caller caller) {
-        if (!limiteur.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
+        limiteur.exiger(caller.accountId());
     }
 
     private void exigerAdministrateur(Caller caller, UUID espaceId) {

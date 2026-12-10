@@ -3,7 +3,7 @@
 // sa réponse ou son refus.
 import { describe, expect, test } from 'vitest'
 import type { VueWrapper } from '@vue/test-utils'
-import { appelsVers, attendre, erreurApi, monter, simulerApi } from './support'
+import { appelsVers, attendre, erreurApi, monter, simulerApi, type AppelApi, type ReponseSimulee } from './support'
 
 const LISTE = '/api/v1/veille-web/sources'
 
@@ -19,6 +19,11 @@ const SOURCES = [source('a', 'Blog Java', 'Java'), source('b', 'Gazette cloud', 
 
 function ligne(wrapper: VueWrapper, id: string) {
   return wrapper.get(`[data-source="${id}"]`)
+}
+
+/** Réponse du serveur à un rangement accepté : la source rangée sous le thème reçu. */
+function rangementAccepte(rangee: ReturnType<typeof source>): (appel: AppelApi) => ReponseSimulee {
+  return (appel) => ({ corps: { ...rangee, theme: (appel.corps as { theme: string }).theme } })
 }
 
 async function ranger(wrapper: VueWrapper, id: string, theme: string): Promise<void> {
@@ -65,7 +70,7 @@ describe('SourcesWebView : rangement', () => {
   test('WEB-08-S1 : ranger une source envoie son thème, affiche la réponse et l’annonce', async () => {
     const appels = simulerApi({
       [`GET ${LISTE}`]: { corps: SOURCES },
-      [`PATCH ${LISTE}/b`]: (appel) => ({ corps: { ...SOURCES[1], theme: (appel.corps as { theme: string }).theme } }),
+      [`PATCH ${LISTE}/b`]: rangementAccepte(SOURCES[1]),
     })
     const { wrapper } = await monter('/sources')
 

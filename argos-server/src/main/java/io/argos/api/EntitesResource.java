@@ -5,7 +5,6 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
-import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.Consumes;
@@ -32,13 +31,10 @@ import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import org.jboss.resteasy.reactive.ResponseStatus;
 
-import io.argos.api.security.Access;
 import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
-import io.argos.commun.securite.LimiteDebitAtteinte;
-import io.argos.commun.securite.LimiteurDebit;
 import io.argos.entites.IdentifiantEntite;
 import io.argos.entites.RechercheEntites;
 import io.argos.entites.SignalementsEntites;
@@ -55,7 +51,7 @@ import io.argos.entites.TypeEntite;
 @Authenticated
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
-public class EntitesResource {
+public class EntitesResource extends RessourceLimiteeParCompte {
 
     /** Statut HTTP d'un signalement enregistré. */
     private static final int CREE = 201;
@@ -107,9 +103,6 @@ public class EntitesResource {
     }
 
     @Inject
-    Access access;
-
-    @Inject
     SignalementsEntites signalements;
 
     @Inject
@@ -118,20 +111,9 @@ public class EntitesResource {
     @ConfigProperty(name = "argos.entites.debit.requetes-par-minute", defaultValue = "60")
     int requetesParMinute;
 
-    private LimiteurDebit limiteur;
-
-    @PostConstruct
-    void initialiser() {
-        limiteur = new LimiteurDebit(requetesParMinute);
-    }
-
-    /** Appelant connecté ; la limite de débit compte la requête avant la validation de ses paramètres. */
-    private Caller appelant() {
-        Caller caller = access.authenticated();
-        if (!limiteur.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
-        return caller;
+    @Override
+    int debitParMinute() {
+        return requetesParMinute;
     }
 
     @GET

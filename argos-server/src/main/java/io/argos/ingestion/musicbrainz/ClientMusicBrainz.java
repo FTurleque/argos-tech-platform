@@ -29,8 +29,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.http.ClientsHttp;
+import io.argos.commun.http.DelaiReessai;
 import io.argos.commun.http.LectureBornee;
 import io.argos.commun.http.ReponseTropVolumineuse;
+import io.argos.commun.http.StatutsHttp;
 import io.argos.ingestion.RetryPolicy;
 import io.argos.ingestion.Sleeper;
 import io.argos.ingestion.musicbrainz.DonneesMusicBrainz.Credit;
@@ -69,13 +71,6 @@ public class ClientMusicBrainz {
     /** Éléments demandés par page d'un parcours ; le parcours avance de cette taille, quel que soit le nombre d'éléments gardés. */
     public static final int TAILLE_PAGE = LecteurMusicBrainz.ELEMENTS_MAX;
     private static final int RESULTATS_RECHERCHE = 25;
-    private static final int HTTP_OK = 200;
-    private static final int HTTP_NON_AUTORISE = 401;
-    private static final int HTTP_INTERDIT = 403;
-    private static final int HTTP_INTROUVABLE = 404;
-    private static final int HTTP_LIMITE = 429;
-    private static final int HTTP_ERREUR_SERVEUR = 500;
-    private static final int HTTP_INDISPONIBLE = 503;
     private static final List<Integer> REDIRECTIONS = List.of(301, 302, 307, 308);
 
     /** Requête à envoyer : chemin, paramètres, mode de la file et, pour une consultation, l'identifiant demandé. */
@@ -290,7 +285,7 @@ public class ClientMusicBrainz {
         for (int tentative = 1;; tentative++) {
             prendreCreneau(appel.interactif());
             Retour retour = envoyer(appel);
-            if (retour.statut() != HTTP_INDISPONIBLE && retour.statut() != HTTP_LIMITE) {
+            if (retour.statut() != StatutsHttp.INDISPONIBLE && retour.statut() != StatutsHttp.LIMITE) {
                 return retour;
             }
             etat.reponseLimitee();
@@ -364,10 +359,10 @@ public class ClientMusicBrainz {
             HttpResponse<InputStream> reponse = client.send(requete, HttpResponse.BodyHandlers.ofInputStream());
             try (InputStream corps = reponse.body()) {
                 int statut = reponse.statusCode();
-                String texte = statut == HTTP_OK
+                String texte = statut == StatutsHttp.SUCCES
                         ? new String(LectureBornee.octets(corps, parametres.tailleMax()), StandardCharsets.UTF_8) : "";
                 return new Retour(statut, texte, reponse.headers().firstValue("Location").orElse(null),
-                        reponse.headers().firstValue("Retry-After").map(ClientMusicBrainz::secondes).orElse(null));
+                        DelaiReessai.lire(reponse.headers()).orElse(null));
             }
         } catch (ReponseTropVolumineuse depassement) {
             throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REPONSE_TROP_VOLUMINEUSE,
@@ -386,17 +381,17 @@ public class ClientMusicBrainz {
 
     private static String verifier(Retour retour) {
         int statut = retour.statut();
-        if (statut == HTTP_OK) {
+        if (statut == StatutsHttp.SUCCES) {
             return retour.texte();
         }
         String message = "MusicBrainz : HTTP " + statut;
-        if (statut == HTTP_INTROUVABLE) {
+        if (statut == StatutsHttp.INTROUVABLE) {
             throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.INTROUVABLE, message);
         }
-        if (statut == HTTP_NON_AUTORISE || statut == HTTP_INTERDIT || statut == 400) {
+        if (statut == StatutsHttp.NON_AUTORISE || statut == StatutsHttp.INTERDIT || statut == StatutsHttp.REQUETE_INVALIDE) {
             throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REFUSEE, message);
         }
-        throw new ErreurMusicBrainz(statut >= HTTP_ERREUR_SERVEUR ? ErreurMusicBrainz.Motif.ERREUR_SERVEUR
+        throw new ErreurMusicBrainz(statut >= StatutsHttp.ERREUR_SERVEUR ? ErreurMusicBrainz.Motif.ERREUR_SERVEUR
                 : ErreurMusicBrainz.Motif.REPONSE_INVALIDE, message);
     }
 
@@ -406,14 +401,6 @@ public class ClientMusicBrainz {
         } catch (JsonProcessingException illisible) {
             throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REPONSE_INVALIDE, "MusicBrainz : réponse illisible", illisible,
                     null);
-        }
-    }
-
-    private static Duration secondes(String valeur) {
-        try {
-            return Duration.ofSeconds(Math.max(0, Long.parseLong(valeur.strip())));
-        } catch (NumberFormatException illisible) {
-            return null;
         }
     }
 

@@ -1,6 +1,5 @@
 package io.argos.api;
 
-import jakarta.annotation.PostConstruct;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.DELETE;
@@ -21,13 +20,10 @@ import org.eclipse.microprofile.openapi.annotations.parameters.Parameter;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-import io.argos.api.security.Access;
 import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
-import io.argos.commun.securite.LimiteDebitAtteinte;
-import io.argos.commun.securite.LimiteurDebit;
 import io.quarkus.security.Authenticated;
 
 /**
@@ -39,7 +35,7 @@ import io.quarkus.security.Authenticated;
 @Tag(name = "Sujets")
 @Authenticated
 @Produces(MediaType.APPLICATION_JSON)
-public class SujetsResource {
+public class SujetsResource extends RessourceLimiteeParCompte {
 
     /** Longueur maximale du texte cherché. */
     static final int RECHERCHE_MAX = 100;
@@ -80,27 +76,14 @@ public class SujetsResource {
     }
 
     @Inject
-    Access access;
-
-    @Inject
     SuiviDesSujets suivi;
 
     @ConfigProperty(name = "argos.sujets.debit.requetes-par-minute", defaultValue = "60")
     int requetesParMinute;
 
-    private LimiteurDebit limiteur;
-
-    @PostConstruct
-    void initialiser() {
-        limiteur = new LimiteurDebit(requetesParMinute);
-    }
-
-    private Caller appelant() {
-        Caller caller = access.authenticated();
-        if (!limiteur.admettre(caller.accountId())) {
-            throw new LimiteDebitAtteinte();
-        }
-        return caller;
+    @Override
+    int debitParMinute() {
+        return requetesParMinute;
     }
 
     @GET

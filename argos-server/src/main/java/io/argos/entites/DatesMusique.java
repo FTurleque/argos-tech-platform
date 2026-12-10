@@ -2,6 +2,7 @@ package io.argos.entites;
 
 import java.time.DateTimeException;
 import java.time.LocalDate;
+import java.time.temporal.TemporalAdjusters;
 import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -32,9 +33,11 @@ final class DatesMusique {
             return Optional.empty();
         }
         Matcher forme = FORME.matcher(texte.strip());
-        if (!forme.matches()) {
-            return Optional.empty();
-        }
+        return forme.matches() ? completee(forme) : Optional.empty();
+    }
+
+    /** Date d'une forme reconnue, complétée au premier jour de sa période ; vide si elle n'existe pas (2024-02-30). */
+    private static Optional<Date> completee(Matcher forme) {
         try {
             int annee = Integer.parseInt(forme.group(1));
             if (forme.group(2) == null) {
@@ -45,7 +48,7 @@ final class DatesMusique {
                 return Optional.of(new Date(LocalDate.of(annee, mois, 1), MOIS));
             }
             return Optional.of(new Date(LocalDate.of(annee, mois, Integer.parseInt(forme.group(3))), JOUR));
-        } catch (DateTimeException impossible) {
+        } catch (DateTimeException dateInexistante) {
             return Optional.empty();
         }
     }
@@ -66,8 +69,8 @@ final class DatesMusique {
 
     private static LocalDate finDePeriode(Date date) {
         return switch (date.precision()) {
-            case ANNEE -> date.jour().withMonth(12).withDayOfMonth(31);
-            case MOIS -> date.jour().withDayOfMonth(date.jour().lengthOfMonth());
+            case ANNEE -> date.jour().with(TemporalAdjusters.lastDayOfYear());
+            case MOIS -> date.jour().with(TemporalAdjusters.lastDayOfMonth());
             default -> date.jour();
         };
     }

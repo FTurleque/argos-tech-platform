@@ -50,7 +50,7 @@ class BarometresResourceTest {
     void preparer() {
         baseDeTest.reset();
         for (String utilisateur : List.of("ines", "jules")) {
-            baseDeTest.exec("DELETE FROM workspace_preference_utilisateur WHERE compte_id = '" + Api.compte(utilisateur) + "'");
+            baseDeTest.exec("DELETE FROM workspace_preference_utilisateur WHERE compte_id = ?", Api.compte(utilisateur));
         }
         try (InputStream csv = getClass().getClassLoader().getResourceAsStream("fixtures/emploi/rome-test.csv")) {
             metiers.importer(csv, "test-barometres");
@@ -62,9 +62,9 @@ class BarometresResourceTest {
     @AfterEach
     void nettoyer() {
         baseDeTest.exec("DELETE FROM subscription");
-        baseDeTest.exec("DELETE FROM compte WHERE sujet_oidc LIKE '" + PREFIXE_COMPTES + "%'");
+        baseDeTest.exec("DELETE FROM compte WHERE sujet_oidc LIKE ? || '%'", PREFIXE_COMPTES);
         for (String utilisateur : List.of("ines", "jules")) {
-            baseDeTest.exec("DELETE FROM workspace_preference_utilisateur WHERE compte_id = '" + Api.compte(utilisateur) + "'");
+            baseDeTest.exec("DELETE FROM workspace_preference_utilisateur WHERE compte_id = ?", Api.compte(utilisateur));
         }
     }
 
@@ -138,8 +138,8 @@ class BarometresResourceTest {
                 .body("territoireLibelle", org.hamcrest.Matchers.equalTo("Rhône"))
                 .body("$", org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasKey("comptes")));
 
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription WHERE scope = 'PERSONAL' AND owner_user_id = '"
-                + Api.compte("ines") + "' AND filters = '[{\"type\":\"BAROMETRE\",\"value\":\"M1805:DEP-69\"}]'::jsonb"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription WHERE scope = 'PERSONAL' AND owner_user_id = ?"
+                + " AND filters = '[{\"type\":\"BAROMETRE\",\"value\":\"M1805:DEP-69\"}]'::jsonb", Api.compte("ines")));
         assertTrue(preferences.lire(Api.compte("ines")).profilsActifs().contains("emploi"));
         assertEquals(200, suivre("ines", "M1805", "DEP-69"));
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription"));
@@ -179,11 +179,11 @@ class BarometresResourceTest {
         assertEquals(201, suivre("ines", "M1805", "REG-84"));
         assertEquals(201, suivre("ines", "M1805", "DEP-69"));
 
-        JsonPath liste = Api.enTantQue("ines").when().get(BAROMETRES).then().statusCode(200).extract().jsonPath();
+        JsonPath abonnements = Api.enTantQue("ines").when().get(BAROMETRES).then().statusCode(200).extract().jsonPath();
 
-        assertEquals(3, liste.getInt("total"));
-        assertEquals(List.of("FR", "REG-84", "DEP-69"), liste.getList("items.territoire"));
-        assertEquals("France entière", liste.getString("items[0].territoireLibelle"));
+        assertEquals(3, abonnements.getInt("total"));
+        assertEquals(List.of("FR", "REG-84", "DEP-69"), abonnements.getList("items.territoire"));
+        assertEquals("France entière", abonnements.getString("items[0].territoireLibelle"));
         assertEquals(List.of(), Api.enTantQue("jules").when().get(BAROMETRES).then().statusCode(200).extract().jsonPath()
                 .getList("items"));
     }
@@ -235,19 +235,17 @@ class BarometresResourceTest {
 
         Api.enTantQue("ines").when().delete(BAROMETRES + "/M1805:FR").then().statusCode(204);
 
-        assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription WHERE owner_user_id = '" + Api.compte("jules")
-                + "'"));
-        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription WHERE owner_user_id = '" + Api.compte("ines")
-                + "'"));
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription WHERE owner_user_id = ?", Api.compte("jules")));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription WHERE owner_user_id = ?", Api.compte("ines")));
     }
 
     private void autresSuiveurs(int nombre, String barometre) {
-        baseDeTest.exec("INSERT INTO compte(id, sujet_oidc, nom_affiche) SELECT gen_random_uuid(), '" + PREFIXE_COMPTES + "'"
-                + " || n || '-' || '" + barometre + "', 'Suiveur ' || n FROM generate_series(1, " + nombre + ") AS n");
+        baseDeTest.exec("INSERT INTO compte(id, sujet_oidc, nom_affiche) SELECT gen_random_uuid(), ?::text || n || '-' || ?::text,"
+                + " 'Suiveur ' || n FROM generate_series(1, ?) AS n", PREFIXE_COMPTES, barometre, nombre);
         baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state,"
-                + " created_at) SELECT gen_random_uuid(), 'PERSONAL', id, '[{\"type\":\"BAROMETRE\",\"value\":\"" + barometre
-                + "\"}]'::jsonb, 'IN_APP', 'DAILY', false, 'ACTIVE', now() FROM compte WHERE sujet_oidc LIKE '"
-                + PREFIXE_COMPTES + "%-" + barometre + "'");
+                + " created_at) SELECT gen_random_uuid(), 'PERSONAL', id, jsonb_build_array(jsonb_build_object('type', 'BAROMETRE',"
+                + " 'value', ?::text)), 'IN_APP', 'DAILY', false, 'ACTIVE', now() FROM compte WHERE sujet_oidc LIKE ?::text || '%-'"
+                + " || ?::text", barometre, PREFIXE_COMPTES, barometre);
     }
 
     /** EMP-07-S1 : sous 5 comptes la vignette n'a pas de nombre ; à 5, elle le porte, sans nommer aucun compte. */
@@ -265,9 +263,9 @@ class BarometresResourceTest {
 
         assertFalse(JsonPath.from(sousLeSeuil).getMap("$").containsKey("comptes"), sousLeSeuil);
         assertEquals(5, JsonPath.from(auSeuil).getInt("comptes"));
-        JsonPath liste = Api.enTantQue("ines").when().get(BAROMETRES).then().statusCode(200).extract().jsonPath();
-        assertEquals(5, liste.getInt("items.find { it.territoire == 'FR' }.comptes"));
-        assertFalse(((Map<?, ?>) liste.getMap("items.find { it.territoire == 'DEP-69' }")).containsKey("comptes"));
+        JsonPath abonnements = Api.enTantQue("ines").when().get(BAROMETRES).then().statusCode(200).extract().jsonPath();
+        assertEquals(5, abonnements.getInt("items.find { it.territoire == 'FR' }.comptes"));
+        assertFalse(((Map<?, ?>) abonnements.getMap("items.find { it.territoire == 'DEP-69' }")).containsKey("comptes"));
         assertFalse(auSeuil.contains(PREFIXE_COMPTES), "aucun compte n'est nommé : " + auSeuil);
     }
 }

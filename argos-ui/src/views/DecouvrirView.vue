@@ -26,6 +26,7 @@ import PaginationListe from '../contenu/PaginationListe.vue'
 import RechercheEntites from './RechercheEntites.vue'
 import SuiviMarche from './SuiviMarche.vue'
 import { resoudreMiseEnPage, MISE_EN_PAGE_PAR_DEFAUT } from '../contenu/resolution'
+import { syntheseListe } from '../contenu/synthese-liste'
 import { CATEGORIE_PAR_DEFAUT, echecDeCatalogue, messageEchecSuivi, ONGLETS_SUJETS, vignetteSujet } from '../contenu/sujets'
 import type { VignetteSujet } from '../mises-en-page/modele'
 import ListeSujets from '../mises-en-page/ListeSujets.vue'
@@ -64,11 +65,7 @@ let preferenceLue = false
 const vignettes = computed(() => (lue.value?.items ?? []).map(vignetteSujet))
 const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size ?? TAILLE_PAGE_SUJETS))
 const filtresActifs = computed(() => texteApplique.value !== '' || suivis.value)
-const synthese = computed(() => {
-  const total = lue.value?.total ?? 0
-  const nom = total > 1 ? 'sujets' : 'sujet'
-  return total === 0 ? '' : `${total.toLocaleString('fr-FR')} ${nom}`
-})
+const synthese = computed(() => syntheseListe(lue.value?.total ?? 0, 'sujet', 'sujets'))
 const aucunResultat = computed(() => lue.value !== null && !chargement.value && lue.value.total === 0)
 
 function message(echec: unknown): string {
@@ -274,7 +271,8 @@ onUnmounted(() => lectureCourante?.abort())
       Suivez un métier sur un territoire de France pour lire dans « Actualités », thème « Emploi », les indicateurs du
       marché du travail publiés par France Travail.
     </p>
-    <div class="familles" role="group" aria-label="Famille du catalogue">
+    <fieldset class="familles">
+      <legend class="sr-only">Famille du catalogue</legend>
       <button
         type="button"
         data-famille="sujets"
@@ -302,7 +300,7 @@ onUnmounted(() => lectureCourante?.abort())
       >
         Suivre le marché
       </button>
-    </div>
+    </fieldset>
     <div v-if="famille === 'sujets'" class="onglets" role="tablist" aria-label="Catégories de sujets">
       <button
         v-for="(onglet, rang) in ONGLETS_SUJETS"
@@ -375,11 +373,15 @@ onUnmounted(() => lectureCourante?.abort())
 </template>
 
 <style scoped>
+/* Groupe de boutons sans cadre : le fieldset perd la bordure, la marge et le retrait par défaut du navigateur. */
 .familles {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
   margin: 0.75rem 0;
+  border: 0;
+  padding: 0;
+  min-inline-size: 0;
 }
 .onglets {
   display: flex;

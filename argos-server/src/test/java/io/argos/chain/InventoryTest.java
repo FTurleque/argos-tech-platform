@@ -121,7 +121,8 @@ class InventoryTest {
             comps.append(",{\"type\":\"library\",\"name\":\"interne-").append(rang).append("\"}");
         }
         String sbom = "{\"bomFormat\":\"CycloneDX\",\"specVersion\":\"1.6\",\"version\":1,"
-                + "\"metadata\":{\"timestamp\":\"2026-11-16T00:00:00Z\",\"component\":{\"type\":\"application\",\"bom-ref\":\"root\",\"name\":\"outil\"}},"
+                + "\"metadata\":{\"timestamp\":\"2026-11-16T00:00:00Z\","
+                + "\"component\":{\"type\":\"application\",\"bom-ref\":\"root\",\"name\":\"outil\"}},"
                 + "\"components\":[" + comps + "],\"dependencies\":[{\"ref\":\"root\",\"dependsOn\":[\"log4j\",\"a\"]}]}";
 
         InventoryService.ImportResult result = inventories.importSbom(project, bytes(sbom), "ci#1");
