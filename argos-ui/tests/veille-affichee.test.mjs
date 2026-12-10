@@ -109,7 +109,7 @@ test('mention IA : seulement si le serveur la donne et qu’un résumé est affi
 })
 
 test('IAG-06 : « faits et résumé » annonce le résumé attendu d’un avis sans résumé, jamais avec les faits seuls', () => {
-  const sansResume = avis('sans-resume')
+  const sansResume = avis('sans-resume', { faits: { extrait: 'Une faille de lecture.', paquets: [], autresPaquets: 0, action: null } })
   assert.equal(elementAffiche(sansResume, CATALOGUE, ABONNEMENTS, 'FAITS_ET_RESUME').resumeAttendu, true)
   assert.equal('resumeAttendu' in elementAffiche(sansResume, CATALOGUE, ABONNEMENTS, 'FAITS'), false)
   assert.equal('resumeAttendu' in elementAffiche(sansResume), false)
@@ -118,6 +118,10 @@ test('IAG-06 : « faits et résumé » annonce le résumé attendu d’un avis s
   assert.equal('resumeAttendu' in affiche, false)
   assert.equal(affiche.resume, 'Une faille de lecture.')
   assert.equal(affiche.mentions.resumeProduitParIA, true)
+  // Un avis sans extrait n'est jamais résumé par le serveur : la page ne l'annonce pas.
+  const sansExtrait = avis('sans-extrait', { faits: { extrait: '  ', paquets: [], autresPaquets: 0, action: null } })
+  assert.equal('resumeAttendu' in elementAffiche(sansExtrait, CATALOGUE, ABONNEMENTS, 'FAITS_ET_RESUME'), false)
+  assert.equal('resumeAttendu' in elementAffiche(avis('sans-faits'), CATALOGUE, ABONNEMENTS, 'FAITS_ET_RESUME'), false)
   // Une fiche réglementaire garde son résumé d'expert ou son absence : le serveur ne produit pas de résumé pour elle.
   assert.equal('resumeAttendu' in elementAffiche({ ...FICHE, resume: null }, CATALOGUE, ABONNEMENTS, 'FAITS_ET_RESUME'), false)
   const recue = { profilsActifs: ['securite'], items: [sansResume], page: 0, size: 50, total: 1 }
