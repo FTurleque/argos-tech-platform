@@ -54,8 +54,8 @@
 
 ## 9. Vérifications d'intégration
 
-- [ ] 9.1 Valider le changement — vérification : `openspec validate suivre-des-sujets --strict` réussit
-- [ ] 9.2 Aucune arête de module nouvelle (`releaseradar → catalog` déjà autorisée) — vérification : `ModuleBoundariesTest` passe
+- [x] 9.1 Valider le changement — vérification : `openspec validate suivre-des-sujets --strict` réussit — preuve : « Change 'suivre-des-sujets' is valid » le 2026-12-10 (OpenSpec 2.2.0, `main` à `16bce5e4`)
+- [x] 9.2 Aucune arête de module nouvelle (`releaseradar → catalog` déjà autorisée) — vérification : `ModuleBoundariesTest` passe — preuve : `mvn -B -f argos-server/pom.xml clean test -Dtest=ActualitesEmploiTest,ModuleBoundariesTest` du 2026-12-10 sur `main` à `16bce5e4` : `ModuleBoundariesTest` 55 tests, aucun échec, BUILD SUCCESS
 - [ ] 9.3 Suite complète — vérification : `mvn -B verify`, `npm --prefix argos-ui test`, `npm --prefix e2e test` passent
 
 ## Matrice de traçabilité
