@@ -70,6 +70,8 @@ test('SUJ-02-S5, SUJ-05 : « Suivre », « Suivi » (« Ne plus suivre » au sur
   assert.equal(libelleBouton('SUIVI', true), 'Ne plus suivre')
   assert.equal(libelleBouton('INCLUS', false), null)
   assert.equal(libelleBouton('INCLUS', true), null)
+  assert.equal(libelleBouton('SUSPENDU', false), 'Reprendre le suivi')
+  assert.equal(libelleBouton('SUSPENDU', true), 'Reprendre le suivi')
 })
 
 test('seule la catégorie Développement a des fiches : un onglet, ouvert par défaut', () => {

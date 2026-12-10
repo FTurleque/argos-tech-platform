@@ -2,6 +2,7 @@ package io.argos.catalog.univers;
 
 import java.util.List;
 
+import io.argos.catalog.ErreursFiches;
 import io.argos.catalog.LectureCatalogue;
 
 /**
@@ -23,7 +24,7 @@ public record FicheUnivers(
         String identifiant,
         String libelle,
         List<String> alias,
-        List<Membre> membres) {
+        List<Membre> membres) implements ErreursFiches.FicheDeclaree {
 
     /** Seule version de format acceptée. */
     public static final int FORMAT_COURANT = 1;

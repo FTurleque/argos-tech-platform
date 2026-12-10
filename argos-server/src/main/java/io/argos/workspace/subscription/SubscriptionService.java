@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 import javax.sql.DataSource;
 
@@ -45,19 +46,6 @@ import io.argos.commun.Jdbc;
 @ApplicationScoped
 public class SubscriptionService {
 
-    /**
-     * Types de critères acceptés. {@code SEVERITY} porte la gravité minimale d'une règle d'alerte
-     * immédiate (ALR-01, changement {@code diffuser-alertes-et-digests}) ; {@code SUJET} désigne un sujet du catalogue
-     * des sujets (ABO-10, changement {@code suivre-des-sujets}), vérifié par {@link SujetsConnus} ; {@code ENTITE}
-     * désigne une entité par {@code <source>:<identifiant>}, avec des options, dans un abonnement personnel seulement
-     * (ABO-11, changement {@code suivre-des-entites-cinema}), vérifié par {@link ControleEntites} ; {@code BAROMETRE}
-     * désigne un métier et un territoire de France par {@code <code ROME>:<territoire>}, seul filtre d'un abonnement
-     * personnel (ABO-12, changement {@code barometres-emploi}), vérifié par {@link ControleBarometres}.
-     */
-    public static final Set<String> FILTER_TYPES = Set.of("TECHNOLOGY", "PACKAGE", "VENDOR", "THEME", "DOMAIN",
-            "SOURCE", "PROJECT", "SEVERITY", SubscriptionRequest.Filter.SUJET, SubscriptionRequest.Filter.ENTITE,
-            SubscriptionRequest.Filter.BAROMETRE);
-
     /** Nombre maximal de baromètres suivis par un compte (EMP-03-S5, décision du porteur du projet, 2026-12-09). */
     public static final int BAROMETRES_PAR_COMPTE = 50;
 
@@ -76,6 +64,11 @@ public class SubscriptionService {
             UUID ownerUserId,
             List<SubscriptionRequest.Filter> filters, String channel, String frequency, boolean mandatory, String state,
             Instant createdAt, List<String> sujetsRetires) {
+
+        /** Vrai si l'abonnement est actif ; faux s'il est suspendu ({@code SUSPENDED}). */
+        public boolean actif() {
+            return ETAT_ACTIF.equals(state);
+        }
     }
 
     /**
@@ -140,15 +133,8 @@ public class SubscriptionService {
      */
     @Transactional
     public Suivi suivreSujet(SubscriptionRequest request, UUID accountId) {
-        Validated validated = validate(request);
-        verifierSujets(validated.filters(), sujetsConnus);
-        String sujet = sujetSeul(validated).orElseThrow(() -> new SubscriptionRejectedException("filters",
-                "le suivi d'un sujet est un abonnement PERSONAL dont l'unique filtre est SUJET"));
-        Optional<Subscription> existant = abonnementAuSujetSousVerrou(request.ownerUserId(), sujet, accountId);
-        if (existant.isPresent()) {
-            return new Suivi(existant.get(), false);
-        }
-        return new Suivi(enregistrer(request, validated, accountId), true);
+        return suivreSeul(request, accountId, SuiviUnique.SUJET,
+                validated -> verifierSujets(validated.filters(), sujetsConnus), SANS_CONTROLE_AVANT_CREATION);
     }
 
     /**
@@ -159,15 +145,8 @@ public class SubscriptionService {
      */
     @Transactional
     public Suivi suivreEntite(SubscriptionRequest request, UUID accountId) {
-        Validated validated = validate(request);
-        verifierEntites(validated.scope(), validated.filters(), controleEntites);
-        String entite = filtreSeul(validated, FILTRE_ENTITE).orElseThrow(() -> new SubscriptionRejectedException("filters",
-                "le suivi d'une entité est un abonnement PERSONAL dont l'unique filtre est ENTITE"));
-        Optional<Subscription> existant = abonnementUniqueSousVerrou(FILTRE_ENTITE, request.ownerUserId(), entite, accountId);
-        if (existant.isPresent()) {
-            return new Suivi(existant.get(), false);
-        }
-        return new Suivi(enregistrer(request, validated, accountId), true);
+        return suivreSeul(request, accountId, SuiviUnique.ENTITE,
+                validated -> verifierEntites(validated.scope(), validated.filters(), controleEntites), SANS_CONTROLE_AVANT_CREATION);
     }
 
     /**
@@ -179,18 +158,46 @@ public class SubscriptionService {
      */
     @Transactional
     public Suivi suivreBarometre(SubscriptionRequest request, UUID accountId) {
+        return suivreSeul(request, accountId, SuiviUnique.BAROMETRE,
+                validated -> verifierBarometres(validated.scope(), validated.filters(), controleBarometres), () -> {
+                    if (barometresSuivisSousVerrou(request.ownerUserId(), accountId) >= BAROMETRES_PAR_COMPTE) {
+                        throw new SubscriptionRejectedException("filters", "un compte suit au plus " + BAROMETRES_PAR_COMPTE
+                                + " baromètres : ne plus en suivre un avant d'en ajouter");
+                    }
+                });
+    }
+
+    /** Suivi d'une seule valeur par un abonnement personnel dont c'est l'unique filtre : type et nom du suivi. */
+    private enum SuiviUnique {
+        SUJET(TypeCritere.SUJET, "le suivi d'un sujet"),
+        ENTITE(TypeCritere.ENTITE, "le suivi d'une entité"),
+        BAROMETRE(TypeCritere.BAROMETRE, "le suivi d'un baromètre");
+
+        private final String type;
+        private final String nom;
+
+        SuiviUnique(TypeCritere type, String nom) {
+            this.type = type.name();
+            this.nom = nom;
+        }
+    }
+
+    /**
+     * Valide la demande, la contrôle par {@code verification}, puis renvoie l'abonnement personnel existant dont l'unique
+     * filtre est cette valeur, ou crée l'abonnement après {@code avantCreation}, qui peut le refuser. L'existant est lu
+     * sous le verrou consultatif du triplet propriétaire, type et valeur.
+     */
+    private Suivi suivreSeul(SubscriptionRequest request, UUID accountId, SuiviUnique suivi, Consumer<Validated> verification,
+            Runnable avantCreation) {
         Validated validated = validate(request);
-        verifierBarometres(validated.scope(), validated.filters(), controleBarometres);
-        String barometre = filtreSeul(validated, FILTRE_BAROMETRE).orElseThrow(() -> new SubscriptionRejectedException("filters",
-                "le suivi d'un baromètre est un abonnement PERSONAL dont l'unique filtre est BAROMETRE"));
-        Optional<Subscription> existant = abonnementUniqueSousVerrou(FILTRE_BAROMETRE, request.ownerUserId(), barometre, accountId);
+        verification.accept(validated);
+        String valeur = filtreSeul(validated, suivi.type).orElseThrow(() -> new SubscriptionRejectedException("filters",
+                suivi.nom + " est un abonnement PERSONAL dont l'unique filtre est " + suivi.type));
+        Optional<Subscription> existant = abonnementUniqueSousVerrou(suivi.type, request.ownerUserId(), valeur, accountId);
         if (existant.isPresent()) {
             return new Suivi(existant.get(), false);
         }
-        if (barometresSuivisSousVerrou(request.ownerUserId(), accountId) >= BAROMETRES_PAR_COMPTE) {
-            throw new SubscriptionRejectedException("filters",
-                    "un compte suit au plus " + BAROMETRES_PAR_COMPTE + " baromètres : ne plus en suivre un avant d'en ajouter");
-        }
+        avantCreation.run();
         return new Suivi(enregistrer(request, validated, accountId), true);
     }
 
@@ -221,14 +228,6 @@ public class SubscriptionService {
             return Optional.empty();
         }
         return Optional.of(validated.filters().get(0).value());
-    }
-
-    /**
-     * Abonnement personnel existant du propriétaire à ce sujet, lu après avoir pris le verrou consultatif du couple
-     * propriétaire et sujet, tenu jusqu'à la fin de la transaction.
-     */
-    private Optional<Subscription> abonnementAuSujetSousVerrou(UUID proprietaire, String sujet, UUID accountId) {
-        return abonnementUniqueSousVerrou(FILTRE_SUJET, proprietaire, sujet, accountId);
     }
 
     /**
@@ -272,13 +271,7 @@ public class SubscriptionService {
      * contrôle des entités juge mal formé ou aux options inacceptables (ABO-11-S3).
      */
     static void verifierEntites(String scope, List<SubscriptionRequest.Filter> filtres, ControleEntites controle) {
-        for (SubscriptionRequest.Filter filtre : filtres) {
-            if (!FILTRE_ENTITE.equals(filtre.type())) {
-                continue;
-            }
-            if (PORTEE_EQUIPE.equals(scope)) {
-                throw new SubscriptionRejectedException("filters", "le filtre ENTITE est réservé aux abonnements personnels");
-            }
+        for (SubscriptionRequest.Filter filtre : filtresPersonnels(scope, filtres, FILTRE_ENTITE)) {
             controle.refus(filtre).ifPresent(refus -> {
                 throw new SubscriptionRejectedException("filters", "filtre ENTITE : " + refus);
             });
@@ -290,13 +283,7 @@ public class SubscriptionService {
      * filtre que le contrôle des baromètres juge mal formé, de métier ou de territoire inconnu (ABO-12-S1, S4, EMP-03-S2).
      */
     static void verifierBarometres(String scope, List<SubscriptionRequest.Filter> filtres, ControleBarometres controle) {
-        for (SubscriptionRequest.Filter filtre : filtres) {
-            if (!FILTRE_BAROMETRE.equals(filtre.type())) {
-                continue;
-            }
-            if (PORTEE_EQUIPE.equals(scope)) {
-                throw new SubscriptionRejectedException("filters", "le filtre BAROMETRE est réservé aux abonnements personnels");
-            }
+        for (SubscriptionRequest.Filter filtre : filtresPersonnels(scope, filtres, FILTRE_BAROMETRE)) {
             if (filtres.size() != 1) {
                 throw new SubscriptionRejectedException("filters", "le filtre BAROMETRE est l'unique filtre de l'abonnement");
             }
@@ -304,6 +291,16 @@ public class SubscriptionService {
                 throw new SubscriptionRejectedException("filters", "filtre BAROMETRE : " + refus);
             });
         }
+    }
+
+    /** Filtres du type donné ; refusés dans un abonnement d'équipe, ce type étant réservé aux abonnements personnels. */
+    private static List<SubscriptionRequest.Filter> filtresPersonnels(String scope, List<SubscriptionRequest.Filter> filtres,
+            String type) {
+        List<SubscriptionRequest.Filter> retenus = filtres.stream().filter(filtre -> type.equals(filtre.type())).toList();
+        if (!retenus.isEmpty() && PORTEE_EQUIPE.equals(scope)) {
+            throw new SubscriptionRejectedException("filters", "le filtre " + type + " est réservé aux abonnements personnels");
+        }
+        return retenus;
     }
 
     private Subscription enregistrer(SubscriptionRequest request, Validated validated, UUID accountId) {
@@ -436,13 +433,13 @@ public class SubscriptionService {
      */
     @Transactional
     public Optional<Subscription> suspend(UUID subscriptionId, UUID accountId) {
-        return changeState(subscriptionId, accountId, "SUSPENDED");
+        return changeState(subscriptionId, accountId, ETAT_SUSPENDU);
     }
 
     /** Réactive un abonnement suspendu, sans rejouer la période de suspension (ABO-07-S2, P-4). Idempotent. */
     @Transactional
     public Optional<Subscription> reactivate(UUID subscriptionId, UUID accountId) {
-        return changeState(subscriptionId, accountId, "ACTIVE");
+        return changeState(subscriptionId, accountId, ETAT_ACTIF);
     }
 
     /**
@@ -470,7 +467,7 @@ public class SubscriptionService {
     @Transactional
     public LeaveOutcome leave(UUID subscriptionId, UUID userId, Set<UUID> espacesMembre) {
         Optional<Subscription> found = find(subscriptionId, userId)
-                .filter(candidate -> PORTEE_PERSONNELLE.equals(candidate.scope()) || "ACTIVE".equals(candidate.state()));
+                .filter(candidate -> PORTEE_PERSONNELLE.equals(candidate.scope()) || candidate.actif());
         if (found.isEmpty()) {
             return LeaveOutcome.NOT_FOUND;
         }
@@ -496,12 +493,19 @@ public class SubscriptionService {
         });
     }
 
+    /** Suivi d'un sujet ou d'une entité : aucun plafond, la création suit la lecture de l'existant. */
+    private static final Runnable SANS_CONTROLE_AVANT_CREATION = () -> {
+        // Aucun contrôle : seul le suivi d'un baromètre a un plafond (EMP-03-S5).
+    };
+
+    private static final String ETAT_ACTIF = "ACTIVE";
+    private static final String ETAT_SUSPENDU = "SUSPENDED";
     private static final String PORTEE_EQUIPE = "TEAM";
     private static final String PORTEE_PERSONNELLE = "PERSONAL";
-    private static final String FILTRE_GRAVITE = "SEVERITY";
-    private static final String FILTRE_SUJET = SubscriptionRequest.Filter.SUJET;
-    private static final String FILTRE_ENTITE = SubscriptionRequest.Filter.ENTITE;
-    private static final String FILTRE_BAROMETRE = SubscriptionRequest.Filter.BAROMETRE;
+    private static final String FILTRE_GRAVITE = TypeCritere.SEVERITY.name();
+    private static final String FILTRE_SUJET = TypeCritere.SUJET.name();
+    private static final String FILTRE_ENTITE = TypeCritere.ENTITE.name();
+    private static final String FILTRE_BAROMETRE = TypeCritere.BAROMETRE.name();
     private static final String TYPE_UUID = "uuid";
 
     record Validated(String scope, List<SubscriptionRequest.Filter> filters, String channel, String frequency) {
@@ -571,7 +575,7 @@ public class SubscriptionService {
             throw new SubscriptionRejectedException("filters", "filtre incomplet : type et valeur attendus");
         }
         String type = filter.type().strip().toUpperCase(Locale.ROOT);
-        if (!FILTER_TYPES.contains(type)) {
+        if (TypeCritere.lire(type).isEmpty()) {
             throw new SubscriptionRejectedException("filters", "type de filtre inconnu : " + filter.type());
         }
         String value = filter.value().strip();

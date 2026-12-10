@@ -13,7 +13,7 @@ public record SubscriptionRequest(String scope, UUID espaceProprietaireId, UUID 
         String channel, String frequency, Boolean mandatory) {
 
     /**
-     * Critère de veille. Types : TECHNOLOGY, PACKAGE, VENDOR, THEME, DOMAIN, SOURCE, PROJECT, SEVERITY, SUJET, ENTITE, BAROMETRE.
+     * Critère de veille ; {@code type} est le nom d'un {@link TypeCritere}.
      * Un critère désigne ce qui intéresse l'utilisateur, jamais ce qu'il a le droit de voir (ABO-05).
      *
      * @param options choix de suivi d'un filtre {@code ENTITE} (ABO-11) ; absent pour tout autre type
@@ -22,13 +22,13 @@ public record SubscriptionRequest(String scope, UUID espaceProprietaireId, UUID 
     public record Filter(String type, String value, Options options) {
 
         /** Type du critère d'un sujet suivi. */
-        public static final String SUJET = "SUJET";
+        public static final String SUJET = TypeCritere.SUJET.name();
 
         /** Type du critère d'une entité suivie. */
-        public static final String ENTITE = "ENTITE";
+        public static final String ENTITE = TypeCritere.ENTITE.name();
 
         /** Type du critère d'un baromètre suivi. */
-        public static final String BAROMETRE = "BAROMETRE";
+        public static final String BAROMETRE = TypeCritere.BAROMETRE.name();
 
         /** Critère sans option. */
         public Filter(String type, String value) {

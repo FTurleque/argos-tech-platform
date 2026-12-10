@@ -4,7 +4,7 @@
 // sans dépendance au framework (seul import exécuté : `statuts-http.ts`) : testé par `node --test`.
 import type { BarometreVue, MetierVue, TerritoireVue } from '../api/marche.ts'
 import { STATUT_TROP_DE_DEMANDES } from '../api/statuts-http.ts'
-import type { VignetteBarometre } from '../mises-en-page/modele.ts'
+import type { CodeEtatBarometre, Libelle, VignetteBarometre } from '../mises-en-page/modele.ts'
 
 /** Mention de source des baromètres, en texte et sans logo : chiffres de France Travail, sans calcul d'ARGOS (EMP-05, EMP-06). */
 export const MENTION_SOURCE_EMPLOI = 'Source : France Travail. Les chiffres des baromètres sont ceux publiés par France Travail.'
@@ -40,6 +40,17 @@ function phraseSuiveurs(comptes: number | undefined): string | null {
   return comptes === undefined ? null : `${comptes.toLocaleString('fr-FR')} personnes suivent`
 }
 
+/** Phrase d'un suivi suspendu : il compte dans le plafond de 50 baromètres sans donner d'élément (EMP-03-S6). */
+export const PRECISION_SUIVI_SUSPENDU =
+  'Suivi suspendu : ce baromètre ne donne aucun élément dans « Actualités » tant que vous ne reprenez pas son suivi.'
+
+/** État de la vignette : non suivi, suivi, ou suivi suspendu ; un suivi sans état est actif. */
+function etatSuivi(suivi: BarometreVue | undefined): Libelle<CodeEtatBarometre> {
+  if (suivi === undefined) return { code: 'NON_SUIVI', libelle: 'Non suivi' }
+  if (suivi.etat === 'SUSPENDU') return { code: 'SUSPENDU', libelle: 'Suivi suspendu' }
+  return { code: 'SUIVI', libelle: 'Suivi' }
+}
+
 interface ElementsVignette {
   readonly codeRome: string
   readonly intitule: string
@@ -50,7 +61,7 @@ interface ElementsVignette {
 
 function vignette(elements: ElementsVignette): VignetteBarometre {
   const { codeRome, intitule, territoire, appellation, suivi } = elements
-  const suivie = suivi !== undefined
+  const etat = etatSuivi(suivi)
   return {
     identifiant: identifiantBarometre(codeRome, territoire.code),
     codeRome,
@@ -60,8 +71,9 @@ function vignette(elements: ElementsVignette): VignetteBarometre {
     territoire: `Territoire : ${territoire.libelle}`,
     appellation: appellation === null ? null : `Appellation : ${appellation}`,
     icone: ICONE_BAROMETRE,
-    etat: { code: suivie ? 'SUIVI' : 'NON_SUIVI', libelle: suivie ? 'Suivi' : 'Non suivi' },
+    etat,
     suiveurs: phraseSuiveurs(suivi?.comptes),
+    precision: etat.code === 'SUSPENDU' ? PRECISION_SUIVI_SUSPENDU : null,
   }
 }
 

@@ -15,7 +15,7 @@ import java.util.Set;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
 
-import io.argos.catalog.sujet.FicheInvalideException;
+import io.argos.catalog.FicheInvalideException;
 
 /**
  * Chargement des fiches d'univers (ENT-04) : les sept univers livrés se chargent, une liste sans œuvre empêche le démarrage

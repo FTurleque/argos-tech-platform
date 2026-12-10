@@ -14,6 +14,7 @@ import {
 } from '../src/api/marche-criteres.ts'
 import {
   MENTION_SOURCE_EMPLOI,
+  PRECISION_SUIVI_SUSPENDU,
   groupesTerritoires,
   identifiantBarometre,
   messageEchecMarche,
@@ -75,7 +76,20 @@ test('EMP-03 : la vignette d’un baromètre suivi porte le métier, le territoi
     icone: 'base-de-donnees',
     etat: { code: 'SUIVI', libelle: 'Suivi' },
     suiveurs: null,
+    precision: null,
   })
+  assert.equal(vignetteBarometre({ ...BAROMETRE, etat: 'ACTIF' }).etat.code, 'SUIVI')
+})
+
+test('EMP-03-S6 : un suivi suspendu le dit, avec sa phrase, sur la vignette suivie et sur celle du métier trouvé', () => {
+  const suspendu = { ...BAROMETRE, etat: 'SUSPENDU' }
+  assert.deepEqual(vignetteBarometre(suspendu).etat, { code: 'SUSPENDU', libelle: 'Suivi suspendu' })
+  assert.equal(vignetteBarometre(suspendu).precision, PRECISION_SUIVI_SUSPENDU)
+  assert.match(PRECISION_SUIVI_SUSPENDU, /^Suivi suspendu : .*« Actualités »/)
+  const trouve = vignetteMetier(METIER, RHONE, new Map([['M1805:DEP-69', suspendu]]))
+  assert.equal(trouve.etat.code, 'SUSPENDU')
+  assert.equal(trouve.precision, PRECISION_SUIVI_SUSPENDU)
+  assert.equal(vignetteMetier(METIER, FRANCE, new Map([['M1805:DEP-69', suspendu]])).precision, null)
 })
 
 test('EMP-07-S1 : le nombre de personnes n’est écrit que si le serveur le restitue, jamais 0 ni « moins de 5 »', () => {
@@ -98,6 +112,7 @@ test('EMP-03 : un métier trouvé devient la vignette du baromètre du territoir
     icone: 'base-de-donnees',
     etat: { code: 'NON_SUIVI', libelle: 'Non suivi' },
     suiveurs: null,
+    precision: null,
   })
 })
 

@@ -13,12 +13,18 @@ const BAROMETRES = [
     identifiant: 'M1805:DEP-69', codeRome: 'M1805', codeTerritoire: 'DEP-69', libelle: 'Études et développement informatique',
     nom: 'Études et développement informatique, Rhône', territoire: 'Territoire : Rhône',
     appellation: 'Appellation : Développeur Java', icone: 'base-de-donnees',
-    etat: { code: 'NON_SUIVI', libelle: 'Non suivi' }, suiveurs: null,
+    etat: { code: 'NON_SUIVI', libelle: 'Non suivi' }, suiveurs: null, precision: null,
   },
   {
     identifiant: 'M1805:FR', codeRome: 'M1805', codeTerritoire: 'FR', libelle: 'Études et développement informatique',
     nom: 'Études et développement informatique, France', territoire: 'Territoire : France', appellation: null,
-    icone: 'base-de-donnees', etat: { code: 'SUIVI', libelle: 'Suivi' }, suiveurs: '12 personnes suivent',
+    icone: 'base-de-donnees', etat: { code: 'SUIVI', libelle: 'Suivi' }, suiveurs: '12 personnes suivent', precision: null,
+  },
+  {
+    identifiant: 'M1805:REG-84', codeRome: 'M1805', codeTerritoire: 'REG-84', libelle: 'Études et développement informatique',
+    nom: 'Études et développement informatique, Auvergne-Rhône-Alpes', territoire: 'Territoire : Auvergne-Rhône-Alpes',
+    appellation: null, icone: 'base-de-donnees', etat: { code: 'SUSPENDU', libelle: 'Suivi suspendu' }, suiveurs: null,
+    precision: 'Suivi suspendu : ce baromètre ne donne aucun élément dans « Actualités » tant que vous ne reprenez pas son suivi.',
   },
 ]
 
@@ -67,11 +73,11 @@ function faits(article) {
 test('EMP-03 : chaque mise en page restitue tous les baromètres, une fois chacun, dans l’ordre reçu', () => {
   for (const id of IDENTIFIANTS) {
     const identifiants = articles(html[id]).map((article) => /data-barometre="([^"]*)"/.exec(article)[1])
-    assert.deepEqual(identifiants, ['M1805:DEP-69', 'M1805:FR'], id)
+    assert.deepEqual(identifiants, ['M1805:DEP-69', 'M1805:FR', 'M1805:REG-84'], id)
   }
 })
 
-test('EMP-03 : mêmes faits dans les quatre mises en page, avec le métier, le territoire et l’appellation trouvée', () => {
+test('EMP-03 : mêmes faits dans les quatre mises en page (métier, territoire, appellation, phrase d’un suivi suspendu)', () => {
   const reference = articles(html.classique).map(faits)
   assert.deepEqual(reference[0], [
     'M1805:DEP-69', 'icone=base-de-donnees', 'libelle=Études et développement informatique', 'territoire=Territoire : Rhône',
@@ -80,6 +86,12 @@ test('EMP-03 : mêmes faits dans les quatre mises en page, avec le métier, le t
   assert.deepEqual(reference[1], [
     'M1805:FR', 'icone=base-de-donnees', 'libelle=Études et développement informatique', 'territoire=Territoire : France',
     'suiveurs=12 personnes suivent', 'action=true',
+  ])
+  assert.deepEqual(reference[2], [
+    'M1805:REG-84', 'icone=base-de-donnees', 'libelle=Études et développement informatique',
+    'territoire=Territoire : Auvergne-Rhône-Alpes',
+    'precision=Suivi suspendu : ce baromètre ne donne aucun élément dans « Actualités » tant que vous ne reprenez pas son suivi.',
+    'action=true',
   ])
   for (const id of IDENTIFIANTS.slice(1)) assert.deepEqual(articles(html[id]).map(faits), reference, `${id} diffère de classique`)
 })
@@ -118,7 +130,7 @@ test('RGAA 9.1 : titres des vignettes au niveau demandé, sans autre titre', asy
     for (const niveau of [2, 3, 4]) {
       const page = await rendu.rendreBarometres(id, BAROMETRES, niveau)
       const niveaux = [...page.matchAll(/<h([1-6])\b/g)].map((correspondance) => Number(correspondance[1]))
-      assert.deepEqual(niveaux, [niveau, niveau], `${id} niveau ${niveau}`)
+      assert.deepEqual(niveaux, BAROMETRES.map(() => niveau), `${id} niveau ${niveau}`)
     }
   }
 })

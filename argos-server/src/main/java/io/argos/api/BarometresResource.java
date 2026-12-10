@@ -101,7 +101,8 @@ public class BarometresResource extends RessourceLimiteeParCompte {
 
     @GET
     @Path("/barometres")
-    @Operation(summary = "Baromètres que l'appelant suit, triés par métier puis par niveau de territoire")
+    @Operation(summary = "Baromètres que l'appelant suit, actifs et suspendus avec leur état (EMP-03-S6), triés par métier puis par"
+            + " niveau de territoire")
     @APIResponse(responseCode = "200", description = "Page de baromètres au format commun des listes ; le nombre de personnes "
             + "n'y figure qu'à partir de 5")
     @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier (DONNEE_INVALIDE)",

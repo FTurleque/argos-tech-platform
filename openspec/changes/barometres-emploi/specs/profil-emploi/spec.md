@@ -26,8 +26,8 @@ Source : étude « Profil emploi ». Statut : [PROPOSITION].
 - **THEN** le métier ROME correspondant est restitué avec son code et son intitulé
 
 ### Requirement: EMP-03 Suivre un baromètre
-Le système DOIT (MUST) permettre à un utilisateur de suivre un baromètre, couple d'un métier ROME et d'un territoire de France, en créant un abonnement personnel au filtre `BAROMETRE` (ABO-12) et en activant son profil `emploi` s'il ne l'est pas, DOIT (MUST) supprimer l'abonnement quand il ne le suit plus, DOIT (MUST) refuser un territoire hors de France, et DOIT (MUST) refuser un nouveau baromètre à un compte qui en suit déjà 50.
-Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'étude des vignettes ; décision du porteur du projet, 2026-12-09 (G-Q78, plafond de 50 baromètres par compte). Statut : [PROPOSITION].
+Le système DOIT (MUST) permettre à un utilisateur de suivre un baromètre, couple d'un métier ROME et d'un territoire de France, en créant un abonnement personnel au filtre `BAROMETRE` (ABO-12) et en activant son profil `emploi` s'il ne l'est pas, DOIT (MUST) supprimer l'abonnement quand il ne le suit plus, DOIT (MUST) refuser un territoire hors de France, DOIT (MUST) refuser un nouveau baromètre à un compte qui en suit déjà 50, DOIT (MUST) lister les baromètres suivis, actifs et suspendus, chacun avec son état, et DOIT (MUST) refuser un code ROME ou un code de territoire écrit en minuscules, sans le convertir.
+Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'étude des vignettes ; décision du porteur du projet, 2026-12-09 (G-Q78, plafond de 50 baromètres par compte) ; décisions du porteur du projet, 2026-12-10 (G-Q82, liste des suivis suspendus ; G-Q83, casse des codes). Statut : [PROPOSITION].
 
 #### Scenario: EMP-03-S1 Suivi
 - **WHEN** `bea` suit le baromètre « développeur, Rhône »
@@ -51,6 +51,21 @@ Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'é
 - **WHEN** elle demande à suivre un 51e baromètre
 - **THEN** la demande est refusée par une réponse 400 qui indique le plafond de 50 baromètres
 - **AND** aucun abonnement n'est créé
+
+#### Scenario: EMP-03-S6 Suivi suspendu listé
+- **GIVEN** `bea` qui suit le baromètre « développeur, Rhône » et a suspendu son abonnement
+- **WHEN** elle consulte la liste de ses baromètres
+- **THEN** le baromètre y figure avec l'état « suspendu », puisqu'il compte dans le plafond de 50 baromètres (EMP-03-S5)
+- **AND** il ne donne aucun élément dans le thème « Emploi » d'« Actualités » tant qu'il est suspendu
+
+[DÉCISION] porteur du projet, 2026-12-10 (G-Q82) : la liste des baromètres suivis montre les suivis suspendus avec leur état, pour que la liste et le plafond comptent les mêmes abonnements.
+
+#### Scenario: EMP-03-S7 Code en minuscules
+- **WHEN** un utilisateur demande à suivre le baromètre `m1805` pour le territoire `dep-69`
+- **THEN** la demande est refusée par une réponse 400, sans conversion en majuscules
+- **AND** aucun abonnement n'est créé
+
+[DÉCISION] porteur du projet, 2026-12-10 (G-Q83) : un code ROME ou un code de territoire en minuscules reste refusé ; l'IHM transmet les codes du serveur, en majuscules.
 
 ### Requirement: EMP-04 Collecte des indicateurs du marché du travail
 Le système DOIT (MUST) collecter auprès de l'API Marché du travail de France Travail, une seule fois par couple métier-territoire suivi sur l'instance, les indicateurs publiés avec leur période et leur date de publication, en respectant la limite d'appels de l'API.

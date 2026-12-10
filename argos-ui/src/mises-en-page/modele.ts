@@ -192,6 +192,9 @@ export interface ProprietesListeEntites {
 }
 
 /** Baromètre du marché du travail prêt à afficher en vignette (EMP-03, EMP-07) : même modèle pour toutes les mises en page. */
+/** État d'une vignette de baromètre : non suivi, suivi, ou suivi suspendu (EMP-03-S6). */
+export type CodeEtatBarometre = 'NON_SUIVI' | 'SUIVI' | 'SUSPENDU'
+
 export interface VignetteBarometre {
   /** Identifiant `<code ROME>:<territoire>` : celui d'un suivi, que le serveur retrouve dans l'adresse de sa suppression. */
   readonly identifiant: string
@@ -208,9 +211,11 @@ export interface VignetteBarometre {
   readonly appellation: string | null
   /** Nom de l'icône du jeu embarqué (`icones-sujets.ts`). */
   readonly icone: string
-  readonly etat: Libelle<CodeEtatSujet>
+  readonly etat: Libelle<CodeEtatBarometre>
   /** Nombre de personnes qui suivent le baromètre, ou null quand le serveur ne le restitue pas, sous 5 (EMP-07). */
   readonly suiveurs: string | null
+  /** Phrase qui complète l'état d'un suivi suspendu, ou null. */
+  readonly precision: string | null
 }
 
 /** Propriétés communes aux listes de vignettes de baromètres ; le bouton de suivi est celui du créneau `action`. */

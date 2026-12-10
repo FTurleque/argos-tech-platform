@@ -324,6 +324,29 @@ describe('DecouvrirView, suivre un baromètre', () => {
   })
 })
 
+describe('DecouvrirView, suivi suspendu (EMP-03-S6)', () => {
+  test('EMP-03-S6 : un suivi suspendu le dit dans sa vignette, et « Reprendre le suivi » le reprend, sans retrait', async () => {
+    const suspendu = { ...DEVELOPPEUR_FRANCE, etat: 'SUSPENDU' }
+    const { wrapper, appels } = await ouvrirMarche(
+      table([], [suspendu], { [`POST ${CHEMIN_BAROMETRES}`]: { statut: 200, corps: { ...DEVELOPPEUR_FRANCE, etat: 'ACTIF' } } }),
+    )
+    const vignette = `${zone('suivis')} ${vignetteBarometre('M1805:FR')}`
+    const bouton = boutonSuivi('suivis', 'M1805:FR')
+    expect(wrapper.get(bouton).attributes('data-etat')).toBe('SUSPENDU')
+    expect(wrapper.get(bouton).text()).toBe(`Reprendre le suivi ${INTITULE}, France`)
+    expect(texte(wrapper, `${vignette} [data-champ="precision"]`)).toContain('Suivi suspendu')
+    focaliser(wrapper, bouton)
+    await cliquer(wrapper, bouton)
+
+    expect(appelsVers(appels, 'POST', CHEMIN_BAROMETRES).map((appel) => appel.corps)).toEqual([{ codeRome: 'M1805', territoire: 'FR' }])
+    expect(appelsVers(appels, 'DELETE', cheminSuivi('M1805:FR'))).toHaveLength(0)
+    expect(wrapper.get(bouton).attributes('data-etat')).toBe('SUIVI')
+    expect(wrapper.find(`${vignette} [data-champ="precision"]`).exists()).toBe(false)
+    expect(texte(wrapper, '[data-champ="annonce-marche"]')).toBe(`Vous suivez « ${INTITULE}, France ».`)
+    expect(document.activeElement).toBe(wrapper.get(bouton).element)
+  })
+})
+
 describe('DecouvrirView, « Mes baromètres » et nombre de personnes', () => {
   test('EMP-03 : la liste reprend les baromètres suivis dans l’ordre du serveur, avec leur métier et leur territoire', async () => {
     const { wrapper } = await ouvrirMarche(table([], [DEVELOPPEUR_FRANCE, DEVELOPPEUR_RHONE]))

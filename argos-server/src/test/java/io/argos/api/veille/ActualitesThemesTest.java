@@ -275,18 +275,24 @@ class ActualitesThemesTest {
     }
 
     /**
-     * PRF-13-S5 : un thème proche du nom réservé, rangé en base avant la réservation (deux espaces), reste un thème
-     * nommé : son entrée du menu et sa page désignent ses seules actualités, distinctes de « Sans thème ».
+     * PRF-13-S5 : un thème qui se confond à l'œil avec le nom réservé, rangé en base avant la réservation (deux espaces),
+     * vaut l'absence de thème, comme à l'écriture où il est refusé : il n'est pas un thème nommé du menu, et le filtre
+     * « Sans thème », sous chacune des formes qui se confondent avec lui, donne ses actualités avec celles des sources sans
+     * thème.
      */
     @Test
-    void prf13S5ThemeProcheDuNomReserveResteUnThemeNomme() {
-        UUID sourceProche = jeu.sourcePersonnelle(lina);
-        baseDeTest.exec("UPDATE source_web SET theme = 'Sans  thème' WHERE id = ?", sourceProche);
-        jeu.actualite(sourceProche, "Rangée sous un nom proche", "texte", null, JOUR);
+    void prf13S5ThemeConfonduAvecLeNomReserveValantSansTheme() {
+        UUID sourceConfondue = jeu.sourcePersonnelle(lina);
+        UUID sourceThemee = jeu.sourcePersonnelle(lina);
+        ranger("lina", sourceThemee, "IA");
+        baseDeTest.exec("UPDATE source_web SET theme = 'Sans  thème' WHERE id = ?", sourceConfondue);
+        jeu.actualite(sourceConfondue, "Rangée sous un nom confondu", "texte", null, JOUR);
         jeu.actualite(source, "Sans thème", "texte", null, JOUR.minusSeconds(1));
+        jeu.actualite(sourceThemee, "Avec thème", "texte", null, JOUR.minusSeconds(2));
 
-        assertEquals(List.of(Map.of("theme", "Sans  thème", "total", 1), Map.of("theme", "Sans thème", "total", 1)), menu("lina"));
-        assertEquals(List.of("Rangée sous un nom proche"), titres(ACTUALITES, Map.of("theme", "Sans  thème")));
-        assertEquals(List.of("Sans thème"), titres(ACTUALITES, Map.of("theme", "Sans thème")));
+        assertEquals(List.of(Map.of("theme", "IA", "total", 1), Map.of("theme", "Sans thème", "total", 2)), menu("lina"));
+        for (String forme : List.of("Sans thème", "Sans  thème", "Sans the\u0300me", "Sans\u00a0thème", "Sans\u200b thème")) {
+            assertEquals(List.of("Rangée sous un nom confondu", "Sans thème"), titres(ACTUALITES, Map.of("theme", forme)), forme);
+        }
     }
 }

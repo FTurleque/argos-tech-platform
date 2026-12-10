@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Bouton de suivi d'une vignette de sujet, d'entité ou de baromètre (SUJ-02-S5, SUJ-05, ENT-03, EMP-03) : « Suivre »,
-// « Suivi » qui devient « Ne plus suivre » au survol et au focus clavier, aucun bouton pour un sujet inclus par l'équipe.
+// « Suivi » qui devient « Ne plus suivre » au survol et au focus clavier, « Reprendre le suivi » pour un suivi suspendu
+// (EMP-03-S6), qui émet « suivre » comme « Suivre », aucun bouton pour un sujet inclus par l'équipe.
 // Le nom accessible est le libellé affiché suivi du nom (le libellé visible fait partie du nom, RGAA 6.1). Une demande en
 // cours (`occupe`) laisse le bouton focalisable et ignore le clic : le focus n'est jamais perdu. Le style vient de la mise
 // en page qui le reçoit (`.bouton-suivi`). `nom`

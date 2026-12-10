@@ -1,4 +1,4 @@
-package io.argos.catalog.sujet;
+package io.argos.catalog;
 
 import java.io.FileNotFoundException;
 import java.io.IOException;
@@ -7,8 +7,6 @@ import java.util.List;
 import java.util.function.Function;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-
-import io.argos.catalog.LectureCatalogue;
 
 /**
  * Lecture des fiches d'un catalogue déclarées par identifiant (sujets, médias, univers) : la fiche {@code <identifiant>}

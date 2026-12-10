@@ -42,13 +42,21 @@ export interface TerritoireVue {
   region?: string | null
 }
 
-/** Baromètre que l'appelant suit : métier, territoire et nombre de personnes à partir de 5 (schéma `BarometreVue`). */
+/** État d'un suivi de baromètre : actif, ou suspendu (il compte dans le plafond sans donner d'élément, EMP-03-S6). */
+export type EtatBarometre = 'ACTIF' | 'SUSPENDU'
+
+/**
+ * Baromètre que l'appelant suit : métier, territoire, état du suivi et nombre de personnes à partir de 5
+ * (schéma `BarometreVue`).
+ */
 export interface BarometreVue {
   codeRome: string
   intitule: string
   /** `FR`, `REG-<code>` ou `DEP-<code>`. */
   territoire: string
   territoireLibelle: string
+  /** État du suivi ; absent d'un serveur qui ne liste que les suivis actifs, il vaut alors `ACTIF`. */
+  etat?: EtatBarometre
   /** Nombre de comptes qui suivent le baromètre ; absent sous le seuil de 5. */
   comptes?: number
 }

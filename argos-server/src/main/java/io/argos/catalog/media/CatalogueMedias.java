@@ -10,10 +10,9 @@ import jakarta.inject.Inject;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.Startup;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import org.jboss.logging.Logger;
 
-import io.argos.catalog.sujet.FichesPubliees;
-import io.argos.catalog.sujet.LectureFiches;
+import io.argos.catalog.FichesPubliees;
+import io.argos.catalog.LectureFiches;
 
 /**
  * Catalogue des médias spécialisés lus par flux (ENT-08, décision DE-3, ADR-0045).
@@ -35,17 +34,14 @@ public class CatalogueMedias {
     private static final LectureFiches<FicheMedia> LECTURE = new LectureFiches<>("médias", DOSSIER, FicheMedia.class,
             FicheMedia::identifiant);
 
-    private static final Logger LOG = Logger.getLogger(CatalogueMedias.class);
-
     private final FichesPubliees<FicheMedia> publiees;
 
     @Inject
     public CatalogueMedias(ObjectMapper mapper,
             @ConfigProperty(name = "argos.catalogue.medias.fiches") Optional<List<String>> fiches,
             @ConfigProperty(name = "argos.catalogue.medias.retires") Optional<Set<String>> retires) {
-        this.publiees = FichesPubliees.validees(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()),
+        this.publiees = FichesPubliees.chargees(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()),
                 ValidateurMedias::erreurs);
-        LOG.infof("Catalogue des médias : %d média(s) publié(s)", publies().size());
     }
 
     /** Médias publiés, dans l'ordre de déclaration. */

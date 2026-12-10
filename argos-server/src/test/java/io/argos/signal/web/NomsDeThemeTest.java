@@ -34,11 +34,15 @@ class NomsDeThemeTest {
         assertEquals("DONNEE_INVALIDE", refus.code());
     }
 
-    /** Une forme proche mais distincte en base reste un thème nommé à la lecture, comme pour la requête SQL. */
+    /**
+     * PRF-13-S5 : à la lecture, un filtre qui se confond à l'œil avec le nom réservé (accent décomposé, espace insécable,
+     * deux espaces, caractère de largeur nulle) désigne les actualités sans thème, comme à l'écriture où il est refusé.
+     */
     @ParameterizedTest
-    @ValueSource(strings = {"Sans thème", "Sans thème", "Sans  thème"})
-    void formeProcheDemandeeResteUnThemeNomme(String nom) {
-        assertFalse(NomsDeTheme.estSansTheme(nom));
+    @ValueSource(strings = {"Sans the\u0300me", "Sans\u00a0th\u00e8me", "Sans  th\u00e8me", "Sans\u200b th\u00e8me",
+        "\u200bSans th\u00e8me "})
+    void formeConfondueDemandeeValantSansTheme(String nom) {
+        assertTrue(NomsDeTheme.estSansTheme(nom));
     }
 
     /** Un nom voisin du nom réservé reste un thème libre. */
@@ -49,9 +53,12 @@ class NomsDeThemeTest {
         assertEquals(nom, NomsDeTheme.valide(nom));
     }
 
-    /** EMP-01-S2 : le thème des baromètres de l'emploi est refusé à une source en toute casse ; un nom qui le contient est admis. */
+    /**
+     * EMP-01-S2 : le thème des baromètres de l'emploi est refusé à une source en toute casse et sous toute forme qui se confond
+     * avec lui ; un nom qui le contient est admis.
+     */
     @ParameterizedTest
-    @ValueSource(strings = {"Emploi", "emploi", " EMPLOI "})
+    @ValueSource(strings = {"Emploi", "emploi", " EMPLOI ", "Em\u200bploi", "\u200bEmploi", "EMPLOI\u00a0"})
     void themeEmploiReserveRefuse(String nom) {
         DonneeInvalide refus = assertThrows(DonneeInvalide.class, () -> NomsDeTheme.valide(nom));
         assertEquals("DONNEE_INVALIDE", refus.code());

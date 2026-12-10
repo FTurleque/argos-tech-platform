@@ -188,7 +188,7 @@
         "type" : "object"
       },
       "BarometreVue" : {
-        "description" : "Baromètre suivi : métier, territoire de France et nombre de personnes à partir de 5",
+        "description" : "Baromètre suivi : métier, territoire de France, état du suivi et nombre de personnes à partir de 5",
         "properties" : {
           "codeRome" : {
             "type" : "string"
@@ -197,6 +197,11 @@
             "description" : "Nombre de comptes qui suivent le baromètre ; absent sous le seuil de 5 (EMP-07)",
             "format" : "int32",
             "type" : "integer"
+          },
+          "etat" : {
+            "$ref" : "#/components/schemas/EtatBarometre",
+            "description" : "État du suivi : ACTIF, ou SUSPENDU, qui compte dans le plafond de 50 baromètres sans donner d'élément dans « Actualités » (EMP-03-S6)",
+            "type" : "string"
           },
           "intitule" : {
             "type" : "string"
@@ -1246,6 +1251,10 @@
       },
       "Etat" : {
         "enum" : [ "NOUVEAU", "EN_ANALYSE", "SANS_IMPACT", "IMPACT_PRODUIT", "SPECIFIE", "LIVRE" ],
+        "type" : "string"
+      },
+      "EtatBarometre" : {
+        "enum" : [ "ACTIF", "SUSPENDU" ],
         "type" : "string"
       },
       "EtatProduit" : {
@@ -3743,7 +3752,7 @@
       "ThemeSource" : {
         "properties" : {
           "theme" : {
-            "description" : "Nom du thème, de 1 à 40 caractères, autre que « Sans thème » (réservé, PRF-13-S5) ; nul pour retirer le thème.",
+            "description" : "Nom du thème, de 1 à 40 caractères, autre que « Sans thème » (réservé, PRF-13-S5) et « Emploi » (réservé aux baromètres de l'emploi, EMP-01-S2), sans égard à la casse ; nul pour retirer le thème.",
             "maxLength" : 40,
             "type" : "string"
           }
@@ -4289,7 +4298,7 @@
         "security" : [ {
           "SecurityScheme" : [ ]
         } ],
-        "summary" : "Baromètres que l'appelant suit, triés par métier puis par niveau de territoire",
+        "summary" : "Baromètres que l'appelant suit, actifs et suspendus avec leur état (EMP-03-S6), triés par métier puis par niveau de territoire",
         "tags" : [ "Emploi" ]
       },
       "post" : {
@@ -5440,7 +5449,7 @@
             "type" : "integer"
           }
         }, {
-          "description" : "Thème à afficher ; absent ou blanc : toutes les actualités ; « Sans thème », sans égard à la casse : celles des sources sans thème. Un thème sans actualité donne une page vide.",
+          "description" : "Thème à afficher ; absent ou blanc : toutes les actualités ; « Sans thème », sans égard à la casse, à la forme Unicode, aux caractères de largeur nulle ni aux blancs entre les mots : celles des sources sans thème. Un thème sans actualité donne une page vide.",
           "in" : "query",
           "name" : "theme",
           "schema" : {
@@ -9154,7 +9163,7 @@
                 }
               }
             },
-            "description" : "Corps sans clé theme, thème vide, de plus de 40 caractères, avec un caractère de contrôle ou nommé « Sans thème » (DONNEE_INVALIDE)"
+            "description" : "Corps sans clé theme, thème vide, de plus de 40 caractères, avec un caractère de contrôle, nommé « Sans thème » ou « Emploi », sans égard à la casse (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Non authentifié"

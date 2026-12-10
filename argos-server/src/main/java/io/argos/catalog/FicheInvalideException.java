@@ -1,4 +1,4 @@
-package io.argos.catalog.sujet;
+package io.argos.catalog;
 
 import java.util.List;
 

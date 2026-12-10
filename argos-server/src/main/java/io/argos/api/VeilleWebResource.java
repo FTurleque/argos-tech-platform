@@ -72,7 +72,8 @@ public class VeilleWebResource {
      * retire, un nom la fixe ; un corps sans cette clé est refusé, pour qu'un oubli du client n'efface pas un thème.
      */
     public record ThemeSource(@Schema(description = "Nom du thème, de 1 à 40 caractères, autre que « Sans thème »"
-            + " (réservé, PRF-13-S5) ; nul pour retirer le thème.", maxLength = NomsDeTheme.LONGUEUR_MAX, required = true)
+            + " (réservé, PRF-13-S5) et « Emploi » (réservé aux baromètres de l'emploi, EMP-01-S2), sans égard à la casse ;"
+            + " nul pour retirer le thème.", maxLength = NomsDeTheme.LONGUEUR_MAX, required = true)
             String theme) {
     }
 
@@ -154,7 +155,7 @@ public class VeilleWebResource {
     @APIResponse(responseCode = "200", description = "Source avec son nouveau thème")
     @RequestBody(required = true, content = @Content(schema = @Schema(implementation = ThemeSource.class)))
     @APIResponse(responseCode = "400", description = "Corps sans clé theme, thème vide, de plus de 40 caractères, avec"
-            + " un caractère de contrôle ou nommé « Sans thème » (DONNEE_INVALIDE)",
+            + " un caractère de contrôle, nommé « Sans thème » ou « Emploi », sans égard à la casse (DONNEE_INVALIDE)",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Source d'espace et appelant non administrateur")

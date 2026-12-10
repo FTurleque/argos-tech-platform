@@ -101,7 +101,9 @@ export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = [
         'Chaque métier trouvé s’affiche comme le baromètre de ce métier sur le territoire choisi ; « Suivre » l’ajoute à ' +
         'vos abonnements personnels, que ni votre équipe ni ses administrateurs ne voient, et « Ne plus suivre » le ' +
         'retire. La liste « Mes baromètres » reprend ceux que vous suivez ; à partir de 5 personnes, la vignette dit ' +
-        'combien le suivent, sinon aucun nombre n’est écrit. Vous suivez au plus 50 baromètres : au-delà, ne plus en ' +
+        'combien le suivent, sinon aucun nombre n’est écrit. Un baromètre dont vous avez suspendu le suivi dans ' +
+        '« Abonnements » y reste, avec la mention « Suivi suspendu » : il ne donne rien dans « Actualités », et ' +
+        '« Reprendre le suivi » le réactive. Vous suivez au plus 50 baromètres, suspendus compris : au-delà, ne plus en ' +
         'suivre un avant d’en ajouter. Les indicateurs paraissent dans « Actualités », thème « Emploi » ; leur source ' +
         'est France Travail.',
     ],

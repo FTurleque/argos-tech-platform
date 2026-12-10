@@ -210,6 +210,62 @@ class BarometresResourceTest {
         assertEquals(201, suivre("jules", "M1805", suivant));
     }
 
+    /**
+     * EMP-03-S6 (G-Q82) : un suivi suspendu, qui compte dans le plafond, figure dans la liste avec son état ; il ne donne aucun
+     * élément dans le thème « Emploi » ; le suivre de nouveau le réactive. Le suivi suspendu d'un autre compte n'y figure pas.
+     */
+    @Test
+    void emp03S6SuiviSuspenduListeAvecSonEtat() {
+        suivre("ines", "M1805", "FR");
+        suivre("ines", "M1805", "DEP-69");
+        suivre("jules", "M1805", "REG-84");
+        baseDeTest.exec("UPDATE subscription SET state = 'SUSPENDED' WHERE owner_user_id = ? AND filters::text LIKE '%DEP-69%'",
+                Api.compte("ines"));
+        baseDeTest.exec("UPDATE subscription SET state = 'SUSPENDED' WHERE owner_user_id = ?", Api.compte("jules"));
+
+        JsonPath suivis = Api.enTantQue("ines").when().get(BAROMETRES).then().statusCode(200).extract().jsonPath();
+        assertEquals(2, suivis.getInt("total"));
+        assertEquals(List.of("FR", "DEP-69"), suivis.getList("items.territoire"));
+        assertEquals(List.of("ACTIF", "SUSPENDU"), suivis.getList("items.etat"));
+        Api.enTantQue("ines").queryParam("theme", "Emploi").when().get("/api/v1/me/actualites").then().statusCode(200)
+                .body("total", org.hamcrest.Matchers.equalTo(1));
+
+        Api.enTantQue("ines").contentType(ContentType.JSON).body(Map.of("codeRome", "M1805", "territoire", "DEP-69")).when()
+                .post(BAROMETRES).then().statusCode(200).body("etat", org.hamcrest.Matchers.equalTo("ACTIF"));
+        assertEquals(List.of("ACTIF", "ACTIF"), Api.enTantQue("ines").when().get(BAROMETRES).then().statusCode(200).extract()
+                .jsonPath().getList("items.etat"));
+    }
+
+    /**
+     * EMP-03-S6 : deux abonnements au même baromètre, l'ancien suspendu et le récent actif, donnent un seul suivi, actif, qui
+     * garde son élément dans le thème « Emploi ».
+     */
+    @Test
+    void emp03S6SuiviEnDoubleRetientLActif() {
+        suivre("ines", "M1805", "FR");
+        baseDeTest.exec("INSERT INTO subscription SELECT (jsonb_populate_record(abonnement, jsonb_build_object('id',"
+                + " gen_random_uuid(), 'state', 'SUSPENDED', 'created_at', abonnement.created_at - interval '1 day'))).*"
+                + " FROM subscription abonnement WHERE owner_user_id = ?", Api.compte("ines"));
+        assertEquals(2, baseDeTest.count("SELECT count(*) FROM subscription"));
+
+        JsonPath suivis = Api.enTantQue("ines").when().get(BAROMETRES).then().statusCode(200).extract().jsonPath();
+        assertEquals(1, suivis.getInt("total"));
+        assertEquals(List.of("ACTIF"), suivis.getList("items.etat"));
+        Api.enTantQue("ines").queryParam("theme", "Emploi").when().get("/api/v1/me/actualites").then().statusCode(200)
+                .body("total", org.hamcrest.Matchers.equalTo(1));
+    }
+
+    /** EMP-03-S7 (G-Q83) : un code ROME ou un code de territoire en minuscules est refusé par un 400, sans conversion. */
+    @Test
+    void emp03S7CodesEnMinusculesRefuses() {
+        assertEquals(400, suivre("ines", "m1805", "DEP-69"));
+        assertEquals(400, suivre("ines", "M1805", "dep-69"));
+        assertEquals(400, suivre("ines", "M1805", "fr"));
+
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM subscription"));
+        assertFalse(preferences.lire(Api.compte("ines")).profilsActifs().contains("emploi"));
+    }
+
     /** EMP-03-S4 : ne plus suivre supprime l'abonnement ; sans suivi, la réponse est la même ; une forme illisible est refusée. */
     @Test
     void emp03S4FinDuSuivi() {

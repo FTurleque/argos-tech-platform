@@ -99,13 +99,14 @@ public class ActualitesWeb {
     /**
      * Thème de chaque actualité visible, par empreinte : celui de la source visible qui l'a citée la première, une
      * actualité reçue par deux sources de thèmes différents relevant du seul thème de la première (PRF-13-S3). L'ordre
-     * des citations est celui de {@link #completer}. Le thème est nul quand cette source n'en a pas, ou qu'elle porte le
-     * nom réservé {@link NomsDeTheme#SANS_THEME} (premier paramètre de la requête), qui vaut l'absence de thème.
+     * des citations est celui de {@link #completer}. Le thème est nul quand cette source n'en a pas, ou que son thème se
+     * confond avec le nom réservé {@link NomsDeTheme#SANS_THEME} (premier paramètre de la requête : tableau des thèmes
+     * rangés concernés, {@link #themesValantSansTheme}), ce qui vaut l'absence de thème.
      */
     private static final String THEMES_DES_ACTUALITES = """
             WITH thematisees AS (
                 SELECT DISTINCT ON (a.empreinte) a.empreinte,
-                       CASE WHEN lower(w.theme) = lower(?) THEN NULL ELSE w.theme END AS theme
+                       CASE WHEN w.theme = ANY (?) THEN NULL ELSE w.theme END AS theme
                 FROM actualite a
                 JOIN actualite_source x ON x.actualite_id = a.id
                 JOIN source_web w ON w.id = x.source_id
@@ -150,8 +151,8 @@ public class ActualitesWeb {
     /**
      * Page des actualités visibles du compte, les plus récentes d'abord (page « Actualités », PRF-20) : toutes ses
      * sources, personnelles et d'espaces. {@code theme} nul : toutes les actualités ; sinon celles dont le thème est
-     * {@code theme}, sans distinction de casse (PRF-13) ; {@link NomsDeTheme#SANS_THEME} : celles des sources sans thème
-     * (PRF-13-S5).
+     * {@code theme}, sans distinction de casse (PRF-13) ; {@link NomsDeTheme#SANS_THEME}, ou un nom qui se confond avec
+     * lui : celles des sources sans thème (PRF-13-S5).
      */
     public Page<Actualite> page(UUID compteId, String theme, Pagination pagination) {
         if (theme != null) {
@@ -172,11 +173,14 @@ public class ActualitesWeb {
     private Page<Actualite> pageDuTheme(UUID compteId, String theme, Pagination pagination) {
         boolean demandeSansTheme = NomsDeTheme.estSansTheme(theme);
         RequetesDuFiltre requetes = demandeSansTheme ? REQUETES_SANS_THEME : REQUETES_DU_THEME_NOMME;
-        List<Object> valeursDuFiltre = demandeSansTheme ? List.of(NomsDeTheme.SANS_THEME) : List.of(NomsDeTheme.SANS_THEME, theme);
-        List<Object> valeursDeLaPage = new ArrayList<>(valeursDuFiltre);
-        valeursDeLaPage.add(pagination.taille());
-        valeursDeLaPage.add(pagination.decalage());
         return base.executer(new Contexte(compteId, null, null), connexion -> {
+            List<Object> valeursDuFiltre = new ArrayList<>(List.of(themesValantSansTheme(connexion)));
+            if (!demandeSansTheme) {
+                valeursDuFiltre.add(theme);
+            }
+            List<Object> valeursDeLaPage = new ArrayList<>(valeursDuFiltre);
+            valeursDeLaPage.add(pagination.taille());
+            valeursDeLaPage.add(pagination.decalage());
             long total = Jdbc.unique(connexion, requetes.total(), Jdbc.parametres(valeursDuFiltre.toArray()),
                     resultat -> resultat.getLong(1)).orElse(0L);
             List<Actualite> actualites = completer(connexion, lire(connexion, requetes.page(),
@@ -194,13 +198,24 @@ public class ActualitesWeb {
      */
     public ThemesDesSources themes(UUID compteId) {
         List<ThemeActualites> lus = base.executer(new Contexte(compteId, null, null), connexion -> Jdbc.lister(connexion,
-                TOTAUX_PAR_THEME.formatted(THEMES_DES_ACTUALITES), Jdbc.parametres(NomsDeTheme.SANS_THEME),
+                TOTAUX_PAR_THEME.formatted(THEMES_DES_ACTUALITES), Jdbc.parametres(themesValantSansTheme(connexion)),
                 resultat -> new ThemeActualites(resultat.getString(1), resultat.getLong(2))));
         List<ThemeActualites> nommes = lus.stream().filter(entree -> entree.theme() != null).toList();
         long sansTheme = lus.stream().filter(entree -> entree.theme() == null).mapToLong(ThemeActualites::total).sum();
         Optional<ThemeActualites> entreeSansTheme = nommes.isEmpty() || sansTheme == 0 ? Optional.empty()
                 : Optional.of(new ThemeActualites(NomsDeTheme.SANS_THEME, sansTheme));
         return new ThemesDesSources(nommes, entreeSansTheme);
+    }
+
+    /**
+     * Thèmes rangés des sources visibles du compte qui se confondent avec le nom réservé {@link NomsDeTheme#SANS_THEME}
+     * ({@link NomsDeTheme#estSansTheme}) : ceux d'une source rangée avant que l'écriture ne les refuse. La forme canonique
+     * se calcule ici, en Java, pour être celle de la lecture du filtre et du refus à l'écriture.
+     */
+    private static Jdbc.Tableau themesValantSansTheme(Connection connexion) {
+        List<String> confondus = Jdbc.lister(connexion, "SELECT DISTINCT theme FROM source_web WHERE theme IS NOT NULL",
+                Jdbc.sansParametre(), resultat -> resultat.getString(1)).stream().filter(NomsDeTheme::estSansTheme).toList();
+        return new Jdbc.Tableau("text", confondus);
     }
 
     /**

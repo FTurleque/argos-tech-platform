@@ -1,4 +1,4 @@
-package io.argos.catalog.sujet;
+package io.argos.catalog;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -20,6 +20,25 @@ class FichesPublieesTest {
     void uneFicheRetireeNEstPlusPubliee() {
         assertEquals(List.of("critikat"), FICHES.publies());
         assertEquals(Optional.empty(), FICHES.trouver("consequence"));
+    }
+
+    /**
+     * Une fiche publiée se trouve par l'identifiant qu'elle déclare ; une fiche retirée, une fiche inconnue ou un autre
+     * champ de la fiche ne trouvent rien.
+     */
+    @Test
+    void trouverNeRendQueLaFichePublieeDeLIdentifiant() {
+        Fiche critikat = new Fiche("critikat", "Critikat");
+        FichesPubliees<Fiche> fiches = new FichesPubliees<>(List.of(critikat, new Fiche("consequence", "Consequence")),
+                Set.of("consequence"), Fiche::identifiant);
+
+        assertEquals(Optional.of(critikat), fiches.trouver("critikat"));
+        assertEquals(Optional.empty(), fiches.trouver("consequence"));
+        assertEquals(Optional.empty(), fiches.trouver("inconnue"));
+        assertEquals(Optional.empty(), fiches.trouver("Critikat"));
+    }
+
+    private record Fiche(String identifiant, String libelle) {
     }
 
     @Test

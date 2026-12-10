@@ -2,15 +2,13 @@ package io.argos.catalog.media;
 
 import java.net.URI;
 import java.net.URISyntaxException;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import io.argos.catalog.ErreursFiches;
 import io.argos.commun.Conversions;
 
 /**
@@ -21,9 +19,6 @@ import io.argos.commun.Conversions;
  * exemples de chaque règle de sélection.
  */
 public final class ValidateurMedias {
-
-    /** Identifiant de média : minuscules, chiffres et tirets, comme la partie locale d'un identifiant d'entité. */
-    static final Pattern IDENTIFIANT = Pattern.compile("[a-z0-9]+(-[a-z0-9]+)*");
 
     /** Longueur maximale d'une adresse de fiche, celle que les articles et les sources web admettent. */
     private static final int LONGUEUR_ADRESSE_MAX = 2000;
@@ -51,45 +46,33 @@ public final class ValidateurMedias {
      * @param fiches fiches déclarées, dans l'ordre de la configuration
      */
     public static List<String> erreurs(List<FicheMedia> fiches) {
-        List<String> erreurs = new ArrayList<>();
-        Set<String> identifiants = new HashSet<>();
-        for (FicheMedia fiche : fiches) {
-            if (fiche.identifiant() != null && !identifiants.add(fiche.identifiant())) {
-                ajouter(erreurs, fiche, "identifiant", "média déclaré deux fois");
-            }
-            erreursEntete(erreurs, fiche);
-            if (fiche.regleSelection() != null) {
-                erreursRegle(erreurs, fiche, fiche.regleSelection());
-            }
-        }
-        return erreurs;
+        return ErreursFiches.controler(CatalogueMedias.DOSSIER, FicheMedia.FORMAT_COURANT, fiches, "média déclaré deux fois",
+                ValidateurMedias::erreursPropres);
     }
 
-    /** Format, identifiant, libellé, famille, flux et conditions d'utilisation. */
-    private static void erreursEntete(List<String> erreurs, FicheMedia fiche) {
-        if (fiche.formatFiche() != FicheMedia.FORMAT_COURANT) {
-            ajouter(erreurs, fiche, "formatFiche", "format " + fiche.formatFiche() + " non pris en charge (attendu : "
-                    + FicheMedia.FORMAT_COURANT + ")");
+    /** Contrôles propres à une fiche de média : famille et adresses, puis règle de sélection. */
+    private static void erreursPropres(ErreursFiches erreurs, FicheMedia fiche) {
+        erreursFamilleEtAdresses(erreurs, fiche);
+        if (fiche.regleSelection() != null) {
+            erreursRegle(erreurs, fiche, fiche.regleSelection());
         }
-        if (fiche.identifiant() == null || !IDENTIFIANT.matcher(fiche.identifiant()).matches()) {
-            ajouter(erreurs, fiche, "identifiant", "absent ou mal formé : " + fiche.identifiant());
-        }
-        if (estVide(fiche.libelle())) {
-            ajouter(erreurs, fiche, "libelle", "absent");
-        }
+    }
+
+    /** Famille, flux et conditions d'utilisation ; l'en-tête commun est contrôlé par {@link ErreursFiches#controler}. */
+    private static void erreursFamilleEtAdresses(ErreursFiches erreurs, FicheMedia fiche) {
         if (fiche.famille() == null) {
-            ajouter(erreurs, fiche, "famille", "absent (attendu : " + FAMILLES + ")");
+            erreurs.ajouter(fiche, "famille", "absent (attendu : " + FAMILLES + ")");
         }
         erreurAdresse(erreurs, fiche, "flux", fiche.flux());
         erreurAdresse(erreurs, fiche, "conditions", fiche.conditions());
     }
 
     /** Adresse http ou https absolue, sans identifiants, de {@value #LONGUEUR_ADRESSE_MAX} caractères au plus. */
-    private static void erreurAdresse(List<String> erreurs, FicheMedia fiche, String champ, String adresse) {
-        if (estVide(adresse)) {
-            ajouter(erreurs, fiche, champ, "absent");
+    private static void erreurAdresse(ErreursFiches erreurs, FicheMedia fiche, String champ, String adresse) {
+        if (ErreursFiches.estVide(adresse)) {
+            erreurs.ajouter(fiche, champ, "absent");
         } else if (!adresseLisible(adresse)) {
-            ajouter(erreurs, fiche, champ, "adresse mal formée : " + Conversions.couper(adresse, LONGUEUR_CITEE_MAX));
+            erreurs.ajouter(fiche, champ, "adresse mal formée : " + Conversions.couper(adresse, LONGUEUR_CITEE_MAX));
         }
     }
 
@@ -107,10 +90,10 @@ public final class ValidateurMedias {
     }
 
     /** Termes à inclure, nombre d'exemples, puis rejeu des exemples. */
-    private static void erreursRegle(List<String> erreurs, FicheMedia fiche, RegleMedia regle) {
+    private static void erreursRegle(ErreursFiches erreurs, FicheMedia fiche, RegleMedia regle) {
         boolean lisible = !regle.termesInclus().isEmpty();
         if (!lisible) {
-            ajouter(erreurs, fiche, CHAMP_REGLE + ".termesInclus", "aucun terme à inclure");
+            erreurs.ajouter(fiche, CHAMP_REGLE + ".termesInclus", "aucun terme à inclure");
         }
         exigerTextes(erreurs, fiche, CHAMP_REGLE + ".termesInclus", regle.termesInclus());
         exigerTextes(erreurs, fiche, CHAMP_REGLE + ".termesExclus", regle.termesExclus());
@@ -124,48 +107,39 @@ public final class ValidateurMedias {
     }
 
     /** Exemples assez nombreux, chacun avec un titre ; vrai s'ils peuvent être rejoués. */
-    private static boolean exemplesLisibles(List<String> erreurs, FicheMedia fiche, String champ, List<String> exemples) {
+    private static boolean exemplesLisibles(ErreursFiches erreurs, FicheMedia fiche, String champ, List<String> exemples) {
         boolean lisibles = true;
         if (exemples.size() < EXEMPLES_MINIMUM) {
-            ajouter(erreurs, fiche, champ, "au moins " + EXEMPLES_MINIMUM + " exemples attendus, " + exemples.size()
+            erreurs.ajouter(fiche, champ, "au moins " + EXEMPLES_MINIMUM + " exemples attendus, " + exemples.size()
                     + " déclarés");
             lisibles = false;
         }
-        if (exemples.stream().anyMatch(ValidateurMedias::estVide)) {
-            ajouter(erreurs, fiche, champ, "exemple sans titre");
+        if (exemples.stream().anyMatch(ErreursFiches::estVide)) {
+            erreurs.ajouter(fiche, champ, "exemple sans titre");
             lisibles = false;
         }
         return lisibles;
     }
 
     /** Un exemple pertinent doit être retenu, un exemple hors sujet doit être écarté (SUJ-09-S2, S5). */
-    private static void rejouer(List<String> erreurs, FicheMedia fiche, RegleMedia regle) {
+    private static void rejouer(ErreursFiches erreurs, FicheMedia fiche, RegleMedia regle) {
         for (String titre : regle.exemplesPertinents()) {
             if (!regle.retient(titre)) {
-                ajouter(erreurs, fiche, CHAMP_REGLE + ".exemplesPertinents", "l'exemple « " + titre
+                erreurs.ajouter(fiche, CHAMP_REGLE + ".exemplesPertinents", "l'exemple « " + titre
                         + " » est écarté par la règle");
             }
         }
         for (String titre : regle.exemplesHorsSujet()) {
             if (regle.retient(titre)) {
-                ajouter(erreurs, fiche, CHAMP_REGLE + ".exemplesHorsSujet", "l'exemple « " + titre
+                erreurs.ajouter(fiche, CHAMP_REGLE + ".exemplesHorsSujet", "l'exemple « " + titre
                         + " » est retenu par la règle");
             }
         }
     }
 
-    private static void exigerTextes(List<String> erreurs, FicheMedia fiche, String champ, List<String> valeurs) {
-        if (valeurs.stream().anyMatch(ValidateurMedias::estVide)) {
-            ajouter(erreurs, fiche, champ, "valeur vide");
+    private static void exigerTextes(ErreursFiches erreurs, FicheMedia fiche, String champ, List<String> valeurs) {
+        if (valeurs.stream().anyMatch(ErreursFiches::estVide)) {
+            erreurs.ajouter(fiche, champ, "valeur vide");
         }
-    }
-
-    private static boolean estVide(String valeur) {
-        return valeur == null || valeur.isBlank();
-    }
-
-    private static void ajouter(List<String> erreurs, FicheMedia fiche, String champ, String message) {
-        String identifiant = estVide(fiche.identifiant()) ? "(sans identifiant)" : fiche.identifiant();
-        erreurs.add("catalog/medias/" + identifiant + ".json : champ « " + champ + " » : " + message);
     }
 }

@@ -103,11 +103,13 @@ public class SuiviDesBarometres {
         SubscriptionService.Suivi suivi = subscriptions.suivreBarometre(new SubscriptionRequest(PORTEE_PERSONNELLE, null,
                 caller.accountId(), List.of(new SubscriptionRequest.Filter(FILTRE_BAROMETRE, valeur)),
                 SuiviDesSujets.CANAL_PAR_DEFAUT, SuiviDesSujets.FREQUENCE_PAR_DEFAUT, false), caller.accountId());
-        if (!suivi.cree() && !"ACTIVE".equals(suivi.abonnement().state())) {
+        if (!suivi.cree() && !suivi.abonnement().actif()) {
             subscriptions.reactivate(suivi.abonnement().id(), caller.accountId());
         }
         preferences.activerProfil(caller.accountId(), PROFIL, enregistrees -> resolution.resoudre(enregistrees).profilsActifs());
-        return new Suivi(vues(List.of(valeur)).get(0), suivi.cree());
+        BarometreSuivi suiviActif = new BarometreSuivi(suivi.abonnement().id(), IdentifiantBarometre.analyser(valeur).orElseThrow(),
+                BarometreVue.EtatBarometre.ACTIF);
+        return new Suivi(vues(List.of(suiviActif)).get(0), suivi.cree());
     }
 
     /**
@@ -127,27 +129,47 @@ public class SuiviDesBarometres {
         }
     }
 
-    /** Baromètre que l'appelant suit, avec l'abonnement personnel qui le porte. */
-    public record BarometreSuivi(UUID abonnementId, IdentifiantBarometre identifiant) {
+    /** Baromètre que l'appelant suit, avec l'abonnement personnel qui le porte et l'état de ce suivi. */
+    public record BarometreSuivi(UUID abonnementId, IdentifiantBarometre identifiant, BarometreVue.EtatBarometre etat) {
+
+        /** Vrai si le suivi est actif : seul un suivi actif donne un élément dans « Actualités ». */
+        public boolean actif() {
+            return etat == BarometreVue.EtatBarometre.ACTIF;
+        }
     }
 
-    /** Baromètres que l'appelant suit, triés par métier, puis par niveau de territoire (France, région, département). */
+    /**
+     * Baromètres que l'appelant suit, actifs et suspendus, chacun avec son état : les suivis que compte le plafond de 50
+     * (EMP-03-S6, décision du porteur du projet du 2026-12-10, G-Q82). Triés par métier, puis par niveau de territoire
+     * (France, région, département).
+     */
     public List<BarometreSuivi> barometresSuivis(Caller caller) {
         Map<String, BarometreSuivi> parValeur = new LinkedHashMap<>();
-        for (SubscriptionService.Subscription abonnement : subscriptions.activeFor(caller.accountId(), caller.espacesMembre())) {
+        for (SubscriptionService.Subscription abonnement : subscriptions.listFor(caller.accountId(), caller.espacesMembre())) {
+            BarometreVue.EtatBarometre etat = abonnement.actif() ? BarometreVue.EtatBarometre.ACTIF
+                    : BarometreVue.EtatBarometre.SUSPENDU;
             valeurSeule(abonnement, caller.accountId()).flatMap(IdentifiantBarometre::analyser)
-                    .ifPresent(identifiant -> parValeur.putIfAbsent(identifiant.texte(), new BarometreSuivi(abonnement.id(),
-                            identifiant)));
+                    .ifPresent(identifiant -> parValeur.merge(identifiant.texte(), new BarometreSuivi(abonnement.id(), identifiant,
+                            etat), SuiviDesBarometres::prefererLActif));
         }
         return parValeur.values().stream().sorted(Comparator.comparing((BarometreSuivi suivi) -> suivi.identifiant().codeRome())
                 .thenComparing(suivi -> niveau(suivi.identifiant().territoire()))
                 .thenComparing(suivi -> suivi.identifiant().territoire())).toList();
     }
 
-    /** Page des baromètres que l'appelant suit, dans l'ordre de {@link #barometresSuivis}. */
+    /** Le premier suivi d'un même baromètre, sauf s'il est suspendu et que le suivant est actif. */
+    private static BarometreSuivi prefererLActif(BarometreSuivi retenu, BarometreSuivi suivant) {
+        return retenu.actif() || !suivant.actif() ? retenu : suivant;
+    }
+
+    /** Baromètres dont le suivi est actif, dans l'ordre de {@link #barometresSuivis} : ceux que restitue « Actualités ». */
+    public List<BarometreSuivi> barometresActifs(Caller caller) {
+        return barometresSuivis(caller).stream().filter(BarometreSuivi::actif).toList();
+    }
+
+    /** Page des baromètres que l'appelant suit, actifs et suspendus, dans l'ordre de {@link #barometresSuivis}. */
     public Page<BarometreVue> suivis(Caller caller, Pagination pagination) {
-        List<String> valeurs = barometresSuivis(caller).stream().map(suivi -> suivi.identifiant().texte()).toList();
-        Page<String> page = Page.extraire(valeurs, pagination);
+        Page<BarometreSuivi> page = Page.extraire(barometresSuivis(caller), pagination);
         return Page.depuis(vues(page.items()), pagination, page.total());
     }
 
@@ -155,17 +177,17 @@ public class SuiviDesBarometres {
         return territoires.trouver(territoire).map(trouve -> trouve.type().ordinal()).orElse(Territoire.Type.values().length);
     }
 
-    /** Vignettes des baromètres, dans l'ordre donné, avec leur nombre de personnes quand il atteint le seuil. */
-    private List<BarometreVue> vues(List<String> valeurs) {
-        List<IdentifiantBarometre> identifiants = valeurs.stream().map(IdentifiantBarometre::analyser)
-                .flatMap(Optional::stream).toList();
-        Map<String, String> intitules = metiers.intitules(identifiants.stream().map(IdentifiantBarometre::codeRome).distinct()
-                .toList());
-        Map<String, Integer> comptes = suiveurs.comptes(valeurs);
-        return identifiants.stream().map(identifiant -> new BarometreVue(identifiant.codeRome(),
-                intitules.get(identifiant.codeRome()), identifiant.territoire(),
-                territoires.trouver(identifiant.territoire()).map(Territoire::libelle).orElse(null),
-                comptes.get(identifiant.texte()))).toList();
+    /** Vignettes des baromètres, dans l'ordre donné, avec leur état et leur nombre de personnes quand il atteint le seuil. */
+    private List<BarometreVue> vues(List<BarometreSuivi> suivis) {
+        Map<String, String> intitules = metiers.intitules(suivis.stream().map(suivi -> suivi.identifiant().codeRome())
+                .distinct().toList());
+        Map<String, Integer> comptes = suiveurs.comptes(suivis.stream().map(suivi -> suivi.identifiant().texte()).toList());
+        return suivis.stream().map(suivi -> {
+            IdentifiantBarometre identifiant = suivi.identifiant();
+            return new BarometreVue(identifiant.codeRome(), intitules.get(identifiant.codeRome()), identifiant.territoire(),
+                    territoires.trouver(identifiant.territoire()).map(Territoire::libelle).orElse(null), suivi.etat(),
+                    comptes.get(identifiant.texte()));
+        }).toList();
     }
 
     /** Valeur du baromètre d'un abonnement personnel de ce compte dont c'est l'unique filtre ; vide sinon. */

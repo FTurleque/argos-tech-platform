@@ -140,7 +140,8 @@ public class ActualitesResource {
     @APIResponse(responseCode = "401", description = "Non authentifié")
     public Page<ActualiteVue> actualites(@BeanParam DemandePage demande,
             @Parameter(description = "Thème à afficher ; absent ou blanc : toutes les actualités ; « Sans thème », sans"
-                    + " égard à la casse : celles des sources sans thème. Un thème sans actualité donne une page vide.")
+                    + " égard à la casse, à la forme Unicode, aux caractères de largeur nulle ni aux blancs entre les mots :"
+                    + " celles des sources sans thème. Un thème sans actualité donne une page vide.")
             @QueryParam("theme") String theme) {
         var pagination = demande.pagination();
         String themeDemande = NomsDeTheme.demande(theme);

@@ -3,7 +3,7 @@
 // nombre de comptes sont ceux du serveur (arc42 §5.1). Module pur, sans import exécuté : testé par `node --test`.
 import { STATUT_CONFLIT, STATUT_INTROUVABLE } from '../api/statuts-http.ts'
 import type { EtatSuiviSujet, SujetVue } from '../api/sujets.ts'
-import type { CodeEtatSujet, VignetteSujet } from '../mises-en-page/modele.ts'
+import type { CodeEtatBarometre, CodeEtatSujet, VignetteSujet } from '../mises-en-page/modele.ts'
 
 /** Onglet d'une catégorie du catalogue. */
 export interface OngletSujets {
@@ -57,11 +57,13 @@ export function vignetteSujet(sujet: SujetVue): VignetteSujet {
 
 /**
  * Libellé du bouton de suivi : « Suivre », « Suivi » et, quand l'utilisateur le survole ou le focalise (`actif`),
- * « Ne plus suivre ». Aucun bouton, donc `null`, pour un sujet inclus par l'équipe (SUJ-05).
+ * « Ne plus suivre ». « Reprendre le suivi » pour un baromètre dont le suivi est suspendu (EMP-03-S6). Aucun bouton, donc
+ * `null`, pour un sujet inclus par l'équipe (SUJ-05).
  */
-export function libelleBouton(etat: CodeEtatSujet, actif: boolean): string | null {
+export function libelleBouton(etat: CodeEtatSujet | CodeEtatBarometre, actif: boolean): string | null {
   if (etat === 'INCLUS') return null
   if (etat === 'NON_SUIVI') return 'Suivre'
+  if (etat === 'SUSPENDU') return 'Reprendre le suivi'
   return actif ? 'Ne plus suivre' : 'Suivi'
 }
 

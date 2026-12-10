@@ -32,9 +32,27 @@ function sansBlancsDeBord(theme: string): string {
   return caracteres.slice(debut, fin).join('')
 }
 
-/** Vrai si le thème demandé est l'entrée réservée « Sans thème », blancs de bord retirés comme par le serveur. */
+const CARACTERES_DE_FORMAT = /\p{Cf}/gu
+const BLANCS_INTERIEURS = /[\p{Z}\s]+/gu
+
+/**
+ * Forme sous laquelle le serveur compare un thème à « Sans thème » : sans blancs de bord, composée (NFC), sans caractère
+ * de format, blancs intérieurs réduits à une espace, sans casse.
+ */
+function canonique(theme: string): string {
+  return sansBlancsDeBord(theme)
+    .normalize('NFC')
+    .replace(CARACTERES_DE_FORMAT, '')
+    .replace(BLANCS_INTERIEURS, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+const THEME_SANS_CANONIQUE = canonique(THEME_SANS)
+
+/** Vrai si le thème demandé se confond avec l'entrée réservée « Sans thème », selon la comparaison du serveur. */
 export function estSansTheme(theme: string | null): boolean {
-  return theme !== null && sansBlancsDeBord(theme).toLowerCase() === THEME_SANS.toLowerCase()
+  return theme !== null && canonique(theme) === THEME_SANS_CANONIQUE
 }
 
 /** Taille de page de la page « Actualités », dans les bornes du serveur (ADR-0040). */

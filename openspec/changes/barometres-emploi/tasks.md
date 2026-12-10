@@ -5,6 +5,7 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », compt
 ## 1. Accès et référentiel
 
 - [ ] 1.1 Demander l'accès à l'API Marché du travail et au ROME sur francetravail.io ; relever licence et mentions (question Q-1) ; secrets de configuration — vérification : jeton obtenu en recette
+  - [DÉCISION] porteur du projet, 2026-12-10 : la tâche 1.1 reste en attente, sans échéance. La fonction livrée reste inerte tant que l'accès n'est pas demandé, et le changement `barometres-emploi` reste actif.
 - [x] 1.2 `ClientMarcheTravail` : jeton, sept ressources, débit sous 10 appels par seconde, santé de la source ; niveaux territoriaux servis (question Q-2) — couvre EMP-04 — vérification : test du client contre réponses enregistrées
 - [x] 1.3 Module `emploi` et arêtes `emploi → catalog`, `emploi → ingestion`, `api → emploi` dans `ModuleBoundariesTest` — vérification : `ModuleBoundariesTest` passe
 - [x] 1.4 Migration Flyway : `rome_metier`, `rome_appellation`, `emploi_publication` — couvre INV-8 — vérification : migration appliquée par les tests d'intégration
@@ -36,13 +37,18 @@ Prérequis : changement `suivre-des-sujets` livré (page « Découvrir », compt
 - [x] 5.2 Thème « Emploi » refusé à une source web, sans distinction de casse, avec invitation à choisir un autre nom ; guide de « Sources » et de « Découvrir » complété (G-Q79) — couvre EMP-01-S2 — vérification : `ThemeSourceWebTest` (`emp01S2ThemeEmploiReserve`) passe
 - [x] 5.3 EMP-05 amendée : un élément par baromètre suivi, qui présente sa dernière publication (G-Q75) — vérification : `node scripts/verifier-docs.mjs` passe ; comportement déjà couvert par `IndicateursMarcheTest` et `ActualitesEmploiTest`
 
+## 6. Décisions du porteur du 2026-12-10
+
+- [x] 6.1 `GET /api/v1/emploi/barometres` liste les suivis suspendus avec leur état (champ `etat` ajouté à `BarometreVue`, `ACTIF` ou `SUSPENDU`) ; la vignette d'un suivi suspendu le dit et propose de reprendre le suivi ; le thème « Emploi » ne restitue que les suivis actifs (G-Q82) — couvre EMP-03-S6 — vérification : `BarometresResourceTest` (`emp03S6SuiviSuspenduListeAvecSonEtat`, liste et thème « Emploi » d'« Actualités »), Vitest `marche.spec.ts` (EMP-03-S6, « Reprendre le suivi »), `marche.test.mjs`, `mises-en-page-barometres.test.mjs` passent
+- [x] 6.2 Code ROME ou de territoire en minuscules refusé, sans conversion (G-Q83) — couvre EMP-03-S7 — vérification : `BarometresResourceTest` (`emp03S7CodesEnMinusculesRefuses`) passe
+
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | EMP-01 | S1, S2 | Composants / DC-7 | 2.1, 3.3, 5.2 | `ManifesteEmploiTest` ; `ActualitesEmploiTest` (EMP-01-S1) ; `ThemeSourceWebTest` (EMP-01-S2) | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
 | EMP-02 | S1 | Modèle de domaine / DC-8 | 1.4, 1.5 | `ReferentielMetiersTest`, `ImportReferentielMetiersTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
-| EMP-03 | S1 à S5 | Traitements ; Contrats d'interface | 2.2, 2.3, 4.1, 5.1 | `BarometresResourceTest`, `SubscriptionTest`, Vitest `marche.spec.ts` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
+| EMP-03 | S1 à S7 | Traitements ; Contrats d'interface | 2.2, 2.3, 4.1, 5.1, 6.1, 6.2 | `BarometresResourceTest`, `SubscriptionTest`, Vitest `marche.spec.ts` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
 | EMP-04 | S1 à S3 | Traitements ; Performance | 1.2, 3.1 | `CollecteIndicateursTest`, `ClientMarcheTravailTest` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
 | EMP-05 | S1, S2 | D8 / DC-8 | 3.2, 3.3, 5.3 | `IndicateursMarcheTest`, `ActualitesEmploiTest`, Vitest `actualites.spec.ts` | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |
 | EMP-06 | S1 | D8 | 3.2 | `IndicateursMarcheTest`, `ActualitesEmploiTest` (EMP-06-S1) | exécutée sur la branche (suite serveur complète puis tests ciblés, Vitest) ; recette sur l'API réelle non faite |

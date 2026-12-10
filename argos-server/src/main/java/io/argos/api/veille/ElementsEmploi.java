@@ -96,9 +96,12 @@ class ElementsEmploi {
         return THEME_EMPLOI.equals(theme);
     }
 
-    /** Éléments des baromètres de l'appelant : ceux qui ont des publications d'abord, du plus récent au plus ancien. */
+    /**
+     * Éléments des baromètres dont l'appelant a un suivi actif (un suivi suspendu n'en donne pas, EMP-03-S6) : ceux qui
+     * ont des publications d'abord, du plus récent au plus ancien.
+     */
     List<ActualiteVue> elements(Caller caller, BornesFaits bornes) {
-        List<SuiviDesBarometres.BarometreSuivi> suivis = this.suivis.barometresSuivis(caller);
+        List<SuiviDesBarometres.BarometreSuivi> suivis = this.suivis.barometresActifs(caller);
         List<IndicateursMarche.Barometre> lus = indicateurs.lire(suivis.stream().map(SuiviDesBarometres.BarometreSuivi::identifiant)
                 .toList());
         Map<String, String> intitules = metiers.intitules(suivis.stream().map(suivi -> suivi.identifiant().codeRome())
@@ -110,9 +113,12 @@ class ElementsEmploi {
                 .map(Element::vue).toList();
     }
 
-    /** Thème « Emploi » : proposé dès que le profil est actif ou qu'un baromètre est suivi, avec le nombre de ses éléments. */
+    /**
+     * Thème « Emploi » : proposé dès que le profil est actif ou qu'un baromètre a un suivi actif, avec le nombre de ses
+     * éléments.
+     */
     Optional<ActualitesWeb.ThemeActualites> theme(Caller caller) {
-        int nombre = suivis.barometresSuivis(caller).size();
+        int nombre = suivis.barometresActifs(caller).size();
         if (nombre == 0 && !profilActif(caller.accountId())) {
             return Optional.empty();
         }
