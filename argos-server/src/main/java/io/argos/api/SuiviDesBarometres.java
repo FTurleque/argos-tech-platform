@@ -37,7 +37,7 @@ public class SuiviDesBarometres {
     /** Profil activé par le premier suivi (EMP-01-S1). */
     static final String PROFIL = "emploi";
 
-    private static final String FILTRE_BAROMETRE = "BAROMETRE";
+    private static final String FILTRE_BAROMETRE = SubscriptionRequest.Filter.BAROMETRE;
     private static final String PORTEE_PERSONNELLE = "PERSONAL";
     private static final String DONNEE_INVALIDE = "DONNEE_INVALIDE";
     private static final int TERRITOIRE_TEXTE_MAX = 100;

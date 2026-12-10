@@ -47,7 +47,7 @@ public class SuiviDesEntites {
     /** Profil que le premier suivi d'une entité active (ENT-03). */
     static final String PROFIL_CULTURE = "culture";
 
-    private static final String FILTRE_ENTITE = "ENTITE";
+    private static final String FILTRE_ENTITE = SubscriptionRequest.Filter.ENTITE;
     private static final String PORTEE_PERSONNELLE = "PERSONAL";
 
     /** Issue d'un suivi : le détail restitué et vrai si le suivi vient d'être créé. */

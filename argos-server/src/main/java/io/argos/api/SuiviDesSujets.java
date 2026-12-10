@@ -40,7 +40,7 @@ public class SuiviDesSujets {
     /** Fréquence des suivis créés ; aucune source ne la fixe ([QUESTION] Q-8 de {@code suivre-des-sujets}). */
     static final String FREQUENCE_PAR_DEFAUT = "daily";
 
-    private static final String FILTRE_SUJET = "SUJET";
+    private static final String FILTRE_SUJET = SubscriptionRequest.Filter.SUJET;
     private static final String PORTEE_PERSONNELLE = "PERSONAL";
     private static final String PORTEE_EQUIPE = "TEAM";
 
