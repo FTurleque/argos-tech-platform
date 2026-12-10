@@ -8,9 +8,12 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.Test;
@@ -60,6 +63,37 @@ class CatalogueSujetsTest {
         assertEquals("langage", openjdk.icone());
         assertTrue(openjdk.criteres().produitsCalendrier().containsAll(List.of("eclipse-temurin",
                 "openjdk-builds-from-oracle")));
+    }
+
+    /**
+     * `java`, `python` et `node-js` ne retiennent aucune technologie, dont le filtre désigne l'écosystème entier : ils
+     * suivent leurs seuls produits du calendrier, et `java` partage `openjdk-builds-from-oracle` avec `openjdk`.
+     */
+    @Test
+    void lesSujetsDeLangageNeRetiennentQueLeursProduitsDuCalendrier() throws IOException {
+        Map<String, FicheSujet> parIdentifiant = catalogueReel().publies().stream()
+                .collect(Collectors.toMap(FicheSujet::identifiant, Function.identity()));
+        Map<String, List<String>> produitsAttendus = Map.of("java", List.of("openjdk-builds-from-oracle"),
+                "python", List.of("python"), "node-js", List.of("nodejs"));
+
+        produitsAttendus.forEach((identifiant, produits) -> {
+            assertTrue(parIdentifiant.containsKey(identifiant), "sujet publié attendu : " + identifiant);
+            CriteresSujet criteres = parIdentifiant.get(identifiant).criteres();
+            assertEquals(List.of(), criteres.technologies(), identifiant);
+            assertEquals(List.of(), criteres.paquets(), identifiant);
+            assertEquals(List.of(), criteres.sources(), identifiant);
+            assertEquals(produits, criteres.produitsCalendrier(), identifiant);
+        });
+    }
+
+    /** Le sujet `java` n'ajoute aucun produit à la synchronisation quotidienne : son produit est celui d'`openjdk`. */
+    @Test
+    void laFicheJavaNAjouteAucunProduitALaSynchronisation() throws IOException {
+        CatalogueSujets complet = catalogueReel();
+        CatalogueSujets sansJava = new CatalogueSujets(MAPPER, profils(), configurees("argos.catalogue.sujets.fiches"),
+                Optional.of(Set.of("java")));
+
+        assertEquals(sansJava.produitsCalendrier(), complet.produitsCalendrier());
     }
 
     /** Chaque fiche de départ porte un critère et les identifiants uniques exigés par le validateur. */

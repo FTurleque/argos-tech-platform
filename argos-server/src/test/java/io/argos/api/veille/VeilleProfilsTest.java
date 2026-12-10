@@ -12,6 +12,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 import jakarta.inject.Inject;
@@ -466,6 +467,29 @@ class VeilleProfilsTest {
             String fin = echeance("distribution-b", "FIN_DE_SUPPORT");
             assertEquals("distribution-b", veille.getString(fin + "echeance.produit"));
             assertEquals(List.of("openjdk"), veille.getList(fin + "motifs.id"), "pas le sujet kotlin");
+        }
+    }
+
+    /**
+     * SUJ-10-S1 : deux sujets suivis qui désignent le même produit (comme {@code java} et {@code openjdk} pour
+     * {@code openjdk-builds-from-oracle}) en restituent l'échéance une seule fois, avec les deux sujets pour motifs et
+     * les deux abonnements qui l'ont retenue.
+     */
+    @Test
+    void suj10S1UneSeuleEcheancePourDeuxSujets() {
+        synchroniser("produit-partage", cycle("25", jour(-180), jour(10), null, null));
+        activer("jules", "developpeur");
+        String abonnementJava = suivre("jules", "java");
+        String abonnementOpenjdk = suivre("jules", "openjdk");
+        try (Substitution catalogue = Substitution.remplacer(echeancesDesSujets, "sujets",
+                sujets(Map.of("java", List.of("produit-partage"), "openjdk", List.of("produit-partage", "autre-produit"))))) {
+            JsonPath veille = veille("jules");
+
+            assertEquals(1, echeances(veille).size(), veille.prettify());
+            String fin = echeance("produit-partage", "FIN_DE_SUPPORT");
+            assertEquals(Set.of("java", "openjdk"), Set.copyOf(veille.getList(fin + "motifs.id")));
+            assertEquals(2, veille.getList(fin + "motifs").size(), "un motif par sujet, sans doublon");
+            assertEquals(Set.of(abonnementJava, abonnementOpenjdk), Set.copyOf(veille.getList(fin + "abonnements")));
         }
     }
 

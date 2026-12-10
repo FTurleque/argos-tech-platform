@@ -2,22 +2,22 @@
   "formatFiche": 1,
   "identifiant": "java",
   "libelle": "Java",
-  "description": "Évolution du langage et de la JVM à travers les propositions JEP.",
+  "description": "Versions de Java SE : sorties et fins de support des builds OpenJDK d'Oracle.",
   "categorie": "developpement",
   "profil": "developpeur",
   "icone": "langage",
   "motsCles": [
     "jvm",
-    "jep",
+    "java se",
     "jdk",
     "langage"
   ],
   "criteres": {
-    "technologies": [
-      "java"
-    ],
+    "technologies": [],
     "paquets": [],
     "sources": [],
-    "produitsCalendrier": []
+    "produitsCalendrier": [
+      "openjdk-builds-from-oracle"
+    ]
   }
 }

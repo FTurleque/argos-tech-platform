@@ -5,7 +5,7 @@
 | Préfixe d'exigences | `SUJ` |
 | Spec de référence | aucune : `catalogue-sujets` n'a pas de spec principale tant que `suivre-des-sujets` n'est pas archivé ; exigences du changement : [`specs/catalogue-sujets/spec.md`](/openspec/changes/suivre-des-sujets/specs/catalogue-sujets/spec.md) |
 | Changements en cours | [`suivre-des-sujets`](/openspec/changes/suivre-des-sujets/proposal.md) (SUJ-01 à SUJ-11, [PROPOSITION]) ; lots suivants de l'étude du 2026-11-29 (propositions « Pour vous », profil `culture`) : aucun changement ouvert |
-| Statut de la capacité | livrée partiellement : serveur, page « Découvrir », dix fiches de la catégorie Développement et affichage dans l'IHM des sujets suivis, des échéances de produits et des sujets retirés existent ; l'E2E (tâche 7.4) et la qualification des sources (tâche 2.2) restent à faire |
+| Statut de la capacité | livrée partiellement : serveur, page « Découvrir », dix fiches de la catégorie Développement et affichage dans l'IHM des sujets suivis, des échéances de produits et des sujets retirés existent ; l'E2E prouve suivre et ne plus suivre depuis « Découvrir », sans image externe (SUJ-03-S1, SUJ-04-S1, SUJ-07-S1, tâche 7.4) ; la qualification des sources (tâche 2.2) reste à faire, dont la première synchronisation des produits sur l'installation du porteur |
 | Composants (arc42 §5) | `catalog`, `workspace` (abonnements), `release-radar`, `impact-engine`, `API & Security`, IHM `argos-ui` (couches contenu et mise en page), client desktop (même page) ; détail en [§5.4.4](../architecture/arc42/05-vue-blocs.md#544-sujets-suivables-adr-0044--proposé) |
 
 Les exigences SUJ-01 à SUJ-11 n'ont pas de ligne dans une spec de référence : leur changement est actif, leurs lignes restent [PROPOSITION]. Chaque ligne ci-dessous porte en plus son classement de l'existant ([EXISTANT]) et sa preuve. [DÉCISION] du porteur du projet (2026-11-29) : D-1 à D-7 de la [proposition](/openspec/changes/suivre-des-sujets/proposal.md#sources-et-preuves). ADR-0044 est [PROPOSITION] : il reste `Proposé` jusqu'à l'accord du porteur.
@@ -60,10 +60,10 @@ Les énoncés normatifs sont ceux de la [spec du changement](/openspec/changes/s
 | Ne plus suivre supprime l'abonnement, garde le profil | SUJ-04 | D-4 ; ABO-08 | [EXISTANT] — `SujetsResourceTest` ; exigence [PROPOSITION] |
 | Un sujet couvert par un abonnement d'équipe actif est « Inclus », sans bouton | SUJ-05 | ABO-03, ABO-06 | [EXISTANT] — `SujetsResourceTest#suj05S1SujetInclusParLEquipe`, `#unAbonnementDEquipeNInclutPasLesNonMembres`, `decouvrir.spec.ts` ; exigence [PROPOSITION] |
 | Éléments sur 30 jours et nombre de comptes à partir de 5, recalculés chaque jour, aucun compte nommé | SUJ-06 | D-3 | [EXISTANT] — `StatistiquesSujetsTest`, `CalculStatistiquesSujetsTest`, tâche `argos-statistiques-sujets` ; exigence [PROPOSITION] |
-| Icônes servies par Argos, aucune image externe | SUJ-07 | étude du 2026-11-29 ; CSP du portail (`img-src 'self' data:`) | [EXISTANT] pour les icônes locales (`icones-sujets.test.mjs`) ; l'absence de requête d'image externe est prouvée par l'E2E `e2e/tests/sujets.spec.ts`, écrit et non exécuté (tâche 7.4) ; exigence [PROPOSITION] |
+| Icônes servies par Argos, aucune image externe | SUJ-07 | étude du 2026-11-29 ; CSP du portail (`img-src 'self' data:`) | [EXISTANT] — icônes locales (`icones-sujets.test.mjs`) ; aucune requête d'image externe sur la pile réelle (`e2e/tests/sujets.spec.ts`, intégration continue de `main` du 2026-12-10, exécution 48655144843) ; exigence [PROPOSITION] |
 | Sujet retiré : abonnement conservé, listé comme sujet retiré, aucun élément tiré | SUJ-08 | étude du 2026-11-29 | [EXISTANT] (`SujetsResourceTest#suj08S1SujetRetire`, `VeilleAbonnementsPersonnelsTest#abo10S4SujetRetireNeRetientRien` ; IHM : phrase sous l'abonnement, `argos-ui/tests/vues/abonnements.spec.ts`, `argos-ui/tests/abonnements.test.mjs`) ; exigence [PROPOSITION] |
 | Source partagée : règle de sélection testée sur des exemples | SUJ-09 | D-7 | [EXISTANT] — `ReglesSelectionSujetsTest`, `ValidateurSujetsTest` ; la règle s'applique à la source du signal prise comme rubrique (Q-5) ; exigence [PROPOSITION] |
-| Un élément retenu par plusieurs sujets ou abonnements paraît une fois, avec ses motifs | SUJ-10 | D-7 ; Q-11 : « Ma veille » seule | [EXISTANT] (`VeilleProfilsTest#suj10S1UneSeulePublicationPourDeuxSujets`, `VeilleAbonnementsPersonnelsTest#suj10UnAvisPlusieursMotifs` ; IHM : mention « Sujets suivis » dans les quatre mises en page, `argos-ui/tests/veille-affichee.test.mjs`, `argos-ui/tests/mises-en-page.test.mjs`, `argos-ui/tests/vues/veille.spec.ts`) ; les abonnements restent nommés par la mention « Origine » ; le fil des abonnements n'a pas de client dans l'IHM ; exigence [PROPOSITION] |
+| Un élément retenu par plusieurs sujets ou abonnements paraît une fois, avec ses motifs | SUJ-10 | D-7 ; Q-11 : « Ma veille » seule | [EXISTANT] (`VeilleProfilsTest#suj10S1UneSeulePublicationPourDeuxSujets`, `VeilleProfilsTest#suj10S1UneSeuleEcheancePourDeuxSujets`, `VeilleAbonnementsPersonnelsTest#suj10UnAvisPlusieursMotifs` ; IHM : mention « Sujets suivis » dans les quatre mises en page, `argos-ui/tests/veille-affichee.test.mjs`, `argos-ui/tests/mises-en-page.test.mjs`, `argos-ui/tests/vues/veille.spec.ts`) ; les abonnements restent nommés par la mention « Origine » ; le fil des abonnements n'a pas de client dans l'IHM ; exigence [PROPOSITION] |
 | Échéances d'un sujet à plusieurs produits restituées produit par produit | SUJ-11 | D-7 | [EXISTANT] (`VeilleProfilsTest#suj11S1FinDeSupportDUneDistribution`, `argos-server/src/main/java/io/argos/api/veille/EcheancesDesSujets.java` ; IHM : titre « produit version », `argos-ui/tests/veille-affichee.test.mjs`) ; exigence [PROPOSITION] |
 
 ## Droits d'accès et restrictions
@@ -142,7 +142,7 @@ La fiche est relue à chaque restitution : une fiche corrigée s'applique à tou
 
 ## Critères d'acceptation
 
-- Scénarios `SUJ-01-S1` à `SUJ-11-S1` de la [spec du changement](/openspec/changes/suivre-des-sujets/specs/catalogue-sujets/spec.md), prouvés par les tests de la traçabilité ci-dessous ; SUJ-03-S1, SUJ-04-S1 et SUJ-07-S1 de bout en bout attendent l'exécution de l'E2E `e2e/tests/sujets.spec.ts` (tâche 7.4).
+- Scénarios `SUJ-01-S1` à `SUJ-11-S1` de la [spec du changement](/openspec/changes/suivre-des-sujets/specs/catalogue-sujets/spec.md), prouvés par les tests de la traçabilité ci-dessous, dont SUJ-03-S1, SUJ-04-S1 et SUJ-07-S1 de bout en bout par l'E2E `e2e/tests/sujets.spec.ts` (tâche 7.4).
 - Scénarios ABO-10-S1 à S4 et PRF-15-S1 à S4, décrits dans les fiches [`abonnements-veille`](abonnements-veille.md) et [`profils-veille`](profils-veille.md).
 
 ## Interprétations introduites par un changement
@@ -158,8 +158,7 @@ La fiche est relue à chaque restitution : une fiche corrigée s'applique à tou
 ## Écarts constatés
 
 - **Fil des abonnements** : `GET /api/v1/me/watch` restitue ses motifs (SUJ-10) mais n'a pas de client dans l'IHM (`API_SEULE` de `argos-ui/tests/contrat-api.test.mjs`) : ils ne s'affichent que dans « Ma veille ».
-- **Preuve de bout en bout** : SUJ-07-S1 et l'E2E de SUJ-03-S1 et SUJ-04-S1 n'ont pas été exécutés (`e2e/tests/sujets.spec.ts` écrit, tâche 7.4 non cochée).
-- **Sources non qualifiées** : aucune des dix fiches ne déclare de source éditoriale (`criteres.sources` vide) ; les conditions de réutilisation des sources candidates restent inconnues (Q-2) et le critère `sources` n'identifie pas encore une source de catalogue (Q-3). `openjdk` ne retient aucun signal : ses seuls critères sont deux produits du calendrier. `java`, `python` et `node-js` retiennent les signaux de tout leur écosystème (Q-4). La première synchronisation réelle contre endoflife.date n'a pas été exécutée (tâche 2.2).
+- **Sources non qualifiées** : aucune des dix fiches ne déclare de source éditoriale (`criteres.sources` vide) ; les conditions de réutilisation des sources candidates sont lues (Q-2 : `python` et `quarkus` compatibles, `node-js` sous réserve, les autres écartées) et le critère `sources` n'identifie pas encore une source de catalogue (Q-3). `openjdk`, `java`, `python` et `node-js` ne retiennent aucun signal : leurs seuls critères sont des produits du calendrier ([DÉCISION] du porteur du projet, 2026-12-10, Q-4 : un critère `technologies` désignerait tout l'écosystème `maven`, `pypi` ou `npm`) ; `java` suit le produit `openjdk-builds-from-oracle`, qu'il partage avec `openjdk` (`CatalogueSujetsTest`) : ses fins de support sont celles d'une seule distribution, ce que D-7 sépare (Q-18). La première synchronisation réelle contre endoflife.date n'a pas été exécutée (tâche 2.2).
 - **Limite de débit** : `SujetsResource` porte son propre limiteur (60 requêtes par minute et par compte, `argos.sujets.debit.requetes-par-minute`, `argos-server/src/main/resources/application.properties:302`) alors que la conception ([`design.md`](/openspec/changes/suivre-des-sujets/design.md)) parle de la limite existante ; `%test.argos.sujets.debit.requetes-par-minute` est relevé à 100000 ; `LimiteDebitSujetsTest` abaisse la limite et vérifie le 429 du catalogue, y compris pour une requête à paramètre invalide (Q-14).
 - **Indicateurs** : `elements30j` vient d'une lecture bornée à 100 signaux par recherche et peut être sous-estimé ; la règle de sélection d'une fiche s'applique après cette borne, et les signaux conformes au-delà des 100 plus récents de la source sont perdus (latent, aucune fiche ne déclare de règle) (Q-9) ; la date d'un signal est celle de sa publication, à défaut de sa modification (Q-17) ; le nombre exact de comptes est restitué au-delà de 5, ce qui laisse un compte déduire les variations des autres (Q-10).
 - **Retrait d'une fiche** : `compose.yaml` ne transmet pas `argos.catalogue.sujets.retires` au conteneur ; la propriété se règle dans `application.properties`, donc dans l'image (Q-13).
@@ -169,10 +168,10 @@ La fiche est relue à chaque restitution : une fiche corrigée s'applique à tou
 
 | ID | Question | Impact | Destinataire |
 |---|---|---|---|
-| Q-1 | Distributions du JDK de `openjdk` au-delà de `eclipse-temurin` et `openjdk-builds-from-oracle` | fiche modifiable sans migration ; [réserve](/openspec/changes/suivre-des-sujets/catalogue-reserve.md) | exploitant |
-| Q-2 | Conditions de réutilisation et mode de collecte de chaque source éditoriale candidate | aucune source n'est activée ; tâche 2.2 | exploitant |
+| Q-1 | Distributions du JDK de `openjdk` au-delà de `eclipse-temurin` et `openjdk-builds-from-oracle` | répondue le 2026-12-10 : aucune autre ; la fiche garde ces deux produits [DÉCISION] | porteur du projet |
+| Q-2 | Conditions de réutilisation et mode de collecte de chaque source éditoriale candidate | répondue le 2026-12-09 ([réserve](/openspec/changes/suivre-des-sujets/catalogue-reserve.md)) ; aucune source n'est activée (Q-3) | exploitant |
 | Q-3 | Comment une source de catalogue (blog, flux) est-elle collectée et identifiée dans `criteres.sources` ? | le critère `sources` des fiches reste vide | porteur du projet |
-| Q-4 | Portée des critères `technologies` de `java`, `python`, `node-js` (écosystème entier) | signaux hors produit | porteur du projet |
+| Q-4 | Portée des critères `technologies` de `java`, `python`, `node-js` (écosystème entier) | répondue le 2026-12-10 : les trois fiches ne déclarent aucun critère `technologies`, seulement des produits du calendrier et des paquets précis [DÉCISION] | porteur du projet |
 | Q-5 | Rubrique d'un signal pour la règle de sélection : aujourd'hui sa source | à confirmer à la collecte des sources partagées | porteur du projet |
 | Q-6 | Libellé du motif d'un abonnement | `TYPE=valeur` en attendant | porteur du projet |
 | Q-7 | Fenêtre des échéances restituées par « Ma veille » | 30 jours avant et après en attendant | porteur du projet |
@@ -184,6 +183,7 @@ La fiche est relue à chaque restitution : une fiche corrigée s'applique à tou
 | Q-15 | Libellés et ordre des onglets des catégories à venir (cinéma, musique, autres) | seul « Développement » existe | porteur du projet |
 | Q-16 | Écran tactile et lecteur d'écran : « Suivi » ne montre jamais « Ne plus suivre » et l'appui supprime l'abonnement sans avertissement ; libellé permanent, `aria-pressed` ou « Annuler » (SUJ-02-S5) | suppression sans avertissement | porteur du projet |
 | Q-17 | Date retenue pour compter un élément sur 30 jours (SUJ-06) : publication, à défaut modification | un avis publié il y a 60 jours et modifié il y a 2 jours n'est pas compté | porteur du projet |
+| Q-18 | Produit du calendrier de `java` : `openjdk-builds-from-oracle` (partagé avec `openjdk`), retrait de `java`, ou autre produit | les fins de support d'une seule distribution sont attribuées au sujet `java`, contre D-7 | porteur du projet |
 
 Q-11 est tranchée ([DÉCISION] du porteur, 2026-12-08) : motifs dans « Ma veille » seulement. Q-12 est tranchée ([DÉCISION] de la tranche IHM du 2026-12-08, à confirmer par le porteur, tâche 7.5 de `suivre-des-sujets`) : « Ma veille » affiche les sujets suivis et nomme chaque échéance de produit par sa nature, son produit, sa version, sa date et sa source ; la page « Abonnements » signale un sujet retiré.
 
@@ -193,11 +193,11 @@ Q-11 est tranchée ([DÉCISION] du porteur, 2026-12-08) : motifs dans « Ma veil
 |---|---|---|---|---|
 | SUJ-01 | SUJ-01-S1 à S5 | D1, DC-3 ; DF-SUJ-2 | 1.1, 1.2, 1.3, 2.1 | `ValidateurSujetsTest`, `CatalogueSujetsTest` |
 | SUJ-02 | SUJ-02-S1 à S5 | DC-1 ; DF-SUJ-1 | 4.1, 4.3, 7.1 à 7.3 | `SujetsResourceTest`, `SujetsRequetesConstantesTest`, `decouvrir.spec.ts`, `mises-en-page-sujets.test.mjs`, `sujets.test.mjs` |
-| SUJ-03 | SUJ-03-S1 à S3 | DC-2 ; DF-SUJ-1 | 3.3, 4.2, 7.4 | `SujetsResourceTest`, `UniciteSuiviSujetTest` ; E2E `sujets.spec.ts` non exécuté |
-| SUJ-04 | SUJ-04-S1, S2 | DC-2 ; DF-SUJ-1 | 4.2, 7.4 | `SujetsResourceTest` ; E2E non exécuté |
+| SUJ-03 | SUJ-03-S1 à S3 | DC-2 ; DF-SUJ-1 | 3.3, 4.2, 7.4 | `SujetsResourceTest`, `UniciteSuiviSujetTest`, E2E `sujets.spec.ts` |
+| SUJ-04 | SUJ-04-S1, S2 | DC-2 ; DF-SUJ-1 | 4.2, 7.4 | `SujetsResourceTest`, E2E `sujets.spec.ts` |
 | SUJ-05 | SUJ-05-S1 | DC-2 ; DF-SUJ-1 | 4.1, 7.3 | `SujetsResourceTest`, `decouvrir.spec.ts` |
 | SUJ-06 | SUJ-06-S1, S2 | D4, DC-1 | 5.1, 5.2 | `StatistiquesSujetsTest`, `CalculStatistiquesSujetsTest`, `SujetsResourceTest` |
-| SUJ-07 | SUJ-07-S1 | Sécurité et isolation | 1.3, 7.4 | `icones-sujets.test.mjs` ; E2E non exécuté |
+| SUJ-07 | SUJ-07-S1 | Sécurité et isolation | 1.3, 7.4 | `icones-sujets.test.mjs`, E2E `sujets.spec.ts` |
 | SUJ-08 | SUJ-08-S1 | Gestion des erreurs ; DF-SUJ-2 | 3.2, 4.2, 7.5 | `SujetsResourceTest`, `VeilleAbonnementsPersonnelsTest`, `abonnements.spec.ts`, `abonnements.test.mjs` |
 | SUJ-09 | SUJ-09-S1 à S5 | D5, DC-3 ; DF-SUJ-2 | 1.4 | `ReglesSelectionSujetsTest`, `ValidateurSujetsTest` |
 | SUJ-10 | SUJ-10-S1 | DF-SUJ-2 | 3.4, 7.5 | `VeilleProfilsTest`, `VeilleAbonnementsPersonnelsTest`, `veille-affichee.test.mjs`, `mises-en-page.test.mjs`, `veille.spec.ts` |
