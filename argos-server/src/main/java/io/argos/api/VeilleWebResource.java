@@ -37,6 +37,7 @@ import io.argos.commun.securite.LimiteurDebit;
 import io.argos.impact.RapprochementActualites;
 import io.argos.signal.web.ActualitesWeb;
 import io.argos.signal.web.CollecteWeb;
+import io.argos.signal.web.NomsDeTheme;
 import io.argos.signal.web.ResumesIaActualites;
 import io.argos.signal.web.SourceWeb;
 import io.argos.signal.web.SourcesWeb;
@@ -70,8 +71,9 @@ public class VeilleWebResource {
      * Corps du rangement d'une source dans un thème (WEB-08). La clé {@code theme} est obligatoire : {@code null} la
      * retire, un nom la fixe ; un corps sans cette clé est refusé, pour qu'un oubli du client n'efface pas un thème.
      */
-    public record ThemeSource(@Schema(description = "Nom du thème, de 1 à 40 caractères ; nul pour retirer le thème.",
-            maxLength = SourcesWeb.THEME_LONGUEUR_MAX, required = true) String theme) {
+    public record ThemeSource(@Schema(description = "Nom du thème, de 1 à 40 caractères, autre que « Sans thème »"
+            + " (réservé, PRF-13-S5) ; nul pour retirer le thème.", maxLength = NomsDeTheme.LONGUEUR_MAX, required = true)
+            String theme) {
     }
 
     /** Actualité détaillée : résumé et rapprochements visibles. */
@@ -151,8 +153,8 @@ public class VeilleWebResource {
             + " l'espace)")
     @APIResponse(responseCode = "200", description = "Source avec son nouveau thème")
     @RequestBody(required = true, content = @Content(schema = @Schema(implementation = ThemeSource.class)))
-    @APIResponse(responseCode = "400", description = "Corps sans clé theme, thème vide, de plus de 40 caractères ou avec"
-            + " un caractère de contrôle (DONNEE_INVALIDE)",
+    @APIResponse(responseCode = "400", description = "Corps sans clé theme, thème vide, de plus de 40 caractères, avec"
+            + " un caractère de contrôle ou nommé « Sans thème » (DONNEE_INVALIDE)",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Source d'espace et appelant non administrateur")
