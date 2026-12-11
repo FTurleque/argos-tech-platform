@@ -23,7 +23,6 @@ test('AFF-12 : le thème du système est posé avant le premier rendu, par un sc
 
   const script = readFileSync(new URL('../public/theme-initial.js', import.meta.url), 'utf8')
   for (const [sombre, attendu] of [[true, 'sombre'], [false, 'clair']]) {
-    const attributs = {}
     const requetes = []
     const fenetre = {
       matchMedia: (requete) => {
@@ -31,9 +30,9 @@ test('AFF-12 : le thème du système est posé avant le premier rendu, par un sc
         return { matches: sombre }
       },
     }
-    const documentFactice = { documentElement: { setAttribute: (nom, valeur) => { attributs[nom] = valeur } } }
+    const documentFactice = { documentElement: { dataset: {} } }
     runInNewContext(script, { window: fenetre, document: documentFactice })
-    assert.deepEqual(attributs, { 'data-theme': attendu })
+    assert.deepEqual({ ...documentFactice.documentElement.dataset }, { theme: attendu })
     assert.deepEqual(requetes, ['(prefers-color-scheme: dark)'])
   }
 })

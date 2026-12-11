@@ -107,8 +107,8 @@ export const NOMS_VARIANTES: readonly NomVariante[] = ['claire', 'sombre']
  * @throws si les deux variantes n'ont pas exactement les mêmes jetons
  */
 export function couleursSelonTheme<Jeton extends string>(variantes: VariantesPalette<Jeton>): Record<Jeton, string> {
-  const jetonsClairs = Object.keys(variantes.claire).sort()
-  const jetonsSombres = Object.keys(variantes.sombre).sort()
+  const jetonsClairs = Object.keys(variantes.claire).sort((premier, second) => premier.localeCompare(second))
+  const jetonsSombres = Object.keys(variantes.sombre).sort((premier, second) => premier.localeCompare(second))
   if (jetonsClairs.join() !== jetonsSombres.join()) {
     throw new Error(`Variantes aux jetons différents : ${jetonsClairs.join(', ')} / ${jetonsSombres.join(', ')}`)
   }

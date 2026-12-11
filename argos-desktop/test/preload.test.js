@@ -141,7 +141,7 @@ test('NOT-04 : setSettings ne transmet que les deux réglages du poste', async (
   ]);
 });
 
-test('AFF-12 : setTheme transmet le thème en texte sur le canal du thème', async () => {
+test('AFF-12 : setTheme transmet le thème sur le canal du thème, et une valeur non textuelle vide', async () => {
   const ipc = rendu(true);
   const { argosDesktop } = chargerPreload(ipc);
   assert.equal(await argosDesktop.setTheme('SOMBRE'), true);
@@ -150,6 +150,6 @@ test('AFF-12 : setTheme transmet le thème en texte sur le canal du thème', asy
   assert.deepEqual(ipc.appels, [
     { canal: CANAUX.THEME, valeur: 'SOMBRE' },
     { canal: CANAUX.THEME, valeur: '' },
-    { canal: CANAUX.THEME, valeur: 'CLAIR' },
+    { canal: CANAUX.THEME, valeur: '' },
   ]);
 });

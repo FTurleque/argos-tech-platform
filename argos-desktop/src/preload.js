@@ -88,7 +88,7 @@ contextBridge.exposeInMainWorld('argosDesktop', {
   autoriserConnexion: (/** @type {string | null | undefined} */ url) => ipcRenderer.invoke('argos:login-authorize', String(url ?? '')),
   /**
    * Thème du compte (AFF-12) : `SYSTEME`, `CLAIR` ou `SOMBRE`, gardé par le poste pour ouvrir sa prochaine fenêtre dans
-   * ce thème. Renvoie true s'il est admis.
+   * ce thème. Renvoie true s'il est admis ; une valeur qui n'est pas une chaîne part vide et se voit refusée.
    */
-  setTheme: (/** @type {unknown} */ theme) => ipcRenderer.invoke('argos:theme', String(theme ?? '')),
+  setTheme: (/** @type {unknown} */ theme) => ipcRenderer.invoke('argos:theme', typeof theme === 'string' ? theme : ''),
 });
