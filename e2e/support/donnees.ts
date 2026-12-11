@@ -286,6 +286,38 @@ export async function veilleDe(utilisateur: string): Promise<PageVeille> {
   return api(utilisateur, '/api/v1/me/veille')
 }
 
+// ------------------------------------------------------------------ Actualités rangées par thème
+// Démonstration des pages « Actualités », « Sources » et « Gérer l’actualité » (captures du guide utilisateur ; WEB-08,
+// PRF-13) : carla, compte créé sur invitation, suit des sources web personnelles rangées dans deux thèmes ou sans thème,
+// avec leurs actualités, écrites par donnees/actualites.sql (textes fictifs). Aucun autre parcours n'utilise ce compte :
+// jules garde une page « Actualités » vide (tests/actualites.spec.ts).
+
+export const COMPTE_ACTUALITES = 'carla'
+
+/** Valeurs de donnees/actualites.sql. */
+export const ACTUALITES = {
+  /** Thèmes des sources, avec leur nombre de sources et d'actualités distinctes. */
+  themes: [
+    { nom: 'Développement', sources: 2, actualites: 4 },
+    { nom: 'Sécurité', sources: 2, actualites: 3 },
+  ],
+  /** Sources sans thème, dont une en erreur sans actualité. */
+  sansTheme: { sources: 2, actualites: 1 },
+  /** Actualité citée par les deux sources du thème « Développement » : montrée une seule fois. */
+  citeeDeuxFois: 'Les modules ES sont désormais la norme des bibliothèques',
+  /** Source en erreur. */
+  sourceEnErreur: 'Ancien blog technique',
+} as const
+
+/** Compte de carla, profils et mise en page « classique » fixés, sources web et actualités réécrites. */
+export async function preparerActualites(): Promise<void> {
+  await api('alice', '/api/v1/moi')
+  await assurerCompte(COMPTE_ACTUALITES)
+  await fixerPreferences(COMPTE_ACTUALITES, ['developpeur', 'expert-metier'], 'classique')
+  const compte = await api<{ id: string }>(COMPTE_ACTUALITES, '/api/v1/moi')
+  sql('actualites.sql', { compte: compte.id })
+}
+
 // ------------------------------------------------------------------ Alertes du poste
 // Parcours de notifier-sur-le-poste (tâches 1.1, 1.2, 3.2) : lina, compte créé sur invitation, reçoit
 // des alertes immédiates du canal DESKTOP écrites par donnees/alertes-poste.sql (textes fictifs).

@@ -1,6 +1,7 @@
 // Captures d'écran du « Guide utilisateur » (refondre-navigation-et-pages, tâche 5.1 ; APR-02-S2) : une image WebP de
 // 1440 × 900 par rubrique de argos-ui/src/contenu/guide.ts, prise sur la pile E2E avec son jeu de démonstration
-// (comptes et données fictifs de support/donnees.ts), en mise en page « classique ». Les images sont écrites dans
+// (comptes et données fictifs de support/donnees.ts ; sources web rangées par thème et actualités de carla :
+// donnees/actualites.sql), en mise en page « classique ». Les images sont écrites dans
 // argos-ui/src/assets/guide/ et versionnées ; le test argos-ui/tests/guide.test.mjs en contrôle la présence et les
 // dimensions. Chromium enregistre une capture en PNG : elle est réencodée en WebP par le canevas de la page.
 // Projet « captures » de playwright.config.ts, déclaré seulement avec ARGOS_E2E_CAPTURES=1, jamais en CI ; commande de
@@ -10,11 +11,14 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
 import {
+  ACTUALITES,
+  COMPTE_ACTUALITES,
   COMPTE_POSTE,
   COMPTE_SUJETS,
   emettreAlertePoste,
   fixerPreferences,
   INVENTAIRE,
+  preparerActualites,
   preparerAlertesPoste,
   preparerSujets,
 } from '../support/donnees'
@@ -84,16 +88,14 @@ async function capturer(page: Page, enCours: Set<string>, fichier: string): Prom
   writeFileSync(join(DOSSIER, fichier), Buffer.from(webp, 'base64'))
 }
 
-test('captures du compte jules : Ma veille, Actualités, Mes abonnements, Sources, Profils, Mise en page, Poste', async ({ page }) => {
+test('captures du compte jules : Ma veille, Mes abonnements, Profils, Mise en page, Poste', async ({ page }) => {
   await fixerPreferences('jules', DEUX_PROFILS, 'classique')
   const enCours = suivreLesRequetes(page)
   await seConnecterDepuis(page, '/veille', 'jules')
   await expect(page.getByRole('heading', { name: 'Ma veille', level: 1 })).toBeVisible()
   await capturer(page, enCours, 'ma-veille.webp')
   for (const [adresse, titre, fichier] of [
-    ['/actualites', 'Actualités', 'actualites.webp'],
     ['/abonnements', 'Mes abonnements', 'abonnements.webp'],
-    ['/sources', 'Sources', 'sources.webp'],
     ['/profil', 'Profil', 'profils.webp'],
     ['/affichage', 'Mise en page', 'mise-en-page.webp'],
     ['/poste', 'Réglages du poste', 'poste.webp'],
@@ -103,13 +105,26 @@ test('captures du compte jules : Ma veille, Actualités, Mes abonnements, Source
   }
 })
 
-test('captures du compte hugo : Gérer l’actualité, Gérer ma veille', async ({ page }) => {
+test('captures du compte carla : Actualités, Gérer l’actualité, Sources', async ({ page }) => {
+  await preparerActualites()
+  const enCours = suivreLesRequetes(page)
+  await seConnecterDepuis(page, '/actualites', COMPTE_ACTUALITES)
+  await expect(page.getByRole('heading', { name: 'Actualités', level: 1 })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Thèmes des actualités' }).getByRole('link')).toHaveCount(ACTUALITES.themes.length + 2)
+  await capturer(page, enCours, 'actualites.webp')
+  await ouvrir(page, '/abonner/actualite', 'Gérer l’actualité')
+  await expect(page.locator('[data-section="themes-sources"]').getByRole('link')).toHaveCount(ACTUALITES.themes.length)
+  await capturer(page, enCours, 'gerer-actualite.webp')
+  await ouvrir(page, '/sources', 'Sources')
+  await expect(page.getByRole('combobox', { name: /^Thème de / }).first()).toBeVisible()
+  await capturer(page, enCours, 'sources.webp')
+})
+
+test('capture du compte hugo : Gérer ma veille', async ({ page }) => {
   await preparerSujets()
   const enCours = suivreLesRequetes(page)
-  await seConnecterDepuis(page, '/abonner/actualite', COMPTE_SUJETS)
-  await expect(page.getByRole('heading', { name: 'Gérer l’actualité', level: 1 })).toBeVisible()
-  await capturer(page, enCours, 'gerer-actualite.webp')
-  await ouvrir(page, '/abonner/veille', 'Gérer ma veille')
+  await seConnecterDepuis(page, '/abonner/veille', COMPTE_SUJETS)
+  await expect(page.getByRole('heading', { name: 'Gérer ma veille', level: 1 })).toBeVisible()
   await expect(page.locator('[data-sujet]').first()).toBeVisible()
   await capturer(page, enCours, 'gerer-veille.webp')
 })
