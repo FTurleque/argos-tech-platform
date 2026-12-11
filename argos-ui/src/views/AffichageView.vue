@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Choix de la mise en page (AFF-01, AFF-03, AFF-04). Vue de la couche contenu : elle lit la
+// Choix de la mise en page (AFF-01, AFF-03, AFF-04) et du thème (AFF-12). Vue de la couche contenu : elle lit la
 // préférence sur le serveur, la confronte aux mises en page connues de l'IHM et transmet des
 // modèles de vue à la couche mise en page.
 import { computed, onMounted, ref } from 'vue'
@@ -10,6 +10,7 @@ import { VEILLE_APERCU } from '../contenu/apercu'
 import { resoudreMiseEnPage } from '../contenu/resolution'
 import MiseEnPage from '../mises-en-page/MiseEnPage.vue'
 import { IDENTIFIANTS_MISES_EN_PAGE } from '../mises-en-page/registre'
+import { CHOIX_THEMES, LIBELLES_THEMES, choisirEtAppliquerTheme, etatTheme, type ChoixTheme } from '../theme'
 
 const preferences = ref<PreferencesEffectives | null>(null)
 const catalogue = ref<MiseEnPageCatalogue[]>([])
@@ -50,6 +51,19 @@ async function choisir(identifiant: string): Promise<void> {
   }
 }
 
+/** Même choix que le bouton de thème de la barre : enregistré sur le compte, appliqué sans rechargement (AFF-12-S1). */
+async function choisirLeTheme(choix: ChoixTheme): Promise<void> {
+  enCours.value = true
+  erreur.value = ''
+  try {
+    await choisirEtAppliquerTheme(choix)
+  } catch (echec) {
+    erreur.value = message(echec)
+  } finally {
+    enCours.value = false
+  }
+}
+
 onMounted(charger)
 </script>
 
@@ -77,6 +91,28 @@ onMounted(charger)
         @click="choisir(miseEnPage.identifiant)"
       >
         {{ miseEnPage.libelle }}
+      </button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="titre-theme">
+    <h2 id="titre-theme">Thème</h2>
+    <p class="muted">
+      « Système » suit le réglage clair ou sombre de votre poste. Votre choix est enregistré sur le serveur, comme la
+      mise en page ; le bouton de thème de la barre offre le même choix.
+    </p>
+    <div class="actions" role="radiogroup" aria-labelledby="titre-theme">
+      <button
+        v-for="choixTheme in CHOIX_THEMES"
+        :key="choixTheme"
+        type="button"
+        role="radio"
+        :aria-checked="choixTheme === etatTheme.choix"
+        :class="{ secondary: choixTheme !== etatTheme.choix }"
+        :disabled="enCours"
+        @click="choisirLeTheme(choixTheme)"
+      >
+        {{ LIBELLES_THEMES[choixTheme] }}
       </button>
     </div>
   </section>

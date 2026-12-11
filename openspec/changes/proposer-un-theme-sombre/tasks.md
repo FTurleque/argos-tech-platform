@@ -11,7 +11,7 @@ Le bouton se pose dans la barre du changement `refondre-navigation-et-pages`. Mi
 
 - [x] 2.1 Variables CSS du cadre, attribut `data-theme`, script de démarrage, suivi de `prefers-color-scheme` — couvre AFF-12-S2 — vérification : Vitest — `argos-ui/tests/vues/theme.spec.ts`, `argos-ui/tests/demarrage.test.mjs`, `argos-ui/tests/theme-cadre.test.mjs` passent
 - [x] 2.2 Palettes sombres des quatre mises en page et contrôle de contraste des deux variantes — couvre AFF-12-S3 — vérification : test de `contraste.ts`, E2E axe en sombre — `argos-ui/tests/contrastes.test.mjs` et banc `e2e/accessibilite/mises-en-page.spec.ts` (« AFF-12-S3 », quatre mises en page) passent
-- [ ] 2.3 Bouton de la barre et choix dans « Mise en page » — couvre AFF-12-S1, AFF-12-S4 — vérification : Vitest
+- [x] 2.3 Bouton de la barre et choix dans « Mise en page » — couvre AFF-12-S1, AFF-12-S4 — vérification : Vitest — `argos-ui/tests/vues/bouton-theme.spec.ts` et `argos-ui/tests/vues/affichage.spec.ts` passent
 
 ## 3. Desktop
 
@@ -19,7 +19,7 @@ Le bouton se pose dans la barre du changement `refondre-navigation-et-pages`. Mi
 
 ## 4. Documentation
 
-- [ ] 4.1 Fiche `affichage-personnalise`, arc42 §8.7, guide intégré — vérification : `node scripts/verifier-docs.mjs` passe
+- [x] 4.1 Fiche `affichage-personnalise`, arc42 §8.7, guide intégré — vérification : `node scripts/verifier-docs.mjs` passe — fiche [`affichage-personnalise`](/docs/specifications/affichage-personnalise.md), arc42 §8.7 (V57), rubrique « Mise en page » de `argos-ui/src/contenu/guide-rubriques.json`
 
 ## Décisions prises pendant le développement
 
@@ -30,9 +30,10 @@ Session pilotée : décisions réversibles prises sans le porteur, à confirmer 
 - D-3 — Le desktop garde le dernier thème transmis par l'IHM (`theme` de `reglages-poste.json`) et l'applique au thème natif (`nativeTheme.themeSource`) et au fond de la fenêtre ; la fin de session ne le transmet pas : sans session, le desktop suit ce dernier thème connu, que le thème natif fait voir à l'IHM comme celui du système.
 - D-4 — Valeur refusée : seules les valeurs exactes `SYSTEME`, `CLAIR` et `SOMBRE` sont admises (une minuscule est refusée, AFF-12-S5), à la différence de `contenu` et `presentation` qui ignorent la casse.
 - D-5 — Le cadre reçoit des variables de plus (`--barre`, `--sur-barre`, `--accent-fond`, `--sur-accent`, `--code-fond`, `--etat-fond`) pour séparer les couleurs que le thème clair confond (titre et fond de barre, bouton et texte d'accent) ; `argos-ui/src/assets/main.css` les emploie à la place de ses couleurs en dur.
+- D-6 — Le bouton de thème ne paraît qu'avec une session ouverte : le thème est une préférence du compte, et sans session l'IHM suit le système (AFF-12). Son nom accessible est « Thème appliqué : Sombre », ou « Thème appliqué : Clair (Système) » en mode « Système ».
 
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| AFF-12 | S1 à S5 | Palettes ; Persistance | 1.1, 1.2, 2.1 à 2.3, 3.1 | `PreferencesThemeTest` (S1, S5), `MigrationV57Test`, `ContratClientIhmTest`, `MatriceRolesTest` ; `argos-ui/tests/vues/theme.spec.ts` (S1, S2, S5), `argos-ui/tests/demarrage.test.mjs` (S2), `argos-ui/tests/contrastes.test.mjs` et `argos-ui/tests/theme-cadre.test.mjs` (S3), banc `e2e/accessibilite/mises-en-page.spec.ts` (S3) ; `argos-desktop/test/main.test.js` (S1) | exécutée en local le 2026-12-11 : passe ; S4 (bouton) à écrire |
+| AFF-12 | S1 à S5 | Palettes ; Persistance | 1.1, 1.2, 2.1 à 2.3, 3.1 | `PreferencesThemeTest` (S1, S5), `MigrationV57Test`, `ContratClientIhmTest`, `MatriceRolesTest` ; `argos-ui/tests/vues/theme.spec.ts` (S1, S2, S5), `argos-ui/tests/vues/bouton-theme.spec.ts` (S1, S4, S5), `argos-ui/tests/vues/affichage.spec.ts` (S1, S5), `argos-ui/tests/demarrage.test.mjs` (S2), `argos-ui/tests/contrastes.test.mjs` et `argos-ui/tests/theme-cadre.test.mjs` (S3), banc `e2e/accessibilite/mises-en-page.spec.ts` (S3) ; `argos-desktop/test/main.test.js` (S1) | exécutée en local le 2026-12-11 : passe |
