@@ -18,6 +18,7 @@
 - [x] 3.1 Fiche [`passerelle-ia`](/docs/specifications/passerelle-ia.md) : changement cité en en-tête, règles IAG-07 et IAG-08, limites du contrôle de langue — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [x] 3.2 Guide [`synology-et-pc.md`](/docs/deploiement/synology-et-pc.md) (borne et rejet des sorties) et recette R-10 de [`recette-poste.md`](/docs/deploiement/recette-poste.md) — vérification : `node scripts/verifier-docs.mjs` et `node scripts/verifier-configuration.mjs` sans erreur
 - [x] 3.3 ADR : aucun nouvel ADR (filtre du skill `adr-author` : réglage d'un adaptateur et règle de validation locaux à `ai-gateway`, réversibles, sous ADR-0029 accepté) ; arc42 §8.8 (IA et coûts) cite la borne de sortie et le contrôle de langue ; aucun diagramme ne change — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 3.4 Réponses du porteur consignées, [DÉCISION — porteur du projet, 2026-12-11] : Q-1 borne de 400 jetons, Q-2 valeur fixe sans variable `ARGOS_*` ni entrée dans `.env.example`, Q-3 nouvel essai après PT24H — vérification : proposal.md (Questions), design.md D1 et D5, fiche `passerelle-ia`
 
 ## 4. Vérifications d'intégration
 
