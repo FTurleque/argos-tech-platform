@@ -49,8 +49,10 @@ export const test = base.extend<Fixtures>({
 
 export { expect }
 
-/** Page d'autorisation de l'émetteur de la pile (ARGOS_E2E_EMETTEUR). */
-const PAGE_AUTORISATION = new RegExp(`^${EMETTEUR.replace(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`)}/protocol/openid-connect/auth`)
+/** Adresse de l'émetteur de la pile (ARGOS_E2E_EMETTEUR), ses caractères spéciaux échappés pour une expression régulière. */
+const EMETTEUR_ECHAPPE = EMETTEUR.replace(/[.*+?^${}()|[\]\\/]/g, String.raw`\$&`)
+/** Page d'autorisation de l'émetteur de la pile. */
+const PAGE_AUTORISATION = new RegExp(`^${EMETTEUR_ECHAPPE}/protocol/openid-connect/auth`)
 
 /** Saisit les identifiants d'un compte du royaume de test sur la page de connexion Keycloak. */
 export async function saisirIdentifiants(page: Page, utilisateur: string): Promise<void> {
