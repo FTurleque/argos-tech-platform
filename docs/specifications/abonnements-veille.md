@@ -8,7 +8,7 @@
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (ABO-13) |
 | Changement archivé du 2026-12-10 | [`suivre-des-entites-cinema`](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/proposal.md) (ABO-11) |
 | Changement archivé du 2026-12-11 | [`suivre-des-sujets`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md) (ABO-10) |
-| Changements en cours | [`barometres-emploi`](/openspec/changes/barometres-emploi/proposal.md) (ABO-12, [PROPOSITION]) |
+| Changements en cours | [`barometres-emploi`](/openspec/changes/barometres-emploi/proposal.md) (ABO-12, [PROPOSITION]) ; [`afficher-un-profil-a-la-fois`](/openspec/changes/afficher-un-profil-a-la-fois/proposal.md) (ABO-14, [PROPOSITION]) |
 | Statut de la capacité | **livrée**, implémentée dans `argos-server` : paquet `io.argos.workspace.subscription`, autorisations dans `io.argos.api` |
 | Composants (arc42 §5) | `workspace`, `API & Security`, `alerting` (canal et fréquence) |
 | Autres changements archivés | [`2026-12-01-appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) (ABO-09, archivé) |

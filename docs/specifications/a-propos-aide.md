@@ -4,6 +4,7 @@
 |---|---|
 | Préfixe d'exigences | `APR` |
 | Spec de référence | [`a-propos-aide`](/openspec/specs/a-propos-aide/spec.md) |
+| Changements en cours | [`refondre-navigation-et-pages`](/openspec/changes/refondre-navigation-et-pages/proposal.md) (APR-01, APR-02 modifiées, [PROPOSITION]) |
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (APR-01, APR-02) |
 | Changement archivé du 2026-12-08 | [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md) (APR-02 modifiée : une rubrique par page de la navigation et de ses sous-menus, avec le menu qui y mène, et la répartition « Ma veille » / « Actualités ») |
 | Statut de la capacité | **livrée**, implémentée dans `argos-ui` et `argos-desktop` |
