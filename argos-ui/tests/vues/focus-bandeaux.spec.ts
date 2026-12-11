@@ -75,7 +75,7 @@ describe('bandeau de refus 403', () => {
     await cliquer(wrapper, FERMER)
 
     expect(wrapper.find(FERMER).exists()).toBe(false)
-    verifierFocusSurTitre(wrapper, 'À propos')
+    verifierFocusSurTitre(wrapper, 'ARGOS en bref')
   })
 
   test('ACC-09 : tant que le titre de la vue attend ses données, « Fermer » mène le focus à la zone de contenu', async () => {
@@ -135,7 +135,7 @@ describe('bandeau du poste remplacé', () => {
     await lireLesAlertes(AUCUNE_ALERTE)
 
     expect(wrapper.find(BANDEAU_POSTE).exists()).toBe(false)
-    verifierFocusSurTitre(wrapper, 'À propos')
+    verifierFocusSurTitre(wrapper, 'ARGOS en bref')
   })
 })
 

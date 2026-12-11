@@ -1,4 +1,5 @@
-// Page « À propos » dans le portail web (APR-01) : état du serveur, versions, présentation, publique (ACC-07).
+// Page « ARGOS en bref » du menu « À propos » dans le portail web (APR-01) : encadré de l'état du serveur et des versions,
+// puis présentation ; publique (ACC-07).
 import { describe, expect, test, vi as simulation } from 'vitest'
 import { appelsVers, attendre, erreurApi, monter, simulerApi, texte, type TableApi } from './support'
 
@@ -11,7 +12,11 @@ describe('AProposView, portail web', () => {
     const appels = simulerApi(IDENTITE)
     const { wrapper } = await monter('/a-propos')
 
-    expect(texte(wrapper, 'h1')).toBe('À propos')
+    expect(texte(wrapper, 'h1')).toBe('ARGOS en bref')
+    // L'encadré de l'état précède la présentation (APR-01).
+    const page = wrapper.html()
+    expect(page.indexOf('data-encadre-etat')).toBeLessThan(page.indexOf('data-presentation'))
+    expect(wrapper.get('[data-encadre-etat]').find('[data-etat]').exists()).toBe(true)
     expect(texte(wrapper, '[data-etat]')).toContain('Connecté')
     expect(wrapper.text()).toContain('Serveur ARGOS')
     expect(texte(wrapper, '[data-version-serveur]')).toBe('1.2.3')
@@ -36,7 +41,8 @@ describe('AProposView, portail web', () => {
     // La consigne s'adresse à la personne qui utilise l'application, sans commande de développement.
     expect(wrapper.text()).not.toMatch(/docker|mvn|quarkus/i)
     expect(wrapper.find('[data-presentation]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-rubrique-guide]').length).toBeGreaterThan(0)
+    // Le guide est une page à part, que la présentation propose d'ouvrir.
+    expect(wrapper.get('[data-presentation] a').attributes('href')).toBe('/a-propos/guide')
 
     panne = false
     await wrapper.get('[data-action="reessayer"]').trigger('click')

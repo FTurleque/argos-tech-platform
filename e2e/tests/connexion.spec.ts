@@ -3,7 +3,7 @@
 // jeton porteur, déconnexion, compte non créé faute d'invitation, session expirée.
 import type { Page, Request } from '@playwright/test'
 import { ouvrirParLaNavigation } from '../support/ecrans'
-import { URL_API, URL_IHM } from '../support/environnement'
+import { EMETTEUR, URL_API, URL_IHM } from '../support/environnement'
 import { expect, saisirIdentifiants, seConnecterDepuis, test } from '../support/fixtures'
 
 function appelsApi(page: Page): Request[] {
@@ -33,10 +33,10 @@ test('ACC-07-S1 : une vue protégée sans session affiche la connexion sans appe
   expect(appels.map((requete) => requete.url()).filter((adresse) => !adresse.endsWith('/api/v1/system/info'))).toEqual([])
 })
 
-test('ACC-07-S5, APR-01-S1 : « À propos » se lit sans session et interroge l’identité du serveur sans jeton', async ({ page }) => {
+test('ACC-07-S5, APR-01-S1 : « ARGOS en bref » se lit sans session et interroge l’identité du serveur sans jeton', async ({ page }) => {
   const appels = appelsApi(page)
   await page.goto('/#/a-propos')
-  await expect(page.getByRole('heading', { name: 'À propos', level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'ARGOS en bref', level: 1 })).toBeVisible()
   await expect(page.locator('[data-version-serveur]')).toHaveText(/\S/)
   await expect(page).toHaveURL(`${URL_IHM}/#/a-propos`)
   expect(appels.length).toBeGreaterThan(0)
@@ -70,7 +70,7 @@ test('ACC-07-S2, ACC-08-S1, ACC-09-S1/S2 : connexion réelle, retour sur la vue,
   expect(await page.evaluate(() => Object.keys(window.localStorage))).toEqual([])
 
   // Jeton porteur sur /api/v1 sauf l'identité du serveur, jamais dans l'adresse (ACC-09-S1, S2).
-  await ouvrirParLaNavigation(page, 'Paramètres', 'À propos')
+  await ouvrirParLaNavigation(page, 'À propos', 'ARGOS en bref')
   await expect(page.getByText('Serveur argos-server', { exact: true })).toBeVisible()
   await expect(page.locator('[data-version-serveur]')).toHaveText(/\S/)
   const protegees = appels.filter((requete) => !requete.url().endsWith('/api/v1/system/info'))
@@ -145,7 +145,7 @@ test('ACC-09-S4 : une personne sans invitation voit le refus dédié et aucune v
   await expect(page.getByText(/inviter/i).filter({ has: page.locator('button') })).toHaveCount(0)
 
   // Les vues protégées restent inaccessibles.
-  await ouvrirParLaNavigation(page, 'Suivre', 'Recherche')
+  await ouvrirParLaNavigation(page, 'S’abonner', 'Recherche')
   await expect(page).toHaveURL(/#\/compte-non-cree$/)
   await expect(page.getByRole('heading', { name: 'Accès refusé : aucun compte ARGOS' })).toBeVisible()
 })
@@ -158,7 +158,7 @@ test('ACC-08-S3 : renouvellement refusé par le fournisseur, état « session ex
 
   // La session du fournisseur est close ailleurs (autre onglet) : le jeton de renouvellement est révoqué.
   const onglet = await context.newPage()
-  await onglet.goto('http://localhost:8180/realms/argos/protocol/openid-connect/logout')
+  await onglet.goto(`${EMETTEUR}/protocol/openid-connect/logout`)
   await onglet.locator('#kc-logout').click()
   await expect(onglet.getByText(/you are logged out|vous êtes déconnecté/i).first()).toBeVisible()
   await onglet.close()

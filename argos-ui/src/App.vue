@@ -4,19 +4,31 @@ import { useRoute, useRouter } from 'vue-router'
 import { focaliserVueOuverte } from './focus'
 import { isDesktop, surOuvertureAlerte } from './platform'
 import { construireNavigation } from './contenu/navigation'
-import { etatThemesActualites, oublierThemesActualites, rafraichirThemesActualites } from './contenu/menu-actualites'
 import SousMenu from './contenu/SousMenu.vue'
 import { arreterSuiviPoste, demarrerSuiviPoste, etatPoste, oublierCoupure } from './contenu/suivi-poste'
 import { etatSession, expirationSurPlace, oublierRefus, sessionOuverte, sessionQuittee, seDeconnecter } from './session/session'
 
 const router = useRouter()
 const route = useRoute()
-/** Écrans qui présentent une mise en page de veille : ils occupent la largeur de la fenêtre. */
-const VUES_PLEINE_LARGEUR: ReadonlySet<unknown> = new Set(['veille', 'affichage'])
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 let desabonner: () => void = () => {}
+const barre = ref<HTMLElement | null>(null)
+let observateurBarre: ResizeObserver | null = null
+
+/**
+ * Hauteur de la barre fixe, réservée en haut de la fenêtre au défilement (`scroll-padding-top` de main.css) : une ancre
+ * ou l'élément qui reçoit le focus ne passe pas dessous (AFF-11-S3). Elle change quand la barre passe à la ligne.
+ */
+function mesurerBarre(): void {
+  if (barre.value) document.documentElement.style.setProperty('--hauteur-barre', `${barre.value.getBoundingClientRect().height}px`)
+}
 
 onMounted(() => {
+  mesurerBarre()
+  if (typeof ResizeObserver !== 'undefined' && barre.value) {
+    observateurBarre = new ResizeObserver(mesurerBarre)
+    observateurBarre.observe(barre.value)
+  }
   // Clic sur une notification d'alerte : la fenêtre affiche cette alerte (NOT-02).
   desabonner = surOuvertureAlerte((id) => {
     if (!UUID.test(id)) return
@@ -26,7 +38,10 @@ onMounted(() => {
     void router.push(sessionQuittee() ? { name: 'connexion' } : `/alertes/${id}`)
   })
 })
-onUnmounted(() => desabonner())
+onUnmounted(() => {
+  desabonner()
+  observateurBarre?.disconnect()
+})
 
 // Les alertes du poste ne sont lues qu'avec une session ouverte (ACC-09), une fois son compte vérifié : leur mémoire
 // locale est propre à ce compte (NOT-03). Elles s'arrêtent à la fin de la session.
@@ -34,22 +49,17 @@ watch(
   [() => sessionOuverte() && etatSession.compteVerifie, () => etatSession.compte?.id],
   ([suivre, compteId]) => {
     arreterSuiviPoste()
-    oublierThemesActualites()
-    if (suivre) {
-      demarrerSuiviPoste(compteId)
-      void rafraichirThemesActualites()
-    }
+    if (suivre) demarrerSuiviPoste(compteId)
   },
   { immediate: true },
 )
 
-/** Entrées de la navigation, selon le client, le rôle et les thèmes d'« Actualités » (AFF-10). */
-const entrees = computed(() =>
+/** Entrées de la navigation, selon le client et le rôle (AFF-10). */
+const navigation = computed(() =>
   construireNavigation({
     desktop: isDesktop,
     adminPlateforme: etatSession.compte?.adminPlateforme === true,
     alertesOuvertes: etatPoste.ouvertes,
-    themesActualites: etatThemesActualites.themes,
   }),
 )
 
@@ -111,32 +121,38 @@ async function voirLesAlertes(naviguer: (clic: MouseEvent) => Promise<unknown>, 
 
 <template>
   <div class="shell">
-    <header class="topbar">
+    <header ref="barre" class="topbar">
       <div class="brand">
         <span class="brand-name">ARGOS</span>
       </div>
       <nav class="nav" aria-label="Navigation principale">
-        <template v-for="entree in entrees" :key="entree.libelle">
+        <template v-for="entree in navigation.principales" :key="entree.libelle">
           <SousMenu v-if="entree.liens" :groupe="entree" />
           <RouterLink v-else :to="entree.adresse">
             {{ entree.libelle }}<template v-if="entree.compteur !== null"> ({{ entree.compteur }})</template>
           </RouterLink>
         </template>
       </nav>
-      <div ref="zoneSession" class="session">
-        <!-- Toujours en place : les aides techniques annoncent ce qui change dans la zone. -->
-        <output><strong v-if="expirationADire" id="session-expiree-entete">Session expirée</strong></output>
-        <template v-if="etatSession.etat === 'CONNECTE'">
-          <span v-if="etatSession.compte?.nomAffiche" class="muted">{{ etatSession.compte.nomAffiche }}</span>
-          <button type="button" class="secondary" @click="seDeconnecter">Se déconnecter</button>
-        </template>
-        <RouterLink v-else to="/connexion" :aria-describedby="expirationADire ? 'session-expiree-entete' : undefined">
-          Se connecter
-        </RouterLink>
+      <div class="zone-droite">
+        <!-- Icône de paramétrage, à gauche du nom (AFF-10) : une navigation à part, qui garde sa place à droite. -->
+        <nav class="nav nav-parametres" aria-label="Paramètres">
+          <SousMenu :groupe="navigation.parametres" />
+        </nav>
+        <div ref="zoneSession" class="session">
+          <!-- Toujours en place : les aides techniques annoncent ce qui change dans la zone. -->
+          <output><strong v-if="expirationADire" id="session-expiree-entete">Session expirée</strong></output>
+          <template v-if="etatSession.etat === 'CONNECTE'">
+            <span v-if="etatSession.compte?.nomAffiche" class="muted">{{ etatSession.compte.nomAffiche }}</span>
+            <button type="button" class="secondary" @click="seDeconnecter">Se déconnecter</button>
+          </template>
+          <RouterLink v-else to="/connexion" :aria-describedby="expirationADire ? 'session-expiree-entete' : undefined">
+            Se connecter
+          </RouterLink>
+        </div>
       </div>
       <span class="badge">{{ isDesktop ? 'Application desktop' : 'Portail web' }}</span>
     </header>
-    <main class="content" :class="{ 'pleine-largeur': VUES_PLEINE_LARGEUR.has(route.name) }">
+    <main class="content">
       <p v-if="etatSession.refus" class="status status-down" role="alert">
         {{ etatSession.refus }}
         <button type="button" class="secondary" @click="fermerRefus">Fermer</button>

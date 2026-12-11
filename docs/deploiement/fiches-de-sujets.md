@@ -19,7 +19,7 @@ Guide de l'exploitant pour le catalogue des sujets suivables ([fiche `catalogue-
 | `categorie` | `developpement` ; une autre catégorie n'a pas d'onglet dans l'IHM (Q-15) | minuscules et tirets |
 | `profil` | profil de veille qui restitue le sujet, par exemple `developpeur` | publié au catalogue des profils (`argos.catalogue.profils.manifestes`) |
 | `icone` | `langage`, `framework`, `base-de-donnees`, `outil`, `film` ou `musique` | nom de `argos-server/src/main/resources/catalog/icones-sujets.json` |
-| `motsCles` | mots cherchés par la recherche de « Découvrir », facultatif | — |
+| `motsCles` | mots cherchés par la recherche de « Gérer ma veille » et la section « Sujets à suivre » de « Recherche », facultatif | — |
 | `criteres` | `technologies`, `paquets`, `sources`, `produitsCalendrier`, `sourcesEditoriales` : au moins une valeur au total | voir ci-dessous |
 | `regleSelection` | facultative, obligatoire pour une source partagée | voir « Source partagée » |
 
@@ -65,7 +65,7 @@ Le profil `integration-continue` de Maven ne passe pas en local sans JDK 17 : la
 
 1. Ajouter le fichier `catalog/sujets/<identifiant>.json` et son identifiant à `argos.catalogue.sujets.fiches`, dans une pull request.
 2. Faire passer la CI, E2E compris, puis fusionner.
-3. Mettre à jour l'instance ([mettre à jour](synology-et-pc.md#6-mettre-à-jour)) : au redémarrage, le sujet figure dans l'onglet de sa catégorie de « Découvrir » (`#/decouvrir`) pour tout utilisateur connecté.
+3. Mettre à jour l'instance ([mettre à jour](synology-et-pc.md#6-mettre-à-jour)) : au redémarrage, le sujet figure dans l'onglet de sa catégorie de « Gérer ma veille » (`#/abonner/veille`, menu « S'abonner ») pour tout utilisateur connecté.
 4. Contrôler les journaux au démarrage : la ligne « Catalogue des sujets : N sujet(s) publié(s) » donne le nombre de sujets ([lire les journaux](synology-et-pc.md#lire-les-journaux-et-les-métriques)). Un message `catalog/sujets/<identifiant>.json : champ « … »` désigne la fiche à corriger.
 
 Délais après la publication :

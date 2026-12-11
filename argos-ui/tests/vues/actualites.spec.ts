@@ -1,5 +1,5 @@
-// Page « Actualités » (PRF-20, PRF-21) : actualités des sources web par thème, paginées, avec leur source, leur date et
-// leur lien ; états de chargement, d'erreur et vide. Les textes des sources sont rendus comme texte.
+// Page « Actualités » (PRF-21, PRF-23) : actualités des sources web, filtrées par thème dans la page, paginées, avec leur
+// source, leur date et leur lien ; états de chargement, d'erreur et vide. Les textes des sources sont rendus comme texte.
 import { describe, expect, test, vi as simulation } from 'vitest'
 import { appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, texte, textes } from './support'
 
@@ -184,13 +184,13 @@ describe('ActualitesView : pagination et pages vides', () => {
     expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
   })
 
-  test('PRF-20-S3 : rien à lire invite à choisir des sujets et propose « Gérer mes sujets »', async () => {
+  test('PRF-23-S3 : rien à lire invite à choisir des sujets et propose « Gérer l’actualité »', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([]) })
     const { wrapper } = await monter('/actualites')
     const vide = wrapper.get('[data-champ="vide"]')
     expect(vide.text()).toContain('Aucune actualité pour l’instant')
-    expect(vide.get('a').text()).toBe('Gérer mes sujets')
-    expect(vide.get('a').attributes('href')).toBe('/decouvrir')
+    expect(vide.get('a').text()).toBe('Gérer l’actualité')
+    expect(vide.get('a').attributes('href')).toBe('/abonner/actualite')
     expect(wrapper.find('[data-actualite]').exists()).toBe(false)
   })
 
@@ -361,13 +361,16 @@ describe('ActualitesView : thème « Cinéma et séries » (PRF-16)', () => {
     expect(wrapper.find('img').exists()).toBe(false)
   })
 
-  test('PRF-16-S2 : sans entité suivie, les trois sections sont vides et proposent d’ouvrir « Découvrir »', async () => {
+})
+
+describe('ActualitesView : thème « Cinéma et séries », sections vides et autres thèmes (PRF-16)', () => {
+  test('PRF-16-S2 : sans entité suivie, les trois sections sont vides et proposent d’ouvrir « Gérer l’actualité »', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([]) })
     const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
 
     expect(textes(wrapper, 'section[data-section] > h2')).toEqual(['Actualités', 'Sorties', 'Disponibilités'])
     expect(wrapper.findAll('[data-champ="section-vide"]')).toHaveLength(3)
-    expect(wrapper.get('[data-champ="section-vide"] a').attributes('href')).toBe('/decouvrir')
+    expect(wrapper.get('[data-champ="section-vide"] a').attributes('href')).toBe('/abonner/actualite')
     expect(wrapper.find('[data-champ="vide"]').exists()).toBe(false)
   })
 
@@ -449,14 +452,14 @@ describe('ActualitesView : thème « Musique » (ENT-18)', () => {
     expect(wrapper.find('[data-champ="attributions-cinema"]').exists()).toBe(false)
   })
 
-  test('ENT-18 : sans élément, les deux sections sont vides et proposent d’ouvrir « Découvrir »', async () => {
+  test('ENT-18 : sans élément, les deux sections sont vides et proposent d’ouvrir « Gérer l’actualité »', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([]) })
     const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_MUSIQUE)}`)
 
     expect(textes(wrapper, 'section[data-section] > h2')).toEqual(['Actualités', 'Parutions'])
     expect(wrapper.findAll('[data-champ="section-vide"]')).toHaveLength(2)
     expect(wrapper.get('[data-champ="section-vide"]').text()).toContain('artistes ou des labels')
-    expect(wrapper.get('[data-champ="section-vide"] a').attributes('href')).toBe('/decouvrir')
+    expect(wrapper.get('[data-champ="section-vide"] a').attributes('href')).toBe('/abonner/actualite')
   })
 })
 
@@ -635,15 +638,15 @@ describe('ActualitesView : thème « Emploi », élément sans marché et sectio
     expect(wrapper.find('img').exists()).toBe(false)
   })
 
-  test('sans baromètre suivi, la section dit de suivre un métier dans « Découvrir » et y mène', async () => {
+  test('sans baromètre suivi, la section dit de suivre un métier dans « Gérer l’actualité » et y mène', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([]) })
     const { wrapper } = await monter(adresseEmploi)
 
     expect(textes(wrapper, 'section[data-section] > h2')).toEqual(['Marché du travail'])
     const vide = wrapper.get('[data-champ="section-vide"]')
-    expect(normaliser(vide.text())).toContain('Suivez un métier dans Découvrir, famille « Suivre le marché ».')
-    expect(vide.get('a').text()).toBe('Découvrir')
-    expect(vide.get('a').attributes('href')).toBe('/decouvrir')
+    expect(normaliser(vide.text())).toContain('Suivez un métier dans Gérer l’actualité, famille « Suivre le marché ».')
+    expect(vide.get('a').text()).toBe('Gérer l’actualité')
+    expect(vide.get('a').attributes('href')).toBe('/abonner/actualite')
     expect(wrapper.find('[data-champ="vide"]').exists()).toBe(false)
   })
 })
@@ -722,5 +725,73 @@ describe('ActualitesView : aucun avis d’attente du résumé (IAG-06-S4 et cas 
     const { wrapper } = await monterAvecContenu([sortie], 'FAITS_ET_RESUME', `/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
 
     expect(wrapper.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
+  })
+})
+
+/** Lecture des thèmes du filtre et de leurs nombres. */
+const THEMES = `${CHEMIN}/themes`
+
+describe('ActualitesView : filtre par thème (PRF-23)', () => {
+
+  test('PRF-23-S1 : le filtre propose « Tous », choisi, puis les seuls thèmes non vides avec leur nombre', async () => {
+    const appels = simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1)]),
+      [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }, { theme: 'Java', total: 12 }, { theme: 'Cinéma', total: 0 }] },
+    })
+    const { wrapper } = await monter('/actualites')
+
+    expect(appelsVers(appels, 'GET', THEMES)).toHaveLength(1)
+    expect(wrapper.get('[data-filtre-themes]').attributes('aria-label')).toBe('Thèmes des actualités')
+    expect(textes(wrapper, '[data-filtre-themes] a')).toEqual(['Tous', 'IA (4)', 'Java (12)'])
+    expect(textes(wrapper, '[data-filtre-themes] a[aria-current="page"]')).toEqual(['Tous'])
+  })
+
+  test('PRF-23-S2 : choisir « Java » mène à `?theme=Java`, qui ne lit que ce thème et repère son filtre', async () => {
+    const appels = simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1)]),
+      [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }, { theme: 'Java', total: 12 }] },
+    })
+    const { wrapper, router } = await monter('/actualites')
+
+    expect(wrapper.get('[data-theme-filtre="Java"]').attributes('href')).toBe('/actualites?theme=Java')
+    await router.push('/actualites?theme=Java')
+    await attendre()
+
+    expect(appelsVers(appels, 'GET', CHEMIN).at(-1)?.chemin).toContain('theme=Java')
+    expect(textes(wrapper, '[data-filtre-themes] a[aria-current="page"]')).toEqual(['Java (12)'])
+    // Les nombres du filtre sont relus avec la page.
+    expect(appelsVers(appels, 'GET', THEMES)).toHaveLength(2)
+  })
+
+})
+
+describe('ActualitesView : filtre par thème, « Sans thème » et pannes (PRF-13, PRF-23)', () => {
+  test('PRF-13-S5 : « Sans thème » suit les thèmes nommés, avec son nombre, et mène à son filtre', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1)]),
+      [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }, { theme: 'Sans thème', total: 3 }] },
+    })
+    const { wrapper } = await monter('/actualites')
+
+    expect(textes(wrapper, '[data-filtre-themes] a')).toEqual(['Tous', 'IA (4)', 'Sans thème (3)'])
+    expect(wrapper.get('[data-theme-filtre="Sans thème"]').attributes('href')).toBe('/actualites?theme=Sans+th%C3%A8me')
+  })
+
+  test('une panne de la lecture des actualités n’empêche pas le filtre de proposer les thèmes', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: erreurApi(503, 'Base indisponible.'),
+      [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }] },
+    })
+    const { wrapper } = await monter('/actualites')
+
+    expect(textes(wrapper, '[data-filtre-themes] a')).toEqual(['Tous', 'IA (4)'])
+  })
+
+  test('une panne de la lecture des thèmes laisse « Tous » et la liste des actualités', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]), [`GET ${THEMES}`]: erreurApi(503, 'Base indisponible.') })
+    const { wrapper } = await monter('/actualites')
+
+    expect(textes(wrapper, '[data-filtre-themes] a')).toEqual(['Tous'])
+    expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
   })
 })

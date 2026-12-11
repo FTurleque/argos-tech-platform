@@ -1,4 +1,4 @@
-// Page « Découvrir » (SUJ-02, SUJ-03, SUJ-04) : `GET /api/v1/sujets`, `POST` et `DELETE /api/v1/sujets/{id}/suivi` par le
+// Page « Gérer ma veille » (SUJ-02, SUJ-03, SUJ-04) : `GET /api/v1/sujets`, `POST` et `DELETE /api/v1/sujets/{id}/suivi` par le
 // point d'appel commun `appelerApi`. Aucune règle métier ici (arc42 §5.1) : le tri, le filtre, l'état de suivi (y compris
 // « inclus » par l'équipe), les indicateurs et le seuil du nombre de comptes sont ceux du serveur.
 import { appelerApi } from './client'

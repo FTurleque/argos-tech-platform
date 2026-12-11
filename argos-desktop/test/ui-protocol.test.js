@@ -53,4 +53,6 @@ test('ACC-10-S4 : la CSP ajoute seulement l’origine du fournisseur d’identit
 test('types MIME', () => {
   assert.equal(mimeType('a/b.js'), 'text/javascript; charset=utf-8');
   assert.equal(mimeType('x.unknown'), 'application/octet-stream');
+  // Captures du guide utilisateur (APR-02-S2) : servies comme images, pas comme octets génériques.
+  assert.equal(mimeType('assets/guide-abc.webp'), 'image/webp');
 });

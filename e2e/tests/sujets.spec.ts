@@ -1,5 +1,5 @@
-// Page « Découvrir » sur la pile réelle (suivre-des-sujets, tâche 7.4 ; SUJ-02-S1, SUJ-03-S1, SUJ-04-S1, SUJ-05, SUJ-07-S1) :
-// `hugo`, dont le profil `developpeur` est inactif, ouvre « Découvrir » par le sous-menu « Suivre », voit les dix sujets de
+// Page « Gérer ma veille » sur la pile réelle (suivre-des-sujets, tâche 7.4 ; SUJ-02-S1, SUJ-03-S1, SUJ-04-S1, SUJ-05, SUJ-07-S1 ;
+// `hugo`, dont le profil `developpeur` est inactif, ouvre « Gérer ma veille » par le sous-menu « S’abonner », voit les dix sujets de
 // départ de la catégorie Développement, suit « Python » (abonnement personnel `SUJET=python` créé, profil `developpeur`
 // activé), puis ne le suit plus au clavier (abonnement supprimé, profil conservé). Aucune requête d'image ne part vers une
 // autre origine que celle d'Argos, et la page ne contient aucune image : les icônes sont dessinées par l'IHM.
@@ -37,10 +37,10 @@ function enregistrerImages(page: Page): string[] {
   return images
 }
 
-async function ouvrirDecouvrir(page: Page): Promise<void> {
-  await ouvrirParLaNavigation(page, 'Suivre', 'Découvrir')
-  await expect(page).toHaveURL(/#\/decouvrir$/)
-  await expect(page.getByRole('heading', { name: 'Découvrir', level: 1 })).toBeVisible()
+async function ouvrirGererVeille(page: Page): Promise<void> {
+  await ouvrirParLaNavigation(page, 'S’abonner', 'Gérer ma veille')
+  await expect(page).toHaveURL(/#\/abonner\/veille$/)
+  await expect(page.getByRole('heading', { name: 'Gérer ma veille', level: 1 })).toBeVisible()
   await expect(page.getByRole('tab', { name: 'Développement' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.locator('[data-sujet] h2')).toHaveText(SUJETS_DE_DEPART)
   await expect(page.getByRole('button', SUIVRE_PYTHON)).toBeVisible()
@@ -76,14 +76,14 @@ async function nePlusSuivrePythonAuClavier(page: Page): Promise<void> {
   expect((await api<Preferences>(COMPTE_SUJETS, '/api/v1/preferences')).profilsActifs).toContain('developpeur')
 }
 
-test('SUJ-02-S1, SUJ-03-S1, SUJ-04-S1, SUJ-07-S1 : suivre « Python » depuis « Découvrir » puis ne plus le suivre, sans image', async ({
+test('SUJ-02-S1, SUJ-03-S1, SUJ-04-S1, SUJ-07-S1 : suivre « Python » dans « Gérer ma veille », puis plus, sans image', async ({
   page,
 }) => {
   await test.step('connexion de hugo, avant l’écoute des images', () => seConnecter(page))
   const images = enregistrerImages(page)
 
-  await test.step('« Découvrir » s’ouvre par le sous-menu « Suivre » et montre les dix sujets de départ', () =>
-    ouvrirDecouvrir(page))
+  await test.step('« Gérer ma veille » s’ouvre par le sous-menu « S’abonner » et montre les dix sujets de départ', () =>
+    ouvrirGererVeille(page))
   await test.step('SUJ-07-S1 : icônes dessinées sur place, aucune image, aucune requête d’image externe', () =>
     verifierIconesSansImage(page, images))
   await test.step('SUJ-03-S1 : « Suivre » crée l’abonnement personnel et active le profil developpeur', () => suivrePython(page))
@@ -91,4 +91,18 @@ test('SUJ-02-S1, SUJ-03-S1, SUJ-04-S1, SUJ-07-S1 : suivre « Python » depuis «
     nePlusSuivrePythonAuClavier(page))
 
   expect(images.filter((adresse) => new URL(adresse).origin !== new URL(page.url()).origin)).toEqual([])
+})
+
+test('AFF-08-S4 : vignettes de « Gérer ma veille » par trois au plus, puis deux et une quand la largeur diminue', async ({ page }) => {
+  await seConnecter(page)
+  await ouvrirGererVeille(page)
+  for (const [largeur, colonnes] of [[1920, 3], [1000, 2], [320, 1]] as const) {
+    await page.setViewportSize({ width: largeur, height: 900 })
+    await expect.poll(async () => {
+      const gauches = await page.locator('[data-sujet]').evaluateAll((vignettes) =>
+        vignettes.map((vignette) => Math.round(vignette.getBoundingClientRect().left)))
+      return new Set(gauches).size
+    }, { message: `colonnes de vignettes à ${largeur} px` }).toBe(colonnes)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0)
+  }
 })

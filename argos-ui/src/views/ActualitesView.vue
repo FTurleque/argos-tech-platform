@@ -1,9 +1,10 @@
 <script setup lang="ts">
-// « Actualités » (PRF-20) : les éléments qui informent sur les sujets suivis, par thème, à côté de « Ma veille » qui
+// « Actualités » (PRF-23) : les éléments qui informent sur ce que la personne suit, à côté de « Ma veille » qui
 // restitue ce qui peut demander une action (PRF-21). Vue de la couche contenu : elle lit l'API page par page et
 // affiche ce que le serveur renvoie (visibilité, dédoublonnage, thème et tri sont les siens) ; seule la dernière
 // lecture lancée est retenue. Titres, extraits et liens viennent des sources : texte échappé, liens `http` et `https`
-// seulement. Le thème est celui de la requête `?theme=` : le sous-menu « Actualités » y mène. Le thème « Cinéma et
+// seulement. Le filtre en tête propose « Tous » et les thèmes non vides avec leur nombre, relus avec chaque page ; le
+// thème choisi est celui de la requête `?theme=`. Les actualités se rangent en maçonnerie (AFF-08). Le thème « Cinéma et
 // séries » range les éléments des entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16) ;
 // le thème « Musique » les range en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18) ; le
 // thème « Emploi » range les baromètres suivis en une section, « Marché du travail », avec la mention de France Travail (EMP-06).
@@ -13,17 +14,20 @@ import {
   estSansTheme,
   THEME_SANS,
   lireActualites,
+  lireThemesActualites,
   TAILLE_PAGE_ACTUALITES,
   THEME_CINEMA,
   THEME_EMPLOI,
   THEME_MUSIQUE,
   type PageActualites,
+  type ThemeActualitesLu,
 } from '../api/actualites'
 import { ApiError } from '../api/client'
 import { lirePreferences } from '../api/veille'
 import PaginationListe from '../contenu/PaginationListe.vue'
 import { nombrePages } from '../api/pagination'
-import { rafraichirThemesActualites } from '../contenu/menu-actualites'
+import { suiteDeLectures } from '../contenu/lectures'
+import { utiliserMaconnerie } from '../mises-en-page/maconnerie'
 import {
   ATTRIBUTIONS_CINEMA,
   ATTRIBUTIONS_MUSIQUE,
@@ -42,7 +46,13 @@ const pageDemandee = ref(0)
 /** Vrai avec le contenu « faits et résumé » (IAG-06) : les actualités sans résumé l'annoncent. */
 const resumeAttendu = ref(false)
 const titre = ref<HTMLHeadingElement | null>(null)
+/** Thèmes non vides du filtre ; une lecture échouée laisse ceux déjà lus (« Tous » reste proposé). */
+const themes = ref<readonly ThemeActualitesLu[]>([])
+const listeActualites = ref<HTMLElement | null>(null)
+utiliserMaconnerie(listeActualites)
 let lectureCourante: AbortController | null = null
+const ouvrirLectureThemes = suiteDeLectures()
+const lectureThemes = new AbortController()
 
 const theme = computed(() => (typeof route.query.theme === 'string' && route.query.theme !== '' ? route.query.theme : null))
 const titrePage = computed(() => {
@@ -54,7 +64,7 @@ interface ThemeEntites {
   readonly sections: readonly { code: string; titre: string }[]
   readonly mention: string
   readonly champMention: string
-  /** Phrase d'invitation, coupée autour du lien vers « Découvrir » : le lien clôt la phrase ou s'y trouve. */
+  /** Phrase d'invitation, coupée autour du lien vers « Gérer l'actualité » : le lien clôt la phrase ou s'y trouve. */
   readonly invitation: { readonly avant: string; readonly apres: string }
 }
 const THEMES_ENTITES: Readonly<Record<string, ThemeEntites>> = {
@@ -99,6 +109,23 @@ async function lirePage(numero: number, signal: AbortSignal): Promise<PageActual
   return demandee
 }
 
+/** Relit les thèmes du filtre et leurs nombres ; un refus ou une panne du serveur laisse les thèmes déjà lus. */
+async function lireThemes(): Promise<void> {
+  const estLaDerniere = ouvrirLectureThemes()
+  try {
+    const lus = await lireThemesActualites(lectureThemes.signal)
+    if (estLaDerniere()) themes.value = lus
+  } catch (error_) {
+    if (lectureThemes.signal.aborted) return
+    if (!(error_ instanceof ApiError)) throw error_
+  }
+}
+
+/** Adresse du filtre d'un thème, `null` pour « Tous ». */
+function adresseFiltre(choisi: string | null): { path: string; query: Record<string, string> } {
+  return { path: '/actualites', query: choisi === null ? {} : { theme: choisi } }
+}
+
 /** Rend faux quand la lecture est abandonnée au profit d'une plus récente. */
 async function charger(numero: number): Promise<boolean> {
   lectureCourante?.abort()
@@ -128,12 +155,12 @@ async function allerPage(numero: number): Promise<void> {
   titre.value?.scrollIntoView({ block: 'start' })
 }
 
-// Un autre thème relit la première page, sans garder la liste de l'ancien ; le sous-menu relit ses nombres avec la page.
+// Un autre thème relit la première page, sans garder la liste de l'ancien ; le filtre relit ses nombres avec la page.
 watch(
   theme,
   async () => {
     lue.value = null
-    if (await charger(0)) void rafraichirThemesActualites()
+    if (await charger(0)) void lireThemes()
   },
   { immediate: true },
 )
@@ -149,6 +176,7 @@ onMounted(async () => {
 })
 onUnmounted(() => {
   lectureCourante?.abort()
+  lectureThemes.abort()
   lectureContenu.abort()
 })
 
@@ -162,6 +190,22 @@ function dansSection(code: string): PageActualites['items'] {
   <section class="card" aria-labelledby="titre-actualites">
     <h1 id="titre-actualites" ref="titre" tabindex="-1">{{ titrePage }}</h1>
     <p v-if="lue && lue.total > 0" class="muted" data-champ="synthese-actualites">{{ synthese }}</p>
+    <nav class="filtre-themes" aria-label="Thèmes des actualités" data-filtre-themes>
+      <ul>
+        <li>
+          <RouterLink :to="adresseFiltre(null)" :aria-current="theme === null ? 'page' : undefined" data-theme-filtre="">Tous</RouterLink>
+        </li>
+        <li v-for="entree in themes.filter((candidat) => candidat.total > 0)" :key="entree.theme">
+          <RouterLink
+            :to="adresseFiltre(entree.theme)"
+            :aria-current="theme === entree.theme ? 'page' : undefined"
+            :data-theme-filtre="entree.theme"
+          >
+            {{ entree.theme }} ({{ entree.total.toLocaleString('fr-FR') }})
+          </RouterLink>
+        </li>
+      </ul>
+    </nav>
     <output v-if="chargement" class="muted" data-champ="chargement">Chargement des actualités…</output>
     <p v-if="erreur" class="status status-down" role="alert">
       {{ erreur }}
@@ -170,7 +214,7 @@ function dansSection(code: string): PageActualites['items'] {
     <output v-if="lue && !chargement && lue.total === 0 && themeEntites === null" class="vide" data-champ="vide">
       <template v-if="theme === null">
         Aucune actualité pour l’instant. Choisissez des sujets à suivre pour en recevoir.
-        <RouterLink to="/decouvrir">Gérer mes sujets</RouterLink>
+        <RouterLink to="/abonner/actualite">Gérer l’actualité</RouterLink>
       </template>
       <template v-else-if="estSansTheme(theme)">
         Aucune actualité des sources sans thème pour l’instant.
@@ -191,11 +235,11 @@ function dansSection(code: string): PageActualites['items'] {
       </ul>
       <p v-else class="vide" data-champ="section-vide">
         Aucun élément pour l’instant. {{ themeEntites.invitation.avant
-        }}<RouterLink to="/decouvrir">Découvrir</RouterLink>{{ themeEntites.invitation.apres }}
+        }}<RouterLink to="/abonner/actualite">Gérer l’actualité</RouterLink>{{ themeEntites.invitation.apres }}
       </p>
     </section>
   </template>
-  <ul v-else-if="lue && lue.items.length > 0" class="liste-actualites" aria-label="Actualités">
+  <ul v-else-if="lue && lue.items.length > 0" ref="listeActualites" class="liste-actualites" aria-label="Actualités">
     <ElementActualite v-for="actualite in lue.items" :key="actualite.id" :actualite="actualite" niveau-titre="h2" :resume-attendu="resumeAttendu" />
   </ul>
   <PaginationListe
@@ -208,3 +252,27 @@ function dansSection(code: string): PageActualites['items'] {
     @page="allerPage"
   />
 </template>
+
+<style scoped>
+.filtre-themes ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+}
+.filtre-themes a {
+  display: inline-block;
+  padding: 0.2rem 0.7rem;
+  border: 1px solid var(--teal);
+  border-radius: 999px;
+  color: var(--teal);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+.filtre-themes a[aria-current='page'] {
+  background: var(--teal);
+  color: #fff;
+}
+</style>

@@ -225,6 +225,6 @@ test('recherche : délai propre aux recherches, annulation des chargements dépa
 
 /** Adresses des entrées de la navigation, sous-menus compris, pour un client sans rôle d'exploitation. */
 function adressesDeNavigation(desktop) {
-  const entrees = construireNavigation({ desktop, adminPlateforme: false, alertesOuvertes: 0, themesActualites: [] })
-  return entrees.flatMap((entree) => (entree.liens ? entree.liens.map((lien) => lien.adresse) : [entree.adresse]))
+  const { principales, parametres } = construireNavigation({ desktop, adminPlateforme: false, alertesOuvertes: 0 })
+  return [...principales, parametres].flatMap((entree) => (entree.liens ? entree.liens.map((lien) => lien.adresse) : [entree.adresse]))
 }

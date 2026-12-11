@@ -1,9 +1,9 @@
-// Couche contenu de la page « Découvrir » (SUJ-02, SUJ-05, SUJ-06) : modèle de vignette, libellés d'état et de bouton,
+// Couche contenu de la page « Gérer ma veille » (SUJ-02, SUJ-05, SUJ-06) : modèle de vignette, libellés d'état et de bouton,
 // requête du catalogue, messages d'échec du suivi. Module pur, sans navigateur.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { TAILLE_PAGE_SUJETS, requeteSujets } from '../src/api/sujets-criteres.ts'
+import { TAILLE_PAGE_SUJETS, TAILLE_SUJETS_RECHERCHE, requeteSujets } from '../src/api/sujets-criteres.ts'
 import {
   CATEGORIE_PAR_DEFAUT,
   ONGLETS_SUJETS,
@@ -121,4 +121,11 @@ test('la question des noms de catégories à venir est citée sous son numéro, 
   const contenu = readFileSync(new URL('../src/contenu/sujets.ts', import.meta.url), 'utf8')
   assert.match(contenu, /question Q-15 de `suivre-des-sujets` : noms des catégories à venir/)
   assert.doesNotMatch(contenu, /Q-11/)
+})
+
+test('RCH-08 : la recherche lit une page réduite du catalogue', () => {
+  assert.equal(
+    requeteSujets({ categorie: 'developpement', texte: 'java', suivis: false, page: 0, taille: TAILLE_SUJETS_RECHERCHE }),
+    `/api/v1/sujets?categorie=developpement&q=java&page=0&size=${TAILLE_SUJETS_RECHERCHE}`,
+  )
 })

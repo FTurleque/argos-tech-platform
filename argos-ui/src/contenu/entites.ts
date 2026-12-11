@@ -1,4 +1,4 @@
-// Recherche et suivi d'entités de la page « Découvrir » (ENT-02, ENT-03, ENT-10, ENT-11) : modèle de vignette, libellés
+// Recherche et suivi d'entités de la page « Gérer l’actualité » (ENT-02, ENT-03, ENT-10, ENT-11) : modèle de vignette, libellés
 // des types, des événements et des fonctions, options proposées, messages d'échec et mentions de source. Conversion de
 // forme et libellés seulement : la recherche, l'état de suivi, les options par type et le seuil du nombre de comptes sont
 // ceux du serveur (arc42 §5.1). Module pur, sans dépendance au framework (seul import exécuté : `statuts-http.ts`) :
@@ -71,7 +71,7 @@ export const MENTION_TMDB_JUSTWATCH =
 export const MENTION_MUSICBRAINZ =
   'Les artistes, labels et parutions viennent de MusicBrainz, dont les données de base sont sous licence CC0.'
 
-/** Mentions de source de la page « Découvrir » : celle de chaque source des entités proposées, en un seul paragraphe. */
+/** Mentions de source de la page « Gérer l’actualité » : celle de chaque source des entités proposées, en un seul paragraphe. */
 export const MENTIONS_SOURCE = `${MENTION_TMDB_JUSTWATCH} ${MENTION_MUSICBRAINZ}`
 
 /** Territoires proposés dans les options, après celui par défaut (liste provisoire, question E-Q38). */
