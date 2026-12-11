@@ -1,7 +1,7 @@
 // Page « Actualités » (PRF-20, PRF-21) : actualités des sources web par thème, paginées, avec leur source, leur date et
 // leur lien ; états de chargement, d'erreur et vide. Les textes des sources sont rendus comme texte.
 import { describe, expect, test, vi as simulation } from 'vitest'
-import { appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, texte, textes } from './support'
+import { appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, texte, textes, verifierLogoTmdb } from './support'
 
 const CHEMIN = '/api/v1/me/actualites'
 
@@ -723,4 +723,21 @@ describe('ActualitesView : aucun avis d’attente du résumé (IAG-06-S4 et cas 
 
     expect(wrapper.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
   })
+})
+
+describe('ActualitesView, logo de TMDB dans les quatre mises en page (ENT-10)', () => {
+  test.each(['classique', 'journal', 'fantaisie', 'gazette'])(
+    'ENT-10 : la mise en page « %s » montre le logo de TMDB avec la mention du thème « Cinéma et séries »',
+    async (identifiant) => {
+      const reponse = preferences('FAITS')
+      simulerApi({
+        [`GET ${CHEMIN}`]: page([elementCulture(1, 'SORTIES')]),
+        [`GET ${PREFERENCES}`]: { corps: { ...reponse.corps, miseEnPage: identifiant } },
+      })
+      const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
+
+      verifierLogoTmdb(wrapper, 'attributions-cinema')
+      expect(texte(wrapper, '[data-champ="attributions-cinema"]')).toContain('ni approuvé ni certifié par TMDB')
+    },
+  )
 })

@@ -1,10 +1,12 @@
 // Recherche d'entités dans « Découvrir » (ENT-02, ENT-03, ENT-10, ENT-11) : bascule vers la famille des entités, recherche
 // avec type et indice de désambiguïsation, mention de recherche externe indisponible, suivi par un clic, panneau d'options
-// (types, territoire, fonctions), échecs, focus, mentions de TMDB et de JustWatch en texte, quatre mises en page.
+// (types, territoire, fonctions), échecs, focus, mentions de TMDB et de JustWatch avec le logo de TMDB, quatre mises en page.
 import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 import { CHEMIN, miseEnPage, page } from './catalogue-factice'
-import { appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, soumettre, texte, textes, type TableApi } from './support'
+import {
+  appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, soumettre, texte, textes, verifierLogoTmdb, type TableApi,
+} from './support'
 
 const CHEMIN_ENTITES = '/api/v1/entites'
 const FORMULAIRE = 'form[role="search"][data-famille="entites"]'
@@ -529,5 +531,15 @@ describe('DecouvrirView, mentions de source, images et mises en page des entité
     expect(titres(wrapper)).toEqual(['Sigourney Weaver', 'Star Wars'])
     expect(wrapper.findAll('[data-entite] button[data-action="suivi"]')).toHaveLength(2)
     expect(wrapper.findAll('[data-entite] button[data-action-options]')).toHaveLength(2)
+  })
+})
+
+describe('DecouvrirView, logo de TMDB dans les quatre mises en page (ENT-10)', () => {
+  test.each(IDENTIFIANTS)('ENT-10 : la mise en page « %s » montre le logo de TMDB avec sa mention', async (identifiant) => {
+    const { wrapper } = await chercherEntites(table([ALIEN], {}, identifiant))
+
+    expect(wrapper.get('[data-liste-entites]').attributes('data-liste-entites')).toBe(identifiant)
+    verifierLogoTmdb(wrapper, 'mentions-source')
+    expect(texte(wrapper, '[data-champ="mentions-source"]')).toContain('ni approuvé ni certifié par TMDB')
   })
 })

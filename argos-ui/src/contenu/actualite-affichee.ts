@@ -20,7 +20,7 @@ export const SECTIONS_CINEMA: readonly { code: string; titre: string }[] = [
   { code: 'DISPONIBILITES', titre: 'Disponibilités' },
 ]
 
-/** Mentions que les données de TMDB et de JustWatch imposent, en texte (ENT-10). */
+/** Mentions que les données de TMDB et de JustWatch imposent ; le logo de TMDB (`LogoTmdb.vue`) les précède à l'écran (ENT-10). */
 export const ATTRIBUTIONS_CINEMA =
   'Ce produit utilise l’API de TMDB mais n’est ni approuvé ni certifié par TMDB. Les disponibilités sont fournies par JustWatch.'
 

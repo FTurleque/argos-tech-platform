@@ -32,6 +32,7 @@ import {
   SECTIONS_MUSIQUE,
 } from '../contenu/actualite-affichee'
 import ElementActualite from '../contenu/ElementActualite.vue'
+import LogoTmdb from '../contenu/LogoTmdb.vue'
 import { MENTION_SOURCE_EMPLOI } from '../contenu/marche'
 
 const route = useRoute()
@@ -54,6 +55,8 @@ interface ThemeEntites {
   readonly sections: readonly { code: string; titre: string }[]
   readonly mention: string
   readonly champMention: string
+  /** Vrai quand la mention est celle de TMDB, que son logo accompagne (ENT-10). */
+  readonly logoTmdb: boolean
   /** Phrase d'invitation, coupée autour du lien vers « Découvrir » : le lien clôt la phrase ou s'y trouve. */
   readonly invitation: { readonly avant: string; readonly apres: string }
 }
@@ -62,18 +65,21 @@ const THEMES_ENTITES: Readonly<Record<string, ThemeEntites>> = {
     sections: SECTIONS_CINEMA,
     mention: ATTRIBUTIONS_CINEMA,
     champMention: 'attributions-cinema',
+    logoTmdb: true,
     invitation: { avant: 'Suivez des films, des séries ou des personnes pour en recevoir. ', apres: '' },
   },
   [THEME_MUSIQUE]: {
     sections: SECTIONS_MUSIQUE,
     mention: ATTRIBUTIONS_MUSIQUE,
     champMention: 'attributions-musique',
+    logoTmdb: false,
     invitation: { avant: 'Suivez des artistes ou des labels pour en recevoir. ', apres: '' },
   },
   [THEME_EMPLOI]: {
     sections: SECTIONS_EMPLOI,
     mention: MENTION_SOURCE_EMPLOI,
     champMention: 'attributions-emploi',
+    logoTmdb: false,
     invitation: { avant: 'Suivez un métier dans ', apres: ', famille « Suivre le marché ».' },
   },
 }
@@ -181,7 +187,7 @@ function dansSection(code: string): PageActualites['items'] {
         <RouterLink to="/actualites">Toutes les actualités</RouterLink>
       </template>
     </output>
-    <p v-if="themeEntites" class="muted" :data-champ="themeEntites.champMention">{{ themeEntites.mention }}</p>
+    <p v-if="themeEntites" class="muted" :data-champ="themeEntites.champMention"><LogoTmdb v-if="themeEntites.logoTmdb" /> {{ themeEntites.mention }}</p>
   </section>
   <template v-if="themeEntites && lue && !chargement">
     <section v-for="section in themeEntites.sections" :key="section.code" class="card" :data-section="section.code" :aria-labelledby="`titre-${section.code}`">
