@@ -74,7 +74,7 @@ Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en co
 - [ADR-0044 — Sujets à suivre depuis un catalogue tenu par l'exploitant](0044-catalogue-de-sujets-suivables.md) — Accepté ; précise ADR-0024
 - [ADR-0045 — Entités culturelles suivies par leur identifiant dans une source ouverte](0045-entites-suivies-par-identifiant-externe.md) — Accepté ; précise ADR-0044
 - [ADR-0046 — Profil emploi : indicateurs officiels du marché du travail, suivis en toute discrétion](0046-profil-emploi-et-indicateurs-officiels.md) — Accepté ; précise ADR-0024 et ADR-0044
-- [ADR-0050 — Collecter les sources éditoriales des sujets comme sources web du catalogue](0050-sources-editoriales-des-sujets.md) — Proposé ; précise ADR-0028 et ADR-0044
+- [ADR-0050 — Collecter les sources éditoriales des sujets comme sources web du catalogue](0050-sources-editoriales-des-sujets.md) — Accepté ; précise ADR-0028 et ADR-0044
 
 ### Positionnement
 
@@ -118,7 +118,7 @@ Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en co
 
 - [ADR-0034 — Vérifier chaque changement par GitHub Actions et suivre les dépendances avec Renovate](0034-integration-continue-github-actions-renovate.md) — **Accepté**
 
-ADR-0007 et ADR-0012 restent **Proposés** : aucune dépendance à n8n ni à Dependency-Track dans le code livré. ADR-0050 est **Proposé** jusqu'à l'accord du porteur du projet.
+ADR-0007 et ADR-0012 restent **Proposés** : aucune dépendance à n8n ni à Dependency-Track dans le code livré.
 
 Utiliser [`template.md`](template.md) pour toute nouvelle décision, précédé de l'en-tête décrit ci-dessous.
 

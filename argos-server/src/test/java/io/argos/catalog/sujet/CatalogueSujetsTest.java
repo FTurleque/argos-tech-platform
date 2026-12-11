@@ -86,7 +86,7 @@ class CatalogueSujetsTest {
         });
     }
 
-    /** SUJ-12 : seule la source éditoriale de {@code quarkus} est active ; celle de {@code python} attend Q-23. */
+    /** SUJ-12 : seule la source éditoriale de {@code quarkus} est active ; celle de {@code python} reste inactive (Q-23). */
     @Test
     void seuleLaSourceEditorialeDeQuarkusEstTenueEnBase() throws IOException {
         List<CatalogueSujets.SourceDesignee> designees = catalogueReel().sourcesEditoriales();

@@ -7,9 +7,9 @@ rules: false
 
 # ADR-0050 — Collecter les sources éditoriales des sujets comme sources web du catalogue
 
-- **Statut** : Proposé
-- **Date** : 2026-12-11
-- **Décideurs** : porteur du projet (décision Q-3 du 2026-12-10 : concevoir et brancher la collecte des sources éditoriales des sujets ; acceptation de l'ADR à venir)
+- **Statut** : Accepté
+- **Date** : 2026-12-11 (proposition et acceptation)
+- **Décideurs** : porteur du projet (décision Q-3 du 2026-12-10 : concevoir et brancher la collecte des sources éditoriales des sujets ; acceptation du 2026-12-11)
 - **Précise** : [ADR-0044](0044-catalogue-de-sujets-suivables.md) (catalogue de sujets suivables), [ADR-0028](0028-collecteur-veille-web-integre.md) (collecteur de veille web intégré)
 - **Remplace** : —
 - **Remplacé par** : —
@@ -95,4 +95,4 @@ Un abonnement n'accorde aucun droit (ABO-05) : les articles d'une source éditor
 
 ## Notes
 
-Mise en œuvre au 2026-12-11 : le code applique cette décision (catalogue des sources, migration V55, synchronisation au démarrage, collecte et lecture sous RLS) ; les preuves sont dans le groupe 10 des [tâches](/openspec/changes/suivre-des-sujets/tasks.md) et dans la fiche [`catalogue-sujets`](../../specifications/catalogue-sujets.md). Écarts connus : l'ADR reste Proposé jusqu'à l'accord du porteur, et la source de `python` reste déclarée inactive tant que sa licence n'est pas tranchée (Q-23).
+Mise en œuvre au 2026-12-11 : le code applique cette décision (catalogue des sources, migration V55, synchronisation au démarrage, collecte et lecture sous RLS) ; les preuves sont dans le groupe 10 des [tâches](/openspec/changes/suivre-des-sujets/tasks.md) et dans la fiche [`catalogue-sujets`](../../specifications/catalogue-sujets.md). La source de `python` reste déclarée inactive : le porteur du projet ne l'active pas, sa licence CC BY-NC-SA 3.0 n'étant pas permissive (Q-23, 2026-12-11).
