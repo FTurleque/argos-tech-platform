@@ -76,14 +76,14 @@ rules: false
 
 - tests : validateur des fiches, API du catalogue et du suivi, dépliage du filtre, seuil appliqué en base, « Ma veille », parcours E2E ;
 - revue sécurité : statistique sous RLS, absence d'image externe ;
-- critères d'acceptation : scénarios SUJ-01 à SUJ-11, ABO-10 et PRF-15 du [changement `suivre-des-sujets`](/openspec/changes/suivre-des-sujets/proposal.md).
+- critères d'acceptation : scénarios SUJ-01 à SUJ-11, ABO-10 et PRF-15 du [changement `suivre-des-sujets`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md).
 
 ## Traçabilité
 
-- **Exigences** : SUJ-01 à SUJ-11, ABO-10, PRF-15 ([changement `suivre-des-sujets`](/openspec/changes/suivre-des-sujets/specs/catalogue-sujets/spec.md))
+- **Exigences** : SUJ-01 à SUJ-11, ABO-10, PRF-15 ([spec `catalogue-sujets`](/openspec/specs/catalogue-sujets/spec.md))
 - **Scénarios qualité** : PRF-07 (latence de « Ma veille ») inchangé
-- **Diagrammes** : DC-1 à DC-3 ([conception du changement](/openspec/changes/suivre-des-sujets/design.md))
-- **Fiche et guide** : fiche [`catalogue-sujets`](../../specifications/catalogue-sujets.md), [guide d'exploitation des fiches](../../deploiement/fiches-de-sujets.md) ; arc42 [§5.4.4](../arc42/05-vue-blocs.md#544-sujets-suivables-adr-0044--proposé)
+- **Diagrammes** : DC-1 à DC-3 ([conception du changement](/openspec/changes/archive/2026-12-11-suivre-des-sujets/design.md))
+- **Fiche et guide** : fiche [`catalogue-sujets`](../../specifications/catalogue-sujets.md), [guide d'exploitation des fiches](../../deploiement/fiches-de-sujets.md) ; arc42 [§5.4.4](../arc42/05-vue-blocs.md#544-sujets-suivables-adr-0044--accepté)
 - **Tickets/PR** : Non déterminé
 - **Fichiers source** : `argos-server/src/main/resources/catalog/`, `argos-server/src/main/java/io/argos/api/SignauxAbonnements.java`, `argos-server/src/main/java/io/argos/releaseradar/CalendrierSorties.java`
 
