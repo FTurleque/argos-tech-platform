@@ -19,6 +19,10 @@ import io.argos.api.SignauxAbonnements;
 import io.argos.api.SignauxAbonnements.ElementRetenu;
 import io.argos.api.preference.ResolutionPreferences;
 import io.argos.api.veille.ActualitesResource.ActualiteVue;
+import io.argos.api.veille.ActualitesResource.ActualiteVue.Dates;
+import io.argos.api.veille.ActualitesResource.ActualiteVue.Entete;
+import io.argos.api.veille.ActualitesResource.ActualiteVue.Provenance;
+import io.argos.api.veille.ActualitesResource.ActualiteVue.Rattachement;
 import io.argos.catalog.media.CatalogueMedias;
 import io.argos.commun.securite.Caller;
 import io.argos.entites.ElementEntite;
@@ -189,9 +193,10 @@ class ElementsCulture {
     private static ActualiteVue bandeAnnonce(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {
         ElementEntite.Complement video = element.complement();
         String texte = "Bande-annonce : " + video.libelle();
-        return new ActualiteVue(element.id(), "BANDE_ANNONCE", element.nom(), video.lien(), element.instant(), element.instant(),
-                externe(texte), List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_TMDB, "TMDB", video.lien())),
-                FaitsSource.texte(texte, bornes), Section.SORTIES.name(), motifs, ATTRIBUTION_TMDB, null, null);
+        return ActualiteVue.element(new Entete(element.id(), "BANDE_ANNONCE", element.nom(), video.lien()),
+                new Dates(element.instant(), element.instant()),
+                provenance(texte, new ActualitesWeb.Citation(null, ATTRIBUTION_TMDB, "TMDB", video.lien()), bornes),
+                new Rattachement(Section.SORTIES.name(), motifs, ATTRIBUTION_TMDB, null, null));
     }
 
     private static ActualiteVue disponibilite(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {
@@ -199,28 +204,29 @@ class ElementsCulture {
         String texte = "Disponible sur " + offre.libelle() + " (" + OFFRES.getOrDefault(element.statut(), "offre") + ") en "
                 + element.pays() + ", repéré le " + JOUR.format(element.date()) + ". Données de disponibilité : "
                 + ATTRIBUTION_JUSTWATCH + ".";
-        return new ActualiteVue(element.id(), "DISPONIBILITE", element.nom(), offre.lien(),
-                element.date().atStartOfDay().toInstant(ZoneOffset.UTC), element.instant(), externe(texte),
-                List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_JUSTWATCH, "JUSTWATCH", offre.lien())),
-                FaitsSource.texte(texte, bornes), Section.DISPONIBILITES.name(), motifs, ATTRIBUTION_JUSTWATCH, null, null);
+        return ActualiteVue.element(new Entete(element.id(), "DISPONIBILITE", element.nom(), offre.lien()),
+                new Dates(element.date().atStartOfDay().toInstant(ZoneOffset.UTC), element.instant()),
+                provenance(texte, new ActualitesWeb.Citation(null, ATTRIBUTION_JUSTWATCH, "JUSTWATCH", offre.lien()), bornes),
+                new Rattachement(Section.DISPONIBILITES.name(), motifs, ATTRIBUTION_JUSTWATCH, null, null));
     }
 
     private static ActualiteVue article(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {
         ElementEntite.ContenuArticle contenu = element.article();
         String media = contenu.rapportePar() == null ? "Source de référence" : contenu.rapportePar();
-        return new ActualiteVue(element.id(), "ARTICLE", contenu.titre(), contenu.lien(), null, element.instant(),
-                externe(contenu.extrait()), List.of(new ActualitesWeb.Citation(null, media, "MEDIA", contenu.lien())),
-                FaitsSource.texte(contenu.extrait(), bornes), Section.ACTUALITES.name(), motifs, null,
-                contenu.rapportePar(), null);
+        return ActualiteVue.element(new Entete(element.id(), "ARTICLE", contenu.titre(), contenu.lien()),
+                new Dates(null, element.instant()),
+                provenance(contenu.extrait(), new ActualitesWeb.Citation(null, media, "MEDIA", contenu.lien()), bornes),
+                new Rattachement(Section.ACTUALITES.name(), motifs, null, contenu.rapportePar(), null));
     }
 
     private static ActualiteVue sortie(ElementEntite element, List<MotifVeille> motifs, BornesFaits bornes) {
         LocalDate date = element.date();
         String statut = STATUTS.getOrDefault(element.statut(), "annoncée");
         String texte = "Sortie le " + JOUR.format(date) + " (" + element.pays() + "), " + statut + ".";
-        return new ActualiteVue(element.id(), "SORTIE", element.nom(), null, date.atStartOfDay().toInstant(ZoneOffset.UTC),
-                element.instant(), externe(texte), List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_TMDB, "TMDB", null)),
-                FaitsSource.texte(texte, bornes), Section.SORTIES.name(), motifs, ATTRIBUTION_TMDB, null, null);
+        return ActualiteVue.element(new Entete(element.id(), "SORTIE", element.nom(), null),
+                new Dates(date.atStartOfDay().toInstant(ZoneOffset.UTC), element.instant()),
+                provenance(texte, new ActualitesWeb.Citation(null, ATTRIBUTION_TMDB, "TMDB", null), bornes),
+                new Rattachement(Section.SORTIES.name(), motifs, ATTRIBUTION_TMDB, null, null));
     }
 
     /**
@@ -232,10 +238,10 @@ class ElementsCulture {
         String texte = intitule(parution) + " — " + element.nom() + " : sortie " + datation(element.date(), parution.precision())
                 + ", " + STATUTS_PARUTION.getOrDefault(element.statut(), "annoncée") + ". Données : " + ATTRIBUTION_MUSICBRAINZ
                 + ".";
-        return new ActualiteVue(element.id(), "PARUTION", parution.titre(), null,
-                element.date().atStartOfDay().toInstant(ZoneOffset.UTC), element.instant(), externe(texte),
-                List.of(new ActualitesWeb.Citation(null, ATTRIBUTION_MUSICBRAINZ, "MUSICBRAINZ", null)),
-                FaitsSource.texte(texte, bornes), Section.PARUTIONS.name(), motifs, ATTRIBUTION_MUSICBRAINZ, null, null);
+        return ActualiteVue.element(new Entete(element.id(), "PARUTION", parution.titre(), null),
+                new Dates(element.date().atStartOfDay().toInstant(ZoneOffset.UTC), element.instant()),
+                provenance(texte, new ActualitesWeb.Citation(null, ATTRIBUTION_MUSICBRAINZ, "MUSICBRAINZ", null), bornes),
+                new Rattachement(Section.PARUTIONS.name(), motifs, ATTRIBUTION_MUSICBRAINZ, null, null));
     }
 
     private static String intitule(ElementEntite.Parution parution) {
@@ -261,7 +267,9 @@ class ElementsCulture {
         };
     }
 
-    private static ActualitesWeb.ContenuExterne externe(String texte) {
-        return new ActualitesWeb.ContenuExterne(texte, ActualitesWeb.NATURE, false);
+    /** Provenance d'un élément cité par une seule source : son texte, rendu comme contenu externe et comme faits. */
+    private static Provenance provenance(String texte, ActualitesWeb.Citation citation, BornesFaits bornes) {
+        return new Provenance(new ActualitesWeb.ContenuExterne(texte, ActualitesWeb.NATURE, false), List.of(citation),
+                FaitsSource.texte(texte, bornes));
     }
 }

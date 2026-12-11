@@ -1,26 +1,21 @@
 package io.argos.api;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 
 import io.argos.api.SujetVue.EtatSuivi;
-import io.argos.api.preference.ResolutionPreferences;
 import io.argos.catalog.sujet.CatalogueSujets;
 import io.argos.catalog.sujet.FicheSujet;
 import io.argos.catalog.sujet.StatistiquesSujets;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
-import io.argos.workspace.preference.PreferencesService;
 import io.argos.workspace.subscription.SubscriptionRequest;
 import io.argos.workspace.subscription.SubscriptionService;
 
@@ -35,13 +30,7 @@ import io.argos.workspace.subscription.SubscriptionService;
 @ApplicationScoped
 public class SuiviDesSujets {
 
-    /** Canal des suivis créés ; aucune source ne le fixe ([QUESTION] Q-8 de {@code suivre-des-sujets}). */
-    static final String CANAL_PAR_DEFAUT = "in_app";
-    /** Fréquence des suivis créés ; aucune source ne la fixe ([QUESTION] Q-8 de {@code suivre-des-sujets}). */
-    static final String FREQUENCE_PAR_DEFAUT = "daily";
-
     private static final String FILTRE_SUJET = SubscriptionRequest.Filter.SUJET;
-    private static final String PORTEE_PERSONNELLE = "PERSONAL";
     private static final String PORTEE_EQUIPE = "TEAM";
 
     /** Issue d'un suivi : le sujet restitué et vrai si le suivi vient d'être créé. */
@@ -68,10 +57,7 @@ public class SuiviDesSujets {
     StatistiquesSujets statistiques;
 
     @Inject
-    PreferencesService preferences;
-
-    @Inject
-    ResolutionPreferences resolution;
+    SuivisPersonnels suivisPersonnels;
 
     /**
      * Page du catalogue pour l'appelant, triée par libellé puis identifiant.
@@ -103,13 +89,8 @@ public class SuiviDesSujets {
         if (etats(caller).etatDe(identifiant) == EtatSuivi.INCLUS) {
             throw new SujetInclus(identifiant);
         }
-        SubscriptionService.Suivi suivi = subscriptions.suivreSujet(new SubscriptionRequest(PORTEE_PERSONNELLE, null,
-                caller.accountId(), List.of(new SubscriptionRequest.Filter(FILTRE_SUJET, identifiant)), CANAL_PAR_DEFAUT,
-                FREQUENCE_PAR_DEFAUT, false), caller.accountId());
-        if (!suivi.cree() && !suivi.abonnement().actif()) {
-            subscriptions.reactivate(suivi.abonnement().id(), caller.accountId());
-        }
-        activerLeProfil(caller.accountId(), fiche.profil());
+        SubscriptionService.Suivi suivi = suivisPersonnels.suivre(caller, new SubscriptionRequest.Filter(FILTRE_SUJET, identifiant),
+                subscriptions::suivreSujet, fiche.profil());
         return new Suivi(vue(fiche, EtatSuivi.SUIVI, statistiques.lire(caller.accountId()).get(identifiant)), suivi.cree());
     }
 
@@ -121,19 +102,7 @@ public class SuiviDesSujets {
      */
     public void nePlusSuivre(Caller caller, String identifiant) {
         catalogue.trouver(identifiant).orElseThrow(NotFoundException::new);
-        for (SubscriptionService.Subscription abonnement : subscriptions.listFor(caller.accountId(), caller.espacesMembre())) {
-            if (estSuiviPersonnel(abonnement, caller.accountId(), identifiant)) {
-                subscriptions.delete(abonnement.id(), caller.accountId());
-            }
-        }
-    }
-
-    /**
-     * Active le profil du sujet en gardant les profils actifs de l'utilisateur ; sans effet s'il l'est déjà (PRF-01). L'ajout
-     * est atomique : deux suivis simultanés de sujets de profils différents gardent chacun leur profil.
-     */
-    private void activerLeProfil(UUID compteId, String profil) {
-        preferences.activerProfil(compteId, profil, enregistrees -> resolution.resoudre(enregistrees).profilsActifs());
+        suivisPersonnels.nePlusSuivre(caller, FILTRE_SUJET, identifiant);
     }
 
     /** Sujets suivis personnellement et sujets inclus par l'équipe, lus en une requête. */
@@ -145,25 +114,12 @@ public class SuiviDesSujets {
             if (PORTEE_EQUIPE.equals(abonnement.scope())) {
                 abonnement.filters().stream().filter(filtre -> FILTRE_SUJET.equals(filtre.type()))
                         .forEach(filtre -> inclus.add(filtre.value()));
-            } else if (PORTEE_PERSONNELLE.equals(abonnement.scope()) && caller.accountId().equals(abonnement.ownerUserId())) {
-                filtreUnique(abonnement).ifPresent(suivis::add);
+            } else {
+                SuivisPersonnels.filtrePersonnel(abonnement, caller.accountId(), FILTRE_SUJET)
+                        .ifPresent(filtre -> suivis.add(filtre.value()));
             }
         }
         return new Etats(suivis, inclus);
-    }
-
-    private static boolean estSuiviPersonnel(SubscriptionService.Subscription abonnement, UUID compteId, String identifiant) {
-        return PORTEE_PERSONNELLE.equals(abonnement.scope()) && compteId.equals(abonnement.ownerUserId())
-                && filtreUnique(abonnement).filter(identifiant::equals).isPresent();
-    }
-
-    /** Sujet d'un abonnement dont l'unique filtre est {@code SUJET}. */
-    private static Optional<String> filtreUnique(SubscriptionService.Subscription abonnement) {
-        List<SubscriptionRequest.Filter> filtres = new ArrayList<>(abonnement.filters());
-        if (filtres.size() == 1 && FILTRE_SUJET.equals(filtres.get(0).type())) {
-            return Optional.of(filtres.get(0).value());
-        }
-        return Optional.empty();
     }
 
     private static SujetVue vue(FicheSujet fiche, EtatSuivi etat, StatistiquesSujets.Statistique indicateurs) {

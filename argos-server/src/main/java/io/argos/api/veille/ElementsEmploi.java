@@ -148,11 +148,12 @@ class ElementsEmploi {
         String titre = intitule + " : " + territoire;
         MarcheVue marche = new MarcheVue(identifiant.codeRome(), intitule, identifiant.territoire(), territoire, vues.isEmpty(),
                 vues);
-        ActualiteVue vue = new ActualiteVue(identifiantElement(identifiant, recent), TYPE_ELEMENT, titre, null,
-                publieLe == null ? null : publieLe.atStartOfDay().toInstant(ZoneOffset.UTC), null, contenu,
-                List.of(new ActualitesWeb.Citation(null, ATTRIBUTION, "FRANCE_TRAVAIL", null)),
-                FaitsSource.texte(texte, bornes), SECTION,
-                List.of(MotifVeille.abonnement(suivi.abonnementId(), "Baromètre : " + titre)), ATTRIBUTION, null, marche);
+        ActualiteVue vue = ActualiteVue.element(new ActualiteVue.Entete(identifiantElement(identifiant, recent), TYPE_ELEMENT, titre, null),
+                new ActualiteVue.Dates(publieLe == null ? null : publieLe.atStartOfDay().toInstant(ZoneOffset.UTC), null),
+                new ActualiteVue.Provenance(contenu, List.of(new ActualitesWeb.Citation(null, ATTRIBUTION, "FRANCE_TRAVAIL", null)),
+                        FaitsSource.texte(texte, bornes)),
+                new ActualiteVue.Rattachement(SECTION, List.of(MotifVeille.abonnement(suivi.abonnementId(), "Baromètre : " + titre)),
+                        ATTRIBUTION, null, marche));
         return new Element(vue, recent);
     }
 

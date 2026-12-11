@@ -88,18 +88,27 @@ public class ActualitesResource {
             @Schema(description = "Mention « produit par l'IA » qui accompagne le résumé ; absente sans résumé.")
             String mentionIa) {
 
-        /** Actualité d'une source web : ni section, ni motif, ni attribution. */
-        public ActualiteVue(UUID id, String type, String titre, String lien, Instant publieLe, Instant recuLe,
-                ActualitesWeb.ContenuExterne contenu, List<ActualitesWeb.Citation> sources, FaitsVue faits) {
-            this(id, type, titre, lien, publieLe, recuLe, contenu, sources, faits, null, null, null, null, null, null, null);
+        /** Identité d'un élément de la page : identifiant, type, titre et lien. */
+        record Entete(UUID id, String type, String titre, String lien) {
+        }
+
+        /** Dates d'un élément : publication par sa source, réception par ARGOS. */
+        record Dates(Instant publieLe, Instant recuLe) {
+        }
+
+        /** Provenance d'un élément : contenu externe, sources qui le citent et faits restitués. */
+        record Provenance(ActualitesWeb.ContenuExterne contenu, List<ActualitesWeb.Citation> sources, FaitsVue faits) {
+        }
+
+        /** Rattachement d'un élément à la veille : section du thème, motifs, attribution, média et indicateurs du marché. */
+        record Rattachement(String section, List<MotifVeille> motifs, String attribution, String rapportePar, MarcheVue marche) {
         }
 
         /** Élément sans résumé : ceux de la page « Actualités » qui ne viennent pas d'une source web. */
-        public ActualiteVue(UUID id, String type, String titre, String lien, Instant publieLe, Instant recuLe,
-                ActualitesWeb.ContenuExterne contenu, List<ActualitesWeb.Citation> sources, FaitsVue faits, String section,
-                List<MotifVeille> motifs, String attribution, String rapportePar, MarcheVue marche) {
-            this(id, type, titre, lien, publieLe, recuLe, contenu, sources, faits, section, motifs, attribution, rapportePar,
-                    marche, null, null);
+        static ActualiteVue element(Entete entete, Dates dates, Provenance provenance, Rattachement rattachement) {
+            return new ActualiteVue(entete.id(), entete.type(), entete.titre(), entete.lien(), dates.publieLe(), dates.recuLe(),
+                    provenance.contenu(), provenance.sources(), provenance.faits(), rattachement.section(), rattachement.motifs(),
+                    rattachement.attribution(), rattachement.rapportePar(), rattachement.marche(), null, null);
         }
 
         static ActualiteVue depuis(ActualitesWeb.Actualite actualite, BornesFaits bornes, String resume) {

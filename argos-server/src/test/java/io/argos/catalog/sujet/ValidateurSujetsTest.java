@@ -224,6 +224,38 @@ class ValidateurSujetsTest {
                 "Assistant de programmation", "écarté");
     }
 
+    /** Un message par exemple sans rubrique ou sans titre ; des exemples illisibles ne sont pas rejoués. */
+    @Test
+    void chaqueExempleIllisibleEstSignale() {
+        RegleSelection illisible = regle("copilot", "copilot", null, List.of(new ExempleSelection("copilot", "Copilot code review")),
+                List.of(new ExempleSelection(null, "Copilot pour les équipes"), new ExempleSelection("actions", " ")));
+        FicheSujet fiche = fiche("github-copilot", new CriteresSujet(null, null, List.of(JOURNAL), null), illisible);
+
+        String prefixe = "catalog/sujets/github-copilot.json : champ « regleSelection.";
+        assertEquals(List.of(prefixe + "exemplesPertinents » : au moins 2 exemples attendus, 1 déclarés",
+                prefixe + "exemplesHorsSujet » : exemple sans rubrique ou sans titre",
+                prefixe + "exemplesHorsSujet » : exemple sans rubrique ou sans titre"), erreurs(fiche));
+    }
+
+    /** Le rejeu nomme chaque exemple mal classé avec sa rubrique. */
+    @Test
+    void leRejeuNommeLExempleEtSaRubrique() {
+        RegleSelection incoherente = regle("copilot", "copilot", null,
+                List.of(new ExempleSelection("copilot", "Copilot code review"),
+                        new ExempleSelection("copilot", "Assistant de programmation")),
+                List.of(new ExempleSelection("copilot", "Copilot pour les équipes"),
+                        new ExempleSelection("actions", "Larger runners")));
+        FicheSujet fiche = fiche("github-copilot", new CriteresSujet(null, null, List.of(JOURNAL), null), incoherente);
+
+        String prefixe = "catalog/sujets/github-copilot.json : champ « regleSelection.";
+        assertEquals(List.of(
+                prefixe + "exemplesPertinents » : l'exemple « Assistant de programmation » (rubrique « copilot »)"
+                        + " est écarté par la règle",
+                prefixe + "exemplesHorsSujet » : l'exemple « Copilot pour les équipes » (rubrique « copilot »)"
+                        + " est retenu par la règle"),
+                erreurs(fiche));
+    }
+
     @Test
     void lesErreursDeToutesLesFichesSontRapportees() {
         FicheSujet premiere = fiche("un", new CriteresSujet(null, null, null, null));

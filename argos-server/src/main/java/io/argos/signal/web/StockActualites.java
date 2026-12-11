@@ -201,8 +201,8 @@ public class StockActualites {
     public int integrerFlux(SourceACollecter source, List<ElementFlux> elements) {
         int nouvelles = 0;
         for (ElementFlux element : elements) {
-            UUID actualite = actualite(source, Deduplication.article(element), "ARTICLE", element.titre(), element.lien(),
-                    element.texte(), element.publieLe());
+            UUID actualite = actualite(source, Deduplication.article(element),
+                    new ContenuActualite("ARTICLE", element.titre(), element.lien(), element.texte(), element.publieLe()));
             if (citer(actualite, source.id(), element.lien())) {
                 nouvelles++;
                 evenements.fire(new ActualiteRecue(actualite, source.id(), source.espaceId()));
@@ -225,7 +225,7 @@ public class StockActualites {
             String titre = "Modification de la page « " + source.libelle() + " »";
             String apercu = LecteurPage.apercu(source.pageTexte(), instantane.texte());
             UUID actualite = actualite(source, Deduplication.changementPage(source.adresse(), instantane.empreinte()),
-                    "CHANGEMENT_PAGE", titre, source.adresse(), apercu, horloge.instant());
+                    new ContenuActualite("CHANGEMENT_PAGE", titre, source.adresse(), apercu, horloge.instant()));
             citee = citer(actualite, source.id(), source.adresse());
             if (citee) {
                 evenements.fire(new ActualiteRecue(actualite, source.id(), source.espaceId()));
@@ -276,12 +276,12 @@ public class StockActualites {
      * d'une actualité existante n'est jamais modifié ; seules les actualités de ce périmètre sont lues. Une source sans
      * espace ni propriétaire est une source éditoriale du catalogue : son actualité n'a ni l'un ni l'autre (ADR-0050).
      */
-    private UUID actualite(SourceACollecter source, String empreinte, String type, String titre, String lien, String texte,
-            Instant publieLe) {
+    private UUID actualite(SourceACollecter source, String empreinte, ContenuActualite contenu) {
         PerimetreActualite perimetre = PerimetreActualite.deLaSource(source.espaceId(), source.proprietaireId());
         jdbc.modifier(INSERER_ACTUALITE + perimetre.conflit(),
-                Jdbc.parametres(UUID.randomUUID(), source.espaceId(), source.proprietaireId(), empreinte, type,
-                        Conversions.couper(titre, TITRE_MAX), lien, texte == null ? "" : texte, Conversions.utc(publieLe)));
+                Jdbc.parametres(UUID.randomUUID(), source.espaceId(), source.proprietaireId(), empreinte,
+                        contenu.type(), Conversions.couper(contenu.titre(), TITRE_MAX), contenu.lien(),
+                        contenu.texte() == null ? "" : contenu.texte(), Conversions.utc(contenu.publieLe())));
         Jdbc.Liaison cle = perimetre.cle() == null ? Jdbc.parametres(empreinte) : Jdbc.parametres(perimetre.cle(), empreinte);
         return jdbc.unique(perimetre.lecture(), cle, resultat -> resultat.getObject(1, UUID.class))
                 .orElseThrow(() -> new IllegalStateException("actualité " + empreinte + " introuvable après son insertion"));

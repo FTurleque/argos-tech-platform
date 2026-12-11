@@ -11,6 +11,7 @@ import java.util.TreeSet;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
+import io.argos.catalog.ControleExemples;
 import io.argos.catalog.PackageKey;
 
 /**
@@ -31,9 +32,6 @@ public final class ValidateurSujets {
 
     /** Identifiant de source de signaux. */
     private static final Pattern SOURCE = Pattern.compile("[A-Za-z0-9][A-Za-z0-9_.-]*");
-
-    /** Nombre minimal d'exemples pertinents, et de hors sujet, d'une règle de sélection (SUJ-09-S4). */
-    private static final int EXEMPLES_MINIMUM = 2;
 
     private static final String CHAMP_REGLE = "regleSelection";
 
@@ -116,48 +114,42 @@ public final class ValidateurSujets {
         exigerTextes(erreurs, fiche, CHAMP_REGLE + ".rubriquesSource", regle.rubriquesSource());
         exigerTextes(erreurs, fiche, CHAMP_REGLE + ".termesInclus", regle.termesInclus());
         exigerTextes(erreurs, fiche, CHAMP_REGLE + ".termesExclus", regle.termesExclus());
-        boolean exemplesLisibles = exemplesLisibles(erreurs, fiche, CHAMP_REGLE + ".exemplesPertinents",
-                regle.exemplesPertinents());
-        exemplesLisibles &= exemplesLisibles(erreurs, fiche, CHAMP_REGLE + ".exemplesHorsSujet",
-                regle.exemplesHorsSujet());
-        if (lisible && exemplesLisibles) {
-            rejouer(erreurs, fiche, regle);
-        }
+        ControleExemples.controler((champ, message) -> ajouter(erreurs, fiche, champ, message), lisible, new ExemplesSujet(regle));
     }
 
-    /** Exemples assez nombreux, avec rubrique et titre ; vrai s'ils peuvent être rejoués. */
-    private static boolean exemplesLisibles(List<String> erreurs, FicheSujet fiche, String champ,
-            List<ExempleSelection> exemples) {
-        boolean lisibles = true;
-        if (exemples.size() < EXEMPLES_MINIMUM) {
-            ajouter(erreurs, fiche, champ, "au moins " + EXEMPLES_MINIMUM + " exemples attendus, " + exemples.size()
-                    + " déclarés");
-            lisibles = false;
-        }
-        for (ExempleSelection exemple : exemples) {
-            if (exemple == null || estVide(exemple.rubrique()) || estVide(exemple.titre())) {
-                ajouter(erreurs, fiche, champ, "exemple sans rubrique ou sans titre");
-                lisibles = false;
-            }
-        }
-        return lisibles;
-    }
+    /** Exemples d'une règle de sujet : une rubrique et un titre, chaque exemple illisible signalé. */
+    private record ExemplesSujet(RegleSelection regle) implements ControleExemples.Exemples<ExempleSelection> {
 
-    /** Un exemple pertinent doit être retenu, un exemple hors sujet doit être écarté (SUJ-09-S2, S5). */
-    private static void rejouer(List<String> erreurs, FicheSujet fiche, RegleSelection regle) {
-        for (ExempleSelection exemple : regle.exemplesPertinents()) {
-            if (!regle.retient(exemple.rubrique(), exemple.titre())) {
-                ajouter(erreurs, fiche, CHAMP_REGLE + ".exemplesPertinents",
-                        "l'exemple « " + exemple.titre() + " » (rubrique « " + exemple.rubrique()
-                                + " ») est écarté par la règle");
-            }
+        @Override
+        public List<ExempleSelection> pertinents() {
+            return regle.exemplesPertinents();
         }
-        for (ExempleSelection exemple : regle.exemplesHorsSujet()) {
-            if (regle.retient(exemple.rubrique(), exemple.titre())) {
-                ajouter(erreurs, fiche, CHAMP_REGLE + ".exemplesHorsSujet",
-                        "l'exemple « " + exemple.titre() + " » (rubrique « " + exemple.rubrique()
-                                + " ») est retenu par la règle");
+
+        @Override
+        public List<ExempleSelection> horsSujet() {
+            return regle.exemplesHorsSujet();
+        }
+
+        @Override
+        public boolean lisibles(ControleExemples.Signalement signalement, String champ, List<ExempleSelection> exemples) {
+            boolean lisibles = true;
+            for (ExempleSelection exemple : exemples) {
+                if (exemple == null || estVide(exemple.rubrique()) || estVide(exemple.titre())) {
+                    signalement.signaler(champ, "exemple sans rubrique ou sans titre");
+                    lisibles = false;
+                }
             }
+            return lisibles;
+        }
+
+        @Override
+        public boolean retient(ExempleSelection exemple) {
+            return regle.retient(exemple.rubrique(), exemple.titre());
+        }
+
+        @Override
+        public String citer(ExempleSelection exemple) {
+            return "« " + exemple.titre() + " » (rubrique « " + exemple.rubrique() + " »)";
         }
     }
 
