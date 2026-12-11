@@ -31,7 +31,7 @@ Entrée « Sans thème » (PRF-13-S5), même test jetable sur une base migrée �
 
 ## Sources éditoriales des sujets (V55)
 
-Mesure du 2026-12-11 pour SUJ-12 (ADR-0050, Proposé), même méthode sur une base migrée à V55 : 55 000 actualités en base, une par empreinte, réparties sur 22 sources de 2 500 actualités (une source d'espace, une source personnelle, 20 sources du catalogue dont une seule, `quarkus`, suivie par le compte). Le compte voit 7 500 actualités. `EXPLAIN (ANALYZE, BUFFERS)` sous le rôle applicatif, après `ANALYZE` :
+Mesure du 2026-12-11 pour SUJ-12 (ADR-0050), même méthode sur une base migrée à V55 : 55 000 actualités en base, une par empreinte, réparties sur 22 sources de 2 500 actualités (une source d'espace, une source personnelle, 20 sources du catalogue dont une seule, `quarkus`, suivie par le compte). Le compte voit 7 500 actualités. `EXPLAIN (ANALYZE, BUFFERS)` sous le rôle applicatif, après `ANALYZE` :
 
 | Lecture | Durée d'exécution | Lignes rejetées par la politique |
 |---|---|---|

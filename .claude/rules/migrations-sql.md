@@ -36,6 +36,7 @@ S'applique aux migrations du schéma et aux scripts d'initialisation de PostgreS
 
 - Index pour chaque clé étrangère et chaque filtre de requête chaude ou de purge. `IndexClesEtrangeresPurgeesTest` ne contrôle que les clés vers une table purgée : les autres se vérifient par `EXPLAIN`.
 - La RLS se paie à chaque ligne lue : une requête nouvelle sur une grande table se mesure sous `argos_app`.
+- Une table resynchronisée depuis un fichier n'a d'index unique que sur sa clé de synchronisation ; l'unicité des autres colonnes se valide en amont, au chargement du fichier (modèle : `source_web_cle_catalogue_uk` de `V55` et `ValidateurSourcesEditoriales`, qui refuse une adresse répétée).
 - Toute table nouvelle est classée dans `ConservationCompleteTest` (purge par une `RegleConservation`, exclusion motivée ou donnée de référence) ; un lot de purge lit par index (`PlansDesPurgesTest`).
 
 ## Dans la même pull request

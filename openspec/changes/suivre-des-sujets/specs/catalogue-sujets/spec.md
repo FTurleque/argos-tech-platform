@@ -193,7 +193,7 @@ Source : décision D-7 du porteur du projet, 2026-11-29 (« fin de support d'une
 
 ### Requirement: SUJ-12 Sources éditoriales d'un sujet
 Le système DOIT (MUST) collecter une fois par instance chaque source éditoriale active d'un sujet publié et en restituer les articles dans « Actualités », avec éditeur et licence, aux seuls comptes qu'un abonnement actif fait suivre ce sujet, sans exposer une donnée d'un espace ou d'un compte à un autre.
-Source : Q-3 (porteur, 2026-12-10) ; Q-2 ; PRF-21 ; ADR-0021, 0025, 0028, 0044 ; ADR-0050 (Proposé). Statut : [PROPOSITION].
+Source : Q-3 (porteur, 2026-12-10) ; Q-2 ; PRF-21 ; ADR-0021, 0025, 0028, 0044 ; ADR-0050 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: SUJ-12-S1 Article d'un sujet suivi
 - **GIVEN** `bea`, qui suit `quarkus`, dont la fiche désigne la source éditoriale active `quarkus-blog`, et un article publié par ce flux
