@@ -55,7 +55,7 @@ class PasserelleIaUnitaireTest {
     private static final int JETONS_SORTIE_MAX = 400;
     private static final int JETONS_SORTIE_MAX_AVIS = 200;
     /** Version des prompts de résumé renforcés pour le français et la fidélité (IAG-08). */
-    private static final int VERSION_PROMPTS_RESUME = 2;
+    private static final int VERSION_PROMPTS_RESUME = 3;
 
     private FournisseurProgramme fournisseur;
     private QuotasEnMemoire quotas;
@@ -306,6 +306,53 @@ class PasserelleIaUnitaireTest {
         assertTrue(passerelle.demander(avis("glob: ignore option bypass")).produit(), "titre cité entre guillemets droits");
     }
 
+    /** IAG-08-S1 : un résumé en chinois, relevé à la recette R-10, est rejeté comme sortie invalide. */
+    @Test
+    void iag08S1ResumeEnChinoisRejete() {
+        fournisseur.sortie = "{\"resume\": \"Keycloak中发现了一个漏洞，允许未授权访问资源。\"}";
+
+        ReponseIa reponse = passerelle.demander(avis("Keycloak 4.0.0 vulnerable to authorization bypass"));
+
+        assertEquals(ReponseIa.Issue.SORTIE_INVALIDE, reponse.issue());
+        assertTrue(reponse.champs().isEmpty(), "aucun résumé hors alphabet latin diffusé");
+        assertEquals(1, journal.issues("SORTIE_INVALIDE"));
+    }
+
+    /** IAG-08-S1 : un résumé qui recopie le titre de l'avis, même en français, n'est pas un résumé et est rejeté. */
+    @Test
+    void iag08S1ResumeQuiRecopieLeTitreRejete() {
+        String titre = "Vulnérabilité dans le noyau Linux de plusieurs produits";
+        fournisseur.sortie = "{\"resume\": \"Vulnérabilité dans le noyau Linux de plusieurs produits.\"}";
+
+        ReponseIa reponse = passerelle.demander(avis(titre));
+
+        assertEquals(ReponseIa.Issue.SORTIE_INVALIDE, reponse.issue());
+        assertTrue(reponse.champs().isEmpty(), "aucune copie du titre diffusée");
+    }
+
+    /** IAG-08-S1 : un résumé français qui reformule le titre anglais est admis. */
+    @Test
+    void iag08S1ResumeFrancaisReformulantLeTitreAdmis() {
+        fournisseur.sortie = "{\"resume\": \"Une faille de Keycloak permet de contourner l'autorisation, car les adresses"
+                + " de redirection sont mal comparées.\"}";
+
+        assertTrue(passerelle.demander(avis("Keycloak 4.0.0 vulnerable to authorization bypass via incorrect URI"
+                + " comparison")).produit());
+    }
+
+    /** IAG-08-S1 : la justification d'une suggestion de projets, qui cite les noms de ses entrées, reste admise. */
+    @Test
+    void iag08S1JustificationCitantSesEntreesAdmise() {
+        fournisseur.sortie = "{\"projets\": [1], \"justification\": \"Le projet billing-service dépend de lib-x 2.3.1,"
+                + " concerné par cet avis de sécurité.\"}";
+        DemandeIa demande = new DemandeIa(RegistrePrompts.ANALYSE_CORRELATION, null, List.of(
+                EntreeIa.publique("titre", "Avis de sécurité sur lib-x 2.3.1"),
+                EntreeIa.publique("projets", "1. billing-service (lib-x 2.3.1)\n2. portail-client (lib-y 1.0.0)")),
+                List.of("https://osv.dev/"));
+
+        assertTrue(passerelle.demander(demande).produit());
+    }
+
     /**
      * IAG-08-S2 : les consignes des résumés de contenu externe imposent le français et interdisent toute recommandation
      * absente de la source, sous une nouvelle version ; les autres tâches gardent leur prompt.
@@ -317,6 +364,8 @@ class PasserelleIaUnitaireTest {
             assertEquals(VERSION_PROMPTS_RESUME, prompt.version(), tache);
             assertTrue(prompt.consignes().contains("même si les données sont dans une autre langue"), tache);
             assertTrue(prompt.consignes().contains("N'ajoute aucune recommandation"), tache);
+            assertTrue(prompt.consignes().contains("alphabet latin"), tache);
+            assertTrue(prompt.consignes().contains("ne recopie pas le titre"), tache);
         }
         assertFalse(passerelle.registre.prompt(RegistrePrompts.RESUME_AVIS).orElseThrow().consignes()
                 .contains("ce que la source recommande"), "le résumé d'avis ne réclame pas de recommandation");

@@ -161,8 +161,14 @@ public class PasserelleIa {
         if (reponseModele.isEmpty()) {
             return trace.refus(Issue.INDISPONIBLE, filtrage.masquees());
         }
-        FournisseurModele.Reponse brute = reponseModele.get();
-        Optional<Map<String, String>> champs = ValidationSortie.valider(json, prompt, brute.texte());
+        return conclure(demande, prompt, trace, reponseModele.get(), filtrage);
+    }
+
+    /** Valide la sortie du modèle contre le schéma de la tâche, la trace, puis rend la réponse ou le rejet. */
+    private ReponseIa conclure(DemandeIa demande, PromptIa prompt, Trace trace, FournisseurModele.Reponse brute,
+            EntreesFiltrees filtrage) {
+        Optional<Map<String, String>> champs = ValidationSortie.valider(json, prompt, brute.texte(),
+                filtrage.entrees().stream().map(EntreeIa::valeur).toList());
         trace.enregistrer(champs.isPresent() ? Issue.PRODUIT : Issue.SORTIE_INVALIDE, brute, filtrage.masquees());
         if (champs.isEmpty()) {
             LOG.infof("sortie non conforme au schéma de la tâche %s v%d : rejetée", prompt.tache(), prompt.version());

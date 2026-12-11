@@ -18,11 +18,11 @@ Source : recette R-9 du 2026-12-11 (sortie de plus de 900 jetons jusqu'au délai
 - **AND** aucun résumé n'est diffusé pour cet élément
 
 ### Requirement: IAG-08 Résumé en français, sans recommandation ajoutée
-Le système DOIT (MUST) demander au modèle un résumé en français, même d'une source dans une autre langue, sans recommandation absente de la source, et NE DOIT PAS (MUST NOT) diffuser un texte du modèle rédigé pour l'essentiel en anglais. La fidélité au sens de la source reste une consigne, sans contrôle.
-Source : recette R-9 du 2026-12-11 (résumé en anglais, contresens) ; IAG-06 ; décision du porteur du 2026-12-11. Statut : [PROPOSITION].
+Le système DOIT (MUST) demander un résumé en français, sans recommandation absente de la source, et NE DOIT PAS (MUST NOT) diffuser un texte du modèle hors alphabet latin, en anglais ou recopié de son entrée. La fidélité au sens reste une consigne, sans contrôle.
+Source : recettes R-9 et R-10 du 2026-12-11 ; IAG-06 ; décision du porteur du 2026-12-11. Statut : [PROPOSITION].
 
-#### Scenario: IAG-08-S1 Résumé rédigé en anglais
-- **WHEN** le modèle renvoie un résumé rédigé pour l'essentiel en anglais
+#### Scenario: IAG-08-S1 Résumé qui n'est pas du français
+- **WHEN** le modèle renvoie un texte qui contient une lettre d'une écriture autre que latine, ou rédigé pour l'essentiel en anglais, ou assez long sans marque de français, ou qui recopie le titre ou l'essentiel de l'entrée
 - **THEN** la sortie est rejetée comme non conforme et l'issue journalisée
 - **AND** un résumé français qui cite entre guillemets un titre anglais de la source reste admis
 

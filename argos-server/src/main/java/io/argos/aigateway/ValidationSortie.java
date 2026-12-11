@@ -3,6 +3,7 @@ package io.argos.aigateway;
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,8 +22,9 @@ import io.argos.aigateway.PromptIa.ChampSortie;
  * Validation d'une sortie de modèle contre le schéma de sa tâche (IAG-04, QS-15). La sortie doit être
  * un objet JSON ; chaque champ obligatoire est présent, du bon type et dans ses bornes. Les champs non
  * déclarés sont ignorés et les caractères de contrôle retirés : seule une sortie conforme, réduite aux
- * champs du schéma, est rendue au module appelant. Un texte rédigé pour l'essentiel en anglais n'est pas conforme
- * ({@link LangueSortie}, IAG-08) : toutes les consignes exigent le français.
+ * champs du schéma, est rendue au module appelant. Un texte qui n'est pas du français en alphabet latin
+ * ({@link LangueSortie}, IAG-08), ou qui recopie une entrée ({@link CopieEntree}), n'est pas conforme : toutes les
+ * consignes exigent le français.
  */
 final class ValidationSortie {
 
@@ -33,7 +35,8 @@ final class ValidationSortie {
     }
 
     /** Champs validés, ou vide si la sortie n'est pas conforme. */
-    static Optional<Map<String, String>> valider(ObjectMapper json, PromptIa prompt, String texte) {
+    static Optional<Map<String, String>> valider(ObjectMapper json, PromptIa prompt, String texte,
+            Collection<String> entrees) {
         Optional<JsonNode> racine = lireObjet(json, texte);
         if (racine.isEmpty()) {
             return Optional.empty();
@@ -47,7 +50,7 @@ final class ValidationSortie {
                 }
                 continue;
             }
-            Optional<String> valeur = valeurDuChamp(champ, noeud);
+            Optional<String> valeur = valeurDuChamp(champ, noeud, entrees);
             if (valeur.isEmpty()) {
                 return Optional.empty();
             }
@@ -81,15 +84,15 @@ final class ValidationSortie {
     }
 
     /** Valeur du champ validée selon son type ; vide si elle n'est pas conforme. */
-    private static Optional<String> valeurDuChamp(ChampSortie champ, JsonNode noeud) {
+    private static Optional<String> valeurDuChamp(ChampSortie champ, JsonNode noeud, Collection<String> entrees) {
         return switch (champ.type()) {
-            case TEXTE -> texte(noeud, champ.longueurMax());
+            case TEXTE -> texte(noeud, champ.longueurMax(), entrees);
             case DATE -> date(noeud);
             case ENTIERS -> entiers(noeud, champ.longueurMax());
         };
     }
 
-    private static Optional<String> texte(JsonNode noeud, int longueurMax) {
+    private static Optional<String> texte(JsonNode noeud, int longueurMax, Collection<String> entrees) {
         if (!noeud.isTextual()) {
             return Optional.empty();
         }
@@ -98,7 +101,11 @@ final class ValidationSortie {
             return Optional.empty();
         }
         if (!LangueSortie.francais(nettoye)) {
-            LOG.debug("sortie de modèle rédigée en anglais : rejetée");
+            LOG.debug("sortie de modèle qui n'est pas du français en alphabet latin : rejetée");
+            return Optional.empty();
+        }
+        if (CopieEntree.reprend(nettoye, entrees)) {
+            LOG.debug("sortie de modèle qui recopie une entrée : rejetée");
             return Optional.empty();
         }
         return Optional.of(nettoye);

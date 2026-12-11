@@ -56,10 +56,46 @@ class LangueSortieTest {
         assertTrue(LangueSortie.francais("Le module node:fs/promises et le paquet @types/is-in-ci restent concernés."));
     }
 
-    /** Limites assumées : une phrase anglaise sous le seuil, ou entièrement citée, passe le contrôle. */
+    /** IAG-08-S1 : résumés relevés à la recette R-10 du 2026-12-11 (chinois, titres et phrases anglaises), refusés. */
+    @Test
+    void iag08S1ResumesDeLaRecetteR10Refuses() {
+        for (String releve : List.of(
+                "Keycloak中发现了一个漏洞，允许未授权访问资源。",
+                "minimatch 10.2.6 可能导致拒绝服务攻击，影响使用该库的应用。",
+                "Glob: `ignore` pattern silently bypassed when `root`/`cwd` path contains braces",
+                "Vite: `server.fs.deny` bypassed, sensitive files accessible via queries to the dev server",
+                "Keycloak 4.0.0 vulnerable to authorization bypass via incorrect URI comparison.")) {
+            assertFalse(LangueSortie.francais(releve), releve);
+        }
+    }
+
+    /** IAG-08-S1 : toute lettre hors alphabet latin est refusée, même citée ou isolée dans une phrase française. */
+    @Test
+    void iag08S1LettreHorsAlphabetLatinRefusee() {
+        assertFalse(LangueSortie.francais("Une faille de Keycloak permet l'accès aux ressources : 漏洞."));
+        assertFalse(LangueSortie.francais("L'avis « 漏洞 » touche glob dans les versions antérieures à 10.4.5."));
+        assertFalse(LangueSortie.francais("Уязвимость dans la bibliothèque permet de lire des fichiers du serveur."));
+        assertFalse(LangueSortie.francais("ثغرة dans la bibliothèque permet de lire des fichiers du serveur."));
+    }
+
+    /** Les lettres latines accentuées, la ponctuation et le signe micro ne sont pas des écritures étrangères. */
+    @Test
+    void lettresLatinesAccentueesEtSigneMicroAdmis() {
+        assertTrue(LangueSortie.francais("Œuvre, naïveté, façon : la latence de 12 µs est mesurée sur le serveur de test."));
+    }
+
+    /** IAG-08-S1 : un texte assez long, sans le minimum de marqueurs français, est refusé même sans marqueur anglais. */
+    @Test
+    void iag08S1TexteLongSansMarqueFrancaisRefuse() {
+        assertFalse(LangueSortie.francais("Vite bypassed sensitive files accessible queries server exposed network"));
+        assertFalse(LangueSortie.francais("Keycloak Vulnerabilite autorisation contournement comparaison incorrecte adresses"));
+    }
+
+    /** Limites assumées : un texte trop court pour être jugé passe ; un texte entièrement cité n'est plus admis. */
     @Test
     void limitesDeLHeuristique() {
         assertTrue(LangueSortie.francais("Upgrade to 10.4.5."), "sous le seuil de " + LangueSortie.MOTS_ANGLAIS_MIN);
-        assertTrue(LangueSortie.francais("« The glob CLI allows attackers to bypass the ignore option. »"));
+        assertTrue(LangueSortie.francais("Faille Keycloak"), "sous le seuil de " + LangueSortie.MOTS_MIN_POUR_JUGER + " mots");
+        assertFalse(LangueSortie.francais("« The glob CLI allows attackers to bypass the ignore option. »"));
     }
 }

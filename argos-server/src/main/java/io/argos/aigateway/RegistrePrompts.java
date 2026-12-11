@@ -61,13 +61,16 @@ public class RegistrePrompts {
 
     /**
      * Règles propres aux résumés d'un contenu externe, souvent rédigé en anglais (IAG-08) : français imposé et aucune
-     * recommandation absente de la source. La sortie est contrôlée pour la langue ({@link LangueSortie}) ; la fidélité au
-     * sens de la source n'est vérifiée par aucun contrôle et reste une consigne au modèle.
+     * recommandation absente de la source. La sortie est contrôlée pour l'alphabet et la langue ({@link LangueSortie})
+     * et pour la copie de l'entrée ({@link CopieEntree}) ; la fidélité au sens de la source n'est vérifiée par aucun
+     * contrôle et reste une consigne au modèle.
      */
     private static final String REGLES_RESUME = """
             Règles du résumé :
             - Rédige le résumé en français, même si les données sont dans une autre langue : traduis, ne recopie aucune
-              phrase anglaise. Reprends tels quels les noms de produits, de paquets, d'options et les identifiants.
+              phrase anglaise et ne recopie pas le titre. Écris uniquement avec l'alphabet latin, jamais en chinois ni
+              dans une autre écriture. Reprends tels quels les noms de produits, de paquets, d'options et les
+              identifiants.
             - Rapporte seulement ce que disent les données. N'ajoute aucune recommandation, aucun conseil ni aucune
               action qu'elles ne contiennent pas ; si elles ne recommandent rien, n'en parle pas.
             - Ne retourne jamais le sens de la source : une configuration décrite comme risquée ou comme condition d'une
@@ -91,17 +94,17 @@ public class RegistrePrompts {
     DataSource dataSource;
 
     public RegistrePrompts() {
-        publier(new PromptIa(RESUME_ALERTE, 2, """
+        publier(new PromptIa(RESUME_ALERTE, 3, """
                 Tu es l'assistant de veille d'Argos. Résume en deux phrases au plus l'avis de sécurité décrit par les
                 données (titre, source, identifiant), pour un développeur qui décidera lui-même s'il est concerné.
                 Schéma de la réponse : {"resume": "texte"}.
                 """ + REGLES_COMMUNES + REGLES_RESUME, champResume(LONGUEUR_RESUME_DEUX_PHRASES)));
-        publier(new PromptIa(RESUME_ACTUALITE, 2, """
+        publier(new PromptIa(RESUME_ACTUALITE, 3, """
                 Tu es l'assistant de veille d'Argos. Résume en trois phrases au plus l'actualité décrite par les données
                 (titre et texte collecté sur une source web publique).
                 Schéma de la réponse : {"resume": "texte"}.
                 """ + REGLES_COMMUNES + REGLES_RESUME, champResume(LONGUEUR_RESUME_TROIS_PHRASES)));
-        publier(new PromptIa(RESUME_AVIS, 2, """
+        publier(new PromptIa(RESUME_AVIS, 3, """
                 Tu es l'assistant de veille d'Argos. Résume en trois phrases au plus l'avis de sécurité décrit par les
                 données (titre et extrait du texte de la source), pour un développeur qui décidera lui-même s'il est
                 concerné : dis ce qui est touché et, seulement si l'extrait en indique une, la mesure qu'il recommande
