@@ -278,7 +278,7 @@ public class StockActualites {
      */
     private UUID actualite(SourceACollecter source, String empreinte, String type, String titre, String lien, String texte,
             Instant publieLe) {
-        PerimetreActualite perimetre = PerimetreActualite.de(source.espaceId(), source.proprietaireId());
+        PerimetreActualite perimetre = PerimetreActualite.deLaSource(source.espaceId(), source.proprietaireId());
         jdbc.modifier(INSERER_ACTUALITE + perimetre.conflit(),
                 Jdbc.parametres(UUID.randomUUID(), source.espaceId(), source.proprietaireId(), empreinte, type,
                         Conversions.couper(titre, TITRE_MAX), lien, texte == null ? "" : texte, Conversions.utc(publieLe)));

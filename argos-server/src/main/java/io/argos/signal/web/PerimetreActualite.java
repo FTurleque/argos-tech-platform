@@ -18,7 +18,7 @@ record PerimetreActualite(String conflit, String lecture, UUID cle) {
             "SELECT id FROM actualite WHERE espace_id IS NULL AND proprietaire_id IS NULL AND empreinte = ?", null);
 
     /** Périmètre de la source : son espace, sinon son propriétaire, sinon le catalogue. */
-    static PerimetreActualite de(UUID espaceId, UUID proprietaireId) {
+    static PerimetreActualite deLaSource(UUID espaceId, UUID proprietaireId) {
         if (espaceId != null) {
             return new PerimetreActualite("ON CONFLICT (espace_id, empreinte) WHERE espace_id IS NOT NULL DO NOTHING",
                     "SELECT id FROM actualite WHERE espace_id = ? AND empreinte = ?", espaceId);
