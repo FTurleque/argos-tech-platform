@@ -1,0 +1,13 @@
+---
+name: e2e-local-sequence
+description: Campagnes E2E locales — un seul Vite à la fois (banc 5174 et pile E2E se verrouillent), Keycloak de test sur 8181, restaurer e2e/resultats avant commit
+metadata:
+  type: feedback
+---
+
+Lancer le banc d'accessibilité (`playwright -c accessibilite.config.ts`) et une campagne `scripts/lancer.mjs` l'un après l'autre, jamais ensemble : Vite refuse un second serveur du même projet (« Found another Vite dev process »), et la campagne échoue avant tout test. Sur le poste, la pile installée tient 8180 : Keycloak de test sur 8181 (`_DEV_QUARKUS_KEYCLOAK_DEVSERVICES_PORT=8181`, `_DEV_ARGOS_UI_OIDC_EMETTEUR` et `ARGOS_E2E_EMETTEUR` sur `http://localhost:8181/realms/argos`). Les campagnes réécrivent les images suivies de `e2e/resultats/` : `git checkout -- e2e/resultats` avant `git add -A`.
+
+**Why:** campagne perdue le 2026-12-11 par le verrou Vite ; images de résultats indexées par mégarde évitées de justesse.
+**How to apply:** avant toute campagne E2E locale ou tout commit après une campagne.
+
+Voir [[feedback_maven_partage]].
