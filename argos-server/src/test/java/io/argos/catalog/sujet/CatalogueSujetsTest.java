@@ -88,7 +88,7 @@ class CatalogueSujetsTest {
 
     /** SUJ-12 : seule la source éditoriale de {@code quarkus} est active ; celle de {@code python} reste inactive (Q-23). */
     @Test
-    void seuleLaSourceEditorialeDeQuarkusEstTenueEnBase() throws IOException {
+    void seuleLaSourceEditorialeDeQuarkusEstDesignee() throws IOException {
         List<CatalogueSujets.SourceDesignee> designees = catalogueReel().sourcesEditoriales();
         assertEquals(List.of("quarkus-blog"), designees.stream().map(designee -> designee.source().identifiant()).toList());
         assertEquals(List.of("quarkus"), designees.get(0).sujets());
@@ -105,7 +105,7 @@ class CatalogueSujetsTest {
         assertEquals(sansJava.produitsCalendrier(), complet.produitsCalendrier());
     }
 
-    /** Chaque fiche de départ porte un critère et les identifiants uniques exigés par le validateur. */
+    /** Chaque fiche de départ porte un critère. */
     @Test
     void chaqueFicheDeDepartPorteAuMoinsUnCritere() throws IOException {
         for (FicheSujet fiche : catalogueReel().publies()) {
@@ -130,7 +130,7 @@ class CatalogueSujetsTest {
         }
     }
 
-    /** SUJ-09 : une source partagée entre deux fiches du catalogue réel serait refusée sans règle. */
+    /** SUJ-09 : le validateur ne signale aucune erreur sur les fiches du catalogue réel. */
     @Test
     void laValidationDuCatalogueReelNeSignaleRien() throws IOException {
         CatalogueSujets catalogue = catalogueReel();

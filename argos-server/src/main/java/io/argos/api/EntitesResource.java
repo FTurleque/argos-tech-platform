@@ -90,12 +90,13 @@ public class EntitesResource extends RessourceLimiteeParCompte {
             return cherche;
         }
 
-        TypeEntite typeDemande() {
+        /** Type d'entité demandé ; vide quand le paramètre est absent, pour chercher dans tous les types. */
+        Optional<TypeEntite> typeDemande() {
             if (type == null || type.isBlank()) {
-                return null;
+                return Optional.empty();
             }
             try {
-                return TypeEntite.valueOf(type.strip().toUpperCase(Locale.ROOT));
+                return Optional.of(TypeEntite.valueOf(type.strip().toUpperCase(Locale.ROOT)));
             } catch (IllegalArgumentException inconnu) {
                 throw new DonneeInvalide("DONNEE_INVALIDE", "Type d'entité inconnu : " + type, "type");
             }
@@ -129,7 +130,7 @@ public class EntitesResource extends RessourceLimiteeParCompte {
     public Page<EntiteVue> rechercher(@BeanParam DemandeEntites demande) {
         Caller caller = appelant();
         Pagination pagination = demande.pagination();
-        TypeEntite type = demande.typeDemande();
+        TypeEntite type = demande.typeDemande().orElse(null);
         return suivi.rechercher(caller, demande.texteCherche(), type, pagination);
     }
 

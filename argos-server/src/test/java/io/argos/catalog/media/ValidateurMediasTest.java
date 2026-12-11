@@ -133,6 +133,31 @@ class ValidateurMediasTest {
         assertErreur(erreurs, "regleSelection.exemplesHorsSujet", "exemple sans titre");
     }
 
+    /** Un seul message pour les exemples sans titre d'une liste ; des exemples illisibles ne sont pas rejoués. */
+    @Test
+    void lesExemplesSansTitreDUneListeDonnentUnSeulMessage() {
+        RegleMedia illisible = new RegleMedia(List.of("cinéma"), List.of(), List.of("Cinéma : le film du mois"),
+                List.of("Cinéma d'auteur à la maison", " ", ""));
+
+        String prefixe = "catalog/medias/mad-movies.json : champ « regleSelection.";
+        assertEquals(List.of(prefixe + "exemplesPertinents » : au moins 2 exemples attendus, 1 déclarés",
+                prefixe + "exemplesHorsSujet » : exemple sans titre"),
+                erreurs(new FicheMedia(1, "mad-movies", "Média", FamilleMedia.CINEMA, FLUX, CONDITIONS, illisible)));
+    }
+
+    /** Le rejeu nomme chaque exemple mal classé par son titre. */
+    @Test
+    void leRejeuNommeLExemple() {
+        RegleMedia incoherente = new RegleMedia(List.of("cinéma"), List.of(),
+                List.of("Cinéma : le film du mois", "Une série très attendue"),
+                List.of("Recette de saison", "Cinéma d'auteur à la maison"));
+
+        String prefixe = "catalog/medias/mad-movies.json : champ « regleSelection.";
+        assertEquals(List.of(prefixe + "exemplesPertinents » : l'exemple « Une série très attendue » est écarté par la règle",
+                prefixe + "exemplesHorsSujet » : l'exemple « Cinéma d'auteur à la maison » est retenu par la règle"),
+                erreurs(new FicheMedia(1, "mad-movies", "Média", FamilleMedia.CINEMA, FLUX, CONDITIONS, incoherente)));
+    }
+
     /** SUJ-09-S2 : un exemple pertinent écarté par la règle fait échouer le chargement, en nommant l'exemple. */
     @Test
     void unExemplePertinentEcarteEstRefuse() {

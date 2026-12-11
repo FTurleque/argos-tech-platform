@@ -1,13 +1,10 @@
 package io.argos.api;
 
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
-import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -16,7 +13,6 @@ import jakarta.ws.rs.NotFoundException;
 import io.argos.api.EntiteVue.OptionsChoisies;
 import io.argos.api.EntiteVue.OptionsDisponibles;
 import io.argos.api.SujetVue.EtatSuivi;
-import io.argos.api.preference.ResolutionPreferences;
 import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
@@ -31,7 +27,6 @@ import io.argos.entites.OptionsSuivi;
 import io.argos.entites.RechercheEntites;
 import io.argos.entites.RegistreEntites;
 import io.argos.entites.TypeEntite;
-import io.argos.workspace.preference.PreferencesService;
 import io.argos.workspace.subscription.SubscriptionRequest;
 import io.argos.workspace.subscription.SubscriptionService;
 
@@ -48,7 +43,6 @@ public class SuiviDesEntites {
     static final String PROFIL_CULTURE = "culture";
 
     private static final String FILTRE_ENTITE = SubscriptionRequest.Filter.ENTITE;
-    private static final String PORTEE_PERSONNELLE = "PERSONAL";
 
     /** Issue d'un suivi : le détail restitué et vrai si le suivi vient d'être créé. */
     public record Suivi(EntiteVue.Detail detail, boolean cree) {
@@ -64,12 +58,13 @@ public class SuiviDesEntites {
     SubscriptionService subscriptions;
 
     @Inject
-    PreferencesService preferences;
+    SuivisPersonnels suivisPersonnels;
 
-    @Inject
-    ResolutionPreferences resolution;
-
-    /** Page des entités dont le nom ou un alias contient le texte, avec l'état de suivi de l'appelant. */
+    /**
+     * Page des entités dont le nom ou un alias contient le texte, avec l'état de suivi de l'appelant.
+     *
+     * @param type type demandé, ou {@code null} pour tous
+     */
     public Page<EntiteVue> rechercher(Caller caller, String texte, TypeEntite type, Pagination pagination) {
         RechercheEntites.Reponse reponse = recherche.chercher(texte, type);
         Page<RechercheEntites.Resultat> page = Page.extraire(reponse.resultats(), pagination);
@@ -102,14 +97,8 @@ public class SuiviDesEntites {
     public Suivi suivre(Caller caller, IdentifiantEntite identifiant, DemandeSuivi demande) {
         SubscriptionRequest.Options options = options(identifiant, demande);
         Entite entite = registre.resoudre(identifiant).orElseThrow(NotFoundException::new);
-        SubscriptionService.Suivi suivi = subscriptions.suivreEntite(new SubscriptionRequest(PORTEE_PERSONNELLE, null,
-                caller.accountId(), List.of(new SubscriptionRequest.Filter(FILTRE_ENTITE, identifiant.texte(), options)),
-                SuiviDesSujets.CANAL_PAR_DEFAUT, SuiviDesSujets.FREQUENCE_PAR_DEFAUT, false), caller.accountId());
-        if (!suivi.cree() && !suivi.abonnement().actif()) {
-            subscriptions.reactivate(suivi.abonnement().id(), caller.accountId());
-        }
-        preferences.activerProfil(caller.accountId(), PROFIL_CULTURE,
-                enregistrees -> resolution.resoudre(enregistrees).profilsActifs());
+        SubscriptionService.Suivi suivi = suivisPersonnels.suivre(caller,
+                new SubscriptionRequest.Filter(FILTRE_ENTITE, identifiant.texte(), options), subscriptions::suivreEntite, PROFIL_CULTURE);
         return new Suivi(detail(entite, suivi.abonnement().filters().get(0), comptes(identifiant)), suivi.cree());
     }
 
@@ -120,14 +109,7 @@ public class SuiviDesEntites {
      * @throws NotFoundException si l'appelant ne la suit pas et que ni la copie ni aucune source ne la connaît
      */
     public void nePlusSuivre(Caller caller, IdentifiantEntite identifiant) {
-        boolean supprime = false;
-        for (SubscriptionService.Subscription abonnement : subscriptions.listFor(caller.accountId(), caller.espacesMembre())) {
-            if (estSuiviPersonnel(abonnement, caller.accountId(), identifiant.texte())) {
-                subscriptions.delete(abonnement.id(), caller.accountId());
-                supprime = true;
-            }
-        }
-        if (!supprime) {
+        if (!suivisPersonnels.nePlusSuivre(caller, FILTRE_ENTITE, identifiant.texte())) {
             registre.resoudre(identifiant).orElseThrow(NotFoundException::new);
         }
     }
@@ -194,24 +176,9 @@ public class SuiviDesEntites {
         Map<String, SubscriptionRequest.Filter> suivies = new HashMap<>();
         for (SubscriptionService.Subscription abonnement : subscriptions.activeFor(caller.accountId(),
                 caller.espacesMembre())) {
-            filtreUnique(abonnement).filter(filtre -> PORTEE_PERSONNELLE.equals(abonnement.scope())
-                    && caller.accountId().equals(abonnement.ownerUserId()))
+            SuivisPersonnels.filtrePersonnel(abonnement, caller.accountId(), FILTRE_ENTITE)
                     .ifPresent(filtre -> suivies.putIfAbsent(filtre.value(), filtre));
         }
         return suivies;
-    }
-
-    private static boolean estSuiviPersonnel(SubscriptionService.Subscription abonnement, UUID compteId, String identifiant) {
-        return PORTEE_PERSONNELLE.equals(abonnement.scope()) && compteId.equals(abonnement.ownerUserId())
-                && filtreUnique(abonnement).filter(filtre -> identifiant.equals(filtre.value())).isPresent();
-    }
-
-    /** Filtre d'un abonnement dont l'unique filtre est {@code ENTITE}. */
-    private static Optional<SubscriptionRequest.Filter> filtreUnique(SubscriptionService.Subscription abonnement) {
-        List<SubscriptionRequest.Filter> filtres = new ArrayList<>(abonnement.filters());
-        if (filtres.size() == 1 && FILTRE_ENTITE.equals(filtres.get(0).type())) {
-            return Optional.of(filtres.get(0));
-        }
-        return Optional.empty();
     }
 }

@@ -8,6 +8,7 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
+import io.argos.catalog.ControleExemples;
 import io.argos.catalog.ErreursFiches;
 import io.argos.commun.Conversions;
 
@@ -25,9 +26,6 @@ public final class ValidateurMedias {
 
     /** Longueur maximale d'une valeur recopiée dans un message d'erreur. */
     private static final int LONGUEUR_CITEE_MAX = 120;
-
-    /** Nombre minimal d'exemples pertinents, et de hors sujet, d'une règle de sélection. */
-    private static final int EXEMPLES_MINIMUM = 2;
 
     private static final Set<String> SCHEMAS = Set.of("http", "https");
 
@@ -97,43 +95,39 @@ public final class ValidateurMedias {
         }
         exigerTextes(erreurs, fiche, CHAMP_REGLE + ".termesInclus", regle.termesInclus());
         exigerTextes(erreurs, fiche, CHAMP_REGLE + ".termesExclus", regle.termesExclus());
-        boolean exemplesLisibles = exemplesLisibles(erreurs, fiche, CHAMP_REGLE + ".exemplesPertinents",
-                regle.exemplesPertinents());
-        exemplesLisibles &= exemplesLisibles(erreurs, fiche, CHAMP_REGLE + ".exemplesHorsSujet",
-                regle.exemplesHorsSujet());
-        if (lisible && exemplesLisibles) {
-            rejouer(erreurs, fiche, regle);
-        }
+        ControleExemples.controler((champ, message) -> erreurs.ajouter(fiche, champ, message), lisible, new ExemplesMedia(regle));
     }
 
-    /** Exemples assez nombreux, chacun avec un titre ; vrai s'ils peuvent être rejoués. */
-    private static boolean exemplesLisibles(ErreursFiches erreurs, FicheMedia fiche, String champ, List<String> exemples) {
-        boolean lisibles = true;
-        if (exemples.size() < EXEMPLES_MINIMUM) {
-            erreurs.ajouter(fiche, champ, "au moins " + EXEMPLES_MINIMUM + " exemples attendus, " + exemples.size()
-                    + " déclarés");
-            lisibles = false;
-        }
-        if (exemples.stream().anyMatch(ErreursFiches::estVide)) {
-            erreurs.ajouter(fiche, champ, "exemple sans titre");
-            lisibles = false;
-        }
-        return lisibles;
-    }
+    /** Exemples d'une règle de média : des titres, signalés une fois par liste s'il en manque un. */
+    private record ExemplesMedia(RegleMedia regle) implements ControleExemples.Exemples<String> {
 
-    /** Un exemple pertinent doit être retenu, un exemple hors sujet doit être écarté (SUJ-09-S2, S5). */
-    private static void rejouer(ErreursFiches erreurs, FicheMedia fiche, RegleMedia regle) {
-        for (String titre : regle.exemplesPertinents()) {
-            if (!regle.retient(titre)) {
-                erreurs.ajouter(fiche, CHAMP_REGLE + ".exemplesPertinents", "l'exemple « " + titre
-                        + " » est écarté par la règle");
-            }
+        @Override
+        public List<String> pertinents() {
+            return regle.exemplesPertinents();
         }
-        for (String titre : regle.exemplesHorsSujet()) {
-            if (regle.retient(titre)) {
-                erreurs.ajouter(fiche, CHAMP_REGLE + ".exemplesHorsSujet", "l'exemple « " + titre
-                        + " » est retenu par la règle");
+
+        @Override
+        public List<String> horsSujet() {
+            return regle.exemplesHorsSujet();
+        }
+
+        @Override
+        public boolean lisibles(ControleExemples.Signalement signalement, String champ, List<String> exemples) {
+            if (exemples.stream().anyMatch(ErreursFiches::estVide)) {
+                signalement.signaler(champ, "exemple sans titre");
+                return false;
             }
+            return true;
+        }
+
+        @Override
+        public boolean retient(String titre) {
+            return regle.retient(titre);
+        }
+
+        @Override
+        public String citer(String titre) {
+            return "« " + titre + " »";
         }
     }
 

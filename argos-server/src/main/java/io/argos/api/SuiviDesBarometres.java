@@ -4,13 +4,11 @@ import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.UUID;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
-import io.argos.api.preference.ResolutionPreferences;
 import io.argos.catalog.territoire.CatalogueTerritoires;
 import io.argos.catalog.territoire.Territoire;
 import io.argos.commun.DonneeInvalide;
@@ -20,7 +18,6 @@ import io.argos.commun.securite.Caller;
 import io.argos.emploi.IdentifiantBarometre;
 import io.argos.emploi.ReferentielMetiers;
 import io.argos.emploi.SuiveursBarometres;
-import io.argos.workspace.preference.PreferencesService;
 import io.argos.workspace.subscription.SubscriptionRequest;
 import io.argos.workspace.subscription.SubscriptionService;
 
@@ -38,7 +35,6 @@ public class SuiviDesBarometres {
     static final String PROFIL = "emploi";
 
     private static final String FILTRE_BAROMETRE = SubscriptionRequest.Filter.BAROMETRE;
-    private static final String PORTEE_PERSONNELLE = "PERSONAL";
     private static final String DONNEE_INVALIDE = "DONNEE_INVALIDE";
     private static final int TERRITOIRE_TEXTE_MAX = 100;
 
@@ -59,10 +55,7 @@ public class SuiviDesBarometres {
     SubscriptionService subscriptions;
 
     @Inject
-    PreferencesService preferences;
-
-    @Inject
-    ResolutionPreferences resolution;
+    SuivisPersonnels suivisPersonnels;
 
     /**
      * Page des métiers dont l'intitulé ou une appellation contient les mots du texte.
@@ -100,13 +93,8 @@ public class SuiviDesBarometres {
      */
     public Suivi suivre(Caller caller, String codeRome, String territoire) {
         String valeur = exiger("codeRome", codeRome) + IdentifiantBarometre.SEPARATEUR + exiger("territoire", territoire);
-        SubscriptionService.Suivi suivi = subscriptions.suivreBarometre(new SubscriptionRequest(PORTEE_PERSONNELLE, null,
-                caller.accountId(), List.of(new SubscriptionRequest.Filter(FILTRE_BAROMETRE, valeur)),
-                SuiviDesSujets.CANAL_PAR_DEFAUT, SuiviDesSujets.FREQUENCE_PAR_DEFAUT, false), caller.accountId());
-        if (!suivi.cree() && !suivi.abonnement().actif()) {
-            subscriptions.reactivate(suivi.abonnement().id(), caller.accountId());
-        }
-        preferences.activerProfil(caller.accountId(), PROFIL, enregistrees -> resolution.resoudre(enregistrees).profilsActifs());
+        SubscriptionService.Suivi suivi = suivisPersonnels.suivre(caller, new SubscriptionRequest.Filter(FILTRE_BAROMETRE, valeur),
+                subscriptions::suivreBarometre, PROFIL);
         BarometreSuivi suiviActif = new BarometreSuivi(suivi.abonnement().id(), IdentifiantBarometre.analyser(valeur).orElseThrow(),
                 BarometreVue.EtatBarometre.ACTIF);
         return new Suivi(vues(List.of(suiviActif)).get(0), suivi.cree());
@@ -122,11 +110,7 @@ public class SuiviDesBarometres {
     public void nePlusSuivre(Caller caller, String barometre) {
         IdentifiantBarometre identifiant = IdentifiantBarometre.analyser(barometre).orElseThrow(() -> new DonneeInvalide(
                 DONNEE_INVALIDE, "Baromètre attendu sous la forme <code ROME>:<territoire>.", "barometre"));
-        for (SubscriptionService.Subscription abonnement : subscriptions.listFor(caller.accountId(), caller.espacesMembre())) {
-            if (valeurSeule(abonnement, caller.accountId()).filter(identifiant.texte()::equals).isPresent()) {
-                subscriptions.delete(abonnement.id(), caller.accountId());
-            }
-        }
+        suivisPersonnels.nePlusSuivre(caller, FILTRE_BAROMETRE, identifiant.texte());
     }
 
     /** Baromètre que l'appelant suit, avec l'abonnement personnel qui le porte et l'état de ce suivi. */
@@ -148,7 +132,8 @@ public class SuiviDesBarometres {
         for (SubscriptionService.Subscription abonnement : subscriptions.listFor(caller.accountId(), caller.espacesMembre())) {
             BarometreVue.EtatBarometre etat = abonnement.actif() ? BarometreVue.EtatBarometre.ACTIF
                     : BarometreVue.EtatBarometre.SUSPENDU;
-            valeurSeule(abonnement, caller.accountId()).flatMap(IdentifiantBarometre::analyser)
+            SuivisPersonnels.filtrePersonnel(abonnement, caller.accountId(), FILTRE_BAROMETRE)
+                    .flatMap(filtre -> IdentifiantBarometre.analyser(filtre.value()))
                     .ifPresent(identifiant -> parValeur.merge(identifiant.texte(), new BarometreSuivi(abonnement.id(), identifiant,
                             etat), SuiviDesBarometres::prefererLActif));
         }
@@ -188,16 +173,6 @@ public class SuiviDesBarometres {
                     territoires.trouver(identifiant.territoire()).map(Territoire::libelle).orElse(null), suivi.etat(),
                     comptes.get(identifiant.texte()));
         }).toList();
-    }
-
-    /** Valeur du baromètre d'un abonnement personnel de ce compte dont c'est l'unique filtre ; vide sinon. */
-    private static Optional<String> valeurSeule(SubscriptionService.Subscription abonnement, UUID compteId) {
-        List<SubscriptionRequest.Filter> filtres = List.copyOf(abonnement.filters());
-        if (PORTEE_PERSONNELLE.equals(abonnement.scope()) && compteId.equals(abonnement.ownerUserId()) && filtres.size() == 1
-                && FILTRE_BAROMETRE.equals(filtres.get(0).type())) {
-            return Optional.of(filtres.get(0).value());
-        }
-        return Optional.empty();
     }
 
     private static String exiger(String attribut, String valeur) {

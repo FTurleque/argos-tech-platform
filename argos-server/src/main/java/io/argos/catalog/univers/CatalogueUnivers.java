@@ -11,7 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.Startup;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import io.argos.catalog.FichesPubliees;
+import io.argos.catalog.CatalogueDeFiches;
 import io.argos.catalog.LectureFiches;
 
 /**
@@ -27,30 +27,17 @@ import io.argos.catalog.LectureFiches;
  */
 @ApplicationScoped
 @Startup
-public class CatalogueUnivers {
+public class CatalogueUnivers extends CatalogueDeFiches<FicheUnivers> {
 
     static final String DOSSIER = "catalog/univers/";
 
     private static final LectureFiches<FicheUnivers> LECTURE = new LectureFiches<>("univers", DOSSIER, FicheUnivers.class,
             FicheUnivers::identifiant);
 
-    private final FichesPubliees<FicheUnivers> publiees;
-
     @Inject
     public CatalogueUnivers(ObjectMapper mapper,
             @ConfigProperty(name = "argos.catalogue.univers.fiches") Optional<List<String>> fiches,
             @ConfigProperty(name = "argos.catalogue.univers.retires") Optional<Set<String>> retires) {
-        this.publiees = FichesPubliees.chargees(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()),
-                ValidateurUnivers::erreurs);
-    }
-
-    /** Univers publiés, dans l'ordre de déclaration. */
-    public List<FicheUnivers> publies() {
-        return publiees.publies();
-    }
-
-    /** Univers publié de cet identifiant ; vide pour un univers inconnu ou retiré. */
-    public Optional<FicheUnivers> trouver(String identifiant) {
-        return publiees.trouver(identifiant);
+        super(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()), ValidateurUnivers::erreurs);
     }
 }

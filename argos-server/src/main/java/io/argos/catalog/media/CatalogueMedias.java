@@ -11,7 +11,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import io.quarkus.runtime.Startup;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
-import io.argos.catalog.FichesPubliees;
+import io.argos.catalog.CatalogueDeFiches;
 import io.argos.catalog.LectureFiches;
 
 /**
@@ -27,31 +27,18 @@ import io.argos.catalog.LectureFiches;
  */
 @ApplicationScoped
 @Startup
-public class CatalogueMedias {
+public class CatalogueMedias extends CatalogueDeFiches<FicheMedia> {
 
     static final String DOSSIER = "catalog/medias/";
 
     private static final LectureFiches<FicheMedia> LECTURE = new LectureFiches<>("médias", DOSSIER, FicheMedia.class,
             FicheMedia::identifiant);
 
-    private final FichesPubliees<FicheMedia> publiees;
-
     @Inject
     public CatalogueMedias(ObjectMapper mapper,
             @ConfigProperty(name = "argos.catalogue.medias.fiches") Optional<List<String>> fiches,
             @ConfigProperty(name = "argos.catalogue.medias.retires") Optional<Set<String>> retires) {
-        this.publiees = FichesPubliees.chargees(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()),
-                ValidateurMedias::erreurs);
-    }
-
-    /** Médias publiés, dans l'ordre de déclaration. */
-    public List<FicheMedia> publies() {
-        return publiees.publies();
-    }
-
-    /** Média publié de cet identifiant ; vide pour un média inconnu ou retiré. */
-    public Optional<FicheMedia> trouver(String identifiant) {
-        return publiees.trouver(identifiant);
+        super(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()), ValidateurMedias::erreurs);
     }
 
     /**
@@ -59,6 +46,6 @@ public class CatalogueMedias {
      * le média, et les articles déjà collectés d'un média retiré restent sous « Musique » (F-Q60). Faux pour un média inconnu.
      */
     public boolean musical(String identifiant) {
-        return publiees.declaree(identifiant).filter(fiche -> fiche.famille() == FamilleMedia.MUSIQUE).isPresent();
+        return declaree(identifiant).filter(fiche -> fiche.famille() == FamilleMedia.MUSIQUE).isPresent();
     }
 }
