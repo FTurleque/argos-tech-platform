@@ -217,28 +217,25 @@ describe('GererVeilleView, chargement, liste vide et erreur de lecture', () => {
 })
 
 describe('GererVeilleView, geste de suivi', () => {
-  test('SUJ-03-S1 : « Suivre » demande le suivi, la vignette passe à « Suivi » et le changement est annoncé', async () => {
+  test.each([
+    {
+      scenario: 'SUJ-03-S1 : « Suivre » demande le suivi, la vignette passe à « Suivi » et le changement est annoncé',
+      sujet: 'kotlin', methode: 'POST', etat: 'SUIVI', bouton: 'Suivi', annonce: 'Vous suivez « Kotlin ».',
+    },
+    {
+      scenario: 'SUJ-04-S1 : « Suivi » retire le suivi, la vignette repasse à « Suivre » et le changement est annoncé',
+      sujet: 'python', methode: 'DELETE', etat: 'NON_SUIVI', bouton: 'Suivre', annonce: 'Vous ne suivez plus « Python ».',
+    },
+  ])('$scenario', async ({ sujet, methode, etat, bouton, annonce }) => {
     const appels = simulerApi(tableSuivi([KOTLIN, PYTHON]))
     const { wrapper } = await monter('/abonner/veille')
 
-    await cliquerSuivi(wrapper, 'kotlin')
+    await cliquerSuivi(wrapper, sujet)
 
-    expect(appelsVers(appels, 'POST', cheminSuivi('kotlin'))).toHaveLength(1)
-    expect(etatSuivi(wrapper, 'kotlin')).toBe('SUIVI')
-    expect(wrapper.get(boutonSuivi('kotlin')).text()).toContain('Suivi')
-    expect(texte(wrapper, '[data-champ="annonce"]')).toBe('Vous suivez « Kotlin ».')
-  })
-
-  test('SUJ-04-S1 : « Suivi » retire le suivi, la vignette repasse à « Suivre » et le changement est annoncé', async () => {
-    const appels = simulerApi(tableSuivi([KOTLIN, PYTHON]))
-    const { wrapper } = await monter('/abonner/veille')
-
-    await cliquerSuivi(wrapper, 'python')
-
-    expect(appelsVers(appels, 'DELETE', cheminSuivi('python'))).toHaveLength(1)
-    expect(etatSuivi(wrapper, 'python')).toBe('NON_SUIVI')
-    expect(wrapper.get(boutonSuivi('python')).text()).toContain('Suivre')
-    expect(texte(wrapper, '[data-champ="annonce"]')).toBe('Vous ne suivez plus « Python ».')
+    expect(appelsVers(appels, methode, cheminSuivi(sujet))).toHaveLength(1)
+    expect(etatSuivi(wrapper, sujet)).toBe(etat)
+    expect(wrapper.get(boutonSuivi(sujet)).text()).toContain(bouton)
+    expect(texte(wrapper, '[data-champ="annonce"]')).toBe(annonce)
   })
 
   test('une demande en cours n’en lance pas une seconde', async () => {

@@ -12,7 +12,7 @@ S'applique au portail web, aussi embarqué tel quel par le client desktop. Réf�
 | Dossier | Rôle |
 |---|---|
 | `api/` | seul à appeler le serveur, par `appelerApi` de `client.ts` ; un module par domaine ; `openapi.json` généré |
-| `contenu/` | modèles de vue et composants partagés (`MentionsObligatoires.vue`, `PaginationListe.vue`), `guide.ts` |
+| `contenu/` | modèles de vue et composants partagés (`MentionsObligatoires.vue`, `PaginationListe.vue`), `guide.ts` et ses rubriques `guide-rubriques.json` |
 | `views/` | écrans routés ; appellent `api/` et construisent les modèles de vue |
 | `mises-en-page/` | présentation seule : `classique` (défaut et repli), `journal`, `fantaisie`, `gazette`, chacune `MiseEnPage<Nom>.vue` + `palette.ts`, registre `registre.ts` |
 | `session/` | OIDC sans dépendance, seul à appeler l'émetteur |
@@ -50,7 +50,7 @@ S'applique au portail web, aussi embarqué tel quel par le client desktop. Réf�
 - Clavier complet, focus visible, aucun `tabindex` positif, noms accessibles sur chaque contrôle, structure de titres, lecture à 320 px sans défilement horizontal (vérifiée en E2E : `e2e/tests/accessibilite-ecrans.spec.ts`, `e2e/accessibilite/`).
 - Un élément qui peut disparaître pendant qu'il porte le focus (bouton, lien, bandeau) cède le focus à une cible choisie avec le porteur (`focaliserVueOuverte` de `src/focus.ts` pour l'ouverture d'une vue).
 - Un test de focus sous happy-dom vérifie aussi le `tabindex` de la cible : happy-dom focalise n'importe quel élément, un navigateur ne focalise un titre ou un paragraphe que s'il en porte un.
-- Un geste, un libellé ou une restriction d'une page se décrit aussi dans le guide (`contenu/guide.ts`) : les tests ne contrôlent que la liste des entrées de menu.
+- Un geste, un libellé ou une restriction d'une page se décrit aussi dans le guide (`contenu/guide-rubriques.json`, typé par `contenu/guide.ts`) : les tests ne contrôlent que la liste des entrées de menu.
 
 ## Code et tests
 

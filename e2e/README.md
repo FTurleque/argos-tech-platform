@@ -118,7 +118,7 @@ La même commande exécute `accessibilite/cadre.spec.ts` (AFF-08, AFF-11 ; chang
 
 ## Captures du guide utilisateur
 
-`captures/guide.spec.ts` (APR-02-S2 ; changement `refondre-navigation-et-pages`, tâche 5.1) prend une capture de 1440 × 900 px par rubrique du « Guide utilisateur » (`argos-ui/src/contenu/guide.ts`), en mise en page « classique », sur la pile et le jeu de données des parcours (comptes `jules`, `hugo`, `alice` et `lina`, données fictives), et l’écrit en WebP (qualité 0,8, réencodage par le canevas de Chromium) dans `argos-ui/src/assets/guide/`, où les images sont versionnées. Le projet `captures` n’est déclaré qu’avec `ARGOS_E2E_CAPTURES=1` : la campagne des parcours et l’intégration continue ne le lancent jamais. Avec le Keycloak du poste installé sur le port 8180 :
+`captures/guide.spec.ts` (APR-02-S2 ; changement `refondre-navigation-et-pages`, tâche 5.1) prend une capture de 1440 × 900 px par rubrique du « Guide utilisateur » (`argos-ui/src/contenu/guide-rubriques.json`), en mise en page « classique », sur la pile et le jeu de données des parcours (comptes `jules`, `hugo`, `alice` et `lina`, données fictives), et l’écrit en WebP (qualité 0,8, réencodage par le canevas de Chromium) dans `argos-ui/src/assets/guide/`, où les images sont versionnées. Le projet `captures` n’est déclaré qu’avec `ARGOS_E2E_CAPTURES=1` : la campagne des parcours et l’intégration continue ne le lancent jamais. Avec le Keycloak du poste installé sur le port 8180 :
 
 ```bash
 ARGOS_E2E_CAPTURES=1 _DEV_QUARKUS_KEYCLOAK_DEVSERVICES_PORT=8181 _DEV_ARGOS_UI_OIDC_EMETTEUR=http://localhost:8181/realms/argos ARGOS_E2E_EMETTEUR=http://localhost:8181/realms/argos npm --prefix e2e test -- --project=captures

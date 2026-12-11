@@ -3,7 +3,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readdirSync, readFileSync } from 'node:fs'
-import { RUBRIQUES_GUIDE } from '../src/contenu/guide.ts'
+import { LIBELLES_RESERVE, RUBRIQUES_GUIDE } from '../src/contenu/guide.ts'
 
 const DOSSIER = new URL('../src/assets/guide/', import.meta.url)
 const LIVREES = readdirSync(DOSSIER).filter((nom) => nom.endsWith('.webp')).sort()
@@ -32,6 +32,22 @@ test('chaque capture a un texte alternatif et une légende', () => {
     assert.ok(rubrique.capture.alternative.length > 20, rubrique.id)
     assert.ok(rubrique.capture.legende.length > 0, rubrique.id)
     assert.ok(rubrique.etapes.length > 0, `${rubrique.id} : actions pas à pas`)
+  }
+})
+
+test('chaque rubrique, lue de guide-rubriques.json, a tous les champs de RubriqueGuide et du texte seul', () => {
+  const ids = RUBRIQUES_GUIDE.map((rubrique) => rubrique.id)
+  assert.equal(new Set(ids).size, ids.length, 'identifiants uniques')
+  for (const rubrique of RUBRIQUES_GUIDE) {
+    assert.match(rubrique.id, /^guide-[a-z-]+$/, rubrique.id)
+    for (const champ of [rubrique.menu, rubrique.adresse, rubrique.capture.fichier]) assert.equal(typeof champ, 'string', rubrique.id)
+    assert.ok(rubrique.adresse.startsWith('/'), `${rubrique.id} : adresse de route`)
+    assert.ok(rubrique.sousMenu === null || typeof rubrique.sousMenu === 'string', `${rubrique.id} : sous-menu`)
+    assert.ok(rubrique.reserve === null || Object.hasOwn(LIBELLES_RESERVE, rubrique.reserve), `${rubrique.id} : réserve`)
+    for (const texte of [...rubrique.paragraphes, ...rubrique.etapes]) {
+      assert.equal(typeof texte, 'string', rubrique.id)
+      assert.doesNotMatch(texte, /[<>]/, `${rubrique.id} : texte seul, sans balise`)
+    }
   }
 })
 
