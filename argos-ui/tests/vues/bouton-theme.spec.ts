@@ -35,7 +35,7 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-describe('bouton de thème de la barre', () => {
+describe('bouton de thème de la barre : place, nom et clavier', () => {
   test('AFF-12 : à gauche de l’icône de paramétrage avec une session, absent sans session', async () => {
     const connecte = await monterBarre()
     const droite = connecte.get('.zone-droite')
@@ -84,6 +84,9 @@ describe('bouton de thème de la barre', () => {
     expect(document.activeElement).toBe(bouton.element)
   })
 
+})
+
+describe('bouton de thème de la barre : choix', () => {
   test('AFF-12-S1 : « Sombre » s’enregistre sur le compte, s’applique sans rechargement et rend le focus', async () => {
     const appels = simulerApi({ 'PUT /api/v1/preferences/theme': { corps: { theme: 'SOMBRE', themeChoisi: 'SOMBRE' } } })
     const wrapper = await monterBarre()
