@@ -487,7 +487,7 @@ onBeforeUnmount(() => {
         <RouterLink to="/abonner/veille">Tous les sujets dans « Gérer ma veille »</RouterLink>
       </p>
     </template>
-    <p class="sr-only" role="status" aria-live="polite">{{ annonceSujets }}</p>
+    <output class="sr-only" aria-live="polite" data-annonce-sujets>{{ annonceSujets }}</output>
   </section>
 
   <section class="card" aria-labelledby="titre-resultats" data-section="elements">

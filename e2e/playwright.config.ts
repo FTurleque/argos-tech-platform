@@ -103,7 +103,7 @@ export default defineConfig({
     { name: 'mcp', testDir: './mcp', testMatch: /.*\.spec\.ts/ },
     // Captures du « Guide utilisateur » (captures/guide.spec.ts) : déclarées seulement à la demande, elles réécrivent
     // les images versionnées de argos-ui/src/assets/guide/.
-    ...(CAPTURES ? [{ name: 'captures', testDir: './captures', testMatch: /.*\.spec\.ts/, dependencies: ['preparation'] }] : []),
+    ...(CAPTURES ? [{ name: 'captures', testDir: './captures', testMatch: /\.spec\.ts$/, dependencies: ['preparation'] }] : []),
   ],
   webServer: [
     {

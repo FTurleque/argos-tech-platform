@@ -52,6 +52,10 @@ describe('RechercheView : sujets à suivre', () => {
     expect(wrapper.get('[data-sujet="java"] button').text()).toContain('Suivi')
     expect(appelsVers(appels, 'GET', '/api/v1/recherche')).toHaveLength(1)
     expect(appelsVers(appels, 'GET', CHEMIN)).toHaveLength(1)
+    // Le suivi est annoncé aux aides techniques par une zone de sortie, sans déplacer le focus.
+    const annonce = wrapper.get('output[data-annonce-sujets]')
+    expect(annonce.attributes('aria-live')).toBe('polite')
+    expect(annonce.text()).not.toBe('')
   })
 
   test('RCH-08-S3 : aucun sujet trouvé, les éléments de veille restent affichés', async () => {
