@@ -234,15 +234,15 @@ for (const largeur of LARGEURS_DE_FINITION) {
       expect(inegales.length, 'lignes dont les colonnes ont des hauteurs différentes').toBeGreaterThan(0)
     })
 
-    test('le filet vertical sépare deux colonnes voisines : la première colonne de chaque ligne n’en a pas', async ({ page }) => {
+    test('le filet vertical sépare deux colonnes voisines : la colonne au bord gauche de la grille n’en a pas', async ({ page }) => {
+      // Maçonnerie (AFF-11) : les éléments d'une même rangée n'ont plus le même bord haut ; la première colonne est
+      // celle qui touche le bord gauche de la grille.
       await ouvrirGazette(page, largeur)
       const [, ...colonnes] = await boitesDesColonnes(page)
-      for (const ligne of rangerParLigne(colonnes)) {
-        const gaucheDeLaLigne = Math.min(...ligne.map((boite) => boite.gauche))
-        for (const colonne of ligne) {
-          const premiere = colonne.gauche === gaucheDeLaLigne
-          expect(colonne.filet > 0, `filet de la colonne à ${Math.round(colonne.gauche)} px, ligne à ${colonne.haut} px`).toBe(!premiere)
-        }
+      const bordGauche = Math.min(...colonnes.map((boite) => boite.gauche))
+      for (const colonne of colonnes) {
+        const premiere = colonne.gauche - bordGauche <= TOLERANCE
+        expect(colonne.filet > 0, `filet de la colonne à ${Math.round(colonne.gauche)} px, ligne à ${colonne.haut} px`).toBe(!premiere)
       }
     })
 

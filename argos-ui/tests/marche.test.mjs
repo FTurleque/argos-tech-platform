@@ -1,4 +1,4 @@
-// Couche contenu de « Suivre le marché » dans la page « Découvrir » (EMP-03, EMP-07) : requêtes de la recherche de métiers
+// Couche contenu de « Suivre le marché » dans la page « Gérer l’actualité » (EMP-03, EMP-07) : requêtes de la recherche de métiers
 // et de la lecture des baromètres, modèle de vignette, groupes de territoires, messages d'échec et mention de source.
 // Module pur, sans navigateur.
 import { test } from 'node:test'

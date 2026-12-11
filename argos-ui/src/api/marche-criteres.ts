@@ -2,7 +2,7 @@
 // chemins de `GET /api/v1/emploi/metiers` et `GET /api/v1/emploi/barometres`.
 // Module pur, sans import : testé directement par `node --test`.
 
-/** Taille de page de la recherche de métiers : six lignes de deux vignettes, dans les bornes du serveur (ADR-0040). */
+/** Taille de page de la recherche de métiers : quatre lignes de trois vignettes, dans les bornes du serveur (ADR-0040). */
 export const TAILLE_PAGE_METIERS = 12
 
 /** Taille de page de la lecture des baromètres suivis : la plus large que le serveur accepte (1 à 200). */

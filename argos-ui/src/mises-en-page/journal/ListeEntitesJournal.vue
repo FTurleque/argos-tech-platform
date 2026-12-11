@@ -54,8 +54,8 @@ const niveau = computed(() => bornerNiveauTitre(props.niveauTitre))
   margin: 0;
   padding: 0.75rem;
   display: grid;
-  /* Deux colonnes au plus : une colonne mesure au moins la moitié de la largeur, gouttières déduites. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(18rem, calc((100% - 2.25rem) / 2))), 1fr));
+  /* Trois colonnes au plus, puis deux et une quand la largeur diminue (AFF-08-S4) : une colonne mesure au moins le tiers de la largeur, gouttières déduites. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(18rem, calc((100% - 2 * 2.25rem) / 3))), 1fr));
   gap: 1.25rem;
   background: var(--table);
   font-family: 'Source Serif 4', Georgia, serif;

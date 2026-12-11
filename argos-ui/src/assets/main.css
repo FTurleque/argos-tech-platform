@@ -26,6 +26,15 @@ body { margin: 0; }
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
   padding: 0.75rem 1.5rem; background: var(--navy); color: #fff;
 }
+/* Barre toujours visible en haut de la fenêtre pendant le défilement (AFF-11-S2), quand la fenêtre est assez grande
+   pour qu'elle tienne sur une ligne et laisse lire la page. Sur un petit écran ou à fort zoom, elle s'étale sur
+   plusieurs lignes et ses sous-menus s'y déplient : elle défile alors avec la page (RGAA 10.11). Collée, elle ne
+   masque ni une ancre ni l'élément qui reçoit le focus (AFF-11-S3) : sa hauteur, mesurée par App.vue, réserve le haut
+   de la fenêtre au défilement. */
+@media (min-width: 48rem) and (min-height: 30rem) {
+  .topbar { position: sticky; top: 0; z-index: 20; }
+  html { scroll-padding-top: calc(var(--hauteur-barre, 4rem) + 0.5rem); }
+}
 .brand { display: flex; align-items: baseline; gap: 0.75rem; }
 .brand-name { font-weight: 700; font-size: 1.25rem; letter-spacing: 0.08em; }
 .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
@@ -48,12 +57,19 @@ body { margin: 0; }
   position: absolute; top: calc(100% + 0.25rem); left: 0; z-index: 10;
 }
 .sous-menu-liste a { display: block; padding: 0.4rem 1rem; overflow-wrap: anywhere; }
+/* À droite de la barre : l'icône de paramétrage, puis le nom et « Se déconnecter » ; la liste des paramètres s'aligne
+   sur le bord droit de l'icône. */
+.zone-droite { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-left: auto; }
+.nav-parametres .sous-menu-liste { left: auto; right: 0; }
 @media (max-width: 48rem) {
   .sous-menu-liste { position: static; min-width: 0; margin-top: 0.25rem; }
 }
 
-/* Page « Actualités » : une carte par actualité, sans puce. */
-.liste-actualites { list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem; }
+/* Page « Actualités » : une carte par actualité, sans puce, rangées en maçonnerie (AFF-08). */
+.liste-actualites {
+  list-style: none; margin: 0; padding: 0; display: grid; gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(20rem, calc((100% - 2rem) / 3))), 1fr));
+}
 .liste-actualites .card h2 { font-size: 1.05rem; }
 .liste-actualites .actualite-source { margin-left: 0.75rem; }
 /* Baromètre de l'emploi : un indicateur par ligne, sans repli ni troncature. */
@@ -70,9 +86,13 @@ body { margin: 0; }
   background: rgba(255, 255, 255, 0.15);
 }
 
-.content { width: 100%; max-width: 860px; margin: 0 auto; padding: 1.5rem; display: grid; gap: 1rem; }
-/* Journal et magazine : toute la largeur d'un écran de bureau, bornée au-delà pour garder des colonnes lisibles. */
-.content.pleine-largeur { max-width: 120rem; grid-template-columns: minmax(0, 1fr); }
+/* Chaque page occupe 80 % de la fenêtre, centrée ; sous 48rem, toute la largeur, marges comprises (AFF-11). */
+.content {
+  width: 80%; margin: 0 auto; padding: 1.5rem 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem;
+}
+@media (max-width: 48rem) {
+  .content { width: 100%; padding: 1rem; }
+}
 
 .card {
   background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 1.25rem 1.5rem;

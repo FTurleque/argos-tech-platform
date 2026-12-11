@@ -10,11 +10,12 @@ import '@fontsource/playfair-display-sc/latin-400.css'
 import '@fontsource/playfair-display-sc/latin-700.css'
 import '@fontsource/im-fell-english/latin-400.css'
 import '@fontsource/im-fell-english/latin-400-italic.css'
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import MentionsObligatoires from '../../contenu/MentionsObligatoires.vue'
 import ASavoir from '../ASavoir.vue'
 import ResumeAbsent from '../ResumeAbsent.vue'
 import { variablesCss } from '../contraste'
+import { utiliserMaconnerie } from '../maconnerie'
 import type { CodeNature, ProprietesMiseEnPage } from '../modele'
 import { cleRubrique, dateLongue, niveauSuivant, nombreElements, sommaire } from '../presentation'
 import { bornerNiveauTitre } from '../selection'
@@ -23,6 +24,9 @@ import { COULEURS } from './palette'
 
 const props = defineProps<ProprietesMiseEnPage>()
 const id = useId()
+/** Liste des éléments, rangée en maçonnerie (AFF-08-S3). */
+const listeElements = ref<HTMLElement | null>(null)
+utiliserMaconnerie(listeElements)
 const jetons = variablesCss(COULEURS)
 const niveau = computed(() => bornerNiveauTitre(props.niveauTitre))
 const niveauElement = computed(() => niveauSuivant(niveau.value))
@@ -83,7 +87,7 @@ const BANDEAUX: Readonly<Record<CodeNature, string>> = {
         </ul>
       </section>
 
-      <ul role="list" class="colonnes">
+      <ul role="list" class="colonnes" ref="listeElements">
         <li
           v-for="(element, index) in veille.elements"
           :key="element.identifiant"
@@ -260,9 +264,9 @@ const BANDEAUX: Readonly<Record<CodeNature, string>> = {
   border-bottom: 1px dotted var(--encre);
 }
 /*
- * Colonnes de largeurs inégales (AFF-07), au plus trois par ligne (AFF-08) : la première colonne de chaque ligne est la
- * plus large. Les éléments se rangent ligne après ligne dans l'ordre reçu, sans réordonnancement : l'ordre de
- * tabulation est celui de la lecture. Une colonne sur un téléphone ; deux colonnes dès 36 rem de large ; trois dès 64 rem.
+ * Colonnes de largeurs inégales (AFF-07), au plus trois (AFF-08) : la première est la plus large. Les éléments se rangent
+ * en maçonnerie dans l'ordre reçu, sans réordonnancement : l'ordre de tabulation est celui de la lecture. Une colonne sur
+ * un téléphone ; deux colonnes dès 36 rem de large ; trois dès 64 rem.
  */
 .colonnes {
   list-style: none;
@@ -276,28 +280,23 @@ const BANDEAUX: Readonly<Record<CodeNature, string>> = {
   border-top: 3px double var(--encre);
   padding-top: 0.75rem;
 }
-/*
- * Le filet vertical sépare deux colonnes voisines : la première colonne de chaque ligne n'en porte pas et s'aligne sur
- * la une. La une est le premier enfant de la liste : avec deux colonnes, les premières colonnes sont les enfants pairs ;
- * avec trois, les enfants de rang 3n + 2.
- */
 @container (min-width: 36rem) and (not (min-width: 64rem)) {
   .colonnes {
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  }
-  .colonne:nth-child(2n) {
-    padding-left: 0;
-    border-left: 0;
   }
 }
 @container (min-width: 64rem) {
   .colonnes {
     grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1fr);
   }
-  .colonne:nth-child(3n + 2) {
-    padding-left: 0;
-    border-left: 0;
-  }
+}
+/*
+ * Le filet vertical sépare deux colonnes voisines : un élément de la première colonne (`data-colonne="0"`, posé par la
+ * maçonnerie) n'en porte pas et s'aligne sur la une.
+ */
+.colonne[data-colonne='0'] {
+  padding-left: 0;
+  border-left: 0;
 }
 .une {
   grid-column: 1 / -1;

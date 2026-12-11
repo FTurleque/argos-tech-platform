@@ -1,21 +1,19 @@
-// Navigation principale (AFF-10, PRF-20, ABO-13, PRF-19) : cinq entrées au premier niveau dans un ordre stable, sous-menus
-// « Actualités », « Suivre » et paramètres, thèmes lus sur le serveur à l'ouverture de la session, anciennes adresses.
+// Navigation principale (AFF-10, AFF-11, PRF-23, ABO-13, PRF-19) : entrées de premier niveau dans un ordre stable,
+// sous-menus « S'abonner » et « À propos », icône de paramétrage à droite, avant le nom et « Se déconnecter » ;
+// « Actualités » en lien simple ; anciennes adresses ; hauteur de la barre réservée au défilement.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, test } from 'vitest'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../../src/App.vue'
-import { oublierThemesActualites } from '../../src/contenu/menu-actualites'
 import { ROUTES_IHM } from '../../src/router'
 import { etatSession } from '../../src/session/session'
-import { appelsVers, attendre, erreurApi, simulerApi } from './support'
 
-const COMPTE = { id: 'moi', nomAffiche: null, email: null, adminPlateforme: false, creeLe: '2026-01-01T00:00:00Z' }
-const THEMES = '/api/v1/me/actualites/themes'
+const COMPTE = { id: 'moi', nomAffiche: 'Alice Martin', email: null, adminPlateforme: false, creeLe: '2026-01-01T00:00:00Z' }
 
-/** Nom accessible de chaque entrée de premier niveau : texte du lien, ou du bouton (nom de l'icône sans texte visible). */
+/** Nom accessible de chaque entrée de la navigation principale : texte du lien, ou du bouton. */
 function entrees(wrapper: VueWrapper): string[] {
   return wrapper
-    .findAll('nav.nav > a, nav.nav .sous-menu-bouton')
+    .findAll('nav[aria-label="Navigation principale"] > a, nav[aria-label="Navigation principale"] .sous-menu-bouton')
     .map((entree) => entree.attributes('aria-label') ?? entree.text().replace('▾', '').trim())
 }
 
@@ -36,7 +34,6 @@ afterEach(() => {
   etatSession.etat = 'ANONYME'
   etatSession.compte = null
   etatSession.compteVerifie = false
-  oublierThemesActualites()
   document.body.replaceChildren()
 })
 
@@ -44,8 +41,29 @@ describe('navigation principale : entrées', () => {
   test('AFF-10-S1 : le portail web montre cinq entrées dans l’ordre, sans Alertes, Poste ni Intégrité', async () => {
     const wrapper = await monterBarre('/veille')
 
-    expect(entrees(wrapper)).toEqual(['Ma veille', 'Actualités', 'Suivre', 'Inventaire', 'Paramètres'])
-    expect(wrapper.get('nav.nav').text()).not.toMatch(/Alertes|Poste|Intégrité/)
+    expect(entrees(wrapper)).toEqual(['Ma veille', 'Actualités', 'S’abonner', 'Inventaire', 'À propos'])
+    expect(wrapper.get('header').text()).not.toMatch(/Alertes|Poste|Intégrité/)
+  })
+
+  test('AFF-10-S1 : à droite, l’icône de paramétrage précède le nom et « Se déconnecter »', async () => {
+    etatSession.etat = 'CONNECTE'
+    etatSession.compte = COMPTE
+    const wrapper = await monterBarre('/veille')
+
+    const droite = wrapper.get('.zone-droite')
+    const ordre = droite.findAll('button.sous-menu-bouton, .session .muted, .session button').map(
+      (element) => element.attributes('aria-label') ?? element.text(),
+    )
+    expect(ordre).toEqual(['Paramètres', 'Alice Martin', 'Se déconnecter'])
+    expect(droite.get('nav').attributes('aria-label')).toBe('Paramètres')
+  })
+
+  test('AFF-10-S6 : sans session, « Se connecter » remplace le nom et « Se déconnecter »', async () => {
+    const wrapper = await monterBarre('/a-propos')
+
+    expect(wrapper.get('.session a').text()).toBe('Se connecter')
+    expect(wrapper.find('.session button').exists()).toBe(false)
+    expect(await ouvrir(wrapper, 'a-propos')).toEqual(['ARGOS en bref', 'Guide utilisateur'])
   })
 
   test('les sous-menus sont fermés au chargement et ne chargent aucune page', async () => {
@@ -55,22 +73,20 @@ describe('navigation principale : entrées', () => {
     expect(wrapper.find('ul.sous-menu-liste').exists()).toBe(false)
   })
 
-  test(
-    'AFF-10 : « Suivre » regroupe Découvrir, Abonnements, Sources et Recherche, les paramètres Profil, Mise en page et À propos',
-    async () => {
-      const wrapper = await monterBarre('/veille')
+  test('AFF-10-S2 : « S’abonner », « À propos » et les paramètres regroupent leurs pages dans l’ordre', async () => {
+    const wrapper = await monterBarre('/veille')
 
-      expect(await ouvrir(wrapper, 'suivre')).toEqual(['Découvrir', 'Abonnements', 'Sources', 'Recherche'])
-      expect(await ouvrir(wrapper, 'parametres')).toEqual(['Profil', 'Mise en page', 'À propos'])
-      // Un seul sous-menu reste ouvert.
-      expect(wrapper.findAll('ul.sous-menu-liste')).toHaveLength(1)
-    },
-  )
+    expect(await ouvrir(wrapper, 'abonner')).toEqual(['Recherche', 'Gérer l’actualité', 'Gérer ma veille', 'Mes abonnements', 'Sources'])
+    expect(await ouvrir(wrapper, 'a-propos')).toEqual(['ARGOS en bref', 'Guide utilisateur'])
+    expect(await ouvrir(wrapper, 'parametres')).toEqual(['Profils', 'Mise en page'])
+    // Un seul sous-menu reste ouvert.
+    expect(wrapper.findAll('ul.sous-menu-liste')).toHaveLength(1)
+  })
 
-  test('AFF-10-S4 : sur « Abonnements », « Suivre » porte le repère de page courante', async () => {
+  test('AFF-10-S4 : sur « Mes abonnements », « S’abonner » porte le repère de page courante', async () => {
     const wrapper = await monterBarre('/abonnements')
 
-    expect(wrapper.get('button[data-sous-menu="suivre"]').attributes('aria-current')).toBe('true')
+    expect(wrapper.get('button[data-sous-menu="abonner"]').attributes('aria-current')).toBe('true')
     expect(wrapper.get('button[data-sous-menu="parametres"]').attributes('aria-current')).toBeUndefined()
     expect(wrapper.find('nav.nav > a[aria-current="page"]').exists()).toBe(false)
   })
@@ -82,103 +98,18 @@ describe('navigation principale : entrées', () => {
     expect(wrapper.get('nav.nav > a[href="/veille"]').attributes('aria-current')).toBeUndefined()
   })
 
-})
+  test('PRF-23 : « Actualités » est un lien simple, repéré sur un thème filtré', async () => {
+    const wrapper = await monterBarre('/actualites?theme=Java')
 
-describe('navigation principale : thèmes d’« Actualités »', () => {
-  test('PRF-20-S1 : session ouverte, le sous-menu « Actualités » liste les thèmes non vides avec leur nombre', async () => {
-    const appels = simulerApi({
-      [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }, { theme: 'Java', total: 12 }] },
-    })
-    etatSession.etat = 'CONNECTE'
-    etatSession.compte = COMPTE
-    etatSession.compteVerifie = true
-    const wrapper = await monterBarre('/veille')
-    await attendre()
-
-    expect(appelsVers(appels, 'GET', THEMES)).toHaveLength(1)
-    expect(await ouvrir(wrapper, 'actualites')).toEqual(['Toutes les actualités', 'IA (4)', 'Java (12)', 'Gérer mes sujets'])
-    expect(wrapper.get('[data-liste-sous-menu="actualites"] a[href="/actualites?theme=Java"]').text()).toBe('Java (12)')
-  })
-
-})
-
-describe('navigation principale : thèmes d’« Actualités » selon la session', () => {
-  test('sans session, les thèmes ne sont pas demandés et le sous-menu propose « Toutes » et « Gérer mes sujets »', async () => {
-    const appels = simulerApi({ [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }] } })
-    const wrapper = await monterBarre('/a-propos')
-
-    expect(appelsVers(appels, 'GET', THEMES)).toHaveLength(0)
-    expect(await ouvrir(wrapper, 'actualites')).toEqual(['Toutes les actualités', 'Gérer mes sujets'])
-  })
-
-  test('une panne de la lecture des thèmes laisse le sous-menu utilisable', async () => {
-    simulerApi({ [`GET ${THEMES}`]: erreurApi(503, 'Base indisponible.') })
-    etatSession.etat = 'CONNECTE'
-    etatSession.compte = COMPTE
-    etatSession.compteVerifie = true
-    const wrapper = await monterBarre('/veille')
-    await attendre()
-
-    expect(await ouvrir(wrapper, 'actualites')).toEqual(['Toutes les actualités', 'Gérer mes sujets'])
-  })
-
-  test('la fin de la session retire les thèmes du sous-menu', async () => {
-    simulerApi({ [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }] } })
-    etatSession.etat = 'CONNECTE'
-    etatSession.compte = COMPTE
-    etatSession.compteVerifie = true
-    const wrapper = await monterBarre('/veille')
-    await attendre()
-    expect(await ouvrir(wrapper, 'actualites')).toContain('IA (4)')
-
-    etatSession.etat = 'ANONYME'
-    etatSession.compte = null
-    etatSession.compteVerifie = false
-    await attendre()
-
-    expect(wrapper.findAll('[data-liste-sous-menu="actualites"] a').map((lien) => lien.text())).toEqual([
-      'Toutes les actualités',
-      'Gérer mes sujets',
-    ])
-  })
-
-})
-
-describe('navigation principale : liens du menu « Actualités »', () => {
-  test('AFF-10-S4 : sur « Découvrir », « Suivre » porte le repère de page courante, pas « Actualités »', async () => {
-    const wrapper = await monterBarre('/decouvrir')
-
-    expect(wrapper.get('button[data-sous-menu="suivre"]').attributes('aria-current')).toBe('true')
-    expect(wrapper.get('button[data-sous-menu="actualites"]').attributes('aria-current')).toBeUndefined()
-  })
-
-  test('« Gérer mes sujets » du menu « Actualités » mène à « Découvrir »', async () => {
-    const wrapper = await monterBarre('/veille')
-
-    await ouvrir(wrapper, 'actualites')
-    const liens = wrapper.findAll('[data-liste-sous-menu="actualites"] a')
-    expect(liens.at(-1)?.text()).toBe('Gérer mes sujets')
-    expect(liens.at(-1)?.attributes('href')).toBe('/decouvrir')
+    const actualites = wrapper.get('nav.nav > a[href="/actualites"]')
+    expect(actualites.text()).toBe('Actualités')
+    expect(actualites.attributes('aria-current')).toBe('page')
+    expect(wrapper.find('button[data-sous-menu="actualites"]').exists()).toBe(false)
   })
 })
 
-describe('navigation principale : entrée « Sans thème » d’« Actualités »', () => {
-  test('PRF-13-S5 : « Sans thème », tel que le serveur le donne après les thèmes nommés, mène à son filtre', async () => {
-    simulerApi({ [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }, { theme: 'Sans thème', total: 3 }] } })
-    etatSession.etat = 'CONNECTE'
-    etatSession.compte = COMPTE
-    etatSession.compteVerifie = true
-    const wrapper = await monterBarre('/veille')
-    await attendre()
-
-    expect(await ouvrir(wrapper, 'actualites')).toEqual(['Toutes les actualités', 'IA (4)', 'Sans thème (3)', 'Gérer mes sujets'])
-    expect(wrapper.get('[data-liste-sous-menu="actualites"] a[href="/actualites?theme=Sans%20th%C3%A8me"]').text())
-      .toBe('Sans thème (3)')
-  })
-})
-
-describe('navigation principale : anciennes adresses', () => {
-  test.each(['/decouvrir', '/abonnements', '/profil', '/affichage', '/a-propos', '/recherche', '/veille'])(
+describe('navigation principale : adresses', () => {
+  test.each(['/abonnements', '/profil', '/affichage', '/sources', '/recherche', '/a-propos', '/veille'])(
     'AFF-10-S5 : l’adresse %s s’affiche sans redirection',
     async (adresse) => {
       const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })
@@ -188,9 +119,36 @@ describe('navigation principale : anciennes adresses', () => {
     },
   )
 
-  test('la page « Actualités » a sa route', async () => {
+  test('AFF-10-S5 : `#/decouvrir` mène à « Gérer ma veille »', async () => {
+    const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })
+    await router.push('/decouvrir')
+    expect(router.currentRoute.value.name).toBe('gerer-veille')
+    expect(router.currentRoute.value.fullPath).toBe('/abonner/veille')
+  })
+
+  test.each([
+    ['/abonner/veille', 'gerer-veille', false],
+    ['/abonner/actualite', 'gerer-actualite', false],
+    ['/a-propos/guide', 'guide', true],
+  ])('AFF-10-S6 : %s a sa route, publique : %s', async (adresse, nom, publique) => {
+    const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })
+    await router.push(adresse)
+    expect(router.currentRoute.value.name).toBe(nom)
+    expect(router.currentRoute.value.meta.public === true).toBe(publique)
+  })
+
+  test('PRF-23-S2 : la page « Actualités » garde son filtre dans l’adresse', async () => {
     const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })
     await router.push('/actualites?theme=Java')
     expect(router.currentRoute.value.name).toBe('actualites')
+    expect(router.currentRoute.value.query).toEqual({ theme: 'Java' })
+  })
+})
+
+describe('barre fixe (AFF-11)', () => {
+  test('AFF-11-S3 : la hauteur de la barre est réservée en haut de la fenêtre pour le défilement et le focus', async () => {
+    await monterBarre('/veille')
+
+    expect(document.documentElement.style.getPropertyValue('--hauteur-barre')).toMatch(/^\d+(\.\d+)?px$/)
   })
 })

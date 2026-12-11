@@ -8,11 +8,12 @@ import '@fontsource/playfair-display/latin-900.css'
 import '@fontsource/source-serif-4/latin-400.css'
 import '@fontsource/source-serif-4/latin-400-italic.css'
 import '@fontsource/source-serif-4/latin-700.css'
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import MentionsObligatoires from '../../contenu/MentionsObligatoires.vue'
 import ASavoir from '../ASavoir.vue'
 import ResumeAbsent from '../ResumeAbsent.vue'
 import { variablesCss } from '../contraste'
+import { utiliserMaconnerie } from '../maconnerie'
 import type { ProprietesMiseEnPage } from '../modele'
 import { cleRubrique, dateLongue, niveauSuivant, nombreElements, sommaire } from '../presentation'
 import { bornerNiveauTitre } from '../selection'
@@ -21,6 +22,9 @@ import { COULEURS } from './palette'
 
 const props = defineProps<ProprietesMiseEnPage>()
 const id = useId()
+/** Liste des éléments, rangée en maçonnerie (AFF-08-S3). */
+const listeElements = ref<HTMLElement | null>(null)
+utiliserMaconnerie(listeElements)
 const jetons = variablesCss(COULEURS)
 const niveau = computed(() => bornerNiveauTitre(props.niveauTitre))
 const niveauElement = computed(() => niveauSuivant(niveau.value))
@@ -55,7 +59,7 @@ const rubriques = computed(() => sommaire(props.veille))
         </ul>
       </section>
 
-      <ul role="list" class="colonnes">
+      <ul role="list" class="colonnes" ref="listeElements">
         <li
           v-for="(element, index) in veille.elements"
           :key="element.identifiant"

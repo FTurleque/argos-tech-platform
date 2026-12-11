@@ -55,3 +55,30 @@ export function messageErreurSources(status: number | undefined, message: string
   if (status === STATUT_TROP_DE_DEMANDES) return 'Trop de demandes en peu de temps : réessayez dans quelques instants.'
   return `Le serveur a répondu ${status}.`
 }
+
+/** Thème de sources et nombre de sources rangées dedans (SUJ-13-S3). */
+export interface ThemeDeSources {
+  readonly theme: string
+  readonly sources: number
+}
+
+/** Thèmes rangés des sources, chacun avec son nombre de sources, par ordre alphabétique ; les sources sans thème n'en forment aucun. */
+export function themesDesSources(sources: readonly SourceWebLue[]): ThemeDeSources[] {
+  const nombres = new Map<string, number>()
+  for (const source of sources) {
+    if (source.theme) nombres.set(source.theme, (nombres.get(source.theme) ?? 0) + 1)
+  }
+  return [...nombres.entries()]
+    .map(([theme, nombre]) => ({ theme, sources: nombre }))
+    .sort((premier, second) => premier.theme.localeCompare(second.theme, 'fr'))
+}
+
+/** Phrase du nombre de sources d'un thème. */
+export function nombreDeSources(nombre: number): string {
+  return `${nombre.toLocaleString('fr-FR')} ${nombre > 1 ? 'sources' : 'source'}`
+}
+
+/** Sources d'un thème, ou toutes quand le thème est `null`. */
+export function sourcesDuTheme(sources: readonly SourceWebLue[], theme: string | null): SourceWebLue[] {
+  return theme === null ? [...sources] : sources.filter((source) => source.theme === theme)
+}

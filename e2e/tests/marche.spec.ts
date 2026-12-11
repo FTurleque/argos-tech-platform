@@ -1,6 +1,7 @@
-// « Suivre le marché » dans « Découvrir » sur la pile réelle (barometres-emploi, tâche 4.1 ; EMP-03-S1, EMP-03-S4, EMP-05,
-// EMP-07-S1) : `hugo`, dont le profil `emploi` est inactif, ouvre « Découvrir » par le sous-menu « Suivre », bascule vers « Suivre
-// le marché », cherche « développeur » (le métier M1805 est trouvé par son appellation), choisit le département du Rhône et suit
+// « Suivre le marché » dans « Gérer l’actualité » sur la pile réelle (barometres-emploi, tâche 4.1 ; EMP-03-S1,
+// EMP-03-S4, EMP-05, EMP-07-S1) : `hugo`, dont le profil `emploi` est inactif, ouvre « Gérer l’actualité » par le
+// sous-menu « S’abonner », bascule vers « Suivre le marché », cherche « développeur » (le métier M1805 est trouvé par
+// son appellation), choisit le département du Rhône et suit
 // le baromètre : abonnement personnel `BAROMETRE=M1805:DEP-69` créé, profil `emploi` activé, baromètre listé dans « Mes
 // baromètres » sans nombre de personnes (un seul compte, sous le seuil de 5). Il ne le suit plus au clavier depuis « Mes
 // baromètres » (abonnement supprimé, profil conservé, focus rendu au titre de la liste). La mention « Source : France Travail »
@@ -46,8 +47,8 @@ function enregistrerImages(page: Page): string[] {
 }
 
 async function ouvrirSuivreLeMarche(page: Page): Promise<void> {
-  await ouvrirParLaNavigation(page, 'Suivre', 'Découvrir')
-  await expect(page.getByRole('heading', { name: 'Découvrir', level: 1 })).toBeVisible()
+  await ouvrirParLaNavigation(page, 'S’abonner', 'Gérer l’actualité')
+  await expect(page.getByRole('heading', { name: 'Gérer l’actualité', level: 1 })).toBeVisible()
   await page.getByRole('button', { name: 'Suivre le marché', exact: true }).click()
   await expect(page.getByRole('button', { name: 'Suivre le marché', exact: true })).toHaveAttribute('aria-pressed', 'true')
   const mention = page.locator('[data-champ="mentions-source"]')
@@ -107,7 +108,7 @@ test('EMP-03-S1, EMP-03-S4, EMP-05, EMP-07-S1 : suivre le baromètre « dévelop
   await test.step('connexion de hugo, avant l’écoute des images', () => seConnecter(page))
   const images = enregistrerImages(page)
 
-  await test.step('« Suivre le marché » s’ouvre dans « Découvrir », mention « Source : France Travail » en texte', () =>
+  await test.step('« Suivre le marché » s’ouvre dans « Gérer l’actualité », mention « Source : France Travail » en texte', () =>
     ouvrirSuivreLeMarche(page))
   await test.step('la recherche « développeur » trouve le métier par son appellation, pour le territoire choisi', () =>
     chercherDeveloppeurDansLeRhone(page))

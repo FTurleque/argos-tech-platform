@@ -1,4 +1,4 @@
-// « Suivre le marché » de la page « Découvrir » (EMP-03, EMP-05, EMP-07) : modèle de vignette d'un baromètre, groupes de
+// « Suivre le marché » de la page « Gérer l’actualité » (EMP-03, EMP-05, EMP-07) : modèle de vignette d'un baromètre, groupes de
 // territoires, messages d'échec et mention de source. Conversion de forme et libellés seulement : la recherche de métiers, les
 // territoires de France, l'état de suivi et le seuil du nombre de personnes sont ceux du serveur (arc42 §5.1). Module pur,
 // sans dépendance au framework (seul import exécuté : `statuts-http.ts`) : testé par `node --test`.

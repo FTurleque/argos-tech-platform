@@ -1,4 +1,4 @@
-// « Suivre le marché » de la page « Découvrir » (EMP-02, EMP-03, EMP-07) : `GET /api/v1/emploi/metiers`, `GET
+// « Suivre le marché » de la page « Gérer l’actualité » (EMP-02, EMP-03, EMP-07) : `GET /api/v1/emploi/metiers`, `GET
 // /api/v1/emploi/territoires`, `GET`, `POST` et `DELETE /api/v1/emploi/barometres` par le point d'appel commun `appelerApi`.
 // Aucune règle métier ici (arc42 §5.1) : le référentiel des métiers, les territoires de France, le refus d'un territoire
 // étranger, l'état de suivi et le seuil du nombre de personnes sont ceux du serveur. Aucun code de métier ni territoire n'est

@@ -1,8 +1,9 @@
 // Audit d'accessibilité des écrans de gestion (AUD-TST-23) : vue d'inventaire, actions de la page « Abonnements »,
-// traitement des impacts d'un avis, page « À propos » et page « Découvrir » dans les quatre mises en page. Chaque écran
+// traitement des impacts d'un avis, pages « ARGOS en bref » et « Guide utilisateur », et page « Gérer ma veille »
+// dans les quatre mises en page. Chaque écran
 // est audité sur la pile réelle, avec le jeu de données des parcours (support/donnees.ts) : contrastes, parcours au
 // clavier et focus, noms accessibles, redistribution à 320 px (support/audit-accessibilite.ts). Aucune donnée n'est
-// modifiée : les actions sont ouvertes, puis annulées ; seule la mise en page du compte de « Découvrir » change, puis
+// modifiée : les actions sont ouvertes, puis annulées ; seule la mise en page du compte de « Gérer ma veille » change, puis
 // revient à « classique ».
 import { auditerZone } from '../support/audit-accessibilite'
 import { COMPTE_SUJETS, fixerPreferences, identifiantEspaceRadar, INVENTAIRE, preparerSujets, RADAR, VEILLE } from '../support/donnees'
@@ -19,8 +20,10 @@ const ZONE_SUGGESTIONS = 'section[aria-labelledby="titre-suggestions"]'
 /** Textes mesurés au moins dans chaque zone : la mesure porte bien sur un écran rendu. */
 const TEXTES_INVENTAIRE_MIN = 20
 const TEXTES_ZONE_MIN = 3
-const TEXTES_A_PROPOS_MIN = 30
-const TEXTES_DECOUVRIR_MIN = 20
+/** « ARGOS en bref » : encadré d'état et de versions, puis présentation : 19 textes mesurés. */
+const TEXTES_ARGOS_EN_BREF_MIN = 15
+const TEXTES_GUIDE_MIN = 30
+const TEXTES_GERER_VEILLE_MIN = 20
 
 test('vue d’inventaire : synthèse, dépôts, composants paginés et écartés', async ({ page }) => {
   await seConnecterDepuis(page, `/inventaire/${INVENTAIRE.projet}`, 'alice')
@@ -40,10 +43,17 @@ test('« Mes abonnements » : état et actions de chaque abonnement, confirmatio
   await expect(abonnements.getByRole('group', { name: 'Confirmer la suppression' })).toHaveCount(0)
 })
 
-test('« À propos » : état, versions, guide d’utilisation et présentation, sans session', async ({ page }) => {
+test('« ARGOS en bref » : état, versions et présentation, sans session', async ({ page }) => {
   await page.goto('/#/a-propos')
   await expect(page.locator('[data-version-serveur]')).toHaveText(/\S/)
-  await auditerZone(page, 'main', TEXTES_A_PROPOS_MIN)
+  await auditerZone(page, 'main', TEXTES_ARGOS_EN_BREF_MIN)
+})
+
+test('« Guide utilisateur » : sommaire, rubriques et captures légendées, sans session', async ({ page }) => {
+  await page.goto('/#/a-propos/guide')
+  await expect(page.getByRole('heading', { name: 'Guide utilisateur', level: 1 })).toBeVisible()
+  await expect(page.locator('[data-rubrique-guide]').first()).toBeVisible()
+  await auditerZone(page, 'main', TEXTES_GUIDE_MIN)
 })
 
 test('traitement des impacts : état, historique, actions et formulaire de transition', async ({ page }) => {
@@ -100,18 +110,18 @@ test('radar : dettes de version et suggestions en attente paginées, avant et ap
   await auditerZone(page, ZONE_SUGGESTIONS, TEXTES_ZONE_MIN)
 })
 
-test.describe('« Découvrir » : catalogue des sujets en vignettes, dans chaque mise en page', () => {
+test.describe('« Gérer ma veille » : catalogue des sujets en vignettes, dans chaque mise en page', () => {
   test.beforeAll(preparerSujets)
   test.afterAll(() => fixerPreferences(COMPTE_SUJETS, ['expert-metier'], 'classique'))
 
   for (const identifiant of MISES_EN_PAGE) {
     test(`« ${identifiant} » : onglet, recherche, vignettes et boutons de suivi`, async ({ page }) => {
       await fixerPreferences(COMPTE_SUJETS, ['expert-metier'], identifiant)
-      await seConnecterDepuis(page, '/decouvrir', COMPTE_SUJETS)
-      await expect(page.getByRole('heading', { name: 'Découvrir', level: 1 })).toBeVisible()
+      await seConnecterDepuis(page, '/abonner/veille', COMPTE_SUJETS)
+      await expect(page.getByRole('heading', { name: 'Gérer ma veille', level: 1 })).toBeVisible()
       await expect(page.locator(`[data-liste-sujets="${identifiant}"]`)).toBeVisible()
       await expect(page.locator('[data-sujet]').first()).toBeVisible()
-      await auditerZone(page, 'main', TEXTES_DECOUVRIR_MIN)
+      await auditerZone(page, 'main', TEXTES_GERER_VEILLE_MIN)
     })
   }
 })

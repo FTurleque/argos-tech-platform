@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Vignettes des sujets (SUJ-02) dans la mise en page « classique » : cartes sobres à deux colonnes, comme le fil de
+// Vignettes des sujets (SUJ-02) dans la mise en page « classique » : cartes sobres, trois par ligne au plus, comme le fil de
 // veille (ADR-0023). Couche mise en page : aucun appel réseau, aucun filtrage, aucun tri ; le bouton de suivi est celui
 // de la couche contenu, reçu dans le créneau `action` (une mise en page ne porte aucune commande).
 import '@fontsource/inter/latin-400.css'
@@ -50,8 +50,8 @@ const niveau = computed(() => bornerNiveauTitre(props.niveauTitre))
   margin: 0;
   padding: 0;
   display: grid;
-  /* Deux colonnes au plus : une colonne mesure au moins la moitié de la largeur, gouttière déduite. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(18rem, calc((100% - 0.75rem) / 2))), 1fr));
+  /* Trois colonnes au plus, puis deux et une quand la largeur diminue (AFF-08-S4) : une colonne mesure au moins le tiers de la largeur, gouttières déduites. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(18rem, calc((100% - 2 * 0.75rem) / 3))), 1fr));
   gap: 0.75rem;
   font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   line-height: 1.45;

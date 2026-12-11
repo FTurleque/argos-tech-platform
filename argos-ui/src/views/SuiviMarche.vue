@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// « Suivre le marché » de « Découvrir » (EMP-03, EMP-07) : l'utilisateur cherche un métier par intitulé ou appellation, choisit
+// « Suivre le marché » de « Gérer l’actualité » (EMP-03, EMP-07) : l'utilisateur cherche un métier par intitulé ou appellation, choisit
 // un territoire de France dans une liste fixe, suit ou ne suit plus le baromètre de ce métier sur ce territoire d'un clic, et
 // retrouve la liste de ses baromètres suivis. Le nombre de personnes qui suivent un baromètre n'est écrit que s'il est restitué
 // par le serveur, à partir de 5. Vue de la couche contenu : elle lit l'API (`api/marche.ts`), transpose métiers et baromètres
