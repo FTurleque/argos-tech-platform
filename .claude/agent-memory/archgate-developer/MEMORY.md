@@ -3,6 +3,7 @@
 - [Décisions au porteur](feedback_decisions.md) — soumettre les décisions en attente par questions à choix, puis les appliquer et les consigner
 - [Ordre d'archivage](project_ordre_archivage.md) — automatiser-chaine-veille s'archive après formaliser-chaine-securite-poc
 - [Nommage](feedback_nommage.md) — aucun nom d'une ou deux lettres (c, ps, rs, e…) ; noms explicites, complexité du code touché traitée
+- [Nommage des fichiers neufs](feedback_nommage_fichiers_suivis.md) — verifier-nommage ne lit que les fichiers suivis : le lancer après `git add`
 - [Superviseur](feedback_superviseur.md) — corriger ses remontées : captures précises, pas de null JS interne, BigDecimal pour les montants
 - [Installation poste](project_installation_poste.md) — pile Docker idp-local sur 8088, desktop installé, recette R-1 à R-5
 - [Numérotation ADR et Q-n](project_numerotation_adr.md) — numéro libre dans toutes les branches et worktrees ouverts, pas seulement main
