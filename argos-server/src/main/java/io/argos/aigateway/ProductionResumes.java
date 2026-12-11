@@ -28,7 +28,9 @@ import io.micrometer.core.instrument.MeterRegistry;
  * résumé par clé, même entre deux instances. Le travail passe par {@link PasserelleIa} : quotas de l'espace et de
  * l'instance, validation de la sortie, journal des appels (IAG-01) ; un refus ou une panne laisse l'élément sans
  * résumé. Une clé en échec n'est pas redemandée avant {@code argos.ia.resumes.nouvel-essai} : une consultation
- * ultérieure la redemande sans qu'un modèle en panne soit sollicité à chaque page. Un refus de quota ne retarde que
+ * ultérieure la redemande sans qu'un modèle en panne soit sollicité à chaque page. Une clé dont la sortie est rejetée
+ * (IAG-07, IAG-08) attend {@code argos.ia.resumes.nouvel-essai-sortie-invalide} : à température nulle, la même entrée
+ * redonnerait la même sortie et userait le sous-budget des résumés. Un refus de quota ne retarde que
  * l'espace imputé : le résumé d'un avis, commun à tous les espaces, reste demandable par un espace dont le quota n'est
  * pas épuisé. Le plafond de l'instance, commun à tous les espaces, retarde la clé pour chacun d'eux.
  *
@@ -60,10 +62,17 @@ public class ProductionResumes {
     private static final int CLES_DIFFEREES_MAX = 1000;
 
     /**
-     * Clé différée jusqu'au délai de reprise : échec de production, trace d'une demande reçue IA désactivée, ou refus de
-     * quota d'un espace.
+     * Clé différée jusqu'au délai de reprise : échec de production, sortie rejetée, trace d'une demande reçue IA désactivée,
+     * ou refus de quota d'un espace.
      */
-    private sealed interface CleDifferee permits EchecProduction, CleDesactivee, CleEspace {
+    private sealed interface CleDifferee permits EchecProduction, SortieRejetee, CleDesactivee, CleEspace {
+    }
+
+    /**
+     * Sortie du modèle rejetée pour une clé (schéma, borne de jetons, langue), valable pour tous les espaces : à température
+     * nulle, la même entrée redonne la même sortie, la clé n'est redemandée qu'après le délai propre aux sorties rejetées.
+     */
+    private record SortieRejetee(CleResume cle) implements CleDifferee {
     }
 
     /** Échec de production du résumé d'une clé, valable pour tous les espaces. */
@@ -102,6 +111,9 @@ public class ProductionResumes {
     @ConfigProperty(name = "argos.ia.resumes.nouvel-essai")
     Duration nouvelEssai;
 
+    @ConfigProperty(name = "argos.ia.resumes.nouvel-essai-sortie-invalide")
+    Duration nouvelEssaiSortieInvalide;
+
     private final Set<CleResume> enCours = ConcurrentHashMap.newKeySet();
 
     /** Instant où chaque clé a été différée, les moins récemment lues évincées au-delà de {@value #CLES_DIFFEREES_MAX}. */
@@ -125,7 +137,7 @@ public class ProductionResumes {
             tracerDesactivee(demande, cle);
             return Declenchement.INACTIVE;
         }
-        if (differee(new EchecProduction(cle))) {
+        if (differee(new EchecProduction(cle)) || differee(new SortieRejetee(cle))) {
             compter(demande.nature(), "DIFFEREE");
             return Declenchement.DIFFEREE;
         }
@@ -161,11 +173,15 @@ public class ProductionResumes {
     /** Vrai si la clé a été différée il y a moins du délai de reprise ; une clé dont le délai est passé est oubliée. */
     private synchronized boolean differee(CleDifferee cle) {
         Instant differeeLe = differeesDepuis.get(cle);
-        if (differeeLe != null && differeeLe.plus(nouvelEssai).isAfter(horloge.instant())) {
+        if (differeeLe != null && differeeLe.plus(delaiDeReprise(cle)).isAfter(horloge.instant())) {
             return true;
         }
         differeesDepuis.remove(cle);
         return false;
+    }
+
+    private Duration delaiDeReprise(CleDifferee cle) {
+        return cle instanceof SortieRejetee ? nouvelEssaiSortieInvalide : nouvelEssai;
     }
 
     private synchronized void differer(CleDifferee cle) {
@@ -204,10 +220,18 @@ public class ProductionResumes {
             boolean conserve = conserves.conserver(cle, reponse.champ("resume"), reponse.modele(), horloge.instant());
             compter(cle.nature(), conserve ? "PRODUIT" : "DEJA_CONSERVE");
         } else {
-            differer(refusPropreALaPortee(reponse, espace) ? refusPossible : new EchecProduction(cle));
+            differer(cleADifferer(reponse, cle, espace));
             compter(cle.nature(), "REFUSE");
             LOG.debugf("résumé %s de l'élément %s non produit : %s", cle.nature(), cle.element(), reponse.issue());
         }
+    }
+
+    /** Report d'un refus : pour la portée imputée, pour la clé dont la sortie est rejetée, ou pour la clé en échec. */
+    private static CleDifferee cleADifferer(ReponseIa reponse, CleResume cle, UUID espace) {
+        if (refusPropreALaPortee(reponse, espace)) {
+            return new CleEspace(cle, espace);
+        }
+        return reponse.issue() == ReponseIa.Issue.SORTIE_INVALIDE ? new SortieRejetee(cle) : new EchecProduction(cle);
     }
 
     /**

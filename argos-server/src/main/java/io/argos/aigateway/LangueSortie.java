@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
  *
  * <p>Le contrôle compte les mots marqueurs anglais et français du texte (mots outils et verbes courants, chacun propre
  * à une seule des deux langues, et formes élidées françaises), hors des passages cités entre guillemets français,
- * guillemets anglais typographiques ou accents graves (un titre ou un nom d'option repris de la source) : il rejette un
+ * guillemets anglais typographiques, guillemets droits ou accents graves (un titre ou un nom d'option repris de la source), et hors des
+ * identifiants qui mêlent lettres et autres signes ({@code is-glob}, {@code path-to-regexp}) : il rejette un
  * texte qui contient au moins {@value #MOTS_ANGLAIS_MIN} marqueurs anglais et plus de marqueurs anglais que de marqueurs
  * français. C'est une heuristique : elle laisse passer une phrase anglaise trop courte pour atteindre le seuil, ou
  * placée entre guillemets, et ne juge ni la qualité de la traduction ni la fidélité du texte à sa source.
@@ -20,9 +21,13 @@ final class LangueSortie {
     /** Nombre minimal de marqueurs anglais pour qu'un texte puisse être jugé anglais. */
     static final int MOTS_ANGLAIS_MIN = 3;
 
-    private static final Pattern SEPARATEURS = Pattern.compile("[^\\p{L}']+");
-    /** Passages cités : entre « », entre “ ” ou entre accents graves. */
-    private static final Pattern CITATIONS = Pattern.compile("«[^»]*»|“[^”]*”|`[^`]*`");
+    private static final Pattern ESPACES = Pattern.compile("\\s+");
+    /** Ponctuation autour d'un mot : « (the », « l'avis, ». */
+    private static final Pattern PONCTUATION_AUTOUR = Pattern.compile("^[^\\p{L}']+|[^\\p{L}']+$");
+    /** Mot fait de lettres et d'apostrophes ; tout autre jeton est un identifiant ({@code is-glob}, {@code node:fs}). */
+    private static final Pattern MOT = Pattern.compile("[\\p{L}']+");
+    /** Passages cités : entre « », entre “ ”, entre guillemets droits ou entre accents graves. */
+    private static final Pattern CITATIONS = Pattern.compile("«[^»]*»|“[^”]*”|\"[^\"]*\"|`[^`]*`");
 
     /** Marqueurs anglais, qui ne sont pas des mots français. */
     private static final Set<String> MOTS_ANGLAIS = Set.of("the", "and", "is", "are", "was", "were", "of", "to", "in",
@@ -45,7 +50,11 @@ final class LangueSortie {
         int anglais = 0;
         int francais = 0;
         String horsCitations = CITATIONS.matcher(texte).replaceAll(" ");
-        for (String mot : SEPARATEURS.split(horsCitations.toLowerCase(Locale.ROOT).replace('’', '\''))) {
+        for (String jeton : ESPACES.split(horsCitations.toLowerCase(Locale.ROOT).replace('’', '\''))) {
+            String mot = PONCTUATION_AUTOUR.matcher(jeton).replaceAll("");
+            if (!MOT.matcher(mot).matches()) {
+                continue;
+            }
             if (MOTS_ANGLAIS.contains(mot)) {
                 anglais++;
             } else if (MOTS_FRANCAIS.contains(mot) || elide(mot)) {

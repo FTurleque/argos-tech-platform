@@ -61,6 +61,7 @@ class PasserelleIaUnitaireTest {
     private QuotasEnMemoire quotas;
     private JournalEnMemoire journal;
     private PasserelleIa passerelle;
+    private BornesSortieIa bornes;
 
     @BeforeEach
     void preparer() {
@@ -73,12 +74,16 @@ class PasserelleIaUnitaireTest {
         passerelle.fournisseur = fournisseur;
         passerelle.journal = journal;
         passerelle.json = new ObjectMapper();
-        passerelle.config = configuration(Map.of("argos.ia.modeles." + RegistrePrompts.FICHE_REGLEMENTAIRE, MODELE_FICHE,
-                "argos.ia.jetons-sortie-max." + RegistrePrompts.RESUME_AVIS, Integer.toString(JETONS_SORTIE_MAX_AVIS)));
+        passerelle.config = configuration(Map.of("argos.ia.modeles." + RegistrePrompts.FICHE_REGLEMENTAIRE, MODELE_FICHE));
+        bornes = new BornesSortieIa();
+        bornes.registre = passerelle.registre;
+        bornes.config = configuration(Map.of("argos.ia.jetons-sortie-max." + RegistrePrompts.RESUME_AVIS,
+                Integer.toString(JETONS_SORTIE_MAX_AVIS)));
+        bornes.jetonsSortieMaxParDefaut = JETONS_SORTIE_MAX;
+        passerelle.bornes = bornes;
         passerelle.active = true;
         passerelle.modeleParDefaut = MODELE_PAR_DEFAUT;
         passerelle.tailleMaxEntree = TAILLE_MAX_ENTREE;
-        passerelle.jetonsSortieMaxParDefaut = JETONS_SORTIE_MAX;
         passerelle.metriques = new SimpleMeterRegistry();
     }
 
@@ -243,15 +248,15 @@ class PasserelleIaUnitaireTest {
     /** IAG-07-S1 : une borne nulle ou négative, globale ou d'une tâche, empêche le démarrage (Ollama la lirait « sans limite »). */
     @Test
     void iag07S1BorneNonPositiveRefuseeAuDemarrage() {
-        passerelle.exigerBornesDeSortiePositives();
+        bornes.exigerBornesPositives();
 
-        passerelle.jetonsSortieMaxParDefaut = 0;
-        IllegalStateException globale = assertThrows(IllegalStateException.class, passerelle::exigerBornesDeSortiePositives);
+        bornes.jetonsSortieMaxParDefaut = 0;
+        IllegalStateException globale = assertThrows(IllegalStateException.class, bornes::exigerBornesPositives);
         assertTrue(globale.getMessage().contains("argos.ia.jetons-sortie-max"), globale.getMessage());
 
-        passerelle.jetonsSortieMaxParDefaut = JETONS_SORTIE_MAX;
-        passerelle.config = configuration(Map.of("argos.ia.jetons-sortie-max." + RegistrePrompts.RESUME_ALERTE, "-1"));
-        IllegalStateException parTache = assertThrows(IllegalStateException.class, passerelle::exigerBornesDeSortiePositives);
+        bornes.jetonsSortieMaxParDefaut = JETONS_SORTIE_MAX;
+        bornes.config = configuration(Map.of("argos.ia.jetons-sortie-max." + RegistrePrompts.RESUME_ALERTE, "-1"));
+        IllegalStateException parTache = assertThrows(IllegalStateException.class, bornes::exigerBornesPositives);
         assertTrue(parTache.getMessage().contains(RegistrePrompts.RESUME_ALERTE), parTache.getMessage());
     }
 
@@ -294,6 +299,11 @@ class PasserelleIaUnitaireTest {
 
         assertTrue(reponse.produit());
         assertEquals(francais, reponse.champ("resume"));
+
+        String guillemetsDroits = "L'avis \\\"Path traversal in the glob package allows bypass of the ignore option\\\""
+                + " touche glob.";
+        fournisseur.sortie = "{\"resume\": \"" + guillemetsDroits + "\"}";
+        assertTrue(passerelle.demander(avis("glob: ignore option bypass")).produit(), "titre cité entre guillemets droits");
     }
 
     /**

@@ -95,19 +95,19 @@ public class RegistrePrompts {
                 Tu es l'assistant de veille d'Argos. Résume en deux phrases au plus l'avis de sécurité décrit par les
                 données (titre, source, identifiant), pour un développeur qui décidera lui-même s'il est concerné.
                 Schéma de la réponse : {"resume": "texte"}.
-                """ + REGLES_COMMUNES + REGLES_RESUME, List.of(new ChampSortie("resume", TypeChamp.TEXTE, true, LONGUEUR_RESUME_DEUX_PHRASES))));
+                """ + REGLES_COMMUNES + REGLES_RESUME, champResume(LONGUEUR_RESUME_DEUX_PHRASES)));
         publier(new PromptIa(RESUME_ACTUALITE, 2, """
                 Tu es l'assistant de veille d'Argos. Résume en trois phrases au plus l'actualité décrite par les données
                 (titre et texte collecté sur une source web publique).
                 Schéma de la réponse : {"resume": "texte"}.
-                """ + REGLES_COMMUNES + REGLES_RESUME, List.of(new ChampSortie("resume", TypeChamp.TEXTE, true, LONGUEUR_RESUME_TROIS_PHRASES))));
+                """ + REGLES_COMMUNES + REGLES_RESUME, champResume(LONGUEUR_RESUME_TROIS_PHRASES)));
         publier(new PromptIa(RESUME_AVIS, 2, """
                 Tu es l'assistant de veille d'Argos. Résume en trois phrases au plus l'avis de sécurité décrit par les
                 données (titre et extrait du texte de la source), pour un développeur qui décidera lui-même s'il est
                 concerné : dis ce qui est touché et, seulement si l'extrait en indique une, la mesure qu'il recommande
                 (version corrigée, contournement), sans évaluer la gravité ni l'impact.
                 Schéma de la réponse : {"resume": "texte"}.
-                """ + REGLES_COMMUNES + REGLES_RESUME, List.of(new ChampSortie("resume", TypeChamp.TEXTE, true, LONGUEUR_RESUME_TROIS_PHRASES))));
+                """ + REGLES_COMMUNES + REGLES_RESUME, champResume(LONGUEUR_RESUME_TROIS_PHRASES)));
         publier(new PromptIa(ANALYSE_CORRELATION, 1, """
                 Tu es l'assistant de veille d'Argos. Les données décrivent un avis de sécurité (titre, paquets touchés)
                 et une liste numérotée de projets candidats d'un même espace. Indique les numéros des projets
@@ -145,6 +145,11 @@ public class RegistrePrompts {
                 Schéma de la réponse : {"avis": [1 ou 2], "justification": "texte"}.
                 """ + REGLES_COMMUNES, List.of(new ChampSortie("avis", TypeChamp.ENTIERS, true, 1),
                 new ChampSortie("justification", TypeChamp.TEXTE, true, LONGUEUR_JUSTIFICATION_SUGGESTION))));
+    }
+
+    /** Schéma d'un résumé : un seul champ texte obligatoire, {@code resume}, borné en caractères. */
+    private static List<ChampSortie> champResume(int longueurMax) {
+        return List.of(new ChampSortie("resume", TypeChamp.TEXTE, true, longueurMax));
     }
 
     private void publier(PromptIa prompt) {

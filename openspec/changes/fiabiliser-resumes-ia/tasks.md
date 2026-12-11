@@ -10,7 +10,8 @@
 
 - [x] 2.1 Contrôle de langue `LangueSortie` appliqué à tout champ texte par `ValidationSortie` — couvre IAG-08-S1 — vérification : `LangueSortieTest`, `PasserelleIaUnitaireTest#iag08S1ResumeEnAnglaisRejete`, `#iag08S1ResumeFrancaisCitantUnTitreAnglaisAdmis` réussis
 - [x] 2.2 Consignes `REGLES_RESUME` et version 2 des prompts `resume-alerte`, `resume-actualite`, `resume-avis` — couvre IAG-08-S2 — vérification : `PasserelleIaUnitaireTest#iag08S2ConsignesDesResumesImposentLeFrancaisSansRecommandationAjoutee` réussi
-- [ ] 2.3 Tests qui lisent la version du prompt alignés sur le registre (`ProductionResumesTest`, `chain/ParcoursIaTest`) et inscription des versions 2 au démarrage — couvre IAG-08-S2 — vérification : `mvn -B -f argos-server/pom.xml clean verify` réussi
+- [ ] 2.3 Tests qui lisent la version du prompt alignés sur le registre (`ProductionResumesTest`, `chain/ParcoursIaTest`, dont le champ `methode` `IA_V<version>`) et inscription des versions 2 au démarrage — couvre IAG-08-S2 — vérification : `mvn -B -f argos-server/pom.xml clean verify` réussi
+- [ ] 2.4 Résumé de veille dont la sortie est rejetée différé de `argos.ia.resumes.nouvel-essai-sortie-invalide` (PT24H) — couvre IAG-07-S2, IAG-08-S1 — vérification : `ProductionResumesTest#sortieRejeteeRedemandeeSeulementApresSonDelaiPropre` en échec avant la correction, réussi après
 
 ## 3. Documentation durable et décisions
 
@@ -30,7 +31,7 @@
 |---|---|---|---|---|---|
 | IAG-07 | IAG-07-S1 | design.md D1 | 1.1, 1.2 | `aigateway/ollama/FournisseurOllamaTest#iag07S1SortieBorneeEnJetonsDansLaRequete` ; `aigateway/PasserelleIaUnitaireTest#iag07S1BorneDeSortieTransmiseEtRemplacableParTache`, `#iag07S1BorneNonPositiveRefuseeAuDemarrage` | exécuté le 2026-12-11 |
 | IAG-07 | IAG-07-S2 | design.md D2 | 1.3 | `aigateway/ollama/FournisseurOllamaTest#iag07S2SortieCoupeeALaBorneRendueTelleQuelle` ; `aigateway/PasserelleIaUnitaireTest#iag07S2SortieCoupeeALaBorneRejetee` ; recette R-10 | tests exécutés le 2026-12-11 ; recette à faire |
-| IAG-08 | IAG-08-S1 | design.md D4 | 2.1 | `aigateway/LangueSortieTest` ; `aigateway/PasserelleIaUnitaireTest#iag08S1ResumeEnAnglaisRejete`, `#iag08S1ResumeFrancaisCitantUnTitreAnglaisAdmis` ; recette R-10 | tests exécutés le 2026-12-11 ; recette à faire |
+| IAG-08 | IAG-08-S1 | design.md D4, D5 | 2.1, 2.4 | `aigateway/LangueSortieTest` ; `aigateway/PasserelleIaUnitaireTest#iag08S1ResumeEnAnglaisRejete`, `#iag08S1ResumeFrancaisCitantUnTitreAnglaisAdmis` ; `aigateway/ProductionResumesTest#sortieRejeteeRedemandeeSeulementApresSonDelaiPropre` ; recette R-10 | tests unitaires exécutés le 2026-12-11 ; suite complète et recette à faire |
 | IAG-08 | IAG-08-S2 | design.md D3 | 2.2, 2.3 | `aigateway/PasserelleIaUnitaireTest#iag08S2ConsignesDesResumesImposentLeFrancaisSansRecommandationAjoutee` ; `aigateway/PasserelleIaTest#registreDesPromptsVersionnesInscritAuDemarrage` ; recette R-10 (fidélité jugée à la lecture) | tests unitaires exécutés le 2026-12-11 ; suite complète et recette à faire |
 
 ## Workflow follow-up

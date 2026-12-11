@@ -15,8 +15,9 @@
 - Chaque requête au modèle porte une borne de jetons de sortie (`num_predict` d'Ollama), 400 par défaut (`argos.ia.jetons-sortie-max`), remplaçable par tâche (`argos.ia.jetons-sortie-max.<tâche>`). Une borne nulle ou négative empêche le démarrage. Une sortie coupée à la borne n'est plus du JSON conforme : elle est rejetée avec l'issue `SORTIE_INVALIDE`, en quelques secondes au lieu d'attendre le délai.
 - Les prompts `resume-alerte`, `resume-actualite` et `resume-avis` passent en version 2 : français imposé même pour une source anglaise, aucune recommandation, aucun conseil ni aucune action absents des données, aucun sens retourné. `resume-avis` ne demande plus la recommandation de la source que si l'extrait en indique une.
 - Un contrôle déterministe de la langue s'ajoute à la validation des sorties (IAG-04) : un champ texte rédigé pour l'essentiel en anglais est rejeté avec l'issue `SORTIE_INVALIDE`.
-- Effet de la version 2 : les résumés conservés sous la version 1 (`ia_resume`, clé nature, élément, version du prompt) ne sont plus lus ; chaque élément reçoit un résumé de version 2 à sa prochaine consultation, dans les quotas habituels. Les lignes de version 1 suivent la règle de conservation `resumes-ia` (365 jours).
-- **Aucune rupture de contrat** : ni l'API REST, ni MCP, ni le schéma de base ne changent ; aucune issue nouvelle.
+- Effet de la version 2 : les résumés conservés sous la version 1 (`ia_resume`, clé nature, élément, version du prompt) ne sont plus lus ; chaque élément reçoit un résumé de version 2 à sa prochaine consultation, imputé au sous-budget des résumés de veille. Les lignes de version 1 suivent la règle de conservation `resumes-ia` (365 jours). Le champ `methode` du résumé d'une actualité (`POST /api/v1/veille-web/actualites/{id}/resume-ia`) vaut `IA_V2`, comme le décrit son contrat (`IA_V<version>`).
+- Un résumé de veille dont la sortie est rejetée n'est redemandé qu'après `argos.ia.resumes.nouvel-essai-sortie-invalide` (un jour), et non après le délai d'une panne : à température nulle, la sortie rejetée se reproduirait à l'identique.
+- **Aucune rupture de contrat** : ni le schéma de l'API REST, ni MCP, ni le schéma de base ne changent ; aucune issue nouvelle. Seule la valeur de `methode` suit la version du prompt, ce que son contrat prévoit.
 
 ## Capabilities — Capacités
 
@@ -76,7 +77,7 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 - **Contrats d'interface** : aucun changement d'OpenAPI ni de MCP ; requête HTTP vers Ollama enrichie de `options.num_predict`.
 - **Données et persistance** : aucune migration ; nouvelles lignes `ia_prompt` (version 2 des trois prompts) inscrites au démarrage ; résumés de version 1 non relus.
 - **Sécurité, confidentialité, droits** : aucun changement ; la borne réduit le temps de calcul qu'un contenu piégé peut obtenir du modèle.
-- **Exploitation et observabilité** : propriété `argos.ia.jetons-sortie-max` (400) ; une sortie coupée journalise « sortie du modèle … coupée à la borne » et se compte `SORTIE_INVALIDE` dans `argos_ia_appels_total`.
+- **Exploitation et observabilité** : propriétés `argos.ia.jetons-sortie-max` (400) et `argos.ia.resumes.nouvel-essai-sortie-invalide` (PT24H) ; une sortie coupée journalise « sortie du modèle … coupée à la borne » et se compte `SORTIE_INVALIDE` dans `argos_ia_appels_total`.
 - **Documentation durable à mettre à jour** : fiche [`passerelle-ia`](/docs/specifications/passerelle-ia.md), guide [`synology-et-pc.md`](/docs/deploiement/synology-et-pc.md) (limites des résumés), [`recette-poste.md`](/docs/deploiement/recette-poste.md) (R-10).
 - **ADR** : ADR-0029 (Accepté) s'applique sans changement ; aucune décision structurante nouvelle (filtre du skill `adr-author` : réglage d'un adaptateur et règle de validation, réversibles et locaux à `ai-gateway`).
 
@@ -90,3 +91,4 @@ allégée — un seul composant, aucun contrat externe ni schéma de base ne cha
 |---|---|---|---|
 | Q-1 | La borne par défaut de 400 jetons convient-elle ? Décision recommandée prise : 400 (plus longue sortie admise de 800 caractères et son enveloppe JSON, environ 250 jetons ; génération d'une trentaine de secondes au débit observé de 15 jetons par seconde) | non : réglable par `argos.ia.jetons-sortie-max` | porteur, via le coordinateur |
 | Q-2 | Faut-il exposer la borne par une variable `ARGOS_IA_JETONS_SORTIE_MAX` (`.env.example`, `compose.yaml`, guide) ? Décision recommandée prise : non, propriété seule comme `argos.ia.taille-max-entree` ; la session pilotée n'a pas le droit de toucher `.env.example` | non | porteur, via le coordinateur |
+| Q-3 | Quel délai avant de redemander un résumé de veille dont la sortie est rejetée ? Décision recommandée prise : un jour (`argos.ia.resumes.nouvel-essai-sortie-invalide`, PT24H) | non : réglable | porteur, via le coordinateur |

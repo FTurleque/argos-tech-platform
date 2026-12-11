@@ -44,6 +44,16 @@ class LangueSortieTest {
         assertTrue(LangueSortie.francais("L'avis « Path traversal in the glob package allows bypass of the ignore option »"
                 + " touche glob."));
         assertTrue(LangueSortie.francais("Le paquet expose “is the server reachable from the network” et `--host to all`."));
+        assertTrue(LangueSortie.francais("L'avis \"Path traversal in the glob package allows bypass of the ignore option\""
+                + " touche glob."));
+    }
+
+    /** Un nom de paquet à trait d'union, de module ou de chemin est un identifiant, pas une suite de mots anglais. */
+    @Test
+    void identifiantsNonComptes() {
+        assertTrue(LangueSortie.francais("Les projets qui dépendent de is-glob, path-to-regexp, has-flag ou the-answer"
+                + " sont concernés."));
+        assertTrue(LangueSortie.francais("Le module node:fs/promises et le paquet @types/is-in-ci restent concernés."));
     }
 
     /** Limites assumées : une phrase anglaise sous le seuil, ou entièrement citée, passe le contrôle. */

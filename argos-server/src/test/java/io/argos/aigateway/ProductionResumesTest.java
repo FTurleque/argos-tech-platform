@@ -78,6 +78,9 @@ class ProductionResumesTest {
     @ConfigProperty(name = "argos.ia.resumes.nouvel-essai")
     Duration nouvelEssai;
 
+    @ConfigProperty(name = "argos.ia.resumes.nouvel-essai-sortie-invalide")
+    Duration nouvelEssaiSortieInvalide;
+
     private HorlogeReglable horloge;
 
     @BeforeEach
@@ -361,6 +364,33 @@ class ProductionResumesTest {
         attendreLaFin();
 
         assertEquals(1, resumesConserves(), "à une consultation ultérieure, la production aboutit");
+    }
+
+    /**
+     * IAG-07, IAG-08 : à température nulle, une sortie rejetée (anglaise ou coupée à la borne) se reproduit à l'identique ;
+     * la clé n'est redemandée qu'après {@code argos.ia.resumes.nouvel-essai-sortie-invalide}, plus long que le délai d'une
+     * panne, pour ne pas user le sous-budget des résumés à chaque consultation.
+     */
+    @Test
+    void sortieRejeteeRedemandeeSeulementApresSonDelaiPropre() {
+        UUID element = UUID.randomUUID();
+        StubServer.programmer(CHAT, modele("{\"resume\": \"The release fixes several defects and is available to all users.\"}"));
+
+        production.demander(demande(element, null, "Texte."));
+        attendreLaFin();
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE tache = 'resume-actualite' AND issue = 'SORTIE_INVALIDE'"));
+        int appels = StubServer.received(CHAT).size();
+
+        horloge.avancer(nouvelEssai.plusSeconds(1));
+        assertEquals(Declenchement.DIFFEREE, production.demander(demande(element, null, "Texte.")),
+                "une sortie rejetée n'est pas redemandée au délai d'une panne");
+        assertEquals(appels, StubServer.received(CHAT).size());
+
+        horloge.avancer(nouvelEssaiSortieInvalide);
+        StubServer.programmer(CHAT, resumeProduit());
+        assertEquals(Declenchement.DEMANDEE, production.demander(demande(element, null, "Texte.")));
+        attendreLaFin();
+        assertEquals(1, resumesConserves());
     }
 
     /** IAG-04 : une sortie non conforme au schéma n'est pas conservée. */

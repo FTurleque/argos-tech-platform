@@ -221,7 +221,7 @@ class ParcoursIaTest {
         Api.enTantQue("alice").when().post("/api/v1/veille-web/actualites/" + id + "/resume-ia")
                 .then().statusCode(200)
                 .body("etat", equalTo("DISPONIBLE"))
-                .body("methode", equalTo("IA_V1"))
+                .body("methode", equalTo("IA_V" + new RegistrePrompts().prompt(RegistrePrompts.RESUME_ACTUALITE).orElseThrow().version()))
                 .body("texte", equalTo("Quarkus 3.40 est une version LTS."))
                 .body("mention", equalTo("produit par l'IA"))
                 .body("sources", hasItem("https://blog.exemple.test/quarkus-340"));

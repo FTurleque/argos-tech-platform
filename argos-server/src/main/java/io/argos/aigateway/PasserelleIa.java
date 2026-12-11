@@ -12,7 +12,6 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicReference;
 
 import jakarta.enterprise.context.ApplicationScoped;
-import jakarta.enterprise.event.Observes;
 import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.Config;
@@ -28,7 +27,6 @@ import io.argos.commun.ErreurBase;
 import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
-import io.quarkus.runtime.StartupEvent;
 
 /**
  * Passerelle IA : seul point d'appel aux modèles (IAG-01 à IAG-05, DC-1, ADR-0004).
@@ -69,6 +67,9 @@ public class PasserelleIa {
     JournalAppelsIa journal;
 
     @Inject
+    BornesSortieIa bornes;
+
+    @Inject
     ObjectMapper json;
 
     @Inject
@@ -82,9 +83,6 @@ public class PasserelleIa {
 
     @ConfigProperty(name = "argos.ia.taille-max-entree")
     int tailleMaxEntree;
-
-    @ConfigProperty(name = "argos.ia.jetons-sortie-max")
-    int jetonsSortieMaxParDefaut;
 
     /** Joignabilité du fournisseur d'après le dernier appel transmis. */
     public enum EtatFournisseur { INCONNU, JOIGNABLE, INJOIGNABLE }
@@ -118,32 +116,6 @@ public class PasserelleIa {
     public String modele(String tache) {
         return config.getOptionalValue("argos.ia.modeles." + tache, String.class).filter(modele -> !modele.isBlank())
                 .orElse(modeleParDefaut);
-    }
-
-    /**
-     * Nombre maximal de jetons de sortie de la tâche (IAG-07) : {@code argos.ia.jetons-sortie-max.<tâche>} s'il est
-     * défini, sinon {@code argos.ia.jetons-sortie-max}.
-     */
-    int jetonsSortieMax(String tache) {
-        return config.getOptionalValue("argos.ia.jetons-sortie-max." + tache, Integer.class).orElse(jetonsSortieMaxParDefaut);
-    }
-
-    /**
-     * Refuse le démarrage si la borne de sortie d'une tâche n'est pas positive : Ollama lit une borne négative comme
-     * « sans limite », et le modèle pourrait générer jusqu'au délai {@code argos.ia.delai} (IAG-07).
-     */
-    void verifierBornesDeSortie(@Observes StartupEvent demarrage) {
-        exigerBornesDeSortiePositives();
-    }
-
-    void exigerBornesDeSortiePositives() {
-        for (PromptIa prompt : registre.tous()) {
-            int borne = jetonsSortieMax(prompt.tache());
-            if (borne < 1) {
-                throw new IllegalStateException("argos.ia.jetons-sortie-max invalide pour la tâche " + prompt.tache()
-                        + " : " + borne + ", un entier positif est attendu");
-            }
-        }
     }
 
     /**
@@ -241,7 +213,7 @@ public class PasserelleIa {
             List<EntreeIa> filtrees) {
         try {
             FournisseurModele.Reponse reponse = fournisseur.executer(new FournisseurModele.Requete(modele,
-                    prompt.consignes(), message(filtrees), schema(prompt), jetonsSortieMax(prompt.tache())));
+                    prompt.consignes(), message(filtrees), schema(prompt), bornes.jetonsSortieMax(prompt.tache())));
             etatFournisseur.set(EtatFournisseur.JOIGNABLE);
             return Optional.of(reponse);
         } catch (InterruptedException interruption) {
