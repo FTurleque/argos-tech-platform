@@ -69,6 +69,16 @@ class ValidateurSourcesEditorialesTest {
                 "https://blog.test/" + "a".repeat(ValidateurSourcesEditoriales.ADRESSE_MAX), true)), "plus de 2000");
         assertErreur(erreurs(BLOG, new SourceEditoriale("autre", "Autre", "https://BLOG.python.test/rss.xml", true)),
                 "déclarée par deux sources");
+        assertErreur(erreurs(BLOG, new SourceEditoriale("autre", "Autre", "HTTPS://blog.python.test/rss.xml", true)),
+                "déclarée par deux sources");
+    }
+
+    /** Seuls le schéma et l'hôte sont insensibles à la casse : le chemin et la requête distinguent deux flux. */
+    @Test
+    void deuxAdressesQuiNeDifferentQueParLaCasseDuCheminOuDeLaRequeteSontDistinctes() {
+        assertEquals(List.of(), erreurs(BLOG, new SourceEditoriale("autre", "Autre", "https://blog.python.test/RSS.xml", true)));
+        assertEquals(List.of(), erreurs(new SourceEditoriale("flux-a", "Flux A", "https://blog.test/rss?categorie=Java", true),
+                new SourceEditoriale("flux-b", "Flux B", "https://blog.test/rss?categorie=java", true)));
     }
 
     @Test

@@ -61,7 +61,7 @@ final class ValidateurSourcesEditoriales {
             Optional<String> motifAdresse = motifAdresseRefusee(source.adresse());
             if (motifAdresse.isPresent()) {
                 ajouter(erreurs, source, "adresse", motifAdresse.get());
-            } else if (!adresses.add(source.adresse().toLowerCase(Locale.ROOT))) {
+            } else if (!adresses.add(cleAdresse(source.adresse()))) {
                 ajouter(erreurs, source, "adresse", "adresse déclarée par deux sources");
             }
         }
@@ -120,6 +120,18 @@ final class ValidateurSourcesEditoriales {
         } catch (URISyntaxException illisible) {
             return Optional.of("adresse illisible : " + adresse);
         }
+    }
+
+    /**
+     * Clé d'unicité d'une adresse admise : le schéma et l'hôte, insensibles à la casse, en minuscules ; le port, le chemin
+     * et la requête tels qu'écrits, car ils distinguent deux flux d'un même site.
+     */
+    private static String cleAdresse(String adresse) {
+        URI uri = URI.create(adresse);
+        String port = uri.getPort() < 0 ? "" : ":" + uri.getPort();
+        String requete = uri.getRawQuery() == null ? "" : "?" + uri.getRawQuery();
+        return uri.getScheme().toLowerCase(Locale.ROOT) + "://" + uri.getHost().toLowerCase(Locale.ROOT) + port + uri.getRawPath()
+                + requete;
     }
 
     private static String fichier(FicheSujet fiche) {
