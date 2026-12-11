@@ -7,6 +7,7 @@
 // séries » range les éléments des entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16) ;
 // le thème « Musique » les range en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18) ; le
 // thème « Emploi » range les baromètres suivis en une section, « Marché du travail », avec la mention de France Travail (EMP-06).
+// Dans toute autre liste, la mention complète et le logo de TMDB paraissent dès qu'un élément lu vient de TMDB (ENT-10).
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -27,6 +28,7 @@ import { rafraichirThemesActualites } from '../contenu/menu-actualites'
 import {
   ATTRIBUTIONS_CINEMA,
   ATTRIBUTIONS_MUSIQUE,
+  porteDonneesTmdb,
   SECTIONS_CINEMA,
   SECTIONS_EMPLOI,
   SECTIONS_MUSIQUE,
@@ -86,6 +88,8 @@ const THEMES_ENTITES: Readonly<Record<string, ThemeEntites>> = {
 const themeEntites = computed(() =>
   theme.value !== null && Object.hasOwn(THEMES_ENTITES, theme.value) ? THEMES_ENTITES[theme.value] : null,
 )
+/** Hors du thème « Cinéma et séries », qui la porte déjà : mention et logo de TMDB dès qu'un élément lu en vient (ENT-10). */
+const mentionTmdb = computed(() => themeEntites.value?.logoTmdb !== true && porteDonneesTmdb(lue.value?.items ?? []))
 const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size ?? TAILLE_PAGE_ACTUALITES))
 const synthese = computed(() => {
   const total = lue.value?.total ?? 0
@@ -188,6 +192,7 @@ function dansSection(code: string): PageActualites['items'] {
       </template>
     </output>
     <p v-if="themeEntites" class="muted" :data-champ="themeEntites.champMention"><LogoTmdb v-if="themeEntites.logoTmdb" /> {{ themeEntites.mention }}</p>
+    <p v-if="mentionTmdb" class="muted" data-champ="attributions-tmdb"><LogoTmdb /> {{ ATTRIBUTIONS_CINEMA }}</p>
   </section>
   <template v-if="themeEntites && lue && !chargement">
     <section v-for="section in themeEntites.sections" :key="section.code" class="card" :data-section="section.code" :aria-labelledby="`titre-${section.code}`">

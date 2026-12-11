@@ -741,3 +741,44 @@ describe('ActualitesView, logo de TMDB dans les quatre mises en page (ENT-10)', 
     },
   )
 })
+
+describe('ActualitesView, mention et logo de TMDB hors du thème « Cinéma et séries » (ENT-10)', () => {
+  test.each(['classique', 'journal', 'fantaisie', 'gazette'])(
+    'ENT-10 : « Toutes les actualités » dans la mise en page « %s » montre la mention complète et le logo de TMDB',
+    async (identifiant) => {
+      const reponse = preferences('FAITS')
+      simulerApi({
+        [`GET ${CHEMIN}`]: page([actualite(1), elementCulture(2, 'SORTIES')]),
+        [`GET ${PREFERENCES}`]: { corps: { ...reponse.corps, miseEnPage: identifiant } },
+      })
+      const { wrapper } = await monter('/actualites')
+
+      verifierLogoTmdb(wrapper, 'attributions-tmdb')
+      expect(texte(wrapper, '[data-champ="attributions-tmdb"]')).toContain('ni approuvé ni certifié par TMDB')
+      expect(texte(wrapper, '[data-champ="attributions-tmdb"]')).toContain('JustWatch')
+    },
+  )
+
+  test('ENT-10 : une disponibilité attribuée à JustWatch, donnée relayée par TMDB, porte aussi la mention et le logo', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([elementCulture(1, 'SORTIES', { attribution: 'JustWatch' })]) })
+    const { wrapper } = await monter('/actualites')
+
+    verifierLogoTmdb(wrapper, 'attributions-tmdb')
+  })
+
+  test('ENT-10 : sans donnée de TMDB dans la page, ni mention ni logo de TMDB', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1), elementCulture(2, 'SORTIES', { attribution: 'MusicBrainz' })]) })
+    const { wrapper } = await monter('/actualites')
+
+    expect(wrapper.find('[data-champ="attributions-tmdb"]').exists()).toBe(false)
+    expect(wrapper.find('svg[data-logo="tmdb"]').exists()).toBe(false)
+  })
+
+  test('ENT-10 : le thème « Cinéma et séries » garde une seule mention de TMDB', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([elementCulture(1, 'SORTIES')]) })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
+
+    expect(wrapper.findAll('svg[data-logo="tmdb"]')).toHaveLength(1)
+    expect(wrapper.find('[data-champ="attributions-tmdb"]').exists()).toBe(false)
+  })
+})
