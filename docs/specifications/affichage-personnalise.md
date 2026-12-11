@@ -4,6 +4,7 @@
 |---|---|
 | Préfixe d'exigences | `AFF` |
 | Spec de référence | [`/openspec/specs/affichage-personnalise/spec.md`](/openspec/specs/affichage-personnalise/spec.md) |
+| Changements en cours | [`refondre-navigation-et-pages`](/openspec/changes/refondre-navigation-et-pages/proposal.md) (AFF-08, AFF-10 modifiées, AFF-11, [PROPOSITION]) ; [`proposer-un-theme-sombre`](/openspec/changes/proposer-un-theme-sombre/proposal.md) (AFF-12, [PROPOSITION]) |
 | Changements archivés | [`2026-11-19-personnaliser-profils-et-affichage`](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/proposal.md) |
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (AFF-08, AFF-09) |
 | Changement archivé du 2026-12-08 | [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md) (AFF-10) |

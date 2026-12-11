@@ -4,6 +4,7 @@
 |---|---|
 | Préfixe d'exigences | `WEB` |
 | Spec de référence | [`/openspec/specs/veille-rss-web/spec.md`](/openspec/specs/veille-rss-web/spec.md) |
+| Changements en cours | [`ranger-les-sources-automatiquement`](/openspec/changes/ranger-les-sources-automatiquement/proposal.md) (WEB-11, [PROPOSITION]) |
 | Changements archivés | [`2026-11-16-collecter-veille-rss-web`](/openspec/changes/archive/2026-11-16-collecter-veille-rss-web/proposal.md) ; [`2026-11-25-epingler-adresse-veille-web`](/openspec/changes/archive/2026-11-25-epingler-adresse-veille-web/proposal.md) (WEB-07) ; [`2026-12-07-partager-analyse-veille-web`](/openspec/changes/archive/2026-12-07-partager-analyse-veille-web/proposal.md) (WEB-09, WEB-10) |
 | Changement archivé du 2026-12-11 | [`enrichir-ma-veille`](/openspec/changes/archive/2026-12-11-enrichir-ma-veille/proposal.md) (WEB-08) |
 | Statut de la capacité | livrée ; code et tests dans `argos-server` |

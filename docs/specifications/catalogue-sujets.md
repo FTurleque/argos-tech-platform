@@ -4,6 +4,7 @@
 |---|---|
 | Préfixe d'exigences | `SUJ` |
 | Spec de référence | [`/openspec/specs/catalogue-sujets/spec.md`](/openspec/specs/catalogue-sujets/spec.md) (SUJ-01 à SUJ-12) |
+| Changements en cours | [`refondre-navigation-et-pages`](/openspec/changes/refondre-navigation-et-pages/proposal.md) (SUJ-02 modifiée, SUJ-13, [PROPOSITION]) |
 | Changement archivé du 2026-12-11 | [`suivre-des-sujets`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md) (SUJ-01 à SUJ-12, ABO-10, PRF-15) |
 | Lots suivants | étude du 2026-11-29 (propositions « Pour vous », profil `culture`) : aucun changement ouvert |
 | Statut de la capacité | livrée : serveur, page « Découvrir », dix fiches de la catégorie Développement et affichage dans l'IHM des sujets suivis, des échéances de produits et des sujets retirés existent ; l'E2E prouve suivre et ne plus suivre depuis « Découvrir », sans image externe (SUJ-03-S1, SUJ-04-S1, SUJ-07-S1, tâche 7.4) ; la qualification des sources (tâche 2.2) est prouvée par la recette du 2026-12-11 sur l'installation du porteur : les dix produits des sujets sont `A_JOUR` après leur première synchronisation |
