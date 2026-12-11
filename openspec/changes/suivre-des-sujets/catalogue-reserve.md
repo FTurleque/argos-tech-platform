@@ -24,7 +24,7 @@ Constats relevés le 2026-12-08 par requêtes anonymes sur les adresses publique
 | Sujet | Produit(s) endoflife.date | Cycles | Remarque |
 | --- | --- | --- | --- |
 | `openjdk` | `eclipse-temurin`, `openjdk-builds-from-oracle` | 14 ; 19 | distributions : voir Q-1 |
-| `java` | aucun | — | le sujet suit les propositions JEP, non le support d'une distribution (D-7) |
+| `java` | `openjdk-builds-from-oracle` | 19 | produit partagé avec `openjdk`, sans synchronisation de plus (Q-4) ; ses fins de support sont celles d'une seule distribution, ce que D-7 sépare : voir Q-18 |
 | `python` | `python` | 23 | |
 | `node-js` | `nodejs` | 26 | alias `node` |
 | `kotlin` | `kotlin` | 13 | |
@@ -36,7 +36,7 @@ Constats relevés le 2026-12-08 par requêtes anonymes sur les adresses publique
 
 ### Distributions du JDK (Q-1)
 
-[PROPOSITION] Pour `openjdk`, la fiche retient les deux produits nommés par SUJ-01-S1 : `eclipse-temurin` et `openjdk-builds-from-oracle`. endoflife.date publie aussi, comme produits distincts de catégorie `lang`, `amazon-corretto`, `azul-zulu`, `bellsoft-liberica`, `microsoft-build-of-openjdk`, `redhat-build-of-openjdk`, `sapmachine`, `ibm-semeru-runtime`, `alibaba-dragonwell`, `oracle-jdk`, `graalvm-ce` et `oracle-graalvm`. Ajouter l'un d'eux à la fiche ajoute un produit à la synchronisation quotidienne : décision du porteur. [QUESTION] Q-1 — quelles distributions suivre en plus de Temurin et des builds Oracle ?
+[DÉCISION] Porteur du projet, 2026-12-10 (Q-1) : `openjdk` suit `eclipse-temurin` et `openjdk-builds-from-oracle`, et eux seuls. endoflife.date publie aussi, comme produits distincts de catégorie `lang`, `amazon-corretto`, `azul-zulu`, `bellsoft-liberica`, `microsoft-build-of-openjdk`, `redhat-build-of-openjdk`, `sapmachine`, `ibm-semeru-runtime`, `alibaba-dragonwell`, `oracle-jdk`, `graalvm-ce` et `oracle-graalvm` ; aucun n'entre dans la fiche, la synchronisation quotidienne garde ses produits.
 
 ### Sources éditoriales candidates (Q-2)
 
@@ -58,10 +58,11 @@ Aucune source n'est activée : une source de catalogue n'a ni collecteur ni iden
 
 ### Questions ouvertes
 
-- [QUESTION] Q-1 : distributions du JDK de `openjdk` (voir ci-dessus).
+- Q-1 : répondue le 2026-12-10 ([DÉCISION] ci-dessus) : `eclipse-temurin` et `openjdk-builds-from-oracle` seulement.
 - Q-2 : répondue le 2026-12-09 (tableau ci-dessus) : `python` et `quarkus` compatibles, `node-js` compatible sous réserve d'une relecture des conditions de l'OpenJS Foundation, les autres écartées ; `java` n'a pas de flux et ses conditions sont ambiguës : aucun mode de collecte retenu.
 - [QUESTION] Q-3 : `SignalQueries.Criteria` compare `criteres.sources` à la colonne `signal.source`, qui porte des identifiants de connecteurs de signaux (par exemple `OSV`) ; un blog ou un flux de sujet n'a pas d'identifiant de ce genre, les sources web étant propres à un espace ou à un compte (`source_web`). Avant d'activer le critère `sources` d'une fiche, il faut décider comment une source de catalogue est collectée et identifiée.
-- [QUESTION] Q-4 : les critères `technologies` de `java` (écosystème `maven`), `python` (`pypi`) et `node-js` (`npm`) désignent, d'après `argos-server/src/main/java/io/argos/signal/SignalQueries.java`, tous les avis de l'écosystème et non ceux du seul produit ; faut-il les garder, ou ne conserver que les produits du calendrier et des paquets précis ?
+- Q-4 : répondue le 2026-12-10. Un critère `technologies` `java` (écosystème `maven`), `python` (`pypi`) ou `node-js` (`npm`) désigne, d'après `argos-server/src/main/java/io/argos/signal/SignalQueries.java`, tous les avis de l'écosystème. [DÉCISION] Porteur du projet : les trois fiches ne déclarent aucun critère `technologies`, seulement des produits du calendrier et des paquets précis. `python` et `node-js` gardent leur produit (`python`, `nodejs`) ; `java`, qui n'avait aucun autre critère et que le validateur refuserait vide, suit `openjdk-builds-from-oracle`, produit déjà synchronisé pour `openjdk` (décision recommandée de l'implémentation, réversible par la fiche ; `CatalogueSujetsTest`).
+- [QUESTION] Q-18 : le produit de `java` attribue au sujet `java` les fins de support d'une seule distribution, alors que D-7 réserve le support par distribution à `openjdk`. Options : confirmer `openjdk-builds-from-oracle` et amender D-7 (recommandée), retirer `java` du catalogue tant qu'aucune source JEP n'existe, ou choisir un autre produit ou des paquets précis.
 
 ## Catalogue
 

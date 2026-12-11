@@ -13,9 +13,7 @@
     "lts"
   ],
   "criteres": {
-    "technologies": [
-      "node"
-    ],
+    "technologies": [],
     "paquets": [],
     "sources": [],
     "produitsCalendrier": [
