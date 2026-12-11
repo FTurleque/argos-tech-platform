@@ -46,26 +46,40 @@ final class ValidateurSourcesEditoriales {
                 erreurs.add(SourceEditoriale.RESSOURCE + " : source vide");
                 continue;
             }
-            String identifiant = source.identifiant();
-            if (identifiant == null || identifiant.length() > IDENTIFIANT_MAX
-                    || !ValidateurSujets.IDENTIFIANT.matcher(identifiant).matches()) {
-                ajouter(erreurs, source, "identifiant", "absent ou mal formé : " + identifiant);
-            } else if (!identifiants.add(identifiant)) {
-                ajouter(erreurs, source, "identifiant", "source déclarée deux fois");
-            }
-            if (source.libelle() == null || source.libelle().isBlank()) {
-                ajouter(erreurs, source, "libelle", "absent");
-            } else if (source.libelle().length() > LIBELLE_MAX) {
-                ajouter(erreurs, source, "libelle", "plus de " + LIBELLE_MAX + " caractères");
-            }
-            Optional<String> motifAdresse = motifAdresseRefusee(source.adresse());
-            if (motifAdresse.isPresent()) {
-                ajouter(erreurs, source, "adresse", motifAdresse.get());
-            } else if (!adresses.add(cleAdresse(source.adresse()))) {
-                ajouter(erreurs, source, "adresse", "adresse déclarée par deux sources");
-            }
+            erreurIdentifiant(erreurs, source, identifiants);
+            erreurLibelle(erreurs, source);
+            erreurAdresse(erreurs, source, adresses);
         }
         return erreurs;
+    }
+
+    /** Identifiant bien formé et non encore déclaré ; l'ajoute aux identifiants déclarés. */
+    private static void erreurIdentifiant(List<String> erreurs, SourceEditoriale source, Set<String> identifiants) {
+        String identifiant = source.identifiant();
+        if (identifiant == null || identifiant.length() > IDENTIFIANT_MAX
+                || !ValidateurSujets.IDENTIFIANT.matcher(identifiant).matches()) {
+            ajouter(erreurs, source, "identifiant", "absent ou mal formé : " + identifiant);
+        } else if (!identifiants.add(identifiant)) {
+            ajouter(erreurs, source, "identifiant", "source déclarée deux fois");
+        }
+    }
+
+    private static void erreurLibelle(List<String> erreurs, SourceEditoriale source) {
+        if (source.libelle() == null || source.libelle().isBlank()) {
+            ajouter(erreurs, source, "libelle", "absent");
+        } else if (source.libelle().length() > LIBELLE_MAX) {
+            ajouter(erreurs, source, "libelle", "plus de " + LIBELLE_MAX + " caractères");
+        }
+    }
+
+    /** Adresse admise et non encore déclarée ; l'ajoute aux clés des adresses déclarées. */
+    private static void erreurAdresse(List<String> erreurs, SourceEditoriale source, Set<String> adresses) {
+        Optional<String> motifAdresse = motifAdresseRefusee(source.adresse());
+        if (motifAdresse.isPresent()) {
+            ajouter(erreurs, source, "adresse", motifAdresse.get());
+        } else if (!adresses.add(cleAdresse(source.adresse()))) {
+            ajouter(erreurs, source, "adresse", "adresse déclarée par deux sources");
+        }
     }
 
     /**

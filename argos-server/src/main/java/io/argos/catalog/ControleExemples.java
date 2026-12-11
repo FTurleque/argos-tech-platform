@@ -60,12 +60,13 @@ public final class ControleExemples {
     }
 
     /** Exemples assez nombreux, puis lisibles ; vrai s'ils peuvent être rejoués. */
-    private static <E> boolean lisibles(Signalement signalement, String champ, List<E> liste, Exemples<E> exemples) {
-        boolean assez = liste.size() >= EXEMPLES_MINIMUM;
+    private static <E> boolean lisibles(Signalement signalement, String champ, List<E> exemplesDuChamp, Exemples<E> exemples) {
+        boolean assez = exemplesDuChamp.size() >= EXEMPLES_MINIMUM;
         if (!assez) {
-            signalement.signaler(champ, "au moins " + EXEMPLES_MINIMUM + " exemples attendus, " + liste.size() + " déclarés");
+            signalement.signaler(champ, "au moins " + EXEMPLES_MINIMUM + " exemples attendus, " + exemplesDuChamp.size()
+                    + " déclarés");
         }
-        return exemples.lisibles(signalement, champ, liste) && assez;
+        return exemples.lisibles(signalement, champ, exemplesDuChamp) && assez;
     }
 
     private static <E> void rejouer(Signalement signalement, Exemples<E> exemples) {
