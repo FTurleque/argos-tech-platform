@@ -13,9 +13,9 @@
 ## What Changes — Changements
 
 - Chaque requête au modèle porte une borne de jetons de sortie (`num_predict` d'Ollama), 400 par défaut (`argos.ia.jetons-sortie-max`), remplaçable par tâche (`argos.ia.jetons-sortie-max.<tâche>`). Une borne nulle ou négative empêche le démarrage. Une sortie coupée à la borne n'est plus du JSON conforme : elle est rejetée avec l'issue `SORTIE_INVALIDE`, en quelques secondes au lieu d'attendre le délai.
-- Les prompts `resume-alerte`, `resume-actualite` et `resume-avis` passent en version 2 : français imposé même pour une source anglaise, aucune recommandation, aucun conseil ni aucune action absents des données, aucun sens retourné. `resume-avis` ne demande plus la recommandation de la source que si l'extrait en indique une.
-- Un contrôle déterministe de la langue s'ajoute à la validation des sorties (IAG-04) : un champ texte rédigé pour l'essentiel en anglais est rejeté avec l'issue `SORTIE_INVALIDE`.
-- Effet de la version 2 : les résumés conservés sous la version 1 (`ia_resume`, clé nature, élément, version du prompt) ne sont plus lus ; chaque élément reçoit un résumé de version 2 à sa prochaine consultation, imputé au sous-budget des résumés de veille. Les lignes de version 1 suivent la règle de conservation `resumes-ia` (365 jours). Le champ `methode` du résumé d'une actualité (`POST /api/v1/veille-web/actualites/{id}/resume-ia`) vaut `IA_V2`, comme le décrit son contrat (`IA_V<version>`).
+- Les prompts `resume-alerte`, `resume-actualite` et `resume-avis` passent en version 3 : français imposé même pour une source anglaise, aucune recommandation, aucun conseil ni aucune action absents des données, aucun sens retourné. `resume-avis` ne demande plus la recommandation de la source que si l'extrait en indique une. La version 3 ajoute « ne recopie pas le titre » et « uniquement l'alphabet latin ».
+- Un contrôle déterministe de la langue s'ajoute à la validation des sorties (IAG-04) : un champ texte qui contient une lettre hors alphabet latin ou rédigé pour l'essentiel en anglais est rejeté avec l'issue `SORTIE_INVALIDE` ; un résumé d'au moins huit mots sans marqueur français, ou qui recopie l'essentiel d'une entrée, l'est aussi.
+- Effet de la version 3 : les résumés conservés sous les versions 1 et 2 (`ia_resume`, clé nature, élément, version du prompt) ne sont plus lus ; chaque élément reçoit un résumé de version 3 à sa prochaine consultation, imputé au sous-budget des résumés de veille. Les lignes de versions 1 et 2 suivent la règle de conservation `resumes-ia` (365 jours). Le champ `methode` du résumé d'une actualité (`POST /api/v1/veille-web/actualites/{id}/resume-ia`) vaut `IA_V3`, comme le décrit son contrat (`IA_V<version>`).
 - Un résumé de veille dont la sortie est rejetée n'est redemandé qu'après `argos.ia.resumes.nouvel-essai-sortie-invalide` (un jour), et non après le délai d'une panne : à température nulle, la sortie rejetée se reproduirait à l'identique.
 - **Aucune rupture de contrat** : ni le schéma de l'API REST, ni MCP, ni le schéma de base ne changent ; aucune issue nouvelle. Seule la valeur de `methode` suit la version du prompt, ce que son contrat prévoit.
 
@@ -43,7 +43,7 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 - Changement de modèle ou de fournisseur (Q-3 du changement `encadrer-appels-ia`).
 - Prompts `analyse-correlation`, `fiche-reglementaire`, `domaine-reglementaire` et `suggestion-standard` : aucun écart constaté ; ils gardent leur version 1.
 - Variable d'environnement `ARGOS_*` pour la borne : la propriété suffit, comme `argos.ia.taille-max-entree` (voir Q-2).
-- Purge anticipée des résumés de version 1.
+- Purge anticipée des résumés de versions 1 et 2.
 
 ## Acteurs et parties prenantes
 
@@ -60,6 +60,7 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 | Sortie de 900 jetons jusqu'au délai, issue `INDISPONIBLE` ; résumés réussis de 60 jetons au plus | [EXISTANT] | recette R-9 du 2026-12-11, `ia_appel` de l'installation du porteur |
 | `FournisseurOllama` sans `num_predict` | [EXISTANT] | `argos-server/src/main/java/io/argos/aigateway/ollama/FournisseurOllama.java` ; test `FournisseurOllamaTest#iag07S1SortieBorneeEnJetonsDansLaRequete` en échec avant correction |
 | Résumé d'avis en anglais ; contresens sur Vite | [EXISTANT] | recette R-9 du 2026-12-11 |
+| Cinq résumés de version 2 en chinois et des copies du titre anglais, que le contrôle de langue admet | [EXISTANT] | recette R-10 du 2026-12-11 |
 | Toute sortie en français, sans fait inventé | [EXIGENCE] | `RegistrePrompts.REGLES_COMMUNES` ; IAG-06 (« résumé en français ») |
 | Sortie validée par schéma, rejetée sinon | [EXIGENCE] | IAG-04, QS-15, ADR-0029 (Accepté) |
 | Prompt modifié : nouvelle version obligatoire | [EXISTANT] | `RegistrePrompts#verifier` |
@@ -75,7 +76,7 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 
 - **Composants** (arc42 §5) : `ai-gateway` (passerelle, adaptateur Ollama, registre des prompts, validation).
 - **Contrats d'interface** : aucun changement d'OpenAPI ni de MCP ; requête HTTP vers Ollama enrichie de `options.num_predict`.
-- **Données et persistance** : aucune migration ; nouvelles lignes `ia_prompt` (version 2 des trois prompts) inscrites au démarrage ; résumés de version 1 non relus.
+- **Données et persistance** : aucune migration ; nouvelles lignes `ia_prompt` (version 3 des trois prompts) inscrites au démarrage ; résumés de versions 1 et 2 non relus.
 - **Sécurité, confidentialité, droits** : aucun changement ; la borne réduit le temps de calcul qu'un contenu piégé peut obtenir du modèle.
 - **Exploitation et observabilité** : propriétés `argos.ia.jetons-sortie-max` (400) et `argos.ia.resumes.nouvel-essai-sortie-invalide` (PT24H) ; une sortie coupée journalise « sortie du modèle … coupée à la borne » et se compte `SORTIE_INVALIDE` dans `argos_ia_appels_total`.
 - **Documentation durable à mettre à jour** : fiche [`passerelle-ia`](/docs/specifications/passerelle-ia.md), guide [`synology-et-pc.md`](/docs/deploiement/synology-et-pc.md) (limites des résumés), [`recette-poste.md`](/docs/deploiement/recette-poste.md) (R-10).
