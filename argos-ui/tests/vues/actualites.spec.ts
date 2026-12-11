@@ -1,28 +1,8 @@
 // Page « Actualités » (PRF-21, PRF-23) : actualités des sources web, filtrées par thème dans la page, paginées, avec leur
 // source, leur date et leur lien ; états de chargement, d'erreur et vide. Les textes des sources sont rendus comme texte.
 import { describe, expect, test, vi as simulation } from 'vitest'
-import { appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, texte, textes, verifierLogoTmdb } from './support'
-
-const CHEMIN = '/api/v1/me/actualites'
-
-function actualite(rang: number, extra: Record<string, unknown> = {}) {
-  return {
-    id: `00000000-0000-0000-0000-${String(rang).padStart(12, '0')}`,
-    type: 'ARTICLE',
-    titre: `Article ${rang}`,
-    lien: `https://exemple.test/article-${rang}`,
-    publieLe: '2026-11-20T10:00:00Z',
-    recuLe: '2026-11-20T11:00:00Z',
-    contenu: { texte: `Extrait ${rang}`, nature: 'CITATION_EXTERNE', fiable: false },
-    faits: { extrait: `Extrait ${rang}`, paquets: [], autresPaquets: 0, action: null },
-    sources: [{ sourceId: 'source-1', libelle: 'Blog Java', portee: 'PERSONNELLE', lien: `https://exemple.test/article-${rang}` }],
-    ...extra,
-  }
-}
-
-function page(items: unknown[], total = items.length, numero = 0) {
-  return { corps: { items, page: numero, size: 20, total } }
-}
+import { actualite, CHEMIN, page } from './actualites-factices'
+import { appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, texte, textes } from './support'
 
 describe('ActualitesView : contenu', () => {
   test('PRF-20 : liste les actualités avec source, date, lien et extrait, sous un titre de niveau 1', async () => {
@@ -725,64 +705,6 @@ describe('ActualitesView : aucun avis d’attente du résumé (IAG-06-S4 et cas 
     const { wrapper } = await monterAvecContenu([sortie], 'FAITS_ET_RESUME', `/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
 
     expect(wrapper.find('[data-champ="resume-indisponible"]').exists()).toBe(false)
-  })
-})
-
-describe('ActualitesView, logo de TMDB dans les quatre mises en page (ENT-10)', () => {
-  test.each(['classique', 'journal', 'fantaisie', 'gazette'])(
-    'ENT-10 : la mise en page « %s » montre le logo de TMDB avec la mention du thème « Cinéma et séries »',
-    async (identifiant) => {
-      const reponse = preferences('FAITS')
-      simulerApi({
-        [`GET ${CHEMIN}`]: page([elementCulture(1, 'SORTIES')]),
-        [`GET ${PREFERENCES}`]: { corps: { ...reponse.corps, miseEnPage: identifiant } },
-      })
-      const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
-
-      verifierLogoTmdb(wrapper, 'attributions-cinema')
-      expect(texte(wrapper, '[data-champ="attributions-cinema"]')).toContain('ni approuvé ni certifié par TMDB')
-    },
-  )
-})
-
-describe('ActualitesView, mention et logo de TMDB hors du thème « Cinéma et séries » (ENT-10)', () => {
-  test.each(['classique', 'journal', 'fantaisie', 'gazette'])(
-    'ENT-10 : « Toutes les actualités » dans la mise en page « %s » montre la mention complète et le logo de TMDB',
-    async (identifiant) => {
-      const reponse = preferences('FAITS')
-      simulerApi({
-        [`GET ${CHEMIN}`]: page([actualite(1), elementCulture(2, 'SORTIES')]),
-        [`GET ${PREFERENCES}`]: { corps: { ...reponse.corps, miseEnPage: identifiant } },
-      })
-      const { wrapper } = await monter('/actualites')
-
-      verifierLogoTmdb(wrapper, 'attributions-tmdb')
-      expect(texte(wrapper, '[data-champ="attributions-tmdb"]')).toContain('ni approuvé ni certifié par TMDB')
-      expect(texte(wrapper, '[data-champ="attributions-tmdb"]')).toContain('JustWatch')
-    },
-  )
-
-  test('ENT-10 : une disponibilité attribuée à JustWatch, donnée relayée par TMDB, porte aussi la mention et le logo', async () => {
-    simulerApi({ [`GET ${CHEMIN}`]: page([elementCulture(1, 'SORTIES', { attribution: 'JustWatch' })]) })
-    const { wrapper } = await monter('/actualites')
-
-    verifierLogoTmdb(wrapper, 'attributions-tmdb')
-  })
-
-  test('ENT-10 : sans donnée de TMDB dans la page, ni mention ni logo de TMDB', async () => {
-    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1), elementCulture(2, 'SORTIES', { attribution: 'MusicBrainz' })]) })
-    const { wrapper } = await monter('/actualites')
-
-    expect(wrapper.find('[data-champ="attributions-tmdb"]').exists()).toBe(false)
-    expect(wrapper.find('svg[data-logo="tmdb"]').exists()).toBe(false)
-  })
-
-  test('ENT-10 : le thème « Cinéma et séries » garde une seule mention de TMDB', async () => {
-    simulerApi({ [`GET ${CHEMIN}`]: page([elementCulture(1, 'SORTIES')]) })
-    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(THEME_CULTURE)}`)
-
-    expect(wrapper.findAll('svg[data-logo="tmdb"]')).toHaveLength(1)
-    expect(wrapper.find('[data-champ="attributions-tmdb"]').exists()).toBe(false)
   })
 })
 
