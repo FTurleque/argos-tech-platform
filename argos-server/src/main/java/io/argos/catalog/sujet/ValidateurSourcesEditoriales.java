@@ -137,8 +137,9 @@ final class ValidateurSourcesEditoriales {
     }
 
     /**
-     * Clé d'unicité d'une adresse admise : le schéma et l'hôte, insensibles à la casse, en minuscules ; le port, le chemin
-     * et la requête tels qu'écrits, car ils distinguent deux flux d'un même site.
+     * Clé d'unicité d'une adresse admise : le schéma et l'hôte, insensibles à la casse, en minuscules ; le port quand il est
+     * donné (un port vide vaut son absence) ; le chemin et la requête tels qu'écrits, car ils distinguent deux flux d'un même
+     * site.
      */
     private static String cleAdresse(String adresse) {
         URI uri = URI.create(adresse);

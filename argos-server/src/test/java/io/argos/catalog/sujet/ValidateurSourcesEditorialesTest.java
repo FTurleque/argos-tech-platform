@@ -71,6 +71,8 @@ class ValidateurSourcesEditorialesTest {
                 "déclarée par deux sources");
         assertErreur(erreurs(BLOG, new SourceEditoriale("autre", "Autre", "HTTPS://blog.python.test/rss.xml", true)),
                 "déclarée par deux sources");
+        assertErreur(erreurs(BLOG, new SourceEditoriale("autre", "Autre", "https://blog.python.test:/rss.xml", true)),
+                "déclarée par deux sources");
     }
 
     /** Seuls le schéma et l'hôte sont insensibles à la casse : le chemin et la requête distinguent deux flux. */

@@ -19,6 +19,8 @@ public abstract class CatalogueDeFiches<T> {
     private final FichesPubliees<T> publiees;
 
     /**
+     * @param lecture    lecture des fiches du catalogue, par identifiant
+     * @param mapper     lecteur JSON de l'application, copié sans tolérance des propriétés inconnues
      * @param fiches     identifiants déclarés en configuration, dans l'ordre de publication
      * @param retires    identifiants que l'exploitant retire
      * @param validateur erreurs des fiches lues ; liste vide si elles sont valides
