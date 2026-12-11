@@ -70,4 +70,4 @@ allégée — une règle déterministe et une colonne ; les points d'attention s
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | Le thème tiré d'un sujet est-il son libellé (« Java ») ou sa catégorie (« Développement ») ? Recommandation : son libellé, comme les thèmes du sous-menu d'« Actualités » (PRF-20-S1) | non : recommandation appliquée en attendant | porteur du projet |
+| Q-1 | Le thème tiré d'un sujet est-il son libellé (« Java ») ou sa catégorie (« Développement ») ? Recommandation : son libellé, comme les thèmes du sous-menu d'« Actualités » (PRF-20-S1) | répondue le 2026-12-11 : le libellé du sujet | porteur du projet |

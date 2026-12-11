@@ -1,10 +1,10 @@
 # Tâches : afficher un profil de veille à la fois
 
-Prérequis : réponse à Q-1 (ADR-0051). La liste déroulante se pose dans la barre du changement `refondre-navigation-et-pages`. Numéros réservés : ADR-0051, migration V56, à revérifier par `node .claude/scripts/numeros-libres.mjs` avant le développement.
+Q-1 répondue le 2026-12-11 : ADR-0051 accepté par le porteur. La liste déroulante se pose dans la barre du changement `refondre-navigation-et-pages`. Numéros réservés : ADR-0051, migration V56, à revérifier par `node .claude/scripts/numeros-libres.mjs` avant le développement.
 
 ## 1. Décision
 
-- [ ] 1.1 Rédiger ADR-0051 (`Proposé`) qui remplace ADR-0024 sur le point 2 ; `adr/README.md`, arc42 §9 — vérification : `node scripts/verifier-docs.mjs` passe
+- [ ] 1.1 Rédiger ADR-0051, accepté par le porteur le 2026-12-11, qui remplace ADR-0024 sur le point 2 ; statut `Accepté` à la fusion du changement ; `adr/README.md`, arc42 §9 — vérification : `node scripts/verifier-docs.mjs` passe
 
 ## 2. Serveur
 

@@ -78,6 +78,6 @@ complète — modèle des abonnements, migration avec reprise, contrat REST et A
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | ADR-0051, qui remplace ADR-0024 sur le point 2, est-il accepté ? | oui : bloque l'implémentation | porteur du projet |
-| Q-2 | Les abonnements d'équipe (`TEAM`) paraissent-ils avec chaque profil ? Recommandation : oui, comme socle commun | non : recommandation appliquée en attendant | porteur du projet |
-| Q-3 | Un profil désactivé garde-t-il ses abonnements ? Recommandation : oui, masqués jusqu'à sa réactivation, signalés dans « Mes abonnements » | non : recommandation appliquée en attendant | porteur du projet |
+| Q-1 | ADR-0051, qui remplace ADR-0024 sur le point 2, est-il accepté ? | répondue le 2026-12-11 : oui, ADR-0051 rédigé au début de l'implémentation, accepté à la fusion du changement | porteur du projet |
+| Q-2 | Les abonnements d'équipe (`TEAM`) paraissent-ils avec chaque profil ? Recommandation : oui, comme socle commun | répondue le 2026-12-11 : oui, socle commun à tous les profils | porteur du projet |
+| Q-3 | Un profil désactivé garde-t-il ses abonnements ? Recommandation : oui, masqués jusqu'à sa réactivation, signalés dans « Mes abonnements » | répondue le 2026-12-11 : oui, masqués jusqu'à la réactivation | porteur du projet |

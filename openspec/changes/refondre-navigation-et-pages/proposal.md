@@ -97,4 +97,4 @@ allégée — aucun contrat ni donnée ne change ; la conception fixe le rangeme
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | « Actualités » range aussi ses éléments en maçonnerie à trois colonnes, pour ne pas étirer une seule colonne sur 80 % de l'écran ; à confirmer | non : décision recommandée appliquée (AFF-08) | porteur du projet |
+| Q-1 | « Actualités » range aussi ses éléments en maçonnerie à trois colonnes, pour ne pas étirer une seule colonne sur 80 % de l'écran ; à confirmer | répondue le 2026-12-11 : oui (AFF-08) | porteur du projet |
