@@ -16,10 +16,10 @@ rules: false
 
 ## Contexte
 
-- Une fiche de sujet déclare des critères ; son critère `sources` désigne des connecteurs de signaux (par exemple `OSV`), comparés à la colonne `signal.source` ([`SignalQueries`](/argos-server/src/main/java/io/argos/signal/SignalQueries.java)). Un blog ou un flux officiel de sujet n'a pas d'identifiant de ce genre (question Q-3 du changement [`suivre-des-sujets`](/openspec/changes/suivre-des-sujets/proposal.md)).
+- Une fiche de sujet déclare des critères ; son critère `sources` désigne des connecteurs de signaux (par exemple `OSV`), comparés à la colonne `signal.source` ([`SignalQueries`](/argos-server/src/main/java/io/argos/signal/SignalQueries.java)). Un blog ou un flux officiel de sujet n'a pas d'identifiant de ce genre (question Q-3 du changement [`suivre-des-sujets`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md)).
 - Les sources web (flux RSS ou Atom, pages surveillées) existent et sont collectées par le serveur (ADR-0028) : récupération bornée, contrôle des adresses à chaque redirection, texte brut, déduplication, état `EN_ERREUR`. Chacune appartient à un espace ou à un compte (`source_web`), et la RLS n'en montre les actualités qu'à ce périmètre (ADR-0016).
 - PRF-21 range les articles web dans « Actualités », jamais dans « Ma veille ».
-- Les conditions de réutilisation des sources candidates du lot 1 sont lues le 2026-12-09 ([réserve](/openspec/changes/suivre-des-sujets/catalogue-reserve.md#sources-éditoriales-candidates-q-2)) : le blog Quarkus est sous CC BY 3.0 ; le blog Python Insider sous CC BY-NC-SA 3.0, licence non commerciale à partage à l'identique, hors des licences permissives que le projet admet sans décision du porteur (ADR-0021, ADR-0025) ; les conditions de l'OpenJS Foundation pour `node-js` sont introuvables ou ambiguës. La conception et le branchement de leur collecte sont une décision du porteur ([DÉCISION], 2026-12-10).
+- Les conditions de réutilisation des sources candidates du lot 1 sont lues le 2026-12-09 ([réserve](/openspec/changes/archive/2026-12-11-suivre-des-sujets/catalogue-reserve.md#sources-éditoriales-candidates-q-2)) : le blog Quarkus est sous CC BY 3.0 ; le blog Python Insider sous CC BY-NC-SA 3.0, licence non commerciale à partage à l'identique, hors des licences permissives que le projet admet sans décision du porteur (ADR-0021, ADR-0025) ; les conditions de l'OpenJS Foundation pour `node-js` sont introuvables ou ambiguës. La conception et le branchement de leur collecte sont une décision du porteur ([DÉCISION], 2026-12-10).
 
 ## Critères de décision
 
@@ -82,17 +82,17 @@ Un abonnement n'accorde aucun droit (ABO-05) : les articles d'une source éditor
 - tests : validateur du catalogue des sources, synchronisation, source inactive, collecte d'un flux simulé, visibilité en base sous `argos_app` (abonné, non-abonné, abonnement d'équipe, renoncement, abonnement suspendu, sujet retiré), isolement entre espaces, migration sur base remplie ;
 - performance : plan de la lecture d'« Actualités » sous RLS sur un volume significatif, la fonction `argos_sujets_suivis()` évaluée une fois par requête ;
 - revue sécurité : fonction `SECURITY DEFINER`, politiques modifiées, adresse sortante ;
-- critères d'acceptation : scénarios SUJ-12 du [changement `suivre-des-sujets`](/openspec/changes/suivre-des-sujets/specs/catalogue-sujets/spec.md).
+- critères d'acceptation : scénarios SUJ-12 de la [spec `catalogue-sujets`](/openspec/specs/catalogue-sujets/spec.md).
 
 ## Traçabilité
 
-- **Exigences** : SUJ-12, PRF-21 ([changement `suivre-des-sujets`](/openspec/changes/suivre-des-sujets/specs/catalogue-sujets/spec.md))
+- **Exigences** : SUJ-12, PRF-21 ([spec `catalogue-sujets`](/openspec/specs/catalogue-sujets/spec.md))
 - **Scénarios qualité** : PRF-07 (latence de « Ma veille ») inchangé ; lecture d'« Actualités » sous RLS
-- **Diagrammes** : DC-4 ([conception du changement](/openspec/changes/suivre-des-sujets/design.md))
+- **Diagrammes** : DC-4 ([conception du changement](/openspec/changes/archive/2026-12-11-suivre-des-sujets/design.md))
 - **Fiche et guide** : fiche [`catalogue-sujets`](../../specifications/catalogue-sujets.md), [guide d'exploitation des fiches](../../deploiement/fiches-de-sujets.md)
 - **Tickets/PR** : Non déterminé
 - **Fichiers source** : `argos-server/src/main/resources/catalog/sources-editoriales.json`, `argos-server/src/main/resources/db/migration/V55__sources_editoriales_des_sujets.sql`
 
 ## Notes
 
-Mise en œuvre au 2026-12-11 : le code applique cette décision (catalogue des sources, migration V55, synchronisation au démarrage, collecte et lecture sous RLS) ; les preuves sont dans le groupe 10 des [tâches](/openspec/changes/suivre-des-sujets/tasks.md) et dans la fiche [`catalogue-sujets`](../../specifications/catalogue-sujets.md). La source de `python` reste déclarée inactive : le porteur du projet ne l'active pas, sa licence CC BY-NC-SA 3.0 n'étant pas permissive (Q-23, 2026-12-11).
+Mise en œuvre au 2026-12-11 : le code applique cette décision (catalogue des sources, migration V55, synchronisation au démarrage, collecte et lecture sous RLS) ; les preuves sont dans le groupe 10 des [tâches](/openspec/changes/archive/2026-12-11-suivre-des-sujets/tasks.md) et dans la fiche [`catalogue-sujets`](../../specifications/catalogue-sujets.md). La source de `python` reste déclarée inactive : le porteur du projet ne l'active pas, sa licence CC BY-NC-SA 3.0 n'étant pas permissive (Q-23, 2026-12-11).
