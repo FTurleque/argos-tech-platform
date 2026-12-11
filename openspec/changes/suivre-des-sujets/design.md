@@ -26,6 +26,7 @@
 | SUJ-08 | Gestion des erreurs | — |
 | SUJ-09 | Modèle de domaine ; Traitements et interactions ; D5 | DC-3 |
 | SUJ-10 | Traitements et interactions ; Contrats d'interface | DC-1 |
+| SUJ-12 | Persistance ; Sécurité et isolation ; Performance ; D6 | DC-4 |
 | SUJ-11 | Traitements et interactions ; D3 | — |
 | ABO-10 | Traitements et interactions ; D2 | DC-1 |
 | PRF-15 | Traitements et interactions ; D3 | DC-1 |
@@ -199,7 +200,7 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 
 ## Sécurité et isolation
 
-- Aucun droit tiré d'un sujet ni d'un suivi (ABO-05) ; les signaux restitués restent publics, les impacts restent sous RLS.
+- Aucun droit tiré d'un sujet ni d'un suivi (ABO-05) ; les signaux restitués restent publics, les impacts restent sous RLS. Les articles d'une source éditoriale sont des contenus publics externes : le suivi d'un sujet les sélectionne par pertinence (D6) et ne rend lisible aucune donnée d'un espace ni d'un compte.
 - Nombre de comptes : calculé par une fonction `SECURITY DEFINER` propriété du rôle propriétaire du schéma (ADR-0035), qui ne renvoie que des totaux par sujet et applique elle-même le seuil de 5 ; `argos_app` ne peut pas compter les abonnements des autres comptes autrement.
 - Icônes : jeu de pictogrammes SVG embarqué dans `argos-ui` ; la CSP (`img-src 'self' data:`) reste inchangée ; aucun logo de marque.
 - Fiches : contenu de confiance (dépôt, exploitant) ; les éléments restitués restent du contenu externe non fiable (WEB-04).
@@ -274,6 +275,46 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 - **Compromis** : indicateurs en retard d'au plus un jour.
 - **ADR** : non : décision locale, conforme à ADR-0016 et ADR-0035.
 
+### D6 — Sources éditoriales des sujets, sources web du catalogue (Q-3, SUJ-12)
+
+[DÉCISION] Le porteur du projet décide le 2026-12-10 de concevoir et brancher la collecte des sources éditoriales des sujets (Q-3). La décision d'architecture est l'[ADR-0050](/docs/architecture/adr/0050-sources-editoriales-des-sujets.md) (Proposé), qui précise ADR-0028 et ADR-0044.
+
+**DC-4 — Type : UML, diagramme de séquence. Question : comment l'article d'une source éditoriale parvient-il aux seuls comptes qui suivent son sujet ? Statut : cible. Exigences : SUJ-12, PRF-21.**
+
+```mermaid
+sequenceDiagram
+    participant CAT as catalog, sources éditoriales et fiches
+    participant SYN as api, synchronisation au démarrage
+    participant SRC as signal.web, sources du catalogue
+    participant COL as signal.web, collecteur web
+    participant PG as PostgreSQL sous RLS
+    actor U as Utilisateur qui suit quarkus
+    participant ACT as api, ActualitesResource
+    SYN->>CAT: sources désignées par les fiches publiées
+    SYN->>SRC: synchroniser quarkus-blog, sujets quarkus
+    SRC->>PG: source_web de portée CATALOGUE, hors contexte utilisateur
+    COL->>PG: sources échues
+    COL->>COL: récupération bornée, adresse contrôlée à chaque redirection
+    COL->>PG: actualité sans espace ni propriétaire, citée par la source
+    U->>ACT: GET /api/v1/me/actualites
+    ACT->>PG: lecture sous argos_app avec le compte courant
+    PG->>PG: argos_sujets_suivis croise les sujets de la source
+    PG-->>ACT: articles des sources lisibles seulement
+    ACT-->>U: article cité avec éditeur et licence
+```
+
+Le catalogue des sources éditoriales (`catalog/sources-editoriales.json`) déclare l'identifiant, le libellé (éditeur et licence, cité avec chaque article), l'adresse `https` du flux et l'indicateur `active` ; une fiche désigne une source par son critère `sourcesEditoriales`. Au démarrage (`SynchronisationSourcesEditoriales`, désactivable par `argos.catalogue.sources-editoriales.synchronisation-active`), le serveur tient en base une source web de portée `CATALOGUE` par source active désignée par une fiche publiée, avec la liste de ces fiches, et supprime les autres. Le collecteur web existant les collecte avec ses garde-fous ; leurs actualités n'ont ni espace ni propriétaire. En base, une source du catalogue n'est lisible que si l'un de ses sujets est désigné par un abonnement actif qui s'applique au compte courant ; ses actualités suivent la règle de citation existante.
+
+- Modèle : `CriteresSujet.sourcesEditoriales` désigne une `SourceEditoriale` ; `criteres.sources` garde son sens (connecteurs de signaux, `SignalQueries.Criteria`). Une source n'est désignée que par une fiche : aucune règle de sélection (SUJ-09) ne s'applique encore aux actualités.
+- Persistance (migration V55) : `source_web.cle_catalogue` (unique ; l'adresse n'a pas d'index unique, le validateur garantit son unicité dans une version du catalogue), `source_web.sujets` (tableau des sujets publiés qui désignent la source), `cree_par` facultatif pour la seule portée `CATALOGUE` ; contrainte de portée récrite ; périmètre d'actualité « catalogue » (ni espace ni propriétaire), dédupliqué par l'index unique partiel `actualite_catalogue_empreinte_uk`. Aucune table nouvelle ; la conservation des actualités (`ConservationActualites`) s'applique aussi.
+- Sécurité et isolation : `argos_sujets_suivis()` (`SECURITY DEFINER`, chemin de recherche `public, pg_temp`) reprend la règle de `SubscriptionService.activeFor` : abonnements personnels actifs du compte, abonnements d'équipe actifs des espaces lisibles, sauf un abonnement facultatif quitté. `argos_sources_web_lisibles()` et la politique `source_web_lecture` y ajoutent les sources du catalogue ; `actualite_lecture` admet le périmètre catalogue sous la même condition de citation. Les politiques d'écriture de `source_web` ne visent que `ESPACE` et `PERSONNELLE` : `argos_app` ne crée, ne modifie ni ne supprime une source du catalogue. La gestion des sources web d'un compte ne les liste pas (`SourcesWeb.visibles`, `trouver`). La règle des abonnements actifs existe en Java et en SQL, comme la définition d'un suivi pour les statistiques : des tests en fixent les mêmes cas.
+- Appel sortant : adresse du flux fixée par l'exploitant, `https` exigé par le validateur ; collecte par `RecuperateurWeb` (contrôle SSRF et adresse épinglée à chaque redirection, taille `argos.veille-web.taille-max-octets`, délai `argos.veille-web.delai`, au plus `argos.veille-web.elements-max` éléments), texte brut, contenu non fiable (WEB-04).
+- Sources : `quarkus` (`quarkus-blog`, flux du blog Quarkus, CC BY 3.0) est active. `python` (`python-insider`, flux du blog Python Insider) est déclarée inactive : sa licence CC BY-NC-SA 3.0, non commerciale à partage à l'identique, n'est pas permissive et attend la décision du porteur (Q-23). `node-js` reste écartée : les conditions de l'OpenJS Foundation sont introuvables ou illisibles ([réserve](catalogue-reserve.md)).
+- Performance : `argos_sujets_suivis()` (`STABLE`) est appelée en sous-requête scalaire, `sujets && (SELECT argos_sujets_suivis())`, évaluée une fois par requête (InitPlan). Mesure du 2026-12-11 (PostgreSQL de Testcontainers, `EXPLAIN (ANALYZE, BUFFERS)` sous `argos_app`) : 55 000 actualités, 22 sources dont 20 du catalogue, 7 500 actualités visibles du compte ; liste d'« Actualités » (50 lignes) 28,4 ms, totaux par thème 35,4 ms ; chaque fonction de visibilité figure une fois en InitPlan (`loops=1`). Aucun index GIN sur `source_web.sujets` : la table compte une ligne par source (quelques dizaines), parcourue en entier en moins d'une milliseconde, et la condition sur `sujets` est une branche d'un `OR` de la politique, que le planificateur ne sert pas par un index isolé.
+- Observabilité : journal de la synchronisation (sources tenues, supprimées) ; état de collecte d'une source du catalogue (`etat`, `derniere_erreur`) en base, sans écran dans ce lot (Q-21).
+- Non-objectifs : recherche des articles des sources éditoriales (Q-19) ; activité sur 30 jours des sources éditoriales (SUJ-06 compte signaux et échéances, Q-20) ; thème d'« Actualités » d'une source du catalogue (sans thème, Q-22).
+- Retour arrière : celui de la migration V55 (arc42 §8.7), dont la suppression des sources du catalogue et de leurs actualités avant de démarrer une version antérieure ; retirer `sourcesEditoriales` des fiches suffit à arrêter la collecte au redémarrage suivant.
+
 ## Risques
 
 - Identifiants endoflife.date erronés dans une fiche → synchronisation en erreur visible ; tâche 2.2 de vérification.
@@ -315,6 +356,7 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 ## Questions ouvertes
 
 - Q-1 et Q-2 de la proposition (identifiants endoflife.date, flux RSS officiels).
+- [DÉCISION] Q-3 (porteur du projet, 2026-12-10) : concevoir et brancher la collecte des sources éditoriales des sujets ; conception D6, ADR-0050 (Proposé).
 - [QUESTION] Q-5 : un signal ne porte pas de rubrique de source ; `SignauxAbonnements` applique la règle de sélection d'une fiche à la source du signal comme rubrique. À confirmer avec le porteur quand les journaux de changements et blogs multi-produits (sources partagées) seront collectés : rubrique propre à chaque publication.
 - [QUESTION] Q-6 : le libellé du motif d'un abonnement (`motifs`, type `ABONNEMENT`) énumère ses filtres autres que `SUJET`, sous la forme `TYPE=valeur` ; le porteur n'a pas défini d'autre libellé.
 - [QUESTION] Q-7 : la fenêtre des échéances de produits restituées par « Ma veille » pour les sujets suivis est celle du calendrier du radar, 30 jours avant et après la date du jour (`CalendrierSorties.HORIZON_COURT_JOURS`) ; aucune source ne fixe une autre fenêtre. À confirmer avec le porteur.
@@ -329,5 +371,10 @@ Les éléments de `GET /api/v1/me/veille` et `GET /api/v1/me/watch` reçoivent u
 - [QUESTION] Q-16 : sur écran tactile et en lecteur d'écran, « Suivi » ne montre jamais « Ne plus suivre » et l'appui supprime l'abonnement sans avertissement ; envisager un libellé permanent, `aria-pressed` ou un « Annuler » (SUJ-02-S5) — porteur du projet
 - [QUESTION] Q-17 : SUJ-06 compte les éléments « rapprochés sur les 30 derniers jours » sans dire de quelle date. `elements30j` retient un signal à sa date de publication, à défaut de sa date de modification, comme « Ma veille » date ses avis ; un avis publié il y a 60 jours et modifié il y a 2 jours n'est donc pas compté (`CalculStatistiquesSujetsTest`). Une date de modification ou de collecte donnerait un autre nombre ; à confirmer avec le porteur.
 - [QUESTION] Q-18 : la fiche `java`, qui n'a plus de critère `technologies` (Q-4) et que le validateur refuserait vide, suit `openjdk-builds-from-oracle`, produit partagé avec `openjdk` ; « Ma veille » attribue alors au sujet `java` les fins de support d'une seule distribution, ce que D-7 sépare. Options : confirmer ce produit et amender D-7 (recommandée), retirer `java` du catalogue tant qu'aucune source JEP n'existe, ou choisir un autre produit ou des paquets précis.
+- [QUESTION] Q-19 : la recherche de la veille (`argos_selectionner_veille`, V28) ne couvre pas les articles des sources éditoriales ; ils ne paraissent que dans « Actualités ». Faut-il les rendre cherchables ?
+- [QUESTION] Q-20 : l'activité sur 30 jours d'un sujet (SUJ-06) compte ses signaux et ses échéances, pas les articles de ses sources éditoriales. Faut-il les y ajouter ?
+- [QUESTION] Q-21 : l'état de collecte d'une source du catalogue (`etat`, `derniere_erreur`) n'est restitué par aucun écran ; l'exploitant le lit en base ou au journal. Faut-il un écran d'état pour l'administrateur de la plateforme ?
+- [QUESTION] Q-22 : une source du catalogue n'a pas de thème ; ses articles se rangent sous « Sans thème » d'« Actualités » (PRF-13-S5). Un article qu'elle cite avant une source personnelle ou d'espace thématisée prend aussi « Sans thème », le thème étant celui de la première citation (PRF-13-S3). Faut-il lui donner un thème, par exemple le libellé du sujet ?
+- [QUESTION] Q-23 : la source `python-insider` (blog Python Insider) est sous CC BY-NC-SA 3.0, licence non commerciale à partage à l'identique, hors des licences permissives admises sans décision (ADR-0021, ADR-0025). Elle est déclarée inactive. L'activer, ou la retirer du catalogue ?
 
 - [DÉCISION] Q-11 (porteur du projet, 2026-12-08) : les motifs ne sont restitués que dans « Ma veille ». « Actualités » ne lit que les articles des sources web (`ActualitesWeb`) et n'en porte aucun ; aucune règle de rapprochement d'un article à un sujet n'existe.

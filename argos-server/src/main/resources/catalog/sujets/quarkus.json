@@ -21,6 +21,9 @@
     "sources": [],
     "produitsCalendrier": [
       "quarkus-framework"
+    ],
+    "sourcesEditoriales": [
+      "quarkus-blog"
     ]
   }
 }

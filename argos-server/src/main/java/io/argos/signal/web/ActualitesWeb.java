@@ -22,8 +22,9 @@ import io.argos.commun.Pagination;
 
 /**
  * Restitution des actualités web (WEB-01-S1, WEB-04, WEB-05) sous le rôle {@code argos_app} avec le
- * compte de l'appelant : une actualité n'est visible que dans son périmètre (son propriétaire, ou
- * les membres de son espace) et par une source visible ; seules les sources visibles sont citées.
+ * compte de l'appelant : une actualité n'est visible que dans son périmètre (son propriétaire, les
+ * membres de son espace, ou, pour le catalogue, les comptes qui suivent un sujet de sa source) et par
+ * une source visible ; seules les sources visibles sont citées.
  *
  * <p>Un article reçu dans plusieurs périmètres visibles de l'appelant (son périmètre personnel et
  * ses espaces) y a une ligne par périmètre, de même empreinte ; il est restitué une fois, avec les

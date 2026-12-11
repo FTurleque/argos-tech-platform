@@ -1,9 +1,13 @@
 package io.argos.catalog.sujet;
 
 import java.text.Collator;
+import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,6 +37,9 @@ import io.argos.catalog.profil.ManifesteProfil;
  * {@link ValidateurSujets} : une fiche invalide empêche le serveur de démarrer plutôt que de publier un sujet
  * incohérent. Un sujet listé dans {@code argos.catalogue.sujets.retires} n'est plus publié.
  *
+ * <p>Les sources éditoriales que désignent les fiches sont déclarées dans {@code catalog/sources-editoriales.json}
+ * (SUJ-12, ADR-0050) et validées avec elles par {@link ValidateurSourcesEditoriales}.
+ *
  * <p>Publier un sujet revient à ajouter une fiche. Ne connaît ni les abonnements ni les préférences des
  * utilisateurs.
  */
@@ -49,6 +56,21 @@ public class CatalogueSujets {
 
     private final FichesPubliees<FicheSujet> publiees;
 
+    private final List<SourceEditoriale> sources;
+
+    /**
+     * Source éditoriale désignée par des sujets publiés.
+     *
+     * @param source source déclarée au catalogue
+     * @param sujets identifiants des sujets publiés qui la désignent, dans l'ordre de déclaration
+     */
+    public record SourceDesignee(SourceEditoriale source, List<String> sujets) {
+
+        public SourceDesignee {
+            sujets = List.copyOf(sujets);
+        }
+    }
+
     @Inject
     public CatalogueSujets(ObjectMapper mapper, CatalogueProfils profils,
             @ConfigProperty(name = "argos.catalogue.sujets.fiches") List<String> fiches,
@@ -56,16 +78,21 @@ public class CatalogueSujets {
         this(LECTURE.lire(mapper.copy().enable(DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES), fiches),
                 retires.orElse(Set.of()),
                 profils.publies().stream().map(ManifesteProfil::identifiant).collect(Collectors.toSet()),
-                IconesSujets.lire(mapper));
+                IconesSujets.lire(mapper), SourceEditoriale.lire(mapper));
         LOG.infof("Catalogue des sujets : %d sujet(s) publié(s)", publies().size());
     }
 
-    CatalogueSujets(List<FicheSujet> fiches, Set<String> retires, Set<String> profilsConnus, Set<String> iconesConnues) {
-        List<String> erreurs = ValidateurSujets.erreurs(fiches, profilsConnus, iconesConnues);
+    CatalogueSujets(List<FicheSujet> fiches, Set<String> retires, Set<String> profilsConnus, Set<String> iconesConnues,
+            List<SourceEditoriale> sources) {
+        List<String> erreurs = new ArrayList<>(ValidateurSujets.erreurs(fiches, profilsConnus, iconesConnues));
+        erreurs.addAll(ValidateurSourcesEditoriales.erreurs(sources));
+        erreurs.addAll(ValidateurSourcesEditoriales.erreursDesignation(fiches,
+                sources.stream().filter(Objects::nonNull).map(SourceEditoriale::identifiant).collect(Collectors.toSet())));
         if (!erreurs.isEmpty()) {
             throw new FicheInvalideException(erreurs);
         }
         this.publiees = new FichesPubliees<>(fiches, retires, FicheSujet::identifiant);
+        this.sources = List.copyOf(sources);
     }
 
     /** Sujets publiés, dans l'ordre de déclaration. */
@@ -110,5 +137,21 @@ public class CatalogueSujets {
     public List<String> produitsCalendrier() {
         return publies().stream().flatMap(fiche -> fiche.criteres().produitsCalendrier().stream()).distinct().sorted()
                 .toList();
+    }
+
+    /**
+     * Sources éditoriales actives que désignent les sujets publiés, dans l'ordre du catalogue des sources, avec ces
+     * sujets (SUJ-12) : celles que la synchronisation au démarrage tient en base. Une source inactive, ou que ne désigne
+     * aucun sujet publié, n'y figure pas.
+     */
+    public List<SourceDesignee> sourcesEditoriales() {
+        Map<String, List<String>> sujetsParSource = new LinkedHashMap<>();
+        for (FicheSujet fiche : publies()) {
+            for (String source : fiche.criteres().sourcesEditoriales()) {
+                sujetsParSource.computeIfAbsent(source, cle -> new ArrayList<>()).add(fiche.identifiant());
+            }
+        }
+        return sources.stream().filter(source -> source.active() && sujetsParSource.containsKey(source.identifiant()))
+                .map(source -> new SourceDesignee(source, sujetsParSource.get(source.identifiant()))).toList();
     }
 }

@@ -148,7 +148,7 @@ class IsolationObjetsTest {
         String requete = JeuIsolation.substituer(ligne.chemin() + ligne.corps(), courants);
         List<String> identifiants = Stream.of("projet", "impact", "depot", "invitation", "vue", "alerte",
                 "abonnementPerso", "abonnementEquipe", "sourceEspace", "sourcePerso", "actualiteEspace",
-                "actualitePerso", "suggestion", "ficheEnAttente", "ficheValidee", "ficheImpact")
+                "actualitePerso", "sourceCatalogue", "actualiteCatalogue", "suggestion", "ficheEnAttente", "ficheValidee", "ficheImpact")
                 .map(courants::get).filter(identifiant -> !requete.contains(identifiant)).toList();
         for (String identifiant : identifiants) {
             assertFalse(reponse.contains(identifiant), contexte);

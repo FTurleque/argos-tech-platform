@@ -86,6 +86,15 @@ class CatalogueSujetsTest {
         });
     }
 
+    /** SUJ-12 : seule la source éditoriale de {@code quarkus} est active ; celle de {@code python} attend Q-23. */
+    @Test
+    void seuleLaSourceEditorialeDeQuarkusEstTenueEnBase() throws IOException {
+        List<CatalogueSujets.SourceDesignee> designees = catalogueReel().sourcesEditoriales();
+        assertEquals(List.of("quarkus-blog"), designees.stream().map(designee -> designee.source().identifiant()).toList());
+        assertEquals(List.of("quarkus"), designees.get(0).sujets());
+        assertEquals("https://quarkus.io/feed.xml", designees.get(0).source().adresse());
+    }
+
     /** Le sujet `java` n'ajoute aucun produit à la synchronisation quotidienne : son produit est celui d'`openjdk`. */
     @Test
     void laFicheJavaNAjouteAucunProduitALaSynchronisation() throws IOException {

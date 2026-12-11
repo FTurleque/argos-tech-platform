@@ -216,6 +216,30 @@ public class JeuIsolation {
                 baseDeTest.uuid("SELECT id FROM actualite WHERE espace_id = ?", acteurs.espaceE()).toString());
         objets.put("actualitePerso",
                 baseDeTest.uuid("SELECT id FROM actualite WHERE proprietaire_id = ?", acteurs.jules()).toString());
+        creerLaSourceDuCatalogue(objets);
+    }
+
+    /**
+     * Source éditoriale du sujet {@code quarkus} (portée CATALOGUE, SUJ-12), gérée par aucun compte, et son actualité,
+     * lisible du seul compte qui suit ce sujet : jules.
+     */
+    private void creerLaSourceDuCatalogue(Map<String, String> objets) {
+        UUID source = UUID.randomUUID();
+        UUID actualite = UUID.randomUUID();
+        baseDeTest.exec("""
+                INSERT INTO source_web (id, portee, type, adresse, libelle, cle_catalogue, sujets, prochaine_collecte_le)
+                VALUES (?, 'CATALOGUE', 'FLUX', 'https://flux-catalogue.test/feed.xml', ?, 'flux-isolation', '{quarkus}',
+                        now() + interval '1 day')
+                """, source, "Source " + MARQUE + " du catalogue");
+        baseDeTest.exec("""
+                INSERT INTO actualite (id, empreinte, type, titre, texte, publie_le, recu_le)
+                VALUES (?, md5(?::text), 'ARTICLE', ?, 'Texte', now(), now())
+                """, actualite, actualite.toString(), "Actualité " + MARQUE + " du catalogue");
+        baseDeTest.exec("INSERT INTO actualite_source (actualite_id, source_id, recu_le) VALUES (?, ?, now())",
+                actualite, source);
+        Api.enTantQue("jules").when().post("/api/v1/sujets/quarkus/suivi").then().statusCode(201);
+        objets.put("sourceCatalogue", source.toString());
+        objets.put("actualiteCatalogue", actualite.toString());
     }
 
     private void creerLeReferentiel(Map<String, String> objets) {

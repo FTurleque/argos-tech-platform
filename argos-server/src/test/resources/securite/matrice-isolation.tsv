@@ -90,7 +90,7 @@ GET /api/v1/vues/{id}/resultats	vue	/api/v1/vues/${vue}/resultats	-	LECTEUR	200	
 DELETE /api/v1/vues/{id}	vue	/api/v1/vues/${vue}	-	LECTEUR	204	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 POST /api/v1/vues	projet (corps)	/api/v1/vues	{"nom":"Vue intruse","criteres":{"projets":["${projet}"]}}	LECTEUR	201	EXPLOITANT,AUTRE_ESPACE	404
 GET /api/v1/recherche	projet (requête)	/api/v1/recherche?projet=${projet}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
-# Veille web : sources et actualités d'espace et personnelles
+# Veille web : sources et actualités d'espace, personnelles et d'un sujet suivi (catalogue)
 GET /api/v1/veille-web/actualites	espace (requête)	/api/v1/veille-web/actualites?espaceId=${espaceE}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
 POST /api/v1/veille-web/sources	espace (corps)	/api/v1/veille-web/sources	{"portee":"ESPACE","espaceId":"${espaceE}","type":"FLUX","adresse":"${adresseFluxNouveau}"}	ADMIN_ESPACE	201	EXPLOITANT,AUTRE_ESPACE	404
 GET /api/v1/veille-web/actualites/{id}	actualité d'espace	/api/v1/veille-web/actualites/${actualiteEspace}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
@@ -100,6 +100,11 @@ PATCH /api/v1/veille-web/sources/{id}	source d'espace	/api/v1/veille-web/sources
 DELETE /api/v1/veille-web/sources/{id}	source d'espace	/api/v1/veille-web/sources/${sourceEspace}	-	ADMIN_ESPACE	204	EXPLOITANT,AUTRE_ESPACE	404
 GET /api/v1/veille-web/actualites/{id}	actualité personnelle	/api/v1/veille-web/actualites/${actualitePerso}	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 POST /api/v1/veille-web/actualites/{id}/resume-ia	actualité personnelle	/api/v1/veille-web/actualites/${actualitePerso}/resume-ia	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+GET /api/v1/veille-web/actualites/{id}	actualité d'un sujet suivi	/api/v1/veille-web/actualites/${actualiteCatalogue}	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+POST /api/v1/veille-web/actualites/{id}/resume-ia	actualité d'un sujet suivi	/api/v1/veille-web/actualites/${actualiteCatalogue}/resume-ia	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+POST /api/v1/veille-web/sources/{id}/collectes	source du catalogue	/api/v1/veille-web/sources/${sourceCatalogue}/collectes	-	-	-	LECTEUR,ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+PATCH /api/v1/veille-web/sources/{id}	source du catalogue	/api/v1/veille-web/sources/${sourceCatalogue}	{"theme":"IA"}	-	-	LECTEUR,ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+DELETE /api/v1/veille-web/sources/{id}	source du catalogue	/api/v1/veille-web/sources/${sourceCatalogue}	-	-	-	LECTEUR,ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 POST /api/v1/veille-web/sources/{id}/collectes	source personnelle	/api/v1/veille-web/sources/${sourcePerso}/collectes	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 PATCH /api/v1/veille-web/sources/{id}	source personnelle	/api/v1/veille-web/sources/${sourcePerso}	{"theme":"IA"}	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 DELETE /api/v1/veille-web/sources/{id}	source personnelle	/api/v1/veille-web/sources/${sourcePerso}	-	LECTEUR	204	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404

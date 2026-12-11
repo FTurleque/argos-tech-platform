@@ -14,7 +14,8 @@ import java.util.stream.Collectors;
 import io.argos.catalog.PackageKey;
 
 /**
- * Contrôles du catalogue de sujets (SUJ-01, SUJ-09, D1, D5).
+ * Contrôles du catalogue de sujets (SUJ-01, SUJ-09, D1, D5). Les sources éditoriales et leur désignation sont contrôlées
+ * par {@link ValidateurSourcesEditoriales}.
  *
  * <p>Chaque erreur nomme le fichier de la fiche ({@code catalog/sujets/<identifiant>.json}) et le champ fautif.
  * Le contrôle porte sur l'ensemble du catalogue : unicité des identifiants (INV-1), règle de sélection d'une source
@@ -87,9 +88,9 @@ public final class ValidateurSujets {
     private static void erreursCriteres(List<String> erreurs, FicheSujet fiche) {
         CriteresSujet criteres = fiche.criteres();
         if (criteres.technologies().isEmpty() && criteres.paquets().isEmpty() && criteres.sources().isEmpty()
-                && criteres.produitsCalendrier().isEmpty()) {
-            ajouter(erreurs, fiche, "criteres",
-                    "aucune technologie, aucun paquet, aucune source et aucun produit du calendrier");
+                && criteres.produitsCalendrier().isEmpty() && criteres.sourcesEditoriales().isEmpty()) {
+            ajouter(erreurs, fiche, "criteres", "aucune technologie, aucun paquet, aucune source, aucun produit du calendrier"
+                    + " et aucune source éditoriale");
         }
         for (String technologie : criteres.technologies()) {
             exigerTexte(erreurs, fiche, "criteres.technologies", technologie);
@@ -196,6 +197,11 @@ public final class ValidateurSujets {
         return identifiant != null && IDENTIFIANT.matcher(identifiant).matches();
     }
 
+    /** Identifiant cité dans un message d'erreur du catalogue, ou « (sans identifiant) » s'il est vide. */
+    static String identifiantAffiche(String identifiant) {
+        return estVide(identifiant) ? "(sans identifiant)" : identifiant;
+    }
+
     private static boolean estVide(String valeur) {
         return valeur == null || valeur.isBlank();
     }
@@ -241,7 +247,6 @@ public final class ValidateurSujets {
     }
 
     private static void ajouter(List<String> erreurs, FicheSujet fiche, String champ, String message) {
-        String identifiant = estVide(fiche.identifiant()) ? "(sans identifiant)" : fiche.identifiant();
-        erreurs.add("catalog/sujets/" + identifiant + ".json : champ « " + champ + " » : " + message);
+        erreurs.add("catalog/sujets/" + identifiantAffiche(fiche.identifiant()) + ".json : champ « " + champ + " » : " + message);
     }
 }
