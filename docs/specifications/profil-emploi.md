@@ -17,7 +17,7 @@
 
 | Acteur | Interaction | Statut |
 |---|---|---|
-| Utilisateur | cherche un métier, choisit un territoire, suit ou ne suit plus un baromètre dans « Découvrir », lit les éléments dans « Actualités » | [PROPOSITION — `barometres-emploi`] EMP-01, EMP-03 |
+| Utilisateur | cherche un métier, choisit un territoire, suit ou ne suit plus un baromètre dans « Gérer l'actualité » (`#/abonner/actualite`, bouton « Suivre le marché »), lit les éléments dans « Actualités » | [PROPOSITION — `barometres-emploi`] EMP-01, EMP-03 |
 | Exploitant | demande l'accès à l'API Marché du travail, fournit le fichier du ROME, règle la cadence et les plafonds de la collecte | [PROPOSITION — `barometres-emploi`] EMP-02, EMP-04 ; [QUESTION] G-Q67, G-Q69 |
 | France Travail | publie l'API Marché du travail (sept indicateurs) et le ROME | [PROPOSITION — `barometres-emploi`] ADR-0046 |
 

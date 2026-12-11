@@ -1,4 +1,4 @@
-// Page « Découvrir » (SUJ-02, SUJ-05, SUJ-06) : onglets de catégorie, modèle de vignette, libellés d'état et de bouton,
+// Page « Gérer ma veille » (SUJ-02, SUJ-05, SUJ-06) : onglets de catégorie, modèle de vignette, libellés d'état et de bouton,
 // messages d'échec du suivi. Conversion de forme et libellés seulement : l'état de suivi, les indicateurs et le seuil du
 // nombre de comptes sont ceux du serveur (arc42 §5.1). Module pur, sans import exécuté : testé par `node --test`.
 import { STATUT_CONFLIT, STATUT_INTROUVABLE } from '../api/statuts-http.ts'

@@ -44,7 +44,7 @@ async function enregistrerLaVue(page: Page): Promise<{ lienVue: Locator; adresse
 
 /** Étape 4 — rappel dans la même session : retour à une recherche vierge, puis clic sur la vue. */
 async function rappelerDansLaMemeSession(page: Page, lienVue: Locator, adresseVue: string): Promise<void> {
-  await ouvrirParLaNavigation(page, 'Suivre', 'Recherche')
+  await ouvrirParLaNavigation(page, 'S’abonner', 'Recherche')
   await expect(page).toHaveURL(/#\/recherche$/)
   await page.getByRole('button', { name: 'Effacer les filtres' }).click()
   await expect(page.getByLabel('Mots recherchés')).toHaveValue('')

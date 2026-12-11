@@ -1,10 +1,10 @@
-// « Suivre le marché » dans « Découvrir » (EMP-03, EMP-05, EMP-07) : bascule vers la famille du marché du travail, recherche
+// « Suivre le marché » dans « Gérer l’actualité » (EMP-03, EMP-05, EMP-07) : bascule vers la famille du marché du travail, recherche
 // d'un métier par intitulé, choix d'un territoire de France, suivi et fin de suivi d'un baromètre, liste « Mes baromètres »,
 // nombre de personnes à partir de 5 seulement, échecs (400, 429), états de chargement, vide et d'erreur, focus, texte échappé,
 // aucune image, quatre mises en page.
 import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
-import { CHEMIN, miseEnPage, page } from './catalogue-factice'
+import { miseEnPage } from './catalogue-factice'
 import {
   appelsVers,
   attendre,
@@ -62,7 +62,7 @@ function cheminSuivi(identifiant: string): string {
 /** Table d'API : le catalogue des sujets (lu avant la bascule), les territoires, les baromètres suivis et la recherche. */
 function table(metiers: unknown[], suivis: unknown[] = [], extra: TableApi = {}, layout = 'classique'): TableApi {
   return {
-    [`GET ${CHEMIN}`]: page([]),
+    'GET /api/v1/veille-web/sources': { corps: [] },
     'GET /api/v1/preferences': miseEnPage(layout),
     [`GET ${CHEMIN_TERRITOIRES}`]: { corps: TERRITOIRES },
     [`GET ${CHEMIN_BAROMETRES}`]: pageBarometres(suivis),
@@ -76,10 +76,10 @@ const zone = (nom: 'resultats' | 'suivis') => `[data-zone="${nom}"]`
 const boutonSuivi = (nom: 'resultats' | 'suivis', identifiant: string) =>
   `${zone(nom)} ${vignetteBarometre(identifiant)} button[data-action="suivi"]`
 
-/** Ouvre « Découvrir » et bascule vers « Suivre le marché ». */
+/** Ouvre « Gérer l’actualité » et bascule vers « Suivre le marché ». */
 async function ouvrirMarche(tableApi: TableApi) {
   const appels = simulerApi(tableApi)
-  const { wrapper } = await monter('/decouvrir')
+  const { wrapper } = await monter('/abonner/actualite')
   await cliquer(wrapper, 'button[data-famille="marche"]')
   return { wrapper, appels }
 }
@@ -100,10 +100,10 @@ function focaliser(wrapper: VueWrapper, selecteur: string): void {
   ;(wrapper.get(selecteur).element as HTMLElement).focus()
 }
 
-describe('DecouvrirView, famille « Suivre le marché »', () => {
+describe('GererActualiteView, famille « Suivre le marché »', () => {
   test('EMP-03 : la bascule ouvre la recherche de métiers et lit territoires et baromètres, sans recherche avant la saisie', async () => {
     const appels = simulerApi(table([DEVELOPPEUR]))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/actualite')
 
     const marche = wrapper.get('button[data-famille="marche"]')
     expect(marche.text()).toBe('Suivre le marché')
@@ -112,7 +112,7 @@ describe('DecouvrirView, famille « Suivre le marché »', () => {
     await attendre()
 
     expect(marche.attributes('aria-pressed')).toBe('true')
-    expect(wrapper.get('button[data-famille="sujets"]').attributes('aria-pressed')).toBe('false')
+    expect(wrapper.get('button[data-famille="entites"]').attributes('aria-pressed')).toBe('false')
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
     expect(wrapper.get('label[for="recherche-metiers"]').text()).toBe('Rechercher un métier')
     expect(wrapper.get('label[for="territoire-marche"]').text()).toBe('Territoire')
@@ -120,9 +120,8 @@ describe('DecouvrirView, famille « Suivre le marché »', () => {
     expect(appelsVers(appels, 'GET', CHEMIN_BAROMETRES).map((appel) => appel.chemin)).toEqual([`${CHEMIN_BAROMETRES}?page=0&size=200`])
     expect(appelsVers(appels, 'GET', CHEMIN_METIERS)).toHaveLength(0)
 
-    await wrapper.get('button[data-famille="sujets"]').trigger('click')
+    await wrapper.get('button[data-famille="entites"]').trigger('click')
     await attendre()
-    expect(wrapper.find('[role="tablist"]').exists()).toBe(true)
     expect(wrapper.find(FORMULAIRE).exists()).toBe(false)
   })
 
@@ -146,7 +145,7 @@ describe('DecouvrirView, famille « Suivre le marché »', () => {
   })
 })
 
-describe('DecouvrirView, recherche d’un métier', () => {
+describe('GererActualiteView, recherche d’un métier', () => {
   test('EMP-02 : la recherche demande le texte saisi, et chaque métier devient la vignette du baromètre de la France', async () => {
     const { wrapper, appels } = await chercherMetier(table([DEVELOPPEUR, INFIRMIER]), 'développeur')
 
@@ -229,7 +228,7 @@ describe('DecouvrirView, recherche d’un métier', () => {
   })
 })
 
-describe('DecouvrirView, suivre un baromètre', () => {
+describe('GererActualiteView, suivre un baromètre', () => {
   test('EMP-03-S1 : « Suivre » envoie métier et territoire, annonce le suivi et ajoute le baromètre à « Mes baromètres »', async () => {
     const { wrapper, appels } = await chercherMetier(
       table([DEVELOPPEUR], [], { [`POST ${CHEMIN_BAROMETRES}`]: { statut: 201, corps: DEVELOPPEUR_FRANCE } }),
@@ -310,7 +309,7 @@ describe('DecouvrirView, suivre un baromètre', () => {
   test('un second clic pendant la demande en cours est ignoré', async () => {
     const appels = simulerApi(table([DEVELOPPEUR], [], { [`POST ${CHEMIN_BAROMETRES}`]: { statut: 201, corps: DEVELOPPEUR_FRANCE } }))
     const liberer = retenirReponse(CHEMIN_BAROMETRES)
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/actualite')
     await cliquer(wrapper, 'button[data-famille="marche"]')
     await wrapper.get(CHAMP).setValue('développeur')
     await soumettre(wrapper, FORMULAIRE)
@@ -324,7 +323,7 @@ describe('DecouvrirView, suivre un baromètre', () => {
   })
 })
 
-describe('DecouvrirView, suivi suspendu (EMP-03-S6)', () => {
+describe('GererActualiteView, suivi suspendu (EMP-03-S6)', () => {
   test('EMP-03-S6 : un suivi suspendu le dit dans sa vignette, et « Reprendre le suivi » le reprend, sans retrait', async () => {
     const suspendu = { ...DEVELOPPEUR_FRANCE, etat: 'SUSPENDU' }
     const { wrapper, appels } = await ouvrirMarche(
@@ -347,7 +346,7 @@ describe('DecouvrirView, suivi suspendu (EMP-03-S6)', () => {
   })
 })
 
-describe('DecouvrirView, « Mes baromètres » et nombre de personnes', () => {
+describe('GererActualiteView, « Mes baromètres » et nombre de personnes', () => {
   test('EMP-03 : la liste reprend les baromètres suivis dans l’ordre du serveur, avec leur métier et leur territoire', async () => {
     const { wrapper } = await ouvrirMarche(table([], [DEVELOPPEUR_FRANCE, DEVELOPPEUR_RHONE]))
 
@@ -396,11 +395,11 @@ describe('DecouvrirView, « Mes baromètres » et nombre de personnes', () => {
   })
 })
 
-describe('DecouvrirView, chargement et échecs de lecture', () => {
+describe('GererActualiteView, chargement et échecs de lecture', () => {
   test('pendant la lecture des baromètres et des territoires, la page annonce le chargement', async () => {
     simulerApi(table([]))
     const liberer = retenirReponse(`${CHEMIN_BAROMETRES}?page=0&size=200`)
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/actualite')
     await wrapper.get('button[data-famille="marche"]').trigger('click')
     await attendre()
 
@@ -454,7 +453,7 @@ describe('DecouvrirView, chargement et échecs de lecture', () => {
   })
 })
 
-describe('DecouvrirView, baromètres dans les quatre mises en page', () => {
+describe('GererActualiteView, baromètres dans les quatre mises en page', () => {
   test.each(IDENTIFIANTS)('AFF-02 : la mise en page « %s » restitue les mêmes faits, recherche et liste', async (identifiant) => {
     const { wrapper } = await chercherMetier(table([DEVELOPPEUR], [{ ...DEVELOPPEUR_RHONE, comptes: 8 }], {}, identifiant))
 
@@ -466,7 +465,7 @@ describe('DecouvrirView, baromètres dans les quatre mises en page', () => {
   })
 })
 
-describe('DecouvrirView, recherche de métiers : accessibilité et messages', () => {
+describe('GererActualiteView, recherche de métiers : accessibilité et messages', () => {
   test('une saisie refusée marque le champ invalide, le relie à l’aide et à l’erreur et lui rend le focus', async () => {
     const { wrapper } = await chercherMetier(table([DEVELOPPEUR]), 'a')
 

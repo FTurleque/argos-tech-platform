@@ -7,7 +7,9 @@ import AffichageView from './views/AffichageView.vue'
 import AlertesView from './views/AlertesView.vue'
 import CompteNonCreeView from './views/CompteNonCreeView.vue'
 import ConnexionView from './views/ConnexionView.vue'
-import DecouvrirView from './views/DecouvrirView.vue'
+import GererActualiteView from './views/GererActualiteView.vue'
+import GererVeilleView from './views/GererVeilleView.vue'
+import GuideView from './views/GuideView.vue'
 import IntegriteImpactsView from './views/IntegriteImpactsView.vue'
 import InventaireView from './views/InventaireView.vue'
 import RechercheView from './views/RechercheView.vue'
@@ -28,9 +30,10 @@ declare module 'vue-router' {
 /** Une vue et ses adresses, indexées par nom de route : une vue de liste a aussi l'adresse d'un élément. */
 type VueAdressee = readonly [vue: Component, adresses: Readonly<Record<string, string>>]
 
-/** Vues accessibles sans session (ACC-07) : « À propos », connexion et refus d'un compte non créé. */
+/** Vues accessibles sans session (ACC-07) : « ARGOS en bref », guide, connexion et refus d'un compte non créé. */
 const VUES_PUBLIQUES: readonly VueAdressee[] = [
   [AProposView, { 'a-propos': '/a-propos' }],
+  [GuideView, { guide: '/a-propos/guide' }],
   [ConnexionView, { connexion: '/connexion' }],
   [CompteNonCreeView, { 'compte-non-cree': '/compte-non-cree' }],
 ]
@@ -41,7 +44,8 @@ const VUES_PROTEGEES: readonly VueAdressee[] = [
   [ActualitesView, { actualites: '/actualites' }],
   [AffichageView, { affichage: '/affichage' }],
   [AlertesView, { alertes: '/alertes', alerte: '/alertes/:id' }],
-  [DecouvrirView, { decouvrir: '/decouvrir' }],
+  [GererActualiteView, { 'gerer-actualite': '/abonner/actualite' }],
+  [GererVeilleView, { 'gerer-veille': '/abonner/veille' }],
   [IntegriteImpactsView, { 'integrite-impacts': '/exploitation/integrite' }],
   [InventaireView, { inventaire: '/inventaire', 'inventaire-projet': '/inventaire/:id' }],
   [ReglagesPosteView, { poste: '/poste' }],
@@ -59,6 +63,8 @@ const REDIRECTIONS: readonly RouteRecordRaw[] = [
   { path: '/', redirect: '/veille' },
   { path: '/veille/profils', redirect: '/profil' },
   { path: '/profils/artiste', redirect: '/profil' },
+  // `#/decouvrir` mène au catalogue des sujets, « Gérer ma veille » (AFF-10-S5).
+  { path: '/decouvrir', redirect: '/abonner/veille' },
 ]
 
 /** Une route par adresse de chaque vue ; les vues publiques portent `meta.public`. */

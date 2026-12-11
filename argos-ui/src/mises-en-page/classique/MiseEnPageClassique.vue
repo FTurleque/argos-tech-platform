@@ -6,11 +6,12 @@ import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-600.css'
 import '@fontsource/inter/latin-700.css'
 import '@fontsource/space-grotesk/latin-700.css'
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import MentionsObligatoires from '../../contenu/MentionsObligatoires.vue'
 import ASavoir from '../ASavoir.vue'
 import ResumeAbsent from '../ResumeAbsent.vue'
 import { variablesCss } from '../contraste'
+import { utiliserMaconnerie } from '../maconnerie'
 import type { ProprietesMiseEnPage } from '../modele'
 import { cleRubrique, dateLongue, niveauSuivant, nombreElements, sommaire } from '../presentation'
 import { bornerNiveauTitre } from '../selection'
@@ -19,6 +20,9 @@ import { COULEURS } from './palette'
 
 const props = defineProps<ProprietesMiseEnPage>()
 const id = useId()
+/** Liste des éléments, rangée en maçonnerie (AFF-08-S3). */
+const listeElements = ref<HTMLElement | null>(null)
+utiliserMaconnerie(listeElements)
 const jetons = variablesCss(COULEURS)
 const niveau = computed(() => bornerNiveauTitre(props.niveauTitre))
 const niveauElement = computed(() => niveauSuivant(niveau.value))
@@ -56,7 +60,7 @@ const rubriques = computed(() => sommaire(props.veille))
         </ul>
       </aside>
 
-      <ul role="list" class="fil">
+      <ul role="list" class="fil" ref="listeElements">
         <li v-for="(element, index) in veille.elements" :key="element.identifiant">
           <article class="carte" :aria-labelledby="`${id}-e${index}`" data-element>
             <p class="meta">
@@ -196,8 +200,8 @@ const rubriques = computed(() => sommaire(props.veille))
   padding: 0;
   display: grid;
   /* Sur un grand écran, les cartes se rangent côte à côte, trois par ligne au plus (AFF-08) : une colonne
-     mesure au moins le tiers de la largeur, gouttières déduites. */
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(32rem, calc((100% - 3rem) / 3))), 1fr));
+     mesure au moins le tiers de la largeur, gouttières déduites, et au moins 20rem. */
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(20rem, calc((100% - 1.5rem) / 3))), 1fr));
   align-content: start;
   gap: 0.75rem;
 }

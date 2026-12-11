@@ -1,4 +1,4 @@
-// Données et gestes partagés des tests de la page « Découvrir » : catalogue de sujets simulé, adresses des lectures et
+// Données et gestes partagés des tests de la page « Gérer ma veille » : catalogue de sujets simulé, adresses des lectures et
 // du suivi, tables d'API prêtes à l'emploi et accès aux vignettes et à leur bouton.
 import type { VueWrapper } from '@vue/test-utils'
 import { expect } from 'vitest'
@@ -101,14 +101,14 @@ function faitsDesVignettes(wrapper: VueWrapper): string[] {
   })
 }
 
-/** Monte « Découvrir » avec la mise en page choisie et renvoie les faits de ses vignettes, puis démonte la vue. */
+/** Monte « Gérer ma veille » avec la mise en page choisie et renvoie les faits de ses vignettes, puis démonte la vue. */
 export async function lireVignettesAvec(identifiant: string): Promise<string[]> {
   const table: TableApi = {
     [`GET ${CHEMIN}`]: page([PYTHON, DOCKER, KOTLIN]),
     'GET /api/v1/preferences': miseEnPage(identifiant),
   }
   simulerApi(table)
-  const { wrapper } = await monter('/decouvrir')
+  const { wrapper } = await monter('/abonner/veille')
   expect(wrapper.get('[data-liste-sujets]').attributes('data-liste-sujets')).toBe(identifiant)
   const lus = faitsDesVignettes(wrapper)
   wrapper.unmount()

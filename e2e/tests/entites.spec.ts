@@ -1,6 +1,6 @@
-// Recherche et suivi d'entités dans « Découvrir » sur la pile réelle (suivre-des-entites-cinema, tâche 5.3 ; ENT-02-S2,
-// ENT-02-S3, ENT-03-S1, ENT-03-S2, ENT-10-S2) : `hugo`, dont le profil `culture` est inactif, ouvre « Découvrir » par le
-// sous-menu « Suivre », bascule vers « Entités du cinéma et des séries » et cherche « Star Wars ». La pile de test n'a aucune
+// Recherche et suivi d'entités dans « Gérer l’actualité » sur la pile réelle (suivre-des-entites-cinema, tâche 5.3 ; ENT-02-S2,
+// ENT-02-S3, ENT-03-S1, ENT-03-S2, ENT-10-S2) : `hugo`, dont le profil `culture` est inactif, ouvre « Gérer l’actualité » par le
+// sous-menu « S’abonner », bascule vers « Entités du cinéma et des séries » et cherche « Star Wars ». La pile de test n'a aucune
 // clé TMDB : la recherche externe est indisponible, l'univers `univers:star-wars` (fiche locale de l'exploitant) est restitué
 // avec son type, son indice et la mention « Recherche externe indisponible ». Les mentions de TMDB et de JustWatch sont du
 // texte. `hugo` choisit ses options (sans les bandes-annonces, territoire Belgique) et suit l'univers (abonnement personnel
@@ -43,8 +43,8 @@ function enregistrerImages(page: Page): string[] {
 }
 
 async function chercherStarWars(page: Page): Promise<void> {
-  await ouvrirParLaNavigation(page, 'Suivre', 'Découvrir')
-  await expect(page.getByRole('heading', { name: 'Découvrir', level: 1 })).toBeVisible()
+  await ouvrirParLaNavigation(page, 'S’abonner', 'Gérer l’actualité')
+  await expect(page.getByRole('heading', { name: 'Gérer l’actualité', level: 1 })).toBeVisible()
   await page.getByRole('button', { name: 'Entités du cinéma et des séries' }).click()
   await expect(page.getByRole('button', { name: 'Entités du cinéma et des séries' })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('searchbox', { name: 'Rechercher une entité' }).fill('Star Wars')
@@ -121,8 +121,8 @@ test('ENT-12, ENT-13 : le type « Artiste » est proposé ; la pile de test n’
   page,
 }) => {
   await test.step('connexion de hugo', () => seConnecter(page))
-  await test.step('ouverture des entités de « Découvrir »', async () => {
-    await ouvrirParLaNavigation(page, 'Suivre', 'Découvrir')
+  await test.step('ouverture des entités de « Gérer l’actualité »', async () => {
+    await ouvrirParLaNavigation(page, 'S’abonner', 'Gérer l’actualité')
     await page.getByRole('button', { name: 'Entités du cinéma et des séries' }).click()
   })
   await test.step('le filtre propose « Artiste » et « Label »', async () => {

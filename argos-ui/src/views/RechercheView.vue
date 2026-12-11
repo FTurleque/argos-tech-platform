@@ -1,8 +1,10 @@
 <script setup lang="ts">
 // Recherche dans la veille de l'utilisateur et vues enregistrées (RCH-01 à RCH-04), dans le portail
-// web comme dans le client desktop. L'IHM ne fait que saisir, appeler l'API et afficher : la
-// validation, les droits et la sémantique des filtres restent dans argos-server (arc42 §5.1).
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+// web comme dans le client desktop. Un même champ cherche aussi les sujets du catalogue (RCH-08) : la section
+// « Sujets à suivre », lue en parallèle avec sa propre erreur, précède la section « Éléments de veille ». L'IHM ne fait
+// que saisir, appeler l'API et afficher : la validation, les droits et la sémantique des filtres restent dans
+// argos-server (arc42 §5.1).
+import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ApiError } from '../api/client'
 import {
@@ -35,6 +37,12 @@ import {
   type ProjetVise,
 } from '../api/recherche-criteres'
 import { nombrePages } from '../api/pagination'
+import { lireSujets, nePlusSuivreSujet, suivreSujet, type SujetVue } from '../api/sujets'
+import { TAILLE_SUJETS_RECHERCHE } from '../api/sujets-criteres'
+import BoutonSuivi from '../contenu/BoutonSuivi.vue'
+import { syntheseListe } from '../contenu/synthese-liste'
+import { CATEGORIE_PAR_DEFAUT, messageEchecSuivi, vignetteSujet } from '../contenu/sujets'
+import type { VignetteSujet } from '../mises-en-page/modele'
 import PaginationListe from '../contenu/PaginationListe.vue'
 import { urlSure } from '../contenu/liens'
 import { suivreDemontage } from '../contenu/suivi-demontage'
@@ -68,6 +76,15 @@ const erreurEnregistrement = ref('')
 const annonceVues = ref('')
 /** Vue dont la suppression attend une confirmation dans la page. */
 const vueASupprimer = ref<VueEnregistree | null>(null)
+
+/** Sujets trouvés par les mots de la dernière recherche (RCH-08) ; `null` tant qu'aucune recherche n'a porté de mots. */
+const sujetsTrouves = ref<{ sujets: SujetVue[]; total: number } | null>(null)
+const chargementSujets = ref(false)
+const erreurSujets = ref('')
+const annonceSujets = ref('')
+const sujetsOccupes = reactive(new Set<string>())
+let lectureSujets: AbortController | null = null
+const vignettesSujets = computed(() => (sujetsTrouves.value?.sujets ?? []).map(vignetteSujet))
 
 /**
  * Chargement en cours : un nouveau chargement (recherche, page, vue rappelée) annule le précédent,
@@ -137,8 +154,65 @@ async function afficher(
   }
 }
 
+/** Cherche les sujets du catalogue dont le libellé, la description ou les mots-clés contiennent `texte`. */
+async function chercherSujets(texte: string): Promise<void> {
+  lectureSujets?.abort()
+  erreurSujets.value = ''
+  annonceSujets.value = ''
+  if (texte.trim() === '') {
+    lectureSujets = null
+    sujetsTrouves.value = null
+    chargementSujets.value = false
+    return
+  }
+  const controleur = new AbortController()
+  lectureSujets = controleur
+  chargementSujets.value = true
+  try {
+    const criteres = { categorie: CATEGORIE_PAR_DEFAUT, texte, suivis: false, page: 0, taille: TAILLE_SUJETS_RECHERCHE }
+    const page = await lireSujets(criteres, controleur.signal)
+    if (controleur.signal.aborted) return
+    sujetsTrouves.value = { sujets: page.items, total: page.total }
+  } catch (echec) {
+    if (controleur.signal.aborted || estAnnule(echec)) return
+    sujetsTrouves.value = null
+    erreurSujets.value = echec instanceof ApiError ? echec.message : 'Erreur inattendue.'
+  }
+  chargementSujets.value = false
+}
+
+/** Remplace un sujet trouvé par son état après un suivi, sans relancer la recherche (RCH-08-S2). */
+function remplacerSujet(identifiant: string, remplacer: (sujet: SujetVue) => SujetVue): void {
+  if (sujetsTrouves.value === null) return
+  const sujets = sujetsTrouves.value.sujets.map((sujet) => (sujet.id === identifiant ? remplacer(sujet) : sujet))
+  sujetsTrouves.value = { ...sujetsTrouves.value, sujets }
+}
+
+/** Suit ou ne suit plus un sujet trouvé (SUJ-03, SUJ-04), puis annonce le résultat. */
+async function changerSuiviSujet(sujet: VignetteSujet, suivre: boolean): Promise<void> {
+  if (sujetsOccupes.has(sujet.identifiant)) return
+  sujetsOccupes.add(sujet.identifiant)
+  erreurSujets.value = ''
+  annonceSujets.value = ''
+  try {
+    if (suivre) {
+      const recu = await suivreSujet(sujet.identifiant)
+      remplacerSujet(sujet.identifiant, () => ({ ...recu, etatSuivi: 'SUIVI' }))
+    } else {
+      await nePlusSuivreSujet(sujet.identifiant)
+      remplacerSujet(sujet.identifiant, (precedent) => ({ ...precedent, etatSuivi: 'NON_SUIVI', comptes: undefined }))
+    }
+    annonceSujets.value = suivre ? `Vous suivez « ${sujet.libelle} ».` : `Vous ne suivez plus « ${sujet.libelle} ».`
+  } catch (echec) {
+    erreurSujets.value = messageEchecSuivi(echec, sujet.libelle)
+  } finally {
+    sujetsOccupes.delete(sujet.identifiant)
+  }
+}
+
 async function soumettre(): Promise<void> {
   const criteres = criteresDuFormulaire(formulaire.value)
+  void chercherSujets(formulaire.value.texte)
   if (idVue.value) {
     // Une recherche modifiée n'est plus la vue rappelée.
     await router.push('/recherche')
@@ -249,6 +323,7 @@ async function rappeler(id: string): Promise<void> {
     if (signal.aborted) return
     vueCourante.value = vue
     formulaire.value = formulaireDesCriteres(vue.criteres)
+    void chercherSujets(formulaire.value.texte)
   } catch (echec) {
     if (signal.aborted || estAnnule(echec)) return
     resultats.value = null
@@ -269,7 +344,10 @@ watch(
 
 onMounted(chargerVues)
 // La vue quittée n'affiche plus rien : le chargement en cours est abandonné, et les résultats ne sont pas demandés.
-onBeforeUnmount(() => chargementCourant?.abort())
+onBeforeUnmount(() => {
+  chargementCourant?.abort()
+  lectureSujets?.abort()
+})
 </script>
 
 <template>
@@ -382,8 +460,38 @@ onBeforeUnmount(() => chargementCourant?.abort())
     <p class="sr-only" role="status" aria-live="polite">{{ annonce }}</p>
   </section>
 
-  <section class="card" aria-labelledby="titre-resultats">
-    <h2 id="titre-resultats" ref="titreResultats" tabindex="-1">Résultats</h2>
+  <section class="card" aria-labelledby="titre-sujets-trouves" data-section="sujets">
+    <h2 id="titre-sujets-trouves">Sujets à suivre</h2>
+    <p v-if="erreurSujets" class="status status-down" role="alert">{{ erreurSujets }}</p>
+    <p v-if="chargementSujets" class="muted">Recherche des sujets…</p>
+    <p v-else-if="!sujetsTrouves" class="muted">Saisissez des mots pour trouver des sujets à suivre.</p>
+    <p v-else-if="sujetsTrouves.total === 0" class="muted" data-champ="aucun-sujet">Aucun sujet ne correspond à votre recherche.</p>
+    <template v-else>
+      <p class="muted" data-champ="nombre-sujets">{{ syntheseListe(sujetsTrouves.total, 'sujet trouvé', 'sujets trouvés') }}</p>
+      <ul class="sujets-trouves">
+        <li v-for="sujet in vignettesSujets" :key="sujet.identifiant" :data-sujet="sujet.identifiant">
+          <span class="sujet-texte">
+            <strong>{{ sujet.libelle }}</strong>
+            <span class="muted">{{ sujet.description }}</span>
+            <span v-if="sujet.etat.code === 'INCLUS'" class="muted">{{ sujet.precision }}</span>
+          </span>
+          <BoutonSuivi
+            :sujet="sujet"
+            :occupe="sujetsOccupes.has(sujet.identifiant)"
+            @suivre="changerSuiviSujet(sujet, true)"
+            @ne-plus-suivre="changerSuiviSujet(sujet, false)"
+          />
+        </li>
+      </ul>
+      <p v-if="sujetsTrouves.total > sujetsTrouves.sujets.length">
+        <RouterLink to="/abonner/veille">Tous les sujets dans « Gérer ma veille »</RouterLink>
+      </p>
+    </template>
+    <output class="sr-only" aria-live="polite" data-annonce-sujets>{{ annonceSujets }}</output>
+  </section>
+
+  <section class="card" aria-labelledby="titre-resultats" data-section="elements">
+    <h2 id="titre-resultats" ref="titreResultats" tabindex="-1">Éléments de veille</h2>
     <p v-if="erreur" class="status status-down" role="alert">{{ erreur }}</p>
     <p v-else-if="chargement" class="muted">Recherche en cours…</p>
     <p v-else-if="!resultats" class="muted">Lancez une recherche ou rappelez une vue enregistrée.</p>
@@ -482,6 +590,9 @@ input[type='search'], input[type='text'], select {
   font: inherit; padding: 0.35rem 0.5rem; border: 1px solid var(--border); border-radius: 6px;
 }
 input:focus-visible, select:focus-visible, a:focus-visible, h2:focus-visible { outline: 2px solid var(--navy); outline-offset: 2px; }
+.sujets-trouves { list-style: none; padding: 0; margin: 0; display: grid; gap: 0.5rem; }
+.sujets-trouves li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; }
+.sujet-texte { display: grid; gap: 0.15rem; min-width: 0; flex: 1 1 16rem; }
 .resultats { padding-left: 1.25rem; display: grid; gap: 0.75rem; }
 .resultat h3 { margin: 0; font-size: 1rem; }
 .resultat p { margin: 0.2rem 0; }

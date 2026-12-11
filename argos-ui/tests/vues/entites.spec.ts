@@ -1,9 +1,9 @@
-// Recherche d'entités dans « Découvrir » (ENT-02, ENT-03, ENT-10, ENT-11) : bascule vers la famille des entités, recherche
+// Recherche d'entités dans « Gérer l’actualité » (ENT-02, ENT-03, ENT-10, ENT-11) : bascule vers la famille des entités, recherche
 // avec type et indice de désambiguïsation, mention de recherche externe indisponible, suivi par un clic, panneau d'options
 // (types, territoire, fonctions), échecs, focus, mentions de TMDB et de JustWatch avec le logo de TMDB, quatre mises en page.
 import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
-import { CHEMIN, miseEnPage, page } from './catalogue-factice'
+import { miseEnPage } from './catalogue-factice'
 import {
   appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, soumettre, texte, textes, verifierLogoTmdb, type TableApi,
 } from './support'
@@ -55,7 +55,7 @@ function cheminDetail(id: string): string {
 /** Table d'API : le catalogue des sujets (lu avant la bascule), les entités et leurs détails. */
 function table(items: unknown[], extra: TableApi = {}, layout = 'classique'): TableApi {
   return {
-    [`GET ${CHEMIN}`]: page([]),
+    'GET /api/v1/veille-web/sources': { corps: [] },
     'GET /api/v1/preferences': miseEnPage(layout),
     [`GET ${CHEMIN_ENTITES}`]: pageEntites(items),
     ...extra,
@@ -66,10 +66,10 @@ const vignetteEntite = (id: string) => `[data-entite="${id}"]`
 const boutonSuiviEntite = (id: string) => `${vignetteEntite(id)} button[data-action="suivi"]`
 const boutonOptions = (id: string) => `${vignetteEntite(id)} button[data-action-options]`
 
-/** Ouvre « Découvrir », bascule vers les entités et lance une recherche. */
+/** Ouvre « Gérer l’actualité », bascule vers les entités et lance une recherche. */
 async function chercherEntites(tableApi: TableApi, recherche = 'alien') {
   const appels = simulerApi(tableApi)
-  const { wrapper } = await monter('/decouvrir')
+  const { wrapper } = await monter('/abonner/actualite')
   await cliquer(wrapper, 'button[data-famille="entites"]')
   await wrapper.get(CHAMP).setValue(recherche)
   await soumettre(wrapper, FORMULAIRE)
@@ -80,28 +80,27 @@ function titres(wrapper: VueWrapper): string[] {
   return textes(wrapper, '[data-entite] h2')
 }
 
-describe('DecouvrirView, famille des entités', () => {
-  test('ENT-02 : la bascule garde les sujets par défaut et ouvre la recherche d’entités, sans appel avant la recherche', async () => {
+describe('GererActualiteView, famille des entités', () => {
+  test('SUJ-13-S2, ENT-02 : « Gérer l’actualité » ouvre la recherche d’entités par défaut, sans appel avant la recherche', async () => {
     const appels = simulerApi(table([SIGOURNEY]))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/actualite')
 
-    const sujets = wrapper.get('button[data-famille="sujets"]')
     const entites = wrapper.get('button[data-famille="entites"]')
-    expect(sujets.attributes('aria-pressed')).toBe('true')
-    expect(entites.attributes('aria-pressed')).toBe('false')
-    expect(wrapper.find('[role="tablist"]').exists()).toBe(true)
-
-    await entites.trigger('click')
-    await attendre()
+    const marche = wrapper.get('button[data-famille="marche"]')
     expect(entites.attributes('aria-pressed')).toBe('true')
+    expect(marche.attributes('aria-pressed')).toBe('false')
+    // Le catalogue des sujets est dans « Gérer ma veille », pas ici.
     expect(wrapper.find('[role="tablist"]').exists()).toBe(false)
+    expect(wrapper.find('button[data-famille="sujets"]').exists()).toBe(false)
     expect(wrapper.get(`label[for="recherche-entites"]`).text()).toBe('Rechercher une entité')
     expect(appelsVers(appels, 'GET', CHEMIN_ENTITES)).toHaveLength(0)
 
-    await sujets.trigger('click')
+    await marche.trigger('click')
     await attendre()
-    expect(wrapper.find('[role="tablist"]').exists()).toBe(true)
     expect(wrapper.find(FORMULAIRE).exists()).toBe(false)
+    await entites.trigger('click')
+    await attendre()
+    expect(wrapper.find(FORMULAIRE).exists()).toBe(true)
   })
 
   test('ENT-02-S1, S3 : la recherche demande le texte, et chaque résultat porte son type et son indice', async () => {
@@ -158,7 +157,7 @@ describe('DecouvrirView, famille des entités', () => {
   })
 })
 
-describe('DecouvrirView, suivre une entité', () => {
+describe('GererActualiteView, suivre une entité', () => {
   test('ENT-03-S1 : « Suivre » d’un clic envoie une demande sans option, que le serveur complète par défaut', async () => {
     const { wrapper, appels } = await chercherEntites(
       table([ALIEN], { [`POST ${cheminSuiviEntite('tmdb-film:348')}`]: { statut: 201, ...detail({ ...ALIEN, etatSuivi: 'SUIVI' }) } }),
@@ -213,7 +212,7 @@ describe('DecouvrirView, suivre une entité', () => {
   })
 })
 
-describe('DecouvrirView, panneau d’options', () => {
+describe('GererActualiteView, panneau d’options', () => {
   test('ENT-03-S4 : le panneau propose tous les types cochés et le territoire par défaut, sans fonction pour une œuvre', async () => {
     const { wrapper, appels } = await chercherEntites(table([ALIEN], { [`GET ${cheminDetail('tmdb-film:348')}`]: detail(ALIEN) }))
     await cliquer(wrapper, boutonOptions('tmdb-film:348'))
@@ -313,7 +312,7 @@ const OPTIONS_ARTISTE = {
 const tableArtiste = (extra: TableApi = {}) =>
   table([NIRVANA], { [`GET ${cheminDetail(IDENTIFIANT_ARTISTE)}`]: detail(NIRVANA, { options: OPTIONS_ARTISTE }), ...extra })
 
-describe('DecouvrirView, vignette et panneau d’un artiste (ENT-14, ENT-15)', () => {
+describe('GererActualiteView, vignette et panneau d’un artiste (ENT-14, ENT-15)', () => {
   test('ENT-14 : la vignette d’un artiste porte son type et l’icône musicale', async () => {
     const { wrapper } = await chercherEntites(tableArtiste(), 'nirvana')
 
@@ -338,7 +337,7 @@ describe('DecouvrirView, vignette et panneau d’un artiste (ENT-14, ENT-15)', (
   })
 })
 
-describe('DecouvrirView, suivi d’un artiste avec formats (ENT-14, ENT-12)', () => {
+describe('GererActualiteView, suivi d’un artiste avec formats (ENT-14, ENT-12)', () => {
   test('ENT-14 : suivre avec des formats cochés envoie les formats, dans l’ordre proposé', async () => {
     const { wrapper, appels } = await chercherEntites(
       tableArtiste({
@@ -384,7 +383,7 @@ describe('DecouvrirView, suivi d’un artiste avec formats (ENT-14, ENT-12)', ()
   })
 })
 
-describe('DecouvrirView, remplacement des options d’un suivi', () => {
+describe('GererActualiteView, remplacement des options d’un suivi', () => {
   test('ENT-03 : si le nouveau suivi est refusé après la fin de l’ancien, l’ancien est rétabli et le refus affiché', async () => {
     const suivie = { ...ALIEN, etatSuivi: 'SUIVI' }
     const choisies = { evenements: ['SORTIES'], territoire: 'BE' }
@@ -492,7 +491,7 @@ describe('DecouvrirView, remplacement des options d’un suivi', () => {
   })
 })
 
-describe('DecouvrirView, mentions de source, images et mises en page des entités', () => {
+describe('GererActualiteView, mentions de source, images et mises en page des entités', () => {
   test('ENT-10 : la mention de TMDB et de JustWatch est du texte dans la famille des entités', async () => {
     const { wrapper } = await chercherEntites(table([ALIEN]))
 

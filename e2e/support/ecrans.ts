@@ -53,12 +53,13 @@ export async function capture(page: Page, nom: string): Promise<void> {
 }
 
 /**
- * Ouvre une page par la navigation principale (AFF-10) : une entrée de premier niveau se clique directement
- * (`sousMenu` nul) ; une entrée d'un sous-menu (« Suivre », « Actualités », « Paramètres ») s'atteint par son bouton.
- * Le sous-menu se referme au choix de l'entrée.
+ * Ouvre une page par la barre (AFF-10) : une entrée de premier niveau se clique directement (`sousMenu` nul) ; une
+ * entrée d'un sous-menu (« S’abonner », « À propos ») s'atteint par son bouton, et celle de l'icône « Paramètres »,
+ * à droite de la barre, par la navigation « Paramètres ». Le sous-menu se referme au choix de l'entrée.
  */
 export async function ouvrirParLaNavigation(page: Page | Locator, sousMenu: string | null, entree: string): Promise<void> {
-  const navigation = page.getByRole('navigation', { name: 'Navigation principale' })
+  const nomNavigation = sousMenu === 'Paramètres' ? 'Paramètres' : 'Navigation principale'
+  const navigation = page.getByRole('navigation', { name: nomNavigation })
   if (sousMenu !== null) await navigation.getByRole('button', { name: sousMenu }).click()
   await navigation.getByRole('link', { name: entree, exact: true }).click()
 }

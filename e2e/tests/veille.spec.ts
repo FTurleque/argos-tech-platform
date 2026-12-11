@@ -172,7 +172,9 @@ test('2.4 (AFF-02-S1, AFF-02-S2) : la même veille réelle dans les quatre mises
     expect(await titres(page), id).toEqual(reponse.items.map((element) => element.titre))
     parMiseEnPage[id] = await faits(page)
     // AFF-10 : la navigation est la même dans les quatre mises en page, sur le portail web d'un compte sans rôle d'exploitation.
-    expect(await entreesDeNavigation(page), id).toEqual(['Ma veille', 'Actualités', 'Suivre', 'Inventaire', 'Paramètres'])
+    expect(await entreesDeNavigation(page), id).toEqual(['Ma veille', 'Actualités', 'S’abonner', 'Inventaire', 'À propos'])
+    // AFF-10-S6 : l'icône de paramétrage, à droite de la barre, est la même dans chaque mise en page.
+    await expect(page.getByRole('navigation', { name: 'Paramètres' }).getByRole('button', { name: 'Paramètres' }), id).toBeVisible()
     // AFF-01 : la veille réelle n'est jamais annoncée comme un exemple.
     await expect(miseEnPage(page).locator('[data-exemple]')).toHaveCount(0)
     // ADR-0023 : la fiche au résumé produit par l'IA porte la mention dans chaque mise en page.
