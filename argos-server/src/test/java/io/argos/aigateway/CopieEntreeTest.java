@@ -41,6 +41,25 @@ class CopieEntreeTest {
                 List.of("Keycloak 4.0.0 vulnerable to authorization bypass via incorrect URI comparison")));
     }
 
+    /** Une quasi-copie d'une source courte, au plus deux courts groupes de mots retirés, est une copie. */
+    @Test
+    void iag08S1QuasiCopieDUneSourceCourteEstUneCopie() {
+        String source = "Le gouvernement annonce un plan de 5 milliards d'euros pour la rénovation des bâtiments publics"
+                + " d'ici 2030.";
+        assertTrue(CopieEntree.reprend("Le gouvernement annonce un plan de 5 milliards pour la rénovation des bâtiments"
+                + " publics.", List.of(source)));
+        assertFalse(CopieEntree.reprend("Le gouvernement prévoit 5 milliards d'euros pour rénover les bâtiments publics.",
+                List.of(source)));
+    }
+
+    /** Les accents décomposés (NFD) et composés (NFC) d'un même texte se comparent comme identiques. */
+    @Test
+    void iag08S1AccentsDecomposesComparesAuxAccentsComposes() {
+        String compose = "Élévation de privilèges générée à travers l'élément référencé";
+        String decompose = java.text.Normalizer.normalize(compose, java.text.Normalizer.Form.NFD);
+        assertTrue(CopieEntree.reprend(compose, List.of(decompose)));
+    }
+
     /** Un texte trop court pour être jugé, ou sans entrée à comparer, n'est jamais une copie. */
     @Test
     void iag08S1TexteTropCourtOuSansEntreeNEstPasUneCopie() {

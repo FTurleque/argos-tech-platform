@@ -340,6 +340,19 @@ class PasserelleIaUnitaireTest {
                 + " comparison")).produit());
     }
 
+    /** IAG-08-S1 : une justification nominale qui reprend un libellé de la liste d'entrée n'est ni copie ni anglais. */
+    @Test
+    void iag08S1JustificationNominaleReprenantUnLibelleAdmise() {
+        fournisseur.sortie = "{\"domaine\": [1], \"confiance\": [1], \"justification\": \"Protection des données"
+                + " personnelles\"}";
+        DemandeIa demande = new DemandeIa(RegistrePrompts.DOMAINE_REGLEMENTAIRE, null, List.of(
+                EntreeIa.publique("titre", "Arrêté relatif à la protection des données personnelles"),
+                EntreeIa.publique("domaines", "1. Fiscalité\n2. Protection des données personnelles")),
+                List.of("https://exemple.test/a"));
+
+        assertTrue(passerelle.demander(demande).produit());
+    }
+
     /** IAG-08-S1 : la justification d'une suggestion de projets, qui cite les noms de ses entrées, reste admise. */
     @Test
     void iag08S1JustificationCitantSesEntreesAdmise() {

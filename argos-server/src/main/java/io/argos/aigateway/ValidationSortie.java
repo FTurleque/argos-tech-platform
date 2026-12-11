@@ -22,14 +22,16 @@ import io.argos.aigateway.PromptIa.ChampSortie;
  * Validation d'une sortie de modèle contre le schéma de sa tâche (IAG-04, QS-15). La sortie doit être
  * un objet JSON ; chaque champ obligatoire est présent, du bon type et dans ses bornes. Les champs non
  * déclarés sont ignorés et les caractères de contrôle retirés : seule une sortie conforme, réduite aux
- * champs du schéma, est rendue au module appelant. Un texte qui n'est pas du français en alphabet latin
- * ({@link LangueSortie}, IAG-08), ou qui recopie une entrée ({@link CopieEntree}), n'est pas conforme : toutes les
- * consignes exigent le français.
+ * champs du schéma, est rendue au module appelant. Un champ texte en écriture étrangère ou en anglais n'est pas conforme
+ * ({@link LangueSortie}, IAG-08), un résumé sans marque de français ou qui recopie une entrée ({@link CopieEntree}) non
+ * plus : toutes les consignes exigent le français.
  */
 final class ValidationSortie {
 
     private static final Logger LOG = Logger.getLogger(ValidationSortie.class);
     private static final int ENTIER_MAX = 1000;
+    /** Nom du champ texte d'un résumé : seul soumis à l'exigence de français et au refus de la copie de l'entrée. */
+    private static final String CHAMP_RESUME = "resume";
 
     private ValidationSortie() {
     }
@@ -86,25 +88,26 @@ final class ValidationSortie {
     /** Valeur du champ validée selon son type ; vide si elle n'est pas conforme. */
     private static Optional<String> valeurDuChamp(ChampSortie champ, JsonNode noeud, Collection<String> entrees) {
         return switch (champ.type()) {
-            case TEXTE -> texte(noeud, champ.longueurMax(), entrees);
+            case TEXTE -> texte(noeud, champ, entrees);
             case DATE -> date(noeud);
             case ENTIERS -> entiers(noeud, champ.longueurMax());
         };
     }
 
-    private static Optional<String> texte(JsonNode noeud, int longueurMax, Collection<String> entrees) {
+    private static Optional<String> texte(JsonNode noeud, ChampSortie champ, Collection<String> entrees) {
         if (!noeud.isTextual()) {
             return Optional.empty();
         }
         String nettoye = noeud.asText().replaceAll("[\\p{Cntrl}&&[^\\n]]", " ").strip();
-        if (nettoye.isEmpty() || nettoye.length() > longueurMax) {
+        if (nettoye.isEmpty() || nettoye.length() > champ.longueurMax()) {
             return Optional.empty();
         }
-        if (!LangueSortie.francais(nettoye)) {
+        boolean resume = CHAMP_RESUME.equals(champ.nom());
+        if (!(resume ? LangueSortie.francais(nettoye) : LangueSortie.nonAnglais(nettoye))) {
             LOG.debug("sortie de modèle qui n'est pas du français en alphabet latin : rejetée");
             return Optional.empty();
         }
-        if (CopieEntree.reprend(nettoye, entrees)) {
+        if (resume && CopieEntree.reprend(nettoye, entrees)) {
             LOG.debug("sortie de modèle qui recopie une entrée : rejetée");
             return Optional.empty();
         }

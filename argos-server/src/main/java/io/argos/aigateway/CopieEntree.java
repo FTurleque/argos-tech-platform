@@ -1,5 +1,6 @@
 package io.argos.aigateway;
 
+import java.text.Normalizer;
 import java.util.Collection;
 import java.util.HashSet;
 import java.util.List;
@@ -11,7 +12,7 @@ import java.util.regex.Pattern;
  * Détection d'une sortie de modèle qui recopie son entrée (IAG-08) : un résumé qui reprend le titre de l'élément, ou
  * l'essentiel de son texte, n'apporte rien de plus que la source et est refusé.
  *
- * <p>Les textes se comparent à la casse et à la ponctuation près, par suites de {@value #TAILLE_SUITE} mots
+ * <p>Les textes se comparent à la casse, aux accents composés ou décomposés et à la ponctuation près, par suites de {@value #TAILLE_SUITE} mots
  * consécutifs : la sortie est une copie quand au moins {@code PART_REPRISE_MIN} de ses suites figurent dans une même
  * entrée. Une sortie de moins de {@value #MOTS_MIN} mots n'est jamais jugée copie, et une reformulation, dont les suites
  * diffèrent de celles de la source, n'en est pas une.
@@ -48,7 +49,8 @@ final class CopieEntree {
     }
 
     private static List<String> mots(String texte) {
-        return List.of(SEPARATEURS.split(texte.toLowerCase(Locale.ROOT))).stream().filter(mot -> !mot.isEmpty()).toList();
+        String compose = Normalizer.normalize(texte, Normalizer.Form.NFC).toLowerCase(Locale.ROOT);
+        return SEPARATEURS.splitAsStream(compose).filter(mot -> !mot.isEmpty()).toList();
     }
 
     private static Set<String> suites(List<String> mots) {

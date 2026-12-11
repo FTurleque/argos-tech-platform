@@ -8,9 +8,10 @@ import java.util.List;
 import org.junit.jupiter.api.Test;
 
 /**
- * Contrôle de langue des sorties de modèle (IAG-08-S1) : un texte rédigé pour l'essentiel en anglais est refusé, un texte
- * français, même chargé de termes techniques ou d'un titre anglais cité, est admis. Les limites connues de l'heuristique
- * (phrase anglaise trop courte, citation entière) sont fixées ici pour qu'aucun changement ne les déplace sans le dire.
+ * Contrôle de langue des sorties de modèle (IAG-08-S1) : un texte qui contient une lettre hors alphabet latin, rédigé
+ * pour l'essentiel en anglais ou assez long sans marque de français est refusé ; un texte français, même chargé de termes
+ * techniques ou d'un titre anglais cité, est admis. Les limites connues de l'heuristique (texte trop court pour être jugé)
+ * sont fixées ici pour qu'aucun changement ne les déplace sans le dire.
  */
 class LangueSortieTest {
 
@@ -78,6 +79,35 @@ class LangueSortieTest {
         assertFalse(LangueSortie.francais("ثغرة dans la bibliothèque permet de lire des fichiers du serveur."));
     }
 
+    /** Un résumé nominal, télégraphique, reste admis dès qu'il compte un marqueur français. */
+    @Test
+    void resumeTelegraphiqueAdmis() {
+        for (String telegraphique : List.of(
+                "Vulnérabilité critique corrigée dans glob 10.4.5, versions antérieures concernées.",
+                "Fin de support publiée, version recommandée désormais obsolète.",
+                "Failles corrigées avant la version 10.4.5, contournement possible sous Windows.")) {
+            assertTrue(LangueSortie.francais(telegraphique), telegraphique);
+        }
+    }
+
+    /** Les symboles grecs (µ, μ, Ω) d'un texte français ne sont pas une écriture étrangère. */
+    @Test
+    void symbolesGrecsAdmis() {
+        assertTrue(LangueSortie.francais("Latence de 12 \u03bcs et résistance de 5 \u03a9 mesurées sur le serveur de test."));
+    }
+
+    /**
+     * Justification et autres champs qui ne sont pas des résumés : alphabet latin et pas d'anglais, sans minimum de
+     * marqueurs français ; un libellé nominal est admis.
+     */
+    @Test
+    void iag08S1ChampHorsResumeSansMinimumDeMarquesFrancaises() {
+        assertTrue(LangueSortie.nonAnglais("Domaine correspondant: fiscalité locale, taxes foncières, collectivités territoriales."));
+        assertTrue(LangueSortie.nonAnglais("Projet Alpha dépend directement du paquet glob."));
+        assertFalse(LangueSortie.nonAnglais("The project depends on the glob package that is affected by the issue."));
+        assertFalse(LangueSortie.nonAnglais("项目依赖受影响的软件包。"));
+    }
+
     /** Les lettres latines accentuées, la ponctuation et le signe micro ne sont pas des écritures étrangères. */
     @Test
     void lettresLatinesAccentueesEtSigneMicroAdmis() {
@@ -88,7 +118,7 @@ class LangueSortieTest {
     @Test
     void iag08S1TexteLongSansMarqueFrancaisRefuse() {
         assertFalse(LangueSortie.francais("Vite bypassed sensitive files accessible queries server exposed network"));
-        assertFalse(LangueSortie.francais("Keycloak Vulnerabilite autorisation contournement comparaison incorrecte adresses"));
+        assertFalse(LangueSortie.francais("Keycloak Vulnerabilite autorisation contournement comparaison incorrecte adresses mal"));
     }
 
     /** Limites assumées : un texte trop court pour être jugé passe ; un texte entièrement cité n'est plus admis. */
