@@ -1,8 +1,8 @@
 'use strict';
 // Pont minimal entre l'IHM et le processus principal (ADR-0022, changement notifier-sur-le-poste).
 // L'IHM n'a pas accès à Node.js : elle ne voit que window.argosDesktop, limité aux notifications,
-// au compteur de la zone de notification, aux réglages du poste et à l'ouverture de la connexion
-// OIDC dans le navigateur du système (connecter-ihm-oidc). Seules des valeurs simples
+// au compteur de la zone de notification, aux réglages du poste, à l'ouverture de la connexion
+// OIDC dans le navigateur du système (connecter-ihm-oidc) et au thème du compte (AFF-12). Seules des valeurs simples
 // traversent le pont ; aucun objet de l'IHM n'est transmis tel quel.
 // Preload sandboxé : seul le module electron peut être chargé ; les noms de canaux et les préfixes
 // des arguments d'adresse sont donc écrits ici et doivent rester ceux de canaux.js et de fenetre.js
@@ -86,4 +86,9 @@ contextBridge.exposeInMainWorld('argosDesktop', {
    */
   preparerConnexion: () => ipcRenderer.invoke('argos:login-prepare'),
   autoriserConnexion: (/** @type {string | null | undefined} */ url) => ipcRenderer.invoke('argos:login-authorize', String(url ?? '')),
+  /**
+   * Thème du compte (AFF-12) : `SYSTEME`, `CLAIR` ou `SOMBRE`, gardé par le poste pour ouvrir sa prochaine fenêtre dans
+   * ce thème. Renvoie true s'il est admis.
+   */
+  setTheme: (/** @type {unknown} */ theme) => ipcRenderer.invoke('argos:theme', String(theme ?? '')),
 });

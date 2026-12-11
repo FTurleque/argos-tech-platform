@@ -77,13 +77,14 @@ class PreferencesServiceTest {
     @Test
     void miseEnPageEtProfilsEnregistresIndependamment() {
         preferences.choisirMiseEnPage(compte, "compacte");
-        assertEquals(new PreferencesUtilisateur(compte, Optional.of("compacte"), List.of(), Optional.empty(), Optional.empty()),
+        assertEquals(new PreferencesUtilisateur(compte, Optional.of("compacte"), List.of(), Optional.empty(), Optional.empty(),
+                Optional.empty()),
                 preferences.lire(compte));
 
         preferences.activerSiAucun(compte, Set.of("developpeur"));
         PreferencesUtilisateur apres = preferences.choisirMiseEnPage(compte, "detaillee");
         assertEquals(new PreferencesUtilisateur(compte, Optional.of("detaillee"), List.of("developpeur"), Optional.empty(),
-                Optional.empty()),
+                Optional.empty(), Optional.empty()),
                 apres);
     }
 

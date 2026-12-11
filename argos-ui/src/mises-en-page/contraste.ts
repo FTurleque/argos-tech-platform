@@ -90,6 +90,41 @@ export function controlerPalette(
   })
 }
 
+/** Variantes d'une palette, une par thème d'affichage (AFF-12) : mêmes jetons, mêmes couples contrôlés. */
+export interface VariantesPalette<Jeton extends string = string> {
+  readonly claire: Readonly<Record<Jeton, string>>
+  readonly sombre: Readonly<Record<Jeton, string>>
+}
+
+export type NomVariante = keyof VariantesPalette
+
+export const NOMS_VARIANTES: readonly NomVariante[] = ['claire', 'sombre']
+
+/**
+ * Jetons d'une palette qui suivent le thème appliqué : chaque valeur vaut `light-dark(claire, sombre)`, que le navigateur
+ * résout d'après la propriété `color-scheme` de la racine, posée par l'attribut `data-theme` (AFF-12).
+ *
+ * @throws si les deux variantes n'ont pas exactement les mêmes jetons
+ */
+export function couleursSelonTheme<Jeton extends string>(variantes: VariantesPalette<Jeton>): Record<Jeton, string> {
+  const jetonsClairs = Object.keys(variantes.claire).sort()
+  const jetonsSombres = Object.keys(variantes.sombre).sort()
+  if (jetonsClairs.join() !== jetonsSombres.join()) {
+    throw new Error(`Variantes aux jetons différents : ${jetonsClairs.join(', ')} / ${jetonsSombres.join(', ')}`)
+  }
+  return Object.fromEntries(
+    Object.entries<string>(variantes.claire).map(([nom, claire]) => [nom, `light-dark(${claire}, ${variantes.sombre[nom as Jeton]})`]),
+  ) as Record<Jeton, string>
+}
+
+/** Contrôle des couples déclarés sur chacune des deux variantes d'une palette (AFF-05, AFF-12-S3). */
+export function controlerVariantes(
+  variantes: VariantesPalette,
+  paires: readonly PaireCouleurs[],
+): { readonly variante: NomVariante; readonly resultats: ResultatContraste[] }[] {
+  return NOMS_VARIANTES.map((variante) => ({ variante, resultats: controlerPalette(variantes[variante], paires) }))
+}
+
 /** Variables CSS (`--nom`) d'une palette, à poser en style sur la racine d'une mise en page. */
 export function variablesCss(couleurs: Readonly<Record<string, string>>): Record<string, string> {
   return Object.fromEntries(Object.entries(couleurs).map(([nom, valeur]) => [`--${nom}`, valeur]))

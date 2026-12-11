@@ -2,7 +2,8 @@
 // WCAG 1.4.3, 1.4.11, 2.3.3). Logique pure (src/mises-en-page/contraste.ts) et lecture des sources.
 //
 // Chaque couleur d'une mise en page est un jeton de sa palette (palette.ts) ; chaque couple texte/fond
-// employé y est déclaré et doit atteindre 4,5:1 (texte) ou 3:1 (grand texte, composant, focus).
+// employé y est déclaré et doit atteindre 4,5:1 (texte) ou 3:1 (grand texte, composant, focus), dans la variante
+// claire comme dans la variante sombre de la palette (AFF-12-S3).
 // Le contraste réellement rendu est en plus mesuré dans un navigateur par e2e/accessibilite/.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
@@ -12,8 +13,11 @@ import { fileURLToPath } from 'node:url'
 import {
   SEUILS,
   arrondiInferieur,
+  NOMS_VARIANTES,
   composantes,
   controlerPalette,
+  controlerVariantes,
+  couleursSelonTheme,
   luminance,
   rapportContraste,
   variablesCss,
@@ -62,13 +66,35 @@ test('AFF-05-S1 : un couple sous le seuil est signalé, un jeton inconnu est ref
   assert.deepEqual(variablesCss({ encre: '#000' }), { '--encre': '#000' })
 })
 
+/** Couples d'une palette sous le seuil, dans chacune de ses variantes, sous une forme lisible. */
+const ecartsVariantes = (palette) => controlerVariantes(palette.VARIANTES, palette.PAIRES)
+  .flatMap(({ variante, resultats }) => resultats.filter((resultat) => !resultat.conforme)
+    .map((resultat) => `${variante} : ${resultat.paire.premierPlan} sur ${resultat.paire.fond} (${resultat.paire.role}) : `
+      + `${arrondiInferieur(resultat.rapport)}:1 < ${resultat.seuil}:1`))
+
+test('AFF-12-S3 : un couple sous le seuil dans la seule variante sombre est signalé', () => {
+  const palette = {
+    VARIANTES: { claire: { texte: '#1a1a1a', fond: '#ffffff' }, sombre: { texte: '#5a5a5a', fond: '#222222' } },
+    PAIRES: [{ premierPlan: 'texte', fond: 'fond', usage: 'texte', role: 'essai' }],
+  }
+  assert.deepEqual(ecartsVariantes(palette), ['sombre : texte sur fond (essai) : 2.3:1 < 4.5:1'])
+})
+
+test('AFF-12 : chaque jeton suit le thème appliqué, et les deux variantes ont les mêmes jetons', () => {
+  assert.deepEqual(NOMS_VARIANTES, ['claire', 'sombre'])
+  assert.deepEqual(couleursSelonTheme({ claire: { encre: '#000' }, sombre: { encre: '#fff' } }), { encre: 'light-dark(#000, #fff)' })
+  assert.throws(() => couleursSelonTheme({ claire: { encre: '#000' }, sombre: { papier: '#fff' } }), /jetons différents/)
+})
+
 for (const [id, palette] of Object.entries(PALETTES)) {
-  test(`${id} : chaque couple déclaré atteint le seuil AA`, () => {
-    const ecarts = controlerPalette(palette.COULEURS, palette.PAIRES)
-      .filter((resultat) => !resultat.conforme)
-      .map((resultat) => `${resultat.paire.premierPlan} sur ${resultat.paire.fond} (${resultat.paire.role}) : `
-        + `${arrondiInferieur(resultat.rapport)}:1 < ${resultat.seuil}:1`)
-    assert.deepEqual(ecarts, [])
+  test(`${id} : chaque couple déclaré atteint le seuil AA, en clair comme en sombre`, () => {
+    assert.deepEqual(ecartsVariantes(palette), [])
+  })
+
+  test(`${id} : les variables CSS de la palette suivent le thème appliqué`, () => {
+    for (const [nom, valeur] of Object.entries(palette.COULEURS)) {
+      assert.equal(valeur, `light-dark(${palette.VARIANTES.claire[nom]}, ${palette.VARIANTES.sombre[nom]})`)
+    }
   })
 
   test(`${id} : toute couleur de la feuille de style est un jeton de la palette`, () => {
@@ -82,7 +108,7 @@ for (const [id, palette] of Object.entries(PALETTES)) {
     const inconnus = [...sansCommentaires.matchAll(/var\(--([\w-]+)\)/g)].map((correspondance) => correspondance[1])
       .filter((nom) => !jetons.has(nom))
     assert.deepEqual(inconnus, [], 'variable absente de la palette')
-    for (const valeur of Object.values(palette.COULEURS)) {
+    for (const valeur of NOMS_VARIANTES.flatMap((variante) => Object.values(palette.VARIANTES[variante]))) {
       assert.match(valeur, /^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i)
     }
   })
@@ -166,8 +192,7 @@ for (const [famille, [id, palette]] of FAMILLES.flatMap((nom) => Object.entries(
     assert.ok(couples.length >= 3, 'couples du bouton et de l’étiquette introuvables')
     const nonDeclares = couples.map(([texteJeton, fondJeton]) => `${texteJeton} sur ${fondJeton}`).filter((couple) => !declares.has(couple))
     assert.deepEqual(nonDeclares, [])
-    const controles = controlerPalette(palette.COULEURS, palette.PAIRES).filter((resultat) => !resultat.conforme)
-    assert.deepEqual(controles, [])
+    assert.deepEqual(ecartsVariantes(palette), [])
   })
 
   test(`${id} : vignettes de ${famille}, chaque jeton employé en texte ou en fond figure dans un couple contrôlé`, () => {
@@ -207,9 +232,13 @@ for (const [famille, [id, palette]] of FAMILLES.flatMap((nom) => Object.entries(
     assert.ok(fonds.length >= 2, 'fonds du bouton et de la vignette introuvables')
     const declares = new Set(palette.PAIRES.filter((paire) => paire.usage === 'composant')
       .map((paire) => `${paire.premierPlan} sur ${paire.fond}`))
-    const ecarts = fonds.map((fond) => ({ fond, rapport: rapportContraste(palette.COULEURS[jetonContour], palette.COULEURS[fond]) }))
+    const ecarts = NOMS_VARIANTES.flatMap((variante) => fonds.map((fond) => ({
+      variante,
+      fond,
+      rapport: rapportContraste(palette.VARIANTES[variante][jetonContour], palette.VARIANTES[variante][fond]),
+    })))
       .filter(({ fond, rapport }) => rapport < SEUILS.composant || !declares.has(`${jetonContour} sur ${fond}`))
-      .map(({ fond, rapport }) => `${jetonContour} sur ${fond} : ${arrondiInferieur(rapport)}:1`)
+      .map(({ variante, fond, rapport }) => `${variante} : ${jetonContour} sur ${fond} : ${arrondiInferieur(rapport)}:1`)
     assert.deepEqual(ecarts, [])
   })
 }

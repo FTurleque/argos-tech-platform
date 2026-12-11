@@ -444,3 +444,30 @@ test('NOT-10-S6 : un émetteur http de bouclage reste admis pour la connexion', 
   journal.evenementsApplication['before-quit']();
   assert.equal(await attente, null);
 });
+
+test('AFF-12 : sans thème connu, la fenêtre suit le système', async () => {
+  const journal = await chargerMain();
+  assert.equal(journal.themeNatif.themeSource, 'system');
+  assert.equal(journal.fenetres[0].options.backgroundColor, '#f4f6f9');
+});
+
+test('AFF-12-S1 : le thème transmis par l’IHM s’applique, puis ouvre la fenêtre suivante dans ce thème', async (contexte) => {
+  const dossierUtilisateur = creerDossierUtilisateur(contexte);
+  const premier = await chargerMain({ dossierUtilisateur });
+  const [fenetre] = premier.fenetres;
+  const changer = premier.gestionnairesIpc.get('argos:theme');
+  assert.equal(changer({ sender: {} }, 'SOMBRE'), false, 'émetteur autre que la fenêtre principale');
+  assert.equal(changer({ sender: fenetre.webContents }, 'NOIR'), false);
+  assert.equal(premier.themeNatif.themeSource, 'system');
+  assert.equal(systemeFichiers.existsSync(path.join(dossierUtilisateur, 'reglages-poste.json')), false);
+
+  assert.equal(changer({ sender: fenetre.webContents }, 'SOMBRE'), true);
+  assert.equal(premier.themeNatif.themeSource, 'dark');
+  assert.deepEqual(fenetre.fonds, ['#11161d']);
+  const gardes = JSON.parse(systemeFichiers.readFileSync(path.join(dossierUtilisateur, 'reglages-poste.json'), 'utf8'));
+  assert.equal(gardes.theme, 'SOMBRE');
+
+  const suivant = await chargerMain({ dossierUtilisateur });
+  assert.equal(suivant.themeNatif.themeSource, 'dark');
+  assert.equal(suivant.fenetres[0].options.backgroundColor, '#11161d');
+});

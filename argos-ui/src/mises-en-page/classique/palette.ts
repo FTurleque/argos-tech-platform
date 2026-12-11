@@ -1,9 +1,10 @@
 // Palette de la mise en page « classique » (maquette « Fil de veille de l'équipe »).
 // Toute couleur de la mise en page est un jeton de cette palette ; chaque couple texte/fond employé
-// est déclaré dans PAIRES et contrôlé par tests/contrastes.test.mjs (AFF-05).
-import type { PaireCouleurs } from '../contraste'
+// est déclaré dans PAIRES et contrôlé, sur la variante claire comme sur la variante sombre, par
+// tests/contrastes.test.mjs (AFF-05, AFF-12-S3).
+import { couleursSelonTheme, type PaireCouleurs, type VariantesPalette } from '../contraste.ts'
 
-export const COULEURS = {
+const CLAIRE = {
   fond: '#f4f6f9',
   carte: '#ffffff',
   encre: '#1c2430',
@@ -27,6 +28,37 @@ export const COULEURS = {
   reglementTexte: '#5b3a91',
   rubriqueFond: '#e6f2ef',
 } as const
+
+const SOMBRE: Readonly<Record<keyof typeof CLAIRE, string>> = {
+  fond: '#11161d',
+  carte: '#1a212b',
+  encre: '#e6ebf1',
+  encreDouce: '#c9d1dc',
+  discret: '#a7b1be',
+  marine: '#a9cbf2',
+  surMarine: '#0e1a29',
+  surMarineDoux: '#1f3550',
+  lien: '#72d3bd',
+  bordure: '#334050',
+  focus: '#a9cbf2',
+  focusBouton: '#4e6f98',
+  puce: '#262f3b',
+  securiteFond: '#3d1714',
+  securiteTexte: '#ffb4ab',
+  vigilanceFond: '#3a2709',
+  vigilanceTexte: '#ffc98a',
+  versionFond: '#152a45',
+  versionTexte: '#a9c8f5',
+  reglementFond: '#2a1f40',
+  reglementTexte: '#d2bdf6',
+  rubriqueFond: '#16302a',
+}
+
+/** Variantes de la palette, une par thème d'affichage (AFF-12). */
+export const VARIANTES: VariantesPalette<keyof typeof CLAIRE> = { claire: CLAIRE, sombre: SOMBRE }
+
+/** Jetons posés en variables CSS sur la racine de la mise en page : chacun suit le thème appliqué. */
+export const COULEURS = couleursSelonTheme(VARIANTES)
 
 export const PAIRES: readonly PaireCouleurs[] = [
   { premierPlan: 'encre', fond: 'carte', usage: 'texte', role: 'texte des éléments' },

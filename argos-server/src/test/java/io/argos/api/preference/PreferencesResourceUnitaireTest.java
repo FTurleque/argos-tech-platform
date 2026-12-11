@@ -90,7 +90,7 @@ class PreferencesResourceUnitaireTest {
         @Override
         public void enregistrerMiseEnPage(UUID compte, String miseEnPage) {
             parCompte.put(compte, new PreferencesUtilisateur(compte, Optional.of(miseEnPage), lire(compte).profilsActifs(),
-                    lire(compte).presentation(), lire(compte).contenu()));
+                    lire(compte).presentation(), lire(compte).contenu(), lire(compte).theme()));
         }
 
         @Override
@@ -98,7 +98,7 @@ class PreferencesResourceUnitaireTest {
             List<String> tries = new ArrayList<>(profilsActifs);
             tries.sort(null);
             parCompte.put(compte, new PreferencesUtilisateur(compte, lire(compte).miseEnPage(), tries,
-                    lire(compte).presentation(), lire(compte).contenu()));
+                    lire(compte).presentation(), lire(compte).contenu(), lire(compte).theme()));
         }
     }
 

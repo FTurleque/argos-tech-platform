@@ -15,12 +15,14 @@ import jakarta.ws.rs.core.MediaType;
 
 import io.argos.api.Erreur;
 import io.argos.api.UtilisateurCourant;
+import io.argos.commun.DonneeInvalide;
 import io.argos.catalog.miseenpage.CatalogueMisesEnPage;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.workspace.preference.AucunProfilActifException;
 import io.argos.workspace.preference.ContenuVeille;
 import io.argos.workspace.preference.PreferencesService;
 import io.argos.workspace.preference.PresentationVeille;
+import io.argos.workspace.preference.ThemeAffichage;
 import io.quarkus.security.Authenticated;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
@@ -56,6 +58,10 @@ public class PreferencesResource {
 
     @Schema(name = "ChoixContenu")
     public record ChoixContenu(String contenu) {
+    }
+
+    @Schema(name = "ChoixTheme")
+    public record ChoixTheme(String theme) {
     }
 
     static final String CONTENU_INCONNU = "CONTENU_INCONNU";
@@ -128,6 +134,20 @@ public class PreferencesResource {
         ContenuVeille contenu = ContenuVeille.reconnu(demande).orElseThrow(
                 () -> Erreur.demandeRefusee(CONTENU_INCONNU, "Le contenu doit valoir FAITS ou FAITS_ET_RESUME."));
         return resolution.resoudre(preferences.choisirContenu(compte(), contenu));
+    }
+
+    @PUT
+    @Path("/theme")
+    @Operation(summary = "Choisir le thème d'affichage : celui du système, clair ou sombre")
+    @APIResponse(responseCode = "200", description = "Thème enregistré, restitué à tous les clients du compte",
+            content = @Content(schema = @Schema(implementation = PreferencesEffectives.class)))
+    @APIResponse(responseCode = "400", description = "Thème autre que SYSTEME, CLAIR ou SOMBRE (DONNEE_INVALIDE)",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    public PreferencesEffectives choisirTheme(ChoixTheme choix) {
+        String demande = choix == null ? null : choix.theme();
+        ThemeAffichage theme = ThemeAffichage.reconnu(demande).orElseThrow(
+                () -> new DonneeInvalide("DONNEE_INVALIDE", "Le thème doit valoir SYSTEME, CLAIR ou SOMBRE.", "theme"));
+        return resolution.resoudre(preferences.choisirTheme(compte(), theme));
     }
 
     @PUT
