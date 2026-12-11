@@ -1,4 +1,5 @@
-// Actualités rangées par thème sur la pile réelle (PRF-13-S1, PRF-13-S5, WEB-05-S1, WEB-08) : carla suit des sources web
+// Actualités rangées par thème sur la pile réelle (PRF-13-S1, PRF-13-S5, WEB-05-S1, WEB-08 ; jeu de démonstration des
+// captures du guide, changement refondre-navigation-et-pages, tâche 5.1) : carla suit des sources web
 // personnelles rangées dans « Développement » et « Sécurité » ou sans thème (donnees/actualites.sql, réécrites par
 // preparerActualites). Le filtre de « Actualités » propose chaque thème avec son total puis « Sans thème » ; un thème
 // restreint la liste ; l'actualité citée par deux sources ne paraît qu'une fois ; « Gérer l’actualité » donne une vignette
