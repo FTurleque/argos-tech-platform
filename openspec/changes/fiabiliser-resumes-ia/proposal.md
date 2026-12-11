@@ -85,10 +85,10 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 
 allégée — un seul composant, aucun contrat externe ni schéma de base ne change ; la conception consigne les choix de borne, de version et d'heuristique.
 
-## Questions ouvertes
+## Questions
 
-| ID | Question | Bloquante ? | Destinataire |
-|---|---|---|---|
-| Q-1 | La borne par défaut de 400 jetons convient-elle ? Décision recommandée prise : 400 (plus longue sortie admise de 800 caractères et son enveloppe JSON, environ 250 jetons ; génération d'une trentaine de secondes au débit observé de 15 jetons par seconde) | non : réglable par `argos.ia.jetons-sortie-max` | porteur, via le coordinateur |
-| Q-2 | Faut-il exposer la borne par une variable `ARGOS_IA_JETONS_SORTIE_MAX` (`.env.example`, `compose.yaml`, guide) ? Décision recommandée prise : non, propriété seule comme `argos.ia.taille-max-entree` ; la session pilotée n'a pas le droit de toucher `.env.example` | non | porteur, via le coordinateur |
-| Q-3 | Quel délai avant de redemander un résumé de veille dont la sortie est rejetée ? Décision recommandée prise : un jour (`argos.ia.resumes.nouvel-essai-sortie-invalide`, PT24H) | non : réglable | porteur, via le coordinateur |
+| ID | Question | Réponse |
+|---|---|---|
+| Q-1 | La borne par défaut de 400 jetons convient-elle ? (plus longue sortie admise de 800 caractères et son enveloppe JSON, environ 250 jetons ; génération d'une trentaine de secondes au débit observé de 15 jetons par seconde) | [DÉCISION — porteur du projet, 2026-12-11] 400 jetons, réglable par `argos.ia.jetons-sortie-max` |
+| Q-2 | Faut-il exposer la borne par une variable `ARGOS_IA_JETONS_SORTIE_MAX` (`.env.example`, `compose.yaml`, guide) ? | [DÉCISION — porteur du projet, 2026-12-11] non : valeur fixe dans `application.properties`, sans variable `ARGOS_*` ni entrée dans `.env.example`, comme `argos.ia.taille-max-entree` |
+| Q-3 | Quel délai avant de redemander un résumé de veille dont la sortie est rejetée ? | [DÉCISION — porteur du projet, 2026-12-11] un jour (`argos.ia.resumes.nouvel-essai-sortie-invalide`, PT24H) |
