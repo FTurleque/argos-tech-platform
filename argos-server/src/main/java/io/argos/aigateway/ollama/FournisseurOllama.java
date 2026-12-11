@@ -17,6 +17,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -33,12 +34,17 @@ import io.argos.aigateway.FournisseurModele;
  * {@code ARGOS_OLLAMA_URL}, par défaut {@code http://localhost:11434}), jamais d'une entrée utilisateur ;
  * seuls les schémas {@code http} et {@code https} sont admis, sans identifiants dans l'adresse. Aucune
  * redirection n'est suivie et aucun mandataire n'est utilisé ; la réponse est bornée en taille et en
- * durée. La sortie est demandée au format JSON contraint par le schéma de la tâche, température nulle.
+ * durée. La sortie est demandée au format JSON contraint par le schéma de la tâche, température nulle, et bornée au
+ * nombre de jetons de la requête ({@code num_predict}, IAG-07) : un modèle qui ne s'arrête pas rend la main à la borne,
+ * bien avant le délai.
  */
 @ApplicationScoped
 public class FournisseurOllama implements FournisseurModele {
 
+    private static final Logger LOG = Logger.getLogger(FournisseurOllama.class);
     private static final int TAILLE_MAX_REPONSE = 1024 * 1024;
+    /** Motif de fin donné par Ollama quand la génération s'arrête à la borne {@code num_predict}. */
+    private static final String FIN_A_LA_BORNE = "length";
 
     /** Délai de connexion maximal au service local, plus court que le délai d'une demande. */
     private static final Duration CONNEXION_MAX = Duration.ofSeconds(5);
@@ -77,7 +83,7 @@ public class FournisseurOllama implements FournisseurModele {
                 "model", demande.modele(),
                 "stream", false,
                 "format", demande.schema(),
-                "options", Map.of("temperature", 0),
+                "options", Map.of("temperature", 0, "num_predict", demande.jetonsSortieMax()),
                 "messages", List.of(
                         Map.of("role", "system", "content", demande.consignes()),
                         Map.of("role", "user", "content", demande.message())));
@@ -94,6 +100,9 @@ public class FournisseurOllama implements FournisseurModele {
             octets = LectureBornee.octets(flux, TAILLE_MAX_REPONSE);
         }
         JsonNode racine = json.readTree(octets);
+        if (FIN_A_LA_BORNE.equals(racine.path("done_reason").asText())) {
+            LOG.infof("sortie du modèle %s coupée à la borne de %d jetons", demande.modele(), demande.jetonsSortieMax());
+        }
         JsonNode contenu = racine.path("message").path("content");
         if (!contenu.isTextual()) {
             throw new IOException("réponse d'Ollama sans message");

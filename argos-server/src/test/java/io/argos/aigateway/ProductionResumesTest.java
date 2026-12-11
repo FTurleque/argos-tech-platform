@@ -78,6 +78,9 @@ class ProductionResumesTest {
     @ConfigProperty(name = "argos.ia.resumes.nouvel-essai")
     Duration nouvelEssai;
 
+    @ConfigProperty(name = "argos.ia.resumes.nouvel-essai-sortie-invalide")
+    Duration nouvelEssaiSortieInvalide;
+
     private HorlogeReglable horloge;
 
     @BeforeEach
@@ -136,7 +139,8 @@ class ProductionResumesTest {
         attendreLaFin();
         assertEquals(1, resumesConserves());
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_resume WHERE nature = 'ACTUALITE' AND element_id = '"
-                + element + "' AND version_prompt = 1 AND resume = '" + RESUME + "' AND modele = 'qwen2.5:1.5b'"));
+                + element + "' AND version_prompt = " + production.version(RegistrePrompts.RESUME_ACTUALITE) + " AND resume = '"
+                + RESUME + "' AND modele = 'qwen2.5:1.5b'"));
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE tache = 'resume-actualite' AND issue = 'PRODUIT'"));
     }
 
@@ -163,7 +167,7 @@ class ProductionResumesTest {
     @Test
     void resumeDejaConserveParUneAutreInstance() {
         UUID element = UUID.randomUUID();
-        CleResume cle = new CleResume(NatureResume.ACTUALITE, element, 1);
+        CleResume cle = new CleResume(NatureResume.ACTUALITE, element, production.version(RegistrePrompts.RESUME_ACTUALITE));
         assertTrue(conserves.conserver(cle, "Résumé antérieur.", "qwen2.5:1.5b", horloge.instant()));
         assertFalse(conserves.conserver(cle, "Autre résumé.", "qwen2.5:1.5b", horloge.instant()),
                 "la clé (nature, élément, version) n'est conservée qu'une fois");
@@ -360,6 +364,33 @@ class ProductionResumesTest {
         attendreLaFin();
 
         assertEquals(1, resumesConserves(), "à une consultation ultérieure, la production aboutit");
+    }
+
+    /**
+     * IAG-07, IAG-08 : à température nulle, une sortie rejetée (anglaise ou coupée à la borne) se reproduit à l'identique ;
+     * la clé n'est redemandée qu'après {@code argos.ia.resumes.nouvel-essai-sortie-invalide}, plus long que le délai d'une
+     * panne, pour ne pas user le sous-budget des résumés à chaque consultation.
+     */
+    @Test
+    void sortieRejeteeRedemandeeSeulementApresSonDelaiPropre() {
+        UUID element = UUID.randomUUID();
+        StubServer.programmer(CHAT, modele("{\"resume\": \"The release fixes several defects and is available to all users.\"}"));
+
+        production.demander(demande(element, null, "Texte."));
+        attendreLaFin();
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE tache = 'resume-actualite' AND issue = 'SORTIE_INVALIDE'"));
+        int appels = StubServer.received(CHAT).size();
+
+        horloge.avancer(nouvelEssai.plusSeconds(1));
+        assertEquals(Declenchement.DIFFEREE, production.demander(demande(element, null, "Texte.")),
+                "une sortie rejetée n'est pas redemandée au délai d'une panne");
+        assertEquals(appels, StubServer.received(CHAT).size());
+
+        horloge.avancer(nouvelEssaiSortieInvalide);
+        StubServer.programmer(CHAT, resumeProduit());
+        assertEquals(Declenchement.DEMANDEE, production.demander(demande(element, null, "Texte.")));
+        attendreLaFin();
+        assertEquals(1, resumesConserves());
     }
 
     /** IAG-04 : une sortie non conforme au schéma n'est pas conservée. */

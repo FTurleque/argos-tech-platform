@@ -11,8 +11,12 @@ import java.util.Map;
  */
 public interface FournisseurModele {
 
-    /** Requête : modèle, consignes système, message utilisateur (données balisées) et schéma JSON de sortie. */
-    record Requete(String modele, String consignes, String message, Map<String, Object> schema) {
+    /**
+     * Requête : modèle, consignes système, message utilisateur (données balisées), schéma JSON de sortie et nombre
+     * maximal de jetons que le modèle peut produire (IAG-07) ; une sortie coupée à cette borne n'est plus conforme au
+     * schéma et la passerelle la rejette.
+     */
+    record Requete(String modele, String consignes, String message, Map<String, Object> schema, int jetonsSortieMax) {
     }
 
     /** Réponse brute : texte produit, modèle effectif, jetons d'entrée et de sortie, coût en euros. */

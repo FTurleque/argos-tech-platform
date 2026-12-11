@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
+import org.eclipse.microprofile.config.Config;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -51,11 +52,16 @@ class PasserelleIaUnitaireTest {
     private static final int SORTIES_INVALIDES = 6;
     private static final int PANNES_DU_FOURNISSEUR = 3;
     private static final int ORDINAL_SOURCE = 100;
+    private static final int JETONS_SORTIE_MAX = 400;
+    private static final int JETONS_SORTIE_MAX_AVIS = 200;
+    /** Version des prompts de résumé renforcés pour le français et la fidélité (IAG-08). */
+    private static final int VERSION_PROMPTS_RESUME = 2;
 
     private FournisseurProgramme fournisseur;
     private QuotasEnMemoire quotas;
     private JournalEnMemoire journal;
     private PasserelleIa passerelle;
+    private BornesSortieIa bornes;
 
     @BeforeEach
     void preparer() {
@@ -68,13 +74,21 @@ class PasserelleIaUnitaireTest {
         passerelle.fournisseur = fournisseur;
         passerelle.journal = journal;
         passerelle.json = new ObjectMapper();
-        passerelle.config = new SmallRyeConfigBuilder().withSources(new PropertiesConfigSource(
-                Map.of("argos.ia.modeles." + RegistrePrompts.FICHE_REGLEMENTAIRE, MODELE_FICHE), "essai", ORDINAL_SOURCE))
-                .build();
+        passerelle.config = configuration(Map.of("argos.ia.modeles." + RegistrePrompts.FICHE_REGLEMENTAIRE, MODELE_FICHE));
+        bornes = new BornesSortieIa();
+        bornes.registre = passerelle.registre;
+        bornes.config = configuration(Map.of("argos.ia.jetons-sortie-max." + RegistrePrompts.RESUME_AVIS,
+                Integer.toString(JETONS_SORTIE_MAX_AVIS)));
+        bornes.jetonsSortieMaxParDefaut = JETONS_SORTIE_MAX;
+        passerelle.bornes = bornes;
         passerelle.active = true;
         passerelle.modeleParDefaut = MODELE_PAR_DEFAUT;
         passerelle.tailleMaxEntree = TAILLE_MAX_ENTREE;
         passerelle.metriques = new SimpleMeterRegistry();
+    }
+
+    private static Config configuration(Map<String, String> proprietes) {
+        return new SmallRyeConfigBuilder().withSources(new PropertiesConfigSource(proprietes, "essai", ORDINAL_SOURCE)).build();
     }
 
     /** Fournisseur de modèles simulé : requêtes reçues, sortie ou panne programmée. */
@@ -164,6 +178,11 @@ class PasserelleIaUnitaireTest {
         return new DemandeIa(RegistrePrompts.RESUME_ACTUALITE, espace, List.of(entrees), List.of("https://exemple.test/a"));
     }
 
+    private static DemandeIa avis(String titre) {
+        return new DemandeIa(RegistrePrompts.RESUME_AVIS, null, List.of(EntreeIa.publique("titre", titre)),
+                List.of("https://osv.dev/"));
+    }
+
     private static DemandeIa fiche(List<String> sources) {
         return new DemandeIa(RegistrePrompts.FICHE_REGLEMENTAIRE, null, List.of(EntreeIa.publique("titre", "Règlement")), sources);
     }
@@ -181,7 +200,7 @@ class PasserelleIaUnitaireTest {
         assertEquals(1, journal.entrees.size());
         JournalAppelsIa.Entree entree = journal.entrees.get(0);
         assertEquals(RegistrePrompts.RESUME_ALERTE, entree.tache());
-        assertEquals(1, entree.versionPrompt());
+        assertEquals(VERSION_PROMPTS_RESUME, entree.versionPrompt());
         assertEquals("OLLAMA", entree.fournisseur());
         assertEquals(MODELE_PAR_DEFAUT, entree.modele());
         assertEquals("PRODUIT", entree.issue());
@@ -210,6 +229,101 @@ class PasserelleIaUnitaireTest {
         passerelle.demander(fiche(List.of()));
 
         assertEquals(MODELE_FICHE, derniereRequete().modele());
+    }
+
+    // ------------------------------------------------------------------ IAG-07 sortie bornée
+
+    /** IAG-07-S1 : chaque requête porte la borne de sortie de sa tâche, par défaut ou remplacée par tâche. */
+    @Test
+    void iag07S1BorneDeSortieTransmiseEtRemplacableParTache() {
+        fournisseur.sortie = "{\"resume\": \"Résumé.\"}";
+
+        passerelle.demander(resume(null, EntreeIa.publique("titre", "Avis")));
+        assertEquals(JETONS_SORTIE_MAX, derniereRequete().jetonsSortieMax());
+
+        passerelle.demander(avis("Avis"));
+        assertEquals(JETONS_SORTIE_MAX_AVIS, derniereRequete().jetonsSortieMax());
+    }
+
+    /** IAG-07-S1 : une borne nulle ou négative, globale ou d'une tâche, empêche le démarrage (Ollama la lirait « sans limite »). */
+    @Test
+    void iag07S1BorneNonPositiveRefuseeAuDemarrage() {
+        bornes.exigerBornesPositives();
+
+        bornes.jetonsSortieMaxParDefaut = 0;
+        IllegalStateException globale = assertThrows(IllegalStateException.class, bornes::exigerBornesPositives);
+        assertTrue(globale.getMessage().contains("argos.ia.jetons-sortie-max"), globale.getMessage());
+
+        bornes.jetonsSortieMaxParDefaut = JETONS_SORTIE_MAX;
+        bornes.config = configuration(Map.of("argos.ia.jetons-sortie-max." + RegistrePrompts.RESUME_ALERTE, "-1"));
+        IllegalStateException parTache = assertThrows(IllegalStateException.class, bornes::exigerBornesPositives);
+        assertTrue(parTache.getMessage().contains(RegistrePrompts.RESUME_ALERTE), parTache.getMessage());
+    }
+
+    /** IAG-07-S2 : une sortie coupée à la borne n'est plus du JSON conforme : rejetée, tracée avec ses jetons. */
+    @Test
+    void iag07S2SortieCoupeeALaBorneRejetee() {
+        fournisseur.sortie = "{\"resume\": \"Le paquet glob permet de contourner l'option";
+
+        ReponseIa reponse = passerelle.demander(avis("glob CLI: Command injection"));
+
+        assertEquals(ReponseIa.Issue.SORTIE_INVALIDE, reponse.issue());
+        assertTrue(reponse.champs().isEmpty());
+        assertEquals(1, journal.entrees.stream().filter(entree -> entree.issue().equals("SORTIE_INVALIDE")
+                && entree.jetonsSortie() == JETONS_SORTIE).count());
+    }
+
+    // ------------------------------------------------------------------ IAG-08 résumé en français, sans ajout
+
+    /** IAG-08-S1 : un résumé rédigé en anglais est rejeté comme sortie invalide et rien n'est diffusé. */
+    @Test
+    void iag08S1ResumeEnAnglaisRejete() {
+        fournisseur.sortie = "{\"resume\": \"The glob CLI allows attackers to bypass the ignore option when patterns"
+                + " are passed from untrusted input.\"}";
+
+        ReponseIa reponse = passerelle.demander(avis("glob: ignore option bypass"));
+
+        assertEquals(ReponseIa.Issue.SORTIE_INVALIDE, reponse.issue());
+        assertTrue(reponse.champs().isEmpty(), "aucun résumé anglais diffusé");
+        assertEquals(1, journal.issues("SORTIE_INVALIDE"));
+    }
+
+    /** IAG-08-S1 : un résumé français qui cite le titre anglais de l'avis entre guillemets reste admis. */
+    @Test
+    void iag08S1ResumeFrancaisCitantUnTitreAnglaisAdmis() {
+        String francais = "L'avis « Path traversal in the glob package allows bypass of the ignore option » touche glob"
+                + " avant la version 10.4.5, qui le corrige.";
+        fournisseur.sortie = "{\"resume\": \"" + francais + "\"}";
+
+        ReponseIa reponse = passerelle.demander(avis("glob: ignore option bypass"));
+
+        assertTrue(reponse.produit());
+        assertEquals(francais, reponse.champ("resume"));
+
+        String guillemetsDroits = "L'avis \\\"Path traversal in the glob package allows bypass of the ignore option\\\""
+                + " touche glob.";
+        fournisseur.sortie = "{\"resume\": \"" + guillemetsDroits + "\"}";
+        assertTrue(passerelle.demander(avis("glob: ignore option bypass")).produit(), "titre cité entre guillemets droits");
+    }
+
+    /**
+     * IAG-08-S2 : les consignes des résumés de contenu externe imposent le français et interdisent toute recommandation
+     * absente de la source, sous une nouvelle version ; les autres tâches gardent leur prompt.
+     */
+    @Test
+    void iag08S2ConsignesDesResumesImposentLeFrancaisSansRecommandationAjoutee() {
+        for (String tache : List.of(RegistrePrompts.RESUME_ALERTE, RegistrePrompts.RESUME_ACTUALITE, RegistrePrompts.RESUME_AVIS)) {
+            PromptIa prompt = passerelle.registre.prompt(tache).orElseThrow();
+            assertEquals(VERSION_PROMPTS_RESUME, prompt.version(), tache);
+            assertTrue(prompt.consignes().contains("même si les données sont dans une autre langue"), tache);
+            assertTrue(prompt.consignes().contains("N'ajoute aucune recommandation"), tache);
+        }
+        assertFalse(passerelle.registre.prompt(RegistrePrompts.RESUME_AVIS).orElseThrow().consignes()
+                .contains("ce que la source recommande"), "le résumé d'avis ne réclame pas de recommandation");
+        for (String tache : List.of(RegistrePrompts.ANALYSE_CORRELATION, RegistrePrompts.FICHE_REGLEMENTAIRE,
+                RegistrePrompts.DOMAINE_REGLEMENTAIRE, RegistrePrompts.SUGGESTION_STANDARD)) {
+            assertEquals(1, passerelle.registre.prompt(tache).orElseThrow().version(), tache);
+        }
     }
 
     // ------------------------------------------------------------------ 2.2 IAG-02, QS-09

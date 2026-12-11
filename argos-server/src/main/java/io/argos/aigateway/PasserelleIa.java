@@ -67,6 +67,9 @@ public class PasserelleIa {
     JournalAppelsIa journal;
 
     @Inject
+    BornesSortieIa bornes;
+
+    @Inject
     ObjectMapper json;
 
     @Inject
@@ -210,7 +213,7 @@ public class PasserelleIa {
             List<EntreeIa> filtrees) {
         try {
             FournisseurModele.Reponse reponse = fournisseur.executer(new FournisseurModele.Requete(modele,
-                    prompt.consignes(), message(filtrees), schema(prompt)));
+                    prompt.consignes(), message(filtrees), schema(prompt), bornes.jetonsSortieMax(prompt.tache())));
             etatFournisseur.set(EtatFournisseur.JOIGNABLE);
             return Optional.of(reponse);
         } catch (InterruptedException interruption) {

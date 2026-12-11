@@ -59,6 +59,21 @@ public class RegistrePrompts {
             - Réponds en français, uniquement par un objet JSON conforme au schéma demandé, sans texte autour.
             """;
 
+    /**
+     * Règles propres aux résumés d'un contenu externe, souvent rédigé en anglais (IAG-08) : français imposé et aucune
+     * recommandation absente de la source. La sortie est contrôlée pour la langue ({@link LangueSortie}) ; la fidélité au
+     * sens de la source n'est vérifiée par aucun contrôle et reste une consigne au modèle.
+     */
+    private static final String REGLES_RESUME = """
+            Règles du résumé :
+            - Rédige le résumé en français, même si les données sont dans une autre langue : traduis, ne recopie aucune
+              phrase anglaise. Reprends tels quels les noms de produits, de paquets, d'options et les identifiants.
+            - Rapporte seulement ce que disent les données. N'ajoute aucune recommandation, aucun conseil ni aucune
+              action qu'elles ne contiennent pas ; si elles ne recommandent rien, n'en parle pas.
+            - Ne retourne jamais le sens de la source : une configuration décrite comme risquée ou comme condition d'une
+              attaque n'est pas une recommandation.
+            """;
+
     /** Longueur maximale, en caractères, d'un résumé de deux phrases au plus. */
     private static final int LONGUEUR_RESUME_DEUX_PHRASES = 600;
     /** Longueur maximale, en caractères, d'un résumé de trois phrases au plus. */
@@ -76,22 +91,23 @@ public class RegistrePrompts {
     DataSource dataSource;
 
     public RegistrePrompts() {
-        publier(new PromptIa(RESUME_ALERTE, 1, """
+        publier(new PromptIa(RESUME_ALERTE, 2, """
                 Tu es l'assistant de veille d'Argos. Résume en deux phrases au plus l'avis de sécurité décrit par les
                 données (titre, source, identifiant), pour un développeur qui décidera lui-même s'il est concerné.
                 Schéma de la réponse : {"resume": "texte"}.
-                """ + REGLES_COMMUNES, List.of(new ChampSortie("resume", TypeChamp.TEXTE, true, LONGUEUR_RESUME_DEUX_PHRASES))));
-        publier(new PromptIa(RESUME_ACTUALITE, 1, """
+                """ + REGLES_COMMUNES + REGLES_RESUME, champResume(LONGUEUR_RESUME_DEUX_PHRASES)));
+        publier(new PromptIa(RESUME_ACTUALITE, 2, """
                 Tu es l'assistant de veille d'Argos. Résume en trois phrases au plus l'actualité décrite par les données
                 (titre et texte collecté sur une source web publique).
                 Schéma de la réponse : {"resume": "texte"}.
-                """ + REGLES_COMMUNES, List.of(new ChampSortie("resume", TypeChamp.TEXTE, true, LONGUEUR_RESUME_TROIS_PHRASES))));
-        publier(new PromptIa(RESUME_AVIS, 1, """
+                """ + REGLES_COMMUNES + REGLES_RESUME, champResume(LONGUEUR_RESUME_TROIS_PHRASES)));
+        publier(new PromptIa(RESUME_AVIS, 2, """
                 Tu es l'assistant de veille d'Argos. Résume en trois phrases au plus l'avis de sécurité décrit par les
                 données (titre et extrait du texte de la source), pour un développeur qui décidera lui-même s'il est
-                concerné : dis ce qui est touché et ce que la source recommande, sans évaluer la gravité ni l'impact.
+                concerné : dis ce qui est touché et, seulement si l'extrait en indique une, la mesure qu'il recommande
+                (version corrigée, contournement), sans évaluer la gravité ni l'impact.
                 Schéma de la réponse : {"resume": "texte"}.
-                """ + REGLES_COMMUNES, List.of(new ChampSortie("resume", TypeChamp.TEXTE, true, LONGUEUR_RESUME_TROIS_PHRASES))));
+                """ + REGLES_COMMUNES + REGLES_RESUME, champResume(LONGUEUR_RESUME_TROIS_PHRASES)));
         publier(new PromptIa(ANALYSE_CORRELATION, 1, """
                 Tu es l'assistant de veille d'Argos. Les données décrivent un avis de sécurité (titre, paquets touchés)
                 et une liste numérotée de projets candidats d'un même espace. Indique les numéros des projets
@@ -129,6 +145,11 @@ public class RegistrePrompts {
                 Schéma de la réponse : {"avis": [1 ou 2], "justification": "texte"}.
                 """ + REGLES_COMMUNES, List.of(new ChampSortie("avis", TypeChamp.ENTIERS, true, 1),
                 new ChampSortie("justification", TypeChamp.TEXTE, true, LONGUEUR_JUSTIFICATION_SUGGESTION))));
+    }
+
+    /** Schéma d'un résumé : un seul champ texte obligatoire, {@code resume}, borné en caractères. */
+    private static List<ChampSortie> champResume(int longueurMax) {
+        return List.of(new ChampSortie("resume", TypeChamp.TEXTE, true, longueurMax));
     }
 
     private void publier(PromptIa prompt) {

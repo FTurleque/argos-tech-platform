@@ -26,6 +26,7 @@ import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.aigateway.RegistrePrompts;
 import io.argos.alerting.EnvoiAlertes;
 import io.argos.impact.AnalyseComplementaireIa;
 import io.argos.impact.ComplementaryAnalysis;
@@ -170,7 +171,8 @@ class ParcoursIaTest {
 
         assertEquals(1, StubServer.received(CHAT).size(), "un seul appel pour toutes les alertes du signal");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE tache = 'resume-alerte' AND issue = 'PRODUIT'"
-                + " AND espace_id = '" + spaceA + "' AND modele = 'qwen2.5:1.5b' AND version_prompt = 1"
+                + " AND espace_id = '" + spaceA + "' AND modele = 'qwen2.5:1.5b' AND version_prompt = "
+                + new RegistrePrompts().prompt(RegistrePrompts.RESUME_ALERTE).orElseThrow().version()
                 + " AND jetons_entree = 30 AND jetons_sortie = 12 AND cout_eur = 0"));
     }
 
@@ -219,7 +221,7 @@ class ParcoursIaTest {
         Api.enTantQue("alice").when().post("/api/v1/veille-web/actualites/" + id + "/resume-ia")
                 .then().statusCode(200)
                 .body("etat", equalTo("DISPONIBLE"))
-                .body("methode", equalTo("IA_V1"))
+                .body("methode", equalTo("IA_V" + new RegistrePrompts().prompt(RegistrePrompts.RESUME_ACTUALITE).orElseThrow().version()))
                 .body("texte", equalTo("Quarkus 3.40 est une version LTS."))
                 .body("mention", equalTo("produit par l'IA"))
                 .body("sources", hasItem("https://blog.exemple.test/quarkus-340"));

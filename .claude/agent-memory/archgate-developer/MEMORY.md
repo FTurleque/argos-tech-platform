@@ -10,3 +10,5 @@
 - [Mémoire poussée](feedback_memoire_poussee.md) — la mémoire de l'agent est versionnée : la pousser avec les PR du lot
 - [Relance de la CI](feedback_relance_ci.md) — panne passagère : `gh run rerun --failed` une fois le run fini, jamais de commit vide ; 3e 429 → coordinateur
 - [Un Maven par worktree](feedback_maven_partage.md) — aucun relecteur ni second Maven pendant un `mvn clean` : `target/` est partagé
+- [.env.example en session pilotée](feedback_env_example_pilote.md) — interdit comme .env.* : propriété argos.* sans ARGOS_*, sinon question au coordinateur
+- [Version des prompts IA](project_version_prompts.md) — une version incrémentée change methode IA_V<n> et ia_resume : chercher les tests qui la figent
