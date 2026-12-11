@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Recherche d'entités de « Découvrir » (ENT-02, ENT-03, ENT-10, ENT-11) : texte et type, résultats en vignettes avec leur type
+// Recherche d'entités de « Gérer l’actualité » (ENT-02, ENT-03, ENT-10, ENT-11) : texte et type, résultats en vignettes avec leur type
 // et leur indice de désambiguïsation, suivi d'un clic aux options par défaut, panneau d'options (types, territoire, fonctions),
 // mentions de TMDB et de JustWatch en texte. Vue de la couche contenu : elle lit l'API page par page, transpose chaque entité
 // vers le modèle de vignette (`contenu/entites.ts`) et le transmet au sélecteur central des mises en page, qui reçoit aussi

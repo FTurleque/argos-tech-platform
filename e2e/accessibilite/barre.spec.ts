@@ -66,9 +66,9 @@ for (const { session, commande, role, textesMin } of SESSIONS) {
 
 /** Sous-menus de la barre d'un administrateur plateforme sur le portail web (banc, session ouverte) et leurs liens (AFF-10). */
 const SOUS_MENUS = [
-  { nom: 'Actualités', liens: ['Toutes les actualités', 'Gérer mes sujets'] },
-  { nom: 'Suivre', liens: ['Découvrir', 'Abonnements', 'Sources', 'Recherche'] },
-  { nom: 'Paramètres', liens: ['Profil', 'Mise en page', 'Intégrité', 'À propos'] },
+  { nom: 'S’abonner', liens: ['Recherche', 'Gérer l’actualité', 'Gérer ma veille', 'Mes abonnements', 'Sources'] },
+  { nom: 'À propos', liens: ['ARGOS en bref', 'Guide utilisateur'] },
+  { nom: 'Paramètres', liens: ['Profils', 'Mise en page', 'Intégrité'] },
 ] as const
 
 /** Textes mesurés dans la barre à sous-menus fermés (session ouverte) : un sous-menu ouvert en ajoute un par lien. */
@@ -99,19 +99,15 @@ for (const { nom, liens } of SOUS_MENUS) {
 test('barre, AFF-10-S3 : Entrée ouvre le sous-menu, Tab parcourt ses liens, Échap le ferme et rend le focus', async ({ page }) => {
   await page.goto('/banc/barre.html?session=ouverte')
   const barre = page.locator(BARRE)
-  const bouton = barre.getByRole('button', { name: 'Suivre' })
+  const bouton = barre.getByRole('button', { name: 'S’abonner' })
   await bouton.focus()
   await expect(bouton).toHaveAttribute('aria-expanded', 'false')
   await page.keyboard.press('Enter')
   await expect(bouton).toHaveAttribute('aria-expanded', 'true')
-  await page.keyboard.press('Tab')
-  await expect(barre.getByRole('link', { name: 'Découvrir' })).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(barre.getByRole('link', { name: 'Abonnements' })).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(barre.getByRole('link', { name: 'Sources' })).toBeFocused()
-  await page.keyboard.press('Tab')
-  await expect(barre.getByRole('link', { name: 'Recherche' })).toBeFocused()
+  for (const nom of ['Recherche', 'Gérer l’actualité', 'Gérer ma veille', 'Mes abonnements', 'Sources']) {
+    await page.keyboard.press('Tab')
+    await expect(barre.getByRole('link', { name: nom, exact: true })).toBeFocused()
+  }
   await page.keyboard.press('Escape')
   await expect(bouton).toHaveAttribute('aria-expanded', 'false')
   await expect(bouton).toBeFocused()
@@ -121,25 +117,25 @@ test('barre, AFF-10-S3 : Entrée ouvre le sous-menu, Tab parcourt ses liens, Éc
 test('barre, AFF-10-S3 : un clic ailleurs ferme le sous-menu, et un seul sous-menu reste ouvert', async ({ page }) => {
   await page.goto('/banc/barre.html?session=ouverte')
   const barre = page.locator(BARRE)
-  await barre.getByRole('button', { name: 'Suivre' }).click()
-  await barre.getByRole('button', { name: 'Actualités' }).click()
-  await expect(barre.getByRole('button', { name: 'Suivre' })).toHaveAttribute('aria-expanded', 'false')
-  await expect(barre.getByRole('button', { name: 'Actualités' })).toHaveAttribute('aria-expanded', 'true')
+  await barre.getByRole('button', { name: 'S’abonner' }).click()
+  await barre.getByRole('button', { name: 'À propos' }).click()
+  await expect(barre.getByRole('button', { name: 'S’abonner' })).toHaveAttribute('aria-expanded', 'false')
+  await expect(barre.getByRole('button', { name: 'À propos' })).toHaveAttribute('aria-expanded', 'true')
   await page.mouse.click(5, 400)
-  await expect(barre.getByRole('button', { name: 'Actualités' })).toHaveAttribute('aria-expanded', 'false')
+  await expect(barre.getByRole('button', { name: 'À propos' })).toHaveAttribute('aria-expanded', 'false')
 })
 
-test('barre, AFF-10-S4 : sur « Abonnements », « Suivre » et son lien portent le repère de la page courante', async ({ page }) => {
+test('barre, AFF-10-S4 : sur « Mes abonnements », « S’abonner » et son lien portent le repère de la page courante', async ({ page }) => {
   await page.goto('/banc/barre.html?session=ouverte&page=/abonnements')
   const barre = page.locator(BARRE)
-  const suivre = barre.getByRole('button', { name: 'Suivre' })
-  await expect(suivre).toHaveAttribute('aria-current', 'true')
-  await expect(barre.getByRole('button', { name: 'Actualités' })).not.toHaveAttribute('aria-current', 'true')
-  await suivre.click()
-  await expect(barre.getByRole('link', { name: 'Abonnements' })).toHaveAttribute('aria-current', 'page')
+  const abonner = barre.getByRole('button', { name: 'S’abonner' })
+  await expect(abonner).toHaveAttribute('aria-current', 'true')
+  await expect(barre.getByRole('button', { name: 'À propos' })).not.toHaveAttribute('aria-current', 'true')
+  await abonner.click()
+  await expect(barre.getByRole('link', { name: 'Mes abonnements' })).toHaveAttribute('aria-current', 'page')
   await expect(barre.getByRole('link', { name: 'Recherche' })).not.toHaveAttribute('aria-current', 'page')
   // Le repère se voit autrement que par la couleur : l'entrée de la page courante est soulignée.
-  await expect(suivre).toHaveCSS('text-decoration-line', 'underline')
+  await expect(abonner).toHaveCSS('text-decoration-line', 'underline')
 })
 
 test('barre, AFF-10 : l’icône de paramètres a un nom accessible sans texte visible', async ({ page }) => {

@@ -7,9 +7,12 @@ import {
   libelleEtatSource,
   libellePortee,
   messageErreurSources,
+  nombreDeSources,
   nomSource,
   remplacerSource,
+  sourcesDuTheme,
   themeSaisi,
+  themesDesSources,
 } from '../src/contenu/sources-web.ts'
 
 const SOURCE = { id: 'a', portee: 'PERSONNELLE', libelle: 'Blog Java', adresse: 'https://exemple.org/a.xml', etat: 'ACTIVE', theme: 'Java' }
@@ -51,4 +54,21 @@ test('messages d’échec : refus du serveur tel quel, autres statuts traduits',
   assert.match(messageErreurSources(429, 'x'), /Trop de demandes/)
   assert.equal(messageErreurSources(500, 'x'), 'Le serveur a répondu 500.')
   assert.equal(messageErreurSources(undefined, 'Serveur ARGOS injoignable'), 'Serveur ARGOS injoignable')
+})
+
+test('SUJ-13-S3 : thèmes rangés avec leur nombre de sources, par ordre alphabétique, sans les sources sans thème', () => {
+  const sources = [
+    { ...SOURCE, id: 'a', theme: 'IA' },
+    { ...SOURCE, id: 'b', theme: 'Java' },
+    { ...SOURCE, id: 'c', theme: 'IA' },
+    { ...SOURCE, id: 'd', theme: null },
+  ]
+  assert.deepEqual(themesDesSources(sources), [
+    { theme: 'IA', sources: 2 },
+    { theme: 'Java', sources: 1 },
+  ])
+  assert.deepEqual(sourcesDuTheme(sources, 'IA').map((source) => source.id), ['a', 'c'])
+  assert.equal(sourcesDuTheme(sources, null).length, 4)
+  assert.equal(nombreDeSources(1), '1 source')
+  assert.equal(nombreDeSources(2), '2 sources')
 })

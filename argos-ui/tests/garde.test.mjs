@@ -1,15 +1,15 @@
 // Garde des vues (changement connecter-ihm-oidc : ACC-07-S1, ACC-07-S5, ACC-09-S4).
-// Les routes réelles sont lues dans src/router.ts : seules « À propos », la connexion et
-// l'écran de refus sont publiques.
+// Les routes réelles sont lues dans src/router.ts : seules les deux pages d'« À propos » (« ARGOS en bref » et le
+// guide), la connexion et l'écran de refus sont publiques (AFF-10-S6).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { decisionExpiration, decisionGarde } from '../src/session/garde.ts'
 import { ROUTES } from './support/routes.mjs'
 
-test('seules « À propos », la connexion et l’écran de refus sont publiques', () => {
-  assert.equal(ROUTES.length, 21, 'routes lues dans router.ts')
-  assert.deepEqual(ROUTES.filter((route) => route.publique).map((route) => route.name).sort(), ['a-propos', 'compte-non-cree', 'connexion'])
+test('seules les pages d’« À propos », la connexion et l’écran de refus sont publiques', () => {
+  assert.equal(ROUTES.length, 23, 'routes lues dans router.ts')
+  assert.deepEqual(ROUTES.filter((route) => route.publique).map((route) => route.name).sort(), ['a-propos', 'compte-non-cree', 'connexion', 'guide'])
   const routeur = readFileSync(new URL('../src/router.ts', import.meta.url), 'utf8')
   assert.match(routeur, /publique \? \{ path, name, component, meta: \{ public: true \} \} : \{ path, name, component \}/,
     'seules les vues publiques portent meta.public')

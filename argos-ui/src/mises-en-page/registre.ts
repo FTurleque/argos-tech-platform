@@ -33,7 +33,7 @@ export const MISES_EN_PAGE: Readonly<Record<string, Component>> = {
 }
 
 /**
- * Liste de vignettes de sujets (page « Découvrir », SUJ-02) de chaque mise en page : mêmes identifiants que
+ * Liste de vignettes de sujets (page « Gérer ma veille », SUJ-02) de chaque mise en page : mêmes identifiants que
  * `MISES_EN_PAGE`, mêmes propriétés (`ProprietesListeSujets`), bouton de suivi reçu de la couche contenu.
  */
 export const LISTES_SUJETS: Readonly<Record<string, Component>> = {
@@ -44,7 +44,7 @@ export const LISTES_SUJETS: Readonly<Record<string, Component>> = {
 }
 
 /**
- * Liste de vignettes d'entités (page « Découvrir », ENT-02, ENT-03) de chaque mise en page : mêmes identifiants que
+ * Liste de vignettes d'entités (page « Gérer l’actualité », ENT-02, ENT-03) de chaque mise en page : mêmes identifiants que
  * `MISES_EN_PAGE`, mêmes propriétés (`ProprietesListeEntites`), boutons et panneau d'options reçus de la couche contenu.
  */
 export const LISTES_ENTITES: Readonly<Record<string, Component>> = {
@@ -55,7 +55,7 @@ export const LISTES_ENTITES: Readonly<Record<string, Component>> = {
 }
 
 /**
- * Liste de vignettes de baromètres du marché du travail (page « Découvrir », EMP-03, EMP-07) de chaque mise en page : mêmes
+ * Liste de vignettes de baromètres du marché du travail (page « Gérer l’actualité », EMP-03, EMP-07) de chaque mise en page : mêmes
  * identifiants que `MISES_EN_PAGE`, mêmes propriétés (`ProprietesListeBarometres`), bouton de suivi reçu de la couche contenu.
  */
 export const LISTES_BAROMETRES: Readonly<Record<string, Component>> = {

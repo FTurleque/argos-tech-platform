@@ -43,7 +43,7 @@ S'applique au portail web, aussi embarqué tel quel par le client desktop. Réf�
 - Contenu externe collecté : texte échappé par Vue, aucun `v-html`. Seuls les liens `http` et `https` sont cliquables (`contenu/liens.ts`, `tests/liens.test.mjs`), avec `rel="noopener noreferrer"`.
 - Aucune adresse de serveur ni d'émetteur figée dans le bundle de production ; `localhost` seulement sous `import.meta.env.DEV` (`tests/bundle.test.mjs`, `scripts/verifier-adresses-figees.mjs`). Priorité de l'adresse : pont desktop, `VITE_ARGOS_API_URL`, origine (`api/adresse-serveur.ts`).
 - Aucune requête hors du serveur et de l'émetteur OIDC ; polices embarquées par `@fontsource`, licence OFL dans `NOTICE` (`tests/polices.test.mjs`).
-- Toute vue sauf les trois publiques (`/a-propos`, `/connexion`, `/compte-non-cree`) exige une session (`tests/garde.test.mjs`).
+- Toute vue sauf les quatre publiques (`/a-propos`, `/a-propos/guide`, `/connexion`, `/compte-non-cree`) exige une session (`tests/garde.test.mjs`).
 
 ## Accessibilité (RGAA)
 

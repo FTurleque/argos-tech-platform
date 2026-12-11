@@ -34,7 +34,7 @@ async function liens(adminPlateforme: boolean): Promise<string> {
   const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })
   const wrapper = mount(App, { global: { plugins: [router], stubs: { RouterView: true } } })
   await flushPromises()
-  await wrapper.get('nav[aria-label="Navigation principale"] button[data-sous-menu="parametres"]').trigger('click')
+  await wrapper.get('nav[aria-label="Paramètres"] button[data-sous-menu="parametres"]').trigger('click')
   return wrapper.get('[data-liste-sous-menu="parametres"]').text()
 }
 

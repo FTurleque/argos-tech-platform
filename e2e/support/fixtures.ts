@@ -1,7 +1,7 @@
 // Fixtures communes des parcours : garde réseau (aucune requête hors de la boucle locale) et
 // connexion sur la page du fournisseur d'identité de test.
 import { expect, test as base, type BrowserContext, type Page } from '@playwright/test'
-import { HOTES_LOCAUX } from './environnement'
+import { EMETTEUR, HOTES_LOCAUX } from './environnement'
 
 interface Fixtures {
   /** Requêtes refusées parce qu'elles visaient un hôte hors de la boucle locale. */
@@ -49,9 +49,12 @@ export const test = base.extend<Fixtures>({
 
 export { expect }
 
+/** Page d'autorisation de l'émetteur de la pile (ARGOS_E2E_EMETTEUR). */
+const PAGE_AUTORISATION = new RegExp(`^${EMETTEUR.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&')}/protocol/openid-connect/auth`)
+
 /** Saisit les identifiants d'un compte du royaume de test sur la page de connexion Keycloak. */
 export async function saisirIdentifiants(page: Page, utilisateur: string): Promise<void> {
-  await expect(page).toHaveURL(/localhost:8180\/realms\/argos\/protocol\/openid-connect\/auth/)
+  await expect(page).toHaveURL(PAGE_AUTORISATION)
   await page.locator('#username').fill(utilisateur)
   await page.locator('#password').fill(utilisateur)
   await page.locator('#kc-login').click()

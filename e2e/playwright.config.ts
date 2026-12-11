@@ -17,6 +17,8 @@ const DEUX_MINUTES = 120_000
 const CINQ_MINUTES = 5 * 60_000
 
 const SOURCES = `http://localhost:${PORT_SOURCES}`
+/** Vrai pour régénérer les captures du guide (ARGOS_E2E_CAPTURES=1). */
+const CAPTURES = process.env.ARGOS_E2E_CAPTURES === '1'
 
 /** Image construite (e2e/compose.image.yaml), au premier plan : Playwright l'arrête à la fin des tests. */
 function serveurImage() {
@@ -99,6 +101,9 @@ export default defineConfig({
     // Serveur MCP : client MCP du protocole (fetch), configuré par donnees/mcp.json ; navigateur
     // seulement pour l'approbation du code d'appareil sur Keycloak.
     { name: 'mcp', testDir: './mcp', testMatch: /.*\.spec\.ts/ },
+    // Captures du « Guide utilisateur » (captures/guide.spec.ts) : déclarées seulement à la demande, elles réécrivent
+    // les images versionnées de argos-ui/src/assets/guide/.
+    ...(CAPTURES ? [{ name: 'captures', testDir: './captures', testMatch: /.*\.spec\.ts/, dependencies: ['preparation'] }] : []),
   ],
   webServer: [
     {

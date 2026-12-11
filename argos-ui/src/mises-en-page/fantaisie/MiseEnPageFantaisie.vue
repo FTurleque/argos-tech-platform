@@ -10,11 +10,12 @@ import '@fontsource/caveat/latin-700.css'
 import '@fontsource/literata/latin-400.css'
 import '@fontsource/literata/latin-400-italic.css'
 import '@fontsource/literata/latin-700.css'
-import { computed, useId } from 'vue'
+import { computed, ref, useId } from 'vue'
 import MentionsObligatoires from '../../contenu/MentionsObligatoires.vue'
 import ASavoir from '../ASavoir.vue'
 import ResumeAbsent from '../ResumeAbsent.vue'
 import { variablesCss } from '../contraste'
+import { utiliserMaconnerie } from '../maconnerie'
 import type { CodeNature, ProprietesMiseEnPage } from '../modele'
 import { cleRubrique, dateLongue, niveauSuivant, nombreElements, sommaire } from '../presentation'
 import { bornerNiveauTitre } from '../selection'
@@ -23,6 +24,9 @@ import { COULEURS } from './palette'
 
 const props = defineProps<ProprietesMiseEnPage>()
 const id = useId()
+/** Liste des éléments, rangée en maçonnerie (AFF-08-S3). */
+const listeElements = ref<HTMLElement | null>(null)
+utiliserMaconnerie(listeElements)
 const jetons = variablesCss(COULEURS)
 const niveau = computed(() => bornerNiveauTitre(props.niveauTitre))
 const niveauElement = computed(() => niveauSuivant(niveau.value))
@@ -80,7 +84,7 @@ const TEINTES = ['carte', 'menthe', 'jaune', 'rose', 'lavande'] as const
         </ul>
       </section>
 
-      <ul role="list" class="cartes">
+      <ul role="list" class="cartes" ref="listeElements">
         <li
           v-for="(element, index) in veille.elements"
           :key="element.identifiant"

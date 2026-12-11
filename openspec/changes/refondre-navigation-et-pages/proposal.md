@@ -26,8 +26,9 @@ Aucune.
 
 - `affichage-personnalise` : AFF-08 et AFF-10 modifiées ; AFF-11 ajoutée (largeur des pages et barre fixe).
 - `a-propos-aide` : APR-01 et APR-02 modifiées (menu « À propos », guide détaillé avec captures).
-- `profils-veille` : PRF-20 retirée ; PRF-23 ajoutée (« Actualités » en lien simple, filtre par thème dans la page).
-- `catalogue-sujets` : SUJ-02 modifiée ; SUJ-13 ajoutée (« Gérer ma veille » et « Gérer l'actualité »).
+- `profils-veille` : PRF-20 retirée ; PRF-23 ajoutée (« Actualités » en lien simple, filtre par thème dans la page) ; PRF-13 modifiée (filtre par thème dans la page) ; PRF-12 et PRF-16 modifiées (renvoi à PRF-23, page « Gérer l'actualité »).
+- `catalogue-sujets` : SUJ-02, SUJ-05 et SUJ-07 modifiées (page « Gérer ma veille ») ; SUJ-13 ajoutée (« Gérer ma veille » et « Gérer l'actualité »).
+- `entites-suivies` : ENT-10 modifiée (mentions dans « Gérer l'actualité ») ; ENT-18 modifiée (renvoi à PRF-23).
 - `recherche-veille` : RCH-08 ajoutée (sujets à suivre dans la recherche).
 
 ## Périmètre
@@ -77,7 +78,8 @@ Aucune.
 
 - AFF-10 décrit « Suivre » et place « À propos » sous l'icône de paramètres ; la décision du 2026-12-11 les remplace.
 - PRF-20 exige un sous-menu des thèmes ; la décision du 2026-12-11 le retire au profit d'un filtre dans la page (PRF-23).
-- SUJ-02 nomme la page « Découvrir » ; elle devient « Gérer ma veille ».
+- SUJ-02, SUJ-05 et SUJ-07 nomment la page « Découvrir » ; elle devient « Gérer ma veille ».
+- PRF-13 décrit un sous-menu des thèmes ; PRF-12, PRF-13, PRF-16 et ENT-18 renvoient à PRF-20 ; PRF-16 et ENT-10 nomment « Découvrir » la page des entités, qui devient « Gérer l'actualité ».
 
 ## Impact
 
@@ -86,7 +88,7 @@ Aucune.
 - **Données et persistance** : aucune.
 - **Sécurité, confidentialité, droits** : aucune règle de droits dans l'IHM ; « Intégrité » reste refusée par le serveur à qui n'est pas administrateur plateforme. Les captures du guide ne contiennent que des données fictives.
 - **Exploitation et observabilité** : les captures alourdissent l'IHM livrée et le client desktop ; leur poids est mesuré (tâche 5.3).
-- **Documentation durable à mettre à jour** : fiches `affichage-personnalise`, `a-propos-aide`, `profils-veille`, `catalogue-sujets`, `recherche-veille` ; guide intégré ; arc42 §5 (vues de l'IHM) si la liste des vues change.
+- **Documentation durable à mettre à jour** : fiches `affichage-personnalise`, `a-propos-aide`, `profils-veille`, `catalogue-sujets`, `entites-suivies`, `recherche-veille` ; guide intégré ; arc42 §5 (vues de l'IHM) si la liste des vues change.
 - **ADR** : ADR-0023 (Accepté) — la navigation et la maçonnerie restent identiques dans les quatre mises en page. Aucune décision candidate à un nouvel ADR.
 
 ## Conception requise

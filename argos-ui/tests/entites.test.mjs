@@ -1,4 +1,4 @@
-// Couche contenu de la recherche d'entités de la page « Découvrir » (ENT-02, ENT-03, ENT-10, ENT-11) : requête de la
+// Couche contenu de la recherche d'entités de la page « Gérer l’actualité » (ENT-02, ENT-03, ENT-10, ENT-11) : requête de la
 // recherche, modèle de vignette, options de suivi, messages d'échec et mentions de source. Module pur, sans navigateur.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

@@ -1,13 +1,13 @@
 <script setup lang="ts">
-// « Découvrir » (SUJ-02 à SUJ-05, SUJ-07, ENT-02) : le catalogue des sujets en vignettes, avec un onglet par catégorie, la
-// recherche et le filtre « Suivis » ; la famille des entités (`RechercheEntites.vue`) et celle du marché du travail
-// (`SuiviMarche.vue`, EMP-03) s'ouvrent par un second et un troisième bouton. Vue de la couche contenu : elle lit l'API
-// page par page, transpose chaque sujet vers le modèle de vignette (`contenu/sujets.ts`) et le transmet au sélecteur
-// central des mises en page, qui reçoit aussi le bouton de suivi (une mise en page ne porte aucune commande). L'état de
-// suivi, « inclus » compris, les indicateurs et le seuil du nombre de comptes sont ceux du serveur ; seule la dernière
-// lecture lancée est retenue, et un suivi qui aboutit pendant une lecture reste affiché quand celle-ci arrive. Un élément
-// qui porte le focus et disparaît le cède à un message ou au champ de recherche. Titres et descriptions viennent du catalogue : texte échappé, aucune image, les icônes sont celles
-// de l'IHM.
+// « Gérer ma veille » (SUJ-02 à SUJ-05, SUJ-07, SUJ-13) : le catalogue des sujets en vignettes, avec un onglet par
+// catégorie, la recherche et le filtre « Suivis ». Suivre un sujet alimente « Ma veille » ; ce qui n'alimente
+// qu'« Actualités » est dans « Gérer l'actualité ». Vue de la couche contenu : elle lit l'API page par page, transpose
+// chaque sujet vers le modèle de vignette (`contenu/sujets.ts`) et le transmet au sélecteur central des mises en page,
+// qui reçoit aussi le bouton de suivi (une mise en page ne porte aucune commande). L'état de suivi, « inclus » compris,
+// les indicateurs et le seuil du nombre de comptes sont ceux du serveur ; seule la dernière lecture lancée est retenue,
+// et un suivi qui aboutit pendant une lecture reste affiché quand celle-ci arrive. Un élément qui porte le focus et
+// disparaît le cède à un message ou au champ de recherche. Titres et descriptions viennent du catalogue : texte échappé,
+// aucune image, les icônes sont celles de l'IHM.
 import { computed, nextTick, onUnmounted, reactive, ref, type Ref } from 'vue'
 import { ApiError } from '../api/client'
 import { nombrePages } from '../api/pagination'
@@ -23,8 +23,6 @@ import {
 import { lirePreferences } from '../api/veille'
 import BoutonSuivi from '../contenu/BoutonSuivi.vue'
 import PaginationListe from '../contenu/PaginationListe.vue'
-import RechercheEntites from './RechercheEntites.vue'
-import SuiviMarche from './SuiviMarche.vue'
 import { resoudreMiseEnPage, MISE_EN_PAGE_PAR_DEFAUT } from '../contenu/resolution'
 import { syntheseListe } from '../contenu/synthese-liste'
 import { CATEGORIE_PAR_DEFAUT, echecDeCatalogue, messageEchecSuivi, ONGLETS_SUJETS, vignetteSujet } from '../contenu/sujets'
@@ -32,9 +30,6 @@ import type { VignetteSujet } from '../mises-en-page/modele'
 import ListeSujets from '../mises-en-page/ListeSujets.vue'
 import { IDENTIFIANTS_MISES_EN_PAGE } from '../mises-en-page/registre'
 
-type FamilleCatalogue = 'sujets' | 'entites' | 'marche'
-
-const famille = ref<FamilleCatalogue>('sujets')
 const categorie = ref(CATEGORIE_PAR_DEFAUT)
 const texteSaisi = ref('')
 const texteApplique = ref('')
@@ -152,26 +147,6 @@ function recharger(): void {
   void charger(0, true)
 }
 
-/** Passe d'une famille à l'autre : les sujets se relisent au retour, la lecture en cours est abandonnée au départ. */
-function choisirFamille(choisie: FamilleCatalogue): void {
-  if (choisie === famille.value) return
-  famille.value = choisie
-  if (choisie !== 'sujets') {
-    lectureCourante?.abort()
-    chargement.value = false
-    effacerMessagesSuivi()
-  } else {
-    recharger()
-  }
-}
-
-/** Une page d'entités ou de métiers change : le focus revient au titre de la vue. */
-async function pageDeFamilleChangee(): Promise<void> {
-  await nextTick()
-  titre.value?.focus({ preventScroll: true })
-  titre.value?.scrollIntoView({ block: 'start' })
-}
-
 function choisirOnglet(choisie: string): void {
   if (choisie === categorie.value) return
   categorie.value = choisie
@@ -258,50 +233,15 @@ onUnmounted(() => lectureCourante?.abort())
 </script>
 
 <template>
-  <section class="card" aria-labelledby="titre-decouvrir">
-    <h1 id="titre-decouvrir" ref="titre" tabindex="-1">Découvrir</h1>
-    <p v-if="famille === 'sujets'" class="muted">
-      Suivez un sujet pour recevoir ses avis, ses versions et ses actualités dans « Ma veille » et « Actualités ».
+  <section class="card" aria-labelledby="titre-gerer-veille">
+    <h1 id="titre-gerer-veille" ref="titre" tabindex="-1">Gérer ma veille</h1>
+    <p class="muted" data-champ="repartition">
+      Suivez un sujet pour recevoir ses avis, ses versions et ses fins de support dans « Ma veille ». Son suivi apporte
+      aussi les articles de ses sources éditoriales dans « Actualités ». Les films, les séries, la musique et les
+      thèmes de vos sources web se règlent dans
+      <RouterLink to="/abonner/actualite">Gérer l’actualité</RouterLink>.
     </p>
-    <p v-else-if="famille === 'entites'" class="muted">
-      Suivez une personne, une œuvre, un univers ou un média du cinéma et des séries pour recevoir ses actualités, ses
-      sorties et ses disponibilités dans « Actualités ».
-    </p>
-    <p v-else class="muted">
-      Suivez un métier sur un territoire de France pour lire dans « Actualités », thème « Emploi », les indicateurs du
-      marché du travail publiés par France Travail.
-    </p>
-    <fieldset class="familles">
-      <legend class="sr-only">Famille du catalogue</legend>
-      <button
-        type="button"
-        data-famille="sujets"
-        :class="{ secondary: famille !== 'sujets' }"
-        :aria-pressed="famille === 'sujets' ? 'true' : 'false'"
-        @click="choisirFamille('sujets')"
-      >
-        Sujets
-      </button>
-      <button
-        type="button"
-        data-famille="entites"
-        :class="{ secondary: famille !== 'entites' }"
-        :aria-pressed="famille === 'entites' ? 'true' : 'false'"
-        @click="choisirFamille('entites')"
-      >
-        Entités du cinéma et des séries
-      </button>
-      <button
-        type="button"
-        data-famille="marche"
-        :class="{ secondary: famille !== 'marche' }"
-        :aria-pressed="famille === 'marche' ? 'true' : 'false'"
-        @click="choisirFamille('marche')"
-      >
-        Suivre le marché
-      </button>
-    </fieldset>
-    <div v-if="famille === 'sujets'" class="onglets" role="tablist" aria-label="Catégories de sujets">
+    <div class="onglets" role="tablist" aria-label="Catégories de sujets">
       <button
         v-for="(onglet, rang) in ONGLETS_SUJETS"
         :id="`onglet-${onglet.categorie}`"
@@ -320,9 +260,7 @@ onUnmounted(() => lectureCourante?.abort())
       </button>
     </div>
   </section>
-  <RechercheEntites v-if="famille === 'entites'" :mise-en-page="miseEnPage" @page-changee="pageDeFamilleChangee" />
-  <SuiviMarche v-else-if="famille === 'marche'" :mise-en-page="miseEnPage" @page-changee="pageDeFamilleChangee" />
-  <div v-else id="panneau-sujets" role="tabpanel" :aria-labelledby="`onglet-${categorie}`">
+  <div id="panneau-sujets" role="tabpanel" :aria-labelledby="`onglet-${categorie}`">
     <div class="card">
       <form class="recherche" role="search" @submit.prevent="chercher">
         <label for="recherche-sujets">Rechercher un sujet</label>
@@ -373,16 +311,6 @@ onUnmounted(() => lectureCourante?.abort())
 </template>
 
 <style scoped>
-/* Groupe de boutons sans cadre : le fieldset perd la bordure, la marge et le retrait par défaut du navigateur. */
-.familles {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem;
-  margin: 0.75rem 0;
-  border: 0;
-  padding: 0;
-  min-inline-size: 0;
-}
 .onglets {
   display: flex;
   flex-wrap: wrap;

@@ -390,7 +390,7 @@ async function supprimerAbonnements(utilisateur: string, estFiltre: (filtre: { t
 
 // ------------------------------------------------------------------ Suivre des sujets
 // Parcours de suivre-des-sujets (tâche 7.4) : hugo, compte créé sur invitation dont le profil developpeur est inactif,
-// suit puis ne suit plus le sujet « python » depuis la page « Découvrir ».
+// suit puis ne suit plus le sujet « python » depuis la page « Gérer ma veille ».
 
 export const COMPTE_SUJETS = 'hugo'
 

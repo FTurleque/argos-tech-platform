@@ -1,7 +1,7 @@
-// Requête de la recherche d'entités (ENT-02) : critères de la page « Découvrir » et chemin de `GET /api/v1/entites`.
+// Requête de la recherche d'entités (ENT-02) : critères de la page « Gérer l’actualité » et chemin de `GET /api/v1/entites`.
 // Module pur, sans import : testé directement par `node --test`.
 
-/** Taille de page de la recherche d'entités : six lignes de deux vignettes, dans les bornes du serveur (ADR-0040). */
+/** Taille de page de la recherche d'entités : quatre lignes de trois vignettes, dans les bornes du serveur (ADR-0040). */
 export const TAILLE_PAGE_ENTITES = 12
 
 /** Longueur minimale du texte cherché, comme le serveur (ENT-02). */

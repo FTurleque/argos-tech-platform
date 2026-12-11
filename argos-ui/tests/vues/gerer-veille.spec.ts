@@ -1,4 +1,4 @@
-// Page « Découvrir » (SUJ-02, SUJ-03, SUJ-04, SUJ-05, SUJ-07) : catalogue des sujets en vignettes, onglet de catégorie,
+// Page « Gérer ma veille » (SUJ-02, SUJ-03, SUJ-04, SUJ-05, SUJ-07, SUJ-13) : catalogue des sujets en vignettes, onglet de catégorie,
 // recherche, filtre « Suivis », pagination, bouton à trois états et son geste au survol et au clavier ; états de
 // chargement, vide et d'erreur ; mêmes informations dans les quatre mises en page.
 import { describe, expect, test, vi as simulation } from 'vitest'
@@ -47,12 +47,12 @@ function lectures(appels: readonly AppelApi[]): string[] {
   return appelsVers(appels, 'GET', CHEMIN).map((appel) => appel.chemin)
 }
 
-describe('DecouvrirView, contenu des vignettes', () => {
+describe('GererVeilleView, contenu des vignettes', () => {
   test('SUJ-02-S1 : l’onglet « Développement » s’ouvre, sous un titre de niveau 1, avec une vignette par sujet', async () => {
     const appels = simulerApi({ [`GET ${CHEMIN}`]: page([DOCKER, KOTLIN, PYTHON]) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
-    expect(texte(wrapper, 'h1')).toBe('Découvrir')
+    expect(texte(wrapper, 'h1')).toBe('Gérer ma veille')
     expect(wrapper.get('[role="tab"][aria-selected="true"]').text()).toBe('Développement')
     expect(wrapper.get('[role="tablist"]').attributes('aria-label')).toBe('Catégories de sujets')
     expect(titresVignettes(wrapper)).toEqual(['Docker', 'Kotlin', 'Python'])
@@ -63,7 +63,7 @@ describe('DecouvrirView, contenu des vignettes', () => {
   test('SUJ-02-S5 : une vignette porte l’icône, le libellé, la description et les indicateurs, ' +
     'et reflète l’état de suivi', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([PYTHON, DOCKER, KOTLIN]) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     const python = wrapper.get(vignette('python'))
     expect(python.get('h2').text()).toBe('Python')
@@ -82,7 +82,7 @@ describe('DecouvrirView, contenu des vignettes', () => {
 
   test('SUJ-05-S1 : un sujet inclus par l’équipe dit « Inclus » et n’a aucun bouton', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([DOCKER]) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     const docker = wrapper.get(vignette('docker'))
     expect(docker.get('[data-champ="inclus"]').text()).toBe('Inclus')
@@ -91,21 +91,29 @@ describe('DecouvrirView, contenu des vignettes', () => {
   })
 })
 
-describe('DecouvrirView, familles du catalogue', () => {
-  test('les boutons de famille sont groupés sous le nom « Famille du catalogue » (fieldset et légende)', async () => {
+describe('GererVeilleView, répartition entre les deux pages de « S’abonner » (SUJ-13)', () => {
+  test('SUJ-13-S1 : la page dit que le suivi d’un sujet apporte aussi des articles, et renvoie le reste à « Gérer l’actualité »', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([DOCKER]) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
-    const groupe = wrapper.get('fieldset.familles')
-    expect(groupe.get('legend').text()).toBe('Famille du catalogue')
-    expect(groupe.findAll('button[data-famille]').length).toBeGreaterThanOrEqual(2)
+    const repartition = wrapper.get('[data-champ="repartition"]')
+    expect(repartition.text()).toContain('articles de ses sources éditoriales dans « Actualités »')
+    expect(repartition.get('a').attributes('href')).toBe('/abonner/actualite')
+  })
+
+  test('SUJ-13-S2 : ni les entités, ni le marché, ni les thèmes de sources ne paraissent ici', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([DOCKER]) })
+    const { wrapper } = await monter('/abonner/veille')
+
+    expect(wrapper.find('button[data-famille]').exists()).toBe(false)
+    expect(wrapper.find('[data-section="themes-sources"]').exists()).toBe(false)
   })
 })
 
-describe('DecouvrirView, texte et icônes des vignettes', () => {
+describe('GererVeilleView, texte et icônes des vignettes', () => {
   test('un texte du catalogue reste du texte : aucune balise n’est interprétée', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([sujet('piege', '<img src=x onerror=alert(1)>', { description: '<b>gras</b>' })]) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     const carte = wrapper.get(vignette('piege'))
     expect(carte.get('h2').text()).toBe('<img src=x onerror=alert(1)>')
@@ -116,7 +124,7 @@ describe('DecouvrirView, texte et icônes des vignettes', () => {
 
   test('SUJ-07 : la page ne contient aucune image, aucune adresse externe et dessine l’icône embarquée', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([PYTHON, DOCKER, KOTLIN, sujet('film', 'Film', { icone: 'film' })]) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     expect(wrapper.findAll('svg')).toHaveLength(4)
     expect(wrapper.find('img, image, use, [src], [style*="url("]').exists()).toBe(false)
@@ -124,10 +132,10 @@ describe('DecouvrirView, texte et icônes des vignettes', () => {
   })
 })
 
-describe('DecouvrirView, recherche, filtre et pagination', () => {
+describe('GererVeilleView, recherche, filtre et pagination', () => {
   test('SUJ-02-S2 : la recherche demande le texte saisi et revient à la première page', async () => {
     const appels = simulerApi({ [`GET ${CHEMIN}`]: page([KOTLIN]) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await wrapper.get('input[type="search"]').setValue('jvm')
     await soumettre(wrapper, FORMULAIRE_RECHERCHE)
@@ -137,7 +145,7 @@ describe('DecouvrirView, recherche, filtre et pagination', () => {
 
   test('la recherche a un nom accessible, et le formulaire est une région de recherche', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([KOTLIN]) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     const champ = wrapper.get('input[type="search"]')
     expect(wrapper.get(`label[for="${champ.attributes('id')}"]`).text()).toBe('Rechercher un sujet')
@@ -146,7 +154,7 @@ describe('DecouvrirView, recherche, filtre et pagination', () => {
 
   test('SUJ-02-S4 : le filtre « Suivis » demande les sujets suivis seulement, et se retire', async () => {
     const appels = simulerApi({ [`GET ${CHEMIN}`]: page([PYTHON, DOCKER]) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await wrapper.get('input[data-filtre="suivis"]').setValue(true)
     await attendre()
@@ -161,7 +169,7 @@ describe('DecouvrirView, recherche, filtre et pagination', () => {
     const appels = simulerApi({
       [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('page=1') ? page([KOTLIN], 14, 1) : page([PYTHON], 14, 0)),
     })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     expect(texte(wrapper, '[data-champ="synthese"]')).toBe('14 sujets')
     expect(texte(wrapper, '[data-champ="position-sujets"]')).toBe('Page 1 sur 2')
@@ -171,11 +179,11 @@ describe('DecouvrirView, recherche, filtre et pagination', () => {
   })
 })
 
-describe('DecouvrirView, chargement, liste vide et erreur de lecture', () => {
+describe('GererVeilleView, chargement, liste vide et erreur de lecture', () => {
   test('chargement : un message annonce la lecture, puis disparaît', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([KOTLIN]) })
     const liberer = retenirReponse(PREMIERE_LECTURE)
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     expect(texte(wrapper, '[data-champ="chargement"]')).toBe('Chargement des sujets…')
     await liberer()
@@ -185,7 +193,7 @@ describe('DecouvrirView, chargement, liste vide et erreur de lecture', () => {
 
   test('vide : sans sujet, la page le dit et propose d’effacer la recherche', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([]) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     expect(texte(wrapper, '[data-champ="vide"]')).toContain('Aucun sujet ne correspond.')
     expect(wrapper.find('[data-sujet]').exists()).toBe(false)
@@ -197,7 +205,7 @@ describe('DecouvrirView, chargement, liste vide et erreur de lecture', () => {
     const appels = simulerApi({
       [`GET ${CHEMIN}`]: () => (echec ? erreurApi(503, 'Catalogue indisponible.') : page([KOTLIN])),
     })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     expect(texte(wrapper, ALERTE)).toContain('Catalogue indisponible.')
     echec = false
@@ -208,10 +216,10 @@ describe('DecouvrirView, chargement, liste vide et erreur de lecture', () => {
   })
 })
 
-describe('DecouvrirView, geste de suivi', () => {
+describe('GererVeilleView, geste de suivi', () => {
   test('SUJ-03-S1 : « Suivre » demande le suivi, la vignette passe à « Suivi » et le changement est annoncé', async () => {
     const appels = simulerApi(tableSuivi([KOTLIN, PYTHON]))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await cliquerSuivi(wrapper, 'kotlin')
 
@@ -223,7 +231,7 @@ describe('DecouvrirView, geste de suivi', () => {
 
   test('SUJ-04-S1 : « Suivi » retire le suivi, la vignette repasse à « Suivre » et le changement est annoncé', async () => {
     const appels = simulerApi(tableSuivi([KOTLIN, PYTHON]))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await cliquerSuivi(wrapper, 'python')
 
@@ -236,7 +244,7 @@ describe('DecouvrirView, geste de suivi', () => {
   test('une demande en cours n’en lance pas une seconde', async () => {
     const appels = simulerApi(tableSuivi([KOTLIN]))
     const liberer = retenirReponse(cheminSuivi('kotlin'))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await wrapper.get(boutonSuivi('kotlin')).trigger('click')
     await wrapper.get(boutonSuivi('kotlin')).trigger('click')
@@ -248,10 +256,10 @@ describe('DecouvrirView, geste de suivi', () => {
   })
 })
 
-describe('DecouvrirView, bouton de suivi au survol et au clavier', () => {
+describe('GererVeilleView, bouton de suivi au survol et au clavier', () => {
   test('SUJ-05 : « Ne plus suivre » s’affiche au survol, puis revient à « Suivi »', async () => {
     simulerApi(tableSuivi([PYTHON]))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     const bouton = wrapper.get(boutonSuivi('python'))
 
     expect(bouton.text()).toContain('Suivi')
@@ -264,7 +272,7 @@ describe('DecouvrirView, bouton de suivi au survol et au clavier', () => {
 
   test('SUJ-05 : « Ne plus suivre » s’affiche aussi au focus clavier, et le nom accessible nomme le sujet', async () => {
     simulerApi(tableSuivi([PYTHON, KOTLIN]))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     const bouton = wrapper.get(boutonSuivi('python'))
 
     await bouton.trigger('focus')
@@ -276,7 +284,7 @@ describe('DecouvrirView, bouton de suivi au survol et au clavier', () => {
 
   test('le focus reste sur le bouton après l’action : le suivi ne déplace pas le clavier', async () => {
     simulerApi(tableSuivi([KOTLIN, PYTHON]))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     focaliser(wrapper, boutonSuivi('kotlin'))
 
     await cliquerSuivi(wrapper, 'kotlin')
@@ -285,7 +293,7 @@ describe('DecouvrirView, bouton de suivi au survol et au clavier', () => {
   })
 })
 
-describe('DecouvrirView, suivi refusé ou filtré', () => {
+describe('GererVeilleView, suivi refusé ou filtré', () => {
   test('SUJ-05 : un suivi refusé parce que l’équipe inclut le sujet le dit et relit le catalogue', async () => {
     let inclus = false
     const appels = simulerApi({
@@ -295,7 +303,7 @@ describe('DecouvrirView, suivi refusé ou filtré', () => {
         return erreurApi(409, 'Sujet inclus par un abonnement d’équipe', 'SUJET_INCLUS')
       },
     })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await cliquerSuivi(wrapper, 'kotlin')
 
@@ -310,7 +318,7 @@ describe('DecouvrirView, suivi refusé ou filtré', () => {
       [`GET ${CHEMIN}`]: page([KOTLIN]),
       [`POST ${cheminSuivi('kotlin')}`]: erreurApi(503, 'Abonnements indisponibles.'),
     })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await cliquerSuivi(wrapper, 'kotlin')
 
@@ -320,7 +328,7 @@ describe('DecouvrirView, suivi refusé ou filtré', () => {
 
   test('avec le filtre « Suivis », la vignette qu’on ne suit plus reste en place jusqu’à la prochaine lecture', async () => {
     const appels = simulerApi(tableSuivi([PYTHON]))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     await wrapper.get('input[data-filtre="suivis"]').setValue(true)
     await attendre()
 
@@ -331,10 +339,10 @@ describe('DecouvrirView, suivi refusé ou filtré', () => {
   })
 })
 
-describe('DecouvrirView, échecs du suivi', () => {
+describe('GererVeilleView, échecs du suivi', () => {
   test('404 : un sujet retiré du catalogue est annoncé et la page est relue sans lui', async () => {
     const appels = simulerApi(tableEchec(404, 'Sujet inconnu', []))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await cliquerSuivi(wrapper, 'kotlin')
 
@@ -345,7 +353,7 @@ describe('DecouvrirView, échecs du suivi', () => {
 
   test('403 : le refus du serveur s’affiche, la vignette garde son état et la page n’est pas relue', async () => {
     const appels = simulerApi(tableEchec(403, 'Accès refusé.'))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await cliquerSuivi(wrapper, 'kotlin')
 
@@ -356,7 +364,7 @@ describe('DecouvrirView, échecs du suivi', () => {
 
   test('429 : le message du serveur s’affiche, la vignette garde son état et la page n’est pas relue', async () => {
     const appels = simulerApi(tableEchec(429, 'Trop de demandes, réessayez dans une minute.'))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await cliquerSuivi(wrapper, 'kotlin')
 
@@ -366,13 +374,13 @@ describe('DecouvrirView, échecs du suivi', () => {
   })
 })
 
-describe('DecouvrirView, focus après un échec du suivi', () => {
+describe('GererVeilleView, focus après un échec du suivi', () => {
   test.each([
     [409, { ...KOTLIN, etatSuivi: 'INCLUS' }],
     [404, null],
   ])('focus : le bouton disparu après un %i cède le focus au message d’échec', async (statut, apres) => {
     simulerApi(tableEchec(statut, 'Échec.', apres === null ? [] : [apres]))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     focaliser(wrapper, boutonSuivi('kotlin'))
 
     await cliquerSuivi(wrapper, 'kotlin')
@@ -384,7 +392,7 @@ describe('DecouvrirView, focus après un échec du suivi', () => {
 
   test('focus : un échec qui laisse le bouton en place ne déplace pas le focus', async () => {
     simulerApi(tableEchec(503, 'Indisponible.'))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     focaliser(wrapper, boutonSuivi('kotlin'))
 
     await cliquerSuivi(wrapper, 'kotlin')
@@ -393,10 +401,10 @@ describe('DecouvrirView, focus après un échec du suivi', () => {
   })
 })
 
-describe('DecouvrirView, focus après une relecture', () => {
+describe('GererVeilleView, focus après une relecture', () => {
   test('« Effacer la recherche et les filtres » redonne le focus au champ de recherche', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([]) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     await wrapper.get('input[type="search"]').setValue('zzz')
     await soumettre(wrapper, FORMULAIRE_RECHERCHE)
     focaliser(wrapper, '[data-champ="vide"] button')
@@ -410,7 +418,7 @@ describe('DecouvrirView, focus après une relecture', () => {
   test('« Réessayer » qui aboutit redonne le focus au titre de la vue', async () => {
     let echec = true
     simulerApi({ [`GET ${CHEMIN}`]: () => (echec ? erreurApi(503, 'Catalogue indisponible.') : page([KOTLIN])) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     focaliser(wrapper, `${ALERTE} button`)
     echec = false
 
@@ -423,7 +431,7 @@ describe('DecouvrirView, focus après une relecture', () => {
 
   test('« Réessayer » qui échoue de nouveau redonne le focus au message d’erreur', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: erreurApi(503, 'Catalogue indisponible.') })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     focaliser(wrapper, `${ALERTE} button`)
 
     await cliquer(wrapper, `${ALERTE} button`)
@@ -434,10 +442,10 @@ describe('DecouvrirView, focus après une relecture', () => {
   })
 })
 
-describe('DecouvrirView, messages du suivi au changement de page', () => {
+describe('GererVeilleView, messages du suivi au changement de page', () => {
   test('changer de page efface l’annonce du dernier suivi', async () => {
     simulerApi(DEUX_PAGES)
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     await cliquerSuivi(wrapper, 'kotlin')
     expect(texte(wrapper, '[data-champ="annonce"]')).toBe('Vous suivez « Kotlin ».')
 
@@ -448,7 +456,7 @@ describe('DecouvrirView, messages du suivi au changement de page', () => {
 
   test('changer de page efface le message d’échec du dernier suivi', async () => {
     simulerApi({ ...DEUX_PAGES, [`POST ${cheminSuivi('kotlin')}`]: erreurApi(503, 'Abonnements indisponibles.') })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     await cliquerSuivi(wrapper, 'kotlin')
     expect(texte(wrapper, ALERTE)).toBe('Abonnements indisponibles.')
 
@@ -459,7 +467,7 @@ describe('DecouvrirView, messages du suivi au changement de page', () => {
 
   test('après « Ne plus suivre », le nombre de personnes qui suivent, devenu inexact, n’est plus affiché', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([PYTHON]), [`DELETE ${cheminSuivi('python')}`]: { statut: 204 } })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     expect(wrapper.find(`${vignette('python')} [data-champ="suiveurs"]`).exists()).toBe(true)
 
     await cliquerSuivi(wrapper, 'python')
@@ -469,10 +477,10 @@ describe('DecouvrirView, messages du suivi au changement de page', () => {
   })
 })
 
-describe('DecouvrirView, régions de statut des résultats', () => {
+describe('GererVeilleView, régions de statut des résultats', () => {
   test('les résultats sont annoncés par des régions de statut toujours présentes dont le texte change', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('q=zzz') ? page([]) : page([KOTLIN, PYTHON])) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     const synthese = wrapper.get('[data-champ="synthese"]').element
     const vide = wrapper.get('[data-champ="vide"]').element
     expect(synthese.tagName).toBe('OUTPUT')
@@ -490,10 +498,10 @@ describe('DecouvrirView, régions de statut des résultats', () => {
   })
 })
 
-describe('DecouvrirView, onglets et panneau', () => {
+describe('GererVeilleView, onglets et panneau', () => {
   test('chaque onglet désigne un panneau qui contient la recherche, la liste et la pagination', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([KOTLIN, PYTHON], 14) })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     for (const onglet of wrapper.findAll('[role="tab"]')) {
       const panneau = wrapper.get(`#${onglet.attributes('aria-controls')}`)
@@ -507,11 +515,11 @@ describe('DecouvrirView, onglets et panneau', () => {
   })
 })
 
-describe('DecouvrirView, lectures concurrentes', () => {
+describe('GererVeilleView, lectures concurrentes', () => {
   test('une lecture tardive, abandonnée au profit d’une plus récente, n’écrase pas la liste', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: (appel) => (appel.chemin.includes('q=jvm') ? page([KOTLIN]) : page([PYTHON])) })
     const libererPremiere = retenirReponse(PREMIERE_LECTURE)
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await wrapper.get('input[type="search"]').setValue('jvm')
     await soumettre(wrapper, FORMULAIRE_RECHERCHE)
@@ -528,7 +536,7 @@ describe('DecouvrirView, lectures concurrentes', () => {
       [`POST ${cheminSuivi('kotlin')}`]: { statut: 201, corps: { ...KOTLIN, etatSuivi: 'SUIVI' } },
     })
     const libererLecture = retenirReponse(cheminLecture(1))
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     const libererSuivi = retenirReponse(cheminSuivi('kotlin'))
 
     await wrapper.get(boutonSuivi('kotlin')).trigger('click')
@@ -542,7 +550,7 @@ describe('DecouvrirView, lectures concurrentes', () => {
   })
 })
 
-describe('DecouvrirView, page hors limites et démontage', () => {
+describe('GererVeilleView, page hors limites et démontage', () => {
   test('une page vide au-delà de la dernière est remplacée par la dernière page existante', async () => {
     let premiereLue = false
     const appels = simulerApi({
@@ -553,7 +561,7 @@ describe('DecouvrirView, page hors limites et démontage', () => {
         return reponse
       },
     })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
 
     await cliquer(wrapper, PAGE_SUIVANTE)
 
@@ -571,7 +579,7 @@ describe('DecouvrirView, page hors limites et démontage', () => {
       if (String(adresse).includes(CHEMIN)) signaux.push(init?.signal)
       return retenant(adresse, init)
     })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     expect(signaux.length).toBeGreaterThan(0)
     expect(signaux.every((signal) => signal?.aborted === false)).toBe(true)
 
@@ -583,7 +591,7 @@ describe('DecouvrirView, page hors limites et démontage', () => {
   })
 })
 
-describe('DecouvrirView, mises en page, mêmes informations', () => {
+describe('GererVeilleView, mises en page, mêmes informations', () => {
   test('SUJ-02-S3 : chaque mise en page porte les mêmes informations et le même bouton que « classique »', async () => {
     const reference = await lireVignettesAvec('classique')
     expect(reference).toHaveLength(3)
@@ -595,7 +603,7 @@ describe('DecouvrirView, mises en page, mêmes informations', () => {
   test('les titres des vignettes sont de niveau 2, sous le titre de page de niveau 1, dans les quatre mises en page', async () => {
     for (const identifiant of IDENTIFIANTS) {
       simulerApi({ [`GET ${CHEMIN}`]: page([PYTHON]), 'GET /api/v1/preferences': miseEnPage(identifiant) })
-      const { wrapper } = await monter('/decouvrir')
+      const { wrapper } = await monter('/abonner/veille')
       expect(wrapper.findAll('h1')).toHaveLength(1)
       expect(wrapper.findAll('[data-sujet] h2'), identifiant).toHaveLength(1)
       wrapper.unmount()
@@ -603,21 +611,21 @@ describe('DecouvrirView, mises en page, mêmes informations', () => {
   })
 })
 
-describe('DecouvrirView, mises en page, préférence', () => {
+describe('GererVeilleView, mises en page, préférence', () => {
   test('SUJ-02-S3 : une préférence inconnue ou illisible affiche « classique »', async () => {
     simulerApi({ [`GET ${CHEMIN}`]: page([PYTHON]), 'GET /api/v1/preferences': miseEnPage('inconnue') })
-    const inconnue = await monter('/decouvrir')
+    const inconnue = await monter('/abonner/veille')
     expect(inconnue.wrapper.get('[data-liste-sujets]').attributes('data-liste-sujets')).toBe('classique')
     inconnue.wrapper.unmount()
 
     simulerApi({ [`GET ${CHEMIN}`]: page([PYTHON]), 'GET /api/v1/preferences': erreurApi(500, 'Préférences illisibles.') })
-    const illisible = await monter('/decouvrir')
+    const illisible = await monter('/abonner/veille')
     expect(illisible.wrapper.get('[data-liste-sujets]').attributes('data-liste-sujets')).toBe('classique')
   })
 
   test('la préférence n’est lue qu’une fois : relire le catalogue ne la relit pas', async () => {
     const appels: AppelApi[] = simulerApi({ [`GET ${CHEMIN}`]: page([PYTHON], 14), 'GET /api/v1/preferences': miseEnPage('journal') })
-    const { wrapper } = await monter('/decouvrir')
+    const { wrapper } = await monter('/abonner/veille')
     await cliquer(wrapper, PAGE_SUIVANTE)
 
     expect(appelsVers(appels, 'GET', '/api/v1/preferences')).toHaveLength(1)
