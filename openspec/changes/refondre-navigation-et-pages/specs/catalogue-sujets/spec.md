@@ -4,13 +4,13 @@
 
 ### Requirement: SUJ-13 « Gérer ma veille » et « Gérer l'actualité »
 L'IHM DOIT (MUST) répartir les vignettes selon ce qu'apporte leur suivi : « Gérer ma veille » présente le catalogue des sujets, qui alimente « Ma veille » ; « Gérer l'actualité » présente ce qui n'alimente qu'« Actualités » : thèmes des sources web, entités du cinéma et des séries, puis musique et baromètres de l'emploi une fois livrés. Une vignette NE DOIT PAS (MUST NOT) paraître dans les deux pages.
-Source : porteur, 2026-12-11 ; PRF-21 ; SUJ-12. Statut : [EXIGENCE].
+Source : porteur, 2026-12-11 (Q-24) ; PRF-21 ; SUJ-12. Statut : [EXIGENCE].
 
 #### Scenario: SUJ-13-S1 Sujet technique
 - **GIVEN** le sujet `docker`, qui apporte des versions et des articles
 - **WHEN** l'utilisateur ouvre « Gérer ma veille » puis « Gérer l'actualité »
 - **THEN** la vignette `docker` paraît dans « Gérer ma veille » seulement
-- **AND** elle indique que son suivi apporte aussi les articles de ses sources éditoriales dans « Actualités »
+- **AND** la page indique, une fois pour tous ses sujets, que le suivi d'un sujet apporte aussi les articles de ses sources éditoriales dans « Actualités »
 
 #### Scenario: SUJ-13-S2 Entité du cinéma
 - **WHEN** l'utilisateur ouvre « Gérer l'actualité »

@@ -42,7 +42,7 @@ Prises dans la session pilotée, réversibles, sans question au porteur :
 
 - **Maçonnerie dans `mises-en-page/`** : le composable `utiliserMaconnerie` est dans `argos-ui/src/mises-en-page/maconnerie.ts`, la couche mise en page ne pouvant importer que `vue`, ses fichiers et `contenu/MentionsObligatoires.vue` (ADR-0023, `tests/architecture.test.mjs`). Il range à l'image suivante (`requestAnimationFrame`) : écrire dans le rappel du `ResizeObserver` fait signaler une boucle au navigateur.
 - **Maçonnerie d'« Actualités »** : sur la liste principale ; les sections d'entités (cinéma, musique, emploi) gardent leur grille de vignettes à trois colonnes.
-- **SUJ-13-S1** : « Gérer ma veille » dit, une fois pour la page, que le suivi d'un sujet apporte aussi les articles de ses sources éditoriales dans « Actualités » ; le serveur n'indique pas quelles sources éditoriales sont liées à un sujet, la mention n'est donc pas portée par vignette.
+- **SUJ-13-S1** : « Gérer ma veille » dit, une fois pour la page, que le suivi d'un sujet apporte aussi les articles de ses sources éditoriales dans « Actualités » (Q-24 de `catalogue-sujets`, réponse du porteur du 2026-12-11).
 - **Vignettes des thèmes de sources** : rendues dans la couche contenu de « Gérer l'actualité », comme une liste de liens, et non déclinées dans les quatre mises en page.
 - **Icône de paramétrage** : affichée aussi sans session ; ses pages exigent une session et mènent à la connexion.
 - **Captures « Alertes » et « Poste »** : prises sur les routes du portail web, la pile E2E ne pilotant pas le client desktop pour les captures.
@@ -51,6 +51,8 @@ Prises dans la session pilotée, réversibles, sans question au porteur :
 - **Adresses du sommaire du guide** : `#/a-propos/guide?rubrique=<id>`, pour qu'un lien ouvert dans un nouvel onglet mène à la rubrique ; le clic dans la page déplace le focus sans changer l'adresse.
 - **Adresse de serveur des captures** : la capture remplace l'adresse de la pile E2E par `https://argos.example` (domaine réservé), aucune capture ne montre d'adresse réelle.
 - **Client desktop** : le protocole `app://argos/` sert les captures en `image/webp` (`argos-desktop/src/ui-protocol.js`).
+
+- **Réponses du porteur du 2026-12-11** : captures « vides » (jeu de démonstration sans source web rangée ni actualité) et captures horodatées (« Alertes », « Inventaire ») acceptées ; l'enrichissement du jeu de démonstration et la régénération des captures, ainsi que le logo de TMDB (ENT-10), relèvent de changements séparés.
 
 ## Matrice de traçabilité
 
@@ -63,7 +65,7 @@ Prises dans la session pilotée, réversibles, sans question au porteur :
 | APR-02 | S1 à S5 | Captures du guide | 5.1, 5.2 | `argos-ui/tests/guide.test.mjs`, `tests/vues/guide.spec.ts`, `a-propos-desktop.spec.ts` ; `e2e/captures/guide.spec.ts` lancé trois fois : 13 captures identiques d'une passe à l'autre, « Alertes » et « Inventaire » montrent l'horodatage de la passe | exécutée le 2026-12-11 : `npm --prefix argos-ui test` (472 node, 534 puis 537 Vitest) ; captures produites sur la pile E2E |
 | PRF-23 | S1 à S3 | Arborescence / DC-1 | 3.2 | `argos-ui/tests/vues/actualites.spec.ts` ; `e2e/tests/actualites.spec.ts` | exécutée le 2026-12-11 : `npm --prefix argos-ui test` (472 node, 534 puis 537 Vitest) |
 | SUJ-02 | S1 à S5 | Arborescence / DC-1 | 3.1 | `argos-ui/tests/vues/gerer-veille.spec.ts`, `sujets.test.mjs` ; `e2e/tests/sujets.spec.ts` | exécutée le 2026-12-11 : `npm --prefix argos-ui test` (472 node, 534 puis 537 Vitest) |
-| SUJ-13 | S1 à S3 | Arborescence / DC-1 | 3.1 | `argos-ui/tests/vues/gerer-veille.spec.ts` (S1, S2), `gerer-actualite.spec.ts`, `sources-web.test.mjs` (S3) | exécutée le 2026-12-11 : `npm --prefix argos-ui test` (472 node, 534 puis 537 Vitest) ; S1 portée par la page (Q-24 de `catalogue-sujets`) |
+| SUJ-13 | S1 à S3 | Arborescence / DC-1 | 3.1 | `argos-ui/tests/vues/gerer-veille.spec.ts` (S1, S2), `gerer-actualite.spec.ts`, `sources-web.test.mjs` (S3) | exécutée le 2026-12-11 : `npm --prefix argos-ui test` (472 node, 534 puis 537 Vitest) ; S1 au niveau de la page (Q-24) |
 | RCH-08 | S1 à S3 | Recherche combinée | 3.3 | `argos-ui/tests/vues/recherche-sujets.spec.ts`, `sujets.test.mjs` | exécutée le 2026-12-11 : `npm --prefix argos-ui test` (472 node, 534 puis 537 Vitest) |
 | PRF-12 | S1 à S3 | Arborescence / DC-1 | 3.2 | renvoi à PRF-23 seulement : preuves de PRF-23 ; serveur inchangé | non exécutée dans ce changement (texte de l'exigence seul modifié) |
 | PRF-13 | S1 à S5 | Arborescence / DC-1 | 3.2 | `argos-ui/tests/vues/actualites.spec.ts` (filtre de la page, PRF-13-S2) | exécutée le 2026-12-11 : `npm --prefix argos-ui test` (472 node, 534 puis 537 Vitest) |
