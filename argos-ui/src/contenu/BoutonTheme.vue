@@ -3,7 +3,8 @@
 // thème appliqué et le choix du compte ; il annonce son état (`aria-expanded`) et montre les trois choix, chacun
 // `aria-pressed` selon le choix courant. Ouverture au clic ou au clavier ; fermeture par Échap et par un choix (le
 // focus revient au bouton), par un clic ailleurs et quand le focus sort du composant. Le choix s'enregistre sur le
-// compte et s'applique sans rechargement ; un refus garde le thème courant et s'affiche sous les choix.
+// compte et s'applique sans rechargement ; un refus garde le thème courant et s'affiche sous les choix. Pendant l'envoi,
+// les choix restent focalisables (`aria-disabled`, et non `disabled` qui ferait perdre le focus) et ne répondent pas.
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { ApiError } from '../api/client'
 import { CHOIX_THEMES, LIBELLES_THEMES, choisirEtAppliquerTheme, etatTheme, type ChoixTheme } from '../theme'
@@ -29,6 +30,7 @@ function ferme(): void {
 }
 
 async function choisit(choix: ChoixTheme): Promise<void> {
+  if (enCours.value) return
   enCours.value = true
   erreur.value = ''
   try {
@@ -53,7 +55,7 @@ function toucheEnfoncee(touche: KeyboardEvent): void {
 }
 
 function focusSorti(focus: FocusEvent): void {
-  if (ouvert.value && !racine.value?.contains(focus.relatedTarget as Node | null)) ferme()
+  if (ouvert.value && !enCours.value && !racine.value?.contains(focus.relatedTarget as Node | null)) ferme()
 }
 
 onMounted(() => document.addEventListener('click', cliqueAilleurs))
@@ -68,7 +70,7 @@ onBeforeUnmount(() => document.removeEventListener('click', cliqueAilleurs))
       class="bouton-theme"
       :aria-label="nomAccessible"
       :aria-expanded="ouvert ? 'true' : 'false'"
-      :aria-controls="identifiantChoix"
+      :aria-controls="ouvert ? identifiantChoix : undefined"
       @click="ouvert = !ouvert"
     >
       <svg class="sous-menu-icone" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" focusable="false">
@@ -82,7 +84,7 @@ onBeforeUnmount(() => document.removeEventListener('click', cliqueAilleurs))
           <button
             type="button"
             :aria-pressed="etatTheme.choix === choix ? 'true' : 'false'"
-            :disabled="enCours"
+            :aria-disabled="enCours ? 'true' : undefined"
             @click="choisit(choix)"
           >
             {{ LIBELLES_THEMES[choix] }}

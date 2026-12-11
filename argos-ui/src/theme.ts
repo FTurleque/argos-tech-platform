@@ -5,6 +5,7 @@
 // le fait public/theme-initial.js avant le premier rendu.
 import { reactive, readonly, watch } from 'vue'
 import { choisirTheme, lirePreferences, type ChoixTheme } from './api/veille'
+import { suiteDeLectures } from './contenu/lectures'
 import { etatSession, sessionOuverte } from './session/session'
 
 export type { ChoixTheme }
@@ -46,6 +47,12 @@ export const etatTheme = readonly(etat)
 
 let requeteSysteme: MediaQueryList | undefined
 
+/**
+ * Lectures du compte et choix de l'utilisateur forment une même suite : seule la réponse de la dernière demande
+ * s'applique. Une lecture du compte arrivée après un choix, ou la réponse d'un choix dépassé par un autre, est ignorée.
+ */
+const suiteDuTheme = suiteDeLectures()
+
 function rendre(): void {
   etat.applique = themeApplique(etat.choix, requeteSysteme?.matches ?? false)
   document.documentElement.dataset.theme = etat.applique
@@ -63,8 +70,9 @@ export function appliquerTheme(choix: ChoixTheme, transmettreAuPoste = true): vo
 
 /** Enregistre le choix sur le compte, puis applique le thème que renvoie le serveur. Un refus laisse le thème courant. */
 export async function choisirEtAppliquerTheme(choix: ChoixTheme): Promise<void> {
+  const estDerniere = suiteDuTheme()
   const preferences = await choisirTheme(choix)
-  appliquerTheme(estChoixTheme(preferences.theme) ? preferences.theme : choix)
+  if (estDerniere()) appliquerTheme(estChoixTheme(preferences.theme) ? preferences.theme : choix)
 }
 
 /**
@@ -81,12 +89,13 @@ export function installerTheme(): () => void {
   const arreterSuivi = watch(
     () => (sessionOuverte() && etatSession.compteVerifie ? etatSession.compte?.id ?? null : null),
     (compte) => {
+      const estDerniere = suiteDuTheme()
       if (compte === null) {
         appliquerTheme('SYSTEME', false)
         return
       }
       lirePreferences().then((preferences) => {
-        if (etatSession.compte?.id !== compte) return
+        if (!estDerniere() || etatSession.compte?.id !== compte) return
         appliquerTheme(estChoixTheme(preferences.theme) ? preferences.theme : 'SYSTEME')
       }, () => {
         // Préférences illisibles : le thème du système reste appliqué ; les vues qui en dépendent signalent l'erreur.

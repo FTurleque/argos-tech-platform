@@ -13,7 +13,7 @@ import {
   installerTheme,
   themeApplique,
 } from '../../src/theme'
-import { appelsVers, attendre, erreurApi, simulerApi } from './support'
+import { appelsVers, attendre, erreurApi, retenirReponse, simulerApi } from './support'
 
 const COMPTE = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', nomAffiche: null, email: null, adminPlateforme: false, creeLe: '2026-01-01T00:00:00Z' }
 
@@ -140,5 +140,43 @@ describe('thème appliqué', () => {
     await expect(choisirEtAppliquerTheme('SOMBRE')).rejects.toThrow()
     expect(themeRacine()).toBe('clair')
     expect(transmis).not.toHaveBeenCalled()
+  })
+
+  test('AFF-12-S1 : la lecture du compte arrivée après un choix ne l’écrase pas', async () => {
+    systemeFactice(false)
+    simulerApi({
+      'GET /api/v1/preferences': { corps: { theme: 'SOMBRE', themeChoisi: 'SOMBRE' } },
+      'PUT /api/v1/preferences/theme': { corps: { theme: 'CLAIR', themeChoisi: 'CLAIR' } },
+    })
+    const liberer = retenirReponse('/api/v1/preferences')
+    arreter = installerTheme()
+    etatSession.etat = 'CONNECTE'
+    etatSession.compte = COMPTE
+    etatSession.compteVerifie = true
+    await attendre()
+
+    await choisirEtAppliquerTheme('CLAIR')
+    await liberer()
+
+    expect(etatTheme.choix).toBe('CLAIR')
+    expect(themeRacine()).toBe('clair')
+    expect(transmis).toHaveBeenLastCalledWith('CLAIR')
+  })
+
+  test('AFF-12-S1 : deux choix rapprochés, le dernier geste l’emporte sur la dernière réponse', async () => {
+    systemeFactice(false)
+    simulerApi({
+      'PUT /api/v1/preferences/theme': (appel) => ({ corps: { theme: (appel.corps as { theme: string }).theme } }),
+    })
+    const liberer = retenirReponse('/api/v1/preferences/theme')
+    arreter = installerTheme()
+
+    const premier = choisirEtAppliquerTheme('SOMBRE')
+    await choisirEtAppliquerTheme('CLAIR')
+    await liberer()
+    await premier
+
+    expect(etatTheme.choix).toBe('CLAIR')
+    expect(themeRacine()).toBe('clair')
   })
 })

@@ -16,6 +16,8 @@ const preferences = ref<PreferencesEffectives | null>(null)
 const catalogue = ref<MiseEnPageCatalogue[]>([])
 const erreur = ref('')
 const enCours = ref(false)
+const erreurTheme = ref('')
+const themeEnCours = ref(false)
 
 const resolue = computed(() => resoudreMiseEnPage(preferences.value, IDENTIFIANTS_MISES_EN_PAGE))
 const choix = computed(() => catalogue.value.filter((miseEnPage) => IDENTIFIANTS_MISES_EN_PAGE.includes(miseEnPage.identifiant)))
@@ -53,14 +55,14 @@ async function choisir(identifiant: string): Promise<void> {
 
 /** Même choix que le bouton de thème de la barre : enregistré sur le compte, appliqué sans rechargement (AFF-12-S1). */
 async function choisirLeTheme(choix: ChoixTheme): Promise<void> {
-  enCours.value = true
-  erreur.value = ''
+  themeEnCours.value = true
+  erreurTheme.value = ''
   try {
     await choisirEtAppliquerTheme(choix)
   } catch (echec) {
-    erreur.value = message(echec)
+    erreurTheme.value = message(echec)
   } finally {
-    enCours.value = false
+    themeEnCours.value = false
   }
 }
 
@@ -101,6 +103,7 @@ onMounted(charger)
       « Système » suit le réglage clair ou sombre de votre poste. Votre choix est enregistré sur le serveur, comme la
       mise en page ; le bouton de thème de la barre offre le même choix.
     </p>
+    <p v-if="erreurTheme" class="status status-down" role="alert">{{ erreurTheme }}</p>
     <div class="actions" role="radiogroup" aria-labelledby="titre-theme">
       <button
         v-for="choixTheme in CHOIX_THEMES"
@@ -109,7 +112,7 @@ onMounted(charger)
         role="radio"
         :aria-checked="choixTheme === etatTheme.choix"
         :class="{ secondary: choixTheme !== etatTheme.choix }"
-        :disabled="enCours"
+        :disabled="themeEnCours"
         @click="choisirLeTheme(choixTheme)"
       >
         {{ LIBELLES_THEMES[choixTheme] }}

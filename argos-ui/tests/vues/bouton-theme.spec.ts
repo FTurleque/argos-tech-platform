@@ -8,7 +8,7 @@ import App from '../../src/App.vue'
 import { ROUTES_IHM } from '../../src/router'
 import { etatSession } from '../../src/session/session'
 import { appliquerTheme, etatTheme } from '../../src/theme'
-import { appelsVers, attendre, erreurApi, simulerApi } from './support'
+import { appelsVers, attendre, erreurApi, retenirReponse, simulerApi } from './support'
 
 const COMPTE = { id: 'moi', nomAffiche: 'Alice Martin', email: null, adminPlateforme: false, creeLe: '2026-01-01T00:00:00Z' }
 
@@ -122,5 +122,26 @@ describe('bouton de thème de la barre : choix', () => {
     await boutonTheme(wrapper).trigger('click')
     await wrapper.get('.choix-theme').trigger('focusout', { relatedTarget: document.body })
     expect(boutonTheme(wrapper).attributes('aria-expanded')).toBe('false')
+  })
+
+  test('pendant l’envoi, les choix restent focalisables, un second clic est ignoré et le refus reste affiché', async () => {
+    const appels = simulerApi({ 'PUT /api/v1/preferences/theme': erreurApi(503, 'Service indisponible.') })
+    const liberer = retenirReponse('/api/v1/preferences/theme')
+    const wrapper = await monterBarre()
+    await boutonTheme(wrapper).trigger('click')
+    const sombre = choix(wrapper)[2]
+    ;(sombre.element as HTMLButtonElement).focus()
+    await sombre.trigger('click')
+
+    expect(sombre.attributes('disabled')).toBeUndefined()
+    expect(sombre.attributes('aria-disabled')).toBe('true')
+    await choix(wrapper)[1].trigger('click')
+    await wrapper.get('.choix-theme').trigger('focusout', { relatedTarget: null })
+    expect(boutonTheme(wrapper).attributes('aria-expanded')).toBe('true')
+
+    await liberer()
+    expect(appelsVers(appels, 'PUT', '/api/v1/preferences/theme')).toHaveLength(1)
+    expect(wrapper.get('.choix-theme-liste [role="alert"]').text()).toBe('Service indisponible.')
+    expect(document.activeElement).toBe(choix(wrapper)[2].element)
   })
 })

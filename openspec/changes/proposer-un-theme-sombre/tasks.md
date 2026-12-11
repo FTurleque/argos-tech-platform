@@ -31,6 +31,9 @@ Session pilotée : décisions réversibles prises sans le porteur, à confirmer 
 - D-4 — Valeur refusée : seules les valeurs exactes `SYSTEME`, `CLAIR` et `SOMBRE` sont admises (une minuscule est refusée, AFF-12-S5), à la différence de `contenu` et `presentation` qui ignorent la casse.
 - D-5 — Le cadre reçoit des variables de plus (`--barre`, `--sur-barre`, `--accent-fond`, `--sur-accent`, `--code-fond`, `--etat-fond`) pour séparer les couleurs que le thème clair confond (titre et fond de barre, bouton et texte d'accent) ; `argos-ui/src/assets/main.css` les emploie à la place de ses couleurs en dur.
 - D-6 — Le bouton de thème ne paraît qu'avec une session ouverte : le thème est une préférence du compte, et sans session l'IHM suit le système (AFF-12). Son nom accessible est « Thème appliqué : Sombre », ou « Thème appliqué : Clair (Système) » en mode « Système ».
+- D-7 — `argos-ui/src/theme.ts` lit les préférences du compte à l'ouverture de la session, en plus des lectures des vues : le thème doit s'appliquer quelle que soit la vue ouverte. Le design prévoyait que le thème arrive avec les préférences déjà lues ; aucune lecture commune n'existe dans le cadre. Lectures et choix forment une même suite (`suiteDeLectures`) : la réponse dépassée par une demande plus récente est ignorée.
+- D-8 — Hors session, le client desktop suit le dernier thème du compte (D-3), et non celui du système : c'est la contrepartie d'AFF-12-S1 (« s'ouvre en sombre à la connexion suivante »), qui contredit sur le desktop la phrase « sans session, l'IHM suit le système » d'AFF-12. Question au coordinateur.
+- D-9 — Les palettes s'appuient sur la fonction CSS `light-dark()` (Chrome et Edge 123, Firefox 120, Safari 17.5, Electron du client desktop) ; un navigateur plus ancien perd les couleurs des mises en page sur le portail web. Aucune liste de navigateurs pris en charge n'existe dans le projet. Question au coordinateur.
 
 ## Matrice de traçabilité
 

@@ -76,7 +76,9 @@ describe('AffichageView', () => {
     const { wrapper } = await monter('/affichage')
     await wrapper.findAll(THEMES)[1].trigger('click')
     await attendre()
-    expect(wrapper.get('[role="alert"]').text()).toBe('Le thème doit valoir SYSTEME, CLAIR ou SOMBRE.')
+    expect(wrapper.get('section[aria-labelledby="titre-theme"] [role="alert"]').text()).toBe('Le thème doit valoir SYSTEME, CLAIR ou SOMBRE.')
     expect(wrapper.findAll(THEMES)[0].attributes('aria-checked')).toBe('true')
+    // Le refus du thème ne bloque pas le choix de la mise en page.
+    for (const bouton of wrapper.findAll(MISES_EN_PAGE)) expect(bouton.attributes('disabled')).toBeUndefined()
   })
 })
