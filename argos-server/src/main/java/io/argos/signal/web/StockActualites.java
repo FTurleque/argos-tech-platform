@@ -33,7 +33,8 @@ import io.argos.ingestion.web.LecteurPage.Instantane;
  * citations par source, instantané des pages surveillées (WEB-02) et état des sources (WEB-03-S2).
  *
  * <p>Une actualité appartient au périmètre de la source qui la reçoit : l'espace d'une source
- * d'espace, le propriétaire d'une source personnelle. La déduplication se fait dans ce périmètre
+ * d'espace, le propriétaire d'une source personnelle, l'instance pour une source du catalogue
+ * ({@link PerimetreActualite}). La déduplication se fait dans ce périmètre
  * seulement : une source ne fixe jamais le titre, le texte ni le lien vus dans un autre périmètre,
  * et l'insertion d'une actualité ne révèle rien de ceux-ci. L'insertion conditionnelle sur
  * (périmètre, empreinte) laisse la base arbitrer deux collectes concurrentes du même article ; la
@@ -89,17 +90,10 @@ public class StockActualites {
     private static final String VERROUILLER = "SELECT pg_try_advisory_lock(hashtext('collecte_web'), hashtext(?))";
     private static final String DEVERROUILLER = "SELECT pg_advisory_unlock(hashtext('collecte_web'), hashtext(?))";
 
-    // Requêtes par périmètre : l'index unique partiel visé dépend du périmètre de la source.
     private static final String INSERER_ACTUALITE = """
             INSERT INTO actualite (id, espace_id, proprietaire_id, empreinte, type, titre, lien, texte, publie_le, recu_le)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, now())
             """;
-    private static final String CONFLIT_ESPACE = "ON CONFLICT (espace_id, empreinte) WHERE espace_id IS NOT NULL DO NOTHING";
-    private static final String CONFLIT_PROPRIETAIRE =
-            "ON CONFLICT (proprietaire_id, empreinte) WHERE proprietaire_id IS NOT NULL DO NOTHING";
-    private static final String ACTUALITE_ESPACE = "SELECT id FROM actualite WHERE espace_id = ? AND empreinte = ?";
-    private static final String ACTUALITE_PROPRIETAIRE = "SELECT id FROM actualite WHERE proprietaire_id = ? AND empreinte = ?";
-
     @Inject
     Clock horloge;
 
@@ -279,17 +273,17 @@ public class StockActualites {
 
     /**
      * Actualité du périmètre de la source pour cette empreinte, créée si elle n'existe pas. Le contenu
-     * d'une actualité existante n'est jamais modifié ; seules les actualités de ce périmètre sont lues.
+     * d'une actualité existante n'est jamais modifié ; seules les actualités de ce périmètre sont lues. Une source sans
+     * espace ni propriétaire est une source éditoriale du catalogue : son actualité n'a ni l'un ni l'autre (ADR-0050).
      */
     private UUID actualite(SourceACollecter source, String empreinte, String type, String titre, String lien, String texte,
             Instant publieLe) {
-        boolean espace = source.espaceId() != null;
-        UUID perimetre = espace ? source.espaceId() : source.proprietaireId();
-        jdbc.modifier(INSERER_ACTUALITE + (espace ? CONFLIT_ESPACE : CONFLIT_PROPRIETAIRE),
-                Jdbc.parametres(UUID.randomUUID(), espace ? perimetre : null, espace ? null : perimetre, empreinte, type,
+        PerimetreActualite perimetre = PerimetreActualite.deLaSource(source.espaceId(), source.proprietaireId());
+        jdbc.modifier(INSERER_ACTUALITE + perimetre.conflit(),
+                Jdbc.parametres(UUID.randomUUID(), source.espaceId(), source.proprietaireId(), empreinte, type,
                         Conversions.couper(titre, TITRE_MAX), lien, texte == null ? "" : texte, Conversions.utc(publieLe)));
-        return jdbc.unique(espace ? ACTUALITE_ESPACE : ACTUALITE_PROPRIETAIRE, Jdbc.parametres(perimetre, empreinte),
-                resultat -> resultat.getObject(1, UUID.class))
+        Jdbc.Liaison cle = perimetre.cle() == null ? Jdbc.parametres(empreinte) : Jdbc.parametres(perimetre.cle(), empreinte);
+        return jdbc.unique(perimetre.lecture(), cle, resultat -> resultat.getObject(1, UUID.class))
                 .orElseThrow(() -> new IllegalStateException("actualité " + empreinte + " introuvable après son insertion"));
     }
 

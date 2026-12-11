@@ -190,3 +190,51 @@ Source : décision D-7 du porteur du projet, 2026-11-29 (« fin de support d'une
 - **WHEN** elle ouvre « Ma veille »
 - **THEN** l'échéance est restituée avec le nom de la distribution concernée
 - **AND** aucune fin de support n'est restituée pour `eclipse-temurin`
+
+### Requirement: SUJ-12 Sources éditoriales d'un sujet
+Le système DOIT (MUST) collecter une fois par instance chaque source éditoriale active d'un sujet publié et en restituer les articles dans « Actualités », avec éditeur et licence, aux seuls comptes qu'un abonnement actif fait suivre ce sujet, sans exposer une donnée d'un espace ou d'un compte à un autre.
+Source : Q-3 (porteur, 2026-12-10) ; Q-2 ; PRF-21 ; ADR-0021, 0025, 0028, 0044 ; ADR-0050 (Proposé). Statut : [PROPOSITION].
+
+#### Scenario: SUJ-12-S1 Article d'un sujet suivi
+- **GIVEN** `bea`, qui suit `quarkus`, dont la fiche désigne la source éditoriale active `quarkus-blog`, et un article publié par ce flux
+- **WHEN** la source est collectée puis `bea` ouvre « Actualités »
+- **THEN** l'article y paraît une fois, citant la source avec son éditeur et sa licence
+- **AND** il ne paraît pas dans « Ma veille »
+
+#### Scenario: SUJ-12-S2 Sujet non suivi
+- **GIVEN** `jules`, qui ne suit pas `quarkus` et dont aucune équipe ne le suit, et le même article
+- **WHEN** il ouvre « Actualités »
+- **THEN** l'article n'y paraît pas
+
+#### Scenario: SUJ-12-S3 Suivi par l'équipe, renoncement et suspension
+- **GIVEN** un abonnement d'équipe actif au sujet `quarkus` dans l'espace de `bea`, qu'elle n'a pas quitté
+- **WHEN** elle ouvre « Actualités »
+- **THEN** l'article y paraît
+- **AND** il n'y paraît plus si elle quitte cet abonnement facultatif, ni pour un compte dont le seul abonnement au sujet est suspendu
+
+#### Scenario: SUJ-12-S4 Isolement entre espaces
+- **GIVEN** `bea`, membre de l'espace A, et `hugo`, membre de l'espace B, qui suivent tous deux `quarkus`, et une source web propre à l'espace A
+- **WHEN** chacun ouvre « Actualités »
+- **THEN** tous deux voient l'article de la source éditoriale
+- **AND** `hugo` ne voit ni la source de l'espace A ni ses actualités
+
+#### Scenario: SUJ-12-S5 Source retirée ou sujet retiré
+- **GIVEN** une source éditoriale que plus aucune fiche publiée ne désigne, parce qu'elle a quitté le catalogue ou que son sujet est retiré
+- **WHEN** Argos redémarre
+- **THEN** la source n'est plus collectée et ses articles ne sont plus restitués
+
+#### Scenario: SUJ-12-S6 Source réservée à l'exploitant
+- **GIVEN** une source éditoriale collectée
+- **WHEN** un utilisateur liste ses sources web, ou tente de la créer, de la modifier ou de la supprimer
+- **THEN** elle n'apparaît pas dans sa liste et aucune écriture n'est admise
+
+#### Scenario: SUJ-12-S7 Catalogue des sources invalide
+- **GIVEN** une fiche qui désigne une source éditoriale absente du catalogue, une source d'adresse non `https`, ou une source désignée par deux fiches
+- **WHEN** Argos démarre
+- **THEN** le démarrage échoue en nommant le fichier et le champ fautifs
+
+#### Scenario: SUJ-12-S8 Source inactive
+- **GIVEN** une source éditoriale déclarée inactive au catalogue, parce que sa licence attend la décision du porteur, et désignée par la fiche `python`
+- **WHEN** Argos démarre
+- **THEN** la source n'est ni tenue en base ni collectée
+- **AND** aucun article n'en paraît pour les comptes qui suivent `python`

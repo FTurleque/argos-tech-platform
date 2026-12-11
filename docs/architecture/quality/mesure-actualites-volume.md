@@ -28,3 +28,17 @@ Entrée « Sans thème » (PRF-13-S5), même test jetable sur une base migrée �
 - La condition de source de `actualite_lecture` s'écrit par `IN` : un `EXISTS` corrélé est facturé à chaque ligne par le planificateur (coût estimé de plusieurs millions pour 50 000 lignes) et déclenche une compilation JIT de plus de 100 ms par requête. `PolitiqueActualitesTest` garde le coût estimé du plan sous `jit_above_cost`.
 - Chaque requête qui évalue la politique construit une fois l'ensemble des citations des sources lisibles : une lecture d'une actualité par son identifiant paie ce coût fixe, 11 à 12 ms pour 50 000 citations visibles.
 - « Ma veille » par priorité (p95 160 ms) et par date (168 ms) reste dans la cible : le tri par gravité ne demande aucun index supplémentaire.
+
+## Sources éditoriales des sujets (V55)
+
+Mesure du 2026-12-11 pour SUJ-12 (ADR-0050, Proposé), même méthode sur une base migrée à V55 : 55 000 actualités en base, une par empreinte, réparties sur 22 sources de 2 500 actualités (une source d'espace, une source personnelle, 20 sources du catalogue dont une seule, `quarkus`, suivie par le compte). Le compte voit 7 500 actualités. `EXPLAIN (ANALYZE, BUFFERS)` sous le rôle applicatif, après `ANALYZE` :
+
+| Lecture | Durée d'exécution | Lignes rejetées par la politique |
+|---|---|---|
+| Toutes (50 premières, tri par date) | 28,4 ms | 47 500 |
+| Totaux par thème | 35,4 ms | 47 500 |
+
+- `argos_sujets_suivis()` (`STABLE`), appelée en sous-requête scalaire dans `argos_sources_web_lisibles()` et dans la politique `source_web_lecture`, figure en InitPlan exécuté une fois (`loops=1`) : son coût ne dépend pas du nombre de lignes lues.
+- `source_web` est parcourue en entier (22 lignes, moins d'une milliseconde) : la condition `sujets && (SELECT argos_sujets_suivis())` est une branche d'un `OR` de la politique ; un index GIN sur `sujets` n'y servirait pas, et la table garde une ligne par source.
+- Les actualités rejetées coûtent comme celles des autres périmètres : 0,5 µs par ligne parcourue dans ce jeu.
+

@@ -17,7 +17,12 @@ public final class CataloguesDeTest {
 
     /** Catalogue qui publie exactement ces fiches. */
     public static CatalogueSujets avec(FicheSujet... fiches) {
-        return new CatalogueSujets(List.of(fiches), Set.of(), PROFILS, ICONES);
+        return new CatalogueSujets(List.of(fiches), Set.of(), PROFILS, ICONES, List.of());
+    }
+
+    /** Catalogue qui publie ces fiches, hors sujets retirés, avec ces sources éditoriales. */
+    public static CatalogueSujets avecSources(List<FicheSujet> fiches, Set<String> retires, List<SourceEditoriale> sources) {
+        return new CatalogueSujets(fiches, retires, PROFILS, ICONES, sources);
     }
 
     /** Catalogue sans aucun sujet. */

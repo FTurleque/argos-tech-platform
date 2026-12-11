@@ -67,6 +67,7 @@ io/argos/api/veille/ActualitesMediasMusicauxTest.java
 io/argos/api/veille/ActualitesParThemeTest.java
 io/argos/api/veille/ActualitesThemesTest.java
 io/argos/api/veille/ResumesVeilleTest.java
+io/argos/api/veille/SourcesEditorialesDesSujetsTest.java
 io/argos/api/veille/ThemeSourceWebTest.java
 io/argos/api/veille/VeilleAbonnementsPersonnelsTest.java
 io/argos/api/veille/VeilleFaitsTest.java
@@ -109,6 +110,7 @@ io/argos/chain/MigrationV47Test.java
 io/argos/chain/MigrationV49Test.java
 io/argos/chain/MigrationV50Test.java
 io/argos/chain/MigrationV53Test.java
+io/argos/chain/MigrationV55Test.java
 io/argos/chain/ParcoursArtisteTest.java
 io/argos/chain/ParcoursIaTest.java
 io/argos/chain/ParcoursRadarTest.java

@@ -58,6 +58,17 @@
 - [x] 9.2 Aucune arête de module nouvelle (`releaseradar → catalog` déjà autorisée) — vérification : `ModuleBoundariesTest` passe — preuve : `mvn -B -f argos-server/pom.xml clean test -Dtest=ActualitesEmploiTest,ModuleBoundariesTest` du 2026-12-10 sur `main` à `16bce5e4` : `ModuleBoundariesTest` 55 tests, aucun échec, BUILD SUCCESS
 - [x] 9.3 Suite complète — vérification : `mvn -B verify`, `npm --prefix argos-ui test`, `npm --prefix e2e test` passent — preuve : exécution [48655144843](https://github.com/FTurleque/argos-tech-platform/actions/runs/48655144843) de l'intégration continue sur `main` à `b9fb4df7` (2026-12-10), toutes les tâches réussies : « Serveur (JDK 17, mvn clean verify) » (`mvn -B -f argos-server/pom.xml -P integration-continue clean verify` sous Temurin 17.0.21.1, 2635 tests sans échec, BUILD SUCCESS), « IHM argos-ui » (`npm test` : 464 tests `node --test` et 503 tests Vitest réussis, `typecheck`, `build`), « E2E et accessibilité sur l'image construite » (`npm test` : 56 réussis ; `npm run test:accessibilite` : 84 réussis) ; fiches de la décision Q-4 : `mvn -B -f argos-server/pom.xml clean verify` du 2026-12-11 sur ce changement (2646 tests sans échec, BUILD SUCCESS), puis `CatalogueSujetsTest`, `SujetsResourceTest`, `ValidateurSujetsTest` et `VeilleProfilsTest` rejoués après les dernières corrections
 
+## 10. Sources éditoriales des sujets (Q-3, SUJ-12)
+
+- [x] 10.1 Catalogue des sources éditoriales (`catalog/sources-editoriales.json`, indicateur `active`) et critère `sourcesEditoriales` des fiches, validés au démarrage (source inconnue, adresse non `https`, source désignée par deux fiches) — vérification : `ValidateurSourcesEditorialesTest`, `CatalogueSujetsTest` passent — preuve : `ValidateurSourcesEditorialesTest` (13 tests, dont source vide, ressource nulle et source répétée) et `CatalogueSujetsTest` (13 tests) passent le 2026-12-11
+- [x] 10.2 Migration V55 : portée `CATALOGUE`, périmètre d'actualité du catalogue, `argos_sujets_suivis()` et politiques de lecture — vérification : `MigrationV55Test` passe (migration de V54 à V55 sur base remplie) — preuve : `MigrationV55Test` (base migrée à V54, remplie, puis à V55) et `CheminDeRechercheDesFonctionsTest` passent le 2026-12-11
+- [x] 10.3 Synchronisation au démarrage des sources actives désignées par une fiche publiée — vérification : `SynchronisationSourcesEditorialesTest` (dont l'erreur imprévue, arc42 §8.5) et `SourcesEditorialesDesSujetsTest` (SUJ-12-S5) passent — preuve : `SynchronisationSourcesEditorialesTest` (4 tests) et `SourcesEditorialesDesSujetsTest` (fiche retirée, clé renommée, adresses échangées, adresse changée) passent le 2026-12-11
+- [x] 10.4 Collecte d'une source du catalogue par le collecteur web, une fois pour l'instance — vérification : `SourcesEditorialesDesSujetsTest` (collecte d'un flux simulé) et `CollecteWebTest` passent — preuve : `SourcesEditorialesDesSujetsTest#suj12S1CollecteDuFluxPourLInstance` et `CollecteWebTest` (13 tests) passent le 2026-12-11
+- [x] 10.5 Visibilité sous RLS et isolement (abonné, non-abonné, équipe, renoncement, suspension, autre espace, écriture refusée) — vérification : `SourcesEditorialesDesSujetsTest` (S1 à S4, S6) et `IsolationObjetsTest` (ligne « actualité d'un sujet suivi ») passent — preuve : `SourcesEditorialesDesSujetsTest` (13 tests) et `IsolationObjetsTest` (90 tests, dont l'actualité d'un sujet suivi et la source du catalogue) passent le 2026-12-11
+- [x] 10.6 Plan de lecture d'« Actualités » sous RLS sur un volume significatif — vérification : `EXPLAIN (ANALYZE)` sous `argos_app`, `argos_sujets_suivis()` évaluée une fois par requête (InitPlan) — preuve : mesure du 2026-12-11, [`mesure-actualites-volume.md`](/docs/architecture/quality/mesure-actualites-volume.md#sources-éditoriales-des-sujets-v55) (test jetable, PostgreSQL de Testcontainers, `EXPLAIN (ANALYZE, BUFFERS)` sous `argos_app`) : 55 000 actualités, 22 sources, 7 500 visibles ; liste 28,4 ms, totaux par thème 35,4 ms ; `argos_sujets_suivis()` en InitPlan, `loops=1` ; pas d'index GIN (conception D6)
+- [x] 10.7 Documentation : ADR-0050 (Proposé), conception D6 et DC-4, arc42 §8.7 (V55), D-12, D-13, fiche `catalogue-sujets`, guide `fiches-de-sujets` — vérification : `node scripts/verifier-docs.mjs` sans erreur ; `openspec validate suivre-des-sujets --strict` réussit — preuve : `node scripts/verifier-docs.mjs` sans erreur et « Change 'suivre-des-sujets' is valid » le 2026-12-11
+- [ ] 10.8 Suite complète — vérification : `mvn -B -f argos-server/pom.xml clean verify` et les contrôles de l'intégration continue passent
+
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
@@ -97,6 +108,14 @@
 | SUJ-09 | SUJ-09-S5 | D5 | 1.4 | `ReglesSelectionSujetsTest` | passé (2026-12-08) |
 | SUJ-10 | SUJ-10-S1 | Traitements et interactions | 3.4, 7.5 | `VeilleProfilsTest` ; `veille-affichee.test.mjs` ; `mises-en-page.test.mjs` | passé (2026-12-08) : serveur (`VeilleProfilsTest`) et IHM (`veille-affichee.test.mjs`, `mises-en-page.test.mjs`) |
 | SUJ-11 | SUJ-11-S1 | D3 | 6.1, 7.5 | `VeilleProfilsTest` ; `veille-affichee.test.mjs` | passé (2026-12-08) : serveur (`VeilleProfilsTest`) et IHM (`veille-affichee.test.mjs`, produit nommé) |
+| SUJ-12 | SUJ-12-S1 | D6 / DC-4 | 10.4, 10.5 | `SourcesEditorialesDesSujetsTest` | passé (2026-12-11) |
+| SUJ-12 | SUJ-12-S2 | D6 | 10.5 | `SourcesEditorialesDesSujetsTest` ; `IsolationObjetsTest` | passé (2026-12-11) |
+| SUJ-12 | SUJ-12-S3 | D6 | 10.5 | `SourcesEditorialesDesSujetsTest` | passé (2026-12-11) |
+| SUJ-12 | SUJ-12-S4 | D6 | 10.5 | `SourcesEditorialesDesSujetsTest` | passé (2026-12-11) |
+| SUJ-12 | SUJ-12-S5 | D6 | 10.3 | `SourcesEditorialesDesSujetsTest` | passé (2026-12-11) |
+| SUJ-12 | SUJ-12-S6 | D6 | 10.2, 10.5 | `SourcesEditorialesDesSujetsTest` ; `MigrationV55Test` | passé (2026-12-11) |
+| SUJ-12 | SUJ-12-S7 | D6 | 10.1 | `ValidateurSourcesEditorialesTest` | passé (2026-12-11) |
+| SUJ-12 | SUJ-12-S8 | D6 | 10.1, 10.3 | `ValidateurSourcesEditorialesTest` ; `CatalogueSujetsTest` | passé (2026-12-11) |
 
 ## Motif du maintien
 

@@ -58,6 +58,7 @@ La colonne « Date » reprend la ligne « Date » de l’en-tête de chaque ADR 
 | ADR-0047 | Résoudre à l'exécution l'adresse du serveur et l'émetteur du client desktop | Accepté | 2026-11-29 | ADR-0022 décision 3 pour l'IHM du desktop |
 | ADR-0048 | Annoncer les nouvelles versions du client desktop sans les télécharger ni les installer | Accepté | 2026-11-29 | ADR-0042 décisions 2 et 3 |
 | ADR-0049 | Isoler chaque règle de purge de conservation, erreur imprévue comprise | Accepté | 2026-12-05 | ADR-0041, 4ᵉ puce de la décision (précise ADR-0039) |
+| ADR-0050 | Collecter les sources éditoriales des sujets comme sources web du catalogue | Proposé | 2026-12-11 | — (précise ADR-0028, ADR-0044) |
 
 Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en cours de rédaction dans le worktree local `inscription-premiere-connexion.local`, en fichier non suivi par Git : aucun commit ni aucune branche ne le porte [EXISTANT, vérifié par `git ls-tree` et `git log --all` le 2026-12-08].
 

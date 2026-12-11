@@ -1,0 +1,14 @@
+[
+  {
+    "identifiant": "python-insider",
+    "libelle": "Python Insider — Python Software Foundation, CC BY-NC-SA 3.0",
+    "adresse": "https://blog.python.org/rss.xml",
+    "active": false
+  },
+  {
+    "identifiant": "quarkus-blog",
+    "libelle": "Blog Quarkus — contributeurs de Quarkus, CC BY 3.0",
+    "adresse": "https://quarkus.io/feed.xml",
+    "active": true
+  }
+]

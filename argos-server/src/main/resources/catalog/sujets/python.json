@@ -2,7 +2,7 @@
   "formatFiche": 1,
   "identifiant": "python",
   "libelle": "Python",
-  "description": "Versions de CPython et changements annoncés pour les mises à niveau.",
+  "description": "Versions de CPython : sorties et fins de support.",
   "categorie": "developpement",
   "profil": "developpeur",
   "icone": "langage",
@@ -17,6 +17,9 @@
     "sources": [],
     "produitsCalendrier": [
       "python"
+    ],
+    "sourcesEditoriales": [
+      "python-insider"
     ]
   }
 }

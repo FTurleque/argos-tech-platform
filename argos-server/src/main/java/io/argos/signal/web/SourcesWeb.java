@@ -57,7 +57,8 @@ public class SourcesWeb {
 
     private static final Logger LOG = Logger.getLogger(SourcesWeb.class);
 
-    private static final int LIBELLE_MAX = 200;
+    /** Longueur maximale du libellé, celle de la colonne {@code source_web.libelle}. */
+    static final int LIBELLE_MAX = 200;
 
     private static final String COLONNES = """
             id, portee, espace_id, proprietaire_id, type, adresse, libelle, etat, echecs_consecutifs, derniere_erreur,
@@ -155,15 +156,19 @@ public class SourcesWeb {
         });
     }
 
-    /** Sources visibles du compte : les siennes et celles des espaces dont il est membre. */
+    /**
+     * Sources visibles du compte : les siennes et celles des espaces dont il est membre. Les sources éditoriales du
+     * catalogue, tenues par le serveur, n'y figurent pas (SUJ-12-S6).
+     */
     public List<SourceWeb> visibles(UUID compteId) {
         return base.executer(new Contexte(compteId, null, null), connexion -> lire(connexion,
-                "SELECT " + COLONNES + " FROM source_web ORDER BY portee, libelle, id"));
+                "SELECT " + COLONNES + " FROM source_web WHERE portee <> 'CATALOGUE' ORDER BY portee, libelle, id"));
     }
 
+    /** Source visible du compte, hors sources éditoriales du catalogue (SUJ-12-S6). */
     public Optional<SourceWeb> trouver(UUID id, UUID compteId) {
-        return base.executer(new Contexte(compteId, null, null),
-                connexion -> lire(connexion, "SELECT " + COLONNES + " FROM source_web WHERE id = ?", id)).stream().findFirst();
+        return base.executer(new Contexte(compteId, null, null), connexion -> lire(connexion,
+                "SELECT " + COLONNES + " FROM source_web WHERE id = ? AND portee <> 'CATALOGUE'", id)).stream().findFirst();
     }
 
     /** Supprime une source visible ; renvoie faux si la politique RLS l'a refusé. */
