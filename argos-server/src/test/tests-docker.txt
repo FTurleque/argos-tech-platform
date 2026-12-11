@@ -112,7 +112,7 @@ io/argos/chain/MigrationV49Test.java
 io/argos/chain/MigrationV50Test.java
 io/argos/chain/MigrationV53Test.java
 io/argos/chain/MigrationV55Test.java
-io/argos/chain/MigrationV57Test.java
+io/argos/chain/MigrationV56Test.java
 io/argos/chain/ParcoursArtisteTest.java
 io/argos/chain/ParcoursIaTest.java
 io/argos/chain/ParcoursRadarTest.java

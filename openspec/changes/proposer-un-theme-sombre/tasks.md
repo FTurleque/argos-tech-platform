@@ -1,10 +1,10 @@
 # Tâches : proposer un thème clair ou sombre
 
-Le bouton se pose dans la barre du changement `refondre-navigation-et-pages`. Migration réservée : V57, à revérifier par `node .claude/scripts/numeros-libres.mjs` avant le développement.
+Le bouton se pose dans la barre du changement `refondre-navigation-et-pages`. Migration réservée : V56, à revérifier par `node .claude/scripts/numeros-libres.mjs` avant le développement.
 
 ## 1. Serveur
 
-- [x] 1.1 Migration V57 : colonne `theme` des préférences — couvre AFF-12 — vérification : migration appliquée par les tests d'intégration ; `MigrationV57Test` passe
+- [x] 1.1 Migration V56 : colonne `theme` des préférences — couvre AFF-12 — vérification : migration appliquée par les tests d'intégration ; `MigrationV56Test` passe
 - [x] 1.2 `theme`, `themeChoisi`, `PUT /api/v1/preferences/theme`, refus d'une valeur inconnue — couvre AFF-12-S1, AFF-12-S5 — vérification : test de la ressource des préférences ; `ContratClientIhmTest` passe — `PreferencesThemeTest`, `MatriceRolesTest`, `ContratClientIhmTest` passent
 
 ## 2. IHM
@@ -19,7 +19,7 @@ Le bouton se pose dans la barre du changement `refondre-navigation-et-pages`. Mi
 
 ## 4. Documentation
 
-- [x] 4.1 Fiche `affichage-personnalise`, arc42 §8.7, guide intégré — vérification : `node scripts/verifier-docs.mjs` passe — fiche [`affichage-personnalise`](/docs/specifications/affichage-personnalise.md), arc42 §8.7 (V57), rubrique « Mise en page » de `argos-ui/src/contenu/guide-rubriques.json`
+- [x] 4.1 Fiche `affichage-personnalise`, arc42 §8.7, guide intégré — vérification : `node scripts/verifier-docs.mjs` passe — fiche [`affichage-personnalise`](/docs/specifications/affichage-personnalise.md), arc42 §8.7 (V56), rubrique « Mise en page » de `argos-ui/src/contenu/guide-rubriques.json`
 
 ## Décisions prises pendant le développement
 
@@ -32,11 +32,12 @@ Session pilotée : décisions réversibles prises sans le porteur, à confirmer 
 - D-5 — Le cadre reçoit des variables de plus (`--barre`, `--sur-barre`, `--accent-fond`, `--sur-accent`, `--code-fond`, `--etat-fond`) pour séparer les couleurs que le thème clair confond (titre et fond de barre, bouton et texte d'accent) ; `argos-ui/src/assets/main.css` les emploie à la place de ses couleurs en dur.
 - D-6 — Le bouton de thème ne paraît qu'avec une session ouverte : le thème est une préférence du compte, et sans session l'IHM suit le système (AFF-12). Son nom accessible est « Thème appliqué : Sombre », ou « Thème appliqué : Clair (Système) » en mode « Système ».
 - D-7 — `argos-ui/src/theme.ts` lit les préférences du compte à l'ouverture de la session, en plus des lectures des vues : le thème doit s'appliquer quelle que soit la vue ouverte. Le design prévoyait que le thème arrive avec les préférences déjà lues ; aucune lecture commune n'existe dans le cadre. Lectures et choix forment une même suite (`suiteDeLectures`) : la réponse dépassée par une demande plus récente est ignorée.
-- D-8 — Hors session, le client desktop suit le dernier thème du compte (D-3), et non celui du système : c'est la contrepartie d'AFF-12-S1 (« s'ouvre en sombre à la connexion suivante »), qui contredit sur le desktop la phrase « sans session, l'IHM suit le système » d'AFF-12. Question au coordinateur.
-- D-9 — Les palettes s'appuient sur la fonction CSS `light-dark()` (Chrome et Edge 123, Firefox 120, Safari 17.5, Electron du client desktop) ; un navigateur plus ancien perd les couleurs des mises en page sur le portail web. Aucune liste de navigateurs pris en charge n'existe dans le projet. Question au coordinateur.
+- D-8 — [DÉCISION — porteur, 2026-12-12] Le client desktop sans session suit le dernier thème du compte (D-3) ; le portail web sans session suit le système. AFF-12 et son scénario AFF-12-S6 le disent.
+- D-9 — [DÉCISION — porteur, 2026-12-12] Navigateurs pris en charge par le portail web : versions de 2024 et après (Chrome et Edge 123, Firefox 120, Safari 17.5), qui comprennent la fonction CSS `light-dark()` des palettes ; le client desktop embarque son propre Chromium (Electron). Écrit dans AFF-12, dans la fiche `affichage-personnalise` et dans arc42 §2.1.
+- D-10 — [DÉCISION — porteur, 2026-12-12] Migration V56 : le premier changement fusionné prend le premier numéro libre ; `afficher-un-profil-a-la-fois` passe à V57, `ranger-les-sources-automatiquement` garde V58.
 
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| AFF-12 | S1 à S5 | Palettes ; Persistance | 1.1, 1.2, 2.1 à 2.3, 3.1 | `PreferencesThemeTest` (S1, S5), `MigrationV57Test`, `ContratClientIhmTest`, `MatriceRolesTest` ; `argos-ui/tests/vues/theme.spec.ts` (S1, S2, S5), `argos-ui/tests/vues/bouton-theme.spec.ts` (S1, S4, S5), `argos-ui/tests/vues/affichage.spec.ts` (S1, S5), `argos-ui/tests/demarrage.test.mjs` (S2), `argos-ui/tests/contrastes.test.mjs` et `argos-ui/tests/theme-cadre.test.mjs` (S3), banc `e2e/accessibilite/mises-en-page.spec.ts` (S3) ; `argos-desktop/test/main.test.js` (S1) | exécutée en local le 2026-12-11 : passe |
+| AFF-12 | S1 à S6 | Palettes ; Persistance | 1.1, 1.2, 2.1 à 2.3, 3.1 | `PreferencesThemeTest` (S1, S5), `MigrationV56Test`, `ContratClientIhmTest`, `MatriceRolesTest` ; `argos-ui/tests/vues/theme.spec.ts` (S1, S2, S5), `argos-ui/tests/vues/bouton-theme.spec.ts` (S1, S4, S5), `argos-ui/tests/vues/affichage.spec.ts` (S1, S5), `argos-ui/tests/demarrage.test.mjs` (S2), `argos-ui/tests/contrastes.test.mjs` et `argos-ui/tests/theme-cadre.test.mjs` (S3), banc `e2e/accessibilite/mises-en-page.spec.ts` (S3) ; `argos-desktop/test/main.test.js` (S1, S6) | exécutée en local le 2026-12-11 : passe |

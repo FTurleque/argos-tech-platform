@@ -16,24 +16,24 @@ import io.argos.testsupport.BaseJetable;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
- * Migration V57 (changement {@code proposer-un-theme-sombre}, AFF-12) appliquée à une base à V55 peuplée : une préférence
+ * Migration V56 (changement {@code proposer-un-theme-sombre}, AFF-12) appliquée à une base à V55 peuplée : une préférence
  * existante garde sa mise en page et son contenu et n'a pas de thème choisi ; la colonne n'accepte que {@code SYSTEME},
  * {@code CLAIR} et {@code SOMBRE}.
  */
 @QuarkusTest
-class MigrationV57Test {
+class MigrationV56Test {
 
     @Test
     void preferenceExistanteConserveeEtThemeBorne() throws SQLException {
-        try (BaseJetable jetable = BaseJetable.creer("argos_migration_v57")) {
+        try (BaseJetable jetable = BaseJetable.creer("argos_migration_v56")) {
             jetable.migrer("55");
             UUID compte = UUID.randomUUID();
             try (Connection connexion = jetable.connecter()) {
                 executer(connexion, "INSERT INTO compte(id, sujet_oidc, nom_affiche) VALUES (?, ?, ?)", compte,
-                        "sub-v57", "Compte V57");
+                        "sub-v56", "Compte V56");
                 executer(connexion, "INSERT INTO workspace_preference_utilisateur(compte_id, mise_en_page, contenu_veille)"
                         + " VALUES (?, 'gazette', 'FAITS_ET_RESUME')", compte);
-                jetable.migrer("57");
+                jetable.migrer("56");
 
                 assertEquals("gazette", valeur(connexion,
                         "SELECT mise_en_page FROM workspace_preference_utilisateur WHERE compte_id = ?", compte));

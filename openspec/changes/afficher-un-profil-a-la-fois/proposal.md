@@ -64,7 +64,7 @@ Aucune.
 
 - **Composants** (noms de arc42 §5) : Quarkus Backend : `workspace` (préférence, rattachement des abonnements), `api` (paramètre `profil`) ; Vue.js 3 SPA (liste déroulante, « Mes abonnements »).
 - **Contrats d'interface** : paramètre facultatif `profil` sur `GET /api/v1/me/veille` et `GET /api/v1/me/actualites` ; champ `profil` des abonnements, obligatoire à la création d'un abonnement `PERSONAL` par un nouveau client, déduit pour un ancien ; préférence `profilAffiche` dans `GET /api/v1/preferences` et une route pour la choisir. Aucune rupture pour le desktop publié.
-- **Données et persistance** : migration Flyway V56 (colonne de profil des abonnements personnels, reprise des données, préférence du profil affiché).
+- **Données et persistance** : migration Flyway V57 (colonne de profil des abonnements personnels, reprise des données, préférence du profil affiché).
 - **Sécurité, confidentialité, droits** : un profil n'accorde aucun droit (PRF-05) ; le filtre ne fait que restreindre une lecture déjà soumise à la RLS.
 - **Exploitation et observabilité** : aucune.
 - **Documentation durable à mettre à jour** : fiches `profils-veille`, `abonnements-veille` ; arc42 §8.7 (migration) ; ADR-0051, `adr/README.md`, arc42 §9.
