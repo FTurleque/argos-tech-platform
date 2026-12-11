@@ -136,7 +136,8 @@ class ProductionResumesTest {
         attendreLaFin();
         assertEquals(1, resumesConserves());
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_resume WHERE nature = 'ACTUALITE' AND element_id = '"
-                + element + "' AND version_prompt = 1 AND resume = '" + RESUME + "' AND modele = 'qwen2.5:1.5b'"));
+                + element + "' AND version_prompt = " + production.version(RegistrePrompts.RESUME_ACTUALITE) + " AND resume = '"
+                + RESUME + "' AND modele = 'qwen2.5:1.5b'"));
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM ia_appel WHERE tache = 'resume-actualite' AND issue = 'PRODUIT'"));
     }
 
@@ -163,7 +164,7 @@ class ProductionResumesTest {
     @Test
     void resumeDejaConserveParUneAutreInstance() {
         UUID element = UUID.randomUUID();
-        CleResume cle = new CleResume(NatureResume.ACTUALITE, element, 1);
+        CleResume cle = new CleResume(NatureResume.ACTUALITE, element, production.version(RegistrePrompts.RESUME_ACTUALITE));
         assertTrue(conserves.conserver(cle, "Résumé antérieur.", "qwen2.5:1.5b", horloge.instant()));
         assertFalse(conserves.conserver(cle, "Autre résumé.", "qwen2.5:1.5b", horloge.instant()),
                 "la clé (nature, élément, version) n'est conservée qu'une fois");

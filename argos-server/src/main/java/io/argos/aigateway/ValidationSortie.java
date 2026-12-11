@@ -21,7 +21,8 @@ import io.argos.aigateway.PromptIa.ChampSortie;
  * Validation d'une sortie de modèle contre le schéma de sa tâche (IAG-04, QS-15). La sortie doit être
  * un objet JSON ; chaque champ obligatoire est présent, du bon type et dans ses bornes. Les champs non
  * déclarés sont ignorés et les caractères de contrôle retirés : seule une sortie conforme, réduite aux
- * champs du schéma, est rendue au module appelant.
+ * champs du schéma, est rendue au module appelant. Un texte rédigé pour l'essentiel en anglais n'est pas conforme
+ * ({@link LangueSortie}, IAG-08) : toutes les consignes exigent le français.
  */
 final class ValidationSortie {
 
@@ -93,7 +94,14 @@ final class ValidationSortie {
             return Optional.empty();
         }
         String nettoye = noeud.asText().replaceAll("[\\p{Cntrl}&&[^\\n]]", " ").strip();
-        return nettoye.isEmpty() || nettoye.length() > longueurMax ? Optional.empty() : Optional.of(nettoye);
+        if (nettoye.isEmpty() || nettoye.length() > longueurMax) {
+            return Optional.empty();
+        }
+        if (!LangueSortie.francais(nettoye)) {
+            LOG.debug("sortie de modèle rédigée en anglais : rejetée");
+            return Optional.empty();
+        }
+        return Optional.of(nettoye);
     }
 
     private static Optional<String> date(JsonNode noeud) {
