@@ -29,13 +29,14 @@ INSERT INTO e2e_sources VALUES
 
 INSERT INTO source_web (id, portee, proprietaire_id, type, adresse, libelle, theme, etat, echecs_consecutifs,
                         derniere_erreur, derniere_collecte_le, dernier_succes_le, prochaine_collecte_le, cree_par, cree_le)
-SELECT pg_temp.e2e_identifiant(source.numero), 'PERSONNELLE', proprietaire.compte, CASE WHEN source.page THEN 'PAGE' ELSE 'FLUX' END,
+SELECT pg_temp.e2e_identifiant(source.numero), 'PERSONNELLE', (SELECT compte FROM e2e_proprietaire),
+       CASE WHEN source.page THEN 'PAGE' ELSE 'FLUX' END,
        source.adresse, source.libelle, source.theme, CASE WHEN source.erreur IS NULL THEN 'ACTIVE' ELSE 'EN_ERREUR' END,
        CASE WHEN source.erreur IS NULL THEN 0 ELSE 3 END, source.erreur,
        now() - interval '10 minutes',
        CASE WHEN source.erreur IS NULL THEN now() - interval '10 minutes' ELSE now() - interval '3 days' END,
-       now() + interval '1 hour', proprietaire.compte, now() - interval '30 days'
-FROM e2e_sources source CROSS JOIN e2e_proprietaire proprietaire;
+       now() + interval '1 hour', (SELECT compte FROM e2e_proprietaire), now() - interval '30 days'
+FROM e2e_sources AS source;
 
 -- Actualités : numéro, changement de page (sinon article), titre, lien, âge en heures, extrait, numéros des sources qui
 -- la citent. L'actualité 13 est citée par les deux sources du thème « Développement » : la page ne la montre qu'une fois.
@@ -64,15 +65,18 @@ INSERT INTO e2e_actualites VALUES
    'Les sujets du trimestre, la feuille de route et les prochaines démonstrations.', ARRAY[5]);
 
 INSERT INTO actualite (id, proprietaire_id, empreinte, type, titre, lien, texte, publie_le, recu_le)
-SELECT pg_temp.e2e_identifiant(actualite_e2e.numero), proprietaire.compte, md5('e2e-actualite-' || actualite_e2e.numero),
-       CASE WHEN actualite_e2e.changement THEN 'CHANGEMENT_PAGE' ELSE 'ARTICLE' END, actualite_e2e.titre, actualite_e2e.lien, actualite_e2e.texte,
-       now() - make_interval(hours => actualite_e2e.heures), now() - make_interval(hours => actualite_e2e.heures) + interval '5 minutes'
-FROM e2e_actualites actualite_e2e CROSS JOIN e2e_proprietaire proprietaire;
+SELECT pg_temp.e2e_identifiant(actualite_e2e.numero), (SELECT compte FROM e2e_proprietaire),
+       md5('e2e-actualite-' || actualite_e2e.numero),
+       CASE WHEN actualite_e2e.changement THEN 'CHANGEMENT_PAGE' ELSE 'ARTICLE' END,
+       actualite_e2e.titre, actualite_e2e.lien, actualite_e2e.texte,
+       actualite_e2e.publie_le, actualite_e2e.publie_le + interval '5 minutes'
+FROM (SELECT numero, changement, titre, lien, texte, now() - make_interval(hours => heures) AS publie_le
+      FROM e2e_actualites) AS actualite_e2e;
 
 INSERT INTO actualite_source (actualite_id, source_id, lien, recu_le)
 SELECT recue.id, pg_temp.e2e_identifiant(citante.numero), recue.lien, recue.recu_le
 FROM e2e_actualites actualite_e2e
 JOIN actualite recue ON recue.id = pg_temp.e2e_identifiant(actualite_e2e.numero)
-CROSS JOIN LATERAL unnest(actualite_e2e.sources) AS citante(numero);
+JOIN LATERAL unnest(actualite_e2e.sources) AS citante(numero) ON true;
 
 COMMIT;
