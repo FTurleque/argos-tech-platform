@@ -76,6 +76,12 @@ async function chercherEntites(tableApi: TableApi, recherche = 'alien') {
   return { wrapper, appels }
 }
 
+/** Valeurs des cases cochées du panneau d'options, dans l'ordre affiché. */
+function valeursCochees(wrapper: VueWrapper): (string | undefined)[] {
+  const casesACocher = wrapper.findAll<HTMLInputElement>('.panneau-options input[type="checkbox"]')
+  return casesACocher.filter((caseACocher) => caseACocher.element.checked).map((caseACocher) => caseACocher.attributes('value'))
+}
+
 function titres(wrapper: VueWrapper): string[] {
   return textes(wrapper, '[data-entite] h2')
 }
@@ -124,7 +130,9 @@ describe('GererActualiteView, famille des entités', () => {
     const lectures = appelsVers(appels, 'GET', CHEMIN_ENTITES).map((appel) => appel.chemin)
     expect(lectures.at(-1)).toBe(`${CHEMIN_ENTITES}?q=star&type=UNIVERS&page=0&size=12`)
   })
+})
 
+describe('GererActualiteView, recherche d’entités refusée, sans résultat ou sans source externe', () => {
   test('ENT-02 : un texte de moins de deux caractères n’appelle pas le serveur et dit pourquoi', async () => {
     const { wrapper, appels } = await chercherEntites(table([SIGOURNEY]), 'a')
 
@@ -183,11 +191,12 @@ describe('GererActualiteView, suivre une entité', () => {
     expect(wrapper.get(boutonSuiviEntite('tmdb-film:348')).attributes('data-etat')).toBe('NON_SUIVI')
     expect(texte(wrapper, '[data-champ="annonce-entites"]')).toBe('Vous ne suivez plus « Alien, le huitième passager ».')
   })
+})
 
+describe('GererActualiteView, refus du suivi d’une entité et nombre de personnes', () => {
   test('ENT-03-S3 : un refus du serveur est affiché et la vignette reste non suivie', async () => {
-    const { wrapper } = await chercherEntites(
-      table([ALIEN], { [`POST ${cheminSuiviEntite('tmdb-film:348')}`]: erreurApi(400, 'Type d’événement inconnu : TOURNEES', 'DONNEE_INVALIDE') }),
-    )
+    const refus = erreurApi(400, 'Type d’événement inconnu : TOURNEES', 'DONNEE_INVALIDE')
+    const { wrapper } = await chercherEntites(table([ALIEN], { [`POST ${cheminSuiviEntite('tmdb-film:348')}`]: refus }))
     await cliquer(wrapper, boutonSuiviEntite('tmdb-film:348'))
 
     expect(texte(wrapper, ALERTE)).toBe('Type d’événement inconnu : TOURNEES')
@@ -236,7 +245,9 @@ describe('GererActualiteView, panneau d’options', () => {
       'Interprétation', 'Réalisation', 'Scénario', 'Composition', 'Doublage',
     ])
   })
+})
 
+describe('GererActualiteView, suivi d’une entité avec des options', () => {
   test('ENT-03 : suivre avec les options choisies envoie types, territoire et fonctions', async () => {
     const { wrapper, appels } = await chercherEntites(
       table([SIGOURNEY], {
@@ -268,7 +279,9 @@ describe('GererActualiteView, panneau d’options', () => {
     expect(appelsVers(appels, 'POST', cheminSuiviEntite('tmdb-film:348'))).toHaveLength(0)
     expect(texte(wrapper, '.panneau-options [data-champ="erreur-options"]')).toBe('Cochez au moins un type d’événement.')
   })
+})
 
+describe('GererActualiteView, options d’une entité déjà suivie', () => {
   test('ENT-03 : pour une entité suivie, le panneau reprend ses options et l’enregistrement les remplace', async () => {
     const suivie = { ...ALIEN, etatSuivi: 'SUIVI' }
     const choisies = { evenements: ['SORTIES'], territoire: 'BE' }
@@ -281,8 +294,7 @@ describe('GererActualiteView, panneau d’options', () => {
     )
     await cliquer(wrapper, boutonOptions('tmdb-film:348'))
 
-    const cochees = wrapper.findAll('.panneau-options input[type="checkbox"]').filter((caseACocher) => (caseACocher.element as HTMLInputElement).checked)
-    expect(cochees.map((caseACocher) => caseACocher.attributes('value'))).toEqual(['SORTIES'])
+    expect(valeursCochees(wrapper)).toEqual(['SORTIES'])
     expect((wrapper.get('.panneau-options select').element as HTMLSelectElement).value).toBe('BE')
 
     await wrapper.get('.panneau-options input[value="ACTUALITES"]').setValue(true)
@@ -296,7 +308,6 @@ describe('GererActualiteView, panneau d’options', () => {
     })
     expect(wrapper.get(boutonSuiviEntite('tmdb-film:348')).attributes('data-etat')).toBe('SUIVI')
   })
-
 })
 
 const IDENTIFIANT_ARTISTE = 'mb-artiste:11111111-1111-4111-8111-111111111111'
@@ -332,8 +343,7 @@ describe('GererActualiteView, vignette et panneau d’un artiste (ENT-14, ENT-15
     expect(panneau.findAll('fieldset')[1].findAll('label').map((libelle) => libelle.text())).toEqual([
       'Vinyle', 'CD', 'Cassette', 'Numérique',
     ])
-    const cochees = panneau.findAll('input[type="checkbox"]').filter((caseACocher) => (caseACocher.element as HTMLInputElement).checked)
-    expect(cochees.map((caseACocher) => caseACocher.attributes('value'))).toEqual(['ACTUALITES', 'PARUTIONS'])
+    expect(valeursCochees(wrapper)).toEqual(['ACTUALITES', 'PARUTIONS'])
   })
 })
 
@@ -369,8 +379,7 @@ describe('GererActualiteView, suivi d’un artiste avec formats (ENT-14, ENT-12)
     )
     await cliquer(wrapper, boutonOptions(IDENTIFIANT_ARTISTE))
 
-    const cochees = wrapper.findAll('.panneau-options input[type="checkbox"]').filter((caseACocher) => (caseACocher.element as HTMLInputElement).checked)
-    expect(cochees.map((caseACocher) => caseACocher.attributes('value'))).toEqual(['PARUTIONS', 'CASSETTE'])
+    expect(valeursCochees(wrapper)).toEqual(['PARUTIONS', 'CASSETTE'])
   })
 
   test('ENT-12 : la mention de MusicBrainz est écrite en texte avec celle de TMDB', async () => {
@@ -387,12 +396,13 @@ describe('GererActualiteView, remplacement des options d’un suivi', () => {
   test('ENT-03 : si le nouveau suivi est refusé après la fin de l’ancien, l’ancien est rétabli et le refus affiché', async () => {
     const suivie = { ...ALIEN, etatSuivi: 'SUIVI' }
     const choisies = { evenements: ['SORTIES'], territoire: 'BE' }
+    const refus = erreurApi(400, 'Territoire inconnu : ZZ')
     let envois = 0
     const { wrapper, appels } = await chercherEntites(
       table([suivie], {
         [`GET ${cheminDetail('tmdb-film:348')}`]: detail(suivie, { optionsChoisies: choisies }),
         [`DELETE ${cheminSuiviEntite('tmdb-film:348')}`]: { statut: 204 },
-        [`POST ${cheminSuiviEntite('tmdb-film:348')}`]: () => (envois++ === 0 ? erreurApi(400, 'Territoire inconnu : ZZ') : { statut: 201, ...detail(suivie) }),
+        [`POST ${cheminSuiviEntite('tmdb-film:348')}`]: () => (envois++ === 0 ? refus : { statut: 201, ...detail(suivie) }),
       }),
     )
     await cliquer(wrapper, boutonOptions('tmdb-film:348'))
@@ -425,7 +435,9 @@ describe('GererActualiteView, remplacement des options d’un suivi', () => {
       territoire: 'BE',
     })
   })
+})
 
+describe('GererActualiteView, échec de l’enregistrement des options', () => {
   test('ENT-03 : si l’ancien suivi ne peut pas non plus être rétabli, la personne apprend qu’il est supprimé', async () => {
     const suivie = { ...ALIEN, etatSuivi: 'SUIVI' }
     const { wrapper } = await chercherEntites(
@@ -456,7 +468,9 @@ describe('GererActualiteView, remplacement des options d’un suivi', () => {
 
     expect(texte(wrapper, '.panneau-options [data-champ="erreur-options"]')).toBe('Territoire inconnu : ZZ')
   })
+})
 
+describe('GererActualiteView, panneau d’options : fermeture, panne et noms accessibles', () => {
   test('« Fermer » replie le panneau et rend le focus au bouton « Options »', async () => {
     const { wrapper } = await chercherEntites(table([ALIEN], { [`GET ${cheminDetail('tmdb-film:348')}`]: detail(ALIEN) }))
     await cliquer(wrapper, boutonOptions('tmdb-film:348'))
@@ -469,7 +483,8 @@ describe('GererActualiteView, remplacement des options d’un suivi', () => {
   })
 
   test('une lecture des options qui échoue est dite dans le panneau, sans bloquer la vignette', async () => {
-    const { wrapper } = await chercherEntites(table([ALIEN], { [`GET ${cheminDetail('tmdb-film:348')}`]: erreurApi(500, 'Panne du serveur') }))
+    const panne = erreurApi(500, 'Panne du serveur')
+    const { wrapper } = await chercherEntites(table([ALIEN], { [`GET ${cheminDetail('tmdb-film:348')}`]: panne }))
     await cliquer(wrapper, boutonOptions('tmdb-film:348'))
 
     expect(texte(wrapper, '.panneau-options [data-champ="erreur-options"]')).toBe('Panne du serveur')

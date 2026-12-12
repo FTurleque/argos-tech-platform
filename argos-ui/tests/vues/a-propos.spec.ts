@@ -27,7 +27,9 @@ describe('AProposView, portail web', () => {
     // ACC-07-S5 : l'identité du serveur est publique, interrogée sans jeton.
     expect(appelsVers(appels, 'GET', '/api/v1/system/info')[0].entetes.authorization).toBeUndefined()
   })
+})
 
+describe('AProposView, serveur hors ligne', () => {
   test('APR-01-S3 : hors ligne, réessayer ; présentation et guide restent lisibles', async () => {
     let panne = true
     simulerApi({

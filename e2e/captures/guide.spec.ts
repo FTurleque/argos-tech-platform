@@ -38,7 +38,7 @@ test.describe.configure({ mode: 'serial' })
 test.beforeAll(() => { mkdirSync(DOSSIER, { recursive: true }) })
 
 /** Attend que la page n'ait plus de requête en cours depuis `CALME_MS`. */
-async function attendreLeCalme(page: Page, enCours: Set<string>): Promise<void> {
+async function attendreLeCalme(enCours: Set<string>): Promise<void> {
   let calmeDepuis = Date.now()
   await expect.poll(() => {
     if (enCours.size > 0) calmeDepuis = Date.now()
@@ -66,7 +66,7 @@ const SERVEUR_FICTIF = 'https://argos.example'
 
 /** Capture la fenêtre, page en haut, sans focus ni survol, puis l'enregistre en WebP. */
 async function capturer(page: Page, enCours: Set<string>, fichier: string): Promise<void> {
-  await attendreLeCalme(page, enCours)
+  await attendreLeCalme(enCours)
   await page.mouse.move(0, 0)
   await page.evaluate(async (serveurFictif) => {
     for (const code of document.querySelectorAll('code')) {
