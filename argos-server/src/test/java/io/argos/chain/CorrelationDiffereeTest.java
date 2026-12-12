@@ -2,6 +2,7 @@ package io.argos.chain;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -202,7 +203,7 @@ class CorrelationDiffereeTest {
             suivant = publier("GHSA-DIFFERE-2");
 
             assertEquals(1, enFile(suivant), "avis suivant enregistré pendant la corrélation du premier");
-            assertTrue(!enCours.isDone(), "corrélation toujours en cours");
+            assertFalse(enCours.isDone(), "corrélation toujours en cours");
             verrou.rollback();
         }
 

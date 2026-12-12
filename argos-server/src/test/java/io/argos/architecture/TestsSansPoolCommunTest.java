@@ -49,7 +49,7 @@ class TestsSansPoolCommunTest {
 
     /** La condition détecte chaque accès au pool commun ; la règle n'exclut que les classes d'exemple. */
     @ParameterizedTest
-    @ValueSource(classes = {TravailSurPoolCommun.Calcul.class, TravailSurPoolCommun.Traitement.class,
+    @ValueSource(classes = {TravailSurPoolCommun.ValeurSansExecuteur.class, TravailSurPoolCommun.TacheSansExecuteur.class,
             TravailSurPoolCommun.PoolNomme.class})
     void laConditionRefuseLePoolCommunEtLaRegleExclutLesExemples(Class<?> classeDExemple) {
         JavaClasses exemple = new ClassFileImporter().importClasses(classeDExemple);

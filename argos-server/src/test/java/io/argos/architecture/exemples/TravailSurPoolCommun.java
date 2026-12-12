@@ -13,9 +13,9 @@ public final class TravailSurPoolCommun {
     }
 
     /** Valeur calculée sans exécuteur nommé. */
-    public static final class Calcul {
+    public static final class ValeurSansExecuteur {
 
-        private Calcul() {
+        private ValeurSansExecuteur() {
         }
 
         public static CompletableFuture<String> lancer() {
@@ -23,10 +23,10 @@ public final class TravailSurPoolCommun {
         }
     }
 
-    /** Traitement exécuté sans exécuteur nommé. */
-    public static final class Traitement {
+    /** Tâche exécutée sans exécuteur nommé. */
+    public static final class TacheSansExecuteur {
 
-        private Traitement() {
+        private TacheSansExecuteur() {
         }
 
         public static CompletableFuture<Void> lancer() {
