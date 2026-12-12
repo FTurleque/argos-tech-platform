@@ -69,8 +69,8 @@ function cleTheme(theme: string): string {
 
 /**
  * Thèmes rangés des sources, chacun avec son nombre de sources, par ordre alphabétique ; les sources sans thème n'en forment
- * aucun. Un thème écrit avec plusieurs casses porte l'écriture du filtre d'« Actualités » : la plus petite dans l'ordre des
- * codes de caractères, majuscules avant minuscules (WEB-08).
+ * aucun. Un thème écrit avec plusieurs casses suit la règle du filtre d'« Actualités » : la plus petite écriture dans
+ * l'ordre des codes de caractères, majuscules avant minuscules, ici parmi les sources reçues (WEB-08).
  */
 export function themesDesSources(sources: readonly SourceWebLue[]): ThemeDeSources[] {
   const themes = new Map<string, ThemeDeSources>()

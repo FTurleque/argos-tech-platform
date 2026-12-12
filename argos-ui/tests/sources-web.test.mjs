@@ -73,7 +73,7 @@ test('SUJ-13-S3 : thèmes rangés avec leur nombre de sources, par ordre alphab�
   assert.equal(nombreDeSources(2), '2 sources')
 })
 
-test('WEB-08 : deux thèmes qui ne diffèrent que par la casse n’en font qu’un, sous l’écriture du filtre d’« Actualités »', () => {
+test('WEB-08 : deux thèmes qui ne diffèrent que par la casse n’en font qu’un, sous la plus petite écriture', () => {
   const sources = [
     { ...SOURCE, id: 'a', theme: 'java' },
     { ...SOURCE, id: 'b', theme: 'Java' },
