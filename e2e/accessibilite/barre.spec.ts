@@ -98,7 +98,7 @@ for (const theme of ['clair', 'sombre'] as const) {
 const SOUS_MENUS = [
   { nom: 'S’abonner', liens: ['Recherche', 'Gérer l’actualité', 'Gérer ma veille', 'Mes abonnements', 'Sources'] },
   { nom: 'À propos', liens: ['ARGOS en bref', 'Guide utilisateur'] },
-  { nom: 'Paramètres', liens: ['Profils', 'Mise en page', 'Espaces', 'Intégrité'] },
+  { nom: 'Paramètres', liens: ['Profils', 'Mise en page', 'Espaces', 'Sources officielles', 'Intégrité'] },
 ] as const
 
 /** Textes mesurés dans la barre à sous-menus fermés (session ouverte) : un sous-menu ouvert en ajoute un par lien. */

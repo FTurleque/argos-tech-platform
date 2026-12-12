@@ -50,7 +50,7 @@ const ETAPES_SUIVANTES: Readonly<Record<EtatSuivi, readonly EtatSuivi[]>> = {
 }
 
 /** États dans lesquels une demande d'évolution s'associe au texte (REG-08). */
-const ETATS_AVEC_DEMANDE: readonly EtatSuivi[] = ['IMPACT_PRODUIT', 'SPECIFIE', 'LIVRE']
+const ETATS_AVEC_DEMANDE: ReadonlySet<EtatSuivi> = new Set(['IMPACT_PRODUIT', 'SPECIFIE', 'LIVRE'])
 
 const LIBELLES_ACTION: Readonly<Record<string, string>> = {
   PREPARATION: 'Fiche préparée',
@@ -110,11 +110,11 @@ export function comptesADesigner(
   experts: { affiches: readonly ExpertDomaine[]; actuels: readonly ExpertDomaine[] },
   choisis: readonly string[],
 ): string[] {
-  const affiches = experts.affiches.map((expert) => expert.compteId)
-  const actuels = experts.actuels.map((expert) => expert.compteId)
+  const affiches = new Set(experts.affiches.map((expert) => expert.compteId))
+  const actuels = new Set(experts.actuels.map((expert) => expert.compteId))
   return possibles
     .map((membre) => membre.compteId)
-    .filter((compte) => (affiches.includes(compte) === choisis.includes(compte) ? actuels.includes(compte) : choisis.includes(compte)))
+    .filter((compte) => (affiches.has(compte) === choisis.includes(compte) ? actuels.has(compte) : choisis.includes(compte)))
 }
 
 const LIBELLES_DEMANDE: Readonly<Record<string, string>> = {
@@ -140,13 +140,14 @@ export function etapesSuivantes(etat: EtatSuivi): readonly EtatSuivi[] {
 }
 
 export function accepteDemande(etat: EtatSuivi): boolean {
-  return ETATS_AVEC_DEMANDE.includes(etat)
+  return ETATS_AVEC_DEMANDE.has(etat)
 }
 
 /** Domaine rattaché, avec ce qui l'a rattaché : « Paie (proposé par l'IA, confiance 80 %) ». */
 export function libelleDomaineRattache(domaine: DomaineRattache): string {
   const origine = LIBELLES_ORIGINE_DOMAINE[domaine.origine] ?? domaine.origine
-  return `${domaine.libelle} (${origine}${domaine.confiance === null ? '' : `, confiance ${domaine.confiance} %`})`
+  const confiance = domaine.confiance === null ? '' : `, confiance ${domaine.confiance} %`
+  return `${domaine.libelle} (${origine}${confiance})`
 }
 
 /** Date d'entrée en vigueur : retenue, ou à confirmer avec la proposition éventuelle de l'IA (REG-13-S4). */
@@ -156,6 +157,9 @@ export function libelleDateEffet(fiche: Pick<FicheAnalyse, 'dateEffet' | 'dateEf
   return fiche.dateEffetLibelle
 }
 
+/** Champs d'une fiche que l'expert corrige. */
+type ChampsCorrigibles = Pick<FicheAnalyse, 'resume' | 'dateEffet' | 'domaines'>
+
 /** Saisie de l'expert sur une fiche en attente ; une date vide vaut « date à confirmer ». */
 export interface SaisieFiche {
   resume: string
@@ -164,7 +168,7 @@ export interface SaisieFiche {
 }
 
 /** Saisie qui correspond à la fiche enregistrée. */
-export function saisieDeFiche(fiche: Pick<FicheAnalyse, 'resume' | 'dateEffet' | 'domaines'>): SaisieFiche {
+export function saisieDeFiche(fiche: ChampsCorrigibles): SaisieFiche {
   return {
     resume: fiche.resume ?? '',
     dateEffet: fiche.dateEffet ?? '',
@@ -177,8 +181,8 @@ export function saisieDeFiche(fiche: Pick<FicheAnalyse, 'resume' | 'dateEffet' |
  * annuler la correction d'une autre personne.
  */
 export function reporterSaisie(
-  ancienne: Pick<FicheAnalyse, 'resume' | 'dateEffet' | 'domaines'>,
-  relue: Pick<FicheAnalyse, 'resume' | 'dateEffet' | 'domaines'>,
+  ancienne: ChampsCorrigibles,
+  relue: ChampsCorrigibles,
   saisie: SaisieFiche,
 ): SaisieFiche {
   const modifiee = correctionDeSaisie(ancienne, saisie) ?? {}
@@ -196,7 +200,7 @@ function memesDomaines(premiers: readonly string[], seconds: readonly string[]):
 
 /** Champs qui diffèrent de la fiche enregistrée ; `null` si rien n'a changé. */
 export function correctionDeSaisie(
-  fiche: Pick<FicheAnalyse, 'resume' | 'dateEffet' | 'domaines'>,
+  fiche: ChampsCorrigibles,
   saisie: SaisieFiche,
 ): CorrectionFiche | null {
   const enregistree = saisieDeFiche(fiche)

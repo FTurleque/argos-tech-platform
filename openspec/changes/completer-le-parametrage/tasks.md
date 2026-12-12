@@ -21,12 +21,12 @@ Trois lots, une pull request chacun, dans l'ordre. Migration réservée : V59, �
 
 ## 4. Sources officielles
 
-- [ ] 4.1 Entrée « Sources officielles » du menu, état, avis écartés, événements, relance, Journal officiel — couvre COL-18, AFF-10 — vérification : `argos-ui/tests/navigation-entrees.test.mjs`, Vitest et E2E
+- [x] 4.1 Entrée « Sources officielles » du menu, état, avis écartés, événements, relance, Journal officiel — couvre COL-18, AFF-10 — vérification : `argos-ui/tests/navigation-entrees.test.mjs`, Vitest et E2E
 
 ## 5. Documentation et version
 
-- [ ] 5.1 Fiches des cinq capacités, registre, arc42 §8.1 et §8.7, guide intégré et captures — vérification : `node scripts/verifier-docs.mjs`
-- [ ] 5.2 Accessibilité des nouveaux écrans dans les quatre mises en page, en clair et en sombre — vérification : bancs `e2e/accessibilite`
+- [x] 5.1 Fiches des cinq capacités, registre, arc42 §8.1 et §8.7, guide intégré et captures — vérification : `node scripts/verifier-docs.mjs`
+- [x] 5.2 Accessibilité des nouveaux écrans, identiques dans les quatre mises en page, en clair et en sombre — vérification : audits de `e2e/tests/espaces.spec.ts`, `reglementaire.spec.ts` et `accessibilite-ecrans.spec.ts`, banc `e2e/accessibilite/barre.spec.ts`
 - [ ] 5.3 Nouvelle version du client desktop — vérification : `npm --prefix argos-desktop run check`, publication par étiquette
 
 ## Matrice de traçabilité
@@ -40,5 +40,5 @@ Trois lots, une pull request chacun, dans l'ordre. Migration réservée : V59, �
 | RAD-11 | S1 à S3 | IHM | 2.3 | `argos-ui/tests/vues/espaces.spec.ts`, `e2e/tests/espaces.spec.ts` | passent (2026-12-12) |
 | REG-12 | S1 à S4 | IHM | 3.1, 3.2 | `argos-ui/tests/vues/reglementaire.spec.ts`, `e2e/tests/reglementaire.spec.ts` | passent (2026-12-12) |
 | REG-13 | S1 à S5 | IHM | 3.1, 3.3 | `argos-ui/tests/vues/reglementaire.spec.ts`, `e2e/tests/reglementaire.spec.ts` | passent (2026-12-12) |
-| COL-18 | S1 à S5 | IHM | 4.1 | Vitest, E2E | à écrire |
-| AFF-10 | S1 à S6 | IHM | 2.1, 4.1 | `argos-ui/tests/navigation-entrees.test.mjs`, `e2e/tests/espaces.spec.ts` | « Espaces » : passent (2026-12-12) ; « Sources officielles » : à écrire |
+| COL-18 | S1 à S5 | IHM | 4.1 | `argos-ui/tests/vues/sources-officielles.spec.ts`, `argos-ui/tests/exploitation.test.mjs`, `e2e/tests/accessibilite-ecrans.spec.ts` | passent (2026-12-12) |
+| AFF-10 | S1 à S6 | IHM | 2.1, 4.1 | `argos-ui/tests/navigation-entrees.test.mjs`, `e2e/tests/espaces.spec.ts` | passent (2026-12-12) |

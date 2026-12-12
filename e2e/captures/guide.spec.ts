@@ -136,7 +136,7 @@ test('capture du compte hugo : Gérer ma veille', async ({ page }) => {
   await capturer(page, enCours, 'gerer-veille.webp')
 })
 
-test('captures du compte alice : Recherche, Inventaire, ARGOS en bref, Guide utilisateur, Intégrité', async ({ page }) => {
+test('captures du compte alice : Recherche, Inventaire, ARGOS en bref, Guide utilisateur, Sources officielles, Intégrité', async ({ page }) => {
   await fixerPreferences('alice', DEUX_PROFILS, 'classique')
   const enCours = suivreLesRequetes(page)
   await seConnecterDepuis(page, '/recherche', 'alice')
@@ -154,6 +154,7 @@ test('captures du compte alice : Recherche, Inventaire, ARGOS en bref, Guide uti
   for (const [adresse, titre, fichier] of [
     ['/a-propos', 'ARGOS en bref', 'argos-en-bref.webp'],
     ['/a-propos/guide', 'Guide utilisateur', 'guide.webp'],
+    ['/exploitation/sources', 'Sources officielles', 'sources-officielles.webp'],
   ] as const) {
     await ouvrir(page, adresse, titre)
     await capturer(page, enCours, fichier)

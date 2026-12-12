@@ -55,7 +55,8 @@ Exclus :
 - Une validation, un rejet et une étape du suivi sont définitifs ; chacun demande une confirmation, et une correction non enregistrée retient la validation. Un champ que l'expert n'a pas touché suit la fiche relue.
 - Le code d'un domaine vient de son nom (minuscules, sans accent) ; un nom dont le code est déjà pris est refusé par l'écran, pour ne pas renommer le domaine existant.
 - Les règles et les experts sont relus juste avant d'être remplacés, la route les remplaçant en bloc : seuls les ajouts et retraits de la personne sont appliqués.
-- `argos-ui` n'appelle pas les routes de collecte du Journal officiel (`API_SEULE` du test [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs)).
+
+L'administrateur plateforme suit la collecte du Journal officiel dans « Paramètres » > « Sources officielles » (COL-18, [`collecte-avis-securite`](collecte-avis-securite.md)) : état, dernier jour collecté, jours en échec ou abandonnés, rejeu d'un jour de l'année écoulée et bilan de cette collecte.
 
 ## Préconditions et déclencheurs
 

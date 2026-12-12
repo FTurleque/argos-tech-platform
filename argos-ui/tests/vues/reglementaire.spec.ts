@@ -180,7 +180,7 @@ describe('domaines : création et suppression', () => {
     expect(document.activeElement).toBe(wrapper.get('#titre-domaines').element)
     expect(wrapper.get('#titre-domaines').attributes('tabindex')).toBe('-1')
     // Les rattachements ont disparu avec le domaine : la liste des fiches est relue.
-    expect(appelsVers(appels, 'GET', `${BASE}/fiches`).length).toBe(fichesAvant + 1)
+    expect(appelsVers(appels, 'GET', `${BASE}/fiches`)).toHaveLength(fichesAvant + 1)
   })
 })
 
@@ -307,7 +307,7 @@ describe('fiches : liste et filtres', () => {
     const avant = appelsVers(appels, 'GET', `${BASE}/fiches`).length
     await wrapper.get(`[data-formulaire="experts"] input[value="${ALICE}"]`).setValue(true)
     await soumettre(wrapper, '[data-formulaire="experts"]')
-    expect(appelsVers(appels, 'GET', `${BASE}/fiches`).length).toBe(avant + 1)
+    expect(appelsVers(appels, 'GET', `${BASE}/fiches`)).toHaveLength(avant + 1)
   })
 
   test('de la liste à la fiche et retour, le titre reçoit le focus et les filtres restent', async () => {

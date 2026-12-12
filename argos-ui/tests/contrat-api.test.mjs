@@ -23,12 +23,8 @@ import {
 const API_SEULE = {
   prefixes: [
     '/api/v1/me/watch',
-    '/api/v1/ops/sources',
   ],
   operations: [
-    // Collecte du Journal officiel, réservée à l'administrateur plateforme.
-    'GET /api/v1/reglementaire/collecte',
-    'POST /api/v1/reglementaire/collectes',
     // Signalement « hors sujet » du rattachement d'un article à une entité, réservé à l'exploitant (ENT-09-S3, S4) :
     // l'IHM n'en propose pas la commande (changement suivre-des-entites-cinema).
     'POST /api/v1/entites/signalements',

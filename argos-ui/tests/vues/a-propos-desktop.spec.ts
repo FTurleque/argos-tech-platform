@@ -70,7 +70,8 @@ describe('« Guide utilisateur », client desktop', () => {
 
     expect(entrees.map((entree) => entree.menu)).toEqual([
       'Ma veille', 'Actualités', 'Recherche', 'Gérer l’actualité', 'Gérer ma veille', 'Mes abonnements', 'Sources', 'Inventaire',
-      'Alertes', 'ARGOS en bref', 'Guide utilisateur', 'Profils', 'Mise en page', 'Espaces', 'Poste', 'Intégrité',
+      'Alertes', 'ARGOS en bref', 'Guide utilisateur', 'Profils', 'Mise en page', 'Espaces', 'Poste',
+      'Sources officielles', 'Intégrité',
     ])
     expect(textes(wrapper, '[data-rubrique-guide] h2')).toEqual(entrees.map((entree) => entree.menu))
     // Chaque rubrique dit le sous-menu qui contient sa page.
@@ -79,6 +80,7 @@ describe('« Guide utilisateur », client desktop', () => {
     expect(reservesIndiquees(wrapper)).toEqual({
       Alertes: 'Application desktop seulement',
       Poste: 'Application desktop seulement',
+      'Sources officielles': 'Administrateur de la plateforme seulement',
       'Intégrité': 'Administrateur de la plateforme seulement',
     })
   })
@@ -88,7 +90,7 @@ describe('« Guide utilisateur », client desktop', () => {
     const { wrapper } = await monter('/a-propos/guide')
 
     const rubriques = wrapper.findAll('[data-rubrique-guide]')
-    expect(rubriques).toHaveLength(16)
+    expect(rubriques).toHaveLength(17)
     for (const rubrique of rubriques) {
       expect(rubrique.findAll('p').length).toBeGreaterThan(0)
       expect(rubrique.findAll('[data-etapes] li').length).toBeGreaterThan(0)

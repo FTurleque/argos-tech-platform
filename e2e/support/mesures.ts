@@ -150,7 +150,7 @@ function releverFocus(selecteur: string) {
   const style = getComputedStyle(element)
   const memeChampDate = element.matches('input[type="date"][data-audit-focus]')
   document.querySelector('[data-audit-focus]')?.removeAttribute('data-audit-focus')
-  element.setAttribute('data-audit-focus', '')
+  ;(element as HTMLElement).dataset.auditFocus = ''
   return {
     memeChampDate,
     dansZone: !!element.closest(selecteur),
