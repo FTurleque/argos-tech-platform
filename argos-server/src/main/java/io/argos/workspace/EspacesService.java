@@ -163,7 +163,7 @@ public class EspacesService {
             }
             Jdbc.modifier(connexion, "UPDATE appartenance SET role = ? WHERE espace_id = ? AND compte_id = ?",
                     Jdbc.parametres(nouveauRole.name(), espaceId, cibleId));
-            // Un membre qui quitte l'espace ne prend pas le verrou : il peut être parti depuis la lecture de son rôle.
+            // Le membre visé peut avoir quitté l'espace sans attendre le verrou : la liste relue ne le contient alors plus.
             return lireMembres(connexion, espaceId).stream().filter(membre -> membre.compteId().equals(cibleId)).findFirst()
                     .orElseThrow(EspacesService::membreInconnu);
         });
@@ -186,9 +186,9 @@ public class EspacesService {
     /**
      * Retire de l'espace le compte lui-même ; effectif dès sa requête suivante (ACC-20).
      *
-     * <p>Un administrateur passe par le verrou de l'espace, comme un retrait, puis son rôle est relu. Un autre membre ne peut pas prendre ce verrou
-     * (politique {@code espace_modification}) : sa suppression porte le rôle lu, que la base réévalue après l'attente
-     * d'une promotion concurrente.
+     * <p>Un administrateur passe par le verrou de l'espace, comme un retrait, puis son rôle est relu. Un autre membre ne
+     * peut pas prendre ce verrou (politique {@code espace_modification}) : sa suppression porte le rôle lu, que la base
+     * réévalue après l'attente d'une promotion concurrente.
      *
      * @throws RegleViolee {@code DERNIER_ADMINISTRATEUR} pour le seul administrateur de l'espace, {@code DEPART_A_REFAIRE}
      *                     si le rôle a changé pendant la demande
@@ -208,7 +208,7 @@ public class EspacesService {
             if (supprimees == 0) {
                 throw departARefaire();
             }
-            return null;
+            return supprimees;
         });
     }
 
