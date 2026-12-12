@@ -15,9 +15,9 @@ import {
 const MAINTENANT = new Date('2026-12-12T12:00:00Z')
 
 test('ACC-23-S3 : « Invitations » n’est proposée qu’à l’administrateur, et une adresse qui la demande mène à « Membres »', () => {
-  assert.deepEqual(partiesProposees('ADMINISTRATEUR'), ['membres', 'invitations', 'radar'])
+  assert.deepEqual(partiesProposees('ADMINISTRATEUR'), ['membres', 'invitations', 'radar', 'reglementaire'])
   for (const role of ['LECTEUR', 'CONTRIBUTEUR']) {
-    assert.deepEqual(partiesProposees(role), ['membres', 'radar'])
+    assert.deepEqual(partiesProposees(role), ['membres', 'radar', 'reglementaire'])
     assert.equal(partieDemandee('invitations', role), 'membres')
   }
   assert.equal(partieDemandee('invitations', 'ADMINISTRATEUR'), 'invitations')

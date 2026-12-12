@@ -5,7 +5,7 @@ import { nextTick, onMounted, ref } from 'vue'
 import { changerRole, fetchMembres, retirerMembre, ROLES_ESPACE, type MembreEspace, type RoleEspace } from '../../api/espaces'
 import { messageEchec } from '../../contenu/alimentation'
 import ConfirmationAction from '../../contenu/ConfirmationAction.vue'
-import { dateCourte, droitsChanges, libelleRole } from '../../contenu/espaces'
+import { dateCourte, droitsChanges, libelleRole, nomMembre } from '../../contenu/espaces'
 import { lectureDeVue } from '../../contenu/lecture-vue'
 import { etatSession } from '../../session/session'
 
@@ -26,10 +26,6 @@ const titre = ref<HTMLElement | null>(null)
 
 function estMoi(membre: MembreEspace): boolean {
   return membre.compteId === etatSession.compte?.id
-}
-
-function nomMembre(membre: MembreEspace): string {
-  return membre.nomAffiche?.trim() || 'Membre sans nom'
 }
 
 function afficher(lus: MembreEspace[]): void {
@@ -55,9 +51,9 @@ async function enregistrerRole(membre: MembreEspace): Promise<void> {
     membres.value = (membres.value ?? []).map((affiche) => (affiche.compteId === modifie.compteId ? modifie : affiche))
     annonce.value = `${nomMembre(modifie)} : ${libelleRole(modifie.role).toLowerCase()}.`
     if (estMoi(modifie)) await props.relireEspace()
-  } catch (echec) {
+  } catch (error_) {
     choix.value = { ...choix.value, [membre.compteId]: membre.role }
-    await refuser(echec)
+    await refuser(error_)
   } finally {
     enCours.value = false
   }
@@ -68,8 +64,8 @@ async function retirer(membre: MembreEspace): Promise<void> {
   annonce.value = ''
   try {
     await retirerMembre(props.espaceId, membre.compteId)
-  } catch (echec) {
-    await refuser(echec)
+  } catch (error_) {
+    await refuser(error_)
     return
   }
   membres.value = (membres.value ?? []).filter((affiche) => affiche.compteId !== membre.compteId)

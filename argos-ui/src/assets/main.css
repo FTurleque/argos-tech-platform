@@ -134,8 +134,10 @@ button.secondary { background: transparent; color: var(--teal); }
    bordure (3:1) (RGAA 3.2 et 3.3, WCAG 1.4.3 et 1.4.11). */
 .topbar button.secondary { color: var(--sur-barre); border-color: var(--sur-barre); }
 /* Focus visible de tout élément interactif de la page (RGAA 10.7) ; la barre de navigation, sur fond marine, a le sien. */
-a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible,
 [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Le bouton du calendrier d'un champ de date reçoit le focus sans que le champ soit « :focus-visible ». */
+input[type="date"]:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .nav a:focus-visible, .session a:focus-visible, .topbar button:focus-visible { outline: 2px solid var(--sur-barre); outline-offset: 2px; }
 
 /* Texte réservé aux technologies d'assistance (annonces des résultats). */

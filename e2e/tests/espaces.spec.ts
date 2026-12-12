@@ -69,7 +69,7 @@ test('ACC-23-S1, S2, S5 ; ACC-20 ; RAD-11-S1 : créer, inviter, rejoindre, régl
   await expect(page.getByRole('heading', { name: nom, level: 1 })).toBeVisible()
 
   await invite.getByRole('link', { name: nom }).click()
-  await expect(invite.getByRole('navigation', { name: 'Parties de l’espace' }).getByRole('link')).toHaveText(['Membres', 'Radar'])
+  await expect(invite.getByRole('navigation', { name: 'Parties de l’espace' }).getByRole('link')).toHaveText(['Membres', 'Radar', 'Réglementaire'])
   await confirmer(invite, 'Quitter l’espace', 'Confirmer le départ')
   await expect(invite.getByRole('heading', { name: 'Espaces', level: 1 })).toBeFocused()
   await expect(invite.getByRole('link', { name: nom })).toHaveCount(0)

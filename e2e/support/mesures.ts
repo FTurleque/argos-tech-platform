@@ -35,6 +35,8 @@ export interface EtatFocus {
   /** Vrai si l'élément est dans la zone désignée. */
   dansZone: boolean
   href: string | null
+  /** Vrai si la tabulation reste dans le même champ de date : jour, mois, année, puis bouton du calendrier. */
+  memeChampDate: boolean
   /** Texte de l'élément ou son attribut aria-label, pour nommer l'élément dans les messages. */
   nom: string
   style: string
@@ -146,7 +148,11 @@ function releverFocus(selecteur: string) {
     fonds.push(getComputedStyle(ancetre).backgroundColor)
   }
   const style = getComputedStyle(element)
+  const memeChampDate = element.matches('input[type="date"][data-audit-focus]')
+  document.querySelector('[data-audit-focus]')?.removeAttribute('data-audit-focus')
+  element.setAttribute('data-audit-focus', '')
   return {
+    memeChampDate,
     dansZone: !!element.closest(selecteur),
     href: element.getAttribute('href'),
     nom: element.getAttribute('aria-label') ?? element.textContent ?? '',

@@ -1305,6 +1305,55 @@
         },
         "type" : "object"
       },
+      "EtatSource" : {
+        "properties" : {
+          "dernierEchec" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "dernierJourCollecte" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "dernierSucces" : {
+            "$ref" : "#/components/schemas/Instant"
+          },
+          "derniereErreur" : {
+            "type" : "string"
+          },
+          "echecsConsecutifs" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "etat" : {
+            "type" : "string"
+          },
+          "joursAbandonnes" : {
+            "items" : {
+              "examples" : [ "2022-03-10" ],
+              "format" : "date",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "joursEnEchec" : {
+            "items" : {
+              "examples" : [ "2022-03-10" ],
+              "format" : "date",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "libelle" : {
+            "type" : "string"
+          },
+          "mentionSource" : {
+            "type" : "string"
+          },
+          "source" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "EtatSuivi" : {
         "enum" : [ "SUIVI", "INCLUS", "NON_SUIVI" ],
         "type" : "string"
@@ -2950,6 +2999,58 @@
           },
           "sourceId" : {
             "$ref" : "#/components/schemas/UUID"
+          }
+        },
+        "type" : "object"
+      },
+      "Rapport1" : {
+        "properties" : {
+          "archivesEcartees" : {
+            "items" : {
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "erreur" : {
+            "type" : "string"
+          },
+          "etatSource" : {
+            "type" : "string"
+          },
+          "fichesPreparees" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "fichiersRefuses" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "jourEnEchec" : {
+            "$ref" : "#/components/schemas/LocalDate"
+          },
+          "joursAbandonnes" : {
+            "items" : {
+              "examples" : [ "2022-03-10" ],
+              "format" : "date",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "joursCollectes" : {
+            "items" : {
+              "examples" : [ "2022-03-10" ],
+              "format" : "date",
+              "type" : "string"
+            },
+            "type" : "array"
+          },
+          "textesDejaConnus" : {
+            "format" : "int32",
+            "type" : "integer"
+          },
+          "textesNouveaux" : {
+            "format" : "int32",
+            "type" : "integer"
           }
         },
         "type" : "object"
@@ -7963,6 +8064,16 @@
     "/api/v1/reglementaire/collecte" : {
       "get" : {
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EtatSource"
+                }
+              }
+            },
+            "description" : "État de la source et jours collectés"
+          },
           "401" : {
             "description" : "Not Authorized"
           },
@@ -7997,6 +8108,16 @@
           "required" : true
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Rapport1"
+                }
+              }
+            },
+            "description" : "Rapport de la collecte"
+          },
           "400" : {
             "description" : "Bad Request"
           },
@@ -8035,6 +8156,19 @@
           }
         } ],
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/DomaineMetier"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Domaines de l'espace, dans l'ordre de leur code"
+          },
           "401" : {
             "description" : "Not Authorized"
           },
@@ -8120,6 +8254,16 @@
           "required" : true
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DomaineMetier"
+                }
+              }
+            },
+            "description" : "Domaine enregistré"
+          },
           "400" : {
             "content" : {
               "application/json" : {
@@ -8179,6 +8323,16 @@
           "required" : true
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DomaineMetier"
+                }
+              }
+            },
+            "description" : "Domaine et ses experts désignés"
+          },
           "400" : {
             "content" : {
               "application/json" : {
@@ -8231,6 +8385,16 @@
           "required" : true
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/DomaineMetier"
+                }
+              }
+            },
+            "description" : "Domaine et ses règles enregistrées"
+          },
           "400" : {
             "content" : {
               "application/json" : {
@@ -8309,6 +8473,16 @@
           "required" : true
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/RappelsReglementaires"
+                }
+              }
+            },
+            "description" : "Jours de rappel enregistrés"
+          },
           "400" : {
             "content" : {
               "application/json" : {
@@ -8363,6 +8537,19 @@
           }
         } ],
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "items" : {
+                    "$ref" : "#/components/schemas/FicheAnalyse"
+                  },
+                  "type" : "array"
+                }
+              }
+            },
+            "description" : "Fiches visibles, de la publication la plus récente à la plus ancienne"
+          },
           "400" : {
             "content" : {
               "application/json" : {
@@ -8398,6 +8585,16 @@
           }
         } ],
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FicheAnalyse"
+                }
+              }
+            },
+            "description" : "Fiche et son historique"
+          },
           "401" : {
             "description" : "Not Authorized"
           },
@@ -8441,6 +8638,16 @@
           "required" : true
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FicheAnalyse"
+                }
+              }
+            },
+            "description" : "Fiche corrigée"
+          },
           "400" : {
             "description" : "Bad Request"
           },
@@ -8496,6 +8703,16 @@
           "required" : true
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FicheAnalyse"
+                }
+              }
+            },
+            "description" : "Fiche et sa demande d'évolution"
+          },
           "400" : {
             "content" : {
               "application/json" : {
@@ -8599,6 +8816,16 @@
           "required" : true
         },
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FicheAnalyse"
+                }
+              }
+            },
+            "description" : "Fiche à son nouvel état de suivi"
+          },
           "400" : {
             "description" : "Bad Request"
           },
@@ -8637,6 +8864,16 @@
           }
         } ],
         "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/FicheAnalyse"
+                }
+              }
+            },
+            "description" : "Fiche validée"
+          },
           "401" : {
             "description" : "Not Authorized"
           },

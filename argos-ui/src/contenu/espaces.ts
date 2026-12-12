@@ -1,5 +1,5 @@
 // Libellés et saisies des écrans « Espaces » (ACC-23, RAD-11). Module pur, sans appel réseau : testé par `node --test`.
-import type { InvitationEspace, RoleEspace } from '../api/espaces'
+import type { InvitationEspace, MembreEspace, RoleEspace } from '../api/espaces'
 import { introuvableOuInterdit } from '../api/statuts-http.ts'
 
 const LIBELLES_ROLE: Readonly<Record<RoleEspace, string>> = {
@@ -15,21 +15,26 @@ const LIBELLES_ETAT: Readonly<Record<string, string>> = {
 }
 
 /** Partie de la page d'un espace, portée par la requête `?partie=`. */
-export type PartieEspace = 'membres' | 'invitations' | 'radar'
+export type PartieEspace = 'membres' | 'invitations' | 'radar' | 'reglementaire'
 
 export const LIBELLES_PARTIE: Readonly<Record<PartieEspace, string>> = {
   membres: 'Membres',
   invitations: 'Invitations',
   radar: 'Radar',
+  reglementaire: 'Réglementaire',
 }
 
 export function libelleRole(role: RoleEspace): string {
   return LIBELLES_ROLE[role] ?? role
 }
 
+export function nomMembre(membre: Pick<MembreEspace, 'nomAffiche'>): string {
+  return membre.nomAffiche?.trim() || 'Membre sans nom'
+}
+
 /** Parties proposées selon le rôle : « Invitations » à l'administrateur seulement, seul à pouvoir les lire. */
 export function partiesProposees(role: RoleEspace): PartieEspace[] {
-  return role === 'ADMINISTRATEUR' ? ['membres', 'invitations', 'radar'] : ['membres', 'radar']
+  return role === 'ADMINISTRATEUR' ? ['membres', 'invitations', 'radar', 'reglementaire'] : ['membres', 'radar', 'reglementaire']
 }
 
 /** Partie demandée par l'adresse si le rôle la propose, sinon « Membres ». */

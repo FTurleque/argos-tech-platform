@@ -126,7 +126,9 @@ describe('« Espaces » : invitations reçues', () => {
     expect(texte(wrapper, '[data-erreur="action"]')).toBe('L’invitation n’est plus en attente.')
     expect(wrapper.find('[data-liste="invitations-recues"]').exists()).toBe(false)
   })
+})
 
+describe('« Espaces » : échec de lecture', () => {
   test('l’échec de la lecture des invitations n’empêche pas la liste des espaces', async () => {
     simulerApi({ ...lectures(), 'GET /api/v1/invitations': erreurApi(503, 'Base indisponible.') })
     const { wrapper } = await monter('/espaces')
@@ -220,7 +222,7 @@ describe('page d’un espace : membres', () => {
     const { wrapper, appels } = await ouvrir(lectures('LECTEUR'), 'invitations')
 
     expect(texte(wrapper, 'h1')).toBe('Atelier')
-    expect(textes(wrapper, 'nav[aria-label="Parties de l’espace"] a')).toEqual(['Membres', 'Radar'])
+    expect(textes(wrapper, 'nav[aria-label="Parties de l’espace"] a')).toEqual(['Membres', 'Radar', 'Réglementaire'])
     expect(textes(wrapper, '[data-liste="membres"] [data-champ="role"]')).toEqual(['Administrateur', 'Lecteur'])
     expect(wrapper.find('[data-liste="membres"] button, [data-liste="membres"] select').exists()).toBe(false)
     expect(wrapper.find('[data-formulaire="nom-espace"]').exists()).toBe(false)
@@ -278,7 +280,9 @@ describe('page d’un espace : rôles', () => {
     expect(texte(wrapper, '[data-erreur="action-membres"]')).toBe('L’espace doit garder un administrateur.')
     expect(choix.element.value).toBe('ADMINISTRATEUR')
   })
+})
 
+describe('page d’un espace : droits perdus', () => {
   test('son propre rôle changé, la page ne propose plus les commandes d’administration', async () => {
     let role = 'ADMINISTRATEUR'
     const { wrapper } = await ouvrir({
@@ -292,7 +296,7 @@ describe('page d’un espace : rôles', () => {
     await wrapper.get(`[data-membre="${MOI}"] select`).setValue('LECTEUR')
     await soumettre(wrapper, `[data-membre="${MOI}"] form`)
 
-    expect(textes(wrapper, 'nav[aria-label="Parties de l’espace"] a')).toEqual(['Membres', 'Radar'])
+    expect(textes(wrapper, 'nav[aria-label="Parties de l’espace"] a')).toEqual(['Membres', 'Radar', 'Réglementaire'])
     expect(wrapper.find('[data-liste="membres"] select').exists()).toBe(false)
   })
 

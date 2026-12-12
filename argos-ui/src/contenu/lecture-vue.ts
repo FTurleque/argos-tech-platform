@@ -31,8 +31,8 @@ export function lectureDeVue<Valeur>(lire: () => Promise<Valeur>, appliquer: (va
     let message = ''
     try {
       recue = { valeur: await lire() }
-    } catch (echec) {
-      message = messageEchec(echec)
+    } catch (error_) {
+      message = messageEchec(error_)
     }
     if (!estDerniere() || estDemontee()) return false
     if (recue) appliquer(recue.valeur)

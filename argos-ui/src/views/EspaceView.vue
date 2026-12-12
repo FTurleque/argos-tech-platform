@@ -5,6 +5,7 @@
 // rôle et quand un refus montre que ses droits ont changé ; un échec passager de cette relecture laisse la page en place.
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { fetchParametresRadar, modifierParametresRadar } from '../api/radar'
 import { fetchEspace, quitterEspace, renommerEspace, type EspaceDeCompte } from '../api/espaces'
 import { messageEchec } from '../contenu/alimentation'
 import ConfirmationAction from '../contenu/ConfirmationAction.vue'
@@ -14,7 +15,8 @@ import { suivreDemontage } from '../contenu/suivi-demontage'
 import { focaliserVueOuverte, redonnerFocusSiPerdu } from '../focus'
 import InvitationsEspace from './espace/InvitationsEspace.vue'
 import MembresEspace from './espace/MembresEspace.vue'
-import RappelsRadar from './espace/RappelsRadar.vue'
+import RappelsJours from './espace/RappelsJours.vue'
+import ReglementaireEspace from './espace/ReglementaireEspace.vue'
 
 const route = useRoute()
 const router = useRouter()
@@ -43,9 +45,9 @@ async function lireEspace(): Promise<EspaceDeCompte> {
   const identifiant = espaceId.value
   try {
     return await fetchEspace(identifiant)
-  } catch (echec) {
-    if (droitsChanges(echec) && identifiant === espaceId.value) espace.value = null
-    throw echec
+  } catch (error_) {
+    if (droitsChanges(error_) && identifiant === espaceId.value) espace.value = null
+    throw error_
   }
 }
 
@@ -73,10 +75,10 @@ async function renommer(): Promise<void> {
     espace.value = renomme
     nom.value = renomme.nom
     annonce.value = `Espace renommé « ${renomme.nom} ».`
-  } catch (echec) {
+  } catch (error_) {
     if (!encoreAffiche(identifiant)) return
-    erreurAction.value = messageEchec(echec)
-    if (droitsChanges(echec)) await relireEspace()
+    erreurAction.value = messageEchec(error_)
+    if (droitsChanges(error_)) await relireEspace()
   } finally {
     enCours.value = false
   }
@@ -89,10 +91,10 @@ async function quitter(): Promise<void> {
   annonce.value = ''
   try {
     await quitterEspace(identifiant)
-  } catch (echec) {
+  } catch (error_) {
     if (!encoreAffiche(identifiant)) return
-    erreurAction.value = messageEchec(echec)
-    if (droitsChanges(echec)) await relireEspace()
+    erreurAction.value = messageEchec(error_)
+    if (droitsChanges(error_)) await relireEspace()
     return
   }
   if (!encoreAffiche(identifiant)) return
@@ -152,7 +154,20 @@ watch(
       :espace-id="espace.id"
       :relire-espace="relireEspace"
     />
-    <RappelsRadar
+    <RappelsJours
+      v-else-if="partie === 'radar'"
+      :key="espace.id"
+      titre="Rappels du radar"
+      libelle-saisie="Jours avant l’échéance"
+      :administrateur="administrateur"
+      :lire="() => fetchParametresRadar(espaceId)"
+      :modifier="(jours) => modifierParametresRadar(espaceId, jours)"
+      :relire-espace="relireEspace"
+    >
+      Un rappel part ce nombre de jours avant chaque échéance des technologies de l’espace ; 0 désigne le jour même.
+      <RouterLink :to="`/espaces/${espace.id}/radar`">Ouvrir le radar de l’espace</RouterLink>
+    </RappelsJours>
+    <ReglementaireEspace
       v-else
       :key="espace.id"
       :espace-id="espace.id"

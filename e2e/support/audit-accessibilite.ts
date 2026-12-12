@@ -18,7 +18,7 @@ const HAUTEUR_ETROITE = 800
 const TABULATIONS_MAX = 120
 
 const FOCALISABLES = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), '
-  + 'textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+  + 'textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
 
 /** RGAA 3.2 : chaque texte rendu de la zone atteint son seuil de contraste (4,5:1, ou 3:1 en grand corps). */
 export async function verifierContrastes(page: Page, selecteur: string, textesMin: number): Promise<void> {
@@ -36,7 +36,7 @@ export async function verifierContrastes(page: Page, selecteur: string, textesMi
  * RGAA 10.7, 3.3 : tabule depuis le point de focus courant et contrôle le contour de focus de chaque élément atteint
  * dans la zone : visible, épais d'au moins 2 px et contrasté (3:1). Le parcours s'arrête à la sortie de la zone, ou
  * après `tabulationsMax` tabulations ; avec `entreeImmediate`, la première tabulation doit déjà atteindre la zone.
- * Rend les éléments atteints, dans l'ordre.
+ * Rend les éléments atteints, dans l'ordre ; un champ de date, parcouru en plusieurs tabulations, n'y figure qu'une fois.
  */
 export async function parcourirAuClavier(
   page: Page,
@@ -52,7 +52,7 @@ export async function parcourirAuClavier(
       if (entreeImmediate || parcourus.length > 0) break
       continue
     }
-    parcourus.push(focus)
+    if (!focus.memeChampDate) parcourus.push(focus)
     expect(focus.style, `contour de focus de « ${focus.nom} »`).not.toBe('none')
     expect(focus.largeur, `épaisseur du contour de « ${focus.nom} »`).toBeGreaterThanOrEqual(CONTOUR_MIN)
     expect(focus.contraste, `contraste du contour de « ${focus.nom} »`).toBeGreaterThanOrEqual(CONTRASTE_FOCUS_MIN)

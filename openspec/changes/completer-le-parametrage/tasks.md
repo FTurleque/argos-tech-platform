@@ -15,9 +15,9 @@ Trois lots, une pull request chacun, dans l'ordre. Migration réservée : V59, �
 
 ## 3. Réglementaire
 
-- [ ] 3.1 Réponses 200 déclarées au contrat — couvre REG-12, REG-13 — vérification : `ContratClientIhmTest`
-- [ ] 3.2 Domaines, règles, experts, rappels — couvre REG-12 — vérification : Vitest
-- [ ] 3.3 Fiches, expertise et calendrier — couvre REG-13 — vérification : Vitest et E2E
+- [x] 3.1 Réponses 200 déclarées au contrat — couvre REG-12, REG-13 — vérification : `ContratClientIhmTest`
+- [x] 3.2 Domaines, règles, experts, rappels — couvre REG-12 — vérification : Vitest
+- [x] 3.3 Fiches, expertise et calendrier — couvre REG-13 — vérification : Vitest et E2E
 
 ## 4. Sources officielles
 
@@ -38,7 +38,7 @@ Trois lots, une pull request chacun, dans l'ordre. Migration réservée : V59, �
 | ACC-22 | S1, S2 | Sécurité et isolation | 1.1, 1.2 | `InvitationsTest`, `DefenseEnProfondeurTest` | passent (2026-12-12) |
 | ACC-23 | S1 à S5 | IHM | 2.2 | `argos-ui/tests/vues/espaces.spec.ts`, `e2e/tests/espaces.spec.ts` | passent (2026-12-12) |
 | RAD-11 | S1 à S3 | IHM | 2.3 | `argos-ui/tests/vues/espaces.spec.ts`, `e2e/tests/espaces.spec.ts` | passent (2026-12-12) |
-| REG-12 | S1 à S4 | IHM | 3.1, 3.2 | Vitest | à écrire |
-| REG-13 | S1 à S5 | IHM | 3.1, 3.3 | Vitest, E2E | à écrire |
+| REG-12 | S1 à S4 | IHM | 3.1, 3.2 | `argos-ui/tests/vues/reglementaire.spec.ts`, `e2e/tests/reglementaire.spec.ts` | passent (2026-12-12) |
+| REG-13 | S1 à S5 | IHM | 3.1, 3.3 | `argos-ui/tests/vues/reglementaire.spec.ts`, `e2e/tests/reglementaire.spec.ts` | passent (2026-12-12) |
 | COL-18 | S1 à S5 | IHM | 4.1 | Vitest, E2E | à écrire |
 | AFF-10 | S1 à S6 | IHM | 2.1, 4.1 | `argos-ui/tests/navigation-entrees.test.mjs`, `e2e/tests/espaces.spec.ts` | « Espaces » : passent (2026-12-12) ; « Sources officielles » : à écrire |

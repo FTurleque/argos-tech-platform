@@ -24,9 +24,11 @@ const API_SEULE = {
   prefixes: [
     '/api/v1/me/watch',
     '/api/v1/ops/sources',
-    '/api/v1/reglementaire',
   ],
   operations: [
+    // Collecte du Journal officiel, réservée à l'administrateur plateforme.
+    'GET /api/v1/reglementaire/collecte',
+    'POST /api/v1/reglementaire/collectes',
     // Signalement « hors sujet » du rattachement d'un article à une entité, réservé à l'exploitant (ENT-09-S3, S4) :
     // l'IHM n'en propose pas la commande (changement suivre-des-entites-cinema).
     'POST /api/v1/entites/signalements',
@@ -148,13 +150,13 @@ test('un appel d’une opération « API seule » est détecté, les autres mét
 })
 
 test('un appel d’un préfixe « API seule » et un préfixe retiré de la liste sont détectés', () => {
-  const fictif = { fichier: 'fictif.ts', texte: "getJson<Evenement[]>('/api/v1/reglementaire/calendrier')" }
+  const fictif = { fichier: 'fictif.ts', texte: "getJson<Veille>('/api/v1/me/watch')" }
   assert.deepEqual(ecartsApiSeule([...sourcesApi(), fictif], API_SEULE), [
-    "/api/v1/reglementaire : listé « API seule » et appelé par l'IHM",
+    "/api/v1/me/watch : listé « API seule » et appelé par l'IHM",
   ])
-  const sansReglementaire = { ...API_SEULE, prefixes: API_SEULE.prefixes.filter((prefixe) => prefixe !== '/api/v1/reglementaire') }
-  const ecarts = ecartsApiSeule(sourcesApi(), sansReglementaire)
-  assert.ok(ecarts.includes("GET /api/v1/reglementaire/calendrier : ni appelée par l'IHM ni listée « API seule »"), ecarts.join('\n'))
+  const sansVeille = { ...API_SEULE, prefixes: API_SEULE.prefixes.filter((prefixe) => prefixe !== '/api/v1/me/watch') }
+  const ecarts = ecartsApiSeule(sourcesApi(), sansVeille)
+  assert.ok(ecarts.includes("GET /api/v1/me/watch : ni appelée par l'IHM ni listée « API seule »"), ecarts.join('\n'))
   assert.deepEqual(ecartsApiSeule(sourcesApi(), { ...API_SEULE, prefixes: [...API_SEULE.prefixes, '/api/v1/disparu'] }), [
     '/api/v1/disparu : listé « API seule » sans opération au contrat',
   ])
