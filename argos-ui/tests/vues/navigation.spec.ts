@@ -82,7 +82,9 @@ describe('navigation principale : entrées', () => {
     // Un seul sous-menu reste ouvert.
     expect(wrapper.findAll('ul.sous-menu-liste')).toHaveLength(1)
   })
+})
 
+describe('navigation principale : repère de page courante', () => {
   test('AFF-10-S4 : sur « Mes abonnements », « S’abonner » porte le repère de page courante', async () => {
     const wrapper = await monterBarre('/abonnements')
 
