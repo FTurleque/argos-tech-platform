@@ -34,6 +34,7 @@ import io.argos.ingestion.web.RecuperationRefusee.Motif;
 import io.argos.observabilite.BilanPassage;
 import io.argos.signal.analyse.AnalysesOccupees;
 import io.argos.signal.analyse.PlacesAnalyse;
+import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.Substitution;
@@ -326,7 +327,7 @@ class CollecteEntitesTest {
         servir("/flux/mad-movies", flux(item("Premier", "g-1", "Texte")));
         CountDownLatch placePrise = new CountDownLatch(1);
         CountDownLatch liberer = new CountDownLatch(1);
-        CompletableFuture<Void> occupant = CompletableFuture.runAsync(() -> places.occuper(() -> {
+        CompletableFuture<Void> occupant = EnParallele.lancer(() -> places.occuper(() -> {
             placePrise.countDown();
             try {
                 liberer.await();

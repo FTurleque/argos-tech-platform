@@ -18,6 +18,7 @@ S'applique à `argos-server/src/test/` (JUnit 5, `@QuarkusTest`, ArchUnit, Testc
 
 - Aucun `Thread.sleep` (`TestsSansSommeilTest`, hook) : attendre une condition observable avec Awaitility (verrou dans `pg_locks`, requête reçue par le serveur simulé, ligne écrite au journal) ou retenir une réponse par `StubServer.Stub.retenue` / `StubServer.liberer()`.
 - Aucune assertion qui dépend de l'horloge réelle : `testsupport.HorlogeReglable`, installée par `QuarkusMock` (exemple : `chain/CorrelationDiffereeTest`).
+- Aucun travail sur le pool commun de la JVM (`supplyAsync` ou `runAsync` sans exécuteur, `TestsSansPoolCommunTest`) : `testsupport.EnParallele.lancer`, puis `EnParallele.attendre` pour l'effet attendu, qui remonte l'échec du travail.
 
 ## Outils existants (`io.argos.testsupport`)
 
@@ -34,6 +35,7 @@ Les réutiliser avant d'en écrire un nouveau ; lire leur javadoc.
 | IA simulée | `SimulatedAnalysis`, `SimulatedResumeIa`, `SimulatedSyntheseIa` |
 | Journaux émis | `JournalCapture` |
 | Attente des observateurs asynchrones | `Asynchrone` |
+| Travail lancé en parallèle du test | `EnParallele` |
 
 ## Base et cloisonnement
 

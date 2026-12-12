@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.entites.CollecteEntites;
 import io.argos.entites.RechercheExterneDeTest;
 import io.argos.entites.SourceEntitesDeTest;
+import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.FluxMedias;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.StubServer;
@@ -136,9 +137,9 @@ class EntitesResourceTest {
     /** Deux signalements simultanés du même rattachement ne laissent qu'une ligne. */
     @Test
     void deuxSignalementsSimultanesNeLaissentQuUneLigne() throws Exception {
-        CompletableFuture<String> premier = CompletableFuture.supplyAsync(
+        CompletableFuture<String> premier = EnParallele.lancer(
                 () -> enTantQue("alice").body(demande()).when().post(CHEMIN).then().statusCode(201).extract().path("id"));
-        CompletableFuture<String> second = CompletableFuture.supplyAsync(
+        CompletableFuture<String> second = EnParallele.lancer(
                 () -> enTantQue("alice").body(demande()).when().post(CHEMIN).then().statusCode(201).extract().path("id"));
 
         assertEquals(premier.get(), second.get());
@@ -464,9 +465,9 @@ class EntitesResourceTest {
     @Test
     void deuxSuivisSimultanesNeLaissentQuUnAbonnement() throws Exception {
         Api.compte("ines");
-        CompletableFuture<Integer> premier = CompletableFuture.supplyAsync(() -> lecteur("ines").when()
+        CompletableFuture<Integer> premier = EnParallele.lancer(() -> lecteur("ines").when()
                 .post(ENTITES + "/" + FILM + "/suivi").statusCode());
-        CompletableFuture<Integer> second = CompletableFuture.supplyAsync(() -> lecteur("ines").when()
+        CompletableFuture<Integer> second = EnParallele.lancer(() -> lecteur("ines").when()
                 .post(ENTITES + "/" + FILM + "/suivi").statusCode());
 
         assertEquals(List.of(200, 201), java.util.stream.Stream.of(premier.get(), second.get()).sorted().toList());
