@@ -757,6 +757,26 @@ describe('ActualitesView : filtre par thème, « Sans thème » et pannes (PRF-1
     expect(wrapper.get('[data-theme-filtre="Sans thème"]').attributes('href')).toBe('/actualites?theme=Sans+th%C3%A8me')
   })
 
+  test('une panne de la lecture des actualités n’empêche pas le filtre de proposer les thèmes', async () => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: erreurApi(503, 'Base indisponible.'),
+      [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }] },
+    })
+    const { wrapper } = await monter('/actualites')
+
+    expect(textes(wrapper, '[data-filtre-themes] a')).toEqual(['Tous', 'IA (4)'])
+  })
+
+  test('une panne de la lecture des thèmes laisse « Tous » et la liste des actualités', async () => {
+    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]), [`GET ${THEMES}`]: erreurApi(503, 'Base indisponible.') })
+    const { wrapper } = await monter('/actualites')
+
+    expect(textes(wrapper, '[data-filtre-themes] a')).toEqual(['Tous'])
+    expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
+  })
+})
+
+describe('ActualitesView : entrée du filtre repérée selon la comparaison du serveur (PRF-13)', () => {
   test.each([
     { demande: 'java', repere: 'Java (12)' },
     { demande: 'sans  THÈME', repere: 'Sans thème (3)' },
@@ -778,23 +798,5 @@ describe('ActualitesView : filtre par thème, « Sans thème » et pannes (PRF-1
     const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(demande)}`)
 
     expect(textes(wrapper, '[data-filtre-themes] a[aria-current="page"]')).toEqual([repere])
-  })
-
-  test('une panne de la lecture des actualités n’empêche pas le filtre de proposer les thèmes', async () => {
-    simulerApi({
-      [`GET ${CHEMIN}`]: erreurApi(503, 'Base indisponible.'),
-      [`GET ${THEMES}`]: { corps: [{ theme: 'IA', total: 4 }] },
-    })
-    const { wrapper } = await monter('/actualites')
-
-    expect(textes(wrapper, '[data-filtre-themes] a')).toEqual(['Tous', 'IA (4)'])
-  })
-
-  test('une panne de la lecture des thèmes laisse « Tous » et la liste des actualités', async () => {
-    simulerApi({ [`GET ${CHEMIN}`]: page([actualite(1)]), [`GET ${THEMES}`]: erreurApi(503, 'Base indisponible.') })
-    const { wrapper } = await monter('/actualites')
-
-    expect(textes(wrapper, '[data-filtre-themes] a')).toEqual(['Tous'])
-    expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
   })
 })
