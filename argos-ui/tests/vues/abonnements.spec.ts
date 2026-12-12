@@ -166,6 +166,28 @@ describe('AbonnementsView : profil d’un abonnement (ABO-14)', () => {
     expect(texte(wrapper, '[data-annonce]')).toContain('profil CULTURE')
   })
 
+  test('la réponse tardive d’une autre ligne ne rétablit pas l’ancien profil', async () => {
+    const autre = { ...SUSPENDU, profil: 'developpeur' }
+    simulerApi(
+      compteAvecProfils([RATTACHE, autre], ['culture', 'developpeur'], {
+        [`PATCH /api/v1/subscriptions/${autre.id}`]: { corps: { ...autre, profil: 'culture' } },
+        [`POST ${ADRESSE_ABONNEMENT}/suspension`]: { corps: { ...RATTACHE, state: 'SUSPENDED' } },
+      }),
+    )
+    const { wrapper } = await monter('/abonnements')
+    const liberer = retenirReponse('/suspension')
+    await cliquer(wrapper, 'Suspendre')
+
+    const choixProfil = wrapper.get(`[data-abonnement="${autre.id}"] select`)
+    await choixProfil.setValue('culture')
+    await attendre()
+    await liberer()
+    expect((choixProfil.element as HTMLSelectElement).value).toBe('culture')
+    expect(wrapper.find(`[data-abonnement="${ACTIF_ID}"] [data-action="REACTIVER"]`).exists()).toBe(true)
+  })
+})
+
+describe('AbonnementsView : changement de profil non abouti (ABO-14)', () => {
   test('un changement refusé garde le profil enregistré', async () => {
     simulerApi(compteAvecProfils([RATTACHE], ['culture', 'developpeur'], { [`PATCH ${ADRESSE_ABONNEMENT}`]: erreurApi(403, 'Refusé.') }))
     const { wrapper } = await monter('/abonnements')
@@ -247,7 +269,6 @@ describe('AbonnementsView : actions sur un abonnement', () => {
     expect(texte(wrapper, '[data-annonce]')).toContain('supprimé')
     expect(texte(wrapper, '[data-aucun-abonnement]')).toBe('Vous n’avez aucun abonnement.')
   })
-
 })
 
 describe('AbonnementsView : action refusée', () => {

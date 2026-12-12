@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // « Ma veille » (PRF-02, PRF-22, AFF-01, AFF-02) : veille de l'utilisateur restituée par le serveur pour le profil
 // affiché et les abonnements PERSONAL qui lui sont rattachés, sans doublon et sous ses droits, affichée dans la mise en
-// page de sa préférence. Elle se relit quand le profil affiché change ; sans profil affiché connu, elle est l'union des
-// profils actifs. Vue de la couche contenu : elle lit l'API, transpose la réponse vers
+// page de sa préférence. Elle se relit quand le profil affiché change, sans garder la veille du précédent ; sans profil
+// affiché connu, elle est l'union des profils actifs. Vue de la couche contenu : elle lit l'API, transpose la réponse vers
 // le modèle commun (`contenu/veille-affichee.ts`, conversion de forme seulement) et la transmet au sélecteur
 // central des mises en page. Elle ne filtre, ne dédoublonne ni ne retire aucun élément ni aucune mention
 // (arc42 §5.1). La veille est lue page par page (PRF-09) : la vue affiche le total, la position et les boutons
@@ -158,6 +158,12 @@ async function lirePage(numero: number): Promise<boolean> {
   return true
 }
 
+/** Relit depuis la première page, par un chargement complet si celui en cours n'a pas abouti. */
+async function relire(): Promise<void> {
+  if (chargement.value) await charger()
+  else await lirePage(0)
+}
+
 const titreVeille = ref<HTMLHeadingElement | null>(null)
 
 /** Place l'affichage et le focus sur le titre de « Ma veille », au-dessus de la page lue et de l'alerte d'échec. */
@@ -168,7 +174,7 @@ function revenirEnTete(): void {
 
 /** Passe à une autre page ; sans effet pendant un chargement (les bornes sont gardées par PaginationListe). */
 async function allerPage(numero: number): Promise<void> {
-  if (changementDePage.value) return
+  if (changementDePage.value || chargement.value) return
   changementDePage.value = true
   try {
     if (await lirePage(numero)) revenirEnTete()
@@ -187,7 +193,7 @@ async function changerPresentation(choisie: PresentationVeille): Promise<void> {
   try {
     preferences.value = await choisirPresentation(choisie)
     erreur.value = ''
-    await lirePage(0)
+    await relire()
   } catch (error_) {
     presentationCochee.value = presentation.value
     erreur.value =
@@ -208,7 +214,7 @@ async function changerContenu(choisi: ContenuVeille): Promise<void> {
   try {
     preferences.value = await choisirContenu(choisi)
     erreur.value = ''
-    await lirePage(0)
+    await relire()
   } catch (error_) {
     contenuCoche.value = contenu.value
     erreur.value =
@@ -222,7 +228,9 @@ async function changerContenu(choisi: ContenuVeille): Promise<void> {
 watch(
   () => etatProfilAffiche.affiche,
   (affiche) => {
-    if (!attendProfil && affiche !== null && affiche !== profilLu) void charger()
+    if (attendProfil || affiche === null || affiche === profilLu) return
+    veille.value = null
+    void charger()
   },
 )
 onMounted(charger)

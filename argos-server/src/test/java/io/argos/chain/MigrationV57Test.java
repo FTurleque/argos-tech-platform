@@ -6,6 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.UUID;
@@ -56,6 +59,42 @@ class MigrationV57Test {
                 assertEquals("3", valeur(connexion,
                         "SELECT count(*) FROM workspace_preference_utilisateur WHERE profil_affiche IS NULL"));
             }
+        }
+    }
+
+    /**
+     * Remontée après un retour à la version précédente (en-tête de V57) : la contrainte retirée, cette version a créé un
+     * abonnement personnel sans profil ; l'instruction de reprise le rattache, puis la contrainte se recrée.
+     */
+    @Test
+    void remonteeApresUnRetourArriere() throws Exception {
+        try (BaseJetable jetable = BaseJetable.creer("argos_migration_v57_remontee")) {
+            jetable.migrer("57");
+            try (Connection connexion = jetable.connecter()) {
+                executer(connexion, "ALTER TABLE subscription DROP CONSTRAINT subscription_profil_ck");
+                UUID bea = compte(connexion, "bea", "{emploi,culture}");
+                UUID sansProfil = personnel(connexion, bea, PAQUET, "ACTIVE");
+                UUID choisi = personnel(connexion, bea, PAQUET, "ACTIVE");
+                executer(connexion, "UPDATE subscription SET profil = 'emploi' WHERE id = ?", choisi);
+
+                executer(connexion, instruction("UPDATE subscription").replace("WHERE s.scope = 'PERSONAL'",
+                        "WHERE s.scope = 'PERSONAL' AND s.profil IS NULL"));
+                executer(connexion, instruction("ALTER TABLE subscription ADD CONSTRAINT"));
+
+                assertEquals("culture", profil(connexion, sansProfil));
+                assertEquals("emploi", profil(connexion, choisi), "un profil déjà choisi est gardé");
+                refuserProfilsIncoherents(connexion, sansProfil, equipe(connexion, bea));
+            }
+        }
+    }
+
+    /** Instruction de V57 qui commence par ce texte, telle que l'exploitant la rejoue. */
+    private static String instruction(String debut) throws IOException {
+        try (InputStream migration = MigrationV57Test.class.getResourceAsStream(
+                "/db/migration/V57__profil_des_abonnements_et_profil_affiche.sql")) {
+            String script = new String(migration.readAllBytes(), StandardCharsets.UTF_8);
+            int position = script.indexOf("\n" + debut) + 1;
+            return script.substring(position, script.indexOf(';', position));
         }
     }
 

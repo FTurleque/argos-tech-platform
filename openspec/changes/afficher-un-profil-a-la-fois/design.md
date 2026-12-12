@@ -79,11 +79,11 @@ sequenceDiagram
     end
 ```
 
-**DC-2 — Séquence UML de la lecture par profil (PRF-02).** Dans « Actualités », le socle `TEAM` est retenu pour tout profil (Q-2, répondue le 2026-12-11) ; « Ma veille » ne l'intègre pas (Q-6).
+**DC-2 — Séquence UML de la lecture par profil (PRF-02).** Dans « Actualités », le socle `TEAM` est retenu pour tout profil (Q-2, répondue le 2026-12-11) ; « Ma veille » ne l'intègre pas (Q-6), hors échéances de PRF-15-S4.
 
 ## Portée du profil demandé
 
-- « Ma veille » : catégories des rubriques du profil et avis retenus par les abonnements `PERSONAL` qui lui sont rattachés. Les abonnements `TEAM` n'y figurent dans aucun cas : ils sont restitués par `GET /api/v1/me/watch` (Q-6, répondue le 2026-12-12).
+- « Ma veille » : catégories des rubriques du profil et avis retenus par les abonnements `PERSONAL` qui lui sont rattachés. Les abonnements `TEAM` sont restitués par `GET /api/v1/me/watch` (Q-6, répondue le 2026-12-12) ; seule exception : les versions et fins de support des sujets suivis par l'équipe, que le profil `developpeur` range dans ses rubriques (PRF-15-S4).
 - « Actualités » : sources du catalogue des sujets que désignent les abonnements du profil et les abonnements `TEAM` ; éléments d'entités avec `culture`, baromètres avec `emploi`.
 - Une source web personnelle ou d'espace n'est rattachée à aucun profil : ses actualités paraissent avec chacun (Q-5, répondue le 2026-12-12).
 - Les garde-fous des profils actifs non affichés s'appliquent toujours (PRF-06, INV-3).
@@ -114,7 +114,7 @@ erDiagram
     }
 ```
 
-**DC-3 — Entité-association cible (ABO-14, PRF-22).** Migration V57 : ajout des deux colonnes, reprise des abonnements `PERSONAL` (profil de l'objet suivi : celui du sujet, `culture` pour une entité, `emploi` pour un baromètre ; sinon `developpeur` s'il est actif, sinon premier profil actif), puis contrainte de vérification `scope = 'PERSONAL'` ⇔ `profil IS NOT NULL`. `argos_app` reçoit `UPDATE (profil)` ; la politique de V18 le limite au propriétaire.
+**DC-3 — Entité-association cible (ABO-14, PRF-22).** Migration V57 : ajout des deux colonnes, reprise des abonnements `PERSONAL` (profil de l'objet suivi : celui du sujet, `culture` pour une entité, `emploi` pour un baromètre ; sinon `developpeur` s'il est actif, sinon premier profil actif), puis contrainte de vérification `scope = 'PERSONAL'` ⇔ `profil IS NOT NULL`. `argos_app` reçoit `UPDATE (profil)` ; la politique de V18 le limite au propriétaire d'un `PERSONAL` et à l'administrateur de l'espace d'un `TEAM`, auquel la contrainte refuse tout profil.
 
 ## Transactions, concurrence et idempotence
 

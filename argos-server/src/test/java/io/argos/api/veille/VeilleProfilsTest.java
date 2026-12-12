@@ -126,6 +126,11 @@ class VeilleProfilsTest {
                 .when().put("/api/v1/preferences/profils").then().statusCode(200);
     }
 
+    private static JsonPath veilleDuProfil(String utilisateur, String profil) {
+        return Api.enTantQue(utilisateur).queryParam("profil", profil).when().get("/api/v1/me/veille").then().statusCode(200)
+                .extract().jsonPath();
+    }
+
     private static JsonPath veille(String utilisateur) {
         return Api.enTantQue(utilisateur).when().get("/api/v1/me/veille").then().statusCode(200).extract().jsonPath();
     }
@@ -445,6 +450,13 @@ class VeilleProfilsTest {
             assertEquals(List.of("versions"), veille.getList(correctif + "rubriques.identifiant"));
             assertEquals(List.of("postgresql"), veille.getList(correctif + "motifs.id"));
             assertEquals(List.of(), veille.getList(correctif + "abonnements"), "aucun abonnement personnel");
+
+            activer("jules", "developpeur", "culture");
+            assertEquals(1, echeances(veilleDuProfil("jules", "developpeur")).size());
+            JsonPath culture = veilleDuProfil("jules", "culture");
+            assertEquals(List.of(), culture.getList("items"), "PRF-02-S7 : l'échéance ne paraît qu'avec le profil qui la range");
+            assertEquals(0, culture.getInt("total"));
+            assertEquals(List.of(), culture.getList("calendrier"));
         }
     }
 

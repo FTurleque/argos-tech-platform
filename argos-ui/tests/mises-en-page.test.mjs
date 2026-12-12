@@ -245,7 +245,7 @@ test('PRF-10, AFF-02 : le sommaire compte toute la veille, les éléments affich
   for (const id of IDENTIFIANTS) {
     assert.deepEqual(entreesDuSommaire(pages[id]), [['Sécurité', '42 éléments'], ['Versions', '0 élément']], id)
   }
-  assert.match(texte(pages.classique), /1 élément affiché, de vos profils actifs/)
+  assert.match(texte(pages.classique), /1 élément affiché, de votre veille/)
 })
 
 test('AFF-02 : la mention « résumé produit par l’IA » figure sur chaque résumé IA, et seulement sur eux', () => {

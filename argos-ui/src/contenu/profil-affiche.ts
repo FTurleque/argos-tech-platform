@@ -3,7 +3,8 @@
 // quand un profil est désactivé ; sans profil affiché (serveur antérieur, préférences illisibles), les vues lisent l'union
 // des profils actifs.
 import { reactive, readonly } from 'vue'
-import { choisirProfilAffiche, lirePreferences, type PreferencesEffectives } from '../api/veille'
+import { choisirProfilAffiche, choisirProfils, lirePreferences, type PreferencesEffectives } from '../api/veille'
+import { suivreSession } from '../session/session'
 
 interface EtatProfilAffiche {
   /** Profils actifs du compte. */
@@ -25,10 +26,15 @@ function poser(actifs: readonly string[], affiche: string | null): void {
   etat.affiche = affiche
 }
 
-/** Retient les profils des préférences rendues par un enregistrement. */
-export function retenirProfils(preferences: PreferencesEffectives): void {
-  changements += 1
-  poser(preferences.profilsActifs, preferences.profilAffiche ?? null)
+/** Retient les profils que rend un enregistrement, sauf si la session qui l'a envoyé s'est close entre-temps. */
+async function retenir(enregistrement: Promise<PreferencesEffectives>): Promise<PreferencesEffectives> {
+  const sessionClose = suivreSession()
+  const preferences = await enregistrement
+  if (!sessionClose()) {
+    changements += 1
+    poser(preferences.profilsActifs, preferences.profilAffiche ?? null)
+  }
+  return preferences
 }
 
 /** Oublie les profils du compte : sa session est terminée. */
@@ -54,5 +60,10 @@ export async function lireProfils(signal?: AbortSignal): Promise<PreferencesEffe
 
 /** Enregistre le profil choisi, puis le retient : les vues ouvertes se relisent. */
 export async function afficherProfil(profil: string): Promise<void> {
-  retenirProfils(await choisirProfilAffiche(profil))
+  await retenir(choisirProfilAffiche(profil))
+}
+
+/** Enregistre l'ensemble des profils actifs, puis le retient. */
+export function activerProfils(profils: string[]): Promise<PreferencesEffectives> {
+  return retenir(choisirProfils(profils))
 }

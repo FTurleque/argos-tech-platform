@@ -8,12 +8,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { ApiError } from '../../api/client'
 import {
-  choisirProfils,
   lireCatalogueProfils,
   type PreferencesEffectives,
   type ProfilCatalogue,
 } from '../../api/veille'
-import { lireProfils, retenirProfils } from '../../contenu/profil-affiche'
+import { activerProfils, lireProfils } from '../../contenu/profil-affiche'
 import { basculerProfil, libelleProfil, messageErreurVeille } from '../../contenu/veille-profils'
 
 const emit = defineEmits<{ lus: [profilsActifs: readonly string[] | null] }>()
@@ -57,9 +56,7 @@ async function basculer(identifiant: string): Promise<void> {
   erreur.value = ''
   annonce.value = ''
   try {
-    const enregistrees = await choisirProfils(basculerProfil(actifs.value, identifiant))
-    retenirProfils(enregistrees)
-    preferences.value = enregistrees
+    preferences.value = await activerProfils(basculerProfil(actifs.value, identifiant))
     annonce.value = `Profils actifs enregistrés : ${actifs.value.map((profil) => libelleProfil(profil, catalogue.value)).join(', ')}.`
   } catch (error_) {
     erreur.value = message('choix', error_)

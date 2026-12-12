@@ -1,9 +1,9 @@
 <script setup lang="ts">
 // Liste déroulante qui choisit un profil et l'enregistre aussitôt : profil affiché dans la barre (PRF-22), profil d'un
 // abonnement (ABO-14). Au clavier, chaque flèche change le choix : pendant un enregistrement, seul le dernier choix est
-// envoyé ensuite. La liste n'est jamais désactivée, pour garder le focus, et revient à la valeur enregistrée après un
-// refus.
-import { ref } from 'vue'
+// envoyé ensuite, même si le précédent est refusé. La liste n'est jamais désactivée, pour garder le focus, et revient à la
+// valeur enregistrée après un refus. Retirée de la page, elle n'envoie plus rien : la session a pu changer de compte.
+import { onUnmounted, ref } from 'vue'
 import type { ProfilCatalogue } from '../api/veille'
 import { libelleProfil } from './veille-profils'
 
@@ -15,13 +15,15 @@ const props = defineProps<{
   catalogue: readonly ProfilCatalogue[]
   /** Nom de ce que la liste règle, ajouté au libellé « Profil » pour les aides techniques. */
   precision?: string
-  /** Enregistre le choix ; rend faux quand il est refusé. */
-  enregistrer: (profil: string) => Promise<boolean>
+  /** Enregistre le choix, ou traite son refus. */
+  enregistrer: (profil: string) => Promise<void>
 }>()
 
 const liste = ref<HTMLSelectElement | null>(null)
 let souhaite = ''
 let enCours = false
+let retiree = false
+onUnmounted(() => (retiree = true))
 
 async function choisir(): Promise<void> {
   if (!liste.value) return
@@ -32,8 +34,8 @@ async function choisir(): Promise<void> {
     let demande: string
     do {
       demande = souhaite
-      if (!(await props.enregistrer(demande))) break
-    } while (souhaite !== demande)
+      await props.enregistrer(demande)
+    } while (!retiree && souhaite !== demande)
   } finally {
     enCours = false
     if (liste.value) liste.value.value = props.valeur

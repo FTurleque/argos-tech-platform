@@ -7,7 +7,8 @@
 -- workspace_preference_utilisateur.profil_affiche : profil choisi pour « Ma veille » et « Actualités » ; nul tant que le
 -- compte n'a pas choisi. Un profil affiché inactif laisse place, à la lecture, au premier profil actif du catalogue.
 -- Aucune des deux colonnes ne porte de droit (PRF-05) : les politiques RLS de V6, V7 et V18 sont inchangées. argos_app
--- reçoit le droit de modifier la colonne profil ; subscription_mise_a_jour (V18) le limite au propriétaire.
+-- reçoit le droit de modifier la colonne profil ; subscription_mise_a_jour (V18) le limite au propriétaire d'un abonnement
+-- PERSONAL et à l'administrateur de l'espace d'un TEAM, auquel la contrainte refuse tout profil.
 --
 -- Reprise des abonnements personnels, actifs ou suspendus, règle du porteur du 2026-12-11 (ABO-14-S4) :
 --   1. profil de l'objet suivi, d'après le premier filtre qui en désigne un : developpeur pour un sujet (tous les sujets
@@ -22,7 +23,9 @@
 --
 -- Retour à la version précédente du serveur sans défaire le schéma : supprimer d'abord la contrainte (ALTER TABLE
 -- subscription DROP CONSTRAINT subscription_profil_ck) ; cette version crée des abonnements personnels sans profil et la
--- contrainte les refuserait.
+-- contrainte les refuserait. Avant de remonter à la version courante, rejouer l'UPDATE ci-dessous sur les seules lignes
+-- PERSONAL dont le profil est nul (AND profil IS NULL), puis recréer la contrainte : V57, déjà appliquée, ne l'est pas de
+-- nouveau, et un abonnement personnel sans profil ne paraîtrait avec aucun profil.
 -- Retour arrière du schéma (arc42 §8.7) : ALTER TABLE subscription DROP COLUMN profil (contrainte et droit de colonne
 -- partent avec elle) ; ALTER TABLE workspace_preference_utilisateur DROP COLUMN profil_affiche ; retirer la ligne de V57
 -- de flyway_schema_history. Les rattachements et le profil affiché choisis sont perdus, rien d'autre.

@@ -8,7 +8,7 @@ Du porteur, le 2026-12-12 :
 
 - D-a : une demande sans profil reçoit le profil de l'objet suivi au-delà du seul sujet : entité (`ENTITE`) → `culture`, baromètre (`BAROMETRE`) → `emploi`, que ce profil soit actif ou non ; le reste suit la règle du porteur (`developpeur` s'il est actif, sinon le premier profil actif). La reprise V57 applique la même règle.
 - D-b : les sources web personnelles et d'espace ne sont rattachées à aucun profil ; leurs actualités paraissent avec chaque profil. Les sources du catalogue suivent les abonnements du profil et les abonnements `TEAM`.
-- D-c : les abonnements `TEAM` ne figurent dans « Ma veille » pour aucun profil, avec ou sans paramètre `profil` : `GET /api/v1/me/veille` ne les intègre pas ; Q-2 s'applique aux « Actualités » seulement.
+- D-c : les abonnements `TEAM` ne figurent dans « Ma veille » pour aucun profil, avec ou sans paramètre `profil` : `GET /api/v1/me/veille` ne les intègre pas ; Q-2 s'applique aux « Actualités » seulement. Exception gardée de l'exigence en vigueur PRF-15-S4, signalée au porteur le 2026-12-12 : les versions et fins de support des sujets suivis par l'équipe, que le profil `developpeur` range dans ses rubriques (PRF-15-S4), et qui ne paraissent avec aucun autre profil.
 
 Prises pendant l'implémentation, réversibles :
 

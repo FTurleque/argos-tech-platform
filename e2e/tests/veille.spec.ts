@@ -283,10 +283,10 @@ for (const id of MISES_EN_PAGE) {
 
     // RGAA 3.2 : contraste de chaque texte rendu sur son fond effectif, pour les avis puis pour les fiches.
     const [developpeur, expert] = PROFILS_JULES
-    await afficherProfilDeJules(page, developpeur)
+    const avis = await afficherProfilDeJules(page, developpeur)
     await verifierContrastes(page, MISE_EN_PAGE, TEXTES_MESURES_MIN)
-    await verifierNomsAccessibles(racine, await veilleDe('jules', developpeur.identifiant))
-    await afficherProfilDeJules(page, expert)
+    await verifierNomsAccessibles(racine, avis)
+    const fiches = await afficherProfilDeJules(page, expert)
     await verifierContrastes(page, MISE_EN_PAGE, TEXTES_MESURES_MIN)
 
     // RGAA 12.8, 10.7, 3.3 : ordre de tabulation dans la mise en page = ordre du document ; focus visible et contrasté.
@@ -297,6 +297,6 @@ for (const id of MISES_EN_PAGE) {
     const contrasteFocus = Math.min(...parcourus.map((focus) => focus.contraste))
     test.info().annotations.push({ type: 'contraste minimal du focus', description: contrasteFocus.toFixed(2) })
 
-    await verifierNomsAccessibles(racine, await veilleDe('jules', expert.identifiant))
+    await verifierNomsAccessibles(racine, fiches)
   })
 }

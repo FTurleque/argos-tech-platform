@@ -30,20 +30,24 @@ async function relire(): Promise<void> {
   await Promise.allSettled([lireProfils(controleur.signal), lireCatalogue(controleur.signal)])
 }
 
-async function enregistrer(choisi: string): Promise<boolean> {
+async function enregistrer(choisi: string): Promise<void> {
   erreur.value = ''
   annonce.value = ''
   try {
     await afficherProfil(choisi)
     annonce.value = `Profil affiché : ${libelleProfil(choisi, catalogue.value)}.`
-    return true
   } catch (error_) {
     erreur.value = `Profil affiché inchangé. ${error_ instanceof ApiError ? error_.message : 'Erreur inattendue.'}`
-    return false
   }
 }
 
-watch(() => route.path, relire)
+watch(
+  () => route.path,
+  () => {
+    erreur.value = ''
+    void relire()
+  },
+)
 onMounted(relire)
 onUnmounted(() => {
   lectureCourante?.abort()

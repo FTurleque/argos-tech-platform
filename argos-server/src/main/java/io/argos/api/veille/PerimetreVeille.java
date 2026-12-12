@@ -20,7 +20,7 @@ import io.argos.workspace.subscription.SubscriptionService;
  */
 record PerimetreVeille(List<ManifesteProfil> actifs, Optional<String> profil) {
 
-    private static final String PORTEE_PERSONNELLE = "PERSONAL";
+    static final String PORTEE_PERSONNELLE = "PERSONAL";
 
     /**
      * Périmètre d'une lecture.

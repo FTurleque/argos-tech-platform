@@ -7,6 +7,8 @@ import static org.hamcrest.Matchers.equalTo;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.time.Instant;
 import java.util.HashMap;
 import java.util.List;
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
+import io.argos.emploi.ReferentielMetiers;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.JeuRecherche;
 import io.argos.testsupport.TestDb;
@@ -51,6 +54,9 @@ class VeilleParProfilTest {
 
     @Inject
     JeuRecherche jeu;
+
+    @Inject
+    ReferentielMetiers metiers;
 
     private UUID espace;
 
@@ -140,6 +146,21 @@ class VeilleParProfilTest {
         creer("ENTITE", "tmdb-film:348", null).statusCode(201).body("profil", equalTo("culture"));
     }
 
+    /** Suivre de nouveau un sujet dont l'abonnement a changé de profil active ce profil : le suivi annoncé n'est pas masqué. */
+    @Test
+    void suivreDeNouveauActiveLeProfilDeLAbonnement() {
+        Api.enTantQue("lina").when().post("/api/v1/sujets/docker/suivi").then().statusCode(201);
+        String abonnement = baseDeTest.string("SELECT id::text FROM subscription");
+        rattacher("lina", abonnement, "artiste").statusCode(200);
+        Api.enTantQue("lina").when().post(ABONNEMENTS + "/" + abonnement + "/suspension").then().statusCode(200);
+
+        Api.enTantQue("lina").when().post("/api/v1/sujets/docker/suivi").then().statusCode(200);
+
+        assertEquals("artiste", profilEnBase(abonnement));
+        Api.enTantQue("lina").when().get("/api/v1/preferences").then().statusCode(200)
+                .body("profilsActifs", containsInAnyOrder("developpeur", "culture", "artiste"));
+    }
+
     /** ABO-14 : sans profil demandé ni objet qui en désigne un, developpeur s'il est actif, sinon le premier profil actif. */
     @Test
     void abo14DemandeDUnClientAnterieur() {
@@ -201,7 +222,10 @@ class VeilleParProfilTest {
      * ABO-14-S6 : l'objet suivi décide du profil même inactif ; l'abonnement ne paraît alors pas avec le profil actif.
      */
     @Test
-    void abo14S6ObjetSuiviDUnProfilInactif() {
+    void abo14S6ObjetSuiviDUnProfilInactif() throws IOException {
+        try (InputStream csv = getClass().getClassLoader().getResourceAsStream("fixtures/emploi/rome-test.csv")) {
+            metiers.importer(csv, "test-profils");
+        }
         activer("developpeur");
 
         creer("ENTITE", "tmdb-film:348", null).statusCode(201).body("profil", equalTo("culture"));

@@ -73,4 +73,4 @@ Source : ADR-0024 (Accepté) point 2 ; ADR-0051 (Accepté) ; ABO-04 ; porteur, 2
 - **GIVEN** un utilisateur dont les profils actifs sont `developpeur` et `culture`, sa source web personnelle et un abonnement `TEAM` de son espace à un sujet
 - **WHEN** il consulte « Actualités » avec l'un puis l'autre profil
 - **THEN** les articles de sa source et ceux des sources du sujet paraissent avec chacun
-- **AND** « Ma veille » ne restitue aucun élément retenu par le seul abonnement `TEAM`
+- **AND** « Ma veille » ne restitue aucun élément retenu par le seul abonnement `TEAM`, hormis les versions et fins de support de ce sujet avec le profil `developpeur` (PRF-15-S4)

@@ -54,10 +54,23 @@ export async function titres(page: Page): Promise<string[]> {
 /** Liste de la barre qui choisit le profil affiché (PRF-22). */
 export const listeProfils = (page: Page): Locator => page.getByRole('combobox', { name: 'Profil affiché' })
 
-/** Affiche un profil de jules dans « Ma veille » par la liste de la barre et attend exactement ses éléments, dans l'ordre du serveur. */
+/**
+ * Choisit un profil de jules dans la liste de la barre et rend sa veille : celle que la page reçoit, ou une lecture de
+ * l'API si le profil est déjà affiché. Une seule lecture par changement : le serveur limite leur nombre par minute.
+ */
+async function veilleDuProfilChoisi(page: Page, { identifiant, libelle }: (typeof PROFILS_JULES)[number]): Promise<PageVeille> {
+  if ((await listeProfils(page).inputValue()) === identifiant) return veilleDe('jules', identifiant)
+  const recue = page.waitForResponse((reponse) => {
+    const { pathname, searchParams } = new URL(reponse.url())
+    return pathname === '/api/v1/me/veille' && searchParams.get('profil') === identifiant && reponse.ok()
+  })
+  await listeProfils(page).selectOption({ label: libelle })
+  return (await recue).json() as Promise<PageVeille>
+}
+
+/** Affiche un profil de jules dans « Ma veille » et attend exactement ses éléments, dans l'ordre du serveur. */
 export async function afficherProfilDeJules(page: Page, profil: (typeof PROFILS_JULES)[number]): Promise<PageVeille> {
-  await listeProfils(page).selectOption({ label: profil.libelle })
-  const reponse = await veilleDe('jules', profil.identifiant)
+  const reponse = await veilleDuProfilChoisi(page, profil)
   const attendus = reponse.items.map((element) => element.titre)
   expect(attendus).toHaveLength(profil.titres.length)
   expect(attendus).toEqual(expect.arrayContaining([...profil.titres]))

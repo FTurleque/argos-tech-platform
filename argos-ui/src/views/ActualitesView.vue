@@ -3,9 +3,9 @@
 // restitue ce qui peut demander une action (PRF-21). Vue de la couche contenu : elle lit l'API page par page et
 // affiche ce que le serveur renvoie (visibilité, dédoublonnage, thème et tri sont les siens) ; seule la dernière
 // lecture lancée est retenue. Titres, extraits et liens viennent des sources : texte échappé, liens `http` et `https`
-// seulement. Elles sont celles du profil affiché (PRF-22) et se relisent quand il change. Le filtre en tête propose « Tous » et les thèmes non vides avec leur nombre, relus avec chaque page ; le
-// thème choisi est celui de la requête `?theme=`. Les actualités se rangent en maçonnerie (AFF-08). Le thème « Cinéma et
-// séries » range les éléments des entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16) ;
+// seulement. Elles sont celles du profil affiché (PRF-22) et se relisent quand il change. Le filtre en tête propose
+// « Tous » et les thèmes non vides avec leur nombre, relus avec chaque page ; le thème choisi est celui de la
+// requête `?theme=`. Les actualités se rangent en maçonnerie (AFF-08). Le thème « Cinéma et séries » range les éléments des entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16) ;
 // le thème « Musique » les range en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18) ; le
 // thème « Emploi » range les baromètres suivis en une section, « Marché du travail », avec la mention de France Travail (EMP-06).
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
@@ -192,9 +192,22 @@ watch(
   async (affiche) => {
     if (attendProfil || affiche === null || affiche === profilLu) return
     lue.value = null
+    themes.value = []
     if (await charger(0)) void lireThemes()
   },
 )
+/**
+ * Relit les préférences avant la page en échec : le profil demandé a pu être désactivé par un autre client du compte. Un
+ * autre profil repart de sa première page, avec ses thèmes.
+ */
+async function reessayer(): Promise<void> {
+  attendProfil = true
+  await appliquerPreferences()
+  const autreProfil = profilDemande() !== profilLu
+  if (autreProfil) themes.value = []
+  await allerPage(autreProfil ? 0 : pageDemandee.value)
+  if (autreProfil) void lireThemes()
+}
 onUnmounted(() => {
   lectureCourante?.abort()
   lectureThemes.abort()
@@ -230,7 +243,7 @@ function dansSection(code: string): PageActualites['items'] {
     <output v-if="chargement" class="muted" data-champ="chargement">Chargement des actualités…</output>
     <p v-if="erreur" class="status status-down" role="alert">
       {{ erreur }}
-      <button type="button" class="secondary" @click="allerPage(pageDemandee)">Réessayer</button>
+      <button type="button" class="secondary" @click="reessayer">Réessayer</button>
     </p>
     <output v-if="lue && !chargement && lue.total === 0 && themeEntites === null" class="vide" data-champ="vide">
       <template v-if="theme === null">

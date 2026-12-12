@@ -1,73 +1,11 @@
 // Profil affiché (PRF-22, ADR-0051) : liste de la barre, relecture de « Ma veille » et d'« Actualités » au changement,
 // repli quand un profil est désactivé, serveur antérieur sans profil affiché.
 import './pont-desktop-factice'
-import type { VueWrapper } from '@vue/test-utils'
 import { beforeEach, describe, expect, test } from 'vitest'
 import { etatSession, seDeconnecter } from '../../src/session/session'
-import { LECTURES, ouvrirApplication, repartirDeconnecte, simulerInstance } from './application'
-import { appelsVers, attendre, erreurApi, retenirReponse, textes, type AppelApi, type Repondeur, type TableApi } from './support'
-
-const PROFIL_AFFICHE = '/api/v1/preferences/profil-affiche'
-const VEILLE = '/api/v1/me/veille'
-const ACTUALITES = '/api/v1/me/actualites'
-const LISTE = '[data-champ="profil-affiche"] select'
-
-const CATALOGUE = [
-  { identifiant: 'developpeur', libelle: 'Développeur', description: '', version: '1', rubriques: [], gardeFous: [] },
-  { identifiant: 'culture', libelle: 'Culture', description: '', version: '1', rubriques: [], gardeFous: [] },
-  { identifiant: 'emploi', libelle: 'Emploi', description: '', version: '1', rubriques: [], gardeFous: [] },
-]
-
-function preferences(profilsActifs: string[], profilAffiche?: string) {
-  return {
-    miseEnPage: 'classique', miseEnPageChoisie: null, miseEnPageIndisponible: false, message: null,
-    profilsActifs, profilsParDefaut: false, profilsIndisponibles: [], profilAffiche,
-  }
-}
-
-/** Compte dont les préférences suivent ses enregistrements, comme au serveur. */
-function compteAuxProfils(actifs: string[], affiche?: string, complement: TableApi = {}): AppelApi[] {
-  let enregistrees = preferences(actifs, affiche)
-  const recus: AppelApi[] = []
-  const noter = (repondeur: Repondeur): Repondeur => (appel) => {
-    recus.push(appel)
-    return typeof repondeur === 'function' ? repondeur(appel) : repondeur
-  }
-  const table: TableApi = {
-    ...LECTURES,
-    'GET /api/v1/catalogue/profils': { corps: CATALOGUE },
-    'GET /api/v1/preferences': () => ({ corps: enregistrees }),
-    [`PUT ${PROFIL_AFFICHE}`]: (appel) => {
-      enregistrees = { ...enregistrees, profilAffiche: (appel.corps as { profilAffiche: string }).profilAffiche }
-      return { corps: enregistrees }
-    },
-    'PUT /api/v1/preferences/profils': (appel) => {
-      const { profilsActifs } = appel.corps as { profilsActifs: string[] }
-      const garde = profilsActifs.includes(enregistrees.profilAffiche ?? '')
-      enregistrees = { ...enregistrees, profilsActifs, profilAffiche: garde ? enregistrees.profilAffiche : profilsActifs[0] }
-      return { corps: enregistrees }
-    },
-    [`GET ${ACTUALITES}`]: { corps: { items: [], page: 0, size: 20, total: 0 } },
-    [`GET ${ACTUALITES}/themes`]: { corps: [] },
-    ...complement,
-  }
-  simulerInstance(Object.fromEntries(Object.entries(table).map(([cle, repondeur]) => [cle, noter(repondeur)])))
-  return recus
-}
-
-/** Profils demandés par les lectures d'un chemin, dans l'ordre. */
-function profilsDemandes(appels: readonly AppelApi[], chemin: string): (string | null)[] {
-  return appelsVers(appels, 'GET', chemin).map((appel) => new URLSearchParams(appel.chemin.split('?')[1]).get('profil'))
-}
-
-function choisie(wrapper: VueWrapper): string {
-  return (wrapper.get(LISTE).element as HTMLSelectElement).value
-}
-
-async function choisir(wrapper: VueWrapper, profil: string): Promise<void> {
-  await wrapper.get(LISTE).setValue(profil)
-  await attendre()
-}
+import { ouvrirApplication, repartirDeconnecte } from './application'
+import { ACTUALITES, choisie, choisir, compteAuxProfils, LISTE, PROFIL_AFFICHE, profilsDemandes, VEILLE } from './compte-aux-profils'
+import { appelsVers, attendre, erreurApi, retenirReponse, textes } from './support'
 
 beforeEach(async () => {
   await repartirDeconnecte()

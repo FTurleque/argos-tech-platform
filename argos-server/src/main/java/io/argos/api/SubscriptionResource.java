@@ -127,8 +127,16 @@ public class SubscriptionResource {
     public SubscriptionService.Subscription changerProfil(@PathParam("id") UUID id, ChoixProfil choix) {
         Caller caller = authorizedManager(id);
         String profil = profils.publie(choix == null ? null : choix.profil());
-        return subscriptions.changerProfil(id, caller.accountId(), profil).orElseThrow(() -> new DonneeInvalide(
-                "DONNEE_INVALIDE", "Un abonnement d'équipe est commun à tous les profils : il n'est rattaché à aucun.", "profil"));
+        return subscriptions.changerProfil(id, caller.accountId(), profil).orElseThrow(() -> refusDeProfil(id, caller));
+    }
+
+    /** Abonnement que le changement de profil n'a pas touché : d'équipe, ou supprimé depuis son contrôle d'accès. */
+    private RuntimeException refusDeProfil(UUID id, Caller caller) {
+        if (subscriptions.find(id, caller.accountId()).isEmpty()) {
+            return new NotFoundException();
+        }
+        return new DonneeInvalide("DONNEE_INVALIDE",
+                "Un abonnement d'équipe est commun à tous les profils : il n'est rattaché à aucun.", "profil");
     }
 
     @POST

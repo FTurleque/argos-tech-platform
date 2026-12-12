@@ -80,15 +80,14 @@ async function lireProfilsDuCompte(): Promise<void> {
   if (publies.status === 'fulfilled') catalogue.value = publies.value
 }
 
-/** Rattache l'abonnement au profil choisi (ABO-14) ; rend faux quand le serveur refuse. */
-async function rattacher(abonnement: Abonnement, profil: string): Promise<boolean> {
+/** Rattache l'abonnement au profil choisi (ABO-14) ; un refus laisse celui enregistré et le dit. */
+async function rattacher(abonnement: Abonnement, profil: string): Promise<void> {
   erreurAction.value = ''
   annonce.value = ''
   try {
     const modifie = await rattacherAbonnement(abonnement.id, profil)
     abonnements.value = remplacerAbonnement(abonnements.value ?? [], modifie)
     annonce.value = `${nomAbonnement(modifie)} : profil ${libelleProfil(profil, catalogue.value)}.`
-    return true
   } catch (error_) {
     const ligneChoisie = ligne(abonnement.id)
     erreurAction.value = message(error_)
@@ -96,22 +95,23 @@ async function rattacher(abonnement: Abonnement, profil: string): Promise<boolea
       await charger()
       await rendreFocus(ligneChoisie, () => null)
     }
-    return false
   }
 }
 
-/** Applique l'action sur le serveur, reporte sa réponse dans la liste et l'annonce. */
+/**
+ * Applique l'action sur le serveur, reporte sa réponse dans la liste et l'annonce. La liste est lue après la réponse : le
+ * profil d'un autre abonnement a pu changer pendant l'attente.
+ */
 async function appliquer(abonnement: Abonnement, action: ActionAbonnement): Promise<void> {
-  const affiches = abonnements.value ?? []
   if (action === 'SUPPRIMER') {
     await supprimerAbonnement(abonnement.id)
-    abonnements.value = retirerAbonnement(affiches, abonnement.id)
+    abonnements.value = retirerAbonnement(abonnements.value ?? [], abonnement.id)
     annonce.value = `${nomAbonnement(abonnement)} : supprimé.`
     return
   }
   const modifie =
     action === 'SUSPENDRE' ? await suspendreAbonnement(abonnement.id) : await reactiverAbonnement(abonnement.id)
-  abonnements.value = remplacerAbonnement(affiches, modifie)
+  abonnements.value = remplacerAbonnement(abonnements.value ?? [], modifie)
   annonce.value = `${nomAbonnement(modifie)} : ${libelleEtat(modifie.state).toLowerCase()}.`
 }
 

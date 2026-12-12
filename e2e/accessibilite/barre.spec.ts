@@ -69,7 +69,8 @@ for (const { session, commande, role, textesMin } of SESSIONS) {
 }
 
 for (const theme of ['clair', 'sombre'] as const) {
-  test(`barre, PRF-22-S4 : la liste des profils est nommée, contrastée, au focus visible et lisible à 320 px (${theme})`, async ({ page }) => {
+  const titre = `barre, PRF-22-S4 : la liste des profils est nommée, contrastée, au focus visible et lisible à 320 px (${theme})`
+  test(titre, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme === 'sombre' ? 'dark' : 'light' })
     await page.goto('/banc/barre.html?session=ouverte&profils=deux')
     const barre = page.locator(BARRE)
@@ -84,7 +85,8 @@ for (const theme of ['clair', 'sombre'] as const) {
         const style = getComputedStyle(element)
         return { texte: style.color, fond: style.backgroundColor }
       })
-      expect(contrasteSurFonds(couleurs.texte, [couleurs.fond]), `contraste du profil affiché (${etat})`).toBeGreaterThanOrEqual(SEUILS.texte)
+      const contraste = contrasteSurFonds(couleurs.texte, [couleurs.fond])
+      expect(contraste, `contraste du profil affiché (${etat})`).toBeGreaterThanOrEqual(SEUILS.texte)
     })
     await page.evaluate(() => (document.activeElement as HTMLElement).blur())
     await verifierClavier(page, BARRE)

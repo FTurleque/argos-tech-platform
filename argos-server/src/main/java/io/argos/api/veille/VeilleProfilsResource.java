@@ -175,8 +175,8 @@ public class VeilleProfilsResource {
     @Schema(name = "VeilleProfils")
     public record Veille(List<ElementVue> items, int page, int size, long total, List<String> profilsActifs,
             @Schema(description = "Chaque rubrique du profil demandé, ou de tous les profils actifs, avec le nombre"
-                    + " d'éléments de toute la veille qui en relèvent, quelle que soit la page ; un élément que seuls des abonnements retiennent ne relève"
-                    + " d'aucune.")
+                    + " d'éléments de toute la veille qui en relèvent, quelle que soit la page ; un élément que seuls des"
+                    + " abonnements retiennent ne relève d'aucune.")
             List<RubriqueComptee> sommaire,
             @Schema(description = "État de fraîcheur du calendrier des produits des sujets suivis (PRF-15-S3) : un produit"
                     + " dont la dernière synchronisation a échoué est EN_ERREUR et garde ses échéances connues, un produit"

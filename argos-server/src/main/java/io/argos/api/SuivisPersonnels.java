@@ -15,8 +15,8 @@ import io.argos.workspace.subscription.SubscriptionService;
 
 /**
  * Suivi personnel d'un objet (sujet, entité, baromètre) : un abonnement personnel dont l'objet est l'unique filtre. Suivre
- * crée cet abonnement, ou reprend celui qui existe en le réactivant s'il était suspendu, et active le profil de l'objet ; ne
- * plus suivre supprime ces abonnements sans toucher aux abonnements d'équipe ni au profil actif.
+ * crée cet abonnement, ou reprend celui qui existe en le réactivant s'il était suspendu, et active le profil auquel il
+ * est rattaché ; ne plus suivre supprime ces abonnements sans toucher aux abonnements d'équipe ni au profil actif.
  */
 @ApplicationScoped
 class SuivisPersonnels {
@@ -48,8 +48,9 @@ class SuivisPersonnels {
 
     /**
      * Suit l'objet que désigne le filtre : crée l'abonnement personnel, ou renvoie celui qui existe, réactivé s'il était
-     * suspendu ; rattache l'abonnement créé au profil de l'objet (ABO-14) et active ce profil s'il ne l'est pas. L'ajout
-     * du profil est atomique : deux suivis simultanés d'objets de profils différents gardent chacun leur profil (PRF-01).
+     * suspendu ; rattache l'abonnement créé au profil de l'objet (ABO-14). Le profil de l'abonnement, qui a pu changer
+     * depuis sa création, est activé s'il ne l'est pas : un suivi annoncé n'est jamais masqué. L'ajout du
+     * profil est atomique : deux suivis simultanés d'objets de profils différents gardent chacun leur profil (PRF-01).
      */
     SubscriptionService.Suivi suivre(Caller caller, SubscriptionRequest.Filter filtre, Souscription souscription, String profil) {
         SubscriptionService.Suivi suivi = souscription.souscrire(new SubscriptionRequest(PORTEE_PERSONNELLE, null,
@@ -57,7 +58,8 @@ class SuivisPersonnels {
         if (!suivi.cree() && !suivi.abonnement().actif()) {
             subscriptions.reactivate(suivi.abonnement().id(), caller.accountId());
         }
-        preferences.activerProfil(caller.accountId(), profil, enregistrees -> resolution.resoudre(enregistrees).profilsActifs());
+        preferences.activerProfil(caller.accountId(), suivi.abonnement().profil(),
+                enregistrees -> resolution.resoudre(enregistrees).profilsActifs());
         return suivi;
     }
 
