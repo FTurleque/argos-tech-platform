@@ -22,7 +22,7 @@ import {
   preparerAlertesPoste,
   preparerSujets,
 } from '../support/donnees'
-import { DEUX_PROFILS } from '../support/ecrans'
+import { DEUX_PROFILS, listeProfils } from '../support/ecrans'
 import { expect, seConnecterDepuis, test } from '../support/fixtures'
 
 const DOSSIER = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'argos-ui', 'src', 'assets', 'guide')
@@ -64,9 +64,14 @@ async function ouvrir(page: Page, adresse: string, titre: string): Promise<void>
 /** Adresse de serveur fictive montrée à la place de celle de la pile E2E : aucune capture ne livre une adresse réelle. */
 const SERVEUR_FICTIF = 'https://argos.example'
 
-/** Capture la fenêtre, page en haut, sans focus ni survol, puis l'enregistre en WebP. */
+/**
+ * Capture la fenêtre, page en haut, sans focus ni survol, puis l'enregistre en WebP. La barre montre la liste des profils
+ * et le bouton de thème : le compte a donc deux profils actifs.
+ */
 async function capturer(page: Page, enCours: Set<string>, fichier: string): Promise<void> {
   await attendreLeCalme(enCours)
+  await expect(listeProfils(page)).toBeVisible()
+  await expect(page.getByRole('button', { name: /^Thème/ })).toBeVisible()
   await page.mouse.move(0, 0)
   await page.evaluate(async (serveurFictif) => {
     for (const code of document.querySelectorAll('code')) {
@@ -122,6 +127,7 @@ test('captures du compte carla : Actualités, Gérer l’actualité, Sources', a
 
 test('capture du compte hugo : Gérer ma veille', async ({ page }) => {
   await preparerSujets()
+  await fixerPreferences(COMPTE_SUJETS, DEUX_PROFILS, 'classique')
   const enCours = suivreLesRequetes(page)
   await seConnecterDepuis(page, '/abonner/veille', COMPTE_SUJETS)
   await expect(page.getByRole('heading', { name: 'Gérer ma veille', level: 1 })).toBeVisible()
@@ -130,6 +136,7 @@ test('capture du compte hugo : Gérer ma veille', async ({ page }) => {
 })
 
 test('captures du compte alice : Recherche, Inventaire, ARGOS en bref, Guide utilisateur, Intégrité', async ({ page }) => {
+  await fixerPreferences('alice', DEUX_PROFILS, 'classique')
   const enCours = suivreLesRequetes(page)
   await seConnecterDepuis(page, '/recherche', 'alice')
   await expect(page.getByRole('heading', { name: 'Recherche', exact: true })).toBeVisible()
@@ -157,6 +164,7 @@ test('captures du compte alice : Recherche, Inventaire, ARGOS en bref, Guide uti
 
 test('capture du compte lina : Alertes', async ({ page }) => {
   const compte = await preparerAlertesPoste()
+  await fixerPreferences(COMPTE_POSTE, DEUX_PROFILS, 'classique')
   emettreAlertePoste(compte, '03')
   emettreAlertePoste(compte, '01')
   const enCours = suivreLesRequetes(page)
