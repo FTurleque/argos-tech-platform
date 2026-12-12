@@ -126,7 +126,9 @@ describe('« Espaces » : invitations reçues', () => {
     expect(texte(wrapper, '[data-erreur="action"]')).toBe('L’invitation n’est plus en attente.')
     expect(wrapper.find('[data-liste="invitations-recues"]').exists()).toBe(false)
   })
+})
 
+describe('« Espaces » : échec de lecture', () => {
   test('l’échec de la lecture des invitations n’empêche pas la liste des espaces', async () => {
     simulerApi({ ...lectures(), 'GET /api/v1/invitations': erreurApi(503, 'Base indisponible.') })
     const { wrapper } = await monter('/espaces')
@@ -278,7 +280,9 @@ describe('page d’un espace : rôles', () => {
     expect(texte(wrapper, '[data-erreur="action-membres"]')).toBe('L’espace doit garder un administrateur.')
     expect(choix.element.value).toBe('ADMINISTRATEUR')
   })
+})
 
+describe('page d’un espace : droits perdus', () => {
   test('son propre rôle changé, la page ne propose plus les commandes d’administration', async () => {
     let role = 'ADMINISTRATEUR'
     const { wrapper } = await ouvrir({
