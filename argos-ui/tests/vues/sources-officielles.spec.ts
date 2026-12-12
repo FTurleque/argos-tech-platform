@@ -1,7 +1,19 @@
 // Écran « Sources officielles » (COL-18) : état des sources d'avis, relance, avis écartés et événements, Journal officiel et
 // rejeu d'un jour, refus sans aucune donnée pour un compte sans ce droit.
 import { afterEach, describe, expect, test, vi as simulation } from 'vitest'
-import { appelsVers, attendre, cliquer, erreurApi, monter, retenirReponse, simulerApi, soumettre, texte, textes, type TableApi } from './support'
+import {
+  appelsVers,
+  attendre,
+  cliquer,
+  erreurApi,
+  monter,
+  retenirReponse,
+  simulerApi,
+  soumettre,
+  texte,
+  textes,
+  type TableApi,
+} from './support'
 
 const ADRESSE = '/exploitation/sources'
 const SOURCES = '/api/v1/ops/sources'
@@ -85,14 +97,20 @@ describe('sources d’avis', () => {
   })
 
   test('l’état relu est annoncé et remplace l’annonce de la relance', async () => {
-    simulerApi({ ...lectures(), [`GET ${SOURCES}`]: () => ({ corps: [{ ...OSV }] }), [`POST ${SOURCES}/OSV/synchronizations`]: { statut: 202, corps: {} } })
+    simulerApi({
+      ...lectures(),
+      [`GET ${SOURCES}`]: () => ({ corps: [{ ...OSV }] }),
+      [`POST ${SOURCES}/OSV/synchronizations`]: { statut: 202, corps: {} },
+    })
     const { wrapper } = await monter(ADRESSE)
     await cliquer(wrapper, '[data-action="relancer"]')
     await cliquer(wrapper, '[data-action="actualiser"]')
     expect(texte(wrapper, '[data-annonce-relance]')).toBe('')
     expect(texte(wrapper, '[data-annonce-lecture]')).toMatch(/^État lu à /)
   })
+})
 
+describe('listes d’une source', () => {
   test('les avis écartés se lisent à l’ouverture, par pages ; les événements en clair', async () => {
     const avis = (externalId: string) => ({ id: externalId, externalId, reason: 'Version illisible', receivedAt: '2026-12-12T08:00:00Z' })
     const appels = simulerApi({
@@ -193,7 +211,7 @@ test('COL-18-S5 : le droit retiré en cours d’usage retire les données à la 
   let lecture = 0
   simulerApi({
     ...lectures(),
-    [`GET ${SOURCES}`]: () => ((lecture += 1) === 1 ? { corps: [OSV] } : { statut: 403, corps: { code: 'REFUS', message: 'Action réservée.' } }),
+    [`GET ${SOURCES}`]: () => ((lecture += 1) === 1 ? { corps: [OSV] } : erreurApi(403, 'Action réservée.', 'REFUS')),
   })
   const { wrapper } = await monter(ADRESSE)
   await cliquer(wrapper, '[data-action="actualiser"]')
