@@ -38,7 +38,7 @@ public class PreferencesRepository {
             "SELECT mise_en_page, profils_actifs, presentation_veille, contenu_veille, theme, profil_affiche"
                     + " FROM workspace_preference_utilisateur WHERE compte_id = ?";
 
-    /** Choix enregistré dans une colonne de la ligne du compte, et intitulé de l'erreur si son écriture échoue. */
+    /** Choix enregistré dans une colonne de la ligne du compte, et intitulé de l'erreur si la connexion échoue. */
     private enum Choix {
         MISE_EN_PAGE("mise_en_page", "Enregistrement de la mise en page impossible"),
         PRESENTATION("presentation_veille", "Enregistrement de la présentation impossible"),
