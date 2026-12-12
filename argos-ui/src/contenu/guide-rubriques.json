@@ -339,7 +339,7 @@
     "etapes": [
       "Ouvrez l’icône de paramétrage, puis « Sources officielles ».",
       "Pour une source d’avis, choisissez « Relancer la synchronisation » : elle se poursuit sur le serveur. Choisissez « Actualiser l’état des sources d’avis » pour voir son résultat.",
-      "Pour le Journal officiel, choisissez « Rejouer » à côté d’un jour non collecté, ou saisissez un jour de l’année écoulée puis « Rejouer ce jour ». Le résultat s’affiche quand la collecte est finie."
+      "Pour le Journal officiel, choisissez « Rejouer » à côté d’un jour non collecté, ou saisissez un jour de l’année écoulée puis « Rejouer ce jour ». Le résultat s’affiche quand la collecte est finie ; si elle dure plus de deux minutes, elle se poursuit sur le serveur : choisissez plus tard « Actualiser l’état du Journal officiel »."
     ],
     "capture": {
       "fichier": "sources-officielles.webp",

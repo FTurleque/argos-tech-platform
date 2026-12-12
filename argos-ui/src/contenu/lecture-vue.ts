@@ -3,6 +3,7 @@
 import { ref, type Ref } from 'vue'
 import { redonnerFocusSiPerdu } from '../focus'
 import { messageEchec } from './alimentation'
+import { droitsChanges } from './espaces'
 import { suiteDeLectures } from './lectures'
 import { suivreDemontage } from './suivi-demontage'
 
@@ -16,8 +17,12 @@ export interface LectureVue {
   reessayer: (cible: HTMLElement | null) => Promise<void>
 }
 
-/** À appeler à la création d'un composant. */
-export function lectureDeVue<Valeur>(lire: () => Promise<Valeur>, appliquer: (valeur: Valeur) => void): LectureVue {
+/** À appeler à la création d'un composant ; `retirer` ôte la donnée affichée quand un refus montre que le droit a été perdu. */
+export function lectureDeVue<Valeur>(
+  lire: () => Promise<Valeur>,
+  appliquer: (valeur: Valeur) => void,
+  retirer?: () => void,
+): LectureVue {
   const erreur = ref('')
   const enCours = ref(false)
   const nouvelleLecture = suiteDeLectures()
@@ -29,13 +34,16 @@ export function lectureDeVue<Valeur>(lire: () => Promise<Valeur>, appliquer: (va
     enCours.value = true
     let recue: { valeur: Valeur } | null = null
     let message = ''
+    let droitPerdu = false
     try {
       recue = { valeur: await lire() }
     } catch (echec) {
       message = messageEchec(echec)
+      droitPerdu = droitsChanges(echec)
     }
     if (!estDerniere() || estDemontee()) return false
     if (recue) appliquer(recue.valeur)
+    else if (droitPerdu) retirer?.()
     erreur.value = message
     enCours.value = false
     return true

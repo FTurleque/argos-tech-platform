@@ -11,10 +11,18 @@ import SourceAvis from './exploitation/SourceAvis.vue'
 const sources = ref<EtatSourceAvis[] | null>(null)
 const titre = ref<HTMLElement | null>(null)
 
-const { erreur, enCours, charger, reessayer } = lectureDeVue(fetchSourcesAvis, (lues) => (sources.value = lues))
+const annonce = ref('')
+
+const { erreur, enCours, charger, reessayer } = lectureDeVue(
+  fetchSourcesAvis,
+  (lues) => (sources.value = lues),
+  () => (sources.value = null),
+)
 
 async function actualiser(): Promise<void> {
-  if (!enCours.value) await charger()
+  if (enCours.value) return
+  annonce.value = ''
+  if ((await charger()) && !erreur.value) annonce.value = `État lu à ${new Date().toLocaleTimeString('fr-FR')}.`
 }
 
 onMounted(charger)
@@ -40,6 +48,7 @@ onMounted(charger)
       <button type="button" class="secondary" data-action="actualiser" :aria-disabled="enCours ? 'true' : undefined" @click="actualiser">
         Actualiser l’état des sources d’avis
       </button>
+      <output class="muted" aria-live="polite" data-annonce-lecture>{{ annonce }}</output>
     </template>
   </section>
   <JournalOfficiel v-if="sources" />

@@ -1,6 +1,6 @@
 // Écran « Sources officielles » (COL-18) : état des sources d'avis, relance, avis écartés et événements, Journal officiel et
 // rejeu d'un jour, refus sans aucune donnée pour un compte sans ce droit.
-import { afterEach, describe, expect, test } from 'vitest'
+import { afterEach, describe, expect, test, vi as simulation } from 'vitest'
 import { appelsVers, attendre, cliquer, erreurApi, monter, retenirReponse, simulerApi, soumettre, texte, textes, type TableApi } from './support'
 
 const ADRESSE = '/exploitation/sources'
@@ -49,7 +49,10 @@ function lectures(): TableApi {
   return { [`GET ${SOURCES}`]: { corps: [OSV] }, [`GET ${ETAT_JOURNAL}`]: { corps: JOURNAL } }
 }
 
-afterEach(() => document.body.replaceChildren())
+afterEach(() => {
+  simulation.useRealTimers()
+  document.body.replaceChildren()
+})
 
 describe('sources d’avis', () => {
   test('COL-18-S1 : une source dégradée est dite par un texte, avec sa dernière réussite et sa dernière erreur', async () => {
@@ -79,6 +82,15 @@ describe('sources d’avis', () => {
     await cliquer(wrapper, '[data-action="relancer"]')
     expect(texte(wrapper, '[data-erreur="relance"]')).toBe(message)
     expect(texte(wrapper, '[data-annonce-relance]')).toBe('')
+  })
+
+  test('l’état relu est annoncé et remplace l’annonce de la relance', async () => {
+    simulerApi({ ...lectures(), [`GET ${SOURCES}`]: () => ({ corps: [{ ...OSV }] }), [`POST ${SOURCES}/OSV/synchronizations`]: { statut: 202, corps: {} } })
+    const { wrapper } = await monter(ADRESSE)
+    await cliquer(wrapper, '[data-action="relancer"]')
+    await cliquer(wrapper, '[data-action="actualiser"]')
+    expect(texte(wrapper, '[data-annonce-relance]')).toBe('')
+    expect(texte(wrapper, '[data-annonce-lecture]')).toMatch(/^État lu à /)
   })
 
   test('les avis écartés se lisent à l’ouverture, par pages ; les événements en clair', async () => {
@@ -136,6 +148,9 @@ describe('Journal officiel', () => {
     await soumettre(wrapper, '[data-formulaire="rejeu"]')
     expect(texte(wrapper, '[data-erreur="rejeu"]')).toBe('Choisissez le jour à rejouer.')
     expect(appelsVers(appels, 'POST', REJEU)).toEqual([])
+    const champ = wrapper.get('#jour-journal')
+    expect([champ.attributes('aria-invalid'), champ.attributes('aria-describedby')]).toEqual(['true', 'erreur-rejeu'])
+    expect(document.activeElement).toBe(champ.element)
 
     await wrapper.get('#jour-journal').setValue('2020-01-01')
     await soumettre(wrapper, '[data-formulaire="rejeu"]')
@@ -143,6 +158,48 @@ describe('Journal officiel', () => {
     expect(texte(wrapper, '[data-annonce-rejeu]')).toBe('')
     expect(wrapper.get<HTMLInputElement>('#jour-journal').element.value).toBe('2020-01-01')
   })
+})
+
+test('un rejeu en échec s’affiche comme une erreur, pas comme un bilan', async () => {
+  simulerApi({ ...lectures(), [`POST ${REJEU}`]: { corps: { ...RAPPORT, joursCollectes: [], erreur: 'HTTP 503' } } })
+  const { wrapper } = await monter(ADRESSE)
+  await cliquer(wrapper, '[data-jour="2026-12-10"] button')
+  expect(texte(wrapper, '[data-erreur="rejeu"]')).toBe('Rejeu du 10/12/2026 en échec : HTTP 503')
+  expect(texte(wrapper, '[data-annonce-rejeu]')).toBe('')
+})
+
+test('un rejeu sans réponse dans le délai se poursuit sur le serveur : aucune erreur n’est annoncée, l’état est relu', async () => {
+  const appels = simulerApi({ ...lectures(), [`POST ${REJEU}`]: { corps: RAPPORT } })
+  const { wrapper } = await monter(ADRESSE)
+  const repondre = globalThis.fetch
+  simulation.stubGlobal('fetch', (adresse: string, options: RequestInit) =>
+    options.method === 'POST'
+      ? new Promise((_, rejeter) => options.signal?.addEventListener('abort', () => rejeter(new DOMException('', 'AbortError'))))
+      : repondre(adresse, options),
+  )
+  simulation.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  await wrapper.get('[data-jour="2026-12-10"] button').trigger('click')
+  simulation.advanceTimersByTime(120_000)
+  simulation.useRealTimers()
+  await attendre()
+
+  expect(wrapper.find('[data-erreur="rejeu"]').exists()).toBe(false)
+  expect(texte(wrapper, '[data-annonce-rejeu]')).toContain('se poursuit sur le serveur')
+  await cliquer(wrapper, '[data-action="actualiser-journal"]')
+  expect(appelsVers(appels, 'GET', ETAT_JOURNAL)).toHaveLength(3)
+})
+
+test('COL-18-S5 : le droit retiré en cours d’usage retire les données à la lecture suivante', async () => {
+  let lecture = 0
+  simulerApi({
+    ...lectures(),
+    [`GET ${SOURCES}`]: () => ((lecture += 1) === 1 ? { corps: [OSV] } : { statut: 403, corps: { code: 'REFUS', message: 'Action réservée.' } }),
+  })
+  const { wrapper } = await monter(ADRESSE)
+  await cliquer(wrapper, '[data-action="actualiser"]')
+  expect(texte(wrapper, '[data-erreur="sources-officielles"]')).toContain('Action réservée.')
+  expect(wrapper.find('[data-source]').exists()).toBe(false)
+  expect(wrapper.find('#titre-journal-officiel').exists()).toBe(false)
 })
 
 test('COL-18-S5 : un autre compte voit le refus du serveur, sans aucune donnée ni lecture du Journal officiel', async () => {
