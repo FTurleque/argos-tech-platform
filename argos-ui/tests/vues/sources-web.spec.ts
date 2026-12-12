@@ -215,6 +215,16 @@ describe('SourcesWebView : thème modifiable et restriction à un thème (WEB-08
     wrapper.unmount()
   })
 
+  test('WEB-08 : `?theme=Java` montre aussi les sources rangées dans « java », proposé sous une seule écriture', async () => {
+    simulerApi({ [`GET ${LISTE}`]: { corps: [source('c', 'Blog JVM', 'java'), ...SOURCES, source('d', 'Agile', 'IA')] } })
+    const { wrapper } = await monter('/sources?theme=Java')
+
+    expect(wrapper.findAll('[data-source]').map((element) => element.attributes('data-source'))).toEqual(['c', 'a'])
+    const options = wrapper.findAll('datalist#themes-existants option').map((option) => option.attributes('value'))
+    expect(options).toEqual(['IA', 'Java'])
+    wrapper.unmount()
+  })
+
   test('une source rangée hors du thème affiché quitte la liste et rend le focus au titre de la page', async () => {
     const agile = source('c', 'Agile', 'IA')
     simulerApi({ [`GET ${LISTE}`]: { corps: [...SOURCES, agile] }, [`PATCH ${LISTE}/c`]: rangementAccepte(agile) })

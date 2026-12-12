@@ -775,3 +775,28 @@ describe('ActualitesView : filtre par thème, « Sans thème » et pannes (PRF-1
     expect(textes(wrapper, '[data-actualite] h2')).toEqual(['Article 1'])
   })
 })
+
+describe('ActualitesView : entrée du filtre repérée selon la comparaison du serveur (PRF-13)', () => {
+  test.each([
+    { demande: 'java', repere: 'Java (12)' },
+    { demande: 'sans  THÈME', repere: 'Sans thème (3)' },
+    // Les thèmes d'entités se comparent exactement, comme côté serveur : « musique » est ici un thème de sources.
+    { demande: 'musique', repere: 'musique (2)' },
+    { demande: 'Musique', repere: 'Musique (5)' },
+  ])('PRF-13 : `?theme=$demande` repère l’entrée que le serveur lit', async ({ demande, repere }) => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1)]),
+      [`GET ${THEMES}`]: {
+        corps: [
+          { theme: 'Java', total: 12 },
+          { theme: 'musique', total: 2 },
+          { theme: 'Musique', total: 5 },
+          { theme: 'Sans thème', total: 3 },
+        ],
+      },
+    })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(demande)}`)
+
+    expect(textes(wrapper, '[data-filtre-themes] a[aria-current="page"]')).toEqual([repere])
+  })
+})
