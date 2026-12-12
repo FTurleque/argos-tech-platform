@@ -4,6 +4,7 @@
 // le clic sur une notification ouvre cette vue sur l'alerte).
 // Chaque projet cité mène à sa vue d'inventaire (`/inventaire/{id}`, décision E4 du 2026-11-19), qui
 // affiche notamment ses composants écartés faute de PURL.
+// Un rappel sans signal (radar, opportunité, fiche réglementaire) mène à la vue que désigne son lien (ALR-09, REG-14).
 // Sous chaque signal, les impacts visibles de l'utilisateur avec leur état de traitement, leur historique et les
 // transitions qu'il peut demander (COR-09, COR-10, COR-12 ; changement automatiser-chaine-veille, tâche 3.5). Une
 // alerte `ANNULEE` (impacts écartés ou résolus avant la remise, ALR-07) reste listée avec cette mention.
@@ -14,7 +15,7 @@ import { STATUT_INTROUVABLE, STATUT_NON_AUTHENTIFIE } from '../api/statuts-http'
 import { estUuid } from '../api/recherche-criteres'
 import { messageEchec } from '../contenu/alimentation'
 import { suiteDeLectures } from '../contenu/lectures'
-import { urlSure } from '../contenu/liens'
+import { cheminDeVue, urlSure } from '../contenu/liens'
 import { alerteConsultee } from '../contenu/suivi-poste'
 import { entree, libelleVecteurCvss } from '../contenu/veille-profils'
 import { resumeIaAffiche } from '../contenu/resume-ia'
@@ -89,8 +90,11 @@ onBeforeUnmount(ouvrirLecture)
         <p class="muted">Gravité {{ gravite(alerte.gravite) }} · {{ date(alerte.creeLe) }}</p>
         <div v-for="element in alerte.contenu?.elements ?? []" :key="element.signalId">
           <p v-if="estUuid(element.signalId)"><RouterLink :to="`/signaux/${element.signalId}`">Voir le signal</RouterLink></p>
-          <h2>Projets concernés</h2>
-          <ul>
+          <p v-else-if="cheminDeVue(element.lien)" data-lien-rappel>
+            <RouterLink :to="cheminDeVue(element.lien) ?? ''">Ouvrir dans ARGOS</RouterLink>
+          </p>
+          <h2 v-if="element.projets.length > 0">Projets concernés</h2>
+          <ul v-if="element.projets.length > 0">
             <li v-for="projet in element.projets" :key="projet.id">
               <RouterLink v-if="estUuid(projet.id)" :to="`/inventaire/${projet.id}`">{{ projet.nom }}</RouterLink>
               <template v-else>{{ projet.nom }}</template>

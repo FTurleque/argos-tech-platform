@@ -116,7 +116,7 @@ Si le conteneur `argos` redémarre en boucle et que `docker compose logs argos` 
 
 ## Ajouter des utilisateurs
 
-L'inscription libre est désactivée et Argos n'envoie aucune invitation par e-mail ni ne crée de compte Keycloak ([`comptes-acces`](../specifications/comptes-acces.md)). Le portail n'a pas d'écran de création d'espace ni d'invitation : ces opérations passent par l'API, avec un jeton d'accès obtenu par le flux d'appareil du client `argos-mcp`, déclaré par le royaume livré.
+L'inscription libre est désactivée et Argos n'envoie aucune invitation par e-mail ni ne crée de compte Keycloak ([`comptes-acces`](../specifications/comptes-acces.md)). L'écran « Espaces » du portail crée un espace, invite par adresse et accepte une invitation. Seule l'étape 3 (compte Keycloak) se fait alors hors du portail. Les mêmes opérations passent aussi par l'API, avec un jeton d'accès obtenu par le flux d'appareil du client `argos-mcp`, déclaré par le royaume livré.
 
 1. **Jeton d'accès** de la personne qui agit (RFC 8628) :
 
@@ -138,14 +138,14 @@ L'inscription libre est désactivée et Argos n'envoie aucune invitation par e-m
    ```
 
 3. **Compte Keycloak** de la personne : console de Keycloak (<http://localhost:8180/admin>, compte `ARGOS_KEYCLOAK_ADMIN`, par défaut `admin`, mot de passe `ARGOS_KEYCLOAK_ADMIN_MOT_DE_PASSE`) › royaume `argos` › **Utilisateurs** › **Créer** : adresse e-mail, prénom, nom, « E-mail vérifié » activé ; onglet **Identifiants** : mot de passe provisoire.
-4. **Invitation**, par un administrateur de l'espace, avec le rôle `LECTEUR`, `CONTRIBUTEUR` ou `ADMINISTRATEUR` ; elle vaut 14 jours :
+4. **Invitation**, par un administrateur de l'espace, avec le rôle `LECTEUR`, `CONTRIBUTEUR` ou `ADMINISTRATEUR` ; elle vaut 14 jours. Le serveur répond 409 si l'adresse a déjà une invitation en attente dans l'espace, si la personne en est membre, ou au-delà de 50 invitations en attente :
 
    ```bash
    curl -s -X POST -H "Authorization: Bearer $JETON" -H 'Content-Type: application/json' \
         -d '{"email":"bea@exemple.fr","role":"LECTEUR"}' "$API/espaces/<espace>/invitations"
    ```
 
-5. **Acceptation**, par la personne invitée : elle obtient son propre jeton (étape 1, en changeant son mot de passe provisoire à la connexion), lit ses invitations, puis accepte :
+5. **Acceptation**, par la personne invitée : elle obtient son propre jeton (étape 1, en changeant son mot de passe provisoire à la connexion), lit ses invitations (dans `items`), puis accepte :
 
    ```bash
    curl -s -H "Authorization: Bearer $JETON" "$API/invitations"
@@ -324,7 +324,7 @@ Points d'attention de la mise à jour :
 
 - **Première purge** : au premier passage de la purge de conservation (`ARGOS_CONSERVATION_CRON`, 04:45), les versions d'avis anciennes et les impacts résolus par le système depuis plus d'un an, ainsi que les résumés et les alertes annulées de plus de six mois, sont supprimés par lots. Seule une sauvegarde les restitue. Mesure du 2026-12-01 sur 520 150 impacts dont 450 000 résolus par le système depuis plus d'un an : 450 000 impacts supprimés en 8,0 s, 3 000 versions d'avis en 7,8 s, 15,9 s au total ; les impacts écartés par un utilisateur (50 000) sont conservés ([rapport](../../e2e/resultats/performance/premiere-purge-2026-12-01.json)).
 - **Contrat de l'API** : `GET /api/v1/radar/espaces/{espaceId}/dettes`, `…/standards/historique`, `…/suggestions` (et la réponse d'une décision sur une suggestion) ainsi que `GET /api/v1/me/watch` et `GET /api/v1/reglementaire/calendrier` (paramètres `page` et `size`, 50 par défaut, 200 au plus) rendent une page `{items, page, size, total}`, jamais un tableau. Un client tiers de ces opérations lit `items` et parcourt les pages par `page` et `size`. La création d'un abonnement d'équipe répond 404 à un non-membre de l'espace.
-- **Invitations d'un espace** : `GET /api/v1/espaces/{espaceId}/invitations` rend une page `{items, page, size, total}` (50 par défaut, 200 au plus), comme les autres listes ; ni l'IHM ni le client desktop ne lisent cette liste. Un client tiers lit `items` et parcourt les pages par `page` et `size`. L'outil MCP `check_dependency` rend au plus 50 failles et ajoute à sa réponse `totalFailles` et `tronquee` ; un client qui ignore les champs inconnus n'est pas touché.
+- **Invitations** : `GET /api/v1/espaces/{espaceId}/invitations` et `GET /api/v1/invitations` rendent une page `{items, page, size, total}` (50 par défaut, 200 au plus), comme les autres listes. Aucun client desktop publié jusqu'à la version 0.3.0 ne les lit. Un client tiers lit `items` et parcourt les pages par `page` et `size`. L'outil MCP `check_dependency` rend au plus 50 failles et ajoute à sa réponse `totalFailles` et `tronquee` ; un client qui ignore les champs inconnus n'est pas touché.
 - **Texte réduit des avis** (migration V37) : au premier passage de la tâche `signal-reprise-textes` (toutes les heures), le texte de la source de chaque avis déjà collecté est analysé une fois et enregistré, par lots de 500. « Ma veille » reste complète pendant la reprise : un avis pas encore repris est analysé à la consultation.
 - **Client desktop** : les versions publiées sont la 0.1.0 et la 0.2.1. La 0.2.1 lit les pages `{items, page, size, total}` ; la 0.1.0 ne les lit pas, et sa vue radar ne s'affiche pas. Installer la version 0.2.1 en même temps que le serveur.
 - **Corrélation différée** (migration V30) : le serveur garde les signaux à corréler dans une file persistante. Une

@@ -42,10 +42,10 @@ Quatre lots, une pull request chacun, dans l'ordre. Migration réservée : V59, 
 | ACC-20 | S1 à S4 | Concurrence ; DC-1 | 1.1, 1.2 | `EspacesEtRolesTest`, `DefenseEnProfondeurTest` | passent (2026-12-12) |
 | ACC-21 | S1 à S3 | Persistance et intégrité | 1.2 | `EspacesEtRolesTest` | passe (2026-12-12) |
 | ACC-22 | S1, S2 | Sécurité et isolation | 1.1, 1.2 | `InvitationsTest`, `DefenseEnProfondeurTest` | passent (2026-12-12) |
-| ACC-24 | S1 à S5 | Concurrence ; Sécurité et isolation | 4.2 | `InvitationsTest` | passe (2026-12-13) |
+| ACC-24 | S1 à S5 | Concurrence ; Sécurité et isolation | 4.2 | `InvitationsTest`, `DefenseEnProfondeurTest`, `EspacesServiceUnitaireTest` | passe (2026-12-13) |
 | ACC-25 | S1 à S3 | Performance ; IHM | 4.2, 4.3 | `InvitationsTest`, `argos-ui/tests/vues/espaces.spec.ts` | passent (2026-12-13) |
-| REG-14 | S1 | Liens des rappels | 4.4 | `LiensIhmTest`, `VeilleReglementaireTest`, `argos-ui/tests/liens-alertes.test.mjs` | passent (2026-12-13) |
-| ACC-23 | S1 à S6 | IHM | 2.2, 4.3 | `argos-ui/tests/vues/espaces.spec.ts`, `e2e/tests/espaces.spec.ts` | passent (2026-12-12) |
+| REG-14 | S1, S2 | Liens des rappels | 4.4 | `LiensIhmTest`, `VeilleReglementaireTest`, `argos-ui/tests/liens-alertes.test.mjs`, `argos-ui/tests/vues/alertes.spec.ts` | passent (2026-12-13) |
+| ACC-23 | S1 à S6 | IHM | 2.2, 4.3 | `argos-ui/tests/vues/espaces.spec.ts`, `e2e/tests/espaces.spec.ts` | passent (2026-12-13) |
 | RAD-11 | S1 à S3 | IHM | 2.3 | `argos-ui/tests/vues/espaces.spec.ts`, `e2e/tests/espaces.spec.ts` | passent (2026-12-12) |
 | REG-12 | S1 à S4 | IHM | 3.1, 3.2 | `argos-ui/tests/vues/reglementaire.spec.ts`, `e2e/tests/reglementaire.spec.ts` | passent (2026-12-12) |
 | REG-13 | S1 à S5 | IHM | 3.1, 3.3 | `argos-ui/tests/vues/reglementaire.spec.ts`, `e2e/tests/reglementaire.spec.ts` | passent (2026-12-12) |

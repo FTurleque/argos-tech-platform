@@ -41,6 +41,20 @@ describe('AlertesView', () => {
     expect(wrapper.find(`a[href="/signaux/${SIGNAL_ID}"]`).exists()).toBe(true)
   })
 
+  test('REG-14 : un rappel sans signal mène à la fiche, dans l’application affichée', async () => {
+    const lien = `https://argos.example/#/espaces/${SIGNAL_ID}?partie=reglementaire&fiche=${AUTRE_ALERTE_ID}`
+    const rappel = { signalId: null, titre: 'Décret', gravite: null, projets: [], sources: [], lien }
+    simulerApi({
+      [`GET /api/v1/alertes/${ALERTE_ID}`]: { corps: { ...ALERTE, contenu: { ...ALERTE.contenu, elements: [rappel] } } },
+    })
+    const { wrapper } = await monter(`/alertes/${ALERTE_ID}`)
+
+    expect(wrapper.get('[data-lien-rappel] a').attributes('href')).toBe(
+      `/espaces/${SIGNAL_ID}?partie=reglementaire&fiche=${AUTRE_ALERTE_ID}`,
+    )
+    expect(wrapper.text()).not.toContain('Projets concernés')
+  })
+
   test('une gravité faite d’un vecteur CVSS seul est nommée, en liste comme en détail', async () => {
     const vecteur = 'CVSS_V3:CVSS:3.1/AV:N/AC:L/PR:N/UI:N/S:U/C:H/I:H/A:H'
     simulerApi({

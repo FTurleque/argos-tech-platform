@@ -61,6 +61,10 @@ public class EspacesService {
     /** Fin de requête d'une liste paginée : taille, puis décalage. */
     private static final String PAGE = " LIMIT ? OFFSET ?";
 
+    /** Longueur maximale d'une adresse e-mail (RFC 5321). */
+    private static final int EMAIL_MAX = 254;
+
+    /** Forme d'une adresse ; son analyse est coûteuse sur un texte long, dont la longueur se contrôle donc avant. */
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     @ConfigProperty(name = "argos.invitations.validite-jours", defaultValue = "14")
@@ -88,6 +92,10 @@ public class EspacesService {
         Optional<Role> role = base.executer(new Contexte(compte.id(), null, null), connexion -> Jdbc.unique(connexion,
                 "SELECT role FROM appartenance WHERE espace_id = ? AND compte_id = argos_compte_courant()",
                 Jdbc.parametres(espaceId), resultat -> Role.valueOf(resultat.getString(1))));
+        return roleSuffisant(role, minimum);
+    }
+
+    private static Role roleSuffisant(Optional<Role> role, Role minimum) {
         if (role.isEmpty()) {
             throw new AccesRefuse(MotifRefus.NON_MEMBRE);
         }
@@ -235,7 +243,7 @@ public class EspacesService {
      */
     public Invitation inviter(Compte compte, UUID espaceId, String email, Role role) {
         String adresse = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
-        if (!EMAIL.matcher(adresse).matches()) {
+        if (adresse.length() > EMAIL_MAX || !EMAIL.matcher(adresse).matches()) {
             throw new DonneeInvalide("Adresse e-mail invalide.");
         }
         if (role == null) {
@@ -245,6 +253,8 @@ public class EspacesService {
         UUID id = UUID.randomUUID();
         return base.executer(new Contexte(compte.id(), null, espaceId), connexion -> {
             verrouillerEspace(connexion, espaceId);
+            // Le rôle a pu changer pendant l'attente du verrou.
+            roleSuffisant(roleLu(connexion, espaceId, compte.id()), Role.ADMINISTRATEUR);
             verifierEmission(connexion, espaceId, adresse);
             Jdbc.modifier(connexion, "INSERT INTO invitation (id, espace_id, email, role, invite_par, expire_le)"
                     + " VALUES (?, ?, ?, ?, argos_compte_courant(), now() + make_interval(days => ?))",
@@ -342,19 +352,18 @@ public class EspacesService {
         }
         UUID espaceId = invitation.espaceId();
         return base.executer(contexte.dansEspace(espaceId), connexion -> {
-            boolean dejaMembre = Jdbc.unique(connexion,
-                    "SELECT 1 FROM appartenance WHERE espace_id = ? AND compte_id = argos_compte_courant()",
-                    Jdbc.parametres(espaceId), resultat -> resultat.getInt(1)).isPresent();
-            if (dejaMembre) {
-                throw new RegleViolee("DEJA_MEMBRE", "Vous êtes déjà membre de cet espace.");
-            }
-            Jdbc.modifier(connexion, "INSERT INTO appartenance (espace_id, compte_id, role) VALUES (?, argos_compte_courant(), ?)",
-                    Jdbc.parametres(espaceId, invitation.role().name()));
-            int acceptees = Jdbc.modifier(connexion, "UPDATE invitation SET etat = 'ACCEPTEE', destinataire_id = argos_compte_courant()"
-                    + " WHERE id = ? AND etat = 'EN_ATTENTE'", Jdbc.parametres(invitationId));
-            if (acceptees != 1) {
+            // Verrou de l'invitation : une révocation ou une autre acceptation de la même invitation passe avant ou après.
+            if (Jdbc.unique(connexion, "SELECT 1 FROM invitation WHERE id = ? AND etat = 'EN_ATTENTE' FOR UPDATE",
+                    Jdbc.parametres(invitationId), resultat -> resultat.getInt(1)).isEmpty()) {
                 throw new RegleViolee("INVITATION_INACTIVE", "L'invitation n'est plus en attente.");
             }
+            int entrees = Jdbc.modifier(connexion, "INSERT INTO appartenance (espace_id, compte_id, role)"
+                    + " VALUES (?, argos_compte_courant(), ?) ON CONFLICT DO NOTHING", Jdbc.parametres(espaceId, invitation.role().name()));
+            if (entrees == 0) {
+                throw new RegleViolee("DEJA_MEMBRE", "Vous êtes déjà membre de cet espace.");
+            }
+            Jdbc.modifier(connexion, "UPDATE invitation SET etat = 'ACCEPTEE', destinataire_id = argos_compte_courant() WHERE id = ?",
+                    Jdbc.parametres(invitationId));
             return lireEspace(connexion, espaceId).orElseThrow();
         });
     }

@@ -29,9 +29,11 @@ import io.argos.testsupport.Api;
 import io.argos.testsupport.TestDb;
 import io.argos.workspace.Compte;
 import io.argos.workspace.ComptesService;
+import io.argos.commun.AccesRefuse;
 import io.argos.commun.ContexteBase;
 import io.argos.commun.ContexteBase.Contexte;
 import io.argos.workspace.EspacesService;
+import io.argos.commun.MotifRefus;
 import io.argos.commun.RegleViolee;
 import io.argos.workspace.Role;
 import io.quarkus.test.junit.QuarkusTest;
@@ -377,8 +379,53 @@ class DefenseEnProfondeurTest {
         assertEquals("MEMBRE_INCONNU", code);
     }
 
+    /** ACC-24 : une administratrice rétrogradée pendant son invitation reçoit le refus de son nouveau rôle. */
+    @Test
+    void acc24InvitationCroiseeAvecUneRetrogradation() throws Exception {
+        Compte erin = compte("erin");
+        UUID espace = UUID.fromString(Api.creerEspace("alice", "Invitation et rétrogradation"));
+        Api.ajouterMembre("alice", espace.toString(), "erin", "ADMINISTRATEUR");
+
+        Throwable refus = echecPendant(() -> espaces.inviter(erin, espace, "croisee@argos.test", Role.LECTEUR),
+                "SELECT 1 FROM espace WHERE id = '" + espace + "' FOR UPDATE",
+                "UPDATE appartenance SET role = 'LECTEUR' WHERE espace_id = '" + espace + "' AND compte_id = '" + erin.id() + "'");
+
+        assertEquals(MotifRefus.ROLE_INSUFFISANT, assertInstanceOf(AccesRefuse.class, refus).motif());
+    }
+
+    /** ACC-05 : deux acceptations simultanées de la même invitation ; la seconde apprend qu'elle n'est plus en attente. */
+    @Test
+    void acc05AcceptationsSimultanees() throws Exception {
+        Compte erin = compte("erin");
+        UUID espace = UUID.fromString(Api.creerEspace("alice", "Acceptations simultanées"));
+        UUID invitation = UUID.fromString(Api.inviter("alice", espace.toString(), "erin@argos.test", "LECTEUR"));
+
+        String code = refusPendant(() -> espaces.accepter(erin, "erin@argos.test", invitation),
+                "INSERT INTO appartenance (espace_id, compte_id, role) VALUES ('" + espace + "', '" + erin.id() + "', 'LECTEUR')",
+                "UPDATE invitation SET etat = 'ACCEPTEE', destinataire_id = '" + erin.id() + "' WHERE id = '" + invitation + "'");
+
+        assertEquals("INVITATION_INACTIVE", code);
+    }
+
+    /** ACC-05 : deux invitations au même espace acceptées ensemble ; la seconde apprend que la personne est déjà membre. */
+    @Test
+    void acc05DeuxInvitationsAccepteesEnsemble() throws Exception {
+        Compte erin = compte("erin");
+        UUID espace = UUID.fromString(Api.creerEspace("alice", "Deux invitations"));
+        UUID invitation = UUID.fromString(Api.inviter("alice", espace.toString(), "erin@argos.test", "LECTEUR"));
+
+        String code = refusPendant(() -> espaces.accepter(erin, "erin@argos.test", invitation),
+                "INSERT INTO appartenance (espace_id, compte_id, role) VALUES ('" + espace + "', '" + erin.id() + "', 'CONTRIBUTEUR')");
+
+        assertEquals("DEJA_MEMBRE", code);
+    }
+
     /** Code du refus de l'action, lancée pendant une transaction concurrente qu'elle attend, puis validée. */
     private String refusPendant(Runnable action, String... concurrentes) throws Exception {
+        return assertInstanceOf(RegleViolee.class, echecPendant(action, concurrentes)).code();
+    }
+
+    private Throwable echecPendant(Runnable action, String... concurrentes) throws Exception {
         ExecutorService executeur = Executors.newSingleThreadExecutor();
         try (Connection autre = dataSource.getConnection(); Statement instruction = autre.createStatement()) {
             autre.setAutoCommit(false);
@@ -391,8 +438,7 @@ class DefenseEnProfondeurTest {
             autre.commit();
             autre.setAutoCommit(true);
 
-            ExecutionException erreur = assertThrows(ExecutionException.class, () -> enCours.get(30, TimeUnit.SECONDS));
-            return assertInstanceOf(RegleViolee.class, erreur.getCause()).code();
+            return assertThrows(ExecutionException.class, () -> enCours.get(30, TimeUnit.SECONDS)).getCause();
         } finally {
             executeur.shutdownNow();
         }

@@ -31,9 +31,9 @@ import io.quarkus.scheduler.Scheduled;
  * de rappel de son espace, ou dans les jours de rattrapage qui le suivent, produit un rappel pour les
  * utilisateurs du domaine : les experts de ses domaines et les membres de l'espace dont le profil
  * {@code expert-metier} est actif (PRF-06). Le rappel porte la date d'effet, le lien vers la
- * fiche de l'espace, le texte officiel en source et la mention « aucun avis juridique ». Il part sur le canal {@code EMAIL} quand le compte a une adresse,
- * sinon sur le canal {@code DESKTOP}, et reste consultable dans Argos ; sa clé d'idempotence (fiche, date
- * d'effet, jour de rappel) empêche tout second message pour le même rappel.
+ * fiche de l'espace, le texte officiel en source et la mention « aucun avis juridique ». Il part sur le canal
+ * {@code EMAIL} quand le compte a une adresse, sinon sur le canal {@code DESKTOP}, et reste consultable dans Argos ;
+ * sa clé d'idempotence (fiche, date d'effet, jour de rappel) empêche tout second message pour le même rappel.
  */
 @ApplicationScoped
 public class RappelsReglementaires {

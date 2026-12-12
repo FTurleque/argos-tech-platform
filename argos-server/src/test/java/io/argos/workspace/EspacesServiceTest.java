@@ -1,6 +1,7 @@
 package io.argos.workspace;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -135,7 +136,7 @@ class EspacesServiceTest {
                 assertThrows(RegleViolee.class, () -> espaces.revoquerInvitation(alice, espace, invitation)).code());
         assertEquals("INVITATION_INACTIVE",
                 assertThrows(RegleViolee.class, () -> espaces.accepter(bob, EMAIL_BOB, invitation)).code());
-        assertTrue(espaces.mesInvitations(bob, EMAIL_BOB, Pagination.PREMIERE).items().stream().noneMatch(vue -> vue.id().equals(invitation)));
+        assertFalse(recuesParBob().contains(invitation));
     }
 
     @Test
@@ -145,7 +146,7 @@ class EspacesServiceTest {
         baseDeTest.exec("UPDATE invitation SET expire_le = now() - interval '1 day' WHERE id = ?::uuid", invitation.toString());
 
         assertEquals("INVITATION_EXPIREE", assertThrows(RegleViolee.class, () -> espaces.accepter(bob, EMAIL_BOB, invitation)).code());
-        assertTrue(espaces.mesInvitations(bob, EMAIL_BOB, Pagination.PREMIERE).items().stream().noneMatch(vue -> vue.id().equals(invitation)));
+        assertFalse(recuesParBob().contains(invitation));
     }
 
     @Test
@@ -170,6 +171,10 @@ class EspacesServiceTest {
 
         assertEquals("DEJA_MEMBRE", assertThrows(RegleViolee.class, () -> espaces.accepter(bob, EMAIL_BOB, seconde)).code());
         assertEquals(Role.LECTEUR, espaces.exiger(bob, espace, Role.LECTEUR));
+    }
+
+    private List<UUID> recuesParBob() {
+        return espaces.mesInvitations(bob, EMAIL_BOB, Pagination.PREMIERE).items().stream().map(EspacesService.Invitation::id).toList();
     }
 
     private void rejoindre(Compte membre, String email, UUID espace, Role role) {

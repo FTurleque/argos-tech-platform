@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Membres d'un espace (ACC-23) : nom, rôle et ancienneté pour tous ; changement de rôle et retrait pour l'administrateur.
-// Baisser son propre rôle se confirme : la personne perd aussitôt la gestion de l'espace. Le retrait de soi-même passe par « Quitter l'espace ». Le serveur garde un administrateur : son refus est affiché tel quel.
+// Baisser son propre rôle se confirme : la personne perd aussitôt la gestion de l'espace. Le retrait de soi-même passe
+// par « Quitter l'espace ». Le serveur garde un administrateur : son refus est affiché tel quel.
 import { nextTick, onMounted, ref } from 'vue'
 import { changerRole, fetchMembres, retirerMembre, ROLES_ESPACE, type MembreEspace, type RoleEspace } from '../../api/espaces'
 import { messageEchec } from '../../contenu/alimentation'
@@ -49,7 +50,10 @@ async function refuser(echec: unknown): Promise<void> {
 }
 
 async function enregistrerRole(membre: MembreEspace): Promise<void> {
-  if (enCours.value) return
+  if (enCours.value) {
+    annonce.value = 'Un autre changement de rôle est en cours : attendez sa fin, puis recommencez.'
+    return
+  }
   enCours.value = true
   erreurAction.value = ''
   annonce.value = ''

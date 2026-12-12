@@ -26,6 +26,7 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 import org.junit.jupiter.api.Test;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.EnParallele;
 
 /** ACC-05 : invitations et révocation. */
 @QuarkusTest
@@ -151,6 +152,10 @@ class InvitationsTest {
 
         demander(atelier, "Erin@argos.test").statusCode(409).body("code", equalTo("DEJA_MEMBRE"));
         assertEquals(1, invitationsDe(atelier), "seule l'invitation acceptée");
+        // Dans un espace dont elle n'est pas membre, son compte ne se distingue pas d'une adresse inconnue.
+        String ailleurs = Api.creerEspace("alice", "Atelier sans Erin");
+        demander(ailleurs, "erin@argos.test").statusCode(201);
+        demander(ailleurs, "inconnue@argos.test").statusCode(201);
     }
 
     /** ACC-24-S4 : cinquante invitations en attente au plus par espace ; les expirées et les closes ne comptent pas. */
@@ -177,7 +182,7 @@ class InvitationsTest {
         Api.jeton("alice");
 
         List<Integer> codes = IntStream.range(0, 4)
-                .mapToObj(rang -> CompletableFuture.supplyAsync(
+                .mapToObj(rang -> EnParallele.lancer(
                         () -> demander(atelier, "simultanee@argos.test").extract().statusCode()))
                 .toList().stream().map(CompletableFuture::join).sorted().toList();
 

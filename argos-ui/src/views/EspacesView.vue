@@ -16,6 +16,7 @@ import { dateCourte, libelleRole } from '../contenu/espaces'
 import { lireInvitationsRecues } from '../contenu/invitations-recues'
 import { lectureDeVue } from '../contenu/lecture-vue'
 import PaginationListe from '../contenu/PaginationListe.vue'
+import { redonnerFocusSiPerdu } from '../focus'
 
 /** `null` tant qu'aucune lecture n'a abouti, pour ne pas annoncer une liste vide à tort. */
 const espaces = ref<EspaceDeCompte[] | null>(null)
@@ -50,6 +51,8 @@ const {
 async function allerPage(page: number): Promise<void> {
   pageInvitations.value = page
   await chargerInvitations()
+  // La pagination disparaît quand il ne reste qu'une page.
+  await redonnerFocusSiPerdu(titre)
 }
 
 /** Nom affiché d'une invitation : l'espace n'est plus lisible si elle a expiré depuis la lecture. */
@@ -68,6 +71,8 @@ async function rejoindre(invitation: InvitationEspace): Promise<void> {
   } catch (error_) {
     erreurAction.value = messageEchec(error_)
   }
+  // Relit la page affichée, pas celle dont la lecture aurait échoué.
+  pageInvitations.value = invitations.value?.page ?? 0
   await Promise.all([chargerInvitations(), chargerEspaces()])
   enCours.value = false
   // L'invitation acceptée quitte la liste avec le bouton qui portait le focus.

@@ -87,7 +87,8 @@ L'émission d'une invitation prend le même verrou avant ses contrôles (ACC-24)
 
 ## Sécurité et isolation
 
-- `DEJA_MEMBRE` à l'émission dit à l'administrateur qu'une adresse est celle d'un membre de son espace, dont il lit déjà la liste ; il ne dit rien des autres comptes.
+- `DEJA_MEMBRE` à l'émission dit à l'administrateur qu'une adresse est celle d'un membre de son espace. La liste des membres ne montre pas leur adresse : un administrateur peut donc confirmer celle d'un membre qu'il devine (risque accepté, limité à son espace). La réponse ne dit rien des autres comptes.
+- L'adresse invitée compte 254 caractères au plus ; la longueur se contrôle avant la forme, dont l'analyse coûte davantage sur un texte long.
 
 - Nom d'espace : seul le destinataire d'une invitation en attente le lit (ACC-22-S2).
 - Les deux routes sont ajoutées à `matrice-roles.tsv` et `matrice-isolation.tsv`.

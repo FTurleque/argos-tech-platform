@@ -47,6 +47,12 @@ function pageInvitations(items: unknown[], page = 0, total = items.length) {
   return { items, page, size: 50, total }
 }
 
+const SUIVANTE = '[aria-label="Pagination des invitations reçues"] [data-page="suivante"]'
+
+function pageDemandee(chemin: string): number {
+  return Number(chemin.split('page=')[1])
+}
+
 /** Lectures de la page de l'espace, vues par un membre de ce rôle. */
 function lectures(role = 'ADMINISTRATEUR'): TableApi {
   return {
@@ -132,12 +138,14 @@ describe('« Espaces » : pages d’invitations reçues', () => {
   test('ACC-25-S2 : le menu porte le nombre total et la pagination lit la page suivante', async () => {
     const appels = simulerApi({
       ...lectures(),
-      'GET /api/v1/invitations': () => ({ corps: pageInvitations([INVITATION], 0, 60) }),
+      'GET /api/v1/invitations': (appel) => ({ corps: pageInvitations([INVITATION], pageDemandee(appel.chemin), 60) }),
     })
     const { wrapper } = await monter('/espaces')
     expect(etatInvitations.nombre).toBe(60)
 
-    await cliquer(wrapper, '[aria-label="Pagination des invitations reçues"] [data-page="suivante"]')
+    await cliquer(wrapper, SUIVANTE)
+
+    expect(texte(wrapper, '[data-champ="position-invitations-recues"]')).toBe('Page 2 sur 2')
 
     expect(appelsVers(appels, 'GET', '/api/v1/invitations').map((appel) => appel.chemin)).toEqual([
       '/api/v1/invitations?page=0',
@@ -147,10 +155,10 @@ describe('« Espaces » : pages d’invitations reçues', () => {
 
   test('ACC-25-S3 : la dernière invitation d’une page acceptée, la page précédente s’affiche', async () => {
     let acceptee = false
-    const appels = simulerApi({
+    simulerApi({
       ...lectures(),
-      'GET /api/v1/invitations': () => {
-        const page = Number(appels.at(-1)?.chemin.split('page=')[1])
+      'GET /api/v1/invitations': (appel) => {
+        const page = pageDemandee(appel.chemin)
         if (!acceptee) return { corps: pageInvitations([INVITATION], page, 51) }
         return { corps: pageInvitations(page === 0 ? [{ ...INVITATION, id: AUTRE_ESPACE_ID }] : [], page, 50) }
       },
@@ -160,11 +168,40 @@ describe('« Espaces » : pages d’invitations reçues', () => {
       },
     })
     const { wrapper } = await monter('/espaces')
-    await cliquer(wrapper, '[aria-label="Pagination des invitations reçues"] [data-page="suivante"]')
+    await cliquer(wrapper, SUIVANTE)
     await cliquer(wrapper, `[data-invitation="${INVITATION_ID}"] button`)
 
     expect(wrapper.find(`[data-invitation="${AUTRE_ESPACE_ID}"]`).exists()).toBe(true)
     expect(etatInvitations.nombre).toBe(50)
+  })
+
+  test('la pagination disparue pendant la navigation rend le focus au titre', async () => {
+    simulerApi({
+      ...lectures(),
+      'GET /api/v1/invitations': (appel) => ({
+        corps: pageInvitations([INVITATION], pageDemandee(appel.chemin), etatInvitations.nombre === 0 ? 51 : 50),
+      }),
+    })
+    const { wrapper } = await monter('/espaces')
+    wrapper.get<HTMLButtonElement>(SUIVANTE).element.focus()
+    await cliquer(wrapper, SUIVANTE)
+
+    expect(wrapper.find(SUIVANTE).exists()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('h1').element)
+  })
+
+  test('après l’échec d’une page, « Rejoindre » relit la page affichée', async () => {
+    const appels = simulerApi({
+      ...lectures(),
+      'GET /api/v1/invitations': (appel) =>
+        pageDemandee(appel.chemin) === 1 ? erreurApi(503, 'Base indisponible.') : { corps: pageInvitations([INVITATION], 0, 51) },
+      [`POST /api/v1/invitations/${INVITATION_ID}/acceptation`]: { corps: ATELIER },
+    })
+    const { wrapper } = await monter('/espaces')
+    await cliquer(wrapper, SUIVANTE)
+    await cliquer(wrapper, `[data-invitation="${INVITATION_ID}"] button`)
+
+    expect(appelsVers(appels, 'GET', '/api/v1/invitations').at(-1)?.chemin).toBe('/api/v1/invitations?page=0')
   })
 })
 
@@ -354,7 +391,23 @@ describe('page d’un espace : droits perdus', () => {
 
     expect(textes(wrapper, 'nav[aria-label="Parties de l’espace"] a')).toEqual(['Membres', 'Radar', 'Réglementaire'])
     expect(wrapper.find('[data-liste="membres"] select').exists()).toBe(false)
-    expect(document.activeElement).not.toBe(document.body)
+    expect(document.activeElement).toBe(wrapper.get('h1').element)
+  })
+
+  test('une confirmation pendant un autre changement de rôle annonce qu’elle n’a rien envoyé', async () => {
+    const { wrapper, appels } = await ouvrir({
+      ...lectures(),
+      [`PUT ${BASE}/membres/${BEA}/role`]: { corps: { ...MEMBRE_BEA, role: 'CONTRIBUTEUR' } },
+    })
+    const liberer = retenirReponse(`${BASE}/membres/${BEA}/role`)
+    await wrapper.get(`${LIGNE_BEA} select`).setValue('CONTRIBUTEUR')
+    await soumettre(wrapper, `${LIGNE_BEA} form`)
+    await wrapper.get(`[data-membre="${MOI}"] select`).setValue('LECTEUR')
+    await confirmer(wrapper, `[data-membre="${MOI}"]`)
+
+    expect(appelsVers(appels, 'PUT', `${BASE}/membres/${MOI}/role`)).toHaveLength(0)
+    expect(texte(wrapper, '[data-annonce-membres]')).toContain('Un autre changement de rôle est en cours')
+    await liberer()
   })
 
   test('un refus 403 relit l’espace : les commandes que la personne a perdues disparaissent', async () => {

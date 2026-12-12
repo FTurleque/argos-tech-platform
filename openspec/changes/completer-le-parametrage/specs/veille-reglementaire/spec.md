@@ -60,3 +60,8 @@ Source : porteur, 2026-12-13 ; REG-07 ; ALR-09. Statut : [EXIGENCE].
 - **WHEN** le rappel est produit
 - **THEN** son lien vaut l'adresse publique suivie de `/#/espaces/E?partie=reglementaire&fiche=F`
 - **AND** ses sources portent l'adresse du texte officiel
+
+#### Scenario: REG-14-S2 Rappel ouvert depuis les alertes du poste
+- **GIVEN** le rappel de la fiche F de l'espace E, remis sur le canal du poste
+- **WHEN** la personne ouvre ce rappel dans « Alertes »
+- **THEN** un lien « Ouvrir dans ARGOS » mène à la fiche F, dans l'application affichée

@@ -1,7 +1,9 @@
 package io.argos.workspace;
 
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTimeoutPreemptively;
 
+import java.time.Duration;
 import java.util.UUID;
 
 import org.junit.jupiter.api.Test;
@@ -16,6 +18,8 @@ import io.argos.commun.DonneeInvalide;
 class EspacesServiceUnitaireTest {
 
     private static final int LONGUEUR_MAX_NOM = 120;
+
+    private static final int LONGUEUR_MAX_ADRESSE = 254;
 
     private final EspacesService espaces = new EspacesService();
     private final Compte alice = new Compte(UUID.randomUUID(), "alice", "alice", "alice@argos.test", false, null);
@@ -34,6 +38,16 @@ class EspacesServiceUnitaireTest {
             assertThrows(DonneeInvalide.class, () -> espaces.inviter(alice, espace, adresse, Role.LECTEUR), String.valueOf(adresse));
         }
         assertThrows(DonneeInvalide.class, () -> espaces.inviter(alice, espace, "bob@argos.test", null));
+    }
+
+    /** L'analyse d'une adresse démesurée n'occupe pas le serveur : sa longueur se contrôle avant sa forme. */
+    @Test
+    void invitationAdresseTropLongueRefuseeAussitot() {
+        String demesuree = "a@" + ".".repeat(100_000) + "@";
+        assertTimeoutPreemptively(Duration.ofSeconds(5), () -> assertThrows(DonneeInvalide.class,
+                () -> espaces.inviter(alice, espace, demesuree, Role.LECTEUR)));
+        String trop = "a".repeat(LONGUEUR_MAX_ADRESSE + 1 - "@argos.test".length()) + "@argos.test";
+        assertThrows(DonneeInvalide.class, () -> espaces.inviter(alice, espace, trop, Role.LECTEUR));
     }
 
     @Test
