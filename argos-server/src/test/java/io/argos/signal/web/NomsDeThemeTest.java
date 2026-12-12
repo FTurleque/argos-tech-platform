@@ -6,8 +6,11 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Optional;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 
 import io.argos.commun.DonneeInvalide;
@@ -69,5 +72,23 @@ class NomsDeThemeTest {
     void absenceDeThemeNiReserveeNiRefusee() {
         assertFalse(NomsDeTheme.estSansTheme(null));
         assertNull(NomsDeTheme.demande("​  "));
+    }
+
+    /** WEB-11 : un nom venu d'un flux est nettoyé (blancs, caractères de contrôle et de format), son balisage reste du texte. */
+    @Test
+    void nomVenuDUnFluxNettoye() {
+        assertEquals(Optional.of("Intelligence artificielle"), NomsDeTheme.admis("\n\t Intelligence\r\n   artificielle \u00a0"));
+        assertEquals(Optional.of("IA"), NomsDeTheme.admis("\u202eI\u200bA\u0085\u3164"));
+        assertEquals(Optional.of("<b>IA</b>"), NomsDeTheme.admis("<b>IA</b>"));
+        assertEquals(Optional.of("x".repeat(NomsDeTheme.LONGUEUR_MAX)), NomsDeTheme.admis("x".repeat(NomsDeTheme.LONGUEUR_MAX)));
+    }
+
+    /** WEB-11-S3 : un nom vide, sans dessin, trop long ou réservé, entités suivies comprises, est écarté, jamais tronqué. */
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {" \u200b\u00a0", "\u0007", "12345678901234567890123456789012345678901", "Emploi", "EM\u200bPLOI",
+        "\u0001Emploi", "Sans thème", "SANS  THE\u0300ME", "\u3164", "\u2800 \uffa0", "musique", "Cinéma  et séries"})
+    void nomVenuDUnFluxEcarte(String nom) {
+        assertEquals(Optional.empty(), NomsDeTheme.admis(nom));
     }
 }

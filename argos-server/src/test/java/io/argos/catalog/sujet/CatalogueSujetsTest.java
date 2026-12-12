@@ -193,4 +193,15 @@ class CatalogueSujetsTest {
         assertEquals(produits.stream().sorted().distinct().toList(), produits);
         assertFalse(produits.contains("kotlin"), "sujet retiré : ses produits ne sont plus synchronisés");
     }
+
+    /** WEB-11 : une source éditoriale inactive n'est pas collectée pour l'instance mais reste désignée par ses sujets. */
+    @Test
+    void sourceInactiveDesigneeSansEtreCollectee() {
+        SourceEditoriale inactive = new SourceEditoriale("flux", "Éditeur, CC BY 4.0", "https://flux.test/feed.xml", false);
+        CatalogueSujets catalogue = CataloguesDeTest.avecSources(List.of(CataloguesDeTest.fiche("python",
+                new CriteresSujet(null, null, null, null, List.of("flux")), null)), Set.of(), List.of(inactive));
+
+        assertEquals(List.of(), catalogue.sourcesEditoriales());
+        assertEquals(List.of(new CatalogueSujets.SourceDesignee(inactive, List.of("python"))), catalogue.sourcesDesignees());
+    }
 }

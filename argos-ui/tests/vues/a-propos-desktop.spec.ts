@@ -49,14 +49,16 @@ afterEach(() => {
   etatSession.compte = null
 })
 
-describe('« ARGOS en bref » et « Guide utilisateur », client desktop', () => {
+describe('« ARGOS en bref », client desktop', () => {
   test('APR-01-S2 : la version installée du client s’affiche, même serveur injoignable', async () => {
     simulerApi({ 'GET /api/v1/system/info': erreurApi(503, 'Base indisponible.') })
     const { wrapper } = await monter('/a-propos')
 
     expect(texte(wrapper, '[data-version-client]')).toBe('0.2.0')
   })
+})
 
+describe('« Guide utilisateur », client desktop', () => {
   test('APR-02-S1 : une rubrique par entrée de la navigation, les entrées réservées signalées', async () => {
     etatSession.compte = ADMIN_PLATEFORME
     simulerApi({ 'GET /api/v1/system/info': { corps: { application: 'ARGOS', version: '1.2.3', apiVersion: 'v1' } } })

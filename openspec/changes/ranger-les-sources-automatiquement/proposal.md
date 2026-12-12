@@ -6,7 +6,7 @@ Une source web se range dans un thème à la main, source par source (WEB-08) [E
 
 ## What Changes — Changements
 
-- À l'ajout d'une source, et une fois pour les sources existantes sans thème, le serveur lui attribue un thème selon les règles ci-dessus.
+- À l'ajout d'une source, et une fois pour les sources existantes sans thème, le serveur lui attribue un thème selon les règles ci-dessus ; un flux existant hors de tout sujet est rangé à sa collecte suivante, qui lit sa catégorie.
 - Un thème attribué automatiquement est signalé comme tel ; un thème choisi ou retiré à la main ne l'est pas et n'est plus recalculé.
 - La page « Sources » affiche le thème de chaque source, sa provenance (« automatique » ou « choisi ») et permet de le changer ou de le retirer.
 
@@ -50,11 +50,12 @@ Aucune.
 
 ## Écarts constatés
 
-Aucun écart constaté — comparés : WEB-08, SUJ-12, `argos-server/src/main/java/io/argos/signal/web/SourceWeb.java`.
+- La décision du porteur du 2026-12-04 (R-19) écarte les catégories d'un flux de sa lecture : la première catégorie du flux est relevée hors de l'arbre, la protection du tas est inchangée.
+- Comparés sans autre écart : WEB-08, SUJ-12, `argos-server/src/main/java/io/argos/signal/web/SourceWeb.java`.
 
 ## Impact
 
-- **Composants** (noms de arc42 §5) : Quarkus Backend : `ingestion` (catégorie déclarée par le flux), `signal` (thème et sa provenance), `api` (champ de provenance) ; Vue.js 3 SPA (page « Sources »).
+- **Composants** (noms de arc42 §5) : Quarkus Backend : `catalog` (sources désignées par les sujets), `ingestion` (catégorie déclarée par le flux), `signal` (thème et sa provenance), `api` (champ de provenance) ; Vue.js 3 SPA (page « Sources »).
 - **Contrats d'interface** : champ `themeAutomatique` (booléen) de la vue d'une source ; ajout sans rupture.
 - **Données et persistance** : migration Flyway V58 (provenance du thème, reprise des sources sans thème).
 - **Sécurité, confidentialité, droits** : la catégorie d'un flux est un contenu externe non fiable (WEB-04) : nettoyée, bornée à la longueur admise par WEB-08, jamais interprétée ; un thème n'accorde aucun droit.

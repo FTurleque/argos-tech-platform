@@ -12,4 +12,6 @@ Lancer le banc d'accessibilité (`playwright -c accessibilite.config.ts`) et une
 
 Voir [[feedback_maven_partage]].
 
+Captures du guide : choisir les parcours par nom de fichier (`-- --project=captures guide.spec.ts`), pas par `-g "a|b"`, dont les alternatives accentuées ne sont pas retenues sous Windows. Le projet `captures` réécrit toutes les images de `argos-ui/src/assets/guide/` : ne garder que celle de l'écran modifié, restaurer les autres.
+
 Les parcours s'enchaînent vite : `/me/veille` refuse au-delà de 60 requêtes par minute et par compte, et les parcours de jules s'additionnent (429 vu en CI seulement). Réutiliser la réponse reçue par la page (`page.waitForResponse`) plutôt que relire l'API.

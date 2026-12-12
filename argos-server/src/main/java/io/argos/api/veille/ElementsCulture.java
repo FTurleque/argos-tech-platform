@@ -27,6 +27,7 @@ import io.argos.entites.ElementEntite;
 import io.argos.entites.IdentifiantEntite;
 import io.argos.entites.SourceEntite;
 import io.argos.signal.web.ActualitesWeb;
+import io.argos.signal.web.NomsDeTheme;
 import io.argos.workspace.subscription.SubscriptionRequest;
 import io.argos.workspace.subscription.SubscriptionService;
 
@@ -49,10 +50,10 @@ import io.argos.workspace.subscription.SubscriptionService;
 class ElementsCulture {
 
     /** Thème de la page « Actualités » qui restitue les éléments du cinéma et des séries. */
-    static final String THEME_CINEMA = "Cinéma et séries";
+    static final String THEME_CINEMA = NomsDeTheme.CINEMA_ET_SERIES;
 
     /** Thème de la page « Actualités » qui restitue les éléments des artistes et des labels (ENT-18). */
-    static final String THEME_MUSIQUE = "Musique";
+    static final String THEME_MUSIQUE = NomsDeTheme.MUSIQUE;
 
     /** Profil dont la page « Actualités » propose le thème du cinéma même sans entité suivie (PRF-16-S2). */
     static final String PROFIL = "culture";

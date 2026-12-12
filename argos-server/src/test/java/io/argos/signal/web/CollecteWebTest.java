@@ -311,7 +311,7 @@ class CollecteWebTest {
                 INSERT INTO source_web (id, portee, proprietaire_id, type, adresse, libelle, cree_par)
                 VALUES ('%1$s', 'PERSONNELLE', '%2$s', 'FLUX', 'https://exemple.test/flux', 'Flux', '%2$s')
                 """.formatted(id, alice));
-        CollecteWeb.Lecture illisibleParLaBase = new CollecteWeb.Lecture("Flux", List.of(new LecteurFlux.ElementFlux(
+        CollecteWeb.Lecture illisibleParLaBase = new CollecteWeb.Lecture("Flux", null, List.of(new LecteurFlux.ElementFlux(
                 "urn:1", "titre\0nul", "https://exemple.test/1", "texte", Instant.parse("2026-11-24T08:00:00Z"))), null);
 
         CollecteWeb.Rapport rapport;
