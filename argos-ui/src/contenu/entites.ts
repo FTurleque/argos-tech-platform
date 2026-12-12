@@ -1,11 +1,12 @@
 // Recherche et suivi d'entités de la page « Gérer l’actualité » (ENT-02, ENT-03, ENT-10, ENT-11) : modèle de vignette, libellés
 // des types, des événements et des fonctions, options proposées, messages d'échec et mentions de source. Conversion de
 // forme et libellés seulement : la recherche, l'état de suivi, les options par type et le seuil du nombre de comptes sont
-// ceux du serveur (arc42 §5.1). Module pur, sans dépendance au framework (seul import exécuté : `statuts-http.ts`) :
-// testé par `node --test`.
+// ceux du serveur (arc42 §5.1). Module pur, sans dépendance au framework (seuls imports exécutés :
+// `statuts-http.ts` et `echec-lu.ts`) : testé par `node --test`.
 import type { DemandeSuivi, EntiteVue, OptionsChoisies, OptionsDisponibles } from '../api/entites.ts'
 import { STATUT_INTROUVABLE, STATUT_TROP_DE_DEMANDES } from '../api/statuts-http.ts'
 import type { VignetteEntite } from '../mises-en-page/modele.ts'
+import { lireEchec } from './echec-lu.ts'
 
 /** Types d'entité du serveur, dans l'ordre du filtre de la recherche. */
 export const TYPES_ENTITE: readonly string[] = [
@@ -177,18 +178,6 @@ export function mentionRechercheExterne(entites: readonly EntiteVue[]): string |
     : null
 }
 
-interface EchecLu {
-  readonly message: string
-  readonly status?: number
-}
-
-function lireEchec(echec: unknown): EchecLu | null {
-  if (typeof echec !== 'object' || echec === null) return null
-  const { message, status } = echec as { message?: unknown; status?: unknown }
-  if (typeof message !== 'string') return null
-  return { message, status: typeof status === 'number' ? status : undefined }
-}
-
 /** Remplacement d'options qui a supprimé l'ancien suivi sans pouvoir le rétablir : le suivi n'existe plus. */
 export class SuiviPerdu extends Error {
   readonly refus: unknown
@@ -206,7 +195,8 @@ export function messageEchecEntite(echec: unknown, nom: string): string {
   if (echec instanceof SuiviPerdu) {
     const refus = messageEchecEntite(echec.refus, nom)
     const retablissement = messageEchecEntite(echec.retablissement, nom)
-    return `Le suivi de « ${nom} » a été supprimé : l’enregistrement des options a échoué (${refus}), puis son rétablissement aussi (${retablissement}). Suivez-le de nouveau.`
+    const cause = `l’enregistrement des options a échoué (${refus}), puis son rétablissement aussi (${retablissement})`
+    return `Le suivi de « ${nom} » a été supprimé : ${cause}. Suivez-le de nouveau.`
   }
   const lecture = lireEchec(echec)
   if (lecture === null) return 'Erreur inattendue.'

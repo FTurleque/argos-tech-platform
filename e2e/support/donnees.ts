@@ -410,14 +410,36 @@ export async function preparerMcp(): Promise<void> {
   sql('mcp.sql', { espace: espace.id, voisin: voisin.id })
 }
 
+/** Type du filtre d'un abonnement que les parcours de suivi posent, puis retirent. */
+type TypeDeFiltre = 'SUJET' | 'ENTITE' | 'BAROMETRE'
+
 /**
- * Supprime les abonnements de l'utilisateur dont un filtre vérifie `estFiltre`. Les suppressions partent ensemble :
+ * Supprime les abonnements de l'utilisateur dont un filtre est du type donné. Les suppressions partent ensemble :
  * chacune vise un abonnement par son identifiant, sans ordre requis, et la route DELETE n'a pas de limiteur de débit.
  */
-async function supprimerAbonnements(utilisateur: string, estFiltre: (filtre: { type: string; value: string }) => boolean): Promise<void> {
-  const abonnements = await api<{ id: string; filters: { type: string; value: string }[] }[]>(utilisateur, '/api/v1/subscriptions')
-  const vises = abonnements.filter((candidat) => candidat.filters.some(estFiltre))
+async function supprimerAbonnements(utilisateur: string, typeDeFiltre: TypeDeFiltre): Promise<void> {
+  const abonnements = await api<{ id: string; filters: { type: string }[] }[]>(utilisateur, '/api/v1/subscriptions')
+  const vises = abonnements.filter((candidat) => candidat.filters.some((filtre) => filtre.type === typeDeFiltre))
   await Promise.all(vises.map((abonnement) => api(utilisateur, `/api/v1/subscriptions/${abonnement.id}`, { method: 'DELETE' })))
+}
+
+/** Abonnements personnels de l'utilisateur dont un filtre est `<type>=<valeur>`. */
+async function abonnementsPersonnels<Abonnement extends { scope: string; filters: { type: string; value: string }[] }>(
+  utilisateur: string, typeDeFiltre: TypeDeFiltre, valeur: string,
+): Promise<Abonnement[]> {
+  const abonnements = await api<Abonnement[]>(utilisateur, '/api/v1/subscriptions')
+  return abonnements.filter(
+    ({ scope, filters }) =>
+      scope === 'PERSONAL' && filters.some((filtre) => filtre.type === typeDeFiltre && filtre.value === valeur),
+  )
+}
+
+/** Compte sans abonnement du type donné, seul profil `expert-metier` actif, mise en page « classique » : état rejouable. */
+async function preparerCompteSansSuivi(utilisateur: string, typeDeFiltre: TypeDeFiltre): Promise<void> {
+  await api('alice', '/api/v1/moi')
+  await assurerCompte(utilisateur)
+  await supprimerAbonnements(utilisateur, typeDeFiltre)
+  await fixerPreferences(utilisateur, ['expert-metier'], 'classique')
 }
 
 // ------------------------------------------------------------------ Suivre des sujets
@@ -433,23 +455,14 @@ export interface AbonnementDeSujet {
   filters: { type: string; value: string }[]
 }
 
-const estFiltreSujet = (filtre: { type: string; value: string }): boolean => filtre.type === 'SUJET'
-
 /** Abonnements personnels de l'utilisateur dont un filtre est `SUJET=<sujet>`. */
 export async function abonnementsDuSujet(utilisateur: string, sujet: string): Promise<AbonnementDeSujet[]> {
-  const abonnements = await api<AbonnementDeSujet[]>(utilisateur, '/api/v1/subscriptions')
-  return abonnements.filter(
-    (abonnement) =>
-      abonnement.scope === 'PERSONAL' && abonnement.filters.some((filtre) => estFiltreSujet(filtre) && filtre.value === sujet),
-  )
+  return abonnementsPersonnels<AbonnementDeSujet>(utilisateur, 'SUJET', sujet)
 }
 
 /** Compte de hugo, sans suivi de sujet, profil developpeur inactif et mise en page « classique » : état initial rejouable. */
 export async function preparerSujets(): Promise<void> {
-  await api('alice', '/api/v1/moi')
-  await assurerCompte(COMPTE_SUJETS)
-  await supprimerAbonnements(COMPTE_SUJETS, estFiltreSujet)
-  await fixerPreferences(COMPTE_SUJETS, ['expert-metier'], 'classique')
+  await preparerCompteSansSuivi(COMPTE_SUJETS, 'SUJET')
 }
 
 // ------------------------------------------------------------------ Suivre des entités du cinéma et des séries
@@ -466,23 +479,14 @@ export interface AbonnementDEntite {
   filters: { type: string; value: string; options?: { evenements?: string[]; territoire?: string; fonctions?: string[] } }[]
 }
 
-const estFiltreEntite = (filtre: { type: string }): boolean => filtre.type === 'ENTITE'
-
 /** Abonnements personnels de l'utilisateur dont un filtre est `ENTITE=<entité>`. */
 export async function abonnementsDeLEntite(utilisateur: string, entite: string): Promise<AbonnementDEntite[]> {
-  const abonnements = await api<AbonnementDEntite[]>(utilisateur, '/api/v1/subscriptions')
-  return abonnements.filter(
-    (abonnement) =>
-      abonnement.scope === 'PERSONAL' && abonnement.filters.some((filtre) => estFiltreEntite(filtre) && filtre.value === entite),
-  )
+  return abonnementsPersonnels<AbonnementDEntite>(utilisateur, 'ENTITE', entite)
 }
 
 /** Compte de hugo sans suivi d'entité, profil culture inactif et mise en page « classique » : état initial rejouable. */
 export async function preparerEntites(): Promise<void> {
-  await api('alice', '/api/v1/moi')
-  await assurerCompte(COMPTE_ENTITES)
-  await supprimerAbonnements(COMPTE_ENTITES, estFiltreEntite)
-  await fixerPreferences(COMPTE_ENTITES, ['expert-metier'], 'classique')
+  await preparerCompteSansSuivi(COMPTE_ENTITES, 'ENTITE')
 }
 
 // ------------------------------------------------------------------ Suivre le marché (baromètres emploi)
@@ -499,24 +503,14 @@ export interface AbonnementDeBarometre {
   filters: { type: string; value: string }[]
 }
 
-const estFiltreBarometre = (filtre: { type: string }): boolean => filtre.type === 'BAROMETRE'
-
 /** Abonnements personnels de l'utilisateur dont un filtre est `BAROMETRE=<code ROME>:<territoire>`. */
 export async function abonnementsDuBarometre(utilisateur: string, barometre: string): Promise<AbonnementDeBarometre[]> {
-  const abonnements = await api<AbonnementDeBarometre[]>(utilisateur, '/api/v1/subscriptions')
-  return abonnements.filter(
-    (abonnement) =>
-      abonnement.scope === 'PERSONAL' &&
-      abonnement.filters.some((filtre) => estFiltreBarometre(filtre) && filtre.value === barometre),
-  )
+  return abonnementsPersonnels<AbonnementDeBarometre>(utilisateur, 'BAROMETRE', barometre)
 }
 
 /** Compte de hugo sans baromètre suivi, profil emploi inactif et mise en page « classique », et extrait du ROME en base. */
 export async function preparerMarche(): Promise<void> {
-  await api('alice', '/api/v1/moi')
-  await assurerCompte(COMPTE_MARCHE)
-  await supprimerAbonnements(COMPTE_MARCHE, estFiltreBarometre)
-  await fixerPreferences(COMPTE_MARCHE, ['expert-metier'], 'classique')
+  await preparerCompteSansSuivi(COMPTE_MARCHE, 'BAROMETRE')
   sql('emploi.sql', {})
 }
 

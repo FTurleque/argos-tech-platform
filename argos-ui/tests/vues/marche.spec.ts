@@ -136,12 +136,12 @@ describe('GererActualiteView, famille « Suivre le marché »', () => {
   test('EMP-03 : les territoires sont une liste fixe groupée par niveau, la France choisie par défaut', async () => {
     const { wrapper } = await ouvrirMarche(table([]))
 
-    const liste = wrapper.get(TERRITOIRE)
+    const choixTerritoire = wrapper.get(TERRITOIRE)
     expect(wrapper.findAll(`${TERRITOIRE} optgroup`).map((groupe) => groupe.attributes('label'))).toEqual([
       'France', 'Régions', 'Départements',
     ])
     expect(textes(wrapper, `${TERRITOIRE} option`)).toEqual(['France', 'Auvergne-Rhône-Alpes', 'Rhône'])
-    expect((liste.element as HTMLSelectElement).value).toBe('FR')
+    expect((choixTerritoire.element as HTMLSelectElement).value).toBe('FR')
   })
 })
 
@@ -185,7 +185,9 @@ describe('GererActualiteView, recherche d’un métier', () => {
     expect(texte(wrapper, '[data-champ="vide-metiers"]')).toBe('Aucun métier ne correspond.')
     expect(wrapper.find(`${zone('resultats')} [data-barometre]`).exists()).toBe(false)
   })
+})
 
+describe('GererActualiteView, métiers trouvés : pagination, limite de débit, texte sans image', () => {
   test('la pagination lit la page demandée de la recherche', async () => {
     const { wrapper, appels } = await chercherMetier(
       table([DEVELOPPEUR], [], { [`GET ${CHEMIN_METIERS}`]: pageMetiers([DEVELOPPEUR], 30) }),
@@ -254,7 +256,9 @@ describe('GererActualiteView, suivre un baromètre', () => {
 
     expect(textes(wrapper, `${zone('suivis')} [data-champ="territoire"]`)).toEqual(['Territoire : France', 'Territoire : Rhône'])
   })
+})
 
+describe('GererActualiteView, ne plus suivre un baromètre', () => {
   test('EMP-03-S4 : « Ne plus suivre » depuis les résultats encode l’identifiant, retire le baromètre et garde le focus', async () => {
     const { wrapper, appels } = await chercherMetier(
       table([DEVELOPPEUR], [DEVELOPPEUR_FRANCE], { [`DELETE ${cheminSuivi('M1805:FR')}`]: { statut: 204 } }),
@@ -284,7 +288,9 @@ describe('GererActualiteView, suivre un baromètre', () => {
     expect(document.activeElement).toBe(titre)
     expect(titre.getAttribute('tabindex')).toBe('-1')
   })
+})
 
+describe('GererActualiteView, suivi d’un baromètre refusé ou déjà demandé', () => {
   test('EMP-03-S2 : un refus 400 du serveur est affiché et la vignette reste non suivie', async () => {
     const refus = erreurApi(400, 'Seuls les territoires de France sont disponibles.', 'ABONNEMENT_INVALIDE')
     const { wrapper } = await chercherMetier(table([DEVELOPPEUR], [], { [`POST ${CHEMIN_BAROMETRES}`]: refus }))
@@ -432,7 +438,9 @@ describe('GererActualiteView, chargement et échecs de lecture', () => {
     expect(document.activeElement).toBe(titre)
     expect(titre.getAttribute('tabindex')).toBe('-1')
   })
+})
 
+describe('GererActualiteView, échec de lecture des territoires', () => {
   test('la lecture refusée des territoires affiche son message, désactive la liste et « Réessayer » la remplit', async () => {
     let lectures = 0
     const { wrapper } = await ouvrirMarche(
@@ -509,7 +517,9 @@ describe('GererActualiteView, recherche de métiers : accessibilité et messages
 
     expect(wrapper.get('[data-champ="annonce-marche"]').text()).toBe('')
   })
+})
 
+describe('GererActualiteView, explication des résultats absents', () => {
   test('territoires en échec : « Métiers trouvés » dit pourquoi aucun résultat ne s’affiche', async () => {
     const { wrapper } = await chercherMetier(
       table([DEVELOPPEUR], [], { [`GET ${CHEMIN_TERRITOIRES}`]: erreurApi(503, 'Territoires indisponibles.') }),

@@ -1,9 +1,11 @@
 // Page « Gérer ma veille » (SUJ-02, SUJ-05, SUJ-06) : onglets de catégorie, modèle de vignette, libellés d'état et de bouton,
 // messages d'échec du suivi. Conversion de forme et libellés seulement : l'état de suivi, les indicateurs et le seuil du
-// nombre de comptes sont ceux du serveur (arc42 §5.1). Module pur, sans import exécuté : testé par `node --test`.
+// nombre de comptes sont ceux du serveur (arc42 §5.1). Module pur (seuls imports exécutés : `statuts-http.ts`
+// et `echec-lu.ts`), testé par `node --test`.
 import { STATUT_CONFLIT, STATUT_INTROUVABLE } from '../api/statuts-http.ts'
 import type { EtatSuiviSujet, SujetVue } from '../api/sujets.ts'
 import type { CodeEtatBarometre, CodeEtatSujet, VignetteSujet } from '../mises-en-page/modele.ts'
+import { lireEchec } from './echec-lu.ts'
 
 /** Onglet d'une catégorie du catalogue. */
 export interface OngletSujets {
@@ -68,23 +70,6 @@ export function libelleBouton(etat: CodeEtatSujet | CodeEtatBarometre, actif: bo
 }
 
 const CODE_SUJET_INCLUS = 'SUJET_INCLUS'
-
-interface EchecLu {
-  readonly message: string
-  readonly status?: number
-  readonly code?: string
-}
-
-function lireEchec(echec: unknown): EchecLu | null {
-  if (typeof echec !== 'object' || echec === null) return null
-  const { message, status, code } = echec as { message?: unknown; status?: unknown; code?: unknown }
-  if (typeof message !== 'string') return null
-  return {
-    message,
-    status: typeof status === 'number' ? status : undefined,
-    code: typeof code === 'string' ? code : undefined,
-  }
-}
 
 /** Phrase qui dit pourquoi un suivi ou une fin de suivi a échoué : sujet inclus, sujet retiré du catalogue ou autre refus. */
 export function messageEchecSuivi(echec: unknown, libelle: string): string {

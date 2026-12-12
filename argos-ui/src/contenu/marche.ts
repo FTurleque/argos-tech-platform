@@ -1,10 +1,11 @@
 // « Suivre le marché » de la page « Gérer l’actualité » (EMP-03, EMP-05, EMP-07) : modèle de vignette d'un baromètre, groupes de
 // territoires, messages d'échec et mention de source. Conversion de forme et libellés seulement : la recherche de métiers, les
 // territoires de France, l'état de suivi et le seuil du nombre de personnes sont ceux du serveur (arc42 §5.1). Module pur,
-// sans dépendance au framework (seul import exécuté : `statuts-http.ts`) : testé par `node --test`.
+// sans dépendance au framework (seuls imports exécutés : `statuts-http.ts` et `echec-lu.ts`) : testé par `node --test`.
 import type { BarometreVue, MetierVue, TerritoireVue } from '../api/marche.ts'
 import { STATUT_TROP_DE_DEMANDES } from '../api/statuts-http.ts'
 import type { CodeEtatBarometre, Libelle, VignetteBarometre } from '../mises-en-page/modele.ts'
+import { lireEchec } from './echec-lu.ts'
 
 /** Mention de source des baromètres, en texte et sans logo : chiffres de France Travail, sans calcul d'ARGOS (EMP-05, EMP-06). */
 export const MENTION_SOURCE_EMPLOI = 'Source : France Travail. Les chiffres des baromètres sont ceux publiés par France Travail.'
@@ -116,18 +117,6 @@ export function groupesTerritoires(territoires: readonly TerritoireVue[]): reado
   const autres = territoires.filter((territoire) => !niveauxConnus.has(territoire.type))
   const groupes = autres.length > 0 ? [...connus, { libelle: LIBELLE_AUTRES_TERRITOIRES, territoires: autres }] : connus
   return groupes.filter((groupe) => groupe.territoires.length > 0)
-}
-
-interface EchecLu {
-  readonly message: string
-  readonly status?: number
-}
-
-function lireEchec(echec: unknown): EchecLu | null {
-  if (typeof echec !== 'object' || echec === null) return null
-  const { message, status } = echec as { message?: unknown; status?: unknown }
-  if (typeof message !== 'string') return null
-  return { message, status: typeof status === 'number' ? status : undefined }
 }
 
 /**
