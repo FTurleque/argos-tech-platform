@@ -9,6 +9,7 @@
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (AFF-08, AFF-09) |
 | Changement archivé du 2026-12-08 | [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md) (AFF-10) |
 | Changement archivé du 2026-12-11 | [`enrichir-ma-veille`](/openspec/changes/archive/2026-12-11-enrichir-ma-veille/proposal.md) (AFF-06, AFF-07) |
+| Changement en cours | [`completer-le-parametrage`](/openspec/changes/completer-le-parametrage/proposal.md) (AFF-10 modifiée) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `workspace`, `catalog`, `API & Security`, IHM `argos-ui` (couches contenu et mise en page) |
 
