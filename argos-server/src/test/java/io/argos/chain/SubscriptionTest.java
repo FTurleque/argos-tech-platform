@@ -513,10 +513,18 @@ class SubscriptionTest {
         assertEquals(0, sousArgosApp("ines", "DELETE FROM subscription WHERE id = '" + personnel + "'"));
         assertEquals(1, sousArgosApp("karim", "UPDATE subscription SET state = 'SUSPENDED' WHERE id = '" + id + "'"));
         assertEquals(1, sousArgosApp("jules", "UPDATE subscription SET state = 'SUSPENDED' WHERE id = '" + personnel + "'"));
-        // Seul l'état est modifiable : les critères restent hors de portée d'argos_app.
+        // Profil (ABO-14, V57) : celui d'autrui reste intact ; un abonnement d'équipe n'en reçoit aucun, même par son
+        // administrateur, que la politique laisse passer et que la contrainte arrête.
+        assertEquals(0, sousArgosApp("ines", "UPDATE subscription SET profil = 'culture' WHERE id = '" + personnel + "'"));
+        assertEquals(0, sousArgosApp("jules", "UPDATE subscription SET profil = 'culture' WHERE id = '" + id + "'"));
+        java.sql.SQLException profilRefuse = org.junit.jupiter.api.Assertions.assertThrows(java.sql.SQLException.class,
+                () -> sousArgosApp("karim", "UPDATE subscription SET profil = 'culture' WHERE id = '" + id + "'"));
+        assertEquals("23514", profilRefuse.getSQLState(), "contrainte subscription_profil_ck");
+        assertEquals("developpeur", baseDeTest.string("SELECT profil FROM subscription WHERE id = '" + personnel + "'"));
+        // Seuls l'état et le profil sont modifiables : les critères restent hors de portée d'argos_app.
         java.sql.SQLException refus = org.junit.jupiter.api.Assertions.assertThrows(java.sql.SQLException.class,
                 () -> sousArgosApp("jules", "UPDATE subscription SET filters = '[]' WHERE id = '" + personnel + "'"));
-        assertEquals("42501", refus.getSQLState(), "privilège UPDATE limité à la colonne state");
+        assertEquals("42501", refus.getSQLState(), "privilège UPDATE limité aux colonnes state et profil");
         assertEquals("SUSPENDED", baseDeTest.string("SELECT state FROM subscription WHERE id = '" + id + "'"));
         assertEquals(1, baseDeTest.count("SELECT jsonb_array_length(filters) FROM subscription WHERE id = '" + personnel + "'"));
     }

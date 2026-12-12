@@ -1,5 +1,6 @@
 // Banc d'essai de la barre du haut (voir banc/barre.html) : le cadre réel de l'application (App.vue et sa
-// feuille de style) avec une session factice et des vues vides, aucune requête au serveur.
+// feuille de style) avec une session factice et des vues vides, aucune requête au serveur. `profils=deux` ouvre la session
+// d'un compte à deux profils actifs, dont les lectures sont simulées : la barre porte alors la liste « Profil » (PRF-22).
 import { createApp, h as creerNoeud } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../src/App.vue'
@@ -23,6 +24,25 @@ if (ouverte) {
     adminPlateforme: true,
     creeLe: '2026-01-01T00:00:00Z',
   }
+}
+
+/** Réponses aux lectures de la liste des profils ; toute autre requête échoue. */
+const PROFILS = [
+  { identifiant: 'developpeur', libelle: 'Développeur' },
+  { identifiant: 'expert-metier', libelle: 'Expert métier' },
+]
+function simulerProfils(): void {
+  const preferences = { profilsActifs: PROFILS.map((profil) => profil.identifiant), profilAffiche: 'developpeur' }
+  window.fetch = (adresse) => {
+    const chemin = new Request(adresse).url
+    if (chemin.endsWith('/api/v1/preferences')) return Promise.resolve(Response.json(preferences))
+    if (chemin.endsWith('/api/v1/catalogue/profils')) return Promise.resolve(Response.json(PROFILS))
+    return Promise.reject(new TypeError(`Requête inattendue du banc : ${chemin}`))
+  }
+}
+if (ouverte && new URLSearchParams(window.location.search).get('profils') === 'deux') {
+  simulerProfils()
+  etatSession.compteVerifie = true
 }
 
 const VueVide = { render: () => creerNoeud('p') }

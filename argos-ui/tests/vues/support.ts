@@ -1,7 +1,7 @@
 // Outillage des tests de composants (Vitest, happy-dom) : API simulée derrière `fetch` et montage d'une vue par son
 // adresse, avec le routeur de l'IHM en mémoire (`createMemoryHistory`). Aucun réseau, aucun navigateur réel.
 import { flushPromises, mount, type VueWrapper } from '@vue/test-utils'
-import { vi as simulation } from 'vitest'
+import { expect, vi as simulation } from 'vitest'
 import { defineComponent, h as creerNoeud } from 'vue'
 import { createMemoryHistory, createRouter, RouterView, type Router } from 'vue-router'
 import { apiBaseUrl } from '../../src/api/client'
@@ -149,4 +149,16 @@ export async function choisirFichiers(wrapper: VueWrapper, selecteur: string, fi
 /** Texte des éléments d'un sélecteur, espaces normalisés. */
 export function textes(wrapper: VueWrapper, selecteur: string): string[] {
   return wrapper.findAll(selecteur).map((element) => element.text().replace(/\s+/g, ' ').trim())
+}
+
+/** Vérifie le logo de TMDB d'une mention : dessiné sur place, décoratif, sans adresse ni image (ENT-10, ENT-10-S2). */
+export function verifierLogoTmdb(wrapper: VueWrapper, mention: string) {
+  const logo = wrapper.get(`[data-champ="${mention}"] svg[data-logo="tmdb"]`)
+  expect(logo.attributes('aria-hidden')).toBe('true')
+  expect(logo.attributes('focusable')).toBe('false')
+  expect(logo.findAll('path').length).toBeGreaterThan(0)
+  const degrade = logo.get('linearGradient').attributes('id')
+  expect(logo.get('path').attributes('fill')).toBe(`url(#${degrade})`)
+  expect(logo.find('image, use, [src], [href]').exists()).toBe(false)
+  expect(logo.html()).not.toMatch(/https?:\/\/(?!www\.w3\.org\/)/)
 }

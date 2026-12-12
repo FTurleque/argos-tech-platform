@@ -78,6 +78,8 @@ GET /api/v1/signals/{id}/versions/{versionId}/raw	EXCLUE	public : contenu publi�
 POST /api/v1/subscriptions	espace (corps)	/api/v1/subscriptions	{"scope":"TEAM","teamWorkspaceId":"${espaceE}","filters":[{"type":"PACKAGE","value":"${paquet}"}],"channel":"EMAIL","frequency":"DAILY","mandatory":false}	ADMIN_ESPACE	201	EXPLOITANT,AUTRE_ESPACE	404
 DELETE /api/v1/subscriptions/{id}	abonnement personnel	/api/v1/subscriptions/${abonnementPerso}	-	LECTEUR	204	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 DELETE /api/v1/subscriptions/{id}	abonnement d'équipe	/api/v1/subscriptions/${abonnementEquipe}	-	ADMIN_ESPACE	204	EXPLOITANT,AUTRE_ESPACE	404
+PATCH /api/v1/subscriptions/{id}	abonnement personnel	/api/v1/subscriptions/${abonnementPerso}	{"profil":"culture"}	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
+PATCH /api/v1/subscriptions/{id}	abonnement d'équipe	/api/v1/subscriptions/${abonnementEquipe}	{"profil":"culture"}	ADMIN_ESPACE	400	EXPLOITANT,AUTRE_ESPACE	404
 POST /api/v1/subscriptions/{id}/leave	abonnement personnel	/api/v1/subscriptions/${abonnementPerso}/leave	-	LECTEUR	204	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 POST /api/v1/subscriptions/{id}/leave	abonnement d'équipe	/api/v1/subscriptions/${abonnementEquipe}/leave	-	LECTEUR	204	EXPLOITANT,AUTRE_ESPACE	404
 POST /api/v1/subscriptions/{id}/reactivation	abonnement personnel	/api/v1/subscriptions/${abonnementPerso}/reactivation	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404

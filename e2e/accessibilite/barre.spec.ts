@@ -68,6 +68,32 @@ for (const { session, commande, role, textesMin } of SESSIONS) {
 }
 }
 
+for (const theme of ['clair', 'sombre'] as const) {
+  const titre = `barre, PRF-22-S4 : la liste des profils est nommée, contrastée, au focus visible et lisible à 320 px (${theme})`
+  test(titre, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme === 'sombre' ? 'dark' : 'light' })
+    await page.goto('/banc/barre.html?session=ouverte&profils=deux')
+    const barre = page.locator(BARRE)
+    const choixProfil = barre.getByRole('combobox', { name: 'Profil affiché' })
+    await expect(choixProfil).toHaveValue('developpeur')
+    await expect(choixProfil.locator('option')).toHaveText(['Développeur', 'Expert métier'])
+    await verifierBordure(choixProfil, 'repos')
+    await auditerEtats(choixProfil, async (etat) => {
+      await verifierContrastes(page, BARRE, TEXTES_BARRE_FERMEE + 1)
+      await verifierBordure(choixProfil, etat)
+      const couleurs = await choixProfil.evaluate((element) => {
+        const style = getComputedStyle(element)
+        return { texte: style.color, fond: style.backgroundColor }
+      })
+      const contraste = contrasteSurFonds(couleurs.texte, [couleurs.fond])
+      expect(contraste, `contraste du profil affiché (${etat})`).toBeGreaterThanOrEqual(SEUILS.texte)
+    })
+    await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+    await verifierClavier(page, BARRE)
+    await verifierRedistribution(page, BARRE)
+  })
+}
+
 /** Sous-menus de la barre d'un administrateur plateforme sur le portail web (banc, session ouverte) et leurs liens (AFF-10). */
 const SOUS_MENUS = [
   { nom: 'S’abonner', liens: ['Recherche', 'Gérer l’actualité', 'Gérer ma veille', 'Mes abonnements', 'Sources'] },

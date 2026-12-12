@@ -16,7 +16,7 @@ import io.quarkus.test.junit.QuarkusTest;
 
 /**
  * Migration V58 (changement {@code ranger-les-sources-automatiquement}, tâche 1.3, WEB-11) appliquée à une base remplie à
- * V56 : une source déjà rangée est tenue pour choisie, une source sans thème est à ranger ; seuls trois états sont admis et
+ * V57 : une source déjà rangée est tenue pour choisie, une source sans thème est à ranger ; seuls trois états sont admis et
  * {@code argos_app} modifie la provenance avec le thème.
  */
 @QuarkusTest
@@ -28,7 +28,7 @@ class MigrationV58Test {
     void sourcesRangeesTenuesPourChoisiesEtLesAutresARanger() throws SQLException {
         UUID compte = UUID.randomUUID();
         try (BaseJetable jetable = BaseJetable.creer("argos_migration_v58")) {
-            jetable.migrer("56");
+            jetable.migrer("57");
             try (Connection connexion = jetable.connecter()) {
                 executer(connexion, "INSERT INTO compte(id, sujet_oidc, nom_affiche) VALUES (?, 'sujet-v58', 'Lina')", compte);
                 source(connexion, compte, "https://flux.test/rangee", "IA");

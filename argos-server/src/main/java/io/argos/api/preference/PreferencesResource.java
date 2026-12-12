@@ -15,9 +15,9 @@ import jakarta.ws.rs.core.MediaType;
 
 import io.argos.api.Erreur;
 import io.argos.api.UtilisateurCourant;
-import io.argos.commun.DonneeInvalide;
 import io.argos.catalog.miseenpage.CatalogueMisesEnPage;
 import io.argos.catalog.profil.CatalogueProfils;
+import io.argos.commun.DonneeInvalide;
 import io.argos.workspace.preference.AucunProfilActifException;
 import io.argos.workspace.preference.ContenuVeille;
 import io.argos.workspace.preference.PreferencesService;
@@ -31,8 +31,8 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 /**
- * Préférences de l'utilisateur courant : mise en page (AFF-01, AFF-03, AFF-04) et profils de
- * veille actifs (PRF-01).
+ * Préférences de l'utilisateur courant : mise en page (AFF-01, AFF-03, AFF-04), profils de
+ * veille actifs (PRF-01) et profil affiché (PRF-22).
  *
  * <p>Les préférences sont enregistrées côté serveur : le portail web et le client desktop lisent
  * la même valeur. Elles ne modifient aucun droit (PRF-05).
@@ -62,6 +62,10 @@ public class PreferencesResource {
 
     @Schema(name = "ChoixTheme")
     public record ChoixTheme(String theme) {
+    }
+
+    @Schema(name = "ChoixProfilAffiche")
+    public record ChoixProfilAffiche(String profilAffiche) {
     }
 
     static final String CONTENU_INCONNU = "CONTENU_INCONNU";
@@ -148,6 +152,23 @@ public class PreferencesResource {
         ThemeAffichage theme = ThemeAffichage.reconnu(demande).orElseThrow(
                 () -> new DonneeInvalide("DONNEE_INVALIDE", "Le thème doit valoir SYSTEME, CLAIR ou SOMBRE.", "theme"));
         return resolution.resoudre(preferences.choisirTheme(compte(), theme));
+    }
+
+    @PUT
+    @Path("/profil-affiche")
+    @Operation(summary = "Choisir le profil affiché dans « Ma veille » et « Actualités » parmi ses profils actifs")
+    @APIResponse(responseCode = "200", description = "Profil affiché enregistré, restitué à tous les clients du compte",
+            content = @Content(schema = @Schema(implementation = PreferencesEffectives.class)))
+    @APIResponse(responseCode = "400", description = "Profil inactif ou inconnu (DONNEE_INVALIDE)",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
+    public PreferencesEffectives choisirProfilAffiche(ChoixProfilAffiche choix) {
+        UUID compte = compte();
+        String demande = choix == null ? null : choix.profilAffiche();
+        if (demande == null || !resolution.resoudre(preferences.lire(compte)).profilsActifs().contains(demande)) {
+            throw new DonneeInvalide("DONNEE_INVALIDE", "Le profil affiché doit être l'un de vos profils actifs.",
+                    "profilAffiche");
+        }
+        return resolution.resoudre(preferences.choisirProfilAffiche(compte, demande));
     }
 
     @PUT

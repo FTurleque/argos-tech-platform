@@ -59,11 +59,13 @@ public class SubscriptionService {
     /**
      * Abonnement enregistré. {@code sujetsRetires} nomme les sujets de ses filtres {@code SUJET} que le catalogue ne
      * publie plus : l'abonnement porte alors sur un sujet retiré et ne retient aucun élément (SUJ-08) ; vide sinon.
+     * {@code profil} est le profil de veille d'un abonnement {@code PERSONAL} ; nul pour un abonnement {@code TEAM}, qui
+     * paraît avec chaque profil (ABO-14).
      */
     public record Subscription(UUID id, String scope, @JsonProperty("ownerWorkspaceId") UUID espaceProprietaireId,
             UUID ownerUserId,
             List<SubscriptionRequest.Filter> filters, String channel, String frequency, boolean mandatory, String state,
-            Instant createdAt, List<String> sujetsRetires) {
+            Instant createdAt, String profil, List<String> sujetsRetires) {
 
         /** Vrai si l'abonnement est actif ; faux s'il est suspendu ({@code SUSPENDED}). */
         public boolean actif() {
@@ -307,13 +309,14 @@ public class SubscriptionService {
         UUID id = UUID.randomUUID();
         String sql = """
                 INSERT INTO subscription(id, scope, owner_workspace_id, owner_user_id, filters, channel, frequency,
-                                         mandatory, state, created_at)
-                VALUES (?, ?, ?, ?, ?::jsonb, ?, ?, ?, 'ACTIVE', now())
+                                         mandatory, profil, state, created_at)
+                VALUES (?, ?, ?, ?, ?::jsonb, ?, ?, ?, ?, 'ACTIVE', now())
                 """;
         Jdbc.Liaison liaison = Jdbc.parametres(id, validated.scope(),
                 PORTEE_EQUIPE.equals(validated.scope()) ? request.espaceProprietaireId() : null,
                 PORTEE_PERSONNELLE.equals(validated.scope()) ? request.ownerUserId() : null,
-                filtresSerialises(validated.filters()), validated.channel(), validated.frequency(), request.mandatory());
+                filtresSerialises(validated.filters()), validated.channel(), validated.frequency(), request.mandatory(),
+                request.profil());
         try {
             sousLeCompte(accountId, "enregistrement de l'abonnement impossible",
                     connexion -> Jdbc.modifier(connexion, sql, liaison));
@@ -459,6 +462,18 @@ public class SubscriptionService {
     }
 
     /**
+     * Rattache un abonnement {@code PERSONAL} à un autre profil (ABO-14-S2), que l'appelant a confronté au catalogue.
+     * Idempotent. Vide si l'abonnement est inconnu, n'est pas personnel ou n'appartient pas au compte.
+     */
+    @Transactional
+    public Optional<Subscription> changerProfil(UUID subscriptionId, UUID accountId, String profil) {
+        int modifies = sousLeCompte(accountId, "changement de profil de l'abonnement impossible", connexion -> Jdbc.modifier(
+                connexion, "UPDATE subscription SET profil = ? WHERE id = ? AND scope = 'PERSONAL' AND owner_user_id = ?",
+                Jdbc.parametres(profil, subscriptionId, accountId)));
+        return modifies == 1 ? find(subscriptionId, accountId) : Optional.empty();
+    }
+
+    /**
      * Retrait de l'utilisateur d'un abonnement : refusé pour un {@code TEAM} obligatoire ; retrait
      * personnel pour un {@code TEAM} facultatif actif (décision du 2026-11-16, Q-5) ; suspension pour un
      * {@code PERSONAL} qu'il possède, actif ou déjà suspendu (proposition P-8 du changement
@@ -507,6 +522,7 @@ public class SubscriptionService {
     private static final String FILTRE_ENTITE = TypeCritere.ENTITE.name();
     private static final String FILTRE_BAROMETRE = TypeCritere.BAROMETRE.name();
     private static final String TYPE_UUID = "uuid";
+    private static final String ATTRIBUT_PROFIL = "profil";
 
     record Validated(String scope, List<SubscriptionRequest.Filter> filters, String channel, String frequency) {
     }
@@ -525,6 +541,7 @@ public class SubscriptionService {
         if (request.mandatory() == null) {
             throw new SubscriptionRejectedException("mandatory", "attribut manquant : caractère obligatoire ou facultatif");
         }
+        validerProfil(scope, request.profil());
         return new Validated(scope, filters, request.channel().strip().toUpperCase(Locale.ROOT),
                 request.frequency().strip().toUpperCase(Locale.ROOT));
     }
@@ -561,6 +578,16 @@ public class SubscriptionService {
         }
     }
 
+    /** Un abonnement personnel est rattaché à un profil, un abonnement d'équipe à aucun (ABO-14). */
+    private static void validerProfil(String scope, String profil) {
+        if (scope.equals(PORTEE_PERSONNELLE) && blank(profil)) {
+            throw new SubscriptionRejectedException(ATTRIBUT_PROFIL, "attribut manquant : profil de veille");
+        }
+        if (scope.equals(PORTEE_EQUIPE) && profil != null) {
+            throw new SubscriptionRejectedException(ATTRIBUT_PROFIL, "un abonnement TEAM n'est rattaché à aucun profil");
+        }
+    }
+
     /** Filtres validés et normalisés ; au moins un filtre est exigé. */
     private static List<SubscriptionRequest.Filter> filtres(List<SubscriptionRequest.Filter> recus) {
         if (recus == null || recus.isEmpty()) {
@@ -593,7 +620,7 @@ public class SubscriptionService {
 
     private static final String COLUMNS = """
             s.id, s.scope, s.owner_workspace_id, s.owner_user_id, s.filters::text, s.channel, s.frequency, s.mandatory,
-            s.state, s.created_at""".replace("s.", "");
+            s.state, s.created_at, s.profil""".replace("s.", "");
 
     /** Abonnement lu à partir de la colonne {@code premiere} (colonnes {@link #COLUMNS}). */
     private static Subscription subscription(ResultSet rows, int premiere) throws SQLException {
@@ -601,7 +628,7 @@ public class SubscriptionService {
                 rows.getObject(premiere + 2, UUID.class), rows.getObject(premiere + 3, UUID.class),
                 filtresLus(rows.getString(premiere + 4)), rows.getString(premiere + 5),
                 rows.getString(premiere + 6), rows.getBoolean(premiere + 7), rows.getString(premiere + 8),
-                rows.getObject(premiere + 9, OffsetDateTime.class).toInstant(), List.of());
+                rows.getObject(premiere + 9, OffsetDateTime.class).toInstant(), rows.getString(premiere + 10), List.of());
     }
 
     /** Même abonnement, avec les sujets de ses filtres que le catalogue ne publie plus (SUJ-08). */
@@ -613,7 +640,7 @@ public class SubscriptionService {
         }
         return new Subscription(abonnement.id(), abonnement.scope(), abonnement.espaceProprietaireId(),
                 abonnement.ownerUserId(), abonnement.filters(), abonnement.channel(), abonnement.frequency(),
-                abonnement.mandatory(), abonnement.state(), abonnement.createdAt(), retires);
+                abonnement.mandatory(), abonnement.state(), abonnement.createdAt(), abonnement.profil(), retires);
     }
 
     private static List<SubscriptionRequest.Filter> filtresLus(String document) {

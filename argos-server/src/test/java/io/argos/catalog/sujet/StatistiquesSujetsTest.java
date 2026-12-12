@@ -66,9 +66,9 @@ class StatistiquesSujetsTest {
     private void suiveurs(String sujet, int nombre) {
         baseDeTest.exec("INSERT INTO compte(id, sujet_oidc, nom_affiche) SELECT gen_random_uuid(), '" + PREFIXE + sujet
                 + "-' || n, 'Suiveur ' || n FROM generate_series(1, " + nombre + ") AS n");
-        baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at)"
+        baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at, profil)"
                 + " SELECT gen_random_uuid(), 'PERSONAL', id, '[{\"type\":\"SUJET\",\"value\":\"" + sujet + "\"}]'::jsonb,"
-                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now() FROM compte WHERE sujet_oidc LIKE '" + PREFIXE + sujet + "-%'");
+                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'developpeur' FROM compte WHERE sujet_oidc LIKE '" + PREFIXE + sujet + "-%'");
     }
 
     private static Map<String, Integer> elements(Object... sujetsEtNombres) {
@@ -124,9 +124,9 @@ class StatistiquesSujetsTest {
     void seulsLesAbonnementsPersonnelsActifsAFiltreUniqueComptent() {
         suiveurs("python", 6);
         baseDeTest.exec("UPDATE subscription SET state = 'SUSPENDED' WHERE id = (SELECT id FROM subscription LIMIT 1)");
-        baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at)"
+        baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at, profil)"
                 + " SELECT gen_random_uuid(), 'PERSONAL', owner_user_id, filters || '[{\"type\":\"TECHNOLOGY\",\"value\":\"x\"}]'::jsonb,"
-                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now() FROM subscription WHERE state = 'ACTIVE'");
+                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now(), profil FROM subscription WHERE state = 'ACTIVE'");
 
         statistiques.recalculer(elements("python", 0), CALCUL);
 

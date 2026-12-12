@@ -1,6 +1,7 @@
 package io.argos.api.veille;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -85,6 +86,20 @@ class UnionProfilsTest {
 
         assertEquals(List.of("contenu avis"), retenus.stream().map(Retenu::contenu).toList());
         assertEquals(List.of("developpeur"), retenus.get(0).profils());
+    }
+
+    /**
+     * PRF-06, ADR-0051 : le garde-fou d'un profil actif bloque l'élément qu'il range même quand un autre profil est
+     * affiché ; il laisse passer un élément validé ou qu'il ne range pas.
+     */
+    @Test
+    void prf06GardeFouDUnProfilActifNonAffiche() {
+        List<ManifesteProfil> masques = List.of(DEVELOPPEUR, EXPERT);
+
+        assertTrue(UnionProfils.bloque(masques, candidat("fiche", false, "avis-securite", "textes-officiels")));
+        assertFalse(UnionProfils.bloque(masques, candidat("fiche", true, "avis-securite", "textes-officiels")));
+        assertFalse(UnionProfils.bloque(masques, candidat("avis", false, "avis-securite")));
+        assertFalse(UnionProfils.bloque(List.of(), candidat("fiche", false, "textes-officiels")));
     }
 
     /** Un élément d'une catégorie qu'aucune rubrique active ne range n'est pas restitué. */

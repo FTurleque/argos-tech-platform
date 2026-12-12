@@ -111,6 +111,8 @@ body { margin: 0; }
 input, select, textarea { max-width: 100%; }
 
 .muted { color: var(--muted); font-size: 0.9rem; }
+/* Logo d'une source citée (ENT-10) : à la hauteur du texte de sa mention, plus discret que la marque d'Argos. */
+.logo-source { display: inline-block; height: 0.75em; width: auto; margin-inline-end: 0.35em; vertical-align: baseline; }
 .actualite-nature { margin: 0 0 0.15rem; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 /* Message d'état (rôle status implicite) affiché comme un paragraphe. */
 output { display: block; margin: 1em 0; }

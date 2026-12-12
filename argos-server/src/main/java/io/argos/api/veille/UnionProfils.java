@@ -191,6 +191,12 @@ public final class UnionProfils {
         return List.copyOf(retenus.values());
     }
 
+    /** Vrai si l'un des profils range l'élément sans pouvoir le diffuser : aucune voie ne le restitue alors. */
+    static <T> boolean bloque(List<ManifesteProfil> profils, Candidat<T> candidat) {
+        return profils.stream().anyMatch(profil -> !profil.diffusable(candidat.valideParUnExpert())
+                && !rubriquesQuiRangent(profil, candidat).isEmpty());
+    }
+
     private static <T> List<Rubrique> rubriquesQuiRangent(ManifesteProfil profil, Candidat<T> candidat) {
         return profil.rubriques().stream()
                 .filter(rubrique -> rubrique != null && candidat.categories().stream().anyMatch(rubrique::range))

@@ -5,12 +5,14 @@
 // Données de « Ma veille » : support/donnees.ts (preparerVeille), donnees/veille.sql.
 import { api, fixerPreferences, VEILLE, veilleDe } from '../support/donnees'
 import {
+  afficherProfilDeJules,
   article,
   capture,
   choisirMiseEnPage,
   DEUX_PROFILS,
   JAMAIS_POUR_JULES,
-  titres,
+  listeProfils,
+  PROFILS_JULES,
   UNION_JULES,
 } from '../support/ecrans'
 import { appelApiAuthentifie, lancerDesktop, ouvrirVueConnectee, verifierJournalLocal, type ApplicationDesktop } from '../support/electron'
@@ -65,7 +67,7 @@ test('2.5 (AFF-03-S1) : « fantaisie » choisie sur le web, le client desktop s�
     await verifierJournalLocal(desktop)
   })
 
-test('5.2 : developpeur + expert-metier, « gazette » choisie sur le web, retrouvée sur le desktop avec l’union de ses veilles',
+test('5.2, PRF-22-S1 : developpeur + expert-metier, « gazette » et le profil choisis sur le web, retrouvés sur le desktop',
   async ({ page, navigateurSysteme }, testInfo) => {
     await fixerPreferences('jules', DEUX_PROFILS, 'classique')
 
@@ -73,6 +75,10 @@ test('5.2 : developpeur + expert-metier, « gazette » choisie sur le web, retro
     await seConnecterDepuis(page, '/affichage', 'jules')
     await expect(page.getByRole('heading', { name: 'Mise en page', exact: true })).toBeVisible()
     await choisirMiseEnPage(page, 'jules', 'gazette')
+    const [developpeur, expert] = PROFILS_JULES
+    await listeProfils(page).selectOption({ label: expert.libelle })
+    await expect.poll(async () => (await api<{ profilAffiche: string }>('jules', '/api/v1/preferences')).profilAffiche)
+      .toBe(expert.identifiant)
 
     // 2. Client desktop, même compte : « Ma veille » s'affiche en gazette.
     desktop = await lancerDesktop({ dossierDonnees: testInfo.outputPath('donnees-desktop') })
@@ -84,23 +90,26 @@ test('5.2 : developpeur + expert-metier, « gazette » choisie sur le web, retro
     await expect(fenetre.locator('[data-mise-en-page="gazette"]')).toBeVisible()
     await fenetre.evaluate(() => document.fonts.ready)
 
-    // Union des deux profils et de l'abonnement personnel, sans doublon, dans l'ordre du serveur.
+    // Profil choisi sur le web, puis l'autre : à eux deux, l'union des profils et de l'abonnement personnel, sans doublon.
+    await expect(listeProfils(fenetre)).toHaveValue(expert.identifiant)
     const reponse = await veilleDe('jules')
     expect(reponse.profilsActifs).toEqual(DEUX_PROFILS)
     await expect(fenetre.getByText('Profils actifs : Développeur, Expert métier')).toBeVisible()
-    const affiches = await titres(fenetre)
-    expect(affiches).toEqual(reponse.items.map((element) => element.titre))
-    expect([...affiches].sort()).toEqual([...UNION_JULES].sort())
-    expect(new Set(affiches).size, 'aucun doublon').toBe(affiches.length)
-    // Rubriques des deux profils ; l'avis du seul abonnement n'en porte pas ; mention IA conservée.
-    await expect(article(fenetre, VEILLE.avisCommun).locator('[data-champ="rubrique"]')).toHaveText(['Sécurité'])
+    const attendus = reponse.items.map((element) => element.titre)
+    expect([...attendus].sort()).toEqual([...UNION_JULES].sort())
+    expect(new Set(attendus).size, 'aucun doublon').toBe(attendus.length)
+    // Rubriques de chaque profil ; l'avis du seul abonnement n'en porte pas ; mention IA conservée.
+    await afficherProfilDeJules(fenetre, expert)
     await expect(article(fenetre, VEILLE.ficheIa).locator('[data-champ="rubrique"]')).toHaveText(['Réglementation'])
     await expect(article(fenetre, VEILLE.ficheExpert).locator('[data-champ="rubrique"]')).toHaveText(['Réglementation'])
-    await expect(article(fenetre, VEILLE.avisAbonne).locator('[data-champ="rubrique"]')).toHaveCount(0)
     await expect(article(fenetre, VEILLE.ficheIa).locator('[data-mention="ia"]')).toBeVisible()
+    const textes = [await fenetre.locator('body').innerText()]
+    await afficherProfilDeJules(fenetre, developpeur)
+    await expect(article(fenetre, VEILLE.avisCommun).locator('[data-champ="rubrique"]')).toHaveText(['Sécurité'])
+    await expect(article(fenetre, VEILLE.avisAbonne).locator('[data-champ="rubrique"]')).toHaveCount(0)
+    textes.push(await fenetre.locator('body').innerText())
     // Rien de plus que les droits de jules.
-    const texte = await fenetre.locator('body').innerText()
-    for (const absent of JAMAIS_POUR_JULES) expect(texte).not.toContain(absent)
+    for (const absent of JAMAIS_POUR_JULES) expect(textes.join('\n')).not.toContain(absent)
     await capture(fenetre, 'desktop-veille-gazette')
 
     await expect.poll(() => appelApiAuthentifie(desktop!, '/api/v1/preferences')).toBe(true)

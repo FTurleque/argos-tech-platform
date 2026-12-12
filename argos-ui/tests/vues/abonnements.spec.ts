@@ -127,6 +127,119 @@ describe('AbonnementsView : sujets retirés', () => {
   })
 })
 
+const RATTACHE = { ...ACTIF, profil: 'developpeur' }
+const ADRESSE_ABONNEMENT = `/api/v1/subscriptions/${ACTIF_ID}`
+const CATALOGUE = ['developpeur', 'culture', 'emploi'].map((identifiant) => ({
+  identifiant, libelle: identifiant.toUpperCase(), description: '', version: '1', rubriques: [], gardeFous: [],
+}))
+
+function compteAvecProfils(corps: unknown[], profilsActifs: string[], complement: TableApi = {}): TableApi {
+  return {
+    ...repondreAvecAbonnements(corps),
+    'GET /api/v1/catalogue/profils': { corps: CATALOGUE },
+    'GET /api/v1/preferences': {
+      corps: {
+        miseEnPage: 'classique', miseEnPageChoisie: null, miseEnPageIndisponible: false, message: null, profilsActifs,
+        profilsParDefaut: false, profilsIndisponibles: [], profilAffiche: profilsActifs[0],
+      },
+    },
+    ...complement,
+  }
+}
+
+describe('AbonnementsView : profil d’un abonnement (ABO-14)', () => {
+  test('ABO-14-S2 : rattacher un abonnement à un autre profil actif l’enregistre et l’annonce', async () => {
+    const appels = simulerApi(
+      compteAvecProfils([RATTACHE], ['culture', 'developpeur'], {
+        [`PATCH ${ADRESSE_ABONNEMENT}`]: { corps: { ...RATTACHE, profil: 'culture' } },
+      }),
+    )
+    const { wrapper } = await monter('/abonnements')
+    const choixProfil = wrapper.get('.abonnement select')
+    expect(textes(wrapper, '.abonnement option')).toEqual(['DEVELOPPEUR', 'CULTURE'])
+    expect(texte(wrapper, '.abonnement label > span')).toMatch(/^Profil de Abonnement personnel — .*java/)
+
+    await choixProfil.setValue('culture')
+    await attendre()
+    expect(appelsVers(appels, 'PATCH', ADRESSE_ABONNEMENT).map((appel) => appel.corps)).toEqual([{ profil: 'culture' }])
+    expect((choixProfil.element as HTMLSelectElement).value).toBe('culture')
+    expect(texte(wrapper, '[data-annonce]')).toContain('profil CULTURE')
+  })
+
+  test('la réponse tardive d’une autre ligne ne rétablit pas l’ancien profil', async () => {
+    const autre = { ...SUSPENDU, profil: 'developpeur' }
+    simulerApi(
+      compteAvecProfils([RATTACHE, autre], ['culture', 'developpeur'], {
+        [`PATCH /api/v1/subscriptions/${autre.id}`]: { corps: { ...autre, profil: 'culture' } },
+        [`POST ${ADRESSE_ABONNEMENT}/suspension`]: { corps: { ...RATTACHE, state: 'SUSPENDED' } },
+      }),
+    )
+    const { wrapper } = await monter('/abonnements')
+    const liberer = retenirReponse('/suspension')
+    await cliquer(wrapper, 'Suspendre')
+
+    const choixProfil = wrapper.get(`[data-abonnement="${autre.id}"] select`)
+    await choixProfil.setValue('culture')
+    await attendre()
+    await liberer()
+    expect((choixProfil.element as HTMLSelectElement).value).toBe('culture')
+    expect(wrapper.find(`[data-abonnement="${ACTIF_ID}"] [data-action="REACTIVER"]`).exists()).toBe(true)
+  })
+})
+
+describe('AbonnementsView : changement de profil non abouti (ABO-14)', () => {
+  test('un changement refusé garde le profil enregistré', async () => {
+    simulerApi(compteAvecProfils([RATTACHE], ['culture', 'developpeur'], { [`PATCH ${ADRESSE_ABONNEMENT}`]: erreurApi(403, 'Refusé.') }))
+    const { wrapper } = await monter('/abonnements')
+    const choixProfil = wrapper.get('.abonnement select')
+
+    await choixProfil.setValue('culture')
+    await attendre()
+    expect(texte(wrapper, '[role="alert"]')).toContain('Accès refusé')
+    expect((choixProfil.element as HTMLSelectElement).value).toBe('developpeur')
+  })
+
+  test('un abonnement disparu du serveur fait relire la liste et mène le focus au titre', async () => {
+    let lectures = 0
+    simulerApi({
+      ...compteAvecProfils([], ['culture', 'developpeur'], { [`PATCH ${ADRESSE_ABONNEMENT}`]: erreurApi(404, 'Introuvable.') }),
+      'GET /api/v1/subscriptions': () => ({ corps: lectures++ === 0 ? [RATTACHE] : [] }),
+    })
+    const { wrapper } = await monter('/abonnements')
+    const choixProfil = wrapper.get('.abonnement select')
+    ;(choixProfil.element as HTMLSelectElement).focus()
+
+    await choixProfil.setValue('culture')
+    await attendre()
+    expect(wrapper.find('.abonnement').exists()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('h1').element)
+  })
+})
+
+describe('AbonnementsView : profil inactif ou inconnu (ABO-14)', () => {
+  test('ABO-14 : un abonnement dont le profil est inactif est listé comme masqué, et peut changer de profil', async () => {
+    simulerApi(compteAvecProfils([{ ...RATTACHE, profil: 'emploi' }, { ...SUSPENDU, profil: 'culture' }], ['culture']))
+    const { wrapper } = await monter('/abonnements')
+    const lignes = wrapper.findAll('.abonnement')
+
+    expect(lignes[0].get('[data-profil-inactif]').text()).toContain('Masqué : le profil « EMPLOI » n’est pas actif.')
+    expect(lignes[0].findAll('option').map((option) => option.text())).toEqual(['CULTURE', 'EMPLOI'])
+    expect(lignes[1].find('[data-profil-inactif]').exists()).toBe(false)
+  })
+
+  test('sans profil (abonnement d’équipe, serveur antérieur) ni préférences lues, aucun choix n’est proposé', async () => {
+    simulerApi(compteAvecProfils([ACTIF, { ...SUSPENDU, scope: 'TEAM', profil: null }], ['culture']))
+    const premiere = await monter('/abonnements')
+    expect(premiere.wrapper.find('select').exists()).toBe(false)
+    expect(premiere.wrapper.find('[data-profil-inactif]').exists()).toBe(false)
+
+    simulerApi(compteAvecProfils([RATTACHE], [], { 'GET /api/v1/preferences': erreurApi(500, 'Illisible.') }))
+    const seconde = await monter('/abonnements')
+    expect(seconde.wrapper.findAll('.abonnement')).toHaveLength(1)
+    expect(seconde.wrapper.find('select').exists()).toBe(false)
+  })
+})
+
 describe('AbonnementsView : actions sur un abonnement', () => {
   test('suspend un abonnement et annonce son nouvel état', async () => {
     const appels = simulerApi({
@@ -156,7 +269,6 @@ describe('AbonnementsView : actions sur un abonnement', () => {
     expect(texte(wrapper, '[data-annonce]')).toContain('supprimé')
     expect(texte(wrapper, '[data-aucun-abonnement]')).toBe('Vous n’avez aucun abonnement.')
   })
-
 })
 
 describe('AbonnementsView : action refusée', () => {

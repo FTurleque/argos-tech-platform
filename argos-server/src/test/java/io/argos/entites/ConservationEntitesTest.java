@@ -82,8 +82,8 @@ class ConservationEntitesTest {
 
     private void suivre(String utilisateur, String entite, String etat) {
         baseDeTest.exec("""
-                INSERT INTO subscription (id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at)
-                VALUES (?, 'PERSONAL', ?, ?::jsonb, 'in_app', 'daily', false, ?, now())
+                INSERT INTO subscription (id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at, profil)
+                VALUES (?, 'PERSONAL', ?, ?::jsonb, 'in_app', 'daily', false, ?, now(), 'culture')
                 """, UUID.randomUUID(), Api.compte(utilisateur),
                 "[{\"type\":\"ENTITE\",\"value\":\"" + entite + "\"}]", etat);
     }
