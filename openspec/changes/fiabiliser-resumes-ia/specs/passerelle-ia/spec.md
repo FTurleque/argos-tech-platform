@@ -31,3 +31,8 @@ Source : recettes R-9 et R-10 du 2026-12-11 ; IAG-06 ; décision du porteur du 2
 - **THEN** les consignes imposent le français même pour une source dans une autre langue
 - **AND** elles interdisent toute recommandation, tout conseil et toute action absents des données
 - **AND** le prompt porte une version nouvelle, tracée avec chaque appel
+
+#### Scenario: IAG-08-S3 Étiquettes des entrées recopiées
+- **WHEN** le résumé renvoyé par le modèle commence par l'étiquette « Titre : » d'une entrée
+- **THEN** les étiquettes « Titre : » et « Texte : » sont retirées et le texte qu'elles introduisent est gardé
+- **AND** les contrôles d'IAG-08 portent sur le résumé sans étiquettes

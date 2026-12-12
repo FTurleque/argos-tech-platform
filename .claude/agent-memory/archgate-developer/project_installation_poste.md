@@ -26,3 +26,5 @@ Depuis le 2026-11-20, ARGOS tourne sur le poste du porteur avec des données ré
 **Retour arrière conservé :** les conteneurs arrêtés `argos-postgres-1`, `argos-keycloak-1` et `argos-argos-1`, le volume `argos_argos-pgdata` et le fichier hors Git `deploiement/postgres/creer-base-keycloak.sh` que l'ancien postgres monte. Aucun `prune` Docker. Leur suppression revient au porteur.
 
 **Interdits en lecture :** `.env`, `.env.example` et `sauvegardes/`. Ce dépôt est public : n'écrire dans cette note ni emplacement de clé, ni identifiant de sauvegarde.
+
+**Recette en attente (au 2026-12-12) :** R-10 (`docs/deploiement/recette-poste.md`, résumés IA) est à refaire avec les prompts en version 4, sur une image reconstruite depuis `main` avec `ARGOS_IA_ACTIVE=true`. Si elle passe, archiver `fiabiliser-resumes-ia`.

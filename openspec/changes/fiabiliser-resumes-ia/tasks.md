@@ -14,6 +14,7 @@
 - [x] 2.4 Résumé de veille dont la sortie est rejetée différé de `argos.ia.resumes.nouvel-essai-sortie-invalide` (PT24H) — couvre IAG-07-S2, IAG-08-S1 — vérification : `ProductionResumesTest#sortieRejeteeRedemandeeSeulementApresSonDelaiPropre` en échec avant la correction, réussi après
 - [x] 2.5 Défaut relevé à la recette R-10 : alphabet latin exigé (`LangueSortie`), un marqueur français au moins pour un résumé de huit mots ou plus, copie du titre ou de l'entrée refusée dans un résumé (`CopieEntree`, entrées transmises par `PasserelleIa` à `ValidationSortie`) — couvre IAG-08-S1 — vérification : `LangueSortieTest#iag08S1ResumesDeLaRecetteR10Refuses`, `#iag08S1LettreHorsAlphabetLatinRefusee`, `#iag08S1TexteLongSansMarqueFrancaisRefuse`, `#resumeTelegraphiqueAdmis`, `#iag08S1ChampHorsResumeSansMinimumDeMarquesFrancaises`, `CopieEntreeTest`, `PasserelleIaUnitaireTest#iag08S1ResumeEnChinoisRejete`, `#iag08S1ResumeQuiRecopieLeTitreRejete` en échec avant la correction, réussis après
 - [x] 2.6 Consignes des résumés renforcées (alphabet latin, titre non recopié) et version 3 des trois prompts, pour que les résumés de version 2 déjà conservés ne soient plus lus — couvre IAG-08-S2 — vérification : `PasserelleIaUnitaireTest#iag08S2ConsignesDesResumesImposentLeFrancaisSansRecommandationAjoutee` réussi
+- [x] 2.7 Défauts relevés à la recette R-10 du 2026-12-12 : marqueur français exigé dès six mots, étiquettes « Titre : » et « Texte : » retirées des résumés, consigne ajoutée et version 4 des trois prompts — couvre IAG-08-S1, IAG-08-S3 — vérification : `LangueSortieTest#iag08S1ResumeCourtEnAnglaisRefuse` et `PasserelleIaUnitaireTest#iag08S3EtiquettesDesEntreesRetirees` en échec avant la correction, réussis après ; `mvn -B -f argos-server/pom.xml clean verify`
 
 ## 3. Documentation durable et décisions
 
@@ -26,7 +27,7 @@
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate fiabiliser-resumes-ia --strict` réussit
 - [x] 4.2 Contrôles du dépôt — vérification : `node .claude/scripts/verifier-changements.mjs` et `archgate check` sans erreur
-- [ ] 4.3 Recette R-10 sur l'installation du porteur (Ollama, `qwen2.5:1.5b`) : résumés de version 3 en français et en alphabet latin, aucun titre recopié, aucune sortie au-delà de 400 jetons, aucun `INDISPONIBLE` dû à une sortie trop longue — vérification : relevé de `ia_appel` et lecture des résumés, consignés dans `recette-poste.md`
+- [ ] 4.3 Recette R-10 sur l'installation du porteur (Ollama, `qwen2.5:1.5b`) : résumés de version 4 en français et en alphabet latin, aucun titre recopié, aucune sortie au-delà de 400 jetons, aucun `INDISPONIBLE` dû à une sortie trop longue — vérification : relevé de `ia_appel` et lecture des résumés, consignés dans `recette-poste.md`
 
 ## Matrice de traçabilité
 
@@ -36,6 +37,7 @@
 | IAG-07 | IAG-07-S2 | design.md D2 | 1.3 | `aigateway/ollama/FournisseurOllamaTest#iag07S2SortieCoupeeALaBorneRendueTelleQuelle` ; `aigateway/PasserelleIaUnitaireTest#iag07S2SortieCoupeeALaBorneRejetee` ; recette R-10 | tests exécutés le 2026-12-11 ; recette à faire |
 | IAG-08 | IAG-08-S1 | design.md D4, D5, D6 | 2.1, 2.4, 2.5 | `aigateway/LangueSortieTest` ; `aigateway/CopieEntreeTest` ; `aigateway/PasserelleIaUnitaireTest#iag08S1ResumeEnAnglaisRejete`, `#iag08S1ResumeFrancaisCitantUnTitreAnglaisAdmis`, `#iag08S1ResumeEnChinoisRejete`, `#iag08S1ResumeQuiRecopieLeTitreRejete`, `#iag08S1ResumeFrancaisReformulantLeTitreAdmis` ; `aigateway/ProductionResumesTest#sortieRejeteeRedemandeeSeulementApresSonDelaiPropre` ; recette R-10 | exécutés le 2026-12-11 (`mvn clean verify`) ; recette à faire |
 | IAG-08 | IAG-08-S2 | design.md D3, D6 | 2.2, 2.3, 2.6 | `aigateway/PasserelleIaUnitaireTest#iag08S2ConsignesDesResumesImposentLeFrancaisSansRecommandationAjoutee` ; `aigateway/PasserelleIaTest#registreDesPromptsVersionnesInscritAuDemarrage` ; recette R-10 (fidélité jugée à la lecture) | exécutés le 2026-12-11 (`mvn clean verify`) ; recette à faire |
+| IAG-08 | IAG-08-S3 | design.md D7 | 2.7 | `aigateway/PasserelleIaUnitaireTest#iag08S3EtiquettesDesEntreesRetirees` ; recette R-10 | exécuté le 2026-12-12 ; recette à faire |
 
 ## Workflow follow-up
 
