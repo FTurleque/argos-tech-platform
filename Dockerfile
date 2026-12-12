@@ -20,6 +20,11 @@ COPY scripts/verifier-licences-npm.mjs ../scripts/
 COPY argos-server/licenses ../argos-server/licenses
 RUN node ../scripts/verifier-licences-npm.mjs --paquet . --sortie /src/THIRD-PARTY-npm.txt
 
+# Dépôt Maven fourni à la construction. Vide ici : toutes les dépendances viennent de Maven Central. L'intégration
+# continue remplace cet étage par le dépôt restauré de son cache (« docker build --build-context depot-maven=<dossier> »,
+# arc42 §8.11).
+FROM scratch AS depot-maven
+
 # 2. Serveur : l'IHM est copiée dans les ressources statiques de Quarkus.
 #    Les tests demandent Docker (base jetable) : ils se lancent hors de l'image avec « mvn verify ».
 FROM maven:3.10-eclipse-temurin-17 AS server
@@ -27,8 +32,11 @@ WORKDIR /src/argos-server
 # Node.js, pour le contrôle des licences : binaire de l'étage « ui » (image officielle node:22-slim,
 # licence MIT), si bien que la version de Node n'est écrite qu'une fois.
 COPY --from=ui /usr/local/bin/node /usr/local/bin/node
+# Les versions viennent du pom.xml : le dépôt fourni évite des téléchargements sans changer l'image livrée, dont cet
+# étage ne fait pas partie.
+COPY --from=depot-maven / /root/.m2/repository/
 COPY argos-server/pom.xml ./
-RUN mvn -B -q -P licences dependency:go-offline
+RUN mvn -B -P licences dependency:go-offline
 # Contrôle des licences des dépendances livrées (décision G2 du porteur du projet, 2026-11-19 ;
 # ADR-0021 points 4 et 6) : profil « licences » (inventaire CycloneDX, puis
 # scripts/verifier-licences-serveur.mjs). Le build de l'image échoue si une dépendance n'a aucune
