@@ -124,6 +124,59 @@ class DefenseEnProfondeurTest {
         assertEquals("EN_ATTENTE", baseDeTest.string("SELECT etat FROM invitation WHERE id = '" + invitation + "'"));
     }
 
+    /** ACC-20-S3 : en base, un contributeur supprime sa propre appartenance et jamais celle d'un autre membre. */
+    @Test
+    void acc20S3UnMembreNeRetireQueLuiMeme() {
+        String espace = Api.creerEspace("alice", "Espace du départ");
+        Api.ajouterMembre("alice", espace, "erin", "CONTRIBUTEUR");
+        Api.ajouterMembre("alice", espace, "jules", "LECTEUR");
+        Contexte erin = new Contexte(compte("erin").id(), null, UUID.fromString(espace));
+
+        base.executer(erin, connexion -> {
+            try (PreparedStatement retrait = connexion.prepareStatement(
+                    "DELETE FROM appartenance WHERE espace_id = ?::uuid")) {
+                retrait.setString(1, espace);
+                assertEquals(1, retrait.executeUpdate(), "seule l'appartenance du compte courant est supprimable");
+            }
+            return null;
+        });
+
+        assertEquals(2L, baseDeTest.count("SELECT count(*) FROM appartenance WHERE espace_id = '" + espace + "'"));
+        assertEquals(0L, baseDeTest.count("SELECT count(*) FROM appartenance WHERE espace_id = '" + espace
+                + "' AND compte_id = '" + erin.compteId() + "'"));
+    }
+
+    /** ACC-22-S2 : le nom de l'espace n'est rendu au destinataire que tant que son invitation est en attente et valable. */
+    @Test
+    void acc22S2NomDeLEspaceReserveALInvitationEnAttente() {
+        String espace = Api.creerEspace("alice", "Espace nommé");
+        String invitation = Api.inviter("alice", espace, "erin@argos.test", "LECTEUR");
+        Contexte destinataire = new Contexte(compte("erin").id(), null, "erin@argos.test", null);
+        Contexte tiers = new Contexte(compte("jules").id(), null, "jules@argos.test", null);
+
+        assertEquals("Espace nommé", nomPour(destinataire, espace));
+        assertEquals(null, nomPour(tiers, espace), "un tiers ne lit pas le nom");
+
+        baseDeTest.exec("UPDATE invitation SET expire_le = now() - interval '1 minute' WHERE id = ?", UUID.fromString(invitation));
+        assertEquals(null, nomPour(destinataire, espace), "invitation expirée");
+
+        baseDeTest.exec("UPDATE invitation SET expire_le = now() + interval '1 day', etat = 'REVOQUEE' WHERE id = ?",
+                UUID.fromString(invitation));
+        assertEquals(null, nomPour(destinataire, espace), "invitation révoquée");
+    }
+
+    private String nomPour(Contexte contexte, String espace) {
+        return base.executer(contexte, connexion -> {
+            try (PreparedStatement lecture = connexion.prepareStatement("SELECT argos_nom_espace_invite(?::uuid)")) {
+                lecture.setString(1, espace);
+                try (ResultSet resultat = lecture.executeQuery()) {
+                    resultat.next();
+                    return resultat.getString(1);
+                }
+            }
+        });
+    }
+
     /** argos_app ne lit ni le journal des refus ni les comptes sans lien avec le compte courant. */
     @Test
     void moindrePrivilegeSurLesComptesEtLeJournal() {
@@ -262,6 +315,87 @@ class DefenseEnProfondeurTest {
         }
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM appartenance WHERE espace_id = '" + espace
                 + "' AND role = 'ADMINISTRATEUR'"));
+    }
+
+    /** ACC-20 en concurrence : une personne promue pendant son départ reste, l'espace garde son administratrice. */
+    @Test
+    void acc20DepartCroiseAvecUnePromotion() throws Exception {
+        Compte erin = compte("erin");
+        UUID espace = UUID.fromString(Api.creerEspace("alice", "Départ et promotion"));
+        Api.ajouterMembre("alice", espace.toString(), "erin", "LECTEUR");
+        String ligneErin = " WHERE espace_id = '" + espace + "' AND compte_id = '" + erin.id() + "'";
+
+        // Transaction concurrente : erin devient la seule administratrice.
+        String code = refusPendant(() -> espaces.quitter(erin, espace),
+                "UPDATE appartenance SET role = 'ADMINISTRATEUR'" + ligneErin,
+                "UPDATE appartenance SET role = 'LECTEUR' WHERE espace_id = '" + espace + "' AND compte_id <> '" + erin.id() + "'");
+
+        assertEquals("DEPART_A_REFAIRE", code);
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM appartenance" + ligneErin + " AND role = 'ADMINISTRATEUR'"));
+    }
+
+    /** ACC-20 : une administratrice rétrogradée pendant son départ apprend que son rôle a changé, pas qu'elle est la dernière. */
+    @Test
+    void acc20DepartCroiseAvecUneRetrogradation() throws Exception {
+        Compte erin = compte("erin");
+        UUID espace = UUID.fromString(Api.creerEspace("alice", "Départ et rétrogradation"));
+        Api.ajouterMembre("alice", espace.toString(), "erin", "ADMINISTRATEUR");
+
+        String code = refusPendant(() -> espaces.quitter(erin, espace),
+                "SELECT 1 FROM espace WHERE id = '" + espace + "' FOR UPDATE",
+                "UPDATE appartenance SET role = 'LECTEUR' WHERE espace_id = '" + espace + "' AND compte_id = '" + erin.id() + "'");
+
+        assertEquals("DEPART_A_REFAIRE", code);
+    }
+
+    /** ACC-20 : deux administratrices partent ensemble ; la seconde, qui attendait la première, reste (INV-1). */
+    @Test
+    void acc20DepartsSimultanesDesDeuxAdministratrices() throws Exception {
+        Compte alice = compte("alice");
+        Compte erin = compte("erin");
+        UUID espace = UUID.fromString(Api.creerEspace("alice", "Départs simultanés"));
+        Api.ajouterMembre("alice", espace.toString(), "erin", "ADMINISTRATEUR");
+
+        String code = refusPendant(() -> espaces.quitter(erin, espace),
+                "SELECT 1 FROM espace WHERE id = '" + espace + "' FOR UPDATE",
+                "DELETE FROM appartenance WHERE espace_id = '" + espace + "' AND compte_id = '" + alice.id() + "'");
+
+        assertEquals("DERNIER_ADMINISTRATEUR", code);
+    }
+
+    /** ACC-20 : le changement de rôle d'un membre qui vient de partir répond « membre inconnu », sans erreur imprévue. */
+    @Test
+    void acc20ChangementDeRoleCroiseAvecUnDepart() throws Exception {
+        Compte alice = compte("alice");
+        Compte erin = compte("erin");
+        UUID espace = UUID.fromString(Api.creerEspace("alice", "Rôle et départ"));
+        Api.ajouterMembre("alice", espace.toString(), "erin", "LECTEUR");
+
+        String code = refusPendant(() -> espaces.changerRole(alice, espace, erin.id(), Role.CONTRIBUTEUR),
+                "DELETE FROM appartenance WHERE espace_id = '" + espace + "' AND compte_id = '" + erin.id() + "'");
+
+        assertEquals("MEMBRE_INCONNU", code);
+    }
+
+    /** Code du refus de l'action, lancée pendant une transaction concurrente qu'elle attend, puis validée. */
+    private String refusPendant(Runnable action, String... concurrentes) throws Exception {
+        ExecutorService executeur = Executors.newSingleThreadExecutor();
+        try (Connection autre = dataSource.getConnection(); Statement instruction = autre.createStatement()) {
+            autre.setAutoCommit(false);
+            for (String concurrente : concurrentes) {
+                instruction.execute(concurrente);
+            }
+            Future<?> enCours = executeur.submit(action);
+            Awaitility.await("action en attente de la transaction concurrente").atMost(Duration.ofSeconds(10))
+                    .until(() -> baseDeTest.count("SELECT count(*) FROM pg_locks WHERE NOT granted"), enAttente -> enAttente >= 1);
+            autre.commit();
+            autre.setAutoCommit(true);
+
+            ExecutionException erreur = assertThrows(ExecutionException.class, () -> enCours.get(30, TimeUnit.SECONDS));
+            return assertInstanceOf(RegleViolee.class, erreur.getCause()).code();
+        } finally {
+            executeur.shutdownNow();
+        }
     }
 
     private static long compter(Connection connexion, String sql, Object... parametres) throws SQLException {

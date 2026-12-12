@@ -86,6 +86,31 @@ public class EspacesResource {
         return espaces.obtenir(utilisateur.compte(), espaceId);
     }
 
+    @PUT
+    @Path("/{espaceId}/nom")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Renommer un espace (administrateurs de l'espace)")
+    @APIResponse(responseCode = "200", description = "Espace avec son nouveau nom")
+    @APIResponse(responseCode = "400", description = "Nom invalide")
+    @APIResponse(responseCode = "401", description = "Non authentifié")
+    @APIResponse(responseCode = "403", description = "Rôle insuffisant")
+    @APIResponse(responseCode = "404", description = "Espace introuvable ou utilisateur non membre")
+    public EspaceDeCompte renommer(@PathParam("espaceId") UUID espaceId, NouvelEspace demande) {
+        return espaces.renommer(utilisateur.compte(), espaceId, demande == null ? null : demande.nom());
+    }
+
+    @POST
+    @Path("/{espaceId}/depart")
+    @Operation(summary = "Quitter un espace dont l'utilisateur est membre")
+    @APIResponse(responseCode = "204", description = "Espace quitté")
+    @APIResponse(responseCode = "401", description = "Non authentifié")
+    @APIResponse(responseCode = "404", description = "Espace introuvable ou utilisateur non membre")
+    @APIResponse(responseCode = "409", description = "Dernier administrateur (DERNIER_ADMINISTRATEUR) ou rôle changé pendant"
+            + " la demande (DEPART_A_REFAIRE)")
+    public void quitter(@PathParam("espaceId") UUID espaceId) {
+        espaces.quitter(utilisateur.compte(), espaceId);
+    }
+
     @GET
     @Path("/{espaceId}/membres")
     @Operation(summary = "Membres de l'espace et leurs rôles")

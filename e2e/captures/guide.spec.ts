@@ -93,7 +93,7 @@ async function capturer(page: Page, enCours: Set<string>, fichier: string): Prom
   writeFileSync(join(DOSSIER, fichier), Buffer.from(webp, 'base64'))
 }
 
-test('captures du compte jules : Ma veille, Mes abonnements, Profils, Mise en page, Poste', async ({ page }) => {
+test('captures du compte jules : Ma veille, Mes abonnements, Profils, Mise en page, Espaces, Poste', async ({ page }) => {
   await fixerPreferences('jules', DEUX_PROFILS, 'classique')
   const enCours = suivreLesRequetes(page)
   await seConnecterDepuis(page, '/veille', 'jules')
@@ -103,6 +103,7 @@ test('captures du compte jules : Ma veille, Mes abonnements, Profils, Mise en pa
     ['/abonnements', 'Mes abonnements', 'abonnements.webp'],
     ['/profil', 'Profil', 'profils.webp'],
     ['/affichage', 'Mise en page', 'mise-en-page.webp'],
+    ['/espaces', 'Espaces', 'espaces.webp'],
     ['/poste', 'Réglages du poste', 'poste.webp'],
   ] as const) {
     await ouvrir(page, adresse, titre)

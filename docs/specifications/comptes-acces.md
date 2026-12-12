@@ -9,6 +9,7 @@
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (ACC-07 modifiée) |
 | Changement archivé du 2026-12-09 | [`appliquer-reliquats-documentation`](/openspec/changes/archive/2026-12-09-appliquer-reliquats-documentation/proposal.md) (ACC-02 modifiée : S3 à S5) |
 | Changements archivés du 2026-12-09, suite | [`exiger-https-portail-distant`](/openspec/changes/archive/2026-12-09-exiger-https-portail-distant/proposal.md) (ACC-11 modifiée, ACC-16 ; recette R-7 depuis un second poste : changement [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/proposal.md)) ; [`durcir-ia-invitations-et-liens-desktop`](/openspec/changes/archive/2026-12-09-durcir-ia-invitations-et-liens-desktop/proposal.md) (ACC-19 ; migration `V40__lecture_invitations_reservee_aux_administrateurs.sql`) |
+| Changement en cours | [`completer-le-parametrage`](/openspec/changes/completer-le-parametrage/proposal.md) (ACC-20 à ACC-23) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `API & Security`, `workspace`, `audit` ; `Vue.js 3 SPA` et `Client desktop Electron` (ACC-07 à ACC-10) |
 
@@ -20,8 +21,8 @@
 
 | Acteur | Interaction | Statut |
 |---|---|---|
-| Utilisateur | se connecte, crée son espace, rejoint un espace sur invitation | [EXISTANT] — `api/comptes/PremiereConnexionTest#premiereConnexionCreeLeCompteSansEspace`, `api/comptes/EspacesEtRolesTest#creationDUnEspace`, `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule` ; connexion depuis l'IHM : E2E `e2e/tests/connexion.spec.ts` ; création d'espace et acceptation d'invitation par l'API seulement, sans écran dans `argos-ui` ; ADR-0025 (Accepté) |
-| Administrateur d'espace | invite, attribue et révoque les rôles de son espace | [EXISTANT] — `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule`, `#revocationImmediate`, `api/comptes/EspacesEtRolesTest#administrateurChangeUnRole`, `#gestionDesRolesParUnContributeurInterdite`, par l'API seulement, sans écran dans `argos-ui` ; ADR-0016 (Accepté) |
+| Utilisateur | se connecte, crée son espace, rejoint un espace sur invitation | [EXISTANT] — `api/comptes/PremiereConnexionTest#premiereConnexionCreeLeCompteSansEspace`, `api/comptes/EspacesEtRolesTest#creationDUnEspace`, `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule` ; connexion depuis l'IHM : E2E `e2e/tests/connexion.spec.ts` ; création d'espace, acceptation d'une invitation et départ dans « Espaces » (ACC-20, ACC-23) : `argos-ui/tests/vues/espaces.spec.ts`, E2E `e2e/tests/espaces.spec.ts` ; ADR-0025 (Accepté) |
+| Administrateur d'espace | invite, attribue et révoque les rôles de son espace | [EXISTANT] — `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule`, `#revocationImmediate`, `api/comptes/EspacesEtRolesTest#administrateurChangeUnRole`, `#gestionDesRolesParUnContributeurInterdite` ; écrans de la page d'un espace (ACC-21, ACC-23) : `argos-ui/tests/vues/espaces.spec.ts`, E2E `e2e/tests/espaces.spec.ts` ; ADR-0016 (Accepté) |
 | Administrateur plateforme | gère les catalogues et l'exploitation, sans accès implicite aux données des espaces | [PROPOSITION] (aucune exigence de la spec de référence ni décision datée sur l'absence d'accès implicite aux données des espaces ; arc42 §8.1 seul) — arc42 §8.1 ; [EXISTANT] pour l'accès réservé aux métriques et à la santé détaillée : `argos-server/src/main/java/io/argos/api/security/PolitiqueAdminPlateforme.java`, `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` |
 | Fournisseur d'identité OIDC (Keycloak) | authentifie les utilisateurs | [DÉCISION] Q-1 — ADR-0008, ADR-0026, ADR-0027 (Acceptés) |
 
@@ -40,7 +41,7 @@ Exclus :
 - La facturation et les offres payantes : aucune décision (ADR-0021).
 - La suppression de compte et l'export des données (RGPD) : changement dédié à créer.
 
-[DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/archive/2026-12-02-typer-contrat-ihm-openapi/design.md)] `/api/v1/invitations` (invitations reçues et leur acceptation) est une API seule, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
+[EXIGENCE — [`completer-le-parametrage`](/openspec/changes/completer-le-parametrage/proposal.md), ACC-20 à ACC-23 ; décision du porteur, 2026-12-12] Dans l'IHM, « Paramètres » > « Espaces » (`#/espaces`, `argos-ui/src/views/EspacesView.vue`) montre les espaces de la personne et son rôle, les invitations reçues avec le nom de l'espace, et la création d'un espace ; le menu porte le nombre d'invitations reçues. La page d'un espace (`#/espaces/{id}`, `EspaceView.vue`) réunit ses parties, choisies par `?partie=` : membres (changer un rôle, retirer), invitations (émettre, suivre, révoquer ; administrateur seul) et rappels du radar (RAD-11) ; l'administrateur y renomme l'espace et tout membre peut le quitter. ARGOS n'envoie aucun e-mail d'invitation : la page le dit. Aucun écran ne supprime un espace.
 
 ## Préconditions et déclencheurs
 
@@ -61,7 +62,7 @@ Royaume Keycloak `argos` configuré, inscription libre désactivée ; `ARGOS_OID
 | Jetons de l'IHM | jeton d'accès, de renouvellement, d'identité | en mémoire seulement ; renouvelés avant expiration ; la réponse d'un renouvellement arrivée après la déconnexion, l'expiration ou une reconnexion est ignorée (ACC-08) | [EXISTANT] — `argos-ui/tests/session.test.mjs`, `securite-session.test.mjs` ; E2E `e2e/tests/connexion.spec.ts` |
 | Appel de l'API par l'IHM | `Authorization: Bearer` | sur tout `/api/v1` sauf `/api/v1/system/info` (ACC-09) ; le refus d'un appel dont la session s'est close est sans effet sur l'IHM, et une vue de recherche ou un projet créé n'est pas affiché si la session est close, ou l'adresse affichée changée, avant son affichage (ACC-08, ACC-09) | [EXISTANT] — `argos-ui/tests/autorisation.test.mjs`, `tests/vues/sortie-session.spec.ts` ; `api/comptes/ClientIhmOidcTest` ; E2E `e2e/tests/connexion.spec.ts` |
 
-API : `/api/v1/moi`, `/api/v1/espaces`, `/api/v1/espaces/{espaceId}/membres`, `/api/v1/espaces/{espaceId}/invitations`, `/api/v1/invitations` ; contrat publié sur `/q/openapi` (`api/comptes/ContratOpenApiTest`).
+API : `/api/v1/moi`, `/api/v1/espaces`, `/api/v1/espaces/{espaceId}/nom` (PUT), `/api/v1/espaces/{espaceId}/depart` (POST), `/api/v1/espaces/{espaceId}/membres`, `/api/v1/espaces/{espaceId}/invitations`, `/api/v1/invitations` ; contrat publié sur `/q/openapi` (`api/comptes/ContratOpenApiTest`).
 
 ## Règles métier
 
@@ -76,6 +77,9 @@ API : `/api/v1/moi`, `/api/v1/espaces`, `/api/v1/espaces/{espaceId}/membres`, `/
 | Cloisonnement par espace, dans le service et par la RLS | ACC-04 | ADR-0016 | [EXISTANT] — `api/comptes/CloisonnementTest`, `api/comptes/CouvertureRlsTest` |
 | Accès refusé à un autre espace : « introuvable » (404) | ACC-04 | Q-4 (2026-11-16) | [DÉCISION] — implémentée |
 | Invitations et révocation, effective dès la requête suivante | ACC-05 | ADR-0016 | [EXISTANT] — `api/comptes/InvitationsTest` |
+| Tout membre quitte un espace ; le seul administrateur reçoit 409 `DERNIER_ADMINISTRATEUR` ; un rôle changé pendant la demande, 409 `DEPART_A_REFAIRE` ; un membre ne supprime en base que sa propre appartenance | ACC-20 | décision du porteur, 2026-12-12 ; ADR-0016 | [EXISTANT — migration V59, politique `appartenance_depart`] — `api/comptes/EspacesEtRolesTest`, `api/comptes/DefenseEnProfondeurTest` |
+| L'administrateur renomme l'espace, de 1 à 120 caractères | ACC-21 | décision du porteur, 2026-12-12 | [EXISTANT] — `api/comptes/EspacesEtRolesTest` |
+| Le destinataire d'une invitation en attente et non expirée lit le nom de l'espace, rien d'autre de l'espace | ACC-22 | ADR-0016 | [EXISTANT — migration V59, fonction `argos_nom_espace_invite`] — `api/comptes/InvitationsTest`, `api/comptes/DefenseEnProfondeurTest` |
 | Journal des refus d'accès, unique pour toute l'API (espaces, impacts, inventaires, abonnements, exploitation) | ACC-06, COR-08 | ADR-0016 | [EXISTANT] — `api/comptes/JournalRefusTest` |
 | Toute vue de l'IHM sauf « À propos » exige une session obtenue par code d'autorisation + PKCE S256, state vérifié ; la racine ouvre « Ma veille » | ACC-07 | ADR-0027, ADR-0033 (Acceptés) ; porteur, 2026-12-05 | [EXISTANT] — `argos-ui/tests/garde.test.mjs`, `e2e/tests/connexion.spec.ts` ; « À propos » et racine : [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) |
 | Jetons en mémoire seulement, renouvelés avant expiration, oubliés à la déconnexion ; « session expirée » si le renouvellement échoue ; à la déconnexion, l'écran de connexion remplace la vue affichée, publique ou protégée ; ensuite, tant qu'aucune autre session ne s'est ouverte, ni le retour par l'historique ni le clic sur la notification d'une alerte ne retiennent une vue de la session close, à la différence d'une adresse ouverte par la personne (ACC-07) ; sur le portail web rechargé, une entrée d’avant le rechargement garde son adresse de retour | ACC-08 | ADR-0033 (Accepté) ; demande du lot 7 ; porteur, 2026-12-05 (Q-10), 2026-12-06 (Q-13) | [EXISTANT] — `argos-ui/tests/session.test.mjs`, `securite-session.test.mjs`, `tests/vues/sortie-session.spec.ts` ; remplacement de la vue et portail web rechargé : [DÉCISION] |
@@ -189,6 +193,8 @@ Scénarios ACC-14-S1 et ACC-14-S2 : `argos-desktop/test/connexion.test.js`.
 
 Scénarios ACC-19-S1 à ACC-19-S5 du changement archivé `2026-12-09-durcir-ia-invitations-et-liens-desktop` : `api/comptes/DefenseEnProfondeurTest` (base, sous `argos_app`) et `api/comptes/InvitationsTest` (API).
 
+Scénarios ACC-20 à ACC-23 du changement `completer-le-parametrage` : tests du serveur `EspacesEtRolesTest`, `InvitationsTest` et `DefenseEnProfondeurTest` ; `argos-ui/tests/espaces.test.mjs`, `argos-ui/tests/vues/espaces.spec.ts` ; parcours `e2e/tests/espaces.spec.ts`.
+
 Scénarios ACC-16-S1 et ACC-16-S2 : `argos-ui/tests/session.test.mjs` (source cryptographique sans `subtle`, fournisseur injoignable) et `argos-ui/tests/vues/connexion.spec.ts` (message affiché dans l'alerte de l'écran de connexion) ; recette R-7 depuis un second poste (`docs/deploiement/recette-poste.md`). ACC-11-S2 : recette R-7 depuis un second poste en HTTPS, non jouée.
 
 Scénarios ACC-11-S1 à ACC-13-S4 : tests `node:test` (`argos-ui/tests/session.test.mjs` et `bundle.test.mjs`, `argos-desktop/test/reglages-emballes.test.js`, `scripts/verifier-royaume.test.mjs`), tests du serveur (`api/comptes/CheminsPublicsTest`, `api/security/EnTetesSecuriteTest`, `api/comptes/AuthentificationTest`) et `api/comptes/RoyaumeLivreTest` (royaume livré importé par un Keycloak réel), recette du portail servi par l'image (`docs/deploiement/recette-poste.md`, R-7).
@@ -265,5 +271,9 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | ACC-15 | S1, S2 | `2026-11-27-retenir-importer-et-paginer` design.md D7 | 3.1 | `audit/JournalRefusTest` |
 | ACC-16 | ACC-16-S1, ACC-16-S2 | `2026-12-09-exiger-https-portail-distant` D2, DC-1 ; DF-ACC-2 | 2.1 à 2.4, 4.2 | `argos-ui/tests/session.test.mjs`, `argos-ui/tests/vues/connexion.spec.ts` ; recette R-7 depuis un second poste (changement `recetter-deploiement-nas-et-postes`, tâche 2.1) |
 | ACC-19 | ACC-19-S1 à ACC-19-S5 | D2 ; INV-2, INV-2 bis (`2026-12-09-durcir-ia-invitations-et-liens-desktop`) | 2.1 à 2.4 | `api/comptes/DefenseEnProfondeurTest` (`lectureDesInvitationsReserveeAuxAdministrateursEtAuDestinataire`, `auteurDUneInvitationInvisibleDUnMembreNonAdministrateur`), `api/comptes/InvitationsTest#invitationAccepteeDonneUnAccesEnLectureSeule` (S2, S3 par l'API) |
+| ACC-20 | ACC-20-S1 à S4 | `completer-le-parametrage` « Concurrence », DC-1 | 1.1, 1.2 | `api/comptes/EspacesEtRolesTest` (S1, S2, S4), `api/comptes/DefenseEnProfondeurTest` (S3, promotion concurrente) ; `e2e/tests/espaces.spec.ts` |
+| ACC-21 | ACC-21-S1 à S3 | `completer-le-parametrage` « Persistance et intégrité » | 1.2 | `api/comptes/EspacesEtRolesTest` |
+| ACC-22 | ACC-22-S1, S2 | `completer-le-parametrage` « Sécurité et isolation » | 1.1, 1.2 | `api/comptes/InvitationsTest` (S1), `api/comptes/DefenseEnProfondeurTest` (S2) ; `e2e/tests/espaces.spec.ts` (S1) |
+| ACC-23 | ACC-23-S1 à S5 | `completer-le-parametrage` « IHM » | 2.1, 2.2 | `argos-ui/tests/vues/espaces.spec.ts`, `argos-ui/tests/espaces.test.mjs` ; `e2e/tests/espaces.spec.ts` (S1, S2, S5) |
 
 Tests dans [`argos-server/src/test/java/io/argos/api/comptes/`](/argos-server/src/test/java/io/argos/api/comptes/) ; parcours de bout en bout : `api/comptes/ParcoursComptesEtAccesTest`. Les numéros de tâche des lignes ACC-07 à ACC-10 renvoient au [`tasks.md` de `connecter-ihm-oidc`](/openspec/changes/archive/2026-11-18-connecter-ihm-oidc/tasks.md#matrice-de-traçabilité).

@@ -107,6 +107,8 @@ class MatriceRolesTest {
     private static final String PREFIXE_FICHES = "/api/v1/reglementaire/fiches/";
     private static final String PREFIXE_SOURCES_OPS = "/api/v1/ops/sources/";
     private static final String SOURCE_INCONNUE = "INCONNUE";
+    /** Un départ accepté retire le membre : l'opération vise un espace à elle, pour laisser intacts les rôles de l'espace E. */
+    private static final String SUFFIXE_DEPART = "/depart";
     private static final String DOMAINE_INCONNU = "zz-inconnu";
     /** Baromètre bien formé que personne ne suit : le retrait d'un suivi absent répond 204. */
     private static final String BAROMETRE_INCONNU = "Z9999:FR";
@@ -130,6 +132,7 @@ class MatriceRolesTest {
     private static List<String> roles;
     private static Map<String, Map<String, Integer>> attendu;
     private static UUID espace;
+    private static UUID espaceDuDepart;
     private static UUID projet;
     private static UUID fiche;
     private static boolean ressourcesCreees;
@@ -147,6 +150,9 @@ class MatriceRolesTest {
         espace = Api.nouvelEspace("hugo", "Espace E de la matrice");
         Api.ajouterMembre("hugo", espace.toString(), "jules", "LECTEUR");
         Api.ajouterMembre("hugo", espace.toString(), "ines", "CONTRIBUTEUR");
+        espaceDuDepart = Api.nouvelEspace("hugo", "Espace du départ de la matrice");
+        Api.ajouterMembre("hugo", espaceDuDepart.toString(), "jules", "LECTEUR");
+        Api.ajouterMembre("hugo", espaceDuDepart.toString(), "ines", "CONTRIBUTEUR");
         Api.nouvelEspace("karim", "Espace F de la matrice");
         projet = projets.create(espace, "application de la matrice", null, null);
         UUID hugo = Api.compte("hugo");
@@ -286,7 +292,7 @@ class MatriceRolesTest {
     /** Remplace les paramètres du chemin : ressources réelles de la matrice, ou ressources inconnues. */
     private String resoudre(String chemin) {
         String resolu = chemin
-                .replace("{espaceId}", espace.toString())
+                .replace("{espaceId}", (chemin.endsWith(SUFFIXE_DEPART) ? espaceDuDepart : espace).toString())
                 .replace("{projectId}", projet.toString())
                 .replace("{code}", DOMAINE_INCONNU)
                 .replace("{barometre}", BAROMETRE_INCONNU)

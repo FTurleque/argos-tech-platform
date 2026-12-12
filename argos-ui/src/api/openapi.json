@@ -1806,6 +1806,9 @@
           "espaceId" : {
             "$ref" : "#/components/schemas/UUID"
           },
+          "espaceNom" : {
+            "type" : "string"
+          },
           "etat" : {
             "type" : "string"
           },
@@ -4967,6 +4970,40 @@
         "tags" : [ "Comptes et accès" ]
       }
     },
+    "/api/v1/espaces/{espaceId}/depart" : {
+      "post" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "espaceId",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "responses" : {
+          "204" : {
+            "description" : "Espace quitté"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          },
+          "404" : {
+            "description" : "Espace introuvable ou utilisateur non membre"
+          },
+          "409" : {
+            "description" : "Dernier administrateur (DERNIER_ADMINISTRATEUR) ou rôle changé pendant la demande (DEPART_A_REFAIRE)"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Quitter un espace dont l'utilisateur est membre",
+        "tags" : [ "Comptes et accès" ]
+      }
+    },
     "/api/v1/espaces/{espaceId}/invitations" : {
       "get" : {
         "parameters" : [ {
@@ -5247,6 +5284,57 @@
           "SecurityScheme" : [ ]
         } ],
         "summary" : "Changer le rôle d'un membre (administrateurs de l'espace)",
+        "tags" : [ "Comptes et accès" ]
+      }
+    },
+    "/api/v1/espaces/{espaceId}/nom" : {
+      "put" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "espaceId",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/NouvelEspace"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/EspaceDeCompte"
+                }
+              }
+            },
+            "description" : "Espace avec son nouveau nom"
+          },
+          "400" : {
+            "description" : "Nom invalide"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Rôle insuffisant"
+          },
+          "404" : {
+            "description" : "Espace introuvable ou utilisateur non membre"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Renommer un espace (administrateurs de l'espace)",
         "tags" : [ "Comptes et accès" ]
       }
     },

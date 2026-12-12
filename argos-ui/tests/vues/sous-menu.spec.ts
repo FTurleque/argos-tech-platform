@@ -171,7 +171,7 @@ describe('SousMenu : repères et noms accessibles', () => {
     const wrapper = await monter('/affichage')
     expect(bouton(wrapper, 'parametres').attributes('aria-current')).toBe('true')
     await bouton(wrapper, 'parametres').trigger('click')
-    expect(liens(wrapper, 'parametres')).toEqual(['Profils', 'Mise en page'])
+    expect(liens(wrapper, 'parametres')).toEqual(['Profils', 'Mise en page', 'Espaces'])
   })
 
   test('l’icône de paramètres a un nom accessible, sans texte visible, et son dessin est masqué aux aides techniques', async () => {

@@ -46,10 +46,17 @@ public class EspacesService {
     public record Membre(UUID compteId, String nomAffiche, Role role, OffsetDateTime depuis) {
     }
 
-    /** Invitation à rejoindre un espace. */
-    public record Invitation(UUID id, UUID espaceId, String email, Role role, String etat, String invitePar,
+    /**
+     * Invitation à rejoindre un espace.
+     *
+     * @param espaceNom nom de l'espace, lisible d'un membre et du destinataire d'une invitation en attente ; nul sinon (ACC-22)
+     */
+    public record Invitation(UUID id, UUID espaceId, String espaceNom, String email, Role role, String etat, String invitePar,
             OffsetDateTime creeLe, OffsetDateTime expireLe) {
     }
+
+    /** Longueur maximale du nom d'un espace, celle de la contrainte de la table. */
+    private static final int NOM_MAX = 120;
 
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
@@ -87,10 +94,7 @@ public class EspacesService {
 
     /** Crée un espace dont le compte devient administrateur (ACC-03-S1). */
     public EspaceDeCompte creer(Compte compte, String nom) {
-        String nomPropre = nom == null ? "" : nom.trim();
-        if (nomPropre.isEmpty() || nomPropre.length() > 120) {
-            throw new DonneeInvalide("Le nom de l'espace doit contenir de 1 à 120 caractères.");
-        }
+        String nomPropre = nomValide(nom);
         UUID id = UUID.randomUUID();
         return base.executer(new Contexte(compte.id(), null, id), connexion -> {
             Jdbc.modifier(connexion, "INSERT INTO espace (id, nom, cree_par) VALUES (?, ?, argos_compte_courant())",
@@ -100,6 +104,28 @@ public class EspacesService {
                     Jdbc.parametres(id));
             return lireEspace(connexion, id).orElseThrow();
         });
+    }
+
+    /** Renomme un espace ; réservé à ses administrateurs (ACC-21). */
+    public EspaceDeCompte renommer(Compte compte, UUID espaceId, String nom) {
+        exiger(compte, espaceId, Role.ADMINISTRATEUR);
+        String nomPropre = nomValide(nom);
+        return base.executer(new Contexte(compte.id(), null, espaceId), connexion -> {
+            int renommes = Jdbc.modifier(connexion, "UPDATE espace SET nom = ? WHERE id = ?", Jdbc.parametres(nomPropre, espaceId));
+            EspaceDeCompte renomme = lireEspace(connexion, espaceId).orElseThrow(() -> new AccesRefuse(MotifRefus.NON_MEMBRE));
+            if (renommes == 0) {
+                throw new AccesRefuse(MotifRefus.ROLE_INSUFFISANT);
+            }
+            return renomme;
+        });
+    }
+
+    private static String nomValide(String nom) {
+        String nomPropre = nom == null ? "" : nom.trim();
+        if (nomPropre.isEmpty() || nomPropre.length() > NOM_MAX) {
+            throw new DonneeInvalide("Le nom de l'espace doit contenir de 1 à " + NOM_MAX + " caractères.");
+        }
+        return nomPropre;
     }
 
     /** Espaces dont le compte est membre ; vide pour un nouveau compte (ACC-02-S1). */
@@ -137,7 +163,9 @@ public class EspacesService {
             }
             Jdbc.modifier(connexion, "UPDATE appartenance SET role = ? WHERE espace_id = ? AND compte_id = ?",
                     Jdbc.parametres(nouveauRole.name(), espaceId, cibleId));
-            return lireMembres(connexion, espaceId).stream().filter(membre -> membre.compteId().equals(cibleId)).findFirst().orElseThrow();
+            // Le membre visé peut avoir quitté l'espace sans attendre le verrou : la liste relue ne le contient alors plus.
+            return lireMembres(connexion, espaceId).stream().filter(membre -> membre.compteId().equals(cibleId)).findFirst()
+                    .orElseThrow(EspacesService::membreInconnu);
         });
     }
 
@@ -153,6 +181,39 @@ public class EspacesService {
                     Jdbc.parametres(espaceId, cibleId));
             return null;
         });
+    }
+
+    /**
+     * Retire de l'espace le compte lui-même ; effectif dès sa requête suivante (ACC-20).
+     *
+     * <p>Un administrateur passe par le verrou de l'espace, comme un retrait, puis son rôle est relu. Un autre membre ne
+     * peut pas prendre ce verrou (politique {@code espace_modification}) : sa suppression porte le rôle lu, que la base
+     * réévalue après l'attente d'une promotion concurrente.
+     *
+     * @throws RegleViolee {@code DERNIER_ADMINISTRATEUR} pour le seul administrateur de l'espace, {@code DEPART_A_REFAIRE}
+     *                     si le rôle a changé pendant la demande
+     */
+    public void quitter(Compte compte, UUID espaceId) {
+        Role role = exiger(compte, espaceId, Role.LECTEUR);
+        base.executer(new Contexte(compte.id(), null, espaceId), connexion -> {
+            if (role == Role.ADMINISTRATEUR) {
+                if (!verrouPris(connexion, espaceId) || !resteAdministrateur(connexion, espaceId, compte.id())) {
+                    throw departARefaire();
+                }
+                verifierAutreAdministrateur(connexion, espaceId);
+            }
+            int supprimees = Jdbc.modifier(connexion,
+                    "DELETE FROM appartenance WHERE espace_id = ? AND compte_id = argos_compte_courant() AND role = ?",
+                    Jdbc.parametres(espaceId, role.name()));
+            if (supprimees == 0) {
+                throw departARefaire();
+            }
+            return supprimees;
+        });
+    }
+
+    private static RegleViolee departARefaire() {
+        return new RegleViolee("DEPART_A_REFAIRE", "Votre rôle vient de changer : refaites votre demande.");
     }
 
     // ------------------------------------------------------------------ invitations
@@ -282,7 +343,8 @@ public class EspacesService {
         EN_ATTENTE_POUR_EMAIL("i.etat = 'EN_ATTENTE' AND i.expire_le > ? AND lower(i.email) = ?");
 
         private static final String MODELE = """
-                SELECT i.id, i.espace_id, i.email, i.role, i.etat, co.nom_affiche, i.cree_le, i.expire_le
+                SELECT i.id, i.espace_id, argos_nom_espace_invite(i.espace_id), i.email, i.role, i.etat, co.nom_affiche,
+                       i.cree_le, i.expire_le
                 FROM invitation i JOIN compte co ON co.id = i.invite_par WHERE %s ORDER BY i.cree_le, i.id
                 """;
 
@@ -299,14 +361,25 @@ public class EspacesService {
 
     private static Invitation invitation(ResultSet resultat) throws SQLException {
         return new Invitation(resultat.getObject(1, UUID.class), resultat.getObject(2, UUID.class), resultat.getString(3),
-                Role.valueOf(resultat.getString(4)), resultat.getString(5), resultat.getString(6),
-                resultat.getObject(7, OffsetDateTime.class), resultat.getObject(8, OffsetDateTime.class));
+                resultat.getString(4), Role.valueOf(resultat.getString(5)), resultat.getString(6), resultat.getString(7),
+                resultat.getObject(8, OffsetDateTime.class), resultat.getObject(9, OffsetDateTime.class));
+    }
+
+    private static Optional<Role> roleLu(Connection connexion, UUID espaceId, UUID compteId) {
+        return Jdbc.unique(connexion, "SELECT role FROM appartenance WHERE espace_id = ? AND compte_id = ?",
+                Jdbc.parametres(espaceId, compteId), resultat -> Role.valueOf(resultat.getString(1)));
     }
 
     private static Role roleDe(Connection connexion, UUID espaceId, UUID compteId) {
-        return Jdbc.unique(connexion, "SELECT role FROM appartenance WHERE espace_id = ? AND compte_id = ?",
-                Jdbc.parametres(espaceId, compteId), resultat -> Role.valueOf(resultat.getString(1)))
-                .orElseThrow(() -> new RegleViolee("MEMBRE_INCONNU", "Ce compte n'est pas membre de l'espace."));
+        return roleLu(connexion, espaceId, compteId).orElseThrow(EspacesService::membreInconnu);
+    }
+
+    private static boolean resteAdministrateur(Connection connexion, UUID espaceId, UUID compteId) {
+        return roleLu(connexion, espaceId, compteId).filter(Role.ADMINISTRATEUR::equals).isPresent();
+    }
+
+    private static RegleViolee membreInconnu() {
+        return new RegleViolee("MEMBRE_INCONNU", "Ce compte n'est pas membre de l'espace.");
     }
 
     /**
@@ -315,9 +388,15 @@ public class EspacesService {
      * les administrateurs après la validation du premier (INV-1 sûr en concurrence).
      */
     private static void verrouillerEspace(Connection connexion, UUID espaceId) {
-        Jdbc.unique(connexion, "SELECT 1 FROM espace WHERE id = ? FOR UPDATE", Jdbc.parametres(espaceId),
-                resultat -> resultat.getInt(1))
-                .orElseThrow(() -> new AccesRefuse(MotifRefus.NON_MEMBRE));
+        if (!verrouPris(connexion, espaceId)) {
+            throw new AccesRefuse(MotifRefus.NON_MEMBRE);
+        }
+    }
+
+    /** Verrou de l'espace, que la base réserve à ses administrateurs ; faux si le compte ne l'est plus. */
+    private static boolean verrouPris(Connection connexion, UUID espaceId) {
+        return Jdbc.unique(connexion, "SELECT 1 FROM espace WHERE id = ? FOR UPDATE", Jdbc.parametres(espaceId),
+                resultat -> resultat.getInt(1)).isPresent();
     }
 
     /** INV-1 : un espace garde toujours au moins un administrateur. */

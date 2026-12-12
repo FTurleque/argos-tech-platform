@@ -40,7 +40,9 @@ class InvitationsTest {
         enTantQue("alice").when().get("/api/v1/espaces/" + atelier + "/invitations").then().statusCode(200)
                 .body("items.find { it.id == '" + invitation + "' }.etat", equalTo("EN_ATTENTE"))
                 .body("items.find { it.id == '" + invitation + "' }.email", equalTo("erin@argos.test"));
-        enTantQue("erin").when().get("/api/v1/invitations").then().statusCode(200).body("id", hasItem(invitation));
+        enTantQue("erin").when().get("/api/v1/invitations").then().statusCode(200).body("id", hasItem(invitation))
+                // ACC-22-S1 : le destinataire lit le nom de l'espace avant de le rejoindre.
+                .body("find { it.id == '" + invitation + "' }.espaceNom", equalTo("Atelier"));
 
         enTantQue("erin").when().post("/api/v1/invitations/" + invitation + "/acceptation")
                 .then().statusCode(200)

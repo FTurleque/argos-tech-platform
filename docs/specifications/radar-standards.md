@@ -7,6 +7,7 @@
 | Changements archivés | [`2026-11-16-construire-radar-et-standards`](/openspec/changes/archive/2026-11-16-construire-radar-et-standards/proposal.md) ; [`2026-11-25-isoler-erreurs-aux-frontieres`](/openspec/changes/archive/2026-11-25-isoler-erreurs-aux-frontieres/proposal.md) (RAD-07) ; [`2026-11-26-rendre-ingestion-asynchrone`](/openspec/changes/archive/2026-11-26-rendre-ingestion-asynchrone/proposal.md) (RAD-07 modifiée) ; [`2026-11-26-alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) (RAD-08, RAD-09) |
 | Changement du sprint 10 | [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (RAD-10) — archivé |
 | Changement archivé du 2026-12-01 | [`paginer-listes-restantes`](/openspec/changes/archive/2026-12-01-paginer-listes-restantes/proposal.md) (contrat des dettes : exigence PERF-04 de [`performance-api-mcp`](performance-api-mcp.md)) |
+| Changement en cours | [`completer-le-parametrage`](/openspec/changes/completer-le-parametrage/proposal.md) (RAD-11) |
 | Statut de la capacité | livrée ; implémentation et tests dans `argos-server` et `argos-ui` |
 | Composants (arc42 §5) | `catalog`, `release-radar`, `impact-engine`, `alerting`, `ai-gateway`, IHM `argos-ui` |
 
@@ -37,7 +38,7 @@ Exclus :
 - toute source de calendrier autre qu'endoflife.date (Q-2) ;
 - un référentiel modèle publié par Argos : chaque espace construit le sien (Q-3) ;
 - la saisie manuelle d'une échéance absente du calendrier public (risque de la conception, non traité) ;
-- la modification du référentiel et des jours de rappel depuis l'IHM : la vue radar ne propose que la décision sur une suggestion ; le reste passe par l'API REST.
+- la modification du référentiel depuis l'IHM : la vue radar ne propose que la décision sur une suggestion ; le référentiel se modifie par l'API REST. Les jours de rappel se règlent dans la page de l'espace (RAD-11).
 
 ## Préconditions et déclencheurs
 
@@ -53,7 +54,7 @@ Exclus :
 | Suggestion de l'IA | clé, statut proposé, version, justification | enregistrée `EN_ATTENTE` ; acceptée ou rejetée par un administrateur ; au plus une suggestion en attente par espace et clé (`ReferentielEspace.suggerer` n'insère pas de doublon) | [EXIGENCE] — RAD-02, RAD-08 ; `chain/RadarStandardsTest#rad02S2SuggestionDeLIa`, `impact/SuggestionsRadarTest` |
 | Demande de suggestion à l'IA | prompt `suggestion-standard` : libellé de la technologie, version recommandée, date de fin de support, source (données publiques) | sortie validée par schéma : `avis` (1 = suggérer `HOLD`, 2 = ne rien suggérer), `justification` de 600 caractères au plus | [EXIGENCE] — RAD-08 ; `impact/SuggestionsRadarTest` |
 | Échéance | clé, version ou branche, nature (`SORTIE`, `CORRECTIF`, `FIN_DE_SUPPORT`), date, source `endoflife.date` | source citée ; horizon `30j`, `6m` ou `1a` | [EXIGENCE] — RAD-03 ; `chain/RadarStandardsTest#rad03S1Horizon30Jours` |
-| Jours de rappel | liste de jours avant l'échéance | 1 à 10 valeurs distinctes entre 0 et 365 ; `[30, 7, 0]` par défaut | [DÉCISION] — Q-1 |
+| Jours de rappel | liste de jours avant l'échéance | 1 à 10 valeurs distinctes entre 0 et 365 ; `[30, 7, 0]` par défaut ; lues par tout membre, remplacées par l'administrateur dans « Espaces », partie « Radar » (RAD-11) | [DÉCISION] — Q-1 ; porteur, 2026-12-12 |
 | Dette de version | projet, composant, version, branche, date de fin de support, version standard de l'espace | une par projet et composant | [EXIGENCE] — RAD-05 ; `chain/RadarStandardsTest#rad05S1VersionPlusMaintenue` |
 | Page de dettes (`GET …/dettes?page=&size=`) | `{items, page, size, total}` : dettes de l'espace triées par fin de support, projet, technologie puis identifiant | 50 par défaut, de 1 à 200 ; valeur non entière : 400 `DONNEE_INVALIDE` ; la vue radar affiche le total et passe d'une page à l'autre | [EXISTANT] — PERF-04, `paginer-listes-restantes` ; `api/DettesEtVeillePagineesTest#perf04S1DettesParPages` |
 | Page de suggestions (`GET …/suggestions?page=&size=`) | `{items, page, size, total, enAttente}`, en attente d'abord ; la vue radar passe d'une page des suggestions en attente à l'autre | 50 par défaut, de 1 à 200 ; valeur non entière : 400 `DONNEE_INVALIDE` ; même format en réponse d'une décision | [EXISTANT] — PERF-06 ; `api/ListesRadarPagineesTest#perf06S2EtS3SuggestionsParPages` ; [`appliquer-arbitrages-sprints-2-3`](/openspec/changes/archive/2026-12-01-appliquer-arbitrages-sprints-2-3/proposal.md) |
@@ -135,7 +136,7 @@ Scénarios RAD-01-S1 à RAD-06-S1 du changement archivé ; RAD-07-S1 à RAD-07-S
 ## Écarts constatés
 
 - Les statuts du référentiel et les rappels ne figurent que dans le dossier de proposition v2.4, hors dépôt ; ils sont reportés en arc42 §8.15.
-- La vue radar d'`argos-ui` ne modifie ni le référentiel ni les jours de rappel ; la tâche 4.2 du changement archivé reste vérifiée par un parcours de bout en bout au niveau de l'API (`chain/ParcoursRadarTest`).
+- La vue radar d'`argos-ui` ne modifie pas le référentiel ; la tâche 4.2 du changement archivé reste vérifiée par un parcours de bout en bout au niveau de l'API (`chain/ParcoursRadarTest`).
 - La durée de la tâche quotidienne du radar dépend des appels à la passerelle IA (un par technologie en fin de support sans suggestion en attente), bornés par les quotas et le délai de la passerelle (IAG-03).
 - Une suggestion rejetée par un administrateur peut être proposée de nouveau au passage suivant si la version recommandée reste en fin de support : seul l'état `EN_ATTENTE` empêche une nouvelle demande.
 - Un rappel n'est calculé que pour le jour exact (aujourd'hui + N) : un jour où la tâche ne s'exécute pas, ses rappels ne sont pas rattrapés le lendemain.
@@ -163,5 +164,6 @@ Scénarios RAD-01-S1 à RAD-06-S1 du changement archivé ; RAD-07-S1 à RAD-07-S
 | RAD-09 | RAD-09-S1, RAD-09-S2 | `alimenter-inventaire-et-completer-ihm` design.md D6 | 4.2 | `argos-ui/tests/vues/radar.spec.ts` (Vitest) |
 | RAD-07 | RAD-07-S1 à S4 | `isoler-erreurs-aux-frontieres` design.md D2, D4, DC-3 ; `rendre-ingestion-asynchrone` design.md D5, DC-5 | 1.2, 3.1, 3.3 ; 5.1 | `catalog/standard/SaisieStandardTest#rad07S1CleMalEncodee`, `chain/RadarStandardsTest#rad07S2AnnonceEnPanneApresLEnregistrement`, `rad07S3AnnonceEnErreurImprevueJournaliseeEtComptee`, `rad07S4AnnonceSansAttente` ; boucles du radar : `espaceEnErreurImprevueDansLaTacheQuotidienne`, `produitEnErreurImprevueDansLaSynchronisationDesCycles` |
 | RAD-10 | RAD-10-S1, S2 | `2026-11-27-accelerer-requetes-chaudes` D8 | 5.1 | `chain/RequetesConstantesTest#rad08RadarEnNombreFixeDeRequetes` (le nom de la méthode porte `rad08`, mais sa Javadoc l'attribue à RAD-10-S1 et S2 ; RAD-08 est couvert par `impact/SuggestionsRadarTest` ; la méthode n'est pas renommée [DÉCISION — porteur du projet, 2026-12-08]) ; `chain/RadarStandardsTest`, `chain/ParcoursRadarTest` |
+| RAD-11 | RAD-11-S1 à S3 | `completer-le-parametrage` « IHM » | 2.3 | `argos-ui/tests/vues/espaces.spec.ts`, `argos-ui/tests/espaces.test.mjs` ; `e2e/tests/espaces.spec.ts` (S1) |
 
 Tests dans `argos-server/src/test/java/io/argos/` : paquet `chain`, sauf `catalog/standard/SaisieStandardTest` et `impact/SuggestionsRadarTest` ; parcours de bout en bout : `chain/ParcoursRadarTest`.

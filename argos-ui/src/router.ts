@@ -7,6 +7,8 @@ import AffichageView from './views/AffichageView.vue'
 import AlertesView from './views/AlertesView.vue'
 import CompteNonCreeView from './views/CompteNonCreeView.vue'
 import ConnexionView from './views/ConnexionView.vue'
+import EspacesView from './views/EspacesView.vue'
+import EspaceView from './views/EspaceView.vue'
 import GererActualiteView from './views/GererActualiteView.vue'
 import GererVeilleView from './views/GererVeilleView.vue'
 import GuideView from './views/GuideView.vue'
@@ -44,6 +46,8 @@ const VUES_PROTEGEES: readonly VueAdressee[] = [
   [ActualitesView, { actualites: '/actualites' }],
   [AffichageView, { affichage: '/affichage' }],
   [AlertesView, { alertes: '/alertes', alerte: '/alertes/:id' }],
+  [EspacesView, { espaces: '/espaces' }],
+  [EspaceView, { espace: '/espaces/:id' }],
   [GererActualiteView, { 'gerer-actualite': '/abonner/actualite' }],
   [GererVeilleView, { 'gerer-veille': '/abonner/veille' }],
   [IntegriteImpactsView, { 'integrite-impacts': '/exploitation/integrite' }],
