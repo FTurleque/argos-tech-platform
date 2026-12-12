@@ -47,6 +47,7 @@ import org.junit.jupiter.api.Test;
 
 import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
+import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.Pannes;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.ArtisteFixtures;
@@ -517,7 +518,7 @@ class ProfilArtisteTest {
         fluxVerifie("attente", "A");
         CountDownLatch occupee = new CountDownLatch(1);
         CountDownLatch liberer = new CountDownLatch(1);
-        CompletableFuture<Boolean> autreAnalyse = CompletableFuture.supplyAsync(() -> places.occuper(() -> {
+        CompletableFuture<Boolean> autreAnalyse = EnParallele.lancer(() -> places.occuper(() -> {
             occupee.countDown();
             try {
                 return liberer.await(15, TimeUnit.SECONDS);
@@ -530,9 +531,10 @@ class ProfilArtisteTest {
         int avant = StubServer.received("/organisme/attente").size();
 
         CompletableFuture<BilanPassage<CollecteOpportunites.Rapport>> opportunitesEnAttente =
-                CompletableFuture.supplyAsync(() -> opportunites.collecter("artiste", Instant.now()));
+                EnParallele.lancer(() -> opportunites.collecter("artiste", Instant.now()));
 
-        Awaitility.await().atMost(Duration.ofSeconds(5)).until(() -> StubServer.received("/organisme/attente").size() > avant);
+        EnParallele.attendre(opportunitesEnAttente, Duration.ofSeconds(5),
+                () -> StubServer.received("/organisme/attente").size() > avant);
         Awaitility.await().during(Duration.ofMillis(500)).atMost(Duration.ofSeconds(5))
                 .until(() -> !opportunitesEnAttente.isDone());
         liberer.countDown();
@@ -549,7 +551,7 @@ class ProfilArtisteTest {
                 .extract().path("find { it.id == '" + source + "' }.etat");
         CountDownLatch occupee = new CountDownLatch(1);
         CountDownLatch liberer = new CountDownLatch(1);
-        CompletableFuture<Boolean> autreAnalyse = CompletableFuture.supplyAsync(() -> places.occuper(() -> {
+        CompletableFuture<Boolean> autreAnalyse = EnParallele.lancer(() -> places.occuper(() -> {
             occupee.countDown();
             try {
                 return liberer.await(15, TimeUnit.SECONDS);

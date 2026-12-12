@@ -24,13 +24,13 @@ import javax.sql.DataSource;
 
 import jakarta.inject.Inject;
 
-import org.awaitility.Awaitility;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.ingestion.web.LecteurFlux;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.TestDb;
@@ -183,9 +183,9 @@ class CollecteWebTest {
         rendreEchue(id);
 
         int requetes = StubServer.received("/course").size();
-        CompletableFuture<CollecteWeb.Rapport> premiere = CompletableFuture.supplyAsync(() -> collecte.collecter(id));
+        CompletableFuture<CollecteWeb.Rapport> premiere = EnParallele.lancer(() -> collecte.collecter(id));
         // La requête vers la page est émise par la collecte réservée : sa réception prouve que la collecte est en cours.
-        Awaitility.await().atMost(ATTENTE_MAX).until(() -> StubServer.received("/course").size() > requetes);
+        EnParallele.attendre(premiere, ATTENTE_MAX, () -> StubServer.received("/course").size() > requetes);
 
         RegleViolee refus = assertThrows(RegleViolee.class, () -> collecte.collecter(id));
         assertEquals("COLLECTE_EN_COURS", refus.code());

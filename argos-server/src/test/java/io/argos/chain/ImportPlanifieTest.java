@@ -36,6 +36,7 @@ import io.argos.inventory.ProjectDirectory;
 import io.argos.inventory.StatutImport;
 import io.argos.scm.RepositoryRef;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
@@ -365,11 +366,11 @@ class ImportPlanifieTest {
                 verrouillage.setString(1, "inventory:" + projet);
                 verrouillage.execute();
             }
-            manuel = CompletableFuture.supplyAsync(() -> inventories.importSbom(projet, Fixtures.cyclonedx("1.6",
+            manuel = EnParallele.lancer(() -> inventories.importSbom(projet, Fixtures.cyclonedx("1.6",
                     "2026-11-19T10:00:00Z", List.of(new String[] {"m", "pkg:npm/manuel@1.0.0"},
                             new String[] {"n", "pkg:npm/autre@2.0.0"}), List.of("m")).getBytes(StandardCharsets.UTF_8), "manuel"));
             attendreImportsEnAttente(1);
-            planifie = CompletableFuture.supplyAsync(() -> importPlanifie.importer(Instant.parse("2026-11-20T02:00:00Z")));
+            planifie = EnParallele.lancer(() -> importPlanifie.importer(Instant.parse("2026-11-20T02:00:00Z")));
             attendreImportsEnAttente(2);
             verrou.rollback();
             verrou.setAutoCommit(true);

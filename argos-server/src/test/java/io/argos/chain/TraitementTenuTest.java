@@ -24,6 +24,7 @@ import io.argos.ingestion.FeedEntry;
 import io.argos.ingestion.SourceSynchronizer;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.CrashingFeed;
+import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.HorlogeReglable;
 import io.argos.testsupport.JournalCapture;
@@ -97,7 +98,7 @@ class TraitementTenuTest {
 
         try (Substitution intervalle = Substitution.remplacer(synchronizer, "intervalleRafraichissement", Duration.ZERO)) {
             CompletableFuture<SourceSynchronizer.SyncReport> enCours =
-                    CompletableFuture.supplyAsync(() -> synchronizer.synchronize(CrashingFeed.SOURCE_ID));
+                    EnParallele.lancer(() -> synchronizer.synchronize(CrashingFeed.SOURCE_ID));
             assertTrue(longue.await(ATTENTE_MAX_SECONDES, TimeUnit.SECONDS));
 
             assertEquals("RUNNING", synchronizer.synchronize(CrashingFeed.SOURCE_ID).state(), "lancement planifié ignoré");
@@ -124,7 +125,7 @@ class TraitementTenuTest {
             attendre(liberation);
         });
         CompletableFuture<SourceSynchronizer.SyncReport> premier =
-                CompletableFuture.supplyAsync(() -> synchronizer.synchronize(CrashingFeed.SOURCE_ID));
+                EnParallele.lancer(() -> synchronizer.synchronize(CrashingFeed.SOURCE_ID));
         assertTrue(commencee.await(ATTENTE_MAX_SECONDES, TimeUnit.SECONDS));
         String premierRun = baseDeTest.string("SELECT id::text FROM sync_run WHERE state = 'RUNNING'");
         horlogeDeTest.avancer(Duration.ofHours(2));

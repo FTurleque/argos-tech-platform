@@ -2,6 +2,7 @@ package io.argos.chain;
 
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -36,6 +37,7 @@ import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.HorlogeReglable;
 import io.argos.testsupport.JournalCapture;
@@ -194,14 +196,14 @@ class CorrelationDiffereeTest {
         try (Connection verrou = baseDeTest.connexionProprietaire(); Statement requete = verrou.createStatement()) {
             verrou.setAutoCommit(false);
             requete.execute("LOCK TABLE project_impact IN ACCESS EXCLUSIVE MODE");
-            enCours = CompletableFuture.supplyAsync(this::passage);
+            enCours = EnParallele.lancer(this::passage);
             Awaitility.await().atMost(ATTENTE_MAX)
                     .until(() -> baseDeTest.count("SELECT count(*) FROM pg_locks WHERE NOT granted"), attentes -> attentes >= 1);
 
             suivant = publier("GHSA-DIFFERE-2");
 
             assertEquals(1, enFile(suivant), "avis suivant enregistré pendant la corrélation du premier");
-            assertTrue(!enCours.isDone(), "corrélation toujours en cours");
+            assertFalse(enCours.isDone(), "corrélation toujours en cours");
             verrou.rollback();
         }
 
