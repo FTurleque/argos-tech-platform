@@ -25,6 +25,10 @@
     <jsoup.version>1.24.1</jsoup.version>
     <commonmark.version>0.33.0</commonmark.version>
     <maven-artifact.version>3.10.2</maven-artifact.version>
+    <!-- Téléchargement des dépendances à la construction de l'image (Dockerfile, « mvn dependency:go-offline »). Licence
+         Apache-2.0. Sans version ici, Maven prend la dernière publiée : le dépôt mis en cache par l'intégration continue
+         ne la contiendrait plus. -->
+    <dependency-plugin.version>3.11.0</dependency-plugin.version>
     <compiler-plugin.version>3.16.0</compiler-plugin.version>
     <surefire-plugin.version>3.6.1</surefire-plugin.version>
     <!-- Inventaire des dépendances tierces et de leurs licences (profil « licences », décision F3 du
@@ -222,6 +226,14 @@
   </dependencies>
 
   <build>
+    <pluginManagement>
+      <plugins>
+        <plugin>
+          <artifactId>maven-dependency-plugin</artifactId>
+          <version>${dependency-plugin.version}</version>
+        </plugin>
+      </plugins>
+    </pluginManagement>
     <plugins>
       <plugin>
         <groupId>${quarkus.platform.group-id}</groupId>

@@ -250,8 +250,35 @@ jobs:
             e2e/package-lock.json
             argos-ui/package-lock.json
             argos-desktop/package-lock.json
+      # Dépôt Maven de l'étage « server » du Dockerfile, fourni à la construction : Maven Central refuse par moments les
+      # requêtes de l'exécuteur (HTTP 429), au-delà des nouvelles tentatives de Maven. La clé suit les deux fichiers qui
+      # déterminent le contenu du dépôt ; sans entrée à cette clé, tout vient de Maven Central.
+      # GitHub range le cache par référence : une pull request lit celui de main et n'écrit que le sien.
+      - name: Dépôt Maven de l'image (restauration)
+        id: depot-maven
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/depot-maven
+          key: depot-maven-image-${{ hashFiles('argos-server/pom.xml', 'Dockerfile') }}
       - name: Image ARGOS
-        run: docker build -t argos:e2e .
+        run: |
+          mkdir -p ~/depot-maven
+          docker build --build-context depot-maven="$HOME/depot-maven" -t argos:e2e .
+      # Enregistré dès l'image construite : la relance d'une campagne en échec le retrouve.
+      - name: Dépôt Maven de l'image (extraction)
+        if: ${{ steps.depot-maven.outputs.cache-hit != 'true' }}
+        run: |
+          docker build --target server --build-context depot-maven="$HOME/depot-maven" -t argos:e2e-serveur .
+          conteneur="$(docker create argos:e2e-serveur)"
+          docker cp "$conteneur:/root/.m2/repository/." ~/depot-maven
+          docker rm "$conteneur"
+          docker rmi argos:e2e-serveur
+      - name: Dépôt Maven de l'image (enregistrement)
+        if: ${{ steps.depot-maven.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/depot-maven
+          key: ${{ steps.depot-maven.outputs.cache-primary-key }}
       - name: Dépendances de e2e, de l'IHM et du desktop
         run: |
           npm --prefix e2e ci --ignore-scripts
