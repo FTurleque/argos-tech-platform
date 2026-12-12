@@ -118,7 +118,7 @@ class CompositionVeille {
                 subscriptions.activeFor(caller.accountId(), caller.espacesMembre()));
         Abonnes abonnes = avisDesAbonnementsPersonnels(abonnements, caller);
         EcheancesDesSujets.Echeances echeances = echeancesDesSujets.pour(
-                abonnementsDesEcheances(abonnements, categories), caller.accountId());
+                abonnementsDesEcheances(perimetre, abonnements, categories), caller.accountId());
         // Une échéance est candidate des profils, qui la rangent par leurs rubriques, et d'un abonnement, qui porte ses motifs.
         echeances.candidats().forEach(echeance -> candidats.add(echeance.candidat()));
         List<UnionProfils.CandidatAbonnement<ElementVue>> candidatsAbonnements = new ArrayList<>(abonnes.candidats());
@@ -140,12 +140,12 @@ class CompositionVeille {
     }
 
     /**
-     * Abonnements dont les sujets apportent des échéances : ceux de l'équipe n'en apportent qu'à un profil affiché qui range
-     * les échéances dans ses rubriques (PRF-15-S4, PRF-02-S7).
+     * Abonnements dont les sujets apportent des échéances : ceux de l'équipe n'en apportent à un profil demandé que s'il
+     * range les échéances dans ses rubriques (PRF-15-S4, PRF-02-S7) ; l'union des profils les garde tous.
      */
-    private static List<SubscriptionService.Subscription> abonnementsDesEcheances(
+    private static List<SubscriptionService.Subscription> abonnementsDesEcheances(PerimetreVeille perimetre,
             List<SubscriptionService.Subscription> abonnements, Set<String> categories) {
-        if (EcheancesDesSujets.CATEGORIES.stream().anyMatch(categories::contains)) {
+        if (perimetre.profil().isEmpty() || EcheancesDesSujets.CATEGORIES.stream().anyMatch(categories::contains)) {
             return abonnements;
         }
         return abonnements.stream().filter(abonnement -> PerimetreVeille.PORTEE_PERSONNELLE.equals(abonnement.scope())).toList();

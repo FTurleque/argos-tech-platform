@@ -25,17 +25,19 @@ let enCours = false
 let retiree = false
 onUnmounted(() => (retiree = true))
 
+/** Envoie ce choix, puis le dernier fait pendant son enregistrement. */
+async function envoyer(demande: string): Promise<void> {
+  await props.enregistrer(demande)
+  if (!retiree && souhaite !== demande) await envoyer(souhaite)
+}
+
 async function choisir(): Promise<void> {
   if (!liste.value) return
   souhaite = liste.value.value
   if (enCours) return
   enCours = true
   try {
-    let demande: string
-    do {
-      demande = souhaite
-      await props.enregistrer(demande)
-    } while (!retiree && souhaite !== demande)
+    await envoyer(souhaite)
   } finally {
     enCours = false
     if (liste.value) liste.value.value = props.valeur

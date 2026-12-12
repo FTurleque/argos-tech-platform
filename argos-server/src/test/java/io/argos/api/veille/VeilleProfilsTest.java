@@ -457,6 +457,10 @@ class VeilleProfilsTest {
             assertEquals(List.of(), culture.getList("items"), "PRF-02-S7 : l'échéance ne paraît qu'avec le profil qui la range");
             assertEquals(0, culture.getInt("total"));
             assertEquals(List.of(), culture.getList("calendrier"));
+
+            activer("jules", "culture");
+            assertEquals(List.of("postgres-sujet"), veille("jules").getList("calendrier.produit"),
+                    "sans profil demandé, l'union garde les sujets de l'équipe");
         }
     }
 
