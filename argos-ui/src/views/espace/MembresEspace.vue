@@ -5,7 +5,7 @@ import { nextTick, onMounted, ref } from 'vue'
 import { changerRole, fetchMembres, retirerMembre, ROLES_ESPACE, type MembreEspace, type RoleEspace } from '../../api/espaces'
 import { messageEchec } from '../../contenu/alimentation'
 import ConfirmationAction from '../../contenu/ConfirmationAction.vue'
-import { dateCourte, droitsChanges, libelleRole } from '../../contenu/espaces'
+import { dateCourte, droitsChanges, libelleRole, nomMembre } from '../../contenu/espaces'
 import { lectureDeVue } from '../../contenu/lecture-vue'
 import { etatSession } from '../../session/session'
 
@@ -26,10 +26,6 @@ const titre = ref<HTMLElement | null>(null)
 
 function estMoi(membre: MembreEspace): boolean {
   return membre.compteId === etatSession.compte?.id
-}
-
-function nomMembre(membre: MembreEspace): string {
-  return membre.nomAffiche?.trim() || 'Membre sans nom'
 }
 
 function afficher(lus: MembreEspace[]): void {

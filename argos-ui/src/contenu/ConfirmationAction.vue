@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Action confirmée dans la page (ACC-23-S4) : le bouton laisse place à une question qui nomme ce qui est touché, avec
-// « Annuler » en focus. Pendant l'action, les boutons gardent le focus et ne répondent pas. L'annulation et un refus rendent le focus au bouton. Quand l'action retire la ligne qui porte ce
-// composant, l'appelant choisit la cible du focus.
+// « Annuler » en focus. Pendant l'action, les boutons gardent le focus et ne répondent pas. L'annulation et un refus rendent
+// le focus au bouton. Quand l'action retire la ligne qui porte ce composant, l'appelant choisit la cible du focus.
 import { nextTick, ref } from 'vue'
 
 const props = defineProps<{

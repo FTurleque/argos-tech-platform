@@ -1,15 +1,19 @@
 <script setup lang="ts">
-// Rappels du radar d'un espace (RAD-11) : jours avant l'échéance où un rappel part, lus par tout membre et remplacés par
-// l'administrateur. Le serveur contrôle leur nombre et leurs bornes ; son refus laisse la saisie et les rappels en place.
+// Jours de rappel d'un espace, pour son radar (RAD-11) ou sa veille réglementaire (REG-12) : lus par tout membre et
+// remplacés par l'administrateur. Le serveur contrôle leur nombre et leurs bornes ; son refus laisse la saisie et les
+// rappels en place. Le texte d'explication vient de l'appelant.
 import { computed, onMounted, ref } from 'vue'
-import { fetchParametresRadar, modifierParametresRadar } from '../../api/radar'
 import { messageEchec } from '../../contenu/alimentation'
 import { droitsChanges, joursDecroissants, joursDeSaisie, libelleRappels } from '../../contenu/espaces'
 import { lectureDeVue } from '../../contenu/lecture-vue'
 
 const props = defineProps<{
-  espaceId: string
+  titre: string
+  /** Libellé de la saisie, par exemple « Jours avant l'échéance ». */
+  libelleSaisie: string
   administrateur: boolean
+  lire: () => Promise<{ rappelsJours: number[] }>
+  modifier: (jours: number[]) => Promise<{ rappelsJours: number[] }>
   /** Relit l'espace et le rôle de la personne, même si cette partie a quitté la page entre-temps. */
   relireEspace: () => Promise<void>
 }>()
@@ -19,7 +23,7 @@ const saisie = ref('')
 const erreurAction = ref('')
 const annonce = ref('')
 const enCours = ref(false)
-const titre = ref<HTMLElement | null>(null)
+const cibleTitre = ref<HTMLElement | null>(null)
 
 const libelle = computed(() => libelleRappels(rappels.value ?? []))
 
@@ -33,7 +37,7 @@ const {
   charger,
   reessayer,
 } = lectureDeVue(
-  () => fetchParametresRadar(props.espaceId),
+  () => props.lire(),
   (lus) => afficher(lus.rappelsJours),
 )
 
@@ -48,7 +52,7 @@ async function enregistrer(): Promise<void> {
   }
   enCours.value = true
   try {
-    afficher((await modifierParametresRadar(props.espaceId, jours)).rappelsJours)
+    afficher((await props.modifier(jours)).rappelsJours)
     annonce.value = 'Rappels enregistrés.'
   } catch (echec) {
     erreurAction.value = messageEchec(echec)
@@ -63,20 +67,17 @@ onMounted(charger)
 
 <template>
   <section class="card" aria-labelledby="titre-rappels">
-    <h2 id="titre-rappels" ref="titre" tabindex="-1">Rappels du radar</h2>
-    <p class="muted">
-      Un rappel part ce nombre de jours avant chaque échéance des technologies de l’espace ; 0 désigne le jour même.
-      <RouterLink :to="`/espaces/${espaceId}/radar`">Ouvrir le radar de l’espace</RouterLink>
-    </p>
+    <h2 id="titre-rappels" ref="cibleTitre" tabindex="-1">{{ titre }}</h2>
+    <p class="muted"><slot /></p>
     <p v-if="erreurLecture" class="status status-down" role="alert" data-erreur="rappels">
       {{ erreurLecture }}
-      <button type="button" class="secondary" @click="reessayer(titre)">Réessayer</button>
+      <button type="button" class="secondary" @click="reessayer(cibleTitre)">Réessayer</button>
     </p>
     <output v-else-if="!rappels" class="muted">Chargement des rappels…</output>
     <template v-if="rappels">
       <p>Rappels enregistrés : <strong data-champ="rappels">{{ libelle }}</strong></p>
       <form v-if="administrateur" novalidate class="saisie" data-formulaire="rappels" @submit.prevent="enregistrer">
-        <label for="rappels-jours">Jours avant l’échéance</label>
+        <label for="rappels-jours">{{ libelleSaisie }}</label>
         <input id="rappels-jours" v-model="saisie" type="text" autocomplete="off" aria-describedby="aide-rappels" required />
         <button type="submit" :aria-disabled="enCours ? 'true' : undefined">Enregistrer</button>
         <p id="aide-rappels" class="muted aide">De 1 à 10 nombres distincts, de 0 à 365, séparés par des virgules.</p>

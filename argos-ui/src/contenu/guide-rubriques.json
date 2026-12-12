@@ -287,12 +287,15 @@
     "reserve": null,
     "paragraphes": [
       "Vos espaces, votre rôle dans chacun et les invitations que vous avez reçues ; leur nombre s’affiche à côté de « Espaces » dans le menu. Un espace réunit des membres autour de projets, d’un radar et d’abonnements d’équipe. Un lecteur consulte, un contributeur traite aussi les impacts, un administrateur gère en plus les membres, les projets et les réglages.",
-      "La page d’un espace montre ses membres et les rappels de son radar. Son administrateur y change les rôles, retire un membre, émet et révoque les invitations, règle les rappels et renomme l’espace. ARGOS n’envoie aucun e-mail d’invitation : prévenez vous-même la personne."
+      "La page d’un espace montre ses membres et les rappels de son radar. Son administrateur y change les rôles, retire un membre, émet et révoque les invitations, règle les rappels et renomme l’espace. ARGOS n’envoie aucun e-mail d’invitation : prévenez vous-même la personne.",
+      "« Réglementaire » rassemble les textes du Journal officiel qui touchent les domaines de l’espace. L’administrateur crée les domaines, leurs règles et leurs experts. Un expert relit chaque fiche, la corrige, puis la valide ou la rejette ; les autres membres ne voient que les fiches validées et le calendrier des entrées en vigueur. Une fiche informe : elle ne constitue pas un avis juridique."
     ],
     "etapes": [
       "Ouvrez l’icône de paramétrage, puis « Espaces ».",
       "Pour accepter une invitation, choisissez « Rejoindre » ; pour créer un espace, saisissez son nom puis « Créer l’espace » : vous en êtes l’administrateur.",
-      "Choisissez un espace, puis « Membres », « Invitations » ou « Radar ».",
+      "Choisissez un espace, puis « Membres », « Invitations », « Radar » ou « Réglementaire ».",
+      "Pour suivre des textes officiels, créez un domaine dans « Réglementaire », ajoutez ses règles (par exemple un mot-clé du titre), puis désignez ses experts.",
+      "Pour relire une fiche, ouvrez-la, enregistrez votre correction, puis choisissez « Valider la fiche » ou « Rejeter la fiche » : la décision est définitive.",
       "Pour partir, choisissez « Quitter l’espace », puis confirmez. Le seul administrateur d’un espace nomme d’abord un autre administrateur."
     ],
     "capture": {

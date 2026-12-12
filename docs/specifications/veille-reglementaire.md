@@ -39,9 +39,23 @@ Exclus :
 - La lecture des archives LEGI (codes consolidés) : les liens « version consolidée » pointent vers Légifrance.
 - Les autres sources réglementaires (normes déclaratives, sites ministériels) : pages surveillées par `veille-rss-web`.
 - Tout avis juridique.
-- L'écran de l'IHM web : la capacité est exposée par l'API REST et le serveur MCP.
 
-[DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/archive/2026-12-02-typer-contrat-ihm-openapi/design.md)] `/api/v1/reglementaire` est une API seule, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
+## Écrans
+
+[DÉCISION — porteur du projet, 2026-12-12] La page d'un espace de l'IHM porte la partie « Réglementaire » (`#/espaces/:id?partie=reglementaire`, `argos-ui/src/views/espace/ReglementaireEspace.vue`) :
+
+| Zone | Contenu | Commandes |
+|---|---|---|
+| Fiches réglementaires | fiches visibles de la personne, 200 au plus, de la plus récente publication à la plus ancienne ; filtre par domaine, et par état pour un expert désigné | ouvrir une fiche (`&fiche=<id>`) |
+| Fiche | texte et liens, résumé, date d'effet ou date à confirmer avec la proposition de l'IA, domaines et leur origine, suivi, historique, mentions de source, d'IA et d'avis juridique | expert d'un domaine de la fiche : corriger, valider, rejeter avec un motif, avancer le suivi, associer une demande d'évolution |
+| Calendrier des entrées en vigueur | fiches validées et datées des douze mois à venir, par pages | — |
+| Domaines | règles et experts de chaque domaine | administrateur : créer, renommer, supprimer, ajouter ou retirer une règle, désigner les experts parmi les contributeurs et les administrateurs |
+| Rappels réglementaires | jours de rappel | administrateur : les remplacer |
+
+- Une validation, un rejet et une étape du suivi sont définitifs ; la validation et les étapes demandent une confirmation, et une correction non enregistrée retient la validation.
+- Le code d'un domaine vient de son nom (minuscules, sans accent) ; un nom dont le code est déjà pris est refusé par l'écran, pour ne pas renommer le domaine existant.
+- Les règles sont relues juste avant d'être remplacées : la route les remplace en bloc.
+- `argos-ui` n'appelle pas les routes de collecte du Journal officiel (`API_SEULE` du test [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs)).
 
 ## Préconditions et déclencheurs
 
@@ -154,7 +168,7 @@ Les contrôles de la fiche (REG-09) puis du propriétaire du dépôt de la deman
 
 ## Critères d'acceptation
 
-Scénarios REG-01-S1 à REG-11-S4 de la [spec de référence](/openspec/specs/veille-reglementaire/spec.md) : REG-01 à REG-08 du changement `suivre-veille-reglementaire`, REG-09 de `durcir-autorisations-et-debits`, REG-10 de `restreindre-rattachement-depots`, REG-11 de `fiabiliser-ma-veille` ; chacun est couvert par un test (voir la traçabilité).
+Scénarios REG-01-S1 à REG-11-S4 de la [spec de référence](/openspec/specs/veille-reglementaire/spec.md), puis REG-12 et REG-13 du changement `completer-le-parametrage` : REG-01 à REG-08 du changement `suivre-veille-reglementaire`, REG-09 de `durcir-autorisations-et-debits`, REG-10 de `restreindre-rattachement-depots`, REG-11 de `fiabiliser-ma-veille` ; chacun est couvert par un test (voir la traçabilité).
 
 ## Interprétations introduites par un changement
 
@@ -163,14 +177,14 @@ Scénarios REG-01-S1 à REG-11-S4 de la [spec de référence](/openspec/specs/ve
 - [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/ExpertiseFiches.java` (`exigerEnAttente`, `exigerImpactProduit` : états `IMPACT_PRODUIT`, `SPECIFIE` et `LIVRE`), `chain/DemandeEvolutionControleeTest`. Une fiche validée ou rejetée n'est plus corrigée ; une demande d'évolution ne s'associe qu'à un texte « impact produit » ou au-delà.
 - [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/CollecteReglementaire.java` (`argos.reglementaire.relecture-jours=3`, `reprise-jours-max=31`, `tentatives-max=5`), `regintel/CollecteReglementaireTest#jourEnEchecRepeteAbandonnePuisRejoue`, `archiveEnErreurPermanenteEcarteeSansBloquerLesJoursSuivants`. Chaque collecte relit les trois derniers jours, la première comprise ; la reprise remonte au plus 31 jours ; un jour est abandonné après cinq échecs consécutifs de ses archives (une source injoignable ne compte pas), et une archive en erreur permanente est écartée.
 - [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/EcheancesReglementaires.java` (`rattrapageJours`). Un rappel manqué le jour exact est rattrapé dans les trois jours suivants (`argos.reglementaire.rappels.rattrapage-jours`).
-- [EXISTANT] — `EcheancesReglementaires` (`argos.reglementaire.legifrance.url`, adresse `/jorf/id/<identifiant>`) ; `argos-ui/src/views/` ne contient aucun écran réglementaire. Tant que l'IHM n'a pas d'écran réglementaire, le lien d'un rappel ouvre le texte officiel sur Légifrance.
+- [EXISTANT] — `EcheancesReglementaires` (`argos.reglementaire.legifrance.url`, adresse `/jorf/id/<identifiant>`). Le lien d'un rappel ouvre le texte officiel sur Légifrance.
 - [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/FicheAnalyse.java` (`dateMiseAJour`, `mentionSource`). Date de dernière mise à jour des données exigée par la Licence Ouverte : date de l'archive DILA qui a apporté le texte, à défaut date de sa collecte.
 
 ## Écarts constatés
 
 - ADR-0018 nomme les MKP et les modules RH d'un éditeur ; ADR-0030 (Accepté) le remplace (expert métier, domaines par espace, données ouvertes JORF).
 - Le connecteur lit les seules archives JORF de la DILA, sans l'API PISTE (Q-1) ; le titre de la tâche 2.1 le précise.
-- L'IHM (`argos-ui`) n'a pas d'écran réglementaire : validation, correction, calendrier et demande d'évolution passent par l'API REST ; les fiches validées des espaces de l'utilisateur apparaissent dans « Ma veille » quand son profil `expert-metier` est actif ([`profils-veille`](profils-veille.md), `GET /api/v1/me/veille`) et par le serveur MCP (`get_regulatory_changes`).
+- Les fiches validées des espaces de l'utilisateur apparaissent dans « Ma veille » quand son profil `expert-metier` est actif ([`profils-veille`](profils-veille.md), `GET /api/v1/me/veille`) et par le serveur MCP (`get_regulatory_changes`).
 
 ## Questions ouvertes
 
@@ -196,5 +210,7 @@ Scénarios REG-01-S1 à REG-11-S4 de la [spec de référence](/openspec/specs/ve
 | REG-09 | REG-09-S1 à REG-09-S4 | `durcir-autorisations-et-debits` D1, D5 ; DF-REG-2 | 1.1, 1.2, 5.1 | `chain/DemandeEvolutionControleeTest` (serveur de forge simulé qui compte les requêtes) ; `api/comptes/MatriceRolesTest` ; `chain/VeilleReglementaireTest#reg06Reg08S1CycleDeVieEtDemandeDEvolution` |
 | REG-10 | REG-10-S1 à REG-10-S4 | `restreindre-rattachement-depots` D5, DC-2 | 2.1, 2.5 | `chain/ProprietairesAdmisTest` (`reg10S1…`, `reg10S2…`, `reg10S4…`, serveur de forge simulé qui compte les requêtes) ; S3 (forge sans jeton) : `chain/DemandeEvolutionControleeTest#reg09S4ExpertAutorise`, sous la configuration de test sans jeton ; `scm/ProprietairesAdmisTest` (`forgeSansJetonExemptee`) |
 | REG-11 | REG-11-S1 à REG-11-S4 | `fiabiliser-ma-veille` D2 | 4.1, 4.2 | `chain/VeilleReglementaireTest` (`reg11S1EtS3CalendrierAuDelaDe200Fiches`, `reg11S2PremierePageParDefaut`, `reg11S4ParametreDePageInvalide`) |
+| REG-12 | REG-12-S1 à REG-12-S4 | `completer-le-parametrage`, conception « IHM » | 3.1, 3.2 | `argos-ui/tests/vues/reglementaire.spec.ts`, `argos-ui/tests/reglementaire.test.mjs`, E2E `e2e/tests/reglementaire.spec.ts` |
+| REG-13 | REG-13-S1 à REG-13-S5 | `completer-le-parametrage`, conception « IHM » | 3.1, 3.3 | `argos-ui/tests/vues/reglementaire.spec.ts`, `argos-ui/tests/reglementaire.test.mjs`, E2E `e2e/tests/reglementaire.spec.ts` |
 
 Parcours de bout en bout (tâche 5.2) : `chain/ParcoursReglementaireTest`. Code : `argos-server/src/main/java/io/argos/regintel/`, `ingestion/legi/`, `catalog/dictionnaire/`, `api/reglementaire/` ; migration `V16__veille_reglementaire.sql`.

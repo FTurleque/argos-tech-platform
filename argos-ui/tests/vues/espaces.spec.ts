@@ -214,7 +214,7 @@ describe('page d’un espace : membres', () => {
     const { wrapper, appels } = await ouvrir(lectures('LECTEUR'), 'invitations')
 
     expect(texte(wrapper, 'h1')).toBe('Atelier')
-    expect(textes(wrapper, 'nav[aria-label="Parties de l’espace"] a')).toEqual(['Membres', 'Radar'])
+    expect(textes(wrapper, 'nav[aria-label="Parties de l’espace"] a')).toEqual(['Membres', 'Radar', 'Réglementaire'])
     expect(textes(wrapper, '[data-liste="membres"] [data-champ="role"]')).toEqual(['Administrateur', 'Lecteur'])
     expect(wrapper.find('[data-liste="membres"] button, [data-liste="membres"] select').exists()).toBe(false)
     expect(wrapper.find('[data-formulaire="nom-espace"]').exists()).toBe(false)
@@ -284,7 +284,7 @@ describe('page d’un espace : membres', () => {
     await wrapper.get(`[data-membre="${MOI}"] select`).setValue('LECTEUR')
     await soumettre(wrapper, `[data-membre="${MOI}"] form`)
 
-    expect(textes(wrapper, 'nav[aria-label="Parties de l’espace"] a')).toEqual(['Membres', 'Radar'])
+    expect(textes(wrapper, 'nav[aria-label="Parties de l’espace"] a')).toEqual(['Membres', 'Radar', 'Réglementaire'])
     expect(wrapper.find('[data-liste="membres"] select').exists()).toBe(false)
   })
 
