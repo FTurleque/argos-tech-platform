@@ -65,7 +65,7 @@ const ICONE_ENTITE = 'film'
 const ICONE_MUSIQUE = 'musique'
 const TYPES_MUSICAUX: ReadonlySet<string> = new Set(['ARTISTE', 'LABEL'])
 
-/** Mention imposée par TMDB et JustWatch, en texte et sans logo (ENT-10, question D-Q25 de `suivre-des-entites-cinema`). */
+/** Mention imposée par TMDB et JustWatch ; le logo de TMDB (`LogoTmdb.vue`) la précède à l'écran (ENT-10). */
 export const MENTION_TMDB_JUSTWATCH =
   'Ce produit utilise l’API de TMDB mais n’est ni approuvé ni certifié par TMDB. Les disponibilités sont fournies par JustWatch.'
 

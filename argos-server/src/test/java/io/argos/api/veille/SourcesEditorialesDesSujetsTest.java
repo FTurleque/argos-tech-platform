@@ -141,6 +141,41 @@ class SourcesEditorialesDesSujetsTest {
         assertEquals(0, compterSousArgosApp("hugo", "SELECT count(*) FROM source_web WHERE portee = 'CATALOGUE'"));
     }
 
+    private static JsonPath actualitesDuProfil(String profil, String chemin) {
+        return Api.enTantQue("jules").queryParam("profil", profil).when().get(chemin).then().statusCode(200).extract().jsonPath();
+    }
+
+    /**
+     * PRF-02-S5, PRF-02-S7 : la source d'un sujet paraît avec le profil de l'abonnement, celle d'un sujet suivi par l'équipe avec
+     * chaque profil (Q-2) ; une source d'espace n'est rattachée à aucun profil et paraît avec chacun.
+     */
+    @Test
+    void prf02S5ActualitesDuProfilDemande() {
+        jeu.actualite(synchroniser("python"), "Python 3.15 publié", "Notes de version", null, JOUR);
+        UUID sourceA = jeu.sourceEspace(espaceA, Api.compte("ines"));
+        baseDeTest.exec("UPDATE source_web SET theme = 'Interne' WHERE id = ?", sourceA);
+        jeu.actualite(sourceA, "Note interne de l'espace A", "texte", null, JOUR.minusSeconds(60));
+        suivre("jules", "python");
+        Api.enTantQue("jules").contentType(ContentType.JSON).body(Map.of("profilsActifs", List.of("developpeur", "culture")))
+                .when().put("/api/v1/preferences/profils").then().statusCode(200);
+
+        JsonPath developpeur = actualitesDuProfil("developpeur", ACTUALITES);
+        assertEquals(List.of("Python 3.15 publié", "Note interne de l'espace A"), developpeur.getList("items.titre"));
+        assertEquals(2, developpeur.getInt("total"));
+        JsonPath culture = actualitesDuProfil("culture", ACTUALITES);
+        assertEquals(List.of("Note interne de l'espace A"), culture.getList("items.titre"));
+        assertEquals(1, culture.getInt("total"));
+        assertEquals(List.of("Interne", "Sans thème"), actualitesDuProfil("developpeur", ACTUALITES + "/themes").getList("theme"));
+        assertEquals(List.of("Interne", "Cinéma et séries"),
+                actualitesDuProfil("culture", ACTUALITES + "/themes").getList("theme"));
+        assertEquals(0, actualitesDuProfil("culture", ACTUALITES + "?theme=Sans thème").getInt("total"));
+        assertEquals(1, actualitesDuProfil("culture", ACTUALITES + "?theme=Interne").getInt("total"));
+        assertEquals(2, actualites("jules").getInt("total"), "sans profil demandé : l'union");
+
+        abonnementEquipe("python", false);
+        assertEquals(2, actualitesDuProfil("culture", ACTUALITES).getInt("total"), "le socle d'équipe paraît avec chaque profil");
+    }
+
     /** SUJ-12-S3 : un abonnement d'équipe au sujet ouvre l'article aux membres, sauf à celui qui le quitte. */
     @Test
     void suj12S3SuiviParLEquipePuisQuitte() {

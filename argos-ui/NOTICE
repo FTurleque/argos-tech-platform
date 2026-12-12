@@ -43,3 +43,11 @@ Polices embarquées (mises en page, ADR-0023 point 5)
 
   Ce sont les polices des maquettes du 2026-11-15, toutes disponibles sous OFL-1.1 : aucune
   substitution n'a été nécessaire.
+
+Logos de tiers embarqués
+  Logo de TMDB (« Primary short », bleu), marque de The Movie Database (TMDB), non libre : utilisé
+  sous les conditions de l'API TMDB (§ 3 « Attribution »), qui imposent ce logo, moins visible que la
+  marque de l'application, avec la mention « Ce produit utilise l'API de TMDB mais n'est ni approuvé
+  ni certifié par TMDB » (ENT-10). Source : https://www.themoviedb.org/about/logos-attribution, fichier
+  blue_short (SHA-256 8e7b30f73a4020692ccca9c88bafe5dcb6f8a62a4c6bc55cd9ba82bb2cd95f6c), tracés et
+  couleurs repris sans modification dans src/contenu/LogoTmdb.vue ; aucun chargement externe.

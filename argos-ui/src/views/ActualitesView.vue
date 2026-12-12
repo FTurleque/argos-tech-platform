@@ -3,12 +3,14 @@
 // restitue ce qui peut demander une action (PRF-21). Vue de la couche contenu : elle lit l'API page par page et
 // affiche ce que le serveur renvoie (visibilité, dédoublonnage, thème et tri sont les siens) ; seule la dernière
 // lecture lancée est retenue. Titres, extraits et liens viennent des sources : texte échappé, liens `http` et `https`
-// seulement. Le filtre en tête propose « Tous » et les thèmes non vides avec leur nombre, relus avec chaque page ; le
-// thème choisi est celui de la requête `?theme=`. Les actualités se rangent en maçonnerie (AFF-08). Le thème « Cinéma et
-// séries » range les éléments des entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16) ;
-// le thème « Musique » les range en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18) ; le
-// thème « Emploi » range les baromètres suivis en une section, « Marché du travail », avec la mention de France Travail (EMP-06).
-import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
+// seulement. Elles sont celles du profil affiché (PRF-22) et se relisent quand il change. Le filtre en tête propose
+// « Tous » et les thèmes non vides avec leur nombre, relus avec chaque page ; le thème choisi est celui de la requête
+// `?theme=`. Les actualités se rangent en maçonnerie (AFF-08). Le thème « Cinéma et séries » range les éléments des
+// entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16) ; le thème « Musique » les range
+// en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18) ; le thème « Emploi » range les
+// baromètres suivis en une section, « Marché du travail », avec la mention de France Travail (EMP-06). Dans toute autre
+// liste, la mention complète et le logo de TMDB paraissent dès qu'un élément lu vient de TMDB (ENT-10).
+import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   estSansTheme,
@@ -23,19 +25,21 @@ import {
   type ThemeActualitesLu,
 } from '../api/actualites'
 import { ApiError } from '../api/client'
-import { lirePreferences } from '../api/veille'
 import PaginationListe from '../contenu/PaginationListe.vue'
 import { nombrePages } from '../api/pagination'
 import { suiteDeLectures } from '../contenu/lectures'
+import { etatProfilAffiche, lireProfils, profilDemande } from '../contenu/profil-affiche'
 import { utiliserMaconnerie } from '../mises-en-page/maconnerie'
 import {
   ATTRIBUTIONS_CINEMA,
   ATTRIBUTIONS_MUSIQUE,
+  porteDonneesTmdb,
   SECTIONS_CINEMA,
   SECTIONS_EMPLOI,
   SECTIONS_MUSIQUE,
 } from '../contenu/actualite-affichee'
 import ElementActualite from '../contenu/ElementActualite.vue'
+import LogoTmdb from '../contenu/LogoTmdb.vue'
 import { MENTION_SOURCE_EMPLOI } from '../contenu/marche'
 
 const route = useRoute()
@@ -51,6 +55,10 @@ const themes = ref<readonly ThemeActualitesLu[]>([])
 const listeActualites = ref<HTMLElement | null>(null)
 utiliserMaconnerie(listeActualites)
 let lectureCourante: AbortController | null = null
+/** Profil de la dernière lecture lancée. */
+let profilLu: string | undefined
+/** Vrai tant qu'une lecture attend le profil affiché : elle prendra celui qui arrive, sans être relancée. */
+let attendProfil = true
 const ouvrirLectureThemes = suiteDeLectures()
 const lectureThemes = new AbortController()
 
@@ -64,6 +72,8 @@ interface ThemeEntites {
   readonly sections: readonly { code: string; titre: string }[]
   readonly mention: string
   readonly champMention: string
+  /** Vrai quand la mention est celle de TMDB, que son logo accompagne (ENT-10). */
+  readonly logoTmdb: boolean
   /** Phrase d'invitation, coupée autour du lien vers « Gérer l'actualité » : le lien clôt la phrase ou s'y trouve. */
   readonly invitation: { readonly avant: string; readonly apres: string }
 }
@@ -72,24 +82,29 @@ const THEMES_ENTITES: Readonly<Record<string, ThemeEntites>> = {
     sections: SECTIONS_CINEMA,
     mention: ATTRIBUTIONS_CINEMA,
     champMention: 'attributions-cinema',
+    logoTmdb: true,
     invitation: { avant: 'Suivez des films, des séries ou des personnes pour en recevoir. ', apres: '' },
   },
   [THEME_MUSIQUE]: {
     sections: SECTIONS_MUSIQUE,
     mention: ATTRIBUTIONS_MUSIQUE,
     champMention: 'attributions-musique',
+    logoTmdb: false,
     invitation: { avant: 'Suivez des artistes ou des labels pour en recevoir. ', apres: '' },
   },
   [THEME_EMPLOI]: {
     sections: SECTIONS_EMPLOI,
     mention: MENTION_SOURCE_EMPLOI,
     champMention: 'attributions-emploi',
+    logoTmdb: false,
     invitation: { avant: 'Suivez un métier dans ', apres: ', famille « Suivre le marché ».' },
   },
 }
 const themeEntites = computed(() =>
   theme.value !== null && Object.hasOwn(THEMES_ENTITES, theme.value) ? THEMES_ENTITES[theme.value] : null,
 )
+/** Hors du thème « Cinéma et séries », qui la porte déjà : mention et logo de TMDB dès qu'un élément lu en vient (ENT-10). */
+const mentionTmdb = computed(() => themeEntites.value?.logoTmdb !== true && porteDonneesTmdb(lue.value?.items ?? []))
 const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size ?? TAILLE_PAGE_ACTUALITES))
 const synthese = computed(() => {
   const total = lue.value?.total ?? 0
@@ -102,9 +117,12 @@ function message(echec: unknown): string {
 
 /** Lit la page demandée ; une page vide au-delà de la dernière (liste réduite entre deux lectures) est remplacée par la dernière. */
 async function lirePage(numero: number, signal: AbortSignal): Promise<PageActualites> {
-  const demandee = await lireActualites(numero, theme.value, signal)
+  await preferencesLues
+  attendProfil = false
+  profilLu = profilDemande()
+  const demandee = await lireActualites(numero, theme.value, signal, profilLu)
   if (demandee.items.length === 0 && demandee.page > 0 && demandee.total > 0) {
-    return lireActualites(nombrePages(demandee.total, demandee.size) - 1, theme.value, signal)
+    return lireActualites(nombrePages(demandee.total, demandee.size) - 1, theme.value, signal, profilLu)
   }
   return demandee
 }
@@ -113,7 +131,7 @@ async function lirePage(numero: number, signal: AbortSignal): Promise<PageActual
 async function lireThemes(): Promise<void> {
   const estLaDerniere = ouvrirLectureThemes()
   try {
-    const lus = await lireThemesActualites(lectureThemes.signal)
+    const lus = await lireThemesActualites(lectureThemes.signal, profilDemande())
     if (estLaDerniere()) themes.value = lus
   } catch (error_) {
     if (lectureThemes.signal.aborted) return
@@ -155,6 +173,21 @@ async function allerPage(numero: number): Promise<void> {
   titre.value?.scrollIntoView({ block: 'start' })
 }
 
+// Les préférences disent le profil affiché et le contenu choisi. Leur lecture échouée laisse l'union des profils actifs et
+// les faits seuls (IAG-06-S4) ; la première page ne l'attend pas quand la barre connaît déjà le profil.
+const lecturePreferences = new AbortController()
+async function appliquerPreferences(): Promise<void> {
+  try {
+    const preferences = await lireProfils(lecturePreferences.signal)
+    resumeAttendu.value = preferences.contenu === 'FAITS_ET_RESUME'
+  } catch {
+    resumeAttendu.value = false
+  }
+}
+const profilConnu = etatProfilAffiche.affiche !== null
+const preferencesAppliquees = appliquerPreferences()
+const preferencesLues = profilConnu ? Promise.resolve() : preferencesAppliquees
+
 // Un autre thème relit la première page, sans garder la liste de l'ancien ; le filtre relit ses nombres avec la page.
 watch(
   theme,
@@ -164,20 +197,32 @@ watch(
   },
   { immediate: true },
 )
-// Le contenu choisi ne sert qu'à annoncer un résumé absent : sa lecture échouée laisse les faits seuls (IAG-06-S4).
-const lectureContenu = new AbortController()
-onMounted(async () => {
-  try {
-    const preferences = await lirePreferences(lectureContenu.signal)
-    resumeAttendu.value = preferences.contenu === 'FAITS_ET_RESUME'
-  } catch {
-    resumeAttendu.value = false
-  }
-})
+// Un autre profil affiché aussi, sans garder les thèmes de l'ancien ; le focus reste sur la liste de la barre.
+watch(
+  () => etatProfilAffiche.affiche,
+  async (affiche) => {
+    if (attendProfil || affiche === null || affiche === profilLu) return
+    lue.value = null
+    themes.value = []
+    if (await charger(0)) void lireThemes()
+  },
+)
+/**
+ * Relit les préférences avant la page en échec : le profil demandé a pu être désactivé par un autre client du compte. Un
+ * autre profil repart de sa première page, avec ses thèmes.
+ */
+async function reessayer(): Promise<void> {
+  attendProfil = true
+  await appliquerPreferences()
+  const autreProfil = profilDemande() !== profilLu
+  if (autreProfil) themes.value = []
+  await allerPage(autreProfil ? 0 : pageDemandee.value)
+  if (autreProfil) void lireThemes()
+}
 onUnmounted(() => {
   lectureCourante?.abort()
   lectureThemes.abort()
-  lectureContenu.abort()
+  lecturePreferences.abort()
 })
 
 /** Éléments de la page lue qui appartiennent à une section du thème d'entités. */
@@ -209,11 +254,11 @@ function dansSection(code: string): PageActualites['items'] {
     <output v-if="chargement" class="muted" data-champ="chargement">Chargement des actualités…</output>
     <p v-if="erreur" class="status status-down" role="alert">
       {{ erreur }}
-      <button type="button" class="secondary" @click="allerPage(pageDemandee)">Réessayer</button>
+      <button type="button" class="secondary" @click="reessayer">Réessayer</button>
     </p>
     <output v-if="lue && !chargement && lue.total === 0 && themeEntites === null" class="vide" data-champ="vide">
       <template v-if="theme === null">
-        Aucune actualité pour l’instant. Choisissez des sujets à suivre pour en recevoir.
+        Aucune actualité <template v-if="etatProfilAffiche.actifs.length > 1">du profil affiché </template>pour l’instant. Choisissez des sujets à suivre pour en recevoir.
         <RouterLink to="/abonner/actualite">Gérer l’actualité</RouterLink>
       </template>
       <template v-else-if="estSansTheme(theme)">
@@ -225,7 +270,8 @@ function dansSection(code: string): PageActualites['items'] {
         <RouterLink to="/actualites">Toutes les actualités</RouterLink>
       </template>
     </output>
-    <p v-if="themeEntites" class="muted" :data-champ="themeEntites.champMention">{{ themeEntites.mention }}</p>
+    <p v-if="themeEntites" class="muted" :data-champ="themeEntites.champMention"><LogoTmdb v-if="themeEntites.logoTmdb" /> {{ themeEntites.mention }}</p>
+    <p v-if="mentionTmdb" class="muted" data-champ="attributions-tmdb"><LogoTmdb /> {{ ATTRIBUTIONS_CINEMA }}</p>
   </section>
   <template v-if="themeEntites && lue && !chargement">
     <section v-for="section in themeEntites.sections" :key="section.code" class="card" :data-section="section.code" :aria-labelledby="`titre-${section.code}`">

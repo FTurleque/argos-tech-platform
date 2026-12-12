@@ -65,7 +65,7 @@ class UniciteSuiviSujetTest {
 
     private static SubscriptionRequest suivi(UUID compte, String sujet) {
         return new SubscriptionRequest("PERSONAL", null, compte,
-                List.of(new SubscriptionRequest.Filter("SUJET", sujet)), "in_app", "daily", false);
+                List.of(new SubscriptionRequest.Filter("SUJET", sujet)), "in_app", "daily", false, "developpeur");
     }
 
     /** SUJ-03-S2 : huit suivis simultanés de `python` par le même compte donnent un abonnement, créé une seule fois. */
@@ -151,15 +151,15 @@ class UniciteSuiviSujetTest {
     void suivreUnSujetDemandeCeSeulFiltre() {
         SubscriptionRequest deuxFiltres = new SubscriptionRequest("PERSONAL", null, alice,
                 List.of(new SubscriptionRequest.Filter("SUJET", "python"), new SubscriptionRequest.Filter("TECHNOLOGY", "java")),
-                "in_app", "daily", false);
+                "in_app", "daily", false, "developpeur");
 
         assertEquals("filters", assertThrows(SubscriptionRejectedException.class,
                 () -> subscriptions.suivreSujet(deuxFiltres, alice)).attribute());
     }
 
     private static final String INSERTION_SUIVI = """
-            INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at)
-            VALUES (gen_random_uuid(), 'PERSONAL', ?, ?::jsonb, 'IN_APP', 'DAILY', false, 'ACTIVE', now())""";
+            INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at, profil)
+            VALUES (gen_random_uuid(), 'PERSONAL', ?, ?::jsonb, 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'developpeur')""";
 
     private void inserer(UUID compte, String filtres) {
         Jdbc.surConnexion(dataSource, "insertion du suivi de test impossible", connexion -> Jdbc.modifier(connexion,

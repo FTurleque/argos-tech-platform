@@ -57,8 +57,8 @@ class BarometresHorsSignauxTest {
                         + "\"channel\":\"in_app\",\"frequency\":\"daily\",\"mandatory\":false}")
                 .when().post("/api/v1/subscriptions").then().statusCode(201);
         baseDeTest.exec("""
-                INSERT INTO subscription (id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at)
-                VALUES (?, 'PERSONAL', ?, ?::jsonb, 'IN_APP', 'DAILY', false, 'ACTIVE', now())
+                INSERT INTO subscription (id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at, profil)
+                VALUES (?, 'PERSONAL', ?, ?::jsonb, 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'emploi')
                 """, UUID.randomUUID(), ines, "[{\"type\":\"BAROMETRE\",\"value\":\"M1805:FR\"}]");
 
         SignauxAbonnements.Correspondances retenus = retenus();

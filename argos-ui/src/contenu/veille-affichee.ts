@@ -179,9 +179,13 @@ function rubriquesComptees(veille: VeilleProfils): RubriqueSommaire[] {
   ))
 }
 
-/** Rubriques des profils actifs d'après le catalogue, dans l'ordre des profils actifs. */
+/**
+ * Rubriques, d'après le catalogue, des profils que couvre la veille : ceux du sommaire du serveur, qui ne porte que sur le
+ * profil affiché (PRF-22), ou tous les profils actifs pour un serveur qui n'en rend pas.
+ */
 function rubriquesDesProfils(veille: VeilleProfils, catalogue: readonly ProfilCatalogue[]): RubriqueAffichee[] {
-  return (veille.profilsActifs ?? []).flatMap((profil) => {
+  const couverts = veille.sommaire ? [...new Set(veille.sommaire.map((rubrique) => rubrique.profil))] : (veille.profilsActifs ?? [])
+  return couverts.flatMap((profil) => {
     const connu = catalogue.find((profilCatalogue) => profilCatalogue.identifiant === profil)
     return (connu?.rubriques ?? []).map((rubrique) => (
       { profil, identifiant: rubrique.identifiant, libelle: rubrique.libelle }
@@ -190,7 +194,7 @@ function rubriquesDesProfils(veille: VeilleProfils, catalogue: readonly ProfilCa
 }
 
 /**
- * Rubriques du sommaire : celles du sommaire du serveur, puis celles des profils actifs d'après le catalogue et celles
+ * Rubriques du sommaire : celles du sommaire du serveur, puis celles des profils couverts d'après le catalogue et celles
  * que portent les éléments, dans l'ordre de première apparition. Sans doublon (clé profil et identifiant).
  */
 export function rubriquesDuSommaire(

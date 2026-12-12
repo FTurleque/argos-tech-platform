@@ -3,8 +3,8 @@
 ## ADDED Requirements
 
 ### Requirement: ABO-14 Abonnement personnel rattaché à un profil
-Le système DOIT (MUST) rattacher chaque abonnement `PERSONAL` à exactement un profil publié au catalogue : le profil du sujet pour un sujet suivi (SUJ-03), sinon le profil choisi à la création, et permettre à son propriétaire de le changer. Une demande sans profil d'un client antérieur DOIT (MUST) recevoir le profil `developpeur` s'il est actif, sinon le premier profil actif.
-Source : porteur du projet, 2026-12-11 ; PRF-22 ; ADR-0051 (Proposé). Statut : [EXIGENCE].
+Le système DOIT (MUST) rattacher chaque abonnement `PERSONAL` à exactement un profil publié au catalogue : le profil choisi à la création, sinon celui de l'objet suivi, actif ou non (profil du sujet (SUJ-03), `culture` pour une entité, `emploi` pour un baromètre), sinon `developpeur` s'il est actif, sinon le premier profil actif du catalogue. Son propriétaire DOIT (MUST) pouvoir le changer. Rattaché à un profil inactif, l'abonnement DOIT (MUST) être conservé et masqué jusqu'à la réactivation, sauf d'une lecture sans profil demandé (PRF-02), et signalé dans « Mes abonnements ».
+Source : porteur du projet, 2026-12-11 et 2026-12-12 ; PRF-22 ; ADR-0051 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: ABO-14-S1 Sujet suivi
 - **WHEN** `bea` suit le sujet `docker`, du profil `developpeur`
@@ -28,3 +28,9 @@ Source : porteur du projet, 2026-12-11 ; PRF-22 ; ADR-0051 (Proposé). Statut : 
 #### Scenario: ABO-14-S5 Abonnement d'un tiers
 - **WHEN** un utilisateur tente de changer le profil de l'abonnement personnel d'un autre compte
 - **THEN** la réponse est 404 et rien n'est modifié
+
+#### Scenario: ABO-14-S6 Objet suivi d'un profil inactif
+- **GIVEN** `bea`, dont le seul profil actif est `developpeur`
+- **WHEN** elle s'abonne, sans nommer de profil, à une entité et à un baromètre
+- **THEN** le premier abonnement est rattaché à `culture` et le second à `emploi`
+- **AND** aucun des deux ne paraît avec le profil `developpeur`

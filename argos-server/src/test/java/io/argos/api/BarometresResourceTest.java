@@ -299,8 +299,8 @@ class BarometresResourceTest {
         baseDeTest.exec("INSERT INTO compte(id, sujet_oidc, nom_affiche) SELECT gen_random_uuid(), ?::text || n || '-' || ?::text,"
                 + " 'Suiveur ' || n FROM generate_series(1, ?) AS n", PREFIXE_COMPTES, barometre, nombre);
         baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state,"
-                + " created_at) SELECT gen_random_uuid(), 'PERSONAL', id, jsonb_build_array(jsonb_build_object('type', 'BAROMETRE',"
-                + " 'value', ?::text)), 'IN_APP', 'DAILY', false, 'ACTIVE', now() FROM compte WHERE sujet_oidc LIKE ?::text || '%-'"
+                + " created_at, profil) SELECT gen_random_uuid(), 'PERSONAL', id, jsonb_build_array(jsonb_build_object('type', 'BAROMETRE',"
+                + " 'value', ?::text)), 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'emploi' FROM compte WHERE sujet_oidc LIKE ?::text || '%-'"
                 + " || ?::text", barometre, PREFIXE_COMPTES, barometre);
     }
 

@@ -253,9 +253,10 @@ export async function preparerVeille(): Promise<void> {
   }
 }
 
-/** Fixe les profils actifs et la mise en page d'un utilisateur (état initial connu d'un parcours). */
+/** Fixe les profils actifs, le premier étant affiché, et la mise en page d'un utilisateur (état initial connu d'un parcours). */
 export async function fixerPreferences(utilisateur: string, profils: string[], miseEnPage: string): Promise<void> {
   await api(utilisateur, '/api/v1/preferences/profils', { method: 'PUT', body: JSON.stringify({ profilsActifs: profils }) })
+  await api(utilisateur, '/api/v1/preferences/profil-affiche', { method: 'PUT', body: JSON.stringify({ profilAffiche: profils[0] }) })
   await api(utilisateur, '/api/v1/preferences/mise-en-page', { method: 'PUT', body: JSON.stringify({ miseEnPage }) })
 }
 
@@ -282,8 +283,9 @@ export interface PageVeille {
   total: number
 }
 
-export async function veilleDe(utilisateur: string): Promise<PageVeille> {
-  return api(utilisateur, '/api/v1/me/veille')
+/** Veille d'un profil actif (PRF-02-S5) ; sans profil, l'union des profils actifs. */
+export async function veilleDe(utilisateur: string, profil?: string): Promise<PageVeille> {
+  return api(utilisateur, profil ? `/api/v1/me/veille?profil=${profil}` : '/api/v1/me/veille')
 }
 
 // ------------------------------------------------------------------ Actualités rangées par thème

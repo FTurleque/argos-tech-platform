@@ -20,9 +20,17 @@ export const SECTIONS_CINEMA: readonly { code: string; titre: string }[] = [
   { code: 'DISPONIBILITES', titre: 'Disponibilités' },
 ]
 
-/** Mentions que les données de TMDB et de JustWatch imposent, en texte (ENT-10). */
+/** Mentions que les données de TMDB et de JustWatch imposent ; le logo de TMDB (`LogoTmdb.vue`) les précède à l'écran (ENT-10). */
 export const ATTRIBUTIONS_CINEMA =
   'Ce produit utilise l’API de TMDB mais n’est ni approuvé ni certifié par TMDB. Les disponibilités sont fournies par JustWatch.'
+
+/** Attributions des données venues de TMDB : les siennes et les disponibilités de JustWatch qu'elle relaie (ENT-06, ENT-10). */
+const ATTRIBUTIONS_TMDB: ReadonlySet<string> = new Set(['TMDB', 'JustWatch'])
+
+/** Vrai quand un élément au moins porte une donnée de TMDB : la page doit alors montrer sa mention et son logo (ENT-10). */
+export function porteDonneesTmdb(actualites: readonly { attribution?: string | null }[]): boolean {
+  return actualites.some((actualite) => ATTRIBUTIONS_TMDB.has(actualite.attribution ?? ''))
+}
 
 /** Sections du thème « Musique » : les articles de la presse musicale, puis les parutions (rubriques du profil culture, ENT-18). */
 export const SECTIONS_MUSIQUE: readonly { code: string; titre: string }[] = [

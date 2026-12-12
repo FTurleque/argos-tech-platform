@@ -3,10 +3,12 @@
 // affichée dans la mise en page de sa préférence. Jeu de données : support/donnees.ts (preparerVeille) et
 // donnees/veille.sql. L'union, le dédoublonnage et les droits sont calculés par le serveur : les parcours
 // comparent ce que montre l'IHM à la réponse de l'API et vérifient qu'aucune mise en page n'en change les faits.
-import type { Page } from '@playwright/test'
+// « Ma veille » montre un profil à la fois (afficher-un-profil-a-la-fois, PRF-22) : chaque profil est affiché à son tour.
+import type { Locator, Page } from '@playwright/test'
 import { parcourirAuClavier, verifierContrastes } from '../support/audit-accessibilite'
 import { api, fixerPreferences, VEILLE, veilleDe } from '../support/donnees'
 import {
+  afficherProfilDeJules,
   article,
   articles,
   capture,
@@ -14,8 +16,11 @@ import {
   entreesDeNavigation,
   DEUX_PROFILS,
   JAMAIS_POUR_JULES,
+  listeProfils,
   miseEnPage,
   MISES_EN_PAGE,
+  PROFILS_JULES,
+  ouvrirParLaNavigation,
   titres,
   UNION_JULES,
 } from '../support/ecrans'
@@ -65,17 +70,13 @@ async function activerExpertMetier(page: Page): Promise<void> {
   await expect.poll(profilsEnregistres).toEqual(DEUX_PROFILS)
 }
 
-/** L'IHM montre les profils actifs et exactement les éléments de l'union calculée par le serveur. */
-async function verifierUnionSansDoublon(page: Page): Promise<Awaited<ReturnType<typeof veilleDe>>> {
-  await ouvrirMaVeille(page, 'classique')
+/** Union des profils rendue par l'API sans profil demandé : chaque élément une fois. */
+async function verifierUnionSansDoublon(): Promise<Awaited<ReturnType<typeof veilleDe>>> {
   const reponse = await veilleDe('jules')
   expect(reponse.profilsActifs).toEqual(DEUX_PROFILS)
   const attendus = reponse.items.map((element) => element.titre)
   expect([...attendus].sort()).toEqual([...UNION_JULES].sort())
   expect(new Set(attendus).size, 'aucun doublon dans la réponse du serveur').toBe(attendus.length)
-  await expect(page.getByText('Profils actifs : Développeur, Expert métier')).toBeVisible()
-  // L'IHM restitue exactement les éléments du serveur, dans son ordre, chacun une fois.
-  expect(await titres(page)).toEqual(attendus)
   return reponse
 }
 
@@ -112,26 +113,59 @@ async function verifierFichesDuProfilExpert(page: Page): Promise<void> {
   await expect(article(page, VEILLE.ficheExpert).locator('[data-mention="ia"]')).toHaveCount(0)
 }
 
-async function verifierSommaireEtCloisonnement(page: Page): Promise<void> {
+async function verifierSommaireEtCloisonnement(page: Page, rubrique: string, rubriqueAbsente: string): Promise<void> {
   const sommaire = await page.locator('[data-mise-en-page] [data-rubrique]').allTextContents()
-  expect(sommaire.join(' | ')).toContain('Sécurité')
-  expect(sommaire.join(' | ')).toContain('Réglementation')
+  expect(sommaire.join(' | ')).toContain(rubrique)
+  expect(sommaire.join(' | ')).not.toContain(rubriqueAbsente)
 
   const texte = await page.locator('main, body').first().innerText()
   for (const absent of JAMAIS_POUR_JULES) expect(texte).not.toContain(absent)
   expect(texte, 'signaux de l’espace de recherche d’alice').not.toContain('Oracle')
 }
 
-test('3.4, 3.9 (PRF-02, PRF-02-S3) : deux profils actifs et un abonnement personnel, '
-  + 'union sans doublon avec rubriques', async ({ page }) => {
+test('3.4, 3.9 (PRF-02, PRF-02-S3, PRF-02-S5, PRF-22-S1) : deux profils actifs et un abonnement personnel, '
+  + 'union sans doublon au serveur, un profil à la fois à l’écran', async ({ page }) => {
   await fixerPreferences('jules', ['developpeur'], 'classique')
 
   await activerExpertMetier(page)
-  const reponse = await verifierUnionSansDoublon(page)
+  const reponse = await verifierUnionSansDoublon()
+  await ouvrirMaVeille(page, 'classique')
+  await expect(page.getByText('Profils actifs : Développeur, Expert métier')).toBeVisible()
+  const [developpeur, expert] = PROFILS_JULES
+  await afficherProfilDeJules(page, developpeur)
   await verifierOrigines(page, reponse)
+  await verifierSommaireEtCloisonnement(page, 'Sécurité', 'Réglementation')
+  await capture(page, 'veille-developpeur-classique')
+
+  await afficherProfilDeJules(page, expert)
   await verifierFichesDuProfilExpert(page)
-  await verifierSommaireEtCloisonnement(page)
-  await capture(page, 'veille-union-classique')
+  await verifierSommaireEtCloisonnement(page, 'Réglementation', 'Sécurité')
+  await capture(page, 'veille-expert-metier-classique')
+})
+
+test('PRF-22-S1, PRF-22-S2, PRF-22-S4 : profil choisi au clavier, annoncé, retrouvé dans une nouvelle session ; '
+  + 'aucune liste avec un seul profil', async ({ page }) => {
+  await fixerPreferences('jules', DEUX_PROFILS, 'classique')
+  await seConnecterDepuis(page, '/veille', 'jules')
+  await expect(listeProfils(page)).toHaveValue('developpeur')
+  await listeProfils(page).focus()
+  await page.keyboard.type('Expert')
+  await expect(listeProfils(page)).toHaveValue('expert-metier')
+  await expect(listeProfils(page)).toBeFocused()
+  await expect(page.locator('[data-annonce-profil]')).toHaveText('Profil affiché : Expert métier.')
+  const profilEnregistre = async () => (await api<{ profilAffiche: string }>('jules', '/api/v1/preferences')).profilAffiche
+  await expect.poll(profilEnregistre).toBe('expert-metier')
+
+  await page.reload()
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+  await expect(listeProfils(page)).toHaveValue('expert-metier')
+  await expect.poll(() => titres(page)).toEqual((await veilleDe('jules', 'expert-metier')).items.map((element) => element.titre))
+
+  // Profil affiché désactivé (PRF-22-S3), puis seul profil actif : plus aucune liste.
+  await ouvrirParLaNavigation(page, 'Paramètres', 'Profils')
+  await page.getByRole('button', { name: /^Expert métier/ }).click()
+  await expect(listeProfils(page)).toHaveCount(0)
+  await expect.poll(profilEnregistre).toBe('developpeur')
 })
 
 test('3.9, AFF-02-S2 (PRF-02-S4) : un utilisateur d’un autre espace ne voit rien de plus que ses droits', async ({ page }) => {
@@ -158,10 +192,6 @@ test('3.9, AFF-02-S2 (PRF-02-S4) : un utilisateur d’un autre espace ne voit ri
 
 test('2.4 (AFF-02-S1, AFF-02-S2) : la même veille réelle dans les quatre mises en page', async ({ page }) => {
   await fixerPreferences('jules', DEUX_PROFILS, 'classique')
-  const reponse = await veilleDe('jules')
-  const liens = reponse.items.map((element) => element.lien).filter((lien): lien is string => !!lien)
-  expect(liens.length, 'liens officiels des fiches').toBe(2)
-
   await seConnecterDepuis(page, '/affichage', 'jules')
   await expect(page.getByRole('heading', { name: 'Mise en page', exact: true })).toBeVisible()
   const parMiseEnPage: Record<string, string[][]> = {}
@@ -169,26 +199,34 @@ test('2.4 (AFF-02-S1, AFF-02-S2) : la même veille réelle dans les quatre mises
     // Changement de mise en page dans l'IHM (classique, puis journal, fantaisie, gazette), puis « Ma veille ».
     await choisirMiseEnPage(page, id)
     await ouvrirMaVeille(page, id)
-    expect(await titres(page), id).toEqual(reponse.items.map((element) => element.titre))
-    parMiseEnPage[id] = await faits(page)
     // AFF-10 : la navigation est la même dans les quatre mises en page, sur le portail web d'un compte sans rôle d'exploitation.
     expect(await entreesDeNavigation(page), id).toEqual(['Ma veille', 'Actualités', 'S’abonner', 'Inventaire', 'À propos'])
     // AFF-10-S6 : l'icône de paramétrage, à droite de la barre, est la même dans chaque mise en page.
     await expect(page.getByRole('navigation', { name: 'Paramètres' }).getByRole('button', { name: 'Paramètres' }), id).toBeVisible()
-    // AFF-01 : la veille réelle n'est jamais annoncée comme un exemple.
-    await expect(miseEnPage(page).locator('[data-exemple]')).toHaveCount(0)
+    parMiseEnPage[id] = []
+    let liensOfficiels = 0
+    for (const profil of PROFILS_JULES) {
+      const contexte = `${id}, ${profil.identifiant}`
+      const reponse = await afficherProfilDeJules(page, profil)
+      const liens = reponse.items.map((element) => element.lien).filter((lien): lien is string => !!lien)
+      liensOfficiels += liens.length
+      parMiseEnPage[id].push(...await faits(page))
+      // AFF-01 : la veille réelle n'est jamais annoncée comme un exemple.
+      await expect(miseEnPage(page).locator('[data-exemple]')).toHaveCount(0)
+      // Liens externes : http(s) seulement, nouvelle fenêtre, sans référent ni accès à la fenêtre d'origine.
+      const hrefs = await miseEnPage(page).locator('[data-element] a[href]').evaluateAll((ancres) =>
+        ancres.map((ancre) => ({ href: ancre.getAttribute('href'), rel: ancre.getAttribute('rel'), target: ancre.getAttribute('target') })),
+      )
+      expect(hrefs.map((attributs) => attributs.href), contexte).toEqual(liens)
+      for (const attributs of hrefs) expect(attributs, contexte).toMatchObject({ rel: 'noopener noreferrer', target: '_blank' })
+      // AFF-02-S2 : l'impact sur le projet de l'espace B n'est restitué dans aucune mise en page.
+      const texte = await page.locator('body').innerText()
+      for (const absent of JAMAIS_POUR_JULES) expect(texte, contexte).not.toContain(absent)
+      await capture(page, `veille-${id}-${profil.identifiant}`)
+    }
+    expect(liensOfficiels, 'liens officiels des fiches').toBe(2)
     // ADR-0023 : la fiche au résumé produit par l'IA porte la mention dans chaque mise en page.
     await expect(article(page, VEILLE.ficheIa).locator('[data-mention="ia"]'), id).toBeVisible()
-    // Liens externes : http(s) seulement, nouvelle fenêtre, sans référent ni accès à la fenêtre d'origine.
-    const hrefs = await miseEnPage(page).locator('[data-element] a[href]').evaluateAll((ancres) =>
-      ancres.map((ancre) => ({ href: ancre.getAttribute('href'), rel: ancre.getAttribute('rel'), target: ancre.getAttribute('target') })),
-    )
-    expect(hrefs.map((attributs) => attributs.href), id).toEqual(liens)
-    for (const attributs of hrefs) expect(attributs, id).toMatchObject({ rel: 'noopener noreferrer', target: '_blank' })
-    // AFF-02-S2 : l'impact sur le projet de l'espace B n'est restitué dans aucune mise en page.
-    const texte = await page.locator('body').innerText()
-    for (const absent of JAMAIS_POUR_JULES) expect(texte, id).not.toContain(absent)
-    await capture(page, `veille-${id}`)
   }
   expect(parMiseEnPage.classique).toHaveLength(UNION_JULES.length)
   for (const id of MISES_EN_PAGE) expect(parMiseEnPage[id], id).toEqual(parMiseEnPage.classique)
@@ -197,7 +235,7 @@ test('2.4 (AFF-02-S1, AFF-02-S2) : la même veille réelle dans les quatre mises
   expect(parMiseEnPage.classique.flat()).toContain('sans-projet=aucun projet visible')
 })
 
-test('5.2 (partie web) : « gazette » choisie sur le web, « Ma veille » affichée en gazette avec l’union des veilles', async ({ page }) => {
+test('5.2 (partie web) : « gazette » choisie sur le web, « Ma veille » affichée en gazette pour chaque profil', async ({ page }) => {
   await fixerPreferences('jules', DEUX_PROFILS, 'classique')
   await seConnecterDepuis(page, '/affichage', 'jules')
   await choisirMiseEnPage(page, 'gazette')
@@ -210,13 +248,30 @@ test('5.2 (partie web) : « gazette » choisie sur le web, « Ma veille » affic
 
   const reponse = await veilleDe('jules')
   expect(reponse.profilsActifs).toEqual(DEUX_PROFILS)
-  expect(await titres(page)).toEqual(reponse.items.map((element) => element.titre))
-  expect([...(await titres(page))].sort()).toEqual([...UNION_JULES].sort())
+  expect(reponse.items.map((element) => element.titre).sort()).toEqual([...UNION_JULES].sort())
+  const [developpeur, expert] = PROFILS_JULES
+  await afficherProfilDeJules(page, developpeur)
   await expect(article(page, VEILLE.avisCommun).locator('[data-champ="rubrique"]')).toHaveText(['Sécurité'])
-  await expect(article(page, VEILLE.ficheIa).locator('[data-champ="rubrique"]')).toHaveText(['Réglementation'])
   await expect(article(page, VEILLE.avisAbonne).locator('[data-champ="rubrique"]')).toHaveCount(0)
+  await afficherProfilDeJules(page, expert)
+  await expect(article(page, VEILLE.ficheIa).locator('[data-champ="rubrique"]')).toHaveText(['Réglementation'])
   await capture(page, 'veille-gazette-web')
 })
+
+/** Noms accessibles : région nommée, un article par élément, nommé par son titre ; liens annoncés. */
+async function verifierNomsAccessibles(racine: Locator, reponse: Awaited<ReturnType<typeof veilleDe>>): Promise<void> {
+  await expect(racine).toHaveRole('region')
+  await expect(racine).toHaveAccessibleName(/.+/)
+  await expect(racine.getByRole('article')).toHaveCount(reponse.items.length)
+  for (const element of reponse.items) {
+    await expect(racine.getByRole('article', { name: element.titre, exact: true })).toHaveCount(1)
+    await expect(racine.getByRole('heading', { name: element.titre, exact: true })).toHaveCount(1)
+  }
+  for (const lien of await racine.getByRole('link').all()) {
+    await expect(lien).toHaveAccessibleName(/\(nouvelle fenêtre\)$/)
+  }
+  expect(await racine.ariaSnapshot()).not.toContain('Données d’exemple')
+}
 
 for (const id of MISES_EN_PAGE) {
   test(`2.6 : accessibilité de « ${id} » sur la veille réelle (contrastes, tabulation, noms accessibles)`, async ({ page }) => {
@@ -226,7 +281,12 @@ for (const id of MISES_EN_PAGE) {
     await expect(racine).toBeVisible()
     await page.evaluate(() => document.fonts.ready)
 
-    // RGAA 3.2 : contraste de chaque texte rendu sur son fond effectif.
+    // RGAA 3.2 : contraste de chaque texte rendu sur son fond effectif, pour les avis puis pour les fiches.
+    const [developpeur, expert] = PROFILS_JULES
+    const avis = await afficherProfilDeJules(page, developpeur)
+    await verifierContrastes(page, MISE_EN_PAGE, TEXTES_MESURES_MIN)
+    await verifierNomsAccessibles(racine, avis)
+    const fiches = await afficherProfilDeJules(page, expert)
     await verifierContrastes(page, MISE_EN_PAGE, TEXTES_MESURES_MIN)
 
     // RGAA 12.8, 10.7, 3.3 : ordre de tabulation dans la mise en page = ordre du document ; focus visible et contrasté.
@@ -237,18 +297,6 @@ for (const id of MISES_EN_PAGE) {
     const contrasteFocus = Math.min(...parcourus.map((focus) => focus.contraste))
     test.info().annotations.push({ type: 'contraste minimal du focus', description: contrasteFocus.toFixed(2) })
 
-    // Noms accessibles : région nommée, un article par élément, nommé par son titre ; liens annoncés.
-    const reponse = await veilleDe('jules')
-    await expect(racine).toHaveRole('region')
-    await expect(racine).toHaveAccessibleName(/.+/)
-    await expect(racine.getByRole('article')).toHaveCount(reponse.items.length)
-    for (const element of reponse.items) {
-      await expect(racine.getByRole('article', { name: element.titre, exact: true })).toHaveCount(1)
-      await expect(racine.getByRole('heading', { name: element.titre, exact: true })).toHaveCount(1)
-    }
-    for (const lien of await racine.getByRole('link').all()) {
-      await expect(lien).toHaveAccessibleName(/\(nouvelle fenêtre\)$/)
-    }
-    expect(await racine.ariaSnapshot()).not.toContain('Données d’exemple')
+    await verifierNomsAccessibles(racine, fiches)
   })
 }

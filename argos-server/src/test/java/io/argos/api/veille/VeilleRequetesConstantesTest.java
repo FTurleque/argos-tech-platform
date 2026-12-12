@@ -15,7 +15,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.catalog.profil.CatalogueProfils;
-import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
 import io.argos.testsupport.Api;
@@ -71,13 +70,12 @@ class VeilleRequetesConstantesTest {
     }
 
     /** Instructions exécutées pour composer la page 0 de taille 50, après une composition d'échauffement. */
-    private int instructionsDeLaPremierePage(String utilisateur, UUID espace) {
+    private int instructionsDeLaPremierePage(String utilisateur, UUID espace, String profil) {
         Caller appelant = new Caller(Api.compte(utilisateur), Set.of(espace), Set.of(espace), false, Set.of());
-        List<ManifesteProfil> actifs = catalogue.publies().stream()
-                .filter(manifeste -> PROFILS.contains(manifeste.identifiant())).toList();
-        composition.page(actifs, appelant, Pagination.PREMIERE, OrdreVeille.DATE, ContenuVeille.FAITS);
+        PerimetreVeille perimetre = PerimetreVeille.demande(profil, PROFILS, catalogue);
+        composition.page(perimetre, appelant, Pagination.PREMIERE, OrdreVeille.DATE, ContenuVeille.FAITS);
         try (CompteurInstructions compteur = CompteurInstructions.demarrer()) {
-            int elements = composition.page(actifs, appelant, Pagination.PREMIERE, OrdreVeille.DATE, ContenuVeille.FAITS).page()
+            int elements = composition.page(perimetre, appelant, Pagination.PREMIERE, OrdreVeille.DATE, ContenuVeille.FAITS).page()
                     .items().size();
             assertTrue(elements > 0, "la page n'est pas vide");
             return compteur.nombre();
@@ -105,12 +103,18 @@ class VeilleRequetesConstantesTest {
         }
         reg.serie(grand, "paie", "VALIDEE", new Serie("9712", 20, PUBLICATION, EFFET, Api.compte("karim")));
 
-        int instructionsPetit = instructionsDeLaPremierePage("ines", petit);
-        int instructionsGrand = instructionsDeLaPremierePage("karim", grand);
+        int instructionsPetit = instructionsDeLaPremierePage("ines", petit, null);
+        int instructionsGrand = instructionsDeLaPremierePage("karim", grand, null);
 
         assertTrue(instructionsPetit > 0, "le compteur voit les instructions du fil courant");
         assertEquals(instructionsPetit, instructionsGrand,
                 "PRF-17-S1 : même nombre d'instructions pour 1 avis et 1 fiche que pour 30 avis et 20 fiches");
+        for (String profil : PROFILS) {
+            int instructionsDuProfil = instructionsDeLaPremierePage("ines", petit, profil);
+            assertEquals(instructionsDuProfil, instructionsDeLaPremierePage("karim", grand, profil),
+                    "PRF-02-S5 : nombre d'instructions fixe pour le seul profil " + profil);
+            assertTrue(instructionsDuProfil <= instructionsPetit, "lire un seul profil n'ajoute aucune instruction");
+        }
     }
 
     /** PRF-17-S2 : un abonnement qui retient un avis, puis dix, ne change pas le nombre d'instructions. */
@@ -126,10 +130,10 @@ class VeilleRequetesConstantesTest {
                         "channel", "in_app", "frequency", "daily", "mandatory", false))
                 .when().post("/api/v1/subscriptions").then().statusCode(201);
         retenusParLAbonnement(1, 1);
-        int instructionsUnAvis = instructionsDeLaPremierePage("ines", espace);
+        int instructionsUnAvis = instructionsDeLaPremierePage("ines", espace, null);
 
         retenusParLAbonnement(2, 10);
-        int instructionsDixAvis = instructionsDeLaPremierePage("ines", espace);
+        int instructionsDixAvis = instructionsDeLaPremierePage("ines", espace, null);
 
         assertEquals(instructionsUnAvis, instructionsDixAvis,
                 "PRF-17-S2 : même nombre d'instructions pour 1 et 10 avis retenus par l'abonnement");

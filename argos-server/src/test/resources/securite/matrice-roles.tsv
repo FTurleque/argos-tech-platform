@@ -46,6 +46,7 @@ PUT /api/v1/preferences/profils	401	400	400	400	400	400
 PUT /api/v1/preferences/presentation	401	400	400	400	400	400
 PUT /api/v1/preferences/contenu	401	400	400	400	400	400
 PUT /api/v1/preferences/theme	401	400	400	400	400	400
+PUT /api/v1/preferences/profil-affiche	401	400	400	400	400	400
 GET /api/v1/preferences/rubriques	401	200	200	200	200	200
 POST /api/v1/profils/artiste/collectes	401	403	403	200	403	403
 GET /api/v1/profils/artiste/listes	401	200	200	200	200	200
@@ -104,6 +105,7 @@ GET /api/v1/signals/{id}/versions/{versionId}/raw	401	404	404	404	404	404
 GET /api/v1/subscriptions	401	200	200	200	200	200
 POST /api/v1/subscriptions	401	400	400	400	400	400
 DELETE /api/v1/subscriptions/{id}	401	404	404	404	404	404
+PATCH /api/v1/subscriptions/{id}	401	404	404	404	404	404
 POST /api/v1/subscriptions/{id}/leave	401	404	404	404	404	404
 POST /api/v1/subscriptions/{id}/reactivation	401	404	404	404	404	404
 POST /api/v1/subscriptions/{id}/suspension	401	404	404	404	404	404

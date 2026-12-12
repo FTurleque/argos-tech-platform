@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // Recherche d'entités de « Gérer l’actualité » (ENT-02, ENT-03, ENT-10, ENT-11) : texte et type, résultats en vignettes avec leur type
 // et leur indice de désambiguïsation, suivi d'un clic aux options par défaut, panneau d'options (types, territoire, fonctions),
-// mentions de TMDB et de JustWatch en texte. Vue de la couche contenu : elle lit l'API page par page, transpose chaque entité
+// mentions de TMDB et de JustWatch, avec le logo de TMDB. Vue de la couche contenu : elle lit l'API page par page, transpose chaque entité
 // vers le modèle de vignette (`contenu/entites.ts`) et le transmet au sélecteur central des mises en page, qui reçoit aussi
 // les boutons et le panneau (une mise en page ne porte aucune commande). Nom, indice et alias viennent de sources externes :
 // texte échappé, aucune image. Le contrat n'offre aucune route pour modifier les options d'un suivi : les changer supprime le
@@ -22,6 +22,7 @@ import {
 import { texteRecherchable, TEXTE_MIN_ENTITES } from '../api/entites-criteres'
 import { nombrePages } from '../api/pagination'
 import BoutonSuivi from '../contenu/BoutonSuivi.vue'
+import LogoTmdb from '../contenu/LogoTmdb.vue'
 import {
   demandeSuivi,
   echecEntiteDePeremption,
@@ -328,7 +329,7 @@ onUnmounted(() => {
       <output class="vide" data-champ="vide-entites">
         <template v-if="aucunResultat">Aucune entité ne correspond.</template>
       </output>
-      <p class="muted" data-champ="mentions-source">{{ MENTIONS_SOURCE }}</p>
+      <p class="muted" data-champ="mentions-source"><LogoTmdb /> {{ MENTIONS_SOURCE }}</p>
     </div>
     <ListeEntites v-if="entites.length > 0" :identifiant="props.miseEnPage" :entites="entites" :niveau-titre="2">
       <template #action="{ entite }">
