@@ -70,6 +70,14 @@ describe('SourcesWebView : liste et thème rangé', () => {
 })
 
 describe('SourcesWebView : rangement', () => {
+  test('WEB-08 : le champ du thème ne laisse pas saisir plus que les 40 caractères admis par le serveur', async () => {
+    simulerApi({ [`GET ${LISTE}`]: { corps: SOURCES } })
+    const { wrapper } = await monter('/sources')
+
+    expect(ligne(wrapper, 'a').get('input[name="theme"]').attributes('maxlength')).toBe('40')
+    wrapper.unmount()
+  })
+
   test('WEB-08-S1 : ranger une source envoie son thème, affiche la réponse et l’annonce', async () => {
     const appels = simulerApi({
       [`GET ${LISTE}`]: { corps: SOURCES },
