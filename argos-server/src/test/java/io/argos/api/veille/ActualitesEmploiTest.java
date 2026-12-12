@@ -99,6 +99,20 @@ class ActualitesEmploiTest {
         Api.enTantQue("ines").when().get(THEMES).then().statusCode(200).body("$", empty());
     }
 
+    /** PRF-02-S5, ABO-14 : un baromètre suivi paraît avec le profil emploi, pas avec un autre. */
+    @Test
+    void prf02S5LeThemeEmploiSuitLeProfilDemande() {
+        suivre("lina", "DEP-69");
+        Api.enTantQue("lina").contentType(ContentType.JSON).body(Map.of("profilsActifs", List.of("developpeur", "emploi")))
+                .when().put("/api/v1/preferences/profils").then().statusCode(200);
+
+        Api.enTantQue("lina").queryParam("profil", "emploi").when().get(THEMES).then().statusCode(200)
+                .body("theme", contains(THEME_EMPLOI)).body("total", contains(1));
+        Api.enTantQue("lina").queryParam("profil", "developpeur").when().get(THEMES).then().statusCode(200).body("$", empty());
+        Api.enTantQue("lina").queryParam("theme", THEME_EMPLOI).queryParam("profil", "developpeur").when().get(ACTUALITES)
+                .then().statusCode(200).body("total", equalTo(0));
+    }
+
     /** EMP-05-S1 : « très fortes (2e trimestre : fortes) », avec le territoire, la période et la source. */
     @Test
     void emp05S1Comparaison() {

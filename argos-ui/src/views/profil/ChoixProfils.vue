@@ -8,12 +8,11 @@
 import { computed, onMounted, ref, watch } from 'vue'
 import { ApiError } from '../../api/client'
 import {
-  choisirProfils,
   lireCatalogueProfils,
-  lirePreferences,
   type PreferencesEffectives,
   type ProfilCatalogue,
 } from '../../api/veille'
+import { activerProfils, lireProfils } from '../../contenu/profil-affiche'
 import { basculerProfil, libelleProfil, messageErreurVeille } from '../../contenu/veille-profils'
 
 const emit = defineEmits<{ lus: [profilsActifs: readonly string[] | null] }>()
@@ -35,7 +34,7 @@ function message(operation: 'profils' | 'choix', echec: unknown): string {
 
 async function charger(): Promise<void> {
   erreur.value = ''
-  const lecturePreferences = lirePreferences()
+  const lecturePreferences = lireProfils()
   void lecturePreferences.then(
     (lues) => emit('lus', lues.profilsActifs),
     () => emit('lus', null),
@@ -57,7 +56,7 @@ async function basculer(identifiant: string): Promise<void> {
   erreur.value = ''
   annonce.value = ''
   try {
-    preferences.value = await choisirProfils(basculerProfil(actifs.value, identifiant))
+    preferences.value = await activerProfils(basculerProfil(actifs.value, identifiant))
     annonce.value = `Profils actifs enregistrés : ${actifs.value.map((profil) => libelleProfil(profil, catalogue.value)).join(', ')}.`
   } catch (error_) {
     erreur.value = message('choix', error_)

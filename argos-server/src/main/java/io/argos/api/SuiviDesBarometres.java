@@ -96,7 +96,7 @@ public class SuiviDesBarometres {
         SubscriptionService.Suivi suivi = suivisPersonnels.suivre(caller, new SubscriptionRequest.Filter(FILTRE_BAROMETRE, valeur),
                 subscriptions::suivreBarometre, PROFIL);
         BarometreSuivi suiviActif = new BarometreSuivi(suivi.abonnement().id(), IdentifiantBarometre.analyser(valeur).orElseThrow(),
-                BarometreVue.EtatBarometre.ACTIF);
+                BarometreVue.EtatBarometre.ACTIF, suivi.abonnement().profil());
         return new Suivi(vues(List.of(suiviActif)).get(0), suivi.cree());
     }
 
@@ -113,8 +113,9 @@ public class SuiviDesBarometres {
         suivisPersonnels.nePlusSuivre(caller, FILTRE_BAROMETRE, identifiant.texte());
     }
 
-    /** Baromètre que l'appelant suit, avec l'abonnement personnel qui le porte et l'état de ce suivi. */
-    public record BarometreSuivi(UUID abonnementId, IdentifiantBarometre identifiant, BarometreVue.EtatBarometre etat) {
+    /** Baromètre que l'appelant suit, avec l'abonnement personnel qui le porte, son état et son profil (ABO-14). */
+    public record BarometreSuivi(UUID abonnementId, IdentifiantBarometre identifiant, BarometreVue.EtatBarometre etat,
+            String profil) {
 
         /** Vrai si le suivi est actif : seul un suivi actif donne un élément dans « Actualités ». */
         public boolean actif() {
@@ -135,7 +136,7 @@ public class SuiviDesBarometres {
             SuivisPersonnels.filtrePersonnel(abonnement, caller.accountId(), FILTRE_BAROMETRE)
                     .flatMap(filtre -> IdentifiantBarometre.analyser(filtre.value()))
                     .ifPresent(identifiant -> parValeur.merge(identifiant.texte(), new BarometreSuivi(abonnement.id(), identifiant,
-                            etat), SuiviDesBarometres::prefererLActif));
+                            etat, abonnement.profil()), SuiviDesBarometres::prefererLActif));
         }
         return parValeur.values().stream().sorted(Comparator.comparing((BarometreSuivi suivi) -> suivi.identifiant().codeRome())
                 .thenComparing(suivi -> niveau(suivi.identifiant().territoire()))

@@ -189,6 +189,13 @@ test('sommaire du serveur : rubriques dans l’ordre reçu, avec leur nombre sur
   ])
 })
 
+test('PRF-22 : le sommaire d’un profil affiché ne montre aucune rubrique d’un autre profil actif', () => {
+  const duProfil = { ...VEILLE, items: [], sommaire: [{ ...SECURITE, nombre: 1 }] }
+  assert.deepEqual([...new Set(rubriquesDuSommaire(duProfil, CATALOGUE).map((rubrique) => rubrique.profil))], ['developpeur'])
+  // Profil affiché sans rubrique (culture, emploi) : sommaire reçu vide, rien à montrer.
+  assert.deepEqual(rubriquesDuSommaire({ ...VEILLE, items: [], sommaire: [] }, CATALOGUE), [])
+})
+
 test('module pur : imports de types, sauf les libellés de la couche contenu et le nombre de pages partagé ; ni réseau ni Vue', () => {
   const source = readFileSync(new URL('../src/contenu/veille-affichee.ts', import.meta.url), 'utf8')
   const imports = [...source.matchAll(/^import[\s\S]*?from '([^']+)'/gm)]

@@ -8,14 +8,14 @@
 // d'équipe ; refus 403 ou 404). L'IHM ne propose les actions que sur les abonnements personnels, qui
 // appartiennent toujours à l'appelant ; les abonnements d'équipe sont affichés avec leur état, sans action
 // (proposition PA-1 du volet A).
-import type { Abonnement } from '../api/veille'
+import type { Abonnement, ProfilCatalogue } from '../api/veille'
 import {
   STATUT_INTERDIT,
   STATUT_INTROUVABLE,
   STATUT_NON_AUTHENTIFIE,
   STATUT_TROP_DE_DEMANDES,
 } from '../api/statuts-http.ts'
-import { libelleCriteres } from './veille-profils.ts'
+import { libelleCriteres, libelleProfil, profilsOrdonnes } from './veille-profils.ts'
 
 /** États renvoyés par le serveur. */
 export const ETAT_ACTIF = 'ACTIVE'
@@ -64,6 +64,32 @@ export function mentionSujetsRetires(abonnement: Abonnement): string | null {
   return (
     `${pluriel ? 'Sujets retirés' : 'Sujet retiré'} du catalogue : ${retires.join(', ')}. ` +
     `L’abonnement est conservé, mais ${pluriel ? 'ces sujets ne retiennent' : 'ce sujet ne retient'} plus aucun élément.`
+  )
+}
+
+/**
+ * Profils proposés pour rattacher un abonnement personnel (ABO-14) : les profils actifs, et le sien même inactif. Vide
+ * quand l'abonnement n'a pas de profil (abonnement d'équipe, serveur antérieur) ou que les profils actifs sont inconnus.
+ */
+export function profilsProposes(
+  abonnement: Abonnement,
+  actifs: readonly string[] | null,
+  catalogue: readonly ProfilCatalogue[],
+): string[] {
+  if (actifs === null || abonnement.scope !== 'PERSONAL' || !abonnement.profil) return []
+  return profilsOrdonnes([...new Set([...actifs, abonnement.profil])], catalogue)
+}
+
+/** Signalement d'un abonnement dont le profil est inactif : conservé, il n'apparaît plus jusqu'à sa réactivation. */
+export function mentionProfilInactif(
+  abonnement: Abonnement,
+  actifs: readonly string[] | null,
+  catalogue: readonly ProfilCatalogue[],
+): string | null {
+  if (actifs === null || !abonnement.profil || actifs.includes(abonnement.profil)) return null
+  return (
+    `Masqué : le profil « ${libelleProfil(abonnement.profil, catalogue)} » n’est pas actif. L’abonnement est conservé ; ` +
+    'ses éléments reviennent dans « Ma veille » quand vous réactivez ce profil ou choisissez un profil actif.'
   )
 }
 

@@ -1,7 +1,7 @@
 // Lecture des écrans d'argos-ui, communs au portail web (Chromium) et au client desktop (fenêtre
 // Electron) : les mêmes fonctions servent aux parcours des deux projets Playwright.
 import { expect, type Locator, type Page } from '@playwright/test'
-import { api, SIGNAL_ATTENDU, SIGNAUX_EXCLUS, VEILLE } from './donnees'
+import { api, SIGNAL_ATTENDU, SIGNAUX_EXCLUS, VEILLE, veilleDe, type PageVeille } from './donnees'
 
 // ------------------------------------------------------------------ Recherche (rechercher-et-filtrer)
 
@@ -29,6 +29,11 @@ export async function verifierCriteresRappeles(page: Page, nomVue: string): Prom
 
 export const MISES_EN_PAGE = ['classique', 'journal', 'fantaisie', 'gazette'] as const
 export const DEUX_PROFILS = ['developpeur', 'expert-metier']
+/** Profils de jules et leurs éléments : son abonnement personnel est rattaché à developpeur (ABO-14). */
+export const PROFILS_JULES = [
+  { identifiant: 'developpeur', libelle: 'Développeur', titres: [VEILLE.avisCommun, VEILLE.avisAbonne] },
+  { identifiant: 'expert-metier', libelle: 'Expert métier', titres: [VEILLE.ficheIa, VEILLE.ficheExpert] },
+] as const
 /** Union attendue pour jules (developpeur + expert-metier + abonnement personnel), sans doublon. */
 export const UNION_JULES = [VEILLE.avisCommun, VEILLE.avisAbonne, VEILLE.ficheIa, VEILLE.ficheExpert]
 /** Ce que jules n'a pas le droit de voir, ou qui n'est pas diffusé (fiche non validée). */
@@ -44,6 +49,34 @@ export function article(page: Page, titre: string): Locator {
 export async function titres(page: Page): Promise<string[]> {
   return page.locator('[data-mise-en-page] [data-element] [data-champ="titre"]').allTextContents()
     .then((textes) => textes.map((texte) => texte.trim()))
+}
+
+/** Liste de la barre qui choisit le profil affiché (PRF-22). */
+export const listeProfils = (page: Page): Locator => page.getByRole('combobox', { name: 'Profil affiché' })
+
+/**
+ * Choisit un profil de jules dans la liste de la barre et rend sa veille : celle que la page reçoit, ou une lecture de
+ * l'API si le profil est déjà affiché. Une seule lecture par changement : le serveur limite leur nombre par minute.
+ */
+async function veilleDuProfilChoisi(page: Page, { identifiant, libelle }: (typeof PROFILS_JULES)[number]): Promise<PageVeille> {
+  if ((await listeProfils(page).inputValue()) === identifiant) return veilleDe('jules', identifiant)
+  const recue = page.waitForResponse((reponse) => {
+    const { pathname, searchParams } = new URL(reponse.url())
+    return pathname === '/api/v1/me/veille' && searchParams.get('profil') === identifiant && reponse.ok()
+  })
+  await listeProfils(page).selectOption({ label: libelle })
+  return (await recue).json() as Promise<PageVeille>
+}
+
+/** Affiche un profil de jules dans « Ma veille » et attend exactement ses éléments, dans l'ordre du serveur. */
+export async function afficherProfilDeJules(page: Page, profil: (typeof PROFILS_JULES)[number]): Promise<PageVeille> {
+  const reponse = await veilleDuProfilChoisi(page, profil)
+  const attendus = reponse.items.map((element) => element.titre)
+  expect(attendus).toHaveLength(profil.titres.length)
+  expect(attendus).toEqual(expect.arrayContaining([...profil.titres]))
+  await expect(page.locator('section[aria-labelledby="titre-veille"]')).toContainText(`Profil affiché : ${profil.libelle}`)
+  await expect.poll(() => titres(page)).toEqual(attendus)
+  return reponse
 }
 
 /** Capture légère : JPEG de la fenêtre, mise en page en haut de l'écran. */

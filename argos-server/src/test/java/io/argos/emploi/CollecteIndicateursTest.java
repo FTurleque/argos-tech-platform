@@ -134,7 +134,7 @@ class CollecteIndicateursTest {
 
     private void suivre(String utilisateur, String barometre) {
         baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state,"
-                + " created_at) VALUES (?, 'PERSONAL', ?, ?::jsonb, 'IN_APP', 'DAILY', false, 'ACTIVE', now())", UUID.randomUUID(),
+                + " created_at, profil) VALUES (?, 'PERSONAL', ?, ?::jsonb, 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'emploi')", UUID.randomUUID(),
                 Api.compte(utilisateur), "[{\"type\":\"BAROMETRE\",\"value\":\"" + barometre + "\"}]");
     }
 

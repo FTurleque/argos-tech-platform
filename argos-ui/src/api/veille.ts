@@ -15,6 +15,8 @@ export interface PreferencesEffectives {
   profilsActifs: string[]
   profilsParDefaut: boolean
   profilsIndisponibles: string[]
+  /** Profil affiché dans « Ma veille » et « Actualités » (PRF-22) ; absent d'un serveur antérieur. */
+  profilAffiche?: string
   /** Présentation de « Ma veille » à appliquer : `DATE` (défaut) ou `PRIORITE` (PRF-14) ; absente d'un serveur antérieur. */
   presentation?: PresentationVeille
   /** Présentation enregistrée, nulle si jamais choisie. */
@@ -208,6 +210,8 @@ export interface Abonnement {
   /** `ACTIVE` ou `SUSPENDED` (ABO-07) ; seul un abonnement actif produit des notifications. */
   state: string
   createdAt: string
+  /** Profil d'un abonnement personnel (ABO-14), nul pour une équipe ; absent d'un serveur antérieur. */
+  profil?: string | null
   /** Sujets des filtres `SUJET` que le catalogue ne contient plus (SUJ-08) ; absent d'un serveur antérieur. */
   sujetsRetires?: string[]
 }
@@ -237,9 +241,23 @@ export interface ChoixProfils {
   profilsActifs: string[]
 }
 
-/** Page de la veille de l'appelant : union de ses profils actifs et de ses abonnements PERSONAL, sous ses droits. */
-export function lireVeille(page = 0, signal?: AbortSignal): Promise<VeilleProfils> {
+/** Choix du profil affiché (schéma `ChoixProfilAffiche`). */
+export interface ChoixProfilAffiche {
+  profilAffiche: string
+}
+
+/** Choix du profil d'un abonnement personnel (schéma `ChoixProfilAbonnement`). */
+export interface ChoixProfilAbonnement {
+  profil: string
+}
+
+/**
+ * Page de la veille de l'appelant, sous ses droits : celle du profil donné, avec les abonnements personnels rattachés à ce
+ * profil (PRF-02-S5) ; sans profil, l'union de ses profils actifs.
+ */
+export function lireVeille(page = 0, signal?: AbortSignal, profil?: string): Promise<VeilleProfils> {
   const parametres = new URLSearchParams({ page: String(page), size: String(TAILLE_PAGE_VEILLE) })
+  if (profil) parametres.set('profil', profil)
   return appelerApi<VeilleProfils>(`${CHEMIN_VEILLE}?${parametres}`, { signal, delaiMs: 15_000 })
 }
 
@@ -313,6 +331,15 @@ export function choisirProfils(profilsActifs: readonly string[]): Promise<Prefer
   })
 }
 
+/** Enregistre le profil affiché (PRF-22). Refus : 400 `DONNEE_INVALIDE` pour un profil inactif ou inconnu. */
+export function choisirProfilAffiche(profilAffiche: string): Promise<PreferencesEffectives> {
+  const choix: ChoixProfilAffiche = { profilAffiche }
+  return appelerApi<PreferencesEffectives>('/api/v1/preferences/profil-affiche', {
+    methode: 'PUT',
+    corps: choix,
+  })
+}
+
 /**
  * Abonnements visibles de l'appelant, actifs ou suspendus (ABO-07-S4), chacun avec son état : pour nommer
  * l'origine des éléments de sa veille et pour les gérer.
@@ -327,6 +354,12 @@ export function lireAbonnements(signal?: AbortSignal): Promise<Abonnement[]> {
  */
 export function suspendreAbonnement(id: string): Promise<Abonnement> {
   return appelerApi<Abonnement>(`/api/v1/subscriptions/${encodeURIComponent(id)}/suspension`, { methode: 'POST' })
+}
+
+/** Rattache un abonnement personnel à un profil du catalogue (ABO-14-S2), même inactif : il est alors masqué. */
+export function rattacherAbonnement(id: string, profil: string): Promise<Abonnement> {
+  const choix: ChoixProfilAbonnement = { profil }
+  return appelerApi<Abonnement>(`/api/v1/subscriptions/${encodeURIComponent(id)}`, { methode: 'PATCH', corps: choix })
 }
 
 /** Réactive un abonnement suspendu, sans rejouer la période de suspension (ABO-07-S2). */

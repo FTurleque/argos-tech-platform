@@ -20,6 +20,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param contenuChoisi          contenu enregistré, absent si jamais choisi
  * @param theme                  thème d'affichage à appliquer : {@code SYSTEME} (défaut), {@code CLAIR} ou {@code SOMBRE}
  * @param themeChoisi            thème enregistré, absent si jamais choisi
+ * @param profilAffiche          profil à afficher (PRF-22), toujours l'un des profils actifs : celui choisi s'il l'est, sinon
+ *                               le premier profil actif dans l'ordre du catalogue
  */
 @Schema(name = "PreferencesEffectives")
 public record PreferencesEffectives(
@@ -35,5 +37,6 @@ public record PreferencesEffectives(
         String contenu,
         String contenuChoisi,
         String theme,
-        String themeChoisi) {
+        String themeChoisi,
+        String profilAffiche) {
 }

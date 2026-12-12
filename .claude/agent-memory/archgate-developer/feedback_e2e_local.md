@@ -11,3 +11,5 @@ Lancer le banc d'accessibilité (`playwright -c accessibilite.config.ts`) et une
 **How to apply:** avant toute campagne E2E locale ou tout commit après une campagne.
 
 Voir [[feedback_maven_partage]].
+
+Les parcours s'enchaînent vite : `/me/veille` refuse au-delà de 60 requêtes par minute et par compte, et les parcours de jules s'additionnent (429 vu en CI seulement). Réutiliser la réponse reçue par la page (`page.waitForResponse`) plutôt que relire l'API.

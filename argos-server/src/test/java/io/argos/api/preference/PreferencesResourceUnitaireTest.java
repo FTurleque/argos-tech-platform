@@ -26,6 +26,7 @@ import io.argos.api.Erreur;
 import io.argos.api.UtilisateurCourant;
 import io.argos.catalog.miseenpage.CatalogueMisesEnPage;
 import io.argos.catalog.profil.CatalogueProfils;
+import io.argos.commun.DonneeInvalide;
 import io.argos.workspace.Compte;
 import io.argos.workspace.preference.PreferencesRepository;
 import io.argos.workspace.preference.PreferencesService;
@@ -90,7 +91,15 @@ class PreferencesResourceUnitaireTest {
         @Override
         public void enregistrerMiseEnPage(UUID compte, String miseEnPage) {
             parCompte.put(compte, new PreferencesUtilisateur(compte, Optional.of(miseEnPage), lire(compte).profilsActifs(),
-                    lire(compte).presentation(), lire(compte).contenu(), lire(compte).theme()));
+                    lire(compte).presentation(), lire(compte).contenu(), lire(compte).theme(),
+                    lire(compte).profilAffiche()));
+        }
+
+        @Override
+        public void enregistrerProfilAffiche(UUID compte, String profilAffiche) {
+            parCompte.put(compte, new PreferencesUtilisateur(compte, lire(compte).miseEnPage(), lire(compte).profilsActifs(),
+                    lire(compte).presentation(), lire(compte).contenu(), lire(compte).theme(),
+                    Optional.of(profilAffiche)));
         }
 
         @Override
@@ -98,7 +107,8 @@ class PreferencesResourceUnitaireTest {
             List<String> tries = new ArrayList<>(profilsActifs);
             tries.sort(null);
             parCompte.put(compte, new PreferencesUtilisateur(compte, lire(compte).miseEnPage(), tries,
-                    lire(compte).presentation(), lire(compte).contenu(), lire(compte).theme()));
+                    lire(compte).presentation(), lire(compte).contenu(), lire(compte).theme(),
+                    lire(compte).profilAffiche()));
         }
     }
 
@@ -195,6 +205,48 @@ class PreferencesResourceUnitaireTest {
         assertEquals("PROFIL_INCONNU", erreur.code());
         assertTrue(erreur.message().contains("n'existe pas"), erreur.message());
         assertEquals(List.of("developpeur"), ressource.lire().profilsActifs());
+    }
+
+    private void choisirProfilAffiche(String profil) {
+        ressource.choisirProfilAffiche(new PreferencesResource.ChoixProfilAffiche(profil));
+    }
+
+    /** PRF-22-S1 : le profil affiché est une préférence du compte ; sans choix, le premier profil actif du catalogue. */
+    @Test
+    void prf22S1ChoixDuProfilAffiche() {
+        ressource.remplacerProfils(new PreferencesResource.ChoixProfils(List.of("expert-metier", "developpeur")));
+        assertEquals("developpeur", ressource.lire().profilAffiche(), "ordre du catalogue");
+
+        choisirProfilAffiche("expert-metier");
+
+        assertEquals("expert-metier", ressource.lire().profilAffiche());
+        assertEquals(Set.of("expert-metier", "developpeur"), Set.copyOf(ressource.lire().profilsActifs()),
+                "les profils actifs ne changent pas");
+    }
+
+    /** PRF-22-S3, INV-2 : le profil affiché désactivé laisse place au premier profil actif, et revient avec sa réactivation. */
+    @Test
+    void prf22S3ProfilAfficheDesactive() {
+        ressource.remplacerProfils(new PreferencesResource.ChoixProfils(List.of("expert-metier", "developpeur", "artiste")));
+        choisirProfilAffiche("expert-metier");
+
+        assertEquals("developpeur", ressource.remplacerProfils(
+                new PreferencesResource.ChoixProfils(List.of("artiste", "developpeur"))).profilAffiche());
+        assertEquals("expert-metier", ressource.remplacerProfils(
+                new PreferencesResource.ChoixProfils(List.of("expert-metier", "developpeur"))).profilAffiche());
+    }
+
+    /** PRF-22 : un profil inactif, inconnu ou absent ne peut pas être affiché ; le choix précédent est conservé. */
+    @Test
+    void prf22ProfilAfficheInactifRefuse() {
+        ressource.remplacerProfils(new PreferencesResource.ChoixProfils(List.of("expert-metier", "developpeur")));
+        choisirProfilAffiche("expert-metier");
+
+        for (String profil : new String[] {"artiste", "astrologue", null}) {
+            assertThrows(DonneeInvalide.class, () -> choisirProfilAffiche(profil));
+        }
+        assertThrows(DonneeInvalide.class, () -> ressource.choisirProfilAffiche(null));
+        assertEquals("expert-metier", ressource.lire().profilAffiche());
     }
 
     /** AFF-04-S2 : une mise en page choisie puis retirée du catalogue laisse place à classique, avec un message. */
