@@ -6,13 +6,14 @@
     "sousMenu": null,
     "reserve": null,
     "paragraphes": [
-      "Ce qui peut demander une action : avis de sécurité, nouvelles versions, correctifs, fins de support et fiches réglementaires, venus du profil affiché et des abonnements personnels qui lui sont rattachés, chacun une seule fois, dans la limite de vos droits. Avec plusieurs profils actifs, la liste « Profil », à gauche de la barre, choisit le profil affiché dans « Ma veille » et « Actualités » ; le choix est enregistré sur le serveur et vous suit dans le portail web et l’application desktop. En tête : vos profils actifs, le profil affiché et le nombre d’éléments ; le sommaire compte la veille par rubrique. Les éléments se rangent sur trois colonnes au plus, du plus récent au plus ancien, chacun sous la colonne la plus courte.",
+      "Ce qui peut demander une action : avis de sécurité, nouvelles versions, correctifs, fins de support et fiches réglementaires, venus du profil affiché et des abonnements personnels qui lui sont rattachés, chacun une seule fois, dans la limite de vos droits. Avec plusieurs profils actifs, la liste « Profil », à gauche de la barre, choisit le profil affiché dans « Ma veille » et « Actualités » ; le choix est enregistré sur le serveur et vous suit dans le portail web et l’application desktop. En tête : vos profils actifs, le profil affiché et le nombre d’éléments ; le sommaire compte la veille par rubrique. Les éléments se rangent sur trois colonnes au plus, chacun sous la colonne la plus courte : « Par date », du plus récent au plus ancien ; « Par priorité », d’abord les avis qui touchent un de vos projets, du plus grave au moins grave, puis les fiches, puis le reste.",
       "Chaque élément donne son type, sa gravité quand elle est connue, les projets concernés, le geste à faire quand il est connu et sa source. « À savoir » reprend les faits publiés par la source. « Sujets suivis » nomme les sujets pour lesquels l’élément figure : un élément retenu par deux sujets n’apparaît qu’une fois.",
       "Avec le contenu « faits et résumé », un résumé en français produit par l’IA paraît sous les faits, avec la mention « produit par l’IA, à vérifier à la source ». Tant qu’il n’est pas produit, l’élément affiche « Résumé non disponible pour le moment »."
     ],
     "etapes": [
       "Ouvrez « Ma veille » dans la barre de navigation.",
       "Choisissez un autre profil dans la liste « Profil » de la barre : la page se relit pour lui seul. La liste n’apparaît qu’avec plusieurs profils actifs.",
+      "Choisissez « Présentation de votre veille » : par date, ou par priorité.",
       "Choisissez « Contenu de votre veille » : faits seuls, ou faits et résumé.",
       "Dépliez un extrait trop long par « Lire la suite » ; les éléments placés dessous se décalent.",
       "Ouvrez la page d’origine par le nom de la source : elle s’ouvre dans une nouvelle fenêtre.",
@@ -20,7 +21,7 @@
     ],
     "capture": {
       "fichier": "ma-veille.webp",
-      "alternative": "Page « Ma veille » : profils actifs et choix de présentation, en-tête du fil, sommaire des rubriques, puis avis de sécurité et fiches réglementaires fictifs sur deux colonnes.",
+      "alternative": "Page « Ma veille » : liste « Profil » dans la barre, profils actifs, choix de la présentation et du contenu, sommaire des rubriques, puis deux avis de sécurité fictifs sur deux colonnes.",
       "legende": "« Ma veille » en mise en page classique, sur le jeu de démonstration."
     }
   },
@@ -132,7 +133,7 @@
     ],
     "capture": {
       "fichier": "abonnements.webp",
-      "alternative": "Page « Mes abonnements » : liste d’abonnements fictifs avec leur état et leurs actions.",
+      "alternative": "Page « Mes abonnements » : un abonnement personnel fictif avec son état, la liste « Profil » qui le rattache et les boutons « Suspendre » et « Supprimer ».",
       "legende": "« Mes abonnements »."
     }
   },
@@ -274,7 +275,7 @@
     ],
     "capture": {
       "fichier": "mise-en-page.webp",
-      "alternative": "Page « Mise en page » : choix de la présentation et aperçu.",
+      "alternative": "Page « Mise en page » : choix entre quatre mises en page, choix du thème « Système », « Clair » ou « Sombre », puis aperçu sur des données d’exemple.",
       "legende": "« Mise en page »."
     }
   },
