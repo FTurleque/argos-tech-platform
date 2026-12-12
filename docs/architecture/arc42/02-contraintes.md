@@ -17,7 +17,7 @@ Cette section distingue les **contraintes imposées** des **décisions d’archi
 | JDK | Java 17 minimum | Décision acceptée | ADR-0019 |
 | Backend/API | Quarkus | Décision acceptée | ADR-0019 |
 | IHM | Vue.js 3 ; client desktop Electron | Décision acceptée | ADR-0019, ADR-0022 |
-| Navigateurs | portail web : versions de 2024 et après (Chrome et Edge 123, Firefox 120, Safari 17.5 ou plus récents), qui comprennent la fonction CSS `light-dark()` des thèmes d'affichage ; client desktop : moteur embarqué par Electron | [DÉCISION — porteur du projet, 2026-12-12] | AFF-12 ([`proposer-un-theme-sombre`](/openspec/changes/proposer-un-theme-sombre/proposal.md)), fiche [`affichage-personnalise`](../../specifications/affichage-personnalise.md) |
+| Navigateurs | portail web : versions de 2024 et après (Chrome et Edge 123, Firefox 120, Safari 17.5 ou plus récents), qui comprennent la fonction CSS `light-dark()` des thèmes d'affichage ; client desktop : moteur embarqué par Electron | [DÉCISION — porteur du projet, 2026-12-12] | AFF-12 ([`proposer-un-theme-sombre`](/openspec/changes/archive/2026-12-12-proposer-un-theme-sombre/proposal.md)), fiche [`affichage-personnalise`](../../specifications/affichage-personnalise.md) |
 | Stockage | PostgreSQL | Décision acceptée | ADR-0002 + ADR-0019 |
 
 ## 2.2 Décisions techniques

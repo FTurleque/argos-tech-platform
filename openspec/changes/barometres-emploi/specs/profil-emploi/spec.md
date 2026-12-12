@@ -3,12 +3,12 @@
 ## ADDED Requirements
 
 ### Requirement: EMP-01 Profil emploi au catalogue
-Le système DOIT (MUST) publier au catalogue un profil `emploi` dont la rubrique « Marché du travail » restitue les baromètres suivis par l'utilisateur dans le thème « Emploi » de la page « Actualités » (PRF-20).
+Le système DOIT (MUST) publier au catalogue un profil `emploi` dont la rubrique « Marché du travail » restitue les baromètres suivis par l'utilisateur dans le thème « Emploi » de la page « Actualités » (PRF-23).
 Source : étude « Profil emploi » du 2026-11-29 ; décision DM-1 ; ADR-0024 (Accepté) ; ADR-0046 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: EMP-01-S1 Activation au premier suivi
 - **GIVEN** `bea`, de profil `developpeur`, qui suit un baromètre pour la première fois
-- **WHEN** elle ouvre le sous-menu « Actualités »
+- **WHEN** elle ouvre la page « Actualités »
 - **THEN** le thème « Emploi » s'y ajoute, le profil `emploi` se cumulant à `developpeur` (PRF-01, PRF-04)
 
 #### Scenario: EMP-01-S2 Nom de thème réservé
