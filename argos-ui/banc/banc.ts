@@ -4,6 +4,7 @@ import { VEILLE_APERCU } from '../src/contenu/apercu'
 import MiseEnPage from '../src/mises-en-page/MiseEnPage.vue'
 import type { VeilleAffichee } from '../src/mises-en-page/modele'
 import { avecValeursLongues } from './valeurs-longues'
+import '../src/assets/theme.css'
 
 const parametres = new URLSearchParams(window.location.search)
 const identifiant = parametres.get('mise-en-page') ?? 'classique'
@@ -24,6 +25,8 @@ const double = parametres.get('jeu') === 'double' ? repete(VEILLE_APERCU) : VEIL
 const jeu = parametres.get('extrait') === 'long' ? avecExtraitLong(double) : double
 const veille: VeilleAffichee = parametres.get('valeurs') === 'longues' ? avecValeursLongues(jeu) : jeu
 document.body.style.margin = '0'
+/** Thème d'affichage (`&theme=sombre`, AFF-12) : variante sombre des palettes, clair sinon. */
+document.documentElement.dataset.theme = parametres.get('theme') === 'sombre' ? 'sombre' : 'clair'
 
 createApp({
   render: () =>

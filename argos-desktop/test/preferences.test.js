@@ -80,3 +80,19 @@ test('l’IHM ne peut pas modifier les adresses : fusionner les garde et ignore 
   );
   assert.equal(preferences.fusionner(actuels, { apiUrl: 'https://piege.exemple' }), undefined);
 });
+
+test('AFF-12 : le thème du compte est gardé puis relu ; une valeur inconnue est refusée et retirée à la lecture', () => {
+  const systemeFichiers = fsMemoire();
+  const sombre = preferences.avecTheme(preferences.lire(systemeFichiers, FICHIER), 'SOMBRE');
+  assert.equal(sombre?.theme, 'SOMBRE');
+  preferences.ecrire(systemeFichiers, FICHIER, sombre);
+  assert.equal(preferences.lire(systemeFichiers, FICHIER).theme, 'SOMBRE');
+  assert.equal(preferences.avecTheme(sombre, 'SOMBRE'), undefined, 'thème inchangé : rien à écrire');
+  for (const refuse of ['NOIR', 'sombre', '', undefined, 3]) {
+    assert.equal(preferences.avecTheme(sombre, refuse), undefined);
+  }
+  assert.equal(preferences.normaliser({ theme: 'NOIR' }).theme, undefined);
+  assert.equal(preferences.fusionner(sombre, { theme: 'CLAIR', notificationsPoste: false })?.theme, 'SOMBRE',
+    'les réglages booléens ne changent pas le thème');
+  assert.deepEqual(preferences.THEMES, ['SYSTEME', 'CLAIR', 'SOMBRE']);
+});

@@ -106,7 +106,7 @@ erDiagram
     }
 ```
 
-**DC-3 — Entité-association cible (ABO-14, PRF-22).** Migration V56 : ajout des deux colonnes, reprise des abonnements `PERSONAL` (profil du sujet, sinon `developpeur` s'il est actif, sinon premier profil actif), puis contrainte de vérification `portee = 'PERSONAL'` ⇔ `profil IS NOT NULL`. Les noms exacts des tables sont relus à l'implémentation contre `V6__abonnements_veille.sql`.
+**DC-3 — Entité-association cible (ABO-14, PRF-22).** Migration V57 : ajout des deux colonnes, reprise des abonnements `PERSONAL` (profil du sujet, sinon `developpeur` s'il est actif, sinon premier profil actif), puis contrainte de vérification `portee = 'PERSONAL'` ⇔ `profil IS NOT NULL`. Les noms exacts des tables sont relus à l'implémentation contre `V6__abonnements_veille.sql`.
 
 ## Transactions, concurrence et idempotence
 

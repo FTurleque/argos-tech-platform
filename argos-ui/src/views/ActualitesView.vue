@@ -283,7 +283,7 @@ function dansSection(code: string): PageActualites['items'] {
   overflow-wrap: anywhere;
 }
 .filtre-themes a[aria-current='page'] {
-  background: var(--teal);
-  color: #fff;
+  background: var(--accent-fond);
+  color: var(--sur-accent);
 }
 </style>

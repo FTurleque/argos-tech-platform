@@ -1,0 +1,45 @@
+/* Couleurs du cadre (barre, cartes, formulaires des vues) pour chaque thème d'affichage (AFF-12). L'attribut
+   `data-theme` de la racine (`clair` ou `sombre`) est posé par public/theme-initial.js avant le premier rendu, puis par
+   src/theme.ts. `color-scheme` décide aussi de la variante des palettes des mises en page (`light-dark()`) et des
+   contrôles natifs. Chaque couple employé est contrôlé dans les deux thèmes par tests/theme-cadre.test.mjs (AFF-05). */
+:root {
+  color-scheme: light;
+  --bg: #f4f6f9;
+  --card: #ffffff;
+  --text: #1c2430;
+  --muted: #5b6676;
+  --navy: #16365c;
+  --teal: #1f7a68;
+  --teal-soft: #e6f2ef;
+  --ok: #1f7a4d;
+  --ko: #b3261e;
+  --border: #dde3ea;
+  --focus: #0b1622;
+  --barre: #16365c;
+  --sur-barre: #ffffff;
+  --accent-fond: #1f7a68;
+  --sur-accent: #ffffff;
+  --code-fond: #eef1f5;
+  --etat-fond: #f8fafc;
+}
+
+:root[data-theme='sombre'] {
+  color-scheme: dark;
+  --bg: #11161d;
+  --card: #1a212b;
+  --text: #e6ebf1;
+  --muted: #a7b1be;
+  --navy: #a9cbf2;
+  --teal: #6fd0b8;
+  --teal-soft: #183a33;
+  --ok: #6fd49a;
+  --ko: #ff9b92;
+  --border: #3a4757;
+  --focus: #e6ebf1;
+  --barre: #0d1f36;
+  --sur-barre: #ffffff;
+  --accent-fond: #1d6b5c;
+  --sur-accent: #ffffff;
+  --code-fond: #262f3b;
+  --etat-fond: #1f2732;
+}

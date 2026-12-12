@@ -6,14 +6,18 @@
 // l'application) ; ils ne modifient aucun autre canal d'alerte côté serveur (NOT-04).
 // Ils conservent aussi les adresses du serveur et de l'émetteur recopiées depuis l'emballage (NOT-07-S3) :
 // l'IHM ne peut pas les modifier, seules les clés booléennes passent par `fusionner`.
+// Ils gardent enfin le dernier thème d'affichage du compte (AFF-12), reçu de l'IHM par `avecTheme`, pour ouvrir la
+// fenêtre suivante dans ce thème avant la lecture de la préférence.
 
 const path = require('node:path');
 const { adresseWebValide, adressesEmballees, CLES_ADRESSES } = require('./reglages-emballes');
 
 /**
  * @typedef {{
- *   notificationsPoste: boolean, demarrageSession: boolean, apiUrl?: string, oidcUrl?: string,
- * }} ReglagesPoste réglages du poste ; adresses présentes seulement quand un emballage les a fournies
+ *   notificationsPoste: boolean, demarrageSession: boolean, apiUrl?: string, oidcUrl?: string, theme?: ThemeCompte,
+ * }} ReglagesPoste réglages du poste ; adresses présentes seulement quand un emballage les a fournies, thème
+ *   seulement quand l'IHM l'a transmis
+ * @typedef {'SYSTEME' | 'CLAIR' | 'SOMBRE'} ThemeCompte thème d'affichage du compte (AFF-12)
  * @typedef {'notificationsPoste' | 'demarrageSession'} CleBooleenne
  * @typedef {Pick<ReglagesPoste, 'notificationsPoste' | 'demarrageSession'>} ReglagesBooleens
  * @typedef {{readFileSync: (fichier: string, encodage: 'utf8') => string,
@@ -24,6 +28,18 @@ const { adresseWebValide, adressesEmballees, CLES_ADRESSES } = require('./reglag
 
 /** Valeurs par défaut : notifications du poste actives ; démarrage avec la session désactivé (Q-2). */
 const DEFAUTS = /** @type {Readonly<ReglagesBooleens>} */ (Object.freeze({ notificationsPoste: true, demarrageSession: false }));
+/** Thèmes d'affichage admis, ceux de la préférence du compte (AFF-12). */
+const THEMES = /** @type {readonly ThemeCompte[]} */ (Object.freeze(['SYSTEME', 'CLAIR', 'SOMBRE']));
+
+/**
+ * Vrai pour un thème d'affichage admis.
+ * @param {unknown} valeur
+ * @returns {valeur is ThemeCompte}
+ */
+function themeValide(valeur) {
+  return typeof valeur === 'string' && /** @type {readonly string[]} */ (THEMES).includes(valeur);
+}
+
 /** Clés booléennes, seules modifiables par l'IHM ou le menu. */
 const CLES_BOOLEENNES = /** @type {CleBooleenne[]} */ (Object.keys(DEFAUTS));
 
@@ -45,6 +61,7 @@ function normaliser(valeur) {
     const lue = source[cle];
     if (adresseWebValide(lue)) resultat[/** @type {'apiUrl' | 'oidcUrl'} */ (cle)] = lue;
   }
+  if (themeValide(source.theme)) resultat.theme = source.theme;
   return resultat;
 }
 
@@ -84,6 +101,18 @@ function conserverAdresses(actuels, emballes) {
 }
 
 /**
+ * Garde le thème transmis par l'IHM (AFF-12). Renvoie undefined si la valeur n'est pas un thème admis ou si le thème
+ * gardé est déjà celui-là : rien n'est à réécrire.
+ * @param {ReglagesPoste} actuels
+ * @param {unknown} theme
+ * @returns {ReglagesPoste | undefined}
+ */
+function avecTheme(actuels, theme) {
+  if (!themeValide(theme) || actuels.theme === theme) return undefined;
+  return normaliser({ ...actuels, theme });
+}
+
+/**
  * Lit les réglages ; fichier absent ou illisible : valeurs par défaut.
  * @param {Pick<SystemeFichiers, 'readFileSync'>} systemeFichiers
  * @param {string} fichier
@@ -110,4 +139,6 @@ function ecrire(systemeFichiers, fichier, reglages) {
   systemeFichiers.renameSync(temporaire, fichier);
 }
 
-module.exports = { DEFAUTS, normaliser, fusionner, conserverAdresses, lire, ecrire };
+module.exports = {
+  DEFAUTS, THEMES, themeValide, normaliser, fusionner, conserverAdresses, avecTheme, lire, ecrire,
+};

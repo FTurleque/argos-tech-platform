@@ -21,6 +21,11 @@ const ACTION_REFUS = 'deny';
 // aucun module, il écrit ces préfixes lui-même : test/preload.test.js vérifie qu'ils restent identiques.
 const ARGUMENT_API_URL = '--argos-api-url=';
 const ARGUMENT_OIDC_URL = '--argos-oidc-url=';
+// Fond de la fenêtre avant le premier rendu de l'IHM, celui du cadre dans chaque thème (variable `--bg` de
+// argos-ui/src/assets/theme.css, comparée par test/fenetre.test.js) : aucun éclair de couleur à l'ouverture (AFF-12).
+const FONDS_THEMES = Object.freeze({ clair: '#f4f6f9', sombre: '#11161d' });
+/** Source du thème natif d'Electron (`nativeTheme.themeSource`) pour chaque thème du compte. */
+const SOURCES_THEME_NATIF = Object.freeze({ SYSTEME: 'system', CLAIR: 'light', SOMBRE: 'dark' });
 
 /**
  * Arguments de la page portant les adresses du serveur et de l'émetteur.
@@ -32,13 +37,35 @@ function argumentsAdresses({ apiUrl, oidcUrl }) {
 }
 
 /**
+ * Source du thème natif pour le dernier thème connu du compte ; sans thème connu, celle du système. Elle règle aussi
+ * `prefers-color-scheme` dans la page, que l'IHM suit avant de lire la préférence du compte.
+ * @param {import('./preferences').ThemeCompte | undefined} theme
+ * @returns {'system' | 'light' | 'dark'}
+ */
+function sourceThemeNatif(theme) {
+  return SOURCES_THEME_NATIF[theme ?? 'SYSTEME'];
+}
+
+/**
+ * Couleur de fond de la fenêtre pour le dernier thème connu ; « Système » prend celui du système.
+ * @param {import('./preferences').ThemeCompte | undefined} theme
+ * @param {boolean} systemeSombre le système est réglé en sombre
+ * @returns {string}
+ */
+function couleurFond(theme, systemeSombre) {
+  const sombre = theme === 'SOMBRE' || ((theme ?? 'SYSTEME') === 'SYSTEME' && systemeSombre);
+  return sombre ? FONDS_THEMES.sombre : FONDS_THEMES.clair;
+}
+
+/**
  * Options de la fenêtre principale : page isolée du processus principal (pas de Node, bac à sable,
  * contexte isolé), seul le preload fait le pont, qui reçoit les adresses du serveur et de l'émetteur.
- * @param {{preload: string, icone: string, adresses: {apiUrl: string, oidcUrl: string}}} reglages chemin du preload,
- *   de l'icône et adresses résolues par le processus principal
+ * @param {{preload: string, icone: string, adresses: {apiUrl: string, oidcUrl: string}, fond?: string}} reglages chemin
+ *   du preload, de l'icône, adresses résolues par le processus principal et fond du dernier thème connu (clair à défaut)
  */
-function optionsFenetre({ preload, icone, adresses }) {
+function optionsFenetre({ preload, icone, adresses, fond = FONDS_THEMES.clair }) {
   return {
+    backgroundColor: fond,
     width: FENETRE_LARGEUR,
     height: FENETRE_HAUTEUR,
     minWidth: FENETRE_LARGEUR_MIN,
@@ -225,7 +252,10 @@ module.exports = {
   TITRE_FENETRE,
   ARGUMENT_API_URL,
   ARGUMENT_OIDC_URL,
+  FONDS_THEMES,
   argumentsAdresses,
+  sourceThemeNatif,
+  couleurFond,
   optionsFenetre,
   permissionAccordee,
   adresseExterneAutorisee,

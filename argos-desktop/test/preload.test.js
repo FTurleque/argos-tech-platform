@@ -30,7 +30,7 @@ test('le pont expose seulement les adresses, les notifications, le compteur, les
   assert.deepEqual(Object.keys(autres), [], 'un seul objet exposé');
   assert.deepEqual(Object.keys(argosDesktop).sort(), [
     'autoriserConnexion', 'getSettings', 'notify', 'notifyAlert', 'onOpenAlert', 'onSettingsChanged',
-    'platform', 'preparerConnexion', 'serveur', 'setAlertCount', 'setSettings',
+    'platform', 'preparerConnexion', 'serveur', 'setAlertCount', 'setSettings', 'setTheme',
   ]);
   assert.equal(argosDesktop.platform, 'linux');
 });
@@ -138,5 +138,18 @@ test('NOT-04 : setSettings ne transmet que les deux réglages du poste', async (
   assert.deepEqual(ipc.appels, [
     { canal: CANAUX.REGLAGES_ECRIRE, valeur: { notificationsPoste: false, demarrageSession: true } },
     { canal: CANAUX.REGLAGES_LIRE, valeur: undefined },
+  ]);
+});
+
+test('AFF-12 : setTheme transmet le thème sur le canal du thème, et une valeur non textuelle vide', async () => {
+  const ipc = rendu(true);
+  const { argosDesktop } = chargerPreload(ipc);
+  assert.equal(await argosDesktop.setTheme('SOMBRE'), true);
+  await argosDesktop.setTheme(undefined);
+  await argosDesktop.setTheme({ toString: () => 'CLAIR' });
+  assert.deepEqual(ipc.appels, [
+    { canal: CANAUX.THEME, valeur: 'SOMBRE' },
+    { canal: CANAUX.THEME, valeur: '' },
+    { canal: CANAUX.THEME, valeur: '' },
   ]);
 });

@@ -41,8 +41,8 @@
     ],
     "capture": {
       "fichier": "actualites.webp",
-      "alternative": "Page « Actualités » d’un compte qui ne suit encore aucune source : filtre réduit à « Tous » et invitation à ouvrir « Gérer l’actualité ».",
-      "legende": "« Actualités », filtre « Tous », avant tout suivi."
+      "alternative": "Page « Actualités » : filtre « Tous », « Développement », « Sécurité » et « Sans thème » avec leurs nombres d’actualités, puis les articles des sources web, du plus récent au plus ancien.",
+      "legende": "« Actualités », filtre « Tous » et thèmes des sources web."
     }
   },
   {
@@ -87,7 +87,7 @@
     ],
     "capture": {
       "fichier": "gerer-actualite.webp",
-      "alternative": "Page « Gérer l’actualité » : présentation, section « Thèmes de vos sources web » encore vide, boutons « Entités du cinéma et des séries » et « Suivre le marché », puis recherche d’entités.",
+      "alternative": "Page « Gérer l’actualité » : présentation, vignettes des thèmes « Développement » et « Sécurité » avec leur nombre de sources, boutons « Entités du cinéma et des séries » et « Suivre le marché », puis recherche d’entités.",
       "legende": "« Gérer l’actualité » : thèmes des sources web, cinéma et séries, marché du travail."
     }
   },
@@ -151,8 +151,8 @@
     ],
     "capture": {
       "fichier": "sources.webp",
-      "alternative": "Page « Sources » d’un compte sans source web visible : explication du thème d’une source.",
-      "legende": "« Sources », avant toute source web visible."
+      "alternative": "Page « Sources » : explication du thème d’une source, puis chaque source web avec sa portée, son état (active ou en erreur), son thème et le champ pour le changer.",
+      "legende": "« Sources » : portée, état et thème de chaque source web."
     }
   },
   {
@@ -261,11 +261,13 @@
     "sousMenu": "Paramètres",
     "reserve": null,
     "paragraphes": [
-      "La présentation de votre veille, avec un aperçu sur des données d’exemple : classique, journal, fantaisie ou gazette. La présentation change, jamais le contenu ; le choix vaut pour le portail web comme pour l’application desktop."
+      "La présentation de votre veille, avec un aperçu sur des données d’exemple : classique, journal, fantaisie ou gazette. La présentation change, jamais le contenu ; le choix vaut pour le portail web comme pour l’application desktop.",
+      "Le thème, « Système », « Clair » ou « Sombre », se choisit sur la même page ou par le bouton de thème de la barre, à gauche de l’icône de paramétrage. « Système » suit le réglage clair ou sombre du poste. Le nom du bouton dit le thème appliqué ; Entrée ou Espace l’ouvre, Échap le referme. Le thème est enregistré sur votre compte, pour le portail web comme pour l’application desktop."
     ],
     "etapes": [
       "Ouvrez l’icône de paramétrage, puis « Mise en page ».",
-      "Choisissez une présentation : l’aperçu la montre aussitôt, et elle est enregistrée."
+      "Choisissez une présentation : l’aperçu la montre aussitôt, et elle est enregistrée.",
+      "Choisissez un thème dans la même page, ou par le bouton de thème de la barre : il s’applique aussitôt, sans rechargement."
     ],
     "capture": {
       "fichier": "mise-en-page.webp",

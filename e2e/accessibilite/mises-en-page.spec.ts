@@ -128,6 +128,17 @@ function eprouverRenduEtClavier(id: (typeof MISES_EN_PAGE)[number]): void {
     const parcourus = await parcourirAuClavier(page, MISE_EN_PAGE, liens.length + 1, { entreeImmediate: true })
     expect(parcourus.map((focus) => focus.href)).toEqual(liens)
   })
+
+  test('AFF-12-S3 : en thème sombre, contraste de chaque texte rendu et focus visible et contrasté', async ({ page }) => {
+    await ouvrir(page, id, '&theme=sombre')
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'sombre')
+    await verifierContrastes(page, MISE_EN_PAGE, TEXTES_MESURES_MIN)
+    const liens = await page.locator('[data-mise-en-page] a[href]')
+      .evaluateAll((ancres) => ancres.map((ancre) => ancre.getAttribute('href')))
+    const parcourus = await parcourirAuClavier(page, MISE_EN_PAGE, liens.length + 1, { entreeImmediate: true })
+    expect(parcourus.map((focus) => focus.href)).toEqual(liens)
+    await page.screenshot({ path: test.info().outputPath(`${id}-sombre.png`), fullPage: true })
+  })
 }
 
 /** Tenue d'une mise en page aux différentes largeurs d'écran. */
