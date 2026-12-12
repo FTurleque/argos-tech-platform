@@ -11,3 +11,5 @@ Lancer le banc d'accessibilité (`playwright -c accessibilite.config.ts`) et une
 **How to apply:** avant toute campagne E2E locale ou tout commit après une campagne.
 
 Voir [[feedback_maven_partage]].
+
+Captures du guide : choisir les parcours par nom de fichier (`-- --project=captures guide.spec.ts`), pas par `-g "a|b"`, dont les alternatives accentuées ne sont pas retenues sous Windows. Le projet `captures` réécrit toutes les images de `argos-ui/src/assets/guide/` : ne garder que celle de l'écran modifié, restaurer les autres.
