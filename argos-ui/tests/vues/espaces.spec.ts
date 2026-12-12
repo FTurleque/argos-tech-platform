@@ -78,7 +78,7 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-describe('« Espaces »', () => {
+describe('« Espaces » : invitations reçues', () => {
   test('ACC-23-S1 : « Rejoindre » ajoute l’espace avec son rôle, vide l’invitation et diminue le compteur du menu', async () => {
     let acceptee = false
     const appels = simulerApi({
@@ -113,7 +113,11 @@ describe('« Espaces »', () => {
     simulerApi({
       ...lectures(),
       'GET /api/v1/invitations': () => ({ corps: (lecture += 1) === 1 ? [INVITATION] : [] }),
-      [`POST /api/v1/invitations/${INVITATION_ID}/acceptation`]: erreurApi(409, 'L’invitation n’est plus en attente.', 'INVITATION_INACTIVE'),
+      [`POST /api/v1/invitations/${INVITATION_ID}/acceptation`]: erreurApi(
+        409,
+        'L’invitation n’est plus en attente.',
+        'INVITATION_INACTIVE',
+      ),
     })
     const { wrapper } = await monter('/espaces')
 
@@ -130,7 +134,9 @@ describe('« Espaces »', () => {
     expect(texte(wrapper, '[data-erreur="invitations"]')).toContain('Base indisponible.')
     expect(textes(wrapper, '[data-liste="espaces"] li')).toEqual(['AtelierAdministrateur'])
   })
+})
 
+describe('« Espaces » : création et lecture', () => {
   test('la création envoie le nom sans espaces de bord et relit la liste ; un nom vide n’est pas envoyé', async () => {
     const appels = simulerApi({ ...lectures(), 'POST /api/v1/espaces': { statut: 201, corps: ATELIER } })
     const { wrapper } = await monter('/espaces')
@@ -245,7 +251,9 @@ describe('page d’un espace : membres', () => {
     expect(texte(wrapper, `[data-membre="${MOI}"]`)).toContain('(vous)')
     expect(wrapper.find(`[data-membre="${MOI}"] [data-action="DEMANDER"]`).exists()).toBe(false)
   })
+})
 
+describe('page d’un espace : rôles', () => {
   test('le changement de rôle envoie le rôle choisi et l’annonce', async () => {
     const { wrapper, appels } = await ouvrir({
       ...lectures(),
@@ -354,7 +362,9 @@ describe('page d’un espace : invitations', () => {
     expect(texte(wrapper, '[data-champ="etat"]')).toBe('Révoquée')
     expect(document.activeElement).toBe(wrapper.get('#titre-invitations').element)
   })
+})
 
+describe('page d’un espace : pages des invitations', () => {
   test('ACC-23-S2 : au-delà d’une page, l’invitation émise est montrée sur la dernière', async () => {
     let total = 50
     const { wrapper } = await ouvrir(
@@ -461,7 +471,9 @@ describe('page d’un espace : nom et départ', () => {
     expect(router.currentRoute.value.path).toBe(`/espaces/${ESPACE_ID}`)
     expect(document.activeElement).toBe(wrapper.get('[data-depart] button').element)
   })
+})
 
+describe('page d’un espace : lecture', () => {
   test('un espace inconnu affiche le refus du serveur sans ses parties', async () => {
     const { wrapper } = await ouvrir({ [`GET ${BASE}`]: erreurApi(404, 'Espace introuvable.') })
     expect(texte(wrapper, '[data-erreur="espace"]')).toContain('Espace introuvable.')
