@@ -18,11 +18,12 @@ const CATALOGUE = [
 ]
 
 const MISES_EN_PAGE = '[aria-label="Mises en page disponibles"] [role="radio"]'
+const SECTION_THEME = 'section[aria-labelledby="titre-theme"]'
 const THEMES = '[aria-labelledby="titre-theme"][role="radiogroup"] [role="radio"]'
 
 afterEach(() => appliquerTheme('SYSTEME', false))
 
-describe('AffichageView', () => {
+describe('AffichageView : mise en page', () => {
   test('liste les mises en page et enregistre le choix', async () => {
     const appels = simulerApi({
       'GET /api/v1/preferences': { corps: PREFERENCES },
@@ -46,7 +47,9 @@ describe('AffichageView', () => {
     const { wrapper } = await monter('/affichage')
     expect(wrapper.get('[role="alert"]').text()).toBe('Préférences illisibles.')
   })
+})
 
+describe('AffichageView : thème', () => {
   test('AFF-12-S1 : le thème se choisit aussi dans « Mise en page », enregistré et appliqué sans rechargement', async () => {
     const appels = simulerApi({
       'GET /api/v1/preferences': { corps: PREFERENCES },
@@ -76,7 +79,8 @@ describe('AffichageView', () => {
     const { wrapper } = await monter('/affichage')
     await wrapper.findAll(THEMES)[1].trigger('click')
     await attendre()
-    expect(wrapper.get('section[aria-labelledby="titre-theme"] [role="alert"]').text()).toBe('Le thème doit valoir SYSTEME, CLAIR ou SOMBRE.')
+    const refus = wrapper.get(`${SECTION_THEME} [role="alert"]`)
+    expect(refus.text()).toBe('Le thème doit valoir SYSTEME, CLAIR ou SOMBRE.')
     expect(wrapper.findAll(THEMES)[0].attributes('aria-checked')).toBe('true')
     // Le refus du thème ne bloque pas le choix de la mise en page.
     for (const bouton of wrapper.findAll(MISES_EN_PAGE)) expect(bouton.attributes('disabled')).toBeUndefined()

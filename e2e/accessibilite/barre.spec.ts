@@ -1,7 +1,7 @@
 // Audit d'accessibilité de la barre du haut, dans Chromium (RGAA 4.1.2 critères 3.2, 3.3, 10.7 ; WCAG 1.4.3,
 // 1.4.11, 2.4.7), sur le banc argos-ui/banc/barre.html : cadre réel de l'application, session ouverte, fermée
-// puis expirée, système réglé en clair puis en sombre (AFF-12-S3), sans serveur ARGOS. Texte de chaque élément au repos, au survol et au focus ; bordure des boutons ;
-// contour de focus au clavier.
+// puis expirée, système réglé en clair puis en sombre (AFF-12-S3), sans serveur ARGOS. Texte de chaque élément au
+// repos, au survol et au focus ; bordure des boutons ; contour de focus au clavier.
 import type { Locator } from '@playwright/test'
 import { SEUILS } from '../../argos-ui/src/mises-en-page/contraste'
 import { parcourirAuClavier, verifierClavier, verifierContrastes, verifierRedistribution } from '../support/audit-accessibilite'
@@ -176,7 +176,8 @@ test('barre, AFF-10 : l’icône de paramètres a un nom accessible sans texte v
 })
 
 for (const theme of ['clair', 'sombre'] as const) {
-  test(`barre, AFF-12-S4 : le bouton de thème dit le thème appliqué, s’ouvre au clavier et rend le focus (${theme})`, async ({ page }) => {
+  const titre = `barre, AFF-12-S4 : le bouton de thème dit le thème appliqué, s’ouvre au clavier et rend le focus (${theme})`
+  test(titre, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme === 'sombre' ? 'dark' : 'light' })
     await page.goto('/banc/barre.html?session=ouverte')
     const barre = page.locator(BARRE)

@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Function;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -32,31 +33,32 @@ public class PreferencesService {
 
     /** Remplace la mise en page de l'utilisateur. */
     public PreferencesUtilisateur choisirMiseEnPage(UUID compte, String miseEnPage) {
-        repository.enregistrerMiseEnPage(Objects.requireNonNull(compte), Objects.requireNonNull(miseEnPage));
-        return repository.lire(compte);
+        return remplacer(compte, miseEnPage, repository::enregistrerMiseEnPage);
     }
 
     /** Remplace la présentation de « Ma veille » de l'utilisateur (PRF-14-S3). */
     public PreferencesUtilisateur choisirPresentation(UUID compte, PresentationVeille presentation) {
-        repository.enregistrerPresentation(Objects.requireNonNull(compte), Objects.requireNonNull(presentation));
-        return repository.lire(compte);
+        return remplacer(compte, presentation, repository::enregistrerPresentation);
     }
 
     /** Remplace le contenu des éléments de veille de l'utilisateur (IAG-06). */
     public PreferencesUtilisateur choisirContenu(UUID compte, ContenuVeille contenu) {
-        repository.enregistrerContenu(Objects.requireNonNull(compte), Objects.requireNonNull(contenu));
-        return repository.lire(compte);
+        return remplacer(compte, contenu, repository::enregistrerContenu);
     }
 
     /** Remplace le thème d'affichage de l'utilisateur (AFF-12). */
     public PreferencesUtilisateur choisirTheme(UUID compte, ThemeAffichage theme) {
-        repository.enregistrerTheme(Objects.requireNonNull(compte), Objects.requireNonNull(theme));
-        return repository.lire(compte);
+        return remplacer(compte, theme, repository::enregistrerTheme);
     }
 
     /** Remplace le profil affiché dans « Ma veille » et « Actualités » (PRF-22) ; l'appelant vérifie qu'il est actif. */
     public PreferencesUtilisateur choisirProfilAffiche(UUID compte, String profil) {
-        repository.enregistrerProfilAffiche(Objects.requireNonNull(compte), Objects.requireNonNull(profil));
+        return remplacer(compte, profil, repository::enregistrerProfilAffiche);
+    }
+
+    /** Enregistre la valeur choisie par l'utilisateur, puis rend ses préférences à jour. */
+    private <T> PreferencesUtilisateur remplacer(UUID compte, T valeur, BiConsumer<UUID, T> enregistrement) {
+        enregistrement.accept(Objects.requireNonNull(compte), Objects.requireNonNull(valeur));
         return repository.lire(compte);
     }
 

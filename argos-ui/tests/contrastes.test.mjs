@@ -86,6 +86,26 @@ test('AFF-12 : chaque jeton suit le thème appliqué, et les deux variantes ont 
   assert.throws(() => couleursSelonTheme({ claire: { encre: '#000' }, sombre: { papier: '#fff' } }), /jetons différents/)
 })
 
+/** Jetons employés en couleur de texte ou en fond par une feuille de style. */
+const jetonsEmployes = (css) => {
+  const declarations = [...css.matchAll(/(?:^|[\s;{])(?:color|background(?:-color)?)\s*:\s*var\(--([\w-]+)\)/gm)]
+  return [...new Set(declarations.map((correspondance) => correspondance[1]))]
+}
+
+/** Jetons d'une palette contrôlés par un couple, ou déclarés comme fonds sans texte. */
+const jetonsCouverts = (palette) =>
+  new Set([...palette.PAIRES.flatMap((paire) => [paire.premierPlan, paire.fond]), ...(palette.FONDS_SANS_TEXTE ?? [])])
+
+/** Jetons employés par une feuille de style sans figurer dans un couple contrôlé de la palette. */
+const jetonsNonCouverts = (css, palette) => {
+  const couverts = jetonsCouverts(palette)
+  return jetonsEmployes(css).filter((nom) => !couverts.has(nom))
+}
+
+/** Couples « premier plan sur fond » qu'une palette déclare pour un usage. */
+const couplesDeclares = (palette, usage) =>
+  new Set(palette.PAIRES.filter((paire) => paire.usage === usage).map((paire) => `${paire.premierPlan} sur ${paire.fond}`))
+
 for (const [id, palette] of Object.entries(PALETTES)) {
   test(`${id} : chaque couple déclaré atteint le seuil AA, en clair comme en sombre`, () => {
     assert.deepEqual(ecartsVariantes(palette), [])
@@ -114,11 +134,7 @@ for (const [id, palette] of Object.entries(PALETTES)) {
   })
 
   test(`${id} : chaque jeton de premier plan ou de fond employé en texte figure dans un couple contrôlé`, () => {
-    const css = style(id)
-    const couverts = new Set([...palette.PAIRES.flatMap((paire) => [paire.premierPlan, paire.fond]), ...(palette.FONDS_SANS_TEXTE ?? [])])
-    const employes = [...css.matchAll(/(?:^|[\s;{])(?:color|background(?:-color)?)\s*:\s*var\(--([\w-]+)\)/gm)]
-      .map((correspondance) => correspondance[1])
-    assert.deepEqual([...new Set(employes)].filter((jeton) => !couverts.has(jeton)), [])
+    assert.deepEqual(jetonsNonCouverts(style(id), palette), [])
   })
 
   test(`${id} : animations et transitions seulement sans préférence de mouvement réduit (RGAA 13.8)`, () => {
@@ -183,9 +199,7 @@ for (const [famille, [id, palette]] of FAMILLES.flatMap((nom) => Object.entries(
   })
 
   test(`${id} : vignettes de ${famille}, chaque couple texte et fond d'un même bloc est déclaré et conforme`, () => {
-    const declares = new Set(
-      palette.PAIRES.filter((paire) => paire.usage === 'texte').map((paire) => `${paire.premierPlan} sur ${paire.fond}`),
-    )
+    const declares = couplesDeclares(palette, 'texte')
     const couples = blocs(styleListe(famille, id))
       .map((bloc) => [jeton(bloc.declarations, 'color'), jeton(bloc.declarations, 'background')])
       .filter(([texteJeton, fondJeton]) => texteJeton && fondJeton)
@@ -196,10 +210,7 @@ for (const [famille, [id, palette]] of FAMILLES.flatMap((nom) => Object.entries(
   })
 
   test(`${id} : vignettes de ${famille}, chaque jeton employé en texte ou en fond figure dans un couple contrôlé`, () => {
-    const couverts = new Set([...palette.PAIRES.flatMap((paire) => [paire.premierPlan, paire.fond]), ...(palette.FONDS_SANS_TEXTE ?? [])])
-    const employes = [...styleListe(famille, id).matchAll(/(?:^|[\s;{])(?:color|background(?:-color)?)\s*:\s*var\(--([\w-]+)\)/gm)]
-      .map((correspondance) => correspondance[1])
-    assert.deepEqual([...new Set(employes)].filter((nom) => !couverts.has(nom)), [])
+    assert.deepEqual(jetonsNonCouverts(styleListe(famille, id), palette), [])
   })
 
   test(`${id} : vignettes de ${famille}, animations et transitions seulement sans préférence de mouvement réduit (RGAA 13.8)`, () => {
@@ -216,30 +227,41 @@ for (const [famille, [id, palette]] of FAMILLES.flatMap((nom) => Object.entries(
   })
 }
 
+/** Jeton du contour de focus du bouton de suivi, absent si la feuille de style n'en déclare pas. */
+const jetonContourSuivi = (regles) => {
+  const contour = regles.find((regle) => regle.selecteur.endsWith('.bouton-suivi:focus-visible)'))
+  return /outline:\s*3px solid var\(--([\w-]+)\)/.exec(contour?.declarations ?? '')?.[1]
+}
+
+/** Jetons de fond du bouton de suivi, dans ses deux états, et de la vignette. */
+const fondsSuivi = (regles) => [...new Set(regles
+  .filter((regle) => /\.bouton-suivi(?![\w-])|\.vignette(?![\w-])/.test(regle.selecteur))
+  .map((regle) => jeton(regle.declarations, 'background'))
+  .filter(Boolean))]
+
+/** Fonds sur lesquels le contour n'atteint pas 3:1 ou n'est pas déclaré, dans chaque variante, sous une forme lisible. */
+const ecartsContour = (palette, jetonContour, fonds) => {
+  const declares = couplesDeclares(palette, 'composant')
+  return NOMS_VARIANTES.flatMap((variante) => fonds.map((fond) => ({
+    variante,
+    fond,
+    rapport: rapportContraste(palette.VARIANTES[variante][jetonContour], palette.VARIANTES[variante][fond]),
+  })))
+    .filter(({ fond, rapport }) => rapport < SEUILS.composant || !declares.has(`${jetonContour} sur ${fond}`))
+    .map(({ variante, fond, rapport }) => `${variante} : ${jetonContour} sur ${fond} : ${arrondiInferieur(rapport)}:1`)
+}
+
 // Contour de focus du bouton de suivi (WCAG 1.4.11, RGAA 10.7). Le bouton plein (« Suivre ») est entouré de la
 // vignette, et l'audit navigateur (e2e/support/mesures.ts) mesure le contour sur le fond du bouton lui-même : un seul
 // jeton doit donc atteindre 3:1 sur le fond des deux états du bouton et sur celui de chaque vignette.
 for (const [famille, [id, palette]] of FAMILLES.flatMap((nom) => Object.entries(PALETTES).map((entree) => [nom, entree]))) {
   test(`${id} : ${famille}, contour de focus du bouton de suivi, 3:1 sur le fond du bouton et sur celui de la vignette`, () => {
     const regles = blocs(styleListe(famille, id))
-    const contour = regles.find((regle) => regle.selecteur.endsWith('.bouton-suivi:focus-visible)'))
-    const jetonContour = /outline:\s*3px solid var\(--([\w-]+)\)/.exec(contour?.declarations ?? '')?.[1]
+    const jetonContour = jetonContourSuivi(regles)
     assert.ok(jetonContour, 'contour de focus du bouton introuvable')
-    const fonds = [...new Set(regles
-      .filter((regle) => /\.bouton-suivi(?![\w-])|\.vignette(?![\w-])/.test(regle.selecteur))
-      .map((regle) => jeton(regle.declarations, 'background'))
-      .filter(Boolean))]
+    const fonds = fondsSuivi(regles)
     assert.ok(fonds.length >= 2, 'fonds du bouton et de la vignette introuvables')
-    const declares = new Set(palette.PAIRES.filter((paire) => paire.usage === 'composant')
-      .map((paire) => `${paire.premierPlan} sur ${paire.fond}`))
-    const ecarts = NOMS_VARIANTES.flatMap((variante) => fonds.map((fond) => ({
-      variante,
-      fond,
-      rapport: rapportContraste(palette.VARIANTES[variante][jetonContour], palette.VARIANTES[variante][fond]),
-    })))
-      .filter(({ fond, rapport }) => rapport < SEUILS.composant || !declares.has(`${jetonContour} sur ${fond}`))
-      .map(({ variante, fond, rapport }) => `${variante} : ${jetonContour} sur ${fond} : ${arrondiInferieur(rapport)}:1`)
-    assert.deepEqual(ecarts, [])
+    assert.deepEqual(ecartsContour(palette, jetonContour, fonds), [])
   })
 }
 
@@ -248,7 +270,8 @@ for (const [famille, [id, palette]] of FAMILLES.flatMap((nom) => Object.entries(
 for (const [id, palette] of Object.entries(PALETTES)) {
   test(`${id} : panneau d'options des entités, contour de focus des cases et de la liste de territoires`, () => {
     const regles = blocs(styleListe('entites', id))
-    const contour = regles.find((regle) => /\.panneau-options.*input:focus-visible/.test(regle.selecteur) && /select:focus-visible/.test(regle.selecteur))
+    const contour = regles.find(({ selecteur }) =>
+      /\.panneau-options.*input:focus-visible/.test(selecteur) && /select:focus-visible/.test(selecteur))
     assert.ok(contour, 'contour de focus des champs du panneau introuvable')
     assert.match(contour.declarations, /outline:\s*3px solid var\(--focusBouton\)/)
     assert.ok(palette.PAIRES.some((paire) => paire.premierPlan === 'focusBouton' && paire.usage === 'composant'))

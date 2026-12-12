@@ -451,7 +451,10 @@ test('AFF-12 : sans thème connu, la fenêtre suit le système', async () => {
   assert.equal(journal.fenetres[0].options.backgroundColor, '#f4f6f9');
 });
 
-test('AFF-12-S1, AFF-12-S6 : le thème transmis par l’IHM s’applique, puis ouvre la fenêtre suivante dans ce thème, sans session', async (contexte) => {
+const TITRE_THEME_TRANSMIS =
+  'AFF-12-S1, AFF-12-S6 : le thème transmis par l’IHM s’applique, puis ouvre la fenêtre suivante dans ce thème, sans session';
+
+test(TITRE_THEME_TRANSMIS, async (contexte) => {
   const dossierUtilisateur = creerDossierUtilisateur(contexte);
   const premier = await chargerMain({ dossierUtilisateur });
   const [fenetre] = premier.fenetres;
