@@ -18,6 +18,8 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
  * @param presentationChoisie    présentation enregistrée, absente si jamais choisie
  * @param contenu                contenu des éléments de veille à appliquer : {@code FAITS} (défaut) ou {@code FAITS_ET_RESUME}
  * @param contenuChoisi          contenu enregistré, absent si jamais choisi
+ * @param theme                  thème d'affichage à appliquer : {@code SYSTEME} (défaut), {@code CLAIR} ou {@code SOMBRE}
+ * @param themeChoisi            thème enregistré, absent si jamais choisi
  */
 @Schema(name = "PreferencesEffectives")
 public record PreferencesEffectives(
@@ -31,5 +33,7 @@ public record PreferencesEffectives(
         String presentation,
         String presentationChoisie,
         String contenu,
-        String contenuChoisi) {
+        String contenuChoisi,
+        String theme,
+        String themeChoisi) {
 }

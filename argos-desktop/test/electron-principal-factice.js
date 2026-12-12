@@ -41,6 +41,7 @@ function fabriqueFenetres(journal) {
     show() { this.affichages = (this.affichages ?? 0) + 1; }
     focus() { /* doublure d'Electron : sans effet dans les tests */ }
     hide() { /* doublure d'Electron : sans effet dans les tests */ }
+    setBackgroundColor(couleur) { this.fonds = [...(this.fonds ?? []), couleur]; }
   };
 }
 
@@ -116,6 +117,9 @@ function creerJournal() {
     quitte: false,
     attentesPret: 0,
     identifiantApplication: null,
+    // Thème natif : `themeSource` réglé par main.js ; `shouldUseDarkColors` suit la source, ou le système (clair) pour
+    // « system ».
+    themeNatif: { themeSource: 'system', systemeSombre: false },
   };
 }
 
@@ -146,6 +150,14 @@ function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, i
       showMessageBox: (options) => { journal.messages.push({ options }); return journal.reponseMessage(); },
     },
     nativeImage: { createFromPath: (chemin) => ({ chemin }) },
+    nativeTheme: {
+      get themeSource() { return journal.themeNatif.themeSource; },
+      set themeSource(source) { journal.themeNatif.themeSource = source; },
+      get shouldUseDarkColors() {
+        const { themeSource, systemeSombre } = journal.themeNatif;
+        return themeSource === 'system' ? systemeSombre : themeSource === 'dark';
+      },
+    },
     net: { fetch: async (url) => lireFichier(url) },
     protocol: {
       registerSchemesAsPrivileged(schemas) { journal.schemasPrivilegies.push(...schemas); },
