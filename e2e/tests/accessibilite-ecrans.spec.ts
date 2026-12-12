@@ -87,16 +87,19 @@ test('« Intégrité des impacts » : un compte sans le droit d’exploitation v
   await auditerZone(page, ZONE_INTEGRITE, TEXTES_ZONE_MIN)
 })
 
-test('« Sources officielles » (COL-18) : sources et Journal officiel de l’exploitant, événements ouverts', async ({ page }) => {
-  await seConnecterDepuis(page, '/exploitation/sources', 'alice')
-  const source = page.locator('[data-source="OSV"]')
-  await expect(source.locator('[data-champ="etat"]')).not.toHaveText('')
-  await expect(page.getByRole('heading', { name: 'Journal officiel' })).toBeVisible()
-  await expect(page.locator('[data-champ="etat-journal"]')).not.toHaveText('')
-  await source.getByRole('button', { name: /^Événements/ }).click()
-  await expect(source.locator('[data-liste-pliee="evenements"]').locator('[data-vide], li').first()).toBeVisible()
-  await auditerZone(page, 'main', TEXTES_ZONE_MIN)
-})
+for (const [theme, colorScheme] of [['clair', 'light'], ['sombre', 'dark']] as const) {
+  test(`« Sources officielles » (COL-18) : sources et Journal officiel, événements ouverts, thème ${theme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme })
+    await seConnecterDepuis(page, '/exploitation/sources', 'alice')
+    const source = page.locator('[data-source="OSV"]')
+    await expect(source.locator('[data-champ="etat"]')).not.toHaveText('')
+    await expect(page.getByRole('heading', { name: 'Journal officiel' })).toBeVisible()
+    await expect(page.locator('[data-champ="etat-journal"]')).not.toHaveText('')
+    await source.getByRole('button', { name: /^Événements/ }).click()
+    await expect(source.locator('[data-liste-pliee="evenements"]').locator('[data-vide], li').first()).toBeVisible()
+    await auditerZone(page, 'main', TEXTES_ZONE_MIN)
+  })
+}
 
 test('COL-18-S5 : « Sources officielles » refuse un autre compte, sans aucune donnée', async ({ page }) => {
   await seConnecterDepuis(page, '/exploitation/sources', 'jules')

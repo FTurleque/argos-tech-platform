@@ -25,8 +25,8 @@ Trois lots, une pull request chacun, dans l'ordre. Migration réservée : V59, �
 
 ## 5. Documentation et version
 
-- [ ] 5.1 Fiches des cinq capacités, registre, arc42 §8.1 et §8.7, guide intégré et captures — vérification : `node scripts/verifier-docs.mjs`
-- [ ] 5.2 Accessibilité des nouveaux écrans dans les quatre mises en page, en clair et en sombre — vérification : bancs `e2e/accessibilite`
+- [x] 5.1 Fiches des cinq capacités, registre, arc42 §8.1 et §8.7, guide intégré et captures — vérification : `node scripts/verifier-docs.mjs`
+- [x] 5.2 Accessibilité des nouveaux écrans, identiques dans les quatre mises en page, en clair et en sombre — vérification : audits de `e2e/tests/espaces.spec.ts`, `reglementaire.spec.ts` et `accessibilite-ecrans.spec.ts`, banc `e2e/accessibilite/barre.spec.ts`
 - [ ] 5.3 Nouvelle version du client desktop — vérification : `npm --prefix argos-desktop run check`, publication par étiquette
 
 ## Matrice de traçabilité
