@@ -4,7 +4,7 @@
 |---|---|
 | Préfixe d'exigences | `ENT` |
 | Spec de référence | [`/openspec/specs/entites-suivies/spec.md`](/openspec/specs/entites-suivies/spec.md) (ENT-01 à ENT-18) |
-| Changements en cours | [`refondre-navigation-et-pages`](/openspec/changes/refondre-navigation-et-pages/proposal.md) (ENT-10 et ENT-18 modifiées : page « Gérer l'actualité », renvoi à PRF-23, [PROPOSITION]) |
+| Changements archivés du 2026-12-12 | [`refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/proposal.md) (ENT-10 et ENT-18 modifiées : page « Gérer l'actualité », renvoi à PRF-23) |
 | Changements archivés | [`2026-12-10-suivre-des-entites-musique`](/openspec/changes/archive/2026-12-10-suivre-des-entites-musique/proposal.md) (ENT-12 à ENT-18, décrits dans la section « Musique ») |
 | Changement archivé du 2026-12-10 | [`suivre-des-entites-cinema`](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/proposal.md) (ENT-01 à ENT-11, ABO-11, PRF-16) |
 | Statut de la capacité | livrée : socle, connecteur TMDB, collecte des sorties et des disponibilités, univers, profil `culture`, page « Gérer l'actualité » et mentions existent et sont prouvés par des tests contre des réponses enregistrées ; un média de départ est publié (Critikat, tâche 4.1), le parcours E2E `e2e/tests/entites.spec.ts` réussit en intégration continue (tâche 5.3), et aucun appel à l'API réelle de TMDB n'a été fait ; musique : connecteur MusicBrainz, artistes et labels suivis, collecte planifiée, thème « Musique » et options propres existent et sont prouvés contre des réponses enregistrées, un média musical est publié (Consequence, tâche 3.1) et aucun appel à l'API réelle de MusicBrainz n'a été fait |

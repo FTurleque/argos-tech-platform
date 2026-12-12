@@ -73,8 +73,8 @@ Source : ADR-0023 (Accepté) point 6 ; référentiel RGAA 4.1.2 (décision Q-4 d
 - **AND** le catalogue est inchangé
 
 ### Requirement: AFF-08 Trois éléments par ligne au plus
-Chaque mise en page DOIT (MUST) ranger au plus trois éléments de veille par ligne, quelle que soit la largeur de la fenêtre, et NE DOIT PAS (MUST NOT) provoquer de défilement horizontal sur un écran étroit.
-Source : porteur du projet, 2026-12-05 ; AFF-05. Statut : [EXIGENCE].
+Chaque mise en page DOIT (MUST) ranger au plus trois éléments ou vignettes par ligne, puis moins jusqu'à un seul quand la largeur diminue, sans défilement horizontal. « Ma veille » et « Actualités » DOIVENT (MUST) ranger leurs éléments en maçonnerie : chacun sous la colonne la plus courte, sans espace vide dans une colonne, l'ordre du document restant celui de restitution.
+Source : porteur, 2026-12-05 et 2026-12-11 ; AFF-05. Statut : [EXIGENCE].
 
 #### Scenario: AFF-08-S1 Grand écran
 - **GIVEN** une veille de plus de sept éléments
@@ -84,6 +84,21 @@ Source : porteur du projet, 2026-12-05 ; AFF-05. Statut : [EXIGENCE].
 #### Scenario: AFF-08-S2 Téléphone
 - **WHEN** la veille est affichée à 320 px de large
 - **THEN** les éléments s'empilent, sans défilement horizontal
+
+#### Scenario: AFF-08-S3 Éléments de hauteurs différentes
+- **GIVEN** une veille dont le premier élément est deux fois plus haut que les deux suivants
+- **WHEN** elle est affichée sur trois colonnes
+- **THEN** le quatrième élément se place sous le deuxième, sans espace vide au-dessus de lui
+- **AND** Tab parcourt les éléments dans leur ordre de restitution
+
+#### Scenario: AFF-08-S4 Vignettes
+- **WHEN** « Gérer ma veille » est affichée à 1920 px, puis à une largeur où trois vignettes ne tiennent plus, puis à 320 px
+- **THEN** elle range trois vignettes par ligne, puis deux, puis une
+
+#### Scenario: AFF-08-S5 Agrandissement du texte
+- **GIVEN** un élément de « Ma veille » placé en maçonnerie
+- **WHEN** l'utilisateur déplie son extrait par « Lire la suite » ou agrandit le texte à 200 %
+- **THEN** les éléments placés sous lui se décalent sans se chevaucher
 
 ### Requirement: AFF-09 Extrait de la source replié
 Chaque mise en page DOIT (MUST) montrer l'extrait de la source sur quatre lignes au plus et, quand il en dépasse, offrir « Lire la suite » pour l'afficher en entier puis le replier. L'extrait reste entier dans le document, et les paquets, versions, geste à faire et mentions NE DOIVENT PAS (MUST NOT) être repliés.
@@ -100,37 +115,44 @@ Source : porteur du projet, 2026-12-05 ; AFF-02 ; AFF-05. Statut : [EXIGENCE].
 - **THEN** aucun bouton n'est affiché
 
 ### Requirement: AFF-10 Navigation regroupée
-La navigation principale DOIT (MUST) présenter dans cet ordre « Ma veille », « Actualités » et « Suivre » (sous-menus), « Inventaire », « Alertes » (desktop) et l'icône de paramètres (sous-menu). Un sous-menu DOIT (MUST) s'ouvrir par un bouton `aria-expanded`. L'entrée qui contient la page courante DOIT (MUST) porter un repère. La navigation DOIT (MUST) être identique dans les quatre mises en page.
-Source : porteur du projet, 2026-12-07 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
+La navigation DOIT (MUST) présenter dans cet ordre « Ma veille », « Actualités », « S'abonner », « Inventaire », « Alertes » (desktop), « À propos », puis à droite l'icône de paramétrage, le nom et « Se déconnecter » (sous-menus : S2). Un sous-menu DOIT (MUST) s'ouvrir par un bouton `aria-expanded`. Repère sur l'entrée de la page courante ; navigation identique dans les quatre mises en page.
+Source : porteur, 2026-12-07 et 2026-12-11 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
 
 #### Scenario: AFF-10-S1 Ordre et regroupement
 - **GIVEN** un utilisateur connecté sur le portail web, sans rôle d'administration
 - **WHEN** il affiche n'importe quelle page
-- **THEN** la navigation montre « Ma veille », « Actualités », « Suivre », « Inventaire » et l'icône de paramètres
-- **AND** l'icône de paramètres porte un nom accessible
+- **THEN** la navigation montre « Ma veille », « Actualités », « S'abonner », « Inventaire » et « À propos », puis à droite l'icône de paramétrage, son nom et « Se déconnecter »
+- **AND** l'icône de paramétrage porte un nom accessible
 - **AND** ni « Alertes », ni « Poste », ni « Intégrité » n'y figurent
 - **AND** à 320 px de large, la navigation tient sans défilement horizontal dans les quatre mises en page
 
 #### Scenario: AFF-10-S2 Entrées conditionnelles
 - **GIVEN** un administrateur plateforme sur le client desktop
-- **WHEN** il ouvre le sous-menu des paramètres
-- **THEN** il y trouve Profil, Mise en page, Poste, Intégrité et À propos
-- **AND** « Suivre » contient Abonnements et Recherche, auxquels s'ajoute Découvrir quand sa page existe
+- **WHEN** il ouvre chacun des sous-menus
+- **THEN** « S'abonner » contient Recherche, Gérer l'actualité, Gérer ma veille, Mes abonnements et Sources
+- **AND** « À propos » contient ARGOS en bref et Guide utilisateur
+- **AND** l'icône de paramétrage contient Profils, Mise en page, Poste et Intégrité
 - **AND** « Alertes » est visible au premier niveau avec le nombre d'alertes ouvertes
 
 #### Scenario: AFF-10-S3 Clavier
-- **WHEN** l'utilisateur atteint « Suivre » par Tab et appuie sur Entrée
+- **WHEN** l'utilisateur atteint « S'abonner » par Tab et appuie sur Entrée
 - **THEN** le bouton annonce `aria-expanded="true"` et Tab parcourt les liens du sous-menu
-- **AND** Échap referme le sous-menu et rend le focus au bouton « Suivre »
+- **AND** Échap referme le sous-menu et rend le focus au bouton « S'abonner »
 - **AND** le choix d'une entrée ou un clic ailleurs referme aussi le sous-menu
 
 #### Scenario: AFF-10-S4 Repère de page
-- **WHEN** l'utilisateur ouvre « Abonnements » depuis « Suivre »
-- **THEN** « Suivre » porte le repère de la page courante et le lien « Abonnements » porte `aria-current="page"`
+- **WHEN** l'utilisateur ouvre « Mes abonnements » depuis « S'abonner »
+- **THEN** « S'abonner » porte le repère de la page courante et le lien « Mes abonnements » porte `aria-current="page"`
 
 #### Scenario: AFF-10-S5 Anciennes adresses
-- **WHEN** l'utilisateur ouvre `#/abonnements`, `#/profil`, `#/affichage` ou `#/a-propos` depuis un favori
+- **WHEN** l'utilisateur ouvre `#/abonnements`, `#/profil`, `#/affichage`, `#/sources`, `#/recherche` ou `#/a-propos` depuis un favori
 - **THEN** la vue s'affiche sans redirection
+- **AND** `#/decouvrir` mène à « Gérer ma veille »
+
+#### Scenario: AFF-10-S6 Sans session
+- **GIVEN** une personne sans session
+- **WHEN** elle affiche « À propos »
+- **THEN** le menu « À propos » et ses deux pages sont accessibles, et le lien « Se connecter » remplace le nom et « Se déconnecter »
 
 ### Requirement: AFF-06 Décor propre à la nature d'un élément
 Le système DOIT (MUST) réserver le décor d'avis de recherche, d'alerte ou de signalement aux avis de sécurité. Une fiche réglementaire dans « Ma veille » et une actualité dans « Actualités » portent un décor et des intertitres qui nomment leur nature.
@@ -157,3 +179,59 @@ Source : demande et décision du porteur (2026-12-03) ; AFF-02 ; AFF-05 ; ADR-00
 #### Scenario: AFF-07-S3 Mêmes faits
 - **WHEN** l'utilisateur passe de `classique` à `gazette`
 - **THEN** les mêmes éléments, faits, résumés et mentions sont restitués (AFF-02)
+
+### Requirement: AFF-11 Largeur des pages et barre fixe
+Chaque page DOIT (MUST) occuper 80 % de la largeur de la fenêtre, centrée, et toute la largeur, marges comprises, sous 48rem. La barre de navigation DOIT (MUST) rester visible en haut de la fenêtre pendant le défilement, sans masquer le titre d'une page ni l'élément qui reçoit le focus. La règle vaut dans les quatre mises en page.
+Source : porteur du projet, captures annotées du 2026-12-11 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
+
+#### Scenario: AFF-11-S1 Grand écran
+- **GIVEN** une fenêtre de 1920 px de large
+- **WHEN** l'utilisateur ouvre « Actualités », « Gérer ma veille », « Sources » ou « Ma veille »
+- **THEN** le contenu de la page mesure 1536 px de large, centré
+
+#### Scenario: AFF-11-S2 Défilement
+- **GIVEN** « Ma veille » plus haute que la fenêtre
+- **WHEN** l'utilisateur fait défiler la page jusqu'en bas
+- **THEN** la barre de navigation reste affichée en haut de la fenêtre et ses menus s'ouvrent
+
+#### Scenario: AFF-11-S3 Focus sous la barre
+- **WHEN** l'utilisateur parcourt la page par Tab
+- **THEN** l'élément qui reçoit le focus n'est jamais caché sous la barre
+
+#### Scenario: AFF-11-S4 Écran étroit
+- **WHEN** une page est affichée à 320 px de large
+- **THEN** elle occupe toute la largeur, sans défilement horizontal, barre comprise
+
+### Requirement: AFF-12 Thème clair ou sombre
+Le système DOIT (MUST) offrir les thèmes « Système » (défaut), « Clair » et « Sombre », choisis par un bouton de la barre et dans « Mise en page », mémorisés sur le compte pour le portail web et le desktop. Le thème DOIT (MUST) s'appliquer au cadre et aux quatre mises en page, contrastes conformes au référentiel retenu. Sur le portail web, sans session ou avant la lecture de la préférence, l'IHM DOIT (MUST) suivre le système. Le client desktop sans session DOIT (MUST) suivre le dernier thème du compte connu du poste. Le portail web DOIT (MUST) fonctionner dans les navigateurs de 2024 et après (Chrome et Edge 123, Firefox 120, Safari 17.5 et versions ultérieures).
+Source : porteur, 2026-12-11 et 2026-12-12 ; AFF-03 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
+
+#### Scenario: AFF-12-S1 Choix partagé
+- **GIVEN** `bea` connectée au portail web, thème « Système »
+- **WHEN** elle choisit « Sombre » par le bouton de la barre
+- **THEN** le cadre et la mise en page passent en sombre sans rechargement
+- **AND** son client desktop s'ouvre en sombre à la connexion suivante
+
+#### Scenario: AFF-12-S2 Système
+- **GIVEN** un poste réglé en sombre et le thème « Système »
+- **WHEN** le poste passe en clair
+- **THEN** l'IHM passe en clair sans rechargement
+
+#### Scenario: AFF-12-S3 Contrastes
+- **WHEN** chacune des quatre mises en page est vérifiée en thème sombre sur les écrans de référence
+- **THEN** chaque texte et chaque composant d'interface atteint le contraste minimal du référentiel retenu
+
+#### Scenario: AFF-12-S4 Clavier et nom accessible
+- **WHEN** l'utilisateur atteint le bouton de thème par Tab
+- **THEN** le bouton porte un nom accessible qui dit le thème appliqué et s'ouvre au clavier
+
+#### Scenario: AFF-12-S5 Valeur refusée
+- **WHEN** un client envoie un thème autre que `SYSTEME`, `CLAIR` ou `SOMBRE`
+- **THEN** la réponse est 400 avec le code `DONNEE_INVALIDE`
+- **AND** la préférence est inchangée
+
+#### Scenario: AFF-12-S6 Desktop sans session
+- **GIVEN** un poste réglé en clair et le client desktop dont le dernier compte connecté a choisi « Sombre »
+- **WHEN** le client desktop s'ouvre sans session
+- **THEN** sa fenêtre et l'écran de connexion s'affichent en sombre
+- **AND** le portail web ouvert sans session sur ce poste s'affiche en clair, comme le système

@@ -187,7 +187,7 @@ Décision DM-5 : un courriel ou une notification système peut être vu par un t
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| EMP-01-S1 | intégration, composant | `ActualitesParThemeTest` étendu et test du sous-menu « Actualités » | à écrire |
+| EMP-01-S1 | intégration, composant | `ActualitesParThemeTest` étendu et test du filtre de la page « Actualités » | à écrire |
 | EMP-02-S1 | intégration | `ReferentielMetiersTest` | à écrire |
 | EMP-03-S1 à S4 | intégration | `BarometresResourceTest` | à écrire |
 | EMP-04-S1 à S3 | intégration | `CollecteIndicateursTest` (API simulée, comptage des appels) | à écrire |
