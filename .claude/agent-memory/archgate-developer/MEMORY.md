@@ -6,9 +6,16 @@
 - [Nommage des fichiers neufs](feedback_nommage_fichiers_suivis.md) — verifier-nommage ne lit que les fichiers suivis : le lancer après `git add`
 - [Superviseur](feedback_superviseur.md) — corriger ses remontées : captures précises, pas de null JS interne, BigDecimal pour les montants
 - [Installation poste](project_installation_poste.md) — pile Docker idp-local sur 8088, desktop installé, recette R-1 à R-5
+- [Éléments gardés au ménage](project_elements_gardes.md) — worktree `inscription-premiere-connexion.local`, `suivis.local`, `maj-installation.local` : ne pas supprimer
 - [Numérotation ADR et Q-n](project_numerotation_adr.md) — numéro libre dans toutes les branches et worktrees ouverts, pas seulement main
+- [Performance sous RLS](project_performance_rls.md) — la politique se paie par ligne lue ; campagne de performance avant de livrer
+- [Contrat et desktop](project_contrat_desktop.md) — le desktop publié embarque l'IHM : une rupture REST le casse, le dire au porteur
+- [Clôture de sprint](feedback_cloture_sprint.md) — contrôler le critère de sortie mot à mot, soumettre tout écart au porteur
+- [Texte de source](feedback_texte_de_source.md) — analyseur de la norme, jamais des motifs maison pour réduire un texte externe
+- [Sessions](feedback_sessions.md) — jamais d'archivage avant clôture réelle ; verdict « Terminé » ou « Pas terminé » en tête
 - [Mémoire poussée](feedback_memoire_poussee.md) — la mémoire de l'agent est versionnée : la pousser avec les PR du lot
 - [Relance de la CI](feedback_relance_ci.md) — panne passagère : `gh run rerun --failed` une fois le run fini, jamais de commit vide ; 3e 429 → coordinateur
+- [Dépôt principal intouchable](feedback_depot_principal.md) — reste sur main, propre ; sessions et moi en worktree seulement, `git -C`, jamais `cd`
 - [Un Maven par worktree](feedback_maven_partage.md) — aucun relecteur ni second Maven pendant un `mvn clean` : `target/` est partagé
 - [.env.example en session pilotée](feedback_env_example_pilote.md) — interdit comme .env.* : propriété argos.* sans ARGOS_*, sinon question au coordinateur
 - [Version des prompts IA](project_version_prompts.md) — une version incrémentée change methode IA_V<n> et ia_resume : chercher les tests qui la figent
