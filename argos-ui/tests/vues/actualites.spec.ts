@@ -1,28 +1,8 @@
 // Page « Actualités » (PRF-21, PRF-23) : actualités des sources web, filtrées par thème dans la page, paginées, avec leur
 // source, leur date et leur lien ; états de chargement, d'erreur et vide. Les textes des sources sont rendus comme texte.
 import { describe, expect, test, vi as simulation } from 'vitest'
+import { actualite, CHEMIN, page } from './actualites-factices'
 import { appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, texte, textes } from './support'
-
-const CHEMIN = '/api/v1/me/actualites'
-
-function actualite(rang: number, extra: Record<string, unknown> = {}) {
-  return {
-    id: `00000000-0000-0000-0000-${String(rang).padStart(12, '0')}`,
-    type: 'ARTICLE',
-    titre: `Article ${rang}`,
-    lien: `https://exemple.test/article-${rang}`,
-    publieLe: '2026-11-20T10:00:00Z',
-    recuLe: '2026-11-20T11:00:00Z',
-    contenu: { texte: `Extrait ${rang}`, nature: 'CITATION_EXTERNE', fiable: false },
-    faits: { extrait: `Extrait ${rang}`, paquets: [], autresPaquets: 0, action: null },
-    sources: [{ sourceId: 'source-1', libelle: 'Blog Java', portee: 'PERSONNELLE', lien: `https://exemple.test/article-${rang}` }],
-    ...extra,
-  }
-}
-
-function page(items: unknown[], total = items.length, numero = 0) {
-  return { corps: { items, page: numero, size: 20, total } }
-}
 
 describe('ActualitesView : contenu', () => {
   test('PRF-20 : liste les actualités avec source, date, lien et extrait, sous un titre de niveau 1', async () => {

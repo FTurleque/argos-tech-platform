@@ -4,10 +4,12 @@
 // affiche ce que le serveur renvoie (visibilité, dédoublonnage, thème et tri sont les siens) ; seule la dernière
 // lecture lancée est retenue. Titres, extraits et liens viennent des sources : texte échappé, liens `http` et `https`
 // seulement. Elles sont celles du profil affiché (PRF-22) et se relisent quand il change. Le filtre en tête propose
-// « Tous » et les thèmes non vides avec leur nombre, relus avec chaque page ; le thème choisi est celui de la
-// requête `?theme=`. Les actualités se rangent en maçonnerie (AFF-08). Le thème « Cinéma et séries » range les éléments des entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16) ;
-// le thème « Musique » les range en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18) ; le
-// thème « Emploi » range les baromètres suivis en une section, « Marché du travail », avec la mention de France Travail (EMP-06).
+// « Tous » et les thèmes non vides avec leur nombre, relus avec chaque page ; le thème choisi est celui de la requête
+// `?theme=`. Les actualités se rangent en maçonnerie (AFF-08). Le thème « Cinéma et séries » range les éléments des
+// entités suivies en trois sections, avec les mentions de TMDB et de JustWatch (PRF-16) ; le thème « Musique » les range
+// en deux sections, Actualités et Parutions, avec la mention de MusicBrainz (ENT-18) ; le thème « Emploi » range les
+// baromètres suivis en une section, « Marché du travail », avec la mention de France Travail (EMP-06). Dans toute autre
+// liste, la mention complète et le logo de TMDB paraissent dès qu'un élément lu vient de TMDB (ENT-10).
 import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
@@ -31,11 +33,13 @@ import { utiliserMaconnerie } from '../mises-en-page/maconnerie'
 import {
   ATTRIBUTIONS_CINEMA,
   ATTRIBUTIONS_MUSIQUE,
+  porteDonneesTmdb,
   SECTIONS_CINEMA,
   SECTIONS_EMPLOI,
   SECTIONS_MUSIQUE,
 } from '../contenu/actualite-affichee'
 import ElementActualite from '../contenu/ElementActualite.vue'
+import LogoTmdb from '../contenu/LogoTmdb.vue'
 import { MENTION_SOURCE_EMPLOI } from '../contenu/marche'
 
 const route = useRoute()
@@ -68,6 +72,8 @@ interface ThemeEntites {
   readonly sections: readonly { code: string; titre: string }[]
   readonly mention: string
   readonly champMention: string
+  /** Vrai quand la mention est celle de TMDB, que son logo accompagne (ENT-10). */
+  readonly logoTmdb: boolean
   /** Phrase d'invitation, coupée autour du lien vers « Gérer l'actualité » : le lien clôt la phrase ou s'y trouve. */
   readonly invitation: { readonly avant: string; readonly apres: string }
 }
@@ -76,24 +82,29 @@ const THEMES_ENTITES: Readonly<Record<string, ThemeEntites>> = {
     sections: SECTIONS_CINEMA,
     mention: ATTRIBUTIONS_CINEMA,
     champMention: 'attributions-cinema',
+    logoTmdb: true,
     invitation: { avant: 'Suivez des films, des séries ou des personnes pour en recevoir. ', apres: '' },
   },
   [THEME_MUSIQUE]: {
     sections: SECTIONS_MUSIQUE,
     mention: ATTRIBUTIONS_MUSIQUE,
     champMention: 'attributions-musique',
+    logoTmdb: false,
     invitation: { avant: 'Suivez des artistes ou des labels pour en recevoir. ', apres: '' },
   },
   [THEME_EMPLOI]: {
     sections: SECTIONS_EMPLOI,
     mention: MENTION_SOURCE_EMPLOI,
     champMention: 'attributions-emploi',
+    logoTmdb: false,
     invitation: { avant: 'Suivez un métier dans ', apres: ', famille « Suivre le marché ».' },
   },
 }
 const themeEntites = computed(() =>
   theme.value !== null && Object.hasOwn(THEMES_ENTITES, theme.value) ? THEMES_ENTITES[theme.value] : null,
 )
+/** Hors du thème « Cinéma et séries », qui la porte déjà : mention et logo de TMDB dès qu'un élément lu en vient (ENT-10). */
+const mentionTmdb = computed(() => themeEntites.value?.logoTmdb !== true && porteDonneesTmdb(lue.value?.items ?? []))
 const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size ?? TAILLE_PAGE_ACTUALITES))
 const synthese = computed(() => {
   const total = lue.value?.total ?? 0
@@ -259,7 +270,8 @@ function dansSection(code: string): PageActualites['items'] {
         <RouterLink to="/actualites">Toutes les actualités</RouterLink>
       </template>
     </output>
-    <p v-if="themeEntites" class="muted" :data-champ="themeEntites.champMention">{{ themeEntites.mention }}</p>
+    <p v-if="themeEntites" class="muted" :data-champ="themeEntites.champMention"><LogoTmdb v-if="themeEntites.logoTmdb" /> {{ themeEntites.mention }}</p>
+    <p v-if="mentionTmdb" class="muted" data-champ="attributions-tmdb"><LogoTmdb /> {{ ATTRIBUTIONS_CINEMA }}</p>
   </section>
   <template v-if="themeEntites && lue && !chargement">
     <section v-for="section in themeEntites.sections" :key="section.code" class="card" :data-section="section.code" :aria-labelledby="`titre-${section.code}`">

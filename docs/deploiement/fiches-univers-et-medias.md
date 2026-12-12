@@ -4,7 +4,7 @@ Guide de l'exploitant pour les entités suivies du cinéma et des séries ([fich
 
 ## Fournir la clé de TMDB
 
-1. Obtenir un jeton de lecture de l'API v3 de TMDB sur le compte du porteur du projet (compte gratuit ; conditions d'usage de TMDB à valider avec le porteur, questions D-Q24 et D-Q25 de la fiche).
+1. Obtenir un jeton de lecture de l'API v3 de TMDB sur le compte du porteur du projet (compte gratuit ; conditions d'usage de TMDB à valider avec le porteur, question D-Q24 de la fiche).
 2. Écrire `ARGOS_ENTITES_TMDB_CLE=<jeton>` dans `.env` puis redémarrer le serveur ([mettre à jour](synology-et-pc.md#6-mettre-à-jour)). La variable est transmise par `compose.yaml`.
 3. Sans clé, aucune requête ne part vers TMDB : la recherche des entités de « Gérer l'actualité » (`#/abonner/actualite`) rend les fiches locales avec la mention « Recherche externe indisponible » et la collecte des sorties ne fait rien. Aucune valeur par défaut ne tient lieu de clé.
 
@@ -45,5 +45,5 @@ Deux fiches sont livrées et publiées dans `argos.catalogue.medias.fiches` : `a
 ## Sources externes
 
 - [EXISTANT] TMDB est interrogé une fois par entité suivie et par passage, quel que soit le nombre de comptes qui la suivent (ENT-10), avec un débit local borné.
-- [EXISTANT] Les mentions de TMDB et de JustWatch sont des textes ; aucune image n'est chargée depuis l'extérieur (CSP `img-src 'self' data:`).
-- [QUESTION] Les conditions d'usage de TMDB (usage non commercial, logo exigé, données conservées six mois au plus) ne sont pas tranchées (D-Q24, D-Q25).
+- [EXISTANT] Les mentions de TMDB et de JustWatch sont des textes, accompagnés du logo de TMDB dessiné en SVG embarqué ; aucune image n'est chargée depuis l'extérieur (CSP `img-src 'self' data:`).
+- [QUESTION] Les conditions d'usage de TMDB (usage non commercial, données conservées six mois au plus) ne sont pas tranchées (D-Q24). Le logo exigé est affiché avec la mention (ENT-10).
