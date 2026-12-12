@@ -87,7 +87,7 @@ Aucun, hormis la notification de test demandée par l'utilisateur.
 
 ## Qualités mesurables
 
-[QUESTION — `refondre-navigation-et-pages` (archivé), conception « Performance »] Aucun budget de poids de l'IHM ni de l'installeur desktop n'existe dans les sources ; les 16 captures du guide pèsent 869 006 octets dans `argos-ui/src/assets/guide`, et autant dans l'IHM embarquée par le desktop (tâche 5.3 ; installeur non mesuré).
+[QUESTION — `refondre-navigation-et-pages` (archivé), conception « Performance »] Aucun budget de poids de l'IHM ni de l'installeur desktop n'existe dans les sources ; les 17 captures du guide pèsent 900 390 octets dans `argos-ui/src/assets/guide`, et autant dans l'IHM embarquée par le desktop (tâche 5.3 ; installeur non mesuré).
 
 ## Diagrammes
 
