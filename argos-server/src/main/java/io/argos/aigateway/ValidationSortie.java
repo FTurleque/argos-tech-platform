@@ -8,6 +8,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 import org.jboss.logging.Logger;
 
@@ -32,6 +34,10 @@ final class ValidationSortie {
     private static final int ENTIER_MAX = 1000;
     /** Nom du champ texte d'un résumé : seul soumis à l'exigence de français et au refus de la copie de l'entrée. */
     private static final String CHAMP_RESUME = "resume";
+    /** Étiquette du titre en tête d'un résumé : le modèle recopie les noms des entrées qu'il a reçues. */
+    private static final Pattern ETIQUETTE_TITRE = Pattern.compile("^Titre\\s*:\\s*");
+    /** Étiquette du texte, dans un résumé qui commence par celle du titre. */
+    private static final Pattern ETIQUETTE_TEXTE = Pattern.compile("\\bTexte\\s*:\\s*");
 
     private ValidationSortie() {
     }
@@ -103,6 +109,9 @@ final class ValidationSortie {
             return Optional.empty();
         }
         boolean resume = CHAMP_RESUME.equals(champ.nom());
+        if (resume) {
+            nettoye = sansEtiquettes(nettoye);
+        }
         if (!(resume ? LangueSortie.francais(nettoye) : LangueSortie.nonAnglais(nettoye))) {
             LOG.debug("sortie de modèle qui n'est pas du français en alphabet latin : rejetée");
             return Optional.empty();
@@ -112,6 +121,12 @@ final class ValidationSortie {
             return Optional.empty();
         }
         return Optional.of(nettoye);
+    }
+
+    /** Résumé sans les étiquettes « Titre : » et « Texte : » recopiées des entrées ; inchangé s'il ne commence pas ainsi. */
+    private static String sansEtiquettes(String resume) {
+        Matcher titre = ETIQUETTE_TITRE.matcher(resume);
+        return titre.find() ? ETIQUETTE_TEXTE.matcher(resume.substring(titre.end())).replaceAll("").strip() : resume;
     }
 
     private static Optional<String> date(JsonNode noeud) {

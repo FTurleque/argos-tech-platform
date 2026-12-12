@@ -55,7 +55,7 @@ class PasserelleIaUnitaireTest {
     private static final int JETONS_SORTIE_MAX = 400;
     private static final int JETONS_SORTIE_MAX_AVIS = 200;
     /** Version des prompts de résumé renforcés pour le français et la fidélité (IAG-08). */
-    private static final int VERSION_PROMPTS_RESUME = 3;
+    private static final int VERSION_PROMPTS_RESUME = 4;
 
     private FournisseurProgramme fournisseur;
     private QuotasEnMemoire quotas;
@@ -328,6 +328,18 @@ class PasserelleIaUnitaireTest {
 
         assertEquals(ReponseIa.Issue.SORTIE_INVALIDE, reponse.issue());
         assertTrue(reponse.champs().isEmpty(), "aucune copie du titre diffusée");
+    }
+
+    /** IAG-08-S3 : les étiquettes des entrées recopiées en tête d'un résumé sont retirées, le texte est gardé. */
+    @Test
+    void iag08S3EtiquettesDesEntreesRetirees() {
+        fournisseur.sortie = "{\"resume\": \"Titre: Les extensions lisent les onglets sans permission. Texte: Seules les"
+                + " applications qui chargent des extensions non fiables sont touchées.\"}";
+
+        ReponseIa reponse = passerelle.demander(avis("Electron: tabs.query() returns URLs without the tabs permission"));
+
+        assertEquals("Les extensions lisent les onglets sans permission. Seules les applications qui chargent des"
+                + " extensions non fiables sont touchées.", reponse.champs().get("resume"));
     }
 
     /** IAG-08-S1 : un résumé français qui reformule le titre anglais est admis. */

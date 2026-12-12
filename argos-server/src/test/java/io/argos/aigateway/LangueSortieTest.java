@@ -70,6 +70,14 @@ class LangueSortieTest {
         }
     }
 
+    /** IAG-08-S1 : un résumé court en anglais, sans mot outil, relevé à la recette R-10, est refusé dès six mots. */
+    @Test
+    void iag08S1ResumeCourtEnAnglaisRefuse() {
+        assertFalse(LangueSortie.francais(
+                "Vite: `server.fs.deny` bypassed, sensitive files accessible via queries."));
+        assertFalse(LangueSortie.francais("Keycloak authorization bypass via incorrect comparison."));
+    }
+
     /** IAG-08-S1 : toute lettre hors alphabet latin est refusée, même citée ou isolée dans une phrase française. */
     @Test
     void iag08S1LettreHorsAlphabetLatinRefusee() {

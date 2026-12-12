@@ -33,7 +33,7 @@ final class LangueSortie {
     /** Nombre minimal de marqueurs anglais pour qu'un texte puisse être jugé anglais. */
     static final int MOTS_ANGLAIS_MIN = 3;
     /** Nombre de mots à partir duquel un texte doit compter assez de marqueurs français. */
-    static final int MOTS_MIN_POUR_JUGER = 8;
+    static final int MOTS_MIN_POUR_JUGER = 6;
     /** Nombre minimal de marqueurs français d'un résumé d'au moins {@value #MOTS_MIN_POUR_JUGER} mots. */
     static final int MOTS_FRANCAIS_MIN = 1;
 
