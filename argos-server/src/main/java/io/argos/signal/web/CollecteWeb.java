@@ -56,6 +56,9 @@ import io.quarkus.scheduler.Scheduled;
  *
  * <p>Une collecte à la demande d'un compte est admise par {@link DemandesParCompte} : au plus une par compte.
  *
+ * <p>Une source existante encore à ranger reçoit, à sa première collecte réussie, le thème de la règle automatique, qui lit
+ * la catégorie de son flux (WEB-11, {@link RangementAutomatique}).
+ *
  * <p>La récupération se fait hors transaction ; seules les écritures sont transactionnelles. Le
  * motif enregistré pour un échec est le motif générique du refus ; le détail (hôte, adresse,
  * statut) n'est écrit que dans le journal applicatif.
@@ -91,6 +94,9 @@ public class CollecteWeb {
 
     @Inject
     DemandesParCompte demandes;
+
+    @Inject
+    RangementAutomatique rangement;
 
     /** Sources dont une collecte de ce processus est en cours, de sa récupération à son enregistrement. */
     private final Set<UUID> reservees = ConcurrentHashMap.newKeySet();
@@ -142,6 +148,7 @@ public class CollecteWeb {
             }
             collecterOuReporter(id, imprevues).ifPresent(rapports::add);
         }
+        rangement.journaliserLesCollectes();
         return new BilanPassage<>(rapports, imprevues.retenues());
     }
 
@@ -281,9 +288,10 @@ public class CollecteWeb {
         }
     }
 
-    /** Enregistre la lecture et marque la collecte de la source réussie. */
+    /** Enregistre la lecture, range la source si elle est encore à ranger, puis marque sa collecte réussie. */
     private Rapport integrerAvecSucces(UUID sourceId, StockActualites.SourceACollecter source, Lecture lecture) {
         int nouvelles = enregistrer(source, lecture);
+        rangement.completer(sourceId, source.adresse(), lecture.categorie());
         stock.succes(sourceId, frequence);
         return new Rapport(sourceId, "ACTIVE", nouvelles, null);
     }
@@ -304,8 +312,11 @@ public class CollecteWeb {
         }
     }
 
-    /** Contenu lu : titre, éléments d'un flux (au plus {@code elementsMax}) ou instantané d'une page. */
-    record Lecture(String titre, List<LecteurFlux.ElementFlux> elements, LecteurPage.Instantane instantane) {
+    /**
+     * Contenu lu : titre, catégorie déclarée par un flux (contenu externe non fiable, nul sans catégorie), éléments d'un
+     * flux (au plus {@code elementsMax}) ou instantané d'une page.
+     */
+    record Lecture(String titre, String categorie, List<LecteurFlux.ElementFlux> elements, LecteurPage.Instantane instantane) {
     }
 
     /**
@@ -322,11 +333,12 @@ public class CollecteWeb {
         if (SourceWeb.FLUX.equals(type)) {
             LecteurFlux.Flux flux = lecteurFlux.lire(contenu.octets());
             List<LecteurFlux.ElementFlux> elements = flux.elements();
-            return new Lecture(flux.titre(), elements.size() > elementsMax ? elements.subList(0, elementsMax) : elements, null);
+            return new Lecture(flux.titre(), flux.categorie(),
+                    elements.size() > elementsMax ? elements.subList(0, elementsMax) : elements, null);
         }
         LecteurPage.Instantane instantane = lecteurPage.lire(contenu.octets(), contenu.typeContenu(),
                 contenu.adresseFinale().toString());
-        return new Lecture(instantane.titre(), List.of(), instantane);
+        return new Lecture(instantane.titre(), null, List.of(), instantane);
     }
 
     /** Enregistre une lecture ; renvoie le nombre de nouvelles actualités. */

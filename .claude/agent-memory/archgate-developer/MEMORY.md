@@ -13,3 +13,4 @@
 - [.env.example en session pilotée](feedback_env_example_pilote.md) — interdit comme .env.* : propriété argos.* sans ARGOS_*, sinon question au coordinateur
 - [Version des prompts IA](project_version_prompts.md) — une version incrémentée change methode IA_V<n> et ia_resume : chercher les tests qui la figent
 - [E2E en local](feedback_e2e_local.md) — un seul Vite (banc ou pile), Keycloak de test 8181, restaurer e2e/resultats avant commit
+- [Tests de sources web](feedback_tests_sources_web.md) — StubServer n’intercepte rien : ne collecter que ses propres adresses

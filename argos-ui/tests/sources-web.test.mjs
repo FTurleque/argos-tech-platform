@@ -9,6 +9,7 @@ import {
   messageErreurSources,
   nombreDeSources,
   nomSource,
+  provenanceTheme,
   remplacerSource,
   sourcesDuTheme,
   themeSaisi,
@@ -38,11 +39,19 @@ test('thème saisi : sans blancs de bord, nul quand il est vide (retrait du thè
   assert.equal(themeSaisi(''), null)
 })
 
+test('WEB-11 : provenance du thème, absente sans thème ou quand le serveur ne la donne pas', () => {
+  assert.equal(provenanceTheme({ theme: 'Java', themeAutomatique: true }), 'Thème automatique')
+  assert.equal(provenanceTheme({ theme: 'Java', themeAutomatique: false }), 'Thème choisi')
+  assert.equal(provenanceTheme({ theme: null, themeAutomatique: false }), null)
+  assert.equal(provenanceTheme({ theme: 'Java' }), null)
+})
+
 test('remplacement et annonce après un rangement', () => {
   const autre = { ...SOURCE, id: 'b', theme: null }
   const modifiee = { ...SOURCE, theme: 'Cloud' }
   assert.deepEqual(remplacerSource([SOURCE, autre], modifiee), [modifiee, autre])
   assert.equal(annonceRangement(modifiee), 'Blog Java : rangée dans « Cloud ».')
+  assert.equal(annonceRangement({ ...modifiee, themeAutomatique: false }), 'Blog Java : rangée dans « Cloud » (thème choisi).')
   assert.equal(annonceRangement({ ...SOURCE, theme: null }), 'Blog Java : sans thème.')
 })
 

@@ -70,6 +70,14 @@ describe('SourcesWebView : liste et thème rangé', () => {
 })
 
 describe('SourcesWebView : rangement', () => {
+  test('WEB-08 : le champ du thème ne laisse pas saisir plus que les 40 caractères admis par le serveur', async () => {
+    simulerApi({ [`GET ${LISTE}`]: { corps: SOURCES } })
+    const { wrapper } = await monter('/sources')
+
+    expect(ligne(wrapper, 'a').get('input[name="theme"]').attributes('maxlength')).toBe('40')
+    wrapper.unmount()
+  })
+
   test('WEB-08-S1 : ranger une source envoie son thème, affiche la réponse et l’annonce', async () => {
     const appels = simulerApi({
       [`GET ${LISTE}`]: { corps: SOURCES },
@@ -101,6 +109,60 @@ describe('SourcesWebView : rangement', () => {
     wrapper.unmount()
   })
 
+})
+
+describe('SourcesWebView : provenance du thème (WEB-11)', () => {
+  const automatique = { ...source('a', 'Blog Java', 'Java'), themeAutomatique: true }
+  const choisie = { ...source('c', 'Agile', 'IA'), themeAutomatique: false }
+  const sansTheme = { ...source('b', 'Gazette cloud', null), themeAutomatique: false }
+
+  test('chaque thème dit s’il est automatique ou choisi ; le champ porte cette description', async () => {
+    simulerApi({ [`GET ${LISTE}`]: { corps: [automatique, choisie, sansTheme] } })
+    const { wrapper } = await monter('/sources')
+
+    const provenance = ligne(wrapper, 'a').get('[data-champ="provenance"]')
+    expect(provenance.text()).toBe('Thème automatique')
+    expect(ligne(wrapper, 'a').get('input[name="theme"]').attributes('aria-describedby')).toBe(provenance.attributes('id'))
+    expect(ligne(wrapper, 'c').get('[data-champ="provenance"]').text()).toBe('Thème choisi')
+    expect(ligne(wrapper, 'b').find('[data-champ="provenance"]').exists()).toBe(false)
+    expect(ligne(wrapper, 'b').get('input[name="theme"]').attributes('aria-describedby')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  test('WEB-11-S5 : un thème automatique corrigé devient choisi', async () => {
+    simulerApi({
+      [`GET ${LISTE}`]: { corps: [automatique] },
+      [`PATCH ${LISTE}/a`]: { corps: { ...automatique, theme: 'JVM', themeAutomatique: false } },
+    })
+    const { wrapper } = await monter('/sources')
+
+    await ranger(wrapper, 'a', 'JVM')
+
+    expect(ligne(wrapper, 'a').get('[data-champ="provenance"]').text()).toBe('Thème choisi')
+    expect(texte(wrapper, '[data-annonce]')).toContain('« JVM » (thème choisi)')
+    wrapper.unmount()
+  })
+
+  test('un serveur antérieur, qui ne donne pas la provenance, n’affiche aucune mention et laisse ranger', async () => {
+    simulerApi({ [`GET ${LISTE}`]: { corps: SOURCES }, [`PATCH ${LISTE}/a`]: rangementAccepte(SOURCES[0]) })
+    const { wrapper } = await monter('/sources')
+
+    expect(wrapper.find('[data-champ="provenance"]').exists()).toBe(false)
+    expect(ligne(wrapper, 'a').get('input[name="theme"]').attributes('aria-describedby')).toBeUndefined()
+    await ranger(wrapper, 'a', 'JVM')
+    expect((ligne(wrapper, 'a').get('input[name="theme"]').element as HTMLInputElement).value).toBe('JVM')
+    wrapper.unmount()
+  })
+
+  test('WEB-04 : un thème venu d’un flux s’affiche comme du texte, jamais comme du balisage', async () => {
+    const piege = '<img src=x onerror=alert(1)>'
+    simulerApi({ [`GET ${LISTE}`]: { corps: [{ ...automatique, theme: piege }] } })
+    const { wrapper } = await monter('/sources')
+
+    expect((ligne(wrapper, 'a').get('input[name="theme"]').element as HTMLInputElement).value).toBe(piege)
+    expect(wrapper.find('img[src="x"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
 })
 
 describe('SourcesWebView : refus du rangement', () => {
