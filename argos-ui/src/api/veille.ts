@@ -274,13 +274,14 @@ export function lirePreferences(signal?: AbortSignal): Promise<PreferencesEffect
   return appelerApi<PreferencesEffectives>('/api/v1/preferences', { signal })
 }
 
+/** Remplace la ressource du chemin par le corps donné. */
+function putJson<T>(chemin: string, corps: object): Promise<T> {
+  return appelerApi<T>(chemin, { methode: 'PUT', corps })
+}
+
 /** Enregistre la mise en page choisie et renvoie les préférences effectives (AFF-01, AFF-03). */
 export function choisirMiseEnPage(miseEnPage: string): Promise<PreferencesEffectives> {
-  const choix: ChoixMiseEnPage = { miseEnPage }
-  return appelerApi<PreferencesEffectives>('/api/v1/preferences/mise-en-page', {
-    methode: 'PUT',
-    corps: choix,
-  })
+  return putJson<PreferencesEffectives>('/api/v1/preferences/mise-en-page', { miseEnPage } satisfies ChoixMiseEnPage)
 }
 
 /**
@@ -288,11 +289,7 @@ export function choisirMiseEnPage(miseEnPage: string): Promise<PreferencesEffect
  * lecture de la veille sans paramètre `ordre`, sur le web comme sur le desktop. Refus : 400 `PRESENTATION_INCONNUE`.
  */
 export function choisirPresentation(presentation: PresentationVeille): Promise<PreferencesEffectives> {
-  const choix: ChoixPresentation = { presentation }
-  return appelerApi<PreferencesEffectives>('/api/v1/preferences/presentation', {
-    methode: 'PUT',
-    corps: choix,
-  })
+  return putJson<PreferencesEffectives>('/api/v1/preferences/presentation', { presentation } satisfies ChoixPresentation)
 }
 
 /**
@@ -300,11 +297,7 @@ export function choisirPresentation(presentation: PresentationVeille): Promise<P
  * qu'avec `FAITS_ET_RESUME`, sur le web comme sur le desktop. Refus : 400 `CONTENU_INCONNU`.
  */
 export function choisirContenu(contenu: ContenuVeille): Promise<PreferencesEffectives> {
-  const choix: ChoixContenu = { contenu }
-  return appelerApi<PreferencesEffectives>('/api/v1/preferences/contenu', {
-    methode: 'PUT',
-    corps: choix,
-  })
+  return putJson<PreferencesEffectives>('/api/v1/preferences/contenu', { contenu } satisfies ChoixContenu)
 }
 
 /**
@@ -312,11 +305,7 @@ export function choisirContenu(contenu: ContenuVeille): Promise<PreferencesEffec
  * l'appliquent. Refus : 400 `DONNEE_INVALIDE`.
  */
 export function choisirTheme(theme: ChoixTheme): Promise<PreferencesEffectives> {
-  const choix: ChoixThemeAffichage = { theme }
-  return appelerApi<PreferencesEffectives>('/api/v1/preferences/theme', {
-    methode: 'PUT',
-    corps: choix,
-  })
+  return putJson<PreferencesEffectives>('/api/v1/preferences/theme', { theme } satisfies ChoixThemeAffichage)
 }
 
 /**
@@ -324,20 +313,12 @@ export function choisirTheme(theme: ChoixTheme): Promise<PreferencesEffectives> 
  * (400 `PROFIL_INCONNU`) et un ensemble vide (400 `AU_MOINS_UN_PROFIL`).
  */
 export function choisirProfils(profilsActifs: readonly string[]): Promise<PreferencesEffectives> {
-  const choix: ChoixProfils = { profilsActifs: [...profilsActifs] }
-  return appelerApi<PreferencesEffectives>('/api/v1/preferences/profils', {
-    methode: 'PUT',
-    corps: choix,
-  })
+  return putJson<PreferencesEffectives>('/api/v1/preferences/profils', { profilsActifs: [...profilsActifs] } satisfies ChoixProfils)
 }
 
 /** Enregistre le profil affiché (PRF-22). Refus : 400 `DONNEE_INVALIDE` pour un profil inactif ou inconnu. */
 export function choisirProfilAffiche(profilAffiche: string): Promise<PreferencesEffectives> {
-  const choix: ChoixProfilAffiche = { profilAffiche }
-  return appelerApi<PreferencesEffectives>('/api/v1/preferences/profil-affiche', {
-    methode: 'PUT',
-    corps: choix,
-  })
+  return putJson<PreferencesEffectives>('/api/v1/preferences/profil-affiche', { profilAffiche } satisfies ChoixProfilAffiche)
 }
 
 /**

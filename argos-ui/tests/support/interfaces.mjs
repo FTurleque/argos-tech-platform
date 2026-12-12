@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import typescript from 'typescript'
 
 const MARQUE = /\(schéma (?:OpenAPI )?`([\w.]+)`([^)]*)\)/
-const FONCTIONS_APPEL = new Set(['appelerApi', 'getJson', 'postJson'])
+const FONCTIONS_APPEL = new Set(['appelerApi', 'getJson', 'postJson', 'putJson'])
 const OPTIONS = {
   strict: true,
   target: typescript.ScriptTarget.ES2022,

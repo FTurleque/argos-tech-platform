@@ -57,7 +57,8 @@ describe('bouton de thème de la barre : place, nom et clavier', () => {
 
     appliquerTheme('SYSTEME', false)
     await attendre()
-    expect(boutonTheme(wrapper).attributes('aria-label')).toBe(`Thème appliqué : ${etatTheme.applique === 'sombre' ? 'Sombre' : 'Clair'} (Système)`)
+    const themeDuSysteme = etatTheme.applique === 'sombre' ? 'Sombre' : 'Clair'
+    expect(boutonTheme(wrapper).attributes('aria-label')).toBe(`Thème appliqué : ${themeDuSysteme} (Système)`)
   })
 
   test('AFF-12-S4 : un bouton natif qui s’ouvre au clavier, se referme par Échap et rend le focus', async () => {
@@ -83,7 +84,6 @@ describe('bouton de thème de la barre : place, nom et clavier', () => {
     expect(bouton.attributes('aria-expanded')).toBe('false')
     expect(document.activeElement).toBe(bouton.element)
   })
-
 })
 
 describe('bouton de thème de la barre : choix', () => {
@@ -111,7 +111,9 @@ describe('bouton de thème de la barre : choix', () => {
     expect(wrapper.get('.choix-theme-liste [role="alert"]').text()).toBe('Le thème doit valoir SYSTEME, CLAIR ou SOMBRE.')
     expect(etatTheme.choix).toBe('SYSTEME')
   })
+})
 
+describe('bouton de thème de la barre : fermeture des choix', () => {
   test('un clic ailleurs ou un focus qui sort referme les choix', async () => {
     const wrapper = await monterBarre()
     await boutonTheme(wrapper).trigger('click')

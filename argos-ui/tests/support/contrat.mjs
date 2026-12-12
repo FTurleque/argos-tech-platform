@@ -1,5 +1,5 @@
 // Lecture du contrat de l'API pour les tests de contrat de l'IHM : instantané OpenAPI src/api/openapi.json et appels
-// écrits dans src/api (chemins littéraux et appels directs à `appelerApi`, `getJson` ou `postJson`).
+// écrits dans src/api (chemins littéraux et appels directs à `appelerApi`, `getJson`, `postJson` ou `putJson`).
 import { readdirSync, readFileSync } from 'node:fs'
 
 export const DOSSIER_API = new URL('../../src/api/', import.meta.url)
@@ -12,7 +12,7 @@ const PREFIXE_API = '/api/v1'
 /** Littéraux (chaîne ou gabarit) qui commencent par /api/v1, avec leur position dans le source. */
 const LITTERAL_API = /(['`])(\/api\/v1[^'`]*)\1/g
 /** Appel direct : fonction, chemin littéral, puis options éventuelles jusqu'à la parenthèse fermante. */
-const APPEL_DIRECT = /\b(appelerApi|getJson|postJson)\s*(?:<[^>(]*>)?\(\s*(['`])(\/api\/v1[^'`]*)\2([^)]*)\)/g
+const APPEL_DIRECT = /\b(appelerApi|getJson|postJson|putJson)\s*(?:<[^>(]*>)?\(\s*(['`])(\/api\/v1[^'`]*)\2([^)]*)\)/g
 
 /** Chemin du source ramené à un gabarit : requête retirée, expressions `${…}` remplacées par un paramètre. */
 export function gabarit(chemin) {
@@ -60,6 +60,7 @@ export function sourcesApi() {
 function methodeDe(fonction, options) {
   if (fonction === 'getJson') return 'get'
   if (fonction === 'postJson') return 'post'
+  if (fonction === 'putJson') return 'put'
   const declaree = /methode:\s*'(\w+)'/.exec(options)
   return declaree ? declaree[1].toLowerCase() : 'get'
 }

@@ -13,7 +13,8 @@ function variables(selecteur) {
   const echappe = selecteur.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
   const bloc = new RegExp(`(?:^|\\})\\s*${echappe}\\s*\\{([^}]*)\\}`).exec(FEUILLE)?.[1]
   assert.ok(bloc, `bloc ${selecteur} introuvable`)
-  return Object.fromEntries([...bloc.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)].map((correspondance) => [correspondance[1], correspondance[2].trim()]))
+  const declarations = [...bloc.matchAll(/--([\w-]+)\s*:\s*([^;]+);/g)]
+  return Object.fromEntries(declarations.map(([, nom, valeur]) => [nom, valeur.trim()]))
 }
 
 const VARIANTES = { claire: variables(':root'), sombre: variables(":root[data-theme='sombre']") }

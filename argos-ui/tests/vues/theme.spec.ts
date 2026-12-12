@@ -13,9 +13,15 @@ import {
   installerTheme,
   themeApplique,
 } from '../../src/theme'
-import { appelsVers, attendre, erreurApi, retenirReponse, simulerApi } from './support'
+import { appelsVers, attendre, erreurApi, retenirReponse, simulerApi, type AppelApi, type ReponseSimulee } from './support'
 
-const COMPTE = { id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa', nomAffiche: null, email: null, adminPlateforme: false, creeLe: '2026-01-01T00:00:00Z' }
+const COMPTE = {
+  id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+  nomAffiche: null,
+  email: null,
+  adminPlateforme: false,
+  creeLe: '2026-01-01T00:00:00Z',
+}
 
 /** Requête média du système, réglable par le test. */
 function systemeFactice(sombre: boolean) {
@@ -37,6 +43,24 @@ function systemeFactice(sombre: boolean) {
 
 const themeRacine = (): string | undefined => document.documentElement.dataset.theme
 
+function ouvrirSession(): void {
+  etatSession.etat = 'CONNECTE'
+  etatSession.compte = COMPTE
+  etatSession.compteVerifie = true
+}
+
+function fermerSession(): void {
+  etatSession.etat = 'ANONYME'
+  etatSession.compte = null
+  etatSession.compteVerifie = false
+}
+
+/** Réponse du serveur qui rend le thème reçu. */
+function rendreThemeRecu(appel: AppelApi): ReponseSimulee {
+  const { theme } = appel.corps as { theme: string }
+  return { corps: { theme } }
+}
+
 let arreter: (() => void) | undefined
 let transmis: ReturnType<typeof simulation.fn>
 
@@ -48,14 +72,12 @@ beforeEach(() => {
 afterEach(async () => {
   arreter?.()
   arreter = undefined
-  etatSession.etat = 'ANONYME'
-  etatSession.compte = null
-  etatSession.compteVerifie = false
+  fermerSession()
   await attendre()
   appliquerTheme('SYSTEME', false)
 })
 
-describe('thème appliqué', () => {
+describe('thème appliqué : choix et système', () => {
   test('choix et système', () => {
     expect(themeApplique('SYSTEME', true)).toBe('sombre')
     expect(themeApplique('SYSTEME', false)).toBe('clair')
@@ -80,16 +102,16 @@ describe('thème appliqué', () => {
     arreter = undefined
     expect(systeme.ecouteurs.size).toBe(0)
   })
+})
 
+describe('thème appliqué : compte de la session', () => {
   test('AFF-12-S1 : le thème du compte s’applique à l’ouverture de la session et revient au système à sa fin', async () => {
     const systeme = systemeFactice(false)
     simulerApi({ 'GET /api/v1/preferences': { corps: { theme: 'SOMBRE', themeChoisi: 'SOMBRE' } } })
     arreter = installerTheme()
     expect(themeRacine()).toBe('clair')
 
-    etatSession.etat = 'CONNECTE'
-    etatSession.compte = COMPTE
-    etatSession.compteVerifie = true
+    ouvrirSession()
     await attendre()
 
     expect(themeRacine()).toBe('sombre')
@@ -99,9 +121,7 @@ describe('thème appliqué', () => {
     expect(themeRacine()).toBe('sombre')
 
     transmis.mockClear()
-    etatSession.etat = 'ANONYME'
-    etatSession.compte = null
-    etatSession.compteVerifie = false
+    fermerSession()
     await attendre()
     expect(themeRacine()).toBe('clair')
     expect(etatTheme.choix).toBe('SYSTEME')
@@ -112,14 +132,14 @@ describe('thème appliqué', () => {
     systemeFactice(true)
     simulerApi({ 'GET /api/v1/preferences': erreurApi(503, 'Indisponible') })
     arreter = installerTheme()
-    etatSession.etat = 'CONNECTE'
-    etatSession.compte = COMPTE
-    etatSession.compteVerifie = true
+    ouvrirSession()
     await attendre()
     expect(etatTheme.choix).toBe('SYSTEME')
     expect(themeRacine()).toBe('sombre')
   })
+})
 
+describe('thème appliqué : choix de l’utilisateur', () => {
   test('AFF-12-S1 : un choix est enregistré sur le compte puis appliqué sans rechargement', async () => {
     systemeFactice(false)
     const appels = simulerApi({ 'PUT /api/v1/preferences/theme': { corps: { theme: 'SOMBRE', themeChoisi: 'SOMBRE' } } })
@@ -141,7 +161,9 @@ describe('thème appliqué', () => {
     expect(themeRacine()).toBe('clair')
     expect(transmis).not.toHaveBeenCalled()
   })
+})
 
+describe('thème appliqué : réponses du serveur en retard', () => {
   test('AFF-12-S1 : la lecture du compte arrivée après un choix ne l’écrase pas', async () => {
     systemeFactice(false)
     simulerApi({
@@ -150,9 +172,7 @@ describe('thème appliqué', () => {
     })
     const liberer = retenirReponse('/api/v1/preferences')
     arreter = installerTheme()
-    etatSession.etat = 'CONNECTE'
-    etatSession.compte = COMPTE
-    etatSession.compteVerifie = true
+    ouvrirSession()
     await attendre()
 
     await choisirEtAppliquerTheme('CLAIR')
@@ -165,9 +185,7 @@ describe('thème appliqué', () => {
 
   test('AFF-12-S1 : deux choix rapprochés, le dernier geste l’emporte sur la dernière réponse', async () => {
     systemeFactice(false)
-    simulerApi({
-      'PUT /api/v1/preferences/theme': (appel) => ({ corps: { theme: (appel.corps as { theme: string }).theme } }),
-    })
+    simulerApi({ 'PUT /api/v1/preferences/theme': rendreThemeRecu })
     const liberer = retenirReponse('/api/v1/preferences/theme')
     arreter = installerTheme()
 

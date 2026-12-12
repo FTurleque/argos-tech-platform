@@ -1,6 +1,6 @@
 // Contrat du client de l'IHM (AUD-ARC-12 ; décision du porteur du projet, 2026-11-26) : chaque chemin d'API écrit
 // dans src/api existe dans l'instantané OpenAPI src/api/openapi.json, et chaque appel direct à `appelerApi`,
-// `getJson` ou `postJson` utilise une méthode que le serveur déclare pour ce chemin. L'instantané est comparé au
+// `getJson`, `postJson` ou `putJson` utilise une méthode que le serveur déclare pour ce chemin. L'instantané est comparé au
 // document servi par /q/openapi par le test serveur ContratClientIhmTest : une évolution de l'API qui casserait un
 // appel de l'IHM fait échouer l'une des deux suites. Les formes des corps sont confrontées par contrat-types.test.mjs.
 //

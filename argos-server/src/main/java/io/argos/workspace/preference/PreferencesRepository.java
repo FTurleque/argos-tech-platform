@@ -38,6 +38,32 @@ public class PreferencesRepository {
             "SELECT mise_en_page, profils_actifs, presentation_veille, contenu_veille, theme, profil_affiche"
                     + " FROM workspace_preference_utilisateur WHERE compte_id = ?";
 
+    /** Choix enregistré dans une colonne de la ligne du compte, et intitulé de l'erreur si la connexion échoue. */
+    private enum Choix {
+        MISE_EN_PAGE("mise_en_page", "Enregistrement de la mise en page impossible"),
+        PRESENTATION("presentation_veille", "Enregistrement de la présentation impossible"),
+        CONTENU("contenu_veille", "Enregistrement du contenu de la veille impossible"),
+        THEME("theme", "Enregistrement du thème impossible"),
+        PROFIL_AFFICHE("profil_affiche", "Enregistrement du profil affiché impossible"),
+        PROFILS_ACTIFS("profils_actifs", "Enregistrement des profils actifs impossible");
+
+        private static final String MODELE = """
+                INSERT INTO workspace_preference_utilisateur (compte_id, %1$s, modifie_le)
+                VALUES (?, ?, now())
+                ON CONFLICT (compte_id)
+                DO UPDATE SET %1$s = EXCLUDED.%1$s, modifie_le = now()
+                """;
+
+        /** Écriture de la valeur : crée la ligne du compte, ou remplace la seule colonne du choix. */
+        private final String sql;
+        private final String operation;
+
+        Choix(String colonne, String operation) {
+            this.sql = MODELE.formatted(colonne);
+            this.operation = operation;
+        }
+    }
+
     private final DataSource dataSource;
     private final Jdbc jdbc;
 
@@ -70,61 +96,31 @@ public class PreferencesRepository {
     /** Remplace la mise en page enregistrée. */
     @Transactional
     public void enregistrerMiseEnPage(UUID compte, String miseEnPage) {
-        String sql = """
-                INSERT INTO workspace_preference_utilisateur (compte_id, mise_en_page, modifie_le)
-                VALUES (?, ?, now())
-                ON CONFLICT (compte_id)
-                DO UPDATE SET mise_en_page = EXCLUDED.mise_en_page, modifie_le = now()
-                """;
-        ecrire(compte, "Enregistrement de la mise en page impossible", sql, Jdbc.parametres(compte, miseEnPage));
+        ecrire(compte, Choix.MISE_EN_PAGE, miseEnPage);
     }
 
     /** Remplace la présentation de « Ma veille » enregistrée. */
     @Transactional
     public void enregistrerPresentation(UUID compte, PresentationVeille presentation) {
-        String sql = """
-                INSERT INTO workspace_preference_utilisateur (compte_id, presentation_veille, modifie_le)
-                VALUES (?, ?, now())
-                ON CONFLICT (compte_id)
-                DO UPDATE SET presentation_veille = EXCLUDED.presentation_veille, modifie_le = now()
-                """;
-        ecrire(compte, "Enregistrement de la présentation impossible", sql, Jdbc.parametres(compte, presentation.name()));
+        ecrire(compte, Choix.PRESENTATION, presentation.name());
     }
 
     /** Remplace le contenu des éléments de veille enregistré. */
     @Transactional
     public void enregistrerContenu(UUID compte, ContenuVeille contenu) {
-        String sql = """
-                INSERT INTO workspace_preference_utilisateur (compte_id, contenu_veille, modifie_le)
-                VALUES (?, ?, now())
-                ON CONFLICT (compte_id)
-                DO UPDATE SET contenu_veille = EXCLUDED.contenu_veille, modifie_le = now()
-                """;
-        ecrire(compte, "Enregistrement du contenu de la veille impossible", sql, Jdbc.parametres(compte, contenu.name()));
+        ecrire(compte, Choix.CONTENU, contenu.name());
     }
 
     /** Remplace le thème d'affichage enregistré. */
     @Transactional
     public void enregistrerTheme(UUID compte, ThemeAffichage theme) {
-        String sql = """
-                INSERT INTO workspace_preference_utilisateur (compte_id, theme, modifie_le)
-                VALUES (?, ?, now())
-                ON CONFLICT (compte_id)
-                DO UPDATE SET theme = EXCLUDED.theme, modifie_le = now()
-                """;
-        ecrire(compte, "Enregistrement du thème impossible", sql, Jdbc.parametres(compte, theme.name()));
+        ecrire(compte, Choix.THEME, theme.name());
     }
 
     /** Remplace le profil affiché enregistré. */
     @Transactional
     public void enregistrerProfilAffiche(UUID compte, String profil) {
-        String sql = """
-                INSERT INTO workspace_preference_utilisateur (compte_id, profil_affiche, modifie_le)
-                VALUES (?, ?, now())
-                ON CONFLICT (compte_id)
-                DO UPDATE SET profil_affiche = EXCLUDED.profil_affiche, modifie_le = now()
-                """;
-        ecrire(compte, "Enregistrement du profil affiché impossible", sql, Jdbc.parametres(compte, profil));
+        ecrire(compte, Choix.PROFIL_AFFICHE, profil);
     }
 
     /** Remplace l'ensemble des profils actifs ; l'ensemble ne peut pas être vide (contrainte en base). */
@@ -168,21 +164,20 @@ public class PreferencesRepository {
     }
 
     private void enregistrerProfils(UUID compte, Set<String> profilsActifs, boolean remplacer) {
-        String sql = """
-                INSERT INTO workspace_preference_utilisateur (compte_id, profils_actifs, modifie_le)
-                VALUES (?, ?, now())
-                ON CONFLICT (compte_id)
-                DO UPDATE SET profils_actifs = EXCLUDED.profils_actifs, modifie_le = now()
-                """ + (remplacer ? "" : " WHERE workspace_preference_utilisateur.profils_actifs IS NULL");
-        ecrire(compte, "Enregistrement des profils actifs impossible", sql,
-                Jdbc.parametres(compte, new Jdbc.Tableau("varchar", profilsActifs.stream().sorted().toList())));
+        String condition = remplacer ? "" : " WHERE workspace_preference_utilisateur.profils_actifs IS NULL";
+        ecrire(compte, Choix.PROFILS_ACTIFS, condition,
+                new Jdbc.Tableau("varchar", profilsActifs.stream().sorted().toList()));
     }
 
-    /** Écriture des préférences du compte, sous son contexte RLS. */
-    private void ecrire(UUID compte, String operation, String sql, Jdbc.Liaison liaison) {
-        Jdbc.surConnexion(dataSource, operation, connexion -> {
+    private void ecrire(UUID compte, Choix choix, String valeur) {
+        ecrire(compte, choix, "", valeur);
+    }
+
+    /** Écrit un choix du compte, sous son contexte RLS ; {@code condition} restreint le remplacement d'une ligne existante. */
+    private void ecrire(UUID compte, Choix choix, String condition, Object valeur) {
+        Jdbc.surConnexion(dataSource, choix.operation, connexion -> {
             ContexteBase.appliquer(connexion, ContexteBase.Contexte.duCompte(compte));
-            return Jdbc.modifier(connexion, sql, liaison);
+            return Jdbc.modifier(connexion, choix.sql + condition, Jdbc.parametres(compte, valeur));
         });
     }
 
