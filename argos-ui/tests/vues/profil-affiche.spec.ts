@@ -107,7 +107,9 @@ describe('liste des profils de la barre', () => {
     expect(profilsDemandes(appels, VEILLE)).toEqual(['developpeur'])
     expect(wrapper.text()).not.toContain('Profil affiché')
   })
+})
 
+describe('liste des profils de la barre : profil désactivé et clavier', () => {
   test('PRF-22-S3 : désactiver le profil affiché dans « Profil » montre aussitôt celui que rend le serveur', async () => {
     compteAuxProfils(['culture', 'developpeur', 'emploi'], 'culture')
     const { wrapper } = await ouvrirApplication('/profil')
@@ -122,10 +124,10 @@ describe('liste des profils de la barre', () => {
   test('PRF-22-S4 : la liste a un nom, garde le focus et la page annonce le profil affiché', async () => {
     compteAuxProfils(['developpeur', 'culture'], 'developpeur')
     const { wrapper } = await ouvrirApplication('/veille')
-    const liste = wrapper.get(LISTE)
+    const choixProfil = wrapper.get(LISTE)
     expect(wrapper.get('[data-champ="profil-affiche"]').element.tagName).toBe('LABEL')
     expect(wrapper.get('[data-champ="profil-affiche"] > span').text()).toBe('Profil affiché')
-    ;(liste.element as HTMLSelectElement).focus()
+    ;(choixProfil.element as HTMLSelectElement).focus()
 
     await choisir(wrapper, 'culture')
     expect(document.activeElement).toBe(wrapper.get(LISTE).element)
@@ -146,7 +148,9 @@ describe('liste des profils de la barre', () => {
     ])
     expect(choisie(wrapper)).toBe('emploi')
   })
+})
 
+describe('liste des profils de la barre : refus, serveur antérieur et fin de session', () => {
   test('un choix refusé garde le profil affiché et le dit', async () => {
     const appels = compteAuxProfils(['developpeur', 'culture'], 'developpeur', {
       [`PUT ${PROFIL_AFFICHE}`]: erreurApi(400, 'Profil inactif.'),

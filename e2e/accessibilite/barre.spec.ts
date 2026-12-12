@@ -67,14 +67,14 @@ for (const { session, commande, role, textesMin } of SESSIONS) {
 test('barre, PRF-22-S4 : la liste des profils est nommée, contrastée, au focus visible et lisible à 320 px', async ({ page }) => {
   await page.goto('/banc/barre.html?session=ouverte&profils=deux')
   const barre = page.locator(BARRE)
-  const liste = barre.getByRole('combobox', { name: 'Profil affiché' })
-  await expect(liste).toHaveValue('developpeur')
-  await expect(liste.locator('option')).toHaveText(['Développeur', 'Expert métier'])
-  await verifierBordure(liste, 'repos')
-  await auditerEtats(liste, async (etat) => {
+  const choixProfil = barre.getByRole('combobox', { name: 'Profil affiché' })
+  await expect(choixProfil).toHaveValue('developpeur')
+  await expect(choixProfil.locator('option')).toHaveText(['Développeur', 'Expert métier'])
+  await verifierBordure(choixProfil, 'repos')
+  await auditerEtats(choixProfil, async (etat) => {
     await verifierContrastes(page, BARRE, TEXTES_BARRE_FERMEE + 1)
-    await verifierBordure(liste, etat)
-    const couleurs = await liste.evaluate((element) => {
+    await verifierBordure(choixProfil, etat)
+    const couleurs = await choixProfil.evaluate((element) => {
       const style = getComputedStyle(element)
       return { texte: style.color, fond: style.backgroundColor }
     })
