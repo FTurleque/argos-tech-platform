@@ -145,13 +145,21 @@ public class CatalogueSujets {
      * aucun sujet publié, n'y figure pas.
      */
     public List<SourceDesignee> sourcesEditoriales() {
+        return sourcesDesignees().stream().filter(designee -> designee.source().active()).toList();
+    }
+
+    /**
+     * Sources éditoriales que désignent les sujets publiés, actives ou non, dans l'ordre du catalogue des sources, avec ces
+     * sujets : une source inactive n'est pas collectée pour l'instance, mais reste celle de ses sujets (WEB-11).
+     */
+    public List<SourceDesignee> sourcesDesignees() {
         Map<String, List<String>> sujetsParSource = new LinkedHashMap<>();
         for (FicheSujet fiche : publies()) {
             for (String source : fiche.criteres().sourcesEditoriales()) {
                 sujetsParSource.computeIfAbsent(source, cle -> new ArrayList<>()).add(fiche.identifiant());
             }
         }
-        return sources.stream().filter(source -> source.active() && sujetsParSource.containsKey(source.identifiant()))
+        return sources.stream().filter(source -> sujetsParSource.containsKey(source.identifiant()))
                 .map(source -> new SourceDesignee(source, sujetsParSource.get(source.identifiant()))).toList();
     }
 }

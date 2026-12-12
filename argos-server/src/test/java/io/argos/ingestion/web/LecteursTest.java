@@ -325,4 +325,47 @@ class LecteursTest {
 
         assertEquals(String.join("\n", paragraphes).substring(0, LecteurPage.TEXTE_MAX), instantane.texte());
     }
+
+    private static String categorieRss(String canal) {
+        return flux(utf8("<rss version=\"2.0\" xmlns:media=\"http://search.yahoo.com/mrss/\"><channel><title>t</title>" + canal
+                + "</channel></rss>"));
+    }
+
+    private static String flux(byte[] contenu) {
+        return new LecteurFlux().lire(contenu).categorie();
+    }
+
+    /** WEB-11-S2 : la catégorie du flux est la première que déclare le canal RSS, avant ou après ses éléments. */
+    @Test
+    void web11S2CategorieDuCanalRssRelevee() {
+        String article = "<item><category>Article</category><title>a</title></item>";
+        assertEquals("Intelligence artificielle",
+                categorieRss("<category>Intelligence artificielle</category><category>Autre</category>" + article));
+        assertEquals("IA", categorieRss(article + "<category domain=\"d\"><![CDATA[IA]]></category>"));
+        assertEquals("R&D", categorieRss("<category>R&amp;D</category>" + article));
+        assertNull(categorieRss(article), "la catégorie d'un article n'est pas celle du flux");
+        assertNull(categorieRss("<image><category>Image</category></image>" + article));
+    }
+
+    /** WEB-11-S2 : la catégorie d'un flux Atom est l'attribut {@code term} de sa première catégorie. */
+    @Test
+    void web11S2CategorieDuFluxAtomRelevee() {
+        String entete = "<feed xmlns=\"http://www.w3.org/2005/Atom\"><title>t</title><id>urn:t</id>";
+        String article = "<entry><category term=\"article\"/><title>a</title><id>urn:a</id></entry>";
+        assertEquals("java", flux(utf8(entete + article + "<category term=\"java\" label=\"Java\"/></feed>")));
+        assertNull(flux(utf8(entete + article + "</feed>")));
+        assertEquals("", flux(utf8(entete + "<category label=\"Java\"/>" + article + "</feed>")));
+    }
+
+    /** WEB-11-S3, WEB-04 : une catégorie trop longue n'est pas relevée ; un balisage imbriqué n'est ni lu ni interprété. */
+    @Test
+    void web11S3CategorieHostileSansEffetSurLaLecture() {
+        String article = "<item><title>a</title></item>";
+        assertNull(categorieRss("<category>" + "x".repeat(FluxSansCategories.CATEGORIE_MAX + 1) + "</category>" + article));
+        assertNull(categorieRss("<category>" + "x &amp; ".repeat(50_000) + "</category>" + article));
+        assertEquals("IA", categorieRss("<category>I<script>alert(1)</script>A</category>" + article));
+        assertEquals("<script>alert(1)</script>",
+                categorieRss("<category>&lt;script&gt;alert(1)&lt;/script&gt;</category>" + article));
+        assertNull(categorieRss("<media:category>Podcast</media:category>" + article), "autre espace de noms");
+    }
 }

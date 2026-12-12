@@ -1,24 +1,41 @@
 # Tâches : ranger automatiquement les sources dans un thème
 
-Migration réservée : V58, à revérifier par `node .claude/scripts/numeros-libres.mjs` avant le développement. L'affichage dans « Sources » complète la tâche 3.4 du changement `refondre-navigation-et-pages`.
+Migration : V58. Ordre de fusion : après la V57 (`afficher-un-profil-a-la-fois`), car Flyway refuse une migration de numéro inférieur à la dernière appliquée. L'affichage dans « Sources » complète la tâche 3.4 du changement `refondre-navigation-et-pages`.
 
 ## 1. Serveur
 
-- [ ] 1.1 Relevé de la catégorie déclarée par un flux RSS ou Atom — couvre WEB-11-S2 — vérification : tests du lecteur de flux sur des flux enregistrés
-- [ ] 1.2 Règle d'attribution pure et nettoyage — couvre WEB-11-S1 à S3 — vérification : test unitaire de la règle
-- [ ] 1.3 Migration V58 et reprise idempotente — couvre WEB-11-S4 — vérification : test de migration sur une base remplie, reprise rejouée
-- [ ] 1.4 Provenance mise à jour par le changement et le retrait manuels ; champ `themeAutomatique` — couvre WEB-11-S5 — vérification : `ThemeSourceWebTest` ; `ContratClientIhmTest` passe
+- [x] 1.1 Relevé de la catégorie déclarée par un flux RSS ou Atom — couvre WEB-11-S2 — vérification : tests du lecteur de flux sur des flux enregistrés
+- [x] 1.2 Règle d'attribution pure et nettoyage — couvre WEB-11-S1 à S3 — vérification : test unitaire de la règle
+- [x] 1.3 Migration V58 et reprise idempotente — couvre WEB-11-S4 — vérification : test de migration sur une base remplie, reprise rejouée
+- [x] 1.4 Provenance mise à jour par le changement et le retrait manuels ; champ `themeAutomatique` — couvre WEB-11-S5 — vérification : `RangementAutomatiqueTest`, `ThemeSourceWebTest` ; `ContratClientIhmTest` passe
 
 ## 2. IHM
 
-- [ ] 2.1 Thème et provenance dans « Sources » — couvre WEB-11 — vérification : Vitest de `SourcesWebView`
+- [x] 2.1 Thème et provenance dans « Sources » — couvre WEB-11 — vérification : Vitest de `SourcesWebView`
 
 ## 3. Documentation
 
-- [ ] 3.1 Fiche `veille-rss-web`, arc42 §8.7, guide intégré — vérification : `node scripts/verifier-docs.mjs` passe
+- [x] 3.1 Fiche `veille-rss-web`, arc42 §8.7, guide intégré — vérification : `node scripts/verifier-docs.mjs` passe
+
+## Décisions de l'implémentation (2026-12-12)
+
+| Décision | Motif |
+|---|---|
+| Provenance à trois états (`A_RANGER`, `AUTOMATIQUE`, `CHOISI`) | un booléen confond une source jamais rangée et un thème retiré à la main (`design.md`, « Persistance et intégrité ») |
+| Un flux existant hors de tout sujet est rangé à sa collecte suivante | la reprise n'émet aucune requête de plus et reste sous les bornes de R-19 |
+| Une source suivie par un utilisateur est « d'un sujet » par son adresse canonique, même si le catalogue ne la collecte pas | le sujet de la source ne dépend pas de l'état de sa collecte par l'instance |
+| Les sources du catalogue prennent aussi le libellé de leur sujet | WEB-11-S1 ; leurs articles rejoignent le thème dans « Actualités » |
+| Une catégorie trop longue est refusée, jamais tronquée | WEB-11-S3 |
+| Enregistrer tel quel un thème automatique le rend choisi | l'enregistrement est un geste du propriétaire |
+
+Limite : un thème retiré à la main avant V58 ne se distingue pas d'un thème jamais posé ; la reprise peut ranger cette source une fois.
 
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| WEB-11 | S1 à S5 | Règle d'attribution / DC-1 ; Persistance | 1.1 à 1.4, 2.1 | à écrire | non exécutée |
+| WEB-11 | S1 | Règle d'attribution / DC-1 | 1.2, 1.3 | `RangementTest` : `web11S1LeSujetLEmporteSurLaCategorie`, `premierSujetDansLOrdreAlphabetique`, `sourceReconnueParLAdresseDesSourcesEditoriales` ; `RangementAutomatiqueTest` : `web11S1RepriseDUneSourceDeSujet`, `sourceDuCatalogueRangeeSousSonSujet` ; `CatalogueSujetsTest#sourceInactiveDesigneeSansEtreCollectee` | non exécutée |
+| WEB-11 | S2 | Règle d'attribution / DC-1 | 1.1, 1.2 | `LecteursTest` : `web11S2CategorieDuCanalRssRelevee`, `web11S2CategorieDuFluxAtomRelevee` ; `RangementTest#web11S2CategorieDuFlux` ; `RangementAutomatiqueTest` : `web11S2CategorieDuFluxAjoute`, `sourceExistanteRangeeASaCollecteSuivante` | non exécutée |
+| WEB-11 | S3 | Règle d'attribution / DC-1 ; Sécurité | 1.1, 1.2 | `RangementTest#web11S3CategorieRefusee` ; `NomsDeThemeTest#nomVenuDUnFluxEcarte` ; `LecteursTest#web11S3CategorieHostileSansEffetSurLaLecture` ; `RangementAutomatiqueTest#web11S3CategorieRefuseeAjoutReussi` | non exécutée |
+| WEB-11 | S4 | Persistance et intégrité ; Gestion des erreurs | 1.3 | `MigrationV58Test` ; `RangementAutomatiqueTest` : `web11S4ChoixManuelConserve`, `themeSansProvenanceConserve`, `collecteEnEchecLaisseLaSourceARanger`, `baseIndisponibleNeBloquePasLeDemarrage`, `journalDeLaRepriseSansNomDeSource` | non exécutée |
+| WEB-11 | S5 | Persistance et intégrité | 1.4, 2.1 | `RangementAutomatiqueTest#web11S5Correction` ; `argos-ui/tests/vues/sources-web.spec.ts` (provenance, WEB-11-S5, WEB-04) ; `argos-ui/tests/sources-web.test.mjs` ; `e2e/tests/actualites-themes.spec.ts` (provenance) | non exécutée |

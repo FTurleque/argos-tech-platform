@@ -4,6 +4,7 @@
 -- web. Les adresses sont sous le domaine réservé « .example » (RFC 2606) : aucune ne se résout. La prochaine collecte est
 -- fixée à une heure, la fréquence de collecte : la source n'est pas échue pendant le parcours qui vient de la préparer.
 -- Idempotent : identifiants fixes, sources et actualités du compte réécrites à chaque préparation. Textes fictifs.
+-- Provenance du thème (WEB-11) : automatique pour les deux premières sources, choisi pour les autres sources rangées.
 -- Variables : compte (compte propriétaire des sources).
 BEGIN;
 
@@ -28,14 +29,16 @@ INSERT INTO e2e_sources VALUES
   (6, false, 'https://ancien-blog.example/rss.xml', 'Ancien blog technique', NULL, 'Réponse HTTP 404 : flux introuvable');
 
 INSERT INTO source_web (id, portee, proprietaire_id, type, adresse, libelle, theme, etat, echecs_consecutifs,
-                        derniere_erreur, derniere_collecte_le, dernier_succes_le, prochaine_collecte_le, cree_par, cree_le)
+                        derniere_erreur, derniere_collecte_le, dernier_succes_le, prochaine_collecte_le, cree_par, cree_le,
+                        theme_provenance)
 SELECT pg_temp.e2e_identifiant(source.numero), 'PERSONNELLE', (SELECT compte FROM e2e_proprietaire),
        CASE WHEN source.page THEN 'PAGE' ELSE 'FLUX' END,
        source.adresse, source.libelle, source.theme, CASE WHEN source.erreur IS NULL THEN 'ACTIVE' ELSE 'EN_ERREUR' END,
        CASE WHEN source.erreur IS NULL THEN 0 ELSE 3 END, source.erreur,
        now() - interval '10 minutes',
        CASE WHEN source.erreur IS NULL THEN now() - interval '10 minutes' ELSE now() - interval '3 days' END,
-       now() + interval '1 hour', (SELECT compte FROM e2e_proprietaire), now() - interval '30 days'
+       now() + interval '1 hour', (SELECT compte FROM e2e_proprietaire), now() - interval '30 days',
+       CASE WHEN source.numero > 2 AND source.theme IS NOT NULL THEN 'CHOISI' ELSE 'AUTOMATIQUE' END
 FROM e2e_sources AS source;
 
 -- Actualités : numéro, changement de page (sinon article), titre, lien, âge en heures, extrait, numéros des sources qui

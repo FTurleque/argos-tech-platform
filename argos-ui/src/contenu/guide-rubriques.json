@@ -141,7 +141,8 @@
     "sousMenu": "S’abonner",
     "reserve": null,
     "paragraphes": [
-      "Les sources web que vous voyez, les vôtres et celles de vos espaces, avec leur portée, leur état (active ou en erreur) et leur thème. Le thème d’une source se choisit parmi les thèmes existants, ou se crée sous un nouveau nom : « Actualités » regroupe alors ses articles. « Sans thème » est réservé aux sources non rangées ; « Emploi », réservé aux baromètres, est refusé. Dans un espace, seul un administrateur range ses sources."
+      "Les sources web que vous voyez, les vôtres et celles de vos espaces, avec leur portée, leur état (active ou en erreur) et leur thème. Le thème d’une source se choisit parmi les thèmes existants, ou se crée sous un nouveau nom : « Actualités » regroupe alors ses articles. « Sans thème » est réservé aux sources non rangées ; « Emploi », réservé aux baromètres, est refusé. Dans un espace, seul un administrateur range ses sources.",
+      "Une source ajoutée se range d’elle-même : dans le sujet du catalogue dont elle est une source éditoriale, sinon dans la catégorie que son flux déclare. Un tel thème porte la mention « Thème automatique », un thème rangé à la main « Thème choisi ». Un thème que vous choisissez ou retirez n’est jamais recalculé."
     ],
     "etapes": [
       "Ouvrez « S’abonner », puis « Sources », ou la vignette d’un thème dans « Gérer l’actualité ».",
@@ -151,8 +152,8 @@
     ],
     "capture": {
       "fichier": "sources.webp",
-      "alternative": "Page « Sources » : explication du thème d’une source, puis chaque source web avec sa portée, son état (active ou en erreur), son thème et le champ pour le changer.",
-      "legende": "« Sources » : portée, état et thème de chaque source web."
+      "alternative": "Page « Sources » : explication du thème d’une source, puis chaque source web avec sa portée, son état (active ou en erreur), la provenance de son thème (automatique ou choisi) et le champ pour le changer.",
+      "legende": "« Sources » : portée, état, thème de chaque source web et provenance du thème."
     }
   },
   {

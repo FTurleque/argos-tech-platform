@@ -21,7 +21,7 @@ import io.argos.commun.Jdbc;
  * identifiée par sa clé du catalogue et portant les sujets publiés qui la désignent. Le collecteur web la collecte comme
  * les autres sources ; en base, elle n'est lisible que des comptes qu'un abonnement actif fait suivre l'un de ses sujets
  * (migration V55). Les écritures se font hors contexte utilisateur : {@code argos_app} ne crée, ne modifie ni ne supprime
- * une source du catalogue.
+ * une source du catalogue. Son thème est le libellé du premier de ses sujets (WEB-11), réécrit à chaque synchronisation.
  */
 @ApplicationScoped
 public class SourcesDuCatalogue {
@@ -50,6 +50,9 @@ public class SourcesDuCatalogue {
     @Inject
     Jdbc jdbc;
 
+    @Inject
+    RangementAutomatique rangement;
+
     /** Horloge commune du serveur (producteur {@code io.argos.horloge}), remplaçable par les tests. */
     @Inject
     Clock horloge;
@@ -65,10 +68,12 @@ public class SourcesDuCatalogue {
         int tenues = 0;
         for (Declaration declaration : declarations) {
             tenues += jdbc.modifier("""
-                    INSERT INTO source_web (id, portee, type, adresse, libelle, cle_catalogue, sujets, prochaine_collecte_le)
-                    VALUES (?, 'CATALOGUE', 'FLUX', ?, ?, ?, ?, ?)
+                    INSERT INTO source_web (id, portee, type, adresse, libelle, cle_catalogue, sujets, prochaine_collecte_le,
+                                            theme, theme_provenance)
+                    VALUES (?, 'CATALOGUE', 'FLUX', ?, ?, ?, ?, ?, ?, 'AUTOMATIQUE')
                     ON CONFLICT (cle_catalogue) WHERE cle_catalogue IS NOT NULL DO UPDATE
                         SET libelle = EXCLUDED.libelle, sujets = EXCLUDED.sujets, adresse = EXCLUDED.adresse,
+                            theme = EXCLUDED.theme, theme_provenance = EXCLUDED.theme_provenance,
                             etat = CASE WHEN source_web.adresse = EXCLUDED.adresse THEN source_web.etat ELSE 'ACTIVE' END,
                             echecs_consecutifs = CASE WHEN source_web.adresse = EXCLUDED.adresse
                                 THEN source_web.echecs_consecutifs ELSE 0 END,
@@ -79,7 +84,8 @@ public class SourcesDuCatalogue {
                     WHERE source_web.portee = 'CATALOGUE'
                     """, Jdbc.parametres(UUID.randomUUID(), declaration.adresse(),
                     Conversions.couper(declaration.libelle(), SourcesWeb.LIBELLE_MAX), declaration.cle(),
-                    new Jdbc.Tableau("text", declaration.sujets()), maintenant));
+                    new Jdbc.Tableau("text", declaration.sujets()), maintenant,
+                    rangement.themeDesSujets(declaration.sujets())));
         }
         int supprimees = jdbc.modifier("DELETE FROM source_web WHERE portee = 'CATALOGUE' AND cle_catalogue <> ALL (?)",
                 Jdbc.parametres(new Jdbc.Tableau("text", declarations.stream().map(Declaration::cle).toList())));

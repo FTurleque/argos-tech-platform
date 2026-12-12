@@ -2,6 +2,7 @@ package io.argos.signal.web;
 
 import java.text.Normalizer;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.regex.Pattern;
 
 import io.argos.commun.DonneeInvalide;
@@ -29,6 +30,7 @@ public final class NomsDeTheme {
 
     private static final Pattern BLANCS_DE_BORD = Pattern.compile("^[\\p{Z}\\p{Cf}\\s]+|[\\p{Z}\\p{Cf}\\s]+$");
     private static final Pattern CARACTERES_DE_FORMAT = Pattern.compile("\\p{Cf}");
+    private static final Pattern CARACTERES_INVISIBLES = Pattern.compile("[\\p{Cc}\\p{Cf}]");
     private static final Pattern BLANCS_INTERIEURS = Pattern.compile("[\\p{Z}\\s]+");
     private static final String SANS_THEME_CANONIQUE = canonique(SANS_THEME);
 
@@ -69,22 +71,48 @@ public final class NomsDeTheme {
      */
     static String valide(String theme) {
         String nom = sansBlancsDeBord(theme);
+        motifDeRefus(nom).ifPresent(motif -> {
+            throw refus(motif);
+        });
+        return nom;
+    }
+
+    /**
+     * Nom de thème tiré d'un texte que l'utilisateur n'a pas saisi (catégorie d'un flux, contenu externe non fiable ; libellé
+     * d'un sujet), vide s'il est nul ou refusé par les règles de {@link #valide} une fois nettoyé : chaque suite de blancs,
+     * retours à la ligne compris, devient une espace ; les caractères de contrôle et de format (largeur nulle, sens
+     * d'écriture) sont retirés. Un nom trop long est refusé, jamais tronqué, et un balisage reste un texte brut.
+     */
+    static Optional<String> admis(String texte) {
+        if (texte == null) {
+            return Optional.empty();
+        }
+        String visible = CARACTERES_INVISIBLES.matcher(blancsNormalises(texte)).replaceAll("");
+        return Optional.of(blancsNormalises(visible)).filter(nom -> motifDeRefus(nom).isEmpty());
+    }
+
+    /** Motif du refus d'un nom sans blancs de bord, vide s'il est admis (WEB-08). */
+    private static Optional<String> motifDeRefus(String nom) {
         if (nom.isEmpty()) {
-            throw refus("Le thème ne doit pas être vide.");
+            return Optional.of("Le thème ne doit pas être vide.");
         }
         if (nom.codePointCount(0, nom.length()) > LONGUEUR_MAX) {
-            throw refus("Le thème ne doit pas dépasser " + LONGUEUR_MAX + " caractères.");
+            return Optional.of("Le thème ne doit pas dépasser " + LONGUEUR_MAX + " caractères.");
         }
         if (nom.codePoints().anyMatch(Character::isISOControl)) {
-            throw refus("Le thème ne doit contenir aucun caractère de contrôle.");
+            return Optional.of("Le thème ne doit contenir aucun caractère de contrôle.");
         }
         if (seConfondAvecSansTheme(nom)) {
-            throw refus("« " + SANS_THEME + " » est réservé aux sources sans thème : retirez le thème de la source.");
+            return Optional.of("« " + SANS_THEME + " » est réservé aux sources sans thème : retirez le thème de la source.");
         }
         if (THEME_RESERVE_EMPLOI.equals(canonique(nom))) {
-            throw refus("Le thème « " + nom + " » est réservé aux baromètres de l'emploi : choisissez un autre nom.");
+            return Optional.of("Le thème « " + nom + " » est réservé aux baromètres de l'emploi : choisissez un autre nom.");
         }
-        return nom;
+        return Optional.empty();
+    }
+
+    private static String blancsNormalises(String texte) {
+        return BLANCS_INTERIEURS.matcher(texte).replaceAll(" ").strip();
     }
 
     private static String sansBlancsDeBord(String theme) {
@@ -94,7 +122,7 @@ public final class NomsDeTheme {
     private static String canonique(String theme) {
         String compose = Normalizer.normalize(sansBlancsDeBord(theme), Normalizer.Form.NFC);
         String sansFormat = CARACTERES_DE_FORMAT.matcher(compose).replaceAll("");
-        return BLANCS_INTERIEURS.matcher(sansFormat).replaceAll(" ").strip().toLowerCase(Locale.ROOT);
+        return blancsNormalises(sansFormat).toLowerCase(Locale.ROOT);
     }
 
     private static DonneeInvalide refus(String message) {

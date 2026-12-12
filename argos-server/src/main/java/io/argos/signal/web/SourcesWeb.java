@@ -46,6 +46,9 @@ import io.argos.signal.analyse.DemandesParCompte;
  * collecte pas en même temps. Si l'enregistrement échoue, la source reste enregistrée à l'état {@code EN_ERREUR} avec
  * son motif et le planificateur la reprend après l'attente d'un échec.
  *
+ * <p>La source ajoutée reçoit son thème de la règle automatique (WEB-11, {@link RangementAutomatique}) ; un thème que le compte
+ * change ou retire ensuite est tenu pour choisi.
+ *
  * <p>Un compte a au plus un ajout ou une collecte à la demande en cours ({@link DemandesParCompte}).
  */
 @ApplicationScoped
@@ -62,7 +65,8 @@ public class SourcesWeb {
 
     private static final String COLONNES = """
             id, portee, espace_id, proprietaire_id, type, adresse, libelle, etat, echecs_consecutifs, derniere_erreur,
-            derniere_collecte_le, dernier_succes_le, prochaine_collecte_le, cree_le, theme""";
+            derniere_collecte_le, dernier_succes_le, prochaine_collecte_le, cree_le, theme,
+            theme IS NOT NULL AND theme_provenance = 'AUTOMATIQUE'""";
 
     @Inject
     ContexteBase base;
@@ -78,6 +82,9 @@ public class SourcesWeb {
 
     @Inject
     DemandesParCompte demandes;
+
+    @Inject
+    RangementAutomatique rangement;
 
     @ConfigProperty(name = "argos.veille-web.sources-personnelles-max", defaultValue = "50")
     int sourcesPersonnellesMax;
@@ -112,9 +119,10 @@ public class SourcesWeb {
         boolean personnelle = SourceWeb.PERSONNELLE.equals(demande.portee());
         UUID id = UUID.randomUUID();
         UUID espace = personnelle ? null : demande.espaceId();
+        String theme = rangement.pour(adresse, lecture.categorie()).theme();
         try (StockActualites.Verrou verrou = stock.verrouiller(id).orElseThrow(
                 () -> new IllegalStateException("verrou de la source " + id + " indisponible"))) {
-            inserer(demande, compteId, personnelle, adresse, libelle, id, espace);
+            inserer(demande, compteId, new SourceAInserer(id, espace, personnelle, adresse, libelle, theme));
             collecte.premiereCollecte(id, lecture);
         }
         return id;
@@ -130,10 +138,13 @@ public class SourcesWeb {
         }
     }
 
-    private void inserer(Demande demande, UUID compteId, boolean personnelle, String adresse, String libelle, UUID id,
-            UUID espace) {
-        base.executer(new Contexte(compteId, null, espace), connexion -> {
-            if (personnelle) {
+    /** Source à insérer, adresse et contenu validés ; le thème est celui de la règle automatique, nul si elle n'en donne pas. */
+    private record SourceAInserer(UUID id, UUID espaceId, boolean personnelle, String adresse, String libelle, String theme) {
+    }
+
+    private void inserer(Demande demande, UUID compteId, SourceAInserer source) {
+        base.executer(new Contexte(compteId, null, source.espaceId()), connexion -> {
+            if (source.personnelle()) {
                 Jdbc.unique(connexion, "SELECT pg_advisory_xact_lock(hashtext(?))", Jdbc.parametres("source_web:" + compteId),
                         resultat -> null);
                 if (compterPersonnelles(connexion) >= sourcesPersonnellesMax) {
@@ -142,10 +153,12 @@ public class SourcesWeb {
             }
             try {
                 Jdbc.modifier(connexion, """
-                        INSERT INTO source_web (id, portee, espace_id, proprietaire_id, type, adresse, libelle, cree_par)
-                        VALUES (?, ?, ?, ?, ?, ?, ?, argos_compte_courant())
-                        """, Jdbc.parametres(id, demande.portee(), espace, personnelle ? compteId : null, demande.type(),
-                        adresse, Conversions.couper(libelle, LIBELLE_MAX)));
+                        INSERT INTO source_web (id, portee, espace_id, proprietaire_id, type, adresse, libelle, theme,
+                                                theme_provenance, cree_par)
+                        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'AUTOMATIQUE', argos_compte_courant())
+                        """, Jdbc.parametres(source.id(), demande.portee(), source.espaceId(),
+                        source.personnelle() ? compteId : null, demande.type(), source.adresse(),
+                        Conversions.couper(source.libelle(), LIBELLE_MAX), source.theme()));
             } catch (ErreurBase erreur) {
                 if (erreur.violationUnicite()) {
                     throw new RegleViolee("SOURCE_EXISTANTE", "Cette adresse est déjà suivie.");
@@ -179,14 +192,16 @@ public class SourcesWeb {
 
     /**
      * Range une source dans un thème, ou l'en retire (thème nul) ; renvoie faux si la politique RLS a refusé la
-     * modification. Le contrôle du rôle est celui de la couche d'exposition.
+     * modification. Le contrôle du rôle est celui de la couche d'exposition. Le thème, ou son absence, est dès lors choisi :
+     * la règle automatique ne le remplace plus (WEB-11).
      *
      * @throws DonneeInvalide si le nom est refusé (voir {@link NomsDeTheme#valide})
      */
     public boolean changerTheme(SourceWeb source, String theme, UUID compteId) {
         String nom = theme == null ? null : NomsDeTheme.valide(theme);
         return base.executer(new Contexte(compteId, null, source.espaceId()),
-                connexion -> Jdbc.modifier(connexion, "UPDATE source_web SET theme = ? WHERE id = ?",
+                connexion -> Jdbc.modifier(connexion, 
+                        "UPDATE source_web SET theme = ?, theme_provenance = 'CHOISI' WHERE id = ?",
                         Jdbc.parametres(nom, source.id())) == 1);
     }
 
@@ -250,6 +265,6 @@ public class SourcesWeb {
                 resultat.getString(2), resultat.getObject(3, UUID.class), resultat.getObject(4, UUID.class), resultat.getString(5),
                 resultat.getString(6), resultat.getString(7), resultat.getString(8), resultat.getInt(9), resultat.getString(10),
                 Conversions.instant(resultat, 11), Conversions.instant(resultat, 12), Conversions.instant(resultat, 13),
-                Conversions.instant(resultat, 14), resultat.getString(15)));
+                Conversions.instant(resultat, 14), resultat.getString(15), resultat.getBoolean(16)));
     }
 }

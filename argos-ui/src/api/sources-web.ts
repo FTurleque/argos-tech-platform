@@ -23,8 +23,10 @@ export interface SourceWebLue {
   dernierSuccesLe: string | null
   prochaineCollecteLe: string | null
   creeLe: string
-  /** Thème rangé par le propriétaire (WEB-08) ; nul sans thème, absent d'un serveur antérieur. */
+  /** Thème de la source (WEB-08) ; nul sans thème, absent d'un serveur antérieur. */
   theme?: string | null
+  /** Vrai si le thème a été attribué par la règle automatique (WEB-11) ; absent d'un serveur antérieur. */
+  themeAutomatique?: boolean
 }
 
 /** Corps du rangement (schéma `ThemeSource`) : la clé est obligatoire, nulle pour retirer le thème. */

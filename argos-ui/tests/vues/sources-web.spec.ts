@@ -103,6 +103,48 @@ describe('SourcesWebView : rangement', () => {
 
 })
 
+describe('SourcesWebView : provenance du thème (WEB-11)', () => {
+  const automatique = { ...source('a', 'Blog Java', 'Java'), themeAutomatique: true }
+  const choisie = { ...source('c', 'Agile', 'IA'), themeAutomatique: false }
+  const sansTheme = { ...source('b', 'Gazette cloud', null), themeAutomatique: false }
+
+  test('chaque thème dit s’il est automatique ou choisi ; le champ porte cette description', async () => {
+    simulerApi({ [`GET ${LISTE}`]: { corps: [automatique, choisie, sansTheme] } })
+    const { wrapper } = await monter('/sources')
+
+    const provenance = ligne(wrapper, 'a').get('[data-champ="provenance"]')
+    expect(provenance.text()).toBe('Thème automatique')
+    expect(ligne(wrapper, 'a').get('input[name="theme"]').attributes('aria-describedby')).toBe(provenance.attributes('id'))
+    expect(ligne(wrapper, 'c').get('[data-champ="provenance"]').text()).toBe('Thème choisi')
+    expect(ligne(wrapper, 'b').find('[data-champ="provenance"]').exists()).toBe(false)
+    expect(ligne(wrapper, 'b').get('input[name="theme"]').attributes('aria-describedby')).toBeUndefined()
+    wrapper.unmount()
+  })
+
+  test('WEB-11-S5 : un thème automatique corrigé devient choisi', async () => {
+    simulerApi({
+      [`GET ${LISTE}`]: { corps: [automatique] },
+      [`PATCH ${LISTE}/a`]: { corps: { ...automatique, theme: 'JVM', themeAutomatique: false } },
+    })
+    const { wrapper } = await monter('/sources')
+
+    await ranger(wrapper, 'a', 'JVM')
+
+    expect(ligne(wrapper, 'a').get('[data-champ="provenance"]').text()).toBe('Thème choisi')
+    wrapper.unmount()
+  })
+
+  test('WEB-04 : un thème venu d’un flux s’affiche comme du texte, jamais comme du balisage', async () => {
+    const piege = '<img src=x onerror=alert(1)>'
+    simulerApi({ [`GET ${LISTE}`]: { corps: [{ ...automatique, theme: piege }] } })
+    const { wrapper } = await monter('/sources')
+
+    expect((ligne(wrapper, 'a').get('input[name="theme"]').element as HTMLInputElement).value).toBe(piege)
+    expect(wrapper.find('img[src="x"]').exists()).toBe(false)
+    wrapper.unmount()
+  })
+})
+
 describe('SourcesWebView : refus du rangement', () => {
   test('un refus du serveur est affiché tel quel et laisse le thème rangé', async () => {
     simulerApi({
