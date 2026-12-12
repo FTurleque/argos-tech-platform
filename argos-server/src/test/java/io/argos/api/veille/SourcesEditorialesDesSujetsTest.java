@@ -161,11 +161,13 @@ class SourcesEditorialesDesSujetsTest {
 
     /**
      * PRF-02-S5, PRF-02-S7 : la source d'un sujet paraît avec le profil de l'abonnement, celle d'un sujet suivi par l'équipe avec
-     * chaque profil (Q-2) ; une source d'espace n'est rattachée à aucun profil et paraît avec chacun.
+     * chaque profil (Q-2) ; une source d'espace n'est rattachée à aucun profil et paraît avec chacun. Le thème du sujet
+     * (WEB-11) comme « Sans thème » ne paraissent qu'avec le profil qui en a un article.
      */
     @Test
     void prf02S5ActualitesDuProfilDemande() {
-        jeu.actualite(synchroniser("python"), "Python 3.15 publié", "Notes de version", null, JOUR);
+        UUID sourceDuSujet = synchroniser("python");
+        jeu.actualite(sourceDuSujet, "Python 3.15 publié", "Notes de version", null, JOUR);
         UUID sourceA = jeu.sourceEspace(espaceA, Api.compte("ines"));
         baseDeTest.exec("UPDATE source_web SET theme = 'Interne' WHERE id = ?", sourceA);
         jeu.actualite(sourceA, "Note interne de l'espace A", "texte", null, JOUR.minusSeconds(60));
@@ -179,6 +181,9 @@ class SourcesEditorialesDesSujetsTest {
         JsonPath culture = actualitesDuProfil("culture", ACTUALITES);
         assertEquals(List.of("Note interne de l'espace A"), culture.getList("items.titre"));
         assertEquals(1, culture.getInt("total"));
+        assertEquals(List.of("Interne", "Python"), actualitesDuProfil("developpeur", ACTUALITES + "/themes").getList("theme"));
+        assertEquals(0, actualitesDuProfil("culture", ACTUALITES + "?theme=Python").getInt("total"));
+        baseDeTest.exec("UPDATE source_web SET theme = NULL WHERE id = ?", sourceDuSujet);
         assertEquals(List.of("Interne", "Sans thème"), actualitesDuProfil("developpeur", ACTUALITES + "/themes").getList("theme"));
         assertEquals(List.of("Interne", "Cinéma et séries"),
                 actualitesDuProfil("culture", ACTUALITES + "/themes").getList("theme"));
