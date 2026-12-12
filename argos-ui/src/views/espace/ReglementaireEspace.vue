@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // Veille réglementaire d'un espace (REG-12, REG-13) : fiches, calendrier, domaines et rappels ; ou une seule fiche, que
 // `?fiche=` désigne pour que son adresse se partage. Les domaines, lus ici, servent au filtre, à l'expertise et aux réglages.
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import {
   fetchDomaines,
   fetchRappelsReglementaires,
   modifierRappelsReglementaires,
   type DomaineMetier,
+  type EtatValidation,
 } from '../../api/reglementaire'
 import { lectureDeVue } from '../../contenu/lecture-vue'
 import CalendrierReglementaire from './CalendrierReglementaire.vue'
@@ -26,6 +27,8 @@ const props = defineProps<{
 const route = useRoute()
 const ficheId = computed(() => (typeof route.query.fiche === 'string' ? route.query.fiche : ''))
 const domaines = ref<DomaineMetier[] | null>(null)
+const filtreEtat = ref<EtatValidation | ''>('')
+const filtreDomaine = ref('')
 
 const {
   erreur: erreurDomaines,
@@ -36,6 +39,9 @@ const {
   (lus) => (domaines.value = lus),
 )
 
+// De la liste à une fiche, et retour, le lien suivi quitte la page : le titre affiché reçoit le focus.
+watch(ficheId, (ouverte) => document.getElementById(ouverte ? 'titre-fiche' : 'titre-fiches')?.focus(), { flush: 'post' })
+
 onMounted(chargerDomaines)
 </script>
 
@@ -45,11 +51,18 @@ onMounted(chargerDomaines)
     :key="ficheId"
     :espace-id="espaceId"
     :fiche-id="ficheId"
-    :domaines="domaines ?? []"
+    :domaines="domaines"
+    :erreur-domaines="erreurDomaines"
+    :reessayer-domaines="reessayerDomaines"
     :relire-espace="relireEspace"
   />
   <template v-else>
-    <FichesReglementaires :espace-id="espaceId" :domaines="domaines ?? []" />
+    <FichesReglementaires
+      v-model:etat="filtreEtat"
+      v-model:domaine="filtreDomaine"
+      :espace-id="espaceId"
+      :domaines="domaines"
+    />
     <CalendrierReglementaire :espace-id="espaceId" />
     <DomainesReglementaires
       :espace-id="espaceId"
@@ -68,7 +81,8 @@ onMounted(chargerDomaines)
       :modifier="(jours) => modifierRappelsReglementaires(espaceId, jours)"
       :relire-espace="relireEspace"
     >
-      Les experts d’un texte reçoivent un rappel ce nombre de jours avant son entrée en vigueur ; 0 désigne le jour même.
+      Les experts d’un texte et les membres dont le profil « Expert métier » est actif reçoivent un rappel ce nombre de jours
+      avant son entrée en vigueur ; 0 désigne le jour même.
     </RappelsJours>
   </template>
 </template>

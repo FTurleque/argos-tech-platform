@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Commandes de l'expert sur une fiche (REG-13). En attente : corriger, valider, rejeter avec un motif. Validée : avancer le
 // suivi et associer une demande d'évolution. Une décision est définitive : elle se confirme, et une correction non
-// enregistrée la retient. Après un refus, la fiche est relue si elle a pu changer ; une saisie en cours est gardée.
-import { computed, ref, watch } from 'vue'
+// enregistrée retient la validation. Après un refus, la fiche est relue si elle a pu changer ; les champs saisis sont gardés.
+import { computed, nextTick, ref, watch } from 'vue'
 import {
   associerDemande,
   avancerFiche,
@@ -17,17 +17,28 @@ import { STATUT_CONFLIT } from '../../api/statuts-http'
 import { messageEchec } from '../../contenu/alimentation'
 import ConfirmationAction from '../../contenu/ConfirmationAction.vue'
 import { droitsChanges } from '../../contenu/espaces'
-import { accepteDemande, correctionDeSaisie, etapesSuivantes, libelleSuivi, saisieDeFiche } from '../../contenu/reglementaire'
+import {
+  accepteDemande,
+  correctionDeSaisie,
+  etapesSuivantes,
+  libelleSuivi,
+  reporterSaisie,
+  saisieDeFiche,
+} from '../../contenu/reglementaire'
 import { suivreDemontage } from '../../contenu/suivi-demontage'
 import { dateLisible } from '../../contenu/veille-profils'
 
 const props = defineProps<{
   fiche: FicheAnalyse
-  domaines: readonly DomaineMetier[]
+  domaines: readonly DomaineMetier[] | null
+  erreurDomaines: string
+  reessayerDomaines: (cible: HTMLElement | null) => Promise<void>
   /** Montre la fiche rendue par le serveur. */
   remplacer: (modifiee: FicheAnalyse) => Promise<void>
   relireFiche: () => Promise<void>
   relireEspace: () => Promise<void>
+  /** Affiche un refus à la place de ces commandes, quand la fiche relue les retire. */
+  signaler: (message: string) => void
 }>()
 
 const saisie = ref(saisieDeFiche(props.fiche))
@@ -36,17 +47,19 @@ const adresse = ref(props.fiche.demande?.adresse ?? '')
 const erreur = ref('')
 const annonce = ref('')
 const enCours = ref(false)
+const titre = ref<HTMLElement | null>(null)
+const champDate = ref<HTMLInputElement | null>(null)
 const estDemontee = suivreDemontage()
 
 const enAttente = computed(() => props.fiche.etatValidation === 'EN_ATTENTE_VALIDATION')
 const etapes = computed(() => (props.fiche.etatValidation === 'VALIDEE' ? etapesSuivantes(props.fiche.etatSuivi) : []))
 const demandeAdmise = computed(() => props.fiche.etatValidation === 'VALIDEE' && accepteDemande(props.fiche.etatSuivi))
 
-// La saisie suit la fiche relue, sauf si la personne l'a commencée.
+// La saisie suit la fiche relue, sauf dans les champs que la personne a modifiés.
 watch(
   () => props.fiche,
   (nouvelle, ancienne) => {
-    if (!correctionDeSaisie(ancienne, saisie.value)) saisie.value = saisieDeFiche(nouvelle)
+    saisie.value = reporterSaisie(ancienne, nouvelle, saisie.value)
     if (adresse.value === (ancienne.demande?.adresse ?? '')) adresse.value = nouvelle.demande?.adresse ?? ''
   },
 )
@@ -67,6 +80,8 @@ async function agir(action: () => Promise<FicheAnalyse>, reussite: string): Prom
     if (estDemontee()) return false
     erreur.value = messageEchec(echec)
     await relireSiChangee(echec)
+    await nextTick()
+    if (estDemontee()) props.signaler(erreur.value)
     return false
   } finally {
     enCours.value = false
@@ -78,7 +93,17 @@ async function relireSiChangee(echec: unknown): Promise<void> {
   else if ((echec as { status?: number } | null)?.status === STATUT_CONFLIT) await props.relireFiche()
 }
 
+/** Dit qu'une date est commencée sans être complète : le champ la rend vide, ce qui vaudrait « à confirmer ». */
+function dateIncomplete(): boolean {
+  if (!champDate.value?.validity.badInput) return false
+  annonce.value = ''
+  erreur.value = 'Complétez la date d’entrée en vigueur, ou videz-la si elle reste à confirmer.'
+  champDate.value.focus()
+  return true
+}
+
 async function corriger(): Promise<void> {
+  if (dateIncomplete()) return
   const correction = correctionDeSaisie(props.fiche, saisie.value)
   if (!correction) {
     erreur.value = ''
@@ -91,6 +116,7 @@ async function corriger(): Promise<void> {
 }
 
 async function valider(): Promise<void> {
+  if (dateIncomplete()) return
   if (correctionDeSaisie(props.fiche, saisie.value)) {
     annonce.value = ''
     erreur.value = 'Enregistrez d’abord votre correction : la validation porte sur la fiche enregistrée.'
@@ -114,7 +140,7 @@ async function associer(): Promise<void> {
 
 <template>
   <section class="expertise" aria-labelledby="titre-expertise" data-expertise>
-    <h3 id="titre-expertise">Expertise</h3>
+    <h3 id="titre-expertise" ref="titre" tabindex="-1">Expertise</h3>
     <p v-if="erreur" class="status status-down" role="alert" data-erreur="expertise">{{ erreur }}</p>
     <output class="muted" aria-live="polite" data-annonce-expertise>{{ annonce }}</output>
 
@@ -123,12 +149,16 @@ async function associer(): Promise<void> {
         <label for="correction-resume">Résumé</label>
         <textarea id="correction-resume" v-model="saisie.resume" rows="5" maxlength="2000"></textarea>
         <label for="correction-date">Date d’entrée en vigueur</label>
-        <input id="correction-date" v-model="saisie.dateEffet" type="date" aria-describedby="aide-date" />
+        <input id="correction-date" ref="champDate" v-model="saisie.dateEffet" type="date" aria-describedby="aide-date" />
         <p id="aide-date" class="muted">Laissez la date vide si elle reste à confirmer.</p>
         <button v-if="fiche.dateEffetIa" type="button" class="secondary" data-date-ia @click="saisie.dateEffet = fiche.dateEffetIa">
           Reprendre la date proposée par l’IA : {{ dateLisible(fiche.dateEffetIa) }}
         </button>
-        <fieldset v-if="domaines.length > 0">
+        <p v-if="erreurDomaines" class="status status-down" role="alert" data-erreur="domaines-fiche">
+          {{ erreurDomaines }}
+          <button type="button" class="secondary" @click="reessayerDomaines(titre)">Réessayer</button>
+        </p>
+        <fieldset v-if="domaines && domaines.length > 0">
           <legend>Domaines</legend>
           <label v-for="domaine in domaines" :key="domaine.code" class="choix">
             <input v-model="saisie.domaines" type="checkbox" :value="domaine.code" /> {{ domaine.libelle }}
@@ -144,7 +174,7 @@ async function associer(): Promise<void> {
           :agir="valider"
         />
       </div>
-      <form novalidate class="decision saisie" data-formulaire="rejet" @submit.prevent="rejeter">
+      <div class="decision saisie" data-decision="rejet">
         <label for="rejet-motif">Motif du rejet</label>
         <input
           id="rejet-motif"
@@ -155,9 +185,14 @@ async function associer(): Promise<void> {
           aria-describedby="aide-rejet"
           required
         />
-        <button type="submit" class="secondary" :aria-disabled="enCours ? 'true' : undefined">Rejeter la fiche</button>
+        <ConfirmationAction
+          libelle="Rejeter la fiche"
+          question="Rejeter cette fiche ? Elle ne sera jamais diffusée ; une correction non enregistrée est perdue."
+          confirmer="Confirmer le rejet"
+          :agir="rejeter"
+        />
         <p id="aide-rejet" class="muted aide">Un rejet est définitif : la fiche ne sera jamais diffusée.</p>
-      </form>
+      </div>
     </template>
 
     <div v-for="etape in etapes" :key="etape" class="decision" :data-etape="etape">

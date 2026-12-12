@@ -52,9 +52,9 @@ Exclus :
 | Domaines | règles et experts de chaque domaine | administrateur : créer, renommer, supprimer, ajouter ou retirer une règle, désigner les experts parmi les contributeurs et les administrateurs |
 | Rappels réglementaires | jours de rappel | administrateur : les remplacer |
 
-- Une validation, un rejet et une étape du suivi sont définitifs ; la validation et les étapes demandent une confirmation, et une correction non enregistrée retient la validation.
+- Une validation, un rejet et une étape du suivi sont définitifs ; chacun demande une confirmation, et une correction non enregistrée retient la validation. Un champ que l'expert n'a pas touché suit la fiche relue.
 - Le code d'un domaine vient de son nom (minuscules, sans accent) ; un nom dont le code est déjà pris est refusé par l'écran, pour ne pas renommer le domaine existant.
-- Les règles sont relues juste avant d'être remplacées : la route les remplace en bloc.
+- Les règles et les experts sont relus juste avant d'être remplacés, la route les remplaçant en bloc : seuls les ajouts et retraits de la personne sont appliqués.
 - `argos-ui` n'appelle pas les routes de collecte du Journal officiel (`API_SEULE` du test [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs)).
 
 ## Préconditions et déclencheurs
@@ -97,6 +97,8 @@ Domaines, règles et experts configurés dans l'espace (aucun dictionnaire type 
 - Les profils n'accordent aucun droit (PRF-05) ; le profil `expert-metier` actif désigne seulement les destinataires des rappels.
 
 ## Effets de bord observables
+
+Les fiches validées des espaces de l'utilisateur apparaissent dans « Ma veille » quand son profil `expert-metier` est actif ([`profils-veille`](profils-veille.md), `GET /api/v1/me/veille`) et par le serveur MCP (`get_regulatory_changes`).
 
 Textes et fiches enregistrés ; jours collectés, en échec et abandonnés, et état de la source (`GET /api/v1/reglementaire/collecte`) ; historique des corrections et décisions ; rappels `RAPPEL` (clé `REGLEMENTAIRE|fiche|date|J-n`) sur le canal `EMAIL`, sinon `DESKTOP` ; appels IA tracés dans `ia_appel`.
 
@@ -184,7 +186,6 @@ Scénarios REG-01-S1 à REG-11-S4 de la [spec de référence](/openspec/specs/ve
 
 - ADR-0018 nomme les MKP et les modules RH d'un éditeur ; ADR-0030 (Accepté) le remplace (expert métier, domaines par espace, données ouvertes JORF).
 - Le connecteur lit les seules archives JORF de la DILA, sans l'API PISTE (Q-1) ; le titre de la tâche 2.1 le précise.
-- Les fiches validées des espaces de l'utilisateur apparaissent dans « Ma veille » quand son profil `expert-metier` est actif ([`profils-veille`](profils-veille.md), `GET /api/v1/me/veille`) et par le serveur MCP (`get_regulatory_changes`).
 
 ## Questions ouvertes
 

@@ -212,6 +212,41 @@ describe('domaines', () => {
     })
   })
 
+  test('désigner une experte garde celle qu’un autre administrateur vient de désigner', async () => {
+    let lecture = 0
+    const avecCarl = { ...PAIE, experts: [...PAIE.experts, { compteId: CARL, email: null }] }
+    const { wrapper, appels } = await ouvrir({
+      ...lectures(),
+      [`GET /api/v1/espaces/${ESPACE_ID}/membres`]: {
+        corps: [MEMBRES[0], MEMBRES[1], membre(CARL, 'Carl Petit', 'CONTRIBUTEUR')],
+      },
+      [`GET ${DOMAINES}`]: () => ({ corps: [(lecture += 1) === 1 ? PAIE : avecCarl] }),
+      [`PUT ${DOMAINES}/paie/experts`]: { corps: PAIE },
+    })
+    await wrapper.get(`[data-formulaire="experts"] input[value="${BEA}"]`).setValue(true)
+    await wrapper.get(`[data-formulaire="experts"] input[value="${ALICE}"]`).setValue(false)
+    await soumettre(wrapper, '[data-formulaire="experts"]')
+
+    expect(appelsVers(appels, 'PUT', `${DOMAINES}/paie/experts`)[0].corps).toEqual({ comptes: [BEA, CARL] })
+  })
+
+  test('un domaine supprimé entre-temps : le refus reste affiché et le titre reçoit le focus', async () => {
+    let lecture = 0
+    const { wrapper } = await ouvrir({
+      ...lectures(),
+      [`GET ${DOMAINES}`]: () => ({ corps: (lecture += 1) === 1 ? [PAIE, CONGES] : [CONGES] }),
+      [`PUT ${DOMAINES}/paie/regles`]: erreurApi(404, 'Domaine introuvable.', 'DOMAINE_INTROUVABLE'),
+    })
+    await wrapper.get('#regle-valeur-paie').setValue('salaire')
+    wrapper.get<HTMLElement>('#regle-valeur-paie').element.focus()
+    await soumettre(wrapper, '[data-domaine="paie"] [data-formulaire="regle"]')
+    await attendre()
+
+    expect(wrapper.find('[data-domaine="paie"]').exists()).toBe(false)
+    expect(texte(wrapper, '[data-erreur="action-domaines"]')).toBe('Domaine introuvable.')
+    expect(document.activeElement).toBe(wrapper.get('#titre-domaines').element)
+  })
+
   test('une règle retirée cède le focus au nom du domaine', async () => {
     const { wrapper } = await ouvrir({ ...lectures(), ...domainesEnMemoire([PAIE]) })
     const bouton = wrapper.get<HTMLButtonElement>('[data-liste="regles"] button')
@@ -259,6 +294,29 @@ describe('fiches', () => {
     etatSession.compte = { ...COMPTE, id: CARL }
     await attendre()
     expect(wrapper.find('#filtre-etat').exists()).toBe(false)
+    // Le filtre par état part avec son champ : il ne retient plus la liste sans être visible.
+    expect(appelsVers(appels, 'GET', `${BASE}/fiches`).at(-1)?.chemin).not.toContain('etat=')
+  })
+
+  test('devenue experte, la personne voit aussitôt les fiches à valider de son domaine', async () => {
+    const { wrapper, appels } = await ouvrir({ ...lectures(), ...domainesEnMemoire([{ ...PAIE, experts: [] }]) })
+    const avant = appelsVers(appels, 'GET', `${BASE}/fiches`).length
+    await wrapper.get(`[data-formulaire="experts"] input[value="${ALICE}"]`).setValue(true)
+    await soumettre(wrapper, '[data-formulaire="experts"]')
+    expect(appelsVers(appels, 'GET', `${BASE}/fiches`).length).toBe(avant + 1)
+  })
+
+  test('de la liste à la fiche et retour, le titre reçoit le focus et les filtres restent', async () => {
+    const { wrapper, router } = await ouvrir(lectures())
+    await wrapper.get('#filtre-domaine').setValue('paie')
+    await router.push(ADRESSE_FICHE)
+    await attendre()
+    expect(document.activeElement).toBe(wrapper.get('#titre-fiche').element)
+    await router.push(`/espaces/${ESPACE_ID}?partie=reglementaire`)
+    await attendre()
+    expect(document.activeElement).toBe(wrapper.get('#titre-fiches').element)
+    expect(wrapper.get('#titre-fiches').attributes('tabindex')).toBe('-1')
+    expect(wrapper.get<HTMLSelectElement>('#filtre-domaine').element.value).toBe('paie')
   })
 
   test('une réponse dépassée par un filtre plus récent est ignorée', async () => {
@@ -364,6 +422,64 @@ describe('expertise', () => {
     expect(wrapper.get<HTMLTextAreaElement>('#correction-resume').element.value).toBe('')
   })
 
+  test('une correction refusée n’écrase pas la date qu’une autre experte vient de fixer', async () => {
+    let lecture = 0
+    const { wrapper, appels } = await ouvrir(
+      {
+        ...lectures(),
+        [`GET ${FICHE}`]: () => ({ corps: (lecture += 1) === 1 ? FICHE_EN_ATTENTE : { ...FICHE_EN_ATTENTE, dateEffet: '2027-03-01' } }),
+        [`PUT ${FICHE}`]: erreurApi(409, 'Gardez un domaine dont vous êtes experte.', 'EXPERT_DU_DOMAINE_REQUIS'),
+      },
+      ADRESSE_FICHE,
+    )
+    await wrapper.get('#correction-resume').setValue('Résumé relu.')
+    await soumettre(wrapper, '[data-formulaire="correction"]')
+    await attendre()
+    await soumettre(wrapper, '[data-formulaire="correction"]')
+
+    expect(appelsVers(appels, 'PUT', FICHE)[1].corps).toEqual({ resume: 'Résumé relu.' })
+    expect(wrapper.get<HTMLInputElement>('#correction-date').element.value).toBe('2027-03-01')
+  })
+
+  test('une date incomplète n’est pas enregistrée comme « à confirmer »', async () => {
+    const { wrapper, appels } = await ouvrir(
+      { ...lectures(), [`GET ${FICHE}`]: { corps: { ...FICHE_EN_ATTENTE, dateEffet: '2027-03-01' } } },
+      ADRESSE_FICHE,
+    )
+    const champ = wrapper.get<HTMLInputElement>('#correction-date')
+    await champ.setValue('')
+    Object.defineProperty(champ.element, 'validity', { value: { badInput: true } })
+    await soumettre(wrapper, '[data-formulaire="correction"]')
+
+    expect(appelsVers(appels, 'PUT', FICHE)).toEqual([])
+    expect(texte(wrapper, '[data-erreur="expertise"]')).toContain('Complétez la date')
+    expect(document.activeElement).toBe(champ.element)
+  })
+
+  test('une experte retirée entre-temps voit pourquoi ses commandes ont disparu', async () => {
+    let lecture = 0
+    const { wrapper } = await ouvrir(
+      {
+        ...lectures(),
+        [`GET ${FICHE}`]: () => ({ corps: { ...FICHE_VALIDEE, peutExpertiser: (lecture += 1) === 1 } }),
+        [`POST ${FICHE}/transitions`]: erreurApi(403, 'Seul un expert du domaine fait avancer le suivi.', 'ROLE_INSUFFISANT'),
+      },
+      ADRESSE_FICHE,
+    )
+    await confirmer(wrapper, '[data-etape="IMPACT_PRODUIT"]')
+    await attendre()
+
+    expect(wrapper.find('[data-expertise]').exists()).toBe(false)
+    expect(texte(wrapper, '[data-erreur="refus"]')).toBe('Seul un expert du domaine fait avancer le suivi.')
+    // L'espace est relu en même temps que la fiche : le titre de l'un ou de l'autre reçoit le focus.
+    expect(document.activeElement?.matches('h1[tabindex="-1"], #titre-fiche')).toBe(true)
+  })
+
+  test('sans les domaines, l’expertise dit l’échec de leur lecture', async () => {
+    const { wrapper } = await ouvrir({ ...lectures(), [`GET ${DOMAINES}`]: erreurApi(500, 'Base indisponible.') }, ADRESSE_FICHE)
+    expect(texte(wrapper, '[data-erreur="domaines-fiche"]')).toContain('Base indisponible.')
+  })
+
   test('une fiche décidée entre-temps par une autre experte est relue', async () => {
     let lecture = 0
     const { wrapper } = await ouvrir(
@@ -375,19 +491,21 @@ describe('expertise', () => {
       ADRESSE_FICHE,
     )
     await wrapper.get('#rejet-motif').setValue('Hors sujet')
-    await soumettre(wrapper, '[data-formulaire="rejet"]')
+    await confirmer(wrapper, '[data-decision="rejet"]')
 
     expect(texte(wrapper, '[data-erreur="expertise"]')).toBe('Cette fiche a déjà été validée ou rejetée.')
     expect(texte(wrapper, '[data-champ="etat"]')).toContain('Validée')
   })
 
-  test('le rejet envoie son motif', async () => {
+  test('le rejet, définitif, se confirme et envoie son motif', async () => {
     const { wrapper, appels } = await ouvrir(
       { ...lectures(), [`POST ${FICHE}/rejet`]: { corps: { ...FICHE_EN_ATTENTE, etatValidation: 'REJETEE' } } },
       ADRESSE_FICHE,
     )
     await wrapper.get('#rejet-motif').setValue(' Hors sujet ')
-    await soumettre(wrapper, '[data-formulaire="rejet"]')
+    await cliquer(wrapper, '[data-decision="rejet"] [data-action="DEMANDER"]')
+    expect(appelsVers(appels, 'POST', `${FICHE}/rejet`)).toEqual([])
+    await cliquer(wrapper, '[data-decision="rejet"] [data-action="CONFIRMER"]')
 
     expect(appelsVers(appels, 'POST', `${FICHE}/rejet`)[0].corps).toEqual({ motif: 'Hors sujet' })
     expect(texte(wrapper, '[data-champ="etat"]')).toContain('Rejetée')
@@ -395,7 +513,7 @@ describe('expertise', () => {
 
   test('le suivi avance dans l’ordre, et une demande d’évolution s’associe à partir de « impact produit »', async () => {
     const impact = { ...FICHE_VALIDEE, etatSuivi: 'IMPACT_PRODUIT' }
-    const demande = { adresse: 'https://github.com/org/depot/issues/1', forge: 'GITHUB', etat: 'OPEN' }
+    const demande = { adresse: 'https://github.com/org/depot/issues/1', forge: 'GITHUB', etat: 'open' }
     const { wrapper, appels } = await ouvrir(
       {
         ...lectures(),
@@ -416,6 +534,7 @@ describe('expertise', () => {
     await soumettre(wrapper, '[data-formulaire="demande"]')
     expect(appelsVers(appels, 'PUT', `${FICHE}/demande-evolution`)[0].corps).toEqual({ adresse: demande.adresse })
     expect(wrapper.get('[data-champ="demande"] a').attributes('href')).toBe(demande.adresse)
+    expect(texte(wrapper, '[data-champ="demande"]')).toContain('ouverte')
   })
 })
 
@@ -442,6 +561,6 @@ test('REG-13-S5 : le calendrier garde l’ordre du serveur et se lit par pages',
 test('un domaine sans règle ni expert : la page dit ce que cela empêche', async () => {
   const { wrapper } = await ouvrir({ ...lectures('LECTEUR'), [`GET ${DOMAINES}`]: { corps: [CONGES] } })
   const domaine = texte(wrapper, '[data-domaine="conges"]')
-  expect(domaine).toContain('aucun texte n’est rattaché d’office')
+  expect(domaine).toContain('seule l’IA, si elle est active, peut proposer un texte')
   expect(domaine).toContain('aucune fiche ne peut être validée')
 })

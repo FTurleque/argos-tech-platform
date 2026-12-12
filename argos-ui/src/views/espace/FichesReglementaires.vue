@@ -16,15 +16,21 @@ import { etatSession } from '../../session/session'
 
 const ETATS = Object.keys(LIBELLES_VALIDATION) as EtatValidation[]
 
-const props = defineProps<{ espaceId: string; domaines: readonly DomaineMetier[] }>()
+const props = defineProps<{ espaceId: string; domaines: readonly DomaineMetier[] | null }>()
+// Filtres tenus par l'appelant : ils restent au retour d'une fiche.
+const etat = defineModel<EtatValidation | ''>('etat', { required: true })
+const domaine = defineModel<string>('domaine', { required: true })
 
 const fiches = ref<FicheAnalyse[] | null>(null)
-const etat = ref<EtatValidation | ''>('')
-const domaine = ref('')
 const titre = ref<HTMLElement | null>(null)
 
-const expert = computed(() => estExpert(props.domaines, etatSession.compte?.id))
-const codes = computed(() => props.domaines.map(({ code }) => code))
+const expert = computed(() => estExpert(props.domaines ?? [], etatSession.compte?.id))
+/** Ce dont la liste dépend dans les domaines : leurs noms et l'expertise de la personne sur chacun. */
+const visibilite = computed(() =>
+  props.domaines === null
+    ? null
+    : JSON.stringify(props.domaines.map((propose) => [propose.code, propose.libelle, estExpert([propose], etatSession.compte?.id)])),
+)
 
 const { erreur, enCours, charger, reessayer } = lectureDeVue(
   () => fetchFiches(props.espaceId, { etat: etat.value, domaine: domaine.value }),
@@ -32,11 +38,19 @@ const { erreur, enCours, charger, reessayer } = lectureDeVue(
 )
 
 watch([etat, domaine], () => void charger())
-// Un domaine supprimé retire ses rattachements : la liste est relue, sans lui pour filtre.
-watch(codes, (actuels, precedents) => {
-  if (precedents.every((code) => actuels.includes(code))) return
-  if (domaine.value && !actuels.includes(domaine.value)) domaine.value = ''
-  else void charger()
+/** Lève un filtre dont le choix n'est plus proposé ; vrai si l'un d'eux l'a été. */
+function leverFiltresRetires(): boolean {
+  const etatRetire = etat.value !== '' && !expert.value
+  const domaineRetire = domaine.value !== '' && !props.domaines?.some(({ code }) => code === domaine.value)
+  if (etatRetire) etat.value = ''
+  if (domaineRetire) domaine.value = ''
+  return etatRetire || domaineRetire
+}
+
+// Un domaine renommé ou supprimé change les rattachements affichés, une désignation les fiches visibles : la liste est
+// relue, par le filtre levé ou directement. La première lecture des domaines ne change rien à la liste.
+watch(visibilite, (_, precedente) => {
+  if (!leverFiltresRetires() && precedente !== null) void charger()
 })
 onMounted(charger)
 </script>
@@ -47,7 +61,7 @@ onMounted(charger)
     <p class="muted">
       Textes du Journal officiel rattachés aux domaines de l’espace. Une fiche paraît pour tous quand un expert l’a validée.
     </p>
-    <div v-if="domaines.length > 0" class="saisie" data-filtres="fiches">
+    <div v-if="domaines && domaines.length > 0" class="saisie" data-filtres="fiches">
       <template v-if="expert">
         <label for="filtre-etat">État</label>
         <select id="filtre-etat" v-model="etat">

@@ -10,6 +10,7 @@ import { lectureDeVue } from '../../contenu/lecture-vue'
 import { urlSure } from '../../contenu/liens'
 import {
   libelleDateEffet,
+  libelleDemande,
   libelleDomaineRattache,
   libelleEvenement,
   libelleSuivi,
@@ -23,13 +24,17 @@ import ExpertiseFiche from './ExpertiseFiche.vue'
 const props = defineProps<{
   espaceId: string
   ficheId: string
-  domaines: readonly DomaineMetier[]
+  domaines: readonly DomaineMetier[] | null
+  erreurDomaines: string
+  reessayerDomaines: (cible: HTMLElement | null) => Promise<void>
   /** Relit l'espace et le rôle de la personne, même si cette partie a quitté la page entre-temps. */
   relireEspace: () => Promise<void>
 }>()
 
 const fiche = ref<FicheAnalyse | null>(null)
 const titre = ref<HTMLElement | null>(null)
+/** Refus d'une action dont la commande a quitté la page avec son message. */
+const refus = ref('')
 
 /** Lit la fiche de l'adresse ; celle d'un autre espace, ou qui n'est plus visible, n'est pas montrée. */
 async function lireFiche(): Promise<FicheAnalyse> {
@@ -47,6 +52,7 @@ const { erreur, charger, reessayer } = lectureDeVue(lireFiche, (lue) => (fiche.v
 
 /** Montre la fiche après une action ; les commandes retirées cèdent le focus au titre. */
 async function remplacer(modifiee: FicheAnalyse): Promise<void> {
+  refus.value = ''
   fiche.value = modifiee
   await redonnerFocusSiPerdu(titre)
 }
@@ -68,6 +74,7 @@ onMounted(charger)
       {{ erreur }}
       <button type="button" class="secondary" @click="reessayer(titre)">Réessayer</button>
     </p>
+    <p v-else-if="refus" class="status status-down" role="alert" data-erreur="refus">{{ refus }}</p>
     <output v-else-if="!fiche" class="muted">Chargement de la fiche…</output>
     <template v-if="fiche">
       <dl class="champs">
@@ -110,7 +117,7 @@ onMounted(charger)
               target="_blank"
             >{{ fiche.demande.adresse }}</a>
             <template v-else>{{ fiche.demande.adresse }}</template>
-            <span class="muted"> · {{ fiche.demande.etat ?? 'état non vérifié' }}</span>
+            <span class="muted"> · {{ libelleDemande(fiche.demande.etat) }}</span>
           </dd>
         </template>
       </dl>
@@ -136,6 +143,9 @@ onMounted(charger)
         v-if="fiche.peutExpertiser"
         :fiche="fiche"
         :domaines="domaines"
+        :erreur-domaines="erreurDomaines"
+        :reessayer-domaines="reessayerDomaines"
+        :signaler="(message) => (refus = message)"
         :remplacer="remplacer"
         :relire-fiche="relireFiche"
         :relire-espace="relireEspace"

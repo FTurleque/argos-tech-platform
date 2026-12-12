@@ -1,8 +1,8 @@
 <script setup lang="ts">
 // Un domaine réglementaire (REG-12) : ses règles et ses experts, repliés sous son nom. L'administrateur ajoute et retire une
-// règle, désigne les experts, renomme et supprime le domaine. Le serveur remplace les règles en bloc : elles sont relues
-// juste avant, pour ne pas effacer celles qu'un autre administrateur vient d'ajouter.
-import { computed, ref, watch } from 'vue'
+// règle, désigne les experts, renomme et supprime le domaine. Le serveur remplace en bloc les règles et les experts : ils sont
+// relus juste avant, pour ne pas effacer ceux qu'un autre administrateur vient d'ajouter.
+import { computed, nextTick, ref, watch } from 'vue'
 import type { MembreEspace } from '../../api/espaces'
 import {
   enregistrerDomaine,
@@ -17,7 +17,8 @@ import {
 import { messageEchec } from '../../contenu/alimentation'
 import ConfirmationAction from '../../contenu/ConfirmationAction.vue'
 import { droitsChanges, nomMembre } from '../../contenu/espaces'
-import { expertsPossibles, libelleExpert, libelleRegle, libelleTypeRegle } from '../../contenu/reglementaire'
+import { comptesADesigner, expertsPossibles, libelleExpert, libelleRegle, libelleTypeRegle } from '../../contenu/reglementaire'
+import { suivreDemontage } from '../../contenu/suivi-demontage'
 import { redonnerFocusSiPerdu } from '../../focus'
 
 const props = defineProps<{
@@ -28,6 +29,8 @@ const props = defineProps<{
   relire: () => Promise<boolean>
   relireEspace: () => Promise<void>
   supprimer: () => Promise<void>
+  /** Affiche un refus dans la liste, quand la relecture en a retiré ce domaine. */
+  signaler: (message: string) => Promise<void>
 }>()
 
 const type = ref<TypeRegle>('MOT_CLE')
@@ -38,6 +41,7 @@ const erreur = ref('')
 const annonce = ref('')
 const enCours = ref(false)
 const resume = ref<HTMLElement | null>(null)
+const estDemontee = suivreDemontage()
 
 const possibles = computed(() => (props.membres ? expertsPossibles(props.membres) : []))
 const comptesDesignes = computed(() => props.domaine.experts.map((expert) => expert.compteId).join(' '))
@@ -69,33 +73,39 @@ async function ecrire(action: () => Promise<unknown>, reussite: string): Promise
   }
   await props.relire()
   enCours.value = false
+  await nextTick()
+  if (!reussie && estDemontee()) await props.signaler(erreur.value)
   return reussie
 }
 
-/** Règles enregistrées du domaine, relues ; celles de la page si le domaine n'existe plus, que le serveur refusera. */
-async function reglesActuelles(): Promise<RegleDomaine[]> {
+/** Domaine enregistré, relu ; celui de la page s'il n'existe plus : le serveur refusera l'écriture. */
+async function domaineActuel(): Promise<DomaineMetier> {
   const domaines = await fetchDomaines(props.espaceId)
-  return domaines.find((domaine) => domaine.code === props.domaine.code)?.regles ?? props.domaine.regles
+  return domaines.find((domaine) => domaine.code === props.domaine.code) ?? props.domaine
 }
 
 async function ajouterRegle(): Promise<void> {
   const ajoutee: RegleDomaine = { type: type.value, valeur: valeur.value.trim() }
-  const ajout = async () => remplacerRegles(props.espaceId, props.domaine.code, [...(await reglesActuelles()), ajoutee])
+  const ajout = async () => remplacerRegles(props.espaceId, props.domaine.code, [...(await domaineActuel()).regles, ajoutee])
   if (await ecrire(ajout, `Règle ajoutée : ${libelleRegle(ajoutee)}.`)) valeur.value = ''
 }
 
 async function retirerRegle(retiree: RegleDomaine): Promise<void> {
   const retrait = async () => {
-    const restantes = (await reglesActuelles()).filter((regle) => !memeRegle(regle, retiree))
+    const restantes = (await domaineActuel()).regles.filter((regle) => !memeRegle(regle, retiree))
     return remplacerRegles(props.espaceId, props.domaine.code, restantes)
   }
   if (await ecrire(retrait, `Règle retirée : ${libelleRegle(retiree)}.`)) await redonnerFocusSiPerdu(resume)
 }
 
-/** Désigne les personnes cochées ; une désignation sans effet, refusée par le serveur, n'est pas renvoyée. */
+/** Désigne les personnes cochées et retire les personnes décochées. */
 async function designer(): Promise<void> {
-  const comptes = possibles.value.map((membre) => membre.compteId).filter((compte) => choisis.value.includes(compte))
-  await ecrire(() => remplacerExperts(props.espaceId, props.domaine.code, comptes), 'Experts enregistrés.')
+  const designation = async () => {
+    const { experts: actuels } = await domaineActuel()
+    const comptes = comptesADesigner(possibles.value, { affiches: props.domaine.experts, actuels }, choisis.value)
+    return remplacerExperts(props.espaceId, props.domaine.code, comptes)
+  }
+  await ecrire(designation, 'Experts enregistrés.')
 }
 
 async function renommer(): Promise<void> {
@@ -114,7 +124,7 @@ async function renommer(): Promise<void> {
     <output class="muted" aria-live="polite" data-annonce-domaine>{{ annonce }}</output>
 
     <h3>Règles</h3>
-    <p v-if="domaine.regles.length === 0" class="muted">Aucune règle : aucun texte n’est rattaché d’office.</p>
+    <p v-if="domaine.regles.length === 0" class="muted">Aucune règle : seule l’IA, si elle est active, peut proposer un texte pour ce domaine.</p>
     <ul v-else class="lignes" data-liste="regles">
       <li v-for="regle in domaine.regles" :key="`${regle.type} ${regle.valeur}`" class="ligne">
         <span class="nom">{{ libelleRegle(regle) }}</span>
