@@ -757,6 +757,29 @@ describe('ActualitesView : filtre par thème, « Sans thème » et pannes (PRF-1
     expect(wrapper.get('[data-theme-filtre="Sans thème"]').attributes('href')).toBe('/actualites?theme=Sans+th%C3%A8me')
   })
 
+  test.each([
+    { demande: 'java', repere: 'Java (12)' },
+    { demande: 'sans  THÈME', repere: 'Sans thème (3)' },
+    // Les thèmes d'entités se comparent exactement, comme côté serveur : « musique » est ici un thème de sources.
+    { demande: 'musique', repere: 'musique (2)' },
+    { demande: 'Musique', repere: 'Musique (5)' },
+  ])('PRF-13 : `?theme=$demande` repère l’entrée que le serveur lit', async ({ demande, repere }) => {
+    simulerApi({
+      [`GET ${CHEMIN}`]: page([actualite(1)]),
+      [`GET ${THEMES}`]: {
+        corps: [
+          { theme: 'Java', total: 12 },
+          { theme: 'musique', total: 2 },
+          { theme: 'Musique', total: 5 },
+          { theme: 'Sans thème', total: 3 },
+        ],
+      },
+    })
+    const { wrapper } = await monter(`/actualites?theme=${encodeURIComponent(demande)}`)
+
+    expect(textes(wrapper, '[data-filtre-themes] a[aria-current="page"]')).toEqual([repere])
+  })
+
   test('une panne de la lecture des actualités n’empêche pas le filtre de proposer les thèmes', async () => {
     simulerApi({
       [`GET ${CHEMIN}`]: erreurApi(503, 'Base indisponible.'),

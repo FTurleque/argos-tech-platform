@@ -63,7 +63,7 @@ export interface ThemeDeSources {
 }
 
 /** Clé de comparaison d'un thème : deux thèmes qui ne diffèrent que par la casse n'en font qu'un (WEB-08, PRF-13). */
-function cleTheme(theme: string): string {
+export function cleTheme(theme: string): string {
   return theme.toLowerCase()
 }
 

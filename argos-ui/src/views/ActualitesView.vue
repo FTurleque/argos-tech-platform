@@ -41,6 +41,7 @@ import {
 import ElementActualite from '../contenu/ElementActualite.vue'
 import LogoTmdb from '../contenu/LogoTmdb.vue'
 import { MENTION_SOURCE_EMPLOI } from '../contenu/marche'
+import { cleTheme } from '../contenu/sources-web'
 
 const route = useRoute()
 const lue = ref<PageActualites | null>(null)
@@ -103,6 +104,17 @@ const THEMES_ENTITES: Readonly<Record<string, ThemeEntites>> = {
 const themeEntites = computed(() =>
   theme.value !== null && Object.hasOwn(THEMES_ENTITES, theme.value) ? THEMES_ENTITES[theme.value] : null,
 )
+/**
+ * Vrai si l'entrée du filtre est celle que le serveur lit pour le thème demandé : un thème d'entités se compare
+ * exactement, « Sans thème » par sa forme canonique, un thème de sources sans égard à la casse (PRF-13).
+ */
+function estEntreeChoisie(entree: string): boolean {
+  if (theme.value === null) return false
+  if (theme.value === entree) return true
+  if (themeEntites.value !== null || Object.hasOwn(THEMES_ENTITES, entree)) return false
+  if (estSansTheme(theme.value)) return estSansTheme(entree)
+  return cleTheme(entree) === cleTheme(theme.value)
+}
 /** Hors du thème « Cinéma et séries », qui la porte déjà : mention et logo de TMDB dès qu'un élément lu en vient (ENT-10). */
 const mentionTmdb = computed(() => themeEntites.value?.logoTmdb !== true && porteDonneesTmdb(lue.value?.items ?? []))
 const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size ?? TAILLE_PAGE_ACTUALITES))
@@ -243,7 +255,7 @@ function dansSection(code: string): PageActualites['items'] {
         <li v-for="entree in themes.filter((candidat) => candidat.total > 0)" :key="entree.theme">
           <RouterLink
             :to="adresseFiltre(entree.theme)"
-            :aria-current="theme === entree.theme ? 'page' : undefined"
+            :aria-current="estEntreeChoisie(entree.theme) ? 'page' : undefined"
             :data-theme-filtre="entree.theme"
           >
             {{ entree.theme }} ({{ entree.total.toLocaleString('fr-FR') }})
