@@ -1,5 +1,5 @@
-// Lecture prudente d'un échec d'appel au serveur, pour les messages des pages « Gérer ma veille » et « Gérer l’actualité » :
-// message, statut HTTP et code d'erreur, quel que soit l'objet levé. Module pur, sans import : testé par `node --test`.
+// Lecture prudente d'un échec d'appel au serveur, pour la phrase affichée quand un suivi ou une lecture échoue : message, statut
+// HTTP et code d'erreur, quel que soit l'objet levé. Module pur, sans import : testé par `node --test`.
 
 /** Ce qu'une page lit d'un échec pour en écrire la phrase. */
 export interface EchecLu {

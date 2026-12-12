@@ -2,11 +2,12 @@
 // des types, des événements et des fonctions, options proposées, messages d'échec et mentions de source. Conversion de
 // forme et libellés seulement : la recherche, l'état de suivi, les options par type et le seuil du nombre de comptes sont
 // ceux du serveur (arc42 §5.1). Module pur, sans dépendance au framework (seuls imports exécutés :
-// `statuts-http.ts` et `echec-lu.ts`) : testé par `node --test`.
+// `statuts-http.ts`, `echec-lu.ts` et `suiveurs.ts`) : testé par `node --test`.
 import type { DemandeSuivi, EntiteVue, OptionsChoisies, OptionsDisponibles } from '../api/entites.ts'
 import { STATUT_INTROUVABLE, STATUT_TROP_DE_DEMANDES } from '../api/statuts-http.ts'
 import type { VignetteEntite } from '../mises-en-page/modele.ts'
 import { lireEchec } from './echec-lu.ts'
+import { phraseSuiveurs } from './suiveurs.ts'
 
 /** Types d'entité du serveur, dans l'ordre du filtre de la recherche. */
 export const TYPES_ENTITE: readonly string[] = [
@@ -78,31 +79,15 @@ export const MENTIONS_SOURCE = `${MENTION_TMDB_JUSTWATCH} ${MENTION_MUSICBRAINZ}
 /** Territoires proposés dans les options, après celui par défaut (liste provisoire, question E-Q38). */
 const CODES_TERRITOIRES: readonly string[] = ['BE', 'CH', 'CA', 'LU', 'US', 'GB', 'DE', 'ES', 'IT']
 
-/** Libellé d'une valeur de l'énumération du serveur ; une valeur que cette IHM ne connaît pas garde son nom. */
-function libelleDe(table: Readonly<Record<string, string>>, valeur: string): string {
-  return Object.hasOwn(table, valeur) ? table[valeur] : valeur
+/** Libellés d'une énumération du serveur ; une valeur que cette IHM ne connaît pas garde son nom. */
+function libelleSelon(table: Readonly<Record<string, string>>): (valeur: string) => string {
+  return (valeur) => (Object.hasOwn(table, valeur) ? table[valeur] : valeur)
 }
 
-export function libelleType(type: string): string {
-  return libelleDe(LIBELLES_TYPE, type)
-}
-
-export function libelleEvenement(evenement: string): string {
-  return libelleDe(LIBELLES_EVENEMENT, evenement)
-}
-
-export function libelleFonction(fonction: string): string {
-  return libelleDe(LIBELLES_FONCTION, fonction)
-}
-
-export function libelleFormat(format: string): string {
-  return libelleDe(LIBELLES_FORMAT, format)
-}
-
-/** Phrase du nombre de comptes : le serveur ne le restitue que pour un univers ou un média, à partir de 5 (ENT-11). */
-function phraseSuiveurs(comptes: number | undefined): string | null {
-  return comptes === undefined ? null : `${comptes.toLocaleString('fr-FR')} personnes suivent`
-}
+export const libelleType = libelleSelon(LIBELLES_TYPE)
+export const libelleEvenement = libelleSelon(LIBELLES_EVENEMENT)
+export const libelleFonction = libelleSelon(LIBELLES_FONCTION)
+export const libelleFormat = libelleSelon(LIBELLES_FORMAT)
 
 /** Entité du serveur transposée vers le modèle commun des vignettes. */
 export function vignetteEntite(entite: EntiteVue): VignetteEntite {
