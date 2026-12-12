@@ -58,8 +58,8 @@ rules: false
 1. Un utilisateur active au moins un profil et peut en cumuler plusieurs. Ses profils actifs sont une préférence du module `workspace`.
 2. « Ma veille » et « Actualités » affichent un seul profil à la fois. Le profil affiché est une préférence du compte ; sans choix valable, le premier profil actif dans l'ordre du catalogue s'applique.
 3. `GET /api/v1/me/veille` et `GET /api/v1/me/actualites` acceptent un paramètre facultatif `profil`. Un profil inactif ou inconnu est refusé (400 `DONNEE_INVALIDE`). Sans paramètre, la lecture est l'union des profils actifs.
-4. Chaque abonnement `PERSONAL` est rattaché à exactement un profil, que son propriétaire peut changer. Un abonnement `TEAM` n'en a aucun et paraît avec chaque profil : c'est le socle commun.
-5. Un profil désactivé garde ses abonnements personnels. Ils restent masqués jusqu'à sa réactivation, et « Mes abonnements » le signale.
+4. Chaque abonnement `PERSONAL` est rattaché à exactement un profil, que son propriétaire peut changer. Sans profil choisi, c'est celui de l'objet suivi, actif ou non (profil du sujet, `culture` pour une entité, `emploi` pour un baromètre), sinon `developpeur` s'il est actif, sinon le premier profil actif. Un abonnement `TEAM` n'en a aucun : socle commun, il paraît avec chaque profil dans « Actualités » et n'entre pas dans « Ma veille ».
+5. Un profil désactivé garde ses abonnements personnels. Ils restent masqués jusqu'à sa réactivation, et « Mes abonnements » le signale. Il en va de même d'un abonnement créé alors que son profil est inactif.
 6. Alertes, digests, notifications du poste et outils MCP portent sur tous les profils actifs.
 
 Les points 1 et 3 à 8 d'ADR-0024 restent en vigueur, ainsi que le cumul des profils actifs et les profils par défaut proposés par une équipe (point 2).
@@ -82,7 +82,7 @@ Les points 1 et 3 à 8 d'ADR-0024 restent en vigueur, ainsi que le cumul des pro
 
 ## Méthode de validation
 
-- scénarios PRF-02-S1 à S6, PRF-22-S1 à S4 et ABO-14-S1 à S5 ;
+- scénarios PRF-02-S1 à S7, PRF-22-S1 à S4 et ABO-14-S1 à S6 ;
 - test de la migration sur une base remplie (reprise du profil des abonnements existants) ;
 - nombre de lectures d'une page de « Ma veille » indépendant du nombre d'éléments, avec un profil demandé (PRF-17).
 

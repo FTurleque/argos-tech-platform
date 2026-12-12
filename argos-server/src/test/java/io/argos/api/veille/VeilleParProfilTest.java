@@ -197,18 +197,49 @@ class VeilleParProfilTest {
         assertEquals("developpeur", profilEnBase(abonnement));
     }
 
+    /**
+     * ABO-14-S6 : l'objet suivi décide du profil même inactif ; l'abonnement ne paraît alors pas avec le profil actif.
+     */
+    @Test
+    void abo14S6ObjetSuiviDUnProfilInactif() {
+        activer("developpeur");
+
+        creer("ENTITE", "tmdb-film:348", null).statusCode(201).body("profil", equalTo("culture"));
+        creer("BAROMETRE", "M1805:FR", null).statusCode(201).body("profil", equalTo("emploi"));
+
+        Api.enTantQue("lina").queryParam("profil", "developpeur").when().get(ACTUALITES + "/themes").then().statusCode(200)
+                .body("$", empty());
+    }
+
+    /** PRF-02-S7 : l'avis que seul un abonnement d'équipe retient n'entre dans « Ma veille » pour aucun profil. */
+    @Test
+    void prf02S7AbonnementDEquipeAbsentDeMaVeille() {
+        creerPourLEquipe(abonnementDEquipe()).statusCode(201);
+
+        veille("developpeur").body("items.titre", contains(AVIS_DU_PROJET));
+        veille("culture").body("items", empty());
+        Api.enTantQue("lina").when().get(VEILLE).then().statusCode(200).body("items.titre", contains(AVIS_DU_PROJET));
+    }
+
+    private Map<String, Object> abonnementDEquipe() {
+        return new HashMap<>(Map.of("scope", "TEAM", "teamWorkspaceId", espace, "filters",
+                List.of(Map.of("type", "PACKAGE", "value", PAQUET_SUIVI)), "channel", "in_app", "frequency", "daily",
+                "mandatory", false));
+    }
+
+    private static ValidatableResponse creerPourLEquipe(Map<String, Object> corps) {
+        return Api.enTantQue("lina").contentType(ContentType.JSON).body(corps).when().post(ABONNEMENTS).then();
+    }
+
     /** Q-2, INV-1 : un abonnement d'équipe, socle commun, n'est rattaché à aucun profil et ne peut pas l'être. */
     @Test
     void unAbonnementDEquipeNAAucunProfil() {
-        Map<String, Object> corps = new HashMap<>(Map.of("scope", "TEAM", "teamWorkspaceId", espace, "filters",
-                List.of(Map.of("type", "PACKAGE", "value", PAQUET_SUIVI)), "channel", "in_app", "frequency", "daily",
-                "mandatory", false));
-        String equipe = Api.enTantQue("lina").contentType(ContentType.JSON).body(corps).when().post(ABONNEMENTS).then()
-                .statusCode(201).body("profil", nullValue()).extract().path("id");
+        Map<String, Object> corps = abonnementDEquipe();
+        String equipe = creerPourLEquipe(corps).statusCode(201).body("profil", nullValue()).extract().path("id");
 
         rattacher("lina", equipe, "culture").statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
         corps.put("profil", "culture");
-        Api.enTantQue("lina").contentType(ContentType.JSON).body(corps).when().post(ABONNEMENTS).then().statusCode(400);
+        creerPourLEquipe(corps).statusCode(400);
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM subscription WHERE profil IS NULL"));
     }
 }

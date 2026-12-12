@@ -79,13 +79,13 @@ sequenceDiagram
     end
 ```
 
-**DC-2 — Séquence UML de la lecture par profil (PRF-02).** Le socle `TEAM` est retenu pour tout profil (Q-2, répondue le 2026-12-11).
+**DC-2 — Séquence UML de la lecture par profil (PRF-02).** Dans « Actualités », le socle `TEAM` est retenu pour tout profil (Q-2, répondue le 2026-12-11) ; « Ma veille » ne l'intègre pas (Q-6).
 
 ## Portée du profil demandé
 
-- « Ma veille » : catégories des rubriques du profil et avis retenus par les abonnements `PERSONAL` qui lui sont rattachés. Les abonnements `TEAM` n'y figurent dans aucun cas : ils sont restitués par `GET /api/v1/me/watch`.
+- « Ma veille » : catégories des rubriques du profil et avis retenus par les abonnements `PERSONAL` qui lui sont rattachés. Les abonnements `TEAM` n'y figurent dans aucun cas : ils sont restitués par `GET /api/v1/me/watch` (Q-6, répondue le 2026-12-12).
 - « Actualités » : sources du catalogue des sujets que désignent les abonnements du profil et les abonnements `TEAM` ; éléments d'entités avec `culture`, baromètres avec `emploi`.
-- [HYPOTHÈSE] Une source web personnelle ou d'espace n'est rattachée à aucun profil : ses actualités paraissent avec chacun. Aucune source n'en décide ; ce choix est réversible sans migration.
+- Une source web personnelle ou d'espace n'est rattachée à aucun profil : ses actualités paraissent avec chacun (Q-5, répondue le 2026-12-12).
 - Les garde-fous des profils actifs non affichés s'appliquent toujours (PRF-06, INV-3).
 - Le thème d'une actualité est celui de sa première source visible (PRF-13-S3), quel que soit le profil demandé.
 

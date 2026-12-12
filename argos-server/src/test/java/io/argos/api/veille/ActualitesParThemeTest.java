@@ -287,6 +287,17 @@ class ActualitesParThemeTest {
                 .then().statusCode(200).body("total", equalTo(0));
     }
 
+    /** PRF-02-S7 : la source personnelle n'est rattachée à aucun profil, ses articles paraissent avec chacun. */
+    @Test
+    void prf02S7LaSourcePersonnelleParaitAvecChaqueProfil() {
+        jeu.actualite(source, "Récent", "texte", "https://exemple.test/recent", JOUR);
+        Api.enTantQue("lina").contentType(ContentType.JSON).body(Map.of("profilsActifs", List.of("developpeur", "culture")))
+                .when().put("/api/v1/preferences/profils").then().statusCode(200);
+
+        assertEquals(List.of("Récent"), titres(ACTUALITES, Map.of("profil", "developpeur")));
+        assertEquals(List.of("Récent"), titres(ACTUALITES, Map.of("profil", "culture")));
+    }
+
     /** PRF-16-S2 : profil culture sans entité suivie, les trois sections sont vides ; le thème reste proposé. */
     @Test
     void prf16S2AucuneEntiteSuivie() {

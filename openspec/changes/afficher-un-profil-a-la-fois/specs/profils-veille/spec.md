@@ -29,8 +29,8 @@ Source : porteur, 2026-12-11 ; PRF-01 ; AFF-03. Statut : [EXIGENCE].
 ## MODIFIED Requirements
 
 ### Requirement: PRF-02 Veille restituée comme l'union des profils actifs
-Le système DOIT (MUST) restituer à un utilisateur, dans la limite de ses droits et sans doublon, les éléments du profil demandé, s'il est actif, et de ses abonnements `PERSONAL` rattachés à ce profil (ABO-14). Sans profil demandé, il DOIT (MUST) restituer l'union de ses profils actifs et de tous ses abonnements `PERSONAL`, avec les rubriques de chaque profil dont l'élément relève.
-Source : ADR-0024 (Accepté) point 2 ; ADR-0051 (Accepté) ; ABO-04 ; porteur, 2026-12-11. Statut : [EXIGENCE].
+Le système DOIT (MUST) restituer à un utilisateur, dans la limite de ses droits et sans doublon, les éléments du profil demandé, s'il est actif, et de ses abonnements `PERSONAL` rattachés à ce profil (ABO-14). Dans « Actualités » seulement, il DOIT (MUST) y joindre le socle commun à tous les profils : sources des sujets suivis par un abonnement `TEAM`, sources web personnelles et d'espace. Sans profil demandé, il DOIT (MUST) restituer l'union de ses profils actifs et de tous ses abonnements `PERSONAL`, avec les rubriques de chaque profil dont l'élément relève.
+Source : ADR-0024 (Accepté) point 2 ; ADR-0051 (Accepté) ; ABO-04 ; porteur, 2026-12-11 et 2026-12-12. Statut : [EXIGENCE].
 
 #### Scenario: PRF-02-S1 Élément commun à deux profils
 - **GIVEN** un utilisateur dont les profils actifs sont `developpeur` et `expert-metier`
@@ -68,3 +68,9 @@ Source : ADR-0024 (Accepté) point 2 ; ADR-0051 (Accepté) ; ABO-04 ; porteur, 2
 #### Scenario: PRF-02-S6 Profil demandé inactif ou inconnu
 - **WHEN** l'utilisateur demande un profil qu'il n'a pas activé ou qui n'existe pas
 - **THEN** la réponse est 400 avec le code `DONNEE_INVALIDE`
+
+#### Scenario: PRF-02-S7 Socle commun des actualités
+- **GIVEN** un utilisateur dont les profils actifs sont `developpeur` et `culture`, sa source web personnelle et un abonnement `TEAM` de son espace à un sujet
+- **WHEN** il consulte « Actualités » avec l'un puis l'autre profil
+- **THEN** les articles de sa source et ceux des sources du sujet paraissent avec chacun
+- **AND** « Ma veille » ne restitue aucun élément retenu par le seul abonnement `TEAM`

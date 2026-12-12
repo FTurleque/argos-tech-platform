@@ -146,7 +146,7 @@ class SourcesEditorialesDesSujetsTest {
     }
 
     /**
-     * PRF-02-S5 : la source d'un sujet paraît avec le profil de l'abonnement, celle d'un sujet suivi par l'équipe avec
+     * PRF-02-S5, PRF-02-S7 : la source d'un sujet paraît avec le profil de l'abonnement, celle d'un sujet suivi par l'équipe avec
      * chaque profil (Q-2) ; une source d'espace n'est rattachée à aucun profil et paraît avec chacun.
      */
     @Test
