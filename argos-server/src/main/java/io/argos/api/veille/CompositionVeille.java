@@ -96,12 +96,14 @@ class CompositionVeille {
     }
 
     /**
-     * Page de la veille de l'appelant pour ses profils actifs. Avec le contenu {@code FAITS_ET_RESUME}, les avis de la page
-     * portent leur résumé conservé et les absents sont demandés en arrière-plan ; avec les faits seuls, rien n'est lu ni demandé.
+     * Page de la veille de l'appelant pour le profil demandé, ou pour l'union de ses profils actifs. Avec le contenu
+     * {@code FAITS_ET_RESUME}, les avis de la page portent leur résumé conservé et les absents sont demandés en arrière-plan ;
+     * avec les faits seuls, rien n'est lu ni demandé.
      */
-    Composee page(List<ManifesteProfil> actifs, Caller caller, Pagination pagination, OrdreVeille ordre,
+    Composee page(PerimetreVeille perimetre, Caller caller, Pagination pagination, OrdreVeille ordre,
             ContenuVeille contenu) {
-        Set<String> categories = categories(actifs);
+        List<ManifesteProfil> affiches = perimetre.affiches();
+        Set<String> categories = categories(affiches);
         List<AvisImpactants.Avis> premiers = categories.contains(VeilleProfilsResource.CATEGORIE_AVIS)
                 ? avisImpactants.premiers(caller.accountId(), caller.espacesMembre(),
                         pagination.decalage() + pagination.taille(), ordre.triDesAvis())
@@ -112,19 +114,24 @@ class CompositionVeille {
         List<UnionProfils.Candidat<ElementVue>> candidats = new ArrayList<>();
         premiers.forEach(avis -> candidats.add(candidatAvis(esquisse(avis))));
         candidats.addAll(fichesValidees(premieresFiches, caller));
-        List<SubscriptionService.Subscription> abonnements = subscriptions.activeFor(caller.accountId(), caller.espacesMembre());
+        List<SubscriptionService.Subscription> abonnements = perimetre.retenir(
+                subscriptions.activeFor(caller.accountId(), caller.espacesMembre()));
         Abonnes abonnes = avisDesAbonnementsPersonnels(abonnements, caller);
         EcheancesDesSujets.Echeances echeances = echeancesDesSujets.pour(abonnements, caller.accountId());
         // Une échéance est candidate des profils, qui la rangent par leurs rubriques, et d'un abonnement, qui porte ses motifs.
         echeances.candidats().forEach(echeance -> candidats.add(echeance.candidat()));
         List<UnionProfils.CandidatAbonnement<ElementVue>> candidatsAbonnements = new ArrayList<>(abonnes.candidats());
         candidatsAbonnements.addAll(echeances.candidats());
-        List<ElementVue> tries = UnionProfils.unir(actifs, candidats, candidatsAbonnements).stream()
+        // Le garde-fou d'un profil actif vaut aussi quand un autre profil est affiché (PRF-06).
+        List<ManifesteProfil> masques = perimetre.masques();
+        candidats.removeIf(candidat -> UnionProfils.bloque(masques, candidat));
+        candidatsAbonnements.removeIf(retenu -> UnionProfils.bloque(masques, retenu.candidat()));
+        List<ElementVue> tries = UnionProfils.unir(affiches, candidats, candidatsAbonnements).stream()
                 .map(CompositionVeille::habiller)
                 .sorted(ordre.comparateur(premiers))
                 .toList();
         Page<ElementVue> tranche = Page.extraire(tries, pagination);
-        DecompteVeille.Decompte decompte = decomptes.decompter(actifs,
+        DecompteVeille.Decompte decompte = decomptes.decompter(affiches,
                 new DecompteVeille.Lus(tries, premiers, premieresFiches, abonnes.signaux().keySet()), caller);
         return new Composee(
                 Page.depuis(completer(tranche.items(), abonnes, caller, contenu), pagination, decompte.total()),

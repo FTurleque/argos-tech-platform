@@ -35,8 +35,8 @@ import io.argos.commun.Jdbc;
 public class PreferencesRepository {
 
     private static final String LIRE =
-            "SELECT mise_en_page, profils_actifs, presentation_veille, contenu_veille FROM workspace_preference_utilisateur"
-                    + " WHERE compte_id = ?";
+            "SELECT mise_en_page, profils_actifs, presentation_veille, contenu_veille, profil_affiche"
+                    + " FROM workspace_preference_utilisateur WHERE compte_id = ?";
 
     private final DataSource dataSource;
     private final Jdbc jdbc;
@@ -62,7 +62,8 @@ public class PreferencesRepository {
         List<String> actifs = profils == null ? List.of() : Arrays.asList((String[]) profils.getArray());
         return new PreferencesUtilisateur(compte, Optional.ofNullable(resultat.getString("mise_en_page")), actifs,
                 Optional.ofNullable(resultat.getString("presentation_veille")),
-                Optional.ofNullable(resultat.getString("contenu_veille")));
+                Optional.ofNullable(resultat.getString("contenu_veille")),
+                Optional.ofNullable(resultat.getString("profil_affiche")));
     }
 
     /** Remplace la mise en page enregistrée. */
@@ -99,6 +100,18 @@ public class PreferencesRepository {
                 DO UPDATE SET contenu_veille = EXCLUDED.contenu_veille, modifie_le = now()
                 """;
         ecrire(compte, "Enregistrement du contenu de la veille impossible", sql, Jdbc.parametres(compte, contenu.name()));
+    }
+
+    /** Remplace le profil affiché enregistré. */
+    @Transactional
+    public void enregistrerProfilAffiche(UUID compte, String profil) {
+        String sql = """
+                INSERT INTO workspace_preference_utilisateur (compte_id, profil_affiche, modifie_le)
+                VALUES (?, ?, now())
+                ON CONFLICT (compte_id)
+                DO UPDATE SET profil_affiche = EXCLUDED.profil_affiche, modifie_le = now()
+                """;
+        ecrire(compte, "Enregistrement du profil affiché impossible", sql, Jdbc.parametres(compte, profil));
     }
 
     /** Remplace l'ensemble des profils actifs ; l'ensemble ne peut pas être vide (contrainte en base). */

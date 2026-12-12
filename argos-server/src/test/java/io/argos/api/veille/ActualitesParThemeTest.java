@@ -272,6 +272,21 @@ class ActualitesParThemeTest {
                 .body("theme", contains(THEME_CINEMA)).body("total", contains(0));
     }
 
+    /** PRF-02-S5 : les entités suivies paraissent avec le profil culture, pas avec developpeur. */
+    @Test
+    void prf02S5LeThemeCinemaSuitLeProfilDemande() {
+        suivreLeFilm("lina");
+        sortieDuFilm();
+        Api.enTantQue("lina").contentType(ContentType.JSON).body(Map.of("profilsActifs", List.of("developpeur", "culture")))
+                .when().put("/api/v1/preferences/profils").then().statusCode(200);
+
+        Api.enTantQue("lina").queryParam("profil", "culture").when().get(THEMES).then().statusCode(200)
+                .body("theme", contains(THEME_CINEMA)).body("total", contains(1));
+        Api.enTantQue("lina").queryParam("profil", "developpeur").when().get(THEMES).then().statusCode(200).body("$", empty());
+        Api.enTantQue("lina").queryParam("theme", THEME_CINEMA).queryParam("profil", "developpeur").when().get(ACTUALITES)
+                .then().statusCode(200).body("total", equalTo(0));
+    }
+
     /** PRF-16-S2 : profil culture sans entité suivie, les trois sections sont vides ; le thème reste proposé. */
     @Test
     void prf16S2AucuneEntiteSuivie() {

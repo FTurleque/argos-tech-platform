@@ -89,6 +89,21 @@ class PreferencesResourceTest {
             .then().body("profilsActifs", contains("developpeur", "expert-metier"));
     }
 
+    /** PRF-22-S1 : le profil affiché est relu par tout client du compte, sans toucher celui d'un autre compte. */
+    @Test
+    void prf22S1ProfilAfficheRestitueAuCompte() {
+        remplacerProfils("[\"culture\",\"developpeur\"]", 200);
+        ines().contentType(ContentType.JSON).body("{\"profilAffiche\":\"culture\"}")
+            .when().put("/api/v1/preferences/profil-affiche").then().statusCode(200).body("profilAffiche", equalTo("culture"));
+
+        ines().when().get("/api/v1/preferences").then().statusCode(200).body("profilAffiche", equalTo("culture"));
+        Api.enTantQue("jules").when().get("/api/v1/preferences").then().statusCode(200)
+            .body("profilAffiche", equalTo("developpeur"));
+
+        ines().contentType(ContentType.JSON).body("{\"profilAffiche\":\"emploi\"}")
+            .when().put("/api/v1/preferences/profil-affiche").then().statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
+    }
+
     @Test
     void lesPreferencesDUnUtilisateurNeTouchentPasUnAutre() {
         choisirMiseEnPage("fantaisie", 200);

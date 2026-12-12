@@ -1,31 +1,44 @@
 # Tâches : afficher un profil de veille à la fois
 
-Q-1 répondue le 2026-12-11 : ADR-0051 accepté par le porteur. La liste déroulante se pose dans la barre du changement `refondre-navigation-et-pages`. Numéros réservés : ADR-0051, migration V56, à revérifier par `node .claude/scripts/numeros-libres.mjs` avant le développement.
+Réponses du porteur : Q-1, ADR-0051 accepté (2026-12-11) ; Q-2, un abonnement `TEAM` est un socle commun qui paraît avec chaque profil ; Q-3, un profil désactivé garde ses abonnements personnels, masqués jusqu'à sa réactivation et signalés dans « Mes abonnements ». La liste déroulante se pose dans la barre du changement `refondre-navigation-et-pages`. Numéros : ADR-0051 ; migration V57, V56 étant celle de `proposer-un-theme-sombre`.
+
+## Décisions prises pendant l'implémentation
+
+Réversibles, à confirmer par le porteur :
+
+- D-a : une demande sans profil reçoit le profil de l'objet suivi au-delà du seul sujet : entité (`ENTITE`) → `culture`, baromètre (`BAROMETRE`) → `emploi` ; le reste suit la règle du porteur (`developpeur` s'il est actif, sinon le premier profil actif). La reprise V57 applique la même règle.
+- D-b : les sources web personnelles et d'espace ne sont rattachées à aucun profil ; leurs actualités paraissent avec chaque profil. Les sources du catalogue suivent les abonnements du profil et les abonnements `TEAM`.
+- D-c : les abonnements `TEAM` ne figurent dans « Ma veille » pour aucun profil, avec ou sans paramètre `profil` : `GET /api/v1/me/veille` ne les intègre pas ; Q-2 s'applique aux « Actualités ».
+- D-d : le garde-fou d'un profil actif s'applique aussi quand un autre profil est affiché (PRF-06).
+- D-e : le choix du profil affiché est conservé quand ce profil est désactivé, et s'applique de nouveau à sa réactivation.
+- D-f : « Mes abonnements » propose les profils actifs, et celui de l'abonnement même inactif ; l'API accepte tout profil publié au catalogue.
 
 ## 1. Décision
 
-- [ ] 1.1 Rédiger ADR-0051, accepté par le porteur le 2026-12-11, qui remplace ADR-0024 sur le point 2 ; statut `Accepté` à la fusion du changement ; `adr/README.md`, arc42 §9 — vérification : `node scripts/verifier-docs.mjs` passe
+- [x] 1.1 Rédiger ADR-0051, accepté par le porteur le 2026-12-11, qui remplace ADR-0024 sur le point 2 ; `adr/README.md`, arc42 §9 — vérification : `node scripts/verifier-docs.mjs` passe
 
 ## 2. Serveur
 
-- [ ] 2.1 Migration V56 : profil des abonnements, préférence `profil_affiche`, reprise, contrainte — couvre ABO-14-S4 — vérification : test de migration sur une base remplie
-- [ ] 2.2 `SubscriptionService` : profil déduit ou choisi, changement de profil — couvre ABO-14 — vérification : `SubscriptionTest` passe
-- [ ] 2.3 Paramètre `profil` des lectures de « Ma veille » et d'« Actualités » — couvre PRF-02-S5, PRF-02-S6 — vérification : tests des ressources, test de nombre de lectures (PRF-17)
-- [ ] 2.4 Préférence `profilAffiche` et sa route ; repli sur le premier profil actif — couvre PRF-22 — vérification : test de la ressource des préférences ; `ContratClientIhmTest` passe
+- [x] 2.1 Migration V57 : profil des abonnements, préférence `profil_affiche`, reprise, contrainte — couvre ABO-14-S4 — vérification : `MigrationV57Test`, sur une base remplie
+- [x] 2.2 `SubscriptionService` : profil déduit ou choisi, changement de profil — couvre ABO-14 — vérification : `SubscriptionServiceTest`, `VeilleParProfilTest`
+- [x] 2.3 Paramètre `profil` des lectures de « Ma veille » et d'« Actualités » — couvre PRF-02-S5, PRF-02-S6 — vérification : `VeilleParProfilTest`, `SourcesEditorialesDesSujetsTest`, `ActualitesEmploiTest`, `VeilleRequetesConstantesTest` (PRF-17)
+- [x] 2.4 Préférence `profilAffiche` et sa route ; repli sur le premier profil actif — couvre PRF-22 — vérification : `PreferencesResourceUnitaireTest`, `PreferencesResourceTest`, `ContratClientIhmTest`
 
 ## 3. IHM
 
-- [ ] 3.1 Liste déroulante des profils dans la barre, absente avec un profil — couvre PRF-22 — vérification : Vitest
-- [ ] 3.2 Choix du profil d'un abonnement dans « Mes abonnements » — couvre ABO-14-S2 — vérification : Vitest
+- [x] 3.1 Liste déroulante des profils dans la barre, absente avec un profil ; « Ma veille » et « Actualités » relues pour le profil affiché — couvre PRF-22 — vérification : `argos-ui/tests/vues/profil-affiche.spec.ts`, `e2e/accessibilite/barre.spec.ts`
+- [x] 3.2 Choix du profil d'un abonnement dans « Mes abonnements », signalement d'un abonnement masqué — couvre ABO-14-S2, Q-3 — vérification : `argos-ui/tests/vues/abonnements.spec.ts`
+- [x] 3.3 Parcours E2E du portail web et du desktop, un profil à la fois — couvre PRF-22-S1 à S4, PRF-02-S5 — vérification : `e2e/tests/veille.spec.ts`, `e2e/desktop/affichage.spec.ts`
 
 ## 4. Documentation
 
-- [ ] 4.1 Fiches `profils-veille` et `abonnements-veille`, arc42 §8.7, guide intégré — vérification : `node scripts/verifier-docs.mjs` passe
+- [x] 4.1 Fiches `profils-veille` et `abonnements-veille`, arc42 §8.7, guide intégré — vérification : `node scripts/verifier-docs.mjs` passe
 
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| PRF-02 | S1 à S6 | Traitements / DC-2 | 2.3 | à écrire | non exécutée |
-| PRF-22 | S1 à S4 | Modèle / DC-1 | 2.4, 3.1 | à écrire | non exécutée |
-| ABO-14 | S1 à S5 | Persistance / DC-3 | 2.1, 2.2, 3.2 | à écrire | non exécutée |
+| PRF-02 | S1 à S4 | Traitements / DC-2 | 2.3 | `api/veille/VeilleProfilsTest`, `api/veille/UnionProfilsTest` | @PRF02A@ |
+| PRF-02 | S5, S6 | Traitements / DC-2 | 2.3, 3.3 | `api/veille/VeilleParProfilTest` (S5, S6), `api/veille/SourcesEditorialesDesSujetsTest`, `api/veille/ActualitesEmploiTest` (S5) ; `e2e/tests/veille.spec.ts` (S5) | @PRF02B@ |
+| PRF-22 | S1 à S4 | Modèle / DC-1 | 2.4, 3.1, 3.3 | `api/preference/PreferencesResourceUnitaireTest` (S1, S3), `api/preference/PreferencesResourceTest` (S1), `argos-ui/tests/vues/profil-affiche.spec.ts` (S1 à S4), `e2e/accessibilite/barre.spec.ts` (S4) ; `e2e/tests/veille.spec.ts` (S1 à S4), `e2e/desktop/affichage.spec.ts` (S1) | @PRF22@ |
+| ABO-14 | S1 à S5 | Persistance / DC-3 | 2.1, 2.2, 3.2 | `api/veille/VeilleParProfilTest` (S1 à S3, S5), `chain/MigrationV57Test` (S4), `workspace/subscription/SubscriptionServiceTest`, `argos-ui/tests/vues/abonnements.spec.ts` (S2, masquage) | @ABO14@ |

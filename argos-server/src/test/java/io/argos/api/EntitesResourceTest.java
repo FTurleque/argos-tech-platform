@@ -256,8 +256,8 @@ class EntitesResourceTest {
 
     private void suivreParSql(String utilisateur, String entite) {
         baseDeTest.exec("""
-                INSERT INTO subscription (id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at)
-                VALUES (?, 'PERSONAL', ?, ?::jsonb, 'in_app', 'daily', false, 'ACTIVE', now())
+                INSERT INTO subscription (id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at, profil)
+                VALUES (?, 'PERSONAL', ?, ?::jsonb, 'in_app', 'daily', false, 'ACTIVE', now(), 'culture')
                 """, UUID.randomUUID(), Api.compte(utilisateur),
                 "[{\"type\":\"ENTITE\",\"value\":\"" + entite + "\"}]");
     }

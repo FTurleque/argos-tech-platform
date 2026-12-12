@@ -30,7 +30,7 @@ Source : porteur, 2026-12-11 ; PRF-01 ; AFF-03. Statut : [EXIGENCE].
 
 ### Requirement: PRF-02 Veille restituée comme l'union des profils actifs
 Le système DOIT (MUST) restituer à un utilisateur, dans la limite de ses droits et sans doublon, les éléments du profil demandé, s'il est actif, et de ses abonnements `PERSONAL` rattachés à ce profil (ABO-14). Sans profil demandé, il DOIT (MUST) restituer l'union de ses profils actifs et de tous ses abonnements `PERSONAL`, avec les rubriques de chaque profil dont l'élément relève.
-Source : ADR-0024 (Accepté) point 2 ; ADR-0051 (Proposé) ; ABO-04 ; porteur, 2026-12-11. Statut : [EXIGENCE].
+Source : ADR-0024 (Accepté) point 2 ; ADR-0051 (Accepté) ; ABO-04 ; porteur, 2026-12-11. Statut : [EXIGENCE].
 
 #### Scenario: PRF-02-S1 Élément commun à deux profils
 - **GIVEN** un utilisateur dont les profils actifs sont `developpeur` et `expert-metier`

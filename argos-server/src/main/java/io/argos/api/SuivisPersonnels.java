@@ -48,12 +48,12 @@ class SuivisPersonnels {
 
     /**
      * Suit l'objet que désigne le filtre : crée l'abonnement personnel, ou renvoie celui qui existe, réactivé s'il était
-     * suspendu ; active le profil s'il ne l'est pas. L'ajout du profil est atomique : deux suivis simultanés d'objets de profils
-     * différents gardent chacun leur profil (PRF-01).
+     * suspendu ; rattache l'abonnement créé au profil de l'objet (ABO-14) et active ce profil s'il ne l'est pas. L'ajout
+     * du profil est atomique : deux suivis simultanés d'objets de profils différents gardent chacun leur profil (PRF-01).
      */
     SubscriptionService.Suivi suivre(Caller caller, SubscriptionRequest.Filter filtre, Souscription souscription, String profil) {
         SubscriptionService.Suivi suivi = souscription.souscrire(new SubscriptionRequest(PORTEE_PERSONNELLE, null,
-                caller.accountId(), List.of(filtre), CANAL_PAR_DEFAUT, FREQUENCE_PAR_DEFAUT, false), caller.accountId());
+                caller.accountId(), List.of(filtre), CANAL_PAR_DEFAUT, FREQUENCE_PAR_DEFAUT, false, profil), caller.accountId());
         if (!suivi.cree() && !suivi.abonnement().actif()) {
             subscriptions.reactivate(suivi.abonnement().id(), caller.accountId());
         }

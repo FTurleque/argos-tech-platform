@@ -168,9 +168,10 @@ class SchemaEmploiTest {
     private void suivre(String utilisateur, String valeur, String etat, String portee) {
         UUID compte = Api.compte(utilisateur);
         baseDeTest.exec("""
-                INSERT INTO subscription (id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at)
-                VALUES (?, ?, ?, ?::jsonb, 'IN_APP', 'DAILY', false, ?, now())
-                """, UUID.randomUUID(), portee, compte, "[{\"type\":\"BAROMETRE\",\"value\":\"" + valeur + "\"}]", etat);
+                INSERT INTO subscription (id, scope, owner_user_id, filters, channel, frequency, mandatory, state, created_at, profil)
+                VALUES (?, ?, ?, ?::jsonb, 'IN_APP', 'DAILY', false, ?, now(), ?)
+                """, UUID.randomUUID(), portee, compte, "[{\"type\":\"BAROMETRE\",\"value\":\"" + valeur + "\"}]", etat,
+                "PERSONAL".equals(portee) ? "emploi" : null);
     }
 
     /** EMP-04-S1 : un couple suivi par plusieurs comptes est rendu une fois ; un abonnement suspendu n'en fait pas un couple. */

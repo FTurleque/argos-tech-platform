@@ -41,8 +41,8 @@ import io.argos.workspace.preference.PreferencesService;
 import io.quarkus.security.Authenticated;
 
 /**
- * Veille de l'utilisateur courant restituée comme l'union de ses profils actifs (PRF-02, PRF-04, PRF-06,
- * DC-2 du changement {@code personnaliser-profils-et-affichage}).
+ * Veille de l'utilisateur courant : celle du profil demandé, avec les abonnements personnels rattachés à ce profil
+ * (ABO-14), ou, sans profil demandé, l'union de ses profils actifs (PRF-02, PRF-04, PRF-06, ADR-0051).
  *
  * <p>Ordre d'application : les droits d'abord (lectures sous la RLS avec le compte de l'appelant, limitées
  * à ses espaces : ADR-0016, PRF-05), puis les profils actifs, puis leurs garde-fous, enfin la fusion sans
@@ -170,12 +170,12 @@ public class VeilleProfilsResource {
 
     /**
      * Page de la veille (PRF-09, ADR-0040) : éléments de la page, numéro de page, taille appliquée, nombre d'éléments
-     * de l'union, profils actifs de l'appelant et sommaire de toute la veille.
+     * de la veille demandée, profils actifs de l'appelant et sommaire de toute la veille.
      */
     @Schema(name = "VeilleProfils")
     public record Veille(List<ElementVue> items, int page, int size, long total, List<String> profilsActifs,
-            @Schema(description = "Chaque rubrique des profils actifs avec le nombre d'éléments de toute la veille qui en"
-                    + " relèvent, quelle que soit la page ; un élément que seuls des abonnements retiennent ne relève"
+            @Schema(description = "Chaque rubrique du profil demandé, ou de tous les profils actifs, avec le nombre"
+                    + " d'éléments de toute la veille qui en relèvent, quelle que soit la page ; un élément que seuls des abonnements retiennent ne relève"
                     + " d'aucune.")
             List<RubriqueComptee> sommaire,
             @Schema(description = "État de fraîcheur du calendrier des produits des sujets suivis (PRF-15-S3) : un produit"
@@ -221,30 +221,30 @@ public class VeilleProfilsResource {
     }
 
     @GET
-    @Operation(summary = "Veille de l'appelant : union sans doublon des éléments de ses profils actifs et de ses"
-            + " abonnements PERSONAL, avec rubriques et garde-fous")
+    @Operation(summary = "Veille de l'appelant : éléments sans doublon du profil demandé et de ses abonnements PERSONAL rattachés"
+            + " à ce profil, ou union de ses profils actifs sans profil demandé, avec rubriques et garde-fous")
     @APIResponse(responseCode = "200", description = "Page de la veille, triée par date décroissante (DATE, par défaut) ou"
             + " par priorité (PRIORITE : avis impactants du plus grave au moins grave, fiches, puis le reste), puis type et"
             + " identifiant")
-    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier, ou ordre autre que DATE ou PRIORITE"
-            + " (DONNEE_INVALIDE)",
+    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier, ordre autre que DATE ou PRIORITE,"
+            + " ou profil inactif ou inconnu (DONNEE_INVALIDE)",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, en-tête Retry-After",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public Veille veille(@BeanParam DemandePage demande,
             @Parameter(description = "Ordre : DATE ou PRIORITE ; par défaut, la présentation enregistrée du compte"
-                    + " (DATE sinon)") @QueryParam("ordre") String ordre) {
+                    + " (DATE sinon)") @QueryParam("ordre") String ordre,
+            @Parameter(description = "Profil actif de l'appelant à restituer ; absent ou blanc : l'union de ses profils actifs")
+            @QueryParam("profil") String profil) {
         Pagination pagination = demande.pagination();
         Caller caller = access.authenticated();
         limiteur.exiger(caller.accountId());
         PreferencesEffectives effectives = resolution.resoudre(preferences.lire(caller.accountId()));
         // Sans `ordre`, la présentation enregistrée du compte s'applique (PRF-14-S3), pour tout client.
         OrdreVeille ordreDemande = OrdreVeille.demande(ordre == null || ordre.isBlank() ? effectives.presentation() : ordre);
-        List<String> profilsActifs = effectives.profilsActifs();
-        List<ManifesteProfil> actifs = catalogue.publies().stream()
-                .filter(manifeste -> profilsActifs.contains(manifeste.identifiant())).toList();
+        PerimetreVeille perimetre = PerimetreVeille.demande(profil, effectives.profilsActifs(), catalogue);
         ContenuVeille contenu = ContenuVeille.reconnu(effectives.contenu()).orElse(ContenuVeille.PAR_DEFAUT);
-        return new Veille(composition.page(actifs, caller, pagination, ordreDemande, contenu),
-                actifs.stream().map(ManifesteProfil::identifiant).toList());
+        return new Veille(composition.page(perimetre, caller, pagination, ordreDemande, contenu),
+                perimetre.actifs().stream().map(ManifesteProfil::identifiant).toList());
     }
 }

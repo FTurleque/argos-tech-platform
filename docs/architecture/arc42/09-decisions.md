@@ -33,7 +33,7 @@ La colonne « Date » reprend la ligne « Date » de l’en-tête de chaque ADR 
 | ADR-0021 | Préserver la possibilité d'une double licence | Accepté | 2026-11-24 | — |
 | ADR-0022 | Client desktop Electron réutilisant l'IHM Vue.js 3 | Accepté ; décision 3 remplacée par ADR-0047 pour le client desktop | 2026-11-24 | — |
 | ADR-0023 | Mises en page sélectionnables par utilisateur | Accepté | 2026-11-18 | — |
-| ADR-0024 | Profils de veille extensibles et cumulables | Accepté | 2026-11-18 | — |
+| ADR-0024 | Profils de veille extensibles et cumulables | Accepté ; point 2 remplacé en partie par ADR-0051 | 2026-11-18 | — |
 | ADR-0025 | Produit ouvert à tous les publics, porté à titre personnel | Accepté | 2026-11-18 | — |
 | ADR-0026 | Hébergement sur le serveur Synology du porteur | Accepté | 2026-11-18 | ADR-0017 (cible VM) |
 | ADR-0027 | Authentifier les utilisateurs avec un Keycloak auto-hébergé | Accepté | 2026-11-18 | — (complète ADR-0008) |
@@ -59,6 +59,7 @@ La colonne « Date » reprend la ligne « Date » de l’en-tête de chaque ADR 
 | ADR-0048 | Annoncer les nouvelles versions du client desktop sans les télécharger ni les installer | Accepté | 2026-11-29 | ADR-0042 décisions 2 et 3 |
 | ADR-0049 | Isoler chaque règle de purge de conservation, erreur imprévue comprise | Accepté | 2026-12-05 | ADR-0041, 4ᵉ puce de la décision (précise ADR-0039) |
 | ADR-0050 | Collecter les sources éditoriales des sujets comme sources web du catalogue | Accepté | 2026-12-11 | — (précise ADR-0028, ADR-0044) |
+| ADR-0051 | Cumuler les profils de veille actifs, en afficher un à la fois | Accepté | 2026-12-11 | ADR-0024 point 2, en partie (restitution de l'union des profils actifs) |
 
 Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en cours de rédaction dans le worktree local `inscription-premiere-connexion.local`, en fichier non suivi par Git : aucun commit ni aucune branche ne le porte [EXISTANT, vérifié par `git ls-tree` et `git log --all` le 2026-12-08].
 

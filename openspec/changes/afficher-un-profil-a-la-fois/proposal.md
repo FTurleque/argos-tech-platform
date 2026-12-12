@@ -2,7 +2,7 @@
 
 ## Why — Pourquoi
 
-« Ma veille » restitue l'union des profils actifs (PRF-02, ADR-0024 point 2) [EXIGENCE]. Le 2026-12-11, le porteur du projet a demandé une liste déroulante, à gauche de la barre, pour passer d'un profil à l'autre, absente quand un seul profil est actif [EXIGENCE]. Il a choisi le même jour d'afficher un seul profil à la fois, sans vue d'ensemble, et de rattacher chaque abonnement personnel à un profil [DÉCISION]. Ce changement modifie la restitution et le modèle des abonnements ; il contredit le point 2 d'ADR-0024 (Accepté), qu'un nouvel ADR doit remplacer.
+« Ma veille » restitue l'union des profils actifs (PRF-02, ADR-0024 point 2) [EXIGENCE]. Le 2026-12-11, le porteur du projet a demandé une liste déroulante, à gauche de la barre, pour passer d'un profil à l'autre, absente quand un seul profil est actif [EXIGENCE]. Il a choisi le même jour d'afficher un seul profil à la fois, sans vue d'ensemble, et de rattacher chaque abonnement personnel à un profil [DÉCISION]. Ce changement modifie la restitution et le modèle des abonnements ; il contredit le point 2 d'ADR-0024 (Accepté), qu'ADR-0051 remplace.
 
 ## What Changes — Changements
 
@@ -58,17 +58,17 @@ Aucune.
 
 ## Écarts constatés
 
-- ADR-0024 point 2 (Accepté) fait de la veille l'union des profils ; la décision du 2026-12-11 la restreint au profil affiché. ADR-0051 (à rédiger, `Proposé`) le remplacera sur ce point : l'activation reste cumulable, l'affichage porte sur un profil.
+- ADR-0024 point 2 (Accepté) fait de la veille l'union des profils ; la décision du 2026-12-11 la restreint au profil affiché. ADR-0051 (Accepté) le remplace sur ce point : l'activation reste cumulable, l'affichage porte sur un profil.
 
 ## Impact
 
 - **Composants** (noms de arc42 §5) : Quarkus Backend : `workspace` (préférence, rattachement des abonnements), `api` (paramètre `profil`) ; Vue.js 3 SPA (liste déroulante, « Mes abonnements »).
 - **Contrats d'interface** : paramètre facultatif `profil` sur `GET /api/v1/me/veille` et `GET /api/v1/me/actualites` ; champ `profil` des abonnements, obligatoire à la création d'un abonnement `PERSONAL` par un nouveau client, déduit pour un ancien ; préférence `profilAffiche` dans `GET /api/v1/preferences` et une route pour la choisir. Aucune rupture pour le desktop publié.
-- **Données et persistance** : migration Flyway V56 (colonne de profil des abonnements personnels, reprise des données, préférence du profil affiché).
+- **Données et persistance** : migration Flyway V57 (colonne de profil des abonnements personnels, reprise des données, préférence du profil affiché).
 - **Sécurité, confidentialité, droits** : un profil n'accorde aucun droit (PRF-05) ; le filtre ne fait que restreindre une lecture déjà soumise à la RLS.
 - **Exploitation et observabilité** : aucune.
 - **Documentation durable à mettre à jour** : fiches `profils-veille`, `abonnements-veille` ; arc42 §8.7 (migration) ; ADR-0051, `adr/README.md`, arc42 §9.
-- **ADR** : ADR-0024 (Accepté), point 2 ; ADR-0051 à rédiger.
+- **ADR** : ADR-0024 (Accepté), point 2, remplacé par ADR-0051 (Accepté).
 
 ## Conception requise
 
@@ -78,6 +78,6 @@ complète — modèle des abonnements, migration avec reprise, contrat REST et A
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | ADR-0051, qui remplace ADR-0024 sur le point 2, est-il accepté ? | répondue le 2026-12-11 : oui, ADR-0051 rédigé au début de l'implémentation, accepté à la fusion du changement | porteur du projet |
+| Q-1 | ADR-0051, qui remplace ADR-0024 sur le point 2, est-il accepté ? | répondue le 2026-12-11 : oui, ADR-0051 accepté | porteur du projet |
 | Q-2 | Les abonnements d'équipe (`TEAM`) paraissent-ils avec chaque profil ? Recommandation : oui, comme socle commun | répondue le 2026-12-11 : oui, socle commun à tous les profils | porteur du projet |
-| Q-3 | Un profil désactivé garde-t-il ses abonnements ? Recommandation : oui, masqués jusqu'à sa réactivation, signalés dans « Mes abonnements » | répondue le 2026-12-11 : oui, masqués jusqu'à la réactivation | porteur du projet |
+| Q-3 | Un profil désactivé garde-t-il ses abonnements ? Recommandation : oui, masqués jusqu'à sa réactivation, signalés dans « Mes abonnements » | répondue le 2026-12-11 : oui, masqués jusqu'à la réactivation et signalés dans « Mes abonnements » | porteur du projet |

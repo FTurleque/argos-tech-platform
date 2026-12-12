@@ -8,7 +8,6 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
-import java.util.UUID;
 import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
@@ -17,7 +16,6 @@ import jakarta.inject.Inject;
 import io.argos.api.MotifVeille;
 import io.argos.api.SignauxAbonnements;
 import io.argos.api.SignauxAbonnements.ElementRetenu;
-import io.argos.api.preference.ResolutionPreferences;
 import io.argos.api.veille.ActualitesResource.ActualiteVue;
 import io.argos.api.veille.ActualitesResource.ActualiteVue.Dates;
 import io.argos.api.veille.ActualitesResource.ActualiteVue.Entete;
@@ -29,7 +27,6 @@ import io.argos.entites.ElementEntite;
 import io.argos.entites.IdentifiantEntite;
 import io.argos.entites.SourceEntite;
 import io.argos.signal.web.ActualitesWeb;
-import io.argos.workspace.preference.PreferencesService;
 import io.argos.workspace.subscription.SubscriptionRequest;
 import io.argos.workspace.subscription.SubscriptionService;
 
@@ -93,12 +90,6 @@ class ElementsCulture {
     SignauxAbonnements signauxAbonnements;
 
     @Inject
-    PreferencesService preferences;
-
-    @Inject
-    ResolutionPreferences resolution;
-
-    @Inject
     CatalogueMedias medias;
 
     /** Vrai si le thème demandé est l'un de ceux que cette classe restitue. */
@@ -106,28 +97,24 @@ class ElementsCulture {
         return THEME_CINEMA.equals(theme) || THEME_MUSIQUE.equals(theme);
     }
 
-    /** Vrai si le profil culture est actif pour l'appelant. */
-    boolean profilActif(UUID compteId) {
-        return resolution.resoudre(preferences.lire(compteId)).profilsActifs().contains(PROFIL);
-    }
-
-    /** Éléments du thème demandé retenus par les entités que l'appelant suit. */
-    List<ActualiteVue> elements(Caller caller, BornesFaits bornes, String theme) {
-        return vues(retenus(abonnements(caller)), bornes, THEME_MUSIQUE.equals(theme));
+    /** Éléments du thème demandé retenus par les entités que l'appelant suit dans le périmètre lu. */
+    List<ActualiteVue> elements(Caller caller, PerimetreVeille perimetre, BornesFaits bornes, String theme) {
+        return vues(retenus(abonnements(caller, perimetre)), bornes, THEME_MUSIQUE.equals(theme));
     }
 
     /**
-     * Thèmes à proposer : « Cinéma et séries » dès que le profil culture est actif ou qu'un élément du cinéma existe ;
+     * Thèmes à proposer : « Cinéma et séries » dès que le périmètre lu contient le profil culture ou qu'un élément du
+     * cinéma existe ;
      * « Musique » dès que l'appelant suit un artiste, un label ou un média de la famille musique, ou qu'un élément
      * musical existe.
      */
-    List<ActualitesWeb.ThemeActualites> themes(Caller caller, BornesFaits bornes) {
-        List<SubscriptionService.Subscription> abonnements = abonnements(caller);
+    List<ActualitesWeb.ThemeActualites> themes(Caller caller, PerimetreVeille perimetre, BornesFaits bornes) {
+        List<SubscriptionService.Subscription> abonnements = abonnements(caller, perimetre);
         List<ElementRetenu> retenus = retenus(abonnements);
         List<ActualiteVue> cinema = vues(retenus, bornes, false);
         List<ActualiteVue> musique = vues(retenus, bornes, true);
         List<ActualitesWeb.ThemeActualites> themes = new ArrayList<>();
-        if (profilActif(caller.accountId()) || !cinema.isEmpty()) {
+        if (perimetre.affiche(PROFIL) || !cinema.isEmpty()) {
             themes.add(new ActualitesWeb.ThemeActualites(THEME_CINEMA, cinema.size()));
         }
         if (suitUneEntiteMusicale(abonnements) || !musique.isEmpty()) {
@@ -136,8 +123,8 @@ class ElementsCulture {
         return themes;
     }
 
-    private List<SubscriptionService.Subscription> abonnements(Caller caller) {
-        return subscriptions.activeFor(caller.accountId(), caller.espacesMembre());
+    private List<SubscriptionService.Subscription> abonnements(Caller caller, PerimetreVeille perimetre) {
+        return perimetre.retenir(subscriptions.activeFor(caller.accountId(), caller.espacesMembre()));
     }
 
     private List<ElementRetenu> retenus(List<SubscriptionService.Subscription> abonnements) {

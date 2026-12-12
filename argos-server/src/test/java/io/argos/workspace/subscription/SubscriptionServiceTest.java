@@ -25,30 +25,42 @@ class SubscriptionServiceTest {
     /** ABO-01-S1 : un abonnement sans portée est refusé. */
     @Test
     void abo01S1AbonnementSansPorteeRefuse() {
-        assertEquals("scope", attributRefuse(new SubscriptionRequest(null, null, alice, RUST, "in_app", "daily", false)));
+        assertEquals("scope", attributRefuse(new SubscriptionRequest(null, null, alice, RUST, "in_app", "daily", false, null)));
         assertEquals("scope", attributRefuse(null));
     }
 
     /** ABO-02-S2 : filtres vides, canal absent ou caractère obligatoire absent : l'attribut manquant est nommé. */
     @Test
     void abo02S2AttributManquant() {
-        assertEquals("filters", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice, List.of(), "in_app", "daily", false)));
-        assertEquals("channel", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice, RUST, null, "daily", false)));
-        assertEquals("mandatory", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice, RUST, "x", "daily", null)));
+        assertEquals("filters", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice, List.of(), "in_app", "daily", false, "developpeur")));
+        assertEquals("channel", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice, RUST, null, "daily", false, "developpeur")));
+        assertEquals("mandatory", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice, RUST, "x", "daily", null, "developpeur")));
+    }
+
+    /** ABO-14 : un abonnement personnel est rattaché à un profil, un abonnement d'équipe à aucun. */
+    @Test
+    void abo14ProfilExigeDUnPersonnelEtRefuseAUnAbonnementDEquipe() {
+        UUID espace = UUID.randomUUID();
+
+        assertEquals("profil", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice, RUST, "in_app", "daily", false, " ")));
+        assertEquals("profil", attributRefuse(
+                new SubscriptionRequest("TEAM", espace, null, RUST, "in_app", "daily", false, "developpeur")));
+        assertEquals("TEAM", SubscriptionService.validate(
+                new SubscriptionRequest("TEAM", espace, null, RUST, "in_app", "daily", false, null)).scope());
     }
 
     /** ALR-01 : une gravité minimale inconnue est refusée dès la création de la règle. */
     @Test
     void graviteMinimaleInconnueRefuseeALaCreationDeLaRegle() {
         assertEquals("filters", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice,
-                List.of(new SubscriptionRequest.Filter("SEVERITY", "URGENTE")), "email", "immediate", false)));
+                List.of(new SubscriptionRequest.Filter("SEVERITY", "URGENTE")), "email", "immediate", false, "developpeur")));
     }
 
     /** ABO-10 : le type SUJET est un type de filtre accepté, sa valeur est conservée telle quelle. */
     @Test
     void abo10LeFiltreSujetEstUnTypeConnu() {
         SubscriptionService.Validated valide = SubscriptionService.validate(new SubscriptionRequest("PERSONAL", null, alice,
-                List.of(new SubscriptionRequest.Filter("sujet", " python ")), "in_app", "daily", false));
+                List.of(new SubscriptionRequest.Filter("sujet", " python ")), "in_app", "daily", false, "developpeur"));
 
         assertEquals(List.of(new SubscriptionRequest.Filter("SUJET", "python")), valide.filters());
     }
@@ -80,7 +92,7 @@ class SubscriptionServiceTest {
         SubscriptionRequest.Options options = new SubscriptionRequest.Options(List.of("SORTIES"), "FR", null, null);
 
         SubscriptionService.Validated valide = SubscriptionService.validate(new SubscriptionRequest("PERSONAL", null, alice,
-                List.of(new SubscriptionRequest.Filter("entite", " tmdb-film:348 ", options)), "in_app", "daily", false));
+                List.of(new SubscriptionRequest.Filter("entite", " tmdb-film:348 ", options)), "in_app", "daily", false, "developpeur"));
 
         assertEquals(List.of(new SubscriptionRequest.Filter("ENTITE", "tmdb-film:348", options)), valide.filters());
     }
@@ -91,7 +103,7 @@ class SubscriptionServiceTest {
         SubscriptionRequest.Options options = new SubscriptionRequest.Options(null, "FR", null, null);
 
         assertEquals("filters", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice,
-                List.of(new SubscriptionRequest.Filter("TECHNOLOGY", "rust", options)), "in_app", "daily", false)));
+                List.of(new SubscriptionRequest.Filter("TECHNOLOGY", "rust", options)), "in_app", "daily", false, "developpeur")));
     }
 
     /** ABO-11-S2 : un abonnement d'équipe au filtre ENTITE est refusé en nommant le filtre. */
@@ -127,7 +139,7 @@ class SubscriptionServiceTest {
     @Test
     void abo12LeFiltreBarometreEstUnTypeConnu() {
         SubscriptionService.Validated valide = SubscriptionService.validate(new SubscriptionRequest("PERSONAL", null, alice,
-                List.of(new SubscriptionRequest.Filter("barometre", " M1805:DEP-69 ")), "in_app", "daily", false));
+                List.of(new SubscriptionRequest.Filter("barometre", " M1805:DEP-69 ")), "in_app", "daily", false, "developpeur"));
 
         assertEquals(List.of(BAROMETRE), valide.filters());
     }

@@ -52,6 +52,7 @@ erDiagram
         varchar_arr profils_actifs
         varchar presentation_veille
         varchar contenu_veille
+        varchar profil_affiche "V57"
     }
     workspace_vue {
         uuid id PK
@@ -275,6 +276,7 @@ erDiagram
         uuid owner_user_id FK
         jsonb filters
         boolean mandatory
+        varchar profil "PERSONAL seulement (V57)"
         varchar state "ACTIVE, SUSPENDED (V18)"
     }
     subscription_opt_out {

@@ -9,6 +9,7 @@ import jakarta.inject.Inject;
 
 import io.argos.catalog.miseenpage.CatalogueMisesEnPage;
 import io.argos.catalog.profil.CatalogueProfils;
+import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.workspace.preference.ContenuVeille;
 import io.argos.workspace.preference.PreferencesUtilisateur;
 import io.argos.workspace.preference.PresentationVeille;
@@ -20,7 +21,8 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * <p>Une mise en page absente ou retirée laisse place à {@code classique} ; un profil retiré
  * est ignoré. Si aucun profil enregistré n'est publié, ou si l'utilisateur n'a jamais choisi,
  * les profils par défaut de la plateforme ({@code argos.preferences.profils-par-defaut})
- * s'appliquent, ce qui garantit INV-1.
+ * s'appliquent, ce qui garantit INV-1. Un profil affiché qui n'est pas actif laisse place au premier
+ * profil actif du catalogue (PRF-22-S3).
  */
 @ApplicationScoped
 public class ResolutionPreferences {
@@ -54,10 +56,18 @@ public class ResolutionPreferences {
             (profils.estPublie(profil) ? publies : ignores).add(profil);
         }
         boolean parDefaut = publies.isEmpty();
+        List<String> actifs = parDefaut ? profilsParDefaut : List.copyOf(publies);
         return new PreferencesEffectives(miseEnPage.appliquee(), miseEnPage.choisie(), miseEnPage.indisponible(),
-                miseEnPage.message(), parDefaut ? profilsParDefaut : List.copyOf(publies), parDefaut, List.copyOf(ignores),
+                miseEnPage.message(), actifs, parDefaut, List.copyOf(ignores),
                 presentation.orElse(PresentationVeille.PAR_DEFAUT).name(), presentation.map(Enum::name).orElse(null),
-                contenu.orElse(ContenuVeille.PAR_DEFAUT).name(), contenu.map(Enum::name).orElse(null));
+                contenu.orElse(ContenuVeille.PAR_DEFAUT).name(), contenu.map(Enum::name).orElse(null),
+                profilAffiche(enregistrees.profilAffiche(), actifs));
+    }
+
+    /** Profil choisi s'il est actif, sinon le premier profil actif dans l'ordre du catalogue (PRF-22, INV-2). */
+    private String profilAffiche(Optional<String> choisi, List<String> actifs) {
+        return choisi.filter(actifs::contains).orElseGet(() -> profils.publies().stream().map(ManifesteProfil::identifiant)
+                .filter(actifs::contains).findFirst().orElseThrow());
     }
 
     /** Mise en page appliquée : celle choisie si elle est publiée, sinon celle par défaut avec un message. */

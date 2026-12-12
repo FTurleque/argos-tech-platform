@@ -4,7 +4,7 @@
 
 ### Requirement: ABO-14 Abonnement personnel rattaché à un profil
 Le système DOIT (MUST) rattacher chaque abonnement `PERSONAL` à exactement un profil publié au catalogue : le profil du sujet pour un sujet suivi (SUJ-03), sinon le profil choisi à la création, et permettre à son propriétaire de le changer. Une demande sans profil d'un client antérieur DOIT (MUST) recevoir le profil `developpeur` s'il est actif, sinon le premier profil actif.
-Source : porteur du projet, 2026-12-11 ; PRF-22 ; ADR-0051 (Proposé). Statut : [EXIGENCE].
+Source : porteur du projet, 2026-12-11 ; PRF-22 ; ADR-0051 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: ABO-14-S1 Sujet suivi
 - **WHEN** `bea` suit le sujet `docker`, du profil `developpeur`

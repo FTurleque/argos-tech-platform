@@ -12,6 +12,7 @@ import jakarta.ws.rs.Consumes;
 import jakarta.ws.rs.DELETE;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.NotFoundException;
+import jakarta.ws.rs.PATCH;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
 import jakarta.ws.rs.PathParam;
@@ -26,6 +27,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.argos.api.security.Access;
+import io.argos.commun.DonneeInvalide;
 import io.argos.commun.securite.Caller;
 import io.argos.entites.IdentifiantEntite;
 import io.argos.entites.RegistreEntites;
@@ -33,7 +35,7 @@ import io.argos.workspace.subscription.SubscriptionRequest;
 import io.argos.workspace.subscription.SubscriptionService;
 
 /**
- * Abonnements de veille (ABO-01 à ABO-04, ABO-06 à ABO-08). Les règles d'autorisation sont appliquées ici,
+ * Abonnements de veille (ABO-01 à ABO-04, ABO-06 à ABO-08, ABO-14). Les règles d'autorisation sont appliquées ici,
  * jamais dans le module {@code workspace} (INV-D7) : un abonnement {@code PERSONAL} appartient à
  * l'appelant ; seul un administrateur de l'espace crée, suspend, réactive ou supprime un abonnement
  * {@code TEAM}. La politique RLS de {@code subscription} applique la même règle en base (V18).
@@ -46,7 +48,15 @@ public class SubscriptionResource {
     /** Corps de création ; le propriétaire PERSONAL est toujours l'appelant. */
     public record CreateSubscription(String scope, @JsonProperty("teamWorkspaceId") UUID espaceEquipeId,
             List<SubscriptionRequest.Filter> filters,
-            String channel, String frequency, Boolean mandatory) {
+            String channel, String frequency, Boolean mandatory,
+            @Schema(description = "Profil de veille d'un abonnement PERSONAL ; sans lui, celui du sujet, de l'entité ou du"
+                    + " baromètre suivi, sinon developpeur s'il est actif, sinon le premier profil actif. Refusé pour un"
+                    + " abonnement TEAM, commun à tous les profils.") String profil) {
+    }
+
+    /** Corps d'un changement de profil (ABO-14). */
+    @Schema(name = "ChoixProfilAbonnement")
+    public record ChoixProfil(String profil) {
     }
 
     @Inject
@@ -57,6 +67,9 @@ public class SubscriptionResource {
 
     @Inject
     RegistreEntites registre;
+
+    @Inject
+    ProfilsDesAbonnements profils;
 
     @POST
     @Consumes(MediaType.APPLICATION_JSON)
@@ -69,14 +82,15 @@ public class SubscriptionResource {
     @APIResponse(responseCode = "404", description = "Abonnement TEAM : espace inconnu ou dont l'appelant n'est pas membre")
     public Response create(CreateSubscription body) {
         Caller caller = access.authenticated();
-        CreateSubscription payload = body == null ? new CreateSubscription(null, null, null, null, null, null) : body;
+        CreateSubscription payload = body == null ? new CreateSubscription(null, null, null, null, null, null, null) : body;
         boolean team = payload.scope() != null && "TEAM".equals(payload.scope().strip().toUpperCase(Locale.ROOT));
         if (team && payload.espaceEquipeId() != null) {
             // Réservé à l'administrateur de l'espace (ABO-06) : 404 au non-membre, 403 au membre d'un autre rôle (ABO-09).
             access.administrator(payload.espaceEquipeId());
         }
         SubscriptionRequest request = new SubscriptionRequest(payload.scope(), team ? payload.espaceEquipeId() : null,
-                team ? null : caller.accountId(), payload.filters(), payload.channel(), payload.frequency(), payload.mandatory());
+                team ? null : caller.accountId(), payload.filters(), payload.channel(), payload.frequency(), payload.mandatory(),
+                team ? payload.profil() : profils.aLaCreation(payload.profil(), payload.filters(), caller.accountId()));
         SubscriptionService.Subscription creee = subscriptions.create(request, caller.accountId());
         copierLesEntitesSuivies(creee);
         return Response.status(Response.Status.CREATED).entity(creee).build();
@@ -98,6 +112,23 @@ public class SubscriptionResource {
     public List<SubscriptionService.Subscription> mine() {
         Caller caller = access.authenticated();
         return subscriptions.listFor(caller.accountId(), caller.espacesMembre());
+    }
+
+    @PATCH
+    @Path("/{id}")
+    @Consumes(MediaType.APPLICATION_JSON)
+    @Operation(summary = "Rattache un abonnement PERSONAL à un autre profil du catalogue (idempotent)")
+    @APIResponse(responseCode = "200", description = "Abonnement rattaché au profil ; il est masqué tant que ce profil est inactif")
+    @APIResponse(responseCode = "400", description = "Profil absent du catalogue, ou abonnement TEAM, commun à tous les profils"
+            + " (DONNEE_INVALIDE)", content = @Content(schema = @Schema(implementation = Erreur.class)))
+    @APIResponse(responseCode = "401", description = "Non authentifié")
+    @APIResponse(responseCode = "403", description = "Abonnement TEAM : l'appelant n'administre pas l'espace (refus journalisé)")
+    @APIResponse(responseCode = "404", description = "Abonnement inconnu ou invisible de l'appelant")
+    public SubscriptionService.Subscription changerProfil(@PathParam("id") UUID id, ChoixProfil choix) {
+        Caller caller = authorizedManager(id);
+        String profil = profils.publie(choix == null ? null : choix.profil());
+        return subscriptions.changerProfil(id, caller.accountId(), profil).orElseThrow(() -> new DonneeInvalide(
+                "DONNEE_INVALIDE", "Un abonnement d'équipe est commun à tous les profils : il n'est rattaché à aucun.", "profil"));
     }
 
     @POST
