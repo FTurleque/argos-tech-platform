@@ -87,6 +87,25 @@ test('« Intégrité des impacts » : un compte sans le droit d’exploitation v
   await auditerZone(page, ZONE_INTEGRITE, TEXTES_ZONE_MIN)
 })
 
+test('« Sources officielles » (COL-18) : sources et Journal officiel de l’exploitant, événements ouverts', async ({ page }) => {
+  await seConnecterDepuis(page, '/exploitation/sources', 'alice')
+  const source = page.locator('[data-source="OSV"]')
+  await expect(source.locator('[data-champ="etat"]')).not.toHaveText('')
+  await expect(page.getByRole('heading', { name: 'Journal officiel' })).toBeVisible()
+  await expect(page.locator('[data-champ="etat-journal"]')).not.toHaveText('')
+  await source.getByRole('button', { name: /^Événements/ }).click()
+  await expect(source.locator('[data-liste-pliee="evenements"]').locator('[data-vide], li').first()).toBeVisible()
+  await auditerZone(page, 'main', TEXTES_ZONE_MIN)
+})
+
+test('COL-18-S5 : « Sources officielles » refuse un autre compte, sans aucune donnée', async ({ page }) => {
+  await seConnecterDepuis(page, '/exploitation/sources', 'jules')
+  await expect(page.locator('[data-erreur="sources-officielles"]')).toBeVisible()
+  await expect(page.locator('[data-source]')).toHaveCount(0)
+  await expect(page.locator('#titre-journal-officiel')).toHaveCount(0)
+  await auditerZone(page, 'main', TEXTES_ZONE_MIN)
+})
+
 test('radar : dettes de version et suggestions en attente paginées, avant et après « Page suivante »', async ({ page }) => {
   const espace = await identifiantEspaceRadar()
   await seConnecterDepuis(page, `/espaces/${espace}/radar`, 'alice')

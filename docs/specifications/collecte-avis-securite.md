@@ -23,7 +23,7 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 | OSV | publie les avis, source principale | [EXISTANT] — `io.argos.ingestion.osv.OsvAdvisoryFeed`, `chain/CollecteTest#col01S1EtCol02S1NouvelAvisCollecteEtProvenanceConsultable` (source simulée) ; ADR-0010 (Accepté) |
 | NVD, CISA KEV, FIRST EPSS, CERT-FR | enrichissent les signaux | [EXISTANT] — `io.argos.vulnintel` ; `chain/EnrichmentTest#col04S1ExploitationAvereeSignaleeParKev`, `#col04S2NvdRattacheAuSignalExistant`, `#col04S3SourceSecondaireIndisponible` (EPSS), `chain/SynchronisationPlanifieeTest#col09S5IndexCertFrRafraichiAChaqueEcheanceSansBloquer` (CERT-FR) (sources simulées) ; ADR-0010 (Accepté) |
 | Utilisateur autorisé (arc42 §1.3, « Utilisateur ») | consulte les signaux et leur provenance | [EXIGENCE] — COL-02-S1 |
-| Exploitant (administrateur plateforme, arc42 §1.3) | surveille l'état des sources | [EXIGENCE] — COL-07 ; droits : voir « Droits d'accès et restrictions » |
+| Exploitant (administrateur plateforme, arc42 §1.3) | surveille l'état des sources et relance une synchronisation, par l'écran « Sources officielles » ou par l'API | [EXIGENCE] — COL-07, COL-12 ; droits : voir « Droits d'accès et restrictions » |
 | API d'exploitation (`API & Security`) | déclenche une synchronisation à la demande de l'exploitant | [EXISTANT] — `POST /api/v1/ops/sources/{id}/synchronizations` |
 | Planificateur du serveur (`quarkus-scheduler`) | déclenche la synchronisation de chaque source toutes les heures par défaut (COL-09) | [EXISTANT] — tâche `signal-synchronisation-sources` (`io.argos.signal.SynchronisationPlanifiee`, 2026-11-19) ; [DÉCISION] J1, porteur du projet, 2026-11-19 ; ADR-0031 (Accepté) ; exigence [EXIGENCE] — COL-09 |
 
@@ -31,7 +31,7 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 
 - **Inclus** : collecte OSV, enrichissement, normalisation en signal, historisation des modifications, idempotence, reprise sur erreur, état dégradé, mise à l'écart des avis non conformes.
 - **Exclu** : corrélation avec les projets (`correlation-impact`), alertes (lot 2), analyse IA, autres familles de signaux (releases, réglementation, RSS).
-- **API seule** : [DÉCISION — porteur du projet, 2026-11-29, Q-2 de [`typer-contrat-ihm-openapi`](/openspec/changes/archive/2026-12-02-typer-contrat-ihm-openapi/design.md)] `/api/v1/ops/sources` est réservée à l'exploitant par l'API, sans client de l'IHM ; le préfixe figure dans la liste « API seule » du test de contrat [`argos-ui/tests/contrat-api.test.mjs`](/argos-ui/tests/contrat-api.test.mjs), qui échoue si l'IHM l'appelle.
+- **Écran** : [DÉCISION — porteur du projet, 2026-12-12 ; [`completer-le-parametrage`](/openspec/changes/completer-le-parametrage/proposal.md), COL-18] « Paramètres » > « Sources officielles » (`#/exploitation/sources`, `argos-ui/src/views/SourcesOfficiellesView.vue`) est proposé à l'administrateur plateforme. Il montre l'état de chaque source d'avis, sa dernière réussite, son dernier échec et sa dernière erreur ; ses avis écartés et ses événements se lisent à l'ouverture de leur liste, 20 par page. La relance annonce le démarrage du traitement ou le refus du serveur (`SYNCHRONISATION_EN_COURS`, `LANCEMENT_SATURE`). Le même écran porte la collecte du Journal officiel ([`veille-reglementaire`](veille-reglementaire.md)). Pour un autre compte, il affiche le refus du serveur, sans aucune donnée.
 
 ## Préconditions et déclencheurs
 

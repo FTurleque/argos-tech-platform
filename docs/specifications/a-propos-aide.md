@@ -53,7 +53,7 @@ Inclus : le menu « À propos » du portail web et du client desktop et ses deux
 
 [EXIGENCE — `refondre-navigation-et-pages` (archivé), APR-02 ; implémentée dans `argos-ui/src/contenu/guide.ts`, `argos-ui/src/contenu/guide-rubriques.json` et `argos-ui/src/views/GuideView.vue`] Le guide s'ouvre sur une introduction (connexion auprès du fournisseur d'identité ; barre fixe ; ouverture des menus « S'abonner », « À propos » et de l'icône de paramétrage d'un clic ou d'Entrée, parcours par Tab, fermeture par Échap, souligné du menu qui contient la page affichée), puis un sommaire qui mène à chaque rubrique ; chaque rubrique ramène au sommaire (« Retour au sommaire »), le focus passant au titre visé sans changer l'adresse. Avant la première page de « S'abonner », la rubrique « S'abonner : ce qui va où » décrit la répartition (PRF-21) : « Ma veille » reçoit ce qui peut demander une action (avis de sécurité, nouvelles versions, correctifs, fins de support, fiches réglementaires), « Actualités » ce qui informe (articles des sources web, sorties de films et de séries, parutions musicales, baromètres de l'emploi) ; un élément ne paraît jamais dans les deux pages ; « Gérer ma veille » règle « Ma veille », « Gérer l'actualité » règle « Actualités » seule.
 
-Le guide compte 16 rubriques de page, dans l'ordre de la barre de navigation (AFF-10). Chacune donne le menu qui la contient, sa réserve éventuelle, son rôle, ses actions sous « Pas à pas » et une capture légendée avec texte alternatif.
+Le guide compte 17 rubriques de page, dans l'ordre de la barre de navigation (AFF-10). Chacune donne le menu qui la contient, sa réserve éventuelle, son rôle, ses actions sous « Pas à pas » et une capture légendée avec texte alternatif.
 
 | Rubrique | Position dans la navigation | Réserve |
 |---|---|---|
@@ -72,6 +72,7 @@ Le guide compte 16 rubriques de page, dans l'ordre de la barre de navigation (AF
 | Mise en page | menu « Paramètres » | aucune |
 | Espaces | menu « Paramètres », avec le nombre d'invitations reçues | aucune |
 | Poste | menu « Paramètres » | application desktop seulement |
+| Sources officielles | menu « Paramètres » | administrateur de la plateforme seulement |
 | Intégrité | menu « Paramètres » | administrateur de la plateforme seulement |
 
 Le test `argos-ui/tests/vues/a-propos-desktop.spec.ts` vérifie les rubriques et leurs adresses contre la navigation affichée et la lecture du guide serveur injoignable ; `argos-ui/tests/vues/guide.spec.ts` vérifie le sommaire et le texte de la répartition ; `argos-ui/tests/guide.test.mjs` exige une capture par rubrique et une rubrique par capture, un texte alternatif et une légende, et des images WebP de 1440 × 900. Leur exécution n'est pas consignée dans cette fiche.
