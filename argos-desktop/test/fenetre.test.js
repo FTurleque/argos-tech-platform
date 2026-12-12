@@ -6,7 +6,10 @@ const {
   optionsFenetre, permissionAccordee, adresseExterneAutorisee, decrireAdresse, navigationAutorisee, contenuEmetteurRefuse,
   gestionnaireNavigation, gestionnaireOuverture, gestionnairePermissions,
   FENETRE_LARGEUR, FENETRE_HAUTEUR, FENETRE_LARGEUR_MIN, FENETRE_HAUTEUR_MIN, ARGUMENT_API_URL, ARGUMENT_OIDC_URL,
+  FONDS_THEMES, sourceThemeNatif, couleurFond,
 } = require('../src/fenetre');
+const systemeFichiers = require('node:fs');
+const path = require('node:path');
 
 const ORIGINE = 'app://argos';
 const DEV_URL = 'http://localhost:5173';
@@ -67,6 +70,27 @@ test('la fenêtre s’ouvre masquée, à la taille prévue, avec l’icône et l
     [FENETRE_LARGEUR, FENETRE_HAUTEUR, FENETRE_LARGEUR_MIN, FENETRE_HAUTEUR_MIN],
   );
   assert.ok(options.minWidth <= options.width && options.minHeight <= options.height);
+});
+
+test('AFF-12 : la fenêtre s’ouvre sur le fond du dernier thème connu, clair à défaut', () => {
+  assert.equal(optionsFenetre(CHEMINS).backgroundColor, FONDS_THEMES.clair);
+  assert.equal(optionsFenetre({ ...CHEMINS, fond: FONDS_THEMES.sombre }).backgroundColor, FONDS_THEMES.sombre);
+});
+
+test('AFF-12 : thème natif et fond selon le dernier thème du compte, « Système » suivant le système', () => {
+  assert.deepEqual(['SYSTEME', 'CLAIR', 'SOMBRE', undefined].map(sourceThemeNatif), ['system', 'light', 'dark', 'system']);
+  assert.equal(couleurFond('SOMBRE', false), FONDS_THEMES.sombre);
+  assert.equal(couleurFond('CLAIR', true), FONDS_THEMES.clair);
+  assert.equal(couleurFond('SYSTEME', true), FONDS_THEMES.sombre);
+  assert.equal(couleurFond(undefined, true), FONDS_THEMES.sombre);
+  assert.equal(couleurFond(undefined, false), FONDS_THEMES.clair);
+});
+
+test('AFF-12 : le fond de chaque thème est celui du cadre de l’IHM', () => {
+  const feuille = systemeFichiers.readFileSync(path.join(__dirname, '..', '..', 'argos-ui', 'src', 'assets', 'theme.css'), 'utf8');
+  const fond = (selecteur) => new RegExp(`${selecteur}\\s*\\{[^}]*--bg:\\s*(#[0-9a-f]+);`, 'i').exec(feuille)?.[1];
+  assert.equal(fond(':root'), FONDS_THEMES.clair);
+  assert.equal(fond(":root\\[data-theme='sombre'\\]"), FONDS_THEMES.sombre);
 });
 
 test('seule la permission notifications est accordée', () => {

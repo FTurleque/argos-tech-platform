@@ -1,9 +1,10 @@
 // Palette de la mise en page « gazette » (maquette « La une de la gazette »).
 // Toute couleur de la mise en page est un jeton de cette palette ; chaque couple texte/fond employé
-// est déclaré dans PAIRES et contrôlé par tests/contrastes.test.mjs (AFF-05).
-import type { PaireCouleurs } from '../contraste'
+// est déclaré dans PAIRES et contrôlé, sur la variante claire comme sur la variante sombre, par
+// tests/contrastes.test.mjs (AFF-05, AFF-12-S3).
+import { couleursSelonTheme, type PaireCouleurs, type VariantesPalette } from '../contraste.ts'
 
-export const COULEURS = {
+const CLAIRE = {
   table: '#3b3226',
   papier: '#e9dcbf',
   papierClair: '#f3ead6',
@@ -15,8 +16,26 @@ export const COULEURS = {
   ombre: '#00000080',
 } as const
 
+const SOMBRE: Readonly<Record<keyof typeof CLAIRE, string>> = {
+  table: '#15120d',
+  papier: '#2a241a',
+  papierClair: '#342d21',
+  encre: '#efe6d2',
+  rouge: '#ff978a',
+  discret: '#cdbfa3',
+  focus: '#ff978a',
+  focusBouton: '#bd6456',
+  ombre: '#00000099',
+}
+
+/** Variantes de la palette, une par thème d'affichage (AFF-12). */
+export const VARIANTES: VariantesPalette<keyof typeof CLAIRE> = { claire: CLAIRE, sombre: SOMBRE }
+
+/** Jetons posés en variables CSS sur la racine de la mise en page : chacun suit le thème appliqué. */
+export const COULEURS = couleursSelonTheme(VARIANTES)
+
 /** Fonds qui ne portent aucun texte : cadre autour de la feuille (contrôlé dans le navigateur par e2e/accessibilite/). */
-export const FONDS_SANS_TEXTE: readonly (keyof typeof COULEURS)[] = ['table']
+export const FONDS_SANS_TEXTE: readonly (keyof typeof CLAIRE)[] = ['table']
 
 export const PAIRES: readonly PaireCouleurs[] = [
   { premierPlan: 'encre', fond: 'papier', usage: 'texte', role: 'texte courant, titres' },

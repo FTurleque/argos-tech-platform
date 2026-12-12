@@ -36,7 +36,7 @@
 
 ## Persistance et intégrité
 
-Migration V57 : colonne `theme` nullable de `workspace_preference_utilisateur`, contrainte `CHECK (theme IN ('SYSTEME','CLAIR','SOMBRE'))` ; nulle vaut `SYSTEME`.
+Migration V56 : colonne `theme` nullable de `workspace_preference_utilisateur`, contrainte `CHECK (theme IN ('SYSTEME','CLAIR','SOMBRE'))` ; nulle vaut `SYSTEME`.
 
 ## Sécurité et isolation
 

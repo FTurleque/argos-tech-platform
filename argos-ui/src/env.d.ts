@@ -29,6 +29,11 @@ interface ArgosDesktopBridge {
    * retour (`?code=…&state=…`), ou null si l'URL est refusée, la connexion abandonnée ou expirée.
    */
   autoriserConnexion(url: string): Promise<string | null>
+  /**
+   * Thème du compte (AFF-12), gardé par le poste pour ouvrir sa prochaine fenêtre dans ce thème. Absent d'un desktop
+   * antérieur.
+   */
+  setTheme?(theme: 'SYSTEME' | 'CLAIR' | 'SOMBRE'): Promise<boolean>
 }
 
 /** Réglages du poste tenus par le client desktop (NOT-04, Q-2), avec sa version installée (APR-01). */

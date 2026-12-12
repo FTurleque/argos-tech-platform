@@ -1,9 +1,10 @@
 // Palette de la mise en page « fantaisie » (maquette « La une fantaisie »).
 // Toute couleur de la mise en page est un jeton de cette palette ; chaque couple texte/fond employé
-// est déclaré dans PAIRES et contrôlé par tests/contrastes.test.mjs (AFF-05).
-import type { PaireCouleurs } from '../contraste'
+// est déclaré dans PAIRES et contrôlé, sur la variante claire comme sur la variante sombre, par
+// tests/contrastes.test.mjs (AFF-05, AFF-12-S3).
+import { couleursSelonTheme, type PaireCouleurs, type VariantesPalette } from '../contraste.ts'
 
-export const COULEURS = {
+const CLAIRE = {
   lavande: '#e6dcf5',
   papier: '#fbf6ea',
   carte: '#ffffff',
@@ -20,6 +21,30 @@ export const COULEURS = {
   focus: '#a8341f',
   focusBouton: '#dc3918',
 } as const
+
+const SOMBRE: Readonly<Record<keyof typeof CLAIRE, string>> = {
+  lavande: '#30264a',
+  papier: '#1c1726',
+  carte: '#251e33',
+  encre: '#f3ecdf',
+  surEncre: '#1c1726',
+  rouge: '#ffa08a',
+  sarcelle: '#84d8ce',
+  discret: '#c6bcd8',
+  violet: '#d2bcf6',
+  rose: '#3e232a',
+  jaune: '#38301a',
+  menthe: '#17332f',
+  or: '#6b5214',
+  focus: '#ffa08a',
+  focusBouton: '#c7644a',
+}
+
+/** Variantes de la palette, une par thème d'affichage (AFF-12). */
+export const VARIANTES: VariantesPalette<keyof typeof CLAIRE> = { claire: CLAIRE, sombre: SOMBRE }
+
+/** Jetons posés en variables CSS sur la racine de la mise en page : chacun suit le thème appliqué. */
+export const COULEURS = couleursSelonTheme(VARIANTES)
 
 export const PAIRES: readonly PaireCouleurs[] = [
   { premierPlan: 'encre', fond: 'papier', usage: 'texte', role: 'texte courant de la page' },

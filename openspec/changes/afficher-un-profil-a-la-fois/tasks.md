@@ -1,6 +1,6 @@
 # Tâches : afficher un profil de veille à la fois
 
-Q-1 répondue le 2026-12-11 : ADR-0051 accepté par le porteur. La liste déroulante se pose dans la barre du changement `refondre-navigation-et-pages`. Numéros réservés : ADR-0051, migration V56, à revérifier par `node .claude/scripts/numeros-libres.mjs` avant le développement.
+Q-1 répondue le 2026-12-11 : ADR-0051 accepté par le porteur. La liste déroulante se pose dans la barre du changement `refondre-navigation-et-pages`. Numéros réservés : ADR-0051, migration V57, à revérifier par `node .claude/scripts/numeros-libres.mjs` avant le développement.
 
 ## 1. Décision
 
@@ -8,7 +8,7 @@ Q-1 répondue le 2026-12-11 : ADR-0051 accepté par le porteur. La liste déroul
 
 ## 2. Serveur
 
-- [ ] 2.1 Migration V56 : profil des abonnements, préférence `profil_affiche`, reprise, contrainte — couvre ABO-14-S4 — vérification : test de migration sur une base remplie
+- [ ] 2.1 Migration V57 : profil des abonnements, préférence `profil_affiche`, reprise, contrainte — couvre ABO-14-S4 — vérification : test de migration sur une base remplie
 - [ ] 2.2 `SubscriptionService` : profil déduit ou choisi, changement de profil — couvre ABO-14 — vérification : `SubscriptionTest` passe
 - [ ] 2.3 Paramètre `profil` des lectures de « Ma veille » et d'« Actualités » — couvre PRF-02-S5, PRF-02-S6 — vérification : tests des ressources, test de nombre de lectures (PRF-17)
 - [ ] 2.4 Préférence `profilAffiche` et sa route ; repli sur le premier profil actif — couvre PRF-22 — vérification : test de la ressource des préférences ; `ContratClientIhmTest` passe

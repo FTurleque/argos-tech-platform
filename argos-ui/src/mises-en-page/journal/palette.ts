@@ -1,9 +1,10 @@
 // Palette de la mise en page « journal » (maquettes « La une du jour » et « L'article d'alerte »).
 // Toute couleur de la mise en page est un jeton de cette palette ; chaque couple texte/fond employé
-// est déclaré dans PAIRES et contrôlé par tests/contrastes.test.mjs (AFF-05).
-import type { PaireCouleurs } from '../contraste'
+// est déclaré dans PAIRES et contrôlé, sur la variante claire comme sur la variante sombre, par
+// tests/contrastes.test.mjs (AFF-05, AFF-12-S3).
+import { couleursSelonTheme, type PaireCouleurs, type VariantesPalette } from '../contraste.ts'
 
-export const COULEURS = {
+const CLAIRE = {
   table: '#e9e2d3',
   papier: '#f4efe4',
   encart: '#ebe4d4',
@@ -18,8 +19,29 @@ export const COULEURS = {
   ombre: '#3c280a2e',
 } as const
 
+const SOMBRE: Readonly<Record<keyof typeof CLAIRE, string>> = {
+  table: '#17150f',
+  papier: '#221f19',
+  encart: '#2d2921',
+  encre: '#f1ece2',
+  encreDouce: '#ddd6ca',
+  gris: '#c4bcb1',
+  discret: '#aea69b',
+  rouge: '#ff8f85',
+  filet: '#4d463a',
+  focus: '#ff8f85',
+  focusBouton: '#aa6662',
+  ombre: '#00000066',
+}
+
+/** Variantes de la palette, une par thème d'affichage (AFF-12). */
+export const VARIANTES: VariantesPalette<keyof typeof CLAIRE> = { claire: CLAIRE, sombre: SOMBRE }
+
+/** Jetons posés en variables CSS sur la racine de la mise en page : chacun suit le thème appliqué. */
+export const COULEURS = couleursSelonTheme(VARIANTES)
+
 /** Fonds qui ne portent aucun texte : cadre autour de la feuille (contrôlé dans le navigateur par e2e/accessibilite/). */
-export const FONDS_SANS_TEXTE: readonly (keyof typeof COULEURS)[] = ['table']
+export const FONDS_SANS_TEXTE: readonly (keyof typeof CLAIRE)[] = ['table']
 
 export const PAIRES: readonly PaireCouleurs[] = [
   { premierPlan: 'encre', fond: 'papier', usage: 'texte', role: 'titres, texte courant' },

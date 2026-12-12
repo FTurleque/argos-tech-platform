@@ -11,7 +11,7 @@ const { pathToFileURL } = require('node:url');
 const systemeFichiers = require('node:fs');
 const http = require('node:http');
 const {
-  app, BrowserWindow, Menu, Notification, Tray, dialog, ipcMain, nativeImage, net, protocol, session, shell,
+  app, BrowserWindow, Menu, Notification, Tray, dialog, ipcMain, nativeImage, nativeTheme, net, protocol, session, shell,
 } = require('electron');
 const { SCHEME, ORIGIN, contentSecurityPolicy, resolveUiFile, mimeType } = require('./ui-protocol');
 const { libelleCompteur } = require('./notifications');
@@ -21,7 +21,7 @@ const canaux = require('./canaux');
 const { creerConnexion } = require('./connexion');
 const { resoudreReglages } = require('./reglages-emballes');
 const {
-  optionsFenetre, gestionnaireNavigation, gestionnaireOuverture, gestionnairePermissions,
+  optionsFenetre, sourceThemeNatif, couleurFond, gestionnaireNavigation, gestionnaireOuverture, gestionnairePermissions,
   adresseExterneAutorisee, decrireAdresse, contenuLienRefuse, contenuEmetteurRefuse,
 } = require('./fenetre');
 const { creerMiseAJour } = require('./mise-a-jour');
@@ -196,10 +196,13 @@ async function ouvrirAutorisation(url) {
 }
 
 function creerFenetre() {
+  // Dernier thème connu du compte (AFF-12) : la page s'ouvre dans ce thème, fond compris, avant de lire la préférence.
+  nativeTheme.themeSource = sourceThemeNatif(reglages.theme);
   const fenetre = new BrowserWindow(optionsFenetre({
     preload: path.join(__dirname, 'preload.js'),
     icone: path.join(ASSETS, 'icon.png'),
     adresses: { apiUrl: API_URL, oidcUrl: OIDC_URL },
+    fond: couleurFond(reglages.theme, nativeTheme.shouldUseDarkColors),
   }));
   mainWindow = fenetre;
 
@@ -247,6 +250,27 @@ function enregistrerReglages(nouveaux) {
   appliquerDemarrage();
   construireMenu();
   if (mainWindow) mainWindow.webContents.send(canaux.CANAUX.REGLAGES_CHANGES, vueReglages());
+}
+
+/**
+ * Thème du compte transmis par l'IHM (AFF-12) : appliqué au thème natif et au fond de la fenêtre, puis gardé pour la
+ * prochaine ouverture. Faux si la valeur n'est pas un thème admis.
+ * @param {unknown} theme
+ * @returns {boolean}
+ */
+function changerTheme(theme) {
+  if (!preferences.themeValide(theme)) return false;
+  nativeTheme.themeSource = sourceThemeNatif(theme);
+  if (mainWindow) mainWindow.setBackgroundColor(couleurFond(theme, nativeTheme.shouldUseDarkColors));
+  const nouveaux = preferences.avecTheme(reglages, theme);
+  if (nouveaux === undefined) return true;
+  reglages = nouveaux;
+  try {
+    preferences.ecrire(systemeFichiers, fichierReglages, reglages);
+  } catch (error) {
+    console.error('Thème du poste non enregistré :', messageErreur(error));
+  }
+  return true;
 }
 
 /** Réglages présentés à l'IHM : les deux réglages modifiables, sans les adresses conservées, et la version installée. */
@@ -358,6 +382,7 @@ function creerServices() {
     poste,
     notifier: (contenu) => afficherNotificationSysteme(contenu, afficherFenetrePrincipale),
     vueReglages,
+    changerTheme,
   });
 
   miseAJour = creerAnnonceVersions();

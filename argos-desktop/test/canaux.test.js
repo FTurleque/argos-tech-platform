@@ -13,7 +13,7 @@ const ID_ALERTE = '3f2b8c1e-4d5a-4b6c-8d7e-9f0a1b2c3d4e';
 function installer() {
   const bus = creerBus();
   const fenetre = creerFenetre(bus.webContents);
-  const etat = { alertes: [], compteurs: [], demandes: [], notifications: [], connexions: [] };
+  const etat = { alertes: [], compteurs: [], demandes: [], notifications: [], connexions: [], themes: [] };
   const connexion = {
     preparer: async () => { etat.connexions.push('preparer'); return 'http://127.0.0.1:50123/argos/retour'; },
     autoriser: async (url) => { etat.connexions.push(url); return '?code=c&state=s'; },
@@ -29,16 +29,26 @@ function installer() {
     poste,
     notifier: (notification) => { etat.notifications.push(notification); return true; },
     vueReglages: () => ({ notificationsPoste: true, demarrageSession: false, demarrageSessionDisponible: true }),
+    changerTheme: (theme) => { etat.themes.push(theme); return theme === 'SOMBRE'; },
   });
   return { bus, fenetre, etat };
 }
 
-test('les sept canaux d’appel de l’IHM sont déclarés', () => {
+test('les huit canaux d’appel de l’IHM sont déclarés', () => {
   const { bus } = installer();
   assert.deepEqual([...bus.gestionnaires.keys()].sort(), [
     CANAUX.ALERTE, CANAUX.COMPTEUR, CANAUX.NOTIFIER, CANAUX.REGLAGES_ECRIRE, CANAUX.REGLAGES_LIRE,
-    CANAUX.CONNEXION_PREPARER, CANAUX.CONNEXION_AUTORISER,
+    CANAUX.CONNEXION_PREPARER, CANAUX.CONNEXION_AUTORISER, CANAUX.THEME,
   ].sort());
+});
+
+test('AFF-12 : le thème n’est transmis au poste que depuis la fenêtre principale', async () => {
+  const { bus, etat } = installer();
+  assert.equal(await bus.invoquer(CANAUX.THEME, 'SOMBRE', {}), false);
+  assert.deepEqual(etat.themes, []);
+  assert.equal(await bus.invoquer(CANAUX.THEME, 'SOMBRE'), true);
+  assert.equal(await bus.invoquer(CANAUX.THEME, 'NOIR'), false);
+  assert.deepEqual(etat.themes, ['SOMBRE', 'NOIR']);
 });
 
 test('ACC-10 : la connexion n’est ouverte que pour la fenêtre principale, avec une URL texte', async () => {
@@ -61,7 +71,8 @@ test('un message qui ne vient pas de la fenêtre principale est refusé sans eff
   assert.equal(await bus.invoquer(CANAUX.NOTIFIER, { title: 't' }, intrus), false);
   assert.equal(await bus.invoquer(CANAUX.REGLAGES_LIRE, undefined, intrus), null);
   assert.equal(await bus.invoquer(CANAUX.REGLAGES_ECRIRE, { notificationsPoste: false }, intrus), null);
-  assert.deepEqual(etat, { alertes: [], compteurs: [], demandes: [], notifications: [], connexions: [] });
+  assert.equal(await bus.invoquer(CANAUX.THEME, 'SOMBRE', intrus), false);
+  assert.deepEqual(etat, { alertes: [], compteurs: [], demandes: [], notifications: [], connexions: [], themes: [] });
 });
 
 test('sans fenêtre principale, aucun message n’est accepté', () => {

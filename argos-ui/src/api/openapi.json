@@ -282,6 +282,14 @@
         },
         "type" : "object"
       },
+      "ChoixTheme" : {
+        "properties" : {
+          "theme" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "Citation" : {
         "properties" : {
           "libelle" : {
@@ -2704,6 +2712,12 @@
           },
           "profilsParDefaut" : {
             "type" : "boolean"
+          },
+          "theme" : {
+            "type" : "string"
+          },
+          "themeChoisi" : {
+            "type" : "string"
           }
         },
         "type" : "object"
@@ -6060,6 +6074,53 @@
           "SecurityScheme" : [ ]
         } ],
         "summary" : "Rubriques de la veille de l'utilisateur, issues de ses profils actifs",
+        "tags" : [ "Préférences" ]
+      }
+    },
+    "/api/v1/preferences/theme" : {
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChoixTheme"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreferencesEffectives"
+                }
+              }
+            },
+            "description" : "Thème enregistré, restitué à tous les clients du compte"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Thème autre que SYSTEME, CLAIR ou SOMBRE (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Choisir le thème d'affichage : celui du système, clair ou sombre",
         "tags" : [ "Préférences" ]
       }
     },
