@@ -15,3 +15,5 @@ Voir [[feedback_maven_partage]].
 Captures du guide : choisir les parcours par nom de fichier (`-- --project=captures guide.spec.ts`), pas par `-g "a|b"`, dont les alternatives accentuées ne sont pas retenues sous Windows. Le projet `captures` réécrit toutes les images de `argos-ui/src/assets/guide/` : ne garder que celle de l'écran modifié, restaurer les autres.
 
 Les parcours s'enchaînent vite : `/me/veille` refuse au-delà de 60 requêtes par minute et par compte, et les parcours de jules s'additionnent (429 vu en CI seulement). Réutiliser la réponse reçue par la page (`page.waitForResponse`) plutôt que relire l'API.
+
+Dans un parcours, `page.reload()` ferme la session (jetons en mémoire, ADR-0033) : recharger puis cliquer « Se connecter ». Sous Windows, `-g` ne retient aucun motif accentué, quel que soit le projet : filtrer par fichier ou par un mot sans accent. Un écran nouveau passe par `auditerZone` avant d'être dit accessible : les champs de date et les `<summary>` ont des contours de focus natifs que les tests Vitest ne voient pas.
