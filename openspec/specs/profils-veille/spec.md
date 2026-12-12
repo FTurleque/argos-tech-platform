@@ -284,26 +284,6 @@ Source : porteur du projet, 2026-12-05 ; PRF-01 ; ART-07. Statut : [EXIGENCE].
 - **THEN** la page présente la réponse du serveur sur cette opportunité
 - **AND** le choix des profils reste proposé
 
-### Requirement: PRF-20 Page « Actualités »
-Le système DOIT (MUST) présenter dans une page « Actualités » les éléments informatifs visibles (PRF-21), par thème, paginés par date décroissante, avec source, date, lien, motifs et faits (PRF-11). Un élément reçu plusieurs fois paraît une fois. Son sous-menu DOIT (MUST) proposer « Toutes les actualités », les seuls thèmes non vides avec leur nombre dans la fenêtre de veille, et « Gérer mes sujets ».
-Source : porteur du projet, 2026-12-07 ; PRF-12, PRF-13 ; SUJ-10. Statut : [EXIGENCE].
-
-#### Scenario: PRF-20-S1 Thèmes du sous-menu
-- **GIVEN** un utilisateur dont les sources suivies ont publié des articles rangés dans « IA » et « Java », et aucun dans « Cinéma »
-- **WHEN** il ouvre le sous-menu « Actualités »
-- **THEN** il voit « Toutes les actualités », « IA » et « Java » avec leurs nombres, puis « Gérer mes sujets »
-- **AND** « Cinéma » n'y figure pas
-
-#### Scenario: PRF-20-S2 Page d'un thème
-- **WHEN** l'utilisateur choisit « Java »
-- **THEN** la page « Actualités » n'affiche que les éléments de ce thème, du plus récent au plus ancien
-- **AND** un élément reçu par plusieurs sources ou retenu par plusieurs sujets n'y paraît qu'une fois
-
-#### Scenario: PRF-20-S3 Rien à lire
-- **GIVEN** un utilisateur qui ne suit aucune source ni aucun sujet
-- **WHEN** il ouvre « Actualités »
-- **THEN** la page l'invite à choisir des sujets et propose « Gérer mes sujets »
-
 ### Requirement: PRF-21 Répartition entre « Ma veille » et « Actualités »
 « Ma veille » DOIT (MUST) restituer ce qui peut demander une action : avis, nouvelles versions, correctifs, fins de support (dont sujets suivis, PRF-15) et fiches réglementaires. « Actualités » DOIT (MUST) restituer ce qui informe : articles web, sorties et disponibilités d'œuvres, parutions musicales, baromètres de l'emploi. Un élément NE DOIT PAS (MUST NOT) paraître dans les deux, sous les mêmes règles de visibilité.
 Source : porteur du projet, 2026-12-07. Statut : [EXIGENCE].
@@ -324,8 +304,8 @@ Source : porteur du projet, 2026-12-07. Statut : [EXIGENCE].
 - **THEN** la publication paraît dans le thème « Emploi »
 
 ### Requirement: PRF-16 Profil culture
-Le système DOIT (MUST) publier au catalogue un profil `culture` et la page « Actualités » (PRF-20) DOIT (MUST) y restituer, dans le thème « Cinéma et séries », les éléments retenus par les entités que l'utilisateur suit.
-Source : D-6 de l'étude des vignettes, 2026-11-29 ; étude « Entités suivies » ; ADR-0024 (Accepté) ; ENT-03, ENT-05, ENT-06, ENT-08 ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [EXIGENCE].
+Le système DOIT (MUST) publier au catalogue un profil `culture` et la page « Actualités » (PRF-23) DOIT (MUST) y restituer, dans le thème « Cinéma et séries », les éléments retenus par les entités que l'utilisateur suit.
+Source : D-6 de l'étude des vignettes, 2026-11-29 ; étude « Entités suivies » ; ADR-0024 (Accepté) ; ENT-03, ENT-05, ENT-06, ENT-08 ; porteur, 2026-12-07 et 2026-12-11 (PRF-21, PRF-23, SUJ-13). Statut : [EXIGENCE].
 
 #### Scenario: PRF-16-S1 Rubriques du profil
 - **GIVEN** `bea`, de profil `developpeur`, qui suit un film pour la première fois
@@ -335,7 +315,7 @@ Source : D-6 de l'étude des vignettes, 2026-11-29 ; étude « Entités suivies 
 #### Scenario: PRF-16-S2 Aucune entité suivie
 - **GIVEN** `paul`, de profil `culture`, qui ne suit aucune entité
 - **WHEN** il ouvre « Actualités »
-- **THEN** les trois rubriques sont vides et proposent d'ouvrir la page « Découvrir »
+- **THEN** les trois rubriques sont vides et proposent d'ouvrir la page « Gérer l'actualité » (SUJ-13)
 
 #### Scenario: PRF-16-S3 Contenu d'un élément
 - **GIVEN** `bea` qui suit un film dont un article, une sortie et une disponibilité sont retenus
@@ -446,8 +426,8 @@ Source : demande du porteur (2026-12-03) ; ADR-0013 ; bornes et conditions de l'
 - **AND** aucune consigne de mise à jour n'est donnée pour ce paquet
 
 ### Requirement: PRF-12 Actualités des sources web suivies
-Le système DOIT (MUST) inclure dans la page « Actualités » (PRF-20), et non dans « Ma veille », les actualités des sources web que l'utilisateur suit : ses sources personnelles et celles des espaces dont il est membre.
-Source : demande du porteur (2026-12-03) ; WEB-01-S1 ; PRF-02 ; PRF-10 ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [EXIGENCE].
+Le système DOIT (MUST) inclure dans la page « Actualités » (PRF-23), et non dans « Ma veille », les actualités des sources web que l'utilisateur suit : ses sources personnelles et celles des espaces dont il est membre.
+Source : demande du porteur (2026-12-03) ; WEB-01-S1 ; PRF-02 ; PRF-10 ; porteur, 2026-12-07 et 2026-12-11 (PRF-21, PRF-23). Statut : [EXIGENCE].
 
 #### Scenario: PRF-12-S1 Source suivie
 - **GIVEN** un utilisateur qui suit un flux personnel ayant publié un article
@@ -465,18 +445,18 @@ Source : demande du porteur (2026-12-03) ; WEB-01-S1 ; PRF-02 ; PRF-10 ; décisi
 - **AND** il compte une seule fois dans le total exact (PRF-10)
 
 ### Requirement: PRF-13 Présentation par thèmes
-Le système DOIT (MUST) présenter la page « Actualités » (PRF-20) en pages par thème, avec un sous-menu donnant le nombre d'éléments de chacun, chaque thème paginé au format commun, par date décroissante. Une actualité relève du thème de sa source, ou « Sans thème ».
-Source : demande du porteur (2026-12-03) ; PRF-09 ; décision du porteur du projet, 2026-12-07 (PRF-21, changement `regrouper-navigation-et-actualites`). Statut : [EXIGENCE].
+Le système DOIT (MUST) présenter la page « Actualités » (PRF-23) par thème, avec un filtre dans la page donnant le nombre d'éléments de chaque thème, chaque thème paginé au format commun, par date décroissante. Une actualité relève du thème de sa source, ou « Sans thème ».
+Source : demande du porteur (2026-12-03) ; PRF-09 ; porteur, 2026-12-07 et 2026-12-11 (PRF-21, PRF-23). Statut : [EXIGENCE].
 
 #### Scenario: PRF-13-S1 Menu des thèmes
 - **GIVEN** des actualités de sources rangées dans « IA » et « Java »
-- **WHEN** l'utilisateur ouvre le sous-menu « Actualités »
-- **THEN** il propose « IA » et « Java » avec leurs totaux
+- **WHEN** l'utilisateur ouvre « Actualités »
+- **THEN** le filtre de la page propose « IA » et « Java » avec leurs totaux
 - **AND** choisir « IA » n'affiche que les actualités de ce thème
 
 #### Scenario: PRF-13-S2 Thème vide ou disparu
 - **WHEN** l'utilisateur demande un thème qui n'a plus aucun élément
-- **THEN** la page est vide avec un message, et le menu reste utilisable
+- **THEN** la page est vide avec un message, et le filtre de la page reste utilisable
 
 #### Scenario: PRF-13-S3 Article reçu par deux thèmes
 - **GIVEN** un article reçu par deux sources de thèmes différents
@@ -485,14 +465,14 @@ Source : demande du porteur (2026-12-03) ; PRF-09 ; décision du porteur du proj
 
 #### Scenario: PRF-13-S4 Thèmes propres à certains éléments
 - **GIVEN** des sorties, disponibilités et parutions, et des baromètres d'emploi
-- **WHEN** l'utilisateur ouvre le sous-menu « Actualités »
-- **THEN** les sorties, disponibilités et parutions relèvent des thèmes « Cinéma et séries » et « Musique »
-- **AND** les baromètres relèvent du thème « Emploi »
+- **WHEN** l'utilisateur ouvre « Actualités »
+- **THEN** le filtre de la page range les sorties, disponibilités et parutions dans les thèmes « Cinéma et séries » et « Musique »
+- **AND** il range les baromètres dans le thème « Emploi »
 
 #### Scenario: PRF-13-S5 Actualités sans thème
 - **GIVEN** des actualités de sources sans thème et d'une source rangée dans « IA »
-- **WHEN** l'utilisateur ouvre le sous-menu « Actualités »
-- **THEN** il propose « Sans thème » en dernier, après « IA », avec le total des actualités des sources sans thème
+- **WHEN** l'utilisateur ouvre « Actualités »
+- **THEN** le filtre de la page propose « Sans thème » en dernier, après « IA », avec le total des actualités des sources sans thème
 - **AND** choisir « Sans thème » n'affiche que ces actualités
 - **AND** le nom « Sans thème » est refusé à une source (décision du porteur du 2026-12-09)
 
@@ -538,3 +518,24 @@ Source : porteur, 2026-12-11 ; PRF-01 ; AFF-03. Statut : [EXIGENCE].
 #### Scenario: PRF-22-S4 Clavier
 - **WHEN** l'utilisateur atteint la liste par Tab et choisit un profil au clavier
 - **THEN** la liste porte un nom accessible et la page annonce le profil affiché
+
+### Requirement: PRF-23 Page « Actualités » filtrée par thème
+Le système DOIT (MUST) présenter dans une page « Actualités », ouverte par un lien simple, les éléments informatifs visibles (PRF-21), paginés par date décroissante, avec source, date, lien, motifs et faits (PRF-11), un élément reçu plusieurs fois paraissant une fois. La page DOIT (MUST) offrir un filtre : « Tous », puis les seuls thèmes non vides avec leur nombre dans la fenêtre de veille.
+Source : porteur, 2026-12-07 et 2026-12-11 ; PRF-12, PRF-13 ; SUJ-10. Statut : [EXIGENCE].
+
+#### Scenario: PRF-23-S1 Thèmes du filtre
+- **GIVEN** un utilisateur dont les sources suivies ont publié des articles rangés dans « IA » et « Java », et aucun dans « Cinéma »
+- **WHEN** il ouvre « Actualités »
+- **THEN** le filtre propose « Tous », « IA » et « Java » avec leurs nombres, « Tous » étant choisi
+- **AND** « Cinéma » n'y figure pas
+
+#### Scenario: PRF-23-S2 Page d'un thème
+- **WHEN** l'utilisateur choisit « Java » dans le filtre
+- **THEN** la page « Actualités » n'affiche que les éléments de ce thème, du plus récent au plus ancien
+- **AND** un élément reçu par plusieurs sources ou retenu par plusieurs sujets n'y paraît qu'une fois
+- **AND** l'adresse `#/actualites?theme=Java` mène à ce même filtre
+
+#### Scenario: PRF-23-S3 Rien à lire
+- **GIVEN** un utilisateur qui ne suit aucune source ni aucun sujet
+- **WHEN** il ouvre « Actualités »
+- **THEN** la page l'invite à choisir des sujets et propose un lien vers « Gérer l'actualité »
