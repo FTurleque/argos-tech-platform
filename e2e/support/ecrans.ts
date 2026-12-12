@@ -59,7 +59,8 @@ export async function afficherProfilDeJules(page: Page, profil: (typeof PROFILS_
   await listeProfils(page).selectOption({ label: profil.libelle })
   const reponse = await veilleDe('jules', profil.identifiant)
   const attendus = reponse.items.map((element) => element.titre)
-  expect([...attendus].sort()).toEqual([...profil.titres].sort())
+  expect(attendus).toHaveLength(profil.titres.length)
+  expect(attendus).toEqual(expect.arrayContaining([...profil.titres]))
   await expect(page.locator('section[aria-labelledby="titre-veille"]')).toContainText(`Profil affiché : ${profil.libelle}`)
   await expect.poll(() => titres(page)).toEqual(attendus)
   return reponse

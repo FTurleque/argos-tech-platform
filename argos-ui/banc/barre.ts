@@ -32,7 +32,7 @@ const PROFILS = [
 function simulerProfils(): void {
   const preferences = { profilsActifs: PROFILS.map((profil) => profil.identifiant), profilAffiche: 'developpeur' }
   window.fetch = (adresse) => {
-    const chemin = String(adresse)
+    const chemin = new Request(adresse).url
     if (chemin.endsWith('/api/v1/preferences')) return Promise.resolve(Response.json(preferences))
     if (chemin.endsWith('/api/v1/catalogue/profils')) return Promise.resolve(Response.json(PROFILS))
     return Promise.reject(new TypeError(`Requête inattendue du banc : ${chemin}`))
