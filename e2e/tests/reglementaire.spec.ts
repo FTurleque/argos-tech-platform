@@ -31,6 +31,12 @@ function ajouterFiche(espace: string): string {
   return titre
 }
 
+/** Recharge la page et rouvre la session, que la page ne garde qu'en mémoire (ADR-0033) ; celle du fournisseur dure. */
+async function rouvrir(page: Page): Promise<void> {
+  await page.reload()
+  await page.getByRole('button', { name: 'Se connecter' }).click()
+}
+
 /** Crée « Paie », sa règle et son experte par l'écran ; rend la zone du domaine, dépliée. */
 async function creerDomaine(page: Page) {
   await page.getByLabel('Nom du domaine').fill('Paie')
@@ -66,7 +72,7 @@ test('REG-12-S1 ; REG-13-S1 à S4 : domaine, règle, experte, fiche validée pui
   await seConnecterDepuis(lecteur, espace.adresse, LECTEUR)
   await expect(lecteur.locator('[data-aucune-fiche]')).toBeVisible()
 
-  await page.reload()
+  await rouvrir(page)
   await page.getByRole('link', { name: titre }).click()
   await expect(page.getByRole('heading', { name: titre, level: 2 })).toBeVisible()
   await expect(page.locator('[data-champ="date-effet"]')).toContainText('à confirmer ; l’IA propose')
@@ -85,7 +91,7 @@ test('REG-12-S1 ; REG-13-S1 à S4 : domaine, règle, experte, fiche validée pui
   await expect(page.locator('[data-champ="etat"]')).toContainText('Validée')
   await expect(page.getByRole('heading', { name: titre, level: 2 })).toBeFocused()
 
-  await lecteur.reload()
+  await rouvrir(lecteur)
   await expect(lecteur.locator('[data-liste="calendrier"]').getByRole('link', { name: titre })).toBeVisible()
   await lecteur.locator('[data-liste="fiches"]').getByRole('link', { name: titre }).click()
   await expect(lecteur.locator('[data-champ="suivi"]')).toHaveText('en analyse')
@@ -108,7 +114,7 @@ for (const [theme, colorScheme] of [['clair', 'light'], ['sombre', 'dark']] as c
     await seConnecterDepuis(page, espace.adresse, EXPERTE)
     await creerDomaine(page)
     const titre = ajouterFiche(espace.id)
-    await page.reload()
+    await rouvrir(page)
     await expect(page.getByRole('link', { name: titre })).toBeVisible()
     await page.locator('[data-domaine="paie"] summary').click()
     await auditerZone(page, 'main', TEXTES_MIN)
