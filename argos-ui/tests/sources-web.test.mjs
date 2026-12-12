@@ -81,3 +81,26 @@ test('SUJ-13-S3 : thèmes rangés avec leur nombre de sources, par ordre alphab�
   assert.equal(nombreDeSources(1), '1 source')
   assert.equal(nombreDeSources(2), '2 sources')
 })
+
+test('WEB-08 : deux thèmes qui ne diffèrent que par la casse n’en font qu’un, sous la plus petite écriture', () => {
+  const sources = [
+    { ...SOURCE, id: 'a', theme: 'java' },
+    { ...SOURCE, id: 'b', theme: 'Java' },
+    { ...SOURCE, id: 'c', theme: 'JAVA' },
+    { ...SOURCE, id: 'd', theme: 'écologie' },
+    { ...SOURCE, id: 'e', theme: 'Écologie' },
+    { ...SOURCE, id: 'f', theme: null },
+  ]
+  // Majuscules avant minuscules, quel que soit l'ordre des sources : min(theme COLLATE "C") côté serveur.
+  const attendus = [
+    { theme: 'Écologie', sources: 2 },
+    { theme: 'JAVA', sources: 3 },
+  ]
+  assert.deepEqual(themesDesSources(sources), attendus)
+  assert.deepEqual(themesDesSources([...sources].reverse()), attendus)
+  for (const ecriture of ['Java', 'java', 'JAVA', 'jAVA']) {
+    assert.deepEqual(sourcesDuTheme(sources, ecriture).map((source) => source.id), ['a', 'b', 'c'])
+  }
+  assert.deepEqual(sourcesDuTheme(sources, 'ÉCOLOGIE').map((source) => source.id), ['d', 'e'])
+  assert.deepEqual(sourcesDuTheme(sources, 'Jav'), [])
+})

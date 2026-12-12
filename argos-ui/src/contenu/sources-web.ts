@@ -74,15 +74,25 @@ export interface ThemeDeSources {
   readonly sources: number
 }
 
-/** Thèmes rangés des sources, chacun avec son nombre de sources, par ordre alphabétique ; les sources sans thème n'en forment aucun. */
+/** Clé de comparaison d'un thème : deux thèmes qui ne diffèrent que par la casse n'en font qu'un (WEB-08, PRF-13). */
+export function cleTheme(theme: string): string {
+  return theme.toLowerCase()
+}
+
+/**
+ * Thèmes rangés des sources, chacun avec son nombre de sources, par ordre alphabétique ; les sources sans thème n'en forment
+ * aucun. Un thème écrit avec plusieurs casses suit la règle du filtre d'« Actualités » : la plus petite écriture dans
+ * l'ordre des codes de caractères, majuscules avant minuscules, ici parmi les sources reçues (WEB-08).
+ */
 export function themesDesSources(sources: readonly SourceWebLue[]): ThemeDeSources[] {
-  const nombres = new Map<string, number>()
-  for (const source of sources) {
-    if (source.theme) nombres.set(source.theme, (nombres.get(source.theme) ?? 0) + 1)
+  const themes = new Map<string, ThemeDeSources>()
+  for (const { theme } of sources) {
+    if (!theme) continue
+    const connu = themes.get(cleTheme(theme))
+    const ecriture = connu && connu.theme < theme ? connu.theme : theme
+    themes.set(cleTheme(theme), { theme: ecriture, sources: (connu?.sources ?? 0) + 1 })
   }
-  return [...nombres.entries()]
-    .map(([theme, nombre]) => ({ theme, sources: nombre }))
-    .sort((premier, second) => premier.theme.localeCompare(second.theme, 'fr'))
+  return [...themes.values()].sort((premier, second) => premier.theme.localeCompare(second.theme, 'fr'))
 }
 
 /** Phrase du nombre de sources d'un thème. */
@@ -90,7 +100,9 @@ export function nombreDeSources(nombre: number): string {
   return `${nombre.toLocaleString('fr-FR')} ${nombre > 1 ? 'sources' : 'source'}`
 }
 
-/** Sources d'un thème, ou toutes quand le thème est `null`. */
+/** Sources d'un thème, sans égard à la casse, ou toutes quand le thème est `null`. */
 export function sourcesDuTheme(sources: readonly SourceWebLue[], theme: string | null): SourceWebLue[] {
-  return theme === null ? [...sources] : sources.filter((source) => source.theme === theme)
+  if (theme === null) return [...sources]
+  const cle = cleTheme(theme)
+  return sources.filter((source) => source.theme && cleTheme(source.theme) === cle)
 }
