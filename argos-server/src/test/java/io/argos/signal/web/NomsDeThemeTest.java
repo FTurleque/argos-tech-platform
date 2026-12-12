@@ -83,7 +83,7 @@ class NomsDeThemeTest {
         assertEquals(Optional.of("x".repeat(NomsDeTheme.LONGUEUR_MAX)), NomsDeTheme.admis("x".repeat(NomsDeTheme.LONGUEUR_MAX)));
     }
 
-    /** WEB-11-S3 : un nom vide, sans dessin, trop long ou réservé (thèmes des entités suivies compris) est écarté sans erreur, jamais tronqué. */
+    /** WEB-11-S3 : un nom vide, sans dessin, trop long ou réservé, entités suivies comprises, est écarté, jamais tronqué. */
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" \u200b\u00a0", "\u0007", "12345678901234567890123456789012345678901", "Emploi", "EM\u200bPLOI",

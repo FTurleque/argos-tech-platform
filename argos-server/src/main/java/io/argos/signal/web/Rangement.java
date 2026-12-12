@@ -12,9 +12,9 @@ final class Rangement {
     }
 
     /**
-     * Thème attribué, vide si ni un sujet ni le flux n'en donne un : le libellé du premier sujet, dans l'ordre alphabétique français, dont la source est une source
-     * éditoriale ; sinon la catégorie déclarée par le flux ; sinon aucun thème. Un nom que WEB-08 refuse, une fois nettoyé,
-     * est ignoré.
+     * Thème attribué : le libellé du premier sujet, dans l'ordre alphabétique français, dont la source est une source
+     * éditoriale ; sinon la catégorie déclarée par le flux ; sinon vide. Un nom que {@link NomsDeTheme#admis} écarte est
+     * ignoré.
      *
      * @param sujets    libellés des sujets de la source, vide si elle n'est source éditoriale d'aucun
      * @param categorie catégorie déclarée par le flux, contenu externe non fiable, ou nul

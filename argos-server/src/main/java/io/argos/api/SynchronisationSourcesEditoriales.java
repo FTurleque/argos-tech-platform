@@ -17,7 +17,8 @@ import io.quarkus.runtime.StartupEvent;
 /**
  * Sources éditoriales des sujets au démarrage (SUJ-12, ADR-0050) : les sources que désignent les sujets publiés deviennent
  * des sources web de portée {@code CATALOGUE}, collectées une fois pour l'instance. Une source qui n'est plus désignée est
- * supprimée avec ses citations. La couche {@code api} lit le catalogue et confie les écritures au module {@code signal}. Une base indisponible ne bloque pas le démarrage : les sources en place sont gardées.
+ * supprimée avec ses citations. La couche {@code api} lit le catalogue et confie les écritures au module
+ * {@code signal}. Une base indisponible ne bloque pas le démarrage : les sources en place sont gardées.
  */
 @ApplicationScoped
 public class SynchronisationSourcesEditoriales {

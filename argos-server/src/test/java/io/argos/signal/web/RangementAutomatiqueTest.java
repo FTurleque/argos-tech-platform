@@ -8,8 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.sql.Connection;
+import java.sql.PreparedStatement;
 import java.sql.SQLException;
-import java.sql.Statement;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.HashMap;
@@ -246,9 +246,12 @@ class RangementAutomatiqueTest {
     void retraitManuelConcurrentConserve() throws Exception {
         UUID source = existante(ADRESSE_QUARKUS);
         ExecutorService executeur = Executors.newSingleThreadExecutor();
-        try (Connection manuelle = dataSource.getConnection(); Statement instruction = manuelle.createStatement()) {
+        try (Connection manuelle = dataSource.getConnection();
+                PreparedStatement retrait = manuelle.prepareStatement(
+                        "UPDATE source_web SET theme = NULL, theme_provenance = 'CHOISI' WHERE id = ?")) {
             manuelle.setAutoCommit(false);
-            instruction.executeUpdate("UPDATE source_web SET theme = NULL, theme_provenance = 'CHOISI' WHERE id = '" + source + "'");
+            retrait.setObject(1, source);
+            retrait.executeUpdate();
 
             Future<RangementAutomatique.Bilan> bilan = executeur.submit(() -> rangement.reprendre());
             Awaitility.await("reprise en attente du verrou de la source").atMost(Duration.ofSeconds(10))
