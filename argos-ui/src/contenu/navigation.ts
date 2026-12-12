@@ -73,7 +73,9 @@ function liensParametres(contexte: ContexteNavigation): LienNavigation[] {
     lien('Mise en page', '/affichage'),
     lien('Espaces', '/espaces', compteurPositif(contexte.invitationsRecues)),
     ...(contexte.desktop ? [lien('Poste', '/poste')] : []),
-    ...(contexte.adminPlateforme ? [lien('Intégrité', '/exploitation/integrite')] : []),
+    ...(contexte.adminPlateforme
+      ? [lien('Sources officielles', '/exploitation/sources'), lien('Intégrité', '/exploitation/integrite')]
+      : []),
   ]
 }
 

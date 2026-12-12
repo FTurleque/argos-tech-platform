@@ -27,7 +27,7 @@ test('AFF-10-S1 : le portail web montre cinq entrées, sans Alertes, puis l’ic
 test('AFF-10-S2 : un administrateur plateforme sur le desktop trouve Alertes au premier niveau, Poste et Intégrité dans les paramètres', () => {
   const navigation = construireNavigation({ ...PORTAIL, desktop: true, adminPlateforme: true, alertesOuvertes: 3 })
   assert.deepEqual(resume(navigation.principales), ['Ma veille', 'Actualités', ABONNER, 'Inventaire', 'Alertes', A_PROPOS])
-  assert.deepEqual(resume([navigation.parametres]), ['Paramètres [Profils | Mise en page | Espaces | Poste | Intégrité]'])
+  assert.deepEqual(resume([navigation.parametres]), ['Paramètres [Profils | Mise en page | Espaces | Poste | Sources officielles | Intégrité]'])
 })
 
 test('Alertes montre son nombre seulement quand il est positif, et son libellé reste celui du guide', () => {
@@ -52,7 +52,7 @@ test('la page d’un espace repère l’icône de paramétrage', () => {
 
 test('un administrateur plateforme du portail web a Intégrité sans Poste', () => {
   const { parametres } = construireNavigation({ ...PORTAIL, adminPlateforme: true })
-  assert.deepEqual(parametres.liens.map((lien) => lien.libelle), ['Profils', 'Mise en page', 'Espaces', 'Intégrité'])
+  assert.deepEqual(parametres.liens.map((lien) => lien.libelle), ['Profils', 'Mise en page', 'Espaces', 'Sources officielles', 'Intégrité'])
 })
 
 test('l’icône de paramétrage porte un nom accessible et pas de texte visible', () => {

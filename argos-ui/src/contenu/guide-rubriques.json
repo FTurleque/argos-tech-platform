@@ -325,6 +325,27 @@
     }
   },
   {
+    "id": "guide-sources-officielles",
+    "menu": "Sources officielles",
+    "adresse": "/exploitation/sources",
+    "sousMenu": "Paramètres",
+    "reserve": "ADMINISTRATEUR",
+    "paragraphes": [
+      "L’état des sources communes à tous les espaces : les avis de sécurité et le Journal officiel. Chaque source indique sa dernière réussite, son dernier échec et sa dernière erreur.",
+      "« Avis écartés » liste les avis que la source a envoyés et qu’ARGOS n’a pas pu lire, avec leur motif ; « Événements » liste ses pannes et ses rétablissements."
+    ],
+    "etapes": [
+      "Ouvrez l’icône de paramétrage, puis « Sources officielles ».",
+      "Pour une source d’avis, choisissez « Relancer la synchronisation » : elle se poursuit sur le serveur. Choisissez « Actualiser l’état des sources d’avis » pour voir son résultat.",
+      "Pour le Journal officiel, choisissez « Rejouer » à côté d’un jour non collecté, ou saisissez un jour de l’année écoulée puis « Rejouer ce jour ». Le résultat s’affiche quand la collecte est finie."
+    ],
+    "capture": {
+      "fichier": "sources-officielles.webp",
+      "alternative": "Page « Sources officielles » : état des sources d’avis de sécurité, puis du Journal officiel.",
+      "legende": "« Sources officielles », réservée à l’administrateur de la plateforme."
+    }
+  },
+  {
     "id": "guide-integrite",
     "menu": "Intégrité",
     "adresse": "/exploitation/integrite",
