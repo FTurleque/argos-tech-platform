@@ -150,7 +150,9 @@ function compteAvecProfils(corps: unknown[], profilsActifs: string[], complement
 describe('AbonnementsView : profil d’un abonnement (ABO-14)', () => {
   test('ABO-14-S2 : rattacher un abonnement à un autre profil actif l’enregistre et l’annonce', async () => {
     const appels = simulerApi(
-      compteAvecProfils([RATTACHE], ['culture', 'developpeur'], { [`PATCH ${ADRESSE_ABONNEMENT}`]: { corps: { ...RATTACHE, profil: 'culture' } } }),
+      compteAvecProfils([RATTACHE], ['culture', 'developpeur'], {
+        [`PATCH ${ADRESSE_ABONNEMENT}`]: { corps: { ...RATTACHE, profil: 'culture' } },
+      }),
     )
     const { wrapper } = await monter('/abonnements')
     const choixProfil = wrapper.get('.abonnement select')
