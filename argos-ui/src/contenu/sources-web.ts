@@ -29,6 +29,15 @@ export function nomSource(source: SourceWebLue): string {
   return libelle || source.adresse
 }
 
+/**
+ * Provenance du thème d'une source (WEB-11) : attribué par la règle automatique du serveur, ou choisi à la main ; `null` sans
+ * thème, ou si le serveur, antérieur à la règle, ne la donne pas.
+ */
+export function provenanceTheme(source: Pick<SourceWebLue, 'theme' | 'themeAutomatique'>): string | null {
+  if (!source.theme || source.themeAutomatique === undefined) return null
+  return source.themeAutomatique ? 'Thème automatique' : 'Thème choisi'
+}
+
 /** Thème envoyé pour une saisie : la saisie sans blancs de bord, ou `null` (retrait du thème) si elle est vide. */
 export function themeSaisi(saisie: string): string | null {
   const theme = saisie.trim()
@@ -42,7 +51,10 @@ export function remplacerSource(sources: readonly SourceWebLue[], modifiee: Sour
 
 /** Phrase annoncée après un rangement. */
 export function annonceRangement(source: SourceWebLue): string {
-  return source.theme ? `${nomSource(source)} : rangée dans « ${source.theme} ».` : `${nomSource(source)} : sans thème.`
+  if (!source.theme) return `${nomSource(source)} : sans thème.`
+  const provenance = provenanceTheme(source)
+  const precision = provenance ? ` (${provenance.toLowerCase()})` : ''
+  return `${nomSource(source)} : rangée dans « ${source.theme} »${precision}.`
 }
 
 /** Message d'un échec de lecture ou de rangement : le refus métier du serveur tel quel, les autres statuts traduits. */

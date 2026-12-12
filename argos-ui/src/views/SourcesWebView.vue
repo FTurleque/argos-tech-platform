@@ -1,7 +1,8 @@
 <script setup lang="ts">
 // « Sources » (WEB-08, PRF-13, SUJ-13-S3) : sources web visibles de l'utilisateur, personnelles ou de ses espaces, avec
 // leur état et leur thème. Le thème de chaque source est une valeur modifiable : un thème existant, proposé par la liste,
-// ou un nouveau nom ; vide, il retire la source de son thème. Le thème rangé est celui que le filtre d'« Actualités »
+// ou un nouveau nom ; vide, il retire la source de son thème. Sa provenance est affichée : attribué par la règle
+// automatique du serveur, ou choisi (WEB-11). Le thème rangé est celui que le filtre d'« Actualités »
 // propose. La requête `?theme=` restreint la liste aux sources d'un thème (vignette de « Gérer l'actualité »). Le
 // serveur décide des droits, valide le thème et renvoie la source à jour : la page affiche sa réponse ou son refus, sans
 // rien contrôler elle-même.
@@ -16,6 +17,7 @@ import {
   libellePortee,
   messageErreurSources,
   nomSource,
+  provenanceTheme,
   remplacerSource,
   sourcesDuTheme,
   themeSaisi,
@@ -97,7 +99,8 @@ onUnmounted(() => annulation.abort())
     <h1 id="titre-sources" ref="titre" tabindex="-1">{{ themeFiltre === null ? 'Sources' : `Sources : ${themeFiltre}` }}</h1>
     <p class="muted">
       Le thème d’une source regroupe ses articles dans « Actualités ». Choisissez un thème existant ou saisissez un
-      nouveau nom ; videz le champ pour retirer la source de son thème.
+      nouveau nom ; videz le champ pour retirer la source de son thème. Un thème « automatique » vient du sujet de la
+      source ou de la catégorie de son flux ; un thème que vous choisissez ou retirez n’est plus recalculé.
     </p>
     <p v-if="themeFiltre !== null" data-restriction>
       Sources du thème « {{ themeFiltre }} ». <RouterLink to="/sources">Toutes les sources</RouterLink>
@@ -121,6 +124,9 @@ onUnmounted(() => annulation.abort())
         <span class="portee">{{ libellePortee(source.portee) }}</span>
         <span class="etat" :class="{ erreur: source.etat === 'EN_ERREUR' }">{{ libelleEtatSource(source.etat) }}</span>
         <span v-if="!source.theme" class="muted" data-champ="sans-theme">Sans thème</span>
+        <span v-if="provenanceTheme(source)" :id="`provenance-${source.id}`" class="muted" data-champ="provenance">
+          {{ provenanceTheme(source) }}
+        </span>
         <form class="rangement" @submit.prevent="ranger(source)">
           <label :for="`theme-${source.id}`">Thème<span class="sr-only"> de {{ nomSource(source) }}</span></label>
           <input
@@ -129,9 +135,10 @@ onUnmounted(() => annulation.abort())
             name="theme"
             type="text"
             list="themes-existants"
-            maxlength="80"
+            maxlength="40"
             autocomplete="off"
             placeholder="Sans thème"
+            :aria-describedby="provenanceTheme(source) ? `provenance-${source.id}` : undefined"
             :data-theme-actuel="source.theme ?? ''"
           />
           <button type="submit" :disabled="rangementEnCours !== null">Enregistrer</button>

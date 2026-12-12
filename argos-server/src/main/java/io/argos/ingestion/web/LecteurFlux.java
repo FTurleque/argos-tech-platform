@@ -29,7 +29,8 @@ import io.argos.ingestion.web.RecuperationRefusee.Motif;
  * élément est réduit à du texte brut : balises, scripts et styles sont retirés (WEB-04). Un flux de plus de
  * {@code argos.veille-web.elements-analyses-max} éléments, ou imbriqué sur plus de
  * {@code argos.veille-web.profondeur-flux-max} niveaux, est refusé avant la construction de son arbre
- * ({@link BornesFlux}, R-19). Les catégories ne sont pas lues ({@link FluxSansCategories}).
+ * ({@link BornesFlux}, R-19). Des catégories, seule la première que déclare le flux lui-même est relevée, sous une longueur
+ * bornée ; celles de ses éléments ne sont pas lues ({@link FluxSansCategories}).
  */
 @ApplicationScoped
 public class LecteurFlux {
@@ -38,8 +39,11 @@ public class LecteurFlux {
     public record ElementFlux(String identifiant, String titre, String lien, String texte, Instant publieLe) {
     }
 
-    /** Flux lu : titre du flux et éléments, dans l'ordre du flux. */
-    public record Flux(String titre, List<ElementFlux> elements) {
+    /**
+     * Flux lu : titre du flux, catégorie qu'il déclare et éléments, dans l'ordre du flux. La catégorie est le texte tel que
+     * l'auteur du flux l'a écrit, contenu externe non fiable (WEB-04), ou nul : l'appelant la nettoie avant tout usage.
+     */
+    public record Flux(String titre, String categorie, List<ElementFlux> elements) {
     }
 
     static final int TITRE_MAX = 1000;
@@ -59,12 +63,13 @@ public class LecteurFlux {
      */
     public Flux lire(byte[] contenu) {
         BornesFlux.exiger(contenu, elementsAnalysesMax, profondeurFluxMax);
-        SyndFeed flux;
+        FluxSansCategories.Construction construction;
         try (XmlReader lecteur = new XmlReader(new ByteArrayInputStream(contenu))) {
-            flux = FluxSansCategories.construire(lecteur);
+            construction = FluxSansCategories.construire(lecteur);
         } catch (FeedException | IOException | IllegalArgumentException | IllegalStateException erreur) {
             throw fluxInvalide(erreur);
         }
+        SyndFeed flux = construction.flux();
         List<ElementFlux> elements = new ArrayList<>();
         for (SyndEntry entree : flux.getEntries()) {
             String titre = texte(entree.getTitle());
@@ -79,7 +84,7 @@ public class LecteurFlux {
             elements.add(new ElementFlux(vide(entree.getUri()), texteBorne(titre, TITRE_MAX), lienSur(entree.getLink()),
                     texteBorne(corps, TEXTE_MAX), date == null ? null : date.toInstant()));
         }
-        return new Flux(texteBorne(texte(flux.getTitle()), 200), List.copyOf(elements));
+        return new Flux(texteBorne(texte(flux.getTitle()), 200), construction.categorie(), List.copyOf(elements));
     }
 
     static RecuperationRefusee fluxInvalide(Exception erreur) {

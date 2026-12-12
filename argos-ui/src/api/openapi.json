@@ -3519,6 +3519,9 @@
           "theme" : {
             "type" : "string"
           },
+          "themeAutomatique" : {
+            "type" : "boolean"
+          },
           "type" : {
             "type" : "string"
           }
