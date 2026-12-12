@@ -515,7 +515,7 @@ class VeilleReglementaireTest {
         UUID attente = reg.texte("JORFTEXT000099300002", "Décret en attente de validation", LocalDate.of(2026, 11, 2),
                 LocalDate.of(2027, 1, 1));
         UUID sansDate = reg.texte("JORFTEXT000099300003", "Décret sans date d'effet", LocalDate.of(2026, 11, 2), null);
-        reg.fiche(valide, espace, "carriere", "VALIDEE", "Résumé", ines);
+        UUID fiche = reg.fiche(valide, espace, "carriere", "VALIDEE", "Résumé", ines);
         reg.fiche(attente, espace, "carriere", "EN_ATTENTE_VALIDATION", "Résumé", null);
         reg.fiche(sansDate, espace, "carriere", "VALIDEE", "Résumé", ines);
         LocalDate j30 = LocalDate.of(2026, 12, 2);
@@ -529,8 +529,10 @@ class VeilleReglementaireTest {
         String contenu = baseDeTest.string("SELECT contenu::text FROM alerte WHERE compte_id = ?", jules);
         assertTrue(contenu.contains("https://www.legifrance.gouv.fr/jorf/id/JORFTEXT000099300001"), contenu);
         assertTrue(contenu.contains("avis juridique"), contenu);
+        assertTrue(contenu.contains("/#/espaces/" + espace + "?partie=reglementaire&fiche=" + fiche), contenu);
         List<Mail> mails = mailbox.getMailsSentTo("jules@argos.test");
-        assertTrue(mails.stream().anyMatch(mail -> mail.getText().contains("2027-01-01")),
+        assertTrue(mails.stream().anyMatch(mail -> mail.getText().contains("2027-01-01")
+                && mail.getText().contains("fiche=" + fiche) && mail.getText().contains("legifrance.gouv.fr/jorf/id/")),
                 () -> mails.stream().map(Mail::getText).toList().toString());
         assertTrue(rappels.executer(j30, Instant.now()).resultats().isEmpty(), "aucun second message pour le même rappel");
         assertTrue(rappels.executer(j30.plusDays(1), Instant.now()).resultats().isEmpty(), "J-29 : pas un jour de rappel");

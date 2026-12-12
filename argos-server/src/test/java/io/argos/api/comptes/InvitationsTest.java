@@ -14,6 +14,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.stream.IntStream;
 
 import jakarta.inject.Inject;
 
@@ -21,6 +23,7 @@ import io.argos.testsupport.TestDb;
 
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
+import io.restassured.response.ValidatableResponse;
 import org.junit.jupiter.api.Test;
 import io.argos.testsupport.Api;
 
@@ -40,9 +43,9 @@ class InvitationsTest {
         enTantQue("alice").when().get("/api/v1/espaces/" + atelier + "/invitations").then().statusCode(200)
                 .body("items.find { it.id == '" + invitation + "' }.etat", equalTo("EN_ATTENTE"))
                 .body("items.find { it.id == '" + invitation + "' }.email", equalTo("erin@argos.test"));
-        enTantQue("erin").when().get("/api/v1/invitations").then().statusCode(200).body("id", hasItem(invitation))
+        enTantQue("erin").when().get("/api/v1/invitations").then().statusCode(200).body("items.id", hasItem(invitation))
                 // ACC-22-S1 : le destinataire lit le nom de l'espace avant de le rejoindre.
-                .body("find { it.id == '" + invitation + "' }.espaceNom", equalTo("Atelier"));
+                .body("items.find { it.id == '" + invitation + "' }.espaceNom", equalTo("Atelier"));
 
         enTantQue("erin").when().post("/api/v1/invitations/" + invitation + "/acceptation")
                 .then().statusCode(200)
@@ -109,6 +112,98 @@ class InvitationsTest {
         enTantQue("erin").when().post("/api/v1/invitations/" + invitation + "/acceptation").then().statusCode(409)
                 .body("code", equalTo("INVITATION_INACTIVE"));
         enTantQue("erin").when().get("/api/v1/espaces/" + atelier).then().statusCode(404);
+    }
+
+    private static ValidatableResponse demander(String espace, String email) {
+        return enTantQue("alice").contentType(ContentType.JSON).body(Map.of("email", email, "role", "LECTEUR"))
+                .when().post("/api/v1/espaces/" + espace + "/invitations").then();
+    }
+
+    /** ACC-24-S1 : une seule invitation en attente par adresse et par espace ; la révoquer en permet une autre. */
+    @Test
+    void acc24S1UneSeuleInvitationEnAttenteParAdresse() {
+        String atelier = Api.creerEspace("alice", "Atelier sans doublon");
+        String premiere = Api.inviter("alice", atelier, "double@argos.test", "LECTEUR");
+
+        demander(atelier, "Double@Argos.test").statusCode(409).body("code", equalTo("INVITATION_DEJA_EMISE"));
+        assertEquals(1, invitationsDe(atelier));
+        demander(Api.creerEspace("alice", "Autre atelier sans doublon"), "double@argos.test").statusCode(201);
+
+        enTantQue("alice").when().delete("/api/v1/espaces/" + atelier + "/invitations/" + premiere).then().statusCode(204);
+        demander(atelier, "double@argos.test").statusCode(201);
+    }
+
+    /** ACC-24-S2 : une invitation expirée n'empêche pas d'inviter de nouveau la même adresse. */
+    @Test
+    void acc24S2InvitationExpireeRemplacable() {
+        String atelier = Api.creerEspace("alice", "Atelier expiré");
+        String expiree = Api.inviter("alice", atelier, "tardive@argos.test", "LECTEUR");
+        baseDeTest.exec("UPDATE invitation SET expire_le = now() - interval '1 minute' WHERE id = ?", UUID.fromString(expiree));
+
+        demander(atelier, "tardive@argos.test").statusCode(201);
+    }
+
+    /** ACC-24-S3 : l'adresse d'un membre est refusée à l'émission, sans invitation créée. */
+    @Test
+    void acc24S3PersonneDejaMembre() {
+        String atelier = Api.creerEspace("alice", "Atelier complet");
+        Api.ajouterMembre("alice", atelier, "erin", "LECTEUR");
+
+        demander(atelier, "Erin@argos.test").statusCode(409).body("code", equalTo("DEJA_MEMBRE"));
+        assertEquals(1, invitationsDe(atelier), "seule l'invitation acceptée");
+    }
+
+    /** ACC-24-S4 : cinquante invitations en attente au plus par espace ; les expirées et les closes ne comptent pas. */
+    @Test
+    void acc24S4NombreMaximalDInvitationsEnAttente() {
+        String atelier = Api.creerEspace("alice", "Atelier plein");
+        baseDeTest.exec("""
+                INSERT INTO invitation (id, espace_id, email, role, etat, invite_par, expire_le)
+                SELECT gen_random_uuid(), ?, 'plein' || n || '@argos.test', 'LECTEUR',
+                       CASE WHEN n = 51 THEN 'REVOQUEE' ELSE 'EN_ATTENTE' END, ?,
+                       now() + CASE WHEN n = 50 THEN interval '-1 day' ELSE interval '1 day' END
+                FROM generate_series(1, 51) n
+                """, UUID.fromString(atelier), UUID.fromString(Api.idCompte("alice")));
+
+        demander(atelier, "cinquantieme@argos.test").statusCode(201);
+        demander(atelier, "en-trop@argos.test").statusCode(409).body("code", equalTo("INVITATIONS_TROP_NOMBREUSES"));
+        assertEquals(52, invitationsDe(atelier));
+    }
+
+    /** ACC-24-S5 : deux demandes simultanées pour la même adresse ne créent qu'une invitation. */
+    @Test
+    void acc24S5DemandesSimultanees() {
+        String atelier = Api.creerEspace("alice", "Atelier simultané");
+        Api.jeton("alice");
+
+        List<Integer> codes = IntStream.range(0, 4)
+                .mapToObj(rang -> CompletableFuture.supplyAsync(
+                        () -> demander(atelier, "simultanee@argos.test").extract().statusCode()))
+                .toList().stream().map(CompletableFuture::join).sorted().toList();
+
+        assertEquals(List.of(201, 409, 409, 409), codes);
+        assertEquals(1, invitationsDe(atelier));
+    }
+
+    /** ACC-25-S1 : les invitations reçues se lisent par pages, avec leur nombre total. */
+    @Test
+    void acc25S1InvitationsRecuesParPages() {
+        Api.assurerCompte("erin");
+        int avant = enTantQue("erin").when().get("/api/v1/invitations").then().statusCode(200).extract().path("total");
+        String premiere = Api.inviter("alice", Api.creerEspace("alice", "Atelier reçu un"), "erin@argos.test", "LECTEUR");
+        String seconde = Api.inviter("alice", Api.creerEspace("alice", "Atelier reçu deux"), "erin@argos.test", "LECTEUR");
+
+        enTantQue("erin").queryParam("size", 1).queryParam("page", avant).when().get("/api/v1/invitations").then().statusCode(200)
+                .body("items", hasSize(1)).body("items[0].id", equalTo(premiere))
+                .body("page", equalTo(avant)).body("size", equalTo(1)).body("total", equalTo(avant + 2));
+        enTantQue("erin").queryParam("size", 1).queryParam("page", avant + 1).when().get("/api/v1/invitations").then()
+                .statusCode(200).body("items[0].id", equalTo(seconde));
+        enTantQue("erin").queryParam("size", "abc").when().get("/api/v1/invitations").then().statusCode(400)
+                .body("attribut", equalTo("size"));
+    }
+
+    private long invitationsDe(String espace) {
+        return baseDeTest.count("SELECT count(*) FROM invitation WHERE espace_id = ?", UUID.fromString(espace));
     }
 
     /** Soixante invitations de tous états, de la plus ancienne à la plus récente, sur l'espace donné. */

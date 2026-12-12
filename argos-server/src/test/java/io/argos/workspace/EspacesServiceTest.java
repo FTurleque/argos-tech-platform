@@ -135,7 +135,7 @@ class EspacesServiceTest {
                 assertThrows(RegleViolee.class, () -> espaces.revoquerInvitation(alice, espace, invitation)).code());
         assertEquals("INVITATION_INACTIVE",
                 assertThrows(RegleViolee.class, () -> espaces.accepter(bob, EMAIL_BOB, invitation)).code());
-        assertTrue(espaces.mesInvitations(bob, EMAIL_BOB).stream().noneMatch(vue -> vue.id().equals(invitation)));
+        assertTrue(espaces.mesInvitations(bob, EMAIL_BOB, Pagination.PREMIERE).items().stream().noneMatch(vue -> vue.id().equals(invitation)));
     }
 
     @Test
@@ -145,7 +145,7 @@ class EspacesServiceTest {
         baseDeTest.exec("UPDATE invitation SET expire_le = now() - interval '1 day' WHERE id = ?::uuid", invitation.toString());
 
         assertEquals("INVITATION_EXPIREE", assertThrows(RegleViolee.class, () -> espaces.accepter(bob, EMAIL_BOB, invitation)).code());
-        assertTrue(espaces.mesInvitations(bob, EMAIL_BOB).stream().noneMatch(vue -> vue.id().equals(invitation)));
+        assertTrue(espaces.mesInvitations(bob, EMAIL_BOB, Pagination.PREMIERE).items().stream().noneMatch(vue -> vue.id().equals(invitation)));
     }
 
     @Test
@@ -156,14 +156,17 @@ class EspacesServiceTest {
         assertThrows(Introuvable.class, () -> espaces.accepter(carla, EMAIL_CARLA, invitation));
         assertThrows(Introuvable.class, () -> espaces.accepter(bob, null, invitation));
         assertThrows(Introuvable.class, () -> espaces.accepter(bob, EMAIL_BOB, UUID.randomUUID()));
-        assertEquals(List.of(), espaces.mesInvitations(bob, null));
+        assertEquals(List.of(), espaces.mesInvitations(bob, null, Pagination.PREMIERE).items());
     }
 
     @Test
     void compteDejaMembreNeRejointPasDeuxFois() {
         UUID espace = espaces.creer(alice, "Déjà membre").id();
         rejoindre(bob, EMAIL_BOB, espace, Role.LECTEUR);
-        UUID seconde = espaces.inviter(alice, espace, EMAIL_BOB, Role.CONTRIBUTEUR).id();
+        // Invitation antérieure au contrôle de l'émission (ACC-24) : l'acceptation garde son propre refus.
+        UUID seconde = UUID.randomUUID();
+        baseDeTest.exec("INSERT INTO invitation (id, espace_id, email, role, invite_par, expire_le)"
+                + " VALUES (?, ?, ?, 'CONTRIBUTEUR', ?, now() + interval '1 day')", seconde, espace, EMAIL_BOB, alice.id());
 
         assertEquals("DEJA_MEMBRE", assertThrows(RegleViolee.class, () -> espaces.accepter(bob, EMAIL_BOB, seconde)).code());
         assertEquals(Role.LECTEUR, espaces.exiger(bob, espace, Role.LECTEUR));

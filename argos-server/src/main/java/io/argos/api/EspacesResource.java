@@ -156,6 +156,8 @@ public class EspacesResource {
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "403", description = "Rôle insuffisant")
     @APIResponse(responseCode = "404", description = "Espace introuvable ou utilisateur non membre")
+    @APIResponse(responseCode = "409", description = "Adresse d'un membre (DEJA_MEMBRE), invitation déjà en attente"
+            + " (INVITATION_DEJA_EMISE) ou nombre maximal atteint (INVITATIONS_TROP_NOMBREUSES)")
     public RestResponse<Invitation> inviter(@PathParam("espaceId") UUID espaceId, NouvelleInvitation demande) {
         Invitation invitation = espaces.inviter(utilisateur.compte(), espaceId,
                 demande == null ? null : demande.email(), demande == null ? null : demande.role());

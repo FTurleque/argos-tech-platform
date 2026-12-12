@@ -15,6 +15,9 @@
 |---|---|---|
 | ACC-20 | Persistance et intégrité ; Concurrence | DC-1 |
 | ACC-21, ACC-22 | Persistance et intégrité ; Sécurité et isolation | — |
+| ACC-24 | Concurrence ; Sécurité et isolation | — |
+| ACC-25 | Performance et stratégie de mesure ; IHM | — |
+| REG-14 | Liens des rappels | — |
 | ACC-23, RAD-11, REG-12, REG-13, COL-18, AFF-10 | IHM | — |
 
 ## Objectifs et non-objectifs
@@ -76,7 +79,15 @@ flowchart TD
 
 Le dernier administrateur nomme d'abord un autre administrateur. Le rôle relu par la suppression empêche un espace sans administrateur quand une promotion et un départ se croisent.
 
+L'émission d'une invitation prend le même verrou avant ses contrôles (ACC-24) : deux demandes concurrentes passent l'une après l'autre. Une contrainte unique en base ne convient pas : l'expiration dépend de l'heure, et des doublons antérieurs peuvent exister. Une acceptation concurrente insère une appartenance, dont la clé étrangère attend ce verrou ; l'acceptation garde son propre refus `DEJA_MEMBRE`.
+
+## Liens des rappels
+
+- [DÉCISION] `LiensIhm.FICHE_REGLEMENTAIRE` porte l'espace et la fiche ; `argos-ui/tests/liens-alertes.test.mjs` vérifie la route et la partie nommées. Le texte officiel reste une source du message : un expert qui a quitté l'espace le lit encore.
+
 ## Sécurité et isolation
+
+- `DEJA_MEMBRE` à l'émission dit à l'administrateur qu'une adresse est celle d'un membre de son espace, dont il lit déjà la liste ; il ne dit rien des autres comptes.
 
 - Nom d'espace : seul le destinataire d'une invitation en attente le lit (ACC-22-S2).
 - Les deux routes sont ajoutées à `matrice-roles.tsv` et `matrice-isolation.tsv`.
@@ -84,4 +95,4 @@ Le dernier administrateur nomme d'abord un autre administrateur. Le rôle relu p
 
 ## Performance et stratégie de mesure
 
-Non applicable — lectures bornées (membres d'un espace, pages de 50) ; la fonction de nom lit `espace` et `invitation` par leurs clés, une fois par invitation rendue (page de l'administrateur, invitations reçues). Les invitations reçues ne sont pas paginées : leur nombre ne dépend que des administrateurs qui invitent cette adresse.
+Non applicable — lectures bornées (membres d'un espace, pages de 50) ; la fonction de nom lit `espace` et `invitation` par leurs clés, une fois par invitation rendue (page de l'administrateur, invitations reçues). Les invitations reçues sont paginées ; l'émission compte au plus les invitations d'un espace, par l'index `invitation_espace_idx`.

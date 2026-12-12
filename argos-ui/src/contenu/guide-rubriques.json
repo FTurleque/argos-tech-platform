@@ -287,14 +287,14 @@
     "reserve": null,
     "paragraphes": [
       "Vos espaces, votre rôle dans chacun et les invitations que vous avez reçues ; leur nombre s’affiche à côté de « Espaces » dans le menu. Un espace réunit des membres autour de projets, d’un radar et d’abonnements d’équipe. Un lecteur consulte, un contributeur traite aussi les impacts, un administrateur gère en plus les membres, les projets et les réglages.",
-      "La page d’un espace montre ses membres et les rappels de son radar. Son administrateur y change les rôles, retire un membre, émet et révoque les invitations, règle les rappels et renomme l’espace. ARGOS n’envoie aucun e-mail d’invitation : prévenez vous-même la personne.",
+      "La page d’un espace montre ses membres et les rappels de son radar. Son administrateur y change les rôles, retire un membre, émet et révoque les invitations, règle les rappels et renomme l’espace. ARGOS n’envoie aucun e-mail d’invitation : prévenez vous-même la personne. Une adresse ne reçoit qu’une invitation à la fois par espace, et un espace en garde 50 en attente au plus : révoquez-en une pour la remplacer.",
       "« Réglementaire » rassemble les textes du Journal officiel qui touchent les domaines de l’espace. L’administrateur crée les domaines, leurs règles et leurs experts. Un expert relit chaque fiche, la corrige, puis la valide ou la rejette ; les autres membres ne voient que les fiches validées et le calendrier des entrées en vigueur. Une fiche informe : elle ne constitue pas un avis juridique.",
       "Les fiches paraissent à partir de la collecte suivante : un domaine ou une règle ne s’applique pas aux textes déjà collectés. Les experts d’un texte et les membres dont le profil « Expert métier » est actif reçoivent des rappels avant son entrée en vigueur, aux jours que l’administrateur règle."
     ],
     "etapes": [
       "Ouvrez l’icône de paramétrage, puis « Espaces ».",
       "Pour accepter une invitation, choisissez « Rejoindre » ; pour créer un espace, saisissez son nom puis « Créer l’espace » : vous en êtes l’administrateur.",
-      "Choisissez un espace, puis « Membres », « Invitations », « Radar » ou « Réglementaire ».",
+      "Choisissez un espace, puis « Membres », « Invitations », « Radar » ou « Réglementaire ». Baisser votre propre rôle demande une confirmation : vous ne pourrez plus gérer l’espace.",
       "Pour suivre des textes officiels, créez un domaine dans « Réglementaire », ajoutez ses règles (par exemple un mot-clé du titre), puis désignez ses experts.",
       "Pour relire une fiche, ouvrez-la, enregistrez votre correction, puis choisissez « Valider la fiche » ou « Rejeter la fiche » : la décision est définitive.",
       "Après la validation, un expert fait avancer le suivi : « sans impact » ou « impact produit », puis « spécifié » et « livré ». Associez une demande GitHub ou GitLab avant de passer à « spécifié ».",

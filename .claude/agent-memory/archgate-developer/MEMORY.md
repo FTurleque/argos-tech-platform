@@ -21,3 +21,4 @@
 - [Version des prompts IA](project_version_prompts.md) — une version incrémentée change methode IA_V<n> et ia_resume : chercher les tests qui la figent
 - [E2E en local](feedback_e2e_local.md) — un seul Vite (banc ou pile), Keycloak de test 8181, restaurer e2e/resultats avant commit
 - [Tests de sources web](feedback_tests_sources_web.md) — StubServer n’intercepte rien : ne collecter que ses propres adresses
+- [Maquettes Figma](reference_maquettes_figma.md) — tout lot qui change un écran met sa maquette à jour ; quota d’appels limité, grouper

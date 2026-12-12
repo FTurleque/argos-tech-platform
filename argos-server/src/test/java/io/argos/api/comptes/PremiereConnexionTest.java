@@ -70,7 +70,7 @@ class PremiereConnexionTest {
         // Une seconde connexion ne crée pas de doublon.
         moi("bob").statusCode(200);
         assertEquals(1, comptes("bob"));
-        enTantQue("bob").when().get("/api/v1/invitations").then().statusCode(200).body("$", hasSize(1));
+        enTantQue("bob").when().get("/api/v1/invitations").then().statusCode(200).body("items", hasSize(1));
     }
 
     /** ACC-02-S2 : le fournisseur refuse l'authentification ; aucun compte n'est créé. */
