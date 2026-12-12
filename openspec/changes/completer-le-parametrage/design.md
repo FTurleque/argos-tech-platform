@@ -55,7 +55,7 @@ Migration V59, sans table ni colonne :
 
 ## Concurrence
 
-INV-1 (un espace garde un administrateur) tient au départ comme au retrait. Un administrateur verrouille la ligne de l'espace puis compte les administrateurs, comme `revoquer`. Un autre membre ne peut pas verrouiller cette ligne (la politique de modification la réserve aux administrateurs) : sa suppression porte la condition `role <> 'ADMINISTRATEUR'`, réévaluée par PostgreSQL après l'attente d'une promotion concurrente. Aucune ligne supprimée : le départ est refusé avec `DEPART_A_REFAIRE`.
+INV-1 (un espace garde un administrateur) tient au départ comme au retrait. Un administrateur verrouille la ligne de l'espace puis compte les administrateurs, comme `revoquer`. Un autre membre ne peut pas verrouiller cette ligne (la politique de modification la réserve aux administrateurs) : sa suppression porte le rôle lu au contrôle d'accès (`role = ?`), réévalué par PostgreSQL après l'attente d'une promotion concurrente. Aucune ligne supprimée : le départ est refusé avec `DEPART_A_REFAIRE`.
 
 ### DC-1 — Départ d'un membre
 
@@ -84,4 +84,4 @@ Le dernier administrateur nomme d'abord un autre administrateur. Le rôle relu p
 
 ## Performance et stratégie de mesure
 
-Non applicable — lectures bornées (membres d'un espace, pages de 50) ; la fonction de nom lit `espace` et `invitation` par leurs clés pour les seules invitations en attente du destinataire.
+Non applicable — lectures bornées (membres d'un espace, pages de 50) ; la fonction de nom lit `espace` et `invitation` par leurs clés, une fois par invitation rendue (page de l'administrateur, invitations reçues). Les invitations reçues ne sont pas paginées : leur nombre ne dépend que des administrateurs qui invitent cette adresse.

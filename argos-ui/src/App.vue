@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { focaliserVueOuverte } from './focus'
 import { isDesktop, surOuvertureAlerte } from './platform'
 import ChoixProfilAffiche from './contenu/ChoixProfilAffiche.vue'
+import { compterInvitationsRecues, etatInvitations, oublierInvitations } from './contenu/invitations-recues'
 import { construireNavigation } from './contenu/navigation'
 import BoutonTheme from './contenu/BoutonTheme.vue'
 import SousMenu from './contenu/SousMenu.vue'
@@ -56,12 +57,23 @@ watch(
   { immediate: true },
 )
 
+// Les invitations reçues se comptent une fois par session ouverte (AFF-10-S2) ; la page « Espaces » tient le nombre à jour.
+watch(
+  [() => sessionOuverte() && etatSession.compteVerifie, () => etatSession.compte?.id],
+  ([compter]) => {
+    if (compter) void compterInvitationsRecues()
+    else oublierInvitations()
+  },
+  { immediate: true },
+)
+
 /** Entrées de la navigation, selon le client et le rôle (AFF-10). */
 const navigation = computed(() =>
   construireNavigation({
     desktop: isDesktop,
     adminPlateforme: etatSession.compte?.adminPlateforme === true,
     alertesOuvertes: etatPoste.ouvertes,
+    invitationsRecues: etatInvitations.nombre,
   }),
 )
 

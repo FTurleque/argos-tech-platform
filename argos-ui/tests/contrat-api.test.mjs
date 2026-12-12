@@ -22,7 +22,6 @@ import {
 /** Familles de chemins réservées à l'API, chacune consignée dans la fiche de sa capacité. */
 const API_SEULE = {
   prefixes: [
-    '/api/v1/invitations',
     '/api/v1/me/watch',
     '/api/v1/ops/sources',
     '/api/v1/reglementaire',
@@ -149,13 +148,13 @@ test('un appel d’une opération « API seule » est détecté, les autres mét
 })
 
 test('un appel d’un préfixe « API seule » et un préfixe retiré de la liste sont détectés', () => {
-  const fictif = { fichier: 'fictif.ts', texte: "getJson<Invitation[]>('/api/v1/invitations')" }
+  const fictif = { fichier: 'fictif.ts', texte: "getJson<Evenement[]>('/api/v1/reglementaire/calendrier')" }
   assert.deepEqual(ecartsApiSeule([...sourcesApi(), fictif], API_SEULE), [
-    "/api/v1/invitations : listé « API seule » et appelé par l'IHM",
+    "/api/v1/reglementaire : listé « API seule » et appelé par l'IHM",
   ])
-  const sansInvitations = { ...API_SEULE, prefixes: API_SEULE.prefixes.filter((prefixe) => prefixe !== '/api/v1/invitations') }
-  const ecarts = ecartsApiSeule(sourcesApi(), sansInvitations)
-  assert.ok(ecarts.includes("GET /api/v1/invitations : ni appelée par l'IHM ni listée « API seule »"), ecarts.join('\n'))
+  const sansReglementaire = { ...API_SEULE, prefixes: API_SEULE.prefixes.filter((prefixe) => prefixe !== '/api/v1/reglementaire') }
+  const ecarts = ecartsApiSeule(sourcesApi(), sansReglementaire)
+  assert.ok(ecarts.includes("GET /api/v1/reglementaire/calendrier : ni appelée par l'IHM ni listée « API seule »"), ecarts.join('\n'))
   assert.deepEqual(ecartsApiSeule(sourcesApi(), { ...API_SEULE, prefixes: [...API_SEULE.prefixes, '/api/v1/disparu'] }), [
     '/api/v1/disparu : listé « API seule » sans opération au contrat',
   ])

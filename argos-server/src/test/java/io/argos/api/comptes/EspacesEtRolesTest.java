@@ -80,6 +80,74 @@ class EspacesEtRolesTest {
                 .then().statusCode(409);
     }
 
+    /** ACC-20-S1 : un lecteur quitte l'espace, sans administrateur, et n'y accède plus. */
+    @Test
+    void acc20S1DepartDUnLecteur() {
+        String atelier = Api.creerEspace("alice", "Atelier quitté");
+        Api.ajouterMembre("alice", atelier, "carla", "LECTEUR");
+
+        enTantQue("carla").when().post("/api/v1/espaces/" + atelier + "/depart").then().statusCode(204);
+
+        enTantQue("carla").when().get("/api/v1/espaces/" + atelier).then().statusCode(404);
+        enTantQue("alice").when().get("/api/v1/espaces/" + atelier + "/membres").then().statusCode(200)
+                .body("$", hasSize(1));
+    }
+
+    /** ACC-20-S2 : le seul administrateur reste ; il part quand un autre administrateur est nommé. */
+    @Test
+    void acc20S2DernierAdministrateurRetenu() {
+        String atelier = Api.creerEspace("alice", "Atelier gardé");
+        Api.ajouterMembre("alice", atelier, "carla", "CONTRIBUTEUR");
+
+        enTantQue("alice").when().post("/api/v1/espaces/" + atelier + "/depart")
+                .then().statusCode(409).body("code", equalTo("DERNIER_ADMINISTRATEUR"));
+        enTantQue("alice").when().get("/api/v1/espaces/" + atelier).then().statusCode(200)
+                .body("role", equalTo("ADMINISTRATEUR"));
+
+        enTantQue("alice").contentType(ContentType.JSON).body(Map.of("role", "ADMINISTRATEUR"))
+                .when().put("/api/v1/espaces/" + atelier + "/membres/" + Api.idCompte("carla") + "/role")
+                .then().statusCode(200);
+        enTantQue("alice").when().post("/api/v1/espaces/" + atelier + "/depart").then().statusCode(204);
+        enTantQue("alice").when().get("/api/v1/espaces/" + atelier).then().statusCode(404);
+    }
+
+    /** ACC-20-S4 : un non-membre ne quitte pas un espace, et n'apprend pas son existence. */
+    @Test
+    void acc20S4DepartDUnNonMembre() {
+        String atelier = Api.creerEspace("alice", "Atelier étranger");
+        enTantQue("jules").when().post("/api/v1/espaces/" + atelier + "/depart").then().statusCode(404);
+    }
+
+    /** ACC-21-S1 : le nouveau nom est lu par chaque membre. */
+    @Test
+    void acc21S1Renommage() {
+        String atelier = Api.creerEspace("alice", "Atelier");
+        Api.ajouterMembre("alice", atelier, "carla", "LECTEUR");
+
+        enTantQue("alice").contentType(ContentType.JSON).body(Map.of("nom", "  Atelier Java "))
+                .when().put("/api/v1/espaces/" + atelier + "/nom")
+                .then().statusCode(200).body("nom", equalTo("Atelier Java"));
+
+        enTantQue("carla").when().get("/api/v1/espaces/" + atelier).then().statusCode(200).body("nom", equalTo("Atelier Java"));
+    }
+
+    /** ACC-21-S2, S3 : un contributeur et un nom invalide sont refusés, le nom reste. */
+    @Test
+    void acc21S2S3RenommageRefuse() {
+        String atelier = Api.creerEspace("alice", "Atelier stable");
+        Api.ajouterMembre("alice", atelier, "carla", "CONTRIBUTEUR");
+
+        enTantQue("carla").contentType(ContentType.JSON).body(Map.of("nom", "Autre"))
+                .when().put("/api/v1/espaces/" + atelier + "/nom").then().statusCode(403);
+        for (String nom : new String[] {"  ", "a".repeat(121)}) {
+            enTantQue("alice").contentType(ContentType.JSON).body(Map.of("nom", nom))
+                    .when().put("/api/v1/espaces/" + atelier + "/nom")
+                    .then().statusCode(400).body("code", equalTo("DONNEE_INVALIDE"));
+        }
+
+        enTantQue("alice").when().get("/api/v1/espaces/" + atelier).then().statusCode(200).body("nom", equalTo("Atelier stable"));
+    }
+
     @Test
     void nomDEspaceObligatoire() {
         enTantQue("alice").contentType(ContentType.JSON).body(Map.of("nom", "  "))

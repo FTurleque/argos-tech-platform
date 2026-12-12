@@ -12,6 +12,8 @@ GET /api/v1/alertes/{id}	alerte	/api/v1/alertes/${alerte}	-	LECTEUR	200	ADMIN_ES
 POST /api/v1/alertes/{id}/remise	alerte	/api/v1/alertes/${alerte}/remise	-	LECTEUR	200	ADMIN_ESPACE,EXPLOITANT,AUTRE_ESPACE,EXPERT	404
 # Espaces, membres et invitations de E
 GET /api/v1/espaces/{espaceId}	espace	/api/v1/espaces/${espaceE}	-	LECTEUR	200	EXPLOITANT,AUTRE_ESPACE	404
+PUT /api/v1/espaces/{espaceId}/nom	espace	/api/v1/espaces/${espaceE}/nom	{"nom":"Espace intrus"}	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
+POST /api/v1/espaces/{espaceId}/depart	espace	/api/v1/espaces/${espaceE}/depart	-	EXPERT	204	EXPLOITANT,AUTRE_ESPACE	404
 GET /api/v1/espaces/{espaceId}/invitations	invitation	/api/v1/espaces/${espaceE}/invitations	-	ADMIN_ESPACE	200	EXPLOITANT,AUTRE_ESPACE	404
 POST /api/v1/espaces/{espaceId}/invitations	invitation	/api/v1/espaces/${espaceE}/invitations	{"email":"invite-isolation@argos.test","role":"LECTEUR"}	ADMIN_ESPACE	201	EXPLOITANT,AUTRE_ESPACE	404
 DELETE /api/v1/espaces/{espaceId}/invitations/{invitationId}	invitation	/api/v1/espaces/${espaceE}/invitations/${invitation}	-	ADMIN_ESPACE	204	EXPLOITANT,AUTRE_ESPACE	404

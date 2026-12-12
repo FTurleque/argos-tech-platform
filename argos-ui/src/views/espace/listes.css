@@ -1,0 +1,13 @@
+/* Listes et saisies communes aux écrans des espaces (ACC-23) : lignes qui passent à la ligne, sans débord à 320 px. */
+.lignes { list-style: none; margin: 0; padding: 0; }
+.ligne {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--border);
+}
+.nom { flex: 1 1 14rem; overflow-wrap: anywhere; }
+.saisie { display: flex; flex-wrap: wrap; gap: 0.5rem 0.75rem; align-items: center; }
+button[aria-disabled='true'] { opacity: 0.55; cursor: not-allowed; }

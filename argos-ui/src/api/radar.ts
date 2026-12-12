@@ -162,3 +162,22 @@ export function deciderSuggestion(
     ),
   )
 }
+
+/** Réglages du radar d'un espace (schéma `Parametres`) : jours avant l'échéance où un rappel part, 0 pour le jour même. */
+export interface ParametresRadar {
+  rappelsJours: number[]
+}
+
+/** Réglages du radar de l'espace (tout membre). */
+export function fetchParametresRadar(espaceId: string): Promise<ParametresRadar> {
+  return avecIdentifiants(ESPACE, [espaceId], ([espace]) =>
+    appelerApi<ParametresRadar>(`/api/v1/radar/espaces/${espace}/parametres`),
+  )
+}
+
+/** Remplace les jours de rappel du radar (administrateur de l'espace). */
+export function modifierParametresRadar(espaceId: string, rappelsJours: number[]): Promise<ParametresRadar> {
+  return avecIdentifiants(ESPACE, [espaceId], ([espace]) =>
+    appelerApi<ParametresRadar>(`/api/v1/radar/espaces/${espace}/parametres`, { methode: 'PUT', corps: { rappelsJours } }),
+  )
+}

@@ -8,7 +8,7 @@
 // et un suivi qui aboutit pendant une lecture reste affiché quand celle-ci arrive. Un élément qui porte le focus et
 // disparaît le cède à un message ou au champ de recherche. Titres et descriptions viennent du catalogue : texte échappé,
 // aucune image, les icônes sont celles de l'IHM.
-import { computed, nextTick, onUnmounted, reactive, ref, type Ref } from 'vue'
+import { computed, nextTick, onUnmounted, reactive, ref } from 'vue'
 import { ApiError } from '../api/client'
 import { nombrePages } from '../api/pagination'
 import {
@@ -26,6 +26,7 @@ import PaginationListe from '../contenu/PaginationListe.vue'
 import { resoudreMiseEnPage, MISE_EN_PAGE_PAR_DEFAUT } from '../contenu/resolution'
 import { syntheseListe } from '../contenu/synthese-liste'
 import { CATEGORIE_PAR_DEFAUT, echecDeCatalogue, messageEchecSuivi, ONGLETS_SUJETS, vignetteSujet } from '../contenu/sujets'
+import { redonnerFocusSiPerdu } from '../focus'
 import type { VignetteSujet } from '../mises-en-page/modele'
 import ListeSujets from '../mises-en-page/ListeSujets.vue'
 import { IDENTIFIANTS_MISES_EN_PAGE } from '../mises-en-page/registre'
@@ -102,14 +103,6 @@ function avecChangements(lecture: PageSujets): PageSujets {
     return changement === undefined ? sujet : apresSuivi(sujet, changement)
   })
   return { ...lecture, items }
-}
-
-/** Rend le focus à `cible` quand l'élément qui le portait a disparu de la page. */
-async function redonnerFocusSiPerdu(cible: Ref<HTMLElement | null>): Promise<void> {
-  await nextTick()
-  const actif = document.activeElement
-  if (actif !== null && actif !== document.body && actif.isConnected) return
-  cible.value?.focus({ preventScroll: true })
 }
 
 /** Rend faux quand la lecture est abandonnée au profit d'une plus récente ; `vider` retire la liste de l'ancien choix. */

@@ -4,7 +4,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { construireNavigation, estCourant, groupeCourant } from '../src/contenu/navigation.ts'
 
-const PORTAIL = { desktop: false, adminPlateforme: false, alertesOuvertes: 0 }
+const PORTAIL = { desktop: false, adminPlateforme: false, alertesOuvertes: 0, invitationsRecues: 0 }
 
 /** Libellés de premier niveau, suivis de ceux du sous-menu entre crochets. */
 function resume(entrees) {
@@ -21,13 +21,13 @@ const A_PROPOS = 'À propos [ARGOS en bref | Guide utilisateur]'
 test('AFF-10-S1 : le portail web montre cinq entrées, sans Alertes, puis l’icône de paramétrage sans Poste ni Intégrité', () => {
   const navigation = construireNavigation(PORTAIL)
   assert.deepEqual(resume(navigation.principales), ['Ma veille', 'Actualités', ABONNER, 'Inventaire', A_PROPOS])
-  assert.deepEqual(resume([navigation.parametres]), ['Paramètres [Profils | Mise en page]'])
+  assert.deepEqual(resume([navigation.parametres]), ['Paramètres [Profils | Mise en page | Espaces]'])
 })
 
 test('AFF-10-S2 : un administrateur plateforme sur le desktop trouve Alertes au premier niveau, Poste et Intégrité dans les paramètres', () => {
   const navigation = construireNavigation({ ...PORTAIL, desktop: true, adminPlateforme: true, alertesOuvertes: 3 })
   assert.deepEqual(resume(navigation.principales), ['Ma veille', 'Actualités', ABONNER, 'Inventaire', 'Alertes', A_PROPOS])
-  assert.deepEqual(resume([navigation.parametres]), ['Paramètres [Profils | Mise en page | Poste | Intégrité]'])
+  assert.deepEqual(resume([navigation.parametres]), ['Paramètres [Profils | Mise en page | Espaces | Poste | Intégrité]'])
 })
 
 test('Alertes montre son nombre seulement quand il est positif, et son libellé reste celui du guide', () => {
@@ -38,9 +38,21 @@ test('Alertes montre son nombre seulement quand il est positif, et son libellé 
   assert.equal(alertes(4).compteur, 4)
 })
 
+test('AFF-10-S2 : « Espaces » porte le nombre d’invitations reçues quand il y en a', () => {
+  const espaces = (recues) =>
+    construireNavigation({ ...PORTAIL, invitationsRecues: recues }).parametres.liens.find((lien) => lien.adresse === '/espaces')
+  assert.equal(espaces(0).compteur, null)
+  assert.equal(espaces(2).compteur, 2)
+})
+
+test('la page d’un espace repère l’icône de paramétrage', () => {
+  const { parametres } = construireNavigation(PORTAIL)
+  assert.equal(groupeCourant(parametres, { path: '/espaces/un-espace', query: { partie: 'radar' } }), true)
+})
+
 test('un administrateur plateforme du portail web a Intégrité sans Poste', () => {
   const { parametres } = construireNavigation({ ...PORTAIL, adminPlateforme: true })
-  assert.deepEqual(parametres.liens.map((lien) => lien.libelle), ['Profils', 'Mise en page', 'Intégrité'])
+  assert.deepEqual(parametres.liens.map((lien) => lien.libelle), ['Profils', 'Mise en page', 'Espaces', 'Intégrité'])
 })
 
 test('l’icône de paramétrage porte un nom accessible et pas de texte visible', () => {

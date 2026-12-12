@@ -78,7 +78,7 @@ describe('navigation principale : entrées', () => {
 
     expect(await ouvrir(wrapper, 'abonner')).toEqual(['Recherche', 'Gérer l’actualité', 'Gérer ma veille', 'Mes abonnements', 'Sources'])
     expect(await ouvrir(wrapper, 'a-propos')).toEqual(['ARGOS en bref', 'Guide utilisateur'])
-    expect(await ouvrir(wrapper, 'parametres')).toEqual(['Profils', 'Mise en page'])
+    expect(await ouvrir(wrapper, 'parametres')).toEqual(['Profils', 'Mise en page', 'Espaces'])
     // Un seul sous-menu reste ouvert.
     expect(wrapper.findAll('ul.sous-menu-liste')).toHaveLength(1)
   })
@@ -111,7 +111,7 @@ describe('navigation principale : repère de page courante', () => {
 })
 
 describe('navigation principale : adresses', () => {
-  test.each(['/abonnements', '/profil', '/affichage', '/sources', '/recherche', '/a-propos', '/veille'])(
+  test.each(['/abonnements', '/profil', '/affichage', '/espaces', '/sources', '/recherche', '/a-propos', '/veille'])(
     'AFF-10-S5 : l’adresse %s s’affiche sans redirection',
     async (adresse) => {
       const router = createRouter({ history: createMemoryHistory(), routes: [...ROUTES_IHM] })

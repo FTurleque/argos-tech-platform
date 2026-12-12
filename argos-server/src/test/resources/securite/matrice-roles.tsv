@@ -20,6 +20,8 @@ DELETE /api/v1/entites/{id}/suivi	401	404	404	404	404	404
 GET /api/v1/espaces	401	200	200	200	200	200
 POST /api/v1/espaces	401	400	400	400	400	400
 GET /api/v1/espaces/{espaceId}	401	200	200	404	404	200
+PUT /api/v1/espaces/{espaceId}/nom	401	403	400	404	404	403
+POST /api/v1/espaces/{espaceId}/depart	401	204	409	404	404	204
 POST /api/v1/espaces/{espaceId}/invitations	401	403	201	404	404	403
 GET /api/v1/espaces/{espaceId}/invitations	401	403	200	404	404	403
 DELETE /api/v1/espaces/{espaceId}/invitations/{invitationId}	401	403	409	404	404	403

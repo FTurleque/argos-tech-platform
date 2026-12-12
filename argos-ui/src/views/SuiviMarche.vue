@@ -7,7 +7,8 @@
 // bouton de suivi (une mise en page ne porte aucune commande). Métiers et territoires viennent de référentiels externes :
 // texte échappé, aucune image. Aucun code de métier ni territoire n'est écrit dans un journal du client. Seule la dernière
 // lecture lancée est retenue ; un élément qui porte le focus et disparaît le cède à un titre.
-import { computed, nextTick, onUnmounted, reactive, ref, watch, type Ref } from 'vue'
+import { computed, nextTick, onUnmounted, reactive, ref, watch } from 'vue'
+import { redonnerFocusSiPerdu } from '../focus'
 import {
   lireBarometresSuivis,
   lireTerritoires,
@@ -106,14 +107,6 @@ const raisonResultatsMasques = computed(() => {
   if (territoiresEnEchec) return `${RESULTATS_MASQUES} la liste des territoires n’a pas pu être lue.`
   return suivisEnEchec ? `${RESULTATS_MASQUES} vos baromètres suivis n’ont pas pu être lus.` : ''
 })
-
-/** Rend le focus à `cible` quand l'élément qui le portait a disparu de la page. */
-async function redonnerFocusSiPerdu(cible: Ref<HTMLElement | null>): Promise<void> {
-  await nextTick()
-  const actif = document.activeElement
-  if (actif !== null && actif !== document.body && actif.isConnected) return
-  cible.value?.focus({ preventScroll: true })
-}
 
 /** Rend faux quand la lecture est abandonnée au profit d'une plus récente. */
 async function chargerTerritoires(): Promise<boolean> {

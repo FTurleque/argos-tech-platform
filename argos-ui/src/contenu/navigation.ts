@@ -25,11 +25,13 @@ export interface GroupeNavigation {
 /** Entrée de premier niveau : un lien, ou un groupe qui ouvre une liste de liens. */
 export type EntreeNavigation = (LienNavigation & { readonly liens?: undefined }) | (GroupeNavigation & { readonly adresse?: undefined })
 
-/** Ce dont dépend la liste : le client, le rôle et le compteur d'alertes. */
+/** Ce dont dépend la liste : le client, le rôle, les compteurs d'alertes et d'invitations. */
 export interface ContexteNavigation {
   readonly desktop: boolean
   readonly adminPlateforme: boolean
   readonly alertesOuvertes: number
+  /** Invitations à rejoindre un espace, reçues et en attente. */
+  readonly invitationsRecues: number
 }
 
 /** Barre de navigation : entrées principales à gauche, icône de paramétrage à droite. */
@@ -56,6 +58,11 @@ function lien(libelle: string, adresse: string, compteur: number | null = null):
   return { libelle, adresse, compteur }
 }
 
+/** Nombre affiché : rien à zéro. */
+function compteurPositif(nombre: number): number | null {
+  return nombre > 0 ? nombre : null
+}
+
 function groupe(id: string, libelle: string, liens: readonly LienNavigation[], icone = false): GroupeNavigation {
   return { id, libelle, icone, liens }
 }
@@ -64,6 +71,7 @@ function liensParametres(contexte: ContexteNavigation): LienNavigation[] {
   return [
     lien('Profils', '/profil'),
     lien('Mise en page', '/affichage'),
+    lien('Espaces', '/espaces', compteurPositif(contexte.invitationsRecues)),
     ...(contexte.desktop ? [lien('Poste', '/poste')] : []),
     ...(contexte.adminPlateforme ? [lien('Intégrité', '/exploitation/integrite')] : []),
   ]
@@ -87,7 +95,7 @@ export function construireNavigation(contexte: ContexteNavigation): Navigation {
         lien('Sources', '/sources'),
       ]),
       lien('Inventaire', '/inventaire'),
-      ...(contexte.desktop ? [lien('Alertes', '/alertes', contexte.alertesOuvertes > 0 ? contexte.alertesOuvertes : null)] : []),
+      ...(contexte.desktop ? [lien('Alertes', '/alertes', compteurPositif(contexte.alertesOuvertes))] : []),
       groupe('a-propos', 'À propos', [lien('ARGOS en bref', ADRESSES.argosEnBref), lien('Guide utilisateur', ADRESSES.guide)]),
     ],
     parametres: groupe('parametres', 'Paramètres', liensParametres(contexte), true),

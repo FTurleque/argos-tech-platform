@@ -280,6 +280,28 @@
     }
   },
   {
+    "id": "guide-espaces",
+    "menu": "Espaces",
+    "adresse": "/espaces",
+    "sousMenu": "Paramètres",
+    "reserve": null,
+    "paragraphes": [
+      "Vos espaces, votre rôle dans chacun et les invitations que vous avez reçues ; leur nombre s’affiche à côté de « Espaces » dans le menu. Un espace réunit des membres autour de projets, d’un radar et d’abonnements d’équipe. Un lecteur consulte, un contributeur traite aussi les impacts, un administrateur gère en plus les membres, les projets et les réglages.",
+      "La page d’un espace montre ses membres et les rappels de son radar. Son administrateur y change les rôles, retire un membre, émet et révoque les invitations, règle les rappels et renomme l’espace. ARGOS n’envoie aucun e-mail d’invitation : prévenez vous-même la personne."
+    ],
+    "etapes": [
+      "Ouvrez l’icône de paramétrage, puis « Espaces ».",
+      "Pour accepter une invitation, choisissez « Rejoindre » ; pour créer un espace, saisissez son nom puis « Créer l’espace » : vous en êtes l’administrateur.",
+      "Choisissez un espace, puis « Membres », « Invitations » ou « Radar ».",
+      "Pour partir, choisissez « Quitter l’espace », puis confirmez. Le seul administrateur d’un espace nomme d’abord un autre administrateur."
+    ],
+    "capture": {
+      "fichier": "espaces.webp",
+      "alternative": "Page « Espaces » : liste des espaces avec le rôle de la personne, puis création d’un espace.",
+      "legende": "« Espaces »."
+    }
+  },
+  {
     "id": "guide-poste",
     "menu": "Poste",
     "adresse": "/poste",
