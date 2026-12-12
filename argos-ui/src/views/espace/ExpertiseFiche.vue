@@ -76,10 +76,10 @@ async function agir(action: () => Promise<FicheAnalyse>, reussite: string): Prom
     annonce.value = reussite
     await props.remplacer(modifiee)
     return true
-  } catch (echec) {
+  } catch (error_) {
     if (estDemontee()) return false
-    erreur.value = messageEchec(echec)
-    await relireSiChangee(echec)
+    erreur.value = messageEchec(error_)
+    await relireSiChangee(error_)
     await nextTick()
     if (estDemontee()) props.signaler(erreur.value)
     return false

@@ -122,9 +122,9 @@ async function chargerTerritoires(): Promise<boolean> {
     if (territoireActif.value === undefined) {
       territoireChoisi.value = (lus.find((territoire) => territoire.type === 'FRANCE') ?? lus[0])?.code ?? ''
     }
-  } catch (echec) {
+  } catch (error_) {
     if (controleur.signal.aborted) return false
-    erreurTerritoires.value = messageEchecMarche(echec)
+    erreurTerritoires.value = messageEchecMarche(error_)
   }
   chargementTerritoires.value = false
   return true
@@ -142,9 +142,9 @@ async function chargerSuivis(): Promise<boolean> {
     if (controleur.signal.aborted) return false
     suivis.value = lus
     suivisLus.value = true
-  } catch (echec) {
+  } catch (error_) {
     if (controleur.signal.aborted) return false
-    erreurSuivis.value = messageEchecMarche(echec)
+    erreurSuivis.value = messageEchecMarche(error_)
   }
   chargementSuivis.value = false
   return true
@@ -162,10 +162,10 @@ async function charger(numero: number): Promise<boolean> {
     const lecture = await rechercherMetiers({ texte: texteApplique.value, page: numero }, controleur.signal)
     if (controleur.signal.aborted) return false
     lue.value = lecture
-  } catch (echec) {
+  } catch (error_) {
     if (controleur.signal.aborted) return false
     lue.value = null
-    erreur.value = messageEchecMarche(echec)
+    erreur.value = messageEchecMarche(error_)
   }
   chargement.value = false
   return true
@@ -238,8 +238,8 @@ async function changerSuivi(vignette: VignetteBarometre, suivre: boolean): Promi
     }
     annonce.value = suivre ? `Vous suivez « ${vignette.nom} ».` : `Vous ne suivez plus « ${vignette.nom} ».`
     await redonnerFocusSiPerdu(titreSuivis)
-  } catch (echec) {
-    echecSuivi.value = messageEchecMarche(echec)
+  } catch (error_) {
+    echecSuivi.value = messageEchecMarche(error_)
   } finally {
     occupes.delete(vignette.identifiant)
   }

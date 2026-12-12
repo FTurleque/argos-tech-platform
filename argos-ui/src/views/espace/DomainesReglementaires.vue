@@ -75,8 +75,8 @@ async function creer(): Promise<void> {
     nom.value = ''
     annonce.value = `Domaine « ${cree.libelle} » créé : ajoutez ses règles et ses experts.`
     await props.relire()
-  } catch (echec) {
-    await refuser(echec)
+  } catch (error_) {
+    await refuser(error_)
   } finally {
     enCours.value = false
   }
@@ -87,8 +87,8 @@ async function supprimer(domaine: DomaineMetier): Promise<void> {
   annonce.value = ''
   try {
     await supprimerDomaine(props.espaceId, domaine.code)
-  } catch (echec) {
-    await refuser(echec)
+  } catch (error_) {
+    await refuser(error_)
     return
   }
   annonce.value = `Domaine « ${domaine.libelle} » supprimé.`

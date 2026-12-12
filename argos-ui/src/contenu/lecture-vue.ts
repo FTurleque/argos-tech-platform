@@ -37,9 +37,9 @@ export function lectureDeVue<Valeur>(
     let droitPerdu = false
     try {
       recue = { valeur: await lire() }
-    } catch (echec) {
-      message = messageEchec(echec)
-      droitPerdu = droitsChanges(echec)
+    } catch (error_) {
+      message = messageEchec(error_)
+      droitPerdu = droitsChanges(error_)
     }
     if (!estDerniere() || estDemontee()) return false
     if (recue) appliquer(recue.valeur)

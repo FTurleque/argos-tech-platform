@@ -67,9 +67,9 @@ async function ecrire(action: () => Promise<unknown>, reussite: string): Promise
     await action()
     reussie = true
     annonce.value = reussite
-  } catch (echec) {
-    erreur.value = messageEchec(echec)
-    if (droitsChanges(echec)) await props.relireEspace()
+  } catch (error_) {
+    erreur.value = messageEchec(error_)
+    if (droitsChanges(error_)) await props.relireEspace()
   }
   await props.relire()
   enCours.value = false

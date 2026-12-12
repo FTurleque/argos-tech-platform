@@ -133,7 +133,7 @@ afterEach(() => {
   document.body.replaceChildren()
 })
 
-describe('domaines', () => {
+describe('domaines : création et suppression', () => {
   test('REG-12-S1 : l’administrateur crée « Paie », y ajoute une règle et désigne une experte', async () => {
     const { wrapper, appels } = await ouvrir({ ...lectures(), ...domainesEnMemoire([]) })
     expect(wrapper.find('[data-aucun-domaine]').exists()).toBe(true)
@@ -182,7 +182,9 @@ describe('domaines', () => {
     // Les rattachements ont disparu avec le domaine : la liste des fiches est relue.
     expect(appelsVers(appels, 'GET', `${BASE}/fiches`).length).toBe(fichesAvant + 1)
   })
+})
 
+describe('domaines : règles et experts', () => {
   test('REG-12-S4 : une règle refusée affiche son motif et garde la saisie', async () => {
     const { wrapper } = await ouvrir({
       ...lectures(),
@@ -229,7 +231,9 @@ describe('domaines', () => {
 
     expect(appelsVers(appels, 'PUT', `${DOMAINES}/paie/experts`)[0].corps).toEqual({ comptes: [BEA, CARL] })
   })
+})
 
+describe('domaines : focus, lecture et rappels', () => {
   test('un domaine supprimé entre-temps : le refus reste affiché et le titre reçoit le focus', async () => {
     let lecture = 0
     const { wrapper } = await ouvrir({
@@ -280,7 +284,7 @@ describe('domaines', () => {
   })
 })
 
-describe('fiches', () => {
+describe('fiches : liste et filtres', () => {
   test('la liste mène à la fiche ; l’experte filtre par état, les autres membres seulement par domaine', async () => {
     const { wrapper, appels } = await ouvrir(lectures())
     expect(texte(wrapper, `[data-fiche="${FICHE_ID}"] [data-champ="etat"]`)).toBe('À valider')
@@ -318,7 +322,9 @@ describe('fiches', () => {
     expect(wrapper.get('#titre-fiches').attributes('tabindex')).toBe('-1')
     expect(wrapper.get<HTMLSelectElement>('#filtre-domaine').element.value).toBe('paie')
   })
+})
 
+describe('fiches : lecture', () => {
   test('une réponse dépassée par un filtre plus récent est ignorée', async () => {
     const { wrapper } = await ouvrir({
       ...lectures(),
@@ -356,7 +362,7 @@ describe('fiches', () => {
   })
 })
 
-describe('expertise', () => {
+describe('expertise : validation', () => {
   test('REG-13-S1 : la validation confirmée montre la fiche validée, et le titre reçoit le focus', async () => {
     const { wrapper, appels } = await ouvrir({ ...lectures(), [`POST ${FICHE}/validation`]: { corps: FICHE_VALIDEE } }, ADRESSE_FICHE)
     await confirmer(wrapper, '[data-decision="validation"]')
@@ -400,7 +406,9 @@ describe('expertise', () => {
     expect(texte(wrapper, '[data-champ="date-effet"]')).toBe('1 janvier 2027')
     expect(texte(wrapper, '[data-annonce-expertise]')).toBe('Correction enregistrée.')
   })
+})
 
+describe('expertise : correction', () => {
   test('une correction non enregistrée retient la validation', async () => {
     const { wrapper, appels } = await ouvrir(lectures(), ADRESSE_FICHE)
     await wrapper.get('#correction-resume').setValue('Résumé relu.')
@@ -455,7 +463,9 @@ describe('expertise', () => {
     expect(texte(wrapper, '[data-erreur="expertise"]')).toContain('Complétez la date')
     expect(document.activeElement).toBe(champ.element)
   })
+})
 
+describe('expertise : changements concurrents', () => {
   test('une experte retirée entre-temps voit pourquoi ses commandes ont disparu', async () => {
     let lecture = 0
     const { wrapper } = await ouvrir(
@@ -496,7 +506,9 @@ describe('expertise', () => {
     expect(texte(wrapper, '[data-erreur="expertise"]')).toBe('Cette fiche a déjà été validée ou rejetée.')
     expect(texte(wrapper, '[data-champ="etat"]')).toContain('Validée')
   })
+})
 
+describe('expertise : rejet et suivi', () => {
   test('le rejet, définitif, se confirme et envoie son motif', async () => {
     const { wrapper, appels } = await ouvrir(
       { ...lectures(), [`POST ${FICHE}/rejet`]: { corps: { ...FICHE_EN_ATTENTE, etatValidation: 'REJETEE' } } },

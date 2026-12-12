@@ -54,9 +54,9 @@ async function enregistrer(): Promise<void> {
   try {
     afficher((await props.modifier(jours)).rappelsJours)
     annonce.value = 'Rappels enregistrés.'
-  } catch (echec) {
-    erreurAction.value = messageEchec(echec)
-    if (droitsChanges(echec)) await props.relireEspace()
+  } catch (error_) {
+    erreurAction.value = messageEchec(error_)
+    if (droitsChanges(error_)) await props.relireEspace()
   } finally {
     enCours.value = false
   }

@@ -42,8 +42,8 @@ async function rejoindre(invitation: InvitationEspace): Promise<void> {
   try {
     const rejoint = await accepterInvitation(invitation.id)
     annonce.value = `Vous avez rejoint « ${rejoint.nom} », comme ${libelleRole(rejoint.role).toLowerCase()}.`
-  } catch (echec) {
-    erreurAction.value = messageEchec(echec)
+  } catch (error_) {
+    erreurAction.value = messageEchec(error_)
   }
   await Promise.all([chargerInvitations(), chargerEspaces()])
   enCours.value = false
@@ -66,8 +66,8 @@ async function creer(): Promise<void> {
     nom.value = ''
     annonce.value = `Espace « ${cree.nom} » créé. Vous en êtes administrateur.`
     await chargerEspaces()
-  } catch (echec) {
-    erreurAction.value = messageEchec(echec)
+  } catch (error_) {
+    erreurAction.value = messageEchec(error_)
   } finally {
     enCours.value = false
   }

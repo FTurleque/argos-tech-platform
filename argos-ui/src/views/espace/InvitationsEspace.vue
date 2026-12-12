@@ -76,8 +76,8 @@ async function envoyer(): Promise<void> {
     email.value = ''
     annonce.value = `${creee.email} : invitation émise, valable jusqu’au ${dateCourte(creee.expireLe)}.`
     await allerDernierePage()
-  } catch (echec) {
-    await refuser(echec)
+  } catch (error_) {
+    await refuser(error_)
   } finally {
     enCours.value = false
   }
@@ -89,8 +89,8 @@ async function revoquer(invitation: InvitationEspace): Promise<void> {
   try {
     await revoquerInvitation(props.espaceId, invitation.id)
     annonce.value = `${invitation.email} : invitation révoquée.`
-  } catch (echec) {
-    await refuser(echec)
+  } catch (error_) {
+    await refuser(error_)
   }
   await charger()
   await nextTick()
