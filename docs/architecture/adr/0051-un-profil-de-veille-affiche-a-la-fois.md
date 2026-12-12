@@ -90,6 +90,6 @@ Les points 1 et 3 à 8 d'ADR-0024 restent en vigueur, ainsi que le cumul des pro
 
 - **Exigences** : PRF-02, PRF-22 ([`profils-veille`](../../specifications/profils-veille.md)), ABO-14 ([`abonnements-veille`](../../specifications/abonnements-veille.md))
 - **Scénarios qualité** : —
-- **Diagrammes** : DC-1 à DC-3 du changement [`afficher-un-profil-a-la-fois`](/openspec/changes/afficher-un-profil-a-la-fois/design.md)
-- **Tickets/PR** : changement OpenSpec `afficher-un-profil-a-la-fois`
+- **Diagrammes** : DC-1 à DC-3 du changement [`afficher-un-profil-a-la-fois`](/openspec/changes/archive/2026-12-12-afficher-un-profil-a-la-fois/design.md)
+- **Tickets/PR** : changement OpenSpec `afficher-un-profil-a-la-fois` (archivé le 2026-12-12), [FTurleque/argos-tech-platform#284](https://github.com/FTurleque/argos-tech-platform/pull/284)
 - **Fichiers source** : [`V57__profil_des_abonnements_et_profil_affiche.sql`](/argos-server/src/main/resources/db/migration/V57__profil_des_abonnements_et_profil_affiche.sql), `argos-server/src/main/java/io/argos/api/veille/PerimetreVeille.java`
