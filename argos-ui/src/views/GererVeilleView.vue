@@ -119,10 +119,10 @@ async function charger(numero: number, vider = false): Promise<boolean> {
     const [page] = await Promise.all([lirePage(numero, controleur.signal), lirePreferenceUneFois(controleur.signal)])
     if (controleur.signal.aborted) return false
     lue.value = avecChangements(page)
-  } catch (echec) {
+  } catch (error_) {
     if (controleur.signal.aborted) return false
     lue.value = null
-    erreur.value = message(echec)
+    erreur.value = message(error_)
   }
   chargement.value = false
   return true
@@ -213,9 +213,9 @@ async function changerSuivi(sujet: VignetteSujet, suivre: boolean): Promise<void
       enregistrerSuivi(sujet.identifiant, { etatSuivi: 'NON_SUIVI' })
     }
     annonce.value = suivre ? `Vous suivez « ${sujet.libelle} ».` : `Vous ne suivez plus « ${sujet.libelle} ».`
-  } catch (echec) {
-    echecSuivi.value = messageEchecSuivi(echec, sujet.libelle)
-    if (echecDeCatalogue(echec) && (await charger(pageDemandee.value))) await redonnerFocusSiPerdu(alerteSuivi)
+  } catch (error_) {
+    echecSuivi.value = messageEchecSuivi(error_, sujet.libelle)
+    if (echecDeCatalogue(error_) && (await charger(pageDemandee.value))) await redonnerFocusSiPerdu(alerteSuivi)
   } finally {
     occupes.delete(sujet.identifiant)
   }

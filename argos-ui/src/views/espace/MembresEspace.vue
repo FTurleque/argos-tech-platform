@@ -51,9 +51,9 @@ async function enregistrerRole(membre: MembreEspace): Promise<void> {
     membres.value = (membres.value ?? []).map((affiche) => (affiche.compteId === modifie.compteId ? modifie : affiche))
     annonce.value = `${nomMembre(modifie)} : ${libelleRole(modifie.role).toLowerCase()}.`
     if (estMoi(modifie)) await props.relireEspace()
-  } catch (echec) {
+  } catch (error_) {
     choix.value = { ...choix.value, [membre.compteId]: membre.role }
-    await refuser(echec)
+    await refuser(error_)
   } finally {
     enCours.value = false
   }
@@ -64,8 +64,8 @@ async function retirer(membre: MembreEspace): Promise<void> {
   annonce.value = ''
   try {
     await retirerMembre(props.espaceId, membre.compteId)
-  } catch (echec) {
-    await refuser(echec)
+  } catch (error_) {
+    await refuser(error_)
     return
   }
   membres.value = (membres.value ?? []).filter((affiche) => affiche.compteId !== membre.compteId)

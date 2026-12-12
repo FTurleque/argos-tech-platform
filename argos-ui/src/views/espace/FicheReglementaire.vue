@@ -42,9 +42,9 @@ async function lireFiche(): Promise<FicheAnalyse> {
     const lue = await fetchFiche(props.ficheId)
     if (lue.espaceId !== props.espaceId) throw new ApiError('Fiche introuvable dans cet espace.', STATUT_INTROUVABLE)
     return lue
-  } catch (echec) {
-    if (droitsChanges(echec)) fiche.value = null
-    throw echec
+  } catch (error_) {
+    if (droitsChanges(error_)) fiche.value = null
+    throw error_
   }
 }
 

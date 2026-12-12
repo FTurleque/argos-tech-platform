@@ -45,9 +45,9 @@ async function lireEspace(): Promise<EspaceDeCompte> {
   const identifiant = espaceId.value
   try {
     return await fetchEspace(identifiant)
-  } catch (echec) {
-    if (droitsChanges(echec) && identifiant === espaceId.value) espace.value = null
-    throw echec
+  } catch (error_) {
+    if (droitsChanges(error_) && identifiant === espaceId.value) espace.value = null
+    throw error_
   }
 }
 
@@ -75,10 +75,10 @@ async function renommer(): Promise<void> {
     espace.value = renomme
     nom.value = renomme.nom
     annonce.value = `Espace renommé « ${renomme.nom} ».`
-  } catch (echec) {
+  } catch (error_) {
     if (!encoreAffiche(identifiant)) return
-    erreurAction.value = messageEchec(echec)
-    if (droitsChanges(echec)) await relireEspace()
+    erreurAction.value = messageEchec(error_)
+    if (droitsChanges(error_)) await relireEspace()
   } finally {
     enCours.value = false
   }
@@ -91,10 +91,10 @@ async function quitter(): Promise<void> {
   annonce.value = ''
   try {
     await quitterEspace(identifiant)
-  } catch (echec) {
+  } catch (error_) {
     if (!encoreAffiche(identifiant)) return
-    erreurAction.value = messageEchec(echec)
-    if (droitsChanges(echec)) await relireEspace()
+    erreurAction.value = messageEchec(error_)
+    if (droitsChanges(error_)) await relireEspace()
     return
   }
   if (!encoreAffiche(identifiant)) return
