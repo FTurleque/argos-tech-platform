@@ -3,16 +3,20 @@
 // réactivation et suppression d'un abonnement personnel (ABO-07, ABO-08). La suppression, définitive, est confirmée
 // dans la page avant l'appel. Le serveur décide des droits et renvoie l'état affiché. Une action remplace ou retire
 // le bouton utilisé : le focus passe à celui qui lui succède, sinon au titre. Un abonnement à un sujet que le catalogue
-// ne contient plus est listé avec une phrase qui le dit (SUJ-08) ; il garde ses actions.
+// ne contient plus est listé avec une phrase qui le dit (SUJ-08) ; il garde ses actions. Le profil d'un abonnement
+// personnel se choisit sur sa ligne, et un abonnement dont le profil est inactif est signalé comme masqué (ABO-14).
 import { nextTick, onMounted, onUnmounted, ref } from 'vue'
 import { ApiError } from '../api/client'
 import { STATUT_INTROUVABLE } from '../api/statuts-http'
 import {
   lireAbonnements,
+  lireCatalogueProfils,
+  rattacherAbonnement,
   reactiverAbonnement,
   supprimerAbonnement,
   suspendreAbonnement,
   type Abonnement,
+  type ProfilCatalogue,
 } from '../api/veille'
 import {
   actionsAbonnement,
@@ -20,16 +24,24 @@ import {
   libelleAction,
   libelleEtat,
   messageErreurAbonnement,
+  mentionProfilInactif,
   mentionSujetsRetires,
   messageErreurLectureAbonnements,
   nomAbonnement,
+  profilsProposes,
   remplacerAbonnement,
   retirerAbonnement,
   type ActionAbonnement,
 } from '../contenu/abonnements'
+import ListeProfils from '../contenu/ListeProfils.vue'
+import { lireProfils } from '../contenu/profil-affiche'
+import { libelleProfil } from '../contenu/veille-profils'
 
 /** Abonnements lus ; `null` tant qu'aucune lecture n'a abouti, pour ne pas annoncer une liste vide à tort. */
 const abonnements = ref<Abonnement[] | null>(null)
+/** Profils actifs du compte ; `null` tant qu'ils ne sont pas lus : ni choix ni signalement de profil. */
+const profilsActifs = ref<readonly string[] | null>(null)
+const catalogue = ref<ProfilCatalogue[]>([])
 const chargement = ref(false)
 const erreurLecture = ref('')
 const actionEnCours = ref<string | null>(null)
@@ -55,6 +67,36 @@ async function charger(): Promise<void> {
     erreurLecture.value = message(error_, messageErreurLectureAbonnements)
   } finally {
     chargement.value = false
+  }
+}
+
+/** Profils actifs et catalogue : un échec ne retire que le choix du profil, pas la liste. */
+async function lireProfilsDuCompte(): Promise<void> {
+  const [preferences, publies] = await Promise.allSettled([
+    lireProfils(annulation.signal),
+    lireCatalogueProfils(annulation.signal),
+  ])
+  if (preferences.status === 'fulfilled') profilsActifs.value = preferences.value.profilsActifs
+  if (publies.status === 'fulfilled') catalogue.value = publies.value
+}
+
+/** Rattache l'abonnement au profil choisi (ABO-14) ; rend faux quand le serveur refuse. */
+async function rattacher(abonnement: Abonnement, profil: string): Promise<boolean> {
+  erreurAction.value = ''
+  annonce.value = ''
+  try {
+    const modifie = await rattacherAbonnement(abonnement.id, profil)
+    abonnements.value = remplacerAbonnement(abonnements.value ?? [], modifie)
+    annonce.value = `${nomAbonnement(modifie)} : profil ${libelleProfil(profil, catalogue.value)}.`
+    return true
+  } catch (error_) {
+    const ligneChoisie = ligne(abonnement.id)
+    erreurAction.value = message(error_)
+    if (error_ instanceof ApiError && error_.status === STATUT_INTROUVABLE) {
+      await charger()
+      await rendreFocus(ligneChoisie, () => null)
+    }
+    return false
   }
 }
 
@@ -132,7 +174,7 @@ async function annulerSuppression(id: string): Promise<void> {
   await rendreFocus(ligneActionnee, () => bouton(id, 'SUPPRIMER'))
 }
 
-onMounted(charger)
+onMounted(() => Promise.all([charger(), lireProfilsDuCompte()]))
 onUnmounted(() => annulation.abort())
 </script>
 
@@ -157,6 +199,14 @@ onUnmounted(() => annulation.abort())
         <span class="etat" :class="{ suspendu: abonnement.state === 'SUSPENDED' }">
           {{ libelleEtat(abonnement.state) }}
         </span>
+        <ListeProfils
+          v-if="profilsProposes(abonnement, profilsActifs, catalogue).length > 0"
+          :precision="`de ${nomAbonnement(abonnement)}`"
+          :valeur="abonnement.profil ?? ''"
+          :profils="profilsProposes(abonnement, profilsActifs, catalogue)"
+          :catalogue="catalogue"
+          :enregistrer="(profil) => rattacher(abonnement, profil)"
+        />
         <fieldset v-if="suppressionDemandee === abonnement.id" class="confirmation">
           <legend class="sr-only">Confirmer la suppression</legend>
           <span :id="`confirmation-${abonnement.id}`">{{ confirmationSuppression(abonnement) }}</span>
@@ -187,7 +237,10 @@ onUnmounted(() => annulation.abort())
             {{ libelleAction(action) }}
           </button>
         </span>
-        <p v-if="mentionSujetsRetires(abonnement)" class="sujets-retires muted" data-sujets-retires>
+        <p v-if="mentionProfilInactif(abonnement, profilsActifs, catalogue)" class="mention muted" data-profil-inactif>
+          {{ mentionProfilInactif(abonnement, profilsActifs, catalogue) }}
+        </p>
+        <p v-if="mentionSujetsRetires(abonnement)" class="mention muted" data-sujets-retires>
           {{ mentionSujetsRetires(abonnement) }}
         </p>
       </li>
@@ -216,7 +269,7 @@ onUnmounted(() => annulation.abort())
 .etat {
   font-weight: 600;
 }
-.sujets-retires {
+.mention {
   flex: 1 0 100%;
   margin: 0;
 }

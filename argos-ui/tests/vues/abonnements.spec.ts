@@ -127,6 +127,93 @@ describe('AbonnementsView : sujets retirés', () => {
   })
 })
 
+describe('AbonnementsView : profil d’un abonnement (ABO-14)', () => {
+  const RATTACHE = { ...ACTIF, profil: 'developpeur' }
+  const PROFIL = `/api/v1/subscriptions/${ACTIF_ID}`
+  const CATALOGUE = ['developpeur', 'culture', 'emploi'].map((identifiant) => ({
+    identifiant, libelle: identifiant.toUpperCase(), description: '', version: '1', rubriques: [], gardeFous: [],
+  }))
+
+  function compte(corps: unknown[], profilsActifs: string[], complement: TableApi = {}): TableApi {
+    return {
+      ...repondreAvecAbonnements(corps),
+      'GET /api/v1/catalogue/profils': { corps: CATALOGUE },
+      'GET /api/v1/preferences': {
+        corps: {
+          miseEnPage: 'classique', miseEnPageChoisie: null, miseEnPageIndisponible: false, message: null, profilsActifs,
+          profilsParDefaut: false, profilsIndisponibles: [], profilAffiche: profilsActifs[0],
+        },
+      },
+      ...complement,
+    }
+  }
+
+  test('ABO-14-S2 : rattacher un abonnement à un autre profil actif l’enregistre et l’annonce', async () => {
+    const appels = simulerApi(
+      compte([RATTACHE], ['culture', 'developpeur'], { [`PATCH ${PROFIL}`]: { corps: { ...RATTACHE, profil: 'culture' } } }),
+    )
+    const { wrapper } = await monter('/abonnements')
+    const liste = wrapper.get('.abonnement select')
+    expect(textes(wrapper, '.abonnement option')).toEqual(['DEVELOPPEUR', 'CULTURE'])
+    expect(texte(wrapper, '.abonnement label > span')).toMatch(/^Profil de Abonnement personnel — .*java/)
+
+    await liste.setValue('culture')
+    await attendre()
+    expect(appelsVers(appels, 'PATCH', PROFIL).map((appel) => appel.corps)).toEqual([{ profil: 'culture' }])
+    expect((liste.element as HTMLSelectElement).value).toBe('culture')
+    expect(texte(wrapper, '[data-annonce]')).toContain('profil CULTURE')
+  })
+
+  test('un changement refusé garde le profil enregistré', async () => {
+    simulerApi(compte([RATTACHE], ['culture', 'developpeur'], { [`PATCH ${PROFIL}`]: erreurApi(403, 'Refusé.') }))
+    const { wrapper } = await monter('/abonnements')
+    const liste = wrapper.get('.abonnement select')
+
+    await liste.setValue('culture')
+    await attendre()
+    expect(texte(wrapper, '[role="alert"]')).toContain('Accès refusé')
+    expect((liste.element as HTMLSelectElement).value).toBe('developpeur')
+  })
+
+  test('un abonnement disparu du serveur fait relire la liste et mène le focus au titre', async () => {
+    let lectures = 0
+    simulerApi({
+      ...compte([], ['culture', 'developpeur'], { [`PATCH ${PROFIL}`]: erreurApi(404, 'Introuvable.') }),
+      'GET /api/v1/subscriptions': () => ({ corps: lectures++ === 0 ? [RATTACHE] : [] }),
+    })
+    const { wrapper } = await monter('/abonnements')
+    const liste = wrapper.get('.abonnement select')
+    ;(liste.element as HTMLSelectElement).focus()
+
+    await liste.setValue('culture')
+    await attendre()
+    expect(wrapper.find('.abonnement').exists()).toBe(false)
+    expect(document.activeElement).toBe(wrapper.get('h1').element)
+  })
+
+  test('ABO-14 : un abonnement dont le profil est inactif est listé comme masqué, et peut changer de profil', async () => {
+    simulerApi(compte([{ ...RATTACHE, profil: 'emploi' }, { ...SUSPENDU, profil: 'culture' }], ['culture']))
+    const { wrapper } = await monter('/abonnements')
+    const lignes = wrapper.findAll('.abonnement')
+
+    expect(lignes[0].get('[data-profil-inactif]').text()).toContain('Masqué : le profil « EMPLOI » n’est pas actif.')
+    expect(lignes[0].findAll('option').map((option) => option.text())).toEqual(['CULTURE', 'EMPLOI'])
+    expect(lignes[1].find('[data-profil-inactif]').exists()).toBe(false)
+  })
+
+  test('sans profil (abonnement d’équipe, serveur antérieur) ni préférences lues, aucun choix n’est proposé', async () => {
+    simulerApi(compte([ACTIF, { ...SUSPENDU, scope: 'TEAM', profil: null }], ['culture']))
+    const premiere = await monter('/abonnements')
+    expect(premiere.wrapper.find('select').exists()).toBe(false)
+    expect(premiere.wrapper.find('[data-profil-inactif]').exists()).toBe(false)
+
+    simulerApi(compte([RATTACHE], [], { 'GET /api/v1/preferences': erreurApi(500, 'Illisible.') }))
+    const seconde = await monter('/abonnements')
+    expect(seconde.wrapper.findAll('.abonnement')).toHaveLength(1)
+    expect(seconde.wrapper.find('select').exists()).toBe(false)
+  })
+})
+
 describe('AbonnementsView : actions sur un abonnement', () => {
   test('suspend un abonnement et annonce son nouvel état', async () => {
     const appels = simulerApi({

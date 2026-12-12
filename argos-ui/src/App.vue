@@ -3,6 +3,7 @@ import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { focaliserVueOuverte } from './focus'
 import { isDesktop, surOuvertureAlerte } from './platform'
+import ChoixProfilAffiche from './contenu/ChoixProfilAffiche.vue'
 import { construireNavigation } from './contenu/navigation'
 import SousMenu from './contenu/SousMenu.vue'
 import { arreterSuiviPoste, demarrerSuiviPoste, etatPoste, oublierCoupure } from './contenu/suivi-poste'
@@ -124,6 +125,8 @@ async function voirLesAlertes(naviguer: (clic: MouseEvent) => Promise<unknown>, 
     <header ref="barre" class="topbar">
       <div class="brand">
         <span class="brand-name">ARGOS</span>
+        <!-- Propre au compte vérifié (PRF-22) : un autre compte repart de ses propres profils. -->
+        <ChoixProfilAffiche v-if="sessionOuverte() && etatSession.compteVerifie" :key="etatSession.compte?.id" />
       </div>
       <nav class="nav" aria-label="Navigation principale">
         <template v-for="entree in navigation.principales" :key="entree.libelle">

@@ -64,6 +64,27 @@ for (const { session, commande, role, textesMin } of SESSIONS) {
   })
 }
 
+test('barre, PRF-22-S4 : la liste des profils est nommée, contrastée, au focus visible et lisible à 320 px', async ({ page }) => {
+  await page.goto('/banc/barre.html?session=ouverte&profils=deux')
+  const barre = page.locator(BARRE)
+  const liste = barre.getByRole('combobox', { name: 'Profil affiché' })
+  await expect(liste).toHaveValue('developpeur')
+  await expect(liste.locator('option')).toHaveText(['Développeur', 'Expert métier'])
+  await verifierBordure(liste, 'repos')
+  await auditerEtats(liste, async (etat) => {
+    await verifierContrastes(page, BARRE, TEXTES_BARRE_FERMEE + 1)
+    await verifierBordure(liste, etat)
+    const couleurs = await liste.evaluate((element) => {
+      const style = getComputedStyle(element)
+      return { texte: style.color, fond: style.backgroundColor }
+    })
+    expect(contrasteSurFonds(couleurs.texte, [couleurs.fond]), `contraste du profil affiché (${etat})`).toBeGreaterThanOrEqual(SEUILS.texte)
+  })
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur())
+  await verifierClavier(page, BARRE)
+  await verifierRedistribution(page, BARRE)
+})
+
 /** Sous-menus de la barre d'un administrateur plateforme sur le portail web (banc, session ouverte) et leurs liens (AFF-10). */
 const SOUS_MENUS = [
   { nom: 'S’abonner', liens: ['Recherche', 'Gérer l’actualité', 'Gérer ma veille', 'Mes abonnements', 'Sources'] },

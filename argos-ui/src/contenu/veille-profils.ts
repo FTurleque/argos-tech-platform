@@ -29,6 +29,12 @@ export function libelleProfil(identifiant: string, catalogue: readonly ProfilCat
   return catalogue.find((profil) => profil.identifiant === identifiant)?.libelle ?? identifiant
 }
 
+/** Profils dans l'ordre du catalogue, puis ceux qu'il ne nomme pas. */
+export function profilsOrdonnes(profils: readonly string[], catalogue: readonly ProfilCatalogue[]): string[] {
+  const publies = catalogue.map((profil) => profil.identifiant)
+  return [...publies.filter((profil) => profils.includes(profil)), ...profils.filter((profil) => !publies.includes(profil))]
+}
+
 /**
  * Libellé d'une table pour une valeur reçue du serveur ou d'une source ; undefined si elle n'y figure pas. Une
  * valeur nommée comme une propriété d'objet (« constructor ») n'y figure pas.

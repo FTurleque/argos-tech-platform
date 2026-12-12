@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// « Ma veille » (PRF-02, décision Q-3, AFF-01, AFF-02) : veille de l'utilisateur restituée par le serveur
-// comme l'union sans doublon de ses profils actifs et de ses abonnements PERSONAL, sous ses droits, affichée
-// dans la mise en page de sa préférence. Vue de la couche contenu : elle lit l'API, transpose la réponse vers
+// « Ma veille » (PRF-02, PRF-22, AFF-01, AFF-02) : veille de l'utilisateur restituée par le serveur pour le profil
+// affiché et les abonnements PERSONAL qui lui sont rattachés, sans doublon et sous ses droits, affichée dans la mise en
+// page de sa préférence. Elle se relit quand le profil affiché change ; sans profil affiché connu, elle est l'union des
+// profils actifs. Vue de la couche contenu : elle lit l'API, transpose la réponse vers
 // le modèle commun (`contenu/veille-affichee.ts`, conversion de forme seulement) et la transmet au sélecteur
 // central des mises en page. Elle ne filtre, ne dédoublonne ni ne retire aucun élément ni aucune mention
 // (arc42 §5.1). La veille est lue page par page (PRF-09) : la vue affiche le total, la position et les boutons
@@ -15,7 +16,6 @@ import {
   choisirPresentation,
   lireAbonnements,
   lireCatalogueProfils,
-  lirePreferences,
   lireVeille,
   type Abonnement,
   type ContenuVeille,
@@ -25,6 +25,7 @@ import {
   type VeilleProfils,
 } from '../api/veille'
 import PaginationListe from '../contenu/PaginationListe.vue'
+import { etatProfilAffiche, lireProfils, profilDemande } from '../contenu/profil-affiche'
 import { resoudreMiseEnPage } from '../contenu/resolution'
 import { positionVeille, veilleAffichee } from '../contenu/veille-affichee'
 import { libelleProfil, messageErreurVeille } from '../contenu/veille-profils'
@@ -63,6 +64,17 @@ const profilsActifs = computed(() =>
   (veille.value?.profilsActifs ?? []).map((profil) => libelleProfil(profil, catalogue.value)).join(', '),
 )
 
+/** Profil affiché, nommé quand plusieurs sont actifs : lui seul fournit alors les éléments. */
+const nomProfilAffiche = computed(() =>
+  etatProfilAffiche.affiche !== null && etatProfilAffiche.actifs.length > 1
+    ? libelleProfil(etatProfilAffiche.affiche, catalogue.value)
+    : null,
+)
+
+/** Profil de la dernière lecture lancée. */
+let profilLu: string | undefined
+/** Vrai tant qu'une lecture attend le profil affiché : elle prendra celui qui arrive, sans être relancée. */
+let attendProfil = true
 let chargementCourant: AbortController | null = null
 let lectureCourante: AbortController | null = null
 
@@ -72,20 +84,35 @@ function annulerLectures(): void {
   lectureCourante?.abort()
 }
 
+/** Lit une page pour le profil affiché. */
+function lireVeilleDuProfil(numero: number, signal: AbortSignal): Promise<VeilleProfils> {
+  attendProfil = false
+  profilLu = profilDemande()
+  return lireVeille(numero, signal, profilLu)
+}
+
+/** Première page : elle attend les préférences quand elles seules disent le profil affiché. */
+async function lirePremierePage(preferencesLues: Promise<unknown>, signal: AbortSignal): Promise<VeilleProfils> {
+  if (etatProfilAffiche.affiche === null) await preferencesLues.catch(() => undefined)
+  return lireVeilleDuProfil(0, signal)
+}
+
 async function charger(): Promise<void> {
   annulerLectures()
   const controleur = new AbortController()
   chargementCourant = controleur
+  attendProfil = etatProfilAffiche.affiche === null
   chargement.value = true
   erreur.value = ''
-  // Le catalogue et les abonnements ne servent qu'à nommer profils et origines, la préférence qu'à choisir la
-  // mise en page : leur échec n'empêche pas d'afficher la veille (identifiants lisibles, mise en page
-  // « classique » par défaut, AFF-04).
+  // Le catalogue et les abonnements ne servent qu'à nommer profils et origines, les préférences qu'à choisir le profil et
+  // la mise en page : leur échec n'empêche pas d'afficher la veille (identifiants lisibles, union des profils actifs,
+  // mise en page « classique » par défaut, AFF-04).
+  const lecturePreferences = lireProfils(controleur.signal)
   const [resultatVeille, resultatCatalogue, resultatAbonnements, resultatPreferences] = await Promise.allSettled([
-    lireVeille(0, controleur.signal),
+    lirePremierePage(lecturePreferences, controleur.signal),
     lireCatalogueProfils(controleur.signal),
     lireAbonnements(controleur.signal),
-    lirePreferences(controleur.signal),
+    lecturePreferences,
   ])
   if (controleur.signal.aborted) return
   chargement.value = false
@@ -114,9 +141,9 @@ async function lirePage(numero: number): Promise<boolean> {
   const controleur = new AbortController()
   lectureCourante = controleur
   try {
-    let lue = await lireVeille(numero, controleur.signal)
+    let lue = await lireVeilleDuProfil(numero, controleur.signal)
     if (lue.items.length === 0 && lue.page > 0 && lue.total > 0) {
-      lue = await lireVeille(positionVeille(lue).pages - 1, controleur.signal)
+      lue = await lireVeilleDuProfil(positionVeille(lue).pages - 1, controleur.signal)
     }
     if (controleur.signal.aborted) return false
     veille.value = lue
@@ -191,6 +218,13 @@ async function changerContenu(choisi: ContenuVeille): Promise<void> {
   }
 }
 
+// Le focus reste sur la liste de la barre, qui annonce le profil choisi.
+watch(
+  () => etatProfilAffiche.affiche,
+  (affiche) => {
+    if (!attendProfil && affiche !== null && affiche !== profilLu) void charger()
+  },
+)
 onMounted(charger)
 onUnmounted(annulerLectures)
 </script>
@@ -198,7 +232,9 @@ onUnmounted(annulerLectures)
 <template>
   <section class="card entete" aria-labelledby="titre-veille">
     <h1 id="titre-veille" ref="titreVeille" class="sr-only" tabindex="-1">Ma veille</h1>
-    <p v-if="veille" class="muted">Profils actifs : {{ profilsActifs }}</p>
+    <p v-if="veille" class="muted">
+      Profils actifs : {{ profilsActifs }}<template v-if="nomProfilAffiche">. Profil affiché : {{ nomProfilAffiche }}</template>
+    </p>
     <p v-if="veille && position && veille.total > 0" class="muted" data-champ="synthese-veille">{{ position.synthese }}</p>
     <fieldset v-if="preferences" class="presentation" data-champ="presentation-veille" :disabled="choixEnCours">
       <legend>Présentation de votre veille</legend>
@@ -258,8 +294,14 @@ onUnmounted(annulerLectures)
       <button type="button" class="secondary" @click="charger">Réessayer</button>
     </p>
     <output v-if="veille && veille.total === 0" class="vide">
-      Aucun élément dans votre veille pour l’instant. Vos profils actifs ne rangent encore aucun élément de vos
-      espaces, et aucun abonnement personnel n’en retient.
+      <template v-if="nomProfilAffiche">
+        Aucun élément dans votre veille pour le profil « {{ nomProfilAffiche }} ». Il ne range encore aucun élément de vos
+        espaces, et aucun abonnement personnel rattaché à ce profil n’en retient.
+      </template>
+      <template v-else>
+        Aucun élément dans votre veille pour l’instant. Vos profils actifs ne rangent encore aucun élément de vos
+        espaces, et aucun abonnement personnel n’en retient.
+      </template>
     </output>
   </section>
 
