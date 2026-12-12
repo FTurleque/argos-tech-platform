@@ -148,14 +148,15 @@ test('NOT-04-S1 (partie poste) : notifications du poste coupées, alerte compté
   const { fenetre } = actif()
   await connecter(navigateur)
 
-  // Réglage « Notifications du poste » coupé depuis la vue « Poste » de l'IHM, gardé sur le poste.
+  // Réglage « Notifications du poste » coupé depuis la vue « Poste » de l'IHM, gardé sur le poste avec le thème
+  // du compte connecté (AFF-12), que le poste retient pour ouvrir sa prochaine fenêtre.
   await ouvrirParLaNavigation(fenetre, 'Paramètres', 'Poste')
   const reglage = fenetre.getByRole('checkbox', { name: 'Notifications du poste' })
   await expect(reglage).toBeChecked()
   await reglage.uncheck()
   await expect(reglage).not.toBeChecked()
   await expect.poll(() => JSON.parse(readFileSync(join(dossierDonnees, 'reglages-poste.json'), 'utf8')))
-    .toEqual({ notificationsPoste: false, demarrageSession: false })
+    .toEqual({ notificationsPoste: false, demarrageSession: false, theme: 'SYSTEME' })
 
   await masquerFenetre(actif())
   const alerte4 = emettreAlertePoste(compte, '04')

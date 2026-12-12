@@ -45,6 +45,7 @@ PUT /api/v1/preferences/mise-en-page	401	400	400	400	400	400
 PUT /api/v1/preferences/profils	401	400	400	400	400	400
 PUT /api/v1/preferences/presentation	401	400	400	400	400	400
 PUT /api/v1/preferences/contenu	401	400	400	400	400	400
+PUT /api/v1/preferences/theme	401	400	400	400	400	400
 GET /api/v1/preferences/rubriques	401	200	200	200	200	200
 POST /api/v1/profils/artiste/collectes	401	403	403	200	403	403
 GET /api/v1/profils/artiste/listes	401	200	200	200	200	200

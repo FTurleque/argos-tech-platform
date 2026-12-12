@@ -23,7 +23,14 @@ export interface PreferencesEffectives {
   contenu?: ContenuVeille
   /** Contenu enregistré, nul si jamais choisi. */
   contenuChoisi?: ContenuVeille | null
+  /** Thème d'affichage à appliquer : `SYSTEME` (défaut), `CLAIR` ou `SOMBRE` (AFF-12) ; absent d'un serveur antérieur. */
+  theme?: ChoixTheme
+  /** Thème enregistré, nul si jamais choisi. */
+  themeChoisi?: ChoixTheme | null
 }
+
+/** Thème d'affichage du compte : celui du système, clair ou sombre (AFF-12). */
+export type ChoixTheme = 'SYSTEME' | 'CLAIR' | 'SOMBRE'
 
 /** Présentation de « Ma veille » : par date ou par priorité (PRF-14). */
 export type PresentationVeille = 'DATE' | 'PRIORITE'
@@ -220,6 +227,11 @@ export interface ChoixContenu {
   contenu: ContenuVeille
 }
 
+/** Choix du thème d'affichage (schéma `ChoixTheme`). */
+export interface ChoixThemeAffichage {
+  theme: ChoixTheme
+}
+
 /** Ensemble des profils actifs choisis (schéma `ChoixProfils`). */
 export interface ChoixProfils {
   profilsActifs: string[]
@@ -272,6 +284,18 @@ export function choisirPresentation(presentation: PresentationVeille): Promise<P
 export function choisirContenu(contenu: ContenuVeille): Promise<PreferencesEffectives> {
   const choix: ChoixContenu = { contenu }
   return appelerApi<PreferencesEffectives>('/api/v1/preferences/contenu', {
+    methode: 'PUT',
+    corps: choix,
+  })
+}
+
+/**
+ * Enregistre le thème d'affichage (AFF-12-S1) : le serveur le garde pour le compte, le portail web et le desktop
+ * l'appliquent. Refus : 400 `DONNEE_INVALIDE`.
+ */
+export function choisirTheme(theme: ChoixTheme): Promise<PreferencesEffectives> {
+  const choix: ChoixThemeAffichage = { theme }
+  return appelerApi<PreferencesEffectives>('/api/v1/preferences/theme', {
     methode: 'PUT',
     corps: choix,
   })

@@ -57,7 +57,7 @@ Aucun écart constaté — comparés : AFF-01 à AFF-10, `contraste.ts`, les qua
 
 - **Composants** (noms de arc42 §5) : Quarkus Backend : `workspace` (préférence), `api` (route) ; Vue.js 3 SPA (cadre, palettes, bouton) ; client desktop Electron (couleur de fond de la fenêtre au démarrage).
 - **Contrats d'interface** : champs `theme` et `themeChoisi` de `PreferencesEffectives`, `PUT /api/v1/preferences/theme` ; ajout sans rupture.
-- **Données et persistance** : migration Flyway V57 (colonne de thème des préférences).
+- **Données et persistance** : migration Flyway V56 (colonne de thème des préférences).
 - **Sécurité, confidentialité, droits** : aucune.
 - **Exploitation et observabilité** : aucune.
 - **Documentation durable à mettre à jour** : fiche `affichage-personnalise` ; arc42 §8.7 ; guide intégré.

@@ -1,17 +1,5 @@
+/* Variables de couleur du cadre, pour chaque thème d'affichage : assets/theme.css (AFF-12). */
 :root {
-  --navy: #16365c;
-  --teal: #1f7a68;
-  --bg: #f4f6f9;
-  --card: #ffffff;
-  --text: #1c2430;
-  --muted: #5b6676;
-  --ok: #1f7a4d;
-  --ko: #b3261e;
-  --border: #dde3ea;
-  --teal-soft: #e6f2ef;
-  /* Contour de focus : contraste d'au moins 3:1 avec le blanc des cartes comme avec la sarcelle des boutons
-     (WCAG 1.4.11, RGAA 3.3). */
-  --focus: #0b1622;
   font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
   color: var(--text);
   background: var(--bg);
@@ -24,7 +12,7 @@ body { margin: 0; }
 
 .topbar {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem;
-  padding: 0.75rem 1.5rem; background: var(--navy); color: #fff;
+  padding: 0.75rem 1.5rem; background: var(--barre); color: var(--sur-barre);
 }
 /* Barre toujours visible en haut de la fenêtre pendant le défilement (AFF-11-S2), quand la fenêtre est assez grande
    pour qu'elle tienne sur une ligne et laisse lire la page. Sur un petit écran ou à fort zoom, elle s'étale sur
@@ -38,7 +26,7 @@ body { margin: 0; }
 .brand { display: flex; align-items: baseline; gap: 0.75rem; }
 .brand-name { font-weight: 700; font-size: 1.25rem; letter-spacing: 0.08em; }
 .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
-.nav a { color: #fff; text-decoration: none; opacity: 0.85; }
+.nav a { color: var(--sur-barre); text-decoration: none; opacity: 0.85; }
 .nav a.router-link-exact-active, .nav a[aria-current] { opacity: 1; text-decoration: underline; }
 
 /* Sous-menus (AFF-10) : un bouton qui montre une liste de liens, sous le bouton à l'écran large, à la suite des autres
@@ -46,14 +34,14 @@ body { margin: 0; }
 .sous-menu { position: relative; }
 .nav .sous-menu-bouton {
   display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.1rem 0.25rem; border: 1px solid transparent;
-  background: transparent; color: #fff; opacity: 0.85;
+  background: transparent; color: var(--sur-barre); opacity: 0.85;
 }
 .nav .sous-menu-bouton[aria-current], .nav .sous-menu-bouton[aria-expanded="true"] { opacity: 1; }
 .nav .sous-menu-bouton[aria-current] { text-decoration: underline; }
 .sous-menu-icone { display: block; }
 .sous-menu-liste {
   list-style: none; margin: 0; padding: 0.5rem 0; min-width: 12rem; max-width: calc(100vw - 2rem);
-  background: var(--navy); border: 1px solid #fff; border-radius: 6px;
+  background: var(--barre); border: 1px solid var(--sur-barre); border-radius: 6px;
   position: absolute; top: calc(100% + 0.25rem); left: 0; z-index: 10;
 }
 .sous-menu-liste a { display: block; padding: 0.4rem 1rem; overflow-wrap: anywhere; }
@@ -61,8 +49,24 @@ body { margin: 0; }
    sur le bord droit de l'icône. */
 .zone-droite { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-left: auto; }
 .nav-parametres .sous-menu-liste { left: auto; right: 0; }
+/* Bouton de thème (AFF-12) : une icône à gauche du paramétrage, dont les trois choix s'ouvrent sous le bouton. */
+.choix-theme { position: relative; }
+.topbar .bouton-theme {
+  display: inline-flex; align-items: center; padding: 0.1rem 0.25rem; border: 1px solid transparent;
+  background: transparent; color: var(--sur-barre);
+}
+.choix-theme-liste {
+  min-width: 10rem; padding: 0.5rem; background: var(--barre); border: 1px solid var(--sur-barre); border-radius: 6px;
+  position: absolute; top: calc(100% + 0.25rem); right: 0; z-index: 10;
+}
+.choix-theme-liste ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; }
+.topbar .choix-theme-liste button {
+  width: 100%; text-align: left; background: transparent; color: var(--sur-barre); border-color: transparent;
+}
+.topbar .choix-theme-liste button[aria-pressed="true"] { border-color: var(--sur-barre); font-weight: 600; }
+.choix-theme-liste p { margin: 0.5rem 0 0; color: var(--sur-barre); }
 @media (max-width: 48rem) {
-  .sous-menu-liste { position: static; min-width: 0; margin-top: 0.25rem; }
+  .sous-menu-liste, .choix-theme-liste { position: static; min-width: 0; margin-top: 0.25rem; }
 }
 
 /* Page « Actualités » : une carte par actualité, sans puce, rangées en maçonnerie (AFF-08). */
@@ -77,7 +81,7 @@ body { margin: 0; }
 .marche-indicateurs li { margin-top: 0.35rem; }
 .marche-libelle { font-weight: 600; }
 .session { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; }
-.session a, .session .muted { color: #fff; }
+.session a, .session .muted { color: var(--sur-barre); }
 .session output { margin: 0; }
 /* Vide, la zone d'annonce reste lisible par les aides techniques sans prendre d'espace dans la barre. */
 .session output:empty { position: absolute; }
@@ -110,9 +114,9 @@ input, select, textarea { max-width: 100%; }
 .actualite-nature { margin: 0 0 0.15rem; color: var(--muted); font-size: 0.85rem; font-weight: 600; }
 /* Message d'état (rôle status implicite) affiché comme un paragraphe. */
 output { display: block; margin: 1em 0; }
-code { background: #eef1f5; padding: 0.05rem 0.3rem; border-radius: 4px; font-size: 0.85em; }
+code { background: var(--code-fond); padding: 0.05rem 0.3rem; border-radius: 4px; font-size: 0.85em; }
 
-.status { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 1rem; border-radius: 8px; border-left: 4px solid var(--border); background: #f8fafc; }
+.status { display: flex; flex-direction: column; gap: 0.25rem; padding: 0.75rem 1rem; border-radius: 8px; border-left: 4px solid var(--border); background: var(--etat-fond); }
 .status-up { border-left-color: var(--ok); }
 .status-up strong { color: var(--ok); }
 .status-down { border-left-color: var(--ko); }
@@ -121,16 +125,16 @@ code { background: #eef1f5; padding: 0.05rem 0.3rem; border-radius: 4px; font-si
 .actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1rem; }
 button {
   font: inherit; cursor: pointer; border: 1px solid var(--teal); border-radius: 6px;
-  padding: 0.45rem 0.9rem; background: var(--teal); color: #fff;
+  padding: 0.45rem 0.9rem; background: var(--accent-fond); color: var(--sur-accent);
 }
 button.secondary { background: transparent; color: var(--teal); }
 /* La sarcelle ne contraste pas avec le fond marine de la barre : ses boutons y sont en blanc, texte (4,5:1) et
    bordure (3:1) (RGAA 3.2 et 3.3, WCAG 1.4.3 et 1.4.11). */
-.topbar button.secondary { color: #fff; border-color: #fff; }
+.topbar button.secondary { color: var(--sur-barre); border-color: var(--sur-barre); }
 /* Focus visible de tout élément interactif de la page (RGAA 10.7) ; la barre de navigation, sur fond marine, a le sien. */
 a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible,
 [tabindex]:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.nav a:focus-visible, .session a:focus-visible, .topbar button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.nav a:focus-visible, .session a:focus-visible, .topbar button:focus-visible { outline: 2px solid var(--sur-barre); outline-offset: 2px; }
 
 /* Texte réservé aux technologies d'assistance (annonces des résultats). */
 .sr-only {

@@ -15,9 +15,10 @@ import java.util.UUID;
  * @param profilsActifs profils actifs choisis, vide si l'utilisateur n'a jamais choisi
  * @param presentation  présentation de « Ma veille » choisie ({@link PresentationVeille}), vide si jamais choisie
  * @param contenu       contenu des éléments de veille choisi ({@link ContenuVeille}), vide si jamais choisi
+ * @param theme         thème d'affichage choisi ({@link ThemeAffichage}), vide si jamais choisi
  */
 public record PreferencesUtilisateur(UUID compte, Optional<String> miseEnPage, List<String> profilsActifs,
-        Optional<String> presentation, Optional<String> contenu) {
+        Optional<String> presentation, Optional<String> contenu, Optional<String> theme) {
 
     public PreferencesUtilisateur {
         profilsActifs = List.copyOf(profilsActifs);
@@ -25,6 +26,7 @@ public record PreferencesUtilisateur(UUID compte, Optional<String> miseEnPage, L
 
     /** Préférences d'un utilisateur qui n'a encore rien choisi. */
     public static PreferencesUtilisateur aucune(UUID compte) {
-        return new PreferencesUtilisateur(compte, Optional.empty(), List.of(), Optional.empty(), Optional.empty());
+        return new PreferencesUtilisateur(compte, Optional.empty(), List.of(), Optional.empty(), Optional.empty(),
+                Optional.empty());
     }
 }
