@@ -50,7 +50,7 @@ Aucune.
 
 ## Écarts constatés
 
-- Les catégories d'un flux étaient entièrement écartées de la lecture (R-19, [DÉCISION — porteur du projet, 2026-12-04]) : la première catégorie du flux est relevée hors de son arbre, la protection du tas est inchangée.
+- La décision du porteur du 2026-12-04 (R-19) écarte les catégories d'un flux de sa lecture : la première catégorie du flux est relevée hors de l'arbre, la protection du tas est inchangée.
 - Comparés sans autre écart : WEB-08, SUJ-12, `argos-server/src/main/java/io/argos/signal/web/SourceWeb.java`.
 
 ## Impact

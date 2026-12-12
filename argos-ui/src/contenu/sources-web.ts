@@ -51,7 +51,9 @@ export function remplacerSource(sources: readonly SourceWebLue[], modifiee: Sour
 
 /** Phrase annoncée après un rangement. */
 export function annonceRangement(source: SourceWebLue): string {
-  return source.theme ? `${nomSource(source)} : rangée dans « ${source.theme} ».` : `${nomSource(source)} : sans thème.`
+  if (!source.theme) return `${nomSource(source)} : sans thème.`
+  const provenance = provenanceTheme(source)
+  return `${nomSource(source)} : rangée dans « ${source.theme} »${provenance ? ` (${provenance.toLowerCase()})` : ''}.`
 }
 
 /** Message d'un échec de lecture ou de rangement : le refus métier du serveur tel quel, les autres statuts traduits. */

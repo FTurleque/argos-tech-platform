@@ -46,7 +46,7 @@ flowchart TD
 
 - **Source d'un sujet** : une source d'utilisateur ou d'espace est une source éditoriale d'un sujet quand son adresse canonique est celle d'une source de `catalog/sources-editoriales.json` désignée par un sujet publié, même si le catalogue ne la collecte pas (`active` à faux). Le validateur du catalogue interdit qu'une source soit désignée par deux fiches ; la règle alphabétique vaut pour deux entrées de même adresse canonique.
 - **Source du catalogue** (ADR-0050) : elle prend le libellé de son premier sujet, réécrit à chaque synchronisation ; personne ne la range à la main. Ses articles entrent donc sous ce thème dans le filtre d'« Actualités ».
-- **Catégorie** : la première déclarée, dans l'ordre du document et dans l'espace de noms du flux (une catégorie `itunes:` ou `media:` est ignorée) ; au-delà de 200 caractères bruts elle est écartée sans être gardée en mémoire ; au-delà de 40 caractères nettoyés elle est refusée, jamais tronquée. Un balisage y reste du texte.
+- **Catégorie** : la première déclarée, dans l'ordre du document et dans l'espace de noms du flux (une catégorie `itunes:` ou `media:` est ignorée) ; au-delà de 200 caractères bruts elle est écartée sans être gardée en mémoire ; au-delà de 40 caractères nettoyés elle est refusée, jamais tronquée. Un balisage y reste du texte. « Cinéma et séries » et « Musique » sont écartés aussi : sous ces noms, le filtre d'« Actualités » rend les éléments des entités suivies, et l'article de la source n'y paraîtrait pas. La saisie manuelle de ces noms relève de la question E-Q41 de la fiche `entites-suivies`.
 
 ## Persistance et intégrité
 

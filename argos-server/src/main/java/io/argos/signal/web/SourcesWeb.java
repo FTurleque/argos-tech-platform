@@ -119,7 +119,7 @@ public class SourcesWeb {
         boolean personnelle = SourceWeb.PERSONNELLE.equals(demande.portee());
         UUID id = UUID.randomUUID();
         UUID espace = personnelle ? null : demande.espaceId();
-        String theme = rangement.pour(adresse, lecture.categorie()).theme();
+        String theme = rangement.pour(adresse, lecture.categorie()).orElse(null);
         try (StockActualites.Verrou verrou = stock.verrouiller(id).orElseThrow(
                 () -> new IllegalStateException("verrou de la source " + id + " indisponible"))) {
             inserer(demande, compteId, new SourceAInserer(id, espace, personnelle, adresse, libelle, theme));
@@ -200,7 +200,7 @@ public class SourcesWeb {
     public boolean changerTheme(SourceWeb source, String theme, UUID compteId) {
         String nom = theme == null ? null : NomsDeTheme.valide(theme);
         return base.executer(new Contexte(compteId, null, source.espaceId()),
-                connexion -> Jdbc.modifier(connexion, 
+                connexion -> Jdbc.modifier(connexion,
                         "UPDATE source_web SET theme = ?, theme_provenance = 'CHOISI' WHERE id = ?",
                         Jdbc.parametres(nom, source.id())) == 1);
     }

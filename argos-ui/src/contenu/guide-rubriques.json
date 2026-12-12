@@ -142,7 +142,7 @@
     "reserve": null,
     "paragraphes": [
       "Les sources web que vous voyez, les vôtres et celles de vos espaces, avec leur portée, leur état (active ou en erreur) et leur thème. Le thème d’une source se choisit parmi les thèmes existants, ou se crée sous un nouveau nom : « Actualités » regroupe alors ses articles. « Sans thème » est réservé aux sources non rangées ; « Emploi », réservé aux baromètres, est refusé. Dans un espace, seul un administrateur range ses sources.",
-      "Une source ajoutée se range d’elle-même : dans le sujet du catalogue dont elle est une source éditoriale, sinon dans la catégorie que son flux déclare. Un tel thème porte la mention « Thème automatique », un thème rangé à la main « Thème choisi ». Un thème que vous choisissez ou retirez n’est jamais recalculé."
+      "Une source ajoutée se range d’elle-même : dans le sujet du catalogue dont elle est une source éditoriale, sinon dans la catégorie que son flux déclare. Un tel thème porte la mention « Thème automatique », un thème rangé à la main « Thème choisi ». Une source déjà présente sans thème est rangée de la même façon, une seule fois, au plus tard à sa collecte suivante. Un thème que vous enregistrez, même sans le changer, ou que vous retirez n’est jamais recalculé."
     ],
     "etapes": [
       "Ouvrez « S’abonner », puis « Sources », ou la vignette d’un thème dans « Gérer l’actualité ».",

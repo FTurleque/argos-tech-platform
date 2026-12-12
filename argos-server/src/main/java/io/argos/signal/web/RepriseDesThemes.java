@@ -7,6 +7,7 @@ import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
 import io.argos.commun.ErreurBase;
+import io.quarkus.narayana.jta.QuarkusTransactionException;
 import io.quarkus.runtime.StartupEvent;
 
 /**
@@ -27,7 +28,7 @@ public class RepriseDesThemes {
             RangementAutomatique.Bilan bilan = rangement.reprendre();
             LOG.infof("rangement automatique des sources : %d rangée(s) par sujet, %d page(s) sans thème, %d flux en attente de"
                     + " leur catégorie", bilan.parSujet(), bilan.sansTheme(), bilan.enAttente());
-        } catch (ErreurBase panne) {
+        } catch (ErreurBase | QuarkusTransactionException panne) {
             LOG.errorf(panne, "rangement automatique des sources impossible : repris au démarrage suivant");
         }
     }

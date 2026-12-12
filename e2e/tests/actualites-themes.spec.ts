@@ -38,7 +38,7 @@ test('PRF-13-S1, PRF-13-S5, WEB-05-S1 : filtre par thème, actualité citée deu
   await expect(titres).toHaveCount(ACTUALITES.sansTheme.actualites)
 })
 
-test('WEB-08, WEB-11 : vignettes des thèmes de « Gérer l’actualité », puis « Sources » restreinte au thème, avec sa provenance', async ({ page }) => {
+test('WEB-08, WEB-11 : vignettes de « Gérer l’actualité », « Sources » d’un thème et provenance', async ({ page }) => {
   await seConnecterDepuis(page, '/abonner/actualite', COMPTE_ACTUALITES)
   await expect(page.getByRole('heading', { name: 'Gérer l’actualité', level: 1 })).toBeVisible()
   const vignettes = page.locator('[data-section="themes-sources"]').getByRole('link')

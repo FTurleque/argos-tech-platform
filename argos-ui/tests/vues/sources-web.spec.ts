@@ -131,6 +131,18 @@ describe('SourcesWebView : provenance du thème (WEB-11)', () => {
     await ranger(wrapper, 'a', 'JVM')
 
     expect(ligne(wrapper, 'a').get('[data-champ="provenance"]').text()).toBe('Thème choisi')
+    expect(texte(wrapper, '[data-annonce]')).toContain('« JVM » (thème choisi)')
+    wrapper.unmount()
+  })
+
+  test('un serveur antérieur, qui ne donne pas la provenance, n’affiche aucune mention et laisse ranger', async () => {
+    simulerApi({ [`GET ${LISTE}`]: { corps: SOURCES }, [`PATCH ${LISTE}/a`]: rangementAccepte(SOURCES[0]) })
+    const { wrapper } = await monter('/sources')
+
+    expect(wrapper.find('[data-champ="provenance"]').exists()).toBe(false)
+    expect(ligne(wrapper, 'a').get('input[name="theme"]').attributes('aria-describedby')).toBeUndefined()
+    await ranger(wrapper, 'a', 'JVM')
+    expect((ligne(wrapper, 'a').get('input[name="theme"]').element as HTMLInputElement).value).toBe('JVM')
     wrapper.unmount()
   })
 

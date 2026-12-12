@@ -5,6 +5,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -18,6 +19,7 @@ import org.jboss.logging.Logger;
 import io.argos.catalog.sujet.CatalogueSujets;
 import io.argos.catalog.sujet.FicheSujet;
 import io.argos.commun.Jdbc;
+import io.quarkus.narayana.jta.QuarkusTransaction;
 
 /**
  * Rangement automatique des sources web dans un thème (WEB-11) : applique la règle {@link Rangement#attribuer} une seule
@@ -70,11 +72,11 @@ public class RangementAutomatique {
 
     /** Thème d'une source éditoriale du catalogue : le libellé du premier de ses sujets, nul si aucun n'est publié. */
     String themeDesSujets(Collection<String> sujets) {
-        return Rangement.attribuer(libelles(sujets), null).theme();
+        return Rangement.attribuer(libelles(sujets), null).orElse(null);
     }
 
-    /** Règle appliquée à une source d'adresse canonique et de catégorie données, sans écriture. */
-    Rangement pour(String adresse, String categorie) {
+    /** Thème que la règle donne à une source d'adresse canonique et de catégorie données, sans écriture. */
+    Optional<String> pour(String adresse, String categorie) {
         return Rangement.attribuer(sujetsParAdresse.getOrDefault(adresse, List.of()), categorie);
     }
 
@@ -84,7 +86,7 @@ public class RangementAutomatique {
      */
     @Transactional
     void completer(UUID sourceId, String adresse, String categorie) {
-        String theme = pour(adresse, categorie).theme();
+        String theme = pour(adresse, categorie).orElse(null);
         int traitees = jdbc.modifier("""
                 UPDATE source_web SET theme = ?, theme_provenance = 'AUTOMATIQUE'
                 WHERE id = ? AND theme_provenance = 'A_RANGER' AND theme IS NULL
@@ -105,16 +107,18 @@ public class RangementAutomatique {
      * Reprise des sources personnelles et d'espace à ranger : celles d'un sujet reçoivent son libellé, les autres pages
      * restent sans thème, les autres flux attendent leur collecte suivante. Rejouée, elle ne touche aucune source déjà traitée.
      */
-    @Transactional
     Bilan reprendre() {
+        return QuarkusTransaction.requiringNew().call(this::rangerLesSourcesExistantes);
+    }
+
+    private Bilan rangerLesSourcesExistantes() {
         List<String> adresses = new ArrayList<>();
         List<String> themes = new ArrayList<>();
         for (String adresse : sujetsParAdresse.keySet()) {
-            String theme = pour(adresse, null).theme();
-            if (theme != null) {
+            pour(adresse, null).ifPresent(theme -> {
                 adresses.add(adresse);
                 themes.add(theme);
-            }
+            });
         }
         int parSujet = jdbc.modifier("""
                 UPDATE source_web s SET theme = sujet.theme, theme_provenance = 'AUTOMATIQUE'

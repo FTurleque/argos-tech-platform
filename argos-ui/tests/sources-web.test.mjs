@@ -51,6 +51,7 @@ test('remplacement et annonce après un rangement', () => {
   const modifiee = { ...SOURCE, theme: 'Cloud' }
   assert.deepEqual(remplacerSource([SOURCE, autre], modifiee), [modifiee, autre])
   assert.equal(annonceRangement(modifiee), 'Blog Java : rangée dans « Cloud ».')
+  assert.equal(annonceRangement({ ...modifiee, themeAutomatique: false }), 'Blog Java : rangée dans « Cloud » (thème choisi).')
   assert.equal(annonceRangement({ ...SOURCE, theme: null }), 'Blog Java : sans thème.')
 })
 

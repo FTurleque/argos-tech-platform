@@ -127,6 +127,20 @@ class SourcesEditorialesDesSujetsTest {
         assertFalse(veille.contains("Python 3.15 publié"), "PRF-21 : un article ne paraît pas dans « Ma veille »");
     }
 
+    /** WEB-11, PRF-13 : l'article d'un sujet suivi relève du thème de son sujet, proposé par le menu et par le filtre. */
+    @Test
+    void articleDUnSujetSuiviRangeSousLeThemeDuSujet() {
+        jeu.actualite(synchroniser("python"), "Python 3.15 publié", "Notes de version", null, JOUR);
+        suivre("jules", "python");
+
+        JsonPath themes = Api.enTantQue("jules").when().get("/api/v1/me/actualites/themes").then().statusCode(200)
+                .extract().jsonPath();
+        assertEquals(List.of("Python"), themes.getList("theme"));
+        assertEquals(List.of(1), themes.getList("total"));
+        assertEquals(List.of("Python 3.15 publié"), Api.enTantQue("jules").queryParam("theme", "Python").when()
+                .get(ACTUALITES).then().statusCode(200).extract().jsonPath().getList("items.titre"));
+    }
+
     /** SUJ-12-S2 : un compte qui ne suit pas le sujet ne lit ni l'article ni sa source. */
     @Test
     void suj12S2SujetNonSuivi() {

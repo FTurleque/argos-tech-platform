@@ -3,6 +3,7 @@ package io.argos.signal.web;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 
 import org.junit.jupiter.api.Test;
@@ -14,7 +15,6 @@ import io.argos.catalog.sujet.CataloguesDeTest;
 import io.argos.catalog.sujet.CriteresSujet;
 import io.argos.catalog.sujet.FicheSujet;
 import io.argos.catalog.sujet.SourceEditoriale;
-import io.argos.signal.web.Rangement.Origine;
 
 /** Règle d'attribution du thème d'une source (WEB-11), sans base ni réseau. */
 class RangementTest {
@@ -25,26 +25,26 @@ class RangementTest {
     /** WEB-11-S1 : le libellé du sujet l'emporte sur la catégorie du flux. */
     @Test
     void web11S1LeSujetLEmporteSurLaCategorie() {
-        assertEquals(new Rangement("Java", Origine.SUJET), Rangement.attribuer(List.of("Java"), "Programmation"));
+        assertEquals(Optional.of("Java"), Rangement.attribuer(List.of("Java"), "Programmation"));
     }
 
     /** Plusieurs sujets : le premier dans l'ordre alphabétique français, où « Écran » précède « Python ». */
     @Test
     void premierSujetDansLOrdreAlphabetique() {
-        assertEquals("Écran", Rangement.attribuer(List.of("Python", "Écran", "Quarkus"), null).theme());
+        assertEquals(Optional.of("Écran"), Rangement.attribuer(List.of("Python", "Écran", "Quarkus"), null));
     }
 
     /** Un libellé de sujet que WEB-08 refuse laisse la place au suivant, puis à la catégorie. */
     @Test
     void libelleDeSujetRefuseIgnore() {
-        assertEquals("Java", Rangement.attribuer(List.of("Emploi", "Java"), null).theme());
-        assertEquals(new Rangement("IA", Origine.CATEGORIE), Rangement.attribuer(List.of("Emploi"), "IA"));
+        assertEquals(Optional.of("Java"), Rangement.attribuer(List.of("Emploi", "Java"), null));
+        assertEquals(Optional.of("IA"), Rangement.attribuer(List.of("Emploi"), "IA"));
     }
 
     /** WEB-11-S2 : sans sujet, la catégorie du flux, nettoyée. */
     @Test
     void web11S2CategorieDuFlux() {
-        assertEquals(new Rangement("Intelligence artificielle", Origine.CATEGORIE),
+        assertEquals(Optional.of("Intelligence artificielle"),
                 Rangement.attribuer(List.of(), "  Intelligence\n artificielle "));
     }
 
@@ -53,7 +53,7 @@ class RangementTest {
     @NullSource
     @ValueSource(strings = {"", "  ", "12345678901234567890123456789012345678901", "emploi", "Sans thème"})
     void web11S3CategorieRefusee(String categorie) {
-        assertEquals(new Rangement(null, Origine.AUCUNE), Rangement.attribuer(List.of(), categorie));
+        assertEquals(Optional.empty(), Rangement.attribuer(List.of(), categorie));
     }
 
     /**
@@ -68,9 +68,9 @@ class RangementTest {
                         new SourceEditoriale("flux-kotlin", "Éditeur, CC BY 4.0", ADRESSE_KOTLIN, true)));
         rangement.indexerLesSujets();
 
-        assertEquals("Sujet java", rangement.pour(ADRESSE, "IA").theme());
-        assertEquals("IA", rangement.pour(ADRESSE_KOTLIN, "IA").theme(), "un sujet retiré ne compte pas");
-        assertEquals("IA", rangement.pour("https://flux.test/autre.xml", "IA").theme());
+        assertEquals(Optional.of("Sujet java"), rangement.pour(ADRESSE, "IA"));
+        assertEquals(Optional.of("IA"), rangement.pour(ADRESSE_KOTLIN, "IA"), "un sujet retiré ne compte pas");
+        assertEquals(Optional.of("IA"), rangement.pour("https://flux.test/autre.xml", "IA"));
         assertEquals("Sujet java", rangement.themeDesSujets(List.of("kotlin", "java", "inconnu")));
     }
 

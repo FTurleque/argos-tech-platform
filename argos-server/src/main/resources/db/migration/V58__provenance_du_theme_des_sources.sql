@@ -4,8 +4,8 @@
 --   A_RANGER    : la règle automatique n'a pas encore été appliquée à la source (valeur par défaut) ;
 --   AUTOMATIQUE : la règle a été appliquée, avec ou sans thème trouvé ; elle ne l'est plus ;
 --   CHOISI      : le thème a été choisi ou retiré à la main ; la règle ne s'applique jamais.
--- Une source à ranger est une ligne A_RANGER sans thème : un thème écrit par une version du serveur qui ne connaît pas cette
--- colonne est tenu pour choisi, sans contrainte entre les deux colonnes.
+-- Une source à ranger est une ligne A_RANGER sans thème : un thème écrit sur une source à ranger par une version du
+-- serveur qui ne connaît pas cette colonne est tenu pour choisi, sans contrainte entre les deux colonnes.
 --
 -- Base remplie : colonne ajoutée avec un défaut constant, sans réécriture de la table ; une source déjà rangée l'a été à la
 -- main, elle passe CHOISI. Une source dont le thème a été retiré à la main avant cette migration ne se distingue pas d'une
@@ -15,10 +15,12 @@
 -- Droits : argos_app modifie la provenance avec le thème, sous la politique source_web_modification de V41 (propriétaire ou
 -- administrateur de l'espace). La provenance n'accorde aucun droit.
 --
--- Retour à la version précédente du serveur sans défaire le schéma : aucune action, elle ignore la colonne.
--- Retour arrière du schéma (arc42 §8.7) : REVOKE UPDATE (theme_provenance) ON source_web FROM argos_app ;
--- ALTER TABLE source_web DROP COLUMN theme_provenance ; retirer la ligne de V58 de flyway_schema_history. Les thèmes
--- attribués restent, sans leur provenance.
+-- Retour à la version précédente du serveur sans défaire le schéma : elle ignore la colonne et fonctionne. Un thème
+-- automatique qu'elle change reste signalé automatique, sans être recalculé ; un thème qu'elle pose puis retire sur une
+-- source à ranger laisse celle-ci à ranger.
+-- Retour arrière du schéma (arc42 §8.7) : ALTER TABLE source_web DROP COLUMN theme_provenance ; (la contrainte et le droit
+-- partent avec la colonne) puis retirer la ligne de V58 de flyway_schema_history. Les thèmes attribués restent, sans leur
+-- provenance : si V58 est appliquée de nouveau, ils sont tenus pour choisis et un thème retiré à la main redevient à ranger.
 ALTER TABLE source_web ADD COLUMN theme_provenance varchar(12) NOT NULL DEFAULT 'A_RANGER';
 ALTER TABLE source_web ADD CONSTRAINT source_web_theme_provenance_ck
     CHECK (theme_provenance IN ('A_RANGER', 'AUTOMATIQUE', 'CHOISI'));

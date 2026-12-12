@@ -3,6 +3,7 @@ package io.argos.signal.web;
 import java.text.Normalizer;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.regex.Pattern;
 
 import io.argos.commun.DonneeInvalide;
@@ -28,11 +29,19 @@ public final class NomsDeTheme {
      */
     private static final String THEME_RESERVE_EMPLOI = "emploi";
 
+    /** Thème de la page « Actualités » qui restitue les éléments du cinéma et des séries (PRF-16), non ceux des sources web. */
+    public static final String CINEMA_ET_SERIES = "Cinéma et séries";
+
+    /** Thème de la page « Actualités » qui restitue les éléments des artistes et des labels (ENT-18). */
+    public static final String MUSIQUE = "Musique";
+
     private static final Pattern BLANCS_DE_BORD = Pattern.compile("^[\\p{Z}\\p{Cf}\\s]+|[\\p{Z}\\p{Cf}\\s]+$");
     private static final Pattern CARACTERES_DE_FORMAT = Pattern.compile("\\p{Cf}");
-    private static final Pattern CARACTERES_INVISIBLES = Pattern.compile("[\\p{Cc}\\p{Cf}]");
+    /** Contrôle et format, et les lettres et le symbole sans dessin (remplissages hangul, braille vide). */
+    private static final Pattern CARACTERES_INVISIBLES = Pattern.compile("[\\p{Cc}\\p{Cf}\\u115F\\u1160\\u3164\\uFFA0\\u2800]");
     private static final Pattern BLANCS_INTERIEURS = Pattern.compile("[\\p{Z}\\s]+");
     private static final String SANS_THEME_CANONIQUE = canonique(SANS_THEME);
+    private static final Set<String> THEMES_DES_ENTITES_CANONIQUES = Set.of(canonique(CINEMA_ET_SERIES), canonique(MUSIQUE));
 
     private NomsDeTheme() {
     }
@@ -80,15 +89,19 @@ public final class NomsDeTheme {
     /**
      * Nom de thème tiré d'un texte que l'utilisateur n'a pas saisi (catégorie d'un flux, contenu externe non fiable ; libellé
      * d'un sujet), vide s'il est nul ou refusé par les règles de {@link #valide} une fois nettoyé : chaque suite de blancs,
-     * retours à la ligne compris, devient une espace ; les caractères de contrôle et de format (largeur nulle, sens
-     * d'écriture) sont retirés. Un nom trop long est refusé, jamais tronqué, et un balisage reste un texte brut.
+     * retours à la ligne compris, devient une espace ; les caractères de contrôle, de format (largeur nulle, sens
+     * d'écriture) ou sans dessin sont retirés. Un nom trop long est refusé, jamais tronqué, et un balisage reste un texte brut.
+     *
+     * <p>Les thèmes des entités suivies ({@link #CINEMA_ET_SERIES}, {@link #MUSIQUE}) sont écartés aussi : le filtre
+     * d'« Actualités » ne rend sous ces noms aucun article de source web, qui y serait rangé sans que personne l'ait voulu.
      */
     static Optional<String> admis(String texte) {
         if (texte == null) {
             return Optional.empty();
         }
         String visible = CARACTERES_INVISIBLES.matcher(blancsNormalises(texte)).replaceAll("");
-        return Optional.of(blancsNormalises(visible)).filter(nom -> motifDeRefus(nom).isEmpty());
+        return Optional.of(blancsNormalises(visible)).filter(nom -> motifDeRefus(nom).isEmpty())
+                .filter(nom -> !THEMES_DES_ENTITES_CANONIQUES.contains(canonique(nom)));
     }
 
     /** Motif du refus d'un nom sans blancs de bord, vide s'il est admis (WEB-08). */

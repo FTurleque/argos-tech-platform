@@ -7,17 +7,30 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.sql.Connection;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.time.Clock;
+import java.time.Duration;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.Stream;
+
+import javax.sql.DataSource;
 
 import jakarta.inject.Inject;
 
+import org.awaitility.Awaitility;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.MethodSource;
 
 import io.argos.commun.ErreurBase;
 import io.argos.testsupport.Api;
@@ -26,6 +39,7 @@ import io.argos.testsupport.JournalCapture;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.TestDb;
+import io.quarkus.narayana.jta.QuarkusTransactionException;
 import io.quarkus.test.common.QuarkusTestResource;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
@@ -63,6 +77,9 @@ class RangementAutomatiqueTest {
 
     @Inject
     Clock horloge;
+
+    @Inject
+    DataSource dataSource;
 
     private UUID lina;
 
@@ -104,8 +121,10 @@ class RangementAutomatiqueTest {
         return baseDeTest.string("SELECT theme_provenance || ' ' || coalesce(theme, '-') FROM source_web WHERE id = ?", source);
     }
 
-    private void collecterToutesLesSources() {
-        baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = now() - interval '1 minute'");
+    /** Passage de collecte des seules sources du serveur simulé : aucune requête vers un site réel. */
+    private void collecterLesSourcesSimulees() {
+        baseDeTest.exec("UPDATE source_web SET prochaine_collecte_le = CASE WHEN starts_with(adresse, ?)"
+                + " THEN now() - interval '1 minute' ELSE now() + interval '1 day' END", StubServer.base());
         collecte.collecterSourcesEchues(horloge.instant());
     }
 
@@ -147,7 +166,7 @@ class RangementAutomatiqueTest {
         UUID source = UUID.fromString(ajouter("/change", "FLUX").extract().path("id"));
         publier("/change", "<category>Cloud</category>");
 
-        collecterToutesLesSources();
+        collecterLesSourcesSimulees();
 
         assertEquals("AUTOMATIQUE IA", rangementDe(source));
     }
@@ -178,7 +197,7 @@ class RangementAutomatiqueTest {
         UUID rangee = existante(StubServer.base() + "/existante");
         UUID sansCategorie = existante(StubServer.base() + "/sans");
         try (JournalCapture journal = JournalCapture.demarrer()) {
-            collecterToutesLesSources();
+            collecterLesSourcesSimulees();
 
             assertTrue(journal.contient("rangement automatique à la collecte : 1 source(s) rangée(s), 1 laissée(s) sans thème"),
                     journal.texte());
@@ -192,29 +211,55 @@ class RangementAutomatiqueTest {
     void collecteEnEchecLaisseLaSourceARanger() {
         StubServer.programmer("/panne", Stub.status(500));
         UUID source = existante(StubServer.base() + "/panne");
-        collecterToutesLesSources();
+        collecterLesSourcesSimulees();
         assertEquals("A_RANGER -", rangementDe(source));
 
         publier("/panne", "<category>IA</category>");
-        collecterToutesLesSources();
+        collecterLesSourcesSimulees();
         assertEquals("AUTOMATIQUE IA", rangementDe(source));
     }
 
     /** WEB-11-S4 : un thème retiré ou choisi à la main n'est remplacé ni par la reprise rejouée, ni par une collecte. */
     @Test
     void web11S4ChoixManuelConserve() {
-        UUID retiree = existante(ADRESSE_QUARKUS);
+        UUID editoriale = existante(ADRESSE_QUARKUS);
+        publier("/retiree", "<category>IA</category>");
         publier("/choisie", "<category>IA</category>");
+        UUID retiree = existante(StubServer.base() + "/retiree");
         UUID choisie = existante(StubServer.base() + "/choisie");
+        ranger(editoriale, null);
         ranger(retiree, null).body("theme", nullValue()).body("themeAutomatique", equalTo(false));
         ranger(choisie, "Cloud").body("themeAutomatique", equalTo(false));
 
         assertEquals(new RangementAutomatique.Bilan(0, 0, 0), rangement.reprendre());
-        rangement.completer(retiree, ADRESSE_QUARKUS, "IA");
-        collecterToutesLesSources();
+        collecterLesSourcesSimulees();
 
+        assertEquals("CHOISI -", rangementDe(editoriale));
         assertEquals("CHOISI -", rangementDe(retiree));
         assertEquals("CHOISI Cloud", rangementDe(choisie));
+        assertEquals(2, baseDeTest.count("SELECT count(*) FROM source_web WHERE dernier_succes_le IS NOT NULL"),
+                "les deux sources simulées ont été collectées");
+    }
+
+    /** WEB-11-S4 : un retrait manuel en cours de validation l'emporte sur la règle, qui attend le verrou de la source. */
+    @Test
+    void retraitManuelConcurrentConserve() throws Exception {
+        UUID source = existante(ADRESSE_QUARKUS);
+        ExecutorService executeur = Executors.newSingleThreadExecutor();
+        try (Connection manuelle = dataSource.getConnection(); Statement instruction = manuelle.createStatement()) {
+            manuelle.setAutoCommit(false);
+            instruction.executeUpdate("UPDATE source_web SET theme = NULL, theme_provenance = 'CHOISI' WHERE id = '" + source + "'");
+
+            Future<RangementAutomatique.Bilan> bilan = executeur.submit(() -> rangement.reprendre());
+            Awaitility.await("reprise en attente du verrou de la source").atMost(Duration.ofSeconds(10))
+                    .until(() -> baseDeTest.count("SELECT count(*) FROM pg_locks WHERE NOT granted"), enAttente -> enAttente >= 1);
+            manuelle.commit();
+
+            assertEquals(new RangementAutomatique.Bilan(0, 0, 0), bilan.get(10, TimeUnit.SECONDS));
+        } finally {
+            executeur.shutdownNow();
+        }
+        assertEquals("CHOISI -", rangementDe(source));
     }
 
     /** Un thème écrit sans provenance (version antérieure du serveur) est tenu pour choisi. */
@@ -275,16 +320,22 @@ class RangementAutomatiqueTest {
         }
     }
 
-    /** Une base indisponible ne bloque pas le démarrage. */
-    @Test
-    void baseIndisponibleNeBloquePasLeDemarrage() {
+    /** Une base indisponible, pendant la reprise ou à sa validation, ne bloque pas le démarrage. */
+    @ParameterizedTest
+    @MethodSource("pannesDeLaBase")
+    void baseIndisponibleNeBloquePasLeDemarrage(RuntimeException panne) {
         RepriseDesThemes enPanne = new RepriseDesThemes();
         enPanne.rangement = new RangementAutomatique() {
             @Override
             Bilan reprendre() {
-                throw new ErreurBase("Accès à la base impossible", new SQLException("connexion refusée"));
+                throw panne;
             }
         };
         assertDoesNotThrow(() -> enPanne.auDemarrage(null));
+    }
+
+    static Stream<RuntimeException> pannesDeLaBase() {
+        SQLException cause = new SQLException("connexion refusée");
+        return Stream.of(new ErreurBase("Accès à la base impossible", cause), new QuarkusTransactionException(cause));
     }
 }

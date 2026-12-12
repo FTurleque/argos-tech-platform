@@ -288,11 +288,11 @@ public class CollecteWeb {
         }
     }
 
-    /** Enregistre la lecture, marque la collecte de la source réussie et range la source si elle est encore à ranger. */
+    /** Enregistre la lecture, range la source si elle est encore à ranger, puis marque sa collecte réussie. */
     private Rapport integrerAvecSucces(UUID sourceId, StockActualites.SourceACollecter source, Lecture lecture) {
         int nouvelles = enregistrer(source, lecture);
-        stock.succes(sourceId, frequence);
         rangement.completer(sourceId, source.adresse(), lecture.categorie());
+        stock.succes(sourceId, frequence);
         return new Rapport(sourceId, "ACTIVE", nouvelles, null);
     }
 

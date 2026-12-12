@@ -78,16 +78,16 @@ class NomsDeThemeTest {
     @Test
     void nomVenuDUnFluxNettoye() {
         assertEquals(Optional.of("Intelligence artificielle"), NomsDeTheme.admis("\n\t Intelligence\r\n   artificielle \u00a0"));
-        assertEquals(Optional.of("IA"), NomsDeTheme.admis("\u202eI\u200bA\u0085"));
+        assertEquals(Optional.of("IA"), NomsDeTheme.admis("\u202eI\u200bA\u0085\u3164"));
         assertEquals(Optional.of("<b>IA</b>"), NomsDeTheme.admis("<b>IA</b>"));
         assertEquals(Optional.of("x".repeat(NomsDeTheme.LONGUEUR_MAX)), NomsDeTheme.admis("x".repeat(NomsDeTheme.LONGUEUR_MAX)));
     }
 
-    /** WEB-11-S3 : un nom vide, trop long ou réservé est écarté sans erreur, jamais tronqué. */
+    /** WEB-11-S3 : un nom vide, sans dessin, trop long ou réservé (thèmes des entités suivies compris) est écarté sans erreur, jamais tronqué. */
     @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {" \u200b\u00a0", "\u0007", "12345678901234567890123456789012345678901", "Emploi", "EM\u200bPLOI",
-        "\u0001Emploi", "Sans thème", "SANS  THE\u0300ME"})
+        "\u0001Emploi", "Sans thème", "SANS  THE\u0300ME", "\u3164", "\u2800 \uffa0", "musique", "Cinéma  et séries"})
     void nomVenuDUnFluxEcarte(String nom) {
         assertEquals(Optional.empty(), NomsDeTheme.admis(nom));
     }

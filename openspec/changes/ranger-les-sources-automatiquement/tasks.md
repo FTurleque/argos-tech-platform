@@ -26,6 +26,7 @@ Migration : V58. Ordre de fusion : après la V57 (`afficher-un-profil-a-la-fois`
 | Une source suivie par un utilisateur est « d'un sujet » par son adresse canonique, même si le catalogue ne la collecte pas | le sujet de la source ne dépend pas de l'état de sa collecte par l'instance |
 | Les sources du catalogue prennent aussi le libellé de leur sujet | WEB-11-S1 ; leurs articles rejoignent le thème dans « Actualités » |
 | Une catégorie trop longue est refusée, jamais tronquée | WEB-11-S3 |
+| « Cinéma et séries » et « Musique » ne sont jamais attribués automatiquement | le filtre d'« Actualités » y rend les éléments des entités suivies : les articles de la source en disparaîtraient ; la saisie manuelle reste admise (question E-Q41, `entites-suivies`) |
 | Enregistrer tel quel un thème automatique le rend choisi | l'enregistrement est un geste du propriétaire |
 
 Limite : un thème retiré à la main avant V58 ne se distingue pas d'un thème jamais posé ; la reprise peut ranger cette source une fois.
@@ -34,8 +35,8 @@ Limite : un thème retiré à la main avant V58 ne se distingue pas d'un thème 
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| WEB-11 | S1 | Règle d'attribution / DC-1 | 1.2, 1.3 | `RangementTest` : `web11S1LeSujetLEmporteSurLaCategorie`, `premierSujetDansLOrdreAlphabetique`, `sourceReconnueParLAdresseDesSourcesEditoriales` ; `RangementAutomatiqueTest` : `web11S1RepriseDUneSourceDeSujet`, `sourceDuCatalogueRangeeSousSonSujet` ; `CatalogueSujetsTest#sourceInactiveDesigneeSansEtreCollectee` | non exécutée |
+| WEB-11 | S1 | Règle d'attribution / DC-1 | 1.2, 1.3 | `RangementTest` : `web11S1LeSujetLEmporteSurLaCategorie`, `premierSujetDansLOrdreAlphabetique`, `sourceReconnueParLAdresseDesSourcesEditoriales` ; `RangementAutomatiqueTest` : `web11S1RepriseDUneSourceDeSujet`, `sourceDuCatalogueRangeeSousSonSujet` ; `SourcesEditorialesDesSujetsTest#articleDUnSujetSuiviRangeSousLeThemeDuSujet` ; `CatalogueSujetsTest#sourceInactiveDesigneeSansEtreCollectee` | non exécutée |
 | WEB-11 | S2 | Règle d'attribution / DC-1 | 1.1, 1.2 | `LecteursTest` : `web11S2CategorieDuCanalRssRelevee`, `web11S2CategorieDuFluxAtomRelevee` ; `RangementTest#web11S2CategorieDuFlux` ; `RangementAutomatiqueTest` : `web11S2CategorieDuFluxAjoute`, `sourceExistanteRangeeASaCollecteSuivante` | non exécutée |
 | WEB-11 | S3 | Règle d'attribution / DC-1 ; Sécurité | 1.1, 1.2 | `RangementTest#web11S3CategorieRefusee` ; `NomsDeThemeTest#nomVenuDUnFluxEcarte` ; `LecteursTest#web11S3CategorieHostileSansEffetSurLaLecture` ; `RangementAutomatiqueTest#web11S3CategorieRefuseeAjoutReussi` | non exécutée |
-| WEB-11 | S4 | Persistance et intégrité ; Gestion des erreurs | 1.3 | `MigrationV58Test` ; `RangementAutomatiqueTest` : `web11S4ChoixManuelConserve`, `themeSansProvenanceConserve`, `collecteEnEchecLaisseLaSourceARanger`, `baseIndisponibleNeBloquePasLeDemarrage`, `journalDeLaRepriseSansNomDeSource` | non exécutée |
+| WEB-11 | S4 | Persistance et intégrité ; Gestion des erreurs | 1.3 | `MigrationV58Test` ; `RangementAutomatiqueTest` : `web11S4ChoixManuelConserve`, `retraitManuelConcurrentConserve`, `themeSansProvenanceConserve`, `collecteEnEchecLaisseLaSourceARanger`, `baseIndisponibleNeBloquePasLeDemarrage`, `journalDeLaRepriseSansNomDeSource` | non exécutée |
 | WEB-11 | S5 | Persistance et intégrité | 1.4, 2.1 | `RangementAutomatiqueTest#web11S5Correction` ; `argos-ui/tests/vues/sources-web.spec.ts` (provenance, WEB-11-S5, WEB-04) ; `argos-ui/tests/sources-web.test.mjs` ; `e2e/tests/actualites-themes.spec.ts` (provenance) | non exécutée |
