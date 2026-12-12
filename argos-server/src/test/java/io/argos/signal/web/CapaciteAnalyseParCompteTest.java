@@ -15,7 +15,6 @@ import java.util.concurrent.TimeUnit;
 
 import jakarta.inject.Inject;
 
-import org.awaitility.Awaitility;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -24,6 +23,7 @@ import io.argos.observabilite.BilanPassage;
 import io.argos.ingestion.web.RecuperateurWeb;
 import io.argos.signal.analyse.PlacesAnalyse;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.Substitution;
@@ -109,9 +109,9 @@ class CapaciteAnalyseParCompteTest {
     private static CompletableFuture<Integer> collecteLente(String utilisateur, UUID id, String chemin) {
         StubServer.programmer(chemin, Stub.retenue(200, page(chemin), Map.of("Content-Type", HTML)));
         int avant = requetes(chemin);
-        CompletableFuture<Integer> statut = CompletableFuture.supplyAsync(() -> Api.enTantQue(utilisateur).when()
+        CompletableFuture<Integer> statut = EnParallele.lancer(() -> Api.enTantQue(utilisateur).when()
                 .post("/api/v1/veille-web/sources/" + id + "/collectes").then().extract().statusCode());
-        Awaitility.await().atMost(ATTENTE_MAX).until(() -> requetes(chemin) > avant);
+        EnParallele.attendre(statut, ATTENTE_MAX, () -> requetes(chemin) > avant);
         return statut;
     }
 

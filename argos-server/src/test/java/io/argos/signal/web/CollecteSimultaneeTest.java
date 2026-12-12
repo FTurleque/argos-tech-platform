@@ -31,6 +31,7 @@ import io.argos.ingestion.web.RecuperateurWeb;
 import io.argos.observabilite.BilanPassage;
 import io.argos.signal.analyse.PlacesAnalyse;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.Substitution;
@@ -124,7 +125,7 @@ class CollecteSimultaneeTest {
 
         PlaceTenue() throws InterruptedException {
             CountDownLatch occupee = new CountDownLatch(1);
-            travail = CompletableFuture.supplyAsync(() -> places.occuper(() -> {
+            travail = EnParallele.lancer(() -> places.occuper(() -> {
                 occupee.countDown();
                 try {
                     return liberation.await(SECONDES_DE_FIN, TimeUnit.SECONDS);
@@ -144,7 +145,7 @@ class CollecteSimultaneeTest {
 
     /** La demande n'avance pas pendant {@link #OBSERVATION} : elle attend la place d'analyse tenue. */
     private static void enAttenteDePlace(CompletableFuture<?> demande, String chemin, int requetesAttendues) {
-        Awaitility.await().atMost(ATTENTE_MAX).until(() -> requetes(chemin) == requetesAttendues);
+        EnParallele.attendre(demande, ATTENTE_MAX, () -> requetes(chemin) == requetesAttendues);
         Awaitility.await().during(OBSERVATION).atMost(ATTENTE_MAX).until(() -> !demande.isDone());
     }
 
@@ -155,7 +156,7 @@ class CollecteSimultaneeTest {
         int avant = requetes("/suivante");
         PlaceTenue placeTenue = new PlaceTenue();
 
-        CompletableFuture<CollecteWeb.Rapport> enAttente = CompletableFuture.supplyAsync(() -> collecte.collecter(suivante));
+        CompletableFuture<CollecteWeb.Rapport> enAttente = EnParallele.lancer(() -> collecte.collecter(suivante));
 
         enAttenteDePlace(enAttente, "/suivante", avant + 1);
         placeTenue.liberer();
@@ -169,7 +170,7 @@ class CollecteSimultaneeTest {
         int avant = requetes("/nouvelle");
         PlaceTenue placeTenue = new PlaceTenue();
 
-        CompletableFuture<UUID> ajout = CompletableFuture.supplyAsync(() -> ajouterPage("/nouvelle"));
+        CompletableFuture<UUID> ajout = EnParallele.lancer(() -> ajouterPage("/nouvelle"));
 
         enAttenteDePlace(ajout, "/nouvelle", avant + 1);
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM source_web"), "aucune source avant l'analyse du contenu");
@@ -184,7 +185,7 @@ class CollecteSimultaneeTest {
         UUID attendue = sourceAjoutee("/attendue");
         int avant = requetes("/attendue");
         PlaceTenue placeTenue = new PlaceTenue();
-        CompletableFuture<CollecteWeb.Rapport> enAttente = CompletableFuture.supplyAsync(() -> collecte.collecter(attendue));
+        CompletableFuture<CollecteWeb.Rapport> enAttente = EnParallele.lancer(() -> collecte.collecter(attendue));
         enAttenteDePlace(enAttente, "/attendue", avant + 1);
 
         RegleViolee refus = assertThrows(RegleViolee.class, () -> collecte.collecter(attendue));
@@ -201,7 +202,7 @@ class CollecteSimultaneeTest {
         UUID supprimee = sourceAjoutee("/supprimee");
         int avant = requetes("/supprimee");
         PlaceTenue placeTenue = new PlaceTenue();
-        CompletableFuture<CollecteWeb.Rapport> enAttente = CompletableFuture.supplyAsync(() -> collecte.collecter(supprimee));
+        CompletableFuture<CollecteWeb.Rapport> enAttente = EnParallele.lancer(() -> collecte.collecter(supprimee));
         enAttenteDePlace(enAttente, "/supprimee", avant + 1);
 
         Api.enTantQue("alice").when().delete("/api/v1/veille-web/sources/" + supprimee).then().statusCode(204);
@@ -223,9 +224,9 @@ class CollecteSimultaneeTest {
         retenirPage("/reportee");
         int avant = requetes("/reportee");
 
-        CompletableFuture<Integer> passage = CompletableFuture.supplyAsync(
+        CompletableFuture<Integer> passage = EnParallele.lancer(
                 () -> collecterMaintenant().resultats().size());
-        Awaitility.await().atMost(ATTENTE_MAX).until(() -> requetes("/reportee") > avant);
+        EnParallele.attendre(passage, ATTENTE_MAX, () -> requetes("/reportee") > avant);
 
         assertEquals(1, sourcesReportees(id), "reportée dès avant la réponse du serveur");
         StubServer.liberer();

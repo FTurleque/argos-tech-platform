@@ -36,6 +36,7 @@ import io.argos.ingestion.SourceSynchronizer;
 import io.argos.inventory.InventoryService;
 import io.argos.inventory.ProjectDirectory;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.Fixtures;
 import io.argos.testsupport.HorlogeReglable;
 import io.argos.testsupport.JournalCapture;
@@ -194,7 +195,7 @@ class CorrelationDiffereeTest {
         try (Connection verrou = baseDeTest.connexionProprietaire(); Statement requete = verrou.createStatement()) {
             verrou.setAutoCommit(false);
             requete.execute("LOCK TABLE project_impact IN ACCESS EXCLUSIVE MODE");
-            enCours = CompletableFuture.supplyAsync(this::passage);
+            enCours = EnParallele.lancer(this::passage);
             Awaitility.await().atMost(ATTENTE_MAX)
                     .until(() -> baseDeTest.count("SELECT count(*) FROM pg_locks WHERE NOT granted"), attentes -> attentes >= 1);
 
