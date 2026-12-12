@@ -25,10 +25,16 @@
     <jsoup.version>1.24.1</jsoup.version>
     <commonmark.version>0.33.0</commonmark.version>
     <maven-artifact.version>3.10.2</maven-artifact.version>
-    <!-- Téléchargement des dépendances à la construction de l'image (Dockerfile, « mvn dependency:go-offline »). Licence
-         Apache-2.0. Sans version ici, Maven prend la dernière publiée : le dépôt mis en cache par l'intégration continue
-         ne la contiendrait plus. -->
+    <!-- Plugins de Maven que « mvn dependency:go-offline » (Dockerfile) télécharge et dont aucune autre configuration ne
+         donne la version, licence Apache-2.0. Sans version ici, elle viendrait de la dernière publication ou de la
+         distribution Maven de l'image, et le dépôt mis en cache par l'intégration continue ne la contiendrait plus. -->
     <dependency-plugin.version>3.11.0</dependency-plugin.version>
+    <clean-plugin.version>3.5.0</clean-plugin.version>
+    <resources-plugin.version>3.5.0</resources-plugin.version>
+    <jar-plugin.version>3.5.1</jar-plugin.version>
+    <install-plugin.version>3.2.0</install-plugin.version>
+    <deploy-plugin.version>3.2.0</deploy-plugin.version>
+    <site-plugin.version>3.22.0</site-plugin.version>
     <compiler-plugin.version>3.16.0</compiler-plugin.version>
     <surefire-plugin.version>3.6.1</surefire-plugin.version>
     <!-- Inventaire des dépendances tierces et de leurs licences (profil « licences », décision F3 du
@@ -231,6 +237,30 @@
         <plugin>
           <artifactId>maven-dependency-plugin</artifactId>
           <version>${dependency-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-clean-plugin</artifactId>
+          <version>${clean-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-resources-plugin</artifactId>
+          <version>${resources-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-jar-plugin</artifactId>
+          <version>${jar-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-install-plugin</artifactId>
+          <version>${install-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-deploy-plugin</artifactId>
+          <version>${deploy-plugin.version}</version>
+        </plugin>
+        <plugin>
+          <artifactId>maven-site-plugin</artifactId>
+          <version>${site-plugin.version}</version>
         </plugin>
       </plugins>
     </pluginManagement>
