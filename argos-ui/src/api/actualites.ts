@@ -154,14 +154,22 @@ export interface ThemeActualitesLu {
   total: number
 }
 
-/** Page d'actualités ; `theme` nul : toutes les actualités. */
-export function lireActualites(page: number, theme: string | null, signal?: AbortSignal): Promise<PageActualites> {
+/** Page d'actualités ; `theme` nul : toutes les actualités ; `profil` absent : celles de tous les profils actifs (PRF-02-S5). */
+export function lireActualites(
+  page: number,
+  theme: string | null,
+  signal?: AbortSignal,
+  profil?: string,
+): Promise<PageActualites> {
   const parametres = new URLSearchParams({ page: String(page), size: String(TAILLE_PAGE_ACTUALITES) })
   if (theme !== null) parametres.set('theme', theme)
+  if (profil) parametres.set('profil', profil)
   return appelerApi<PageActualites>(`/api/v1/me/actualites?${parametres}`, { signal })
 }
 
-/** Thèmes non vides, pour le sous-menu « Actualités ». */
-export function lireThemesActualites(signal?: AbortSignal): Promise<ThemeActualitesLu[]> {
-  return appelerApi<ThemeActualitesLu[]>('/api/v1/me/actualites/themes', { signal })
+/** Thèmes non vides du filtre de la page « Actualités », pour le profil donné ou pour tous les profils actifs. */
+export function lireThemesActualites(signal?: AbortSignal, profil?: string): Promise<ThemeActualitesLu[]> {
+  if (!profil) return appelerApi<ThemeActualitesLu[]>('/api/v1/me/actualites/themes', { signal })
+  const parametres = new URLSearchParams({ profil })
+  return appelerApi<ThemeActualitesLu[]>(`/api/v1/me/actualites/themes?${parametres}`, { signal })
 }

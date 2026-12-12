@@ -252,11 +252,11 @@ class SujetsResourceTest {
         baseDeTest.exec("INSERT INTO compte(id, sujet_oidc, nom_affiche) SELECT gen_random_uuid(), '" + PREFIXE_COMPTES
                 + "' || n, 'Suiveur ' || n FROM generate_series(1, 5) AS n");
         baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state,"
-                + " created_at) SELECT gen_random_uuid(), 'PERSONAL', id, '[{\"type\":\"SUJET\",\"value\":\"python\"}]'::jsonb,"
-                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now() FROM compte WHERE sujet_oidc LIKE '" + PREFIXE_COMPTES + "%'");
+                + " created_at, profil) SELECT gen_random_uuid(), 'PERSONAL', id, '[{\"type\":\"SUJET\",\"value\":\"python\"}]'::jsonb,"
+                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'developpeur' FROM compte WHERE sujet_oidc LIKE '" + PREFIXE_COMPTES + "%'");
         baseDeTest.exec("INSERT INTO subscription(id, scope, owner_user_id, filters, channel, frequency, mandatory, state,"
-                + " created_at) SELECT gen_random_uuid(), 'PERSONAL', id, '[{\"type\":\"SUJET\",\"value\":\"kotlin\"}]'::jsonb,"
-                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now() FROM compte WHERE sujet_oidc IN ('" + PREFIXE_COMPTES + "1', '"
+                + " created_at, profil) SELECT gen_random_uuid(), 'PERSONAL', id, '[{\"type\":\"SUJET\",\"value\":\"kotlin\"}]'::jsonb,"
+                + " 'IN_APP', 'DAILY', false, 'ACTIVE', now(), 'developpeur' FROM compte WHERE sujet_oidc IN ('" + PREFIXE_COMPTES + "1', '"
                 + PREFIXE_COMPTES + "2')");
         statistiques.recalculer(Map.of("python", 12, "kotlin", 3), Instant.parse("2026-12-08T05:30:00Z"));
 

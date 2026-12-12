@@ -247,6 +247,22 @@
         },
         "type" : "object"
       },
+      "ChoixProfilAbonnement" : {
+        "properties" : {
+          "profil" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
+      "ChoixProfilAffiche" : {
+        "properties" : {
+          "profilAffiche" : {
+            "type" : "string"
+          }
+        },
+        "type" : "object"
+      },
       "ChoixProfils" : {
         "properties" : {
           "profilsActifs" : {
@@ -578,6 +594,10 @@
           },
           "mandatory" : {
             "type" : "boolean"
+          },
+          "profil" : {
+            "description" : "Profil de veille d'un abonnement PERSONAL ; sans lui, celui du sujet, de l'entité ou du baromètre suivi, sinon developpeur s'il est actif, sinon le premier profil actif. Refusé pour un abonnement TEAM, commun à tous les profils.",
+            "type" : "string"
           },
           "scope" : {
             "type" : "string"
@@ -2698,6 +2718,9 @@
           "presentationChoisie" : {
             "type" : "string"
           },
+          "profilAffiche" : {
+            "type" : "string"
+          },
           "profilsActifs" : {
             "items" : {
               "type" : "string"
@@ -3539,6 +3562,9 @@
           "ownerWorkspaceId" : {
             "$ref" : "#/components/schemas/UUID"
           },
+          "profil" : {
+            "type" : "string"
+          },
           "scope" : {
             "type" : "string"
           },
@@ -3903,7 +3929,7 @@
             "type" : "integer"
           },
           "sommaire" : {
-            "description" : "Chaque rubrique des profils actifs avec le nombre d'éléments de toute la veille qui en relèvent, quelle que soit la page ; un élément que seuls des abonnements retiennent ne relève d'aucune.",
+            "description" : "Chaque rubrique du profil demandé, ou de tous les profils actifs, avec le nombre d'éléments de toute la veille qui en relèvent, quelle que soit la page ; un élément que seuls des abonnements retiennent ne relève d'aucune.",
             "items" : {
               "$ref" : "#/components/schemas/RubriqueDeSommaire"
             },
@@ -5455,6 +5481,13 @@
             "type" : "integer"
           }
         }, {
+          "description" : "Profil actif de l'appelant à restituer ; absent ou blanc : toutes ses actualités",
+          "in" : "query",
+          "name" : "profil",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
           "in" : "query",
           "name" : "size",
@@ -5489,7 +5522,7 @@
                 }
               }
             },
-            "description" : "Paramètre page ou size non entier, ou thème de plus de 40 caractères (DONNEE_INVALIDE)"
+            "description" : "Paramètre page ou size non entier, thème de plus de 40 caractères, ou profil inactif ou inconnu (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -5507,6 +5540,14 @@
     },
     "/api/v1/me/actualites/themes" : {
       "get" : {
+        "parameters" : [ {
+          "description" : "Profil actif de l'appelant à restituer ; absent ou blanc : toutes ses actualités",
+          "in" : "query",
+          "name" : "profil",
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
@@ -5519,7 +5560,17 @@
                 }
               }
             },
-            "description" : "Thèmes à proposer dans le sous-menu « Actualités », un par nom sans distinction de casse ; « Cinéma et séries » dès que le profil culture est actif ou qu'une entité suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; « Musique » dès qu'un artiste ou un label est suivi ou qu'un élément musical existe (ENT-18) ; « Emploi » dès que le profil emploi est actif ou qu'un baromètre est suivi (EMP-01) ; « Sans thème », en dernier, compte les actualités des sources sans thème dès qu'une source a un thème (PRF-13-S5) ; vide tant qu'aucune source n'a de thème"
+            "description" : "Thèmes à proposer dans le sous-menu « Actualités », un par nom sans distinction de casse ; « Cinéma et séries » dès que le profil culture est restitué ou qu'une entité suivie retient un élément, même s'il n'y en a aucun (PRF-16-S2) ; « Musique » dès qu'un artiste ou un label est suivi ou qu'un élément musical existe (ENT-18) ; « Emploi » dès que le profil emploi est restitué ou qu'un baromètre est suivi (EMP-01) ; « Sans thème », en dernier, compte les actualités des sources sans thème dès qu'une source a un thème (PRF-13-S5) ; vide tant qu'aucune source n'a de thème"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Profil inactif ou inconnu (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -5553,6 +5604,13 @@
             "type" : "integer"
           }
         }, {
+          "description" : "Profil actif de l'appelant à restituer ; absent ou blanc : l'union de ses profils actifs",
+          "in" : "query",
+          "name" : "profil",
+          "schema" : {
+            "type" : "string"
+          }
+        }, {
           "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
           "in" : "query",
           "name" : "size",
@@ -5580,7 +5638,7 @@
                 }
               }
             },
-            "description" : "Paramètre page ou size non entier, ou ordre autre que DATE ou PRIORITE (DONNEE_INVALIDE)"
+            "description" : "Paramètre page ou size non entier, ordre autre que DATE ou PRIORITE, ou profil inactif ou inconnu (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Not Authorized"
@@ -5602,7 +5660,7 @@
         "security" : [ {
           "SecurityScheme" : [ ]
         } ],
-        "summary" : "Veille de l'appelant : union sans doublon des éléments de ses profils actifs et de ses abonnements PERSONAL, avec rubriques et garde-fous",
+        "summary" : "Veille de l'appelant : éléments sans doublon du profil demandé et de ses abonnements PERSONAL rattachés à ce profil, ou union de ses profils actifs sans profil demandé, avec rubriques et garde-fous",
         "tags" : [ "Veille" ]
       }
     },
@@ -5994,6 +6052,53 @@
           "SecurityScheme" : [ ]
         } ],
         "summary" : "Choisir la présentation de « Ma veille » : par date ou par priorité",
+        "tags" : [ "Préférences" ]
+      }
+    },
+    "/api/v1/preferences/profil-affiche" : {
+      "put" : {
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChoixProfilAffiche"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/PreferencesEffectives"
+                }
+              }
+            },
+            "description" : "Profil affiché enregistré, restitué à tous les clients du compte"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Profil inactif ou inconnu (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Not Authorized"
+          },
+          "403" : {
+            "description" : "Not Allowed"
+          }
+        },
+        "security" : [ {
+          "SecurityScheme" : [ ]
+        } ],
+        "summary" : "Choisir le profil affiché dans « Ma veille » et « Actualités » parmi ses profils actifs",
         "tags" : [ "Préférences" ]
       }
     },
@@ -8676,6 +8781,59 @@
           }
         },
         "summary" : "Supprime définitivement un abonnement, actif ou suspendu, avec ses critères et les retraits",
+        "tags" : [ "Veille" ]
+      },
+      "patch" : {
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "$ref" : "#/components/schemas/UUID"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ChoixProfilAbonnement"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Subscription"
+                }
+              }
+            },
+            "description" : "Abonnement rattaché au profil ; il est masqué tant que ce profil est inactif"
+          },
+          "400" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Erreur"
+                }
+              }
+            },
+            "description" : "Profil absent du catalogue, ou abonnement TEAM, commun à tous les profils (DONNEE_INVALIDE)"
+          },
+          "401" : {
+            "description" : "Non authentifié"
+          },
+          "403" : {
+            "description" : "Abonnement TEAM : l'appelant n'administre pas l'espace (refus journalisé)"
+          },
+          "404" : {
+            "description" : "Abonnement inconnu ou invisible de l'appelant"
+          }
+        },
+        "summary" : "Rattache un abonnement PERSONAL à un autre profil du catalogue (idempotent)",
         "tags" : [ "Veille" ]
       }
     },

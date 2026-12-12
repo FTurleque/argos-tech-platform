@@ -6,12 +6,13 @@
     "sousMenu": null,
     "reserve": null,
     "paragraphes": [
-      "Ce qui peut demander une action : avis de sécurité, nouvelles versions, correctifs, fins de support et fiches réglementaires, venus de vos profils actifs et de vos abonnements personnels, chacun une seule fois, dans la limite de vos droits. En tête : vos profils actifs et le nombre d’éléments ; le sommaire compte la veille par rubrique. Les éléments se rangent sur trois colonnes au plus, du plus récent au plus ancien, chacun sous la colonne la plus courte.",
+      "Ce qui peut demander une action : avis de sécurité, nouvelles versions, correctifs, fins de support et fiches réglementaires, venus du profil affiché et des abonnements personnels qui lui sont rattachés, chacun une seule fois, dans la limite de vos droits. Avec plusieurs profils actifs, la liste « Profil », à gauche de la barre, choisit le profil affiché dans « Ma veille » et « Actualités » ; le choix est enregistré sur le serveur et vous suit dans le portail web et l’application desktop. En tête : vos profils actifs, le profil affiché et le nombre d’éléments ; le sommaire compte la veille par rubrique. Les éléments se rangent sur trois colonnes au plus, du plus récent au plus ancien, chacun sous la colonne la plus courte.",
       "Chaque élément donne son type, sa gravité quand elle est connue, les projets concernés, le geste à faire quand il est connu et sa source. « À savoir » reprend les faits publiés par la source. « Sujets suivis » nomme les sujets pour lesquels l’élément figure : un élément retenu par deux sujets n’apparaît qu’une fois.",
       "Avec le contenu « faits et résumé », un résumé en français produit par l’IA paraît sous les faits, avec la mention « produit par l’IA, à vérifier à la source ». Tant qu’il n’est pas produit, l’élément affiche « Résumé non disponible pour le moment »."
     ],
     "etapes": [
       "Ouvrez « Ma veille » dans la barre de navigation.",
+      "Choisissez un autre profil dans la liste « Profil » de la barre : la page se relit pour lui seul. La liste n’apparaît qu’avec plusieurs profils actifs.",
       "Choisissez « Contenu de votre veille » : faits seuls, ou faits et résumé.",
       "Dépliez un extrait trop long par « Lire la suite » ; les éléments placés dessous se décalent.",
       "Ouvrez la page d’origine par le nom de la source : elle s’ouvre dans une nouvelle fenêtre.",
@@ -30,7 +31,7 @@
     "sousMenu": null,
     "reserve": null,
     "paragraphes": [
-      "Ce qui informe sur ce que vous suivez : articles des sources web, sorties de films et de séries, parutions musicales, baromètres de l’emploi. Les actualités se lisent du plus récent au plus ancien, sur trois colonnes au plus ; une actualité reçue par plusieurs sources n’y paraît qu’une fois.",
+      "Ce qui informe sur ce que vous suivez : articles des sources web, sorties de films et de séries, parutions musicales, baromètres de l’emploi. La page montre le profil choisi dans la liste « Profil » de la barre ; les sources web que vous ou vos espaces avez ajoutées paraissent avec chaque profil. Les actualités se lisent du plus récent au plus ancien, sur trois colonnes au plus ; une actualité reçue par plusieurs sources n’y paraît qu’une fois.",
       "Le filtre en tête de page propose « Tous », puis chaque thème qui compte au moins une actualité, avec son nombre, et « Sans thème » pour les sources non rangées. Chaque actualité porte sa nature (« Article », « Page modifiée ») et une rubrique « À savoir » ; « Lire l’article » ouvre l’article dans une nouvelle fenêtre. Le thème « Cinéma et séries » range ses éléments en trois sections, « Musique » en deux, « Emploi » en une, avec la mention de leurs sources."
     ],
     "etapes": [
@@ -120,10 +121,11 @@
     "sousMenu": "S’abonner",
     "reserve": null,
     "paragraphes": [
-      "La liste de vos abonnements, avec leurs critères et leur état : actif ou suspendu. Un abonnement à un sujet que le catalogue ne contient plus est signalé : il est conservé, mais ne retient plus aucun élément. Un abonnement d’équipe s’affiche sans action."
+      "La liste de vos abonnements, avec leurs critères et leur état : actif ou suspendu. Un abonnement à un sujet que le catalogue ne contient plus est signalé : il est conservé, mais ne retient plus aucun élément. Un abonnement personnel est rattaché à un profil et paraît avec lui ; si ce profil n’est plus actif, l’abonnement est conservé et signalé « Masqué » jusqu’à sa réactivation. Un abonnement d’équipe s’affiche sans action."
     ],
     "etapes": [
       "Ouvrez « S’abonner », puis « Mes abonnements ».",
+      "Choisissez un autre profil dans la liste « Profil » d’un abonnement : il est rattaché aussitôt à ce profil.",
       "Choisissez « Suspendre » pour arrêter les notifications en gardant les critères, « Réactiver » pour les reprendre.",
       "Choisissez « Supprimer », puis confirmez dans la page : la suppression est définitive.",
       "Pour suivre un nouveau sujet, passez par « Gérer ma veille »."
@@ -246,7 +248,7 @@
     ],
     "etapes": [
       "Ouvrez l’icône de paramétrage, à droite de la barre, puis « Profils ».",
-      "Choisissez un profil pour l’activer ou le désactiver : chaque choix est enregistré aussitôt ; un profil au moins reste actif."
+      "Choisissez un profil pour l’activer ou le désactiver : chaque choix est enregistré aussitôt ; un profil au moins reste actif. Avec plusieurs profils actifs, la liste « Profil » de la barre choisit celui qui s’affiche."
     ],
     "capture": {
       "fichier": "profils.webp",

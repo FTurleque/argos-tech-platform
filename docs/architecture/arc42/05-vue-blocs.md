@@ -205,15 +205,15 @@ Une `Subscription` possède un `scope` :
 
 Le scope de veille n’accorde **aucun droit supplémentaire** sur les projets. RBAC/RLS reste la source d’autorisation.
 
-### 5.4.1 Profils de veille et mise en page (ADR-0023, ADR-0024 — acceptés)
+### 5.4.1 Profils de veille et mise en page (ADR-0023, ADR-0024, ADR-0051 — acceptés)
 
 Un utilisateur choisit sa **mise en page** et un ou plusieurs **profils de veille**. Ces préférences décident de ce qu’il voit parmi ce qu’il a le droit de voir, et de la façon dont il le voit ; elles ne décident jamais d’un droit.
 
 | Composant | Responsabilité | Ne doit pas | Code |
 |---|---|---|---|
 | catalog | publier les manifestes de profils (format 1, validés au démarrage) et la liste des mises en page ; retirer un élément du catalogue | connaître les préférences d’un utilisateur | `io.argos.catalog.profil`, `io.argos.catalog.miseenpage` |
-| workspace | enregistrer la mise en page et les profils actifs de chaque utilisateur ; au moins un profil actif | accorder un droit ; lire le catalogue | `io.argos.workspace.preference` |
-| API & Security | confronter les préférences au catalogue (défaut `classique`, profils par défaut) et les exposer avec le catalogue | appliquer une règle d’affichage | `io.argos.api.preference`, `io.argos.api.catalogue` |
+| workspace | enregistrer la mise en page, les profils actifs et le profil affiché de chaque utilisateur ; au moins un profil actif ; rattacher un abonnement `PERSONAL` à un profil (ABO-14) | accorder un droit ; lire le catalogue | `io.argos.workspace.preference` |
+| API & Security | confronter les préférences au catalogue (défaut `classique`, profils par défaut) et les exposer avec le catalogue ; limiter « Ma veille » et « Actualités » au profil demandé, sinon à l’union des profils actifs (ADR-0051) | appliquer une règle d’affichage | `io.argos.api.preference`, `io.argos.api.catalogue`, `io.argos.api.veille.PerimetreVeille` |
 | IHM — couche contenu | appeler l’API et construire les modèles de vue avec leurs mentions obligatoires | dépendre d’une mise en page | `argos-ui/src/contenu`, `argos-ui/src/views` |
 | IHM — couche mise en page | présenter les modèles de vue selon le style choisi | appeler l’API, filtrer un élément ou omettre une mention | `argos-ui/src/mises-en-page` |
 

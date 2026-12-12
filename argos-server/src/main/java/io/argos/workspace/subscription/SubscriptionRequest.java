@@ -8,9 +8,12 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 /**
  * Demande de création d'un abonnement de veille (ABO-01, ABO-02). Le propriétaire est un espace
  * d'équipe pour la portée {@code TEAM}, un utilisateur pour la portée {@code PERSONAL}.
+ *
+ * @param profil profil de veille auquel l'abonnement est rattaché (ABO-14) : obligatoire pour la portée {@code PERSONAL},
+ *               absent pour la portée {@code TEAM}, socle commun à tous les profils
  */
 public record SubscriptionRequest(String scope, UUID espaceProprietaireId, UUID ownerUserId, List<Filter> filters,
-        String channel, String frequency, Boolean mandatory) {
+        String channel, String frequency, Boolean mandatory, String profil) {
 
     /**
      * Critère de veille ; {@code type} est le nom d'un {@link TypeCritere}.

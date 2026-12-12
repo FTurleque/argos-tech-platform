@@ -79,15 +79,23 @@ sequenceDiagram
     end
 ```
 
-**DC-2 — Séquence UML de la lecture par profil (PRF-02).** Le socle `TEAM` est retenu pour tout profil en attendant la réponse à Q-2.
+**DC-2 — Séquence UML de la lecture par profil (PRF-02).** Dans « Actualités », le socle `TEAM` est retenu pour tout profil (Q-2, répondue le 2026-12-11) ; « Ma veille » ne l'intègre pas (Q-6), hors échéances de PRF-15-S4.
+
+## Portée du profil demandé
+
+- « Ma veille » : catégories des rubriques du profil et avis retenus par les abonnements `PERSONAL` qui lui sont rattachés. Les abonnements `TEAM` sont restitués par `GET /api/v1/me/watch` (Q-6, répondue le 2026-12-12) ; seule exception : les versions et fins de support des sujets suivis par l'équipe, que le profil `developpeur` range dans ses rubriques (PRF-15-S4).
+- « Actualités » : sources du catalogue des sujets que désignent les abonnements du profil et les abonnements `TEAM` ; éléments d'entités avec `culture`, baromètres avec `emploi`.
+- Une source web personnelle ou d'espace n'est rattachée à aucun profil : ses actualités paraissent avec chacun (Q-5, répondue le 2026-12-12).
+- Les garde-fous des profils actifs non affichés s'appliquent toujours (PRF-06, INV-3).
+- Le thème d'une actualité est celui de sa première source visible (PRF-13-S3), quel que soit le profil demandé.
 
 ## Contrats d'interface
 
 | Élément | Valeur |
 |---|---|
-| Lecture | `GET /api/v1/me/veille` et `GET /api/v1/me/actualites`, paramètre facultatif `profil` |
+| Lecture | `GET /api/v1/me/veille`, `GET /api/v1/me/actualites` et `GET /api/v1/me/actualites/themes`, paramètre facultatif `profil` |
 | Préférence | champ `profilAffiche` de `PreferencesEffectives` ; `PUT /api/v1/preferences/profil-affiche` |
-| Abonnement | champ `profil` du schéma d'abonnement ; facultatif en entrée, déduit selon ABO-14 ; modifiable par `PATCH` |
+| Abonnement | champ `profil` du schéma d'abonnement ; facultatif en entrée, déduit selon ABO-14 ; modifiable par `PATCH /api/v1/subscriptions/{id}` ; refusé pour un abonnement `TEAM` |
 | Erreurs | 400 `DONNEE_INVALIDE` pour un profil inactif ou inconnu ; 404 pour un abonnement hors de portée |
 | Compatibilité | sans `profil`, la réponse reste l'union : le desktop publié n'est pas cassé |
 
@@ -95,18 +103,18 @@ sequenceDiagram
 
 ```mermaid
 erDiagram
-    workspace_subscription {
+    subscription {
         uuid id PK
-        text portee
-        text profil "NULL si TEAM"
+        varchar scope
+        varchar profil "NULL si TEAM"
     }
     workspace_preference_utilisateur {
-        uuid utilisateur_id PK
-        text profil_affiche "NULL"
+        uuid compte_id PK
+        varchar profil_affiche "NULL"
     }
 ```
 
-**DC-3 — Entité-association cible (ABO-14, PRF-22).** Migration V57 : ajout des deux colonnes, reprise des abonnements `PERSONAL` (profil du sujet, sinon `developpeur` s'il est actif, sinon premier profil actif), puis contrainte de vérification `portee = 'PERSONAL'` ⇔ `profil IS NOT NULL`. Les noms exacts des tables sont relus à l'implémentation contre `V6__abonnements_veille.sql`.
+**DC-3 — Entité-association cible (ABO-14, PRF-22).** Migration V57 : ajout des deux colonnes, reprise des abonnements `PERSONAL` (profil de l'objet suivi : celui du sujet, `culture` pour une entité, `emploi` pour un baromètre ; sinon `developpeur` s'il est actif, sinon premier profil actif), puis contrainte de vérification `scope = 'PERSONAL'` ⇔ `profil IS NOT NULL`. `argos_app` reçoit `UPDATE (profil)` ; la politique de V18 le limite au propriétaire d'un `PERSONAL` et à l'administrateur de l'espace d'un `TEAM`, auquel la contrainte refuse tout profil.
 
 ## Transactions, concurrence et idempotence
 
@@ -130,4 +138,4 @@ Le filtre par profil réduit la sélection ; la page de « Ma veille » reste en
 
 ## Décisions candidates à un ADR
 
-- ADR-0051 (à rédiger, `Proposé`) : l'activation des profils reste cumulable, l'affichage porte sur un profil à la fois ; remplace ADR-0024 sur le point 2.
+- [ADR-0051](/docs/architecture/adr/0051-un-profil-de-veille-affiche-a-la-fois.md) (Accepté) : l'activation des profils reste cumulable, l'affichage porte sur un profil à la fois ; remplace ADR-0024 sur le point 2.

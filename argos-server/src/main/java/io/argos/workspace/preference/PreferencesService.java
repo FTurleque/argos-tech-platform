@@ -54,6 +54,12 @@ public class PreferencesService {
         return repository.lire(compte);
     }
 
+    /** Remplace le profil affiché dans « Ma veille » et « Actualités » (PRF-22) ; l'appelant vérifie qu'il est actif. */
+    public PreferencesUtilisateur choisirProfilAffiche(UUID compte, String profil) {
+        repository.enregistrerProfilAffiche(Objects.requireNonNull(compte), Objects.requireNonNull(profil));
+        return repository.lire(compte);
+    }
+
     /**
      * Remplace l'ensemble des profils actifs.
      *

@@ -22,7 +22,6 @@ import jakarta.inject.Inject;
 
 import io.argos.api.MotifVeille;
 import io.argos.api.SuiviDesBarometres;
-import io.argos.api.preference.ResolutionPreferences;
 import io.argos.api.veille.ActualitesResource.ActualiteVue;
 import io.argos.api.veille.MarcheVue.IndicateurVue;
 import io.argos.api.veille.MarcheVue.ValeurVue;
@@ -33,7 +32,6 @@ import io.argos.emploi.IdentifiantBarometre;
 import io.argos.emploi.IndicateursMarche;
 import io.argos.emploi.ReferentielMetiers;
 import io.argos.signal.web.ActualitesWeb;
-import io.argos.workspace.preference.PreferencesService;
 
 /**
  * Éléments du thème « Emploi » de la page « Actualités » (EMP-01, EMP-05, EMP-06) : un élément par baromètre que l'appelant
@@ -85,23 +83,17 @@ class ElementsEmploi {
     @Inject
     CatalogueTerritoires territoires;
 
-    @Inject
-    PreferencesService preferences;
-
-    @Inject
-    ResolutionPreferences resolution;
-
     /** Vrai si le thème demandé est celui que cette classe restitue. */
     static boolean estUnTheme(String theme) {
         return THEME_EMPLOI.equals(theme);
     }
 
     /**
-     * Éléments des baromètres dont l'appelant a un suivi actif (un suivi suspendu n'en donne pas, EMP-03-S6) : ceux qui
+     * Éléments des baromètres du périmètre lu dont l'appelant a un suivi actif (un suivi suspendu n'en donne pas, EMP-03-S6) : ceux qui
      * ont des publications d'abord, du plus récent au plus ancien.
      */
-    List<ActualiteVue> elements(Caller caller, BornesFaits bornes) {
-        List<SuiviDesBarometres.BarometreSuivi> suivis = this.suivis.barometresActifs(caller);
+    List<ActualiteVue> elements(Caller caller, PerimetreVeille perimetre, BornesFaits bornes) {
+        List<SuiviDesBarometres.BarometreSuivi> suivis = barometres(caller, perimetre);
         List<IndicateursMarche.Barometre> lus = indicateurs.lire(suivis.stream().map(SuiviDesBarometres.BarometreSuivi::identifiant)
                 .toList());
         Map<String, String> intitules = metiers.intitules(suivis.stream().map(suivi -> suivi.identifiant().codeRome())
@@ -114,19 +106,20 @@ class ElementsEmploi {
     }
 
     /**
-     * Thème « Emploi » : proposé dès que le profil est actif ou qu'un baromètre a un suivi actif, avec le nombre de ses
+     * Thème « Emploi » : proposé dès que le périmètre lu contient le profil ou un baromètre au suivi actif, avec le nombre de ses
      * éléments.
      */
-    Optional<ActualitesWeb.ThemeActualites> theme(Caller caller) {
-        int nombre = suivis.barometresActifs(caller).size();
-        if (nombre == 0 && !profilActif(caller.accountId())) {
+    Optional<ActualitesWeb.ThemeActualites> theme(Caller caller, PerimetreVeille perimetre) {
+        int nombre = barometres(caller, perimetre).size();
+        if (nombre == 0 && !perimetre.affiche(PROFIL)) {
             return Optional.empty();
         }
         return Optional.of(new ActualitesWeb.ThemeActualites(THEME_EMPLOI, nombre));
     }
 
-    private boolean profilActif(UUID compteId) {
-        return resolution.resoudre(preferences.lire(compteId)).profilsActifs().contains(PROFIL);
+    /** Baromètres au suivi actif du périmètre lu (ABO-14). */
+    private List<SuiviDesBarometres.BarometreSuivi> barometres(Caller caller, PerimetreVeille perimetre) {
+        return suivis.barometresActifs(caller).stream().filter(suivi -> perimetre.retient(suivi.profil())).toList();
     }
 
     /** Élément rendu et date de sa dernière publication, qui sert à l'ordre. */

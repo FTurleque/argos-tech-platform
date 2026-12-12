@@ -53,6 +53,9 @@ class EcheancesDesSujets {
     /** Catégorie de sources des fins de support (manifestes, {@code categoriesSources}). */
     static final String CATEGORIE_FINS_DE_SUPPORT = "fins-de-support";
 
+    /** Catégories de sources des échéances. */
+    static final Set<String> CATEGORIES = Set.of(CATEGORIE_VERSIONS, CATEGORIE_FINS_DE_SUPPORT);
+
     private static final String FILTRE_SUJET = SubscriptionRequest.Filter.SUJET;
     private static final String PORTEE_PERSONNELLE = "PERSONAL";
 

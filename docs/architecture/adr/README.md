@@ -70,11 +70,12 @@ Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en co
 ### Personnalisation
 
 - [ADR-0023 — Mises en page sélectionnables par utilisateur](0023-mises-en-page-selectionnables.md) — **Accepté**
-- [ADR-0024 — Profils de veille extensibles et cumulables](0024-profils-de-veille-extensibles.md) — **Accepté**
+- [ADR-0024 — Profils de veille extensibles et cumulables](0024-profils-de-veille-extensibles.md) — **Accepté** ; point 2 remplacé en partie par ADR-0051 (affichage d'un profil à la fois)
 - [ADR-0044 — Sujets à suivre depuis un catalogue tenu par l'exploitant](0044-catalogue-de-sujets-suivables.md) — Accepté ; précise ADR-0024
 - [ADR-0045 — Entités culturelles suivies par leur identifiant dans une source ouverte](0045-entites-suivies-par-identifiant-externe.md) — Accepté ; précise ADR-0044
 - [ADR-0046 — Profil emploi : indicateurs officiels du marché du travail, suivis en toute discrétion](0046-profil-emploi-et-indicateurs-officiels.md) — Accepté ; précise ADR-0024 et ADR-0044
 - [ADR-0050 — Collecter les sources éditoriales des sujets comme sources web du catalogue](0050-sources-editoriales-des-sujets.md) — Accepté ; précise ADR-0028 et ADR-0044
+- [ADR-0051 — Cumuler les profils de veille actifs, en afficher un à la fois](0051-un-profil-de-veille-affiche-a-la-fois.md) — Accepté ; remplace en partie le point 2 d'ADR-0024
 
 ### Positionnement
 
