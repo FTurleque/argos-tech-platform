@@ -46,7 +46,7 @@ async function creerDomaine(page: Page) {
   return domaine
 }
 
-test('REG-12-S1 ; REG-13-S1 à S5 : domaine, règle, experte, fiche validée puis vue du lecteur', async ({
+test('REG-12-S1 ; REG-13-S1 à S4 : domaine, règle, experte, fiche validée puis vue du lecteur, au calendrier', async ({
   page,
   navigateurSysteme,
 }) => {

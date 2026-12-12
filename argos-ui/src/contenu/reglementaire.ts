@@ -101,6 +101,36 @@ export function estExpert(domaines: readonly DomaineMetier[], compteId: string |
   return domaines.some((domaine) => domaine.experts.some((expert) => expert.compteId === compteId))
 }
 
+/**
+ * Comptes à désigner : experts actuels, avec les seuls ajouts et retraits faits depuis les experts affichés. Une personne qui
+ * n'est plus proposée n'est pas renvoyée : le serveur refuserait sa désignation.
+ */
+export function comptesADesigner(
+  possibles: readonly MembreEspace[],
+  experts: { affiches: readonly ExpertDomaine[]; actuels: readonly ExpertDomaine[] },
+  choisis: readonly string[],
+): string[] {
+  const affiches = experts.affiches.map((expert) => expert.compteId)
+  const actuels = experts.actuels.map((expert) => expert.compteId)
+  return possibles
+    .map((membre) => membre.compteId)
+    .filter((compte) => (affiches.includes(compte) === choisis.includes(compte) ? actuels.includes(compte) : choisis.includes(compte)))
+}
+
+const LIBELLES_DEMANDE: Readonly<Record<string, string>> = {
+  open: 'ouverte',
+  opened: 'ouverte',
+  closed: 'fermée',
+  merged: 'fusionnée',
+  locked: 'verrouillée',
+  inconnu: 'état inconnu',
+}
+
+/** État d'une demande d'évolution, lu par le serveur sur sa forge ; absent, il n'a pas pu être vérifié. */
+export function libelleDemande(etat: string | null): string {
+  return etat === null ? 'état non vérifié' : (LIBELLES_DEMANDE[etat] ?? etat)
+}
+
 export function libelleSuivi(etat: EtatSuivi): string {
   return LIBELLES_SUIVI[etat] ?? etat
 }
@@ -139,6 +169,24 @@ export function saisieDeFiche(fiche: Pick<FicheAnalyse, 'resume' | 'dateEffet' |
     resume: fiche.resume ?? '',
     dateEffet: fiche.dateEffet ?? '',
     domaines: fiche.domaines.map((domaine) => domaine.code),
+  }
+}
+
+/**
+ * Saisie en cours reportée sur la fiche relue : un champ que la personne n'a pas touché prend la valeur relue, pour ne pas
+ * annuler la correction d'une autre personne.
+ */
+export function reporterSaisie(
+  ancienne: Pick<FicheAnalyse, 'resume' | 'dateEffet' | 'domaines'>,
+  relue: Pick<FicheAnalyse, 'resume' | 'dateEffet' | 'domaines'>,
+  saisie: SaisieFiche,
+): SaisieFiche {
+  const modifiee = correctionDeSaisie(ancienne, saisie) ?? {}
+  const actuelle = saisieDeFiche(relue)
+  return {
+    resume: modifiee.resume === undefined ? actuelle.resume : saisie.resume,
+    dateEffet: saisie.dateEffet === (ancienne.dateEffet ?? '') ? actuelle.dateEffet : saisie.dateEffet,
+    domaines: modifiee.domaines ? saisie.domaines : actuelle.domaines,
   }
 }
 

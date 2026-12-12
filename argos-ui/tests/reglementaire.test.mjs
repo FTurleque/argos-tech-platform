@@ -5,16 +5,19 @@ import assert from 'node:assert/strict'
 import {
   accepteDemande,
   codeDomaine,
+  comptesADesigner,
   correctionDeSaisie,
   estExpert,
   etapesSuivantes,
   expertsPossibles,
   libelleDateEffet,
+  libelleDemande,
   libelleDomaineRattache,
   libelleEvenement,
   libelleExpert,
   libelleRegle,
   precisionEvenement,
+  reporterSaisie,
   saisieDeFiche,
 } from '../src/contenu/reglementaire.ts'
 
@@ -97,4 +100,36 @@ test('les étapes proposées suivent l’ordre du suivi ; une demande s’associ
   for (const etat of ['NOUVEAU', 'SANS_IMPACT', 'LIVRE']) assert.deepEqual(etapesSuivantes(etat), [])
   assert.equal(accepteDemande('EN_ANALYSE'), false)
   assert.equal(accepteDemande('IMPACT_PRODUIT'), true)
+})
+
+test('une saisie en cours garde ses champs modifiés et suit la fiche relue pour les autres', () => {
+  const relue = { resume: 'Réécrit.', dateEffet: '2027-03-01', domaines: [{ ...FICHE.domaines[0], code: 'conges' }] }
+  const intacte = saisieDeFiche(FICHE)
+  assert.deepEqual(reporterSaisie(FICHE, relue, intacte), saisieDeFiche(relue))
+  assert.deepEqual(reporterSaisie(FICHE, relue, { ...intacte, resume: 'Relu.' }), {
+    resume: 'Relu.',
+    dateEffet: '2027-03-01',
+    domaines: ['conges'],
+  })
+  assert.deepEqual(reporterSaisie(FICHE, relue, { ...intacte, dateEffet: '', domaines: [] }), {
+    resume: 'Réécrit.',
+    dateEffet: '',
+    domaines: [],
+  })
+})
+
+test('les experts à désigner gardent les changements faits par d’autres', () => {
+  const experts = (...comptes) => comptes.map((compteId) => ({ compteId, email: null }))
+  const possibles = ['alice', 'bea', 'dora'].map((compteId) => ({ ...BEA, compteId }))
+  // Affichés : alice ; ajoutée par une autre personne : dora ; choix : bea à la place d'alice.
+  assert.deepEqual(comptesADesigner(possibles, { affiches: experts('alice'), actuels: experts('alice', 'dora') }, ['bea']), ['bea', 'dora'])
+  // Retirée entre-temps par une autre personne, alice n'est pas redésignée.
+  assert.deepEqual(comptesADesigner(possibles, { affiches: experts('alice'), actuels: [] }, ['alice', 'bea']), ['bea'])
+  assert.deepEqual(comptesADesigner(possibles, { affiches: experts('parti'), actuels: experts('parti') }, ['parti']), [])
+})
+
+test('l’état d’une demande d’évolution se lit en français', () => {
+  assert.deepEqual(['open', 'opened', 'merged', 'autre', null].map(libelleDemande), [
+    'ouverte', 'ouverte', 'fusionnée', 'autre', 'état non vérifié',
+  ])
 })

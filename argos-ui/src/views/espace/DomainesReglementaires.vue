@@ -1,13 +1,14 @@
 <script setup lang="ts">
 // Domaines d'un espace (REG-12) : leurs règles et leurs experts pour tout membre, leur création et leur modification pour
 // l'administrateur. Les noms des experts et les personnes proposées viennent des membres de l'espace.
-import { nextTick, onMounted, ref } from 'vue'
+import { onMounted, ref } from 'vue'
 import { fetchMembres, type MembreEspace } from '../../api/espaces'
 import { enregistrerDomaine, supprimerDomaine, type DomaineMetier } from '../../api/reglementaire'
 import { messageEchec } from '../../contenu/alimentation'
 import { droitsChanges } from '../../contenu/espaces'
 import { lectureDeVue } from '../../contenu/lecture-vue'
 import { codeDomaine } from '../../contenu/reglementaire'
+import { redonnerFocusSiPerdu } from '../../focus'
 import DomaineReglementaire from './DomaineReglementaire.vue'
 
 const props = defineProps<{
@@ -42,6 +43,14 @@ async function refuser(echec: unknown): Promise<void> {
   erreurAction.value = messageEchec(echec)
   if (droitsChanges(echec)) await props.relireEspace()
   await props.relire()
+  await redonnerFocusSiPerdu(titre)
+}
+
+/** Montre le refus d'une action sur un domaine que la relecture a retiré de la liste. */
+async function signaler(message: string): Promise<void> {
+  annonce.value = ''
+  erreurAction.value = message
+  await redonnerFocusSiPerdu(titre)
 }
 
 /** Crée un domaine ; son code vient du nom, et un code déjà pris n'est pas réécrit. */
@@ -84,8 +93,7 @@ async function supprimer(domaine: DomaineMetier): Promise<void> {
   }
   annonce.value = `Domaine « ${domaine.libelle} » supprimé.`
   await props.relire()
-  await nextTick()
-  titre.value?.focus()
+  await redonnerFocusSiPerdu(titre)
 }
 
 onMounted(chargerMembres)
@@ -95,8 +103,9 @@ onMounted(chargerMembres)
   <section class="card" aria-labelledby="titre-domaines">
     <h2 id="titre-domaines" ref="titre" tabindex="-1">Domaines</h2>
     <p class="muted">
-      Un domaine rassemble les textes qui suivent ses règles. Ses experts, contributeurs ou administrateurs de l’espace,
-      relisent ses fiches avant leur diffusion.
+      Un domaine rassemble les textes qui suivent ses règles ; si aucune règle de l’espace ne s’applique à un texte, l’IA peut
+      lui proposer un domaine. Ses experts, contributeurs ou administrateurs de l’espace, relisent ses fiches avant leur
+      diffusion. Un changement ne vaut que pour les textes collectés ensuite.
     </p>
     <p v-if="erreurLecture" class="status status-down" role="alert" data-erreur="domaines">
       {{ erreurLecture }}
@@ -122,6 +131,7 @@ onMounted(chargerMembres)
           :relire="relire"
           :relire-espace="relireEspace"
           :supprimer="() => supprimer(domaine)"
+          :signaler="signaler"
         />
       </li>
     </ul>

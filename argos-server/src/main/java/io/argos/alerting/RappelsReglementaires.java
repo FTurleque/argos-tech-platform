@@ -98,8 +98,7 @@ public class RappelsReglementaires {
                 : "dans " + echeance.joursRestants() + " jours";
         String titre = "Entrée en vigueur " + quand + " (" + echeance.dateEffet() + ") : " + borne(echeance.titre(), TITRE_FICHE_MAX);
         String cle = "REGLEMENTAIRE|" + echeance.ficheId() + "|" + echeance.dateEffet() + "|J-" + echeance.jourRappel();
-        // L'IHM n'a pas encore d'écran réglementaire : le lien ouvre le texte officiel (comme les rappels
-        // d'opportunités) ; la fiche reste consultable par l'API.
+        // Le lien ouvre le texte officiel, comme les rappels d'opportunités.
         String lien = echeance.lienOfficiel();
         ContenuAlerte contenu = new ContenuAlerte(List.of(new ContenuAlerte.Element(null,
                 titre + ". Domaines : " + String.join(", ", echeance.domaines()) + ". " + FicheAnalyse.AVIS_JURIDIQUE, null,
