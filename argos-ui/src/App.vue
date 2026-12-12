@@ -5,6 +5,7 @@ import { focaliserVueOuverte } from './focus'
 import { isDesktop, surOuvertureAlerte } from './platform'
 import ChoixProfilAffiche from './contenu/ChoixProfilAffiche.vue'
 import { construireNavigation } from './contenu/navigation'
+import BoutonTheme from './contenu/BoutonTheme.vue'
 import SousMenu from './contenu/SousMenu.vue'
 import { arreterSuiviPoste, demarrerSuiviPoste, etatPoste, oublierCoupure } from './contenu/suivi-poste'
 import { etatSession, expirationSurPlace, oublierRefus, sessionOuverte, sessionQuittee, seDeconnecter } from './session/session'
@@ -137,6 +138,8 @@ async function voirLesAlertes(naviguer: (clic: MouseEvent) => Promise<unknown>, 
         </template>
       </nav>
       <div class="zone-droite">
+        <!-- Bouton de thème, à gauche de l'icône de paramétrage (AFF-12) : le thème est une préférence du compte. -->
+        <BoutonTheme v-if="etatSession.etat === 'CONNECTE'" />
         <!-- Icône de paramétrage, à gauche du nom (AFF-10) : une navigation à part, qui garde sa place à droite. -->
         <nav class="nav nav-parametres" aria-label="Paramètres">
           <SousMenu :groupe="navigation.parametres" />

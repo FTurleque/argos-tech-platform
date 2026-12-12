@@ -5,8 +5,10 @@ import { createApp, h as creerNoeud } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '../src/App.vue'
 import '../src/assets/main.css'
+import '../src/assets/theme.css'
 import { ROUTES_IHM } from '../src/router'
 import { etatSession } from '../src/session/session'
+import { installerTheme } from '../src/theme'
 
 const session = new URLSearchParams(window.location.search).get('session')
 const ouverte = session === 'ouverte'
@@ -56,4 +58,6 @@ const router = createRouter({
 const adresses: Record<string, string> = { ouverte: '/veille', expiree: '/a-propos' }
 const pageDemandee = new URLSearchParams(window.location.search).get('page')
 await router.push(pageDemandee?.startsWith('/') ? pageDemandee : (adresses[session ?? ''] ?? '/connexion'))
+// Thème « Système » suivi comme par l'application (AFF-12) : sans compte vérifié, celui du poste.
+installerTheme()
 createApp(App).use(router).mount('#app')

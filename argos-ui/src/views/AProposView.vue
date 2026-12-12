@@ -126,7 +126,7 @@ onMounted(() => {
   border: 1px solid var(--border);
   border-left: 4px solid var(--navy);
   border-radius: 8px;
-  background: #f8fafc;
+  background: var(--etat-fond);
 }
 .encadre h2 { margin-top: 0; }
 code { overflow-wrap: anywhere; }

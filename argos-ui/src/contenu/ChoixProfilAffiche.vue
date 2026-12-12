@@ -71,8 +71,8 @@ onUnmounted(() => {
 <style scoped>
 .profil-affiche { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 0.75rem; min-width: 0; }
 .profil-affiche :deep(select) {
-  color: #fff; background: var(--navy); border: 1px solid #fff; border-radius: 6px; padding: 0.15rem 0.35rem;
+  color: var(--sur-barre); background: var(--barre); border: 1px solid var(--sur-barre); border-radius: 6px; padding: 0.15rem 0.35rem;
 }
-.profil-affiche :deep(select:focus-visible) { outline: 2px solid #fff; outline-offset: 2px; }
+.profil-affiche :deep(select:focus-visible) { outline: 2px solid var(--sur-barre); outline-offset: 2px; }
 p { margin: 0; }
 </style>

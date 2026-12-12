@@ -28,7 +28,7 @@ class MigrationV57Test {
     @Test
     void abo14S4RepriseDesAbonnementsExistants() throws SQLException {
         try (BaseJetable jetable = BaseJetable.creer("argos_migration_v57")) {
-            jetable.migrer("55");
+            jetable.migrer("56");
             try (Connection connexion = jetable.connecter()) {
                 UUID bea = compte(connexion, "bea", "{culture,developpeur}");
                 UUID sujet = personnel(connexion, bea, "[{\"type\":\"SUJET\",\"value\":\"docker\"}]", "ACTIVE");

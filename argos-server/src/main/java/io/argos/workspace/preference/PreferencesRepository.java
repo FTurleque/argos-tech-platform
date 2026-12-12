@@ -35,7 +35,7 @@ import io.argos.commun.Jdbc;
 public class PreferencesRepository {
 
     private static final String LIRE =
-            "SELECT mise_en_page, profils_actifs, presentation_veille, contenu_veille, profil_affiche"
+            "SELECT mise_en_page, profils_actifs, presentation_veille, contenu_veille, theme, profil_affiche"
                     + " FROM workspace_preference_utilisateur WHERE compte_id = ?";
 
     private final DataSource dataSource;
@@ -63,6 +63,7 @@ public class PreferencesRepository {
         return new PreferencesUtilisateur(compte, Optional.ofNullable(resultat.getString("mise_en_page")), actifs,
                 Optional.ofNullable(resultat.getString("presentation_veille")),
                 Optional.ofNullable(resultat.getString("contenu_veille")),
+                Optional.ofNullable(resultat.getString("theme")),
                 Optional.ofNullable(resultat.getString("profil_affiche")));
     }
 
@@ -100,6 +101,18 @@ public class PreferencesRepository {
                 DO UPDATE SET contenu_veille = EXCLUDED.contenu_veille, modifie_le = now()
                 """;
         ecrire(compte, "Enregistrement du contenu de la veille impossible", sql, Jdbc.parametres(compte, contenu.name()));
+    }
+
+    /** Remplace le thème d'affichage enregistré. */
+    @Transactional
+    public void enregistrerTheme(UUID compte, ThemeAffichage theme) {
+        String sql = """
+                INSERT INTO workspace_preference_utilisateur (compte_id, theme, modifie_le)
+                VALUES (?, ?, now())
+                ON CONFLICT (compte_id)
+                DO UPDATE SET theme = EXCLUDED.theme, modifie_le = now()
+                """;
+        ecrire(compte, "Enregistrement du thème impossible", sql, Jdbc.parametres(compte, theme.name()));
     }
 
     /** Remplace le profil affiché enregistré. */

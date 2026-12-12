@@ -13,6 +13,7 @@ import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.workspace.preference.ContenuVeille;
 import io.argos.workspace.preference.PreferencesUtilisateur;
 import io.argos.workspace.preference.PresentationVeille;
+import io.argos.workspace.preference.ThemeAffichage;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
 /**
@@ -50,6 +51,7 @@ public class ResolutionPreferences {
         MiseEnPageResolue miseEnPage = miseEnPage(enregistrees.miseEnPage().orElse(null));
         Optional<PresentationVeille> presentation = enregistrees.presentation().flatMap(PresentationVeille::reconnue);
         Optional<ContenuVeille> contenu = enregistrees.contenu().flatMap(ContenuVeille::reconnu);
+        Optional<ThemeAffichage> theme = enregistrees.theme().flatMap(ThemeAffichage::reconnu);
         List<String> publies = new ArrayList<>();
         List<String> ignores = new ArrayList<>();
         for (String profil : enregistrees.profilsActifs()) {
@@ -61,6 +63,7 @@ public class ResolutionPreferences {
                 miseEnPage.message(), actifs, parDefaut, List.copyOf(ignores),
                 presentation.orElse(PresentationVeille.PAR_DEFAUT).name(), presentation.map(Enum::name).orElse(null),
                 contenu.orElse(ContenuVeille.PAR_DEFAUT).name(), contenu.map(Enum::name).orElse(null),
+                theme.orElse(ThemeAffichage.PAR_DEFAUT).name(), theme.map(Enum::name).orElse(null),
                 profilAffiche(enregistrees.profilAffiche(), actifs));
     }
 

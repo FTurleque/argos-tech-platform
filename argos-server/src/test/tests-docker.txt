@@ -56,6 +56,7 @@ io/argos/api/inventaire/ImportManuelTest.java
 io/argos/api/preference/PreferencesContenuTest.java
 io/argos/api/preference/PreferencesPresentationTest.java
 io/argos/api/preference/PreferencesResourceTest.java
+io/argos/api/preference/PreferencesThemeTest.java
 io/argos/api/recherche/LimiteDebitRechercheVeilleTest.java
 io/argos/api/recherche/MesurePerformanceRechercheTest.java
 io/argos/api/recherche/RechercheBorneeTest.java
@@ -112,6 +113,7 @@ io/argos/chain/MigrationV49Test.java
 io/argos/chain/MigrationV50Test.java
 io/argos/chain/MigrationV53Test.java
 io/argos/chain/MigrationV55Test.java
+io/argos/chain/MigrationV56Test.java
 io/argos/chain/MigrationV57Test.java
 io/argos/chain/ParcoursArtisteTest.java
 io/argos/chain/ParcoursIaTest.java

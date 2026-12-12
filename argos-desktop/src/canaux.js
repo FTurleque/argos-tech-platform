@@ -15,6 +15,7 @@ const CANAUX = Object.freeze({
   REGLAGES_CHANGES: 'argos:settings',
   CONNEXION_PREPARER: 'argos:login-prepare',
   CONNEXION_AUTORISER: 'argos:login-authorize',
+  THEME: 'argos:theme',
 });
 
 /**
@@ -82,6 +83,7 @@ function ouvrirAlerte(fenetre, id) {
  * @param {(notification: {title: string, body: string}) => boolean} dependances.notifier notification libre déjà bornée
  * @param {() => object} dependances.vueReglages réglages présentés à l'IHM
  * @param {ReturnType<typeof import('./connexion').creerConnexion>} dependances.connexion connexion OIDC (ACC-10)
+ * @param {(theme: unknown) => boolean} dependances.changerTheme garde et applique le thème du compte, faux si refusé (AFF-12)
  */
 function enregistrerCanaux(ipcMain, dependances) {
   /**
@@ -111,6 +113,8 @@ function enregistrerCanaux(ipcMain, dependances) {
   ipcMain.handle(CANAUX.CONNEXION_AUTORISER, garde(null, (url) => (
     typeof url === 'string' ? dependances.connexion.autoriser(url) : null
   )));
+  // Thème du compte (AFF-12) : seul un thème admis est gardé par le poste, pour sa prochaine fenêtre.
+  ipcMain.handle(CANAUX.THEME, garde(false, (theme) => dependances.changerTheme(theme)));
 }
 
 module.exports = {

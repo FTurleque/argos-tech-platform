@@ -48,6 +48,12 @@ public class PreferencesService {
         return repository.lire(compte);
     }
 
+    /** Remplace le thème d'affichage de l'utilisateur (AFF-12). */
+    public PreferencesUtilisateur choisirTheme(UUID compte, ThemeAffichage theme) {
+        repository.enregistrerTheme(Objects.requireNonNull(compte), Objects.requireNonNull(theme));
+        return repository.lire(compte);
+    }
+
     /** Remplace le profil affiché dans « Ma veille » et « Actualités » (PRF-22) ; l'appelant vérifie qu'il est actif. */
     public PreferencesUtilisateur choisirProfilAffiche(UUID compte, String profil) {
         repository.enregistrerProfilAffiche(Objects.requireNonNull(compte), Objects.requireNonNull(profil));

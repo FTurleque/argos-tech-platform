@@ -263,11 +263,13 @@
     "sousMenu": "Paramètres",
     "reserve": null,
     "paragraphes": [
-      "La présentation de votre veille, avec un aperçu sur des données d’exemple : classique, journal, fantaisie ou gazette. La présentation change, jamais le contenu ; le choix vaut pour le portail web comme pour l’application desktop."
+      "La présentation de votre veille, avec un aperçu sur des données d’exemple : classique, journal, fantaisie ou gazette. La présentation change, jamais le contenu ; le choix vaut pour le portail web comme pour l’application desktop.",
+      "Le thème, « Système », « Clair » ou « Sombre », se choisit sur la même page ou par le bouton de thème de la barre, à gauche de l’icône de paramétrage. « Système » suit le réglage clair ou sombre du poste. Le nom du bouton dit le thème appliqué ; Entrée ou Espace l’ouvre, Échap le referme. Le thème est enregistré sur votre compte, pour le portail web comme pour l’application desktop."
     ],
     "etapes": [
       "Ouvrez l’icône de paramétrage, puis « Mise en page ».",
-      "Choisissez une présentation : l’aperçu la montre aussitôt, et elle est enregistrée."
+      "Choisissez une présentation : l’aperçu la montre aussitôt, et elle est enregistrée.",
+      "Choisissez un thème dans la même page, ou par le bouton de thème de la barre : il s’applique aussitôt, sans rechargement."
     ],
     "capture": {
       "fichier": "mise-en-page.webp",
