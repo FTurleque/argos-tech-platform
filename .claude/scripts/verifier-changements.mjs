@@ -40,6 +40,8 @@ export const CONTROLES = [
     commandes: ['node scripts/verifier-royaume.mjs'] },
   { nom: 'documentation', concerne: (chemin) => SOURCES_DOCUMENTAIRES.test(chemin),
     commandes: ['node scripts/verifier-docs.mjs'] },
+  { nom: 'openspec', concerne: (chemin) => chemin.startsWith('openspec/'),
+    commandes: ['openspec validate --all --strict'] },
   { nom: 'outils-claude',
     concerne: (chemin) => /^(\.claude\/(hooks|scripts|lib)|scripts\/nommage)\/.*\.mjs$|^scripts\/verifier-nommage\.mjs$/.test(chemin),
     commandes: ['node --test ".claude/hooks/*.test.mjs"'] },

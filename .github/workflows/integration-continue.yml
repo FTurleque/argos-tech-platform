@@ -203,6 +203,15 @@ jobs:
         run: node scripts/verifier-docs.mjs --rendu
       - name: Contrôle de nommage
         run: node scripts/verifier-nommage.mjs
+      # Spécifications et changements OpenSpec en mode strict, où un avertissement est un échec (exigence de plus de
+      # 500 caractères, par exemple). OpenSpec CLI 2.2.0 (licence MIT, outil de la CI seulement, non livré), installé sans
+      # script d'installation, télémétrie coupée.
+      - name: OpenSpec CLI
+        run: npm install -g --ignore-scripts @fission-ai/openspec@2.2.0
+      - name: Validation stricte OpenSpec
+        env:
+          OPENSPEC_TELEMETRY: '0'
+        run: openspec validate --all --strict
       # AUD-QUA-18 : les seuils des méthodes sont bloquants (PMD, job serveur) ; un fichier de plus de 300 lignes est
       # signalé sans bloquer.
       - name: Fichiers Java longs (signalement)
