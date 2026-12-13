@@ -12,3 +12,5 @@ Les maquettes des écrans d'ARGOS sont dans un fichier Figma du porteur (pages �
 **How to apply:** un lot qui change un écran met sa maquette à jour, avec des données fictives. Le forfait Starter limite le nombre d'appels du connecteur : préparer le script entier avant d'appeler, grouper les captures, ne pas appeler pour une simple lecture.
 
 Le porteur modifie aussi ce fichier à la main : relire les écrans et le composant « Barre » avant d'écrire, reprendre ses modifications dans l'IHM, ne jamais recréer un écran par-dessus. Quota épuisé : le fichier se lit dans le navigateur intégré, en lecture seule, par `?node-id=<écran>` ; aucun script dans la page.
+
+Écrire sans quota : un plugin de développement local (`maquettes-figma.local/` du dépôt principal, ignoré par Git), importé dans Figma Desktop par « Plugins », « Développement », et lancé avec l'accord du porteur. Un plugin ordinaire n'a ni `figma.createAutoLayout` ni `node.screenshot`. Relire chaque écran à 50 % après l'envoi, et le comparer à l'IHM.
