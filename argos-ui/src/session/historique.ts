@@ -16,18 +16,26 @@ export const ETAT_DECONNEXION = { [DECONNEXION]: true }
 export const ETAT_VUE_RETENUE = { [VUE_RETENUE]: true }
 
 /**
+ * Historique donné à `createRouter`, état des entrées compris : le type de `router.options.history` ne déclare pas
+ * `state`, que portent les historiques de vue-router (par « hash » et en mémoire).
+ */
+function historiqueComplet(router: Router): RouterHistory {
+  return router.options.history as RouterHistory
+}
+
+/**
  * L'entrée courante est l'écran de connexion qu'une déconnexion a mis à la place d'une vue. La marque suit l'entrée quand
  * une autre adresse la remplace : l'adresse est donc contrôlée aussi.
  */
 export function entreeDeDeconnexion(router: Router): boolean {
-  const historique = router.options.history
+  const historique = historiqueComplet(router)
   return historique.state[DECONNEXION] === true && historique.location === router.resolve({ name: 'connexion' }).fullPath
 }
 
 /** Marque l'entrée de chaque vue protégée affichée. */
 export function marquerVuesProtegees(router: Router): void {
   router.afterEach((destination, _depart, echec) => {
-    const historique = router.options.history
+    const historique = historiqueComplet(router)
     if (echec || destination.meta.public === true || historique.state[VUE_RETENUE]) return
     historique.replace(historique.location, { ...historique.state, ...ETAT_VUE_RETENUE })
   })
@@ -37,6 +45,7 @@ export function marquerVuesProtegees(router: Router): void {
  * La navigation retrouve une entrée qui retient une vue (retour, avance, rechargement) : l'historique est déjà à la
  * destination et l'entrée porte la marque. Une adresse que la personne ouvre n'a pas cette marque.
  */
-export function retrouveUneVueRetenue(historique: RouterHistory, destination: string): boolean {
+export function retrouveUneVueRetenue(router: Router, destination: string): boolean {
+  const historique = historiqueComplet(router)
   return historique.location === destination && historique.state[VUE_RETENUE] === true
 }
