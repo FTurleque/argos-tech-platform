@@ -135,7 +135,7 @@ Scénarios EMP-01-S1 à S3, EMP-02-S1, EMP-03-S1 à S7, EMP-04-S1 à S3, EMP-05-
 
 - Le client de l'API suit la forme provisoire décrite dans `argos-server/src/test/resources/fixtures/NOTICE` : les chemins et les réponses réels ne sont pas relevés (G-Q68). Aucune recette contre l'API réelle n'a été exécutée ; la vérification « jeton obtenu en recette » de la tâche 1.1 reste à faire par l'exploitant.
 - La liste « Mes baromètres » de l'IHM lit tous les suivis par pages de 200 sans pagination à l'écran (G-Q76).
-- Le client desktop 0.3.0 publié ignore le champ `etat` : un baromètre suspendu y paraît « Suivi », et sa reprise passe par « Abonnements » ; la prochaine version du desktop embarque l'IHM à jour (G-Q84).
+- Le client desktop 0.3.0 publié ignore le champ `etat` : un baromètre suspendu y paraît « Suivi », et sa reprise passe par « Abonnements » ; la 0.4.0 embarque l'IHM à jour (G-Q84).
 
 ## Questions ouvertes
 
