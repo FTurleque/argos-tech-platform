@@ -49,7 +49,8 @@ Rôle de chaque plugin activé (`enabledPlugins`), selon la documentation et les
 |---|---|
 | `archgate@archgate` | gouvernance par les ADR : commande `archgate` (les sous-commandes `check`, `review-context`, `adr list` et `adr show` sont celles que `permissions.allow` autorise) et skills de relecture et de retour d'expérience |
 | `code-supervisor@ai-toolkit-registry` | relecture automatique de fin de tour (sécurité, bugs introduits, duplication, complexité, nommage, conventions) sans modifier le code ; réglages dans [`supervisor.config.json`](supervisor.config.json) |
-| `openspec@ai-toolkit-registry` | skills du flux OpenSpec (proposer, continuer, appliquer, vérifier, archiver) ; guide : [`guide-openspec-detailed-uml.md`](../docs/specifications/guide-openspec-detailed-uml.md) |
+
+Les skills OpenSpec (proposer, continuer, appliquer, vérifier, archiver) viennent de la CLI `openspec` du poste, pas d'un plugin ; guide : [`guide-openspec-detailed-uml.md`](../docs/specifications/guide-openspec-detailed-uml.md).
 
 Permissions accordées sans confirmation (`permissions.allow`) : `openspec`, `archgate check`, `archgate review-context`, `archgate adr list`, `archgate adr show`, `git status`, `git diff`, `git log`. Lecture refusée (`permissions.deny`) : `.env`, `.env.*` et `sauvegardes/`.
 
