@@ -5,7 +5,7 @@
 - [Nommage](feedback_nommage.md) — aucun nom d'une ou deux lettres (c, ps, rs, e…) ; noms explicites, complexité du code touché traitée
 - [Nommage des fichiers neufs](feedback_nommage_fichiers_suivis.md) — verifier-nommage ne lit que les fichiers suivis : le lancer après `git add`
 - [Superviseur](feedback_superviseur.md) — corriger ses remontées : captures précises, pas de null JS interne, BigDecimal pour les montants
-- [Installation poste](project_installation_poste.md) — pile Docker idp-local sur 8088, desktop installé, recette R-1 à R-5
+- [Installation poste](project_installation_poste.md) — pile Docker idp-local sur 8088, desktop installé, mise à jour et recette R-13 ouverte
 - [Éléments gardés au ménage](project_elements_gardes.md) — worktree `inscription-premiere-connexion.local`, `suivis.local`, `maj-installation.local` : ne pas supprimer
 - [Numérotation ADR et Q-n](project_numerotation_adr.md) — numéro libre dans toutes les branches et worktrees ouverts, pas seulement main
 - [Performance sous RLS](project_performance_rls.md) — la politique se paie par ligne lue ; campagne de performance avant de livrer

@@ -6,7 +6,7 @@
 | Spec de référence | [`/openspec/specs/veille-reglementaire/spec.md`](/openspec/specs/veille-reglementaire/spec.md) |
 | Changements archivés | [`2026-11-17-suivre-veille-reglementaire`](/openspec/changes/archive/2026-11-17-suivre-veille-reglementaire/proposal.md) |
 | Changements archivés, suite | [`durcir-autorisations-et-debits`](/openspec/changes/archive/2026-11-25-durcir-autorisations-et-debits/proposal.md) (REG-09) ; [`fiabiliser-ma-veille`](/openspec/changes/archive/2026-12-06-fiabiliser-ma-veille/proposal.md) (REG-11) |
-| Changement en cours | [`completer-le-parametrage`](/openspec/changes/completer-le-parametrage/proposal.md) (REG-12 à REG-14) |
+| Changement archivé du 2026-12-13 | [`completer-le-parametrage`](/openspec/changes/archive/2026-12-13-completer-le-parametrage/proposal.md) (REG-12 à REG-14) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `reg-intel`, `source-ingestion`, `catalog`, `ai-gateway`, `scm-connector`, `alerting` (arc42 §5.4.3) |
 | Décision | [ADR-0030](../architecture/adr/0030-veille-reglementaire-expert-metier.md) (Accepté), qui remplace ADR-0018 |
@@ -171,7 +171,7 @@ Les contrôles de la fiche (REG-09) puis du propriétaire du dépôt de la deman
 
 ## Critères d'acceptation
 
-Scénarios REG-01-S1 à REG-11-S4 de la [spec de référence](/openspec/specs/veille-reglementaire/spec.md), puis REG-12 à REG-14 du changement `completer-le-parametrage` : REG-01 à REG-08 du changement `suivre-veille-reglementaire`, REG-09 de `durcir-autorisations-et-debits`, REG-10 de `restreindre-rattachement-depots`, REG-11 de `fiabiliser-ma-veille` ; chacun est couvert par un test (voir la traçabilité).
+Scénarios REG-01-S1 à REG-14-S2 de la [spec de référence](/openspec/specs/veille-reglementaire/spec.md) : REG-01 à REG-08 du changement `suivre-veille-reglementaire`, REG-09 de `durcir-autorisations-et-debits`, REG-10 de `restreindre-rattachement-depots`, REG-11 de `fiabiliser-ma-veille`, REG-12 à REG-14 de `completer-le-parametrage` ; chacun est couvert par un test (voir la traçabilité). Sur le poste, recette R-11 pour les écrans sans domaine ni fiche ; la recette R-13 (domaine, fiches, rappel) n’est pas jouée (`docs/deploiement/recette-poste.md`).
 
 ## Interprétations introduites par un changement
 
