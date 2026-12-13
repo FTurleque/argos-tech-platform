@@ -4,7 +4,7 @@
 
 ### Requirement: IAG-09 Motif de rejet d'une sortie observable
 Le système DOIT (MUST) compter chaque sortie de modèle rejetée par tâche et par motif, et journaliser ce motif. Il NE DOIT PAS (MUST NOT) écrire le texte du modèle ni les entrées dans la métrique ou le journal.
-Source : recette R-10 du 2026-12-13 ; IAG-01, IAG-04 ; ADR-0036 (Accepté). Statut : [PROPOSITION].
+Source : recette R-10 du 2026-12-13 ; IAG-01, IAG-04 ; ADR-0036 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: IAG-09-S1 Rejets comptés par motif
 - **WHEN** la passerelle rejette une sortie illisible en JSON, hors du schéma, hors borne, qui n'est pas du français ou qui recopie une entrée
