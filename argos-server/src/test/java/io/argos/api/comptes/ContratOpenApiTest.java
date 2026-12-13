@@ -26,11 +26,11 @@ class ContratOpenApiTest {
         operation(contrat, "/api/v1/espaces/{espaceId}/membres", "get", "200", "401", "404");
         operation(contrat, "/api/v1/espaces/{espaceId}/membres/{compteId}/role", "put", "200", "401", "403", "404", "409");
         operation(contrat, "/api/v1/espaces/{espaceId}/membres/{compteId}", "delete", "204", "401", "403", "404", "409");
-        operation(contrat, "/api/v1/espaces/{espaceId}/invitations", "post", "201", "400", "401", "403", "404");
+        operation(contrat, "/api/v1/espaces/{espaceId}/invitations", "post", "201", "400", "401", "403", "404", "409");
         operation(contrat, "/api/v1/espaces/{espaceId}/invitations", "get", "200", "400", "401", "403", "404");
         operation(contrat, "/api/v1/espaces/{espaceId}/invitations/{invitationId}", "delete", "204", "401", "403",
                 "404", "409");
-        operation(contrat, "/api/v1/invitations", "get", "200", "401");
+        operation(contrat, "/api/v1/invitations", "get", "200", "400", "401");
         operation(contrat, "/api/v1/invitations/{invitationId}/acceptation", "post", "200", "401", "404", "409");
 
         contrat.body("components.schemas", hasKey("Role"))

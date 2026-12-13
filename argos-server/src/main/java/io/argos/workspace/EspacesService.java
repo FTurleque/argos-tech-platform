@@ -58,10 +58,21 @@ public class EspacesService {
     /** Longueur maximale du nom d'un espace, celle de la contrainte de la table. */
     private static final int NOM_MAX = 120;
 
+    /** Fin de requête d'une liste paginée : taille, puis décalage. */
+    private static final String PAGE = " LIMIT ? OFFSET ?";
+
+    /** Longueur maximale d'une adresse e-mail (RFC 5321). */
+    private static final int EMAIL_MAX = 254;
+
+    /** Forme d'une adresse ; son analyse est coûteuse sur un texte long, dont la longueur se contrôle donc avant. */
     private static final Pattern EMAIL = Pattern.compile("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$");
 
     @ConfigProperty(name = "argos.invitations.validite-jours", defaultValue = "14")
     int validiteJours;
+
+    /** Nombre maximal d'invitations en attente et non expirées d'un espace (ACC-24). */
+    @ConfigProperty(name = "argos.invitations.en-attente-max", defaultValue = "50")
+    int enAttenteMax;
 
     @Inject
     Clock horloge;
@@ -81,6 +92,10 @@ public class EspacesService {
         Optional<Role> role = base.executer(new Contexte(compte.id(), null, null), connexion -> Jdbc.unique(connexion,
                 "SELECT role FROM appartenance WHERE espace_id = ? AND compte_id = argos_compte_courant()",
                 Jdbc.parametres(espaceId), resultat -> Role.valueOf(resultat.getString(1))));
+        return roleSuffisant(role, minimum);
+    }
+
+    private static Role roleSuffisant(Optional<Role> role, Role minimum) {
         if (role.isEmpty()) {
             throw new AccesRefuse(MotifRefus.NON_MEMBRE);
         }
@@ -218,10 +233,17 @@ public class EspacesService {
 
     // ------------------------------------------------------------------ invitations
 
-    /** Invite une adresse e-mail avec un rôle ; réservé aux administrateurs (ACC-05-S1). */
+    /**
+     * Invite une adresse e-mail avec un rôle ; réservé aux administrateurs (ACC-05-S1). Les contrôles d'ACC-24
+     * s'exécutent sous le verrou de l'espace : deux demandes concurrentes passent l'une après l'autre.
+     *
+     * @throws RegleViolee {@code DEJA_MEMBRE} si l'adresse est celle d'un membre, {@code INVITATION_DEJA_EMISE} si une
+     *                     invitation de l'espace l'attend déjà, {@code INVITATIONS_TROP_NOMBREUSES} si l'espace atteint
+     *                     son nombre maximal d'invitations en attente
+     */
     public Invitation inviter(Compte compte, UUID espaceId, String email, Role role) {
         String adresse = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
-        if (!EMAIL.matcher(adresse).matches()) {
+        if (adresse.length() > EMAIL_MAX || !EMAIL.matcher(adresse).matches()) {
             throw new DonneeInvalide("Adresse e-mail invalide.");
         }
         if (role == null) {
@@ -230,11 +252,37 @@ public class EspacesService {
         exiger(compte, espaceId, Role.ADMINISTRATEUR);
         UUID id = UUID.randomUUID();
         return base.executer(new Contexte(compte.id(), null, espaceId), connexion -> {
+            verrouillerEspace(connexion, espaceId);
+            // Le rôle a pu changer pendant l'attente du verrou.
+            roleSuffisant(roleLu(connexion, espaceId, compte.id()), Role.ADMINISTRATEUR);
+            verifierEmission(connexion, espaceId, adresse);
             Jdbc.modifier(connexion, "INSERT INTO invitation (id, espace_id, email, role, invite_par, expire_le)"
                     + " VALUES (?, ?, ?, ?, argos_compte_courant(), now() + make_interval(days => ?))",
                     Jdbc.parametres(id, espaceId, adresse, role.name(), validiteJours));
             return lireInvitations(connexion, LectureInvitations.PAR_IDENTIFIANT, id).get(0);
         });
+    }
+
+    private void verifierEmission(Connection connexion, UUID espaceId, String adresse) {
+        if (compter(connexion, "SELECT count(*) FROM appartenance a JOIN compte co ON co.id = a.compte_id"
+                + " WHERE a.espace_id = ? AND lower(co.email) = ?", espaceId, adresse) > 0) {
+            throw new RegleViolee("DEJA_MEMBRE", "Cette personne est déjà membre de l'espace.");
+        }
+        OffsetDateTime maintenant = LectureHeure.dateHeure(horloge);
+        if (compter(connexion, "SELECT count(*) FROM invitation WHERE espace_id = ? AND lower(email) = ?"
+                + " AND etat = 'EN_ATTENTE' AND expire_le > ?", espaceId, adresse, maintenant) > 0) {
+            throw new RegleViolee("INVITATION_DEJA_EMISE",
+                    "Une invitation attend déjà cette adresse. Révoquez-la pour en émettre une autre.");
+        }
+        if (compter(connexion, "SELECT count(*) FROM invitation WHERE espace_id = ? AND etat = 'EN_ATTENTE' AND expire_le > ?",
+                espaceId, maintenant) >= enAttenteMax) {
+            throw new RegleViolee("INVITATIONS_TROP_NOMBREUSES", "L'espace a déjà " + enAttenteMax
+                    + " invitations en attente, le nombre maximal. Révoquez-en une avant d'inviter une autre personne.");
+        }
+    }
+
+    private static long compter(Connection connexion, String requete, Object... valeurs) {
+        return Jdbc.unique(connexion, requete, Jdbc.parametres(valeurs), resultat -> resultat.getLong(1)).orElse(0L);
     }
 
     /**
@@ -245,9 +293,8 @@ public class EspacesService {
     public Page<Invitation> invitations(Compte compte, UUID espaceId, Pagination pagination) {
         exiger(compte, espaceId, Role.ADMINISTRATEUR);
         return base.executer(new Contexte(compte.id(), null, espaceId), connexion -> {
-            long total = Jdbc.unique(connexion, "SELECT count(*) FROM invitation WHERE espace_id = ?",
-                    Jdbc.parametres(espaceId), resultat -> resultat.getLong(1)).orElse(0L);
-            List<Invitation> invitations = Jdbc.lister(connexion, LectureInvitations.PAR_ESPACE.sql + " LIMIT ? OFFSET ?",
+            long total = compter(connexion, "SELECT count(*) FROM invitation WHERE espace_id = ?", espaceId);
+            List<Invitation> invitations = Jdbc.lister(connexion, LectureInvitations.PAR_ESPACE.sql + PAGE,
                     Jdbc.parametres(espaceId, pagination.taille(), pagination.decalage()), EspacesService::invitation);
             return Page.depuis(invitations, pagination, total);
         });
@@ -263,14 +310,20 @@ public class EspacesService {
         }
     }
 
-    /** Invitations en attente adressées à l'e-mail vérifié du compte. */
-    public List<Invitation> mesInvitations(Compte compte, String emailVerifie) {
+    /** Page des invitations en attente adressées à l'e-mail vérifié du compte, de la plus ancienne à la plus récente (ACC-25). */
+    public Page<Invitation> mesInvitations(Compte compte, String emailVerifie, Pagination pagination) {
         if (emailVerifie == null) {
-            return List.of();
+            return Page.depuis(List.of(), pagination, 0);
         }
-        return base.executer(new Contexte(compte.id(), emailVerifie, null),
-                connexion -> lireInvitations(connexion, LectureInvitations.EN_ATTENTE_POUR_EMAIL,
-                        LectureHeure.dateHeure(horloge), emailVerifie));
+        OffsetDateTime maintenant = LectureHeure.dateHeure(horloge);
+        return base.executer(new Contexte(compte.id(), emailVerifie, null), connexion -> {
+            long total = compter(connexion, "SELECT count(*) FROM invitation i WHERE "
+                    + LectureInvitations.EN_ATTENTE_POUR_EMAIL.condition, maintenant, emailVerifie);
+            List<Invitation> recues = Jdbc.lister(connexion, LectureInvitations.EN_ATTENTE_POUR_EMAIL.sql + PAGE,
+                    Jdbc.parametres(maintenant, emailVerifie, pagination.taille(), pagination.decalage()),
+                    EspacesService::invitation);
+            return Page.depuis(recues, pagination, total);
+        });
     }
 
     /**
@@ -299,19 +352,18 @@ public class EspacesService {
         }
         UUID espaceId = invitation.espaceId();
         return base.executer(contexte.dansEspace(espaceId), connexion -> {
-            boolean dejaMembre = Jdbc.unique(connexion,
-                    "SELECT 1 FROM appartenance WHERE espace_id = ? AND compte_id = argos_compte_courant()",
-                    Jdbc.parametres(espaceId), resultat -> resultat.getInt(1)).isPresent();
-            if (dejaMembre) {
-                throw new RegleViolee("DEJA_MEMBRE", "Vous êtes déjà membre de cet espace.");
-            }
-            Jdbc.modifier(connexion, "INSERT INTO appartenance (espace_id, compte_id, role) VALUES (?, argos_compte_courant(), ?)",
-                    Jdbc.parametres(espaceId, invitation.role().name()));
-            int acceptees = Jdbc.modifier(connexion, "UPDATE invitation SET etat = 'ACCEPTEE', destinataire_id = argos_compte_courant()"
-                    + " WHERE id = ? AND etat = 'EN_ATTENTE'", Jdbc.parametres(invitationId));
-            if (acceptees != 1) {
+            // Verrou de l'invitation : une révocation ou une autre acceptation de la même invitation passe avant ou après.
+            if (Jdbc.unique(connexion, "SELECT 1 FROM invitation WHERE id = ? AND etat = 'EN_ATTENTE' FOR UPDATE",
+                    Jdbc.parametres(invitationId), resultat -> resultat.getInt(1)).isEmpty()) {
                 throw new RegleViolee("INVITATION_INACTIVE", "L'invitation n'est plus en attente.");
             }
+            int entrees = Jdbc.modifier(connexion, "INSERT INTO appartenance (espace_id, compte_id, role)"
+                    + " VALUES (?, argos_compte_courant(), ?) ON CONFLICT DO NOTHING", Jdbc.parametres(espaceId, invitation.role().name()));
+            if (entrees == 0) {
+                throw new RegleViolee("DEJA_MEMBRE", "Vous êtes déjà membre de cet espace.");
+            }
+            Jdbc.modifier(connexion, "UPDATE invitation SET etat = 'ACCEPTEE', destinataire_id = argos_compte_courant() WHERE id = ?",
+                    Jdbc.parametres(invitationId));
             return lireEspace(connexion, espaceId).orElseThrow();
         });
     }
@@ -348,9 +400,11 @@ public class EspacesService {
                 FROM invitation i JOIN compte co ON co.id = i.invite_par WHERE %s ORDER BY i.cree_le, i.id
                 """;
 
+        private final String condition;
         private final String sql;
 
         LectureInvitations(String condition) {
+            this.condition = condition;
             this.sql = MODELE.formatted(condition);
         }
     }

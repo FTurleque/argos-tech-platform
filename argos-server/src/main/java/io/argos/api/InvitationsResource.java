@@ -1,9 +1,9 @@
 package io.argos.api;
 
-import java.util.List;
 import java.util.UUID;
 
 import jakarta.inject.Inject;
+import jakarta.ws.rs.BeanParam;
 import jakarta.ws.rs.GET;
 import jakarta.ws.rs.POST;
 import jakarta.ws.rs.Path;
@@ -16,6 +16,7 @@ import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
 import io.quarkus.security.Authenticated;
+import io.argos.commun.Page;
 import io.argos.workspace.EspacesService;
 import io.argos.workspace.EspacesService.EspaceDeCompte;
 import io.argos.workspace.EspacesService.Invitation;
@@ -35,10 +36,11 @@ public class InvitationsResource {
 
     @GET
     @Operation(summary = "Invitations en attente adressées à l'utilisateur")
-    @APIResponse(responseCode = "200", description = "Invitations en attente")
+    @APIResponse(responseCode = "200", description = "Page d'invitations en attente, de la plus ancienne à la plus récente")
+    @APIResponse(responseCode = "400", description = "Paramètre page ou size non entier")
     @APIResponse(responseCode = "401", description = "Non authentifié")
-    public List<Invitation> mesInvitations() {
-        return espaces.mesInvitations(utilisateur.compte(), utilisateur.emailVerifie());
+    public Page<Invitation> mesInvitations(@BeanParam DemandePage demande) {
+        return espaces.mesInvitations(utilisateur.compte(), utilisateur.emailVerifie(), demande.pagination());
     }
 
     @POST

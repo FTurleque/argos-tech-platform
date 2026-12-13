@@ -5195,6 +5195,9 @@
           },
           "404" : {
             "description" : "Espace introuvable ou utilisateur non membre"
+          },
+          "409" : {
+            "description" : "Adresse d'un membre (DEJA_MEMBRE), invitation déjà en attente (INVITATION_DEJA_EMISE) ou nombre maximal atteint (INVITATIONS_TROP_NOMBREUSES)"
           }
         },
         "security" : [ {
@@ -5593,19 +5596,36 @@
     },
     "/api/v1/invitations" : {
       "get" : {
+        "parameters" : [ {
+          "description" : "Numéro de page, à partir de 0 ; une valeur négative vaut 0 ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "page",
+          "schema" : {
+            "default" : 0,
+            "type" : "integer"
+          }
+        }, {
+          "description" : "Taille de page, de 1 à 200 ; une valeur hors bornes est ramenée à la borne la plus proche ; une valeur non entière donne 400",
+          "in" : "query",
+          "name" : "size",
+          "schema" : {
+            "default" : 50,
+            "type" : "integer"
+          }
+        } ],
         "responses" : {
           "200" : {
             "content" : {
               "application/json" : {
                 "schema" : {
-                  "items" : {
-                    "$ref" : "#/components/schemas/Invitation"
-                  },
-                  "type" : "array"
+                  "$ref" : "#/components/schemas/PageInvitation"
                 }
               }
             },
-            "description" : "Invitations en attente"
+            "description" : "Page d'invitations en attente, de la plus ancienne à la plus récente"
+          },
+          "400" : {
+            "description" : "Paramètre page ou size non entier"
           },
           "401" : {
             "description" : "Non authentifié"

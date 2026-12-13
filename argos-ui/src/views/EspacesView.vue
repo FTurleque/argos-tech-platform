@@ -2,15 +2,26 @@
 // « Espaces » (ACC-23) : invitations reçues et acceptation, espaces de la personne avec son rôle, création d'un espace.
 // Les invitations et les espaces se lisent indépendamment : l'échec de l'une n'empêche pas l'affichage des autres.
 import { nextTick, onMounted, ref } from 'vue'
-import { accepterInvitation, creerEspace, fetchEspaces, type EspaceDeCompte, type InvitationEspace } from '../api/espaces'
+import {
+  accepterInvitation,
+  creerEspace,
+  fetchEspaces,
+  type EspaceDeCompte,
+  type InvitationEspace,
+  type PageInvitations,
+} from '../api/espaces'
+import { nombrePages } from '../api/pagination'
 import { messageEchec } from '../contenu/alimentation'
 import { dateCourte, libelleRole } from '../contenu/espaces'
 import { lireInvitationsRecues } from '../contenu/invitations-recues'
 import { lectureDeVue } from '../contenu/lecture-vue'
+import PaginationListe from '../contenu/PaginationListe.vue'
+import { redonnerFocusSiPerdu } from '../focus'
 
 /** `null` tant qu'aucune lecture n'a abouti, pour ne pas annoncer une liste vide à tort. */
 const espaces = ref<EspaceDeCompte[] | null>(null)
-const invitations = ref<InvitationEspace[] | null>(null)
+const invitations = ref<PageInvitations | null>(null)
+const pageInvitations = ref(0)
 const erreurAction = ref('')
 const annonce = ref('')
 const nom = ref('')
@@ -25,9 +36,24 @@ const {
 } = lectureDeVue(fetchEspaces, (lus) => (espaces.value = lus))
 const {
   erreur: erreurInvitations,
+  enCours: lectureInvitations,
   charger: chargerInvitations,
   reessayer: relireInvitations,
-} = lectureDeVue(lireInvitationsRecues, (lues) => (invitations.value = lues))
+} = lectureDeVue(
+  () => lireInvitationsRecues(pageInvitations.value),
+  (lues) => {
+    invitations.value = lues
+    pageInvitations.value = lues.page
+  },
+)
+
+/** Lit une page d'invitations ; celle déjà affichée le reste pendant la lecture et après son échec. */
+async function allerPage(page: number): Promise<void> {
+  pageInvitations.value = page
+  await chargerInvitations()
+  // La pagination disparaît quand il ne reste qu'une page.
+  await redonnerFocusSiPerdu(titre)
+}
 
 /** Nom affiché d'une invitation : l'espace n'est plus lisible si elle a expiré depuis la lecture. */
 function nomInvitation(invitation: InvitationEspace): string {
@@ -45,6 +71,8 @@ async function rejoindre(invitation: InvitationEspace): Promise<void> {
   } catch (error_) {
     erreurAction.value = messageEchec(error_)
   }
+  // Relit la page affichée, pas celle dont la lecture aurait échoué.
+  pageInvitations.value = invitations.value?.page ?? 0
   await Promise.all([chargerInvitations(), chargerEspaces()])
   enCours.value = false
   // L'invitation acceptée quitte la liste avec le bouton qui portait le focus.
@@ -90,13 +118,13 @@ onMounted(() => Promise.all([chargerInvitations(), chargerEspaces()]))
       <button type="button" class="secondary" @click="relireInvitations(titre)">Relire les invitations</button>
     </p>
     <output v-if="!invitations && !erreurInvitations" class="muted">Chargement de vos invitations…</output>
-    <p v-if="invitations && invitations.length === 0" class="muted" data-aucune-invitation>
+    <p v-if="invitations && invitations.total === 0" class="muted" data-aucune-invitation>
       Aucune invitation en attente. Une invitation vous parvient par l’adresse e-mail vérifiée de votre compte.
     </p>
     <template v-else-if="invitations">
       <h2>Invitations reçues</h2>
       <ul class="lignes" data-liste="invitations-recues">
-        <li v-for="invitation in invitations" :key="invitation.id" class="ligne" :data-invitation="invitation.id">
+        <li v-for="invitation in invitations.items" :key="invitation.id" class="ligne" :data-invitation="invitation.id">
           <span class="nom">
             <strong>{{ nomInvitation(invitation) }}</strong>, comme {{ libelleRole(invitation.role).toLowerCase() }}
           </span>
@@ -110,6 +138,15 @@ onMounted(() => Promise.all([chargerInvitations(), chargerEspaces()]))
           </button>
         </li>
       </ul>
+      <PaginationListe
+        :page="invitations.page"
+        :pages="nombrePages(invitations.total, invitations.size)"
+        :chargement="lectureInvitations"
+        libelle="Pagination des invitations reçues"
+        champ="position-invitations-recues"
+        annonce
+        @page="allerPage"
+      />
     </template>
   </section>
 

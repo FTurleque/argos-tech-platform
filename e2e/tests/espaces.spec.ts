@@ -46,6 +46,10 @@ test('ACC-23-S1, S2, S5 ; ACC-20 ; RAD-11-S1 : créer, inviter, rejoindre, régl
   await page.getByRole('button', { name: 'Inviter' }).click()
   await expect(page.locator('[data-liste="invitations"] li')).toContainText([`${INVITE}@argos.test`])
   await expect(page.locator('[data-liste="invitations"] [data-champ="etat"]')).toHaveText('En attente')
+  // ACC-24-S1 : la même adresse n'est pas invitée deux fois.
+  await page.getByLabel('Adresse e-mail').fill(`${INVITE}@argos.test`)
+  await page.getByRole('button', { name: 'Inviter' }).click()
+  await expect(page.locator('[data-erreur="action-invitations"]')).toContainText('Une invitation attend déjà cette adresse')
 
   // L'invité voit le nombre dans le menu, puis le nom de l'espace avant de le rejoindre (ACC-22-S1).
   const invite = navigateurSysteme

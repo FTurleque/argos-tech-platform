@@ -21,8 +21,8 @@ Aucune.
 
 ### Modified Capabilities — Capacités modifiées
 
-- `comptes-acces` : ACC-20 (quitter), ACC-21 (renommer), ACC-22 (nom de l'espace dans l'invitation reçue), ACC-23 (écran « Espaces »).
-- `veille-reglementaire` : REG-12 (écran des réglages), REG-13 (écran des fiches et du calendrier).
+- `comptes-acces` : ACC-20 (quitter), ACC-21 (renommer), ACC-22 (nom de l'espace dans l'invitation reçue), ACC-23 (écran « Espaces »), ACC-24 (émission encadrée des invitations), ACC-25 (invitations reçues par pages).
+- `veille-reglementaire` : REG-12 (écran des réglages), REG-13 (écran des fiches et du calendrier), REG-14 (lien d'un rappel vers la fiche).
 - `radar-standards` : RAD-11 (réglage des rappels dans l'IHM).
 - `collecte-avis-securite` : COL-18 (écran « Sources officielles »).
 - `affichage-personnalise` : AFF-10 modifiée (entrées de l'icône de paramétrage).
@@ -58,6 +58,9 @@ Aucune.
 | Réglages et fiches réglementaires, pas les réglages seuls | [DÉCISION] | porteur, 2026-12-12 |
 | Quitter et renommer ; ni e-mail d'invitation ni suppression d'espace | [DÉCISION] | porteur, 2026-12-12 |
 | Collecte du Journal officiel dans « Sources officielles » | [DÉCISION] | porteur, 2026-12-12 |
+| Une invitation en attente par adresse et par espace, membre refusé à l'émission, 50 invitations en attente par espace, invitations reçues par pages | [DÉCISION] | porteur, 2026-12-13 |
+| Confirmation avant de baisser son propre rôle ; lien d'un rappel réglementaire vers la fiche | [DÉCISION] | porteur, 2026-12-13 |
+| Le rejeu d'un jour du Journal officiel répond à la fin de la collecte | [DÉCISION] | porteur, 2026-12-13 |
 | Droits et bornes des réglages | [EXISTANT] | `EspacesService`, `DictionnaireMetier`, `EcheancesReglementaires`, `RadarResource` |
 
 ## Écarts constatés
@@ -68,7 +71,7 @@ Aucune.
 ## Impact
 
 - **Composants** (noms de arc42 §5) : Quarkus Backend : `workspace`, `api` ; Vue.js 3 SPA ; client desktop Electron (version publiée).
-- **Contrats d'interface** : `POST /api/v1/espaces/{espaceId}/depart`, `PUT /api/v1/espaces/{espaceId}/nom`, champ `espaceNom` d'`Invitation` ; ajouts sans rupture.
+- **Contrats d'interface** : `POST /api/v1/espaces/{espaceId}/depart`, `PUT /api/v1/espaces/{espaceId}/nom`, champ `espaceNom` d'`Invitation` ; ajouts sans rupture. `GET /api/v1/invitations` rend une page au lieu d'un tableau : aucun client publié ne l'appelle (étiquettes `desktop-v0.1.0` à `desktop-v0.3.0`).
 - **Données et persistance** : migration Flyway V59 (politique de départ, fonction de lecture du nom) ; aucune table ni colonne.
 - **Sécurité, confidentialité, droits** : le nom d'un espace devient lisible du destinataire d'une invitation en attente, et de lui seul ; un membre peut supprimer sa propre appartenance.
 - **Exploitation et observabilité** : aucune.

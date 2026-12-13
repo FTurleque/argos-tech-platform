@@ -50,3 +50,18 @@ Source : porteur, 2026-12-12 ; REG-04 à REG-08 ; REG-11. Statut : [EXIGENCE].
 #### Scenario: REG-13-S5 Calendrier
 - **WHEN** un membre ouvre le calendrier
 - **THEN** les fiches validées s'affichent dans l'ordre de leur date d'effet, par pages
+
+### Requirement: REG-14 Lien d'un rappel réglementaire
+Le lien d'un rappel réglementaire DOIT (MUST) ouvrir la fiche dans l'espace concerné. Le rappel DOIT (MUST) garder l'adresse du texte officiel parmi ses sources.
+Source : porteur, 2026-12-13 ; REG-07 ; ALR-09. Statut : [EXIGENCE].
+
+#### Scenario: REG-14-S1 Rappel reçu
+- **GIVEN** une fiche validée F de l'espace E, à un jour de rappel de son entrée en vigueur
+- **WHEN** le rappel est produit
+- **THEN** son lien vaut l'adresse publique suivie de `/#/espaces/E?partie=reglementaire&fiche=F`
+- **AND** ses sources portent l'adresse du texte officiel
+
+#### Scenario: REG-14-S2 Rappel ouvert depuis les alertes du poste
+- **GIVEN** le rappel de la fiche F de l'espace E, remis sur le canal du poste
+- **WHEN** la personne ouvre ce rappel dans « Alertes »
+- **THEN** un lien « Ouvrir dans ARGOS » mène à la fiche F, dans l'application affichée

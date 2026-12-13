@@ -12,6 +12,7 @@ import java.util.UUID;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import io.argos.horloge.LectureHeure;
@@ -29,10 +30,10 @@ import io.quarkus.scheduler.Scheduled;
  * <p>Tâche quotidienne ({@link #executer}) : chaque fiche validée dont l'entrée en vigueur tombe un jour
  * de rappel de son espace, ou dans les jours de rattrapage qui le suivent, produit un rappel pour les
  * utilisateurs du domaine : les experts de ses domaines et les membres de l'espace dont le profil
- * {@code expert-metier} est actif (PRF-06). Le rappel porte la date d'effet, le lien vers le texte officiel
- * et la mention « aucun avis juridique ». Il part sur le canal {@code EMAIL} quand le compte a une adresse,
- * sinon sur le canal {@code DESKTOP}, et reste consultable dans Argos ; sa clé d'idempotence (fiche, date
- * d'effet, jour de rappel) empêche tout second message pour le même rappel.
+ * {@code expert-metier} est actif (PRF-06). Le rappel porte la date d'effet, le lien vers la
+ * fiche de l'espace, le texte officiel en source et la mention « aucun avis juridique ». Il part sur le canal
+ * {@code EMAIL} quand le compte a une adresse, sinon sur le canal {@code DESKTOP}, et reste consultable dans Argos ;
+ * sa clé d'idempotence (fiche, date d'effet, jour de rappel) empêche tout second message pour le même rappel.
  */
 @ApplicationScoped
 public class RappelsReglementaires {
@@ -44,6 +45,9 @@ public class RappelsReglementaires {
 
     /** Longueur maximale, en caractères, du titre de la fiche repris dans le titre du rappel. */
     private static final int TITRE_FICHE_MAX = 300;
+
+    @ConfigProperty(name = "argos.alerting.lien-base")
+    String lienBase;
 
     @Inject
     Clock horloge;
@@ -98,8 +102,8 @@ public class RappelsReglementaires {
                 : "dans " + echeance.joursRestants() + " jours";
         String titre = "Entrée en vigueur " + quand + " (" + echeance.dateEffet() + ") : " + borne(echeance.titre(), TITRE_FICHE_MAX);
         String cle = "REGLEMENTAIRE|" + echeance.ficheId() + "|" + echeance.dateEffet() + "|J-" + echeance.jourRappel();
-        // Le lien ouvre le texte officiel, comme les rappels d'opportunités.
-        String lien = echeance.lienOfficiel();
+        // Le lien ouvre la fiche, réservée aux membres ; le texte officiel reste en source (REG-14).
+        String lien = LiensIhm.fiche(lienBase, echeance.espaceId(), echeance.ficheId());
         ContenuAlerte contenu = new ContenuAlerte(List.of(new ContenuAlerte.Element(null,
                 titre + ". Domaines : " + String.join(", ", echeance.domaines()) + ". " + FicheAnalyse.AVIS_JURIDIQUE, null,
                 List.of(), List.of(new ContenuAlerte.Source("Journal officiel (DILA, Licence Ouverte)", echeance.identifiant(),

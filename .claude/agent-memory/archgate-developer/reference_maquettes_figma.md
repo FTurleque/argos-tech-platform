@@ -1,0 +1,12 @@
+---
+name: maquettes-figma
+description: Maquettes Figma des écrans web et desktop d'ARGOS, à mettre à jour avec tout lot qui change un écran ; quota d'appels du forfait Starter
+metadata:
+  type: reference
+---
+
+Les maquettes des écrans d'ARGOS sont dans un fichier Figma du porteur (pages « Écrans web », « Composants », « Archive », sections numérotées par groupe du menu). Le lien n'est pas écrit ici : le dépôt est public. Le retrouver par le connecteur Figma ou le demander au porteur.
+
+**Why:** le porteur a demandé le 2026-12-12 que les maquettes suivent les écrans.
+
+**How to apply:** un lot qui change un écran met sa maquette à jour, avec des données fictives. Le forfait Starter limite le nombre d'appels du connecteur : préparer le script entier avant d'appeler, grouper les captures, ne pas appeler pour une simple lecture.

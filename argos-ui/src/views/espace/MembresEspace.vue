@@ -1,12 +1,14 @@
 <script setup lang="ts">
 // Membres d'un espace (ACC-23) : nom, rôle et ancienneté pour tous ; changement de rôle et retrait pour l'administrateur.
-// Le retrait de soi-même passe par « Quitter l'espace ». Le serveur garde un administrateur : son refus est affiché tel quel.
+// Baisser son propre rôle se confirme : la personne perd aussitôt la gestion de l'espace. Le retrait de soi-même passe
+// par « Quitter l'espace ». Le serveur garde un administrateur : son refus est affiché tel quel.
 import { nextTick, onMounted, ref } from 'vue'
 import { changerRole, fetchMembres, retirerMembre, ROLES_ESPACE, type MembreEspace, type RoleEspace } from '../../api/espaces'
 import { messageEchec } from '../../contenu/alimentation'
 import ConfirmationAction from '../../contenu/ConfirmationAction.vue'
 import { dateCourte, droitsChanges, libelleRole, nomMembre } from '../../contenu/espaces'
 import { lectureDeVue } from '../../contenu/lecture-vue'
+import { redonnerFocusSiPerdu } from '../../focus'
 import { etatSession } from '../../session/session'
 
 const props = defineProps<{
@@ -28,6 +30,12 @@ function estMoi(membre: MembreEspace): boolean {
   return membre.compteId === etatSession.compte?.id
 }
 
+/** Vrai si la personne a choisi pour elle-même un rôle inférieur au sien. */
+function baisseSonRole(membre: MembreEspace): boolean {
+  const choisi = choix.value[membre.compteId]
+  return estMoi(membre) && ROLES_ESPACE.indexOf(choisi) < ROLES_ESPACE.indexOf(membre.role)
+}
+
 function afficher(lus: MembreEspace[]): void {
   membres.value = lus
   choix.value = Object.fromEntries(lus.map((membre) => [membre.compteId, membre.role]))
@@ -42,7 +50,10 @@ async function refuser(echec: unknown): Promise<void> {
 }
 
 async function enregistrerRole(membre: MembreEspace): Promise<void> {
-  if (enCours.value) return
+  if (enCours.value) {
+    annonce.value = 'Un autre changement de rôle est en cours : attendez sa fin, puis recommencez.'
+    return
+  }
   enCours.value = true
   erreurAction.value = ''
   annonce.value = ''
@@ -57,6 +68,8 @@ async function enregistrerRole(membre: MembreEspace): Promise<void> {
   } finally {
     enCours.value = false
   }
+  // La confirmation disparaît avec la baisse de rôle, faite ou refusée.
+  await redonnerFocusSiPerdu(titre)
 }
 
 async function retirer(membre: MembreEspace): Promise<void> {
@@ -102,7 +115,15 @@ onMounted(charger)
           <select :id="`role-${membre.compteId}`" v-model="choix[membre.compteId]">
             <option v-for="role in ROLES_ESPACE" :key="role" :value="role">{{ libelleRole(role) }}</option>
           </select>
-          <button type="submit" :aria-disabled="enCours ? 'true' : undefined">
+          <ConfirmationAction
+            v-if="baisseSonRole(membre)"
+            libelle="Enregistrer"
+            precision="votre rôle"
+            :question="`Devenir ${libelleRole(choix[membre.compteId]).toLowerCase()} ? Vous ne pourrez plus gérer cet espace ; seul un autre administrateur pourra vous rendre ce rôle.`"
+            confirmer="Confirmer le changement"
+            :agir="() => enregistrerRole(membre)"
+          />
+          <button v-else type="submit" :aria-disabled="enCours ? 'true' : undefined">
             Enregistrer<span class="sr-only"> le rôle de {{ nomMembre(membre) }}</span>
           </button>
         </form>

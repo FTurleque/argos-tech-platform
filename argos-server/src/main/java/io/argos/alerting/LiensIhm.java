@@ -19,7 +19,11 @@ final class LiensIhm {
     /** Opportunité du profil artiste. */
     static final String OPPORTUNITE = "/#/profils/artiste/opportunites/{id}";
 
+    /** Fiche réglementaire d'un espace ; {@code {fiche}} est remplacé par l'identifiant de la fiche. */
+    static final String FICHE_REGLEMENTAIRE = "/#/espaces/{id}?partie=reglementaire&fiche={fiche}";
+
     private static final String PARAMETRE = "{id}";
+    private static final String PARAMETRE_FICHE = "{fiche}";
 
     private LiensIhm() {
     }
@@ -33,5 +37,10 @@ final class LiensIhm {
      */
     static String lien(String adressePublique, String gabarit, UUID id) {
         return adressePublique.replaceAll("/+$", "") + gabarit.replace(PARAMETRE, id.toString());
+    }
+
+    /** Lien complet vers une fiche réglementaire de l'espace. */
+    static String fiche(String adressePublique, UUID espaceId, UUID ficheId) {
+        return lien(adressePublique, FICHE_REGLEMENTAIRE, espaceId).replace(PARAMETRE_FICHE, ficheId.toString());
     }
 }

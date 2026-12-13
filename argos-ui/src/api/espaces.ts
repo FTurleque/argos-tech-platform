@@ -60,14 +60,14 @@ export interface NouvelleInvitation {
   role: RoleEspace
 }
 
-/** Page des invitations d'un espace (schéma `PageInvitation`), au format des listes paginées (ADR-0040). */
+/** Page d'invitations, émises par un espace ou reçues (schéma `PageInvitation`), au format des listes paginées (ADR-0040). */
 export interface PageInvitations {
   items: InvitationEspace[]
   /** Numéro de page, à partir de 0. */
   page: number
   /** Taille de page appliquée par le serveur. */
   size: number
-  /** Nombre total d'invitations de l'espace. */
+  /** Nombre total d'invitations de la liste. */
   total: number
 }
 
@@ -147,9 +147,9 @@ export function revoquerInvitation(espaceId: string, invitationId: string): Prom
   )
 }
 
-/** Invitations en attente adressées à l'e-mail vérifié de l'utilisateur. */
-export function fetchInvitationsRecues(): Promise<InvitationEspace[]> {
-  return appelerApi<InvitationEspace[]>('/api/v1/invitations')
+/** Page des invitations en attente adressées à l'e-mail vérifié de l'utilisateur. */
+export function fetchInvitationsRecues(page: number): Promise<PageInvitations> {
+  return appelerApi<PageInvitations>(`/api/v1/invitations?page=${page}`)
 }
 
 /** Accepte une invitation reçue ; renvoie l'espace rejoint. */

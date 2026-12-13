@@ -125,6 +125,7 @@ class RappelsEnErreurTest {
                 echeance(UUID.randomUUID(), expertSuivant));
         RappelsReglementaires rappels = new RappelsReglementaires();
         rappels.messages = doubleMessages;
+        rappels.lienBase = "http://localhost";
         rappels.envoi = envoiMuet();
         rappels.echeances = new EcheancesReglementaires() {
             @Override
