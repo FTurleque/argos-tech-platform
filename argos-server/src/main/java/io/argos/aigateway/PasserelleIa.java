@@ -45,8 +45,9 @@ import io.micrometer.core.instrument.Timer;
  * déterministe et la réservation de chaque demande est rendue.
  *
  * <p>Chaque demande tracée est comptée dans {@code argos_ia_appels_total{tache, issue}} et chronométrée dans
- * {@code argos_ia_duree_seconds{tache}} (EXP-14) ; l'issue du dernier appel au fournisseur alimente le contrôle de
- * disponibilité {@link SantePasserelleIa}.
+ * {@code argos_ia_duree_seconds{tache}} (EXP-14) ; une sortie rejetée l'est aussi dans
+ * {@code argos_ia_sorties_rejetees_total{tache, motif}} (IAG-09). L'issue du dernier appel au fournisseur alimente le
+ * contrôle de disponibilité {@link SantePasserelleIa}.
  */
 @ApplicationScoped
 public class PasserelleIa {
@@ -167,15 +168,16 @@ public class PasserelleIa {
     /** Valide la sortie du modèle contre le schéma de la tâche, la trace, puis rend la réponse ou le rejet. */
     private ReponseIa conclure(DemandeIa demande, PromptIa prompt, Trace trace, FournisseurModele.Reponse brute,
             EntreesFiltrees filtrage) {
-        Optional<Map<String, String>> champs = ValidationSortie.valider(json, prompt, brute.texte(),
-                filtrage.entrees().stream().map(EntreeIa::valeur).toList());
-        trace.enregistrer(champs.isPresent() ? Issue.PRODUIT : Issue.SORTIE_INVALIDE, brute, filtrage.masquees());
-        if (champs.isEmpty()) {
-            LOG.infof("sortie non conforme au schéma de la tâche %s v%d : rejetée", prompt.tache(), prompt.version());
-            return ReponseIa.refus(Issue.SORTIE_INVALIDE, brute.modele(), prompt.version());
+        Map<String, String> champs;
+        try {
+            champs = ValidationSortie.valider(json, prompt, brute.texte(),
+                    filtrage.entrees().stream().map(EntreeIa::valeur).toList());
+        } catch (SortieNonConforme rejet) {
+            // Rien n'est absorbé : le rejet est compté, journalisé et tracé sous son motif.
+            return trace.rejet(rejet.motif(), brute, filtrage.masquees());
         }
-        return new ReponseIa(Issue.PRODUIT, champs.get(), ReponseIa.MENTION, demande.sources(), brute.modele(),
-                prompt.version());
+        trace.enregistrer(Issue.PRODUIT, brute, filtrage.masquees());
+        return new ReponseIa(Issue.PRODUIT, champs, ReponseIa.MENTION, demande.sources(), brute.modele(), prompt.version());
     }
 
     /**
@@ -335,6 +337,16 @@ public class PasserelleIa {
                 LOG.warnf("demande IA %s refusée : %s", prompt.tache(), issue);
             }
             return ReponseIa.refus(issue, modele, prompt.version());
+        }
+
+        /** Sortie rejetée par la validation : comptée et journalisée par son motif, sans le texte du modèle (IAG-09). */
+        ReponseIa rejet(SortieNonConforme.Motif motif, FournisseurModele.Reponse brute, int masquees) {
+            Counter.builder("argos.ia.sorties.rejetees").description("Sorties de modèle rejetées, par tâche et par motif")
+                    .tag("tache", prompt.tache()).tag("motif", motif.name()).register(metriques).increment();
+            LOG.infof("sortie non conforme au schéma de la tâche %s v%d : rejetée, motif %s (%d jetons de sortie sur %d)",
+                    prompt.tache(), prompt.version(), motif, brute.jetonsSortie(), bornes.jetonsSortieMax(prompt.tache()));
+            enregistrer(Issue.SORTIE_INVALIDE, brute, masquees);
+            return ReponseIa.refus(Issue.SORTIE_INVALIDE, brute.modele(), prompt.version());
         }
 
         void enregistrer(Issue issue, FournisseurModele.Reponse brute, int masquees) {
