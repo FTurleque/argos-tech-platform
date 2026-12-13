@@ -27,17 +27,17 @@
 
 - [x] 4.1 Valider le changement — vérification : `openspec validate fiabiliser-resumes-ia --strict` réussit
 - [x] 4.2 Contrôles du dépôt — vérification : `node .claude/scripts/verifier-changements.mjs` et `archgate check` sans erreur
-- [ ] 4.3 Recette R-10 sur l'installation du porteur (Ollama, `qwen2.5:1.5b`) : résumés de version 4 en français et en alphabet latin, aucun titre recopié, aucune sortie au-delà de 400 jetons, aucun `INDISPONIBLE` dû à une sortie trop longue — vérification : relevé de `ia_appel` et lecture des résumés, consignés dans `recette-poste.md`
+- [x] 4.3 Recette R-10 sur l'installation du porteur (Ollama, `qwen2.5:1.5b`) : résumés de version 4 en français et en alphabet latin, aucun titre recopié, aucune sortie au-delà de 400 jetons, aucun `INDISPONIBLE` dû à une sortie trop longue — vérification : relevé de `ia_appel` et lecture des résumés, consignés dans `recette-poste.md`
 
 ## Matrice de traçabilité
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
 | IAG-07 | IAG-07-S1 | design.md D1 | 1.1, 1.2 | `aigateway/ollama/FournisseurOllamaTest#iag07S1SortieBorneeEnJetonsDansLaRequete` ; `aigateway/PasserelleIaUnitaireTest#iag07S1BorneDeSortieTransmiseEtRemplacableParTache`, `#iag07S1BorneNonPositiveRefuseeAuDemarrage` | exécuté le 2026-12-11 |
-| IAG-07 | IAG-07-S2 | design.md D2 | 1.3 | `aigateway/ollama/FournisseurOllamaTest#iag07S2SortieCoupeeALaBorneRendueTelleQuelle` ; `aigateway/PasserelleIaUnitaireTest#iag07S2SortieCoupeeALaBorneRejetee` ; recette R-10 | tests exécutés le 2026-12-11 ; recette à faire |
-| IAG-08 | IAG-08-S1 | design.md D4, D5, D6 | 2.1, 2.4, 2.5 | `aigateway/LangueSortieTest` ; `aigateway/CopieEntreeTest` ; `aigateway/PasserelleIaUnitaireTest#iag08S1ResumeEnAnglaisRejete`, `#iag08S1ResumeFrancaisCitantUnTitreAnglaisAdmis`, `#iag08S1ResumeEnChinoisRejete`, `#iag08S1ResumeQuiRecopieLeTitreRejete`, `#iag08S1ResumeFrancaisReformulantLeTitreAdmis` ; `aigateway/ProductionResumesTest#sortieRejeteeRedemandeeSeulementApresSonDelaiPropre` ; recette R-10 | exécutés le 2026-12-11 (`mvn clean verify`) ; recette à faire |
-| IAG-08 | IAG-08-S2 | design.md D3, D6 | 2.2, 2.3, 2.6 | `aigateway/PasserelleIaUnitaireTest#iag08S2ConsignesDesResumesImposentLeFrancaisSansRecommandationAjoutee` ; `aigateway/PasserelleIaTest#registreDesPromptsVersionnesInscritAuDemarrage` ; recette R-10 (fidélité jugée à la lecture) | exécutés le 2026-12-11 (`mvn clean verify`) ; recette à faire |
-| IAG-08 | IAG-08-S3 | design.md D7 | 2.7 | `aigateway/PasserelleIaUnitaireTest#iag08S3EtiquettesDesEntreesRetirees` ; recette R-10 | exécuté le 2026-12-12 ; recette à faire |
+| IAG-07 | IAG-07-S2 | design.md D2 | 1.3 | `aigateway/ollama/FournisseurOllamaTest#iag07S2SortieCoupeeALaBorneRendueTelleQuelle` ; `aigateway/PasserelleIaUnitaireTest#iag07S2SortieCoupeeALaBorneRejetee` ; recette R-10 | tests exécutés le 2026-12-11 ; recette R-10 réussie le 2026-12-13 |
+| IAG-08 | IAG-08-S1 | design.md D4, D5, D6 | 2.1, 2.4, 2.5 | `aigateway/LangueSortieTest` ; `aigateway/CopieEntreeTest` ; `aigateway/PasserelleIaUnitaireTest#iag08S1ResumeEnAnglaisRejete`, `#iag08S1ResumeFrancaisCitantUnTitreAnglaisAdmis`, `#iag08S1ResumeEnChinoisRejete`, `#iag08S1ResumeQuiRecopieLeTitreRejete`, `#iag08S1ResumeFrancaisReformulantLeTitreAdmis` ; `aigateway/ProductionResumesTest#sortieRejeteeRedemandeeSeulementApresSonDelaiPropre` ; recette R-10 | exécutés le 2026-12-11 (`mvn clean verify`) ; recette R-10 réussie le 2026-12-13 |
+| IAG-08 | IAG-08-S2 | design.md D3, D6 | 2.2, 2.3, 2.6 | `aigateway/PasserelleIaUnitaireTest#iag08S2ConsignesDesResumesImposentLeFrancaisSansRecommandationAjoutee` ; `aigateway/PasserelleIaTest#registreDesPromptsVersionnesInscritAuDemarrage` ; recette R-10 (fidélité jugée à la lecture) | exécutés le 2026-12-11 (`mvn clean verify`) ; recette R-10 réussie le 2026-12-13 |
+| IAG-08 | IAG-08-S3 | design.md D7 | 2.7 | `aigateway/PasserelleIaUnitaireTest#iag08S3EtiquettesDesEntreesRetirees` ; recette R-10 | exécuté le 2026-12-12 ; recette R-10 réussie le 2026-12-13 |
 
 ## Workflow follow-up
 
