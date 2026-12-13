@@ -75,8 +75,15 @@ test('cadre à 320 px : la page occupe toute la largeur, sans défilement horizo
 
 // À 1280 px, la place dépend de la police du système (« Segoe UI » sous Windows, plus large sous Linux) : seul le centrage
 // du menu y est exigé.
-for (const { largeur, surUneLigne } of [{ largeur: 1280, surUneLigne: false }, { largeur: 1440, surUneLigne: true }, { largeur: 1920, surUneLigne: true }]) {
-  test(`barre à ${largeur} px : le menu est centré entre la liste des profils et la zone de droite${surUneLigne ? ', sur une ligne' : ''}`, async ({ page }) => {
+const LARGEURS_BARRE = [
+  { largeur: 1280, surUneLigne: false },
+  { largeur: 1440, surUneLigne: true },
+  { largeur: 1920, surUneLigne: true },
+]
+
+for (const { largeur, surUneLigne } of LARGEURS_BARRE) {
+  const titre = `barre à ${largeur} px : le menu est centré entre la liste des profils et la zone de droite`
+  test(surUneLigne ? `${titre}, sur une ligne` : titre, async ({ page }) => {
     await page.setViewportSize({ width: largeur, height: 900 })
     await page.goto('/banc/barre.html?session=ouverte&profils=deux')
     const barre = page.locator(BARRE)
@@ -91,7 +98,9 @@ for (const { largeur, surUneLigne } of [{ largeur: 1280, surUneLigne: false }, {
       }
     })
     expect(Math.abs(mesures.gauche - mesures.droite), 'écart entre les deux marges du menu').toBeLessThanOrEqual(1)
-    if (surUneLigne) expect(Math.max(...mesures.milieux) - Math.min(...mesures.milieux), 'barre sur une ligne').toBeLessThanOrEqual(2)
+    if (surUneLigne) {
+      expect(Math.max(...mesures.milieux) - Math.min(...mesures.milieux), 'barre sur une ligne').toBeLessThanOrEqual(2)
+    }
   })
 }
 
