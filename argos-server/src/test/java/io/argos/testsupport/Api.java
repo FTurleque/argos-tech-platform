@@ -57,26 +57,27 @@ public final class Api {
         return moi(utilisateur).statusCode(200).extract().path("id");
     }
 
-    /** Garantit que l'utilisateur a un compte (inscription sur invitation), quel que soit l'ordre des tests. */
+    /**
+     * Garantit que l'utilisateur a un compte, quel que soit l'ordre des tests : inscription sur invitation d'alice, qui
+     * obtient le sien sans invitation.
+     */
     public static void assurerCompte(String utilisateur) {
-        String accueil = creerEspace("alice", "Accueil de " + utilisateur);
-        inviter("alice", accueil, utilisateur + "@argos.test", "LECTEUR");
+        if (!"alice".equals(utilisateur)) {
+            String accueil = creerEspace("alice", "Accueil de " + utilisateur);
+            inviter("alice", accueil, utilisateur + "@argos.test", "LECTEUR");
+        }
         moi(utilisateur).statusCode(200);
     }
 
     /** Crée un espace administré par l'utilisateur, en lui créant un compte au besoin. */
     public static java.util.UUID nouvelEspace(String admin, String nom) {
-        if (!"alice".equals(admin)) {
-            assurerCompte(admin);
-        }
+        assurerCompte(admin);
         return java.util.UUID.fromString(creerEspace(admin, nom));
     }
 
     /** Identifiant du compte de l'utilisateur, en le créant au besoin. */
     public static java.util.UUID compte(String utilisateur) {
-        if (!"alice".equals(utilisateur)) {
-            assurerCompte(utilisateur);
-        }
+        assurerCompte(utilisateur);
         return java.util.UUID.fromString(idCompte(utilisateur));
     }
 
