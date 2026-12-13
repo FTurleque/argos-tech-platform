@@ -116,14 +116,15 @@ Source : porteur du projet, 2026-12-05 ; AFF-02 ; AFF-05. Statut : [EXIGENCE].
 
 ### Requirement: AFF-10 Navigation regroupée
 La navigation DOIT (MUST) présenter dans cet ordre « Ma veille », « Actualités », « S'abonner », « Inventaire », « Alertes » (desktop), « À propos », puis à droite l'icône de paramétrage, le nom et « Se déconnecter » (sous-menus : S2). Un sous-menu DOIT (MUST) s'ouvrir par un bouton `aria-expanded`. Repère sur l'entrée de la page courante ; navigation identique dans les quatre mises en page.
-Source : porteur, 2026-12-07 et 2026-12-11 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
+Source : porteur, 2026-12-07, 2026-12-11 et 2026-12-12 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
 
 #### Scenario: AFF-10-S1 Ordre et regroupement
 - **GIVEN** un utilisateur connecté sur le portail web, sans rôle d'administration
 - **WHEN** il affiche n'importe quelle page
 - **THEN** la navigation montre « Ma veille », « Actualités », « S'abonner », « Inventaire » et « À propos », puis à droite l'icône de paramétrage, son nom et « Se déconnecter »
 - **AND** l'icône de paramétrage porte un nom accessible
-- **AND** ni « Alertes », ni « Poste », ni « Intégrité » n'y figurent
+- **AND** l'icône de paramétrage contient Profils, Mise en page et Espaces
+- **AND** ni « Alertes », ni « Poste », ni « Sources officielles », ni « Intégrité » n'y figurent
 - **AND** à 320 px de large, la navigation tient sans défilement horizontal dans les quatre mises en page
 
 #### Scenario: AFF-10-S2 Entrées conditionnelles
@@ -131,7 +132,8 @@ Source : porteur, 2026-12-07 et 2026-12-11 ; AFF-05 ; ADR-0023. Statut : [EXIGEN
 - **WHEN** il ouvre chacun des sous-menus
 - **THEN** « S'abonner » contient Recherche, Gérer l'actualité, Gérer ma veille, Mes abonnements et Sources
 - **AND** « À propos » contient ARGOS en bref et Guide utilisateur
-- **AND** l'icône de paramétrage contient Profils, Mise en page, Poste et Intégrité
+- **AND** l'icône de paramétrage contient Profils, Mise en page, Espaces, Poste, Sources officielles et Intégrité
+- **AND** « Espaces » porte le nombre d'invitations reçues quand il y en a
 - **AND** « Alertes » est visible au premier niveau avec le nombre d'alertes ouvertes
 
 #### Scenario: AFF-10-S3 Clavier

@@ -7,7 +7,7 @@
 | Changements archivés | [`2026-11-16-construire-radar-et-standards`](/openspec/changes/archive/2026-11-16-construire-radar-et-standards/proposal.md) ; [`2026-11-25-isoler-erreurs-aux-frontieres`](/openspec/changes/archive/2026-11-25-isoler-erreurs-aux-frontieres/proposal.md) (RAD-07) ; [`2026-11-26-rendre-ingestion-asynchrone`](/openspec/changes/archive/2026-11-26-rendre-ingestion-asynchrone/proposal.md) (RAD-07 modifiée) ; [`2026-11-26-alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) (RAD-08, RAD-09) |
 | Changement du sprint 10 | [`2026-11-27-accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/proposal.md) (RAD-10) — archivé |
 | Changement archivé du 2026-12-01 | [`paginer-listes-restantes`](/openspec/changes/archive/2026-12-01-paginer-listes-restantes/proposal.md) (contrat des dettes : exigence PERF-04 de [`performance-api-mcp`](performance-api-mcp.md)) |
-| Changement en cours | [`completer-le-parametrage`](/openspec/changes/completer-le-parametrage/proposal.md) (RAD-11) |
+| Changement archivé du 2026-12-13 | [`completer-le-parametrage`](/openspec/changes/archive/2026-12-13-completer-le-parametrage/proposal.md) (RAD-11) |
 | Statut de la capacité | livrée ; implémentation et tests dans `argos-server` et `argos-ui` |
 | Composants (arc42 §5) | `catalog`, `release-radar`, `impact-engine`, `alerting`, `ai-gateway`, IHM `argos-ui` |
 
@@ -122,7 +122,7 @@ Les statuts suivent le principe d'un radar technologique ; chaque changement est
 
 ## Critères d'acceptation
 
-Scénarios RAD-01-S1 à RAD-06-S1 du changement archivé ; RAD-07-S1 à RAD-07-S3 du changement `isoler-erreurs-aux-frontieres`, RAD-07 modifiée (S3, S4) par `rendre-ingestion-asynchrone` ; RAD-08-S1 à RAD-08-S4, RAD-09-S1 et RAD-09-S2 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/radar-standards/spec.md) ; RAD-10-S1 et RAD-10-S2 du changement [`accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/specs/radar-standards/spec.md) ; aucun scénario qualité transverse supplémentaire.
+Scénarios RAD-01-S1 à RAD-06-S1 du changement archivé ; RAD-07-S1 à RAD-07-S3 du changement `isoler-erreurs-aux-frontieres`, RAD-07 modifiée (S3, S4) par `rendre-ingestion-asynchrone` ; RAD-08-S1 à RAD-08-S4, RAD-09-S1 et RAD-09-S2 du changement [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/specs/radar-standards/spec.md) ; RAD-10-S1 et RAD-10-S2 du changement [`accelerer-requetes-chaudes`](/openspec/changes/archive/2026-11-27-accelerer-requetes-chaudes/specs/radar-standards/spec.md) ; aucun scénario qualité transverse supplémentaire. RAD-11-S1 à RAD-11-S3 de la [spec de référence](/openspec/specs/radar-standards/spec.md) (`completer-le-parametrage`) : lecture des rappels vue en recette R-11, enregistrement en recette R-13, non jouée (`docs/deploiement/recette-poste.md`).
 
 ## Interprétations introduites par un changement
 
