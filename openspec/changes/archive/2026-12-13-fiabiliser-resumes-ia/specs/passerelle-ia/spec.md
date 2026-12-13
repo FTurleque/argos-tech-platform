@@ -4,7 +4,7 @@
 
 ### Requirement: IAG-07 Sortie du modèle bornée
 Le système DOIT (MUST) borner le nombre de jetons que le modèle peut produire pour chaque demande, par une valeur de configuration positive, globale et remplaçable par tâche. Une sortie coupée à la borne NE DOIT PAS (MUST NOT) être diffusée.
-Source : recette R-9 du 2026-12-11 (sortie de plus de 900 jetons jusqu'au délai) ; décision du porteur du 2026-12-11 ; IAG-04. Statut : [PROPOSITION].
+Source : recette R-9 du 2026-12-11 (sortie de plus de 900 jetons jusqu'au délai) ; décision du porteur du 2026-12-11 ; IAG-04. Statut : [EXIGENCE].
 
 #### Scenario: IAG-07-S1 Borne transmise au modèle
 - **GIVEN** une borne de sortie configurée pour la tâche, ou à défaut pour toutes les tâches
@@ -19,7 +19,7 @@ Source : recette R-9 du 2026-12-11 (sortie de plus de 900 jetons jusqu'au délai
 
 ### Requirement: IAG-08 Résumé en français, sans recommandation ajoutée
 Le système DOIT (MUST) demander un résumé en français, sans recommandation absente de la source, et NE DOIT PAS (MUST NOT) diffuser un texte du modèle hors alphabet latin, en anglais ou recopié de son entrée. La fidélité au sens reste une consigne, sans contrôle.
-Source : recettes R-9 et R-10 du 2026-12-11 ; IAG-06 ; décision du porteur du 2026-12-11. Statut : [PROPOSITION].
+Source : recettes R-9 et R-10 du 2026-12-11 ; IAG-06 ; décision du porteur du 2026-12-11. Statut : [EXIGENCE].
 
 #### Scenario: IAG-08-S1 Résumé qui n'est pas du français
 - **WHEN** le modèle renvoie un texte qui contient une lettre d'une écriture autre que latine, ou rédigé pour l'essentiel en anglais, ou assez long sans marque de français, ou qui recopie le titre ou l'essentiel de l'entrée
