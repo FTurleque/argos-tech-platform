@@ -65,6 +65,9 @@ describe('liste des profils de la barre : profil désactivé et clavier', () => 
     const choixProfil = wrapper.get(LISTE)
     expect(wrapper.get('[data-champ="profil-affiche"]').element.tagName).toBe('LABEL')
     expect(wrapper.get('[data-champ="profil-affiche"] > span').text()).toBe('Profil affiché')
+    // Le nom n'est pas affiché dans la barre : il reste lu par les aides techniques et s'affiche au survol (RGAA 11.1).
+    expect(wrapper.get('[data-champ="profil-affiche"] > span').classes()).toContain('sr-only')
+    expect(choixProfil.attributes('title')).toBe('Profil affiché')
     ;(choixProfil.element as HTMLSelectElement).focus()
 
     await choisir(wrapper, 'culture')

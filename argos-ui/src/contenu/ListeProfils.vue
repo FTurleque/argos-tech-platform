@@ -3,7 +3,7 @@
 // abonnement (ABO-14). Au clavier, chaque flèche change le choix : pendant un enregistrement, seul le dernier choix est
 // envoyé ensuite, même si le précédent est refusé. La liste n'est jamais désactivée, pour garder le focus, et revient à la
 // valeur enregistrée après un refus. Retirée de la page, elle n'envoie plus rien : la session a pu changer de compte.
-import { onUnmounted, ref } from 'vue'
+import { computed, onUnmounted, ref } from 'vue'
 import type { ProfilCatalogue } from '../api/veille'
 import { libelleProfil } from './veille-profils'
 
@@ -15,10 +15,13 @@ const props = defineProps<{
   catalogue: readonly ProfilCatalogue[]
   /** Nom de ce que la liste règle, ajouté au libellé « Profil » pour les aides techniques. */
   precision?: string
+  /** Libellé réservé aux aides techniques ; l'info-bulle de la liste le montre alors au survol (RGAA 11.1). */
+  libelleMasque?: boolean
   /** Enregistre le choix, ou traite son refus. */
   enregistrer: (profil: string) => Promise<void>
 }>()
 
+const libelle = computed(() => (props.precision ? `Profil ${props.precision}` : 'Profil'))
 const liste = ref<HTMLSelectElement | null>(null)
 let souhaite = ''
 let enCours = false
@@ -47,8 +50,9 @@ async function choisir(): Promise<void> {
 
 <template>
   <label class="liste-profils">
-    <span>Profil<span v-if="precision" class="sr-only">{{ ` ${precision}` }}</span></span>
-    <select ref="liste" :value="valeur" @change="choisir">
+    <span v-if="libelleMasque" class="sr-only">{{ libelle }}</span>
+    <span v-else>Profil<span v-if="precision" class="sr-only">{{ ` ${precision}` }}</span></span>
+    <select ref="liste" :title="libelleMasque ? libelle : undefined" :value="valeur" @change="choisir">
       <option v-for="profil in profils" :key="profil" :value="profil">{{ libelleProfil(profil, catalogue) }}</option>
     </select>
   </label>

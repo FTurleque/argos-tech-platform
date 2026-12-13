@@ -73,6 +73,47 @@ test('cadre à 320 px : la page occupe toute la largeur, sans défilement horizo
   expect(mesure.debord).toBeLessThanOrEqual(0)
 })
 
+// À 1280 px, la place dépend de la police du système (« Segoe UI » sous Windows, plus large sous Linux) : seul le centrage
+// du menu y est exigé.
+const LARGEURS_BARRE = [
+  { largeur: 1280, surUneLigne: false },
+  { largeur: 1440, surUneLigne: true },
+  { largeur: 1920, surUneLigne: true },
+]
+
+for (const { largeur, surUneLigne } of LARGEURS_BARRE) {
+  const titre = `barre à ${largeur} px : le menu est centré entre la liste des profils et la zone de droite`
+  test(surUneLigne ? `${titre}, sur une ligne` : titre, async ({ page }) => {
+    await page.setViewportSize({ width: largeur, height: 900 })
+    await page.goto('/banc/barre.html?session=ouverte&profils=deux')
+    const barre = page.locator(BARRE)
+    await expect(barre.getByRole('combobox', { name: 'Profil affiché' })).toBeVisible()
+    const mesures = await barre.evaluate((element) => {
+      const cadre = (selecteur: string): DOMRect => element.querySelector(selecteur)!.getBoundingClientRect()
+      const entrees = [...element.querySelector('nav')!.children].map((entree) => entree.getBoundingClientRect())
+      return {
+        gauche: entrees[0]!.left - cadre('.brand').right,
+        droite: cadre('.zone-droite').left - entrees.at(-1)!.right,
+        milieux: ['.brand', 'nav', '.zone-droite', '.badge'].map((selecteur) => cadre(selecteur).top + cadre(selecteur).height / 2),
+      }
+    })
+    expect(Math.abs(mesures.gauche - mesures.droite), 'écart entre les deux marges du menu').toBeLessThanOrEqual(1)
+    if (surUneLigne) {
+      expect(Math.max(...mesures.milieux) - Math.min(...mesures.milieux), 'barre sur une ligne').toBeLessThanOrEqual(2)
+    }
+  })
+}
+
+test('barre à 1200 px : sans place pour une seule ligne, le menu reste entier', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 })
+  await page.goto('/banc/barre.html?session=ouverte&profils=deux')
+  const barre = page.locator(BARRE)
+  await expect(barre.getByRole('combobox', { name: 'Profil affiché' })).toBeVisible()
+  const hauts = await barre.evaluate((element) =>
+    [...element.querySelector('nav')!.children].map((entree) => entree.getBoundingClientRect()).map(({ top, height }) => top + height / 2))
+  expect(Math.max(...hauts) - Math.min(...hauts), 'entrées du menu sur une ligne').toBeLessThanOrEqual(2)
+})
+
 test('barre fixe : elle reste en haut de l’écran au défilement et ne masque pas l’élément amené en haut de la vue', async ({ page }) => {
   await ouvrirBarre(page, 1280)
   await allongerLaPage(page)

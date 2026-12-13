@@ -61,6 +61,7 @@ onUnmounted(() => {
       v-if="etatProfilAffiche.affiche !== null && proposes.length > 1"
       data-champ="profil-affiche"
       precision="affiché"
+      libelle-masque
       :valeur="etatProfilAffiche.affiche"
       :profils="proposes"
       :catalogue="catalogue"
