@@ -14,7 +14,7 @@ description: Mener une fonctionnalité ARGOS de bout en bout, de l'exigence Open
 
 ## 2. Spécifier
 
-Changement OpenSpec (`/openspec:propose`), schéma `detailed-uml` (`openspec/schemas/detailed-uml/`) : exigences `PRÉFIXE-NN`, scénarios `PRÉFIXE-NN-Sn` dont les refus et les pannes, tâches vérifiables, matrice de traçabilité. Fais valider avant d'implémenter.
+Changement OpenSpec (`/openspec-propose`), schéma `detailed-uml` (`openspec/schemas/detailed-uml/`) : exigences `PRÉFIXE-NN`, scénarios `PRÉFIXE-NN-Sn` dont les refus et les pannes, tâches vérifiables, matrice de traçabilité. Fais valider avant d'implémenter.
 
 Une décision structurante nouvelle devient un ADR `Proposé` (skill `adr-author`). Réserve dès la spécification les numéros d'ADR et de migration, libres dans toutes les branches et worktrees ouverts (`node .claude/scripts/numeros-libres.mjs`).
 
