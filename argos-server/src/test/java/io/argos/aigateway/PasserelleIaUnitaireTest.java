@@ -352,6 +352,18 @@ class PasserelleIaUnitaireTest {
                 + " extensions non fiables sont touchées.", reponse.champs().get("resume"));
     }
 
+    /** IAG-08-S3 : une sortie réduite aux étiquettes des entrées ne donne pas de résumé vide. */
+    @Test
+    void iag08S3SortieReduiteAuxEtiquettesRefusee() {
+        for (String reduite : List.of("Titre:", "Titre : Texte : ", "Texte:", "Titre: Titre:", "Titre\u00a0:\u00a0Texte\u00a0:")) {
+            fournisseur.sortie = "{\"resume\": \"" + reduite + "\"}";
+
+            ReponseIa reponse = passerelle.demander(avis("Electron: tabs.query() returns URLs without the tabs permission"));
+
+            assertEquals(ReponseIa.Issue.SORTIE_INVALIDE, reponse.issue(), reduite);
+        }
+    }
+
     /** IAG-08-S1 : un résumé français qui reformule le titre anglais est admis. */
     @Test
     void iag08S1ResumeFrancaisReformulantLeTitreAdmis() {
