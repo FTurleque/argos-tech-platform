@@ -216,7 +216,7 @@ Source : demande du porteur du projet, 2026-11-29 ; ABO-04 ; SUJ-03, SUJ-08 ; AD
 - **THEN** le filtre `SUJET=kotlin` ne retient aucun élément
 
 ### Requirement: ABO-14 Abonnement personnel rattaché à un profil
-Le système DOIT (MUST) rattacher chaque abonnement `PERSONAL` à exactement un profil publié au catalogue : le profil choisi à la création, sinon celui de l'objet suivi, actif ou non (profil du sujet (SUJ-03), `culture` pour une entité, `emploi` pour un baromètre), sinon `developpeur` s'il est actif, sinon le premier profil actif du catalogue. Son propriétaire DOIT (MUST) pouvoir le changer. Rattaché à un profil inactif, l'abonnement DOIT (MUST) être conservé et masqué jusqu'à la réactivation, sauf d'une lecture sans profil demandé (PRF-02), et signalé dans « Mes abonnements ».
+Le système DOIT (MUST) rattacher chaque abonnement `PERSONAL` à exactement un profil publié au catalogue : le profil choisi à la création, sinon celui de l'objet suivi, actif ou non (profil du sujet (SUJ-03), `culture` pour une entité, `emploi` pour un baromètre), sinon `developpeur` s'il est actif, sinon le premier profil actif du catalogue. Son propriétaire DOIT (MUST) pouvoir le changer.
 Source : porteur du projet, 2026-12-11 et 2026-12-12 ; PRF-22 ; ADR-0051 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: ABO-14-S1 Sujet suivi
@@ -247,3 +247,18 @@ Source : porteur du projet, 2026-12-11 et 2026-12-12 ; PRF-22 ; ADR-0051 (Accept
 - **WHEN** elle s'abonne, sans nommer de profil, à une entité et à un baromètre
 - **THEN** le premier abonnement est rattaché à `culture` et le second à `emploi`
 - **AND** aucun des deux ne paraît avec le profil `developpeur`
+
+### Requirement: ABO-15 Abonnement rattaché à un profil inactif
+Rattaché à un profil inactif, l'abonnement DOIT (MUST) être conservé et masqué jusqu'à la réactivation, sauf d'une lecture sans profil demandé (PRF-02), et signalé dans « Mes abonnements ».
+Source : porteur du projet, 2026-12-11 et 2026-12-12 ; PRF-22 ; ADR-0051 (Accepté). Statut : [EXIGENCE].
+
+#### Scenario: ABO-15-S1 Masquage et signalement
+- **GIVEN** un abonnement `PERSONAL` de `bea` rattaché à un profil qu'elle n'a pas activé
+- **WHEN** elle consulte sa veille avec un profil actif, puis ouvre « Mes abonnements »
+- **THEN** les éléments retenus par cet abonnement ne paraissent pas dans la veille
+- **AND** l'abonnement est conservé et signalé comme masqué
+
+#### Scenario: ABO-15-S2 Réactivation du profil
+- **GIVEN** un abonnement `PERSONAL` de `bea` masqué parce que son profil est inactif
+- **WHEN** elle active ce profil
+- **THEN** les éléments retenus par l'abonnement paraissent de nouveau avec ce profil

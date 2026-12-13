@@ -27,8 +27,8 @@ Source : demande du porteur (2026-11-15) ; ADR-0024 (Accepté) point 2. Statut :
 - **AND** ses profils actifs sont inchangés
 
 ### Requirement: PRF-02 Veille restituée comme l'union des profils actifs
-Le système DOIT (MUST) restituer à un utilisateur, dans la limite de ses droits et sans doublon, les éléments du profil demandé, s'il est actif, et de ses abonnements `PERSONAL` rattachés à ce profil (ABO-14). Dans « Actualités » seulement, il DOIT (MUST) y joindre le socle commun à tous les profils : sources des sujets suivis par un abonnement `TEAM`, sources web personnelles et d'espace. Sans profil demandé, il DOIT (MUST) restituer l'union de ses profils actifs et de tous ses abonnements `PERSONAL`, avec les rubriques de chaque profil dont l'élément relève.
-Source : ADR-0024 (Accepté) point 2 ; ADR-0051 (Accepté) ; ABO-04 ; porteur, 2026-12-11 et 2026-12-12. Statut : [EXIGENCE].
+Le système DOIT (MUST) restituer à un utilisateur, dans la limite de ses droits et sans doublon, les éléments du profil demandé, s'il est actif, et de ses abonnements `PERSONAL` rattachés à ce profil (ABO-14). Sans profil demandé, il DOIT (MUST) restituer l'union de ses profils actifs et de tous ses abonnements `PERSONAL`, avec les rubriques de chaque profil dont l'élément relève.
+Source : ADR-0024 point 2 ; ADR-0051 ; ABO-04 ; porteur, 2026-12-11 et 2026-12-12. Statut : [EXIGENCE].
 
 #### Scenario: PRF-02-S1 Élément commun à deux profils
 - **GIVEN** un utilisateur dont les profils actifs sont `developpeur` et `expert-metier`
@@ -72,6 +72,15 @@ Source : ADR-0024 (Accepté) point 2 ; ADR-0051 (Accepté) ; ABO-04 ; porteur, 2
 - **WHEN** il consulte « Actualités » avec l'un puis l'autre profil
 - **THEN** les articles de sa source et ceux des sources du sujet paraissent avec chacun
 - **AND** « Ma veille » ne restitue aucun élément retenu par le seul abonnement `TEAM`, hormis les versions et fins de support de ce sujet avec le profil `developpeur` (PRF-15-S4)
+
+### Requirement: PRF-24 Socle commun des actualités
+Dans « Actualités » seulement, le système DOIT (MUST) joindre aux éléments du profil demandé (PRF-02) le socle commun à tous les profils : sources des sujets suivis par un abonnement `TEAM`, sources web personnelles et d'espace.
+Source : ADR-0024 (Accepté) point 2 ; ADR-0051 (Accepté) ; ABO-04 ; porteur, 2026-12-11 et 2026-12-12. Statut : [EXIGENCE].
+
+#### Scenario: PRF-24-S1 Source web d'espace
+- **GIVEN** un utilisateur dont les profils actifs sont `developpeur` et `culture`, et une source web de son espace
+- **WHEN** il consulte « Actualités » avec l'un puis l'autre profil
+- **THEN** les articles de cette source paraissent avec chacun
 
 ### Requirement: PRF-03 Profils initiaux
 Le système DOIT (MUST) publier au catalogue les profils `developpeur`, qui rapproche les signaux des composants des projets, et `expert-metier`, qui rapproche les textes officiels des domaines et modules produits ; ces profils reprennent les règles de rapprochement proposées par ADR-0013 et ADR-0018.

@@ -97,6 +97,7 @@ node --test scripts/*.test.mjs "e2e/performance/*.test.mjs"
 node --test ".claude/hooks/*.test.mjs"                     # gardes de l'assistant (avec origin/main ou main)
 node scripts/verifier-docs.mjs --rendu                      # liens, chemins cités, rendu Mermaid (mmdc), identifiants, statuts et versions recopiés
 node scripts/verifier-nommage.mjs                           # aucun identifiant d'une ou deux lettres
+openspec validate --all --strict                            # spécifications et changements OpenSpec
 node scripts/verifier-configuration.mjs                     # variables : application.properties, compose.yaml, .env.example, guide ; versions d'image citées
 node scripts/signaler-fichiers-longs.mjs                    # fichiers Java de plus de 300 lignes, signalés sans faire échouer
 sh scripts/essai-garde-version-base.sh                      # garde de version des données PostgreSQL (Docker requis)
@@ -106,6 +107,8 @@ npm --prefix argos-ui audit --audit-level=high              # de même pour argo
 ```
 
 `node scripts/verifier-docs.mjs --rendu` contrôle aussi les README des sous-projets et rend chaque diagramme avec Mermaid CLI (`npm install -g @mermaid-js/mermaid-cli@12.2.0`, version de l'intégration continue) ; sans mmdc, il échoue.
+
+`openspec validate --all --strict` traite un avertissement comme un échec, dont une exigence de plus de 500 caractères ; la commande vient d'OpenSpec CLI (`npm install -g @fission-ai/openspec@2.2.0`, version de l'intégration continue, Node.js 22.20 ou plus).
 
 Fins de ligne : `.gitattributes` impose LF aux scripts `*.sh` et aux fichiers `*.json` sur tous les postes, y compris sous `core.autocrlf=true` (Windows) ; l'instantané du contrat `argos-ui/src/api/openapi.json` est ainsi comparé tel quel au contrat servi par `ContratClientIhmTest`. Une copie de travail extraite avant cette règle se rafraîchit par `git rm --cached -r -q . && git reset --hard` (après avoir validé ou mis de côté ses modifications).
 

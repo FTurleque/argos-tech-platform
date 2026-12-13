@@ -221,6 +221,7 @@ test('contrôles retenus selon les fichiers modifiés', () => {
     'deploiement/age/Dockerfile', 'compose.yaml', 'e2e/compose.image.yaml']) {
     assert.ok(noms([source]).includes('documentation'), source);
   }
+  assert.deepEqual(noms(['openspec/specs/profils-veille/spec.md']), ['documentation', 'openspec']);
   assert.deepEqual(noms(['argos-ui/src/router.ts']), ['nommage', 'ihm']);
   assert.ok(noms(['argos-server/pom.xml']).includes('licences-serveur'));
   assert.deepEqual(noms(['argos-server/src/main/java/io/argos/Exemple.java']), ['nommage', 'fichiers-longs', 'serveur']);
