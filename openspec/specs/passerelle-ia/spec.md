@@ -116,3 +116,17 @@ Source : recettes R-9 et R-10 du 2026-12-11 ; IAG-06 ; décision du porteur du 2
 - **WHEN** le résumé renvoyé par le modèle commence par l'étiquette « Titre : » d'une entrée
 - **THEN** les étiquettes « Titre : » et « Texte : » sont retirées et le texte qu'elles introduisent est gardé
 - **AND** les contrôles d'IAG-08 portent sur le résumé sans étiquettes
+
+### Requirement: IAG-09 Motif de rejet d'une sortie observable
+Le système DOIT (MUST) compter chaque sortie de modèle rejetée par tâche et par motif, et journaliser ce motif. Il NE DOIT PAS (MUST NOT) écrire le texte du modèle ni les entrées dans la métrique ou le journal.
+Source : recette R-10 du 2026-12-13 ; IAG-01, IAG-04 ; ADR-0036 (Accepté). Statut : [EXIGENCE].
+
+#### Scenario: IAG-09-S1 Rejets comptés par motif
+- **WHEN** la passerelle rejette une sortie illisible en JSON, hors du schéma, hors borne, qui n'est pas du français ou qui recopie une entrée
+- **THEN** le compteur de sa tâche et de son motif augmente d'un
+- **AND** une sortie conforme n'est comptée sous aucun motif
+
+#### Scenario: IAG-09-S2 Motif journalisé sans contenu
+- **WHEN** la passerelle rejette une sortie
+- **THEN** le journal du serveur nomme la tâche, le motif, les jetons de sortie et leur borne
+- **AND** il ne contient ni le texte du modèle ni les entrées
