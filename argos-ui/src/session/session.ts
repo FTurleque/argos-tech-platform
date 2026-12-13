@@ -316,7 +316,7 @@ function traiterRefus(refus: Refus, router: Router): void {
 
 /** La navigation retrouve par l'historique une entrée qui retient une vue d'une session quittée. */
 function retrouveUneSessionQuittee(router: Router, adresse: string): boolean {
-  return derniereSessionQuittee && retrouveUneVueRetenue(router.options.history, adresse)
+  return derniereSessionQuittee && retrouveUneVueRetenue(router, adresse)
 }
 
 /**
