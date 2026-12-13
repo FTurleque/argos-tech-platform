@@ -39,6 +39,8 @@ final class ValidationSortie {
     private static final Pattern ETIQUETTE_TITRE = Pattern.compile("^Titre\\s*:\\s*");
     /** Étiquette du texte, dans un résumé qui commence par celle du titre. */
     private static final Pattern ETIQUETTE_TEXTE = Pattern.compile("\\bTexte\\s*:\\s*");
+    /** Étiquette d’entrée où qu’elle soit, espaces insécables compris : un résumé fait d’elles seules est vide. */
+    private static final Pattern ETIQUETTE = Pattern.compile("\\b(?:Titre|Texte)[\\s\\h]*:");
 
     private ValidationSortie() {
     }
@@ -105,6 +107,7 @@ final class ValidationSortie {
         boolean resume = CHAMP_RESUME.equals(champ.nom());
         if (resume) {
             nettoye = sansEtiquettes(nettoye);
+            exiger(ETIQUETTE.matcher(nettoye).replaceAll("").codePoints().anyMatch(Character::isLetter), Motif.SCHEMA);
         }
         exiger(resume ? LangueSortie.francais(nettoye) : LangueSortie.nonAnglais(nettoye), Motif.LANGUE);
         exiger(!resume || !CopieEntree.reprend(nettoye, entrees), Motif.COPIE_ENTREE);
