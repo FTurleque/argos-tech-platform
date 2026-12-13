@@ -7,6 +7,7 @@
 | Changements archivés | [`2026-11-17-encadrer-appels-ia`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/proposal.md) |
 | Changement archivé du 2026-12-11 | [`enrichir-ma-veille`](/openspec/changes/archive/2026-12-11-enrichir-ma-veille/proposal.md) (IAG-06) |
 | Changement archivé du 2026-12-13 | [`fiabiliser-resumes-ia`](/openspec/changes/archive/2026-12-13-fiabiliser-resumes-ia/proposal.md) (IAG-07, IAG-08) |
+| Changement en cours | [`motiver-les-rejets-ia`](/openspec/changes/motiver-les-rejets-ia/proposal.md) (IAG-09) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `ai-gateway` (`io.argos.aigateway`), `audit` (`JournalAppelsIa`), modules appelants `alerting`, `signal.web`, `impact`, `regintel`, `api` (« Ma veille » et « Actualités », par `signal.web`) |
 
@@ -68,6 +69,7 @@ Exclus :
 | Un contenu piégé dans un article ne modifie aucune donnée d'impact, de droit ni de préférence : le modèle ne reçoit que des entrées publiques entre balises et le résumé est conservé comme texte | IAG-06 | WEB-04 | [EXIGENCE] — `enrichir-ma-veille` (archivé) ; `aigateway/ProductionResumesTest#iag06S5ContenuPiegeNeModifieAucuneDonneeMetier` |
 | Sortie du modèle bornée à `argos.ia.jetons-sortie-max` jetons (400), remplaçable par tâche (`argos.ia.jetons-sortie-max.<tâche>`) et transmise à Ollama (`num_predict`) ; borne nulle ou négative : démarrage refusé ; une sortie coupée à la borne est rejetée (`SORTIE_INVALIDE`) | IAG-07 | recette R-9 du 2026-12-11 ; `fiabiliser-resumes-ia` D1, D2 ; [DÉCISION — porteur du projet, 2026-12-11] Q-1 (400 jetons), Q-2 (valeur fixe, sans variable `ARGOS_*`) | [EXIGENCE] — `fiabiliser-resumes-ia` (archivé) ; recette R-10 ; `aigateway/ollama/FournisseurOllamaTest#iag07S1SortieBorneeEnJetonsDansLaRequete`, `#iag07S2SortieCoupeeALaBorneRendueTelleQuelle` ; `aigateway/PasserelleIaUnitaireTest#iag07S1BorneDeSortieTransmiseEtRemplacableParTache`, `#iag07S1BorneNonPositiveRefuseeAuDemarrage`, `#iag07S2SortieCoupeeALaBorneRejetee` |
 | Résumés d'alerte, d'actualité et d'avis (prompts en version 4) : français imposé même pour une source anglaise, aucune recommandation ni action absente des données ; tout champ texte qui contient une lettre hors alphabet latin (hors lettres grecques) ou rédigé pour l'essentiel en anglais est rejeté (`SORTIE_INVALIDE`) par un contrôle heuristique, de même qu'un résumé d'au moins six mots sans marqueur français ou qui recopie l'essentiel d'une entrée ; les étiquettes « Titre : » et « Texte : » recopiées des entrées sont retirées du résumé ; un résumé de veille dont la sortie est rejetée n'est redemandé qu'après `argos.ia.resumes.nouvel-essai-sortie-invalide` (un jour) ; la fidélité au sens de la source n'est vérifiée par aucun contrôle | IAG-08 | recette R-9 du 2026-12-11 ; `fiabiliser-resumes-ia` D3, D4, D5, D6, D7 ; [DÉCISION — porteur du projet, 2026-12-11] Q-3 (un jour) | [EXIGENCE] — `fiabiliser-resumes-ia` (archivé) ; recette R-10 ; `aigateway/LangueSortieTest` ; `aigateway/CopieEntreeTest` ; `aigateway/PasserelleIaUnitaireTest#iag08S1ResumeEnAnglaisRejete`, `#iag08S1ResumeFrancaisCitantUnTitreAnglaisAdmis`, `#iag08S1ResumeEnChinoisRejete`, `#iag08S1ResumeQuiRecopieLeTitreRejete`, `#iag08S1ResumeFrancaisReformulantLeTitreAdmis`, `#iag08S2ConsignesDesResumesImposentLeFrancaisSansRecommandationAjoutee`, `#iag08S3EtiquettesDesEntreesRetirees` ; `aigateway/ProductionResumesTest#sortieRejeteeRedemandeeSeulementApresSonDelaiPropre` |
+| Chaque sortie rejetée est comptée par tâche et par motif dans `argos_ia_sorties_rejetees_total{tache, motif}` et son motif écrit au journal (INFO) avec les jetons de sortie et leur borne : `JSON_ILLISIBLE` (dont le JSON coupé à la borne), `SCHEMA`, `HORS_BORNE`, `LANGUE`, `COPIE_ENTREE`, le premier contrôle qui échoue donnant le motif ; ni la métrique ni le journal ne portent le texte du modèle ou les entrées | IAG-09 | recette R-10 du 2026-12-13 ; IAG-01 ; ADR-0036 ; `motiver-les-rejets-ia` D1, D2 | [PROPOSITION] — `motiver-les-rejets-ia` ; `aigateway/PasserelleIaUnitaireTest#iag09S1ChaqueRejetCompteParTacheEtMotif`, `#iag09S2MotifJournaliseSansTexteDuModeleNiEntrees` |
 | Prompt modifié sans nouvelle version : démarrage refusé | IAG-01 | décision locale | [EXISTANT] — `aigateway/RegistrePrompts.java` (`verifier`, refus au démarrage) ; `aigateway/PasserelleIaTest#registreDesPromptsVersionnesInscritAuDemarrage` prouve l'inscription des empreintes, aucun test ne prouve le refus (voir « Écarts constatés ») |
 
 ## Droits d'accès et restrictions
@@ -78,7 +80,7 @@ Exclus :
 
 ## Effets de bord observables
 
-[EXISTANT] Appels HTTP au serveur Ollama configuré (aucune redirection suivie, aucun mandataire, réponse bornée à 1 Mio et au délai `argos.ia.delai`) ; lignes du journal `ia_appel` ; compteurs journaliers `ia_quota_jour` ; empreintes des prompts dans `ia_prompt` ; [EXISTANT — `enrichir-ma-veille` (archivé)] lignes de `ia_resume` et compteurs `argos_ia_resumes_total{nature, issue}` (`PRODUIT`, `REFUSE`, `ECHEC`, `DIFFEREE`, `FILE_PLEINE`, `DEJA_CONSERVE`, `DESACTIVEE`).
+[EXISTANT] Appels HTTP au serveur Ollama configuré (aucune redirection suivie, aucun mandataire, réponse bornée à 1 Mio et au délai `argos.ia.delai`) ; lignes du journal `ia_appel` ; compteurs journaliers `ia_quota_jour` ; empreintes des prompts dans `ia_prompt` ; [EXISTANT — `enrichir-ma-veille` (archivé)] lignes de `ia_resume` et compteurs `argos_ia_resumes_total{nature, issue}` (`PRODUIT`, `REFUSE`, `ECHEC`, `DIFFEREE`, `FILE_PLEINE`, `DEJA_CONSERVE`, `DESACTIVEE`) ; [PROPOSITION — `motiver-les-rejets-ia`] compteurs `argos_ia_sorties_rejetees_total{tache, motif}` et motif de chaque rejet au journal du serveur.
 
 ## Qualités mesurables
 
@@ -135,7 +137,7 @@ La page part toujours avant l'appel au modèle ; le résumé produit paraît à 
 
 ## Critères d'acceptation
 
-Scénarios IAG-01-S1 à IAG-05-S1 du changement ; IAG-06-S1 à S5 du changement `enrichir-ma-veille` ; IAG-07-S1 à IAG-08-S3 du changement `fiabiliser-resumes-ia` ; QS-08, QS-09, QS-15. Preuves : matrice de [`tasks.md`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/tasks.md#matrice-de-traçabilité).
+Scénarios IAG-01-S1 à IAG-05-S1 du changement ; IAG-06-S1 à S5 du changement `enrichir-ma-veille` ; IAG-07-S1 à IAG-08-S3 du changement `fiabiliser-resumes-ia` ; IAG-09-S1 et S2 du changement `motiver-les-rejets-ia` ; QS-08, QS-09, QS-15. Preuves : matrice de [`tasks.md`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/tasks.md#matrice-de-traçabilité).
 
 ## Interprétations introduites par un changement
 

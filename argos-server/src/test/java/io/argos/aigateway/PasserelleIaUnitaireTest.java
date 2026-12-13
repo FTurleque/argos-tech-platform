@@ -14,11 +14,13 @@ import java.net.http.HttpConnectTimeoutException;
 import java.net.http.HttpTimeoutException;
 import java.nio.channels.UnresolvedAddressException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.logging.Level;
 
 import org.eclipse.microprofile.config.Config;
 import org.junit.jupiter.api.BeforeEach;
@@ -28,7 +30,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.alerting.ResumeIaPasserelle;
 import io.argos.audit.JournalAppelsIa;
+import io.argos.testsupport.JournalCapture;
 import io.argos.testsupport.Substitution;
+import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
@@ -54,6 +58,12 @@ class PasserelleIaUnitaireTest {
     private static final int ORDINAL_SOURCE = 100;
     private static final int JETONS_SORTIE_MAX = 400;
     private static final int JETONS_SORTIE_MAX_AVIS = 200;
+    private static final int PROJETS_EN_TROP = 11;
+    private static final String COMPTEUR_REJETS = "argos.ia.sorties.rejetees";
+    /** Repères placés dans les sorties et les entrées : aucun ne doit paraître au journal du serveur. */
+    private static final String REPERE_SORTIE = "reperesortie";
+    private static final String REPERE_ENTREE = "reperetitre";
+    private static final String TITRE_REPERE = "Faille critique dans la bibliothèque " + REPERE_ENTREE;
     /** Version des prompts de résumé renforcés pour le français et la fidélité (IAG-08). */
     private static final int VERSION_PROMPTS_RESUME = 4;
 
@@ -636,5 +646,80 @@ class PasserelleIaUnitaireTest {
         assertEquals(ReponseIa.MENTION, conforme.mention());
         assertEquals(List.of("https://eur-lex.europa.eu/"), conforme.sources());
         assertEquals(SORTIES_INVALIDES, journal.issues("SORTIE_INVALIDE"));
+    }
+
+    // ------------------------------------------------------------------ IAG-09 motif de rejet
+
+    /** Sortie non conforme, la demande qui l'obtient et le motif attendu. */
+    private record SortieARejeter(DemandeIa demande, String sortie, String motif) {
+    }
+
+    private static List<SortieARejeter> sortiesARejeter() {
+        DemandeIa actualite = resume(null, EntreeIa.publique("titre", TITRE_REPERE));
+        DemandeIa correlation = new DemandeIa(RegistrePrompts.ANALYSE_CORRELATION, null,
+                List.of(EntreeIa.publique("titre", TITRE_REPERE)), List.of());
+        String projetsEnTrop = String.join(",", Collections.nCopies(PROJETS_EN_TROP, "1"));
+        return List.of(
+                new SortieARejeter(actualite, "", "JSON_ILLISIBLE"),
+                new SortieARejeter(actualite, REPERE_SORTIE + " hors JSON", "JSON_ILLISIBLE"),
+                new SortieARejeter(actualite, "{\"resume\": \"" + REPERE_SORTIE + " coupée", "JSON_ILLISIBLE"),
+                new SortieARejeter(actualite, "[\"" + REPERE_SORTIE + "\"]", "SCHEMA"),
+                new SortieARejeter(actualite, "{\"autre\": \"" + REPERE_SORTIE + "\"}", "SCHEMA"),
+                new SortieARejeter(actualite, "{\"resume\": [\"" + REPERE_SORTIE + "\"]}", "SCHEMA"),
+                new SortieARejeter(actualite, "{\"resume\": \"  \"}", "SCHEMA"),
+                new SortieARejeter(fiche(List.of()), "{\"resume\": \"Le texte s'applique.\", \"dateEffet\": \""
+                        + REPERE_SORTIE + "\"}", "SCHEMA"),
+                new SortieARejeter(fiche(List.of()), "{\"resume\": \"Le texte s'applique.\", \"dateEffet\": 2027}", "SCHEMA"),
+                new SortieARejeter(correlation, "{\"projets\": \"" + REPERE_SORTIE + "\"}", "SCHEMA"),
+                new SortieARejeter(correlation, "{\"projets\": [\"" + REPERE_SORTIE + "\"]}", "SCHEMA"),
+                new SortieARejeter(actualite, "{\"resume\": \"" + REPERE_SORTIE + "x".repeat(LONGUEUR_RESUME_TROP_LONG)
+                        + "\"}", "HORS_BORNE"),
+                new SortieARejeter(correlation, "{\"projets\": [" + projetsEnTrop + "], \"justification\": \""
+                        + REPERE_SORTIE + "\"}", "HORS_BORNE"),
+                new SortieARejeter(actualite, "{\"resume\": \"The " + REPERE_SORTIE
+                        + " flaw is in the library and can be used by attackers.\"}", "LANGUE"),
+                new SortieARejeter(actualite, "{\"resume\": \"" + REPERE_SORTIE + " 漏洞\"}", "LANGUE"),
+                new SortieARejeter(actualite, "{\"resume\": \"" + TITRE_REPERE + "\"}", "COPIE_ENTREE"));
+    }
+
+    private double rejets(String tache, String motif) {
+        Counter compteur = passerelle.metriques.find(COMPTEUR_REJETS).tags("tache", tache, "motif", motif).counter();
+        return compteur == null ? 0 : compteur.count();
+    }
+
+    /** IAG-09-S1 : chaque sortie rejetée est comptée une fois, sous sa tâche et son motif ; une sortie conforme, jamais. */
+    @Test
+    void iag09S1ChaqueRejetCompteParTacheEtMotif() {
+        for (SortieARejeter rejet : sortiesARejeter()) {
+            String tache = rejet.demande().tache();
+            double avant = rejets(tache, rejet.motif());
+            fournisseur.sortie = rejet.sortie();
+
+            assertEquals(ReponseIa.Issue.SORTIE_INVALIDE, passerelle.demander(rejet.demande()).issue(), rejet.sortie());
+
+            assertEquals(avant + 1, rejets(tache, rejet.motif()), rejet.sortie());
+        }
+        fournisseur.sortie = "{\"resume\": \"La bibliothèque présente une faille critique.\"}";
+        assertTrue(passerelle.demander(avis("Avis")).produit());
+
+        assertEquals(sortiesARejeter().size(),
+                passerelle.metriques.find(COMPTEUR_REJETS).counters().stream().mapToDouble(Counter::count).sum());
+    }
+
+    /** IAG-09-S2 : le journal nomme la tâche, le motif et les jetons, sans le texte du modèle ni les entrées. */
+    @Test
+    void iag09S2MotifJournaliseSansTexteDuModeleNiEntrees() {
+        for (SortieARejeter rejet : sortiesARejeter()) {
+            fournisseur.sortie = rejet.sortie();
+            try (JournalCapture trace = JournalCapture.demarrer()) {
+                passerelle.demander(rejet.demande());
+
+                assertTrue(trace.contient(Level.INFO, "tâche " + rejet.demande().tache()), trace.texte());
+                assertTrue(trace.contient(Level.INFO, "rejetée, motif " + rejet.motif() + " (" + JETONS_SORTIE
+                        + " jetons de sortie sur " + JETONS_SORTIE_MAX + ")"), trace.texte());
+                assertFalse(trace.texte().contains(REPERE_SORTIE), trace.texte());
+                assertFalse(trace.texte().contains(REPERE_ENTREE), trace.texte());
+            }
+        }
     }
 }

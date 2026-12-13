@@ -7,7 +7,6 @@ import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -19,6 +18,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.aigateway.PromptIa.ChampSortie;
+import io.argos.aigateway.SortieNonConforme.Motif;
 
 /**
  * Validation d'une sortie de modèle contre le schéma de sa tâche (IAG-04, QS-15). La sortie doit être
@@ -26,7 +26,8 @@ import io.argos.aigateway.PromptIa.ChampSortie;
  * déclarés sont ignorés et les caractères de contrôle retirés : seule une sortie conforme, réduite aux
  * champs du schéma, est rendue au module appelant. Un champ texte en écriture étrangère ou en anglais n'est pas conforme
  * ({@link LangueSortie}, IAG-08), un résumé sans marque de français ou qui recopie une entrée ({@link CopieEntree}) non
- * plus : toutes les consignes exigent le français.
+ * plus : toutes les consignes exigent le français. Le premier contrôle qui échoue rejette la sortie entière et donne son
+ * {@link SortieNonConforme.Motif}.
  */
 final class ValidationSortie {
 
@@ -42,36 +43,33 @@ final class ValidationSortie {
     private ValidationSortie() {
     }
 
-    /** Champs validés, ou vide si la sortie n'est pas conforme. */
-    static Optional<Map<String, String>> valider(ObjectMapper json, PromptIa prompt, String texte,
-            Collection<String> entrees) {
-        Optional<JsonNode> racine = lireObjet(json, texte);
-        if (racine.isEmpty()) {
-            return Optional.empty();
-        }
+    /** Champs validés d'une sortie conforme. */
+    static Map<String, String> valider(ObjectMapper json, PromptIa prompt, String texte, Collection<String> entrees)
+            throws SortieNonConforme {
+        JsonNode racine = lireObjet(json, texte);
         Map<String, String> champs = new LinkedHashMap<>();
         for (ChampSortie champ : prompt.champs()) {
-            JsonNode noeud = racine.get().get(champ.nom());
-            if (noeud == null || noeud.isNull()) {
-                if (champ.obligatoire()) {
-                    return Optional.empty();
-                }
-                continue;
+            JsonNode noeud = racine.get(champ.nom());
+            if (noeud != null && !noeud.isNull()) {
+                champs.put(champ.nom(), valeurDuChamp(champ, noeud, entrees));
+            } else {
+                exiger(!champ.obligatoire(), Motif.SCHEMA);
             }
-            Optional<String> valeur = valeurDuChamp(champ, noeud, entrees);
-            if (valeur.isEmpty()) {
-                return Optional.empty();
-            }
-            champs.put(champ.nom(), valeur.get());
         }
-        return Optional.of(champs);
+        return champs;
+    }
+
+    private static void exiger(boolean conforme, Motif motif) throws SortieNonConforme {
+        if (!conforme) {
+            throw new SortieNonConforme(motif);
+        }
     }
 
     /**
-     * Objet JSON racine de la sortie ; vide si elle n'est pas du JSON ou pas un objet. La cause est journalisée sans
-     * le texte du modèle, qui peut reprendre des données des entrées.
+     * Objet JSON racine de la sortie. La position d'une erreur de lecture est journalisée sans le texte du modèle, qui
+     * peut reprendre des données des entrées.
      */
-    private static Optional<JsonNode> lireObjet(ObjectMapper json, String texte) {
+    private static JsonNode lireObjet(ObjectMapper json, String texte) throws SortieNonConforme {
         JsonNode racine;
         try {
             racine = json.readTree(texte);
@@ -79,20 +77,19 @@ final class ValidationSortie {
             JsonLocation position = illisible.getLocation();
             LOG.debugf("sortie de modèle illisible en JSON (%s, ligne %d, colonne %d)", illisible.getClass().getSimpleName(),
                     position == null ? -1 : position.getLineNr(), position == null ? -1 : position.getColumnNr());
-            return Optional.empty();
+            throw new SortieNonConforme(Motif.JSON_ILLISIBLE);
         } catch (IllegalArgumentException absente) {
             LOG.debugf(absente, "sortie de modèle absente : %s", absente.getMessage());
-            return Optional.empty();
+            throw new SortieNonConforme(Motif.JSON_ILLISIBLE);
         }
-        if (racine == null || !racine.isObject()) {
-            LOG.debug("sortie de modèle qui n'est pas un objet JSON");
-            return Optional.empty();
-        }
-        return Optional.of(racine);
+        exiger(racine != null && !racine.isMissingNode(), Motif.JSON_ILLISIBLE);
+        exiger(racine.isObject(), Motif.SCHEMA);
+        return racine;
     }
 
-    /** Valeur du champ validée selon son type ; vide si elle n'est pas conforme. */
-    private static Optional<String> valeurDuChamp(ChampSortie champ, JsonNode noeud, Collection<String> entrees) {
+    /** Valeur du champ validée selon son type. */
+    private static String valeurDuChamp(ChampSortie champ, JsonNode noeud, Collection<String> entrees)
+            throws SortieNonConforme {
         return switch (champ.type()) {
             case TEXTE -> texte(noeud, champ, entrees);
             case DATE -> date(noeud);
@@ -100,27 +97,18 @@ final class ValidationSortie {
         };
     }
 
-    private static Optional<String> texte(JsonNode noeud, ChampSortie champ, Collection<String> entrees) {
-        if (!noeud.isTextual()) {
-            return Optional.empty();
-        }
+    private static String texte(JsonNode noeud, ChampSortie champ, Collection<String> entrees) throws SortieNonConforme {
+        exiger(noeud.isTextual(), Motif.SCHEMA);
         String nettoye = noeud.asText().replaceAll("[\\p{Cntrl}&&[^\\n]]", " ").strip();
-        if (nettoye.isEmpty() || nettoye.length() > champ.longueurMax()) {
-            return Optional.empty();
-        }
+        exiger(!nettoye.isEmpty(), Motif.SCHEMA);
+        exiger(nettoye.length() <= champ.longueurMax(), Motif.HORS_BORNE);
         boolean resume = CHAMP_RESUME.equals(champ.nom());
         if (resume) {
             nettoye = sansEtiquettes(nettoye);
         }
-        if (!(resume ? LangueSortie.francais(nettoye) : LangueSortie.nonAnglais(nettoye))) {
-            LOG.debug("sortie de modèle qui n'est pas du français en alphabet latin : rejetée");
-            return Optional.empty();
-        }
-        if (resume && CopieEntree.reprend(nettoye, entrees)) {
-            LOG.debug("sortie de modèle qui recopie une entrée : rejetée");
-            return Optional.empty();
-        }
-        return Optional.of(nettoye);
+        exiger(resume ? LangueSortie.francais(nettoye) : LangueSortie.nonAnglais(nettoye), Motif.LANGUE);
+        exiger(!resume || !CopieEntree.reprend(nettoye, entrees), Motif.COPIE_ENTREE);
+        return nettoye;
     }
 
     /** Résumé sans les étiquettes « Titre : » et « Texte : » recopiées des entrées ; inchangé s'il ne commence pas ainsi. */
@@ -129,29 +117,24 @@ final class ValidationSortie {
         return titre.find() ? ETIQUETTE_TEXTE.matcher(resume.substring(titre.end())).replaceAll("").strip() : resume;
     }
 
-    private static Optional<String> date(JsonNode noeud) {
-        if (!noeud.isTextual()) {
-            return Optional.empty();
-        }
+    private static String date(JsonNode noeud) throws SortieNonConforme {
+        exiger(noeud.isTextual(), Motif.SCHEMA);
         try {
-            return Optional.of(LocalDate.parse(noeud.asText().strip()).toString());
+            return LocalDate.parse(noeud.asText().strip()).toString();
         } catch (DateTimeParseException invalide) {
             LOG.debugf("date de sortie non conforme au format AAAA-MM-JJ (position %d)", invalide.getErrorIndex());
-            return Optional.empty();
+            throw new SortieNonConforme(Motif.SCHEMA);
         }
     }
 
-    private static Optional<String> entiers(JsonNode noeud, int nombreMax) {
-        if (!noeud.isArray() || noeud.size() > nombreMax) {
-            return Optional.empty();
-        }
+    private static String entiers(JsonNode noeud, int nombreMax) throws SortieNonConforme {
+        exiger(noeud.isArray(), Motif.SCHEMA);
+        exiger(noeud.size() <= nombreMax, Motif.HORS_BORNE);
         List<String> valeurs = new ArrayList<>();
         for (JsonNode element : noeud) {
-            if (!element.isInt() || element.asInt() < 1 || element.asInt() > ENTIER_MAX) {
-                return Optional.empty();
-            }
+            exiger(element.isInt() && element.asInt() >= 1 && element.asInt() <= ENTIER_MAX, Motif.SCHEMA);
             valeurs.add(Integer.toString(element.asInt()));
         }
-        return Optional.of(String.join(",", valeurs));
+        return String.join(",", valeurs);
     }
 }
