@@ -30,3 +30,4 @@ Depuis le 2026-11-20, ARGOS tourne sur le poste du porteur avec des données ré
 **Recette ouverte (au 2026-12-13) :** R-13 (`docs/deploiement/recette-poste.md`) : ce qui exige d'écrire dans un espace ou un second compte ; un espace ne se supprime pas, donc pile isolée ou accord du porteur. Sans `ARGOS_IA_ACTIVE=true` dans `.env`, que seul le porteur édite, un redémarrage désactive les résumés. Le mot de passe de la session web n’est saisi que par le porteur.
 
 **Vérifier une mise à jour :** les journaux d'`argos` sont en JSON : chercher `"level":"ERROR"`, un motif ` ERROR ` ne trouve rien.
+Depuis le 2026-12-13 au soir, l’image vient de `e9842589` (schéma V59, retour arrière `argos:avant-parametrage`) ; R-14 relève les motifs de rejet (8 `LANGUE`, 1 `JSON_ILLISIBLE`) et R-13 (écritures de `completer-le-parametrage`) reste à jouer sur une pile isolée.

@@ -9,7 +9,7 @@
 ## 2. Vérifications d'intégration
 
 - [x] 2.1 `mvn -B -f argos-server/pom.xml clean verify`, `node scripts/verifier-docs.mjs`, `archgate check`
-- [ ] 2.2 Sur l'installation du poste, après mise à jour : relever les rejets par motif (recette, porteur)
+- [x] 2.2 Sur l’installation du poste, après mise à jour : relever les rejets par motif (recette, porteur) — recette R-14 du 2026-12-13
 
 ## Matrice de traçabilité
 
