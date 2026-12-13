@@ -61,7 +61,8 @@ export const CONTROLES = [
     ] },
   { nom: 'audit-e2e', concerne: (chemin) => /^e2e\/package(-lock)?\.json$/.test(chemin),
     commandes: ['npm --prefix e2e audit --audit-level=high'] },
-  { nom: 'serveur', concerne: (chemin) => chemin.startsWith('argos-server/') || chemin === 'argos-ui/src/api/openapi.json',
+  { nom: 'serveur', concerne: (chemin) => chemin.startsWith('argos-server/') || chemin === 'argos-ui/src/api/openapi.json' ||
+    chemin.startsWith('argos-ui/public/'),
     commandes: [`${MAVEN} clean verify`, 'node scripts/verifier-couverture-modules.mjs'],
     rapides: [`${MAVEN} -P sans-docker clean test`] },
   { nom: 'licences-serveur', concerne: (chemin) => chemin === 'argos-server/pom.xml' || chemin === 'scripts/verifier-licences-serveur.mjs',

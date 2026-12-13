@@ -4,11 +4,16 @@ import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsStringIgnoringCase;
 import static org.hamcrest.Matchers.emptyOrNullString;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.Test;
@@ -35,13 +40,35 @@ class CheminsPublicsTest {
     private static final Set<String> ROUTES_NON_STATIQUES_PUBLIQUES =
             Set.of("/api/v1/system/info", "/q/health/live", "/q/health/ready");
 
-    /** ACC-12-S1 : la page, une ressource de build et l'avis de licence des polices, sans session. */
+    /** Fichiers que le build de l'IHM recopie tels quels à la racine du portail. */
+    private static final Path FICHIERS_PUBLICS_DE_L_IHM = Path.of("..", "argos-ui", "public");
+
+    /** ACC-12-S1 : la page, son script de thème, une ressource de build et l'avis de licence des polices. */
     @ParameterizedTest
-    @ValueSource(strings = {"/", "/index.html", "/assets/test.js", "/licences-polices.txt"})
+    @ValueSource(strings = {"/", "/index.html", "/theme-initial.js", "/assets/test.js", "/licences-polices.txt"})
     void ressourcesDeLIhmSansSession(String chemin) {
         given().when().get(chemin)
                 .then().statusCode(200)
                 .body(containsStringIgnoringCase("test"));
+    }
+
+    /**
+     * ACC-12-S1 : aucun fichier de {@code argos-ui/public} n'exige de session. Un fichier absent des ressources de
+     * test répond 404 s'il est public, 401 sinon.
+     */
+    @Test
+    void fichiersPublicsDeLIhmSansSession() throws IOException {
+        List<String> chemins;
+        try (Stream<Path> fichiers = Files.walk(FICHIERS_PUBLICS_DE_L_IHM)) {
+            chemins = fichiers.filter(Files::isRegularFile)
+                    .map(fichier -> "/" + FICHIERS_PUBLICS_DE_L_IHM.relativize(fichier).toString().replace('\\', '/'))
+                    .toList();
+        }
+        assertFalse(chemins.isEmpty(), "l'IHM a des fichiers publics");
+        for (String chemin : chemins) {
+            int statut = given().when().get(chemin).statusCode();
+            assertTrue(statut == 200 || statut == 404, "fichier public de l'IHM refusé (" + statut + ") : " + chemin);
+        }
     }
 
     /** ACC-12-S1 : la page d'accueil ne porte aucune donnée de veille, d'espace ni d'utilisateur. */
@@ -49,7 +76,7 @@ class CheminsPublicsTest {
     void pageDAccueilSansDonneeDeVeille() {
         String corps = given().when().get("/").then().statusCode(200).extract().asString();
         for (String donnee : List.of("espace", "projet", "alerte", "@")) {
-            assertTrue(!corps.toLowerCase().contains(donnee), "la page publique ne doit pas contenir « " + donnee + " »");
+            assertFalse(corps.toLowerCase().contains(donnee), "la page publique ne doit pas contenir « " + donnee + " »");
         }
     }
 
@@ -73,7 +100,7 @@ class CheminsPublicsTest {
     void aucuneRouteDApiOuTechniquePubliqueAuDelaDeIdentiteEtSante() {
         String configures = ConfigProvider.getConfig().getValue(CLE_CHEMINS_PUBLICS, String.class);
         List<String> chemins = Arrays.stream(configures.split(",")).map(String::trim).toList();
-        assertTrue(!chemins.isEmpty(), "des chemins publics sont configurés");
+        assertFalse(chemins.isEmpty(), "des chemins publics sont configurés");
         for (String chemin : chemins) {
             boolean routeApplicative = chemin.startsWith("/api/") || chemin.startsWith("/q/");
             if (routeApplicative) {

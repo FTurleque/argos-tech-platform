@@ -223,6 +223,8 @@ test('contrôles retenus selon les fichiers modifiés', () => {
   }
   assert.deepEqual(noms(['openspec/specs/profils-veille/spec.md']), ['documentation', 'openspec']);
   assert.deepEqual(noms(['argos-ui/src/router.ts']), ['nommage', 'ihm']);
+  // Un fichier public de l'IHM relance les tests du serveur, qui contrôlent son accès sans session.
+  assert.ok(noms(['argos-ui/public/theme-initial.js']).includes('serveur'));
   assert.ok(noms(['argos-server/pom.xml']).includes('licences-serveur'));
   assert.deepEqual(noms(['argos-server/src/main/java/io/argos/Exemple.java']), ['nommage', 'fichiers-longs', 'serveur']);
   assert.ok(!noms(['argos-server/src/test/java/io/argos/ExempleTest.java']).includes('fichiers-longs'));
