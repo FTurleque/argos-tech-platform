@@ -27,5 +27,6 @@ Depuis le 2026-11-20, ARGOS tourne sur le poste du porteur avec des données ré
 
 **Interdits en lecture :** `.env`, `.env.example` et `sauvegardes/`. Ce dépôt est public : n'écrire dans cette note ni emplacement de clé, ni identifiant de sauvegarde.
 
-**Recette en attente (au 2026-12-12) :** R-10 (`docs/deploiement/recette-poste.md`, résumés IA) est à refaire avec les prompts en version 4, sur une image reconstruite depuis `main` avec `ARGOS_IA_ACTIVE=true`. Si elle passe, archiver `fiabiliser-resumes-ia`.
-Au 2026-12-13 : R-10 réussie sur l’image de `5da77908` (`ARGOS_IA_ACTIVE=true` passé à `up`). Sans cette ligne dans `.env`, que seul le porteur édite, un redémarrage désactive les résumés. Le mot de passe de la session web n’est saisi que par le porteur.
+**Recette ouverte (au 2026-12-13) :** R-13 (`docs/deploiement/recette-poste.md`) : ce qui exige d'écrire dans un espace ou un second compte ; un espace ne se supprime pas, donc pile isolée ou accord du porteur. Sans `ARGOS_IA_ACTIVE=true` dans `.env`, que seul le porteur édite, un redémarrage désactive les résumés. Le mot de passe de la session web n’est saisi que par le porteur.
+
+**Vérifier une mise à jour :** les journaux d'`argos` sont en JSON : chercher `"level":"ERROR"`, un motif ` ERROR ` ne trouve rien.

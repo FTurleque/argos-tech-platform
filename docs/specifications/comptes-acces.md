@@ -9,7 +9,7 @@
 | Changement archivé du 2026-12-07 | [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (ACC-07 modifiée) |
 | Changement archivé du 2026-12-09 | [`appliquer-reliquats-documentation`](/openspec/changes/archive/2026-12-09-appliquer-reliquats-documentation/proposal.md) (ACC-02 modifiée : S3 à S5) |
 | Changements archivés du 2026-12-09, suite | [`exiger-https-portail-distant`](/openspec/changes/archive/2026-12-09-exiger-https-portail-distant/proposal.md) (ACC-11 modifiée, ACC-16 ; recette R-7 depuis un second poste : changement [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/proposal.md)) ; [`durcir-ia-invitations-et-liens-desktop`](/openspec/changes/archive/2026-12-09-durcir-ia-invitations-et-liens-desktop/proposal.md) (ACC-19 ; migration `V40__lecture_invitations_reservee_aux_administrateurs.sql`) |
-| Changement en cours | [`completer-le-parametrage`](/openspec/changes/completer-le-parametrage/proposal.md) (ACC-20 à ACC-25) |
+| Changement archivé du 2026-12-13 | [`completer-le-parametrage`](/openspec/changes/archive/2026-12-13-completer-le-parametrage/proposal.md) (ACC-20 à ACC-25) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `API & Security`, `workspace`, `audit` ; `Vue.js 3 SPA` et `Client desktop Electron` (ACC-07 à ACC-10) |
 
@@ -41,7 +41,7 @@ Exclus :
 - La facturation et les offres payantes : aucune décision (ADR-0021).
 - La suppression de compte et l'export des données (RGPD) : changement dédié à créer.
 
-[EXIGENCE — [`completer-le-parametrage`](/openspec/changes/completer-le-parametrage/proposal.md), ACC-20 à ACC-25 ; décision du porteur, 2026-12-12] Dans l'IHM, « Paramètres » > « Espaces » (`#/espaces`, `argos-ui/src/views/EspacesView.vue`) montre les espaces de la personne et son rôle, les invitations reçues avec le nom de l'espace, et la création d'un espace ; le menu porte le nombre d'invitations reçues. La page d'un espace (`#/espaces/{id}`, `EspaceView.vue`) réunit ses parties, choisies par `?partie=` : membres (changer un rôle, retirer), invitations (émettre, suivre, révoquer ; administrateur seul), rappels du radar (RAD-11) et veille réglementaire (REG-12, REG-13, fiche [`veille-reglementaire`](veille-reglementaire.md)) ; l'administrateur y renomme l'espace et tout membre peut le quitter. Les invitations reçues se lisent par pages. Baisser son propre rôle se confirme. ARGOS n'envoie aucun e-mail d'invitation : la page le dit. Aucun écran ne supprime un espace.
+[EXIGENCE — [`completer-le-parametrage`](/openspec/changes/archive/2026-12-13-completer-le-parametrage/proposal.md), ACC-20 à ACC-25 ; décision du porteur, 2026-12-12] Dans l'IHM, « Paramètres » > « Espaces » (`#/espaces`, `argos-ui/src/views/EspacesView.vue`) montre les espaces de la personne et son rôle, les invitations reçues avec le nom de l'espace, et la création d'un espace ; le menu porte le nombre d'invitations reçues. La page d'un espace (`#/espaces/{id}`, `EspaceView.vue`) réunit ses parties, choisies par `?partie=` : membres (changer un rôle, retirer), invitations (émettre, suivre, révoquer ; administrateur seul), rappels du radar (RAD-11) et veille réglementaire (REG-12, REG-13, fiche [`veille-reglementaire`](veille-reglementaire.md)) ; l'administrateur y renomme l'espace et tout membre peut le quitter. Les invitations reçues se lisent par pages. Baisser son propre rôle se confirme. ARGOS n'envoie aucun e-mail d'invitation : la page le dit. Aucun écran ne supprime un espace.
 
 ## Préconditions et déclencheurs
 
@@ -195,7 +195,7 @@ Scénarios ACC-14-S1 et ACC-14-S2 : `argos-desktop/test/connexion.test.js`.
 
 Scénarios ACC-19-S1 à ACC-19-S5 du changement archivé `2026-12-09-durcir-ia-invitations-et-liens-desktop` : `api/comptes/DefenseEnProfondeurTest` (base, sous `argos_app`) et `api/comptes/InvitationsTest` (API).
 
-Scénarios ACC-20 à ACC-25 du changement `completer-le-parametrage` : tests du serveur `EspacesEtRolesTest`, `InvitationsTest` et `DefenseEnProfondeurTest` ; `argos-ui/tests/espaces.test.mjs`, `argos-ui/tests/vues/espaces.spec.ts` ; parcours `e2e/tests/espaces.spec.ts`.
+Scénarios ACC-20-S1 à ACC-25-S3 de la [spec de référence](/openspec/specs/comptes-acces/spec.md) : tests du serveur `EspacesEtRolesTest`, `InvitationsTest` et `DefenseEnProfondeurTest` ; `argos-ui/tests/espaces.test.mjs`, `argos-ui/tests/vues/espaces.spec.ts` ; parcours `e2e/tests/espaces.spec.ts`. Sur le poste, recette R-11 pour les écrans en lecture seule ; la recette R-13 (écritures et second compte) n’est pas jouée (`docs/deploiement/recette-poste.md`).
 
 Scénarios ACC-16-S1 et ACC-16-S2 : `argos-ui/tests/session.test.mjs` (source cryptographique sans `subtle`, fournisseur injoignable) et `argos-ui/tests/vues/connexion.spec.ts` (message affiché dans l'alerte de l'écran de connexion) ; recette R-7 depuis un second poste (`docs/deploiement/recette-poste.md`). ACC-11-S2 : recette R-7 depuis un second poste en HTTPS, non jouée.
 
