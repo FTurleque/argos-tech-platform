@@ -96,7 +96,7 @@ class CheminsPublicsTest {
         }
     }
 
-    /** ACC-12-S2 : API, routes techniques et tout autre chemin, hors identité et santé : refus sans corps. */
+    /** ACC-12-S2 : API, routes techniques et chemins inconnus, hors identité et santé : refus sans corps. */
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/moi", "/api/v1/espaces", "/api/v1/recherche", "/api/v1/me/veille",
             "/api/v1/ops/sources", "/api/v1/system", "/api/v1/system/info/autre", "/q/openapi", "/q/metrics",
