@@ -8,13 +8,20 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.io.Reader;
+import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Properties;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.stream.StreamSupport;
 
+import org.eclipse.microprofile.config.Config;
 import org.eclipse.microprofile.config.ConfigProvider;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -31,7 +38,12 @@ import io.quarkus.test.junit.QuarkusTest;
 @QuarkusTest
 class CheminsPublicsTest {
 
-    private static final String CLE_CHEMINS_PUBLICS = "quarkus.http.auth.permission.public.paths";
+    private static final String PREFIXE_PERMISSIONS = "quarkus.http.auth.permission.";
+
+    private static final String CLE_CHEMINS_PUBLICS = PREFIXE_PERMISSIONS + "public.paths";
+
+    /** Fichiers de configuration livrés avec le serveur. */
+    private static final Path RESSOURCES_DE_PRODUCTION = Path.of("src", "main", "resources");
 
     /**
      * Liste fermée des chemins publics : l'identité du serveur, sa vivacité, sa disponibilité (la santé détaillée est
@@ -103,5 +115,61 @@ class CheminsPublicsTest {
         List<String> chemins = Arrays.stream(configures.split(",")).map(String::trim).toList();
         assertEquals(CHEMINS_PUBLICS_ADMIS, Set.copyOf(chemins), "chemins publics hors de la liste fermée");
         assertEquals(chemins.size(), Set.copyOf(chemins).size(), "aucun chemin public en double");
+    }
+
+    /** Invariant I-2 : {@code public} est la seule permission de politique {@code permit}. */
+    @Test
+    void seuleLaPermissionPublicOuvreSansSession() {
+        Config configuration = ConfigProvider.getConfig();
+        Set<String> politiquesOuvertes = StreamSupport.stream(configuration.getPropertyNames().spliterator(), false)
+                .filter(cle -> cle.startsWith(PREFIXE_PERMISSIONS) && cle.endsWith(".policy"))
+                .filter(cle -> configuration.getOptionalValue(cle, String.class).filter("permit"::equals).isPresent())
+                .collect(Collectors.toSet());
+        assertEquals(Set.of(PREFIXE_PERMISSIONS + "public.policy"), politiquesOuvertes,
+                "permissions ouvertes sans session");
+    }
+
+    /**
+     * Invariant I-2 : les permissions sont écrites en clair dans {@code application.properties}, sans préfixe
+     * {@code %profil.}, sans expression et dans aucun autre fichier. Un profil ne peut donc pas les redéfinir, alors
+     * que les autres tests ne voient que la configuration du profil de test.
+     */
+    @Test
+    void aucunProfilNeSurchargeLesPermissions() throws IOException {
+        Properties commune = lire(RESSOURCES_DE_PRODUCTION.resolve("application.properties"));
+        assertTrue(commune.containsKey(CLE_CHEMINS_PUBLICS), "les chemins publics sont dans la configuration lue");
+        List<String> surcharges = new ArrayList<>(clesDesPermissions(commune)
+                .filter(cle -> cle.startsWith("%") || commune.getProperty(cle).contains("${"))
+                .toList());
+        for (Path fichier : autresFichiersDeConfiguration()) {
+            clesDesPermissions(lire(fichier)).forEach(cle -> surcharges.add(fichier.getFileName() + " : " + cle));
+        }
+        assertEquals(List.of(), surcharges, "permissions surchargeables par profil");
+    }
+
+    private static Stream<String> clesDesPermissions(Properties proprietes) {
+        return proprietes.stringPropertyNames().stream().filter(cle -> cle.contains(PREFIXE_PERMISSIONS));
+    }
+
+    /** Fichiers de profil et configuration MicroProfile, lus par Quarkus en plus d'application.properties. */
+    private static List<Path> autresFichiersDeConfiguration() throws IOException {
+        List<Path> fichiers = new ArrayList<>();
+        try (DirectoryStream<Path> fichiersDeProfil =
+                Files.newDirectoryStream(RESSOURCES_DE_PRODUCTION, "application-*.properties")) {
+            fichiersDeProfil.forEach(fichiers::add);
+        }
+        Path microProfile = RESSOURCES_DE_PRODUCTION.resolve(Path.of("META-INF", "microprofile-config.properties"));
+        if (Files.exists(microProfile)) {
+            fichiers.add(microProfile);
+        }
+        return fichiers;
+    }
+
+    private static Properties lire(Path fichier) throws IOException {
+        Properties proprietes = new Properties();
+        try (Reader lecteur = Files.newBufferedReader(fichier)) {
+            proprietes.load(lecteur);
+        }
+        return proprietes;
     }
 }
