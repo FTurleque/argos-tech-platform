@@ -9,7 +9,6 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.Reader;
-import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -18,6 +17,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import java.util.stream.StreamSupport;
@@ -45,8 +45,15 @@ class CheminsPublicsTest {
 
     private static final String PREFIXE_REGLE_GENERALE = PREFIXE_PERMISSIONS + "authentifie.";
 
-    /** Fichiers de configuration livrés avec le serveur. */
+    private static final String CLE_INTERFACE_DE_GESTION = "quarkus.management.enabled";
+
+    /** Fin des clés {@code quarkus.config.locations} et {@code smallrye.config.locations}. */
+    private static final String CLE_EMPLACEMENTS_DE_CONFIGURATION = "config.locations";
+
+    /** Ressources livrées avec le serveur, dont tout fichier {@code .properties} peut porter de la configuration. */
     private static final Path RESSOURCES_DE_PRODUCTION = Path.of("src", "main", "resources");
+
+    private static final Path CONFIGURATION_COMMUNE = RESSOURCES_DE_PRODUCTION.resolve("application.properties");
 
     /**
      * Liste fermée des chemins publics : l'identité du serveur, sa vivacité, sa disponibilité (la santé détaillée est
@@ -152,15 +159,56 @@ class CheminsPublicsTest {
      */
     @Test
     void aucunProfilNeSurchargeLesPermissions() throws IOException {
-        Properties commune = lire(RESSOURCES_DE_PRODUCTION.resolve("application.properties"));
+        Properties commune = lire(CONFIGURATION_COMMUNE);
         assertTrue(commune.containsKey(CLE_CHEMINS_PUBLICS), "les chemins publics sont dans la configuration lue");
         List<String> surcharges = new ArrayList<>(clesDesPermissions(commune)
                 .filter(cle -> cle.startsWith("%") || commune.getProperty(cle).contains("${"))
                 .toList());
-        for (Path fichier : autresFichiersDeConfiguration()) {
-            clesDesPermissions(lire(fichier)).forEach(cle -> surcharges.add(fichier.getFileName() + " : " + cle));
+        for (Path fichier : fichiersDeConfiguration()) {
+            if (!fichier.equals(CONFIGURATION_COMMUNE)) {
+                clesDesPermissions(lire(fichier)).forEach(cle -> surcharges.add(fichier.getFileName() + " : " + cle));
+            }
         }
         assertEquals(List.of(), surcharges, "permissions surchargeables par profil");
+    }
+
+    /**
+     * Invariant I-2 : aucun fichier de configuration livré n'active l'interface de gestion de Quarkus, sous aucun
+     * profil. Activée, elle sert la santé et les métriques sur un autre port, soumis aux seules permissions
+     * {@code quarkus.management.auth.permission.*} : les permissions de cette classe ne s'y appliquent pas. Seule la
+     * valeur littérale {@code false} est admise, une expression pouvant valoir {@code true}.
+     */
+    @Test
+    void interfaceDeGestionDesactivee() throws IOException {
+        List<String> activations = reglagesLivres(CLE_INTERFACE_DE_GESTION).entrySet().stream()
+                .filter(reglage -> !"false".equals(reglage.getValue().trim()))
+                .map(Map.Entry::getKey)
+                .toList();
+        assertEquals(List.of(), activations, "interface de gestion activée");
+    }
+
+    /**
+     * Invariant I-2 : la configuration livrée ne désigne aucun emplacement supplémentaire, dont les réglages
+     * échapperaient aux contrôles de cette classe.
+     */
+    @Test
+    void aucunEmplacementDeConfigurationSupplementaire() throws IOException {
+        assertEquals(Set.of(), reglagesLivres(CLE_EMPLACEMENTS_DE_CONFIGURATION).keySet(),
+                "emplacement de configuration non lu par cette classe");
+    }
+
+    /**
+     * Réglages des fichiers livrés dont la clé finit ainsi, sous tout profil : {@code fichier : clé}, puis valeur.
+     */
+    private static Map<String, String> reglagesLivres(String finDeCle) throws IOException {
+        Map<String, String> reglages = new TreeMap<>();
+        for (Path fichier : fichiersDeConfiguration()) {
+            Properties proprietes = lire(fichier);
+            proprietes.stringPropertyNames().stream()
+                    .filter(cle -> cle.endsWith(finDeCle))
+                    .forEach(cle -> reglages.put(fichier.getFileName() + " : " + cle, proprietes.getProperty(cle)));
+        }
+        return reglages;
     }
 
     /** Clés de la configuration effective du test qui commencent par ce préfixe. */
@@ -173,18 +221,11 @@ class CheminsPublicsTest {
         return proprietes.stringPropertyNames().stream().filter(cle -> cle.contains(PREFIXE_PERMISSIONS));
     }
 
-    /** Fichiers de profil et configuration MicroProfile, lus par Quarkus en plus d'application.properties. */
-    private static List<Path> autresFichiersDeConfiguration() throws IOException {
-        List<Path> fichiers = new ArrayList<>();
-        try (DirectoryStream<Path> fichiersDeProfil =
-                Files.newDirectoryStream(RESSOURCES_DE_PRODUCTION, "application-*.properties")) {
-            fichiersDeProfil.forEach(fichiers::add);
+    /** application.properties, fichiers de profil, configuration MicroProfile et leurs variantes de profil. */
+    private static List<Path> fichiersDeConfiguration() throws IOException {
+        try (Stream<Path> fichiers = Files.walk(RESSOURCES_DE_PRODUCTION)) {
+            return fichiers.filter(fichier -> fichier.toString().endsWith(".properties")).toList();
         }
-        Path microProfile = RESSOURCES_DE_PRODUCTION.resolve(Path.of("META-INF", "microprofile-config.properties"));
-        if (Files.exists(microProfile)) {
-            fichiers.add(microProfile);
-        }
-        return fichiers;
     }
 
     private static Properties lire(Path fichier) throws IOException {
