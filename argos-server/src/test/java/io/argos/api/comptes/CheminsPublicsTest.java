@@ -34,11 +34,12 @@ class CheminsPublicsTest {
     private static final String CLE_CHEMINS_PUBLICS = "quarkus.http.auth.permission.public.paths";
 
     /**
-     * Routes de l'API et routes techniques publiques : l'identité du serveur, sa vivacité et sa disponibilité, rien
-     * d'autre ; la santé détaillée est réservée à l'administrateur plateforme (EXP-19).
+     * Liste fermée des chemins publics : l'identité du serveur, sa vivacité, sa disponibilité (la santé détaillée est
+     * réservée à l'administrateur plateforme, EXP-19) et les ressources statiques de l'IHM.
      */
-    private static final Set<String> ROUTES_NON_STATIQUES_PUBLIQUES =
-            Set.of("/api/v1/system/info", "/q/health/live", "/q/health/ready");
+    private static final Set<String> CHEMINS_PUBLICS_ADMIS = Set.of(
+            "/api/v1/system/info", "/q/health/live", "/q/health/ready",
+            "/", "/index.html", "/theme-initial.js", "/assets/*", "/licences-polices.txt");
 
     /** Fichiers que le build de l'IHM recopie tels quels à la racine du portail. */
     private static final Path FICHIERS_PUBLICS_DE_L_IHM = Path.of("..", "argos-ui", "public");
@@ -93,22 +94,14 @@ class CheminsPublicsTest {
     }
 
     /**
-     * Invariant I-2 : les chemins publics se limitent aux ressources statiques de l'IHM, à l'identité du serveur et
-     * à la santé. Ajouter une route d'API ou une route technique publique fait échouer ce test.
+     * Invariant I-2 : les chemins de la permission {@code public} sont exactement ceux de la liste fermée. Tout chemin
+     * ou joker en plus, sous quelque préfixe que ce soit, fait échouer ce test, comme tout chemin en moins.
      */
     @Test
-    void aucuneRouteDApiOuTechniquePubliqueAuDelaDeIdentiteEtSante() {
+    void cheminsPublicsLimitesALaListeFermee() {
         String configures = ConfigProvider.getConfig().getValue(CLE_CHEMINS_PUBLICS, String.class);
         List<String> chemins = Arrays.stream(configures.split(",")).map(String::trim).toList();
-        assertFalse(chemins.isEmpty(), "des chemins publics sont configurés");
-        for (String chemin : chemins) {
-            boolean routeApplicative = chemin.startsWith("/api/") || chemin.startsWith("/q/");
-            if (routeApplicative) {
-                assertTrue(ROUTES_NON_STATIQUES_PUBLIQUES.contains(chemin),
-                        "route publique non autorisée : " + chemin);
-            }
-        }
-        assertTrue(chemins.containsAll(ROUTES_NON_STATIQUES_PUBLIQUES), "identité et santé restent publiques");
+        assertEquals(CHEMINS_PUBLICS_ADMIS, Set.copyOf(chemins), "chemins publics hors de la liste fermée");
         assertEquals(chemins.size(), Set.copyOf(chemins).size(), "aucun chemin public en double");
     }
 }
