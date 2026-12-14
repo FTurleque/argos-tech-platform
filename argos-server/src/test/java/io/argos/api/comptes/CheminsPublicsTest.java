@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Map;
 import java.util.Properties;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -41,6 +42,8 @@ class CheminsPublicsTest {
     private static final String PREFIXE_PERMISSIONS = "quarkus.http.auth.permission.";
 
     private static final String CLE_CHEMINS_PUBLICS = PREFIXE_PERMISSIONS + "public.paths";
+
+    private static final String PREFIXE_REGLE_GENERALE = PREFIXE_PERMISSIONS + "authentifie.";
 
     /** Fichiers de configuration livrés avec le serveur. */
     private static final Path RESSOURCES_DE_PRODUCTION = Path.of("src", "main", "resources");
@@ -93,12 +96,12 @@ class CheminsPublicsTest {
         }
     }
 
-    /** ACC-12-S2 : API et routes techniques, hors identité et santé, refusées sans session et sans corps. */
+    /** ACC-12-S2 : API, routes techniques et tout autre chemin, hors identité et santé : refus sans corps. */
     @ParameterizedTest
     @ValueSource(strings = {"/api/v1/moi", "/api/v1/espaces", "/api/v1/recherche", "/api/v1/me/veille",
             "/api/v1/ops/sources", "/api/v1/system", "/api/v1/system/info/autre", "/q/openapi", "/q/metrics",
             "/q/health", "/q/health/group/exploitation", "/q/health/started",
-            "/assets/../api/v1/moi", "/api/v1/../v1/espaces"})
+            "/assets/../api/v1/moi", "/api/v1/../v1/espaces", "/route-inconnue", "/autre/route-inconnue"})
     void routesProtegeesRefuseesSansSession(String chemin) {
         given().when().get(chemin)
                 .then().statusCode(401)
@@ -121,12 +124,25 @@ class CheminsPublicsTest {
     @Test
     void seuleLaPermissionPublicOuvreSansSession() {
         Config configuration = ConfigProvider.getConfig();
-        Set<String> politiquesOuvertes = StreamSupport.stream(configuration.getPropertyNames().spliterator(), false)
-                .filter(cle -> cle.startsWith(PREFIXE_PERMISSIONS) && cle.endsWith(".policy"))
+        Set<String> politiquesOuvertes = clesConfigurees(PREFIXE_PERMISSIONS)
+                .filter(cle -> cle.endsWith(".policy"))
                 .filter(cle -> configuration.getOptionalValue(cle, String.class).filter("permit"::equals).isPresent())
                 .collect(Collectors.toSet());
         assertEquals(Set.of(PREFIXE_PERMISSIONS + "public.policy"), politiquesOuvertes,
                 "permissions ouvertes sans session");
+    }
+
+    /**
+     * Invariant I-2 : la permission {@code authentifie} couvre tout chemin, pour toute méthode, et exige une session.
+     * Aucune autre clé (activation, méthodes, mécanisme) ne la complète.
+     */
+    @Test
+    void toutAutreCheminExigeUneSession() {
+        Config configuration = ConfigProvider.getConfig();
+        Map<String, String> regle = clesConfigurees(PREFIXE_REGLE_GENERALE)
+                .collect(Collectors.toMap(cle -> cle.substring(PREFIXE_REGLE_GENERALE.length()),
+                        cle -> configuration.getValue(cle, String.class)));
+        assertEquals(Map.of("paths", "/*", "policy", "authenticated"), regle, "règle d'authentification générale");
     }
 
     /**
@@ -145,6 +161,12 @@ class CheminsPublicsTest {
             clesDesPermissions(lire(fichier)).forEach(cle -> surcharges.add(fichier.getFileName() + " : " + cle));
         }
         assertEquals(List.of(), surcharges, "permissions surchargeables par profil");
+    }
+
+    /** Clés de la configuration effective du test qui commencent par ce préfixe. */
+    private static Stream<String> clesConfigurees(String prefixe) {
+        return StreamSupport.stream(ConfigProvider.getConfig().getPropertyNames().spliterator(), false)
+                .filter(cle -> cle.startsWith(prefixe));
     }
 
     private static Stream<String> clesDesPermissions(Properties proprietes) {
