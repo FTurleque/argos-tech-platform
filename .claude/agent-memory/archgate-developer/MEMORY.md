@@ -22,3 +22,4 @@
 - [E2E en local](feedback_e2e_local.md) — un seul Vite (banc ou pile), Keycloak de test 8181, restaurer e2e/resultats avant commit
 - [Tests de sources web](feedback_tests_sources_web.md) — StubServer n’intercepte rien : ne collecter que ses propres adresses
 - [Maquettes Figma](reference_maquettes_figma.md) — tout lot qui change un écran met sa maquette à jour ; quota d’appels limité, grouper
+- [Délais sous charge](project_delais_sous_charge.md) — clean verify dépasse des délais quand d’autres builds tournent ; la CI tranche
