@@ -26,6 +26,7 @@ import io.argos.observabilite.BilanPassage;
 import io.argos.observabilite.ErreursImprevues;
 import io.argos.observabilite.TacheObservee;
 import io.argos.signal.analyse.AnalysesOccupees;
+import io.argos.signal.analyse.ContenusEnMemoire;
 import io.argos.signal.analyse.PlacesAnalyse;
 import io.quarkus.scheduler.Scheduled;
 
@@ -37,8 +38,10 @@ import io.quarkus.scheduler.Scheduled;
  *
  * <p>La récupération du flux passe par le collecteur web ({@link RecuperateurWeb}) : adresse contrôlée avant toute
  * requête, redirections vérifiées une à une, délai et taille bornés. Le contenu est réduit à du texte brut par
- * {@link LecteurFlux} (WEB-04), dans une place d'analyse commune à la veille web ({@link PlacesAnalyse}, R-19) : sans
- * place libre à temps, le média est reporté à la collecte suivante. Aucune transaction n'est ouverte autour d'un appel
+ * {@link LecteurFlux} (WEB-04), dans une place d'analyse commune à la veille web ({@link PlacesAnalyse}, R-19). La
+ * récupération et la lecture tiennent un jeton de contenu commun à la veille web ({@link ContenusEnMemoire}, WEB-12),
+ * pris sans attente avant la requête : sans jeton libre, ou sans place libre à temps, le média est reporté à la
+ * collecte suivante. Aucune transaction n'est ouverte autour d'un appel
  * réseau ; chaque écriture d'article est idempotente, une collecte rejouée n'écrit rien.
  *
  * <p>Les médias se lisent l'un après l'autre : un média refusé ou en erreur laisse ses articles déjà collectés et
@@ -80,6 +83,9 @@ public class CollecteEntites {
 
     @Inject
     PlacesAnalyse places;
+
+    @Inject
+    ContenusEnMemoire contenus;
 
     @Inject
     StockArticlesMedias stock;
@@ -126,8 +132,7 @@ public class CollecteEntites {
      */
     public RapportMedia collecterMedia(FicheMedia media) {
         try {
-            RecuperateurWeb.Contenu contenu = recuperateur.recuperer(URI.create(media.flux()));
-            LecteurFlux.Flux flux = places.occuper(() -> lecteurFlux.lire(contenu.octets()));
+            LecteurFlux.Flux flux = contenus.tenir("collecte du média " + media.identifiant(), () -> recupererEtLire(media));
             return integrer(media, flux);
         } catch (AnalysesOccupees occupees) {
             LOG.infof("collecte du média %s reportée : %s", media.identifiant(), occupees.getMessage());
@@ -136,6 +141,11 @@ public class CollecteEntites {
             LOG.warnf(refus, "collecte du média %s refusée : %s (%s)", media.identifiant(), refus.motif(), refus.getMessage());
             return new RapportMedia(media.identifiant(), 0, 0, refus.motifPublic());
         }
+    }
+
+    private LecteurFlux.Flux recupererEtLire(FicheMedia media) {
+        RecuperateurWeb.Contenu contenu = recuperateur.recuperer(URI.create(media.flux()));
+        return places.occuper(() -> lecteurFlux.lire(contenu.octets()));
     }
 
     /**

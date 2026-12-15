@@ -24,6 +24,8 @@ import io.argos.commun.Jdbc;
 import io.argos.commun.RegleViolee;
 import io.argos.commun.ContexteBase.Contexte;
 import io.argos.signal.analyse.AnalysesOccupees;
+import io.argos.signal.analyse.ContenusEnMemoire;
+import io.argos.signal.analyse.ContenusEnMemoireOccupes;
 import io.argos.signal.analyse.DemandesParCompte;
 
 /**
@@ -40,8 +42,10 @@ import io.argos.signal.analyse.DemandesParCompte;
  * sinon. L'adresse est enregistrée sous sa forme canonique (schéma et hôte en minuscules, port par
  * défaut et fragment retirés) : deux écritures d'une même adresse ne contournent pas l'unicité.
  *
- * <p>Le contenu est récupéré hors de toute place d'analyse, puis lu sous une place d'analyse (R-19), une seule fois :
- * la lecture sert à valider l'adresse, à nommer la source et à sa première collecte. La source est ensuite insérée puis
+ * <p>Le contenu est récupéré hors de toute place d'analyse, puis lu sous une place d'analyse (R-19), une seule fois, sous
+ * un jeton de contenu ({@link ContenusEnMemoire}, WEB-12) pris après la borne du compte et la validation de l'adresse et
+ * rendu à la fin de la lecture : sans jeton libre, aucune requête n'est émise. La lecture sert à valider l'adresse, à
+ * nommer la source et à sa première collecte. La source est ensuite insérée puis
  * sa première collecte enregistrée sous son verrou de collecte, pris avant l'insertion : le planificateur ne la
  * collecte pas en même temps. Si l'enregistrement échoue, la source reste enregistrée à l'état {@code EN_ERREUR} avec
  * son motif et le planificateur la reprend après l'attente d'un échec.
@@ -84,6 +88,9 @@ public class SourcesWeb {
     DemandesParCompte demandes;
 
     @Inject
+    ContenusEnMemoire contenus;
+
+    @Inject
     RangementAutomatique rangement;
 
     @ConfigProperty(name = "argos.veille-web.sources-personnelles-max", defaultValue = "50")
@@ -94,7 +101,8 @@ public class SourcesWeb {
      *
      * @throws RegleViolee {@code ANALYSE_EN_COURS} si le compte a déjà une demande de veille web en cours ; aucune
      *         requête n'est émise
-     * @throws AnalysesOccupees si aucune place d'analyse ne se libère à temps après la récupération
+     * @throws AnalysesOccupees sans jeton de contenu libre ({@link ContenusEnMemoireOccupes}), aucune requête n'étant
+     *         émise, ou si aucune place d'analyse ne se libère à temps après la récupération
      */
     public SourceWeb creer(Demande demande, UUID compteId) {
         return demandes.admettre(compteId, () -> creerAdmise(demande, compteId));
@@ -110,12 +118,16 @@ public class SourcesWeb {
         return trouver(id, compteId).orElseThrow();
     }
 
-    /** Récupère le contenu de l'adresse hors place, le lit sous une place, insère la source et intègre sa première collecte. */
+    /**
+     * Sous un jeton de contenu, récupère le contenu de l'adresse hors place et le lit sous une place ; puis, le jeton rendu,
+     * insère la source et intègre sa première collecte.
+     */
     private UUID enregistrer(Demande demande, String adresse, UUID compteId) {
-        RecuperateurWeb.Contenu contenu = sansRefus(compteId, () -> recuperateur.recuperer(adresse));
-        CollecteWeb.Lecture lecture = sansRefus(compteId, () -> collecte.lireSousPlace(demande.type(), contenu));
+        ContenuLu contenuLu = contenus.tenir("ajout de source web du compte " + compteId,
+                () -> recupererEtLire(demande, adresse, compteId));
+        CollecteWeb.Lecture lecture = contenuLu.lecture();
         String libelle = demande.libelle() != null ? demande.libelle()
-                : !lecture.titre().isBlank() ? lecture.titre() : contenu.adresseFinale().getHost();
+                : !lecture.titre().isBlank() ? lecture.titre() : contenuLu.hote();
         boolean personnelle = SourceWeb.PERSONNELLE.equals(demande.portee());
         UUID id = UUID.randomUUID();
         UUID espace = personnelle ? null : demande.espaceId();
@@ -126,6 +138,16 @@ public class SourcesWeb {
             collecte.premiereCollecte(id, lecture);
         }
         return id;
+    }
+
+    /** Lecture du contenu d'une adresse et hôte de son adresse finale, libellé par défaut : les octets reçus n'en sortent pas. */
+    private record ContenuLu(CollecteWeb.Lecture lecture, String hote) {
+    }
+
+    private ContenuLu recupererEtLire(Demande demande, String adresse, UUID compteId) {
+        RecuperateurWeb.Contenu contenu = sansRefus(compteId, () -> recuperateur.recuperer(adresse));
+        CollecteWeb.Lecture lecture = sansRefus(compteId, () -> collecte.lireSousPlace(demande.type(), contenu));
+        return new ContenuLu(lecture, contenu.adresseFinale().getHost());
     }
 
     /** Exécute une étape de la validation ; un refus de récupération ou de lecture devient une donnée invalide. */
