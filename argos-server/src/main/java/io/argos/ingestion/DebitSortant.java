@@ -1,21 +1,23 @@
-package io.argos.ingestion.tmdb;
+package io.argos.ingestion;
 
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 
 /**
- * Débit local borné, en jetons : {@code parSeconde} jetons au plus, rendus au rythme de {@code parSeconde} par seconde.
- * Sans jeton, l'appel est refusé tout de suite : aucun sommeil, l'appelant reporte sa requête à un passage suivant.
+ * Débit sortant d'une source externe, en jetons : {@code parSeconde} jetons au plus, rendus au rythme de {@code parSeconde}
+ * par seconde. Sans jeton, l'appel est refusé tout de suite : aucun sommeil, l'appelant reporte sa requête à un passage
+ * suivant. Employé par TMDB et France Travail ; MusicBrainz tient son débit par une file qui attend son créneau (ENT-17).
+ * Distinct de {@code commun.securite.LimiteurDebit}, qui borne les requêtes d'un compte par minute.
  */
-public final class LimiteurDebit {
+public final class DebitSortant {
 
     private final Clock horloge;
     private final int parSeconde;
     private double jetons;
     private Instant dernier;
 
-    public LimiteurDebit(Clock horloge, int parSeconde) {
+    public DebitSortant(Clock horloge, int parSeconde) {
         this.horloge = horloge;
         this.parSeconde = Math.max(1, parSeconde);
         this.jetons = this.parSeconde;

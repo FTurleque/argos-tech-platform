@@ -1,13 +1,8 @@
 package io.argos.ingestion.musicbrainz;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -24,15 +19,13 @@ import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.DelaiReessai;
-import io.argos.commun.http.LectureBornee;
-import io.argos.commun.http.ReponseTropVolumineuse;
 import io.argos.commun.http.StatutsHttp;
+import io.argos.ingestion.AppelBorne;
+import io.argos.ingestion.EtatSource;
 import io.argos.ingestion.RetryPolicy;
 import io.argos.ingestion.Sleeper;
 import io.argos.ingestion.musicbrainz.DonneesMusicBrainz.Credit;
@@ -54,8 +47,9 @@ import io.micrometer.core.instrument.MeterRegistry;
  * <p>Protections : l'adresse de base vient de la configuration ; les identifiants ont la forme d'un MBID et le texte cherché
  * est échappé puis encodé ; le {@code User-Agent} nomme Argos, sa version et le contact de l'exploitant, sans quoi aucune
  * requête ne part ; aucune redirection n'est suivie, sauf une fois, vers l'identifiant courant d'une entité fusionnée de la
- * même ressource ; durée et taille de la réponse sont bornées ; la réponse est une donnée non fiable
- * ({@link LecteurMusicBrainz}).
+ * même ressource ; délai jusqu'aux en-têtes et taille de la réponse sont bornés ({@link AppelBorne}) ; la réponse est une
+ * donnée non fiable ({@link LecteurMusicBrainz}). L'adresse de base est en https, http n'étant admis que vers la machine
+ * locale, contrôlée au démarrage par {@link ParametresMusicBrainz} (ENT-19).
  *
  * <p>Débit (ENT-17) : toutes les requêtes de l'instance partent à la file, au plus une par {@code intervalle}, dans l'ordre
  * d'arrivée. Une recherche d'utilisateur n'attend qu'un temps borné et ne reprend pas ; un passage de collecte attend son
@@ -66,7 +60,8 @@ import io.micrometer.core.instrument.MeterRegistry;
 public class ClientMusicBrainz {
 
     private static final Logger LOG = Logger.getLogger(ClientMusicBrainz.class);
-    private static final ObjectMapper JSON = new ObjectMapper();
+    private static final AppelBorne.Traduction TRADUCTION = AppelBorne.traduction(ErreurMusicBrainz.Motif.class,
+            (motif, message, cause) -> new ErreurMusicBrainz(motif, message, cause, null));
     private static final Duration DUREE_CACHE = Duration.ofDays(30);
     /** Éléments demandés par page d'un parcours ; le parcours avance de cette taille, quel que soit le nombre d'éléments gardés. */
     public static final int TAILLE_PAGE = LecteurMusicBrainz.ELEMENTS_MAX;
@@ -96,7 +91,7 @@ public class ClientMusicBrainz {
     private final RetryPolicy reprise;
     private final EtatMusicBrainz etat;
     private final CacheMusicBrainz cache;
-    private final HttpClient client;
+    private final AppelBorne appelBorne;
     private final ReentrantLock file = new ReentrantLock(true);
     private final AtomicInteger enAttente = new AtomicInteger();
     private final Counter limitations;
@@ -111,7 +106,7 @@ public class ClientMusicBrainz {
         this.reprise = reprise;
         this.etat = etat;
         this.cache = cache;
-        this.client = ClientsHttp.client(parametres.delai());
+        this.appelBorne = new AppelBorne("MusicBrainz", parametres.delai(), parametres.tailleMax(), TRADUCTION);
         this.limitations = Counter.builder("argos.musicbrainz.limitations")
                 .description("Réponses 503 ou 429 de MusicBrainz").register(registre);
         Gauge.builder("argos.musicbrainz.file", enAttente, AtomicInteger::get)
@@ -207,26 +202,15 @@ public class ClientMusicBrainz {
 
     /**
      * Appelle MusicBrainz puis lit la réponse, depuis le cache si {@code ressource} en désigne un. L'état de santé compte une
-     * réussite seulement si la réponse est exploitable ; une réponse illisible compte comme un échec.
+     * réussite seulement si la réponse est exploitable ; une réponse illisible compte comme un échec ({@link EtatSource#suivre}).
      */
     private <T> T lire(Appel appel, String ressource, Function<JsonNode, T> lecteur) {
         if (!configure()) {
             throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.CONTACT_ABSENT, "MusicBrainz : aucun contact configuré");
         }
-        try {
-            T resultat = lireDuCacheOuDeLaSource(appel, ressource, lecteur);
-            etat.reussite(horloge.instant());
-            return resultat;
-        } catch (ErreurMusicBrainz erreur) {
-            if (erreur.motif() == ErreurMusicBrainz.Motif.INTROUVABLE) {
-                etat.reussite(horloge.instant());
-            } else if (erreur.motif() != ErreurMusicBrainz.Motif.FILE_PLEINE) {
-                etat.echec(erreur.motif());
-                LOG.warnf("MusicBrainz : appel de %s en échec (%s)", appel.chemin().replaceAll("[0-9a-f-]{36}", "<mbid>"),
-                        erreur.motif());
-            }
-            throw erreur;
-        }
+        return etat.suivre(horloge, () -> lireDuCacheOuDeLaSource(appel, ressource, lecteur),
+                motif -> LOG.warnf("MusicBrainz : appel de %s en échec (%s)", appel.chemin().replaceAll("[0-9a-f-]{36}", "<mbid>"),
+                        motif));
     }
 
     private <T> T lireDuCacheOuDeLaSource(Appel appel, String ressource, Function<JsonNode, T> lecteur) {
@@ -355,28 +339,9 @@ public class ClientMusicBrainz {
         URI adresse = URI.create(parametres.base() + appel.chemin() + "?" + appel.parametres() + "&fmt=json");
         HttpRequest requete = ClientsHttp.requete(adresse, parametres.delai()).setHeader("User-Agent", parametres.agent())
                 .header("Accept", "application/json").build();
-        try {
-            HttpResponse<InputStream> reponse = client.send(requete, HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream corps = reponse.body()) {
-                int statut = reponse.statusCode();
-                String texte = statut == StatutsHttp.SUCCES
-                        ? new String(LectureBornee.octets(corps, parametres.tailleMax()), StandardCharsets.UTF_8) : "";
-                return new Retour(statut, texte, reponse.headers().firstValue("Location").orElse(null),
-                        DelaiReessai.lire(reponse.headers()).orElse(null));
-            }
-        } catch (ReponseTropVolumineuse depassement) {
-            throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REPONSE_TROP_VOLUMINEUSE,
-                    "MusicBrainz : réponse trop volumineuse", depassement, null);
-        } catch (HttpTimeoutException delaiDepasse) {
-            throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.DELAI, "MusicBrainz : délai dépassé", delaiDepasse, null);
-        } catch (IOException illisible) {
-            throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.INJOIGNABLE,
-                    "MusicBrainz : source injoignable (" + illisible.getClass().getSimpleName() + ")", illisible, null);
-        } catch (InterruptedException interruption) {
-            Thread.currentThread().interrupt();
-            throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.INJOIGNABLE, "MusicBrainz : appel interrompu", interruption,
-                    null);
-        }
+        AppelBorne.Reponse reponse = appelBorne.envoyer(requete);
+        return new Retour(reponse.statut(), new String(reponse.corps(), StandardCharsets.UTF_8),
+                reponse.entetes().firstValue("Location").orElse(null), DelaiReessai.lire(reponse.entetes()).orElse(null));
     }
 
     private static String verifier(Retour retour) {
@@ -395,13 +360,8 @@ public class ClientMusicBrainz {
                 : ErreurMusicBrainz.Motif.REPONSE_INVALIDE, message);
     }
 
-    private static JsonNode analyser(String texte) {
-        try {
-            return JSON.readTree(texte);
-        } catch (JsonProcessingException illisible) {
-            throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REPONSE_INVALIDE, "MusicBrainz : réponse illisible", illisible,
-                    null);
-        }
+    private JsonNode analyser(String texte) {
+        return appelBorne.json(texte.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String encoder(String texte) {
