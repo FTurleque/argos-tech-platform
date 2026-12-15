@@ -27,8 +27,8 @@ Aucune migration.
 
 ## 4. Vérifications d'intégration
 
-- [ ] 4.1 Valider le changement — vérification : `openspec validate borner-contenus-web-en-attente --strict` réussit ; `node scripts/verifier-docs.mjs`, `node scripts/verifier-nommage.mjs`, `node scripts/verifier-configuration.mjs` sans erreur
-- [ ] 4.2 Rejouer les contrôles de non-régression — vérification : `mvn -B -f argos-server/pom.xml clean verify` vert (intégration continue, JDK 17) ; `archgate check` sans erreur ; revues `relecteur-serveur` et `relecteur-securite`
+- [x] 4.1 Valider le changement — vérification : `openspec validate borner-contenus-web-en-attente --strict` réussit ; `node scripts/verifier-docs.mjs`, `node scripts/verifier-nommage.mjs`, `node scripts/verifier-configuration.mjs` sans erreur — preuve : les quatre contrôles sans erreur, `openspec validate --all --strict` compris (32 éléments)
+- [x] 4.2 Rejouer les contrôles de non-régression — vérification : `mvn -B -f argos-server/pom.xml clean verify` vert (intégration continue, JDK 17) ; `archgate check` sans erreur ; revues `relecteur-serveur` et `relecteur-securite` — preuve : `mvn -B -f argos-server/pom.xml clean verify` vert en local, JDK 17 (2 941 tests, 0 échec, 2 ignorés), PMD et JaCoCo passés, `node scripts/verifier-couverture-modules.mjs` conforme ; `archgate check` sans erreur ; revues `relecteur-serveur`, `relecteur-securite`, `relecteur-non-regression` sans constat bloquant, remarques traitées (voir « Décisions d'implémentation ») ; `npm --prefix argos-ui test` vert (685 tests, `openapi.json` régénéré pour la description du 503)
 
 ## Décisions d'implémentation
 
@@ -36,6 +36,9 @@ Aucune migration.
 - Le refus faute de jeton lève `ContenusEnMemoireOccupes`, sous-classe d'`AnalysesOccupees` : même code, même message, même délai conseillé et même réponse 503 ; seul le passage planifié de la veille web la distingue, pour s'arrêter au premier refus (D3), par un drapeau `AtomicBoolean` passé à travers la frontière d'erreur [DÉCISION — session d'implémentation, 2026-12-15].
 - Le banc démarre 20 serveurs simulés, un par compte : le transport Vert.x garde au plus 5 connexions par hôte et port, un serveur unique plafonnerait la mesure à 5 récupérations simultanées. Les comptes `rachel`, `sophie`, `theo` et `ugo` s'ajoutent au royaume de test (`argos-server/src/test/resources/keycloak/argos-realm.json`) [DÉCISION — session d'implémentation, 2026-12-15].
 - La fiche `entites-suivies` ne mentionne pas la place d'analyse : elle reste inchangée [DÉCISION — session d'implémentation, 2026-12-15].
+- Une lecture de flux ne garde que ses premiers éléments, copiés dans une liste propre (`LecteurFlux.Flux.premiers`), dès la lecture sous jeton : une vue `subList` retiendrait tout le flux lu après le rendu du jeton (relecture du serveur) [DÉCISION — session d'implémentation, 2026-12-15].
+- Les réglages des places d'analyse partagent leurs noms et leurs défauts entre `PlacesAnalyse` et `ContenusEnMemoire` ; une borne inférieure à 1 refuse aussi le démarrage [DÉCISION — session d'implémentation, 2026-12-15].
+- Trois comptes qui renvoient des demandes vers des serveurs lents tiennent les jetons aussi longtemps qu'ils les renvoient (relecture de sécurité) : la conséquence est consignée dans design.md et R-19 ; réserver un jeton aux passages planifiés reste hors périmètre, conformément à la décision de trois contenus au total [QUESTION — remontée au porteur du projet par le coordinateur].
 
 ## Preuves
 
@@ -45,6 +48,8 @@ Exécutions locales du 2026-12-15, JDK 17.0.7, Dev Services (PostgreSQL, Keycloa
 - Avec le jeton : `ContenusEnMemoireVeilleWebTest` 7/7 et banc vert, rapport `memoire-contenus-web-2026-12-15-apres.json`.
 - Avec le jeton : `ContenusEnMemoireTest` (6), `PlacesAnalyseTest` (4), `DemandesParCompteTest` (4), `CapaciteAnalyseParCompteTest` (4), `CollecteSimultaneeTest` (8), `CollecteWebTest` (13), `CollecteEntitesTest` (19), `ProfilArtisteTest` (17), `ListeTestsDockerTest` (2), `MethodesAtteintesEnProductionTest` (2) : `Tests run: 79, Failures: 0`.
 - `CollecteEntites` et `CollecteOpportunites` remis à leur version de base, le reste du jeton en place : `CollecteEntitesTest.sansContenuWebLibreLeFluxNEstPasRecupere` et `ProfilArtisteTest.web12SourceNonRecupereeSansContenuWebLibre` échouent (`Tests run: 2, Errors: 2`, collecte faite malgré trois jetons tenus, rapport sans erreur) ; ils passent avec la prise du jeton.
+- `CollecteWebTest.lectureDUnFluxNeGardeQueSesPremiersElements` échoue avant la copie des éléments retenus (`ImmutableCollections$SubList` rendue), passe après ; `LecteursTest.premiersElementsCopiesSansRetenirLeResteDuFlux` vert.
+- `mvn -B -f argos-server/pom.xml clean verify` (JDK 17) : 2 941 tests, 0 échec, 2 ignorés, PMD et JaCoCo passés.
 - `openspec validate borner-contenus-web-en-attente --strict`, `node scripts/verifier-docs.mjs`, `node scripts/verifier-nommage.mjs`, `node scripts/verifier-configuration.mjs`, `archgate check` : sans erreur. DF-WEB-2 validé par l'outil Mermaid.
 
 ## Matrice de traçabilité

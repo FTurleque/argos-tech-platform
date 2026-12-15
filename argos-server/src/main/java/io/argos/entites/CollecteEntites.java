@@ -145,7 +145,7 @@ public class CollecteEntites {
 
     private LecteurFlux.Flux recupererEtLire(FicheMedia media) {
         RecuperateurWeb.Contenu contenu = recuperateur.recuperer(URI.create(media.flux()));
-        return places.occuper(() -> lecteurFlux.lire(contenu.octets()));
+        return places.occuper(() -> lecteurFlux.lire(contenu.octets()).premiers(elementsMax));
     }
 
     /**
@@ -158,8 +158,7 @@ public class CollecteEntites {
                 .map(TexteComparable::normaliser).collect(Collectors.toSet());
         int nouveaux = 0;
         int rattaches = 0;
-        List<LecteurFlux.ElementFlux> lus = flux.elements();
-        for (LecteurFlux.ElementFlux element : lus.subList(0, Math.min(lus.size(), elementsMax))) {
+        for (LecteurFlux.ElementFlux element : flux.elements()) {
             if (!media.retient(element.titre()) || signales.contains(TexteComparable.normaliser(element.titre()))) {
                 continue;
             }

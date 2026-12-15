@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -46,6 +47,22 @@ class LecteursTest {
 
     private static byte[] utf8(String texte) {
         return texte.getBytes(StandardCharsets.UTF_8);
+    }
+
+    @Test
+    void premiersElementsCopiesSansRetenirLeResteDuFlux() {
+        List<LecteurFlux.ElementFlux> elements = IntStream.range(0, 5)
+                .mapToObj(rang -> new LecteurFlux.ElementFlux("g-" + rang, "Article " + rang, null, "", null)).toList();
+        LecteurFlux.Flux fluxLu = new LecteurFlux.Flux("Blog", "Java", elements);
+
+        LecteurFlux.Flux gardes = fluxLu.premiers(3);
+
+        assertEquals(List.of("g-0", "g-1", "g-2"), gardes.elements().stream().map(LecteurFlux.ElementFlux::identifiant).toList());
+        assertEquals("Blog", gardes.titre());
+        assertEquals("Java", gardes.categorie());
+        // List.copyOf rend une liste immuable propre telle quelle et copie une vue subList, qui retiendrait tout le flux.
+        assertSame(gardes.elements(), List.copyOf(gardes.elements()));
+        assertSame(fluxLu, fluxLu.premiers(5), "flux assez court rendu tel quel");
     }
 
     @Test

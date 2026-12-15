@@ -144,6 +144,7 @@ Non applicable — aucune donnée ni migration.
 - Passage planifié de la veille web : source laissée échue, passage arrêté (D3), repris à la cadence suivante.
 - Collecte des sources d'un profil, des flux des médias : le refus emprunte le traitement existant d'`AnalysesOccupees` (rapport au motif `ANALYSES_OCCUPEES`, état inchangé), puis l'élément suivant est tenté [EXISTANT — `CollecteOpportunites.java:166-168`, `CollecteEntites.java:132-134`].
 - Arrêt du processus : les jetons sont en mémoire et repartent de zéro au démarrage.
+- Ajout d'une source quand les trois jetons sont tenus : seule la forme de l'adresse est contrôlée avant le jeton ; une adresse dont la résolution donne une adresse interdite reçoit 503 au lieu de 400, et le contrôle SSRF s'applique au nouvel essai, avant toute connexion [DÉCISION — session d'implémentation, 2026-12-15].
 
 ## Observabilité
 
@@ -170,14 +171,14 @@ Non applicable — aucune donnée ni migration.
 - **Choix** : le jeton se prend avant la requête vers l'adresse ; sans jeton libre, `AnalysesOccupees` est levée aussitôt, avec le délai conseillé de l'attente d'une place (20 s).
 - **Justification** : les octets s'accumulent en mémoire pendant la réception (`lireBorne`) ; un jeton pris après la réception laisserait N réceptions simultanées sans borne. Le refus sans requête répond à « la récupération est refusée ». Une réception est bornée à 10 s : un serveur lent ne tient un jeton que ce temps.
 - **Alternatives écartées** : jeton pris après la réception, contenu abandonné sans jeton — ne borne pas la mémoire des réceptions en cours ; attente d'un jeton — ajoute des fils en attente et retarde le refus que la décision demande.
-- **Compromis** : trois serveurs lents de trois comptes occupent la borne jusqu'à 10 s (+ 20 s d'attente de place au plus).
+- **Compromis** : trois serveurs lents de trois comptes occupent la borne jusqu'à 10 s par demande (+ 20 s d'attente de place au plus) ; des comptes qui renvoient leurs demandes la tiennent aussi longtemps qu'ils les renvoient, six demandes de 10 s par minute restant sous la limite de débit.
 - **ADR** : non : décision locale au module `signal` (R-19).
 
 ### D2 — Jeton rendu à la fin de la lecture
 
 - **Statut** : [PROPOSITION]
-- **Choix** : un seul point d'entrée `ContenusEnMemoire.tenir(Supplier<T>)` englobe récupération et lecture et rend le résultat de la lecture ; les octets reçus ne sortent pas de ce travail.
-- **Justification** : la lecture produit des objets bornés (100 éléments au plus, instantané de page borné) ; l'enregistrement, sous le verrou de la source, n'a pas besoin des octets.
+- **Choix** : un seul point d'entrée `ContenusEnMemoire.tenir(String travail, Supplier<T>)` englobe récupération et lecture et rend le résultat de la lecture ; les octets reçus ne sortent pas de ce travail.
+- **Justification** : la lecture produit des objets bornés (éléments retenus copiés dans une liste propre, sans vue sur le flux lu : 100 au plus pour la veille web et les médias, 500 pour un profil ; instantané de page borné) ; l'enregistrement, sous le verrou de la source, n'a pas besoin des octets.
 - **Alternatives écartées** : rendre le jeton après l'enregistrement — allonge sa tenue de la durée d'une transaction sans gain de mémoire.
 - **Compromis** : les quatre appelants sont réécrits autour d'un même point d'entrée.
 - **ADR** : non.
@@ -202,7 +203,7 @@ Non applicable — aucune donnée ni migration.
 
 ## Risques
 
-- Trois comptes aux sources lentes rendent l'ajout et la collecte indisponibles pour les autres pendant au plus 30 s → message 503 explicite avec `Retry-After` ; R-19 mis à jour.
+- Trois comptes aux sources lentes (deux, si le passage planifié collecte l'une de leurs sources) rendent l'ajout et la collecte indisponibles pour les autres pendant au plus 30 s par demande, et aussi longtemps qu'ils renvoient leurs demandes ; les passages planifiés s'arrêtent alors à leur première source → message 503 explicite avec `Retry-After` ; R-19 le consigne ; un jeton réservé aux passages planifiés est hors périmètre ([QUESTION] remontée au porteur du projet).
 - Les passages planifiés concurrents (veille web, profils, médias) consomment chacun un jeton pendant leurs récupérations → à observer par la mesure ; un jeton réservé aux passages planifiés est hors périmètre.
 - Le registre des risques porte R-19 : `/docs/architecture/risks/register.md`.
 

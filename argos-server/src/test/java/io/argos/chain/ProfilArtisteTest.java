@@ -575,7 +575,7 @@ class ProfilArtisteTest {
             CollecteOpportunites.Rapport rapport = rapports.get(0);
             assertEquals(etatAvant, rapport.etat(), "état inchangé");
             assertEquals(0, rapport.nouvelles() + rapport.misesAJour());
-            assertNotNull(rapport.erreur(), "collecte refusée faute de contenu web libre");
+            assertNotNull(rapport.erreur(), "collecte refusée faute de place d'analyse");
             assertTrue(rapport.erreur().startsWith("ANALYSES_OCCUPEES : "), rapport.erreur());
         } finally {
             liberer.countDown();
@@ -601,6 +601,7 @@ class ProfilArtisteTest {
             assertEquals(1, rapports.size());
             CollecteOpportunites.Rapport rapport = rapports.get(0);
             assertEquals(etatAvant, rapport.etat(), "état inchangé");
+            assertNotNull(rapport.erreur(), "collecte refusée faute de contenu web libre");
             assertTrue(rapport.erreur().startsWith("ANALYSES_OCCUPEES : "), rapport.erreur());
         }
 

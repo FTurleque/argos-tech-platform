@@ -169,7 +169,7 @@ public class CollecteOpportunites {
         try {
             return recupererEtEnregistrer(source, profil, maintenant);
         } catch (AnalysesOccupees occupees) {
-            LOG.warnf(occupees, "source %s non collectée : aucun contenu web ou aucune place d'analyse libre", source.id());
+            LOG.infof("source %s non collectée : %s", source.id(), occupees.getMessage());
             return new Rapport(source.id(), source.etat(), 0, 0, occupees.motifPublic());
         } catch (RecuperationRefusee refus) {
             LOG.infof(refus, "collecte de la source %s en échec : %s (%s)", source.id(), refus.motif(), refus.getMessage());

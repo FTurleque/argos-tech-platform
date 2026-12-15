@@ -125,6 +125,13 @@ class ContenusEnMemoireTest {
         assertEquals("borne égale", contenus(2, 2).tenir("contenu", () -> "borne égale"));
     }
 
+    @Test
+    void demarrageRefuseSansAucunJeton() {
+        IllegalArgumentException refus = assertThrows(IllegalArgumentException.class, () -> contenus(0, 0));
+
+        assertTrue(refus.getMessage().contains("est inférieur à 1"), refus.getMessage());
+    }
+
     private static boolean attendre(CountDownLatch signal) {
         try {
             return signal.await(SECONDES_DE_FIN, TimeUnit.SECONDS);

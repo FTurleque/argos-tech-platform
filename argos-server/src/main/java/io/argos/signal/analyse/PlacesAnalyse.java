@@ -27,10 +27,18 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 @ApplicationScoped
 public class PlacesAnalyse {
 
-    @ConfigProperty(name = "argos.veille-web.analyses-simultanees-max", defaultValue = "1")
+    /** Réglage du nombre de places d'analyse, lu aussi par {@link ContenusEnMemoire}, et sa valeur par défaut. */
+    static final String PLACES_MAX = "argos.veille-web.analyses-simultanees-max";
+    static final String PLACES_MAX_DEFAUT = "1";
+
+    /** Réglage de l'attente d'une place, délai conseillé de tout refus, et sa valeur par défaut. */
+    static final String ATTENTE_MAX = "argos.veille-web.analyses-attente-max";
+    static final String ATTENTE_MAX_DEFAUT = "PT20S";
+
+    @ConfigProperty(name = PLACES_MAX, defaultValue = PLACES_MAX_DEFAUT)
     int simultaneesMax;
 
-    @ConfigProperty(name = "argos.veille-web.analyses-attente-max", defaultValue = "PT20S")
+    @ConfigProperty(name = ATTENTE_MAX, defaultValue = ATTENTE_MAX_DEFAUT)
     Duration attenteMax;
 
     private Semaphore places;

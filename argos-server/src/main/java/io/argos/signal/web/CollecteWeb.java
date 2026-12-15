@@ -362,10 +362,8 @@ public class CollecteWeb {
 
     private Lecture lire(String type, RecuperateurWeb.Contenu contenu) {
         if (SourceWeb.FLUX.equals(type)) {
-            LecteurFlux.Flux flux = lecteurFlux.lire(contenu.octets());
-            List<LecteurFlux.ElementFlux> elements = flux.elements();
-            return new Lecture(flux.titre(), flux.categorie(),
-                    elements.size() > elementsMax ? elements.subList(0, elementsMax) : elements, null);
+            LecteurFlux.Flux flux = lecteurFlux.lire(contenu.octets()).premiers(elementsMax);
+            return new Lecture(flux.titre(), flux.categorie(), flux.elements(), null);
         }
         LecteurPage.Instantane instantane = lecteurPage.lire(contenu.octets(), contenu.typeContenu(),
                 contenu.adresseFinale().toString());

@@ -35,20 +35,26 @@ public class ContenusEnMemoire {
     @ConfigProperty(name = "argos.veille-web.contenus-en-memoire-max", defaultValue = "3")
     int contenusMax;
 
-    @ConfigProperty(name = "argos.veille-web.analyses-simultanees-max", defaultValue = "1")
+    @ConfigProperty(name = PlacesAnalyse.PLACES_MAX, defaultValue = PlacesAnalyse.PLACES_MAX_DEFAUT)
     int analysesMax;
 
-    @ConfigProperty(name = "argos.veille-web.analyses-attente-max", defaultValue = "PT20S")
+    @ConfigProperty(name = PlacesAnalyse.ATTENTE_MAX, defaultValue = PlacesAnalyse.ATTENTE_MAX_DEFAUT)
     Duration attenteMax;
 
     private Semaphore jetons;
 
     /**
-     * @throws IllegalArgumentException si la borne des contenus est inférieure au nombre de places d'analyse : un contenu
-     *                                  lu sous une place ne trouverait pas toujours son jeton
+     * Crée les jetons, après avoir contrôlé la borne.
+     *
+     * @throws IllegalArgumentException si la borne des contenus est inférieure à 1 ou au nombre de places d'analyse : un
+     *                                  contenu lu sous une place ne trouverait pas toujours son jeton
      */
     @PostConstruct
     void initialiser() {
+        if (contenusMax < 1) {
+            throw new IllegalArgumentException("argos.veille-web.contenus-en-memoire-max (" + contenusMax
+                    + ") est inférieur à 1");
+        }
         if (contenusMax < analysesMax) {
             throw new IllegalArgumentException("argos.veille-web.contenus-en-memoire-max (" + contenusMax
                     + ") est inférieur à argos.veille-web.analyses-simultanees-max (" + analysesMax + ")");
@@ -60,7 +66,10 @@ public class ContenusEnMemoire {
      * Exécute {@code recuperationEtLecture} sous un jeton de contenu, rendu à sa fin, qu'elle réussisse ou échoue. Le
      * travail récupère le contenu et le lit ; il rend le résultat de la lecture, sans les octets reçus.
      *
+     * @param <T> résultat de la lecture
      * @param travail désignation du travail dans le journal (source ou compte), sans adresse
+     * @param recuperationEtLecture récupération du contenu et lecture, qui rend le résultat de la lecture
+     * @return le résultat de la lecture
      * @throws ContenusEnMemoireOccupes si les jetons sont tous tenus : le travail n'est pas commencé
      */
     public <T> T tenir(String travail, Supplier<T> recuperationEtLecture) {
