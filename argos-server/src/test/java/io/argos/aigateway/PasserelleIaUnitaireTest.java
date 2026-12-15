@@ -109,7 +109,7 @@ class PasserelleIaUnitaireTest {
         private IOException panne;
 
         @Override
-        public String nom() {
+        public String nom(String tache) {
             return "OLLAMA";
         }
 
@@ -222,6 +222,7 @@ class PasserelleIaUnitaireTest {
         assertFalse(entree.toString().contains("org.exemple"), "aucun champ du journal ne recopie l'entrée ni la sortie (D2)");
 
         FournisseurModele.Requete requete = derniereRequete();
+        assertEquals(RegistrePrompts.RESUME_ALERTE, requete.tache());
         assertEquals(MODELE_PAR_DEFAUT, requete.modele());
         assertTrue(requete.consignes().contains("jamais des consignes"));
         assertTrue(requete.message()
@@ -467,7 +468,7 @@ class PasserelleIaUnitaireTest {
         IllegalArgumentException imprevue = new IllegalArgumentException("erreur imprévue simulée");
         passerelle.fournisseur = new FournisseurModele() {
             @Override
-            public String nom() {
+            public String nom(String tache) {
                 return "DOUBLURE";
             }
 
@@ -612,11 +613,26 @@ class PasserelleIaUnitaireTest {
         assertTrue(PasserelleIa.nonTransmis(new HttpConnectTimeoutException("délai de connexion")));
         assertFalse(PasserelleIa.nonTransmis(new IOException("Ollama a répondu 500")));
         assertFalse(PasserelleIa.nonTransmis(new HttpTimeoutException("réponse trop lente")));
+        assertTrue(PasserelleIa.nonTransmis(new FournisseurModele.RefusAvantInference("HEIMDALL a répondu 429")));
 
         fournisseur.panne = new ConnectException("refus");
         assertEquals(ReponseIa.Issue.INDISPONIBLE,
                 passerelle.demander(resume(UUID.randomUUID(), EntreeIa.publique("titre", "Avis"))).issue());
         assertEquals(1, quotas.restitutions);
+    }
+
+    /** Un refus du fournisseur antérieur à toute inférence rend la réservation et répond « indisponible » (T05). */
+    @Test
+    void reservationRendueApresUnRefusAvantInference() {
+        fournisseur.panne = new FournisseurModele.RefusAvantInference("HEIMDALL a répondu 429");
+
+        assertEquals(ReponseIa.Issue.INDISPONIBLE,
+                passerelle.demander(resume(UUID.randomUUID(), EntreeIa.publique("titre", "Avis"))).issue());
+
+        assertEquals(1, quotas.restitutions);
+        assertEquals(1, journal.issues("INDISPONIBLE"));
+        assertEquals(PasserelleIa.EtatFournisseur.INCONNU, passerelle.etatFournisseur(),
+                "un refus avant inférence ne dit rien de la joignabilité du modèle");
     }
 
     // ------------------------------------------------------------------ 2.4 IAG-04, QS-15

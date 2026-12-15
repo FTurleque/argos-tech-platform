@@ -2,8 +2,10 @@
 # conteneurs démarrés par Testcontainers).
 # Fichier d'exclusion de Surefire du profil Maven « sans-docker » (AUD-TST-03) ; tenu à jour par
 # io.argos.architecture.ListeTestsDockerTest, qui échoue en affichant les entrées attendues.
+io/argos/aigateway/ParcoursHeimdallTest.java
 io/argos/aigateway/PasserelleIaTest.java
 io/argos/aigateway/ProductionResumesTest.java
+io/argos/aigateway/RetourOllamaTest.java
 io/argos/alerting/AdresseVerifieeTest.java
 io/argos/alerting/AlertesImpactsTraitesTest.java
 io/argos/alerting/AlertesTest.java

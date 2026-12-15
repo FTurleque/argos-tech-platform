@@ -46,6 +46,7 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 |---|---|---|---|
 | Keycloak | authentification des utilisateurs, émission des jetons | OIDC, code d’autorisation + PKCE S256 ; flux d’appareil pour les clients MCP | [EXISTANT] (ADR-0027) |
 | Ollama | résumés et explications | API HTTP sur le réseau du projet | [EXISTANT], facultatif (ADR-0029) |
+| HEIMDALL | trois résumés, jeton porteur | API HTTP, adresse configurée (`127.0.0.1:8085` par défaut) | [PROPOSITION], désactivé par défaut (ADR-0052, changement `fournisseur-heimdall`) |
 | GitHub, GitLab | SBOM, manifestes et activité des dépôts | API REST en lecture seule, jetons facultatifs ; aucun webhook | [EXISTANT] |
 | OSV, NVD, CISA KEV, FIRST EPSS, CERT-FR | avis de sécurité et enrichissement | API HTTP et archives | [EXISTANT] (ADR-0010) |
 | endoflife.date | calendrier des fins de support | API HTTP | [EXISTANT] |

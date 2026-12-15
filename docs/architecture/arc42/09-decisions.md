@@ -60,6 +60,7 @@ La colonne « Date » reprend la ligne « Date » de l’en-tête de chaque ADR 
 | ADR-0049 | Isoler chaque règle de purge de conservation, erreur imprévue comprise | Accepté | 2026-12-05 | ADR-0041, 4ᵉ puce de la décision (précise ADR-0039) |
 | ADR-0050 | Collecter les sources éditoriales des sujets comme sources web du catalogue | Accepté | 2026-12-11 | — (précise ADR-0028, ADR-0044) |
 | ADR-0051 | Cumuler les profils de veille actifs, en afficher un à la fois | Accepté | 2026-12-11 | ADR-0024 point 2, en partie (restitution de l'union des profils actifs) |
+| ADR-0052 | Servir les trois résumés par HEIMDALL, fournisseur local facultatif | Proposé | 2026-12-15 | — (précise ADR-0029) |
 
 Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en cours de rédaction dans le worktree local `inscription-premiere-connexion.local`, en fichier non suivi par Git : aucun commit ni aucune branche ne le porte [EXISTANT, vérifié par `git ls-tree` et `git log --all` le 2026-12-08].
 

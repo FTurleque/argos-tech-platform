@@ -220,13 +220,18 @@ public class PasserelleIa {
     private Optional<FournisseurModele.Reponse> appelerModele(DemandeIa demande, PromptIa prompt, String modele,
             List<EntreeIa> filtrees) {
         try {
-            FournisseurModele.Reponse reponse = fournisseur.executer(new FournisseurModele.Requete(modele,
-                    prompt.consignes(), message(filtrees), schema(prompt), bornes.jetonsSortieMax(prompt.tache())));
+            FournisseurModele.Reponse reponse = fournisseur.executer(new FournisseurModele.Requete(prompt.tache(),
+                    modele, prompt.consignes(), message(filtrees), schema(prompt), bornes.jetonsSortieMax(prompt.tache())));
             etatFournisseur.set(EtatFournisseur.JOIGNABLE);
             return Optional.of(reponse);
         } catch (InterruptedException interruption) {
             Thread.currentThread().interrupt();
             LOG.infof(interruption, "appel du modèle %s interrompu pour la tâche %s", modele, prompt.tache());
+            return Optional.empty();
+        } catch (FournisseurModele.RefusAvantInference refus) {
+            // Refus prononcé avant l'inférence (ou demande non envoyée) : il ne dit rien de la joignabilité du modèle.
+            LOG.infof(refus, "modèle %s a refusé la demande de la tâche %s : %s", modele, prompt.tache(), refus.toString());
+            rendreQuotaSiNonTransmis(demande, refus);
             return Optional.empty();
         } catch (IOException erreur) {
             etatFournisseur.set(EtatFournisseur.INJOIGNABLE);
@@ -238,7 +243,7 @@ public class PasserelleIa {
 
     /**
      * Panne du fournisseur ({@link FournisseurModele#executer}) : le quota réservé est rendu quand la demande n'a pas
-     * atteint le fournisseur ; la passerelle répond alors par un motif et l'appelant poursuit sans IA.
+     * atteint le modèle ; la passerelle répond alors par un motif et l'appelant poursuit sans IA.
      */
     private void rendreQuotaSiNonTransmis(DemandeIa demande, IOException erreur) {
         if (nonTransmis(erreur)) {
@@ -288,14 +293,16 @@ public class PasserelleIa {
     }
 
     /**
-     * Vrai si la demande n'a pas atteint le fournisseur : connexion refusée ou impossible, adresse
-     * introuvable. La réservation est alors rendue ; une réponse en erreur ou trop lente reste comptée.
+     * Vrai si la demande n'a pas atteint le modèle : connexion refusée ou impossible, adresse introuvable, ou refus du
+     * fournisseur antérieur à toute inférence ({@link FournisseurModele.RefusAvantInference}). La réservation est alors
+     * rendue ; une réponse en erreur ou trop lente reste comptée.
      */
     static boolean nonTransmis(Throwable erreur) {
         for (Throwable cause = erreur; cause != null; cause = cause.getCause()) {
             if (cause instanceof java.net.ConnectException || cause instanceof java.net.http.HttpConnectTimeoutException
                     || cause instanceof java.net.UnknownHostException
-                    || cause instanceof java.nio.channels.UnresolvedAddressException) {
+                    || cause instanceof java.nio.channels.UnresolvedAddressException
+                    || cause instanceof FournisseurModele.RefusAvantInference) {
                 return true;
             }
         }
@@ -356,7 +363,7 @@ public class PasserelleIa {
                     .tag("tache", prompt.tache()).tag("issue", issue.name()).register(metriques).increment();
             Timer.builder("argos.ia.duree").description("Durée des demandes à la passerelle IA, par tâche")
                     .tag("tache", prompt.tache()).register(metriques).record(dureeNanos, TimeUnit.NANOSECONDS);
-            journal.enregistrer(new JournalAppelsIa.Entree(prompt.tache(), prompt.version(), fournisseur.nom(),
+            journal.enregistrer(new JournalAppelsIa.Entree(prompt.tache(), prompt.version(), fournisseur.nom(prompt.tache()),
                     brute == null ? modele : brute.modele(), espaceId, issue.name(),
                     brute == null ? 0 : brute.jetonsEntree(), brute == null ? 0 : brute.jetonsSortie(),
                     brute == null ? BigDecimal.ZERO : brute.coutEur(), empreinte, masquees,

@@ -42,7 +42,7 @@ export const SERVICE_APPLICATIF = 'argos';
 export const FICHIER_GUIDE = 'docs/deploiement/synology-et-pc.md';
 
 /** Secrets de déploiement que le modèle versionné déclare sans aucune valeur. */
-export const SECRETS_SANS_VALEUR = ['ARGOS_NVD_API_KEY'];
+export const SECRETS_SANS_VALEUR = ['ARGOS_NVD_API_KEY', 'ARGOS_IA_HEIMDALL_JETON'];
 
 const VARIABLE_ARGOS = /\$\{(ARGOS_[A-Z0-9_]+)/g;
 // « $${NOM} » est un dollar échappé (variable lue par le conteneur, pas par Compose) : il est ignoré.
