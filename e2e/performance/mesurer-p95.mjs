@@ -168,7 +168,7 @@ export async function attendreReprise(compterRestants, libelle, limite = Date.no
   if (restants === 0) return
   if (Date.now() >= limite) throw new Error(`${libelle} non repris après 10 minutes`)
   console.log(`reprise des ${libelle} : ${restants} restants`)
-  await new Promise((resoudre) => setTimeout(resoudre, INTERVALLE_REPRISE_MS))
+  await attendre(INTERVALLE_REPRISE_MS)
   await attendreReprise(compterRestants, libelle, limite)
 }
 
