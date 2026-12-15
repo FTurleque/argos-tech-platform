@@ -23,7 +23,7 @@ Migration : V60, réservée par la décision du porteur (libre au 2026-12-15 d'a
 - [x] 3.2 Réécrire `RechercheEntites.copiesLocales` selon design.md D3 (requête filtrée, 201 lignes, copies non reprises comparées en Java, borne de 200 sur l'union), retirer `COPIES_MAX`, porter `localesIncompletes` dans `Reponse` ; normaliser les fiches publiées au chargement de `CatalogueMedias` et `CatalogueUnivers` (D4) — couvre ENT-21-S1 à S8 — vérification : 3.1 passe ; `UniversEntitesTest`, `SourceTmdbTest`, `SourceMusicBrainzTest`, `LimiteDebitEntitesTest` verts ; `EXPLAIN (ANALYZE, BUFFERS)` consigné dans la revue `relecteur-donnees`
 - [x] 3.3 Écrire d'abord dans `api/EntitesResourceTest` le champ `localesIncompletes` (vrai avec 201 copies correspondantes, faux avec 200), puis l'ajouter à `EntiteVue` (`@Schema`) et à `SuiviDesEntites.rechercher` ; régénérer `argos-ui/src/api/openapi.json` et compléter `argos-ui/src/api/entites.ts` (skill `point-api`) — couvre ENT-21-S5, S6 (D5) — vérification : le test passe ; contrôle du contrat OpenAPI de l'intégration continue vert
 - [x] 3.4 Écrire d'abord dans `argos-ui/tests/vues/entites.spec.ts` le message de liste locale incomplète (affiché si un résultat porte `localesIncompletes`, absent sinon, annoncé par une zone `output` comme la mention de recherche externe), puis l'ajouter à `argos-ui/src/contenu/entites.ts` et `argos-ui/src/views/RechercheEntites.vue` dans les quatre mises en page — couvre ENT-21-S5 — vérification : `npm --prefix argos-ui test`, `npm --prefix argos-ui run typecheck`, `npm --prefix argos-ui run build` verts ; revue `relecteur-ihm-desktop`
-- [ ] 3.5 Rejouer la mesure de 1.2 sur la branche et versionner le rapport « après » dans `e2e/resultats/performance/` — couvre ENT-21 (mesure) — vérification : rapport versionné ; p95 comparé à la cible de 500 ms [DÉCISION — porteur du projet, 2026-12-15, Q-3]
+- [x] 3.5 Rejouer la mesure de 1.2 sur la branche et versionner le rapport « après » dans `e2e/resultats/performance/` — couvre ENT-21 (mesure) — vérification : rapport versionné ; p95 comparé à la cible de 500 ms [DÉCISION — porteur du projet, 2026-12-15, Q-3]
 - [x] 3.6 Mettre à jour la fiche `/docs/specifications/entites-suivies.md` (en-tête : changement `filtrer-recherche-entites-en-base` ; tableau de l'API : `localesIncompletes` ; règles de recherche ; critères d'acceptation ; traçabilité ENT-21 [PROPOSITION — `filtrer-recherche-entites-en-base`] ; question sur la latence : cible de la recherche locale) — couvre ENT-21 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
 ## 4. Documentation durable et décisions
@@ -54,6 +54,7 @@ Session pilotée : décisions réversibles prises sans le porteur, à confirmer 
 ## Preuves
 
 - 1.2 : `e2e/resultats/performance/recherche-entites-2026-12-15-avant.json` (révision bad09e5f, 5 000 copies) : p95 213,9 ms (`an`), 211,1 ms (`zygmunt`), 192,5 ms (`hélène`), 58,8 ms (`an`, type `PERSONNE`).
+- 3.5 : `e2e/resultats/performance/recherche-entites-2026-12-15-apres.json` (révision 6204d294, 5 000 copies reprises) : p95 46,7 ms (`an`), 43,5 ms (`zygmunt`), 36,3 ms (`hélène`), 34,8 ms (`an`, type `PERSONNE`), tous sous la cible de 500 ms ; `localesIncompletes` vrai pour les trois textes fréquents ; plans relevés : moins de 6 ms d'exécution en base. Les mesures du poste varient avec la charge des autres builds : une passe intermédiaire sous forte charge relevait jusqu'à 342,5 ms pour le texte avec type, sous la cible elle aussi.
 - 2.1, 2.3 : avant V60 et les écritures, `MigrationV60Test` (Flyway : aucune migration 60), `NomsNormalisesEntitesTest` (5 erreurs, colonnes absentes) et `RegistreEntitesTest.ent01S2CopieMinimale` échouent ; ils passent après.
 - 3.1 : avec V60 et l'ancienne recherche, `RechercheEntitesTest` échoue sur S1 (copie 9000001 absente), S5 et S8 (250 copies rendues) et sur l'union reprises et non reprises ; les 8 tests passent après 3.2.
 - 3.4 : avant l'IHM, 7 tests Vitest et 1 test `node --test` échouent ; après, `npm --prefix argos-ui test` (692 tests), `typecheck` et `build` réussissent.
@@ -74,7 +75,7 @@ Session pilotée : décisions réversibles prises sans le porteur, à confirmer 
 | ENT-21 | ENT-21-S6 | D3, D5 ; INV-4 | 3.1, 3.3 | `entites/RechercheEntitesTest`, `api/EntitesResourceTest` | vérifiée |
 | ENT-21 | ENT-21-S7 | D3 ; INV-5 | 3.1, 3.2 | `entites/RechercheEntitesTest` | vérifiée |
 | ENT-21 | ENT-21-S8 | D4 ; DC-1 | 3.1, 3.2 | `entites/RechercheEntitesTest` | vérifiée (échoue avant 3.2, passe après) |
-| ENT-21 | mesure (décision du porteur) | « Performance et stratégie de mesure » | 1.1, 1.2, 3.5 | rapports « avant » et « après » sous `e2e/resultats/performance/` | non réalisée |
+| ENT-21 | mesure (décision du porteur) | « Performance et stratégie de mesure » | 1.1, 1.2, 3.5 | rapports « avant » et « après » sous `e2e/resultats/performance/` | réalisée (p95 sous 500 ms avant et après) |
 
 ## Workflow follow-up
 
