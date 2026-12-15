@@ -11,6 +11,7 @@ Procédures : /docs/deploiement/recette-poste.md ; guide : /docs/deploiement/syn
 - [ ] 1.1 Recette R-8 sur le NAS vierge, en suivant le seul guide : pile complète avec les profils `ia` et `idp-local`, services `healthy`, connexion OIDC, e-mail d'alerte reçu par le relais SMTP, relevés `docker compose ps`, `docker stats` et `docker inspect` (`ReadonlyRootfs`, `CapDrop`, `SecurityOpt`), durée de démarrage de Keycloak — couvre EXP-07 à EXP-12, EXP-16 — vérification : constat daté consigné dans R-8 et sous « Preuves »
 - [ ] 1.2 Isolement du modèle d'IA local sur le NAS : `docker network inspect` du réseau `ia` (`Internal: true`, seuls `argos` et `ollama` reliés), requête sortante depuis le conteneur `ollama` qui échoue, téléchargement réel d'un modèle par le service `ollama-telechargement` sur le réseau `telechargement`, appel du modèle par Argos qui aboutit — couvre EXP-29-S1, EXP-29-S2, EXP-29-S5 — vérification : constat daté consigné dans R-8 et sous « Preuves »
 - [ ] 1.3 Recette R-6b sur l'installation complète du NAS : restauration sans clé (code non nul, base intacte), avec une autre clé (code non nul, base intacte), avec la clé (compte et espace retrouvés), puis d'une ancienne archive en clair — couvre EXP-20-S3, EXP-20-S4, EXP-20-S5 — vérification : constat daté consigné dans R-6b et sous « Preuves »
+- [ ] 1.4 Recette R-6 sur l'installation complète du NAS : sauvegarde, volume de la base supprimé, restauration sur une instance vierge, démarrage de Keycloak puis d'Argos ; l'utilisateur se connecte avec son mot de passe, sous le même compte Argos, et retrouve son espace — couvre EXP-04-S1, AUD-DEP-38 — vérification : constat daté consigné dans R-6 et sous « Preuves »
 
 ## 2. Second poste
 
@@ -20,7 +21,7 @@ Procédures : /docs/deploiement/recette-poste.md ; guide : /docs/deploiement/syn
 
 ## 3. Documentation durable
 
-- [ ] 3.1 Reporter les résultats datés dans la colonne « Résultat » de R-6b, R-7 et R-8, et basculer dans les fiches `exploitation-plateforme`, `comptes-acces` et `notifications-poste` les statuts des scénarios prouvés — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 3.1 Reporter les résultats datés dans la colonne « Résultat » de R-6, R-6b, R-7 et R-8, et basculer dans les fiches `exploitation-plateforme`, `comptes-acces` et `notifications-poste` les statuts des scénarios prouvés — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
 ## 4. Vérifications d'intégration
 
@@ -34,6 +35,7 @@ Procédures : /docs/deploiement/recette-poste.md ; guide : /docs/deploiement/syn
 | EXP-29 | EXP-29-S1 | D1, D2 | 1.2 | requête sortante depuis `ollama` sur le NAS | non réalisée sur le NAS (réalisée sur un projet jetable du PC, 2026-12-09) |
 | EXP-29 | EXP-29-S2 | D1, D2 | 1.2 | `docker network inspect` sur le NAS | non réalisée sur le NAS (réalisée sur un projet jetable du PC, 2026-12-09) |
 | EXP-29 | EXP-29-S5 | D1, D2 | 1.2 | téléchargement réel par `ollama-telechargement` sur le NAS | non réalisée |
+| EXP-04 | EXP-04-S1 | D1, D2 | 1.4 | recette R-6 sur le NAS (AUD-DEP-38) | non réalisée sur le NAS (réussie sur un PC Windows, pile isolée, 2026-11-24) |
 | EXP-20 | EXP-20-S3 | D1, D2 | 1.3 | recette R-6b sur le NAS | non réalisée sur le NAS (réussie sur bases d'essai, 2026-12-09) |
 | EXP-20 | EXP-20-S4 | D1, D2 | 1.3 | recette R-6b sur le NAS | non réalisée sur le NAS (réussie sur bases d'essai, 2026-12-09) |
 | EXP-20 | EXP-20-S5 | D1, D2 | 1.3 | recette R-6b sur le NAS | non réalisée sur le NAS (réussie sur bases d'essai, 2026-12-09) |

@@ -4,6 +4,7 @@
 |---|---|
 | Préfixe d'exigences | `WEB` |
 | Spec de référence | [`/openspec/specs/veille-rss-web/spec.md`](/openspec/specs/veille-rss-web/spec.md) |
+| Changement actif | [`borner-contenus-web-en-attente`](/openspec/changes/borner-contenus-web-en-attente/proposal.md) (WEB-12, proposée) |
 | Changements archivés du 2026-12-12 | [`refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/proposal.md) (sans delta sur WEB : page « Sources » de l'IHM, tâche 3.4, WEB-08) |
 | Changements archivés | [`2026-11-16-collecter-veille-rss-web`](/openspec/changes/archive/2026-11-16-collecter-veille-rss-web/proposal.md) ; [`2026-11-25-epingler-adresse-veille-web`](/openspec/changes/archive/2026-11-25-epingler-adresse-veille-web/proposal.md) (WEB-07) ; [`2026-12-07-partager-analyse-veille-web`](/openspec/changes/archive/2026-12-07-partager-analyse-veille-web/proposal.md) (WEB-09, WEB-10) |
 | Changement archivé du 2026-12-11 | [`enrichir-ma-veille`](/openspec/changes/archive/2026-12-11-enrichir-ma-veille/proposal.md) (WEB-08) |

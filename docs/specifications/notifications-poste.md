@@ -4,6 +4,7 @@
 |---|---|
 | Préfixe d'exigences | `NOT` |
 | Spec de référence | [`/openspec/specs/notifications-poste/spec.md`](/openspec/specs/notifications-poste/spec.md) |
+| Changement actif | [`durcir-permissions-desktop`](/openspec/changes/durcir-permissions-desktop/proposal.md) (NOT-11, proposée) |
 | Changements archivés | [`2026-11-20-notifier-sur-le-poste`](/openspec/changes/archive/2026-11-20-notifier-sur-le-poste/proposal.md) (NOT-01 à NOT-06) ; [`2026-12-10-securiser-publication-desktop`](/openspec/changes/archive/2026-12-10-securiser-publication-desktop/proposal.md) (NOT-07 à NOT-09) |
 | Recette sur un poste installé | NOT-07-S3, NOT-08-S1, NOT-08-S2 : changement [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/proposal.md), tâches 2.2 et 2.3, sur la release `desktop-v0.3.0` |
 | Changement archivé du 2026-12-09 | [`durcir-ia-invitations-et-liens-desktop`](/openspec/changes/archive/2026-12-09-durcir-ia-invitations-et-liens-desktop/proposal.md) (NOT-10) |
