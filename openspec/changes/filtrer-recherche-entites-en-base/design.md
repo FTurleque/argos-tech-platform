@@ -148,7 +148,7 @@ erDiagram
 Explication : migration `V60__noms_normalises_des_entites.sql` (numéro réservé par la décision du porteur, ADR-0032), dans une transaction :
 - `ALTER TABLE entite ADD COLUMN nom_normalise text, ADD COLUMN alias_normalises text[]` : colonnes nullables sans défaut, l'ajout ne réécrit pas la table ;
 - `entite_noms_normalises_ck CHECK ((nom_normalise IS NULL) = (alias_normalises IS NULL) AND (alias_normalises IS NULL OR cardinality(alias_normalises) = cardinality(alias)))` (INV-2) ;
-- `CREATE INDEX entite_nom_normalise ON entite (nom_normalise COLLATE "C", identifiant)` : ordre des noms identique à celui de Java (points de code), borne lue dans l'index (D3) ;
+- `CREATE INDEX entite_nom_normalise ON entite (nom_normalise COLLATE "C", identifiant COLLATE "C")` : ordre des noms et des identifiants identique à celui de Java (points de code), borne lue dans l'index (D3) ;
 - `CREATE INDEX entite_nom_a_normaliser ON entite (identifiant) WHERE nom_normalise IS NULL` : copies à reprendre, vide après la reprise ;
 - aucun droit ni aucune politique ne change (table hors RLS, rôle technique, droits par défaut de V22) ; aucune nouvelle table : `ProprieteTablesTest` et `ConservationCompleteTest` inchangés ;
 - en-tête : décision, reprise par la tâche `entites-reprise-noms`, évolution de la normalisation (une nouvelle migration remet les colonnes à `NULL` pour que la reprise les recalcule), retour arrière.
@@ -213,7 +213,7 @@ Explication : migration `V60__noms_normalises_des_entites.sql` (numéro réserv�
 ### D3 — Filtre `strpos`, ordre `COLLATE "C"`, 201 lignes lues
 
 - **Statut** : [PROPOSITION] ; valeur 200 : [DÉCISION — porteur du projet, 2026-12-15, Q-1]
-- **Choix** : `WHERE (strpos(nom_normalise, ?) > 0 OR EXISTS (SELECT 1 FROM unnest(alias_normalises) AS alias_normalise WHERE strpos(alias_normalise, ?) > 0)) [AND source = ANY (?)] ORDER BY nom_normalise COLLATE "C", identifiant LIMIT 201`.
+- **Choix** : `WHERE (strpos(nom_normalise, ?) > 0 OR EXISTS (SELECT 1 FROM unnest(alias_normalises) AS alias_normalise WHERE strpos(alias_normalise, ?) > 0)) [AND source = ANY (?)] ORDER BY nom_normalise COLLATE "C", identifiant COLLATE "C" LIMIT 201`.
 - **Justification** : `strpos` est une recherche de sous-chaîne exacte, comme `String.contains`, sans échappement ; l'ordre « C » suit les points de code, comme le tri Java, si bien que les 200 copies retenues sont les 200 premières de la liste finale ; la 201e ligne signale la troncature sans compter toute la table.
 - **Alternatives écartées** : `LIKE '%…%'` — échappement à tenir ; `count(*)` séparé — seconde lecture de la table.
 - **Compromis** : balayage séquentiel pour un texte rare (5 000 lignes en base au lieu de 5 000 lignes transférées et normalisées).

@@ -24,6 +24,7 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.catalog.TexteComparable;
 import io.argos.catalog.univers.CatalogueUnivers;
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
@@ -169,14 +170,19 @@ public class RegistreEntites {
                 ligne -> ligne.getInt(1)).orElse(0);
     }
 
-    /** Écrit la copie ; deux premières résolutions simultanées donnent la même copie, la première écrite. */
+    /**
+     * Écrit la copie avec son nom et ses alias normalisés (ENT-21) ; deux premières résolutions simultanées donnent la même
+     * copie, la première écrite.
+     */
     private Entite copier(IdentifiantEntite identifiant, FicheEntite fiche) {
         jdbc.modifier("""
-                INSERT INTO entite (identifiant, source, type, nom, alias, identifiants_externes, mis_a_jour_le, suivie_le)
-                VALUES (?, ?, ?, ?, ?, ?::jsonb, ?, ?)
+                INSERT INTO entite (identifiant, source, type, nom, alias, nom_normalise, alias_normalises, identifiants_externes,
+                    mis_a_jour_le, suivie_le)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?::jsonb, ?, ?)
                 ON CONFLICT (identifiant) DO NOTHING
                 """, Jdbc.parametres(identifiant.texte(), identifiant.source().code(), identifiant.source().type().name(),
-                fiche.nom(), new Jdbc.Tableau("text", fiche.alias()), serialiser(fiche.identifiantsExternes()),
+                fiche.nom(), new Jdbc.Tableau("text", fiche.alias()), TexteComparable.normaliser(fiche.nom()),
+                new Jdbc.Tableau("text", NomsNormalises.alias(fiche.alias())), serialiser(fiche.identifiantsExternes()),
                 Conversions.utc(horloge.instant()), Conversions.utc(horloge.instant())));
         return trouver(identifiant).orElseThrow(() -> new IllegalStateException("copie de l'entité absente après écriture : "
                 + identifiant.texte()));

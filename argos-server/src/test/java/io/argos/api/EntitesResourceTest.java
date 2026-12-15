@@ -293,6 +293,34 @@ class EntitesResourceTest {
         }
     }
 
+    /** Copies locales reprises « Zzcopie 0001 » à « Zzcopie <nombre> », avec leurs formes normalisées. */
+    private void copiesLocales(int premiere, int derniere) {
+        baseDeTest.exec("""
+                INSERT INTO entite (identifiant, source, type, nom, nom_normalise, alias_normalises, mis_a_jour_le)
+                SELECT 'tmdb-personne:' || (100000 + numero), 'tmdb-personne', 'PERSONNE', 'Zzcopie ' || lpad(numero::text, 4, '0'),
+                       'zzcopie ' || lpad(numero::text, 4, '0'), '{}', now()
+                FROM generate_series(?, ?) numero
+                """, premiere, derniere);
+    }
+
+    /**
+     * ENT-21-S5, S6 : avec 200 copies correspondantes, aucun résultat ne porte localesIncompletes ; avec 201, les 200
+     * premières sont restituées et chacune le porte.
+     */
+    @Test
+    void ent21S5S6IndicationDeListeLocaleIncomplete() {
+        copiesLocales(1, 200);
+        lecteur("ines").queryParam("q", "zzcopie").queryParam("size", 200).when().get(ENTITES).then().statusCode(200)
+                .body("total", equalTo(200))
+                .body("items.localesIncompletes", org.hamcrest.Matchers.everyItem(equalTo(false)));
+
+        copiesLocales(201, 201);
+        lecteur("ines").queryParam("q", "zzcopie").queryParam("size", 200).when().get(ENTITES).then().statusCode(200)
+                .body("total", equalTo(200))
+                .body("items[199].nom", equalTo("Zzcopie 0200"))
+                .body("items.localesIncompletes", org.hamcrest.Matchers.everyItem(equalTo(true)));
+    }
+
     /** Une source qui échoue de façon imprévue ne fait pas perdre les fiches locales : la recherche répond, avec la mention. */
     @Test
     void uneErreurImprevueDeLaSourceExterneNePerdPasLesFichesLocales() {

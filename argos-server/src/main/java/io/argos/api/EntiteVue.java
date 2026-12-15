@@ -21,13 +21,17 @@ import io.argos.entites.TypeEntite;
  * @param comptes             nombre de comptes qui suivent l'entité, pour un univers ou un média seulement et à partir de 5
  *                            (ENT-11) ; absent sinon
  * @param externeIndisponible vrai si la recherche externe n'a pas répondu : seules les fiches locales sont restituées
+ * @param localesIncompletes  vrai si plus de 200 fiches locales correspondent : seules les 200 premières sont restituées
+ *                            (ENT-21)
  */
 @Schema(name = "EntiteVue", description = "Entité suivable avec l'état de suivi de l'appelant")
 public record EntiteVue(String id, TypeEntite type, String nom, String indice, EtatSuivi etatSuivi,
         @JsonInclude(JsonInclude.Include.NON_NULL)
         @Schema(description = "Nombre de comptes qui suivent l'univers ou le média ; absent sous 5 et pour toute autre entité")
         Integer comptes,
-        @Schema(description = "Vrai si la recherche externe n'a pas répondu : fiches locales seules") boolean externeIndisponible) {
+        @Schema(description = "Vrai si la recherche externe n'a pas répondu : fiches locales seules") boolean externeIndisponible,
+        @Schema(description = "Vrai si plus de 200 fiches locales correspondent : seules les 200 premières sont restituées")
+        boolean localesIncompletes) {
 
     /**
      * Options d'un suivi proposées pour un type d'entité (ENT-03).
