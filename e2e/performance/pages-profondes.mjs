@@ -21,6 +21,7 @@ import {
   api,
   arreter,
   arreterBase,
+  arreterEtAttendre,
   attendreReprise,
   demarrerBase,
   demarrerServeur,
@@ -149,8 +150,7 @@ ROLLBACK;
 }
 
 /** Écart de chaque p95 à la mesure de référence (même libellé), en millisecondes. */
-function comparaison(phases) {
-  const reference = JSON.parse(readFileSync(join(RESULTATS, REFERENCE), 'utf8'))
+function comparaison(phases, reference) {
   const p95Reference = new Map(reference.resultats.map((resultat) => [resultat.id, resultat.p95Ms]))
   return phases.flatMap((mesure) => mesure.resultats
     .filter((resultat) => p95Reference.has(resultat.id))
@@ -160,7 +160,7 @@ function comparaison(phases) {
 }
 
 /** Rapport de la campagne : mesures des deux phases, écarts à la référence, plan des fiches et verdict. */
-function construireRapport(reglages, contexte, avant, apres) {
+function construireRapport(reglages, contexte, avant, apres, reference) {
   const phases = [avant, apres]
   return {
     date: new Date().toISOString(),
@@ -173,7 +173,7 @@ function construireRapport(reglages, contexte, avant, apres) {
     parametres: { appelsParOperation: reglages.appelsParOperation, concurrence: reglages.concurrence,
       echauffement: reglages.echauffement },
     phases,
-    comparaison: comparaison(phases),
+    comparaison: comparaison(phases, reference),
     planFiches: planDesFiches(contexte, PREFIXE_DU_PLAN),
     // Verdict sur le comportement livré (texte réduit enregistré) ; la première phase mesure le calcul à la lecture
     // qu'il remplace, pour comparaison.
@@ -184,6 +184,8 @@ function construireRapport(reglages, contexte, avant, apres) {
 async function principal() {
   const reglages = parametres(process.env)
   verifierHoteLocal(URL_API)
+  // Lue avant la campagne : une référence absente l'arrête avant les mesures au lieu de les perdre.
+  const reference = JSON.parse(readFileSync(join(RESULTATS, REFERENCE), 'utf8'))
   let serveur = null
   let baseDemarree = false
   try {
@@ -195,7 +197,7 @@ async function principal() {
     psql(['-v', `espace_fiches=${contexte.espace}`, '-v', `auteur=${contexte.experte}`, '-v', `fiches=${FICHES}`],
       readFileSync(join(ICI, 'donnees-pages-profondes.sql')))
     const avant = await phase('texte réduit calculé à la lecture', jetons, reglages)
-    arreter(serveur)
+    await arreterEtAttendre(serveur)
     serveur = await serveurDeLaCampagne(REPRISE_ACTIVE)
     await attendreReprise(avisSansTexteReduit, 'textes réduits')
     // Le serveur redémarré relance le Keycloak des Dev Services : nouveaux jetons et nouveaux sujets OIDC, auxquels les
@@ -204,7 +206,7 @@ async function principal() {
     rattacherAuxNouveauxSujets(jetons)
     const apres = await phase('texte réduit enregistré', jetons, reglages)
     verifierMemesPages(avant, apres)
-    const rapport = construireRapport(reglages, contexte, avant, apres)
+    const rapport = construireRapport(reglages, contexte, avant, apres, reference)
     return ecrireRapport(`pages-profondes-${rapport.date.slice(0, 10)}.json`, rapport)
   } finally {
     arreter(serveur)
