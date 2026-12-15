@@ -49,8 +49,9 @@ import io.micrometer.core.instrument.MeterRegistry;
  * <p>Protections : l'adresse de base vient de la configuration ; les identifiants ont la forme d'un MBID et le texte cherché
  * est échappé puis encodé ; le {@code User-Agent} nomme Argos, sa version et le contact de l'exploitant, sans quoi aucune
  * requête ne part ; aucune redirection n'est suivie, sauf une fois, vers l'identifiant courant d'une entité fusionnée de la
- * même ressource ; durée et taille de la réponse sont bornées ; la réponse est une donnée non fiable
- * ({@link LecteurMusicBrainz}).
+ * même ressource ; durée et taille de la réponse sont bornées ({@link AppelBorne}) ; la réponse est une donnée non fiable
+ * ({@link LecteurMusicBrainz}). L'adresse de base est en https, http n'étant admis que vers la machine locale, contrôlée
+ * au démarrage par {@link ParametresMusicBrainz} (ENT-19).
  *
  * <p>Débit (ENT-17) : toutes les requêtes de l'instance partent à la file, au plus une par {@code intervalle}, dans l'ordre
  * d'arrivée. Une recherche d'utilisateur n'attend qu'un temps borné et ne reprend pas ; un passage de collecte attend son

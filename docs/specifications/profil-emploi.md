@@ -86,6 +86,7 @@ Exclus :
 ## Sécurité
 
 - Appels sortants vers France Travail : client construit par `ClientsHttp`, jeton `client_credentials` tenu en mémoire, débit local de 8 appels par seconde sous la limite de 10 de l'API ; secrets lus de la configuration, jamais journalisés.
+- Adresses de l'API et du service d'authentification : en https, http n'étant admis que vers la machine locale (EMP-04). Les paramètres de la source sont créés au démarrage du serveur : une adresse réglée invalide arrête le démarrage, même tant que l'accès à l'API n'est pas obtenu ; des adresses vides laissent la source non configurée [DÉCISION — porteur du projet, 2026-12-15, D3 de [`mutualiser-clients-sources-externes`](/openspec/changes/mutualiser-clients-sources-externes/design.md#d3--contrôle-dadresse-partagé-paramétrages-créés-au-démarrage)] ; [EXISTANT] — `AdresseSource`, `ParametresMarcheTravailTest`, `AdressesControleesAuDemarrageTest`.
 - Valeurs de l'API : données externes, restituées comme contenu non fiable ; aucune adresse fournie par l'utilisateur n'intervient dans une requête sortante (le couple est validé contre le ROME et le catalogue avant tout appel).
 - Limite de débit par compte sur les routes `/api/v1/emploi` (réglage `argos.emploi.debit.requetes-par-minute`).
 

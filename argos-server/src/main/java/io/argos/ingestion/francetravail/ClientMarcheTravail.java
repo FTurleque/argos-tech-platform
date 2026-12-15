@@ -33,8 +33,8 @@ import io.argos.ingestion.francetravail.DonneesMarcheTravail.Reponse;
  * <p>Protections : adresses et chemins viennent de la configuration ({@link ParametresMarcheTravail}) ; le code du métier et le
  * territoire sont contrôlés par motif avant de former l'adresse ; les identifiants du client voyagent dans le corps du
  * formulaire de jeton, le jeton dans l'en-tête {@code Authorization}, jamais dans une adresse ; sans configuration aucune
- * requête ne part ; aucune redirection n'est suivie ; durée, taille de la réponse et débit local (jeton compris, sous la limite
- * de 10 appels par seconde de l'API) sont bornés ; la réponse est une donnée non fiable ({@link LecteurMarcheTravail}). Rien
+ * requête ne part ; aucune redirection n'est suivie ; durée et taille de la réponse ({@link AppelBorne}) et débit local
+ * ({@link DebitSortant}, jeton compris, sous la limite de 10 appels par seconde de l'API) sont bornés ; la réponse est une donnée non fiable ({@link LecteurMarcheTravail}). Rien
  * de ce qui désigne un baromètre (métier, territoire) ni aucun secret n'est écrit dans un message ou le journal. Chaque appel
  * met à jour {@link EtatMarcheTravail}.
  */
