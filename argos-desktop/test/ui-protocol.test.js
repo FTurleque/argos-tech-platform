@@ -14,8 +14,8 @@ test('un fichier du build est servi', () => {
   assert.equal(resolveUiFile('app://argos/assets/index.js', RACINE_UI), path.join(RACINE_UI, 'assets', 'index.js'));
 });
 
-test('AUD-PER-46 : un morceau \u00e0 empreinte d\u2019une vue charg\u00e9e \u00e0 la demande est servi comme script ou feuille de style', () => {
-  // Noms produits par Vite : empreinte de contenu en base64url, tirets et soulign\u00e9s compris.
+test('AUD-PER-46 : un morceau à empreinte d’une vue chargée à la demande est servi en script ou en style', () => {
+  // Noms produits par Vite : empreinte de contenu en base64url, tirets et soulignés compris.
   for (const [nom, type] of [
     ['RechercheView-K6ShKixx.js', 'text/javascript; charset=utf-8'],
     ['index--LYisgXL.js', 'text/javascript; charset=utf-8'],

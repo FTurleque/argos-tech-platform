@@ -13,6 +13,7 @@ import { gzipSync } from 'node:zlib'
 import {
   BUDGET_PAQUET_INITIAL,
   depassements,
+  EntreeInvalide,
   fichiersInitiaux,
   mesurerAssets,
   mesurerPaquetInitial,
@@ -65,12 +66,34 @@ test('le paquet initial est le script d’entrée, ses préchargements, ses feui
   assert.deepEqual(fichiersInitiaux(PAGE), ['theme-initial.js', 'assets/index-abc.js', 'assets/partage-def.js', 'assets/index-ghi.css'])
 })
 
-test('une adresse externe ou absolue citée par la page n’est pas un fichier du dossier construit', () => {
+test('une adresse externe n’est pas un fichier du dossier construit ; une adresse absolue s’y rapporte', () => {
   const page = '<script src="https://exemple.org/externe.js"></script><link rel="stylesheet" href="//cdn.exemple.org/a.css">'
-  assert.deepEqual(fichiersInitiaux(page), [])
+    + '<script type="module" src="/assets/entree.js"></script>'
+  assert.deepEqual(fichiersInitiaux(page), ['assets/entree.js'])
 })
 
-test('la mesure additionne les tailles brutes et compressées (gzip niveau 9) des fichiers cités, sans les morceaux différés', (contexte) => {
+test('les imports statiques des scripts cités sont comptés, même sans préchargement ; les imports dynamiques non', (contexte) => {
+  const dossier = construit(contexte, {
+    'index.html': '<script type="module" src="./assets/index.js"></script>',
+    'assets/index.js': 'import{a as b}from"./partage.js";import"./effet.js";const vue=()=>import("./Vue.js");export{b,vue}',
+    'assets/partage.js': 'import"./profond.js";export const a=1',
+    'assets/effet.js': 'document.title="ARGOS"',
+    'assets/profond.js': 'export{}from"./partage.js"',
+    'assets/Vue.js': 'x'.repeat(10_000),
+  })
+  const chemins = mesurerPaquetInitial(dossier).fichiers.map((fichier) => fichier.chemin)
+  assert.deepEqual(chemins, ['assets/index.js', 'assets/partage.js', 'assets/profond.js', 'assets/effet.js'])
+})
+
+test('un import statique introuvable est une entrée invalide', (contexte) => {
+  const dossier = construit(contexte, {
+    'index.html': '<script type="module" src="./assets/index.js"></script>',
+    'assets/index.js': 'import{a}from"./absent.js";console.log(a)',
+  })
+  assert.throws(() => mesurerPaquetInitial(dossier), EntreeInvalide)
+})
+
+test('la mesure additionne les tailles brutes et compressées (gzip niveau 9) des fichiers cités, différés exclus', (contexte) => {
   const dossier = paquetConforme(contexte, 'x'.repeat(50_000))
   const mesure = mesurerPaquetInitial(dossier)
   assert.deepEqual(mesure.fichiers.map((fichier) => fichier.chemin), fichiersInitiaux(PAGE))
@@ -78,6 +101,13 @@ test('la mesure additionne les tailles brutes et compressées (gzip niveau 9) de
     'export const partage = 1', 'body { margin: 0 }']
   assert.equal(mesure.brut, attendu.reduce((total, texte) => total + Buffer.byteLength(texte), 0))
   assert.equal(mesure.compresse, attendu.reduce((total, texte) => total + gzipSync(texte, { level: 9 }).length, 0))
+})
+
+test('un fichier cité dont le nom commence par deux points est mesuré ; un fichier hors du dossier est refusé', (contexte) => {
+  const dossier = construit(contexte, { 'index.html': '<script src="./..entree.js"></script>', '..entree.js': 'export {}' })
+  assert.deepEqual(mesurerPaquetInitial(dossier).fichiers.map((fichier) => fichier.chemin), ['..entree.js'])
+  const dehors = construit(contexte, { 'site/index.html': '<script src="../dehors.js"></script>', 'dehors.js': 'export {}' })
+  assert.throws(() => mesurerPaquetInitial(join(dehors, 'site')), EntreeInvalide)
 })
 
 test('la taille de dist/assets compte tous ses fichiers, différés compris', (contexte) => {

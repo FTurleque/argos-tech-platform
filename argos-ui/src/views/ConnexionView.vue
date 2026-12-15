@@ -5,6 +5,7 @@ import { computed, nextTick, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { focaliserVueOuverte } from '../focus'
 import { isDesktop } from '../platform'
+import { naviguerSansErreur } from '../contenu/chargement-vues'
 import { cheminInterne } from '../session/oidc'
 import { etatSession, focaliserTitreAnnonce, seConnecter } from '../session/session'
 
@@ -21,7 +22,7 @@ focaliserTitreAnnonce('connexion', titre)
 async function connecter(): Promise<void> {
   const vue = await seConnecter(retour.value)
   if (vue === null) return
-  await router.replace(vue)
+  if (!(await naviguerSansErreur(router.replace(vue)))) return
   await nextTick()
   // La vue ouverte remplace le bouton qui avait le focus.
   focaliserVueOuverte()

@@ -53,10 +53,10 @@ test('AUD-PER-46 : une vue différée n’est importée statiquement par aucun f
   }
 })
 
-test('AUD-PER-46 : le suivi des échecs de chargement est posé avant la première navigation, qui ne les relance pas', () => {
+test('AUD-PER-46 : le suivi des échecs de chargement est posé avant la première navigation, qui les retient', () => {
   const main = readFileSync(new URL('../src/main.ts', import.meta.url), 'utf8')
   const suivi = main.indexOf('suivreChargementVues(router)')
-  const navigation = main.indexOf("await router.replace(vue ?? (window.location.hash.slice(1) || '/')).catch(relancerSaufEchecDeChargement)")
+  const navigation = main.search(/await router\.replace\([^\n]*\)\.catch\(retenirEchecInitial\(router\)\)/)
   assert.ok(suivi > 0 && navigation > suivi, 'suivi posé avant la première navigation')
   assert.ok(navigation < main.indexOf('createApp(App)'), 'application montée après la première navigation')
 })

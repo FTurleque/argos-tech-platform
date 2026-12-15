@@ -1,6 +1,6 @@
 import { createApp } from 'vue'
 import App from './App.vue'
-import { relancerSaufEchecDeChargement, suivreChargementVues } from './contenu/chargement-vues'
+import { retenirEchecInitial, suivreChargementVues } from './contenu/chargement-vues'
 import { router } from './router'
 import { demarrerSession, installerSession } from './session/session'
 import { installerTheme } from './theme'
@@ -21,7 +21,7 @@ async function demarrer(): Promise<void> {
   // L'historique par « hash » lit l'adresse à sa création (import de router.ts), avant le nettoyage
   // du retour : la première vue est fixée explicitement, la vue demandée si la connexion aboutit,
   // sinon celle de l'adresse nettoyée (la garde y substitue l'écran de connexion et son message).
-  await router.replace(vue ?? (window.location.hash.slice(1) || '/')).catch(relancerSaufEchecDeChargement)
+  await router.replace(vue ?? (window.location.hash.slice(1) || '/')).catch(retenirEchecInitial(router))
   createApp(App).use(router).mount('#app')
 }
 

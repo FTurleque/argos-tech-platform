@@ -1,16 +1,18 @@
 #!/usr/bin/env node
 // Contrôle du budget du paquet initial de l'IHM construite (AUD-PER-46, changement charger-vues-ihm-a-la-demande,
-// design.md D2 et I-2) : le paquet initial est l'ensemble des fichiers que `index.html` cite et que le navigateur
-// télécharge au premier affichage (scripts, préchargements `modulepreload`, feuilles de style) ; les morceaux des vues
-// chargées à la demande n'en font pas partie. Sa taille brute et sa taille compressée par gzip au niveau 9 ne dépassent
-// pas BUDGET_PAQUET_INITIAL. Le script affiche aussi la taille totale de `assets/`. Exécuté par le job `ihm` de
-// .github/workflows/integration-continue.yml après `npm run build`.
+// design.md D2 et I-2) : le paquet initial est l'ensemble des fichiers que le navigateur télécharge au premier
+// affichage : ceux que `index.html` cite (scripts, préchargements `modulepreload`, feuilles de style) et les modules que
+// ces scripts importent statiquement ; les morceaux des vues chargées à la demande n'en font pas partie. Sa taille
+// brute et sa taille compressée par gzip au niveau 9 ne dépassent pas BUDGET_PAQUET_INITIAL. Le script affiche aussi la
+// taille totale de `assets/`. Exécuté par le job `ihm` de .github/workflows/integration-continue.yml après
+// `npm run build`.
 // Budget : taille mesurée après le découpage des vues, plus 10 %, arrondie à l'octet supérieur ; il n'est relevé que sur
 // décision du porteur du projet (décision du 2026-12-15, arc42 §8.10).
 // Usage : node scripts/verifier-budget-ihm.mjs <dossier construit, argos-ui/dist>
-// Codes de sortie : 0 paquet initial dans le budget, 1 budget dépassé, 2 dossier, index.html ou fichier cité absent.
+// Codes de sortie : 0 paquet initial dans le budget, 1 budget dépassé, 2 dossier, index.html ou fichier cité absent
+// ou illisible.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
-import { join, relative, resolve, sep } from 'node:path'
+import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { gzipSync } from 'node:zlib'
 
@@ -36,6 +38,16 @@ function externe(adresse) {
   return /^[a-z][a-z\d+.-]*:/i.test(adresse) || adresse.startsWith('//')
 }
 
+/** Relations `<link>` qui font télécharger un fichier au premier affichage. */
+const RELATIONS_INITIALES = new Set(['stylesheet', 'modulepreload'])
+
+/** Adresse du fichier qu'une balise `<script>` ou `<link>` fait télécharger au premier affichage, ou `null`. */
+function adresseInitiale(balise, nom) {
+  if (nom.toLowerCase() === 'script') return attribut(balise, 'src')
+  const relations = (attribut(balise, 'rel') ?? '').toLowerCase().split(/\s+/)
+  return relations.some((relation) => RELATIONS_INITIALES.has(relation)) ? attribut(balise, 'href') : null
+}
+
 /**
  * Fichiers du paquet initial cités par la page, dans leur ordre : `src` des `<script>`, `href` des `<link>` de type
  * `stylesheet` ou `modulepreload`. Chemins relatifs au dossier construit, sans `./` ni `/` de tête.
@@ -43,28 +55,54 @@ function externe(adresse) {
  * @returns {string[]}
  */
 export function fichiersInitiaux(page) {
-  const cites = []
-  for (const [balise, nom] of page.matchAll(/<(script|link)\b[^>]*>/gi)) {
-    const estScript = nom.toLowerCase() === 'script'
-    const relations = (attribut(balise, 'rel') ?? '').toLowerCase().split(/\s+/)
-    if (!estScript && !relations.some((relation) => relation === 'stylesheet' || relation === 'modulepreload')) continue
-    const adresse = attribut(balise, estScript ? 'src' : 'href')
-    if (adresse === null || adresse === '' || externe(adresse)) continue
-    cites.push(adresse.split(/[?#]/, 1)[0].replace(/^(?:\.\/|\/)+/, ''))
-  }
+  const cites = [...page.matchAll(/<(script|link)\b[^>]*>/gi)]
+    .map(([balise, nom]) => adresseInitiale(balise, nom))
+    .filter((adresse) => adresse !== null && adresse !== '' && !externe(adresse))
+    .map((adresse) => adresse.split(/[?#]/, 1)[0].replace(/^(?:\.\/|\/)+/, ''))
   return [...new Set(cites)]
+}
+
+/** Chemin hors de `dossier` : remontée (`..` suivi d'un séparateur) ou autre lecteur (chemin relatif absolu). */
+function horsDuDossier(dossier, chemin) {
+  const relatif = relative(dossier, chemin)
+  return relatif === '..' || relatif.startsWith(`..${sep}`) || isAbsolute(relatif)
 }
 
 /** Chemin d'un fichier cité, refusé s'il sort du dossier construit ou n'existe pas. */
 function cheminCite(dossier, cite) {
   const chemin = resolve(dossier, cite)
-  if (relative(dossier, chemin).startsWith('..')) throw new EntreeInvalide(`${cite} : fichier cité hors du dossier ${dossier}`)
-  if (!existsSync(chemin) || !statSync(chemin).isFile()) throw new EntreeInvalide(`${cite} : fichier cité par index.html absent de ${dossier}`)
+  if (horsDuDossier(dossier, chemin)) throw new EntreeInvalide(`${cite} : fichier cité hors du dossier ${dossier}`)
+  if (!existsSync(chemin) || !statSync(chemin).isFile()) {
+    throw new EntreeInvalide(`${cite} : fichier cité par index.html absent de ${dossier}`)
+  }
   return chemin
 }
 
 /**
- * Mesure du paquet initial : chaque fichier cité par `index.html`, sa taille brute et compressée, et leurs sommes.
+ * Importations statiques d'un module (`import … from "./x.js"`, `import "./x.js"`, `export … from "./x.js"`), chemins
+ * relatifs au module ; une importation dynamique (`import("./x.js")`) charge un morceau à la demande et n'en est pas.
+ */
+const IMPORT_STATIQUE = /(?:^|[;}\s])(?:import|export)\s*(?:[\w$*{}\s,]*?\s*from\s*)?["'](\.{1,2}\/[^"']+)["']/g
+
+/** Fichiers téléchargés au premier affichage : les fichiers cités et, pour chaque script, ses importations statiques. */
+function avecImportsStatiques(racine, cites) {
+  const fichiers = []
+  const visiter = (cite) => {
+    if (fichiers.includes(cite)) return
+    fichiers.push(cite)
+    if (!cite.endsWith('.js')) return
+    const module = readFileSync(cheminCite(racine, cite), 'utf8')
+    for (const [, specificateur] of module.matchAll(IMPORT_STATIQUE)) {
+      visiter(relative(racine, resolve(racine, dirname(cite), specificateur)).split(sep).join('/'))
+    }
+  }
+  cites.forEach(visiter)
+  return fichiers
+}
+
+/**
+ * Mesure du paquet initial : chaque fichier cité par `index.html` ou importé statiquement par un script cité, sa
+ * taille brute et compressée, et leurs sommes.
  * @param {string} dossier dossier construit
  * @returns {{ fichiers: { chemin: string, brut: number, compresse: number }[], brut: number, compresse: number }}
  */
@@ -73,11 +111,12 @@ export function mesurerPaquetInitial(dossier) {
   if (!existsSync(racine) || !statSync(racine).isDirectory()) throw new EntreeInvalide(`dossier construit absent : ${dossier}`)
   const page = join(racine, 'index.html')
   if (!existsSync(page)) throw new EntreeInvalide(`index.html absent de ${dossier}`)
-  const fichiers = fichiersInitiaux(readFileSync(page, 'utf8')).map((cite) => {
-    const contenu = readFileSync(cheminCite(racine, cite))
-    return { chemin: cite, brut: contenu.length, compresse: gzipSync(contenu, { level: NIVEAU_GZIP }).length }
+  const cites = fichiersInitiaux(readFileSync(page, 'utf8'))
+  if (cites.length === 0) throw new EntreeInvalide(`index.html de ${dossier} ne cite aucun script ni aucune feuille de style`)
+  const fichiers = avecImportsStatiques(racine, cites).map((chemin) => {
+    const contenu = readFileSync(cheminCite(racine, chemin))
+    return { chemin, brut: contenu.length, compresse: gzipSync(contenu, { level: NIVEAU_GZIP }).length }
   })
-  if (fichiers.length === 0) throw new EntreeInvalide(`index.html de ${dossier} ne cite aucun script ni aucune feuille de style`)
   return {
     fichiers,
     brut: fichiers.reduce((total, fichier) => total + fichier.brut, 0),
@@ -148,8 +187,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   try {
     process.exit(controler(dossier))
   } catch (erreur) {
-    if (!(erreur instanceof EntreeInvalide)) throw erreur
-    console.error(`ERREUR ${erreur.message}`)
+    // Fichier illisible ou autre erreur de lecture : entrée invalide, jamais un succès ni un dépassement.
+    console.error(`ERREUR ${erreur instanceof EntreeInvalide ? erreur.message : erreur}`)
     process.exit(2)
   }
 }

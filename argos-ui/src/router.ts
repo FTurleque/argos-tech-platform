@@ -1,4 +1,5 @@
 import { createRouter, createWebHashHistory, type RouteComponent, type RouteRecordRaw } from 'vue-router'
+import { chargerVue } from './contenu/chargement-vues'
 import AbonnementsView from './views/AbonnementsView.vue'
 import ActualitesView from './views/ActualitesView.vue'
 import AlertesView from './views/AlertesView.vue'
@@ -80,11 +81,24 @@ const REDIRECTIONS: readonly RouteRecordRaw[] = [
   { path: '/decouvrir', redirect: '/abonner/veille' },
 ]
 
-/** Une route par adresse de chaque vue ; les vues publiques portent `meta.public`. */
+/**
+ * Fonction d'importation, reconnue comme vue-router le fait : une fonction sans les marques d'un composant (`props`,
+ * `displayName`, options d'un composant monofichier).
+ */
+function estDifferee(vue: RouteComponent | VueDifferee): vue is VueDifferee {
+  return typeof vue === 'function' && !('props' in vue) && !('displayName' in vue) && !('__vccOpts' in vue)
+}
+
+/**
+ * Une route par adresse de chaque vue ; les vues publiques portent `meta.public`. Le chargement d'une vue différée est
+ * suivi par `contenu/chargement-vues.ts`, qui affiche son échec.
+ */
 function routes(vues: readonly VueAdressee[], publique: boolean): RouteRecordRaw[] {
-  return vues.flatMap(([component, adresses]) =>
-    Object.entries(adresses).map(([name, path]) => (publique ? { path, name, component, meta: { public: true } } : { path, name, component })),
-  )
+  return vues.flatMap(([vue, adresses]) => {
+    const component = estDifferee(vue) ? chargerVue(vue) : vue
+    return Object.entries(adresses).map(([name, path]): RouteRecordRaw =>
+      (publique ? { path, name, component, meta: { public: true } } : { path, name, component }))
+  })
 }
 
 /** Routes de l'IHM : vues publiques puis protégées (reprises par les tests de composants avec un historique en mémoire). */
