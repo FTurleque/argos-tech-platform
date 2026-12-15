@@ -16,8 +16,10 @@ test('arreterEtAttendre rend la main une fois le processus terminé', async () =
 })
 
 test('arreterEtAttendre accepte un processus absent ou déjà terminé', async () => {
-  await arreterEtAttendre(null)
+  await assert.doesNotReject(arreterEtAttendre(null))
+  await assert.doesNotReject(arreterEtAttendre(undefined))
   const termine = spawn(process.execPath, ['-e', ''], { stdio: 'ignore' })
   await new Promise((resoudre) => termine.once('exit', resoudre))
-  await arreterEtAttendre(termine)
+  await assert.doesNotReject(arreterEtAttendre(termine))
+  assert.equal(termine.exitCode, 0)
 })

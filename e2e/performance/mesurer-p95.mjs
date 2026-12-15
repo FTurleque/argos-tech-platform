@@ -150,7 +150,7 @@ export function arreter(processus) {
 
 /** Arrête le serveur comme {@link arreter} et rend la main une fois son processus terminé. */
 export async function arreterEtAttendre(processus) {
-  if (!processus || processus.exitCode !== null || processus.signalCode !== null) return
+  if (processus?.exitCode !== null || processus.signalCode !== null) return
   const fin = new Promise((resoudre) => processus.once('exit', resoudre))
   arreter(processus)
   await fin
