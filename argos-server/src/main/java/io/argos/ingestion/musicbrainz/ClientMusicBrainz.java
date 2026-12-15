@@ -1,13 +1,8 @@
 package io.argos.ingestion.musicbrainz;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -30,9 +25,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.DelaiReessai;
-import io.argos.commun.http.LectureBornee;
-import io.argos.commun.http.ReponseTropVolumineuse;
 import io.argos.commun.http.StatutsHttp;
+import io.argos.ingestion.AppelBorne;
+import io.argos.ingestion.EtatSource;
 import io.argos.ingestion.RetryPolicy;
 import io.argos.ingestion.Sleeper;
 import io.argos.ingestion.musicbrainz.DonneesMusicBrainz.Credit;
@@ -96,7 +91,7 @@ public class ClientMusicBrainz {
     private final RetryPolicy reprise;
     private final EtatMusicBrainz etat;
     private final CacheMusicBrainz cache;
-    private final HttpClient client;
+    private final AppelBorne appelBorne;
     private final ReentrantLock file = new ReentrantLock(true);
     private final AtomicInteger enAttente = new AtomicInteger();
     private final Counter limitations;
@@ -111,7 +106,7 @@ public class ClientMusicBrainz {
         this.reprise = reprise;
         this.etat = etat;
         this.cache = cache;
-        this.client = ClientsHttp.client(parametres.delai());
+        this.appelBorne = new AppelBorne("MusicBrainz", parametres.delai(), parametres.tailleMax(), ClientMusicBrainz::traduire);
         this.limitations = Counter.builder("argos.musicbrainz.limitations")
                 .description("Réponses 503 ou 429 de MusicBrainz").register(registre);
         Gauge.builder("argos.musicbrainz.file", enAttente, AtomicInteger::get)
@@ -207,26 +202,15 @@ public class ClientMusicBrainz {
 
     /**
      * Appelle MusicBrainz puis lit la réponse, depuis le cache si {@code ressource} en désigne un. L'état de santé compte une
-     * réussite seulement si la réponse est exploitable ; une réponse illisible compte comme un échec.
+     * réussite seulement si la réponse est exploitable ; une réponse illisible compte comme un échec ({@link EtatSource#suivre}).
      */
     private <T> T lire(Appel appel, String ressource, Function<JsonNode, T> lecteur) {
         if (!configure()) {
             throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.CONTACT_ABSENT, "MusicBrainz : aucun contact configuré");
         }
-        try {
-            T resultat = lireDuCacheOuDeLaSource(appel, ressource, lecteur);
-            etat.reussite(horloge.instant());
-            return resultat;
-        } catch (ErreurMusicBrainz erreur) {
-            if (erreur.motif() == ErreurMusicBrainz.Motif.INTROUVABLE) {
-                etat.reussite(horloge.instant());
-            } else if (erreur.motif() != ErreurMusicBrainz.Motif.FILE_PLEINE) {
-                etat.echec(erreur.motif());
-                LOG.warnf("MusicBrainz : appel de %s en échec (%s)", appel.chemin().replaceAll("[0-9a-f-]{36}", "<mbid>"),
-                        erreur.motif());
-            }
-            throw erreur;
-        }
+        return etat.suivre(horloge, () -> lireDuCacheOuDeLaSource(appel, ressource, lecteur),
+                motif -> LOG.warnf("MusicBrainz : appel de %s en échec (%s)", appel.chemin().replaceAll("[0-9a-f-]{36}", "<mbid>"),
+                        motif));
     }
 
     private <T> T lireDuCacheOuDeLaSource(Appel appel, String ressource, Function<JsonNode, T> lecteur) {
@@ -355,28 +339,20 @@ public class ClientMusicBrainz {
         URI adresse = URI.create(parametres.base() + appel.chemin() + "?" + appel.parametres() + "&fmt=json");
         HttpRequest requete = ClientsHttp.requete(adresse, parametres.delai()).setHeader("User-Agent", parametres.agent())
                 .header("Accept", "application/json").build();
-        try {
-            HttpResponse<InputStream> reponse = client.send(requete, HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream corps = reponse.body()) {
-                int statut = reponse.statusCode();
-                String texte = statut == StatutsHttp.SUCCES
-                        ? new String(LectureBornee.octets(corps, parametres.tailleMax()), StandardCharsets.UTF_8) : "";
-                return new Retour(statut, texte, reponse.headers().firstValue("Location").orElse(null),
-                        DelaiReessai.lire(reponse.headers()).orElse(null));
-            }
-        } catch (ReponseTropVolumineuse depassement) {
-            throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REPONSE_TROP_VOLUMINEUSE,
-                    "MusicBrainz : réponse trop volumineuse", depassement, null);
-        } catch (HttpTimeoutException delaiDepasse) {
-            throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.DELAI, "MusicBrainz : délai dépassé", delaiDepasse, null);
-        } catch (IOException illisible) {
-            throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.INJOIGNABLE,
-                    "MusicBrainz : source injoignable (" + illisible.getClass().getSimpleName() + ")", illisible, null);
-        } catch (InterruptedException interruption) {
-            Thread.currentThread().interrupt();
-            throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.INJOIGNABLE, "MusicBrainz : appel interrompu", interruption,
-                    null);
-        }
+        AppelBorne.Reponse reponse = appelBorne.envoyer(requete);
+        return new Retour(reponse.statut(), new String(reponse.corps(), StandardCharsets.UTF_8),
+                reponse.entetes().firstValue("Location").orElse(null), DelaiReessai.lire(reponse.entetes()).orElse(null));
+    }
+
+    /** Motif d'une défaillance de l'appel ; une interruption compte comme une source injoignable. */
+    private static ErreurMusicBrainz traduire(AppelBorne.Defaillance defaillance, String message, Throwable cause) {
+        ErreurMusicBrainz.Motif motif = switch (defaillance) {
+            case TROP_VOLUMINEUSE -> ErreurMusicBrainz.Motif.REPONSE_TROP_VOLUMINEUSE;
+            case DELAI -> ErreurMusicBrainz.Motif.DELAI;
+            case INJOIGNABLE, INTERROMPU -> ErreurMusicBrainz.Motif.INJOIGNABLE;
+            case ILLISIBLE -> ErreurMusicBrainz.Motif.REPONSE_INVALIDE;
+        };
+        return new ErreurMusicBrainz(motif, message, cause, null);
     }
 
     private static String verifier(Retour retour) {

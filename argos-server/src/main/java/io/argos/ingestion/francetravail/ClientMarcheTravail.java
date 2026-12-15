@@ -1,13 +1,8 @@
 package io.argos.ingestion.francetravail;
 
-import java.io.IOException;
-import java.io.InputStream;
 import java.net.URI;
 import java.net.URLEncoder;
-import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.net.http.HttpTimeoutException;
 import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
@@ -21,18 +16,15 @@ import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.MissingNode;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.DelaiReessai;
-import io.argos.commun.http.LectureBornee;
-import io.argos.commun.http.ReponseTropVolumineuse;
 import io.argos.commun.http.StatutsHttp;
+import io.argos.ingestion.AppelBorne;
+import io.argos.ingestion.DebitSortant;
 import io.argos.ingestion.francetravail.DonneesMarcheTravail.Reponse;
-import io.argos.ingestion.tmdb.LimiteurDebit;
 
 /**
  * Client de l'API Marché du travail de France Travail (ADR-0046, EMP-04) : jeton OAuth2 {@code client_credentials}, puis une
@@ -50,7 +42,6 @@ import io.argos.ingestion.tmdb.LimiteurDebit;
 public class ClientMarcheTravail {
 
     private static final Logger LOG = Logger.getLogger(ClientMarcheTravail.class);
-    private static final ObjectMapper JSON = new ObjectMapper();
     private static final Pattern CODE_ROME = Pattern.compile("[A-Z][0-9]{4}");
     private static final Pattern TERRITOIRE = Pattern.compile("FR|REG-[0-9A-Z]{2}|DEP-[0-9A-Z]{2,3}");
     private static final Duration MARGE_JETON = Duration.ofSeconds(60);
@@ -58,8 +49,8 @@ public class ClientMarcheTravail {
     private final ParametresMarcheTravail parametres;
     private final Clock horloge;
     private final EtatMarcheTravail etat;
-    private final LimiteurDebit limiteur;
-    private final HttpClient client;
+    private final DebitSortant limiteur;
+    private final AppelBorne appel;
     private String jeton;
     private Instant expiration = Instant.MIN;
 
@@ -68,8 +59,9 @@ public class ClientMarcheTravail {
         this.parametres = parametres;
         this.horloge = horloge;
         this.etat = etat;
-        this.limiteur = new LimiteurDebit(horloge, parametres.debitParSeconde());
-        this.client = ClientsHttp.client(parametres.delai());
+        this.limiteur = new DebitSortant(horloge, parametres.debitParSeconde());
+        this.appel = new AppelBorne("Marché du travail", parametres.delai(), parametres.tailleMax(),
+                ClientMarcheTravail::traduire);
     }
 
     /** Vrai si les adresses et les identifiants sont réglés : sans eux, aucun appel n'est fait. */
@@ -96,17 +88,8 @@ public class ClientMarcheTravail {
         if (!configure() || !parametres.ressourceReglee(indicateur)) {
             throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.NON_CONFIGUREE, "Marché du travail : source non configurée");
         }
-        try {
-            Reponse reponse = lire(indicateur, parametres.adresse(indicateur, codeRome, territoire));
-            etat.reussite(horloge.instant());
-            return reponse;
-        } catch (ErreurMarcheTravail erreur) {
-            if (erreur.motif() != ErreurMarcheTravail.Motif.DEBIT_LOCAL) {
-                etat.echec(erreur.motif());
-                LOG.warnf("Marché du travail : appel de l'indicateur %s en échec (%s)", indicateur, erreur.motif());
-            }
-            throw erreur;
-        }
+        return etat.suivre(horloge, () -> lire(indicateur, parametres.adresse(indicateur, codeRome, territoire)),
+                motif -> LOG.warnf("Marché du travail : appel de l'indicateur %s en échec (%s)", indicateur, motif));
     }
 
     @Override
@@ -193,36 +176,28 @@ public class ClientMarcheTravail {
      * motif d'un refus d'accès (400, 401, 403).
      */
     private Optional<JsonNode> envoyer(HttpRequest requete, ErreurMarcheTravail.Motif motifRefus) {
-        try {
-            HttpResponse<InputStream> reponse = client.send(requete, HttpResponse.BodyHandlers.ofInputStream());
-            try (InputStream corps = reponse.body()) {
-                if (reponse.statusCode() == StatutsHttp.INTROUVABLE && motifRefus == ErreurMarcheTravail.Motif.REFUSEE) {
-                    return Optional.empty();
-                }
-                verifier(reponse, motifRefus);
-                JsonNode arbre = JSON.readTree(LectureBornee.octets(corps, parametres.tailleMax()));
-                return Optional.of(arbre == null ? MissingNode.getInstance() : arbre);
-            }
-        } catch (ReponseTropVolumineuse depassement) {
-            throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.REPONSE_TROP_VOLUMINEUSE,
-                    "Marché du travail : réponse trop volumineuse", depassement, null);
-        } catch (HttpTimeoutException delaiDepasse) {
-            throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.DELAI, "Marché du travail : délai dépassé", delaiDepasse, null);
-        } catch (JsonProcessingException illisible) {
-            throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.REPONSE_INVALIDE, "Marché du travail : réponse illisible",
-                    illisible, null);
-        } catch (IOException injoignable) {
-            throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.INJOIGNABLE,
-                    "Marché du travail : source injoignable (" + injoignable.getClass().getSimpleName() + ")", injoignable, null);
-        } catch (InterruptedException interruption) {
-            Thread.currentThread().interrupt();
-            throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.INJOIGNABLE, "Marché du travail : appel interrompu",
-                    interruption, null);
+        AppelBorne.Reponse reponse = appel.envoyer(requete);
+        if (reponse.statut() == StatutsHttp.INTROUVABLE && motifRefus == ErreurMarcheTravail.Motif.REFUSEE) {
+            return Optional.empty();
         }
+        verifier(reponse, motifRefus);
+        JsonNode arbre = appel.json(reponse.corps());
+        return Optional.of(arbre == null ? MissingNode.getInstance() : arbre);
     }
 
-    private static void verifier(HttpResponse<?> reponse, ErreurMarcheTravail.Motif motifRefus) {
-        int statut = reponse.statusCode();
+    /** Motif d'une défaillance de l'appel ; une interruption compte comme une source injoignable. */
+    private static ErreurMarcheTravail traduire(AppelBorne.Defaillance defaillance, String message, Throwable cause) {
+        ErreurMarcheTravail.Motif motif = switch (defaillance) {
+            case TROP_VOLUMINEUSE -> ErreurMarcheTravail.Motif.REPONSE_TROP_VOLUMINEUSE;
+            case DELAI -> ErreurMarcheTravail.Motif.DELAI;
+            case INJOIGNABLE, INTERROMPU -> ErreurMarcheTravail.Motif.INJOIGNABLE;
+            case ILLISIBLE -> ErreurMarcheTravail.Motif.REPONSE_INVALIDE;
+        };
+        return new ErreurMarcheTravail(motif, message, cause, null);
+    }
+
+    private static void verifier(AppelBorne.Reponse reponse, ErreurMarcheTravail.Motif motifRefus) {
+        int statut = reponse.statut();
         if (statut == StatutsHttp.SUCCES) {
             return;
         }
@@ -233,7 +208,7 @@ public class ClientMarcheTravail {
             throw new ErreurMarcheTravail(motifRefus, message);
         }
         if (statut == StatutsHttp.LIMITE) {
-            Duration attente = DelaiReessai.lire(reponse.headers()).orElse(null);
+            Duration attente = DelaiReessai.lire(reponse.entetes()).orElse(null);
             throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.LIMITEE, message, null, attente);
         }
         throw new ErreurMarcheTravail(statut >= StatutsHttp.ERREUR_SERVEUR ? ErreurMarcheTravail.Motif.ERREUR_SERVEUR
