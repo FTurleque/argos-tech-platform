@@ -46,9 +46,9 @@ Configuration : une propriété nouvelle, argos.entites.musicbrainz.duree-max-pa
 
 ## 7. Vérifications d'intégration
 
-- [ ] 7.1 Valider le changement — vérification : `openspec validate mutualiser-clients-sources-externes --strict` réussit
-- [ ] 7.2 CI locale du serveur : `mvn -B -f argos-server/pom.xml clean verify` (PMD, seuils JaCoCo, ArchUnit) et `archgate check` — vérification : tout est vert ; sinon dire ce qui n'a pas été exécuté (JDK 17 de la CI)
-- [ ] 7.3 Contrôles de documentation et de configuration : `node scripts/verifier-docs.mjs`, `node scripts/verifier-configuration.mjs`, `node scripts/verifier-nommage.mjs` — vérification : sans erreur
+- [x] 7.1 Valider le changement — vérification : `openspec validate mutualiser-clients-sources-externes --strict` réussit
+- [x] 7.2 CI locale du serveur : `mvn -B -f argos-server/pom.xml clean verify` (PMD, seuils JaCoCo, ArchUnit) et `archgate check` — vérification : tout est vert ; sinon dire ce qui n'a pas été exécuté (JDK 17 de la CI)
+- [x] 7.3 Contrôles de documentation et de configuration : `node scripts/verifier-docs.mjs`, `node scripts/verifier-configuration.mjs`, `node scripts/verifier-nommage.mjs` — vérification : sans erreur
 
 ## Matrice de traçabilité
 
@@ -93,9 +93,11 @@ Commits de la branche `claude/mutualiser-sources-externes-dee0a4` : `c616d6e0` (
 - 6.1 — `git log origin/main -- argos-server/src/main/java/io/argos/ingestion/francetravail/` : dernier commit `32ea2608`, antérieur au changement ; aucune branche distante active (`claude/env-example-complement`, `renovate/*`) ne touche `ingestion/`, `CollecteMusique` ni `PassageCollecte`. Aucun rebasage nécessaire.
 - 6.2 — Coordinateur prévenu le 2026-12-15 (message de la session) : le client France Travail repose sur le socle d'`io.argos.ingestion` (`AppelBorne`, `EtatSource`, `SanteSource`, `AdresseSource`, `DebitSortant`) et toute suite de la tâche 1.1 de `barometres-emploi` part de ce socle.
 
+- 7.1 à 7.3 — `openspec validate mutualiser-clients-sources-externes --strict` et `openspec validate --all --strict` (32 éléments) réussissent ; `mvn -B -f argos-server/pom.xml clean verify` sur le poste (JDK 21, Docker) : 2 922 tests et 4 tests d'intégration, PMD et seuils JaCoCo verts, `node scripts/verifier-couverture-modules.mjs` sans erreur ; `archgate check` réussi ; `node scripts/verifier-docs.mjs`, `node scripts/verifier-configuration.mjs`, `node scripts/verifier-nommage.mjs` sans erreur. Non exécuté sur le poste : profil `integration-continue` (JDK 17 de la CI), parcours E2E sur l'image.
+
 Relectures (`relecteur-serveur`, `relecteur-non-regression`, `relecteur-securite`, revue des ADR, superviseur), toutes « rien de bloquant » ; suites données dans la branche :
 
-- Traduction des défaillances d'appel commune (`AppelBorne.traduction`) au lieu d'une copie par source ; lecture JSON du cache MusicBrainz par `AppelBorne.json`.
+- Traduction des défaillances d'appel commune aux trois sources (`AppelBorne.traduction`) ; lecture JSON du cache MusicBrainz par `AppelBorne.json`.
 - `EtatSource.suivre` relance l'erreur d'une autre source sans changer l'état (`EtatSourceTest.lErreurDUneAutreSourceEstRelanceeTelleQuelleSansChangerLEtat`, en échec sur une `ClassCastException` avant la correction).
 - `AdresseSourceTest` couvre userinfo, fragment, requête, `LOCALHOST` et IPv6 développé, et vérifie qu'un refus ne rattache ni l'adresse ni l'erreur d'analyse.
 - Javadoc des trois clients : le délai d'un appel court jusqu'aux en-têtes, la taille du corps est bornée.
