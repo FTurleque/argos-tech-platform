@@ -1198,6 +1198,10 @@
           "indice" : {
             "type" : "string"
           },
+          "localesIncompletes" : {
+            "description" : "Vrai si plus de 200 fiches locales correspondent : seules les 200 premières sont restituées",
+            "type" : "boolean"
+          },
           "nom" : {
             "type" : "string"
           },
