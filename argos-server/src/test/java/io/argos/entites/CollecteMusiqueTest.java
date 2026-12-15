@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
@@ -35,6 +36,7 @@ import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.Substitution;
 import io.argos.testsupport.TestDb;
 import io.quarkus.test.common.QuarkusTestResource;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.http.ContentType;
@@ -43,8 +45,9 @@ import io.restassured.http.ContentType;
  * Collecte planifiée des artistes et des labels suivis auprès de MusicBrainz (ENT-13 à ENT-17) : nouveaux groupes de parutions
  * restitués, nouvelles éditions d'un groupe connu restituées selon les options, participations et crédits avec leur rôle,
  * parutions d'un label sans déduction par un sous-label non daté, première collecte enregistrée sans restitution, une seule
- * lecture par entité quel que soit le nombre d'abonnés, reprise sans perte après un 503. Les réponses sont composées par le
- * test (structure de la documentation de MusicBrainz), servies par le serveur simulé : aucun appel au service réel.
+ * lecture par entité quel que soit le nombre d'abonnés, reprise sans perte après un 503, passage borné à une heure et jauge
+ * des entités non commencées (ENT-20). Les réponses sont composées par le test (structure de la documentation de
+ * MusicBrainz), servies par le serveur simulé : aucun appel au service réel.
  */
 @QuarkusTest
 @QuarkusTestResource(StubServer.class)
@@ -57,6 +60,7 @@ class CollecteMusiqueTest {
     private static final String PRODUCTEUR = "77777777-7777-4777-8777-777777777777";
     private static final String LABEL = "44444444-4444-4444-8444-444444444444";
     private static final String SOUS_LABEL = "55555555-5555-4555-8555-555555555555";
+    private static final String SECOND_LABEL = "66666666-6666-4666-8666-666666666666";
     private static final String ALBUM = "a0000000-0000-4000-8000-000000000001";
     private static final String MINI_ALBUM = "a0000000-0000-4000-8000-000000000002";
     private static final String SINGLE = "a0000000-0000-4000-8000-000000000003";
@@ -95,6 +99,9 @@ class CollecteMusiqueTest {
 
     @Inject
     CacheMusicBrainz cache;
+
+    @Inject
+    MeterRegistry registre;
 
     private HorlogeReglable horloge;
     private Substitution substitution;
@@ -782,5 +789,142 @@ class CollecteMusiqueTest {
         assertEquals(120, rapport.entites());
         assertEquals(120, StubServer.received(RACINE + "/release-group").size());
         assertEquals(120, StubServer.received(RACINE + "/release?").size());
+    }
+
+    // --- ENT-20 : durée maximale d'un passage -------------------------------------------------------------------------
+
+    /** Jauge du retard de collecte : entités suivies que le dernier passage n'a pas commencées. */
+    private double restantes() {
+        return registre.get("argos.musicbrainz.collecte.restantes").gauge().value();
+    }
+
+    /**
+     * Stock réel qui note l'ordre des entités enregistrées et avance l'horloge, pour chacune, de la durée donnée : la collecte
+     * simulée d'une entité « dure » ce temps.
+     */
+    private StockMusique stockQuiDure(List<String> ordre, Map<String, Duration> durees) {
+        return new StockMusique() {
+            @Override
+            void enregistrer(IdentifiantEntite entite, DonneesMusicBrainz.Identite identite, List<Ligne> lignes,
+                    Instant instant) {
+                horloge.avancer(durees.getOrDefault(entite.texte(), Duration.ZERO));
+                ordre.add(entite.texte());
+                reel.enregistrer(entite, identite, lignes, instant);
+            }
+        };
+    }
+
+    private void suivreTroisArtistesVides() {
+        for (String artiste : List.of(ARTISTE, AUTRE_ARTISTE, TROISIEME_ARTISTE)) {
+            suivreArtiste(artiste, "Artiste " + artiste.charAt(0));
+            programmerArtisteVide(artiste, "Artiste " + artiste.charAt(0));
+        }
+    }
+
+    /**
+     * ENT-20-S1 : une heure s'est écoulée à la fin de la collecte du premier artiste ; les deux autres ne sont pas commencés,
+     * aucune requête ne les concerne, le rapport dit l'arrêt pour durée maximale et la jauge vaut 2. ENT-20-S2 : le passage
+     * suivant, sans atteindre son échéance, les collecte avant le premier, et la jauge revient à 0.
+     */
+    @Test
+    void ent20S1S2UnPassageArreteALEcheanceEstReprisAuPassageSuivant() {
+        suivreTroisArtistesVides();
+        List<String> ordre = new ArrayList<>();
+
+        CollecteMusique.Rapport arrete;
+        try (Substitution stock = Substitution.remplacer(collecte, "stock",
+                stockQuiDure(ordre, Map.of("mb-artiste:" + ARTISTE, Duration.ofHours(1))))) {
+            arrete = collecte.collecter();
+        }
+
+        assertEquals(1, arrete.entites());
+        assertEquals("DUREE_MAX_PASSAGE", arrete.interruption());
+        assertEquals(2, arrete.restantes());
+        assertEquals(2.0, restantes());
+        assertEquals(List.of("mb-artiste:" + ARTISTE), ordre);
+        for (String restant : List.of(AUTRE_ARTISTE, TROISIEME_ARTISTE)) {
+            assertEquals(List.of(), StubServer.received(RACINE + "/artist/" + restant), "aucune requête pour " + restant);
+            assertEquals(List.of(), StubServer.received(RACINE + "/release-group?artist=" + restant));
+        }
+
+        ordre.clear();
+        passerAuLendemain();
+        CollecteMusique.Rapport reprise;
+        try (Substitution stock = Substitution.remplacer(collecte, "stock", stockQuiDure(ordre, Map.of()))) {
+            reprise = collecte.collecter();
+        }
+
+        assertEquals(List.of("mb-artiste:" + AUTRE_ARTISTE, "mb-artiste:" + TROISIEME_ARTISTE, "mb-artiste:" + ARTISTE), ordre,
+                "les entités restantes passent avant celle lue au passage précédent");
+        assertEquals(null, reprise.interruption());
+        assertEquals(0, reprise.restantes());
+        assertEquals(0.0, restantes());
+    }
+
+    /**
+     * ENT-20-S3 : un label commencé 59 minutes après le début du passage, dont la collecte dure 3 minutes, va au bout et est
+     * enregistré ; le label suivant n'est pas commencé.
+     */
+    @Test
+    void ent20S3UneEntiteCommenceeAvantLEcheanceVaAuBout() {
+        suivreArtiste(ARTISTE, "Nirvana");
+        programmerArtisteVide(ARTISTE, "Nirvana");
+        suivre(COMPTE, "mb-label:" + LABEL, "LABEL", "Disques Factices");
+        programmerIdentite("label", LABEL, "Disques Factices");
+        programmerEditions("label", LABEL);
+        programmerSousLabels();
+        suivre(COMPTE, "mb-label:" + SECOND_LABEL, "LABEL", "Second Label");
+        List<String> ordre = new ArrayList<>();
+
+        CollecteMusique.Rapport rapport;
+        try (Substitution stock = Substitution.remplacer(collecte, "stock", stockQuiDure(ordre,
+                Map.of("mb-artiste:" + ARTISTE, Duration.ofMinutes(59), "mb-label:" + LABEL, Duration.ofMinutes(3))))) {
+            rapport = collecte.collecter();
+        }
+
+        assertEquals(List.of("mb-artiste:" + ARTISTE, "mb-label:" + LABEL), ordre);
+        assertEquals(2, rapport.entites());
+        assertEquals("DUREE_MAX_PASSAGE", rapport.interruption());
+        assertEquals(1, rapport.restantes());
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM entite WHERE identifiant = ? AND parutions_collectees_le IS NOT NULL",
+                "mb-label:" + LABEL));
+        assertEquals(List.of(), StubServer.received(RACINE + "/label/" + SECOND_LABEL));
+        assertEquals(List.of(), StubServer.received(RACINE + "/release?label=" + SECOND_LABEL));
+    }
+
+    /** ENT-20-S4 : un passage qui se termine avant son échéance collecte tout, sans interruption, et la jauge vaut 0. */
+    @Test
+    void ent20S4UnPassageSansEcheanceAtteinteVaAuBout() {
+        for (String artiste : List.of(ARTISTE, AUTRE_ARTISTE)) {
+            suivreArtiste(artiste, "Artiste " + artiste.charAt(0));
+            programmerArtisteVide(artiste, "Artiste " + artiste.charAt(0));
+        }
+        List<String> ordre = new ArrayList<>();
+
+        CollecteMusique.Rapport rapport;
+        try (Substitution stock = Substitution.remplacer(collecte, "stock",
+                stockQuiDure(ordre, Map.of("mb-artiste:" + ARTISTE, Duration.ofMinutes(59))))) {
+            rapport = collecte.collecter();
+        }
+
+        assertEquals(2, rapport.entites());
+        assertEquals(null, rapport.interruption());
+        assertEquals(0, rapport.restantes());
+        assertEquals(0.0, restantes());
+    }
+
+    /** RS-6 : après un arrêt sur limite de débit, la jauge compte les entités que le passage n'a pas commencées. */
+    @Test
+    void laJaugeCompteLesEntitesNonCommenceesApresUneLimiteDeDebit() {
+        suivreTroisArtistesVides();
+        StubServer.programmer(adresse("/release-group", "artist=" + AUTRE_ARTISTE + "&inc=artist-credits&limit=100&offset=0"),
+                SERVICE_LIMITE);
+
+        CollecteMusique.Rapport rapport = collecte.collecter();
+
+        assertEquals("LIMITEE", rapport.interruption());
+        assertEquals(1, rapport.entites());
+        assertEquals(1, rapport.restantes(), "l'artiste limité est commencé, seul le troisième ne l'est pas");
+        assertEquals(1.0, restantes());
     }
 }

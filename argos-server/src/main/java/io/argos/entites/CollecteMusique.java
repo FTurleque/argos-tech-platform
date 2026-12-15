@@ -1,16 +1,21 @@
 package io.argos.entites;
 
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.IntFunction;
 import java.util.function.Supplier;
 
+import jakarta.annotation.PostConstruct;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
+import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 
 import io.argos.commun.Jdbc;
@@ -26,6 +31,8 @@ import io.argos.ingestion.musicbrainz.ErreurMusicBrainz;
 import io.argos.ingestion.musicbrainz.ParametresMusicBrainz;
 import io.argos.observabilite.BilanPassage;
 import io.argos.observabilite.TacheObservee;
+import io.micrometer.core.instrument.Gauge;
+import io.micrometer.core.instrument.MeterRegistry;
 import io.quarkus.scheduler.Scheduled;
 
 /**
@@ -36,8 +43,11 @@ import io.quarkus.scheduler.Scheduled;
  * récemment passe la première, une entité jamais lue avant toutes les autres.
  *
  * <p>Toutes les requêtes de l'instance passent par la file du client, à une requête par seconde ({@link ClientMusicBrainz}).
- * Un passage s'arrête sans rien perdre quand MusicBrainz limite le débit ou refuse la requête, ou sans contact configuré : le
- * reste est collecté au passage suivant. Toute autre erreur laisse l'entité telle qu'elle était et le passage continue.
+ * Un passage s'arrête sans rien perdre quand MusicBrainz limite le débit ou refuse la requête, sans contact configuré, ou
+ * quand {@code duree-max-passage} est écoulée depuis son début (ENT-20) : il ne commence plus d'entité, celle en cours va au
+ * bout, et le reste est collecté au passage suivant, avant les entités déjà lues. La jauge
+ * {@code argos_musicbrainz_collecte_restantes} donne le nombre d'entités que le dernier passage n'a pas commencées. Toute
+ * autre erreur laisse l'entité telle qu'elle était et le passage continue.
  * Aucune transaction n'est ouverte autour d'un appel réseau : l'entité est lue en entier, puis écrite en une transaction
  * ({@link StockMusique}).
  *
@@ -60,17 +70,18 @@ public class CollecteMusique extends CollecteParPassage<CollecteMusique.Rapport>
      *
      * @param entites      artistes et labels lus et écrits
      * @param echecs       entités que MusicBrainz n'a pas pu donner
-     * @param interruption motif de l'arrêt du passage ({@code CONTACT_ABSENT}, {@code REFUSEE}, {@code LIMITEE}) ;
-     *                     {@code null} si le passage est allé au bout
+     * @param interruption motif de l'arrêt du passage ({@code CONTACT_ABSENT}, {@code REFUSEE}, {@code LIMITEE},
+     *                     {@code DUREE_MAX_PASSAGE}) ; {@code null} si le passage est allé au bout
+     * @param restantes    artistes et labels suivis que le passage n'a pas commencés, 0 s'il est allé au bout
      */
-    public record Rapport(int entites, int echecs, String interruption) {
+    public record Rapport(int entites, int echecs, String interruption, int restantes) {
     }
 
     /** Passage en cours : artistes et labels collectés, échecs et motif d'arrêt. */
     private static final class Passage extends PassageCollecte {
 
         Rapport rapport() {
-            return new Rapport(collectes, echecs, interruption);
+            return new Rapport(collectes, echecs, interruption, restantes);
         }
     }
 
@@ -83,6 +94,23 @@ public class CollecteMusique extends CollecteParPassage<CollecteMusique.Rapport>
     @Inject
     StockMusique stock;
 
+    @Inject
+    MeterRegistry registre;
+
+    /** Durée au-delà de laquelle un passage ne commence plus d'entité (ENT-20). */
+    @ConfigProperty(name = "argos.entites.musicbrainz.duree-max-passage")
+    Duration dureeMaxPassage;
+
+    /** Jauge du retard de collecte : artistes et labels suivis que le dernier passage n'a pas commencés. */
+    private final AtomicInteger restantes = new AtomicInteger();
+
+    @PostConstruct
+    void enregistrerJauge() {
+        Gauge.builder("argos.musicbrainz.collecte.restantes", restantes, AtomicInteger::get)
+                .description("Artistes et labels suivis que le dernier passage de collecte MusicBrainz n'a pas commencés")
+                .register(registre);
+    }
+
     @TacheObservee
     @Scheduled(identity = "entites-collecte-musique", every = "{argos.entites.musicbrainz.cadence}",
             concurrentExecution = Scheduled.ConcurrentExecution.SKIP)
@@ -92,17 +120,20 @@ public class CollecteMusique extends CollecteParPassage<CollecteMusique.Rapport>
 
     @Override
     void journaliser(Rapport rapport) {
-        LOG.infof("collecte des parutions : %d entités, %d échecs, interruption %s", rapport.entites(), rapport.echecs(),
-                rapport.interruption());
+        LOG.infof("collecte des parutions : %d entités, %d échecs, interruption %s, %d entités restantes", rapport.entites(),
+                rapport.echecs(), rapport.interruption(), rapport.restantes());
     }
 
     @Override
     BilanPassage<Rapport> collecterAvecBilan() {
         if (!client.configure()) {
-            return new BilanPassage<>(List.of(new Rapport(0, 0, ErreurMusicBrainz.Motif.CONTACT_ABSENT.name())), List.of());
+            return new BilanPassage<>(List.of(new Rapport(0, 0, ErreurMusicBrainz.Motif.CONTACT_ABSENT.name(), 0)), List.of());
         }
         Passage passage = new Passage();
-        List<RuntimeException> imprevues = passage.parcourir(LOG, suivies(), suivie -> collecter(suivie, passage));
+        Instant echeance = horloge.instant().plus(dureeMaxPassage);
+        List<RuntimeException> imprevues = passage.parcourir(LOG, suivies(), suivie -> collecter(suivie, passage),
+                () -> !horloge.instant().isBefore(echeance));
+        restantes.set(passage.restantes);
         return new BilanPassage<>(List.of(passage.rapport()), imprevues);
     }
 
