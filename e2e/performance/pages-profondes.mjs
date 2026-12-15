@@ -12,7 +12,7 @@
 // 4. relève le plan de la lecture des fiches sous la RLS (EXPLAIN ANALYZE, tâche 2.2) et écrit
 //    e2e/resultats/performance/pages-profondes-<date>.json, comparé à pages-profondes-2026-12-01.json.
 // Node.js seul (ADR-0021). Jamais lancée par `npm --prefix e2e test`.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
@@ -21,8 +21,10 @@ import {
   api,
   arreter,
   arreterBase,
+  attendreReprise,
   demarrerBase,
   demarrerServeur,
+  ecrireRapport,
   espaceDe,
   jeton,
   mesurerEnSequence,
@@ -42,8 +44,6 @@ const FICHES = 1000
 const PAGE_DU_PLAN = [4, 200]
 const PAGES = [[0, 50], [19, 50], [100, 50], [0, 200], PAGE_DU_PLAN]
 const PREFIXE_DU_PLAN = (PAGE_DU_PLAN[0] + 1) * PAGE_DU_PLAN[1]
-const ATTENTE_REPRISE_MS = 10 * 60_000
-const INTERVALLE_REPRISE_MS = 5000
 const REPRISE_ARRETEE = { ARGOS_SIGNAL_REPRISE_TEXTES_CADENCE: 'off' }
 const REPRISE_ACTIVE = { ARGOS_SIGNAL_REPRISE_TEXTES_CADENCE: '5s' }
 
@@ -130,15 +130,6 @@ function avisSansTexteReduit() {
     .toString().trim())
 }
 
-/** Attend que chaque avis ait son texte réduit enregistré, relu toutes les INTERVALLE_REPRISE_MS jusqu'à la limite. */
-async function attendreReprise(limite = Date.now() + ATTENTE_REPRISE_MS) {
-  const restants = avisSansTexteReduit()
-  if (restants === 0) return
-  if (Date.now() >= limite) throw new Error('textes réduits non repris après 10 minutes')
-  console.log(`reprise des textes réduits : ${restants} avis restants`)
-  await new Promise((resoudre) => setTimeout(resoudre, INTERVALLE_REPRISE_MS))
-  await attendreReprise(limite)
-}
 
 /** Plan de la lecture du préfixe des fiches (FichesEnBase.premieres) sous le rôle et le contexte de l'experte. */
 function planDesFiches(contexte, nombre) {
@@ -206,7 +197,7 @@ async function principal() {
     const avant = await phase('texte réduit calculé à la lecture', jetons, reglages)
     arreter(serveur)
     serveur = await serveurDeLaCampagne(REPRISE_ACTIVE)
-    await attendreReprise()
+    await attendreReprise(avisSansTexteReduit, 'textes réduits')
     // Le serveur redémarré relance le Keycloak des Dev Services : nouveaux jetons et nouveaux sujets OIDC, auxquels les
     // comptes de la campagne sont rattachés par leur adresse avant tout appel (sinon un compte neuf et vide répondrait).
     jetons = await jetonsDesComptes()
@@ -214,12 +205,7 @@ async function principal() {
     const apres = await phase('texte réduit enregistré', jetons, reglages)
     verifierMemesPages(avant, apres)
     const rapport = construireRapport(reglages, contexte, avant, apres)
-    const date = rapport.date
-    mkdirSync(RESULTATS, { recursive: true })
-    const fichier = `pages-profondes-${date.slice(0, 10)}.json`
-    writeFileSync(join(RESULTATS, fichier), `${JSON.stringify(rapport, null, 2)}\n`)
-    console.log(`rapport : e2e/resultats/performance/${fichier} ; code de sortie ${rapport.verdict.codeSortie}`)
-    return rapport.verdict.codeSortie
+    return ecrireRapport(`pages-profondes-${rapport.date.slice(0, 10)}.json`, rapport)
   } finally {
     arreter(serveur)
     arreterBase(baseDemarree)

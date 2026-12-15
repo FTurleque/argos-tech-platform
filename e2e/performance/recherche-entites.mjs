@@ -12,20 +12,18 @@
 //    texte avec type, et écrit e2e/resultats/performance/recherche-entites-<date>-<phase>.json.
 // Code de sortie : 0 si chaque p95 est sous 500 ms, 1 sinon ou en cas d'échec, 2 si la phase manque. Node.js seul
 // (ADR-0021). Jamais lancée par `npm --prefix e2e test`.
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import {
-  E2E, URL_API, api, arreter, arreterBase, demarrerBase, demarrerServeur, jeton, mesurerEnSequence, psql, revision,
+  URL_API, api, arreter, arreterBase, attendreReprise, demarrerBase, demarrerServeur, ecrireRapport, jeton,
+  mesurerEnSequence, psql, revision,
 } from './mesurer-p95.mjs'
 import { UTILISATEUR_REFERENCE, entierPositif, parametres, verdictGlobal, verifierHoteLocal } from './mesure.mjs'
 
 const ICI = dirname(fileURLToPath(import.meta.url))
-const RESULTATS = join(E2E, 'resultats', 'performance')
 export const PHASES = Object.freeze(['avant', 'apres'])
 const COPIES_PAR_DEFAUT = 5000
-const ATTENTE_REPRISE_MS = 10 * 60_000
-const INTERVALLE_REPRISE_MS = 5000
 // Aucune source externe branchée (une valeur vide vaut absence pour Quarkus), reprise des noms rapide, débit relevé :
 // un seul compte envoie tous les appels (60 par minute et par compte en développement).
 const ENVIRONNEMENT_SERVEUR = {
@@ -70,14 +68,8 @@ function nomsNormalisesPresents() {
     + "AND column_name = 'nom_normalise'") === '1'
 }
 
-/** Attend que chaque copie ait ses noms normalisés, relu toutes les INTERVALLE_REPRISE_MS jusqu'à la limite. */
-async function attendreReprise(limite = Date.now() + ATTENTE_REPRISE_MS) {
-  const restantes = Number(scalaire('SELECT count(*) FROM entite WHERE nom_normalise IS NULL'))
-  if (restantes === 0) return
-  if (Date.now() >= limite) throw new Error('noms normalisés non repris après 10 minutes')
-  console.log(`reprise des noms normalisés : ${restantes} copies restantes`)
-  await new Promise((resoudre) => setTimeout(resoudre, INTERVALLE_REPRISE_MS))
-  await attendreReprise(limite)
+function copiesSansNomNormalise() {
+  return Number(scalaire('SELECT count(*) FROM entite WHERE nom_normalise IS NULL'))
 }
 
 /** Codes des sources d'entités (SourceEntite) : la recherche sans type les passe tous au filtre de source. */
@@ -128,7 +120,7 @@ async function principal(phase) {
     await api(token, '/api/v1/moi')
     psql(['-v', `copies=${copies}`], readFileSync(join(ICI, 'donnees-entites.sql')))
     const normalises = nomsNormalisesPresents()
-    if (normalises) await attendreReprise()
+    if (normalises) await attendreReprise(copiesSansNomNormalise, 'noms normalisés')
     const mesures = await mesurerEnSequence(operations(), { [UTILISATEUR_REFERENCE]: token }, reglages)
     const resultats = await avecContenu(mesures, token)
     const rapport = {
@@ -147,11 +139,7 @@ async function principal(phase) {
       ...(normalises ? { plan: planDeLaRecherche() } : {}),
       verdict: verdictGlobal(resultats),
     }
-    mkdirSync(RESULTATS, { recursive: true })
-    const fichier = `recherche-entites-${rapport.date.slice(0, 10)}-${phase}.json`
-    writeFileSync(join(RESULTATS, fichier), `${JSON.stringify(rapport, null, 2)}\n`)
-    console.log(`rapport : e2e/resultats/performance/${fichier} ; code de sortie ${rapport.verdict.codeSortie}`)
-    return rapport.verdict.codeSortie
+    return ecrireRapport(`recherche-entites-${rapport.date.slice(0, 10)}-${phase}.json`, rapport)
   } finally {
     arreter(serveur)
     arreterBase(baseDemarree)
