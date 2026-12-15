@@ -19,7 +19,7 @@ Configuration : une propriété nouvelle, argos.entites.musicbrainz.duree-max-pa
 
 - [ ] 2.1 Écrire d'abord les tests ENT-19-S1 à S5 sur les constructeurs de `ClientTmdb` (ou d'un `ParametresTmdb` extrait, design.md D3) et de `ParametresMusicBrainz` : http distant, `localhost.exemple.test`, autre schéma, adresse sans hôte refusés avec un message qui nomme la propriété sans l'adresse ; `localhost`, `127.0.0.1`, `[::1]` et les adresses livrées admis, clé ou contact présents ou non — couvre ENT-19-S1 à ENT-19-S5 — vérification : les tests de refus échouent avant 2.2 (aucun contrôle de schéma)
 - [ ] 2.2 Créer `AdresseSource` à la racine d'`io.argos.ingestion` en y déplaçant la règle de `ParametresMarcheTravail.adresseConfiguree` ; l'appeler pour `argos.entites.tmdb.url`, `argos.entites.musicbrainz.url`, `argos.emploi.francetravail.url` et `argos.emploi.francetravail.url-jeton` — couvre ENT-19, design.md D3, RS-4 — vérification : tests de 2.1 et `ParametresMarcheTravailTest` passent, ce dernier sans modification d'assertion
-- [ ] 2.3 Poser `@Startup` sur les trois paramétrages de source (`ClientTmdb` ou `ParametresTmdb`, `ParametresMusicBrainz`, `ParametresMarcheTravail`) et écrire le test qui le vérifie — couvre ENT-19 (démarrage refusé), design.md D3 — vérification : le test échoue avant l'annotation et passe après ; la suite Quarkus démarre avec les adresses du serveur simulé (`http://localhost`)
+- [ ] 2.3 Poser `@Startup` sur les trois paramétrages de source (`ClientTmdb` ou `ParametresTmdb`, `ParametresMusicBrainz`, `ParametresMarcheTravail`) et écrire le test qui le vérifie [DÉCISION — porteur du projet, 2026-12-15] — couvre ENT-19 (démarrage refusé), design.md D3 — vérification : le test échoue avant l'annotation et passe après ; la suite Quarkus démarre avec les adresses du serveur simulé (`http://localhost`)
 
 ## 3. Configuration
 
@@ -29,7 +29,7 @@ Configuration : une propriété nouvelle, argos.entites.musicbrainz.duree-max-pa
 
 - [ ] 4.1 Écrire d'abord les tests ENT-20-S1 à S4 dans `CollecteMusiqueTest` (`HorlogeReglable` avancée pendant la collecte simulée d'une entité ; requêtes reçues par le serveur simulé ; rapport du passage) — couvre ENT-20-S1 à ENT-20-S4 — vérification : S1 et S3 échouent avant 4.2 (le passage continue après l'échéance)
 - [ ] 4.2 Ajouter l'échéance facultative à `PassageCollecte.parcourir` (contrôle avant chaque entité, motif `DUREE_MAX_PASSAGE`, décompte des entités non commencées) ; `CollecteMusique` lit la propriété de 3.1 et fixe l'échéance au début du passage ; `CollecteSorties` n'en passe pas — couvre ENT-20, design.md D4, RS-5 — vérification : tests de 4.1 passent ; `CollecteSortiesTest` et `CollecteMusiqueTest` passent sans modification des assertions existantes
-- [ ] 4.3 Enregistrer la jauge du retard de collecte (nom indicatif `argos_musicbrainz_collecte_restantes`, sans étiquette), relevée à la fin de chaque passage effectif, selon la définition recommandée de Q-1 (entités non commencées) ; tests de sa valeur dans ENT-20-S1, S2 et S4 et après un arrêt sur limite de débit — couvre ENT-20, design.md RS-6 — vérification : tests passent ; la jauge figure dans `/q/metrics` (test de la page des métriques ou lecture du registre)
+- [ ] 4.3 Enregistrer la jauge du retard de collecte (nom indicatif `argos_musicbrainz_collecte_restantes`, sans étiquette), relevée à la fin de chaque passage effectif, qui compte les artistes et les labels suivis que le dernier passage n'a pas commencés, 0 quand le passage va au bout [DÉCISION — porteur du projet, 2026-12-15, Q-1] ; tests de sa valeur dans ENT-20-S1, S2 et S4 et après un arrêt sur limite de débit — couvre ENT-20, design.md RS-6 — vérification : tests passent ; la jauge figure dans `/q/metrics` (test de la page des métriques ou lecture du registre)
 
 ## 5. Documentation durable
 
@@ -77,7 +77,7 @@ Aucune à ce jour.
 
 ## Workflow follow-up
 
-- Basculer dans la fiche `entites-suivies` les statuts [PROPOSITION] d'ENT-19 et ENT-20 en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues ; remplacer la définition de la jauge si Q-1 est tranchée autrement.
+- Basculer dans la fiche `entites-suivies` les statuts [PROPOSITION] d'ENT-19 et ENT-20 en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues.
 - Mettre à jour le statut d'AUD-QUA-42, AUD-QUA-43, AUD-SEC-44 et AUD-PER-44 dans le prochain état d'audit.
 - Archiver le changement uniquement sur demande explicite, après revue (`openspec archive mutualiser-clients-sources-externes`).
 - Après archivage, remplacer dans les fiches les liens vers `/openspec/changes/mutualiser-clients-sources-externes/` par la spec principale ou le dossier d'archive, puis exécuter `node scripts/verifier-docs.mjs`.

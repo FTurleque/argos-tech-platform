@@ -3,7 +3,7 @@
 <!--
 Sprint 3 de l'audit du 2026-12-14 (AUD-DOC-54 à AUD-DOC-57), skip_specs: true. Aucune migration Flyway, aucun ADR nouveau.
 À livrer après les sprints 1 (`mutualiser-clients-sources-externes`) et 2. Constats : /docs/audit/2026-12-14/findings.md.
-`.env.example` n'est ni lu ni écrit : seul le porteur du projet l'écrit (Q-1 de proposal.md).
+`.env.example` n'est ni lu ni écrit : seul le porteur du projet l'écrit, et la cadence et le cache MusicBrainz ne s'y règlent pas [DÉCISION — porteur du projet, 2026-12-15, Q-1].
 -->
 
 ## 1. Préparation
@@ -16,7 +16,7 @@ Sprint 3 de l'audit du 2026-12-14 (AUD-DOC-54 à AUD-DOC-57), skip_specs: true. 
 - [ ] 2.1 Écrire d'abord dans `scripts/statuts-docs.test.mjs` les cas de design.md D4 (« — proposé » et « est `Proposé` » contre un ADR accepté : un écart chacun ; formes conformes et intitulé de lien : aucun) — couvre AUD-DOC-55 (INV-3) — vérification : `node --test scripts/statuts-docs.test.mjs` échoue sur les deux formes avant 2.2
 - [ ] 2.2 Élargir le séparateur de RI-7 dans `scripts/statuts-docs.mjs` et mettre à jour l'en-tête (formes lues, limites) — couvre AUD-DOC-55 — vérification : `node --test scripts/statuts-docs.test.mjs` vert ; `node scripts/verifier-docs.mjs` signale `05-vue-blocs.md:309` et `:311` ; tout autre écart nouveau est traité (texte faux corrigé, faux positif reformulé) et listé sous « Preuves »
 - [ ] 2.3 Écrire d'abord dans `scripts/inventaires-docs.test.mjs` les cas de design.md D2 : propriété d'adresse sortante absente de la table ; exclusion motivée acceptée ; interface de la table absente d'arc42 §3.5 ; absente de D-12 ; propriété lue dans `application.properties` et dans une annotation `@ConfigProperty` — couvre AUD-DOC-54 (INV-1, INV-2) — vérification : les tests échouent avant 2.4
-- [ ] 2.4 Écrire la règle (prochain numéro RI libre, RI-14 au HEAD du 2026-12-15, vérifié par `git grep "RI-1[4-9]"` sur toutes les branches) dans `scripts/inventaires-docs.mjs`, sa table d'interfaces (exclusions motivées, dont `argos.alerting.lien-base`, et `argos.reglementaire.legifrance.url` après lecture de son usage) et son appel dans `scripts/verifier-docs.mjs` — couvre AUD-DOC-54 — vérification : tests de 2.3 verts ; `node scripts/verifier-docs.mjs` signale France Travail et MusicBrainz absents de §3.5 et France Travail absent de D-12 avant le groupe 3
+- [ ] 2.4 Écrire la règle (prochain numéro RI libre, RI-14 au HEAD du 2026-12-15, vérifié par `git grep "RI-1[4-9]"` sur toutes les branches) dans `scripts/inventaires-docs.mjs`, sa table d'interfaces (exclusions motivées, dont `argos.alerting.lien-base`, et `argos.reglementaire.legifrance.url` après lecture de son usage) et son appel dans `scripts/verifier-docs.mjs` [DÉCISION — porteur du projet, 2026-12-15 : contrôle conservé] — couvre AUD-DOC-54 — vérification : tests de 2.3 verts ; `node scripts/verifier-docs.mjs` signale France Travail et MusicBrainz absents de §3.5 et France Travail absent de D-12 avant le groupe 3
 - [ ] 2.5 Citer la nouvelle règle dans `.claude/rules/documentation.md` (« Vérifier ») — vérification : relecture
 
 ## 3. Interfaces sortantes (AUD-DOC-54)
@@ -30,7 +30,7 @@ Sprint 3 de l'audit du 2026-12-14 (AUD-DOC-54 à AUD-DOC-57), skip_specs: true. 
 ## 4. ADR-0046, décompte des spécifications, guide de déploiement
 
 - [ ] 4.1 arc42 §5.4.6 (`05-vue-blocs.md:309`, `:311`) : ADR-0046 cité `Accepté`, statut `[EXISTANT]`, état réel de `barometres-emploi` ; ADR-0046 ligne « Décideurs » (`:12`) : acceptation du 2026-12-09 à la fusion du lot 4 (commit `1557585f`), clarification sans changement de décision (le hook `garde-ecriture` demande confirmation) — couvre AUD-DOC-55 — vérification : `node scripts/verifier-docs.mjs` sans erreur (RI-1, RI-7 élargi)
-- [ ] 4.2 `/docs/deploiement/synology-et-pc.md:542`, `:550`, `:567` : renvoi au modèle (design.md D5) ; phrase de `:550` sur la cadence et le cache selon la réponse à Q-1 — couvre AUD-DOC-57 — vérification : `git grep -n "porte pas encore" docs/deploiement` vide ; `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 4.2 `/docs/deploiement/synology-et-pc.md:542`, `:550`, `:567` : renvoi au modèle (design.md D5) ; phrase de `:550` : la cadence et le cache MusicBrainz se règlent par les propriétés du serveur `argos.entites.musicbrainz.cadence` et `argos.conservation.cache-musicbrainz`, sans variable `.env` ; `compose.yaml` et `.env.example` inchangés [DÉCISION — porteur du projet, 2026-12-15, Q-1] — couvre AUD-DOC-57 — vérification : `git grep -n "porte pas encore" docs/deploiement` vide ; `git grep -n -E "ARGOS_ENTITES_MUSICBRAINZ_CADENCE|ARGOS_CONSERVATION_CACHE_MUSICBRAINZ" docs/deploiement` vide ; `node scripts/verifier-docs.mjs` sans erreur
 - [ ] 4.3 `README.md:15-17` et `:19-27`, `/docs/architecture/README.md:9`, arc42 §1.1 (`01-introduction-objectifs.md:15`) : renvoi au registre (design.md D3), capacités récentes et services externes facultatifs dans le README — couvre AUD-DOC-56 — vérification : `git grep -n -E "[0-9]+ spécifications principales" -- "*.md" ":!docs/audit" ":!openspec/changes/archive"` vide ; `node scripts/verifier-docs.mjs` sans erreur
 
 ## 5. Vérifications d'intégration
@@ -55,5 +55,4 @@ Sprint 3 de l'audit du 2026-12-14 (AUD-DOC-54 à AUD-DOC-57), skip_specs: true. 
 ## Workflow follow-up
 
 - Mettre à jour le statut d'AUD-DOC-54 à AUD-DOC-57 dans le prochain état d'audit.
-- Transmettre au porteur la réponse attendue à Q-1 ; s'il retient le réglage par `.env`, l'ajout des deux variables au modèle lui revient.
 - Archiver le changement uniquement sur demande explicite, après revue (`openspec archive aligner-documentation-audit-2026-12-14`).

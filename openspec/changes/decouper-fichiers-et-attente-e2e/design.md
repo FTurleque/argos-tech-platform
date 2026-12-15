@@ -162,4 +162,4 @@ Voir proposal.md, « Écarts constatés » (seuil des fichiers Vue, règle d'arc
 
 ## Questions ouvertes
 
-Q-1 (proposal.md) : extension du signalement des fichiers longs aux fichiers `.vue` et `.ts`, non bloquante.
+Aucune. Q-1 (proposal.md, « Questions ») a sa réponse : le signalement des fichiers longs n'est pas étendu aux fichiers `.vue` et `.ts` dans ce changement [DÉCISION — porteur du projet, 2026-12-15].

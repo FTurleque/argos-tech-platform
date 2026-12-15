@@ -108,7 +108,7 @@ Non applicable.
 
 ### D2 — Contrôle des interfaces sortantes par `inventaires-docs.mjs`
 
-- **Statut** : [PROPOSITION — action d'AUD-DOC-54]
+- **Statut** : contrôle conservé : [DÉCISION — porteur du projet, 2026-12-15] ; table et règle : [PROPOSITION — action d'AUD-DOC-54]
 - **Choix** : nouvelle règle RI (prochain numéro libre, RI-14 au HEAD du 2026-12-15, vérifié à l'implémentation) : une table du script associe chaque préfixe de propriété d'adresse sortante au nom de l'interface (`argos.emploi.francetravail` → « France Travail », `argos.entites.musicbrainz` → « MusicBrainz », etc.) ou à un motif d'exclusion (`argos.alerting.lien-base` : adresse de l'IHM ; `argos.reglementaire.legifrance.url` : liens vers Légifrance si le code confirme qu'aucun appel n'y part). Les propriétés sont lues dans `application.properties` (clés, avec ou sans profil) et dans les `@ConfigProperty(name = "argos.…")` d'`argos-server/src/main/java` dont le dernier segment se termine par `url`. Écarts : propriété d'adresse absente de la table ; interface de la table absente d'arc42 §3.5 ou de D-12.
 - **Justification** : la lacune s'est reproduite deux fois ; la table est le seul endroit à tenir, et l'oubli d'une interface nouvelle fait échouer `verifier-docs.mjs`.
 - **Alternatives écartées** : comparer des hôtes — France Travail n'a pas d'adresse par défaut ; s'en tenir à la correction des textes — l'oubli suivant ne serait pas vu.
@@ -136,7 +136,7 @@ Non applicable.
 ### D5 — Guide de déploiement : renvoi au modèle
 
 - **Statut** : [PROPOSITION — action d'AUD-DOC-57]
-- **Choix** : aux lignes `:542`, `:550` et `:567`, la parenthèse devient « (modèle : `.env.example`) », le nom du modèle portant un lien relatif vers le fichier à la racine du dépôt ; la phrase de `:550` sur la cadence et le cache suit Q-1 de proposal.md.
+- **Choix** : aux lignes `:542`, `:550` et `:567`, la parenthèse devient « (modèle : `.env.example`) », le nom du modèle portant un lien relatif vers le fichier à la racine du dépôt ; la phrase de `:550` sur la cadence et le cache cite les propriétés du serveur `argos.entites.musicbrainz.cadence` et `argos.conservation.cache-musicbrainz`, sans variable `.env` [DÉCISION — porteur du projet, 2026-12-15, Q-1].
 - **Justification** : la preuve du constat montre que le modèle porte les trois groupes de variables ; le contrôle de parité cité par le guide (`synology-et-pc.md:446`) n'est plus contredit.
 - **Alternatives écartées** : recopier les numéros de ligne du modèle — ils changent à chaque ajout.
 - **Compromis** : aucun.
@@ -168,7 +168,7 @@ Non applicable.
 
 ## Écarts code / tests / specs / documentation
 
-Voir proposal.md, « Écarts constatés » : variables MusicBrainz du guide non transmises (Q-1), statut de TMDB en §3.3, contrat France Travail non relevé.
+Voir proposal.md, « Écarts constatés » : variables MusicBrainz du guide non transmises (D5), statut de TMDB en §3.3, contrat France Travail non relevé.
 
 ## Stratégie de vérification
 
@@ -187,4 +187,4 @@ Voir proposal.md, « Écarts constatés » : variables MusicBrainz du guide non 
 
 ## Questions ouvertes
 
-Q-1 de proposal.md (cadence et cache MusicBrainz) ; elle ne change ni l'approche ni les tâches, seulement une phrase.
+Aucune. Q-1 de proposal.md (cadence et cache MusicBrainz) a sa réponse : aucun réglage par `.env`, le guide cite les propriétés du serveur [DÉCISION — porteur du projet, 2026-12-15].

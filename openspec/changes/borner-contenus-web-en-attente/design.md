@@ -154,7 +154,7 @@ Non applicable — aucune donnée ni migration.
 
 - Borne mémoire visée : 3 × 8 Mio d'octets reçus, plus leurs copies de décodage (environ 3,1 copies pour un corps gzip, R-19), au lieu de N comptes × 8 Mio.
 - Mesure [DÉCISION — consigne du porteur du projet, 2026-12-15] : 20 comptes ajoutent ou collectent en même temps une source simulée (`testsupport.StubServer`) servant 8 Mio, dont la réponse est retenue pour que les demandes se chevauchent ; on relève le nombre maximal de jetons tenus, le nombre de demandes refusées, le pic du tas utilisé après chaque collecte de mémoire (`MemoryPoolMXBean.getPeakUsage`, remis à zéro avant la mesure), dans les conditions de la mesure du 2026-12-04 (JRE 17, collecteur série, tas maximal de 616 Mio). La même mesure est faite avant le changement (branche de base) et après ; les deux résultats sont versionnés dans `e2e/resultats/performance/memoire-contenus-web-<date>.json` (modèle : `memoire-recuperation-web-2026-12-07.json`).
-- Critère d'acceptation : au plus 3 jetons tenus à tout instant et aucun `OutOfMemoryError` ; aucun seuil chiffré de pic n'est fixé par une source (proposal.md, Q-1 [QUESTION]).
+- Critère d'acceptation : au plus 3 jetons tenus à tout instant et aucun `OutOfMemoryError` ; aucun seuil chiffré de pic, le pic est consigné dans le rapport [DÉCISION — porteur du projet, 2026-12-15, Q-1].
 
 ## Compatibilité, migration et retour arrière
 
@@ -234,4 +234,4 @@ Non applicable — aucune donnée ni migration.
 
 ## Questions ouvertes
 
-- Q-1 (proposal.md) : critère chiffré de la mesure du tas, non bloquant.
+Aucune. Q-1 (proposal.md, « Questions ») a sa réponse : aucun seuil chiffré propre, au plus 3 contenus tenus et aucun `OutOfMemoryError`, pic consigné [DÉCISION — porteur du projet, 2026-12-15].

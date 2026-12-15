@@ -30,7 +30,7 @@ Motivation : proposal.md.
 
 **Non-objectifs :**
 - Filtrer les permissions par origine (proposal.md, « Exclu »).
-- Activer d'autres fusibles (Q-2 de proposal.md).
+- Activer d'autres fusibles, dont la validation d'intégrité de l'asar et le chargement depuis l'asar seul [DÉCISION — porteur du projet, 2026-12-15, Q-2].
 - Modifier le binaire de développement (`npm run dev`, `npm start`) ou celui de l'E2E : les fusibles ne s'appliquent qu'à l'empaquetage.
 
 ## Composants impactés, responsabilités et frontières
@@ -145,7 +145,7 @@ Non applicable — réponse synchrone en mémoire ; aucune cible chiffrée.
 ### D3 — Nouvelle version publiée par la chaîne existante
 
 - **Statut** : [DÉCISION — porteur du projet, 2026-12-15]
-- **Choix** : après la fusion, un commit de version (`argos-desktop/package.json` et `package-lock.json`, comme `f78bd70a` pour la 0.4.0), une pull request, puis l'étiquette `desktop-v<version>` sur le commit de `main` et l'approbation du mainteneur ; enfin la documentation des versions publiées (comme `ae084c49`). Numéro : Q-1 de proposal.md.
+- **Choix** : après la fusion, un commit de version (`argos-desktop/package.json` et `package-lock.json`, comme `f78bd70a` pour la 0.4.0), une pull request, puis l'étiquette `desktop-v<version>` sur le commit de `main` et l'approbation du mainteneur ; enfin la documentation des versions publiées (comme `ae084c49`). Numéro : `0.4.1` si seul ce changement touche le client et l'IHM embarquée depuis la 0.4.0, sinon `0.5.0`, constaté à la publication [DÉCISION — porteur du projet, 2026-12-15, Q-1].
 - **Justification** : NOT-09 et ADR-0048 s'appliquent sans changement.
 - **Alternatives écartées** : attendre une version porteuse de fonctionnalités — écarté par la décision du porteur.
 - **Compromis** : les postes restent sur l'ancienne version jusqu'à l'installation volontaire (ADR-0048).
@@ -180,4 +180,4 @@ Non applicable — réponse synchrone en mémoire ; aucune cible chiffrée.
 
 ## Questions ouvertes
 
-Q-1 (numéro de version) et Q-2 (autres fusibles) sont dans proposal.md ; aucune ne change les specs ni l'approche.
+Aucune. Q-1 (numéro de version) et Q-2 (autres fusibles) ont leur réponse dans proposal.md, « Questions » [DÉCISION — porteur du projet, 2026-12-15].

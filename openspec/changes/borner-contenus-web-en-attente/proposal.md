@@ -50,7 +50,7 @@ Non applicable — le comportement complète une capacité existante.
 | Utilisateur qui ajoute une source ou demande une collecte | reçoit 503 `ANALYSES_OCCUPEES` quand trois contenus sont déjà tenus, et réessaie après le délai indiqué | [DÉCISION — porteur du projet, 2026-12-15] |
 | Collectes planifiées (veille web, sources d'un profil, flux des médias) | laissent la source ou le média en l'état et le reprennent au passage suivant | [DÉCISION — porteur du projet, 2026-12-15] |
 | Exploitant | voit le serveur tenir sous la limite mémoire livrée (1 Gio) ; lit les refus au journal | [PROPOSITION] |
-| Porteur du projet | a fixé la borne de 3 le 2026-12-15 | [DÉCISION — porteur du projet, 2026-12-15] |
+| Porteur du projet | fixe la borne de 3 et le critère de la mesure du tas (Q-1) | [DÉCISION — porteur du projet, 2026-12-15] |
 
 ## Sources et preuves
 
@@ -67,7 +67,7 @@ Non applicable — le comportement complète une capacité existante.
 | Collecte planifiée sans place : source laissée échue, état inchangé | [EXISTANT] | `CollecteWeb.java:165-173`, `:272-280` ; profil : `CollecteOpportunites.java:166-168` ; médias : `CollecteEntites.java:132-134` |
 | Tas : `-XX:MaxRAMPercentage=60`, arrêt sur `OutOfMemoryError` ; limite de 1 Gio | [EXISTANT] | `Dockerfile:75` ; `compose.yaml:287` |
 | Au plus 3 contenus reçus en mémoire, refus comme occupé, reprise plus tard | [DÉCISION] | porteur du projet, 2026-12-15 |
-| Mesure du tas avec 20 comptes et des sources de 8 Mio | [DÉCISION] | consigne du porteur du projet, 2026-12-15 ; action d'AUD-SEC-43 |
+| Mesure du tas avec 20 comptes et des sources de 8 Mio ; critère : au plus 3 contenus tenus à tout instant, aucun `OutOfMemoryError`, pic consigné | [DÉCISION] | consigne du porteur du projet, 2026-12-15 ; Q-1 ; action d'AUD-SEC-43 |
 | Récupérations simultanées « sans borne globale » | [EXISTANT] | `/docs/architecture/risks/register.md:25` (R-19, décision du 2026-12-05) |
 
 ## Écarts constatés
@@ -90,8 +90,8 @@ Non applicable — le comportement complète une capacité existante.
 
 complète — concurrence entre quatre flux de collecte, ordre des bornes (compte, source, jeton, place, verrou) et mesure de mémoire.
 
-## Questions ouvertes
+## Questions
 
-| ID | Question | Bloquante ? | Destinataire |
-|---|---|---|---|
-| Q-1 | Quel critère chiffré d'acceptation pour la mesure du tas avec 20 comptes ? Recommandation : aucun seuil propre ; critère = au plus 3 contenus tenus à tout instant et aucun `OutOfMemoryError` sous le tas livré (1 Gio, 60 %), pic consigné dans le rapport [QUESTION] | non : la recommandation s'applique sans réponse contraire | porteur du projet |
+| ID | Question | Réponse |
+|---|---|---|
+| Q-1 | Quel critère chiffré d'acceptation pour la mesure du tas avec 20 comptes ? | [DÉCISION — porteur du projet, 2026-12-15] aucun seuil chiffré propre ; critère : au plus 3 contenus tenus à tout instant et aucun `OutOfMemoryError`, pic consigné dans le rapport (recommandation suivie) |

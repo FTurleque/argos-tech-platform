@@ -119,7 +119,7 @@ Non applicable — aucun cycle de vie ; une copie passe une fois de « non repri
 |---|---|
 | Opération et chemin | `GET /api/v1/entites?q=&type=&page=&size=` (inchangés) |
 | Authentification / autorisations | inchangées (`@Authenticated`, limite de débit par compte) |
-| Champs | ajout à chaque élément de `localesIncompletes` (booléen, requis, vrai si plus de 200 copies locales correspondent, Q-1, Q-2) ; `@Schema` décrit ; les autres champs sont inchangés |
+| Champs | ajout à chaque élément de `localesIncompletes` (booléen, requis, vrai si plus de 200 copies locales correspondent, [DÉCISION — porteur du projet, 2026-12-15, Q-1 et Q-2]) ; `@Schema` décrit ; les autres champs sont inchangés |
 | Erreurs et codes | inchangés (400 `DONNEE_INVALIDE`, 401, 429) |
 | Pagination, tri | format commun ; `total` compte la liste fusionnée bornée ; tri inchangé |
 | Compatibilité | ajout de champ : un client qui l'ignore fonctionne ; `argos-ui/src/api/openapi.json` régénéré et `argos-ui/src/api/entites.ts` complété ; MCP non concerné |
@@ -180,7 +180,7 @@ Explication : migration `V60__noms_normalises_des_entites.sql` (numéro réserv�
 
 - Méthode [DÉCISION — porteur du projet, 2026-12-15] : mesurer d'abord, sur la pile de test locale de la campagne (`e2e/compose.yaml`, sans clé TMDB ni contact MusicBrainz : aucune requête externe), le p95 de `GET /api/v1/entites` avec 5 000 copies locales portant chacune deux alias accentués, pour plusieurs textes : un texte fréquent de deux lettres, un texte rare, un texte accentué, un texte avec type (`type=PERSONNE`) ; nombre d'appels et concurrence de la campagne PERF-02 ; comptes et limite de débit adaptés pour ne pas recevoir de 429.
 - Outil [PROPOSITION] : un script de mesure et un jeu de données dans `e2e/performance/` (noms proposés : recherche-entites.mjs, donnees-entites.sql ; modèle : `e2e/performance/pages-profondes.mjs`), rapports recherche-entites-<date>-avant.json puis -apres.json dans `e2e/resultats/performance/`.
-- Cible : 500 ms de PERF-01 pour la recherche locale, proposée par Q-3 [QUESTION] ; les deux mesures sont consignées quel que soit leur résultat, et le filtre en base est fait même si la mesure de départ est dans la cible (décision du porteur).
+- Cible : p95 de 500 ms pour la recherche locale, celle de PERF-01 [DÉCISION — porteur du projet, 2026-12-15, Q-3] ; les deux mesures sont consignées quel que soit leur résultat, et le filtre en base est fait même si la mesure de départ est dans la cible (décision du porteur).
 - Plan : `EXPLAIN (ANALYZE, BUFFERS)` de la requête filtrée sur 5 000 lignes consigné dans la revue `relecteur-donnees` (balayage séquentiel attendu pour un texte rare, parcours de `entite_nom_normalise` arrêté après 201 lignes pour un texte fréquent).
 
 ## Compatibilité, migration et retour arrière
@@ -212,7 +212,7 @@ Explication : migration `V60__noms_normalises_des_entites.sql` (numéro réserv�
 
 ### D3 — Filtre `strpos`, ordre `COLLATE "C"`, 201 lignes lues
 
-- **Statut** : [PROPOSITION] (valeur 200 : Q-1)
+- **Statut** : [PROPOSITION] ; valeur 200 : [DÉCISION — porteur du projet, 2026-12-15, Q-1]
 - **Choix** : `WHERE (strpos(nom_normalise, ?) > 0 OR EXISTS (SELECT 1 FROM unnest(alias_normalises) AS alias_normalise WHERE strpos(alias_normalise, ?) > 0)) [AND source = ANY (?)] ORDER BY nom_normalise COLLATE "C", identifiant LIMIT 201`.
 - **Justification** : `strpos` est une recherche de sous-chaîne exacte, comme `String.contains`, sans échappement ; l'ordre « C » suit les points de code, comme le tri Java, si bien que les 200 copies retenues sont les 200 premières de la liste finale ; la 201e ligne signale la troncature sans compter toute la table.
 - **Alternatives écartées** : `LIKE '%…%'` — échappement à tenir ; `count(*)` séparé — seconde lecture de la table.
@@ -230,7 +230,7 @@ Explication : migration `V60__noms_normalises_des_entites.sql` (numéro réserv�
 
 ### D5 — Signal de liste locale incomplète sur chaque résultat
 
-- **Statut** : [PROPOSITION] (Q-2)
+- **Statut** : [DÉCISION — porteur du projet, 2026-12-15, Q-2]
 - **Choix** : champ `localesIncompletes` sur chaque élément, comme `externeIndisponible` ; message de l'IHM « Plus de 200 fiches locales correspondent : précisez votre recherche. ».
 - **Justification** : même forme que la mention existante, sans changer la structure de la page commune (ADR-0040) ; une liste tronquée n'est jamais vide, si bien que la limite d'E-Q37 ne s'applique pas.
 - **Alternatives écartées** : champ au niveau de la page — change le format paginé commun pour une seule route.
@@ -268,4 +268,4 @@ Explication : migration `V60__noms_normalises_des_entites.sql` (numéro réserv�
 
 ## Questions ouvertes
 
-- Q-1 à Q-3 (proposal.md) : valeurs recommandées appliquées sans réponse contraire.
+Aucune. Q-1 à Q-3 (proposal.md, « Questions ») ont leur réponse : 200 copies locales au plus, champ `localesIncompletes` et son message, cible p95 de 500 ms [DÉCISION — porteur du projet, 2026-12-15].

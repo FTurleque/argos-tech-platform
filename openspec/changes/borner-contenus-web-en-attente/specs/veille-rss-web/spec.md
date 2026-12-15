@@ -4,7 +4,7 @@
 
 ### Requirement: WEB-12 Contenus web tenus en mémoire bornés
 Le système DOIT (MUST) tenir au plus 3 contenus web reçus à la fois, tous comptes et passages confondus, de leur réception à la fin de leur lecture. Une récupération au-delà NE DOIT PAS (MUST NOT) être commencée : refusée comme occupée (`ANALYSES_OCCUPEES`), sans requête vers l'adresse ni modification de la source, puis reprise plus tard.
-Source : AUD-SEC-43 (/docs/audit/2026-12-14/findings.md) ; décision du porteur, 2026-12-15 ; R-19. Statut : [PROPOSITION].
+Source : AUD-SEC-43 (/docs/audit/2026-12-14/findings.md) ; décision du porteur, 2026-12-15 (borne ; critère de mesure, Q-1) ; R-19. Statut : [PROPOSITION].
 
 #### Scenario: WEB-12-S1 Ajout refusé au-delà de trois contenus
 - **GIVEN** trois comptes dont la collecte à la demande d'une source lente est en cours de récupération

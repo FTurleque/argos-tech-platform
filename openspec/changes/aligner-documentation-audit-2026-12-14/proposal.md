@@ -16,7 +16,7 @@ Le sprint 3 se livre après les sprints 1 et 2 : la documentation décrit le cod
 ## What Changes — Changements
 
 - **Interfaces sortantes (AUD-DOC-54)** : TMDB, MusicBrainz et France Travail entrent dans le périmètre d'arc42 §1.5, la liste « Hors frontière ARGOS » de §3.1, le tableau des systèmes externes de §3.3 (MusicBrainz et France Travail ajoutés), le diagramme de contexte de §3.4, les interfaces sortantes de §3.5, les sources publiques de D-11 ; D-12 reçoit France Travail en zone 0 et la frontière **B15 Argos → France Travail** (secret OAuth2, adresses configurées en https, aucune redirection, débit borné) [PROPOSITION — action d'AUD-DOC-54].
-- **Contrôle des interfaces sortantes** : `scripts/inventaires-docs.mjs` vérifie que chaque adresse sortante configurée du serveur (`argos.<…>.url`, `url-jeton`, `api-url`, `export-url`, `base-url`, `feed-url`) correspond à une interface déclarée dans une table du script, et que chaque interface de cette table est citée par arc42 §3.5 et par D-12 [PROPOSITION — action d'AUD-DOC-54 ; design.md D2].
+- **Contrôle des interfaces sortantes** : `scripts/inventaires-docs.mjs` vérifie que chaque adresse sortante configurée du serveur (`argos.<…>.url`, `url-jeton`, `api-url`, `export-url`, `base-url`, `feed-url`) correspond à une interface déclarée dans une table du script, et que chaque interface de cette table est citée par arc42 §3.5 et par D-12 [DÉCISION — porteur du projet, 2026-12-15 : contrôle conservé ; PROPOSITION pour sa forme — action d'AUD-DOC-54, design.md D2].
 - **ADR-0046 (AUD-DOC-55)** : arc42 §5.4.6 le cite Accepté ; sa ligne « Décideurs » donne la date de l'acceptation (2026-12-09, à la fusion du lot 4 de `barometres-emploi`) [EXISTANT — commit `1557585f`] ; la règle RI-7 de `scripts/statuts-docs.mjs` lit aussi un statut écrit après un tiret (« ADR-0046 — proposé ») ou après « est » (« ADR-0046 est `Proposé` ») [PROPOSITION — action d'AUD-DOC-55].
 - **Décompte des spécifications (AUD-DOC-56)** : le README racine, le README d'architecture et arc42 §1.1 renvoient au registre des spécifications au lieu d'écrire un nombre ; le README cite les capacités récentes (entités suivies du cinéma, des séries et de la musique, sujets suivables, baromètres du marché du travail, affichage personnalisé et thème, aide) et les services externes facultatifs (TMDB, MusicBrainz, France Travail) [PROPOSITION — design.md D3].
 - **Guide de déploiement (AUD-DOC-57)** : aux trois endroits, la parenthèse « ne la porte pas encore » devient un renvoi au modèle de configuration `.env.example` [EXISTANT — preuve du constat AUD-DOC-57 : `.env.example:151` (`ARGOS_ENTITES_TMDB_CLE`), `:153` (`ARGOS_ENTITES_MUSICBRAINZ_CONTACT`), `:156-161` (`ARGOS_EMPLOI_FRANCETRAVAIL_*`)].
@@ -44,7 +44,7 @@ Aucune — documentation et contrôles documentaires seulement (`skip_specs: tru
 
 ### Exclu
 
-- Le fichier `.env.example` : seul le porteur du projet l'écrit ; un éventuel ajout (cadence et cache de MusicBrainz) lui revient (Q-1).
+- Les fichiers `.env.example` et `compose.yaml` : la cadence et le cache de MusicBrainz ne se règlent pas par `.env` [DÉCISION — porteur du projet, 2026-12-15, Q-1] ; seul le porteur du projet écrit `.env.example`.
 - Les corrections de code des sprints 1 et 2 (socle commun, https de TMDB et MusicBrainz, durée d'un passage MusicBrainz) : changement `mutualiser-clients-sources-externes` et changements du sprint 2 ; ce changement décrit leur état fusionné.
 - HEIMDALL, fournisseur d'IA facultatif : porté par la branche `claude/heimdall-fournisseur-63097b` (changement `fournisseur-heimdall`) ; s'il est fusionné avant ce changement, il entre dans les mêmes inventaires (tâche 3.5).
 
@@ -54,7 +54,7 @@ Aucune — documentation et contrôles documentaires seulement (`skip_specs: tru
 |---|---|---|
 | Lecteur de l'architecture, relecteur de sécurité | voit toutes les interfaces sortantes et la frontière de France Travail | [PROPOSITION] |
 | Exploitant | sait que le modèle de configuration porte les variables des trois sources | [PROPOSITION] |
-| Porteur du projet | seul rédacteur de `.env.example` ; tranche Q-1 | [DÉCISION — porteur du projet, 2026-12-15] |
+| Porteur du projet | seul rédacteur de `.env.example` ; écarte le réglage de la cadence et du cache MusicBrainz par `.env` (Q-1) ; conserve le contrôle des interfaces sortantes (design.md D2) | [DÉCISION — porteur du projet, 2026-12-15] |
 
 ## Sources et preuves
 
@@ -79,7 +79,7 @@ Aucune — documentation et contrôles documentaires seulement (`skip_specs: tru
 
 ## Écarts constatés
 
-- **Variables MusicBrainz nommées par le guide, non transmises** : `/docs/deploiement/synology-et-pc.md:550` cite `ARGOS_ENTITES_MUSICBRAINZ_CADENCE` et `ARGOS_CONSERVATION_CACHE_MUSICBRAINZ` ; `compose.yaml:262-277` ne transmet au conteneur `argos` que `ARGOS_ENTITES_TMDB_CLE`, `ARGOS_ENTITES_MUSICBRAINZ_CONTACT` et les variables de France Travail. Les propriétés `argos.entites.musicbrainz.cadence` (`6h`) et `argos.conservation.cache-musicbrainz` (`P30D`) existent (`argos-server/src/main/resources/application.properties:483`, `:367`), mais une valeur écrite dans `.env` n'atteint pas le serveur. Traitement : Q-1.
+- **Variables MusicBrainz nommées par le guide, non transmises** : `/docs/deploiement/synology-et-pc.md:550` cite `ARGOS_ENTITES_MUSICBRAINZ_CADENCE` et `ARGOS_CONSERVATION_CACHE_MUSICBRAINZ` ; `compose.yaml:262-277` ne transmet au conteneur `argos` que `ARGOS_ENTITES_TMDB_CLE`, `ARGOS_ENTITES_MUSICBRAINZ_CONTACT` et les variables de France Travail. Les propriétés `argos.entites.musicbrainz.cadence` (`6h`) et `argos.conservation.cache-musicbrainz` (`P30D`) existent (`argos-server/src/main/resources/application.properties:483`, `:367`), mais une valeur écrite dans `.env` n'atteint pas le serveur. Le guide cite les propriétés du serveur au lieu de ces variables ; `compose.yaml` et `.env.example` ne changent pas [DÉCISION — porteur du projet, 2026-12-15, Q-1].
 - **Statut de TMDB dans §3.3** : la ligne TMDB porte `[EXIGENCE]` (changement archivé), les autres sources livrées `[EXISTANT]` ; le code et ses tests existent (`ClientTmdbTest`, D-12 B13). La ligne est alignée sur `[EXISTANT]` avec les deux nouvelles.
 - **France Travail sans recette réelle** : l'interface est décrite telle que le client l'appelle ; son contrat réel n'est pas relevé (G-Q68). La ligne §3.3 et la frontière B15 le disent.
 
@@ -98,8 +98,8 @@ Aucune — documentation et contrôles documentaires seulement (`skip_specs: tru
 
 allégée — aucune conception logicielle du produit ; deux contrôles documentaires et une frontière de confiance à décrire.
 
-## Questions ouvertes
+## Questions
 
-| ID | Question | Bloquante ? | Destinataire |
-|---|---|---|---|
-| Q-1 | L'exploitant doit-il pouvoir régler la cadence de collecte MusicBrainz et la durée du cache MusicBrainz par `.env` ? Recommandation : non dans ce changement ; le guide cite les propriétés du serveur (`argos.entites.musicbrainz.cadence`, `argos.conservation.cache-musicbrainz`) comme les autres durées de conservation, que `compose.yaml` ne transmet pas. Si oui : `compose.yaml` les transmet et le porteur ajoute les deux lignes au modèle (`scripts/verifier-configuration.mjs` l'exige alors). | non : seule la phrase de `:550` en dépend (tâche 4.2) | porteur du projet |
+| ID | Question | Réponse |
+|---|---|---|
+| Q-1 | L'exploitant doit-il pouvoir régler la cadence de collecte MusicBrainz et la durée du cache MusicBrainz par `.env` ? | [DÉCISION — porteur du projet, 2026-12-15] non : le guide cite les propriétés du serveur (`argos.entites.musicbrainz.cadence`, `argos.conservation.cache-musicbrainz`), comme les autres durées de conservation ; `compose.yaml` et `.env.example` ne changent pas |

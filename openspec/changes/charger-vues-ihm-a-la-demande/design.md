@@ -53,7 +53,7 @@ sequenceDiagram
     R->>S: GET assets/morceau-de-la-vue.js
     S-->>R: script de la vue et ses dépendances partagées
     R-->>U: vue affichée
-    Note over R,S: morceau introuvable : traitement de Q-1
+    Note over R,S: morceau introuvable : message et bouton Recharger dans la vue
 ```
 
 Explication : le serveur sert `assets/` sans session, comme le paquet unique ; le desktop lit le même fichier dans son dossier `ui` par `resolveUiFile`. Une fois chargé, le morceau reste en mémoire pour les ouvertures suivantes.
@@ -91,7 +91,7 @@ Inchangées. Les morceaux ne contiennent que du code de l'IHM, déjà servi sans
 
 ## Gestion des erreurs et reprise
 
-L'échec de chargement d'un morceau (réponse 404 après une mise à jour du serveur, réseau coupé) fait échouer la navigation dans le routeur. Son traitement visible dépend de Q-1 (proposal.md) ; recommandation : un message dans la page avec un bouton qui recharge l'application à l'adresse demandée [QUESTION]. Le desktop n'est pas exposé à ce cas : son IHM est locale et n'est remplacée qu'à l'installation d'une nouvelle version, application fermée (ADR-0042).
+L'échec de chargement d'un morceau (réponse 404 après une mise à jour du serveur, réseau coupé) fait échouer la navigation dans le routeur. La vue affiche alors « Cette page n'a pas pu se charger : ARGOS a peut-être été mis à jour. » avec un bouton « Recharger », qui recharge l'application à l'adresse demandée ; aucun rechargement automatique, qui perdrait la session tenue en mémoire (ADR-0033) [DÉCISION — porteur du projet, 2026-12-15, Q-1]. Le desktop n'est pas exposé à ce cas : son IHM est locale et n'est remplacée qu'à l'installation d'une nouvelle version, application fermée (ADR-0042).
 
 ## Observabilité
 
@@ -153,7 +153,7 @@ Voir proposal.md, « Écarts constatés » (mesure absente du constat, poids des
 | I-2 budget du paquet initial | script et intégration continue | test du script (dépassement, fichiers absents, paquet conforme) ; étape du job `ihm` | à écrire (tâches 2.1, 2.2) |
 | I-3 adresses et garde inchangées | unitaire et composants | `argos-ui/tests/recherche.test.mjs`, `argos-ui/tests/garde.test.mjs`, tests de `argos-ui/tests/vues/` sans modification d'assertion | à exécuter (tâche 1.3) |
 | D3 desktop | E2E | `e2e/desktop/recherche.spec.ts` (job E2E) ; `argos-desktop/test/ui-protocol.test.js` | à exécuter (tâche 3.1) |
-| Q-1 échec de chargement | composants | test qui simule un morceau introuvable, selon la réponse | à écrire après Q-1 (tâche 2.4) |
+| Échec de chargement (Q-1) | composants | test qui simule un morceau introuvable : message, bouton « Recharger », aucun rechargement automatique | à écrire (tâche 2.4) |
 
 ## Documentation durable impactée
 
@@ -163,4 +163,4 @@ Voir proposal.md, « Écarts constatés » (mesure absente du constat, poids des
 
 ## Questions ouvertes
 
-Q-1 (proposal.md) : traitement de l'échec de chargement d'une vue différée et son libellé.
+Aucune. Q-1 (proposal.md, « Questions ») a sa réponse : message dans la vue et bouton « Recharger », sans rechargement automatique [DÉCISION — porteur du projet, 2026-12-15].

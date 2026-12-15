@@ -35,7 +35,7 @@ Source : AUD-SEC-44 (audit du 2026-12-14) ; E-Q43 ; règle de `ParametresMarcheT
 
 ### Requirement: ENT-20 Durée maximale d'un passage de collecte MusicBrainz
 Le système NE DOIT PAS (MUST NOT) commencer un artiste ou un label après la durée `argos.entites.musicbrainz.duree-max-passage` (`PT1H`) depuis le début du passage ; les restants vont aux passages suivants, moins récemment lus d'abord, et une jauge DOIT (MUST) donner leur nombre.
-Source : AUD-PER-44 (audit du 2026-12-14) ; porteur du projet, 2026-12-15 (`PT1H`) ; Q-1 ; ENT-17. Statut : [PROPOSITION].
+Source : AUD-PER-44 (audit du 2026-12-14) ; porteur du projet, 2026-12-15 (`PT1H` ; jauge, Q-1) ; ENT-17. Statut : [PROPOSITION].
 
 #### Scenario: ENT-20-S1 Passage arrêté à l'échéance
 - **GIVEN** trois artistes suivis jamais collectés, la durée maximale réglée à `PT1H`, et une heure écoulée depuis le début du passage à la fin de la collecte du premier

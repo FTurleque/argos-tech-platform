@@ -4,7 +4,7 @@
 
 ### Requirement: ENT-21 Recherche des copies locales filtrée en base
 La recherche DOIT (MUST) trouver toute copie locale dont le nom ou un alias contient le texte, sans casse ni accent, quel que soit leur nombre, par un filtre en base sur des noms normalisés par le serveur, sans extension PostgreSQL. Au-delà de 200 copies correspondantes, elle DOIT (MUST) rendre les 200 premières par nom et signaler la liste locale incomplète.
-Source : AUD-PER-45 (/docs/audit/2026-12-14/findings.md) ; décision du porteur, 2026-12-15. Statut : [PROPOSITION].
+Source : AUD-PER-45 (/docs/audit/2026-12-14/findings.md) ; décision du porteur, 2026-12-15 (Q-1, Q-2). Statut : [PROPOSITION].
 
 #### Scenario: ENT-21-S1 Copie au-delà des 5 000 premières par nom
 - **GIVEN** 5 001 copies locales, dont « Zinedine Zidane » est la dernière dans l'ordre des noms, et aucune source externe branchée

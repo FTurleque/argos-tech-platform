@@ -185,7 +185,7 @@ Aucun contrat REST, MCP, IHM ni IPC ne change (instantané `argos-ui/src/api/ope
 |---|---|
 | Contrôles d'exploitation | `source-tmdb`, `source-musicbrainz`, `source-marche-travail` : nom, clés et valeurs inchangés (RS-1) |
 | Propriété nouvelle | `argos.entites.musicbrainz.duree-max-passage`, durée ISO-8601, `PT1H` dans `application.properties` [DÉCISION — porteur du projet, 2026-12-15] ; aucune variable `ARGOS_*` dans `compose.yaml`, `.env.example` ni le guide, comme `argos.veille-web.duree-max-passage` |
-| Métrique nouvelle | jauge `argos_musicbrainz_collecte_restantes` (nom indicatif), sans étiquette [PROPOSITION ; définition : Q-1] |
+| Métrique nouvelle | jauge `argos_musicbrainz_collecte_restantes` (nom indicatif), sans étiquette [PROPOSITION] ; elle compte les artistes et les labels suivis que le dernier passage n'a pas commencés, 0 quand le passage va au bout [DÉCISION — porteur du projet, 2026-12-15, Q-1] |
 | Motif d'arrêt nouveau | `DUREE_MAX_PASSAGE` dans le rapport de `CollecteMusique` et son journal (`interruption`) |
 | Refus de démarrer | message `<propriété> : https attendu, http n'est admis que vers la machine locale` ou `<propriété> : adresse http ou https attendue`, sans l'adresse (forme de `ParametresMarcheTravail.java:133-137`) |
 
@@ -213,7 +213,7 @@ Non applicable — aucune table ni requête modifiée ; `parutions_collectees_le
 
 ## Observabilité
 
-- Jauge du retard de collecte (RS-6) enregistrée par `CollecteMusique` dans le registre Micrometer, relevée à la fin de chaque passage effectif ; sans contact configuré, aucun passage n'a lieu et la jauge garde sa valeur (0 au démarrage). Définition à confirmer : Q-1 (proposal.md).
+- Jauge du retard de collecte (RS-6) enregistrée par `CollecteMusique` dans le registre Micrometer, relevée à la fin de chaque passage effectif ; sans contact configuré, aucun passage n'a lieu et la jauge garde sa valeur (0 au démarrage). Elle compte les artistes et les labels suivis que le dernier passage n'a pas commencés, 0 quand le passage va au bout [DÉCISION — porteur du projet, 2026-12-15, Q-1].
 - Journal du passage : `collecte des parutions : %d entités, %d échecs, interruption DUREE_MAX_PASSAGE`, et le nombre d'entités restantes, sur le modèle du journal de `CollecteWeb` (`passage de collecte web arrêté après …`).
 - Les métriques `argos_musicbrainz_limitations_total` et `argos_musicbrainz_file`, absentes de la table d'arc42 §8.6, y sont ajoutées avec la jauge nouvelle.
 
@@ -249,7 +249,7 @@ Non applicable — aucune table ni requête modifiée ; `parutions_collectees_le
 
 ### D3 — Contrôle d'adresse partagé, paramétrages créés au démarrage
 
-- **Statut** : [PROPOSITION] — action d'AUD-SEC-44, exigence ENT-19.
+- **Statut** : [DÉCISION — porteur du projet, 2026-12-15] — action d'AUD-SEC-44, exigence ENT-19.
 - **Choix** : `AdresseSource.exigerHttps(propriete, valeur)` porte la règle de `ParametresMarcheTravail.adresseConfiguree` ; `ClientTmdb` (ou un `ParametresTmdb` extrait sur le modèle de MusicBrainz), `ParametresMusicBrainz` et `ParametresMarcheTravail` l'appellent dans leur constructeur et portent `@Startup`, pour que le refus arrête le démarrage. Pour France Travail, le refus passe de la première collecte au démarrage.
 - **Justification** : une seule règle pour trois sources ; « démarrage refusé » n'est vrai que si le bean est créé au démarrage (proposal.md, « Écarts constatés ») ; le modèle `@Startup` plus constructeur qui lève existe déjà (`CatalogueUnivers`).
 - **Alternatives écartées** : contrôler l'adresse à chaque appel — l'erreur n'apparaît qu'à l'usage, la source reste silencieuse jusque-là ; un observateur de `StartupEvent` qui relit la configuration — duplique la lecture des propriétés ; laisser France Travail paresseux — deux comportements pour une même règle.
@@ -270,7 +270,7 @@ Non applicable — aucune table ni requête modifiée ; `parutions_collectees_le
 - Changement de comportement involontaire pendant la refonte → RS-1 : tests existants des trois sources et des deux collectes inchangés, relancés à chaque étape (tâches 1.3 à 1.5).
 - Conflit avec `barometres-emploi` si sa tâche 1.1 modifie le client France Travail → ordre et rebase décrits dans proposal.md (« Impact », dépendances), tâche 6.1.
 - Refus de démarrer en production à cause d'une adresse http déjà réglée → les adresses livrées sont en https ; note de version et guide d'exploitation (tâche 5.4).
-- Jauge mal comprise (nombre ou âge) → Q-1 ; la description de la métrique dans arc42 §8.6 dit ce qu'elle compte.
+- Jauge mal comprise → la description de la métrique dans arc42 §8.6 dit ce qu'elle compte : les entités non commencées par le dernier passage (Q-1).
 
 ## Écarts code / tests / specs / documentation
 
@@ -300,4 +300,4 @@ Voir proposal.md, « Écarts constatés » : motifs différents d'une source à 
 
 ## Questions ouvertes
 
-Q-1 (proposal.md) : définition de la jauge du retard ; non bloquante, la recommandation s'applique en attendant la réponse.
+Aucune. Q-1 (proposal.md, « Questions ») a sa réponse : la jauge compte les artistes et les labels suivis que le dernier passage n'a pas commencés, 0 quand le passage va au bout [DÉCISION — porteur du projet, 2026-12-15].

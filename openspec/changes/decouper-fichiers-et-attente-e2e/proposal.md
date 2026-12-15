@@ -44,7 +44,7 @@ Aucune — refactoring à comportement constant et test E2E rendu déterministe 
 
 - Les autres fichiers longs du constat : `argos-ui/src/mises-en-page/fantaisie/MiseEnPageFantaisie.vue` (478 lignes), `argos-ui/src/mises-en-page/gazette/MiseEnPageGazette.vue` (460), `argos-ui/src/views/RechercheEntites.vue` (399), `argos-ui/src/views/SuiviMarche.vue` (394), `argos-server/src/main/java/io/argos/mcp/OutilsSecurite.java` : la décision du porteur limite le découpage à `RechercheView` et `SubscriptionService` [DÉCISION — porteur du projet, 2026-12-15].
 - `LecteurJorf` et ses méthodes d'analyse XML [DÉCISION — porteur du projet, 2026-12-15].
-- Le caractère bloquant du seuil de 300 lignes : il reste un signalement [DÉCISION — porteur du projet, 2026-12-15] ; l'extension du signalement aux fichiers `.vue` est Q-1.
+- Le caractère bloquant du seuil de 300 lignes : il reste un signalement [DÉCISION — porteur du projet, 2026-12-15] ; le signalement n'est pas étendu aux fichiers `.vue` et `.ts` [DÉCISION — porteur du projet, 2026-12-15, Q-1].
 - Le chargement à la demande de `RechercheView` : changement `charger-vues-ihm-a-la-demande` (AUD-PER-46).
 
 ## Acteurs et parties prenantes
@@ -53,7 +53,7 @@ Aucune — refactoring à comportement constant et test E2E rendu déterministe 
 |---|---|---|
 | Développeur, agent de codage | découpe les deux fichiers, adapte les tests qui lisent leurs sources ou leurs méthodes, rend le parcours déterministe | [PROPOSITION] |
 | Relecteur | relit des fichiers d'une seule responsabilité | [PROPOSITION] |
-| Porteur du projet | a décidé le périmètre du découpage, le seuil et le remplacement de l'attente | [DÉCISION — porteur du projet, 2026-12-15] |
+| Porteur du projet | fixe le périmètre du découpage, le seuil, le remplacement de l'attente et le maintien du signalement aux seuls fichiers Java (Q-1) | [DÉCISION — porteur du projet, 2026-12-15] |
 
 ## Sources et preuves
 
@@ -78,7 +78,7 @@ Aucune — refactoring à comportement constant et test E2E rendu déterministe 
 ## Écarts constatés
 
 - **Preuves revérifiées au HEAD `c37b73dc`** : `RechercheView.vue` compte 605 lignes et `SubscriptionService.java` 667 (`wc -l` ; l'audit cite 606 et 668, en comptant une dernière ligne sans fin de ligne) ; l'attente fixe est en `:154`, seule de `e2e/tests`.
-- **Seuil des fichiers Vue** : arc42 §8.16 fixe le seuil de 300 lignes pour les fichiers Java ; la décision du porteur l'applique à `RechercheView.vue`, que `scripts/signaler-fichiers-longs.mjs` ne mesure pas (Q-1).
+- **Seuil des fichiers Vue** : arc42 §8.16 fixe le seuil de 300 lignes pour les fichiers Java ; la décision du porteur l'applique à `RechercheView.vue`, que `scripts/signaler-fichiers-longs.mjs` ne mesure pas ; ce changement ne l'étend pas aux fichiers `.vue` et `.ts` [DÉCISION — porteur du projet, 2026-12-15, Q-1].
 - **Règle d'architecture nominative** : la règle « seule l'API change l'état » vise les méthodes `suspend`, `reactivate` et `delete` de la seule classe `SubscriptionService` ; un déplacement de ces méthodes la rendrait vide sans la faire échouer (design.md D2).
 - **Commentaire du parcours** : `e2e/tests/chaine-automatisee.spec.ts:153` dit les alertes « produites à l'enregistrement des impacts » ; elles sont évaluées de façon asynchrone après la validation des impacts (`CorrelationEngine.java:203-212`).
 
@@ -97,8 +97,8 @@ Aucune — refactoring à comportement constant et test E2E rendu déterministe 
 
 allégée — découpage à comportement constant et une attente de test ; pas de modèle de données ni de contrat externe.
 
-## Questions ouvertes
+## Questions
 
-| ID | Question | Bloquante ? | Destinataire |
-|---|---|---|---|
-| Q-1 | `scripts/signaler-fichiers-longs.mjs` ne mesure que les fichiers Java ; doit-il aussi signaler, sans bloquer, les fichiers `.vue` et `.ts` d'`argos-ui` de plus de 300 lignes (au moins dix vues et mises en page aujourd'hui) ? Recommandation : non dans ce changement, la décision du 2026-12-15 ne portant que sur le maintien du signalement. | non | porteur du projet |
+| ID | Question | Réponse |
+|---|---|---|
+| Q-1 | `scripts/signaler-fichiers-longs.mjs` ne mesure que les fichiers Java ; doit-il aussi signaler, sans bloquer, les fichiers `.vue` et `.ts` d'`argos-ui` de plus de 300 lignes (au moins dix vues et mises en page aujourd'hui) ? | [DÉCISION — porteur du projet, 2026-12-15] non : le signalement n'est pas étendu aux fichiers `.vue` et `.ts` dans ce changement |

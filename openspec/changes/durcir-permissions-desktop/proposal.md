@@ -39,7 +39,7 @@ Non applicable — le comportement complète la capacité existante du client de
 
 ### Exclu
 
-- Les autres fusibles (`EnableEmbeddedAsarIntegrityValidation`, `OnlyLoadAppFromAsar`, `EnableCookieEncryption`, `GrantFileProtocolExtraPrivileges`, `LoadBrowserProcessSpecificV8Snapshot`) : hors de l'action du constat ; question Q-2.
+- Les autres fusibles (`EnableEmbeddedAsarIntegrityValidation`, `OnlyLoadAppFromAsar`, `EnableCookieEncryption`, `GrantFileProtocolExtraPrivileges`, `LoadBrowserProcessSpecificV8Snapshot`) : hors de l'action du constat ; pour `EnableEmbeddedAsarIntegrityValidation` et `OnlyLoadAppFromAsar` : [DÉCISION — porteur du projet, 2026-12-15, Q-2].
 - Le filtrage des permissions par origine de la page : seule l'IHM embarquée est chargée et la navigation est déjà bornée par `navigationAutorisee` (`argos-desktop/src/fenetre.js`) ; la règle reste fondée sur le type de permission, comme le gestionnaire de demandes.
 - macOS : aucune version n'est publiée pour ce système (ADR-0048) ; la signature ad hoc qu'exigerait la modification des fusibles sous macOS n'est pas traitée.
 - La signature de code des installeurs : décision inchangée (ADR-0048).
@@ -50,7 +50,7 @@ Non applicable — le comportement complète la capacité existante du client de
 |---|---|---|
 | Utilisateur du client desktop | aucun changement visible ; installe la nouvelle version annoncée | [PROPOSITION] |
 | Mainteneur (porteur du projet) | approuve la publication dans l'environnement `publication-desktop` | [EXIGENCE — NOT-09] |
-| Porteur du projet | a décidé la publication d'une nouvelle version après fusion | [DÉCISION — porteur du projet, 2026-12-15] |
+| Porteur du projet | décide la publication d'une nouvelle version après fusion, son numéro (Q-1) et le périmètre des fusibles (Q-2) | [DÉCISION — porteur du projet, 2026-12-15] |
 
 ## Sources et preuves
 
@@ -68,6 +68,7 @@ Non applicable — le comportement complète la capacité existante du client de
 | Publication : étiquette sur `main`, vérifications, approbation du mainteneur ; annonce sans installation | [EXIGENCE] | NOT-08, NOT-09 ; ADR-0048 (Accepté) ; `.github/workflows/publication-desktop.yml` |
 | Publication de la 0.4.0 : commit de version, étiquette, puis commit de documentation | [EXISTANT] | commits `f78bd70a` (version 0.4.0) et `ae084c49` (publication consignée) |
 | Nouvelle version publiée après fusion | [DÉCISION] | porteur du projet, 2026-12-15 |
+| Numéro : `0.4.1` si seul ce changement touche le client et l'IHM embarquée depuis la 0.4.0, sinon `0.5.0`, constaté à la publication | [DÉCISION] | porteur du projet, 2026-12-15 (Q-1) |
 
 ## Écarts constatés
 
@@ -88,9 +89,9 @@ Non applicable — le comportement complète la capacité existante du client de
 
 allégée — frontière de sécurité du client desktop et chaîne de publication, sans donnée ni contrat.
 
-## Questions ouvertes
+## Questions
 
-| ID | Question | Bloquante ? | Destinataire |
-|---|---|---|---|
-| Q-1 | Quel numéro pour la version publiée ? Recommandation : `0.4.1` si seul ce changement touche le client et l'IHM embarquée depuis `0.4.0`, sinon la version mineure suivante (`0.5.0`). Aucune règle de numérotation n'est écrite dans les sources. | non : se tranche à la tâche 4.1 | porteur du projet |
-| Q-2 | Faut-il aussi activer la validation d'intégrité de l'archive asar et le chargement depuis l'asar seul (`EnableEmbeddedAsarIntegrityValidation`, `OnlyLoadAppFromAsar`) ? Recommandation : non dans ce changement (hors de l'action du constat, validation non prise en charge sous Linux), à rouvrir par un constat dédié. | non | porteur du projet |
+| ID | Question | Réponse |
+|---|---|---|
+| Q-1 | Quel numéro pour la version publiée ? Aucune règle de numérotation n'est écrite dans les sources. | [DÉCISION — porteur du projet, 2026-12-15] `0.4.1` si seul ce changement touche le client et l'IHM embarquée depuis la 0.4.0, sinon `0.5.0`, constaté à la publication |
+| Q-2 | Faut-il aussi activer la validation d'intégrité de l'archive asar et le chargement depuis l'asar seul (`EnableEmbeddedAsarIntegrityValidation`, `OnlyLoadAppFromAsar`) ? | [DÉCISION — porteur du projet, 2026-12-15] non, hors de ce changement (recommandation suivie : hors de l'action du constat, validation non prise en charge sous Linux), à rouvrir par un constat dédié |

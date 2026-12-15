@@ -17,8 +17,8 @@ Le sprint 1 place AUD-QUA-42 avant les trois autres constats, qui en dépendent 
 - **Socle commun des sources externes** dans `io.argos.ingestion` (AUD-QUA-42) : état de santé d'une source (dernière réponse, dernière erreur, échecs consécutifs), erreur d'une source portant un motif et le délai `Retry-After`, construction du contrôle d'exploitation, appel borné (envoi par le client de `commun.http.ClientsHttp`, corps lu sous la taille maximale, délai, interruption et panne traduits en motif), suivi de l'état autour d'un appel. Chaque source ne garde que sa spécificité : authentification (clé, contact du `User-Agent`, jeton OAuth2), file ou débit, pagination, décodage, classement des statuts HTTP [PROPOSITION — action d'AUD-QUA-42]. Les noms de motifs, les clés du contrôle d'exploitation, les messages et les tests existants restent inchangés : aucun comportement ne change.
 - **Limiteur par seconde** déplacé à la racine d'`io.argos.ingestion` sous le nom `DebitSortant`, distinct de `commun.securite.LimiteurDebit`, employé par TMDB et France Travail ; une règle d'architecture refuse qu'un paquet de source d'`io.argos.ingestion` dépende d'un autre [PROPOSITION — action d'AUD-QUA-43]. MusicBrainz garde sa file à une requête par seconde, qui attend au lieu de refuser (ENT-17) : design.md D2.
 - **ENT-19** (capacité `entites-suivies`) : les adresses configurées de TMDB et de MusicBrainz exigent https, http n'étant admis que vers `localhost`, `127.0.0.1` et `[::1]` ; sinon le serveur refuse de démarrer, en nommant la propriété. Le contrôle est celui de `ParametresMarcheTravail`, placé dans le socle et partagé par les trois sources [PROPOSITION — action d'AUD-SEC-44].
-- **ENT-20** (capacité `entites-suivies`) : un passage de collecte MusicBrainz ne commence plus d'entité une fois écoulée la durée `argos.entites.musicbrainz.duree-max-passage`, réglée à `PT1H` [DÉCISION — porteur du projet, 2026-12-15] sur le modèle de `argos.veille-web.duree-max-passage` ; une jauge mesure le retard de collecte [PROPOSITION — action d'AUD-PER-44 ; définition de la jauge : Q-1].
-- Les trois paramétrages de source sont créés au démarrage du serveur (`@Startup`) : une adresse refusée arrête le démarrage, pour France Travail comme pour TMDB et MusicBrainz (design.md D3).
+- **ENT-20** (capacité `entites-suivies`) : un passage de collecte MusicBrainz ne commence plus d'entité une fois écoulée la durée `argos.entites.musicbrainz.duree-max-passage`, réglée à `PT1H` [DÉCISION — porteur du projet, 2026-12-15] sur le modèle de `argos.veille-web.duree-max-passage` ; une jauge mesure le retard de collecte [PROPOSITION — action d'AUD-PER-44] : elle compte les artistes et les labels suivis que le dernier passage n'a pas commencés, 0 quand le passage va au bout [DÉCISION — porteur du projet, 2026-12-15, Q-1].
+- Les trois paramétrages de source sont créés au démarrage du serveur (`@Startup`) : une adresse refusée arrête le démarrage, pour France Travail comme pour TMDB et MusicBrainz [DÉCISION — porteur du projet, 2026-12-15] (design.md D3).
 - **BREAKING** : aucun contrat REST, MCP ni IHM ne change. Une instance dont `argos.entites.tmdb.url` ou `argos.entites.musicbrainz.url` vise un hôte distant en http ne démarre plus ; les valeurs livrées sont en https. Aucune migration Flyway.
 
 ## Capabilities — Capacités
@@ -60,7 +60,7 @@ Aucune.
 | Exploitant | règle les adresses des sources ; voit un refus de démarrage pour une adresse http distante ; lit la jauge du retard de collecte | [PROPOSITION] |
 | Développeur, agent de codage | écrit une quatrième source sur le socle, sans recopier état, erreur ni appel borné | [PROPOSITION] |
 | Personne qui suit des artistes ou des labels | reçoit ses parutions au fil des passages, l'ordre d'ancienneté évitant la famine | [EXIGENCE] — ENT-13, ENT-17 |
-| Porteur du projet | a fixé la durée maximale d'un passage MusicBrainz à une heure | [DÉCISION — porteur du projet, 2026-12-15] |
+| Porteur du projet | fixe la durée maximale d'un passage MusicBrainz à une heure, la définition de la jauge du retard (Q-1) et le contrôle des trois adresses de source au démarrage (design.md D3) | [DÉCISION — porteur du projet, 2026-12-15] |
 
 ## Sources et preuves
 
@@ -83,6 +83,8 @@ Aucune.
 | Ordre d'ancienneté : entité jamais lue d'abord, puis la moins récemment lue | [EXISTANT] | `entites/CollecteMusique.java:110-117` |
 | Modèle de durée maximale d'un passage | [EXISTANT] | `signal/web/CollecteWeb.java:113-114`, `:140-147` ; `application.properties:223` (`PT4M`) |
 | Durée maximale d'un passage MusicBrainz : une heure | [DÉCISION — porteur du projet, 2026-12-15] | consigne du coordinateur du sprint 1, 2026-12-15 |
+| Jauge du retard de collecte : les artistes et les labels suivis que le dernier passage n'a pas commencés, 0 quand le passage va au bout | [DÉCISION — porteur du projet, 2026-12-15] | Q-1 |
+| Paramétrages des trois sources, France Travail compris, contrôlés au démarrage : une adresse invalide empêche le serveur de démarrer | [DÉCISION — porteur du projet, 2026-12-15] | design.md D3 |
 | Refus de démarrer sur une configuration invalide : bean `@Startup` dont le constructeur lève l'erreur | [EXISTANT] | `catalog/univers/CatalogueUnivers.java:28-29` ; `CatalogueUniversTest#ent04S2UneListeSansOeuvreEmpecheLeDemarrage` |
 | Débit et reprise MusicBrainz | [EXIGENCE] | ENT-17, `/openspec/specs/entites-suivies/spec.md` |
 | Question E-Q43 ouverte : refuser une adresse TMDB qui n'est pas en https | [QUESTION] | `/docs/specifications/entites-suivies.md` (questions ouvertes, E-Q43) |
@@ -100,7 +102,7 @@ Aucune.
 - **Contrats d'interface** : aucun changement REST, MCP, IHM ni desktop. Contrôles d'exploitation `source-tmdb`, `source-musicbrainz`, `source-marche-travail` inchangés (nom, clés, valeurs).
 - **Données et persistance** : aucune ; la jauge lit l'état du passage, pas une table nouvelle.
 - **Sécurité, confidentialité, droits** : le jeton de lecture TMDB ne peut plus partir vers un hôte distant en clair ; le contact MusicBrainz non plus. Frontières B13 et B14 de D-12 renforcées.
-- **Exploitation et observabilité** : propriété `argos.entites.musicbrainz.duree-max-passage` (`PT1H`), sans variable `ARGOS_*` : réglage par `application.properties`, comme `argos.veille-web.duree-max-passage` ; `.env.example`, `compose.yaml` et le guide de déploiement inchangés. Une jauge `argos_` nouvelle (nom indicatif `argos_musicbrainz_collecte_restantes`). Refus de démarrer sur une adresse de source http distante.
+- **Exploitation et observabilité** : propriété `argos.entites.musicbrainz.duree-max-passage` (`PT1H`), sans variable `ARGOS_*` : réglage par `application.properties`, comme `argos.veille-web.duree-max-passage` ; `.env.example`, `compose.yaml` et le guide de déploiement inchangés. Une jauge `argos_` nouvelle (nom indicatif `argos_musicbrainz_collecte_restantes`) : artistes et labels suivis non commencés par le dernier passage. Refus de démarrer sur une adresse de source http distante.
 - **Documentation durable à mettre à jour** : `/docs/specifications/entites-suivies.md` (en-tête, musique, qualités, E-Q43, traçabilité), `/docs/specifications/README.md` (ENT-01 à ENT-20), `/docs/architecture/arc42/05-vue-blocs.md` (§5.4.5, §5.4.6), `/docs/architecture/arc42/08-concepts-transverses.md` (§8.5 ligne `entites-collecte-musique`, §8.6 métriques, appels sortants), `/docs/architecture/diagrams/d-12-frontieres-confiance.md` (B13, B14).
 - **ADR** : ADR-0039 (Accepté, appels sortants) et ADR-0045 (Accepté, entités suivies) appliqués sans changement ; ADR-0046 (Accepté, France Travail) inchangé. Aucun nouvel ADR : rangement local d'un module (design.md, décisions D1 à D4).
 - **Dépendances entre changements** :
@@ -111,8 +113,8 @@ Aucune.
 
 complète — un socle partagé par trois sources, deux exigences nouvelles, une décision de création au démarrage et une jauge ; les frontières d'`io.argos.ingestion` changent (règle d'architecture nouvelle).
 
-## Questions ouvertes
+## Questions
 
-| ID | Question | Bloquante ? | Destinataire |
-|---|---|---|---|
-| Q-1 | Définition de la jauge du retard de collecte MusicBrainz : nombre d'artistes et de labels suivis que le dernier passage n'a pas commencés (recommandé, 0 quand le passage va au bout), ou âge de la plus ancienne collecte des entités suivies ? [QUESTION] | non : ENT-20 et la tâche 4.3 suivent la recommandation, à remplacer si le porteur choisit l'autre | porteur du projet |
+| ID | Question | Réponse |
+|---|---|---|
+| Q-1 | Définition de la jauge du retard de collecte MusicBrainz : nombre d'artistes et de labels suivis que le dernier passage n'a pas commencés (0 quand le passage va au bout), ou âge de la plus ancienne collecte des entités suivies ? | [DÉCISION — porteur du projet, 2026-12-15] nombre d'artistes et de labels suivis que le dernier passage n'a pas commencés, 0 quand le passage va au bout |
