@@ -73,7 +73,7 @@ Configuration : une propriété nouvelle, argos.entites.musicbrainz.duree-max-pa
 
 ## Preuves
 
-Commits de la branche `claude/mutualiser-sources-externes-dee0a4` : `c616d6e0` (groupe 1), `d82331fe` (groupe 2), `6ea0c89b` (groupes 3 et 4), puis la documentation (groupe 5).
+Branche `claude/mutualiser-sources-externes-dee0a4` : un commit par groupe (socle commun, ENT-19, ENT-20, documentation), puis les suites des relectures.
 
 - 1.1 — `PaquetsDeSourceIndependantsTest`, lancé avant `DebitSortant`, échoue en citant les seules dépendances `ingestion.francetravail.ClientMarcheTravail` → `ingestion.tmdb.LimiteurDebit` (champ, constructeur, appel de `reserverAppel`) ; le cas de la classe factice (`architecture/exemples/sources/emprunteuse` → `preteuse`) échoue comme attendu. Après 1.2, la règle passe sur le code de production.
 - 1.2 à 1.5 — `ClientTmdbTest` (29), `SanteTmdbTest` (3), `ClientMusicBrainzTest` (28), `SanteMusicBrainzTest` (3), `CacheMusicBrainzTest` (2), `ClientMarcheTravailTest` (22), `SanteMarcheTravailTest` (3), `ParametresMarcheTravailTest` (6), `ClientsHttpCommunsTest` (2), `MethodesAtteintesEnProductionTest` (2) passent sans modification de test ; tests du socle : `EtatSourceTest` (6, un motif par nature), `SanteSourceTest` (3), `AppelBorneTest` (9), `DebitSortantTest` (3). `grep -rn "LimiteurDebit" argos-server/src/main/java/io/argos/ingestion` est vide.
