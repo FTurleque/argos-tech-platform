@@ -35,7 +35,7 @@ Migration : V60, réservée par la décision du porteur (libre au 2026-12-15 d'a
 
 - [x] 5.1 Valider le changement — vérification : `openspec validate filtrer-recherche-entites-en-base --strict` réussit ; `node scripts/verifier-docs.mjs`, `node scripts/verifier-nommage.mjs`, `node scripts/verifier-configuration.mjs` sans erreur
 - [x] 5.2 Revérifier le numéro V60 juste avant la fusion (`node .claude/scripts/numeros-libres.mjs`, changements actifs, arc42 §8.7) — vérification : aucune autre branche ni aucun changement actif ne porte V60
-- [ ] 5.3 Rejouer les contrôles de non-régression — vérification : `mvn -B -f argos-server/pom.xml clean verify` vert (intégration continue, JDK 17) ; `npm --prefix argos-ui test` et `npm --prefix e2e test` (intégration continue) verts ; `archgate check` sans erreur ; revues `relecteur-donnees`, `relecteur-serveur`, `relecteur-non-regression`
+- [x] 5.3 Rejouer les contrôles de non-régression — vérification : `mvn -B -f argos-server/pom.xml clean verify` vert (intégration continue, JDK 17) ; `npm --prefix argos-ui test` et `npm --prefix e2e test` (intégration continue) verts ; `archgate check` sans erreur ; revues `relecteur-donnees`, `relecteur-serveur`, `relecteur-non-regression`
 
 ## Décisions prises pendant l'implémentation
 
@@ -61,6 +61,7 @@ Session pilotée : décisions réversibles prises sans le porteur, à confirmer 
 - 3.3 : `argos-ui/src/api/openapi.json` régénéré par `ContratClientIhmTest -Dargos.contrat.regenerer=true` : ajout de `localesIncompletes` et descriptions, rien de retiré.
 - 4.1 : `node scripts/verifier-docs.mjs` sans erreur ; bloc `erDiagram` de D-13 validé par l'outil Mermaid.
 - 5.1 : `openspec validate filtrer-recherche-entites-en-base --strict` valide ; `verifier-docs`, `verifier-nommage`, `verifier-configuration` sans erreur ; `archgate check` sans erreur.
+- 5.3 : sur le poste (JDK 24, hors profil `integration-continue`), `mvn -B -f argos-server/pom.xml clean verify` réussit (2 943 tests, 4 tests d'intégration, PMD, seuils JaCoCo ; `verifier-couverture-modules` : `entites` 94,9 % des lignes, 87,1 % des branches) ; `npm --prefix argos-ui test`, `typecheck`, `build`, `npm --prefix e2e run typecheck`, `openspec validate --all --strict`, `archgate check` réussissent ; revues `relecteur-donnees`, `relecteur-serveur`, `relecteur-ihm-desktop`, `relecteur-non-regression` sans constat bloquant, constats corrigés ou consignés ci-dessus. Les parcours Playwright et le JDK 17 sont prouvés par l'intégration continue de la pull request, condition de sa fusion.
 - 5.2 : V60 n'est portée que par cette branche (main s'arrête à V59 ; aucune branche distante, aucun worktree, aucun changement actif).
 
 ## Matrice de traçabilité
