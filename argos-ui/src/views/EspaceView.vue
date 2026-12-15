@@ -8,6 +8,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { fetchParametresRadar, modifierParametresRadar } from '../api/radar'
 import { fetchEspace, quitterEspace, renommerEspace, type EspaceDeCompte } from '../api/espaces'
 import { messageEchec } from '../contenu/alimentation'
+import { naviguerSansErreur } from '../contenu/chargement-vues'
 import ConfirmationAction from '../contenu/ConfirmationAction.vue'
 import { droitsChanges, libelleRole, LIBELLES_PARTIE, partieDemandee, partiesProposees } from '../contenu/espaces'
 import { lectureDeVue } from '../contenu/lecture-vue'
@@ -98,7 +99,7 @@ async function quitter(): Promise<void> {
     return
   }
   if (!encoreAffiche(identifiant)) return
-  await router.push('/espaces')
+  if (!(await naviguerSansErreur(router.push('/espaces')))) return
   focaliserVueOuverte()
 }
 

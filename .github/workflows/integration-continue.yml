@@ -89,6 +89,9 @@ jobs:
       - run: npm test
       - run: npm run typecheck
       - run: npm run build
+      # AUD-PER-46 : paquet initial (fichiers cités par dist/index.html) dans son budget, relevé seulement par le porteur.
+      - name: Budget du paquet initial
+        run: node ../scripts/verifier-budget-ihm.mjs dist
       # AUD-DEP-19 : licences des dépendances npm livrées (vue, vue-router, polices…) et textes de licence présents.
       - name: Licences des dépendances livrées
         run: node ../scripts/verifier-licences-npm.mjs --paquet .

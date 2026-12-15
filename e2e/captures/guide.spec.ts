@@ -160,7 +160,7 @@ test('captures du compte alice : Recherche, Inventaire, ARGOS en bref, Guide uti
     await capturer(page, enCours, fichier)
   }
   await page.evaluate(() => { window.location.hash = '#/exploitation/integrite' })
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Intégrité des impacts', level: 1 })).toBeVisible()
   await capturer(page, enCours, 'integrite.webp')
 })
 

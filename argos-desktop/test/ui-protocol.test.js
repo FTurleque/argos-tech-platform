@@ -14,6 +14,20 @@ test('un fichier du build est servi', () => {
   assert.equal(resolveUiFile('app://argos/assets/index.js', RACINE_UI), path.join(RACINE_UI, 'assets', 'index.js'));
 });
 
+test('AUD-PER-46 : un morceau à empreinte d’une vue chargée à la demande est servi en script ou en style', () => {
+  // Noms produits par Vite : empreinte de contenu en base64url, tirets et soulignés compris.
+  for (const [nom, type] of [
+    ['RechercheView-K6ShKixx.js', 'text/javascript; charset=utf-8'],
+    ['index--LYisgXL.js', 'text/javascript; charset=utf-8'],
+    ['EspacesView-BoX89J4-.css', 'text/css; charset=utf-8'],
+    ['lecture-vue-Me_QSKJ1.js', 'text/javascript; charset=utf-8'],
+  ]) {
+    const fichier = resolveUiFile(`app://argos/assets/${nom}`, RACINE_UI);
+    assert.equal(fichier, path.join(RACINE_UI, 'assets', nom), nom);
+    assert.equal(mimeType(fichier), type, nom);
+  }
+});
+
 test('impossible de sortir du dossier de l\u2019IHM', () => {
   const inside = (file) => file === undefined || file === RACINE_UI || file.startsWith(RACINE_UI + path.sep);
   for (const url of [
