@@ -73,7 +73,7 @@ public class SuiviDesEntites {
                 page.items().stream().map(RechercheEntites.Resultat::identifiant).toList());
         return page.convertir(resultat -> new EntiteVue(resultat.identifiant().texte(), resultat.identifiant().source().type(),
                 resultat.nom(), resultat.indice(), etat(suivies, resultat.identifiant()), comptes.get(resultat.identifiant()),
-                reponse.externeIndisponible()));
+                reponse.externeIndisponible(), reponse.localesIncompletes()));
     }
 
     /**

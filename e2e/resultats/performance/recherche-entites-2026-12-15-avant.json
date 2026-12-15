@@ -1,0 +1,91 @@
+{
+  "date": "2026-12-15T19:42:30.803Z",
+  "revision": "bad09e5f",
+  "phase": "avant",
+  "objet": "Recherche d’entités avec 5 000 copies locales (changement filtrer-recherche-entites-en-base, ENT-21)",
+  "environnement": "pile de test locale de la campagne (base de e2e/compose.yaml, quarkus:dev http://localhost:8090), sans clé TMDB ni contact MusicBrainz",
+  "jeuDeDonnees": "5000 copies locales (donnees-entites.sql, 5000 demandées), deux alias accentués chacune",
+  "nomsNormalises": false,
+  "parametres": {
+    "appelsParOperation": 200,
+    "concurrence": 4,
+    "echauffement": 20
+  },
+  "resultats": [
+    {
+      "id": "GET /api/v1/entites?q=an",
+      "type": "REST",
+      "libelle": "texte fréquent de deux lettres",
+      "appels": 200,
+      "p50Ms": 141.4,
+      "p95Ms": 213.9,
+      "maxMs": 240.2,
+      "erreurs": 0,
+      "premiereErreur": null,
+      "verdict": "DANS_LA_CIBLE",
+      "chemin": "/api/v1/entites?q=an",
+      "elements": 50,
+      "total": 1567,
+      "externeIndisponible": true,
+      "localesIncompletes": null
+    },
+    {
+      "id": "GET /api/v1/entites?q=zygmunt",
+      "type": "REST",
+      "libelle": "texte rare",
+      "appels": 200,
+      "p50Ms": 127.6,
+      "p95Ms": 211.1,
+      "maxMs": 344.6,
+      "erreurs": 0,
+      "premiereErreur": null,
+      "verdict": "DANS_LA_CIBLE",
+      "chemin": "/api/v1/entites?q=zygmunt",
+      "elements": 1,
+      "total": 1,
+      "externeIndisponible": true,
+      "localesIncompletes": null
+    },
+    {
+      "id": "GET /api/v1/entites?q=hélène",
+      "type": "REST",
+      "libelle": "texte accentué",
+      "appels": 200,
+      "p50Ms": 113,
+      "p95Ms": 192.5,
+      "maxMs": 312,
+      "erreurs": 0,
+      "premiereErreur": null,
+      "verdict": "DANS_LA_CIBLE",
+      "chemin": "/api/v1/entites?q=h%C3%A9l%C3%A8ne",
+      "elements": 50,
+      "total": 417,
+      "externeIndisponible": true,
+      "localesIncompletes": null
+    },
+    {
+      "id": "GET /api/v1/entites?q=an&type=PERSONNE",
+      "type": "REST",
+      "libelle": "texte fréquent avec type",
+      "appels": 200,
+      "p50Ms": 36.6,
+      "p95Ms": 58.8,
+      "maxMs": 80.3,
+      "erreurs": 0,
+      "premiereErreur": null,
+      "verdict": "DANS_LA_CIBLE",
+      "chemin": "/api/v1/entites?q=an&type=PERSONNE",
+      "elements": 50,
+      "total": 833,
+      "externeIndisponible": true,
+      "localesIncompletes": null
+    }
+  ],
+  "verdict": {
+    "valide": true,
+    "dansLaCible": true,
+    "horsCible": [],
+    "enErreur": [],
+    "codeSortie": 0
+  }
+}

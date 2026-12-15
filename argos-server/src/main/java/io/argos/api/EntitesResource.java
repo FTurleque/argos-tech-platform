@@ -73,7 +73,8 @@ public class EntitesResource extends RessourceLimiteeParCompte {
     public static class DemandeEntites extends DemandePage {
 
         @Parameter(description = "Texte cherché dans le nom et les alias (sans casse ni accent), de "
-                + RechercheEntites.TEXTE_MIN + " à " + RechercheEntites.TEXTE_MAX + " caractères", required = true)
+                + RechercheEntites.TEXTE_MIN + " à " + RechercheEntites.TEXTE_MAX + " caractères, sans caractère de contrôle",
+                required = true)
         @QueryParam("q")
         String texte;
 
@@ -83,9 +84,10 @@ public class EntitesResource extends RessourceLimiteeParCompte {
 
         String texteCherche() {
             String cherche = texte == null ? "" : texte.strip();
-            if (cherche.length() < RechercheEntites.TEXTE_MIN || cherche.length() > RechercheEntites.TEXTE_MAX) {
+            if (cherche.length() < RechercheEntites.TEXTE_MIN || cherche.length() > RechercheEntites.TEXTE_MAX
+                    || cherche.chars().anyMatch(Character::isISOControl)) {
                 throw new DonneeInvalide("DONNEE_INVALIDE", "Le paramètre « q » compte de " + RechercheEntites.TEXTE_MIN
-                        + " à " + RechercheEntites.TEXTE_MAX + " caractères.", "q");
+                        + " à " + RechercheEntites.TEXTE_MAX + " caractères, sans caractère de contrôle.", "q");
             }
             return cherche;
         }

@@ -12,20 +12,21 @@
 // 4. relève le plan de la lecture des fiches sous la RLS (EXPLAIN ANALYZE, tâche 2.2) et écrit
 //    e2e/resultats/performance/pages-profondes-<date>.json, comparé à pages-profondes-2026-12-01.json.
 // Node.js seul (ADR-0021). Jamais lancée par `npm --prefix e2e test`.
-import { spawnSync } from 'node:child_process'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cheminDocker } from '../support/docker.mjs'
 import {
-  COMPOSE,
   E2E,
   URL_API,
   api,
   arreter,
+  arreterBase,
+  arreterEtAttendre,
+  attendreReprise,
+  demarrerBase,
   demarrerServeur,
+  ecrireRapport,
   espaceDe,
-  executer,
   jeton,
   mesurerEnSequence,
   preparer,
@@ -44,8 +45,6 @@ const FICHES = 1000
 const PAGE_DU_PLAN = [4, 200]
 const PAGES = [[0, 50], [19, 50], [100, 50], [0, 200], PAGE_DU_PLAN]
 const PREFIXE_DU_PLAN = (PAGE_DU_PLAN[0] + 1) * PAGE_DU_PLAN[1]
-const ATTENTE_REPRISE_MS = 10 * 60_000
-const INTERVALLE_REPRISE_MS = 5000
 const REPRISE_ARRETEE = { ARGOS_SIGNAL_REPRISE_TEXTES_CADENCE: 'off' }
 const REPRISE_ACTIVE = { ARGOS_SIGNAL_REPRISE_TEXTES_CADENCE: '5s' }
 
@@ -132,15 +131,6 @@ function avisSansTexteReduit() {
     .toString().trim())
 }
 
-/** Attend que chaque avis ait son texte réduit enregistré, relu toutes les INTERVALLE_REPRISE_MS jusqu'à la limite. */
-async function attendreReprise(limite = Date.now() + ATTENTE_REPRISE_MS) {
-  const restants = avisSansTexteReduit()
-  if (restants === 0) return
-  if (Date.now() >= limite) throw new Error('textes réduits non repris après 10 minutes')
-  console.log(`reprise des textes réduits : ${restants} avis restants`)
-  await new Promise((resoudre) => setTimeout(resoudre, INTERVALLE_REPRISE_MS))
-  await attendreReprise(limite)
-}
 
 /** Plan de la lecture du préfixe des fiches (FichesEnBase.premieres) sous le rôle et le contexte de l'experte. */
 function planDesFiches(contexte, nombre) {
@@ -160,8 +150,7 @@ ROLLBACK;
 }
 
 /** Écart de chaque p95 à la mesure de référence (même libellé), en millisecondes. */
-function comparaison(phases) {
-  const reference = JSON.parse(readFileSync(join(RESULTATS, REFERENCE), 'utf8'))
+function comparaison(phases, reference) {
   const p95Reference = new Map(reference.resultats.map((resultat) => [resultat.id, resultat.p95Ms]))
   return phases.flatMap((mesure) => mesure.resultats
     .filter((resultat) => p95Reference.has(resultat.id))
@@ -171,7 +160,7 @@ function comparaison(phases) {
 }
 
 /** Rapport de la campagne : mesures des deux phases, écarts à la référence, plan des fiches et verdict. */
-function construireRapport(reglages, contexte, avant, apres) {
+function construireRapport(reglages, contexte, avant, apres, reference) {
   const phases = [avant, apres]
   return {
     date: new Date().toISOString(),
@@ -184,7 +173,7 @@ function construireRapport(reglages, contexte, avant, apres) {
     parametres: { appelsParOperation: reglages.appelsParOperation, concurrence: reglages.concurrence,
       echauffement: reglages.echauffement },
     phases,
-    comparaison: comparaison(phases),
+    comparaison: comparaison(phases, reference),
     planFiches: planDesFiches(contexte, PREFIXE_DU_PLAN),
     // Verdict sur le comportement livré (texte réduit enregistré) ; la première phase mesure le calcul à la lecture
     // qu'il remplace, pour comparaison.
@@ -195,14 +184,12 @@ function construireRapport(reglages, contexte, avant, apres) {
 async function principal() {
   const reglages = parametres(process.env)
   verifierHoteLocal(URL_API)
+  // Lue avant la campagne : une référence absente l'arrête avant les mesures au lieu de les perdre.
+  const reference = JSON.parse(readFileSync(join(RESULTATS, REFERENCE), 'utf8'))
   let serveur = null
-  // Une base déjà en marche (pile lancée par ailleurs) est réutilisée et laissée en place.
-  const baseEnMarche = Boolean(spawnSync(cheminDocker(), [...COMPOSE, 'ps', '-q', 'postgres'], { cwd: E2E })
-    .stdout?.toString().trim())
+  let baseDemarree = false
   try {
-    if (executer(cheminDocker(), [...COMPOSE, 'up', '-d', '--wait']) !== 0) {
-      throw new Error('base de test indisponible : Docker est-il démarré ?')
-    }
+    baseDemarree = demarrerBase()
     serveur = await serveurDeLaCampagne(REPRISE_ARRETEE)
     let jetons = await jetonsDesComptes()
     await preparer(jetons, reglages)
@@ -210,25 +197,20 @@ async function principal() {
     psql(['-v', `espace_fiches=${contexte.espace}`, '-v', `auteur=${contexte.experte}`, '-v', `fiches=${FICHES}`],
       readFileSync(join(ICI, 'donnees-pages-profondes.sql')))
     const avant = await phase('texte réduit calculé à la lecture', jetons, reglages)
-    arreter(serveur)
+    await arreterEtAttendre(serveur)
     serveur = await serveurDeLaCampagne(REPRISE_ACTIVE)
-    await attendreReprise()
+    await attendreReprise(avisSansTexteReduit, 'textes réduits')
     // Le serveur redémarré relance le Keycloak des Dev Services : nouveaux jetons et nouveaux sujets OIDC, auxquels les
     // comptes de la campagne sont rattachés par leur adresse avant tout appel (sinon un compte neuf et vide répondrait).
     jetons = await jetonsDesComptes()
     rattacherAuxNouveauxSujets(jetons)
     const apres = await phase('texte réduit enregistré', jetons, reglages)
     verifierMemesPages(avant, apres)
-    const rapport = construireRapport(reglages, contexte, avant, apres)
-    const date = rapport.date
-    mkdirSync(RESULTATS, { recursive: true })
-    const fichier = `pages-profondes-${date.slice(0, 10)}.json`
-    writeFileSync(join(RESULTATS, fichier), `${JSON.stringify(rapport, null, 2)}\n`)
-    console.log(`rapport : e2e/resultats/performance/${fichier} ; code de sortie ${rapport.verdict.codeSortie}`)
-    return rapport.verdict.codeSortie
+    const rapport = construireRapport(reglages, contexte, avant, apres, reference)
+    return ecrireRapport(`pages-profondes-${rapport.date.slice(0, 10)}.json`, rapport)
   } finally {
     arreter(serveur)
-    if (!baseEnMarche && !process.env.ARGOS_E2E_GARDER_BASE) executer(cheminDocker(), [...COMPOSE, 'down', '--volumes'])
+    arreterBase(baseDemarree)
   }
 }
 

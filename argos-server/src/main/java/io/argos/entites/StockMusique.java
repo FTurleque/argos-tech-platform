@@ -67,11 +67,13 @@ class StockMusique {
         boolean premiere = jdbc.unique("SELECT parutions_collectees_le IS NULL FROM entite WHERE identifiant = ?",
                 Jdbc.parametres(entite.texte()), ligne -> ligne.getBoolean(1)).orElse(true);
         jdbc.modifier("""
-                UPDATE entite SET nom = ?, alias = ?, identifiants_externes = identifiants_externes
-                    || jsonb_build_object('musicbrainz', ?::text), mis_a_jour_le = ?, parutions_collectees_le = ?
+                UPDATE entite SET nom = ?, alias = ?, nom_normalise = ?, alias_normalises = ?,
+                    identifiants_externes = identifiants_externes || jsonb_build_object('musicbrainz', ?::text),
+                    mis_a_jour_le = ?, parutions_collectees_le = ?
                 WHERE identifiant = ?
-                """, Jdbc.parametres(identite.nom(), new Jdbc.Tableau("text", identite.alias()), identite.mbid(),
-                Conversions.utc(instant), Conversions.utc(instant), entite.texte()));
+                """, Jdbc.parametres(identite.nom(), new Jdbc.Tableau("text", identite.alias()),
+                NomsNormalises.nom(identite.nom()), new Jdbc.Tableau("text", NomsNormalises.alias(identite.alias())),
+                identite.mbid(), Conversions.utc(instant), Conversions.utc(instant), entite.texte()));
         Map<Cle, Enregistree> existantes = new HashMap<>();
         Set<String> groupesConnus = new HashSet<>();
         jdbc.lister("""
