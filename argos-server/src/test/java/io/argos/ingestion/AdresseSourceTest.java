@@ -18,7 +18,7 @@ class AdresseSourceTest {
     private static final String PROPRIETE = "argos.source.url";
 
     private static String refus(String adresse) {
-        return assertThrows(IllegalArgumentException.class, () -> AdresseSource.exigerHttps(PROPRIETE, adresse), adresse)
+        return assertThrows(IllegalArgumentException.class, () -> AdresseSource.exigerAdresseSure(PROPRIETE, adresse), adresse)
                 .getMessage();
     }
 
@@ -42,7 +42,7 @@ class AdresseSourceTest {
     @Test
     void unRefusNeRattacheNiLAdresseNiSonErreurDAnalyse() {
         IllegalArgumentException refus = assertThrows(IllegalArgumentException.class,
-                () -> AdresseSource.exigerHttps(PROPRIETE, "https://exem ple.test/x"));
+                () -> AdresseSource.exigerAdresseSure(PROPRIETE, "https://exem ple.test/x"));
         assertNull(refus.getCause());
         assertFalse(refus.getMessage().contains("exem"), refus.getMessage());
     }
@@ -51,7 +51,7 @@ class AdresseSourceTest {
     void httpsEtHttpVersLaMachineLocaleSontAdmis() {
         for (String adresse : List.of("https://api.exemple.test/3", "https://10.0.0.5:8443/ws/2", "http://localhost:8080/3",
                 "http://127.0.0.1:9000/ws/2", "http://[::1]:9000/ws/2")) {
-            assertEquals(adresse, AdresseSource.exigerHttps(PROPRIETE, adresse));
+            assertEquals(adresse, AdresseSource.exigerAdresseSure(PROPRIETE, adresse));
         }
     }
 }

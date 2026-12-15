@@ -86,7 +86,7 @@ classDiagram
         +prendre() boolean
     }
     class AdresseSource {
-        +exigerHttps(propriete, valeur) String
+        +exigerAdresseSure(propriete, valeur) String
     }
     class EtatTmdb
     class EtatMusicBrainz {
@@ -201,7 +201,7 @@ Non applicable — aucune table ni requête modifiée ; `parutions_collectees_le
 
 ## Sécurité et isolation
 
-- ENT-19 : `AdresseSource.exigerHttps` reprend la règle de `ParametresMarcheTravail.adresseConfiguree` : schéma `http` ou `https` et hôte présent, sinon refus ; `http` seulement si l'hôte est exactement `localhost`, `127.0.0.1` ou `[::1]` (`localhost.exemple.test` est refusé). Le contrôle s'applique que la source soit configurée ou non (clé ou contact absents), comme pour France Travail, et le message ne reprend pas l'adresse.
+- ENT-19 : `AdresseSource.exigerAdresseSure` reprend la règle de `ParametresMarcheTravail.adresseConfiguree` : schéma `http` ou `https` et hôte présent, sinon refus ; `http` seulement si l'hôte est exactement `localhost`, `127.0.0.1` ou `[::1]` (`localhost.exemple.test` est refusé). Le contrôle s'applique que la source soit configurée ou non (clé ou contact absents), comme pour France Travail, et le message ne reprend pas l'adresse.
 - Le jeton de lecture TMDB et le contact MusicBrainz ne partent plus que vers une adresse https ou la machine locale ; aucune redirection n'est suivie (`ClientsHttp`), sauf la redirection d'identifiant fusionné de MusicBrainz, limitée au même schéma, au même hôte et au même port (`ClientMusicBrainz.java:261-280`), donc en https.
 - La jauge n'a aucune étiquette : ni compte, ni entité, ni adresse.
 
@@ -250,7 +250,7 @@ Non applicable — aucune table ni requête modifiée ; `parutions_collectees_le
 ### D3 — Contrôle d'adresse partagé, paramétrages créés au démarrage
 
 - **Statut** : [DÉCISION — porteur du projet, 2026-12-15] — action d'AUD-SEC-44, exigence ENT-19.
-- **Choix** : `AdresseSource.exigerHttps(propriete, valeur)` porte la règle de `ParametresMarcheTravail.adresseConfiguree` ; `ClientTmdb` (ou un `ParametresTmdb` extrait sur le modèle de MusicBrainz), `ParametresMusicBrainz` et `ParametresMarcheTravail` l'appellent dans leur constructeur et portent `@Startup`, pour que le refus arrête le démarrage. Pour France Travail, le refus passe de la première collecte au démarrage.
+- **Choix** : `AdresseSource.exigerAdresseSure(propriete, valeur)` porte la règle de `ParametresMarcheTravail.adresseConfiguree` ; `ClientTmdb` (ou un `ParametresTmdb` extrait sur le modèle de MusicBrainz), `ParametresMusicBrainz` et `ParametresMarcheTravail` l'appellent dans leur constructeur et portent `@Startup`, pour que le refus arrête le démarrage. Pour France Travail, le refus passe de la première collecte au démarrage.
 - **Justification** : une seule règle pour trois sources ; « démarrage refusé » n'est vrai que si le bean est créé au démarrage (proposal.md, « Écarts constatés ») ; le modèle `@Startup` plus constructeur qui lève existe déjà (`CatalogueUnivers`).
 - **Alternatives écartées** : contrôler l'adresse à chaque appel — l'erreur n'apparaît qu'à l'usage, la source reste silencieuse jusque-là ; un observateur de `StartupEvent` qui relit la configuration — duplique la lecture des propriétés ; laisser France Travail paresseux — deux comportements pour une même règle.
 - **Compromis** : une adresse France Travail mal réglée empêche le démarrage alors que la fonction est inerte tant que l'accès n'est pas obtenu (`barometres-emploi`, tâche 1.1) ; les variables sont vides par défaut, donc sans effet sur une instance livrée. Le comportement est à signaler dans la fiche `profil-emploi`. Les autres contrôles de ces constructeurs arrêtent eux aussi le démarrage : contact MusicBrainz avec une parenthèse ou un caractère de contrôle, liste de ressources France Travail invalide ; le guide de mise à jour le signale.
