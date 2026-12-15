@@ -14,6 +14,7 @@ import {
   libelleFonction,
   libelleFormat,
   libelleType,
+  mentionListeLocaleIncomplete,
   mentionRechercheExterne,
   messageEchecEntite,
   optionsInitiales,
@@ -29,6 +30,7 @@ const SIGOURNEY = {
   indice: 'interprétation — Alien',
   etatSuivi: 'NON_SUIVI',
   externeIndisponible: false,
+  localesIncompletes: false,
 }
 const DISPONIBLES = {
   evenements: ['ACTUALITES', 'BANDES_ANNONCES', 'SORTIES'],
@@ -188,6 +190,15 @@ test('ENT-02-S2 : la mention de recherche externe indisponible n’apparaît que
   assert.equal(
     mentionRechercheExterne([{ ...SIGOURNEY, externeIndisponible: true }]),
     'Recherche externe indisponible : seules les fiches locales sont proposées.',
+  )
+})
+
+test('ENT-21-S5 : le message de liste locale incomplète n’apparaît que si le serveur la signale', () => {
+  assert.equal(mentionListeLocaleIncomplete([SIGOURNEY]), null)
+  assert.equal(mentionListeLocaleIncomplete([]), null)
+  assert.equal(
+    mentionListeLocaleIncomplete([SIGOURNEY, { ...SIGOURNEY, localesIncompletes: true }]),
+    'Plus de 200 fiches locales correspondent : précisez votre recherche.',
   )
 })
 

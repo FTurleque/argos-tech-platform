@@ -14,7 +14,7 @@ Source : AUD-PER-45 (/docs/audit/2026-12-14/findings.md) ; décision du porteur,
 
 #### Scenario: ENT-21-S2 Casse, accents et alias
 - **GIVEN** une copie locale nommée « Björk » d'alias « Björk Guðmundsdóttir »
-- **WHEN** un utilisateur cherche « BJORK », puis « gudmunds »
+- **WHEN** un utilisateur cherche « BJORK », puis « MUNDSDOTTIR »
 - **THEN** la copie est restituée les deux fois, une seule fois par recherche
 
 #### Scenario: ENT-21-S3 Nom changé par une collecte

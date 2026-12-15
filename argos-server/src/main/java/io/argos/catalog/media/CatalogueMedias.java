@@ -3,6 +3,7 @@ package io.argos.catalog.media;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
+import java.util.stream.Stream;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -38,7 +39,8 @@ public class CatalogueMedias extends CatalogueDeFiches<FicheMedia> {
     public CatalogueMedias(ObjectMapper mapper,
             @ConfigProperty(name = "argos.catalogue.medias.fiches") Optional<List<String>> fiches,
             @ConfigProperty(name = "argos.catalogue.medias.retires") Optional<Set<String>> retires) {
-        super(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()), ValidateurMedias::erreurs);
+        super(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()), ValidateurMedias::erreurs,
+                fiche -> Stream.of(fiche.libelle(), fiche.identifiant()));
     }
 
     /**
