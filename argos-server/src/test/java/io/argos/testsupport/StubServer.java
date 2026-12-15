@@ -84,6 +84,8 @@ public class StubServer implements QuarkusTestResourceLifecycleManager {
                 // Passerelle IA : API Ollama simulée sous /ollama (réponses enregistrées), aucun modèle réel.
                 Map.entry("argos.ia.ollama.url", base + "/ollama"),
                 Map.entry("argos.ia.delai", "PT2S"),
+                // Fournisseur HEIMDALL (désactivé par défaut) : faux HEIMDALL sous /heimdall, aucune passerelle réelle.
+                Map.entry("argos.ia.heimdall.url", base + "/heimdall"),
                 // Veille réglementaire : archives JORF enregistrées servies sous /jorf, aucun accès à la DILA.
                 Map.entry("argos.reglementaire.jorf.url", base + "/jorf"),
                 Map.entry("argos.reglementaire.jorf.delai", "PT2S"),
