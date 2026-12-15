@@ -185,6 +185,38 @@ class RechercheEntitesTest {
     }
 
     /**
+     * D3 : les 200 premières copies suivent l'ordre par point de code de la collation « C ». Une lettre pleine chasse
+     * (U+FF41) précède un émoji (U+1F600), que {@link String#compareTo}, par unité UTF-16, placerait avant elle.
+     */
+    @Test
+    void laBorneSuitLOrdreParPointDeCode() {
+        assertTrue("\uFF41".compareTo("\uD83D\uDE00") > 0);
+        assertTrue(RechercheEntites.comparerParPointDeCode("\uFF41", "\uD83D\uDE00") < 0);
+        copie(1, "Zq\uD83D\uDE00", List.of(), true);
+        for (int numero = 2; numero <= BORNE + 1; numero++) {
+            copie(numero, "Zq\uFF21 " + String.format("%04d", numero), List.of(), true);
+        }
+
+        RechercheEntites.Reponse reponse = recherche.chercher("zq", null);
+
+        assertEquals(BORNE, copies(reponse).size());
+        assertFalse(identifiants(reponse).contains("tmdb-personne:1"));
+        assertTrue(reponse.localesIncompletes());
+    }
+
+    /** ENT-02-S2 : les fiches publiées se trouvent par libellé, par identifiant et par alias, dans leur seul type. */
+    @Test
+    void lesFichesPublieesSeTrouventParLeursNoms() {
+        assertTrue(identifiants(recherche.chercher("CRITI", null)).contains("media:critikat"));
+        assertTrue(identifiants(recherche.chercher("criti", TypeEntite.MEDIA)).contains("media:critikat"));
+        assertTrue(recherche.chercher("criti", TypeEntite.PERSONNE).resultats().isEmpty());
+        assertEquals(List.of("univers:le-seigneur-des-anneaux"), identifiants(recherche.chercher("seigneur-des", null)));
+        assertTrue(identifiants(recherche.chercher("seigneur des", TypeEntite.UNIVERS))
+                .contains("univers:le-seigneur-des-anneaux"));
+        assertTrue(recherche.chercher("seigneur des", TypeEntite.MEDIA).resultats().isEmpty());
+    }
+
+    /**
      * INV-3, INV-4 : la borne s'applique à l'union des copies reprises et non reprises, dans l'ordre des noms normalisés ;
      * le type filtre les deux.
      */

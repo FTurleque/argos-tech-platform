@@ -57,8 +57,8 @@ class RegistreEntitesTest {
     }
 
     /**
-     * ENT-01-S2 : la copie locale ne garde que le nom, le type, les identifiants, les alias, la date de mise à jour et celle
-     * du dernier suivi.
+     * ENT-01-S2 : la copie locale ne garde que le nom, le type, les identifiants, les alias, leurs formes normalisées pour la
+     * recherche (ENT-21), la date de mise à jour et celle du dernier suivi.
      */
     @Test
     void ent01S2CopieMinimale() {

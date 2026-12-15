@@ -10,12 +10,13 @@
 -- Colonnes nullables sans défaut : l'ajout ne réécrit pas la table. La normalisation ne se fait pas en SQL sans
 -- extension : la tâche entites-reprise-noms (io.argos.entites.RepriseNomsEntites) remplit par lots les copies existantes ;
 -- tant qu'une copie n'est pas reprise, la recherche la compare en Java, avec le même résultat (ENT-21-S4). Les deux
--- formes sont nulles ensemble et, posées, ont autant d'alias normalisés que d'alias (entite_noms_normalises_ck).
+-- formes sont nulles ensemble (entite_noms_normalises_ck). Le serveur écrit un alias normalisé par alias ; la base ne
+-- l'impose pas, si bien qu'un serveur antérieur gardé sur une base en V60, qui écrit alias seul, reste accepté.
 --
 -- Index : entite_nom_normalise sert l'ordre de la recherche (nom normalisé puis identifiant, en collation « C »,
--- c'est-à-dire par point de code, comme le tri Java) et sa borne ; entite_nom_a_normaliser ne contient que les copies à reprendre et se vide avec
--- la reprise. Une évolution de la normalisation remet les deux colonnes à NULL par une nouvelle migration, pour que la
--- reprise les recalcule.
+-- c'est-à-dire par point de code, comme le tri Java) et sa borne ; entite_nom_a_normaliser ne contient que les copies
+-- à reprendre et se vide avec la reprise. Une évolution de la normalisation remet les deux colonnes à NULL par une
+-- nouvelle migration, pour que la reprise les recalcule.
 --
 -- Aucun droit ni aucune politique ne change : entite reste hors RLS, lue et écrite sous le rôle technique (V43, droits
 -- par défaut de V22).
@@ -30,9 +31,7 @@ ALTER TABLE entite
     ADD COLUMN nom_normalise text,
     ADD COLUMN alias_normalises text[];
 
-ALTER TABLE entite ADD CONSTRAINT entite_noms_normalises_ck CHECK (
-    (nom_normalise IS NULL) = (alias_normalises IS NULL)
-    AND (alias_normalises IS NULL OR cardinality(alias_normalises) = cardinality(alias)));
+ALTER TABLE entite ADD CONSTRAINT entite_noms_normalises_ck CHECK ((nom_normalise IS NULL) = (alias_normalises IS NULL));
 
 CREATE INDEX entite_nom_normalise ON entite (nom_normalise COLLATE "C", identifiant COLLATE "C");
 

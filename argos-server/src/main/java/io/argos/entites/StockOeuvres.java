@@ -12,7 +12,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
-import io.argos.catalog.TexteComparable;
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
 import io.argos.ingestion.tmdb.DonneesTmdb;
@@ -90,7 +89,7 @@ class StockOeuvres {
                     nom_normalise = CASE WHEN entite.alias_normalises IS NULL THEN NULL ELSE EXCLUDED.nom_normalise END,
                     mis_a_jour_le = EXCLUDED.mis_a_jour_le, suivie_le = EXCLUDED.suivie_le
                 """, Jdbc.parametres(entite.texte(), entite.source().code(), entite.source().type().name(), nom,
-                TexteComparable.normaliser(nom), Conversions.utc(instant), Conversions.utc(instant)));
+                NomsNormalises.nom(nom), Conversions.utc(instant), Conversions.utc(instant)));
     }
 
     private void enregistrerSorties(IdentifiantEntite entite, List<DonneesTmdb.Sortie> sorties, Instant instant) {

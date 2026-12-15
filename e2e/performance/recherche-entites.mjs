@@ -80,15 +80,27 @@ async function attendreReprise(limite = Date.now() + ATTENTE_REPRISE_MS) {
   await attendreReprise(limite)
 }
 
-/** Plan de la requête filtrée des copies locales (RechercheEntites), pour un texte fréquent puis un texte rare. */
+/** Codes des sources d'entités (SourceEntite) : la recherche sans type les passe tous au filtre de source. */
+const SOURCES = Object.freeze(['tmdb-personne', 'tmdb-film', 'tmdb-collection', 'tmdb-serie', 'tmdb-societe',
+  'tmdb-fournisseur', 'mb-artiste', 'mb-label', 'univers', 'media'])
+
+/**
+ * Plan de la requête filtrée des copies locales, texte identique à celle de RechercheEntites.copiesLocales : texte
+ * fréquent, texte rare, texte fréquent avec le type PERSONNE.
+ */
 function planDeLaRecherche() {
-  const requete = (texte) => `EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
-SELECT identifiant, nom, alias FROM entite
-WHERE (strpos(nom_normalise, '${texte}') > 0
-       OR EXISTS (SELECT 1 FROM unnest(alias_normalises) AS alias_normalise WHERE strpos(alias_normalise, '${texte}') > 0))
-ORDER BY nom_normalise COLLATE "C", identifiant LIMIT 201;`
-  return { frequent: psql(['-At'], requete('an')).toString().split('\n').filter((ligne) => ligne.trim()),
-    rare: psql(['-At'], requete('zygmunt')).toString().split('\n').filter((ligne) => ligne.trim()) }
+  const requete = (texte, sources) => `EXPLAIN (ANALYZE, BUFFERS, COSTS OFF)
+(SELECT identifiant, nom, alias, nom_normalise FROM entite
+WHERE nom_normalise IS NOT NULL AND source = ANY ('{${sources.join(',')}}'::text[])
+    AND (strpos(nom_normalise, '${texte}') > 0 OR EXISTS (SELECT 1 FROM unnest(alias_normalises) AS alias_normalise
+        WHERE strpos(alias_normalise, '${texte}') > 0))
+ORDER BY nom_normalise COLLATE "C", identifiant COLLATE "C" LIMIT 201)
+UNION ALL
+SELECT identifiant, nom, alias, NULL FROM entite
+WHERE nom_normalise IS NULL AND source = ANY ('{${sources.join(',')}}'::text[]);`
+  const plan = (texte, sources) => psql(['-At'], requete(texte, sources)).toString().split('\n')
+    .filter((ligne) => ligne.trim())
+  return { frequent: plan('an', SOURCES), rare: plan('zygmunt', SOURCES), frequentAvecType: plan('an', ['tmdb-personne']) }
 }
 
 /** Nombre d'éléments, total et indications de chaque recherche, lus une fois (contrôle du jeu de données). */

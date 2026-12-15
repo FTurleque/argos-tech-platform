@@ -39,18 +39,19 @@ class MigrationV60Test {
                 assertEquals("Björk", valeur(connexion,
                         "SELECT nom FROM entite WHERE identifiant = 'mb-artiste:5d0f4a1e-6b2c-4f3e-9a8b-1c2d3e4f5a6b'"));
                 assertEquals("2", valeur(connexion, "SELECT count(*) FROM entite WHERE nom_normalise IS NULL"));
-                // INV-2 : formes nulles ensemble, autant d'alias normalisés que d'alias.
+                // INV-2 : formes nulles ensemble.
                 assertThrows(SQLException.class, () -> executer(connexion,
                         "UPDATE entite SET nom_normalise = 'sigourney weaver' WHERE identifiant = 'tmdb-personne:10205'"));
-                assertThrows(SQLException.class, () -> executer(connexion, """
-                        UPDATE entite SET nom_normalise = 'bjork', alias_normalises = '{}'
-                        WHERE identifiant = 'mb-artiste:5d0f4a1e-6b2c-4f3e-9a8b-1c2d3e4f5a6b'
-                        """));
                 executer(connexion, """
                         UPDATE entite SET nom_normalise = 'bjork', alias_normalises = '{"bjork gudmundsdottir"}'
                         WHERE identifiant = 'mb-artiste:5d0f4a1e-6b2c-4f3e-9a8b-1c2d3e4f5a6b'
                         """);
                 assertEquals("1", valeur(connexion, "SELECT count(*) FROM entite WHERE nom_normalise IS NULL"));
+                // Serveur antérieur gardé sur la base : sa collecte musicale écrit nom et alias seuls, acceptés.
+                executer(connexion, """
+                        UPDATE entite SET nom = 'Björk', alias = '{"Björk Guðmundsdóttir","Bjork"}', mis_a_jour_le = now()
+                        WHERE identifiant = 'mb-artiste:5d0f4a1e-6b2c-4f3e-9a8b-1c2d3e4f5a6b'
+                        """);
                 // Copie écrite par un serveur qui ne connaît pas les colonnes : à reprendre.
                 copie(connexion, "tmdb-film:348", "Alien", "{}");
                 assertEquals("NULL|NULL", valeur(connexion, NORMALISE, "tmdb-film:348"));

@@ -6,7 +6,7 @@ import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 import { miseEnPage } from './catalogue-factice'
 import {
-  appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, soumettre, texte, textes, verifierLogoTmdb, type TableApi,
+  appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, soumettre, texte, textes, verifierLogoTmdb, type AppelApi, type TableApi,
 } from './support'
 
 const CHEMIN_ENTITES = '/api/v1/entites'
@@ -22,8 +22,9 @@ const FONCTIONS = ['INTERPRETATION', 'REALISATION', 'SCENARIO', 'COMPOSITION', '
 const IDENTIFIANTS = ['classique', 'journal', 'fantaisie', 'gazette']
 
 function entite(id: string, type: string, nom: string, indice: string, extra: Record<string, unknown> = {}) {
-  return { id, type, nom, indice, etatSuivi: 'NON_SUIVI', externeIndisponible: false, localesIncompletes: false,
-    ...extra }
+  return {
+    id, type, nom, indice, etatSuivi: 'NON_SUIVI', externeIndisponible: false, localesIncompletes: false, ...extra,
+  }
 }
 
 const SIGOURNEY = entite('tmdb-personne:10205', 'PERSONNE', 'Sigourney Weaver', 'interprétation — Alien')
@@ -173,6 +174,19 @@ describe('GererActualiteView, recherche d’entités refusée, sans résultat ou
   test('ENT-21-S6 : liste locale complète, aucun message d’invitation à préciser', async () => {
     const { wrapper } = await chercherEntites(table([SIGOURNEY, STAR_WARS]), 'star')
 
+    expect(texte(wrapper, '[data-champ="locales-incompletes"]')).toBe('')
+  })
+
+  test('ENT-21-S5, S6 : une recherche à liste locale complète retire l’invitation de la recherche tronquée', async () => {
+    const tronquees = [SIGOURNEY, STAR_WARS].map((item) => ({ ...item, localesIncompletes: true }))
+    const parTexte = (appel: AppelApi) => pageEntites(appel.chemin.includes('q=star&') ? tronquees : [STAR_WARS])
+    const { wrapper } = await chercherEntites(table([], { [`GET ${CHEMIN_ENTITES}`]: parTexte }), 'star')
+    expect(texte(wrapper, '[data-champ="locales-incompletes"]')).not.toBe('')
+
+    await wrapper.get(CHAMP).setValue('star wars')
+    await soumettre(wrapper, FORMULAIRE)
+
+    expect(titres(wrapper)).toEqual(['Star Wars'])
     expect(texte(wrapper, '[data-champ="locales-incompletes"]')).toBe('')
   })
 

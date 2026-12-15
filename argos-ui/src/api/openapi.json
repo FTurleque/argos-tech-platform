@@ -1199,7 +1199,7 @@
             "type" : "string"
           },
           "localesIncompletes" : {
-            "description" : "Vrai si plus de 200 fiches locales correspondent : seules les 200 premières sont restituées",
+            "description" : "Vrai si plus de 200 copies locales correspondent : seules les 200 premières sont restituées",
             "type" : "boolean"
           },
           "nom" : {
@@ -4707,7 +4707,7 @@
             "type" : "integer"
           }
         }, {
-          "description" : "Texte cherché dans le nom et les alias (sans casse ni accent), de 2 à 100 caractères",
+          "description" : "Texte cherché dans le nom et les alias (sans casse ni accent), de 2 à 100 caractères, sans caractère de contrôle",
           "in" : "query",
           "name" : "q",
           "required" : true,

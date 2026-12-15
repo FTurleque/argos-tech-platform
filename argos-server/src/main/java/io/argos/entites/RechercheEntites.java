@@ -62,8 +62,9 @@ public class RechercheEntites {
     static final int COPIES_RENDUES_MAX = 200;
 
     /** Ordre des copies : nom normalisé puis identifiant, par point de code comme la collation « C » de la requête. */
-    private static final Comparator<Copie> ORDRE_DES_COPIES = Comparator.comparing(Copie::nomNormalise)
-            .thenComparing(copie -> copie.resultat().identifiant().texte());
+    private static final Comparator<Copie> ORDRE_DES_COPIES = Comparator
+            .comparing(Copie::nomNormalise, RechercheEntites::comparerParPointDeCode)
+            .thenComparing(copie -> copie.resultat().identifiant().texte(), RechercheEntites::comparerParPointDeCode);
 
     private static final Logger LOG = Logger.getLogger(RechercheEntites.class);
 
@@ -111,8 +112,9 @@ public class RechercheEntites {
                 .forEach(resultat -> trouves.putIfAbsent(resultat.identifiant(), resultat));
         boolean externeIndisponible = ajouterExternes(texte, type, trouves);
         List<Resultat> tries = new ArrayList<>(trouves.values());
-        tries.sort(Comparator.comparing((Resultat resultat) -> TexteComparable.normaliser(resultat.nom()))
-                .thenComparing(resultat -> resultat.identifiant().texte()));
+        tries.sort(Comparator.comparing((Resultat resultat) -> TexteComparable.normaliser(resultat.nom()),
+                RechercheEntites::comparerParPointDeCode)
+                .thenComparing(resultat -> resultat.identifiant().texte(), RechercheEntites::comparerParPointDeCode));
         return new Reponse(tries, externeIndisponible, copies.incompletes());
     }
 
@@ -130,6 +132,24 @@ public class RechercheEntites {
         return type.name().toLowerCase(Locale.ROOT);
     }
 
+    /** Copie lue : ses formes normalisées sont nulles tant que la tâche {@code entites-reprise-noms} ne l'a pas reprise. */
+    private record CopieLue(String identifiant, String nom, List<String> alias, String nomNormalise) {
+
+        boolean reprise() {
+            return nomNormalise != null;
+        }
+
+        /** Copie restituable si elle correspond au texte : en base pour une copie reprise, en Java sinon. */
+        Optional<Copie> retenue(String cherche) {
+            String nomCompare = reprise() ? nomNormalise : NomsNormalises.nom(nom);
+            boolean correspond = reprise() || nomCompare.contains(cherche)
+                    || NomsNormalises.alias(alias).stream().anyMatch(autre -> autre.contains(cherche));
+            return correspond ? IdentifiantEntite.analyser(identifiant).map(trouvee -> new Copie(
+                    new Resultat(trouvee, limiter(nom), indiceLocal(trouvee.source().type(), alias)), nomCompare))
+                    : Optional.empty();
+        }
+    }
+
     /** Copie locale correspondante, avec son nom normalisé pour l'ordre de la borne. */
     private record Copie(Resultat resultat, String nomNormalise) {
     }
@@ -139,8 +159,9 @@ public class RechercheEntites {
     }
 
     /**
-     * Les {@value #COPIES_RENDUES_MAX} premières copies correspondantes : au plus {@value #COPIES_RENDUES_MAX} + 1 copies
-     * reprises lues en base dans l'ordre de la liste, et les copies pas encore reprises, comparées en Java.
+     * Les {@value #COPIES_RENDUES_MAX} premières copies correspondantes. Une seule instruction, donc un seul instantané,
+     * lit au plus {@value #COPIES_RENDUES_MAX} + 1 copies reprises, filtrées en base dans l'ordre de la liste, et les copies
+     * pas encore reprises, comparées en Java : une copie que la reprise écrit pendant la recherche est lue une fois.
      */
     private CopiesRetenues copiesLocales(String cherche, TypeEntite type) {
         List<String> codes = Arrays.stream(SourceEntite.values())
@@ -149,42 +170,34 @@ public class RechercheEntites {
             return new CopiesRetenues(List.of(), false);
         }
         Jdbc.Tableau sources = new Jdbc.Tableau("text", codes);
-        List<Copie> copies = new ArrayList<>(jdbc.lister("""
-                SELECT identifiant, nom, alias, nom_normalise FROM entite
+        List<CopieLue> lues = jdbc.lister("""
+                (SELECT identifiant, nom, alias, nom_normalise FROM entite
                 WHERE nom_normalise IS NOT NULL AND source = ANY (?)
                     AND (strpos(nom_normalise, ?) > 0 OR EXISTS (SELECT 1 FROM unnest(alias_normalises) AS alias_normalise
                         WHERE strpos(alias_normalise, ?) > 0))
-                ORDER BY nom_normalise COLLATE "C", identifiant COLLATE "C" LIMIT ?
-                """, Jdbc.parametres(sources, cherche, cherche, COPIES_RENDUES_MAX + 1),
-                ligne -> copie(ligne.getString(1), ligne.getString(2), alias(ligne.getArray(3)), ligne.getString(4)))
-                .stream().flatMap(Optional::stream).toList());
-        copies.addAll(copiesNonReprises(cherche, sources));
+                ORDER BY nom_normalise COLLATE "C", identifiant COLLATE "C" LIMIT ?)
+                UNION ALL
+                SELECT identifiant, nom, alias, NULL FROM entite WHERE nom_normalise IS NULL AND source = ANY (?)
+                """, Jdbc.parametres(sources, cherche, cherche, COPIES_RENDUES_MAX + 1, sources),
+                ligne -> new CopieLue(ligne.getString(1), ligne.getString(2), alias(ligne.getArray(3)), ligne.getString(4)));
+        long reprisesLues = lues.stream().filter(CopieLue::reprise).count();
+        List<Copie> copies = new ArrayList<>(lues.stream().map(lue -> lue.retenue(cherche)).flatMap(Optional::stream)
+                .toList());
         copies.sort(ORDRE_DES_COPIES);
         return new CopiesRetenues(copies.stream().limit(COPIES_RENDUES_MAX).map(Copie::resultat).toList(),
-                copies.size() > COPIES_RENDUES_MAX);
-    }
-
-    /** Copies pas encore reprises par {@code entites-reprise-noms} dont le nom ou un alias contient le texte. */
-    private List<Copie> copiesNonReprises(String cherche, Jdbc.Tableau sources) {
-        return jdbc.lister("""
-                SELECT identifiant, nom, alias FROM entite WHERE nom_normalise IS NULL AND source = ANY (?)
-                """, Jdbc.parametres(sources), ligne -> {
-                    List<String> alias = alias(ligne.getArray(3));
-                    String nomNormalise = TexteComparable.normaliser(ligne.getString(2));
-                    boolean correspond = nomNormalise.contains(cherche)
-                            || NomsNormalises.alias(alias).stream().anyMatch(autre -> autre.contains(cherche));
-                    return correspond ? copie(ligne.getString(1), ligne.getString(2), alias, nomNormalise)
-                            : Optional.<Copie>empty();
-                }).stream().flatMap(Optional::stream).toList();
+                copies.size() > COPIES_RENDUES_MAX || reprisesLues > COPIES_RENDUES_MAX);
     }
 
     private static List<String> alias(Array tableau) throws SQLException {
         return Arrays.asList((String[]) tableau.getArray());
     }
 
-    private static Optional<Copie> copie(String texte, String nom, List<String> alias, String nomNormalise) {
-        return IdentifiantEntite.analyser(texte).map(identifiant -> new Copie(new Resultat(identifiant, limiter(nom),
-                indiceLocal(identifiant.source().type(), alias)), nomNormalise));
+    /**
+     * Ordre par point de code, celui de la collation « C » de PostgreSQL en UTF-8 : {@link String#compareTo} compare des
+     * unités UTF-16 et place un caractère hors du plan de base avant un caractère de U+E000 à U+FFFF.
+     */
+    static int comparerParPointDeCode(String gauche, String droite) {
+        return Arrays.compare(gauche.codePoints().toArray(), droite.codePoints().toArray());
     }
 
     /** Fiches publiées du catalogue dont un nom normalisé contient le texte : trouvées sans source externe (ENT-02-S2). */

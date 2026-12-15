@@ -14,7 +14,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
-import io.argos.catalog.TexteComparable;
 import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
 import io.argos.ingestion.musicbrainz.DonneesMusicBrainz;
@@ -73,7 +72,7 @@ class StockMusique {
                     mis_a_jour_le = ?, parutions_collectees_le = ?
                 WHERE identifiant = ?
                 """, Jdbc.parametres(identite.nom(), new Jdbc.Tableau("text", identite.alias()),
-                TexteComparable.normaliser(identite.nom()), new Jdbc.Tableau("text", NomsNormalises.alias(identite.alias())),
+                NomsNormalises.nom(identite.nom()), new Jdbc.Tableau("text", NomsNormalises.alias(identite.alias())),
                 identite.mbid(), Conversions.utc(instant), Conversions.utc(instant), entite.texte()));
         Map<Cle, Enregistree> existantes = new HashMap<>();
         Set<String> groupesConnus = new HashSet<>();

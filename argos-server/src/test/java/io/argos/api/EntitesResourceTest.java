@@ -377,6 +377,14 @@ class EntitesResourceTest {
         lecteur("ines").queryParam("q", "zz").when().get(ENTITES).then().statusCode(200).body("total", equalTo(0));
     }
 
+    /** Un texte qui porte un caractère de contrôle est refusé avant la recherche en base, qui refuse le caractère nul. */
+    @Test
+    void leTexteNePorteAucunCaractereDeControle() {
+        lecteur("ines").queryParam("q", "ab" + Character.toString(0) + "cd").when().get(ENTITES).then().statusCode(400)
+                .body("code", equalTo("DONNEE_INVALIDE")).body("attribut", equalTo("q"));
+        lecteur("ines").queryParam("q", "ab\tcd").when().get(ENTITES).then().statusCode(400).body("attribut", equalTo("q"));
+    }
+
     /** La liste suit le format commun : page et taille choisies, total de toute la recherche (ADR-0040). */
     @Test
     void laListeEstPagineeAuFormatCommun() {

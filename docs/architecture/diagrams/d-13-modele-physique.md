@@ -671,7 +671,7 @@ erDiagram
         text nom
         text_arr alias
         text nom_normalise "V60, nom passé par TexteComparable.normaliser, nul tant que la copie n'est pas reprise"
-        text_arr alias_normalises "V60, nul avec nom_normalise, même cardinalité qu'alias"
+        text_arr alias_normalises "V60, nul avec nom_normalise, un alias normalisé par alias"
         jsonb identifiants_externes
         timestamptz mis_a_jour_le
         timestamptz suivie_le "dernier passage d'un abonnement, conservation 90 jours"

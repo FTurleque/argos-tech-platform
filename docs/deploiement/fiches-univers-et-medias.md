@@ -8,7 +8,7 @@ Guide de l'exploitant pour les entités suivies du cinéma et des séries ([fich
 2. Écrire `ARGOS_ENTITES_TMDB_CLE=<jeton>` dans `.env` puis redémarrer le serveur ([mettre à jour](synology-et-pc.md#6-mettre-à-jour)). La variable est transmise par `compose.yaml`.
 3. Sans clé, aucune requête ne part vers TMDB : la recherche des entités de « Gérer l'actualité » (`#/abonner/actualite`) rend les fiches locales avec la mention « Recherche externe indisponible » et la collecte des sorties ne fait rien. Aucune valeur par défaut ne tient lieu de clé.
 
-Réglages sans variable dans `compose.yaml` (modifiables dans `argos-server/src/main/resources/application.properties`, donc par une nouvelle image) : `argos.entites.tmdb.cadence` (collecte des sorties, 6 h), `argos.entites.medias.cadence` (collecte des flux, 1 h), `argos.entites.tmdb.debit-par-seconde` (20, valeur provisoire, question D-Q23) et `argos.entites.debit.requetes-par-minute` (60 par compte). La valeur `off` d'une cadence désactive la tâche.
+Réglages sans variable dans `compose.yaml` (modifiables dans `argos-server/src/main/resources/application.properties`, donc par une nouvelle image) : `argos.entites.tmdb.cadence` (collecte des sorties, 6 h), `argos.entites.medias.cadence` (collecte des flux, 1 h), `argos.entites.reprise-noms.cadence` (reprise des noms normalisés des copies d'entités, 1 h), `argos.entites.tmdb.debit-par-seconde` (20, valeur provisoire, question D-Q23) et `argos.entites.debit.requetes-par-minute` (60 par compte). La valeur `off` d'une cadence désactive la tâche.
 
 ## Rédiger une fiche d'univers
 
