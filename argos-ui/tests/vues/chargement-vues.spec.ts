@@ -96,6 +96,9 @@ describe('vue chargée à la demande dont le fichier est introuvable', () => {
     expect(router.currentRoute.value.fullPath).toBe('/a-propos')
   })
 
+})
+
+describe('fin du message de chargement', () => {
   test('une navigation qui aboutit retire le message et affiche sa vue', async () => {
     const { wrapper, router } = await ouvrirLeGuide()
 
