@@ -91,13 +91,14 @@ public class FournisseurOllama implements FournisseurModele {
                 .header("Content-Type", "application/json")
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(corps), StandardCharsets.UTF_8))
                 .build();
+        long debutNanos = System.nanoTime();
         HttpResponse<InputStream> reponse = client.send(requete, HttpResponse.BodyHandlers.ofInputStream());
         byte[] octets;
         try (InputStream flux = reponse.body()) {
             if (reponse.statusCode() != 200) {
                 throw new IOException("Ollama a répondu " + reponse.statusCode());
             }
-            octets = LectureBornee.octets(flux, TAILLE_MAX_REPONSE);
+            octets = LectureBornee.octets(flux, TAILLE_MAX_REPONSE, delai.minusNanos(System.nanoTime() - debutNanos));
         }
         JsonNode racine = json.readTree(octets);
         if (FIN_A_LA_BORNE.equals(racine.path("done_reason").asText())) {

@@ -260,11 +260,12 @@ services:
       ARGOS_IA_QUOTA_COMPTE_JOUR: ${ARGOS_IA_QUOTA_COMPTE_JOUR:-20}
       ARGOS_IA_ANALYSE_CORRELATION: ${ARGOS_IA_ANALYSE_CORRELATION:-false}
       # Fournisseur HEIMDALL pour les trois résumés (ADR-0052) : désactivé par défaut. Actif, il exige un jeton porteur
-      # (secret, jamais de valeur par défaut) et une adresse en http vers la boucle locale ou en https.
+      # (secret, jamais de valeur par défaut) et une adresse en http vers la boucle locale ou un hôte de HOTES_HTTP, ou en https.
       ARGOS_IA_HEIMDALL_ACTIVE: ${ARGOS_IA_HEIMDALL_ACTIVE:-false}
       ARGOS_IA_HEIMDALL_URL: ${ARGOS_IA_HEIMDALL_URL:-http://127.0.0.1:8085}
       ARGOS_IA_HEIMDALL_JETON: ${ARGOS_IA_HEIMDALL_JETON:-}
       ARGOS_IA_HEIMDALL_DELAI: ${ARGOS_IA_HEIMDALL_DELAI:-PT40S}
+      ARGOS_IA_HEIMDALL_HOTES_HTTP: ${ARGOS_IA_HEIMDALL_HOTES_HTTP:-}
       # Cinéma et séries (suivre-des-entites-cinema) : jeton de lecture de l'API TMDB, secret facultatif. Sans lui, la
       # recherche d'entités ne rend que les fiches locales et la collecte des sorties est inactive.
       ARGOS_ENTITES_TMDB_CLE: ${ARGOS_ENTITES_TMDB_CLE:-}

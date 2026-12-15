@@ -10,6 +10,9 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -45,10 +48,14 @@ import io.quarkus.runtime.StartupEvent;
  * HEIMDALL a pu commencer l'inférence. Les refus que HEIMDALL prononce avant toute inférence (400, 401, 403, 413, 415, 422,
  * 429) lèvent {@link RefusAvantInference}, dont la passerelle rend le quota ; les autres statuts et les réponses
  * illisibles lèvent une {@link IOException} ordinaire. Le délai d'attente dépasse l'échéance totale de HEIMDALL, qui
- * répond lui-même 504 : ARGOS reçoit alors une réponse au lieu d'abandonner un travail en cours.
+ * répond lui-même 504 : ARGOS reçoit alors une réponse au lieu d'abandonner un travail en cours. Ce délai borne la
+ * demande entière : l'attente des en-têtes puis la lecture du corps, dont le reste est interrompu par
+ * {@link LectureBornee} ({@code LectureTropLongue}) si le serveur s'arrête après les en-têtes.
  *
  * <p>L'adresse vient de la configuration d'exploitation, jamais d'une entrée utilisateur ; sans identifiants, en http
- * seulement vers la boucle locale (le jeton et les textes ne circulent pas en clair ailleurs), en https sinon. Le jeton
+ * seulement vers la boucle locale ou vers un hôte que l'exploitant déclare dans {@code argos.ia.heimdall.hotes-http}
+ * (le jeton et les textes ne circulent pas en clair ailleurs), en https sinon. Un hôte déclaré est le nom d'un service
+ * d'un réseau de conteneurs interne (un seul libellé, sans point) ou {@code host.docker.internal}. Le jeton
  * se compose de caractères visibles. Aucune redirection n'est suivie et aucun mandataire n'est utilisé.
  */
 @ApplicationScoped
@@ -67,6 +74,8 @@ public class FournisseurHeimdall implements FournisseurModele {
 
     private static final Set<String> HOTES_BOUCLE_LOCALE = Set.of("127.0.0.1", "localhost", "[::1]");
     private static final Pattern JETON_VISIBLE = Pattern.compile("[\\x21-\\x7E]+");
+    /** Hôte déclarable pour le clair : le nom d'un service du réseau interne (un libellé) ou l'alias de l'hôte Docker. */
+    private static final Pattern HOTE_EN_CLAIR = Pattern.compile("[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?|host\\.docker\\.internal");
     private static final int TAILLE_MAX_REPONSE = 1024 * 1024;
     private static final Duration CONNEXION_MAX = Duration.ofSeconds(5);
     private static final int STATUT_CONTEXTE_INSUFFISANT = 422;
@@ -87,6 +96,9 @@ public class FournisseurHeimdall implements FournisseurModele {
 
     @ConfigProperty(name = "argos.ia.heimdall.delai")
     Duration delai;
+
+    @ConfigProperty(name = "argos.ia.heimdall.hotes-http")
+    Optional<List<String>> hotesHttp = Optional.empty();
 
     @Inject
     ObjectMapper json;
@@ -109,7 +121,8 @@ public class FournisseurHeimdall implements FournisseurModele {
         if (!active) {
             return;
         }
-        URI base = adresseValide();
+        Set<String> hotesEnClair = hotesEnClairValides();
+        URI base = adresseValide(hotesEnClair);
         String jetonPorteur = jetonValide();
         if (delai.compareTo(ECHEANCE_HEIMDALL) <= 0) {
             throw new IllegalStateException("argos.ia.heimdall.delai doit dépasser l'échéance de HEIMDALL ("
@@ -120,17 +133,38 @@ public class FournisseurHeimdall implements FournisseurModele {
         client = ClientsHttp.clientSansProxy(CONNEXION_MAX);
     }
 
-    /** Adresse de HEIMDALL : http(s) sans identifiants ; le clair (http) n'est admis que sur la boucle locale. */
-    private URI adresseValide() {
+    /** Hôtes déclarés pour le clair : chacun un libellé de service ou {@code host.docker.internal}, sans motif ni port. */
+    private Set<String> hotesEnClairValides() {
+        Set<String> hotes = new LinkedHashSet<>();
+        for (String declare : hotesHttp.orElse(List.of())) {
+            String hote = declare.strip().toLowerCase(Locale.ROOT);
+            if (hote.isEmpty()) {
+                continue;
+            }
+            if (!HOTE_EN_CLAIR.matcher(hote).matches()) {
+                throw new IllegalStateException("argos.ia.heimdall.hotes-http invalide : « " + declare.strip()
+                        + " » n'est ni un nom de service sans point ni host.docker.internal");
+            }
+            hotes.add(hote);
+        }
+        return hotes;
+    }
+
+    /**
+     * Adresse de HEIMDALL : http(s) sans identifiants ; le clair (http) n'est admis que sur la boucle locale ou vers un
+     * hôte déclaré.
+     */
+    private URI adresseValide(Set<String> hotesEnClair) {
         URI base = URI.create(url.endsWith("/") ? url.substring(0, url.length() - 1) : url);
         boolean https = "https".equals(base.getScheme());
         if (!(https || "http".equals(base.getScheme())) || base.getHost() == null
                 || base.getUserInfo() != null || base.getQuery() != null || base.getFragment() != null) {
             throw new IllegalStateException("argos.ia.heimdall.url invalide : adresse http(s) sans identifiants attendue");
         }
-        if (!https && !HOTES_BOUCLE_LOCALE.contains(base.getHost())) {
-            throw new IllegalStateException(
-                    "argos.ia.heimdall.url refusée : le jeton et les textes ne partent en clair que vers la boucle locale");
+        String hote = base.getHost().toLowerCase(Locale.ROOT);
+        if (!https && !HOTES_BOUCLE_LOCALE.contains(hote) && !hotesEnClair.contains(hote)) {
+            throw new IllegalStateException("argos.ia.heimdall.url refusée : le jeton et les textes ne partent en clair que vers la"
+                    + " boucle locale ou un hôte déclaré par argos.ia.heimdall.hotes-http");
         }
         return base;
     }
@@ -169,6 +203,7 @@ public class FournisseurHeimdall implements FournisseurModele {
                 .header(ENTETE_CORRELATION, correlation)
                 .POST(HttpRequest.BodyPublishers.ofString(json.writeValueAsString(corps), StandardCharsets.UTF_8))
                 .build();
+        long debutNanos = System.nanoTime();
         HttpResponse<InputStream> reponse = client.send(requete, HttpResponse.BodyHandlers.ofInputStream());
         byte[] octets;
         try (InputStream flux = reponse.body()) {
@@ -176,7 +211,7 @@ public class FournisseurHeimdall implements FournisseurModele {
             if (statut != HttpURLConnection.HTTP_OK) {
                 throw refus(statut, correlation);
             }
-            octets = LectureBornee.octets(flux, TAILLE_MAX_REPONSE);
+            octets = LectureBornee.octets(flux, TAILLE_MAX_REPONSE, delai.minusNanos(System.nanoTime() - debutNanos));
         }
         return new Reponse(json.writeValueAsString(sortie(octets, correlation)), MODELE_TRACE, 0, 0, BigDecimal.ZERO);
     }
