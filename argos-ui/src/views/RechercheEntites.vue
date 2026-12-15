@@ -1,7 +1,8 @@
 <script setup lang="ts">
-// Recherche d'entités de « Gérer l’actualité » (ENT-02, ENT-03, ENT-10, ENT-11) : texte et type, résultats en vignettes avec leur type
-// et leur indice de désambiguïsation, suivi d'un clic aux options par défaut, panneau d'options (types, territoire, fonctions),
-// mentions de TMDB et de JustWatch, avec le logo de TMDB. Vue de la couche contenu : elle lit l'API page par page, transpose chaque entité
+// Recherche d'entités de « Gérer l’actualité » (ENT-02, ENT-03, ENT-10, ENT-11, ENT-21) : texte et type, résultats en vignettes avec
+// leur type et leur indice de désambiguïsation, invitation à préciser une recherche dont plus de 200 fiches locales correspondent,
+// suivi d'un clic aux options par défaut, panneau d'options (types, territoire, fonctions), mentions de TMDB et de JustWatch, avec
+// le logo de TMDB. Vue de la couche contenu : elle lit l'API page par page, transpose chaque entité
 // vers le modèle de vignette (`contenu/entites.ts`) et le transmet au sélecteur central des mises en page, qui reçoit aussi
 // les boutons et le panneau (une mise en page ne porte aucune commande). Nom, indice et alias viennent de sources externes :
 // texte échappé, aucune image. Le contrat n'offre aucune route pour modifier les options d'un suivi : les changer supprime le
@@ -28,6 +29,7 @@ import {
   echecEntiteDePeremption,
   libelleType,
   MENTIONS_SOURCE,
+  mentionListeLocaleIncomplete,
   mentionRechercheExterne,
   messageEchecEntite,
   TYPES_ENTITE,
@@ -79,6 +81,7 @@ const pages = computed(() => nombrePages(lue.value?.total ?? 0, lue.value?.size 
 const synthese = computed(() => syntheseListe(lue.value?.total ?? 0, 'entité', 'entités'))
 const aucunResultat = computed(() => lue.value !== null && !chargement.value && lue.value.total === 0)
 const externeIndisponible = computed(() => mentionRechercheExterne(lue.value?.items ?? []))
+const localesIncompletes = computed(() => mentionListeLocaleIncomplete(lue.value?.items ?? []))
 
 function identifiantPanneau(identifiant: string): string {
   return `options-${identifiant.replaceAll(/[^\w-]/g, '-')}`
@@ -320,6 +323,7 @@ onUnmounted(() => {
       <output class="muted" data-champ="synthese-entites">{{ synthese }}</output>
       <output v-if="chargement" class="muted" data-champ="chargement-entites">Recherche en cours…</output>
       <output class="muted" data-champ="externe-indisponible">{{ externeIndisponible }}</output>
+      <output class="muted" data-champ="locales-incompletes">{{ localesIncompletes }}</output>
       <output class="muted" data-champ="annonce-entites">{{ annonce }}</output>
       <p v-if="echecSuivi" ref="alerteSuivi" class="status status-down" role="alert" tabindex="-1">{{ echecSuivi }}</p>
       <p v-if="erreur" class="status status-down" role="alert" tabindex="-1">

@@ -77,16 +77,19 @@ class StockOeuvres {
     }
 
     /**
-     * Crée la copie locale de l'œuvre ou la date : une œuvre que la collecte atteint par une entité suivie reste conservée
-     * tant que cette entité l'est (ENT-10).
+     * Crée la copie locale de l'œuvre, sans alias, ou la renomme et la date : une œuvre que la collecte atteint par une
+     * entité suivie reste conservée tant que cette entité l'est (ENT-10). Le nom normalisé suit le nom (ENT-21) ; une copie
+     * pas encore reprise le reste, ses deux formes nulles ensemble, jusqu'à la tâche {@code entites-reprise-noms}.
      */
     private void assurer(IdentifiantEntite entite, String nom, Instant instant) {
         jdbc.modifier("""
-                INSERT INTO entite (identifiant, source, type, nom, mis_a_jour_le, suivie_le) VALUES (?, ?, ?, ?, ?, ?)
-                ON CONFLICT (identifiant) DO UPDATE SET nom = EXCLUDED.nom, mis_a_jour_le = EXCLUDED.mis_a_jour_le,
-                    suivie_le = EXCLUDED.suivie_le
+                INSERT INTO entite (identifiant, source, type, nom, nom_normalise, alias_normalises, mis_a_jour_le, suivie_le)
+                VALUES (?, ?, ?, ?, ?, '{}', ?, ?)
+                ON CONFLICT (identifiant) DO UPDATE SET nom = EXCLUDED.nom,
+                    nom_normalise = CASE WHEN entite.alias_normalises IS NULL THEN NULL ELSE EXCLUDED.nom_normalise END,
+                    mis_a_jour_le = EXCLUDED.mis_a_jour_le, suivie_le = EXCLUDED.suivie_le
                 """, Jdbc.parametres(entite.texte(), entite.source().code(), entite.source().type().name(), nom,
-                Conversions.utc(instant), Conversions.utc(instant)));
+                NomsNormalises.nom(nom), Conversions.utc(instant), Conversions.utc(instant)));
     }
 
     private void enregistrerSorties(IdentifiantEntite entite, List<DonneesTmdb.Sortie> sorties, Instant instant) {

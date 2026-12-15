@@ -163,6 +163,16 @@ export function mentionRechercheExterne(entites: readonly EntiteVue[]): string |
     : null
 }
 
+/**
+ * Invitation à préciser une recherche dont plus de 200 fiches locales correspondent (ENT-21-S5) : le serveur le signale sur
+ * chaque résultat renvoyé.
+ */
+export function mentionListeLocaleIncomplete(entites: readonly EntiteVue[]): string | null {
+  return entites.some((entite) => entite.localesIncompletes)
+    ? 'Plus de 200 fiches locales correspondent : précisez votre recherche.'
+    : null
+}
+
 /** Remplacement d'options qui a supprimé l'ancien suivi sans pouvoir le rétablir : le suivi n'existe plus. */
 export class SuiviPerdu extends Error {
   readonly refus: unknown
