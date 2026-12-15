@@ -52,6 +52,14 @@ function toucheSeuilCouverture(saisie, actuel) {
   return /argos\.couverture\./.test(`${contenuRemplace(saisie)}\n${contenuEcrit(saisie)}`);
 }
 
+const BUDGET_IHM = 'scripts/verifier-budget-ihm.mjs';
+
+function toucheBudgetIhm(saisie, actuel) {
+  const budget = (texte) => [...texte.matchAll(/BUDGET_PAQUET_INITIAL\s*=[^\n]*/g)].map((trouve) => trouve[0]).join();
+  if (typeof saisie.content === 'string') return budget(actuel) !== budget(saisie.content);
+  return /BUDGET_PAQUET_INITIAL\s*=/.test(`${contenuRemplace(saisie)}\n${contenuEcrit(saisie)}`);
+}
+
 /**
  * Décision pour une écriture : `{ decision, raison }`, ou `undefined` sans objection.
  * `contexte` fournit le chemin relatif, le contenu actuel du fichier et sa présence sur la branche principale
@@ -84,6 +92,9 @@ export function juger(saisie, { relatif, actuel, estFusionne }) {
   if (sousDecision) return { decision: 'ask', raison: sousDecision.raison };
   if (relatif === 'argos-server/pom.xml' && toucheSeuilCouverture(saisie, actuel)) {
     return { decision: 'ask', raison: 'Un seuil de couverture ne baisse pas sans décision du porteur (arc42 §8.11).' };
+  }
+  if (relatif === BUDGET_IHM && toucheBudgetIhm(saisie, actuel)) {
+    return { decision: 'ask', raison: 'Le budget du paquet initial de l’IHM ne se relève que sur décision du porteur (arc42 §8.10).' };
   }
   if (TEST.test(relatif) && TEST_AFFAIBLI.test(ajoute) && !TEST_AFFAIBLI.test(contenuRemplace(saisie))) {
     return { decision: 'ask', raison: `${relatif} : un test désactivé, isolé (« only ») ou ignoré affaiblit la non-régression. `

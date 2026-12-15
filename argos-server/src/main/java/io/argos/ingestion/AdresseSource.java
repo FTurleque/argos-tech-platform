@@ -24,7 +24,7 @@ public final class AdresseSource {
      * @return l'adresse, inchangée
      * @throws IllegalArgumentException si l'adresse n'est pas en http ou https avec un hôte, ou en http vers un hôte distant
      */
-    public static String exigerHttps(String propriete, String valeur) {
+    public static String exigerAdresseSure(String propriete, String valeur) {
         URI adresse = lire(propriete, valeur);
         String schema = adresse.getScheme();
         if (!"http".equals(schema) && !"https".equals(schema) || adresse.getHost() == null) {

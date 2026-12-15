@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { focaliserVueOuverte } from './focus'
+import { focaliserVueOuverte, redonnerFocusSiPerdu } from './focus'
 import { isDesktop, surOuvertureAlerte } from './platform'
+import { etatChargementVues, rechargerA } from './contenu/chargement-vues'
 import ChoixProfilAffiche from './contenu/ChoixProfilAffiche.vue'
 import { compterInvitationsRecues, etatInvitations, oublierInvitations } from './contenu/invitations-recues'
 import { construireNavigation } from './contenu/navigation'
@@ -75,6 +76,16 @@ const navigation = computed(() =>
     alertesOuvertes: etatPoste.ouvertes,
     invitationsRecues: etatInvitations.nombre,
   }),
+)
+
+/**
+ * Message de chargement d'une vue : la vue, ou le lien qui l'ouvrait, disparaît avec le focus qu'elle portait ; le message
+ * le reçoit, ce qui l'annonce (RGAA).
+ */
+const messageChargement = ref<HTMLElement | null>(null)
+watch(
+  () => etatChargementVues.echecs,
+  () => redonnerFocusSiPerdu(messageChargement),
 )
 
 const zoneSession = ref<HTMLElement | null>(null)
@@ -209,7 +220,19 @@ async function voirLesAlertes(naviguer: (clic: MouseEvent) => Promise<unknown>, 
           <a :href="href" :aria-current="isExactActive ? 'page' : undefined" @click="voirLesAlertes(navigate, $event)">Voir les alertes</a>
         </RouterLink>
       </output>
-      <RouterView />
+      <!-- Vue chargée à la demande dont le fichier ne se charge pas : la page ne se recharge qu'au clic (ADR-0033). -->
+      <p
+        v-if="etatChargementVues.adresseEnEchec !== null"
+        :key="etatChargementVues.echecs"
+        ref="messageChargement"
+        class="status status-down"
+        role="alert"
+        tabindex="-1"
+      >
+        Cette page n’a pas pu se charger : ARGOS a peut-être été mis à jour.
+        <button type="button" class="secondary" @click="rechargerA(router, etatChargementVues.adresseEnEchec)">Recharger</button>
+      </p>
+      <RouterView v-else />
     </main>
   </div>
 </template>
