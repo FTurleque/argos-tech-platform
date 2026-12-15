@@ -115,6 +115,25 @@ export function executer(commande, args, options = {}) {
 }
 
 /** Arrête le serveur démarré par la campagne et ses processus enfants (mvn → java). */
+/**
+ * Démarre la base de test de e2e/compose.yaml et attend qu'elle soit prête ; rend vrai si la campagne l'a démarrée. Une
+ * base déjà en marche (pile lancée par ailleurs) est réutilisée et laissée en place par {@link arreterBase}.
+ */
+export function demarrerBase() {
+  const enMarche = spawnSync(cheminDocker(), [...COMPOSE, 'ps', '-q', 'postgres'], { cwd: E2E }).stdout?.toString().trim()
+  if (executer(cheminDocker(), [...COMPOSE, 'up', '-d', '--wait']) !== 0) {
+    throw new Error('base de test indisponible : Docker est-il démarré ?')
+  }
+  return !enMarche
+}
+
+/** Arrête et vide la base que la campagne a démarrée, sauf si ARGOS_E2E_GARDER_BASE la garde. */
+export function arreterBase(demarreeParLaCampagne) {
+  if (demarreeParLaCampagne && !process.env.ARGOS_E2E_GARDER_BASE) {
+    executer(cheminDocker(), [...COMPOSE, 'down', '--volumes'])
+  }
+}
+
 export function arreter(processus) {
   if (!processus || processus.exitCode !== null) return
   const taskkill = EMPLACEMENTS_TASKKILL.find((chemin) => existsSync(chemin))
@@ -379,10 +398,7 @@ async function principal() {
   let baseDemarree = false
   let serveur = null
   try {
-    // Une base déjà en marche (pile lancée par ailleurs) est réutilisée et laissée en place.
-    const enMarche = spawnSync(cheminDocker(), [...COMPOSE, 'ps', '-q', 'postgres'], { cwd: E2E }).stdout?.toString().trim()
-    if (executer(cheminDocker(), [...COMPOSE, 'up', '-d', '--wait']) !== 0) throw new Error('base de test indisponible : Docker est-il démarré ?')
-    baseDemarree = !enMarche
+    baseDemarree = demarrerBase()
     serveur = await demarrerServeur()
     const jetons = {
       [UTILISATEUR_REFERENCE]: await jeton(UTILISATEUR_REFERENCE),
@@ -401,7 +417,7 @@ async function principal() {
     return rapport.verdict.codeSortie
   } finally {
     arreter(serveur)
-    if (baseDemarree && !process.env.ARGOS_E2E_GARDER_BASE) executer(cheminDocker(), [...COMPOSE, 'down', '--volumes'])
+    arreterBase(baseDemarree)
   }
 }
 

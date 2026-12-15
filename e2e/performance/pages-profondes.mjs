@@ -12,20 +12,18 @@
 // 4. relève le plan de la lecture des fiches sous la RLS (EXPLAIN ANALYZE, tâche 2.2) et écrit
 //    e2e/resultats/performance/pages-profondes-<date>.json, comparé à pages-profondes-2026-12-01.json.
 // Node.js seul (ADR-0021). Jamais lancée par `npm --prefix e2e test`.
-import { spawnSync } from 'node:child_process'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { cheminDocker } from '../support/docker.mjs'
 import {
-  COMPOSE,
   E2E,
   URL_API,
   api,
   arreter,
+  arreterBase,
+  demarrerBase,
   demarrerServeur,
   espaceDe,
-  executer,
   jeton,
   mesurerEnSequence,
   preparer,
@@ -196,13 +194,9 @@ async function principal() {
   const reglages = parametres(process.env)
   verifierHoteLocal(URL_API)
   let serveur = null
-  // Une base déjà en marche (pile lancée par ailleurs) est réutilisée et laissée en place.
-  const baseEnMarche = Boolean(spawnSync(cheminDocker(), [...COMPOSE, 'ps', '-q', 'postgres'], { cwd: E2E })
-    .stdout?.toString().trim())
+  let baseDemarree = false
   try {
-    if (executer(cheminDocker(), [...COMPOSE, 'up', '-d', '--wait']) !== 0) {
-      throw new Error('base de test indisponible : Docker est-il démarré ?')
-    }
+    baseDemarree = demarrerBase()
     serveur = await serveurDeLaCampagne(REPRISE_ARRETEE)
     let jetons = await jetonsDesComptes()
     await preparer(jetons, reglages)
@@ -228,7 +222,7 @@ async function principal() {
     return rapport.verdict.codeSortie
   } finally {
     arreter(serveur)
-    if (!baseEnMarche && !process.env.ARGOS_E2E_GARDER_BASE) executer(cheminDocker(), [...COMPOSE, 'down', '--volumes'])
+    arreterBase(baseDemarree)
   }
 }
 
