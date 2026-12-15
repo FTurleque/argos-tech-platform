@@ -50,6 +50,8 @@ import io.quarkus.runtime.Startup;
 public class ClientTmdb {
 
     private static final Logger LOG = Logger.getLogger(ClientTmdb.class);
+    private static final AppelBorne.Traduction TRADUCTION = AppelBorne.traduction(ErreurTmdb.Motif.class,
+            (motif, message, cause) -> new ErreurTmdb(motif, message, cause, null));
     private static final String LANGUE = "fr-FR";
     private static final String AJOUTS = "release_dates,videos,watch/providers";
 
@@ -73,7 +75,7 @@ public class ClientTmdb {
         this.horloge = horloge;
         this.etat = etat;
         this.limiteur = new DebitSortant(horloge, debitParSeconde);
-        this.appel = new AppelBorne("TMDB", delai, tailleMax, ClientTmdb::traduire);
+        this.appel = new AppelBorne("TMDB", delai, tailleMax, TRADUCTION);
     }
 
     /** Vrai si une clé d'API est configurée : sans elle, aucun appel n'est fait. */
@@ -154,17 +156,6 @@ public class ClientTmdb {
         AppelBorne.Reponse reponse = appel.envoyer(requete);
         verifier(reponse);
         return appel.json(reponse.corps());
-    }
-
-    /** Motif d'une défaillance de l'appel ; une interruption compte comme une source injoignable. */
-    private static ErreurTmdb traduire(AppelBorne.Defaillance defaillance, String message, Throwable cause) {
-        ErreurTmdb.Motif motif = switch (defaillance) {
-            case TROP_VOLUMINEUSE -> ErreurTmdb.Motif.REPONSE_TROP_VOLUMINEUSE;
-            case DELAI -> ErreurTmdb.Motif.DELAI;
-            case INJOIGNABLE, INTERROMPU -> ErreurTmdb.Motif.INJOIGNABLE;
-            case ILLISIBLE -> ErreurTmdb.Motif.REPONSE_INVALIDE;
-        };
-        return new ErreurTmdb(motif, message, cause, null);
     }
 
     private static void verifier(AppelBorne.Reponse reponse) {

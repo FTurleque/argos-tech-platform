@@ -44,7 +44,7 @@ class AppelBorneTest {
     }
 
     private static AppelBorne appel(long tailleMax) {
-        return new AppelBorne("Factice", DELAI, tailleMax, SourceFactice::traduire);
+        return new AppelBorne("Factice", DELAI, tailleMax, SourceFactice.TRADUCTION);
     }
 
     private AppelBorne.Reponse envoyer(AppelBorne appel, String chemin, Duration delai) {
@@ -130,5 +130,42 @@ class AppelBorneTest {
 
         assertEquals(Motif.REPONSE_INVALIDE, erreur.motif());
         assertEquals("Factice : réponse illisible", erreur.getMessage());
+    }
+
+    @Test
+    void laTraductionCommuneDonneLeMotifDeMemeNomDeLaSource() {
+        AppelBorne.Traduction traduction = AppelBorne.traduction(Motif.class,
+                (motif, message, cause) -> new Erreur(motif, message, cause, null));
+        Map<AppelBorne.Defaillance, Motif> attendus = Map.of(
+                AppelBorne.Defaillance.TROP_VOLUMINEUSE, Motif.REPONSE_TROP_VOLUMINEUSE,
+                AppelBorne.Defaillance.DELAI, Motif.DELAI,
+                AppelBorne.Defaillance.INJOIGNABLE, Motif.INJOIGNABLE,
+                AppelBorne.Defaillance.INTERROMPU, Motif.INJOIGNABLE,
+                AppelBorne.Defaillance.ILLISIBLE, Motif.REPONSE_INVALIDE);
+        IllegalStateException cause = new IllegalStateException("cause");
+        attendus.forEach((defaillance, motif) -> {
+            ErreurSource erreur = traduction.erreur(defaillance, "Factice : message", cause);
+            assertEquals(motif, erreur.motif());
+            assertEquals("Factice : message", erreur.getMessage());
+            assertEquals(cause, erreur.getCause());
+        });
+    }
+
+    /** Motifs d'une source sans les motifs communs d'un appel borné. */
+    enum MotifsIncomplets implements MotifSource {
+        DELAI;
+
+        @Override
+        public NatureEchec nature() {
+            return NatureEchec.ECHEC;
+        }
+    }
+
+    @Test
+    void desMotifsSansLesMotifsCommunsSontRefusesALaConstruction() {
+        IllegalArgumentException refus = assertThrows(IllegalArgumentException.class,
+                () -> AppelBorne.traduction(MotifsIncomplets.class,
+                        (motif, message, cause) -> new Erreur(Motif.DELAI, message, cause, null)));
+        assertTrue(refus.getMessage().contains("REPONSE_TROP_VOLUMINEUSE"), refus.getMessage());
     }
 }

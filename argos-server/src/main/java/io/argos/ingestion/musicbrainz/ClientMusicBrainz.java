@@ -62,6 +62,8 @@ import io.micrometer.core.instrument.MeterRegistry;
 public class ClientMusicBrainz {
 
     private static final Logger LOG = Logger.getLogger(ClientMusicBrainz.class);
+    private static final AppelBorne.Traduction TRADUCTION = AppelBorne.traduction(ErreurMusicBrainz.Motif.class,
+            (motif, message, cause) -> new ErreurMusicBrainz(motif, message, cause, null));
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final Duration DUREE_CACHE = Duration.ofDays(30);
     /** Éléments demandés par page d'un parcours ; le parcours avance de cette taille, quel que soit le nombre d'éléments gardés. */
@@ -107,7 +109,7 @@ public class ClientMusicBrainz {
         this.reprise = reprise;
         this.etat = etat;
         this.cache = cache;
-        this.appelBorne = new AppelBorne("MusicBrainz", parametres.delai(), parametres.tailleMax(), ClientMusicBrainz::traduire);
+        this.appelBorne = new AppelBorne("MusicBrainz", parametres.delai(), parametres.tailleMax(), TRADUCTION);
         this.limitations = Counter.builder("argos.musicbrainz.limitations")
                 .description("Réponses 503 ou 429 de MusicBrainz").register(registre);
         Gauge.builder("argos.musicbrainz.file", enAttente, AtomicInteger::get)
@@ -343,17 +345,6 @@ public class ClientMusicBrainz {
         AppelBorne.Reponse reponse = appelBorne.envoyer(requete);
         return new Retour(reponse.statut(), new String(reponse.corps(), StandardCharsets.UTF_8),
                 reponse.entetes().firstValue("Location").orElse(null), DelaiReessai.lire(reponse.entetes()).orElse(null));
-    }
-
-    /** Motif d'une défaillance de l'appel ; une interruption compte comme une source injoignable. */
-    private static ErreurMusicBrainz traduire(AppelBorne.Defaillance defaillance, String message, Throwable cause) {
-        ErreurMusicBrainz.Motif motif = switch (defaillance) {
-            case TROP_VOLUMINEUSE -> ErreurMusicBrainz.Motif.REPONSE_TROP_VOLUMINEUSE;
-            case DELAI -> ErreurMusicBrainz.Motif.DELAI;
-            case INJOIGNABLE, INTERROMPU -> ErreurMusicBrainz.Motif.INJOIGNABLE;
-            case ILLISIBLE -> ErreurMusicBrainz.Motif.REPONSE_INVALIDE;
-        };
-        return new ErreurMusicBrainz(motif, message, cause, null);
     }
 
     private static String verifier(Retour retour) {

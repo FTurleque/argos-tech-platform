@@ -42,6 +42,8 @@ import io.argos.ingestion.francetravail.DonneesMarcheTravail.Reponse;
 public class ClientMarcheTravail {
 
     private static final Logger LOG = Logger.getLogger(ClientMarcheTravail.class);
+    private static final AppelBorne.Traduction TRADUCTION = AppelBorne.traduction(ErreurMarcheTravail.Motif.class,
+            (motif, message, cause) -> new ErreurMarcheTravail(motif, message, cause, null));
     private static final Pattern CODE_ROME = Pattern.compile("[A-Z][0-9]{4}");
     private static final Pattern TERRITOIRE = Pattern.compile("FR|REG-[0-9A-Z]{2}|DEP-[0-9A-Z]{2,3}");
     private static final Duration MARGE_JETON = Duration.ofSeconds(60);
@@ -61,7 +63,7 @@ public class ClientMarcheTravail {
         this.etat = etat;
         this.limiteur = new DebitSortant(horloge, parametres.debitParSeconde());
         this.appel = new AppelBorne("Marché du travail", parametres.delai(), parametres.tailleMax(),
-                ClientMarcheTravail::traduire);
+                TRADUCTION);
     }
 
     /** Vrai si les adresses et les identifiants sont réglés : sans eux, aucun appel n'est fait. */
@@ -183,17 +185,6 @@ public class ClientMarcheTravail {
         verifier(reponse, motifRefus);
         JsonNode arbre = appel.json(reponse.corps());
         return Optional.of(arbre == null ? MissingNode.getInstance() : arbre);
-    }
-
-    /** Motif d'une défaillance de l'appel ; une interruption compte comme une source injoignable. */
-    private static ErreurMarcheTravail traduire(AppelBorne.Defaillance defaillance, String message, Throwable cause) {
-        ErreurMarcheTravail.Motif motif = switch (defaillance) {
-            case TROP_VOLUMINEUSE -> ErreurMarcheTravail.Motif.REPONSE_TROP_VOLUMINEUSE;
-            case DELAI -> ErreurMarcheTravail.Motif.DELAI;
-            case INJOIGNABLE, INTERROMPU -> ErreurMarcheTravail.Motif.INJOIGNABLE;
-            case ILLISIBLE -> ErreurMarcheTravail.Motif.REPONSE_INVALIDE;
-        };
-        return new ErreurMarcheTravail(motif, message, cause, null);
     }
 
     private static void verifier(AppelBorne.Reponse reponse, ErreurMarcheTravail.Motif motifRefus) {

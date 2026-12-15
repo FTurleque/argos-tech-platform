@@ -56,13 +56,6 @@ final class SourceFactice {
     }
 
     /** Traduction des défaillances d'un appel borné en motifs factices. */
-    static Erreur traduire(AppelBorne.Defaillance defaillance, String message, Throwable cause) {
-        Motif motif = switch (defaillance) {
-            case TROP_VOLUMINEUSE -> Motif.REPONSE_TROP_VOLUMINEUSE;
-            case DELAI -> Motif.DELAI;
-            case INJOIGNABLE, INTERROMPU -> Motif.INJOIGNABLE;
-            case ILLISIBLE -> Motif.REPONSE_INVALIDE;
-        };
-        return new Erreur(motif, message, cause, null);
-    }
+    static final AppelBorne.Traduction TRADUCTION = AppelBorne.traduction(Motif.class,
+            (motif, message, cause) -> new Erreur(motif, message, cause, null));
 }
