@@ -56,7 +56,8 @@ export function operations() {
   return RECHERCHES.map(({ texte, type, libelle }) => {
     const requete = new URLSearchParams({ q: texte, ...(type ? { type } : {}) })
     const chemin = `/api/v1/entites?${requete}`
-    return { id: `GET /api/v1/entites?q=${texte}${type ? `&type=${type}` : ''}`, type: 'REST', libelle, chemin,
+    const filtreType = type ? '&type=' + type : ''
+    return { id: `GET /api/v1/entites?q=${texte}${filtreType}`, type: 'REST', libelle, chemin,
       utilisateur: UTILISATEUR_REFERENCE }
   })
 }
@@ -170,8 +171,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
   } else {
     try {
       codeSortie = await principal(phase)
-    } catch (echec) {
-      console.error(`ERREUR campagne de la recherche d'entités : ${echec?.message ?? echec}`)
+    } catch (error_) {
+      console.error(`ERREUR campagne de la recherche d'entités : ${error_?.message ?? error_}`)
       codeSortie = 1
     }
   }
