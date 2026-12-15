@@ -19,9 +19,7 @@ import jakarta.inject.Inject;
 
 import org.jboss.logging.Logger;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.DelaiReessai;
@@ -49,9 +47,9 @@ import io.micrometer.core.instrument.MeterRegistry;
  * <p>Protections : l'adresse de base vient de la configuration ; les identifiants ont la forme d'un MBID et le texte cherché
  * est échappé puis encodé ; le {@code User-Agent} nomme Argos, sa version et le contact de l'exploitant, sans quoi aucune
  * requête ne part ; aucune redirection n'est suivie, sauf une fois, vers l'identifiant courant d'une entité fusionnée de la
- * même ressource ; durée et taille de la réponse sont bornées ({@link AppelBorne}) ; la réponse est une donnée non fiable
- * ({@link LecteurMusicBrainz}). L'adresse de base est en https, http n'étant admis que vers la machine locale, contrôlée
- * au démarrage par {@link ParametresMusicBrainz} (ENT-19).
+ * même ressource ; délai jusqu'aux en-têtes et taille de la réponse sont bornés ({@link AppelBorne}) ; la réponse est une
+ * donnée non fiable ({@link LecteurMusicBrainz}). L'adresse de base est en https, http n'étant admis que vers la machine
+ * locale, contrôlée au démarrage par {@link ParametresMusicBrainz} (ENT-19).
  *
  * <p>Débit (ENT-17) : toutes les requêtes de l'instance partent à la file, au plus une par {@code intervalle}, dans l'ordre
  * d'arrivée. Une recherche d'utilisateur n'attend qu'un temps borné et ne reprend pas ; un passage de collecte attend son
@@ -64,7 +62,6 @@ public class ClientMusicBrainz {
     private static final Logger LOG = Logger.getLogger(ClientMusicBrainz.class);
     private static final AppelBorne.Traduction TRADUCTION = AppelBorne.traduction(ErreurMusicBrainz.Motif.class,
             (motif, message, cause) -> new ErreurMusicBrainz(motif, message, cause, null));
-    private static final ObjectMapper JSON = new ObjectMapper();
     private static final Duration DUREE_CACHE = Duration.ofDays(30);
     /** Éléments demandés par page d'un parcours ; le parcours avance de cette taille, quel que soit le nombre d'éléments gardés. */
     public static final int TAILLE_PAGE = LecteurMusicBrainz.ELEMENTS_MAX;
@@ -363,13 +360,8 @@ public class ClientMusicBrainz {
                 : ErreurMusicBrainz.Motif.REPONSE_INVALIDE, message);
     }
 
-    private static JsonNode analyser(String texte) {
-        try {
-            return JSON.readTree(texte);
-        } catch (JsonProcessingException illisible) {
-            throw new ErreurMusicBrainz(ErreurMusicBrainz.Motif.REPONSE_INVALIDE, "MusicBrainz : réponse illisible", illisible,
-                    null);
-        }
+    private JsonNode analyser(String texte) {
+        return appelBorne.json(texte.getBytes(StandardCharsets.UTF_8));
     }
 
     private static String encoder(String texte) {

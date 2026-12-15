@@ -33,10 +33,11 @@ import io.argos.ingestion.francetravail.DonneesMarcheTravail.Reponse;
  * <p>Protections : adresses et chemins viennent de la configuration ({@link ParametresMarcheTravail}) ; le code du métier et le
  * territoire sont contrôlés par motif avant de former l'adresse ; les identifiants du client voyagent dans le corps du
  * formulaire de jeton, le jeton dans l'en-tête {@code Authorization}, jamais dans une adresse ; sans configuration aucune
- * requête ne part ; aucune redirection n'est suivie ; durée et taille de la réponse ({@link AppelBorne}) et débit local
- * ({@link DebitSortant}, jeton compris, sous la limite de 10 appels par seconde de l'API) sont bornés ; la réponse est une
- * donnée non fiable ({@link LecteurMarcheTravail}). Rien de ce qui désigne un baromètre (métier, territoire) ni aucun secret
- * n'est écrit dans un message ou le journal. Chaque appel met à jour {@link EtatMarcheTravail}.
+ * requête ne part ; aucune redirection n'est suivie ; délai jusqu'aux en-têtes et taille de la réponse
+ * ({@link AppelBorne}) et débit local ({@link DebitSortant}, jeton compris, sous la limite de 10 appels par seconde de
+ * l'API) sont bornés ; la réponse est une donnée non fiable ({@link LecteurMarcheTravail}). Rien de ce qui désigne un
+ * baromètre (métier, territoire) ni aucun secret n'est écrit dans un message ou le journal. Chaque appel met à jour
+ * {@link EtatMarcheTravail}.
  */
 @ApplicationScoped
 public class ClientMarcheTravail {
@@ -51,7 +52,7 @@ public class ClientMarcheTravail {
     private final ParametresMarcheTravail parametres;
     private final Clock horloge;
     private final EtatMarcheTravail etat;
-    private final DebitSortant limiteur;
+    private final DebitSortant debit;
     private final AppelBorne appel;
     private String jeton;
     private Instant expiration = Instant.MIN;
@@ -61,7 +62,7 @@ public class ClientMarcheTravail {
         this.parametres = parametres;
         this.horloge = horloge;
         this.etat = etat;
-        this.limiteur = new DebitSortant(horloge, parametres.debitParSeconde());
+        this.debit = new DebitSortant(horloge, parametres.debitParSeconde());
         this.appel = new AppelBorne("Marché du travail", parametres.delai(), parametres.tailleMax(),
                 TRADUCTION);
     }
@@ -120,7 +121,7 @@ public class ClientMarcheTravail {
     }
 
     private void reserverAppel() {
-        if (!limiteur.prendre()) {
+        if (!debit.prendre()) {
             throw new ErreurMarcheTravail(ErreurMarcheTravail.Motif.DEBIT_LOCAL, "Marché du travail : débit local atteint");
         }
     }

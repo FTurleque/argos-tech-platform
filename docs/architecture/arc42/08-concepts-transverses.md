@@ -288,7 +288,7 @@ Pile retenue par [ADR-0036](../adr/0036-pile-observabilite-serveur.md) (Accepté
 | `argos_purges_echecs_total` | `regle` | idem, règle dont la purge échoue |
 | `argos_musicbrainz_file` | — | `ingestion.musicbrainz.ClientMusicBrainz`, requêtes en attente de leur créneau dans la file à une requête par seconde |
 | `argos_musicbrainz_limitations_total` | — | idem, réponses 503 ou 429 de MusicBrainz |
-| `argos_musicbrainz_collecte_restantes` | — | `entites.CollecteMusique`, artistes et labels suivis que le dernier passage n'a pas commencés, 0 quand il va au bout ([PROPOSITION] ENT-20, changement `mutualiser-clients-sources-externes`) |
+| `argos_musicbrainz_collecte_restantes` | — | `entites.CollecteMusique`, artistes et labels suivis que le dernier passage n'a pas commencés, 0 quand il va au bout, publiée à partir du premier passage qui suit le démarrage ([PROPOSITION] ENT-20, changement `mutualiser-clients-sources-externes`) |
 | `argos_refus_non_journalises_total` | — | `audit.JournalRefus`, refus appliqué sans écriture au journal parce que son auteur dépasse `argos.audit.refus.par-minute` |
 
 Métriques reportées : couverture SBOM, impacts détectés, coût IA en jetons (le journal `ia_appel` les trace déjà).

@@ -1,6 +1,8 @@
 package io.argos.ingestion;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import java.util.List;
@@ -23,7 +25,8 @@ class AdresseSourceTest {
     @Test
     void httpVersUnHoteDistantEstRefuse() {
         for (String adresse : List.of("http://api.exemple.test/3", "http://10.0.0.5/ws/2", "http://localhost.exemple.test/x",
-                "http://127.0.0.2/x")) {
+                "http://127.0.0.2/x", "http://localhost@exemple.test/x", "http://exemple.test#@localhost",
+                "http://exemple.test?@127.0.0.1", "http://LOCALHOST/x", "http://[0:0:0:0:0:0:0:1]/x")) {
             assertEquals(PROPRIETE + " : https attendu, http n'est admis que vers la machine locale", refus(adresse));
         }
     }
@@ -34,6 +37,14 @@ class AdresseSourceTest {
                 "https:///chemin", "https://exem ple.test/x", "", "HTTP://localhost/x")) {
             assertEquals(PROPRIETE + " : adresse http ou https attendue", refus(adresse));
         }
+    }
+
+    @Test
+    void unRefusNeRattacheNiLAdresseNiSonErreurDAnalyse() {
+        IllegalArgumentException refus = assertThrows(IllegalArgumentException.class,
+                () -> AdresseSource.exigerHttps(PROPRIETE, "https://exem ple.test/x"));
+        assertNull(refus.getCause());
+        assertFalse(refus.getMessage().contains("exem"), refus.getMessage());
     }
 
     @Test

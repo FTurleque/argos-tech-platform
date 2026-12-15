@@ -76,7 +76,7 @@ Configuration : une propriété nouvelle, argos.entites.musicbrainz.duree-max-pa
 Commits de la branche `claude/mutualiser-sources-externes-dee0a4` : `c616d6e0` (groupe 1), `d82331fe` (groupe 2), `6ea0c89b` (groupes 3 et 4), puis la documentation (groupe 5).
 
 - 1.1 — `PaquetsDeSourceIndependantsTest`, lancé avant `DebitSortant`, échoue en citant les seules dépendances `ingestion.francetravail.ClientMarcheTravail` → `ingestion.tmdb.LimiteurDebit` (champ, constructeur, appel de `reserverAppel`) ; le cas de la classe factice (`architecture/exemples/sources/emprunteuse` → `preteuse`) échoue comme attendu. Après 1.2, la règle passe sur le code de production.
-- 1.2 à 1.5 — `ClientTmdbTest` (29), `SanteTmdbTest` (3), `ClientMusicBrainzTest` (28), `SanteMusicBrainzTest` (3), `CacheMusicBrainzTest` (2), `ClientMarcheTravailTest` (22), `SanteMarcheTravailTest` (3), `ParametresMarcheTravailTest` (6), `ClientsHttpCommunsTest` (2), `MethodesAtteintesEnProductionTest` (2) passent sans modification de test ; tests du socle : `EtatSourceTest` (5, un motif par nature), `SanteSourceTest` (3), `AppelBorneTest` (9), `DebitSortantTest` (3). `grep -rn "LimiteurDebit" argos-server/src/main/java/io/argos/ingestion` est vide.
+- 1.2 à 1.5 — `ClientTmdbTest` (29), `SanteTmdbTest` (3), `ClientMusicBrainzTest` (28), `SanteMusicBrainzTest` (3), `CacheMusicBrainzTest` (2), `ClientMarcheTravailTest` (22), `SanteMarcheTravailTest` (3), `ParametresMarcheTravailTest` (6), `ClientsHttpCommunsTest` (2), `MethodesAtteintesEnProductionTest` (2) passent sans modification de test ; tests du socle : `EtatSourceTest` (6, un motif par nature), `SanteSourceTest` (3), `AppelBorneTest` (9), `DebitSortantTest` (3). `grep -rn "LimiteurDebit" argos-server/src/main/java/io/argos/ingestion` est vide.
 - 1.6 — Lignes de chaque fichier présentes dans les deux autres paquets de source (lignes normalisées : commentaires et imports retirés, noms de source et de motif remplacés), `origin/main` puis branche :
 
   | Fichiers | `origin/main` (TMDB ; MusicBrainz ; France Travail) | Branche |
@@ -92,6 +92,21 @@ Commits de la branche `claude/mutualiser-sources-externes-dee0a4` : `c616d6e0` (
 - 5.1 à 5.5 — `node scripts/verifier-docs.mjs` : aucune erreur. La note de version d'ENT-19 est un point d'attention de la section « Mettre à jour » de `/docs/deploiement/synology-et-pc.md` ; `argos.entites.musicbrainz.duree-max-passage` n'y figure pas (3.1).
 - 6.1 — `git log origin/main -- argos-server/src/main/java/io/argos/ingestion/francetravail/` : dernier commit `32ea2608`, antérieur au changement ; aucune branche distante active (`claude/env-example-complement`, `renovate/*`) ne touche `ingestion/`, `CollecteMusique` ni `PassageCollecte`. Aucun rebasage nécessaire.
 - 6.2 — Coordinateur prévenu le 2026-12-15 (message de la session) : le client France Travail repose sur le socle d'`io.argos.ingestion` (`AppelBorne`, `EtatSource`, `SanteSource`, `AdresseSource`, `DebitSortant`) et toute suite de la tâche 1.1 de `barometres-emploi` part de ce socle.
+
+Relectures (`relecteur-serveur`, `relecteur-non-regression`, `relecteur-securite`, revue des ADR, superviseur), toutes « rien de bloquant » ; suites données dans la branche :
+
+- Traduction des défaillances d'appel commune (`AppelBorne.traduction`) au lieu d'une copie par source ; lecture JSON du cache MusicBrainz par `AppelBorne.json`.
+- `EtatSource.suivre` relance l'erreur d'une autre source sans changer l'état (`EtatSourceTest.lErreurDUneAutreSourceEstRelanceeTelleQuelleSansChangerLEtat`, en échec sur une `ClassCastException` avant la correction).
+- `AdresseSourceTest` couvre userinfo, fragment, requête, `LOCALHOST` et IPv6 développé, et vérifie qu'un refus ne rattache ni l'adresse ni l'erreur d'analyse.
+- Javadoc des trois clients : le délai d'un appel court jusqu'aux en-têtes, la taille du corps est bornée.
+- Guide de mise à jour, D3 et fiche `profil-emploi` : un contact MusicBrainz ou une liste de ressources France Travail invalides arrêtent eux aussi le démarrage ; D-12 cite les tests d'ENT-19 ; §8.6 précise quand la jauge est publiée.
+
+Constats laissés en suite, hors de ce changement :
+
+- La lecture d'un corps de réponse n'a pas de limite de durée, seulement de taille (comportement antérieur, aussi dans `scm.RepositoryFiles`) : une source lente bloque son appelant.
+- `argos.entites.musicbrainz.duree-max-passage` nulle ou négative arrête chaque passage avant la première entité, comme `argos.veille-web.duree-max-passage` pour la veille web.
+- Aucun test ne démarre Quarkus avec une adresse refusée : `AdressesControleesAuDemarrageTest` prouve `@Startup`, les tests des constructeurs prouvent le refus.
+- Noms proches `SanteSource` (socle) et `SanteSources` (contrôle `sources-avis`) dans `io.argos.ingestion`.
 
 Écarts de mise en œuvre, réversibles [DÉCISION — session d'implémentation, 2026-12-15] :
 

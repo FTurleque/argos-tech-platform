@@ -51,7 +51,7 @@ public abstract class EtatSource<M extends MotifSource> {
     /**
      * Appelle la source et tient l'état : un résultat compte une réussite ; une erreur de la source de nature
      * {@link NatureEchec#LOCAL} ne change rien, {@link NatureEchec#ABSENCE} compte une réussite, {@link NatureEchec#ECHEC} un
-     * échec, remis au journal de l'appelant. L'erreur est relancée telle quelle.
+     * échec, remis au journal de l'appelant. L'erreur est relancée telle quelle ; celle d'une autre source ne change pas l'état.
      *
      * @param horloge horloge des instants de réussite
      * @param appel   appel de la source, lecture de la réponse comprise : une réponse illisible est un échec
@@ -63,18 +63,23 @@ public abstract class EtatSource<M extends MotifSource> {
             reussite(horloge.instant());
             return resultat;
         } catch (ErreurSource erreur) {
-            switch (erreur.motif().nature()) {
-                case LOCAL -> {
-                    // aucune requête n'est partie : la source n'a rien dit
-                }
-                case ABSENCE -> reussite(horloge.instant());
-                case ECHEC -> {
-                    M motif = motifs.cast(erreur.motif());
-                    echec(motif);
-                    journal.accept(motif);
-                }
+            if (motifs.isInstance(erreur.motif())) {
+                noter(horloge, motifs.cast(erreur.motif()), journal);
             }
             throw erreur;
+        }
+    }
+
+    private void noter(Clock horloge, M motif, Consumer<M> journal) {
+        switch (motif.nature()) {
+            case LOCAL -> {
+                // aucune requête n'est partie : la source n'a rien dit
+            }
+            case ABSENCE -> reussite(horloge.instant());
+            case ECHEC -> {
+                echec(motif);
+                journal.accept(motif);
+            }
         }
     }
 }

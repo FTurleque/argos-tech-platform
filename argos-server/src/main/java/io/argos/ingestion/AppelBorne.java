@@ -23,8 +23,8 @@ import io.argos.commun.http.StatutsHttp;
  * Appel borné d'une source externe (ADR-0039) : client de {@link ClientsHttp} (aucune redirection suivie, délai de
  * connexion), corps lu sous la taille maximale par {@link LectureBornee} pour un statut 200 seulement. Un dépassement de
  * taille, un délai, une panne, une interruption ou un contenu JSON illisible deviennent une {@link Defaillance}, que la
- * source change en son propre motif ({@link Traduction}, en général {@link #traduction}). Le classement des statuts, l'authentification, le débit et le
- * décodage restent à la source.
+ * source change en son propre motif ({@link Traduction}, en général {@link #traduction}). Le classement des statuts,
+ * l'authentification, le débit et le décodage restent à la source.
  */
 public final class AppelBorne {
 

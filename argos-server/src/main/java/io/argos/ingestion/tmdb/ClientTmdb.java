@@ -41,9 +41,9 @@ import io.quarkus.runtime.Startup;
  * ({@link AdresseSource}, ENT-19) ; le client est créé au démarrage, qu'une adresse refusée arrête ; les identifiants
  * sont des nombres, le texte cherché est encodé ; la clé d'API (secret de configuration, jamais écrite dans le dépôt, un
  * journal ou un message) voyage dans l'en-tête {@code Authorization} et jamais dans l'adresse ; sans clé aucune requête ne
- * part ; aucune redirection n'est suivie ; durée et taille de la réponse ({@link AppelBorne}) et débit local
- * ({@link DebitSortant}) sont bornés ; la réponse est une donnée non fiable ({@link LecteurTmdb}). Chaque appel met à jour
- * {@link EtatTmdb}.
+ * part ; aucune redirection n'est suivie ; délai jusqu'aux en-têtes et taille de la réponse ({@link AppelBorne}) et
+ * débit local ({@link DebitSortant}) sont bornés ; la réponse est une donnée non fiable ({@link LecteurTmdb}). Chaque appel
+ * met à jour {@link EtatTmdb}.
  */
 @ApplicationScoped
 @Startup
@@ -60,7 +60,7 @@ public class ClientTmdb {
     private final Duration delai;
     private final Clock horloge;
     private final EtatTmdb etat;
-    private final DebitSortant limiteur;
+    private final DebitSortant debit;
     private final AppelBorne appel;
 
     @Inject
@@ -74,7 +74,7 @@ public class ClientTmdb {
         this.delai = delai;
         this.horloge = horloge;
         this.etat = etat;
-        this.limiteur = new DebitSortant(horloge, debitParSeconde);
+        this.debit = new DebitSortant(horloge, debitParSeconde);
         this.appel = new AppelBorne("TMDB", delai, tailleMax, TRADUCTION);
     }
 
@@ -142,7 +142,7 @@ public class ClientTmdb {
         if (!configure()) {
             throw new ErreurTmdb(ErreurTmdb.Motif.CLE_ABSENTE, "TMDB : aucune clé d'API configurée");
         }
-        if (!limiteur.prendre()) {
+        if (!debit.prendre()) {
             throw new ErreurTmdb(ErreurTmdb.Motif.DEBIT_LOCAL, "TMDB : débit local atteint");
         }
         String complete = base + chemin + "?language=" + LANGUE + (requete.isEmpty() ? "" : "&" + requete);

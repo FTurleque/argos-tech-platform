@@ -101,4 +101,35 @@ class EtatSourceTest {
         assertEquals(Optional.empty(), etat.derniereReussite());
         assertEquals(0, etat.echecsConsecutifs());
     }
+
+    /** Motif d'une autre source que la source factice. */
+    enum MotifAutreSource implements MotifSource {
+        PANNE;
+
+        @Override
+        public NatureEchec nature() {
+            return NatureEchec.ECHEC;
+        }
+    }
+
+    @Test
+    void lErreurDUneAutreSourceEstRelanceeTelleQuelleSansChangerLEtat() {
+        ErreurSource etrangere = new ErreurSource("autre : panne", null, null) {
+            private static final long serialVersionUID = 1L;
+
+            @Override
+            public MotifSource motif() {
+                return MotifAutreSource.PANNE;
+            }
+        };
+
+        ErreurSource relancee = assertThrows(ErreurSource.class, () -> etat.suivre(horloge, () -> {
+            throw etrangere;
+        }, journal::add));
+
+        assertSame(etrangere, relancee);
+        assertEquals(0, etat.echecsConsecutifs());
+        assertEquals(Optional.empty(), etat.derniereReussite());
+        assertEquals(List.of(), journal);
+    }
 }
