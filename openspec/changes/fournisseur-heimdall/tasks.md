@@ -11,7 +11,7 @@
 - [x] 2.1 `FournisseurHeimdall` : `text` et `responseSchema`, jeton porteur, corrélation aléatoire, lecture de `output` resérialisé, aucune répétition, aucune redirection — couvre IAG-10-S1, IAG-11-S1 — vérification : `FournisseurHeimdallTest#demandeAuFormatDeHeimdall`, `#sortieResérialiseeEnTexteJson`, `#aucuneRepetitionAutomatique`, `#redirectionJamaisSuivie`
 - [x] 2.2 Démarrage refusé sans jeton, avec une adresse invalide ou un délai d'au plus 30 s ; désactivé, aucune vérification — couvre IAG-10-S3 — vérification : `FournisseurHeimdallTest#configurationIncompleteOuDangereuseRefuseeAuDemarrage`, `#desactiveNeVerifieRienEtRefuseToutAppel`
 - [x] 2.3 `RefusAvantInference` (400, 401, 403, 413, 415, 422, 429, message de plus de 12 000 caractères) : quota rendu par `PasserelleIa.nonTransmis` ; autres issues comptées — couvre IAG-11-S1, IAG-11-S2 — vérification : `FournisseurHeimdallTest#refusAvantInferenceTypeParStatut`, `#autresStatutsSontDesPannesOrdinaires`, `PasserelleIaUnitaireTest#reservationRendueApresUnRefusAvantInference`
-- [x] 2.4 Propriétés `argos.ia.heimdall.*` désactivées par défaut, sans variable `ARGOS_*` interpolée (question Q-1) — couvre IAG-10-S3, IAG-12-S1 — vérification : `node scripts/verifier-configuration.mjs`, `RetourOllamaTest`
+- [x] 2.4 Propriétés `argos.ia.heimdall.*` désactivées par défaut, réglées par `ARGOS_IA_HEIMDALL_*` (`application.properties`, `compose.yaml`, `.env.example`, guide ; Q-1) — couvre IAG-10-S3, IAG-12-S1 — vérification : `node scripts/verifier-configuration.mjs`, `RetourOllamaTest`
 
 ## 3. Preuves T05, T10 et compatibilité (IAG-10 à IAG-12)
 
@@ -23,7 +23,7 @@
 
 - [x] 4.1 Fiche [`passerelle-ia`](/docs/specifications/passerelle-ia.md), registre [`README`](/docs/specifications/README.md) et guide [`synology-et-pc.md`](/docs/deploiement/synology-et-pc.md) — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [x] 4.2 [ADR-0052](/docs/architecture/adr/0052-fournisseur-heimdall-pour-les-resumes.md) `Proposé`, index des ADR, arc42 §3, §5, §8 et §9, diagramme D-12 — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 4.3 Acceptation d'ADR-0052 et réponse à Q-1 (variable `ARGOS_*` et ligne `compose.yaml`) par le porteur — vérification : statut de l'ADR et proposal.md à jour
+- [ ] 4.3 Acceptation d'ADR-0052 par le porteur (Q-1 répondue : variable `ARGOS_*` et ligne `compose.yaml`) — vérification : statut de l'ADR et proposal.md à jour
 
 ## 5. Vérifications d'intégration
 

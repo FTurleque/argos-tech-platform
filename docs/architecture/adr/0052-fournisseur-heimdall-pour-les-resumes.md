@@ -71,7 +71,7 @@ L'adaptateur envoie le message de la tâche (`text`) et le schéma de sa sortie 
 
 - les quotas d'ARGOS (instance, espace, compte) restent appliqués avant l'appel ; HEIMDALL applique en plus son plafond par application ;
 - l'en-tête de corrélation est envoyé ; la version de HEIMDALL qualifiée ne le lit pas encore et génère son propre `requestId` ;
-- l'adresse d'écoute de HEIMDALL face à un ARGOS en conteneur reste à qualifier avec le déploiement Compose.
+- les variables `ARGOS_IA_HEIMDALL_ACTIVE`, `_URL`, `_JETON` (secret, sans valeur) et `_DELAI` figurent dans `compose.yaml` et `.env.example` ; l'adresse d'écoute de HEIMDALL face à un ARGOS en conteneur reste à qualifier avec le déploiement Compose, l'adresse par défaut ne joignant que la boucle locale du conteneur.
 
 ## Méthode de validation
 

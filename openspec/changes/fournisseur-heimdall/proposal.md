@@ -32,7 +32,7 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 ### Exclu
 
 - Les quatre tâches qui gardent leurs consignes ; toute bascule distante ; tout repli automatique d'un fournisseur sur l'autre.
-- Variable `ARGOS_*`, ligne de `compose.yaml` et entrée de `.env.example` : la qualification Compose et l'adresse d'écoute de HEIMDALL face à un ARGOS en conteneur relèvent de la tâche H-10 du dépôt HEIMDALL (voir Q-1).
+- La qualification de l'adresse d'écoute de HEIMDALL face à un ARGOS en conteneur : elle relève de la tâche H-10 du dépôt HEIMDALL.
 - Qualification sur l'installation du porteur (recette).
 
 ## Sources et preuves
@@ -45,5 +45,5 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 
 ## Questions ouvertes
 
-- **Q-1** — Variable `ARGOS_IA_HEIMDALL_*` dans `compose.yaml` et `.env.example` ? [DÉCISION — prise en autonomie] non : les propriétés `argos.ia.heimdall.*` se règlent par l'environnement de Quarkus (`ARGOS_IA_HEIMDALL_ACTIVE`, `ARGOS_IA_HEIMDALL_JETON`) ; l'ajout au déploiement Compose attend H-10. À confirmer par le porteur.
+- **Q-1** — Variable `ARGOS_IA_HEIMDALL_*` dans `compose.yaml` et `.env.example` ? [DÉCISION — porteur, 2026-12-15] oui : `ARGOS_IA_HEIMDALL_ACTIVE` (`false`), `ARGOS_IA_HEIMDALL_URL` (`http://127.0.0.1:8085`), `ARGOS_IA_HEIMDALL_JETON` (secret, sans valeur) et `ARGOS_IA_HEIMDALL_DELAI` (`PT40S`) figurent dans `application.properties`, `compose.yaml`, `.env.example` et le guide de déploiement ; la désactivation par défaut est inchangée.
 - **Q-2** — ADR-0052 reste `Proposé` : acceptation par le porteur.
