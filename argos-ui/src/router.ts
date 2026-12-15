@@ -1,27 +1,29 @@
-import type { Component } from 'vue'
-import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-router'
+import { createRouter, createWebHashHistory, type RouteComponent, type RouteRecordRaw } from 'vue-router'
+import { chargerVue } from './contenu/chargement-vues'
 import AbonnementsView from './views/AbonnementsView.vue'
 import ActualitesView from './views/ActualitesView.vue'
-import AProposView from './views/AProposView.vue'
-import AffichageView from './views/AffichageView.vue'
 import AlertesView from './views/AlertesView.vue'
 import CompteNonCreeView from './views/CompteNonCreeView.vue'
 import ConnexionView from './views/ConnexionView.vue'
-import EspacesView from './views/EspacesView.vue'
-import EspaceView from './views/EspaceView.vue'
 import GererActualiteView from './views/GererActualiteView.vue'
 import GererVeilleView from './views/GererVeilleView.vue'
-import GuideView from './views/GuideView.vue'
-import IntegriteImpactsView from './views/IntegriteImpactsView.vue'
 import InventaireView from './views/InventaireView.vue'
-import RechercheView from './views/RechercheView.vue'
-import ReglagesPosteView from './views/ReglagesPosteView.vue'
 import ProfilView from './views/ProfilView.vue'
-import RadarView from './views/RadarView.vue'
 import SignalView from './views/SignalView.vue'
-import SourcesOfficiellesView from './views/SourcesOfficiellesView.vue'
 import SourcesWebView from './views/SourcesWebView.vue'
 import VeilleView from './views/VeilleView.vue'
+
+// Vues rares (exploitation, espaces, recherche, aide, réglages) : chargées à la demande, hors du paquet initial (arc42 §8.10).
+const AffichageView = () => import('./views/AffichageView.vue')
+const AProposView = () => import('./views/AProposView.vue')
+const EspacesView = () => import('./views/EspacesView.vue')
+const EspaceView = () => import('./views/EspaceView.vue')
+const GuideView = () => import('./views/GuideView.vue')
+const IntegriteImpactsView = () => import('./views/IntegriteImpactsView.vue')
+const RadarView = () => import('./views/RadarView.vue')
+const RechercheView = () => import('./views/RechercheView.vue')
+const ReglagesPosteView = () => import('./views/ReglagesPosteView.vue')
+const SourcesOfficiellesView = () => import('./views/SourcesOfficiellesView.vue')
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -30,8 +32,14 @@ declare module 'vue-router' {
   }
 }
 
-/** Une vue et ses adresses, indexées par nom de route : une vue de liste a aussi l'adresse d'un élément. */
-type VueAdressee = readonly [vue: Component, adresses: Readonly<Record<string, string>>]
+/** Vue chargée à la demande : fonction d'importation de son fichier, résolue à sa première ouverture. */
+type VueDifferee = () => Promise<RouteComponent | { default: RouteComponent }>
+
+/**
+ * Une vue, ou la fonction qui la charge, et ses adresses indexées par nom de route : une vue de liste a aussi l'adresse
+ * d'un élément.
+ */
+type VueAdressee = readonly [vue: RouteComponent | VueDifferee, adresses: Readonly<Record<string, string>>]
 
 /** Vues accessibles sans session (ACC-07) : « ARGOS en bref », guide, connexion et refus d'un compte non créé. */
 const VUES_PUBLIQUES: readonly VueAdressee[] = [
@@ -73,11 +81,24 @@ const REDIRECTIONS: readonly RouteRecordRaw[] = [
   { path: '/decouvrir', redirect: '/abonner/veille' },
 ]
 
-/** Une route par adresse de chaque vue ; les vues publiques portent `meta.public`. */
+/**
+ * Fonction d'importation, reconnue comme vue-router le fait : une fonction sans les marques d'un composant (`props`,
+ * `displayName`, options d'un composant monofichier).
+ */
+function estDifferee(vue: RouteComponent | VueDifferee): vue is VueDifferee {
+  return typeof vue === 'function' && !('props' in vue) && !('displayName' in vue) && !('__vccOpts' in vue)
+}
+
+/**
+ * Une route par adresse de chaque vue ; les vues publiques portent `meta.public`. Le chargement d'une vue différée est
+ * suivi par `contenu/chargement-vues.ts`, qui affiche son échec.
+ */
 function routes(vues: readonly VueAdressee[], publique: boolean): RouteRecordRaw[] {
-  return vues.flatMap(([component, adresses]) =>
-    Object.entries(adresses).map(([name, path]) => (publique ? { path, name, component, meta: { public: true } } : { path, name, component })),
-  )
+  return vues.flatMap(([vue, adresses]) => {
+    const component = estDifferee(vue) ? chargerVue(vue) : vue
+    return Object.entries(adresses).map(([name, path]): RouteRecordRaw =>
+      (publique ? { path, name, component, meta: { public: true } } : { path, name, component }))
+  })
 }
 
 /** Routes de l'IHM : vues publiques puis protégées (reprises par les tests de composants avec un historique en mémoire). */

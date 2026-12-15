@@ -48,7 +48,7 @@ Motivation : proposal.md.
 
 Non applicable pour le modèle métier (aucune entité nouvelle). Invariants testables :
 - INV-1 : pour toute ligne d'`entite` dont `nom_normalise` n'est pas nul, `nom_normalise = TexteComparable.normaliser(nom)` et `alias_normalises[i] = TexteComparable.normaliser(alias[i])` pour tout `i`.
-- INV-2 : `nom_normalise` et `alias_normalises` sont nuls ensemble ; non nuls, `cardinality(alias_normalises) = cardinality(alias)` (contraintes de V60).
+- INV-2 : `nom_normalise` et `alias_normalises` sont nuls ensemble (contrainte de V60) ; non nuls, le serveur écrit un alias normalisé par alias. La base n'impose pas cette cardinalité : un serveur antérieur gardé sur une base en V60 écrit `alias` seul et doit rester accepté.
 - INV-3 : le résultat local d'une recherche est le même, à l'ordre près, qu'une copie soit reprise ou non (ENT-21-S4).
 - INV-4 : au plus 200 copies locales sont restituées ; `localesIncompletes` est vrai si et seulement si plus de 200 copies correspondent (ENT-21-S5, S6).
 - INV-5 : le texte cherché n'est jamais concaténé à la requête ; il est comparé par `strpos`, sans caractère de motif (ENT-21-S7).
@@ -139,7 +139,7 @@ erDiagram
         text nom
         text_array alias
         text nom_normalise "V60, nullable, forme de TexteComparable.normaliser"
-        text_array alias_normalises "V60, nullable, même cardinalité qu'alias"
+        text_array alias_normalises "V60, nullable, un alias normalisé par alias"
         timestamptz mis_a_jour_le
         timestamptz suivie_le
     }
@@ -147,8 +147,8 @@ erDiagram
 
 Explication : migration `V60__noms_normalises_des_entites.sql` (numéro réservé par la décision du porteur, ADR-0032), dans une transaction :
 - `ALTER TABLE entite ADD COLUMN nom_normalise text, ADD COLUMN alias_normalises text[]` : colonnes nullables sans défaut, l'ajout ne réécrit pas la table ;
-- `entite_noms_normalises_ck CHECK ((nom_normalise IS NULL) = (alias_normalises IS NULL) AND (alias_normalises IS NULL OR cardinality(alias_normalises) = cardinality(alias)))` (INV-2) ;
-- `CREATE INDEX entite_nom_normalise ON entite (nom_normalise COLLATE "C", identifiant)` : ordre des noms identique à celui de Java (points de code), borne lue dans l'index (D3) ;
+- `entite_noms_normalises_ck CHECK ((nom_normalise IS NULL) = (alias_normalises IS NULL))` (INV-2) ;
+- `CREATE INDEX entite_nom_normalise ON entite (nom_normalise COLLATE "C", identifiant COLLATE "C")` : ordre des noms et des identifiants identique à celui de Java (points de code), borne lue dans l'index (D3) ;
 - `CREATE INDEX entite_nom_a_normaliser ON entite (identifiant) WHERE nom_normalise IS NULL` : copies à reprendre, vide après la reprise ;
 - aucun droit ni aucune politique ne change (table hors RLS, rôle technique, droits par défaut de V22) ; aucune nouvelle table : `ProprieteTablesTest` et `ConservationCompleteTest` inchangés ;
 - en-tête : décision, reprise par la tâche `entites-reprise-noms`, évolution de la normalisation (une nouvelle migration remet les colonnes à `NULL` pour que la reprise les recalcule), retour arrière.
@@ -207,16 +207,16 @@ Explication : migration `V60__noms_normalises_des_entites.sql` (numéro réserv�
 - **Choix** : tâche `entites-reprise-noms` (`argos.entites.reprise-noms.cadence=1h`, `off` la désactive), lots de 500 ; la recherche compare en Java les copies non reprises.
 - **Justification** : la normalisation ne se fait pas en SQL sans extension, et ADR-0032 exclut les migrations Java ; même solution que V37, éprouvée.
 - **Alternatives écartées** : reprise synchrone au démarrage — retarde le démarrage et ajoute un cas d'échec au démarrage ; colonne `NOT NULL` — impossible sans valeur calculable en SQL.
-- **Compromis** : deux chemins de comparaison tant que la reprise n'est pas passée ; INV-3 les rend équivalents.
+- **Compromis** : deux chemins de comparaison tant que la reprise n'est pas passée ; INV-3 les rend équivalents. Les copies non reprises sont lues sans borne, dans la même instruction que les copies reprises (`UNION ALL`, un seul instantané : une copie que la reprise écrit pendant la recherche est lue une fois) : un coût transitoire, de la migration au premier passage de la reprise, ou durable si `argos.entites.reprise-noms.cadence=off` ; borner cette lecture contredirait ENT-21-S4.
 - **ADR** : non.
 
 ### D3 — Filtre `strpos`, ordre `COLLATE "C"`, 201 lignes lues
 
 - **Statut** : [PROPOSITION] ; valeur 200 : [DÉCISION — porteur du projet, 2026-12-15, Q-1]
-- **Choix** : `WHERE (strpos(nom_normalise, ?) > 0 OR EXISTS (SELECT 1 FROM unnest(alias_normalises) AS alias_normalise WHERE strpos(alias_normalise, ?) > 0)) [AND source = ANY (?)] ORDER BY nom_normalise COLLATE "C", identifiant LIMIT 201`.
+- **Choix** : `WHERE (strpos(nom_normalise, ?) > 0 OR EXISTS (SELECT 1 FROM unnest(alias_normalises) AS alias_normalise WHERE strpos(alias_normalise, ?) > 0)) [AND source = ANY (?)] ORDER BY nom_normalise COLLATE "C", identifiant COLLATE "C" LIMIT 201`.
 - **Justification** : `strpos` est une recherche de sous-chaîne exacte, comme `String.contains`, sans échappement ; l'ordre « C » suit les points de code, comme le tri Java, si bien que les 200 copies retenues sont les 200 premières de la liste finale ; la 201e ligne signale la troncature sans compter toute la table.
 - **Alternatives écartées** : `LIKE '%…%'` — échappement à tenir ; `count(*)` séparé — seconde lecture de la table.
-- **Compromis** : balayage séquentiel pour un texte rare (5 000 lignes en base au lieu de 5 000 lignes transférées et normalisées).
+- **Compromis** : un texte rare fait lire toute la table en base, par balayage séquentiel et tri des premières lignes ou par parcours de l'index `entite_nom_normalise` selon les statistiques (5 000 lignes lues en base au lieu de 5 000 lignes transférées et normalisées ; moins de 6 ms d'exécution pour « zygmunt » sur 5 000 copies, rapport « après »). Le tri Java des copies compare par point de code, comme la collation « C » ; `String.compareTo`, par unité UTF-16, inverserait un caractère hors du plan de base et un caractère de U+E000 à U+FFFF. `localesIncompletes` se calcule sur les lignes lues, avant l'écart des identifiants illisibles.
 - **ADR** : non.
 
 ### D4 — Fiches publiées normalisées au chargement, hors borne

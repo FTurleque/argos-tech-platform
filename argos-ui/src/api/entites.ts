@@ -24,6 +24,8 @@ export interface EntiteVue {
   comptes?: number
   /** Vrai quand la source externe n'a pas répondu : fiches locales seules. */
   externeIndisponible: boolean
+  /** Vrai quand plus de 200 copies locales correspondent : seules les 200 premières par nom sont restituées (ENT-21). */
+  localesIncompletes: boolean
 }
 
 /** Page des entités trouvées (schéma `PageEntiteVue`), au format des listes paginées (ADR-0040). */

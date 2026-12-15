@@ -1,11 +1,12 @@
-// Recherche d'entités dans « Gérer l’actualité » (ENT-02, ENT-03, ENT-10, ENT-11) : bascule vers la famille des entités, recherche
-// avec type et indice de désambiguïsation, mention de recherche externe indisponible, suivi par un clic, panneau d'options
-// (types, territoire, fonctions), échecs, focus, mentions de TMDB et de JustWatch avec le logo de TMDB, quatre mises en page.
+// Recherche d'entités dans « Gérer l’actualité » (ENT-02, ENT-03, ENT-10, ENT-11, ENT-21) : bascule vers la famille des entités,
+// recherche avec type et indice de désambiguïsation, mention de recherche externe indisponible, invitation à préciser une
+// liste locale incomplète, suivi par un clic, panneau d'options (types, territoire, fonctions), échecs, focus, mentions de TMDB
+// et de JustWatch avec le logo de TMDB, quatre mises en page.
 import type { VueWrapper } from '@vue/test-utils'
 import { describe, expect, test } from 'vitest'
 import { miseEnPage } from './catalogue-factice'
 import {
-  appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, soumettre, texte, textes, verifierLogoTmdb, type TableApi,
+  appelsVers, attendre, cliquer, erreurApi, monter, simulerApi, soumettre, texte, textes, verifierLogoTmdb, type AppelApi, type TableApi,
 } from './support'
 
 const CHEMIN_ENTITES = '/api/v1/entites'
@@ -21,7 +22,9 @@ const FONCTIONS = ['INTERPRETATION', 'REALISATION', 'SCENARIO', 'COMPOSITION', '
 const IDENTIFIANTS = ['classique', 'journal', 'fantaisie', 'gazette']
 
 function entite(id: string, type: string, nom: string, indice: string, extra: Record<string, unknown> = {}) {
-  return { id, type, nom, indice, etatSuivi: 'NON_SUIVI', externeIndisponible: false, ...extra }
+  return {
+    id, type, nom, indice, etatSuivi: 'NON_SUIVI', externeIndisponible: false, localesIncompletes: false, ...extra,
+  }
 }
 
 const SIGOURNEY = entite('tmdb-personne:10205', 'PERSONNE', 'Sigourney Weaver', 'interprétation — Alien')
@@ -155,6 +158,36 @@ describe('GererActualiteView, recherche d’entités refusée, sans résultat ou
 
     expect(texte(wrapper, '[data-champ="vide-entites"]')).toBe('Aucune entité ne correspond.')
     expect(texte(wrapper, '[data-champ="externe-indisponible"]')).toBe('')
+    expect(texte(wrapper, '[data-champ="locales-incompletes"]')).toBe('')
+  })
+
+  test('ENT-21-S5 : plus de 200 fiches locales correspondantes, la page invite à préciser la recherche', async () => {
+    const tronquees = [SIGOURNEY, STAR_WARS].map((item) => ({ ...item, localesIncompletes: true }))
+    const { wrapper } = await chercherEntites(table(tronquees), 'star')
+
+    const message = wrapper.find('[data-champ="locales-incompletes"]')
+    expect(message.element.tagName).toBe('OUTPUT')
+    expect(message.text()).toBe('Plus de 200 fiches locales correspondent : précisez votre recherche.')
+    expect(titres(wrapper)).toEqual(['Sigourney Weaver', 'Star Wars'])
+  })
+
+  test('ENT-21-S6 : liste locale complète, aucun message d’invitation à préciser', async () => {
+    const { wrapper } = await chercherEntites(table([SIGOURNEY, STAR_WARS]), 'star')
+
+    expect(texte(wrapper, '[data-champ="locales-incompletes"]')).toBe('')
+  })
+
+  test('ENT-21-S5, S6 : une recherche à liste locale complète retire l’invitation de la recherche tronquée', async () => {
+    const tronquees = [SIGOURNEY, STAR_WARS].map((item) => ({ ...item, localesIncompletes: true }))
+    const parTexte = (appel: AppelApi) => pageEntites(appel.chemin.includes('q=star&') ? tronquees : [STAR_WARS])
+    const { wrapper } = await chercherEntites(table([], { [`GET ${CHEMIN_ENTITES}`]: parTexte }), 'star')
+    expect(texte(wrapper, '[data-champ="locales-incompletes"]')).not.toBe('')
+
+    await wrapper.get(CHAMP).setValue('star wars')
+    await soumettre(wrapper, FORMULAIRE)
+
+    expect(titres(wrapper)).toEqual(['Star Wars'])
+    expect(texte(wrapper, '[data-champ="locales-incompletes"]')).toBe('')
   })
 
   test('une recherche refusée par le serveur affiche son message et propose de réessayer', async () => {
@@ -545,6 +578,18 @@ describe('GererActualiteView, mentions de source, images et mises en page des en
     expect(titres(wrapper)).toEqual(['Sigourney Weaver', 'Star Wars'])
     expect(wrapper.findAll('[data-entite] button[data-action="suivi"]')).toHaveLength(2)
     expect(wrapper.findAll('[data-entite] button[data-action-options]')).toHaveLength(2)
+  })
+})
+
+describe('GererActualiteView, liste locale incomplète dans les quatre mises en page (ENT-21)', () => {
+  test.each(IDENTIFIANTS)('ENT-21-S5 : la mise en page « %s » garde l’invitation à préciser la recherche', async (identifiant) => {
+    const tronquees = [SIGOURNEY, STAR_WARS].map((item) => ({ ...item, localesIncompletes: true }))
+    const { wrapper } = await chercherEntites(table(tronquees, {}, identifiant), 'star')
+
+    expect(wrapper.get('[data-liste-entites]').attributes('data-liste-entites')).toBe(identifiant)
+    expect(texte(wrapper, '[data-champ="locales-incompletes"]')).toBe(
+      'Plus de 200 fiches locales correspondent : précisez votre recherche.',
+    )
   })
 })
 

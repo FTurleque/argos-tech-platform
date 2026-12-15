@@ -19,7 +19,7 @@ import { arch, cpus, platform, release, totalmem } from 'node:os'
 import { dirname, join } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { identificationBaseE2E } from '../support/base-e2e.mjs'
+import { identificationBaseE2E, urlJdbcBaseE2E } from '../support/base-e2e.mjs'
 import { cheminDocker } from '../support/docker.mjs'
 import { cheminMavenExige, lancementMaven } from '../support/maven.mjs'
 import {
@@ -114,6 +114,25 @@ export function executer(commande, args, options = {}) {
   return execution.status ?? 1
 }
 
+/**
+ * Démarre la base de test de e2e/compose.yaml et attend qu'elle soit prête ; rend vrai si la campagne l'a démarrée. Une
+ * base déjà en marche (pile lancée par ailleurs) est réutilisée et laissée en place par {@link arreterBase}.
+ */
+export function demarrerBase() {
+  const enMarche = spawnSync(cheminDocker(), [...COMPOSE, 'ps', '-q', 'postgres'], { cwd: E2E }).stdout?.toString().trim()
+  if (executer(cheminDocker(), [...COMPOSE, 'up', '-d', '--wait']) !== 0) {
+    throw new Error('base de test indisponible : Docker est-il démarré ?')
+  }
+  return !enMarche
+}
+
+/** Arrête et vide la base que la campagne a démarrée, sauf si ARGOS_E2E_GARDER_BASE la garde. */
+export function arreterBase(demarreeParLaCampagne) {
+  if (demarreeParLaCampagne && !process.env.ARGOS_E2E_GARDER_BASE) {
+    executer(cheminDocker(), [...COMPOSE, 'down', '--volumes'])
+  }
+}
+
 /** Arrête le serveur démarré par la campagne et ses processus enfants (mvn → java). */
 export function arreter(processus) {
   if (!processus || processus.exitCode !== null) return
@@ -129,6 +148,39 @@ export function arreter(processus) {
   }
 }
 
+/** Arrête le serveur comme {@link arreter} et rend la main une fois son processus terminé. */
+export async function arreterEtAttendre(processus) {
+  if (processus?.exitCode !== null || processus.signalCode !== null) return
+  const fin = new Promise((resoudre) => processus.once('exit', resoudre))
+  arreter(processus)
+  await fin
+}
+
+const ATTENTE_REPRISE_MS = 10 * 60_000
+const INTERVALLE_REPRISE_MS = 5000
+
+/**
+ * Attend qu'une tâche de reprise du serveur ait fini : compterRestants est relu toutes les INTERVALLE_REPRISE_MS
+ * jusqu'à zéro ; au-delà de ATTENTE_REPRISE_MS, l'attente échoue. libelle nomme les éléments repris dans les traces.
+ */
+export async function attendreReprise(compterRestants, libelle, limite = Date.now() + ATTENTE_REPRISE_MS) {
+  const restants = compterRestants()
+  if (restants === 0) return
+  if (Date.now() >= limite) throw new Error(`${libelle} non repris après 10 minutes`)
+  console.log(`reprise des ${libelle} : ${restants} restants`)
+  await attendre(INTERVALLE_REPRISE_MS)
+  await attendreReprise(compterRestants, libelle, limite)
+}
+
+/** Écrit le rapport sous e2e/resultats/performance/ et rend le code de sortie de son verdict. */
+export function ecrireRapport(fichier, rapport) {
+  const dossier = join(E2E, 'resultats', 'performance')
+  mkdirSync(dossier, { recursive: true })
+  writeFileSync(join(dossier, fichier), `${JSON.stringify(rapport, null, 2)}\n`)
+  console.log(`rapport : e2e/resultats/performance/${fichier} ; code de sortie ${rapport.verdict.codeSortie}`)
+  return rapport.verdict.codeSortie
+}
+
 export async function demarrerServeur(environnement = {}) {
   if (await pret()) return null
   const env = {
@@ -136,7 +188,7 @@ export async function demarrerServeur(environnement = {}) {
     ...environnement,
     ...SANS_COLLECTE_EXTERNE,
     ...identificationBaseE2E(),
-    _DEV_QUARKUS_DATASOURCE_JDBC_URL: 'jdbc:postgresql://localhost:55432/argos',
+    _DEV_QUARKUS_DATASOURCE_JDBC_URL: urlJdbcBaseE2E(),
     QUARKUS_HTTP_PORT: new URL(URL_API).port,
     // Le débit MCP par compte (60 par minute en développement) limiterait la campagne : borne relevée comme en test.
     ARGOS_MCP_DEBIT_REQUETES_PAR_MINUTE: '1000000',
@@ -379,10 +431,7 @@ async function principal() {
   let baseDemarree = false
   let serveur = null
   try {
-    // Une base déjà en marche (pile lancée par ailleurs) est réutilisée et laissée en place.
-    const enMarche = spawnSync(cheminDocker(), [...COMPOSE, 'ps', '-q', 'postgres'], { cwd: E2E }).stdout?.toString().trim()
-    if (executer(cheminDocker(), [...COMPOSE, 'up', '-d', '--wait']) !== 0) throw new Error('base de test indisponible : Docker est-il démarré ?')
-    baseDemarree = !enMarche
+    baseDemarree = demarrerBase()
     serveur = await demarrerServeur()
     const jetons = {
       [UTILISATEUR_REFERENCE]: await jeton(UTILISATEUR_REFERENCE),
@@ -391,17 +440,11 @@ async function principal() {
     const contexte = await preparer(jetons, reglages)
     const resultats = await mesurerEnSequence(operationsRetenues(contexte), jetons, reglages)
     const rapport = construireRapport(reglages, contexte, resultats, serveur === null)
-    const date = rapport.date
-    const dossier = join(E2E, 'resultats', 'performance')
-    mkdirSync(dossier, { recursive: true })
-    const jour = date.slice(0, 10)
-    writeFileSync(join(dossier, `rapport-${jour}.json`), `${JSON.stringify(rapport, null, 2)}\n`)
     writeFileSync(join(RACINE, 'docs', 'architecture', 'quality', 'mesure-performance-api-mcp.md'), rapportMarkdown(rapport))
-    console.log(`rapport : e2e/resultats/performance/rapport-${jour}.json ; code de sortie ${rapport.verdict.codeSortie}`)
-    return rapport.verdict.codeSortie
+    return ecrireRapport(`rapport-${rapport.date.slice(0, 10)}.json`, rapport)
   } finally {
     arreter(serveur)
-    if (baseDemarree && !process.env.ARGOS_E2E_GARDER_BASE) executer(cheminDocker(), [...COMPOSE, 'down', '--volumes'])
+    arreterBase(baseDemarree)
   }
 }
 

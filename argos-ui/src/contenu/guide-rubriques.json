@@ -78,7 +78,7 @@
     "reserve": null,
     "paragraphes": [
       "Ce qui n’alimente qu’« Actualités ». D’abord une vignette par thème de vos sources web, avec son nombre de sources : elle mène à « Sources », restreinte à ce thème. Puis deux familles, ouvertes par leur bouton.",
-      "« Entités du cinéma et des séries » cherche une personne, un film, une collection, une série, une société, une plateforme, un univers, un média, un artiste ou un label : deux caractères au moins, et un type au choix. Chaque résultat porte son type et un indice qui distingue les homonymes. Les données viennent de TMDB, les disponibilités de JustWatch et les parutions de MusicBrainz.",
+      "« Entités du cinéma et des séries » cherche une personne, un film, une collection, une série, une société, une plateforme, un univers, un média, un artiste ou un label : deux caractères au moins, et un type au choix. Chaque résultat porte son type et un indice qui distingue les homonymes. Les données viennent de TMDB, les disponibilités de JustWatch et les parutions de MusicBrainz. Quand plus de 200 fiches locales correspondent, seules les 200 premières par nom sont proposées et un message invite à préciser la recherche.",
       "« Suivre le marché » cherche un métier par son intitulé ou une appellation, sur la France entière, une région ou un département. Chaque métier trouvé s’affiche comme son baromètre ; « Mes baromètres » reprend ceux que vous suivez, 50 au plus. Leur source est France Travail."
     ],
     "etapes": [

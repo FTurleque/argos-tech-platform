@@ -118,6 +118,7 @@ io/argos/chain/MigrationV55Test.java
 io/argos/chain/MigrationV56Test.java
 io/argos/chain/MigrationV57Test.java
 io/argos/chain/MigrationV58Test.java
+io/argos/chain/MigrationV60Test.java
 io/argos/chain/ParcoursArtisteTest.java
 io/argos/chain/ParcoursIaTest.java
 io/argos/chain/ParcoursRadarTest.java
@@ -154,11 +155,14 @@ io/argos/entites/CollecteSortiesTest.java
 io/argos/entites/ConservationEntitesTest.java
 io/argos/entites/EntitesSuivieesTest.java
 io/argos/entites/EvenementsEntitesTest.java
+io/argos/entites/NomsNormalisesEntitesTest.java
 io/argos/entites/OeuvresMusiqueTest.java
 io/argos/entites/PlansEntitesTest.java
 io/argos/entites/PlansSortiesEntitesTest.java
 io/argos/entites/RattachementArticlesTest.java
+io/argos/entites/RechercheEntitesTest.java
 io/argos/entites/RegistreEntitesTest.java
+io/argos/entites/RepriseNomsEntitesTest.java
 io/argos/entites/ResolutionMediasTest.java
 io/argos/entites/SchemaEntitesTest.java
 io/argos/entites/SourceMusicBrainzTest.java

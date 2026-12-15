@@ -172,6 +172,13 @@ test('écritures soumises à confirmation : ADR accepté, seuils, test affaibli'
   const seuil = { old_string: '<argos.couverture.lignes>0.85<', new_string: '<argos.couverture.lignes>0.50<' };
   assert.equal(decisionEcriture('argos-server/pom.xml', seuil), 'ask');
   assert.equal(decisionEcriture('argos-server/pom.xml', { old_string: '<version>1<', new_string: '<version>2<' }), undefined);
+  const budget = 'scripts/verifier-budget-ihm.mjs';
+  const declaration = 'export const BUDGET_PAQUET_INITIAL = Object.freeze({ brut: 431_901, compresse: 125_543 })';
+  const releve = { old_string: declaration, new_string: declaration.replace('431_901', '500_000') };
+  assert.equal(decisionEcriture(budget, releve), 'ask');
+  assert.equal(decisionEcriture(budget, { content: declaration.replace('125_543', '200_000') }, { actuel: declaration }), 'ask');
+  assert.equal(decisionEcriture(budget, { content: `${declaration}\n// mesure` }, { actuel: declaration }), undefined);
+  assert.equal(decisionEcriture(budget, { old_string: 'const NIVEAU_GZIP = 9', new_string: 'const NIVEAU_GZIP = 9 ' }), undefined);
   assert.equal(decisionEcriture('argos-server/src/test/java/A.java', { old_string: '@Test', new_string: '@Disabled @Test' }), 'ask');
   assert.equal(decisionEcriture('argos-ui/tests/vues/a.spec.ts', { content: "it.only('x', () => {})" }), 'ask');
 });

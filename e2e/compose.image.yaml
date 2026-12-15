@@ -45,7 +45,7 @@ services:
         condition: service_healthy
     environment:
       QUARKUS_HTTP_PORT: "8090"
-      ARGOS_DB_URL: jdbc:postgresql://localhost:55432/argos
+      ARGOS_DB_URL: jdbc:postgresql://localhost:${ARGOS_E2E_PORT_BASE:-55432}/argos
       ARGOS_DB_USER: argos_connexion
       ARGOS_DB_PASSWORD: argos_connexion
       ARGOS_DB_OWNER: argos
