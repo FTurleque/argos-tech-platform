@@ -232,7 +232,7 @@ class ModuleBoundariesTest {
 
     /**
      * Seule la passerelle IA connaît le fournisseur de modèles (arc42 §5.5 règle 3, ADR-0004) : aucune
-     * classe hors de {@code aigateway} ne dépend de l'adaptateur Ollama ni du contrat du fournisseur ;
+     * classe hors de {@code aigateway} ne dépend des adaptateurs Ollama et HEIMDALL ni du contrat du fournisseur ;
      * les modules appelants n'utilisent que {@code PasserelleIa}, {@code DemandeIa} et {@code ReponseIa}.
      */
     @Test
@@ -240,6 +240,7 @@ class ModuleBoundariesTest {
         noClasses().that().resideOutsideOfPackage(ROOT + ".aigateway..")
                 .should().dependOnClassesThat(DescribedPredicate.describe("fournisseur de modèles",
                         (JavaClass classe) -> classe.getPackageName().startsWith(ROOT + ".aigateway.ollama")
+                                || classe.getPackageName().startsWith(ROOT + ".aigateway.heimdall")
                                 || classe.getName().startsWith(ROOT + ".aigateway.FournisseurModele")
                                 || classe.getName().equals(ROOT + ".aigateway.QuotasIa")))
                 .because("arc42 §5.5 : seule l'AI Gateway appelle le fournisseur et tient les quotas")

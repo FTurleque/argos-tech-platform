@@ -73,7 +73,7 @@ public class FournisseurOllama implements FournisseurModele {
     }
 
     @Override
-    public String nom() {
+    public String nom(String tache) {
         return "OLLAMA";
     }
 
