@@ -1,7 +1,8 @@
 # ARGOS — base PostgreSQL jetable des tests de bout en bout (e2e/README.md).
 # Image officielle postgres (PostgreSQL License). Données en mémoire (tmpfs) : chaque démarrage
 # repart d'une base vide, migrée par Flyway au lancement du serveur. Port 55432 sur la seule
-# boucle locale, distinct de la base de développement (compose.yaml à la racine, port 5432).
+# boucle locale (ARGOS_E2E_PORT_BASE le remplace), distinct de la base de développement (compose.yaml à la racine,
+# port 5432).
 # Le Keycloak de test est démarré par les Dev Services de Quarkus (quarkus:dev, port 8180).
 # Rôles de production (ADR-0035), créés par le script d'initialisation de l'instance : le serveur se connecte avec
 # argos_connexion et applique les migrations sous argos ; les jeux de données SQL sont chargés sous argos,
@@ -20,7 +21,7 @@ services:
       ARGOS_DB_OWNER: argos
       ARGOS_DB_USER: argos_connexion
     ports:
-      - "127.0.0.1:55432:5432"
+      - "127.0.0.1:${ARGOS_E2E_PORT_BASE:-55432}:5432"
     tmpfs:
       - /var/lib/postgresql
     volumes:

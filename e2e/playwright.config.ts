@@ -8,7 +8,7 @@
 // assistant configuré par un .mcp.json (support/mcp.ts).
 import { defineConfig, devices } from '@playwright/test'
 import { URL_API, URL_IHM } from './support/environnement'
-import { identificationBaseE2E } from './support/base-e2e.mjs'
+import { identificationBaseE2E, urlJdbcBaseE2E } from './support/base-e2e.mjs'
 import { cheminDocker } from './support/docker.mjs'
 import { ligneServeurMaven } from './support/maven.mjs'
 import { argumentsCompose, ENVIRONNEMENT_SERVEUR, IMAGE, PORT_SOURCES, REUTILISER } from './support/pile.mjs'
@@ -47,7 +47,7 @@ function serveurDeveloppement() {
     stderr: 'pipe' as const,
     env: {
       ...ENVIRONNEMENT_SERVEUR,
-      _DEV_QUARKUS_DATASOURCE_JDBC_URL: 'jdbc:postgresql://localhost:55432/argos',
+      _DEV_QUARKUS_DATASOURCE_JDBC_URL: urlJdbcBaseE2E(),
       ...identificationBaseE2E(),
       QUARKUS_HTTP_PORT: new URL(URL_API).port,
     },
