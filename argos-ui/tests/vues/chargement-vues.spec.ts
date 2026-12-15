@@ -77,7 +77,7 @@ describe('vue chargée à la demande dont le fichier est introuvable', () => {
     await cliquer(wrapper, `${ALERTE} button`)
 
     expect(window.location.hash).toBe('#/a-propos/guide')
-    expect(window.history.length).toBe(entrees + 1)
+    expect(window.history).toHaveLength(entrees + 1)
     expect(recharger).toHaveBeenCalledTimes(1)
   })
 

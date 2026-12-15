@@ -14,7 +14,7 @@ function table(nom) {
 
 /** Vue (nom de son composant) déclarée par une constante d'importation dynamique, donc absente du paquet initial. */
 export function vueDifferee(composant) {
-  return new RegExp(`^const ${composant} = \\(\\) => import\\(`, 'm').test(ROUTEUR)
+  return new RegExp(String.raw`^const ${composant} = \(\) => import\(`, 'm').test(ROUTEUR)
 }
 
 function routesDe(nom, publique) {

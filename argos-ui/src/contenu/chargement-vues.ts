@@ -16,8 +16,8 @@ export class EchecChargementVue extends Error {
 /** Fonction d'importation d'une vue dont l'échec se reconnaît comme un échec de chargement. */
 export function chargerVue<Vue>(importer: () => Promise<Vue>): () => Promise<Vue> {
   return () =>
-    importer().catch((erreur: unknown) => {
-      throw new EchecChargementVue(erreur)
+    importer().catch((error_: unknown) => {
+      throw new EchecChargementVue(error_)
     })
 }
 

@@ -8,9 +8,9 @@
 // `npm run build`.
 // Budget : taille mesurée après le découpage des vues, plus 10 %, arrondie à l'octet supérieur ; il n'est relevé que sur
 // décision du porteur du projet (décision du 2026-12-15, arc42 §8.10).
-// Usage : node scripts/verifier-budget-ihm.mjs <dossier construit, argos-ui/dist>
-// Codes de sortie : 0 paquet initial dans le budget, 1 budget dépassé, 2 dossier, index.html ou fichier cité absent
-// ou illisible.
+// Usage : node scripts/verifier-budget-ihm.mjs <dossier construit sous le dossier courant, argos-ui/dist>
+// Codes de sortie : 0 paquet initial dans le budget, 1 budget dépassé, 2 dossier hors du dossier courant, dossier,
+// index.html ou fichier cité absent ou illisible.
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -29,7 +29,7 @@ export class EntreeInvalide extends Error {}
 
 /** Valeur d'un attribut d'une balise, guillemets doubles ou simples, ou `null`. */
 function attribut(balise, nom) {
-  const trouve = new RegExp(`\\s${nom}\\s*=\\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(balise)
+  const trouve = new RegExp(String.raw`\s${nom}\s*=\s*(?:"([^"]*)"|'([^']*)')`, 'i').exec(balise)
   return trouve ? (trouve[1] ?? trouve[2]) : null
 }
 
@@ -82,7 +82,7 @@ function cheminCite(dossier, cite) {
  * Importations statiques d'un module (`import … from "./x.js"`, `import "./x.js"`, `export … from "./x.js"`), chemins
  * relatifs au module ; une importation dynamique (`import("./x.js")`) charge un morceau à la demande et n'en est pas.
  */
-const IMPORT_STATIQUE = /(?:^|[;}\s])(?:import|export)\s*(?:[\w$*{}\s,]*?\s*from\s*)?["'](\.{1,2}\/[^"']+)["']/g
+const IMPORT_STATIQUE = /(?:^|[;}\s])(?:import|export)\b(?:[^"';()=]*\bfrom)?\s*["'](\.{1,2}\/[^"']+)["']/g
 
 /** Fichiers téléchargés au premier affichage : les fichiers cités et, pour chaque script, ses importations statiques. */
 function avecImportsStatiques(racine, cites) {
@@ -157,6 +157,20 @@ export function depassements(mesure, budget) {
   return constats
 }
 
+/**
+ * Dossier construit désigné par la ligne de commande, résolu sous le dossier courant : le script ne lit rien au-dessus
+ * du dossier d'où il est lancé (le dépôt, ou `argos-ui` dans la CI).
+ * @param {string} argument chemin donné en ligne de commande
+ * @param {string} courant dossier courant
+ * @returns {string} chemin absolu du dossier construit
+ */
+export function dossierSousLeCourant(argument, courant = process.cwd()) {
+  const base = resolve(courant)
+  const dossier = resolve(base, argument)
+  if (!dossier.startsWith(base + sep)) throw new EntreeInvalide(`dossier construit hors du dossier courant : ${argument}`)
+  return dossier
+}
+
 /** `fichier:ligne` de la déclaration du budget, cité par la ligne ERREUR. */
 function emplacementBudget() {
   const source = fileURLToPath(import.meta.url)
@@ -185,10 +199,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1]
     process.exit(2)
   }
   try {
-    process.exit(controler(dossier))
-  } catch (erreur) {
+    process.exit(controler(dossierSousLeCourant(dossier)))
+  } catch (error_) {
     // Fichier illisible ou autre erreur de lecture : entrée invalide, jamais un succès ni un dépassement.
-    console.error(`ERREUR ${erreur instanceof EntreeInvalide ? erreur.message : erreur}`)
+    console.error(`ERREUR ${error_ instanceof EntreeInvalide ? error_.message : error_}`)
     process.exit(2)
   }
 }
