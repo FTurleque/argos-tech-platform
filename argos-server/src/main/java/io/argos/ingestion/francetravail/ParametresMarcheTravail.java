@@ -128,7 +128,7 @@ public final class ParametresMarcheTravail {
     /** Adresse réglée, contrôlée par {@link AdresseSource} ; vide si elle n'est pas réglée. */
     private static String adresseConfiguree(Optional<String> valeur, String nom) {
         String adresse = nettoyer(valeur);
-        return adresse.isEmpty() ? adresse : AdresseSource.exigerHttps("argos.emploi.francetravail." + nom, adresse);
+        return adresse.isEmpty() ? adresse : AdresseSource.exigerAdresseSure("argos.emploi.francetravail." + nom, adresse);
     }
 
     private static Map<IndicateurMarche, String> lireRessources(String declarations) {

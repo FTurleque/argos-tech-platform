@@ -51,7 +51,7 @@ public final class ParametresMusicBrainz {
             @ConfigProperty(name = "argos.entites.musicbrainz.intervalle") Duration intervalle,
             @ConfigProperty(name = "argos.entites.musicbrainz.attente-recherche") Duration attenteRecherche,
             @ConfigProperty(name = "argos.entites.musicbrainz.pages-max") int pagesMax) {
-        this.base = AdresseSource.exigerHttps("argos.entites.musicbrainz.url", base).replaceAll("/+$", "");
+        this.base = AdresseSource.exigerAdresseSure("argos.entites.musicbrainz.url", base).replaceAll("/+$", "");
         this.contact = contact.map(String::strip).orElse("");
         this.version = version;
         this.delai = delai;

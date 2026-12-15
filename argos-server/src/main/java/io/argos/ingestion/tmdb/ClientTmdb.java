@@ -69,7 +69,7 @@ public class ClientTmdb {
             @ConfigProperty(name = "argos.entites.tmdb.delai") Duration delai,
             @ConfigProperty(name = "argos.entites.tmdb.taille-max-octets") long tailleMax,
             @ConfigProperty(name = "argos.entites.tmdb.debit-par-seconde") int debitParSeconde, Clock horloge, EtatTmdb etat) {
-        this.base = AdresseSource.exigerHttps("argos.entites.tmdb.url", base).replaceAll("/+$", "");
+        this.base = AdresseSource.exigerAdresseSure("argos.entites.tmdb.url", base).replaceAll("/+$", "");
         this.cle = cle.map(String::strip).orElse("");
         this.delai = delai;
         this.horloge = horloge;
