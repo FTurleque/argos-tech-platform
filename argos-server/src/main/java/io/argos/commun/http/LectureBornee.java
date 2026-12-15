@@ -9,16 +9,30 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Duration;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ScheduledExecutorService;
+import java.util.concurrent.ScheduledFuture;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
 /**
  * Lecture d'un corps de réponse sous une taille maximale (ADR-0039, AUD-PER-11) : la lecture s'arrête dès que la
  * taille est dépassée et lève {@link ReponseTropVolumineuse}. Trois formes : octets en mémoire, lignes en flux,
- * copie vers un fichier.
+ * copie vers un fichier. Les octets en mémoire se lisent aussi sous une échéance : le délai d'une requête
+ * {@code java.net.http} ne couvre que l'attente des en-têtes, un serveur qui s'interrompt après eux bloquerait la
+ * lecture sans fin.
  */
 public final class LectureBornee {
 
     private static final int TAMPON = 64 * 1024;
+    /** Un seul fil, démon, ferme les flux dont l'échéance est atteinte ; il ne lit ni n'écrit rien d'autre. */
+    private static final ScheduledExecutorService MINUTERIE = Executors.newSingleThreadScheduledExecutor(tache -> {
+        Thread fil = new Thread(tache, "lecture-bornee-echeance");
+        fil.setDaemon(true);
+        return fil;
+    });
 
     private LectureBornee() {
     }
@@ -30,6 +44,45 @@ public final class LectureBornee {
             throw new ReponseTropVolumineuse(tailleMax);
         }
         return corps;
+    }
+
+    /**
+     * Corps entier en mémoire, au plus {@code tailleMax} octets et en au plus {@code echeance} : à l'échéance, le flux
+     * est fermé, ce qui interrompt la lecture bloquée, et {@link LectureTropLongue} est levée. Une échéance nulle ou
+     * négative est déjà dépassée.
+     */
+    public static byte[] octets(InputStream flux, long tailleMax, Duration echeance) throws IOException {
+        if (echeance.isNegative() || echeance.isZero()) {
+            fermer(flux);
+            throw new LectureTropLongue(echeance);
+        }
+        AtomicBoolean depassee = new AtomicBoolean();
+        ScheduledFuture<?> garde = MINUTERIE.schedule(() -> {
+            depassee.set(true);
+            fermer(flux);
+        }, echeance.toMillis(), TimeUnit.MILLISECONDS);
+        try {
+            byte[] corps = octets(flux, tailleMax);
+            if (depassee.get()) {
+                throw new LectureTropLongue(echeance);
+            }
+            return corps;
+        } catch (IOException interrompue) {
+            if (depassee.get() && !(interrompue instanceof ReponseTropVolumineuse)) {
+                throw new LectureTropLongue(echeance);
+            }
+            throw interrompue;
+        } finally {
+            garde.cancel(false);
+        }
+    }
+
+    private static void fermer(InputStream flux) {
+        try {
+            flux.close();
+        } catch (IOException ignoree) {
+            // le flux est abandonné : une erreur de fermeture n'apprend rien de plus à l'appelant
+        }
     }
 
     /**

@@ -15,11 +15,14 @@ import java.util.Map;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.aigateway.FournisseurModele;
+import io.argos.commun.http.LectureTropLongue;
+import io.argos.testsupport.ServeurCorpsInterrompu;
 import io.argos.testsupport.ServeurHttpSimule;
 import io.argos.testsupport.ServeurHttpSimule.Stub;
 
@@ -144,6 +147,25 @@ class FournisseurOllamaTest {
     }
 
     /** L'adresse d'Ollama vient de la configuration : http ou https, sans identifiants. */
+    /** Un serveur qui se fige après ses en-têtes ne bloque pas la passerelle : la lecture est interrompue au délai. */
+    @Test
+    @Timeout(30)
+    void corpsInterrompuApresLesEnTetesAbandonneAuDelai() {
+        try (ServeurCorpsInterrompu fige = ServeurCorpsInterrompu.demarrer("{\"message\":{\"content\":\"{")) {
+            FournisseurOllama bloque = new FournisseurOllama();
+            bloque.url = fige.base();
+            bloque.delai = Duration.ofSeconds(1);
+            bloque.json = json;
+            bloque.initialiser();
+            long debut = System.nanoTime();
+
+            assertThrows(LectureTropLongue.class, () -> bloque.executer(requete()));
+
+            assertTrue(Duration.ofNanos(System.nanoTime() - debut).compareTo(Duration.ofSeconds(10)) < 0);
+            assertEquals(1, fige.demandes());
+        }
+    }
+
     @Test
     void adresseInvalideRefuseeAuDemarrage() {
         for (String adresse : List.of("ftp://ollama.test", "http://utilisateur:secret@ollama.test", "ollama.test")) {

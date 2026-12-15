@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -26,7 +27,8 @@ import io.argos.aigateway.SortieNonConforme.Motif;
  * déclarés sont ignorés et les caractères de contrôle retirés : seule une sortie conforme, réduite aux
  * champs du schéma, est rendue au module appelant. Un champ texte en écriture étrangère ou en anglais n'est pas conforme
  * ({@link LangueSortie}, IAG-08), un résumé sans marque de français ou qui recopie une entrée ({@link CopieEntree}) non
- * plus : toutes les consignes exigent le français. Le premier contrôle qui échoue rejette la sortie entière et donne son
+ * plus : toutes les consignes exigent le français. Un résumé qui contient un lien absent des entrées ne l'est pas non plus
+ * (IAG-15). Le premier contrôle qui échoue rejette la sortie entière et donne son
  * {@link SortieNonConforme.Motif}.
  */
 final class ValidationSortie {
@@ -41,6 +43,11 @@ final class ValidationSortie {
     private static final Pattern ETIQUETTE_TEXTE = Pattern.compile("\\bTexte\\s*:\\s*");
     /** Étiquette d’entrée où qu’elle soit, espaces insécables compris : un résumé fait d’elles seules est vide. */
     private static final Pattern ETIQUETTE = Pattern.compile("\\b(?:Titre|Texte)[\\s\\h]*:");
+
+    /** Lien en clair d'un résumé : adresse en http(s) ou commençant par www. */
+    private static final Pattern LIEN = Pattern.compile("(?i)\\b(?:https?://|www\\.)[^\\s<>\"«»()]+");
+    /** Ponctuation de phrase collée à la fin d'un lien. */
+    private static final Pattern PONCTUATION_FINALE = Pattern.compile("[.,;:!?]+$");
 
     private ValidationSortie() {
     }
@@ -111,7 +118,20 @@ final class ValidationSortie {
         }
         exiger(resume ? LangueSortie.francais(nettoye) : LangueSortie.nonAnglais(nettoye), Motif.LANGUE);
         exiger(!resume || !CopieEntree.reprend(nettoye, entrees), Motif.COPIE_ENTREE);
+        exiger(!resume || liensConnus(nettoye, entrees), Motif.LIEN_INCONNU);
         return nettoye;
+    }
+
+    /** Vrai si chaque lien du résumé figure, à la casse près, dans au moins une entrée. */
+    private static boolean liensConnus(String resume, Collection<String> entrees) {
+        Matcher liens = LIEN.matcher(resume);
+        while (liens.find()) {
+            String lien = PONCTUATION_FINALE.matcher(liens.group()).replaceAll("").toLowerCase(Locale.ROOT);
+            if (entrees.stream().noneMatch(entree -> entree.toLowerCase(Locale.ROOT).contains(lien))) {
+                return false;
+            }
+        }
+        return true;
     }
 
     /** Résumé sans les étiquettes « Titre : » et « Texte : » recopiées des entrées ; inchangé s'il ne commence pas ainsi. */
