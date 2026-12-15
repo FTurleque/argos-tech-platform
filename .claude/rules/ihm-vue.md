@@ -65,5 +65,5 @@ S'applique au portail web, aussi embarqué tel quel par le client desktop. Réf�
 
 - `npm --prefix argos-ui test` (node --test puis Vitest).
 - `npm --prefix argos-ui run typecheck`.
-- `npm --prefix argos-ui run build`.
+- `npm --prefix argos-ui run build`, puis `node scripts/verifier-budget-ihm.mjs argos-ui/dist` (budget du paquet initial, arc42 §8.10 : une vue rare se charge à la demande).
 - `node scripts/verifier-nommage.mjs`.

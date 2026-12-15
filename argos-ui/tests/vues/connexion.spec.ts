@@ -65,7 +65,11 @@ describe('focus après une connexion réussie', () => {
   ])('ACC-10 : vers %s, le titre de la vue ouverte reçoit le focus', async (vue, intitule) => {
     const { wrapper, router } = await monterApplication(`/connexion?retour=${vue}`)
 
-    await seConnecterParLeBouton(wrapper, () => expect(etatSession.compte).not.toBeNull())
+    // La vue demandée s'affiche une fois son fichier chargé : la recherche est chargée à la demande (AUD-PER-46).
+    await seConnecterParLeBouton(wrapper, () => {
+      expect(etatSession.compte).not.toBeNull()
+      expect(router.currentRoute.value.fullPath).toBe(vue)
+    })
 
     expect(router.currentRoute.value.fullPath).toBe(vue)
     verifierFocusSurTitre(wrapper, intitule)
