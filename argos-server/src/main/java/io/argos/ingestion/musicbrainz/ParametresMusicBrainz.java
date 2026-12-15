@@ -8,12 +8,18 @@ import jakarta.inject.Singleton;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import io.argos.ingestion.AdresseSource;
+import io.quarkus.runtime.Startup;
+
 /**
  * Configuration de la source MusicBrainz (ENT-17, ADR-0045) : adresse de l'API, contact du {@code User-Agent}, délais,
  * taille maximale d'une réponse, intervalle entre deux requêtes de l'instance et bornes d'un passage de collecte. Le
- * contact est une donnée de l'exploitant, jamais celle d'un utilisateur ; sans lui, aucune requête ne part.
+ * contact est une donnée de l'exploitant, jamais celle d'un utilisateur ; sans lui, aucune requête ne part. L'adresse est en
+ * https, http n'étant admis que vers la machine locale ({@link AdresseSource}, ENT-19) : créés au démarrage, les paramètres
+ * l'arrêtent si l'adresse est refusée.
  */
 @Singleton
+@Startup
 public final class ParametresMusicBrainz {
 
     private static final String NOM_APPLICATION = "Argos";
@@ -32,7 +38,9 @@ public final class ParametresMusicBrainz {
      * @param intervalle       temps minimal entre le départ de deux requêtes, pour toute l'instance
      * @param attenteRecherche temps pendant lequel une recherche d'utilisateur attend son tour avant de renoncer
      * @param pagesMax         nombre maximal de pages de cent éléments lues pour un parcours d'un artiste ou d'un label
-     * @throws IllegalArgumentException si le contact contient un caractère de contrôle ou une espace de bord
+     * @param base             adresse de l'API, en https ; http n'est admis que vers la machine locale (ENT-19)
+     * @throws IllegalArgumentException si l'adresse est refusée par {@link AdresseSource}, ou si le contact contient un
+     *                                  caractère de contrôle ou une parenthèse
      */
     @Inject
     public ParametresMusicBrainz(@ConfigProperty(name = "argos.entites.musicbrainz.url") String base,
@@ -43,7 +51,7 @@ public final class ParametresMusicBrainz {
             @ConfigProperty(name = "argos.entites.musicbrainz.intervalle") Duration intervalle,
             @ConfigProperty(name = "argos.entites.musicbrainz.attente-recherche") Duration attenteRecherche,
             @ConfigProperty(name = "argos.entites.musicbrainz.pages-max") int pagesMax) {
-        this.base = base.replaceAll("/+$", "");
+        this.base = AdresseSource.exigerHttps("argos.entites.musicbrainz.url", base).replaceAll("/+$", "");
         this.contact = contact.map(String::strip).orElse("");
         this.version = version;
         this.delai = delai;

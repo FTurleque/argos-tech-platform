@@ -21,6 +21,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.DelaiReessai;
 import io.argos.commun.http.StatutsHttp;
+import io.argos.ingestion.AdresseSource;
 import io.argos.ingestion.AppelBorne;
 import io.argos.ingestion.DebitSortant;
 import io.argos.ingestion.EtatSource;
@@ -29,19 +30,22 @@ import io.argos.ingestion.tmdb.DonneesTmdb.Nom;
 import io.argos.ingestion.tmdb.DonneesTmdb.Oeuvre;
 import io.argos.ingestion.tmdb.DonneesTmdb.OeuvreLiee;
 import io.argos.ingestion.tmdb.DonneesTmdb.Resultat;
+import io.quarkus.runtime.Startup;
 
 /**
  * Client de l'API TMDB v3 (ADR-0045, ENT-02, ENT-05 à ENT-07) : recherche multiple, détails d'un film ou d'une série avec
  * dates de sortie, bandes-annonces et fournisseurs de visionnage en une requête, crédits combinés d'une personne, œuvres
  * d'une collection ou d'une société, noms.
  *
- * <p>Protections : l'adresse de base vient de la configuration ; les identifiants sont des nombres, le texte cherché est
+ * <p>Protections : l'adresse de base vient de la configuration, en https, http n'étant admis que vers la machine locale
+ * ({@link AdresseSource}, ENT-19) ; le client est créé au démarrage, qu'une adresse refusée arrête ; les identifiants sont des nombres, le texte cherché est
  * encodé ; la clé d'API (secret de configuration, jamais écrite dans le dépôt, un journal ou un message) voyage dans
  * l'en-tête {@code Authorization} et jamais dans l'adresse ; sans clé aucune requête ne part ; aucune redirection n'est
- * suivie ; durée, taille de la réponse et débit local sont bornés ; la réponse est une donnée non fiable ({@link LecteurTmdb}).
- * Chaque appel met à jour {@link EtatTmdb}.
+ * suivie ; durée et taille de la réponse ({@link AppelBorne}) et débit local ({@link DebitSortant}) sont bornés ; la réponse
+ * est une donnée non fiable ({@link LecteurTmdb}). Chaque appel met à jour {@link EtatTmdb}.
  */
 @ApplicationScoped
+@Startup
 public class ClientTmdb {
 
     private static final Logger LOG = Logger.getLogger(ClientTmdb.class);
@@ -62,7 +66,7 @@ public class ClientTmdb {
             @ConfigProperty(name = "argos.entites.tmdb.delai") Duration delai,
             @ConfigProperty(name = "argos.entites.tmdb.taille-max-octets") long tailleMax,
             @ConfigProperty(name = "argos.entites.tmdb.debit-par-seconde") int debitParSeconde, Clock horloge, EtatTmdb etat) {
-        this.base = base.replaceAll("/+$", "");
+        this.base = AdresseSource.exigerHttps("argos.entites.tmdb.url", base).replaceAll("/+$", "");
         this.cle = cle.map(String::strip).orElse("");
         this.delai = delai;
         this.horloge = horloge;

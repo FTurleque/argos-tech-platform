@@ -1,11 +1,9 @@
 package io.argos.ingestion.francetravail;
 
-import java.net.URI;
 import java.time.Duration;
 import java.util.EnumMap;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.regex.MatchResult;
 import java.util.regex.Pattern;
 
@@ -14,11 +12,16 @@ import jakarta.inject.Singleton;
 
 import org.eclipse.microprofile.config.inject.ConfigProperty;
 
+import io.argos.ingestion.AdresseSource;
+import io.quarkus.runtime.Startup;
+
 /**
  * Configuration de la source France Travail « Marché du travail » (EMP-04, ADR-0046) : adresses du service d'authentification
  * et de l'API, portée, identifiants du client OAuth2 (secrets de l'exploitant, jamais écrits dans le dépôt, un journal ou un
  * message), chemin de chacune des sept ressources, délais, taille maximale d'une réponse et débit local. Sans adresses,
- * identifiants ni ressource, aucune requête ne part.
+ * identifiants ni ressource, aucune requête ne part. Une adresse réglée est en https, http n'étant admis que vers la machine
+ * locale ({@link AdresseSource}) : créés au démarrage, les paramètres l'arrêtent si une adresse ou la liste des ressources
+ * est refusée.
  *
  * <p>Les chemins des ressources se règlent par {@code argos.emploi.francetravail.ressources} sous la forme
  * {@code INDICATEUR=/chemin/{rome}/{territoire};…} : {@code {rome}} est remplacé par le code du métier, {@code {territoire}}
@@ -26,10 +29,9 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * obtenue avec l'accès (question G-Q68).
  */
 @Singleton
+@Startup
 public final class ParametresMarcheTravail {
 
-    /** Hôtes pour lesquels http est admis (serveur simulé des tests, machine locale). */
-    private static final Set<String> HOTES_LOCAUX = Set.of("localhost", "127.0.0.1", "[::1]");
     private static final String PLACE_METIER = "{rome}";
     private static final String PLACE_TERRITOIRE = "{territoire}";
     private static final Pattern CHEMIN_ADMIS = Pattern.compile("/[A-Za-z0-9_./{}-]*");
@@ -123,20 +125,10 @@ public final class ParametresMarcheTravail {
         return valeur.map(String::strip).orElse("");
     }
 
+    /** Adresse réglée, contrôlée par {@link AdresseSource} ; vide si elle n'est pas réglée. */
     private static String adresseConfiguree(Optional<String> valeur, String nom) {
         String adresse = nettoyer(valeur);
-        if (adresse.isEmpty()) {
-            return adresse;
-        }
-        URI uri = URI.create(adresse);
-        if (!"http".equals(uri.getScheme()) && !"https".equals(uri.getScheme()) || uri.getHost() == null) {
-            throw new IllegalArgumentException("argos.emploi.francetravail." + nom + " : adresse http ou https attendue");
-        }
-        if ("http".equals(uri.getScheme()) && !HOTES_LOCAUX.contains(uri.getHost())) {
-            throw new IllegalArgumentException("argos.emploi.francetravail." + nom
-                    + " : https attendu, http n'est admis que vers la machine locale");
-        }
-        return adresse;
+        return adresse.isEmpty() ? adresse : AdresseSource.exigerHttps("argos.emploi.francetravail." + nom, adresse);
     }
 
     private static Map<IndicateurMarche, String> lireRessources(String declarations) {
