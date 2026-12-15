@@ -17,7 +17,9 @@ final class SortieNonConforme extends Exception {
         /** Texte qui n'est pas du français en alphabet latin (IAG-08). */
         LANGUE,
         /** Résumé qui recopie une entrée (IAG-08). */
-        COPIE_ENTREE
+        COPIE_ENTREE,
+        /** Résumé qui contient un lien absent des entrées (IAG-15). */
+        LIEN_INCONNU
     }
 
     private static final long serialVersionUID = 1L;

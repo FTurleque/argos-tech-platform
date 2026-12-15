@@ -6,7 +6,7 @@
 - **D2 Validation au démarrage seulement** : désactivé, HEIMDALL ne vérifie rien, déclaration comprise (IAG-10-S3).
 - **D3 Lecture bornée en durée** : `LectureBornee.octets(flux, tailleMax, echeance)` programme la fermeture du flux à l'échéance sur un fil démon unique ; la lecture bloquée échoue, `LectureTropLongue` est levée. L'échéance de lecture est le reste du délai de la demande après la réception des en-têtes : le délai borne la demande entière.
 - **D4 Issue ordinaire** : `LectureTropLongue` est une `IOException` ordinaire, non un refus antérieur à l'inférence : le fournisseur a pu commencer, le quota reste compté, aucune répétition.
-- **D5 Caractérisation de la validation** : `ValidationSortieAvisHostilesTest` constate sans durcir ; le durcissement est la question Q-1.
+- **D5 Caractérisation de la validation** : `ValidationSortieAvisHostilesTest` constate la phrase injectée sans la durcir et vérifie le rejet des liens absents des entrées (IAG-15, décision Q-1).
 
 ## Diagramme
 

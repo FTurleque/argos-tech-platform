@@ -20,7 +20,7 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 
 ### Modified Capabilities — Capacités modifiées
 
-- `passerelle-ia` : ajoute IAG-13 (hôtes joints en clair déclarés) et IAG-14 (lecture de la réponse bornée en durée).
+- `passerelle-ia` : ajoute IAG-13 (hôtes joints en clair déclarés), IAG-14 (lecture de la réponse bornée en durée) et IAG-15 (liens du résumé présents dans l'entrée).
 
 ## Périmètre
 
@@ -31,7 +31,7 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 ### Exclu
 
 - Rattachement du conteneur d'ARGOS au réseau de HEIMDALL dans `compose.yaml` : il dépend du déploiement du porteur.
-- Durcissement de `ValidationSortie` (liens, ordres) : décision du porteur, voir Q-1.
+- Durcissement de `ValidationSortie` contre les phrases injectées et les ordres : seuls les liens sont contrôlés (IAG-15).
 - Lecture de `X-Correlation-Id` par HEIMDALL (dépôt HEIMDALL).
 - Collecte réelle d'ARGOS avec HEIMDALL arrêté et recette avec un vrai modèle : à exécuter sur l'installation du porteur (tâche 5.3 de `fournisseur-heimdall`).
 
@@ -41,9 +41,9 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 |---|---|---|
 | Adresses jointes depuis un conteneur (200 par `host.docker.internal` et par `http://heimdall:8085`) | [EXISTANT] | dépôt HEIMDALL, rapports de qualification Windows et Compose du dossier des mesures M1 |
 | Le délai d'une requête ne borne pas la lecture du corps | [EXISTANT] | dépôt HEIMDALL, synthèse de qualification du dossier des mesures M1 ; tests `FournisseurHeimdallTest#corpsInterrompuApresLesEnTetesAbandonneAuDelai`, `FournisseurOllamaTest#corpsInterrompuApresLesEnTetesAbandonneAuDelai` |
-| La validation de sortie laisse passer un lien et une phrase injectés | [EXISTANT] | `ValidationSortieAvisHostilesTest` |
+| La validation de sortie laisse passer une phrase injectée | [EXISTANT] | `ValidationSortieAvisHostilesTest` |
 
-## Questions ouvertes
+## Décisions du porteur
 
-- **Q-1** — Durcir `ValidationSortie` contre les liens et les phrases injectés (par exemple refuser une URL absente de l'entrée) ? Recommandation : oui pour les liens, par un contrôle de non-présence dans les entrées ; décision du porteur.
-- **Q-2** — `host.docker.internal` figure-t-il parmi les hôtes déclarables ? Retenu par défaut, car la passerelle sous Windows écoute sur la boucle locale de l'hôte ; à confirmer par le porteur.
+- **Q-1** — Le contrôle de `ValidationSortie` porte sur les liens seulement : un résumé dont un lien est absent des entrées est rejeté (IAG-15). Les phrases injectées restent une limite constatée.
+- **Q-2** — `host.docker.internal` reste déclarable dans `argos.ia.heimdall.hotes-http`.

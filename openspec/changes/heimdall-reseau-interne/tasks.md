@@ -12,8 +12,8 @@
 
 ## 3. Caractérisation de la validation de sortie
 
-- [x] 3.1 `ValidationSortieAvisHostilesTest` : sortie fidèle acceptée, anglais et copie rejetés, lien et phrase injectés acceptés (limite constatée) — vérification : `ValidationSortieAvisHostilesTest`
-- [ ] 3.2 Durcissement éventuel de la validation (Q-1) — hors de ce changement, décision du porteur
+- [x] 3.1 `ValidationSortieAvisHostilesTest` : sortie fidèle acceptée, anglais et copie rejetés, phrase injectée acceptée (limite constatée) — vérification : `ValidationSortieAvisHostilesTest`
+- [x] 3.2 Rejet d'un résumé dont un lien est absent des entrées, motif `LIEN_INCONNU` — couvre IAG-15-S1, IAG-15-S2 — vérification : `ValidationSortieAvisHostilesTest#lienAjouteParLAvisRejete`, `#lienSansSchemaAjouteParLAvisRejete`, `#lienDeLAvisConservePasse`
 
 ## 4. Documentation durable et décisions
 
@@ -33,6 +33,8 @@
 | IAG-13 | IAG-13-S2 | design.md D1, D2 | 2.1 | `aigateway/heimdall/FournisseurHeimdallTest#httpVersUnHoteNonDeclareRefuse` | exécuté le 2026-12-15 |
 | IAG-13 | IAG-13-S3 | design.md D1 | 2.1 | `aigateway/heimdall/FournisseurHeimdallTest#declarationTropLargeRefuseeAuDemarrage` | exécuté le 2026-12-15 |
 | IAG-14 | IAG-14-S1 | design.md D3, D4, DC-1 | 1.1, 1.2 | `commun/http/LectureBorneeTest#uneLectureFigeeEstInterrompueALEcheanceEtLeFluxFerme` ; `aigateway/heimdall/FournisseurHeimdallTest#corpsInterrompuApresLesEnTetesAbandonneAuDelai` ; `aigateway/ollama/FournisseurOllamaTest#corpsInterrompuApresLesEnTetesAbandonneAuDelai` | exécutés le 2026-12-15 |
+| IAG-15 | IAG-15-S1 | design.md D5 | 3.2 | `aigateway/ValidationSortieAvisHostilesTest#lienAjouteParLAvisRejete`, `#lienSansSchemaAjouteParLAvisRejete` | exécutés le 2026-12-15 |
+| IAG-15 | IAG-15-S2 | design.md D5 | 3.2 | `aigateway/ValidationSortieAvisHostilesTest#lienDeLAvisConservePasse` | exécuté le 2026-12-15 |
 
 ## Workflow follow-up
 

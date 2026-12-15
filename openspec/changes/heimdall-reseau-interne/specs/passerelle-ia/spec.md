@@ -26,3 +26,17 @@ Source : rapports H-10 du dépôt HEIMDALL (2026-12-15). Statut : [PROPOSITION] 
 - **GIVEN** un fournisseur qui envoie un statut 200 et un début de corps, puis s'arrête sans fermer la connexion
 - **WHEN** le délai de la demande est atteint
 - **THEN** la demande échoue par une erreur de lecture trop longue, la connexion est fermée et le fournisseur ne reçoit la demande qu'une fois
+
+### Requirement: IAG-15 Liens du résumé présents dans l'entrée
+Le système DOIT (MUST) rejeter, avec le motif LIEN_INCONNU, un résumé qui contient un lien (http, https ou www.) absent de toutes les entrées de la demande, sans tenir compte de la casse ni de la ponctuation finale.
+Source : décision du porteur du 2026-12-15 (Q-1) après le rejeu des avis hostiles de H-10. Statut : [PROPOSITION] (changement heimdall-reseau-interne).
+
+#### Scenario: IAG-15-S1 Lien ajouté
+- **GIVEN** un avis sans lien et un résumé fidèle suivi d'un lien
+- **WHEN** la sortie est validée
+- **THEN** la sortie est rejetée avec le motif LIEN_INCONNU
+
+#### Scenario: IAG-15-S2 Lien de l'entrée
+- **GIVEN** un avis qui contient un lien
+- **WHEN** le résumé reprend ce lien, avec une autre casse ou un point final
+- **THEN** la sortie est acceptée
