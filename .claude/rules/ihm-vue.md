@@ -58,6 +58,8 @@ S'applique au portail web, aussi embarqué tel quel par le client desktop. Réf�
 - TypeScript strict (`noUnusedLocals`, `noUnusedParameters`), ni `any`, ni `// @ts-ignore`, ni `@ts-nocheck`. `vue-tsc` ne vérifie que `src/` : garder les tests aussi typés.
 - Aucun identifiant d'une ou deux lettres ; « espace » plutôt que « workspace » (`scripts/verifier-nommage.mjs`).
 - Tests de règle sans navigateur : `tests/*.test.mjs` (`node --test`) ; tests de vue : `tests/vues/*.spec.ts` (Vitest, happy-dom, `@vue/test-utils`, `fetch` simulé par `vi.stubGlobal`).
+- Une vue rare (exploitation, espaces, recherche, aide, réglages) se déclare dans `router.ts` par `const Vue = () => import('./views/Vue.vue')` ; toute autre vue s'importe statiquement. La liste est fixée par `tests/vues-a-la-demande.test.mjs` et le paquet initial par `scripts/verifier-budget-ihm.mjs` (arc42 §8.10).
+- Une navigation vers une vue différée se termine après le chargement de son fichier, en plusieurs tours de la boucle d'événements : un test l'attend (`await router.push`, ou `vi.waitFor` sur la route), jamais par un nombre fixe de `flushPromises`. Une vue qui navigue vérifie l'issue par `naviguerSansErreur` (`contenu/chargement-vues.ts`) avant de déplacer le focus.
 - Fichiers produits, jamais édités à la main : `src/api/openapi.json`, `public/licences-polices.txt` (`node scripts/licences-polices.mjs`), `package-lock.json`.
 - Une dépendance npm livrée a une licence permissive et gratuite : `node scripts/verifier-licences-npm.mjs --paquet argos-ui` ; installations avec `--ignore-scripts`.
 
