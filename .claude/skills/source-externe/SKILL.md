@@ -13,6 +13,7 @@ Conditions d'usage et licence de la source (gratuite, réutilisable) consignées
 
 - Client construit par `commun.http.ClientsHttp` : pas de redirection automatique, `User-Agent: argos-server`, délai de connexion et de réponse.
 - Corps lu par `LectureBornee` sous une taille maximale configurée ; une archive volumineuse s'écrit sur disque, pas dans `/tmp`.
+- Client d'API d'une source (`io.argos.ingestion.<source>`) bâti sur le socle d'`io.argos.ingestion` : `AppelBorne` avec `AppelBorne.traduction` (motifs communs `REPONSE_TROP_VOLUMINEUSE`, `DELAI`, `INJOIGNABLE`, `REPONSE_INVALIDE`), `EtatSource` et motifs qui déclarent leur `NatureEchec`, `SanteSource`, adresse contrôlée par `AdresseSource` dans un paramétrage `@Startup`, `DebitSortant` ; aucun import d'un autre paquet de source (`PaquetsDeSourceIndependantsTest`).
 - Adresse venue d'un utilisateur : contrôle SSRF et connexion à l'adresse contrôlée du collecteur web.
 - Jeton du serveur : périmètre restreint à ce que l'exploitant admet ; jamais journalisé ni renvoyé.
 - Aucun appel transaction ouverte.
