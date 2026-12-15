@@ -1,0 +1,56 @@
+[
+ {
+  "numero": 1,
+  "titre": "Socle commun des clients de sources externes",
+  "constats": [
+   "AUD-QUA-42",
+   "AUD-QUA-43",
+   "AUD-SEC-44",
+   "AUD-PER-44"
+  ],
+  "pourquoi": "Les trois clients de sources externes (TMDB, MusicBrainz, France Travail) recopient le même squelette : tout correctif, dont l'exigence de https et le plafond de durée d'un passage, serait à écrire trois fois. Le socle commun passe donc avant les deux correctifs qui touchent ces clients.",
+  "sortie": "L'état de santé, le motif d'erreur, l'appel borné et le limiteur de débit des trois clients vivent à un seul endroit ; aucune source n'importe le limiteur d'une autre ; une adresse configurée en http est refusée pour les trois sources ; un passage MusicBrainz a un budget de temps testé.",
+  "charge": [
+   1.75,
+   6
+  ],
+  "partiels": []
+ },
+ {
+  "numero": 2,
+  "titre": "Bornes de charge, parcours et recettes",
+  "constats": [
+   "AUD-SEC-43",
+   "AUD-PER-45",
+   "AUD-PER-46",
+   "AUD-QUA-44",
+   "AUD-TST-40",
+   "AUD-SEC-45",
+   "AUD-DEP-38"
+  ],
+  "pourquoi": "Ces sept constats ne dépendent d'aucun autre : ils bornent la mémoire du contenu web en attente, la recherche d'entités, le chargement initial de l'IHM, les fichiers démesurés, un test à attente fixe, le durcissement du poste et les recettes réelles que les tests ne remplacent pas. Ils touchent des fichiers distincts du sprint 1.",
+  "sortie": "La mémoire du contenu web en attente est bornée indépendamment du nombre de comptes ; la recherche d'entités filtre en base ; les vues se chargent à la demande ; aucun fichier du delta ne dépasse les seuils retenus ; aucun test n'attend un délai fixe pour constater une absence ; le poste desktop refuse les permissions non demandées ; les recettes R-7 et R-6/R-6b sont jouées et consignées.",
+  "charge": [
+   4,
+   13
+  ],
+  "partiels": []
+ },
+ {
+  "numero": 3,
+  "titre": "Documentation alignée sur le code au HEAD",
+  "constats": [
+   "AUD-DOC-54",
+   "AUD-DOC-55",
+   "AUD-DOC-56",
+   "AUD-DOC-57"
+  ],
+  "pourquoi": "La documentation se corrige en dernier : elle décrit le code tel qu'il est à la fin des sprints 1 et 2, dont l'exigence de https des sources externes et leur socle commun.",
+  "sortie": "La documentation utilisateur, développeur, projet et architecture décrit le code au HEAD de fin de sprint et ne se contredit pas : les inventaires d'interfaces sortantes citent France Travail, MusicBrainz et TMDB ; ADR-0046 a le même statut partout ; les chiffres du README sont ceux du registre ; le guide de déploiement dit que le fichier d'exemple porte les variables des trois sources.",
+  "charge": [
+   1,
+   4
+  ],
+  "partiels": []
+ }
+]

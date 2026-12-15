@@ -4,11 +4,11 @@
 
 ## Why — Pourquoi
 
-Plusieurs changements livrés n'attendent plus que des preuves d'exploitation qui exigent un NAS installé ou un second poste du réseau : recettes R-6b, R-7 et R-8 de [`recette-poste.md`](/docs/deploiement/recette-poste.md). Ce matériel n'est pas disponible avant quelque temps. Le porteur du projet regroupe ces recettes dans ce changement, pour que les changements d'origine puissent être clos [DÉCISION — décision du porteur du projet, 2026-12-09].
+Plusieurs changements livrés n'attendent plus que des preuves d'exploitation qui exigent un NAS installé ou un second poste du réseau : recettes R-6, R-6b, R-7 et R-8 de [`recette-poste.md`](/docs/deploiement/recette-poste.md). Ce matériel n'est pas disponible avant quelque temps. Le porteur du projet regroupe ces recettes dans ce changement, pour que les changements d'origine puissent être clos [DÉCISION — décision du porteur du projet, 2026-12-09]. Le constat AUD-DEP-38 de l'[audit du 2026-12-14](/docs/audit/2026-12-14/findings.md) demande les mêmes preuves, R-6 comprise : il est traité ici [DÉCISION — porteur du projet, 2026-12-15].
 
 ## What Changes — Changements
 
-- Recettes sur le NAS : installation complète en suivant le seul guide (R-8), isolement du modèle d'IA local et téléchargement réel d'un modèle (EXP-29), restauration d'une sauvegarde chiffrée (R-6b, EXP-20).
+- Recettes sur le NAS : installation complète en suivant le seul guide (R-8), isolement du modèle d'IA local et téléchargement réel d'un modèle (EXP-29), restauration sur une instance vierge (R-6, EXP-04) et d'une sauvegarde chiffrée (R-6b, EXP-20).
 - Recettes depuis un second poste : portail en HTTPS et refus de la page HTTP (R-7), client desktop emballé et installé (R-8), annonce d'une nouvelle version sur un poste installé.
 - Constats datés consignés dans `recette-poste.md` et dans les fiches durables.
 - Aucun code, aucun contrat REST, MCP ou IPC, aucune migration.
@@ -31,6 +31,7 @@ Non applicable — `skip_specs: true` ; aucun comportement contractuel ne change
 |---|---|---|
 | R-8 sur le NAS, installation complète | EXP-07 à EXP-12, EXP-16 | `completer-configuration-conteneurs` 5.1, `durcir-conteneurs-de-service` 5.2 (archivés) |
 | R-8 sur le NAS, isolement du modèle d'IA local | EXP-29-S1, EXP-29-S2, EXP-29-S5 | [`durcir-ia-invitations-et-liens-desktop`](/openspec/changes/archive/2026-12-09-durcir-ia-invitations-et-liens-desktop/tasks.md) 1.4 |
+| R-6 sur l'installation complète du NAS | EXP-04-S1 ; AUD-DEP-38 | `fiabiliser-sauvegarde-et-roles-base` 2.4, 3.4 et 5.1 (archivé) |
 | R-6b sur l'installation complète du NAS | EXP-20-S3 à EXP-20-S5 | [`durcir-sante-et-sauvegardes`](/openspec/changes/archive/2026-12-09-durcir-sante-et-sauvegardes/tasks.md) 3.4 |
 | R-7 depuis un second poste | ACC-11-S2, ACC-16-S1 ; AUD-QUA-38 | [`exiger-https-portail-distant`](/openspec/changes/archive/2026-12-09-exiger-https-portail-distant/tasks.md) 4.2 |
 | R-8 depuis un second poste, client desktop | ACC-10-S1, NOT-07-S3 | [`securiser-publication-desktop`](/openspec/changes/archive/2026-12-10-securiser-publication-desktop/tasks.md) 6.2 |

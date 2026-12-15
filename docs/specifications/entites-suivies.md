@@ -4,6 +4,7 @@
 |---|---|
 | Préfixe d'exigences | `ENT` |
 | Spec de référence | [`/openspec/specs/entites-suivies/spec.md`](/openspec/specs/entites-suivies/spec.md) (ENT-01 à ENT-18) |
+| Changements actifs | [`mutualiser-clients-sources-externes`](/openspec/changes/mutualiser-clients-sources-externes/proposal.md) (ENT-19, ENT-20, proposées) ; [`filtrer-recherche-entites-en-base`](/openspec/changes/filtrer-recherche-entites-en-base/proposal.md) (ENT-21, proposée) |
 | Changements archivés du 2026-12-12 | [`refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/proposal.md) (ENT-10 et ENT-18 modifiées : page « Gérer l'actualité », renvoi à PRF-23) |
 | Changements archivés | [`2026-12-10-suivre-des-entites-musique`](/openspec/changes/archive/2026-12-10-suivre-des-entites-musique/proposal.md) (ENT-12 à ENT-18, décrits dans la section « Musique ») |
 | Changement archivé du 2026-12-10 | [`suivre-des-entites-cinema`](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/proposal.md) (ENT-01 à ENT-11, ABO-11, PRF-16) |
