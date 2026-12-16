@@ -9,4 +9,6 @@ Sur une panne passagère de la CI (HTTP 429 de Maven Central, paquet du runner i
 
 **Why:** un commit vide relance toute la CI (environ 30 minutes) au lieu du seul job en échec, et laisse un commit inutile dans l'historique de `main` (fusion en méthode « merge »). Consigne du coordinateur du sprint, 2026-12-10.
 
+Un « 401 incorrect username or password » ou un « 429 too many failed login attempts » d'`auth.docker.io` (jobs E2E et Scripts) est une panne passagère du même ordre : le workflow ne se connecte pas à Docker Hub, il n'y a rien à corriger ; après trois échecs de suite, prévenir le coordinateur.
+
 **How to apply:** à chaque événement Auto-fix d'échec, lire d'abord le journal du job. Une panne passagère se relance seule, une fois le run fini ; une erreur du code se corrige. Voir [[pr-autopilot]].
