@@ -17,6 +17,7 @@ simulation.mock('../../src/views/GuideView.vue', () => {
 })
 
 const MESSAGE = 'Cette page n’a pas pu se charger : ARGOS a peut-être été mis à jour.'
+const RECONNEXION = 'Après rechargement, vous devrez vous reconnecter.'
 const ALERTE = 'main [role="alert"]'
 
 let recharger: MockInstance<() => void>
@@ -68,6 +69,12 @@ describe('vue chargée à la demande dont le fichier est introuvable', () => {
     expect(router.currentRoute.value.fullPath).toBe('/a-propos')
     // L'erreur reste écrite dans la console, pour le diagnostic.
     expect(journal).toHaveBeenCalled()
+  })
+
+  test('ADR-0033 : le message prévient que le rechargement oblige à se reconnecter', async () => {
+    const { wrapper } = await ouvrirLeGuide()
+
+    expect(wrapper.get(ALERTE).text()).toContain(`${MESSAGE} ${RECONNEXION}`)
   })
 
   test('Q-1 : « Recharger » ouvre l’adresse demandée dans une nouvelle entrée de l’historique, puis recharge', async () => {

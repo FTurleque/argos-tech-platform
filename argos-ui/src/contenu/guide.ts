@@ -1,5 +1,6 @@
 // Guide utilisateur (APR-02), livré avec l'IHM : une rubrique par page de la navigation, dans l'ordre de la barre, avec
-// le menu qui la contient, son rôle, ses actions pas à pas et une capture légendée. Le texte des rubriques est une
+// le menu qui la contient, son rôle, ses actions pas à pas et une capture légendée ; les rubriques qui ne décrivent pas
+// une page (« S'abonner », échec de chargement d'une page) sont ici. Le texte des rubriques est une
 // donnée, `guide-rubriques.json`, décrite par `RubriqueGuide` : texte seul, sans mise en forme à interpréter. Chaque
 // capture est une image WebP de `src/assets/guide/`, produite par `e2e/captures/guide.spec.ts` sur le jeu de
 // démonstration des tests de bout en bout (données fictives seulement). tests/guide.test.mjs exige une capture par
@@ -63,5 +64,24 @@ export const REPARTITION_GUIDE: readonly string[] = [
     'thèmes des sources web, cinéma et séries, musique, emploi. « Mes abonnements » liste tout ce que vous suivez, ' +
     '« Sources » range vos sources web par thème et « Recherche » retrouve un sujet ou un élément.',
 ]
+
+/** Rubrique du message que la vue affiche à la place d'une page dont le fichier ne se charge pas (`App.vue`). */
+export const CHARGEMENT_GUIDE: { readonly paragraphes: readonly string[]; readonly etapes: readonly string[] } = {
+  paragraphes: [
+    'Sur le portail web, si le serveur est mis à jour pendant que la page reste ouverte, ou si le réseau est coupé, une ' +
+      'page peut laisser place au message « Cette page n’a pas pu se charger : ARGOS a peut-être été mis à jour. Après ' +
+      'rechargement, vous devrez vous reconnecter. », avec un bouton « Recharger ». ARGOS ne recharge jamais la page de ' +
+      'lui-même.',
+    'Recharger ferme votre session, que l’application ne garde qu’en mémoire. Tant que vous ne rechargez pas, une page ' +
+      'déjà chargée, comme « Ma veille », s’ouvre par la barre et votre session reste ouverte.',
+  ],
+  etapes: [
+    'Vérifiez que le réseau répond : un rechargement sans réseau n’affiche plus ARGOS.',
+    'Choisissez « Recharger » : ARGOS se recharge à jour. « ARGOS en bref » et ce guide s’ouvrent directement ; pour les ' +
+      'autres pages, l’écran « Connexion » s’affiche.',
+    'Sur cet écran, choisissez le bouton « Se connecter », et non le lien de la barre : la page demandée s’ouvre.',
+  ],
+}
+
 /** Rubriques du guide, dans l'ordre de la barre de navigation. */
 export const RUBRIQUES_GUIDE: readonly RubriqueGuide[] = rubriques as readonly RubriqueGuide[]
