@@ -17,6 +17,8 @@ const RACINE = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const VITE = join(RACINE, 'node_modules', 'vite', 'bin', 'vite.js')
 const DELAI_BUILD_MS = 180_000
 const EMETTEURS_FIGES = ['localhost:8180', '127.0.0.1:8180']
+// Empreinte que Vite ajoute au nom d'un fichier construit.
+const NOM_A_EMPREINTE = /-[\w-]{8}\.[a-z0-9]+$/
 
 function fichiers(dossier) {
   return readdirSync(dossier).flatMap((nom) => {
@@ -37,7 +39,10 @@ export function occurrences(dossier, adresses) {
   return trouvees
 }
 
-test('le bundle de production ne contient aucun émetteur OIDC figé', { timeout: DELAI_BUILD_MS }, () => {
+const TITRE_BUNDLE_SERVI = 'le bundle de production ne contient aucun émetteur OIDC figé'
+  + ' et nomme ses fichiers d’après leur contenu (ACC-26-S2)'
+
+test(TITRE_BUNDLE_SERVI, { timeout: DELAI_BUILD_MS }, () => {
   const sortie = mkdtempSync(join(tmpdir(), 'argos-bundle-'))
   try {
     execFileSync(process.execPath, [VITE, 'build', '--outDir', sortie, '--emptyOutDir'], {
@@ -47,6 +52,8 @@ test('le bundle de production ne contient aucun émetteur OIDC figé', { timeout
     })
     assert.ok(fichiers(sortie).some((chemin) => chemin.endsWith('.js')), 'le build produit au moins un script')
     assert.deepEqual(occurrences(sortie, EMETTEURS_FIGES), [], 'aucun émetteur figé dans le bundle')
+    const sansEmpreinte = fichiers(join(sortie, 'assets')).filter((chemin) => !NOM_A_EMPREINTE.test(chemin))
+    assert.deepEqual(sansEmpreinte, [], 'gardés un an par le serveur, ils doivent changer de nom avec leur contenu')
   } finally {
     rmSync(sortie, { recursive: true, force: true })
   }

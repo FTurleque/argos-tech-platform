@@ -11,6 +11,11 @@ test('ACC-26-S1, ACC-26-S2 : la page servie est revalidée, ses fichiers de buil
 
   const page = await request.get('/')
   expect(page.headers()['cache-control']).toBe('no-cache')
+  const revalidee = await request.get('/', { headers: { 'If-Modified-Since': page.headers()['last-modified'] } })
+  expect(revalidee.status()).toBe(304)
+  expect(revalidee.headers()['cache-control']).toBe('no-cache')
+  const theme = await request.get('/theme-initial.js')
+  expect(theme.headers()['cache-control']).toBe('no-cache')
 
   const fichiers = [...(await page.text()).matchAll(/="\.\/(assets\/[^"]+)"/g)].map((citation) => citation[1])
   expect(fichiers.length).toBeGreaterThan(0)

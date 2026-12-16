@@ -10,7 +10,7 @@ Les fichiers de l'IHM sont des ressources statiques de Quarkus (`META-INF/resour
 
 | Exigence | Section(s) de conception | Diagramme(s) |
 |---|---|---|
-| ACC-26 | D1, D2 | aucun |
+| ACC-26 | D1, D2, D3 | aucun |
 
 ## Sécurité et isolation
 
@@ -41,15 +41,25 @@ Un navigateur qui tient déjà `index.html` sous l'ancien en-tête le garde au p
 - **Choix** : `no-cache`, qui garde la copie et la revalide (304 sans corps) ; `public, max-age=31536000, immutable` pour les fichiers à empreinte.
 - **Alternatives écartées** : `no-store` — recharge la page entière à chaque fois sans bénéfice.
 
+### D3 — Revalider les fichiers sans empreinte
+
+- **Statut** : [PROPOSITION], appliquée par défaut le 2026-12-16 (Q-1).
+- **Choix** : `theme-initial.js` et `licences-polices.txt`, copiés tels quels de `argos-ui/public/`, reçoivent `no-cache` comme la page.
+- **Justification** : leur nom ne change pas avec leur contenu ; gardé un jour, l'ancien script s'exécuterait dans la page neuve.
+- **Alternatives écartées** : revalider tout fichier hors de `/assets/` — le filtre traiterait aussi l'API et l'outillage de Quarkus.
+- **Compromis** : la liste est écrite dans le filtre ; un test refuse un fichier de `public/` qui n'y figure pas.
+- **ADR** : non, décision locale.
+
 ## Risques
 
-- [Un fichier sans empreinte déposé sous `assets/` serait figé un an] → `argos-ui/tests/noms-a-empreinte.test.mjs` l'interdit.
+- [Un fichier sans empreinte déposé sous `assets/` serait figé un an] → `argos-ui/tests/noms-a-empreinte.test.mjs` et `bundle.test.mjs`, qui lit les noms d'un build réel, l'interdisent.
+- [Une route ajoutée sous `/assets/` verrait sa réponse gardée un an] → `noms-a-empreinte.test.mjs` refuse un tel chemin dans le contrat de l'API.
 
 ## Stratégie de vérification
 
 | Exigence / scénario | Niveau de test | Moyen de preuve | État |
 |---|---|---|---|
-| ACC-26-S1 à S3 | intégration | `argos-server/src/test/java/io/argos/api/EnTetesCacheTest.java` | exécuté |
+| ACC-26-S1 à S4 | intégration | `argos-server/src/test/java/io/argos/api/EnTetesCacheTest.java` | exécuté |
 | ACC-26-S1, S2 sur l'image | E2E | `e2e/tests/cache-ihm.spec.ts`, job « E2E et accessibilité sur l'image construite » | écrit |
 
 ## Documentation durable impactée

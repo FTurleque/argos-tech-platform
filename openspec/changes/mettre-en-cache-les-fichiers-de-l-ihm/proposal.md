@@ -9,6 +9,7 @@ Le serveur sert `index.html` avec `Cache-Control: public, immutable, max-age=864
 - La page de l'IHM (`/`, `/index.html`) est servie avec `Cache-Control: no-cache` : gardée par le navigateur, revalidée à chaque ouverture.
 - Les fichiers de `/assets/`, nommés d'après l'empreinte de leur contenu, sont servis avec `Cache-Control: public, max-age=31536000, immutable` quand la réponse aboutit [PROPOSITION — durée d'un an, « cache long » de la décision].
 - L'absence d'un fichier de `/assets/` ne reçoit pas cette conservation.
+- `theme-initial.js` et `licences-polices.txt`, sans empreinte dans leur nom, sont servis avec `Cache-Control: no-cache` [PROPOSITION — Q-1].
 - **BREAKING** : aucun. Aucune migration Flyway, aucun contrat REST ni IPC modifié.
 
 ## Capabilities — Capacités
@@ -25,11 +26,10 @@ Non applicable — aucune capacité nouvelle.
 
 ### Inclus
 
-- En-têtes de cache de la page et des fichiers de `/assets/`, servis par `argos-server`.
+- En-têtes de cache de la page, des fichiers sans empreinte et des fichiers de `/assets/`, servis par `argos-server`.
 
 ### Exclu
 
-- `theme-initial.js` et `licences-polices.txt`, sans empreinte dans leur nom : ils gardent l'en-tête par défaut (Q-1).
 - Client desktop : son IHM est locale, servie par `app://argos/`, et ne change qu'à l'installation (ADR-0042).
 - Reverse proxy de DSM : aucun réglage.
 
@@ -69,4 +69,4 @@ Allégée — un filtre d'en-têtes dans `argos-server`.
 
 | ID | Question | Bloquante ? | Destinataire |
 |---|---|---|---|
-| Q-1 | `theme-initial.js` et `licences-polices.txt`, sans empreinte, gardent `public, immutable, max-age=86400` : faut-il les revalider aussi ? Recommandation : oui, `no-cache`. | non | porteur du projet |
+| Q-1 | `theme-initial.js` et `licences-polices.txt`, sans empreinte, sont-ils revalidés comme la page ? Décision appliquée par défaut : oui, `no-cache`. | non | porteur du projet, à confirmer |

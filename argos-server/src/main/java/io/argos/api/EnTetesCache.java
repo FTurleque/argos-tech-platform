@@ -13,9 +13,10 @@ import io.vertx.ext.web.RoutingContext;
 
 /**
  * Cache des fichiers de l'IHM servie (ACC-26). La page est revalidée à chaque ouverture : gardée après une mise à jour,
- * elle demanderait des fichiers qui n'existent plus. Les fichiers de {@code /assets/} portent dans leur nom l'empreinte
- * de leur contenu et se gardent un an ; leur absence, elle, ne se garde pas. L'en-tête est posé à l'écriture de la
- * réponse : il remplace alors celui des ressources statiques de Quarkus, et le statut est connu.
+ * elle demanderait des fichiers qui n'existent plus. Les fichiers de {@code public/}, sans empreinte dans leur nom, sont
+ * revalidés comme elle. Les fichiers de {@code /assets/} portent dans leur nom l'empreinte de leur contenu et se gardent
+ * un an ; leur absence, elle, ne se garde pas. L'en-tête est posé à l'écriture de la réponse : il remplace alors celui
+ * des ressources statiques de Quarkus, et le statut est connu.
  */
 @ApplicationScoped
 public class EnTetesCache {
@@ -23,7 +24,7 @@ public class EnTetesCache {
     static final String REVALIDATION = "no-cache";
     static final String UN_AN_SANS_REVALIDATION = "public, max-age=31536000, immutable";
 
-    private static final Set<String> CHEMINS_PAGE = Set.of("/", "/index.html");
+    private static final Set<String> CHEMINS_REVALIDES = Set.of("/", "/index.html", "/theme-initial.js", "/licences-polices.txt");
     private static final String DOSSIER_BUILD = "/assets/";
     private static final int PREMIER_STATUT_REFUS = 400;
 
@@ -41,7 +42,7 @@ public class EnTetesCache {
     }
 
     private static Optional<String> politique(String chemin) {
-        if (CHEMINS_PAGE.contains(chemin)) {
+        if (CHEMINS_REVALIDES.contains(chemin)) {
             return Optional.of(REVALIDATION);
         }
         return chemin.startsWith(DOSSIER_BUILD) ? Optional.of(UN_AN_SANS_REVALIDATION) : Optional.empty();
