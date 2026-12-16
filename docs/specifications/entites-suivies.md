@@ -227,7 +227,7 @@ Essayés et non retenus avant la décision : Pitchfork et Les Inrocks (lecture r
 
 ENT-12-S1 à S3, ENT-13-S1, S2, ENT-14-S1, ENT-15-S1, ENT-16-S1, ENT-17-S1, S2, ENT-18-S1, S2 : scénarios de la [spec de référence](/openspec/specs/entites-suivies/spec.md) ; preuves et état dans la matrice de [`tasks.md`](/openspec/changes/archive/2026-12-10-suivre-des-entites-musique/tasks.md#matrice-de-traçabilité).
 
-ENT-21-S1 à S8 : scénarios du [changement `filtrer-recherche-entites-en-base`](/openspec/changes/filtrer-recherche-entites-en-base/specs/entites-suivies/spec.md) ; preuves dans la matrice de son [`tasks.md`](/openspec/changes/filtrer-recherche-entites-en-base/tasks.md#matrice-de-traçabilité).
+ENT-21-S1 à S8, ENT-22-S1 : scénarios du [changement `filtrer-recherche-entites-en-base`](/openspec/changes/filtrer-recherche-entites-en-base/specs/entites-suivies/spec.md) ; preuves dans la matrice de son [`tasks.md`](/openspec/changes/filtrer-recherche-entites-en-base/tasks.md#matrice-de-traçabilité).
 
 ENT-19-S1 à S5, ENT-20-S1 à S4 : scénarios du [changement `mutualiser-clients-sources-externes`](/openspec/changes/mutualiser-clients-sources-externes/specs/entites-suivies/spec.md) ; preuves dans la matrice de son [`tasks.md`](/openspec/changes/mutualiser-clients-sources-externes/tasks.md#matrice-de-traçabilité).
 
@@ -323,3 +323,4 @@ Les autres questions du lot (A-Q1 à A-Q3, B-Q1 à B-Q10, C-Q11 à C-Q21, D-Q22 
 | ENT-19 | S1 à S5 | D3, DC-1 (`mutualiser-clients-sources-externes`) | 2.1 à 2.3 | `AdresseSourceTest`, `AdresseTmdbTest`, `ParametresMusicBrainzTest`, `AdressesControleesAuDemarrageTest` |
 | ENT-20 | S1 à S4 | D4, DC-3 (`mutualiser-clients-sources-externes`) | 3.1, 4.1 à 4.3 | `CollecteMusiqueTest` |
 | ENT-21 [PROPOSITION — `filtrer-recherche-entites-en-base`] | S1 à S8 | D1 à D5, DC-1 à DC-3 (`filtrer-recherche-entites-en-base`) | 1.1 à 3.6 | `RechercheEntitesTest`, `NomsNormalisesEntitesTest`, `RepriseNomsEntitesTest`, `MigrationV60Test`, `EntitesResourceTest`, `argos-ui/tests/vues/entites.spec.ts`, `e2e/performance/recherche-entites.mjs` |
+| ENT-22 [EXIGENCE — `filtrer-recherche-entites-en-base`] | S1 | — | 3.7 | `TexteChercheMinimalTest`, `EntitesResourceTest` |

@@ -25,6 +25,7 @@ Migration : V60, réservée par la décision du porteur (libre au 2026-12-15 d'a
 - [x] 3.4 Écrire d'abord dans `argos-ui/tests/vues/entites.spec.ts` le message de liste locale incomplète (affiché si un résultat porte `localesIncompletes`, absent sinon, annoncé par une zone `output` comme la mention de recherche externe), puis l'ajouter à `argos-ui/src/contenu/entites.ts` et `argos-ui/src/views/RechercheEntites.vue` dans les quatre mises en page — couvre ENT-21-S5 — vérification : `npm --prefix argos-ui test`, `npm --prefix argos-ui run typecheck`, `npm --prefix argos-ui run build` verts ; revue `relecteur-ihm-desktop`
 - [x] 3.5 Rejouer la mesure de 1.2 sur la branche et versionner le rapport « après » dans `e2e/resultats/performance/` — couvre ENT-21 (mesure) — vérification : rapport versionné ; p95 comparé à la cible de 500 ms [DÉCISION — porteur du projet, 2026-12-15, Q-3]
 - [x] 3.6 Mettre à jour la fiche `/docs/specifications/entites-suivies.md` (en-tête : changement `filtrer-recherche-entites-en-base` ; tableau de l'API : `localesIncompletes` ; règles de recherche ; critères d'acceptation ; traçabilité ENT-21 [PROPOSITION — `filtrer-recherche-entites-en-base`] ; question sur la latence : cible de la recherche locale) — couvre ENT-21 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 3.7 Écrire d'abord `entites/TexteChercheMinimalTest` (texte vide ou d'une lettre une fois sans accents, refusé avant toute lecture), puis le refus dans `RechercheEntites.chercher`, le cas HTTP dans `api/EntitesResourceTest` et la description du contrat — couvre ENT-22-S1 (décision du porteur, 2026-12-16) — vérification : le test échoue avant, passe après
 
 ## 4. Documentation durable et décisions
 
@@ -76,6 +77,7 @@ Session pilotée : décisions réversibles prises sans le porteur, à confirmer 
 | ENT-21 | ENT-21-S6 | D3, D5 ; INV-4 | 3.1, 3.3 | `entites/RechercheEntitesTest`, `api/EntitesResourceTest` | vérifiée |
 | ENT-21 | ENT-21-S7 | D3 ; INV-5 | 3.1, 3.2 | `entites/RechercheEntitesTest` | vérifiée |
 | ENT-21 | ENT-21-S8 | D4 ; DC-1 | 3.1, 3.2 | `entites/RechercheEntitesTest` | vérifiée (échoue avant 3.2, passe après) |
+| ENT-22 | ENT-22-S1 | INV-5 | 3.7 | `entites/TexteChercheMinimalTest`, `api/EntitesResourceTest` | vérifiée (échoue avant 3.7, passe après) |
 | ENT-21 | mesure (décision du porteur) | « Performance et stratégie de mesure » | 1.1, 1.2, 3.5 | rapports « avant » et « après » sous `e2e/resultats/performance/` | réalisée (p95 sous 500 ms avant et après) |
 
 ## Workflow follow-up

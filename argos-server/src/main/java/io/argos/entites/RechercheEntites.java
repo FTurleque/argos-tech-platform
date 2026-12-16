@@ -25,6 +25,7 @@ import io.argos.catalog.media.CatalogueMedias;
 import io.argos.catalog.media.FicheMedia;
 import io.argos.catalog.univers.CatalogueUnivers;
 import io.argos.catalog.univers.FicheUnivers;
+import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Jdbc;
 import io.argos.observabilite.ErreursImprevues;
 
@@ -46,7 +47,7 @@ import io.argos.observabilite.ErreursImprevues;
 @ApplicationScoped
 public class RechercheEntites {
 
-    /** Longueur minimale du texte cherché (ENT-02). */
+    /** Longueur minimale du texte cherché (ENT-02), comptée aussi une fois le texte sans accents (ENT-22). */
     public static final int TEXTE_MIN = 2;
 
     /** Longueur maximale du texte cherché. */
@@ -100,9 +101,15 @@ public class RechercheEntites {
      *
      * @param texte texte cherché, de {@value #TEXTE_MIN} à {@value #TEXTE_MAX} caractères
      * @param type  type demandé, ou {@code null} pour tous
+     * @throws DonneeInvalide si le texte comparé, sans accents, compte moins de {@value #TEXTE_MIN} caractères : vide, il
+     *                        serait contenu dans tous les noms
      */
     public Reponse chercher(String texte, TypeEntite type) {
         String cherche = TexteComparable.normaliser(texte);
+        if (cherche.length() < TEXTE_MIN) {
+            throw new DonneeInvalide("DONNEE_INVALIDE",
+                    "Le paramètre « q » compte au moins " + TEXTE_MIN + " caractères, accents non comptés.", "q");
+        }
         Map<IdentifiantEntite, Resultat> trouves = new LinkedHashMap<>();
         CopiesRetenues copies = copiesLocales(cherche, type);
         copies.resultats().forEach(resultat -> trouves.put(resultat.identifiant(), resultat));

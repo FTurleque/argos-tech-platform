@@ -49,3 +49,12 @@ Source : AUD-PER-45 (/docs/audit/2026-12-14/findings.md) ; décision du porteur,
 - **WHEN** un utilisateur cherche « guerre »
 - **THEN** l'univers `univers:star-wars` est restitué en plus des 200 premières copies locales, la borne ne s'appliquant pas aux fiches publiées
 - **AND** chaque résultat porte l'indication que la liste locale est incomplète
+
+### Requirement: ENT-22 Texte cherché compté sans accents
+La recherche d’entités DOIT (MUST) refuser (400, paramètre `q`) un texte qui compte moins de deux caractères une fois sans accents, avant toute recherche.
+Source : décision du porteur, 2026-12-16. Statut : [EXIGENCE].
+
+#### Scenario: ENT-22-S1 Texte trop court une fois sans accents
+- **WHEN** un utilisateur cherche un texte fait seulement d’accents détachés, ou une lettre suivie d’un accent détaché
+- **THEN** la recherche est refusée en 400, le paramètre `q` nommé
+- **AND** aucune base ni source externe n’est interrogée
