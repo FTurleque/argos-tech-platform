@@ -97,22 +97,8 @@ public class CollecteOpportunites {
     @ConfigProperty(name = "argos.profil-artiste.elements-max", defaultValue = "500")
     int elementsMax;
 
-    @ConfigProperty(name = "argos.profil-artiste.data-culture.champ.identifiant")
-    String champIdentifiant;
-    @ConfigProperty(name = "argos.profil-artiste.data-culture.champ.titre")
-    String champTitre;
-    @ConfigProperty(name = "argos.profil-artiste.data-culture.champ.organisme")
-    String champOrganisme;
-    @ConfigProperty(name = "argos.profil-artiste.data-culture.champ.criteres")
-    String champCriteres;
-    @ConfigProperty(name = "argos.profil-artiste.data-culture.champ.lien")
-    String champLien;
-    @ConfigProperty(name = "argos.profil-artiste.data-culture.champ.discipline")
-    String champDiscipline;
-    @ConfigProperty(name = "argos.profil-artiste.data-culture.champ.territoire")
-    String champTerritoire;
-    @ConfigProperty(name = "argos.profil-artiste.data-culture.champ.date-limite")
-    String champDateLimite;
+    @Inject
+    ChampsDataCulture champs;
 
     @TacheObservee
     @Scheduled(identity = "collecte-profil-artiste", cron = "{argos.profil-artiste.collecte.cron}",
@@ -211,9 +197,9 @@ public class CollecteOpportunites {
     List<OpportuniteLue> lire(SourceProfil source, ManifesteProfil profil, RecuperateurWeb.Contenu contenu) {
         List<OpportuniteLue> lus = new ArrayList<>();
         if (SourceProfil.DATA_CULTURE.equals(source.type())) {
-            LecteurDataCulture.Champs champs = new LecteurDataCulture.Champs(champIdentifiant, champTitre,
-                    champOrganisme, champCriteres, champLien, champDiscipline, champTerritoire, champDateLimite);
-            for (LecteurDataCulture.Enregistrement enregistrement : LecteurDataCulture.lire(contenu.octets(), champs, elementsMax)) {
+            LecteurDataCulture.Champs lecture = new LecteurDataCulture.Champs(champs.identifiant(), champs.titre(),
+                    champs.organisme(), champs.criteres(), champs.lien(), champs.discipline(), champs.territoire(), champs.dateLimite());
+            for (LecteurDataCulture.Enregistrement enregistrement : LecteurDataCulture.lire(contenu.octets(), lecture, elementsMax)) {
                 lus.add(new OpportuniteLue(enregistrement.identifiant(), enregistrement.titre(), enregistrement.organisme(),
                         enregistrement.criteres(), CorrespondanceListes.lienSur(enregistrement.lien()),
                         ouDeclarees(CorrespondanceListes.identifiants(enregistrement.disciplines(), profil.liste("discipline")),

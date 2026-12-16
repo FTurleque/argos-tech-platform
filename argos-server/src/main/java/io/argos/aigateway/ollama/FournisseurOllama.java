@@ -64,8 +64,7 @@ public class FournisseurOllama implements FournisseurModele {
     @PostConstruct
     void initialiser() {
         URI base = URI.create(url.endsWith("/") ? url.substring(0, url.length() - 1) : url);
-        if (!("http".equals(base.getScheme()) || "https".equals(base.getScheme())) || base.getHost() == null
-                || base.getUserInfo() != null || base.getQuery() != null || base.getFragment() != null) {
+        if (!ClientsHttp.adresseHttpNue(base)) {
             throw new IllegalStateException("argos.ia.ollama.url invalide : adresse http(s) sans identifiants attendue");
         }
         chat = URI.create(base + "/api/chat");
