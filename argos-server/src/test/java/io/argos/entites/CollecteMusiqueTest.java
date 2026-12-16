@@ -31,6 +31,7 @@ import io.argos.ingestion.musicbrainz.ParametresMusicBrainz;
 import io.argos.observabilite.BilanPassage;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.HorlogeReglable;
+import io.argos.testsupport.ReglagesDeSources;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.Substitution;
@@ -711,8 +712,8 @@ class CollecteMusiqueTest {
     void sansContactAucuneRequeteNePart() {
         suivreArtiste(ARTISTE, "Nirvana");
         programmerArtisteConnu();
-        ClientMusicBrainz sansContact = new ClientMusicBrainz(new ParametresMusicBrainz(StubServer.base() + RACINE,
-                Optional.empty(), "1.2.3", Duration.ofSeconds(1), 1024, Duration.ofMillis(1), Duration.ofSeconds(1), 3),
+        ClientMusicBrainz sansContact = new ClientMusicBrainz(new ParametresMusicBrainz(ReglagesDeSources
+                .musicBrainz(StubServer.base() + RACINE, Optional.empty()).avec("intervalle", "PT0.001S").configuration()),
                 horloge, sommeil, new RetryPolicy(1, Duration.ofMillis(1), Duration.ofMillis(5), 3), new EtatMusicBrainz(),
                 cache, new SimpleMeterRegistry());
 

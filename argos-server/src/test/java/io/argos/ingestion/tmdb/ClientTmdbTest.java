@@ -31,6 +31,7 @@ import io.argos.ingestion.tmdb.DonneesTmdb.Sortie;
 import io.argos.ingestion.tmdb.DonneesTmdb.Video;
 import io.argos.testsupport.HorlogeReglable;
 import io.argos.testsupport.JournalCapture;
+import io.argos.testsupport.ReglagesDeSources;
 import io.argos.testsupport.ServeurHttpSimule;
 import io.argos.testsupport.ServeurHttpSimule.Stub;
 
@@ -68,7 +69,8 @@ class ClientTmdbTest {
     }
 
     private ClientTmdb client(Optional<String> cle, Duration delai, long tailleMax, int debit) {
-        return new ClientTmdb(serveur.base() + "/3", cle, delai, tailleMax, debit, horloge, etat);
+        return new ClientTmdb(ReglagesDeSources.tmdb(serveur.base() + "/3", cle).avec("delai", delai)
+                .avec("taille-max-octets", tailleMax).avec("debit-par-seconde", debit).configuration(), horloge, etat);
     }
 
     private static String fixture(String nom) {
@@ -412,7 +414,8 @@ class ClientTmdbTest {
 
     @Test
     void uneSourceInjoignableEstSignalee() {
-        ClientTmdb injoignable = new ClientTmdb("http://localhost:1/3", Optional.of(CLE), DELAI, TAILLE_MAX, DEBIT, horloge, etat);
+        ClientTmdb injoignable = new ClientTmdb(ReglagesDeSources.tmdb("http://localhost:1/3", Optional.of(CLE))
+                .avec("delai", DELAI).configuration(), horloge, etat);
 
         assertEquals(ErreurTmdb.Motif.INJOIGNABLE, assertThrows(ErreurTmdb.class, () -> injoignable.credits(1)).motif());
     }

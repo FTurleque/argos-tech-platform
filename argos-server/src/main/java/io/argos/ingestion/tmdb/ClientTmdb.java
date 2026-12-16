@@ -7,13 +7,12 @@ import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.util.List;
-import java.util.Optional;
 import java.util.function.Function;
 
 import jakarta.inject.Inject;
 import jakarta.enterprise.context.ApplicationScoped;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.eclipse.microprofile.config.Config;
 import org.jboss.logging.Logger;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -21,7 +20,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import io.argos.commun.http.ClientsHttp;
 import io.argos.commun.http.DelaiReessai;
 import io.argos.commun.http.StatutsHttp;
-import io.argos.ingestion.AdresseSource;
+import io.argos.ingestion.AccesSource;
 import io.argos.ingestion.AppelBorne;
 import io.argos.ingestion.DebitSortant;
 import io.argos.ingestion.EtatSource;
@@ -52,6 +51,7 @@ public class ClientTmdb {
     private static final Logger LOG = Logger.getLogger(ClientTmdb.class);
     private static final AppelBorne.Traduction TRADUCTION = AppelBorne.traduction(ErreurTmdb.Motif.class,
             (motif, message, cause) -> new ErreurTmdb(motif, message, cause, null));
+    private static final String PREFIXE = "argos.entites.tmdb";
     private static final String LANGUE = "fr-FR";
     private static final String AJOUTS = "release_dates,videos,watch/providers";
 
@@ -64,18 +64,15 @@ public class ClientTmdb {
     private final AppelBorne appel;
 
     @Inject
-    public ClientTmdb(@ConfigProperty(name = "argos.entites.tmdb.url") String base,
-            @ConfigProperty(name = "argos.entites.tmdb.cle") Optional<String> cle,
-            @ConfigProperty(name = "argos.entites.tmdb.delai") Duration delai,
-            @ConfigProperty(name = "argos.entites.tmdb.taille-max-octets") long tailleMax,
-            @ConfigProperty(name = "argos.entites.tmdb.debit-par-seconde") int debitParSeconde, Clock horloge, EtatTmdb etat) {
-        this.base = AdresseSource.exigerAdresseSure("argos.entites.tmdb.url", base).replaceAll("/+$", "");
-        this.cle = cle.map(String::strip).orElse("");
-        this.delai = delai;
+    public ClientTmdb(Config configuration, Clock horloge, EtatTmdb etat) {
+        AccesSource acces = AccesSource.lire(configuration, PREFIXE, "cle");
+        this.base = acces.base();
+        this.cle = acces.identification();
+        this.delai = acces.delai();
         this.horloge = horloge;
         this.etat = etat;
-        this.debit = new DebitSortant(horloge, debitParSeconde);
-        this.appel = new AppelBorne("TMDB", delai, tailleMax, TRADUCTION);
+        this.debit = new DebitSortant(horloge, configuration.getValue(PREFIXE + ".debit-par-seconde", Integer.class));
+        this.appel = new AppelBorne("TMDB", delai, acces.tailleMaxOctets(), TRADUCTION);
     }
 
     /** Vrai si une clé d'API est configurée : sans elle, aucun appel n'est fait. */

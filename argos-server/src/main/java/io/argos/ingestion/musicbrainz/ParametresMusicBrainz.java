@@ -1,27 +1,27 @@
 package io.argos.ingestion.musicbrainz;
 
 import java.time.Duration;
-import java.util.Optional;
 
 import jakarta.inject.Inject;
 import jakarta.inject.Singleton;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
+import org.eclipse.microprofile.config.Config;
 
-import io.argos.ingestion.AdresseSource;
+import io.argos.ingestion.AccesSource;
 import io.quarkus.runtime.Startup;
 
 /**
  * Configuration de la source MusicBrainz (ENT-17, ADR-0045) : adresse de l'API, contact du {@code User-Agent}, délais,
  * taille maximale d'une réponse, intervalle entre deux requêtes de l'instance et bornes d'un passage de collecte. Le
  * contact est une donnée de l'exploitant, jamais celle d'un utilisateur ; sans lui, aucune requête ne part. L'adresse est en
- * https, http n'étant admis que vers la machine locale ({@link AdresseSource}, ENT-19) : créés au démarrage, les paramètres
+ * https, http n'étant admis que vers la machine locale ({@link AccesSource}, ENT-19) : créés au démarrage, les paramètres
  * l'arrêtent si l'adresse est refusée.
  */
 @Singleton
 @Startup
 public final class ParametresMusicBrainz {
 
+    private static final String PREFIXE = "argos.entites.musicbrainz";
     private static final String NOM_APPLICATION = "Argos";
 
     private final String base;
@@ -34,31 +34,25 @@ public final class ParametresMusicBrainz {
     private final int pagesMax;
 
     /**
-     * @param contact          adresse électronique ou adresse web de l'exploitant ; vide, la source est inactive
-     * @param intervalle       temps minimal entre le départ de deux requêtes, pour toute l'instance
-     * @param attenteRecherche temps pendant lequel une recherche d'utilisateur attend son tour avant de renoncer
-     * @param pagesMax         nombre maximal de pages de cent éléments lues pour un parcours d'un artiste ou d'un label
-     * @param base             adresse de l'API, en https ; http n'est admis que vers la machine locale (ENT-19)
-     * @throws IllegalArgumentException si l'adresse est refusée par {@link AdresseSource}, ou si le contact contient un
-     *                                  caractère de contrôle ou une parenthèse
+     * @param configuration propriétés {@code argos.entites.musicbrainz.*} : accès à la source ({@link AccesSource}), son
+     *                      identification étant {@code contact} ; {@code intervalle}, temps minimal entre le départ de deux
+     *                      requêtes de l'instance ; {@code attente-recherche}, temps pendant lequel une recherche
+     *                      d'utilisateur attend son tour avant de renoncer ; {@code pages-max}, nombre maximal de pages de
+     *                      cent éléments lues pour un parcours d'un artiste ou d'un label
+     * @throws IllegalArgumentException si l'adresse est refusée, ou si le contact contient un caractère de contrôle ou une
+     *                                  parenthèse
      */
     @Inject
-    public ParametresMusicBrainz(@ConfigProperty(name = "argos.entites.musicbrainz.url") String base,
-            @ConfigProperty(name = "argos.entites.musicbrainz.contact") Optional<String> contact,
-            @ConfigProperty(name = "quarkus.application.version", defaultValue = "inconnue") String version,
-            @ConfigProperty(name = "argos.entites.musicbrainz.delai") Duration delai,
-            @ConfigProperty(name = "argos.entites.musicbrainz.taille-max-octets") long tailleMax,
-            @ConfigProperty(name = "argos.entites.musicbrainz.intervalle") Duration intervalle,
-            @ConfigProperty(name = "argos.entites.musicbrainz.attente-recherche") Duration attenteRecherche,
-            @ConfigProperty(name = "argos.entites.musicbrainz.pages-max") int pagesMax) {
-        this.base = AdresseSource.exigerAdresseSure("argos.entites.musicbrainz.url", base).replaceAll("/+$", "");
-        this.contact = contact.map(String::strip).orElse("");
-        this.version = version;
-        this.delai = delai;
-        this.tailleMax = tailleMax;
-        this.intervalle = intervalle;
-        this.attenteRecherche = attenteRecherche;
-        this.pagesMax = Math.max(1, pagesMax);
+    public ParametresMusicBrainz(Config configuration) {
+        AccesSource acces = AccesSource.lire(configuration, PREFIXE, "contact");
+        this.base = acces.base();
+        this.contact = acces.identification();
+        this.version = configuration.getOptionalValue("quarkus.application.version", String.class).orElse("inconnue");
+        this.delai = acces.delai();
+        this.tailleMax = acces.tailleMaxOctets();
+        this.intervalle = configuration.getValue(PREFIXE + ".intervalle", Duration.class);
+        this.attenteRecherche = configuration.getValue(PREFIXE + ".attente-recherche", Duration.class);
+        this.pagesMax = Math.max(1, configuration.getValue(PREFIXE + ".pages-max", Integer.class));
         if (this.contact.chars().anyMatch(caractere -> Character.isISOControl(caractere) || caractere == '(' || caractere == ')')) {
             throw new IllegalArgumentException("argos.entites.musicbrainz.contact : ni caractère de contrôle ni parenthèse");
         }
