@@ -3,6 +3,9 @@
 import { describe, expect, test } from 'vitest'
 import { attendre, monter, simulerApi, texte } from './support'
 
+/** Sections du guide que le sommaire cite, dans leur ordre d'affichage. */
+const SECTIONS = ['[data-rubrique-guide]', '[data-repartition]', '[data-chargement]']
+
 /** Rubrique désignée par l'adresse d'un lien du guide (`…/a-propos/guide?rubrique=<id>`). */
 function rubriqueVisee(adresse: string | undefined): string | null {
   return new URLSearchParams(adresse?.slice(adresse.indexOf('?') + 1)).get('rubrique')
@@ -15,9 +18,9 @@ describe('GuideView', () => {
 
     expect(texte(wrapper, 'h1')).toBe('Guide utilisateur')
     const cibles = wrapper.findAll('[data-sommaire-guide] a').map((lien) => rubriqueVisee(lien.attributes('href')))
-    const titres = wrapper.findAll('[data-rubrique-guide] h2, [data-repartition] h2').map((titre) => titre.attributes('id'))
+    const titres = wrapper.findAll(SECTIONS.map((section) => `${section} h2`).join(', ')).map((titre) => titre.attributes('id'))
     expect(cibles).toEqual(titres)
-    for (const section of wrapper.findAll('[data-rubrique-guide], [data-repartition]')) {
+    for (const section of wrapper.findAll(SECTIONS.join(', '))) {
       expect(section.findAll('a').at(-1)?.text()).toBe('Retour au sommaire')
     }
 
@@ -53,5 +56,26 @@ describe('GuideView', () => {
     // La rubrique précède les pages du menu « S'abonner ».
     const page = wrapper.html()
     expect(page.indexOf('data-repartition')).toBeLessThan(page.indexOf('id="guide-recherche"'))
+  })
+})
+
+describe('GuideView, rubrique d’une page qui ne se charge pas', () => {
+  test('AUD-PER-46 : le guide dit quoi faire quand une page ne se charge pas, et qu’il faudra se reconnecter', async () => {
+    simulerApi({})
+    const { wrapper } = await monter('/a-propos/guide')
+
+    expect(texte(wrapper, '[data-chargement] h2')).toBe('Quand une page ne se charge pas')
+    const rubrique = texte(wrapper, '[data-chargement]')
+    expect(rubrique).toContain(
+      '« Cette page n’a pas pu se charger : ARGOS a peut-être été mis à jour. Après rechargement, vous devrez vous reconnecter. »',
+    )
+    // Après le rechargement, une page protégée passe par l'écran « Connexion » avant de s'ouvrir.
+    expect(texte(wrapper, '[data-chargement] [data-etapes]')).toContain('l’écran « Connexion » s’affiche')
+    expect(rubrique).toContain('vous devrez vous reconnecter')
+    expect(rubrique).toContain('« Recharger »')
+    expect(wrapper.findAll('[data-chargement] [data-etapes] li').length).toBeGreaterThan(0)
+    // La rubrique suit les pages de la navigation.
+    const page = wrapper.html()
+    expect(page.indexOf('data-chargement')).toBeGreaterThan(page.indexOf('id="guide-integrite"'))
   })
 })
