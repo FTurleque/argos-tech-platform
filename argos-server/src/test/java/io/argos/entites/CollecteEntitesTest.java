@@ -33,7 +33,9 @@ import io.argos.ingestion.web.LecteurFlux;
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
 import io.argos.observabilite.BilanPassage;
 import io.argos.signal.analyse.AnalysesOccupees;
+import io.argos.signal.analyse.ContenusEnMemoire;
 import io.argos.signal.analyse.PlacesAnalyse;
+import io.argos.testsupport.ContenusWebTenus;
 import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
@@ -61,6 +63,9 @@ class CollecteEntitesTest {
 
     @Inject
     PlacesAnalyse places;
+
+    @Inject
+    ContenusEnMemoire contenus;
 
     @BeforeEach
     void preparer() {
@@ -347,6 +352,26 @@ class CollecteEntitesTest {
         } finally {
             liberer.countDown();
             occupant.get();
+        }
+
+        assertEquals(1, collecte.collecterMedia(media()).nouveaux());
+    }
+
+    /**
+     * WEB-12-S5 : trois contenus web tenus ailleurs, la récupération du flux n'est pas commencée, aucun article n'est
+     * écrit et le motif est celui des analyses occupées ; la collecte suivante aboutit.
+     */
+    @Test
+    void sansContenuWebLibreLeFluxNEstPasRecupere() throws Exception {
+        servir("/flux/mad-movies", flux(item("Premier", "g-1", "Texte")));
+
+        try (ContenusWebTenus tenus = ContenusWebTenus.tenir(contenus, 3)) {
+            CollecteEntites.RapportMedia rapport = collecte.collecterMedia(media());
+
+            assertNotNull(rapport.erreur(), "collecte refusée faute de contenu web libre");
+            assertTrue(rapport.erreur().startsWith(AnalysesOccupees.CODE + " : "), rapport.erreur());
+            assertEquals(0, StubServer.received("/flux/mad-movies").size(), "aucune requête vers le flux");
+            assertEquals(0, articles());
         }
 
         assertEquals(1, collecte.collecterMedia(media()).nouveaux());

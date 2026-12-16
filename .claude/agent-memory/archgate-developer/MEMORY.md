@@ -24,3 +24,4 @@
 - [Tests de sources web](feedback_tests_sources_web.md) — StubServer n’intercepte rien : ne collecter que ses propres adresses
 - [Maquettes Figma](reference_maquettes_figma.md) — tout lot qui change un écran met sa maquette à jour ; quota d’appels limité, grouper
 - [Délais sous charge](project_delais_sous_charge.md) — clean verify dépasse des délais quand d’autres builds tournent ; la CI tranche
+- [Bancs de concurrence](project_bancs_concurrence.md) — veille web : 5 connexions Vert.x par hôte et port, RestAssured à 30 s sous Quarkus

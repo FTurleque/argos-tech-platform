@@ -44,6 +44,15 @@ public class LecteurFlux {
      * l'auteur du flux l'a écrit, contenu externe non fiable (WEB-04), ou nul : l'appelant la nettoie avant tout usage.
      */
     public record Flux(String titre, String categorie, List<ElementFlux> elements) {
+
+        /**
+         * Flux réduit à ses {@code nombre} premiers éléments, copiés dans une liste propre : le flux rendu ne retient pas
+         * les éléments écartés.
+         */
+        public Flux premiers(int nombre) {
+            return elements.size() <= nombre ? this
+                    : new Flux(titre, categorie, List.copyOf(elements.subList(0, nombre)));
+        }
     }
 
     static final int TITRE_MAX = 1000;

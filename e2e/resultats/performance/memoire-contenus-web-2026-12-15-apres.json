@@ -1,0 +1,48 @@
+{
+  "date": "2026-12-15",
+  "constat": "AUD-SEC-43",
+  "changement": "borner-contenus-web-en-attente",
+  "etat": "après : jeton de contenu, contenus-en-memoire-max=3",
+  "protocole": {
+    "classe": "argos-server/src/test/java/io/argos/signal/web/MesureMemoireContenusWebTest.java",
+    "commande": [
+      "mvn -f argos-server/pom.xml clean test -Dtest=MesureMemoireContenusWebTest -Dargos.performance=true",
+      "\"-DargLine=-XX:+UseSerialGC -Xmx616m\"",
+      "JDK 17 en JAVA_HOME"
+    ],
+    "poste": "Windows, Dev Services PostgreSQL et Keycloak, autres builds Maven en cours sur le poste",
+    "scenario": [
+      "20 comptes ajoutent en même temps une source web par POST /api/v1/veille-web/sources",
+      "chaque source a son serveur HTTP simulé (ServeurHttpSimule), qui sert une page HTML de 8 Mio",
+      "réponses retenues jusqu'à ce que chaque demande ait atteint son serveur ou reçu sa réponse",
+      "un serveur par compte : le transport Vert.x garde au plus 5 connexions par hôte et port",
+      "un serveur unique plafonnerait donc la mesure à 5 récupérations simultanées"
+    ],
+    "mesure": [
+      "recuperationsSimultanees : requêtes reçues par les serveurs simulés au moment de la libération",
+      "picTasOctets : somme des pics des MemoryPoolMXBean du tas",
+      "picTasApresCollecteOctets : plus grand usage du tas après une collecte (GarbageCollectionNotificationInfo)",
+      "picTasOctets additionne les pics de chaque zone du tas, atteints à des instants différents : c'est un majorant"
+    ]
+  },
+  "resultat": {
+    "jvm": "Java HotSpot(TM) 64-Bit Server VM 17.0.7",
+    "options": "-XX:+UseSerialGC -Xmx616m",
+    "collecteurs": "Copy, MarkSweepCompact",
+    "tasMaxOctets": 624427008,
+    "comptes": 20,
+    "octetsParContenu": 8322108,
+    "recuperationsSimultanees": 3,
+    "reponsesParStatut": {
+      "201": 3,
+      "503": 17
+    },
+    "codesDesRefus": {
+      "ANALYSES_OCCUPEES": 17
+    },
+    "picTasOctets": 407402928,
+    "picTasApresCollecteOctets": 236929312,
+    "collectesDeMemoire": 1,
+    "dureeMs": 833
+  }
+}

@@ -15,6 +15,7 @@ import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -63,8 +64,10 @@ import io.restassured.http.ContentType;
 import io.argos.ingestion.web.LecteurFlux;
 import io.argos.ingestion.web.LecteurFlux.Flux;
 import io.argos.observabilite.BilanPassage;
+import io.argos.signal.analyse.ContenusEnMemoire;
 import io.argos.signal.analyse.PlacesAnalyse;
 import io.argos.signal.opportunite.CollecteOpportunites;
+import io.argos.testsupport.ContenusWebTenus;
 import io.argos.testsupport.Substitution;
 
 /**
@@ -98,6 +101,9 @@ class ProfilArtisteTest {
 
     @Inject
     PlacesAnalyse places;
+
+    @Inject
+    ContenusEnMemoire contenus;
 
     private LocalDate aujourdhui;
 
@@ -569,6 +575,7 @@ class ProfilArtisteTest {
             CollecteOpportunites.Rapport rapport = rapports.get(0);
             assertEquals(etatAvant, rapport.etat(), "état inchangé");
             assertEquals(0, rapport.nouvelles() + rapport.misesAJour());
+            assertNotNull(rapport.erreur(), "collecte refusée faute de place d'analyse");
             assertTrue(rapport.erreur().startsWith("ANALYSES_OCCUPEES : "), rapport.erreur());
         } finally {
             liberer.countDown();
@@ -576,6 +583,29 @@ class ProfilArtisteTest {
 
         autreAnalyse.get(15, TimeUnit.SECONDS);
         assertEquals(1, StubServer.received("/organisme/sans-place").size(), "contenu récupéré hors place, puis abandonné");
+        assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_profil WHERE id = ? AND etat = ?"
+                + " AND derniere_collecte_le IS NULL AND derniere_erreur IS NULL", UUID.fromString(source), etatAvant));
+        assertEquals(0, baseDeTest.count("SELECT count(*) FROM opportunite"));
+    }
+
+    /** WEB-12-S5 : trois contenus web tenus ailleurs, la source n'est pas récupérée, son état reste inchangé. */
+    @Test
+    void web12SourceNonRecupereeSansContenuWebLibre() throws Exception {
+        String source = fluxVerifie("sans-contenu", "A");
+        String etatAvant = Api.enTantQue("alice").when().get("/api/v1/profils/artiste/sources").then().statusCode(200)
+                .extract().path("find { it.id == '" + source + "' }.etat");
+
+        try (ContenusWebTenus tenus = ContenusWebTenus.tenir(contenus, 3)) {
+            List<CollecteOpportunites.Rapport> rapports = opportunites.collecter("artiste", Instant.now()).resultats();
+
+            assertEquals(1, rapports.size());
+            CollecteOpportunites.Rapport rapport = rapports.get(0);
+            assertEquals(etatAvant, rapport.etat(), "état inchangé");
+            assertNotNull(rapport.erreur(), "collecte refusée faute de contenu web libre");
+            assertTrue(rapport.erreur().startsWith("ANALYSES_OCCUPEES : "), rapport.erreur());
+        }
+
+        assertEquals(0, StubServer.received("/organisme/sans-contenu").size(), "aucune requête vers la source");
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_profil WHERE id = ? AND etat = ?"
                 + " AND derniere_collecte_le IS NULL AND derniere_erreur IS NULL", UUID.fromString(source), etatAvant));
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM opportunite"));

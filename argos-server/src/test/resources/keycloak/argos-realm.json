@@ -357,6 +357,66 @@
           "temporary": false
         }
       ]
+    },
+    {
+      "username": "rachel",
+      "enabled": true,
+      "email": "rachel@argos.test",
+      "emailVerified": true,
+      "firstName": "Rachel",
+      "lastName": "Petit",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "rachel",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "sophie",
+      "enabled": true,
+      "email": "sophie@argos.test",
+      "emailVerified": true,
+      "firstName": "Sophie",
+      "lastName": "Garnier",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "sophie",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "theo",
+      "enabled": true,
+      "email": "theo@argos.test",
+      "emailVerified": true,
+      "firstName": "Théo",
+      "lastName": "Faure",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "theo",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "ugo",
+      "enabled": true,
+      "email": "ugo@argos.test",
+      "emailVerified": true,
+      "firstName": "Ugo",
+      "lastName": "Blanc",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "ugo",
+          "temporary": false
+        }
+      ]
     }
   ]
 }

@@ -123,8 +123,8 @@ public class VeilleWebResource {
     @APIResponse(responseCode = "409", description = "Limite de sources personnelles atteinte, adresse déjà suivie ou"
             + " demande de veille web du compte déjà en cours (code ANALYSE_EN_COURS, sans Retry-After)")
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte")
-    @APIResponse(responseCode = "503", description = "Aucune place d'analyse libre une fois le contenu reçu ; réessayer après"
-            + " le délai de Retry-After")
+    @APIResponse(responseCode = "503", description = "Trois contenus web déjà tenus en mémoire, sans requête sortante, ou"
+            + " aucune place d'analyse libre une fois le contenu reçu ; réessayer après le délai de Retry-After")
     public RestResponse<SourceWeb> creer(NouvelleSource corps) {
         Caller caller = access.authenticated();
         limiter(caller);
@@ -179,8 +179,8 @@ public class VeilleWebResource {
     @APIResponse(responseCode = "409", description = "Collecte de cette source déjà en cours (COLLECTE_EN_COURS) ou"
             + " demande de veille web du compte déjà en cours (code ANALYSE_EN_COURS, sans Retry-After)")
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte")
-    @APIResponse(responseCode = "503", description = "Aucune place d'analyse libre une fois le contenu reçu ; réessayer après"
-            + " le délai de Retry-After")
+    @APIResponse(responseCode = "503", description = "Trois contenus web déjà tenus en mémoire, sans requête sortante, ou"
+            + " aucune place d'analyse libre une fois le contenu reçu ; réessayer après le délai de Retry-After")
     public CollecteWeb.Rapport collecter(@PathParam("id") UUID id) {
         Caller caller = access.authenticated();
         limiter(caller);

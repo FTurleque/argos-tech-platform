@@ -9662,7 +9662,7 @@
             "description" : "Limite de débit du compte atteinte"
           },
           "503" : {
-            "description" : "Aucune place d'analyse libre une fois le contenu reçu ; réessayer après le délai de Retry-After"
+            "description" : "Trois contenus web déjà tenus en mémoire, sans requête sortante, ou aucune place d'analyse libre une fois le contenu reçu ; réessayer après le délai de Retry-After"
           }
         },
         "summary" : "Ajoute un flux RSS/Atom ou une page surveillée, personnel ou d'un espace (administrateur)",
@@ -9787,7 +9787,7 @@
             "description" : "Limite de débit du compte atteinte"
           },
           "503" : {
-            "description" : "Aucune place d'analyse libre une fois le contenu reçu ; réessayer après le délai de Retry-After"
+            "description" : "Trois contenus web déjà tenus en mémoire, sans requête sortante, ou aucune place d'analyse libre une fois le contenu reçu ; réessayer après le délai de Retry-After"
           }
         },
         "summary" : "Collecte immédiatement une source (propriétaire ou administrateur de l'espace)",

@@ -8,6 +8,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
@@ -19,6 +21,8 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 import javax.sql.DataSource;
 
@@ -29,6 +33,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import io.argos.ingestion.web.LecteurFlux;
+import io.argos.ingestion.web.RecuperateurWeb;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.EnParallele;
 import io.argos.testsupport.StubServer;
@@ -84,6 +89,24 @@ class CollecteWebTest {
 
     @Inject
     DataSource sourceDeDonnees;
+
+    /** R-19, WEB-12 : la lecture rendue après le jeton ne garde que les éléments retenus, pas le reste du flux lu. */
+    @Test
+    void lectureDUnFluxNeGardeQueSesPremiersElements() {
+        String articles = IntStream.range(0, 150)
+                .mapToObj(rang -> "<item><title>Article " + rang + "</title><guid>g-" + rang + "</guid></item>")
+                .collect(Collectors.joining());
+        byte[] octets = ("<?xml version=\"1.0\"?><rss version=\"2.0\"><channel><title>Gros flux</title>" + articles
+                + "</channel></rss>").getBytes(StandardCharsets.UTF_8);
+
+        CollecteWeb.Lecture lecture = collecte.lireSousPlace(SourceWeb.FLUX,
+                new RecuperateurWeb.Contenu(URI.create("https://flux.exemple.test/"), "application/rss+xml", octets));
+
+        assertEquals(100, lecture.elements().size());
+        // List.copyOf rend la liste elle-même quand elle est déjà une liste immuable propre, et copie une vue (subList),
+        // immuable elle aussi mais qui retient tous les éléments lus.
+        assertSame(lecture.elements(), List.copyOf(lecture.elements()), "liste propre aux éléments gardés, sans vue du flux lu");
+    }
 
     @BeforeEach
     void reset() {
