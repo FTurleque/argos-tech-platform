@@ -10,8 +10,9 @@ import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
 
 /**
- * Réglages des sources TMDB et MusicBrainz pour les clients qu'un test construit lui-même : les propriétés livrées, réduites
- * à une seconde de délai et 1 024 octets de réponse. Un test y écrit ses écarts, puis en tire sa configuration.
+ * Réglages des sources TMDB et MusicBrainz pour les clients qu'un test construit lui-même : son adresse, une seconde de
+ * délai, 1 024 octets de réponse, et un débit, des attentes et un nombre de pages propres aux tests. Un test y écrit ses
+ * écarts, puis en tire sa configuration.
  */
 public final class ReglagesDeSources {
 

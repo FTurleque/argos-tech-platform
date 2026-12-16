@@ -7,7 +7,8 @@
  * (appel borné et défaillances traduites), {@link io.argos.ingestion.EtatSource} et
  * {@link io.argos.ingestion.ErreurSource} (état suivi selon la nature du motif d'échec),
  * {@link io.argos.ingestion.SanteSource} (contrôle d'exploitation), {@link io.argos.ingestion.AdresseSource}
- * (adresse en https contrôlée au démarrage) et {@link io.argos.ingestion.DebitSortant} (débit sortant borné).
+ * (adresse en https contrôlée au démarrage), {@link io.argos.ingestion.AccesSource} (lecture des réglages d'accès) et
+ * {@link io.argos.ingestion.DebitSortant} (débit sortant borné).
  * Un paquet de source ne dépend d'aucun autre : {@code PaquetsDeSourceIndependantsTest}.
  *
  * <p>Dépendances autorisées : aucune.

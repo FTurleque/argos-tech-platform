@@ -25,4 +25,10 @@ public record AccesSource(String base, String identification, Duration delai, lo
                 configuration.getValue(prefixe + ".delai", Duration.class),
                 configuration.getValue(prefixe + ".taille-max-octets", Long.class));
     }
+
+    /** Sans {@code identification} : la clé et le contact ne sont écrits dans aucun journal. */
+    @Override
+    public String toString() {
+        return "AccesSource[base=" + base + ", delai=" + delai + ", tailleMaxOctets=" + tailleMaxOctets + "]";
+    }
 }

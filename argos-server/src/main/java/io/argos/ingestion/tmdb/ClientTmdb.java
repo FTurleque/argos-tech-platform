@@ -37,7 +37,7 @@ import io.quarkus.runtime.Startup;
  * d'une collection ou d'une société, noms.
  *
  * <p>Protections : l'adresse de base vient de la configuration, en https, http n'étant admis que vers la machine locale
- * ({@link AdresseSource}, ENT-19) ; le client est créé au démarrage, qu'une adresse refusée arrête ; les identifiants
+ * ({@link AccesSource}, ENT-19) ; le client est créé au démarrage, qu'une adresse refusée arrête ; les identifiants
  * sont des nombres, le texte cherché est encodé ; la clé d'API (secret de configuration, jamais écrite dans le dépôt, un
  * journal ou un message) voyage dans l'en-tête {@code Authorization} et jamais dans l'adresse ; sans clé aucune requête ne
  * part ; aucune redirection n'est suivie ; délai jusqu'aux en-têtes et taille de la réponse ({@link AppelBorne}) et
