@@ -41,7 +41,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: maven
+      # Dépôt Maven du job, à une clé propre : une entrée de cache est immuable et le premier job qui l'écrit la fixe. Une clé
+      # commune avec « Licences », plus court et limité à « validate », laisserait « clean verify » sans ses plugins, que
+      # Maven Central refuse par moments (HTTP 429). « restore-keys » reprend le dernier dépôt quand le pom.xml change.
+      - name: Dépôt Maven
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-serveur-${{ hashFiles('argos-server/pom.xml') }}
+          restore-keys: maven-serveur-
       - name: JDK utilisé
         run: java -version
       # Profil integration-continue : maven-enforcer refuse un JDK hors de [17,18) (JRE 17 de l'image).
@@ -384,7 +392,15 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-          cache: maven
+      # Clé propre à ce job (voir le job « Serveur ») ; à défaut de dépôt à lui, il part de celui du serveur.
+      - name: Dépôt Maven
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.m2/repository
+          key: maven-licences-${{ hashFiles('argos-server/pom.xml') }}
+          restore-keys: |
+            maven-licences-
+            maven-serveur-
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: ${{ env.NODE_VERSION }}
