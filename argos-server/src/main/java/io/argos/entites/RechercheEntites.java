@@ -164,12 +164,12 @@ public class RechercheEntites {
      * pas encore reprises, comparées en Java : une copie que la reprise écrit pendant la recherche est lue une fois.
      */
     private CopiesRetenues copiesLocales(String cherche, TypeEntite type) {
-        List<String> codes = Arrays.stream(SourceEntite.values())
+        List<String> codesSources = Arrays.stream(SourceEntite.values())
                 .filter(source -> type == null || source.type() == type).map(SourceEntite::code).toList();
-        if (codes.isEmpty()) {
+        if (codesSources.isEmpty()) {
             return new CopiesRetenues(List.of(), false);
         }
-        Jdbc.Tableau sources = new Jdbc.Tableau("text", codes);
+        Jdbc.Tableau parametreSources = new Jdbc.Tableau("text", codesSources);
         List<CopieLue> lues = jdbc.lister("""
                 (SELECT identifiant, nom, alias, nom_normalise FROM entite
                 WHERE nom_normalise IS NOT NULL AND source = ANY (?)
@@ -178,7 +178,7 @@ public class RechercheEntites {
                 ORDER BY nom_normalise COLLATE "C", identifiant COLLATE "C" LIMIT ?)
                 UNION ALL
                 SELECT identifiant, nom, alias, NULL FROM entite WHERE nom_normalise IS NULL AND source = ANY (?)
-                """, Jdbc.parametres(sources, cherche, cherche, COPIES_RENDUES_MAX + 1, sources),
+                """, Jdbc.parametres(parametreSources, cherche, cherche, COPIES_RENDUES_MAX + 1, parametreSources),
                 ligne -> new CopieLue(ligne.getString(1), ligne.getString(2), alias(ligne.getArray(3)), ligne.getString(4)));
         long reprisesLues = lues.stream().filter(CopieLue::reprise).count();
         List<Copie> copies = new ArrayList<>(lues.stream().map(lue -> lue.retenue(cherche)).flatMap(Optional::stream)
@@ -188,8 +188,8 @@ public class RechercheEntites {
                 copies.size() > COPIES_RENDUES_MAX || reprisesLues > COPIES_RENDUES_MAX);
     }
 
-    private static List<String> alias(Array tableau) throws SQLException {
-        return Arrays.asList((String[]) tableau.getArray());
+    private static List<String> alias(Array colonneAlias) throws SQLException {
+        return Arrays.asList((String[]) colonneAlias.getArray());
     }
 
     /**
