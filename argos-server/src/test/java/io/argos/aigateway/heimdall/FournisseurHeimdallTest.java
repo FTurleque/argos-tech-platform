@@ -23,13 +23,16 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
 import io.argos.aigateway.FournisseurModele;
 import io.argos.aigateway.FournisseurModele.RefusAvantInference;
+import io.argos.commun.http.LectureTropLongue;
 import io.argos.testsupport.JournalCapture;
+import io.argos.testsupport.ServeurCorpsInterrompu;
 import io.argos.testsupport.ServeurHttpSimule;
 import io.argos.testsupport.ServeurHttpSimule.Stub;
 
@@ -217,6 +220,27 @@ class FournisseurHeimdallTest {
         assertEquals(1, serveur.received(RESUMES).size(), "un délai dépassé n'est pas rejoué : HEIMDALL a pu commencer");
     }
 
+    /**
+     * Un serveur qui se fige après ses en-têtes ne bloque pas ARGOS : la lecture du corps est interrompue au délai de la
+     * demande, comme une panne ordinaire (aucun refus antérieur à l'inférence : HEIMDALL a pu commencer), sans répétition.
+     */
+    @Test
+    @Timeout(30)
+    void corpsInterrompuApresLesEnTetesAbandonneAuDelai() throws Exception {
+        try (ServeurCorpsInterrompu fige = ServeurCorpsInterrompu.demarrer("{\"output\":{\"resume\":\"La")) {
+            FournisseurHeimdall bloque = nouveau(fige.base(), Optional.of(JETON), DELAI_LONG);
+            bloque.initialiser();
+            bloque.delai = Duration.ofSeconds(1);
+            long debut = System.nanoTime();
+
+            IOException erreur = assertThrows(LectureTropLongue.class, () -> bloque.executer(requete()));
+
+            assertFalse(erreur instanceof RefusAvantInference);
+            assertTrue(Duration.ofNanos(System.nanoTime() - debut).compareTo(Duration.ofSeconds(10)) < 0);
+            assertEquals(1, fige.demandes(), "aucune répétition");
+        }
+    }
+
     /** Une redirection n'est jamais suivie : le jeton ne part qu'à l'adresse configurée. */
     @Test
     void redirectionJamaisSuivie() {
@@ -313,6 +337,56 @@ class FournisseurHeimdallTest {
             assertFalse(refus.getMessage().contains(jeton), "le jeton n'est pas cité");
         }
         assertDoesNotThrow(() -> nouveau("http://127.0.0.1:8085", Optional.of("  " + JETON + "\n"), DELAI_LONG).initialiser());
+    }
+
+    private FournisseurHeimdall avecHotesEnClair(String adresse, String... hotes) {
+        FournisseurHeimdall heimdall = nouveau(adresse, Optional.of(JETON), DELAI_LONG);
+        heimdall.hotesHttp = Optional.of(List.of(hotes));
+        return heimdall;
+    }
+
+    /**
+     * Un hôte déclaré par l'exploitant (nom de service d'un réseau interne, ou l'alias de l'hôte Docker) est joint en
+     * clair ; la casse et les espaces ne comptent pas.
+     */
+    @Test
+    void httpVersUnHoteDeclareAccepte() {
+        assertDoesNotThrow(() -> avecHotesEnClair("http://heimdall:8085", "heimdall").initialiser());
+        assertDoesNotThrow(() -> avecHotesEnClair("http://HEIMDALL:8085", " Heimdall ").initialiser());
+        assertDoesNotThrow(() -> avecHotesEnClair("http://host.docker.internal:8085", "host.docker.internal").initialiser());
+        assertDoesNotThrow(() -> avecHotesEnClair("http://heimdall:8085", "autre", "heimdall").initialiser());
+    }
+
+    /** La déclaration n'ouvre que les hôtes nommés : un autre hôte, ou aucune déclaration, reste refusé en clair. */
+    @Test
+    void httpVersUnHoteNonDeclareRefuse() {
+        for (FournisseurHeimdall heimdall : List.of(avecHotesEnClair("http://autre:8085", "heimdall"),
+                avecHotesEnClair("http://heimdall.test:8085", "heimdall"),
+                avecHotesEnClair("http://host.docker.internal:8085", "heimdall"), avecHotesEnClair("http://heimdall:8085"),
+                avecHotesEnClair("http://heimdall:8085", " ", ""))) {
+            IllegalStateException refus = assertThrows(IllegalStateException.class, heimdall::initialiser, heimdall.url);
+            assertTrue(refus.getMessage().contains("argos.ia.heimdall.hotes-http"), refus.getMessage());
+        }
+    }
+
+    /** Une déclaration qui ouvrirait plus qu'un nom de service (motif, adresse IP, nom pointé, schéma, port) est refusée. */
+    @Test
+    void declarationTropLargeRefuseeAuDemarrage() {
+        for (String declaration : List.of("*", "*.test", "heimdall.test", "192.168.1.20", "10.0.0.5", "[::1]", "http://heimdall",
+                "heimdall:8085", "heimdall/", "-heimdall", "heimdall-", "he imdall")) {
+            IllegalStateException refus = assertThrows(IllegalStateException.class,
+                    () -> avecHotesEnClair("http://127.0.0.1:8085", declaration).initialiser(), declaration);
+            assertTrue(refus.getMessage().contains("argos.ia.heimdall.hotes-http"), refus.getMessage());
+        }
+    }
+
+    /** Désactivé, HEIMDALL ne vérifie pas non plus la déclaration. */
+    @Test
+    void declarationIgnoreeTantQueHeimdallEstDesactive() {
+        FournisseurHeimdall inactif = avecHotesEnClair("pas une adresse", "*");
+        inactif.active = false;
+
+        assertDoesNotThrow(inactif::initialiser);
     }
 
     /** Le jeton et les textes ne partent en clair que vers la boucle locale ; https reste admis ailleurs. */
