@@ -20,6 +20,7 @@ io/argos/api/BarometresJournauxTest.java
 io/argos/api/BarometresResourceTest.java
 io/argos/api/CalculStatistiquesSujetsTest.java
 io/argos/api/CompressionReponsesTest.java
+io/argos/api/EnTetesCacheTest.java
 io/argos/api/ContratClientIhmTest.java
 io/argos/api/DettesEtVeillePagineesTest.java
 io/argos/api/ElementsEntitesAbonnementsTest.java
