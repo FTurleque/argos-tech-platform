@@ -33,6 +33,15 @@ public abstract class CatalogueDeFiches<T> {
         }
     }
 
+    /**
+     * Fiches qu'un exploitant déclare pour un catalogue.
+     *
+     * @param fiches  identifiants déclarés en configuration, dans l'ordre de publication
+     * @param retires identifiants que l'exploitant retire
+     */
+    public record Declaration(List<String> fiches, Set<String> retires) {
+    }
+
     private final FichesPubliees<T> publiees;
 
     private final List<FicheNommee<T>> nommees;
@@ -40,14 +49,13 @@ public abstract class CatalogueDeFiches<T> {
     /**
      * @param lecture    lecture des fiches du catalogue, par identifiant
      * @param mapper     lecteur JSON de l'application, copié sans tolérance des propriétés inconnues
-     * @param fiches     identifiants déclarés en configuration, dans l'ordre de publication
-     * @param retires    identifiants que l'exploitant retire
+     * @param declaration fiches déclarées et retirées en configuration
      * @param validateur erreurs des fiches lues ; liste vide si elles sont valides
      * @param noms       noms d'une fiche sous lesquels la recherche d'entités la trouve
      */
-    protected CatalogueDeFiches(LectureFiches<T> lecture, ObjectMapper mapper, List<String> fiches, Set<String> retires,
+    protected CatalogueDeFiches(LectureFiches<T> lecture, ObjectMapper mapper, Declaration declaration,
             Function<List<T>, List<String>> validateur, Function<T, Stream<String>> noms) {
-        this.publiees = FichesPubliees.chargees(lecture, mapper, fiches, retires, validateur);
+        this.publiees = FichesPubliees.chargees(lecture, mapper, declaration.fiches(), declaration.retires(), validateur);
         this.nommees = publiees.publies().stream()
                 .map(fiche -> new FicheNommee<>(fiche, noms.apply(fiche).map(TexteComparable::normaliser).toList()))
                 .toList();
