@@ -39,6 +39,13 @@ public final class ClientsHttp {
         return HttpRequest.newBuilder(uri).timeout(delai).header("User-Agent", USER_AGENT).GET();
     }
 
+    /** Vrai pour une adresse http(s) avec un hôte, sans identifiants, paramètres ni fragment : une base de service. */
+    public static boolean adresseHttpNue(URI adresse) {
+        boolean web = "https".equals(adresse.getScheme()) || "http".equals(adresse.getScheme());
+        return web && adresse.getHost() != null && adresse.getUserInfo() == null && adresse.getQuery() == null
+                && adresse.getFragment() == null;
+    }
+
     private static HttpClient.Builder constructeur(Duration delaiConnexion) {
         return HttpClient.newBuilder().connectTimeout(delaiConnexion).followRedirects(HttpClient.Redirect.NEVER);
     }

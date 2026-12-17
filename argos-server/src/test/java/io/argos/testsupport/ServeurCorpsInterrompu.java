@@ -2,6 +2,7 @@ package io.argos.testsupport;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.UncheckedIOException;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -61,8 +62,11 @@ public final class ServeurCorpsInterrompu implements AutoCloseable {
                 fil.setDaemon(true);
                 fil.start();
             }
-        } catch (IOException fermee) {
-            // le serveur est fermé
+        } catch (IOException echec) {
+            // La fermeture du serveur interrompt l'attente d'une connexion ; tout autre échec arrête ce fil avec sa trace.
+            if (!ecoute.isClosed()) {
+                throw new UncheckedIOException("le serveur de test n'accepte plus de connexion", echec);
+            }
         }
     }
 
@@ -84,8 +88,8 @@ public final class ServeurCorpsInterrompu implements AutoCloseable {
         fin.countDown();
         try {
             ecoute.close();
-        } catch (IOException ignoree) {
-            // rien à libérer de plus
+        } catch (IOException echec) {
+            throw new UncheckedIOException("serveur de test non fermé", echec);
         }
     }
 }
