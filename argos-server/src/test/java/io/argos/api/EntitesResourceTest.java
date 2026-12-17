@@ -377,6 +377,15 @@ class EntitesResourceTest {
         lecteur("ines").queryParam("q", "zz").when().get(ENTITES).then().statusCode(200).body("total", equalTo(0));
     }
 
+    /** ENT-22-S1 : le minimum de 2 caractères porte aussi sur le texte comparé, débarrassé de ses accents. */
+    @Test
+    void unTexteDeMoinsDeDeuxCaracteresHorsAccentsEstRefuse() {
+        for (String texte : java.util.List.of("́́", "é")) {
+            lecteur("ines").queryParam("q", texte).when().get(ENTITES).then().statusCode(400)
+                    .body("code", equalTo("DONNEE_INVALIDE")).body("attribut", equalTo("q"));
+        }
+    }
+
     /** Un texte qui porte un caractère de contrôle est refusé avant la recherche en base, qui refuse le caractère nul. */
     @Test
     void leTexteNePorteAucunCaractereDeControle() {

@@ -39,7 +39,8 @@ public class CatalogueUnivers extends CatalogueDeFiches<FicheUnivers> {
     public CatalogueUnivers(ObjectMapper mapper,
             @ConfigProperty(name = "argos.catalogue.univers.fiches") Optional<List<String>> fiches,
             @ConfigProperty(name = "argos.catalogue.univers.retires") Optional<Set<String>> retires) {
-        super(LECTURE, mapper, fiches.orElse(List.of()), retires.orElse(Set.of()), ValidateurUnivers::erreurs,
+        super(LECTURE, mapper, new Declaration(fiches.orElse(List.of()), retires.orElse(Set.of())),
+                ValidateurUnivers::erreurs,
                 fiche -> Stream.concat(Stream.of(fiche.libelle(), fiche.identifiant()), fiche.alias().stream()));
     }
 }
