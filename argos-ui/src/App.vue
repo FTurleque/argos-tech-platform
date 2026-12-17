@@ -229,7 +229,7 @@ async function voirLesAlertes(naviguer: (clic: MouseEvent) => Promise<unknown>, 
         role="alert"
         tabindex="-1"
       >
-        Cette page n’a pas pu se charger : ARGOS a peut-être été mis à jour.
+        Cette page n’a pas pu se charger : ARGOS a peut-être été mis à jour. Après rechargement, vous devrez vous reconnecter.
         <button type="button" class="secondary" @click="rechargerA(router, etatChargementVues.adresseEnEchec)">Recharger</button>
       </p>
       <RouterView v-else />

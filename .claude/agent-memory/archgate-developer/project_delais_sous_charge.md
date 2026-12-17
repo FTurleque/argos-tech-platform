@@ -9,4 +9,4 @@ Quand d'autres sessions construisent en même temps, `mvn clean verify` échoue 
 
 **Why:** le poste partage Docker et le processeur entre les sessions ; ces échecs ne disent rien du code.
 
-**How to apply:** lire la cause dans le journal avant de rejouer ; compter les autres JVM et conteneurs de test sans les arrêter. Sur un changement sans rapport avec la classe en échec, le job `serveur` de la CI, qui lance le même `clean verify`, tranche : dire alors que le build vert est celui de la CI. Voir [[maven-partage-worktree]] et [[relance-ci]].
+**How to apply:** lire la cause dans le journal avant de rejouer. Quand Keycloak n'a pas démarré à temps, préfixer `mvn` ou le lancement E2E de `QUARKUS_DEVSERVICES_TIMEOUT=5M` (pour `mvn`, `-Dquarkus.devservices.timeout=5M` convient aussi). Lire le journal d'un lancement E2E même quand son code de sortie est 0. Compter les autres JVM et conteneurs de test sans les arrêter. Sur un changement sans rapport avec la classe en échec, le job `serveur` de la CI, qui lance le même `clean verify`, tranche : dire alors que le build vert est celui de la CI. Voir [[maven-partage-worktree]] et [[relance-ci]].
