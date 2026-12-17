@@ -588,14 +588,14 @@ class ProfilArtisteTest {
         assertEquals(0, baseDeTest.count("SELECT count(*) FROM opportunite"));
     }
 
-    /** WEB-12-S5 : trois contenus web tenus ailleurs, la source n'est pas récupérée, son état reste inchangé. */
+    /** WEB-12-S5 : les places ouvertes tenues ailleurs, la source n'est pas récupérée, son état reste inchangé. */
     @Test
     void web12SourceNonRecupereeSansContenuWebLibre() throws Exception {
         String source = fluxVerifie("sans-contenu", "A");
         String etatAvant = Api.enTantQue("alice").when().get("/api/v1/profils/artiste/sources").then().statusCode(200)
                 .extract().path("find { it.id == '" + source + "' }.etat");
 
-        try (ContenusWebTenus tenus = ContenusWebTenus.tenir(contenus, 3)) {
+        try (ContenusWebTenus tenus = ContenusWebTenus.tenir(contenus, 2)) {
             List<CollecteOpportunites.Rapport> rapports = opportunites.collecter("artiste", Instant.now()).resultats();
 
             assertEquals(1, rapports.size());

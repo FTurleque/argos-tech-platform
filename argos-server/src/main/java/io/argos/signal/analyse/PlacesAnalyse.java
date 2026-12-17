@@ -14,7 +14,7 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
  * Places d'analyse des contenus web (R-19) : le tas du serveur ne tient pas plusieurs analyses de contenus
  * volumineux à la fois. Seule l'analyse d'un contenu déjà reçu (lecture du flux ou de la page) occupe une place, du
  * début à la fin de la lecture ; la récupération du contenu et son enregistrement n'en occupent pas. La récupération,
- * l'attente d'une place et la lecture tiennent un jeton de contenu ({@link ContenusEnMemoire}, WEB-12), qui borne le
+ * l'attente d'une place et la lecture tiennent une place de contenu ({@link ContenusEnMemoire}, WEB-12), qui borne le
  * nombre de contenus reçus en mémoire. {@code argos.veille-web.analyses-simultanees-max} places (une par défaut) sont
  * communes à l'ajout d'une source, à la collecte de la veille web, à la collecte des sources d'un profil et à celle des
  * flux des médias. Les demandes sont servies dans leur ordre

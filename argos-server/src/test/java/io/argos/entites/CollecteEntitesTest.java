@@ -358,14 +358,14 @@ class CollecteEntitesTest {
     }
 
     /**
-     * WEB-12-S5 : trois contenus web tenus ailleurs, la récupération du flux n'est pas commencée, aucun article n'est
-     * écrit et le motif est celui des analyses occupées ; la collecte suivante aboutit.
+     * WEB-12-S5 : les deux places ouvertes tenues ailleurs et la place réservée libre, la récupération du flux n'est pas
+     * commencée, aucun article n'est écrit et le motif est celui des analyses occupées ; la collecte suivante aboutit.
      */
     @Test
     void sansContenuWebLibreLeFluxNEstPasRecupere() throws Exception {
         servir("/flux/mad-movies", flux(item("Premier", "g-1", "Texte")));
 
-        try (ContenusWebTenus tenus = ContenusWebTenus.tenir(contenus, 3)) {
+        try (ContenusWebTenus tenus = ContenusWebTenus.tenir(contenus, 2)) {
             CollecteEntites.RapportMedia rapport = collecte.collecterMedia(media());
 
             assertNotNull(rapport.erreur(), "collecte refusée faute de contenu web libre");

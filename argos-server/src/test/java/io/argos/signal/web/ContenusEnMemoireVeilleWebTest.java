@@ -25,10 +25,11 @@ import org.junit.jupiter.api.Test;
 
 import io.argos.ingestion.web.RecuperateurWeb;
 import io.argos.observabilite.BilanPassage;
+import io.argos.signal.analyse.ContenusEnMemoire;
 import io.argos.signal.analyse.PlacesAnalyse;
 import io.argos.testsupport.Api;
+import io.argos.testsupport.ContenusWebTenus;
 import io.argos.testsupport.EnParallele;
-import io.argos.testsupport.JournalCapture;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.Substitution;
@@ -39,10 +40,10 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 
 /**
- * WEB-12 : au plus trois contenus web tenus en mémoire, tous comptes et passages confondus. Trois collectes à la demande
- * de sources lentes tiennent les trois contenus pendant la récupération ; une quatrième récupération n'est pas
- * commencée, sans requête vers l'adresse ni modification de la source. Le contenu est rendu quelle que soit l'issue de
- * sa collecte.
+ * WEB-12, WEB-13 : au plus trois contenus web tenus en mémoire, dont un réservé à la collecte planifiée. Deux collectes à
+ * la demande de sources lentes tiennent les places ouvertes aux demandes pendant la récupération ; une troisième demande
+ * n'est pas commencée, sans requête vers l'adresse ni modification de la source, et le passage planifié collecte encore.
+ * Le contenu est rendu quelle que soit l'issue de sa collecte.
  */
 @QuarkusTest
 @QuarkusTestResource(StubServer.class)
@@ -56,7 +57,7 @@ class ContenusEnMemoireVeilleWebTest {
     /** Taille maximale réduite le temps d'une collecte, pour qu'une page ordinaire soit trop volumineuse. */
     private static final long TAILLE_REDUITE = 16;
     private static final String HTML = "text/html; charset=utf-8";
-    private static final List<String> COMPTES_LENTS = List.of("alice", "bob", "carla");
+    private static final List<String> COMPTES_LENTS = List.of("alice", "bob");
     private static final String ETAT_SOURCE = "SELECT etat || '|' || echecs_consecutifs || '|' || coalesce(derniere_erreur, '')"
             + " || '|' || prochaine_collecte_le || '|' || coalesce(derniere_collecte_le::text, '') FROM source_web WHERE id = ?";
 
@@ -74,6 +75,9 @@ class ContenusEnMemoireVeilleWebTest {
 
     @Inject
     RecuperateurWeb recuperateur;
+
+    @Inject
+    ContenusEnMemoire contenus;
 
     private Substitution delaiAllonge;
     private final List<CompletableFuture<Integer>> collectesLentes = new ArrayList<>();
@@ -156,11 +160,11 @@ class ContenusEnMemoireVeilleWebTest {
         }
     }
 
-    /** WEB-12-S1 : un quatrième compte ajoute une source pendant trois récupérations lentes. */
+    /** WEB-12-S1, WEB-13-S1 : un troisième compte ajoute une source pendant deux récupérations lentes. */
     @Test
-    void ajoutRefuseAuDelaDeTroisContenusSansRequeteNiSource() {
+    void ajoutRefuseQuandLesPlacesOuvertesSontPrisesSansRequeteNiSource() {
         servir("/jamais");
-        lancerCollectesLentes(3);
+        lancerCollectesLentes(2);
         long sourcesAvant = sources();
 
         ajout("dave", "/jamais").statusCode(503).body("code", equalTo("ANALYSES_OCCUPEES"))
@@ -176,7 +180,7 @@ class ContenusEnMemoireVeilleWebTest {
         UUID deDave = ajouterPage("dave", "/de-dave");
         int requetesAvant = requetes("/de-dave");
         String etatAvant = etat(deDave);
-        lancerCollectesLentes(3);
+        lancerCollectesLentes(2);
 
         Api.enTantQue("dave").when().post("/api/v1/veille-web/sources/" + deDave + "/collectes").then()
                 .statusCode(503).body("code", equalTo("ANALYSES_OCCUPEES")).header("Retry-After", notNullValue());
@@ -186,41 +190,78 @@ class ContenusEnMemoireVeilleWebTest {
     }
 
     /**
-     * WEB-12-S3 : le passage planifié ne récupère aucune source échue, les laisse échues sans échec, s'arrête au premier
-     * refus, puis le passage suivant les collecte.
+     * WEB-13-S2 : deux collectes à la demande lentes prennent les places ouvertes ; la demande suivante est refusée et le
+     * passage planifié collecte quand même les sources échues, sur sa place réservée.
      */
     @Test
-    void passagePlanifieLaisseLesSourcesEchuesPuisLesCollecteAuSuivant() throws Exception {
+    void passagePlanifieCollecteQuandLesPlacesOuvertesSontPrises() {
         UUID premiere = ajouterPage("erin", "/echue-1");
         UUID seconde = ajouterPage("erin", "/echue-2");
+        UUID deCarla = ajouterPage("carla", "/de-carla");
+        EcheanceDesSources.rendreEchue(baseDeTest, premiere);
+        EcheanceDesSources.rendreEchue(baseDeTest, seconde);
+        lancerCollectesLentes(2);
+        StubServer.programmer("/de-carla", Stub.retenue(200, page("/de-carla"), Map.of("Content-Type", HTML)));
+        int requetesDeCarla = requetes("/de-carla");
+        CompletableFuture<Integer> troisieme = EnParallele.lancer(() -> Api.enTantQue("carla").when()
+                .post("/api/v1/veille-web/sources/" + deCarla + "/collectes").then().extract().statusCode());
+        EnParallele.attendre(troisieme, ATTENTE_MAX,
+                () -> troisieme.isDone() || requetes("/de-carla") > requetesDeCarla);
+
+        List<CollecteWeb.Rapport> rapports = collecterMaintenant().resultats();
+
+        assertEquals(List.of("ACTIVE", "ACTIVE"), rapports.stream().map(CollecteWeb.Rapport::etat).toList());
+        assertEquals(503, troisieme.join(), "troisième demande refusée, la place réservée restant hors de sa portée");
+    }
+
+    /** WEB-13-S3 : le passage planifié tient sa place, sans en prendre une aux demandes. */
+    @Test
+    void passagePlanifieNePrendAucunePlaceOuverte() throws Exception {
+        UUID echue = ajouterPage("erin", "/echue-lente");
+        EcheanceDesSources.rendreEchue(baseDeTest, echue);
+        StubServer.programmer("/echue-lente", Stub.retenue(200, page("/echue-lente"), Map.of("Content-Type", HTML)));
+        int avant = requetes("/echue-lente");
+        CompletableFuture<Integer> passage = EnParallele.lancer(() -> collecterMaintenant().resultats().size());
+        EnParallele.attendre(passage, ATTENTE_MAX, () -> requetes("/echue-lente") > avant);
+
+        lancerCollectesLentes(2);
+
+        StubServer.liberer();
+        assertEquals(1, passage.get(SECONDES_DE_FIN, TimeUnit.SECONDS));
+    }
+
+    /**
+     * WEB-12-S3 : la place réservée déjà tenue, le passage planifié ne récupère aucune source échue et les laisse échues
+     * sans échec ; le passage suivant, la place rendue, les collecte.
+     */
+    @Test
+    void passageSansPlaceReserveeLibreLaisseLesSourcesEchues() throws Exception {
+        UUID premiere = ajouterPage("erin", "/differee-1");
+        UUID seconde = ajouterPage("erin", "/differee-2");
         EcheanceDesSources.rendreEchue(baseDeTest, premiere);
         EcheanceDesSources.rendreEchue(baseDeTest, seconde);
         String premiereAvant = etat(premiere);
         String secondeAvant = etat(seconde);
-        int requetesAvant = requetes("/echue-");
-        lancerCollectesLentes(3);
+        int requetesAvant = requetes("/differee-");
 
-        try (JournalCapture journal = JournalCapture.demarrer()) {
-            assertEquals(List.of(), collecterMaintenant().resultats());
+        try (ContenusWebTenus tenus = ContenusWebTenus.tenirPlaceReservee(contenus)) {
+            BilanPassage<CollecteWeb.Rapport> bilan = collecterMaintenant();
 
-            assertTrue(journal.contient("passage de collecte web arrêté faute de contenu web libre"), "passage arrêté");
+            assertEquals(List.of(), bilan.resultats());
+            bilan.relancerErreurImprevue();
         }
-        assertEquals(requetesAvant, requetes("/echue-"), "aucune source récupérée");
+
+        assertEquals(requetesAvant, requetes("/differee-"), "aucune source récupérée");
         assertEquals(premiereAvant, etat(premiere), "source laissée échue, état inchangé");
         assertEquals(secondeAvant, etat(seconde), "source laissée échue, état inchangé");
-
-        StubServer.liberer();
-        for (CompletableFuture<Integer> lente : collectesLentes) {
-            assertEquals(200, lente.get(SECONDES_DE_FIN, TimeUnit.SECONDS));
-        }
-        List<CollecteWeb.Rapport> rapports = collecterMaintenant().resultats();
-        assertEquals(List.of("ACTIVE", "ACTIVE"), rapports.stream().map(CollecteWeb.Rapport::etat).toList());
+        assertEquals(List.of("ACTIVE", "ACTIVE"),
+                collecterMaintenant().resultats().stream().map(CollecteWeb.Rapport::etat).toList());
     }
 
     /** WEB-12-S4 : un contenu lu avec succès est rendu. */
     @Test
     void contenuRenduApresUnSucces() {
-        lancerCollectesLentes(2);
+        lancerCollectesLentes(1);
         UUID deDave = ajouterPage("dave", "/de-dave");
 
         Api.enTantQue("dave").when().post("/api/v1/veille-web/sources/" + deDave + "/collectes").then().statusCode(200)
@@ -232,7 +273,7 @@ class ContenusEnMemoireVeilleWebTest {
     /** WEB-12-S4 : un contenu refusé comme trop volumineux est rendu. */
     @Test
     void contenuRenduApresUnRefusDeRecuperation() {
-        lancerCollectesLentes(2);
+        lancerCollectesLentes(1);
         UUID deDave = ajouterPage("dave", "/de-dave");
 
         try (Substitution tailleReduite = Substitution.remplacer(recuperateur, "tailleMax", TAILLE_REDUITE)) {
@@ -246,7 +287,7 @@ class ContenusEnMemoireVeilleWebTest {
     /** WEB-12-S4 : un contenu sans place d'analyse dans le délai d'attente est rendu. */
     @Test
     void contenuRenduApresUneAttenteDePlaceDepassee() throws Exception {
-        lancerCollectesLentes(2);
+        lancerCollectesLentes(1);
         UUID deDave = ajouterPage("dave", "/de-dave");
         CountDownLatch placePrise = new CountDownLatch(1);
         CountDownLatch rendrePlace = new CountDownLatch(1);
@@ -272,12 +313,12 @@ class ContenusEnMemoireVeilleWebTest {
         ajout("erin", "/apres-attente").statusCode(201);
     }
 
-    /** WEB-12-S6 : deux récupérations lentes n'empêchent pas un troisième compte d'ajouter une source. */
+    /** WEB-12-S6 : une récupération lente n'empêche pas un second compte d'ajouter une source. */
     @Test
-    void deuxRecuperationsLentesNEmpechentPasUnTroisiemeAjout() {
-        lancerCollectesLentes(2);
+    void uneRecuperationLenteNEmpechePasUnSecondAjout() {
+        lancerCollectesLentes(1);
 
-        UUID creee = UUID.fromString(ajout("dave", "/troisieme").statusCode(201).body("etat", equalTo("ACTIVE"))
+        UUID creee = UUID.fromString(ajout("dave", "/second").statusCode(201).body("etat", equalTo("ACTIVE"))
                 .extract().path("id"));
 
         assertEquals(1, baseDeTest.count("SELECT count(*) FROM source_web WHERE id = ?", creee));

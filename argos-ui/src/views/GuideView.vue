@@ -1,12 +1,12 @@
 <script setup lang="ts">
 // « Guide utilisateur » (APR-02), lisible sans session : sommaire, répartition entre « Ma veille » et « Actualités »
-// (rubrique « S'abonner »), puis une rubrique par page de la navigation avec ses actions et sa capture légendée. Le
-// texte vient de `contenu/guide.ts` ; les captures sont des fichiers de l'IHM, lus sans le serveur (APR-02-S2). Les
+// (rubrique « S'abonner »), une rubrique par page de la navigation avec ses actions et sa capture légendée, puis celle
+// du message d'échec de chargement d'une page. Le texte vient de `contenu/guide.ts` ; les captures sont des fichiers de l'IHM, lus sans le serveur (APR-02-S2). Les
 // liens du sommaire et « Retour au sommaire » déplacent le focus dans la page sans changer l'adresse ; leur adresse,
 // `#/a-propos/guide?rubrique=<id>` (l'IHM est routée par le fragment), ouverte telle quelle, mène à la rubrique.
 import { nextTick, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { INTRODUCTION_GUIDE, LIBELLES_RESERVE, REPARTITION_GUIDE, RUBRIQUES_GUIDE } from '../contenu/guide'
+import { CHARGEMENT_GUIDE, INTRODUCTION_GUIDE, LIBELLES_RESERVE, REPARTITION_GUIDE, RUBRIQUES_GUIDE } from '../contenu/guide'
 
 /** Adresse de chaque capture livrée, par nom de fichier. */
 const CAPTURES: Readonly<Record<string, string>> = Object.fromEntries(
@@ -17,6 +17,7 @@ const CAPTURES: Readonly<Record<string, string>> = Object.fromEntries(
 
 const ID_SOMMAIRE = 'guide-sommaire'
 const ID_ABONNER = 'guide-abonner'
+const ID_CHARGEMENT = 'guide-chargement'
 /** La rubrique « S'abonner » précède la première page de ce menu. */
 const PREMIERE_PAGE_ABONNER = RUBRIQUES_GUIDE.find((rubrique) => rubrique.sousMenu === 'S’abonner')?.id
 
@@ -58,6 +59,9 @@ onMounted(() => {
             <a :href="adresse(rubrique.id)" @click.prevent="aller(rubrique.id)">{{ rubrique.menu }}</a>
           </li>
         </template>
+        <li>
+          <a :href="adresse(ID_CHARGEMENT)" @click.prevent="aller(ID_CHARGEMENT)">Quand une page ne se charge pas</a>
+        </li>
       </ol>
     </nav>
   </section>
@@ -91,6 +95,16 @@ onMounted(() => {
       <p><a :href="adresse(ID_SOMMAIRE)" @click.prevent="aller(ID_SOMMAIRE)">Retour au sommaire</a></p>
     </section>
   </template>
+
+  <section class="card guide" :aria-labelledby="ID_CHARGEMENT" data-chargement>
+    <h2 :id="ID_CHARGEMENT" tabindex="-1">Quand une page ne se charge pas</h2>
+    <p v-for="paragraphe in CHARGEMENT_GUIDE.paragraphes" :key="paragraphe">{{ paragraphe }}</p>
+    <h3>Pas à pas</h3>
+    <ol data-etapes>
+      <li v-for="etape in CHARGEMENT_GUIDE.etapes" :key="etape">{{ etape }}</li>
+    </ol>
+    <p><a :href="adresse(ID_SOMMAIRE)" @click.prevent="aller(ID_SOMMAIRE)">Retour au sommaire</a></p>
+  </section>
 </template>
 
 <style scoped>
