@@ -49,9 +49,9 @@ import io.quarkus.scheduler.Scheduled;
  * </ul>
  *
  * <p>Le contenu d'une source est récupéré hors de toute place d'analyse ; seule sa lecture occupe une place
- * ({@link PlacesAnalyse}, R-19). La récupération et la lecture tiennent un jeton de contenu commun à la veille web
- * ({@link ContenusEnMemoire}, WEB-12), pris sans attente avant la requête. Sans jeton libre, ou sans place après la
- * récupération, la source n'est pas collectée, son état reste inchangé et le rapport le dit.
+ * ({@link PlacesAnalyse}, R-19). La récupération et la lecture tiennent une place de contenu ouverte, commune à la veille
+ * web ({@link ContenusEnMemoire}, WEB-12, WEB-13), prise sans attente avant la requête. Sans place libre, ou sans place
+ * d'analyse après la récupération, la source n'est pas collectée, son état reste inchangé et le rapport le dit.
  *
  * <p>Le motif enregistré pour un échec est le motif générique du refus ; le détail n'est écrit que dans
  * le journal applicatif.
