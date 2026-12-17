@@ -23,6 +23,7 @@ io/argos/api/CompressionReponsesTest.java
 io/argos/api/ContratClientIhmTest.java
 io/argos/api/DettesEtVeillePagineesTest.java
 io/argos/api/ElementsEntitesAbonnementsTest.java
+io/argos/api/EnTetesCacheTest.java
 io/argos/api/EntitesResourceTest.java
 io/argos/api/LimiteDebitEntitesTest.java
 io/argos/api/LimiteDebitSujetsTest.java

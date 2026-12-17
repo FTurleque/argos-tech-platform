@@ -4,6 +4,8 @@
 
 **Niveau de conception** : complète — borne de concurrence partagée par quatre flux de collecte, ordre des bornes et mesure de mémoire.
 
+[DÉCISION — porteur du projet, 2026-12-16] Une des trois places est réservée à la collecte planifiée de la veille web : [`reserver-place-collecte-planifiee`](/openspec/changes/reserver-place-collecte-planifiee/design.md) remplace ici la communauté des trois jetons, D3, DC-2 et les scénarios de WEB-12.
+
 ## Contexte technique
 
 - Une collecte de la veille web réserve la source, la reporte d'une fréquence, récupère le contenu hors de toute place (`recuperateur.recuperer`), puis le lit sous une place d'analyse et l'enregistre sous le verrou de la source [EXISTANT — `argos-server/src/main/java/io/argos/signal/web/CollecteWeb.java:261-270`, `:272-280`, `:328-330`]. L'ajout d'une source suit le même ordre sans verrou avant l'insertion [EXISTANT — `signal/web/SourcesWeb.java:114-116`] ; la collecte des sources d'un profil et celle des flux des médias aussi [EXISTANT — `signal/opportunite/CollecteOpportunites.java:189-190` ; `entites/CollecteEntites.java:129-130`].
@@ -30,7 +32,7 @@ Motivation : proposal.md.
 **Non-objectifs :**
 - Changer le nombre de places d'analyse, leur attente, la taille ou le délai d'une récupération.
 - Borner la mémoire de l'analyse elle-même (déjà bornée par la place unique, R-19).
-- Répartir les jetons par flux (réserver un jeton au passage planifié, par exemple).
+- Répartir les jetons par flux (la réservation d'une place au passage planifié relève de `reserver-place-collecte-planifiee`).
 
 ## Composants impactés, responsabilités et frontières
 
@@ -203,8 +205,8 @@ Non applicable — aucune donnée ni migration.
 
 ## Risques
 
-- Trois comptes aux sources lentes (deux, si le passage planifié collecte l'une de leurs sources) rendent l'ajout et la collecte indisponibles pour les autres pendant au plus 30 s par demande, et aussi longtemps qu'ils renvoient leurs demandes ; les passages planifiés s'arrêtent alors à leur première source → message 503 explicite avec `Retry-After` ; R-19 le consigne ; un jeton réservé aux passages planifiés est hors périmètre ([QUESTION] remontée au porteur du projet).
-- Les passages planifiés concurrents (veille web, profils, médias) consomment chacun un jeton pendant leurs récupérations → à observer par la mesure ; un jeton réservé aux passages planifiés est hors périmètre.
+- Des comptes aux sources lentes occupent les places ouvertes aux demandes pendant au plus 30 s par demande, et aussi longtemps qu'ils les renvoient → message 503 explicite avec `Retry-After` ; le passage planifié de la veille web a sa place réservée (`reserver-place-collecte-planifiee`) ; R-19 le consigne.
+- Les collectes d'un profil et des médias partagent les places ouvertes avec les demandes → reprises à la collecte suivante.
 - Le registre des risques porte R-19 : `/docs/architecture/risks/register.md`.
 
 ## Écarts code / tests / specs / documentation
