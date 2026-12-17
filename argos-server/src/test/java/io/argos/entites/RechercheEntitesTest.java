@@ -57,17 +57,17 @@ class RechercheEntitesTest {
             baseDeTest.exec("""
                     INSERT INTO entite (identifiant, source, type, nom, alias, nom_normalise, alias_normalises, mis_a_jour_le)
                     VALUES (?, 'tmdb-personne', 'PERSONNE', ?, ?::text[], ?, ?::text[], now())
-                    """, "tmdb-personne:" + numero, nom, tableau(alias), TexteComparable.normaliser(nom),
-                    tableau(alias.stream().map(TexteComparable::normaliser).toList()));
+                    """, "tmdb-personne:" + numero, nom, litteralTableauDeTextes(alias), TexteComparable.normaliser(nom),
+                    litteralTableauDeTextes(alias.stream().map(TexteComparable::normaliser).toList()));
         } else {
             baseDeTest.exec("""
                     INSERT INTO entite (identifiant, source, type, nom, alias, mis_a_jour_le)
                     VALUES (?, 'tmdb-personne', 'PERSONNE', ?, ?::text[], now())
-                    """, "tmdb-personne:" + numero, nom, tableau(alias));
+                    """, "tmdb-personne:" + numero, nom, litteralTableauDeTextes(alias));
         }
     }
 
-    private static String tableau(List<String> valeurs) {
+    private static String litteralTableauDeTextes(List<String> valeurs) {
         return valeurs.stream().map(valeur -> "\"" + valeur.replace("\\", "\\\\").replace("\"", "\\\"") + "\"")
                 .reduce((gauche, droite) -> gauche + "," + droite).map(texte -> "{" + texte + "}").orElse("{}");
     }

@@ -156,13 +156,11 @@ public class FournisseurHeimdall implements FournisseurModele {
      */
     private URI adresseValide(Set<String> hotesEnClair) {
         URI base = URI.create(url.endsWith("/") ? url.substring(0, url.length() - 1) : url);
-        boolean https = "https".equals(base.getScheme());
-        if (!(https || "http".equals(base.getScheme())) || base.getHost() == null
-                || base.getUserInfo() != null || base.getQuery() != null || base.getFragment() != null) {
+        if (!ClientsHttp.adresseHttpNue(base)) {
             throw new IllegalStateException("argos.ia.heimdall.url invalide : adresse http(s) sans identifiants attendue");
         }
         String hote = base.getHost().toLowerCase(Locale.ROOT);
-        if (!https && !HOTES_BOUCLE_LOCALE.contains(hote) && !hotesEnClair.contains(hote)) {
+        if (!"https".equals(base.getScheme()) && !HOTES_BOUCLE_LOCALE.contains(hote) && !hotesEnClair.contains(hote)) {
             throw new IllegalStateException("argos.ia.heimdall.url refusée : le jeton et les textes ne partent en clair que vers la"
                     + " boucle locale ou un hôte déclaré par argos.ia.heimdall.hotes-http");
         }

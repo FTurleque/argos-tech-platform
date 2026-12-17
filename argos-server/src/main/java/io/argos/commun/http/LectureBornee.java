@@ -17,6 +17,8 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.function.Consumer;
 
+import org.jboss.logging.Logger;
+
 /**
  * Lecture d'un corps de réponse sous une taille maximale (ADR-0039, AUD-PER-11) : la lecture s'arrête dès que la
  * taille est dépassée et lève {@link ReponseTropVolumineuse}. Trois formes : octets en mémoire, lignes en flux,
@@ -25,6 +27,8 @@ import java.util.function.Consumer;
  * lecture sans fin.
  */
 public final class LectureBornee {
+
+    private static final Logger LOG = Logger.getLogger(LectureBornee.class);
 
     private static final int TAMPON = 64 * 1024;
     /** Un seul fil, démon, ferme les flux dont l'échéance est atteinte ; il ne lit ni n'écrit rien d'autre. */
@@ -80,8 +84,9 @@ public final class LectureBornee {
     private static void fermer(InputStream flux) {
         try {
             flux.close();
-        } catch (IOException ignoree) {
-            // le flux est abandonné : une erreur de fermeture n'apprend rien de plus à l'appelant
+        } catch (IOException erreur) {
+            // Le flux est abandonné : l'appelant reçoit déjà le refus, la cause de fermeture reste au journal de mise au point.
+            LOG.debug("flux abandonné non fermé", erreur);
         }
     }
 
