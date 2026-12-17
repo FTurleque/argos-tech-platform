@@ -21,14 +21,14 @@ test('ACC-26-S2 : aucune route de l’API ne répond sous /assets/', () => {
 
 test('ACC-26-S4 : le serveur fait revalider chaque fichier de public/, sans empreinte', () => {
   const filtre = lire('../../argos-server/src/main/java/io/argos/api/EnTetesCache.java')
-  const liste = filtre.match(/CHEMINS_REVALIDES = Set\.of\(([^)]*)\)/)
-  assert.ok(liste, 'liste des chemins revalidés du filtre')
+  const cheminsRevalides = filtre.match(/CHEMINS_REVALIDES = Set\.of\(([^)]*)\)/)
+  assert.ok(cheminsRevalides, 'liste des chemins revalidés du filtre')
   const dossier = new URL('../public/', import.meta.url)
   const fichiers = readdirSync(dossier, { recursive: true })
     .map((nom) => nom.replaceAll('\\', '/'))
     .filter((nom) => statSync(new URL(nom, dossier)).isFile())
   assert.ok(fichiers.length > 0, 'fichiers de public/ lus')
   for (const fichier of fichiers) {
-    assert.ok(liste[1].includes(`"/${fichier}"`), `${fichier} garderait l’en-tête par défaut des ressources statiques`)
+    assert.ok(cheminsRevalides[1].includes(`"/${fichier}"`), `${fichier} garderait l’en-tête par défaut des ressources statiques`)
   }
 })
