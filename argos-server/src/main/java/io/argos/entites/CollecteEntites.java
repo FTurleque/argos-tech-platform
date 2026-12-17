@@ -39,8 +39,8 @@ import io.quarkus.scheduler.Scheduled;
  * <p>La récupération du flux passe par le collecteur web ({@link RecuperateurWeb}) : adresse contrôlée avant toute
  * requête, redirections vérifiées une à une, délai et taille bornés. Le contenu est réduit à du texte brut par
  * {@link LecteurFlux} (WEB-04), dans une place d'analyse commune à la veille web ({@link PlacesAnalyse}, R-19). La
- * récupération et la lecture tiennent un jeton de contenu commun à la veille web ({@link ContenusEnMemoire}, WEB-12),
- * pris sans attente avant la requête : sans jeton libre, ou sans place libre à temps, le média est reporté à la
+ * récupération et la lecture tiennent une place de contenu ouverte, commune à la veille web ({@link ContenusEnMemoire},
+ * WEB-12, WEB-13), prise sans attente avant la requête : sans place libre, ou sans place d'analyse à temps, le média est reporté à la
  * collecte suivante. Aucune transaction n'est ouverte autour d'un appel
  * réseau ; chaque écriture d'article est idempotente, une collecte rejouée n'écrit rien.
  *

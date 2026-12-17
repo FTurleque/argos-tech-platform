@@ -28,8 +28,8 @@ import io.argos.workspace.subscription.SubscriptionRejectedException;
  *   <li>non-membre ou ressource inexistante : 404, qui ne révèle pas l'existence de la ressource (Q-4) ;</li>
  *   <li>membre au rôle insuffisant : 403 (ACC-03-S2) ;</li>
  *   <li>limite de débit atteinte : 429 avec l'en-tête {@code Retry-After} ;</li>
- *   <li>aucune place d'analyse libre pour un contenu web (R-19), ou trois contenus web déjà tenus en mémoire (WEB-12) :
- *   503 avec l'en-tête {@code Retry-After} ;</li>
+ *   <li>aucune place d'analyse libre pour un contenu web (R-19), ou places de contenu web ouvertes aux demandes toutes prises
+ *   (WEB-12, WEB-13) : 503 avec l'en-tête {@code Retry-After} ;</li>
  *   <li>chaque refus d'accès et chaque refus pour limite de débit est journalisé dans {@code audit} (ACC-06).</li>
  * </ul>
  */

@@ -38,7 +38,7 @@ Aucune migration.
 - La fiche `entites-suivies` ne mentionne pas la place d'analyse : elle reste inchangée [DÉCISION — session d'implémentation, 2026-12-15].
 - Une lecture de flux ne garde que ses premiers éléments, copiés dans une liste propre (`LecteurFlux.Flux.premiers`), dès la lecture sous jeton : une vue `subList` retiendrait tout le flux lu après le rendu du jeton (relecture du serveur) [DÉCISION — session d'implémentation, 2026-12-15].
 - Les réglages des places d'analyse partagent leurs noms et leurs défauts entre `PlacesAnalyse` et `ContenusEnMemoire` ; une borne inférieure à 1 refuse aussi le démarrage [DÉCISION — session d'implémentation, 2026-12-15].
-- Trois comptes qui renvoient des demandes vers des serveurs lents tiennent les jetons aussi longtemps qu'ils les renvoient (relecture de sécurité) : la conséquence est consignée dans design.md et R-19 ; réserver un jeton aux passages planifiés reste hors périmètre, conformément à la décision de trois contenus au total [QUESTION — remontée au porteur du projet par le coordinateur].
+- Trois comptes qui renvoient des demandes vers des serveurs lents tiennent les jetons aussi longtemps qu'ils les renvoient (relecture de sécurité) : la conséquence est consignée dans design.md et R-19 ; la réservation d'une place à la collecte planifiée relève du changement `reserver-place-collecte-planifiee` [DÉCISION — porteur du projet, 2026-12-16].
 
 ## Preuves
 
@@ -56,17 +56,17 @@ Exécutions locales du 2026-12-15, JDK 17.0.7, Dev Services (PostgreSQL, Keycloa
 
 | Exigence | Scénario | Conception / diagramme | Tâche | Test ou preuve | État de la preuve |
 |---|---|---|---|---|---|
-| WEB-12 | WEB-12-S1 | D1 ; DC-1 ; INV-2, INV-4 | 2.3, 2.4 | `signal/web/ContenusEnMemoireVeilleWebTest.ajoutRefuseAuDelaDeTroisContenusSansRequeteNiSource` | rouge avant (201), vert après |
+| WEB-12 | WEB-12-S1 | D1 ; DC-1 ; INV-2, INV-4 | 2.3, 2.4 | `signal/web/ContenusEnMemoireVeilleWebTest.ajoutRefuseQuandLesPlacesOuvertesSontPrisesSansRequeteNiSource` | rouge avant (201), vert après |
 | WEB-12 | WEB-12-S2 | D1 ; DC-1 ; INV-4 | 2.3, 2.4 | `signal/web/ContenusEnMemoireVeilleWebTest.collecteALaDemandeRefuseeSansToucherLaSource` | rouge avant (200), vert après |
-| WEB-12 | WEB-12-S3 | D3 ; DC-2 | 2.3, 2.4 | `signal/web/ContenusEnMemoireVeilleWebTest.passagePlanifieLaisseLesSourcesEchuesPuisLesCollecteAuSuivant` | rouge avant, vert après |
+| WEB-12 | WEB-12-S3 | D3 ; DC-2 | 2.3, 2.4 | `signal/web/ContenusEnMemoireVeilleWebTest.passageSansPlaceReserveeLibreLaisseLesSourcesEchues` | rouge avant, vert après |
 | WEB-12 | WEB-12-S4 | D2 ; INV-3 | 2.1, 2.3 | `signal/analyse/ContenusEnMemoireTest`, `signal/web/ContenusEnMemoireVeilleWebTest.contenuRenduApres*` (succès, `CONTENU_TROP_VOLUMINEUX`, attente de place dépassée) | vert |
 | WEB-12 | WEB-12-S5 | D1 | 2.5 | `entites/CollecteEntitesTest.sansContenuWebLibreLeFluxNEstPasRecupere`, `chain/ProfilArtisteTest.web12SourceNonRecupereeSansContenuWebLibre` | rouge avant, vert après |
-| WEB-12 | WEB-12-S6 | D1 | 2.3 | `signal/web/ContenusEnMemoireVeilleWebTest.deuxRecuperationsLentesNEmpechentPasUnTroisiemeAjout` | vert |
+| WEB-12 | WEB-12-S6 | D1 | 2.3 | `signal/web/ContenusEnMemoireVeilleWebTest.uneRecuperationLenteNEmpechePasUnSecondAjout` | vert |
 | WEB-12 | WEB-12-S7 | « Performance et stratégie de mesure » ; INV-1 | 1.1, 1.2, 2.6 | `e2e/resultats/performance/memoire-contenus-web-2026-12-15-avant.json` et `-apres.json` | réalisée (2026-12-15) |
 
 ## Workflow follow-up
 
 - Basculer dans la fiche `veille-rss-web` le statut [PROPOSITION] de WEB-12 en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues.
-- Archiver le changement uniquement sur demande explicite, après revue (`openspec archive borner-contenus-web-en-attente`).
+- Archiver le changement uniquement sur demande explicite, après revue (`openspec archive borner-contenus-web-en-attente`), avant `reserver-place-collecte-planifiee`, qui modifie WEB-12.
 - Après archivage, remplacer dans les fiches les liens vers `/openspec/changes/borner-contenus-web-en-attente/` par la spec principale ou le dossier d'archive, puis exécuter `node scripts/verifier-docs.mjs`.
 - Mettre à jour le statut d'AUD-SEC-43 dans le prochain état d'audit.
