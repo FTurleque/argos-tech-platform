@@ -270,16 +270,27 @@ jobs:
             e2e/package-lock.json
             argos-ui/package-lock.json
             argos-desktop/package-lock.json
+      # L'étiquette de l'image « maven » du Dockerfile avance sans que ce fichier change (images épinglées par étiquette) :
+      # une nouvelle version de Maven lit des descripteurs que le dépôt mis en cache n'a pas. Son empreinte entre dans la
+      # clé du dépôt Maven de l'image.
+      - name: Empreinte de l'image Maven
+        id: image-maven
+        run: |
+          image="$(awk '/^FROM maven:/ {print $2; exit}' Dockerfile)"
+          empreinte="$(docker buildx imagetools inspect "$image" --format '{{.Manifest.Digest}}')"
+          echo "empreinte=${empreinte#sha256:}" >> "$GITHUB_OUTPUT"
       # Dépôt Maven de l'étage « server » du Dockerfile, fourni à la construction : Maven Central refuse par moments les
-      # requêtes de l'exécuteur (HTTP 429), au-delà des nouvelles tentatives de Maven. La clé suit les deux fichiers qui
-      # déterminent le contenu du dépôt ; sans entrée à cette clé, tout vient de Maven Central.
+      # requêtes de l'exécuteur (HTTP 429), au-delà des nouvelles tentatives de Maven. La clé suit l'image Maven et les
+      # deux fichiers qui déterminent le contenu du dépôt ; sans entrée à cette clé, la dernière entrée existante est
+      # complétée par Maven Central, puis enregistrée sous la clé exacte.
       # GitHub range le cache par référence : une pull request lit celui de main et n'écrit que le sien.
       - name: Dépôt Maven de l'image (restauration)
         id: depot-maven
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/depot-maven
-          key: depot-maven-image-${{ hashFiles('argos-server/pom.xml', 'Dockerfile') }}
+          key: depot-maven-image-${{ steps.image-maven.outputs.empreinte }}-${{ hashFiles('argos-server/pom.xml', 'Dockerfile') }}
+          restore-keys: depot-maven-image-
       - name: Image ARGOS
         run: |
           mkdir -p ~/depot-maven
