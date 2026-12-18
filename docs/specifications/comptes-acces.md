@@ -10,7 +10,7 @@
 | Changement archivé du 2026-12-09 | [`appliquer-reliquats-documentation`](/openspec/changes/archive/2026-12-09-appliquer-reliquats-documentation/proposal.md) (ACC-02 modifiée : S3 à S5) |
 | Changements archivés du 2026-12-09, suite | [`exiger-https-portail-distant`](/openspec/changes/archive/2026-12-09-exiger-https-portail-distant/proposal.md) (ACC-11 modifiée, ACC-16 ; recette R-7 depuis un second poste : changement [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/proposal.md)) ; [`durcir-ia-invitations-et-liens-desktop`](/openspec/changes/archive/2026-12-09-durcir-ia-invitations-et-liens-desktop/proposal.md) (ACC-19 ; migration `V40__lecture_invitations_reservee_aux_administrateurs.sql`) |
 | Changement archivé du 2026-12-13 | [`completer-le-parametrage`](/openspec/changes/archive/2026-12-13-completer-le-parametrage/proposal.md) (ACC-20 à ACC-25) |
-| Changement actif | [`mettre-en-cache-les-fichiers-de-l-ihm`](/openspec/changes/mettre-en-cache-les-fichiers-de-l-ihm/proposal.md) (ACC-26) |
+| Changement archivé du 2026-12-18 | [`mettre-en-cache-les-fichiers-de-l-ihm`](/openspec/changes/archive/2026-12-18-mettre-en-cache-les-fichiers-de-l-ihm/proposal.md) (ACC-26) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `API & Security`, `workspace`, `audit` ; `Vue.js 3 SPA` et `Client desktop Electron` (ACC-07 à ACC-10) |
 
