@@ -4,7 +4,7 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   optionsFenetre, permissionAccordee, adresseExterneAutorisee, decrireAdresse, navigationAutorisee, contenuEmetteurRefuse,
-  gestionnaireNavigation, gestionnaireOuverture, gestionnairePermissions,
+  gestionnaireNavigation, gestionnaireOuverture, gestionnairePermissions, verificationPermission,
   FENETRE_LARGEUR, FENETRE_HAUTEUR, FENETRE_LARGEUR_MIN, FENETRE_HAUTEUR_MIN, ARGUMENT_API_URL, ARGUMENT_OIDC_URL,
   FONDS_THEMES, sourceThemeNatif, couleurFond,
 } = require('../src/fenetre');
@@ -105,6 +105,35 @@ test('le gestionnaire de permissions répond par le rappel d’Electron', () => 
   gestionnairePermissions({}, 'notifications', (accordee) => reponses.push(accordee));
   gestionnairePermissions({}, 'media', (accordee) => reponses.push(accordee));
   assert.deepEqual(reponses, [true, false]);
+});
+
+const TYPES_PERMISSION = ['notifications', 'media', 'geolocation', 'clipboard-read', 'openExternal', 'fullscreen', 'local-network', ''];
+
+test('NOT-11-S1 : la vérification de permission accorde les notifications', () => {
+  assert.equal(verificationPermission({}, 'notifications', ORIGINE, {}), true);
+});
+
+test('NOT-11-S2 : la vérification de permission refuse toute autre permission', () => {
+  for (const permission of ['geolocation', 'media', 'clipboard-read', 'fullscreen', 'openExternal']) {
+    assert.equal(verificationPermission({}, permission, ORIGINE, {}), false, `permission ${permission}`);
+  }
+});
+
+test('NOT-11-S3 : la vérification refuse sans contenu web, avec un type inconnu ou une chaîne vide', () => {
+  assert.equal(verificationPermission(null, 'media', ORIGINE, {}), false);
+  assert.equal(verificationPermission(null, 'local-network', ORIGINE, {}), false);
+  assert.equal(verificationPermission({}, 'local-network', ORIGINE, {}), false);
+  assert.equal(verificationPermission({}, '', ORIGINE, {}), false);
+});
+
+test('INV-1 : la vérification répond comme le gestionnaire de demandes pour chaque type, contenu web nul compris', () => {
+  for (const permission of TYPES_PERMISSION) {
+    let reponseDemande;
+    gestionnairePermissions({}, permission, (accordee) => { reponseDemande = accordee; });
+    for (const contenuWeb of [null, undefined, {}]) {
+      assert.equal(verificationPermission(contenuWeb, permission, 'https://autre.exemple', { securityOrigin: 'x' }), reponseDemande, permission);
+    }
+  }
 });
 
 test('NOT-10-S1, S3 : seules les adresses https et http de bouclage sont ouvertes dans le navigateur du système', () => {

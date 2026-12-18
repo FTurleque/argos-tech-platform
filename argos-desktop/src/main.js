@@ -22,6 +22,7 @@ const { creerConnexion } = require('./connexion');
 const { resoudreReglages } = require('./reglages-emballes');
 const {
   optionsFenetre, sourceThemeNatif, couleurFond, gestionnaireNavigation, gestionnaireOuverture, gestionnairePermissions,
+  verificationPermission,
   adresseExterneAutorisee, decrireAdresse, contenuLienRefuse, contenuEmetteurRefuse,
 } = require('./fenetre');
 const { creerMiseAJour } = require('./mise-a-jour');
@@ -418,8 +419,9 @@ function brancherApplication() {
     app.setAppUserModelId(APP_ID); // nécessaire aux notifications sous Windows
     if (!DEMARRAGE_DISPONIBLE) reglages = { ...reglages, demarrageSession: false };
     appliquerDemarrage(); // désactivé par défaut (Q-2)
-    // Seules les notifications sont accordées à la page (fenetre.js).
+    // Seules les notifications sont accordées à la page, aux demandes comme aux vérifications (fenetre.js).
     session.defaultSession.setPermissionRequestHandler(gestionnairePermissions);
+    session.defaultSession.setPermissionCheckHandler(verificationPermission);
     if (!DEV) enregistrerProtocoleIhm();
     creerFenetre();
     creerZoneNotification();
