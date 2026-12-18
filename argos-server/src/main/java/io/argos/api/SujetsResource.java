@@ -48,7 +48,7 @@ public class SujetsResource extends RessourceLimiteeParCompte {
         String categorie;
 
         @Parameter(description = "Texte cherché dans le libellé, la description et les mots-clés (sans casse ni accent), "
-                + "au plus " + RECHERCHE_MAX + " caractères")
+                + "au plus " + RECHERCHE_MAX + " caractères, refusé s'il n'en compte aucun une fois sans accents")
         @QueryParam("q")
         String texte;
 

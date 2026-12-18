@@ -34,6 +34,10 @@ Source : étude « Profil emploi ». Statut : [PROPOSITION].
 - **WHEN** l'utilisateur cherche « développeur Java »
 - **THEN** le métier ROME correspondant est restitué avec son code et son intitulé
 
+#### Scenario: EMP-02-S2 Texte trop court une fois sans accents
+- **WHEN** l'utilisateur cherche une lettre suivie d'un accent détaché
+- **THEN** la recherche est refusée par une réponse 400 qui nomme le paramètre `q`, comme pour tout texte de moins de deux caractères une fois sans accents
+
 ### Requirement: EMP-03 Suivre un baromètre
 Le système DOIT (MUST) permettre à un utilisateur de suivre un baromètre, couple d'un métier ROME et d'un territoire de France, en créant un abonnement personnel au filtre `BAROMETRE` (ABO-12) et en activant son profil `emploi` s'il ne l'est pas, et DOIT (MUST) supprimer l'abonnement quand il ne le suit plus.
 Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'étude des vignettes. Statut : [PROPOSITION].
@@ -75,6 +79,11 @@ Source : étude « Profil emploi » ; décision DM-2 du 2026-11-29 ; D-4 de l'é
 - **WHEN** un utilisateur demande à suivre le baromètre `m1805` pour le territoire `dep-69`
 - **THEN** la demande est refusée par une réponse 400, sans conversion en majuscules
 - **AND** aucun abonnement n'est créé
+
+#### Scenario: EMP-03-S8 Texte de territoire sans caractère une fois sans accents
+- **WHEN** l'utilisateur cherche un territoire avec un texte fait seulement d'accents détachés
+- **THEN** la recherche est refusée par une réponse 400 qui nomme le paramètre `q`, au lieu de restituer tous les territoires
+- **AND** une recherche sans texte restitue toujours tous les territoires
 
 [DÉCISION] porteur du projet, 2026-12-10 (G-Q83) : un code ROME ou un code de territoire en minuscules reste refusé ; l'IHM transmet les codes du serveur, en majuscules.
 

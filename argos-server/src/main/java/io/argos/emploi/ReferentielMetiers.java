@@ -22,6 +22,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import io.argos.catalog.TexteCherche;
 import io.argos.catalog.TexteComparable;
 import io.argos.commun.Jdbc;
 import io.argos.commun.Page;
@@ -92,18 +93,20 @@ public class ReferentielMetiers {
     /**
      * Page des métiers dont l'intitulé ou une appellation contient tous les mots du texte, triés par code.
      *
-     * @throws IllegalArgumentException si le texte compte moins de {@value #TEXTE_MIN} ou plus de {@value #TEXTE_MAX} caractères
+     * @throws IllegalArgumentException si le texte compte moins de {@value #TEXTE_MIN} caractères une fois sans accents ou plus de
+     *                                  {@value #TEXTE_MAX} caractères
      */
     public Page<Metier> chercher(String texte, Pagination pagination) {
         String cherche = texte == null ? "" : texte.strip();
-        if (cherche.length() < TEXTE_MIN || cherche.length() > TEXTE_MAX) {
+        if (cherche.length() > TEXTE_MAX) {
             throw new IllegalArgumentException("texte cherché : de " + TEXTE_MIN + " à " + TEXTE_MAX + " caractères");
         }
-        List<String> motifs = Arrays.stream(TexteComparable.normaliser(cherche).split("\\s+")).filter(mot -> !mot.isEmpty())
-                .map(mot -> "%" + mot.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%").toList();
-        if (motifs.isEmpty()) {
-            throw new IllegalArgumentException("texte cherché : au moins une lettre ou un chiffre");
+        String comparable = TexteComparable.normaliser(cherche);
+        if (comparable.length() < TEXTE_MIN) {
+            throw new IllegalArgumentException(TexteCherche.message(TEXTE_MIN));
         }
+        List<String> motifs = Arrays.stream(comparable.split("\\s+"))
+                .map(mot -> "%" + mot.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%").toList();
         Jdbc.Tableau tableau = new Jdbc.Tableau(TEXTE_TYPE, motifs);
         long total = jdbc.unique(TROUVES + "SELECT count(*) FROM trouves", Jdbc.parametres(tableau, tableau, tableau),
                 ligne -> ligne.getLong(1)).orElse(0L);

@@ -15,6 +15,8 @@ import org.junit.jupiter.api.Test;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.commun.DonneeInvalide;
+
 /**
  * Territoires de France du catalogue (ABO-12-S3, ABO-12-S4, EMP-03-S3) : la France entière, les régions et les départements,
  * avec leur libellé ; un code étranger ou inconnu n'est pas un territoire.
@@ -76,6 +78,17 @@ class CatalogueTerritoiresTest {
         assertTrue(catalogue.chercher("RHONE").stream().map(Territoire::code).toList().contains("DEP-69"));
         assertEquals(List.of("DEP-2A"), catalogue.chercher("DEP-2A").stream().map(Territoire::code).toList());
         assertEquals(List.of(), catalogue.chercher("Lausanne"));
+    }
+
+    /** EMP-03-S8 : un texte sans lettre ni chiffre une fois sans accents est refusé ; sans texte, tous les territoires. */
+    @Test
+    void emp03S8UnTexteVideUneFoisSansAccentsEstRefuse() {
+        for (String texte : List.of("\u0301", " \u0302\u0302 ", "\u0e31")) {
+            DonneeInvalide refus = assertThrows(DonneeInvalide.class, () -> catalogue.chercher(texte));
+            assertEquals("q", refus.attribut());
+        }
+        assertEquals(catalogue.chercher(null), catalogue.chercher("   "));
+        assertEquals(catalogue.chercher("e"), catalogue.chercher("E\u0301"));
     }
 
     @Test

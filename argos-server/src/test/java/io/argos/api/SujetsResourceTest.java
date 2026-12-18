@@ -115,6 +115,14 @@ class SujetsResourceTest {
         assertEquals(List.of(), catalogue("jules", "?q=introuvable").getList("items"));
     }
 
+    /** SUJ-14-S1 : un texte sans lettre ni chiffre une fois sans accents est refusé par un 400, paramètre `q` nommé. */
+    @Test
+    void suj14S1UnTexteVideUneFoisSansAccentsEstRefuse() {
+        Api.enTantQue("jules").queryParam("q", "\u0301").when().get("/api/v1/sujets").then().statusCode(400)
+                .body("code", org.hamcrest.Matchers.equalTo("DONNEE_INVALIDE"))
+                .body("attribut", org.hamcrest.Matchers.equalTo("q"));
+    }
+
     /** Pagination au format commun (ADR-0040) : total de la liste filtrée, page demandée. */
     @Test
     void paginationAuFormatCommun() {

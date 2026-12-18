@@ -49,8 +49,8 @@ Exclus :
 
 | Entrée / sortie | Contenu | Validation ou contrainte | Statut |
 |---|---|---|---|
-| `GET /api/v1/emploi/metiers?q=` | page de métiers (`codeRome`, `intitule`, `appellation`) | texte de 2 à 100 caractères, sinon 400 ; limite de débit par compte, sinon 429 | [PROPOSITION — `barometres-emploi`] ; `BarometresResourceTest` |
-| `GET /api/v1/emploi/territoires?q=` | liste des territoires de France (code, libellé, niveau) | liste fixe du catalogue, non paginée | [PROPOSITION — `barometres-emploi`] ; G-Q76 |
+| `GET /api/v1/emploi/metiers?q=` | page de métiers (`codeRome`, `intitule`, `appellation`) | texte de 2 à 100 caractères, dont 2 au moins hors accents (EMP-02-S2), sinon 400 ; limite de débit par compte, sinon 429 | [PROPOSITION — `barometres-emploi`] ; `BarometresResourceTest` |
+| `GET /api/v1/emploi/territoires?q=` | liste des territoires de France (code, libellé, niveau) | liste fixe du catalogue, non paginée ; sans texte, tous les territoires ; un texte sans caractère hors accents : 400 (EMP-03-S8) | [PROPOSITION — `barometres-emploi`] ; G-Q76 ; `BarometresResourceTest`, `CatalogueTerritoiresTest` |
 | `POST /api/v1/emploi/barometres` | `{codeRome, territoire}` ; 201 créé, 200 déjà suivi (réactivé s'il était suspendu) | métier connu, territoire de France (400 sinon, EMP-03-S2) ; codes en majuscules, une saisie en minuscules est refusée sans conversion (400, EMP-03-S7, G-Q83) ; au plus 50 baromètres par compte (400 au-delà, EMP-03-S5) ; profil `emploi` activé | [PROPOSITION — `barometres-emploi`] ; `BarometresResourceTest` |
 | `DELETE /api/v1/emploi/barometres/{barometre}` | 204 | forme `<code ROME>:<territoire>`, sinon 400 ; sans effet si non suivi | [PROPOSITION — `barometres-emploi`] ; `BarometresResourceTest` |
 | `GET /api/v1/emploi/barometres` | page des baromètres suivis, actifs et suspendus, chacun avec son `etat` (`ACTIF` ou `SUSPENDU`, EMP-03-S6, G-Q82), `comptes` à partir de 5 seulement | tri par métier puis niveau de territoire | [PROPOSITION — `barometres-emploi`] ; `BarometresResourceTest` |
@@ -119,7 +119,7 @@ L'abonnement désigne ce que le compte suit ; la collecte ne sait que les couple
 
 ## Critères d'acceptation
 
-Scénarios EMP-01-S1 à S3, EMP-02-S1, EMP-03-S1 à S7, EMP-04-S1 à S3, EMP-05-S1 à S3, EMP-06-S1, EMP-07-S1, EMP-08-S1, EMP-09-S1 et S2, ABO-12-S1 à S4 du changement `barometres-emploi`.
+Scénarios EMP-01-S1 à S3, EMP-02-S1, S2, EMP-03-S1 à S8, EMP-04-S1 à S3, EMP-05-S1 à S3, EMP-06-S1, EMP-07-S1, EMP-08-S1, EMP-09-S1 et S2, ABO-12-S1 à S4 du changement `barometres-emploi`.
 
 ## Interprétations introduites par un changement
 

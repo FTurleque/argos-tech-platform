@@ -20,6 +20,7 @@ import org.junit.jupiter.api.Test;
 
 import io.argos.catalog.FicheInvalideException;
 import io.argos.catalog.profil.CatalogueProfils;
+import io.argos.commun.DonneeInvalide;
 
 /** Chargement des fiches réelles du catalogue et refus d'une fiche invalide (SUJ-01, SUJ-09, D1). */
 class CatalogueSujetsTest {
@@ -43,6 +44,19 @@ class CatalogueSujetsTest {
 
     private static CatalogueSujets catalogueReel() throws IOException {
         return new CatalogueSujets(MAPPER, profils(), configurees("argos.catalogue.sujets.fiches"), Optional.empty());
+    }
+
+    /** SUJ-14-S1 : un texte sans lettre ni chiffre une fois sans accents est refusé, il ne retient pas tout le catalogue. */
+    @Test
+    void suj14S1UnTexteVideUneFoisSansAccentsEstRefuse() throws IOException {
+        CatalogueSujets catalogue = catalogueReel();
+        for (String texte : List.of("\u0301", " \u0302\u0302 ", "\u0e31")) {
+            DonneeInvalide refus = assertThrows(DonneeInvalide.class, () -> catalogue.rechercher(null, texte));
+            assertEquals("q", refus.attribut());
+        }
+        assertEquals(10, catalogue.rechercher(null, "  ").size());
+        assertEquals(10, catalogue.rechercher(null, null).size());
+        assertEquals(catalogue.rechercher(null, "e"), catalogue.rechercher(null, "\u00e9\u0301"));
     }
 
     /** SUJ-01-S1, SUJ-02-S1 : les dix fiches de départ se chargent, dans l'ordre de la configuration. */

@@ -20,6 +20,7 @@ import jakarta.inject.Inject;
 import org.jboss.logging.Logger;
 
 import io.argos.catalog.CatalogueDeFiches;
+import io.argos.catalog.TexteCherche;
 import io.argos.catalog.TexteComparable;
 import io.argos.catalog.media.CatalogueMedias;
 import io.argos.catalog.media.FicheMedia;
@@ -105,11 +106,7 @@ public class RechercheEntites {
      *                        serait contenu dans tous les noms
      */
     public Reponse chercher(String texte, TypeEntite type) {
-        String cherche = TexteComparable.normaliser(texte);
-        if (cherche.length() < TEXTE_MIN) {
-            throw new DonneeInvalide("DONNEE_INVALIDE",
-                    "Le paramètre « q » compte au moins " + TEXTE_MIN + " caractères, accents non comptés.", "q");
-        }
+        String cherche = TexteCherche.normaliser(texte, TEXTE_MIN);
         Map<IdentifiantEntite, Resultat> trouves = new LinkedHashMap<>();
         CopiesRetenues copies = copiesLocales(cherche, type);
         copies.resultats().forEach(resultat -> trouves.put(resultat.identifiant(), resultat));

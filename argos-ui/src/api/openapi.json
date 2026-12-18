@@ -4578,7 +4578,7 @@
             "type" : "integer"
           }
         }, {
-          "description" : "Texte cherché dans l'intitulé et les appellations, de 2 à 100 caractères",
+          "description" : "Texte cherché dans l'intitulé et les appellations, de 2 à 100 caractères, 2 au moins une fois sans accents",
           "in" : "query",
           "name" : "q",
           "schema" : {
@@ -4612,7 +4612,7 @@
                 }
               }
             },
-            "description" : "Texte absent, de moins de 2 ou de plus de 100 caractères (DONNEE_INVALIDE)"
+            "description" : "Texte absent, de moins de 2 caractères une fois sans accents ou de plus de 100 caractères (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -4641,7 +4641,7 @@
     "/api/v1/emploi/territoires" : {
       "get" : {
         "parameters" : [ {
-          "description" : "Texte cherché dans le libellé et le code du territoire",
+          "description" : "Texte cherché dans le libellé et le code du territoire, refusé s'il n'a aucun caractère une fois sans accents",
           "in" : "query",
           "name" : "q",
           "schema" : {
@@ -4670,7 +4670,7 @@
                 }
               }
             },
-            "description" : "Texte de plus de 100 caractères (DONNEE_INVALIDE)"
+            "description" : "Texte de plus de 100 caractères ou sans caractère une fois sans accents (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Non authentifié"
@@ -9301,7 +9301,7 @@
             "type" : "integer"
           }
         }, {
-          "description" : "Texte cherché dans le libellé, la description et les mots-clés (sans casse ni accent), au plus 100 caractères",
+          "description" : "Texte cherché dans le libellé, la description et les mots-clés (sans casse ni accent), au plus 100 caractères, refusé s'il n'en compte aucun une fois sans accents",
           "in" : "query",
           "name" : "q",
           "schema" : {

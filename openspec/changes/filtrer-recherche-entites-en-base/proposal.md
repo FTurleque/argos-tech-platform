@@ -27,6 +27,7 @@ Non applicable — le comportement complète une capacité existante.
 ### Modified Capabilities — Capacités modifiées
 
 - `entites-suivies` : ajout d'ENT-21 (recherche des copies locales filtrée en base, liste locale incomplète signalée).
+- `catalogue-sujets` : ajout de SUJ-14 (texte cherché compté sans accents, règle d'ENT-22) [DÉCISION — porteur du projet, 2026-12-18].
 
 ## Périmètre
 
