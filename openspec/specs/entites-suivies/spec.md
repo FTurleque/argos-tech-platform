@@ -267,3 +267,123 @@ Source : PRF-16 ; décision DE-3 du 2026-11-29 ; ENT-08 ; porteur, 2026-12-07 et
 - **GIVEN** une parution restituée dans la rubrique « Parutions »
 - **WHEN** `bea` la lit dans « Actualités »
 - **THEN** la mention de MusicBrainz l’accompagne, en texte
+
+### Requirement: ENT-19 Adresses des sources TMDB et MusicBrainz en https
+Le système DOIT (MUST) refuser de démarrer quand l'adresse configurée de TMDB (`argos.entites.tmdb.url`) ou de MusicBrainz (`argos.entites.musicbrainz.url`) n'est pas en https, http n'étant admis que vers `localhost`, `127.0.0.1` ou `[::1]`, avec un message qui nomme la propriété sans reprendre l'adresse.
+Source : AUD-SEC-44 (audit du 2026-12-14) ; E-Q43 ; règle de `ParametresMarcheTravail` (EMP-04). Statut : [EXIGENCE].
+
+#### Scenario: ENT-19-S1 Adresse TMDB en http vers un hôte distant
+- **GIVEN** `argos.entites.tmdb.url` réglée à `http://api.themoviedb.org/3`, avec ou sans clé d'API
+- **WHEN** Argos démarre
+- **THEN** le démarrage échoue avec un message qui nomme `argos.entites.tmdb.url` et ne contient pas l'adresse
+- **AND** aucune requête n'est envoyée à TMDB
+
+#### Scenario: ENT-19-S2 Adresse MusicBrainz en http vers un hôte distant
+- **GIVEN** `argos.entites.musicbrainz.url` réglée à `http://10.0.0.5/ws/2`, puis à `http://localhost.exemple.test/ws/2`
+- **WHEN** Argos démarre
+- **THEN** le démarrage échoue avec un message qui nomme `argos.entites.musicbrainz.url`
+- **AND** aucune requête n'est envoyée à MusicBrainz
+
+#### Scenario: ENT-19-S3 Adresse sans schéma web ou sans hôte
+- **GIVEN** l'une des deux adresses réglée à `ftp://exemple.test/x`, `file:///etc/passwd` ou `musicbrainz.org/ws/2`
+- **WHEN** Argos démarre
+- **THEN** le démarrage échoue avec un message qui nomme la propriété
+
+#### Scenario: ENT-19-S4 Adresse http vers la machine locale
+- **GIVEN** les adresses réglées à `http://localhost:8080/3`, `http://127.0.0.1:9000/ws/2` ou `http://[::1]:9000/ws/2`
+- **WHEN** Argos démarre puis une recherche d'entités interroge la source
+- **THEN** le démarrage réussit et la requête part vers cette adresse
+
+#### Scenario: ENT-19-S5 Adresses livrées
+- **GIVEN** la configuration livrée (`https://api.themoviedb.org/3`, `https://musicbrainz.org/ws/2`)
+- **WHEN** Argos démarre
+- **THEN** le démarrage réussit
+
+### Requirement: ENT-20 Durée maximale d'un passage de collecte MusicBrainz
+Le système NE DOIT PAS (MUST NOT) commencer un artiste ou un label après la durée `argos.entites.musicbrainz.duree-max-passage` (`PT1H`) depuis le début du passage ; les restants vont aux passages suivants, moins récemment lus d'abord, et une jauge DOIT (MUST) donner leur nombre.
+Source : AUD-PER-44 (audit du 2026-12-14) ; porteur du projet, 2026-12-15 (`PT1H` ; jauge, Q-1) ; ENT-17. Statut : [EXIGENCE].
+
+#### Scenario: ENT-20-S1 Passage arrêté à l'échéance
+- **GIVEN** trois artistes suivis jamais collectés, la durée maximale réglée à `PT1H`, et une heure écoulée depuis le début du passage à la fin de la collecte du premier
+- **WHEN** le passage planifié s'exécute
+- **THEN** le premier artiste est collecté et les deux autres ne sont pas commencés : aucune requête MusicBrainz ne les concerne
+- **AND** le rapport du passage dit l'arrêt pour durée maximale et la jauge vaut 2
+
+#### Scenario: ENT-20-S2 Reprise au passage suivant
+- **GIVEN** le passage de ENT-20-S1 arrêté avec deux artistes restants
+- **WHEN** le passage suivant s'exécute sans atteindre son échéance
+- **THEN** les deux artistes restants sont collectés avant le premier, lu au passage précédent
+- **AND** la jauge vaut 0
+
+#### Scenario: ENT-20-S3 Entité commencée avant l'échéance
+- **GIVEN** un label commencé 59 minutes après le début du passage, dont la collecte dure 3 minutes, suivi d'un autre label
+- **WHEN** l'échéance passe pendant sa collecte
+- **THEN** la collecte du label commencé va au bout et est enregistrée
+- **AND** le label suivant n'est pas commencé
+
+#### Scenario: ENT-20-S4 Passage sans échéance atteinte
+- **GIVEN** deux artistes suivis et un passage qui se termine avant son échéance
+- **WHEN** le passage s'exécute
+- **THEN** les deux artistes sont collectés, le rapport ne dit aucune interruption et la jauge vaut 0
+
+### Requirement: ENT-21 Recherche des copies locales filtrée en base
+La recherche DOIT (MUST) trouver toute copie locale dont le nom ou un alias contient le texte, sans casse ni accent, quel que soit leur nombre, par un filtre en base sur des noms normalisés par le serveur, sans extension PostgreSQL. Au-delà de 200 copies correspondantes, elle DOIT (MUST) rendre les 200 premières par nom et signaler la liste locale incomplète.
+Source : AUD-PER-45 (/docs/audit/2026-12-14/findings.md) ; décision du porteur, 2026-12-15 (Q-1, Q-2). Statut : [EXIGENCE].
+
+#### Scenario: ENT-21-S1 Copie au-delà des 5 000 premières par nom
+- **GIVEN** 5 001 copies locales, dont « Zinedine Zidane » est la dernière dans l'ordre des noms, et aucune source externe branchée
+- **WHEN** un utilisateur connecté cherche « zidane »
+- **THEN** la copie « Zinedine Zidane » est restituée
+- **AND** aucune donnée n'est créée ni modifiée
+
+#### Scenario: ENT-21-S2 Casse, accents et alias
+- **GIVEN** une copie locale nommée « Björk » d'alias « Björk Guðmundsdóttir »
+- **WHEN** un utilisateur cherche « BJORK », puis « MUNDSDOTTIR »
+- **THEN** la copie est restituée les deux fois, une seule fois par recherche
+
+#### Scenario: ENT-21-S3 Nom changé par une collecte
+- **GIVEN** une copie locale d'artiste nommée « Prince » sans alias, que la collecte des parutions renomme « The Artist »
+- **WHEN** un utilisateur cherche « artist », puis « prince »
+- **THEN** la copie est restituée pour « artist » et ne l'est pas pour « prince »
+
+#### Scenario: ENT-21-S4 Copie enregistrée avant la normalisation
+- **GIVEN** une copie locale « Sigourney Weaver » écrite avant la migration qui ajoute les noms normalisés, pas encore reprise
+- **WHEN** un utilisateur cherche « weaver »
+- **THEN** la copie est restituée
+- **AND** après le passage de la reprise, ses nom et alias normalisés sont enregistrés et la copie est toujours restituée
+
+#### Scenario: ENT-21-S5 Plus de copies correspondantes que la borne
+- **GIVEN** 250 copies locales dont le nom contient « star », et aucune source externe branchée
+- **WHEN** un utilisateur cherche « star »
+- **THEN** les 200 premières copies dans l'ordre des noms normalisés sont restituées, au format paginé commun, avec les fiches publiées qui correspondent
+- **AND** chaque résultat porte l'indication que la liste locale est incomplète, et l'IHM affiche un message invitant à préciser la recherche
+
+#### Scenario: ENT-21-S6 Borne non atteinte
+- **GIVEN** 200 copies locales exactement dont le nom contient « star »
+- **WHEN** un utilisateur cherche « star »
+- **THEN** les 200 copies sont restituées sans l'indication de liste locale incomplète
+
+#### Scenario: ENT-21-S7 Caractères de motif pris à la lettre
+- **GIVEN** une copie locale « 100% Rock » et une copie « Rock Band »
+- **WHEN** un utilisateur cherche « 0% »
+- **THEN** seule « 100% Rock » est restituée
+
+#### Scenario: ENT-21-S8 Fiches de médias et d'univers
+- **GIVEN** la fiche publiée de l'univers `univers:star-wars`, d'alias « La Guerre des étoiles », sans copie locale, et 250 copies locales dont le nom contient « guerre »
+- **WHEN** un utilisateur cherche « guerre »
+- **THEN** l'univers `univers:star-wars` est restitué en plus des 200 premières copies locales, la borne ne s'appliquant pas aux fiches publiées
+- **AND** chaque résultat porte l'indication que la liste locale est incomplète
+
+### Requirement: ENT-22 Texte cherché compté sans accents
+La recherche d’entités DOIT (MUST) refuser (400, paramètre `q`) un texte qui compte moins de deux caractères une fois sans accents, avant toute recherche ; les signes combinants non latins (thaï, devanagari) sont retirés comme des accents.
+Source : décision du porteur, 2026-12-16. Statut : [EXIGENCE].
+
+#### Scenario: ENT-22-S1 Texte trop court une fois sans accents
+- **WHEN** un utilisateur cherche un texte fait seulement d’accents détachés, ou une lettre suivie d’un accent détaché
+- **THEN** la recherche est refusée en 400, le paramètre `q` nommé
+- **AND** aucune base ni source externe n’est interrogée
+
+#### Scenario: ENT-22-S2 Signes combinants non latins
+- **WHEN** un utilisateur cherche « का » (dévanagari), dont le signe de voyelle est retiré comme un accent, ou un texte fait seulement de signes combinants thaï
+- **THEN** la recherche est refusée en 400, le paramètre `q` nommé
+- **AND** la colonne normalisée et la normalisation ne changent pas

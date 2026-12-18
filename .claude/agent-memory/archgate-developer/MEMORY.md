@@ -26,3 +26,4 @@
 - [Délais sous charge](project_delais_sous_charge.md) — clean verify dépasse des délais quand d’autres builds tournent ; la CI tranche
 - [Bancs de concurrence](project_bancs_concurrence.md) — veille web : 5 connexions Vert.x par hôte et port, RestAssured à 30 s sous Quarkus
 - [ConfigMapping et préfixe partagé](project_config_mapping.md) — SRCFG00050 au démarrage : lire depuis `Config` quand d'autres lisent le préfixe
+- [ADR peu nombreux](feedback_adr_peu_nombreux.md) — filtre « quand écrire un ADR » comme minos ; archgate check avant livraison ; lire les apps voisines

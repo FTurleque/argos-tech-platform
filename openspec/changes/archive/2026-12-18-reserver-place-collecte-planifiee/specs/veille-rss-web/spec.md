@@ -4,7 +4,7 @@
 
 ### Requirement: WEB-13 Place réservée à la collecte planifiée
 L'une des 3 places de WEB-12 DOIT (MUST) être réservée à la collecte planifiée de la veille web : aucune demande d'un compte ni aucune autre collecte NE DOIT (MUST NOT) l'occuper, même libre. Les 2 autres sont communes à l'ajout d'une source, à la collecte à la demande et aux collectes des sources d'un profil et des flux des médias.
-Source : décision du porteur, 2026-12-16 ; R-19. Statut : [PROPOSITION].
+Source : décision du porteur, 2026-12-16 ; R-19. Statut : [EXIGENCE].
 
 #### Scenario: WEB-13-S1 Demande refusée alors que la place réservée est libre
 - **GIVEN** deux comptes dont la collecte à la demande d'une source lente est en cours de récupération, et la place réservée libre
@@ -25,7 +25,7 @@ Source : décision du porteur, 2026-12-16 ; R-19. Statut : [PROPOSITION].
 
 ### Requirement: WEB-12 Contenus web tenus en mémoire bornés
 Le système DOIT (MUST) tenir au plus 3 contenus web reçus à la fois, tous comptes et passages confondus, de leur réception à la fin de leur lecture. Une récupération sans place libre pour elle (WEB-13) NE DOIT PAS (MUST NOT) être commencée : refusée comme occupée (`ANALYSES_OCCUPEES`), sans requête vers l'adresse ni modification de la source, puis reprise plus tard.
-Source : AUD-SEC-43 ; décisions du porteur, 2026-12-15 (borne) et 2026-12-16 (place réservée) ; R-19. Statut : [PROPOSITION].
+Source : AUD-SEC-43 ; décisions du porteur, 2026-12-15 (borne) et 2026-12-16 (place réservée) ; R-19. Statut : [EXIGENCE].
 
 #### Scenario: WEB-12-S1 Ajout refusé quand les places ouvertes sont prises
 - **GIVEN** deux comptes dont la collecte à la demande d'une source lente est en cours de récupération
