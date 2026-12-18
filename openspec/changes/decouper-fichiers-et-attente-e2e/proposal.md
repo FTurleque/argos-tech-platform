@@ -4,10 +4,11 @@
 
 ## Why — Pourquoi
 
-Deux fichiers portent plusieurs responsabilités au-delà du seuil de lecture de 300 lignes, et un parcours E2E constate l'absence d'une alerte après un délai fixe [EXISTANT — `/docs/audit/2026-12-14/findings.md`, constats AUD-QUA-44 et AUD-TST-40, sprint 2].
+Deux fichiers portent plusieurs responsabilités au-delà du seuil de lecture de 300 lignes, un fichier de test dépasse le seuil de 800 lignes, et un parcours E2E constate l'absence d'une alerte après un délai fixe [EXISTANT — `/docs/audit/2026-12-14/findings.md`, constats AUD-QUA-44 et AUD-TST-40, sprint 2].
 
 - `argos-ui/src/views/RechercheView.vue` compte 605 lignes (`wc -l`) : formulaire de critères, « Sujets à suivre », « Éléments de veille » paginés et « Mes vues » enregistrées dans un même composant (AUD-QUA-44).
 - `argos-server/src/main/java/io/argos/workspace/subscription/SubscriptionService.java` compte 667 lignes : validation des demandes, contrôle des filtres, suivis uniques sous verrou, lectures, changements d'état et retrait dans une même classe ; `node scripts/signaler-fichiers-longs.mjs` le signale avec 24 autres fichiers Java (AUD-QUA-44).
+- `argos-server/src/test/java/io/argos/entites/CollecteMusiqueTest.java` compte 931 lignes (`wc -l`) pour un seuil de 800 lignes : les scénarios ENT-13 à ENT-16 de la collecte musicale (groupes de parutions, éditions, rééditions, rejeu sans doublon, correction de date) et leurs réponses factices tiennent dans une même classe [EXISTANT — `argos-server/src/test/java/io/argos/entites/CollecteMusiqueTest.java`, `:126-284` réponses factices et lectures, `:284-434` scénarios].
 - `e2e/tests/chaine-automatisee.spec.ts:153-155` attend 5 secondes (`page.waitForTimeout(5_000)`) puis vérifie l'absence d'alerte pour l'abonnement suspendu : le parcours perd 5 secondes, et une alerte produite après ce délai passerait inaperçue ; c'est la seule attente fixe de `e2e/tests` (AUD-TST-40).
 
 Le sprint 2 de l'audit place ces constats sans prérequis ; son critère de sortie exige qu'aucun test n'attende un délai fixe pour constater une absence [EXISTANT — `/docs/audit/2026-12-14/sprints.md`, « Sprint 2 »].
@@ -18,6 +19,7 @@ Le sprint 2 de l'audit place ces constats sans prérequis ; son critère de sort
 - Découper `SubscriptionService.java` par responsabilité, chaque fichier sous 300 lignes : la classe garde son nom, ses types publics et ses méthodes publiques, qui délèguent à des classes du paquet `workspace.subscription` (validation, suivis uniques, lectures, état) ; aucun appelant ne change (design.md D2) [DÉCISION — porteur du projet, 2026-12-15 ; PROPOSITION pour la répartition].
 - `scripts/signaler-fichiers-longs.mjs` continue de signaler les fichiers Java de plus de 300 lignes sans faire échouer le build [DÉCISION — porteur du projet, 2026-12-15].
 - `argos-server/src/main/java/io/argos/ingestion/legi/LecteurJorf.java` n'est pas touché [DÉCISION — porteur du projet, 2026-12-15].
+- Découper `CollecteMusiqueTest.java` par groupe de scénarios, chaque fichier sous 800 lignes, les réponses factices et les lectures communes partagées par une classe d'appui du même dossier de test : mêmes tests, mêmes assertions, aucune ligne de production touchée (design.md D4) [DÉCISION — porteur du projet, 2026-12-18, relayée par la session de coordination ; PROPOSITION pour la répartition].
 - Remplacer l'attente fixe par l'attente d'un état observable déterministe : un compte témoin du même espace, abonné aux mêmes paquets et actif, reçoit l'alerte de l'avis ; son alerte et celle qu'aurait reçue le compte suspendu sont écrites par la même instruction de la même transaction : dès que l'alerte du témoin existe, l'absence d'alerte du compte suspendu est définitive, et le parcours échoue si elle apparaît (design.md D3) [DÉCISION — porteur du projet, 2026-12-15 : remplacer l'attente par un état observable en gardant un contrôle qui échouerait ; PROPOSITION pour le témoin].
 - Aucun comportement spécifié ne change ; **BREAKING** : aucun. Aucune migration Flyway, aucun contrat REST, MCP ni IPC modifié.
 
@@ -37,6 +39,7 @@ Aucune — refactoring à comportement constant et test E2E rendu déterministe 
 
 - `argos-ui/src/views/RechercheView.vue` et ses composants de section ; `argos-ui/tests/recherche.test.mjs` (lecture des sources de l'écran).
 - `argos-server/src/main/java/io/argos/workspace/subscription/SubscriptionService.java` et les classes extraites du même paquet ; `argos-server/src/test/java/io/argos/workspace/subscription/SubscriptionServiceTest.java`, `UniciteSuiviSujetTest` (références aux méthodes déplacées) ; `argos-server/src/test/java/io/argos/architecture/SubscriptionIsolationTest.java` (règle des changements d'état).
+- `argos-server/src/test/java/io/argos/entites/CollecteMusiqueTest.java` et les classes de test extraites du même dossier.
 - `e2e/tests/chaine-automatisee.spec.ts`, `e2e/support/donnees.ts` (abonnement du témoin, lecture de ses alertes), `e2e/README.md`.
 - `/docs/architecture/arc42/05-vue-blocs.md` (§5.3, lignes `workspace` qui citent `SubscriptionService`) et `/docs/specifications/recherche-veille.md` (fichier de l'écran cité).
 
@@ -67,6 +70,7 @@ Aucune — refactoring à comportement constant et test E2E rendu déterministe 
 | Quatorze classes de production appellent `SubscriptionService` | [EXISTANT] | `alerting/MoteurAlertes.java`, `alerting/RegleAlerte.java`, douze classes d'`api` (dont `api/SubscriptionResource.java`, `api/veille/PerimetreVeille.java`) |
 | Seule l'API suspend, réactive ou supprime un abonnement ; règle écrite sur le nom de `SubscriptionService` | [EXISTANT] | `argos-server/src/test/java/io/argos/architecture/SubscriptionIsolationTest.java:59-70` (ABO-07, ABO-08) |
 | Abonnements sans accès aux autorisations | [EXIGENCE] | ABO-05, INV-D7 ; `SubscriptionIsolationTest.java:31-50` |
+| `CollecteMusiqueTest.java` : 931 lignes | [EXISTANT] | `wc -l argos-server/src/test/java/io/argos/entites/CollecteMusiqueTest.java` au HEAD `47c04b3d` (2026-12-18) |
 | Attente fixe de 5 s avant l'absence d'alerte | [EXISTANT] | `e2e/tests/chaine-automatisee.spec.ts:151-155` |
 | Évaluation des alertes asynchrone, après la validation des impacts | [EXISTANT] | `argos-server/src/main/java/io/argos/impact/CorrelationEngine.java:158-177`, `:203-212` ; `argos-server/src/main/java/io/argos/alerting/MoteurAlertes.java:142-157` (`@ObservesAsync`) |
 | Alertes immédiates de tous les destinataires écrites ensemble | [EXISTANT] | `MoteurAlertes.java:160-180` (une transaction en fin d'évaluation, `:177-179`), `:384` (`creerImmediates` : une seule instruction `INSERT … FROM unnest(…)`) |
@@ -79,6 +83,7 @@ Aucune — refactoring à comportement constant et test E2E rendu déterministe 
 
 - **Preuves revérifiées au HEAD `c37b73dc`** : `RechercheView.vue` compte 605 lignes et `SubscriptionService.java` 667 (`wc -l` ; l'audit cite 606 et 668, en comptant une dernière ligne sans fin de ligne) ; l'attente fixe est en `:154`, seule de `e2e/tests`.
 - **Seuil des fichiers Vue** : arc42 §8.16 fixe le seuil de 300 lignes pour les fichiers Java ; la décision du porteur l'applique à `RechercheView.vue`, que `scripts/signaler-fichiers-longs.mjs` ne mesure pas ; ce changement ne l'étend pas aux fichiers `.vue` et `.ts` [DÉCISION — porteur du projet, 2026-12-15, Q-1].
+- **Seuil de 800 lignes des fichiers de test** : le seuil vient du porteur du projet par la session de coordination (2026-12-18) ; aucun fichier versionné ne l'écrit et `scripts/signaler-fichiers-longs.mjs` ne mesure que les fichiers Java de production, à 300 lignes.
 - **Règle d'architecture nominative** : la règle « seule l'API change l'état » vise les méthodes `suspend`, `reactivate` et `delete` de la seule classe `SubscriptionService` ; un déplacement de ces méthodes la rendrait vide sans la faire échouer (design.md D2).
 - **Commentaire du parcours** : `e2e/tests/chaine-automatisee.spec.ts:153` dit les alertes « produites à l'enregistrement des impacts » ; elles sont évaluées de façon asynchrone après la validation des impacts (`CorrelationEngine.java:203-212`).
 

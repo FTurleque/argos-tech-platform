@@ -28,11 +28,15 @@ Constats : /docs/audit/2026-12-14/findings.md.
 - [ ] 3.2 Essai de mutation local, non versionné : réactiver l'abonnement de `gina` par l'API juste avant la programmation de l'avis « suspendu » ; constater l'échec de l'assertion d'absence, puis retirer la mutation — couvre AUD-TST-40 [DÉCISION — porteur du projet, 2026-12-15 : garder un contrôle qui échouerait si une alerte apparaissait] — vérification : échec constaté et consigné sous « Preuves » ; parcours vert sans la mutation
 - [ ] 3.3 `e2e/README.md` : données de la chaîne (abonnement du témoin) et ligne du tableau « Parcours » de `tests/chaine-automatisee.spec.ts` — couvre AUD-TST-40 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
-## 4. Vérifications d'intégration
+## 4. `CollecteMusiqueTest` (AUD-QUA-44)
 
-- [ ] 4.1 Valider le changement — vérification : `openspec validate decouper-fichiers-et-attente-e2e --strict` réussit
-- [ ] 4.2 Contrôles des fichiers modifiés (`node .claude/scripts/verifier-changements.mjs`) et `archgate check` — vérification : tout est vert
-- [ ] 4.3 Campagne E2E complète (`npm --prefix e2e test`, ou job E2E de la pull request), dont `e2e/tests/chaine-automatisee.spec.ts`, `e2e/tests/recherche.spec.ts` et `e2e/desktop/recherche.spec.ts` — vérification : verte ; durée de l'étape de l'abonnement suspendu relevée sous « Preuves »
+- [ ] 4.1 Découper `argos-server/src/test/java/io/argos/entites/CollecteMusiqueTest.java` par groupe de scénarios (design.md D4) : réponses factices et lectures communes dans une classe d'appui du même dossier, chaque classe de test sous 800 lignes, mêmes tests et mêmes assertions — couvre AUD-QUA-44, ENT-13 à ENT-16 (inchangés), design.md I-5 [DÉCISION — porteur du projet, 2026-12-18] — vérification : `mvn -B -f argos-server/pom.xml clean verify` vert, nombre de tests de `entites` inchangé, `wc -l` < 800 pour chaque fichier, consigné sous « Preuves »
+
+## 5. Vérifications d'intégration
+
+- [ ] 5.1 Valider le changement — vérification : `openspec validate decouper-fichiers-et-attente-e2e --strict` réussit
+- [ ] 5.2 Contrôles des fichiers modifiés (`node .claude/scripts/verifier-changements.mjs`) et `archgate check` — vérification : tout est vert
+- [ ] 5.3 Campagne E2E complète (`npm --prefix e2e test`, ou job E2E de la pull request), dont `e2e/tests/chaine-automatisee.spec.ts`, `e2e/tests/recherche.spec.ts` et `e2e/desktop/recherche.spec.ts` — vérification : verte ; durée de l'étape de l'abonnement suspendu relevée sous « Preuves »
 
 ## Matrice de traçabilité
 
@@ -41,13 +45,15 @@ Constats : /docs/audit/2026-12-14/findings.md.
 | AUD-QUA-44 (écran Recherche) | RCH-01 à RCH-04, RCH-08 (inchangés) | design.md D1, I-1 | 1.1, 1.2, 1.3 | `argos-ui/tests/recherche.test.mjs`, `argos-ui/tests/vues/recherche.spec.ts`, `argos-ui/tests/vues/recherche-sujets.spec.ts`, `wc -l` | à exécuter |
 | AUD-QUA-44 (`SubscriptionService`) | exigences des abonnements (inchangées) | design.md D2, I-1, I-2 | 2.2, 2.3, 2.4 | `SubscriptionServiceTest`, `UniciteSuiviSujetTest`, `chain/SubscriptionTest`, `mvn clean verify`, `scripts/signaler-fichiers-longs.mjs` | à exécuter |
 | AUD-QUA-44 (règle d'état) | ABO-07, ABO-08 (inchangés) | design.md D2, I-3 | 2.1 | `SubscriptionIsolationTest` et classe d'exemple | à écrire |
+| AUD-QUA-44 (`CollecteMusiqueTest`) | ENT-13 à ENT-16 (inchangés) | design.md D4, I-5 | 4.1 | `CollecteMusiqueTest` et classes extraites, `mvn clean verify`, `wc -l` | à exécuter |
 | AUD-QUA-44 (documentation) | aucune | design.md « Documentation durable impactée » | 1.4, 2.5 | `node scripts/verifier-docs.mjs` | à exécuter |
-| AUD-TST-40 | ABO-07-S1 (inchangé) | design.md D3, I-4, DC-1 | 3.1, 3.2, 4.3 | `e2e/tests/chaine-automatisee.spec.ts` ; essai de mutation | à écrire |
+| AUD-TST-40 | ABO-07-S1 (inchangé) | design.md D3, I-4, DC-1 | 3.1, 3.2, 5.3 | `e2e/tests/chaine-automatisee.spec.ts` ; essai de mutation | à écrire |
 | AUD-TST-40 (documentation) | aucune | design.md « Documentation durable impactée » | 3.3 | `node scripts/verifier-docs.mjs` | à exécuter |
 
 ## Preuves
 
 - Au HEAD `c37b73dc` (2026-12-15) : `RechercheView.vue` 605 lignes, `SubscriptionService.java` 667 lignes (`wc -l`) ; `node scripts/signaler-fichiers-longs.mjs` signale 25 fichiers Java ; `e2e/tests/chaine-automatisee.spec.ts:154` est la seule attente fixe de `e2e/tests`.
+- Au HEAD `47c04b3d` (2026-12-18) : `CollecteMusiqueTest.java` 931 lignes (`wc -l`).
 
 ## Workflow follow-up
 
