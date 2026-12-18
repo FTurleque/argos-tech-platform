@@ -5,7 +5,9 @@
 #   du desktop au seuil de l'intégration continue (NPM_AUDIT_NIVEAU de integration-continue.yml) ;
 # - « construction » (lecture seule, sans jeton OIDC) : IHM construite sans adresse de serveur (le desktop la fournit à
 #   l'exécution), contrôle qu'aucune adresse locale n'y est figée, installeurs Windows (NSIS) et Linux (AppImage)
-#   construits par electron-builder sans publication, empreintes SHA-256, artefacts téléversés ;
+#   construits par electron-builder sans publication, fusibles Electron du binaire décompressé contrôlés (NOT-11 :
+#   RunAsNode, NODE_OPTIONS et inspection désactivés, sans quoi le job échoue et aucune release n'est créée),
+#   empreintes SHA-256, artefacts téléversés ;
 # - « publication », seul job doté de droits d'écriture et d'un jeton OIDC, rattaché à l'environnement GitHub
 #   « publication-desktop » à approbation obligatoire du mainteneur : il n'exécute aucune dépendance npm, produit
 #   l'attestation de provenance (Sigstore), crée la release brouillon, y dépose installeurs, latest*.yml et empreintes,
@@ -90,9 +92,11 @@ jobs:
           - libelle: Windows
             systeme: windows-latest
             cible: --win
+            binaire: release/win-unpacked/ARGOS.exe
           - libelle: Linux
             systeme: ubuntu-latest
             cible: --linux
+            binaire: release/linux-unpacked/argos-desktop
     runs-on: ${{ matrix.systeme }}
     timeout-minutes: 40
     steps:
@@ -128,6 +132,13 @@ jobs:
           # electron-builder installé par npm ci (version du package-lock), lancé par Node sans npx ni script de paquet.
           node node_modules/electron-builder/cli.js "$CIBLE" --publish never
           ls release/latest*.yml
+      # NOT-11-S5 : les fusibles lus dans le binaire construit, non dans la configuration ; un fusible actif ou illisible
+      # fait échouer le job avant les empreintes et le téléversement. @electron/fuses vient de npm ci, sans script de paquet.
+      - name: Fusibles Electron du binaire
+        working-directory: argos-desktop
+        env:
+          BINAIRE: ${{ matrix.binaire }}
+        run: node scripts/verifier-fusibles.mjs "$BINAIRE"
       - name: Empreintes SHA-256
         working-directory: argos-desktop/release
         env:
