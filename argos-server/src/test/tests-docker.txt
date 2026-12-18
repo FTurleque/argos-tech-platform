@@ -25,6 +25,7 @@ io/argos/api/DettesEtVeillePagineesTest.java
 io/argos/api/ElementsEntitesAbonnementsTest.java
 io/argos/api/EnTetesCacheTest.java
 io/argos/api/EntitesResourceTest.java
+io/argos/api/LimiteDebitBarometresTest.java
 io/argos/api/LimiteDebitEntitesTest.java
 io/argos/api/LimiteDebitSujetsTest.java
 io/argos/api/ListesPagineesTest.java

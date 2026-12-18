@@ -19,9 +19,9 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
+import io.quarkus.runtime.Startup;
 import io.quarkus.security.Authenticated;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -51,6 +51,7 @@ import io.argos.entites.TypeEntite;
 @Authenticated
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
+@Startup
 public class EntitesResource extends RessourceLimiteeParCompte {
 
     /** Statut HTTP d'un signalement enregistré. */
@@ -112,12 +113,8 @@ public class EntitesResource extends RessourceLimiteeParCompte {
     @Inject
     SuiviDesEntites suivi;
 
-    @ConfigProperty(name = "argos.entites.debit.requetes-par-minute", defaultValue = "60")
-    int requetesParMinute;
-
-    @Override
-    int debitParMinute() {
-        return requetesParMinute;
+    public EntitesResource() {
+        super("argos.entites.debit.requetes-par-minute");
     }
 
     @GET
