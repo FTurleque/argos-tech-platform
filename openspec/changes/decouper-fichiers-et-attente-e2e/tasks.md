@@ -9,10 +9,10 @@ Constats : /docs/audit/2026-12-14/findings.md.
 
 ## 1. Écran Recherche (AUD-QUA-44)
 
-- [ ] 1.1 Faire lire par `argos-ui/tests/recherche.test.mjs` l'ensemble des sources de l'écran (la vue et les fichiers de son dossier de sections, design.md D1) au lieu du seul `RechercheView.vue`, avec les mêmes expressions ; vérifier d'abord que le test reste vert sur le code actuel (dossier absent : la vue seule) — couvre AUD-QUA-44, RCH-01 à RCH-04 (inchangés) — vérification : `npm --prefix argos-ui test` vert avant le découpage, assertions inchangées
-- [ ] 1.2 Extraire les quatre sections de `RechercheView.vue` (critères, sujets à suivre, éléments de veille, vues enregistrées) dans le dossier de sections, à comportement constant (design.md D1) — couvre AUD-QUA-44, RCH-01 à RCH-04, RCH-08 (inchangés) — vérification : `npm --prefix argos-ui test` (dont `argos-ui/tests/vues/recherche.spec.ts`, `argos-ui/tests/vues/recherche-sujets.spec.ts`), `npm --prefix argos-ui run typecheck` et `npm --prefix argos-ui run build` verts sans modification d'assertion ; `node scripts/verifier-nommage.mjs` vert
-- [ ] 1.3 Compter les lignes de `RechercheView.vue` et de chaque section — couvre AUD-QUA-44, design.md I-1 [DÉCISION — porteur du projet, 2026-12-15] — vérification : `wc -l` ≤ 300 pour chaque fichier, consigné sous « Preuves »
-- [ ] 1.4 Fiche `/docs/specifications/recherche-veille.md:33` : fichiers de l'écran — couvre AUD-QUA-44 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 1.1 Faire lire par `argos-ui/tests/recherche.test.mjs` l'ensemble des sources de l'écran (la vue et les fichiers de son dossier de sections, design.md D1) au lieu du seul `RechercheView.vue`, avec les mêmes expressions ; vérifier d'abord que le test reste vert sur le code actuel (dossier absent : la vue seule) — couvre AUD-QUA-44, RCH-01 à RCH-04 (inchangés) — vérification : `npm --prefix argos-ui test` vert avant le découpage, assertions inchangées
+- [x] 1.2 Extraire les quatre sections de `RechercheView.vue` (critères, sujets à suivre, éléments de veille, vues enregistrées) dans le dossier de sections, à comportement constant (design.md D1) — couvre AUD-QUA-44, RCH-01 à RCH-04, RCH-08 (inchangés) — vérification : `npm --prefix argos-ui test` (dont `argos-ui/tests/vues/recherche.spec.ts`, `argos-ui/tests/vues/recherche-sujets.spec.ts`), `npm --prefix argos-ui run typecheck` et `npm --prefix argos-ui run build` verts sans modification d'assertion ; `node scripts/verifier-nommage.mjs` vert
+- [x] 1.3 Compter les lignes de `RechercheView.vue` et de chaque section — couvre AUD-QUA-44, design.md I-1 [DÉCISION — porteur du projet, 2026-12-15] — vérification : `wc -l` ≤ 300 pour chaque fichier, consigné sous « Preuves »
+- [x] 1.4 Fiche `/docs/specifications/recherche-veille.md:33` : fichiers de l'écran — couvre AUD-QUA-44 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
 ## 2. `SubscriptionService` (AUD-QUA-44)
 
@@ -54,6 +54,9 @@ Constats : /docs/audit/2026-12-14/findings.md.
 
 - Au HEAD `c37b73dc` (2026-12-15) : `RechercheView.vue` 605 lignes, `SubscriptionService.java` 667 lignes (`wc -l`) ; `node scripts/signaler-fichiers-longs.mjs` signale 25 fichiers Java ; `e2e/tests/chaine-automatisee.spec.ts:154` est la seule attente fixe de `e2e/tests`.
 - Au HEAD `47c04b3d` (2026-12-18) : `CollecteMusiqueTest.java` 931 lignes (`wc -l`).
+- Tâche 1.1 (2026-12-18) : `argos-ui/tests/recherche.test.mjs` lit la vue et les fichiers `.vue` et `.ts` de `argos-ui/src/views/recherche/` (dossier absent : la vue seule), expressions inchangées ; `npm --prefix argos-ui test` vert avant le découpage (517 tests `node --test`, 702 tests Vitest).
+- Tâches 1.2 et 1.3 (2026-12-18) : `npm --prefix argos-ui test` vert (517 et 702 tests, mêmes assertions), `npm --prefix argos-ui run typecheck`, `npm --prefix argos-ui run build` et `node scripts/verifier-budget-ihm.mjs argos-ui/dist` verts, `node scripts/verifier-nommage.mjs` : 0 violation. `wc -l` : `RechercheView.vue` 183, `SectionCriteres.vue` 183, `SectionVues.vue` 143, `SectionResultats.vue` 88, `SectionSujets.vue` 67, `sujets-trouves.ts` 88, `erreurs.ts` 17 (tous ≤ 300). Une première exécution à froid de Vitest a échoué sur `tests/vues/connexion.spec.ts` (vue lue avant la fin du chargement différé) ; trois relances du fichier et deux de la suite complète sont vertes.
+- Tâche 1.4 (2026-12-18) : fiche `recherche-veille` à jour (trois lignes) ; `node scripts/verifier-docs.mjs` : aucune erreur.
 
 ## Workflow follow-up
 
