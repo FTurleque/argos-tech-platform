@@ -126,7 +126,8 @@ public class EntitesResource extends RessourceLimiteeParCompte {
     @APIResponse(responseCode = "200", description = "Page de résultats au format commun des listes ; sans réponse de la"
             + " source externe, fiches locales seules et externeIndisponible vrai")
     @APIResponse(responseCode = "400", description = "Texte absent, hors de 2 à 100 caractères ou de moins de 2 caractères"
-            + " hors accents, type inconnu ou page invalide (DONNEE_INVALIDE)", content = @Content(schema = @Schema(implementation = Erreur.class)))
+            + " hors accents, type inconnu ou page invalide (DONNEE_INVALIDE)",
+            content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, en-tête Retry-After",
             content = @Content(schema = @Schema(implementation = Erreur.class)))

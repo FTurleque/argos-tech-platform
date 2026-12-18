@@ -113,10 +113,10 @@ public class RechercheEntites {
         Map<IdentifiantEntite, Resultat> trouves = new LinkedHashMap<>();
         CopiesRetenues copies = copiesLocales(cherche, type);
         copies.resultats().forEach(resultat -> trouves.put(resultat.identifiant(), resultat));
-        fiches(medias, SourceEntite.MEDIA, FicheMedia::identifiant, FicheMedia::libelle, cherche, type)
-                .forEach(resultat -> trouves.putIfAbsent(resultat.identifiant(), resultat));
-        fiches(univers, SourceEntite.UNIVERS, FicheUnivers::identifiant, FicheUnivers::libelle, cherche, type)
-                .forEach(resultat -> trouves.putIfAbsent(resultat.identifiant(), resultat));
+        new FichesDeSource<>(medias, SourceEntite.MEDIA, FicheMedia::identifiant, FicheMedia::libelle)
+                .trouvees(cherche, type).forEach(resultat -> trouves.putIfAbsent(resultat.identifiant(), resultat));
+        new FichesDeSource<>(univers, SourceEntite.UNIVERS, FicheUnivers::identifiant, FicheUnivers::libelle)
+                .trouvees(cherche, type).forEach(resultat -> trouves.putIfAbsent(resultat.identifiant(), resultat));
         boolean externeIndisponible = ajouterExternes(texte, type, trouves);
         List<Resultat> tries = new ArrayList<>(trouves.values());
         tries.sort(Comparator.comparing((Resultat resultat) -> TexteComparable.normaliser(resultat.nom()),
@@ -207,19 +207,23 @@ public class RechercheEntites {
         return Arrays.compare(gauche.codePoints().toArray(), droite.codePoints().toArray());
     }
 
-    /** Fiches publiées du catalogue dont un nom normalisé contient le texte : trouvées sans source externe (ENT-02-S2). */
-    private static <T> List<Resultat> fiches(CatalogueDeFiches<T> catalogue, SourceEntite source,
-            Function<T, String> identifiant, Function<T, String> libelle, String cherche, TypeEntite type) {
-        if (type != null && type != source.type()) {
-            return List.of();
+    /** Catalogue de fiches publiées, la source qu'il alimente et la lecture de l'identifiant et du libellé d'une fiche. */
+    private record FichesDeSource<T>(CatalogueDeFiches<T> catalogue, SourceEntite source,
+            Function<T, String> identifiant, Function<T, String> libelle) {
+
+        /** Fiches publiées dont un nom normalisé contient le texte : trouvées sans source externe (ENT-02-S2). */
+        List<Resultat> trouvees(String cherche, TypeEntite type) {
+            if (type != null && type != source.type()) {
+                return List.of();
+            }
+            return catalogue.publiesNommees().stream()
+                    .filter(nommee -> nommee.contient(cherche))
+                    .map(CatalogueDeFiches.FicheNommee::fiche)
+                    .map(fiche -> IdentifiantEntite.analyser(source.code() + ":" + identifiant.apply(fiche))
+                            .map(trouvee -> new Resultat(trouvee, limiter(libelle.apply(fiche)),
+                                    indiceLocal(source.type(), List.of()))))
+                    .flatMap(Optional::stream).toList();
         }
-        return catalogue.publiesNommees().stream()
-                .filter(nommee -> nommee.contient(cherche))
-                .map(CatalogueDeFiches.FicheNommee::fiche)
-                .map(fiche -> IdentifiantEntite.analyser(source.code() + ":" + identifiant.apply(fiche))
-                        .map(trouvee -> new Resultat(trouvee, limiter(libelle.apply(fiche)),
-                                indiceLocal(source.type(), List.of()))))
-                .flatMap(Optional::stream).toList();
     }
 
     /**
