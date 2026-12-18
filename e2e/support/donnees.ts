@@ -536,9 +536,11 @@ export function valeurSql(requete: string, variables: Record<string, string> = {
 // ------------------------------------------------------------------ Chaîne automatisée
 // Parcours de automatiser-chaine-veille (tâche 4.3) : marc administre « Espace E2E chaîne » et son projet
 // « Chaîne E2E » à deux dépôts (donnees/chaine.sql) ; gina y est CONTRIBUTEUR et tient un abonnement personnel
-// immédiat sur le canal DESKTOP. Les sources d'avis et les forges sont simulées par support/sources-simulees.mjs,
-// que le parcours programme avec les réponses enregistrées de donnees/chaine/. Aucun autre parcours ne lit cet
-// espace : ni alice, ni jules, ni lina n'en sont membres.
+// immédiat sur le canal DESKTOP. marc, son témoin, tient le même abonnement : l'alerte de marc pour un avis est écrite par
+// la même instruction que celle de gina, ce qui borne l'attente d'une absence d'alerte. Les sources d'avis et les forges
+// sont simulées par support/sources-simulees.mjs, que le parcours programme avec les réponses enregistrées de
+// donnees/chaine/. Aucun autre parcours ne lit cet espace ni les alertes de marc : ni alice, ni jules, ni lina n'en
+// sont membres.
 
 export const ESPACE_CHAINE = 'Espace E2E chaîne'
 export const COMPTE_CHAINE_ADMIN = 'marc'
@@ -549,7 +551,7 @@ export const CHAINE = {
   /** Chemins (avec requête) lus par le serveur sur les forges simulées pour la SBOM de chaque dépôt. */
   sbomGitlab: '/gitlab/api/v4/projects/e2e%2Fchaine-front/jobs/artifacts/main/raw/bom.cdx.json?job=sbom',
   sbomGithub: '/github/repos/e2e/chaine-api/contents/bom.json?ref=main',
-  /** Critères de l'abonnement personnel de gina. */
+  /** Critères des abonnements personnels de gina et de son témoin marc. */
   paquets: ['pkg:maven/org.e2e.chaine/lib', 'pkg:maven/org.e2e.chaine/nouveau'],
 }
 
@@ -578,27 +580,37 @@ export async function requetesSources(): Promise<string[]> {
   return (await fetch(`${URL_SOURCES}/__requetes`)).json() as Promise<string[]>
 }
 
-/** Espace, membres, projet à deux dépôts et abonnement personnel immédiat de gina (canal DESKTOP). */
+/** Espace, membres, projet à deux dépôts et abonnements personnels immédiats de gina et du témoin marc (canal DESKTOP). */
 export async function preparerChaine(): Promise<string> {
   await api('alice', '/api/v1/moi')
   await assurerCompte(COMPTE_CHAINE_ADMIN)
   const espace = await espaceNomme(COMPTE_CHAINE_ADMIN, ESPACE_CHAINE)
   await assurerMembre(COMPTE_CHAINE_ADMIN, espace, COMPTE_CHAINE, 'CONTRIBUTEUR')
   sql('chaine.sql', { espace: espace.id })
-  const abonnements = await api<Abonnement[]>(COMPTE_CHAINE, '/api/v1/subscriptions')
-  if (!abonnements.some((abonnement) => abonnement.scope === 'PERSONAL')) {
-    await api(COMPTE_CHAINE, '/api/v1/subscriptions', {
-      method: 'POST',
-      body: JSON.stringify({
-        scope: 'PERSONAL',
-        filters: CHAINE.paquets.map((value) => ({ type: 'PACKAGE', value })),
-        channel: 'desktop',
-        frequency: 'immediate',
-        mandatory: false,
-      }),
-    })
-  }
+  await assurerAbonnementDeLaChaine(COMPTE_CHAINE)
+  await assurerAbonnementDeLaChaine(COMPTE_CHAINE_ADMIN)
   return espace.id
+}
+
+/** Crée, s'il n'existe pas, l'abonnement personnel immédiat du compte sur les paquets de la chaîne (canal DESKTOP). */
+async function assurerAbonnementDeLaChaine(compte: string): Promise<void> {
+  const abonnements = await api<Abonnement[]>(compte, '/api/v1/subscriptions')
+  const existe = abonnements.some(
+    (abonnement) =>
+      abonnement.scope === 'PERSONAL' &&
+      CHAINE.paquets.every((paquet) => abonnement.filters.some((filtre) => filtre.type === 'PACKAGE' && filtre.value === paquet)),
+  )
+  if (existe) return
+  await api(compte, '/api/v1/subscriptions', {
+    method: 'POST',
+    body: JSON.stringify({
+      scope: 'PERSONAL',
+      filters: CHAINE.paquets.map((value) => ({ type: 'PACKAGE', value })),
+      channel: 'desktop',
+      frequency: 'immediate',
+      mandatory: false,
+    }),
+  })
 }
 
 /** Impact lu par l'API (champs lus par le parcours de la chaîne). */
@@ -624,7 +636,7 @@ export async function impactsChaine(etats: string[] = []): Promise<ImpactChaine[
   return page.items
 }
 
-/** Alertes DESKTOP de gina : identifiant, état et identifiants externes des signaux cités. */
-export async function alertesChaine(): Promise<{ id: string; etat: string; titre: string }[]> {
-  return api(COMPTE_CHAINE, '/api/v1/alertes?canal=DESKTOP&limite=200')
+/** Alertes DESKTOP d'un compte de la chaîne (gina par défaut) : identifiant, état et titre, qui reprend celui de l'avis. */
+export async function alertesChaine(compte: string = COMPTE_CHAINE): Promise<{ id: string; etat: string; titre: string }[]> {
+  return api(compte, '/api/v1/alertes?canal=DESKTOP&limite=200')
 }

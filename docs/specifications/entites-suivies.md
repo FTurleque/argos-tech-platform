@@ -98,7 +98,7 @@ Les énoncés normatifs sont ceux de la [spec du changement](/openspec/specs/ent
 - [EXISTANT] Plans des lectures mesurés sur tables remplies : `PlansEntitesTest`, `PlansSortiesEntitesTest`, `PlansDesPurgesTest`.
 - [QUESTION] Aucune cible de latence de la recherche externe n'est fixée par une source : la recherche interroge TMDB en direct.
 - [DÉCISION] du porteur du projet, 2026-12-15 (Q-3 de `filtrer-recherche-entites-en-base`) : la recherche locale, sans source externe, vise un p95 de 500 ms avec 5 000 copies locales, la cible de PERF-01 ; mesures « avant » et « après » dans `e2e/resultats/performance/` (`recherche-entites-2026-12-15-avant.json`, campagne `e2e/performance/recherche-entites.mjs`).
-- [EXIGENCE — `mutualiser-clients-sources-externes` (archivé), ENT-20] Un passage de collecte MusicBrainz ne commence plus d'entité après une heure (`argos.entites.musicbrainz.duree-max-passage=PT1H`, [DÉCISION] du porteur du projet, 2026-12-15) ; la jauge `argos_musicbrainz_collecte_restantes` compte les artistes et les labels suivis que le dernier passage n'a pas commencés, 0 quand il va au bout (Q-1 du changement) ; [EXISTANT] — `CollecteMusiqueTest` (ENT-20-S1 à S4).
+- [EXIGENCE — `mutualiser-clients-sources-externes` (archivé), ENT-20] Un passage de collecte MusicBrainz ne commence plus d'entité après une heure (`argos.entites.musicbrainz.duree-max-passage=PT1H`, [DÉCISION] du porteur du projet, 2026-12-15) ; la jauge `argos_musicbrainz_collecte_restantes` compte les artistes et les labels suivis que le dernier passage n'a pas commencés, 0 quand il va au bout (Q-1 du changement) ; [EXISTANT] — `CollecteMusiqueCreditsEtPassagesTest` (ENT-20-S1 à S4).
 
 ## Diagrammes
 
@@ -200,12 +200,12 @@ Les œuvres d'une entité viennent du port `ReferentielOeuvres` ; tant qu'il n'a
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
 | Artistes et labels de MusicBrainz trouvés et suivis par MBID ; un label suivi active le profil `culture` | ENT-12 | catalogue du 2026-11-29 ; DE-1 | [EXISTANT] — `EntitesResourceTest`, `SourceMusicBrainzTest` |
-| Nouveau groupe de parutions d'un artiste principal : un événement, restitué avec l'option « parutions » ; première collecte d'une entité enregistrée sans restitution ; date partielle complétée au premier jour avec sa précision ; date absente : jour d'observation | ENT-13, INV-5 | documentation MusicBrainz ; F-Q49, F-Q51 | [EXISTANT] — `CollecteMusiqueTest`, `DatesMusiqueTest`, `EvenementsEntitesTest` |
-| Édition d'un groupe connu : restituée avec « rééditions » ou pour un format coché, dans le territoire choisi ou dans le monde (`XW`) | ENT-14, INV-6 | F-Q50 | [EXISTANT] — `CollecteMusiqueTest`, `EvenementsEntitesTest` |
-| Participation ou crédit avec son rôle (invité, production, composition, arrangement) ; autres relations non suivies | ENT-15 | catalogue du 2026-11-29 | [EXISTANT] — `CollecteMusiqueTest` |
-| Label : parutions dont une édition porte son MBID ; sous-label seulement par relation datée couvrant la date de l'édition ; date de la parution : la plus ancienne édition sous le label | ENT-16 | F-Q52 | [EXISTANT] — `CollecteMusiqueTest` |
-| Une requête par seconde pour toute l'instance, `User-Agent` avec contact, reprise sur 503 et 429, cache de 30 jours, un passage borné (10 pages de 100, 50 éditions créditées, 5 sous-labels) | ENT-17, INV-7 | limite de MusicBrainz ; F-Q48, F-Q53 | [EXISTANT] — `ClientMusicBrainzTest`, `CacheMusicBrainzTest`, `CollecteMusiqueTest` ; jamais exécuté contre MusicBrainz réel |
-| Un passage ne commence plus d'artiste ni de label une heure après son début ; l'entité en cours va au bout, les restantes passent les premières au passage suivant ; une jauge compte les entités non commencées | ENT-20, ENT-17 | AUD-PER-44 ; [DÉCISION] du porteur du projet, 2026-12-15 (`PT1H`, jauge) | [EXIGENCE — `mutualiser-clients-sources-externes` (archivé)] ; [EXISTANT] — `PassageCollecte`, `CollecteMusique`, `CollecteMusiqueTest` |
+| Nouveau groupe de parutions d'un artiste principal : un événement, restitué avec l'option « parutions » ; première collecte d'une entité enregistrée sans restitution ; date partielle complétée au premier jour avec sa précision ; date absente : jour d'observation | ENT-13, INV-5 | documentation MusicBrainz ; F-Q49, F-Q51 | [EXISTANT] — `CollecteMusiqueParutionsTest`, `DatesMusiqueTest`, `EvenementsEntitesTest` |
+| Édition d'un groupe connu : restituée avec « rééditions » ou pour un format coché, dans le territoire choisi ou dans le monde (`XW`) | ENT-14, INV-6 | F-Q50 | [EXISTANT] — `CollecteMusiqueParutionsTest`, `EvenementsEntitesTest` |
+| Participation ou crédit avec son rôle (invité, production, composition, arrangement) ; autres relations non suivies | ENT-15 | catalogue du 2026-11-29 | [EXISTANT] — `CollecteMusiqueCreditsEtPassagesTest` |
+| Label : parutions dont une édition porte son MBID ; sous-label seulement par relation datée couvrant la date de l'édition ; date de la parution : la plus ancienne édition sous le label | ENT-16 | F-Q52 | [EXISTANT] — `CollecteMusiqueCreditsEtPassagesTest` |
+| Une requête par seconde pour toute l'instance, `User-Agent` avec contact, reprise sur 503 et 429, cache de 30 jours, un passage borné (10 pages de 100, 50 éditions créditées, 5 sous-labels) | ENT-17, INV-7 | limite de MusicBrainz ; F-Q48, F-Q53 | [EXISTANT] — `ClientMusicBrainzTest`, `CacheMusicBrainzTest`, `CollecteMusiqueCreditsEtPassagesTest` ; jamais exécuté contre MusicBrainz réel |
+| Un passage ne commence plus d'artiste ni de label une heure après son début ; l'entité en cours va au bout, les restantes passent les premières au passage suivant ; une jauge compte les entités non commencées | ENT-20, ENT-17 | AUD-PER-44 ; [DÉCISION] du porteur du projet, 2026-12-15 (`PT1H`, jauge) | [EXIGENCE — `mutualiser-clients-sources-externes` (archivé)] ; [EXISTANT] — `PassageCollecte`, `CollecteMusique`, `CollecteMusiqueCreditsEtPassagesTest` |
 | Adresse de MusicBrainz, comme celle de TMDB, en https, http admis vers la machine locale seulement, contrôlée au démarrage | ENT-19 | AUD-SEC-44 ; E-Q43, F-Q53 | [EXIGENCE — `mutualiser-clients-sources-externes` (archivé)] ; [EXISTANT] — `ParametresMusicBrainzTest`, `AdresseTmdbTest` |
 | Rubrique « Parutions » du profil `culture`, thème « Musique » de « Actualités » avec la mention de MusicBrainz en texte | ENT-18, PRF-16, PRF-21 | DE-3 ; décision du 2026-12-07 | [EXISTANT] — `ManifesteCultureTest`, `ActualitesParThemeTest`, `argos-ui/tests/vues/actualites.spec.ts` |
 | Médias musicaux lus par flux RSS seulement, articles d'un média musical suivi rangés sous « Musique » | ENT-18, ENT-08 | DE-3 ; F-Q60 | [EXISTANT] — fiche `consequence` (famille `musique`), `CatalogueMediasTest`, `ActualitesMediasMusicauxTest` |
@@ -315,13 +315,13 @@ Les autres questions du lot (A-Q1 à A-Q3, B-Q1 à B-Q10, C-Q11 à C-Q21, D-Q22 
 | ENT-10 | S1, S2 | DC-1 | 1.10, 3.2, 5.3 | `CollecteSortiesTest`, `argos-ui/tests/vues/entites.spec.ts`, `e2e/tests/entites.spec.ts` (réussi en intégration continue le 2026-12-10) |
 | ENT-11 | S1, S2 | — | 1.10 | `EntitesResourceTest`, `SchemaEntitesTest` |
 | ENT-12 | S1 à S3 | DC-5 | 1.3 | `EntitesResourceTest`, `SourceMusicBrainzTest` |
-| ENT-13 | S1, S2 | DC-5, DC-6 | 2.2 | `CollecteMusiqueTest`, `DatesMusiqueTest` |
-| ENT-14 | S1 | DC-6 | 2.3, 3.3 | `CollecteMusiqueTest`, `EvenementsEntitesTest`, `argos-ui/tests/vues/entites.spec.ts` |
-| ENT-15 | S1 | DC-6 | 2.4, 3.3 | `CollecteMusiqueTest`, `argos-ui/tests/vues/entites.spec.ts` |
-| ENT-16 | S1 | — | 2.5 | `CollecteMusiqueTest` |
-| ENT-17 | S1, S2 | DC-6 | 1.1, 1.2, 2.2 | `ClientMusicBrainzTest`, `CacheMusicBrainzTest`, `CollecteMusiqueTest` |
+| ENT-13 | S1, S2 | DC-5, DC-6 | 2.2 | `CollecteMusiqueParutionsTest`, `DatesMusiqueTest` |
+| ENT-14 | S1 | DC-6 | 2.3, 3.3 | `CollecteMusiqueParutionsTest`, `EvenementsEntitesTest`, `argos-ui/tests/vues/entites.spec.ts` |
+| ENT-15 | S1 | DC-6 | 2.4, 3.3 | `CollecteMusiqueCreditsEtPassagesTest`, `argos-ui/tests/vues/entites.spec.ts` |
+| ENT-16 | S1 | — | 2.5 | `CollecteMusiqueCreditsEtPassagesTest` |
+| ENT-17 | S1, S2 | DC-6 | 1.1, 1.2, 2.2 | `ClientMusicBrainzTest`, `CacheMusicBrainzTest`, `CollecteMusiqueCreditsEtPassagesTest` |
 | ENT-18 | S1, S2 | — | 3.1, 3.2 | `ManifesteCultureTest`, `ActualitesParThemeTest`, `argos-ui/tests/vues/actualites.spec.ts` |
 | ENT-19 | S1 à S5 | D3, DC-1 (`mutualiser-clients-sources-externes`) | 2.1 à 2.3 | `AdresseSourceTest`, `AdresseTmdbTest`, `ParametresMusicBrainzTest`, `AdressesControleesAuDemarrageTest` |
-| ENT-20 | S1 à S4 | D4, DC-3 (`mutualiser-clients-sources-externes`) | 3.1, 4.1 à 4.3 | `CollecteMusiqueTest` |
+| ENT-20 | S1 à S4 | D4, DC-3 (`mutualiser-clients-sources-externes`) | 3.1, 4.1 à 4.3 | `CollecteMusiqueCreditsEtPassagesTest` |
 | ENT-21 [EXIGENCE — `filtrer-recherche-entites-en-base` (archivé)] | S1 à S8 | D1 à D5, DC-1 à DC-3 (`filtrer-recherche-entites-en-base`) | 1.1 à 3.6 | `RechercheEntitesTest`, `NomsNormalisesEntitesTest`, `RepriseNomsEntitesTest`, `MigrationV60Test`, `EntitesResourceTest`, `argos-ui/tests/vues/entites.spec.ts`, `e2e/performance/recherche-entites.mjs` |
 | ENT-22 [EXIGENCE — `filtrer-recherche-entites-en-base` (archivé)] | S1, S2 | — | 3.7, 3.8 | `TexteChercheMinimalTest`, `EntitesResourceTest` |

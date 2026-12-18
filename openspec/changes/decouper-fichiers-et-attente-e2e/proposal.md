@@ -8,7 +8,7 @@ Deux fichiers portent plusieurs responsabilités au-delà du seuil de lecture de
 
 - `argos-ui/src/views/RechercheView.vue` compte 605 lignes (`wc -l`) : formulaire de critères, « Sujets à suivre », « Éléments de veille » paginés et « Mes vues » enregistrées dans un même composant (AUD-QUA-44).
 - `argos-server/src/main/java/io/argos/workspace/subscription/SubscriptionService.java` compte 667 lignes : validation des demandes, contrôle des filtres, suivis uniques sous verrou, lectures, changements d'état et retrait dans une même classe ; `node scripts/signaler-fichiers-longs.mjs` le signale avec 24 autres fichiers Java (AUD-QUA-44).
-- `argos-server/src/test/java/io/argos/entites/CollecteMusiqueTest.java` compte 931 lignes (`wc -l`) pour un seuil de 800 lignes : les scénarios ENT-13 à ENT-16 de la collecte musicale (groupes de parutions, éditions, rééditions, rejeu sans doublon, correction de date) et leurs réponses factices tiennent dans une même classe [EXISTANT — `argos-server/src/test/java/io/argos/entites/CollecteMusiqueTest.java`, `:126-284` réponses factices et lectures, `:284-434` scénarios].
+- `CollecteMusiqueTest.java` (dossier `argos-server/src/test/java/io/argos/entites/`) compte 931 lignes (`wc -l`) pour un seuil de 800 lignes : les scénarios ENT-13 à ENT-16 de la collecte musicale (groupes de parutions, éditions, rééditions, rejeu sans doublon, correction de date) et leurs réponses factices tiennent dans une même classe [EXISTANT — `CollecteMusiqueTest.java` au HEAD `47c04b3d`, `:126-284` réponses factices et lectures, `:284-434` scénarios].
 - `e2e/tests/chaine-automatisee.spec.ts:153-155` attend 5 secondes (`page.waitForTimeout(5_000)`) puis vérifie l'absence d'alerte pour l'abonnement suspendu : le parcours perd 5 secondes, et une alerte produite après ce délai passerait inaperçue ; c'est la seule attente fixe de `e2e/tests` (AUD-TST-40).
 
 Le sprint 2 de l'audit place ces constats sans prérequis ; son critère de sortie exige qu'aucun test n'attende un délai fixe pour constater une absence [EXISTANT — `/docs/audit/2026-12-14/sprints.md`, « Sprint 2 »].
@@ -39,7 +39,7 @@ Aucune — refactoring à comportement constant et test E2E rendu déterministe 
 
 - `argos-ui/src/views/RechercheView.vue` et ses composants de section ; `argos-ui/tests/recherche.test.mjs` (lecture des sources de l'écran).
 - `argos-server/src/main/java/io/argos/workspace/subscription/SubscriptionService.java` et les classes extraites du même paquet ; `argos-server/src/test/java/io/argos/workspace/subscription/SubscriptionServiceTest.java`, `UniciteSuiviSujetTest` (références aux méthodes déplacées) ; `argos-server/src/test/java/io/argos/architecture/SubscriptionIsolationTest.java` (règle des changements d'état).
-- `argos-server/src/test/java/io/argos/entites/CollecteMusiqueTest.java` et les classes de test extraites du même dossier.
+- `CollecteMusiqueTest.java` (`argos-server/src/test/java/io/argos/entites/`) et les classes de test extraites du même dossier.
 - `e2e/tests/chaine-automatisee.spec.ts`, `e2e/support/donnees.ts` (abonnement du témoin, lecture de ses alertes), `e2e/README.md`.
 - `/docs/architecture/arc42/05-vue-blocs.md` (§5.3, lignes `workspace` qui citent `SubscriptionService`) et `/docs/specifications/recherche-veille.md` (fichier de l'écran cité).
 

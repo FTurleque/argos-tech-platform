@@ -2,7 +2,7 @@
 // et règles de sécurité de l'écran (aucun fetch hors du client, aucun v-html, liens filtrés).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { route } from './support/routes.mjs'
 import {
   PERIODES,
@@ -26,6 +26,13 @@ import { construireNavigation } from '../src/contenu/navigation.ts'
 const PROJET_A = '0b8e6c1a-2f4d-4c3e-9a1b-7d5e3f2a1c00'
 const PROJET_B = 'a1b2c3d4-e5f6-4a7b-8c9d-0e1f2a3b4c5d'
 const source = (chemin) => readFileSync(new URL(chemin, import.meta.url), 'utf8')
+
+/** Sources de l'écran : la vue et, s'il existe, le dossier de ses sections. */
+function sourcesEcran() {
+  const dossier = new URL('../src/views/recherche/', import.meta.url)
+  const sections = existsSync(dossier) ? readdirSync(dossier).filter((nom) => nom.endsWith('.vue') || nom.endsWith('.ts')).sort() : []
+  return [source('../src/views/RechercheView.vue'), ...sections.map((nom) => source(`../src/views/recherche/${nom}`))].join('\n')
+}
 
 test('un formulaire vide ne produit aucun critère, et une page 0 de 20 éléments', () => {
   const criteres = criteresDuFormulaire(formulaireVide())
@@ -191,7 +198,7 @@ test('écran de recherche : routes, lien de navigation, aucun v-html, liens sour
     publique: false,
   })
   for (const desktop of [false, true]) assert.ok(adressesDeNavigation(desktop).includes('/recherche'), `desktop=${desktop}`)
-  const vue = source('../src/views/RechercheView.vue')
+  const vue = sourcesEcran()
   assert.doesNotMatch(vue, /v-html/)
   assert.doesNotMatch(vue, /:href="element\.lien"/)
   assert.match(vue, /urlSure\(element\.lien\)/)
@@ -212,7 +219,7 @@ test('recherche : délai propre aux recherches, annulation des chargements dépa
   const client = source('../src/api/client.ts')
   assert.match(client, /'DELAI_DEPASSE'/)
   assert.match(client, /'ANNULE'/)
-  const vue = source('../src/views/RechercheView.vue')
+  const vue = sourcesEcran()
   assert.match(vue, /echec\.motif === 'DELAI_DEPASSE'/)
   assert.match(vue, /chargementCourant\?\.abort\(\)/)
   assert.match(vue, /if \(signal\.aborted\) return/)

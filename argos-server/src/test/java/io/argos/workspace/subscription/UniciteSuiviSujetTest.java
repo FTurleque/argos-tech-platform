@@ -113,7 +113,7 @@ class UniciteSuiviSujetTest {
             QuarkusTransaction.begin();
             Jdbc.surConnexion(dataSource, "pose du verrou de test impossible", connexion -> Jdbc.lister(connexion,
                     "SELECT pg_advisory_xact_lock(hashtext(?::text))",
-                    Jdbc.parametres(SubscriptionService.cleVerrouSuivi(alice, "python")), resultat -> 1));
+                    Jdbc.parametres(SuivisUniques.cleVerrouSuivi(alice, "python")), resultat -> 1));
             Future<SubscriptionService.Suivi> suivi = executeur.submit(() -> subscriptions.suivreSujet(suivi(alice, "python"), alice));
 
             Awaitility.await().atMost(DELAI_SECONDES, TimeUnit.SECONDS).until(() -> baseDeTest
