@@ -183,6 +183,10 @@ jobs:
           node node_modules/electron-builder/cli.js --linux --publish never
           test -f release/latest-linux.yml
           ls -l release/ARGOS-*.AppImage
+      # NOT-11-S5 : fusibles lus dans le binaire Linux décompressé, comme le job « construction » de la publication.
+      - name: Fusibles Electron du binaire Linux
+        if: ${{ steps.manifestes.outputs.modifies == 'true' }}
+        run: node scripts/verifier-fusibles.mjs release/linux-unpacked/argos-desktop
 
   outils:
     name: Scripts, documentation et e2e (types, tests sans pile)

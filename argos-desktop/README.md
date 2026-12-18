@@ -31,6 +31,10 @@ Le client n'ouvre dans le navigateur du système qu'une adresse `https`, ou `htt
 
 La page d'autorisation de la connexion suit la même règle : un émetteur `http` hors bouclage (par exemple `http://nas:8180/realms/argos` sur le réseau local) n'ouvre pas la page et un message nomme l'adresse refusée. Publier l'émetteur en HTTPS ([guide de déploiement](../docs/deploiement/synology-et-pc.md#https-derrière-le-reverse-proxy)) ; le poste de développement, où l'émetteur est `http://localhost:8180/realms/argos`, n'est pas concerné.
 
+## Binaire publié et permissions
+
+La page n'obtient que la permission `notifications`, aussi bien quand elle la demande que quand elle en vérifie l'état (NOT-11). Le client publié ignore `ELECTRON_RUN_AS_NODE`, `NODE_OPTIONS`, `NODE_EXTRA_CA_CERTS` et `--inspect` : il ne sert pas d'interpréteur Node.js, n'accepte aucune option d'exécution Node.js injectée par l'environnement et n'ouvre aucun inspecteur (fusibles Electron `RunAsNode`, `EnableNodeOptionsEnvironmentVariable` et `EnableNodeCliInspectArguments` désactivés). Le client n'appelle aucun service par la pile TLS de Node.js : aucun poste ne dépendait de `NODE_EXTRA_CA_CERTS`. Les développeurs lancent `npm run dev` ou `npm start`, binaire d'Electron non empaqueté, qui n'est pas concerné. Après `npm run dist`, `node scripts/verifier-fusibles.mjs release/win-unpacked/ARGOS.exe` (ou `release/linux-unpacked/argos-desktop`) lit les fusibles du binaire construit.
+
 ## Nouvelles versions
 
 Les versions sont publiées sur les releases GitHub du dépôt (étiquettes `desktop-v<version>`). Au démarrage, sous Windows et Linux, le client cherche une version plus récente : il ne la télécharge ni ne l'installe, il l'annonce par une notification qui ouvre la page de sa release ([ADR-0048](../docs/architecture/adr/0048-annonce-des-versions-du-client-desktop.md)). `ARGOS_MISE_A_JOUR=off` coupe la recherche.

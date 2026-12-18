@@ -105,6 +105,7 @@ function creerJournal() {
     schemasPrivilegies: [],
     protocoles: new Map(),
     gestionnairePermissions: null,
+    gestionnaireVerification: null,
     ouverturesExternes: [],
     messages: [],
     reponseMessage: async () => ({ response: 0 }),
@@ -166,6 +167,7 @@ function creerElectronPrincipal({ empaquetee, lireFichier, dossierUtilisateur, i
     session: {
       defaultSession: {
         setPermissionRequestHandler(gestionnaire) { journal.gestionnairePermissions = gestionnaire; },
+        setPermissionCheckHandler(gestionnaire) { journal.gestionnaireVerification = gestionnaire; },
       },
     },
     shell: {
