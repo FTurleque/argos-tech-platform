@@ -92,12 +92,14 @@ public class ReferentielMetiers {
     /**
      * Page des métiers dont l'intitulé ou une appellation contient tous les mots du texte, triés par code.
      *
-     * @throws IllegalArgumentException si le texte compte moins de {@value #TEXTE_MIN} ou plus de {@value #TEXTE_MAX} caractères
+     * @throws IllegalArgumentException si le texte compte moins de {@value #TEXTE_MIN} ou plus de {@value #TEXTE_MAX} caractères, ou
+     *                                  contient un caractère de contrôle
      */
     public Page<Metier> chercher(String texte, Pagination pagination) {
         String cherche = texte == null ? "" : texte.strip();
-        if (cherche.length() < TEXTE_MIN || cherche.length() > TEXTE_MAX) {
-            throw new IllegalArgumentException("texte cherché : de " + TEXTE_MIN + " à " + TEXTE_MAX + " caractères");
+        if (cherche.length() < TEXTE_MIN || cherche.length() > TEXTE_MAX || cherche.chars().anyMatch(Character::isISOControl)) {
+            throw new IllegalArgumentException("texte cherché : de " + TEXTE_MIN + " à " + TEXTE_MAX
+                    + " caractères, sans caractère de contrôle");
         }
         List<String> motifs = Arrays.stream(TexteComparable.normaliser(cherche).split("\\s+")).filter(mot -> !mot.isEmpty())
                 .map(mot -> "%" + mot.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%").toList();

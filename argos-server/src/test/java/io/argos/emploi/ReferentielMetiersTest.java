@@ -116,6 +116,13 @@ class ReferentielMetiersTest {
         assertThrows(IllegalArgumentException.class, () -> referentiel.chercher("́́", Pagination.PREMIERE));
     }
 
+    /** Un caractère de contrôle n'est pas transmis à la base, qui rejette le NUL : le texte est refusé comme un texte trop long. */
+    @Test
+    void unCaractereDeControleEstRefuse() {
+        assertThrows(IllegalArgumentException.class, () -> referentiel.chercher("\u0000\u0000", Pagination.PREMIERE));
+        assertThrows(IllegalArgumentException.class, () -> referentiel.chercher("java\u0007dev", Pagination.PREMIERE));
+    }
+
     @Test
     void unMetierConnuLeResteSeulementDansLeReferentiel() {
         assertTrue(referentiel.connu("M1805"));

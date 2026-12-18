@@ -106,6 +106,14 @@ class BarometresResourceTest {
         RestAssured.given().when().get("/api/v1/emploi/metiers?q=java").then().statusCode(401);
     }
 
+    /** Un caractère de contrôle dans le texte cherché est refusé par un 400, comme pour la recherche d'entités. */
+    @Test
+    void metiersUnCaractereDeControleEstRefuse() {
+        Api.enTantQue("ines").queryParam("q", "\u0000\u0000").when().get("/api/v1/emploi/metiers").then().statusCode(400)
+                .body("code", org.hamcrest.Matchers.equalTo("DONNEE_INVALIDE"))
+                .body("attribut", org.hamcrest.Matchers.equalTo("q"));
+    }
+
     /** EMP-03 : les territoires proposés sont ceux de France, la France entière d'abord ; un texte les filtre. */
     @Test
     void territoiresDeFranceSeulement() {
