@@ -4578,7 +4578,7 @@
             "type" : "integer"
           }
         }, {
-          "description" : "Texte cherché dans l'intitulé et les appellations, de 2 à 100 caractères, 2 au moins une fois sans accents",
+          "description" : "Texte cherché dans l'intitulé et les appellations, de 2 à 100 caractères, 2 au moins une fois sans accents, sans caractère de contrôle hors blancs",
           "in" : "query",
           "name" : "q",
           "schema" : {
@@ -4612,7 +4612,7 @@
                 }
               }
             },
-            "description" : "Texte absent, de moins de 2 caractères une fois sans accents ou de plus de 100 caractères (DONNEE_INVALIDE)"
+            "description" : "Texte absent, de moins de 2 caractères une fois sans accents, de plus de 100 caractères ou avec un caractère de contrôle (DONNEE_INVALIDE)"
           },
           "401" : {
             "description" : "Non authentifié"

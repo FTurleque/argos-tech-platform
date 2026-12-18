@@ -90,16 +90,22 @@ public class ReferentielMetiers {
     @Inject
     DataSource dataSource;
 
+    /** Un blanc (espace, tabulation, saut de ligne) sépare les mots ; tout autre caractère de contrôle, NUL compris, est refusé. */
+    private static boolean estControleHorsBlanc(int caractere) {
+        return Character.isISOControl(caractere) && !Character.isWhitespace(caractere);
+    }
+
     /**
      * Page des métiers dont l'intitulé ou une appellation contient tous les mots du texte, triés par code.
      *
-     * @throws IllegalArgumentException si le texte compte moins de {@value #TEXTE_MIN} caractères une fois sans accents ou plus de
-     *                                  {@value #TEXTE_MAX} caractères
+     * @throws IllegalArgumentException si le texte compte moins de {@value #TEXTE_MIN} caractères une fois sans accents, plus de
+     *                                  {@value #TEXTE_MAX} caractères, ou contient un caractère de contrôle autre qu'un blanc
      */
     public Page<Metier> chercher(String texte, Pagination pagination) {
         String cherche = texte == null ? "" : texte.strip();
-        if (cherche.length() > TEXTE_MAX) {
-            throw new IllegalArgumentException("texte cherché : de " + TEXTE_MIN + " à " + TEXTE_MAX + " caractères");
+        if (cherche.length() > TEXTE_MAX || cherche.chars().anyMatch(ReferentielMetiers::estControleHorsBlanc)) {
+            throw new IllegalArgumentException("texte cherché : de " + TEXTE_MIN + " à " + TEXTE_MAX
+                    + " caractères, sans caractère de contrôle autre qu'un blanc");
         }
         String comparable = TexteComparable.normaliser(cherche);
         if (comparable.length() < TEXTE_MIN) {
