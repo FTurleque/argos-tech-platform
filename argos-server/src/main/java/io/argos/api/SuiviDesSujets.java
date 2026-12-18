@@ -13,6 +13,7 @@ import io.argos.api.SujetVue.EtatSuivi;
 import io.argos.catalog.sujet.CatalogueSujets;
 import io.argos.catalog.sujet.FicheSujet;
 import io.argos.catalog.sujet.StatistiquesSujets;
+import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
@@ -65,12 +66,14 @@ public class SuiviDesSujets {
      * @param categorie catégorie demandée, ou {@code null}
      * @param texte     texte cherché dans le libellé, la description et les mots-clés, ou {@code null}
      * @param suivisSeulement vrai pour ne garder que les sujets suivis ou inclus
+     * @throws DonneeInvalide si le texte ne compte aucun caractère une fois sans accents ; le refus précède toute lecture
      */
     public Page<SujetVue> catalogue(Caller caller, String categorie, String texte, boolean suivisSeulement,
             Pagination pagination) {
+        List<FicheSujet> fiches = catalogue.rechercher(categorie, texte);
         Etats etats = etats(caller);
         Map<String, StatistiquesSujets.Statistique> indicateurs = statistiques.lire(caller.accountId());
-        List<SujetVue> retenus = catalogue.rechercher(categorie, texte).stream()
+        List<SujetVue> retenus = fiches.stream()
                 .map(fiche -> vue(fiche, etats.etatDe(fiche.identifiant()), indicateurs.get(fiche.identifiant())))
                 .filter(sujet -> !suivisSeulement || sujet.etatSuivi() != EtatSuivi.NON_SUIVI)
                 .toList();
