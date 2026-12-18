@@ -2,6 +2,8 @@
   "paths": {
     "adrs": "docs/architecture/adr"
   },
-  "domains": {},
+  "domains": {
+    "security": "SEC"
+  },
   "baseBranch": "origin/main"
 }
