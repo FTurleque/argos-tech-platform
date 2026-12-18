@@ -3,15 +3,15 @@
 | Élément | Valeur |
 |---|---|
 | Préfixe d'exigences | `SUJ` |
-| Spec de référence | [`/openspec/specs/catalogue-sujets/spec.md`](/openspec/specs/catalogue-sujets/spec.md) (SUJ-01 à SUJ-12) |
-| Changement actif | [`filtrer-recherche-entites-en-base`](/openspec/changes/filtrer-recherche-entites-en-base/specs/catalogue-sujets/spec.md) (SUJ-14 : texte cherché compté sans accents) |
+| Spec de référence | [`/openspec/specs/catalogue-sujets/spec.md`](/openspec/specs/catalogue-sujets/spec.md) (SUJ-01 à SUJ-14) |
+| Changement archivé du 2026-12-18 | [`filtrer-recherche-entites-en-base`](/openspec/changes/archive/2026-12-18-filtrer-recherche-entites-en-base/specs/catalogue-sujets/spec.md) (SUJ-14 : texte cherché compté sans accents) |
 | Changements archivés du 2026-12-12 | [`refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/proposal.md) (SUJ-02, SUJ-05 et SUJ-07 modifiées : page « Gérer ma veille » ; SUJ-13) |
 | Changement archivé du 2026-12-11 | [`suivre-des-sujets`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md) (SUJ-01 à SUJ-12, ABO-10, PRF-15) |
 | Lots suivants | étude du 2026-11-29 (propositions « Pour vous », profil `culture`) : aucun changement ouvert |
 | Statut de la capacité | livrée : serveur, page « Gérer ma veille » (`#/abonner/veille`), dix fiches de la catégorie Développement et affichage dans l'IHM des sujets suivis, des échéances de produits et des sujets retirés existent ; l'E2E prouve suivre et ne plus suivre depuis « Gérer ma veille », sans image externe (SUJ-03-S1, SUJ-04-S1, SUJ-07-S1, tâche 7.4) ; la qualification des sources (tâche 2.2) est prouvée par la recette du 2026-12-11 sur l'installation du porteur : les dix produits des sujets sont `A_JOUR` après leur première synchronisation |
 | Composants (arc42 §5) | `catalog`, `workspace` (abonnements), `release-radar`, `impact-engine`, `API & Security`, IHM `argos-ui` (couches contenu et mise en page), client desktop (même page) ; détail en [§5.4.4](../architecture/arc42/05-vue-blocs.md#544-sujets-suivables-adr-0044--accepté) |
 
-Les exigences SUJ-01 à SUJ-12 portent le statut [EXIGENCE] dans la spec de référence. Chaque ligne ci-dessous porte en plus son classement de l'existant ([EXISTANT]) et sa preuve. [DÉCISION] du porteur du projet (2026-11-29) : D-1 à D-7 de la [proposition](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md#sources-et-preuves). ADR-0044 est `Accepté`.
+Les exigences SUJ-01 à SUJ-14 portent le statut [EXIGENCE] dans la spec de référence. Chaque ligne ci-dessous porte en plus son classement de l'existant ([EXISTANT]) et sa preuve. [DÉCISION] du porteur du projet (2026-11-29) : D-1 à D-7 de la [proposition](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md#sources-et-preuves). ADR-0044 est `Accepté`.
 
 ## Objectif
 
@@ -153,7 +153,7 @@ La fiche est relue à chaque restitution : une fiche corrigée s'applique à tou
 
 - Scénarios `SUJ-01-S1` à `SUJ-12-S8` de la [spec du changement](/openspec/specs/catalogue-sujets/spec.md), prouvés par les tests de la traçabilité ci-dessous, dont SUJ-03-S1, SUJ-04-S1 et SUJ-07-S1 de bout en bout par l'E2E `e2e/tests/sujets.spec.ts` (tâche 7.4).
 - Scénarios ABO-10-S1 à S4 et PRF-15-S1 à S4, décrits dans les fiches [`abonnements-veille`](abonnements-veille.md) et [`profils-veille`](profils-veille.md).
-- SUJ-14-S1 du [delta de `filtrer-recherche-entites-en-base`](/openspec/changes/filtrer-recherche-entites-en-base/specs/catalogue-sujets/spec.md), prouvé par `CatalogueSujetsTest` et `SujetsResourceTest`.
+- SUJ-14-S1 du [delta de `filtrer-recherche-entites-en-base`](/openspec/changes/archive/2026-12-18-filtrer-recherche-entites-en-base/specs/catalogue-sujets/spec.md), prouvé par `CatalogueSujetsTest` et `SujetsResourceTest`.
 - SUJ-02-S1 à S5 (page « Gérer ma veille ») et SUJ-13-S1 à S3 de la spec de référence ; [delta de `refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/specs/catalogue-sujets/spec.md).
 
 ## Interprétations introduites par un changement
@@ -209,7 +209,7 @@ Q-11 est tranchée ([DÉCISION] du porteur, 2026-12-08) : motifs dans « Ma veil
 | SUJ-02 | SUJ-02-S1 à S5 | DC-1 ; DF-SUJ-1 | 4.1, 4.3, 7.1 à 7.3 | `SujetsResourceTest`, `SujetsRequetesConstantesTest`, `gerer-veille.spec.ts`, `mises-en-page-sujets.test.mjs`, `sujets.test.mjs` |
 | SUJ-02 (modifiée) | SUJ-02-S1 à S5 | [`refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/design.md) « Arborescence et adresses », DC-1 | 3.1 | `argos-ui/tests/vues/gerer-veille.spec.ts` (S1 à S5), `argos-ui/tests/mises-en-page-sujets.test.mjs` (S3), `argos-ui/tests/sujets.test.mjs` (S1, S5) ; E2E `e2e/tests/sujets.spec.ts` (S1) — écrits, exécution non consignée |
 | SUJ-13 | SUJ-13-S1 à S3 | `refondre-navigation-et-pages` « Arborescence et adresses », DC-1 | 3.1 | `argos-ui/tests/vues/gerer-veille.spec.ts` (S1 au niveau de la page, S2), `argos-ui/tests/vues/entites.spec.ts` (S2), `argos-ui/tests/vues/gerer-actualite.spec.ts` (S3), `argos-ui/tests/vues/sources-web.spec.ts` (S3), `argos-ui/tests/sources-web.test.mjs` (S3) — écrits, exécution non consignée |
-| SUJ-14 [EXIGENCE — `filtrer-recherche-entites-en-base`] | SUJ-14-S1 | — | 3.9 (`filtrer-recherche-entites-en-base`) | `CatalogueSujetsTest`, `SujetsResourceTest`, `TexteChercheTest` |
+| SUJ-14 [EXIGENCE — `filtrer-recherche-entites-en-base` (archivé)] | SUJ-14-S1 | — | 3.9 (`filtrer-recherche-entites-en-base`) | `CatalogueSujetsTest`, `SujetsResourceTest`, `TexteChercheTest` |
 | SUJ-03 | SUJ-03-S1 à S3 | DC-2 ; DF-SUJ-1 | 3.3, 4.2, 7.4 | `SujetsResourceTest`, `UniciteSuiviSujetTest`, E2E `sujets.spec.ts` |
 | SUJ-04 | SUJ-04-S1, S2 | DC-2 ; DF-SUJ-1 | 4.2, 7.4 | `SujetsResourceTest`, E2E `sujets.spec.ts` |
 | SUJ-05 | SUJ-05-S1 | DC-2 ; DF-SUJ-1 | 4.1, 7.3 | `SujetsResourceTest`, `gerer-veille.spec.ts` |
