@@ -5,7 +5,6 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
@@ -14,6 +13,7 @@ import java.util.Optional;
 import org.junit.jupiter.api.Test;
 
 import io.argos.testsupport.HorlogeReglable;
+import io.argos.testsupport.ReglagesDeSources;
 
 /**
  * Adresse de la source TMDB (ENT-19) : https exigé, http admis vers la machine locale seulement ; une adresse refusée arrête
@@ -26,7 +26,7 @@ class AdresseTmdbTest {
     private static final Optional<String> CLE = Optional.of("cle-secrete-de-test-0123456789");
 
     private static ClientTmdb client(String adresse, Optional<String> cle) {
-        return new ClientTmdb(adresse, cle, Duration.ofSeconds(1), 1024, 10,
+        return new ClientTmdb(ReglagesDeSources.tmdb(adresse, cle).configuration(),
                 new HorlogeReglable(Instant.parse("2026-12-15T10:00:00Z"), ZoneOffset.UTC), new EtatTmdb());
     }
 

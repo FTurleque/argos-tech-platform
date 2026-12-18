@@ -5,11 +5,12 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import java.time.Duration;
 import java.util.List;
 import java.util.Optional;
 
 import org.junit.jupiter.api.Test;
+
+import io.argos.testsupport.ReglagesDeSources;
 
 /**
  * Configuration de la source MusicBrainz : adresse en https, http admis vers la machine locale seulement (ENT-19) ; une
@@ -22,8 +23,7 @@ class ParametresMusicBrainzTest {
     private static final Optional<String> CONTACT = Optional.of("exploitation@exemple.test");
 
     private static ParametresMusicBrainz parametres(String adresse, Optional<String> contact) {
-        return new ParametresMusicBrainz(adresse, contact, "1.2.3", Duration.ofSeconds(1), 1024, Duration.ofSeconds(1),
-                Duration.ofSeconds(3), 10);
+        return new ParametresMusicBrainz(ReglagesDeSources.musicBrainz(adresse, contact).configuration());
     }
 
     private static void refusee(String adresse) {

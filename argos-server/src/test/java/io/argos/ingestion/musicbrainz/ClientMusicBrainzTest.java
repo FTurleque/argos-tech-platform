@@ -34,6 +34,7 @@ import io.argos.ingestion.musicbrainz.DonneesMusicBrainz.Resultat;
 import io.argos.ingestion.musicbrainz.DonneesMusicBrainz.SousLabel;
 import io.argos.ingestion.musicbrainz.DonneesMusicBrainz.Tranche;
 import io.argos.testsupport.HorlogeReglable;
+import io.argos.testsupport.ReglagesDeSources;
 import io.argos.testsupport.ServeurHttpSimule;
 import io.argos.testsupport.ServeurHttpSimule.Stub;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -112,8 +113,9 @@ class ClientMusicBrainzTest {
     }
 
     private ClientMusicBrainz client(Optional<String> contact, Duration intervalle, Duration attenteRecherche, long tailleMax) {
-        ParametresMusicBrainz parametres = new ParametresMusicBrainz(serveur.base() + "/ws/2", contact, "1.2.3",
-                Duration.ofSeconds(5), tailleMax, intervalle, attenteRecherche, 3);
+        ParametresMusicBrainz parametres = new ParametresMusicBrainz(ReglagesDeSources.musicBrainz(serveur.base() + "/ws/2", contact)
+                .avec("delai", Duration.ofSeconds(5)).avec("taille-max-octets", tailleMax).avec("intervalle", intervalle)
+                .avec("attente-recherche", attenteRecherche).configuration());
         RetryPolicy reprise = new RetryPolicy(3, Duration.ofSeconds(2), Duration.ofMinutes(5), 3);
         return new ClientMusicBrainz(parametres, horloge, sommeil, reprise, etat, cache, new SimpleMeterRegistry());
     }
