@@ -12,7 +12,6 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -24,6 +23,7 @@ import io.argos.commun.DonneeInvalide;
 import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 import io.argos.commun.securite.Caller;
+import io.quarkus.runtime.Startup;
 import io.quarkus.security.Authenticated;
 
 /**
@@ -35,6 +35,7 @@ import io.quarkus.security.Authenticated;
 @Tag(name = "Sujets")
 @Authenticated
 @Produces(MediaType.APPLICATION_JSON)
+@Startup
 public class SujetsResource extends RessourceLimiteeParCompte {
 
     /** Longueur maximale du texte cherché. */
@@ -78,12 +79,8 @@ public class SujetsResource extends RessourceLimiteeParCompte {
     @Inject
     SuiviDesSujets suivi;
 
-    @ConfigProperty(name = "argos.sujets.debit.requetes-par-minute", defaultValue = "60")
-    int requetesParMinute;
-
-    @Override
-    int debitParMinute() {
-        return requetesParMinute;
+    public SujetsResource() {
+        super("argos.sujets.debit.requetes-par-minute");
     }
 
     @GET

@@ -15,7 +15,6 @@ import jakarta.ws.rs.QueryParam;
 import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 
-import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.eclipse.microprofile.openapi.annotations.Operation;
 import org.eclipse.microprofile.openapi.annotations.media.Content;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
@@ -27,6 +26,7 @@ import io.argos.catalog.territoire.Territoire;
 import io.argos.commun.Page;
 import io.argos.commun.securite.Caller;
 import io.argos.emploi.ReferentielMetiers;
+import io.quarkus.runtime.Startup;
 import io.quarkus.security.Authenticated;
 
 /**
@@ -38,6 +38,7 @@ import io.quarkus.security.Authenticated;
 @Tag(name = "Emploi")
 @Authenticated
 @Produces(MediaType.APPLICATION_JSON)
+@Startup
 public class BarometresResource extends RessourceLimiteeParCompte {
 
     /**
@@ -57,12 +58,8 @@ public class BarometresResource extends RessourceLimiteeParCompte {
     @Inject
     SuiviDesBarometres suivi;
 
-    @ConfigProperty(name = "argos.emploi.debit.requetes-par-minute", defaultValue = "60")
-    int requetesParMinute;
-
-    @Override
-    int debitParMinute() {
-        return requetesParMinute;
+    public BarometresResource() {
+        super("argos.emploi.debit.requetes-par-minute");
     }
 
     @GET
