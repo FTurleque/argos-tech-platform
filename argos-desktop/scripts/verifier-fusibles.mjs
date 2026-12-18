@@ -42,8 +42,8 @@ async function ecartsDuBinaire(chemin) {
   let fil;
   try {
     fil = await getCurrentFuseWire(chemin);
-  } catch (erreur) {
-    const cause = erreur instanceof Error ? erreur.message : String(erreur);
+  } catch (error_) {
+    const cause = error_ instanceof Error ? error_.message : String(error_);
     return [`fusibles illisibles (${cause})`];
   }
   const etats = /** @type {Record<number, number | undefined>} */ (fil);
