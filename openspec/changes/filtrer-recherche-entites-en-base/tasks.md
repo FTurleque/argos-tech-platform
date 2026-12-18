@@ -27,6 +27,7 @@ Migration : V60, réservée par la décision du porteur (libre au 2026-12-15 d'a
 - [x] 3.6 Mettre à jour la fiche `/docs/specifications/entites-suivies.md` (en-tête : changement `filtrer-recherche-entites-en-base` ; tableau de l'API : `localesIncompletes` ; règles de recherche ; critères d'acceptation ; traçabilité ENT-21 [PROPOSITION — `filtrer-recherche-entites-en-base`] ; question sur la latence : cible de la recherche locale) — couvre ENT-21 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 - [x] 3.7 Écrire d'abord `entites/TexteChercheMinimalTest` (texte vide ou d'une lettre une fois sans accents, refusé avant toute lecture), puis le refus dans `RechercheEntites.chercher`, le cas HTTP dans `api/EntitesResourceTest` et la description du contrat — couvre ENT-22-S1 (décision du porteur, 2026-12-16) — vérification : le test échoue avant, passe après
 - [x] 3.8 Écrire le cas S2 de `entites/TexteChercheMinimalTest` : un texte dont le signe combinant non latin est retiré comme un accent (« का », signes thaï seuls) est refusé en 400 ; le comportement existe, le test le fige — couvre ENT-22-S2 [DÉCISION — porteur du projet, 2026-12-18 : garder la limite et la documenter] — vérification : le test passe, aucune ligne de production modifiée
+- [x] 3.9 Écrire d'abord le refus d'un texte sans caractère une fois sans accents dans `CatalogueSujets.rechercher` et `api/SujetsResourceTest`, puis factoriser la règle d'ENT-22 dans `catalog.TexteCherche` (entités, métiers, sujets, territoires ; message commun) — couvre SUJ-14-S1 [DÉCISION — porteur du projet, 2026-12-18] — vérification : `CatalogueSujetsTest`, `SujetsResourceTest`, `TexteChercheTest` ; les cas échouent avant, passent après
 
 ## 4. Documentation durable et décisions
 
@@ -79,6 +80,7 @@ Session pilotée : décisions réversibles prises sans le porteur, à confirmer 
 | ENT-21 | ENT-21-S7 | D3 ; INV-5 | 3.1, 3.2 | `entites/RechercheEntitesTest` | vérifiée |
 | ENT-21 | ENT-21-S8 | D4 ; DC-1 | 3.1, 3.2 | `entites/RechercheEntitesTest` | vérifiée (échoue avant 3.2, passe après) |
 | ENT-22 | ENT-22-S1, ENT-22-S2 | INV-5 | 3.7, 3.8 | `entites/TexteChercheMinimalTest`, `api/EntitesResourceTest` | vérifiée (S1 échoue avant 3.7 et passe après ; S2 passe, le comportement existe) |
+| SUJ-14 | SUJ-14-S1 | INV-5 | 3.9 | `catalog/sujet/CatalogueSujetsTest`, `api/SujetsResourceTest`, `catalog/TexteChercheTest` | vérifiée (échoue avant 3.9, passe après) |
 | ENT-21 | mesure (décision du porteur) | « Performance et stratégie de mesure » | 1.1, 1.2, 3.5 | rapports « avant » et « après » sous `e2e/resultats/performance/` | réalisée (p95 sous 500 ms avant et après) |
 
 ## Workflow follow-up
