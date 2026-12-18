@@ -22,6 +22,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 
+import io.argos.catalog.TexteCherche;
 import io.argos.catalog.TexteComparable;
 import io.argos.commun.Jdbc;
 import io.argos.commun.Page;
@@ -89,23 +90,29 @@ public class ReferentielMetiers {
     @Inject
     DataSource dataSource;
 
+    /** Un blanc (espace, tabulation, saut de ligne) sépare les mots ; tout autre caractère de contrôle, NUL compris, est refusé. */
+    private static boolean estControleHorsBlanc(int caractere) {
+        return Character.isISOControl(caractere) && !Character.isWhitespace(caractere);
+    }
+
     /**
      * Page des métiers dont l'intitulé ou une appellation contient tous les mots du texte, triés par code.
      *
-     * @throws IllegalArgumentException si le texte compte moins de {@value #TEXTE_MIN} ou plus de {@value #TEXTE_MAX} caractères, ou
-     *                                  contient un caractère de contrôle
+     * @throws IllegalArgumentException si le texte compte moins de {@value #TEXTE_MIN} caractères une fois sans accents, plus de
+     *                                  {@value #TEXTE_MAX} caractères, ou contient un caractère de contrôle autre qu'un blanc
      */
     public Page<Metier> chercher(String texte, Pagination pagination) {
         String cherche = texte == null ? "" : texte.strip();
-        if (cherche.length() < TEXTE_MIN || cherche.length() > TEXTE_MAX || cherche.chars().anyMatch(Character::isISOControl)) {
+        if (cherche.length() > TEXTE_MAX || cherche.chars().anyMatch(ReferentielMetiers::estControleHorsBlanc)) {
             throw new IllegalArgumentException("texte cherché : de " + TEXTE_MIN + " à " + TEXTE_MAX
-                    + " caractères, sans caractère de contrôle");
+                    + " caractères, sans caractère de contrôle autre qu'un blanc");
         }
-        List<String> motifs = Arrays.stream(TexteComparable.normaliser(cherche).split("\\s+")).filter(mot -> !mot.isEmpty())
+        String comparable = TexteComparable.normaliser(cherche);
+        if (comparable.length() < TEXTE_MIN) {
+            throw new IllegalArgumentException(TexteCherche.message(TEXTE_MIN));
+        }
+        List<String> motifs = Arrays.stream(comparable.split("\\s+"))
                 .map(mot -> "%" + mot.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%").toList();
-        if (motifs.isEmpty()) {
-            throw new IllegalArgumentException("texte cherché : au moins une lettre ou un chiffre");
-        }
         Jdbc.Tableau tableau = new Jdbc.Tableau(TEXTE_TYPE, motifs);
         long total = jdbc.unique(TROUVES + "SELECT count(*) FROM trouves", Jdbc.parametres(tableau, tableau, tableau),
                 ligne -> ligne.getLong(1)).orElse(0L);

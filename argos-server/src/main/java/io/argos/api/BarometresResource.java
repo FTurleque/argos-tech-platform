@@ -70,15 +70,15 @@ public class BarometresResource extends RessourceLimiteeParCompte {
     @Operation(summary = "Cherche un métier du ROME par intitulé ou appellation, sans tenir compte de la casse ni des accents, "
             + "trié par code")
     @APIResponse(responseCode = "200", description = "Page de métiers au format commun des listes")
-    @APIResponse(responseCode = "400", description = "Texte absent, de moins de 2 ou de plus de 100 caractères, "
-            + "ou avec un caractère de contrôle (DONNEE_INVALIDE)",
+    @APIResponse(responseCode = "400", description = "Texte absent, de moins de 2 caractères une fois sans accents, "
+            + "de plus de 100 caractères ou avec un caractère de contrôle (DONNEE_INVALIDE)",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, en-tête Retry-After",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public Page<ReferentielMetiers.Metier> metiers(@BeanParam DemandePage demande,
             @Parameter(description = "Texte cherché dans l'intitulé et les appellations, de 2 à 100 caractères, "
-                    + "sans caractère de contrôle")
+                    + "2 au moins une fois sans accents, sans caractère de contrôle hors blancs")
             @QueryParam("q") String texte) {
         // La limite de débit compte la requête avant la validation de ses paramètres : une requête invalide la consomme.
         appelant();
@@ -90,13 +90,15 @@ public class BarometresResource extends RessourceLimiteeParCompte {
     @Operation(summary = "Territoires de France d'un baromètre : la France entière, les régions et les départements")
     @APIResponse(responseCode = "200", description = "Territoires dont le libellé ou le code contient le texte, la France "
             + "d'abord ; catalogue fixe et borné, sans pagination")
-    @APIResponse(responseCode = "400", description = "Texte de plus de 100 caractères (DONNEE_INVALIDE)",
+    @APIResponse(responseCode = "400", description = "Texte de plus de 100 caractères ou sans caractère une fois sans accents "
+            + "(DONNEE_INVALIDE)",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     @APIResponse(responseCode = "401", description = "Non authentifié")
     @APIResponse(responseCode = "429", description = "Limite de débit du compte atteinte, en-tête Retry-After",
             content = @Content(schema = @Schema(implementation = Erreur.class)))
     public List<Territoire> territoires(
-            @Parameter(description = "Texte cherché dans le libellé et le code du territoire") @QueryParam("q") String texte) {
+            @Parameter(description = "Texte cherché dans le libellé et le code du territoire, refusé s'il n'a aucun caractère "
+                    + "une fois sans accents") @QueryParam("q") String texte) {
         appelant();
         return suivi.chercherTerritoires(texte);
     }

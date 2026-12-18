@@ -25,9 +25,11 @@ import org.jboss.logging.Logger;
 import io.argos.catalog.FicheInvalideException;
 import io.argos.catalog.FichesPubliees;
 import io.argos.catalog.LectureFiches;
+import io.argos.catalog.TexteCherche;
 import io.argos.catalog.TexteComparable;
 import io.argos.catalog.profil.CatalogueProfils;
 import io.argos.catalog.profil.ManifesteProfil;
+import io.argos.commun.DonneeInvalide;
 
 /**
  * Catalogue des sujets suivables (SUJ-01, décision D1, ADR-0044).
@@ -112,10 +114,11 @@ public class CatalogueSujets {
      *
      * @param categorie catégorie du catalogue, ou {@code null}
      * @param texte     texte cherché, ou {@code null}
+     * @throws DonneeInvalide si le texte, non vide, ne compte aucun caractère une fois sans accents : il serait contenu dans tout
      */
     public List<FicheSujet> rechercher(String categorie, String texte) {
         String categorieCherchee = categorie == null || categorie.isBlank() ? null : TexteComparable.normaliser(categorie);
-        String texteCherche = texte == null || texte.isBlank() ? null : TexteComparable.normaliser(texte);
+        String texteCherche = texte == null || texte.isBlank() ? null : TexteCherche.normaliser(texte, 1);
         Collator ordre = Collator.getInstance(Locale.FRENCH);
         return publies().stream()
                 .filter(fiche -> categorieCherchee == null

@@ -60,7 +60,7 @@ public class SuiviDesBarometres {
     /**
      * Page des métiers dont l'intitulé ou une appellation contient les mots du texte.
      *
-     * @throws DonneeInvalide si le texte compte moins de 2 ou plus de 100 caractères
+     * @throws DonneeInvalide si le texte compte moins de 2 caractères une fois sans accents ou plus de 100 caractères
      */
     public Page<ReferentielMetiers.Metier> chercherMetiers(String texte, Pagination pagination) {
         try {

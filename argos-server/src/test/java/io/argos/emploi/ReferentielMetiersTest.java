@@ -62,6 +62,12 @@ class ReferentielMetiersTest {
                 "Développeur / Développeuse Java")), trouves);
     }
 
+    /** Des espaces multiples ou une tabulation séparent les mots, sans mot vide : le résultat est celui d'un seul espace. */
+    @Test
+    void desBlancsMultiplesSeparentLesMotsSansMotifVide() {
+        assertEquals(chercher("développeur Java"), chercher("  développeur   \tJava "));
+    }
+
     @Test
     void rechercheParIntituleSansAppellation() {
         assertEquals(List.of(new ReferentielMetiers.Metier("D1102", "Boulangerie - viennoiserie", null)),
@@ -114,6 +120,12 @@ class ReferentielMetiersTest {
     @Test
     void unTexteSansLettreApresNormalisationEstRefuse() {
         assertThrows(IllegalArgumentException.class, () -> referentiel.chercher("́́", Pagination.PREMIERE));
+    }
+
+    /** EMP-02-S2 : une lettre suivie d'un accent détaché compte pour un seul caractère une fois sans accents : refusée. */
+    @Test
+    void emp02S2UneLettreSuivieDUnAccentDetacheEstRefusee() {
+        assertThrows(IllegalArgumentException.class, () -> referentiel.chercher("e\u0301", Pagination.PREMIERE));
     }
 
     /** Un caractère de contrôle n'est pas transmis à la base, qui rejette le NUL : le texte est refusé comme un texte trop long. */

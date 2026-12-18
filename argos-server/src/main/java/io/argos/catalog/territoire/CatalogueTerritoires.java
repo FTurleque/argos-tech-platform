@@ -18,7 +18,9 @@ import jakarta.inject.Inject;
 import com.fasterxml.jackson.databind.DeserializationFeature;
 import com.fasterxml.jackson.databind.ObjectMapper;
 
+import io.argos.catalog.TexteCherche;
 import io.argos.catalog.TexteComparable;
+import io.argos.commun.DonneeInvalide;
 
 /**
  * Catalogue des territoires de France d'un baromètre (EMP-03, ABO-12) : la France entière, les régions et les départements,
@@ -74,12 +76,14 @@ public class CatalogueTerritoires {
     /**
      * Territoires dont le libellé ou le code contient le texte, sans tenir compte de la casse ni des accents : la France
      * d'abord, puis les régions et les départements dans l'ordre du catalogue. Sans texte, tous les territoires.
+     *
+     * @throws DonneeInvalide si le texte, non vide, ne compte aucun caractère une fois sans accents : il serait contenu dans tout
      */
     public List<Territoire> chercher(String texte) {
-        String cherche = TexteComparable.normaliser(texte);
-        if (cherche.isEmpty()) {
+        if (texte == null || texte.isBlank()) {
             return List.copyOf(parCode.values());
         }
+        String cherche = TexteCherche.normaliser(texte, 1);
         return parCode.values().stream().filter(territoire -> TexteComparable.normaliser(territoire.libelle()).contains(cherche)
                 || TexteComparable.normaliser(territoire.code()).contains(cherche)).toList();
     }

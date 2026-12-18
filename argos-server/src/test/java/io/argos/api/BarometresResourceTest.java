@@ -106,6 +106,17 @@ class BarometresResourceTest {
         RestAssured.given().when().get("/api/v1/emploi/metiers?q=java").then().statusCode(401);
     }
 
+    /** EMP-02-S2, EMP-03-S8 : un texte sans assez de caractères une fois sans accents est refusé par un 400, paramètre `q` nommé. */
+    @Test
+    void textesTropCourtsUneFoisSansAccentsRefuses() {
+        Api.enTantQue("ines").queryParam("q", "e\u0301").when().get("/api/v1/emploi/metiers").then().statusCode(400)
+                .body("code", org.hamcrest.Matchers.equalTo("DONNEE_INVALIDE"))
+                .body("attribut", org.hamcrest.Matchers.equalTo("q"));
+        Api.enTantQue("ines").queryParam("q", "\u0301").when().get("/api/v1/emploi/territoires").then().statusCode(400)
+                .body("code", org.hamcrest.Matchers.equalTo("DONNEE_INVALIDE"))
+                .body("attribut", org.hamcrest.Matchers.equalTo("q"));
+    }
+
     /** Un caractère de contrôle dans le texte cherché est refusé par un 400, comme pour la recherche d'entités. */
     @Test
     void metiersUnCaractereDeControleEstRefuse() {
