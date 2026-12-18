@@ -20,6 +20,7 @@ Non applicable — `skip_specs: true` ; le changement traite AUD-QUA-44 et AUD-T
 
 **Objectifs :**
 - `RechercheView.vue`, `SubscriptionService.java` et chaque fichier extrait sous 300 lignes, une responsabilité par fichier.
+- `CollecteMusiqueTest.java` et chaque classe de test extraite sous 800 lignes.
 - Aucun test modifié dans ses assertions ; seuls les accès aux sources et aux méthodes déplacées changent.
 - Un parcours de la chaîne sans délai fixe, qui échoue si une alerte apparaît pour l'abonnement suspendu.
 
@@ -43,6 +44,7 @@ Invariants vérifiables :
 - I-2 : les signatures publiques de `SubscriptionService` et de ses types imbriqués sont identiques avant et après ; aucune classe hors de `workspace.subscription` n'est modifiée pour le découpage (tests d'`api`, d'`alerting` et `chain/SubscriptionTest` verts sans modification).
 - I-3 : seules `api` et `workspace.subscription` appellent une méthode qui suspend, réactive ou supprime un abonnement, quelle que soit la classe du paquet qui la porte (`SubscriptionIsolationTest`).
 - I-4 : dans le parcours de la chaîne, l'absence d'alerte de `gina` pour l'avis « suspendu » est constatée après l'écriture de l'alerte du témoin pour cet avis.
+- I-5 : `CollecteMusiqueTest.java` et chaque classe de test extraite comptent moins de 800 lignes (`wc -l`) ; le nombre de tests du dossier `entites` et leurs assertions sont inchangés.
 
 ## Traitements et interactions
 
@@ -133,6 +135,15 @@ Déploiement simple, sans migration. Retour arrière : `git revert`.
 - **Compromis** : `marc` reçoit des alertes de la chaîne ; aucun autre parcours ne lit les alertes ni les abonnements de `marc`, et l'espace de la chaîne n'est lu que par ce parcours (`e2e/support/donnees.ts:536-541`).
 - **ADR** : non.
 
+### D4 — `CollecteMusiqueTest` : classes de test par groupe de scénarios
+
+- **Statut** : découpage sous 800 lignes : [DÉCISION — porteur du projet, 2026-12-18] ; répartition : [PROPOSITION].
+- **Choix** : les réponses factices (`:126-228`) et les lectures de base (`:228-284`) passent dans une classe d'appui du dossier de test ; les scénarios se répartissent en classes par exigence (ENT-13 et ENT-14 : groupes et éditions ; ENT-15 et ENT-16 : rejeu, correction de date, autres cas), chacune avec sa déclaration `@QuarkusTest` et `@QuarkusTestResource(StubServer.class)`.
+- **Justification** : la répartition suit les exigences que les tests nomment ; le serveur factice et les réponses restent écrits une fois.
+- **Alternatives écartées** : relever le seuil — le seuil est celui du porteur ; supprimer des scénarios — aucun test ne s'affaiblit.
+- **Compromis** : plusieurs classes de test dans un même dossier ; chacune porte sa déclaration Quarkus.
+- **ADR** : non : décision locale de rangement.
+
 ## Risques
 
 - Collision avec `charger-vues-ihm-a-la-demande` sur `argos-ui/src/router.ts` et les tests qui lisent le routeur → ce changement ne touche pas le routeur ; l'entrée `RechercheView` garde son nom.
@@ -151,6 +162,7 @@ Voir proposal.md, « Écarts constatés » (seuil des fichiers Vue, règle d'arc
 | RCH-01 à RCH-04, RCH-08 inchangés | unitaire, composants, E2E | `argos-ui/tests/recherche.test.mjs`, `argos-ui/tests/vues/recherche.spec.ts`, `argos-ui/tests/vues/recherche-sujets.spec.ts`, `e2e/tests/recherche.spec.ts`, `e2e/desktop/recherche.spec.ts` | à exécuter (tâche 1.2) |
 | I-2 contrat de `SubscriptionService` | intégration | `chain/SubscriptionTest`, `SubscriptionServiceTest`, `UniciteSuiviSujetTest`, tests d'`api` et d'`alerting` | à exécuter (tâche 2.3) |
 | I-3 règle des changements d'état | architecture | `SubscriptionIsolationTest`, prouvée contre une classe d'exemple qui appelle une méthode d'état d'une classe extraite | à écrire (tâche 2.1) |
+| I-5 longueur de `CollecteMusiqueTest` | script, intégration | `wc -l` des classes de test ; `mvn clean verify` ; nombre de tests inchangé | à exécuter (tâche 4.1) |
 | I-4, ABO-07-S1 | E2E | `e2e/tests/chaine-automatisee.spec.ts` sans attente fixe ; essai de mutation | à écrire (tâches 3.1, 3.2) |
 
 ## Documentation durable impactée
