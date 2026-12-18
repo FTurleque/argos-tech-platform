@@ -38,6 +38,27 @@ describe('RechercheView', () => {
   })
 })
 
+describe('RechercheView : focus des résultats', () => {
+  test('le titre des résultats, focalisable, reçoit le focus après une recherche et pas après le rappel d’une vue', async () => {
+    simulerApi({
+      'GET /api/v1/vues': { corps: [{ id: VUE_ID, nom: 'Java critique', criteres: null, creeLe: '2026-11-01T00:00:00Z' }] },
+      'GET /api/v1/recherche': { corps: { elements: [], page: 0, taille: 20, total: 0, message: null } },
+      [`GET /api/v1/vues/${VUE_ID}`]: { corps: { id: VUE_ID, nom: 'Java critique', criteres: null, creeLe: '2026-11-01T00:00:00Z' } },
+      [`GET /api/v1/vues/${VUE_ID}/resultats`]: { corps: { elements: [], page: 0, taille: 20, total: 0, message: null } },
+    })
+    const rappel = await monter(`/recherche/vues/${VUE_ID}`)
+    expect(document.activeElement).not.toBe(rappel.wrapper.get('#titre-resultats').element)
+    rappel.wrapper.unmount()
+
+    const { wrapper } = await monter('/recherche')
+    const titre = wrapper.get('#titre-resultats')
+    expect(titre.attributes('tabindex')).toBe('-1')
+    await wrapper.get('#recherche-texte').setValue('log4j')
+    await soumettre(wrapper, 'form[role="search"]')
+    expect(document.activeElement).toBe(titre.element)
+  })
+})
+
 describe('RechercheView : lecture des vues enregistrées', () => {
   test('n’annonce pas « Aucune vue enregistrée. » avant la lecture des vues', async () => {
     simulerApi({ 'GET /api/v1/vues': { corps: [{ id: VUE_ID, nom: 'Java critique', criteres: null, creeLe: '2026-11-01T00:00:00Z' }] } })
