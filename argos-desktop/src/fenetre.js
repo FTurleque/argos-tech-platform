@@ -9,7 +9,7 @@ const FENETRE_HAUTEUR = 820;
 const FENETRE_LARGEUR_MIN = 820;
 const FENETRE_HAUTEUR_MIN = 560;
 const TITRE_FENETRE = 'ARGOS';
-// Seule permission que la page peut obtenir : les notifications système des alertes.
+// Seule permission que la page peut obtenir, en demande comme en vérification : les notifications système des alertes.
 const PERMISSIONS_ACCEPTEES = new Set(['notifications']);
 const SCHEMA_SECURISE = 'https:';
 const SCHEMA_CLAIR = 'http:';
@@ -244,6 +244,17 @@ function gestionnairePermissions(_webContents, permission, callback) {
   callback(permissionAccordee(permission));
 }
 
+/**
+ * Gestionnaire de `setPermissionCheckHandler` : répond aux vérifications d'état des permissions (sans demande) par la
+ * même règle que les demandes. Le contenu web, l'origine et les détails ne sont pas lus : le contenu web peut être nul.
+ * @param {unknown} _webContents
+ * @param {string} permission
+ * @returns {boolean}
+ */
+function verificationPermission(_webContents, permission) {
+  return permissionAccordee(permission);
+}
+
 module.exports = {
   FENETRE_LARGEUR,
   FENETRE_HAUTEUR,
@@ -266,4 +277,5 @@ module.exports = {
   gestionnaireNavigation,
   gestionnaireOuverture,
   gestionnairePermissions,
+  verificationPermission,
 };

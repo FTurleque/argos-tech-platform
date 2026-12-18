@@ -139,6 +139,16 @@ test('le gestionnaire de permissions n’accorde que les notifications', async (
   }
 });
 
+test('NOT-11-S1, S2 : la vérification de permission suit la règle des demandes, contenu web nul compris', async () => {
+  const journal = await chargerMain();
+  assert.equal(typeof journal.gestionnaireVerification, 'function');
+  assert.equal(journal.gestionnaireVerification(null, 'notifications', 'app://argos', {}), true);
+  for (const permission of ['media', 'geolocation', 'clipboard-read', 'openExternal']) {
+    assert.equal(journal.gestionnaireVerification(null, permission, 'app://argos', {}), false, permission);
+    assert.equal(journal.gestionnaireVerification(null, permission, 'app://argos', {}), repondre(journal, permission), permission);
+  }
+});
+
 const MESSAGE_LIEN_REFUSE = 'Lien non ouvert : seules les adresses https sont autorisées.';
 
 /** Laisse la boîte de message affichée se refermer (sa promesse résolue et son indicateur remis à zéro). */
