@@ -4,7 +4,7 @@
 
 ### Requirement: ENT-19 Adresses des sources TMDB et MusicBrainz en https
 Le système DOIT (MUST) refuser de démarrer quand l'adresse configurée de TMDB (`argos.entites.tmdb.url`) ou de MusicBrainz (`argos.entites.musicbrainz.url`) n'est pas en https, http n'étant admis que vers `localhost`, `127.0.0.1` ou `[::1]`, avec un message qui nomme la propriété sans reprendre l'adresse.
-Source : AUD-SEC-44 (audit du 2026-12-14) ; E-Q43 ; règle de `ParametresMarcheTravail` (EMP-04). Statut : [PROPOSITION].
+Source : AUD-SEC-44 (audit du 2026-12-14) ; E-Q43 ; règle de `ParametresMarcheTravail` (EMP-04). Statut : [EXIGENCE].
 
 #### Scenario: ENT-19-S1 Adresse TMDB en http vers un hôte distant
 - **GIVEN** `argos.entites.tmdb.url` réglée à `http://api.themoviedb.org/3`, avec ou sans clé d'API
@@ -35,7 +35,7 @@ Source : AUD-SEC-44 (audit du 2026-12-14) ; E-Q43 ; règle de `ParametresMarcheT
 
 ### Requirement: ENT-20 Durée maximale d'un passage de collecte MusicBrainz
 Le système NE DOIT PAS (MUST NOT) commencer un artiste ou un label après la durée `argos.entites.musicbrainz.duree-max-passage` (`PT1H`) depuis le début du passage ; les restants vont aux passages suivants, moins récemment lus d'abord, et une jauge DOIT (MUST) donner leur nombre.
-Source : AUD-PER-44 (audit du 2026-12-14) ; porteur du projet, 2026-12-15 (`PT1H` ; jauge, Q-1) ; ENT-17. Statut : [PROPOSITION].
+Source : AUD-PER-44 (audit du 2026-12-14) ; porteur du projet, 2026-12-15 (`PT1H` ; jauge, Q-1) ; ENT-17. Statut : [EXIGENCE].
 
 #### Scenario: ENT-20-S1 Passage arrêté à l'échéance
 - **GIVEN** trois artistes suivis jamais collectés, la durée maximale réglée à `PT1H`, et une heure écoulée depuis le début du passage à la fin de la collecte du premier

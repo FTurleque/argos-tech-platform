@@ -68,7 +68,7 @@ S'applique au code de production du serveur Quarkus (Java 17). Références : [a
 
 ## Style (arc42 §8.16)
 
-- Par méthode : au plus 60 instructions et complexité cyclomatique inférieure à 15 (PMD, `pmd-regles.xml`, phase `verify`). Fichier au-delà de 300 lignes : à découper (signalé par `scripts/signaler-fichiers-longs.mjs`).
+- Par méthode : au plus 60 instructions et complexité cyclomatique inférieure à 15 (PMD, `pmd-regles.xml`, phase `verify`). Fichier au-delà de 300 lignes : à découper (signalé par `scripts/signaler-fichiers-longs.mjs`). Fichier de test Java : moins de 800 lignes (`wc -l`) ; aucun contrôle ne le mesure, le script ne lit que le Java de production.
 - Aucun identifiant d'une ou deux lettres hors `id` et paramètres de type ; « workspace » seulement dans le nom du module, le SQL et `@JsonProperty`, sinon « espace » (`scripts/verifier-nommage.mjs`).
 - Valeur fermée : énumération, `switch` exhaustif sans `default` ; jamais une chaîne entre modules. Clé composite : `record`.
 - Montants en `BigDecimal` ; nombres en constantes nommées ; lignes de 140 caractères au plus (convention du porteur, sans outil).

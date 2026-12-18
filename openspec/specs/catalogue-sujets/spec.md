@@ -262,3 +262,11 @@ Source : porteur, 2026-12-11 (Q-24) ; PRF-21 ; SUJ-12. Statut : [EXIGENCE].
 - **GIVEN** deux sources web rangées dans « IA »
 - **WHEN** l'utilisateur ouvre « Gérer l'actualité »
 - **THEN** une vignette « IA » indique deux sources et mène à « Sources », restreinte à ce thème
+
+### Requirement: SUJ-14 Texte cherché compté sans accents
+Le catalogue des sujets DOIT (MUST) refuser (400, paramètre `q`) un texte non vide qui ne compte aucun caractère une fois sans accents, avant toute recherche ; un texte d'un caractère reste admis, et un texte absent ou blanc ne restreint pas le catalogue (SUJ-02).
+Source : décision du porteur, 2026-12-18 (règle d'ENT-22). Statut : [EXIGENCE].
+
+#### Scenario: SUJ-14-S1 Texte sans caractère une fois sans accents
+- **WHEN** un utilisateur cherche un texte fait seulement d'accents détachés
+- **THEN** la recherche est refusée en 400, le paramètre `q` nommé
