@@ -14,6 +14,39 @@ export interface SujetsTrouves {
   total: number
 }
 
+type Remplacement = (sujet: SujetVue) => SujetVue
+
+/** Lit les sujets du catalogue dont le libellé, la description ou les mots-clés contiennent `texte`. */
+async function lireSujetsTrouves(texte: string, signal: AbortSignal): Promise<SujetsTrouves> {
+  const criteres = { categorie: CATEGORIE_PAR_DEFAUT, texte, suivis: false, page: 0, taille: TAILLE_SUJETS_RECHERCHE }
+  const page = await lireSujets(criteres, signal)
+  return { sujets: page.items, total: page.total }
+}
+
+function texteEchecLecture(echecLecture: unknown): string {
+  return echecLecture instanceof ApiError ? echecLecture.message : 'Erreur inattendue.'
+}
+
+/** Remplace un sujet trouvé par son état après un suivi, sans relancer la recherche (RCH-08-S2). */
+function remplacerSujet(trouves: SujetsTrouves | null, identifiant: string, remplacement: Remplacement): SujetsTrouves | null {
+  if (trouves === null) return null
+  return { ...trouves, sujets: trouves.sujets.map((sujet) => (sujet.id === identifiant ? remplacement(sujet) : sujet)) }
+}
+
+/** Suit ou ne suit plus le sujet côté serveur (SUJ-03, SUJ-04) et rend le remplacement de son état. */
+async function enregistrerSuivi(identifiant: string, suivre: boolean): Promise<Remplacement> {
+  if (suivre) {
+    const recu = await suivreSujet(identifiant)
+    return () => ({ ...recu, etatSuivi: 'SUIVI' })
+  }
+  await nePlusSuivreSujet(identifiant)
+  return (precedent) => ({ ...precedent, etatSuivi: 'NON_SUIVI', comptes: undefined })
+}
+
+function annonceSuivi(libelle: string, suivre: boolean): string {
+  return suivre ? `Vous suivez « ${libelle} ».` : `Vous ne suivez plus « ${libelle} ».`
+}
+
 export function useSujetsTrouves() {
   /** `null` tant qu'aucune recherche n'a porté de mots. */
   const sujetsTrouves = ref<SujetsTrouves | null>(null)
@@ -43,40 +76,27 @@ export function useSujetsTrouves() {
     lecture = controleur
     chargement.value = true
     try {
-      const criteres = { categorie: CATEGORIE_PAR_DEFAUT, texte, suivis: false, page: 0, taille: TAILLE_SUJETS_RECHERCHE }
-      const page = await lireSujets(criteres, controleur.signal)
+      const trouves = await lireSujetsTrouves(texte, controleur.signal)
       if (controleur.signal.aborted) return
-      sujetsTrouves.value = { sujets: page.items, total: page.total }
+      sujetsTrouves.value = trouves
     } catch (error_) {
       if (controleur.signal.aborted || estAnnule(error_)) return
       sujetsTrouves.value = null
-      erreur.value = error_ instanceof ApiError ? error_.message : 'Erreur inattendue.'
+      erreur.value = texteEchecLecture(error_)
     }
     chargement.value = false
   }
 
-  /** Remplace un sujet trouvé par son état après un suivi, sans relancer la recherche (RCH-08-S2). */
-  function remplacer(identifiant: string, remplacement: (sujet: SujetVue) => SujetVue): void {
-    if (sujetsTrouves.value === null) return
-    const sujets = sujetsTrouves.value.sujets.map((sujet) => (sujet.id === identifiant ? remplacement(sujet) : sujet))
-    sujetsTrouves.value = { ...sujetsTrouves.value, sujets }
-  }
-
-  /** Suit ou ne suit plus un sujet trouvé (SUJ-03, SUJ-04), puis annonce le résultat. */
+  /** Suit ou ne suit plus un sujet trouvé, puis annonce le résultat. */
   async function changerSuivi(sujet: VignetteSujet, suivre: boolean): Promise<void> {
     if (occupes.has(sujet.identifiant)) return
     occupes.add(sujet.identifiant)
     erreur.value = ''
     annonce.value = ''
     try {
-      if (suivre) {
-        const recu = await suivreSujet(sujet.identifiant)
-        remplacer(sujet.identifiant, () => ({ ...recu, etatSuivi: 'SUIVI' }))
-      } else {
-        await nePlusSuivreSujet(sujet.identifiant)
-        remplacer(sujet.identifiant, (precedent) => ({ ...precedent, etatSuivi: 'NON_SUIVI', comptes: undefined }))
-      }
-      annonce.value = suivre ? `Vous suivez « ${sujet.libelle} ».` : `Vous ne suivez plus « ${sujet.libelle} ».`
+      const remplacement = await enregistrerSuivi(sujet.identifiant, suivre)
+      sujetsTrouves.value = remplacerSujet(sujetsTrouves.value, sujet.identifiant, remplacement)
+      annonce.value = annonceSuivi(sujet.libelle, suivre)
     } catch (error_) {
       erreur.value = messageEchecSuivi(error_, sujet.libelle)
     } finally {
