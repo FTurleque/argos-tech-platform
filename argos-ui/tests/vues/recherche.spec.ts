@@ -66,7 +66,7 @@ describe('RechercheView : lecture des vues enregistrées', () => {
     const { wrapper } = await monter('/recherche')
 
     expect(wrapper.text()).not.toContain('Aucune vue enregistrée.')
-    expect(texte(wrapper, '#titre-vues ~ output')).toBe('Chargement des vues…')
+    expect(texte(wrapper, '#titre-vues ~ output.muted')).toBe('Chargement des vues…')
 
     await liberer()
 

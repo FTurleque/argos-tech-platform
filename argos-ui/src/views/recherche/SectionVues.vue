@@ -36,8 +36,8 @@ async function chargerVues(): Promise<void> {
   erreurVues.value = ''
   try {
     vues.value = await listerVues()
-  } catch (echec) {
-    erreurVues.value = texteErreur('liste', echec)
+  } catch (error_) {
+    erreurVues.value = texteErreur('liste', error_)
   }
 }
 
@@ -59,8 +59,8 @@ async function enregistrer(): Promise<void> {
     // Session close entre-temps : la personne qui se connectera n'est pas connue, la vue créée ne devient pas son adresse.
     // La personne passée à une autre adresse y reste.
     if (!sessionClose() && !demontee() && route.fullPath === adresse) await router.push(`/recherche/vues/${vue.id}`)
-  } catch (echec) {
-    erreurEnregistrement.value = texteErreur('enregistrement', echec)
+  } catch (error_) {
+    erreurEnregistrement.value = texteErreur('enregistrement', error_)
   }
 }
 
@@ -81,8 +81,8 @@ async function confirmerSuppression(): Promise<void> {
     emit('supprimee', vue.id)
     await chargerVues()
     if (props.idVue === vue.id) await router.push('/recherche')
-  } catch (echec) {
-    erreurVues.value = texteErreur('suppression', echec)
+  } catch (error_) {
+    erreurVues.value = texteErreur('suppression', error_)
   }
 }
 
@@ -108,7 +108,7 @@ onMounted(chargerVues)
       <p id="aide-vue" class="muted">Enregistre les mots et les filtres saisis ci-dessus.</p>
       <p v-if="erreurEnregistrement" id="erreur-vue" class="erreur" role="alert">{{ erreurEnregistrement }}</p>
     </form>
-    <p class="sr-only" role="status" aria-live="polite">{{ annonceVues }}</p>
+    <output class="sr-only" aria-live="polite">{{ annonceVues }}</output>
     <p v-if="erreurVues" class="status status-down" role="alert">{{ erreurVues }}</p>
     <output v-if="!vues && !erreurVues" class="muted">Chargement des vues…</output>
     <p v-else-if="vues?.length === 0" class="muted">Aucune vue enregistrée.</p>

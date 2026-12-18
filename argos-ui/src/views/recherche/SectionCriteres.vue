@@ -161,7 +161,7 @@ function retirerProfil(profil: string): void {
       </div>
     </form>
 
-    <p class="sr-only" role="status" aria-live="polite">{{ annonce }}</p>
+    <output class="sr-only" aria-live="polite">{{ annonce }}</output>
   </section>
 </template>
 

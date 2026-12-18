@@ -47,10 +47,10 @@ export function useSujetsTrouves() {
       const page = await lireSujets(criteres, controleur.signal)
       if (controleur.signal.aborted) return
       sujetsTrouves.value = { sujets: page.items, total: page.total }
-    } catch (echec) {
-      if (controleur.signal.aborted || estAnnule(echec)) return
+    } catch (error_) {
+      if (controleur.signal.aborted || estAnnule(error_)) return
       sujetsTrouves.value = null
-      erreur.value = echec instanceof ApiError ? echec.message : 'Erreur inattendue.'
+      erreur.value = error_ instanceof ApiError ? error_.message : 'Erreur inattendue.'
     }
     chargement.value = false
   }
@@ -77,8 +77,8 @@ export function useSujetsTrouves() {
         remplacer(sujet.identifiant, (precedent) => ({ ...precedent, etatSuivi: 'NON_SUIVI', comptes: undefined }))
       }
       annonce.value = suivre ? `Vous suivez « ${sujet.libelle} ».` : `Vous ne suivez plus « ${sujet.libelle} ».`
-    } catch (echec) {
-      erreur.value = messageEchecSuivi(echec, sujet.libelle)
+    } catch (error_) {
+      erreur.value = messageEchecSuivi(error_, sujet.libelle)
     } finally {
       occupes.delete(sujet.identifiant)
     }
