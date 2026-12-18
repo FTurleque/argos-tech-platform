@@ -25,6 +25,7 @@ import io.argos.ingestion.tmdb.EtatTmdb;
 import io.argos.observabilite.BilanPassage;
 import io.argos.testsupport.Api;
 import io.argos.testsupport.HorlogeReglable;
+import io.argos.testsupport.ReglagesDeSources;
 import io.argos.testsupport.StubServer;
 import io.argos.testsupport.StubServer.Stub;
 import io.argos.testsupport.Substitution;
@@ -506,7 +507,7 @@ class CollecteSortiesTest {
     @Test
     void sansCleLaCollecteEstInactive() {
         suivre("ines", FILM, "FILM", "Le Film Factice");
-        ClientTmdb sansCle = new ClientTmdb(StubServer.base() + "/tmdb/3", Optional.empty(), Duration.ofSeconds(1), 1024, 10,
+        ClientTmdb sansCle = new ClientTmdb(ReglagesDeSources.tmdb(StubServer.base() + "/tmdb/3", Optional.empty()).configuration(),
                 horloge, new EtatTmdb());
 
         try (Substitution client = Substitution.remplacer(collecte, "client", sansCle)) {

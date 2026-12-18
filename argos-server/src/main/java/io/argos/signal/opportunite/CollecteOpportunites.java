@@ -210,8 +210,7 @@ public class CollecteOpportunites {
             }
             return lus;
         }
-        List<LecteurFlux.ElementFlux> elements = lecteurFlux.lire(contenu.octets()).elements();
-        for (LecteurFlux.ElementFlux element : elements.size() > elementsMax ? elements.subList(0, elementsMax) : elements) {
+        for (LecteurFlux.ElementFlux element : lecteurFlux.lire(contenu.octets()).premiers(elementsMax).elements()) {
             String lien = CorrespondanceListes.lienSur(element.lien());
             String identifiant = lien != null ? lien : element.identifiant() != null ? element.identifiant() : element.titre();
             lus.add(new OpportuniteLue(identifiant, element.titre(), source.libelle(), element.texte() == null ? "" : element.texte(), lien,

@@ -2,13 +2,14 @@ package io.argos.ingestion.musicbrainz;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.util.Optional;
 
 import org.eclipse.microprofile.health.HealthCheckResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+
+import io.argos.testsupport.ReglagesDeSources;
 
 /**
  * Contrôle d'exploitation de la source MusicBrainz : état du contact et des derniers appels, sans jamais rendre le contact.
@@ -29,8 +30,8 @@ class SanteMusicBrainzTest {
     private SanteMusicBrainz sante(Optional<String> contact) {
         SanteMusicBrainz sante = new SanteMusicBrainz();
         sante.etat = etat;
-        sante.parametres = new ParametresMusicBrainz("http://localhost:1/ws/2", contact, "1.0", Duration.ofSeconds(1), 1024,
-                Duration.ofSeconds(1), Duration.ofSeconds(1), 3);
+        sante.parametres = new ParametresMusicBrainz(
+                ReglagesDeSources.musicBrainz("http://localhost:1/ws/2", contact).configuration());
         return sante;
     }
 
