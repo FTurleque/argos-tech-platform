@@ -19,7 +19,7 @@ class SubscriptionServiceTest {
     private final UUID alice = UUID.randomUUID();
 
     private static String attributRefuse(SubscriptionRequest demande) {
-        return assertThrows(SubscriptionRejectedException.class, () -> SubscriptionService.validate(demande)).attribute();
+        return assertThrows(SubscriptionRejectedException.class, () -> ValidationAbonnement.validate(demande)).attribute();
     }
 
     /** ABO-01-S1 : un abonnement sans portée est refusé. */
@@ -45,7 +45,7 @@ class SubscriptionServiceTest {
         assertEquals("profil", attributRefuse(new SubscriptionRequest("PERSONAL", null, alice, RUST, "in_app", "daily", false, " ")));
         assertEquals("profil", attributRefuse(
                 new SubscriptionRequest("TEAM", espace, null, RUST, "in_app", "daily", false, "developpeur")));
-        assertEquals("TEAM", SubscriptionService.validate(
+        assertEquals("TEAM", ValidationAbonnement.validate(
                 new SubscriptionRequest("TEAM", espace, null, RUST, "in_app", "daily", false, null)).scope());
     }
 
@@ -59,7 +59,7 @@ class SubscriptionServiceTest {
     /** ABO-10 : le type SUJET est un type de filtre accepté, sa valeur est conservée telle quelle. */
     @Test
     void abo10LeFiltreSujetEstUnTypeConnu() {
-        SubscriptionService.Validated valide = SubscriptionService.validate(new SubscriptionRequest("PERSONAL", null, alice,
+        ValidationAbonnement.Validated valide = ValidationAbonnement.validate(new SubscriptionRequest("PERSONAL", null, alice,
                 List.of(new SubscriptionRequest.Filter("sujet", " python ")), "in_app", "daily", false, "developpeur"));
 
         assertEquals(List.of(new SubscriptionRequest.Filter("SUJET", "python")), valide.filters());
@@ -70,10 +70,10 @@ class SubscriptionServiceTest {
     void abo10S2SujetInconnuRefuse() {
         SujetsConnus catalogue = identifiant -> "python".equals(identifiant);
 
-        SubscriptionService.verifierSujets(List.of(new SubscriptionRequest.Filter("SUJET", "python"),
+        ValidationAbonnement.verifierSujets(List.of(new SubscriptionRequest.Filter("SUJET", "python"),
                 new SubscriptionRequest.Filter("TECHNOLOGY", "inexistant")), catalogue);
         SubscriptionRejectedException refus = assertThrows(SubscriptionRejectedException.class,
-                () -> SubscriptionService.verifierSujets(List.of(new SubscriptionRequest.Filter("SUJET", "inexistant")),
+                () -> ValidationAbonnement.verifierSujets(List.of(new SubscriptionRequest.Filter("SUJET", "inexistant")),
                         catalogue));
 
         assertEquals("filters", refus.attribute());
@@ -91,7 +91,7 @@ class SubscriptionServiceTest {
     void abo11LeFiltreEntiteEstUnTypeConnuAvecSesOptions() {
         SubscriptionRequest.Options options = new SubscriptionRequest.Options(List.of("SORTIES"), "FR", null, null);
 
-        SubscriptionService.Validated valide = SubscriptionService.validate(new SubscriptionRequest("PERSONAL", null, alice,
+        ValidationAbonnement.Validated valide = ValidationAbonnement.validate(new SubscriptionRequest("PERSONAL", null, alice,
                 List.of(new SubscriptionRequest.Filter("entite", " tmdb-film:348 ", options)), "in_app", "daily", false, "developpeur"));
 
         assertEquals(List.of(new SubscriptionRequest.Filter("ENTITE", "tmdb-film:348", options)), valide.filters());
@@ -110,7 +110,7 @@ class SubscriptionServiceTest {
     @Test
     void abo11S2AbonnementDEquipeRefuse() {
         SubscriptionRejectedException refus = assertThrows(SubscriptionRejectedException.class,
-                () -> SubscriptionService.verifierEntites("TEAM", List.of(FILM), FILMS_SEULS));
+                () -> ValidationAbonnement.verifierEntites("TEAM", List.of(FILM), FILMS_SEULS));
 
         assertEquals("filters", refus.attribute());
         assertEquals("le filtre ENTITE est réservé aux abonnements personnels", refus.getMessage());
@@ -119,10 +119,10 @@ class SubscriptionServiceTest {
     /** ABO-11-S3 : un identifiant mal formé est refusé en nommant le filtre. */
     @Test
     void abo11S3IdentifiantMalFormeRefuse() {
-        SubscriptionService.verifierEntites("PERSONAL", List.of(FILM, new SubscriptionRequest.Filter("TECHNOLOGY", "rust")),
+        ValidationAbonnement.verifierEntites("PERSONAL", List.of(FILM, new SubscriptionRequest.Filter("TECHNOLOGY", "rust")),
                 FILMS_SEULS);
         SubscriptionRejectedException refus = assertThrows(SubscriptionRejectedException.class,
-                () -> SubscriptionService.verifierEntites("PERSONAL",
+                () -> ValidationAbonnement.verifierEntites("PERSONAL",
                         List.of(new SubscriptionRequest.Filter("ENTITE", "star-wars")), FILMS_SEULS));
 
         assertEquals("filters", refus.attribute());
@@ -138,7 +138,7 @@ class SubscriptionServiceTest {
     /** ABO-12 : le type BAROMETRE est un type de filtre accepté, sa valeur est conservée telle quelle. */
     @Test
     void abo12LeFiltreBarometreEstUnTypeConnu() {
-        SubscriptionService.Validated valide = SubscriptionService.validate(new SubscriptionRequest("PERSONAL", null, alice,
+        ValidationAbonnement.Validated valide = ValidationAbonnement.validate(new SubscriptionRequest("PERSONAL", null, alice,
                 List.of(new SubscriptionRequest.Filter("barometre", " M1805:DEP-69 ")), "in_app", "daily", false, "developpeur"));
 
         assertEquals(List.of(BAROMETRE), valide.filters());
@@ -148,7 +148,7 @@ class SubscriptionServiceTest {
     @Test
     void abo12S2AbonnementDEquipeRefuse() {
         SubscriptionRejectedException refus = assertThrows(SubscriptionRejectedException.class,
-                () -> SubscriptionService.verifierBarometres("TEAM", List.of(BAROMETRE), METIER_CONNU));
+                () -> ValidationAbonnement.verifierBarometres("TEAM", List.of(BAROMETRE), METIER_CONNU));
 
         assertEquals("filters", refus.attribute());
         assertEquals("le filtre BAROMETRE est réservé aux abonnements personnels", refus.getMessage());
@@ -157,11 +157,11 @@ class SubscriptionServiceTest {
     /** ABO-12-S1 et S4 : un métier ou un territoire que le contrôle refuse est refusé en nommant le filtre. */
     @Test
     void abo12S1EtS4MetierOuTerritoireInconnuRefuse() {
-        SubscriptionService.verifierBarometres("PERSONAL", List.of(BAROMETRE), METIER_CONNU);
-        SubscriptionService.verifierBarometres("PERSONAL", List.of(new SubscriptionRequest.Filter("TECHNOLOGY", "rust")),
+        ValidationAbonnement.verifierBarometres("PERSONAL", List.of(BAROMETRE), METIER_CONNU);
+        ValidationAbonnement.verifierBarometres("PERSONAL", List.of(new SubscriptionRequest.Filter("TECHNOLOGY", "rust")),
                 METIER_CONNU);
         SubscriptionRejectedException refus = assertThrows(SubscriptionRejectedException.class,
-                () -> SubscriptionService.verifierBarometres("PERSONAL",
+                () -> ValidationAbonnement.verifierBarometres("PERSONAL",
                         List.of(new SubscriptionRequest.Filter("BAROMETRE", "Z9999:FR")), METIER_CONNU));
 
         assertEquals("filters", refus.attribute());
@@ -172,7 +172,7 @@ class SubscriptionServiceTest {
     @Test
     void unBarometreEstLUniqueFiltreDeSonAbonnement() {
         SubscriptionRejectedException refus = assertThrows(SubscriptionRejectedException.class,
-                () -> SubscriptionService.verifierBarometres("PERSONAL",
+                () -> ValidationAbonnement.verifierBarometres("PERSONAL",
                         List.of(BAROMETRE, new SubscriptionRequest.Filter("TECHNOLOGY", "rust")), METIER_CONNU));
 
         assertEquals("filters", refus.attribute());

@@ -3,7 +3,8 @@
 // sources d'avis (OSV simulé) et l'import planifié des inventaires (deux dépôts, GitLab et GitHub simulés) créent
 // les impacts du projet ; un nouveau composant importé est recorrélé sans nouvelle collecte ; un contributeur
 // confirme un impact dans l'IHM ; le composant retiré par un import suivant résout l'impact (auteur « système ») ;
-// un abonnement suspendu ne produit aucune alerte, puis réactivé en produit de nouveau.
+// un abonnement suspendu ne produit aucune alerte, puis réactivé en produit de nouveau ; l'absence d'alerte se constate
+// une fois l'alerte du témoin (marc, même abonnement, actif) écrite pour le même avis, sans délai fixe.
 // Les deux tâches planifiées tournent dans la pile toutes les 5 secondes (playwright.config.ts, [PROPOSITION] PI-1)
 // et n'interrogent que support/sources-simulees.mjs, programmé avec les réponses enregistrées de donnees/chaine/.
 // Données : support/donnees.ts (preparerChaine), donnees/chaine.sql.
@@ -14,6 +15,7 @@ import {
   AVIS_CHAINE,
   CHAINE,
   COMPTE_CHAINE,
+  COMPTE_CHAINE_ADMIN,
   impactsChaine,
   preparerChaine,
   programmerSources,
@@ -52,10 +54,10 @@ async function etatImpact(externe: string): Promise<string | undefined> {
   return impacts.find((impact) => impact.signalExternalId === externe)?.etat
 }
 
-/** Identifiant de l'alerte DESKTOP de gina pour l'avis donné (son titre reprend celui de l'avis), ou undefined. */
-async function alertePour(avis: AvisSimule): Promise<string | undefined> {
+/** Identifiant de l'alerte DESKTOP du compte (gina par défaut) pour l'avis donné (son titre reprend celui de l'avis), ou undefined. */
+async function alertePour(avis: AvisSimule, compte: string = COMPTE_CHAINE): Promise<string | undefined> {
   const numero = avis.id.slice(-4)
-  return (await alertesChaine()).find((alerte) => alerte.titre.includes(`faille fictive ${numero}`))?.id
+  return (await alertesChaine(compte)).find((alerte) => alerte.titre.includes(`faille fictive ${numero}`))?.id
 }
 
 async function abonnementDeGina(): Promise<AbonnementApi> {
@@ -150,8 +152,10 @@ async function verifierAbonnementSuspendu(page: Page): Promise<void> {
 
   await programmerSources([AVIS_CHAINE.lib, AVIS_CHAINE.nouveau, AVIS_CHAINE.suspendu], FORGES_V3)
   await expect.poll(async () => etatImpact(AVIS_CHAINE.suspendu.id), ECHEANCE).toBe('OUVERT')
-  // Les alertes sont produites à l'enregistrement des impacts : un délai court suffit à constater leur absence.
-  await page.waitForTimeout(5_000)
+  // Les alertes sont évaluées de façon asynchrone après la validation des impacts, toutes écrites par une même instruction :
+  // dès que l'alerte du témoin (abonnement actif de marc) existe pour cet avis, l'évaluation est terminée et l'absence
+  // d'alerte de gina est définitive.
+  await expect.poll(async () => alertePour(AVIS_CHAINE.suspendu, COMPTE_CHAINE_ADMIN), ECHEANCE).toBeDefined()
   expect(await alertePour(AVIS_CHAINE.suspendu), 'aucune alerte au titre de l’abonnement suspendu').toBeUndefined()
 }
 

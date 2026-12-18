@@ -30,7 +30,7 @@ Constats : /docs/audit/2026-12-14/findings.md.
 
 ## 4. `CollecteMusiqueTest` (AUD-QUA-44)
 
-- [ ] 4.1 Découper `argos-server/src/test/java/io/argos/entites/CollecteMusiqueTest.java` par groupe de scénarios (design.md D4) : réponses factices et lectures communes dans une classe d'appui du même dossier, chaque classe de test sous 800 lignes, mêmes tests et mêmes assertions — couvre AUD-QUA-44, ENT-13 à ENT-16 (inchangés), design.md I-5 [DÉCISION — porteur du projet, 2026-12-18] — vérification : `mvn -B -f argos-server/pom.xml clean verify` vert, nombre de tests de `entites` inchangé, `wc -l` < 800 pour chaque fichier, consigné sous « Preuves »
+- [ ] 4.1 Découper `CollecteMusiqueTest.java` (dossier `argos-server/src/test/java/io/argos/entites/`) par groupe de scénarios (design.md D4) : réponses factices et lectures communes dans une classe d'appui du même dossier, chaque classe de test sous 800 lignes, mêmes tests et mêmes assertions — couvre AUD-QUA-44, ENT-13 à ENT-16 (inchangés), design.md I-5 [DÉCISION — porteur du projet, 2026-12-18] — vérification : `mvn -B -f argos-server/pom.xml clean verify` vert, nombre de tests de `entites` inchangé, `wc -l` < 800 pour chaque fichier, consigné sous « Preuves »
 
 ## 5. Vérifications d'intégration
 

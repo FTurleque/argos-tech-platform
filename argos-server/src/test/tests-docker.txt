@@ -151,7 +151,8 @@ io/argos/emploi/IndicateursMarcheTest.java
 io/argos/emploi/ReferentielMetiersTest.java
 io/argos/emploi/SchemaEmploiTest.java
 io/argos/entites/CollecteEntitesTest.java
-io/argos/entites/CollecteMusiqueTest.java
+io/argos/entites/CollecteMusiqueCreditsEtPassagesTest.java
+io/argos/entites/CollecteMusiqueParutionsTest.java
 io/argos/entites/CollecteSortiesTest.java
 io/argos/entites/ConservationEntitesTest.java
 io/argos/entites/EntitesSuivieesTest.java
