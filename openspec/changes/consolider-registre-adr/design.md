@@ -160,4 +160,4 @@ Aucun écart nouveau constaté entre les ADR et le code lors de cet audit : les 
 
 ## Questions ouvertes
 
-Q-1 à Q-5 de `proposal.md` sont répondues. Q-6 à Q-10 attendent la relecture du porteur après la fusion des dix ADR consolidés.
+Aucune : Q-1 à Q-10 de `proposal.md` sont répondues ou vérifiées.
