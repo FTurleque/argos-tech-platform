@@ -24,7 +24,7 @@
     <rome.version>2.1.2</rome.version>
     <jsoup.version>1.24.1</jsoup.version>
     <commonmark.version>0.33.0</commonmark.version>
-    <maven-artifact.version>3.10.2</maven-artifact.version>
+    <maven-artifact.version>3.10.3</maven-artifact.version>
     <!-- Plugins de Maven que « mvn dependency:go-offline » (Dockerfile) télécharge et dont aucune autre configuration ne
          donne la version, licence Apache-2.0. Sans version ici, elle viendrait de la dernière publication ou de la
          distribution Maven de l'image, et le dépôt mis en cache par l'intégration continue ne la contiendrait plus. -->
