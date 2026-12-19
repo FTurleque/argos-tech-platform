@@ -76,7 +76,7 @@ import io.restassured.response.Response;
 @EnabledIfSystemProperty(named = "argos.performance", matches = "true")
 class MesureMemoireContenusWebTest {
 
-    /** Vingt comptes du royaume de test ({@code quentin} est réservé à {@code InscriptionOuverteTest}). */
+    /** Vingt comptes du royaume de test ({@code quentin} est réservé à {@code InscriptionSurInvitationSeuleTest}). */
     private static final List<String> COMPTES = List.of("alice", "bob", "carla", "dave", "erin", "frank", "gina", "hugo",
             "ines", "jules", "karim", "lina", "marc", "nina", "oscar", "paul", "rachel", "sophie", "theo", "ugo");
     private static final int TAILLE_8_MIO = 8 * 1024 * 1024;

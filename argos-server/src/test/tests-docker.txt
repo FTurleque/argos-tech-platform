@@ -41,11 +41,12 @@ io/argos/api/comptes/AuthentificationTest.java
 io/argos/api/comptes/CheminsPublicsTest.java
 io/argos/api/comptes/ClientIhmOidcTest.java
 io/argos/api/comptes/CloisonnementTest.java
+io/argos/api/comptes/CompteUniqueParSujetTest.java
 io/argos/api/comptes/ContratOpenApiTest.java
 io/argos/api/comptes/CouvertureRlsTest.java
 io/argos/api/comptes/DefenseEnProfondeurTest.java
 io/argos/api/comptes/EspacesEtRolesTest.java
-io/argos/api/comptes/InscriptionOuverteTest.java
+io/argos/api/comptes/InscriptionSurInvitationSeuleTest.java
 io/argos/api/comptes/InvitationsTest.java
 io/argos/api/comptes/IsolationObjetsTest.java
 io/argos/api/comptes/JournalRefusTest.java

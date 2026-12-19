@@ -111,7 +111,7 @@ Une persistance du jeton de renouvellement du desktop reste possible plus tard (
 
 ## Écarts constatés
 
-- [EXISTANT] `ComptesService` lit `argos.comptes.inscription` (`argos-server/src/main/resources/application.properties`, défaut `invitation`, valeur conforme à la décision) et accepte aussi `ouverte`, qui crée le compte de toute personne authentifiée (`InscriptionOuverteTest`, ACC-02-S5). Ce mode n'est pas une décision de cet ADR et reste hors de la décision tant qu'aucun ADR ne l'adopte. [DÉCISION — porteur du projet, 2026-12-19] Seul un administrateur invite des utilisateurs et une personne n'a qu'un compte : le mode `ouverte` n'est pas voulu, et son retrait relève d'un changement OpenSpec distinct.
+Aucun.
 
 ## Compliance and Enforcement
 
