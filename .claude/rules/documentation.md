@@ -14,7 +14,7 @@ S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [regis
 | Contenu | Emplacement |
 |---|---|
 | arc42 (12 sections) | `docs/architecture/arc42/` |
-| ADR | `docs/architecture/adr/NNNN-titre-en-kebab.md`, modèle `template.md` |
+| ADR | `docs/architecture/adr/NNNN-titre-en-kebab.md`, modèle `gabarit/template.md` |
 | Diagrammes d'architecture `D-nn` et leur inventaire | `docs/architecture/diagrams/` (`README.md`) |
 | Qualité, risques, baselines | `docs/architecture/quality/`, `docs/architecture/risks/`, `docs/architecture/baseline-v*.md` |
 | Fiche durable d'une capacité, diagrammes métier `DF-*` | `docs/specifications/<capacité>.md`, modèle `_modele-fiche-capacite.md`, inventaire dans `docs/specifications/README.md` |

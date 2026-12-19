@@ -153,7 +153,7 @@ Aucun écart nouveau constaté entre les ADR et le code lors de cet audit : les 
 
 ## Documentation durable impactée
 
-- `/docs/architecture/adr/README.md`, `/docs/architecture/adr/template.md`, `/docs/architecture/arc42/09-decisions.md`, §8.6 et §8.11 d'arc42, `/.claude/rules/documentation.md`, `/.claude/README.md`, `/.archgate/config.json`.
+- `/docs/architecture/adr/README.md`, `/docs/architecture/adr/gabarit/template.md`, `/docs/architecture/arc42/09-decisions.md`, §8.6 et §8.11 d'arc42, `/.claude/rules/documentation.md`, `/.claude/README.md`, `/.archgate/config.json`.
 
 ## Questions ouvertes
 

@@ -122,7 +122,7 @@ Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en co
 
 ADR-0007 et ADR-0012 restent **Proposés** : aucune dépendance à n8n ni à Dependency-Track dans le code livré.
 
-Utiliser [`template.md`](template.md) pour toute nouvelle décision, précédé de l'en-tête décrit ci-dessous.
+Utiliser [`gabarit/template.md`](gabarit/template.md) (niveau Standard) pour toute nouvelle décision ; [`gabarit/adr-light.md`](gabarit/adr-light.md) et [`gabarit/adr-extended.md`](gabarit/adr-extended.md) couvrent les décisions simples et les décisions difficiles à inverser. Le choix du niveau est décrit dans le skill `adr-policy` (`templates/adr.md`).
 
 ## Outillage Archgate
 
@@ -138,7 +138,7 @@ rules: false
 ```
 
 - `id` et `title` reprennent le numéro et le titre de la ligne `# ADR-NNNN — …` ;
-- `domain: architecture` pour tous les ADR (aucun domaine propre déclaré dans `.archgate/config.json`) ;
+- `domain: architecture` pour les ADR existants ; `.archgate/config.json` déclare aussi le domaine `security` (préfixe `SEC`) ;
 - `rules: false` tant qu'aucun fichier `.rules.ts` ne vérifie la décision.
 
-Le statut reste porté par la ligne **Statut** du document ; l'en-tête ne le reprend pas. `archgate adr list` liste tous les ADR du dossier ; `archgate check` signale `README.md` et `template.md` comme non analysés, ce qui est attendu.
+Le statut reste porté par la ligne **Statut** du document ; l'en-tête ne le reprend pas. `archgate adr list` liste tous les ADR du dossier ; `archgate check` signale `README.md` comme non analysé, ce qui est attendu ; le sous-dossier `gabarit/` n'est pas lu.
