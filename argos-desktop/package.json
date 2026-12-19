@@ -17,7 +17,7 @@
     "licences": "node ../scripts/verifier-licences-npm.mjs --paquet ../argos-ui --paquet . --sortie licences-tierces/THIRD-PARTY-npm.txt"
   },
   "devDependencies": {
-    "@electron/fuses": "^1.8.0",
+    "@electron/fuses": "^2.0.0",
     "electron": "^45.3.2",
     "electron-builder": "^26.18.0",
     "typescript": "~6.0.3"
