@@ -1,5 +1,5 @@
 ---
-id: <PREFIXE-NNN>
+id: <PRÉFIXE-NNNN>
 title: <titre>
 domain: <domaine enregistré>
 rules: false
