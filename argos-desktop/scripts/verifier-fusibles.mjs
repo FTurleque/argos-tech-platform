@@ -7,9 +7,7 @@
 // d'erreur ; 2 si aucun binaire n'est donné.
 import { basename } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import fusibles from '@electron/fuses';
-
-const { FuseV1Options, getCurrentFuseWire } = fusibles;
+import { FuseV1Options, getCurrentFuseWire } from '@electron/fuses';
 
 const CODE_ECHEC = 1;
 const CODE_USAGE = 2;
