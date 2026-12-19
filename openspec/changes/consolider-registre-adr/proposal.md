@@ -87,7 +87,7 @@ Allégée — pas de modèle de domaine ni de diagramme d'architecture : le desi
 
 ## Questions ouvertes
 
-Toutes répondues par le porteur du projet le 2026-12-19 ; les réponses sont définitives.
+Q-1 à Q-5 sont répondues par le porteur du projet le 2026-12-19 ; les réponses sont définitives. Q-6 à Q-10 attendent la relecture du porteur après la fusion des dix ADR consolidés ; aucune valeur n'y est supposée.
 
 | ID | Question | Réponse | Statut |
 |---|---|---|---|
@@ -96,3 +96,8 @@ Toutes répondues par le porteur du projet le 2026-12-19 ; les réponses sont d�
 | Q-3 | Reclassements discutables | Reclasser 0034, 0036, 0045, 0050, et 0046 à l'archivage de `barometres-emploi` | [DÉCISION — porteur du projet, 2026-12-19] |
 | Q-4 | ADR-0007 et ADR-0012 | Archiver au statut `Rejeté` | [DÉCISION — porteur du projet, 2026-12-19] |
 | Q-5 | Moment de la migration | Immédiatement, par vagues, selon le plan en quatre PR, la PR 1 d'abord | [DÉCISION — porteur du projet, 2026-12-19] |
+| Q-6 | SEC-0055 cite des tests d'isolation que les sources ne mentionnent pas : les tests nommés existent-ils et portent-ils la garantie décrite ? | Ouverte | [QUESTION] |
+| Q-7 | GEN-0026, décision 4 (accès par VPN) : l'accès par VPN est-il accepté ou reste-t-il `Proposé` ? | Ouverte ; le texte la garde `Proposé` | [QUESTION] |
+| Q-8 | SEC-0057, « Écarts constatés » : quelle décision fixe le mode d'inscription `ouverte` dont aucun ADR ne traite ? | Ouverte | [QUESTION] |
+| Q-9 | DATA-0054 cite `D-16`, `D-18`, `D-19` et `Q-04` : ces références désignent-elles bien les diagrammes et la question voulus ? | Ouverte ; non vérifiées dans les sources | [QUESTION] |
+| Q-10 | GEN-0062 : la revue de licence et de titularité prévue par la décision 3 d'ADR-0025 a-t-elle eu lieu ? | Ouverte ; aucune trace dans les sources | [QUESTION] |

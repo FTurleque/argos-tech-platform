@@ -7,7 +7,7 @@
 - [Superviseur](feedback_superviseur.md) — corriger ses remontées : captures précises, pas de null JS interne, BigDecimal pour les montants
 - [Installation poste](project_installation_poste.md) — pile Docker idp-local sur 8088, desktop installé, mise à jour et recette R-13 ouverte
 - [Éléments gardés au ménage](project_elements_gardes.md) — worktree `inscription-premiere-connexion.local`, `suivis.local`, `maj-installation.local` : ne pas supprimer
-- [Numérotation ADR et Q-n](project_numerotation_adr.md) — numéro libre dans toutes les branches et worktrees ouverts, pas seulement main
+- [Numérotation ADR et Q-n](project_numerotation_adr.md) — numéro libre dans toutes les branches et worktrees ; unique registre et archive compris
 - [Performance sous RLS](project_performance_rls.md) — la politique se paie par ligne lue ; campagne de performance avant de livrer
 - [Contrat et desktop](project_contrat_desktop.md) — le desktop publié embarque l'IHM : une rupture REST le casse, le dire au porteur
 - [Clôture de sprint](feedback_cloture_sprint.md) — contrôler le critère de sortie mot à mot, soumettre tout écart au porteur
@@ -26,4 +26,4 @@
 - [Délais sous charge](project_delais_sous_charge.md) — clean verify dépasse des délais quand d’autres builds tournent ; la CI tranche
 - [Bancs de concurrence](project_bancs_concurrence.md) — veille web : 5 connexions Vert.x par hôte et port, RestAssured à 30 s sous Quarkus
 - [ConfigMapping et préfixe partagé](project_config_mapping.md) — SRCFG00050 au démarrage : lire depuis `Config` quand d'autres lisent le préfixe
-- [ADR peu nombreux](feedback_adr_peu_nombreux.md) — filtre « quand écrire un ADR » comme minos ; archgate check avant livraison ; lire les apps voisines
+- [ADR peu nombreux](feedback_adr_peu_nombreux.md) — 19 ADR actifs, format Archgate par domaine (GEN-0063) ; filtre minos ; archgate check avant livraison
