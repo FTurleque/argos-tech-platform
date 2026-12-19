@@ -20,11 +20,32 @@ Les ADR enregistrent les décisions architecturales importantes d’ARGOS.
 6. Une décision du dossier de proposition qui n’a pas encore d’ADR reste une **décision proposée**, jamais un fait implémenté.
 7. Un ADR appliqué passe en Accepté, ou son écart est consigné, à la fusion du changement qui l'applique ([DÉCISION] du porteur du projet, 2026-11-29).
 
+## Quand écrire un ADR
+
+Un ADR mémorise une **décision d'architecture durable, encore en vigueur, coûteuse à inverser**, dont les raisons se perdraient sans lui. Il répond aux trois questions, sinon ce n'est pas un ADR :
+
+1. **Décision** : quel choix entre plusieurs options réelles est fixé ? Un constat, une mesure, un plan ou un état d'avancement n'est pas une décision.
+2. **Portée et durée** : contraint-il durablement plusieurs modules, une surface publique (API REST, MCP, contrat IPC), un format persisté, un modèle d'isolation ou de sécurité, la pile technique ou la livraison ?
+3. **Coût du retour arrière** : l'inverser casserait-il des données, des contrats, des garanties de sécurité ou une part importante du code ?
+
+| Ce n'est pas un ADR | Où l'écrire |
+|---|---|
+| exigence et scénarios d'un comportement | `openspec/specs/` par un changement OpenSpec |
+| plan, backlog, ordre de travail | un changement OpenSpec ou l'issue |
+| état d'un jalon, mesure datée, audit | `docs/audit/` |
+| description d'un mécanisme, mode d'emploi | `docs/architecture/arc42/`, `docs/specifications/` ou `docs/deploiement/` |
+| convention locale, nommage, style | `.claude/rules/` ou une règle de contrôle |
+| correctif, fonctionnalité, classe | le commit et la PR |
+
+Une proposition qu'aucun changement OpenSpec ne porte ne reste pas indéfiniment au registre : elle est archivée `Rejeté`. Un ADR amendé ne coexiste pas avec son amendement : si l'amendement couvre toute la décision, l'ancien passe `Remplacé` ; s'il n'en couvre qu'une partie, un ADR consolidé remplace les deux.
+
+## Format
+
+Chaque ADR suit le format et la convention Archgate ([GEN-0063](GEN-0063-tenir-le-registre-d-adr-au-format-archgate.md)) : fichier `{PRÉFIXE}-{NNNN}-{slug}.md`, en-tête YAML en ligne 1 (`id: {PRÉFIXE}-{NNNN}` : préfixe du domaine `ARCH`, `BE`, `DATA`, `GEN` ou `SEC`, numéro unique jamais renuméroté), titre `#` égal au `title`, sections `Context`, `Decision`, `Do's and Don'ts`, `Consequences`, `Compliance and Enforcement`, `References`. Un ADR actif dont la contrainte se vérifie par lecture de fichiers porte une règle compagnon `{ID}-{slug}.rules.ts`.
+
 ## Index
 
 Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en cours de rédaction dans le worktree local `inscription-premiere-connexion.local`, en fichier non suivi par Git : aucun commit ni aucune branche ne le porte [EXISTANT, vérifié par `git ls-tree` et `git log --all` le 2026-12-08].
-
-Les numéros 0053 à 0063 sont réservés au registre consolidé du changement `consolider-registre-adr` : 0053 à 0062 pour les dix ADR de synthèse et 0063 pour l'ADR du registre.
 
 ## ADR actifs
 
@@ -55,6 +76,7 @@ Les numéros 0053 à 0063 sont réservés au registre consolidé du changement `
 - [GEN-0019 — Retenir Java 17+, Quarkus, Vue.js 3 et PostgreSQL](GEN-0019-stack-java17-quarkus-vue3-postgresql.md) — **Accepté**
 - [GEN-0026 — Héberger Argos sur le serveur Synology du porteur avant toute offre en ligne](GEN-0026-hebergement-synology.md) — **Accepté** ; remplace ADR-0017, pour la cible d'hébergement (VM interne de Ciril)
 - [GEN-0062 — Produit ouvert, licence PolyForm et titularité](GEN-0062-produit-ouvert-licence-et-titularite.md) — **Accepté** ; remplace ADR-0009, ADR-0021, ADR-0025
+- [GEN-0063 — Tenir le registre d'ADR au format Archgate, un identifiant par domaine](GEN-0063-tenir-le-registre-d-adr-au-format-archgate.md) — **Accepté**
 
 ### Sécurité
 
@@ -113,19 +135,19 @@ Utiliser [`gabarit/template.md`](gabarit/template.md) (niveau Standard) pour tou
 
 ## Outillage Archgate
 
-Les agents Archgate (développeur, relecteur) et la CLI `archgate` lisent ce dossier : `.archgate/config.json` le désigne (`paths.adrs`) ; `.archgate/adrs/` ne contient qu'un README, car la CLI repère le projet à ce dossier. Chaque ADR commence par un en-tête YAML, que la CLI exige :
+Les agents Archgate (développeur, relecteur) et la CLI `archgate` lisent ce dossier : `.archgate/config.json` le désigne (`paths.adrs`) et déclare le domaine `security` (préfixe `SEC`) ; `.archgate/adrs/` ne contient qu'un README, car la CLI repère le projet à ce dossier. Chaque ADR commence par un en-tête YAML, que la CLI exige :
 
 ```yaml
 ---
-id: ADR-0042
-title: "Titre de la décision, sans le numéro"
-domain: architecture
+id: SEC-0055
+title: "Titre de la décision, sans l'identifiant"
+domain: security
 rules: false
 ---
 ```
 
-- `id` et `title` reprennent le numéro et le titre de la ligne `# ADR-NNNN — …` ;
-- `domain: architecture` pour les ADR existants ; `.archgate/config.json` déclare aussi le domaine `security` (préfixe `SEC`) ;
-- `rules: false` tant qu'aucun fichier `.rules.ts` ne vérifie la décision.
+- `id` est l'identifiant du nom de fichier ; `title` est le titre `#` du document ;
+- `domain` : `architecture` (ARCH), `backend` (BE), `data` (DATA), `general` (GEN) ou `security` (SEC) ;
+- `rules: true` quand un fichier `{ID}-{slug}.rules.ts` vérifie la décision, comme pour GEN-0063.
 
-Le statut reste porté par la ligne **Statut** du document ; l'en-tête ne le reprend pas. `archgate adr list` liste tous les ADR du dossier ; `archgate check` signale `README.md` comme non analysé, ce qui est attendu ; le sous-dossier `gabarit/` n'est pas lu.
+Le statut reste porté par la ligne **Statut** du document ; l'en-tête ne le reprend pas. `archgate adr list` liste tous les ADR actifs ; `archgate check` signale `README.md` comme non analysé, ce qui est attendu ; les sous-dossiers `archive/` et `gabarit/` ne sont pas lus.

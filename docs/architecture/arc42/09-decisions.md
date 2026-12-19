@@ -71,6 +71,7 @@ La colonne « Date » reprend la ligne « Date » de l’en-tête de chaque ADR 
 | ARCH-0060 | Profils de veille cumulables, un seul affiché, catalogue de sujets | Accepté | 2026-12-19 | ADR-0024, ADR-0044, ADR-0051 |
 | ARCH-0061 | Client desktop Electron : emballage de l'IHM, adresses à l'exécution, distribution sans signature, annonce des versions | Accepté | 2026-12-19 | ADR-0022, ADR-0042, ADR-0047, ADR-0048 |
 | GEN-0062 | Produit ouvert, licence PolyForm et titularité | Accepté | 2026-12-19 | ADR-0009, ADR-0021, ADR-0025 |
+| GEN-0063 | Tenir le registre d'ADR au format Archgate, un identifiant par domaine | Accepté | 2026-12-19 | — |
 
 Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en cours de rédaction dans le worktree local `inscription-premiere-connexion.local`, en fichier non suivi par Git : aucun commit ni aucune branche ne le porte [EXISTANT, vérifié par `git ls-tree` et `git log --all` le 2026-12-08].
 
