@@ -20,11 +20,11 @@
     <quarkus.platform.artifact-id>quarkus-bom</quarkus.platform.artifact-id>
     <quarkus.platform.version>3.40.2.1</quarkus.platform.version>
     <archunit.version>1.5.1</archunit.version>
-    <quarkus-mcp-server.version>2.1.0</quarkus-mcp-server.version>
-    <rome.version>2.1.0</rome.version>
+    <quarkus-mcp-server.version>2.1.1</quarkus-mcp-server.version>
+    <rome.version>2.1.2</rome.version>
     <jsoup.version>1.24.1</jsoup.version>
     <commonmark.version>0.33.0</commonmark.version>
-    <maven-artifact.version>3.10.2</maven-artifact.version>
+    <maven-artifact.version>3.10.3</maven-artifact.version>
     <!-- Plugins de Maven que « mvn dependency:go-offline » (Dockerfile) télécharge et dont aucune autre configuration ne
          donne la version, licence Apache-2.0. Sans version ici, elle viendrait de la dernière publication ou de la
          distribution Maven de l'image, et le dépôt mis en cache par l'intégration continue ne la contiendrait plus. -->
@@ -36,7 +36,7 @@
     <deploy-plugin.version>3.2.0</deploy-plugin.version>
     <site-plugin.version>3.22.0</site-plugin.version>
     <compiler-plugin.version>3.16.0</compiler-plugin.version>
-    <surefire-plugin.version>3.6.1</surefire-plugin.version>
+    <surefire-plugin.version>3.7.0</surefire-plugin.version>
     <!-- Inventaire des dépendances tierces et de leurs licences (profil « licences », décision F3 du
          porteur du projet, 2026-11-19). CycloneDX Maven Plugin, licence Apache-2.0. -->
     <cyclonedx-plugin.version>2.9.3</cyclonedx-plugin.version>
