@@ -28,7 +28,11 @@ async function registryAdrs(ctx: RuleContext): Promise<string[]> {
   // Le registre seul : ni archive/ ni gabarit/, qu'Archgate ne lit pas.
   return (await ctx.glob(`${REGISTRY}/*.md`))
     .filter((file) => ADR_FILE.test(file.split("/").pop() as string))
-    .sort();
+    .sort(byText);
+}
+
+function byText(left: string, right: string): number {
+  return left.localeCompare(right);
 }
 
 function frontmatter(text: string): Record<string, string> | null {
@@ -103,10 +107,10 @@ export default {
           const number = /^(?:[A-Z]+-)?(\d{4})-/.exec(file.split("/").pop() as string)?.[1];
           if (number) owners.set(number, [...(owners.get(number) ?? []), file]);
         }
-        for (const [number, paths] of [...owners].sort()) {
+        for (const [number, paths] of [...owners].sort(([left], [right]) => byText(left, right))) {
           if (paths.length > 1) {
             ctx.report.violation({
-              message: `Le numéro ${number} est porté par plusieurs ADR : ${paths.sort().join(", ")}.`,
+              message: `Le numéro ${number} est porté par plusieurs ADR : ${[...paths].sort(byText).join(", ")}.`,
               file: paths[0],
               fix: "Donner au nouvel ADR le numéro suivant de l'index ; un numéro n'est jamais réutilisé.",
             });
@@ -182,7 +186,7 @@ export default {
       severity: "error",
       async check(ctx) {
         const files = await ctx.glob(`${BRIDGE_DIRECTORY}/**/*`);
-        for (const file of files.sort()) {
+        for (const file of [...files].sort(byText)) {
           if (BRIDGE_ALLOWED.has(file)) continue;
           ctx.report.violation({
             message: `${file} : ${BRIDGE_DIRECTORY}/ ne contient que README.md ; le registre unique est ${REGISTRY}/.`,
