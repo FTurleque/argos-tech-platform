@@ -15,7 +15,7 @@ import io.argos.commun.Jdbc;
 /**
  * Lectures bornées des impacts actifs (ouverts et confirmés) d'un projet (PERF-05) : la base agrège ou limite, le
  * serveur ne reçoit que les lignes restituées. Chaque lecture est faite sous la RLS avec le compte de l'appelant et
- * limitée aux espaces donnés (COR-08, ADR-0016) : un projet hors de ces espaces ne rend rien.
+ * limitée aux espaces donnés (COR-08, SEC-0055) : un projet hors de ces espaces ne rend rien.
  */
 @ApplicationScoped
 public class ImpactsDUnProjet {

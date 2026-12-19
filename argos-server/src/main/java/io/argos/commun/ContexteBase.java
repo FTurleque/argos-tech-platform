@@ -13,8 +13,8 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 /**
- * Point unique d'application du contexte RLS et frontière transactionnelle du serveur (ACC-04, ADR-0016,
- * ADR-0037).
+ * Point unique d'application du contexte RLS et frontière transactionnelle du serveur (ACC-04, SEC-0055,
+ * ARCH-0053).
  *
  * <p>Chaque transaction bascule sur le rôle {@code argos_app} et transmet le compte courant, son
  * sujet OIDC, son e-mail vérifié et l'espace courant. Les politiques de la migration V2 n'exposent

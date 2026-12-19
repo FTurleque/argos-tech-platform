@@ -17,7 +17,7 @@
 
 ## 4. Documentation durable et décisions
 
-- [x] 4.1 Fiche [`passerelle-ia`](/docs/specifications/passerelle-ia.md), guide [`synology-et-pc.md`](/docs/deploiement/synology-et-pc.md), [ADR-0052](/docs/architecture/adr/0052-fournisseur-heimdall-pour-les-resumes.md) (Proposé, texte mis à jour) et arc42 §8 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [x] 4.1 Fiche [`passerelle-ia`](/docs/specifications/passerelle-ia.md), guide [`synology-et-pc.md`](/docs/deploiement/synology-et-pc.md), [BE-0052](../../../docs/architecture/adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md) (Proposé, texte mis à jour) et arc42 §8 — vérification : `node scripts/verifier-docs.mjs` sans erreur
 
 ## 5. Vérifications d'intégration
 

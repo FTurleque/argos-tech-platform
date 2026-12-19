@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres, identitesPlanifiees,
+  ecartsMigrations, ecartsRegistre, ecartsStatutsAdr, ecartsTachesPlanifiees, ecartsTagsPostgres, identifiantDeFichierAdr, identitesPlanifiees,
   sectionDe, statutDeFichierAdr, statutsDeIndex, statutsDeSection91, versionPostgresDeCompose,
 } from './inventaires-docs.mjs';
 
@@ -13,16 +13,25 @@ test("le statut d'un fichier d'ADR est le premier mot de sa ligne Statut", () =>
   assert.equal(statutDeFichierAdr('sans ligne de statut'), null);
 });
 
+test("l'identifiant d'un ADR se lit dans le nom de son fichier, avec ou sans préfixe de domaine", () => {
+  assert.equal(identifiantDeFichierAdr('SEC-0055-isolation.md'), 'SEC-0055');
+  assert.equal(identifiantDeFichierAdr('archive/0016-workspace-rbac-rls.md'), 'ADR-0016');
+  assert.equal(identifiantDeFichierAdr('README.md'), null);
+});
+
 test("l'index lit le statut en gras ou non, la section 9.1 la troisième colonne", () => {
   const index = '- [ADR-0001 — Titre](0001-a.md) — **Accepté** ; précise ADR-0002\n- [ADR-0007 — n8n](0007-b.md) — Proposé\n'
     + '- [ADR-0017 — VM](0017-c.md) — cible remplacée\ntexte libre\n';
-  assert.deepEqual(statutsDeIndex(index), [['0001', 'Accepté'], ['0007', 'Proposé'], ['0017', null]]);
+  assert.deepEqual(statutsDeIndex(index), [['ADR-0001', 'Accepté'], ['ADR-0007', 'Proposé'], ['ADR-0017', null]]);
   const section = '| ID | Titre | Statut |\n|---|---|---|\n| ADR-0001 | Titre | Accepté | 2026-09-24 | — |\n'
     + '| ADR-0004 | Titre | Remplacé par ADR-0029 | 2026-09-24 | — |\n';
-  assert.deepEqual(statutsDeSection91(section), [['0001', 'Accepté'], ['0004', 'Remplacé']]);
+  assert.deepEqual(statutsDeSection91(section), [['ADR-0001', 'Accepté'], ['ADR-0004', 'Remplacé']]);
+  const actifs = '- [SEC-0055 — Isolation](SEC-0055-a.md) — **Accepté**\n';
+  assert.deepEqual(statutsDeIndex(actifs), [['SEC-0055', 'Accepté']]);
+  assert.deepEqual(statutsDeSection91('| SEC-0055 | Isolation | Accepté | 2026-12-19 | ADR-0016 |\n'), [['SEC-0055', 'Accepté']]);
 });
 
-const trois = (statut) => [['0001', statut]];
+const trois = (statut) => [['ADR-0001', statut]];
 
 test('RI-1 : trois statuts égaux sont acceptés', () => {
   assert.deepEqual(ecartsStatutsAdr({ fichiers: trois('Accepté'), index: trois('Accepté'), section: trois('Accepté') }), []);
@@ -30,9 +39,9 @@ test('RI-1 : trois statuts égaux sont acceptés', () => {
 
 test('RI-1 : un statut divergent, un ADR absent et une entrée sans fichier sont relevés', () => {
   const ecarts = ecartsStatutsAdr({
-    fichiers: [['0001', 'Accepté'], ['0002', 'Proposé']],
-    index: [['0001', 'Proposé'], ['0002', 'Proposé'], ['0009', 'Accepté']],
-    section: [['0001', 'Accepté']],
+    fichiers: [['ADR-0001', 'Accepté'], ['ADR-0002', 'Proposé']],
+    index: [['ADR-0001', 'Proposé'], ['ADR-0002', 'Proposé'], ['ADR-0009', 'Accepté']],
+    section: [['ADR-0001', 'Accepté']],
   });
   assert.deepEqual(ecarts, [
     "ADR-0001 : statut « Proposé » dans l'index des ADR, « Accepté » dans son fichier",
@@ -51,7 +60,7 @@ test('RI-1 : un statut illisible aux trois endroits est relevé, même quand les
 
 test('RI-1 : un numéro listé deux fois est relevé', () => {
   const ecarts = ecartsStatutsAdr({
-    fichiers: trois('Accepté'), index: trois('Accepté'), section: [['0001', 'Accepté'], ['0001', 'Accepté']],
+    fichiers: trois('Accepté'), index: trois('Accepté'), section: [['ADR-0001', 'Accepté'], ['ADR-0001', 'Accepté']],
   });
   assert.deepEqual(ecarts, ['ADR-0001 listé deux fois dans arc42 §9.1']);
 });

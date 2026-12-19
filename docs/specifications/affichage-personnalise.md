@@ -15,7 +15,7 @@
 
 ## Objectif
 
-[EXIGENCE — ADR-0023 (Accepté)] Laisser chaque utilisateur choisir comment Argos s'affiche, pour une IHM « plus jolie et qui ne fasse pas penser au travail » (demande du porteur, 2026-11-15), sans jamais changer ce qui est affiché.
+[EXIGENCE — ARCH-0023 (Accepté)] Laisser chaque utilisateur choisir comment Argos s'affiche, pour une IHM « plus jolie et qui ne fasse pas penser au travail » (demande du porteur, 2026-11-15), sans jamais changer ce qui est affiché.
 
 ## Acteurs
 
@@ -28,7 +28,7 @@
 
 Inclus : catalogue des mises en page, choix par utilisateur, défaut, contenu identique, accessibilité. Exclus : réglages fins d'une mise en page (couleurs, densité), prévus plus tard.
 
-Mises en page initiales [EXIGENCE — ADR-0023] :
+Mises en page initiales [EXIGENCE — ARCH-0023] :
 
 | Identifiant | Esprit | Maquette |
 |---|---|---|
@@ -78,17 +78,17 @@ Utilisateur authentifié ; mise en page publiée au catalogue.
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Le choix se fait parmi le catalogue | AFF-01 | ADR-0023 | [EXISTANT] — serveur ; tests AFF-01-S1, AFF-01-S2 |
-| Contenu, droits et mentions identiques dans toute mise en page | AFF-02 | ADR-0023 ; dossier v2.4 §A.3 | [EXIGENCE] — implémentée : couches séparées (`argos-ui/tests/architecture.test.mjs`) ; mêmes faits, liens et mentions dans les quatre mises en page sur un même jeu (`argos-ui/tests/mises-en-page.test.mjs`, banc `e2e/accessibilite/`) ; veille réelle transposée rendue dans les quatre mises en page (`argos-ui/tests/veille-affichee.test.mjs`, `argos-ui/tests/mises-en-page.test.mjs`) ; E2E `e2e/tests/veille.spec.ts` « 2.4 (AFF-02-S1, AFF-02-S2) » sur la veille réelle (2026-11-17) |
-| Préférence partagée web / desktop | AFF-03 | ADR-0023 ; ADR-0022 | [EXIGENCE] — implémentée : préférence serveur ; E2E web puis desktop (`e2e/desktop/affichage.spec.ts`, application Electron réelle) passe ; la connexion du desktop avec le navigateur réellement installé sur le poste reste à vérifier à la main (navigateur du système simulé dans l'E2E) |
-| `classique` par défaut et en repli | AFF-04 | ADR-0023 | [EXISTANT] — serveur (`ResolutionPreferences`) et IHM (`resolution.ts`) ; tests AFF-04-S1, AFF-04-S2 |
-| Accessibilité vérifiée avant publication | AFF-05 | ADR-0023 | [EXIGENCE] — partiellement implémentée : audit des quatre mises en page du 2026-11-17 ([rapport](../architecture/quality/audit-accessibilite-mises-en-page.md)) ; un couple de couleurs sous le seuil fait échouer les tests de l'IHM ; la publication au catalogue du serveur n'est pas bloquée par ce contrôle ([DÉCISION] du porteur du projet du 2026-11-19 : aucun contrôle côté serveur, voir « Qualités mesurables ») |
+| Le choix se fait parmi le catalogue | AFF-01 | ARCH-0023 | [EXISTANT] — serveur ; tests AFF-01-S1, AFF-01-S2 |
+| Contenu, droits et mentions identiques dans toute mise en page | AFF-02 | ARCH-0023 ; dossier v2.4 §A.3 | [EXIGENCE] — implémentée : couches séparées (`argos-ui/tests/architecture.test.mjs`) ; mêmes faits, liens et mentions dans les quatre mises en page sur un même jeu (`argos-ui/tests/mises-en-page.test.mjs`, banc `e2e/accessibilite/`) ; veille réelle transposée rendue dans les quatre mises en page (`argos-ui/tests/veille-affichee.test.mjs`, `argos-ui/tests/mises-en-page.test.mjs`) ; E2E `e2e/tests/veille.spec.ts` « 2.4 (AFF-02-S1, AFF-02-S2) » sur la veille réelle (2026-11-17) |
+| Préférence partagée web / desktop | AFF-03 | ARCH-0023 ; ARCH-0061 | [EXIGENCE] — implémentée : préférence serveur ; E2E web puis desktop (`e2e/desktop/affichage.spec.ts`, application Electron réelle) passe ; la connexion du desktop avec le navigateur réellement installé sur le poste reste à vérifier à la main (navigateur du système simulé dans l'E2E) |
+| `classique` par défaut et en repli | AFF-04 | ARCH-0023 | [EXISTANT] — serveur (`ResolutionPreferences`) et IHM (`resolution.ts`) ; tests AFF-04-S1, AFF-04-S2 |
+| Accessibilité vérifiée avant publication | AFF-05 | ARCH-0023 | [EXIGENCE] — partiellement implémentée : audit des quatre mises en page du 2026-11-17 ([rapport](../architecture/quality/audit-accessibilite-mises-en-page.md)) ; un couple de couleurs sous le seuil fait échouer les tests de l'IHM ; la publication au catalogue du serveur n'est pas bloquée par ce contrôle ([DÉCISION] du porteur du projet du 2026-11-19 : aucun contrôle côté serveur, voir « Qualités mesurables ») |
 | Trois éléments ou vignettes par ligne au plus, puis deux et un ; « Ma veille » et « Actualités » en maçonnerie, dans l'ordre de restitution | AFF-08 | porteur, 2026-12-05 et 2026-12-11 ; AFF-05 | [EXIGENCE] — [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) (archivé) ; vignettes et maçonnerie : `2026-12-12-refondre-navigation-et-pages` (archivé) |
-| Page à 80 % de la fenêtre, toute la largeur sous 48rem ; barre fixe qui ne masque ni le titre ni l'élément focalisé | AFF-11 | porteur, captures annotées du 2026-12-11 ; AFF-05 ; ADR-0023 | [EXIGENCE] — `2026-12-12-refondre-navigation-et-pages` (archivé) (`argos-ui/src/assets/main.css`, `argos-ui/src/App.vue`) |
+| Page à 80 % de la fenêtre, toute la largeur sous 48rem ; barre fixe qui ne masque ni le titre ni l'élément focalisé | AFF-11 | porteur, captures annotées du 2026-12-11 ; AFF-05 ; ARCH-0023 | [EXIGENCE] — `2026-12-12-refondre-navigation-et-pages` (archivé) (`argos-ui/src/assets/main.css`, `argos-ui/src/App.vue`) |
 | Extrait de la source replié sur quatre lignes, avec « Lire la suite » | AFF-09 | porteur, 2026-12-05 ; AFF-02 ; AFF-05 | [EXIGENCE] — [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) ; implémentée |
-| Décor propre à la nature : une actualité porte l'intertitre de sa nature, jamais le décor d'un avis de sécurité | AFF-06 | porteur, 2026-12-03 et 2026-12-08 (Q-11) ; ADR-0023 | [EXISTANT] — AFF-06-S1 : `argos-ui/src/views/ActualitesView.vue`, `argos-ui/src/contenu/actualite-affichee.ts`, `argos-ui/tests/vues/actualites.spec.ts` ; « Actualités » est une liste de cartes hors des quatre mises en page de « Ma veille » |
-| Navigation regroupée : « Actualités » en lien simple, sous-menus « S'abonner » et « À propos », icône de paramétrage à droite avant le nom et « Se déconnecter », même barre dans les quatre mises en page | AFF-10 | porteur, 2026-12-07 et 2026-12-11 ; AFF-02 ; AFF-05 ; ADR-0023 | [EXIGENCE] — AFF-10 modifiée par `2026-12-12-refondre-navigation-et-pages` (archivé) (`argos-ui/src/App.vue`, `argos-ui/src/contenu/navigation.ts`, `argos-ui/src/contenu/SousMenu.vue`, tests cités ci-dessus) ; première version : [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md) (archivé) |
-| Thème « Système », « Clair » ou « Sombre », partagé web et desktop, appliqué au cadre et aux quatre mises en page, contrastes conformes dans les deux thèmes | AFF-12, AFF-14 | porteur, 2026-12-11 ; AFF-03 ; AFF-05 ; ADR-0023 | [EXIGENCE] — `2026-12-12-proposer-un-theme-sombre` (archivé) (`argos-ui/src/theme.ts`, `argos-ui/src/contenu/BoutonTheme.vue`, `argos-ui/src/assets/theme.css`) |
+| Décor propre à la nature : une actualité porte l'intertitre de sa nature, jamais le décor d'un avis de sécurité | AFF-06 | porteur, 2026-12-03 et 2026-12-08 (Q-11) ; ARCH-0023 | [EXISTANT] — AFF-06-S1 : `argos-ui/src/views/ActualitesView.vue`, `argos-ui/src/contenu/actualite-affichee.ts`, `argos-ui/tests/vues/actualites.spec.ts` ; « Actualités » est une liste de cartes hors des quatre mises en page de « Ma veille » |
+| Navigation regroupée : « Actualités » en lien simple, sous-menus « S'abonner » et « À propos », icône de paramétrage à droite avant le nom et « Se déconnecter », même barre dans les quatre mises en page | AFF-10 | porteur, 2026-12-07 et 2026-12-11 ; AFF-02 ; AFF-05 ; ARCH-0023 | [EXIGENCE] — AFF-10 modifiée par `2026-12-12-refondre-navigation-et-pages` (archivé) (`argos-ui/src/App.vue`, `argos-ui/src/contenu/navigation.ts`, `argos-ui/src/contenu/SousMenu.vue`, tests cités ci-dessus) ; première version : [`regrouper-navigation-et-actualites`](/openspec/changes/archive/2026-12-08-regrouper-navigation-et-actualites/proposal.md) (archivé) |
+| Thème « Système », « Clair » ou « Sombre », partagé web et desktop, appliqué au cadre et aux quatre mises en page, contrastes conformes dans les deux thèmes | AFF-12, AFF-14 | porteur, 2026-12-11 ; AFF-03 ; AFF-05 ; ARCH-0023 | [EXIGENCE] — `2026-12-12-proposer-un-theme-sombre` (archivé) (`argos-ui/src/theme.ts`, `argos-ui/src/contenu/BoutonTheme.vue`, `argos-ui/src/assets/theme.css`) |
 
 ## Droits d'accès et restrictions
 
@@ -138,13 +138,13 @@ Scénarios AFF-01-S1 à AFF-05-S1, AFF-08-S1 à S5, AFF-10-S1 à S6, AFF-11-S1 �
 
 - Mise en page par défaut `classique` et repli en cas de retrait (AFF-04) : non précisé par la demande, à faire valider.
 - Contrôle d'accessibilité avant publication (AFF-05) : ajouté par cohérence avec les mentions obligatoires, à faire valider.
-- [PROPOSITION — `refondre-navigation-et-pages` (archivé)] Le composable de maçonnerie vit dans la couche mise en page (`argos-ui/src/mises-en-page/maconnerie.ts`), et non dans la couche contenu comme le prévoit la conception : ADR-0023 interdit à une mise en page d'importer `contenu/`, et le composable n'importe que `vue`. `ActualitesView.vue` l'appelle aussi.
+- [PROPOSITION — `refondre-navigation-et-pages` (archivé)] Le composable de maçonnerie vit dans la couche mise en page (`argos-ui/src/mises-en-page/maconnerie.ts`), et non dans la couche contenu comme le prévoit la conception : ARCH-0023 interdit à une mise en page d'importer `contenu/`, et le composable n'importe que `vue`. `ActualitesView.vue` l'appelle aussi.
 - [PROPOSITION — `refondre-navigation-et-pages` (archivé)] « Actualités » range en maçonnerie sa liste principale seulement ; les sections des thèmes « Cinéma et séries », « Musique » et « Emploi » restent des listes simples.
 - [PROPOSITION — `refondre-navigation-et-pages` (archivé)] L'icône de paramétrage paraît aussi sans session : Profils et Mise en page y mènent alors à la connexion (garde des vues).
 
 ## Écarts constatés
 
-Aucun écart avec ADR-0022, ADR-0023 et le dossier v2.4 §A.3.
+Aucun écart avec ARCH-0061, ARCH-0023 et le dossier v2.4 §A.3.
 
 Écarts de AFF-10 : « Alertes » reste au premier niveau sur le client desktop ([DÉCISION] porteur, 2026-12-08 et 2026-12-11) ; la restitution de la barre par un lecteur d'écran n'est pas vérifiée. Écarts connus du banc `e2e/accessibilite/barre.spec.ts`, confirmés par le porteur le 2026-12-08 : les boutons de sous-menu, identifiés par leur texte comme les liens voisins, sont exclus de la vérification de bordure, et l'icône « Paramètres » n'a pas de mesure de contraste propre. [DÉCISION] Porteur du projet, 2026-12-08 : un changement de page (`CHANGEMENT_PAGE`) s'affiche comme un article dans « Actualités ». Écart avec les maquettes : la mise en page `fantaisie` fonce le sarcelle et le rouge de la maquette, qui n'atteignent pas 4,5:1 sur les cartes roses (écart E2 du [rapport d'audit](../architecture/quality/audit-accessibilite-mises-en-page.md)) ; les polices des maquettes sont embarquées au lieu d'être chargées depuis Google Fonts.
 

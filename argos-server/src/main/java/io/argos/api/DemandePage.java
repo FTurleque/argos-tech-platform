@@ -10,7 +10,7 @@ import io.argos.commun.Pagination;
 
 /**
  * Paramètres de requête {@value ParametresPagination#PAGE} et {@value ParametresPagination#TAILLE} d'une liste
- * paginée de l'API REST (ADR-0040), reçus par {@code @BeanParam} avec leur description OpenAPI. Valeurs brutes :
+ * paginée de l'API REST (ARCH-0059), reçus par {@code @BeanParam} avec leur description OpenAPI. Valeurs brutes :
  * {@link #pagination()} les lit et refuse une valeur non entière.
  */
 public class DemandePage {

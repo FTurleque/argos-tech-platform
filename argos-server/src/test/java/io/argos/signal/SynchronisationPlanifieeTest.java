@@ -195,7 +195,7 @@ class SynchronisationPlanifieeTest {
         assertEquals("1h", ProprietesApplication.parDefaut("argos.ingestion.planification.cadence"));
         assertEquals("${ARGOS_INGESTION_PLANIFICATION_CADENCE:1h}",
                 ProprietesApplication.brute("argos.ingestion.planification.cadence"));
-        // Le planificateur est désactivé dans le profil de test (ADR-0031).
+        // Le planificateur est désactivé dans le profil de test (ARCH-0053).
         assertEquals("false", ProprietesApplication.brute("%test.quarkus.scheduler.enabled"));
     }
 }

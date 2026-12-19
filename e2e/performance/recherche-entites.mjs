@@ -11,7 +11,7 @@
 // 4. mesure le p95 de GET /api/v1/entites pour un texte fréquent de deux lettres, un texte rare, un texte accentué et un
 //    texte avec type, et écrit e2e/resultats/performance/recherche-entites-<date>-<phase>.json.
 // Code de sortie : 0 si chaque p95 est sous 500 ms, 1 sinon ou en cas d'échec, 2 si la phase manque. Node.js seul
-// (ADR-0021). Jamais lancée par `npm --prefix e2e test`.
+// (GEN-0062). Jamais lancée par `npm --prefix e2e test`.
 import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'

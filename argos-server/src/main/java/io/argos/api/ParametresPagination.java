@@ -19,10 +19,10 @@ public final class ParametresPagination {
     private static final BigInteger MIN = BigInteger.valueOf(Integer.MIN_VALUE);
     private static final BigInteger MAX = BigInteger.valueOf(Integer.MAX_VALUE);
 
-    /** Nom du paramètre de requête du numéro de page (ADR-0040). */
+    /** Nom du paramètre de requête du numéro de page (ARCH-0059). */
     public static final String PAGE = "page";
 
-    /** Nom du paramètre de requête de la taille de page (ADR-0040). */
+    /** Nom du paramètre de requête de la taille de page (ARCH-0059). */
     public static final String TAILLE = "size";
 
     /** Description OpenAPI du paramètre {@value #PAGE}. */
@@ -38,7 +38,7 @@ public final class ParametresPagination {
     }
 
     /**
-     * Demande de page lue dans les paramètres {@value #PAGE} et {@value #TAILLE} (ADR-0040) : absents, la première
+     * Demande de page lue dans les paramètres {@value #PAGE} et {@value #TAILLE} (ARCH-0059) : absents, la première
      * page à la taille par défaut.
      *
      * @throws DonneeInvalide si l'un des deux n'est pas un entier décimal

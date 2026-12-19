@@ -1,7 +1,7 @@
 package io.argos.catalog.miseenpage;
 
 /**
- * Mise en page déclarée au catalogue (ADR-0023, exigence AFF-01).
+ * Mise en page déclarée au catalogue (ARCH-0023, exigence AFF-01).
  *
  * <p>Le serveur ne connaît que l'identifiant et les libellés : la présentation
  * elle-même (composants, polices, couleurs) appartient à la couche mise en page

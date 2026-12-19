@@ -60,7 +60,7 @@ export interface NouvelleInvitation {
   role: RoleEspace
 }
 
-/** Page d'invitations, émises par un espace ou reçues (schéma `PageInvitation`), au format des listes paginées (ADR-0040). */
+/** Page d'invitations, émises par un espace ou reçues (schéma `PageInvitation`), au format des listes paginées (ARCH-0059). */
 export interface PageInvitations {
   items: InvitationEspace[]
   /** Numéro de page, à partir de 0. */

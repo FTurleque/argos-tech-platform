@@ -8,7 +8,7 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-/** Bornes d'une demande de page et forme d'une page (ADR-0040, PERF-03-S2). */
+/** Bornes d'une demande de page et forme d'une page (ARCH-0059, PERF-03-S2). */
 class PaginationTest {
 
     @Test

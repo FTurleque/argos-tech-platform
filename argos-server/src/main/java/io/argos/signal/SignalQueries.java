@@ -28,7 +28,7 @@ import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
 
 /**
- * Consultation des signaux de sécurité. Les signaux sont globaux (ADR-0016) : aucune donnée
+ * Consultation des signaux de sécurité. Les signaux sont globaux (SEC-0055) : aucune donnée
  * d'espace n'est exposée ici.
  */
 @ApplicationScoped

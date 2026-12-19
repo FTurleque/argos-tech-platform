@@ -12,7 +12,7 @@ import io.argos.commun.Conversions;
 import io.argos.commun.Jdbc;
 
 /**
- * Cache des réponses de MusicBrainz en base (table {@code cache_musicbrainz}, ADR-0041) : une ligne par identifiant et par
+ * Cache des réponses de MusicBrainz en base (table {@code cache_musicbrainz}, DATA-0056) : une ligne par identifiant et par
  * ressource, remplacée à chaque écriture. La table n'a pas de données de compte ; la règle {@link ConservationCacheMusicBrainz}
  * la purge.
  */

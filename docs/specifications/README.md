@@ -144,7 +144,7 @@ Les diagrammes d'architecture sont inventoriés dans [`/docs/architecture/diagra
 
 « Questions ouvertes » : Q-COL-1, Q-COL-2, Q-INV-1, Q-INV-2, Q-COR-2 et Q-ABO-1 sont levées par les décisions J1 à J7 du porteur du projet (2026-11-19), reprises par le changement `automatiser-chaine-veille` (voir « Couverture du lot 18 »).
 
-Le changement est archivé (2026-11-20) et ses exigences figurent dans les specs de référence. Les 28 exigences du tableau suivent la décision (a) du porteur du projet : [EXIGENCE] dans les specs de référence quand un test versionné prouve leurs scénarios (matrice du [`tasks.md` du changement](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md)). Les ADR qu'elles citent en source sont acceptés : ADR-0003, ADR-0010, ADR-0011, ADR-0013, ADR-0016, ADR-0039 (Acceptés) ; leurs autres sources comprennent les baselines v2.3 et v2.4, « à valider ». La formulation d'INV-06 dérive des décisions F1, F5 et G5 du porteur du projet (2026-11-19). La colonne « Tests écrits » du tableau compte les méthodes de test des quatre capacités au moment de l'archivage (2026-11-20) : le chiffre 96 est un compte historique, non recalculé, et ne se compare pas aux 59 scénarios (un scénario peut compter plusieurs tests) ; le répertoire `chain/` contient depuis des classes d'autres capacités, de sorte que le nombre de ses méthodes `@Test` ne le reproduit pas. Ces tests relèvent d'`argos-server/src/test/java/io/argos/chain/` (hors `ProfilsDeVeilleTest`) et d'`architecture/SubscriptionIsolationTest.java`, exécutés par `mvn -B -f argos-server/pom.xml verify` avec des jetons réels du Keycloak des Dev Services et la RLS appliquée sous le rôle `argos_app`. Matrice détaillée : [`tasks.md` du changement](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md#matrice-de-traçabilité).
+Le changement est archivé (2026-11-20) et ses exigences figurent dans les specs de référence. Les 28 exigences du tableau suivent la décision (a) du porteur du projet : [EXIGENCE] dans les specs de référence quand un test versionné prouve leurs scénarios (matrice du [`tasks.md` du changement](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md)). Les ADR qu'elles citent en source sont acceptés : BE-0058, SEC-0055, ARCH-0053 (Acceptés) ; leurs autres sources comprennent les baselines v2.3 et v2.4, « à valider ». La formulation d'INV-06 dérive des décisions F1, F5 et G5 du porteur du projet (2026-11-19). La colonne « Tests écrits » du tableau compte les méthodes de test des quatre capacités au moment de l'archivage (2026-11-20) : le chiffre 96 est un compte historique, non recalculé, et ne se compare pas aux 59 scénarios (un scénario peut compter plusieurs tests) ; le répertoire `chain/` contient depuis des classes d'autres capacités, de sorte que le nombre de ses méthodes `@Test` ne le reproduit pas. Ces tests relèvent d'`argos-server/src/test/java/io/argos/chain/` (hors `ProfilsDeVeilleTest`) et d'`architecture/SubscriptionIsolationTest.java`, exécutés par `mvn -B -f argos-server/pom.xml verify` avec des jetons réels du Keycloak des Dev Services et la RLS appliquée sous le rôle `argos_app`. Matrice détaillée : [`tasks.md` du changement](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md#matrice-de-traçabilité).
 
 ### Couverture de [`personnaliser-profils-et-affichage`](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/proposal.md) (archivé)
 
@@ -154,7 +154,7 @@ Le changement est archivé (2026-11-20) et ses exigences figurent dans les specs
 | `profils-veille` | 6 | 13 | 2 | 1 | 13 |
 | **Total** | **11** | **21** | **3** | **1** | **21** |
 
-Les exigences AFF-01 à AFF-05 et PRF-01 à PRF-06 sont au statut [EXIGENCE] dans les specs de référence `affichage-personnalise` et `profils-veille` (ADR-0023 et ADR-0024 Acceptés). « Tests écrits » compte les scénarios couverts par au moins un test ou un E2E qui passe : tous les scénarios AFF-01-S1 à AFF-05-S1 et PRF-01-S1 à PRF-06-S2 ; PRF-02-S1 l'est par `UnionProfilsTest`, `ProfilDemonstrationTest` et le parcours E2E « 3.4, 3.9 », preuve acceptée par le porteur du projet le 2026-11-19 (révision de D8). « Questions ouvertes » compte les questions sans réponse : Q-5 (publication d'un profil au catalogue). Matrice détaillée : [`tasks.md` du changement](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/tasks.md#matrice-de-traçabilité).
+Les exigences AFF-01 à AFF-05 et PRF-01 à PRF-06 sont au statut [EXIGENCE] dans les specs de référence `affichage-personnalise` et `profils-veille` (ARCH-0023 et ARCH-0060 Acceptés). « Tests écrits » compte les scénarios couverts par au moins un test ou un E2E qui passe : tous les scénarios AFF-01-S1 à AFF-05-S1 et PRF-01-S1 à PRF-06-S2 ; PRF-02-S1 l'est par `UnionProfilsTest`, `ProfilDemonstrationTest` et le parcours E2E « 3.4, 3.9 », preuve acceptée par le porteur du projet le 2026-11-19 (révision de D8). « Questions ouvertes » compte les questions sans réponse : Q-5 (publication d'un profil au catalogue). Matrice détaillée : [`tasks.md` du changement](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/tasks.md#matrice-de-traçabilité).
 
 ### Couverture du lot 2
 
@@ -268,7 +268,7 @@ Exigences classées selon la décision (a) du porteur du projet, issues des déc
 | | `radar-standards` (RAD-07 modifiée) | 1 | 4 | 0 | 0 | 4 |
 | **Total** | | **3** | **11** | **0** | **2** | **11** |
 
-Exigences classées selon la décision (a) du porteur du projet, implémentées et archivées le 2026-11-26. « Tests écrits » compte les méthodes de test qui couvrent un scénario : `chain/EnrichmentTest` (COL-04-S1 à S4), `chain/LancementSynchronisationTest` (COL-12-S1 à S3), `chain/RadarStandardsTest` (RAD-07-S1 à S4). Questions ouvertes : Q-1 (clé d'API NVD) et Q-2 (seuil de l'archive OSV) du changement. Décisions du porteur du projet du 2026-11-26 : observateurs asynchrones pour la chaîne radar et l'évaluation des alertes, suppression de l'événement `AlerteEmise`, réponse 409 pour une synchronisation en cours, ADR-0039 (Accepté).
+Exigences classées selon la décision (a) du porteur du projet, implémentées et archivées le 2026-11-26. « Tests écrits » compte les méthodes de test qui couvrent un scénario : `chain/EnrichmentTest` (COL-04-S1 à S4), `chain/LancementSynchronisationTest` (COL-12-S1 à S3), `chain/RadarStandardsTest` (RAD-07-S1 à S4). Questions ouvertes : Q-1 (clé d'API NVD) et Q-2 (seuil de l'archive OSV) du changement. Décisions du porteur du projet du 2026-11-26 : observateurs asynchrones pour la chaîne radar et l'évaluation des alertes, suppression de l'événement `AlerteEmise`, réponse 409 pour une synchronisation en cours, ARCH-0053 (Accepté).
 
 ### Couverture du sprint 9 de l'audit du 2026-11-21
 
@@ -281,7 +281,7 @@ Exigences classées selon la décision (a) du porteur du projet, implémentées 
 | | `profil-artiste` (ART-08) | 1 | 2 | 0 | 0 | 2 |
 | **Total** | | **6** | **22** | **0** | **1** | **19** |
 
-Exigences classées selon la décision (a) du porteur du projet, implémentées le 2026-11-26 et archivées le 2026-11-27. « Tests écrits » compte les scénarios couverts par au moins un test : `conservation/ConservationTest` et `PurgesConservationTest` (EXP-17-S1 à S5), `architecture/ConservationCompleteTest` (tables classées), `audit/JournalRefusTest` (ACC-15-S1, S2), `chain/ImportPlanifieTest` (INV-14-S1 à S4, INV-09-S3), `api/ListesPagineesTest` et `commun/PaginationTest` (PERF-03-S1 à S5), `chain/ProfilArtisteTest` (ART-08-S1, S2) ; INV-09-S1, S2 et S4 sont inchangés. Question ouverte : Q-9 de la fiche `exploitation-plateforme` (durées de conservation par défaut). Décisions du porteur du projet du 2026-11-26 : format de pagination commun, listes bornées par `limite` et recherche gardant leur format, ADR-0040 et ADR-0041 au statut Accepté. Matrice détaillée : [`tasks.md` du changement](/openspec/changes/archive/2026-11-27-retenir-importer-et-paginer/tasks.md#matrice-de-traçabilité).
+Exigences classées selon la décision (a) du porteur du projet, implémentées le 2026-11-26 et archivées le 2026-11-27. « Tests écrits » compte les scénarios couverts par au moins un test : `conservation/ConservationTest` et `PurgesConservationTest` (EXP-17-S1 à S5), `architecture/ConservationCompleteTest` (tables classées), `audit/JournalRefusTest` (ACC-15-S1, S2), `chain/ImportPlanifieTest` (INV-14-S1 à S4, INV-09-S3), `api/ListesPagineesTest` et `commun/PaginationTest` (PERF-03-S1 à S5), `chain/ProfilArtisteTest` (ART-08-S1, S2) ; INV-09-S1, S2 et S4 sont inchangés. Question ouverte : Q-9 de la fiche `exploitation-plateforme` (durées de conservation par défaut). Décisions du porteur du projet du 2026-11-26 : format de pagination commun, listes bornées par `limite` et recherche gardant leur format, ARCH-0059 et DATA-0056 au statut Accepté. Matrice détaillée : [`tasks.md` du changement](/openspec/changes/archive/2026-11-27-retenir-importer-et-paginer/tasks.md#matrice-de-traçabilité).
 
 ### Couverture du sprint 10 de l'audit du 2026-11-21
 
@@ -301,9 +301,9 @@ Exigences classées selon la décision (a) du porteur du projet, implémentées 
 
 | Lot | Capacité pressentie | Composant(s) | Sources disponibles | Manques principaux |
 |---|---|---|---|---|
-| 5 | profil `comedien` | `catalog`, `impact-engine` | ADR-0024 ; fiche `profils-veille` | rubriques et sources (castings, droits voisins) |
-| 5 | profil `politique` | `catalog`, `impact-engine` | ADR-0024 ; fiche `profils-veille` | sources officielles (Assemblée, Sénat, collectivités), neutralité |
-| — | version hébergée en ligne | exploitation | ADR-0026 (Synology d'abord) | décision reportée par le porteur |
+| 5 | profil `comedien` | `catalog`, `impact-engine` | ARCH-0060 ; fiche `profils-veille` | rubriques et sources (castings, droits voisins) |
+| 5 | profil `politique` | `catalog`, `impact-engine` | ARCH-0060 ; fiche `profils-veille` | sources officielles (Assemblée, Sénat, collectivités), neutralité |
+| — | version hébergée en ligne | exploitation | GEN-0026 (Synology d'abord) | décision reportée par le porteur |
 
 ### Écarts documentaires relevés
 
@@ -312,7 +312,7 @@ Exigences classées selon la décision (a) du porteur du projet, implémentées 
 | Les ADR citent des exigences `F01`–`F16` absentes du dépôt | question Q-1 du changement ; aucune correspondance inventée |
 | Participants des diagrammes d'arc42 §6 | les noms des composants d'arc42 §5 ([DÉCISION] — porteur du projet, 2026-11-18 ; tâche 6.1) |
 | Diagrammes D-05, D-11, D-12 et D-13 de l'inventaire | D-05 en arc42 §5.7 ; D-11, D-12 et D-13 dans `docs/architecture/diagrams/` (tâche 6.2) |
-| Glossaire : « impact probable, confirmé, résolu » et niveaux d'ADR-0013 | deux axes distincts, niveau de confiance et état de traitement ([DÉCISION] — porteur du projet, 2026-11-19, J5) ; le glossaire les définit séparément (changement `automatiser-chaine-veille`) |
+| Glossaire : « impact probable, confirmé, résolu » et niveaux d'BE-0058 | deux axes distincts, niveau de confiance et état de traitement ([DÉCISION] — porteur du projet, 2026-11-19, J5) ; le glossaire les définit séparément (changement `automatiser-chaine-veille`) |
 | Glossaire : « projet » | un projet peut regrouper plusieurs dépôts, son inventaire est l'union des leurs ([DÉCISION] — porteur du projet, 2026-11-19, J6) ; le glossaire le définit ainsi |
 
 ## Vérification

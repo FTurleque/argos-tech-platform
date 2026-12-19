@@ -16,6 +16,6 @@
     { "identifiant": "purl-plage-versions", "deterministe": true }
   ],
   "gardeFous": [
-    { "type": "IA_SANS_DECISION", "description": "L'IA résume un avis ; elle ne décide jamais d'un impact (ADR-0013)." }
+    { "type": "IA_SANS_DECISION", "description": "L'IA résume un avis ; elle ne décide jamais d'un impact (BE-0058)." }
   ]
 }

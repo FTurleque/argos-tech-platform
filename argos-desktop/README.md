@@ -1,6 +1,6 @@
 # argos-desktop
 
-Client desktop Electron d'ARGOS ([ADR-0022](../docs/architecture/adr/0022-client-desktop-electron.md)) : il emballe l'IHM `argos-ui` et y ajoute les notifications système des alertes, l'icône et le compteur de la zone de notification, les réglages du poste et la connexion OIDC par le navigateur du système. Il n'embarque ni base ni logique métier : c'est un client de l'API d'un serveur ARGOS.
+Client desktop Electron d'ARGOS ([ARCH-0061](../docs/architecture/adr/ARCH-0061-client-desktop-electron.md)) : il emballe l'IHM `argos-ui` et y ajoute les notifications système des alertes, l'icône et le compteur de la zone de notification, les réglages du poste et la connexion OIDC par le navigateur du système. Il n'embarque ni base ni logique métier : c'est un client de l'API d'un serveur ARGOS.
 
 ## Commandes
 
@@ -14,7 +14,7 @@ Client desktop Electron d'ARGOS ([ADR-0022](../docs/architecture/adr/0022-client
 
 ## Adresse du serveur et émetteur
 
-Le client lit l'adresse du serveur et l'émetteur OIDC à l'exécution, puis les transmet à l'IHM ; l'IHM du desktop n'utilise aucune adresse fixée à son build ([ADR-0047](../docs/architecture/adr/0047-adresses-du-client-desktop-resolues-a-l-execution.md)). Pour chacune, la première source renseignée l'emporte :
+Le client lit l'adresse du serveur et l'émetteur OIDC à l'exécution, puis les transmet à l'IHM ; l'IHM du desktop n'utilise aucune adresse fixée à son build ([ARCH-0061](../docs/architecture/adr/ARCH-0061-client-desktop-electron.md)). Pour chacune, la première source renseignée l'emporte :
 
 1. variable du poste : `ARGOS_API_URL`, `ARGOS_OIDC_URL` ;
 2. emballage : `npm run dist -- '-c.extraMetadata.argos.apiUrl=<adresse>' '-c.extraMetadata.argos.oidcUrl=<émetteur>'` ;
@@ -37,7 +37,7 @@ La page n'obtient que la permission `notifications`, aussi bien quand elle la de
 
 ## Nouvelles versions
 
-Les versions sont publiées sur les releases GitHub du dépôt (étiquettes `desktop-v<version>`). Au démarrage, sous Windows et Linux, le client cherche une version plus récente : il ne la télécharge ni ne l'installe, il l'annonce par une notification qui ouvre la page de sa release ([ADR-0048](../docs/architecture/adr/0048-annonce-des-versions-du-client-desktop.md)). `ARGOS_MISE_A_JOUR=off` coupe la recherche.
+Les versions sont publiées sur les releases GitHub du dépôt (étiquettes `desktop-v<version>`). Au démarrage, sous Windows et Linux, le client cherche une version plus récente : il ne la télécharge ni ne l'installe, il l'annonce par une notification qui ouvre la page de sa release ([ARCH-0061](../docs/architecture/adr/ARCH-0061-client-desktop-electron.md)). `ARGOS_MISE_A_JOUR=off` coupe la recherche.
 
 **Restriction d'usage** : les installeurs ne sont pas signés. Windows SmartScreen avertit à l'installation. Avant de passer outre, vérifier l'origine du fichier téléchargé :
 

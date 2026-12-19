@@ -9,7 +9,7 @@ import jakarta.inject.Inject;
 import io.argos.conservation.RegleParEtapes;
 
 /**
- * Règle de conservation des entités ({@code argos.conservation.entites-non-suivies}, ADR-0041, ENT-01) : une entité qu'aucun
+ * Règle de conservation des entités ({@code argos.conservation.entites-non-suivies}, DATA-0056, ENT-01) : une entité qu'aucun
  * abonnement ne désigne depuis la durée est supprimée, avec ses événements, leur historique, ses rattachements d'articles
  * et ses signalements (suppression en cascade, V43).
  *

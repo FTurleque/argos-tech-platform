@@ -12,7 +12,7 @@ import io.argos.workspace.subscription.SubscriptionRequest;
 import io.argos.workspace.subscription.SubscriptionService;
 
 /**
- * Part de la veille que l'appelant demande (PRF-02, ADR-0051) : un de ses profils actifs, ou, sans profil demandé, leur
+ * Part de la veille que l'appelant demande (PRF-02, ARCH-0060) : un de ses profils actifs, ou, sans profil demandé, leur
  * union. Il ne fait que restreindre une lecture déjà soumise aux droits et à la RLS (PRF-05).
  *
  * @param actifs profils actifs de l'appelant, dans l'ordre du catalogue

@@ -56,7 +56,7 @@ import io.quarkus.security.Authenticated;
  * l'expert métier ; cycle de vie, demande d'évolution associée, calendrier des entrées en vigueur et
  * jours de rappel ; état et rejeu de la collecte pour l'administrateur plateforme.
  *
- * <p>Les droits sont ceux des espaces (ADR-0016) : tout membre lit les domaines et les fiches validées ;
+ * <p>Les droits sont ceux des espaces (SEC-0055) : tout membre lit les domaines et les fiches validées ;
  * un administrateur de l'espace configure domaines, règles, experts et rappels ; seul un expert d'un des
  * domaines d'une fiche la voit avant validation et peut la corriger, la valider ou la faire avancer. La
  * base applique les mêmes règles sous le rôle {@code argos_app}. Les profils n'accordent aucun droit

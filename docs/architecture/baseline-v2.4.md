@@ -63,10 +63,10 @@ Deux budgets doivent être distingués :
 
 ## 7. ADR
 
-- ADR-0001 reste **Proposé** pour le monolithe modulaire, désormais appliqué à Quarkus ;
-- ADR-0002 PostgreSQL passe à **Accepté** ;
+- ARCH-0053 reste **Proposé** pour le monolithe modulaire, désormais appliqué à Quarkus ;
+- DATA-0054 PostgreSQL passe à **Accepté** ;
 - ADR-0017 est précisé : POC local Docker possible, puis VM interne ;
-- ADR-0019 formalise et accepte la stack Java 17+/Quarkus/Vue.js 3/PostgreSQL.
+- GEN-0019 formalise et accepte la stack Java 17+/Quarkus/Vue.js 3/PostgreSQL.
 
 ## 8. Critères go / no-go
 

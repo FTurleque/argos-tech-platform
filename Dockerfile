@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Image unique d'Argos : IHM Vue.js 3 + API Quarkus (ADR-0026).
+# Image unique d'Argos : IHM Vue.js 3 + API Quarkus (GEN-0026).
 # Construite pour x86-64 : Synology DS1522+ (AMD Ryzen R1600) et PC.
 # Images de base épinglées par tag, sans empreinte (digest) : décision H2 du porteur du projet,
 # 2026-11-19 (docs/deploiement/synology-et-pc.md, « Images de base »).

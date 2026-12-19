@@ -7,13 +7,13 @@ rules: false
 
 # ADR-0017 — Démarrer le POC localement puis migrer sur VM interne
 
-> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Remplacé pour la cible d'hébergement par [ADR-0026](../0026-hebergement-synology.md), dont la décision 2 reprend le POC local. Ce document est conservé pour l'historique ; Archgate ne le lit plus.
+> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Remplacé pour la cible d'hébergement par [GEN-0026](../GEN-0026-hebergement-synology.md), dont la décision 2 reprend le POC local. Ce document est conservé pour l'historique ; Archgate ne le lit plus.
 
 - **Statut** : Remplacé pour la cible d’hébergement (VM interne) ; POC local toujours valable
 - **Date** : 2026-09-27
 - **Décideurs** : revue d’architecture ARGOS
 - **Remplace** : —
-- **Remplacé par** : [ADR-0026](../0026-hebergement-synology.md) (hébergement sur le Synology du porteur)
+- **Remplacé par** : [GEN-0026](../GEN-0026-hebergement-synology.md) (hébergement sur le Synology du porteur)
 
 ## Contexte
 

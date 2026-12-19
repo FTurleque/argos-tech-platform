@@ -12,7 +12,7 @@ rules: false
 - **Statut** : Accepté
 - **Date** : 2026-12-11 (proposition et acceptation)
 - **Décideurs** : porteur du projet (décision Q-3 du 2026-12-10 : concevoir et brancher la collecte des sources éditoriales des sujets ; acceptation du 2026-12-11)
-- **Précise** : [ADR-0044](../0044-catalogue-de-sujets-suivables.md) (catalogue de sujets suivables), [ADR-0028](../0028-collecteur-veille-web-integre.md) (collecteur de veille web intégré)
+- **Précise** : [ADR-0044](0044-catalogue-de-sujets-suivables.md) (catalogue de sujets suivables), [ADR-0028](../BE-0028-collecteur-veille-web-integre.md) (collecteur de veille web intégré)
 - **Remplace** : —
 - **Remplacé par** : —
 

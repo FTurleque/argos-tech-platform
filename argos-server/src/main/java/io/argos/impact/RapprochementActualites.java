@@ -27,7 +27,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.narayana.jta.QuarkusTransactionException;
 
 /**
- * Rapprochement d'une actualité web avec les projets par nom de technologie (WEB-06, ADR-0013) :
+ * Rapprochement d'une actualité web avec les projets par nom de technologie (WEB-06, BE-0058) :
  * toujours au niveau {@code A_VERIFIER}, jamais {@code EXACT} ni {@code PROBABLE}, sans impact
  * projet ({@code project_impact}) ni alerte.
  *

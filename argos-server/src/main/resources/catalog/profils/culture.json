@@ -17,6 +17,6 @@
     { "identifiant": "entite-suivie-indices", "deterministe": true }
   ],
   "gardeFous": [
-    { "type": "IA_SANS_DECISION", "description": "Le rattachement d'un article à une entité compare deux indices au moins (nom, alias, œuvre) ; aucune IA ne décide de la pertinence d'un article (ADR-0013)." }
+    { "type": "IA_SANS_DECISION", "description": "Le rattachement d'un article à une entité compare deux indices au moins (nom, alias, œuvre) ; aucune IA ne décide de la pertinence d'un article (BE-0058)." }
   ]
 }

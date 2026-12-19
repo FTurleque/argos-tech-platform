@@ -22,7 +22,7 @@ import io.argos.observabilite.TacheObservee;
 import io.quarkus.scheduler.Scheduled;
 
 /**
- * Collecte planifiée des indicateurs du marché du travail (EMP-04, ADR-0046) : chaque couple métier-territoire qu'au moins un
+ * Collecte planifiée des indicateurs du marché du travail (EMP-04, ARCH-0046) : chaque couple métier-territoire qu'au moins un
  * abonnement personnel actif désigne est collecté une seule fois pour toute l'instance, quel que soit le nombre de comptes qui
  * le suivent ({@code argos_barometres_a_collecter}, EMP-04-S1) ; les sept indicateurs sont demandés un à un et chaque
  * publication est écrite par {@link StockPublications}, période après période (EMP-04-S2, S3). La fonction de la base ne rend

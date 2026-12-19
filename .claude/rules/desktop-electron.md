@@ -6,7 +6,7 @@ paths:
 
 # Client desktop Electron (argos-desktop)
 
-S'applique au client Electron qui embarque l'IHM (`argos-ui/dist`) et à sa publication. Références : ADR-0022 (client Electron), ADR-0033 (connexion par bouclage), ADR-0042 (GitHub Releases), ADR-0047 (adresses à l'exécution), ADR-0048 (annonce de version), [arc42 §5.1](../../docs/architecture/arc42/05-vue-blocs.md), §8.16. Relecture : agent `relecteur-ihm-desktop`.
+S'applique au client Electron qui embarque l'IHM (`argos-ui/dist`) et à sa publication. Références : ARCH-0061 (client Electron), SEC-0057 (connexion par bouclage), ARCH-0061 (GitHub Releases), ARCH-0061 (adresses à l'exécution), ARCH-0061 (annonce de version), [arc42 §5.1](../../docs/architecture/arc42/05-vue-blocs.md), §8.16. Relecture : agent `relecteur-ihm-desktop`.
 
 ## Rôle
 
@@ -29,12 +29,12 @@ S'applique au client Electron qui embarque l'IHM (`argos-ui/dist`) et à sa publ
   - l'adresse d'autorisation OIDC reconstruite depuis l'émetteur configuré, PKCE S256, `state` et redirection locale contrôlés (`urlAutorisationSure`, `src/connexion.js`), s'il passe ce filtre : un émetteur `http` hors bouclage n'ouvre pas la page d'autorisation ;
   - l'adresse `https` de la release annoncée (`adresseRelease`, `src/mise-a-jour.js`).
 - Chaque adresse refusée n'ouvre rien, s'écrit au journal du processus principal (schéma et hôte seulement) et s'affiche à l'utilisateur dans une boîte de message (`dialog.showMessageBox`) sans fenêtre parente, donc ni modale ni liée à une fenêtre masquée, une seule à la fois (les refus suivants ne s'écrivent qu'au journal), sans canal IPC.
-- Connexion (ADR-0033) : écoute sur `127.0.0.1`, port éphémère, ouverte 5 minutes au plus, `state` comparé ; jetons jamais dans un journal.
+- Connexion (SEC-0057) : écoute sur `127.0.0.1`, port éphémère, ouverte 5 minutes au plus, `state` comparé ; jetons jamais dans un journal.
 
 ## Adresses et mise à jour
 
-- Adresses du serveur et de l'émetteur résolues à l'exécution (ADR-0047) : variable `ARGOS_API_URL` / `ARGOS_OIDC_URL`, puis champ `argos` emballé, puis réglage conservé, puis défaut local. Une adresse invalide est ignorée et journalisée ; l'IHM ne modifie pas les adresses. Aucune adresse figée dans le paquet publié (`scripts/verifier-adresses-figees.mjs`).
-- Mise à jour : annonce seulement, sans téléchargement ni installation (ADR-0048) ; `ARGOS_MISE_A_JOUR=off` la coupe ; aucun lien lu dans le flux n'est ouvert.
+- Adresses du serveur et de l'émetteur résolues à l'exécution (ARCH-0061) : variable `ARGOS_API_URL` / `ARGOS_OIDC_URL`, puis champ `argos` emballé, puis réglage conservé, puis défaut local. Une adresse invalide est ignorée et journalisée ; l'IHM ne modifie pas les adresses. Aucune adresse figée dans le paquet publié (`scripts/verifier-adresses-figees.mjs`).
+- Mise à jour : annonce seulement, sans téléchargement ni installation (ARCH-0061) ; `ARGOS_MISE_A_JOUR=off` la coupe ; aucun lien lu dans le flux n'est ouvert.
 - Une notification du poste ne reprend ni titre de signal ni nom de projet (`notifications.js`, NOT-05).
 
 ## Code

@@ -1,7 +1,7 @@
 // Requête du catalogue des sujets (SUJ-02) : critères de la page « Gérer ma veille » et chemin de `GET /api/v1/sujets`.
 // Module pur, sans import : testé directement par `node --test`.
 
-/** Taille de page de la page « Gérer ma veille » : quatre lignes de trois vignettes, dans les bornes du serveur (ADR-0040). */
+/** Taille de page de la page « Gérer ma veille » : quatre lignes de trois vignettes, dans les bornes du serveur (ARCH-0059). */
 export const TAILLE_PAGE_SUJETS = 12
 
 /** Nombre de sujets proposés par la page « Recherche » dans sa section « Sujets à suivre » (RCH-08). */

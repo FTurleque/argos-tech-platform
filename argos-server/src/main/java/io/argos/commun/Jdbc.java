@@ -18,7 +18,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 
 /**
- * Utilitaire d'accès JDBC du serveur (ADR-0037) : le SQL reste explicite, les paramètres positionnels, et une seule
+ * Utilitaire d'accès JDBC du serveur (ARCH-0053) : le SQL reste explicite, les paramètres positionnels, et une seule
  * traduction de {@link SQLException} en {@link ErreurBase}. Chaque méthode existe en deux formes : sur une connexion
  * déjà obtenue (transaction en cours, contexte RLS déjà appliqué) et sur une connexion prise à la source de données,
  * qui est celle de la transaction JTA en cours s'il y en a une.

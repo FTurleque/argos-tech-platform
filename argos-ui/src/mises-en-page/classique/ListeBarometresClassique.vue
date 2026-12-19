@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Vignettes des baromètres (EMP-03, EMP-07) dans la mise en page « classique » : cartes sobres, trois par ligne au plus, comme le fil de
-// veille (ADR-0023). Couche mise en page : aucun appel réseau, aucun filtrage, aucun tri ; le bouton de suivi est celui de la
+// veille (ARCH-0023). Couche mise en page : aucun appel réseau, aucun filtrage, aucun tri ; le bouton de suivi est celui de la
 // couche contenu, reçu dans le créneau `action` (une mise en page ne porte aucune commande).
 import '@fontsource/inter/latin-400.css'
 import '@fontsource/inter/latin-600.css'

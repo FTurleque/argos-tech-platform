@@ -7,13 +7,13 @@ rules: false
 
 # ADR-0006 — Maintenir FreshRSS et changedetection.io comme systèmes séparés
 
-> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Remplacé par [ADR-0028](../0028-collecteur-veille-web-integre.md) pour la veille RSS/Atom et web. Ce document est conservé pour l'historique ; Archgate ne le lit plus.
+> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Remplacé par [BE-0028](../BE-0028-collecteur-veille-web-integre.md) pour la veille RSS/Atom et web. Ce document est conservé pour l'historique ; Archgate ne le lit plus.
 
-- **Statut** : Remplacé par [ADR-0028](../0028-collecteur-veille-web-integre.md) pour la veille RSS/Atom et web ; reste de la portée inchangé
+- **Statut** : Remplacé par [BE-0028](../BE-0028-collecteur-veille-web-integre.md) pour la veille RSS/Atom et web ; reste de la portée inchangé
 - **Date** : 2026-09-24
 - **Décideurs** : Non déterminé
 - **Remplace** : —
-- **Remplacé par** : [ADR-0028](../0028-collecteur-veille-web-integre.md) pour la veille RSS/Atom et web (décision du porteur du projet, 2026-11-19)
+- **Remplacé par** : [BE-0028](../BE-0028-collecteur-veille-web-integre.md) pour la veille RSS/Atom et web (décision du porteur du projet, 2026-11-19)
 
 ## Contexte
 

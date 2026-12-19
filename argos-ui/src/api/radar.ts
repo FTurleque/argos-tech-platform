@@ -58,7 +58,7 @@ export interface DetteVersion {
   creeLe: string
 }
 
-/** Page des dettes de version d'un espace (schéma `PageDetteVersion`), au format des listes paginées (ADR-0040). */
+/** Page des dettes de version d'un espace (schéma `PageDetteVersion`), au format des listes paginées (ARCH-0059). */
 export interface PageDettes {
   items: DetteVersion[]
   /** Numéro de page, à partir de 0. */

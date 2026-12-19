@@ -19,9 +19,9 @@ rules: false
 
 - Constat AUD-DEP-07 de l'audit du 2026-11-21 (révision `b142695`) : le serveur n'a ni journaux structurés, ni métriques, ni traçage ; `/q/health` ne reflète que la base de données. arc42 §8.6 prévoit « logs structurés, métriques et traces lorsque pertinent ».
 - Le sprint 8 de l'audit du 2026-11-21 (« Ingestion asynchrone », [`sprints.md`](/docs/audit/2026-11-21/sprints.md)) déplace la chaîne d'ingestion vers un traitement asynchrone : sans mesure préalable des exécutions planifiées et de l'état des sources, une régression ne se verrait pas.
-- Argos s'exploite sur le Synology du porteur ([ADR-0026](../0026-hebergement-synology.md)) avec Docker Compose ; aucun collecteur de métriques ni de traces n'y tourne.
-- Les traitements périodiques sont des méthodes `@Scheduled` du serveur ([ADR-0031](../0031-planification-quarkus-scheduler.md)) ; un conteneur dont le contrôle de santé échoue est redémarré (changement `completer-configuration-conteneurs`).
-- Dépendances sous licences permissives ([ADR-0021](../0021-double-licence.md)).
+- Argos s'exploite sur le Synology du porteur ([ADR-0026](../GEN-0026-hebergement-synology.md)) avec Docker Compose ; aucun collecteur de métriques ni de traces n'y tourne.
+- Les traitements périodiques sont des méthodes `@Scheduled` du serveur ([ADR-0031](0031-planification-quarkus-scheduler.md)) ; un conteneur dont le contrôle de santé échoue est redémarré (changement `completer-configuration-conteneurs`).
+- Dépendances sous licences permissives ([ADR-0021](0021-double-licence.md)).
 
 ## Critères de décision
 

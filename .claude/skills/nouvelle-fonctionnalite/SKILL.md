@@ -10,7 +10,7 @@ description: Mener une fonctionnalité ARGOS de bout en bout, de l'exigence Open
 - Lis la capacité concernée : `openspec/specs/<capacité>/spec.md`, `docs/specifications/<capacité>.md`, les changements actifs (`openspec list`).
 - Lis les ADR applicables (`archgate adr list`, `archgate adr show <id>`) et arc42 §5 et §8.
 - Une valeur (seuil, délai, volume, droit) absente des sources est une question au porteur, posée à choix, recommandation en premier. Ne l'invente pas.
-- Dépendances : gratuites (choix du porteur) ; licence compatible, vérifiée et consignée, tout copyleft sur décision (ADR-0021).
+- Dépendances : gratuites (choix du porteur) ; licence compatible, vérifiée et consignée, tout copyleft sur décision (GEN-0062).
 
 ## 2. Spécifier
 

@@ -28,7 +28,7 @@ import io.quarkus.test.junit.QuarkusTest;
 
 /**
  * Synchronisation planifiée des sources d'avis (changement {@code automatiser-chaine-veille}, tâches 1.2 et
- * 1.3) : COL-09-S1 à COL-09-S5. Le planificateur est désactivé dans le profil de test (ADR-0031) : chaque
+ * 1.3) : COL-09-S1 à COL-09-S5. Le planificateur est désactivé dans le profil de test (ARCH-0053) : chaque
  * échéance est simulée par un appel à {@link SynchronisationPlanifiee#synchroniserToutes(Instant)} avec une
  * horloge simulée ; OSV et CERT-FR sont simulés par le serveur local et les réponses enregistrées.
  */

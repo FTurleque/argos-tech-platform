@@ -7,9 +7,11 @@ import {
 } from './statuts-docs.mjs';
 
 const STATUTS = new Map([
-  ['0004', 'Remplacé'], ['0007', 'Proposé'], ['0016', 'Accepté'], ['0022', 'Accepté'], ['0026', 'Accepté'],
-  ['0027', 'Accepté'],
+  ['ADR-0004', 'Remplacé'], ['ADR-0007', 'Proposé'], ['ADR-0016', 'Accepté'], ['ADR-0022', 'Accepté'], ['ADR-0026', 'Accepté'],
+  ['ADR-0027', 'Accepté'],
 ]);
+
+const STATUTS_ACTIFS = new Map([...STATUTS, ['SEC-0055', 'Accepté']]);
 
 const messagesAdr = (texte) => ecartsStatutsAdrCites(texte, STATUTS).map((ecart) => `${ecart.ligne} ${ecart.message}`);
 
@@ -40,6 +42,12 @@ test('RI-7 : un statut écrit à la suite de l’identifiant, sans parenthèse n
   assert.deepEqual(messagesAdr('ADR-0022 décision 3 remplacée pour le desktop ; ADR-0004 remplacé par ADR-0027'), []);
 });
 
+test('RI-7 : un identifiant à préfixe de domaine est contrôlé comme un ADR numéroté', () => {
+  const messages = (texte) => ecartsStatutsAdrCites(texte, STATUTS_ACTIFS).map((ecart) => ecart.message);
+  assert.deepEqual(messages('SEC-0055 (Proposé)'), ['SEC-0055 cité « Proposé », « Accepté » dans son fichier']);
+  assert.deepEqual(messages('[SEC-0055 — Isolation](SEC-0055-a.md) (Accepté)'), []);
+});
+
 test('RI-7 : un statut au pluriel vaut pour la liste, au singulier pour le dernier ADR cité', () => {
   assert.deepEqual(messagesAdr('ADR-0007, ADR-0027 (Acceptés)'), ['1 ADR-0007 cité « Accepté », « Proposé » dans son fichier']);
   assert.deepEqual(messagesAdr('ADR-0007, ADR-0027 (Accepté)'), []);
@@ -52,6 +60,11 @@ test('RI-7 : un statut exact, le statut d’un point d’ADR et un ADR sans fich
     'ADR-9999 (Proposé)',
   ].join('\n');
   assert.deepEqual(messagesAdr(texte), []);
+});
+
+test('RI-8 : la section Decision d’un ADR au format Archgate est lue', () => {
+  const adr = '- **Statut** : Accepté\n\n## Decision\n\nProposition : **option A**.\n';
+  assert.deepEqual(ecartsDecisionProposee(adr).map((ecart) => ecart.ligne), [5]);
 });
 
 test('RI-8 : un ADR accepté dont la décision se dit « Proposition » est relevé, un ADR proposé ne l’est pas', () => {

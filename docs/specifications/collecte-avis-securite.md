@@ -14,18 +14,18 @@ Les exigences COL-01 à COL-17 de cette fiche viennent des changements archivés
 
 ## Objectif
 
-Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les composants open source, sous une forme normalisée et traçable, afin que la corrélation (`correlation-impact`) puisse désigner les projets touchés. Source : arc42 §1.2 objectifs 1 et 2 ; ADR-0010.
+Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les composants open source, sous une forme normalisée et traçable, afin que la corrélation (`correlation-impact`) puisse désigner les projets touchés. Source : arc42 §1.2 objectifs 1 et 2 ; BE-0058.
 
 ## Acteurs
 
 | Acteur | Interaction | Statut |
 |---|---|---|
-| OSV | publie les avis, source principale | [EXISTANT] — `io.argos.ingestion.osv.OsvAdvisoryFeed`, `chain/CollecteTest#col01S1EtCol02S1NouvelAvisCollecteEtProvenanceConsultable` (source simulée) ; ADR-0010 (Accepté) |
-| NVD, CISA KEV, FIRST EPSS, CERT-FR | enrichissent les signaux | [EXISTANT] — `io.argos.vulnintel` ; `chain/EnrichmentTest#col04S1ExploitationAvereeSignaleeParKev`, `#col04S2NvdRattacheAuSignalExistant`, `#col04S3SourceSecondaireIndisponible` (EPSS), `chain/SynchronisationPlanifieeTest#col09S5IndexCertFrRafraichiAChaqueEcheanceSansBloquer` (CERT-FR) (sources simulées) ; ADR-0010 (Accepté) |
+| OSV | publie les avis, source principale | [EXISTANT] — `io.argos.ingestion.osv.OsvAdvisoryFeed`, `chain/CollecteTest#col01S1EtCol02S1NouvelAvisCollecteEtProvenanceConsultable` (source simulée) ; BE-0058 (Accepté) |
+| NVD, CISA KEV, FIRST EPSS, CERT-FR | enrichissent les signaux | [EXISTANT] — `io.argos.vulnintel` ; `chain/EnrichmentTest#col04S1ExploitationAvereeSignaleeParKev`, `#col04S2NvdRattacheAuSignalExistant`, `#col04S3SourceSecondaireIndisponible` (EPSS), `chain/SynchronisationPlanifieeTest#col09S5IndexCertFrRafraichiAChaqueEcheanceSansBloquer` (CERT-FR) (sources simulées) ; BE-0058 (Accepté) |
 | Utilisateur autorisé (arc42 §1.3, « Utilisateur ») | consulte les signaux et leur provenance | [EXIGENCE] — COL-02-S1 |
 | Exploitant (administrateur plateforme, arc42 §1.3) | surveille l'état des sources et relance une synchronisation, par l'écran « Sources officielles » ou par l'API | [EXIGENCE] — COL-07, COL-12 ; droits : voir « Droits d'accès et restrictions » |
 | API d'exploitation (`API & Security`) | déclenche une synchronisation à la demande de l'exploitant | [EXISTANT] — `POST /api/v1/ops/sources/{id}/synchronizations` |
-| Planificateur du serveur (`quarkus-scheduler`) | déclenche la synchronisation de chaque source toutes les heures par défaut (COL-09) | [EXISTANT] — tâche `signal-synchronisation-sources` (`io.argos.signal.SynchronisationPlanifiee`, 2026-11-19) ; [DÉCISION] J1, porteur du projet, 2026-11-19 ; ADR-0031 (Accepté) ; exigence [EXIGENCE] — COL-09 |
+| Planificateur du serveur (`quarkus-scheduler`) | déclenche la synchronisation de chaque source toutes les heures par défaut (COL-09) | [EXISTANT] — tâche `signal-synchronisation-sources` (`io.argos.signal.SynchronisationPlanifiee`, 2026-11-19) ; [DÉCISION] J1, porteur du projet, 2026-11-19 ; ARCH-0053 (Accepté) ; exigence [EXIGENCE] — COL-09 |
 
 ## Périmètre et exclusions
 
@@ -36,7 +36,7 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 ## Préconditions et déclencheurs
 
 - La source OSV est configurée et joignable depuis l'environnement (proxy sortant selon politique SI : arc42 §7.3) [QUESTION].
-- Déclencheur : synchronisation planifiée ou reprise après redémarrage (arc42 §6.3, §6.4). [DÉCISION — porteur du projet, 2026-11-19 ; J1, Q-COL-1] Les sources d'avis (OSV, CERT-FR et autres collecteurs existants) sont synchronisées toutes les heures par la planification existante (`quarkus-scheduler`, ADR-0031), avec le curseur delta existant ; fréquence configurable. Exigence COL-09 [EXIGENCE] du changement archivé [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/proposal.md) ; implémentée [EXISTANT] par la tâche `signal-synchronisation-sources`, cadence `argos.ingestion.planification.cadence` (`1h` par défaut, variable `ARGOS_INGESTION_PLANIFICATION_CADENCE`, `off` la désactive), désactivée dans le profil de test et exécutée toutes les 5 secondes dans la pile E2E, contre des sources simulées (la campagne de performance la met à `off`). Le CERT-FR, source d'enrichissement sans curseur, est rafraîchi à chaque échéance (index invalidé puis relu à la consultation suivante, COL-09-S5).
+- Déclencheur : synchronisation planifiée ou reprise après redémarrage (arc42 §6.3, §6.4). [DÉCISION — porteur du projet, 2026-11-19 ; J1, Q-COL-1] Les sources d'avis (OSV, CERT-FR et autres collecteurs existants) sont synchronisées toutes les heures par la planification existante (`quarkus-scheduler`, ARCH-0053), avec le curseur delta existant ; fréquence configurable. Exigence COL-09 [EXIGENCE] du changement archivé [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/proposal.md) ; implémentée [EXISTANT] par la tâche `signal-synchronisation-sources`, cadence `argos.ingestion.planification.cadence` (`1h` par défaut, variable `ARGOS_INGESTION_PLANIFICATION_CADENCE`, `off` la désactive), désactivée dans le profil de test et exécutée toutes les 5 secondes dans la pile E2E, contre des sources simulées (la campagne de performance la met à `off`). Le CERT-FR, source d'enrichissement sans curseur, est rafraîchi à chaque échéance (index invalidé puis relu à la consultation suivante, COL-09-S5).
 
 ## Entrées, sorties et validations
 
@@ -57,7 +57,7 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| OSV est la source principale ; les autres enrichissent | COL-01, COL-04 | ADR-0010 | [EXIGENCE] — COL-01, COL-04 |
+| OSV est la source principale ; les autres enrichissent | COL-01, COL-04 | BE-0058 | [EXIGENCE] — COL-01, COL-04 |
 | Un avis = un signal logique ; les modifications sont historisées | COL-03 | arc42 §6.1 ; baseline v2.3 §4 | [EXIGENCE] — COL-03 |
 | L'historique des versions est borné : au-delà de 365 jours (`argos.conservation.versions-avis`), restent la version courante, les versions précédentes (COL-03-S2) et les versions citées par un impact | EXP-26 (fiche [`exploitation-plateforme`](exploitation-plateforme.md)) | AUD-PER-35 ; durée : décision du porteur du projet, 2026-11-29 | [EXIGENCE] — EXP-26 ; changement archivé [`completer-conservation-donnees`](/openspec/changes/archive/2026-12-02-completer-conservation-donnees/proposal.md) |
 | Un signal conserve sa provenance complète | COL-02 | arc42 §4.2 P3 | [EXIGENCE] — COL-02 |
@@ -65,9 +65,9 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 | Retry borné, `Retry-After` respecté, erreurs permanentes distinguées | COL-06 | arc42 §6.3, §8.5 | [EXIGENCE] — COL-06 |
 | Seuil d'échec → `DEGRADED` + événement d'exploitation | COL-07 | arc42 §6.3 | [EXIGENCE] — COL-07 |
 | Avis non normalisable → zone d'échec, lot poursuivi | COL-08 | arc42 §8.3, §8.5, §11.2 | [EXIGENCE] — COL-08 |
-| Synchronisation planifiée de chaque source, une heure par défaut, depuis le curseur persisté ; aucune seconde synchronisation d'une source déjà en cours ; index d'enrichissement rafraîchis à chaque cadence | COL-09 | décision J1 du porteur du projet, 2026-11-19 ; ADR-0031 | [EXIGENCE] — `automatiser-chaine-veille` (archivé) ; implémentée et vérifiée le 2026-11-19 (`chain/SynchronisationPlanifieeTest` et `signal/SynchronisationPlanifieeTest`) |
+| Synchronisation planifiée de chaque source, une heure par défaut, depuis le curseur persisté ; aucune seconde synchronisation d'une source déjà en cours ; index d'enrichissement rafraîchis à chaque cadence | COL-09 | décision J1 du porteur du projet, 2026-11-19 ; ARCH-0053 | [EXIGENCE] — `automatiser-chaine-veille` (archivé) ; implémentée et vérifiée le 2026-11-19 (`chain/SynchronisationPlanifieeTest` et `signal/SynchronisationPlanifieeTest`) |
 | Avis connu inchangé si l'empreinte de son contenu normalisé est identique ; sinon nouvelle version | COL-10 | décision J2 du porteur du projet, 2026-11-19 | [EXIGENCE] — `automatiser-chaine-veille` (archivé) ; implémentée et vérifiée le 2026-11-19 (`ingestion/EmpreinteNormaliseeTest`, `chain/CollecteTest`) |
-| L'enrichissement suit l'enregistrement du signal sans le retarder : le signal attend dans une file persistante, traitée par lots hors transaction ; une source indisponible est retentée avec un délai croissant, et un signal à CVE resté sans enrichissement est replacé en file | COL-04 | AUD-PER-02 ; ADR-0039 (Accepté) | [EXIGENCE] — `rendre-ingestion-asynchrone` (archivé) ; vérifiée par `chain/EnrichmentTest` |
+| L'enrichissement suit l'enregistrement du signal sans le retarder : le signal attend dans une file persistante, traitée par lots hors transaction ; une source indisponible est retentée avec un délai croissant, et un signal à CVE resté sans enrichissement est replacé en file | COL-04 | AUD-PER-02 ; ARCH-0053 (Accepté) | [EXIGENCE] — `rendre-ingestion-asynchrone` (archivé) ; vérifiée par `chain/EnrichmentTest` |
 | Un signal dont l'enrichissement échoue sur une erreur compte une tentative et est reporté avec les réglages de report (8 tentatives, 5 minutes doublées jusqu'à 6 heures), puis abandonné ; les autres signaux du passage sont traités ; un signal abandonné le reste jusqu'à la prochaine modification de l'avis. Une tentative ratée n'est pas comptée si le signal a été demandé de nouveau pendant le passage : l'abandon d'un avis souvent modifié et toujours en échec est donc retardé | COL-15 | AUD-QUA-24 ; arc42 §8.5 ; réglages et abandon persistant : décisions Q-1 et Q-2 du porteur du projet, 2026-11-29 ; tentative non comptée après une nouvelle demande : décision du porteur du projet, 2026-12-05 | [EXIGENCE] — [`debloquer-file-enrichissement`](/openspec/changes/archive/2026-12-02-debloquer-file-enrichissement/proposal.md) (archivé) ; vérifiée par `chain/EnrichmentTest` ; tentative non comptée : [DÉCISION] et [EXISTANT] (`signal/FileAttente#reporter`, `chain/EnrichmentTest#signalModifiePendantUnPassageEnEchecResteEchu`), aucune exigence de la spec de référence ne l'énonce pour la file d'enrichissement (changement archivé [`garantir-correlation-signaux`](/openspec/changes/archive/2026-12-09-garantir-correlation-signaux/proposal.md), dont la spec ne reprend pas COL-15) : non classée [EXIGENCE] |
 | Au plus 5 requêtes à NVD par fenêtre glissante de 30 secondes sans clé d'API, 50 avec la clé facultative ; une requête au-delà est différée à la fin de la fenêtre, sans tentative ; la clé n'apparaît dans aucun journal | COL-16 | limite publique de NVD ; AUD-PER-31, AUD-PER-02 ; clé facultative : décision Q-5 du porteur du projet, 2026-11-29 | [EXIGENCE] — [`debloquer-file-enrichissement`](/openspec/changes/archive/2026-12-02-debloquer-file-enrichissement/proposal.md) ; vérifiée par `vulnintel/LimiteurNvdTest`, `chain/EnrichmentTest`, `chain/EnrichissementCleNvdTest` |
 | Seuls les signaux porteurs d'un identifiant CVE sont soumis à l'enrichissement, par date de dernière demande décroissante, sans part réservée à l'arriéré | COL-17 | AUD-PER-31 ; décision Q-3 du porteur du projet, 2026-11-29 | [EXIGENCE] — [`debloquer-file-enrichissement`](/openspec/changes/archive/2026-12-02-debloquer-file-enrichissement/proposal.md) ; vérifiée par `chain/EnrichmentTest` |
@@ -78,7 +78,7 @@ Disposer, sans veille manuelle, des avis de vulnérabilité qui concernent les c
 
 ## Droits d'accès et restrictions
 
-Les signaux de sécurité sont globaux, non rattachés à un espace (ADR-0016, contexte). Leur consultation exige une identité authentifiée (ADR-0008). L'état des sources, leurs avis en échec, leurs événements et le lancement d'une synchronisation (`/api/v1/ops/sources`) sont réservés à l'administrateur plateforme (arc42 §8.1, `SourceOperationsResource`) ; il n'existe pas de rôle d'exploitation distinct [EXISTANT].
+Les signaux de sécurité sont globaux, non rattachés à un espace (SEC-0055, contexte). Leur consultation exige une identité authentifiée (SEC-0057). L'état des sources, leurs avis en échec, leurs événements et le lancement d'une synchronisation (`/api/v1/ops/sources`) sont réservés à l'administrateur plateforme (arc42 §8.1, `SourceOperationsResource`) ; il n'existe pas de rôle d'exploitation distinct [EXISTANT].
 
 ## Effets de bord observables
 
@@ -94,7 +94,7 @@ Les signaux de sécurité sont globaux, non rattachés à un espace (ADR-0016, c
 |---|---|---|---|
 | Perte d'avis lors d'une panne | 0 | arc42 §10.2 Q-03 ; QS-03 | [EXIGENCE] — COL-05 |
 | Duplication logique après rejeu | 0 | arc42 §10.2 Q-03 ; QS-04 | [EXIGENCE] — COL-03 |
-| Délai publication source → signal | « alerte sécurité < 1 h » | ADR-0010, traçabilité | [DÉCISION] Q-6 du changement — porteur du projet, 2026-11-18 : cible de qualité mesurée pendant le POC, sans être un critère d'acceptation |
+| Délai publication source → signal | « alerte sécurité < 1 h » | BE-0058, traçabilité | [DÉCISION] Q-6 du changement — porteur du projet, 2026-11-18 : cible de qualité mesurée pendant le POC, sans être un critère d'acceptation |
 | Fraîcheur des sources | métrique à exposer, seuil non défini | arc42 §8.6 | [QUESTION] |
 
 ## Diagrammes
@@ -266,7 +266,7 @@ Comportements absents des sources, ajoutés pour rendre les règles testables (c
 
 | ID | Question | Impact | Destinataire |
 |---|---|---|---|
-| Q-COL-1 | Fréquence de synchronisation de chaque source ? | levée le 2026-11-19 : toutes les heures, par `quarkus-scheduler` (ADR-0031), avec le curseur delta existant, fréquence configurable [DÉCISION — porteur du projet, 2026-11-19 ; J1] ; voir COL-09 du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/design.md) | sécurité / exploitation |
+| Q-COL-1 | Fréquence de synchronisation de chaque source ? | levée le 2026-11-19 : toutes les heures, par `quarkus-scheduler` (ARCH-0053), avec le curseur delta existant, fréquence configurable [DÉCISION — porteur du projet, 2026-11-19 ; J1] ; voir COL-09 du changement [`automatiser-chaine-veille`](/openspec/changes/archive/2026-11-20-automatiser-chaine-veille/design.md) | sécurité / exploitation |
 | Q-COL-2 | Qu'est-ce qu'un avis « modifié » : contenu différent ou date de modification de l'avis ? | levée le 2026-11-19 : inchangé si l'empreinte du contenu normalisé est identique, sinon mis à jour [DÉCISION — porteur du projet, 2026-11-19 ; J2] ; voir COL-10 du changement `automatiser-chaine-veille` | backend |
 | Q-COL-3 | Quels écosystèmes (Maven, npm, PyPI…) le POC doit-il couvrir ? | périmètre COL-01 | Tech Lead |
 | Q-4 (changement) | Nombre maximal de tentatives et seuil d'échec ? | répondue le 2026-11-16 : 5 tentatives par synchronisation, avec attente exponentielle ; `DEGRADED` après 3 synchronisations consécutives en échec [DÉCISION] | backend / exploitation |

@@ -7,7 +7,7 @@ Collecter les flux et pages choisis par les utilisateurs et leurs espaces, sans 
 
 ### Requirement: WEB-01 Ajout d'un flux
 Le système DOIT (MUST) permettre d'ajouter un flux RSS ou Atom au niveau d'un espace ou à titre personnel, et refuser une adresse qui ne renvoie pas un flux valide.
-Source : ADR-0006 (Remplacé par ADR-0028 pour la veille RSS/Atom et web) ; ABO-04. Statut : [EXIGENCE].
+Source : ADR-0006 (Remplacé par BE-0028 pour la veille RSS/Atom et web) ; ABO-04. Statut : [EXIGENCE].
 
 #### Scenario: WEB-01-S1 Flux valide
 - **WHEN** un utilisateur ajoute l'adresse d'un flux Atom valide
@@ -21,7 +21,7 @@ Source : ADR-0006 (Remplacé par ADR-0028 pour la veille RSS/Atom et web) ; ABO-
 
 ### Requirement: WEB-02 Page surveillée
 Le système DOIT (MUST) créer un élément de veille lorsqu'une page surveillée change de contenu, avec la date et un aperçu de la modification.
-Source : ADR-0006 (Remplacé par ADR-0028 pour la veille RSS/Atom et web). Statut : [EXIGENCE].
+Source : ADR-0006 (Remplacé par BE-0028 pour la veille RSS/Atom et web). Statut : [EXIGENCE].
 
 #### Scenario: WEB-02-S1 Page modifiée
 - **GIVEN** une page de notes de version surveillée
@@ -63,7 +63,7 @@ Source : arc42 §6.1 (déduplication). Statut : [EXIGENCE].
 
 ### Requirement: WEB-06 Rapprochement par nom sans alerte
 Le système DOIT (MUST) rapprocher un article des projets seulement par nom de technologie, au niveau « à vérifier », sans déclencher d'alerte immédiate.
-Source : ADR-0013 ; ALR-02. Statut : [EXIGENCE].
+Source : BE-0058 ; ALR-02. Statut : [EXIGENCE].
 
 #### Scenario: WEB-06-S1 Article sur une technologie utilisée
 - **WHEN** un article mentionne Angular, utilisé par un projet de l'espace
@@ -72,7 +72,7 @@ Source : ADR-0013 ; ALR-02. Statut : [EXIGENCE].
 
 ### Requirement: WEB-07 Connexion à l'adresse validée
 Le système DOIT (MUST) se connecter, pour chaque récupération et après chaque redirection, à une adresse IP issue de la résolution contrôlée selon WEB-03, sans nouvelle résolution du nom ; en HTTPS, le certificat reste vérifié pour le nom d'hôte.
-Source : AUD-SEC-01 ; ADR-0028 (Accepté) ; R-12 ; arc42 §8.3. Statut : [EXIGENCE].
+Source : AUD-SEC-01 ; BE-0028 (Accepté) ; R-12 ; arc42 §8.3. Statut : [EXIGENCE].
 
 #### Scenario: WEB-07-S1 Résolution qui change entre le contrôle et la connexion
 - **GIVEN** une source dont l'hôte est résolu une première fois vers une adresse publique autorisée, puis vers 127.0.0.1 à toute résolution suivante
@@ -147,7 +147,7 @@ Source : AUD-QUA-41 (/docs/audit/2026-12-05/README.md) ; WEB-03 ; /docs/audit/20
 
 ### Requirement: WEB-08 Thème d'une source
 Le système DOIT (MUST) permettre de ranger une source web dans un thème nommé librement, et de le changer ou de l'enlever. Seul le propriétaire d'une source personnelle, ou un administrateur de l'espace d'une source d'espace, le peut. Un thème n'accorde aucun droit.
-Source : décision du porteur (2026-12-03) ; ADR-0016. Statut : [EXIGENCE].
+Source : décision du porteur (2026-12-03) ; SEC-0055. Statut : [EXIGENCE].
 
 #### Scenario: WEB-08-S1 Ranger une source
 - **GIVEN** une source personnelle sans thème

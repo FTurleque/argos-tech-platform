@@ -10,7 +10,7 @@ import io.argos.conservation.RegleConservation;
 import io.argos.conservation.SuppressionParLots;
 
 /**
- * Règle de conservation des versions d'avis ({@code argos.conservation.versions-avis}, ADR-0041, EXP-26) : une version
+ * Règle de conservation des versions d'avis ({@code argos.conservation.versions-avis}, DATA-0056, EXP-26) : une version
  * collectée avant la limite est supprimée, selon l'âge seul, sauf si elle est la version courante, une version
  * précédente ou une version citée par un impact. Les versions précédentes gardées (COL-03-S2) sont celle de numéro
  * immédiatement inférieur à la courante et la plus haute autre que la courante : la même quand la courante est la plus

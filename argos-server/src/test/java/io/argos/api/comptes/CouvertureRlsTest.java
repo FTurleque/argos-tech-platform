@@ -31,7 +31,7 @@ import io.quarkus.test.junit.QuarkusTest;
  * ACC-04-S2 sur l'ensemble du schéma : toute table accessible au rôle applicatif {@code argos_app}
  * est soumise à la RLS, sauf les données de référence globales listées ci-dessous, qui ne portent
  * aucun identifiant d'espace ni de compte. Sans contexte, aucune table soumise à la RLS ne renvoie de
- * ligne ; le contexte transmis à la base est local à la transaction (ADR-0016, design D1).
+ * ligne ; le contexte transmis à la base est local à la transaction (SEC-0055, design D1).
  *
  * <p>Une nouvelle table accessible à {@code argos_app} sans RLS fait échouer ce test tant qu'elle
  * n'est pas classée ici comme donnée de référence globale.

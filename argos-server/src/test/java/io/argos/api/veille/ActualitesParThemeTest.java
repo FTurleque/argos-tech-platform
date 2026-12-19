@@ -30,7 +30,7 @@ import io.restassured.http.ContentType;
 /**
  * Page « Actualités » (PRF-20) et répartition avec « Ma veille » (PRF-21) : {@code GET /api/v1/me/actualites} et
  * {@code GET /api/v1/me/actualites/themes}, lus sous la RLS avec le compte de l'appelant, au format commun des listes
- * (ADR-0040). Une actualité relève du thème de la source qui l'a reçue la première (WEB-08, PRF-13) ; sans source
+ * (ARCH-0059). Une actualité relève du thème de la source qui l'a reçue la première (WEB-08, PRF-13) ; sans source
  * rangée dans un thème, tout est « sans thème », le sous-menu ne propose aucun thème de source et un thème demandé
  * donne une page vide. Le thème « Cinéma et séries » restitue les éléments des entités suivies par l'appelant en trois
  * sections (PRF-16) ; ils ne paraissent pas dans « Ma veille » (PRF-21).
@@ -125,7 +125,7 @@ class ActualitesParThemeTest {
                 .body("total", equalTo(2));
     }
 
-    /** PRF-20 : une valeur de page non entière est refusée (ADR-0040). */
+    /** PRF-20 : une valeur de page non entière est refusée (ARCH-0059). */
     @Test
     void prf20PageNonEntiereRefusee() {
         Api.enTantQue("lina").queryParam("page", "x").when().get(ACTUALITES).then().statusCode(400)

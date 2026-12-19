@@ -19,7 +19,7 @@ import io.argos.scm.QuotaEpuise;
 import io.quarkus.scheduler.Scheduled;
 
 /**
- * Import planifié des inventaires (INV-07, INV-09-S4 ; décision J3 du porteur du projet, 2026-11-19 ; ADR-0031) :
+ * Import planifié des inventaires (INV-07, INV-09-S4 ; décision J3 du porteur du projet, 2026-11-19 ; ARCH-0053) :
  * chaque jour ({@code argos.inventory.import.cron}, 03:00 par défaut, fuseau {@code argos.alerting.fuseau}), les
  * projets dont la recorrélation est restée en attente sont d'abord recorrélés, puis chaque dépôt GitHub ou GitLab
  * de chaque projet est interrogé en lecture seule ({@link InventoryService#importerProjet}). Aucun point d'entrée
@@ -73,7 +73,7 @@ public class ImportPlanifie {
         importer(horloge.instant()).relancerErreurImprevue();
     }
 
-    /** Passage d'import à l'instant {@code maintenant} (méthode testable, ADR-0031). */
+    /** Passage d'import à l'instant {@code maintenant} (méthode testable, ARCH-0053). */
     public Bilan importer(Instant maintenant) {
         int enEchec = 0;
         ErreursImprevues imprevues = new ErreursImprevues();

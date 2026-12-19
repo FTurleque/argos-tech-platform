@@ -17,7 +17,7 @@ import io.argos.commun.Jdbc;
  * Avis qui impactent activement (impacts ouverts ou confirmés) un projet des espaces donnés, lus par préfixe trié et
  * comptés par la base pour « Ma veille » (PRF-10) : la mémoire suit la page demandée et le coût le nombre d'avis
  * impactants, jamais le nombre d'impacts. Les lectures sont faites sous la RLS avec le compte de l'appelant (COR-08,
- * ADR-0016).
+ * SEC-0055).
  */
 @ApplicationScoped
 public class AvisImpactants {

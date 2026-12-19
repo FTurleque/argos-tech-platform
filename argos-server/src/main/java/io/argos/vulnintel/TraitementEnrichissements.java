@@ -24,7 +24,7 @@ import io.argos.signal.JaugesFile;
 import io.argos.signal.SignalEnAttente;
 
 /**
- * Traitement planifié de la file d'enrichissement (COL-04, COL-15 à COL-17, ADR-0039, ADR-0031).
+ * Traitement planifié de la file d'enrichissement (COL-04, COL-15 à COL-17, ARCH-0053).
  *
  * <p>À chaque échéance ({@code argos.enrichissement.cadence}), au plus {@code argos.enrichissement.lot} signaux échus,
  * dernière demande d'abord, sont enrichis hors de toute transaction. Un signal dont toutes les sources ont répondu

@@ -7,7 +7,7 @@ Permettre à chaque utilisateur de choisir la mise en page d'Argos parmi un cata
 
 ### Requirement: AFF-01 Choix de la mise en page dans le catalogue
 Le système DOIT (MUST) permettre à un utilisateur authentifié de choisir sa mise en page parmi celles publiées au catalogue ; le catalogue initial comprend `classique`, `journal`, `fantaisie` et `gazette`.
-Source : demande du porteur (2026-11-15) ; ADR-0023 (Accepté). Statut : [EXIGENCE].
+Source : demande du porteur (2026-11-15) ; ARCH-0023 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: AFF-01-S1 Choix d'une mise en page publiée
 - **GIVEN** un utilisateur authentifié dont la mise en page est `classique`
@@ -23,7 +23,7 @@ Source : demande du porteur (2026-11-15) ; ADR-0023 (Accepté). Statut : [EXIGEN
 
 ### Requirement: AFF-02 Contenu et mentions identiques dans toute mise en page
 Le système DOIT (MUST) restituer, pour un même utilisateur et un même instant, les mêmes éléments de veille, les mêmes impacts et les mêmes mentions obligatoires (source, date, niveau de confiance, résumé produit par l'IA) quelle que soit la mise en page choisie.
-Source : ADR-0023 (Accepté) ; dossier v2.4 §A.3 ; ADR-0013. Statut : [EXIGENCE].
+Source : ARCH-0023 (Accepté) ; dossier v2.4 §A.3 ; BE-0058. Statut : [EXIGENCE].
 
 #### Scenario: AFF-02-S1 Changement de mise en page
 - **GIVEN** un utilisateur dont la veille comporte trois éléments, dont une alerte avec un résumé produit par l'IA
@@ -38,7 +38,7 @@ Source : ADR-0023 (Accepté) ; dossier v2.4 §A.3 ; ADR-0013. Statut : [EXIGENCE
 
 ### Requirement: AFF-03 Préférence partagée entre le portail web et le desktop
 Le système DOIT (MUST) enregistrer la mise en page choisie comme préférence de l'utilisateur côté serveur, et l'appliquer dans le portail web comme dans le client desktop.
-Source : ADR-0023 (Accepté) ; ADR-0022. Statut : [EXIGENCE].
+Source : ARCH-0023 (Accepté) ; ARCH-0061. Statut : [EXIGENCE].
 
 #### Scenario: AFF-03-S1 Choix fait sur le web, retrouvé sur le desktop
 - **GIVEN** un utilisateur qui choisit la mise en page `fantaisie` dans le portail web
@@ -47,7 +47,7 @@ Source : ADR-0023 (Accepté) ; ADR-0022. Statut : [EXIGENCE].
 
 ### Requirement: AFF-04 Mise en page par défaut
 Le système DOIT (MUST) appliquer la mise en page `classique` à un utilisateur qui n'a fait aucun choix, ou dont la mise en page choisie a été retirée du catalogue.
-Source : ADR-0023 (Accepté). Statut : [EXIGENCE].
+Source : ARCH-0023 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: AFF-04-S1 Premier accès
 - **GIVEN** un utilisateur qui n'a jamais choisi de mise en page
@@ -63,7 +63,7 @@ Source : ADR-0023 (Accepté). Statut : [EXIGENCE].
 
 ### Requirement: AFF-05 Accessibilité de chaque mise en page
 Le système DOIT (MUST) n'inscrire au catalogue qu'une mise en page conforme au référentiel d'accessibilité retenu pour Argos, vérifiée sur les mêmes écrans de référence que les autres mises en page.
-Source : ADR-0023 (Accepté) point 6 ; référentiel RGAA 4.1.2 (décision Q-4 du 2026-11-16). Statut : [EXIGENCE].
+Source : ARCH-0023 (Accepté) point 6 ; référentiel RGAA 4.1.2 (décision Q-4 du 2026-11-16). Statut : [EXIGENCE].
 [DÉCISION — porteur du projet, 2026-11-19] Aucun contrôle côté serveur : tests de l'IHM et audit vérifient la conformité ; AFF-05 est partiellement implémentée.
 
 #### Scenario: AFF-05-S1 Mise en page non conforme
@@ -116,7 +116,7 @@ Source : porteur du projet, 2026-12-05 ; AFF-02 ; AFF-05. Statut : [EXIGENCE].
 
 ### Requirement: AFF-10 Navigation regroupée
 La navigation DOIT (MUST) présenter dans cet ordre « Ma veille », « Actualités », « S'abonner », « Inventaire », « Alertes » (desktop), « À propos », puis à droite l'icône de paramétrage, le nom et « Se déconnecter » (sous-menus : S2). Un sous-menu DOIT (MUST) s'ouvrir par un bouton `aria-expanded`. Repère sur l'entrée de la page courante ; navigation identique dans les quatre mises en page.
-Source : porteur, 2026-12-07, 2026-12-11 et 2026-12-12 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
+Source : porteur, 2026-12-07, 2026-12-11 et 2026-12-12 ; AFF-05 ; ARCH-0023. Statut : [EXIGENCE].
 
 #### Scenario: AFF-10-S1 Ordre et regroupement
 - **GIVEN** un utilisateur connecté sur le portail web, sans rôle d'administration
@@ -158,7 +158,7 @@ Source : porteur, 2026-12-07, 2026-12-11 et 2026-12-12 ; AFF-05 ; ADR-0023. Stat
 
 ### Requirement: AFF-06 Décor propre à la nature d'un élément
 Le système DOIT (MUST) réserver le décor d'avis de recherche, d'alerte ou de signalement aux avis de sécurité. Une fiche réglementaire dans « Ma veille » et une actualité dans « Actualités » portent un décor et des intertitres qui nomment leur nature.
-Source : demande du porteur (2026-12-03) ; ADR-0023. Statut : [EXIGENCE].
+Source : demande du porteur (2026-12-03) ; ARCH-0023. Statut : [EXIGENCE].
 
 #### Scenario: AFF-06-S1 Actualité
 - **GIVEN** un avis de sécurité dans « Ma veille » et une actualité dans « Actualités »
@@ -167,7 +167,7 @@ Source : demande du porteur (2026-12-03) ; ADR-0023. Statut : [EXIGENCE].
 
 ### Requirement: AFF-07 Composition de la gazette
 Le système DOIT (MUST) composer la mise en page `gazette` comme une page de journal : un titre de journal, une une, des colonnes de largeurs inégales, des encadrés, une lettrine à la une et un sommaire par thème. Elle ne reprend ni image ni nom d'un journal de fiction, garde l'ordre de lecture reçu et tient sur une colonne sur un téléphone.
-Source : demande et décision du porteur (2026-12-03) ; AFF-02 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
+Source : demande et décision du porteur (2026-12-03) ; AFF-02 ; AFF-05 ; ARCH-0023. Statut : [EXIGENCE].
 
 #### Scenario: AFF-07-S1 Grand écran
 - **WHEN** la veille est affichée en `gazette` à 1920 px de large
@@ -184,7 +184,7 @@ Source : demande et décision du porteur (2026-12-03) ; AFF-02 ; AFF-05 ; ADR-00
 
 ### Requirement: AFF-11 Largeur des pages et barre fixe
 Chaque page DOIT (MUST) occuper 80 % de la largeur de la fenêtre, centrée, et toute la largeur, marges comprises, sous 48rem. La barre de navigation DOIT (MUST) rester visible en haut de la fenêtre pendant le défilement, sans masquer le titre d'une page ni l'élément qui reçoit le focus. La règle vaut dans les quatre mises en page.
-Source : porteur du projet, captures annotées du 2026-12-11 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
+Source : porteur du projet, captures annotées du 2026-12-11 ; AFF-05 ; ARCH-0023. Statut : [EXIGENCE].
 
 #### Scenario: AFF-11-S1 Grand écran
 - **GIVEN** une fenêtre de 1920 px de large
@@ -206,7 +206,7 @@ Source : porteur du projet, captures annotées du 2026-12-11 ; AFF-05 ; ADR-0023
 
 ### Requirement: AFF-12 Thème clair ou sombre
 Le système DOIT (MUST) offrir les thèmes « Système » (défaut), « Clair » et « Sombre », choisis par un bouton de la barre et dans « Mise en page », mémorisés sur le compte pour le portail web et le desktop. Le thème DOIT (MUST) s'appliquer au cadre et aux quatre mises en page, contrastes conformes au référentiel retenu.
-Source : porteur, 2026-12-11 et 2026-12-12 ; AFF-03 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
+Source : porteur, 2026-12-11 et 2026-12-12 ; AFF-03 ; AFF-05 ; ARCH-0023. Statut : [EXIGENCE].
 
 #### Scenario: AFF-12-S1 Choix partagé
 - **GIVEN** `bea` connectée au portail web, thème « Système »
@@ -240,7 +240,7 @@ Source : porteur, 2026-12-11 et 2026-12-12 ; AFF-03 ; AFF-05 ; ADR-0023. Statut 
 
 ### Requirement: AFF-13 Navigateurs du portail web
 Le portail web DOIT (MUST) fonctionner dans les navigateurs de 2024 et après (Chrome et Edge 123, Firefox 120, Safari 17.5 et versions ultérieures).
-Source : porteur, 2026-12-11 et 2026-12-12 ; AFF-03 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
+Source : porteur, 2026-12-11 et 2026-12-12 ; AFF-03 ; AFF-05 ; ARCH-0023. Statut : [EXIGENCE].
 
 #### Scenario: AFF-13-S1 Navigateur pris en charge
 - **WHEN** le portail web est ouvert dans Chrome ou Edge 123, Firefox 120, Safari 17.5 ou une version ultérieure de l'un d'eux
@@ -248,7 +248,7 @@ Source : porteur, 2026-12-11 et 2026-12-12 ; AFF-03 ; AFF-05 ; ADR-0023. Statut 
 
 ### Requirement: AFF-14 Thème sans session
 Sur le portail web, sans session ou avant la lecture de la préférence, l'IHM DOIT (MUST) suivre le système. Le client desktop sans session DOIT (MUST) suivre le dernier thème du compte connu du poste.
-Source : porteur, 2026-12-11 et 2026-12-12 ; AFF-03 ; AFF-05 ; ADR-0023. Statut : [EXIGENCE].
+Source : porteur, 2026-12-11 et 2026-12-12 ; AFF-03 ; AFF-05 ; ARCH-0023. Statut : [EXIGENCE].
 
 #### Scenario: AFF-14-S1 Portail web sans session
 - **GIVEN** un poste réglé en sombre et aucune session ouverte

@@ -11,7 +11,7 @@
 | Changement archivé du 2026-12-12 | [`ranger-les-sources-automatiquement`](/openspec/changes/archive/2026-12-12-ranger-les-sources-automatiquement/proposal.md) (WEB-11) |
 | Statut de la capacité | livrée ; code et tests dans `argos-server` |
 | Composants (arc42 §5) | `source-ingestion`, `signal`, `impact-engine` |
-| Décision | [ADR-0028](/docs/architecture/adr/0028-collecteur-veille-web-integre.md) (Accepté) : collecteur intégré au serveur |
+| Décision | [BE-0028](../architecture/adr/BE-0028-collecteur-veille-web-integre.md) (Accepté) : collecteur intégré au serveur |
 
 ## Objectif
 
@@ -44,7 +44,7 @@ Exclus :
 
 ## Préconditions et déclencheurs
 
-Utilisateur authentifié (ADR-0008, ADR-0027). Collecte déclenchée à l'ajout de la source, par le planificateur (sources échues, toutes les `argos.veille-web.cadence`) ou à la demande du propriétaire ou d'un administrateur de l'espace.
+Utilisateur authentifié (SEC-0057). Collecte déclenchée à l'ajout de la source, par le planificateur (sources échues, toutes les `argos.veille-web.cadence`) ou à la demande du propriétaire ou d'un administrateur de l'espace.
 
 ## Entrées, sorties et validations
 
@@ -66,9 +66,9 @@ API : `POST|GET /api/v1/veille-web/sources`, `PATCH|DELETE /api/v1/veille-web/so
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Une adresse est enregistrée seulement si elle renvoie un flux valide (type `FLUX`) ou une page HTML (type `PAGE`) ; sinon refus `FLUX_INVALIDE` ou `PAGE_INVALIDE`, aucune source créée | WEB-01 | ADR-0028 (Accepté) | [EXISTANT] |
+| Une adresse est enregistrée seulement si elle renvoie un flux valide (type `FLUX`) ou une page HTML (type `PAGE`) ; sinon refus `FLUX_INVALIDE` ou `PAGE_INVALIDE`, aucune source créée | WEB-01 | BE-0028 (Accepté) | [EXISTANT] |
 | La première collecte suit l'ajout ; chaque source est ensuite collectée toutes les heures (`argos.veille-web.frequence`) | WEB-01 | Q-2 | [EXISTANT] |
-| Une page surveillée garde un instantané (texte par blocs, empreinte SHA-256) ; un contenu différent crée une actualité datée dont le texte est l'aperçu des blocs ajoutés, à défaut retirés | WEB-02 | ADR-0028 (Accepté) | [EXISTANT] |
+| Une page surveillée garde un instantané (texte par blocs, empreinte SHA-256) ; un contenu différent crée une actualité datée dont le texte est l'aperçu des blocs ajoutés, à défaut retirés | WEB-02 | BE-0028 (Accepté) | [EXISTANT] |
 | Adresse refusée (`ADRESSE_INTERDITE`) si son port n'est pas autorisé (80 et 443 par défaut, `argos.veille-web.ports-autorises`), si son hôte est introuvable ou si une adresse IP de l'hôte, après résolution DNS, appartient à une plage refusée (liste en arc42 §8.3, IPv4 embarquées dans IPv6 comprises) ; contrôle refait à chaque collecte et à chaque redirection (5 au plus) ; 10 s et 8 Mio de contenu décompressé par récupération (`argos.veille-web.taille-max-octets`), lecture du contenu comprise (un serveur qui se tait après ses en-têtes est coupé à l'échéance) | WEB-03 | [DÉCISION — porteur du projet, 2026-12-03] pour la taille ; risque R-12 ; arc42 §8.3 | [EXISTANT] |
 | Les en-têtes d'une réponse, cumulés, en-têtes de fin compris, tiennent dans 32 Kio (`argos.veille-web.en-tetes-max-octets`) ; au-delà, refus `ERREUR_RESEAU` | WEB-03 | [DÉCISION — porteur du projet, 2026-12-03] ; risque R-12 ; arc42 §8.3 | [EXISTANT] |
 | Une adresse de redirection, résolue par rapport à l'adresse courante, compte au plus 2 000 caractères, comme une adresse saisie ; au-delà, refus `REDIRECTION_INTERDITE` | WEB-03 | [DÉCISION — porteur du projet, 2026-12-03] ; risque R-12 ; arc42 §8.3 | [EXISTANT] |
@@ -95,8 +95,8 @@ API : `POST|GET /api/v1/veille-web/sources`, `PATCH|DELETE /api/v1/veille-web/so
 | Le contenu collecté est réduit à du texte brut et restitué comme citation non fiable ; le résumé est un extrait déterministe ; aucun lien collecté n'est récupéré | WEB-04 | risque R-11 | [EXISTANT] |
 | Le texte brut n'est pas échappé : des entités doublement encodées (`&amp;lt;script&amp;gt;`) donnent `<script>` en clair dans le titre ou le texte stocké ; l'IHM doit échapper ces champs à l'affichage | WEB-04 | constat de relecture | [EXISTANT] |
 | Un article reçu par plusieurs sources a une seule empreinte (lien normalisé, à défaut identifiant, à défaut titre et texte) et est restitué une fois avec toutes ses sources visibles | WEB-05 | arc42 §6.1 | [EXISTANT] |
-| La déduplication se fait dans le périmètre de la source : le propriétaire pour une source personnelle, l'espace pour une source d'espace ; une source ne fixe ni ne révèle le contenu vu dans un autre périmètre ; un article présent dans plusieurs périmètres visibles est restitué une fois (ligne d'un espace de préférence, puis la plus ancienne) avec les citations de tous ces périmètres | WEB-05 | constat de relecture ; ADR-0016 | [EXISTANT] |
-| Une actualité citée par une source d'espace est rapprochée des projets de cet espace dont un composant porte le nom de technologie mentionné ; niveau `A_VERIFIER` seulement, aucun impact projet, aucune alerte | WEB-06 | ADR-0013 ; ALR-02 | [EXISTANT] |
+| La déduplication se fait dans le périmètre de la source : le propriétaire pour une source personnelle, l'espace pour une source d'espace ; une source ne fixe ni ne révèle le contenu vu dans un autre périmètre ; un article présent dans plusieurs périmètres visibles est restitué une fois (ligne d'un espace de préférence, puis la plus ancienne) avec les citations de tous ces périmètres | WEB-05 | constat de relecture ; SEC-0055 | [EXISTANT] |
+| Une actualité citée par une source d'espace est rapprochée des projets de cet espace dont un composant porte le nom de technologie mentionné ; niveau `A_VERIFIER` seulement, aucun impact projet, aucune alerte | WEB-06 | BE-0058 ; ALR-02 | [EXISTANT] |
 | Une source personnelle ne produit aucun rapprochement | WEB-06 | interprétation de `collecter-veille-rss-web`, à faire valider : rien de la veille personnelle n'est révélé aux autres membres | [EXISTANT] — `chain/VeilleWebTest#sourcePersonnelleNeRapprocheAucunProjet`, `sourcePersonnelleNInjecteRienDansUnEspace` |
 | 50 sources personnelles par utilisateur au plus (`argos.veille-web.sources-personnelles-max`) ; une adresse n'est suivie qu'une fois par propriétaire ou par espace, comparée sous sa forme canonique (schéma et hôte en minuscules, port par défaut et fragment retirés) | — | Q-3 | [EXISTANT] |
 | Ajout d'une source (réussi ou refusé), collecte à la demande et demande de résumé IA d'une actualité (`POST /actualites/{id}/resume-ia`) limités ensemble à 10 requêtes par minute et par compte (`argos.veille-web.debit.requetes-par-minute`) ; au-delà, 429 `LIMITE_DEBIT`, refus inscrit au journal des refus | — | constat de relecture ; arc42 §8.3 ; [`passerelle-ia`](passerelle-ia.md) | [EXISTANT] — `argos-server/src/main/java/io/argos/api/VeilleWebResource.java` (`limiter`, appelée par l'ajout, la collecte et `resumeIa`), `chain/LimiteDebitVeilleWebTest` (ajout et collecte ; aucun test ne couvre le partage du compteur avec le résumé IA) |
@@ -206,7 +206,7 @@ Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/
 ## Écarts constatés
 
 - Le scénario WEB-04-S1 est vérifié sur le résumé extractif (`chain/VeilleWebTest#articlePiegeCiteCommeDonneeSansEffetSurLesImpacts`). Sur le résumé de la passerelle IA ([`passerelle-ia`](passerelle-ia.md)), l'article piégé est rejoué avec un fournisseur simulé (`chain/ParcoursIaTest#iag05S1ResumeIaDUneActualiteWebAvecMentionEtSources`, le piège partant au modèle comme donnée balisée) ; ce test ne contrôle pas les impacts, et le comportement d'un modèle réel face à la consigne n'est pas vérifié.
-- Le filtrage de sortie des plages privées reste hors du code d'Argos ; c'est le risque résiduel qu'ADR-0028 retient (note du 2026-11-24, WEB-07).
+- Le filtrage de sortie des plages privées reste hors du code d'Argos ; c'est le risque résiduel qu'BE-0028 retient (note du 2026-11-24, WEB-07).
 - [EXISTANT — `enrichir-ma-veille`, tâche 3.3] La page « Sources » (`#/sources`, menu « S'abonner » ; `argos-ui/src/views/SourcesWebView.vue`) liste les sources visibles avec leur portée, leur état et leur thème, et range chacune dans un thème (`PATCH /api/v1/veille-web/sources/{id}`, thème vide : retrait) ; le serveur décide des droits et valide le thème, la page affiche sa réponse ou son refus. L'ajout, la collecte à la demande et la suppression d'une source restent à l'API ; les actualités web figurent dans les résultats de l'écran Recherche (types « Article » et « Changement de page surveillée », [recherche-veille](recherche-veille.md)).
 - [EXIGENCE — [`refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/proposal.md) (archivé), tâche 3.4 ; implémentée] Sur la page « Sources », le thème de chaque source est une valeur modifiable : un champ libellé « Thème », prérempli du thème rangé (« Sans thème » en indication quand il est vide), qui propose les thèmes existants des sources visibles (`datalist`) ou accepte un nouveau nom, et le bouton « Enregistrer » ; vider le champ retire la source de son thème. La requête `?theme=` restreint la liste aux sources d'un thème, sans égard à la casse (titre « Sources : <thème> », lien « Toutes les sources ») : la vignette d'un thème de « Gérer l'actualité » y mène (SUJ-13-S3, fiche [`catalogue-sujets`](catalogue-sujets.md)). À côté de chaque thème, la mention « Thème automatique » ou « Thème choisi » donne sa provenance (WEB-11). Preuves : `argos-ui/tests/vues/sources-web.spec.ts` (WEB-08, WEB-08-S1, liste des thèmes existants, SUJ-13-S3), `argos-ui/tests/sources-web.test.mjs` — écrits, exécution non consignée.
 - La page « Sources » et « Gérer l'actualité » lisent `GET /api/v1/veille-web/sources` (`argos-ui/src/api/sources-web.ts`), et « Sources » appelle `PATCH /api/v1/veille-web/sources/{id}` : le préfixe `/api/v1/veille-web` ne figure pas dans la liste `API_SEULE` de `argos-ui/tests/contrat-api.test.mjs`, contrairement à ce que dit la décision Q-2 de `typer-contrat-ihm-openapi` citée dans « Périmètre et exclusions ».
@@ -217,7 +217,7 @@ Scénarios WEB-01-S1 à WEB-06-S1 du changement, couverts par `argos-server/src/
 
 | ID | Question | Impact | Destinataire |
 |---|---|---|---|
-| Q-1 | Utiliser FreshRSS et changedetection.io en services séparés (AGPL pour FreshRSS) ou un collecteur intégré ? | répondue le 2026-11-16 : collecteur intégré au serveur, à bibliothèques sous licence permissive ; ni FreshRSS (AGPL) ni changedetection.io [DÉCISION] ; ADR-0028 | porteur du projet |
+| Q-1 | Utiliser FreshRSS et changedetection.io en services séparés (AGPL pour FreshRSS) ou un collecteur intégré ? | répondue le 2026-11-16 : collecteur intégré au serveur, à bibliothèques sous licence permissive ; ni FreshRSS (AGPL) ni changedetection.io [DÉCISION] ; BE-0028 | porteur du projet |
 | Q-2 | À quelle fréquence collecter ? | répondue le 2026-11-16 : toutes les heures, paramétrable [DÉCISION] | Product Owner |
 | Q-3 | Combien de sources personnelles par utilisateur au maximum ? | répondue le 2026-11-16 : 50 sources personnelles par utilisateur, paramétrable [DÉCISION] | porteur du projet |
 

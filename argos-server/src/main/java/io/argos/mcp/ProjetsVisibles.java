@@ -8,7 +8,7 @@ import io.argos.inventory.InventoryQueries;
 /**
  * Projets lisibles par l'appelant d'un outil MCP, lus par la requête paginée de l'API REST
  * ({@link InventoryQueries#projects(UUID, int, int)}, décision G6 du porteur du projet, 2026-11-19) : une seule
- * requête de liste des projets visibles, sous la RLS de {@code project} avec le compte de l'appelant (ADR-0016).
+ * requête de liste des projets visibles, sous la RLS de {@code project} avec le compte de l'appelant (SEC-0055).
  * Les pages de taille maximale sont lues à la demande, dans l'ordre de la requête (nom du projet, nom de l'espace,
  * identifiant), jusqu'à la dernière ou jusqu'à ce que l'outil n'en demande plus.
  */

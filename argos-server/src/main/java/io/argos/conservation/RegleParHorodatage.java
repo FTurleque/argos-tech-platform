@@ -8,7 +8,7 @@ import jakarta.inject.Inject;
 import io.argos.commun.Conversions;
 
 /**
- * Règle de conservation dont la suppression ne prend qu'un horodatage limite (ADR-0041) : la sous-classe, déclarée
+ * Règle de conservation dont la suppression ne prend qu'un horodatage limite (DATA-0056) : la sous-classe, déclarée
  * par le module propriétaire de la table, fournit son nom, sa table et la colonne d'horodatage comparée à la limite ;
  * les lignes plus anciennes que la limite sont supprimées par lots.
  */

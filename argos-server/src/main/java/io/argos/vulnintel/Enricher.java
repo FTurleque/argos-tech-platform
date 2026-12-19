@@ -35,7 +35,7 @@ import io.argos.signal.SignalChanged;
 import io.argos.signal.SignalQueries;
 
 /**
- * Enrichit les signaux par les sources secondaires à partir de leurs identifiants CVE (COL-04, ADR-0039).
+ * Enrichit les signaux par les sources secondaires à partir de leurs identifiants CVE (COL-04, ARCH-0053).
  *
  * <p>L'enregistrement d'un signal à CVE le place dans la file d'enrichissement ({@link FileEnrichissement}) : la
  * synchronisation n'attend aucune source secondaire (COL-04-S4). La tâche {@link TraitementEnrichissements} appelle

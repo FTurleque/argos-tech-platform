@@ -166,7 +166,7 @@ class VeilleProfilsTest {
         assertEquals("FICHE_REGLEMENTAIRE", veille.getString(fiche + "type"));
         assertEquals(List.of("expert-metier"), veille.getList(fiche + "profils"));
         assertEquals(List.of("reglementation"), veille.getList(fiche + "rubriques.identifiant"));
-        // ADR-0023 et Licence Ouverte : mention de paternité de la source ; résumé relu, sans mention IA.
+        // ARCH-0023 et Licence Ouverte : mention de paternité de la source ; résumé relu, sans mention IA.
         assertTrue(veille.getString(fiche + "mentionSource").startsWith(FicheAnalyse.SOURCE), veille.prettify());
         assertNull(veille.getString(fiche + "mentionIa"), veille.prettify());
         assertEquals("Réglementation", veille.getString(fiche + "rubriques[0].libelle"));
@@ -246,7 +246,7 @@ class VeilleProfilsTest {
     }
 
     /**
-     * ADR-0023 : une fiche validée dont le résumé vient encore du modèle porte la mention « produit par l'IA »
+     * ARCH-0023 : une fiche validée dont le résumé vient encore du modèle porte la mention « produit par l'IA »
      * dans la veille ; un avis de sécurité, sans résumé, n'en porte pas.
      */
     @Test

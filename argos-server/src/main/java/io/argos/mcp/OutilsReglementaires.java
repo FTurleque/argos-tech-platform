@@ -42,7 +42,7 @@ public class OutilsReglementaires {
      *                        vide quand le résumé ne vient pas du modèle
      * @param resumeIa        résumé produit par le modèle, balisé et tronqué comme contenu externe (MCP-05), absent
      *                        sinon
-     * @param mentionSource   mention de la source, de sa licence et de la date de mise à jour des données (ADR-0030)
+     * @param mentionSource   mention de la source, de sa licence et de la date de mise à jour des données (BE-0030)
      */
     public record FicheReglementaire(UUID ficheId, UUID espaceId, String domaine, List<String> domaines,
             String referenceOfficielle, String nor, String publication, String effet, String source, String lienOfficiel,

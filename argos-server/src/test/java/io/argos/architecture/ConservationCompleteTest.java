@@ -18,7 +18,7 @@ import io.argos.testsupport.TestDb;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
- * Complétude de la conservation des données (EXP-17, ADR-0041) : chaque table du schéma est classée, soit parmi les
+ * Complétude de la conservation des données (EXP-17, DATA-0056) : chaque table du schéma est classée, soit parmi les
  * tables de journal, d'échec ou d'historique, avec la règle qui la purge ou la raison de son exclusion, soit parmi les
  * données de référence ou de travail. Une table ajoutée par une migration sans être classée fait échouer le test.
  */

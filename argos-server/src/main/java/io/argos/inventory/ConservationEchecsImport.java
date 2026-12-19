@@ -6,7 +6,7 @@ import io.argos.conservation.RegleParHorodatage;
 
 /**
  * Règle de conservation des imports d'inventaire refusés ou en erreur ({@code argos.conservation.echecs-import},
- * ADR-0041, EXP-17 ; INV-05, INV-07-S2).
+ * DATA-0056, EXP-17 ; INV-05, INV-07-S2).
  */
 @ApplicationScoped
 public class ConservationEchecsImport extends RegleParHorodatage {

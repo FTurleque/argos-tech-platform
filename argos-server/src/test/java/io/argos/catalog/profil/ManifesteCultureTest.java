@@ -50,7 +50,7 @@ class ManifesteCultureTest {
         assertEquals(List.of("tmdb", "musicbrainz", "flux-rss"), culture.connecteurs());
     }
 
-    /** Le validateur accepte le manifeste : aucune erreur de forme (ADR-0024). */
+    /** Le validateur accepte le manifeste : aucune erreur de forme (ARCH-0060). */
     @Test
     void leValidateurAccepteLeManifeste() {
         ManifesteProfil culture = catalogue().trouver("culture").orElseThrow();
@@ -66,7 +66,7 @@ class ManifesteCultureTest {
         assertTrue(culture.rubriques().stream().allMatch(rubrique -> rubrique.categories().isEmpty()));
     }
 
-    /** La sélection est déterministe et l'IA ne décide de rien (ADR-0013) ; les types suivis sont ceux des entités. */
+    /** La sélection est déterministe et l'IA ne décide de rien (BE-0058) ; les types suivis sont ceux des entités. */
     @Test
     void laSelectionEstDeterministeEtLesTypesSontCeuxDesEntites() {
         ManifesteProfil culture = catalogue().trouver("culture").orElseThrow();

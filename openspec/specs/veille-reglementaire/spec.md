@@ -7,7 +7,7 @@ Repérer les textes officiels qui touchent les domaines d'un espace, en prépare
 
 ### Requirement: REG-01 Collecte quotidienne sans doublon
 Le système DOIT (MUST) collecter chaque jour les textes publiés au Journal officiel et les enregistrer une seule fois par identifiant officiel, même en cas de rejeu.
-Source : ADR-0018 (Remplacé par ADR-0030) ; arc42 §6.3. Statut : [EXIGENCE].
+Source : ADR-0018 (Remplacé par BE-0030) ; arc42 §6.3. Statut : [EXIGENCE].
 
 #### Scenario: REG-01-S1 Rejeu de la collecte
 - **GIVEN** un décret déjà enregistré
@@ -21,7 +21,7 @@ Source : ADR-0018 (Remplacé par ADR-0030) ; arc42 §6.3. Statut : [EXIGENCE].
 
 ### Requirement: REG-02 Qualification par domaine
 Le système DOIT (MUST) rattacher un texte aux domaines de l'espace par règles déterministes (nature, ministère, NOR, codes modifiés, dictionnaire métier) et, à défaut, marquer toute proposition de l'IA comme telle avec son niveau de confiance.
-Source : ADR-0018 (Remplacé par ADR-0030) ; ADR-0013. Statut : [EXIGENCE].
+Source : ADR-0018 (Remplacé par BE-0030) ; BE-0058. Statut : [EXIGENCE].
 
 #### Scenario: REG-02-S1 Code suivi modifié
 - **GIVEN** un espace dont le dictionnaire rattache le code général de la fonction publique au domaine « Carrière »
@@ -35,7 +35,7 @@ Source : ADR-0018 (Remplacé par ADR-0030) ; ADR-0013. Statut : [EXIGENCE].
 
 ### Requirement: REG-03 Dates de publication et d'entrée en vigueur
 Le système DOIT (MUST) distinguer la date de publication et la date d'entrée en vigueur d'un texte, et indiquer « date à confirmer » quand la seconde n'est pas extraite.
-Source : ADR-0018 (Remplacé par ADR-0030). Statut : [EXIGENCE].
+Source : ADR-0018 (Remplacé par BE-0030). Statut : [EXIGENCE].
 
 #### Scenario: REG-03-S1 Date extraite
 - **WHEN** un décret publié le 20 novembre fixe son entrée en vigueur au 1er janvier
@@ -47,7 +47,7 @@ Source : ADR-0018 (Remplacé par ADR-0030). Statut : [EXIGENCE].
 
 ### Requirement: REG-04 Fiche d'analyse préparée
 Le système DOIT (MUST) préparer pour chaque texte qualifié une fiche d'analyse comprenant résumé, articles modifiés, date d'effet, domaines concernés et liens vers le texte publié et sa version consolidée.
-Source : ADR-0018 (Remplacé par ADR-0030) ; IAG-04. Statut : [EXIGENCE].
+Source : ADR-0018 (Remplacé par BE-0030) ; IAG-04. Statut : [EXIGENCE].
 
 #### Scenario: REG-04-S1 Fiche préparée
 - **WHEN** un texte est rattaché au domaine « Paie »
@@ -56,7 +56,7 @@ Source : ADR-0018 (Remplacé par ADR-0030) ; IAG-04. Statut : [EXIGENCE].
 
 ### Requirement: REG-05 Validation par l'expert avant diffusion
 Le système NE DOIT PAS (MUST NOT) diffuser une fiche à d'autres utilisateurs que les experts du domaine tant qu'un expert ne l'a pas validée ; toute correction est historisée.
-Source : ADR-0018 (Remplacé par ADR-0030) ; PRF-06. Statut : [EXIGENCE].
+Source : ADR-0018 (Remplacé par BE-0030) ; PRF-06. Statut : [EXIGENCE].
 
 #### Scenario: REG-05-S1 Fiche corrigée puis validée
 - **GIVEN** une fiche en attente
@@ -71,7 +71,7 @@ Source : ADR-0018 (Remplacé par ADR-0030) ; PRF-06. Statut : [EXIGENCE].
 
 ### Requirement: REG-06 Suivi jusqu'à la livraison
 Le système DOIT (MUST) faire suivre à chaque texte les états nouveau, en analyse, sans impact ou impact produit, spécifié, livré, et refuser toute transition hors de cet ordre.
-Source : ADR-0018 (Remplacé par ADR-0030). Statut : [EXIGENCE].
+Source : ADR-0018 (Remplacé par BE-0030). Statut : [EXIGENCE].
 
 #### Scenario: REG-06-S1 Transition valide
 - **GIVEN** un texte « en analyse »
@@ -86,7 +86,7 @@ Source : ADR-0018 (Remplacé par ADR-0030). Statut : [EXIGENCE].
 
 ### Requirement: REG-07 Calendrier et rappels
 Le système DOIT (MUST) présenter le calendrier des entrées en vigueur des textes validés et rappeler les échéances aux utilisateurs du domaine.
-Source : ADR-0018 (Remplacé par ADR-0030). Statut : [EXIGENCE].
+Source : ADR-0018 (Remplacé par BE-0030). Statut : [EXIGENCE].
 
 #### Scenario: REG-07-S1 Rappel avant échéance
 - **GIVEN** un texte validé entrant en vigueur le 1er janvier
@@ -95,7 +95,7 @@ Source : ADR-0018 (Remplacé par ADR-0030). Statut : [EXIGENCE].
 
 ### Requirement: REG-08 Lien vers un outil de suivi
 Le système DOIT (MUST) permettre d'associer à un texte un lien vers une demande d'évolution dans un outil de suivi externe.
-Source : ADR-0018 (Remplacé par ADR-0030). Statut : [EXIGENCE].
+Source : ADR-0018 (Remplacé par BE-0030). Statut : [EXIGENCE].
 
 #### Scenario: REG-08-S1 Demande associée
 - **WHEN** l'expert associe l'adresse d'une demande d'évolution à un texte « impact produit »
@@ -103,7 +103,7 @@ Source : ADR-0018 (Remplacé par ADR-0030). Statut : [EXIGENCE].
 
 ### Requirement: REG-09 Demande d'évolution contrôlée avant tout appel à la forge
 Le système DOIT (MUST) vérifier que la fiche est visible de l'appelant, qu'il en est l'expert et qu'elle est à l'état « impact produit » avant d'interroger une forge sur une demande d'évolution ; pour un appelant non autorisé, la réponse NE DOIT PAS (MUST NOT) dépendre de l'existence de la demande sur la forge.
-Source : AUD-SEC-22 (/docs/audit/2026-11-21/findings.md) ; REG-08 ; ADR-0030 (Accepté) ; ACC-03 ; ACC-04. Statut : [EXIGENCE].
+Source : AUD-SEC-22 (/docs/audit/2026-11-21/findings.md) ; REG-08 ; BE-0030 (Accepté) ; ACC-03 ; ACC-04. Statut : [EXIGENCE].
 
 #### Scenario: REG-09-S1 Appelant non membre de l'espace de la fiche
 - **GIVEN** une fiche « impact produit » d'un espace dont l'appelant n'est pas membre
@@ -131,7 +131,7 @@ Source : AUD-SEC-22 (/docs/audit/2026-11-21/findings.md) ; REG-08 ; ADR-0030 (Ac
 
 ### Requirement: REG-11 Calendrier des entrées en vigueur paginé, total exact
 Le système DOIT (MUST) restituer le calendrier des entrées en vigueur (`GET /api/v1/reglementaire/calendrier`) par pages au format commun des listes, dans l'ordre chronologique des dates d'effet puis de la référence du texte, avec dans `total` le nombre exact de fiches validées visibles de la période ; il NE DOIT PAS (MUST NOT) omettre une fiche au-delà d'un nombre fixe de fiches lues.
-Source : AUD-PER-37 ; REG-07 ; ADR-0040 (Accepté) ; PERF-03. Statut : [EXIGENCE].
+Source : AUD-PER-37 ; REG-07 ; ARCH-0059 (Accepté) ; PERF-03. Statut : [EXIGENCE].
 
 #### Scenario: REG-11-S1 Plus de 200 entrées en vigueur
 - **GIVEN** un membre d'un espace qui compte 260 fiches validées entrant en vigueur dans les douze mois à venir
@@ -182,7 +182,7 @@ Source : AUD-SEC-34 (/docs/audit/2026-11-28/findings.md) ; REG-09 ; INV-15 ; por
 
 ### Requirement: REG-12 Réglages réglementaires dans l'IHM
 L'IHM DOIT (MUST) afficher aux membres d'un espace ses domaines, leurs règles, leurs experts et les jours de rappel, et permettre à son administrateur de les modifier. Elle DOIT (MUST) ne proposer comme experts que les membres contributeurs ou administrateurs.
-Source : porteur, 2026-12-12 ; REG-02 ; REG-07 ; ADR-0030. Statut : [EXIGENCE].
+Source : porteur, 2026-12-12 ; REG-02 ; REG-07 ; BE-0030. Statut : [EXIGENCE].
 
 #### Scenario: REG-12-S1 Domaine créé
 - **GIVEN** un administrateur d'un espace sans domaine

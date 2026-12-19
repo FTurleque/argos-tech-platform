@@ -30,19 +30,19 @@
 | **Invitation** | proposition, émise par un administrateur d’espace, de rejoindre l’espace avec un rôle ; adressée à un e-mail, valable 14 jours par défaut |
 | **Administrateur plateforme** | attribut d’un compte pour l’exploitation et les catalogues, sans accès implicite aux espaces |
 | **Espace courant** | espace transmis à PostgreSQL dans chaque transaction (`argos.espace_courant`) pour la RLS |
-| **Keycloak** | fournisseur d’identité OIDC open source (Apache-2.0) auto-hébergé, retenu par ADR-0027 (Accepté) |
-| **Profil de veille** | type de veille qu’un utilisateur active (`developpeur`, `expert-metier`…) : sources, rubriques, stratégies de rapprochement et garde-fous décrits par un manifeste du catalogue ; cumulable, sans effet sur les droits ; à ne pas confondre avec un rôle (ADR-0024) |
+| **Keycloak** | fournisseur d’identité OIDC open source (Apache-2.0) auto-hébergé, retenu par SEC-0057 (Accepté) |
+| **Profil de veille** | type de veille qu’un utilisateur active (`developpeur`, `expert-metier`…) : sources, rubriques, stratégies de rapprochement et garde-fous décrits par un manifeste du catalogue ; cumulable, sans effet sur les droits ; à ne pas confondre avec un rôle (ARCH-0060) |
 | **Objet suivi** | valeur qu'un utilisateur suit pour un profil de veille, choisie dans une liste fermée du manifeste (par exemple discipline `arts-visuels`, territoire `occitanie` du profil `artiste`) ; visible de lui seul, sans effet sur les droits |
 | **Opportunité** | appel à projets, résidence, aide, information ou événement collecté par une source vérifiée du profil `artiste`, avec ses disciplines, ses territoires et sa date limite (absente : « date à confirmer ») ; restituée par la stratégie discipline + territoire + date limite (capacité `profil-artiste`) |
 | **Conditions d'usage** | licence et règles de réutilisation d'une source de profil, vérifiées et enregistrées par l'administrateur plateforme avant toute collecte (ART-05) |
-| **Expert métier** | membre CONTRIBUTEUR ou ADMINISTRATEUR d'un espace, désigné par un administrateur pour un domaine métier ; seul à voir, corriger et valider les fiches réglementaires de ce domaine avant leur diffusion (ADR-0030, accepté) |
+| **Expert métier** | membre CONTRIBUTEUR ou ADMINISTRATEUR d'un espace, désigné par un administrateur pour un domaine métier ; seul à voir, corriger et valider les fiches réglementaires de ce domaine avant leur diffusion (BE-0030, accepté) |
 | **Domaine métier** | thème réglementaire propre à un espace (par exemple « Carrière », « Paie »), avec ses règles de rattachement et ses experts |
 | **Dictionnaire métier** | règles déterministes d'un espace qui rattachent un texte officiel à un domaine : nature, ministère, préfixe NOR, code modifié, mot-clé du titre ; aucun dictionnaire type n'est fourni |
 | **Texte officiel** | texte publié au Journal officiel, collecté dans les archives JORF de la DILA (Licence Ouverte) et enregistré une seule fois par identifiant officiel (`JORFTEXT…`) |
 | **NOR** | numéro d'identification normalisé d'un texte officiel ; ses quatre premières lettres désignent le ministère et la direction |
 | **Fiche réglementaire** | fiche d'analyse d'un texte officiel pour un espace : résumé, articles modifiés, dates de publication et d'entrée en vigueur, domaines, liens officiels ; en attente de validation, validée ou rejetée par un expert métier ; ne constitue pas un avis juridique |
 | **Date à confirmer** | mention affichée quand aucune date d'entrée en vigueur n'est extraite d'un texte officiel |
-| **Mise en page** | présentation de l’IHM choisie par l’utilisateur (`classique`, `journal`, `fantaisie`, `gazette`) ; change la forme, jamais le contenu ni les mentions (ADR-0023) |
+| **Mise en page** | présentation de l’IHM choisie par l’utilisateur (`classique`, `journal`, `fantaisie`, `gazette`) ; change la forme, jamais le contenu ni les mentions (ARCH-0023) |
 | **Alerte** | message immédiat adressé à un utilisateur sur un canal quand un impact exact ou probable, ouvert ou confirmé, satisfait une de ses règles ; une seule par signal, utilisateur et canal (capacité `alertes-digests`) |
 | **Alerte annulée** | alerte immédiate encore en attente dont tous les impacts visibles du destinataire ont été écartés ou résolus avant l'envoi : elle n'est ni envoyée ni remise au poste et reste consultable (état `ANNULEE`, exigence ALR-07 de la capacité `alertes-digests`, [EXIGENCE]) |
 | **Résumé périodique** | message quotidien ou hebdomadaire listant les éléments non alertés immédiatement ; jamais envoyé vide (en anglais : *digest*) |
@@ -56,10 +56,10 @@
 | **ADR** | Architecture Decision Record ; enregistrement versionné d’une décision structurante |
 | **OpenAPI** | spécification de description d’API HTTP ; à ne pas confondre avec OpenAI |
 | **OpenAI** | fournisseur de services IA ; non retenu comme fournisseur IA initial dans le cadrage actuel |
-| **Claude** | famille de modèles d’Anthropic, fournisseur IA d'ADR-0004, remplacé par ADR-0029 (modèle local Ollama) |
+| **Claude** | famille de modèles d’Anthropic, fournisseur IA d'ADR-0004, remplacé par BE-0029 (modèle local Ollama) |
 | **LLM** | Large Language Model |
 | **AI Gateway** | composant ARGOS encapsulant appels LLM, prompts, politiques, quotas, validation et audit |
-| **Ollama** | serveur de modèles d'IA local (licence MIT) appelé par la passerelle IA (ADR-0029, accepté) ; service facultatif du profil `ia` de `compose.yaml` |
+| **Ollama** | serveur de modèles d'IA local (licence MIT) appelé par la passerelle IA (BE-0029, accepté) ; service facultatif du profil `ia` de `compose.yaml` |
 | **Quota IA** | nombre maximal d'appels transmis au modèle par jour : 1 000 pour l'instance, 100 par espace, 20 par compte pour ses demandes explicites, paramétrables (IAG-03) ; un appel qui n'a pas pu joindre le modèle est rendu |
 | **Structured output** | réponse LLM contrainte/validée selon une structure attendue, idéalement un schéma |
 | **RAG** | Retrieval-Augmented Generation ; enrichissement d’un appel LLM par des données retrouvées à la demande |
@@ -75,7 +75,7 @@
 | **Outbox** | pattern garantissant la cohérence entre transaction métier et publication d’événements |
 | **OIDC** | OpenID Connect, protocole d’identité au-dessus d’OAuth 2.0 |
 | **PKCE** | Proof Key for Code Exchange (RFC 7636) : le client public prouve, à l’échange du code d’autorisation, qu’il est l’auteur de la demande (vérificateur secret, défi S256) |
-| **Interface de bouclage** | adresse locale `127.0.0.1` sur laquelle une application native reçoit le retour d’une autorisation ouverte dans le navigateur du système (RFC 8252 §7.3) ; utilisée par le client desktop (ADR-0033, Accepté) |
+| **Interface de bouclage** | adresse locale `127.0.0.1` sur laquelle une application native reçoit le retour d’une autorisation ouverte dans le navigateur du système (RFC 8252 §7.3) ; utilisée par le client desktop (SEC-0057, Accepté) |
 | **SAML** | protocole d’échange d’assertions d’identité, courant en entreprise |
 | **RBAC** | Role-Based Access Control |
 | **SSO** | Single Sign-On |
@@ -90,13 +90,13 @@
 | **Signal de sécurité** | avis de vulnérabilité normalisé, unique par source et identifiant externe, avec sa provenance et l'historique de ses versions (exigences COL-01 à COL-03) |
 | **Inventaire** | liste de référence des composants d'un projet, issue de la SBOM CycloneDX de la branche principale ou, à défaut, des manifestes, avec son origine et sa date (INV-01, INV-04) |
 | **Composant** | élément d'un inventaire identifié par son PURL et sa version, direct ou transitif (INV-01, INV-02) |
-| **Niveau d'impact** | niveau de confiance de la corrélation d'un impact : `exact`, `probable` ou `à vérifier` (COR-02, ADR-0013) ; distinct de l'état de traitement ([DÉCISION] du porteur du projet, 2026-11-19, J5) |
+| **Niveau d'impact** | niveau de confiance de la corrélation d'un impact : `exact`, `probable` ou `à vérifier` (COR-02, BE-0058) ; distinct de l'état de traitement ([DÉCISION] du porteur du projet, 2026-11-19, J5) |
 | **État de traitement d'un impact** | avancement du traitement d'un impact par l'équipe : `ouvert` (à la création), `confirmé`, `écarté` (avec motif) ou `résolu` ; changé par un membre autorisé de l'espace, ou passé à `résolu` par le système quand un import retire le composant ou le met à jour hors plage ; indépendant du niveau d'impact ([DÉCISION] du porteur du projet, 2026-11-19, J5 ; exigences COR-09 à COR-11 de la capacité `correlation-impact`, [EXIGENCE]) |
 | **Abonnement suspendu** | abonnement de veille dont les critères sont conservés mais qui ne produit plus de notification jusqu'à sa réactivation ; distinct d'un abonnement supprimé, qui disparaît avec ses critères et ses retraits ; état `SUSPENDED` dans le code, `ACTIVE` pour un abonnement actif (migration V18) ([DÉCISION] du porteur du projet, 2026-11-19, J7 ; exigences ABO-07 et ABO-08 de la capacité `abonnements-veille`, [EXIGENCE]) |
 | **MCP** | Model Context Protocol ; protocole par lequel un assistant IA appelle les outils d'un serveur. Argos expose huit outils en lecture seule, en protocole sans état 2026-07-28 ; les versions antérieures, avec session, restent acceptées (MCP-01 à MCP-07) |
 | **Contenu externe** | texte issu d'une source tierce (avis, calendrier, texte officiel), renvoyé par le serveur MCP dans un champ `TexteExterne` marqué `CONTENU_EXTERNE_NON_FIABLE` et tronqué, à part des champs produits par Argos (MCP-05) |
 | **Flux d'appareil** | OAuth 2.0 Device Authorization Grant (RFC 8628) : un outil sans navigateur intégré, comme un IDE, obtient un jeton après que l'utilisateur s'est connecté sur une page de vérification (Q-3 du changement `exposer-serveur-mcp`) |
-| **Source web** | flux RSS/Atom ou page surveillée, d'un espace (créée par ses administrateurs) ou personnelle, dont l'adresse a passé le contrôle SSRF ; état `ACTIVE` ou `EN_ERREUR` avec le motif du dernier échec (WEB-01 à WEB-03, ADR-0028) |
+| **Source web** | flux RSS/Atom ou page surveillée, d'un espace (créée par ses administrateurs) ou personnelle, dont l'adresse a passé le contrôle SSRF ; état `ACTIVE` ou `EN_ERREUR` avec le motif du dernier échec (WEB-01 à WEB-03, BE-0028) |
 | **Actualité** | élément de veille issu d'une source web : article d'un flux ou changement d'une page surveillée, dédupliqué par empreinte et cité avec toutes ses sources ; son contenu est une citation externe non fiable (WEB-04, WEB-05) |
 | **Rapprochement par nom** | association d'une actualité à un projet dont un composant porte le nom de technologie mentionné ; toujours au niveau `à vérifier`, sans impact projet ni alerte (WEB-06) |
 | **OTLP** | OpenTelemetry Protocol |

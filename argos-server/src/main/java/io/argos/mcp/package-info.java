@@ -1,7 +1,7 @@
 /**
  * Module {@code mcp-server} (arc42 §5).
  *
- * <p>Serveur MCP intégré, en lecture seule, transport Streamable HTTP sur {@code POST /mcp} (ADR-0014,
+ * <p>Serveur MCP intégré, en lecture seule, transport Streamable HTTP sur {@code POST /mcp} (ARCH-0059,
  * changement {@code exposer-serveur-mcp}) : sans session en protocole 2026-07-28 ; une version
  * antérieure négociée par {@code initialize} ouvre une session, dont les négociations sont limitées par
  * {@link io.argos.mcp.ControleInitialisation}. Huit outils de consultation ; chaque appel

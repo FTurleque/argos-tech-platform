@@ -26,7 +26,7 @@ import io.argos.signal.JaugesFile;
 import io.argos.signal.SignalEnAttente;
 
 /**
- * Corrélation différée des signaux enregistrés ou modifiés (COR-14, ADR-0039, ADR-0031) : la synchronisation n'attend
+ * Corrélation différée des signaux enregistrés ou modifiés (COR-14, ARCH-0053) : la synchronisation n'attend
  * pas la corrélation.
  *
  * <p>À chaque échéance ({@code argos.correlation.cadence}), au plus {@code argos.correlation.taille-lot} signaux échus

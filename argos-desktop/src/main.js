@@ -1,5 +1,5 @@
 'use strict';
-// Client desktop ARGOS (ADR-0022) : emballe l'IHM argos-ui sans y ajouter de logique métier.
+// Client desktop ARGOS (ARCH-0061) : emballe l'IHM argos-ui sans y ajouter de logique métier.
 // Apports propres au desktop : icône et compteur dans la zone de notification, notifications
 // système des alertes, réglages du poste (changement notifier-sur-le-poste), annonce des nouvelles versions
 // (mise-a-jour.js), adresses du serveur et de l'émetteur résolues pour le poste (reglages-emballes.js, NOT-07).

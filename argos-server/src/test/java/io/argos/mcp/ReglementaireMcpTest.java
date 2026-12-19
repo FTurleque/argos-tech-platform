@@ -135,7 +135,7 @@ class ReglementaireMcpTest {
         assertEquals(List.of(), reponse.path(base + "sourcesResumeIa"), reponse.asString());
     }
 
-    /** ADR-0030 : chaque fiche rendue porte la mention de sa source, de sa licence et de la date de mise à jour. */
+    /** BE-0030 : chaque fiche rendue porte la mention de sa source, de sa licence et de la date de mise à jour. */
     @Test
     void chaqueFicheRenduePorteLaMentionDeSaSource() {
         fiche(espace, "JORFTEXT000099500001", "VALIDEE");

@@ -9,9 +9,9 @@
 | Changement archivé du 2026-12-11 | [`suivre-des-sujets`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md) (SUJ-01 à SUJ-12, ABO-10, PRF-15) |
 | Lots suivants | étude du 2026-11-29 (propositions « Pour vous », profil `culture`) : aucun changement ouvert |
 | Statut de la capacité | livrée : serveur, page « Gérer ma veille » (`#/abonner/veille`), dix fiches de la catégorie Développement et affichage dans l'IHM des sujets suivis, des échéances de produits et des sujets retirés existent ; l'E2E prouve suivre et ne plus suivre depuis « Gérer ma veille », sans image externe (SUJ-03-S1, SUJ-04-S1, SUJ-07-S1, tâche 7.4) ; la qualification des sources (tâche 2.2) est prouvée par la recette du 2026-12-11 sur l'installation du porteur : les dix produits des sujets sont `A_JOUR` après leur première synchronisation |
-| Composants (arc42 §5) | `catalog`, `workspace` (abonnements), `release-radar`, `impact-engine`, `API & Security`, IHM `argos-ui` (couches contenu et mise en page), client desktop (même page) ; détail en [§5.4.4](../architecture/arc42/05-vue-blocs.md#544-sujets-suivables-adr-0044--accepté) |
+| Composants (arc42 §5) | `catalog`, `workspace` (abonnements), `release-radar`, `impact-engine`, `API & Security`, IHM `argos-ui` (couches contenu et mise en page), client desktop (même page) ; détail en [§5.4.4](../architecture/arc42/05-vue-blocs.md#544-sujets-suivables-arch-0060--accepté) |
 
-Les exigences SUJ-01 à SUJ-14 portent le statut [EXIGENCE] dans la spec de référence. Chaque ligne ci-dessous porte en plus son classement de l'existant ([EXISTANT]) et sa preuve. [DÉCISION] du porteur du projet (2026-11-29) : D-1 à D-7 de la [proposition](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md#sources-et-preuves). ADR-0044 est `Accepté`.
+Les exigences SUJ-01 à SUJ-14 portent le statut [EXIGENCE] dans la spec de référence. Chaque ligne ci-dessous porte en plus son classement de l'existant ([EXISTANT]) et sa preuve. [DÉCISION] du porteur du projet (2026-11-29) : D-1 à D-7 de la [proposition](/openspec/changes/archive/2026-12-11-suivre-des-sujets/proposal.md#sources-et-preuves). ARCH-0060 est `Accepté`.
 
 ## Objectif
 
@@ -29,7 +29,7 @@ Les exigences SUJ-01 à SUJ-14 portent le statut [EXIGENCE] dans la spec de réf
 
 - **Inclus** : fiches et validateur, dix sujets de la catégorie Développement, catalogue paginé, suivi et fin de suivi, état « Inclus », indicateurs de vignette (éléments sur 30 jours, nombre de personnes à partir de 5), règle de sélection d'une source partagée, élément unique avec ses motifs, échéances par produit, page « Gérer ma veille » dans les quatre mises en page, répartition des vignettes entre « Gérer ma veille » et « Gérer l'actualité » (SUJ-13), sujets à suivre dans « Recherche » (RCH-08, fiche [`recherche-veille`](recherche-veille.md)).
 - **Exclu** : propositions « Pour vous » (lot 2), profil `culture` et sources cinéma et musique (lot 3), saisie ou proposition de sujets par les utilisateurs (D-1), outil MCP du catalogue, logos de marques et images externes. Les 112 autres vignettes de la [réserve](/openspec/changes/archive/2026-12-11-suivre-des-sujets/catalogue-reserve.md) ne sont pas publiées.
-- Les entités suivies par identifiant externe (ADR-0045, Accepté) et le profil emploi (ADR-0046, Accepté) relèvent d'autres changements.
+- Les entités suivies par identifiant externe (ADR-0045, Accepté) et le profil emploi (ARCH-0046, Accepté) relèvent d'autres changements.
 - Les articles des sources éditoriales ne comptent pas dans l'activité sur 30 jours d'un sujet (SUJ-06), qui reste celle des signaux et des échéances [DÉCISION — ADR-0050, 2026-12-11].
 
 ## Préconditions et déclencheurs
@@ -61,8 +61,8 @@ Les énoncés normatifs sont ceux de la [spec de référence](/openspec/specs/ca
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Fiches chargées et validées au démarrage, démarrage refusé sur une fiche invalide | SUJ-01 | D-1, D-7 ; ADR-0024 (Accepté) ; ADR-0044 (Accepté) | [EXISTANT] — `ValidateurSujetsTest` (S1 à S5), `CatalogueSujetsTest` ; exigence [EXIGENCE] |
-| Catalogue paginé, filtrable, état de suivi de l'appelant ; vignette identique dans les quatre mises en page, dans « Gérer ma veille » | SUJ-02 | demande du 2026-11-29 et 2026-12-11 ; ADR-0040 (Accepté) ; AFF-02 | [EXISTANT] — `SujetsResourceTest`, `SujetsRequetesConstantesTest` (nombre d'instructions SQL indépendant du nombre de sujets), `gerer-veille.spec.ts`, `mises-en-page-sujets.test.mjs` ; exigence [EXIGENCE], modifiée par `2026-12-12-refondre-navigation-et-pages` (archivé) |
+| Fiches chargées et validées au démarrage, démarrage refusé sur une fiche invalide | SUJ-01 | D-1, D-7 ; ARCH-0060 (Accepté) ; ARCH-0060 (Accepté) | [EXISTANT] — `ValidateurSujetsTest` (S1 à S5), `CatalogueSujetsTest` ; exigence [EXIGENCE] |
+| Catalogue paginé, filtrable, état de suivi de l'appelant ; vignette identique dans les quatre mises en page, dans « Gérer ma veille » | SUJ-02 | demande du 2026-11-29 et 2026-12-11 ; ARCH-0059 (Accepté) ; AFF-02 | [EXISTANT] — `SujetsResourceTest`, `SujetsRequetesConstantesTest` (nombre d'instructions SQL indépendant du nombre de sujets), `gerer-veille.spec.ts`, `mises-en-page-sujets.test.mjs` ; exigence [EXIGENCE], modifiée par `2026-12-12-refondre-navigation-et-pages` (archivé) |
 | Vignettes réparties selon ce qu'apporte leur suivi : catalogue des sujets dans « Gérer ma veille », thèmes des sources web, entités et baromètres dans « Gérer l'actualité » ; aucune vignette dans les deux pages | SUJ-13 | porteur, 2026-12-11 ; PRF-21 ; SUJ-12 | [EXIGENCE] — `2026-12-12-refondre-navigation-et-pages` (archivé) (`GererVeilleView.vue`, `GererActualiteView.vue` ; `gerer-veille.spec.ts` S1, S2, `gerer-actualite.spec.ts` S3) ; SUJ-13-S1 : mention au niveau de la page, non de la vignette (voir « Écarts constatés ») |
 | Suivre crée un abonnement personnel unique par compte et par sujet, active le profil | SUJ-03 | demande du 2026-11-29 ; ABO-04 ; PRF-01 | [EXISTANT] — `SujetsResourceTest`, `UniciteSuiviSujetTest` (verrou consultatif de transaction sur le couple compte et sujet, sans index partiel) ; exigence [EXIGENCE] |
 | Ne plus suivre supprime l'abonnement, garde le profil | SUJ-04 | D-4 ; ABO-08 | [EXISTANT] — `SujetsResourceTest` ; exigence [EXIGENCE] |
@@ -78,7 +78,7 @@ Les énoncés normatifs sont ceux de la [spec de référence](/openspec/specs/ca
 ## Droits d'accès et restrictions
 
 - Suivre un sujet n'accorde aucun droit (ABO-05) : les signaux restitués restent publics, les impacts restent sous la RLS de l'espace ; les articles des sources éditoriales sont des contenus publics externes que le suivi sélectionne (SUJ-12), sans rendre lisible aucune donnée d'un espace ni d'un compte. [EXISTANT] — `SujetsResource` ne lit aucun rôle d'espace ; `matrice-roles.tsv` (`argos-server/src/test/resources/securite/matrice-roles.tsv:102`, lignes 102 à 104 : 401 sans jeton, 200 ou 404 pour tout rôle) ; `matrice-isolation.tsv` (`argos-server/src/test/resources/securite/matrice-isolation.tsv:110`, ressource « catalogue public ») ; `MatriceRolesTest`, `IsolationObjetsTest`.
-- Le nombre de personnes est un agrégat calculé en base par une fonction `SECURITY DEFINER` qui applique elle-même le seuil de 5 ; l'application ne peut pas compter les abonnements d'autres comptes autrement (ADR-0016, ADR-0035). [EXISTANT] — `StatistiquesSujetsTest#leRoleApplicatifNeFaitQueLire`, `#leRoleTechniqueNEcritQueParLaFonction`.
+- Le nombre de personnes est un agrégat calculé en base par une fonction `SECURITY DEFINER` qui applique elle-même le seuil de 5 ; l'application ne peut pas compter les abonnements d'autres comptes autrement (SEC-0055). [EXISTANT] — `StatistiquesSujetsTest#leRoleApplicatifNeFaitQueLire`, `#leRoleTechniqueNEcritQueParLaFonction`.
 - Une fiche est un contenu de confiance (dépôt, exploitant) ; les éléments restitués restent du contenu externe non fiable (WEB-04) et sont rendus comme du texte. [EXISTANT] — `argos-ui/src/views/GererVeilleView.vue` et `argos-ui/src/views/RechercheView.vue` (texte échappé, aucune image).
 - « Gérer l'actualité » ne montre que les thèmes des sources que le serveur restitue à l'appelant ; un thème n'accorde aucun droit (WEB-08). [EXISTANT] — `argos-ui/src/views/GererActualiteView.vue`.
 
@@ -222,4 +222,4 @@ Q-11 est tranchée ([DÉCISION] du porteur, 2026-12-08) : motifs dans « Ma veil
 | SUJ-11 | SUJ-11-S1 | D3 ; DF-SUJ-2 | 6.1, 7.5 | `VeilleProfilsTest`, `veille-affichee.test.mjs` |
 | SUJ-12 | SUJ-12-S1 à S8 | D6, DC-4 | 10.1 à 10.5 | `SourcesEditorialesDesSujetsTest`, `ValidateurSourcesEditorialesTest`, `CatalogueSujetsTest`, `MigrationV55Test` |
 
-Matrice complète, avec les états de preuve : [`tasks.md`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/tasks.md#matrice-de-traçabilité). Décision d'architecture : [ADR-0044](../architecture/adr/0044-catalogue-de-sujets-suivables.md) (Accepté).
+Matrice complète, avec les états de preuve : [`tasks.md`](/openspec/changes/archive/2026-12-11-suivre-des-sujets/tasks.md#matrice-de-traçabilité). Décision d'architecture : [ARCH-0060](../architecture/adr/ARCH-0060-profils-de-veille-et-catalogue-de-sujets.md) (Accepté).

@@ -164,4 +164,4 @@ Ce que les parcours des alertes du poste ne couvrent pas : l’affichage de la b
 
 ## Dépendances
 
-Licences enregistrées dans [`NOTICE`](NOTICE) (ADR-0021). Outillage de test seulement : rien n'est livré avec ARGOS.
+Licences enregistrées dans [`NOTICE`](NOTICE) (GEN-0062). Outillage de test seulement : rien n'est livré avec ARGOS.

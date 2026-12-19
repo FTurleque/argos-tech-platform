@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.architecture.exemples.PreparationDirecte;
 
 /**
- * ADR-0037 (arc42 §8.7) : seul le noyau commun écrit le squelette JDBC. Aucune classe hors de {@code io.argos.commun}
+ * ARCH-0053 (arc42 §8.7) : seul le noyau commun écrit le squelette JDBC. Aucune classe hors de {@code io.argos.commun}
  * ne prépare d'instruction ni d'appel SQL sur une connexion.
  */
 class AccesJdbcCommunTest {
@@ -30,7 +30,7 @@ class AccesJdbcCommunTest {
                 .should().callMethodWhere(DescribedPredicate.describe("préparent une instruction sur une connexion",
                         (JavaCall<?> appel) -> appel.getTargetOwner().isAssignableTo(Connection.class)
                                 && PREPARATIONS.contains(appel.getName())))
-                .because("ADR-0037 : le squelette JDBC et la traduction de SQLException sont dans io.argos.commun.Jdbc");
+                .because("ARCH-0053 : le squelette JDBC et la traduction de SQLException sont dans io.argos.commun.Jdbc");
     }
 
     @Test

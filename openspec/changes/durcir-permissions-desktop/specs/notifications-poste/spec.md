@@ -4,7 +4,7 @@
 
 ### Requirement: NOT-11 Permissions et fusibles du client desktop
 Le client desktop DOIT (MUST) refuser toute vérification de permission de la page sauf `notifications`, par la même règle que les demandes, et son binaire publié NE DOIT PAS (MUST NOT) admettre les fusibles Electron `RunAsNode`, `EnableNodeOptionsEnvironmentVariable` et `EnableNodeCliInspectArguments`.
-Source : AUD-SEC-45 (audit du 2026-12-14) ; ADR-0022 (Accepté), Décision 4. Statut : [PROPOSITION].
+Source : AUD-SEC-45 (audit du 2026-12-14) ; ARCH-0061 (Accepté), Décision 4. Statut : [PROPOSITION].
 
 #### Scenario: NOT-11-S1 Vérification d'une permission autre que les notifications
 - **GIVEN** le client desktop démarré sur l'IHM

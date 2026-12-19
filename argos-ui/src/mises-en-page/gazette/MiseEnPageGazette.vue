@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Mise en page « gazette » : presse imprimée du XIXe siècle (ADR-0023, maquette « La une de la
+// Mise en page « gazette » : presse imprimée du XIXe siècle (ARCH-0023, maquette « La une de la
 // gazette ») : gothique, caractères en bois, filets, colonnes. L'humour est dans la forme, jamais
 // dans les faits : gravures et bandeaux sont décoratifs (aria-hidden), les informations sont celles
 // de l'élément. Le premier élément reçu fait la une ; l'ordre n'est pas modifié.

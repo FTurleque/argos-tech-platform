@@ -1,4 +1,4 @@
-// Aides de présentation communes aux mises en page (ADR-0023). Module pur, sans import d'exécution :
+// Aides de présentation communes aux mises en page (ARCH-0023). Module pur, sans import d'exécution :
 // testé directement par `node --test`.
 //
 // Ces fonctions mettent en forme ce que la couche contenu fournit ; elles ne filtrent, ne trient

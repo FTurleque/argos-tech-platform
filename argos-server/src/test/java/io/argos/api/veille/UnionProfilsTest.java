@@ -89,7 +89,7 @@ class UnionProfilsTest {
     }
 
     /**
-     * PRF-06, ADR-0051 : le garde-fou d'un profil actif bloque l'élément qu'il range même quand un autre profil est
+     * PRF-06, ARCH-0060 : le garde-fou d'un profil actif bloque l'élément qu'il range même quand un autre profil est
      * affiché ; il laisse passer un élément validé ou qu'il ne range pas.
      */
     @Test

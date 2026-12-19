@@ -18,7 +18,7 @@
     { "identifiant": "discipline-territoire-date-limite", "deterministe": true }
   ],
   "gardeFous": [
-    { "type": "IA_SANS_DECISION", "description": "Le rapprochement compare la discipline, le territoire et la date limite ; aucune IA ne décide de la pertinence d'un appel (ADR-0013)." },
+    { "type": "IA_SANS_DECISION", "description": "Le rapprochement compare la discipline, le territoire et la date limite ; aucune IA ne décide de la pertinence d'un appel (BE-0058)." },
     { "type": "AUCUN_AVIS_ELIGIBILITE", "description": "Argos ne se prononce pas sur votre éligibilité : les critères sont présentés tels qu'énoncés et renvoient au texte officiel." },
     { "type": "SOURCES_VERIFIEES", "description": "Une source n'est collectée qu'après vérification et enregistrement de ses conditions d'usage par l'administrateur plateforme." }
   ],

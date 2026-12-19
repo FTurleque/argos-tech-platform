@@ -55,7 +55,7 @@ export function estSansTheme(theme: string | null): boolean {
   return theme !== null && canonique(theme) === THEME_SANS_CANONIQUE
 }
 
-/** Taille de page de la page « Actualités », dans les bornes du serveur (ADR-0040). */
+/** Taille de page de la page « Actualités », dans les bornes du serveur (ARCH-0059). */
 export const TAILLE_PAGE_ACTUALITES = 20
 
 /** Contenu cité d'une source, marqué non fiable (schéma `ContenuExterne`). */
@@ -137,7 +137,7 @@ export interface ActualiteWeb {
   marche?: MarcheVue | null
 }
 
-/** Page des actualités de l'appelant (schéma `PageActualiteVue`), au format des listes paginées (ADR-0040). */
+/** Page des actualités de l'appelant (schéma `PageActualiteVue`), au format des listes paginées (ARCH-0059). */
 export interface PageActualites {
   items: ActualiteWeb[]
   /** Numéro de page, à partir de 0. */

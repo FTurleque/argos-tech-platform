@@ -4,7 +4,7 @@
 # boucle locale (ARGOS_E2E_PORT_BASE le remplace), distinct de la base de développement (compose.yaml à la racine,
 # port 5432).
 # Le Keycloak de test est démarré par les Dev Services de Quarkus (quarkus:dev, port 8180).
-# Rôles de production (ADR-0035), créés par le script d'initialisation de l'instance : le serveur se connecte avec
+# Rôles de production (SEC-0055), créés par le script d'initialisation de l'instance : le serveur se connecte avec
 # argos_connexion et applique les migrations sous argos ; les jeux de données SQL sont chargés sous argos,
 # propriétaire de la base. Base jetable, joignable de la seule machine, en authentification « trust » : aucun mot de
 # passe n'y est vérifié ni écrit ici, et les rôles sont créés sans.

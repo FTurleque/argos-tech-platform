@@ -20,7 +20,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
-/** Lecture bornée des réponses HTTP (ADR-0039, AUD-PER-11) : octets, lignes et copie s'arrêtent au dépassement. */
+/** Lecture bornée des réponses HTTP (ARCH-0053, AUD-PER-11) : octets, lignes et copie s'arrêtent au dépassement. */
 class LectureBorneeTest {
 
     private static final byte[] DIX_OCTETS = "0123456789".getBytes(StandardCharsets.UTF_8);

@@ -107,7 +107,7 @@ public class ProfilArtisteResource {
     }
 
     /**
-     * Page d'opportunités (ADR-0040, PERF-03) : les quatre champs communs d'une page, plus {@code suivisRequis} et
+     * Page d'opportunités (ARCH-0059, PERF-03) : les quatre champs communs d'une page, plus {@code suivisRequis} et
      * {@code message} quand l'utilisateur n'a choisi aucune discipline ou aucun territoire.
      */
     @Schema(name = "OpportunitesArtiste")

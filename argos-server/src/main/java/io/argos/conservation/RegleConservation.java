@@ -3,7 +3,7 @@ package io.argos.conservation;
 import java.time.Instant;
 
 /**
- * Règle de conservation d'une table ou d'un groupe de tables liées (ADR-0041, EXP-17), déclarée par le module
+ * Règle de conservation d'une table ou d'un groupe de tables liées (DATA-0056, EXP-17), déclarée par le module
  * propriétaire de ces tables sous forme de bean CDI. La durée de conservation se règle par la propriété
  * {@code argos.conservation.<nom>} (durée ISO-8601), lue par {@link PurgesConservation}.
  */

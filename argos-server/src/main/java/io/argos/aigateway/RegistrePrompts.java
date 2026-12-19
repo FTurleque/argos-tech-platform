@@ -26,7 +26,7 @@ import io.quarkus.runtime.StartupEvent;
  * <p>Toutes les consignes séparent les instructions des données : les entrées sont transmises entre
  * balises {@code <donnees>} dans le message utilisateur, et le modèle reçoit l'ordre de ne suivre
  * aucune instruction qu'elles contiennent (R-11). Le modèle ne décide de rien : il résume ou suggère
- * (ADR-0013, COR-04).
+ * (BE-0058, COR-04).
  */
 @ApplicationScoped
 public class RegistrePrompts {

@@ -1,4 +1,4 @@
-// Configuration OIDC de l'IHM, propre à l'instance (ACC-11, ADR-0038). Source : la réponse publique du serveur
+// Configuration OIDC de l'IHM, propre à l'instance (ACC-11, SEC-0057). Source : la réponse publique du serveur
 // à la lecture de l'identité, au démarrage de la page. Aucune valeur de repli : sans réponse valable, aucune
 // connexion n'est tentée. Fonction pure, réseau injecté (tests/session.test.mjs).
 import { DELAI_APPEL_MS } from '../api/delais.ts'

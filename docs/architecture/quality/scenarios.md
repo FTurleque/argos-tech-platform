@@ -29,11 +29,11 @@ Les informations suivantes sont nécessaires avant de fixer des seuils :
 - nombre d’utilisateurs simultanés ;
 - disponibilité attendue ;
 - RPO/RTO validés ;
-- convenance des durées de conservation par défaut (principe fixé par [ADR-0041](../adr/0041-conservation-des-donnees-journalisees.md), question Q-9 de la fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md#questions-ouvertes), [§8.13](../arc42/08-concepts-transverses.md#813-questions-ouvertes)) ;
+- convenance des durées de conservation par défaut (principe fixé par [DATA-0056](../adr/DATA-0056-conservation-et-purge-des-donnees-journalisees.md), question Q-9 de la fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md#questions-ouvertes), [§8.13](../arc42/08-concepts-transverses.md#813-questions-ouvertes)) ;
 - temps maximal source → visibilité ;
 - seuil acceptable de faux positifs/faux négatifs IA ;
 - contraintes d’accessibilité au-delà des mises en page (RGAA 4.1.2 retenu pour les mises en page, AFF-05, [audit](audit-accessibilite-mises-en-page.md)) ;
-- régions d’hébergement autorisées pour une instance en ligne (l’instance du porteur vise son Synology, [ADR-0026](../adr/0026-hebergement-synology.md) ; un hébergement en ligne relève d’un ADR à venir).
+- régions d’hébergement autorisées pour une instance en ligne (l’instance du porteur vise son Synology, [GEN-0026](../adr/GEN-0026-hebergement-synology.md) ; un hébergement en ligne relève d’un ADR à venir).
 
 ## Règle de gouvernance
 

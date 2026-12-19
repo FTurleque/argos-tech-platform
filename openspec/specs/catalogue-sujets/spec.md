@@ -8,7 +8,7 @@ Permettre à une personne de suivre une technologie en un clic depuis un catalog
 
 ### Requirement: SUJ-01 Fiche de sujet au catalogue
 Le système DOIT (MUST) charger au démarrage les fiches de sujets publiées par l'exploitant, chacune portant identifiant unique, libellé, description d'une phrase, catégorie, profil qui la restitue, icône et au moins un critère, et DOIT (MUST) refuser de démarrer sur une fiche invalide en nommant fichier et champ fautifs.
-Source : décisions D-1 et D-7 du porteur du projet, 2026-11-29 ; étude du 2026-11-29 ; ADR-0024 (Accepté) ; ADR-0044 (Accepté). Statut : [EXIGENCE].
+Source : décisions D-1 et D-7 du porteur du projet, 2026-11-29 ; étude du 2026-11-29 ; ARCH-0060 (Accepté) ; ARCH-0060 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: SUJ-01-S1 Fiche complète
 - **GIVEN** une fiche `openjdk` de catégorie `developpement`, rattachée au profil `developpeur`, avec l'icône `langage` et les produits `eclipse-temurin` et `openjdk-builds-from-oracle`
@@ -37,7 +37,7 @@ Source : décisions D-1 et D-7 du porteur du projet, 2026-11-29 ; étude du 2026
 
 ### Requirement: SUJ-02 Catalogue consultable en vignettes
 Le système DOIT (MUST) restituer à tout utilisateur connecté le catalogue des sujets, paginé au format commun, filtrable par catégorie, par texte et par sujets suivis, chaque sujet portant l'état de suivi de l'appelant, et l'IHM DOIT (MUST) présenter chaque sujet en vignette dans « Gérer ma veille », avec les mêmes informations dans toutes les mises en page.
-Source : porteur, 2026-11-29 et 2026-12-11 ; ADR-0040 (Accepté) ; AFF-02. Statut : [EXIGENCE].
+Source : porteur, 2026-11-29 et 2026-12-11 ; ARCH-0059 (Accepté) ; AFF-02. Statut : [EXIGENCE].
 
 #### Scenario: SUJ-02-S1 Onglet d'une catégorie
 - **GIVEN** le catalogue des dix sujets de départ
@@ -197,7 +197,7 @@ Source : décision D-7 du porteur du projet, 2026-11-29 (« fin de support d'une
 
 ### Requirement: SUJ-12 Sources éditoriales d'un sujet
 Le système DOIT (MUST) collecter une fois par instance chaque source éditoriale active d'un sujet publié et en restituer les articles dans « Actualités », avec éditeur et licence, aux seuls comptes qu'un abonnement actif fait suivre ce sujet, sans exposer une donnée d'un espace ou d'un compte à un autre.
-Source : Q-3 (porteur, 2026-12-10) ; Q-2 ; PRF-21 ; ADR-0021, 0025, 0028, 0044 ; ADR-0050 (Accepté). Statut : [EXIGENCE].
+Source : Q-3 (porteur, 2026-12-10) ; Q-2 ; PRF-21 ; GEN-0062, 0025, 0028, 0044 ; ADR-0050 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: SUJ-12-S1 Article d'un sujet suivi
 - **GIVEN** `bea`, qui suit `quarkus`, dont la fiche désigne la source éditoriale active `quarkus-blog`, et un article publié par ce flux

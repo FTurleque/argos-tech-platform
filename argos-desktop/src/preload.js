@@ -1,5 +1,5 @@
 'use strict';
-// Pont minimal entre l'IHM et le processus principal (ADR-0022, changement notifier-sur-le-poste).
+// Pont minimal entre l'IHM et le processus principal (ARCH-0061, changement notifier-sur-le-poste).
 // L'IHM n'a pas accès à Node.js : elle ne voit que window.argosDesktop, limité aux notifications,
 // au compteur de la zone de notification, aux réglages du poste, à l'ouverture de la connexion
 // OIDC dans le navigateur du système (connecter-ihm-oidc) et au thème du compte (AFF-12). Seules des valeurs simples

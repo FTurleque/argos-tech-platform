@@ -74,7 +74,7 @@ const DETTE = {
   creeLe: '2026-11-01T00:00:00Z',
 }
 
-/** Page de dettes au format commun des listes (ADR-0040). */
+/** Page de dettes au format commun des listes (ARCH-0059). */
 function pageDettes(items: (typeof DETTE)[], page = 0, total = items.length) {
   return { items, page, size: 50, total }
 }

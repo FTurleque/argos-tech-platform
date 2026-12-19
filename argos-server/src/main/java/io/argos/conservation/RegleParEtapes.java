@@ -8,7 +8,7 @@ import jakarta.inject.Inject;
 import io.argos.commun.Conversions;
 
 /**
- * Règle de conservation qui supprime, dans l'ordre de ses étapes, les lignes antérieures à la limite (ADR-0041) : la
+ * Règle de conservation qui supprime, dans l'ordre de ses étapes, les lignes antérieures à la limite (DATA-0056) : la
  * sous-classe, déclarée par le module propriétaire des tables, fournit son nom et une suppression par lots par étape,
  * dont les paramètres sont la limite puis la taille du lot. L'ordre des étapes respecte les références entre les lignes.
  */

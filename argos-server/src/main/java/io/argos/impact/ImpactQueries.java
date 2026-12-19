@@ -27,7 +27,7 @@ import io.argos.commun.Jdbc;
 import io.argos.commun.Pagination;
 
 /**
- * Consultation des impacts, limitée aux espaces autorisés de l'appelant (COR-08, ADR-0016) :
+ * Consultation des impacts, limitée aux espaces autorisés de l'appelant (COR-08, SEC-0055) :
  * filtre explicite dans chaque requête et, en garde-fou, politique RLS appliquée sous le rôle
  * {@code argos_app} avec le compte de l'appelant ({@link ContexteBase}). Le contrôle d'intégrité et
  * la recherche de l'espace d'un impact sont des traitements techniques, hors rôle applicatif.
@@ -208,7 +208,7 @@ public class ImpactQueries {
     }
 
     /**
-     * Page des impacts d'un projet aux états donnés (COR-12-S2, ADR-0040), triés par date de création puis identifiant ;
+     * Page des impacts d'un projet aux états donnés (COR-12-S2, ARCH-0059), triés par date de création puis identifiant ;
      * page vide si le projet n'appartient à aucun des espaces donnés.
      */
     @Transactional

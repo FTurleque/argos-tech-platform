@@ -46,7 +46,7 @@ import io.argos.releaseradar.CyclesDeVie;
 
 /**
  * Radar appliqué aux projets (DC-1) : confronte le calendrier public aux versions réellement utilisées
- * dans les inventaires, sans IA (ADR-0013).
+ * dans les inventaires, sans IA (BE-0058).
  *
  * <ul>
  *   <li>{@link #actualiser} synchronise les produits suivis (référentiels des espaces et fiches du catalogue des
@@ -234,7 +234,7 @@ public class RadarProjets {
 
     /**
      * Relaie un changement de standard aux projets de l'espace qui utilisent la technologie (RAD-06), hors de la
-     * requête qui l'a enregistré (RAD-07-S4, ADR-0039).
+     * requête qui l'a enregistré (RAD-07-S4, ARCH-0053).
      */
     void surStandardModifie(@ObservesAsync StandardModifie changement) {
         try {
@@ -252,7 +252,7 @@ public class RadarProjets {
     }
 
     /**
-     * Page des dettes de version de l'espace visibles du compte (RLS, ADR-0016, ADR-0040), triées par fin de support,
+     * Page des dettes de version de l'espace visibles du compte (RLS, SEC-0055, ARCH-0059), triées par fin de support,
      * projet, technologie puis identifiant.
      */
     public Page<DetteVersion> dettes(UUID compteId, UUID espaceId, Pagination pagination) {

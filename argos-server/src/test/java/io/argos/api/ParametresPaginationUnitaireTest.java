@@ -63,7 +63,7 @@ class ParametresPaginationUnitaireTest {
         assertEquals(Pagination.TAILLE_MAX, saturee.taille());
     }
 
-    /** ADR-0040 : demande de page lue dans {@code page} et {@code size}, première page à la taille par défaut sinon. */
+    /** ARCH-0059 : demande de page lue dans {@code page} et {@code size}, première page à la taille par défaut sinon. */
     @Test
     void paginationParDefautEtAttributsEnCause() {
         assertEquals(Pagination.PREMIERE, ParametresPagination.pagination(null, ""));

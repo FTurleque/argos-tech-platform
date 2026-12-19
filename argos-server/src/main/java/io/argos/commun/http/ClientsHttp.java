@@ -6,7 +6,7 @@ import java.net.http.HttpRequest;
 import java.time.Duration;
 
 /**
- * Fabrique unique des clients HTTP sortants du serveur ({@code java.net.http}, ADR-0039, arc42 §8.3) : délai de
+ * Fabrique unique des clients HTTP sortants du serveur ({@code java.net.http}, ARCH-0053, arc42 §8.3) : délai de
  * connexion fourni par l'appelant, redirections refusées (une URL reçue n'est jamais suivie, R-12), requêtes
  * {@code GET} identifiées par le même {@code User-Agent}. La lecture des réponses est bornée par
  * {@link LectureBornee}. Chaque client garde sa propre classification des erreurs.

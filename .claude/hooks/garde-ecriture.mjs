@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { branchePrincipale, cheminRelatif, decider, git, lireEntreeHook, racineDe } from '../lib/depot.mjs';
 
 const MIGRATIONS = 'argos-server/src/main/resources/db/migration/';
-const ADR = /^docs\/architecture\/adr\/(?:archive\/)?\d{4}-[^/]+\.md$/;
+const ADR = /^docs\/architecture\/adr\/(?:archive\/)?(?:[A-Z]+-)?\d{4}-[^/]+\.md$/;
 const ADR_ACCEPTE = /^-\s*\*\*Statut\*\*\s*:\s*\*{0,2}Accepté/m;
 // .env et ses variantes du poste (.env.local, .env.production, .env.avant-maj.local…), hors modèles .env.example.
 const SECRETS = /(^|\/)\.env(\.(?!example$)[\w.-]+)?$|^sauvegardes\//;
@@ -17,7 +17,7 @@ const TEST_AFFAIBLI = /@Disabled\b|\b(it|test|describe)\.(only|skip)\s*\(|\bassu
 
 /** Fichiers dont une modification engage une décision du porteur du projet. */
 const SOUS_DECISION = [
-  { motif: /^LICENSE$/, raison: 'La licence du produit relève d’une décision du porteur (ADR-0009, ADR-0021).' },
+  { motif: /^LICENSE$/, raison: 'La licence du produit relève d’une décision du porteur (GEN-0062).' },
   { motif: /^argos-server\/pmd-regles\.xml$/, raison: 'Les seuils de longueur et de complexité des méthodes sont une décision du porteur.' },
 ];
 
@@ -73,12 +73,12 @@ export function juger(saisie, { relatif, actuel, estFusionne }) {
   }
   const fusion = relatif.startsWith(MIGRATIONS) ? estFusionne() : false;
   if (fusion === true) {
-    return { decision: 'deny', raison: `${relatif} est fusionnée : une migration fusionnée est immuable (ADR-0032). `
+    return { decision: 'deny', raison: `${relatif} est fusionnée : une migration fusionnée est immuable (DATA-0054). `
       + 'Créer une nouvelle migration au numéro donné par « node .claude/scripts/numeros-libres.mjs ».' };
   }
   if (fusion === undefined) {
     return { decision: 'ask', raison: `${relatif} : impossible de vérifier si la migration est fusionnée (Git ou branche `
-      + 'principale introuvable). Une migration fusionnée est immuable (ADR-0032) : confirmer qu’elle ne l’est pas.' };
+      + 'principale introuvable). Une migration fusionnée est immuable (DATA-0054) : confirmer qu’elle ne l’est pas.' };
   }
   if (relatif === 'argos-ui/src/api/openapi.json') {
     return { decision: 'deny', raison: 'openapi.json est l’instantané du contrat servi : le régénérer par '

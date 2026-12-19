@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Propriété des tables (invariant NC-5, ADR-0037, arc42 §5.3) : chaque table et chaque vue des migrations a un module
+ * Propriété des tables (invariant NC-5, ARCH-0053, arc42 §5.3) : chaque table et chaque vue des migrations a un module
  * propriétaire, seul à l'écrire ; le SQL d'un module ne lit que ses tables ou une vue publiée par leur propriétaire.
  * Toute autre lecture étrangère passe par un service de lecture du propriétaire. Les préférences d'un utilisateur ne se
  * lisent que par le service de {@code workspace}.

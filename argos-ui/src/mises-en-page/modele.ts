@@ -1,4 +1,4 @@
-// Modèle de données des mises en page (ADR-0023 point 1, exigence AFF-02).
+// Modèle de données des mises en page (ARCH-0023 point 1, exigence AFF-02).
 //
 // Contrat unique entre la couche contenu et la couche mise en page : les quatre mises en page
 // reçoivent exactement ce modèle et n'en reçoivent pas d'autre. Il ne contient que des éléments
@@ -30,7 +30,7 @@ export interface Libelle<C extends string = string> {
   readonly libelle: string
 }
 
-/** Mentions qu'aucune mise en page ne peut omettre (dossier v2.4 §A.3, ADR-0013, ADR-0023 point 4). */
+/** Mentions qu'aucune mise en page ne peut omettre (dossier v2.4 §A.3, BE-0058, ARCH-0023 point 4). */
 export interface MentionsElement {
   /** Source d'origine ; `url` n'est rendue cliquable que si elle est `http` ou `https`. */
   readonly source: { readonly nom: string; readonly url?: string | null }
@@ -74,7 +74,7 @@ export interface RubriqueSommaire extends RubriqueAffichee {
   readonly nombre?: number
 }
 
-/** Projet concerné par un élément, avec le niveau de correspondance calculé sans IA (ADR-0013). */
+/** Projet concerné par un élément, avec le niveau de correspondance calculé sans IA (BE-0058). */
 export interface ProjetConcerne {
   readonly nom: string
   readonly niveau: Libelle | null

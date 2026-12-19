@@ -36,7 +36,7 @@ import io.quarkiverse.mcp.server.ToolCallException;
  * <ul>
  *   <li>Le jeton OIDC est déjà validé par Quarkus avant l'arrivée de la requête : un appel sans
  *       jeton valide reçoit 401 sans atteindre l'outil (MCP-03-S1). L'appelant et ses espaces sont
- *       établis par le même {@link CallerResolver} que l'API REST (ADR-0014, ADR-0016).</li>
+ *       établis par le même {@link CallerResolver} que l'API REST (ARCH-0059, SEC-0055).</li>
  *   <li>Une limite atteinte refuse l'appel avec l'erreur {@code LIMITE_DEBIT}, journalisée dans le
  *       journal des refus et dans celui des appels (MCP-06-S1). La limite s'applique après
  *       l'établissement de l'appelant, car le refus est journalisé avec son compte.</li>

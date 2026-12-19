@@ -5,7 +5,7 @@ import java.util.UUID;
 
 /**
  * Appelant authentifié et son périmètre autorisé, déterminé uniquement par ses appartenances aux
- * espaces et leurs rôles (ABO-05, ADR-0016).
+ * espaces et leurs rôles (ABO-05, SEC-0055).
  *
  * @param accountId identifiant stable du compte Argos, relié au sujet du jeton OIDC
  * @param espacesMembre espaces dont il est membre, quel que soit son rôle

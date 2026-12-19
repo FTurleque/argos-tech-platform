@@ -23,7 +23,7 @@ import io.argos.ingestion.AdvisoryFeed;
 import io.argos.vulnintel.EnrichmentSource;
 
 /**
- * Invariant INV-4 du changement {@code rendre-ingestion-asynchrone} (ADR-0039) : aucun appel à une source
+ * Invariant INV-4 du changement {@code rendre-ingestion-asynchrone} (ARCH-0053) : aucun appel à une source
  * d'enrichissement ({@link EnrichmentSource#lookup}) ni lecture d'un avis ({@link AdvisoryFeed#fetch},
  * {@link AdvisoryFeed.Lecture#avis}) dans une transaction. La règle remonte les appelants transitifs de ces appels et
  * refuse ceux qui sont transactionnels ({@code @Transactional} sur la méthode ou la classe) ou qui ouvrent une
@@ -71,7 +71,7 @@ class AppelsReseauHorsTransactionTest {
         JavaClasses classes = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("io.argos");
         assertEquals(List.of(), violations(classes),
-                "ADR-0039 : une source externe n'est jamais appelée transaction ouverte");
+                "ARCH-0053 : une source externe n'est jamais appelée transaction ouverte");
     }
 
     /** La règle refuse un appel dans une méthode transactionnelle et sous une transaction ouverte par un appelant. */

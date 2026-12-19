@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.architecture.exemples.TransactionManuelle;
 
 /**
- * Invariant NC-2 (ADR-0037, arc42 §8.7) : une seule manière d'ouvrir une transaction, JTA ; aucune classe du serveur
+ * Invariant NC-2 (ARCH-0053, arc42 §8.7) : une seule manière d'ouvrir une transaction, JTA ; aucune classe du serveur
  * ne gère l'autocommit d'une connexion ni ne la valide ou ne l'annule.
  */
 class TransactionsJtaTest {
@@ -35,7 +35,7 @@ class TransactionsJtaTest {
                 .orShould().callMethod(Connection.class, "commit")
                 .orShould().callMethod(Connection.class, "rollback")
                 .orShould().callMethod(Connection.class, "rollback", java.sql.Savepoint.class)
-                .because("ADR-0037 : le modèle transactionnel est JTA ; aucune transaction manuelle sur une connexion");
+                .because("ARCH-0053 : le modèle transactionnel est JTA ; aucune transaction manuelle sur une connexion");
     }
 
     @Test

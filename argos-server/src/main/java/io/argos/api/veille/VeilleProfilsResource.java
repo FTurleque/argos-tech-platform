@@ -42,10 +42,10 @@ import io.quarkus.security.Authenticated;
 
 /**
  * Veille de l'utilisateur courant : celle du profil demandé, avec les abonnements personnels rattachés à ce profil
- * (ABO-14), ou, sans profil demandé, l'union de ses profils actifs (PRF-02, PRF-04, PRF-06, ADR-0051).
+ * (ABO-14), ou, sans profil demandé, l'union de ses profils actifs (PRF-02, PRF-04, PRF-06, ARCH-0060).
  *
  * <p>Ordre d'application : les droits d'abord (lectures sous la RLS avec le compte de l'appelant, limitées
- * à ses espaces : ADR-0016, PRF-05), puis les profils actifs, puis leurs garde-fous, enfin la fusion sans
+ * à ses espaces : SEC-0055, PRF-05), puis les profils actifs, puis leurs garde-fous, enfin la fusion sans
  * doublon avec les rubriques de chaque profil ({@link UnionProfils}). La mise en page ne reçoit que ces
  * éléments, avec leurs mentions obligatoires.
  *
@@ -65,7 +65,7 @@ import io.quarkus.security.Authenticated;
  * ({@link EcheancesDesSujets}, PRF-15) : chaque échéance nomme son produit et n'est rattachée qu'aux sujets dont la fiche
  * le contient.
  *
- * <p>La veille est restituée par pages au format commun des listes (PRF-09, ADR-0040), triée ({@link #ORDRE}).
+ * <p>La veille est restituée par pages au format commun des listes (PRF-09, ARCH-0059), triée ({@link #ORDRE}).
  * {@code total} est le nombre exact d'éléments de l'union et chaque élément est atteignable par pagination, sans
  * profondeur de page maximale (PRF-10, {@link CompositionVeille}).
  */
@@ -158,7 +158,7 @@ public class VeilleProfilsResource {
             @Schema(description = "Sujets suivis et abonnements pour lesquels l'élément est restitué, une seule fois"
                     + " chacun (SUJ-10) ; vide si l'élément ne vient que des profils actifs. Le champ abonnements est"
                     + " conservé pour les clients installés.") List<MotifVeille> motifs,
-            @Schema(description = "Mention « produit par l'IA » quand le résumé vient du modèle (ADR-0023) ; absente"
+            @Schema(description = "Mention « produit par l'IA » quand le résumé vient du modèle (ARCH-0023) ; absente"
                     + " sinon.") String mentionIa,
             @Schema(description = "Mention de la source, de sa licence et de la date de dernière mise à jour des"
                     + " données, quand la source l'exige (Licence Ouverte des textes officiels) ; absente sinon.")
@@ -169,7 +169,7 @@ public class VeilleProfilsResource {
     }
 
     /**
-     * Page de la veille (PRF-09, ADR-0040) : éléments de la page, numéro de page, taille appliquée, nombre d'éléments
+     * Page de la veille (PRF-09, ARCH-0059) : éléments de la page, numéro de page, taille appliquée, nombre d'éléments
      * de la veille demandée, profils actifs de l'appelant et sommaire de toute la veille.
      */
     @Schema(name = "VeilleProfils")

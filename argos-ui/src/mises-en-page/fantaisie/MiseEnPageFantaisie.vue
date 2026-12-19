@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Mise en page « fantaisie » : magazine décalé et coloré (ADR-0023, maquette « La une fantaisie »).
+// Mise en page « fantaisie » : magazine décalé et coloré (ARCH-0023, maquette « La une fantaisie »).
 // L'humour est dans la forme, jamais dans les faits : surtitres et dessins sont décoratifs
 // (aria-hidden), la nature, la gravité, les projets et les mentions restent ceux de l'élément.
 // Couche mise en page : aucun appel réseau, aucun filtrage, aucun tri (AFF-02).

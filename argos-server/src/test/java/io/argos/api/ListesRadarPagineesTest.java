@@ -22,7 +22,7 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 
 /**
- * Historique d'un standard et suggestions de l'IA d'un espace paginés au format commun (PERF-06, ADR-0040) : pages
+ * Historique d'un standard et suggestions de l'IA d'un espace paginés au format commun (PERF-06, ARCH-0059) : pages
  * disjointes, total, nombre de suggestions en attente, réponse d'une décision et refus d'une valeur non entière.
  */
 @QuarkusTest

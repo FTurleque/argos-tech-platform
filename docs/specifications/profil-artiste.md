@@ -75,11 +75,11 @@ API REST `/api/v1/profils/artiste/` : `listes` (GET), `suivis` (GET, PUT), `oppo
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Pack `artiste` au catalogue, rubriques appels à projets et résidences, aides à la création, droits et rémunérations, statut social et fiscal, événements | ART-01 | ADR-0024 (Accepté) | [EXISTANT] |
+| Pack `artiste` au catalogue, rubriques appels à projets et résidences, aides à la création, droits et rémunérations, statut social et fiscal, événements | ART-01 | ARCH-0060 (Accepté) | [EXISTANT] |
 | Disciplines (arts visuels, musique, spectacle vivant, littérature, cinéma et audiovisuel, design et métiers d'art) et territoires (France entière, 13 régions métropolitaines, 5 régions d'outre-mer) choisis dans les listes du pack | ART-02 | Q-2, Q-3 | [EXISTANT] |
-| Restitution si une discipline et un territoire de l'appel sont suivis (un appel `france` vaut pour tout territoire) et si la date limite n'est pas dépassée ; le jour même reste ouvert ; sans date connue, restitution « date à confirmer » | ART-03 | ADR-0024 ; ADR-0013 | [EXISTANT] |
+| Restitution si une discipline et un territoire de l'appel sont suivis (un appel `france` vaut pour tout territoire) et si la date limite n'est pas dépassée ; le jour même reste ouvert ; sans date connue, restitution « date à confirmer » | ART-03 | ARCH-0060 ; BE-0058 | [EXISTANT] |
 | Rappel aux jours de rappel du compte (J-30, J-7, J-1 par défaut), avec la date limite, le lien officiel et la mention « aucun avis d'éligibilité » ; aucun rappel pour une date à confirmer | ART-04 | ALR-04 ; Q-4 | [EXISTANT] |
-| Aucune requête vers une source dont les conditions d'usage ne sont pas enregistrées ; état « conditions d'usage à vérifier » | ART-05 | ADR-0024 point 8 ; ADR-0025 | [EXISTANT] |
+| Aucune requête vers une source dont les conditions d'usage ne sont pas enregistrées ; état « conditions d'usage à vérifier » | ART-05 | ADR-0024 point 8 ; GEN-0062 | [EXISTANT] |
 | Résumé composé sans IA : critères tels qu'énoncés, date limite, lien vers le texte officiel, mention fixe ; aucun champ ni aucune formule sur l'éligibilité | ART-06 | ADR-0024 point 7 | [EXISTANT] |
 | Page « Profil » de l'IHM, web et desktop : choix des disciplines et territoires suivis, opportunités rapprochées, résumé d'une opportunité (marqué « produit par l'IA » lorsqu'il l'est), sources vérifiées et rubriques de la veille, à une adresse stable par opportunité ; sans suivi, message « suivis requis » sans liste | ART-07 | AUD-ARC-15 ; ART-02, ART-03, ART-05 ; AUD-ARC-22 | [EXIGENCE] — ART-07 ; [`alimenter-inventaire-et-completer-ihm`](/openspec/changes/archive/2026-11-26-alimenter-inventaire-et-completer-ihm/proposal.md) ; vérifiée par `argos-ui/tests/vues/profil-artiste.spec.ts` ; place dans la page « Profil » : [`revoir-navigation-et-veille`](/openspec/changes/archive/2026-12-07-revoir-navigation-et-veille/proposal.md) |
 | Une opportunité sans date limite (élément de flux) n'est restituée que tant que sa première collecte date de moins de `argos.profil-artiste.opportunites.age-max` (90 jours par défaut) ; la liste des opportunités est paginée (PERF-03) | ART-08 | AUD-PER-18 | [EXIGENCE — ART-08 ; `2026-11-27-retenir-importer-et-paginer`] |
@@ -87,7 +87,7 @@ API REST `/api/v1/profils/artiste/` : `listes` (GET), `suivis` (GET, PUT), `oppo
 ## Droits d'accès et restrictions
 
 - Aucun droit nouveau (PRF-05) : activer le profil ou choisir des suivis ne donne accès à aucune donnée d'espace.
-- Suivis et jours de rappel visibles du seul compte : tables `suivi_profil` et `suivi_rappels` (migration `V15`) sous RLS, lues et écrites sous `argos_app` avec le compte courant (ADR-0016).
+- Suivis et jours de rappel visibles du seul compte : tables `suivi_profil` et `suivi_rappels` (migration `V15`) sous RLS, lues et écrites sous `argos_app` avec le compte courant (SEC-0055).
 - Sources et opportunités : données publiques de la plateforme, sans espace ; registre des sources réservé à l'administrateur plateforme (`403` sinon, refus journalisé dans `refus_acces`).
 - Activer le profil n'a aucun effet sur les autres utilisateurs (PRF-04) ; désactiver le profil arrête la restitution et les rappels.
 

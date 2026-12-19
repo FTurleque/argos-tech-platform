@@ -7,7 +7,7 @@ Prévenir chaque utilisateur, sur le bon canal et au bon rythme, des éléments 
 
 ### Requirement: ALR-01 Alerte selon les règles de l'utilisateur
 Le système DOIT (MUST) émettre une alerte immédiate lorsqu'un élément satisfait une règle d'abonnement de fréquence immédiate de l'utilisateur (type, gravité minimale, projets).
-Source : ABO-02 ; ADR-0010. Statut : [EXIGENCE].
+Source : ABO-02 ; BE-0058. Statut : [EXIGENCE].
 
 #### Scenario: ALR-01-S1 Faille critique sur un projet suivi
 - **GIVEN** un utilisateur abonné aux failles de gravité élevée de ses projets, en alerte immédiate
@@ -22,7 +22,7 @@ Source : ABO-02 ; ADR-0010. Statut : [EXIGENCE].
 
 ### Requirement: ALR-02 Pas d'alerte immédiate sur un impact à vérifier
 Le système NE DOIT PAS (MUST NOT) émettre d'alerte immédiate pour un impact de niveau « à vérifier » ; l'élément reste visible dans le fil.
-Source : ADR-0013 ; arc42 §11 (bruit). Statut : [EXIGENCE].
+Source : BE-0058 ; arc42 §11 (bruit). Statut : [EXIGENCE].
 
 #### Scenario: ALR-02-S1 Correspondance par nom seulement
 - **GIVEN** un article mentionnant une technologie utilisée par un projet de l'utilisateur
@@ -65,7 +65,7 @@ Source : baseline v2.3 §6 ; QS-10 ; COR-05. Statut : [EXIGENCE].
 
 ### Requirement: ALR-06 Canaux de diffusion
 Le système DOIT (MUST) diffuser les alertes et résumés par e-mail et vers le client desktop, chaque message contenant un lien vers l'élément et ses sources, sans aucune donnée d'un espace non autorisé.
-Source : ADR-0022 ; ACC-04. Statut : [EXIGENCE].
+Source : ARCH-0061 ; ACC-04. Statut : [EXIGENCE].
 
 #### Scenario: ALR-06-S1 Alerte par e-mail
 - **GIVEN** une règle dont le canal est l'e-mail
@@ -95,7 +95,7 @@ Source : décision J5 du porteur du projet (2026-11-19) ; COR-09, COR-11. Statut
 
 ### Requirement: ALR-08 E-mail seulement vers une adresse vérifiée
 Le système DOIT (MUST) n'envoyer d'alerte, de résumé ou de rappel par e-mail qu'à l'adresse que le fournisseur d'identité déclare vérifiée pour le compte, tenue à jour à chaque connexion ; sans adresse vérifiée connue, il NE DOIT PAS (MUST NOT) envoyer d'e-mail et laisse l'élément visible dans Argos et sur le poste.
-Source : AUD-SEC-04 (/docs/audit/2026-11-21/findings.md) ; ALR-06 ; ADR-0027 (Accepté) ; comptes existants : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
+Source : AUD-SEC-04 (/docs/audit/2026-11-21/findings.md) ; ALR-06 ; SEC-0057 (Accepté) ; comptes existants : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
 
 #### Scenario: ALR-08-S1 Adresse non vérifiée
 - **GIVEN** un compte dont le jeton porte une adresse e-mail que le fournisseur ne déclare pas vérifiée
@@ -123,7 +123,7 @@ Source : AUD-SEC-04 (/docs/audit/2026-11-21/findings.md) ; ALR-06 ; ADR-0027 (Ac
 
 ### Requirement: ALR-09 Liens des alertes vers des vues de l'IHM
 Le système DOIT (MUST) construire chaque lien d'une alerte, d'un résumé ou d'un rappel à partir de l'adresse publique de la plateforme, au format d'adresse de l'IHM, vers une vue existante : le signal, le radar de l'espace ou l'opportunité concernés ; un lien NE DOIT PAS (MUST NOT) viser un chemin que l'IHM ne sert pas.
-Source : AUD-ARC-22 ; ALR-06 ; ADR-0038. Statut : [EXIGENCE].
+Source : AUD-ARC-22 ; ALR-06 ; SEC-0057. Statut : [EXIGENCE].
 
 #### Scenario: ALR-09-S1 Lien d'un signal
 - **GIVEN** l'adresse publique `https://argos.example` et une alerte sur le signal S

@@ -35,7 +35,7 @@ public interface FichesReglementaires {
      * @param effet               date d'entrée en vigueur, absente si elle reste à confirmer
      * @param source              source du texte (identifiant court, {@code JORF})
      * @param lienOfficiel        adresse du texte publié sur Légifrance
-     * @param mentionIa           « produit par l'IA » tant que le résumé vient du modèle, absente sinon (ADR-0023)
+     * @param mentionIa           « produit par l'IA » tant que le résumé vient du modèle, absente sinon (ARCH-0023)
      * @param mentionSource       mention de la source, de sa licence (Licence Ouverte) et de la date de dernière mise
      *                            à jour des données
      */

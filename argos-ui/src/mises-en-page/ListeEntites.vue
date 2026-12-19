@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Sélecteur central des vignettes d'entités (ADR-0023, ENT-02, ENT-03) : affiche, pour les entités reçues, la liste de la
+// Sélecteur central des vignettes d'entités (ARCH-0023, ENT-02, ENT-03) : affiche, pour les entités reçues, la liste de la
 // mise en page de la préférence ; un identifiant inconnu de cette IHM affiche « classique ». Le bouton de suivi et le
 // panneau d'options, reçus dans les créneaux `action` et `options`, sont transmis tels quels à la mise en page : elle ne
 // porte aucune commande. Ne lit ni l'API ni la préférence.

@@ -9,7 +9,7 @@
 | Changement archivé du 2026-12-13 | [`completer-le-parametrage`](/openspec/changes/archive/2026-12-13-completer-le-parametrage/proposal.md) (REG-12 à REG-14) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `reg-intel`, `source-ingestion`, `catalog`, `ai-gateway`, `scm-connector`, `alerting` (arc42 §5.4.3) |
-| Décision | [ADR-0030](../architecture/adr/0030-veille-reglementaire-expert-metier.md) (Accepté), qui remplace ADR-0018 |
+| Décision | [BE-0030](../architecture/adr/BE-0030-veille-reglementaire-expert-metier.md) (Accepté), qui remplace ADR-0018 |
 | Autres changements archivés | [`2026-12-07-restreindre-rattachement-depots`](/openspec/changes/archive/2026-12-07-restreindre-rattachement-depots/proposal.md) (REG-10, archivé) |
 
 ## Objectif
@@ -21,7 +21,7 @@
 | Acteur | Interaction | Statut |
 |---|---|---|
 | Administrateur de l'espace | définit les domaines, les règles de rattachement, les experts et les jours de rappel | [EXISTANT] — `ReglementaireResource` |
-| Expert métier | membre CONTRIBUTEUR ou ADMINISTRATEUR désigné pour un domaine ; voit, corrige, valide ou rejette les fiches de ses domaines, fait avancer le suivi | [EXISTANT] — `ExpertiseFiches` ; ADR-0030 (Accepté) |
+| Expert métier | membre CONTRIBUTEUR ou ADMINISTRATEUR désigné pour un domaine ; voit, corrige, valide ou rejette les fiches de ses domaines, fait avancer le suivi | [EXISTANT] — `ExpertiseFiches` ; BE-0030 (Accepté) |
 | Membre de l'espace | consulte les fiches validées et le calendrier ; reçoit les rappels si son profil `expert-metier` est actif | [EXISTANT] — PRF-06 |
 | Administrateur plateforme | consulte l'état de la source et rejoue la collecte d'un jour | [EXISTANT] — `ReglementaireResource` (`GET /api/v1/reglementaire/collecte`, `POST /api/v1/reglementaire/collectes`) |
 | DILA (jeux de données JORF) | publie les archives quotidiennes du Journal officiel sous Licence Ouverte | [DÉCISION] — Q-1 ; [EXISTANT] — `ArchivesJorf` |
@@ -76,17 +76,17 @@ Domaines, règles et experts configurés dans l'espace (aucun dictionnaire type 
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Collecte quotidienne sans doublon ; relecture des trois derniers jours (archives publiées après le passage de la collecte) ; reprise du jour manqué, source `DEGRADE` en cas d'échec ; jour abandonné après cinq échecs consécutifs de ses archives ou hors de la fenêtre de reprise de 31 jours, rejouable par l'administrateur plateforme ; le rejeu prépare les fiches manquantes | REG-01 | ADR-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `CollecteReglementaire`, `regintel/CollecteReglementaireTest` |
-| Qualification par les règles de l'espace ; proposition IA marquée avec sa confiance si aucune règle ne s'applique (natures `LOI`, `ORDONNANCE`, `DECRET`, `ARRETE`, 20 propositions au plus par espace et par collecte) | REG-02 | ADR-0013, ADR-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `Qualification`, `PreparationFiches`, `regintel/QualificationEtDatesTest` |
-| Date de publication et date d'effet distinctes ; « date à confirmer » sans date extraite ; date proposée par l'IA affichée comme proposition | REG-03 | ADR-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `DatesTexte`, `regintel/QualificationEtDatesTest` |
-| Fiche préparée et marquée « produit par l'IA » et « en attente de validation » ; sans IA, préparée sans résumé | REG-04 | IAG-04, ADR-0029 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `AnalyseIa`, `chain/VeilleReglementaireTest` |
+| Collecte quotidienne sans doublon ; relecture des trois derniers jours (archives publiées après le passage de la collecte) ; reprise du jour manqué, source `DEGRADE` en cas d'échec ; jour abandonné après cinq échecs consécutifs de ses archives ou hors de la fenêtre de reprise de 31 jours, rejouable par l'administrateur plateforme ; le rejeu prépare les fiches manquantes | REG-01 | BE-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `CollecteReglementaire`, `regintel/CollecteReglementaireTest` |
+| Qualification par les règles de l'espace ; proposition IA marquée avec sa confiance si aucune règle ne s'applique (natures `LOI`, `ORDONNANCE`, `DECRET`, `ARRETE`, 20 propositions au plus par espace et par collecte) | REG-02 | BE-0058, BE-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `Qualification`, `PreparationFiches`, `regintel/QualificationEtDatesTest` |
+| Date de publication et date d'effet distinctes ; « date à confirmer » sans date extraite ; date proposée par l'IA affichée comme proposition | REG-03 | BE-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `DatesTexte`, `regintel/QualificationEtDatesTest` |
+| Fiche préparée et marquée « produit par l'IA » et « en attente de validation » ; sans IA, préparée sans résumé | REG-04 | IAG-04, BE-0029 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `AnalyseIa`, `chain/VeilleReglementaireTest` |
 | Fiche visible des seuls experts de ses domaines avant validation ; corrections et décisions historisées | REG-05 | PRF-06 | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; RLS V16, `ExpertiseFiches`, `chain/VeilleReglementaireTest` |
-| Suivi nouveau → en analyse → sans impact / impact produit → spécifié → livré ; « spécifié » exige une demande d'évolution | REG-06 | ADR-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `CycleVie`, `regintel/QualificationEtDatesTest` |
+| Suivi nouveau → en analyse → sans impact / impact produit → spécifié → livré ; « spécifié » exige une demande d'évolution | REG-06 | BE-0030 (Accepté) | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `CycleVie`, `regintel/QualificationEtDatesTest` |
 | Calendrier des fiches validées ; rappels J-90, J-30, J-7, réglables par espace ; un rappel manqué le jour exact part dans les trois jours suivants, une seule fois ; le lien du rappel ouvre la fiche de l'espace, le texte officiel figure parmi ses sources | REG-07, REG-14 | Q-2 ; décision du porteur, 2026-12-13 | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `EcheancesReglementaires`, `RappelsReglementaires`, `chain/VeilleReglementaireTest` |
 | Lien vers une demande d'évolution GitHub ou GitLab | REG-08 | Q-3 | [EXIGENCE] — `2026-11-17-suivre-veille-reglementaire` (archivé) ; `DemandesEvolution`, `scm/DemandesEvolutionTest` |
 | La visibilité de la fiche, l'expertise de l'appelant et l'état « impact produit » sont contrôlés avant tout appel à la forge, dans une transaction terminée avant l'appel, puis de nouveau dans la transaction d'écriture ; un appelant non autorisé reçoit la réponse d'une fiche inexistante (non-membre) ou un refus pour rôle insuffisant, sans requête vers la forge ni consommation du quota du jeton du serveur | REG-09 | AUD-SEC-22 ; REG-08 ; ACC-03, ACC-04 | [EXIGENCE] — `durcir-autorisations-et-debits` (archivé) ; `chain/DemandeEvolutionControleeTest`, `api/comptes/MatriceRolesTest` |
 | L'état d'une demande d'évolution est lu avec le jeton du serveur, comme l'inventaire : quand la forge en est dotée, le propriétaire du dépôt de la demande doit être admis par l'exploitant, sinon 400 `DEMANDE_NON_ADMISE` (attribut `adresse`, propriétaire nommé), fiche inchangée, aucune requête. Ce contrôle suit ceux de REG-09, si bien qu'un appelant non autorisé ne peut pas sonder la liste admise ; une forge sans jeton n'est pas restreinte | REG-10 | AUD-SEC-34 ; INV-15 ; décision Q-4 du porteur du projet, 2026-11-29 | [EXIGENCE] — [`restreindre-rattachement-depots`](/openspec/changes/archive/2026-12-07-restreindre-rattachement-depots/proposal.md) (archivé) ; `chain/ProprietairesAdmisTest` |
-| `GET /api/v1/reglementaire/calendrier` rend une page au format commun des listes (`page`, `size` : 50 par défaut, 200 au plus ; `{items, page, size, total}`), dans l'ordre des dates d'effet, de la référence du texte puis de l'identifiant de la fiche, avec dans `total` le nombre exact de fiches validées visibles de la période, compté par la base ; un paramètre de page non entier donne 400 `DONNEE_INVALIDE` | REG-11 | AUD-PER-37 ; ADR-0040 ; rupture de forme acceptée : décision du porteur du projet, 2026-12-05 (Q-3) | [EXIGENCE] — [`fiabiliser-ma-veille`](/openspec/changes/archive/2026-12-06-fiabiliser-ma-veille/proposal.md) (archivé) ; `chain/VeilleReglementaireTest` |
+| `GET /api/v1/reglementaire/calendrier` rend une page au format commun des listes (`page`, `size` : 50 par défaut, 200 au plus ; `{items, page, size, total}`), dans l'ordre des dates d'effet, de la référence du texte puis de l'identifiant de la fiche, avec dans `total` le nombre exact de fiches validées visibles de la période, compté par la base ; un paramètre de page non entier donne 400 `DONNEE_INVALIDE` | REG-11 | AUD-PER-37 ; ARCH-0059 ; rupture de forme acceptée : décision du porteur du projet, 2026-12-05 (Q-3) | [EXIGENCE] — [`fiabiliser-ma-veille`](/openspec/changes/archive/2026-12-06-fiabiliser-ma-veille/proposal.md) (archivé) ; `chain/VeilleReglementaireTest` |
 
 ## Droits d'accès et restrictions
 
@@ -175,7 +175,7 @@ Scénarios REG-01-S1 à REG-14-S2 de la [spec de référence](/openspec/specs/ve
 
 ## Interprétations introduites par un changement
 
-- [DÉCISION] Domaines et dictionnaire métier propres à chaque espace (ADR-0025) ; expert désigné par un administrateur parmi les membres CONTRIBUTEUR ou ADMINISTRATEUR — ADR-0030 (Accepté).
+- [DÉCISION] Domaines et dictionnaire métier propres à chaque espace (GEN-0062) ; expert désigné par un administrateur parmi les membres CONTRIBUTEUR ou ADMINISTRATEUR — BE-0030 (Accepté).
 - [EXISTANT] — `argos-server/src/main/java/io/argos/alerting/RappelsReglementaires.java` (`membresAvecProfil`), `argos-server/src/main/java/io/argos/regintel/FichesEnBase.java`, `chain/ParcoursReglementaireTest`. « Utilisateurs du domaine » destinataires des rappels : experts des domaines de la fiche et membres de l'espace dont le profil `expert-metier` est actif ; toute fiche validée est lisible de tous les membres de l'espace.
 - [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/ExpertiseFiches.java` (`exigerEnAttente`, `exigerImpactProduit` : états `IMPACT_PRODUIT`, `SPECIFIE` et `LIVRE`), `chain/DemandeEvolutionControleeTest`. Une fiche validée ou rejetée n'est plus corrigée ; une demande d'évolution ne s'associe qu'à un texte « impact produit » ou au-delà.
 - [EXISTANT] — `argos-server/src/main/java/io/argos/regintel/CollecteReglementaire.java` (`argos.reglementaire.relecture-jours=3`, `reprise-jours-max=31`, `tentatives-max=5`), `regintel/CollecteReglementaireTest#jourEnEchecRepeteAbandonnePuisRejoue`, `archiveEnErreurPermanenteEcarteeSansBloquerLesJoursSuivants`. Chaque collecte relit les trois derniers jours, la première comprise ; la reprise remonte au plus 31 jours ; un jour est abandonné après cinq échecs consécutifs de ses archives (une source injoignable ne compte pas), et une archive en erreur permanente est écartée.
@@ -185,7 +185,7 @@ Scénarios REG-01-S1 à REG-14-S2 de la [spec de référence](/openspec/specs/ve
 
 ## Écarts constatés
 
-- ADR-0018 nomme les MKP et les modules RH d'un éditeur ; ADR-0030 (Accepté) le remplace (expert métier, domaines par espace, données ouvertes JORF).
+- ADR-0018 nomme les MKP et les modules RH d'un éditeur ; BE-0030 (Accepté) le remplace (expert métier, domaines par espace, données ouvertes JORF).
 - Le connecteur lit les seules archives JORF de la DILA, sans l'API PISTE (Q-1) ; le titre de la tâche 2.1 le précise.
 
 ## Questions ouvertes

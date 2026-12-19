@@ -38,7 +38,7 @@ class ManifesteEmploiTest {
         assertEquals("Emploi", emploi.libelle());
     }
 
-    /** Le validateur accepte le manifeste : aucune erreur de forme (ADR-0024). */
+    /** Le validateur accepte le manifeste : aucune erreur de forme (ARCH-0060). */
     @Test
     void leValidateurAccepteLeManifeste() {
         assertEquals(List.of(), ValidateurManifeste.erreurs(catalogue().trouver("emploi").orElseThrow()));
@@ -52,7 +52,7 @@ class ManifesteEmploiTest {
         assertTrue(emploi.rubriques().stream().allMatch(rubrique -> rubrique.categories().isEmpty()));
     }
 
-    /** Les indicateurs sont ceux de France Travail, sans calcul d'Argos ni décision de l'IA (EMP-06, ADR-0013). */
+    /** Les indicateurs sont ceux de France Travail, sans calcul d'Argos ni décision de l'IA (EMP-06, BE-0058). */
     @Test
     void laSelectionEstDeterministeEtLIaNeDecideDeRien() {
         ManifesteProfil emploi = catalogue().trouver("emploi").orElseThrow();

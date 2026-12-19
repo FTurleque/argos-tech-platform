@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Sélecteur central de la couche mise en page (ADR-0023, AFF-01, AFF-04) : affiche, pour la veille
+// Sélecteur central de la couche mise en page (ARCH-0023, AFF-01, AFF-04) : affiche, pour la veille
 // reçue, le composant qui correspond à l'identifiant de mise en page de la préférence. Un identifiant
 // inconnu de cette IHM affiche la mise en page de repli « classique ».
 // Tout écran qui affiche la veille passe par ce composant ; il ne lit ni l'API ni la préférence.

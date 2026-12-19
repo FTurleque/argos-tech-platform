@@ -117,7 +117,7 @@ public class ActualitesWeb {
 
     /**
      * Sources dont les actualités sont lues, parmi celles que le compte voit : toutes ({@link #TOUTES}), ou les sources
-     * personnelles et d'espace et, parmi celles du catalogue, celles d'un des sujets donnés (PRF-02, ADR-0051).
+     * personnelles et d'espace et, parmi celles du catalogue, celles d'un des sujets donnés (PRF-02, ARCH-0060).
      *
      * @param sujets sujets du catalogue retenus ; nul pour toutes les sources
      */

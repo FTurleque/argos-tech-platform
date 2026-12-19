@@ -144,7 +144,7 @@ public class MoteurAlertes {
     }
 
     /**
-     * Observateur asynchrone de la publication des impacts (ADR-0039) : la corrélation n'attend pas l'évaluation des
+     * Observateur asynchrone de la publication des impacts (ARCH-0053) : la corrélation n'attend pas l'évaluation des
      * alertes. Une panne d'accès aux données pendant l'évaluation est journalisée avec sa cause ; une erreur imprévue
      * sort de l'observateur, journalisée et comptée par la publication asynchrone.
      */

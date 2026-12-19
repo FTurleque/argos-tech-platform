@@ -1,5 +1,5 @@
 #!/bin/sh
-# Garde de version des données du service postgres (EXP-27, ADR-0035).
+# Garde de version des données du service postgres (EXP-27, SEC-0055).
 #
 # Point d'entrée du conteneur postgres (compose.yaml) : vérifie le volume, puis passe la main au point d'entrée de
 # l'image officielle avec les mêmes arguments. À partir de PostgreSQL 18, l'image range ses données dans un dossier

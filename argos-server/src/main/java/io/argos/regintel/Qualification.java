@@ -14,7 +14,7 @@ import io.argos.catalog.dictionnaire.DictionnaireMetier.Regle;
 
 /**
  * Qualification déterministe d'un texte officiel par le dictionnaire métier d'un espace (REG-02-S1,
- * ADR-0013) : nature du texte, ministère, préfixe NOR, code consolidé modifié, mot-clé du titre. Aucun
+ * BE-0058) : nature du texte, ministère, préfixe NOR, code consolidé modifié, mot-clé du titre. Aucun
  * appel à l'IA : la proposition d'un domaine par l'IA n'intervient que si aucune règle ne s'applique.
  */
 public final class Qualification {

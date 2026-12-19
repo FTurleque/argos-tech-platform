@@ -12,27 +12,27 @@ Cette section distingue les **contraintes imposées** des **décisions d’archi
 | Décisions | ADR Markdown pour les choix structurants | Imposée par le cadrage | `docs/architecture/adr/` |
 | Langue | documentation d’architecture en français | Imposée par le cadrage | demande d’architecture du projet |
 | Exactitude | toute information non prouvée doit être marquée `Hypothèse à valider` ou `Non déterminé` | Imposée par le cadrage | demande d’architecture du projet |
-| Licence | PolyForm Internal Use 1.0.0, double licence possible ; dépendances sous licence permissive, à l’exception de neuf API Jakarta sous EPL-2.0 (copyleft faible), nommées et livrées sans modification ([DÉCISION — porteur du projet, 2026-11-19] G3) | Décision acceptée | ADR-0009, ADR-0021, `scripts/verifier-licences-serveur.mjs`, `argos-server/README.md` |
-| Coût | composants gratuits et auto-hébergés ; aucun service payant requis | Décision acceptée | ADR-0025, ADR-0029 |
-| JDK | Java 17 minimum | Décision acceptée | ADR-0019 |
-| Backend/API | Quarkus | Décision acceptée | ADR-0019 |
-| IHM | Vue.js 3 ; client desktop Electron | Décision acceptée | ADR-0019, ADR-0022 |
+| Licence | PolyForm Internal Use 1.0.0, double licence possible ; dépendances sous licence permissive, à l’exception de neuf API Jakarta sous EPL-2.0 (copyleft faible), nommées et livrées sans modification ([DÉCISION — porteur du projet, 2026-11-19] G3) | Décision acceptée | GEN-0062, `scripts/verifier-licences-serveur.mjs`, `argos-server/README.md` |
+| Coût | composants gratuits et auto-hébergés ; aucun service payant requis | Décision acceptée | GEN-0062, BE-0029 |
+| JDK | Java 17 minimum | Décision acceptée | GEN-0019 |
+| Backend/API | Quarkus | Décision acceptée | GEN-0019 |
+| IHM | Vue.js 3 ; client desktop Electron | Décision acceptée | GEN-0019, ARCH-0061 |
 | Navigateurs | portail web : versions de 2024 et après (Chrome et Edge 123, Firefox 120, Safari 17.5 ou plus récents), qui comprennent la fonction CSS `light-dark()` des thèmes d'affichage ; client desktop : moteur embarqué par Electron | [DÉCISION — porteur du projet, 2026-12-12] | AFF-13 ([`proposer-un-theme-sombre`](/openspec/changes/archive/2026-12-12-proposer-un-theme-sombre/proposal.md)), fiche [`affichage-personnalise`](../../specifications/affichage-personnalise.md) |
-| Stockage | PostgreSQL | Décision acceptée | ADR-0002 + ADR-0019 |
+| Stockage | PostgreSQL | Décision acceptée | DATA-0054 + GEN-0019 |
 
 ## 2.2 Décisions techniques
 
 | Sujet | État | Preuve |
 |---|---|---|
-| Monolithe modulaire Quarkus, noyau `commun` | Accepté | ADR-0001, ADR-0037, `ModuleBoundariesTest` |
-| Migrations SQL Flyway appliquées au démarrage | Accepté | ADR-0032, `argos-server/src/main/resources/db/migration/` |
-| Fournisseur d’identité Keycloak auto-hébergé | Accepté | ADR-0027, profil `idp-local` de `compose.yaml` |
-| Collecteur RSS/Atom et pages surveillées intégré au serveur | Accepté | ADR-0028, `io.argos.ingestion.web` |
-| Modèle d’IA local Ollama, facultatif | Accepté | ADR-0029, profil `ia` de `compose.yaml` |
-| Traitements périodiques par `quarkus-scheduler` | Accepté | ADR-0031 |
+| Monolithe modulaire Quarkus, noyau `commun` | Accepté | ARCH-0053, `ModuleBoundariesTest` |
+| Migrations SQL Flyway appliquées au démarrage | Accepté | DATA-0054, `argos-server/src/main/resources/db/migration/` |
+| Fournisseur d’identité Keycloak auto-hébergé | Accepté | SEC-0057, profil `idp-local` de `compose.yaml` |
+| Collecteur RSS/Atom et pages surveillées intégré au serveur | Accepté | BE-0028, `io.argos.ingestion.web` |
+| Modèle d’IA local Ollama, facultatif | Accepté | BE-0029, profil `ia` de `compose.yaml` |
+| Traitements périodiques par `quarkus-scheduler` | Accepté | ARCH-0053 |
 | Observabilité sans collecteur (journaux JSON, métriques Prometheus, santé) | Accepté | ADR-0036 |
-| Docker Compose sur le PC et sur le Synology du porteur | Accepté | ADR-0026, `compose.yaml` |
-| Comptes et isolation des bases | Accepté | ADR-0035 |
+| Docker Compose sur le PC et sur le Synology du porteur | Accepté | GEN-0026, `compose.yaml` |
+| Comptes et isolation des bases | Accepté | SEC-0055 |
 | Intégration continue GitHub Actions, Renovate | Accepté | ADR-0034, `.github/workflows/integration-continue.yml` |
 | n8n périphérique | Proposé, non utilisé | ADR-0007 |
 | Hébergement en ligne | Non déterminé | ADR à venir |
@@ -45,19 +45,19 @@ L’activité GitHub/GitLab peut contenir des données liées à des personnes :
 
 **Hypothèse à valider :** le traitement des comptes et des journaux doit être qualifié au regard du RGPD pour une instance ouverte à d’autres utilisateurs que le porteur.
 
-**Preuves nécessaires :** registre de traitement, finalités, catégories de données, durées de conservation (ADR-0041, Accepté), politique de confidentialité.
+**Preuves nécessaires :** registre de traitement, finalités, catégories de données, durées de conservation (DATA-0056, Accepté), politique de confidentialité.
 
 ### IA
 
-Le modèle d’IA est local (ADR-0029) : aucun appel ne sort de l’instance par défaut. Seules les entrées classées PUBLIC ou INTERNAL sont transmises au modèle : la passerelle refuse toute entrée CONFIDENTIAL ou RESTRICTED et toute entrée contenant un secret, et masque les données personnelles (IAG-02, capacité `passerelle-ia`).
+Le modèle d’IA est local (BE-0029) : aucun appel ne sort de l’instance par défaut. Seules les entrées classées PUBLIC ou INTERNAL sont transmises au modèle : la passerelle refuse toute entrée CONFIDENTIAL ou RESTRICTED et toute entrée contenant un secret, et masque les données personnelles (IAG-02, capacité `passerelle-ia`).
 
 ## 2.4 Contraintes organisationnelles
 
 | Sujet | État |
 |---|---|
-| porteur et exploitant | une seule personne, le porteur du projet (ADR-0025) |
-| hébergement | Synology DS1522+ du porteur, 8 Go de mémoire (ADR-0026) |
-| fournisseur d’identité | Keycloak auto-hébergé (ADR-0027) |
+| porteur et exploitant | une seule personne, le porteur du projet (GEN-0062) |
+| hébergement | Synology DS1522+ du porteur, 8 Go de mémoire (GEN-0026) |
+| fournisseur d’identité | Keycloak auto-hébergé (SEC-0057) |
 | secrets | fichier `.env` hors dépôt ; aucun coffre-fort |
 | sauvegarde | export quotidien vérifié des bases `argos` et `keycloak`, copie hors site par Hyper Backup (EXP-01 à EXP-04) |
 | relais de messagerie | relais SMTP de DSM |
@@ -70,7 +70,7 @@ Ces éléments guident la conception sans être des contraintes imposées :
 2. API REST/OpenAPI ;
 3. connecteurs/adapters aux frontières ;
 4. modèle canonique d’événements ;
-5. traitement de fond hors requête lorsque l’ingestion l’exige (ADR-0039, Accepté) ;
+5. traitement de fond hors requête lorsque l’ingestion l’exige (ARCH-0053, Accepté) ;
 6. gratuit/self-hosted d’abord ;
 7. passerelle IA interne devant le modèle, contrat indépendant du fournisseur ;
 8. socle de veille d’espace complété par des abonnements personnels sans élargissement des droits.
@@ -87,4 +87,4 @@ Ces éléments guident la conception sans être des contraintes imposées :
 
 - `README.md`
 - `compose.yaml`, `Dockerfile`, `.env.example`
-- `docs/architecture/adr/0019-stack-java17-quarkus-vue3-postgresql.md`, `docs/architecture/adr/0025-produit-ouvert-projet-personnel.md`, `docs/architecture/adr/0026-hebergement-synology.md`
+- `docs/architecture/adr/GEN-0019-stack-java17-quarkus-vue3-postgresql.md`, `docs/architecture/adr/archive/0025-produit-ouvert-projet-personnel.md`, `docs/architecture/adr/GEN-0026-hebergement-synology.md`

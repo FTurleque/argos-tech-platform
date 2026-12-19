@@ -433,7 +433,7 @@ console.log(`${composants.length} dépendances inventoriées, ${avis.length} avi
 console.log(`${fichiersTextes.length} textes de licence copiés : ${SORTIE_TEXTES}`);
 
 if (ecarts.length > 0) {
-  console.error(`\n${ecarts.length} dépendance(s) non conforme(s) à ADR-0021 :`);
+  console.error(`\n${ecarts.length} dépendance(s) non conforme(s) à GEN-0062 :`);
   for (const ecart of ecarts) console.error(`  - ${ecart}`);
   process.exit(1);
 }

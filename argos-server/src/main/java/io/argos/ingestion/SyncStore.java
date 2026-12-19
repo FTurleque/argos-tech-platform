@@ -241,7 +241,7 @@ public class SyncStore {
                 resultat.getString(7), resultat.getString(8)));
     }
 
-    /** Page des avis mis à l'écart d'une source, du plus récent au plus ancien (COL-08, ADR-0040). */
+    /** Page des avis mis à l'écart d'une source, du plus récent au plus ancien (COL-08, ARCH-0059). */
     @Transactional
     public Page<Failure> failures(String sourceId, Pagination pagination) {
         long total = jdbc.unique("SELECT count(*) FROM ingestion_failure WHERE source_id = ?", Jdbc.parametres(sourceId),
@@ -255,7 +255,7 @@ public class SyncStore {
         return Page.depuis(failures, pagination, total);
     }
 
-    /** Page des événements d'exploitation d'une source, du plus récent au plus ancien (COL-07, ADR-0040). */
+    /** Page des événements d'exploitation d'une source, du plus récent au plus ancien (COL-07, ARCH-0059). */
     @Transactional
     public Page<OpsEvent> events(String sourceId, Pagination pagination) {
         long total = jdbc.unique("SELECT count(*) FROM ops_event WHERE source_id = ?", Jdbc.parametres(sourceId),

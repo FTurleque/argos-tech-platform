@@ -432,7 +432,7 @@ class RadarStandardsTest {
 
     /**
      * RAD-07-S3 : une erreur imprévue de l'annonce ne change pas la réponse, déjà confirmée ; elle n'est pas absorbée :
-     * journalisée avec sa cause et comptée parmi les échecs des observateurs asynchrones (arc42 §8.5, ADR-0039).
+     * journalisée avec sa cause et comptée parmi les échecs des observateurs asynchrones (arc42 §8.5, ARCH-0053).
      */
     @Test
     void rad07S3AnnonceEnErreurImprevueJournaliseeEtComptee() {
@@ -573,7 +573,7 @@ class RadarStandardsTest {
         return "/api/v1/radar/espaces/" + espace + suffixe;
     }
 
-    /** Enregistre l'entrée puis attend la fin de son annonce, asynchrone (RAD-07-S4, ADR-0039). */
+    /** Enregistre l'entrée puis attend la fin de son annonce, asynchrone (RAD-07-S4, ARCH-0053). */
     private ValidatableResponse enregistrer(String utilisateur, Map<String, Object> corps) {
         ValidatableResponse reponse = enregistrerSansAttendre(utilisateur, corps);
         asynchrone.attendre();
@@ -612,7 +612,7 @@ class RadarStandardsTest {
         }
     }
 
-    /** Échecs de la notification asynchrone des annonces, lus dans la métrique publiée (ADR-0039). */
+    /** Échecs de la notification asynchrone des annonces, lus dans la métrique publiée (ARCH-0053). */
     private double echecsAnnonce() {
         return registre.counter("argos.evenements.asynchrones.echecs", "evenement", ANNONCE).count();
     }

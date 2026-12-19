@@ -52,7 +52,7 @@ Mesures du 2026-12-18 [EXISTANT — `git ls-files`, motif `ADR-00nn` ou nom de f
 | Fichiers qui citent un ADR gardé (0019, 0023, 0026, 0028, 0029, 0030, 0052) | 114, dont 51 de code et d'outillage ; 45 ne citent que des ADR gardés |
 | Scripts à adapter | `verifier-docs.mjs` (lecture du dossier, RI-1, RI-7, RI-8, section « Archives » de l'index), `statuts-docs.mjs`, `numeros-libres.mjs`, `garde-ecriture.mjs`, leurs tests |
 
-Un ADR archivé garde son numéro d'origine et son fichier ; les liens vers lui passent par `archive/`. Une mention textuelle `ADR-0037` dans un commentaire de code reste vraie (l'ADR archivé nomme son successeur), mais RI-7 compare les statuts cités : une mention qui écrit « ADR-0037 (Accepté) » après l'archivage est un écart.
+Un ADR archivé garde son numéro d'origine et son fichier ; les liens vers lui passent par `archive/`. Une mention textuelle `ADR-0037` dans un commentaire de code reste vraie (l'ADR archivé nomme son successeur), mais RI-7 compare les statuts cités : une mention d'ADR-0037 qui lui prête le statut Accepté après l'archivage est un écart.
 
 ### O0 — Garder le format actuel (réduire seulement)
 

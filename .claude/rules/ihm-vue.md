@@ -5,7 +5,7 @@ paths:
 
 # IHM Vue.js 3 (argos-ui)
 
-S'applique au portail web, aussi embarqué tel quel par le client desktop. Références : ADR-0019, ADR-0023 (mises en page), ADR-0033 (session OIDC), ADR-0040 (pagination), ADR-0047 (adresse du serveur), [arc42 §5.1 et §5.4.1](../../docs/architecture/arc42/05-vue-blocs.md), [§8.4 et §8.16](../../docs/architecture/arc42/08-concepts-transverses.md). Relecture : agent `relecteur-ihm-desktop`. Le desktop publié embarque l'IHM : une rupture du contrat REST le casse.
+S'applique au portail web, aussi embarqué tel quel par le client desktop. Références : GEN-0019, ARCH-0023 (mises en page), SEC-0057 (session OIDC), ARCH-0059 (pagination), ARCH-0061 (adresse du serveur), [arc42 §5.1 et §5.4.1](../../docs/architecture/arc42/05-vue-blocs.md), [§8.4 et §8.16](../../docs/architecture/arc42/08-concepts-transverses.md). Relecture : agent `relecteur-ihm-desktop`. Le desktop publié embarque l'IHM : une rupture du contrat REST le casse.
 
 ## Organisation de `src/`
 
@@ -20,7 +20,7 @@ S'applique au portail web, aussi embarqué tel quel par le client desktop. Réf�
 - Ni Pinia ni bibliothèque d'i18n : état réactif de module, libellés français, dates `fr-FR`.
 - Une lecture dépassée par une plus récente est ignorée (`contenu/lectures.ts`, `contenu/suivi-demontage.ts`).
 
-## Mises en page (ADR-0023)
+## Mises en page (ARCH-0023)
 
 - `mises-en-page/` n'importe que `vue`, les feuilles `@fontsource/…`, ses propres fichiers et `contenu/MentionsObligatoires.vue` ; aucun `fetch`, XHR, WebSocket, EventSource ni `sendBeacon` (`tests/architecture.test.mjs`).
 - Les quatre mises en page reçoivent le même modèle (`mises-en-page/modele.ts`) et n'omettent aucun élément ni aucune mention (`tests/mises-en-page.test.mjs`). Un écran ou un élément nouveau se décline dans les quatre.
@@ -33,10 +33,10 @@ S'applique au portail web, aussi embarqué tel quel par le client desktop. Réf�
 - `api/openapi.json` est généré par le serveur ; le hook en refuse l'écriture. Régénération après un changement d'API : `mvn -f argos-server/pom.xml clean test -Dtest=ContratClientIhmTest -Dargos.contrat.regenerer=true`.
 - Une interface qui décrit un schéma porte « (schéma `Nom`) » dans son commentaire ; un schéma a au plus une interface complète, les autres vues sont marquées « réduit » ou dérivées par `Pick` (`tests/contrat-types.test.mjs`, contrôle des `.ts` à plat de `api/` et `contenu/`).
 - Chaque chemin et méthode appelés existent dans le contrat ; une famille de chemins non appelée par l'IHM figure dans `API_SEULE` (`tests/contrat-api.test.mjs`).
-- Listes : format ADR-0040 `{ items, page, size, total }`, navigation par `PaginationListe.vue`.
+- Listes : format ARCH-0059 `{ items, page, size, total }`, navigation par `PaginationListe.vue`.
 - Aucune règle de droits dans l'IHM : elle affiche ce que le serveur renvoie et traite 401, 403 et 404.
 
-## Session et sécurité (ADR-0033)
+## Session et sécurité (SEC-0057)
 
 - Jetons en mémoire seulement, jamais dans une adresse ni un journal ; aucun cookie. Seuls `session/session.ts` (demande transitoire de connexion) et `contenu/suivi-poste.ts` touchent au stockage du navigateur (`tests/securite-session.test.mjs`, hook).
 - Aucun `console.` dans `session/` ni `api/` ; l'ordre de démarrage de `main.ts` (`installerSession`, `demarrerSession`, `router.replace`, `createApp`) est figé par le même test.

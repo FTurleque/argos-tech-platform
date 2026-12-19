@@ -18,7 +18,7 @@ Outillage de build et de test (devDependencies, non livré)
   @vue/test-utils           MIT          https://github.com/vuejs/test-utils
   happy-dom                 MIT          https://github.com/capricorn86/happy-dom
 
-Polices embarquées (mises en page, ADR-0023 point 5)
+Polices embarquées (mises en page, ARCH-0023 point 5)
   Fichiers de police (woff2, woff ; sous-ensemble latin) sous SIL Open Font License 1.1 (OFL-1.1),
   licence libre et gratuite, usage commercial permis, acceptée pour les seules polices embarquées
   ([DÉCISION] porteur du projet, 2026-11-18). Feuilles

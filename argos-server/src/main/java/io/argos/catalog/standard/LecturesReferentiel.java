@@ -18,7 +18,7 @@ import io.argos.commun.Page;
 import io.argos.commun.Pagination;
 
 /**
- * Listes du référentiel d'un espace qui croissent avec l'usage, lues par pages (ADR-0040, PERF-06) : historique d'une
+ * Listes du référentiel d'un espace qui croissent avec l'usage, lues par pages (ARCH-0059, PERF-06) : historique d'une
  * technologie et suggestions de l'IA. Elles s'exécutent sous le rôle {@code argos_app} avec l'espace courant, comme
  * les autres accès demandés par un compte ({@link ReferentielEspace}) : le total et la page sont lus par la même
  * transaction.

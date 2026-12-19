@@ -10,7 +10,7 @@ description: Ajouter ou modifier une route REST, un champ, un code de réponse o
 1. Ressource dans `io.argos.api` : validation et contrôle du rôle ; la règle métier et l'écriture appartiennent au module propriétaire.
 2. Droits : `Access.administrator` ou `Access.contributor` avant toute écriture ; 401, 404 (non-membre, autre espace), 403 (rôle) ; refus journalisé.
 3. Entrées : bornes, taille, valeur invalide en 400 `DONNEE_INVALIDE` ; débit par compte (`LimiteurDebit`, 429 avec `Retry-After`) pour une opération coûteuse ou abusable.
-4. Liste qui croît : `page`, `size`, `{items, page, size, total}`, tri terminé par l'identifiant (ADR-0040, arc42 §8.10, `api.ParametresPagination`).
+4. Liste qui croît : `page`, `size`, `{items, page, size, total}`, tri terminé par l'identifiant (ARCH-0059, arc42 §8.10, `api.ParametresPagination`).
 5. Aucun appel externe transaction ouverte ; un travail long part en tâche de fond.
 6. Matrices (`argos-server/src/test/resources/securite/`) : ligne dans `matrice-roles.tsv` ; pour une opération sur objet, ligne dans `matrice-isolation.tsv`, avec un rôle autorisé qui témoigne du succès (arc42 §8.1). La matrice observée se produit par `mvn -f argos-server/pom.xml clean test -Dtest=MatriceRolesTest -Dargos.matrice.ecrire=true` dans `target/matrice-roles-observee.tsv` : relis-la cellule par cellule avant de la recopier. Une route publique, sans session, est une décision du porteur et se déclare dans `CheminsPublicsTest`.
 7. Contrat : régénère l'instantané puis relis son diff, qui doit ne contenir que le changement voulu :
@@ -19,7 +19,7 @@ description: Ajouter ou modifier une route REST, un champ, un code de réponse o
 
 ## Outil MCP
 
-- Lecture seule, sans exception (ADR-0014).
+- Lecture seule, sans exception (ARCH-0059).
 - Appelant établi par `api.security`, visibilité identique à l'API, débit limité, appel journalisé.
 - Contenu venu de l'extérieur balisé et tronqué (`BalisageExterne`, `TexteExterne`).
 - Erreurs : panne d'accès traitée en `INDISPONIBLE`, aucun message interne renvoyé.

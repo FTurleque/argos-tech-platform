@@ -1,6 +1,6 @@
 # Mesure de la corrélation sur le jeu de référence annoté
 
-Rapport de la tâche 4.7 du changement [`formaliser-chaine-securite-poc`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md) (exigences COR-01 et COR-02 de la fiche [`correlation-impact`](/docs/specifications/correlation-impact.md)). Critère comparé : baseline v2.3 §6 critère 3, « un jeu de référence permet de mesurer vrais/faux positifs et faux négatifs de la corrélation » ([baseline v2.3](../baseline-v2.3.md#6-critères-go--no-go)). ADR-0013 cite un seuil de pertinence de 80 %, non validé (question de la fiche `correlation-impact`).
+Rapport de la tâche 4.7 du changement [`formaliser-chaine-securite-poc`](/openspec/changes/archive/2026-11-20-formaliser-chaine-securite-poc/tasks.md) (exigences COR-01 et COR-02 de la fiche [`correlation-impact`](/docs/specifications/correlation-impact.md)). Critère comparé : baseline v2.3 §6 critère 3, « un jeu de référence permet de mesurer vrais/faux positifs et faux négatifs de la corrélation » ([baseline v2.3](../baseline-v2.3.md#6-critères-go--no-go)). BE-0058 cite un seuil de pertinence de 80 %, non validé (question de la fiche `correlation-impact`).
 
 ## Méthode
 
@@ -65,7 +65,7 @@ Mesure reprise le 2026-11-19 après la décision E3 (ordre `ComparableVersion` d
 | Corrélation par projet après la collecte | aucun impact créé ni retiré |
 | Composants signalés à l'import | 1 sur les 12 imports : `org.apache.logging.log4j:log4j-core` 2.14.1 du projet `outil-sans-purl`, motif `SANS_PURL` (E-2) ; aucun autre import ne signale de composant |
 
-Le jeu permet de mesurer vrais positifs, faux positifs et faux négatifs de la corrélation, ce que demande littéralement le critère 3 de la baseline v2.3 §6. Le jeu ne contient pas les inventaires des projets pilotes. [DÉCISION — porteur du projet, 2026-11-18] Le jeu composé ne suffit pas au critère 3 : la mesure se fait sur les inventaires des projets pilotes, avec la tâche 7.1 ; la tâche 4.7 reste ouverte et la présente mesure est une preuve partielle. Précision et rappel dépassent le seuil de 80 % cité par ADR-0013, seuil non validé.
+Le jeu permet de mesurer vrais positifs, faux positifs et faux négatifs de la corrélation, ce que demande littéralement le critère 3 de la baseline v2.3 §6. Le jeu ne contient pas les inventaires des projets pilotes. [DÉCISION — porteur du projet, 2026-11-18] Le jeu composé ne suffit pas au critère 3 : la mesure se fait sur les inventaires des projets pilotes, avec la tâche 7.1 ; la tâche 4.7 reste ouverte et la présente mesure est une preuve partielle. Précision et rappel dépassent le seuil de 80 % cité par BE-0058, seuil non validé.
 
 ## Écarts analysés
 

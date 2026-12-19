@@ -22,8 +22,8 @@
 ## 4. Documentation durable et décisions
 
 - [x] 4.1 Fiche [`passerelle-ia`](/docs/specifications/passerelle-ia.md), registre [`README`](/docs/specifications/README.md) et guide [`synology-et-pc.md`](/docs/deploiement/synology-et-pc.md) — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [x] 4.2 [ADR-0052](/docs/architecture/adr/0052-fournisseur-heimdall-pour-les-resumes.md) `Proposé`, index des ADR, arc42 §3, §5, §8 et §9, diagramme D-12 — vérification : `node scripts/verifier-docs.mjs` sans erreur
-- [ ] 4.3 Acceptation d'ADR-0052 par le porteur (Q-1 répondue : variable `ARGOS_*` et ligne `compose.yaml`) — vérification : statut de l'ADR et proposal.md à jour
+- [x] 4.2 [BE-0052](../../../docs/architecture/adr/BE-0052-fournisseur-heimdall-pour-les-resumes.md) `Proposé`, index des ADR, arc42 §3, §5, §8 et §9, diagramme D-12 — vérification : `node scripts/verifier-docs.mjs` sans erreur
+- [ ] 4.3 Acceptation d'BE-0052 par le porteur (Q-1 répondue : variable `ARGOS_*` et ligne `compose.yaml`) — vérification : statut de l'ADR et proposal.md à jour
 
 ## 5. Vérifications d'intégration
 
@@ -45,6 +45,6 @@
 
 ## Workflow follow-up
 
-- Basculer dans la fiche durable les statuts [PROPOSITION] de ce changement en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues, à l'acceptation d'ADR-0052.
+- Basculer dans la fiche durable les statuts [PROPOSITION] de ce changement en [EXIGENCE] ou [EXISTANT] selon les preuves obtenues, à l'acceptation d'BE-0052.
 - Archiver le changement uniquement sur demande explicite du porteur (openspec archive fournisseur-heimdall).
 - Après archivage, remplacer dans la fiche les liens vers /openspec/changes/fournisseur-heimdall/ par la spec principale ou le dossier d'archive, puis exécuter node scripts/verifier-docs.mjs.

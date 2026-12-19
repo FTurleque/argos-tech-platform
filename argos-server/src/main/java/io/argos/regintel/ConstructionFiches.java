@@ -69,7 +69,7 @@ class ConstructionFiches {
         return resultat;
     }
 
-    /** Domaines rattachés à chaque fiche, avec les libellés publiés par {@code catalog} (ADR-0037). */
+    /** Domaines rattachés à chaque fiche, avec les libellés publiés par {@code catalog} (ARCH-0053). */
     private Map<UUID, List<FicheAnalyse.DomaineRattache>> domaines(Connection connexion, List<FicheAnalyse> fiches,
             Jdbc.Liaison parFiches) {
         Map<LectureDomaines.CodeDomaine, String> libelles = domainesMetier.libelles(connexion,

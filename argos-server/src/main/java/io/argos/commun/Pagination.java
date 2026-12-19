@@ -1,7 +1,7 @@
 package io.argos.commun;
 
 /**
- * Demande de page d'une liste (ADR-0040) : numéro de page à partir de 0 et taille de page bornée. Une page négative
+ * Demande de page d'une liste (ARCH-0059) : numéro de page à partir de 0 et taille de page bornée. Une page négative
  * vaut 0 ; une taille hors de [{@value #TAILLE_MIN}, {@value #TAILLE_MAX}] est ramenée à la borne la plus proche.
  * Une liste paginée trie ses éléments de façon stable, en terminant son tri par l'identifiant.
  *

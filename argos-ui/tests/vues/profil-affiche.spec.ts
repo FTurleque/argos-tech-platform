@@ -1,4 +1,4 @@
-// Profil affiché (PRF-22, ADR-0051) : liste de la barre, relecture de « Ma veille » et d'« Actualités » au changement,
+// Profil affiché (PRF-22, ARCH-0060) : liste de la barre, relecture de « Ma veille » et d'« Actualités » au changement,
 // repli quand un profil est désactivé, serveur antérieur sans profil affiché.
 import './pont-desktop-factice'
 import { beforeEach, describe, expect, test } from 'vitest'

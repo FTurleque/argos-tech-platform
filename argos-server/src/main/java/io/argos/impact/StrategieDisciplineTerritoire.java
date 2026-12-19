@@ -11,7 +11,7 @@ import io.argos.signal.opportunite.Opportunite;
 /**
  * Stratégie de rapprochement du profil {@code artiste} : discipline + territoire + date limite
  * (ADR-0024 point 5, exigence ART-03, décision D1). Déterministe : elle compare des valeurs
- * structurées et ne fait appel à aucune IA (ADR-0013).
+ * structurées et ne fait appel à aucune IA (BE-0058).
  *
  * <ul>
  *   <li>une discipline de l'opportunité figure parmi celles suivies ;</li>

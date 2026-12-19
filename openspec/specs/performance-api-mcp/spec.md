@@ -29,7 +29,7 @@ Source : décision J8 du porteur du projet (2026-11-19) ; arc42 §8 (cibles init
 
 ### Requirement: PERF-02 Campagne de mesure automatisée, gratuite et versionnée
 Le dépôt DOIT (MUST) fournir une commande dédiée, hors build par défaut, qui exécute la campagne de PERF-01 avec des outils gratuits sous licence permissive, sans requête hors du poste, sur un jeu à plusieurs espaces de tailles différentes (PERF-02-S4), et produit un rapport daté (révision, environnement, jeu de données, concurrence, mesures par opération).
-Source : décision J8 du porteur du projet (2026-11-19) ; ADR-0021 ; critère de sortie du sprint 10. Statut : [EXIGENCE].
+Source : décision J8 du porteur du projet (2026-11-19) ; GEN-0062 ; critère de sortie du sprint 10. Statut : [EXIGENCE].
 
 #### Scenario: PERF-02-S1 Rapport produit
 - **GIVEN** la pile de test locale disponible
@@ -55,7 +55,7 @@ Source : décision J8 du porteur du projet (2026-11-19) ; ADR-0021 ; critère de
 
 ### Requirement: PERF-03 Listes paginées au format commun
 Le système DOIT (MUST) renvoyer toute liste de l'API REST dont la taille croît avec les données collectées, importées ou journalisées sous forme de page : paramètres `page` (à partir de 0) et `size` (50 par défaut, de 1 à 200), réponse portant `items`, `page`, `size` et `total`, avec un tri stable.
-Source : /docs/audit/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 §8.10 ; ADR-0040. Statut : [EXIGENCE].
+Source : /docs/audit/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 §8.10 ; ARCH-0059. Statut : [EXIGENCE].
 
 #### Scenario: PERF-03-S1 Page par défaut
 - **GIVEN** 120 événements d'exploitation pour une source
@@ -84,7 +84,7 @@ Source : /docs/audit/2026-11-21/sprints.md « Sprint 9 » (AUD-PER-10) ; arc42 �
 
 ### Requirement: PERF-04 Dettes de version et veille par abonnements paginées
 Le système DOIT (MUST) restituer les dettes de version d'un espace et la veille par abonnements de l'appelant (`GET /api/v1/me/watch`) par pages au format commun (PERF-03), triées de façon stable, sans changer les éléments restitués.
-Source : AUD-PER-33 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ADR-0040 ; pagination et rupture de contrat : DÉCISION — porteur du projet, 2026-11-29, Q-1. Statut : [EXIGENCE].
+Source : AUD-PER-33 (/docs/audit/2026-11-28/findings.md) ; sprint 4 ; ARCH-0059 ; pagination et rupture de contrat : DÉCISION — porteur du projet, 2026-11-29, Q-1. Statut : [EXIGENCE].
 
 #### Scenario: PERF-04-S1 Dettes d'un espace par pages
 - **GIVEN** un espace dont les projets portent 70 dettes de version
@@ -167,7 +167,7 @@ Source : ADR-0040 ; DÉCISION — porteur du projet, 2026-12-01. Statut : [EXIGE
 
 ### Requirement: PERF-07 Invitations d'un espace paginées
 Le système DOIT (MUST) restituer les invitations d'un espace, lues par son administrateur, par pages au format commun (PERF-03), triées par date de création puis identifiant, sans changer les invitations restituées ni leurs états.
-Source : AUD-PER-41 (/docs/audit/2026-12-05/findings.md) ; ADR-0040 (Accepté) ; ACC-05. Statut : [EXIGENCE].
+Source : AUD-PER-41 (/docs/audit/2026-12-05/findings.md) ; ARCH-0059 (Accepté) ; ACC-05. Statut : [EXIGENCE].
 
 #### Scenario: PERF-07-S1 Invitations par pages
 - **GIVEN** un espace qui porte 60 invitations, en attente, acceptées, révoquées ou expirées

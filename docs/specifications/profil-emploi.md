@@ -5,7 +5,7 @@
 | Préfixe d'exigences | `EMP` |
 | Spec de référence | absente tant qu'aucun changement n'est archivé |
 | Changements en cours | [`barometres-emploi`](/openspec/changes/barometres-emploi/proposal.md) (EMP-01 à EMP-09, ABO-12) |
-| Décision d'architecture | [ADR-0046](../architecture/adr/0046-profil-emploi-et-indicateurs-officiels.md), `Accepté` |
+| Décision d'architecture | [ARCH-0046](../architecture/adr/ARCH-0046-profil-emploi-et-indicateurs-officiels.md), `Accepté` |
 | Statut de la capacité | livrée partiellement ; code livré sur la branche du changement, preuves exécutées en tests du serveur et de l'IHM, sans recette sur l'API réelle |
 | Composants (arc42 §5) | `emploi` (référentiel des métiers, collecte, lecture des indicateurs), `ingestion` (client de l'API Marché du travail), `catalog` (territoires de France, manifeste du profil), `workspace` (abonnements sous RLS), `api` (routes et page « Actualités »), IHM `argos-ui` |
 
@@ -19,7 +19,7 @@
 |---|---|---|
 | Utilisateur | cherche un métier, choisit un territoire, suit ou ne suit plus un baromètre dans « Gérer l'actualité » (`#/abonner/actualite`, bouton « Suivre le marché »), lit les éléments dans « Actualités » | [PROPOSITION — `barometres-emploi`] EMP-01, EMP-03 |
 | Exploitant | demande l'accès à l'API Marché du travail, fournit le fichier du ROME, règle la cadence et les plafonds de la collecte | [PROPOSITION — `barometres-emploi`] EMP-02, EMP-04 ; [QUESTION] G-Q67, G-Q69 |
-| France Travail | publie l'API Marché du travail (sept indicateurs) et le ROME | [PROPOSITION — `barometres-emploi`] ADR-0046 |
+| France Travail | publie l'API Marché du travail (sept indicateurs) et le ROME | [PROPOSITION — `barometres-emploi`] ARCH-0046 |
 
 ## Périmètre et exclusions
 
@@ -151,7 +151,7 @@ Scénarios EMP-01-S1 à S3, EMP-02-S1, S2, EMP-03-S1 à S8, EMP-04-S1 à S3, EMP
 | G-Q73 | Durée de conservation des publications : deux ans (`P730D`), durée du design pour la comparaison annuelle. Options : A, deux ans (recommandée) ; B, cinq ans pour des séries longues | répondue le 2026-12-09 : A, deux ans [DÉCISION] | porteur du projet |
 | G-Q74 | Périodes restituées et arrondis : la période précédente est celle de même durée qui précède immédiatement ; les nombres s'affichent tels que publiés, virgule décimale. Options : A, garder (recommandée) ; B, arrondir ou grouper les milliers | répondue le 2026-12-09 : A, périodes et nombres tels que publiés [DÉCISION] | porteur du projet |
 | G-Q75 | EMP-05 demande un élément à chaque nouvelle publication ; le code restitue un élément par baromètre dont l'identifiant change à chaque publication, sans historique des éléments passés. Options : A, garder et amender EMP-05 (recommandée, la page « Actualités » ne garde qu'un état courant) ; B, un élément par publication conservé | répondue le 2026-12-09 : A, un élément par baromètre suivi ; EMP-05 amendée dans le changement `barometres-emploi` [DÉCISION] | porteur du projet |
-| G-Q76 | La liste des territoires n'est pas paginée (catalogue fixe de 120 entrées) et la liste « Mes baromètres » est lue par pages de 200 sans pagination à l'écran, hors ADR-0040. Options : A, garder avec une dérogation consignée (recommandée) ; B, paginer les deux | répondue le 2026-12-09 : A, dérogation à l'ADR-0040 consignée [DÉCISION] | porteur du projet |
+| G-Q76 | La liste des territoires n'est pas paginée (catalogue fixe de 120 entrées) et la liste « Mes baromètres » est lue par pages de 200 sans pagination à l'écran, hors ARCH-0059. Options : A, garder avec une dérogation consignée (recommandée) ; B, paginer les deux | répondue le 2026-12-09 : A, dérogation à l'ARCH-0059 consignée [DÉCISION] | porteur du projet |
 | G-Q77 | Données du parcours E2E : l'extrait du ROME du jeu de test (`e2e/donnees/emploi.sql`) porte des libellés de test, pas ceux du ROME officiel. Options : A, garder des libellés de test (recommandée) ; B, importer un extrait officiel une fois la licence relevée (G-Q69) | répondue le 2026-12-09 : A, libellés de test [DÉCISION] | porteur du projet |
 | G-Q78 | Plafond de baromètres suivis par compte : aucun n'est fixé, un compte peut suivre autant de couples que la limite de débit le permet (60 requêtes par minute), ce qui charge `argos.emploi.collecte.couples-max` et la lecture du thème « Emploi ». Options : A, plafond de 50 par compte, refusé en 400 au-delà (recommandée) ; B, aucun plafond, la rotation des couples de la collecte borne l'effet | répondue le 2026-12-09 : A, 50 baromètres par compte, refus en 400 au-delà (EMP-03-S5) [DÉCISION] | porteur du projet |
 | G-Q79 | Un thème libre « Emploi » d'une source web existante est masqué par le thème des baromètres pour `?theme=Emploi`, comme « Musique » et « Cinéma et séries » pour leurs thèmes. Options : A, garder et réserver le nom « Emploi » (recommandée) ; B, renommer le thème des baromètres | répondue le 2026-12-09 : A, « Emploi » refusé comme thème de source web, sans distinction de casse (EMP-01-S2) [DÉCISION] | porteur du projet |

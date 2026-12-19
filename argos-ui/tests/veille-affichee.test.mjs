@@ -1,5 +1,5 @@
 // Transposition de `GET /api/v1/me/veille` vers le modèle des mises en page (AFF-02, PRF-02, décision Q-3,
-// ADR-0023) : conversion de forme seulement, chaque élément reçu affiché une fois, dans l'ordre reçu, avec
+// ARCH-0023) : conversion de forme seulement, chaque élément reçu affiché une fois, dans l'ordre reçu, avec
 // toutes ses mentions (validation, garde-fous, « produit par l'IA », paternité de la source, origine).
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

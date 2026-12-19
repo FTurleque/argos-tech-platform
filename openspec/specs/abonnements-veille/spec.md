@@ -51,7 +51,7 @@ Source : baseline v2.4 §4 ; arc42 §8.2. Statut : [EXIGENCE].
 
 ### Requirement: ABO-05 Aucun droit accordé par un abonnement
 Le système NE DOIT PAS (MUST NOT) donner accès, au titre d'un abonnement de veille, à un projet ou à une donnée interne situés hors du périmètre autorisé de l'utilisateur ; l'autorisation reste déterminée uniquement par ses rôles.
-Source : baseline v2.4 §4 ; arc42 §5.4, §5.5 (règle 6), §8.2 ; ADR-0016. Statut : [EXIGENCE].
+Source : baseline v2.4 §4 ; arc42 §5.4, §5.5 (règle 6), §8.2 ; SEC-0055. Statut : [EXIGENCE].
 
 #### Scenario: ABO-05-S1 Technologie utilisée par un projet d'une autre équipe
 - **GIVEN** un utilisateur de l'espace A abonné à titre `PERSONAL` à une technologie utilisée par un projet de l'espace B
@@ -68,7 +68,7 @@ Source : baseline v2.4 §4 ; arc42 §5.4, §5.5 (règle 6), §8.2 ; ADR-0016. St
 
 ### Requirement: ABO-06 Socle d'équipe administré et obligatoire ou facultatif
 Le système DOIT (MUST) réserver la création d'un abonnement `TEAM` à un administrateur de l'espace de l'équipe, refuser qu'un utilisateur quitte un abonnement `TEAM` obligatoire, et permettre à un utilisateur de quitter un abonnement `TEAM` facultatif sans effet sur les autres membres.
-Source : décision du porteur du projet du 2026-11-16 (question Q-5) ; ADR-0016. Statut : [EXIGENCE].
+Source : décision du porteur du projet du 2026-11-16 (question Q-5) ; SEC-0055. Statut : [EXIGENCE].
 
 #### Scenario: ABO-06-S1 Création d'un abonnement TEAM par un non-administrateur
 - **GIVEN** un membre de l'espace qui n'en est pas administrateur
@@ -194,7 +194,7 @@ Source : catalogue étendu du 2026-11-29 ; ENT-03 ; ABO-04 ; ADR-0045 (Accepté)
 
 ### Requirement: ABO-10 Filtre sujet
 Le système DOIT (MUST) accepter un filtre d'abonnement `SUJET` désignant un sujet du catalogue et DOIT (MUST) l'interpréter à chaque restitution selon la fiche courante du sujet : ses technologies, paquets et sources comme les filtres correspondants, sous sa règle de sélection (SUJ-09), ses produits du calendrier par leurs versions et fins de support.
-Source : demande du porteur du projet, 2026-11-29 ; ABO-04 ; SUJ-03, SUJ-08 ; ADR-0044 (Accepté). Statut : [EXIGENCE].
+Source : demande du porteur du projet, 2026-11-29 ; ABO-04 ; SUJ-03, SUJ-08 ; ARCH-0060 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: ABO-10-S1 Fiche modifiée
 - **GIVEN** un abonnement au filtre `SUJET=openjdk`, puis une version de la fiche `openjdk` qui ajoute le produit `amazon-corretto`
@@ -217,7 +217,7 @@ Source : demande du porteur du projet, 2026-11-29 ; ABO-04 ; SUJ-03, SUJ-08 ; AD
 
 ### Requirement: ABO-14 Abonnement personnel rattaché à un profil
 Le système DOIT (MUST) rattacher chaque abonnement `PERSONAL` à exactement un profil publié au catalogue : le profil choisi à la création, sinon celui de l'objet suivi, actif ou non (profil du sujet (SUJ-03), `culture` pour une entité, `emploi` pour un baromètre), sinon `developpeur` s'il est actif, sinon le premier profil actif du catalogue. Son propriétaire DOIT (MUST) pouvoir le changer.
-Source : porteur du projet, 2026-12-11 et 2026-12-12 ; PRF-22 ; ADR-0051 (Accepté). Statut : [EXIGENCE].
+Source : porteur du projet, 2026-12-11 et 2026-12-12 ; PRF-22 ; ARCH-0060 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: ABO-14-S1 Sujet suivi
 - **WHEN** `bea` suit le sujet `docker`, du profil `developpeur`
@@ -250,7 +250,7 @@ Source : porteur du projet, 2026-12-11 et 2026-12-12 ; PRF-22 ; ADR-0051 (Accept
 
 ### Requirement: ABO-15 Abonnement rattaché à un profil inactif
 Rattaché à un profil inactif, l'abonnement DOIT (MUST) être conservé et masqué jusqu'à la réactivation, sauf d'une lecture sans profil demandé (PRF-02), et signalé dans « Mes abonnements ».
-Source : porteur du projet, 2026-12-11 et 2026-12-12 ; PRF-22 ; ADR-0051 (Accepté). Statut : [EXIGENCE].
+Source : porteur du projet, 2026-12-11 et 2026-12-12 ; PRF-22 ; ARCH-0060 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: ABO-15-S1 Masquage et signalement
 - **GIVEN** un abonnement `PERSONAL` de `bea` rattaché à un profil qu'elle n'a pas activé

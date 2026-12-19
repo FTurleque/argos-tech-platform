@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.architecture.exemples.ObservateurSynchroneEtranger;
 
 /**
- * Invariant INV-5 du changement {@code rendre-ingestion-asynchrone} (ADR-0039, arc42 §8, « Événements entre
+ * Invariant INV-5 du changement {@code rendre-ingestion-asynchrone} (ARCH-0053, arc42 §8, « Événements entre
  * modules ») : un observateur synchrone ({@code @Observes} sans phase transactionnelle) d'un événement publié par un
  * autre module figure dans la liste fermée {@link #SYNCHRONES_ADMIS}, avec sa raison. Tout autre observateur
  * inter-modules est transactionnel ({@code AFTER_SUCCESS}) ou asynchrone ({@code @ObservesAsync}). Les événements du
@@ -74,7 +74,7 @@ class ObservateursEvenementsTest {
     void lesObservateursSynchronesInterModulesSontDeclares() {
         JavaClasses classes = new ClassFileImporter().withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
                 .importPackages("io.argos");
-        assertEquals(List.of(), violations(classes), "ADR-0039 : observateur inter-modules AFTER_SUCCESS ou @ObservesAsync");
+        assertEquals(List.of(), violations(classes), "ARCH-0053 : observateur inter-modules AFTER_SUCCESS ou @ObservesAsync");
     }
 
     /** La règle refuse un observateur synchrone d'un événement d'un autre module absent de la liste. */

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Mentions obligatoires d'un élément de veille (ADR-0023 point 4, AFF-02).
+// Mentions obligatoires d'un élément de veille (ARCH-0023 point 4, AFF-02).
 // Composant commun : chaque mise en page l'affiche tel quel et peut seulement l'habiller
 // par sa propre feuille de style (classes `mentions*`).
 import { computed } from 'vue'

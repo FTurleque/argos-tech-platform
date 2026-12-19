@@ -7,7 +7,7 @@ Collecter les avis de vulnérabilité publiés par les sources externes, les nor
 
 ### Requirement: COL-01 Collecte des avis depuis la source principale
 Le système DOIT (MUST) collecter les avis de vulnérabilité publiés par OSV, source principale, et enregistrer chaque avis collecté sous la forme d'un signal de sécurité normalisé, indépendant du format OSV.
-Source : ADR-0010 ; ADR-0003 ; baseline v2.3 §4. Statut : [EXIGENCE].
+Source : BE-0058 ; BE-0058 ; baseline v2.3 §4. Statut : [EXIGENCE].
 
 #### Scenario: COL-01-S1 Nouvel avis collecté
 - **GIVEN** un avis OSV publié et inconnu d'ARGOS
@@ -59,7 +59,7 @@ Source : arc42 §6.1 (invariants) ; baseline v2.3 §4 ; arc42 §10.2 Q-03. Statu
 
 ### Requirement: COL-04 Enrichissement par les sources secondaires
 Le système DOIT (MUST) enrichir un signal avec les données NVD, CISA KEV, FIRST EPSS et CERT-FR lorsque ses identifiants le permettent, sans créer de second signal pour une même vulnérabilité ; l'indisponibilité d'une source secondaire NE DOIT PAS (MUST NOT) empêcher ni retarder l'enregistrement du signal, et l'enrichissement manquant DOIT (MUST) être retenté automatiquement.
-Source : ADR-0010 ; AUD-PER-02 ; ADR-0039 (Accepté). Statut : [EXIGENCE].
+Source : BE-0058 ; AUD-PER-02 ; ARCH-0053 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: COL-04-S1 Enrichissement par un identifiant CVE
 - **GIVEN** un signal issu d'OSV qui référence un identifiant CVE
@@ -150,7 +150,7 @@ Source : arc42 §8.3 (validation des entrées externes) ; arc42 §8.5 (table d'�
 
 ### Requirement: COL-09 Synchronisation planifiée des sources d'avis
 Le système DOIT (MUST) synchroniser chaque source d'avis et rafraîchir chaque source d'enrichissement à une cadence configurable, une heure par défaut, depuis le curseur persisté ; il NE DOIT PAS (MUST NOT) démarrer une synchronisation planifiée pour une source déjà en cours de synchronisation. Le lancement par l'exploitant reste possible.
-Source : décision J1 du porteur du projet (2026-11-19, Q-COL-1) ; ADR-0031 (Accepté) ; COL-05. Statut : [EXIGENCE].
+Source : décision J1 du porteur du projet (2026-11-19, Q-COL-1) ; ARCH-0053 (Accepté) ; COL-05. Statut : [EXIGENCE].
 
 #### Scenario: COL-09-S1 Cadence atteinte
 - **GIVEN** la source OSV configurée, en état `NOMINAL`, avec un curseur persisté, et la cadence par défaut d'une heure

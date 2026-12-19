@@ -15,7 +15,7 @@ import io.smallrye.health.api.HealthGroup;
  * Contrôle d'exploitation {@value #NOM} du groupe détaillé ({@link SanteDetaillee}, réservé à l'administrateur
  * plateforme ; EXP-15-S3, EXP-19, design.md DC-2) : passerelle désactivée, ou fournisseur
  * joignable, injoignable ou pas encore appelé, d'après le dernier appel transmis (aucun appel réseau pendant le
- * contrôle). Le contrôle reste {@code UP} : sans IA, Argos fonctionne en mode déterministe (ADR-0029).
+ * contrôle). Le contrôle reste {@code UP} : sans IA, Argos fonctionne en mode déterministe (BE-0029).
  */
 @HealthGroup(SanteDetaillee.GROUPE)
 @ApplicationScoped

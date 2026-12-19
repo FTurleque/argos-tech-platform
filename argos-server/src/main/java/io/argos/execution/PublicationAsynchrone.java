@@ -15,7 +15,7 @@ import io.argos.observabilite.EchecsAsynchrones;
 import io.argos.observabilite.ErreursImprevues;
 
 /**
- * Publication d'un événement à ses observateurs {@code @ObservesAsync} (ADR-0039, arc42 §8, « Événements entre
+ * Publication d'un événement à ses observateurs {@code @ObservesAsync} (ARCH-0053, arc42 §8, « Événements entre
  * modules ») : les observateurs s'exécutent sur {@link ExecuteurEvenements}, avec la corrélation des journaux de
  * l'émetteur, et l'émetteur n'attend pas leur fin. Une erreur sortie d'un observateur n'a plus d'appelant à qui
  * remonter : elle est journalisée au niveau erreur avec sa pile et ses causes, une seule fois (EXP-28 : une pile déjà

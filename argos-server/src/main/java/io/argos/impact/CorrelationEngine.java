@@ -31,7 +31,7 @@ import io.argos.signal.SignalChanged;
 import io.argos.signal.SignalQueries;
 
 /**
- * Corrélation déterministe signal ↔ projets (DF-COR-2, ADR-0013).
+ * Corrélation déterministe signal ↔ projets (DF-COR-2, BE-0058).
  *
  * <p>L'enregistrement d'un signal le place dans la file de corrélation ({@link FileCorrelation}), dans la même
  * transaction : la synchronisation n'attend pas sa corrélation (COR-14), faite par {@link TraitementCorrelations}.
@@ -91,7 +91,7 @@ public class CorrelationEngine {
 
     /**
      * Place le signal créé ou modifié dans la file de corrélation, dans la transaction de son enregistrement (COR-14,
-     * observateur synchrone admis par ADR-0039) : une inscription en échec fait échouer l'enregistrement.
+     * observateur synchrone admis par ARCH-0053) : une inscription en échec fait échouer l'enregistrement.
      */
     void onSignalChanged(@Observes SignalChanged event) {
         file.demander(event.signalId(), horloge.instant());
@@ -202,7 +202,7 @@ public class CorrelationEngine {
 
     /**
      * Publie les impacts enregistrés, après la validation de leur transaction et avant l'analyse complémentaire, sans
-     * attendre l'évaluation des alertes (ADR-0039) : un échec de l'observateur n'affecte ni les impacts ni la corrélation.
+     * attendre l'évaluation des alertes (ARCH-0053) : un échec de l'observateur n'affecte ni les impacts ni la corrélation.
      */
     private void publish(ImpactsRecorded recorded) {
         if (recorded.impacts().isEmpty()) {

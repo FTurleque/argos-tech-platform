@@ -1,5 +1,5 @@
 #!/bin/sh
-# Restauration des bases de la plateforme à partir d'une même sauvegarde (EXP-04, EXP-20 ; ADR-0026).
+# Restauration des bases de la plateforme à partir d'une même sauvegarde (EXP-04, EXP-20 ; GEN-0026).
 #
 #   sh scripts/restaurer-base.sh <horodatage> <clé privée age>
 #       par exemple : sh scripts/restaurer-base.sh 20261124-031500 /media/cle-usb/argos-sauvegardes.age-key

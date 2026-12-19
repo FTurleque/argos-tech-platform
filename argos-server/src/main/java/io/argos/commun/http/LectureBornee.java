@@ -20,7 +20,7 @@ import java.util.function.Consumer;
 import org.jboss.logging.Logger;
 
 /**
- * Lecture d'un corps de réponse sous une taille maximale (ADR-0039, AUD-PER-11) : la lecture s'arrête dès que la
+ * Lecture d'un corps de réponse sous une taille maximale (ARCH-0053, AUD-PER-11) : la lecture s'arrête dès que la
  * taille est dépassée et lève {@link ReponseTropVolumineuse}. Trois formes : octets en mémoire, lignes en flux,
  * copie vers un fichier. Les octets en mémoire se lisent aussi sous une échéance : le délai d'une requête
  * {@code java.net.http} ne couvre que l'attente des en-têtes, un serveur qui s'interrompt après eux bloquerait la

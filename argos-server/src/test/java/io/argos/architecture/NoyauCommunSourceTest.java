@@ -15,7 +15,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Invariant NC-1 (ADR-0037) : seul le noyau commun écrit le protocole RLS. ArchUnit ne lit pas les chaînes de
+ * Invariant NC-1 (ARCH-0053) : seul le noyau commun écrit le protocole RLS. ArchUnit ne lit pas les chaînes de
  * caractères : le test parcourt les sources de production.
  */
 class NoyauCommunSourceTest {
@@ -47,7 +47,7 @@ class NoyauCommunSourceTest {
     void seulLeNoyauEcritLeProtocoleRls() throws IOException {
         assertTrue(Files.isDirectory(NOYAU), "le noyau commun est introuvable : " + NOYAU);
         assertEquals(List.of(), fichiersContenant(SOURCES, NOYAU, PROTOCOLE_RLS),
-                "ADR-0037 : le protocole RLS n'est écrit que dans io.argos.commun");
+                "ARCH-0053 : le protocole RLS n'est écrit que dans io.argos.commun");
     }
 
     /** Le motif repère une copie du protocole hors du noyau et ignore le noyau. */

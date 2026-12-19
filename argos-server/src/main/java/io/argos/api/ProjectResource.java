@@ -38,7 +38,7 @@ import io.argos.inventory.ProjectDirectory;
 
 /**
  * Projets visibles par l'appelant (INV-06 ; décision F1 du porteur du projet, 2026-11-19) : liste paginée des
- * projets des espaces dont il est membre, lue sous la RLS de {@code project} (ADR-0016). Création d'un projet,
+ * projets des espaces dont il est membre, lue sous la RLS de {@code project} (SEC-0055). Création d'un projet,
  * rattachement et détachement de ses dépôts par l'administrateur de l'espace (INV-12 ; décision du porteur du
  * projet, 2026-11-26) : le rôle est contrôlé ici, l'écriture est faite par le module {@code inventory}, comme
  * l'import planifié.

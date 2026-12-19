@@ -1,5 +1,5 @@
 'use strict';
-// Configuration de sécurité de la fenêtre principale du client desktop (ADR-0022) : options de
+// Configuration de sécurité de la fenêtre principale du client desktop (ARCH-0061) : options de
 // BrowserWindow, permissions accordées à la page, navigation et ouverture de liens.
 // Module sans dépendance à Electron pour pouvoir être testé avec « node --test ».
 

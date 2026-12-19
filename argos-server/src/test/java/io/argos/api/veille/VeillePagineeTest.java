@@ -23,7 +23,7 @@ import io.restassured.http.ContentType;
 import io.restassured.path.json.JsonPath;
 
 /**
- * « Ma veille » paginée au format commun des listes (PRF-09, ADR-0040) : page découpée dans l'union composée, triée par
+ * « Ma veille » paginée au format commun des listes (PRF-09, ARCH-0059) : page découpée dans l'union composée, triée par
  * date décroissante, puis type et identifiant.
  *
  * <p>Le jeu de données, écrit hors RLS comme la collecte et la corrélation, compte {@value #AVIS} avis qui impactent

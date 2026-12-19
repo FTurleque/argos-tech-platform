@@ -20,15 +20,15 @@ La règle de preuve reste :
 
 ### 2.1 ADR
 
-Les ADR-0001 à ADR-0009 existaient avant l’intégration du dossier v2.3 et conservent leur numérotation. Les décisions complémentaires commencent à ADR-0010 :
+Les ARCH-0053 à GEN-0062 existaient avant l’intégration du dossier v2.3 et conservent leur numérotation. Les décisions complémentaires commencent à BE-0058 :
 
-- ADR-0010 — sources de vulnérabilités ;
-- ADR-0011 — SBOM CycloneDX ;
+- BE-0058 — sources de vulnérabilités ;
+- BE-0058 — SBOM CycloneDX ;
 - ADR-0012 — Dependency-Track optionnel ;
-- ADR-0013 — corrélation déterministe ;
-- ADR-0014 — serveur MCP lecture seule ;
-- ADR-0015 — PostgreSQL FTS / pgvector différé ;
-- ADR-0016 — RBAC + RLS ;
+- BE-0058 — corrélation déterministe ;
+- ARCH-0059 — serveur MCP lecture seule ;
+- DATA-0054 — PostgreSQL FTS / pgvector différé ;
+- SEC-0055 — RBAC + RLS ;
 - ADR-0017 — déploiement POC/MVP sur VM conteneurisée ;
 - ADR-0018 — veille réglementaire avec validation MKP.
 

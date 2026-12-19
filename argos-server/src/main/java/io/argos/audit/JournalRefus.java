@@ -19,7 +19,7 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 
 /**
- * Journal des refus d'accès (ACC-06, ADR-0016).
+ * Journal des refus d'accès (ACC-06, SEC-0055).
  *
  * <p>Chaque entrée enregistre le compte (ou, à défaut, le sujet OIDC), la ressource demandée
  * (méthode et chemin, sans paramètre de requête ni corps), le motif et l'horodatage. Aucune

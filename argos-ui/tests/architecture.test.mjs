@@ -1,4 +1,4 @@
-// Test d'architecture de l'IHM (ADR-0023 point 1, exigence AFF-02).
+// Test d'architecture de l'IHM (ARCH-0023 point 1, exigence AFF-02).
 //
 // La couche mise en page (src/mises-en-page) ne fait aucun appel réseau et n'importe que :
 //   - 'vue' ;

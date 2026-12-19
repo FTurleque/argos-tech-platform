@@ -16,7 +16,7 @@ import io.argos.workspace.EspacesService;
 import io.argos.workspace.Role;
 
 /**
- * Appelant établi à partir du jeton OIDC validé par Quarkus (ADR-0008) : compte Argos relié au
+ * Appelant établi à partir du jeton OIDC validé par Quarkus (SEC-0057) : compte Argos relié au
  * sujet du jeton, créé à la première connexion (ACC-02), et appartenances relues à chaque requête
  * (une révocation s'applique dès la requête suivante, ACC-05-S2). L'administrateur plateforme a le
  * rôle d'exploitation, sans accès implicite aux espaces.

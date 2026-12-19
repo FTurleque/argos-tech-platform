@@ -77,7 +77,7 @@ export function controlesPour(fichiers, { tout = false, rapide = false } = {}) {
     .map((controle) => ({ nom: controle.nom, commandes: rapide && controle.rapides ? controle.rapides : controle.commandes }));
 }
 
-/** Écarts à ADR-0032 dans une sortie « git diff --name-status » : tout statut autre qu'un ajout. */
+/** Écarts à DATA-0054 dans une sortie « git diff --name-status » : tout statut autre qu'un ajout. */
 export function ecartsMigrations(statuts) {
   return statuts.filter((ligne) => !ligne.startsWith('A'));
 }
@@ -132,7 +132,7 @@ function principal(arguments_) {
   const alterees = options.base ? migrationsAlterees(options.base) : [];
   console.log(`${fichiers.length} fichier(s) modifié(s) depuis ${options.base ?? '(aucune base)'}.`);
   console.log(`Contrôles retenus : ${controles.map((controle) => controle.nom).join(', ') || 'aucun'}.`);
-  for (const ecart of alterees) console.error(`ERREUR migration fusionnée modifiée (ADR-0032) : ${ecart}`);
+  for (const ecart of alterees) console.error(`ERREUR migration fusionnée modifiée (DATA-0054) : ${ecart}`);
   if (options.liste) {
     for (const controle of controles) controle.commandes.forEach((commande) => console.log(`  [${controle.nom}] ${commande}`));
     return alterees.length === 0 ? 0 : 1;
