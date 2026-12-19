@@ -7,11 +7,13 @@ rules: false
 
 # ADR-0018 — Intégrer la veille réglementaire avec validation MKP obligatoire
 
-- **Statut** : Remplacé par [ADR-0030](0030-veille-reglementaire-expert-metier.md)
+> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Remplacé par [ADR-0030](../0030-veille-reglementaire-expert-metier.md). Ce document est conservé pour l'historique ; Archgate ne le lit plus.
+
+- **Statut** : Remplacé par [ADR-0030](../0030-veille-reglementaire-expert-metier.md)
 - **Date** : 2026-09-27
 - **Décideurs** : revue d’architecture ARGOS
 - **Remplace** : —
-- **Remplacé par** : [ADR-0030](0030-veille-reglementaire-expert-metier.md) (décision du porteur du projet, 2026-11-19)
+- **Remplacé par** : [ADR-0030](../0030-veille-reglementaire-expert-metier.md) (décision du porteur du projet, 2026-11-19)
 
 ## Contexte
 

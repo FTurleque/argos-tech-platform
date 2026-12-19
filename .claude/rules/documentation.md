@@ -7,7 +7,7 @@ paths:
 
 # Documentation, ADR et OpenSpec
 
-S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [registre des spécifications](../../docs/specifications/README.md), [index des ADR](../../docs/architecture/adr/README.md), [`openspec/config.yaml`](../../openspec/config.yaml), ADR-0005.
+S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [registre des spécifications](../../docs/specifications/README.md), [index des ADR](../../docs/architecture/adr/README.md), [`openspec/config.yaml`](../../openspec/config.yaml).
 
 ## Où ranger
 
@@ -43,7 +43,7 @@ S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [regis
 - Fiche d'identité : `# ADR-NNNN — Titre`, puis `Statut`, `Date`, `Décideurs`, `Remplace`, `Remplacé par` (et `Précise` si besoin). Sections du modèle : Contexte, Critères de décision, Options considérées, Décision, Conséquences (positives, négatives, neutres), Méthode de validation, Traçabilité.
 - Statuts : `Proposé`, `Accepté`, `Déprécié`, `Remplacé`, `Rejeté`. Un nouvel ADR reste `Proposé` jusqu'à l'accord du porteur ; il passe `Accepté`, ou son écart est consigné, à la fusion du changement qui l'applique.
 - Un ADR accepté ne change pas de décision : un nouvel ADR le remplace et les deux se citent (`Remplace` / `Remplacé par`). Seuls une clarification, un lien ou un changement de statut le touchent (le hook `garde-ecriture` demande confirmation).
-- Jamais de suppression ni de renumérotation d'un ADR versionné.
+- Jamais de suppression ni de renumérotation d'un ADR versionné. Un ADR remplacé, rejeté ou reclassé se range dans `docs/architecture/adr/archive/` avec un bandeau d'archivage ; Archgate ne le lit plus, `scripts/verifier-docs.mjs` le contrôle toujours.
 - Toute création ou bascule de statut met à jour, dans le même commit, `adr/README.md` et le tableau de `arc42/09-decisions.md` (RI-1). Un ADR accepté n'écrit pas sa décision comme « Proposition » (RI-8).
 - Pour savoir s'il faut un ADR : skill `adr-author`.
 
@@ -58,7 +58,7 @@ S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [regis
 
 ## Diagrammes
 
-- Mermaid uniquement (ADR-0005) ; un bloc `plantuml` est refusé. Le diagramme vit dans le Markdown qui l'explique, avec un titre `D-nn`, `DF-<PRÉFIXE>-n` ou `DC-n` et une explication après le bloc.
+- Mermaid uniquement ; un bloc `plantuml` est refusé ; les vues C4 portent des éléments stéréotypés (`«Person»`, `«Software System»`, `«Container»`, `«Component»`, `«interface»`, `«adapter»`, `«node»`, `«database»`). Le diagramme vit dans le Markdown qui l'explique, avec un titre `D-nn`, `DF-<PRÉFIXE>-n` ou `DC-n` et une explication après le bloc.
 - Dans un `sequenceDiagram`, ni message ni note ne contient « ; » (Mermaid y lit une fin d'instruction).
 - Inventaire tenu à la main (aucun contrôle) : `D-*` dans `docs/architecture/diagrams/README.md`, `DF-*` dans `docs/specifications/README.md`.
 - Sans `mmdc` sur le poste, valider un diagramme nouveau ou modifié avec l'outil de validation Mermaid avant de pousser : la CI le rend avec `--rendu`.

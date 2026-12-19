@@ -7,6 +7,8 @@ rules: false
 
 # ADR-0036 — Pile d'observabilité du serveur
 
+> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Reclassé : la pile d'observabilité est décrite par [arc42 §8.6](../../arc42/08-concepts-transverses.md#86-observabilité). Ce document est conservé pour l'historique ; Archgate ne le lit plus.
+
 - **Statut** : Accepté
 - **Date** : 2026-11-25 (acceptation ; proposition du 2026-11-24)
 - **Décideurs** : porteur du projet (décisions Q-1, Q-2 et Q-4 du changement `instrumenter-observabilite`, 2026-11-24 ; acceptation du 2026-11-25 ; décision Q-2 du changement `durcir-sante-et-sauvegardes`, 2026-11-29, pour la portée publique de la santé)
@@ -17,9 +19,9 @@ rules: false
 
 - Constat AUD-DEP-07 de l'audit du 2026-11-21 (révision `b142695`) : le serveur n'a ni journaux structurés, ni métriques, ni traçage ; `/q/health` ne reflète que la base de données. arc42 §8.6 prévoit « logs structurés, métriques et traces lorsque pertinent ».
 - Le sprint 8 de l'audit du 2026-11-21 (« Ingestion asynchrone », [`sprints.md`](/docs/audit/2026-11-21/sprints.md)) déplace la chaîne d'ingestion vers un traitement asynchrone : sans mesure préalable des exécutions planifiées et de l'état des sources, une régression ne se verrait pas.
-- Argos s'exploite sur le Synology du porteur ([ADR-0026](0026-hebergement-synology.md)) avec Docker Compose ; aucun collecteur de métriques ni de traces n'y tourne.
-- Les traitements périodiques sont des méthodes `@Scheduled` du serveur ([ADR-0031](0031-planification-quarkus-scheduler.md)) ; un conteneur dont le contrôle de santé échoue est redémarré (changement `completer-configuration-conteneurs`).
-- Dépendances sous licences permissives ([ADR-0021](0021-double-licence.md)).
+- Argos s'exploite sur le Synology du porteur ([ADR-0026](../0026-hebergement-synology.md)) avec Docker Compose ; aucun collecteur de métriques ni de traces n'y tourne.
+- Les traitements périodiques sont des méthodes `@Scheduled` du serveur ([ADR-0031](../0031-planification-quarkus-scheduler.md)) ; un conteneur dont le contrôle de santé échoue est redémarré (changement `completer-configuration-conteneurs`).
+- Dépendances sous licences permissives ([ADR-0021](../0021-double-licence.md)).
 
 ## Critères de décision
 
@@ -87,7 +89,7 @@ Option A :
 
 ## Traçabilité
 
-- **Exigences** : EXP-13, EXP-14, EXP-15, EXP-19 (fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md)).
+- **Exigences** : EXP-13, EXP-14, EXP-15, EXP-19 (fiche [`exploitation-plateforme`](../../../specifications/exploitation-plateforme.md)).
 - **Scénarios qualité** : QS-06 (absence de régression de la latence ; exigence PERF-01 de la fiche [`performance-api-mcp`](/docs/specifications/performance-api-mcp.md)) ; QS-09 (aucun jeton dans les journaux : filtre `masquage-jetons`, EXP-13-S4, `FiltreJetonsTest`).
 - **Diagrammes** : DF-EXP-3 ; DC-1 et DC-2 du changement `instrumenter-observabilite`.
 - **Tickets/PR** : constats AUD-DEP-07 et AUD-SEC-36 ; changements `instrumenter-observabilite` et `durcir-sante-et-sauvegardes`.

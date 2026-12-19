@@ -7,7 +7,9 @@ rules: false
 
 # ADR-0012 — Garder OWASP Dependency-Track optionnel au POC
 
-- **Statut** : Proposé
+> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Rejeté : proposition qu'aucun changement OpenSpec ne porte (décision du porteur du projet, 2026-12-19). Ce document est conservé pour l'historique ; Archgate ne le lit plus.
+
+- **Statut** : Rejeté (décision du porteur du projet, 2026-12-19 : proposition qu'aucun changement OpenSpec ne porte)
 - **Date** : 2026-09-27
 - **Décideurs** : revue d’architecture ARGOS
 - **Remplace** : —

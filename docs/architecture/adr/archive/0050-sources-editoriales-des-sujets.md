@@ -7,10 +7,12 @@ rules: false
 
 # ADR-0050 — Collecter les sources éditoriales des sujets comme sources web du catalogue
 
+> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Reclassé : les exigences de `openspec/specs/catalogue-sujets/spec.md` portent la décision. Ce document est conservé pour l'historique ; Archgate ne le lit plus.
+
 - **Statut** : Accepté
 - **Date** : 2026-12-11 (proposition et acceptation)
 - **Décideurs** : porteur du projet (décision Q-3 du 2026-12-10 : concevoir et brancher la collecte des sources éditoriales des sujets ; acceptation du 2026-12-11)
-- **Précise** : [ADR-0044](0044-catalogue-de-sujets-suivables.md) (catalogue de sujets suivables), [ADR-0028](0028-collecteur-veille-web-integre.md) (collecteur de veille web intégré)
+- **Précise** : [ADR-0044](../0044-catalogue-de-sujets-suivables.md) (catalogue de sujets suivables), [ADR-0028](../0028-collecteur-veille-web-integre.md) (collecteur de veille web intégré)
 - **Remplace** : —
 - **Remplacé par** : —
 
@@ -89,10 +91,10 @@ Un abonnement n'accorde aucun droit (ABO-05) : les articles d'une source éditor
 - **Exigences** : SUJ-12, PRF-21 ([spec `catalogue-sujets`](/openspec/specs/catalogue-sujets/spec.md))
 - **Scénarios qualité** : PRF-07 (latence de « Ma veille ») inchangé ; lecture d'« Actualités » sous RLS
 - **Diagrammes** : DC-4 ([conception du changement](/openspec/changes/archive/2026-12-11-suivre-des-sujets/design.md))
-- **Fiche et guide** : fiche [`catalogue-sujets`](../../specifications/catalogue-sujets.md), [guide d'exploitation des fiches](../../deploiement/fiches-de-sujets.md)
+- **Fiche et guide** : fiche [`catalogue-sujets`](../../../specifications/catalogue-sujets.md), [guide d'exploitation des fiches](../../../deploiement/fiches-de-sujets.md)
 - **Tickets/PR** : Non déterminé
 - **Fichiers source** : `argos-server/src/main/resources/catalog/sources-editoriales.json`, `argos-server/src/main/resources/db/migration/V55__sources_editoriales_des_sujets.sql`
 
 ## Notes
 
-Mise en œuvre au 2026-12-11 : le code applique cette décision (catalogue des sources, migration V55, synchronisation au démarrage, collecte et lecture sous RLS) ; les preuves sont dans le groupe 10 des [tâches](/openspec/changes/archive/2026-12-11-suivre-des-sujets/tasks.md) et dans la fiche [`catalogue-sujets`](../../specifications/catalogue-sujets.md). La source de `python` reste déclarée inactive : le porteur du projet ne l'active pas, sa licence CC BY-NC-SA 3.0 n'étant pas permissive (Q-23, 2026-12-11).
+Mise en œuvre au 2026-12-11 : le code applique cette décision (catalogue des sources, migration V55, synchronisation au démarrage, collecte et lecture sous RLS) ; les preuves sont dans le groupe 10 des [tâches](/openspec/changes/archive/2026-12-11-suivre-des-sujets/tasks.md) et dans la fiche [`catalogue-sujets`](../../../specifications/catalogue-sujets.md). La source de `python` reste déclarée inactive : le porteur du projet ne l'active pas, sa licence CC BY-NC-SA 3.0 n'étant pas permissive (Q-23, 2026-12-11).

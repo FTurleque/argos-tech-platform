@@ -10,13 +10,13 @@ rules: false
 - **Statut** : Accepté
 - **Date** : 2026-11-18 (acceptation ; proposition du 2026-11-16)
 - **Décideurs** : porteur du projet (acceptation du 2026-11-18)
-- **Remplace** : [ADR-0004](0004-ai-gateway-claude.md)
+- **Remplace** : [ADR-0004](archive/0004-ai-gateway-claude.md)
 - **Remplacé par** : —
 - **Note du 2026-12-05** (suivi) : la borne mémoire par défaut du service `ollama` (`ARGOS_OLLAMA_MEM_LIMIT`, `compose.yaml`) est de 2560 Mio ; la valeur de 3 Gio écrite dans les conséquences est celle de leur date.
 
 ## Contexte
 
-- [ADR-0004](0004-ai-gateway-claude.md) (Remplacé par le présent ADR) encapsule Claude, fournisseur payant, derrière une passerelle IA. Argos est un produit ouvert porté à titre personnel ([ADR-0025](0025-produit-ouvert-projet-personnel.md), Accepté) et hébergé sur le Synology du porteur ([ADR-0026](0026-hebergement-synology.md), Accepté) : tout budget d'API est personnel.
+- [ADR-0004](archive/0004-ai-gateway-claude.md) (Remplacé par le présent ADR) encapsule Claude, fournisseur payant, derrière une passerelle IA. Argos est un produit ouvert porté à titre personnel ([ADR-0025](0025-produit-ouvert-projet-personnel.md), Accepté) et hébergé sur le Synology du porteur ([ADR-0026](0026-hebergement-synology.md), Accepté) : tout budget d'API est personnel.
 - Le porteur a tranché le 2026-11-16 (changement [`encadrer-appels-ia`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/proposal.md)) : coût nul avec le fournisseur local Ollama (MIT) et un plafond de charge de 1 000 appels par jour pour l'instance (Q-1) ; 100 appels par jour et par espace (Q-2) ; modèle par défaut `qwen2.5:1.5b` (Apache-2.0), remplaçable par tâche (Q-3) ; seules les données publiques et internes sortent vers le modèle, jamais de secrets, de jetons ni de données personnelles (Q-4).
 - [ADR-0021](0021-double-licence.md) impose des composants gratuits sous licence permissive.
 - La passerelle elle-même (point d'appel unique, prompts versionnés, classes de données, quotas, validation des sorties, traçabilité) reste la décision d'ADR-0004 ; seul le fournisseur change.
@@ -79,7 +79,7 @@ Le présent ADR remplace ADR-0004, dont le texte reste inchangé.
 ## Traçabilité
 
 - **Exigences** : IAG-01 à IAG-05 ([fiche `passerelle-ia`](../../specifications/passerelle-ia.md))
-- **Scénarios qualité** : QS-02, QS-08, QS-09 (refus des secrets en entrée, IAG-02 ; le masquage des jetons dans les journaux relève d'[ADR-0036](0036-pile-observabilite-serveur.md)), QS-10, QS-15
+- **Scénarios qualité** : QS-02, QS-08, QS-09 (refus des secrets en entrée, IAG-02 ; le masquage des jetons dans les journaux relève d'[ADR-0036](archive/0036-pile-observabilite-serveur.md)), QS-10, QS-15
 - **Diagrammes** : DC-1 du changement `encadrer-appels-ia` ; DF-IAG-1
 - **Tickets/PR** : Non déterminé
 - **Fichiers source** : `argos-server/src/main/java/io/argos/aigateway/`, `compose.yaml` (service `ollama`)

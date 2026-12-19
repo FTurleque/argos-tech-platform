@@ -85,12 +85,13 @@ Un ADR archivé garde son numéro d'origine et son fichier ; les liens vers lui 
 | Nom de fichier selon la convention Archgate | non | non | oui | oui |
 | Identifiant par domaine comme minos | non | non | non | oui |
 
-Recommandation [PROPOSITION] : **O1b**, avec l'ADR du registre (R) et sa règle compagnon. Le préfixe de domaine n'apporte rien de lisible dans un registre de 18 ADR dont les titres disent le sujet, et il coûte 114 fichiers de réécriture de mentions pour 7 ADR. Le porteur tranche (Q-1) ; O2 reste réalisable avec le même plan de PR et 114 fichiers de plus.
+Décision [DÉCISION — porteur du projet, 2026-12-19] : **O2**, avec l'ADR du registre (R) et sa règle compagnon. Le coût de O2 en plus de O1b est la réécriture des identifiants des 7 ADR gardés dans 114 fichiers (51 de code et d'outillage, tests compris) ; elle se fait par script, avec la table de correspondance ancien → nouveau, dans la PR 2.
 
-## Numérotation des ADR consolidés
+## Numérotation et domaines
 
-- **N1 (recommandé, comme minos)** : chaque ADR consolidé prend un numéro neuf à partir du premier numéro libre ; les ADR consolidés partent dans `archive/` avec le bandeau « remplacé par ADR-00NN ». Un ADR accepté n'est pas modifié ; la table de correspondance ancien → nouveau sert au script de repointage.
-- **N2** : l'ADR le plus ancien de chaque ensemble absorbe les autres et garde son numéro. Les mentions de cet ADR restent valides sans réécriture, mais un ADR accepté change de portée, ce que la règle « un ADR accepté ne change pas de décision » interdit ; les autres ADR de l'ensemble sont repointés comme en N1.
+[DÉCISION — porteur du projet, 2026-12-19] Chaque ADR consolidé prend un numéro neuf, unique dans tout le registre, à partir du premier numéro libre ; les ADR consolidés partent dans `archive/` avec le bandeau « remplacé par ». Les numéros 0053 à 0063 sont réservés dans l'index des ADR : 0053 à 0062 pour C1 à C10, 0063 pour l'ADR du registre (R). Le numéro 0043 reste réservé. Les sept ADR gardés gardent leur numéro et prennent le préfixe de leur domaine.
+
+Le domaine de chaque ADR et la table de correspondance figurent dans [`classement-adr.md`](/openspec/changes/consolider-registre-adr/classement-adr.md).
 
 ## Plan de migration (étape 2)
 
@@ -99,11 +100,11 @@ Chaque PR est livrée par le skill `pr-autopilot` ; `archgate check`, `archgate 
 | PR | Contenu | Pourquoi dans cet ordre |
 |---|---|---|
 | 1 | Archivage de 6 ADR (0004, 0006, 0007, 0012, 0017, 0018), reclassement de 6 ADR (0005, 0020, 0034, 0036, 0045, 0050), dossier `archive/` avec bandeaux, section « Archives » de l'index et d'arc42 §9, lecture de `archive/` par `verifier-docs.mjs` et `statuts-docs.mjs`, repointage des liens et des statuts cités | aucune décision nouvelle : le sens de chaque ADR est intact ; l'outillage apprend le dossier `archive/` avant les PR suivantes |
-| 2 | Format retenu (Q-1) : gabarit `gabarit/template.md`, `.archgate/config.json`, les 10 ADR consolidés et les 7 ADR gardés réécrits, archivage des 31 ADR consolidés avec bandeau, table de correspondance et repointage scripté des mentions | le contenu et le format changent ensemble pour ne réécrire chaque ADR qu'une fois ; le numéro suit Q-2 |
+| 2 | Format O2 : domaines déclarés dans `.archgate/config.json`, les 10 ADR consolidés écrits et les 7 ADR gardés réécrits d'après les gabarits de `gabarit/`, archivage des 31 ADR consolidés avec bandeau, table de correspondance et repointage scripté des mentions | le contenu et le format changent ensemble pour ne réécrire chaque ADR qu'une fois ; les outils de `scripts/`, `.claude/hooks/` et `.claude/scripts/` lisent les identifiants par domaine |
 | 3 | ADR du registre (R) et sa règle `.rules.ts` : identifiant égal au nom de fichier, numéro unique, ADR présent dans l'index, sections Archgate présentes, dossier `.archgate/adrs/` vide ; la règle est vue en échec sur une mutation avant le commit | seul contrôle sans équivalent existant |
 | 4 | `.claude/rules/documentation.md` (section ADR), index `README.md`, arc42 §9 et §8.6 et §8.11 (reclassements), `.claude/README.md`, mémoire de l'agent | alignement de la documentation sur le registre final |
 
-ADR-0046 reste actif jusqu'à l'archivage de `barometres-emploi`, puis suit le reclassement du porteur (Q-3) dans une PR de suite.
+ADR-0046 reste actif jusqu'à l'archivage de `barometres-emploi`, puis se reclasse dans la spec `profil-emploi` (Q-3) dans une PR de suite.
 
 ## Décisions, alternatives et compromis
 
@@ -114,7 +115,7 @@ ADR-0046 reste actif jusqu'à l'archivage de `barometres-emploi`, puis suit le r
 - **Justification** : l'ordre de 10 à 20 ADR demandé par le porteur ; les décisions regroupées partagent un sujet et un contrôle.
 - **Alternatives écartées** : un ADR par ensemble de modules (plus fin) — plus de documents que de décisions distinctes ; archiver tous les ADR sans règle de code (perd les raisons des choix coûteux à inverser).
 - **Compromis** : un ADR consolidé est plus long ; l'historique des décisions séparées reste dans `archive/`.
-- **ADR** : candidat R (Q-1).
+- **ADR** : R, l'ADR du registre (Q-1).
 
 ### D2 — Un ADR amendé en partie est consolidé avec son amendement
 
@@ -157,4 +158,4 @@ Aucun écart nouveau constaté entre les ADR et le code lors de cet audit : les 
 
 ## Questions ouvertes
 
-Q-1 à Q-5 de `proposal.md`.
+Aucune : Q-1 à Q-5 de `proposal.md` sont répondues.

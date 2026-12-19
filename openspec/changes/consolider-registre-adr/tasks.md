@@ -7,7 +7,7 @@
 - [x] 1.1 Inventorier les 51 ADR, lire leur décision, leur statut et leurs citations — vérification : `classement-adr.md` porte une ligne par ADR
 - [x] 1.2 Classer chaque ADR selon le filtre (garder, consolider, archiver, reclasser) — vérification : le décompte de `classement-adr.md` totalise 51
 - [x] 1.3 Chiffrer les options de format O0, O1a, O1b, O2 — vérification : tableau comparatif de `design.md`
-- [ ] 1.4 Recueillir la réponse du porteur à Q-1 à Q-5 — vérification : décisions consignées dans `proposal.md`
+- [x] 1.4 Recueillir la réponse du porteur à Q-1 à Q-5 — vérification : décisions consignées dans `proposal.md`
 
 ## 2. PR 1 — Archivage et reclassement
 

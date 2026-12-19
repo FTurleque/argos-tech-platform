@@ -7,6 +7,8 @@ rules: false
 
 # ADR-0020 — Spécifier les exigences avec OpenSpec et le schéma `detailed-uml`
 
+> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Reclassé : convention d'outillage tenue par `openspec/config.yaml` et `.claude/rules/documentation.md` (section OpenSpec et fiches). Ce document est conservé pour l'historique ; Archgate ne le lit plus.
+
 - **Statut** : Accepté
 - **Date** : 2026-11-24 (acceptation ; proposition du 2026-11-15)
 - **Décideurs** : porteur du projet (acceptation du 2026-11-24)

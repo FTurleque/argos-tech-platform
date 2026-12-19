@@ -11,12 +11,12 @@ Le porteur du projet juge que le registre compte trop d'ADR pour une application
 - Quatre ADR sont remplacés (0004, 0006, 0017, 0018), quatre sont amendés en partie par quatre autres (0022 et 0042 par 0047 et 0048, 0024 par 0051, 0041 par 0049), deux sont des propositions que nul changement OpenSpec ne porte (0007, 0012), sept décrivent une convention de documentation, un outil ou un comportement déjà exigé par une spec (0005, 0020, 0034, 0036, 0045, 0046, 0050) [EXISTANT — `classement-adr.md`].
 - minos-code-intelligence fixe le format et le cycle de vie dans son ADR GEN-0073 : identifiant par domaine, sections Archgate, un ADR amendé consolidé avec son amendement, un ADR remplacé, rejeté ou reclassé archivé avec un bandeau, une règle compagnon quand la contrainte se vérifie par lecture de fichiers [EXISTANT — `N:\workspace-dev\minos-code-intelligence\docs\architecture\adr\GEN-0073-tenir-le-registre-d-adr-au-format-archgate.md`, lecture seule].
 
-Ce changement ne modifie aucun ADR. Il classe les 51 ADR, chiffre les options de format et propose le plan de migration ; la migration attend la validation du porteur.
+Ce changement classe les 51 ADR, chiffre les options de format et porte le plan de migration en quatre pull requests, validé par le porteur le 2026-12-19.
 
 ## What Changes — Changements
 
 - **Étape 1 (ce changement, documentation seule)** : le classement des 51 ADR (`classement-adr.md`), les options de format chiffrées et le plan de migration en quatre pull requests (`design.md`).
-- **Étape 2 (après validation)** : archivage de 13 ADR (remplacés, propositions non portées, reclassés), consolidation de 31 ADR en 10 ADR, réécriture des 7 ADR gardés, un ADR du registre avec sa règle Archgate, mise à jour de `verifier-docs.mjs`, des hooks, d'arc42 §9, de l'index et de la règle de documentation. Aucun ADR n'est supprimé : chaque ADR archivé part dans `archive/` avec un bandeau, et un ADR accepté ne change pas de décision.
+- **Étape 2 (validée le 2026-12-19)** : archivage de 13 ADR (remplacés, propositions non portées, reclassés), consolidation de 31 ADR en 10 ADR, réécriture des 7 ADR gardés, un ADR du registre avec sa règle Archgate, mise à jour de `verifier-docs.mjs`, des hooks, d'arc42 §9, de l'index et de la règle de documentation. Aucun ADR n'est supprimé : chaque ADR archivé part dans `archive/` avec un bandeau, et un ADR accepté ne change pas de décision.
 - Registre cible : 18 ADR actifs, 19 tant que `barometres-emploi` n'est pas archivé.
 - Aucun comportement du produit ne change : aucun code de production, aucune configuration, aucune migration de base. **BREAKING** : aucun.
 
@@ -48,7 +48,7 @@ Aucune — gouvernance documentaire seulement (`skip_specs: true` dans `.openspe
 
 | Acteur | Rôle dans ce changement | Statut |
 |---|---|---|
-| Porteur du projet | tranche le périmètre du format (Q-1), la numérotation des ADR consolidés (Q-2), les reclassements discutables (Q-3), le sort de 0007 et 0012 (Q-4), le moment de la migration (Q-5) | [DÉCISION] attendue |
+| Porteur du projet | a tranché le périmètre du format (Q-1), la numérotation des ADR consolidés (Q-2), les reclassements (Q-3), le sort de 0007 et 0012 (Q-4) et le moment de la migration (Q-5) | [DÉCISION — 2026-12-19] |
 | Session coordinatrice | transmet les questions au porteur en un lot | [EXISTANT] |
 | Sessions parallèles (13 changements OpenSpec actifs) | citent des ADR dans leurs documents : la migration touche leurs fichiers | [EXISTANT — `git ls-files openspec/changes`] |
 
@@ -87,10 +87,12 @@ Allégée — pas de modèle de domaine ni de diagramme d'architecture : le desi
 
 ## Questions ouvertes
 
-| ID | Question | Bloquante ? | Destinataire |
+Toutes répondues par le porteur du projet le 2026-12-19 ; les réponses sont définitives.
+
+| ID | Question | Réponse | Statut |
 |---|---|---|---|
-| Q-1 | Périmètre du format : identifiants par domaine comme minos (O2), sections Archgate avec `ADR-NNNN` conservé (O1), ou format actuel (O0) ? Faut-il un ADR du registre (R) avec règle Archgate ? Recommandation : O1b + R | oui : bloque l'étape 2 | porteur du projet |
-| Q-2 | Numérotation des dix ADR consolidés : numéros neufs à partir de 0053 (recommandé, comme minos) ou numéro de l'ADR le plus ancien de chaque ensemble ? | oui : bloque l'étape 2 | porteur du projet |
-| Q-3 | Reclassements discutables : ADR-0034 (CI) et ADR-0036 (observabilité) vers arc42 ; ADR-0045, ADR-0050 vers les specs ; ADR-0046 à l'archivage de `barometres-emploi`. Recommandation : reclasser les cinq | non : peut attendre la PR concernée | porteur du projet |
-| Q-4 | ADR-0007 (n8n) et ADR-0012 (Dependency-Track) : archiver `Rejeté` (recommandé, aucun changement ne les porte) ou attendre la preuve du POC annoncée en arc42 §9.4 ? | non | porteur du projet |
-| Q-5 | Moment de la migration : 13 changements OpenSpec actifs et plusieurs worktrees citent des ADR ; la PR d'archivage entre en conflit avec leurs fichiers. Recommandation : lancer la migration quand au plus deux changements sont ouverts, sinon par vagues | non | porteur du projet |
+| Q-1 | Périmètre du format | Format O2 : identifiants par domaine `{PRÉFIXE}-{NNNN}` (ARCH, BE, DATA, GEN, SEC), fichiers `{ID}-{slug}.md`, sections Archgate, domaines déclarés dans `.archgate/config.json`, avec l'ADR du registre (R, sur le modèle de GEN-0073 de minos-code-intelligence) et sa règle `.rules.ts` | [DÉCISION — porteur du projet, 2026-12-19] |
+| Q-2 | Numérotation des dix ADR consolidés | Numéros neufs à partir de 0053, uniques dans tout le registre ; contrôle par `node .claude/scripts/numeros-libres.mjs` sur toutes les branches | [DÉCISION — porteur du projet, 2026-12-19] |
+| Q-3 | Reclassements discutables | Reclasser 0034, 0036, 0045, 0050, et 0046 à l'archivage de `barometres-emploi` | [DÉCISION — porteur du projet, 2026-12-19] |
+| Q-4 | ADR-0007 et ADR-0012 | Archiver au statut `Rejeté` | [DÉCISION — porteur du projet, 2026-12-19] |
+| Q-5 | Moment de la migration | Immédiatement, par vagues, selon le plan en quatre PR, la PR 1 d'abord | [DÉCISION — porteur du projet, 2026-12-19] |

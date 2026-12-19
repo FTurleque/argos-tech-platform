@@ -30,6 +30,7 @@ Les exigences SUJ-01 à SUJ-14 portent le statut [EXIGENCE] dans la spec de réf
 - **Inclus** : fiches et validateur, dix sujets de la catégorie Développement, catalogue paginé, suivi et fin de suivi, état « Inclus », indicateurs de vignette (éléments sur 30 jours, nombre de personnes à partir de 5), règle de sélection d'une source partagée, élément unique avec ses motifs, échéances par produit, page « Gérer ma veille » dans les quatre mises en page, répartition des vignettes entre « Gérer ma veille » et « Gérer l'actualité » (SUJ-13), sujets à suivre dans « Recherche » (RCH-08, fiche [`recherche-veille`](recherche-veille.md)).
 - **Exclu** : propositions « Pour vous » (lot 2), profil `culture` et sources cinéma et musique (lot 3), saisie ou proposition de sujets par les utilisateurs (D-1), outil MCP du catalogue, logos de marques et images externes. Les 112 autres vignettes de la [réserve](/openspec/changes/archive/2026-12-11-suivre-des-sujets/catalogue-reserve.md) ne sont pas publiées.
 - Les entités suivies par identifiant externe (ADR-0045, Accepté) et le profil emploi (ADR-0046, Accepté) relèvent d'autres changements.
+- Les articles des sources éditoriales ne comptent pas dans l'activité sur 30 jours d'un sujet (SUJ-06), qui reste celle des signaux et des échéances [DÉCISION — ADR-0050, 2026-12-11].
 
 ## Préconditions et déclencheurs
 
@@ -183,7 +184,7 @@ La fiche est relue à chaque restitution : une fiche corrigée s'applique à tou
 |---|---|---|---|
 | Q-1 | Distributions du JDK de `openjdk` au-delà de `eclipse-temurin` et `openjdk-builds-from-oracle` | répondue le 2026-12-10 : aucune autre ; la fiche garde ces deux produits [DÉCISION] | porteur du projet |
 | Q-2 | Conditions de réutilisation et mode de collecte de chaque source éditoriale candidate | répondue le 2026-12-09 ([réserve](/openspec/changes/archive/2026-12-11-suivre-des-sujets/catalogue-reserve.md)) ; seule la source de `quarkus` est active (SUJ-12, Q-23) | exploitant |
-| Q-3 | Comment une source de catalogue (blog, flux) est-elle collectée et identifiée dans `criteres.sources` ? | répondue le 2026-12-10 : les sources éditoriales d'un sujet sont tenues dans un catalogue à part et collectées une fois pour l'instance (SUJ-12, [ADR-0050](../architecture/adr/0050-sources-editoriales-des-sujets.md)) [DÉCISION] | porteur du projet |
+| Q-3 | Comment une source de catalogue (blog, flux) est-elle collectée et identifiée dans `criteres.sources` ? | répondue le 2026-12-10 : les sources éditoriales d'un sujet sont tenues dans un catalogue à part et collectées une fois pour l'instance (SUJ-12, [ADR-0050](../architecture/adr/archive/0050-sources-editoriales-des-sujets.md)) [DÉCISION] | porteur du projet |
 | Q-4 | Portée des critères `technologies` de `java`, `python`, `node-js` (écosystème entier) | répondue le 2026-12-10 : les trois fiches ne déclarent aucun critère `technologies`, seulement des produits du calendrier et des paquets précis [DÉCISION] | porteur du projet |
 | Q-5 | Rubrique d'un signal pour la règle de sélection : aujourd'hui sa source | à confirmer à la collecte des sources partagées | porteur du projet |
 | Q-6 | Libellé du motif d'un abonnement | `TYPE=valeur` en attendant | porteur du projet |

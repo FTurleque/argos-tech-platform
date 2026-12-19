@@ -8,7 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { branchePrincipale, cheminRelatif, decider, git, lireEntreeHook, racineDe } from '../lib/depot.mjs';
 
 const MIGRATIONS = 'argos-server/src/main/resources/db/migration/';
-const ADR = /^docs\/architecture\/adr\/\d{4}-[^/]+\.md$/;
+const ADR = /^docs\/architecture\/adr\/(?:archive\/)?\d{4}-[^/]+\.md$/;
 const ADR_ACCEPTE = /^-\s*\*\*Statut\*\*\s*:\s*\*{0,2}Accepté/m;
 // .env et ses variantes du poste (.env.local, .env.production, .env.avant-maj.local…), hors modèles .env.example.
 const SECRETS = /(^|\/)\.env(\.(?!example$)[\w.-]+)?$|^sauvegardes\//;
