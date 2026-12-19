@@ -47,7 +47,7 @@ function frontmatter(text: string): Record<string, string> | null {
     if (separator < 1 || !/^[a-zA-Z]+$/.test(key)) continue;
     const value = line.slice(separator + 1).trim();
     const quoted = value.length >= 2 && value.startsWith('"') && value.endsWith('"');
-    fields[key] = quoted ? value.slice(1, -1).replaceAll('\\"', '"') : value;
+    fields[key] = quoted ? value.slice(1, -1).replaceAll(String.raw`\"`, '"') : value;
   }
   return fields;
 }
