@@ -140,6 +140,8 @@ ADR-0046 reste actif jusqu'à l'archivage de `barometres-emploi`, puis se reclas
 
 ## Écarts code / tests / specs / documentation
 
+Écart connu, accepté par le porteur : quatre ADR consolidés dépassent 10 Ko (ARCH-0053, ARCH-0060, ARCH-0061, SEC-0057) et treize sections `Decision` dépassent 2000 caractères ; `archgate check` en affiche les avertissements de briefing, qui restent visibles. Les citations « point N » d'un ADR consolidé restent sur l'ADR archivé, dont la numérotation des décisions est exacte.
+
 Aucun écart nouveau constaté entre les ADR et le code lors de cet audit : les décisions lues sont décrites par leurs tests d'architecture (`classement-adr.md`, dernière section). Le sondage du code a porté sur les tests d'architecture et les hooks ; il ne prouve pas la conformité de chaque ADR, ce qui relève de `adr-check`.
 
 ## Stratégie de vérification
@@ -158,4 +160,4 @@ Aucun écart nouveau constaté entre les ADR et le code lors de cet audit : les 
 
 ## Questions ouvertes
 
-Aucune : Q-1 à Q-5 de `proposal.md` sont répondues.
+Q-1 à Q-5 de `proposal.md` sont répondues. Q-6 à Q-10 attendent la relecture du porteur après la fusion des dix ADR consolidés.
