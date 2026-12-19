@@ -20,7 +20,7 @@
 // Code de sortie : 0 sans erreur, 1 en cas d'erreur.
 
 import { readFileSync, readdirSync, statSync, existsSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
-import { join, dirname, resolve, relative, sep } from 'node:path';
+import { join, dirname, resolve, relative, sep, basename } from 'node:path';
 import { tmpdir } from 'node:os';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -458,7 +458,13 @@ function signalerLignes(fichier, ecarts) {
   for (const { ligne, message } of ecarts) erreurs.push(`${rel(fichier)}:${ligne} ${message}`);
 }
 
-const fichiersAdr = () => readdirSync(DOSSIER_ADR).filter((nom) => /^\d{4}-.+\.md$/.test(nom));
+// Chemins, relatifs au dossier des ADR, des ADR actifs et des ADR archivés (sous-dossier `archive/`).
+const NOM_ADR = /^\d{4}-.+\.md$/;
+const fichiersAdr = () => [
+  ...readdirSync(DOSSIER_ADR).filter((nom) => NOM_ADR.test(nom)),
+  ...(existsSync(join(DOSSIER_ADR, 'archive')) ? readdirSync(join(DOSSIER_ADR, 'archive'))
+    .filter((nom) => NOM_ADR.test(nom)).map((nom) => `archive/${nom}`) : []),
+];
 
 // Les baselines sont des documents de cadrage datés ; les documents d'un changement actif disent l'état des autres
 // changements à leur rédaction.
@@ -472,7 +478,7 @@ function verifierStatutsCites(fichiers) {
   for (const nom of fichiersAdr()) {
     const fichier = join(DOSSIER_ADR, nom);
     const texte = readFileSync(fichier, 'utf8');
-    statuts.set(nom.slice(0, 4), statutDeFichierAdr(texte));
+    statuts.set(basename(nom).slice(0, 4), statutDeFichierAdr(texte));
     signalerLignes(fichier, ecartsDecisionProposee(texte));
   }
   for (const fichier of fichiers.filter((candidat) => !estBaseline(candidat))) {
@@ -515,7 +521,7 @@ function verifierStatutsAdr() {
   const decisions = join(ARC42, '09-decisions.md');
   if (!sourcesPresentes([DOSSIER_ADR, index, decisions])) return;
   const fichiers = fichiersAdr()
-    .map((nom) => [nom.slice(0, 4), statutDeFichierAdr(readFileSync(join(DOSSIER_ADR, nom), 'utf8'))]);
+    .map((nom) => [basename(nom).slice(0, 4), statutDeFichierAdr(readFileSync(join(DOSSIER_ADR, nom), 'utf8'))]);
   signalerEcarts(decisions, ecartsStatutsAdr({
     fichiers,
     index: statutsDeIndex(readFileSync(index, 'utf8')),

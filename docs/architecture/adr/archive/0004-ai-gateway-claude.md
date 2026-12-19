@@ -7,11 +7,13 @@ rules: false
 
 # ADR-0004 — Encapsuler Claude derrière un AI Gateway
 
-- **Statut** : Remplacé par [ADR-0029](0029-passerelle-ia-ollama-local.md)
+> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Remplacé par [ADR-0029](../0029-passerelle-ia-ollama-local.md). Ce document est conservé pour l'historique ; Archgate ne le lit plus.
+
+- **Statut** : Remplacé par [ADR-0029](../0029-passerelle-ia-ollama-local.md)
 - **Date** : 2026-09-24
 - **Décideurs** : Non déterminé
 - **Remplace** : —
-- **Remplacé par** : [ADR-0029](0029-passerelle-ia-ollama-local.md) (accepté le 2026-11-18)
+- **Remplacé par** : [ADR-0029](../0029-passerelle-ia-ollama-local.md) (accepté le 2026-11-18)
 
 ## Contexte
 

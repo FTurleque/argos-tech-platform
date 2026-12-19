@@ -335,7 +335,7 @@ Points d'attention de la mise à jour :
 
 ## Lire les journaux et les métriques
 
-Choix d'observabilité : [ADR-0036](../architecture/adr/0036-pile-observabilite-serveur.md) ; exigences EXP-13 à EXP-15 de la fiche [`exploitation-plateforme`](../specifications/exploitation-plateforme.md).
+Choix d'observabilité : [ADR-0036](../architecture/adr/archive/0036-pile-observabilite-serveur.md) ; exigences EXP-13 à EXP-15 de la fiche [`exploitation-plateforme`](../specifications/exploitation-plateforme.md).
 
 **Journaux.** Argos écrit une ligne JSON par événement : `timestamp`, `level`, `loggerName`, `message`, `mdc` (identifiant de corrélation `correlation`, nom de la tâche planifiée `tache`) et, pour une erreur, `exception` (type, message, pile, causes). Tous les événements d'une requête portent le même identifiant, renvoyé au client dans l'en-tête `X-Request-Id` :
 

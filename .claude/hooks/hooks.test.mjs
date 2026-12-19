@@ -168,6 +168,7 @@ test('écritures soumises à confirmation : ADR accepté, seuils, test affaibli'
   const adr = 'docs/architecture/adr/0001-monolithe-modulaire.md';
   assert.equal(decisionEcriture(adr, {}, { actuel: '- **Statut** : Accepté' }), 'ask');
   assert.equal(decisionEcriture(adr, {}, { actuel: '- **Statut** : Proposé' }), undefined);
+  assert.equal(decisionEcriture('docs/architecture/adr/archive/0004-ai-gateway-claude.md', {}, { actuel: '- **Statut** : Accepté' }), 'ask');
   assert.equal(decisionEcriture('LICENSE'), 'ask');
   const seuil = { old_string: '<argos.couverture.lignes>0.85<', new_string: '<argos.couverture.lignes>0.50<' };
   assert.equal(decisionEcriture('argos-server/pom.xml', seuil), 'ask');

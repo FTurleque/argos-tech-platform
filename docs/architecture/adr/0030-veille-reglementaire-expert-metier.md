@@ -10,12 +10,12 @@ rules: false
 - **Statut** : Accepté
 - **Date** : 2026-11-18 (acceptation ; proposition du 2026-11-17)
 - **Décideurs** : porteur du projet (acceptation du 2026-11-18)
-- **Remplace** : [ADR-0018](0018-veille-reglementaire-mkp.md) (remplacé le 2026-11-19)
+- **Remplace** : [ADR-0018](archive/0018-veille-reglementaire-mkp.md) (remplacé le 2026-11-19)
 - **Remplacé par** : —
 
 ## Contexte
 
-- [ADR-0018](0018-veille-reglementaire-mkp.md) intégrait la veille réglementaire dans un module `reg-intel` avec une validation obligatoire par un « MKP » et des domaines métier d'un éditeur de logiciels RH.
+- [ADR-0018](archive/0018-veille-reglementaire-mkp.md) intégrait la veille réglementaire dans un module `reg-intel` avec une validation obligatoire par un « MKP » et des domaines métier d'un éditeur de logiciels RH.
 - Depuis [ADR-0025](0025-produit-ouvert-projet-personnel.md) (Accepté), Argos est un produit ouvert à tous les publics : le rôle s'appelle « expert métier » et les domaines ne sont pas ceux d'un éditeur.
 - Le porteur a tranché le 2026-11-17 (changement [`suivre-veille-reglementaire`](/openspec/changes/archive/2026-11-17-suivre-veille-reglementaire/proposal.md)) : source principale = jeux de données LEGI et JORF de la DILA sous Licence Ouverte, sans l'API PISTE de Légifrance (Q-1) ; rappels J-90, J-30 et J-7 paramétrables (Q-2) ; suivi externe GitHub et GitLab par les adapters `scm`, sans Jira (Q-3) ; aucun dictionnaire type (Q-4).
 - [ADR-0021](0021-double-licence.md) impose des composants gratuits sous licence permissive ; [ADR-0029](0029-passerelle-ia-ollama-local.md) (Accepté) rend l'IA facultative.

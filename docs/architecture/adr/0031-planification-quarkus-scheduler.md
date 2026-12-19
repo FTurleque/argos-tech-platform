@@ -37,7 +37,7 @@ rules: false
 - Toutes déclarent `concurrentExecution = SKIP` ; les tâches `cron` s'exécutent au fuseau `argos.alerting.fuseau` (Europe/Paris par défaut). Chaque méthode planifiée délègue à une méthode publique qui reçoit l'instant courant : les tests l'appellent avec une horloge simulée, le planificateur est désactivé dans le profil de test (`%test.quarkus.scheduler.enabled=false`).
 - La reprise et l'exclusion mutuelle reposent sur PostgreSQL, pas sur le planificateur : réservation `FOR UPDATE SKIP LOCKED` des alertes à envoyer, verrous consultatifs (`pg_try_advisory_lock` pour la collecte d'une source web, `pg_advisory_xact_lock` pour la corrélation), index unique `sync_run_one_running` et battement de cœur `heartbeat_at` pour la collecte des avis, échéances persistées (`prochaine_collecte_le`, `prochaine_collecte`, `prochain_essai`).
 - Deux traitements de la chaîne sécurité ne sont pas planifiés : la synchronisation des sources d'avis se déclenche par `POST /api/v1/ops/sources/{id}/synchronizations` ; le rafraîchissement de l'inventaire d'un projet depuis sa forge (`InventoryService.refresh`) n'a aucun déclencheur en production.
-- La cible est une instance unique du conteneur `argos` sur le Synology ([ADR-0026](0026-hebergement-synology.md), Accepté ; D-11). [ADR-0007](0007-n8n-peripherique.md) (Proposé) limite n8n aux automatisations périphériques.
+- La cible est une instance unique du conteneur `argos` sur le Synology ([ADR-0026](0026-hebergement-synology.md), Accepté ; D-11). [ADR-0007](archive/0007-n8n-peripherique.md) (Rejeté) : le serveur ne dépend pas de n8n.
 
 ## Critères de décision
 

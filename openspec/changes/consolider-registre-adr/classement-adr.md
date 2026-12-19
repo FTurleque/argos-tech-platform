@@ -1,36 +1,38 @@
 # Classement des ADR, un par un
 
-Fichier de travail du changement `consolider-registre-adr`. Tout le contenu est une `[PROPOSITION]` tant que le porteur du projet n'a pas validé le tableau (Q-1 à Q-5 de `proposal.md`) ; aucun fichier d'ADR n'est modifié par l'étape 1.
+Fichier de travail du changement `consolider-registre-adr`. Le porteur du projet a validé le classement et les décisions Q-1 à Q-5 le 2026-12-19 [DÉCISION] ; les domaines marqués « à confirmer » restent des propositions de la session.
 
 ## Lecture du tableau
 
 - **Filtre** (celui de l'index des ADR de minos-code-intelligence, `docs/architecture/adr/README.md`, « Quand écrire un ADR ») : un ADR mémorise une décision **entre options réelles**, **durable** et **coûteuse à inverser**. Un ADR remplacé, une proposition que rien ne porte, une exigence, une description de mécanisme ou une convention de documentation n'en est pas un.
 - **Citations** : nombre de fichiers suivis qui citent l'ADR, hors `docs/audit/`, `openspec/changes/archive/` et le dossier `docs/architecture/adr/` lui-même [EXISTANT — comptage du 2026-12-18 par `git ls-files`, motif `ADR-00nn`].
 - **Actions** : *Garder* (reste un ADR actif, réécrit au format retenu) ; *Consolider* (fusionné avec d'autres dans un ADR consolidé `C1` à `C10`, l'original part dans `archive/` avec un bandeau « remplacé par ») ; *Archiver* (décision remplacée, ou proposition sans changement OpenSpec ; part dans `archive/`) ; *Reclasser* (la décision vit mieux ailleurs ; l'original part dans `archive/` avec un bandeau qui dit où).
-- Un ADR consolidé reprend les décisions en vigueur sans en changer le sens. Les numéros des ADR consolidés sont attribués à l'étape 2, à partir du premier numéro libre (`node .claude/scripts/numeros-libres.mjs`, 0053 au 2026-12-18) ; le numéro 0043 reste réservé.
+- Un ADR consolidé reprend les décisions en vigueur sans en changer le sens. Les numéros 0053 à 0063 sont réservés par l'index des ADR ; le numéro 0043 reste réservé.
 
 ## Registre cible
 
-| Id provisoire | Titre | Domaine | Remplace |
-|---|---|---|---|
-| C1 | Serveur : monolithe modulaire, noyau commun, traitements de fond et planification | architecture | 0001, 0031, 0037, 0039 |
-| C2 | PostgreSQL : stockage principal, recherche plein texte, migrations Flyway | data | 0002, 0015, 0032 |
-| C3 | Isolation des données : rôles applicatifs, RBAC et RLS, comptes et bases | security | 0016, 0035 |
-| C4 | Conservation des données journalisées et purge isolée par règle | data | 0041, 0049 |
-| C5 | Authentification OIDC par Keycloak, session de l'IHM en mémoire, configuration lue à l'exécution | security | 0008, 0027, 0033, 0038 |
-| C6 | Veille des vulnérabilités : modèle canonique, OSV, SBOM CycloneDX, corrélation déterministe | backend | 0003, 0010, 0011, 0013 |
-| C7 | Surfaces exposées : API paginée au format unique, MCP en lecture seule | architecture | 0014, 0040 |
-| C8 | Profils de veille cumulables, un seul affiché, catalogue de sujets | architecture | 0024, 0044, 0051 |
-| C9 | Client desktop Electron : emballage de l'IHM, adresses à l'exécution, distribution sans signature, annonce des versions | architecture | 0022, 0042, 0047, 0048 |
-| C10 | Produit ouvert, licence PolyForm et titularité | general | 0009, 0021, 0025 |
-| 0019 | Java 17+, Quarkus, Vue.js 3, PostgreSQL | general | — (gardé) |
-| 0023 | Contenu séparé de la mise en page, mise en page au choix de l'utilisateur | architecture | — (gardé) |
-| 0026 | Hébergement sur le Synology du porteur | general | — (gardé) |
-| 0028 | Collecte des flux et des pages dans le serveur | backend | — (gardé) |
-| 0029 | Passerelle IA par un modèle local Ollama | backend | — (gardé) |
-| 0030 | Veille réglementaire validée par l'expert métier, données ouvertes JORF | backend | — (gardé) |
-| 0052 | Fournisseur HEIMDALL pour les résumés (Proposé, porté par `fournisseur-heimdall`) | backend | — (gardé) |
-| R | Tenir le registre d'ADR au format Archgate (critères, cycle de vie, identifiants) | general | — (nouveau, Q-1) |
+Format O2 [DÉCISION — porteur du projet, 2026-12-19] : identifiant `{PRÉFIXE}-{NNNN}` (ARCH, BE, DATA, GEN, SEC), fichier `{ID}-{slug}.md`. Préfixe selon le domaine : `architecture` ARCH, `backend` BE, `data` DATA, `general` GEN, `security` SEC. Le domaine de chaque ADR est la proposition de la session ; les cinq domaines dont le choix est discutable portent « (à confirmer) ».
+
+| Ensemble | Identifiant | Titre | Domaine | Remplace |
+|---|---|---|---|---|
+| C1 | ARCH-0053 | Serveur : monolithe modulaire, noyau commun, traitements de fond et planification | architecture (à confirmer : backend) | ADR-0001, 0031, 0037, 0039 |
+| C2 | DATA-0054 | PostgreSQL : stockage principal, recherche plein texte, migrations Flyway | data | ADR-0002, 0015, 0032 |
+| C3 | SEC-0055 | Isolation des données : rôles applicatifs, RBAC et RLS, comptes et bases | security | ADR-0016, 0035 |
+| C4 | DATA-0056 | Conservation des données journalisées et purge isolée par règle | data (à confirmer : backend) | ADR-0041, 0049 |
+| C5 | SEC-0057 | Authentification OIDC par Keycloak, session de l'IHM en mémoire, configuration lue à l'exécution | security | ADR-0008, 0027, 0033, 0038 |
+| C6 | BE-0058 | Veille des vulnérabilités : modèle canonique, OSV, SBOM CycloneDX, corrélation déterministe | backend (à confirmer : data) | ADR-0003, 0010, 0011, 0013 |
+| C7 | ARCH-0059 | Surfaces exposées : API paginée au format unique, MCP en lecture seule | architecture (à confirmer : backend) | ADR-0014, 0040 |
+| C8 | ARCH-0060 | Profils de veille cumulables, un seul affiché, catalogue de sujets | architecture | ADR-0024, 0044, 0051 |
+| C9 | ARCH-0061 | Client desktop Electron : emballage de l'IHM, adresses à l'exécution, distribution sans signature, annonce des versions | architecture | ADR-0022, 0042, 0047, 0048 |
+| C10 | GEN-0062 | Produit ouvert, licence PolyForm et titularité | general | ADR-0009, 0021, 0025 |
+| — | GEN-0019 | Java 17+, Quarkus, Vue.js 3, PostgreSQL | general | — (gardé, ex ADR-0019) |
+| — | ARCH-0023 | Contenu séparé de la mise en page, mise en page au choix de l'utilisateur | architecture (à confirmer : frontend, hors des cinq préfixes de minos) | — (gardé, ex ADR-0023) |
+| — | GEN-0026 | Hébergement sur le Synology du porteur | general | — (gardé, ex ADR-0026) |
+| — | BE-0028 | Collecte des flux et des pages dans le serveur | backend | — (gardé, ex ADR-0028) |
+| — | BE-0029 | Passerelle IA par un modèle local Ollama | backend | — (gardé, ex ADR-0029) |
+| — | BE-0030 | Veille réglementaire validée par l'expert métier, données ouvertes JORF | backend | — (gardé, ex ADR-0030) |
+| — | BE-0052 | Fournisseur HEIMDALL pour les résumés (Proposé, porté par `fournisseur-heimdall`) | backend | — (gardé, ex ADR-0052) |
+| R | GEN-0063 | Tenir le registre d'ADR au format Archgate (critères, cycle de vie, identifiants) | general | — (nouveau) |
 
 Total : **18 ADR actifs** (10 consolidés, 7 gardés, 1 sur le registre) contre 51 ; 19 tant que `barometres-emploi` n'est pas archivé, car ADR-0046 reste actif jusque-là.
 

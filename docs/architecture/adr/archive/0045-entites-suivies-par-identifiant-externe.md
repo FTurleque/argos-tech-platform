@@ -7,10 +7,12 @@ rules: false
 
 # ADR-0045 — Suivre des entités culturelles par leur identifiant dans une source ouverte
 
+> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Reclassé : les exigences de `openspec/specs/entites-suivies/spec.md` portent la décision. Ce document est conservé pour l'historique ; Archgate ne le lit plus.
+
 - **Statut** : Accepté
 - **Date** : 2026-11-29
 - **Décideurs** : porteur du projet (décisions DE-1 à DE-6 du 2026-11-29 ; acceptation de l'ADR à venir)
-- **Précise** : [ADR-0044](0044-catalogue-de-sujets-suivables.md) (catalogue de sujets suivables)
+- **Précise** : [ADR-0044](../0044-catalogue-de-sujets-suivables.md) (catalogue de sujets suivables)
 - **Remplace** : —
 - **Remplacé par** : —
 

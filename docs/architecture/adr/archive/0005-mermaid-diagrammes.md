@@ -7,6 +7,8 @@ rules: false
 
 # ADR-0005 — Utiliser Mermaid comme source des diagrammes d’architecture
 
+> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Reclassé : convention de documentation tenue par `.claude/rules/documentation.md` (section Diagrammes) et `openspec/config.yaml`. Ce document est conservé pour l'historique ; Archgate ne le lit plus.
+
 - **Statut** : Accepté
 - **Date** : 2026-09-24
 - **Décideurs** : cadrage du projet

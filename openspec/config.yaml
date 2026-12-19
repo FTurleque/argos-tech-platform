@@ -11,7 +11,7 @@ context: |
   Migrations : Flyway, un numéro V<n> réservé par changement avant son développement (ADR-0032).
   Fiches fonctionnelles durables : docs/specifications/<capability-path>.md ; index, préfixes d'identifiants et couverture : docs/specifications/README.md.
   Stack acceptée (ADR-0019) : Java 17+, Quarkus, Vue.js 3, PostgreSQL ; API REST + OpenAPI ; client desktop Electron (ADR-0022).
-  Diagrammes : Mermaid uniquement (ADR-0005), versionnés dans le Markdown qui les explique.
+  Diagrammes : Mermaid uniquement, versionnés dans le Markdown qui les explique ; vues C4 en éléments stéréotypés (`«Person»`, `«Software System»`, `«Container»`, `«Component»`, `«interface»`, `«adapter»`, `«node»`, `«database»`).
   Liens internes écrits depuis openspec/ : chemins depuis la racine du dépôt (/docs/...).
 
 # Per-artifact rules: short reminders; the templates carry the structure.

@@ -24,15 +24,13 @@ Les ADR enregistrent les décisions architecturales importantes d’ARGOS.
 
 Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en cours de rédaction dans le worktree local `inscription-premiere-connexion.local`, en fichier non suivi par Git : aucun commit ni aucune branche ne le porte [EXISTANT, vérifié par `git ls-tree` et `git log --all` le 2026-12-08].
 
+Les numéros 0053 à 0063 sont réservés au registre consolidé du changement `consolider-registre-adr` : 0053 à 0062 pour les dix ADR de synthèse et 0063 pour l'ADR du registre.
+
 ### Baseline initiale
 
 - [ADR-0001 — Monolithe modulaire](0001-monolithe-modulaire.md) — **Accepté**
 - [ADR-0002 — PostgreSQL comme stockage principal](0002-postgresql-stockage-principal.md) — **Accepté v2.4**
 - [ADR-0003 — Modèle canonique d’événements](0003-modele-canonique-evenements.md) — **Accepté**
-- [ADR-0004 — AI Gateway Claude](0004-ai-gateway-claude.md) — **Remplacé par ADR-0029**
-- [ADR-0005 — Mermaid pour les diagrammes](0005-mermaid-diagrammes.md) — **Accepté**
-- [ADR-0006 — Collecteurs séparés](0006-collecteurs-separes.md) — **Remplacé par ADR-0028 pour la veille RSS/Atom et web** ; reste de la portée inchangé
-- [ADR-0007 — n8n périphérique](0007-n8n-peripherique.md) — Proposé
 - [ADR-0008 — IAM OIDC](0008-iam-oidc.md) — **Accepté** pour le principe (OIDC, autorisation fine dans ARGOS) ; le choix de l’IdP relève d’ADR-0027
 - [ADR-0009 — PolyForm Internal Use License 1.0.0](0009-licence-polyform-internal-use.md) — **Accepté**
 
@@ -40,13 +38,10 @@ Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en co
 
 - [ADR-0010 — Sources de vulnérabilités](0010-sources-vulnerabilites.md) — **Accepté**
 - [ADR-0011 — SBOM CycloneDX](0011-sbom-cyclonedx.md) — **Accepté**
-- [ADR-0012 — Dependency-Track optionnel](0012-dependency-track-optionnel.md) — Proposé
 - [ADR-0013 — Corrélation déterministe](0013-correlation-deterministe.md) — **Accepté**
 - [ADR-0014 — MCP lecture seule / Streamable HTTP](0014-mcp-readonly-streamable-http.md) — **Accepté**
 - [ADR-0015 — PostgreSQL FTS / pgvector différé](0015-postgresql-fts-pgvector.md) — **Accepté**
 - [ADR-0016 — Workspaces RBAC + RLS](0016-workspace-rbac-rls.md) — **Accepté**
-- [ADR-0017 — POC local Docker puis VM interne](0017-deploiement-vm-conteneurs.md) — **Remplacé** pour la cible VM interne par ADR-0026 ; POC local toujours valable
-- [ADR-0018 — Veille réglementaire et validation MKP](0018-veille-reglementaire-mkp.md) — **Remplacé par ADR-0030**
 
 ### Décisions v2.4
 
@@ -54,7 +49,6 @@ Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en co
 
 ### Gouvernance documentaire
 
-- [ADR-0020 — Spécifier les exigences avec OpenSpec et le schéma `detailed-uml`](0020-specifications-openspec-detailed-uml.md) — **Accepté**
 
 ### Licence
 
@@ -72,9 +66,7 @@ Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en co
 - [ADR-0023 — Mises en page sélectionnables par utilisateur](0023-mises-en-page-selectionnables.md) — **Accepté**
 - [ADR-0024 — Profils de veille extensibles et cumulables](0024-profils-de-veille-extensibles.md) — **Accepté** ; point 2 remplacé en partie par ADR-0051 (affichage d'un profil à la fois)
 - [ADR-0044 — Sujets à suivre depuis un catalogue tenu par l'exploitant](0044-catalogue-de-sujets-suivables.md) — Accepté ; précise ADR-0024
-- [ADR-0045 — Entités culturelles suivies par leur identifiant dans une source ouverte](0045-entites-suivies-par-identifiant-externe.md) — Accepté ; précise ADR-0044
 - [ADR-0046 — Profil emploi : indicateurs officiels du marché du travail, suivis en toute discrétion](0046-profil-emploi-et-indicateurs-officiels.md) — Accepté ; précise ADR-0024 et ADR-0044
-- [ADR-0050 — Collecter les sources éditoriales des sujets comme sources web du catalogue](0050-sources-editoriales-des-sujets.md) — Accepté ; précise ADR-0028 et ADR-0044
 - [ADR-0051 — Cumuler les profils de veille actifs, en afficher un à la fois](0051-un-profil-de-veille-affiche-a-la-fois.md) — Accepté ; remplace en partie le point 2 d'ADR-0024
 - [ADR-0052 — Servir les trois résumés par HEIMDALL, fournisseur local facultatif](0052-fournisseur-heimdall-pour-les-resumes.md) — Proposé ; précise ADR-0029
 
@@ -106,7 +98,6 @@ Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en co
 - [ADR-0031 — Planifier les traitements périodiques avec quarkus-scheduler dans le serveur](0031-planification-quarkus-scheduler.md) — **Accepté**
 - [ADR-0032 — Versionner le schéma PostgreSQL par des migrations SQL Flyway appliquées au démarrage](0032-migrations-flyway.md) — **Accepté**
 - [ADR-0035 — Comptes et isolation des bases de la plateforme](0035-comptes-et-isolation-des-bases.md) — **Accepté** ; précise ADR-0016, ADR-0026 et ADR-0027
-- [ADR-0036 — Pile d'observabilité du serveur](0036-pile-observabilite-serveur.md) — **Accepté**
 
 ### Noyau du serveur
 
@@ -118,9 +109,23 @@ Le numéro 0043 est réservé à l'ADR sur l'inscription en libre-service, en co
 
 ### Outillage de développement
 
-- [ADR-0034 — Vérifier chaque changement par GitHub Actions et suivre les dépendances avec Renovate](0034-integration-continue-github-actions-renovate.md) — **Accepté**
 
-ADR-0007 et ADR-0012 restent **Proposés** : aucune dépendance à n8n ni à Dependency-Track dans le code livré.
+## Archives
+
+Les ADR de [`archive/`](archive/) sont conservés pour l'historique : Archgate ne les lit plus. Ils sont remplacés, rejetés, ou reclassés dans la documentation vivante (arc42, règles de documentation, spécifications).
+
+- [ADR-0004 — AI Gateway Claude](archive/0004-ai-gateway-claude.md) — **Remplacé par ADR-0029**
+- [ADR-0005 — Mermaid pour les diagrammes](archive/0005-mermaid-diagrammes.md) — **Accepté**
+- [ADR-0006 — Collecteurs séparés](archive/0006-collecteurs-separes.md) — **Remplacé par ADR-0028 pour la veille RSS/Atom et web** ; reste de la portée inchangé
+- [ADR-0007 — n8n périphérique](archive/0007-n8n-peripherique.md) — **Rejeté** ; aucune dépendance à n8n dans le code livré (décision du porteur, 2026-12-19)
+- [ADR-0012 — Dependency-Track optionnel](archive/0012-dependency-track-optionnel.md) — **Rejeté** ; aucune dépendance à Dependency-Track dans le code livré (décision du porteur, 2026-12-19)
+- [ADR-0017 — POC local Docker puis VM interne](archive/0017-deploiement-vm-conteneurs.md) — **Remplacé** pour la cible VM interne par ADR-0026 ; POC local toujours valable
+- [ADR-0018 — Veille réglementaire et validation MKP](archive/0018-veille-reglementaire-mkp.md) — **Remplacé par ADR-0030**
+- [ADR-0020 — Spécifier les exigences avec OpenSpec et le schéma `detailed-uml`](archive/0020-specifications-openspec-detailed-uml.md) — **Accepté**
+- [ADR-0034 — Vérifier chaque changement par GitHub Actions et suivre les dépendances avec Renovate](archive/0034-integration-continue-github-actions-renovate.md) — **Accepté**
+- [ADR-0036 — Pile d'observabilité du serveur](archive/0036-pile-observabilite-serveur.md) — **Accepté**
+- [ADR-0045 — Entités culturelles suivies par leur identifiant dans une source ouverte](archive/0045-entites-suivies-par-identifiant-externe.md) — Accepté ; précise ADR-0044
+- [ADR-0050 — Collecter les sources éditoriales des sujets comme sources web du catalogue](archive/0050-sources-editoriales-des-sujets.md) — Accepté ; précise ADR-0028 et ADR-0044
 
 Utiliser [`gabarit/template.md`](gabarit/template.md) (niveau Standard) pour toute nouvelle décision ; [`gabarit/adr-light.md`](gabarit/adr-light.md) et [`gabarit/adr-extended.md`](gabarit/adr-extended.md) couvrent les décisions simples et les décisions difficiles à inverser. Le choix du niveau est décrit dans le skill `adr-policy` (`templates/adr.md`).
 

@@ -42,7 +42,7 @@ Inclus : catalogue, profils actifs, veille du profil demandé ou union des veill
 
 | Profil | Sources | Objets suivis | Rapprochement | Garde-fous | Statut |
 |---|---|---|---|---|---|
-| `developpeur` | OSV, NVD, KEV, EPSS, CERT-FR, éditeurs, endoflife.date | projets, composants (SBOM, PURL) | PURL + plage de versions, déterministe | IA sans décision d'impact | [EXISTANT] au catalogue (`argos-server/src/main/resources/catalog/profils/developpeur.json`, `catalog/profil/CatalogueProfilsTest`) — ADR-0010, ADR-0011, ADR-0013 (Acceptés) ; ADR-0012 (Proposé) |
+| `developpeur` | OSV, NVD, KEV, EPSS, CERT-FR, éditeurs, endoflife.date | projets, composants (SBOM, PURL) | PURL + plage de versions, déterministe | IA sans décision d'impact | [EXISTANT] au catalogue (`argos-server/src/main/resources/catalog/profils/developpeur.json`, `catalog/profil/CatalogueProfilsTest`) — ADR-0010, ADR-0011, ADR-0013 (Acceptés) ; ADR-0012 (Rejeté) |
 | `expert-metier` | Légifrance, net-entreprises, BOSS, DGCL, DGAFP, caisses de retraite | domaines métier, modules produits | nature, NOR, codes modifiés, dictionnaire métier | validation par l'expert avant diffusion ; aucun avis juridique | [EXISTANT] au catalogue (`argos-server/src/main/resources/catalog/profils/expert-metier.json`, `catalog/profil/CatalogueProfilsTest`), rapprochement mis en œuvre par `regintel` (`argos-server/src/main/java/io/argos/regintel/Qualification.java`) — ADR-0030 (Accepté), qui remplace ADR-0018 |
 
 ### Manifeste de profil

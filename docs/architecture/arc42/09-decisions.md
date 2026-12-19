@@ -16,12 +16,12 @@ La colonne « Date » reprend la ligne « Date » de l’en-tête de chaque ADR 
 | ADR-0004 | Encapsuler Claude derrière un AI Gateway | Remplacé par ADR-0029 | 2026-09-24 | — |
 | ADR-0005 | Utiliser Mermaid comme source des diagrammes d’architecture | Accepté | 2026-09-24 | — |
 | ADR-0006 | Maintenir FreshRSS et changedetection.io comme systèmes séparés | Remplacé par ADR-0028 pour la veille RSS/Atom et web | 2026-09-24 | — |
-| ADR-0007 | Limiter n8n aux automatisations périphériques | Proposé | 2026-09-24 | — |
+| ADR-0007 | Limiter n8n aux automatisations périphériques | Rejeté | 2026-09-24 | — |
 | ADR-0008 | Utiliser l’IdP d’entreprise via OIDC en première intention | Accepté | 2026-11-24 | — |
 | ADR-0009 | Utiliser PolyForm Internal Use License 1.0.0 | Accepté | 2026-09-24 | — |
 | ADR-0010 | OSV principal, enrichi par NVD / KEV / EPSS / CERT-FR | Accepté | 2026-11-24 | — |
 | ADR-0011 | CycloneDX comme inventaire SBOM de référence | Accepté | 2026-11-24 | — |
-| ADR-0012 | Dependency-Track optionnel au POC | Proposé | 2026-09-27 | — |
+| ADR-0012 | Dependency-Track optionnel au POC | Rejeté | 2026-09-27 | — |
 | ADR-0013 | Corrélation signal ↔ projet déterministe | Accepté | 2026-11-24 | — |
 | ADR-0014 | Serveur MCP intégré, lecture seule, Streamable HTTP | Accepté | 2026-11-24 | — |
 | ADR-0015 | PostgreSQL FTS au MVP, pgvector différé | Accepté | 2026-11-24 | — |

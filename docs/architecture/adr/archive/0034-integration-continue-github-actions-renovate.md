@@ -7,6 +7,8 @@ rules: false
 
 # ADR-0034 — Vérifier chaque changement par GitHub Actions et suivre les dépendances avec Renovate
 
+> **Archivé le 2026-12-19** (consolidation du registre, changement `consolider-registre-adr`). Reclassé : l'intégration continue est décrite par [arc42 §8.11](../../arc42/08-concepts-transverses.md#811-tests) et `.github/workflows/integration-continue.yml`. Ce document est conservé pour l'historique ; Archgate ne le lit plus.
+
 - **Statut** : Accepté
 - **Date** : 2026-11-29 (acceptation ; proposition du 2026-11-24)
 - **Décideurs** : porteur du projet (choix de la plateforme, du robot de mises à jour et du seuil de couverture, 2026-11-24 ; acceptation du 2026-11-29)
@@ -18,9 +20,9 @@ rules: false
 ## Contexte
 
 - Le dépôt est hébergé sur GitHub ; il réunit un serveur Maven/Quarkus, une IHM Vue.js 3, un client Electron, une campagne Playwright et des scripts Node.
-- Les tests du serveur demandent Docker (base PostgreSQL jetable des Dev Services, [ADR-0032](0032-migrations-flyway.md)) ; l'image Docker est construite sans eux (`Dockerfile`, étage `server`).
+- Les tests du serveur demandent Docker (base PostgreSQL jetable des Dev Services, [ADR-0032](../0032-migrations-flyway.md)) ; l'image Docker est construite sans eux (`Dockerfile`, étage `server`).
 - L'audit du 2026-11-21 relève l'absence de toute exécution automatique des tests (AUD-TST-01) et de toute veille automatisée des dépendances, images Docker comprises (AUD-DEP-05) ; le changement OpenSpec [`mettre-en-place-integration-continue`](/openspec/changes/archive/2026-11-24-mettre-en-place-integration-continue/proposal.md) en porte la correction.
-- Le projet est porté par un mainteneur unique, avec des outils gratuits et des licences permissives ([ADR-0021](0021-double-licence.md), [ADR-0025](0025-produit-ouvert-projet-personnel.md)).
+- Le projet est porté par un mainteneur unique, avec des outils gratuits et des licences permissives ([ADR-0021](../0021-double-licence.md), [ADR-0025](../0025-produit-ouvert-projet-personnel.md)).
 
 ## Critères de décision
 
@@ -104,4 +106,4 @@ La protection de `main` par le statut du workflow est un réglage du dépôt Git
 
 ## Notes
 
-arc42 [§8.11](../arc42/08-concepts-transverses.md#811-tests) décrit les contrôles exécutés.
+arc42 [§8.11](../../arc42/08-concepts-transverses.md#811-tests) décrit les contrôles exécutés.
