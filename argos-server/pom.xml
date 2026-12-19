@@ -36,7 +36,7 @@
     <deploy-plugin.version>3.2.0</deploy-plugin.version>
     <site-plugin.version>3.22.0</site-plugin.version>
     <compiler-plugin.version>3.16.0</compiler-plugin.version>
-    <surefire-plugin.version>3.6.1</surefire-plugin.version>
+    <surefire-plugin.version>3.7.0</surefire-plugin.version>
     <!-- Inventaire des dépendances tierces et de leurs licences (profil « licences », décision F3 du
          porteur du projet, 2026-11-19). CycloneDX Maven Plugin, licence Apache-2.0. -->
     <cyclonedx-plugin.version>2.9.3</cyclonedx-plugin.version>
