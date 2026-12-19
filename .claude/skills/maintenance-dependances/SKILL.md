@@ -9,7 +9,7 @@ description: Mettre à jour les dépendances, images, actions GitHub d'ARGOS, tr
 
 - Java 17 minimum (GEN-0019) et Node.js 22 (workflow et `Dockerfile`) : une version majeure au-delà se décide avec le porteur. Quarkus est sur la LTS 3.40 (`README.md`) ; Quarkus 4 exige Java 21.
 - `jacoco-maven-plugin` suit l'agent JaCoCo du BOM Quarkus.
-- Renovate ne propose pas les majeures des images Java, Node.js et `postgres` ni de `@types/node` (ADR-0034) ; la montée de PostgreSQL suit le guide de déploiement.
+- Renovate ne propose pas les majeures des images Java, Node.js et `postgres` ni de `@types/node` ([arc42 §8.11](../../../docs/architecture/arc42/08-concepts-transverses.md#811-tests)) ; la montée de PostgreSQL suit le guide de déploiement.
 - Licences permissives d'office, tout copyleft sur décision (GEN-0062) ; outils et services gratuits.
 - Actions épinglées par empreinte de commit ; `npm ci --ignore-scripts` ; une version publiée depuis trois jours au moins.
 

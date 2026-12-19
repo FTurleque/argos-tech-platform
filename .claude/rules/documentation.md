@@ -14,7 +14,7 @@ S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [regis
 | Contenu | Emplacement |
 |---|---|
 | arc42 (12 sections) | `docs/architecture/arc42/` |
-| ADR | `docs/architecture/adr/NNNN-titre-en-kebab.md`, modèle `gabarit/template.md` |
+| ADR | `docs/architecture/adr/{PRÉFIXE}-{NNNN}-{slug}.md`, modèle `gabarit/template.md` ; archives dans `adr/archive/` |
 | Diagrammes d'architecture `D-nn` et leur inventaire | `docs/architecture/diagrams/` (`README.md`) |
 | Qualité, risques, baselines | `docs/architecture/quality/`, `docs/architecture/risks/`, `docs/architecture/baseline-v*.md` |
 | Fiche durable d'une capacité, diagrammes métier `DF-*` | `docs/specifications/<capacité>.md`, modèle `_modele-fiche-capacite.md`, inventaire dans `docs/specifications/README.md` |
@@ -38,9 +38,11 @@ S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [regis
 
 ## ADR
 
-- Numéro : `node .claude/scripts/numeros-libres.mjs`, qui parcourt toutes les branches et worktrees ; un numéro réservé dans `adr/README.md` n'est pas libre.
-- En-tête YAML exigé par Archgate : `id: ADR-NNNN`, `title: "…"` (sans le numéro), `domain: architecture`, `rules: false`. Le statut n'est pas dans l'en-tête mais sur la ligne `- **Statut** :`.
-- Fiche d'identité : `# ADR-NNNN — Titre`, puis `Statut`, `Date`, `Décideurs`, `Remplace`, `Remplacé par` (et `Précise` si besoin). Sections du modèle : Contexte, Critères de décision, Options considérées, Décision, Conséquences (positives, négatives, neutres), Méthode de validation, Traçabilité.
+- Format et convention : GEN-0063 (règle Archgate compagnon, lue par `archgate check`). Un ADR ne s'écrit que pour une décision entre options réelles, durable et coûteuse à inverser (« Quand écrire un ADR », `adr/README.md`) ; sinon le contenu va dans OpenSpec, `.claude/rules/`, arc42 ou le commit.
+- Numéro : `node .claude/scripts/numeros-libres.mjs`, qui parcourt toutes les branches et worktrees ; un numéro réservé dans `adr/README.md` n'est pas libre. Un numéro est unique registre et archive compris, jamais réutilisé.
+- Nom de fichier `{PRÉFIXE}-{NNNN}-{slug}.md` ; préfixe du domaine : `ARCH` architecture, `BE` backend, `DATA` données, `GEN` général, `SEC` sécurité.
+- En-tête YAML exigé par Archgate : `id: {PRÉFIXE}-{NNNN}`, `title: "…"` (sans l'identifiant, égal au titre `#`), `domain`, `rules` (`true` avec un `{ID}-{slug}.rules.ts` à côté). Le statut n'est pas dans l'en-tête mais sur la ligne `- **Statut** :`.
+- Fiche d'identité : `# Titre`, puis `Statut`, `Date`, `Décideurs`, `Remplace`, `Remplacé par`. Sections du gabarit : `Context`, `Decision`, `Do's and Don'ts`, `Consequences`, `Compliance and Enforcement`, `References`.
 - Statuts : `Proposé`, `Accepté`, `Déprécié`, `Remplacé`, `Rejeté`. Un nouvel ADR reste `Proposé` jusqu'à l'accord du porteur ; il passe `Accepté`, ou son écart est consigné, à la fusion du changement qui l'applique.
 - Un ADR accepté ne change pas de décision : un nouvel ADR le remplace et les deux se citent (`Remplace` / `Remplacé par`). Seuls une clarification, un lien ou un changement de statut le touchent (le hook `garde-ecriture` demande confirmation).
 - Jamais de suppression ni de renumérotation d'un ADR versionné. Un ADR remplacé, rejeté ou reclassé se range dans `docs/architecture/adr/archive/` avec un bandeau d'archivage ; Archgate ne le lit plus, `scripts/verifier-docs.mjs` le contrôle toujours.

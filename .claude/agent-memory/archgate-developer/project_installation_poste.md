@@ -9,7 +9,7 @@ Depuis le 2026-11-20, ARGOS tourne sur le poste du porteur avec des données ré
 
 **Why:** le porteur veut tester en usage réel et faire des retours ; les changements OpenSpec sont archivés avec leurs vérifications réelles reportées en recette (`docs/deploiement/recette-poste.md`, qui porte l'état de chaque recette).
 
-**How to apply:** un écart de recette ouvre un nouveau changement OpenSpec ; ne pas modifier ADR-0027 / D-11 sans validation humaine. L'image et le schéma en service se lisent sur le poste (`docker ps`, `docker images argos`), pas dans cette note.
+**How to apply:** un écart de recette ouvre un nouveau changement OpenSpec ; ne pas modifier SEC-0057 / D-11 sans validation humaine. L'image et le schéma en service se lisent sur le poste (`docker ps`, `docker images argos`), pas dans cette note.
 
 **Mettre à jour la pile :**
 
