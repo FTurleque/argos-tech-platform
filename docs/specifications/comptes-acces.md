@@ -11,6 +11,7 @@
 | Changements archivés du 2026-12-09, suite | [`exiger-https-portail-distant`](/openspec/changes/archive/2026-12-09-exiger-https-portail-distant/proposal.md) (ACC-11 modifiée, ACC-16 ; recette R-7 depuis un second poste : changement [`recetter-deploiement-nas-et-postes`](/openspec/changes/recetter-deploiement-nas-et-postes/proposal.md)) ; [`durcir-ia-invitations-et-liens-desktop`](/openspec/changes/archive/2026-12-09-durcir-ia-invitations-et-liens-desktop/proposal.md) (ACC-19 ; migration `V40__lecture_invitations_reservee_aux_administrateurs.sql`) |
 | Changement archivé du 2026-12-13 | [`completer-le-parametrage`](/openspec/changes/archive/2026-12-13-completer-le-parametrage/proposal.md) (ACC-20 à ACC-25) |
 | Changement archivé du 2026-12-18 | [`mettre-en-cache-les-fichiers-de-l-ihm`](/openspec/changes/archive/2026-12-18-mettre-en-cache-les-fichiers-de-l-ihm/proposal.md) (ACC-26) |
+| Changement actif | [`retirer-inscription-ouverte`](/openspec/changes/retirer-inscription-ouverte/proposal.md) (ACC-02 modifiée, ACC-27) |
 | Statut de la capacité | livrée |
 | Composants (arc42 §5) | `API & Security`, `workspace`, `audit` ; `Vue.js 3 SPA` et `Client desktop Electron` (ACC-07 à ACC-10) |
 
@@ -72,7 +73,8 @@ API : `/api/v1/moi`, `/api/v1/espaces`, `/api/v1/espaces/{espaceId}/nom` (PUT), 
 | Authentification obligatoire | ACC-01 | SEC-0057 (Accepté) | [EXISTANT] — `api/comptes/AuthentificationTest` |
 | La base ne rend les invitations d'un espace, et par elles le compte de leur auteur, qu'aux administrateurs de cet espace et au destinataire de chaque invitation, même pour une requête qui contourne le service ; un lecteur ou un contributeur ne les lit pas ; un rôle retiré s'applique à la requête suivante | ACC-19 | AUD-DOC-41 ; ADR-0016 ; décisions du porteur du projet, 2026-12-05 (Q-1, Q-2) | [EXISTANT — migration V40 : politique `invitation_lecture`, fonction `argos_compte_visible`] ; `api/comptes/DefenseEnProfondeurTest#lectureDesInvitationsReserveeAuxAdministrateursEtAuDestinataire`, `#auteurDUneInvitationInvisibleDUnMembreNonAdministrateur` |
 | Création du compte à la première connexion, quand l'inscription est admise | ACC-02 | GEN-0062 (Accepté) | [EXISTANT] — `api/comptes/PremiereConnexionTest` |
-| Inscription sur invitation : compte créé seulement pour un e-mail vérifié destinataire d'une invitation en attente, ou pour l'administrateur plateforme initial (`ARGOS_ADMIN_EMAIL`) ; toute autre personne authentifiée reçoit 403 `INSCRIPTION_SUR_INVITATION` sans compte. La valeur `ouverte` d'`argos.comptes.inscription` (défaut `invitation`) crée le compte de toute personne authentifiée | ACC-02 | Q-2 (2026-11-16) ; Q-9 (2026-12-05) | [DÉCISION] — implémentée (`workspace/ComptesService`) ; le mode `invitation` est vérifié par `api/comptes/PremiereConnexionTest` (ACC-02-S3, S4) et le mode `ouverte` par `api/comptes/InscriptionOuverteTest` (ACC-02-S5) |
+| Inscription sur invitation : compte créé seulement pour un e-mail vérifié destinataire d'une invitation en attente, ou pour l'administrateur plateforme initial (`ARGOS_ADMIN_EMAIL`) ; toute autre personne authentifiée reçoit 403 `INSCRIPTION_SUR_INVITATION` sans compte. Aucun réglage ne dispense d'invitation : seul un administrateur invite des utilisateurs, et un réglage `argos.comptes.inscription=ouverte` n'a aucun effet | ACC-02 | Q-2 (2026-11-16) ; Q-9 (2026-12-05) ; porteur du projet, 2026-12-19 | [DÉCISION] — implémentée (`workspace/ComptesService`), vérifiée par `api/comptes/PremiereConnexionTest` (ACC-02-S3, S4) et `api/comptes/InscriptionSurInvitationSeuleTest` (ACC-02-S5) |
+| Une personne n'a qu'un compte : un sujet OIDC n'a jamais deux comptes, la reconnexion renvoie le compte existant ; l'adresse e-mail vérifiée n'est pas unique en base (Q-18) | ACC-27 | porteur du projet, 2026-12-19 | [DÉCISION] — contrainte `compte.sujet_oidc` unique (`V2__comptes_et_acces.sql`), prouvée par `api/comptes/CompteUniqueParSujetTest` |
 | Profil de veille `developpeur` activé à la création du compte | ACC-02, PRF-01 | Q-3 (2026-11-16) | [DÉCISION] — implémentée : l'événement `CompteCree` active le profil dans les préférences du compte (`io.argos.api.preference.ActivationProfilParDefaut`) |
 | Espaces et rôles ; un espace garde au moins un administrateur, y compris en cas de changements concurrents (verrou de la ligne de l'espace) | ACC-03 | SEC-0055 | [EXISTANT] — `api/comptes/EspacesEtRolesTest` |
 | Cloisonnement par espace, dans le service et par la RLS | ACC-04 | SEC-0055 | [EXISTANT] — `api/comptes/CloisonnementTest`, `api/comptes/CouvertureRlsTest` |
@@ -126,7 +128,7 @@ flowchart TD
     B -- "non" --> C["Connexion auprès du<br/>fournisseur d'identité"]
     C -- "refusée" --> D["Message d'échec<br/>aucun compte créé"]
     C -- "acceptée" --> E{"Compte Argos<br/>existant ?"}
-    E -- "non" --> I{"Inscription admise ?<br/>administrateur initial,<br/>mode ouverte ou invitation<br/>en attente pour son e-mail vérifié"}
+    E -- "non" --> I{"Inscription admise ?<br/>administrateur initial<br/>ou invitation<br/>en attente pour son e-mail vérifié"}
     I -- "non" --> J["Refus explicite<br/>aucun compte créé"]
     I -- "oui" --> F["Création du compte<br/>sans espace"]
     E -- "oui" --> G["Espaces dont la personne<br/>est membre"]
@@ -134,7 +136,7 @@ flowchart TD
     B -- "oui" --> G
 ```
 
-Une première connexion crée un compte sans aucun accès : la personne crée son propre espace ou rejoint celui qui l'a invitée. Sans invitation, la personne authentifiée reçoit un refus explicite et aucun compte n'est créé.
+Une première connexion crée un compte sans aucun accès : la personne crée son propre espace ou rejoint celui qui l'a invitée. Sans invitation, la personne authentifiée reçoit un refus explicite et aucun compte n'est créé, quel que soit le réglage de l'instance. Une personne n'a qu'un compte, retrouvé à chaque connexion.
 
 ### DF-ACC-2 — Ouverture d'une vue de l'IHM
 
@@ -191,7 +193,7 @@ L'écoute se ferme à la première des deux issues : le retour au bon state ou l
 
 Scénarios ACC-01-S1 à ACC-06-S1 du changement, couverts par les tests de `argos-server/src/test/java/io/argos/api/comptes/`.
 
-Scénarios ACC-02-S3 à ACC-02-S5 [EXISTANT — `appliquer-reliquats-documentation`] : refus sans invitation (403 `INSCRIPTION_SUR_INVITATION`, aucun compte), administrateur plateforme initial (compte avec l'administration de la plateforme, sans autre espace que les siens) et mode `ouverte` (compte sans administration ni espace), prouvés par `api/comptes/PremiereConnexionTest#inscriptionSansInvitationRefusee`, `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` et `api/comptes/InscriptionOuverteTest#inscriptionOuverteCreeLeCompteSansInvitationNiEspace` (profil de test `argos.comptes.inscription=ouverte`).
+Scénarios ACC-02-S3 à ACC-02-S5 [EXISTANT — `appliquer-reliquats-documentation`, `retirer-inscription-ouverte`] : refus sans invitation (403 `INSCRIPTION_SUR_INVITATION`, aucun compte), administrateur plateforme initial (compte avec l'administration de la plateforme, sans autre espace que les siens) et réglage `ouverte` sans effet (refus identique), prouvés par `api/comptes/PremiereConnexionTest#inscriptionSansInvitationRefusee`, `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` et `api/comptes/InscriptionSurInvitationSeuleTest` (profil de test `argos.comptes.inscription=ouverte`). Scénarios ACC-27-S1 et ACC-27-S2 : `api/comptes/CompteUniqueParSujetTest`.
 
 Scénarios ACC-14-S1 et ACC-14-S2 : `argos-desktop/test/connexion.test.js`.
 
@@ -240,7 +242,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | Q-6 | Quelles redirections et origines du client `argos-ui` déclarer dans le royaume de production ? | répondue pour le royaume livré : l'adresse publique d'Argos (`ARGOS_PUBLIC_URL`), exacte et sans joker (ACC-11, ACC-13) ; à régler à l'import ou dans la console | porteur du projet |
 | Q-7 | Reformuler ACC-01 (« seuls l'état de santé et l'identité du serveur restent publics ») à l'archivage pour renvoyer à ACC-12 ? | ouverte | porteur du projet |
 | Q-8 | OTP obligatoire pour l'administrateur plateforme (AUD-SEC-29, « envisager ») ? | ouverte : hors du changement `rendre-portail-deployable` | porteur du projet |
-| Q-9 | La condition d'admission figure-t-elle dans ACC-02 et ACC-02-S1 de la spec de référence ? | répondue le 2026-12-05 : oui, le compte est créé quand le mode d'inscription l'admet ou pour l'administrateur plateforme initial [DÉCISION] | porteur du projet |
+| Q-9 | La condition d'admission figure-t-elle dans ACC-02 et ACC-02-S1 de la spec de référence ? | répondue le 2026-12-05 : oui, le compte est créé quand le mode d'inscription l'admet ou pour l'administrateur plateforme initial ; le mode `ouverte` est retiré par la décision du 2026-12-19, l'inscription se faisant sur invitation seule [DÉCISION] | porteur du projet |
 | Q-10 | La déconnexion remplace-t-elle la vue affichée ? | répondue le 2026-12-05 : oui, l'écran de connexion remplace la vue affichée, publique ou protégée (ACC-08-S4) [DÉCISION] | porteur du projet |
 | Q-11 | Le portail web annonce-t-il la déconnexion aux aides techniques après le détour par le fournisseur ? | répondue le 2026-12-05 : non, le retour charge une page neuve et rien n'est écrit dans le stockage de session pour l'annoncer (ACC-08-S1) ; le focus sur le titre de la connexion vaut tant que l'IHM reste dans la même page, cas du client desktop [DÉCISION] | porteur du projet |
 | Q-12 | Que devient l’écran « aucun compte ARGOS » à l’expiration de la session, et comment une vue publique qui reste affichée dit-elle l’expiration ? | répondue le 2026-12-06 : l’écran de refus cède la place à la connexion, sans vue de retour ; une autre vue publique reste, avec la mention visible « Session expirée » dans l’en-tête, annoncée, et le focus de « Se déconnecter » passe à « Se connecter » [DÉCISION] | porteur du projet |
@@ -249,6 +251,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | Q-15 | Où va le focus quand « Fermer » retire le bandeau d’un refus (403) ? | répondue le 2026-12-06 : au titre de la vue affichée, ou à la zone de contenu tant que ce titre attend les données [DÉCISION] | porteur du projet |
 | Q-16 | Combien de temps conserver les invitations acceptées, révoquées ou expirées d'un espace, qu'aucune purge ne supprime ? | [QUESTION] ouverte : la durée est absente des sources ; le porteur du projet l'a renvoyée à plus tard le 2026-12-05, hors de `borner-listes-mcp-et-invitations` (la liste est paginée, PERF-07) [DÉCISION] | porteur du projet |
 | Q-17 | Le statut d'ACC-02 se pose-t-il par scénario ou pour l'exigence entière ? | répondue le 2026-12-08 : pour l'exigence entière ; ACC-02 est [EXIGENCE] depuis le test d'ACC-02-S5 (2026-12-09) [DÉCISION] | porteur du projet |
+| Q-18 | Une adresse e-mail vérifiée ne peut-elle correspondre qu'à un compte ? | [QUESTION] ouverte : deux sujets OIDC qui déclarent la même adresse donneraient deux comptes ; le royaume livré refuse les adresses en double (`duplicateEmailsAllowed: false`, `deploiement/keycloak/argos-realm.json`) sans que ACC-13-S4 le contrôle ; aucune contrainte en base (l'adresse suit le jeton, ALR-08). Recommandation : ajouter cette valeur au contrôle du royaume ; question Q-2 de `retirer-inscription-ouverte` | porteur du projet |
 
 ## Traçabilité
 
@@ -259,7 +262,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | ACC-02 | ACC-02-S2 | DC-1 | 1.1, 1.2, 2.2 | `api/comptes/PremiereConnexionTest#connexionRefuseeParLeFournisseur` |
 | ACC-02 | ACC-02-S3 | `appliquer-reliquats-documentation` D5 ; DF-ACC-1 | 5.1 | [EXISTANT] `api/comptes/PremiereConnexionTest#inscriptionSansInvitationRefusee` |
 | ACC-02 | ACC-02-S4 | `appliquer-reliquats-documentation` D5 ; DF-ACC-1 | 5.1, 5.2 | [EXISTANT] `api/comptes/PremiereConnexionTest#administrateurPlateformeInitial` |
-| ACC-02 | ACC-02-S5 | `appliquer-reliquats-documentation` D5 ; DF-ACC-1 | 5.1, 5.2 | [EXISTANT] `api/comptes/InscriptionOuverteTest#inscriptionOuverteCreeLeCompteSansInvitationNiEspace` |
+| ACC-02 | ACC-02-S5 | `retirer-inscription-ouverte` D1 ; DF-ACC-1 | 1.1, 1.3 | [EXISTANT] `api/comptes/InscriptionSurInvitationSeuleTest#reglageOuvertNeDispenseDePasDInvitation` |
 | ACC-03 | ACC-03-S1, ACC-03-S2 | DC-1 | 3.1, 3.2 | `api/comptes/EspacesEtRolesTest`, `api/comptes/ContratOpenApiTest` |
 | ACC-04 | ACC-04-S1, ACC-04-S2 | DC-1, DC-2 ; `prouver-isolation-entre-espaces` D1, D3 | 3.3 | `api/comptes/CloisonnementTest`, `api/comptes/CouvertureRlsTest` ; `api/comptes/IsolationObjetsTest` et `securite/matrice-isolation.tsv` : chaque opération sur objet refusée aux rôles étrangers, sans donnée, et sans effet pour une opération à effet (ACC-04, sans exigence propre : [DÉCISION] du porteur du projet, 2026-11-29, Q-2) ; RCH-04-S2 et ABO-08-S2 pour les objets personnels |
 | ACC-05 | ACC-05-S1, ACC-05-S2 | DC-1 | 3.1, 3.2 | `api/comptes/InvitationsTest`, `api/comptes/ContratOpenApiTest` |
@@ -271,6 +274,7 @@ Scénarios ACC-07-S1 à ACC-10-S4 : tests `node:test` d'`argos-ui/tests/` et d'`
 | ACC-11 | ACC-11-S1 à ACC-11-S4 | `rendre-portail-deployable` D1, D2 ; DC-1, DC-2 ; ACC-11-S2 : `2026-12-09-exiger-https-portail-distant` D1, D3 | 1.1 à 1.4, 2.1 à 2.3 ; `2026-12-09-exiger-https-portail-distant` 3.1 à 3.3, 4.2 | `argos-ui/tests/session.test.mjs`, `bundle.test.mjs` ; `api/comptes/RoyaumeLivreTest` ; recette R-7 |
 | ACC-12 | ACC-12-S1 à ACC-12-S4 | `rendre-portail-deployable` D3, D4 | 4.1, 4.2 | `api/comptes/CheminsPublicsTest`, `api/security/EnTetesSecuriteTest` ; recette R-7 |
 | ACC-26 | ACC-26-S1 à ACC-26-S4 | `mettre-en-cache-les-fichiers-de-l-ihm` D1, D2 | 1.1 à 1.4, 1.6 | `api/EnTetesCacheTest` ; `argos-ui/tests/noms-a-empreinte.test.mjs` ; E2E `e2e/tests/cache-ihm.spec.ts` |
+| ACC-27 | ACC-27-S1, ACC-27-S2 | `retirer-inscription-ouverte` D2 | 2.1 | [EXISTANT] `api/comptes/CompteUniqueParSujetTest#reconnexionRetrouveLeMemeCompte`, `#secondCompteDuMemeSujetRefuse` |
 | ACC-13 | ACC-13-S1 à ACC-13-S4 | `rendre-portail-deployable` D5 | 3.1 à 3.3 | `api/comptes/RoyaumeLivreTest` ; `scripts/verifier-royaume.test.mjs` |
 | ACC-14 | ACC-14-S1, ACC-14-S2 | `durcir-autorisations-et-debits` D4 ; DF-ACC-3 | 4.1, 4.2 | `argos-desktop/test/connexion.test.js` |
 | ACC-15 | S1, S2 | `2026-11-27-retenir-importer-et-paginer` design.md D7 | 3.1 | `audit/JournalRefusTest` |

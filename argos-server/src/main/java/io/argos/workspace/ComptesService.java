@@ -24,16 +24,12 @@ import io.argos.horloge.LectureHeure;
  * Comptes Argos (ACC-02).
  *
  * <p>Le compte est créé à la première connexion OIDC réussie, sans aucune appartenance
- * (design.md D2). En mode {@code invitation} (Q-2), la création exige une invitation en
+ * (design.md D2). L'inscription se fait sur invitation (Q-2) : la création exige une invitation en
  * attente adressée à l'e-mail vérifié de la personne, ou l'adresse de l'administrateur
- * plateforme initial.
+ * plateforme initial. Un sujet OIDC n'a qu'un compte (ACC-27).
  */
 @ApplicationScoped
 public class ComptesService {
-
-    /** Mode d'inscription : {@code invitation} (décision Q-2) ou {@code ouverte}. */
-    @ConfigProperty(name = "argos.comptes.inscription", defaultValue = "invitation")
-    String modeInscription;
 
     /** E-mail vérifié de l'administrateur plateforme créé à sa première connexion. */
     @ConfigProperty(name = "argos.comptes.admin-plateforme-initial")
@@ -78,13 +74,12 @@ public class ComptesService {
     }
 
     /**
-     * Crée le compte du sujet si l'inscription est admise (administrateur initial, inscription ouverte ou invitation en
-     * attente) ; une création concurrente du même sujet n'en produit pas de second.
+     * Crée le compte du sujet si l'inscription est admise (administrateur initial ou invitation en attente) ; une
+     * création concurrente du même sujet n'en produit pas de second.
      */
     private Creation creer(Connection connexion, IdentiteOidc identite, boolean adminInitial) {
         String adresseVerifiee = identite.emailVerifieNormalise();
-        boolean admise = adminInitial || "ouverte".equalsIgnoreCase(modeInscription)
-                || invitationEnAttente(connexion, LectureHeure.dateHeure(horloge));
+        boolean admise = adminInitial || invitationEnAttente(connexion, LectureHeure.dateHeure(horloge));
         if (!admise) {
             throw new InscriptionRefusee();
         }
