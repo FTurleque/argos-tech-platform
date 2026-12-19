@@ -42,15 +42,19 @@ function frontmatter(text: string): Record<string, string> | null {
   if (end < 0) return null;
   const fields: Record<string, string> = {};
   for (const line of lines.slice(1, end)) {
-    const match = /^([a-zA-Z]+):\s*(.*?)\s*$/.exec(line);
-    if (match) fields[match[1]] = match[2].replace(/^"(.*)"$/, "$1").replace(/\\"/g, '"');
+    const separator = line.indexOf(":");
+    const key = line.slice(0, separator);
+    if (separator < 1 || !/^[a-zA-Z]+$/.test(key)) continue;
+    const value = line.slice(separator + 1).trim();
+    const quoted = value.length >= 2 && value.startsWith('"') && value.endsWith('"');
+    fields[key] = quoted ? value.slice(1, -1).replaceAll('\\"', '"') : value;
   }
   return fields;
 }
 
 async function domainPrefixes(ctx: RuleContext): Promise<Record<string, string>> {
   const config = (await ctx.readJSON(CONFIG)) as { domains?: Record<string, string> };
-  return { ...BUILT_IN_PREFIXES, ...(config.domains ?? {}) };
+  return { ...BUILT_IN_PREFIXES, ...config.domains };
 }
 
 export default {
@@ -144,7 +148,7 @@ export default {
         for (const file of await registryAdrs(ctx)) {
           const text = await ctx.readFile(file);
           const fields = frontmatter(text);
-          if (fields === null || fields.title === undefined) continue;
+          if (fields?.title === undefined) continue;
           const heading = text.split(/\r?\n/).find((line) => line.startsWith("# "));
           if (heading !== `# ${fields.title}`) {
             ctx.report.violation({
@@ -165,7 +169,7 @@ export default {
           const headings = new Set(
             (await ctx.readFile(file))
               .split(/\r?\n/)
-              .map((line) => /^##\s+(.+?)\s*$/.exec(line)?.[1])
+              .map((line) => (line.startsWith("## ") ? line.slice(3).trim() : undefined))
               .filter((heading): heading is string => heading !== undefined),
           );
           for (const section of REQUIRED_SECTIONS) {
