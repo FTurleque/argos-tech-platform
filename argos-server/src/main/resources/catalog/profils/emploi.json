@@ -14,6 +14,6 @@
     { "identifiant": "barometre-indicateurs-publies", "deterministe": true }
   ],
   "gardeFous": [
-    { "type": "IA_SANS_DECISION", "description": "Argos ne restitue que les indicateurs publiés par France Travail, avec leur période et leur territoire ; aucun chiffre n'est calculé par Argos et aucune IA ne décide d'un indicateur (ADR-0013, ADR-0046)." }
+    { "type": "IA_SANS_DECISION", "description": "Argos ne restitue que les indicateurs publiés par France Travail, avec leur période et leur territoire ; aucun chiffre n'est calculé par Argos et aucune IA ne décide d'un indicateur (BE-0058, ARCH-0046)." }
   ]
 }

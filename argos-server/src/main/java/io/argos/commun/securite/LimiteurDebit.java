@@ -17,7 +17,7 @@ import java.util.function.LongSupplier;
  * instance, donc ses propres compteurs.
  *
  * <p>Le compteur est tenu en mémoire de l'instance : Argos est déployé en une seule instance
- * (ADR-0017, ADR-0026). Aucune donnée n'est conservée au-delà de la fenêtre.
+ * (ADR-0017, GEN-0026). Aucune donnée n'est conservée au-delà de la fenêtre.
  */
 public final class LimiteurDebit {
 

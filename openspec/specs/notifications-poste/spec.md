@@ -7,7 +7,7 @@ Faire apparaître sur le poste de l'utilisateur les alertes immédiates qui le c
 
 ### Requirement: NOT-01 Notification d'une alerte immédiate
 Le client desktop DOIT (MUST) afficher une notification système pour chaque alerte immédiate destinée à l'utilisateur connecté, que sa fenêtre soit visible ou masquée.
-Source : ADR-0022 ; ALR-06. Statut : [EXIGENCE].
+Source : ARCH-0061 ; ALR-06. Statut : [EXIGENCE].
 
 #### Scenario: NOT-01-S1 Fenêtre masquée
 - **GIVEN** le client desktop ouvert, fenêtre masquée dans la zone de notification
@@ -22,7 +22,7 @@ Source : ADR-0022 ; ALR-06. Statut : [EXIGENCE].
 
 ### Requirement: NOT-02 Ouverture de l'élément au clic
 Le client desktop DOIT (MUST) afficher l'élément concerné lorsque l'utilisateur clique sur une notification.
-Source : ADR-0022. Statut : [EXIGENCE].
+Source : ARCH-0061. Statut : [EXIGENCE].
 
 #### Scenario: NOT-02-S1 Clic sur la notification
 - **WHEN** l'utilisateur clique sur la notification d'une alerte
@@ -30,7 +30,7 @@ Source : ADR-0022. Statut : [EXIGENCE].
 
 ### Requirement: NOT-03 Compteur dans la zone de notification
 Le client desktop DOIT (MUST) indiquer dans la zone de notification le nombre d'alertes ouvertes de l'utilisateur.
-Source : ADR-0022. Statut : [EXIGENCE].
+Source : ARCH-0061. Statut : [EXIGENCE].
 
 #### Scenario: NOT-03-S1 Nouvelle alerte
 - **GIVEN** deux alertes ouvertes
@@ -39,7 +39,7 @@ Source : ADR-0022. Statut : [EXIGENCE].
 
 ### Requirement: NOT-04 Préférence de notification du poste
 Le système DOIT (MUST) permettre à l'utilisateur de couper les notifications de son poste sans modifier ses autres canaux d'alerte.
-Source : ABO-02 (canal) ; ADR-0022. Statut : [EXIGENCE].
+Source : ABO-02 (canal) ; ARCH-0061. Statut : [EXIGENCE].
 
 #### Scenario: NOT-04-S1 Notifications coupées
 - **GIVEN** un utilisateur qui a coupé les notifications du poste, alertes par e-mail actives
@@ -58,7 +58,7 @@ Source : interprétation du changement archivé `notifier-sur-le-poste` (écran 
 
 ### Requirement: NOT-06 Reprise après une coupure
 Le client desktop DOIT (MUST) signaler la perte de connexion au serveur et, à son retour, présenter les alertes émises pendant la coupure.
-Source : ADR-0022 ; arc42 §8.5. Statut : [EXIGENCE].
+Source : ARCH-0061 ; arc42 §8.5. Statut : [EXIGENCE].
 
 #### Scenario: NOT-06-S1 Serveur injoignable puis rétabli
 - **GIVEN** le serveur injoignable pendant que deux alertes sont émises
@@ -68,7 +68,7 @@ Source : ADR-0022 ; arc42 §8.5. Statut : [EXIGENCE].
 
 ### Requirement: NOT-10 Liens ouverts dans le navigateur du système
 Le client desktop DOIT (MUST) n'ouvrir dans le navigateur du système qu'une adresse `https`, ou `http` sans identifiants d'hôte exactement `localhost`, `127.0.0.1` ou `[::1]` ; toute autre adresse (lien, autorisation de l'émetteur) NE DOIT PAS (MUST NOT) être ouverte, et son refus DOIT (MUST) être signalé par un message explicite.
-Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 2026-12-05 (Q-3 ; Q-1) ; ADR-0022 (Accepté). Statut : [PROPOSITION].
+Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 2026-12-05 (Q-3 ; Q-1) ; ARCH-0061 (Accepté). Statut : [PROPOSITION].
 
 #### Scenario: NOT-10-S1 Lien https ouvert
 - **GIVEN** le client desktop connecté
@@ -116,7 +116,7 @@ Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 202
 
 ### Requirement: NOT-07 Adresse du serveur et émetteur du poste
 Le client desktop DOIT (MUST) appeler le serveur et l'émetteur réglés pour le poste, sans dépendre d'une adresse fixée au build de l'interface embarquée, et conserver ce réglage après l'installation d'une mise à jour publiée.
-Source : AUD-DEP-29, AUD-DOC-04 (`/docs/audit/2026-11-28/findings.md`) ; sprint 2 ; ADR-0022 (Accepté) décision 3, partiellement remplacée par ADR-0047 (Accepté) [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1]. Statut : [EXIGENCE].
+Source : AUD-DEP-29, AUD-DOC-04 (`/docs/audit/2026-11-28/findings.md`) ; sprint 2 ; ARCH-0061 (Accepté) décision 3, partiellement remplacée par ARCH-0061 (Accepté) [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1]. Statut : [EXIGENCE].
 
 #### Scenario: NOT-07-S1 Client emballé pour un serveur distant
 - **GIVEN** un client desktop emballé avec l'adresse d'un serveur distant et son émetteur public
@@ -143,7 +143,7 @@ Source : AUD-DEP-29, AUD-DOC-04 (`/docs/audit/2026-11-28/findings.md`) ; sprint 
 
 ### Requirement: NOT-08 Nouvelle version annoncée, jamais installée automatiquement
 Le client desktop NE DOIT PAS (MUST NOT) télécharger ni installer automatiquement une nouvelle version ; il DOIT (MUST) l'annoncer et renvoyer à la page de la release, où l'installeur est vérifiable par attestation de provenance.
-Source : AUD-SEC-33, AUD-DEP-15 (`/docs/audit/2026-11-28/findings.md`) ; sprint 2 ; [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3] ; ADR-0048 (Accepté) remplace la partie mise à jour d'ADR-0042 (Accepté). Statut : [EXIGENCE].
+Source : AUD-SEC-33, AUD-DEP-15 (`/docs/audit/2026-11-28/findings.md`) ; sprint 2 ; [DÉCISION — porteur du projet, 2026-11-29, Q-1 ; design.md, D3] ; ARCH-0061 (Accepté) remplace la partie mise à jour d'ARCH-0061 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: NOT-08-S1 Nouvelle version disponible
 - **GIVEN** une version plus récente publiée comme dernière version

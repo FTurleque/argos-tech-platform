@@ -21,7 +21,7 @@ import org.jsoup.nodes.Element;
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
 
 /**
- * Lecture d'une page surveillée avec jsoup (MIT, ADR-0028) : le texte visible est découpé en blocs
+ * Lecture d'une page surveillée avec jsoup (MIT, BE-0028) : le texte visible est découpé en blocs
  * (titres, paragraphes, éléments de liste, cellules…) ; scripts, styles et balises sont ignorés.
  * L'empreinte SHA-256 des blocs détecte un changement de contenu (WEB-02), l'aperçu cite les
  * blocs ajoutés, à défaut les blocs retirés.

@@ -1,4 +1,4 @@
-# Publication du client desktop ARGOS (ADR-0042 ; changement securiser-publication-desktop : NOT-07 à NOT-09,
+# Publication du client desktop ARGOS (ARCH-0061 ; changement securiser-publication-desktop : NOT-07 à NOT-09,
 # AUD-DEP-29, AUD-DEP-30, AUD-SEC-33). Sur une étiquette desktop-v<version>, trois jobs se suivent :
 # - « verifications » (lecture seule) : étiquette égale à la version de argos-desktop/package.json, commit étiqueté
 #   présent sur main, vérifications du desktop (syntaxe, typage, tests), tests et typage de l'IHM, npm audit de l'IHM et

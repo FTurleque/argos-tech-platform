@@ -29,7 +29,7 @@ import io.argos.horloge.LectureHeure;
 
 /**
  * Référentiel des standards d'un espace (RAD-01, RAD-02, RAD-06) : chaque espace construit le sien,
- * sans référentiel modèle (Q-3, ADR-0025).
+ * sans référentiel modèle (Q-3, GEN-0062).
  *
  * <p>Les lectures et les écritures demandées par un compte s'exécutent sous le rôle {@code argos_app}
  * avec l'espace courant ({@link ContexteBase}) : la RLS de la migration V12 n'expose le référentiel

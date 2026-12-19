@@ -17,7 +17,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
 
 /**
- * Vue {@code compte_nom_public} publiée par {@code workspace} (ADR-0037, migration V23) : elle suit la RLS de la
+ * Vue {@code compte_nom_public} publiée par {@code workspace} (ARCH-0053, migration V23) : elle suit la RLS de la
  * table {@code compte}, comme une lecture directe sous le rôle applicatif (ACC-04).
  */
 @QuarkusTest

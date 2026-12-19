@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Vignettes des entités (ENT-02, ENT-03) dans la mise en page « gazette » : annonces encadrées en petites capitales sur papier
-// ancien (ADR-0023). Couche mise en page :
+// ancien (ARCH-0023). Couche mise en page :
 // aucun appel réseau, aucun filtrage, aucun tri ; le bouton de suivi et le panneau d'options sont ceux de la couche
 // contenu, reçus dans les créneaux `action` et `options` (une mise en page ne porte aucune commande).
 import '@fontsource/alfa-slab-one/latin-400.css'

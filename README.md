@@ -8,25 +8,25 @@ Le nom **ARGOS** assume une double référence : **Argos Panoptès**, gardien au
 
 ## Statut
 
-**Phase : POC fonctionnel, porté à titre personnel et ouvert à tous les publics ([ADR-0025](docs/architecture/adr/0025-produit-ouvert-projet-personnel.md)).**
+**Phase : POC fonctionnel, porté à titre personnel et ouvert à tous les publics ([GEN-0062](docs/architecture/adr/GEN-0062-produit-ouvert-licence-et-titularite.md)).**
 
 Le dépôt contient l'application et sa documentation :
 
 - un serveur Quarkus (monolithe modulaire, API REST et serveur MCP en lecture seule), une IHM Vue.js 3 servie par le serveur et un client desktop Electron qui l'emballe ;
 - les capacités spécifiées dans OpenSpec : 20 spécifications principales dans `openspec/specs/`, dont la collecte des avis de sécurité, l'inventaire SBOM, la corrélation, les abonnements, alertes et résumés, la veille RSS et web, la veille réglementaire, le radar des standards, la recherche, les comptes et accès, le serveur MCP et l'exploitation ; l'état de chaque capacité est tenu dans le [registre des spécifications](docs/specifications/README.md) ;
-- un déploiement Docker Compose pour le PC et le serveur Synology du porteur ([ADR-0026](docs/architecture/adr/0026-hebergement-synology.md)), avec Keycloak auto-hébergé ([ADR-0027](docs/architecture/adr/0027-keycloak-idp-auto-heberge.md)) et un modèle d'IA local facultatif ([ADR-0029](docs/architecture/adr/0029-passerelle-ia-ollama-local.md)).
+- un déploiement Docker Compose pour le PC et le serveur Synology du porteur ([GEN-0026](docs/architecture/adr/GEN-0026-hebergement-synology.md)), avec Keycloak auto-hébergé ([SEC-0057](docs/architecture/adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)) et un modèle d'IA local facultatif ([BE-0029](docs/architecture/adr/BE-0029-passerelle-ia-ollama-local.md)).
 
 ## Stack retenue
 
 - **Java 17 minimum** et **Quarkus** pour le serveur et les API ;
 - **Vue.js 3** pour l’IHM ;
-- **PostgreSQL** comme stockage principal, schéma versionné par Flyway ([ADR-0032](docs/architecture/adr/0032-migrations-flyway.md)) ;
+- **PostgreSQL** comme stockage principal, schéma versionné par Flyway ([DATA-0054](docs/architecture/adr/DATA-0054-postgresql-stockage-recherche-et-migrations.md)) ;
 - **Keycloak** comme fournisseur d'identité OIDC ;
 - **Electron** pour le client desktop, qui réutilise l’IHM Vue.js 3 ;
 - **Ollama** comme modèle d'IA local, derrière la passerelle IA, facultatif ;
 - **Docker Compose** sur le PC et sur le serveur Synology du porteur.
 
-Voir [ADR-0019](docs/architecture/adr/0019-stack-java17-quarkus-vue3-postgresql.md) et [ADR-0022](docs/architecture/adr/0022-client-desktop-electron.md).
+Voir [GEN-0019](docs/architecture/adr/GEN-0019-stack-java17-quarkus-vue3-postgresql.md) et [ARCH-0061](docs/architecture/adr/ARCH-0061-client-desktop-electron.md).
 
 > Quarkus 3.40 est la dernière LTS compatible Java 17 (support jusqu’au 30/09/2027). Quarkus 4 exigera Java 21.
 
@@ -71,7 +71,7 @@ cd argos-desktop
 npm install
 npm run start            # construit l'IHM puis ouvre le desktop
 npm run dev              # variante : recharge à chaud, avec « npm run dev » lancé dans argos-ui
-npm run dist             # installeurs (Windows NSIS, Linux AppImage ; la cible macOS `dmg` est déclarée mais jamais publiée) dans argos-desktop/release/ (publication : ADR-0042)
+npm run dist             # installeurs (Windows NSIS, Linux AppImage ; la cible macOS `dmg` est déclarée mais jamais publiée) dans argos-desktop/release/ (publication : ARCH-0061)
 ```
 
 **Connexion en développement.** Le royaume de test ([`argos-server/src/test/resources/keycloak/argos-realm.json`](argos-server/src/test/resources/keycloak/argos-realm.json)) déclare des comptes dont le mot de passe est égal à l'identifiant : `alice` est l'administratrice plateforme (`alice@argos.test`) ; `bob`, `carla` et les autres n'entrent dans un espace qu'après une invitation. « Se connecter » dans le portail ou le desktop ouvre la page de Keycloak.
@@ -143,7 +143,7 @@ ARGOS doit permettre de :
 - maintenir un inventaire projet par SBOM CycloneDX ;
 - corréler déterministiquement les signaux avec les projets ;
 - fournir un radar des versions et standards internes ;
-- surveiller les évolutions réglementaires, publiées après validation par un expert métier ([ADR-0030](docs/architecture/adr/0030-veille-reglementaire-expert-metier.md)) ;
+- surveiller les évolutions réglementaires, publiées après validation par un expert métier ([BE-0030](docs/architecture/adr/BE-0030-veille-reglementaire-expert-metier.md)) ;
 - résumer et expliquer par un modèle d'IA local derrière une passerelle, facultatif, sans faire de l’IA la source de vérité ;
 - exposer un serveur **MCP en lecture seule** aux IDE ;
 - produire tableaux de bord, alertes et synthèses ;
@@ -173,4 +173,4 @@ Les exigences fonctionnelles sont spécifiées avec OpenSpec (`openspec/`, sché
 
 ARGOS est **source-available** sous la **PolyForm Internal Use License 1.0.0**. L’utilisation personnelle et interne à une entreprise est autorisée ; la redistribution ou la revente à des tiers ne l’est pas sous cette licence.
 
-Le texte applicable est celui du fichier [`LICENSE`](LICENSE). La licence est décidée par [ADR-0009](docs/architecture/adr/0009-licence-polyform-internal-use.md) et [ADR-0021](docs/architecture/adr/0021-double-licence.md) ; [ADR-0025](docs/architecture/adr/0025-produit-ouvert-projet-personnel.md) juge la PolyForm Internal Use License inadaptée telle quelle à un produit ouvert à des tiers, et sa révision reste à ouvrir.
+Le texte applicable est celui du fichier [`LICENSE`](LICENSE). La licence est décidée par [GEN-0062](docs/architecture/adr/GEN-0062-produit-ouvert-licence-et-titularite.md) et [GEN-0062](docs/architecture/adr/GEN-0062-produit-ouvert-licence-et-titularite.md) ; [GEN-0062](docs/architecture/adr/GEN-0062-produit-ouvert-licence-et-titularite.md) juge la PolyForm Internal Use License inadaptée telle quelle à un produit ouvert à des tiers, et sa révision reste à ouvrir.

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Vignettes des baromètres (EMP-03, EMP-07) dans la mise en page « fantaisie » : cartes colorées, légèrement penchées, sur fond
-// lavande (ADR-0023). Couche mise en page : aucun appel réseau, aucun filtrage, aucun tri ; le bouton de suivi est celui de la
+// lavande (ARCH-0023). Couche mise en page : aucun appel réseau, aucun filtrage, aucun tri ; le bouton de suivi est celui de la
 // couche contenu, reçu dans le créneau `action` (une mise en page ne porte aucune commande).
 import '@fontsource/fraunces/latin-700.css'
 import '@fontsource/fraunces/latin-900.css'

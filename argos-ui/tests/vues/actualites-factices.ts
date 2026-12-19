@@ -19,7 +19,7 @@ export function actualite(rang: number, extra: Record<string, unknown> = {}) {
   }
 }
 
-/** Page reçue, au format ADR-0040. */
+/** Page reçue, au format ARCH-0059. */
 export function page(items: unknown[], total = items.length, numero = 0) {
   return { corps: { items, page: numero, size: 20, total } }
 }

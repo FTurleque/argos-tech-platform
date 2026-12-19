@@ -1,5 +1,5 @@
 /**
- * Module technique {@code commun}, noyau commun du serveur (arc42 §5, ADR-0037).
+ * Module technique {@code commun}, noyau commun du serveur (arc42 §5, ARCH-0053).
  *
  * <p>Contexte RLS et frontière transactionnelle ({@link io.argos.commun.ContexteBase}), accès JDBC
  * ({@link io.argos.commun.Jdbc}), format de pagination, erreurs du domaine partagées, clients HTTP sortants et

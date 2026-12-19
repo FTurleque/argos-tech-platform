@@ -123,7 +123,7 @@ class SujetsResourceTest {
                 .body("attribut", org.hamcrest.Matchers.equalTo("q"));
     }
 
-    /** Pagination au format commun (ADR-0040) : total de la liste filtrée, page demandée. */
+    /** Pagination au format commun (ARCH-0059) : total de la liste filtrée, page demandée. */
     @Test
     void paginationAuFormatCommun() {
         JsonPath page = catalogue("jules", "?page=1&size=4");

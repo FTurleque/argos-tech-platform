@@ -1,4 +1,4 @@
-// Polices embarquées des mises en page (ADR-0023 point 5, ADR-0021 point 6, ADR-0022 : CSP du desktop).
+// Polices embarquées des mises en page (ARCH-0023 point 5, ADR-0021 point 6, ADR-0022 : CSP du desktop).
 //
 // Chaque feuille @fontsource importée par une mise en page appartient à un paquet déclaré dans
 // package.json, enregistré dans NOTICE avec sa licence OFL-1.1, et dont l'avis figure dans

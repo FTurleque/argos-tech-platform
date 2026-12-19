@@ -1073,7 +1073,7 @@
             "type" : "string"
           },
           "mentionIa" : {
-            "description" : "Mention « produit par l'IA » quand le résumé vient du modèle (ADR-0023) ; absente sinon.",
+            "description" : "Mention « produit par l'IA » quand le résumé vient du modèle (ARCH-0023) ; absente sinon.",
             "type" : "string"
           },
           "mentionSource" : {

@@ -1,6 +1,6 @@
 // Échec de chargement d'une vue chargée à la demande (AUD-PER-46, changement charger-vues-ihm-a-la-demande, décision
 // Q-1 du porteur du projet, 2026-12-15) : la vue affiche un message et un bouton « Recharger », sans rechargement
-// automatique, qui perdrait la session tenue en mémoire (ADR-0033). Le fichier du guide est rendu introuvable.
+// automatique, qui perdrait la session tenue en mémoire (SEC-0057). Le fichier du guide est rendu introuvable.
 // Premier import : le pont desktop doit exister avant le chargement des modules de l'IHM.
 import './pont-desktop-factice'
 import { mount } from '@vue/test-utils'
@@ -71,7 +71,7 @@ describe('vue chargée à la demande dont le fichier est introuvable', () => {
     expect(journal).toHaveBeenCalled()
   })
 
-  test('ADR-0033 : le message prévient que le rechargement oblige à se reconnecter', async () => {
+  test('SEC-0057 : le message prévient que le rechargement oblige à se reconnecter', async () => {
     const { wrapper } = await ouvrirLeGuide()
 
     expect(wrapper.get(ALERTE).text()).toContain(`${MESSAGE} ${RECONNEXION}`)

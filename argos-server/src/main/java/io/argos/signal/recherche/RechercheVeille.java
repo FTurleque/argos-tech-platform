@@ -30,7 +30,7 @@ import io.argos.signal.SignalQueries;
 
 /**
  * Recherche plein texte et filtres combinables sur les éléments de veille (RCH-01 à RCH-03,
- * ADR-0015) : signaux de sécurité publics et actualités web cloisonnées. Une seule requête sert le portail, le client
+ * DATA-0054) : signaux de sécurité publics et actualités web cloisonnées. Une seule requête sert le portail, le client
  * desktop (API REST) et l'outil MCP {@code search_signals}. Les éléments sont restitués sans leurs projets : le
  * module {@code impact} les complète des projets visibles concernés ({@code io.argos.impact.ProjetsConcernes}).
  *

@@ -7,7 +7,7 @@ import io.micrometer.core.instrument.Counter;
 import io.micrometer.core.instrument.MeterRegistry;
 
 /**
- * Échecs des traitements qui ne rendent compte à aucun appelant (ADR-0039, arc42 §8.6) : une tâche de fond ou un
+ * Échecs des traitements qui ne rendent compte à aucun appelant (ARCH-0053, arc42 §8.6) : une tâche de fond ou un
  * observateur asynchrone en erreur imprévue est journalisé avec sa cause par son lanceur, puis compté ici.
  * <ul>
  * <li>{@code argos_traitements_fond_echecs_total} : tâches de fond terminées en erreur, étiquette {@code traitement} ;</li>

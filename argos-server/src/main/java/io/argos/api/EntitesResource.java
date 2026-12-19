@@ -70,7 +70,7 @@ public class EntitesResource extends RessourceLimiteeParCompte {
     public record DemandeSignalement(String entite, String element, String motif) {
     }
 
-    /** Paramètres de la recherche : texte et type, puis page et taille (ADR-0040). */
+    /** Paramètres de la recherche : texte et type, puis page et taille (ARCH-0059). */
     public static class DemandeEntites extends DemandePage {
 
         @Parameter(description = "Texte cherché dans le nom et les alias (sans casse ni accent), de "

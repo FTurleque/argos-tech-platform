@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Mise en page « journal » : quotidien contemporain, une et colonnes (ADR-0023, maquettes « La une du
+// Mise en page « journal » : quotidien contemporain, une et colonnes (ARCH-0023, maquettes « La une du
 // jour » et « L'article d'alerte »). Le premier élément reçu fait la une ; l'ordre n'est pas modifié.
 // Couche mise en page : aucun appel réseau, aucun filtrage, aucun tri (AFF-02).
 import '@fontsource/unifrakturmaguntia/latin-400.css'

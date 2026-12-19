@@ -1,5 +1,5 @@
 'use strict';
-// Processus principal (main.js, ADR-0022, AUD-TST-10) : le fichier livré est chargé avec un
+// Processus principal (main.js, ARCH-0061, AUD-TST-10) : le fichier livré est chargé avec un
 // Electron factice qui enregistre la configuration de sécurité posée au démarrage.
 const test = require('node:test');
 const assert = require('node:assert/strict');

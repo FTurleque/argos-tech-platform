@@ -27,7 +27,7 @@ import io.argos.ingestion.DebitSortant;
 import io.argos.ingestion.francetravail.DonneesMarcheTravail.Reponse;
 
 /**
- * Client de l'API Marché du travail de France Travail (ADR-0046, EMP-04) : jeton OAuth2 {@code client_credentials}, puis une
+ * Client de l'API Marché du travail de France Travail (ARCH-0046, EMP-04) : jeton OAuth2 {@code client_credentials}, puis une
  * requête par indicateur, métier et territoire.
  *
  * <p>Protections : adresses et chemins viennent de la configuration ({@link ParametresMarcheTravail}) ; le code du métier et le

@@ -17,7 +17,7 @@ import io.argos.aigateway.ReponseIa;
 import io.argos.catalog.dictionnaire.DictionnaireMetier.Domaine;
 
 /**
- * Appels de la veille réglementaire à la passerelle IA (ADR-0029) : proposition d'un domaine pour un
+ * Appels de la veille réglementaire à la passerelle IA (BE-0029) : proposition d'un domaine pour un
  * texte qu'aucune règle ne rattache (REG-02-S2) et résumé de la fiche (REG-04). Le texte officiel est
  * une donnée publique transmise entre balises de données, jamais parmi les consignes (R-11). La
  * passerelle est facultative : sans IA, chaque méthode renvoie un résultat vide et la veille poursuit

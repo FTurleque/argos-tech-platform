@@ -6,7 +6,7 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 
 ### Dans la frontière ARGOS
 
-- collecte et orchestration d’ingestion, collecteur RSS/Atom et pages surveillées compris ([ADR-0028](../adr/0028-collecteur-veille-web-integre.md)) ;
+- collecte et orchestration d’ingestion, collecteur RSS/Atom et pages surveillées compris ([BE-0028](../adr/BE-0028-collecteur-veille-web-integre.md)) ;
 - normalisation et déduplication ;
 - modèle métier ;
 - corrélation technologie ↔ projet ;
@@ -20,8 +20,8 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 
 ### Hors frontière ARGOS
 
-- Keycloak, fournisseur d’identité auto-hébergé ([ADR-0027](../adr/0027-keycloak-idp-auto-heberge.md)), déployé à côté d’Argos par le profil `idp-local` ou existant ;
-- Ollama, modèle d’IA local facultatif ([ADR-0029](../adr/0029-passerelle-ia-ollama-local.md)) ;
+- Keycloak, fournisseur d’identité auto-hébergé ([SEC-0057](../adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)), déployé à côté d’Argos par le profil `idp-local` ou existant ;
+- Ollama, modèle d’IA local facultatif ([BE-0029](../adr/BE-0029-passerelle-ia-ollama-local.md)) ;
 - GitHub et GitLab ;
 - sources d’avis de sécurité, calendrier des fins de support, archives JORF ;
 - sites qui publient les flux et les pages surveillés ;
@@ -44,19 +44,19 @@ ARGOS est un **Software System** autonome qui consomme des sources externes, con
 
 | Système | Rôle | Interface | État |
 |---|---|---|---|
-| Keycloak | authentification des utilisateurs, émission des jetons | OIDC, code d’autorisation + PKCE S256 ; flux d’appareil pour les clients MCP | [EXISTANT] (ADR-0027) |
-| Ollama | résumés et explications | API HTTP sur le réseau du projet | [EXISTANT], facultatif (ADR-0029) |
-| HEIMDALL | trois résumés, jeton porteur | API HTTP, adresse configurée (`127.0.0.1:8085` par défaut) | [PROPOSITION], désactivé par défaut (ADR-0052, changement `fournisseur-heimdall`) |
+| Keycloak | authentification des utilisateurs, émission des jetons | OIDC, code d’autorisation + PKCE S256 ; flux d’appareil pour les clients MCP | [EXISTANT] (SEC-0057) |
+| Ollama | résumés et explications | API HTTP sur le réseau du projet | [EXISTANT], facultatif (BE-0029) |
+| HEIMDALL | trois résumés, jeton porteur | API HTTP, adresse configurée (`127.0.0.1:8085` par défaut) | [PROPOSITION], désactivé par défaut (BE-0052, changement `fournisseur-heimdall`) |
 | GitHub, GitLab | SBOM, manifestes et activité des dépôts | API REST en lecture seule, jetons facultatifs ; aucun webhook | [EXISTANT] |
-| OSV, NVD, CISA KEV, FIRST EPSS, CERT-FR | avis de sécurité et enrichissement | API HTTP et archives | [EXISTANT] (ADR-0010) |
+| OSV, NVD, CISA KEV, FIRST EPSS, CERT-FR | avis de sécurité et enrichissement | API HTTP et archives | [EXISTANT] (BE-0058) |
 | endoflife.date | calendrier des fins de support | API HTTP | [EXISTANT] |
 | TMDB (et JustWatch par TMDB) | recherche d'entités, sorties, bandes-annonces en liens, crédits et disponibilités de visionnage des entités suivies | API HTTP v3, clé d'API en secret | [EXIGENCE] changement archivé `2026-12-10-suivre-des-entites-cinema` ; conditions d'usage : décision D5 de la [conception](/openspec/changes/archive/2026-12-10-suivre-des-entites-cinema/design.md) ; TMDB n'est interrogé que tant qu'Argos reste non commercial, avec mention de TMDB et de JustWatch ; un usage commercial impose de renégocier l'accès à TMDB avant de poursuivre la collecte [DÉCISION — porteur du projet, 2026-11-29] |
-| DILA (archives JORF) | textes officiels | archives HTTPS, Licence Ouverte | [EXISTANT] (ADR-0030) |
-| Sites publiés (RSS/Atom, pages) | veille web | HTTP(S), adresses contrôlées à chaque collecte | [EXISTANT] (ADR-0028) |
-| data.culture.gouv.fr | opportunités du profil `artiste` | API Opendatasoft « explore v2.1 », Licence Ouverte | [EXISTANT] (ADR-0024) |
-| GitHub Releases | annonce des nouvelles versions du client desktop (NOT-08) | HTTPS depuis l’application empaquetée, sans téléchargement ni installation | [EXISTANT] (ADR-0048) |
+| DILA (archives JORF) | textes officiels | archives HTTPS, Licence Ouverte | [EXISTANT] (BE-0030) |
+| Sites publiés (RSS/Atom, pages) | veille web | HTTP(S), adresses contrôlées à chaque collecte | [EXISTANT] (BE-0028) |
+| data.culture.gouv.fr | opportunités du profil `artiste` | API Opendatasoft « explore v2.1 », Licence Ouverte | [EXISTANT] (ARCH-0060) |
+| GitHub Releases | annonce des nouvelles versions du client desktop (NOT-08) | HTTPS depuis l’application empaquetée, sans téléchargement ni installation | [EXISTANT] (ARCH-0061) |
 | Relais SMTP | e-mails d’alertes et de résumés | SMTP avec STARTTLS | [EXISTANT] |
-| Assistant IA d’un développeur | interrogation en lecture seule | MCP Streamable HTTP sur `POST /mcp` | [EXISTANT] (ADR-0014) |
+| Assistant IA d’un développeur | interrogation en lecture seule | MCP Streamable HTTP sur `POST /mcp` | [EXISTANT] (ARCH-0059) |
 
 ## 3.4 C4 — System Context
 

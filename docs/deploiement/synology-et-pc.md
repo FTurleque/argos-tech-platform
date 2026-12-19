@@ -1,19 +1,19 @@
 # Déployer Argos sur le Synology ou sur un PC
 
-Argos s'installe de la même façon sur le NAS Synology DS1522+ et sur un PC : avec Docker Compose, à partir du fichier [`compose.yaml`](../../compose.yaml) à la racine du dépôt. Décision : [ADR-0026](../architecture/adr/0026-hebergement-synology.md).
+Argos s'installe de la même façon sur le NAS Synology DS1522+ et sur un PC : avec Docker Compose, à partir du fichier [`compose.yaml`](../../compose.yaml) à la racine du dépôt. Décision : [GEN-0026](../architecture/adr/GEN-0026-hebergement-synology.md).
 
-Argos exige un fournisseur d'identité OIDC, Keycloak ([ADR-0027](../architecture/adr/0027-keycloak-idp-auto-heberge.md)) : sans `ARGOS_OIDC_URL`, le conteneur `argos` s'arrête au démarrage. Sur une machine sans Keycloak, le profil Compose `idp-local` en fournit un, avec sa base dans le même PostgreSQL ([Choisir le fournisseur d'identité](#choisir-le-fournisseur-didentité)).
+Argos exige un fournisseur d'identité OIDC, Keycloak ([SEC-0057](../architecture/adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)) : sans `ARGOS_OIDC_URL`, le conteneur `argos` s'arrête au démarrage. Sur une machine sans Keycloak, le profil Compose `idp-local` en fournit un, avec sa base dans le même PostgreSQL ([Choisir le fournisseur d'identité](#choisir-le-fournisseur-didentité)).
 
 | Conteneur | Démarre | Rôle | Mémoire maximale par défaut |
 |---|---|---|---|
 | `postgres` | toujours | base de données PostgreSQL 18, données dans le volume `argos-pgdata` (bases `argos` et `keycloak`) | 512 Mio |
 | `argos` | toujours | IHM web + API Quarkus, sur le port 8080 | 1 Gio |
 | `keycloak` | avec le profil `idp-local` | fournisseur d'identité, sur le port 8180 | 768 Mio |
-| `ollama` | avec le profil `ia` | modèle d'IA local, facultatif ([ADR-0029](../architecture/adr/0029-passerelle-ia-ollama-local.md)), sur le réseau interne `ia`, sans accès à l'extérieur (EXP-29) | 2,5 Gio |
+| `ollama` | avec le profil `ia` | modèle d'IA local, facultatif ([BE-0029](../architecture/adr/BE-0029-passerelle-ia-ollama-local.md)), sur le réseau interne `ia`, sans accès à l'extérieur (EXP-29) | 2,5 Gio |
 
 Chaque service de la pile durable déclare un contrôle de santé et borne ses journaux ([Santé et journaux des conteneurs](#santé-et-journaux-des-conteneurs)) ; l'outil `age`, conteneur éphémère du profil `outils` lancé par les scripts de sauvegarde et de restauration, borne ses journaux et n'a pas de contrôle de santé ; les plafonds tiennent dans la mémoire du NAS ([Dimensionnement du NAS](#dimensionnement-du-nas)).
 
-Chaque application a son compte PostgreSQL, ni superutilisateur ni propriétaire d'une autre base ([ADR-0035](../architecture/adr/0035-comptes-et-isolation-des-bases.md)) :
+Chaque application a son compte PostgreSQL, ni superutilisateur ni propriétaire d'une autre base ([SEC-0055](../architecture/adr/SEC-0055-isolation-des-donnees-roles-rbac-et-rls.md)) :
 
 | Compte | Variable (défaut) | Usage |
 |---|---|---|
@@ -353,7 +353,7 @@ Aucun jeton, mot de passe ni adresse e-mail n'est journalisé ; un jeton cité p
 
 ## Passer aux comptes de base distincts
 
-Un volume PostgreSQL créé avant [ADR-0035](../architecture/adr/0035-comptes-et-isolation-des-bases.md) n'a qu'un compte, `argos`, superutilisateur de l'instance, que PostgreSQL ne permet pas de rétrograder ; les scripts d'initialisation ne s'exécutent que sur un volume neuf. La migration passe donc par une sauvegarde, un volume neuf et une restauration ; l'ancien volume est copié pour le retour arrière. Commandes en SSH sur le NAS (préfixe `sudo`) ou sur le PC, dans le dossier du déploiement ; `argos` est le nom du projet Compose.
+Un volume PostgreSQL créé avant [SEC-0055](../architecture/adr/SEC-0055-isolation-des-donnees-roles-rbac-et-rls.md) n'a qu'un compte, `argos`, superutilisateur de l'instance, que PostgreSQL ne permet pas de rétrograder ; les scripts d'initialisation ne s'exécutent que sur un volume neuf. La migration passe donc par une sauvegarde, un volume neuf et une restauration ; l'ancien volume est copié pour le retour arrière. Commandes en SSH sur le NAS (préfixe `sudo`) ou sur le PC, dans le dossier du déploiement ; `argos` est le nom du projet Compose.
 
 1. Récupérez la nouvelle version (`git pull`) **sans redémarrer** les conteneurs, et gardez une copie de l'ancien `.env`.
 2. Dans `.env` : supprimez la ligne `ARGOS_DB_USER=argos` (le compte `argos` devient le propriétaire, `ARGOS_DB_OWNER`), puis ajoutez les quatre mots de passe de base ([`.env.example`](../../.env.example)) et la clé publique de chiffrement des sauvegardes `ARGOS_BACKUP_CLE_PUBLIQUE` ([Clé de chiffrement](#clé-de-chiffrement)), sans laquelle le script de sauvegarde de l'étape 3 s'arrête avant tout export.
@@ -403,7 +403,7 @@ L'exercice R-6c de [`recette-poste.md`](recette-poste.md) rejoue cette procédur
 
 ## Client desktop
 
-Le client desktop (ADR-0022) emballe l'IHM et se connecte à un serveur Argos. Il a besoin de deux adresses, lues à l'exécution par le client puis transmises à l'IHM qu'il embarque : l'IHM du desktop n'utilise aucune adresse fixée à son build ([ADR-0047](../architecture/adr/0047-adresses-du-client-desktop-resolues-a-l-execution.md)). Pour chaque adresse, le client retient la première source renseignée :
+Le client desktop (ARCH-0061) emballe l'IHM et se connecte à un serveur Argos. Il a besoin de deux adresses, lues à l'exécution par le client puis transmises à l'IHM qu'il embarque : l'IHM du desktop n'utilise aucune adresse fixée à son build ([ARCH-0061](../architecture/adr/ARCH-0061-client-desktop-electron.md)). Pour chaque adresse, le client retient la première source renseignée :
 
 | Réglage | 1. Variable du poste | 2. Emballage (`package.json` emballé) | 3. Réglage conservé sur le poste | Valeur attendue |
 |---|---|---|---|---|
@@ -427,13 +427,13 @@ npm --prefix argos-desktop ci
 npm --prefix argos-desktop run dist -- '-c.extraMetadata.argos.apiUrl=https://argos.votre-domaine' '-c.extraMetadata.argos.oidcUrl=https://auth.votre-domaine/realms/argos'
 ```
 
-Le client desktop se connecte par l'interface de bouclage ([ADR-0033](../architecture/adr/0033-session-oidc-ihm-memoire-bouclage.md)) : le client `argos-ui` du royaume accepte `http://127.0.0.1/argos/retour` et l'origine `app://argos`, déjà déclarées par le royaume livré ([Royaume déjà importé](#royaume-déjà-importé) pour un royaume existant). Changer d'émetteur côté serveur demande de modifier `.env` et de redémarrer `argos`, sans reconstruire l'image ; le client desktop, lui, reçoit la nouvelle adresse par `ARGOS_OIDC_URL` ou par un nouvel emballage.
+Le client desktop se connecte par l'interface de bouclage ([SEC-0057](../architecture/adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)) : le client `argos-ui` du royaume accepte `http://127.0.0.1/argos/retour` et l'origine `app://argos`, déjà déclarées par le royaume livré ([Royaume déjà importé](#royaume-déjà-importé) pour un royaume existant). Changer d'émetteur côté serveur demande de modifier `.env` et de redémarrer `argos`, sans reconstruire l'image ; le client desktop, lui, reçoit la nouvelle adresse par `ARGOS_OIDC_URL` ou par un nouvel emballage.
 
 L'installateur est écrit dans `argos-desktop/release/` ; `"ARGOS-Setup-<version>.exe" /S` l'installe sans interface dans le profil de l'utilisateur. Le [README du client](../../argos-desktop/README.md) résume ses commandes et ses réglages.
 
 ### Distribution et mise à jour
 
-Décisions du porteur du projet du 2026-11-27 ([ADR-0042](../architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md)), dont les décisions sur la signature et sur la mise à jour sont remplacées par celles du 2026-11-29 ([ADR-0048](../architecture/adr/0048-annonce-des-versions-du-client-desktop.md)) :
+Décisions du porteur du projet du 2026-11-27 ([ARCH-0061](../architecture/adr/ARCH-0061-client-desktop-electron.md)), dont les décisions sur la signature et sur la mise à jour sont remplacées par celles du 2026-11-29 ([ARCH-0061](../architecture/adr/ARCH-0061-client-desktop-electron.md)) :
 
 - une étiquette `desktop-v<version>`, égale à la version de `argos-desktop/package.json` et posée sur un commit de `main`, déclenche le workflow « Publication du client desktop ». Il rejoue les vérifications du desktop et de l'IHM et `npm audit` au seuil de l'intégration continue, construit sans droit d'écriture l'installeur Windows (`ARGOS-Setup-<version>.exe`) et l'AppImage Linux (`ARGOS-<version>.AppImage`), puis, après approbation du mainteneur dans l'environnement GitHub `publication-desktop`, dépose dans une release de même étiquette les installeurs, leurs fichiers `latest.yml` et `latest-linux.yml`, leurs empreintes SHA-256 (`SHA256SUMS-*.txt`) et une attestation de provenance, et la publie comme dernière version. Une étiquette hors de `main`, une vérification en échec ou une approbation refusée n'en publie aucune ;
 - le client installé cherche une version plus récente au démarrage, sous Windows et Linux. Il ne la télécharge ni ne l'installe : il l'annonce par une notification qui ouvre la page de la release dans le navigateur. `ARGOS_MISE_A_JOUR=off` désactive la recherche ; sous macOS, aucune version n'est recherchée ;
@@ -529,7 +529,7 @@ Expressions cron Quartz au fuseau `ARGOS_ALERTES_FUSEAU` ; la valeur `off` désa
 | `ARGOS_RADAR_CRON` | `0 0 6 * * ?` | radar des standards |
 | `ARGOS_ACTIVITE_PURGE_CRON` | `0 30 4 * * ?` | purge de l'historique d'activité des projets, conservé 13 mois |
 | `ARGOS_SUJETS_STATISTIQUES_CRON` | `0 30 5 * * ?` | recalcul des indicateurs des sujets suivables (éléments des 30 derniers jours, nombre de comptes) ; `off` désactive la tâche |
-| `ARGOS_CONSERVATION_CRON` | `0 45 4 * * ?` | purge des données journalisées ([ADR-0041](../architecture/adr/0041-conservation-des-donnees-journalisees.md)) |
+| `ARGOS_CONSERVATION_CRON` | `0 45 4 * * ?` | purge des données journalisées ([DATA-0056](../architecture/adr/DATA-0056-conservation-et-purge-des-donnees-journalisees.md)) |
 | `ARGOS_ARTISTE_COLLECTE_CRON` / `ARGOS_ARTISTE_RAPPELS_CRON` | `0 0 5 * * ?` / `0 0 7 * * ?` | collecte et rappels du profil artiste |
 | `ARGOS_REGLEMENTAIRE_COLLECTE_CRON` / `ARGOS_REGLEMENTAIRE_RAPPELS_CRON` | `0 30 6 * * ?` / `0 15 7 * * ?` | collecte et rappels de la veille réglementaire |
 | `ARGOS_JORF_URL` | `https://echanges.dila.gouv.fr/OPENDATA/JORF` | archives JORF de la DILA (veille réglementaire) |
@@ -596,7 +596,7 @@ Le service télécharge le modèle `ARGOS_IA_MODELE` (`qwen2.5:1.5b` par défaut
 
 ### Fournisseur HEIMDALL pour les résumés (facultatif)
 
-[PROPOSITION — changement `fournisseur-heimdall`, ADR-0052 Proposé] Désactivé par défaut. Activé, il sert les seules tâches de résumé d'alerte, d'actualité et d'avis ; les autres tâches de l'IA restent sur Ollama. Les propriétés `argos.ia.heimdall.active` (`false`), `argos.ia.heimdall.url` (`http://127.0.0.1:8085`), `argos.ia.heimdall.jeton` (secret, vide) et `argos.ia.heimdall.delai` (`PT40S`, au-dessus des 30 s de HEIMDALL) se règlent par `ARGOS_IA_HEIMDALL_ACTIVE`, `ARGOS_IA_HEIMDALL_URL`, `ARGOS_IA_HEIMDALL_JETON` et `ARGOS_IA_HEIMDALL_DELAI`, que `compose.yaml` transmet au conteneur `argos` (voir le tableau des variables). Le jeton ne s'écrit ni dans le dépôt ni dans une image : il se renseigne dans le `.env` que le porteur édite lui-même. Activé sans jeton, avec un jeton qui contient un caractère invisible, avec un délai d'au plus 30 s, ou avec une adresse `http` hors de la boucle locale (`127.0.0.1`, `localhost`, `[::1]`) et hors de `argos.ia.heimdall.hotes-http`, le serveur refuse de démarrer : le jeton et les textes ne circulent en clair que sur la boucle locale et vers les hôtes que l'exploitant déclare, ailleurs l'adresse est en `https`. Remettre `argos.ia.heimdall.active` à `false` rend toutes les tâches à Ollama.
+[PROPOSITION — changement `fournisseur-heimdall`, BE-0052 Proposé] Désactivé par défaut. Activé, il sert les seules tâches de résumé d'alerte, d'actualité et d'avis ; les autres tâches de l'IA restent sur Ollama. Les propriétés `argos.ia.heimdall.active` (`false`), `argos.ia.heimdall.url` (`http://127.0.0.1:8085`), `argos.ia.heimdall.jeton` (secret, vide) et `argos.ia.heimdall.delai` (`PT40S`, au-dessus des 30 s de HEIMDALL) se règlent par `ARGOS_IA_HEIMDALL_ACTIVE`, `ARGOS_IA_HEIMDALL_URL`, `ARGOS_IA_HEIMDALL_JETON` et `ARGOS_IA_HEIMDALL_DELAI`, que `compose.yaml` transmet au conteneur `argos` (voir le tableau des variables). Le jeton ne s'écrit ni dans le dépôt ni dans une image : il se renseigne dans le `.env` que le porteur édite lui-même. Activé sans jeton, avec un jeton qui contient un caractère invisible, avec un délai d'au plus 30 s, ou avec une adresse `http` hors de la boucle locale (`127.0.0.1`, `localhost`, `[::1]`) et hors de `argos.ia.heimdall.hotes-http`, le serveur refuse de démarrer : le jeton et les textes ne circulent en clair que sur la boucle locale et vers les hôtes que l'exploitant déclare, ailleurs l'adresse est en `https`. Remettre `argos.ia.heimdall.active` à `false` rend toutes les tâches à Ollama.
 
 **ARGOS en conteneur.** Un conteneur ne joint pas `127.0.0.1` de l'hôte. Deux adresses sont qualifiées par la passerelle HEIMDALL (essai H-10, Windows et Compose) : `http://host.docker.internal:8085` pour une passerelle qui écoute sur la boucle locale de l'hôte, et `http://heimdall:8085` pour une passerelle du réseau Compose `clients` de HEIMDALL, auquel le conteneur d'ARGOS doit alors être rattaché. Dans les deux cas, déclarer l'hôte : `ARGOS_IA_HEIMDALL_HOTES_HTTP=host.docker.internal` ou `ARGOS_IA_HEIMDALL_HOTES_HTTP=heimdall`. N'élargir ni l'écoute de HEIMDALL ni la liste au-delà : un hôte déclaré reçoit le jeton et les textes en clair.
 
@@ -664,7 +664,7 @@ sudo docker compose up -d postgres
 
 ## Dimensionnement du NAS
 
-Le DS1522+ est livré avec 8 Go ([ADR-0026](../architecture/adr/0026-hebergement-synology.md)). Les plafonds par défaut laissent au moins 3 Go à DSM avec les deux profils actifs :
+Le DS1522+ est livré avec 8 Go ([GEN-0026](../architecture/adr/GEN-0026-hebergement-synology.md)). Les plafonds par défaut laissent au moins 3 Go à DSM avec les deux profils actifs :
 
 | Conteneur | Plafond (`mem_limit`) | Réglages |
 |---|---|---|
@@ -693,7 +693,7 @@ L'image contient les avis de licence dans `/opt/argos/licenses/` :
 | `JDOM.txt` | texte de la licence de JDOM (lecture des flux RSS et Atom) |
 | `THIRD-PARTY-npm.txt` | dépendances npm de l'IHM servie (vue, vue-router, polices…), leurs versions, leurs licences et leurs textes de licence, générés à la construction de l'image par `scripts/verifier-licences-npm.mjs` |
 
-[DÉCISION — porteur du projet, 2026-11-27] L'image livre les textes des licences MIT, BSD (variantes présentes) et EPL-2.0 des dépendances du serveur, à côté des avis existants, et l'avis des dépendances npm de l'IHM avec leurs textes ([ADR-0042](../architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md)). Seuls les textes des licences effectivement retenues par les dépendances entrent dans l'image. Le dossier (0755) et les fichiers (0444) appartiennent à root : l'utilisateur d'exécution (UID 1001) les lit sans pouvoir les modifier.
+[DÉCISION — porteur du projet, 2026-11-27] L'image livre les textes des licences MIT, BSD (variantes présentes) et EPL-2.0 des dépendances du serveur, à côté des avis existants, et l'avis des dépendances npm de l'IHM avec leurs textes ([ARCH-0061](../architecture/adr/ARCH-0061-client-desktop-electron.md)). Seuls les textes des licences effectivement retenues par les dépendances entrent dans l'image. Le dossier (0755) et les fichiers (0444) appartiennent à root : l'utilisateur d'exécution (UID 1001) les lit sans pouvoir les modifier.
 
 [DÉCISION — porteur du projet, 2026-11-19] `JDOM.txt` est livré en plus des textes des licences MIT, BSD et EPL-2.0 : la clause 2 de la licence de JDOM impose de reproduire l'avis dans la documentation d'une distribution binaire ([README du serveur](../../argos-server/README.md#licences-des-dépendances)).
 

@@ -9,7 +9,7 @@ package io.argos.catalog.profil;
 public enum TypeGardeFou {
     /** Un élément n'est restitué qu'après validation par un expert (ADR-0018). */
     VALIDATION_HUMAINE,
-    /** L'IA résume, elle ne décide jamais d'un impact (ADR-0013). */
+    /** L'IA résume, elle ne décide jamais d'un impact (BE-0058). */
     IA_SANS_DECISION,
     /** Aucun contenu restitué ne constitue un avis juridique (ADR-0018). */
     AUCUN_AVIS_JURIDIQUE,

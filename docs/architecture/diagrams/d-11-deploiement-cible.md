@@ -1,12 +1,12 @@
 # D-11 — Déploiement cible sur le serveur Synology
 
-Vue de déploiement de la cible retenue par [ADR-0026](../adr/0026-hebergement-synology.md) (Accepté, cible), au niveau des conteneurs réellement décrits par [`compose.yaml`](/compose.yaml) et des réglages de [`application.properties`](/argos-server/src/main/resources/application.properties). Elle détaille D-10 (arc42 [§7.3](../arc42/07-vue-deploiement.md#73-serveur-synology-adr-0026)) ; l'hébergement en ligne d'arc42 §7.4 n'a pas de diagramme tant qu'aucune décision ne le décrit.
+Vue de déploiement de la cible retenue par [GEN-0026](../adr/GEN-0026-hebergement-synology.md) (Accepté, cible), au niveau des conteneurs réellement décrits par [`compose.yaml`](/compose.yaml) et des réglages de [`application.properties`](/argos-server/src/main/resources/application.properties). Elle détaille D-10 (arc42 [§7.3](../arc42/07-vue-deploiement.md#73-serveur-synology-gen-0026)) ; l'hébergement en ligne d'arc42 §7.4 n'a pas de diagramme tant qu'aucune décision ne le décrit.
 
 ```mermaid
 flowchart TB
     subgraph POSTES["«node» Postes des utilisateurs"]
         NAV["«Person» Navigateur\nIHM Vue.js 3"]
-        DESK["«Application» Client desktop Electron\nargos-desktop (ADR-0022)"]
+        DESK["«Application» Client desktop Electron\nargos-desktop (ARCH-0061)"]
         ASSIST["«Software System» Assistant IA\nclient MCP (.mcp.json)"]
     end
 
@@ -28,7 +28,7 @@ flowchart TB
         SAUV[("«dossier» sauvegardes/ (0700)\npar base et par exécution, une archive chiffrée\nsql.gz.age et sa somme SHA-256,\n0600, 14 conservées par base")]
     end
 
-    KC["«Software System» Keycloak, royaume argos\nauto-hébergé (ADR-0027, accepté)\nexistant (ARGOS_OIDC_URL) ou conteneur keycloak"]
+    KC["«Software System» Keycloak, royaume argos\nauto-hébergé (SEC-0057, accepté)\nexistant (ARGOS_OIDC_URL) ou conteneur keycloak"]
     HB["«Software System» Copie hors site\nHyper Backup"]
     CLE["«artifact» Clé privée age\ngardée hors du NAS"]
     EXT["«Software System» Sources publiques\nOSV, NVD, KEV, EPSS, CERT-FR, endoflife.date,\nDILA (JORF), data.culture.gouv.fr, flux et pages surveillés"]
@@ -69,15 +69,15 @@ flowchart TB
 |---|---|---|
 | Image | image unique x86-64 (DS1522+ et PC) : IHM construite puis servie par Quarkus, JRE 17, utilisateur non privilégié d'UID 1001 ; licences des dépendances du serveur contrôlées à la construction (profil Maven `licences`), avis `NOTICE`, `THIRD-PARTY.txt` et textes des licences retenues (Apache-2.0, MIT, MIT-0, BSD-2-Clause, BSD-3-Clause, EPL-2.0, JDOM) dans `/opt/argos/licenses/` ; images de base épinglées par tag | [`Dockerfile`](/Dockerfile) |
 | Conteneurs | `argos`, `postgres` (image `postgres:18`), `keycloak` (profil `idp-local`), `ollama` (profil `ia`, désactivé par défaut, réseau interne `ia` sans accès à l'extérieur) dans le projet compose `argos` ; outil `age` (profil `outils`, sans réseau), lancé le temps d'une sauvegarde ou d'une restauration ; `ollama-telechargement` (profil `outils`, réseau dédié `telechargement`), lancé le temps du téléchargement d'un modèle (EXP-29) | `compose.yaml` |
-| Comptes de base | superutilisateur d'administration (initialisation, sauvegarde, restauration) ; propriétaire de la base `argos` (migrations) ; rôle de connexion d'Argos, ni propriétaire ni BYPASSRLS ; compte `keycloak` propriétaire de sa seule base ; mots de passe obligatoires | [ADR-0035](../adr/0035-comptes-et-isolation-des-bases.md) (Accepté), [`initialiser-bases.sh`](/deploiement/postgres/initialiser-bases.sh) |
+| Comptes de base | superutilisateur d'administration (initialisation, sauvegarde, restauration) ; propriétaire de la base `argos` (migrations) ; rôle de connexion d'Argos, ni propriétaire ni BYPASSRLS ; compte `keycloak` propriétaire de sa seule base ; mots de passe obligatoires | [SEC-0055](../adr/SEC-0055-isolation-des-donnees-roles-rbac-et-rls.md) (Accepté), [`initialiser-bases.sh`](/deploiement/postgres/initialiser-bases.sh) |
 | Exploitation | contrôle de santé sur chaque service (hors l'outil `age`), journaux bornés (trois fichiers de 10 Mio) ; plafonds cumulés de 4,75 Gio avec les deux profils ; pools d'Argos et de Keycloak (10 chacun) sous `max_connections` (40) ; chaque conteneur en lecture seule, `cap_drop: [ALL]` sans réajout, `no-new-privileges` (`argos` : EXP-12 ; `postgres`, `keycloak`, `ollama` : EXP-16) ; toute variable lue en production transmise au conteneur | `compose.yaml`, fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md) (EXP-07 à EXP-12, EXP-16) |
-| Volumes | `argos-pgdata` (base), `argos-ollama` (modèle), `argos-sync` (archives OSV de l'amorçage, hors du `/tmp` en mémoire d'`argos`) | `compose.yaml`, arc42 [§7.3](../arc42/07-vue-deploiement.md#73-serveur-synology-adr-0026) |
+| Volumes | `argos-pgdata` (base), `argos-ollama` (modèle), `argos-sync` (archives OSV de l'amorçage, hors du `/tmp` en mémoire d'`argos`) | `compose.yaml`, arc42 [§7.3](../arc42/07-vue-deploiement.md#73-serveur-synology-gen-0026) |
 | Exposition | ports d'Argos, de Keycloak et de PostgreSQL liés à `127.0.0.1` ; le réseau local et le VPN joignent Argos et Keycloak par le reverse proxy en HTTPS, sous deux noms ; `ARGOS_BIND=0.0.0.0` ne sert qu'au contrôle de la page HTTP de la recette R-7 ; Ollama ne publie aucun port | `compose.yaml`, [`synology-et-pc.md`](/docs/deploiement/synology-et-pc.md) |
 | Accès distant | VPN Server de DSM par défaut ; nom de domaine en HTTPS par le reverse proxy de DSM | [`synology-et-pc.md`](/docs/deploiement/synology-et-pc.md) |
-| Identité | Keycloak lu par `ARGOS_OIDC_URL` : existant, ou conteneur `keycloak` du profil `idp-local`, joint en HTTP sur le réseau du projet et dont la base partage l'instance PostgreSQL | ADR-0027 (Accepté), `compose.yaml` |
+| Identité | Keycloak lu par `ARGOS_OIDC_URL` : existant, ou conteneur `keycloak` du profil `idp-local`, joint en HTTP sur le réseau du projet et dont la base partage l'instance PostgreSQL | SEC-0057 (Accepté), `compose.yaml` |
 | Messagerie | relais SMTP du Synology, `ARGOS_SMTP_HOST`, STARTTLS | fiche [`alertes-digests`](../../specifications/alertes-digests.md) |
-| Migrations | Flyway appliqué au démarrage d'Argos (`quarkus.flyway.migrate-at-start=true`) | `application.properties`, [ADR-0032](../adr/0032-migrations-flyway.md) (Accepté) |
-| Tâches planifiées | exécutées dans le conteneur `argos` par `quarkus-scheduler`, sans ordonnanceur externe | [ADR-0031](../adr/0031-planification-quarkus-scheduler.md) (Accepté) |
+| Migrations | Flyway appliqué au démarrage d'Argos (`quarkus.flyway.migrate-at-start=true`) | `application.properties`, [DATA-0054](../adr/DATA-0054-postgresql-stockage-recherche-et-migrations.md) (Accepté) |
+| Tâches planifiées | exécutées dans le conteneur `argos` par `quarkus-scheduler`, sans ordonnanceur externe | [ARCH-0053](../adr/ARCH-0053-serveur-monolithe-modulaire-noyau-commun-traitements-de-fond.md) (Accepté) |
 | Sauvegarde | export des bases `argos` et `keycloak` par `scripts/sauvegarder-base.sh`, chiffré par age vers la clé publique `ARGOS_BACKUP_CLE_PUBLIQUE` avant écriture (échec signalé par le code de sortie, rotation après succès) ; restauration par `scripts/restaurer-base.sh` avec la clé privée gardée hors du NAS ; copie hors du NAS par Hyper Backup | `synology-et-pc.md`, fiche [`exploitation-plateforme`](../../specifications/exploitation-plateforme.md) |
 
-Une seule instance du conteneur `argos` est prévue : les tâches planifiées et la réservation des traitements reposent sur cette hypothèse ou sur des verrous PostgreSQL (ADR-0031).
+Une seule instance du conteneur `argos` est prévue : les tâches planifiées et la réservation des traitements reposent sur cette hypothèse ou sur des verrous PostgreSQL (ARCH-0053).

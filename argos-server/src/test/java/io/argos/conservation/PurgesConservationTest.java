@@ -25,7 +25,7 @@ import io.smallrye.config.PropertiesConfigSource;
 import io.smallrye.config.SmallRyeConfigBuilder;
 
 /**
- * Tâche de purge hors du conteneur (EXP-17-S4, EXP-17-S7, ADR-0041, ADR-0049) : ordre des règles, isolement d'une
+ * Tâche de purge hors du conteneur (EXP-17-S4, EXP-17-S7, DATA-0056) : ordre des règles, isolement d'une
  * règle en échec sur panne d'accès aux données comme sur erreur imprévue, métriques, journalisation unique de la pile,
  * durée de conservation obligatoire et positive.
  */

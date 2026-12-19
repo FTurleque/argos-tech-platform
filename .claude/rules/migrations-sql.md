@@ -6,7 +6,7 @@ paths:
 
 # Migrations Flyway et base PostgreSQL
 
-S'applique aux migrations du schéma et aux scripts d'initialisation de PostgreSQL. Références : ADR-0032 (Flyway), ADR-0016 (RLS), ADR-0035 (comptes et bases), [arc42 §8.7](../../docs/architecture/arc42/08-concepts-transverses.md#87-persistance), modèle physique [D-13](../../docs/architecture/diagrams/d-13-modele-physique.md). Procédure complète : skill `migration-flyway` ; relecture : agent `relecteur-donnees`.
+S'applique aux migrations du schéma et aux scripts d'initialisation de PostgreSQL. Références : DATA-0054 (Flyway), SEC-0055 (RLS), SEC-0055 (comptes et bases), [arc42 §8.7](../../docs/architecture/arc42/08-concepts-transverses.md#87-persistance), modèle physique [D-13](../../docs/architecture/diagrams/d-13-modele-physique.md). Procédure complète : skill `migration-flyway` ; relecture : agent `relecteur-donnees`.
 
 ## Fichier
 
@@ -19,11 +19,11 @@ S'applique aux migrations du schéma et aux scripts d'initialisation de PostgreS
 
 - Mots-clés en majuscules, identifiants en `snake_case` minuscule.
 - Noms : contrainte d'unicité `<table>_<colonnes>_uk`, contrainte de validation `<table>_<objet>_ck`, index `<table>_<objet>`, politique `<table>_<action>` (`_lecture`, `_creation`, `_modification`, `_suppression`) et `<table>_technique`.
-- Types natifs PostgreSQL ; `varchar` ou `text` plutôt que `char(n)` (ADR-0032).
+- Types natifs PostgreSQL ; `varchar` ou `text` plutôt que `char(n)` (DATA-0054).
 - La base visée est remplie : colonne `NOT NULL` avec défaut ou reprise des lignes existantes, contrainte d'unicité vérifiée sur l'existant, aucun verrou long ; index partiel quand le filtre est sélectif.
 - Comparaison de date : l'instant est passé en paramètre par Java, pas `now()` (sauf horodatage pur `cree_le`, `updated_at`).
 
-## Cloisonnement et droits (ADR-0016, ADR-0035)
+## Cloisonnement et droits (SEC-0055)
 
 - Table qui porte un identifiant d'espace : clé étrangère vers `espace (id)`, `ALTER TABLE … ENABLE ROW LEVEL SECURITY`, politiques `FOR <commande> TO argos_app` sur `argos_espace_autorise(…)` (gestion : espace courant et membre) ou `argos_espace_lisible(…)` (veille : membre). Donnée personnelle : `proprietaire_id = argos_compte_courant()`. Rôle : `argos_role_dans(…) = 'ADMINISTRATEUR'`.
 - Droits minimaux à `argos_app`, accordés table par table (`GRANT SELECT, INSERT …`), colonnes modifiables comprises (`GRANT UPDATE (nom) ON …`) ; aucun droit par défaut pour `argos_app`.

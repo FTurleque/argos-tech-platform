@@ -1,5 +1,5 @@
 // Transposition de la veille restituée par le serveur (`GET /api/v1/me/veille`, schéma `VeilleProfils`)
-// vers le modèle commun des mises en page (`mises-en-page/modele.ts`, ADR-0023 point 1, AFF-02).
+// vers le modèle commun des mises en page (`mises-en-page/modele.ts`, ARCH-0023 point 1, AFF-02).
 // Module pur de la couche contenu, sans appel réseau ni dépendance à Vue : testé par `node --test`.
 //
 // Conversion de forme uniquement (arc42 §5.1) : chaque élément reçu donne exactement un élément affiché,

@@ -6,7 +6,7 @@ import io.argos.conservation.RegleParEtapes;
 import io.argos.conservation.RegleParHorodatage;
 
 /**
- * Règles de conservation des traces de la collecte des avis (ADR-0041, EXP-17) : synchronisations terminées et leurs
+ * Règles de conservation des traces de la collecte des avis (DATA-0056, EXP-17) : synchronisations terminées et leurs
  * tentatives, avis mis à l'écart (COL-08), événements d'exploitation (COL-07).
  */
 public final class ConservationCollecte {

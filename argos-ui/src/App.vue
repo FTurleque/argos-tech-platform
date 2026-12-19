@@ -220,7 +220,7 @@ async function voirLesAlertes(naviguer: (clic: MouseEvent) => Promise<unknown>, 
           <a :href="href" :aria-current="isExactActive ? 'page' : undefined" @click="voirLesAlertes(navigate, $event)">Voir les alertes</a>
         </RouterLink>
       </output>
-      <!-- Vue chargée à la demande dont le fichier ne se charge pas : la page ne se recharge qu'au clic (ADR-0033). -->
+      <!-- Vue chargée à la demande dont le fichier ne se charge pas : la page ne se recharge qu'au clic (SEC-0057). -->
       <p
         v-if="etatChargementVues.adresseEnEchec !== null"
         :key="etatChargementVues.echecs"

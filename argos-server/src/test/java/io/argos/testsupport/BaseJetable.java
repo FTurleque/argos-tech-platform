@@ -15,7 +15,7 @@ import org.flywaydb.core.Flyway;
 /**
  * Base vide, créée dans l'instance PostgreSQL de test (Dev Services) pour migrer des données depuis un état antérieur,
  * puis supprimée à la fermeture. Créer, migrer et supprimer une base relève de l'administration de l'instance : elle
- * est jointe par le superutilisateur de la base de test, non par le rôle de connexion de l'application (ADR-0035).
+ * est jointe par le superutilisateur de la base de test, non par le rôle de connexion de l'application (SEC-0055).
  */
 public final class BaseJetable implements AutoCloseable {
 

@@ -18,7 +18,7 @@ import io.argos.workspace.preference.PreferencesService;
 import io.argos.workspace.subscription.SubscriptionRequest;
 
 /**
- * Profil de veille d'un abonnement personnel (ABO-14, ADR-0051) : celui que la demande nomme, sinon celui de l'objet suivi,
+ * Profil de veille d'un abonnement personnel (ABO-14, ARCH-0060) : celui que la demande nomme, sinon celui de l'objet suivi,
  * sinon {@value #PROFIL_PREFERE} s'il est actif, sinon le premier profil actif du catalogue. La migration V57 applique la
  * même règle aux abonnements créés avant elle. Le profil n'accorde aucun droit (PRF-05).
  */
@@ -57,7 +57,7 @@ class ProfilsDesAbonnements {
     }
 
     /**
-     * Profil demandé, s'il est publié au catalogue : il peut être inactif, l'abonnement est alors masqué (ADR-0051).
+     * Profil demandé, s'il est publié au catalogue : il peut être inactif, l'abonnement est alors masqué (ARCH-0060).
      *
      * @throws DonneeInvalide si le profil est absent ou inconnu (ABO-14-S3)
      */

@@ -23,7 +23,7 @@ import io.argos.signal.AffectedPackage;
  */
 public final class MatchRules {
 
-    /** Niveau d'un impact (ADR-0013). */
+    /** Niveau d'un impact (BE-0058). */
     public enum Level { EXACT, PROBABLE, A_VERIFIER }
 
     /** Méthode d'analyse enregistrée avec chaque impact (COR-03). */

@@ -15,7 +15,7 @@ import io.argos.signal.SignalEnAttente;
 import io.argos.signal.SignalQueries;
 
 /**
- * File persistante des signaux à enrichir (table {@code enrichissement_attente}, COL-04, COL-15, COL-17, ADR-0039) :
+ * File persistante des signaux à enrichir (table {@code enrichissement_attente}, COL-04, COL-15, COL-17, ARCH-0053) :
  * chaque opération est une transaction courte, jamais ouverte pendant un appel à une source secondaire. Seuls les
  * signaux porteurs d'un identifiant CVE y entrent. Un signal abandonné y garde sa ligne, hors des passages et du
  * rattrapage, jusqu'à une nouvelle demande. Un report, un report sans tentative ou un abandon ne s'applique pas à un
@@ -95,7 +95,7 @@ public class FileEnrichissement extends FileAttente {
     /**
      * Replace en file, au plus {@code limite}, les signaux à identifiant CVE qui n'ont aucun enrichissement et n'ont
      * aucune ligne dans la file (un signal abandonné en a une) ; renvoie leur nombre. Les signaux à alias CVE sont
-     * demandés au module {@code signal} par pages (ADR-0037).
+     * demandés au module {@code signal} par pages (ARCH-0053).
      */
     @Transactional
     public int rattraper(Instant maintenant, int limite) {

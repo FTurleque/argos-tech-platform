@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // Vignettes des sujets (SUJ-02) dans la mise en page « gazette » : annonces encadrées en petites capitales sur papier
-// ancien (ADR-0023). Couche mise en page : aucun appel réseau, aucun filtrage, aucun tri ; le bouton de suivi est celui
+// ancien (ARCH-0023). Couche mise en page : aucun appel réseau, aucun filtrage, aucun tri ; le bouton de suivi est celui
 // de la couche contenu, reçu dans le créneau `action` (une mise en page ne porte aucune commande).
 import '@fontsource/alfa-slab-one/latin-400.css'
 import '@fontsource/playfair-display-sc/latin-400.css'

@@ -1,5 +1,5 @@
 'use strict';
-// Résolution des chemins du protocole interne app://argos/ (ADR-0022).
+// Résolution des chemins du protocole interne app://argos/ (ARCH-0061).
 // Module sans dépendance à Electron pour pouvoir être testé avec « node --test ».
 
 const path = require('node:path');

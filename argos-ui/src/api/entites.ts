@@ -28,7 +28,7 @@ export interface EntiteVue {
   localesIncompletes: boolean
 }
 
-/** Page des entités trouvées (schéma `PageEntiteVue`), au format des listes paginées (ADR-0040). */
+/** Page des entités trouvées (schéma `PageEntiteVue`), au format des listes paginées (ARCH-0059). */
 export interface PageEntites {
   items: EntiteVue[]
   /** Numéro de page, à partir de 0. */

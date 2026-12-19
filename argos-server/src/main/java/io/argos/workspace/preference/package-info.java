@@ -1,6 +1,6 @@
 /**
  * Préférences d'affichage et de veille d'un utilisateur, dans le module {@code workspace}
- * (ADR-0023 point 3, ADR-0024 point 2, exigences AFF-03 et PRF-01).
+ * (ARCH-0023 point 3, ADR-0024 point 2, exigences AFF-03 et PRF-01).
  *
  * <p>Une préférence décrit ce que l'utilisateur veut voir et comment : sa mise en page et
  * ses profils de veille actifs. Elle ne figure jamais dans une décision d'autorisation

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Mise en page « classique » : application de travail, fil de veille sobre (ADR-0023, maquette
+// Mise en page « classique » : application de travail, fil de veille sobre (ARCH-0023, maquette
 // « Fil de veille de l'équipe »). Mise en page par défaut et de repli (AFF-04).
 // Couche mise en page : aucun appel réseau, aucun filtrage, aucun tri (AFF-02).
 import '@fontsource/inter/latin-400.css'

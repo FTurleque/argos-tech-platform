@@ -23,7 +23,7 @@ import io.argos.testsupport.TestDb;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
- * Règles de conservation des données journalisées (EXP-17, ADR-0041) : pour chaque règle, une ligne échue est
+ * Règles de conservation des données journalisées (EXP-17, DATA-0056) : pour chaque règle, une ligne échue est
  * supprimée et une ligne récente conservée ; les lignes encore utiles ne sont jamais supprimées.
  */
 @QuarkusTest

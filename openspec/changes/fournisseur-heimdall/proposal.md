@@ -46,4 +46,4 @@ Non applicable — la capacité `passerelle-ia` porte ces comportements.
 ## Questions ouvertes
 
 - **Q-1** — Variable `ARGOS_IA_HEIMDALL_*` dans `compose.yaml` et `.env.example` ? [DÉCISION — porteur, 2026-12-15] oui : `ARGOS_IA_HEIMDALL_ACTIVE` (`false`), `ARGOS_IA_HEIMDALL_URL` (`http://127.0.0.1:8085`), `ARGOS_IA_HEIMDALL_JETON` (secret, sans valeur) et `ARGOS_IA_HEIMDALL_DELAI` (`PT40S`) figurent dans `application.properties`, `compose.yaml`, `.env.example` et le guide de déploiement ; la désactivation par défaut est inchangée.
-- **Q-2** — ADR-0052 reste `Proposé` : acceptation par le porteur.
+- **Q-2** — BE-0052 reste `Proposé` : acceptation par le porteur.

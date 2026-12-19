@@ -10,7 +10,7 @@ import io.argos.conservation.RegleConservation;
 import io.argos.conservation.SuppressionParLots;
 
 /**
- * Règle de conservation des impacts résolus ({@code argos.conservation.impacts-resolus}, ADR-0041, EXP-26, COR-11) : un
+ * Règle de conservation des impacts résolus ({@code argos.conservation.impacts-resolus}, DATA-0056, EXP-26, COR-11) : un
  * impact {@code RESOLU} dont la dernière transition est une résolution par le système, antérieure à la limite, est
  * supprimé avec son historique ({@code ON DELETE CASCADE}). Un impact écarté ou résolu par un utilisateur porte une
  * décision humaine et n'est jamais supprimé ; un impact supprimé puis de nouveau vérifié est recréé ouvert (COR-07).

@@ -1,4 +1,4 @@
-// Choix du composant de mise en page d'après l'identifiant de la préférence (ADR-0023, AFF-04).
+// Choix du composant de mise en page d'après l'identifiant de la préférence (ARCH-0023, AFF-04).
 // Module pur, sans import : testé directement par `node --test`.
 //
 // La préférence est résolue par la couche contenu (`contenu/resolution.ts`) ; ce choix n'est que

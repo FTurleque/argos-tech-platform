@@ -26,7 +26,7 @@ S'applique aux instructions, règles, skills, agents, commandes, hooks et régla
 - En-tête : seul `paths` est lu ; tout autre champ est ignoré sans erreur. Liste YAML de motifs entre guillemets, relatifs à la racine du dépôt : `"argos-ui/**"`, `"src/**/*.{ts,vue}"`. Un motif sans `/` (`"*.md"`) vaut à toute profondeur ; `"/*.md"` ne vise que la racine.
 - Une règle avec `paths` se charge quand Claude lit ou écrit un fichier qui correspond, pas au démarrage ; sans `paths`, elle se charge à chaque session. Un YAML illisible fait charger la règle partout : relire l'en-tête.
 - Chaque motif vise des fichiers qui existent (vérifier avec `git ls-files '<motif>'`) ; un fichier gouverné par la règle mais absent des motifs ne la charge jamais.
-- Contenu : consignes vérifiables, une par puce, chacune avec le test, le script ou la section d'arc42 qui l'impose. « Utiliser `commun.Pagination` (ADR-0040) » plutôt que « paginer correctement ». Se terminer par les commandes de vérification du dossier.
+- Contenu : consignes vérifiables, une par puce, chacune avec le test, le script ou la section d'arc42 qui l'impose. « Utiliser `commun.Pagination` (ARCH-0059) » plutôt que « paginer correctement ». Se terminer par les commandes de vérification du dossier.
 - Un invariant nouveau du projet s'ajoute à la règle de son dossier et, s'il se repère dans le texte écrit, à `INVARIANTS` de `hooks/controle-apres-ecriture.mjs`, avec son test.
 - Un ADR `Proposé` cité porte son statut : la consigne tient alors par le test qu'elle cite.
 

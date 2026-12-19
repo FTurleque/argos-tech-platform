@@ -1,7 +1,7 @@
 /**
  * Module {@code emploi} (arc42 §5).
  *
- * <p>Baromètres du marché du travail (ADR-0046) : copie versionnée du référentiel des métiers ROME et recherche d'un métier
+ * <p>Baromètres du marché du travail (ARCH-0046) : copie versionnée du référentiel des métiers ROME et recherche d'un métier
  * ({@code ReferentielMetiers}), indicateurs publiés par France Travail pour un métier et un territoire de France, collectés une
  * fois par couple suivi, conservés par période et lus avec la période précédente comparable. Le module ne lit aucun abonnement
  * par une requête : seules deux fonctions {@code SECURITY DEFINER} de la base (V51) lisent les filtres {@code BAROMETRE} des

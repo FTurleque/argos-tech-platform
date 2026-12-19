@@ -4,7 +4,7 @@ import java.util.List;
 
 import com.fasterxml.jackson.databind.JsonNode;
 
-/** Port d'une source d'enrichissement secondaire (ADR-0010) : NVD, CISA KEV, FIRST EPSS, CERT-FR. */
+/** Port d'une source d'enrichissement secondaire (BE-0058) : NVD, CISA KEV, FIRST EPSS, CERT-FR. */
 public interface EnrichmentSource {
 
     /** Identifiant de la source : NVD, KEV, EPSS ou CERTFR (contrainte de la table {@code enrichment}). */

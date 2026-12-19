@@ -17,7 +17,7 @@ import org.junit.jupiter.api.Test;
 
 import io.argos.impact.MatchRules;
 
-/** Format du manifeste et catalogue des profils (PRF-03-S1, PRF-04, ADR-0024). */
+/** Format du manifeste et catalogue des profils (PRF-03-S1, PRF-04, ARCH-0060). */
 class CatalogueProfilsTest {
 
     private static final ObjectMapper MAPPER = new ObjectMapper()
@@ -41,7 +41,7 @@ class CatalogueProfilsTest {
         assertTrue(expert.gardeFous().stream().anyMatch(gardeFou -> gardeFou.type() == TypeGardeFou.VALIDATION_HUMAINE),
                 "expert-metier impose la validation par l'expert (ADR-0018)");
         assertTrue(catalogue.publies().stream().allMatch(manifeste -> manifeste.strategies().stream()
-                .allMatch(StrategieDeclaree::deterministe)), "stratégies déterministes (ADR-0013)");
+                .allMatch(StrategieDeclaree::deterministe)), "stratégies déterministes (BE-0058)");
     }
 
     /** PRF-03-S1 : le catalogue configuré publie developpeur, expert-metier et artiste, chacun libellé et décrit. */

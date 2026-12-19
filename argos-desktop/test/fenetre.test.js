@@ -1,5 +1,5 @@
 'use strict';
-// Configuration de sécurité de la fenêtre principale (fenetre.js, ADR-0022, AUD-TST-10).
+// Configuration de sécurité de la fenêtre principale (fenetre.js, ARCH-0061, AUD-TST-10).
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {

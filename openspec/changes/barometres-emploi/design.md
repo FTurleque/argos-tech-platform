@@ -127,7 +127,7 @@ Les éléments d'« Actualités » (`GET /api/v1/me/actualites`) portent `indica
 
 - Migration Flyway : tables `rome_metier`, `rome_appellation` (version du référentiel), `emploi_publication` (unicité INV-8).
 - Ces tables ne contiennent aucune donnée de compte ; seuls les abonnements sont sous RLS.
-- Conservation : publications gardées deux ans pour permettre la comparaison annuelle ; règle déclarée par le module (ADR-0041, Accepté).
+- Conservation : publications gardées deux ans pour permettre la comparaison annuelle ; règle déclarée par le module (DATA-0056, Accepté).
 
 ## Transactions, concurrence et idempotence
 
@@ -166,7 +166,7 @@ Les éléments d'« Actualités » (`GET /api/v1/me/actualites`) portent `indica
 
 ### D8 — Indicateurs officiels seulement
 
-Argos ne collecte pas d'offres dans ce lot ; tout chiffre restitué vient de France Travail, avec sa période et son territoire. Calculer des tendances à partir d'un échantillon d'annonces donnerait une fausse précision. Détail : ADR-0046.
+Argos ne collecte pas d'offres dans ce lot ; tout chiffre restitué vient de France Travail, avec sa période et son territoire. Calculer des tendances à partir d'un échantillon d'annonces donnerait une fausse précision. Détail : ARCH-0046.
 
 ### D9 — Exclusion des canaux de diffusion
 
@@ -204,7 +204,7 @@ Décision DM-5 : un courriel ou une notification système peut être vu par un t
 - `/docs/specifications/abonnements-veille.md` (filtre `BAROMETRE`) ; `/docs/specifications/alertes-digests.md` (exclusion du profil).
 - `/docs/architecture/arc42/05-vue-blocs.md` (module `emploi`) ; inventaire des diagrammes (DC-7, DC-8).
 - Guide d'exploitation : demande d'accès francetravail.io, secrets.
-- ADR-0046 et index.
+- ARCH-0046 et index.
 
 ## Questions ouvertes
 

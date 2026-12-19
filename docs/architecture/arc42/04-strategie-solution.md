@@ -4,9 +4,9 @@
 
 ARGOS doit rester simple à exploiter au démarrage tout en préservant la capacité d’ajouter des sources, des analyses et des modes de restitution.
 
-La stratégie repose sur un **monolithe modulaire Quarkus** avec des frontières métier explicites et des adapters pour les systèmes externes (ADR-0001, ADR-0037). La stack applicative est fixée par ADR-0019 : **Java 17 minimum, Quarkus, Vue.js 3 et PostgreSQL**.
+La stratégie repose sur un **monolithe modulaire Quarkus** avec des frontières métier explicites et des adapters pour les systèmes externes (ARCH-0053). La stack applicative est fixée par GEN-0019 : **Java 17 minimum, Quarkus, Vue.js 3 et PostgreSQL**.
 
-Argos se déploie sous Docker Compose, sur un PC comme sur le serveur Synology du porteur (ADR-0026), avec Keycloak auto-hébergé (ADR-0027) et un modèle d’IA local facultatif (ADR-0029).
+Argos se déploie sous Docker Compose, sur un PC comme sur le serveur Synology du porteur (GEN-0026), avec Keycloak auto-hébergé (SEC-0057) et un modèle d’IA local facultatif (BE-0029).
 
 ## 4.2 Principes
 
@@ -18,7 +18,7 @@ Commencer avec un seul déploiement backend Quarkus, mais des modules métier s�
 
 Aucune logique métier ne doit dépendre directement des payloads GitHub, GitLab, RSS/Atom ou des pages surveillées.
 
-[DÉCISION] Les adapters transforment les formats externes en modèles normalisés propres au domaine (ADR-0003, Accepté). [EXISTANT] Le modèle normalisé de l'ingestion des avis est `NormalizedAdvisory` (`io.argos.ingestion`), produit par l'adaptateur `OsvNormalizer`.
+[DÉCISION] Les adapters transforment les formats externes en modèles normalisés propres au domaine (BE-0058, Accepté). [EXISTANT] Le modèle normalisé de l'ingestion des avis est `NormalizedAdvisory` (`io.argos.ingestion`), produit par l'adaptateur `OsvNormalizer`.
 
 [PROPOSITION] Le modèle conceptuel D-05 ([§5.7](05-vue-blocs.md#57-modèle-métier-conceptuel-d-05)) nomme cinq concepts de modélisation : `IntelligenceItem`, `ProjectActivity`, `SecuritySignal`, `ReleaseSignal` et `ProjectImpact`. Ce sont des noms de modélisation absents du code (`argos-server`, `argos-ui`, `argos-desktop`), qui ne sont ni des identifiants stables ni des classes. [EXISTANT] Leur correspondance dans le code : un avis normalisé est enregistré comme `signal` (`signal_version`), une actualité web comme `actualite`, l'activité d'un projet comme `activite_collecte`, `activite_compteur` et `activite_jalon`, un impact comme `project_impact`. `ReleaseSignal` n'a pas de correspondance directe établie : le calendrier des sorties est tenu par `cycle_vie` et `cycle_vie_produit`.
 
@@ -28,7 +28,7 @@ Toute analyse doit conserver source, identifiant externe, date de collecte, payl
 
 ### P4 — IA non souveraine
 
-L'IA (modèle local Ollama, ADR-0029) synthétise et classe, mais ne devient pas la source de vérité. Les métriques projet proviennent des données GitHub/GitLab et les décisions de sécurité restent déterministes ou humaines.
+L'IA (modèle local Ollama, BE-0029) synthétise et classe, mais ne devient pas la source de vérité. Les métriques projet proviennent des données GitHub/GitLab et les décisions de sécurité restent déterministes ou humaines.
 
 ### P5 — Gratuit/self-hosted d’abord
 
@@ -46,21 +46,21 @@ Chaque utilisateur hérite du **socle d’équipe** et peut ajouter une **veille
 
 | Domaine | Choix | Statut | Validation attendue |
 |---|---|---|---|
-| JDK | Java 17 minimum | Accepté | ADR-0019 |
-| Backend/API | Quarkus | Accepté | ADR-0019 + POC |
-| Architecture code | monolithe modulaire, noyau `commun` | Accepté | ADR-0001, ADR-0037 |
-| Base principale | PostgreSQL | Accepté | ADR-0002 + ADR-0019 |
-| Migrations | Flyway, migrations SQL appliquées au démarrage | Accepté | ADR-0032 |
-| Recherche | PostgreSQL FTS en première intention | Accepté | ADR-0015 |
-| Similarité | pgvector si cas d’usage démontré | Accepté (différé) | ADR-0015 |
-| API | REST + OpenAPI | Accepté | ADR-0019 |
-| Frontend | Vue.js 3 en SPA | Accepté | ADR-0019 |
-| MCP | serveur MCP en lecture seule, Streamable HTTP | Accepté | ADR-0014 |
-| IA | modèle local Ollama via la passerelle IA | Décision acceptée | ADR-0029 (remplace ADR-0004) |
-| RSS | collecteur RSS/Atom intégré au serveur | Décision acceptée | ADR-0028 (remplace ADR-0006 pour la veille RSS/Atom et web) |
-| Web watch | pages surveillées par le collecteur intégré au serveur | Décision acceptée | ADR-0028 |
+| JDK | Java 17 minimum | Accepté | GEN-0019 |
+| Backend/API | Quarkus | Accepté | GEN-0019 + POC |
+| Architecture code | monolithe modulaire, noyau `commun` | Accepté | ARCH-0053 |
+| Base principale | PostgreSQL | Accepté | DATA-0054 + GEN-0019 |
+| Migrations | Flyway, migrations SQL appliquées au démarrage | Accepté | DATA-0054 |
+| Recherche | PostgreSQL FTS en première intention | Accepté | DATA-0054 |
+| Similarité | pgvector si cas d’usage démontré | Accepté (différé) | DATA-0054 |
+| API | REST + OpenAPI | Accepté | GEN-0019 |
+| Frontend | Vue.js 3 en SPA | Accepté | GEN-0019 |
+| MCP | serveur MCP en lecture seule, Streamable HTTP | Accepté | ARCH-0059 |
+| IA | modèle local Ollama via la passerelle IA | Décision acceptée | BE-0029 (remplace ADR-0004) |
+| RSS | collecteur RSS/Atom intégré au serveur | Décision acceptée | BE-0028 (remplace ADR-0006 pour la veille RSS/Atom et web) |
+| Web watch | pages surveillées par le collecteur intégré au serveur | Décision acceptée | BE-0028 |
 | Automatisation | n8n périphérique uniquement | Décision proposée | ADR-0007 |
-| IAM | OIDC, Keycloak auto-hébergé ; autorisation fine dans ARGOS | Accepté | ADR-0008, ADR-0027 |
+| IAM | OIDC, Keycloak auto-hébergé ; autorisation fine dans ARGOS | Accepté | SEC-0057 |
 | Diagrammes | Mermaid | Imposé | ADR-0005 |
 
 ## 4.4 Mécanismes par objectif qualité
@@ -98,20 +98,20 @@ flowchart LR
 
 ## 4.6 ADR associés
 
-- [ADR-0001 — Monolithe modulaire](../adr/0001-monolithe-modulaire.md)
-- [ADR-0002 — PostgreSQL comme stockage principal](../adr/0002-postgresql-stockage-principal.md)
-- [ADR-0003 — Modèle canonique d’événements](../adr/0003-modele-canonique-evenements.md)
-- [ADR-0004 — AI Gateway Claude](../adr/archive/0004-ai-gateway-claude.md) (remplacé par ADR-0029)
-- [ADR-0006 — FreshRSS et changedetection séparés](../adr/archive/0006-collecteurs-separes.md) (remplacé par ADR-0028 pour la veille RSS/Atom et web)
-- [ADR-0028 — Collecteur RSS/Atom et pages surveillées intégré au serveur](../adr/0028-collecteur-veille-web-integre.md)
-- [ADR-0029 — Passerelle IA servie par un modèle local Ollama](../adr/0029-passerelle-ia-ollama-local.md)
+- [ARCH-0053](../adr/ARCH-0053-serveur-monolithe-modulaire-noyau-commun-traitements-de-fond.md)
+- [DATA-0054](../adr/DATA-0054-postgresql-stockage-recherche-et-migrations.md)
+- [BE-0058](../adr/BE-0058-veille-des-vulnerabilites-modele-osv-sbom-correlation.md)
+- [ADR-0004 — AI Gateway Claude](../adr/archive/0004-ai-gateway-claude.md) (remplacé par BE-0029)
+- [ADR-0006 — FreshRSS et changedetection séparés](../adr/archive/0006-collecteurs-separes.md) (remplacé par BE-0028 pour la veille RSS/Atom et web)
+- [BE-0028](../adr/BE-0028-collecteur-veille-web-integre.md)
+- [BE-0029](../adr/BE-0029-passerelle-ia-ollama-local.md)
 - [ADR-0007 — n8n périphérique](../adr/archive/0007-n8n-peripherique.md)
-- [ADR-0008 — IAM OIDC](../adr/0008-iam-oidc.md)
-- [ADR-0014 — MCP lecture seule](../adr/0014-mcp-readonly-streamable-http.md)
-- [ADR-0017 — Déploiement POC/MVP](../adr/archive/0017-deploiement-vm-conteneurs.md) (cible VM remplacée par ADR-0026)
-- [ADR-0026 — Hébergement sur le serveur Synology du porteur](../adr/0026-hebergement-synology.md)
-- [ADR-0027 — Keycloak auto-hébergé](../adr/0027-keycloak-idp-auto-heberge.md)
-- [ADR-0019 — Stack Java 17+/Quarkus/Vue.js 3/PostgreSQL](../adr/0019-stack-java17-quarkus-vue3-postgresql.md)
+- [SEC-0057](../adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)
+- [ARCH-0059](../adr/ARCH-0059-surfaces-exposees-api-paginee-et-mcp-lecture-seule.md)
+- [ADR-0017 — Déploiement POC/MVP](../adr/archive/0017-deploiement-vm-conteneurs.md) (cible VM remplacée par GEN-0026)
+- [GEN-0026](../adr/GEN-0026-hebergement-synology.md)
+- [SEC-0057](../adr/SEC-0057-authentification-oidc-keycloak-session-et-configuration-ihm.md)
+- [GEN-0019](../adr/GEN-0019-stack-java17-quarkus-vue3-postgresql.md)
 
 ## 4.7 Questions ouvertes
 

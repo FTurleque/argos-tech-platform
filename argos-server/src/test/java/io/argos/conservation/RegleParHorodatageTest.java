@@ -5,7 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import org.junit.jupiter.api.Test;
 
-/** Nom d'une règle par horodatage et contrôle des identifiants de sa suppression (ADR-0041). */
+/** Nom d'une règle par horodatage et contrôle des identifiants de sa suppression (DATA-0056). */
 class RegleParHorodatageTest {
 
     /** Règle d'essai, hors CDI : seule sa construction est éprouvée. */

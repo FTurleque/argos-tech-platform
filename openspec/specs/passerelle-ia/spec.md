@@ -7,7 +7,7 @@ Faire de chaque appel à un modèle d'IA un appel tracé, borné en coût, limit
 
 ### Requirement: IAG-01 Appel tracé par la passerelle
 Le système DOIT (MUST) faire passer tout appel à un modèle d'IA par la passerelle, qui enregistre le modèle, la version du prompt, les jetons, le coût, l'empreinte des entrées et le résultat de validation.
-Source : ADR-0004 (remplacé par ADR-0029) ; arc42 §8.8. Statut : [EXIGENCE].
+Source : ADR-0004 (remplacé par BE-0029) ; arc42 §8.8. Statut : [EXIGENCE].
 
 #### Scenario: IAG-01-S1 Résumé d'une alerte
 - **WHEN** le module d'alerte demande le résumé d'un avis public
@@ -38,7 +38,7 @@ Source : arc42 §10.2 Q-06 ; QS-08 ; baseline v2.3 §6 ; Q-1 et Q-2 répondues l
 
 ### Requirement: IAG-04 Sortie validée par schéma
 Le système DOIT (MUST) valider chaque sortie de modèle contre le schéma de la tâche et NE DOIT PAS (MUST NOT) diffuser une sortie non conforme.
-Source : ADR-0004 (remplacé par ADR-0029) ; QS-15. Statut : [EXIGENCE].
+Source : ADR-0004 (remplacé par BE-0029) ; QS-15. Statut : [EXIGENCE].
 
 #### Scenario: IAG-04-S1 Sortie non conforme
 - **WHEN** le modèle renvoie une fiche sans le champ obligatoire « date d'effet »
@@ -47,7 +47,7 @@ Source : ADR-0004 (remplacé par ADR-0029) ; QS-15. Statut : [EXIGENCE].
 
 ### Requirement: IAG-05 Mention du contenu produit par l'IA
 Le système DOIT (MUST) signaler comme produit par l'IA tout contenu issu d'un modèle et l'accompagner des sources sur lesquelles il s'appuie.
-Source : ADR-0004 (remplacé par ADR-0029) ; AFF-02. Statut : [EXIGENCE].
+Source : ADR-0004 (remplacé par BE-0029) ; AFF-02. Statut : [EXIGENCE].
 
 #### Scenario: IAG-05-S1 Résumé affiché
 - **WHEN** un résumé produit par l'IA est affiché dans une mise en page ou renvoyé par MCP
@@ -55,7 +55,7 @@ Source : ADR-0004 (remplacé par ADR-0029) ; AFF-02. Statut : [EXIGENCE].
 
 ### Requirement: IAG-06 Résumé en français d'un élément de veille
 Le système DOIT (MUST), pour un utilisateur qui choisit « faits et résumé », ajouter aux faits un résumé en français produit par la passerelle, signalé comme tel avec ses sources (IAG-05). Les faits restent affichés quand le résumé manque, et l'affichage de la veille NE DOIT PAS (MUST NOT) attendre le modèle.
-Source : demande du porteur (2026-12-03) ; ADR-0029 ; IAG-01 à IAG-05. Statut : [EXIGENCE].
+Source : demande du porteur (2026-12-03) ; BE-0029 ; IAG-01 à IAG-05. Statut : [EXIGENCE].
 
 #### Scenario: IAG-06-S1 Résumé disponible
 - **GIVEN** un élément dont le résumé a été produit

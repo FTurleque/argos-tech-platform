@@ -7,7 +7,7 @@ Dire pour chaque espace quelles technologies et versions sont recommandées et c
 
 ### Requirement: RAD-01 Entrée du référentiel
 Le système DOIT (MUST) enregistrer pour chaque technologie d'un espace un statut parmi ADOPT, TRIAL, ASSESS, HOLD, une version recommandée pour ADOPT, un responsable, une justification et une date de revue.
-Source : dossier v2.4 §8.3 ; ADR-0025 (Accepté). Statut : [EXIGENCE].
+Source : dossier v2.4 §8.3 ; GEN-0062 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: RAD-01-S1 Standard complet
 - **WHEN** un administrateur enregistre Spring Boot en ADOPT, version 3.5, avec responsable, justification et date de revue
@@ -20,7 +20,7 @@ Source : dossier v2.4 §8.3 ; ADR-0025 (Accepté). Statut : [EXIGENCE].
 
 ### Requirement: RAD-02 Gouvernance du référentiel
 Le système DOIT (MUST) réserver la modification du référentiel aux administrateurs de l'espace et NE DOIT PAS (MUST NOT) laisser l'IA le modifier ; une suggestion de l'IA reste en attente de décision.
-Source : dossier v2.4 §8.3 ; ADR-0013. Statut : [EXIGENCE].
+Source : dossier v2.4 §8.3 ; BE-0058. Statut : [EXIGENCE].
 
 #### Scenario: RAD-02-S1 Lecteur
 - **WHEN** un lecteur tente de modifier un statut
@@ -51,7 +51,7 @@ Source : dossier v2.4 §6.4. Statut : [EXIGENCE].
 
 ### Requirement: RAD-05 Dette de version
 Le système DOIT (MUST) créer un impact « dette de version » lorsqu'une version présente dans l'inventaire d'un projet a atteint sa fin de support.
-Source : dossier v2.4 §6.4 ; ADR-0013. Statut : [EXIGENCE].
+Source : dossier v2.4 §6.4 ; BE-0058. Statut : [EXIGENCE].
 
 #### Scenario: RAD-05-S1 Version plus maintenue
 - **GIVEN** le projet Portail agent utilisant PostgreSQL 14
@@ -69,7 +69,7 @@ Source : dossier v2.4 §8.2 (type STANDARD). Statut : [EXIGENCE].
 
 ### Requirement: RAD-07 Enregistrement d'un standard sans erreur différée
 Le système DOIT (MUST) refuser par une erreur de saisie (400) une clé de technologie mal encodée, sans rien modifier, et DOIT (MUST) confirmer une modification enregistrée du référentiel sans attendre son annonce (RAD-06) ; un échec de l'annonce NE DOIT PAS (MUST NOT) changer la réponse et est journalisé avec sa cause.
-Source : AUD-QUA-20 ; AUD-ARC-09 ; RAD-01-S2 ; RAD-06 ; arc42 §8.5 ; ADR-0039 (Accepté). Statut : [EXIGENCE].
+Source : AUD-QUA-20 ; AUD-ARC-09 ; RAD-01-S2 ; RAD-06 ; arc42 §8.5 ; ARCH-0053 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: RAD-07-S1 Clé mal encodée
 - **GIVEN** un administrateur de l'espace
@@ -97,7 +97,7 @@ Source : AUD-QUA-20 ; AUD-ARC-09 ; RAD-01-S2 ; RAD-06 ; arc42 §8.5 ; ADR-0039 (
 
 ### Requirement: RAD-08 Suggestions de l'IA produites après la synchronisation des cycles de vie
 Le système DOIT (MUST), après chaque synchronisation des cycles de vie, demander à la passerelle IA une suggestion de passage à `HOLD` pour chaque standard d'espace dont la version recommandée a atteint sa fin de support, et l'enregistrer en attente sans modifier le référentiel ; il NE DOIT PAS (MUST NOT) dupliquer une suggestion encore en attente.
-Source : AUD-QUA-17 ; RAD-02-S2 ; ADR-0029 ; décision du porteur du projet, 2026-11-26. Statut : [EXIGENCE].
+Source : AUD-QUA-17 ; RAD-02-S2 ; BE-0029 ; décision du porteur du projet, 2026-11-26. Statut : [EXIGENCE].
 
 #### Scenario: RAD-08-S1 Version recommandée en fin de support
 - **GIVEN** l'espace E recommande PostgreSQL 14 dans son référentiel et le cycle de vie de PostgreSQL 14 est échu
@@ -122,7 +122,7 @@ Source : AUD-QUA-17 ; RAD-02-S2 ; ADR-0029 ; décision du porteur du projet, 202
 
 ### Requirement: RAD-09 Vue radar de l'espace
 Le système DOIT (MUST) offrir dans l'IHM, à tout membre d'un espace, une vue radar de cet espace : échéances par horizon, dettes de version, référentiel et suggestions en attente, la décision sur une suggestion étant proposée au seul administrateur de l'espace.
-Source : AUD-QUA-17 ; AUD-ARC-22 ; RAD-02, RAD-03 ; ADR-0016 (Accepté). Statut : [EXIGENCE].
+Source : AUD-QUA-17 ; AUD-ARC-22 ; RAD-02, RAD-03 ; SEC-0055 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: RAD-09-S1 Consultation par un membre
 - **GIVEN** un lecteur de l'espace E

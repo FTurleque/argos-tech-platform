@@ -24,7 +24,7 @@ import io.argos.commun.Conversions;
 import io.argos.ingestion.web.RecuperationRefusee.Motif;
 
 /**
- * Lecture d'un flux RSS (0.9x, 1.0, 2.0) ou Atom avec ROME (Apache-2.0, ADR-0028). Les déclarations
+ * Lecture d'un flux RSS (0.9x, 1.0, 2.0) ou Atom avec ROME (Apache-2.0, BE-0028). Les déclarations
  * DOCTYPE sont refusées par ROME (protection contre les entités externes XML). Le contenu de chaque
  * élément est réduit à du texte brut : balises, scripts et styles sont retirés (WEB-04). Un flux de plus de
  * {@code argos.veille-web.elements-analyses-max} éléments, ou imbriqué sur plus de

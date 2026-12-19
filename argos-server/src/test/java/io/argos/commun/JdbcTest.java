@@ -20,7 +20,7 @@ import io.quarkus.narayana.jta.QuarkusTransaction;
 import io.quarkus.test.junit.QuarkusTest;
 import org.junit.jupiter.api.Test;
 
-/** Utilitaire JDBC commun (ADR-0037) : lecture, écriture, absence de ligne, traduction unique des erreurs SQL. */
+/** Utilitaire JDBC commun (ARCH-0053) : lecture, écriture, absence de ligne, traduction unique des erreurs SQL. */
 @QuarkusTest
 class JdbcTest {
 

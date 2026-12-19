@@ -13,7 +13,7 @@ import io.argos.signal.FileAttente;
 import io.argos.signal.SignalEnAttente;
 
 /**
- * File persistante des signaux à corréler (table {@code correlation_attente}, COR-14, COR-16, ADR-0039) : chaque
+ * File persistante des signaux à corréler (table {@code correlation_attente}, COR-14, COR-16, ARCH-0053) : chaque
  * opération est une transaction courte, sauf la demande, qui rejoint la transaction de l'enregistrement du signal. Un
  * signal abandonné y garde sa ligne, hors des passages, jusqu'à une nouvelle demande. Un report ou un abandon ne
  * s'applique pas à un signal demandé de nouveau depuis sa lecture : il reste échu pour le passage suivant.

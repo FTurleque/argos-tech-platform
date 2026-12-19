@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.function.Function;
 
 /**
- * Page d'une liste renvoyée par l'API (ADR-0040) : éléments de la page, numéro de page à partir de 0, taille de page
+ * Page d'une liste renvoyée par l'API (ARCH-0059) : éléments de la page, numéro de page à partir de 0, taille de page
  * appliquée et nombre total d'éléments de la liste. Les noms des champs JSON ({@code items}, {@code page},
  * {@code size}, {@code total}) sont ceux de toutes les listes paginées de l'API.
  *

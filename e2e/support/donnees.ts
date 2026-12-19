@@ -110,7 +110,7 @@ export async function preparerInventaire(): Promise<void> {
 // donnees/radar.sql.
 
 export const ESPACE_RADAR = 'Espace E2E radar'
-/** Taille de page par défaut des listes paginées (ADR-0040). */
+/** Taille de page par défaut des listes paginées (ARCH-0059). */
 const TAILLE_PAGE_DEFAUT = 50
 
 export const RADAR = {
@@ -622,7 +622,7 @@ export interface ImpactChaine {
   level: string
 }
 
-/** Taille de page demandée pour les impacts de la chaîne : la plus grande des listes de l'API (ADR-0040). */
+/** Taille de page demandée pour les impacts de la chaîne : la plus grande des listes de l'API (ARCH-0059). */
 const TAILLE_PAGE_IMPACTS = 200
 
 /**

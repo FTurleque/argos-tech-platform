@@ -1,4 +1,4 @@
-// Profil affiché dans « Ma veille » et « Actualités » (PRF-22, ADR-0051) : état partagé par la liste de la barre et les
+// Profil affiché dans « Ma veille » et « Actualités » (PRF-22, ARCH-0060) : état partagé par la liste de la barre et les
 // vues, tenu des préférences du compte que renvoie le serveur. Le serveur seul décide du profil affiché et de son repli
 // quand un profil est désactivé ; sans profil affiché (serveur antérieur, préférences illisibles), les vues lisent l'union
 // des profils actifs.

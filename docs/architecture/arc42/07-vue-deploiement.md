@@ -1,6 +1,6 @@
 # 7. Vue de déploiement
 
-La cible est le **serveur Synology du porteur** ([ADR-0025](../adr/0025-produit-ouvert-projet-personnel.md), [ADR-0026](../adr/0026-hebergement-synology.md)) ; le même `compose.yaml` sert sur un PC. Un hébergement en ligne viendra plus tard.
+La cible est le **serveur Synology du porteur** ([GEN-0062](../adr/GEN-0062-produit-ouvert-licence-et-titularite.md), [GEN-0026](../adr/GEN-0026-hebergement-synology.md)) ; le même `compose.yaml` sert sur un PC. Un hébergement en ligne viendra plus tard.
 
 ## 7.1 Environnements
 
@@ -8,7 +8,7 @@ La cible est le **serveur Synology du porteur** ([ADR-0025](../adr/0025-produit-
 |---|---|---|
 | Poste de développement | développement : `docker compose up -d postgres`, `mvn quarkus:dev` (Keycloak des Dev Services), Vite ou Electron | retenu |
 | PC sous Docker Compose | instance complète sur un poste | retenu (même `compose.yaml`) |
-| Serveur Synology du porteur (Container Manager) | instance partagée | retenu (ADR-0026) |
+| Serveur Synology du porteur (Container Manager) | instance partagée | retenu (GEN-0026) |
 | Hébergement en ligne | version publique hébergée | plus tard, ADR à venir |
 
 ## 7.2 Poste de développement
@@ -18,7 +18,7 @@ flowchart TB
     USER["«Person»\nDéveloppeur"]
     subgraph DEV["«node» Poste de développement"]
         WEB["«Container» Vue.js 3 (Vite, port 5173)"]
-        DESK["«Application» Client desktop Electron\n(ADR-0022)"]
+        DESK["«Application» Client desktop Electron\n(ARCH-0061)"]
         BACK["«Container» Quarkus API + MCP\nmvn quarkus:dev, port 8080"]
         KC["«Container» Keycloak des Dev Services\nport 8180, royaume de test"]
         DB["«database» PostgreSQL\ndocker compose up -d postgres"]
@@ -38,7 +38,7 @@ flowchart TB
 
 Le modèle d'IA n'est pas démarré en développement : la passerelle IA est désactivée par défaut et Argos fonctionne en mode déterministe.
 
-## 7.3 Serveur Synology (ADR-0026)
+## 7.3 Serveur Synology (GEN-0026)
 
 ```mermaid
 flowchart TB
@@ -70,14 +70,14 @@ flowchart TB
 - secrets hors dépôt ;
 - volumes persistants sur le NAS (`argos-pgdata`, `argos-ollama`, et `argos-sync` pour les archives OSV de l'amorçage, hors du `/tmp` en mémoire d'`argos`, borné à 128 Mio) ; export quotidien des bases `argos` et `keycloak`, vérifié, chiffré par age vers une clé publique (clé privée hors du NAS, conteneur outil `age` sans réseau, EXP-20), en 0600, dont l'échec se signale par le code de sortie de la tâche DSM, copié hors site (Hyper Backup) ; restauration des deux bases par un script rejouable, Keycloak démarré après elle (EXP-01 à EXP-04) ;
 - une instance PostgreSQL 18, version majeure épinglée, la même pour l'e2e et les tests ; le service refuse de démarrer sur un volume qui ne porte que les données d'une autre version majeure, et une montée de version majeure passe par sauvegarde, volume neuf et restauration ([procédure](/docs/deploiement/synology-et-pc.md#monter-de-version-majeure-de-postgresql), EXP-27) ;
-- un compte par usage dans cette instance : administration (superutilisateur), propriétaire et rôle de connexion d'Argos, compte de Keycloak propriétaire de sa seule base ; aucun mot de passe par défaut (ADR-0035, Accepté ; EXP-05, EXP-06) ;
+- un compte par usage dans cette instance : administration (superutilisateur), propriétaire et rôle de connexion d'Argos, compte de Keycloak propriétaire de sa seule base ; aucun mot de passe par défaut (SEC-0055, Accepté ; EXP-05, EXP-06) ;
 - configuration transmise en entier au conteneur `argos` et décrite par `.env.example`, contrôlée par l'intégration continue ; profil `idp-local` refusé sans ses variables obligatoires (EXP-07, EXP-08) ;
 - contrôle de santé sur chaque service, hors l'outil `age`, et journaux bornés sur chaque conteneur ; plafonds mémoire cumulés de 4,75 Gio avec les profils `ia` et `idp-local` sur les 8 Go du DS1522+, pools de connexions sous `max_connections` ; conteneur `argos` en lecture seule, sans capacité système ni élévation de privilèges (EXP-09 à EXP-12), de même que `postgres`, `keycloak` (image optimisée construite localement) et `ollama` (EXP-16) ; conteneur `ollama` relié au seul réseau interne `ia` (`internal: true`), sans accès à l'extérieur, partagé avec `argos` ; modèle téléchargé par le service ponctuel `ollama-telechargement` (profil `outils`, EXP-29) ;
 - aucun port ouvert par défaut : accès distant par VPN ; exposition publique seulement via le reverse proxy de DSM en HTTPS ;
-- OIDC avec Keycloak auto-hébergé, fourni par le profil `idp-local` sur une machine sans Keycloak (ADR-0027) ;
+- OIDC avec Keycloak auto-hébergé, fourni par le profil `idp-local` sur une machine sans Keycloak (SEC-0057) ;
 - image x86-64 unique (NAS DS1522+ et PC), même `compose.yaml` partout ; guide : [`/docs/deploiement/synology-et-pc.md`](/docs/deploiement/synology-et-pc.md) ;
-- avis de licence de l'image et de l'installeur desktop : dépendances du serveur et dépendances npm de l'IHM, avec leurs textes, licences contrôlées à chaque construction (ADR-0021, ADR-0042) ;
-- client desktop publié par GitHub Releases sur une étiquette `desktop-v*` posée sur `main` (Windows, Linux), après les vérifications de la CI et l'approbation du mainteneur (§8.11) ; installeurs non signés, provenance attestée (ADR-0042). Le client annonce une nouvelle version sans la télécharger ni l'installer ; l'utilisateur vérifie l'attestation de l'installeur (`gh attestation verify`) avant de l'installer ([ADR-0048](../adr/0048-annonce-des-versions-du-client-desktop.md)). L'installeur publié ne porte aucune adresse de serveur : le client la lit sur le poste ([ADR-0047](../adr/0047-adresses-du-client-desktop-resolues-a-l-execution.md)).
+- avis de licence de l'image et de l'installeur desktop : dépendances du serveur et dépendances npm de l'IHM, avec leurs textes, licences contrôlées à chaque construction (GEN-0062, ARCH-0061) ;
+- client desktop publié par GitHub Releases sur une étiquette `desktop-v*` posée sur `main` (Windows, Linux), après les vérifications de la CI et l'approbation du mainteneur (§8.11) ; installeurs non signés, provenance attestée (ARCH-0061). Le client annonce une nouvelle version sans la télécharger ni l'installer ; l'utilisateur vérifie l'attestation de l'installeur (`gh attestation verify`) avant de l'installer ([ARCH-0061](../adr/ARCH-0061-client-desktop-electron.md)). L'installeur publié ne porte aucune adresse de serveur : le client la lit sur le poste ([ARCH-0061](../adr/ARCH-0061-client-desktop-electron.md)).
 
 ### Adresses de l'instance
 

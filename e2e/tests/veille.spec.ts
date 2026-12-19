@@ -225,7 +225,7 @@ test('2.4 (AFF-02-S1, AFF-02-S2) : la même veille réelle dans les quatre mises
       await capture(page, `veille-${id}-${profil.identifiant}`)
     }
     expect(liensOfficiels, 'liens officiels des fiches').toBe(2)
-    // ADR-0023 : la fiche au résumé produit par l'IA porte la mention dans chaque mise en page.
+    // ARCH-0023 : la fiche au résumé produit par l'IA porte la mention dans chaque mise en page.
     await expect(article(page, VEILLE.ficheIa).locator('[data-mention="ia"]'), id).toBeVisible()
   }
   expect(parMiseEnPage.classique).toHaveLength(UNION_JULES.length)

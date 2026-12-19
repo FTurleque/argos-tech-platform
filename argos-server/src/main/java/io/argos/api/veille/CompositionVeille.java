@@ -262,7 +262,7 @@ class CompositionVeille {
                 .min(Comparator.comparing(UUID::toString)).orElse(null);
     }
 
-    /** Élément avec le résumé IA conservé et sa mention (ADR-0023) ; les faits restent inchangés (INV-3). */
+    /** Élément avec le résumé IA conservé et sa mention (ARCH-0023) ; les faits restent inchangés (INV-3). */
     private static ElementVue avecResume(ElementVue element, String resume) {
         return new ElementVue(element.type(), element.id(), element.source(), element.identifiant(), element.titre(),
                 resume, element.gravite(), element.date(), element.dateEffet(), element.lien(), element.profils(),

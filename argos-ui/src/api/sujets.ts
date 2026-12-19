@@ -24,7 +24,7 @@ export interface SujetVue {
   comptes?: number
 }
 
-/** Page du catalogue des sujets (schéma `PageSujetVue`), au format des listes paginées (ADR-0040). */
+/** Page du catalogue des sujets (schéma `PageSujetVue`), au format des listes paginées (ARCH-0059). */
 export interface PageSujets {
   items: SujetVue[]
   /** Numéro de page, à partir de 0. */

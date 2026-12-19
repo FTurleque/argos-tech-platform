@@ -100,7 +100,7 @@ export interface ElementVeilleProfils {
   motifs?: MotifVeille[]
   /** Détail d'une échéance de produit (type `ECHEANCE_PRODUIT`, PRF-15) ; absent pour les autres éléments. */
   echeance?: EcheanceProduitVeille | null
-  /** Mention « produit par l'IA » quand le résumé vient du modèle (ADR-0023, IAG-05, IAG-06) ; absente sinon. */
+  /** Mention « produit par l'IA » quand le résumé vient du modèle (ARCH-0023, IAG-05, IAG-06) ; absente sinon. */
   mentionIa?: string | null
   /** Mention de la source, de sa licence et de la date de mise à jour des données, si la source l'exige. */
   mentionSource?: string | null
@@ -159,7 +159,7 @@ export interface RubriqueDeSommaire {
 }
 
 /**
- * Page de `GET /api/v1/me/veille` (schéma `VeilleProfils`, PRF-09, ADR-0040) : éléments de la page, numéro de page
+ * Page de `GET /api/v1/me/veille` (schéma `VeilleProfils`, PRF-09, ARCH-0059) : éléments de la page, numéro de page
  * à partir de 0, taille appliquée, nombre d'éléments de la veille, profils actifs et sommaire de toute la veille.
  */
 export interface VeilleProfils {
@@ -176,7 +176,7 @@ export interface VeilleProfils {
 const CHEMIN_VEILLE = '/api/v1/me/veille'
 
 /**
- * Taille d'une page de « Ma veille », envoyée à chaque lecture : taille par défaut des listes de l'API (ADR-0040,
+ * Taille d'une page de « Ma veille », envoyée à chaque lecture : taille par défaut des listes de l'API (ARCH-0059,
  * décision du porteur du 2026-11-27) ; la taille appliquée revient dans `size`.
  */
 export const TAILLE_PAGE_VEILLE = 50

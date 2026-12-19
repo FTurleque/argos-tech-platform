@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Sélecteur central des vignettes de baromètres (ADR-0023, EMP-03) : affiche, pour les baromètres reçus, la liste de la mise en
+// Sélecteur central des vignettes de baromètres (ARCH-0023, EMP-03) : affiche, pour les baromètres reçus, la liste de la mise en
 // page de la préférence ; un identifiant inconnu de cette IHM affiche « classique ». Le bouton de suivi, reçu dans le créneau
 // `action`, est transmis tel quel à la mise en page : elle ne porte aucune commande. Ne lit ni l'API ni la préférence.
 import { computed } from 'vue'

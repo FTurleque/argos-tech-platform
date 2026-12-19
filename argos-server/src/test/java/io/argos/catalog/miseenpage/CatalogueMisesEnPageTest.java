@@ -15,7 +15,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.exc.UnrecognizedPropertyException;
 import org.junit.jupiter.api.Test;
 
-/** Catalogue des mises en page (AFF-01, AFF-04, ADR-0023). */
+/** Catalogue des mises en page (AFF-01, AFF-04, ARCH-0023). */
 class CatalogueMisesEnPageTest {
 
     @Test

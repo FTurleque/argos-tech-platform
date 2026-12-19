@@ -1,6 +1,6 @@
 # Audit d'accessibilité des mises en page
 
-Rapport de la tâche 2.6 du changement [`personnaliser-profils-et-affichage`](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/tasks.md) (exigence AFF-05, scénario AFF-05-S1). Il couvre les quatre mises en page du catalogue initial : `classique`, `journal`, `fantaisie` et `gazette` (ADR-0023, Accepté).
+Rapport de la tâche 2.6 du changement [`personnaliser-profils-et-affichage`](/openspec/changes/archive/2026-11-19-personnaliser-profils-et-affichage/tasks.md) (exigence AFF-05, scénario AFF-05-S1). Il couvre les quatre mises en page du catalogue initial : `classique`, `journal`, `fantaisie` et `gazette` (ARCH-0023, Accepté).
 
 ## Référentiel et périmètre
 
@@ -12,7 +12,7 @@ Rapport de la tâche 2.6 du changement [`personnaliser-profils-et-affichage`](/o
 | Écran complémentaire | « Ma veille » (`#/veille`) du portail web : veille réelle restituée par `GET /api/v1/me/veille` à un utilisateur de test (deux avis de sécurité, deux fiches réglementaires validées dont une au résumé produit par l'IA), affichée dans chacune des quatre mises en page |
 | Hors périmètre | écrans de l'application autres que les mises en page (connexion, recherche, alertes), y compris l'en-tête et la navigation qui entourent « Ma veille » ; ce périmètre est celui du relevé du 2026-11-17. D'autres relevés couvrent des écrans que celui-ci laisse de côté : la barre du haut (`e2e/accessibilite/barre.spec.ts`) et les écrans de gestion (`e2e/tests/accessibilite-ecrans.spec.ts`, AUD-TST-23 ; arc42 §8.11) |
 | Date | 2026-11-17 |
-| Moyens | contrôles scriptés sans axe-core (licence MPL-2.0 écartée, ADR-0021) : `node --test` et Playwright 1.61.1 (Chromium révision 1228), versions du relevé du 2026-11-17 (`e2e/package.json` épingle 1.65.2) ; revue manuelle des rendus et des sources |
+| Moyens | contrôles scriptés sans axe-core (licence MPL-2.0 écartée, GEN-0062) : `node --test` et Playwright 1.61.1 (Chromium révision 1228), versions du relevé du 2026-11-17 (`e2e/package.json` épingle 1.65.2) ; revue manuelle des rendus et des sources |
 
 ## Méthode
 
@@ -22,7 +22,7 @@ Rapport de la tâche 2.6 du changement [`personnaliser-profils-et-affichage`](/o
 |---|---|---|
 | `argos-ui/tests/contrastes.test.mjs` | formule de luminance et de contraste WCAG ; chaque couple texte/fond déclaré dans la palette de chaque mise en page atteint son seuil ; toute couleur des feuilles de style est un jeton de la palette (aucune couleur en dur) ; tout jeton employé en couleur ou en fond figure dans un couple contrôlé ; transitions et animations seulement sous `prefers-reduced-motion: no-preference` ; contour de focus de 3 px sur les liens | RGAA 3.2, 3.3, 10.7, 13.8 |
 | `argos-ui/tests/mises-en-page.test.mjs` | rendu côté serveur (Vite et `vue/server-renderer`) des quatre mises en page sur le même jeu : mêmes faits, mêmes liens et mêmes mentions ; mention « résumé produit par l'IA » sur chaque résumé IA ; jeu d'exemple annoncé ; liens `http`/`https` seulement, `rel="noopener noreferrer"`, nouvelle fenêtre annoncée ; liens nommés ; hiérarchie de titres sans saut au niveau demandé ; région et articles nommés ; listes ; dessins décoratifs `aria-hidden` ; aucun `tabindex` positif | RGAA 1.1, 1.2, 6.1, 6.2, 8.9, 9.1, 9.2, 9.3, 12.8 |
-| `argos-ui/tests/polices.test.mjs` | polices embarquées déclarées, enregistrées et livrées avec leur avis ; aucune police chargée depuis un service externe | ADR-0023 point 5 |
+| `argos-ui/tests/polices.test.mjs` | polices embarquées déclarées, enregistrées et livrées avec leur avis ; aucune police chargée depuis un service externe | ARCH-0023 point 5 |
 | `argos-ui/tests/architecture.test.mjs` | couche mise en page sans client API ni appel réseau, mentions obligatoires dans chaque mise en page | AFF-02 |
 
 ### Contrôles dans le navigateur (`npm --prefix e2e run test:accessibilite`)
@@ -80,7 +80,7 @@ Revue des captures plein écran et téléphone de chaque mise en page, et des so
 
 | # | Constat | Source | Critère | Correction |
 |---|---|---|---|---|
-| E1 | Polices chargées depuis Google Fonts : bloquées par la CSP du desktop et indisponibles sans Internet | maquettes | ADR-0022, ADR-0023 point 5 | polices des maquettes embarquées (`@fontsource/*`, SIL OFL 1.1, sous-ensemble latin) |
+| E1 | Polices chargées depuis Google Fonts : bloquées par la CSP du desktop et indisponibles sans Internet | maquettes | ARCH-0061, ARCH-0023 point 5 | polices des maquettes embarquées (`@fontsource/*`, SIL OFL 1.1, sous-ensemble latin) |
 | E2 | Sarcelle `#1e6f6a` sur rose `#f7d9d2` : 4,47:1 ; rouge `#b23a26` sur rose : 4,48:1, dès qu'ils sont posés sur les cartes colorées | maquette « fantaisie » | RGAA 3.2 | sarcelle `#17615c` (5,45:1 sur rose) et rouge `#a8341f` (4,97:1 sur rose) |
 | E3 | Contour des étiquettes de rubrique `#9aa7b8` sur blanc : 2,44:1 | mise en page « classique » précédente | RGAA 3.3 (non bloquant : étiquette non interactive) | étiquette sur fond `#e6f2ef`, texte `#16365c` (contrôlé) |
 | E4 | Titres des éléments en `h3` fixe, manchettes « journal » et « gazette » hors des titres : hiérarchie fausse selon l'écran d'accueil | mises en page précédentes | RGAA 9.1 | composant `Titre.vue` : titre principal au niveau demandé, éléments au niveau suivant ; contrôlé de h1 à h3 |

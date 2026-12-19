@@ -41,7 +41,7 @@ public class SujetsResource extends RessourceLimiteeParCompte {
     /** Longueur maximale du texte cherché. */
     static final int RECHERCHE_MAX = 100;
 
-    /** Paramètres de la liste : filtres du catalogue, puis page et taille (ADR-0040). */
+    /** Paramètres de la liste : filtres du catalogue, puis page et taille (ARCH-0059). */
     public static class DemandeSujets extends DemandePage {
 
         @Parameter(description = "Catégorie du catalogue, par exemple developpement")

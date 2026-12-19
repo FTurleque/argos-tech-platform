@@ -72,7 +72,7 @@ S'applique au code de production du serveur Quarkus (Java 17). Références : [a
 - Aucun identifiant d'une ou deux lettres hors `id` et paramètres de type ; « workspace » seulement dans le nom du module, le SQL et `@JsonProperty`, sinon « espace » (`scripts/verifier-nommage.mjs`).
 - Valeur fermée : énumération, `switch` exhaustif sans `default` ; jamais une chaîne entre modules. Clé composite : `record`.
 - Montants en `BigDecimal` ; nombres en constantes nommées ; lignes de 140 caractères au plus (convention du porteur, sans outil).
-- Toute liste dont la taille croît avec les données est paginée (ADR-0040) : `commun.Pagination`, `commun.Page<T>` (`items`, `page`, `size`, `total`), lecture REST par `api.ParametresPagination`, `size` 50 par défaut dans [1, 200], tri terminé par l'identifiant.
+- Toute liste dont la taille croît avec les données est paginée (ARCH-0059) : `commun.Pagination`, `commun.Page<T>` (`items`, `page`, `size`, `total`), lecture REST par `api.ParametresPagination`, `size` 50 par défaut dans [1, 200], tri terminé par l'identifiant.
 - Toute méthode publique de production est atteinte en production (`MethodesAtteintesEnProductionTest`) : pas de code mort gardé pour un test.
 - Configuration nouvelle `ARGOS_*` : règle `deploiement-configuration`.
 

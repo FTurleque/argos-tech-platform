@@ -11,7 +11,7 @@
 //    enregistré, puis phase « texte réduit enregistré » : mêmes mesures ;
 // 4. relève le plan de la lecture des fiches sous la RLS (EXPLAIN ANALYZE, tâche 2.2) et écrit
 //    e2e/resultats/performance/pages-profondes-<date>.json, comparé à pages-profondes-2026-12-01.json.
-// Node.js seul (ADR-0021). Jamais lancée par `npm --prefix e2e test`.
+// Node.js seul (GEN-0062). Jamais lancée par `npm --prefix e2e test`.
 import { readFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'

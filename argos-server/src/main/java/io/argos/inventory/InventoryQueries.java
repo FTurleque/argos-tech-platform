@@ -43,7 +43,7 @@ import io.argos.commun.Pagination;
  * comme obsolète, faute de pouvoir établir sa fraîcheur ([PROPOSITION], fiche inventaire-sbom).
  *
  * <p>La consultation par un utilisateur s'exécute sous le rôle {@code argos_app} avec son compte :
- * la RLS des tables d'inventaire sert de garde-fou (ADR-0016). La recherche de composants pour la
+ * la RLS des tables d'inventaire sert de garde-fou (SEC-0055). La recherche de composants pour la
  * corrélation est un traitement technique.
  */
 @ApplicationScoped
@@ -257,7 +257,7 @@ public class InventoryQueries {
     /**
      * Page des projets lisibles par le compte, triés par nom de projet, nom d'espace puis identifiant (tri
      * stable). Aucun filtre applicatif : la RLS de {@code project} sous {@code argos_app} limite la liste aux
-     * espaces dont le compte est membre (ADR-0016). Page négative ramenée à 0, taille bornée à
+     * espaces dont le compte est membre (SEC-0055). Page négative ramenée à 0, taille bornée à
      * [1, {@value #MAX_PAGE_SIZE}]. Seule requête de liste des projets visibles : l'API REST et les outils MCP
      * la partagent (décision G6 du porteur du projet, 2026-11-19).
      */
@@ -303,7 +303,7 @@ public class InventoryQueries {
     }
 
     /**
-     * Page des imports refusés ou en erreur d'un projet, du plus récent au plus ancien (INV-05, ADR-0040) ; page vide
+     * Page des imports refusés ou en erreur d'un projet, du plus récent au plus ancien (INV-05, ARCH-0059) ; page vide
      * pour un projet hors des espaces du compte (RLS).
      */
     @Transactional

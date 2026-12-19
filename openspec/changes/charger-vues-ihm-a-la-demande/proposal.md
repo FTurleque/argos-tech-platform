@@ -18,7 +18,7 @@ Le sprint 2 de l'audit range ce constat parmi les bornes de charge, sans préreq
 - Mesurer `npm --prefix argos-ui run build` avant et après le découpage : taille de `dist/assets`, paquet initial brut et compressé [DÉCISION — porteur du projet, 2026-12-15 ; mesure « avant » ci-dessus].
 - Contrôler en intégration continue un budget de taille du paquet initial égal à la taille mesurée après découpage plus 10 % ; ce budget n'est relevé que sur décision du porteur [DÉCISION — porteur du projet, 2026-12-15]. Le contrôle est un script Node de `scripts/`, testé par son voisin `.test.mjs`, exécuté par le job `ihm` après `npm run build` (design.md D2) [PROPOSITION].
 - Garantir que le client desktop, qui embarque la même IHM, sert les morceaux chargés à la demande par son protocole `app://argos/` ; aucun changement de code n'y est attendu, la preuve est un parcours E2E desktop qui ouvre une vue différée (design.md D3) [PROPOSITION].
-- Quand le code d'une vue différée ne se charge pas (portail resté ouvert pendant une mise à jour du serveur, réseau coupé), la vue affiche « Cette page n'a pas pu se charger : ARGOS a peut-être été mis à jour. Après rechargement, vous devrez vous reconnecter. » avec un bouton « Recharger » ; aucun rechargement automatique, qui perdrait la session tenue en mémoire (ADR-0033) [DÉCISION — porteur du projet, 2026-12-15, Q-1 ; 2026-12-16 pour la reconnexion]. Le guide utilisateur décrit ce message dans une rubrique (design.md « Gestion des erreurs et reprise ») [DÉCISION — porteur du projet, 2026-12-16].
+- Quand le code d'une vue différée ne se charge pas (portail resté ouvert pendant une mise à jour du serveur, réseau coupé), la vue affiche « Cette page n'a pas pu se charger : ARGOS a peut-être été mis à jour. Après rechargement, vous devrez vous reconnecter. » avec un bouton « Recharger » ; aucun rechargement automatique, qui perdrait la session tenue en mémoire (SEC-0057) [DÉCISION — porteur du projet, 2026-12-15, Q-1 ; 2026-12-16 pour la reconnexion]. Le guide utilisateur décrit ce message dans une rubrique (design.md « Gestion des erreurs et reprise ») [DÉCISION — porteur du projet, 2026-12-16].
 - Aucun comportement spécifié ne change ; **BREAKING** : aucun. Aucune migration Flyway, aucun contrat REST ni IPC modifié.
 
 ## Capabilities — Capacités
@@ -65,7 +65,7 @@ Aucune — optimisation du chargement de l'IHM sans changement de comportement s
 | 22 importations statiques de vues, aucune importation dynamique | [EXISTANT] | `argos-ui/src/router.ts:3-24`, tables `VUES_PUBLIQUES` et `VUES_PROTEGEES` (`:37-64`) |
 | Construction sans découpage ni seuil | [EXISTANT] | `argos-ui/vite.config.ts:13-16` (`target: 'es2022'`, `sourcemap: false`) |
 | Paquet initial avant découpage : 455 098 octets de script et 77 160 de style | [EXISTANT] | mesure du 2026-12-15, HEAD `c37b73dc`, `vite build` vers le scratchpad (proposal.md « Why ») |
-| Le même build sert le portail et le desktop | [EXIGENCE] | ADR-0022 (Accepté) ; `argos-ui/vite.config.ts:4-8` (`base: './'`) |
+| Le même build sert le portail et le desktop | [EXIGENCE] | ARCH-0061 (Accepté) ; `argos-ui/vite.config.ts:4-8` (`base: './'`) |
 | Le desktop embarque tout `argos-ui/dist` | [EXISTANT] | `argos-desktop/package.json:35-39` (`extraResources`, `../argos-ui/dist` vers `ui`) |
 | Le protocole `app://argos/` sert tout fichier de ce dossier, script compris | [EXISTANT] | `argos-desktop/src/ui-protocol.js:44-63` (`resolveUiFile`), `:66-77` (`.js` en `text/javascript`), `argos-desktop/src/main.js:85-98` (`protocol.handle`) ; `argos-desktop/test/ui-protocol.test.js:14` |
 | Schéma `app` standard et sécurisé, `script-src 'self'` | [EXISTANT] | `argos-desktop/src/main.js:349-351` ; `argos-desktop/src/ui-protocol.js:24-34` |
@@ -75,7 +75,7 @@ Aucune — optimisation du chargement de l'IHM sans changement de comportement s
 | Les notifications du poste ouvrent une alerte | [EXISTANT] | `argos-ui/src/App.vue:41` (`router.push(… /alertes/${id})`) |
 | Budget du paquet initial = mesure après découpage + 10 %, relevé seulement sur décision du porteur | [DÉCISION] | porteur du projet, 2026-12-15 |
 | Échec de chargement d'une vue différée : message dans la vue et bouton « Recharger », sans rechargement automatique | [DÉCISION] | porteur du projet, 2026-12-15 (Q-1) |
-| Session de l'IHM en mémoire seulement | [EXIGENCE] | ADR-0033 (Accepté) ; arc42 §8.1 |
+| Session de l'IHM en mémoire seulement | [EXIGENCE] | SEC-0057 (Accepté) ; arc42 §8.1 |
 
 ## Écarts constatés
 
@@ -91,7 +91,7 @@ Aucune — optimisation du chargement de l'IHM sans changement de comportement s
 - **Sécurité, confidentialité, droits** : aucune donnée nouvelle n'est servie sans session : les morceaux sont du code de l'IHM, déjà public dans le paquet unique (`/assets/*`, ACC-12). La politique de contenu du desktop est inchangée.
 - **Exploitation et observabilité** : un portail resté ouvert pendant une mise à jour du serveur peut demander un morceau qui n'existe plus ; la vue affiche alors un message et un bouton « Recharger » (Q-1).
 - **Documentation durable à mettre à jour** : arc42 §8.10 (chargement à la demande et budget) et §8.11 (tableau de l'intégration continue, ligne IHM) ; `README.md`, « Vérifications locales ».
-- **ADR** : ADR-0022 (Accepté, client desktop) inchangé ; aucun nouvel ADR (décision locale d'optimisation et règle de budget décidée par le porteur).
+- **ADR** : ARCH-0061 (Accepté, client desktop) inchangé ; aucun nouvel ADR (décision locale d'optimisation et règle de budget décidée par le porteur).
 - **Dépendances entre changements** : `decouper-fichiers-et-attente-e2e` découpe `RechercheView.vue` ; l'entrée du routeur garde le nom `RechercheView`, les deux changements s'appliquent dans un ordre libre. Le changement `durcir-permissions-desktop` (AUD-SEC-45) touche `argos-desktop/src/main.js` et `argos-desktop/src/fenetre.js` (permissions, fusibles Electron), pas `argos-desktop/src/ui-protocol.js` ; le parcours desktop de la tâche 3.1 se rejoue après la fusion du second des deux changements.
 
 ## Conception requise
@@ -102,4 +102,4 @@ allégée — déclaration différée de vues existantes et un contrôle de tail
 
 | ID | Question | Réponse |
 |---|---|---|
-| Q-1 | Quand le code d'une vue différée ne se charge pas (portail ouvert pendant une mise à jour du serveur, réseau coupé), l'IHM doit-elle (a) afficher dans la page un message avec un bouton qui recharge l'application à l'adresse demandée, ou (b) recharger la page d'elle-même ? Le rechargement perd la session, tenue en mémoire (ADR-0033). | [DÉCISION — porteur du projet, 2026-12-15] (a) : la vue affiche « Cette page n'a pas pu se charger : ARGOS a peut-être été mis à jour. » avec un bouton « Recharger » ; aucun rechargement automatique, qui perdrait la session tenue en mémoire (ADR-0033) |
+| Q-1 | Quand le code d'une vue différée ne se charge pas (portail ouvert pendant une mise à jour du serveur, réseau coupé), l'IHM doit-elle (a) afficher dans la page un message avec un bouton qui recharge l'application à l'adresse demandée, ou (b) recharger la page d'elle-même ? Le rechargement perd la session, tenue en mémoire (SEC-0057). | [DÉCISION — porteur du projet, 2026-12-15] (a) : la vue affiche « Cette page n'a pas pu se charger : ARGOS a peut-être été mis à jour. » avec un bouton « Recharger » ; aucun rechargement automatique, qui perdrait la session tenue en mémoire (SEC-0057) |

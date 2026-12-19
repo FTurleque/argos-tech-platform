@@ -5,7 +5,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import io.argos.conservation.RegleParEtapes;
 
 /**
- * Règle de conservation des articles des médias ({@code argos.conservation.articles-medias}, ADR-0041, ENT-08) : un article
+ * Règle de conservation des articles des médias ({@code argos.conservation.articles-medias}, DATA-0056, ENT-08) : un article
  * collecté avant la limite est supprimé, après les rattachements d'entités qui le désignent, pour qu'aucun rattachement
  * orphelin ne reste. Un article qui garde un rattachement n'est pas supprimé : le passage suivant retire d'abord le
  * rattachement. Les signalements restent : ils portent le titre signalé, qui complète les exemples hors sujet du média

@@ -27,7 +27,7 @@ import io.argos.commun.Jdbc;
 /**
  * Consultation de l'activité d'un projet (PIN-01, PIN-02, PIN-05). La lecture s'exécute sous le rôle
  * {@code argos_app} avec le compte de l'appelant : la RLS des tables d'activité ne laisse voir que les
- * projets des espaces dont il est membre (ADR-0016). Aucune requête ne filtre ni ne regroupe par
+ * projets des espaces dont il est membre (SEC-0055). Aucune requête ne filtre ni ne regroupe par
  * personne : les tables n'en contiennent aucune (PIN-03).
  */
 @ApplicationScoped

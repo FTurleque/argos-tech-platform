@@ -8,10 +8,10 @@
   <artifactId>argos-server</artifactId>
   <version>0.1.0-SNAPSHOT</version>
   <name>ARGOS — serveur</name>
-  <description>Monolithe modulaire Quarkus d'ARGOS (ADR-0001, ADR-0019)</description>
+  <description>Monolithe modulaire Quarkus d'ARGOS (ARCH-0053, GEN-0019)</description>
 
   <properties>
-    <!-- ADR-0019 : Java 17 minimum. Quarkus 3.40 est la dernière LTS 3.x (support jusqu'au 30/09/2027) ;
+    <!-- GEN-0019 : Java 17 minimum. Quarkus 3.40 est la dernière LTS 3.x (support jusqu'au 30/09/2027) ;
          Quarkus 4 exigera Java 21. -->
     <maven.compiler.release>17</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
@@ -75,7 +75,7 @@
   </dependencyManagement>
 
   <dependencies>
-    <!-- API REST + OpenAPI (ADR-0019) -->
+    <!-- API REST + OpenAPI (GEN-0019) -->
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-rest-jackson</artifactId>
@@ -100,13 +100,13 @@
       <artifactId>quarkus-micrometer-registry-prometheus</artifactId>
     </dependency>
     <!-- Identité de l'utilisateur courant (@Authenticated, SecurityIdentity). Le mécanisme
-         d'authentification lui-même (OIDC, ADR-0008) est hors de ce socle. Apache-2.0. -->
+         d'authentification lui-même (OIDC, SEC-0057) est hors de ce socle. Apache-2.0. -->
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-security</artifactId>
     </dependency>
 
-    <!-- PostgreSQL (ADR-0002). Migrations Flyway appliquées au démarrage (ADR-0032, Accepté). -->
+    <!-- PostgreSQL (DATA-0054). Migrations Flyway appliquées au démarrage (DATA-0054, Accepté). -->
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-jdbc-postgresql</artifactId>
@@ -120,7 +120,7 @@
       <artifactId>flyway-database-postgresql</artifactId>
     </dependency>
 
-    <!-- Authentification OIDC (ADR-0008, ADR-0027) : validation des jetons du fournisseur
+    <!-- Authentification OIDC (SEC-0057) : validation des jetons du fournisseur
          d'identité Keycloak. Licence Apache-2.0 (ADR-0021 point 6). -->
     <dependency>
       <groupId>io.quarkus</groupId>
@@ -134,13 +134,13 @@
       <artifactId>quarkus-mailer</artifactId>
     </dependency>
     <!-- Planification des résumés et des nouvelles tentatives d'envoi (diffuser-alertes-et-digests)
-         et de la collecte horaire de la veille web (ADR-0028). Apache-2.0. -->
+         et de la collecte horaire de la veille web (BE-0028). Apache-2.0. -->
     <dependency>
       <groupId>io.quarkus</groupId>
       <artifactId>quarkus-scheduler</artifactId>
     </dependency>
 
-    <!-- Serveur MCP en lecture seule, transport Streamable HTTP (ADR-0014, changement
+    <!-- Serveur MCP en lecture seule, transport Streamable HTTP (ARCH-0059, changement
          exposer-serveur-mcp). Extension Quarkiverse, licence Apache-2.0 (ADR-0021 point 6). -->
     <dependency>
       <groupId>io.quarkiverse.mcp</groupId>
@@ -148,7 +148,7 @@
       <version>${quarkus-mcp-server.version}</version>
     </dependency>
 
-    <!-- Veille RSS/Atom et pages surveillées (ADR-0028, collecteur intégré) : licences enregistrées
+    <!-- Veille RSS/Atom et pages surveillées (BE-0028, collecteur intégré) : licences enregistrées
          à l'introduction (ADR-0021 point 6). -->
     <!-- Lecture RSS 0.9x/1.0/2.0 et Atom. Apache-2.0 ; dépendances transitives : rome-utils
          (Apache-2.0), jdom2 (licence JDOM, de type Apache/BSD), slf4j-api (MIT). -->
@@ -353,7 +353,7 @@
               <rules>
                 <requireJavaVersion>
                   <version>${argos.jdk.plage}</version>
-                  <message>JDK hors de la plage ${argos.jdk.plage} (production : JRE 17, ADR-0019).</message>
+                  <message>JDK hors de la plage ${argos.jdk.plage} (production : JRE 17, GEN-0019).</message>
                 </requireJavaVersion>
               </rules>
             </configuration>

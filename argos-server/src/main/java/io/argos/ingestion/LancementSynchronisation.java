@@ -12,7 +12,7 @@ import io.argos.observabilite.EchecsAsynchrones;
 import io.argos.observabilite.ErreursImprevues;
 
 /**
- * Exécuteur des synchronisations lancées par l'exploitant (COL-12, ADR-0039) : un fil, deux au plus et une file de
+ * Exécuteur des synchronisations lancées par l'exploitant (COL-12, ARCH-0053) : un fil, deux au plus et une file de
  * huit traitements par défaut ({@code argos.ingestion.lancement.fils}, {@code .fils-max}, {@code .file}). Le traitement
  * est démarré dans la requête, puis poursuivi ici par {@link SourceSynchronizer#poursuivre(String, UUID)}, comme une
  * synchronisation planifiée. Une erreur imprévue qui sort du traitement, déjà enregistrée comme échec permanent de la

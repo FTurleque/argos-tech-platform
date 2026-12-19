@@ -117,7 +117,7 @@ Non applicable — réponse synchrone en mémoire ; aucune cible chiffrée.
 
 ## Compatibilité, migration et retour arrière
 
-- Postes installés : la nouvelle version est annoncée par le client en place (NOT-08) ; l'utilisateur l'installe après vérification de l'attestation (ADR-0048). Aucune migration de réglage.
+- Postes installés : la nouvelle version est annoncée par le client en place (NOT-08) ; l'utilisateur l'installe après vérification de l'attestation (ARCH-0061). Aucune migration de réglage.
 - Développement et E2E : inchangés (binaire non empaqueté).
 - `NODE_EXTRA_CA_CERTS` : sans effet sur le client publié. Le processus principal ne fait aucun appel TLS par Node.js (electron-updater passe par `electron.net`, pile réseau de Chromium et magasin de certificats du système) : aucun poste n'en dépend [EXISTANT — `argos-desktop/src/main.js:9-34` ; `electron-updater/out/electronHttpExecutor.js:54`].
 - Retour arrière : retirer `electronFuses` et le contrôle de publication, puis publier une version ; le gestionnaire de vérification se retire seul sans effet de bord.
@@ -140,15 +140,15 @@ Non applicable — réponse synchrone en mémoire ; aucune cible chiffrée.
 - **Justification** : la propriété est la voie documentée par electron-builder ; le test de configuration échoue avant la correction ; seule la lecture du binaire prouve NOT-11-S4 et garde la publication (S5).
 - **Alternatives écartées** : crochet `afterPack` appelant `flipFuses` — plus de code pour le même effet ; lire la sentinelle des fusibles à la main dans le binaire — réimplémente `@electron/fuses` ; importer `@electron/fuses` sans le déclarer — dépendance transitive fragile.
 - **Compromis** : une dépendance de développement de plus (licence permissive, gratuite) ; le contrôle s'exécute à la publication (Windows, Linux), dans le job `desktop` de l'intégration continue sur le binaire Linux quand les manifestes du desktop changent (le job construit alors l'installeur Linux), et en local après `npm run dist` ; il ne s'exécute pas sur Windows dans l'intégration continue.
-- **ADR** : non — décision locale d'empaquetage (ADR-0042 inchangé).
+- **ADR** : non — décision locale d'empaquetage (ARCH-0061 inchangé).
 
 ### D3 — Nouvelle version publiée par la chaîne existante
 
 - **Statut** : [DÉCISION — porteur du projet, 2026-12-15]
 - **Choix** : après la fusion, un commit de version (`argos-desktop/package.json` et `package-lock.json`, comme `f78bd70a` pour la 0.4.0), une pull request, puis l'étiquette `desktop-v<version>` sur le commit de `main` et l'approbation du mainteneur ; enfin la documentation des versions publiées (comme `ae084c49`). Numéro : `0.4.1` si seul ce changement touche le client et l'IHM embarquée depuis la 0.4.0, sinon `0.5.0`, constaté à la publication [DÉCISION — porteur du projet, 2026-12-15, Q-1].
-- **Justification** : NOT-09 et ADR-0048 s'appliquent sans changement.
+- **Justification** : NOT-09 et ARCH-0061 s'appliquent sans changement.
 - **Alternatives écartées** : attendre une version porteuse de fonctionnalités — écarté par la décision du porteur.
-- **Compromis** : les postes restent sur l'ancienne version jusqu'à l'installation volontaire (ADR-0048).
+- **Compromis** : les postes restent sur l'ancienne version jusqu'à l'installation volontaire (ARCH-0061).
 - **ADR** : non.
 
 ## Risques

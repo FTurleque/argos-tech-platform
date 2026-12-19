@@ -156,7 +156,7 @@ test('campagne hors des commandes de test par défaut (PERF-02-S2)', () => {
   for (const [nom, commande] of Object.entries(paquet.scripts)) {
     if (nom !== 'test:performance') assert.doesNotMatch(commande, /performance/, nom)
   }
-  // La campagne n'a aucune dépendance (ADR-0021) : ses scripts n'importent, statiquement, dynamiquement ou par
+  // La campagne n'a aucune dépendance (GEN-0062) : ses scripts n'importent, statiquement, dynamiquement ou par
   // require, que des modules node: ou locaux.
   const scripts = ['mesurer-p95.mjs', 'mesure.mjs', join('..', 'support', 'docker.mjs'), join('..', 'support', 'maven.mjs'),
     join('..', 'support', 'maven-introuvable.mjs')]

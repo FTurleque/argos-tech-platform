@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1
-# Image Keycloak optimisée du profil « idp-local » (EXP-16, ADR-0027).
+# Image Keycloak optimisée du profil « idp-local » (EXP-16, SEC-0057).
 # L'image officielle reconstruit Quarkus dans /opt/keycloak/lib/quarkus au démarrage dès qu'une option de
 # construction diffère de ses défauts : impossible avec un système de fichiers racine en lecture seule. Cette
 # image fige ces options par « kc.sh build » ; le conteneur démarre avec « kc.sh start --optimized ».

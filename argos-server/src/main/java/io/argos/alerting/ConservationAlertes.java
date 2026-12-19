@@ -5,7 +5,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import io.argos.conservation.RegleParEtapes;
 
 /**
- * Règle de conservation des alertes ({@code argos.conservation.alertes}, ADR-0041, EXP-26) : sont supprimés, au-delà de
+ * Règle de conservation des alertes ({@code argos.conservation.alertes}, DATA-0056, EXP-26) : sont supprimés, au-delà de
  * la durée, les résumés envoyés ou annulés avec leurs éléments, et les alertes immédiates annulées. Une alerte immédiate
  * envoyée, en attente ou en échec porte l'idempotence d'ALR-03 et n'est jamais supprimée ; les rappels et les annonces
  * du radar, dont la clé évite un second envoi, ne le sont pas non plus (décision du porteur du projet, 2026-11-29).

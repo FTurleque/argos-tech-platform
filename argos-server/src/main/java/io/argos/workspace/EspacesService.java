@@ -286,7 +286,7 @@ public class EspacesService {
     }
 
     /**
-     * Page des invitations de l'espace, tous états, de la plus ancienne à la plus récente (PERF-07, ADR-0040).
+     * Page des invitations de l'espace, tous états, de la plus ancienne à la plus récente (PERF-07, ARCH-0059).
      *
      * @throws AccesRefuse sans le rôle administrateur de l'espace
      */

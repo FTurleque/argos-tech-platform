@@ -10,7 +10,7 @@ import io.argos.conservation.RegleParHorodatage;
 import io.argos.conservation.SuppressionParLots;
 
 /**
- * Règles de conservation des journaux du module {@code audit} (ADR-0041, EXP-17) : refus d'accès, appels MCP et
+ * Règles de conservation des journaux du module {@code audit} (DATA-0056, EXP-17) : refus d'accès, appels MCP et
  * appels de la passerelle IA, supprimés au-delà de leur durée réglée, d'après leur colonne {@code horodatage}.
  */
 @ApplicationScoped

@@ -18,7 +18,7 @@ import org.junit.jupiter.api.Test;
 
 /**
  * Invariant NC-4 : tout contexte appliqué pose le rôle {@code argos_app} puis les quatre paramètres ; un paramètre
- * absent vaut la chaîne vide, jamais une exception (ADR-0037).
+ * absent vaut la chaîne vide, jamais une exception (ARCH-0053).
  */
 class ContexteBaseTest {
 

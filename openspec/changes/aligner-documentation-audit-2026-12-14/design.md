@@ -8,7 +8,7 @@
 
 - Les inventaires d'interfaces sortantes sont tenus à la main dans arc42 §1.5, §3.1, §3.3, §3.4, §3.5 et dans D-11 et D-12 ; aucun contrôle ne les compare aux adresses que le serveur configure [EXISTANT — `scripts/inventaires-docs.mjs:1-14` (RI-1 à RI-6) ; `scripts/statuts-docs.mjs:1-11` (RI-7 à RI-10)]. La même lacune a déjà touché data.culture.gouv.fr (AUD-DOC-49, audit précédent, rappelée par AUD-DOC-54).
 - Adresses sortantes configurées du serveur au HEAD du 2026-12-15 (`@ConfigProperty` et `application.properties`) : `argos.sources.osv.export-url`, `argos.sources.osv.api-url`, `argos.sources.nvd.url`, `argos.sources.kev.url`, `argos.sources.epss.url`, `argos.sources.certfr.feed-url`, `argos.sources.certfr.base-url`, `argos.scm.github.url`, `argos.scm.github.web-url`, `argos.scm.gitlab.url`, `argos.radar.endoflife.url`, `argos.ia.ollama.url`, `argos.entites.tmdb.url`, `argos.entites.musicbrainz.url`, `argos.emploi.francetravail.url`, `argos.emploi.francetravail.url-jeton`, `argos.reglementaire.jorf.url`, `argos.reglementaire.legifrance.url`, et `argos.alerting.lien-base` (adresse de l'IHM dans les liens, pas un appel sortant) [EXISTANT — `argos-server/src/main/resources/application.properties:55-66`, `:131-132`, `:239`, `:253`, `:454`, `:467`, `:555`, `:561` ; `ParametresMarcheTravail.java:54-55`]. data.culture.gouv.fr est réglé par une liste d'hôtes (`argos.profil-artiste.data-culture.hotes`), les sites de la veille web par les utilisateurs.
-- RI-7 lit un statut d'ADR écrit juste après l'identifiant, séparé par une parenthèse, une virgule ou une espace ; le tiret (« ADR-0046 — proposé ») et le verbe (« ADR-0046 est `Proposé` ») ne sont pas lus [EXISTANT — `scripts/statuts-docs.mjs:9-11`, `:16-19`].
+- RI-7 lit un statut d'ADR écrit juste après l'identifiant, séparé par une parenthèse, une virgule ou une espace ; le tiret (« ARCH-0046 — proposé ») et le verbe (« ARCH-0046 est `Proposé` ») ne sont pas lus [EXISTANT — `scripts/statuts-docs.mjs:9-11`, `:16-19`].
 - RI-6 contrôle déjà le nombre et les noms des specs de référence dans le registre [EXISTANT — `scripts/inventaires-docs.mjs:8-9`].
 - Le sprint 1 (`mutualiser-clients-sources-externes`) réunit le client France Travail, TMDB et MusicBrainz sur un socle commun, renomme le limiteur par seconde (`DebitSortant`) et étend l'exigence https à TMDB et MusicBrainz (ENT-19) ; il met à jour B13 et B14 de D-12 [EXISTANT — `openspec/changes/archive/2026-12-18-mutualiser-clients-sources-externes/proposal.md`, « What Changes » et « Impact »].
 
@@ -41,7 +41,7 @@ Aucune exigence de capacité (`skip_specs: true`). Constats couverts :
 
 | Composant | Responsabilité dans ce changement | Ne doit pas | Statut |
 |---|---|---|---|
-| Documentation d'architecture (arc42, D-11, D-12, ADR-0046) | décrire le code de fin de sprint 2 | décrire un comportement non fusionné comme existant | modifié |
+| Documentation d'architecture (arc42, D-11, D-12, ARCH-0046) | décrire le code de fin de sprint 2 | décrire un comportement non fusionné comme existant | modifié |
 | Contrôles documentaires (`scripts/statuts-docs.mjs`, `scripts/inventaires-docs.mjs`, `scripts/verifier-docs.mjs`) | RI-7 élargi ; nouvelle règle des interfaces sortantes | signaler une citation conforme (faux positif) | modifié |
 | README racine, README d'architecture, guide de déploiement | renvoyer au registre et au modèle de configuration | recopier un nombre ou une liste tenus ailleurs | modifié |
 
@@ -127,10 +127,10 @@ Non applicable.
 ### D4 — RI-7 lit le tiret et le verbe « est »
 
 - **Statut** : [PROPOSITION — action d'AUD-DOC-55]
-- **Choix** : le séparateur admis entre la liste d'ADR et le statut s'étend à `\s+[—–-]\s+` et à `\s+est\s+` (après retrait des accents graves par `texteNu`) ; titres et prose sont lus de la même façon. Tests d'abord dans `scripts/statuts-docs.test.mjs` : « ### 5.4.6 Baromètres (ADR-0046 — proposé) » et un lien vers ADR-0046 suivi de « est `Proposé` » avec ADR-0046 accepté donnent chacun un écart ; « ADR-0046 — Accepté » et « ADR-0046 est `Accepté` » n'en donnent pas ; l'intitulé d'un lien « ADR-0046 — Profil emploi : … » n'en donne pas (réduit par `INTITULE_ADR`).
+- **Choix** : le séparateur admis entre la liste d'ADR et le statut s'étend à `\s+[—–-]\s+` et à `\s+est\s+` (après retrait des accents graves par `texteNu`) ; titres et prose sont lus de la même façon. Tests d'abord dans `scripts/statuts-docs.test.mjs` : « ### 5.4.6 Baromètres (ARCH-0046 — proposé) » et un lien vers ARCH-0046 suivi de « est `Proposé` » avec ARCH-0046 accepté donnent chacun un écart ; « ARCH-0046 — Accepté » et « ARCH-0046 est `Accepté` » n'en donnent pas ; l'intitulé d'un lien « ARCH-0046 — Profil emploi : … » n'en donne pas (réduit par `INTITULE_ADR`).
 - **Justification** : la forme qui a échappé au contrôle est celle d'AUD-DOC-55.
 - **Alternatives écartées** : lire tout statut présent sur la ligne d'un ADR — faux positifs sur les lignes qui citent plusieurs ADR et statuts.
-- **Compromis** : une phrase « ADR-0029 est proposé comme modèle » serait lue comme un statut ; rejouer `verifier-docs.mjs` sur tout le dépôt et traiter chaque écart nouveau (corriger le texte s'il est faux, reformuler s'il est un faux positif).
+- **Compromis** : une phrase « BE-0029 est proposé comme modèle » serait lue comme un statut ; rejouer `verifier-docs.mjs` sur tout le dépôt et traiter chaque écart nouveau (corriger le texte s'il est faux, reformuler s'il est un faux positif).
 - **ADR** : non.
 
 ### D5 — Guide de déploiement : renvoi au modèle
@@ -149,14 +149,14 @@ Non applicable.
 | arc42 §1.1 | `01-introduction-objectifs.md:15` | D3 |
 | arc42 §1.5 | `01-introduction-objectifs.md:50-61` | ajouter « entités suivies : cinéma et séries (TMDB, et JustWatch par TMDB), musique (MusicBrainz) » et « baromètres du marché du travail (API Marché du travail de France Travail) » |
 | arc42 §3.1 | `03-contexte-perimetre.md:21-31` | ajouter TMDB, MusicBrainz, France Travail (service d'authentification OAuth2 et API Marché du travail) |
-| arc42 §3.3 | `03-contexte-perimetre.md:45-58` | lignes MusicBrainz (recherche et parutions des artistes et labels suivis, API web v2 sans clé, contact dans le `User-Agent`, CC0 ; ADR-0045) et France Travail (indicateurs des baromètres, OAuth2 `client_credentials` et API HTTPS, identifiant et secret en secret ; ADR-0046 ; contrat non relevé, G-Q68) ; ligne TMDB au statut `[EXISTANT]` |
+| arc42 §3.3 | `03-contexte-perimetre.md:45-58` | lignes MusicBrainz (recherche et parutions des artistes et labels suivis, API web v2 sans clé, contact dans le `User-Agent`, CC0 ; ADR-0045) et France Travail (indicateurs des baromètres, OAuth2 `client_credentials` et API HTTPS, identifiant et secret en secret ; ARCH-0046 ; contrat non relevé, G-Q68) ; ligne TMDB au statut `[EXISTANT]` |
 | arc42 §3.4 | `03-contexte-perimetre.md:64-102` | nœuds et flux TMDB, MusicBrainz, France Travail ; diagramme validé par l'outil Mermaid |
 | arc42 §3.5 | `03-contexte-perimetre.md:112-119` | TMDB, MusicBrainz, France Travail dans « Interfaces sortantes » |
-| arc42 §5.4.6 | `05-vue-blocs.md:309`, `:311` | titre « (ADR-0046, Accepté) » ; statut `[EXISTANT]` : ADR-0046 `Accepté`, état réel de `barometres-emploi` (actif ou archivé) |
+| arc42 §5.4.6 | `05-vue-blocs.md:309`, `:311` | titre « (ARCH-0046, Accepté) » ; statut `[EXISTANT]` : ARCH-0046 `Accepté`, état réel de `barometres-emploi` (actif ou archivé) |
 | arc42 §8.3 | `08-concepts-transverses.md:112` (« Appels sortants ») | liste des clients `java.net.http` alignée sur le code de fin de sprint 1 (MusicBrainz, France Travail) si elle est encore énumérée |
 | D-11 | `d-11-deploiement-cible.md:34` | « TMDB, MusicBrainz, France Travail » dans les sources externes |
 | D-12 | `d-12-frontieres-confiance.md:9-15`, `:57-58`, tableau | D1 |
-| ADR-0046 | `0046-profil-emploi-et-indicateurs-officiels.md:12` | « porteur du projet (décisions DM-1 à DM-6 du 2026-11-29 ; acceptation du 2026-12-09, à la fusion du lot 4 de `barometres-emploi`) » |
+| ARCH-0046 | `0046-profil-emploi-et-indicateurs-officiels.md:12` | « porteur du projet (décisions DM-1 à DM-6 du 2026-11-29 ; acceptation du 2026-12-09, à la fusion du lot 4 de `barometres-emploi`) » |
 | README racine | `README.md:15-17`, `:19-27` | D3 ; capacités récentes ; services externes facultatifs (TMDB, MusicBrainz, France Travail) avec leur condition (jeton, contact, accès sur demande) |
 | README d'architecture | `/docs/architecture/README.md:9` | D3 |
 | Guide de déploiement | `synology-et-pc.md:542`, `:550`, `:567` | D5 |
@@ -182,7 +182,7 @@ Voir proposal.md, « Écarts constatés » : variables MusicBrainz du guide non 
 
 ## Documentation durable impactée
 
-- arc42 §1, §3, §5.4.6, §8.3 ; D-11, D-12 et leur description dans `/docs/architecture/diagrams/README.md` si elle cite les frontières ; ADR-0046 ; `README.md` ; `/docs/architecture/README.md` ; `/docs/deploiement/synology-et-pc.md`.
+- arc42 §1, §3, §5.4.6, §8.3 ; D-11, D-12 et leur description dans `/docs/architecture/diagrams/README.md` si elle cite les frontières ; ARCH-0046 ; `README.md` ; `/docs/architecture/README.md` ; `/docs/deploiement/synology-et-pc.md`.
 - `.claude/rules/documentation.md` : liste des contrôles (« Vérifier ») complétée de la règle D2.
 
 ## Questions ouvertes

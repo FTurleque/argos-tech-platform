@@ -374,14 +374,14 @@ jobs:
           fi
           echo "BASE=$BASE" >> "$GITHUB_ENV"
           echo "Comparaison avec $BASE"
-      # ADR-0032 : une migration fusionnée est immuable ; seule une nouvelle migration (statut A) est admise.
+      # DATA-0054 : une migration fusionnée est immuable ; seule une nouvelle migration (statut A) est admise.
       # Le diff est écrit dans un fichier avant d'être filtré : un échec de git diff arrête l'étape.
-      - name: Garde des migrations (ADR-0032)
+      - name: Garde des migrations (DATA-0054)
         run: |
           git diff --no-renames --name-status "$BASE"...HEAD -- "$MIGRATIONS" > "$RUNNER_TEMP/migrations.txt"
           ecarts=$(grep -v '^A' "$RUNNER_TEMP/migrations.txt" || true)
           if [ -n "$ecarts" ]; then
-            echo "::error::Migration fusionnée modifiée ou supprimée (ADR-0032 : corriger par une nouvelle migration)."
+            echo "::error::Migration fusionnée modifiée ou supprimée (DATA-0054 : corriger par une nouvelle migration)."
             echo "$ecarts"
             exit 1
           fi

@@ -27,10 +27,10 @@ import io.quarkus.runtime.StartupEvent;
 import io.quarkus.scheduler.Scheduled;
 
 /**
- * Purge quotidienne des données journalisées (ADR-0041, EXP-17) : applique chaque {@link RegleConservation}
+ * Purge quotidienne des données journalisées (DATA-0056, EXP-17) : applique chaque {@link RegleConservation}
  * déclarée, dans l'ordre de leurs noms, avec la durée réglée par {@code argos.conservation.<nom>}.
  *
- * <p>Chaque règle est une unité isolée (arc42 §8.5, ADR-0049) : un échec d'accès à la base comme une erreur imprévue
+ * <p>Chaque règle est une unité isolée (arc42 §8.5, DATA-0056) : un échec d'accès à la base comme une erreur imprévue
  * est journalisé au niveau erreur avec sa cause et compté ({@code argos_purges_echecs_total}, étiquette {@code regle}),
  * puis la règle suivante s'exécute. La première erreur imprévue est relancée au planificateur en fin d'exécution, les
  * suivantes en erreurs supprimées. Au démarrage, chaque règle doit avoir un nom unique et une durée positive.

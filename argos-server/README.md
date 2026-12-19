@@ -1,6 +1,6 @@
 # argos-server
 
-Monolithe modulaire Quarkus d'ARGOS (Java 17 minimum, ADR-0019). Démarrage local et tests : voir le [README du dépôt](../README.md#démarrage-local).
+Monolithe modulaire Quarkus d'ARGOS (Java 17 minimum, GEN-0019). Démarrage local et tests : voir le [README du dépôt](../README.md#démarrage-local).
 
 | Commande | Effet |
 |---|---|
@@ -12,13 +12,13 @@ Monolithe modulaire Quarkus d'ARGOS (Java 17 minimum, ADR-0019). Démarrage loca
 
 [DÉCISION — porteur du projet, 2026-11-19 (F3, révisée par G1)] Outil des avis de licence du serveur : le [CycloneDX Maven Plugin](https://github.com/CycloneDX/cyclonedx-maven-plugin) (Apache-2.0) et le script `scripts/verifier-licences-serveur.mjs` (liste blanche) produisent la liste des dépendances livrées et de leurs licences ; `org.codehaus.mojo:license-maven-plugin` n'est pas utilisé ; `argos-server/NOTICE` garde les avis que les licences Apache-2.0 imposent de reproduire (au moins `maven-artifact`) et renvoie vers le fichier généré ; la commande est documentée.
 
-Origine de la révision : la décision F3 désignait `license-maven-plugin` comme sous licence Apache-2.0, alors que son POM (2.7.1 dans le dépôt local, 2.9.0 sur Maven Central) déclare la **GNU Lesser General Public License, version 3.0**. CycloneDX est aussi le format SBOM retenu par ARGOS (ADR-0011).
+Origine de la révision : la décision F3 désignait `license-maven-plugin` comme sous licence Apache-2.0, alors que son POM (2.7.1 dans le dépôt local, 2.9.0 sur Maven Central) déclare la **GNU Lesser General Public License, version 3.0**. CycloneDX est aussi le format SBOM retenu par ARGOS (BE-0058).
 
 [DÉCISION — porteur du projet, 2026-11-19 (G2)] Le contrôle des licences s'exécute au build de l'image Docker du serveur : le build échoue si une licence est absente ou non admise. L'image embarque `argos-server/NOTICE` et `THIRD-PARTY.txt` (Apache License 2.0, section 4 d). La commande dédiée `mvn -P licences validate` reste disponible ; `mvn verify` n'est pas modifié.
 
 [DÉCISION — porteur du projet, 2026-11-19 (G3)] EPL-2.0 est admise pour les neuf API Jakarta nommées que Quarkus embarque (`jakarta.annotation-api`, `jakarta.el-api`, `jakarta.interceptor-api`, `jakarta.json-api`, `jakarta.resource-api`, `jakarta.transaction-api`, `jakarta.ws.rs-api`, `parsson`, `expressly`), et pour elles seules : toute autre dépendance sous EPL fait échouer le contrôle. Ces archives sont livrées sans modification ; l'EPL-2.0 est un copyleft faible au niveau du fichier. La décision s'applique dans le cadre d'ADR-0021 point 4 (copyleft sur décision explicite), sans modifier cet ADR.
 
-[DÉCISION — porteur du projet, 2026-11-19 (H1)] L'image Docker du serveur livre aussi les textes des licences MIT, BSD (variantes présentes) et EPL-2.0 des dépendances du serveur, dans `/opt/argos/licenses` (propriété root, mode 0444, comme les avis existants). La décision du porteur du 2026-11-27 ([guide de déploiement](../docs/deploiement/synology-et-pc.md#avis-de-licence-de-limage), [ADR-0042](../docs/architecture/adr/0042-distribution-et-mise-a-jour-du-client-desktop.md)) y ajoute l'avis des dépendances npm de l'IHM (`THIRD-PARTY-npm.txt`).
+[DÉCISION — porteur du projet, 2026-11-19 (H1)] L'image Docker du serveur livre aussi les textes des licences MIT, BSD (variantes présentes) et EPL-2.0 des dépendances du serveur, dans `/opt/argos/licenses` (propriété root, mode 0444, comme les avis existants). La décision du porteur du 2026-11-27 ([guide de déploiement](../docs/deploiement/synology-et-pc.md#avis-de-licence-de-limage), [ARCH-0061](../docs/architecture/adr/ARCH-0061-client-desktop-electron.md)) y ajoute l'avis des dépendances npm de l'IHM (`THIRD-PARTY-npm.txt`).
 
 [DÉCISION — porteur du projet, 2026-11-19 (H2)] Les images de base Docker restent épinglées par tag, sans empreinte (digest) : voir le guide [`docs/deploiement/synology-et-pc.md`](../docs/deploiement/synology-et-pc.md#images-de-base).
 

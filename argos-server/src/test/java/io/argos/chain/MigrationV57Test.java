@@ -19,7 +19,7 @@ import io.argos.testsupport.BaseJetable;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
- * Migration V57 (changement {@code afficher-un-profil-a-la-fois}, ABO-14, ADR-0051) appliquée à une base peuplée : chaque
+ * Migration V57 (changement {@code afficher-un-profil-a-la-fois}, ABO-14, ARCH-0060) appliquée à une base peuplée : chaque
  * abonnement personnel, actif ou suspendu, reçoit le profil de l'objet suivi, sinon {@code developpeur} s'il est actif,
  * sinon le premier profil actif du catalogue ; un abonnement d'équipe n'en reçoit aucun.
  */

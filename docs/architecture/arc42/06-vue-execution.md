@@ -1,6 +1,6 @@
 # 6. Vue d’exécution
 
-Cette section décrit des scénarios dynamiques. Les participants des diagrammes portent les noms des composants de la section 5 ; une tâche planifiée figure comme un appel du module qui la porte (`quarkus-scheduler`, ADR-0031).
+Cette section décrit des scénarios dynamiques. Les participants des diagrammes portent les noms des composants de la section 5 ; une tâche planifiée figure comme un appel du module qui la porte (`quarkus-scheduler`, ARCH-0053).
 
 Les vues métier des fiches de [`docs/specifications/`](../../specifications/README.md) emploient aussi les noms de la section 5.
 
@@ -35,7 +35,7 @@ sequenceDiagram
     Core-->>Corr: retourner contexte projet
     Corr->>Corr: calculer les impacts par règles déterministes, sans LLM
     Corr->>Persist: enregistrer les impacts (project_impact) et leur provenance
-    Corr--)Alert: publier les impacts (asynchrone, ADR-0039)
+    Corr--)Alert: publier les impacts (asynchrone, ARCH-0053)
 
     opt analyse complémentaire activée et budget disponible
         Corr->>AI: demander des suggestions informatives
@@ -56,7 +56,7 @@ sequenceDiagram
 - toute analyse LLM doit être associée à la version du prompt/modèle ;
 - la politique de confidentialité doit être évaluée avant l’appel à `ai-gateway` ;
 - l’opération doit être idempotente sur la source + l’identifiant externe.
-- l’enrichissement par les sources secondaires et l’évaluation des alertes ne s’exécutent ni dans une transaction ouverte ni dans le fil d’une requête (file d’enrichissement, observateur asynchrone : ADR-0039, arc42 §8).
+- l’enrichissement par les sources secondaires et l’évaluation des alertes ne s’exécutent ni dans une transaction ouverte ni dans le fil d’une requête (file d’enrichissement, observateur asynchrone : ARCH-0053, arc42 §8).
 - la synchronisation d’une source n’attend ni l’enrichissement ni la corrélation d’un signal : chacun passe par une file persistante, relue après un échec ou un redémarrage ([EXIGENCE] COR-14, archivée dans la spec de référence `correlation-impact` ; `chain/CorrelationDiffereeTest`) ; l’inscription dans la file de corrélation est validée avec l’enregistrement du signal, ou l’enregistrement échoue avec elle ([EXIGENCE] COR-14 modifiée, archivée dans la spec de référence `correlation-impact` par le changement `garantir-correlation-signaux`) ;
 - un signal dont la corrélation épuise ses tentatives reste en file, marqué « corrélation abandonnée », journalisé et compté (`argos_correlation_abandons_total`, jauge `argos_correlation_file{etat="abandonnes"}`), jusqu’à la prochaine modification de l’avis, qui le rend échu, tentatives à zéro ([EXIGENCE] COR-16, archivée dans la spec de référence `correlation-impact` par le changement `garantir-correlation-signaux` ; `chain/CorrelationDiffereeTest`).
 
@@ -165,7 +165,7 @@ La collecte remplace les compteurs des jours de sa fenêtre : rejouée, elle pro
 
 ## 6.3 Scénario d’erreur — API externe indisponible
 
-**Type : UML sequence diagram. Portée : synchronisation d’une source lancée par l’exploitant (`POST /api/v1/ops/sources/{id}/synchronizations`) ou par la tâche planifiée `signal-synchronisation-sources` du module `signal` (toutes les heures par défaut, `argos.ingestion.planification.cadence` ; COL-09, changement `automatiser-chaine-veille`, 2026-11-19 ; ADR-0031).**
+**Type : UML sequence diagram. Portée : synchronisation d’une source lancée par l’exploitant (`POST /api/v1/ops/sources/{id}/synchronizations`) ou par la tâche planifiée `signal-synchronisation-sources` du module `signal` (toutes les heures par défaut, `argos.ingestion.planification.cadence` ; COL-09, changement `automatiser-chaine-veille`, 2026-11-19 ; ARCH-0053).**
 
 ```mermaid
 sequenceDiagram
@@ -257,9 +257,9 @@ sequenceDiagram
 
 ### Choix en place
 
-- planification interne au serveur par `quarkus-scheduler` ([ADR-0031](../adr/0031-planification-quarkus-scheduler.md)) ;
+- planification interne au serveur par `quarkus-scheduler` ([ARCH-0053](../adr/ARCH-0053-serveur-monolithe-modulaire-noyau-commun-traitements-de-fond.md)) ;
 - curseurs et états des traitements persistés dans PostgreSQL (tables `sync_cursor`, `sync_run` et `sync_attempt`, migration V3) ;
-- retry sans broker externe ([ADR-0039](../adr/0039-traitements-de-fond-evenements-et-appels-sortants.md)).
+- retry sans broker externe ([ARCH-0053](../adr/ARCH-0053-serveur-monolithe-modulaire-noyau-commun-traitements-de-fond.md)).
 
 ### Preuves
 
@@ -285,7 +285,7 @@ sequenceDiagram
 
 ## 6.6 Scénario nominal — texte officiel vers fiche validée
 
-**Type : UML sequence diagram. Portée : collecte quotidienne du Journal officiel, qualification, fiche, validation par l’expert et rappel (changement `suivre-veille-reglementaire`, ADR-0030 accepté).**
+**Type : UML sequence diagram. Portée : collecte quotidienne du Journal officiel, qualification, fiche, validation par l’expert et rappel (changement `suivre-veille-reglementaire`, BE-0030 accepté).**
 
 ```mermaid
 sequenceDiagram
@@ -406,7 +406,7 @@ L'API contrôle le rôle, le module `inventory` écrit : le traitement est celui
 
 ## 6.9 Scénario nominal — suggestions de l'IA sur le référentiel des standards
 
-**Type : UML sequence diagram. Portée : production des suggestions `HOLD` par la tâche quotidienne du radar (RAD-08, changement `alimenter-inventaire-et-completer-ihm`, DC-2 de sa conception ; ADR-0029).**
+**Type : UML sequence diagram. Portée : production des suggestions `HOLD` par la tâche quotidienne du radar (RAD-08, changement `alimenter-inventaire-et-completer-ihm`, DC-2 de sa conception ; BE-0029).**
 
 ```mermaid
 sequenceDiagram
@@ -440,7 +440,7 @@ La suggestion est enregistrée `EN_ATTENTE` et n'a d'effet qu'acceptée par un a
 
 ## 6.10 Scénario nominal — résumé en français d'un élément de veille
 
-**Type : UML sequence diagram. Portée : lecture d'une page de « Ma veille » ou d'« Actualités » par un utilisateur qui a choisi « faits et résumé », et production du résumé en arrière-plan (IAG-06, changement `enrichir-ma-veille`, D1 de sa conception ; ADR-0029).**
+**Type : UML sequence diagram. Portée : lecture d'une page de « Ma veille » ou d'« Actualités » par un utilisateur qui a choisi « faits et résumé », et production du résumé en arrière-plan (IAG-06, changement `enrichir-ma-veille`, D1 de sa conception ; BE-0029).**
 
 ```mermaid
 sequenceDiagram

@@ -7,7 +7,7 @@ import java.util.Set;
 import java.util.regex.Pattern;
 
 /**
- * Règles qu'un manifeste doit respecter pour entrer au catalogue (ADR-0024).
+ * Règles qu'un manifeste doit respecter pour entrer au catalogue (ARCH-0060).
  *
  * <p>Les identifiants de connecteurs et de stratégies ne sont pas confrontés au code ici :
  * {@code catalog} ne dépend pas d'{@code impact-engine} (arc42 §5).
@@ -75,13 +75,13 @@ public final class ValidateurManifeste {
         }
     }
 
-    /** Stratégies : identifiant présent, stratégie déterministe (ADR-0013). */
+    /** Stratégies : identifiant présent, stratégie déterministe (BE-0058). */
     private static void verifierStrategies(List<String> erreurs, List<StrategieDeclaree> strategies) {
         for (StrategieDeclaree strategie : strategies) {
             if (strategie == null || strategie.identifiant() == null || strategie.identifiant().isBlank()) {
                 erreurs.add("stratégie sans identifiant");
             } else if (!strategie.deterministe()) {
-                erreurs.add("stratégie non déterministe refusée (ADR-0013) : " + strategie.identifiant());
+                erreurs.add("stratégie non déterministe refusée (BE-0058) : " + strategie.identifiant());
             }
         }
     }

@@ -16,7 +16,16 @@
 // Le statut est le premier mot du texte, en gras ou non dans l'index.
 const STATUT = /^\*{0,2}(Proposé|Accepté|Remplacé|Déprécié|Rejeté)/;
 const EMPLACEMENT_INDEX = "l'index des ADR";
+// Identifiant d'un ADR : `ADR-NNNN` (ADR archivé) ou `{PRÉFIXE}-NNNN` (ADR actif, préfixe du domaine).
+export const IDENTIFIANT_ADR = String.raw`(?:ADR|ARCH|BE|DATA|GEN|SEC)-\d{4}`;
+const IDENTIFIANT_SEUL = new RegExp(`^${IDENTIFIANT_ADR}$`);
 const EMPLACEMENT_SECTION = 'arc42 §9.1';
+
+/** Identifiant d'un ADR d'après le nom de son fichier : `SEC-0055-x.md` donne `SEC-0055`, `0016-x.md` donne `ADR-0016`. */
+export function identifiantDeFichierAdr(nom) {
+  const correspondance = /^(?:([A-Z]+)-)?(\d{4})-/.exec(nom.split('/').pop());
+  return correspondance ? `${correspondance[1] ?? 'ADR'}-${correspondance[2]}` : null;
+}
 
 /** Statut (premier mot) de la ligne `- **Statut** : …` d'un fichier d'ADR, ou null. */
 export function statutDeFichierAdr(texte) {
@@ -24,41 +33,41 @@ export function statutDeFichierAdr(texte) {
   return ligne ? (STATUT.exec(ligne[1])?.[1] ?? null) : null;
 }
 
-/** Entrées [numéro, statut] de l'index des ADR : lignes `- [ADR-NNNN — titre](fichier) — **Statut…**`. */
+/** Entrées [identifiant, statut] de l'index des ADR : lignes `- [ID — titre](fichier) — **Statut…**`. */
 export function statutsDeIndex(texte) {
   const entrees = [];
   for (const ligne of texte.split('\n')) {
-    const entree = /^- \[ADR-(\d{4})\b[^\]]*\]\([^)]*\) — (.*)$/.exec(ligne.trim());
+    const entree = new RegExp(String.raw`^- \[(${IDENTIFIANT_ADR})\b[^\]]*\]\([^)]*\) — (.*)$`).exec(ligne.trim());
     if (entree) entrees.push([entree[1], STATUT.exec(entree[2])?.[1] ?? null]);
   }
   return entrees;
 }
 
-/** Entrées [numéro, statut] du tableau de arc42 §9.1 : lignes `| ADR-NNNN | titre | Statut … |`. */
+/** Entrées [identifiant, statut] du tableau de arc42 §9.1 : lignes `| ID | titre | Statut … |`. */
 export function statutsDeSection91(texte) {
   const entrees = [];
   for (const ligne of texte.split('\n')) {
     const colonnes = ligne.split('|').map((colonne) => colonne.trim());
-    const numero = /^ADR-(\d{4})$/.exec(colonnes[1] ?? '')?.[1];
-    if (numero) entrees.push([numero, STATUT.exec(colonnes[3] ?? '')?.[1] ?? null]);
+    const identifiant = IDENTIFIANT_SEUL.test(colonnes[1] ?? '') ? colonnes[1] : null;
+    if (identifiant) entrees.push([identifiant, STATUT.exec(colonnes[3] ?? '')?.[1] ?? null]);
   }
   return entrees;
 }
 
-/** Table numéro vers statut d'un emplacement ; un numéro répété ou un statut illisible est un écart. */
+/** Table identifiant vers statut d'un emplacement ; un identifiant répété ou un statut illisible est un écart. */
 function tableDesStatuts(nom, entrees, ecarts) {
   const table = new Map();
-  for (const [numero, statut] of entrees) {
-    if (table.has(numero)) ecarts.push(`ADR-${numero} listé deux fois dans ${nom}`);
-    if (statut === null) ecarts.push(`ADR-${numero} : statut illisible dans ${nom}`);
-    table.set(numero, statut);
+  for (const [identifiant, statut] of entrees) {
+    if (table.has(identifiant)) ecarts.push(`${identifiant} listé deux fois dans ${nom}`);
+    if (statut === null) ecarts.push(`${identifiant} : statut illisible dans ${nom}`);
+    table.set(identifiant, statut);
   }
   return table;
 }
 
 /**
  * RI-1 : écarts entre les trois emplacements du statut d'un ADR. `fichiers`, `index` et `section` sont des listes
- * d'entrées [numéro (« 0042 »), statut (premier mot, null si illisible)] ; le fichier de l'ADR fait foi.
+ * d'entrées [identifiant (« SEC-0055 », « ADR-0042 »), statut (premier mot, null si illisible)] ; le fichier de l'ADR fait foi.
  */
 export function ecartsStatutsAdr({ fichiers, index, section }) {
   const ecarts = [];
@@ -67,17 +76,17 @@ export function ecartsStatutsAdr({ fichiers, index, section }) {
     { libelle: EMPLACEMENT_INDEX, table: tableDesStatuts(EMPLACEMENT_INDEX, index, ecarts) },
     { libelle: EMPLACEMENT_SECTION, table: tableDesStatuts(EMPLACEMENT_SECTION, section, ecarts) },
   ];
-  for (const [numero, statut] of tableFichiers) {
+  for (const [identifiant, statut] of tableFichiers) {
     for (const { libelle, table } of emplacements) {
-      if (!table.has(numero)) ecarts.push(`ADR-${numero} absent de ${libelle}`);
-      else if (table.get(numero) !== statut) {
-        ecarts.push(`ADR-${numero} : statut « ${table.get(numero)} » dans ${libelle}, « ${statut} » dans son fichier`);
+      if (!table.has(identifiant)) ecarts.push(`${identifiant} absent de ${libelle}`);
+      else if (table.get(identifiant) !== statut) {
+        ecarts.push(`${identifiant} : statut « ${table.get(identifiant)} » dans ${libelle}, « ${statut} » dans son fichier`);
       }
     }
   }
   for (const { libelle, table } of emplacements) {
-    for (const numero of table.keys()) {
-      if (!tableFichiers.has(numero)) ecarts.push(`ADR-${numero} listé dans ${libelle} sans fichier d'ADR`);
+    for (const identifiant of table.keys()) {
+      if (!tableFichiers.has(identifiant)) ecarts.push(`${identifiant} listé dans ${libelle} sans fichier d'ADR`);
     }
   }
   return ecarts;

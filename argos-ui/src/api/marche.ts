@@ -20,7 +20,7 @@ export interface MetierVue {
   appellation?: string | null
 }
 
-/** Page des métiers trouvés (schéma `PageMetier`), au format des listes paginées (ADR-0040). */
+/** Page des métiers trouvés (schéma `PageMetier`), au format des listes paginées (ARCH-0059). */
 export interface PageMetiers {
   items: MetierVue[]
   /** Numéro de page, à partir de 0. */
@@ -61,7 +61,7 @@ export interface BarometreVue {
   comptes?: number
 }
 
-/** Page des baromètres suivis (schéma `PageBarometreVue`), au format des listes paginées (ADR-0040). */
+/** Page des baromètres suivis (schéma `PageBarometreVue`), au format des listes paginées (ARCH-0059). */
 export interface PageBarometres {
   items: BarometreVue[]
   /** Numéro de page, à partir de 0. */

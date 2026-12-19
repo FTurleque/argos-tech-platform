@@ -147,7 +147,7 @@ class CloisonnementMcpTest {
     }
 
     /**
-     * Défense en profondeur (ADR-0016) : sous le rôle {@code argos_app}, même avec un filtre d'espaces
+     * Défense en profondeur (SEC-0055) : sous le rôle {@code argos_app}, même avec un filtre d'espaces
      * forgé, les requêtes utilisées par le serveur MCP ne renvoient rien d'un espace dont le compte
      * n'est pas membre.
      */

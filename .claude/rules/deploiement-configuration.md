@@ -15,7 +15,7 @@ paths:
 
 # Déploiement, configuration et intégration continue
 
-S'applique à l'image, à `compose.yaml`, à la configuration du serveur, aux scripts d'exploitation, aux workflows GitHub et à Renovate. Références : ADR-0026 (Synology, même `compose.yaml` sur PC et NAS), ADR-0027 (Keycloak), ADR-0034 (GitHub Actions, Renovate), ADR-0035 (comptes des bases), [arc42 §8.11 et §8.12](../../docs/architecture/arc42/08-concepts-transverses.md#812-déploiement), [guide de déploiement](../../docs/deploiement/synology-et-pc.md). Dépendances : skill `maintenance-dependances`.
+S'applique à l'image, à `compose.yaml`, à la configuration du serveur, aux scripts d'exploitation, aux workflows GitHub et à Renovate. Références : GEN-0026 (Synology, même `compose.yaml` sur PC et NAS), SEC-0057 (Keycloak), ADR-0034 (GitHub Actions, Renovate), SEC-0055 (comptes des bases), [arc42 §8.11 et §8.12](../../docs/architecture/arc42/08-concepts-transverses.md#812-déploiement), [guide de déploiement](../../docs/deploiement/synology-et-pc.md). Dépendances : skill `maintenance-dependances`.
 
 ## Configuration
 

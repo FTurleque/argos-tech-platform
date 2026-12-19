@@ -19,7 +19,7 @@ import io.argos.ingestion.RawAdvisory;
 import io.argos.ingestion.SourceException;
 
 /**
- * Adapter OSV, source principale (ADR-0010).
+ * Adapter OSV, source principale (BE-0058).
  *
  * <p>Les avis modifiés sont lus, en flux, dans l'index {@code <écosystème>/modified_id.csv} de l'export public OSV
  * (lignes {@code <date ISO>,<identifiant>}). Chaque avis est lu par {@code GET /v1/vulns/<identifiant>} de l'API OSV ;

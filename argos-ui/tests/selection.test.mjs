@@ -1,4 +1,4 @@
-// Choix du composant de mise en page et aides de présentation (ADR-0023, AFF-01, AFF-02, AFF-04).
+// Choix du composant de mise en page et aides de présentation (ARCH-0023, AFF-01, AFF-02, AFF-04).
 // Modules purs de la couche mise en page : src/mises-en-page/selection.ts et presentation.ts.
 import { test } from 'node:test'
 import assert from 'node:assert/strict'

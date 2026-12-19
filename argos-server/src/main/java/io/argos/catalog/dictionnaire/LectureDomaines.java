@@ -11,7 +11,7 @@ import jakarta.enterprise.context.ApplicationScoped;
 import io.argos.commun.Jdbc;
 
 /**
- * Lectures des domaines métier publiées par {@code catalog}, propriétaire de {@code domaine_metier} (ADR-0037). Chaque
+ * Lectures des domaines métier publiées par {@code catalog}, propriétaire de {@code domaine_metier} (ARCH-0053). Chaque
  * lecture se fait sur la connexion de l'appelant : son contexte RLS s'applique.
  */
 @ApplicationScoped

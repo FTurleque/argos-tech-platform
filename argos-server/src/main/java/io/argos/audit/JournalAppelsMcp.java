@@ -13,7 +13,7 @@ import io.argos.commun.ErreurBase;
 import io.argos.commun.Jdbc;
 
 /**
- * Journal des appels d'outils MCP (MCP-06, ADR-0014).
+ * Journal des appels d'outils MCP (MCP-06, ARCH-0059).
  *
  * <p>Chaque entrée enregistre le compte (ou, à défaut, le sujet OIDC), l'outil, ses paramètres
  * sérialisés en JSON et bornés, la durée et l'issue de l'appel. Le résultat renvoyé à l'assistant

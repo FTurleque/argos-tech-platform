@@ -12,7 +12,7 @@
 //    docs/architecture/quality/mesure-performance-api-mcp.md ;
 // 5. arrête ce qu'elle a démarré, et seulement cela (base ou serveur déjà en marche laissés en place). Code de sortie : 0 si tous les p95 sont sous 500 ms, 1 sinon ou si la campagne est
 //    invalide (appel en échec, requête hors de la boucle locale).
-// Node.js seul (fetch, node:perf_hooks) : aucune dépendance (ADR-0021). Jamais lancée par `npm --prefix e2e test`.
+// Node.js seul (fetch, node:perf_hooks) : aucune dépendance (GEN-0062). Jamais lancée par `npm --prefix e2e test`.
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { arch, cpus, platform, release, totalmem } from 'node:os'

@@ -11,17 +11,17 @@
 // Limites : seuls les statuts écrits juste après l'identifiant (parenthèse, virgule ou espace) sont lus ; le statut d'un point
 // d'ADR (« point 6 [Proposé] », « (point 6, Proposé) ») n'est pas celui de l'ADR et n'est pas contrôlé.
 
-import { sectionDe, statutDeFichierAdr } from './inventaires-docs.mjs';
+import { IDENTIFIANT_ADR as IDENTIFIANT_SEUL, sectionDe, statutDeFichierAdr } from './inventaires-docs.mjs';
 
 // Identifiant d'ADR, points cités compris.
-const IDENTIFIANT_ADR = String.raw`ADR-\d{4}(?: points? \d+(?: (?:et|à) \d+)?)?`;
+const IDENTIFIANT_ADR = String.raw`${IDENTIFIANT_SEUL}(?: points? \d+(?: (?:et|à) \d+)?)?`;
 const LISTE_ADR = `${IDENTIFIANT_ADR}(?:(?:, | et )${IDENTIFIANT_ADR})*`;
 const MOT_STATUT = String.raw`(?:proposée?|acceptée?|remplacée?|dépréciée?|rejetée?)s?(?![\p{L}])`;
 const STATUT_CITE = new RegExp(String.raw`(${LISTE_ADR})(?:\s*\(|,?\s)(${MOT_STATUT})`, 'giu');
 // Lien Markdown, cible à parenthèses (titre entre guillemets) comprise.
 const LIEN_MARKDOWN = /\[([^[\]]*)\]\((?:[^()]|\([^()]*\))*\)/g;
 // Intitulé qui ne nomme aucun autre ADR, et cible d'un lien dont le libellé est coupé sur la ligne précédente.
-const INTITULE_ADR = /(ADR-\d{4})\s+[—–:-]\s(?!.*ADR-\d{4}).*$/;
+const INTITULE_ADR = new RegExp(String.raw`(${IDENTIFIANT_SEUL})\s+[—–:-]\s(?!.*${IDENTIFIANT_SEUL}).*$`);
 const CIBLE_ORPHELINE = /\]\([^()\s]*\)/g;
 const STATUTS_PAR_DEBUT = [
   ['propos', 'Proposé'], ['accept', 'Accepté'], ['rempla', 'Remplacé'], ['dépréc', 'Déprécié'], ['rejet', 'Rejeté'],
@@ -45,14 +45,14 @@ function texteNu(ligne) {
 
 // Un statut au pluriel qualifie toute la liste qui le précède, au singulier le dernier ADR cité.
 function ecartsDUneCitation([, liste, mot], statuts) {
-  const numeros = [...liste.matchAll(/ADR-(\d{4})/g)].map((trouve) => trouve[1]);
-  const cites = mot.toLowerCase().endsWith('s') ? numeros : numeros.slice(-1);
+  const identifiants = [...liste.matchAll(new RegExp(IDENTIFIANT_SEUL, 'g'))].map((trouve) => trouve[0]);
+  const cites = mot.toLowerCase().endsWith('s') ? identifiants : identifiants.slice(-1);
   const statutCite = statutDuMot(mot);
-  return cites.filter((numero) => statuts.has(numero) && statuts.get(numero) !== statutCite)
-    .map((numero) => `ADR-${numero} cité « ${statutCite} », « ${statuts.get(numero)} » dans son fichier`);
+  return cites.filter((identifiant) => statuts.has(identifiant) && statuts.get(identifiant) !== statutCite)
+    .map((identifiant) => `${identifiant} cité « ${statutCite} », « ${statuts.get(identifiant)} » dans son fichier`);
 }
 
-/** RI-7 : statuts recopiés qui divergent ; `statuts` associe un numéro (« 0042 ») au statut de son fichier. */
+/** RI-7 : statuts recopiés qui divergent ; `statuts` associe un identifiant (« SEC-0055 », « ADR-0042 ») au statut de son fichier. */
 export function ecartsStatutsAdrCites(texte, statuts) {
   return ecartsParLigne(texte, (ligne) => [...texteNu(ligne).matchAll(STATUT_CITE)]
     .flatMap((citation) => ecartsDUneCitation(citation, statuts)));
@@ -63,7 +63,7 @@ const DECISION_PROPOSEE = /^\s*(?:(?:[-*+]|\d+\.)\s+)?\*{0,2}(?:Proposition\b|\[
 /** RI-8 : lignes « Proposition » de la section Décision d'un ADR accepté. */
 export function ecartsDecisionProposee(texteAdr) {
   if (statutDeFichierAdr(texteAdr) !== 'Accepté') return [];
-  const titre = '## Décision';
+  const titre = texteAdr.includes('\n## Decision') ? '## Decision' : '## Décision';
   const avant = texteAdr.indexOf(`\n${titre}`);
   if (avant < 0) return [];
   const premiereLigne = texteAdr.slice(0, avant + 1).split('\n').length;

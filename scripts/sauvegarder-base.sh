@@ -1,5 +1,5 @@
 #!/bin/sh
-# Sauvegarde des bases de la plateforme (ADR-0026 ; EXP-01 à EXP-03, EXP-20) : la base d'Argos et, si elle existe dans
+# Sauvegarde des bases de la plateforme (GEN-0026 ; EXP-01 à EXP-03, EXP-20) : la base d'Argos et, si elle existe dans
 # l'instance, la base keycloak, chacune dans une archive chiffrée horodatée (même horodatage), restaurable seule.
 #
 # Chaque export compressé est chiffré par age dans le tube, avec la clé publique ARGOS_BACKUP_CLE_PUBLIQUE (destinataire

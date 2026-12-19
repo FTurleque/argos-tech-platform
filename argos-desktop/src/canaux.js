@@ -1,5 +1,5 @@
 'use strict';
-// Canaux entre l'IHM et le processus principal (ADR-0022, changement notifier-sur-le-poste).
+// Canaux entre l'IHM et le processus principal (ARCH-0061, changement notifier-sur-le-poste).
 // Module sans dépendance directe à Electron : main.js lui fournit ipcMain et la fenêtre
 // principale ; les tests lui fournissent des doublures. Le preload (preload.js) est l'autre
 // extrémité de ces canaux.

@@ -31,7 +31,7 @@ function ajouterFiche(espace: string): string {
   return titre
 }
 
-/** Recharge la page et rouvre la session, que la page ne garde qu'en mémoire (ADR-0033) ; celle du fournisseur dure. */
+/** Recharge la page et rouvre la session, que la page ne garde qu'en mémoire (SEC-0057) ; celle du fournisseur dure. */
 async function rouvrir(page: Page): Promise<void> {
   await page.reload()
   await page.getByRole('button', { name: 'Se connecter' }).click()

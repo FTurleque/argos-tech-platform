@@ -1,4 +1,4 @@
-// Nombre de pages d'une liste paginée (ADR-0040) : une seule règle pour tous les écrans de l'IHM (RP-1).
+// Nombre de pages d'une liste paginée (ARCH-0059) : une seule règle pour tous les écrans de l'IHM (RP-1).
 
 /**
  * Nombre de pages d'une liste de `total` éléments à `taille` éléments par page : au moins 1, même pour une liste

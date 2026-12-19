@@ -52,7 +52,7 @@ import io.quarkus.security.Authenticated;
  * filtre sur le thème de la source qui a reçu l'actualité la première (WEB-08, PRF-13), ou sur son absence pour
  * « Sans thème » (PRF-13-S5).
  *
- * <p>Avec un profil demandé (PRF-02, ADR-0051), les sources du catalogue et les entités ou baromètres suivis se limitent aux
+ * <p>Avec un profil demandé (PRF-02, ARCH-0060), les sources du catalogue et les entités ou baromètres suivis se limitent aux
  * abonnements de ce profil et au socle d'équipe. Une source personnelle ou d'espace n'est rattachée à aucun profil : ses
  * actualités paraissent avec chacun.
  */

@@ -2,7 +2,7 @@
 
 ### Requirement: IAG-10 Résumés servis par HEIMDALL
 Le système DOIT (MUST) servir par HEIMDALL les seules tâches resume-alerte, resume-actualite et resume-avis quand argos.ia.heimdall.active vaut true (false par défaut), et servir toutes les autres tâches par Ollama. Il NE DOIT PAS (MUST NOT) se replier d'un fournisseur sur l'autre.
-Source : décision du porteur du 2026-12-14 ; ADR-0052. Statut : [PROPOSITION] (changement fournisseur-heimdall).
+Source : décision du porteur du 2026-12-14 ; BE-0052. Statut : [PROPOSITION] (changement fournisseur-heimdall).
 
 #### Scenario: IAG-10-S1 Résumé par HEIMDALL
 - **GIVEN** HEIMDALL activé et un jeton configuré
@@ -38,7 +38,7 @@ Source : dépôt HEIMDALL, tableau de l'adaptateur H-08 ; T05. Statut : [PROPOSI
 
 ### Requirement: IAG-12 Retour à Ollama par la configuration
 Le système DOIT (MUST) servir toutes les tâches par Ollama dès que argos.ia.heimdall.active vaut false, sans autre changement.
-Source : décision du porteur du 2026-12-14 ; ADR-0052 ; T10. Statut : [PROPOSITION] (changement fournisseur-heimdall).
+Source : décision du porteur du 2026-12-14 ; BE-0052 ; T10. Statut : [PROPOSITION] (changement fournisseur-heimdall).
 
 #### Scenario: IAG-12-S1 Retour arrière
 - **GIVEN** HEIMDALL configuré mais désactivé

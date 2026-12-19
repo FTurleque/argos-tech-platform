@@ -32,7 +32,7 @@ import io.argos.architecture.exemples.transverse.TransverseLisantUneLigne;
 import io.argos.impact.MatchRules;
 
 /**
- * Frontières du monolithe modulaire (ADR-0001, arc42 §5, dossier v2.4 §B.5).
+ * Frontières du monolithe modulaire (ARCH-0053, arc42 §5, dossier v2.4 §B.5).
  *
  * <p>La table {@link #ALLOWED} est la liste fermée des modules : toute classe de {@code io.argos} réside dans
  * un paquet de premier niveau qui y figure, et chaque module ne peut dépendre que des modules listés pour lui.
@@ -42,7 +42,7 @@ import io.argos.impact.MatchRules;
  * ({@link ConcordancePackageInfo}).
  *
  * <p>Les modules techniques transverses ({@link #TRANSVERSES}) ne dépendent d'aucun module métier et sont accessibles
- * à tous ; le noyau commun ({@code commun}, ADR-0037) ne dépend en outre d'aucun autre module.
+ * à tous ; le noyau commun ({@code commun}, ARCH-0053) ne dépend en outre d'aucun autre module.
  */
 class ModuleBoundariesTest {
 
@@ -74,7 +74,7 @@ class ModuleBoundariesTest {
             // signal.analyse.PlacesAnalyse pour lire un flux reçu (R-19) : une seule analyse de contenu web à la fois.
             Map.entry("entites", Set.of("catalog", "ingestion", "signal")),
             // emploi lit les territoires de France du catalogue et interroge l'API Marché du travail d'ingestion
-            // (barometres-emploi, ADR-0046) ; il ne lit aucun abonnement hors des fonctions SECURITY DEFINER de V51
+            // (barometres-emploi, ARCH-0046) ; il ne lit aucun abonnement hors des fonctions SECURITY DEFINER de V51
             // (couples à collecter, nombre de comptes qui suivent).
             Map.entry("emploi", Set.of("catalog", "ingestion")),
             Map.entry("api", Set.of("workspace", "catalog", "inventory", "signal", "vulnintel", "releaseradar",
@@ -91,9 +91,9 @@ class ModuleBoundariesTest {
             Map.entry("observabilite", Set.of()),
             Map.entry("horloge", Set.of()),
             Map.entry("execution", Set.of()),
-            // Conservation bornée des données journalisées (ADR-0041) : contrat implémenté par chaque module, purge unique.
+            // Conservation bornée des données journalisées (DATA-0056) : contrat implémenté par chaque module, purge unique.
             Map.entry("conservation", Set.of()),
-            // Noyau commun (ADR-0037) : contexte RLS, transaction, JDBC, erreurs du domaine, appelant et limiteur.
+            // Noyau commun (ARCH-0053) : contexte RLS, transaction, JDBC, erreurs du domaine, appelant et limiteur.
             Map.entry("commun", Set.of()));
 
     /**
@@ -126,7 +126,7 @@ class ModuleBoundariesTest {
                 .should().dependOnClassesThat(DescribedPredicate.describe("classes d'un autre module de " + ROOT,
                         (JavaClass classe) -> classe.getPackageName().startsWith(ROOT + ".")
                                 && !classe.getPackageName().startsWith(paquetNoyau)))
-                .because("ADR-0037 : le noyau commun ne dépend d'aucun module")
+                .because("ARCH-0053 : le noyau commun ne dépend d'aucun module")
                 .allowEmptyShould(true);
     }
 

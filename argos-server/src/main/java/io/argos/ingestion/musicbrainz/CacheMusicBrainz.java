@@ -4,7 +4,7 @@ import java.time.Instant;
 import java.util.Optional;
 
 /**
- * Cache des réponses de MusicBrainz par identifiant et par ressource (ENT-17, ADR-0041) : ce qui change rarement et se relit
+ * Cache des réponses de MusicBrainz par identifiant et par ressource (ENT-17, DATA-0056) : ce qui change rarement et se relit
  * souvent, l'identité d'un artiste ou d'un label et le groupe de parutions d'une édition. Une entrée plus ancienne que la
  * limite donnée n'est pas rendue.
  */

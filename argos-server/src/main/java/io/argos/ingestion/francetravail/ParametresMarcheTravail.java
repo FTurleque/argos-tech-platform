@@ -16,7 +16,7 @@ import io.argos.ingestion.AdresseSource;
 import io.quarkus.runtime.Startup;
 
 /**
- * Configuration de la source France Travail « Marché du travail » (EMP-04, ADR-0046) : adresses du service d'authentification
+ * Configuration de la source France Travail « Marché du travail » (EMP-04, ARCH-0046) : adresses du service d'authentification
  * et de l'API, portée, identifiants du client OAuth2 (secrets de l'exploitant, jamais écrits dans le dépôt, un journal ou un
  * message), chemin de chacune des sept ressources, délais, taille maximale d'une réponse et débit local. Sans adresses,
  * identifiants ni ressource, aucune requête ne part. Une adresse réglée est en https, http n'étant admis que vers la machine

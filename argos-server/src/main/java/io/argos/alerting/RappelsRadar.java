@@ -160,7 +160,7 @@ public class RappelsRadar {
     }
 
     /**
-     * Observateur asynchrone du relais d'un changement de standard (RAD-07, ADR-0039) : la modification du référentiel
+     * Observateur asynchrone du relais d'un changement de standard (RAD-07, ARCH-0053) : la modification du référentiel
      * est déjà confirmée. Une panne d'accès aux données pendant l'annonce est journalisée avec sa cause ; une erreur
      * imprévue sort de l'observateur, journalisée et comptée par la publication asynchrone.
      */

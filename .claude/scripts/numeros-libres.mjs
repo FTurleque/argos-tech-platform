@@ -10,7 +10,7 @@ import { RACINE, branchePrincipale, lignesGit } from '../lib/depot.mjs';
 
 export const DOSSIER_ADR = 'docs/architecture/adr';
 export const DOSSIER_MIGRATIONS = 'argos-server/src/main/resources/db/migration';
-const MOTIF_ADR = /(?:^|\/)(\d{4})-[^/]+\.md$/;
+const MOTIF_ADR = /(?:^|\/)(?:[A-Z]+-)?(\d{4})-[^/]+\.md$/;
 const MOTIF_MIGRATION = /(?:^|\/)V(\d+)__[^/]+\.sql$/;
 
 /** Numéros distincts d'une liste de chemins, avec les noms de fichiers qui les portent. */

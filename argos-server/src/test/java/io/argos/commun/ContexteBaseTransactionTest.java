@@ -17,7 +17,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-/** Frontière transactionnelle unique (ADR-0037) : validation, annulation, rôle applicatif et traduction des erreurs SQL. */
+/** Frontière transactionnelle unique (ARCH-0053) : validation, annulation, rôle applicatif et traduction des erreurs SQL. */
 @QuarkusTest
 class ContexteBaseTransactionTest {
 

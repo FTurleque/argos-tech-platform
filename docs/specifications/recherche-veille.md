@@ -34,7 +34,7 @@ Inclus :
 
 Exclus :
 
-- La recherche sémantique et les embeddings (ADR-0015 : différés).
+- La recherche sémantique et les embeddings (DATA-0054 : différés).
 - La connexion OIDC de l'IHM (obtention et envoi du jeton), qui relève d'un autre changement.
 - Le partage d'une vue entre utilisateurs.
 
@@ -55,7 +55,7 @@ Utilisateur authentifié par un jeton OIDC valide ; la recherche est déclenché
 
 | Règle | Exigence(s) | Source | Statut |
 |---|---|---|---|
-| Recherche plein texte PostgreSQL dans le titre, le résumé ou le contenu, analysée par les configurations `french`, `english` et `simple` (identifiants d'avis, noms de projets) ; tri par pertinence (`ts_rank`), puis du plus récent au plus ancien ; liste vide accompagnée du message « Aucun élément ne correspond à votre recherche. » | RCH-01 | ADR-0015 ; Q-1 | [EXISTANT] — `api/recherche/RechercheVeilleTest#rch01S1MotTrouve`, `rch01RechercheBilingue`, `rch01S2AucunResultat` |
+| Recherche plein texte PostgreSQL dans le titre, le résumé ou le contenu, analysée par les configurations `french`, `english` et `simple` (identifiants d'avis, noms de projets) ; tri par pertinence (`ts_rank`), puis du plus récent au plus ancien ; liste vide accompagnée du message « Aucun élément ne correspond à votre recherche. » | RCH-01 | DATA-0054 ; Q-1 | [EXISTANT] — `api/recherche/RechercheVeilleTest#rch01S1MotTrouve`, `rch01RechercheBilingue`, `rch01S2AucunResultat` |
 | Filtres combinés par ET, valeurs d'un même filtre par OU : projet (impact ou rapprochement visible), technologie (mot du texte, écosystème ou paquet affecté, technologie rapprochée), type, gravité minimale (exclut les éléments sans gravité), horizon (éléments des N derniers jours), profil (types relevant des catégories de sources du profil) | RCH-02 | maquette « Fil de veille » ; PRF-02 | [EXISTANT] — `api/recherche/RechercheVeilleTest#rch02S1FiltresCombines` |
 | Un élément, un impact, un rapprochement ou un nom de projet d'un espace dont l'utilisateur n'est pas membre n'est jamais renvoyé ni ne fait correspondre un élément ; un projet d'un autre espace en filtre est refusé (404) et le refus journalisé | RCH-03 | ACC-04 ; risque R-17 | [EXISTANT] — `api/recherche/RechercheVeilleTest#rch03S1MotPresentDansUnAutreEspace`, `rch03CloisonnementSousArgosApp`, `mcp/RechercheMcpTest` |
 | Les projets filtrés sont contrôlés avant la lecture de `page` et `taille` : un projet inconnu et un projet d'un autre espace reçoivent la même réponse 404 (« Ressource introuvable. »), même avec un paramètre de pagination non entier ou hors bornes ; seul le second refus est journalisé | RCH-03 | [DÉCISION — porteur du projet, 2026-11-19 ; H5] (formaliser-chaine-securite-poc, design.md D7, révision H) | [EXISTANT] — `api/ParametresPaginationTest#rechercheControleLesProjetsAvantLaPagination` |

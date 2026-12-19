@@ -39,7 +39,7 @@ import io.argos.workspace.Role;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
- * Défense en profondeur sous le rôle applicatif {@code argos_app}, non super-utilisateur (ADR-0016) :
+ * Défense en profondeur sous le rôle applicatif {@code argos_app}, non super-utilisateur (SEC-0055) :
  * invitations non réinscriptibles par leur destinataire, moindre privilège sur les comptes et le
  * journal des refus, invariant INV-1 sûr en concurrence.
  */

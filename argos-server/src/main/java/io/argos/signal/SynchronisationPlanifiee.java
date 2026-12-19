@@ -22,7 +22,7 @@ import io.smallrye.health.api.HealthGroup;
 
 /**
  * Synchronisation planifiée des sources d'avis (COL-09, décision J1 du porteur du projet, 2026-11-19 ;
- * ADR-0031). À chaque échéance, toutes les {@code argos.ingestion.planification.cadence} (une heure par
+ * ARCH-0053). À chaque échéance, toutes les {@code argos.ingestion.planification.cadence} (une heure par
  * défaut), les index d'enrichissement sont rafraîchis puis chaque source enregistrée est synchronisée
  * depuis son curseur persisté, comme un lancement par l'exploitant (COL-05).
  *

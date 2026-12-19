@@ -14,7 +14,7 @@ import org.junit.jupiter.api.Test;
 import io.argos.architecture.exemples.ClientHttpPropre;
 
 /**
- * Clients HTTP sortants (AUD-ARC-10, ADR-0039) : seule la fabrique {@code io.argos.commun.http.ClientsHttp} construit
+ * Clients HTTP sortants (AUD-ARC-10, ARCH-0053) : seule la fabrique {@code io.argos.commun.http.ClientsHttp} construit
  * un client {@code java.net.http} ; chaque client du serveur en hérite le refus des redirections, le
  * {@code User-Agent} et la lecture bornée. Le transport épinglé de la veille web (Vert.x) n'emploie pas
  * {@code java.net.http}.
@@ -25,7 +25,7 @@ class ClientsHttpCommunsTest {
         return noClasses().that().resideOutsideOfPackage("io.argos.commun.http..")
                 .should().callMethod(HttpClient.class, "newBuilder")
                 .orShould().callMethod(HttpClient.class, "newHttpClient")
-                .because("ADR-0039 : un client HTTP sortant est construit par io.argos.commun.http.ClientsHttp");
+                .because("ARCH-0053 : un client HTTP sortant est construit par io.argos.commun.http.ClientsHttp");
     }
 
     @Test

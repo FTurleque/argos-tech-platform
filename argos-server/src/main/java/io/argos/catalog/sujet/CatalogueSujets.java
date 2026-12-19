@@ -32,7 +32,7 @@ import io.argos.catalog.profil.ManifesteProfil;
 import io.argos.commun.DonneeInvalide;
 
 /**
- * Catalogue des sujets suivables (SUJ-01, décision D1, ADR-0044).
+ * Catalogue des sujets suivables (SUJ-01, décision D1, ARCH-0060).
  *
  * <p>Chaque identifiant listé dans {@code argos.catalogue.sujets.fiches} correspond à la fiche
  * {@code catalog/sujets/<identifiant>.json}. Toutes les fiches sont validées au démarrage par

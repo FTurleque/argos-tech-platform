@@ -35,7 +35,7 @@ import io.argos.signal.AffectedPackage;
 import io.argos.signal.SignalQueries;
 
 /**
- * Corrélation déterministe d'un lot de signaux (DF-COR-2, ADR-0013, COR-13) : un nombre fixe d'instructions SQL par
+ * Corrélation déterministe d'un lot de signaux (DF-COR-2, BE-0058, COR-13) : un nombre fixe d'instructions SQL par
  * lot, quel que soit le nombre de signaux et de composants (design.md, DC-1). Appelée par {@link CorrelationEngine}
  * dans une transaction par lot.
  *

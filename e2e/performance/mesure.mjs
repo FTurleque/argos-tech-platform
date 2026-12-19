@@ -248,7 +248,7 @@ const METHODE = Object.freeze([
     + ' de production ; la garde réseau porte sur les requêtes du client de mesure et ne prouve pas à elle seule l’absence'
     + ' d’appel externe côté serveur, garantie par la désactivation des tâches externes et de l’IA au démarrage ; la révision'
     + ' indiquée est celle du dépôt, modifications non validées éventuelles non comprises.',
-  '- Outillage : Node.js seul (`fetch`, `node:perf_hooks`), aucune dépendance ajoutée (ADR-0021). La campagne n’est lancée'
+  '- Outillage : Node.js seul (`fetch`, `node:perf_hooks`), aucune dépendance ajoutée (GEN-0062). La campagne n’est lancée'
     + ' ni par `mvn verify`, ni par `npm --prefix argos-ui test`, ni par `npm --prefix e2e test` (PERF-02-S2).',
 ])
 

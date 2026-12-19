@@ -30,7 +30,7 @@ class ManifesteArtisteTest {
         assertEquals(List.of(new StrategieDeclaree("discipline-territoire-date-limite", true)), artiste.strategies());
         assertTrue(artiste.impose(TypeGardeFou.AUCUN_AVIS_ELIGIBILITE), "ART-06");
         assertTrue(artiste.impose(TypeGardeFou.SOURCES_VERIFIEES), "ART-05");
-        assertTrue(artiste.impose(TypeGardeFou.IA_SANS_DECISION), "ADR-0013");
+        assertTrue(artiste.impose(TypeGardeFou.IA_SANS_DECISION), "BE-0058");
     }
 
     /** Q-2, Q-3 : six disciplines et les territoires de France (France entière et les 18 régions). */

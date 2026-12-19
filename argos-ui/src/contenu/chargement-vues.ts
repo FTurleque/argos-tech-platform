@@ -1,7 +1,7 @@
 // Échec de chargement d'une vue chargée à la demande (arc42 §8.10, décision du porteur du projet du 2026-12-15) : un
 // portail resté ouvert pendant une mise à jour du serveur demande un fichier qui n'existe plus, ou le réseau est coupé.
 // La vue affiche alors un message et un bouton « Recharger » ; aucun rechargement automatique, qui perdrait la session
-// tenue en mémoire (ADR-0033).
+// tenue en mémoire (SEC-0057).
 import { reactive } from 'vue'
 import type { RouteLocationNormalized, Router } from 'vue-router'
 

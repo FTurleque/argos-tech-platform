@@ -1,4 +1,4 @@
-// Registre de la couche mise en page (ADR-0023 point 1).
+// Registre de la couche mise en page (ARCH-0023 point 1).
 //
 // Une mise en page est un composant qui reçoit `ProprietesMiseEnPage` (modele.ts) et affiche
 // chaque élément avec `MentionsObligatoires`. Elle n'importe ni le client API ni aucune logique de

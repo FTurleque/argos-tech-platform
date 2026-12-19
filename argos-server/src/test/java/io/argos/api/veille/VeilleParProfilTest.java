@@ -32,7 +32,7 @@ import io.restassured.http.ContentType;
 import io.restassured.response.ValidatableResponse;
 
 /**
- * Veille d'un seul profil (PRF-02-S5, PRF-02-S6, ADR-0051) et rattachement d'un abonnement personnel à un profil
+ * Veille d'un seul profil (PRF-02-S5, PRF-02-S6, ARCH-0060) et rattachement d'un abonnement personnel à un profil
  * (ABO-14), avec des jetons réels et la base. Les profils actifs de lina sont {@code developpeur} et {@code culture}.
  */
 @QuarkusTest

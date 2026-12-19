@@ -1,4 +1,4 @@
-// Ce qui diffère entre le navigateur et le client desktop Electron (ADR-0022).
+// Ce qui diffère entre le navigateur et le client desktop Electron (ARCH-0061).
 // L'IHM reste identique ; seules les capacités natives changent.
 
 /** Vrai quand l'IHM tourne dans le client desktop (pont exposé par son preload). */

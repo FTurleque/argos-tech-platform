@@ -24,7 +24,7 @@ import io.argos.testsupport.TestDb;
 import io.quarkus.test.junit.QuarkusTest;
 
 /**
- * Règles de conservation des entités (ADR-0041, ENT-01) : une entité qui n'est plus suivie depuis 90 jours est supprimée
+ * Règles de conservation des entités (DATA-0056, ENT-01) : une entité qui n'est plus suivie depuis 90 jours est supprimée
  * avec ses événements, ses rattachements et ses signalements ; un article de média échu est supprimé avec ses rattachements
  * à des entités, mais le titre de son signalement reste dans le signalement. Ces durées sont provisoires, en attente de la
  * décision du porteur (question Q-5 de la tranche C).

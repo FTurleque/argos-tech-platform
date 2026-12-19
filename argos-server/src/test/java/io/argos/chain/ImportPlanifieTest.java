@@ -53,7 +53,7 @@ import io.restassured.path.json.JsonPath;
  * de {@code fixtures/scm/enregistrees/} (SBOM GitHub du dépôt public CycloneDX/cyclonedx-node-npm) et l'artefact
  * GitLab composé de {@code fixtures/scm/gitlab/} (voir {@code fixtures/NOTICE}) ; l'erreur 503 est composée. Les
  * jetons des forges valent les valeurs fictives de la configuration de test, transmises aux forges simulées :
- * aucun accès à Internet. La tâche planifiée est appelée avec un instant donné (ADR-0031).
+ * aucun accès à Internet. La tâche planifiée est appelée avec un instant donné (ARCH-0053).
  */
 @QuarkusTest
 @QuarkusTestResource(StubServer.class)

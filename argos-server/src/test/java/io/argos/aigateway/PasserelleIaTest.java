@@ -133,7 +133,7 @@ class PasserelleIaTest {
                 QuotasIa.porteeCompte(compte)));
     }
 
-    // ------------------------------------------------------------------ RLS (ADR-0016)
+    // ------------------------------------------------------------------ RLS (SEC-0055)
 
     @Test
     void roleApplicatifSansAucunDroitSurLesTablesDeLaPasserelle() throws SQLException {

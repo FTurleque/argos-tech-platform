@@ -13,7 +13,7 @@ import io.argos.conservation.RegleConservation;
 import io.argos.conservation.SuppressionParLots;
 
 /**
- * Règle de conservation des compteurs journaliers d'appels à l'IA ({@code argos.conservation.quotas-ia}, ADR-0041,
+ * Règle de conservation des compteurs journaliers d'appels à l'IA ({@code argos.conservation.quotas-ia}, DATA-0056,
  * EXP-17) : un compteur dont le jour, au fuseau des quotas, précède celui de la limite est supprimé. Le compteur du
  * jour courant n'est jamais concerné tant que la durée est positive.
  */

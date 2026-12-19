@@ -394,7 +394,7 @@ class EntitesResourceTest {
         lecteur("ines").queryParam("q", "ab\tcd").when().get(ENTITES).then().statusCode(400).body("attribut", equalTo("q"));
     }
 
-    /** La liste suit le format commun : page et taille choisies, total de toute la recherche (ADR-0040). */
+    /** La liste suit le format commun : page et taille choisies, total de toute la recherche (ARCH-0059). */
     @Test
     void laListeEstPagineeAuFormatCommun() {
         rechercheExterne.remettreAZero();

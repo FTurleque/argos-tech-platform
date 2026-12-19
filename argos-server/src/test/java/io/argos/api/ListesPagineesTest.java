@@ -23,7 +23,7 @@ import io.quarkus.test.junit.QuarkusTest;
 import io.restassured.path.json.JsonPath;
 
 /**
- * Listes d'exploitation et d'import paginées au format commun (PERF-03, ADR-0040) : page par défaut, bornes, refus
+ * Listes d'exploitation et d'import paginées au format commun (PERF-03, ARCH-0059) : page par défaut, bornes, refus
  * d'une valeur non entière, pages disjointes et stables, tri du plus récent au plus ancien.
  */
 @QuarkusTest

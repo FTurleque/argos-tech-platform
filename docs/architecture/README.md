@@ -6,25 +6,25 @@ Cette documentation constitue la **source d’architecture versionnée** du proj
 
 ## Synthèse
 
-ARGOS est un **POC fonctionnel**, produit ouvert à tous les publics porté à titre personnel ([ADR-0025](adr/0025-produit-ouvert-projet-personnel.md)), dont la cible d’hébergement décidée est le serveur Synology du porteur ([ADR-0026](adr/0026-hebergement-synology.md)) ; le démarrage et l’exploitation sur le NAS restent à rejouer (recette R-8, [arc42 §11](arc42/11-risques-dette.md) et [§7.6](arc42/07-vue-deploiement.md#76-preuves)). Le serveur `argos-server`, l’IHM `argos-ui` et le client desktop `argos-desktop` portent les capacités des 20 spécifications principales OpenSpec ; l’état de chacune est tenu dans le [registre des spécifications](../specifications/README.md).
+ARGOS est un **POC fonctionnel**, produit ouvert à tous les publics porté à titre personnel ([GEN-0062](adr/GEN-0062-produit-ouvert-licence-et-titularite.md)), dont la cible d’hébergement décidée est le serveur Synology du porteur ([GEN-0026](adr/GEN-0026-hebergement-synology.md)) ; le démarrage et l’exploitation sur le NAS restent à rejouer (recette R-8, [arc42 §11](arc42/11-risques-dette.md) et [§7.6](arc42/07-vue-deploiement.md#76-preuves)). Le serveur `argos-server`, l’IHM `argos-ui` et le client desktop `argos-desktop` portent les capacités des 20 spécifications principales OpenSpec ; l’état de chacune est tenu dans le [registre des spécifications](../specifications/README.md).
 
 Choix structurants, tous fixés par des ADR acceptés :
 
-- **Java 17 minimum**, **Quarkus**, **Vue.js 3** et **PostgreSQL** (ADR-0019) ;
-- monolithe modulaire avec un noyau commun du serveur (ADR-0001, ADR-0037) ;
-- modèle canonique pour découpler ARGOS des formats externes (ADR-0003) ;
-- schéma versionné par des migrations Flyway appliquées au démarrage (ADR-0032) ;
-- Keycloak auto-hébergé comme fournisseur d’identité, autorisation fine dans ARGOS par RBAC et RLS (ADR-0008, ADR-0016, ADR-0027) ;
-- session OIDC de l’IHM en mémoire, desktop connecté par l’interface de bouclage (ADR-0033) ;
-- collecteur RSS/Atom et pages surveillées intégré au serveur (ADR-0028) ;
-- passerelle IA servie par un modèle local Ollama, facultatif (ADR-0029) ;
-- SBOM CycloneDX et corrélation déterministe (ADR-0011, ADR-0013) ;
-- serveur **MCP lecture seule** (ADR-0014) ;
-- veille réglementaire validée par l’expert métier, données ouvertes JORF (ADR-0030) ;
-- profils de veille cumulables et mises en page sélectionnables (ADR-0023, ADR-0024) ;
-- traitements périodiques par `quarkus-scheduler` dans le serveur (ADR-0031) ;
+- **Java 17 minimum**, **Quarkus**, **Vue.js 3** et **PostgreSQL** (GEN-0019) ;
+- monolithe modulaire avec un noyau commun du serveur (ARCH-0053) ;
+- modèle canonique pour découpler ARGOS des formats externes (BE-0058) ;
+- schéma versionné par des migrations Flyway appliquées au démarrage (DATA-0054) ;
+- Keycloak auto-hébergé comme fournisseur d’identité, autorisation fine dans ARGOS par RBAC et RLS (SEC-0057, SEC-0055, SEC-0057) ;
+- session OIDC de l’IHM en mémoire, desktop connecté par l’interface de bouclage (SEC-0057) ;
+- collecteur RSS/Atom et pages surveillées intégré au serveur (BE-0028) ;
+- passerelle IA servie par un modèle local Ollama, facultatif (BE-0029) ;
+- SBOM CycloneDX et corrélation déterministe (BE-0058) ;
+- serveur **MCP lecture seule** (ARCH-0059) ;
+- veille réglementaire validée par l’expert métier, données ouvertes JORF (BE-0030) ;
+- profils de veille cumulables et mises en page sélectionnables (ARCH-0023, ARCH-0060) ;
+- traitements périodiques par `quarkus-scheduler` dans le serveur (ARCH-0053) ;
 - observabilité sans collecteur : journaux JSON, métriques Prometheus, santé (ADR-0036) ;
-- client desktop Electron réutilisant l’IHM (ADR-0022) ;
+- client desktop Electron réutilisant l’IHM (ARCH-0061) ;
 - arc42 + C4 + ADR + Mermaid comme documentation-as-code (ADR-0005).
 
 Le statut de chaque décision, proposées comprises, est tenu par l’[index des décisions](arc42/09-decisions.md#91-index).

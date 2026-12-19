@@ -8,7 +8,7 @@ Le client desktop ne répond qu'aux demandes de permission de la page : `session
 
 Aucune faille n'est démontrée : la fenêtre est isolée (`contextIsolation`, `sandbox`, sans `nodeIntegration`), la navigation et les liens sont filtrés et seule l'IHM embarquée est chargée. Le constat ne vise que la défense en profondeur, si un contenu non maîtrisé était un jour chargé ou si l'installation locale était modifiée [EXISTANT — `/docs/audit/2026-12-14/findings.md`, AUD-SEC-45, sévérité Faible, sprint 2 de `/docs/audit/2026-12-14/sprints.md`].
 
-ADR-0022 retient une « surface d'attaque maîtrisée : aucune capacité native non nécessaire exposée à l'IHM » [EXIGENCE — ADR-0022 (Accepté), critère 6 et Décision 4].
+ARCH-0061 retient une « surface d'attaque maîtrisée : aucune capacité native non nécessaire exposée à l'IHM » [EXIGENCE — ARCH-0061 (Accepté), critère 6 et Décision 4].
 
 ## What Changes — Changements
 
@@ -41,8 +41,8 @@ Non applicable — le comportement complète la capacité existante du client de
 
 - Les autres fusibles (`EnableEmbeddedAsarIntegrityValidation`, `OnlyLoadAppFromAsar`, `EnableCookieEncryption`, `GrantFileProtocolExtraPrivileges`, `LoadBrowserProcessSpecificV8Snapshot`) : hors de l'action du constat ; pour `EnableEmbeddedAsarIntegrityValidation` et `OnlyLoadAppFromAsar` : [DÉCISION — porteur du projet, 2026-12-15, Q-2].
 - Le filtrage des permissions par origine de la page : seule l'IHM embarquée est chargée et la navigation est déjà bornée par `navigationAutorisee` (`argos-desktop/src/fenetre.js`) ; la règle reste fondée sur le type de permission, comme le gestionnaire de demandes.
-- macOS : aucune version n'est publiée pour ce système (ADR-0048) ; la signature ad hoc qu'exigerait la modification des fusibles sous macOS n'est pas traitée.
-- La signature de code des installeurs : décision inchangée (ADR-0048).
+- macOS : aucune version n'est publiée pour ce système (ARCH-0061) ; la signature ad hoc qu'exigerait la modification des fusibles sous macOS n'est pas traitée.
+- La signature de code des installeurs : décision inchangée (ARCH-0061).
 
 ## Acteurs et parties prenantes
 
@@ -64,8 +64,8 @@ Non applicable — le comportement complète la capacité existante du client de
 | Désactiver `EnableNodeOptionsEnvironmentVariable` ignore aussi `NODE_EXTRA_CA_CERTS` ; désactiver `RunAsNode` casse `process.fork` | [EXISTANT] | documentation d'Electron (tutoriel « Electron Fuses ») et d'electron-builder (`FuseOptionsV1`), relevées le 2026-12-15 |
 | Le processus principal n'ouvre aucune connexion TLS par Node.js (serveur de bouclage `node:http` seulement) et n'emploie pas `process.fork` ; electron-updater passe par `electron.net` | [EXISTANT] | `argos-desktop/src/main.js:9-34` (modules requis) ; paquet `electron-updater`, `out/electronHttpExecutor.js:54` |
 | L'E2E du desktop lance le binaire non empaqueté du paquet `electron` | [EXISTANT] | `e2e/support/electron.ts:235-237` |
-| Surface d'attaque maîtrisée, règles de sécurité Electron | [EXIGENCE] | ADR-0022 (Accepté), critère 6, Décision 4 |
-| Publication : étiquette sur `main`, vérifications, approbation du mainteneur ; annonce sans installation | [EXIGENCE] | NOT-08, NOT-09 ; ADR-0048 (Accepté) ; `.github/workflows/publication-desktop.yml` |
+| Surface d'attaque maîtrisée, règles de sécurité Electron | [EXIGENCE] | ARCH-0061 (Accepté), critère 6, Décision 4 |
+| Publication : étiquette sur `main`, vérifications, approbation du mainteneur ; annonce sans installation | [EXIGENCE] | NOT-08, NOT-09 ; ARCH-0061 (Accepté) ; `.github/workflows/publication-desktop.yml` |
 | Publication de la 0.4.0 : commit de version, étiquette, puis commit de documentation | [EXISTANT] | commits `f78bd70a` (version 0.4.0) et `ae084c49` (publication consignée) |
 | Nouvelle version publiée après fusion | [DÉCISION] | porteur du projet, 2026-12-15 |
 | Numéro : `0.4.1` si seul ce changement touche le client et l'IHM embarquée depuis la 0.4.0, sinon `0.5.0`, constaté à la publication | [DÉCISION] | porteur du projet, 2026-12-15 (Q-1) |
@@ -83,7 +83,7 @@ Non applicable — le comportement complète la capacité existante du client de
 - **Sécurité, confidentialité, droits** : aucune permission autre que les notifications n'est accordée à la page, même en vérification ; le binaire installé n'exécute plus de code Node.js arbitraire par `ELECTRON_RUN_AS_NODE` ou `NODE_OPTIONS`, ni n'ouvre d'inspecteur.
 - **Exploitation et observabilité** : un poste qui comptait sur `NODE_EXTRA_CA_CERTS` pour le client n'en a pas l'usage (aucun appel TLS par Node.js dans le client) ; nouvelle version à installer sur les postes.
 - **Documentation durable à mettre à jour** : fiche `notifications-poste` ; `.claude/rules/desktop-electron.md` ; `argos-desktop/README.md` ; arc42 §5.1, §8.11 ; `/docs/deploiement/synology-et-pc.md` (versions publiées, publication). Inventaire des diagrammes inchangé.
-- **ADR** : ADR-0022, ADR-0042, ADR-0048 (Acceptés) appliqués ; aucun nouvel ADR (durcissement local dans la Décision 4 d'ADR-0022).
+- **ADR** : ARCH-0061 (Acceptés) appliqués ; aucun nouvel ADR (durcissement local dans la Décision 4 d'ADR-0022).
 
 ## Conception requise
 

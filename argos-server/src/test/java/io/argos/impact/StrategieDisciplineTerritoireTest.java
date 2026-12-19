@@ -83,7 +83,7 @@ class StrategieDisciplineTerritoireTest {
         assertTrue(decision.issue().restituee());
     }
 
-    /** Déterminisme (ADR-0013) : mêmes entrées, même décision. */
+    /** Déterminisme (BE-0058) : mêmes entrées, même décision. */
     @Test
     void laDecisionEstDeterministe() {
         Opportunite opportunite = appel(List.of("arts-visuels"), List.of("occitanie"), AUJOURDHUI.plusDays(3));

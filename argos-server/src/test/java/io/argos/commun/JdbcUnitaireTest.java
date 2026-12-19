@@ -24,7 +24,7 @@ import org.junit.jupiter.api.Test;
 
 import io.argos.testsupport.DataSourceEnPanne;
 
-/** Utilitaire JDBC (ADR-0037), sans base : traduction des erreurs SQL et libération des tableaux liés. */
+/** Utilitaire JDBC (ARCH-0053), sans base : traduction des erreurs SQL et libération des tableaux liés. */
 class JdbcUnitaireTest {
 
     private static final int LONGUEUR_SQL = 200;

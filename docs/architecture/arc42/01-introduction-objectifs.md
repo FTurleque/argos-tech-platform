@@ -2,14 +2,14 @@
 
 ## 1.1 Résumé du système
 
-ARGOS est une plateforme de **Technology Intelligence** et **Project Intelligence**, ouverte à tous les publics et portée à titre personnel par son porteur ([ADR-0025](../adr/0025-produit-ouvert-projet-personnel.md)). Elle réunit dans un même système :
+ARGOS est une plateforme de **Technology Intelligence** et **Project Intelligence**, ouverte à tous les publics et portée à titre personnel par son porteur ([GEN-0062](../adr/GEN-0062-produit-ouvert-licence-et-titularite.md)). Elle réunit dans un même système :
 
-- la veille issue de flux RSS/Atom et de pages surveillées, collectés par le serveur lui-même ([ADR-0028](../adr/0028-collecteur-veille-web-integre.md)) ;
+- la veille issue de flux RSS/Atom et de pages surveillées, collectés par le serveur lui-même ([BE-0028](../adr/BE-0028-collecteur-veille-web-integre.md)) ;
 - la collecte des avis de sécurité, des fins de support et des releases ;
 - l’inventaire des projets par SBOM CycloneDX et le suivi factuel de l’activité des dépôts GitHub/GitLab, en lecture seule ;
 - la corrélation déterministe entre événements externes et technologies/projets ;
-- la veille réglementaire (JORF), publiée après validation par un expert métier ([ADR-0030](../adr/0030-veille-reglementaire-expert-metier.md)) ;
-- des résumés et explications produits par un modèle d’IA local, facultatif, derrière une passerelle ([ADR-0029](../adr/0029-passerelle-ia-ollama-local.md)) ;
+- la veille réglementaire (JORF), publiée après validation par un expert métier ([BE-0030](../adr/BE-0030-veille-reglementaire-expert-metier.md)) ;
+- des résumés et explications produits par un modèle d’IA local, facultatif, derrière une passerelle ([BE-0029](../adr/BE-0029-passerelle-ia-ollama-local.md)) ;
 - la restitution par le portail web, le client desktop, la recherche, les alertes et résumés, et un serveur MCP en lecture seule.
 
 **État : [EXISTANT].** Ces capacités sont implémentées et spécifiées par 20 spécifications principales OpenSpec ; l’état de chacune est tenu dans le [registre des spécifications](../../specifications/README.md).
@@ -26,10 +26,10 @@ ARGOS est une plateforme de **Technology Intelligence** et **Project Intelligenc
 
 | Partie prenante | Besoin principal | Statut |
 |---|---|---|
-| Porteur du projet | décide de l’architecture et du périmètre, héberge et exploite l’instance sur son Synology | [EXISTANT] (ADR-0025, ADR-0026) |
+| Porteur du projet | décide de l’architecture et du périmètre, héberge et exploite l’instance sur son Synology | [EXISTANT] (GEN-0062, GEN-0026) |
 | Utilisateur | voir les changements qui touchent ses technologies et projets, compléter la veille de son espace par une veille personnelle | [EXISTANT] (capacités `abonnements-veille`, `profils-veille`) |
 | Administrateur d’espace | gérer les membres, les rôles, les projets et les sources de son espace | [EXISTANT] (capacité `comptes-acces`) |
-| Expert métier | qualifier et valider les fiches réglementaires de ses domaines | [EXISTANT] (ADR-0030) |
+| Expert métier | qualifier et valider les fiches réglementaires de ses domaines | [EXISTANT] (BE-0030) |
 | Administrateur plateforme | administrer l’instance, lire les métriques, déclencher les synchronisations | [EXISTANT] (`ARGOS_ADMIN_EMAIL`) |
 | Développeur utilisant un assistant IA | interroger Argos depuis son IDE par MCP | [EXISTANT] (capacité `serveur-mcp`) |
 
