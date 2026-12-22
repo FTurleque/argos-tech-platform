@@ -4,7 +4,7 @@
 
 ## Why — Pourquoi
 
-Plusieurs changements livrés n'attendent plus que des preuves d'exploitation qui exigent un NAS installé ou un second poste du réseau : recettes R-6, R-6b, R-7 et R-8 de [`recette-poste.md`](/docs/project/validation/recette-poste.md). Ce matériel n'est pas disponible avant quelque temps. Le porteur du projet regroupe ces recettes dans ce changement, pour que les changements d'origine puissent être clos [DÉCISION — décision du porteur du projet, 2026-12-09]. Le constat AUD-DEP-38 de l'[audit du 2026-12-14](/docs/project/audits/2026-12-14/findings.md) demande les mêmes preuves, R-6 comprise : il est traité ici [DÉCISION — porteur du projet, 2026-12-15].
+Plusieurs changements livrés n'attendent plus que des preuves d'exploitation qui exigent un NAS installé ou un second poste du réseau : recettes R-6, R-6b, R-7 et R-8 de [`recette-poste.md`](/docs/project/validation/recette-poste.md). Ce matériel n'est pas disponible avant quelque temps. Le porteur du projet regroupe ces recettes dans ce changement, pour que les changements d'origine puissent être clos [DÉCISION — décision du porteur du projet, 2026-12-09]. Le constat AUD-DEP-38 de l'[audit du 2026-12-14](/docs/project/audits/2026-12-14/findings.md) demande les mêmes preuves, R-6 comprise : il est traité ici [DÉCISION — porteur du projet, 2026-12-15] ; l'[audit du 2026-12-22](/docs/project/audits/2026-12-22/findings.md) le laisse ouvert.
 
 ## What Changes — Changements
 
@@ -71,6 +71,7 @@ Aucun écart constaté entre les procédures de `recette-poste.md` et les tâche
 - **Exploitation et observabilité** : relevés `docker compose ps`, `docker stats`, `docker inspect`, `docker network inspect`.
 - **Documentation durable à mettre à jour** : `/docs/project/validation/recette-poste.md` (résultats datés), fiches `exploitation-plateforme`, `comptes-acces` et `notifications-poste` (statuts selon les preuves).
 - **ADR** : aucun.
+- **Dépendances entre changements** : les recettes du client desktop (tâches 2.2 et 2.3) suivent [`corriger-dependance-livree-desktop`](/openspec/changes/corriger-dependance-livree-desktop/proposal.md) (AUD-DEP-40), pour porter sur la version finale du client.
 
 ## Conception requise
 

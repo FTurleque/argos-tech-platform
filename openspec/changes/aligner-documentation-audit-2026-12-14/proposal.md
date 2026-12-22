@@ -11,6 +11,8 @@ Quatre documents de référence ne décrivent pas le code au HEAD [EXISTANT — 
 - le README racine, le README d'architecture et arc42 §1.1 annoncent 20 spécifications principales, et le README omet les capacités récentes et les services externes facultatifs (AUD-DOC-56) ;
 - le guide de déploiement dit que le modèle de configuration ne porte pas encore les variables de TMDB, de MusicBrainz et de France Travail, alors qu'il les porte (AUD-DOC-57).
 
+L'[audit du 2026-12-22](/docs/project/audits/2026-12-22/findings.md) laisse ouverts AUD-DOC-54, AUD-DOC-56 et AUD-DOC-57. Ses autres constats documentaires sont portés par [`completer-documentation-audit-2026-12-22`](/openspec/changes/completer-documentation-audit-2026-12-22/proposal.md), livré après ce changement [DÉCISION — porteur du projet, 2026-12-22].
+
 Le sprint 3 se livre après les sprints 1 et 2 : la documentation décrit le code de fin de sprint, dont le socle commun des sources externes et l'exigence https de TMDB et MusicBrainz [EXISTANT — `/docs/project/audits/2026-12-14/sprints.md`, « Sprint 3 — Pourquoi ici » ; PROPOSITION — changement `mutualiser-clients-sources-externes`, ENT-19].
 
 ## What Changes — Changements
