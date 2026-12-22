@@ -100,7 +100,7 @@ Source : baseline v2.3 §6 critère 6 ; QS-10 ; BE-0058. Statut : [EXIGENCE].
 
 ### Requirement: COR-06 Confiance réduite sans SBOM à jour
 Le système DOIT (MUST) attribuer un niveau autre que `exact` à un impact calculé à partir d'un inventaire de repli ou d'une SBOM obsolète. Une SBOM est obsolète 30 jours après sa date de génération.
-Source : BE-0058 (conséquences neutres) ; décision du 2026-11-16 (question Q-3). Statut : [EXIGENCE].
+Source : BE-0058 (décision 3) ; décision du 2026-11-16 (question Q-3). Statut : [EXIGENCE].
 
 #### Scenario: COR-06-S1 Inventaire issu des manifestes
 - **GIVEN** un projet dont l'inventaire provient du repli sur les manifestes

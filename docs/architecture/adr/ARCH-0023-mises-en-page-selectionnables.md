@@ -52,7 +52,7 @@ Périmètre : `argos-ui/` et la préférence d'affichage du module `workspace`. 
 
 ### Do
 - Calculer dans la couche contenu tout ce qu'une mise en page affiche.
-- Décliner un nouvel écran de veille dans toutes les mises en page du catalogue.
+- Décliner un nouvel écran fonctionnel dans toutes les mises en page du catalogue.
 
 ### Don't
 - Ne pas importer `src/api` ni appeler le réseau depuis `src/mises-en-page`.
@@ -67,7 +67,7 @@ Périmètre : `argos-ui/` et la préférence d'affichage du module `workspace`. 
 - Un utilisateur retrouve la sienne sur tous ses postes.
 
 ### Negative
-- Chaque nouvel écran de veille coûte autant de déclinaisons qu'il y a de mises en page.
+- Chaque nouvel écran fonctionnel coûte autant de déclinaisons qu'il y a de mises en page.
 - Les polices embarquées alourdissent l'IHM.
 - La densité du contenu varie d'une mise en page à l'autre.
 

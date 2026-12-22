@@ -50,7 +50,7 @@ Périmètre : déploiement sur le NAS et sur le PC du porteur. Hors périmètre 
 - Tester la restauration, pas seulement la sauvegarde.
 
 ### Don't
-- Ne pas ouvrir de port par défaut ni exposer le NAS sur Internet sans protection.
+- Ne pas exposer le NAS sur Internet sans protection, ni ouvrir de port par défaut (point 4, proposé).
 - Ne pas écrire dans le code une hypothèse propre à DSM.
 
 ## Consequences

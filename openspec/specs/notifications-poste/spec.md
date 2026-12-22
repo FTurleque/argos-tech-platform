@@ -116,7 +116,7 @@ Source : AUD-DOC-41 (audit du 2026-12-05) ; décisions du porteur du projet, 202
 
 ### Requirement: NOT-07 Adresse du serveur et émetteur du poste
 Le client desktop DOIT (MUST) appeler le serveur et l'émetteur réglés pour le poste, sans dépendre d'une adresse fixée au build de l'interface embarquée, et conserver ce réglage après l'installation d'une mise à jour publiée.
-Source : AUD-DEP-29, AUD-DOC-04 (`/docs/project/audits/2026-11-28/findings.md`) ; sprint 2 ; ARCH-0061 (Accepté) décision 3, partiellement remplacée par ARCH-0061 (Accepté) [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1]. Statut : [EXIGENCE].
+Source : AUD-DEP-29, AUD-DOC-04 (`/docs/project/audits/2026-11-28/findings.md`) ; sprint 2 ; ARCH-0061 (Accepté) décision 6 [DÉCISION — porteur du projet, 2026-11-29, Q-2 ; design.md, D1]. Statut : [EXIGENCE].
 
 #### Scenario: NOT-07-S1 Client emballé pour un serveur distant
 - **GIVEN** un client desktop emballé avec l'adresse d'un serveur distant et son émetteur public

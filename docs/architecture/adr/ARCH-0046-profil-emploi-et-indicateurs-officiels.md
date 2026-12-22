@@ -67,7 +67,7 @@ Périmètre : module `emploi` et connecteur Marché du travail, pour la France. 
 
 ### Risks
 - L'accès à l'API Marché du travail peut être restreint à son tour.
-- La réouverture publique de l'API Offres d'emploi déclenche l'étude des lots suivants.
+- La réouverture publique de l'API Offres d'emploi ouvre les lots M2 (offres, recherches enregistrées) et M3 (employeurs), sur la base de cette décision.
 
 ### Réversibilité
 Le profil et son module se retirent sans toucher aux autres profils ; les abonnements au filtre `BAROMETRE` deviennent alors inertes.

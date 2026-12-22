@@ -68,7 +68,7 @@ Périmètre : module `ai-gateway` et service `ollama`. Hors périmètre : la pas
 - La mémoire et la latence sur le DS1522+ ne sont pas mesurées, et la qualité des résumés n'est pas évaluée. Une qualité jugée insuffisante sur le jeu de référence rouvre le choix du modèle.
 
 ### Réversibilité
-Changer de modèle est un réglage. Changer de fournisseur demande un adaptateur derrière `FournisseurModele`. Un fournisseur distant demanderait un nouvel ADR, puisque les données sortiraient.
+Changer de modèle est un réglage. Changer de fournisseur, même distant, ne demande techniquement qu'un adaptateur derrière `FournisseurModele`.
 
 ## Compliance and Enforcement
 

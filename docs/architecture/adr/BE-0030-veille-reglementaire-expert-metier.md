@@ -52,7 +52,7 @@ Périmètre : `reg-intel` et le dictionnaire de `catalog`. Hors périmètre : AP
 ### Don't
 - Ne pas diffuser une fiche non validée par l'API, le MCP ou un rappel.
 - Ne pas créer de rôle de validation ni de dictionnaire valables pour tous les espaces.
-- Ne pas laisser l'IA contredire une règle qui s'applique.
+- Ne pas laisser l'IA proposer un domaine quand une règle s'applique.
 
 ## Consequences
 

@@ -48,7 +48,6 @@ Périmètre : `source-ingestion`, `signal` et `impact-engine` pour les flux et l
 
 ### Do
 - Passer toute adresse par `GardeAdresses`, puis se connecter à l'adresse qu'elle rend.
-- Rendre réglable toute nouvelle borne, avec un défaut sûr.
 - Simuler le réseau dans les tests.
 
 ### Don't
@@ -79,7 +78,7 @@ Un service externe peut remplacer la récupération et la lecture derrière `sou
 ## Compliance and Enforcement
 
 ### Automated Enforcement
-- `argos-server/src/test/java/io/argos/ingestion/web/` : garde et plages (`GardeAdressesTest`, `PlagesAdressesTest`), adresse épinglée (`TransportEpingleTest`), réponses hostiles (`TransportEpingleReponsesHostilesTest`, `DefensesReponseTest`), bornes (`ContenuVolumineuxTest`, `MemoireRecuperationTest`), lecteurs (`LecteursTest`).
+- `argos-server/src/test/java/io/argos/ingestion/web/` : garde et plages (`GardeAdressesTest`, `PlagesAdressesTest`), adresse épinglée (`TransportEpingleTest`), réponses hostiles (`TransportEpingleReponsesHostilesTest`), récupération, redirections et bornes (`RecuperateurWebTest`, `ContenuVolumineuxTest`, `MemoireRecuperationTest`), causes tronquées au journal (`DefensesReponseTest`), lecteurs (`LecteursTest`).
 - `argos-server/src/test/java/io/argos/chain/` : parcours par l'API et RLS (`VeilleWebTest`, `ParcoursVeilleWebTest`), débit (`LimiteDebitVeilleWebTest`).
 
 ### Manual Enforcement

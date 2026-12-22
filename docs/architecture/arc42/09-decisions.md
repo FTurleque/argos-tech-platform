@@ -9,7 +9,7 @@ La date est celle de l'acceptation, ou de la proposition pour un ADR proposé.
 | ID | Titre | Statut | Date |
 |---|---|---|---|
 | ARCH-0023 | [Séparer le contenu de la mise en page et laisser chaque utilisateur choisir la sienne](../adr/ARCH-0023-mises-en-page-selectionnables.md) | Accepté | 2026-11-18 |
-| ARCH-0046 | [Profil emploi : indicateurs officiels du marché du travail, suivis en toute discrétion](../adr/ARCH-0046-profil-emploi-et-indicateurs-officiels.md) | Accepté | 2026-11-29 |
+| ARCH-0046 | [Profil emploi : indicateurs officiels du marché du travail, suivis en toute discrétion](../adr/ARCH-0046-profil-emploi-et-indicateurs-officiels.md) | Accepté | 2026-12-09 |
 | ARCH-0053 | [Serveur : monolithe modulaire, noyau commun, traitements de fond et planification](../adr/ARCH-0053-serveur-monolithe-modulaire-noyau-commun-traitements-de-fond.md) | Accepté | 2026-12-19 |
 | ARCH-0059 | [Surfaces exposées : API paginée au format unique, MCP en lecture seule](../adr/ARCH-0059-surfaces-exposees-api-paginee-et-mcp-lecture-seule.md) | Accepté | 2026-12-19 |
 | ARCH-0060 | [Profils de veille cumulables, un seul affiché, catalogue de sujets](../adr/ARCH-0060-profils-de-veille-et-catalogue-de-sujets.md) | Accepté | 2026-12-19 |

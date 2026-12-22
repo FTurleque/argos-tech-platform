@@ -97,9 +97,10 @@ L'IHM ne dépend pas d'Electron : un autre emballage ne remplace qu'`argos-deskt
 - `argos-ui/tests/adresse-serveur.test.mjs`, `argos-ui/tests/bundle.test.mjs`, `scripts/verifier-adresses-figees.mjs` : aucune adresse figée dans l'IHM.
 - `scripts/verifier-licences-npm.mjs` : licences livrées.
 - `.github/workflows/publication-desktop.yml` : version, présence du commit sur `main`, fusibles d'Electron, environnement à approbation obligatoire.
-- Aucun contrôle automatique de l'absence de secret de signature ni de la documentation de l'avertissement SmartScreen.
+- Aucun contrôle automatique de la configuration CORS du serveur, de l'absence de secret de signature ni de la documentation de l'avertissement SmartScreen.
 
 ### Manual Enforcement
+- La revue suit la liste de contrôle de sécurité d'Electron.
 - La revue vérifie qu'une capacité ajoutée au pont est nécessaire et qu'aucun jeton ne le traverse.
 - La recette vérifie qu'un poste garde son adresse après une mise à jour et que l'attestation d'une release publiée est valide.
 

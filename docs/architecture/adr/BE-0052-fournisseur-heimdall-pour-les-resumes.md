@@ -60,6 +60,7 @@ Périmètre : `io.argos.aigateway.heimdall`, `FournisseurModeleParTache`, tâche
 - Deux chemins à qualifier et un secret de plus à garder.
 - Le résumé d'alerte peut dépasser deux phrases : seule la validation de longueur le borne.
 - ARGOS ne connaît ni le modèle employé ni le nombre de jetons : le journal nomme le modèle `heimdall` et compte zéro jeton.
+- HEIMDALL ne lit pas encore l'identifiant de corrélation envoyé et génère le sien.
 - Un texte trop long est refusé à chaque nouvel essai.
 
 ### Risks
@@ -72,7 +73,7 @@ Périmètre : `io.argos.aigateway.heimdall`, `FournisseurModeleParTache`, tâche
 ## Compliance and Enforcement
 
 ### Automated Enforcement
-- `argos-server/src/test/java/io/argos/aigateway/` : aiguillage (`FournisseurModeleParTacheTest`), pannes et refus (`ParcoursHeimdallTest`), retour arrière (`RetourOllamaTest`), avis hostiles (`ValidationSortieAvisHostilesTest`).
+- `argos-server/src/test/java/io/argos/aigateway/` : aiguillage (`FournisseurModeleParTacheTest`), pannes et refus (`ParcoursHeimdallTest`), retour arrière (`RetourOllamaTest`), ce que la validation rejette et laisse passer face à un avis hostile (`ValidationSortieAvisHostilesTest`).
 - `argos-server/src/test/java/io/argos/aigateway/heimdall/FournisseurHeimdallTest.java`, `argos-server/src/test/java/io/argos/commun/http/LectureBorneeTest.java` : adaptateur, hôtes déclarés, lecture interrompue au délai.
 
 ### Manual Enforcement
@@ -83,5 +84,5 @@ Périmètre : `io.argos.aigateway.heimdall`, `FournisseurModeleParTache`, tâche
 
 - Changement OpenSpec : [`fournisseur-heimdall`](/openspec/changes/fournisseur-heimdall/proposal.md) ; exigences IAG-10 à IAG-12 ([`passerelle-ia`](../../specifications/passerelle-ia.md))
 - Vues arc42 : [§8.8 IA et coûts](../arc42/08-concepts-transverses.md#88-ia-et-coûts) ; [D-12](../diagrams/d-12-frontieres-confiance.md)
-- Étude ou PR : rapports H-08 et H-10 du dépôt `heimdall-ai-gateway` ; précise [BE-0029](BE-0029-passerelle-ia-ollama-local.md)
+- Étude ou PR : tâche H-08 et rapports H-10 du dépôt `heimdall-ai-gateway` ; précise [BE-0029](BE-0029-passerelle-ia-ollama-local.md)
 - Remplace : — · Remplacé par : —

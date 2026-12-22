@@ -52,7 +52,7 @@ Périmètre : base `argos` et ses migrations. Hors périmètre : comptes et rôl
 ### Don't
 - Ne pas modifier ni supprimer une migration fusionnée.
 - Ne pas ajouter un moteur de recherche ou `pgvector` sans mesure du besoin.
-- Ne pas donner au compte de connexion un droit sur le schéma.
+- Ne pas donner au compte de connexion un droit sur le schéma, ni `CREATEROLE` à ce compte ou au propriétaire.
 
 ## Consequences
 

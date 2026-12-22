@@ -34,7 +34,7 @@ Les traitements de plateforme (collecte, import, corrélation, alertes) écriven
 
 L'application contrôle l'espace et le rôle, la base les recontrôle par la RLS, et chaque application a ses propres comptes dans l'instance partagée. Deux contrôles indépendants couvrent l'oubli d'un seul.
 
-1. **Rôles.** Lecteur, contributeur et administrateur dans un espace ; administrateur de la plateforme, sans accès implicite aux espaces. Chaque service vérifie l'espace.
+1. **Rôles.** Lecteur, contributeur et administrateur dans un espace ; administrateur de la plateforme. Chaque service vérifie l'espace.
 2. **RLS.** Toute table cloisonnée porte ses politiques. Une transaction d'utilisateur bascule sur le rôle `argos_app` et transmet son contexte.
 3. **Superutilisateur.** Il sert à l'initialisation, à la sauvegarde et à la restauration, depuis l'intérieur du conteneur.
 4. **Keycloak.** Son compte est propriétaire de la seule base `keycloak`.
@@ -70,17 +70,18 @@ Le script [`initialiser-bases.sh`](/deploiement/postgres/initialiser-bases.sh) c
 
 ### Negative
 - Chaque table cloisonnée demande ses politiques et leurs tests.
-- La RLS se paie à chaque ligne lue.
+- La RLS a un coût de lecture, [mesuré sur les actualités](../quality/mesure-actualites-volume.md).
 - Quatre mots de passe de base à gérer.
 - Une installation antérieure se migre à la main.
 
 ### Risks
 - Le contexte tient dans des paramètres de transaction, qu'une instruction injectée peut effacer. La RLS double donc le contrôle du service sans le remplacer ; deux pools de connexions distincts la renforceraient.
 - Un droit oublié sur une table bloque un traitement de plateforme : un test le détecte.
+- Les bases jetables des tests Maven acceptent toute connexion (« trust »), et Testcontainers les publie sur un port aléatoire, en général sur toutes les interfaces du poste. Risque accepté : elles ne portent que des données de test.
 - L'instance partagée est un point de défaillance commun. Un hébergement en ligne rouvre le choix d'une instance pour Keycloak.
 
 ### Réversibilité
-Séparer Keycloak dans sa propre instance ne demande qu'une restauration de sa base. Revenir à un compte commun n'est pas envisagé : il annulerait la décision.
+Séparer Keycloak demande une instance de plus et la restauration de sa base. Revenir à un compte commun n'est pas envisagé : il annulerait la décision.
 
 ## Compliance and Enforcement
 

@@ -71,6 +71,7 @@ Périmètre : code, dépendances et images livrés. Hors périmètre : tarifs, s
 ### Negative
 - Certaines entreprises et communautés refusent les licences source-available ; les contributions externes sont fermées.
 - Chaque dépendance ajoute une revue de licence.
+- L'inscription, l'authentification grand public et la séparation des clients restent à traiter.
 - Servir des tiers fait du porteur un responsable de traitement au sens du RGPD et demande un modèle de diffusion que la licence publique ne fournit pas.
 - Les conditions d'usage de chaque source de veille doivent permettre un produit diffusé.
 
@@ -82,6 +83,10 @@ Périmètre : code, dépendances et images livrés. Hors périmètre : tarifs, s
 
 ### Réversibilité
 Une licence commerciale s'ajoute sans changer la licence publique. Une version déjà distribuée garde la licence sous laquelle elle l'a été.
+
+## Écarts constatés
+
+Au 2026-12-19, trois points préalables à une diffusion ne sont pas faits : le modèle de diffusion, la clarification écrite de la titularité et la revue des conditions d'usage des sources du catalogue.
 
 ## Compliance and Enforcement
 

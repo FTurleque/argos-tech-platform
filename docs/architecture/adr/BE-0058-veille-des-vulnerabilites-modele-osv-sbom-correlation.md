@@ -49,7 +49,7 @@ Périmètre : `ingestion`, `signal`, `vulnintel`, `inventory`, `impact`. Hors p�
 ## Do's and Don'ts
 
 ### Do
-- Ajouter une source par un adaptateur qui rend un `NormalizedAdvisory`.
+- Ajouter une source par un adaptateur qui rend un modèle du domaine (`NormalizedAdvisory` pour un avis).
 - Donner à chaque impact un niveau et la raison du rapprochement.
 - Continuer avec les sources disponibles quand une source secondaire tombe.
 

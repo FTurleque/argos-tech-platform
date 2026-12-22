@@ -29,7 +29,7 @@ Source : BE-0058 ; baseline v2.3 §4 ; décisions du 2026-11-16 (Q-7) et D6 du 2
 
 ### Requirement: INV-02 Dépendances transitives
 Le système DOIT (MUST) inclure dans l'inventaire les dépendances transitives déclarées par la SBOM et permettre de distinguer une dépendance directe d'une dépendance transitive.
-Source : BE-0058 (critère 2) ; baseline v2.3 §4 et §6 critère 2. Statut : [EXIGENCE].
+Source : BE-0058 (critère 3) ; baseline v2.3 §4 et §6 critère 2. Statut : [EXIGENCE].
 
 #### Scenario: INV-02-S1 Dépendance transitive consultable
 - **GIVEN** une SBOM importée dans laquelle le composant B n'est atteint que par le composant direct A
@@ -39,7 +39,7 @@ Source : BE-0058 (critère 2) ; baseline v2.3 §4 et §6 critère 2. Statut : [E
 
 ### Requirement: INV-03 Âge de l'inventaire visible
 Le système DOIT (MUST) afficher pour chaque projet l'âge de la SBOM à l'origine de son inventaire, signaler une SBOM obsolète, c'est-à-dire générée depuis plus de 30 jours, et signaler un projet suivi qui ne dispose d'aucune SBOM.
-Source : BE-0058 (conséquences neutres) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (question Q-3). Statut : [EXIGENCE].
+Source : BE-0058 (décision 3) ; baseline v2.3 §6 critère 2 ; décision du 2026-11-16 (question Q-3). Statut : [EXIGENCE].
 
 #### Scenario: INV-03-S1 Projet avec SBOM
 - **GIVEN** un projet dont l'inventaire provient d'une SBOM produite à une date connue

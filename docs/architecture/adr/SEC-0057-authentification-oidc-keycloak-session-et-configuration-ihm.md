@@ -80,7 +80,7 @@ Périmètre : comptes, session de l'IHM, connexion du desktop, royaume livré. H
 - Un défaut du code de session exposerait des comptes : parcours testé contre un vrai Keycloak. Une fonction OIDC que ce code ne couvre pas rouvre le choix d'une bibliothèque.
 
 ### Réversibilité
-Changer de fournisseur OIDC est un réglage. Conserver la session du desktop reste possible plus tard, sans changer les exigences ACC-07 à ACC-10.
+Le fournisseur OIDC peut changer sans changer le protocole. Conserver la session du desktop reste possible plus tard, sans changer les exigences ACC-07 à ACC-10.
 
 ## Compliance and Enforcement
 

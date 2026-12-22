@@ -318,7 +318,7 @@ Source : AUD-SEC-29, AUD-DEP-25 ; SEC-0057 (Accepté) ; valeurs : décision du p
 
 ### Requirement: ACC-14 Écoute de bouclage fermée sur le seul state attendu
 L'écoute de bouclage du client desktop DOIT (MUST) comparer le state de chaque retour reçu à celui de la demande d'autorisation en cours et ne transmettre le retour puis se fermer que s'ils sont égaux ; un retour au state absent ou différent NE DOIT PAS (MUST NOT) fermer l'écoute ni être transmis à l'IHM.
-Source : AUD-SEC-23 (/docs/project/audits/2026-11-21/findings.md) ; ACC-10 ; SEC-0057 (Accepté) point 4 ; RFC 8252 §7.3. Statut : [EXIGENCE].
+Source : AUD-SEC-23 (/docs/project/audits/2026-11-21/findings.md) ; ACC-10 ; SEC-0057 (Accepté) point 5 ; RFC 8252 §7.3. Statut : [EXIGENCE].
 
 #### Scenario: ACC-14-S1 Retour au state étranger
 - **GIVEN** une autorisation en cours avec une écoute de bouclage active

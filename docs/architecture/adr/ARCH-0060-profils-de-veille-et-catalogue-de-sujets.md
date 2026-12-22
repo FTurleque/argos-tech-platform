@@ -45,7 +45,7 @@ Un profil est un pack déclaratif, un sujet est une fiche déclarative, et tous 
 
 **Profils**
 
-1. Le manifeste d'un profil, dans le module `catalog`, déclare ses sources, rubriques, objets suivis, stratégies de rapprochement, garde-fous et libellés.
+1. Le manifeste d'un profil, dans le module `catalog`, déclare ses sources, rubriques, objets suivis, stratégies de rapprochement, garde-fous et libellés. Les deux premiers sont `developpeur` et `expert-metier`.
 2. Un compte active au moins un profil et peut en cumuler plusieurs. Une équipe peut proposer des profils par défaut à ses membres.
 3. Les stratégies de rapprochement sont des composants Java derrière un contrat commun, déterministes, au niveau de confiance explicable. Le noyau commun d'un signal ne change pas quand un pack s'ajoute.
 4. Les garde-fous d'un profil s'appliquent avant toute diffusion, dans chaque mise en page et par le MCP.
@@ -75,7 +75,7 @@ Périmètre : `catalog`, préférences de `workspace`, `impact-engine`, `/api/v1
 - Revoir avec le DPO un profil qui concerne des personnes.
 
 ### Don't
-- Ne pas tester l'identifiant d'un profil dans le cœur.
+- Ne pas coder un profil en dur dans le cœur.
 - Ne pas tirer une autorisation d'un profil, d'un sujet ou d'un suivi.
 - Ne pas filtrer dans l'IHM une liste paginée par le serveur.
 - Ne pas recopier les filtres d'un sujet dans un abonnement.
@@ -94,9 +94,9 @@ Périmètre : `catalog`, préférences de `workspace`, `impact-engine`, `/api/v1
 - Le calendrier des sorties a deux chemins de lecture : les fiches de sujets et le référentiel d'un espace.
 
 ### Risks
-- Un abonnement oublié dans un profil désactivé n'alerte plus : « Mes abonnements » le montre.
+- Un abonnement oublié dans un profil désactivé disparaît de l'affichage : « Mes abonnements » le montre.
 - Une source web ajoutée par une personne ou un espace n'a pas de profil et paraît avec chacun.
-- Un public extérieur à une entreprise pose des questions d'hébergement, de sécurité et de droit traitées par [GEN-0062](GEN-0062-produit-ouvert-licence-et-titularite.md).
+- Un public extérieur à une entreprise changerait l'hébergement, la sécurité et le cadre juridique : ces questions restent ouvertes ([GEN-0062](GEN-0062-produit-ouvert-licence-et-titularite.md)).
 
 ### Réversibilité
 Un pack ou une fiche se retire du catalogue sans migration. Revenir à une vue de tous les profils ne demande que l'IHM : le serveur rend déjà l'union.

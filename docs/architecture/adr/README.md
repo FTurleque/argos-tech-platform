@@ -67,7 +67,7 @@ Un ADR mémorise une **décision d'architecture durable, encore en vigueur, coû
    | [Extended](gabarit/adr-extended.md) | migration difficile à inverser, risque majeur ou engagement coûteux |
 
 2. Prendre le numéro donné par `node .claude/scripts/numeros-libres.mjs`. Un numéro ne sert qu'une fois, ADR historiques compris. Le 0043 est réservé à l'ADR sur l'inscription en libre-service.
-3. Nommer le fichier `{PRÉFIXE}-{NNNN}-{slug}.md`. Le préfixe est celui du domaine : `ARCH` architecture, `BE` backend, `DATA` données, `GEN` général, `SEC` sécurité.
+3. Nommer le fichier `{PRÉFIXE}-{NNNN}-{slug}.md`. Le préfixe est celui du domaine : `ARCH` architecture, `BE` backend, `DATA` données, `GEN` général, `SEC` sécurité. Un ADR à cheval sur deux domaines prend celui de son sujet principal, et son préfixe ne change plus.
 4. Écrire le statut en tête de la section `Decision` : `**Statut : proposée (AAAA-MM-JJ).**`, suivi des responsables.
 5. Ajouter la ligne d'index ici et dans [arc42 §9](../arc42/09-decisions.md), dans le même commit.
 

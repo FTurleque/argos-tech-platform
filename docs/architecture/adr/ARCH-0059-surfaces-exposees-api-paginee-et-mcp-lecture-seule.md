@@ -35,7 +35,7 @@ L'API pagine par décalage, dans le format que l'IHM lit déjà. Le MCP est un m
 
 **API**
 
-1. Une page se demande par `page` (à partir de 0) et `size` (50 par défaut, de 1 à 200). Une valeur non entière donne 400 `DONNEE_INVALIDE`.
+1. Une page se demande par `page` (à partir de 0) et `size` (50 par défaut, ramenée entre 1 et 200). Une valeur non entière donne 400 `DONNEE_INVALIDE`.
 2. La réponse porte `items`, `page`, `size` et `total`. Une liste peut ajouter des champs, jamais renommer ni retirer ces quatre-là.
 3. Le tri de chaque liste est stable et se termine par l'identifiant.
 4. Toute liste qui croît avec les données collectées, importées ou journalisées est paginée. Une liste bornée par la configuration ne l'est pas.
@@ -75,7 +75,7 @@ Périmètre : routes `GET` de collection et module `mcp`. Hors périmètre : le 
 - La spécification MCP évolue : une montée de version se vérifie avec les clients visés.
 
 ### Réversibilité
-Changer le format de page casse tous les clients, dont les postes desktop déjà installés. Le module MCP se désactive sans effet sur l'API.
+Changer le format de page casse tous les clients, dont les postes desktop déjà installés.
 
 ## Compliance and Enforcement
 
@@ -85,7 +85,7 @@ Changer le format de page casse tous les clients, dont les postes desktop déjà
 - `argos-server/src/test/java/io/argos/mcp/` : outils en lecture seule (`ContratOutilsMcpTest`), couverture (`CouvertureOutilsMcpTest`), jeton (`AuthentificationMcpTest`), cloisonnement (`CloisonnementMcpTest`), débit (`LimiteDebitMcpTest`), contenu externe (`ContenuExterneMcpTest`).
 
 ### Manual Enforcement
-- La revue de `/q/openapi` vérifie qu'aucune collection qui croît n'échappe à `page` et `size`, et qu'une liste nouvelle a un tri terminé par l'identifiant.
+- La revue de `/q/openapi` vérifie qu'aucune collection qui croît n'échappe à `page` et `size`, et qu'une liste nouvelle a un tri terminé par l'identifiant et un test de pages disjointes.
 - La revue vérifie qu'un outil MCP reste en lecture seule et sous les droits du portail.
 
 ## References
