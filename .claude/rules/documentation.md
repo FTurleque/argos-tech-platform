@@ -22,6 +22,8 @@ S'applique à `docs/`, `openspec/` et à tout `README.md`. Références : [regis
 | Exigences normatives | `openspec/specs/<capacité>/spec.md` |
 | Changement en cours (diagrammes `DC-*` dans son `design.md`) | `openspec/changes/<nom>/` |
 | Guide de l'utilisateur et de l'exploitant, lisible sans le dépôt | `docs/user/` ; déploiement dans `docs/user/deploiement/` |
+| Guide du développeur : marches à suivre, avec renvoi vers la règle ou l'ADR | `docs/developer/` |
+| Guide du portail, produit par `node scripts/generer-guide-portail.mjs` depuis `guide-rubriques.json` | `docs/user/portail.md` |
 | Recette sur un environnement réel | `docs/project/validation/` |
 | Audit daté | `docs/project/audits/<AAAA-MM-JJ>/`, jamais réécrit après sa date |
 

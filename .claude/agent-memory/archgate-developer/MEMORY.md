@@ -27,3 +27,5 @@
 - [Bancs de concurrence](project_bancs_concurrence.md) — veille web : 5 connexions Vert.x par hôte et port, RestAssured à 30 s sous Quarkus
 - [ConfigMapping et préfixe partagé](project_config_mapping.md) — SRCFG00050 au démarrage : lire depuis `Config` quand d'autres lisent le préfixe
 - [ADR peu nombreux](feedback_adr_peu_nombreux.md) — 19 ADR actifs, format Archgate par domaine (GEN-0063) ; filtre minos ; archgate check avant livraison
+- [Réécrire un ADR](feedback_reecrire_un_adr.md) — comparer à origin/main par un relecteur neuf ; numéros de points cités dans les specs à corriger
+- [SonarCloud en file](project_sonarcloud_en_file.md) — PR verte mais BLOCKED : analyse absente du dernier commit ; fermer et rouvrir la PR, réactiver l’auto-merge

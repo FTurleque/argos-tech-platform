@@ -42,7 +42,7 @@ Voir [GEN-0019](docs/architecture/adr/GEN-0019-stack-java17-quarkus-vue3-postgre
 | [`Dockerfile`](Dockerfile) | image unique IHM + API (x86-64) |
 | [`deploiement/`](deploiement/) | image Keycloak optimisée et royaume livré (`deploiement/keycloak/`), création des comptes et des bases PostgreSQL et garde de version des données (`deploiement/postgres/`), image de l'outil `age` de chiffrement des sauvegardes (`deploiement/age/`) |
 | [`scripts/`](scripts/) | sauvegarde et restauration des bases, contrôles exécutés par l'intégration continue |
-| [`docs/`](docs/README.md) | guides d’utilisation (`docs/user/`), architecture (`docs/architecture/`), fiches fonctionnelles (`docs/specifications/`), histoire du projet (`docs/project/`) |
+| [`docs/`](docs/README.md) | guides de l’utilisateur (`docs/user/`) et du développeur (`docs/developer/`), architecture (`docs/architecture/`), fiches fonctionnelles (`docs/specifications/`), histoire du projet (`docs/project/`) |
 | [`openspec/`](openspec/config.yaml) | spécifications principales et changements OpenSpec |
 
 ## Démarrage local
