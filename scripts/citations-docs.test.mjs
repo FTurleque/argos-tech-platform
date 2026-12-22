@@ -5,9 +5,9 @@ import assert from 'node:assert/strict';
 import { ancresDeMethodes, cheminsCites, ecartAncreDeClasse, methodeDeclaree } from './citations-docs.mjs';
 
 test('un chemin de fichier ou de dossier du dépôt cité en code est relevé, ancre et ligne retirées', () => {
-  const ligne = 'voir `/openspec/specs/comptes-acces/spec.md#acc-01`, `scripts/verifier-docs.mjs:12` et `docs/deploiement/`';
+  const ligne = 'voir `/openspec/specs/comptes-acces/spec.md#acc-01`, `scripts/verifier-docs.mjs:12` et `docs/user/deploiement/`';
   assert.deepEqual(cheminsCites(ligne),
-    ['openspec/specs/comptes-acces/spec.md', 'scripts/verifier-docs.mjs', 'docs/deploiement']);
+    ['openspec/specs/comptes-acces/spec.md', 'scripts/verifier-docs.mjs', 'docs/user/deploiement']);
 });
 
 test('les motifs, chemins générés, noms sans extension et dossiers hors dépôt ne sont pas relevés', () => {
@@ -20,7 +20,7 @@ test('les motifs, chemins générés, noms sans extension et dossiers hors dép�
 });
 
 test('un audit daté cité en code est relevé comme tout fichier du dépôt', () => {
-  assert.deepEqual(cheminsCites('voir `docs/audit/2026-11-21/findings.md`'), ['docs/audit/2026-11-21/findings.md']);
+  assert.deepEqual(cheminsCites('voir `docs/project/audits/2026-11-21/findings.md`'), ['docs/project/audits/2026-11-21/findings.md']);
 });
 
 const CLASSE_TEST = 'argos-server/src/test/java/io/argos/chain/ParcoursIaTest.java';

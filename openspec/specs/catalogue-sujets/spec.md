@@ -8,7 +8,7 @@ Permettre à une personne de suivre une technologie en un clic depuis un catalog
 
 ### Requirement: SUJ-01 Fiche de sujet au catalogue
 Le système DOIT (MUST) charger au démarrage les fiches de sujets publiées par l'exploitant, chacune portant identifiant unique, libellé, description d'une phrase, catégorie, profil qui la restitue, icône et au moins un critère, et DOIT (MUST) refuser de démarrer sur une fiche invalide en nommant fichier et champ fautifs.
-Source : décisions D-1 et D-7 du porteur du projet, 2026-11-29 ; étude du 2026-11-29 ; ARCH-0060 (Accepté) ; ARCH-0060 (Accepté). Statut : [EXIGENCE].
+Source : décisions D-1 et D-7 du porteur du projet, 2026-11-29 ; étude du 2026-11-29 ; ARCH-0060 (Accepté). Statut : [EXIGENCE].
 
 #### Scenario: SUJ-01-S1 Fiche complète
 - **GIVEN** une fiche `openjdk` de catégorie `developpement`, rattachée au profil `developpeur`, avec l'icône `langage` et les produits `eclipse-temurin` et `openjdk-builds-from-oracle`

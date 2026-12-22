@@ -17,7 +17,7 @@
 # (EXP-07, contrôlé par scripts/verifier-configuration.mjs) ; chaque défaut repris ici est celui de
 # application.properties, sauf mention contraire.
 # Dimensionnement par défaut pour le DS1522+ (8 Go) : plafonds cumulés de 4,75 Gio avec les profils « ia » et
-# « idp-local », pools de connexions sous max_connections (EXP-11, docs/deploiement/synology-et-pc.md).
+# « idp-local », pools de connexions sous max_connections (EXP-11, docs/user/deploiement/synology-et-pc.md).
 name: argos
 
 # Journaux de conteneur bornés par rotation (EXP-09) : trois fichiers de 10 Mio au plus par service.
@@ -289,7 +289,7 @@ services:
       TZ: ${TZ:-Europe/Paris}
     ports:
       # 127.0.0.1 : accès local ; le réseau local et le VPN passent par le reverse proxy en HTTPS. ARGOS_BIND=0.0.0.0
-      # ne sert qu'au contrôle de la page HTTP de la recette R-7 (docs/deploiement/recette-poste.md).
+      # ne sert qu'au contrôle de la page HTTP de la recette R-7 (docs/project/validation/recette-poste.md).
       - "${ARGOS_BIND:-127.0.0.1}:${ARGOS_PORT:-8080}:8080"
     mem_limit: ${ARGOS_MEM_LIMIT:-1g}
     logging: *journaux

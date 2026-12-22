@@ -5,7 +5,7 @@ metadata:
   type: feedback
 ---
 
-Un sprint d'audit se déclare clos après contrôle de chaque clause de son « Critère de sortie » (`docs/audit/<date>/sprints.md`) dans le dépôt. Les tâches cochées et les changements archivés ne suffisent pas : un `design.md` peut avoir retenu moins que le critère.
+Un sprint d'audit se déclare clos après contrôle de chaque clause de son « Critère de sortie » (`docs/project/audits/<date>/sprints.md`) dans le dépôt. Les tâches cochées et les changements archivés ne suffisent pas : un `design.md` peut avoir retenu moins que le critère.
 
 **Why:** sur un écart entre le critère et le choix de conception, le porteur a choisi de tenir le critère à la lettre (2026-12-02, rendu Mermaid des archives).
 

@@ -7,7 +7,7 @@ Relier de façon déterministe, explicable et traçable un signal de sécurité 
 
 ### Requirement: COR-01 Rapprochement par PURL et plage de versions
 Le système DOIT (MUST) créer un impact projet lorsqu'un composant de l'inventaire d'un projet a le même PURL qu'un paquet affecté par un signal de sécurité et une version comprise dans la plage affectée, et NE DOIT PAS (MUST NOT) en créer pour les autres projets. Toute comparaison de versions Maven suit `ComparableVersion` (`maven-artifact`).
-Source : BE-0058 ; BE-0058 ; baseline v2.3 §4 ; décision D5 du 2026-11-18 (Q-COR-3) ; décision E3 du 2026-11-19. Statut : [EXIGENCE].
+Source : BE-0058 ; baseline v2.3 §4 ; décision D5 du 2026-11-18 (Q-COR-3) ; décision E3 du 2026-11-19. Statut : [EXIGENCE].
 
 #### Scenario: COR-01-S1 Version dans la plage affectée
 - **GIVEN** un projet dont l'inventaire contient `pkg:maven/org.exemple/lib@1.2.0`
@@ -249,7 +249,7 @@ Source : décision J5 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-01. Sta
 
 ### Requirement: COR-13 Corrélation en un nombre fixe d'instructions par lot
 Le système DOIT (MUST) corréler un projet par lots de signaux, chaque lot s'exécutant en un nombre d'instructions SQL indépendant du nombre de signaux du lot et du nombre de composants correspondants, sans changer les impacts obtenus (COR-01 à COR-11).
-Source : AUD-PER-03 ; critère de sortie du sprint 10 (`/docs/audit/2026-11-21/sprints.md`). Statut : [EXIGENCE].
+Source : AUD-PER-03 ; critère de sortie du sprint 10 (`/docs/project/audits/2026-11-21/sprints.md`). Statut : [EXIGENCE].
 
 #### Scenario: COR-13-S1 Nombre d'instructions constant
 - **GIVEN** deux projets dont l'un a dix fois plus de signaux et de composants correspondants que l'autre, chacun tenant en un lot

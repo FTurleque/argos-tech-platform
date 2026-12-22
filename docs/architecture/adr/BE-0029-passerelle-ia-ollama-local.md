@@ -7,96 +7,82 @@ rules: false
 
 # Servir la passerelle IA par un modèle local Ollama
 
-- **Statut** : Accepté
-- **Date** : 2026-11-18 (acceptation ; proposition du 2026-11-16)
-- **Décideurs** : porteur du projet (acceptation du 2026-11-18)
-- **Remplace** : [ADR-0004](archive/0004-ai-gateway-claude.md)
-- **Remplacé par** : —
-
 ## Context
 
-- Argos est un produit ouvert porté à titre personnel ([GEN-0062](GEN-0062-produit-ouvert-licence-et-titularite.md), Accepté) et hébergé sur le Synology du porteur ([GEN-0026](GEN-0026-hebergement-synology.md), Accepté) : tout budget d'API est personnel.
-- Le porteur a tranché le 2026-11-16 (changement [`encadrer-appels-ia`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/proposal.md)) : coût nul avec le fournisseur local Ollama (MIT) et un plafond de charge de 1 000 appels par jour pour l'instance (Q-1) ; 100 appels par jour et par espace (Q-2) ; modèle par défaut `qwen2.5:1.5b` (Apache-2.0), remplaçable par tâche (Q-3) ; seules les données publiques et internes sortent vers le modèle, jamais de secrets, de jetons ni de données personnelles (Q-4).
-- [GEN-0062](GEN-0062-produit-ouvert-licence-et-titularite.md) (double licence) impose des composants gratuits sous licence permissive.
-- La passerelle elle-même (point d'appel unique, prompts versionnés, classes de données, quotas, validation des sorties, traçabilité) est celle que décrit l'[ADR-0004](archive/0004-ai-gateway-claude.md) archivé ; cette décision fixe le fournisseur.
+La passerelle IA d'ARGOS est le point d'appel unique d'un modèle : prompts versionnés, classes de données, quotas, validation des sorties, traçabilité. Il lui faut un fournisseur. ARGOS est porté à titre personnel ([GEN-0062](GEN-0062-produit-ouvert-licence-et-titularite.md)) et hébergé sur un NAS sans GPU ([GEN-0026](GEN-0026-hebergement-synology.md)) : tout budget d'API serait personnel.
+
+Le porteur a fixé le 2026-11-16 un coût nul, 1 000 appels par jour pour l'instance, 100 par espace, et la règle que seules des données publiques ou internes atteignent le modèle.
 
 ### Critères de décision
 
-1. Coût d'exploitation nul et aucune clé d'API à gérer.
-2. Licences permissives seulement ([GEN-0062](GEN-0062-produit-ouvert-licence-et-titularite.md)).
-3. Aucune donnée ne quitte l'infrastructure du porteur (R-01, QS-02).
-4. Fonctionnement intégral d'Argos sans IA (ALR-05, COR-05, QS-10).
-5. Tests automatisés sans modèle réel ni requête réseau externe.
+1. Aucune donnée ne quitte l'infrastructure du porteur (critère décisif).
+2. Coût nul et aucune clé d'API.
+3. Licences permissives.
+4. ARGOS fonctionne entièrement sans IA.
+5. Tests sans modèle réel.
 
 ### Alternatives
 
-- **Claude par l'API Anthropic** ([ADR-0004](archive/0004-ai-gateway-claude.md)) — coût à l'usage sur un budget personnel ; clé d'API à protéger et à faire tourner ; données envoyées à un tiers ; dépendance réseau. Avantages : qualité de résumé et d'extraction élevée, sorties structurées fiables, aucune charge sur le NAS. Étudiée à la proposition du 2026-11-16.
-- **Aucune IA** — perte des résumés et des suggestions ; reste le mode dégradé obligatoire de toute façon. Avantages : aucune charge ni aucun risque de fuite. Étudiée à la proposition du 2026-11-16.
+- **Claude par l'API Anthropic** — meilleure qualité et aucune charge sur le NAS, mais coût à l'usage, clé à protéger et données envoyées à un tiers. Étudiée à l'époque ([ADR-0004](../../project/history/adr/0004-ai-gateway-claude.md)).
+- **Aucune IA** — ni charge ni fuite possibles, mais ni résumés ni suggestions. Étudiée à l'époque (2026-11-16) ; c'est le mode dégradé.
 
 ## Decision
 
-**Un modèle local servi par Ollama alimente la passerelle IA.** Avantages : gratuit (Ollama sous MIT, modèles Qwen 2.5 sous Apache-2.0), données traitées sur le NAS, API HTTP locale simple (`POST /api/chat`) avec sortie JSON contrainte par un schéma, facile à simuler dans les tests. Inconvénients : qualité nettement inférieure des petits modèles (résumés plus plats, consignes parfois ignorées, sorties hors schéma plus fréquentes) ; charge mémoire et processeur sur le DS1522+ (processeur AMD Ryzen R1600 à deux cœurs, sans GPU ; mémoire partagée avec PostgreSQL, Keycloak et Argos) ; latence de plusieurs secondes à quelques dizaines de secondes par appel ; modèles de plusieurs gigaoctets à télécharger et à stocker.
+**Statut : acceptée (2026-11-18).** Porteur du projet.
 
-1. La passerelle `ai-gateway` appelle un serveur Ollama local (`argos.ia.ollama.url`, par défaut `http://localhost:11434`, variable `ARGOS_OLLAMA_URL`) avec le modèle `qwen2.5:1.5b` par défaut, remplaçable par tâche (`argos.ia.modeles.<tâche>`).
-2. Le service Ollama est facultatif : il figure dans `compose.yaml` sous le profil `ia`, désactivé par défaut.
-3. Le plafond journalier de l'instance et le quota journalier par espace tiennent lieu de plafond de dépense ; le coût tracé de chaque appel est nul.
-4. Le contrat interne de la passerelle reste indépendant du fournisseur (R-08) : un fournisseur distant ne demanderait qu'un autre adaptateur.
-5. La borne mémoire par défaut du service `ollama` est de 2560 Mio (`ARGOS_OLLAMA_MEM_LIMIT`, `compose.yaml`).
+Un modèle local servi par Ollama (MIT) alimente la passerelle, seule option qui donne une IA sans coût ni donnée sortante.
 
-Périmètre : module `ai-gateway` et service `ollama` de `compose.yaml`.
+1. **Modèle.** `qwen2.5:1.5b` (Apache-2.0) par défaut, remplaçable par tâche dans la configuration.
+2. **Service facultatif.** Ollama figure dans `compose.yaml` sous le profil `ia`, désactivé par défaut. Injoignable, il rend une demande « indisponible » et ARGOS continue en mode déterministe.
+3. **Plafonds.** Les quotas journaliers de l'instance et de l'espace tiennent lieu de plafond de dépense ; le coût tracé est nul.
+4. **Contrat indépendant.** La passerelle ne connaît pas le fournisseur : en changer demande un adaptateur, pas une refonte.
+5. **Ressources.** Le service est borné à 2560 Mio par défaut et traite une requête à la fois.
+6. **Données.** Aucun secret, jeton ni donnée personnelle n'atteint le modèle.
+
+Périmètre : module `ai-gateway` et service `ollama`. Hors périmètre : la passerelle HEIMDALL ([BE-0052](BE-0052-fournisseur-heimdall-pour-les-resumes.md), proposée).
 
 ## Do's and Don'ts
 
 ### Do
-- Appeler le modèle par `argos.ia.ollama.url` avec `qwen2.5:1.5b` par défaut ; surcharger le modèle par tâche avec `argos.ia.modeles.<tâche>`.
-- Garder le service `ollama` sous le profil `ia`, désactivé par défaut.
-- Refuser une demande comme indisponible quand Ollama n'est pas joignable, et poursuivre en mode déterministe.
-- Tracer un coût nul pour chaque appel.
-- Garder le contrat de la passerelle indépendant du fournisseur (R-08).
-- Afficher la mention « produit par l'IA, à vérifier » et valider la sortie par schéma.
-- Garder les appels IA hors du chemin critique (alertes : 10 s d'attente au plus ; résumé de veille à la demande).
-- Mesurer un changement de modèle sur le même jeu de référence, avec des prompts versionnés.
+- Afficher « produit par l'IA, à vérifier » et valider chaque sortie par un schéma.
+- Garder l'IA hors du chemin critique : une alerte l'attend 10 s au plus.
+- Comparer deux modèles sur le même jeu de référence.
 
 ### Don't
-- Ne pas envoyer au modèle de secrets, de jetons ni de données personnelles ; seules les données publiques et internes sortent.
-- Ne pas faire dépendre une fonction d'Argos de la disponibilité de l'IA.
-- Ne pas introduire de fournisseur payant ni de clé d'API.
-- Ne pas traiter plus d'une requête à la fois (`OLLAMA_NUM_PARALLEL=1`).
-- Ne pas utiliser en test un modèle réel ni une requête réseau externe.
+- Ne pas faire dépendre une fonction d'ARGOS de la disponibilité de l'IA.
+- Ne pas ajouter de fournisseur payant ni de clé d'API.
+- Ne pas employer de modèle réel dans un test automatisé.
 
 ## Consequences
 
 ### Positive
-- Aucun coût ni aucune clé d'API ; aucune donnée envoyée hors du NAS.
-- Tests reproductibles avec l'API Ollama simulée par un serveur HTTP local.
-- L'IA reste facultative : sans Ollama joignable, chaque demande est refusée comme indisponible et Argos poursuit en mode déterministe.
-- Le choix du modèle par tâche est paramétrable, sans changement de code.
+- Aucun coût, aucune clé, aucune donnée hors du NAS.
+- Tests reproductibles, avec l'API d'Ollama simulée.
 
 ### Negative
-- Résumés de qualité moindre : la mention « produit par l'IA, à vérifier » et la validation par schéma sont essentielles.
-- Environ 2 Gio de mémoire occupés pendant qu'un modèle de 1,5 milliard de paramètres est chargé (borne `ARGOS_OLLAMA_MEM_LIMIT`, 2560 Mio par défaut) ; un modèle plus gros dépasse vite la mémoire du NAS de base.
-- Appels lents : jamais sur le chemin critique.
-- Une seule requête traitée à la fois (`OLLAMA_NUM_PARALLEL=1`) : les appels simultanés s'attendent.
+- Un petit modèle résume moins bien, ignore parfois une consigne et sort plus souvent du schéma.
+- Environ 2 Gio de mémoire occupés pendant qu'un modèle est chargé.
+- Un appel dure de quelques secondes à quelques dizaines de secondes, et les appels simultanés s'attendent.
 
 ### Risks
-- Mémoire et latence de `qwen2.5:1.5b` sur le DS1522+ non mesurées : mesure à réaliser sur un jeu de référence d'avis et d'actualités.
-- Qualité des résumés non évaluée : évaluation humaine à réaliser sur ce jeu.
+- La mémoire et la latence sur le DS1522+ ne sont pas mesurées, et la qualité des résumés n'est pas évaluée. Une qualité jugée insuffisante sur le jeu de référence rouvre le choix du modèle.
+
+### Réversibilité
+Changer de modèle est un réglage. Changer de fournisseur demande un adaptateur derrière `FournisseurModele`. Un fournisseur distant demanderait un nouvel ADR, puisque les données sortiraient.
 
 ## Compliance and Enforcement
 
 ### Automated Enforcement
-- Tests de la passerelle avec l'API Ollama simulée : `argos-server/src/test/java/io/argos/aigateway/PasserelleIaTest.java` et `argos-server/src/test/java/io/argos/chain/ParcoursIaTest.java`.
-- Tests du fournisseur Ollama : `argos-server/src/test/java/io/argos/aigateway/ollama/FournisseurOllamaTest.java`.
-- Aucune règle Archgate ni ArchUnit propre à ce choix.
+- `argos-server/src/test/java/io/argos/aigateway/PasserelleIaTest.java`, `argos-server/src/test/java/io/argos/chain/ParcoursIaTest.java` : passerelle et parcours, API d'Ollama simulée.
+- `argos-server/src/test/java/io/argos/aigateway/ollama/FournisseurOllamaTest.java` : adaptateur.
 
 ### Manual Enforcement
-- La revue vérifie que le contrat de la passerelle reste indépendant du fournisseur et qu'aucune donnée hors classe publique ou interne n'est transmise.
-- La mesure sur le DS1522+ de la mémoire et de la latence de `qwen2.5:1.5b`, et l'évaluation humaine de la qualité des résumés, sont à réaliser.
+- La revue vérifie que le contrat reste indépendant du fournisseur et qu'aucune donnée confidentielle n'est transmise.
+- Reste à faire : mesure sur le NAS et évaluation humaine des résumés.
 
 ## References
 
-- Exigences : IAG-01 à IAG-05 ([fiche `passerelle-ia`](../../specifications/passerelle-ia.md))
-- Scénarios qualité : QS-02, QS-08, QS-09 (refus des secrets en entrée, IAG-02 ; le masquage des jetons dans les journaux relève d'[ADR-0036](archive/0036-pile-observabilite-serveur.md)), QS-10, QS-15
-- Diagrammes : DC-1 du changement `encadrer-appels-ia` ; DF-IAG-1
-- Fichiers source : `argos-server/src/main/java/io/argos/aigateway/`, `compose.yaml` (service `ollama`)
-- Remplace : [ADR-0004](archive/0004-ai-gateway-claude.md)
+- Changement OpenSpec : [`encadrer-appels-ia`](/openspec/changes/archive/2026-11-17-encadrer-appels-ia/proposal.md) ; exigences IAG-01 à IAG-05 ([`passerelle-ia`](../../specifications/passerelle-ia.md))
+- Vues arc42 : [§8.8 IA et coûts](../arc42/08-concepts-transverses.md#88-ia-et-coûts)
+- Étude ou PR : —
+- Remplace : [ADR-0004](../../project/history/adr/0004-ai-gateway-claude.md) · Remplacé par : —

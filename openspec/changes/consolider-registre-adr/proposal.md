@@ -36,12 +36,12 @@ Aucune — gouvernance documentaire seulement (`skip_specs: true` dans `.openspe
 
 - `/docs/architecture/adr/` (index, gabarit, ADR, futur dossier `archive/`), `/docs/architecture/arc42/09-decisions.md`, `/.archgate/config.json`.
 - `/.claude/rules/documentation.md` (section ADR), `/.claude/hooks/garde-ecriture.mjs`, `/.claude/scripts/numeros-libres.mjs`, `/scripts/verifier-docs.mjs`, `/scripts/statuts-docs.mjs` et leurs tests.
-- Les mentions d'ADR dans les fichiers suivis (liens et identifiants), hors `docs/audit/` et `openspec/changes/archive/`.
+- Les mentions d'ADR dans les fichiers suivis (liens et identifiants), hors `docs/project/audits/` et `openspec/changes/archive/`.
 
 ### Exclu
 
 - Le numéro 0043, réservé à l'ADR sur l'inscription en libre-service, écrit dans le worktree `inscription-premiere-connexion.local` : il suit le format retenu quand sa branche arrive.
-- `docs/audit/` et `openspec/changes/archive/` : datés, jamais réécrits.
+- `docs/project/audits/` et `openspec/changes/archive/` : datés, jamais réécrits.
 - Les ADR des autres applications (lecture seule).
 
 ## Acteurs et parties prenantes

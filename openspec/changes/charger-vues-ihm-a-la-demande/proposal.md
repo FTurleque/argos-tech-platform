@@ -4,13 +4,13 @@
 
 ## Why — Pourquoi
 
-Le portail web et le client desktop chargent au premier affichage le code de toutes les vues de l'IHM, y compris celles qu'un utilisateur n'ouvre que rarement (exploitation, espaces et veille réglementaire, recherche, aide, réglages) [EXISTANT — `/docs/audit/2026-12-14/findings.md`, constat AUD-PER-46, sprint 2].
+Le portail web et le client desktop chargent au premier affichage le code de toutes les vues de l'IHM, y compris celles qu'un utilisateur n'ouvre que rarement (exploitation, espaces et veille réglementaire, recherche, aide, réglages) [EXISTANT — `/docs/project/audits/2026-12-14/findings.md`, constat AUD-PER-46, sprint 2].
 
 - Le routeur importe statiquement ses 22 vues (`argos-ui/src/router.ts:3-24`) et ne contient aucune importation dynamique ; la construction Vite ne fixe ni découpage ni seuil de taille (`argos-ui/vite.config.ts:13-16`) [EXISTANT].
 - La construction de l'IHM au HEAD `c37b73dc` (Vite 8.4.4, Node 24.18.0, sortie dans le scratchpad de la session) produit un seul script et une seule feuille de style : `index-*.js` de 455 098 octets (138 179 compressé par gzip au niveau 9 ; Vite affiche 455,09 kB et 140,10 kB gzip) et `index-*.css` de 77 160 octets (11 429 compressé) ; `dist/assets` totalise 2 724 012 octets en 65 fichiers (1 script, 1 feuille de style, 17 images WebP, 46 fichiers de police) [EXISTANT — mesure du 2026-12-15].
 - Aucun contrôle de l'intégration continue ne borne la taille du paquet initial : une croissance passe inaperçue [EXISTANT — job `ihm` de `.github/workflows/integration-continue.yml:73-97`].
 
-Le sprint 2 de l'audit range ce constat parmi les bornes de charge, sans prérequis ; son critère de sortie exige que les vues se chargent à la demande [EXISTANT — `/docs/audit/2026-12-14/sprints.md`, « Sprint 2 »].
+Le sprint 2 de l'audit range ce constat parmi les bornes de charge, sans prérequis ; son critère de sortie exige que les vues se chargent à la demande [EXISTANT — `/docs/project/audits/2026-12-14/sprints.md`, « Sprint 2 »].
 
 ## What Changes — Changements
 

@@ -6,7 +6,7 @@ paths:
   - ".env.example"
   - ".gitattributes"
   - "deploiement/**"
-  - "docs/deploiement/**"
+  - "docs/user/deploiement/**"
   - "argos-server/src/main/resources/application.properties"
   - "scripts/*.sh"
   - ".github/**"
@@ -15,11 +15,11 @@ paths:
 
 # Déploiement, configuration et intégration continue
 
-S'applique à l'image, à `compose.yaml`, à la configuration du serveur, aux scripts d'exploitation, aux workflows GitHub et à Renovate. Références : GEN-0026 (Synology, même `compose.yaml` sur PC et NAS), SEC-0057 (Keycloak), ADR-0034 (GitHub Actions, Renovate), SEC-0055 (comptes des bases), [arc42 §8.11 et §8.12](../../docs/architecture/arc42/08-concepts-transverses.md#812-déploiement), [guide de déploiement](../../docs/deploiement/synology-et-pc.md). Dépendances : skill `maintenance-dependances`.
+S'applique à l'image, à `compose.yaml`, à la configuration du serveur, aux scripts d'exploitation, aux workflows GitHub et à Renovate. Références : GEN-0026 (Synology, même `compose.yaml` sur PC et NAS), SEC-0057 (Keycloak), ADR-0034 (GitHub Actions, Renovate), SEC-0055 (comptes des bases), [arc42 §8.11 et §8.12](../../docs/architecture/arc42/08-concepts-transverses.md#812-déploiement), [guide de déploiement](../../docs/user/deploiement/synology-et-pc.md). Dépendances : skill `maintenance-dependances`.
 
 ## Configuration
 
-- Une variable lue par le serveur figure, avec le même défaut, dans `application.properties` (`${ARGOS_X:défaut}`), dans le service `argos` de `compose.yaml`, dans `.env.example` et, pour une `ARGOS_*` de production ou interpolée par compose, dans le guide `docs/deploiement/synology-et-pc.md` (`scripts/verifier-configuration.mjs`).
+- Une variable lue par le serveur figure, avec le même défaut, dans `application.properties` (`${ARGOS_X:défaut}`), dans le service `argos` de `compose.yaml`, dans `.env.example` et, pour une `ARGOS_*` de production ou interpolée par compose, dans le guide `docs/user/deploiement/synology-et-pc.md` (`scripts/verifier-configuration.mjs`).
 - Un secret figure dans `.env.example` sans valeur ; un mot de passe de `compose.yaml` est obligatoire (`${VAR:?message}`) ; aucun secret, jeton ni mot de passe par défaut dans un fichier suivi. Les valeurs fictives des tests E2E restent sous `e2e/`.
 - `.env` ne se lit pas et ne s'écrit pas (hooks) : la configuration du poste ne se devine pas, elle se demande au porteur.
 - Les options `KC_*` de `deploiement/keycloak/Dockerfile` et du service `keycloak` restent identiques ; la même majeure PostgreSQL figure dans `compose.yaml`, `e2e/compose.yaml` et l'image des Dev Services d'`application.properties` (même script).

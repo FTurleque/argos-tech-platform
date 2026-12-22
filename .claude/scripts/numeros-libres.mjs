@@ -8,7 +8,8 @@ import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { RACINE, branchePrincipale, lignesGit } from '../lib/depot.mjs';
 
-export const DOSSIER_ADR = 'docs/architecture/adr';
+// Registre actif, ADR historiques, et emplacement des ADR archivés dans les branches qui datent d'avant leur rangement.
+export const DOSSIERS_ADR = ['docs/architecture/adr', 'docs/project/history/adr', 'docs/architecture/adr/archive'];
 export const DOSSIER_MIGRATIONS = 'argos-server/src/main/resources/db/migration';
 const MOTIF_ADR = /(?:^|\/)(?:[A-Z]+-)?(\d{4})-[^/]+\.md$/;
 const MOTIF_MIGRATION = /(?:^|\/)V(\d+)__[^/]+\.sql$/;
@@ -44,13 +45,13 @@ function worktrees() {
     .map((ligne) => ligne.slice('worktree '.length));
 }
 
-/** Chemins d'un dossier connus de l'historique de toutes les références et présents dans les worktrees. */
-function cheminsConnus(dossier) {
-  const historique = lignesGit(['log', '--all', '--name-only', '--pretty=format:', '--', dossier]);
+/** Chemins de dossiers connus de l'historique de toutes les références et présents dans les worktrees. */
+function cheminsConnus(dossiers) {
+  const historique = lignesGit(['log', '--all', '--name-only', '--pretty=format:', '--', ...dossiers]);
   const surDisque = [RACINE, ...worktrees()]
-    .map((racine) => join(racine, dossier))
-    .filter((chemin) => existsSync(chemin))
-    .flatMap((chemin) => readdirSync(chemin).map((nom) => `${dossier}/${nom}`));
+    .flatMap((racine) => dossiers.map((dossier) => ({ dossier, chemin: join(racine, dossier) })))
+    .filter(({ chemin }) => existsSync(chemin))
+    .flatMap(({ dossier, chemin }) => readdirSync(chemin).map((nom) => `${dossier}/${nom}`));
   return [...historique, ...surDisque];
 }
 
@@ -63,19 +64,19 @@ export function collisions(numeros, fusionnes) {
     .map(([numero, noms]) => `${numero} : ${[...noms].join(', ')}`);
 }
 
-function surBranchePrincipale(dossier, motif) {
+function surBranchePrincipale(dossiers, motif) {
   const base = branchePrincipale();
-  return numerosPortes(base ? lignesGit(['ls-tree', '-r', '--name-only', base, '--', dossier]) : [], motif);
+  return numerosPortes(base ? lignesGit(['ls-tree', '-r', '--name-only', base, '--', ...dossiers]) : [], motif);
 }
 
 export function releverNumeros() {
-  const adr = numerosPortes(cheminsConnus(DOSSIER_ADR), MOTIF_ADR);
-  const migrations = numerosPortes(cheminsConnus(DOSSIER_MIGRATIONS), MOTIF_MIGRATION);
+  const adr = numerosPortes(cheminsConnus(DOSSIERS_ADR), MOTIF_ADR);
+  const migrations = numerosPortes(cheminsConnus([DOSSIER_MIGRATIONS]), MOTIF_MIGRATION);
   return {
     adr: String(premierLibre(adr)).padStart(4, '0'),
     migration: suivant(migrations),
-    collisionsAdr: collisions(adr, surBranchePrincipale(DOSSIER_ADR, MOTIF_ADR)),
-    collisionsMigrations: collisions(migrations, surBranchePrincipale(DOSSIER_MIGRATIONS, MOTIF_MIGRATION)),
+    collisionsAdr: collisions(adr, surBranchePrincipale(DOSSIERS_ADR, MOTIF_ADR)),
+    collisionsMigrations: collisions(migrations, surBranchePrincipale([DOSSIER_MIGRATIONS], MOTIF_MIGRATION)),
   };
 }
 

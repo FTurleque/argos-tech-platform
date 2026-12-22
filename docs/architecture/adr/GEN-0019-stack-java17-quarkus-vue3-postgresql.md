@@ -7,85 +7,64 @@ rules: false
 
 # Retenir Java 17+, Quarkus, Vue.js 3 et PostgreSQL
 
-- **Statut** : Accepté
-- **Date** : 2026-09-27
-- **Décideurs** : cadrage ARGOS
-- **Remplace** : —
-- **Remplacé par** : —
-
 ## Context
 
-Le framework backend et le frontend étaient encore ouverts dans la baseline v2.3. Le cadrage v2.4 fixe la stack pour lancer le POC sans choix flottants.
+ARGOS a besoin d'une pile technique unique, connue avant le premier commit applicatif, pour que le POC ne porte pas de choix flottants. La [baseline v2.3](../../project/history/baseline-v2.3.md) laisse ouverts le framework du serveur et celui de l'IHM ; la [baseline v2.4](../../project/history/baseline-v2.4.md) les fixe. La pile doit reposer sur Java 17 au minimum, rester maîtrisable en entreprise, publier une API REST décrite par OpenAPI, séparer l'IHM du serveur, s'accorder avec PostgreSQL et un serveur MCP, et se déployer simplement en conteneurs.
 
-### Critères de décision
-
-1. Java 17 minimum.
-2. Stack maîtrisable en entreprise.
-3. API REST/OpenAPI claire.
-4. Frontend moderne séparé du backend.
-5. Compatibilité avec PostgreSQL et le serveur MCP.
-6. Déploiement simple en conteneurs.
-
-### Alternatives
-
-- **Option A — Java 17+ / Quarkus / Vue.js 3 / PostgreSQL** (retenue) : backend et API Quarkus ; IHM Vue.js 3 ; PostgreSQL comme stockage principal ; MCP via l'écosystème Quarkus/Quarkiverse ; compatible avec un monolithe modulaire et Docker Compose.
-- **Option B — Spring Boot / frontend non déterminé** — écartée pour ARGOS : elle maintiendrait des choix non finalisés avant le POC.
+Alternative envisagée : Spring Boot, avec un framework d'IHM à choisir plus tard. Écartée au cadrage v2.4, parce qu'elle laisse un choix ouvert pendant le POC.
 
 ## Decision
 
-ARGOS utilise :
+**Statut : acceptée (2026-09-27).** Cadrage ARGOS v2.4.
+
+ARGOS utilise, sans autre framework de serveur ni d'IHM :
 
 1. **Java 17 minimum** ;
-2. **Quarkus** pour le backend et les API ;
+2. **Quarkus** pour le serveur, l'API et le serveur MCP ;
 3. **Vue.js 3** pour l'IHM ;
 4. **PostgreSQL** pour le stockage principal.
 
-Spring Boot et Spring AI ne font pas partie de la stack ARGOS.
+Cette pile répond à tous les critères sans laisser de choix ouvert. Spring Boot et Spring AI n'en font pas partie.
 
-Périmètre : `argos-server`, `argos-ui` et leur déploiement en conteneurs.
+Périmètre : `argos-server`, `argos-ui` et leur déploiement en conteneurs. Hors périmètre : le client desktop ([ARCH-0061](ARCH-0061-client-desktop-electron.md)) et l'usage de PostgreSQL ([DATA-0054](DATA-0054-postgresql-stockage-recherche-et-migrations.md)).
 
 ## Do's and Don'ts
 
 ### Do
-- Écrire le backend et les API en Java 17 minimum avec Quarkus.
-- Écrire l'IHM en Vue.js 3, séparée du backend.
+- Écrire le serveur et ses API en Java 17 minimum avec Quarkus.
+- Écrire l'IHM en Vue.js 3, séparée du serveur, qui ne la connaît que par l'API.
 - Stocker les données principales dans PostgreSQL.
 
 ### Don't
-- Ne pas utiliser Spring Boot ni Spring AI dans ARGOS.
-- Ne pas décrire ARGOS avec Spring dans un exemple ou un document : les exemples et documents existants qui le font se corrigent lorsqu'ils décrivent ARGOS lui-même.
+- Ne pas ajouter Spring Boot ni Spring AI, même pour un module isolé.
+- Ne pas décrire ARGOS avec Spring dans un exemple ou un document.
 
 ## Consequences
 
 ### Positive
-- Stack définie avant le premier commit applicatif.
-- Cohérence entre API, MCP et déploiement.
-- Moins de décisions techniques à prendre pendant le POC.
-- Frontend explicitement séparé du backend.
+- Une seule pile pour l'API, le serveur MCP et le déploiement.
+- Le serveur et l'IHM évoluent et se testent séparément.
 
 ### Negative
-- Les exemples et documents mentionnant Spring doivent être corrigés lorsqu'ils décrivent ARGOS lui-même.
-- Les extensions Quarkus choisies doivent être validées par le POC.
+- Java 17 borne les versions de Quarkus utilisables : Quarkus 4 exige Java 21 (arc42 [§8.11](../arc42/08-concepts-transverses.md#intégration-continue)).
+- Chaque extension Quarkus se valide avant d'être retenue.
 
 ### Risks
-- Aucun risque n'est consigné dans la source de cette décision.
+- La fin de maintenance de la version LTS de Quarkus en service rouvre la question de la version de Java. Changer l'un des quatre composants demande un nouvel ADR.
 
 ## Compliance and Enforcement
 
 ### Automated Enforcement
-- `maven-enforcer-plugin`, exécution `garde-jdk` (règle `requireJavaVersion`, `argos-server/pom.xml`) : refuse un JDK hors de la plage `argos.jdk.plage`, soit `[17,)` par défaut ; le profil `integration-continue` la resserre à `[17,18)`, sur le JDK de l'image d'exécution `eclipse-temurin:17-jre`.
-- `maven.compiler.release` à 17 (`argos-server/pom.xml`) : le serveur est compilé pour Java 17.
-- Build du serveur (`mvn -B -f argos-server/pom.xml clean verify`, job du workflow `.github/workflows/integration-continue.yml`) : compile et teste le serveur Quarkus sur PostgreSQL ; `argos-ui` est construit et testé par `npm --prefix argos-ui test` et `npm --prefix argos-ui run build`.
+- `argos-server/pom.xml` : `maven.compiler.release` à 17, et `maven-enforcer-plugin` (exécution `garde-jdk`) qui refuse un JDK antérieur à 17 ; le profil `integration-continue` resserre la plage à `[17,18)`.
+- `mvn -B -f argos-server/pom.xml clean verify` construit et teste le serveur Quarkus sur PostgreSQL ; `npm --prefix argos-ui test` et `npm --prefix argos-ui run build` testent et construisent l'IHM.
 - Aucun contrôle automatique n'interdit Spring Boot ni Spring AI.
 
 ### Manual Enforcement
-- La revue vérifie qu'aucune dépendance Spring n'entre dans la stack et que tout document décrivant ARGOS reflète la stack retenue.
-- Méthode de validation de la décision par le POC : application Quarkus Java 17 minimale ; API REST/OpenAPI ; SPA Vue.js 3 ; connexion PostgreSQL et migrations ; Docker Compose local ; prototype MCP en lecture seule.
+- La revue vérifie qu'aucune dépendance Spring n'entre dans le dépôt et qu'un document qui décrit ARGOS cite la pile retenue.
 
 ## References
 
-- Baseline : [`../baseline-v2.4.md`](../baseline-v2.4.md)
-- Contraintes : [`../arc42/02-contraintes.md`](../arc42/02-contraintes.md)
-- Stratégie : [`../arc42/04-strategie-solution.md`](../arc42/04-strategie-solution.md)
-- Vue des blocs : [`../arc42/05-vue-blocs.md`](../arc42/05-vue-blocs.md)
-- Déploiement : [`../arc42/07-vue-deploiement.md`](../arc42/07-vue-deploiement.md)
+- Changement OpenSpec : —
+- Vues arc42 : [§2 Contraintes](../arc42/02-contraintes.md), [§4 Stratégie](../arc42/04-strategie-solution.md), [§5 Blocs](../arc42/05-vue-blocs.md), [§7 Déploiement](../arc42/07-vue-deploiement.md)
+- Étude ou PR : [baseline v2.4](../../project/history/baseline-v2.4.md)
+- Remplace : — · Remplacé par : —

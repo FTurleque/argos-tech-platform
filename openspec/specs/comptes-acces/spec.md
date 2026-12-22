@@ -149,7 +149,7 @@ Source : SEC-0057 ; ADR-0022 point 6 ; SEC-0057 ; demande du lot 7 (connecter-ih
 
 ### Requirement: ACC-08 Conservation et cycle de vie des jetons
 L'IHM NE DOIT PAS (MUST NOT) conserver les jetons ailleurs qu'en mémoire ni les placer dans une adresse ou un journal ; elle DOIT (MUST) renouveler le jeton d'accès avant son expiration, passer à l'état « session expirée » si le renouvellement échoue et oublier les jetons à la déconnexion.
-Source : SEC-0057 ; SEC-0057 ; demande du lot 7 ; décision du porteur du projet (2026-12-05). Statut : [EXIGENCE].
+Source : SEC-0057 ; demande du lot 7 ; décision du porteur du projet (2026-12-05). Statut : [EXIGENCE].
 
 #### Scenario: ACC-08-S1 Jetons hors du stockage du navigateur
 - **GIVEN** une session ouverte dans l'IHM
@@ -264,7 +264,7 @@ Source : AUD-DEP-21, AUD-DEP-25, AUD-QUA-38 ; GEN-0026, 0027, 0033 (Acceptés) ;
 
 ### Requirement: ACC-12 Ressources publiques et en-têtes de sécurité de l'IHM servie
 Le serveur DOIT (MUST) servir sans session les seules ressources statiques de l'IHM, refuser sans session toute autre route hors santé et identité du serveur, et poser sur l'IHM servie les en-têtes de sécurité : contenu limité à son origine et à l'émetteur configuré, pas d'affichage en cadre, pas de type de contenu deviné, politique de référent.
-Source : AUD-SEC-05, AUD-TST-25 (/docs/audit/2026-11-21/findings.md) ; SEC-0057 (Accepté) ; ACC-01 ; ACC-10-S4. Statut : [EXIGENCE].
+Source : AUD-SEC-05, AUD-TST-25 (/docs/project/audits/2026-11-21/findings.md) ; SEC-0057 (Accepté) ; ACC-01 ; ACC-10-S4. Statut : [EXIGENCE].
 
 #### Scenario: ACC-12-S1 Ressources de l'IHM sans session
 - **GIVEN** un serveur qui sert l'IHM
@@ -318,7 +318,7 @@ Source : AUD-SEC-29, AUD-DEP-25 ; SEC-0057 (Accepté) ; valeurs : décision du p
 
 ### Requirement: ACC-14 Écoute de bouclage fermée sur le seul state attendu
 L'écoute de bouclage du client desktop DOIT (MUST) comparer le state de chaque retour reçu à celui de la demande d'autorisation en cours et ne transmettre le retour puis se fermer que s'ils sont égaux ; un retour au state absent ou différent NE DOIT PAS (MUST NOT) fermer l'écoute ni être transmis à l'IHM.
-Source : AUD-SEC-23 (/docs/audit/2026-11-21/findings.md) ; ACC-10 ; SEC-0057 (Accepté) point 4 ; RFC 8252 §7.3. Statut : [EXIGENCE].
+Source : AUD-SEC-23 (/docs/project/audits/2026-11-21/findings.md) ; ACC-10 ; SEC-0057 (Accepté) point 4 ; RFC 8252 §7.3. Statut : [EXIGENCE].
 
 #### Scenario: ACC-14-S1 Retour au state étranger
 - **GIVEN** une autorisation en cours avec une écoute de bouclage active
@@ -334,7 +334,7 @@ Source : AUD-SEC-23 (/docs/audit/2026-11-21/findings.md) ; ACC-10 ; SEC-0057 (Ac
 
 ### Requirement: ACC-15 Journal des refus borné par auteur
 Le système DOIT (MUST) limiter le nombre de refus écrits au journal des refus par auteur (compte, ou sujet OIDC sans compte) sur une fenêtre glissante d'une minute. Au-delà de la limite, le refus DOIT (MUST) toujours être appliqué, sans être écrit, et être compté.
-Source : /docs/audit/2026-11-21/findings.md, AUD-SEC-03 (action) ; ACC-06. Statut : [EXIGENCE].
+Source : /docs/project/audits/2026-11-21/findings.md, AUD-SEC-03 (action) ; ACC-06. Statut : [EXIGENCE].
 
 #### Scenario: ACC-15-S1 Sujet sans invitation qui insiste
 - **GIVEN** une limite de 30 refus journalisés par minute et par auteur
@@ -349,7 +349,7 @@ Source : /docs/audit/2026-11-21/findings.md, AUD-SEC-03 (action) ; ACC-06. Statu
 
 ### Requirement: ACC-16 Contexte non sécurisé signalé avant la connexion du portail
 Le portail web ouvert dans un contexte que le navigateur ne tient pas pour sécurisé (adresse HTTP autre que l'hôte local) NE DOIT PAS (MUST NOT) lancer la connexion ; il DOIT (MUST) afficher un message qui nomme une adresse non sécurisée comme cause et invite à ouvrir le portail en HTTPS, distinct du message d'indisponibilité du fournisseur d'identité.
-Source : /docs/audit/2026-12-05/README.md (AUD-QUA-38) ; décision du porteur du projet, 2026-12-05 ; ACC-07. Statut : [PROPOSITION].
+Source : /docs/project/audits/2026-12-05/README.md (AUD-QUA-38) ; décision du porteur du projet, 2026-12-05 ; ACC-07. Statut : [PROPOSITION].
 
 #### Scenario: ACC-16-S1 Portail ouvert en HTTP depuis un autre poste
 - **GIVEN** le portail ouvert depuis un autre poste à une adresse HTTP de l'instance

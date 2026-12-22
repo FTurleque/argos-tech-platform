@@ -132,7 +132,7 @@ La présentation de « Ma veille », par date ou par priorité, est une seconde 
 
 ## Critères d'acceptation
 
-Scénarios AFF-01-S1 à AFF-05-S1, AFF-08-S1 à S5, AFF-10-S1 à S6, AFF-11-S1 à S4, AFF-12-S1 à S6, AFF-13-S1 et AFF-14-S1 de la [spec de référence](/openspec/specs/affichage-personnalise/spec.md) ; [delta de `refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/specs/affichage-personnalise/spec.md). Sur le poste, AFF-10 est vue en recette R-11 ; la largeur de 320 px, le compte sans administration et le client desktop sont en recette R-13, non jouée (`docs/deploiement/recette-poste.md`).
+Scénarios AFF-01-S1 à AFF-05-S1, AFF-08-S1 à S5, AFF-10-S1 à S6, AFF-11-S1 à S4, AFF-12-S1 à S6, AFF-13-S1 et AFF-14-S1 de la [spec de référence](/openspec/specs/affichage-personnalise/spec.md) ; [delta de `refondre-navigation-et-pages`](/openspec/changes/archive/2026-12-12-refondre-navigation-et-pages/specs/affichage-personnalise/spec.md). Sur le poste, AFF-10 est vue en recette R-11 ; la largeur de 320 px, le compte sans administration et le client desktop sont en recette R-13, non jouée (`docs/project/validation/recette-poste.md`).
 
 ## Interprétations introduites par un changement
 

@@ -4,7 +4,7 @@
 Refactoring et test du sprint 2 (AUD-QUA-44, AUD-TST-40), skip_specs: true. Aucune migration Flyway, aucun ADR.
 Décisions du porteur du projet, 2026-12-15 : découper RechercheView.vue et SubscriptionService.java sous 300 lignes ;
 signaler-fichiers-longs.mjs signale sans bloquer ; LecteurJorf non touché ; attente fixe remplacée par un état observable.
-Constats : /docs/audit/2026-12-14/findings.md.
+Constats : /docs/project/audits/2026-12-14/findings.md.
 -->
 
 ## 1. Écran Recherche (AUD-QUA-44)

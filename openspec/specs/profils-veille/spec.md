@@ -163,7 +163,7 @@ Source : décisions K2 et K3 du porteur du projet (2026-11-19) ; arc42 §10.2 Q-
 
 ### Requirement: PRF-08 Limite de débit de « Ma veille »
 Le système DOIT (MUST) limiter par compte et par minute le nombre de restitutions de « Ma veille » ; au-delà de la limite configurée, il refuse la demande avec une erreur de limite qui indique quand réessayer, journalise le refus et n'affecte pas les autres comptes.
-Source : AUD-SEC-09 (/docs/audit/2026-11-21/findings.md) ; ACC-06 ; PRF-07 ; valeur : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
+Source : AUD-SEC-09 (/docs/project/audits/2026-11-21/findings.md) ; ACC-06 ; PRF-07 ; valeur : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
 
 #### Scenario: PRF-08-S1 Limite atteinte
 - **GIVEN** un compte qui a consulté « Ma veille » 60 fois dans la dernière minute, avec la limite par défaut
@@ -241,7 +241,7 @@ Source : AUD-PER-37 (audits du 2026-11-28 et du 2026-12-05) ; PRF-09 ; ARCH-0059
 
 ### Requirement: PRF-17 Page de « Ma veille » en un nombre fixe de lectures
 Le système DOIT (MUST) composer une page de « Ma veille » en un nombre de requêtes à la base qui ne dépend ni du nombre d'avis ni du nombre de fiches réglementaires de la page, ni du nombre d'impacts, de paquets ou de projets de chacun, sans changer les éléments restitués (PRF-02, PRF-10).
-Source : AUD-TST-39 (/docs/audit/2026-12-05/README.md) ; COR-13 ; PRF-07. Statut : [EXIGENCE].
+Source : AUD-TST-39 (/docs/project/audits/2026-12-05/README.md) ; COR-13 ; PRF-07. Statut : [EXIGENCE].
 
 #### Scenario: PRF-17-S1 Une page d'un élément et une page de plusieurs
 - **GIVEN** deux utilisateurs aux profils actifs `developpeur` et `expert-metier`, l'un avec une veille d'un avis impactant et d'une fiche validée, l'autre avec 30 avis impactants touchant chacun plusieurs projets et paquets et 20 fiches validées

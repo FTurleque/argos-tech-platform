@@ -4,7 +4,7 @@
 
 ## Why — Pourquoi
 
-Plusieurs changements livrés n'attendent plus que des preuves d'exploitation qui exigent un NAS installé ou un second poste du réseau : recettes R-6, R-6b, R-7 et R-8 de [`recette-poste.md`](/docs/deploiement/recette-poste.md). Ce matériel n'est pas disponible avant quelque temps. Le porteur du projet regroupe ces recettes dans ce changement, pour que les changements d'origine puissent être clos [DÉCISION — décision du porteur du projet, 2026-12-09]. Le constat AUD-DEP-38 de l'[audit du 2026-12-14](/docs/audit/2026-12-14/findings.md) demande les mêmes preuves, R-6 comprise : il est traité ici [DÉCISION — porteur du projet, 2026-12-15].
+Plusieurs changements livrés n'attendent plus que des preuves d'exploitation qui exigent un NAS installé ou un second poste du réseau : recettes R-6, R-6b, R-7 et R-8 de [`recette-poste.md`](/docs/project/validation/recette-poste.md). Ce matériel n'est pas disponible avant quelque temps. Le porteur du projet regroupe ces recettes dans ce changement, pour que les changements d'origine puissent être clos [DÉCISION — décision du porteur du projet, 2026-12-09]. Le constat AUD-DEP-38 de l'[audit du 2026-12-14](/docs/project/audits/2026-12-14/findings.md) demande les mêmes preuves, R-6 comprise : il est traité ici [DÉCISION — porteur du projet, 2026-12-15].
 
 ## What Changes — Changements
 
@@ -54,8 +54,8 @@ Non applicable — `skip_specs: true` ; aucun comportement contractuel ne change
 
 | Élément | Statut | Source |
 |---|---|---|
-| Procédures R-6b, R-7, R-8 | [EXISTANT] | `/docs/deploiement/recette-poste.md` |
-| Guide d'installation suivi seul | [EXISTANT] | `/docs/deploiement/synology-et-pc.md` |
+| Procédures R-6b, R-7, R-8 | [EXISTANT] | `/docs/project/validation/recette-poste.md` |
+| Guide d'installation suivi seul | [EXISTANT] | `/docs/user/deploiement/synology-et-pc.md` |
 | Recettes déjà jouées sur le PC du porteur (pile isolée) | [EXISTANT] | colonne « Résultat » de `recette-poste.md` (R-6b le 2026-12-09, R-7 le 2026-11-25, R-8 le 2026-11-27) ; « Preuves » de `durcir-ia-invitations-et-liens-desktop` (1.2, projet jetable, 2026-12-09) |
 
 ## Écarts constatés
@@ -69,7 +69,7 @@ Aucun écart constaté entre les procédures de `recette-poste.md` et les tâche
 - **Données et persistance** : la restauration R-6b se joue sur l'installation du NAS ; les volumes de la pile installée sur le PC du porteur (profil `idp-local`, port 8088) restent hors recette.
 - **Sécurité, confidentialité, droits** : constats de HTTPS, d'isolement réseau et de refus de la page HTTP ; aucune clé ni aucun secret consigné.
 - **Exploitation et observabilité** : relevés `docker compose ps`, `docker stats`, `docker inspect`, `docker network inspect`.
-- **Documentation durable à mettre à jour** : `/docs/deploiement/recette-poste.md` (résultats datés), fiches `exploitation-plateforme`, `comptes-acces` et `notifications-poste` (statuts selon les preuves).
+- **Documentation durable à mettre à jour** : `/docs/project/validation/recette-poste.md` (résultats datés), fiches `exploitation-plateforme`, `comptes-acces` et `notifications-poste` (statuts selon les preuves).
 - **ADR** : aucun.
 
 ## Conception requise

@@ -42,7 +42,7 @@ Voir [GEN-0019](docs/architecture/adr/GEN-0019-stack-java17-quarkus-vue3-postgre
 | [`Dockerfile`](Dockerfile) | image unique IHM + API (x86-64) |
 | [`deploiement/`](deploiement/) | image Keycloak optimisée et royaume livré (`deploiement/keycloak/`), création des comptes et des bases PostgreSQL et garde de version des données (`deploiement/postgres/`), image de l'outil `age` de chiffrement des sauvegardes (`deploiement/age/`) |
 | [`scripts/`](scripts/) | sauvegarde et restauration des bases, contrôles exécutés par l'intégration continue |
-| [`docs/`](docs/deploiement/synology-et-pc.md) | guide de déploiement (`docs/deploiement/`), architecture (`docs/architecture/`), fiches fonctionnelles (`docs/specifications/`) |
+| [`docs/`](docs/README.md) | guides d’utilisation (`docs/user/`), architecture (`docs/architecture/`), fiches fonctionnelles (`docs/specifications/`), histoire du projet (`docs/project/`) |
 | [`openspec/`](openspec/config.yaml) | spécifications principales et changements OpenSpec |
 
 ## Démarrage local
@@ -76,7 +76,7 @@ npm run dist             # installeurs (Windows NSIS, Linux AppImage ; la cible 
 
 **Connexion en développement.** Le royaume de test ([`argos-server/src/test/resources/keycloak/argos-realm.json`](argos-server/src/test/resources/keycloak/argos-realm.json)) déclare des comptes dont le mot de passe est égal à l'identifiant : `alice` est l'administratrice plateforme (`alice@argos.test`) ; `bob`, `carla` et les autres n'entrent dans un espace qu'après une invitation. « Se connecter » dans le portail ou le desktop ouvre la page de Keycloak.
 
-L’URL du serveur se règle avec `VITE_ARGOS_API_URL` (voir `argos-ui/.env.example`) ; l'émetteur OIDC est lu dans la réponse publique du serveur. Le client desktop vise par défaut `http://localhost:8080` et `http://localhost:8180/realms/argos` ([Client desktop](docs/deploiement/synology-et-pc.md#client-desktop)).
+L’URL du serveur se règle avec `VITE_ARGOS_API_URL` (voir `argos-ui/.env.example`) ; l'émetteur OIDC est lu dans la réponse publique du serveur. Le client desktop vise par défaut `http://localhost:8080` et `http://localhost:8180/realms/argos` ([Client desktop](docs/user/deploiement/synology-et-pc.md#client-desktop)).
 
 Tests de bout en bout (Playwright : portail web, client desktop, serveur MCP, avec Keycloak et PostgreSQL de test) : `npm --prefix e2e ci` puis `npm --prefix e2e test` ; voir [`e2e/README.md`](e2e/README.md).
 
@@ -128,7 +128,7 @@ cp .env.example .env
 docker compose up -d --build   # http://localhost:8080, Keycloak sur http://localhost:8180
 ```
 
-Valeurs, première connexion, ajout d'utilisateurs, accès depuis un autre poste, client desktop et sauvegardes : [guide de déploiement](docs/deploiement/synology-et-pc.md).
+Valeurs, première connexion, ajout d'utilisateurs, accès depuis un autre poste, client desktop et sauvegardes : [guide de déploiement](docs/user/deploiement/synology-et-pc.md).
 
 ### Outillage d'assistant (facultatif)
 
@@ -161,16 +161,14 @@ ARGOS doit permettre de :
 - ADR Markdown pour les décisions ;
 - gratuit/self-hosted d’abord lorsque pertinent.
 
-## Documentation d’architecture
+## Documentation
 
-Le dossier principal se trouve dans [`docs/architecture/`](docs/architecture/README.md).
+Le [sommaire de la documentation](docs/README.md) oriente selon le lecteur. L’architecture ([`docs/architecture/`](docs/architecture/README.md)) combine arc42, C4, Mermaid, ADR, scénarios qualité et registre des risques.
 
-Il combine arc42, C4, Mermaid, ADR, scénarios qualité, registre des risques et baselines de cadrage.
-
-Les exigences fonctionnelles sont spécifiées avec OpenSpec (`openspec/`, schéma `detailed-uml`) ; les fiches par capacité et le suivi de couverture se trouvent dans [`docs/specifications/`](docs/specifications/README.md). Les changements en cours se listent par `openspec list` ; les vérifications qui exigent un environnement réel sont tenues dans la [recette sur le poste installé](docs/deploiement/recette-poste.md).
+Les exigences fonctionnelles sont spécifiées avec OpenSpec (`openspec/`, schéma `detailed-uml`) ; les fiches par capacité et le suivi de couverture se trouvent dans [`docs/specifications/`](docs/specifications/README.md). Les changements en cours se listent par `openspec list` ; les vérifications qui exigent un environnement réel sont tenues dans la [recette sur le poste installé](docs/project/validation/recette-poste.md).
 
 ## Licence
 
 ARGOS est **source-available** sous la **PolyForm Internal Use License 1.0.0**. L’utilisation personnelle et interne à une entreprise est autorisée ; la redistribution ou la revente à des tiers ne l’est pas sous cette licence.
 
-Le texte applicable est celui du fichier [`LICENSE`](LICENSE). La licence est décidée par [GEN-0062](docs/architecture/adr/GEN-0062-produit-ouvert-licence-et-titularite.md) et [GEN-0062](docs/architecture/adr/GEN-0062-produit-ouvert-licence-et-titularite.md) ; [GEN-0062](docs/architecture/adr/GEN-0062-produit-ouvert-licence-et-titularite.md) juge la PolyForm Internal Use License inadaptée telle quelle à un produit ouvert à des tiers, et sa révision reste à ouvrir.
+Le texte applicable est celui du fichier [`LICENSE`](LICENSE). La décision et ses conséquences pour une diffusion à des tiers sont dans [GEN-0062](docs/architecture/adr/GEN-0062-produit-ouvert-licence-et-titularite.md).

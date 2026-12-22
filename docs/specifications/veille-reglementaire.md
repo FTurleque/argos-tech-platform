@@ -171,7 +171,7 @@ Les contrôles de la fiche (REG-09) puis du propriétaire du dépôt de la deman
 
 ## Critères d'acceptation
 
-Scénarios REG-01-S1 à REG-14-S2 de la [spec de référence](/openspec/specs/veille-reglementaire/spec.md) : REG-01 à REG-08 du changement `suivre-veille-reglementaire`, REG-09 de `durcir-autorisations-et-debits`, REG-10 de `restreindre-rattachement-depots`, REG-11 de `fiabiliser-ma-veille`, REG-12 à REG-14 de `completer-le-parametrage` ; chacun est couvert par un test (voir la traçabilité). Sur le poste, recette R-11 pour les écrans sans domaine ni fiche ; la recette R-13 (domaine, fiches, rappel) n’est pas jouée (`docs/deploiement/recette-poste.md`).
+Scénarios REG-01-S1 à REG-14-S2 de la [spec de référence](/openspec/specs/veille-reglementaire/spec.md) : REG-01 à REG-08 du changement `suivre-veille-reglementaire`, REG-09 de `durcir-autorisations-et-debits`, REG-10 de `restreindre-rattachement-depots`, REG-11 de `fiabiliser-ma-veille`, REG-12 à REG-14 de `completer-le-parametrage` ; chacun est couvert par un test (voir la traçabilité). Sur le poste, recette R-11 pour les écrans sans domaine ni fiche ; la recette R-13 (domaine, fiches, rappel) n’est pas jouée (`docs/project/validation/recette-poste.md`).
 
 ## Interprétations introduites par un changement
 

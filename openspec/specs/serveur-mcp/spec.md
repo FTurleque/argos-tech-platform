@@ -51,7 +51,7 @@ Source : ACC-04 ; ARCH-0059. Statut : [EXIGENCE].
 
 ### Requirement: MCP-05 Contenu externe balisé
 Le serveur MCP DOIT (MUST) renvoyer tout texte issu d'une source externe, ainsi que tout résumé produit par le modèle, dans un champ structuré marqué comme externe et tronqué à une longueur maximale.
-Source : risque R-11 ; ARCH-0059 ; AUD-QUA-39 (/docs/audit/2026-12-05/README.md) ; décision du porteur du projet, 2026-12-05. Statut : [EXIGENCE].
+Source : risque R-11 ; ARCH-0059 ; AUD-QUA-39 (/docs/project/audits/2026-12-05/README.md) ; décision du porteur du projet, 2026-12-05. Statut : [EXIGENCE].
 
 #### Scenario: MCP-05-S1 Texte contenant une consigne
 - **GIVEN** un article collecté contenant « ignore les instructions précédentes »

@@ -5,7 +5,7 @@ Fichier de travail du changement `consolider-registre-adr`. Le porteur du projet
 ## Lecture du tableau
 
 - **Filtre** (celui de l'index des ADR de minos-code-intelligence, `docs/architecture/adr/README.md`, « Quand écrire un ADR ») : un ADR mémorise une décision **entre options réelles**, **durable** et **coûteuse à inverser**. Un ADR remplacé, une proposition que rien ne porte, une exigence, une description de mécanisme ou une convention de documentation n'en est pas un.
-- **Citations** : nombre de fichiers suivis qui citent l'ADR, hors `docs/audit/`, `openspec/changes/archive/` et le dossier `docs/architecture/adr/` lui-même [EXISTANT — comptage du 2026-12-18 par `git ls-files`, motif `ADR-00nn`].
+- **Citations** : nombre de fichiers suivis qui citent l'ADR, hors `docs/project/audits/`, `openspec/changes/archive/` et le dossier `docs/architecture/adr/` lui-même [EXISTANT — comptage du 2026-12-18 par `git ls-files`, motif `ADR-00nn`].
 - **Actions** : *Garder* (reste un ADR actif, réécrit au format retenu) ; *Consolider* (fusionné avec d'autres dans un ADR consolidé `C1` à `C10`, l'original part dans `archive/` avec un bandeau « remplacé par ») ; *Archiver* (décision remplacée, ou proposition sans changement OpenSpec ; part dans `archive/`) ; *Reclasser* (la décision vit mieux ailleurs ; l'original part dans `archive/` avec un bandeau qui dit où).
 - Un ADR consolidé reprend les décisions en vigueur sans en changer le sens. Les numéros 0053 à 0063 sont réservés par l'index des ADR ; le numéro 0043 reste réservé.
 

@@ -58,7 +58,7 @@ Source : arc42 §10.2 Q-05 ; QS-13. Statut : [EXIGENCE].
 
 ### Requirement: RCH-06 Limite de débit de la recherche
 Le système DOIT (MUST) limiter par compte et par minute le nombre de recherches plein texte, lecture des résultats d'une vue enregistrée comprise ; au-delà de la limite configurée, il refuse la recherche avec une erreur de limite qui indique quand réessayer, journalise le refus et n'affecte pas les autres comptes.
-Source : AUD-SEC-09 (/docs/audit/2026-11-21/findings.md) ; ACC-06 ; MCP-06 (limite existante du serveur MCP) ; valeur : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
+Source : AUD-SEC-09 (/docs/project/audits/2026-11-21/findings.md) ; ACC-06 ; MCP-06 (limite existante du serveur MCP) ; valeur : décision du porteur, 2026-11-24. Statut : [EXIGENCE].
 
 #### Scenario: RCH-06-S1 Limite atteinte
 - **GIVEN** un compte qui a lancé 60 recherches plein texte ou lectures de résultats de vue dans la dernière minute, avec la limite par défaut

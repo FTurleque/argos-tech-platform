@@ -178,11 +178,11 @@ Voir proposal.md, « Écarts constatés » : variables MusicBrainz du guide non 
 | AUD-DOC-54 (contrôle) | unitaire | `scripts/inventaires-docs.test.mjs` : propriété absente de la table, interface absente de §3.5 ou de D-12, exclusion motivée ; échoue sur le dépôt avant la correction des textes | à écrire |
 | AUD-DOC-55 | unitaire et dépôt | `scripts/statuts-docs.test.mjs` (D4) ; `node scripts/verifier-docs.mjs` signale §5.4.6 avant la correction, plus après | à écrire |
 | AUD-DOC-56 | revue | `git grep -n "spécifications principales"` sans nombre ; `node scripts/verifier-docs.mjs` | à faire |
-| AUD-DOC-57 | revue | `git grep -n "porte pas encore" docs/deploiement` vide | à faire |
+| AUD-DOC-57 | revue | `git grep -n "porte pas encore" docs/user/deploiement` vide | à faire |
 
 ## Documentation durable impactée
 
-- arc42 §1, §3, §5.4.6, §8.3 ; D-11, D-12 et leur description dans `/docs/architecture/diagrams/README.md` si elle cite les frontières ; ARCH-0046 ; `README.md` ; `/docs/architecture/README.md` ; `/docs/deploiement/synology-et-pc.md`.
+- arc42 §1, §3, §5.4.6, §8.3 ; D-11, D-12 et leur description dans `/docs/architecture/diagrams/README.md` si elle cite les frontières ; ARCH-0046 ; `README.md` ; `/docs/architecture/README.md` ; `/docs/user/deploiement/synology-et-pc.md`.
 - `.claude/rules/documentation.md` : liste des contrôles (« Vérifier ») complétée de la règle D2.
 
 ## Questions ouvertes

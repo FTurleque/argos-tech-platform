@@ -165,11 +165,13 @@ test('écritures interdites : secrets, migration fusionnée, contrat généré',
 });
 
 test('écritures soumises à confirmation : ADR accepté, seuils, test affaibli', () => {
-  const adr = 'docs/architecture/adr/archive/0001-monolithe-modulaire.md';
+  const adr = 'docs/project/history/adr/0001-monolithe-modulaire.md';
   assert.equal(decisionEcriture(adr, {}, { actuel: '- **Statut** : Accepté' }), 'ask');
   assert.equal(decisionEcriture(adr, {}, { actuel: '- **Statut** : Proposé' }), undefined);
-  assert.equal(decisionEcriture('docs/architecture/adr/archive/0004-ai-gateway-claude.md', {}, { actuel: '- **Statut** : Accepté' }), 'ask');
+  assert.equal(decisionEcriture('docs/project/history/adr/0004-ai-gateway-claude.md', {}, { actuel: '- **Statut** : Accepté' }), 'ask');
   assert.equal(decisionEcriture('docs/architecture/adr/SEC-0055-isolation.md', {}, { actuel: '- **Statut** : Accepté' }), 'ask');
+  assert.equal(decisionEcriture('docs/architecture/adr/SEC-0055-isolation.md', {}, { actuel: '**Statut : acceptée (2026-12-19).**' }), 'ask');
+  assert.equal(decisionEcriture('docs/architecture/adr/BE-0052-heimdall.md', {}, { actuel: '**Statut : proposée (2026-12-15).**' }), undefined);
   assert.equal(decisionEcriture('LICENSE'), 'ask');
   const seuil = { old_string: '<argos.couverture.lignes>0.85<', new_string: '<argos.couverture.lignes>0.50<' };
   assert.equal(decisionEcriture('argos-server/pom.xml', seuil), 'ask');
@@ -214,7 +216,7 @@ test('invariants de l’IHM signalés après écriture : statut HTTP en dur, ré
 });
 
 test('numéros d’ADR et de migration', () => {
-  const adr = numerosPortes(['docs/architecture/adr/ARCH-0001-a.md', 'docs/architecture/adr/archive/0003-c.md', 'docs/architecture/adr/gabarit/template.md'],
+  const adr = numerosPortes(['docs/architecture/adr/ARCH-0001-a.md', 'docs/project/history/adr/0003-c.md', 'docs/architecture/adr/gabarit/template.md'],
     /(?:^|\/)(?:[A-Z]+-)?(\d{4})-[^/]+\.md$/);
   assert.equal(premierLibre(adr), 2);
   assert.equal(suivant(adr), 4);

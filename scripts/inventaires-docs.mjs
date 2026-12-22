@@ -1,6 +1,7 @@
 // Contrôles d'inventaire de la documentation d'architecture, appelés par scripts/verifier-docs.mjs.
 // Des inventaires tenus à la main ne peuvent plus prendre de retard sur le dépôt :
-//   RI-1  statut de chaque ADR : fichier, index adr/README.md et arc42 §9.1 concordent, aucun ADR sans entrée ;
+//   RI-1  statut de chaque ADR : le fichier d'un ADR actif, l'index adr/README.md et arc42 §9.1 concordent ; celui d'un ADR
+//         historique concorde avec l'index docs/project/history/adr/README.md ; aucun ADR sans entrée ;
 //   RI-2  migrations Flyway : chaque fichier db/migration a sa ligne en arc42 §8.7 et aucune ligne ne désigne un fichier absent ;
 //   RI-3  tâches planifiées : chaque identité @Scheduled a sa ligne en arc42 §8.5, le décompte annoncé égale le nombre de lignes ;
 //   RI-4  tag d'image PostgreSQL cité par la documentation durable : même version majeure que compose.yaml ;
@@ -27,8 +28,18 @@ export function identifiantDeFichierAdr(nom) {
   return correspondance ? `${correspondance[1] ?? 'ADR'}-${correspondance[2]}` : null;
 }
 
-/** Statut (premier mot) de la ligne `- **Statut** : …` d'un fichier d'ADR, ou null. */
+// Statut au féminin des gabarits (« **Statut : acceptée (2026-12-19).** »), accordé avec « décision ».
+const STATUTS_DE_DECISION = new Map([
+  ['proposée', 'Proposé'], ['acceptée', 'Accepté'], ['remplacée', 'Remplacé'], ['dépréciée', 'Déprécié'], ['rejetée', 'Rejeté'],
+]);
+
+/**
+ * Statut d'un fichier d'ADR, ou null : ligne `**Statut : acceptée (date).**` des gabarits, à défaut ligne
+ * `- **Statut** : Accepté…` des ADR historiques.
+ */
 export function statutDeFichierAdr(texte) {
+  const decision = /^\*\*Statut : (\p{L}+)/mu.exec(texte);
+  if (decision) return STATUTS_DE_DECISION.get(decision[1]) ?? null;
   const ligne = /^- \*\*Statut\*\* : (.*)$/m.exec(texte);
   return ligne ? (STATUT.exec(ligne[1])?.[1] ?? null) : null;
 }
@@ -66,7 +77,8 @@ function tableDesStatuts(nom, entrees, ecarts) {
 }
 
 /**
- * RI-1 : écarts entre les trois emplacements du statut d'un ADR. `fichiers`, `index` et `section` sont des listes
+ * RI-1 : écarts entre les emplacements du statut d'un ADR. `section` est omise pour les ADR historiques, qu'arc42 §9.1
+ * ne liste pas. `fichiers`, `index` et `section` sont des listes
  * d'entrées [identifiant (« SEC-0055 », « ADR-0042 »), statut (premier mot, null si illisible)] ; le fichier de l'ADR fait foi.
  */
 export function ecartsStatutsAdr({ fichiers, index, section }) {
@@ -74,7 +86,7 @@ export function ecartsStatutsAdr({ fichiers, index, section }) {
   const tableFichiers = tableDesStatuts('les fichiers d\'ADR', fichiers, ecarts);
   const emplacements = [
     { libelle: EMPLACEMENT_INDEX, table: tableDesStatuts(EMPLACEMENT_INDEX, index, ecarts) },
-    { libelle: EMPLACEMENT_SECTION, table: tableDesStatuts(EMPLACEMENT_SECTION, section, ecarts) },
+    ...(section ? [{ libelle: EMPLACEMENT_SECTION, table: tableDesStatuts(EMPLACEMENT_SECTION, section, ecarts) }] : []),
   ];
   for (const [identifiant, statut] of tableFichiers) {
     for (const { libelle, table } of emplacements) {

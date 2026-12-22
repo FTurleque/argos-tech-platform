@@ -28,6 +28,6 @@ description: Mettre à jour les dépendances, images, actions GitHub d'ARGOS, tr
    npm --prefix e2e audit --audit-level=high
    ```
    puis `/verifier`.
-5. Montée de PostgreSQL, Keycloak ou Electron : migration des données, royaume, client installé et recette (`docs/deploiement/recette-poste.md`) se vérifient à part. Annonce ce qui ne l'est pas.
+5. Montée de PostgreSQL, Keycloak ou Electron : migration des données, royaume, client installé et recette (`docs/project/validation/recette-poste.md`) se vérifient à part. Annonce ce qui ne l'est pas.
 
 Une pull request Renovate ne se fusionne pas automatiquement : elle passe par la CI et une relecture (arc42 §8.11). Une montée préparée dans une branche de travail suit la livraison habituelle (`pr-autopilot`).

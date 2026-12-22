@@ -39,7 +39,7 @@ Non applicable.
 
 - L'unicité du compte par adresse e-mail vérifiée (Q-2 ci-dessous) : aucune contrainte nouvelle sans décision.
 - Un parcours de création de compte par l'administrateur depuis ARGOS (Argos n'envoie aucune invitation par e-mail et ne crée aucun compte Keycloak : inchangé).
-- Les archives (`docs/architecture/adr/archive/0027-…`, audits datés, changements archivés) : jamais réécrites.
+- Les archives (`docs/project/history/adr/0027-…`, audits datés, changements archivés) : jamais réécrites.
 - Le brouillon d'ADR 0043 (« inscription en libre-service »), rédigé dans le worktree `inscription-premiere-connexion.local` : non touché ; la décision du porteur le contredit (signalé au coordinateur).
 
 ## Acteurs et parties prenantes
